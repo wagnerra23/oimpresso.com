@@ -340,8 +340,8 @@ class Transaction extends Model
             // (int): o prazo chega do formulário como texto ("30") e o Carbon 3 recusa texto (TypeError).
             $prazo = (int) $transaction->pay_term_number;
             $due_date = $transaction->pay_term_type == 'days' ? $transaction_date->addDays($prazo) : $transaction_date->addMonths($prazo);
-            $now = \Carbon::now();
-            if ($now->gt($due_date)) {
+            // Vence no fim do dia: quem vence hoje ainda está no prazo, como já dizem o filtro (`overDue`) e o Financeiro.
+            if ($due_date->lt(\Carbon::today())) {
                 $payment_status = $payment_status == 'due' ? 'overdue' : 'partial-overdue';
             }
         }

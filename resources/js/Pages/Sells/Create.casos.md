@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2026-12-28"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): o rodapé do rascunho (UC-S17, novo) e o nome das formas livres (UC-S16, texto ampliado). Com PIX como nome da primeira vaga livre, o atalho do UC-S09 também a oferece. O envio não muda. -->
+
 <!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário no balcão. Com a chave `crediario`, a venda a prazo é dividida em parcelas e guarda quem retirou
      (UC-VLOJ-130 a 132, 136 e 137). Desligada, a tela e o envio são os de antes. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado. -->
 
@@ -1084,9 +1086,16 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## UC-S16 · A venda fala português mesmo com o usuário em inglês
 - **Fonte:** avaliação das demonstrações, 28/12/2026: "Bank Transfer", "Default" e "Sale added successfully" no meio da venda.
-- **Aceite:** Dado um usuário com o idioma em inglês, como nascia a empresa criada antes de 25/12/2026 · Quando abro a venda nova, pelo menu ou pelo link direto · Então leio "Transferência bancária" e a numeração "Padrão", e o aviso de sucesso vem em português · E o nome gravado não muda · E a empresa nova nasce com "Consumidor final", numeração "Padrão" e recibo em português.
+- **Aceite:** Dado um usuário com o idioma em inglês, como nascia a empresa criada antes de 25/12/2026 · Quando abro a venda nova, pelo menu ou pelo link direto · Então leio "Transferência bancária" e a numeração "Padrão", e o aviso de sucesso vem em português · E o nome gravado não muda · E a empresa nova nasce com "Consumidor final", numeração "Padrão" e recibo em português · E as formas livres 1 e 2 sem nome se chamam PIX e Boleto, como na lista, na venda nova, no PDV e na edição · E o nome que a empresa deu vale mais e não se repete · E "Crediário" não é oferecido como forma de pagar, porque a venda sairia paga; a venda antiga com ela continua com o nome.
 - **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-S16`.
 - **Regressão que defende:** texto em inglês numa tela que só existe em português; recibo novo com "Invoice", "Product" e "Total Due".
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S17 · Rascunho e orçamento não falam em saldo devedor
+- **Fonte:** visita à demonstração de software, 28/12/2026: o rascunho dizia "Venda a prazo — saldo devedor".
+- **Aceite:** Dado uma venda nova com situação Rascunho ou Orçamento e nada pago · Quando olho o rodapé · Então leio "Ainda não é venda: nada a receber por enquanto." · E a venda final sem pagamento segue dizendo o saldo devedor.
+- **Teste:** `tests/js/loja-venda-rascunho-e-pagamento.test.tsx` — `UC-S17`.
+- **Regressão que defende:** cobrar na tela o que ainda não é venda.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 > Descontos da loja, vale-presente e liberação da gerente. A conta e as travas são do servidor: UC-VLOJ-200 a 214, 220 a 226, 235 e 236.

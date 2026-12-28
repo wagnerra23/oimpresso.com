@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2026-12-28"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): a edição oferece as formas livres com o nome da lista (UC-S16, em `Create.casos.md`); o que volta gravado não muda (UC-SEDIT-31, novo). Os outros UCs não mudam de texto. -->
+
 <!-- REVALIDAÇÃO 2026-12-17 (UC-SEDIT-20, kit e adicional). A linha passa a guardar as peças do kit e os
      adicionais e a mandá-los ao salvar; a quantidade do item com adicional fica travada. Linha sem kit nem
      adicional: nada muda — UC-SEDIT-01..19 seguem com os status que tinham. UC-SEDIT-20 nasce 🧪. -->
@@ -362,6 +364,13 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-26`.
 - **Regressão que defende:** procurar no escuro o que se perdeu.
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-31 · Abrir e salvar sem mexer, com o usuário em inglês, não muda a venda `[V0]`
+- **Persona:** empresa antiga, com o idioma do usuário em inglês e a tela em português.
+- **Aceite:** Dado uma venda com observações e pagamento que alguém escreveu · Quando abro a edição · Então os dados para gravar são os mesmos nos dois idiomas, sem traduzir o que foi escrito · E salvar sem mexer deixa a venda, os itens e os pagamentos iguais, campo a campo.
+- **Teste:** `tests/Feature/Sells/SellsEditContratoTest.php` — `UC-SEDIT-31`.
+- **Regressão que defende:** o texto mostrado na tela voltar no formulário e ser gravado no lugar do original.
+- **Status: 🧪**
 
 ## UC-SEDIT-40 · Outra pessoa mudou a venda enquanto a tela estava aberta `[V0]`
 - **Persona:** duas pessoas do balcão com a mesma venda aberta.

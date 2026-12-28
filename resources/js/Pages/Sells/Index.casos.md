@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2026-12-28"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: vencer hoje deixa de contar como vencida (UC-SIDX-24, novo). Na gaveta, a venda só de serviço oferece só NFS-e (UC-VSHOW-35, em `Show.casos.md`). Os outros UCs não mudam de texto. -->
+
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): "PIX hoje" e a coluna Pagamento contam também o que entrou só pelo Financeiro (UC-SH-25); a apresentação, a mensagem e o PDF do resumo dizem a empresa, quem vendeu e a forma pelo nome
      (UC-SH-26); "Criar OS" só para quem trabalha com OS (UC-SH-28); "Atendido por" alinhado na linha (UC-SH-29). Faturado, a receber, filtros e o texto dos UCs anteriores não mudam. -->
 
@@ -1092,6 +1094,13 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado uma venda paga parte em dinheiro e parte no cartão · Quando abro a lista · Então leio "Cartão e mais 1" e "2 pagamentos", nunca "Cartão 2×".
 - **Teste:** `PrazoDaVendaNaListaTest` — `UC-SIDX-23`.
 - **Regressão que defende:** a lista contava pagamentos e mostrava como parcelas do cartão.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-24 · Quem vence hoje ainda está no prazo `[V0]` `[must]`
+- **Fonte:** visita à demonstração de software, 28/12/2026: a venda que vencia no dia já aparecia vencida.
+- **Aceite:** Dado uma venda feita às 9h que vence hoje · Quando abro a lista de manhã ou às 23h59 · Então ela não está vencida, nem na linha, nem na contagem do PDV, nem nas telas clássicas de venda e compra · E no dia seguinte está, em todas.
+- **Teste:** `PrazoDaVendaNaListaTest` — `UC-SIDX-24`.
+- **Regressão que defende:** a venda virava vencida na hora em que foi feita, no próprio dia do vencimento, e o filtro "Vencidas" não a achava.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-VAPI-03 · Pela API, o que o pedido não traz fica como está `[V0]` `[must]`

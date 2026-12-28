@@ -862,7 +862,7 @@ function FinVinculosChips({ descricao, nfeNumero, nomes }: { descricao: string; 
 // Radix Select não aceita SelectItem value="" (reservado p/ limpar) — sentinela p/ "(Sem categoria)".
 const CATEGORIA_NONE = '__none__';
 
-function FinKVCategoriaInline({ selected, categorias }: { selected: Lancamento; categorias: { id: number; nome: string }[] }) {
+export function FinKVCategoriaInline({ selected, categorias }: { selected: Lancamento; categorias: { id: number; nome: string }[] }) {
   const onValueChange = (value: string) => {
     const categoriaId = value === CATEGORIA_NONE ? null : Number(value);
     if (categoriaId === (selected.categoria_id ?? null)) return;
@@ -1145,7 +1145,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
         <Checkbox
           checked={bulkSelected}
           onCheckedChange={onToggleBulk}
-          aria-label={`Selecionar lançamento ${row.descricao}`}
+          aria-label={`Selecionar lançamento ${comNomeDaOrigem(row.descricao, row.referencias)}`}
           className="cursor-pointer"
         />
       </td>

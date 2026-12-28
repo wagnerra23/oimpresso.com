@@ -113,6 +113,7 @@ tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx
 tests/js/financeiro-nomes-da-lista.test.tsx
 # Comportamento React — Financeiro, editar a conta mantém o link para a venda (UC-FUNI-38)
 tests/js/financeiro-editar-mantem-a-origem.test.tsx
+tests/js/financeiro-salvar-sem-mexer.test.tsx
 # Comportamento React — lista de vendas, Excluir avisa a recusa do servidor (UC-SIDX-08)
 tests/js/sells-index-excluir-recusa.test.tsx
 # Comportamento React — lista de vendas, ícone de imprimir da linha imprime o recibo (UC-SIDX-09)

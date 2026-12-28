@@ -1484,7 +1484,7 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 
 ## UC-FUNI-38 · A lista fala a língua de quem usa
 - **Aceite:** Dado a venda 1001 recebida em parte · Quando abro a Visão unificada · Então leio "Venda 1001", e não o número interno · E a busca por 1001 acha a conta · E a linha diz "Parcial" e quanto falta · E a forma criada pela empresa sai com o nome dela · E o período "Tudo" se chama "Todo o período". · E a venda tem um número só em toda a tela: ao receber, editar, imprimir o recibo ou baixar a planilha leio "Venda 1001"; o número do título fica na ficha, com esse nome, e a edição, na tela ou no aplicativo, não perde o link para a venda nem a descrição da mensalidade.
-- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `HistoricoEPlanilhaDoLancamentoContratoTest.php`, `tests/js/financeiro-nomes-da-lista.test.tsx`, `tests/js/financeiro-editar-mantem-a-origem.test.tsx` e `tests/Feature/Sells/AppFinanceiroLancamentoAcoesApiContratoTest.php` — `UC-FUNI-38`.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `HistoricoEPlanilhaDoLancamentoContratoTest.php`, `tests/js/financeiro-nomes-da-lista.test.tsx`, `tests/js/financeiro-editar-mantem-a-origem.test.tsx`, `tests/js/financeiro-salvar-sem-mexer.test.tsx` e `tests/Feature/Sells/AppFinanceiroLancamentoAcoesApiContratoTest.php` — `UC-FUNI-38`.
 - **Regressão que defende:** a mesma venda com três números (1001, "#V-5" e "R000003"); "#V-5" no recibo entregue ao cliente; "Janeiro 2000" no cabeçalho; conta recebida pela metade com cara de não recebida.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 

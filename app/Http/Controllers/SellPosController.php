@@ -317,7 +317,7 @@ class SellPosController extends Controller
             'blAttributes'         => $bl_attributes,
             'defaultLocation'      => $default_location,
             'walkInCustomer'       => $walk_in_customer,
-            'paymentTypes'         => $payment_types,
+            'paymentTypes'         => app(\App\Services\Sells\FormaDePagamento::class)->nomesParaEscolher($payment_types, (int) $business_id),
             'invoiceSchemes'       => $invoice_schemes,
             'defaultInvoiceScheme' => $default_invoice_schemes,
             'invoiceLayouts'       => $invoice_layouts,
