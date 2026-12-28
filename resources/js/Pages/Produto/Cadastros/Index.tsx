@@ -318,7 +318,7 @@ export default function CadastrosIndex({ aba: inicial, can, oficina, variacoes, 
                   </Button>
                 )}
                 {pode.create ? (
-                  botaoEscrita(novo, undefined, cn(SM, PRIMARIO_BTN, 'ml-auto', noShell && 'max-md:h-11'), 'default')
+                  botaoEscrita(novo, undefined, cn(SM, PRIMARIO_BTN, 'ml-auto', noShell && 'max-md:ml-0 max-md:h-11'), 'default')
                 ) : (
                   <Button className={cn(SM, PRIMARIO_BTN, 'ml-auto')} disabled title={`Seu papel não tem ${cfg.base}.create — quem libera é o administrador, em Papéis.`}>{novo}</Button>
                 )}

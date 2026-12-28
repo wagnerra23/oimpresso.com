@@ -7,6 +7,8 @@ export interface TelaDoMenu {
   nome: string;
   href: string;
   inertia: boolean;
+  /** Onde a tela para depois do redirecionamento do servidor. */
+  abre?: string;
   /** Fica no botão Mais, a não ser que seja a tela aberta. */
   mais?: boolean;
   /** Nomes que a tela tinha no menu anterior: a busca acha por eles. */
@@ -89,7 +91,7 @@ export function ondeEstou(menu: MenuNovo, endereco: string): OndeEstou | null {
     for (const aba of lugar.telas) {
       // A filha é testada antes: no empate (a mãe abre a primeira filha), a marca vai para as duas linhas.
       for (const filha of aba.dentro ?? []) testar(casa(filha.href, url), { lugar, grupo, aba, filha });
-      testar(casa(aba.href, url), { lugar, grupo, aba });
+      testar(Math.max(casa(aba.href, url), aba.abre ? casa(aba.abre, url) : 0), { lugar, grupo, aba });
     }
     // Botão de ação abre o lugar sem marcar aba; endereço extra do módulo vale menos que uma tela de verdade.
     for (const acao of lugar.acoes) testar(casa(acao.href, url), { lugar, grupo });
@@ -111,7 +113,7 @@ export interface TituloDaTela {
  */
 export function tituloDaTela(onde: OndeEstou | null, endereco: string): TituloDaTela | undefined {
   const alvo = onde?.filha ?? onde?.aba;
-  if (!onde || !alvo || limparBarra(new URL(alvo.href, BASE).pathname) !== limparBarra(new URL(endereco, BASE).pathname)) return undefined;
+  if (!onde || !alvo || ![alvo.href, alvo.abre ?? alvo.href].some((h) => limparBarra(new URL(h, BASE).pathname) === limparBarra(new URL(endereco, BASE).pathname))) return undefined;
   // A segunda linha fala da aba, quando a aba é uma tela; em Relatórios ela é só um grupo, e vale o lugar.
   const mae = onde.filha && onde.aba && onde.aba.href !== onde.aba.dentro?.[0]?.href ? onde.aba.nome : onde.lugar.nome;
   const [a, b] = [uteis(mae), uteis(alvo.nome)];

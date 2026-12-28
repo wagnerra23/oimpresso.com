@@ -18,6 +18,7 @@
 |   busca  palavras que a pessoa digita e não estão no nome, da mais própria para a menos
 |   abre_filha  o endereço da mãe abre uma das filhas: a segunda linha começa por elas, sem "Todas"
 |   propria  nome da própria tela na segunda linha (sem ele, "Todas")
+|   abre   onde a tela para depois do redirecionamento, para a barra marcar a aba certa
 |   caminho  o mesmo endereço sem a consulta também a prova (as abas de uma tela só)
 |   prova  endereço de hoje que a prova   junto   endereço publicado que prova o módulo
 |   ou     endereço de hoje com o mesmo papel: vale quando o primeiro não existe na empresa e, quando existe,
@@ -146,7 +147,7 @@ return [
             ['Aprovações', '/forja/aprovacoes'],
             ['Decisões', '/forja/motor'],
             ['Memória', '/ia/memoria', 'pede' => ['jana.access'], 'mais' => true],
-            ['Metas', '/ia/metas', 'pede' => ['jana.access'], 'mais' => true],
+            ['Metas', '/ia/metas', 'abre' => '/ia/unica?lado=metas', 'pede' => ['jana.access'], 'mais' => true],
             ['Conectar meu Claude', '/ia/conectar-claude', 'pede' => ['jana.access'], 'mais' => true],
             ['Jana Pro', '/ia/pro', 'junto' => '/ia/unica', 'pede' => ['jana.access'], 'mais' => true],
         ]],

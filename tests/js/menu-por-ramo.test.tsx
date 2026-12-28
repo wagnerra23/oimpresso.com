@@ -287,6 +287,8 @@ describe('barra do lugar', () => {
     expect(tem('/sells')).toBe('Todas as vendas');
     expect(tem('/units?aba=marcas')).toBe('Cadastros de apoio · Marcas');
     expect(tem('/sells/123')).toBeUndefined();
+    const novo: MenuNovo = { topo: [{ chave: 'jana', nome: 'Jana', icone: 'x', acoes: [], telas: [t('Conversa', '/ia/unica'), t('Metas', '/ia/metas', { abre: '/ia/unica?lado=metas' })] }], grupos: [], conta: [] };
+    expect(['/ia/unica', '/ia/unica?lado=metas'].map((u) => tituloDaTela(ondeEstou(novo, u), u)?.suffix)).toEqual([' · Conversa', ' · Metas']);
   });
   it('UC-SHELL-22 · lugar de uma tela só não ganha barra', () => {
     montar('/stock-transfers');
@@ -414,10 +416,15 @@ describe('UC-SHELL-22 · título e blocos na linha das abas', () => {
     expect(onde('cartao')[0]).toBe(40);
     expect(onde('icone')[0]).toBeGreaterThan(400);
   });
+  it('margem nenhuma, em dobro ou solta: cartão, linha de abas e bloco param na mesma linha', () => {
+    const { onde } = tela('<div id="cab" class="os-page-h"><h1>A</h1></div><div id="cartao" style="border-left:1px solid #ccc;border-top-left-radius:8px;padding-left:16px"></div><p id="solto" style="margin-left:4px">x</p>');
+    expect([onde('cab')[0], onde('cartao')[0], onde('solto')[0]]).toEqual([24, 40, 24]);
+    const dobro = tela('<div style="padding-left:24px;padding-right:24px"><header id="cab"><h1>A</h1></header><div id="dobro" style="padding-left:24px;padding-right:24px"></div></div>');
+    expect(dobro.onde('dobro')).toEqual([24, 24]);
+  });
   it('caixa centralizada vai para a esquerda, e a que só limitava a tela ocupa a largura', () => {
     const { onde } = tela('<div id="fora" class="mx-auto" style="max-width:1100px;padding-left:24px;padding-right:24px"><header id="cab"><h1>A</h1></header></div>');
     expect(onde('cab')).toEqual([24, 24]);
-    cleanup();
     const form = tela('<div id="fora" class="mx-auto" style="max-width:672px;padding-left:32px"><header id="cab"><h1>A</h1></header></div>');
     expect(form.onde('cab')[0]).toBe(24);
     expect(document.getElementById('fora')!.style.maxWidth).toBe('672px');

@@ -2,15 +2,6 @@ import * as React from 'react';
 import { useNomeNoMenu, useRecuoDoTitulo } from '@/Components/cockpit/menu-por-ramo/menu';
 import { NomeDaTela } from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 
-/**
- * Cabeçalho no celular, com o menu por ramo: botão e link com 44px de toque (etiqueta redonda cresce só na área de toque) e as
- * ações sempre à esquerda, embaixo do título.
- */
-const NO_CELULAR = [
-  'max-md:[&_button:not(.rounded-full)]:min-h-11 max-md:[&_a[data-clarity-unmask]]:min-h-11 max-md:[&_a[data-slot=button]]:min-h-11',
-  "max-md:[&_button.rounded-full]:relative max-md:[&_button.rounded-full]:before:absolute max-md:[&_button.rounded-full]:before:inset-x-0 max-md:[&_button.rounded-full]:before:-inset-y-3 max-md:[&_button.rounded-full]:before:content-['']",
-  'max-md:[&_.ml-auto]:ml-0 max-md:[&_.justify-end]:justify-start',
-].join(' ');
 
 /**
  * PageHeader — componente canon do BLOCO 1 (header) das Index do oimpresso.
@@ -165,7 +156,7 @@ export function PageHeader({
     <header
       ref={cabecalho}
       data-recuo={recuo ? '' : undefined}
-      className={`border-b overflow-visible${recuo ? ` ${NO_CELULAR}` : ''} ${className}`.trim()}
+      className={`border-b overflow-visible ${className}`.trim()}
       role="banner"
       style={{ borderBottomColor: 'var(--border)' }}
     >

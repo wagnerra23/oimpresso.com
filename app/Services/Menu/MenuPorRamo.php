@@ -281,6 +281,9 @@ final class MenuPorRamo
         if (! empty($def['busca'])) {
             $saida['busca'] = $def['busca'];
         }
+        if (! empty($def['abre'])) {
+            $saida['abre'] = $def['abre'];
+        }
         if (! empty($def['propria'])) {
             $saida['propria'] = $def['propria'];
         }

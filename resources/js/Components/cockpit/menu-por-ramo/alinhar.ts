@@ -18,8 +18,18 @@ function mudar(el: HTMLElement, prop: Prop, valor: string): void {
   el.style[prop] = valor;
 }
 
+let noAlto: HTMLElement | null = null;
+/** O cabeçalho do alto, para o CSS do toque no celular (`[data-no-alto]` no cockpit.css). */
+function marcarAlto(cab: HTMLElement | null): void {
+  if (noAlto === cab) return;
+  noAlto?.removeAttribute('data-no-alto');
+  cab?.setAttribute('data-no-alto', '');
+  noAlto = cab;
+}
+
 /** Devolve a cada tela a margem dela. */
 export function desfazerAlinhamento(): void {
+  marcarAlto(null);
   mudados.forEach((antes, el) => Object.entries(antes).forEach(([p, v]) => { el.style[p as Prop] = v; }));
   mudados.clear();
 }
@@ -28,7 +38,7 @@ const px = (v: string): number => Number.parseFloat(v) || 0;
 const transparente = (cor: string): boolean => cor === '' || cor === 'transparent' || /(?:,|\/)\s*0\)$/.test(cor);
 /** Cartão, quadro, faixa: tem desenho próprio, e o recuo de dentro é dele. */
 const pintado = (cs: CSSStyleDeclaration): boolean =>
-  !transparente(cs.backgroundColor) || cs.backgroundImage !== 'none' || px(cs.borderLeftWidth) > 0 || cs.boxShadow !== 'none';
+  !transparente(cs.backgroundColor) || (cs.backgroundImage || 'none') !== 'none' || px(cs.borderLeftWidth) > 0 || (cs.boxShadow || 'none') !== 'none';
 
 interface Area { esquerda: number; direita: number; recuo: number }
 
@@ -42,29 +52,56 @@ function descentralizar(el: HTMLElement, area: Area): void {
 
 const naMargem = (n: number, recuo: number): boolean => n > 0.5 && n <= MARGEM_DE_TELA && Math.abs(n - recuo) > 0.5;
 
-/** Põe um bloco da página na linha do título. Bloco de ponta a ponta sem margem (tabela, quadro) fica como está. */
+/**
+ * Põe um bloco da página na linha do título, seja qual for o jeito que a tela deu a margem: por fora, por dentro, em dobro ou
+ * nenhuma. Tabela e faixa pintada de ponta a ponta ficam como estão; cartão guarda o recuo de dentro.
+ */
 function encostar(el: Element, area: Area, fundo = 0): void {
   if (!(el instanceof HTMLElement)) return;
   const cs = getComputedStyle(el);
   if (cs.display === 'none' || cs.position === 'fixed' || cs.position === 'absolute') return;
   descentralizar(el, area);
   const r = el.getBoundingClientRect();
-  if (r.width === 0) return;
   const esq = r.left - area.esquerda;
   const dir = area.direita - r.right;
-  if (esq > 0.5) {
-    if (naMargem(esq, area.recuo)) mudar(el, 'marginLeft', `${px(cs.marginLeft) + area.recuo - esq}px`);
-    if (esq <= MARGEM_DE_TELA && naMargem(dir, area.recuo) && px(cs.marginRight) > 0) mudar(el, 'marginRight', `${px(cs.marginRight) + area.recuo - dir}px`);
+  if (r.width === 0 || esq < -0.5 || esq > MARGEM_DE_TELA) return;
+  const [pl, pr] = [px(cs.paddingLeft), px(cs.paddingRight)];
+  const inteiro = r.width >= (area.direita - area.esquerda) / 2;
+  // Só desce em caixa de caixas: título com subtítulo, ou uma fileira de botões, anda inteiro.
+  const filhos = (): Element[] => {
+    const largos = [...el.children].filter((f) => f.getBoundingClientRect().width >= r.width * 0.9);
+    return largos.some((f) => f.childElementCount > 0) ? largos : [];
+  };
+  // Já está na linha: a caixa sem desenho não soma outro recuo por dentro.
+  if (Math.abs(esq - area.recuo) <= 0.5) {
+    if (!inteiro || pintado(cs) || el.tagName === 'TABLE' || cs.listStyleType !== 'none' && /^[OU]L$/.test(el.tagName)) return;
+    if (pl > 0 && pl <= MARGEM_DE_TELA) mudar(el, 'paddingLeft', '0px');
+    if (pr > 0 && pr <= MARGEM_DE_TELA && Math.abs(dir - area.recuo) <= 0.5) mudar(el, 'paddingRight', '0px');
+    if (fundo < 3) filhos().forEach((f) => encostar(f, area, fundo + 1));
     return;
   }
-  if (esq < -0.5) return;
-  const [pl, pr] = [px(cs.paddingLeft), px(cs.paddingRight)];
-  if (pl > 0) {
+  // Margem por fora.
+  if (esq > 0.5) {
+    mudar(el, 'marginLeft', `${px(cs.marginLeft) + area.recuo - esq}px`);
+    if (px(cs.marginRight) > 0 && naMargem(dir, area.recuo)) mudar(el, 'marginRight', `${px(cs.marginRight) + area.recuo - dir}px`);
+    return;
+  }
+  const cartao = px(cs.borderLeftWidth) > 0 && px(cs.borderTopLeftRadius) > 0;
+  // Margem por dentro.
+  if (pl > 0 && !cartao) {
     if (naMargem(pl, area.recuo)) mudar(el, 'paddingLeft', `${area.recuo}px`);
     if (Math.abs(dir) <= 0.5 && naMargem(pr, area.recuo)) mudar(el, 'paddingRight', `${area.recuo}px`);
     return;
   }
-  if (fundo < 3 && el.tagName !== 'TABLE' && !pintado(cs)) [...el.children].forEach((f) => encostar(f, area, fundo + 1));
+  if (el.tagName === 'TABLE' || (pintado(cs) && !cartao)) return;
+  const dentro = cartao ? [] : filhos();
+  if (dentro.length > 0) {
+    if (fundo < 3) dentro.forEach((f) => encostar(f, area, fundo + 1));
+    return;
+  }
+  // Margem nenhuma: cartão, linha de abas ou de botões colados na borda.
+  mudar(el, 'marginLeft', `${area.recuo}px`);
+  if (Math.abs(dir) <= 0.5) mudar(el, 'marginRight', `${area.recuo}px`);
 }
 
 /** O cabeçalho do alto da tela; nulo quando a tela não tem, ou quando ele é de um painel ao lado. */
@@ -73,8 +110,13 @@ function cabecalhoDa(corpo: HTMLElement): { cab: HTMLElement; h1: HTMLElement } 
   if (c.width === 0) return null;
   const h1 = [...corpo.querySelectorAll<HTMLElement>('h1')].find((h) => h.getBoundingClientRect().width > 0);
   if (!h1 || h1.getBoundingClientRect().top - c.top + corpo.scrollTop > 144) return null;
-  const cab = h1.closest<HTMLElement>('header, [data-slot="page-header"], .os-page-h') ?? h1.parentElement;
-  return cab && corpo.contains(cab) && cab !== corpo && cab.getBoundingClientRect().width >= c.width / 2 ? { cab, h1 } : null;
+  if (corpo.querySelector('[data-ponta-a-ponta]')) return null;
+  let cab = h1.closest<HTMLElement>('header, [data-slot="page-header"], .os-page-h') ?? h1.parentElement;
+  // Cabeçalho sem marca: é a linha inteira em que o título está, não a caixinha dele.
+  while (cab && cab.parentElement !== corpo && cab.tagName === 'DIV' && cab.getBoundingClientRect().width < c.width / 2) cab = cab.parentElement;
+  if (!cab || cab === corpo || !corpo.contains(cab) || cab.getBoundingClientRect().width < c.width / 2) return null;
+  const centralizada = corpo.contains(cab.closest('.mx-auto'));
+  return centralizada || h1.getBoundingClientRect().left - c.left <= 2 * MARGEM_DE_TELA ? { cab, h1 } : null;
 }
 
 /** Mede e corrige. Repetir dá o mesmo resultado, então pode rodar a cada mudança da tela. */
@@ -82,6 +124,7 @@ export function alinharTela(corpo: HTMLElement): void {
   const alto = cabecalhoDa(corpo);
   if (!alto) return;
   const { cab, h1 } = alto;
+  marcarAlto(cab);
   const recuo = recuoDa(corpo);
   const esquerda = corpo.getBoundingClientRect().left + corpo.clientLeft;
   const area: Area = { esquerda, direita: esquerda + corpo.clientWidth, recuo };
@@ -97,16 +140,14 @@ export function alinharTela(corpo: HTMLElement): void {
     if (naMargem(soma, recuo)) mudar(deFora, 'paddingLeft', `${Math.max(0, px(cs.paddingLeft) + falta)}px`);
     const sobra = area.direita - deFora.getBoundingClientRect().right + px(cs.paddingRight);
     if (px(cs.paddingRight) > 0 && naMargem(sobra, recuo)) mudar(deFora, 'paddingRight', `${Math.max(0, px(cs.paddingRight) + recuo - sobra)}px`);
-  } else {
-    encostar(cab, area);
   }
-  // Os blocos ao lado da caixa que já dá a margem, ou do próprio cabeçalho quando nenhuma dá.
-  const nivel = deFora ? caixas.slice(caixas.indexOf(deFora)) : [cab, ...caixas];
-  nivel.forEach((e) => { for (let s = e.nextElementSibling; s; s = s.nextElementSibling) encostar(s, area); });
+  encostar(cab, area);
+  // Os blocos debaixo do cabeçalho, em cada caixa até a tela.
+  [cab, ...caixas].forEach((e) => { for (let s = e.nextElementSibling; s; s = s.nextElementSibling) encostar(s, area); });
   // Cabeçalho feito à mão: a altura do título também é a mesma. O `PageHeader` completa a dele sozinho.
   if (cab.dataset.recuo === undefined && !deFora) {
     const y = h1.getBoundingClientRect().top - corpo.getBoundingClientRect().top - corpo.clientTop + corpo.scrollTop;
-    if (naMargem(y, recuo) && cab.previousElementSibling === null) mudar(cab, 'paddingTop', `${Math.max(0, px(getComputedStyle(cab).paddingTop) + recuo - y)}px`);
+    if (y > -0.5 && y <= MARGEM_DE_TELA && Math.abs(y - recuo) > 0.5 && cab.previousElementSibling === null) mudar(cab, 'paddingTop', `${Math.max(0, px(getComputedStyle(cab).paddingTop) + recuo - y)}px`);
   }
 }
 
