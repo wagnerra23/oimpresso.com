@@ -9,7 +9,7 @@
  * `pos.js::calculate_billing_details`. O outro lado, o que o banco grava, está em SellsEditV3ValoresGravadosTest.php.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 const put = vi.hoisted(() => vi.fn());
 vi.mock('@inertiajs/react', () => ({
@@ -65,13 +65,13 @@ const comTudo: ValoresGravados = {
 const semNada = { descTipo: 'fixo' as const, descVal: '0,00', frete: '0,00', notaVenda: '', notaInterna: '', comissionadoId: null };
 const descontoEFrete = { ...semNada, descTipo: 'percentual' as const, descVal: '10,00', frete: '7,25' };
 
-function abrir(valores: ValoresGravados | undefined, inicio: typeof semNada | typeof descontoEFrete = semNada, mais: { config?: Partial<typeof config>; linha?: Partial<typeof linha>; teto?: number } = {}) {
+function abrir(valores: ValoresGravados | undefined, inicio: typeof semNada | typeof descontoEFrete = semNada, mais: { config?: Partial<typeof config>; linha?: Partial<typeof linha>; teto?: number; icmsStNaVenda?: boolean } = {}) {
   put.mockClear();
   render(
     <SellsCreateV3
       businessId={98}
       cena={{ ...cena, itens: [{ ...linha, ...mais.linha }] }}
-      gravacao={{ ...gravacao, permissoes: { ...gravacao.permissoes, descontoMaximo: mais.teto ?? null }, config: { ...config, ...mais.config } }}
+      gravacao={{ ...gravacao, ...(mais.icmsStNaVenda === undefined ? {} : { icmsStNaVenda: mais.icmsStNaVenda }), permissoes: { ...gravacao.permissoes, descontoMaximo: mais.teto ?? null }, config: { ...config, ...mais.config } }}
       edicao={{
         saleId: 31, numero: 'ORC-1', status: 'quotation', podeConverter: true, valores, inicio,
         base: {
@@ -150,6 +150,23 @@ describe('UC-V451 · orçamento da tela antiga reaberto na venda nova', () => {
     abrir({ ...daTelaAntiga, total: 60, arredondamento: 0 });
     expect(texto()).toMatch(/Outros valores já gravados\s*− 17,50/);
     expect(salvar()).toMatchObject({ final_total: 60, round_off_amount: 0 });
+  });
+
+  // 4 × 20 = 80, mais 132 de ICMS ST = 212. O #13547 calcula o ST na tela quando a empresa tem alíquota interna (`icmsStNaVenda`):
+  // aí o gravado não soma de novo (344). Sem alíquota interna, fica o gravado.
+  it.each([['com alíquota interna cadastrada', true], ['sem alíquota interna', false]])('ICMS ST já gravado entra uma vez só, empresa %s: 212,00', async (_, icmsStNaVenda) => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ icms_st: '132.00' }) }));
+    try {
+      abrir({ total: 212, arredondamento: 0, imposto: null, embalagem: null, despesas: [], pontos: 0, icmsSt: 132 }, semNada, { linha: { qtd: '4' }, icmsStNaVenda });
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      expect(texto()).toMatch(/R\$\s*212,00/);
+      expect(texto().match(/ICMS.ST\s*\+/g)).toHaveLength(1);
+      expect(salvar()).toMatchObject({ final_total: 212, round_off_amount: 0 });
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 
   it('controle: orçamento sem esses valores segue com o total dos itens', () => {
