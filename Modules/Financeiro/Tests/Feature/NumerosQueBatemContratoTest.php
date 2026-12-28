@@ -354,6 +354,31 @@ it('US-FIN-102 · UC-FUNI-38 · a venda aparece pelo número dela, a parcial diz
         ->and($rotulo('data_inicio=2031-04-13&data_fim=2031-04-19'))->toBe('13/04/2031 a 19/04/2031');
 });
 
+it('US-FIN-102 · UC-FUNI-42 · título de outro módulo mostra a pessoa do cadastro; editar sem mexer não muda o texto gravado', function () {
+    $contato = fn (int $biz, string $nome) => (int) DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'customer', 'name' => $nome, 'mobile' => '0', 'created_by' => $this->eu->id, 'created_at' => now(), 'updated_at' => now()]);
+    $texto = 'Ana Ficticia · Sistema Basico · RB-7-2031-05';
+    $criar = fn (?int $quem, string $descricao, int $origem) => app(\Modules\Financeiro\Contracts\CriaTituloAReceber::class)->criarAReceber(new \Modules\Financeiro\Dto\NovoTituloAReceber(
+        businessId: $this->biz, contatoId: $quem, valor: '200.00', vencimento: \Illuminate\Support\Carbon::parse('2031-05-10'), descricao: $descricao, origemTipo: 'recurring', origemId: $origem, criadoPor: (int) $this->eu->id));
+    $ana = $contato($this->biz, 'Ana Ficticia');
+    $id = (int) $criar($ana, $texto, 900001)->id;
+    $semCadastro = (int) $criar(null, 'Doacao anonima', 900002)->id;
+    $mes = 'data_inicio=2031-05-01&data_fim=2031-05-31';
+    $linha = nqbLinha($this, $id, $mes);
+    expect([$linha['pessoa'], $linha['contraparte'], $linha['descricao']])->toBe(['Ana Ficticia', $texto, $texto])
+        ->and(nqbLinha($this, $semCadastro, $mes)['pessoa'])->toBeNull();
+
+    // A gaveta devolve o que recebeu em `contraparte`: salvar sem mexer mantém a descrição.
+    $this->como()->put("/financeiro/unificado/{$id}", ['cliente_descricao' => $linha['contraparte'], 'vencimento' => $linha['vencimento'], 'valor_total' => $linha['valor'], 'observacoes' => $linha['observacao'] ?? null])->assertSessionHasNoErrors();
+    expect(DB::table('fin_titulos')->where('id', $id)->value('cliente_descricao'))->toBe($texto);
+
+    // Venda continua como era, e contato de outra empresa não empresta o nome.
+    $venda = $this->transacao('sell', 90, ['invoice_no' => 'LOJA-1002']);
+    expect(nqbLinha($this, (int) $this->tituloDe($venda)->id, $mes)['pessoa'])->toBeNull();
+    $fora = $contato($this->viz, 'Vizinha Ficticia');
+    DB::table('fin_titulos')->where('id', $id)->update(['cliente_id' => $fora]);
+    expect(nqbLinha($this, $id, $mes)['pessoa'])->toBeNull();
+});
+
 it('US-FIN-104 · UC-FUNI-39 · receber não derruba o saldo previsto quando nenhuma conta tem saldo do banco', function () {
     DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->update(['saldo_cached' => null]);
     $previsto = fn () => (float) nqbTela($this, '/financeiro/unificado?data_inicio=2031-05-01&data_fim=2031-05-31')['kpis']['saldo_previsto'];

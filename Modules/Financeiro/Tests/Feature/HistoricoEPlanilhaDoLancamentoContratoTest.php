@@ -68,6 +68,17 @@ it('US-FIN-098 · a planilha dos lançamentos escolhidos traz os valores com ví
     expect($corpo)->not->toContain('Alheio');
 });
 
+it('UC-FUNI-38 · na planilha, a venda sai com o número dela, e não com o interno', function () {
+    $venda = (int) DB::table('transactions')->insertGetId(['business_id' => $this->biz, 'location_id' => DB::table('business_locations')->where('business_id', $this->biz)->value('id'),
+        'type' => 'sell', 'status' => 'final', 'payment_status' => 'due', 'invoice_no' => 'HPL-1001', 'transaction_date' => now(), 'final_total' => 50, 'created_by' => $this->eu->id]);
+    $titulo = (int) DB::table('fin_titulos')->insertGetId(['business_id' => $this->biz, 'numero' => 'HPL-'.substr(uniqid(), -8), 'tipo' => 'receber', 'status' => 'aberto',
+        'cliente_descricao' => "Padaria Fictícia · #V-{$venda}", 'valor_total' => 50, 'valor_aberto' => 50, 'emissao' => '2031-03-01', 'vencimento' => '2031-03-10',
+        'competencia_mes' => '2031-03', 'origem' => 'venda', 'origem_id' => $venda, 'created_by' => $this->eu->id]);
+
+    expect($this->post('/financeiro/unificado/bulk', ['action' => 'exportar_csv', 'ids' => [$titulo]])->streamedContent())
+        ->toContain('Padaria Fictícia · Venda HPL-1001')->not->toContain("#V-{$venda}");
+});
+
 it('US-FIN-098 · a ficha do caixa ao lado da conversa mostra o saldo quando só o núcleo o tem', function () {
     $valor = function (string $campo): string {
         $ficha = app(CaixaAoLado::class)->ficha($this->eu, $this->biz, 7);

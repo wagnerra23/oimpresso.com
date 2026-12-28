@@ -17,3 +17,11 @@ gerado_em: 2026-09-06
 | Filtros | Marca + Categoria server-side com `localStorage` e "Limpar" (Index.tsx:160-214; UC-DMIDX-01／04) | Nada — vivo à frente. A aba do mockup não tem filtro (só a busca do shell, que filtra `folhas`, repair-page.jsx:161-165). |
 | Tabela | Modelo／Marca／Categoria／Checklist／Editar (Index.tsx:228-275). Checklist é só um badge "Sim" ou "—" (Index.tsx:254-264), porque o payload manda `has_checklist` booleano (DeviceModelController.php:158) apesar de selecionar `repair_checklist` (l.150) | **Decidir.** (a) O mockup mostra o checklist como chips por item (`split("|")`, repair-page.jsx:351) e o Blade de origem mostrava o texto do checklist (device_model/index.blade.php:12; `editColumn('repair_checklist')` em DeviceModelController.php:97-100) — o vivo regrediu contra o Blade; devolver o conteúdo é trocar o booleano pelo texto no payload, pequeno. (b) Contagem de folhas por modelo (repair-page.jsx:353) é adição do mockup e exige agregado no Controller. "Equipamento" × "Categoria" é rótulo do mesmo `device_id`, não é gap. Construir ou rejeitar por escrito. |
 | Estado vazio | `EmptyState` distingue filtro-sem-resultado de catálogo vazio (Index.tsx:217-226) | Nada — vivo à frente. O mockup não tem estado vazio nesta aba (`D.MODELOS` fixo). |
+
+---
+
+## Revalidação 2026-12-22 (auditoria do Repair, lote 5.2)
+
+- **igual** (código) — coluna Folhas e checklist em chips (`DeviceModels/Index.tsx:252,272`). O item (a) está fechado.
+
+Inventário completo, com `arquivo:linha` e a coluna de forma medida: [6telas-index-visual-comparison.md §7](6telas-index-visual-comparison.md). As medidas de 2026-09-18 em `governance/design/targets/medidas/Repair--*` usavam o mesmo `design.json` para as 6 telas e não valem.
