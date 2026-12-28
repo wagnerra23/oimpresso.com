@@ -6,12 +6,12 @@
 //   - retorno: GET /settings/payment-gateways/{credentialId}/cnab-retorno (uma por conta por arquivo)
 //   - gateways: GET /settings/payment-gateways
 // A remessa de um boleto por arquivo nasce na emissão (GET /settings/payment-gateways/cobrancas/{id}/remessa);
-// não existe "remessa do dia" em lote, então a gaveta não oferece esse botão.
+// só o Inter por arquivo junta o lote num arquivo só, e o botão fica na página do retorno dele.
 import { useEffect } from 'react';
 import { X, Upload, Settings, ArrowRight } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { DRIVERS } from '../_lib/cobranca-shared';
-import { ehPorArquivo, type CredencialGateway } from '../_lib/cobranca-textos';
+import { ehInterPorArquivo, ehPorArquivo, type CredencialGateway } from '../_lib/cobranca-textos';
 
 
 interface Props {
@@ -53,15 +53,16 @@ export default function SheetRemessaRetorno({ gateways = [], onClose }: Props) {
             <div className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Remessa</div>
             <p>
               O arquivo de remessa de cada boleto é gerado quando o boleto é emitido. Envie esse arquivo no
-              site do banco para o boleto ficar registrado.
+              site do banco para o boleto ficar registrado. No Inter por arquivo, um arquivo só leva todos os
+              boletos: a página da conta mostra o passo de hoje, no botão abaixo.
             </p>
           </div>
 
           <div className="space-y-2">
             <div className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Retorno</div>
             <p>
-              Baixe o arquivo de retorno no site do banco e envie aqui: os boletos pagos são baixados
-              automaticamente.
+              Baixe o arquivo de retorno no site do banco e envie aqui. A tela mostra o que vai mudar e os
+              boletos pagos são baixados depois que você confirma.
             </p>
             {porArquivo.length > 0 ? (
               <ul className="space-y-2" data-contract="cob-retorno-contas">
@@ -72,7 +73,7 @@ export default function SheetRemessaRetorno({ gateways = [], onClose }: Props) {
                       <Button size="sm" variant="outline" className="w-full justify-start" asChild>
                         <a href={`/settings/payment-gateways/${g.id}/cnab-retorno`}>
                           <Upload className="h-3 w-3" />
-                          <span className="flex-1 text-left">Enviar retorno · {g.nome}{banco && banco !== g.nome ? ` (${banco})` : ''}</span>
+                          <span className="flex-1 text-left">{ehInterPorArquivo(g) ? 'Arquivos do Inter' : 'Enviar retorno'} · {g.nome}{banco && banco !== g.nome ? ` (${banco})` : ''}</span>
                           {!g.ativo && <span className="text-[11px] text-muted-foreground">desativada</span>}
                           <ArrowRight className="h-3 w-3" />
                         </a>

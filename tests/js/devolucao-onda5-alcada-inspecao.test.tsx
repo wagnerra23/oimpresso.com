@@ -228,6 +228,35 @@ describe('Registrar · inspeção no recebimento (UC-DVREG-25)', () => {
   });
 });
 
+describe('Registrar · peça com defeito não volta para a arara (UC-VLOJ-808)', () => {
+  const escolher = (rotulo: string | RegExp, opcao: string | RegExp) => {
+    fireEvent.keyDown(screen.getByLabelText(rotulo), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('option', { name: opcao }));
+  };
+  const conferencia = () => (document.body.textContent ?? '').replace(/\s/g, ' ');
+
+  it('UC-VLOJ-808 · escolher o motivo põe Perdas no depósito, e a pessoa pode trocar', () => {
+    semPrevia();
+    const p = props({ motivo: 'desistencia' });
+    p.motivos[0] = { ...p.motivos[0]!, destino_tipo: 'perda' as never };
+    render(<OcorrenciaRegistrar {...p} />);
+    expect(conferencia()).toContain('1,00 un de Camisa → Loja');
+    escolher(/^Motivo/, 'Defeito');
+    expect(conferencia()).toContain('1,00 un de Camisa → Perdas');
+    expect(conferencia()).toContain('Item vai para Perdas.');
+    escolher(/^Depósito de Camisa/, /Loja/);
+    expect(conferencia()).toContain('1,00 un de Camisa → Loja');
+  });
+
+  it('UC-VLOJ-808 · laudo "Avariado": a conferência diz Perdas, e não o depósito que não vai ser usado', () => {
+    semPrevia();
+    render(<OcorrenciaRegistrar {...props({ motivo: 'desistencia' })} />);
+    escolher('Inspeção de Camisa', 'Avariado');
+    expect(conferencia()).toContain('1,00 un de Camisa → Perdas');
+    expect(conferencia()).not.toContain('1,00 un de Camisa → Loja');
+  });
+});
+
 describe('Gaveta · aprovação e inspeção (UC-DVOC-35 · UC-DVOC-36)', () => {
   const aprovacao = { limite: 150, exige: true, pode_aprovar: true, pedida_em: '2026-12-09 09:00:00', aprovada_em: null, aprovada_total: null, aprovada: false };
 

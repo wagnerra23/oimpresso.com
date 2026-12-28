@@ -4,7 +4,7 @@ irmaos: Destinos.charter.md (lei) · Destinos.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-09"
+last_run: "2026-12-22"
 last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVDES-04 (validade do crédito do cliente, em meses), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-09) trouxe UC-DVDES-05 (prazo da troca por desistência, em dias), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVDES-06 (limite da aprovação e inspeção obrigatória), teste em DevolucaoAlcadaInspecaoOnda5Test"
 ---
 

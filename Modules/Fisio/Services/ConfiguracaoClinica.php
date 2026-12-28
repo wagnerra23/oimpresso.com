@@ -26,6 +26,15 @@ class ConfiguracaoClinica
         return $bruto === null ? $padrao : json_decode((string) $bruto, true);
     }
 
+    /** CREFITO do profissional, do cadastro dele na clínica; nulo quando não preenchido. */
+    public function crefitoDe(int $businessId, int $userId): ?string
+    {
+        $valor = $this->ler($businessId, 'perfil.crefito', null, $userId);
+        $valor = is_string($valor) ? trim($valor) : '';
+
+        return $valor === '' ? null : mb_substr($valor, 0, 40);
+    }
+
     /** @param  list<string>  $chaves  @return array<string, mixed> */
     public function varias(int $businessId, array $chaves, ?int $userId = null): array
     {

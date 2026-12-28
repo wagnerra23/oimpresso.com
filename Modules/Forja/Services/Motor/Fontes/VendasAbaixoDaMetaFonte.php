@@ -107,6 +107,7 @@ final class VendasAbaixoDaMetaFonte implements FonteDeTarefas
             minutosDono: (int) $ctx->cfg('minutos_'.self::ACAO, 10),
             risco: (float) $ctx->cfg('risco_'.self::ACAO, 0.05),
             explicacao: $r + ['falta' => $falta, 'sucesso_se' => 'fechar o período com ao menos 95% de R$ '.number_format($r['alvo_periodo'], 2, ',', '.')],
+            semControle: true,
         );
         $c->assunto = 'empresa:vendas';
 

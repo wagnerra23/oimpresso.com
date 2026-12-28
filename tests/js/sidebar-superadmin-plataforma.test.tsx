@@ -33,8 +33,11 @@ const MENU: ShellMenuItem[] = [
   { label: 'Office Impresso', href: '/officeimpresso/computadores', ghosts: [
     { key: 'e', label: 'Empresas', href: '/officeimpresso/businessall' },
   ] },
-  { label: 'Forja', href: '/forja', group: 'plataforma' },
   { label: 'Chamados', href: '/voz-do-cliente', group: 'plataforma', pendentes: 3 },
+  { label: 'Equipe', href: '/forja/trabalho', group: 'plataforma', ghosts: [
+    { key: 'lista', label: 'Lista', href: '/forja/trabalho' },
+    { key: 'planejamento', label: 'Planejamento', href: '/forja/roadmap-gantt' },
+  ] },
   { label: 'Super Admin', href: '/superadmin', group: 'plataforma', ghosts: [
     tela('Visão geral', 'Visão geral', '/superadmin'),
     tela('Clientes', 'Clientes', '/superadmin/business'),
@@ -43,10 +46,11 @@ const MENU: ShellMenuItem[] = [
     tela('Manutenção', 'Módulos', '/modulos'),
     tela('Manutenção', 'Backup', '/backup'),
     tela('Manutenção', 'Conector', '/connector/client'),
+    tela('Manutenção', 'Saúde do sistema', '/forja/saude'),
   ] },
 ];
 
-const ROTULOS = ['Visão geral', 'Clientes', 'Chamados', 'Office Impresso', 'Site', 'Associações e clínicas', 'Manutenção', 'Forja'];
+const ROTULOS = ['Visão geral', 'Clientes', 'Chamados', 'Equipe', 'Office Impresso', 'Site', 'Associações e clínicas', 'Manutenção'];
 
 function plataforma(menu: ShellMenuItem[]) {
   render(<SidebarMenu items={menu} />);
@@ -77,6 +81,10 @@ describe('UC-SB-16 · PLATAFORMA com 8 itens, sem submenu', () => {
     ['/superadmin', 'Visão geral'],
     ['/superadmin/packages', 'Clientes'],
     ['/voz-do-cliente', 'Chamados'],
+    ['/forja/trabalho', 'Equipe'],
+    ['/forja/roadmap-gantt', 'Equipe'],
+    ['/forja/aprovacoes', 'Equipe'],
+    ['/forja/saude', 'Manutenção'],
     ['/officeimpresso/businessall', 'Office Impresso'],
     ['/cms/site-details', 'Site'],
     ['/clinica-plataforma/indicacoes', 'Associações e clínicas'],
@@ -96,7 +104,7 @@ describe('UC-SB-16 · PLATAFORMA com 8 itens, sem submenu', () => {
   it('sem o item Super Admin, os itens de admin seguem na cascata do avatar', () => {
     const { menu, avulsos } = abrirSuperadmin(MENU.filter((i) => i.label !== 'Super Admin'));
     expect(avulsos.map((i) => i.label)).toEqual(['Backup', 'Módulos', 'CMS', 'Conector', 'Office Impresso']);
-    expect(itens(plataforma(menu)).map(rotulo)).toEqual(['Chamados', 'Forja']);
+    expect(itens(plataforma(menu)).map(rotulo)).toEqual(['Chamados', 'Equipe']);
   });
 
   it('UC-VOZ-18 · só Chamados mostra número, e zero não mostra nada', () => {

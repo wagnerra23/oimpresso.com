@@ -519,8 +519,8 @@ export default function ItemDetalhe({
                 Na nova venda, o detalhe mostra só o que é gravado
               </b>
               <span className="block text-[11.5px] leading-snug text-muted-foreground">
-                A tributação vem do cadastro do produto e aparece só para conferir. Fluxo de produção, preço e
-                anexos do item ainda não são gravados.
+                A tributação vem do cadastro do produto e aparece só para conferir. As instruções de produção e
+                a observação do item são gravadas; as etapas do fluxo, o preço e os anexos ainda não.
               </span>
             </div>
           )}

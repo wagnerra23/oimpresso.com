@@ -20,6 +20,7 @@ interface PresentationVenda {
   customer_name: string | null;
   final_total: number;
   payment_status: string;
+  /** Pelo nome, nunca pelo código (`custom_pay_1`). */
   payment_method?: string | null;
   lines: PresentationLine[];
   business_name?: string | null;
@@ -83,7 +84,7 @@ export default function SalePresentationMode({ venda, open, onClose }: Props): R
       <div className="vd-presentation-stage">
         {slide === 0 && (
           <div className="vd-slide vd-slide-intro">
-            <small>{venda.business_name ?? 'Oimpresso'}</small>
+            {venda.business_name && <small>{venda.business_name}</small>}
             <h1>Resumo da venda</h1>
             <p>{venda.customer_name ?? 'Consumidor Final'}</p>
           </div>

@@ -55,6 +55,34 @@ final class ApuracaoDasService
         'V' => [[180000, 1550, 0], [360000, 1800, 4500], [720000, 1950, 9900], [1800000, 2050, 17100], [3600000, 2300, 62100], [4800000, 3050, 540000]],
     ];
 
+    /** 6ª faixa em 2027 e 2028: um décimo menor, a parte do IBS que sai do DAS (LC 214/2025, art. 517, Anexos I a V da LC 123). */
+    private const SEXTA_FAIXA_2027 = ['I' => 1890, 'II' => 2990, 'III' => 3290, 'IV' => 3290, 'V' => 3040];
+
+    /**
+     * Quanto do DAS é IBS e CBS em 2027 e 2028, em centésimos de ponto: [IBS, CBS] nas faixas 1 a 5 e na 6ª, onde o IBS
+     * vai por fora. Mesma fonte. Só comércio e indústria, que são os anexos da nota de mercadoria.
+     */
+    private const REPARTICAO_2027 = ['I' => [[17, 1533], [0, 3402]], 'II' => [[15, 1385], [0, 2522]]];
+
+    /** As faixas do anexo no ano da apuração. @return list<array{0:int,1:int,2:int}> */
+    public static function faixas(string $anexo, ?int $ano = null): array
+    {
+        $faixas = self::ANEXOS[$anexo];
+        if (in_array($ano, [2027, 2028], true)) {
+            $faixas[5][1] = self::SEXTA_FAIXA_2027[$anexo];
+        }
+
+        return $faixas;
+    }
+
+    /** @return array{ibs:float,cbs:float}|null partes do DAS, em pontos percentuais do imposto (15,33 = 15,33%) */
+    public static function reparticaoIbsCbs(string $anexo, int $faixa, int $ano): ?array
+    {
+        $r = in_array($ano, [2027, 2028], true) ? (self::REPARTICAO_2027[$anexo][$faixa === 6 ? 1 : 0] ?? null) : null;
+
+        return $r === null ? null : ['ibs' => $r[0] / 100, 'cbs' => $r[1] / 100];
+    }
+
     /**
      * DAS do mês para uma receita e um anexo.
      *
@@ -64,7 +92,7 @@ final class ApuracaoDasService
      * @return array{anexo: string, rbt12: float, receita_mes: float, faixa: ?int, aliquota_nominal: ?float,
      *     parcela_deduzir: ?float, aliquota_efetiva: ?float, das: ?float, acima_sublimite: bool, motivo: ?string}
      */
-    public function calcular(string $anexo, float $rbt12, float $receitaMes): array
+    public function calcular(string $anexo, float $rbt12, float $receitaMes, ?int $ano = null): array
     {
         if (! isset(self::ANEXOS[$anexo])) {
             throw new \InvalidArgumentException("Anexo do Simples inválido: {$anexo}. Use I, II, III, IV ou V.");
@@ -86,7 +114,7 @@ final class ApuracaoDasService
             return ['motivo' => 'RBT12 acima do teto de 4,8 milhões: fora do Simples (art. 3º, II)'] + $base;
         }
 
-        foreach (self::ANEXOS[$anexo] as $i => [$limite, $aliqCentPp, $pd]) {
+        foreach (self::faixas($anexo, $ano) as $i => [$limite, $aliqCentPp, $pd]) {
             if ($rbtCent <= $limite * 100) {
                 // (RBT12 × Aliq − PD) em centavos × 10.000, para não perder a 4ª casa da alíquota.
                 $numerador = $rbtCent * $aliqCentPp - $pd * 100 * 10_000;
@@ -116,15 +144,18 @@ final class ApuracaoDasService
     {
         $inicio = $competencia->startOfMonth();
         $fim = $inicio->addMonthNoOverflow();
-        $inicio12 = $inicio->subMonthsNoOverflow(12);
+        // Desde 2027 a janela termina um mês antes: "doze meses antecedentes ao mês anterior ao do período de
+        // apuração" (LC 123/2006, art. 18, § 1º, na redação da LC 214/2025, art. 517).
+        $fim12 = $inicio->year >= 2027 ? $inicio->subMonthNoOverflow() : $inicio;
+        $inicio12 = $fim12->subMonthsNoOverflow(12);
 
         $receita = fn (CarbonImmutable $de, CarbonImmutable $ate): float => $this->soma($businessId, 'sell', $de, $ate)
             - $this->soma($businessId, 'sell_return', $de, $ate);
 
-        return $this->calcular($anexo, $receita($inicio12, $inicio), $receita($inicio, $fim)) + [
+        return $this->calcular($anexo, $receita($inicio12, $fim12), $receita($inicio, $fim), $inicio->year) + [
             'competencia' => $inicio->format('Y-m'),
             'rbt12_de' => $inicio12->toDateString(),
-            'rbt12_ate' => $inicio->subDay()->toDateString(),
+            'rbt12_ate' => $fim12->subDay()->toDateString(),
         ];
     }
 

@@ -121,6 +121,16 @@ class KbNode extends Model
     // Relations
     // ------------------------------------------------------------------
 
+    public function business(): BelongsTo
+    {
+        return $this->belongsTo(\App\Business::class, 'business_id');
+    }
+
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(\App\User::class, 'author_user_id');
+    }
+
     public function sourceDoc(): BelongsTo
     {
         return $this->belongsTo(McpMemoryDocument::class, 'source_doc_id');

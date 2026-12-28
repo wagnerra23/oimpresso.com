@@ -23,6 +23,7 @@ use Modules\Jana\Services\ContextSnapshotService;
 use Modules\Jana\Services\SuggestionEngine;
 use Modules\Jana\Services\Telemetry\LangfuseClient;
 use Modules\Jana\Services\Telemetry\TraceContext;
+use Modules\Jana\Support\RespostaQueFalhou;
 
 /**
  * Chat é o entry-point do módulo (ver adr/arq/0002).
@@ -70,7 +71,7 @@ class ChatController extends Controller
 
             // Gera briefing e insere como mensagem 0
             try {
-                $ctx      = $this->context->paraBusiness($businessId);
+                $ctx      = \Modules\Jana\Support\DoQuePode::contexto($this->context->paraBusiness($businessId), (int) $userId);
                 $briefing = $this->ai->gerarBriefing($ctx);
             } catch (\Throwable $e) {
                 $briefing = 'Olá! Sou seu Copiloto. Como posso ajudar hoje?';
@@ -432,9 +433,9 @@ class ChatController extends Controller
 
         // Turno inteiro (grava pergunta, responde, grava resposta com tokens) num lugar só,
         // compartilhado com o app das lojas (POST /api/app/chat).
-        app(ChatTurnoService::class)->responder($conversa, (string) $request->input('content'));
+        $resposta = app(ChatTurnoService::class)->responder($conversa, (string) $request->input('content'));
 
-        return back();
+        return $resposta->exists ? back() : back()->with('status', ['success' => 0, 'msg' => (string) $resposta->content]);
     }
 
     /**
@@ -516,6 +517,15 @@ class ChatController extends Controller
         $usuario = $request->user();
         // Artefatos são só do dono (UC-JUNICA-66): confere aqui, com a sessão, antes do fluxo.
         $guardaArtefato = $this->donoDoMotor($request);
+
+        // No limite de IA da empresa: diz isso e não grava o turno (UC-IALIM-04).
+        $limite = app(\App\Contracts\Ia\LimiteDeIa::class)->estado($businessId);
+        if ($limite['conversa_parada']) {
+            return new StreamedResponse(
+                fn () => $this->enviarEvento(['type' => 'error', 'message' => \App\Exceptions\LimiteDeIaAtingido::mensagem($limite)]),
+                200, ['Content-Type' => 'text/event-stream; charset=utf-8', 'Cache-Control' => 'no-cache, no-transform'],
+            );
+        }
 
         $response = new StreamedResponse(function () use ($conversa, $userInput, $businessId, $userId, $usuario, $guardaArtefato) {
             $startedAt = microtime(true);
@@ -612,7 +622,7 @@ class ChatController extends Controller
                             'type' => 'error',
                             'message' => 'Não foi possível concluir a resposta.',
                         ]);
-                        $textoCompleto = $textoCompleto !== '' ? $textoCompleto : '_(erro)_';
+                        $textoCompleto = $textoCompleto !== '' ? $textoCompleto : RespostaQueFalhou::ERRO_NO_FLUXO;
                     }
 
                     $outcome = $path === 'brief'
@@ -632,7 +642,7 @@ class ChatController extends Controller
                     $result = $cancelled
                         ? 'cancelled'
                         : ($controllerError !== null
-                            ? ($textoCompleto !== '_(erro)_' ? 'partial_error' : 'error')
+                            ? ($textoCompleto !== RespostaQueFalhou::ERRO_NO_FLUXO ? 'partial_error' : 'error')
                             : $adapterStatus);
 
                     // Persiste a resposta parcial inclusive no abandono: o que
@@ -640,13 +650,17 @@ class ChatController extends Controller
                     $uso = $path === 'brief'
                         ? ['tokens_in' => null, 'tokens_out' => null]
                         : $this->ai->ultimoUsoTokens();
+                    // O estado vem de quem respondeu, nunca do que a resposta diz (UC-IALIM-11).
+                    $falhou = in_array($result, ['error', 'partial_error'], true)
+                        || ($path === 'brief' && RespostaQueFalhou::soAviso($textoCompleto))
+                        || ($cancelled && trim($textoCompleto) === '');
                     $msgAssistant = Mensagem::create([
                         'conversa_id' => $conversa->id,
                         'role' => 'assistant',
                         'content' => $textoCompleto,
                         'tokens_in' => $uso['tokens_in'] ?? null,
                         'tokens_out' => $uso['tokens_out'] ?? null,
-                    ]);
+                    ] + ($falhou ? ['falhou' => true] : []));
 
                     // O que ela montou a pedido vira artefato (UC-JUNICA-66); decisão em cartão fica na conversa.
                     $artefato = $guardaArtefato && $result === 'ok' && ! in_array($path, ['clarify', 'dry_run'], true) && ($outcome['cartoes'] ?? []) === []

@@ -8,6 +8,7 @@
 // Sem a entrada no menu (sem permissão `recurringbilling.access`), a tela segue sem abas.
 
 import { usePage } from '@inertiajs/react';
+import { useTudoNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import PageHeaderTabs, { type PageHeaderGhost } from '@/Components/shared/PageHeaderTabs';
 
 interface ItemDeMenu { label?: string; ghosts?: PageHeaderGhost[]; children?: ItemDeMenu[] }
@@ -22,13 +23,14 @@ function acharEntrada(itens: ItemDeMenu[] | undefined, key: string): ItemDeMenu 
   return null;
 }
 
-export type RecurringBillingAba = 'recurring-billing' | 'planos' | 'faturas' | 'configuracoes';
+export type RecurringBillingAba = 'recurring-billing' | 'planos' | 'faturas' | 'contratos' | 'configuracoes';
 
 export default function RecurringBillingSubNav({ ativa }: { ativa: RecurringBillingAba }) {
   const { shell } = usePage<{ shell?: { menu?: ItemDeMenu[] } }>().props;
   const entrada = acharEntrada(shell?.menu, 'recurring-billing');
   const ghosts = entrada?.ghosts ?? [];
-  if (ghosts.length < 2) return null;
+  const noShell = useTudoNoShell(ghosts);
+  if (ghosts.length < 2 || noShell) return null;
 
   return (
     <div className="mb-4 border-b border-border" data-contract="subnav">

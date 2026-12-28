@@ -281,7 +281,10 @@ final class BackfillOcorrenciasLegado
             ->join('transactions as t', 't.id', '=', 'l.transaction_id')
             ->where('t.business_id', $businessId)
             ->where('t.type', 'sell')
-            ->select('l.id', 'l.transaction_id', 'l.quantity_returned');
+            ->leftJoin('transaction_sell_lines as kit', function ($j) {
+                $j->on('kit.id', '=', 'l.parent_sell_line_id')->where('l.children_type', 'combo');
+            })
+            ->select('l.id', 'l.transaction_id', 'l.quantity_returned', 'l.quantity', 'kit.id as kit_id', 'kit.quantity as kit_quantity');
 
         $consultaLinhas()->where('l.quantity_returned', '>', 0)->orderBy('l.id')
             ->chunk(1000, function ($lote) use (&$linhas) {
@@ -313,7 +316,12 @@ final class BackfillOcorrenciasLegado
         foreach ($linhas as $id => $l) {
             $acumulado = round((float) $l->quantity_returned, 4);
             $soma = round($somaPorLinha[$id] ?? 0.0, 4);
-            if (abs($acumulado - $soma) > self::EPSILON) {
+            // Peça de kit não tem item próprio: volta na proporção do kit (UC-EST-21). As devoluções
+            // de antes dessa regra ficaram sem mexer na peça, por isso as duas contas valem.
+            $doKit = (float) $l->kit_quantity > 0.0
+                ? round(($somaPorLinha[(int) $l->kit_id] ?? 0.0) * (float) $l->quantity / (float) $l->kit_quantity, 4)
+                : 0.0;
+            if (abs($acumulado - $soma) > self::EPSILON && abs($acumulado - $soma - $doKit) > self::EPSILON) {
                 $divergencias[] = [
                     'regra' => self::REGRA_R2,
                     'venda_id' => (int) $l->transaction_id,

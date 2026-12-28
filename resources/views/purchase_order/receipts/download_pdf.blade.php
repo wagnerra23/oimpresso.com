@@ -91,7 +91,7 @@
 		<tr>
 			<td class="width-50">
 				<strong>@lang('lang_v1.po_no'):</strong> #{{ $purchase->ref_no }} <br>
-				<strong>@lang('lang_v1.order_date'):</strong> {{ @format_date($purchase->transaction_date) }}
+				<strong>@lang('lang_v1.order_date'):</strong> {{ \App\Services\Suprimentos\DataDoDocumento::mostrar($purchase->transaction_date, false) }}
 			</td>
 			<td class="width-50">
 				{{-- <strong>Due date:</strong> {{ @format_date($purchase->due_date) }}<br> --}}

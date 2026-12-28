@@ -16,6 +16,9 @@ use Modules\ComunicacaoVisual\Entities\Os;
  * (sem etapas, fora do quadro). As etapas são criadas pelo Producao, pelo contrato
  * `App\Contracts\Producao\ProgramacaoDaOs` (a CV não importa o Producao).
  *
+ * A OS que recebe um veículo troca para o roteiro do envelopamento, quando a empresa definiu um (US-COMVIS-068): limpar,
+ * desmontar, aplicar e montar não são as etapas de uma lona.
+ *
  * Tier 0: o roteiro tem de ser da empresa (o Producao confere); tudo pelo `$businessId` recebido.
  */
 final class RoteiroPadraoDaOs
@@ -32,10 +35,29 @@ final class RoteiroPadraoDaOs
         return $id > 0 ? $id : null;
     }
 
+    /** Roteiro do veículo; nulo = o veículo segue o roteiro padrão. */
+    public function doVeiculo(int $businessId): ?int
+    {
+        $id = (int) (($this->ler($businessId)[self::CHAVE] ?? [])['veiculo_roteiro_id'] ?? 0);
+
+        return $id > 0 ? $id : null;
+    }
+
+    public function definirDoVeiculo(int $businessId, ?int $roteiroId): void
+    {
+        $this->gravar($businessId, ['veiculo_roteiro_id' => $roteiroId]);
+    }
+
     public function definir(int $businessId, ?int $roteiroId): void
     {
+        $this->gravar($businessId, ['roteiro_id' => $roteiroId]);
+    }
+
+    /** @param array<string, int|null> $novo */
+    private function gravar(int $businessId, array $novo): void
+    {
         $settings = $this->ler($businessId);
-        $settings[self::CHAVE] = ['roteiro_id' => $roteiroId];
+        $settings[self::CHAVE] = $novo + (array) ($settings[self::CHAVE] ?? []);
 
         DB::table('business')->where('id', $businessId)->update(['common_settings' => json_encode($settings)]);
     }
@@ -53,6 +75,26 @@ final class RoteiroPadraoDaOs
         $autor = $userId ?? (int) DB::table('business')->where('id', $businessId)->value('owner_id');
 
         return app(ProgramacaoDaOs::class)->programar($businessId, self::OS_TIPO, (int) $os->id, $roteiroId, $autor);
+    }
+
+    /**
+     * Chegou o veículo: as etapas que a OS tinha e ninguém concluiu saem do quadro, e entram as do envelopamento. Com
+     * alguém trabalhando na OS agora, ou sem roteiro de veículo, nada muda. Devolve quantas etapas criou.
+     */
+    public function programarVeiculo(int $businessId, int $osId, ?int $userId): int
+    {
+        $roteiroId = $this->doVeiculo($businessId);
+        if ($roteiroId === null || ! app()->bound(ProgramacaoDaOs::class)) {
+            return 0;
+        }
+        $pcp = app(ProgramacaoDaOs::class);
+        try {
+            $pcp->cancelar($businessId, self::OS_TIPO, $osId);
+        } catch (\DomainException) {
+            return 0;
+        }
+
+        return $pcp->programar($businessId, self::OS_TIPO, $osId, $roteiroId, $userId ?? (int) DB::table('business')->where('id', $businessId)->value('owner_id'));
     }
 
     /** @return array<string, mixed> */

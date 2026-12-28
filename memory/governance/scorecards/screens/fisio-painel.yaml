@@ -9,28 +9,18 @@ screen: Fisio/Painel
 path: Modules/Fisio/Resources/js/Pages/Fisio/Painel.tsx
 archetype: dashboard
 persona: nao-resolvida   # público do charter: fisioterapeuta (adesão, dor e quem precisa de atenção hoje)
-nota: 82
+nota: 84
 nivel: "Advanced"
-baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 82   # nota antes da onda 3 de usabilidade (2026-12-24)
 peso_real: 1.0
-source: gerente-usabilidade-onda1-2026-12-12
-graded_at: "2026-12-12"
-resumo: "Painel forte: KPIs do DS, fila única de atenção com atalhos J/K/E, agenda do dia, envios falhos e prescrever via CommandDialog. Tabela de pacientes é <table> manual de 860 px e o item ativo da fila não é anunciado ao leitor de tela."
-dimensoes: { density: 84, discoverability: 86, speed_to_task: 86, error_recovery: 80, cognitive_load: 82, aesthetic_usability: 84, affordance: 82, brand_confidence: 76, mobile_fit: 72, a11y_wcag: 76, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 86, microcopy: 86, internal_consistency: 82, preflight_conformance: 80 }
+source: gerente-usabilidade-onda3-fisio-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Abaixo de 768px a tabela vira um cartão por paciente; J/K levam o foco de verdade ao paciente; parte que não carrega mostra o erro com \"Tentar de novo\". Nota 82→84 por leitura do código entregue e teste de render (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 84, discoverability: 86, speed_to_task: 86, error_recovery: 84, cognitive_load: 82, aesthetic_usability: 84, affordance: 82, brand_confidence: 76, mobile_fit: 82, a11y_wcag: 83, i18n_ptbr: 92, performance_perceived: 87, information_hierarchy: 86, microcopy: 86, internal_consistency: 82, preflight_conformance: 80 }
 gaps:
   - dim: "Pre-Flight-conformance"
     best_of_class: "shared/DataTable"
-    fix: "Tabela de pacientes é <table> manual (min-w 860). Usar shared/DataTable (ordenação, cabeçalho fixo, vazio padrão)."
-    esforco: medio
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "A11y"
-    best_of_class: "WAI-ARIA listbox (aria-activedescendant)"
-    fix: "Atalhos J/K mudam o item ativo só visualmente. Anunciar o item ativo (aria-activedescendant ou aria-live) e dar foco real."
-    esforco: medio
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Mobile-fit"
-    best_of_class: "Stripe Dashboard (tabela vira cartão)"
-    fix: "Tabela de 860 px rola na horizontal abaixo de lg. Em telas pequenas mostrar cartões por paciente."
+    fix: "Tabela de pacientes é <table> manual, desenhada como no protótipo Main.dc.html. shared/DataTable muda a anatomia e a ordenação dela é no servidor: depende de endpoint."
     esforco: medio
     origin: gerente-usabilidade-onda1-2026-12-12
   - dim: "Brand-confidence"

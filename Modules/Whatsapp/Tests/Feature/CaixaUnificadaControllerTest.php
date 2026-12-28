@@ -192,6 +192,7 @@ beforeEach(function () {
         $table->unsignedBigInteger('channel_id');
         $table->unsignedInteger('contact_id')->nullable();
         $table->string('customer_external_id', 150);
+        $table->string('phone_e164', 30)->nullable();
         $table->string('contact_name', 120)->nullable();
         $table->string('status', 20)->default('open');
         $table->unsignedInteger('assigned_user_id')->nullable();
@@ -372,7 +373,7 @@ it('UC-CXU-01 · R-WA-CAIXA-UNIF-001 — happy path render com props básicas + 
     $channels = cuctResolveDefer($props['availableChannels']);
     expect($channels)->toHaveCount(7)
         ->and(collect($channels)->pluck('id')->all())
-        ->toContain('whatsapp_whatsmeow', 'whatsapp_meta', 'instagram_dm', 'email_imap', 'mercadolivre')
+        ->toContain('whatsapp_whatsmeow', 'whatsapp_meta', 'instagram', 'email_imap', 'mercadolivre')
         ->and(collect($channels)->pluck('id')->all())
         ->not->toContain('whatsapp_baileys'); // Baileys morto (ADR 0202) saiu do catálogo
 
@@ -590,6 +591,9 @@ it('UC-CXU-05 · R-WA-CAIXA-UNIF-005 — assign atribui/remove operador + bloque
     cuctSetUserAndGrant(1, 10, [$ch->id]);
 
     $inbox = new \Modules\Whatsapp\Http\Controllers\Admin\InboxController();
+
+    // UC-CXU-39: só recebe quem enxerga o canal.
+    ChannelUserAccess::withoutGlobalScope(ScopeByBusiness::class)->create(['business_id' => 1, 'channel_id' => $ch->id, 'user_id' => 11, 'granted_by_user_id' => 1, 'granted_at' => now()]);
 
     // Atribui pro user 11 (mesmo business)
     $inbox->assign(cuctPatchRequest("/atendimento/inbox/{$conv->id}/assign", ['assigned_user_id' => 11]), $conv->id);

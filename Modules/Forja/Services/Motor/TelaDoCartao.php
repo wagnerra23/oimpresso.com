@@ -44,6 +44,11 @@ final class TelaDoCartao
                 'rotulo' => 'Abrir as licenças',
                 'href'   => '/hrm/leave?status=pending',
             ],
+            // Oficina · o cartão só avisa: reenviar o link é na aba, e quem aprova é o cliente.
+            'cobrar_aprovacao_oficina' => [
+                'rotulo' => 'Abrir as aprovações da oficina',
+                'href'   => '/oficina-auto/aprovacoes',
+            ],
             default => null,
         };
     }

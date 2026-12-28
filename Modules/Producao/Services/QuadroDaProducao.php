@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Producao\Services;
 
+use App\Scopes\NotasDaLoja;
 use App\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -38,7 +39,7 @@ final class QuadroDaProducao
     /** @return list<array<string, mixed>> */
     public function cartoes(int $businessId, CarbonInterface $hoje): array
     {
-        $etapas = DB::table('pcp_programacoes')->where('business_id', $businessId)->where('status', '!=', 'cancelada')
+        $etapas = DB::table('pcp_programacoes')->tap(fn ($q) => NotasDaLoja::limitarDaProducao($q, $businessId))->where('business_id', $businessId)->where('status', '!=', 'cancelada')
             ->orderBy('inicio_previsto')->orderBy('id')
             ->get(['id', 'os_tipo', 'os_id', 'posto_id', 'nome', 'status', 'user_id', 'inicio_previsto', 'fim_previsto']);
 

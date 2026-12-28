@@ -242,3 +242,38 @@ it('UC-FNFSE-12 · a prévia das duas partes exige permissão de NFS-e e não l�
     $this->actingAs($this->usuarioComPermissoes(['nfse.emit'], \App\Business::findOrFail($this->outra)));
     expect($ctl->separacao(sep2Request($this->outra), $alheia)->getData(true)['servico']['total'])->toBe(139.5);
 });
+
+it('UC-FNFSE-21 · a mão de obra da OS vai para a NFS-e, e a peça sem cadastro fica na mercadoria', function () {
+    // OS de 480,00: 300,00 de peça e 180,00 de mão de obra. Antes saíam 480,00 em mercadoria e 0 em serviço.
+    $tx = ($this->venda)($this->biz, [['mercadoria', 1, 300.00, null]], 480.00, 0.0);
+    DB::table('transactions')->where('id', $tx)->update(['additional_expense_key_1' => 'Mão de obra da OS', 'additional_expense_value_1' => 180]);
+    $cap = new ArrayObject();
+    sep2NfeEspiao($cap)->emitirParaTransaction(\App\Transaction::findOrFail($tx), '55', true);
+    expect($cap['dados']['valor_total'])->toBe(300.0)->and($cap['dados']['metadata']['separacao']['servico_total'])->toBe(180.0);
+
+    $this->actingAs($this->usuarioComPermissoes(['nfse.emit']));
+    $cap = new ArrayObject();
+    (new NfseController(sep2NfseEspiao($cap)))->emitirParaTransaction(sep2Request($this->biz, ['separada' => '1']), $tx);
+    expect($cap['payload']->valorServicos)->toBe(180.0)->and($cap['payload']->lc116Codigo)->toBe(DB::table('nfse_provider_configs')->where('business_id', $this->biz)->whereNull('deleted_at')->value('lc116_codigo_default'));
+
+    // Emitir só a NF-e avisa antes; acréscimo comum digitado na venda não é serviço e segue rateado.
+    expect(\Modules\NfeBrasil\Services\Venda\AvisosAntesDeEmitir::de(\App\Transaction::findOrFail($tx)))->toContain('Esta venda tem 180,00 de serviço da OS. Para o serviço não sair como mercadoria, use Emitir NF-e + NFS-e.');
+    $separar = fn () => app(\Modules\NfeBrasil\Services\SeparacaoNotasDaVenda::class)->separar($this->biz, $tx);
+    DB::table('transactions')->where('id', $tx)->update(['additional_expense_key_1' => 'Entrega expressa']);
+    expect([$separar()['mercadoria']['total'], $separar()['servico']['total']])->toBe([480.0, 0.0]);
+
+    // Só peça sem cadastro (100,00) e terceiro (80,00), com 18,00 de desconto: 10% em cada parte, e a soma fecha.
+    DB::table('transaction_sell_lines')->where('transaction_id', $tx)->delete();
+    DB::table('transactions')->where('id', $tx)->update(['final_total' => 162, 'additional_expense_key_1' => 'Peças sem cadastro da OS', 'additional_expense_value_1' => 100,
+        'additional_expense_key_2' => 'Serviço de terceiro da OS', 'additional_expense_value_2' => 80]);
+    expect([$separar()['mercadoria']['total'], $separar()['servico']['total']])->toBe([90.0, 72.0]);
+});
+
+it('UC-FNFSE-21 · os rótulos são os que a oficina e a assistência gravam na venda', function () {
+    $daOficina = array_values((array) (new ReflectionClass(\Modules\OficinaAuto\Services\Recursos\VendaDaOsOficina::class))->getConstant('ROTULOS'));
+    $todos = [...$daOficina, \Modules\Repair\Services\VendaDaOs::ROTULO_SERVICO];
+    $meus = array_keys(\Modules\NfeBrasil\Services\SeparacaoNotasDaVenda::ROTULOS_DA_OS);
+    sort($todos);
+    sort($meus);
+    expect($meus)->toBe($todos);
+});

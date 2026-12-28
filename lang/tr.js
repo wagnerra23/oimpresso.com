@@ -86,7 +86,7 @@ LANG = {
 "contact_id_already_exists" : "İrtibat numarası alredy var", 
 "register" : "Kayıt olmak", 
 "specify_business_name" : "Lütfen işletme adınızı belirtin", 
-"password_min_length" : "Şifre en az 4 karakter olmalı", 
+"password_min_length" : "Şifre en az 8 karakter olmalı", 
 "password_mismatch" : "Parola Uyumsuz", 
 "invalid_username" : "Geçersiz kullanıcı adı veya Kullanıcı zaten var", 
 "details" : "Ayrıntılar", 

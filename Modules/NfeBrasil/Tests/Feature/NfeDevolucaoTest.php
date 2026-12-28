@@ -541,7 +541,7 @@ it('UC-NFE-DEV2-11 · XML: DFeReferenciado por item, sem NFref, impostoDevol, vS
     // Acrescenta à mão o que a origem de teste não tem: IPI devolvido 2,50 e seguro 3,00 no item.
     $dev['dets'][0]['ipi_devol'] = ['p_devol' => 50.0, 'v_ipi_devol' => 2.5];
     $dev['dets'][0]['vseg'] = 3.0;
-    $dest = array_merge($dev['dest'], ['uf' => 'RJ']);   // endereço em outra UF: a devolução continua interna (idDest da origem)
+    $dest = array_merge($dev['dest'], ['uf' => 'RJ', 'municipio' => 'RIO DE JANEIRO', 'cod_municipio' => '3304557']);   // endereço em outra UF: a devolução continua interna (idDest da origem)
     $xml = dev2Build($biz, [
         'nat_op' => 'DEVOLUCAO DE VENDA', 'fin_nfe' => 4, 'tp_nf' => 0, 'id_dest' => 1,
         'dest' => $dest, 'dets' => $dev['dets'],

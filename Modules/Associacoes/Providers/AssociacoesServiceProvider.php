@@ -26,7 +26,17 @@ class AssociacoesServiceProvider extends ServiceProvider
             // Dados do Gerente para os dossiês (ADR 0477): simulação por padrão, idempotente.
             \Modules\Associacoes\Console\CompletarDossiesCommand::class,
             \Modules\Associacoes\Console\VivaFibroCicloCommand::class,
+            \Modules\Associacoes\Console\AcertarMensalidadesCommand::class,
         ]);
+        // Desconto que acabou, doação prevista do mês: só para quem ligou as funções. Não avisa ninguém.
+        $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, static function (\Illuminate\Console\Scheduling\Schedule $s) {
+            $s->command('associacoes:acertar')->dailyAt('01:40')->environments(['live'])->withoutOverlapping();
+        });
+        // Trilha: quem mudou associado, valor ou documento, com o antes e o depois.
+        foreach ([\Modules\Associacoes\Entities\Associada::class, \Modules\Associacoes\Entities\Associacao::class, \Modules\Associacoes\Entities\DocumentoAssociacao::class] as $model) {
+            $model::created(static fn ($m) => \Modules\Associacoes\Services\Trilha::doModel($m, 'criou'));
+            $model::updated(static fn ($m) => \Modules\Associacoes\Services\Trilha::doModel($m, 'mudou'));
+        }
         // C2 (US-ASSOC-027): avisos do dia ao associado. O comando roda, mas só envia com
         // `associacoes.avisos.ligado` e o aceite `whatsapp` de cada associado.
         $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function (\Illuminate\Console\Scheduling\Schedule $schedule) {

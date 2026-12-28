@@ -47,7 +47,7 @@ no desenho do alvo da A1, sem chamar a API da loja e sem expor as chaves dela.
    `total_products = 0`) e pedidos, e reiniciar, pelos endpoints JSON da Blade. `pode` ganha `categorias` e `pedidos`;
    `ultimas` (datas por tipo) vem adiada. UC-WOOP-05/06. Mapa de impostos em `_components/MapaImpostos.tsx`: lê
    `/woocommerce/tax-rates-map` só ao abrir (taxas da loja vêm da API) e grava no `map-taxrates` de sempre. UC-WOOP-07/08.
-6. F5 — cutover — decisão [W] 2026-10-27 ("pode destravar todos"), depois de mapear impostos e o detalhe do log.
+6. F5 — cutover — ainda não decidido. A decisão [W] de 2026-10-27 ("pode destravar todos", [SCOPE](SCOPE.md)) **liberou a migração** das telas (`migracao_ui`), não o cutover; ligar a flag para clientes continua sendo decisão [W] (B2 da auditoria 2026-12-22). _Corrigido em 2026-12-22: este item chamava a liberação de cutover._
 
 ## 4–8. Tokens · estados · responsividade · atalhos · contrato
 
@@ -65,7 +65,7 @@ configuração), sem produto, busca sem resultado. 50 produtos por página.
   connect" se falhar. A tela React só lê o banco: "configurado" é ter URL da loja salva, não a loja responder.
 - **Chaves da API nunca em prop.** `woocommerce_api_settings` tem consumer key e secret; a tela recebe só o booleano
   `configurado` (Tier 0 da thread 02).
-- **Preço e estoque enviados** aparecem no protótipo; ficam fora (valor e estoque são regra mestre — decisão [W]).
+- **Preço e estoque enviados** aparecem no protótipo; ficam fora (valor e estoque são regra mestre). _Atribuído a decisão [W] sem data nem texto registrados (auditoria 2026-12-22)._
 - **Última sincronização por produto** não existe no ERP; a tela mostra a última sincronização de produtos do negócio.
 - **Aba Pedidos** do protótipo não tem Blade correspondente; não vira aba. Log e Configuração são links para as telas
   de hoje (threads 02).

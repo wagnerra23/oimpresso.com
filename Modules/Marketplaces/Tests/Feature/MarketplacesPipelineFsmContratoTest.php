@@ -57,13 +57,17 @@ it('US-MKT-007 · o seed cria o processo da empresa uma vez só, com papel da em
         ->and(SaleProcess::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $this->b98)->where('key', 'venda_marketplace')->count())->toBe(1)
         ->and(SaleProcessStage::query()->where('process_id', $p1->id)->pluck('key')->sort()->values()->all())->toBe(['cancelado', 'entregue', 'enviado', 'pedido_recebido']);
 
+    // UltimatePOS: roles.business_id é NOT NULL com FK. Sem a coluna o sufixo #biz não prova
+    // nada — o teste falha à vista em vez de passar de graça.
+    expect(Schema::hasColumn('roles', 'business_id'))->toBeTrue();
+
     $criticas = SaleStageAction::with('roles')->whereIn('stage_id', SaleProcessStage::query()->where('process_id', $p1->id)->pluck('id'))->get();
     expect($criticas)->toHaveCount(4);
     foreach ($criticas as $a) {
         expect((bool) $a->is_critical)->toBeTrue()
             ->and($a->roles)->not->toBeEmpty();
         foreach ($a->roles as $r) {
-            expect(str_ends_with($r->role_name, '#'.$this->b98) || ! Schema::hasColumn('roles', 'business_id'))->toBeTrue();
+            expect(str_ends_with($r->role_name, '#'.$this->b98))->toBeTrue();
         }
     }
 });

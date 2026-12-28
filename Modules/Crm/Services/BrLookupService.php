@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Crm\Services;
 
+use App\Support\BR\FaixaDoCep;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -52,9 +53,9 @@ class BrLookupService
     /**
      * Consulta CEP via ViaCEP com cache Redis 90 dias.
      *
-     * `complemento` adicionado 2026-05-23 -- ViaCEP retorna pra CEPs com
-     * faixas de numeracao (ex 01310-100 "lado impar 612 a 1510" SP, comum
-     * em Av Paulista / Rua Augusta). Cobre gap 80% -> 100% aderência ViaCEP.
+     * `complemento`: a faixa da rua que o CEP cobre ("até 477/478", "lado ímpar")
+     * não é complemento do cliente e volta vazia (App\Support\BR\FaixaDoCep). A
+     * limpeza é depois do cache, que guarda a resposta dos Correios por 90 dias.
      * Politica feedback-lookup-cnpj-sobrescreve-dados: dado oficial publico
      * -> SOBRESCREVE (Receita/Correios e fonte da verdade pro endereco).
      *
@@ -70,7 +71,7 @@ class BrLookupService
             return null;
         }
 
-        return Cache::remember(
+        $achado = Cache::remember(
             "br_lookup:cep:{$cep}",
             self::CACHE_TTL_CEP,
             function () use ($cep): ?array {
@@ -95,9 +96,6 @@ class BrLookupService
 
                     return [
                         'logradouro' => (string) ($response->json('logradouro') ?? ''),
-                        // `complemento` ViaCEP -- ex "lado impar 612 a 1510",
-                        // "do km 12 ao km 18", "lote 4". Frontend EnderecoTab
-                        // mapeia pra `address_line_2` (canon UPOS).
                         'complemento' => (string) ($response->json('complemento') ?? ''),
                         'bairro' => (string) ($response->json('bairro') ?? ''),
                         'cidade' => (string) ($response->json('localidade') ?? ''),
@@ -116,6 +114,8 @@ class BrLookupService
                 }
             }
         );
+
+        return $achado === null ? null : ['complemento' => FaixaDoCep::tirar($achado['complemento'])] + $achado;
     }
 
     /**

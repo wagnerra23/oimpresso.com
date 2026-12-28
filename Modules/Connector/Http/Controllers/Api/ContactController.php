@@ -296,7 +296,7 @@ class ContactController extends ApiController
         $business_id = $user->business_id;
         $type = request()->get('type', null);
 
-        $query = Contact::where('business_id', $business_id);
+        $query = Contact::where('business_id', $business_id)->tap(\App\Services\Acesso\ContatosVisiveis::limite($user));
 
         if ($type == 'supplier') {
             $query->onlySuppliers();
@@ -380,6 +380,7 @@ class ContactController extends ApiController
      * @bodyParam email string
      * @bodyParam shipping_address string
      * @bodyParam position string
+     * @bodyParam nao_repetir boolean devolve o contato que já existe com o mesmo telefone, e-mail ou documento, em vez de criar outro
      * @bodyParam opening_balance float Example: 0.0000
      * @bodyParam source_id integer Id of the source. Applicable only if the type is lead
      * @bodyParam life_stage_id integer Id of the Life stage. Applicable only if the type is lead
@@ -403,6 +404,8 @@ class ContactController extends ApiController
      */
     public function store(StoreContactApiRequest $request)
     {
+        $this->exigirPermissao(...$this->permissoesDoContato((string) $request->input('type'), 'create'));
+
         try {
             // Validação ocorre via FormRequest (authorize + rules + Passport guard).
             $input = $request->only(['type', 'supplier_business_name',
@@ -424,6 +427,17 @@ class ContactController extends ApiController
             $input['name'] = implode(' ', $name_array);
 
             DB::beginTransaction();
+
+            // Quem repete a chamada (queda de rede, clique duplo) manda `nao_repetir` e recebe o contato que já existe.
+            if ($request->boolean('nao_repetir')) {
+                DB::table('business')->where('id', $input['business_id'])->lockForUpdate()->value('id');
+                $ja = (new \Modules\Crm\Services\ContatoRepetido)->achar((int) $input['business_id'], $input['mobile'] ?? null, $input['email'] ?? null, $input['tax_number'] ?? null, $input['type'] === 'supplier' ? ['supplier', 'both'] : ['customer', 'both', 'lead']);
+                if ($ja !== null) {
+                    DB::commit();
+
+                    return new CommonResource($ja);
+                }
+            }
 
             if ($input['type'] == 'lead') {
                 $input['crm_source'] = $request->input('source_id') ?? null;
@@ -533,10 +547,11 @@ class ContactController extends ApiController
         $contact_ids = explode(',', $contact_ids);
 
         $query = $this->contactUtil->getContactQuery($business_id, 'both', $contact_ids);
-        $contacts = $query->get();
+        $contacts = $query->tap(\App\Services\Acesso\ContatosVisiveis::limite($user))->get();
+        $this->contactUtil->completarComOFinanceiro((int) $business_id, $contacts);
 
         foreach ($contacts as $key => $value) {
-            $contacts[$key]->purchase_due = $value->total_purchase - $value->total_purchase_paid;
+            $contacts[$key]->purchase_due = $value->total_purchase - $value->purchase_paid;
             $contacts[$key]->sell_due = $value->total_invoice - $value->invoice_received;
             $contacts[$key]->purchase_return_due = $value->total_purchase_return - $value->purchase_return_paid;
             $contacts[$key]->sell_return_due = $value->total_sell_return - $value->sell_return_paid;
@@ -635,6 +650,8 @@ class ContactController extends ApiController
      */
     public function update(Request $request, $id)
     {
+        $this->exigirPermissao(...$this->permissoesDoContato((string) $request->input('type'), 'update'));
+
         try {
             $input = $request->only(['type', 'supplier_business_name', 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'pay_term_number', 'pay_term_type', 'mobile', 'address_line_1', 'address_line_2', 'zip_code', 'dob', 'alternate_number', 'city', 'state', 'country', 'landline', 'customer_group_id', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'email', 'shipping_address', 'position']);
 
@@ -726,7 +743,14 @@ class ContactController extends ApiController
      */
     public function contactPay(Request $request)
     {
+        $this->exigirPermissao('sell.payments', 'purchase.payments');
+
+        $nivel = DB::transactionLevel();
         try {
+            // Leituras comuns antes da transação: dentro dela fixariam a foto do banco antes das travas (US-FIN-102).
+            $this->exigirDaEmpresa((int) Auth::user()->business_id, 'accounts', $request->input('account_id'), 'account_id');
+            // Entre abrir a transação e a fila do payContact nada é lido: dois envios juntos não recebem duas vezes (UC-VLOJ-623).
+            \App\Services\Sells\PagamentoDaVendaPeloFinanceiro::temTitulos();
             DB::beginTransaction();
 
             $payment = $this->transactionUtil->payContact($request, false);
@@ -735,10 +759,26 @@ class ContactController extends ApiController
 
             return new CommonResource($payment);
         } catch (\Exception $e) {
-            DB::rollBack();
+            if (DB::transactionLevel() > $nivel) { // a conta de outra empresa é recusada antes de abrir a transação
+                DB::rollBack();
+            }
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             return $this->otherExceptions($e);
         }
+    }
+
+    /** @return list<string> as permissões que a tela de contatos pede para o mesmo tipo */
+    private function permissoesDoContato(string $tipo, string $acao): array
+    {
+        $cliente = ["customer.{$acao}", 'customer.view_own'];
+        $fornecedor = ["supplier.{$acao}", 'supplier.view_own'];
+
+        return match ($tipo) {
+            'lead' => ['crm.access_all_leads', 'crm.access_own_leads'],
+            'supplier' => $fornecedor,
+            'customer' => $cliente,
+            default => [...$cliente, ...$fornecedor],
+        };
     }
 }

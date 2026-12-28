@@ -21,7 +21,7 @@ preconditions:
 steps:
   - "Abrir /ia/pro autenticado e conferir o modo FOCO (sem sub-navegação de abas)"
   - "Conferir o card de prova: 3 ângulos (Bruto/Líquido/Caixa) vindos das props, não hardcoded no componente"
-  - "Clicar Ativar Jana Pro e conferir o ciclo idle → Ativando… → Pro ativo (mock client-side, Sprint A)"
+  - "Clicar Ativar Jana Pro e conferir o aviso de que a equipe ativa e nada foi cobrado"
   - "Testar os atalhos: Ctrl/Cmd+Enter ativa · Esc sai da tela"
   - "Conferir Tier 0: passar ?business_id=999 na URL não muda o business exibido"
   - "Conferir que abrir a tela duas vezes devolve os mesmos props (render idempotente, sem efeito colateral)"
@@ -71,7 +71,7 @@ Login → `https://oimpresso.com/ia/pro`. Esperado: header com breadcrumb `Jana 
 
 O card dark à direita mostra duas bolhas de conversa e três ângulos de faturamento (Bruto · Líquido · Caixa, o último em verde). Os números vêm de `props.proof` — **não** estão escritos no componente.
 
-⚠️ A copy diz *"Números reais das suas tabelas"* sobre valores que hoje são **mock**. É divergência conhecida e registrada no charter (Onda B); não é defeito de render.
+O cartão diz "exemplo" e avisa que os números são inventados.
 
 ### 3. Comparação e preço
 
@@ -81,7 +81,7 @@ Seis linhas Grátis × Pro, com a coluna Pro destacada. Abaixo, o bloco de preç
 
 ### 4. Ciclo da CTA
 
-Clicar **Ativar Jana Pro**: `idle` → `Ativando…` (botão desabilitado, ~900ms) → botão verde com *"Jana Pro ativo · N dias grátis"*. Clicar de novo não repete — o guard de estado segura.
+Clicar **Ativar Jana Pro**: aparece o aviso ao lado do botão; nada é cobrado nem ativado.
 
 **É mock client-side.** Não existe endpoint POST, nada é cobrado, nada é persistido.
 

@@ -55,6 +55,8 @@ on:
       - 'app/Contracts/Atendimento/**'
       - 'routes/api/app/atendimento.php'
       - 'app/Utils/NotificationUtil.php'
+      - 'app/Services/Envio/**'
+      - 'config/envio_cliente.php'
       - 'Modules/NfeBrasil/Http/Controllers/DanfePublicaController.php'
       - 'database/schema/mysql-schema.sql'
       - '.github/workflows/whatsapp-pest.yml'
@@ -66,22 +68,10 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Whatsapp · MySQL)
     runs-on: ubuntu-latest
-
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
 
     steps:
       - uses: actions/checkout@v4
@@ -97,6 +87,8 @@ jobs:
               - 'app/Contracts/Atendimento/**'
               - 'routes/api/app/atendimento.php'
               - 'app/Utils/NotificationUtil.php'
+              - 'app/Services/Envio/**'
+              - 'config/envio_cliente.php'
               - 'Modules/NfeBrasil/Http/Controllers/DanfePublicaController.php'
               - 'database/schema/mysql-schema.sql'
               - '.github/workflows/whatsapp-pest.yml'
@@ -161,11 +153,13 @@ jobs:
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-whatsapp-junit.xml \
             Modules/Whatsapp/Tests/Feature/AppAtendimentoApiContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/AssistenteVirtualContratoTest.php \
             Modules/Whatsapp/Tests/Feature/AvisoVendaWhatsappApiContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BotMenuAtendimentoContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BotMenuConfigContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BroadcastDispararEndpointContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BroadcastDisparoContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php \
             Modules/Whatsapp/Tests/Feature/CentrifugoPublishTest.php \
             Modules/Whatsapp/Tests/Feature/CentrifugoTokenIssuerTest.php \
             Modules/Whatsapp/Tests/Feature/ChannelDisplayIdentifierIndexTest.php \

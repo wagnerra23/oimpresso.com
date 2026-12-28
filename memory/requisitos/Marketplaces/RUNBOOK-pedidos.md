@@ -17,7 +17,7 @@ related_adrs:
 # RUNBOOK — Pedidos dos marketplaces (`/marketplaces/pedidos`)
 
 > **Tipo:** runbook reproduzível · F1 PLAN do MWART ([ADR 0104](../../decisions/0104-processo-mwart-canonico-unico-caminho.md)) para tela **nova** (não há Blade a migrar).
-> **Fonte de design:** não há protótipo de marketplace em `prototipo-ui/`. Pelo protocolo v2 ([ADR 0282](../../decisions/0282-protocolo-v2-colapso-ratificacao.md) + [ADR 0438](../../decisions/0438-artefato-substitui-cowork-como-superficie-do-prototipo.md)) a tela é gerada pelo designer-agente a partir do Padrão de Tela **PT-01 Lista**, carimbada por `criar-tela.mjs` e validada pelo CI visual.
+> **Fonte de design:** o protótipo versionado [`prototipo-ui/cowork/Wagner/marketplaces-pedidos-page.jsx`](../../../prototipo-ui/cowork/Wagner/marketplaces-pedidos-page.jsx) (27/10/2026, [ADR 0443](../../decisions/0443-nuvemshop-entra-no-marketplaces-como-driver.md) fatia e), fonte pela [ADR 0438](../../decisions/0438-artefato-substitui-cowork-como-superficie-do-prototipo.md). A primeira versão da tela (26/10) nasceu do Padrão de Tela **PT-01 Lista** via `criar-tela.mjs`, quando ainda não havia protótipo; o charter aponta para o protótipo desde 2026-12-22.
 > **US:** US-MKT-008 ([SPEC](SPEC.md)) · decisões [W] 2026-10-26 (local escolhido na conta).
 
 ## Estado final esperado

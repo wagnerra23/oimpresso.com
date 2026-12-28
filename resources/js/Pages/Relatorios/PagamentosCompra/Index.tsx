@@ -16,13 +16,14 @@ import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 import { RelatoriosColunaOrdenavel, type DirecaoDaOrdem } from '../_shared/RelatoriosColunaOrdenavel';
-import { RelatoriosExportarCsv } from '../_shared/RelatoriosExportarCsv';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
+import { RelatoriosBusca } from '../_shared/RelatoriosBusca';
 import { RelatoriosTotalDoPeriodo } from '../_shared/RelatoriosTotalDoPeriodo';
 
 type Opcao = { id: number; nome: string };
-type Filtros = { supplier_id: string; location_id: string; start_date: string; end_date: string; ordem: string; direcao: DirecaoDaOrdem };
+type Filtros = { supplier_id: string; location_id: string; start_date: string; end_date: string; ordem: string; direcao: DirecaoDaOrdem; q?: string };
 type CampoSelect = 'supplier_id' | 'location_id';
-type Linha = { id: number; ref: string; pago_em: string; valor: number; fornecedor: string; forma: string; compra: string | null; compra_id: number | null };
+type Linha = { id: number; ref: string; pago_em: string; valor: number; fornecedor: string; forma: string; forma_detalhe?: string; documento_url?: string | null; compra: string | null; compra_id: number | null };
 type Props = {
   linhas: Linha[];
   total_pagina: number;
@@ -77,17 +78,18 @@ function PagamentosCompraIndex({ linhas, total_pagina, total_periodo, paginacao,
       </div>
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
+        <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {filtro('Fornecedor', 'Todos os fornecedores', fornecedores, 'supplier_id')}
           {filtro('Local', 'Todos os locais', locais, 'location_id')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
+          <RelatoriosBusca rotulo="Buscar pagamento" dica="Ref. do pagamento ou da compra" valor={filtros.q} buscar={q => navegar({ q })} />
         </Inline>
 
-        <Inline justify="between" wrap gap={2}>
+        <Inline justify="between" wrap gap={null} className="gap-x-2 gap-y-3">
           <Deferred data="total_periodo" fallback={<RelatoriosTotalDoPeriodo valor={null} />}>
             <RelatoriosTotalDoPeriodo valor={dinheiro(total_periodo ?? 0)} />
           </Deferred>
-          <RelatoriosExportarCsv url="/reports/purchase-payment-report" filtros={filtros} />
+          <RelatoriosAcoes url="/reports/purchase-payment-report" filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />
@@ -113,8 +115,12 @@ function PagamentosCompraIndex({ linhas, total_pagina, total_periodo, paginacao,
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.ref}</td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{dataHora(l.pago_em)}</td>
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(l.valor)}</td>
-                  <td className="px-[10px] py-[5px]">{l.fornecedor}</td>
-                  <td className="px-[10px] py-[5px]">{l.forma}</td>
+                  <td className="min-w-48 px-[10px] py-[5px]">{l.fornecedor}</td>
+                  <td className="min-w-64 px-[10px] py-[5px]">
+                    {l.forma}
+                    {l.forma_detalhe ? <span className="text-xs text-muted-foreground"> {l.forma_detalhe}</span> : null}
+                    {l.documento_url ? <a href={l.documento_url} download className="ml-2 text-xs text-primary underline-offset-2 hover:underline">Baixar documento</a> : null}
+                  </td>
                   <td className="px-[10px] py-[5px] font-mono text-xs">
                     {l.compra_id && l.compra
                       ? <a href={`/purchases/${l.compra_id}`} className="text-primary underline-offset-2 hover:underline" title={`Abrir a compra ${l.compra}`}>{l.compra}</a>

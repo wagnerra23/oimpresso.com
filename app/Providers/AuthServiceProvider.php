@@ -60,7 +60,17 @@ class AuthServiceProvider extends ServiceProvider
                     return true;
                 }
             } else {
+                // Tela de trabalho da equipe da plataforma: o papel de dono só vale na empresa operadora.
+                if ($ability === 'jana.cc.read.team'
+                    && (int) $user->business_id !== (int) config('constants.operator_business_id')
+                    && \App\Support\Desenvolvimento\RecursosDoDesenvolvimento::ligado('telas_so_equipe')) {
+                    return null;
+                }
                 if ($user->hasRole('Admin#'.$user->business_id)) {
+                    return true;
+                }
+                // Substituto temporário pode o que o titular pode, até a data combinada (/seguranca).
+                if ($user instanceof \App\User && app(\App\Services\Acesso\Substituicao::class)->permite($user, (string) $ability)) {
                     return true;
                 }
             }
@@ -73,8 +83,11 @@ class AuthServiceProvider extends ServiceProvider
      *
      * Fonte única: os scopes `admin_only` do catálogo MCP (os mesmos que o
      * `DataController@mcpScopePermissions` da Jana já tira do editor de papéis,
-     * #6962) + `jana.superadmin`. Não é lista escrita à mão: marcar um scope novo
-     * como `admin_only` no catálogo já o tira do bypass.
+     * #6962) + `jana.superadmin` + as três `governance.*` (ADR 0508, decisão [W]
+     * 2026-12-22: o Governance é só da plataforma — políticas globais, log MCP e custo
+     * de IA de todas as empresas). Marcar um scope novo como `admin_only` no catálogo já
+     * o tira do bypass; permission nova do Governance entra aqui à mão, e o
+     * `GovernancePlataformaTest` reprova rota do módulo que use uma fora desta lista.
      *
      * @return array<int, string>
      */
@@ -92,7 +105,12 @@ class AuthServiceProvider extends ServiceProvider
                     }
                 }
             }
-            $lista = array_values(array_unique(array_merge($adminOnly, ['jana.superadmin'])));
+            $lista = array_values(array_unique(array_merge($adminOnly, [
+                'jana.superadmin',
+                'governance.dashboard.view',
+                'governance.policies.edit',
+                'governance.audit.view',
+            ])));
         }
 
         return $lista;

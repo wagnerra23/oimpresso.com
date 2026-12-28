@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\BusinessLocation;
 use App\PurchaseLine;
+use App\Services\Estoque\PortaDoMovimento;
 use App\Transaction;
 use App\Utils\ModuleUtil;
 use App\Utils\ProductUtil;
@@ -77,6 +78,7 @@ class StockAdjustmentController extends Controller
                         'final_total',
                         'total_amount_recovered',
                         'additional_notes',
+                        'transactions.motivo_do_ajuste',
                         'transactions.id as DT_RowId',
                         DB::raw("CONCAT(COALESCE(u.surname, ''),' ',COALESCE(u.first_name, ''),' ',COALESCE(u.last_name,'')) as added_by")
                     );
@@ -133,7 +135,8 @@ class StockAdjustmentController extends Controller
                         }
                     }
                 )
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('additional_notes', fn ($row) => \App\Services\Loja\MotivoDoAjuste::comObservacao($row->motivo_do_ajuste, $row->additional_notes))
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->editColumn('adjustment_type', function ($row) {
                     return __('stock_adjustment.'.$row->adjustment_type);
                 })
@@ -172,6 +175,7 @@ class StockAdjustmentController extends Controller
                 'transactions.final_total',
                 'transactions.total_amount_recovered',
                 'transactions.additional_notes',
+                'transactions.motivo_do_ajuste',
                 DB::raw("CONCAT(COALESCE(u.surname, ''),' ',COALESCE(u.first_name, ''),' ',COALESCE(u.last_name,'')) as added_by")
             );
 
@@ -205,6 +209,8 @@ class StockAdjustmentController extends Controller
             ->map(fn ($name, $id) => ['id' => $id, 'label' => $name])
             ->values();
 
+        $ve_custo = app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id);
+
         return Inertia::render('StockAdjustment/Index', [
             'rows' => $rows->map(fn ($r) => [
                 'id' => $r->id,
@@ -212,9 +218,10 @@ class StockAdjustmentController extends Controller
                 'transaction_date' => $r->transaction_date,
                 'location_name' => $r->location_name,
                 'adjustment_type' => $r->adjustment_type ?: 'normal',
-                'final_total' => (float) $r->final_total,
+                'final_total' => $ve_custo ? (float) $r->final_total : null,
                 'total_amount_recovered' => (float) ($r->total_amount_recovered ?? 0),
                 'additional_notes' => $r->additional_notes,
+                'motivo' => \App\Services\Loja\MotivoDoAjuste::nome($r->getAttribute('motivo_do_ajuste')),
                 'added_by' => trim(preg_replace('/\\s+/', ' ', $r->added_by ?? '')),
             ]),
             'filters' => [
@@ -268,6 +275,7 @@ class StockAdjustmentController extends Controller
         return Inertia::render('StockAdjustment/Create', [
             'business_locations' => $business_locations,
             'default_datetime' => now()->format('Y-m-d H:i:s'),
+            'motivos' => \App\Services\Loja\MotivoDoAjuste::MOTIVOS,
             'permissions' => [
                 'view_purchase_price' => $user->can('view_purchase_price'),
                 // UI-only: decide apenas o `readonly` do campo na tela — o servidor não re-checa
@@ -288,6 +296,22 @@ class StockAdjustmentController extends Controller
         if (! auth()->user()->can('purchase.create')) {
             abort(403, 'Unauthorized action.');
         }
+        // UC-VLOJ-237: opcional. Não muda valor nem estoque, só diz por quê.
+        $motivo = $request->validate(['motivo_do_ajuste' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(\App\Services\Loja\MotivoDoAjuste::MOTIVOS))]])['motivo_do_ajuste'] ?? null;
+
+        // US-ESTOQUE-006: conferido no servidor, antes de gravar.
+        $negocio = (int) $request->session()->get('user.business_id');
+        $porta = app(PortaDoMovimento::class);
+        $porta->filial($negocio, $request->input('location_id'));
+        $porta->situacao($request->input('adjustment_type'), ['normal' => '', 'abnormal' => ''], 'adjustment_type');
+        $porta->itens($negocio, $request->input('products'), 'products', ['unit_price']);
+        app(\App\Services\Estoque\CustoDaTransferencia::class)->completar($request, $negocio, (int) $request->input('location_id'));
+        // O total é Σ quantidade × custo, a mesma conta da tela; o que o navegador manda não entra.
+        $total = round(collect((array) $request->input('products'))
+            ->sum(fn ($p) => $porta->numero($p['quantity']) * $porta->numero($p['unit_price'] ?? null)), 4);
+        if ($porta->numero($request->input('total_amount_recovered')) < 0) {
+            $porta->recusar('total_amount_recovered', 'O valor recuperado não pode ser negativo.');
+        }
 
         try {
             DB::beginTransaction();
@@ -302,7 +326,9 @@ class StockAdjustmentController extends Controller
 
             $user_id = $request->session()->get('user.id');
 
+            $input_data['final_total'] = $total;
             $input_data['type'] = 'stock_adjustment';
+            $input_data['motivo_do_ajuste'] = $motivo ?: null;
             $input_data['business_id'] = $business_id;
             $input_data['created_by'] = $user_id;
             // A tela React manda a data em ISO (o que o <input type="datetime-local"> produz); a
@@ -423,8 +449,10 @@ class StockAdjustmentController extends Controller
             return response()->json($this->detalheJson($stock_adjustment, $lot_n_exp_enabled));
         }
 
+        $ve_custo = app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id);
+
         return view('stock_adjustment.show')
-                ->with(compact('stock_adjustment', 'lot_n_exp_enabled', 'activities'));
+                ->with(compact('stock_adjustment', 'lot_n_exp_enabled', 'activities', 've_custo'));
     }
 
     /**
@@ -452,6 +480,7 @@ class StockAdjustmentController extends Controller
             'adjustment_type' => $stock_adjustment->adjustment_type,
             'tipo' => __('stock_adjustment.' . $stock_adjustment->adjustment_type),
             'additional_notes' => $stock_adjustment->additional_notes,
+            'motivo' => \App\Services\Loja\MotivoDoAjuste::nome($stock_adjustment->motivo_do_ajuste),
             'pode_ver_preco' => $pode_ver_preco,
             'linhas' => $linhas,
             'final_total' => $pode_ver_preco ? (float) $stock_adjustment->final_total : null,
@@ -501,6 +530,15 @@ class StockAdjustmentController extends Controller
         if (! Transaction::where('business_id', $business_id)->where('type', 'stock_adjustment')->whereKey($id)->exists()) {
             abort(404);
         }
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'excluir ajuste', Transaction::whereKey($id)->value('location_id'));
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+        }
+
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'excluir ajuste', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+        }
 
         // Consignação (onda 8): o ajuste da remessa só sai cancelando a remessa.
         $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->doAjuste((int) $business_id, (int) $id);
@@ -527,7 +565,10 @@ class StockAdjustmentController extends Controller
                             $stock_adjustment->location_id,
                             $stock_adjustment_line->product_id,
                             $stock_adjustment_line->variation_id,
-                            $this->productUtil->num_f($stock_adjustment_line->quantity)
+                            (float) $stock_adjustment_line->quantity,
+                            0,
+                            null,
+                            false
                         );
                         $line_ids[] = $stock_adjustment_line->id;
                     }
@@ -575,6 +616,9 @@ class StockAdjustmentController extends Controller
             $business_id = $request->session()->get('user.business_id');
             $product = $this->productUtil->getDetailsFromVariation($variation_id, $business_id, $location_id);
             $product->formatted_qty_available = $this->productUtil->num_f($product->qty_available);
+            if (! app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id)) {
+                $product->setAttribute('last_purchased_price', 0);
+            }
             $type = ! empty($request->input('type')) ? $request->input('type') : 'stock_adjustment';
 
             //Get lot number dropdown if enabled
@@ -618,6 +662,11 @@ class StockAdjustmentController extends Controller
         $comprasDaEmpresa = Transaction::where('business_id', $business_id)->select('id');
         if (! PurchaseLine::whereKey($purchase_line_id)->whereIn('transaction_id', $comprasDaEmpresa)->exists()) {
             abort(404);
+        }
+
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'descartar peça vencida', PurchaseLine::whereKey($purchase_line_id)->value('transaction_id')); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
         }
 
         try {

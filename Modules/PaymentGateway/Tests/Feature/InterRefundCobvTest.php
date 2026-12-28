@@ -163,15 +163,17 @@ it('refund PIX cobv OK (mesmo endpoint, tipo aceito)', function () {
     $cobranca = (object) [
         'gateway_external_id' => 'pix-tx-cobv',
         'tipo'                => 'pix_cobv',
+        'valor_centavos'      => 10000,
+        'valor_pago_centavos' => 10230,
     ];
 
     (new InterDriver())->refund($cobranca, $this->cred, null, 'Total');
 
     Http::assertSent(function ($r) {
-        // valor=0.00 quando $valorCentavos é null (devolução total — Inter usa valor original do cob)
+        // Sem valor informado, a devolução é do que o cliente pagou (102,30), nunca 0,00.
         // Filtra pela URL da devolução: o POST de /oauth/v2/token também passa por aqui e não tem "valor".
         return str_contains($r->url(), '/pix/v2/cob/pix-tx-cobv/devolucao/')
-            && $r['valor'] === '0.00';
+            && $r['valor'] === '102.30';
     });
 });
 

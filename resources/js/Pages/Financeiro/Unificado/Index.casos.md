@@ -5,10 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-28"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
+
+> ℹ️ **2026-12-24 (G-6): multa e juros, desfazer recebimento e renegociar.** A gaveta de recebimento propõe multa e juros da parcela vencida (chave `juros_no_crediario`, UC-VLOJ-139 a 144); o recebimento se desfaz com motivo, para quem já tinha a permissão no celular (UC-VLOJ-150 a 153); parcelas da mesma cliente viram um acordo novo (chave `crediario`, UC-VLOJ-154 a 158). Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado.
 
 > ℹ️ **Também em 2026-12-22 (G-6): barra do total e janelas.** A barra "N lançamentos · Total entrada · Total saída" encosta no fim da lista, sem flutuar por cima das contas, e os dois totais ganham a cor de entrada e saída.
 > As janelas Resolver, Fechamento, Resumo do mês e Editar deixam o fundo branco fixo. Zero handler, prop, rota, cálculo ou copy alterado. **Nenhum UC foi reexecutado.**
@@ -160,6 +162,33 @@ empresa não é tocada; sem `--business` ele recusa. A regra de quais pagamentos
 
 Status: 🧪
 
+## UC-FDC-01 · A sobra de centavos de venda paga vira desconto concedido `[V0]` `[must]`
+**Dado** uma venda de 230,71 paga com 230,70 (o desconto em % deu centavos quebrados), com 0,01 em aberto no
+título **Quando** roda `financeiro:abater-sobra-como-desconto --business=N --transacao=ID` **Então** sem
+`--apply` nada é gravado; com `--apply` nasce uma baixa `desconto` de 0,01 na data do último pagamento, sem
+conta bancária, o título fica **quitado** (bruto − Σ baixas = 0), a venda fica **paga**, e rodar de novo não
+duplica. Sobra acima de `--ate` (0,05) não é tocada.
+
+Status: 🧪
+
+## UC-FDC-02 · Desconto concedido não é dinheiro recebido `[V0]` `[must]`
+**Dado** um título de 100,00 quitado por pix 60,00 e desconto 40,00 **Quando** se lê o recebido da Visão
+Unificada, o Dashboard, o fluxo realizado e a receita do DAS **Então** todos andam 60,00, não 100,00.
+
+Status: 🧪
+
+## UC-FDC-03 · Desconto concedido aparece na DRE como dedução `[V0]` `[must]`
+**Dado** o mesmo título **Quando** se abre a DRE do mês da baixa **Então** a linha "Descontos concedidos" em
+(−) Deduções mostra −40,00 só com o desconto da própria empresa, e o cabeçalho (−) Deduções anda o mesmo
+tanto. A exportação contábil não lança o desconto nem pede conta bancária para ele.
+
+Status: 🧪
+
+## UC-FDC-04 · O comando de desconto recusa sem empresa ou sem vendas `[V0]` `[must]`
+**Dado** a chamada sem `--business` ou sem `--transacao` **Então** o comando recusa e não varre a empresa.
+
+Status: 🧪
+
 ---
 
 ## Rastreabilidade UC → CU → US
@@ -214,6 +243,10 @@ Status: 🧪
 | UC-FJV-04 | Venda gravada já com uma parte paga: o pago da hora vira baixa | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 | UC-FJV-05 | Pagamento que não cabe no aberto não é baixado por cima | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 | UC-FJV-06 | Comando regulariza as vendas antigas com pagamento sem baixa | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
+| UC-FDC-01 | A sobra de centavos de venda paga vira desconto concedido | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `BaixaPorDescontoTest` | 🧪 |
+| UC-FDC-02 | Desconto concedido não é dinheiro recebido | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `BaixaPorDescontoTest` | 🧪 |
+| UC-FDC-03 | Desconto concedido aparece na DRE como dedução | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `BaixaPorDescontoTest` | 🧪 |
+| UC-FDC-04 | O comando de desconto recusa sem empresa ou sem vendas | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `BaixaPorDescontoTest` | 🧪 |
 | UC-FCAN-01 | Título sem pagamento cancela | must | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
 | UC-FCAN-02 | Título com pagamento ativo não cancela | must `[V0]` | `CU-FIN-07` + `US-FIN-031` · decisão [W] 2026-12-10 | `CancelarTituloComBaixaContratoTest` | 🧪 |
 | UC-FCAN-03 | Pagamento estornado libera o cancelamento | must | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
@@ -842,6 +875,22 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-CRREG-25 · Com boleto por arquivo, o lembrete espera o retorno do dia · `must` · `💰`
+
+**Dado** a conta que troca arquivo com o banco, uma mensalidade paga e uma em aberto, e o retorno de hoje ainda não lido
+**Quando** a régua roda **Então** nada sai, e o lembrete fica com o motivo "Esperando o retorno do banco de hoje"; o arquivo gravado ontem não serve.
+**Quando** o retorno de hoje é lido e a régua roda de novo **Então** só quem deve recebe, uma vez.
+
+Status: 🧪
+
+## UC-CRREG-26 · A mensagem da mensalidade não sai sem linha digitável · `must`
+
+**Dado** a empresa que cobra a mensalidade por boleto, com uma fatura sem boleto e outra com o boleto ainda no banco
+**Quando** a régua roda **Então** nenhuma mensagem sai, e o motivo é "Boleto ainda sem linha digitável".
+**Quando** o retorno do banco é lido entre 9h e 20h, com a régua ligada **Então** a régua roda de novo 10 minutos depois e a mensagem sai com a linha.
+
+Status: 🧪
+
 ---
 
 ## Rastro da baixa automática (US-FIN-086, 2026-12-09)
@@ -1171,6 +1220,60 @@ nasce só na 99, sem título, "título não encontrado"; a 98 não ganha pendên
 
 Status: 🧪
 
+## UC-FBT-18 · Boleto cheio pago depois de uma parte recebida `[V0]` `[must]`
+**Dado** uma dívida de 1.000,00 com boleto de 1.000,00 e 400,00 já recebidos **Quando** o banco avisa 1.000,00 pagos
+**Então** entram os 600,00 que faltam, sem juros, e 400,00 ficam em "Pagamentos sem destino" (pago a mais). Com
+1.020,00, os 20,00 acima do valor do boleto do título são juros. Vale para a parte recebida no celular (o restante é
+outro título) e no computador, e para o boleto gerado pelo título ou pela venda. Boleto da venda que não cabe no saldo
+dela continua sem ser lançado (UC-PCLIB-08), mas agora aparece nos pagamentos sem destino. Mensalidade só aceita o
+valor inteiro, também a lançada antes de existir a chave de origem.
+Prova: `Modules/Financeiro/Tests/Feature/CobrancaComValorAntigoContratoTest.php`.
+
+Status: 🧪
+
+## UC-FBT-19 · Uma dívida, uma cobrança `[V0]` `[must]`
+**Dado** uma venda cujo título (ou o restante dele) já tem cobrança aberta **Quando** alguém cobra pela venda, no app ou
+no computador **Então** recebe "já existe" e nada é emitido. **Quando** alguém clica em "Gerar boleto" no título já
+cobrado pela venda ou pelo link **Então** vê o que existe. Se a cobrança aberta tem outro valor, a tela pede para
+cancelar antes; depois de cancelada, a nova sai pelo que falta. Segue como estava: cobrança da venda já vencida não
+impede outra.
+Prova: `Modules/Financeiro/Tests/Feature/CobrancaComValorAntigoContratoTest.php`.
+
+Status: 🧪
+
+## UC-FBT-20 · O cliente nunca recebe Pix ou boleto com valor antigo `[V0]` `[must]`
+**Dado** um título que mudou de valor, ou foi recebido em parte, depois da cobrança **Quando** o app, a régua, o link do
+cliente, o e-mail da nota ou a Visão Unificada procuram como pagar **Então** a cobrança antiga não é oferecida, e o
+histórico do título diz que ela segue aberta no banco. A da mensalidade sai pelo líquido e continua valendo.
+Prova: `Modules/Financeiro/Tests/Feature/CobrancaComValorAntigoContratoTest.php`.
+
+Status: 🧪
+
+## UC-FBT-21 · Boleto recusado ou sem resposta não é boleto gerado `[V0]` `[must]`
+**Dado** um boleto pedido ao banco **Quando** o banco recusa (CEP, por exemplo) **Então** a tela mostra o erro, e gerar
+de novo fala com o banco outra vez. **Quando** o banco não responde **Então** nada novo sai na dúvida, nem pelo
+Financeiro, nem pela venda, nem pelo app; depois de 15 minutos o sistema confere no banco: se o boleto saiu, usa ele;
+se não saiu, emite um. Banco sem consulta por aqui: a tela pede para conferir no banco antes.
+Prova: `Modules/Financeiro/Tests/Feature/QaBoletosCasosTest.php`.
+
+Status: 🧪
+
+## UC-FBT-22 · Quitado sem dinheiro não emite nota `[V0]` `[must]`
+**Dado** uma mensalidade agrupada com outra parcela, ou dada como perda **Quando** o título dela fica quitado **Então**
+o aviso de pagamento, que emite a nota, não sai. Na agrupada, ele sai quando a parcela do agrupamento é recebida, com o
+valor da mensalidade e a data do recebimento. Se o crédito do cliente cobriu tudo e nada ficou a receber, sai na hora.
+Segue como estava: a fatura aparece como paga desde o agrupamento.
+Prova: `Modules/Financeiro/Tests/Feature/QaBoletosCasosTest.php`.
+
+Status: 🧪
+
+## UC-FBT-23 · O recibo leva o nome da empresa e o dia do pagamento `[must]`
+**Dado** um título com pagamento **Quando** a pessoa imprime o recibo **Então** ele sai com o nome da empresa que recebeu, seja
+qual for o ramo, com quem pagou, o valor e o dia do pagamento por extenso. Antes saía "Comunicação Visual" para todas e a data
+vinha trocada. Prova: `tests/js/financeiro-recibo.test.ts`.
+
+Status: 🧪
+
 ---
 
 ## Cancelar título com pagamento (decisão [W] 2026-12-10)
@@ -1269,6 +1372,25 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOT
 - **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-27`.
 - **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
 
+## UC-FUNI-29 · Título lançado por outro módulo só aceita o valor inteiro `[V0]` `[must]`
+- **Aceite:** Dado um título de 200,00 com `origem_chave` (mensalidade, agrupamento ou devolução) · Quando recebo 120,00 · Então a tela explica que só aceita o valor inteiro e nada é gravado; com 200,00, recebe. Antes dava erro sem explicação. Separar a parte faria desfazer o agrupamento, refazer a devolução ou cobrar a mensalidade contarem o mesmo dinheiro de novo.
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-29`.
+- **Status: 🧪** (verde em MySQL local em 2026-12-23; vira ✅ com o veredito no manifesto)
+
+## UC-FUNI-30 · Orçamento não é conta a receber `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado um orçamento de 1.000,00 · Quando salvo de novo sem aprovar · Então nenhuma conta a receber nasce; quando ele vira venda, nasce a de 1.000,00; se a venda voltar a rascunho sem recebimento, a conta sai.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-FUNI-30`.
+- **Regressão que defende:** orçamento que ninguém aprovou somando no a receber.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-FUNI-31 · "Não informar" a forma de pagamento não vira transferência `[should]`
+- **Fonte:** ensaio em produção na empresa de demonstração, 2026-12-24.
+- **Aceite:** Dado um título de 100,00 · Quando a baixa é confirmada com a forma em "Não informar" · Então a baixa grava `outro`, não `transferencia`. A baixa rápida, que não manda o campo, segue como antes; a forma escolhida é gravada como escolhida.
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-31`.
+- **Regressão que defende:** relatório por forma de pagamento com transferência que ninguém informou.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-FUNI-18 · Título a receber aberto ao lado da conversa `[should]`
 **Dado** um título a receber da empresa
 **Quando** a Jana (ou a pessoa) abre o link da ficha do título, `/financeiro/unificado?lente=receber&busca={número}`,
@@ -1311,6 +1433,66 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Origem:** produção em 2026-12-22, conta de energia vencida em 02/12: o aviso mandava cobrar o fornecedor, e a mesma gaveta mostrava 20 e 21 dias. O selo lia a data pura como meia-noite UTC, que no Brasil é o dia anterior.
 - **Teste:** `tests/js/financeiro-unificado-usabilidade.test.tsx` — `UC-FUNI-28` (fuso fixo de São Paulo).
 - **Status: 🧪**
+
+## UC-FUNI-40 · Juros, multa e desconto entram separados na baixa
+- **Aceite:** Dado a função ligada e uma conta de 100,00 · Quando recebo 100,00 com 3,50 de juros, 2,00 de multa e 1,25 de desconto · Então a conta zera e entram 104,25 · Com a função desligada os campos não aparecem e não valem.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FUNI-40`.
+- **Regressão que defende:** juros virar valor da conta ou sumir.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-33 · Dar como perda a conta que não vai ser recebida
+- **Aceite:** Dado a função ligada e uma conta a receber vencida · Quando dou como perda com o motivo · Então ela sai do que há a receber e não conta como recebida · E conta em dia, a pagar ou de outra empresa não passa.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FUNI-33`.
+- **Regressão que defende:** perda virar dinheiro recebido.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-41 · O lançamento repetido avisa antes de gravar
+- **Aceite:** Dado a função ligada e uma conta igual (pessoa, valor, vencimento perto) · Quando lanço outra · Então a tela avisa e só grava se eu confirmar.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FUNI-41`.
+- **Regressão que defende:** a mesma conta paga duas vezes.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-32 · O total é o da lista filtrada
+- **Aceite:** Dado uma busca ou filtro com mais de uma página · Quando olho o total da lista · Então ele soma todas as páginas do filtro, e só as contas da empresa.
+- **Teste:** `Modules/Financeiro/Tests/Feature/ListaAvisoECorridaContratoTest.php` — `UC-FUNI-32`.
+- **Regressão que defende:** o total de uma página lido como o total do cliente.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-34 · O valor digitado com vírgula é o que fica gravado
+- **Aceite:** Dado "1.234,56" no lançamento ou na baixa · Quando salvo · Então fica 1234,56 · E "1.234", que pode ser duas coisas, é recusado com a explicação.
+- **Teste:** `Modules/Financeiro/Tests/Feature/ListaAvisoECorridaContratoTest.php` — `UC-FUNI-34`.
+- **Regressão que defende:** conta de mil reais gravada como um real.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-35 · Desfazer o recebimento ou o pagamento dado por engano
+- **Aceite:** Dado a função ligada e uma conta recebida aqui · Quando desfaço com o motivo · Então ela volta a ficar em aberto, a venda volta a dever e as duas linhas ficam no histórico · E o que veio da venda, do banco, do extrato ou de um cheque é recusado, com o lugar certo para desfazer · Com a função desligada não há botão nem rota.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-desfazer-baixa.test.tsx` — `UC-FUNI-35`.
+- **Regressão que defende:** conta marcada como paga por engano sem conserto pela tela; dinheiro do banco desfeito só de um lado.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-36 · Recebido e Pago são o dinheiro que andou
+- **Aceite:** Dado a função ligada e duas contas, de 60,00 e 40,00, agrupadas · Quando recebo a parcela de 100,00 · Então o Recebido, o relatório e a base do DAS sobem 100,00, não 200,00 · E a despesa paga em Despesas entra no Pago.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-FUNI-36`.
+- **Regressão que defende:** agrupamento contado como recebimento; imposto calculado sobre o dobro.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-37 · Ler o boleto recebido e a conta a pagar nascer com os números certos
+- **Aceite:** Dado o PDF de um boleto ou da conta de luz · Quando envio · Então o valor e o vencimento vêm da linha digitável, sem usar IA · E criar grava a conta a pagar com esse valor · E PDF sem texto ou com senha é recusado com o que fazer.
+- **Teste:** `Modules/Financeiro/Tests/Feature/LerBoletoContratoTest.php` e `tests/js/financeiro-ler-boleto.test.tsx` — `UC-FUNI-37`.
+- **Regressão que defende:** a gaveta mandava campos que o servidor recusava, e a conta lida nunca era criada.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-38 · A lista fala a língua de quem usa
+- **Aceite:** Dado a venda 1001 recebida em parte · Quando abro a Visão unificada · Então leio "Venda 1001", e não o número interno · E a busca por 1001 acha a conta · E a linha diz "Parcial" e quanto falta · E a forma criada pela empresa sai com o nome dela · E o período "Tudo" se chama "Todo o período". · E a venda tem um número só em toda a tela: ao receber, editar, imprimir o recibo ou baixar a planilha leio "Venda 1001"; o número do título fica na ficha, com esse nome, e a edição não perde o link para a venda.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `HistoricoEPlanilhaDoLancamentoContratoTest.php` e `tests/js/financeiro-nomes-da-lista.test.tsx` — `UC-FUNI-38`.
+- **Regressão que defende:** a mesma venda com três números (1001, "#V-5" e "R000003"); "#V-5" no recibo entregue ao cliente; "Janeiro 2000" no cabeçalho; conta recebida pela metade com cara de não recebida.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-39 · Receber não zera o saldo previsto
+- **Aceite:** Dado a função ligada e nenhuma conta com saldo do banco · Quando recebo a conta de 100,00 · Então o Saldo previsto continua o mesmo · E com saldo do banco informado nada é somado duas vezes.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-FUNI-39`.
+- **Regressão que defende:** o cartão principal caindo a zero logo depois do recebimento.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
@@ -1518,6 +1700,8 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## Trilha do tempo
 
+- 2026-12-24 · [CC] US-FIN-099: funções novas, desligadas por empresa. Com elas desligadas a tela não muda.
+
 - 2026-12-11 · [CC] UC-FUNI-12..16 (usabilidade, pergunta de suporte): Espaço abre a gaveta de baixa; o lote pede
   confirmação; histórico e comentários vêm do servidor; saem a conciliação "100% match", a etapa "Conciliado" e o
   quadro de impostos fixos. Guias "? Resolver" e trilha de fechamento sem nome do time nem marcador de valor; o
@@ -1596,7 +1780,17 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-08 · [W+C] P-259: corte passa de 30 para 90 dias (decisão [W]); no Delphi, 514 parcelas de 110 clientes.
 - 2026-12-08 · [W+C] P-259: corte volta a 30 dias, por decisão [W] no mesmo dia ("deixa como era antes").
 - 2026-12-08 · [W+C] P-259 descartado pelo [W]: as parcelas migram do jeito que estão, sem alteração nossa; #12115 fechado sem merge.
+- 2026-12-23 · [M+C] Revalidado contra a tela de 2026-12-23 (#13245: o botão de baixa da conta a pagar fica desligado sem aprovação, e a rejeitada ganha "Pedir aprovação de novo"). Não toca o desconto concedido nem a baixa a receber dos UC-FDC/FJV; `last_run` passa a 2026-12-23.
+- 2026-12-22 · [M+C] UC-FDC-01..04: baixa por desconto concedido (decisão 2026-12-22). Quita o título e a venda, fica fora do caixa e do recebido, e entra na DRE como "Descontos concedidos" em Deduções. O comando `financeiro:abater-sobra-como-desconto` abate a sobra de centavos das vendas indicadas. Prova: `BaixaPorDescontoTest`.
 - 2026-12-21 · [M+C] Revalidado contra a tela de 2026-12-18 (#12700, UC-JUNICA-65): a mudança só abre a conta a pagar preenchida pela Jana e não toca os casos de baixa, caixa e jornada da venda.
 - 2026-12-21 · [M+C] UC-FJV-04: a venda gravada com uma parte paga deixava o pago fora do título (o pagamento entra antes de o título existir e o replay só valia para venda paga). Agora o título a receber recebe as baixas dos pagamentos que já existem. O replay só baixa pagamento que cabe no aberto (UC-FJV-05), para não contar em dobro o que já foi baixado por compensação de devolução. As vendas antigas se regularizam pelo comando `financeiro:baixar-pagamentos-sem-baixa` (UC-FJV-06, simula por padrão). Prova: `JornadaVendaRecebimentoContratoTest`.
 - 2026-12-09 · [W+C] UC-FJV-01..03: jornada venda a prazo → recebimento pelo caminho real (pagamento + venda gravada como paga), com a D2 desligada e ligada. Achado do roteiro de usabilidade: com a D2 desligada, a venda recebida deixa o título cancelado, não quitado. Prova: `JornadaVendaRecebimentoContratoTest`. Nenhum comportamento mudou.
 - 2026-12-14 · [W+C] Decisão [W]: valor de título mudado por quem não é o dono espera o dono confirmar no celular (tela do motor). A gaveta Editar mostra o aviso "Valor novo … espera o dono confirmar" e a lista traz `valor_pendente`; até a confirmação o título fica com o valor atual. Casos UC-MOTOR-410..412 em `Forja/Motor/Index.casos.md`, prova `ConferenciaFinanceiroSimulacaoTest`.
+- 2026-12-24 · [W+C] UC-FBT-18..20: cobrança com valor antigo. O boleto cheio pago depois de uma parte recebida baixa só o que falta, a mesma dívida não ganha duas cobranças e o Pix ou boleto com outro valor não vai ao cliente. Prova: `CobrancaComValorAntigoContratoTest`.
+
+## UC-FBTLIN-01 · Link para o cliente pagar a parcela
+- **Persona:** financeiro da loja
+- **Aceite:** Dado um título a receber em aberto e a chave ligada · Quando clica em "Link para pagar" · Então vê a mensagem com valor, vencimento e endereço, até quando vale, e copia ou abre no WhatsApp; recusado, lê o motivo
+- **Teste:** `tests/js/fin-link-de-pagamento.test.tsx`
+- **Regressão que defende:** link que existia no servidor sem ninguém conseguir gerar pela tela
+- **Status: ⬜** (contrato nasce neste PR)

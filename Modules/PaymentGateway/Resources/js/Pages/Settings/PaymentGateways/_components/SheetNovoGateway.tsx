@@ -6,6 +6,7 @@ import {
   ChevronRight, ChevronLeft, Plus, Check, Shield, ExternalLink,
 } from 'lucide-react';
 import { Btn } from './atoms-settings';
+import CamposInterPorArquivo from './CamposInterPorArquivo';
 import { FileField, Field } from './atoms-settings';
 import { DRIVERS, TIPOS, cn, type GatewayKey } from '../_lib/gateway-shared';
 import type { Account } from '../_lib/gateway-shared';
@@ -56,6 +57,12 @@ const REQUISITOS: Partial<Record<GatewayKey, Requisito[]>> = {
   bcb_pix: [{ campo: 'cnpj_recebedor', rotulo: 'CNPJ recebedor' }, { campo: 'cert', rotulo: 'certificado' }, { campo: 'key', rotulo: 'chave' }],
   sicoob_api: [{ campo: 'client_id', rotulo: 'Client ID' }],
   pagarme: [{ campo: 'secret_key', rotulo: 'Secret Key' }],
+  inter_cnab: [
+    { campo: 'conta', rotulo: 'número da conta' },
+    { campo: 'conta_dv', rotulo: 'dígito da conta', tamanho: 1 },
+    { campo: 'cedente_nome', rotulo: 'nome da empresa' },
+    { campo: 'cedente_documento', rotulo: 'CNPJ (14 dígitos)', tamanho: 14 },
+  ],
 };
 
 /** Bancos cujo aviso de pagamento é cadastrado pelo oimpresso, não colado no painel do banco. */
@@ -100,6 +107,8 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initia
   // Sicoob API reusa NfeCertificado canon via /fiscal/configuracao/certificado.
 
   const d = driver ? DRIVERS[driver] : null;
+  // Banco com um ambiente só não oferece a escolha: vale o dele, não o que estava marcado.
+  const ambienteDoBanco = d && !d.ambientes.includes(ambiente) ? d.ambientes[0] ?? ambiente : ambiente;
   const pendentes = step === 2 ? faltando(driver, config, { cert: certFile !== null, key: keyFile !== null }) : [];
   const canNext = step === 1 ? !!driver : pendentes.length === 0;
   const isLast = step === STEPS.length;
@@ -116,7 +125,7 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initia
     const hasFiles = certFile !== null || keyFile !== null;
     const fd = new FormData();
     fd.append('gateway_key', driver);
-    fd.append('ambiente', ambiente);
+    fd.append('ambiente', ambienteDoBanco);
     if (apelido) fd.append('nome_display', apelido);
     if (contaId) fd.append('conta_bancaria_id', contaId);
     fd.append('ativo', ativo ? '1' : '0');
@@ -433,6 +442,7 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initia
                   Depois de salvar, o suporte do oimpresso ativa o aviso automático de pagamento desta conta.
                 </div>
               </>}
+              {d.key === 'inter_cnab' && <CamposInterPorArquivo config={config} definir={setConfigField} />}
               {d.key === 'sicredi_api' && <>
                 <Field label="X-API-Key">
                   <Input
@@ -678,7 +688,7 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initia
               <Field label="Ambiente inicial">
                   <Segmented
                     aria-label="Ambiente"
-                    value={ambiente}
+                    value={ambienteDoBanco}
                     onValueChange={v => setAmbiente(v as 'production' | 'sandbox')}
                     options={d.ambientes.map(a => ({ value: a, label: a === 'production' ? 'produção' : 'sandbox' }))}
                   />
@@ -696,7 +706,9 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initia
               </div>
               <div className="bg-muted/40 border border-border rounded p-3 text-[11px] text-foreground">
                 O gateway fica disponível só para esta empresa.{' '}
-                {AVISO_PELO_OIMPRESSO.includes(d.key as GatewayKey)
+                {d.key === 'inter_cnab'
+                  ? <>O pagamento aparece quando você envia aqui o arquivo de retorno do Inter.</>
+                  : AVISO_PELO_OIMPRESSO.includes(d.key as GatewayKey)
                   ? <>O aviso automático de pagamento do {d.nome} é ativado pelo suporte do oimpresso depois de salvar.</>
                   : <>Depois de salvar, abra o gateway na lista, copie o endereço do aviso de pagamento e cole no painel do {d.nome}.</>}
               </div>

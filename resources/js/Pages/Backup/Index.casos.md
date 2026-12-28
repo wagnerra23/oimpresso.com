@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + criterio de aceite verificavel (D
 por_que: comportamento e duravel — "nao da para excluir o unico backup" e "download so aceita .zip da pasta" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-08-20"
-last_run: "2026-12-22"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Backup do sistema
@@ -153,6 +153,29 @@ last_run: "2026-12-22"
 
 ---
 
+## UC-BKP-14 · Voltar só uma empresa ao que era na cópia (Tier 0)
+
+- **Aceite:** Dado a cópia restaurada num banco separado · Quando rodo `empresa:voltar 98 --conexao=ensaio` · Então
+  vejo por tabela o que sumiu, mudou e nasceu depois, e nada é gravado · E com `--gravar` volta o que sumiu, com
+  `--exato` também o que mudou · E nenhuma outra empresa muda, e fica na auditoria.
+- **Status: 🧪** `tests/Feature/Users/PlataformaDeOperacaoTest.php`
+
+## UC-BKP-15 · Cópia para teste sem dado pessoal
+
+- **Aceite:** Dado a cópia restaurada num banco separado · Quando rodo `copia:sem-dado-pessoal` · Então nome, documento,
+  contato e texto livre viram dado inventado, e credencial, conversa, registro e dado de saúde somem · E coluna que ninguém classificou sai trocada também, e a que não aceita repetição recebe um código, sem parar no meio · E nome de quem
+  estava no cadastro, documento, com ou sem pontuação, telefone, com ou sem parênteses, ou e-mail que sobrar reprova a cópia, com a coluna · E o banco em uso é recusado.
+- **Status: 🧪** `tests/Feature/Users/PlataformaDeOperacaoTest.php`
+
+## UC-BKP-16 · Saber que a cópia saiu do servidor hoje
+
+- **Persona:** [W] quer dormir tranquilo: se o servidor queimar, a cópia de ontem está em outro lugar.
+- **Aceite:** Dado que outro servidor levou a cópia nas últimas 26 horas · Quando abro `/backup` · Então vejo o arquivo e
+  a hora, sem o alerta de "mesmo servidor" · E se ele não veio, o alerta volta com a data da última e a equipe da
+  plataforma recebe um aviso no sino, uma vez por dia · E no primeiro dia, sem nada anotado, a conta só começa.
+- **Regressão que defende:** quem busca a cópia parar, e com ele o único aviso.
+- **Status: 🧪** `tests/Feature/Backup/CopiaDeForaTest.php`, `tests/js/backup-index.test.tsx` e `scripts/infra/backup-externo.test.sh`
+
 ## Rastreabilidade
 
 | UC | Defendido por | Onda |
@@ -163,6 +186,7 @@ last_run: "2026-12-22"
 | 02, 08 | `BackupInertiaTest` + `tests/js/backup-index.test.tsx` | 3 |
 | 11 | `tests/js/backup-index.test.tsx` (id no título) | 4 |
 | 12 | `BackupInertiaTest` + `tests/js/backup-index.test.tsx` | 5 |
+| 16 | `CopiaDeForaTest` + `tests/js/backup-index.test.tsx` | - |
 
 Os testes rodam no CT 100, nunca local ([ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
 
@@ -188,3 +212,9 @@ aparece). Toda invocação de `vendor/bin/pest` no CI é path-específica; nenhu
 Esses UCs não foram revalidados aqui **porque não há onde rodá-los em PR** — e a mudança
 desta tela é provadamente inerte a eles (`BackupInertiaTest` não lê arquivo-fonte nenhum).
 Criar a lane é trabalho próprio, fora do intent deste PR.
+
+## Revalidação — 2026-12-23 (PR #13280)
+
+O `AppShellV2` saiu do `return` e foi para `BackupIndex.layout`, por cima da mudança do #13236.
+**O que foi revalidado:** `tests/js/backup-index.test.tsx` e `tests/js/backup-index-acoes.test.tsx`,
+verdes com as duas mudanças juntas. Os UCs provados por Pest não foram rodados aqui; o PR não altera PHP do Backup.

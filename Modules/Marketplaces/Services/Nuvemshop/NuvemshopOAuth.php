@@ -39,7 +39,7 @@ class NuvemshopOAuth
             throw new RuntimeException('Aplicativo da Nuvemshop não configurado (MARKETPLACES_NUVEMSHOP_ATIVO/APP_ID/CLIENT_SECRET).');
         }
 
-        $resposta = Http::asJson()->acceptJson()->timeout(15)->post((string) config('services.nuvemshop.token_url'), [
+        $resposta = Http::asJson()->acceptJson()->withUserAgent($this->userAgent())->timeout(15)->post((string) config('services.nuvemshop.token_url'), [
             'client_id' => $this->appId(),
             'client_secret' => $this->clientSecret(),
             'grant_type' => 'authorization_code',
@@ -60,6 +60,12 @@ class NuvemshopOAuth
             'user_id' => $loja,
             'scope' => isset($corpo['scope']) ? (string) $corpo['scope'] : null,
         ];
+    }
+
+    /** A Nuvemshop exige User-Agent com contato em toda chamada (sem ele devolve 400). */
+    private function userAgent(): string
+    {
+        return (string) config('services.nuvemshop.user_agent', 'oimpresso ERP');
     }
 
     private function appId(): string

@@ -33,7 +33,7 @@ beforeEach(function () {
     }
 
     $this->business = $this->seededTenant();
-    $this->user = $this->usuarioComPermissoes([], $this->business);
+    $this->user = $this->usuarioComPermissoes(['essentials.crud_department', 'essentials.crud_designation'], $this->business);
     $this->versaoInertia = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
     $this->actingAs($this->user);
     session(['user.business_id' => $this->business->id, 'user.id' => $this->user->id, 'business.id' => $this->business->id]);

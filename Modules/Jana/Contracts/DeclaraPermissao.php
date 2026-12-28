@@ -29,6 +29,8 @@ namespace Modules\Jana\Contracts;
  *     **sem** usuário autenticado). Um `auth()->user()->can()` no `handle()`
  *     estouraria no cron. Enforçar exige separar contexto-de-usuário de
  *     contexto-de-sistema, o que é mudança de desenho e decisão [W].
+ *     Desde 2026-12-25, com a regra `conferir_jana` da empresa, a conversa COM pessoa filtra antes: `DoQuePode::consultas()` só entrega ao
+ *     LLM a tool cuja permissão ela tem. O brief do cron não passa por lá e segue como era.
  *
  * O `business_id` do constructor continua sendo o isolamento Tier 0 real e
  * NÃO é substituído por isto ([ADR 0093](memory/decisions/0093-multi-tenant-isolation-tier-0.md)).

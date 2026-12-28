@@ -13,7 +13,7 @@ uses(Tests\TestCase::class);
  *
  * Cobre:
  *   - superadmin_package() declara 'governance_module' permission
- *   - user_permissions() declara 'governance.dashboard.view'
+ *   - governance.* NÃO é oferecida no editor de papéis da empresa (ADR 0508)
  *   - modifyAdminMenu() consulta hasThePermissionInSubscription (não hardcode)
  *
  * Multi-tenant Tier 0 (ADR 0093) preservado.
@@ -33,10 +33,13 @@ describe('Governance — subscription package canon', function () {
         expect($src)->toContain('superadmin_package');
     });
 
-    it('user_permissions() declara governance.dashboard.view', function () {
-        $src = file_get_contents(GOV_DC);
-        expect($src)->toContain("'value'   => 'governance.dashboard.view'");
-        expect($src)->toContain('user_permissions');
+    it('nenhuma governance.* é oferecida no editor de papéis da empresa (ADR 0508)', function () {
+        $dc = new Modules\Governance\Http\Controllers\DataController();
+        $ofertadas = method_exists($dc, 'user_permissions')
+            ? array_column($dc->user_permissions(), 'value')
+            : [];
+
+        expect(array_values(array_filter($ofertadas, fn ($p) => str_starts_with($p, 'governance.'))))->toBe([]);
     });
 
     it('modifyAdminMenu() consulta hasThePermissionInSubscription (gate canon)', function () {

@@ -6,6 +6,9 @@ namespace Modules\RecurringBilling\Listeners;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Models\PagamentoSemDestino;
+use Modules\Financeiro\Models\Titulo;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\RecurringBilling\Events\InvoicePaid;
@@ -47,7 +50,7 @@ final class MarcarFaturaPagaDaCobranca
         }
     }
 
-    /** @return string o que aconteceu: paga | ja_paga | valor_insuficiente | ignorado */
+    /** @return string o que aconteceu: paga | ja_paga | valor_insuficiente | fatura_cancelada | ignorado */
     public function marcar(CobrancaPaga $event): string
     {
         $biz = $event->businessId;
@@ -67,6 +70,9 @@ final class MarcarFaturaPagaDaCobranca
             }
             if ($fatura->status === 'paid') {
                 return ['ja_paga', null];
+            }
+            if (in_array($fatura->status, ['canceled', 'refunded'], true)) {
+                return ['fatura_cancelada', null]; // US-FIN-103: não volta como paga; o dinheiro espera uma pessoa
             }
             // `valor` é decimal(…,2) e chega como texto "123.45": centavos sem passar por float.
             // Cliente que retém paga o líquido: compara com bruto menos a retenção da fatura.
@@ -88,6 +94,14 @@ final class MarcarFaturaPagaDaCobranca
             Log::warning('recurringbilling.fatura: pagamento menor que a fatura — não marcada paga', [
                 'cobranca_id' => $cob->id, 'business_id' => $biz, 'fatura_id' => $cob->origem_id,
             ]);
+            $this->registrarPendencia($biz, $cob, $pagoCentavos, $event->pagaEm, PagamentoSemDestino::MOTIVO_PAGO_A_MENOS);
+        }
+        // Na empresa dona do sistema o dinheiro já ganhou destino: o Financeiro cria a conta PG- quitada.
+        if ($status === 'fatura_cancelada' && $biz !== (int) config('app.saas_owner_business_id')) {
+            Log::warning('recurringbilling.fatura: boleto pago de fatura cancelada', [
+                'cobranca_id' => $cob->id, 'business_id' => $biz, 'fatura_id' => $cob->origem_id,
+            ]);
+            $this->registrarPendencia($biz, $cob, $pagoCentavos, $event->pagaEm, PagamentoSemDestino::MOTIVO_TITULO_CANCELADO);
         }
         if ($status === 'paga' && $fatura !== null) {
             event(new InvoicePaid(
@@ -99,5 +113,30 @@ final class MarcarFaturaPagaDaCobranca
         }
 
         return $status;
+    }
+
+    /**
+     * O dinheiro entrou e não fecha a fatura (pago a menos, com desconto de pontualidade, ou de fatura já cancelada): vai para
+     * "Pagamentos sem destino" do Financeiro, onde uma pessoa resolve. Uma pendência por cobrança.
+     */
+    private function registrarPendencia(int $biz, Cobranca $cob, int $pagoCentavos, \DateTimeImmutable $pagaEm, string $motivo): void
+    {
+        if (! Schema::hasTable('fin_pagamentos_sem_destino')) {
+            return;
+        }
+        // SUPERADMIN: roda no webhook, sem sessão; o business vem do evento e filtra as duas buscas.
+        $titulo = Titulo::withoutGlobalScopes()->where('business_id', $biz)->where('tipo', 'receber')
+            ->where('origem', 'recurring')->where('origem_id', (int) $cob->origem_id)->whereNull('deleted_at')->value('id');
+        // SUPERADMIN: idem.
+        PagamentoSemDestino::withoutGlobalScopes()->firstOrCreate(
+            ['business_id' => $biz, 'cobranca_id' => (int) $cob->id],
+            [
+                'titulo_id' => $titulo !== null ? (int) $titulo : null,
+                'motivo' => $motivo,
+                'valor_pago' => $pagoCentavos / 100,
+                'paga_em' => $pagaEm->format('Y-m-d'),
+                'status' => PagamentoSemDestino::STATUS_PENDENTE,
+            ],
+        );
     }
 }

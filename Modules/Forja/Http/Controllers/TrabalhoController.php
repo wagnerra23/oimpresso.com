@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace Modules\Forja\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
+use App\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Forja\Services\Desenvolvimento\PessoasDaEquipe;
+use Modules\Forja\Services\Desenvolvimento\TarefasDaEquipe;
 use Modules\Forja\Services\ForjaAprovacoesService;
 use Modules\Forja\Services\ForjaQuadroService;
 use Modules\Forja\Services\TrabalhoService;
@@ -91,7 +96,32 @@ class TrabalhoController extends Controller
             // em TasksAdminController: é lista pequena, mas sai de outra tabela e
             // não vale segurar o 1º paint por ela.
             'agents'   => Inertia::defer(fn () => $svc->agentes()),
+            // Nulo com tudo desligado: a lista fica como sempre foi (US-FORJA-030).
+            'recursos' => $this->recursos($request),
+            'dono'     => (bool) $request->user()?->can('superadmin'),
         ]);
+    }
+
+    /** @return array<string, mixed>|null  o que a pessoa pode fazer na própria lista */
+    private function recursos(Request $request): ?array
+    {
+        $liga = ['tarefa' => 'tarefa_na_tela', 'fila' => 'fila_por_resultado', 'ia' => 'ia', 'horas' => 'horas', 'versoes' => 'versoes', 'aprovar' => 'duas_aprovacoes', 'conferencia' => 'conferencia'];
+        $ligados = array_map(Recursos::ligado(...), $liga);
+        if (! $ligados['tarefa'] && ! $ligados['fila']) {
+            return null;
+        }
+        /** @var User $eu */
+        $eu = $request->user();
+        $equipe = app(PessoasDaEquipe::class);
+
+        return $ligados + [
+            'dono'    => $eu->can('superadmin'),
+            'pessoas' => $equipe->todas()->map(fn (array $p): array => ['usuario' => $p['usuario'], 'nome' => $p['nome']])->values()->all(),
+            'nomes'   => (object) $equipe->nomes(),
+            'pode'    => ['fazer' => $equipe->pode($eu, 'fazer'), 'decidir' => $equipe->pode($eu, 'decidir'), 'publicar' => $equipe->pode($eu, 'publicar'), 'dono' => $eu->can('superadmin')],
+            'modelos' => TarefasDaEquipe::MODELOS,
+            'equipes' => DB::table('forja_dev_equipes')->orderBy('nome')->get(['id', 'nome'])->all(),
+        ];
     }
 
     /**
@@ -114,14 +144,14 @@ class TrabalhoController extends Controller
         // Mesma allowlist pelos mesmos dois motivos: valor livre viraria estado
         // desconhecido no front (que renderiza vazio sem erro) e, no caso de
         // `saude`/`papel`, recorte silencioso que ninguém pediu.
-        $grupo = (string) $request->get('grupo', 'frente');
+        $grupo = (string) $request->get('grupo', 'status');
         $saude = (string) $request->get('saude', '');
         $papel = (string) $request->get('papel', '');
 
         return array_merge(TrabalhoService::filtrosPadrao(), [
             'visao'    => in_array($visao, ['lista', 'quadro'], true) ? $visao : 'lista',
             'eixo'     => in_array($eixo, ['execucao', 'pipeline'], true) ? $eixo : 'execucao',
-            'grupo'    => in_array($grupo, TrabalhoService::GRUPOS, true) ? $grupo : 'frente',
+            'grupo'    => in_array($grupo, TrabalhoService::GRUPOS, true) ? $grupo : 'status',
             'saude'    => in_array($saude, TrabalhoService::SAUDE, true) ? $saude : null,
             'papel'    => in_array($papel, TrabalhoService::PAPEIS, true) ? $papel : null,
             'status'   => $request->get('status'),
@@ -129,6 +159,7 @@ class TrabalhoController extends Controller
             'owner'    => $request->get('owner'),
             'module'   => $request->get('module'),
             'frente'   => (int) $request->get('frente', 0) ?: null,
+            'equipe'   => (int) $request->get('equipe', 0) ?: null,
             'epic'     => (int) $request->get('epic', 0) ?: null,
             'cycle'    => (int) $request->get('cycle', 0) ?: null,
             'sprint'   => $request->get('sprint'),

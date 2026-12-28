@@ -13,6 +13,7 @@ use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\CicloDoMotor;
 use Modules\Forja\Services\Motor\Coletores\OsAtrasadaBloqueio;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
+use Modules\Forja\Services\Motor\Fontes\VendasAbaixoDaMetaFonte;
 
 uses(Tests\TestCase::class);
 
@@ -211,4 +212,51 @@ it('UC-MOTOR-07 · caso do grupo de controle é gravado como controle e nunca co
     $controle = Tarefa::query()->where('business_id', 1)->where('grupo', Tarefa::GRUPO_CONTROLE)->get();
     expect($controle->count())->toBeGreaterThan(0);
     expect($controle->every(fn (Tarefa $t) => $t->status === Tarefa::CONTROLE && $t->aviso === null))->toBeTrue();
+});
+
+it('UC-MOTOR-528 · aviso fora do sorteio aparece mesmo com caso de controle antigo aberto, e não se repete', function () {
+    foreach ([98, 99] as $biz) {
+        foreach (['2026-09-05', '2026-10-05', '2026-11-05'] as $dia) {
+            DB::table('transactions')->insert(['business_id' => $biz, 'type' => 'sell', 'status' => 'final', 'final_total' => 9000, 'transaction_date' => $dia.' 10:00:00']);
+        }
+    }
+    config(['projectmgmt.motor.controle_percent' => 100]); // todo caso sorteado cairia no controle
+    $antigo = Tarefa::query()->create([
+        'business_id' => 98, 'ciclo_data' => '2026-12-11', 'objetivo' => 'vendas', 'acao_tipo' => VendasAbaixoDaMetaFonte::ACAO,
+        'acao_chave' => VendasAbaixoDaMetaFonte::ACAO, 'chave' => 'empresa', 'titulo' => 'x', 'explicacao' => [], 'rs_em_jogo' => 1, 'chance' => 0.5,
+        'urgencia' => 1, 'minutos_dono' => 10, 'risco' => 0, 'pontuacao' => 1, 'grupo' => Tarefa::GRUPO_CONTROLE, 'aviso' => null, 'status' => Tarefa::CONTROLE,
+    ]);
+    $rodar = fn (int $biz, string $data) => app(ContextoEmpresa::class)->comEmpresa($biz, fn () => app(CicloDoMotor::class)->rodar($biz, CarbonImmutable::parse($data), [VendasAbaixoDaMetaFonte::ACAO]));
+
+    expect($rodar(98, '2026-12-12')['criadas'])->toBe(1);
+    $nova = Tarefa::query()->where('business_id', 98)->where('id', '!=', $antigo->id)->sole();
+    expect($nova->grupo)->toBe(Tarefa::GRUPO_TRATADO)
+        ->and($nova->status)->toBe(Tarefa::PROPOSTA)
+        ->and($antigo->fresh()->status)->toBe(Tarefa::CONTROLE);
+
+    // No mesmo dia e no seguinte, a proposta viva segura a repetição, com o controle antigo ainda lá.
+    expect($rodar(98, '2026-12-12')['criadas'])->toBe(0)
+        ->and($rodar(98, '2026-12-13')['criadas'])->toBe(0);
+
+    // Controle gravado no próprio dia continua segurando: só cabe um caso por dia, ação e chave.
+    Tarefa::query()->create(array_merge($antigo->only(['objetivo', 'acao_tipo', 'acao_chave', 'chave', 'titulo', 'explicacao', 'rs_em_jogo', 'chance', 'urgencia', 'minutos_dono', 'risco', 'pontuacao', 'grupo', 'aviso', 'status']), ['business_id' => 99, 'ciclo_data' => '2026-12-12']));
+    expect($rodar(99, '2026-12-12')['criadas'])->toBe(0);
+});
+
+it('UC-MOTOR-538 · caso sorteado que o dono não aprovou também é medido, sem mexer no peso', function () {
+    motorRodar(1, '2026-12-12');
+    $dela = Tarefa::query()->where('business_id', 1)->get();
+    expect($dela)->toHaveCount(2)
+        ->and($dela->every(fn (Tarefa $t) => ($t->explicacao['comparavel'] ?? null) === 14))->toBeTrue();
+    Tarefa::query()->where('business_id', 1)->update(['status' => Tarefa::RECUSADA, 'decidida_em' => now()]);
+    // Recusada de antes da regra, sem a marca: segue sem medição.
+    $antiga = $dela->first()->replicate()->fill(['ciclo_data' => '2026-12-11', 'chave' => 'cliente:antigo', 'status' => Tarefa::RECUSADA, 'explicacao' => ['titulos' => [1 => 3000.0]]]);
+    $antiga->save();
+
+    motorRodar(1, '2026-12-26');
+
+    $medidos = Resultado::query()->where('business_id', 1)->get();
+    expect($medidos->pluck('tarefa_id')->sort()->values()->all())->toBe($dela->pluck('id')->sort()->values()->all())
+        ->and($medidos->every(fn (Resultado $r) => $r->contou_para_peso === false))->toBeTrue()
+        ->and(Peso::query()->where('business_id', 1)->count())->toBe(0);
 });

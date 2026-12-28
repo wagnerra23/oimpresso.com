@@ -311,6 +311,8 @@ export interface KbIndexProps {
   tags_top?: Array<{ tag: string; count: number }>;
   /** Filtros aplicados */
   filters?: KbFilters;
+  /** Empresa ativa da sessão — rótulo "Buscando em" (NOVO-A); a troca vive na Sidebar */
+  business?: { id: number; name: string };
   /** Pinned nodes pro empty state do leitor */
   pinned?: KbNode[];
   /** Permissions do user atual (capabilities) */

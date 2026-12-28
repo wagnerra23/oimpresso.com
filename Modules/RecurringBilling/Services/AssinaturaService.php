@@ -10,7 +10,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Models\SubscriptionEvent;
 use Modules\RecurringBilling\Repositories\SubscriptionRepository;
+use Modules\RecurringBilling\Support\CicloDaAssinatura;
+use Modules\RecurringBilling\Support\DiaDoVencimento;
 
 /**
  * Service thin de lifecycle de Subscription (rb_subscriptions).
@@ -134,7 +137,7 @@ class AssinaturaService
                     'conta_bancaria_id'   => $payload['conta_bancaria_id'] ?? null,
                     'payment_method'      => $payload['payment_method'] ?? 'boleto',
                     'metadata'            => $payload['metadata'] ?? [],
-                ]);
+                ] + Subscription::reajusteDeContratoNovo((string) $startDate));
             });
         } catch (\Throwable $e) {
             return [
@@ -218,9 +221,9 @@ class AssinaturaService
      * Retoma assinatura pausada. Recalcula next_due_date pra hoje + 1 ciclo
      * (evita cobrança retroativa surpresa pro cliente).
      */
-    public function retomar(int $businessId, int $subscriptionId): array
+    public function retomar(int $businessId, int $subscriptionId, bool $cobrarParados = false): array
     {
-        return OtelHelper::spanBiz('rb.assinatura.retomar', function () use ($businessId, $subscriptionId): array {
+        return OtelHelper::spanBiz('rb.assinatura.retomar', function () use ($businessId, $subscriptionId, $cobrarParados): array {
             $sub = $this->subscriptions->acharPorId($businessId, $subscriptionId);
 
             if (! $sub) {
@@ -236,14 +239,34 @@ class AssinaturaService
                 ];
             }
 
-            $ciclo = $sub->metadata['ciclo'] ?? $sub->plan?->ciclo ?? 'mensal';
-            $novoVencimento = $this->calcularProximoVencimento(now()->toDateString(), (string) $ciclo);
+            // O dia de vencimento do cliente não muda. O que venceu durante a pausa não é cobrado, a
+            // não ser que quem reativa peça ($cobrarParados): aí a data antiga fica e o gerador fatura
+            // um ciclo por dia até alcançar hoje.
+            $ciclo = CicloDaAssinatura::de($sub) ?? 'mensal';
+            $anterior = $sub->next_due_date?->toDateString();
+            $novoVencimento = $anterior === null
+                ? $this->calcularProximoVencimento(now()->toDateString(), $ciclo)
+                : ($cobrarParados ? $anterior : CicloDaAssinatura::primeiroDeHojeEmDiante(Carbon::parse($anterior), $ciclo, Carbon::today(), DiaDoVencimento::de($sub))->toDateString());
+
+            // Pausado no meio do teste grátis: volta ao teste, que acaba no mesmo dia. Não passa a pagar por ter pausado.
+            $noTeste = $sub->getAttribute('trial_ends_at') !== null && Carbon::parse($sub->getAttribute('trial_ends_at'))->gt(Carbon::today())
+                && app(FuncoesDaMensalidade::class)->ligada($businessId, 'teste_gratis');
+            if ($noTeste) {
+                $novoVencimento = max($novoVencimento, Carbon::parse($sub->getAttribute('trial_ends_at'))->toDateString());
+            }
+
+            // Quem ficou parado e volta numa data nova combina a primeira cobrança de novo: o mês livre para mudar o dia conta dela.
+            $meta = ContratosParados::liberar((array) $sub->metadata);
+            if ($novoVencimento !== $anterior) {
+                unset($meta['primeira_combinada']);
+            }
 
             $sub->update([
-                'status'        => 'active',
+                'status'        => $noTeste ? 'trialing' : 'active',
                 'paused_at'     => null,
                 'paused_until'  => null,
                 'next_due_date' => $novoVencimento,
+                'metadata'      => $meta,
             ]);
 
             Log::info('rb.assinatura.retomada', [
@@ -252,13 +275,68 @@ class AssinaturaService
                 'next_due_date'   => $novoVencimento,
             ]);
 
-            return ['ok' => true, 'subscription' => $sub->refresh()];
+            return [
+                'ok' => true, 'subscription' => $sub->refresh(),
+                'nao_cobrado_desde' => $noTeste || $novoVencimento === $anterior ? null : $anterior,
+            ];
         }, [
             'module'         => 'RecurringBilling',
             'op'             => 'assinatura.retomar',
             'business_id'    => $businessId,
             'subscription_id' => $subscriptionId,
         ]);
+    }
+
+    /**
+     * US-FIN-097 — "pausada até" uma data que já chegou: volta pela mesma regra do botão Reativar, sem cobrar os
+     * meses parados. Só nas empresas de `recurringbilling_pausas.retomar_business_ids` ou com a função `volta_da_pausa`: quem
+     * está esquecido na pausa passa a ser cobrado. Antes de ligar, `rb:conferir-assinaturas` lista quem volta.
+     *
+     * @return array{retomadas:int, erros:int}
+     */
+    public function retomarVencidas(int $businessId): array
+    {
+        $r = ['retomadas' => 0, 'erros' => 0];
+        if (! in_array($businessId, array_map('intval', (array) config('recurringbilling_pausas.retomar_business_ids', [])), true)
+            && ! app(FuncoesDaMensalidade::class)->ligada($businessId, 'volta_da_pausa')) {
+            return $r;
+        }
+
+        $vencidas = fn () => Subscription::query()->where('business_id', $businessId)->where('status', 'paused')
+            ->whereNotNull('paused_until')->whereDate('paused_until', '<=', Carbon::today()->toDateString());
+
+        foreach ($vencidas()->orderBy('id')->pluck('id') as $id) {
+            try {
+                $r['retomadas'] += DB::transaction(function () use ($vencidas, $businessId, $id): int {
+                    // Relida com trava: alguém pode ter reativado, cancelado ou esticado a pausa nesse meio tempo.
+                    $sub = $vencidas()->whereKey($id)->lockForUpdate()->first();
+                    if ($sub === null) {
+                        return 0;
+                    }
+                    $ate = Carbon::parse($sub->getAttribute('paused_until'))->format('d/m/Y');
+                    $feita = $this->retomar($businessId, (int) $id);
+                    if (! ($feita['ok'] ?? false)) {
+                        throw new \RuntimeException((string) ($feita['error'] ?? 'não retomada'));
+                    }
+                    SubscriptionEvent::create([
+                        'business_id' => $businessId,
+                        'subscription_id' => (int) $id,
+                        'kind' => SubscriptionEvent::KIND_STATUS,
+                        'by_actor' => 'system:rb:generate-invoices',
+                        'body' => sprintf('Reativada: a pausa ia até %s. Próxima cobrança em %s; os meses parados não são cobrados.',
+                            $ate, Carbon::parse($feita['subscription']->getAttribute('next_due_date'))->format('d/m/Y')),
+                        'occurred_at' => now(),
+                    ]);
+
+                    return 1;
+                });
+            } catch (\Throwable $e) {
+                $r['erros']++;
+                Log::error('rb.assinatura.retomar_vencida_falhou', ['business_id' => $businessId, 'subscription_id' => $id, 'erro' => $e->getMessage()]);
+            }
+        }
+
+        return $r;
     }
 
     /**
@@ -307,17 +385,18 @@ class AssinaturaService
 
     /**
      * Calcula próximo vencimento a partir de uma data base + ciclo.
-     * Helper compartilhado com AssinaturaCobrancaService::recalcularProximaCobranca.
+     * Só para a assinatura sem vencimento; reativar usa CicloDaAssinatura::primeiroDeHojeEmDiante.
      */
     public function calcularProximoVencimento(string $base, string $ciclo): string
     {
         $baseCarbon = Carbon::parse($base);
 
         return match ($ciclo) {
-            'mensal'     => $baseCarbon->copy()->addMonth()->toDateString(),
-            'trimestral' => $baseCarbon->copy()->addMonths(3)->toDateString(),
-            'semestral'  => $baseCarbon->copy()->addMonths(6)->toDateString(),
-            'anual'      => $baseCarbon->copy()->addYear()->toDateString(),
+            // Sem estourar o mês: 31/01 + 1 mês é 28/02, e não 03/03.
+            'mensal'     => $baseCarbon->copy()->addMonthNoOverflow()->toDateString(),
+            'trimestral' => $baseCarbon->copy()->addMonthsNoOverflow(3)->toDateString(),
+            'semestral'  => $baseCarbon->copy()->addMonthsNoOverflow(6)->toDateString(),
+            'anual'      => $baseCarbon->copy()->addYearNoOverflow()->toDateString(),
             default      => $baseCarbon->toDateString(),
         };
     }

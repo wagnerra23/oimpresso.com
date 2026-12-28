@@ -11,6 +11,8 @@ namespace Modules\Repair\Tests\Feature;
  * sem booting Laravel (rapido, isolated, biz=99 friendly).
  *
  * Tests biz=99 / pure assertion (ADR 0101 — NUNCA biz=4 ROTA LIVRE em test).
+ *
+ * @covers-us US-REPA-002
  */
 
 /**

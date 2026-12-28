@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useState, type ReactNode } from 'react'
 import { Deferred, Head, router } from '@inertiajs/react'
 import AppShellV2 from '@/Layouts/AppShellV2'
 import { PageHeader } from '@/Components/PageHeader'
@@ -20,7 +20,8 @@ import SuperadminTabs from '../../../../Modules/Superadmin/Resources/js/Pages/su
  *
  * ⚠️ Dois fatos que a tela precisa dizer em voz alta, e que o Blade legado calava:
  *  1. o zip é dump do banco INTEIRO — todos os negócios (UC-BKP-08);
- *  2. enquanto o destino for o disco local, backup e servidor caem juntos (UC-BKP-02).
+ *  2. enquanto o destino for o disco local, backup e servidor caem juntos (UC-BKP-02), a não ser
+ *     que outro servidor tenha levado a última cópia (UC-BKP-16).
  *
  * A geração é ASSÍNCRONA desde a Onda 2 (job na fila `backups`): o retorno diz
  * "pode fechar a tela", nunca "backup pronto".
@@ -36,7 +37,7 @@ type Backup = {
 
 type Props = {
   backups?: PaginatorShape<Backup>
-  destino: { disk: string; remoto: boolean; pasta: string }
+  destino: { disk: string; remoto: boolean; pasta: string; fora?: { quando: string | null; arquivo: string | null; em_dia: boolean } }
   retencao: { estrategia: string; manter: number }
   cron: string
   agendado_ok: boolean
@@ -166,7 +167,7 @@ export default function BackupIndex({
     : 'Nenhum backup no disco — nada para restaurar'
 
   return (
-    <AppShellV2 title="Backup" breadcrumbItems={[{ label: 'Plataforma' }, { label: 'Backup' }]}>
+    <>
       <Head title="Backup" />
 
       <div data-contract="cabecalho">
@@ -218,7 +219,16 @@ export default function BackupIndex({
         </Alert>
 
         {/* UC-BKP-02 */}
-        {!destino.remoto && (
+        {!destino.remoto && destino.fora?.em_dia && destino.fora.quando && (
+          <Alert>
+            <AlertTitle className="line-clamp-none">A última cópia já está fora deste servidor</AlertTitle>
+            <AlertDescription>
+              Outro servidor levou o arquivo <code>{destino.fora.arquivo}</code> em {fmtData(destino.fora.quando)}. Se um dia ele não
+              vier, a equipe recebe um aviso.
+            </AlertDescription>
+          </Alert>
+        )}
+        {!destino.remoto && !destino.fora?.em_dia && (
           <Alert variant="destructive">
             <AlertTitle className="line-clamp-none">Backup no mesmo servidor não é backup</AlertTitle>
             <AlertDescription>
@@ -227,6 +237,7 @@ export default function BackupIndex({
                 servidor cair, o backup cai junto — baixe o arquivo do dia ou aponte o destino para um
                 disco remoto.
               </p>
+              {destino.fora?.quando && <p>A última cópia levada para fora é de {fmtData(destino.fora.quando)}.</p>}
             </AlertDescription>
           </Alert>
         )}
@@ -305,6 +316,11 @@ export default function BackupIndex({
           </ul>
         </div>
       )}
-    </AppShellV2>
+    </>
   )
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+BackupIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Backup" breadcrumbItems={[{ label: 'Plataforma' }, { label: 'Backup' }]}>{page}</AppShellV2>
+);

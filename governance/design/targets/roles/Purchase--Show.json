@@ -4,7 +4,7 @@
   "token": "compras",
   "abrir": {
     "design": {
-      "clicar": ".compras-root table.purchases tbody tr",
+      "clicar": ".compras-root .tbl tbody tr",
       "espera": "aside.cmp-drawer"
     }
   },

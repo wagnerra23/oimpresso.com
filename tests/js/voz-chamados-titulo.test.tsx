@@ -14,9 +14,8 @@ vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: Rea
 import Caixa from '@/Pages/VozDoCliente/Caixa';
 
 const base = {
-  filtro: null,
-  limiar_alta: 3,
-  contagem: { total: 0, pending: 0, triaged: 0, closed: 0, alta: 0 },
+  filtro: { situacao: 'pending' as const, modulo: '', busca: '', mostrar: 20, chamado: null },
+  contagem: { pending: 0, triaged: 0, closed: 0 },
 };
 
 afterEach(cleanup);

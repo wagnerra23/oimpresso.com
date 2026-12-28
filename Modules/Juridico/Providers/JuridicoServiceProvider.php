@@ -14,6 +14,7 @@ class JuridicoServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__ . '/../Config/config.php', 'juridico');
         $this->loadTranslationsFrom(__DIR__ . '/../Resources/lang', 'juridico');
+        $this->loadViewsFrom(__DIR__ . '/../Resources/views', 'juridico');
         // ADR 0461 lote J1: tabelas jr_* novas e vazias — sem efeito em empresa sem o pacote.
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
         \Illuminate\Support\Facades\Event::listen('eloquent.updated: '.\Modules\NucleoPaciente\Entities\Recebimento::class, \Modules\Juridico\Listeners\MaterializarRecebimentoAceito::class); // US-JURIDICO-015
@@ -27,9 +28,11 @@ class JuridicoServiceProvider extends ServiceProvider
         });
 
         // US-JURIDICO-007: aviso de prazo ao associado que pediu, uma vez por dia (idempotente por prazo).
-        $this->commands([AvisarPrazosCommand::class, VerificarDadosDoCalculoCommand::class]);
+        $this->commands([AvisarPrazosCommand::class, VerificarDadosDoCalculoCommand::class, \Modules\Juridico\Console\RotinaDoEscritorioCommand::class]);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->command('juridico:avisar-prazos')->dailyAt((string) config('juridico.aviso_horario', '09:00'))->environments(['live'])->withoutOverlapping();
+            // US-JURIDICO-030: só roda no escritório que ligou a função (Gestão › Funções).
+            $schedule->command('juridico:escritorio')->dailyAt('06:40')->timezone('America/Sao_Paulo')->environments(['live'])->withoutOverlapping();
         });
 
         // US-JURIDICO-009: vigia diário dos dados oficiais do cálculo (índice MPS, teto, mínimo, tábua IBGE).

@@ -50,7 +50,7 @@ afterEach(function () {
  * Cenário: usuário da 98 (superadmin dentro do próprio negócio, para que nenhum outro gate
  * esconda o resultado), uma OS da 98 e uma OS da 99, cada uma com cliente e status próprios.
  *
- * @return array{user: User, os98: int, os99: int, status98: int, status99: int, contato99: int, biz98: int, biz99: int}
+ * @return array{user: User, os98: int, os99: int, status98: int, status99: int, contato98: int, contato99: int, biz98: int, biz99: int}
  */
 function rtiCenario(): array
 {
@@ -81,7 +81,7 @@ function rtiCenario(): array
         'job_sheet_no' => 'RTI-99-'.$sufixo, 'serial_no' => 'SN-99', 'parts' => json_encode([]),
     ]);
 
-    return compact('user', 'os98', 'os99', 'status98', 'status99', 'contato99', 'biz98', 'biz99');
+    return compact('user', 'os98', 'os99', 'status98', 'status99', 'contato98', 'contato99', 'biz98', 'biz99');
 }
 
 /** A linha da OS como está no banco, sem global scope. */
@@ -119,10 +119,12 @@ it('Repair · editar OS da 99 com sessão da 98 dá 403/404 e não altera nada (
     $this->actingAs($c['user'])->get("/repair/job-sheet/{$c['os98']}/edit")->assertOk();
 
     $response = $this->actingAs($c['user'])->put("/repair/job-sheet/{$c['os99']}", [
-        'contact_id' => $c['contato99'],
+        // Cliente e status da própria 98: com os da 99 a validação do formulário já responderia
+        // 302 e o caso não mediria a busca da OS alheia.
+        'contact_id' => $c['contato98'],
         'serial_no' => 'INVADIDO',
         'service_type' => 'carry_in',
-        'status_id' => $c['status99'],
+        'status_id' => $c['status98'],
     ]);
 
     // Primeiro o dado (é o que protege a outra empresa), depois a forma da resposta.

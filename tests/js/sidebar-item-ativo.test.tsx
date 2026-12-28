@@ -90,6 +90,26 @@ describe('Sidebar · item ativo (playbook sidebar/09)', () => {
     expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   });
 
+  it('UC-SB-27 · o item que aponta para uma aba segue ativo nas outras abas do módulo', () => {
+    const oficina: ShellMenuItem = {
+      label: 'Oficina Auto', href: '/oficina-auto/ordens-servico/board', group: 'comercial', rotas: ['/oficina-auto'],
+      ghosts: [
+        { label: 'Pátio', href: '/oficina-auto/ordens-servico/board' },
+        { label: 'Ordens de serviço', href: '/oficina-auto/ordens-servico' },
+        { label: 'Agenda', href: '/oficina-auto/agenda' },
+      ],
+    };
+    const abas = { '/oficina-auto/ordens-servico/board': 'Pátio', '/oficina-auto/ordens-servico/106': 'Ordens de serviço', '/oficina-auto/agenda': 'Agenda' };
+    for (const [rota, aba] of Object.entries(abas)) {
+      irPara(rota);
+      const { unmount } = render(<SidebarMenu items={[...MENU, oficina]} />);
+      expect(screen.getByRole('link', { name: /Oficina Auto/ }).classList.contains('active')).toBe(true);
+      const marcados = [...document.querySelectorAll('[aria-current="page"]')].map((n) => n.textContent?.trim());
+      expect(marcados).toEqual([aba]);
+      unmount();
+    }
+  });
+
   it('o clique do usuário continua persistindo a preferência', () => {
     irPara('/contacts');
     render(<SidebarMenu items={MENU} />);

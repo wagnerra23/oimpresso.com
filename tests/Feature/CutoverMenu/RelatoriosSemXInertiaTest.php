@@ -25,8 +25,8 @@ use Spatie\Permission\Models\Permission;
  *   fetch da Page        → JSON dos totais (X-Requested-With, sem X-Inertia — é assim que a
  *                          Page busca os números, `Relatorios/CompraVenda/Index.tsx`)
  *
- * Representantes (`/reports/sales-representative-report`) ficou FORA: a Page só tem o resumo, e as 4
- * abas de listagem só existem na Blade. O último caso trava que o GET comum segue no Blade.
+ * Representantes (`/reports/sales-representative-report`) ficou fora até a Page ganhar as 4 listas da
+ * Blade (2026-12-28). O último caso confere que o GET comum abre a Page e `?classico=1` a Blade.
  *
  * Tenant semeado do CI (ADR 0358). Nunca biz=4. Pest só no CI / CT 100 (proibicoes.md §Ambiente).
  */
@@ -133,11 +133,9 @@ it('o fetch da Page (X-Requested-With, sem X-Inertia) continua recebendo o JSON 
     expect($json)->not->toHaveKey('component');
 });
 
-it('Representantes segue no Blade pelo menu (fora do cutover até as 4 abas serem portadas)', function () {
-    // Trava a decisão desta thread: a Page `Report/SalesRepresentative/Index` só tem o resumo.
-    // Virar padrão esconderia as abas de listagem de quem entra pelo menu.
-    rsxLogin($this, rsxUsuario($this->bizId, ['sales_representative.view', 'access_all_locations']))
-        ->get('/reports/sales-representative-report')
-        ->assertOk()
-        ->assertViewIs('report.sales_representative');
+it('Representantes abre a Page pelo menu, com as quatro listas; a clássica fica em ?classico=1', function () {
+    $logado = rsxLogin($this, rsxUsuario($this->bizId, ['sales_representative.view', 'access_all_locations']));
+    $logado->get('/reports/sales-representative-report')->assertOk()
+        ->assertInertia(fn (AssertableInertia $p) => $p->component('Report/SalesRepresentative/Index', false));
+    $logado->get('/reports/sales-representative-report?classico=1')->assertOk()->assertViewIs('report.sales_representative');
 });

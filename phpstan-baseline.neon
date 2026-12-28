@@ -1028,18 +1028,6 @@ parameters:
 			path: Modules/Cms/Http/Controllers/CmsPageController.php
 
 		-
-			message: '#^Método `Modules\\Cms\\Http\\Controllers\\CmsPageController\:\:showPage\(\)` faz Eloquent query \(1\) sem mencionar `business_id`/`businessId`/`BusinessScope` em nenhum lugar\. Tier 0 IRREVOGÁVEL \(ADR 0093\)\: toda query em Module Controller deve filtrar por tenant\. Use `\-\>where\(''business_id'', session\(''user\.business_id''\)\)` OR confirme `BusinessScope` global no Model \+ comentário explícito\. Ver T\-AP\-2 \+ T\-AP\-8 no LICOES_F3\.$#'
-			identifier: oimpresso.missingTenantScope
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsPageController.php
-
-		-
-			message: '#^Método `Modules\\Cms\\Http\\Controllers\\CmsPageController\:\:showPageLegacy\(\)` faz Eloquent query \(1\) sem mencionar `business_id`/`businessId`/`BusinessScope` em nenhum lugar\. Tier 0 IRREVOGÁVEL \(ADR 0093\)\: toda query em Module Controller deve filtrar por tenant\. Use `\-\>where\(''business_id'', session\(''user\.business_id''\)\)` OR confirme `BusinessScope` global no Model \+ comentário explícito\. Ver T\-AP\-2 \+ T\-AP\-8 no LICOES_F3\.$#'
-			identifier: oimpresso.missingTenantScope
-			count: 1
-			path: Modules/Cms/Http/Controllers/CmsPageController.php
-
-		-
 			message: '#^Offset ''is_enabled'' on non\-empty\-array on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -1094,12 +1082,6 @@ parameters:
 			path: Modules/Cms/Config/config.php
 
 		-
-			message: '#^Relation ''pageMeta'' is not found in Modules\\Cms\\Entities\\CmsPage model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: Modules/Cms/Repositories/CmsPageRepository.php
-
-		-
 			message: '#^Array has 2 duplicate keys with value ''contact_no_help_text'' \(''contact_no_help_text'', ''contact_no_help_text''\)\.$#'
 			identifier: array.duplicateKey
 			count: 1
@@ -1110,12 +1092,6 @@ parameters:
 			identifier: array.duplicateKey
 			count: 1
 			path: Modules/Cms/Resources/lang/en/lang.php
-
-		-
-			message: '#^Parameter \#1 \$request of method App\\Utils\\Util\:\:uploadFile\(\) expects App\\Utils\\obj, Illuminate\\Http\\Request given\.$#'
-			identifier: argument.type
-			count: 2
-			path: Modules/Cms/Services/CmsPageService.php
 
 		-
 			message: '#^Relation ''pageMeta'' is not found in Modules\\Cms\\Entities\\CmsPage model\.$#'
@@ -1434,36 +1410,6 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: Modules/Connector/Http/Controllers/Api/ExpenseController.php
-
-		-
-			message: '#^Call to static method create\(\) on an unknown class Modules\\FieldForce\\Entities\\FieldForce\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php
-
-		-
-			message: '#^Call to static method find\(\) on an unknown class Modules\\FieldForce\\Entities\\FieldForce\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php
-
-		-
-			message: '#^Call to static method with\(\) on an unknown class Modules\\FieldForce\\Entities\\FieldForce\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php
-
-		-
-			message: '#^Fallback silencioso detectado\: `if \(empty/isset\)` com atribuição sem `Log\:\:warning` no mesmo bloco\. Adicione `\\Log\:\:warning\(''\<contexto\>'', \[\.\.\.\]\);` ANTES do assignment pra rastreabilidade\. Ver ADR 0212 Camada 2 \(pattern canon\) \+ AP\-18 no LICOES_F3\.$#'
-			identifier: oimpresso.silentFallback
-			count: 2
-			path: Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php
-
-		-
-			message: '#^PHPDoc tag @param has invalid value \(CommonUtil\)\: Unexpected token "\\r\\n     \* ", expected variable at offset 57 on line 4$#'
-			identifier: phpDoc.parseError
-			count: 1
-			path: Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php
 
 		-
 			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
@@ -2372,12 +2318,6 @@ parameters:
 			path: Modules/Crm/Http/Controllers/ContactBookingController.php
 
 		-
-			message: '#^Method Modules\\Crm\\Http\\Controllers\\ContactBookingController\:\:store\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Crm/Http/Controllers/ContactBookingController.php
-
-		-
 			message: '#^Method Modules\\Crm\\Http\\Controllers\\ContactBookingController\:\:update\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
@@ -2907,12 +2847,6 @@ parameters:
 
 		-
 			message: '#^Method Modules\\Crm\\Http\\Controllers\\OrderRequestController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Crm/Http/Controllers/OrderRequestController.php
-
-		-
-			message: '#^Method Modules\\Crm\\Http\\Controllers\\OrderRequestController\:\:store\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
 			identifier: return.type
 			count: 1
 			path: Modules/Crm/Http/Controllers/OrderRequestController.php
@@ -4581,12 +4515,6 @@ parameters:
 
 		-
 			message: '#^Method Modules\\Essentials\\Http\\Controllers\\PayrollController\:\:show\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/PayrollController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\PayrollController\:\:store\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
 			identifier: return.type
 			count: 1
 			path: Modules/Essentials/Http/Controllers/PayrollController.php
@@ -6606,7 +6534,7 @@ parameters:
 		-
 			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
 			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 13
+			count: 14
 			path: Modules/KB/Config/config.php
 
 		-
@@ -9929,30 +9857,6 @@ parameters:
 			path: Modules/Repair/Http/Controllers/RepairSettingsController.php
 
 		-
-			message: '#^Access to an undefined property Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:\$repairUtil\.$#'
-			identifier: property.notFound
-			count: 3
-			path: Modules/Repair/Http/Controllers/RepairStatusController.php
-
-		-
-			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Repair/Http/Controllers/RepairStatusController.php
-
-		-
-			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:edit\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
-			identifier: return.missing
-			count: 1
-			path: Modules/Repair/Http/Controllers/RepairStatusController.php
-
-		-
-			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:edit\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Repair/Http/Controllers/RepairStatusController.php
-
-		-
 			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:index\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
@@ -10891,18 +10795,6 @@ parameters:
 
 
 
-
-		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 2
-			path: Modules/Spreadsheet/Config/retention.php
-
-		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 2
-			path: Modules/Spreadsheet/Config/retention.spreadsheet.php
 
 		-
 			message: '#^PHPDoc type array of property Modules\\Spreadsheet\\Entities\\Spreadsheet\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
@@ -14817,18 +14709,6 @@ parameters:
 			path: app/Http/Controllers/BusinessLocationController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\CashRegisterController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/CashRegisterController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\CashRegisterController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/CashRegisterController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\CashRegisterController\:\:getCloseRegister\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
@@ -17530,12 +17410,6 @@ parameters:
 
 		-
 			message: '#^Method App\\Http\\Controllers\\ProductController\:\:bulkEdit\(\) should return Illuminate\\Http\\Response but returns Inertia\\Response\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/ProductController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\ProductController\:\:bulkUpdate\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Http/Controllers/ProductController.php
@@ -21938,11 +21812,6 @@ parameters:
 			count: 1
 			path: app/Http/Middleware/CheckForMaintenanceMode.php
 
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 1
-			path: app/Http/Middleware/Csv.php
 
 		-
 			message: '#^Call to static method where\(\) on an unknown class Modules\\Ecommerce\\Entities\\EcomApiSetting\.$#'

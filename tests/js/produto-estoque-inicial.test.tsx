@@ -17,7 +17,7 @@
 //   - validade, lote e segunda unidade só aparecem quando a empresa/produto usa;
 //   - erro do servidor aparece e a janela continua aberta.
 //
-// Cobre UC-PIDX-15 (resources/js/Pages/Produto/Index.casos.md). O lado do servidor — o que é gravado
+// Cobre UC-PIDX-15 e UC-PIDX-61 (resources/js/Pages/Produto/Index.casos.md). O lado do servidor — o que é gravado
 // — é o tests/Feature/Produto/EstoqueInicialJanelaTest.php.
 // ⚠️ Nenhuma lane de CI roda este arquivo ainda (cada lane Vitest lista os próprios specs).
 // Comando: npx vitest run tests/js/produto-estoque-inicial.test.tsx
@@ -206,5 +206,12 @@ describe('UC-PIDX-15 · a janela', () => {
     abrir({ erro: 'Produto não encontrado ou sem controle de estoque.' });
     expect(await screen.findByText('Produto não encontrado ou sem controle de estoque.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Salvar' })).toHaveProperty('disabled', true);
+  });
+});
+
+describe('UC-PIDX-61 · aberta pelo endereço, sem o nome do produto', () => {
+  it('o título usa o nome que o servidor manda', async () => {
+    render(<EstoqueInicialProduto produto={{ id: 7, nome: '' }} aoFechar={vi.fn()} aoSalvar={vi.fn()} buscar={async () => dados()} />);
+    expect(await screen.findByText('Estoque inicial · Camiseta básica')).toBeTruthy();
   });
 });

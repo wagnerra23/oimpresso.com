@@ -1,5 +1,5 @@
 // connector-api.jsx — catálogo da API + saúde do módulo Conector.
-// Fonte lida no main NESTE turno: Modules/Connector/Routes/api.php (grupos core · crm · fieldforce
+// Fonte lida no main NESTE turno: Modules/Connector/Routes/api.php (grupos core · crm
 // com throttle:120,1 + log.delphi + auth:api), Services/DelphiSyncService.php (3 formatos de body
 // e os contratos literais de resposta) e Console/Commands/ConnectorHealthCommand.php (3 checks).
 // Nada aqui é invenção de endpoint: cada linha tem rota + controller do arquivo de rotas.
@@ -66,11 +66,6 @@ const GRUPOS = [
     { m:"GET", p:"crm/leads", c:"Crm/FollowUpController@getLeads" },
     { m:"POST", p:"crm/call-logs", c:"Crm/CallLogsController@saveCallLogs" },
   ]},
-  { id:"ff", label:"Field Force", eps:[
-    { m:"GET", p:"field-force", c:"FieldForce/FieldForceController@index" },
-    { m:"POST", p:"field-force/create", c:"FieldForce/FieldForceController@store" },
-    { m:"POST", p:"field-force/update-visit-status/{id}", c:"FieldForce/FieldForceController@updateStatus" },
-  ]},
 ];
 const TOTAL = GRUPOS.reduce((n, g) => n + g.eps.length, 0);
 
@@ -105,7 +100,7 @@ function DocsView() {
         <section className="cnx-card">
           <h3>Como um app externo entra</h3>
           <ol className="cnx-steps">
-            <li>Você cria um <b>API client</b> aqui na aba Clients — ele devolve <span className="mono">client_id</span> e <span className="mono">client_secret</span>.</li>
+            <li>Você cria um <b>API client</b> na aba API clients — ele devolve <span className="mono">client_id</span> e <span className="mono">client_secret</span>.</li>
             <li>O app pede o token em <span className="mono">POST /oauth/token</span> (password grant do Passport: usuário e senha do colaborador + as duas credenciais).</li>
             <li>Toda chamada vai com <span className="mono">Authorization: Bearer …</span> — o middleware <span className="mono">auth:api</span> resolve o negócio pelo usuário do token.</li>
           </ol>

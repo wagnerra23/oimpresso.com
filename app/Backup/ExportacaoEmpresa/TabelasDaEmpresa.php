@@ -117,10 +117,10 @@ final class TabelasDaEmpresa
         ));
     }
 
-    /** Consulta só com as linhas da empresa. Nunca devolve consulta sem filtro. */
-    public function consulta(string $tabela, int $businessId): Builder
+    /** Consulta só com as linhas da empresa. Nunca devolve consulta sem filtro. `$conexao` null é o banco em uso. */
+    public function consulta(string $tabela, int $businessId, ?string $conexao = null): Builder
     {
-        $q = DB::table($tabela)->select($this->colunas($tabela));
+        $q = DB::connection($conexao)->table($tabela)->select($this->colunas($tabela));
 
         if ($tabela === 'business') {
             return $q->where('id', $businessId);
@@ -128,7 +128,7 @@ final class TabelasDaEmpresa
         if (isset(self::FILHAS[$tabela])) {
             [$coluna, $pai] = self::FILHAS[$tabela];
 
-            return $q->whereIn($coluna, $this->idsDoPai($pai, $businessId));
+            return $q->whereIn($coluna, $this->idsDoPai($pai, $businessId, $conexao));
         }
         if (Schema::hasColumn($tabela, 'business_id')) {
             return $q->where('business_id', $businessId);
@@ -137,14 +137,14 @@ final class TabelasDaEmpresa
         throw new \LogicException("Tabela {$tabela} sem regra de filtro por empresa.");
     }
 
-    private function idsDoPai(string $pai, int $businessId): Builder
+    private function idsDoPai(string $pai, int $businessId, ?string $conexao): Builder
     {
         if (isset(self::FILHAS[$pai])) {
             [$coluna, $avo] = self::FILHAS[$pai];
 
-            return DB::table($pai)->select('id')->whereIn($coluna, $this->idsDoPai($avo, $businessId));
+            return DB::connection($conexao)->table($pai)->select('id')->whereIn($coluna, $this->idsDoPai($avo, $businessId, $conexao));
         }
 
-        return DB::table($pai)->select('id')->where('business_id', $businessId);
+        return DB::connection($conexao)->table($pai)->select('id')->where('business_id', $businessId);
     }
 }

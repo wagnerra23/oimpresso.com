@@ -43,12 +43,18 @@ import {
   DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
 import { toast } from 'sonner';
+import MultaEJuros from '@/Components/shared/MultaEJuros';
+import ExcluirPagamento from './ExcluirPagamento';
+import useDevidoDaVenda from './useDevidoDaVenda';
 import { hojeLocal } from './visaoSalva';
 import FiscalSection from './FiscalSection';
 import FsmActionPanel from './FsmActionPanel';
 import SaleTimeline from './SaleTimeline';
 import CriarOsButton from './CriarOsButton';
 import { printSaleReceipt, type PrintSaleMode } from '@/Lib/printSaleReceipt';
+import MandarAjustar from './MandarAjustar';
+import ImprimirCupomDePresente from './ImprimirCupomDePresente';
+import { ImprimirCrediario, QuemRetirou, type VendaNoCrediario } from './VendaNoCrediario';
 // US-SELL-COWORK-R2-IA — painel ✦ IA do drawer (Cowork KB-9.75 Onda 2).
 // Toggle ON via botão ✦ no header; chama POST /sells/{id}/ai-ask (3 modos).
 import SaleAiPanel from './SaleAiPanel';
@@ -60,6 +66,7 @@ import SaleLinkifier from './SaleLinkifier';
 // US-SELL-COWORK-R4-DISTRIBUICAO — Onda 4 KB-9.75:
 // transcript A4 print · presentation fullscreen · WhatsApp message preview.
 import SaleTranscriptPDF from './SaleTranscriptPDF';
+import { comAsBaixas, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './papel-da-venda';
 import SalePresentationMode from './SalePresentationMode';
 import SaleMessagePreview from './SaleMessagePreview';
 // F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + ADR 0170).
@@ -69,6 +76,7 @@ import { CartaoDoGerente } from './sale-sheet/CartaoDoGerente';
 import { ProducaoDaVenda } from './sale-sheet/ProducaoDaVenda';
 import { FaturarReceber } from './sale-sheet/FaturarReceber';
 import { ABAS_VENDA, type AbaVenda } from './sale-sheet/abasDaVenda';
+import { fmtDataBr } from '@/Lib/datetime-br';
 
 interface Customer {
   id: number;
@@ -81,6 +89,8 @@ interface Customer {
 interface Line {
   id: number;
   product_name: string | null;
+  /** Tamanho e cor da peça; nulo sem grade. */
+  variacao?: string | null;
   product_sku: string | null;
   quantity: number;
   unit_price: number;
@@ -92,8 +102,11 @@ interface Payment {
   id: number;
   amount: number;
   method: string;
+  /** Nome da forma, com o que a empresa deu às vagas livres. */
+  forma?: string | null;
   paid_on: string | null;
   note: string | null;
+  troco?: boolean;
 }
 
 interface SaleDetail {
@@ -101,6 +114,8 @@ interface SaleDetail {
   invoice_no: string;
   transaction_date: string;
   final_total: number;
+  /** Só vem com a chave `juros_no_crediario` ligada. */
+  cobra_atraso?: boolean;
   total_paid: number;
   tax_amount: number;
   discount_amount: number;
@@ -113,8 +128,19 @@ interface SaleDetail {
   additional_notes: string | null;
   customer: Customer | null;
   location: { id: number; name: string } | null;
+  /** Empresa e vendedor no alto do "Resumo" impresso (UC-VSHOW-43). */
+  empresa_no_papel?: EmpresaNoPapel;
+  vendedor?: string | null;
   lines: Line[];
   payments: Payment[];
+  /** As formas pelo nome ("Dinheiro + PIX"), com o que entrou pelo Financeiro. */
+  forma_pagamento?: string | null;
+  /** Baixas feitas na tela do Financeiro: lista própria, só leitura. */
+  recebimentos_financeiro?: RecebimentoDoFinanceiro[];
+  /** false = o plano da empresa não tem oficina nem produção: sem "Criar OS". */
+  os_liberada?: boolean;
+  /** Os que a pessoa pode excluir: o do banco, o do extrato, o da folha e o troco ficam de fora. */
+  excluir_pagamentos?: number[];
   urls: {
     edit: string;
     print: string;
@@ -125,6 +151,12 @@ interface SaleDetail {
   };
   /** F3 PaymentGateway — cobrança vinculada (ADR 0144 + 0170). null = não emitida. */
   cobranca?: CobrancaState | null;
+  /** Crediário (chave `crediario`): papel das parcelas e quem retirou. null = desligada ou sem parcelas. */
+  crediario?: VendaNoCrediario | null;
+  /** Endereço do cupom de presente (chave `cupom_de_presente`). null = desligada ou venda não finalizada. */
+  cupom_de_presente?: string | null;
+  /** Endereço de Ajuste e bainha com esta venda (chave `ajuste_de_peca`). */
+  ajuste_da_peca?: string | null;
   /** Empresa com o pacote fiscal_module (lote 3.3 NfeBrasil). false = sem a seção fiscal. */
   fiscal_liberado?: boolean;
   /** P-031 — venda de onde esta foi duplicada (null = não duplicada). */
@@ -284,6 +316,10 @@ export default function SaleSheet({
     fetchData();
   }, [saleId, open, fetchData]);
 
+  // Parcela vencida com multa e juros da loja (chave `juros_no_crediario`): o servidor diz quanto é.
+  const atraso = useDevidoDaVenda(showAddPayment && data?.cobra_atraso ? saleId : null, paymentDraft.paid_on, (v) =>
+    setPaymentDraft((d) => ({ ...d, amount: v.toFixed(2) })));
+
   const handleSubmitPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!saleId) return;
@@ -304,6 +340,7 @@ export default function SaleSheet({
           method: paymentDraft.method,
           paid_on: paymentDraft.paid_on,
           note: paymentDraft.note || null,
+          ...(atraso.dispensar ? { dispensar_acrescimo: 1 } : {}),
         }),
       });
       const json = await res.json();
@@ -325,6 +362,10 @@ export default function SaleSheet({
       setSubmitting(false);
     }
   };
+
+  const nomeDaForma = (p: Payment) => p.forma ?? PAYMENT_METHOD_LABEL[p.method] ?? p.method;
+  const recebimentos = data?.recebimentos_financeiro ?? [];
+  const formaPagamento = data?.forma_pagamento ?? (data?.payments[0] ? nomeDaForma(data.payments[0]) : null);
 
   const saldoDevedor = data ? data.final_total - data.total_paid : 0;
 
@@ -395,6 +436,7 @@ export default function SaleSheet({
                     {formatDataHora(data.transaction_date)}
                     {data.location && ` · ${data.location.name}`}
                   </SheetDescription>
+                  <QuemRetirou crediario={data.crediario} />
                   {(data.customer?.mobile || data.customer?.email) && (
                     <Inline gap={3} wrap className="text-xs text-muted-foreground">
                       {data.customer?.mobile && (
@@ -497,7 +539,7 @@ export default function SaleSheet({
               <AbasDaVenda
                 aba={aba}
                 onAba={setAba}
-                contagens={{ itens: data.lines.length, pagamento: data.payments.length }}
+                contagens={{ itens: data.lines.length, pagamento: data.payments.length + recebimentos.length }}
               />
 
               <div
@@ -518,7 +560,7 @@ export default function SaleSheet({
                               className="grid grid-cols-[minmax(0,1fr)_44px_84px_96px_auto] items-center gap-3 border-b border-border/60 px-3.5 py-2.5 text-[12.5px] last:border-b-0"
                             >
                               <div className="min-w-0">
-                                <b className="block font-semibold text-foreground">{l.product_name ?? '—'}</b>
+                                <b className="block font-semibold text-foreground">{l.product_name ?? '—'}{l.variacao && <span className="font-normal"> · {l.variacao}</span>}</b>
                                 {l.product_sku && (
                                   <small className="block font-mono text-[11px] text-muted-foreground">
                                     {l.product_sku}
@@ -613,26 +655,29 @@ export default function SaleSheet({
                       </Section>
                     )}
 
-                    {/* US-OFICINA-OS-LINK — Criar OS a partir da venda (Martinho/ComVis) */}
-                    <section>
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-                          <Package size={11} />
-                          Ordem de Serviço
-                        </h3>
-                        <CriarOsButton
-                          transactionId={data.id}
-                          onCreated={() => {
-                            void fetchData();
-                            onSaleChanged?.();
-                          }}
-                        />
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        Gere OS pra esta venda — modo &quot;1 OS pra venda toda&quot; (caçambas) ou
-                        &quot;1 OS por produto&quot; (gráfica). Idempotente: clicar 2× não duplica.
-                      </p>
-                    </section>
+                    {/* US-OFICINA-OS-LINK — Criar OS a partir da venda. Só para a empresa cujo plano tem oficina ou
+                        produção (`OrdemDeServicoNaVenda`); sem a resposta do servidor, aparece como antes. */}
+                    {data.os_liberada !== false && (
+                      <section>
+                        <div className="flex items-center justify-between mb-2">
+                          <h3 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                            <Package size={11} />
+                            Ordem de Serviço
+                          </h3>
+                          <CriarOsButton
+                            transactionId={data.id}
+                            onCreated={() => {
+                              void fetchData();
+                              onSaleChanged?.();
+                            }}
+                          />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Crie uma ordem de serviço para a venda toda ou uma para cada produto. Clicar de novo não
+                          repete a ordem que já existe.
+                        </p>
+                      </section>
+                    )}
                   </>
                 )}
 
@@ -673,7 +718,7 @@ export default function SaleSheet({
                           </dd>
                           <dt className="text-muted-foreground">Forma</dt>
                           <dd className="text-foreground">
-                            {data.payments[0] ? PAYMENT_METHOD_LABEL[data.payments[0].method] ?? data.payments[0].method : '—'}
+                            {formaPagamento ?? '—'}
                           </dd>
                           <dt className="text-muted-foreground">Status</dt>
                           <dd>
@@ -780,6 +825,7 @@ export default function SaleSheet({
                               className="text-sm"
                             />
                           </div>
+                          <MultaEJuros devido={atraso.devido} dispensar={atraso.dispensar} onDispensar={atraso.setDispensar} />
                           {paymentError && (
                             <div className="rounded-md bg-destructive-soft border border-destructive/20 px-2.5 py-2 text-xs text-destructive-fg">
                               {paymentError}
@@ -812,7 +858,13 @@ export default function SaleSheet({
                       )}
 
                       {data.payments.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">Nenhum pagamento registrado.</p>
+                        recebimentos.length === 0 && (
+                          <p className="text-xs text-muted-foreground">
+                            {data.total_paid > 0
+                              ? 'Recebida pelo Financeiro. A forma e a data estão na baixa do título.'
+                              : 'Nenhum pagamento registrado.'}
+                          </p>
+                        )
                       ) : (
                         <ul className="space-y-2">
                           {data.payments.map((p) => (
@@ -826,13 +878,39 @@ export default function SaleSheet({
                                   </span>
                                 </div>
                                 <div className="text-xs text-muted-foreground">
-                                  {PAYMENT_METHOD_LABEL[p.method] ?? p.method}
+                                  {p.troco && 'Troco em '}{nomeDaForma(p)}
                                   {p.note && ` · ${p.note}`}
                                 </div>
                               </div>
+                              {data.excluir_pagamentos?.includes(p.id) && (
+                                <ExcluirPagamento
+                                  id={p.id}
+                                  valor={formatBRL(p.amount)}
+                                  forma={nomeDaForma(p)}
+                                  onExcluiu={() => {
+                                    void fetchData();
+                                    onSaleChanged?.();
+                                  }}
+                                />
+                              )}
                             </li>
                           ))}
                         </ul>
+                      )}
+                      {recebimentos.length > 0 && (
+                        <div className="mt-3" data-testid="recebimentos-financeiro">
+                          <h4 className="mb-1.5 text-xs text-muted-foreground">Recebido pelo Financeiro</h4>
+                          <ul className="space-y-1 text-sm">
+                            {recebimentos.map((r) => (
+                              <Inline asChild key={r.id} gap={2} justify="between">
+                                <li>
+                                  <span>{r.forma}<span className="text-xs text-muted-foreground"> · {fmtDataBr(r.data)}</span></span>
+                                  <span className="font-medium tabular-nums">{formatBRL(r.valor)}</span>
+                                </li>
+                              </Inline>
+                            ))}
+                          </ul>
+                        </div>
                       )}
                     </section>
 
@@ -846,7 +924,7 @@ export default function SaleSheet({
                             transaction_date: data.transaction_date,
                             final_total: data.final_total,
                             payment_status: data.payment_status,
-                            payment_method: data.payments[0]?.method ?? null,
+                            payment_method: formaPagamento,
                             customer_name: data.customer?.name ?? null,
                             customer_mobile: data.customer?.mobile ?? null,
                             seller_name: null,
@@ -964,8 +1042,11 @@ export default function SaleSheet({
                       {mode === 'delivery_note' && 'Nota de entrega'}
                     </DropdownMenuItem>
                   ))}
+                  <ImprimirCrediario crediario={data.crediario} />
+                  <ImprimirCupomDePresente url={data.cupom_de_presente} />
                 </DropdownMenuContent>
               </DropdownMenu>
+              <MandarAjustar url={data.ajuste_da_peca} />
               <Button size="sm" variant="outline" asChild title="Abrir a venda em página inteira">
                 <Link href={`/sells/${data.id}`}>
                   Ver tela →
@@ -1003,20 +1084,26 @@ export default function SaleSheet({
                   customer_name: data.customer?.name ?? null,
                   customer_secondary: data.customer?.secondary ?? null,
                   customer_doc: null,
-                  seller_name: null,
+                  seller_name: data.vendedor ?? null,
+                  business_name: data.empresa_no_papel?.nome,
+                  business_cnpj: data.empresa_no_papel?.cnpj,
+                  frete: data.shipping_charges,
                   lines: data.lines.map((l) => ({
                     id: l.id,
-                    product_name: l.product_name,
+                    product_name: l.variacao ? `${l.product_name ?? ''} · ${l.variacao}` : l.product_name,
                     product_sku: l.product_sku,
                     quantity: l.quantity,
                     unit_price: l.unit_price,
-                    subtotal: l.subtotal,
+                    subtotal: l.quantity * l.unit_price,
                   })),
-                  payments: data.payments.map((p) => ({
+                  // Desconto e imposto retido na baixa quitam a conta, mas não são forma de pagar.
+                  payments: comAsBaixas(data.payments, recebimentos.filter((r) => r.forma_de_pagar !== false)).map((p) => ({
                     id: p.id,
                     amount: p.amount,
                     method: p.method,
+                    forma: p.forma,
                     paid_on: p.paid_on,
+                    troco: p.troco,
                   })),
                   additional_notes: data.additional_notes,
                 }}
@@ -1028,7 +1115,8 @@ export default function SaleSheet({
                   customer_name: data.customer?.name ?? null,
                   final_total: data.final_total,
                   payment_status: data.payment_status,
-                  payment_method: data.payments[0]?.method ?? null,
+                  payment_method: formaPagamento,
+                  business_name: data.empresa_no_papel?.nome,
                   lines: data.lines.map((l) => ({
                     product_name: l.product_name,
                     quantity: l.quantity,

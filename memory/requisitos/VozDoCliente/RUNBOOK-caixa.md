@@ -11,6 +11,7 @@ related_adrs:
   - '0104-processo-mwart-canonico-unico-caminho'
   - '0093-multi-tenant-isolation-tier-0'
   - '0105-cliente-como-sinal-guiar-sem-mandar'
+  - '0507-forja-vira-chamados-um-caminho-so-emenda-0495'
 ---
 
 # RUNBOOK — Voz do Cliente · Caixa (`/voz-do-cliente`)
@@ -30,7 +31,8 @@ related_adrs:
 - `contagem` — total, pendentes, triados, fechados e gravidade alta entre os pendentes (eager, barato);
 - `mais_antigo` — data do pendente mais antigo, ou nulo;
 - `filtro` — situação pedida em `?situacao=` (`pending|triaged|closed`, ou ausente = todos);
-- `sinais` — paginado, adiado (`Inertia::defer`), pendente primeiro e mais novo primeiro, como a Blade.
+- `sinais` — só a empresa da sessão; o superadmin recebe todas as empresas (UC-VOZ-15). Cada item leva `tipo` e `tela`
+  (migration `2026_12_02_120000`). É paginado, adiado (`Inertia::defer`), pendente primeiro e mais novo primeiro, como a Blade.
 
 `?legacy=1` não tem mais efeito (UC-VOZ-02).
 
@@ -71,7 +73,7 @@ Nenhum.
 ## 8. Component contract
 
 Seções `data-contract`: `cabecalho`, `filtros`, `lista` (a `kpis` saiu no redesenho de 2026-12-22) — do contrato proposto
-`cowork-inbox/modulos-faltantes/voz-do-cliente.contract.json`. A seção `triagem` entra com a onda da triagem.
+`cowork-inbox/modulos-faltantes/voz-do-cliente.contract.json`. A seção `triagem` são as ações do chamado aberto.
 
 ## 9. Testes
 
@@ -80,8 +82,8 @@ Seções `data-contract`: `cabecalho`, `filtros`, `lista` (a `kpis` saiu no rede
 
 ## 10. Fora desta onda
 
-- **Triagem** (Virar US / Fechar sem ação): escreve `status`, `triado_para_us`, `triado_por`, `triado_em`.
-  O "motivo do fechamento" do protótipo **não tem coluna** em `voz_sinais` — precisa de migration, e por
-  isso a triagem é PR próprio.
+- ~~Triagem.~~ Feita em 2026-12-22 (ADR 0507): `POST /voz-do-cliente/{id}/aceitar|fechar|reabrir`
+  (`SinalController` → `TriarChamado`). Quem fez, quando e o motivo ficam em `voz_sinal_movimentos`. O trabalho nasce no
+  projeto `CHAM`; `AcompanharTarefaDoChamado` traz a mudança de situação de volta para o chamado.
 - ~~Ligar a flag em produção e remover `caixa.blade.php`: cutover (F5).~~ Feito em 2026-10-27.
 - Contrato de forma em `governance/design/contracts/voz-do-cliente.contract.json`: depois do alvo medido.

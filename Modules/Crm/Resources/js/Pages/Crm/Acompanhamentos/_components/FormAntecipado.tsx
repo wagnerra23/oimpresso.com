@@ -180,11 +180,11 @@ export default function FormAntecipado({ opcoes, onFechar, onSalvo }: { opcoes?:
                 <Stack gap={1}>
                   <Label>Notificar via</Label>
                   <Inline gap={4}>
-                    {(['sms', 'mail'] as const).map((k) => (
+                    {(['mail'] as const).map((k) => (
                       <Inline key={k} gap={2} align="center" asChild>
                         <label className="text-sm" htmlFor={`ant-via-${k}`}>
                           <Checkbox id={`ant-via-${k}`} checked={notif.notify_via[k]} onCheckedChange={(c) => setNotif({ ...notif, notify_via: { ...notif.notify_via, [k]: !!c } })} />
-                          {k === 'sms' ? 'SMS' : 'E-mail'}
+                          E-mail
                         </label>
                       </Inline>
                     ))}

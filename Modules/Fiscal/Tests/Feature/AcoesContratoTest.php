@@ -293,28 +293,27 @@ it('UC-FNFE-07 · UC-FDFE-04 · manifestarDfe NÃO exige justificativa em cienci
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UC-FNFE-02 · Janela legal de cancelamento — 24h NFC-e (65) × 168h NF-e (55)
+// UC-FNFE-02 · Prazo de cancelamento do estado e do modelo
 // ─────────────────────────────────────────────────────────────────────────────
 
-it('UC-FNFE-02 · isCancelavel do Controller respeita 24h NFC-e vs 168h NF-e', function () {
-    // Invoca o método REAL do NfeCockpitController. O caso equivalente em
-    // NfeCockpitMultiTenantTest re-implementa a fórmula dentro do próprio teste
-    // (um clone da lógica) — passaria mesmo se o Controller mudasse a janela.
-    $metodo = new ReflectionMethod(NfeCockpitController::class, 'isCancelavel');
-    $metodo->setAccessible(true);
-    $controller = new NfeCockpitController();
-
-    $nota = fn (string $modelo, int $horas, string $status = 'autorizada') => new NfeEmissao([
-        'modelo'     => $modelo,
-        'status'     => $status,
-        'emitido_em' => now()->subHours($horas),
+it('UC-FNFE-02 · o prazo de cancelar é o do estado e do modelo: 30 minutos na NFC-e, 24 horas na NF-e, 7 dias em PR e RS', function () {
+    $nota = fn (string $modelo, int $minutos, string $uf = '42', string $status = 'autorizada') => new NfeEmissao([
+        'modelo' => $modelo, 'status' => $status, 'emitido_em' => now()->subMinutes($minutos), 'chave_44' => $uf . str_repeat('0', 42),
     ]);
 
-    expect($metodo->invoke($controller, $nota('65', 10)))->toBeTrue('NFC-e 10h < 24h')
-        ->and($metodo->invoke($controller, $nota('65', 30)))->toBeFalse('NFC-e 30h > 24h')
-        ->and($metodo->invoke($controller, $nota('55', 48)))->toBeTrue('NF-e 48h < 168h')
-        ->and($metodo->invoke($controller, $nota('55', 200)))->toBeFalse('NF-e 200h > 168h')
-        ->and($metodo->invoke($controller, $nota('55', 1, 'rejeitada')))->toBeFalse('só nota autorizada é cancelável');
+    expect($nota('65', 20)->isCancelavel())->toBeTrue()
+        ->and($nota('65', 40)->isCancelavel())->toBeFalse()
+        ->and($nota('65', 40, '41')->isCancelavel())->toBeFalse()            // o estado não estica a NFC-e
+        ->and($nota('55', 23 * 60)->isCancelavel())->toBeTrue()
+        ->and($nota('55', 25 * 60)->isCancelavel())->toBeFalse()
+        ->and($nota('55', 100 * 60, '41')->isCancelavel())->toBeTrue()
+        ->and($nota('55', 100 * 60, '43')->isCancelavel())->toBeTrue()
+        ->and($nota('55', 200 * 60, '41')->isCancelavel())->toBeFalse()
+        ->and($nota('55', 400 * 60, '35')->isCancelavel())->toBeTrue()       // SP aceita até 480 horas, com multa
+        ->and($nota('55', 1, '42', 'rejeitada')->isCancelavel())->toBeFalse()
+        ->and(NfeEmissao::prazoPorExtenso(NfeEmissao::prazoDeCancelamento('65', null)))->toBe('30 minutos')
+        ->and(NfeEmissao::prazoPorExtenso(NfeEmissao::prazoDeCancelamento('55', '42')))->toBe('24 horas')
+        ->and(NfeEmissao::prazoPorExtenso(NfeEmissao::prazoDeCancelamento('55', '41')))->toBe('7 dias');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

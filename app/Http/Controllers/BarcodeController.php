@@ -110,6 +110,14 @@ class BarcodeController extends Controller
     }
 
 
+    /** UC-VLOJ-711: a empresa sem nenhum modelo cria os prontos pela tela de etiquetas, com a permissão deste cadastro. */
+    public function modelosProntos(Request $request, \App\Services\Loja\ModelosDeEtiqueta $modelos): \Illuminate\Http\RedirectResponse
+    {
+        abort_unless((bool) $request->user()?->can('barcode_settings.access'), 403);
+        $modelos->criar((int) $request->session()->get('user.business_id'));
+
+        return back();
+    }
 
     /**
      * Update the specified resource in storage.

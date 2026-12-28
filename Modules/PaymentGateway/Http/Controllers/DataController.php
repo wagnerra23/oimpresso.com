@@ -52,6 +52,8 @@ class DataController extends Controller
             ['value' => 'paymentgateway.cobranca.cancel',         'label' => __('paymentgateway::paymentgateway.permissao_cobranca_cancel'),         'default' => false],
             ['value' => 'paymentgateway.cobranca.refund',         'label' => __('paymentgateway::paymentgateway.permissao_cobranca_refund'),         'default' => false],
             ['value' => 'paymentgateway.webhook.replay',          'label' => __('paymentgateway::paymentgateway.permissao_webhook_replay'),          'default' => false],
+            // [W] 2026-12-24: quem cuida da cobrança troca os arquivos com o banco sem ver as configurações da empresa.
+            ['value' => 'paymentgateway.arquivos.trocar',         'label' => __('paymentgateway::paymentgateway.permissao_arquivos_trocar'),         'default' => false],
         ];
     }
 

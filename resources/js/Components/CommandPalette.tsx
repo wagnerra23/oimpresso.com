@@ -159,10 +159,10 @@ export default function CommandPalette({ open, onOpenChange }: Props) {
       open={open}
       onOpenChange={onOpenChange}
       title="Buscar"
-      description="Cmd+K — busque tasks, epics, cycles ou projects"
+      description="Cmd+K — busque tarefas, épicos, ciclos ou projetos"
     >
       <CommandInput
-        placeholder="Buscar tasks, epics, cycles, projects… (Cmd+K)"
+        placeholder="Buscar tarefas, épicos, ciclos, projetos… (Cmd+K)"
         value={query}
         onValueChange={setQuery}
       />
@@ -185,7 +185,7 @@ export default function CommandPalette({ open, onOpenChange }: Props) {
         )}
 
         {!loading && tasks.length > 0 && (
-          <CommandGroup heading={`Tasks (${tasks.length})`}>
+          <CommandGroup heading={`Tarefas (${tasks.length})`}>
             {tasks.map((t) => (
               <CommandItem
                 key={`task-${t.task_id}`}
@@ -205,7 +205,7 @@ export default function CommandPalette({ open, onOpenChange }: Props) {
         {!loading && epics.length > 0 && (
           <>
             <CommandSeparator />
-            <CommandGroup heading={`Epics (${epics.length})`}>
+            <CommandGroup heading={`Épicos (${epics.length})`}>
               {epics.map((e) => (
                 <CommandItem
                   key={`epic-${e.id}`}
@@ -225,7 +225,7 @@ export default function CommandPalette({ open, onOpenChange }: Props) {
         {!loading && cycles.length > 0 && (
           <>
             <CommandSeparator />
-            <CommandGroup heading={`Cycles (${cycles.length})`}>
+            <CommandGroup heading={`Ciclos (${cycles.length})`}>
               {cycles.map((c) => (
                 <CommandItem
                   key={`cycle-${c.id}`}
@@ -245,7 +245,7 @@ export default function CommandPalette({ open, onOpenChange }: Props) {
         {!loading && projects.length > 0 && (
           <>
             <CommandSeparator />
-            <CommandGroup heading={`Projects (${projects.length})`}>
+            <CommandGroup heading={`Projetos (${projects.length})`}>
               {projects.map((p) => (
                 <CommandItem
                   key={`project-${p.id}`}

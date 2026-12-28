@@ -69,7 +69,9 @@ function Card({ titulo, acoes, children }) {
 }
 
 function ComprasNovaCompraPage() {
-  const { PageHeader, Button, Input, Select, Textarea, EmptyState, Modal } = DS();
+  const { PageHeader, Button, Input, Textarea, EmptyState, Modal } = DS();
+  // Campos de seleção: o CmpSelect do módulo (compras-select.jsx), com a lista no DropdownMenu do DS.
+  const Select = window.CmpSelect || (() => null);
   const SUP = MOCK().SUPPLIERS;
   const cat = useMemo(catalogo, []);
   const [g, setG] = useState({ filial: "", fornecedor: "", ref: "", data: "2026-05-22T10:30", status: "recebido" });
@@ -89,6 +91,7 @@ function ComprasNovaCompraPage() {
   const planilha = useRef(null);
 
   const muda = (k) => (e) => { setG({ ...g, [k]: e.target.value }); setErros((er) => ({ ...er, [k]: "" })); };
+  const escolhe = (k) => (v) => muda(k)({ target: { value: v } });
   const sugestoes = busca.trim() ? cat.filter((c) => (c.name + " " + c.sku).toLowerCase().includes(busca.trim().toLowerCase())).slice(0, 6) : [];
   const adicionar = (c) => {
     setLinhas((ls) => [...ls, c ? { sku: c.sku, nome: c.name, unit: c.unit, qtd: "1", custo: String(c.cost), desc: "0" } : { sku: "", nome: busca.trim(), unit: "un", qtd: "1", custo: "", desc: "0" }]);
@@ -167,13 +170,13 @@ function ComprasNovaCompraPage() {
           <div className="col">
             <Card titulo="Dados gerais">
               <div className="g g4">
-                <Select label="Filial *" value={g.filial} onChange={muda("filial")} error={erros.filial}
+                <Select id="nc-filial" label="Filial *" value={g.filial} onChange={escolhe("filial")} error={erros.filial}
                   options={[{ value: "", label: "Selecione uma filial…" }, ...FILIAIS.map((f) => ({ value: f, label: f }))]} />
-                <Select label="Fornecedor *" value={g.fornecedor} onChange={muda("fornecedor")} error={erros.fornecedor}
+                <Select id="nc-fornecedor" label="Fornecedor *" value={g.fornecedor} onChange={escolhe("fornecedor")} error={erros.fornecedor}
                   options={[{ value: "", label: "Selecione o fornecedor…" }, ...Object.keys(SUP).map((k) => ({ value: k, label: SUP[k].name }))]} />
                 <Input label="Ref. Nº" value={g.ref} onChange={muda("ref")} placeholder="(gerado se vazio)" />
                 <Input label="Data *" type="datetime-local" value={g.data} onChange={muda("data")} />
-                <Select label="Status *" value={g.status} onChange={muda("status")} options={STATUS} />
+                <Select id="nc-status" label="Status *" value={g.status} onChange={escolhe("status")} options={STATUS} />
               </div>
             </Card>
 
@@ -232,7 +235,7 @@ function ComprasNovaCompraPage() {
             <Card titulo="Prazo, frete e campos da empresa">
               <div className="g g4">
                 <Input label="Prazo de pagamento" type="number" value={prazo.qtd} onChange={(e) => setPrazo({ ...prazo, qtd: e.target.value })} />
-                <Select label="Unidade do prazo" value={prazo.unidade} onChange={(e) => setPrazo({ ...prazo, unidade: e.target.value })} options={[{ value: "dias", label: "dias" }, { value: "meses", label: "meses" }]} />
+                <Select id="nc-prazo-un" label="Unidade do prazo" value={prazo.unidade} onChange={(v) => setPrazo({ ...prazo, unidade: v })} options={[{ value: "dias", label: "dias" }, { value: "meses", label: "meses" }]} />
                 <div style={{ gridColumn: "span 2" }}><Input label="Detalhes do frete" value={prazo.frete} placeholder="CIF por conta do fornecedor" onChange={(e) => setPrazo({ ...prazo, frete: e.target.value })} /></div>
               </div>
               <p className="dica">Os campos que a empresa configurou em Empresa › Rótulos aparecem aqui, com o obrigatório marcado.</p>
@@ -246,7 +249,7 @@ function ComprasNovaCompraPage() {
           <div className="col lado">
             <Card titulo="Desconto e frete">
               <div className="g g2">
-                <Select label="Tipo do desconto" value={desc.tipo} onChange={(e) => setDesc({ ...desc, tipo: e.target.value })} options={[{ value: "percent", label: "Percentual" }, { value: "fixed", label: "Valor (R$)" }]} />
+                <Select id="nc-desc-tipo" label="Tipo do desconto" value={desc.tipo} onChange={(v) => setDesc({ ...desc, tipo: v })} options={[{ value: "percent", label: "Percentual" }, { value: "fixed", label: "Valor (R$)" }]} />
                 <Input label={desc.tipo === "percent" ? "Desconto (%)" : "Desconto (R$)"} type="number" value={desc.valor} onChange={(e) => setDesc({ ...desc, valor: e.target.value })} />
               </div>
               <div style={{ marginTop: 10 }}><Input label="Frete (R$)" type="number" value={frete} onChange={(e) => setFrete(e.target.value)} /></div>
@@ -262,8 +265,8 @@ function ComprasNovaCompraPage() {
               <div className="g">
                 <Input label="Valor pago agora" type="number" value={pg.valor} onChange={(e) => setPg({ ...pg, valor: e.target.value })} error={acima ? "O pagamento passa do total da compra." : erros.pago} />
                 <div className="g g2">
-                  <Select label="Forma" value={pg.forma} onChange={(e) => setPg({ ...pg, forma: e.target.value })} options={FORMAS} />
-                  <Select label="Conta" value={pg.conta} onChange={(e) => setPg({ ...pg, conta: e.target.value })} options={CONTAS} />
+                  <Select id="nc-forma" label="Forma" value={pg.forma} onChange={(v) => setPg({ ...pg, forma: v })} options={FORMAS} />
+                  <Select id="nc-conta" label="Conta" value={pg.conta} onChange={(v) => setPg({ ...pg, conta: v })} options={CONTAS} />
                 </div>
                 <Input label="Data do pagamento" type="datetime-local" value={pg.data} onChange={(e) => setPg({ ...pg, data: e.target.value })} />
               </div>

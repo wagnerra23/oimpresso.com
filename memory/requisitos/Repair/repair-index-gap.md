@@ -19,3 +19,12 @@ gerado_em: 2026-09-06
 | Ações por linha · detalhe | O nº da OS é link para `/repair/repair/{id}` (Index.tsx:364; `Repair/Show.tsx` existe com `Show.charter.md` e `Show.casos.md`); nenhuma ação de mutação na lista | Nada — paridade com o mockup, que na aba Reparos também só tem clique na linha (repair-page.jsx:295) e nenhuma ação. A coluna Ação do Blade (repair/index.blade.php:63) entra na mesma pendência de paridade do charter (l.74), já apontada na linha Tabela; edição／transição na lista são Non-Goals (l.42-43). |
 | Paginação | Server-side, "Mostrando X–Y de N" + anterior／próxima (Index.tsx:404-443) | Nada — vivo à frente. O mockup não pagina a aba (DataTablePro por altura, repair-page.jsx:293-296). |
 | Estados | `EmptyState` distingue filtro-sem-resultado de base vazia (Index.tsx:329-340; UC-RIDX-02) | Nada — vivo à frente. O mockup não tem estado vazio nesta aba (dados mock fixos, `D.REPAROS`). |
+
+---
+
+## Revalidação 2026-12-22 (auditoria do Repair, lote 5.2)
+
+- **diferente** — identidade: o título segue "Ordens de Serviço" (`Index.tsx:198,456`) e o protótipo diz "Reparos", a venda derivada da folha. **[W]**.
+- **diferente** — colunas Fatura, Garantia e Saldo devedor e os KPIs de faturamento. Saldo e faturado são valor: **[W]** com a REGRA MESTRE.
+
+Inventário completo, com `arquivo:linha` e a coluna de forma medida: [6telas-index-visual-comparison.md §7](6telas-index-visual-comparison.md). As medidas de 2026-09-18 em `governance/design/targets/medidas/Repair--*` usavam o mesmo `design.json` para as 6 telas e não valem.

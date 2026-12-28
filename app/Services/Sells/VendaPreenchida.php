@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Schema;
  *   (regra do `precoDaBusca.ts`, a mesma do `repairOsOrigem` da OS). Produto fora do local ou
  *   que não é vendável não entra.
  * - Sem nenhum desses parâmetros, `paraTela` devolve null e a tela fica idêntica à de antes.
+ * - `nota`: texto simples que já vem nas notas da venda, até 500 letras; a pessoa pode mudar.
  * - `origem` (ex.: `fisio_pacote:12`) só passa no formato `<modulo>:<id>` e é gravada na venda
  *   (`transactions.origem`) para o módulo de origem ligar a venda depois. Não entra em valor.
  */
@@ -38,7 +39,7 @@ final class VendaPreenchida
     public const QTD_MAX = 9999.0;
 
     /** Parâmetros que ligam o pré-preenchimento. */
-    public const PARAMETROS = ['contact_id', 'product_id', 'variation_id', 'qty', 'origem'];
+    public const PARAMETROS = ['contact_id', 'product_id', 'variation_id', 'qty', 'origem', 'nota'];
 
     public const AVISO_CLIENTE = 'O cliente indicado no link não foi encontrado. Escolha o cliente.';
 
@@ -106,7 +107,7 @@ final class VendaPreenchida
      * Props `prefill` do Sells/Create. Null = sem parâmetros (tela de sempre).
      *
      * @param  array<string, mixed>  $query
-     * @return array{cliente: array<string, mixed>|null, itens: list<array<string, mixed>>, origem: string|null, avisos: list<string>}|null
+     * @return array{cliente: array<string, mixed>|null, itens: list<array<string, mixed>>, origem: string|null, nota: string|null, avisos: list<string>}|null
      */
     public function paraTela(int $businessId, array $query, ?int $locationId, ?int $priceGroupId): ?array
     {
@@ -135,6 +136,7 @@ final class VendaPreenchida
                 self::quantidade($query['qty'] ?? null),
                 $locationId,
                 $priceGroupId,
+                $cliente === null ? null : (int) $cliente['id'],
             );
             if ($item === null) {
                 $avisos[] = self::AVISO_PRODUTO;
@@ -147,6 +149,7 @@ final class VendaPreenchida
             'cliente' => $cliente,
             'itens' => $itens,
             'origem' => self::origem($query['origem'] ?? null),
+            'nota' => is_string($query['nota'] ?? null) && trim($query['nota']) !== '' ? mb_substr(trim($query['nota']), 0, 500) : null,
             'avisos' => $avisos,
         ];
     }
@@ -189,7 +192,7 @@ final class VendaPreenchida
      *
      * @return array<string, mixed>|null
      */
-    public function item(int $businessId, int $productId, ?int $variationId, float $qtd, ?int $locationId, ?int $priceGroupId): ?array
+    public function item(int $businessId, int $productId, ?int $variationId, float $qtd, ?int $locationId, ?int $priceGroupId, ?int $contactId = null): ?array
     {
         $produtoId = Product::where('business_id', $businessId)->whereKey($productId)->value('id');
         if ($produtoId === null) {
@@ -205,9 +208,12 @@ final class VendaPreenchida
             return null;
         }
 
-        $linha = $this->productUtil
-            ->filterProduct($businessId, $subSku, $locationId, null, $priceGroupId, [], ['sub_sku'], false, 'exact')
-            ->firstWhere('variation_id', (int) $variacao->getAttribute('id'));
+        /** @var \Illuminate\Support\Collection<int, mixed> $achadas */
+        $achadas = $this->productUtil
+            ->filterProduct($businessId, $subSku, $locationId, null, $priceGroupId, [], ['sub_sku'], false, 'exact');
+        // O mesmo preço da busca do caixa, com a promoção da loja (regra `promocao_no_caixa`; desligada, nada muda).
+        app(\App\Services\Loja\PromocaoNoCaixa::class)->naBusca($businessId, $achadas, $locationId, $priceGroupId, $contactId);
+        $linha = $achadas->firstWhere('variation_id', (int) $variacao->getAttribute('id'));
         if ($linha === null) {
             return null;
         }

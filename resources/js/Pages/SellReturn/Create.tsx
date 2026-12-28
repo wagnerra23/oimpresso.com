@@ -22,7 +22,7 @@
 //       memory/requisitos/Sells/RUNBOOK-sell-return-create.md · ADR 0093
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { X } from 'lucide-react';
@@ -262,7 +262,7 @@ export default function SellReturnCreate({ vendas, remessas, filtros, consignaca
   };
 
   return (
-    <AppShellV2 title="Nova devolução" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções' }, { label: 'Nova' }]}>
+    <>
       <Head title="Nova devolução" />
 
       <div data-contract="cabecalho">
@@ -339,7 +339,7 @@ export default function SellReturnCreate({ vendas, remessas, filtros, consignaca
             <p className="text-xs text-muted-foreground">
               {ehConsignacao
                 ? 'Consignação: no acerto, o que o revendedor vendeu vira venda em nome dele e o que sobrou volta ao estoque.'
-                : 'Com NF-e, a devolução pode gerar a nota de devolução com os tributos da nota original. Sem nota, como nas vendas da Rota Livre, o retorno só ajusta a venda, o estoque e o financeiro.'}
+                : 'Com NF-e, a devolução pode gerar a nota de devolução com os tributos da nota original. Sem nota, o retorno só ajusta a venda, o estoque e o financeiro.'}
             </p>
             {desvios && <BlocoDesvio onEscolher={setDesvio} />}
             </Stack>
@@ -415,6 +415,11 @@ export default function SellReturnCreate({ vendas, remessas, filtros, consignaca
         </Card>
         )}
       </Grid>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+SellReturnCreate.layout = (page: ReactNode) => (
+  <AppShellV2 title="Nova devolução" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções' }, { label: 'Nova' }]}>{page}</AppShellV2>
+);

@@ -177,7 +177,7 @@ describe('UC-FNFE-03 · nota cancelada ou inutilizada mostra a própria situaç�
   it('o topo conta as notas da empresa inteira, sem dizer que são do mês', () => {
     render(<Nfe {...cena([inutilizada])} />);
 
-    expect(document.body.textContent).toContain('Modelos 55 + 65 · 9 notas · 6 requerem ação');
+    expect(document.body.textContent).toContain('Modelos 55 + 65 · 9 notas · 6 pedem ação');
     expect(document.body.textContent).not.toContain('no mês');
   });
 

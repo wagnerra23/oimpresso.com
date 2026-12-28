@@ -46,11 +46,13 @@ export interface NotaForPrazo {
   emittedAtIso?: string | null;
   modelo: number;
   status: string;
+  /** Minutos que a SEFAZ do estado aceita (`NfeEmissao::prazoDeCancelamento`), mandados pelo servidor. */
+  prazoMinutos?: number | null;
 }
 
 /**
- * Janela de cancelamento SEFAZ — 24h NFC-e (65) / 168h (7d) NF-e (55).
- * CONFAZ Ajuste SINIEF 07/2005 Art. 14.
+ * Quanto falta para o prazo de cancelar acabar. O prazo é do estado e do modelo e vem do servidor; sem ele
+ * vale o menor: 30 minutos na NFC-e e 24 horas na NF-e. Nunca prometer mais do que a SEFAZ aceita.
  */
 export function prazoCancel(nota: NotaForPrazo, nowMs: number = Date.now()): CancelWindow | null {
   if (!nota?.emittedAtIso) return null;
@@ -58,8 +60,8 @@ export function prazoCancel(nota: NotaForPrazo, nowMs: number = Date.now()): Can
   if (nota.status !== 'autorizada') return null;
 
   const emitTs = new Date(nota.emittedAtIso).getTime();
-  const prazoHoras = nota.modelo === 65 ? 24 : 168;
-  const deadline = emitTs + prazoHoras * 36e5;
+  const prazo = nota.prazoMinutos ?? (nota.modelo === 65 ? 30 : 24 * 60);
+  const deadline = emitTs + prazo * 6e4;
   const msLeft = deadline - nowMs;
   if (msLeft <= 0) return null;
 
@@ -67,6 +69,12 @@ export function prazoCancel(nota: NotaForPrazo, nowMs: number = Date.now()): Can
   const m = Math.floor((msLeft % 36e5) / 6e4);
   const urgency: Urgency = h < 6 ? 'crit' : h < 12 ? 'warn' : 'ok';
   return { h, m, urgency };
+}
+
+/** "6d", "5h" ou "20min": o que cabe na pílula da lista. */
+export function restaCurto(w: CancelWindow): string {
+  if (w.h >= 48) return `${Math.floor(w.h / 24)}d`;
+  return w.h > 0 ? `${w.h}h` : `${w.m}min`;
 }
 
 /**
@@ -175,6 +183,20 @@ export interface NotaParaPilula {
  * O `hint` (tooltip) prefere sempre o `motivo` gravado na própria nota: é o texto que a SEFAZ
  * respondeu para AQUELA emissão, com o item citado (ex.: "Informado NCM inexistente [nItem:1]").
  */
+/**
+ * O motivo da SEFAZ, só quando diz algo além do selo (UC-FNFE-96). "Rejeicao: NFC-e com formato de
+ * DANFE invalido" ao lado do selo "NFC-e com formato de DANFE inválido" é a mesma frase duas vezes;
+ * "Informado NCM inexistente [nItem:1]" diz qual item é, e continua.
+ */
+export function motivoAlemDoSelo(selo: string, motivo: string | null | undefined): string | null {
+  const texto = motivo?.trim();
+  if (!texto) return null;
+  const chave = (t: string) =>
+    t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/^rejeicao\s*:?\s*/, '').replace(/[\s.]+$/, '').trim();
+  return chave(texto) === chave(selo) ? null : texto;
+}
+
 export function sefazPill(nota: NotaParaPilula, mapa: SefazCodesMap): SefazCodeMeta {
   if (situacaoFinal(nota.status)) {
     const resposta = nota.motivo?.trim();
