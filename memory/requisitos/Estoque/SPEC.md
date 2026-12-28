@@ -542,3 +542,70 @@ Regra `perda_no_terceiro`, sobre `fabricacao_em_terceiro`. A cobrança vai para 
 
 **Aceite:** UC-SUPRI-126 a UC-SUPRI-128 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
 - [ ] Para ninguém vender o insumo que já está no terceiro, ligue também `reservar_insumo_da_ordem`.
+
+### US-ESTOQUE-040 · Papel comprado em kg entra no estoque em folhas
+
+> owner: wagner · priority: p1 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/PapelEmKg.php` · `app/Services/Suprimentos/Assuntos/PapeisEmKg.php` · `app/Http/Controllers/PurchaseController.php` · `Modules/Compras/Services/PreencherCompraPelaNota.php` · `resources/js/Pages/Purchase/_components/numerosDaCompra.ts` · `database/migrations/2026_12_29_070000_create_papel_da_grafica_tables.php`
+
+**Testado em:** `tests/Feature/Estoque/PapelEmKgTest.php` · `tests/js/purchase-papel-em-kg.test.tsx`
+
+Regra `papel_em_kg`. Cada papel tem gramatura e formato; kg por folha = g/m² × largura × altura (em metros) ÷ 1000. A compra manda o peso, e o servidor grava folhas inteiras, com o custo em 10 casas. O estoque fica só em folhas.
+
+A subunidade do núcleo não serve: o fator é da unidade, não do produto, e guarda 4 casas (cada papel pediria um "kg" próprio, e 950,4 kg dariam 10.000,01 folhas). Para resma ela serve: subunidade de 500 folhas.
+
+| 950,4 kg a 8,00, papel 150 g/m² em 66 × 96 | Antes | Depois |
+|---|---|---|
+| Entra no estoque | 950,4 | 10.000 folhas |
+| Custo por unidade | 8,00 | 0,76032 |
+| Total da compra | 7.603,20 | 7.603,20 |
+| Gastas 4.300 folhas | não tinha como | 3.269,38 |
+| Resta em estoque | não tinha como | 5.700 folhas, 4.333,82 |
+
+**Aceite:** UC-SUPRI-140 a UC-SUPRI-142 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [ ] O custo do cadastro tem 4 casas (0,7603): para a ordem fechar no centavo com a compra, ligue também `custo_pelo_lote_consumido`.
+- [ ] O pedido de compra, a edição da compra e as telas antigas continuam em folhas.
+
+### US-ESTOQUE-041 · Perda do acerto separada da perda da tiragem na ordem
+
+> owner: wagner · priority: p1 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Estoque/AcertoETiragem.php` · `app/Services/Suprimentos/Assuntos/AcertoDaOrdem.php` · `Modules/Manufacturing/Services/OrdemEmRascunho.php` · `Modules/Manufacturing/Services/AndamentoDaOrdem.php` · `Modules/Manufacturing/Http/Controllers/ProductionController.php`
+
+**Testado em:** `tests/Feature/Estoque/AcertoETiragemTest.php`
+
+Regra `acerto_e_tiragem`. A quantidade que a ordem já pedia é a base, sem perda. O acerto é uma quantidade fixa, a tiragem é uma porcentagem da base, e as duas entram no consumo da ordem. Apontado o usado, o consumo passa a ser o de verdade.
+
+| 10.000 impressos, 2.500 folhas a 0,7603 | Antes | Previsto | Usado |
+|---|---|---|---|
+| Acerto | não separava | 200 | 290 |
+| Tiragem | não separava | 75 | 110 |
+| Folhas da ordem | 2.500 | 2.775 | 2.900 |
+| Custo da ordem | 1.900,75 | 2.109,83 | 2.204,87 |
+
+**Aceite:** UC-SUPRI-143 a UC-SUPRI-145 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [ ] Finalizar sem apontar é aceito: baixa o previsto, e a linha fica "Sem apontar".
+
+### US-ESTOQUE-042 · Insumo equivalente quando falta o reservado
+
+> owner: wagner · priority: p1 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Estoque/InsumoEquivalente.php` · `app/Services/Suprimentos/Assuntos/TrocaDeInsumo.php` · `app/Services/Suprimentos/Assuntos/InsumosEquivalentes.php` · `app/Contracts/Fabricacao/OrdemDeFabricacao.php` · `Modules/Manufacturing/Services/OrdemEmRascunho.php`
+
+**Testado em:** `tests/Feature/Estoque/InsumoEquivalenteTest.php`
+
+Regra `insumo_equivalente`, sobre `reservar_insumo_da_ordem`. Os pares ficam em `produtos_similares`, a mesma tabela do balcão de peças. A pessoa escolhe a ordem inteira ou só a falta, diz quem aceitou, e pode desfazer enquanto a ordem está em rascunho.
+
+| Saldo 8.000, ordem A 5.000, ordem B 4.000, outro papel 6.000 | Antes | Troca tudo | Troca só a falta |
+|---|---|---|---|
+| B reserva do papel dela | 4.000 | 0 | 3.000 |
+| B reserva do outro papel | 0 | 4.000 | 1.000 |
+| Falta para a B | 1.000 | 0 | 0 |
+| Livre do outro papel | 6.000 | 2.000 | 5.000 |
+
+**Aceite:** UC-SUPRI-146 a UC-SUPRI-149 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [ ] O sistema não troca sozinho. Quem não troca segue com a falta na lista do comprador.

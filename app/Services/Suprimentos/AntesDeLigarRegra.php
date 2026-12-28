@@ -28,6 +28,7 @@ final class AntesDeLigarRegra
         'bloquear_ate_conferir' => ['rotulo' => 'Compras a partir de', 'tipo' => 'data', 'obrigatorio' => true],
         'periodo_fechado_ate' => ['rotulo' => 'Fechado até', 'tipo' => 'data', 'obrigatorio' => true],
         'impostos_fora_do_custo' => ['rotulo' => 'Soma: 1 ICMS, 2 PIS e Cofins, 4 IPI', 'tipo' => 'numero', 'obrigatorio' => true],
+        'papel_em_kg' => ['rotulo' => 'Diferença aceita na balança, em % (vazio = 4)', 'tipo' => 'numero', 'obrigatorio' => false],
     ];
 
     /** Até onde olhar para dizer que alguém trabalha com aquilo hoje. */

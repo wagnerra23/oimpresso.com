@@ -147,6 +147,23 @@ final class ReservaDoInsumoDaOrdem
         })->all());
     }
 
+    /**
+     * O que sobra na filial depois de atender todas as reservas. Com `$travar`, segura os saldos e lê o que foi gravado por
+     * último: chamar dentro da transação, com o documento já travado.
+     *
+     * @param  list<int>  $variacoes
+     * @return array<int, float> variação => livre
+     */
+    public function livre(int $empresa, int $local, array $variacoes, bool $travar = false): array
+    {
+        if ($travar) {
+            $this->produtos->travarSaldos($variacoes, [$local]);
+        }
+        [, $sobra] = $this->fila($empresa, $variacoes, [$local], $travar);
+
+        return array_combine($variacoes, array_map(fn (int $v) => (float) ($sobra["{$local}:{$v}"] ?? 0.0), $variacoes));
+    }
+
     /** O que dizer a quem acabou de salvar a ordem; vazio quando não falta nada ou a empresa não ligou. */
     public function aviso(int $empresa, int $ordemId): string
     {

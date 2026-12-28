@@ -5,6 +5,8 @@ namespace Modules\Manufacturing\Http\Controllers;
 use App\BusinessLocation;
 use App\Exceptions\PurchaseSellMismatch;
 use App\Media;
+use App\Services\Estoque\AcertoETiragem;
+use App\Services\Estoque\InsumoEquivalente;
 use App\Services\Estoque\ReservaDoInsumoDaOrdem;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\Services\Suprimentos\RetalhosComMedida;
@@ -408,6 +410,7 @@ class ProductionController extends Controller
 
             app(ReservaDoInsumoDaOrdem::class)->acertar((int) $business_id, (int) $transaction->id); // US-ESTOQUE-030
             $avisoDaOrdem = $is_final ? '' : app(ReservaDoInsumoDaOrdem::class)->aviso((int) $business_id, (int) $transaction->id)
+                .app(InsumoEquivalente::class)->aviso((int) $business_id, (int) $transaction->id)
                 .app(RetalhosComMedida::class)->aviso((int) $business_id, (int) $transaction->id);
 
             DB::commit();
@@ -903,8 +906,10 @@ class ProductionController extends Controller
                 }
             }
 
+            app(AcertoETiragem::class)->acertar((int) $business_id, (int) $transaction->id); // US-ESTOQUE-041
             app(ReservaDoInsumoDaOrdem::class)->acertar((int) $business_id, (int) $transaction->id); // US-ESTOQUE-030
-            $avisoDaOrdem = $is_final ? '' : app(ReservaDoInsumoDaOrdem::class)->aviso((int) $business_id, (int) $transaction->id);
+            $avisoDaOrdem = $is_final ? '' : app(ReservaDoInsumoDaOrdem::class)->aviso((int) $business_id, (int) $transaction->id)
+                .app(InsumoEquivalente::class)->aviso((int) $business_id, (int) $transaction->id);
 
             DB::commit();
 

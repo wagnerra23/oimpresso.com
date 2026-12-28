@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Manufacturing\Services;
 
+use App\Services\Estoque\AcertoETiragem;
 use App\Services\Estoque\ReservaDoInsumoDaOrdem;
 use App\Transaction;
+use App\TransactionSellLine;
 use App\Utils\TransactionUtil;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +20,7 @@ use Modules\Manufacturing\Utils\ManufacturingUtil;
 final class OrdemEmRascunho implements \App\Contracts\Fabricacao\OrdemDeFabricacao
 {
     public function __construct(private readonly TransactionUtil $documentos, private readonly ManufacturingUtil $mfg, private readonly VersaoDaReceita $versao, private readonly AndamentoDaOrdem $andamento,
-        private readonly ReservaDoInsumoDaOrdem $reserva) {}
+        private readonly ReservaDoInsumoDaOrdem $reserva, private readonly AcertoETiragem $acerto) {}
 
     public function criar(int $empresa, int $local, int $variacao, float $quantidade, string $nota, int $usuario): Transaction
     {
@@ -73,5 +75,59 @@ final class OrdemEmRascunho implements \App\Contracts\Fabricacao\OrdemDeFabricac
         $boas = (float) DB::table('purchase_lines')->where('transaction_id', $ordem->id)->sum('quantity');
         $ordem->forceFill(['mfg_production_cost' => round(CustoPeloLoteConsumido::extra($ordem, $insumos, $boas) + $valor, 4), 'mfg_production_cost_type' => 'fixed'])->save();
         $this->andamento->recalcular($ordem, $consumo);
+    }
+
+    public function usar(int $empresa, Transaction $ordem, int $variacao, float $quantidade): void
+    {
+        $consumo = $this->consumo($empresa, $ordem);
+        $linha = $this->linha($consumo, $variacao);
+        if ($quantidade <= 0) {
+            throw new DomainException('A quantidade do insumo precisa ser maior que zero.');
+        }
+        $linha->forceFill(['quantity' => $quantidade])->save();
+        $this->andamento->recalcular($ordem, $consumo);
+        $this->reserva->acertar($empresa, (int) $ordem->id);
+    }
+
+    public function trocar(int $empresa, Transaction $ordem, int $de, int $para, float $sai, float $entra): void
+    {
+        $consumo = $this->consumo($empresa, $ordem);
+        $linha = $this->linha($consumo, $de);
+        $resta = round((float) $linha->quantity - $sai, 4);
+        if ($sai <= 0 || $entra <= 0 || $resta < -0.00005) {
+            throw new DomainException('A ordem não tem essa quantidade para trocar.');
+        }
+        $novo = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $empresa)->whereNull('v.deleted_at')->where('v.id', $para)->first(['v.product_id', 'v.dpp_inc_tax']);
+        if ($novo === null || $de === $para || DB::table('purchase_lines')->where('transaction_id', $ordem->id)->where('variation_id', $para)->exists()) {
+            throw new DomainException('Escolha outro produto desta empresa, que não seja o que a ordem fabrica.');
+        }
+        $destino = TransactionSellLine::where('transaction_id', $consumo->id)->where('variation_id', $para)->lockForUpdate()->first();
+        if ($destino !== null) {
+            $destino->forceFill(['quantity' => round((float) $destino->quantity + $entra, 4)])->save();
+        } else {
+            $custo = (float) $novo->dpp_inc_tax;
+            $linha->replicate()->forceFill(['product_id' => $novo->product_id, 'variation_id' => $para, 'quantity' => $entra, 'sub_unit_id' => null,
+                'unit_price' => $custo, 'unit_price_before_discount' => $custo, 'unit_price_inc_tax' => $custo])->save();
+        }
+        $resta > 0.00005 ? $linha->forceFill(['quantity' => $resta])->save() : $linha->delete();
+        $this->acerto->trocou($empresa, (int) $ordem->id, $de, $para);
+        $this->andamento->recalcular($ordem, $consumo);
+        $this->reserva->acertar($empresa, (int) $ordem->id);
+    }
+
+    private function consumo(int $empresa, Transaction $ordem): Transaction
+    {
+        return Transaction::where('business_id', $empresa)->where('type', 'production_sell')->where('mfg_parent_production_purchase_id', $ordem->id)->firstOrFail();
+    }
+
+    /** A linha do insumo, travada. Com o mesmo insumo em duas linhas, quem edita a ordem é quem sabe qual mudar. */
+    private function linha(Transaction $consumo, int $variacao): TransactionSellLine
+    {
+        $linhas = TransactionSellLine::where('transaction_id', $consumo->id)->where('variation_id', $variacao)->orderBy('id')->lockForUpdate()->get();
+        if ($linhas->count() > 1) {
+            throw new DomainException('Esta ordem usa o mesmo insumo em mais de uma linha. Junte as linhas na ordem antes.');
+        }
+
+        return $linhas->first() ?? throw new DomainException('Esta ordem não usa esse insumo.');
     }
 }

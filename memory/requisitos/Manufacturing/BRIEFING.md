@@ -81,6 +81,8 @@ A versão anterior afirmava "Frontend Inertia/React ❌ pendente" e "Charter pá
 | **Retalho com medida e corrida do aço** | 🧪 idem (US-ESTOQUE-031); regra `medida_da_sobra` | `app/Services/Suprimentos/RetalhosComMedida.php` |
 | **Perda no terceiro abate a ordem e pode ser cobrada** | 🧪 idem (US-ESTOQUE-032); regra `perda_no_terceiro` | `FabricacaoEmTerceiro` (núcleo) + `OrdemEmRascunho::perder` |
 | Charter páginas Inertia | 🟡 6 em draft (não `live`) | `Index` · `Recipes` · `Report` · `Settings` · `Insumos` · `IngredientesEditor` |
+| **Acerto e tiragem separados** | 🧪 código e teste escritos, lane pendente (US-ESTOQUE-041); regra `acerto_e_tiragem`, desligada por empresa | `app/Services/Estoque/AcertoETiragem.php`, chamado por `AndamentoDaOrdem`, `OrdemEmRascunho` e `ProductionController@update` |
+| **Troca por insumo equivalente** | 🧪 código e teste escritos, lane pendente (US-ESTOQUE-042); regra `insumo_equivalente`, desligada por empresa | `app/Services/Estoque/InsumoEquivalente.php`, `OrdemEmRascunho::trocar` |
 
 ## Gaps catalogados
 
@@ -113,7 +115,7 @@ A versão anterior afirmava "Frontend Inertia/React ❌ pendente" e "Charter pá
 **?/100 (stale)** — última medição registrada **48/100** em 2026-05-16 (Wave Massive). O código evoluiu depois (Wave J v2 list + Wave 14/17/26/27 observ./dashboard/LGPD), então o 48 já não reflete o estado. **Não reavaliável**: a rubrica `module-grade` foi APOSENTADA em 2026-09-15 ([ADR 0399](../../decisions/0399-aposentar-rubrica-module-grade-gate-e-baseline.md)) — **não existe mais nota de módulo, nem comando que a calcule**. O 48/100 fica como último valor conhecido, datado. Anti-fabricação segue valendo — nenhum número novo foi inventado no lugar.
 
 ---
-**Atualizado:** 2026-12-28 — reserva do insumo, retalho com corrida e perda no terceiro (US-ESTOQUE-030 a 032). [W+C]
+**Atualizado:** 2026-12-28 — reserva do insumo, retalho com corrida e perda no terceiro (US-ESTOQUE-030 a 032); acerto e tiragem, e insumo equivalente (US-ESTOQUE-041 e 042). [W+C]
 
 **Antes:** 2026-10-20 — seção "sem nova capacidade" corrigida, decisão [W] de 13/10 registrada e estado do código confrontado com ela. [CC]
 

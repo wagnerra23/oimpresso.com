@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Manufacturing\Services;
 
 use App\PurchaseLine;
+use App\Services\Estoque\AcertoETiragem;
 use App\Services\Estoque\ReservaDoInsumoDaOrdem;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\Transaction;
@@ -32,6 +33,7 @@ final class AndamentoDaOrdem
         private readonly RegrasDeSuprimentos $regras,
         private readonly CustoPeloLoteConsumido $custoPeloLote,
         private readonly ReservaDoInsumoDaOrdem $reserva,
+        private readonly AcertoETiragem $acerto,
     ) {}
 
     /** @param  float  $quantidade  unidades boas prontas agora, na unidade da ordem */
@@ -79,11 +81,14 @@ final class AndamentoDaOrdem
             if (PurchaseLine::where('transaction_id', $ordem->id)->where('variation_id', $variationId)->exists()) {
                 throw new InvalidArgumentException('O produto da ordem não pode ser insumo dele mesmo.');
             }
+            $anterior = (int) $linha->variation_id;
             $custo = (float) $novo->dpp_inc_tax;
             $linha->forceFill([
                 'product_id' => $novo->product_id, 'variation_id' => $novo->id, 'quantity' => $quantidade, 'sub_unit_id' => null,
                 'unit_price' => $custo, 'unit_price_before_discount' => $custo, 'unit_price_inc_tax' => $custo,
             ])->save();
+            // US-ESTOQUE-041: a perda de acerto e de tiragem segue o insumo novo.
+            $anterior === $variationId ? $this->acerto->acertar($businessId, (int) $ordem->id) : $this->acerto->trocou($businessId, (int) $ordem->id, $anterior, $variationId);
             $this->recalcular($ordem, $consumo);
             $this->reserva->acertar($businessId, (int) $ordem->id);
         });
@@ -145,6 +150,7 @@ final class AndamentoDaOrdem
             $insumo->quantity = (float) $insumo->quantity - $usado->quantity;
             $insumo->save();
         }
+        $this->acerto->dividiu($businessId, (int) $ordem->id, (int) $parte->id, $r);
         DB::table('mfg_ordem_receita')->where('transaction_id', $ordem->id)->get()
             ->each(fn ($o) => DB::table('mfg_ordem_receita')->insert(['transaction_id' => $parte->id] + (array) $o));
 

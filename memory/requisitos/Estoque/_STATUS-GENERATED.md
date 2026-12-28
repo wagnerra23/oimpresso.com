@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 21 |
+| US no SPEC | 24 |
 | CU no SDD | 0 |
 | Telas (.tsx) | 3 |
 | Telas com `casos.md` | 4 |
@@ -44,6 +44,9 @@ authority: generated
 | `US-ESTOQUE-030` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — A ordem de fabricação guarda o insumo dela |
 | `US-ESTOQUE-031` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — O retalho guarda medida e corrida do aço |
 | `US-ESTOQUE-032` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — A peça perdida no terceiro sai da ordem e pode ser cobrada |
+| `US-ESTOQUE-040` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Papel comprado em kg entra no estoque em folhas |
+| `US-ESTOQUE-041` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Perda do acerto separada da perda da tiragem na ordem |
+| `US-ESTOQUE-042` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Insumo equivalente quando falta o reservado |
 
 ### Backlog — NÃO é lacuna
 

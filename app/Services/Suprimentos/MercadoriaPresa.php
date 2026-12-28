@@ -46,6 +46,17 @@ final class MercadoriaPresa
     }
 
     /**
+     * Quanto de cada variação está no saldo da filial sem poder sair; só as que têm algo preso.
+     *
+     * @param  list<int>  $variacoes
+     * @return array<int, float>
+     */
+    public function presos(int $empresa, int $filial, array $variacoes): array
+    {
+        return array_map(fn (array $x) => $x['total'], $this->presas($empresa, $filial, $variacoes));
+    }
+
+    /**
      * @param  list<int>  $variacoes
      * @return array<int, array{total: float, motivos: list<string>}>
      */
