@@ -212,6 +212,51 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Teste:** `tests/Feature/Estoque/ControlesDeCompraTest.php`
 - **Status: 🧪**
 
+## UC-SUPRI-180 · A peça bipada fica na OS, sai vendida na venda dela e volta para a OS se a venda é cancelada `[must]`
+- **Aceite:** Dado 10 baterias com número · Quando bipo B1 na OS · Então sobram 9 livres, a venda da OS leva B1 e o saldo vai de 10 a 9; cancelar a venda devolve o saldo uma vez e B1 continua na OS.
+- **Teste:** `tests/Feature/Estoque/SerieNaOrdemTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-181 · A mesma peça não entra em duas OS nem em outra venda `[must]`
+- **Aceite:** Dado B1 na OS · Quando bipo B1 em outra OS, vendo B1 no balcão ou bipo mais números do que a OS usa · Então é recusado; tirar da OS, tirar a peça da OS ou excluir a OS solta B1.
+- **Teste:** `tests/Feature/Estoque/SerieNaOrdemTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-182 · Número na OS desligado não muda nada, e só quem edita OS usa `[must]`
+- **Aceite:** Dado a regra desligada · Então a tela não existe e a venda da OS não leva número; peça ou OS de outra empresa, OS de outro técnico e quem não edita OS são recusados na rota.
+- **Teste:** `tests/Feature/Estoque/SerieNaOrdemTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-183 · O aparelho desmontado sai e as peças entram pelo mesmo valor, depois que outra pessoa aprova `[V0]` `[must]`
+- **Aceite:** Dado um aparelho de 300 · Quando peço tela 180, placa 80 e a bateria com o resto · Então nada muda até outra pessoa aprovar; aí a bateria entra por 40 e o estoque segue valendo 300; desfazer volta uma vez só.
+- **Teste:** `tests/Feature/Estoque/AparelhoDesmontadoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-184 · A soma das peças não passa do custo do aparelho, e o centavo que não divide não some `[V0]` `[must]`
+- **Aceite:** Dado um aparelho de 300 · Quando informo 301 · Então é recusado; informando 270, os 30 restantes ficam como jogados fora; 100 em três partes dá 33,34, 33,33 e 33,33.
+- **Teste:** `tests/Feature/Estoque/AparelhoDesmontadoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-185 · Aparelho de cliente nunca é doador, e peça que já saiu impede desfazer `[must]`
+- **Aceite:** Dado o número do aparelho de uma OS aberta, um aparelho sem saldo ou de outra empresa · Quando peço para desmontar · Então é recusado; com uma peça já usada, desfazer é recusado; o ajuste não se exclui na lista de ajustes.
+- **Teste:** `tests/Feature/Estoque/AparelhoDesmontadoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-186 · O que o técnico não aplicou nem devolveu aparece em falta e vira perda com motivo `[V0]` `[must]`
+- **Aceite:** Dado 5 peças entregues · Quando ele aplica 3 e devolve 1 · Então falta explicar 1, de 200; a perda pede motivo e tira a peça do saldo e do lote; desfazer devolve.
+- **Teste:** `tests/Feature/Estoque/PecaComTecnicoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-187 · A peça aplicada numa OS sai uma vez só, pela venda da OS `[must]`
+- **Aceite:** Dado uma OS com 2 peças · Quando o técnico aplica 2 nela · Então o saldo não muda até a venda da OS, que tira 2; aplicar mais do que a OS usa é recusado.
+- **Teste:** `tests/Feature/Estoque/PecaComTecnicoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-188 · Mostra o técnico atrasado, e só quem pode mexe `[must]`
+- **Aceite:** Dado um prazo vencido · Então a entrega aparece como atrasada; desligado a tela não existe; outra empresa, outra filial e quem não tem permissão são recusados na rota.
+- **Teste:** `tests/Feature/Estoque/PecaComTecnicoTest.php`
+- **Status: 🧪**
+
 ## UC-SUPRI-50 · A tela desenha o que o servidor manda e devolve número puro `[must]`
 - **Aceite:** Dado um campo de quantidade, um produto e uma lista fixa · Quando gravo · Então o servidor recebe 21.375 e o número do produto, a pergunta fixa não pode ser editada e a recusa aparece na janela; no celular a linha vira um bloco.
 - **Teste:** `tests/js/suprimentos-painel.test.tsx`

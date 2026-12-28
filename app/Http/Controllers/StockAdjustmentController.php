@@ -541,7 +541,9 @@ class StockAdjustmentController extends Controller
         }
 
         // Consignação (onda 8): o ajuste da remessa só sai cancelando a remessa.
-        $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->doAjuste((int) $business_id, (int) $id);
+        // US-ESTOQUE-061/062: o aparelho desmontado e a peça do técnico se desfazem na tela deles.
+        $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->doAjuste((int) $business_id, (int) $id)
+            ?? app(\App\Services\Suprimentos\AjusteDaAssistencia::class)->trava((int) $business_id, (int) $id);
         if ($trava !== null) {
             return ['success' => 0, 'msg' => $trava]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
         }

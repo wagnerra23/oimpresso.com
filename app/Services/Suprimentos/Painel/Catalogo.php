@@ -59,6 +59,11 @@ final class Catalogo
             'desmontar' => A\Desmontagens::class,
             'maquinas' => A\AproveitamentoDaMaquina::class,
         ]],
+        'assistencia' => ['Peças da assistência', 'estoque', [
+            'series-na-os' => A\SeriesNaOrdem::class,
+            'desmontar-aparelho' => A\AparelhosDesmontados::class,
+            'com-tecnico' => A\PecasComTecnico::class,
+        ]],
     ];
 
     public function __construct(private readonly RegrasDeSuprimentos $regras) {}

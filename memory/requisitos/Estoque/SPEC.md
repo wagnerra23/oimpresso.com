@@ -4,7 +4,7 @@ module: Estoque
 title: "SPEC — Estoque (cross-cutting: saldo, reserva, movimentação)"
 status: ativo
 version: "1.0"
-last_updated: "2026-12-24"
+last_updated: "2026-12-28"
 owner: wagner
 owners: [W]
 related_adrs:
@@ -479,3 +479,69 @@ A venda pedia o número de série e o servidor o descartava. Agora ele fica na o
 - [x] Peça de outra empresa nunca é ligada nem solta.
 - [x] Salvar sem mexer não liga, não solta e não apaga.
 - [ ] Devolução da venda ainda não solta a peça sozinha: use "Voltou" em Números de série.
+
+### US-ESTOQUE-060 · A peça com número de série fica guardada na OS que a usa
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos-da-assistencia-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/SeriesDaOs.php` · `app/Services/Suprimentos/Assuntos/SeriesNaOrdem.php` · `app/Services/Suprimentos/SeriesDaVenda.php` · `app/Services/Sells/ReservaDaOsNaVenda.php` · `Modules/Repair/Observers/JobSheetObserver.php`
+
+**Testado em:** `tests/Feature/Estoque/SerieNaOrdemTest.php`
+
+O técnico bipa a peça em Peças da assistência › Peças usadas na OS. Quando o cliente volta, a busca pelo número diz de qual OS a peça é. Regra `serie_na_ordem`, desligada, que só vale com `numero_de_serie` ligada. Não mexe em saldo nem em lote.
+
+| Situação | Antes | Depois | O que não muda |
+|---|---|---|---|
+| 10 baterias numeradas, uma aplicada | 10 livres, nenhuma ligação com a OS | 9 livres, B1 na OS | saldo 10 até a venda |
+| Venda da OS | B1 segue "Em estoque" | B1 vendida nesta venda | saldo 10 → 9, como antes |
+| Venda da OS cancelada | — | B1 volta a constar só na OS | saldo 9 → 10, uma vez |
+| B1 em outra OS ou no balcão | aceita | recusada, com o número da OS | — |
+| Peça tirada da OS, OS cancelada ou excluída | — | B1 livre | — |
+
+**Aceite:** UC-SUPRI-180 a 182 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [ ] Teste verde na lane Estoque.
+
+### US-ESTOQUE-061 · Aparelho da empresa desmontado para tirar peças
+
+> owner: wagner · priority: p2 · status: done · type: story · origin: casos-da-assistencia-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/DesmontagemDeAparelho.php` · `app/Services/Suprimentos/Assuntos/AparelhosDesmontados.php` · `app/Services/Suprimentos/MovimentoInterno.php` · `app/Services/Suprimentos/AjusteDaAssistencia.php`
+
+**Testado em:** `tests/Feature/Estoque/AparelhoDesmontadoTest.php`
+
+O técnico pede, outra pessoa aprova, e só então o estoque muda. O custo é o do lote de onde o aparelho saiu. A peça sem valor divide o que sobrar; sem peça para dividir, a sobra é o jogado fora. Regra `desmontar_aparelho`, desligada; com o número 1, quem pede também aprova. A desmontagem da fabricação não serve aqui: ela desfaz uma receita, e o aparelho usado não tem uma.
+
+| Aparelho de 300 | Antes | Depois da aprovação | Depois de desfazer |
+|---|---|---|---|
+| Aparelho no saldo | 1 | 0 | 1 |
+| Tela, placa e bateria | 0 | 1 de cada, por 180, 80 e 40 | 0 |
+| Valor do estoque | 300 | 300 | 300 |
+| Informando 180, 80 e 10 | 300 | 270, e 30 jogados fora | 300 |
+
+**Aceite:** UC-SUPRI-183 a 185 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [ ] Teste verde na lane Estoque.
+
+### US-ESTOQUE-062 · As peças entregues ao técnico externo e o que falta ele explicar
+
+> owner: wagner · priority: p2 · status: done · type: story · origin: casos-da-assistencia-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/Assuntos/PecasComTecnico.php` · `app/Services/Suprimentos/MercadoriaPresa.php` · `app/Services/Suprimentos/MovimentoInterno.php` · `app/Services/Suprimentos/AjusteDaAssistencia.php`
+
+**Testado em:** `tests/Feature/Estoque/PecaComTecnicoTest.php`
+
+Usa a tabela de "Nosso, com terceiros", marcada como técnico. A peça fica no saldo e presa até alguém dizer o que houve. Regra `peca_com_tecnico`, desligada. Aparelho de cliente mandado para fora não entra aqui: não é estoque da empresa.
+
+| 5 peças de 200 | Saldo | Livre | Falta explicar | Valor em falta |
+|---|---|---|---|---|
+| Entregou 5 | 5 | 0 | 5 | 1.000 |
+| Aplicou 3, sem OS | 2 | 0 | 2 | 400 |
+| Devolveu 1 | 2 | 1 | 1 | 200 |
+| Perdeu 1, com motivo | 1 | 1 | 0 | 0 |
+
+Aplicada numa OS, a peça fica livre e quem a tira do saldo é a venda da OS.
+
+**Aceite:** UC-SUPRI-186 a 188 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [ ] Teste verde na lane Estoque.
