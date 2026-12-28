@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 // Temporário: fotos dos oito relatórios com dado fictício (PreviaRelatoriosSeeder). Não vai ao main.
 const PASTA = 'test-results/relatorios';
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', storageState: { cookies: [], origins: [] } });
 test.describe.configure({ retries: 0 });
 test.setTimeout(300_000);
 test.beforeAll(() => mkdirSync(PASTA, { recursive: true }));
@@ -40,10 +40,7 @@ test('impressão', async ({ page }) => {
   await page.setViewportSize({ width: 1050, height: 740 });
   for (const [n, r] of TELAS) {
     await abrir(page, `/reports/${r}`);
-    await page.emulateMedia({ media: 'print' });
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: `${PASTA}/imp-${n}.png`, fullPage: true });
-    await page.emulateMedia({ media: 'screen' });
+    await page.pdf({ path: `${PASTA}/imp-${n}.pdf`, preferCSSPageSize: true, printBackground: true });
   }
 });
 test('escuro', async ({ page }) => {

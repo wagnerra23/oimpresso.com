@@ -136,7 +136,7 @@ jobs:
       - name: Guardar as fotos no ramo
         if: always()
         run: |
-          mkdir -p previa-relatorios && rm -f previa-relatorios/*.png
-          cp test-results/relatorios/*.png previa-relatorios/
+          mkdir -p previa-relatorios && rm -f previa-relatorios/*
+          cp test-results/relatorios/* previa-relatorios/
           git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -f previa-relatorios && git commit -m "fotos das telas (dados fictícios)" && git push origin HEAD:claude/relatorios-previa-fotos

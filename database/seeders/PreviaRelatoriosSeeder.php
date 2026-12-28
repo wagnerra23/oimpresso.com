@@ -15,7 +15,7 @@ class PreviaRelatoriosSeeder extends Seeder
         $biz = 1;
         $ag = ['created_at' => now(), 'updated_at' => now()];
         DB::table('currencies')->where('code', 'BRL')->update(['thousand_separator' => '.', 'decimal_separator' => ',']);
-        DB::table('business')->where('id', $biz)->update(['name' => 'Gráfica Fictícia', 'currency_id' => DB::table('currencies')->where('code', 'BRL')->value('id'), 'date_format' => 'd/m/Y', 'time_format' => 24, 'custom_labels' => json_encode(['product' => ['custom_field_1' => 'Prateleira']])]);
+        DB::table('business')->where('id', $biz)->update(['name' => 'Gráfica Fictícia', 'currency_id' => DB::table('currencies')->where('code', 'BRL')->value('id'), 'date_format' => 'd/m/Y', 'time_format' => '24', 'custom_labels' => json_encode(['product' => ['custom_field_1' => 'Prateleira']])]);
         $lojas = [(int) DB::table('business_locations')->where('business_id', $biz)->orderBy('id')->value('id'), EstoqueFixture::locationId($biz, '-B')];
         DB::table('business_locations')->where('id', $lojas[0])->update(['name' => 'Loja Centro']);
         DB::table('business_locations')->where('id', $lojas[1])->update(['name' => 'Loja Praia']);
@@ -54,7 +54,7 @@ class PreviaRelatoriosSeeder extends Seeder
             $itens = [];
             foreach ((array) array_rand($produtos, 2) as $k) {
                 [$pid, $vid, $custo, $preco, $q] = $produtos[$k];
-                $itens[] = [$pid, $vid, $tipo === 'purchase' ? $custo : $preco, mt_rand(1, $q) * ($tipo === 'purchase' ? 3 : 1)];
+                $itens[] = [$pid, $vid, $tipo === 'purchase' ? $custo : $preco, mt_rand(1, $q) * ($tipo === 'purchase' ? 8 : 1)];
             }
             $sub = array_sum(array_map(fn ($i) => $i[2] * $i[3], $itens));
             $total = round($sub * (1 + $aliq / 100), 2);
