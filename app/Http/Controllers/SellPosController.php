@@ -102,6 +102,7 @@ class SellPosController extends Controller
         ModuleUtil $moduleUtil,
         NotificationUtil $notificationUtil
     ) {
+        $this->middleware(\App\Http\Middleware\VendaEmPortugues::class.':create');
         $this->contactUtil = $contactUtil;
         $this->productUtil = $productUtil;
         $this->businessUtil = $businessUtil;

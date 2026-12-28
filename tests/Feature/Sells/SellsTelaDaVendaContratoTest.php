@@ -256,3 +256,39 @@ it('UC-VSHOW-36 · registros iguais da mesma gravação viram uma linha, e nada 
         ->and($eventos->where('type', 'payment'))->toHaveCount(2)
         ->and(DB::table('activity_log')->where('subject_id', $venda)->where('subject_type', \App\Transaction::class)->count())->toBe(6);
 });
+
+// ── UC-S16 · a venda em português para quem tem o usuário em inglês ───────────
+
+it('UC-S16 · com o usuário em inglês, a venda nova oferece a forma de pagamento em português e a numeração "Padrão"', function () {
+    $dona = $this->usuarioComPermissoes(['sell.create', 'direct_sell.access', 'access_all_locations'], $this->seededTenant());
+    $esquema = DB::table('invoice_schemes')->insertGetId(['business_id' => $this->biz, 'name' => 'Default', 'scheme_type' => 'blank', 'is_default' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    \Tests\Support\CaixaDaLoja::entrar($this, $dona);
+    session(['user.language' => 'en']);
+
+    // No link direto e no clique do menu.
+    $versao = (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $direto = $this->get('/sells/create')->assertOk()->viewData('page')['props'];
+    $clique = $this->get('/sells/create', ['X-Inertia' => 'true', 'X-Inertia-Version' => $versao])->assertOk()->json('props');
+    foreach ([$direto, $clique] as $props) {
+        $formas = json_encode($props['paymentTypes'], JSON_UNESCAPED_UNICODE);
+        expect($formas)->toContain(__('lang_v1.bank_transfer', [], 'pt'))->not->toContain('Bank Transfer')
+            ->and(((array) json_decode(json_encode($props['invoiceSchemes']), true))[$esquema])->toBe('Padrão');
+    }
+    // O nome gravado não muda.
+    expect(DB::table('invoice_schemes')->where('id', $esquema)->value('name'))->toBe('Default');
+});
+
+it('UC-S16 · empresa nova nasce com cliente, numeração e recibo em português', function () {
+    $modelo = (array) DB::table('business')->where('id', $this->biz)->first();
+    unset($modelo['id']);
+    foreach (['sell.view', 'sell.create', 'sell.update', 'sell.delete', 'access_all_locations', 'view_cash_register', 'close_cash_register'] as $permissao) {
+        \Spatie\Permission\Models\Permission::findOrCreate($permissao, 'web');
+    }
+    $nova = (int) DB::table('business')->insertGetId(['name' => 'Empresa Nova Fictícia'] + $modelo);
+    app(\App\Utils\BusinessUtil::class)->newBusinessDefaultResources($nova, $this->quem->id);
+
+    $recibo = (array) DB::table('invoice_layouts')->where('business_id', $nova)->first();
+    expect(DB::table('contacts')->where('business_id', $nova)->where('is_default', 1)->value('name'))->toBe('Consumidor final')
+        ->and(DB::table('invoice_schemes')->where('business_id', $nova)->value('name'))->toBe('Padrão')
+        ->and([$recibo['invoice_heading'], $recibo['table_product_label'], $recibo['total_due_label'], $recibo['date_label']])->toBe(['Comprovante de venda', 'Produto', 'Falta pagar', 'Data']);
+});

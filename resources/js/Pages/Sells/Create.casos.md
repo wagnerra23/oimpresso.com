@@ -1082,6 +1082,13 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/js/sells-busca-produto-segundo-item.test.tsx` — `UC-S15`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-S16 · A venda fala português mesmo com o usuário em inglês
+- **Fonte:** avaliação das demonstrações, 28/12/2026: "Bank Transfer", "Default" e "Sale added successfully" no meio da venda.
+- **Aceite:** Dado um usuário com o idioma em inglês, como nascia a empresa criada antes de 25/12/2026 · Quando abro a venda nova, pelo menu ou pelo link direto · Então leio "Transferência bancária" e a numeração "Padrão", e o aviso de sucesso vem em português · E o nome gravado não muda · E a empresa nova nasce com "Consumidor final", numeração "Padrão" e recibo em português.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-S16`.
+- **Regressão que defende:** texto em inglês numa tela que só existe em português; recibo novo com "Invoice", "Product" e "Total Due".
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 > Descontos da loja, vale-presente e liberação da gerente. A conta e as travas são do servidor: UC-VLOJ-200 a 214, 220 a 226, 235 e 236.
 
 ## UC-SDLJ-01 · Chaves desligadas, venda de sempre

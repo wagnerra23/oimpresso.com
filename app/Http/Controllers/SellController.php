@@ -64,6 +64,7 @@ class SellController extends Controller
      */
     public function __construct(ContactUtil $contactUtil, BusinessUtil $businessUtil, TransactionUtil $transactionUtil, ModuleUtil $moduleUtil, ProductUtil $productUtil)
     {
+        $this->middleware(\App\Http\Middleware\VendaEmPortugues::class.':create,edit,show');
         $this->contactUtil = $contactUtil;
         $this->businessUtil = $businessUtil;
         $this->transactionUtil = $transactionUtil;
