@@ -40,6 +40,9 @@ on:
       - 'app/Console/Commands/SellsFinalTotalAuditCommand.php'  # UC-V423 --mode=tres-casas
       - 'tests/Unit/Console/VendaDataTrocadaTest.php'  # UC-SDT-01 vendas com dia e mês trocados
       - 'app/Console/Commands/SellsDatasTrocadasCommand.php'  # UC-SDT-01
+      - 'app/Console/Commands/SellsCamposDaEdicaoCommand.php'  # UC-SEDIT-26
+      - 'app/Console/Commands/SellsNumerosRepetidosCommand.php'  # UC-VNUM-02
+      - 'app/Services/Sells/CamposNaoEnviados.php'  # UC-SEDIT-24 e UC-VAPI-03
       - 'Modules/PaymentGateway/Services/Tef/**'  # TEF no caixa (US-SELL-075)
       - 'Modules/PaymentGateway/Http/Controllers/TefController.php'
       - 'tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php'  # cutover-menu thread 02
@@ -71,6 +74,7 @@ on:
       - 'app/Http/Controllers/SellCommissionSplitController.php'
       - 'app/Http/Controllers/ComissaoPorClienteController.php'
       - 'app/Services/Sells/ComissaoPorCliente.php'
+      - 'app/Services/Sells/ListaDoPos.php'  # filtros, colunas e rodapé da Lista do POS (UC-POS-09..13)
       - 'app/Concerns/CongelaComissaoDoCliente.php'
       - 'database/migrations/2026_10_29_200000_add_comissao_por_cliente_columns.php'
       - 'app/Http/Controllers/SellController.php'
@@ -203,6 +207,17 @@ on:
       - 'resources/js/Pages/Discount/**'
       # Sob teste em ImportSalesContratoTest (thread 05 · importação de vendas por planilha).
       - 'app/Http/Controllers/ImportSalesController.php'
+      - 'Modules/OficinaAuto/**'  # jornadas por ramo (UC-OBD-13..16, UC-VREM-09..12, UC-CVJOR-01..05)
+      - 'Modules/Vestuario/**'
+      - 'Modules/ComunicacaoVisual/**'
+      - 'Modules/Connector/Http/Controllers/Api/**'  # UC-VEXC/UC-VAPI/UC-FUNI-30 (QaVendasCasosTest)
+      - 'Modules/Financeiro/Observers/TransactionObserver.php'
+      - 'app/Contracts/Fiscal/NotaDaVenda.php'
+      - 'app/Http/Controllers/TransactionPaymentController.php'
+      - 'app/TransactionPayment.php'
+      - 'app/Utils/ModuleUtil.php'  # menu em uma leitura (VendaAbertaDiretoContratoTest)
+      - 'app/Services/AppLojas/RegistrarVendaRapida.php'
+      - 'app/Domain/Devolucao/Services/FinanceiroDaDevolucao.php'
       - 'app/Services/Sells/**'
       - 'app/Http/Controllers/SellIcmsStController.php'  # US-SELL-078 ST na venda
       - 'app/Http/Controllers/SellComissaoPorRegraController.php'  # US-COMM-015
@@ -240,20 +255,6 @@ jobs:
     name: PHP / Pest (Sells · MySQL)
     runs-on: ubuntu-latest
 
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
-
     steps:
       - uses: actions/checkout@v4
 
@@ -263,6 +264,17 @@ jobs:
         with:
           filters: |
             sells:
+              - 'Modules/OficinaAuto/**'  # jornadas por ramo (UC-OBD-13..16, UC-VREM-09..12, UC-CVJOR-01..05)
+              - 'Modules/Vestuario/**'
+              - 'Modules/ComunicacaoVisual/**'
+              - 'Modules/Connector/Http/Controllers/Api/**'  # UC-VEXC/UC-VAPI/UC-FUNI-30 (QaVendasCasosTest)
+              - 'Modules/Financeiro/Observers/TransactionObserver.php'
+              - 'app/Contracts/Fiscal/NotaDaVenda.php'
+              - 'app/Http/Controllers/TransactionPaymentController.php'
+              - 'app/TransactionPayment.php'
+              - 'app/Utils/ModuleUtil.php'
+              - 'app/Services/AppLojas/RegistrarVendaRapida.php'
+              - 'app/Domain/Devolucao/Services/FinanceiroDaDevolucao.php'
               - 'tests/Feature/Sells/**'
               - 'tests/fixtures/sells-v3/**'  # fixture da prova dupla da V3 (UC-V380)
               - 'tests/Feature/Calculo/CalculoValorSellsTest.php'  # UC-S02 dente de cálculo
@@ -303,6 +315,7 @@ jobs:
               - 'app/Http/Controllers/SellCommissionSplitController.php'
               - 'app/Http/Controllers/ComissaoPorClienteController.php'
               - 'app/Services/Sells/ComissaoPorCliente.php'
+              - 'app/Services/Sells/ListaDoPos.php'  # filtros, colunas e rodapé da Lista do POS (UC-POS-09..13)
               - 'app/Concerns/CongelaComissaoDoCliente.php'
               - 'database/migrations/2026_10_29_200000_add_comissao_por_cliente_columns.php'
               - 'app/Http/Controllers/SellPosController.php'
@@ -636,6 +649,8 @@ jobs:
         # /financeiro/unificado/{id}/baixar) marca a venda paid/partial no núcleo sem criar transaction_payments;
         # recalcular no núcleo não desfaz nem infla o título; estorno volta a due; tenant 98 × 2º business; o pago
         # no caixa não conta duas vezes. NASCE SEM RUN: vermelho aqui é este arquivo.
+        # 2026-12-25 — + PagoNoFinanceiroEmTodasAsTelasContratoTest (UC-SH-21): seis contas de venda, compra e despesa dão a
+        # mesma falta em saldo, extrato, ficha, relatórios, listas antigas, compras e painel. NASCE SEM RUN.
         # 2026-12-13 — num_uf: número nativo passa como veio (UC-V423); o passo 2b da GraficaVirtualJornadaTest vira
         # obrigatório e confere 1,125 m², 12,345 e 3,333% gravados como digitados.
         # 2026-12-14 — + CasasDecimaisPorEmpresaTest (UC-V425): casas da quantidade e do unitário por empresa na V3 e na
@@ -666,20 +681,33 @@ jobs:
             --log-junit test-results/pest-sells-junit.xml \
             tests/Feature/Sells/SellsShowContratoTest.php             tests/Feature/Sells/SellsPrazoEntregaContratoTest.php \
             tests/Feature/Sells/PesquisaSatisfacaoEntregaContratoTest.php \
+            tests/Feature/Sells/VendaAbertaDiretoContratoTest.php \
             tests/Feature/Sells/SmokeDailyClientesVivosTest.php \
             tests/Feature/Sells/OrcamentoCustoPrevistoContratoTest.php \
             tests/Feature/Sells/SellsShowCustoOrcamentoContratoTest.php \
+            tests/Feature/Sells/PrazoDaVendaNaListaTest.php \
             tests/Feature/Sells/SellsShowMargemCustoMedioContratoTest.php \
             tests/Feature/Sells/SellsShowEntregaContratoTest.php \
+            tests/Feature/Sells/EmpresaNoPapelContratoTest.php \
             tests/Feature/Sells/SellsMargemMinimaContratoTest.php \
             tests/Feature/Sells/SellsEmitirCobrancaSaldoContratoTest.php \
             tests/Feature/Sells/SellsEditV3BaseTest.php \
             tests/Feature/Sells/SellsEditContratoTest.php \
+            tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php \
             tests/Feature/Sells/SellsTravaAposNotaContratoTest.php \
             tests/Feature/Sells/SellsItemDaJanaContratoTest.php \
             tests/Feature/Sells/SellsFaturarReceberContratoTest.php \
             tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php \
+            tests/Feature/Sells/PagoNoFinanceiroEmTodasAsTelasContratoTest.php \
+            tests/Feature/Sells/PagamentoPeloLinkContratoTest.php \
+            tests/Feature/Sells/LinkDePagamentoJuntoTest.php \
             tests/Feature/Sells/GraficaVirtualJornadaTest.php \
+            tests/Feature/Sells/QaVendasCasosTest.php \
+            tests/Feature/Sells/TurnoDoCaixaTest.php \
+            tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php \
+            tests/Feature/Sells/JornadaLojaDeRoupaTest.php \
+            tests/Feature/Sells/JornadaOficinaTest.php \
+            tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php \
             tests/Feature/Sells/OrcamentoPorM2JornadaTest.php \
             tests/Feature/Sells/CasasDecimaisPorEmpresaTest.php \
             tests/Feature/Sells/SellsIndexTenantContratoTest.php \
@@ -712,6 +740,7 @@ jobs:
             tests/Feature/Sells/AppFinanceiroNovoLancamentoApiContratoTest.php \
             tests/Feature/Sells/AppFinanceiroLancamentoAcoesApiContratoTest.php \
             tests/Feature/Sells/AppFinanceiroHojeApiContratoTest.php \
+            tests/Feature/Sells/AppFinanceiroPerfisContratoTest.php \
             tests/Feature/Sells/AppFiscalApiContratoTest.php \
             tests/Feature/Sells/AppRelatoriosApiContratoTest.php \
             tests/Feature/Sells/AppRelatoriosLucroComissaoContratoTest.php \

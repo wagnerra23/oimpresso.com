@@ -86,10 +86,10 @@ on:
       - 'Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx'
       - 'Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CelularNaConferencia.tsx'
       - 'tests/js/forja-conferencia-celular.test.tsx'
+      - 'tests/js/forja-desenvolvimento.test.tsx'
+      - 'Modules/Forja/Resources/js/Pages/**'
       # Sob teste — um topo só no hub da Forja e no motor (UC-FORJA-21, UC-MOTOR-508). O spec
       # rodava em lane nenhuma (auditoria Forja 2026-12-22, a3): verde por não execução (LC-13).
-      - 'Modules/Forja/Resources/js/Pages/Forja/Motor/**'
-      - 'Modules/Forja/Resources/js/Pages/team-mcp/Forja/_components/ForjaHub.tsx'
       - 'tests/js/forja-um-topo-so.test.tsx'
       - '.github/workflows/forja-jsdom-gate.yml'
   push:
@@ -107,8 +107,8 @@ on:
       - 'Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx'
       - 'Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CelularNaConferencia.tsx'
       - 'tests/js/forja-conferencia-celular.test.tsx'
-      - 'Modules/Forja/Resources/js/Pages/Forja/Motor/**'
-      - 'Modules/Forja/Resources/js/Pages/team-mcp/Forja/_components/ForjaHub.tsx'
+      - 'tests/js/forja-desenvolvimento.test.tsx'
+      - 'Modules/Forja/Resources/js/Pages/**'
       - 'tests/js/forja-um-topo-so.test.tsx'
 
 concurrency:
@@ -141,6 +141,7 @@ jobs:
             tests/js/forja-scorecard-semaforo.test.tsx \
             tests/js/forja-conferencia-celular.test.tsx \
             tests/js/forja-um-topo-so.test.tsx \
+            tests/js/forja-desenvolvimento.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-forja-jsdom-junit.xml

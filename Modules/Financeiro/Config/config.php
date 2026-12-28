@@ -64,4 +64,15 @@ return [
      * env(): é a data da decisão, não uma chave de ambiente.
      */
     'devolucao_a_pagar_desde' => '2026-12-10',
+
+    /**
+     * Conferência diária do dinheiro (baixas × títulos × vendas × caixa), só leitura. O aviso vai para
+     * o sino da equipe da plataforma e `mcp_alertas_eventos` (sem empresa dona), nunca para o cliente.
+     * Ligada em 2026-12-24 [W]. Para desligar: FINANCEIRO_CONFERENCIA_DIARIA_ENABLED=false no `.env`.
+     * `dias` = janela do que mudou.
+     */
+    'conferencia_diaria' => [
+        'enabled' => env('FINANCEIRO_CONFERENCIA_DIARIA_ENABLED', true), // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
+        'dias' => 2,
+    ],
 ];

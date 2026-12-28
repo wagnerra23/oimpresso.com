@@ -19,10 +19,41 @@
 - **Redirect on success:** `/oficina-auto/veiculos/{id}`
 
 ### ServiceOrders/Create.tsx
-- **Props:** `vehicles: Vehicle[]` (dropdown), `statuses: Record<string, string>`
-- **Form fields obrigatórios:** vehicle_id, status (default 'aberta')
-- **Opcionais:** transaction_id, mileage_at_service, entered_at (default now), expected_completion, notes
-- **Submit:** POST `/oficina-auto/ordens-servico`
+Forma: `OsFormulario` em `prototipo-ui/cowork/Wagner/oficina-forms.jsx`, aprovada por [W] em 2026-12-22.
+Contrato: `Create.charter.md` e `Create.casos.md` (UC-OCR-01 a 19, UC-OAG-04 e 05).
+
+| Peça | Onde |
+|---|---|
+| Listas, último km e OS aberta | `Modules/OficinaAuto/Services/FormularioDaOs.php` (só leitura, por empresa) |
+| Partes da tela, comuns à edição | `ServiceOrders/_components/formulario/*` + `EntryCheckinFields` + `CampoCliente` |
+| Adiadas (`Inertia::defer`) | `historico` (último km, OS aberta) e `opcoes` (mecânicos, boxes) |
+| Obrigatórios | veículo (tela e servidor) e relato (só na tela: a OS da venda e do app nasce sem) |
+| Submit | POST `/oficina-auto/ordens-servico` |
+| Testes | `FormularioDaOsTest` · `tests/js/oficina-os-formulario.test.tsx` · `tests/js/oficina-os-create-ux.test.tsx` |
+
+#### O que saiu em 2026-12-24 e o que ficou no lugar
+
+| Antes (gaveta de 720px) | Agora |
+|---|---|
+| Gaveta sobre tela vazia, fechar no X ou fora | Página no módulo, com as abas; Cancelar vai ao Pátio, ou à Agenda se veio dela |
+| Lista suspensa de veículos por placa ou tipo | Busca por placa, segunda placa, modelo ou cliente; escolhido vira cartão |
+| Links "Cadastrar veículo" (abaixo do campo e na busca vazia) | Um botão "Cadastrar veículo novo", mesma gaveta |
+| Tipo de OS no topo | Último grupo, "Dados da OS", com o mesmo padrão |
+| "Defeito / Observações", opcional | "Relato", obrigatório na tela, com atalhos |
+| Combustível em % livre (régua) | Reserva, 1/4, 1/2, 3/4, Cheio, gravados como 10, 25, 50, 75 e 100 |
+| Avarias só escritas à mão | Cinco comuns por toque + "Outra avaria" escrita |
+| Mecânico e box só depois, no Pátio e na OS | Também na abertura, opcionais |
+| Cliente sempre em branco | Vem com o dono do veículo; pode trocar |
+| Botão "Criar OS" | "Abrir OS" |
+
+Ficaram iguais: `?vehicle=`, `?agendamento=`, data de entrada, prazo com hora, avisos da empresa que ligou
+funções, confirmação de km, resumo de erros, Ctrl+Enter e a pergunta antes de descartar.
+
+#### Diferenças em relação ao protótipo
+
+- **"Urgente, passa à frente na fila"** não entrou: não há coluna nem regra na fila.
+- **Km da última visita** aparece como dica e não preenche o campo.
+- **A mais que o protótipo:** cliente, tipo de OS, data de entrada, segunda placa e "Outra avaria", que já existiam.
 
 ## Não-goals V0
 

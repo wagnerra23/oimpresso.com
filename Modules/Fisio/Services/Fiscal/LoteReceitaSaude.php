@@ -65,6 +65,11 @@ final class LoteReceitaSaude
                 ->whereColumn('r.payment_id', 'tp.id')->where('r.business_id', $businessId))
             ->orderBy('tp.paid_on')->orderBy('tp.id')
             ->get(['tp.id', 'tp.amount', 'tp.paid_on', 'c.cpf_cnpj']);
+        // O recebido na tela do Financeiro também gera recibo; o já marcado não volta ao lote.
+        $financeiro = app(RecebidosPeloFinanceiro::class);
+        $baixas = $financeiro->doDia($businessId, $dia);
+        $marcadas = $financeiro->marcas($businessId, array_map(fn ($b) => (int) $b->id, $baixas));
+        $linhas = $linhas->concat(array_filter($baixas, fn ($b) => ! $marcadas->has((int) $b->id)));
 
         $saida = [];
         foreach ($linhas as $l) {
@@ -72,7 +77,7 @@ final class LoteReceitaSaude
             if (strlen($cpf) !== 11) {
                 continue; // "falta CPF do pagador" (UC-FFI-02): não vai ao lote.
             }
-            $saida[] = ['payment_id' => (int) $l->id, 'paid_on' => (string) $l->paid_on, 'valor' => (string) $l->amount, 'cpf' => $cpf];
+            $saida[] = ['payment_id' => isset($l->patient_id) ? null : (int) $l->id, 'paid_on' => (string) $l->paid_on, 'valor' => (string) $l->amount, 'cpf' => $cpf];
         }
 
         return $saida;

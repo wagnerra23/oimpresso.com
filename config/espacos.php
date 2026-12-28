@@ -104,6 +104,9 @@ return [
             ['rotulo' => 'Pacientes', 'href' => '/clinica/pacientes', 'icone' => 'Users', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.pacientes.ver']],
             ['rotulo' => 'Agenda', 'href' => '/clinica/consultas', 'icone' => 'CalendarDays', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.agenda']],
             ['rotulo' => 'Equipe', 'href' => '/clinica/equipe', 'icone' => 'UsersRound', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.equipe']],
+            ['rotulo' => 'Gestão', 'href' => '/clinica/gestao', 'icone' => 'ChartColumn', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.gestao', 'clinica.equipe']],
+            // Só o administrador tem Segurança no menu do sistema; é ele que prova o item aqui.
+            ['rotulo' => 'Segurança', 'href' => '/seguranca', 'icone' => 'ShieldCheck', 'prefixos' => ['/seguranca']],
         ],
         'abas_de' => [],
         'fora' => $foraDoErp,

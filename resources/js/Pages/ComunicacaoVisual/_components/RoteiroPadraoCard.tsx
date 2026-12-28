@@ -2,6 +2,7 @@
 // Toda OS que nasce do orçamento recebe as etapas deste roteiro e entra no quadro do PCP.
 // Fala com GET/PUT /comunicacao-visual/api/roteiro-padrao (só quem cuida do catálogo).
 import { useEffect, useState } from 'react';
+import { Link } from '@inertiajs/react';
 import { Route } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -19,9 +20,10 @@ interface Roteiro {
 
 const NENHUM = '__nenhum__';
 
-async function api(method: 'GET' | 'PUT', body?: unknown): Promise<{ roteiro_id: number | null; roteiros?: Roteiro[] }> {
+interface Resposta { roteiro_id: number | null; roteiros?: Roteiro[]; veiculo_roteiro_id?: number | null }
+async function api(method: 'GET' | 'PUT' | 'POST', body?: unknown, caminho = ''): Promise<Resposta> {
   const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
-  const res = await fetch('/comunicacao-visual/api/roteiro-padrao', {
+  const res = await fetch(`/comunicacao-visual/api/roteiro-padrao${caminho}`, {
     method,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -38,6 +40,8 @@ export function RoteiroPadraoCard() {
   const [atual, setAtual] = useState<string>(NENHUM);
   const [escolhido, setEscolhido] = useState<string>(NENHUM);
   const [salvando, setSalvando] = useState(false);
+  /** undefined = envelopamento desligado nesta empresa. */
+  const [veiculo, setVeiculo] = useState<string | undefined>(undefined);
   const [msg, setMsg] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
 
   useEffect(() => {
@@ -45,6 +49,7 @@ export function RoteiroPadraoCard() {
       .then((r) => {
         const v = r.roteiro_id ? String(r.roteiro_id) : NENHUM;
         setRoteiros(r.roteiros ?? []);
+        lerVeiculo(r);
         setAtual(v);
         setEscolhido(v);
       })
@@ -53,6 +58,23 @@ export function RoteiroPadraoCard() {
         setMsg({ tipo: 'erro', texto: e.message });
       });
   }, []);
+
+  function lerVeiculo(r: Resposta) {
+    if (r.veiculo_roteiro_id !== undefined) setVeiculo(r.veiculo_roteiro_id ? String(r.veiculo_roteiro_id) : NENHUM);
+    if (r.roteiros) setRoteiros(r.roteiros);
+  }
+  async function salvarVeiculo(f: () => Promise<Resposta>) {
+    setSalvando(true);
+    setMsg(null);
+    try {
+      lerVeiculo(await f());
+      setMsg({ tipo: 'ok', texto: 'Quando o veículo chega, a OS passa a ter as etapas dele.' });
+    } catch (e) {
+      setMsg({ tipo: 'erro', texto: e instanceof Error ? e.message : 'Falha inesperada ao salvar.' });
+    } finally {
+      setSalvando(false);
+    }
+  }
 
   async function salvar() {
     setSalvando(true);
@@ -90,7 +112,8 @@ export function RoteiroPadraoCard() {
           <p className="text-sm text-muted-foreground">Carregando roteiros…</p>
         ) : roteiros.length === 0 && !msg ? (
           <p className="text-sm text-muted-foreground">
-            Nenhum roteiro ativo. Cadastre um na tela de Roteiros da produção.
+            Nenhum roteiro ativo.{' '}
+            <Link href="/producao/roteiros" className="text-primary underline-offset-2 hover:underline">Cadastre um em Roteiros da produção</Link>.
           </p>
         ) : (
           <Stack gap={2} className="sm:flex-row sm:items-end">
@@ -113,6 +136,19 @@ export function RoteiroPadraoCard() {
             <Button type="button" onClick={salvar} disabled={salvando || escolhido === atual}>
               {salvando ? 'Salvando…' : 'Salvar roteiro'}
             </Button>
+          </Stack>
+        )}
+        {veiculo !== undefined && roteiros !== null && (
+          <Stack gap={2} data-contract="roteiro-do-veiculo">
+            <Label htmlFor="roteiro-veiculo">Roteiro do envelopamento de veículo</Label>
+            <Select value={veiculo} disabled={salvando} onValueChange={(v) => void salvarVeiculo(() => api('PUT', { veiculo_roteiro_id: v === NENHUM ? null : Number(v) }))}>
+              <SelectTrigger id="roteiro-veiculo"><SelectValue placeholder="Escolha um roteiro" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NENHUM}>O mesmo das outras OS</SelectItem>
+                {roteiros.map((r) => <SafeSelectItem key={r.id} value={String(r.id)}>{r.nome} · {r.familia}</SafeSelectItem>)}
+              </SelectContent>
+            </Select>
+            {veiculo === NENHUM && <div><Button type="button" size="sm" variant="outline" disabled={salvando} onClick={() => void salvarVeiculo(() => api('POST', {}, '/envelopamento'))}>Criar com limpar, desmontar, aplicar, montar e conferir</Button></div>}
           </Stack>
         )}
         {msg && (

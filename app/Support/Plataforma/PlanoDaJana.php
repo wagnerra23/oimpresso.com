@@ -57,7 +57,7 @@ class PlanoDaJana
             // docblock na origem é o certo, mas é arquivo de outro módulo com N
             // consumidores: vai como achado do PR, não carona neste fix.
             /** @var \Modules\Superadmin\Entities\Subscription|null $assinatura */
-            $assinatura = \Modules\Superadmin\Entities\Subscription::active_subscription($businessId);
+            $assinatura = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($businessId);
 
             // `instanceof` e não `empty()`: com o tipo corrigido acima, o `empty()` de
             // um objeto é sempre falso e o PHPStan reprova a checagem como morta.
@@ -72,7 +72,8 @@ class PlanoDaJana
             // comportamento documentado dele.
             $detalhes = $assinatura->package_details;
 
-            return ! empty($detalhes['jana_pro_module']);
+            // Além do que veio no plano, o adicional pedido pela empresa e ligado pela plataforma (UC-PRO-08).
+            return ! empty($detalhes['jana_pro_module']) || app(\App\Services\Acesso\AdicionaisDoPlano::class)->ativo($businessId, \App\Services\Acesso\AdicionaisDoPlano::JANA_PRO);
         } catch (\Throwable $e) {
             return false;
         }

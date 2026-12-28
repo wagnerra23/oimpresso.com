@@ -6,6 +6,8 @@ namespace Modules\Marketplaces\Services;
 
 use App\Business;
 use App\BusinessLocation;
+use App\Services\Loja\RegrasDaLoja;
+use App\Services\Loja\SaldoDoCanal;
 use App\Utils\ContactUtil;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
@@ -221,6 +223,11 @@ class PedidoParaVenda
                 $id = $anuncio->variation_id;
                 if (! $id) {
                     $ids = Variation::query()->where('product_id', $anuncio->product_id)->orderBy('id')->limit(2)->pluck('id');
+                    if ($ids->count() > 1 && $sku !== '' && app(RegrasDaLoja::class)->ligada($businessId, SaldoDoCanal::CHAVE_ML)) {
+                        // UC-VLOJ-438: anúncio com tamanhos: o SKU do pedido diz qual, só entre os deste produto. Desligada, recusa como antes.
+                        $doSku = Variation::query()->where('product_id', $anuncio->product_id)->where('sub_sku', $sku)->limit(2)->pluck('id');
+                        $ids = $doSku->count() === 1 ? $doSku : $ids;
+                    }
                     if ($ids->count() > 1) {
                         return "anúncio {$itemId} está ligado a um produto com mais de uma variação: escolha a variação no anúncio";
                     }

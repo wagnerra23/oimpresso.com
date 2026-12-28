@@ -385,6 +385,7 @@ class RecipeController extends Controller
                 $recipe->ingredients_cost = $this->recipeBomService->custoDosIngredientes($recipe);
                 $recipe->final_price = $this->recipeBomService->calculateCost($recipe);
                 $recipe->save();
+                app(\Modules\Manufacturing\Services\VersaoDaReceita::class)->guardar((int) $business_id, (int) $recipe->id); // US-ESTOQUE-010
             }
             DB::commit();
 

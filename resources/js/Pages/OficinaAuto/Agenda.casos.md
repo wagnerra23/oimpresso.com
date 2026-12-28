@@ -5,7 +5,7 @@ irmaos: Agenda.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 related_us: [US-OFICINA-049]
 related_cu: [CU-OFI-20, CU-OFI-15]
 ---
@@ -18,7 +18,7 @@ related_cu: [CU-OFI-20, CU-OFI-15]
 
 ## UC-OAG-01 · Ver quem chega em cada dia
 - **Persona:** balcão da oficina, começando o dia.
-- **Aceite:** Dado entradas marcadas · Então cada dia diz quantos veículos tem e a lista vem por hora · E o que já virou OS ou foi cancelado não aparece · E quem não veio fica em "Não vieram", com o dia, por 30 dias.
+- **Aceite:** Dado entradas marcadas · Então cada dia diz quantos veículos tem e a lista vem por hora · E o que já virou OS ou foi cancelado não aparece · E quem não veio fica em "Não vieram", com o dia, por 30 dias. · E carro com placa e sem marca nem modelo aparece como "Veículo", nunca como "Sem veículo".
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/AgendaDaOficinaTest.php` + `tests/js/oficina-agenda.test.tsx` + `tests/Browser/OficinaAuto/OficinaAutoTelasBrowserTest.php`
 - **Status: 🧪**
 
@@ -55,4 +55,9 @@ related_cu: [CU-OFI-20, CU-OFI-15]
 ## UC-OAG-08 · Agenda cheia abre no mesmo tempo
 - **Aceite:** Dado mais entradas · Então o número de consultas ao banco é o mesmo.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/AgendaDaOficinaTest.php`
+- **Status: 🧪**
+
+## UC-OAG-09 · Box, mecânico, remarcar e falta (função `equipe`)
+- **Aceite:** Dado a função ligada · Então cada entrada mostra box e mecânico, e dá para reservar, remarcar e registrar que não veio · E dois carros não ficam no mesmo box ou mecânico na mesma hora · Dado a função desligada · Então a agenda é a de antes.
+- **Teste:** `tests/js/oficina-agenda.test.tsx` + `Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php`
 - **Status: 🧪**

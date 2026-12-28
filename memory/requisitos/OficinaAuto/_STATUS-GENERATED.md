@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 52 |
-| CU no SDD | 19 |
-| Telas (.tsx) | 9 |
-| Telas com `casos.md` | 10 |
-| UC declarados | 106 |
-| UC com teste que os cita | 106 |
+| US no SPEC | 55 |
+| CU no SDD | 20 |
+| Telas (.tsx) | 16 |
+| Telas com `casos.md` | 17 |
+| UC declarados | 188 |
+| UC com teste que os cita | 188 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -29,8 +29,8 @@ authority: generated
 |---|---|
 | `CU-OFI-14` sem UC | caso de uso que o exercite — Ver o pátio num relance |
 | `CU-OFI-17` sem UC | caso de uso que o exercite — Painel fiscal da OS |
+| `CU-OFI-20` sem UC | caso de uso que o exercite — Marcar a entrada e receber o veículo |
 | `US-OFICINA-042` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Painel fiscal NF-e/NFS-e na OS |
-| `US-OFICINA-027` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Itens da OS (peça, mão de obra, serviço) + box e responsável |
 | `US-OFICINA-037` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Imprimir OS em A4 (laudo/nota de balcão) |
 
 ### Backlog — NÃO é lacuna
@@ -85,7 +85,19 @@ authority: generated
 | UC-07 | ServiceOrders/Board | 🧪 aguarda veredito da lane |
 | UC-09 | ServiceOrders/Board | 🧪 aguarda veredito da lane |
 | UC-11 | ServiceOrders/Board | 🧪 aguarda veredito da lane |
+| UC-12 | ServiceOrders/Board | 🧪 aguarda veredito da lane |
 | UC-FLX-22 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
+| UC-OAC-01 | AcompanhamentoPublico | 🧪 aguarda veredito da lane |
+| UC-OAC-02 | AcompanhamentoPublico | 🧪 aguarda veredito da lane |
+| UC-OAG-01 | Agenda | 🧪 aguarda veredito da lane |
+| UC-OAG-02 | Agenda | 🧪 aguarda veredito da lane |
+| UC-OAG-03 | Agenda | 🧪 aguarda veredito da lane |
+| UC-OAG-04 | Agenda | 🧪 aguarda veredito da lane |
+| UC-OAG-05 | Agenda | 🧪 aguarda veredito da lane |
+| UC-OAG-06 | Agenda | 🧪 aguarda veredito da lane |
+| UC-OAG-07 | Agenda | 🧪 aguarda veredito da lane |
+| UC-OAG-08 | Agenda | 🧪 aguarda veredito da lane |
+| UC-OAG-09 | Agenda | 🧪 aguarda veredito da lane |
 | UC-OAP-01 | AprovacaoPublica | 🧪 aguarda veredito da lane |
 | UC-OAP-02 | AprovacaoPublica | 🧪 aguarda veredito da lane |
 | UC-OAP-03 | AprovacaoPublica | 🧪 aguarda veredito da lane |
@@ -99,6 +111,20 @@ authority: generated
 | UC-OAP-11 | AprovacaoPublica | 🧪 aguarda veredito da lane |
 | UC-OAP-12 | AprovacaoPublica | 🧪 aguarda veredito da lane |
 | UC-OAP-13 | AprovacaoPublica | 🧪 aguarda veredito da lane |
+| UC-OAP-14 | AprovacaoPublica | 🧪 aguarda veredito da lane |
+| UC-OAS-01 | Aprovacoes | 🧪 aguarda veredito da lane |
+| UC-OAS-02 | Aprovacoes | 🧪 aguarda veredito da lane |
+| UC-OAS-03 | Aprovacoes | 🧪 aguarda veredito da lane |
+| UC-OAS-04 | Aprovacoes | 🧪 aguarda veredito da lane |
+| UC-OAS-05 | Aprovacoes | 🧪 aguarda veredito da lane |
+| UC-OAS-06 | Aprovacoes | 🧪 aguarda veredito da lane |
+| UC-OAS-07 | Aprovacoes | 🧪 aguarda veredito da lane |
+| UC-OAS-08 | Aprovacoes | 🧪 aguarda veredito da lane |
+| UC-OBD-13 | ServiceOrders/Board | 🧪 aguarda veredito da lane |
+| UC-OBD-14 | ServiceOrders/Board | 🧪 aguarda veredito da lane |
+| UC-OBD-15 | ServiceOrders/Board | 🧪 aguarda veredito da lane |
+| UC-OBD-16 | ServiceOrders/Board | 🧪 aguarda veredito da lane |
+| UC-OBD-17 | ServiceOrders/Board | 🧪 aguarda veredito da lane |
 | UC-OCR-01 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
 | UC-OCR-02 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
 | UC-OCR-03 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
@@ -108,6 +134,16 @@ authority: generated
 | UC-OCR-07 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
 | UC-OCR-08 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
 | UC-OCR-09 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
+| UC-OCR-10 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
+| UC-OCR-11 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
+| UC-OCR-12 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
+| UC-OCR-13 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
+| UC-OCR-14 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
+| UC-OCR-15 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
+| UC-OCR-16 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
+| UC-OCR-17 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
+| UC-OCR-18 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
+| UC-OCR-19 | ServiceOrders/Create | 🧪 aguarda veredito da lane |
 | UC-OED-01 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
 | UC-OED-02 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
 | UC-OED-03 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
@@ -127,9 +163,41 @@ authority: generated
 | UC-OED-18 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
 | UC-OED-19 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
 | UC-OED-20 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
+| UC-OED-21 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
+| UC-OED-22 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
+| UC-OED-23 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
+| UC-OED-24 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
+| UC-OED-25 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
+| UC-OED-26 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
+| UC-OED-27 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
+| UC-OFR-01 | FrotaPublica | 🧪 aguarda veredito da lane |
+| UC-OFR-02 | FrotaPublica | 🧪 aguarda veredito da lane |
+| UC-OGE-01 | Gestao | 🧪 aguarda veredito da lane |
+| UC-OGE-02 | Gestao | 🧪 aguarda veredito da lane |
+| UC-OGE-03 | Gestao | 🧪 aguarda veredito da lane |
+| UC-OGE-04 | Gestao | 🧪 aguarda veredito da lane |
+| UC-OGE-05 | Gestao | 🧪 aguarda veredito da lane |
+| UC-OGE-06 | Gestao | 🧪 aguarda veredito da lane |
+| UC-OGE-07 | Gestao | 🧪 aguarda veredito da lane |
+| UC-OGE-08 | Gestao | 🧪 aguarda veredito da lane |
+| UC-OGE-09 | Gestao | 🧪 aguarda veredito da lane |
+| UC-OGE-10 | Gestao | 🧪 aguarda veredito da lane |
+| UC-OGE-11 | Gestao | 🧪 aguarda veredito da lane |
+| UC-OGE-12 | Gestao | 🧪 aguarda veredito da lane |
+| UC-OGE-13 | Gestao | 🧪 aguarda veredito da lane |
+| UC-OGE-14 | Gestao | 🧪 aguarda veredito da lane |
+| UC-OHP-01 | HorarioPublico | 🧪 aguarda veredito da lane |
+| UC-OHP-02 | HorarioPublico | 🧪 aguarda veredito da lane |
 | UC-OIM-01 | importer-frota-legada (blade) | 🧪 aguarda veredito da lane |
 | UC-OIM-02 | importer-frota-legada (blade) | 🧪 aguarda veredito da lane |
 | UC-OIM-03 | importer-frota-legada (blade) | 🧪 aguarda veredito da lane |
+| UC-OOS-01 | ServiceOrders/Index | 🧪 aguarda veredito da lane |
+| UC-OOS-02 | ServiceOrders/Index | 🧪 aguarda veredito da lane |
+| UC-OOS-03 | ServiceOrders/Index | 🧪 aguarda veredito da lane |
+| UC-OOS-04 | ServiceOrders/Index | 🧪 aguarda veredito da lane |
+| UC-OOS-05 | ServiceOrders/Index | 🧪 aguarda veredito da lane |
+| UC-OOS-06 | ServiceOrders/Index | 🧪 aguarda veredito da lane |
+| UC-OOS-07 | ServiceOrders/Index | 🧪 aguarda veredito da lane |
 | UC-OSH-01 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSH-02 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSH-03 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
@@ -159,6 +227,13 @@ authority: generated
 | UC-OSH-27 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSH-28 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSH-29 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
+| UC-OSH-30 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
+| UC-OSH-31 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
+| UC-OSH-32 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
+| UC-OSH-33 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
+| UC-OSH-34 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
+| UC-OSH-35 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
+| UC-OSH-36 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSPECA-01 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSPECA-02 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSPECA-03 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
@@ -175,6 +250,11 @@ authority: generated
 | UC-OVI-02 | Vehicles/Index | 🧪 aguarda veredito da lane |
 | UC-OVI-03 | Vehicles/Index | 🧪 aguarda veredito da lane |
 | UC-OVI-04 | Vehicles/Index | 🧪 aguarda veredito da lane |
+| UC-OVI-05 | Vehicles/Index | 🧪 aguarda veredito da lane |
+| UC-OVI-06 | Vehicles/Index | 🧪 aguarda veredito da lane |
+| UC-OVI-07 | Vehicles/Index | 🧪 aguarda veredito da lane |
+| UC-OVI-08 | Vehicles/Index | 🧪 aguarda veredito da lane |
+| UC-OVI-09 | Vehicles/Index | 🧪 aguarda veredito da lane |
 | UC-OVREV-01 | Vehicles/Edit | 🧪 aguarda veredito da lane |
 | UC-OVREV-02 | Vehicles/Edit | 🧪 aguarda veredito da lane |
 | UC-OVREV-03 | Vehicles/Edit | 🧪 aguarda veredito da lane |
@@ -182,6 +262,8 @@ authority: generated
 | UC-OVS-02 | Vehicles/Show | 🧪 aguarda veredito da lane |
 | UC-OVS-03 | Vehicles/Show | 🧪 aguarda veredito da lane |
 | UC-OVS-04 | Vehicles/Show | 🧪 aguarda veredito da lane |
+| UC-OVS-05 | Vehicles/Show | 🧪 aguarda veredito da lane |
+| UC-OVS-06 | Vehicles/Show | 🧪 aguarda veredito da lane |
 
 ---
 

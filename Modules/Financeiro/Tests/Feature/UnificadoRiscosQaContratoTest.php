@@ -195,6 +195,21 @@ it('UC-FUNI-23 · controle: dois recebimentos de verdade gravam duas baixas', fu
     expect((float) frqLinha($id)->valor_aberto)->toBe(20.0);
 });
 
+// ── UC-FUNI-31 · forma não informada não vira transferência ─────────────────
+
+it('UC-FUNI-31 · baixa com a forma em "Não informar" grava outro, não transferência', function (array $envio, string $gravado) {
+    $id = frqTitulo($this->biz, 'receber', 100);
+
+    // Direto na rota: o frqBaixar sempre manda pix.
+    frqComo($this, $this->user)->post("/financeiro/unificado/{$id}/baixar", $envio + ['conta_bancaria_id' => $this->conta]);
+
+    expect(DB::table('fin_titulo_baixas')->where('titulo_id', $id)->value('meio_pagamento'))->toBe($gravado);
+})->with([
+    'não informar' => [['meio_pagamento' => ''], 'outro'],
+    'baixa rápida sem o campo' => [[], 'transferencia'],
+    'pix escolhido' => [['meio_pagamento' => 'pix'], 'pix'],
+]);
+
 // ── UC-FUNI-24 · valor inválido é recusado, não corrigido ───────────────────
 
 it('UC-FUNI-24 · baixa com valor inválido é recusada e nada é gravado', function (int|string $valor) {
@@ -323,3 +338,18 @@ it('UC-FUNI-27 · quem só vê contas a receber não altera título a pagar', fu
     'baixar em lote' => ['post', 'bulk', ['action' => 'baixar'], 'status', 'quitado'],
     'conferir' => ['post', '{id}/conferir', [], 'conferido_by', 'USUARIO'],
 ]);
+
+// ── UC-FUNI-29 · baixa parcial de título de outro módulo ────────────────────
+
+it('UC-FUNI-29 · título com origem_chave (mensalidade, agrupamento, devolução) só aceita o valor inteiro', function () {
+    $id = frqTitulo($this->biz, 'receber', 200, ['origem_chave' => 'agrupamento:987655']);
+
+    frqBaixar($this, $id, ['valor_baixa' => 120])->assertRedirect()
+        ->assertSessionHas('error', 'Este lançamento veio de outro cadastro (mensalidade, agrupamento ou devolução, por exemplo) e só aceita o valor inteiro.');
+    expect(frqBaixas($id))->toBe([0, 0.0]);
+    expect((float) frqLinha($id)->valor_aberto)->toBe(200.0);
+    expect(DB::table('fin_titulos')->where('titulo_pai_id', $id)->count())->toBe(0);
+
+    frqBaixar($this, $id, ['valor_baixa' => 200])->assertRedirect();
+    expect(frqBaixas($id))->toBe([1, 200.0]);
+});

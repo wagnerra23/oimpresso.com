@@ -519,7 +519,7 @@ $jobsheet_settings['contact_custom_fields'] : [];
             }).then((confirmed) => {
                 if (confirmed) {
                     $.ajax({
-                        method: 'GET',
+                        method: 'DELETE',
                         url: url,
                         dataType: 'json',
                         success: function(result) {

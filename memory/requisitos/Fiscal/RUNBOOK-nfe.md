@@ -103,6 +103,8 @@ inexistente, não CST/CFOP).
   venda: retransmitir e, se repetir, falar com o suporte
 - **781** Emissor sem habilitação para NFC-e → contador pede a habilitação; dá para emitir NF-e no lugar pela
   venda (`/sells?open=ID`). Numa NF-e (modelo 55) o código não se aplica: retransmitir uma vez, senão suporte
+  Em SC, desde 01/02/2025, quem libera a NFC-e é a empresa do software, no SAT (aplicação de autorização de uso
+  do PAF-NFC-e, com o acesso de desenvolvedor); não é mais pedido do contador
 - **778** NCM inexistente → abrir o produto do item apontado e corrigir; retransmitir
 - **220** não entra: é recusa de cancelamento e fica no evento, não na nota
 

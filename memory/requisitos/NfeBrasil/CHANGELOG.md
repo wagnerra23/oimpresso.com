@@ -8,6 +8,130 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### O que a volta nas telas achou — 2026-12-25
+
+- **Pedido do cliente:** a função levava o número à nota, mas nenhuma tela da venda tinha onde digitar. Nova venda e Editar venda
+  ganham o campo, só com a função ligada (UC-FNFE-144).
+- **Prévia:** avisa do cliente sem CPF ou CNPJ e do estado escrito por extenso (UC-FNFE-145).
+- **Painel e SPED:** o mês fixo em maio de 2026 vira o mês contado; "Entregue" vira "Mês fechado"; saem os textos de
+  desenvolvimento das telas do Fiscal, e o aviso de sucesso não aparece mais duas vezes (UC-FNFE-146).
+- **NCM padrão** em Fiscal › Configuração mostra o mesmo que a emissão usa.
+
+### Dados da empresa na nota — 2026-12-25
+
+- **Empresa criada só no online** não emitia NF-e nem NFC-e: nenhuma tela gravava CNPJ, razão social, inscrição, endereço e cidade
+  do emitente em `business`. Nasce o quadro *Dados da empresa na nota* em Fiscal › Configuração (função `cadastro_emitente`,
+  desligada por empresa), com busca pelo CNPJ e pelo CEP. Quem recebe os dados do programa instalado só vê (UC-FCFG-30 a 35).
+- Com a função ligada, o código do regime na nota acompanha o regime da Tributação.
+- A recusa por falta desses dados diz o que preencher, em vez do nome do campo do leiaute.
+- O CNPJ não troca com nenhuma nota que não tenha sido recusada, NFS-e inclusive. O regime normal só desce para Simples quando a
+  pessoa troca o regime. Estado da loja por extenso vira a sigla, e estado diferente do CEP é recusado, nunca trocado. CNPJ que está
+  em outra empresa do sistema gera aviso.
+- Prova: `EmitenteDaEmpresaTest`, `tests/js/fiscal-dados-da-empresa.test.tsx`.
+
+### Venda do Simples e do MEI para outro estado — 2026-12-25
+
+- **NF-e para pessoa física de outro estado:** a empresa do Simples e do MEI não emitia, porque o grupo do DIFAL levava alíquota
+  0,00, que o leiaute recusa, ou porque pedia a tabela do estado. Agora a nota sai sem o grupo (R-NFE-048). O estado marcado como
+  cobrador do Simples leva o DIFAL com a interestadual do Senado.
+- **CFOP da venda para fora:** o 5102 da Configuração padrão sai como 6102 ou 6108 (a SEFAZ recusava com a rejeição 733).
+- **Item isento** (CST 40 e 41, CSOSN 103, 300 e 400) para pessoa física de outro estado sai sem o grupo do DIFAL (R-NFE-049).
+- **MEI vendendo para fora:** o 5102 sai como 6102 também para pessoa física; o 6108 é recusado (rejeição 337).
+- **Nota da cobrança recorrente** para outro estado: usa o CFOP e o DIFAL da venda; antes saía 5102 e era recusada (R-NFE-050).
+
+### Código da cidade na nota — 2026-12-25
+
+- **Código que não é do estado:** sem o código no cadastro do cliente, a nota procurava a cidade pelo nome na tabela `cidades` e
+  usava a primeira linha, sem conferir se o código era do estado. A tabela recebe linhas digitadas pelas empresas, e uma delas mandava
+  um código que não existe: a SEFAZ recusa. Agora vale a lista oficial (`resources/dados/municipios-ibge.php`), e a tabela só
+  quando o código é do estado. Mesma regra na empresa, no cliente, na NFS-e, no MDF-e, no CT-e e no pedido de marketplace.
+- Cliente de outro estado com cidade que não é de lá para antes de reservar o número, com o que corrigir. Do mesmo estado, a nota
+  sai com a cidade da empresa, como já saía, e a prévia avisa.
+- `php artisan fiscal:conferir-cidades` conta as linhas, os cadastros e as notas nessa situação, por empresa. Só lê; com `--gravar`
+  mostra, pergunta e corrige as linhas da tabela.
+- Prova: `CidadeDaNotaTest` (UC-FNFE-141 a 143).
+
+### Fiscal: SPED das notas, operações de fora e outros sistemas — 2026-12-24
+
+Tudo nasce desligado por empresa, na Configuração do Fiscal. A trava do SPED não mudou.
+
+- **SPED lido das notas** (`sped_das_notas`): cada valor sai do XML autorizado, com as compras recebidas, ST, DIFAL, IPI, a conversão de
+  unidade e o inventário de 31/12 em fevereiro. O que é do contador aparece como pendência. A chave `fiscal.sped_liberar_conferido`
+  (desligada) libera o mês em que todas as notas batem com o arquivo.
+- **SPED Contribuições do Lucro Presumido** (`sped_contribuicoes`): produto, balcão e serviço, com o PIS e a Cofins do mês. O Lucro Real
+  fica de fora, porque o crédito é decisão do contador.
+- **Simples em 2027** (`simples_2027` e `simples_por_fora`): a conta está pronta, e as funções esperam a versão nova da biblioteca da NF-e.
+- **Exportação, importação, Zona Franca e produtor rural** na nota sem venda (`operacoes`).
+- **Guia do ICMS de outro estado** (`gnre`), **nota do fornecedor contra o pedido** (`nota_com_pedido`), **aviso de mudança de regra**
+  (`mudancas_de_regra`), **notas pela API** (`api_notas`) e **aviso a outro sistema** (`aviso_nota`).
+- **MDF-e e CT-e transmitem** (`mdfe`, `cte`): numerados, assinados e conferidos no leiaute oficial, com encerramento, cancelamento, troca de
+  motorista, DAMDFE e DACTE. Só na homologação, na série 800, até `fiscal.transporte_producao` ser ligada. Entram `nfephp-org/sped-mdfe` e
+  `nfephp-org/sped-cte`, com o commit fixado no `composer.lock` (ADR 0510, emenda da 0444).
+- **CT-e do frete contratado** (`cte_do_frete`): chega da SEFAZ com as notas recebidas, dizendo se quem paga é a empresa.
+- **Diferença de ICMS na compra de outro estado** (`difal_compra`): a conta da LC 87/1996 para uso próprio e a antecipação do Simples. Só mostra.
+- **NFS-e com INSS e imposto de renda retidos** (`nfse_inss_irrf`) e **de obra** (`nfse_obra`): o número no CNO ou o endereço, e o material
+  fora da base do ISS em 7.02 e 7.05. Três colunas novas em `nfse_emissoes`; o Financeiro soma o que foi retido.
+- **NFS-e de empresa sem regime** diz que falta o regime (dizia que o certificado era inválido), e **filtro repetido na URL** não derruba
+  mais as telas do Fiscal.
+
+### Fiscal: prazo, serviço, Simples e impresso — 2026-12-24
+
+- **Prazo de cancelar do estado e do modelo** (`nfebrasil.prazo_cancelamento`): 30 minutos na NFC-e, 24 horas na NF-e, com o prazo
+  próprio de PR, RS e SP. Antes a tela mostrava 24 horas e 168 horas para todos.
+- **O PDF da NFC-e sai** no cupom de 80 mm: o serviço usava o DANFE da NF-e, que recusa o modelo 65.
+- **A consulta da venda acha a NFC-e:** o modelo era comparado como número com uma coluna `enum`, e a tela dizia "não emitida".
+- **Crédito do Simples** (CSOSN 101 e 201): percentual na Configuração padrão; com 101 e sem percentual, a nota é recusada com o caminho.
+- **MEI sai com CRT 4** (NT 2024.001). **cClassTrib** de outro CST é recusado na regra e na natureza; a saúde fiscal aponta a regra
+  do regime normal sem o código da reforma.
+- **Selo da SEFAZ no cockpit** com a situação medida do estado. **NFS-e:** cidade do serviço e alíquota do ISS retido do Simples.
+- **NFS-e do Simples** leva a classificação do IBS e da CBS pela competência (`nfse.ibscbs_simples`): 01/2027, e 03/2027 em quatro
+  subitens. A saúde fiscal avisa quem ainda não tem a classificação.
+- **Venda de OS separada em NF-e + NFS-e:** mão de obra e terceiro saem na NFS-e (iam inteiros para a mercadoria) e a peça sem cadastro fica na NF-e.
+- **Emitir NF-e em lote** na lista de vendas emite de verdade, uma por vez, com o motivo de cada recusa (a janela sorteava o resultado e não emitia nada).
+- **Nota de fornecedor:** a nota completa que chega depois do resumo grava os itens (era descartada) e o cancelamento do fornecedor aparece na linha.
+- **Prévia da NF-e na venda** mostra o XML real, montado pela emissão sem gastar número (antes a tela inventava um), e avisa nota repetida e
+  preço fora do comum. **Pacote do contador** acha os números pulados e baixa o relatório do mês com o imposto de cada nota.
+- **Nota sem venda** (`NotaDeOperacao`, função `operacoes`, desligada): remessa e retorno de conserto, demonstração, feira, industrialização e
+  consignação, entrega futura, transferência entre filiais, complemento de preço e de ICMS, e estorno fora do prazo. Só a nota, sem estoque nem financeiro.
+- **Notas de teste na SEFAZ** (função `notas_de_teste`, desligada): 16 passos na homologação, com o comando `fiscal:notas-de-teste` e o card na
+  Configuração. Série 889, ambiente fixo e conferido na conexão e no XML antes de enviar; não aparecem em lista, total nem SPED.
+- **Total com CBS e IBS** (UC-NFTR-100): a biblioteca somava os dois em `vNFTot` e `vItem` desde 01/01/2027, e a SEFAZ recusaria a NFC-e (865). Os campos só saem quando a NT 2025.002 v1.61 exige: 29/03/2027 na homologação, 26/04/2027 na produção (`nfebrasil.vnftot_desde`). Antes disso a venda precisa fechar com esse total.
+- **PIS e Cofins até 28/02/2027** (`nfebrasil.pis_cofins_ate`): de 01/03/2027 em diante o que era tributado sai com CST 08, sem valor.
+- **Preço de 2027 no simulador**, **notas contra o SPED**, **NCM fora da tabela oficial** (`fiscal:ncm-atualizar`) e **SPED de 2027** (leiaute 021).
+- **Correção da recusa pela inscrição do cliente** (`corrigir_recusa`) e **troca de NFS-e** (`substituir_nfse`), as duas desligadas por empresa.
+- **Erro de montagem com texto:** a mensagem "Erro ao montar NF-e" saía sempre vazia; agora diz o campo que faltou.
+- **Funções da nota**, desligadas por empresa (`FuncoesDoFiscal`, card em `/fiscal/config` e `fiscal:funcoes`): parcelas, observação,
+  tributos aproximados, pedido do cliente, autorizados a baixar o XML e aviso da carta de correção.
+- Prova: `FuncoesDaNotaTest`, `SimplesEReformaNaRegraTest`, `DanfeNfceEContingenciaTest`, `NfeStatusContratoTest`, `SituacaoDaSefazTest`, `NfseCidadeERetencaoTest`.
+
+### Fiscal pronto para janeiro de 2027 — 2026-12-24
+
+- **IBS e CBS de 2027:** CBS 10,4% (Resolução do Senado 61/2026 menos 0,1 ponto) e IBS 0,05% do estado + 0,05% do município,
+  em `nfebrasil.ibs_cbs_por_ano`. A base deixa de incluir ICMS, PIS, COFINS e o DIFAL com FCP (LC 214/2025, art. 12, § 2º, V) a
+  partir de 01/01/2027; as notas de 2026 seguem na base cheia (`base_cheia`). Só o regime normal e quem ligou a reforma destacam.
+- **Redução no grupo próprio** (`gRed`) com a alíquota cheia no campo principal; CST 400, 410 e 820 vão só com o código.
+- **Alíquota de um ano não vai na nota de outro:** regra ou natureza com o padrão de 2026 acompanha o ano da emissão. 2028 recusa
+  até a CBS sair. A devolução repete as partes da nota de origem.
+- **A nota diz o que a venda sabe** (`DadosDaVendaNaNota`): formas de pagamento com troco e a prazo, CPF na NFC-e, transporte e
+  volumes na NF-e, canal e intermediador no pedido de marketplace. Antes saía sempre dinheiro, sem CPF e sem frete.
+- Prova: `IbsCbsDaNota2027Test.php` e `VendaNaNotaTest.php`.
+- **A nota passa a ser conferida no leiaute em que foi montada** (UC-FNFE-126): a do regime normal, a devolução com o item de
+  origem e a nota de crédito eram montadas no PL_010 e conferidas no PL_009, que as recusava antes de chegar à SEFAZ.
+
+### Casos de uso do QA — 2026-12-24
+
+- **NFC-e com sequência própria, atrás de chave desligada** (`NFEBRASIL_NFCE_CONTADOR_PROPRIO`): série e último número em
+  `business.numero_serie_nfce`/`ultimo_numero_nfce`. Desligada, nada muda. Antes de ligar, `nfe:acertar-contador-nfce
+  --business=ID` mostra o acerto e só grava com `--aplicar`; altera numeração fiscal, então pede o sim de [W].
+- **Arquivo da nota com o modelo no nome** (`{modelo}-{serie}-{numero}.xml`); o nome antigo continua sendo lido.
+- **Cancelamento:** 155 cancela a nota; 573 (evento duplicado) é decidido pela consulta da chave.
+- **Reemissão na mesma venda** depois de cancelar só a nota, pelo botão; `EmitirNovaAposCancelamento` não clona mais a venda.
+- **Só venda fechada emite** NF-e, NFC-e ou NFS-e.
+- **Devolução e Nota de Crédito:** uma emissão por vez e consulta da tentativa sem resposta antes de sair outra.
+- **Inutilização e SPED** com o CNPJ e a UF do emitente (na série de filial, os da filial).
+- **NFS-e:** uma por venda pelo botão, competência do mês da venda, e venda com NFS-e emitida não cancela.
+- Prova: `Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php`.
+
 ### Auditoria NfeBrasil — 2026-11-10 e 2026-11-11
 
 Cinco lotes, cada item com o PR que mudou o código.

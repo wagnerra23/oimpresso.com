@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o envio ao fabricante tira mercadoria do estoque e pode gerar conta a receber; estoque, valor e isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 last_run_ci: "criado em 2026-12-09 (Devolução V3.2 onda 5, decisão do Luiz \"rma OK\"): UC-RMA-01..08. Servidor em tests/Feature/Domain/Devolucao/DevolucaoRmaOnda5Test.php (lane Domain · Pest, MySQL); tela em tests/js/devolucao-onda5-rma.test.tsx (Vitest)."
 ---
 
@@ -42,7 +42,7 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 
 ## UC-RMA-04 · Creditado: título a receber do fornecedor `[V0]` `[must]`
 - **Narrativa:** O fabricante não troca, mas dá crédito de 150,00. O atendente registra "Creditado" com o valor e o vencimento: nasce uma conta a receber do fornecedor no Financeiro. O estoque fica fora.
-- **Aceite:** Dado o RMA enviado de 2 P (estoque 20) · Quando registra "Creditado" sem valor · Então 422 e nada muda · Quando registra "Creditado" com 150,00 e vencimento daqui a 10 dias · Então o estoque segue 20, nasce 1 título a receber de 150,00 (aberto 150,00) do fornecedor F, origem manual, com "Crédito do RMA-000N (fabricante)" e o vencimento informado, e o RMA guarda o valor e o título · Resolvido não cancela (422) · Sem o módulo Financeiro, "Creditado" é recusado com a mensagem e a tela avisa.
+- **Aceite:** Dado o RMA enviado de 2 P (estoque 20) · Quando registra "Creditado" sem valor · Então 422 e nada muda · Quando registra "Creditado" com 150,00 e vencimento daqui a 10 dias · Então o estoque segue 20, nasce 1 título a receber de 150,00 (aberto 150,00) do fornecedor F, origem manual, com "Crédito do RMA-000N (fabricante)" e o vencimento informado, e o RMA guarda o valor e o título · Quando o valor é digitado com ponto (150.50) · Então vai 150,50, não 15.050 · Resolvido não cancela (422) · Sem o módulo Financeiro, "Creditado" é recusado com a mensagem e a tela avisa.
 - **Teste:** `DevolucaoRmaOnda5Test` — `UC-RMA-04`. · tela: `devolucao-onda5-rma.test.tsx` — `UC-RMA-04`.
 - **Status: 🧪**
 

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: a agenda decide quem é atendido e quando. Sessão marcada em cima de outra, falta que não bloqueia quem falta sempre, ou paciente de outra clínica na semana são erro de operação ou vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — FisioAgendaTelaTest entra na lane Verticais · MySQL; o veredito é da lane."
 related_us: [US-FISIO-014, US-FISIO-015]
 ---
@@ -28,6 +28,9 @@ related_us: [US-FISIO-014, US-FISIO-015]
 | UC-FAG-06 | mudar o status da sessão pela agenda, só nas transições do serviço | must | `FisioAgendaTelaTest` · `fisio-agenda-acoes.test.tsx` |
 | UC-FAG-07 | pôr e tirar paciente da lista de espera | should | `FisioAgendaTelaTest` |
 | UC-FAG-08 | liberar o app do paciente travado por faltas | must | `FisioAgendaTelaTest` · `fisio-agenda-acoes.test.tsx` |
+| UC-FAG-09 | escolher o paciente por busca, sem contar acento, nos diálogos do Fisio | should | `fisio-usabilidade-onda3.test.tsx` |
+| UC-FAG-10 | a hora da agenda é a da clínica, em qualquer computador | must | `fisio-relogio-da-clinica.test.tsx` |
+| UC-FAG-11 | quem chegou conta em "confirmadas" | should | `FisioAgendaTelaTest` |
 
 ---
 
@@ -61,9 +64,10 @@ related_us: [US-FISIO-014, US-FISIO-015]
 
 ## UC-FAG-06 · Mudar o status da sessão pela agenda `[T0]` · `must`
 - **Persona:** recepção durante o dia.
-- **Aceite:** Dado uma sessão aguardando · Quando quem tem `fisio.editar` clica nela na semana · Então vê só os próximos status que a regra permite (Confirmar, Chegou, Iniciar atendimento, Marcar falta); confirmar grava o status e a hora da confirmação. "Realizado" não aparece na agenda: exige a evolução assinada, feita na ficha. Transição inválida volta com o motivo; sem `fisio.editar` responde 403 e o bloco só leva à ficha.
+- **Aceite:** Dado uma sessão aguardando · Quando quem tem `fisio.editar` clica nela na semana · Então vê só os próximos status que a regra permite (Confirmar, Chegou, Iniciar atendimento, Marcar falta); confirmar grava o status e a hora da confirmação. Assinar a evolução ou a avaliação na ficha conclui a sessão junto, quando há uma só sessão daquele paciente com quem assinou, no dia, em "Chegou" ou "Em atendimento"; com duas ou nenhuma, só assina. Como reserva, em atendimento a tela oferece "Concluir sessão": o servidor usa a evolução ou a avaliação assinada no dia ou, se a assinatura ficou para outro dia, a que o mesmo profissional assinou depois, e marca "Realizado"; sem ela, recusa e diz para assinar na ficha. Um registro conclui uma sessão só, e o de um dia que tem outra sessão deles em aberto não serve para a anterior. Transição inválida volta com o motivo; sem `fisio.editar` responde 403 e o bloco só leva à ficha.
 - **Âncora:** etapa 04 §3.2 A10.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php` · `tests/js/fisio-agenda-acoes.test.tsx`
+- **Autorização:** Wagner, 2026-12-24: "Pôr o botão" (Concluir sessão na agenda) e "Sim, com os dois casos" (concluir ao assinar, com a avaliação inicial e a evolução de outro dia).
 - **Status: 🧪**
 
 ## UC-FAG-07 · Lista de espera pela agenda · `should`
@@ -79,5 +83,24 @@ related_us: [US-FISIO-014, US-FISIO-015]
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php` · `tests/js/fisio-agenda-acoes.test.tsx`
 - **Status: 🧪**
 
+## UC-FAG-09 · Achar o paciente digitando · `should`
+- **Aceite:** Em "Nova sessão" e "Pôr na lista" · Quando a pessoa digita parte do nome, em qualquer ordem e sem acento · Então só os pacientes com todas as palavras aparecem, e escolher um preenche o campo. Se a lista ainda não chegou, a tela diz "Carregando pacientes…" e oferece carregar de novo, em vez de dizer que não há paciente.
+- **Regressão que defende:** lista longa em que só dava para rolar; lista que falhou parecendo clínica sem paciente.
+- **Teste:** `tests/js/fisio-usabilidade-onda3.test.tsx`
+- **Status: 🧪**
+
+## UC-FAG-10 · A hora é a da clínica · `must`
+- **Aceite:** Dado uma sessão às 14h · Quando a agenda, o painel da Fisio ou o app do paciente abre num computador ou celular em outro fuso · Então a sessão aparece às 14h, no dia dela. O mesmo vale para a data e a hora das assinaturas, dos documentos e das respostas na ficha.
+- **Regressão que defende:** o navegador convertia a hora, e a sessão das 14h aparecia em outro horário (visto na clínica de demonstração em 2026-12-25).
+- **Teste:** `tests/js/fisio-relogio-da-clinica.test.tsx`
+- **Status: 🧪**
+
+## UC-FAG-11 · Quem chegou está confirmado · `should`
+- **Aceite:** Dado um paciente marcado que não confirmou antes · Quando a recepção marca "Chegou" (ou a sessão começa ou termina) · Então ele conta em "confirmadas" no resumo do dia. Quem só está marcado não conta.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php`
+- **Status: 🧪**
+
 ## Trilha do tempo
+- 2026-12-25 · volta na clínica de demonstração — UC-FAG-10 e UC-FAG-11, com teste escrito junto. UC-FAG-01..09 inalterados: rota, corpo e regra são os mesmos.
+- 2026-12-24 · usabilidade, onda 3 — paciente por busca (UC-FAG-09) e aviso com "Tentar de novo" quando a semana, o resumo ou a espera não carregam. UC-FAG-01..08 inalterados: rota, corpo e regra são os mesmos.
 - 2026-12-01 · US-FISIO-072 — só forma (padrão premium do protótipo): rótulo da vaga liberada "qui 10:00", números em mono tabular, "Tirar" discreto. Casos revalidados: nenhum UC muda de comportamento. O botão "Oferecer pelo WhatsApp" do protótipo não entra: a Agenda ainda não tem a oferta automática da vaga.

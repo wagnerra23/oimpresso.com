@@ -60,7 +60,17 @@ class AuthServiceProvider extends ServiceProvider
                     return true;
                 }
             } else {
+                // Tela de trabalho da equipe da plataforma: o papel de dono só vale na empresa operadora.
+                if ($ability === 'jana.cc.read.team'
+                    && (int) $user->business_id !== (int) config('constants.operator_business_id')
+                    && \App\Support\Desenvolvimento\RecursosDoDesenvolvimento::ligado('telas_so_equipe')) {
+                    return null;
+                }
                 if ($user->hasRole('Admin#'.$user->business_id)) {
+                    return true;
+                }
+                // Substituto temporário pode o que o titular pode, até a data combinada (/seguranca).
+                if ($user instanceof \App\User && app(\App\Services\Acesso\Substituicao::class)->permite($user, (string) $ability)) {
                     return true;
                 }
             }

@@ -5,7 +5,7 @@ irmaos: Empresas.charter.md (lei) · Empresas.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: fibromialgia é dado de saúde (LGPD art. 11). Cada associação na sua empresa isola o prontuário; sem papel de rede (ADR 0469), só a plataforma vincula a empresa e só ela vê os números de todas.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 related_us: [US-ASSOC-006, US-ASSOC-026]
 ---
 
@@ -90,6 +90,7 @@ related_us: [US-ASSOC-006, US-ASSOC-026]
 - **[BACKLOG]** Texto definitivo do termo de operador, depois da revisão jurídica (hoje é MINUTA que só repete as ADRs 0463 D1 e 0469).
 
 ## Trilha do tempo
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": bloco que não carrega mostra aviso com "Tentar de novo". Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
 - 2026-12-02 · [CC] nasce no lote T1 (ADR 0464), carimbada do PT-02 por `criar-tela.mjs`; UCs derivados da ADR, não do `.tsx`.
 - 2026-12-02 · [CC] rebase sobre o #11766: vínculo unificado em `empresa_id`; UC-ASSOCE-06 (um caminho só) e UC-ASSOCE-07 (dossiê sem dado de associada).
 - 2026-12-02 · [CC] lote T2 (ADR 0469, sem papel de rede): saem a adesão por código e o lado "rede"; a tela é só do superadmin. UC-ASSOCE-01/02 reescritos (código removido; Admin da associação sem acesso), 00/03/04/05 ajustados.

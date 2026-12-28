@@ -46,6 +46,28 @@ return [
         'multiplicador_credito'        => 1.0,  // pode ser 1.5 se acordo coletivo
         'multiplicador_debito'         => 1.0,
         'converter_he_em_bh_default'   => true,
+        'feriado_vira_folga'           => false, // feriado e descanso trabalhados viram folga, e não pagamento em dobro
+        'lancar_do_ponto'              => false, // o dia apurado entra sozinho no saldo
+        'vence_no_prazo'               => false, // crédito não compensado no prazo sai do saldo e vai para a folha
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Apuração do dia
+    |--------------------------------------------------------------------------
+    | `conta_nova`: a conta do dia com os consertos de 2026-12 (falta, turno da noite, dois
+    | intervalos, sábado de meio período, tolerância, 12x36). Desligada, vale a conta de antes.
+    | `automatica`: calcula o dia sozinho, a cada batida e na madrugada seguinte (que é quando a
+    | falta aparece). Nascem desligadas; cada empresa liga nas Configurações do Ponto.
+    */
+    'apuracao' => [
+        'conta_nova' => false,
+        'automatica' => false,
+    ],
+
+    // Ligada, ninguém decide o próprio ajuste de ponto e decidir pede a permissão de aprovações.
+    'aprovacao' => [
+        'por_outra_pessoa' => false,
     ],
 
     /*
@@ -94,6 +116,7 @@ return [
         'janela_correcao_minutos' => 5,   // após, só via anulação + nova marcação
         'forcar_append_only'      => true,
         'hash_algoritmo'          => 'sha256',
+        'aceita_offline'          => false, // a empresa liga; a batida vai para a fila do gestor
     ],
 
     /*

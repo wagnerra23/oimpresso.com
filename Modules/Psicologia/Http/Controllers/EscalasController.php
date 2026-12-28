@@ -58,8 +58,7 @@ class EscalasController extends Controller
             return $e;
         });
 
-        return back()->with($e->alerta ? 'warning' : 'success', $e->alerta
-            ? 'Escala gravada. Item 9 do PHQ-9 positivo: o aviso aparece só para você.'
-            : 'Escala gravada.');
+        // O aviso do item 9 fica só na tela do profissional: o flutuante pode ser visto pelo paciente ao lado.
+        return back()->with('success', 'Escala gravada.');
     }
 }

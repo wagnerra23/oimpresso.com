@@ -11,7 +11,7 @@
     {
       "id": "fiscal-sped-status",
       "copy": [
-        "Próximas Waves:"
+        "Arquivo do SPED Fiscal (EFD ICMS/IPI)"
       ]
     },
     {
@@ -60,9 +60,6 @@
     "previa-txt",
     "blocos-arquivo",
     "validacao-externa"
-  ],
-  "_pendente_w": [
-    "O callout cita \"(PR #8)\" e uma lista de Waves futuras — copy datada que apodrece. Candidata a virar texto derivado ou sair. Não incluída no contrato de propósito."
   ],
   "_nota_previa": "Goal 3 decidido por [W] em 2026-09-04. A âncora `previa-txt` foi instrumentada, mas com semântica DIFERENTE da do protótipo: lá a prévia encena o arquivo do operador; aqui ela mostra linhas de um arquivo de REFERÊNCIA real (o golden), e a copy travada acima obriga a tela a dizer que não é a competência dele. `previaTxt` continua `null` — a ausência do arquivo do usuário segue declarada, e as duas coisas convivem sem se confundir."
 }

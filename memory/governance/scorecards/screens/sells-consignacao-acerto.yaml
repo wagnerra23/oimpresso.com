@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Sells/Consignacao/Acerto
+path: resources/js/Pages/Sells/Consignacao/Acerto.tsx
+archetype: form
+persona: larissa
+nota: 73
+nivel: "Advanced"
+baseline_anterior: 73   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Acerto com conta ao vivo, conferência em frase e o efeito no financeiro dito antes. O maior botão da tela cria venda e título sem confirmação, e a tabela não cabe no monitor de 1280."
+dimensoes: { density: 76, discoverability: 78, speed_to_task: 80, error_recovery: 62, cognitive_load: 70, aesthetic_usability: 74, affordance: 70, brand_confidence: 66, mobile_fit: 52, a11y_wcag: 76, i18n_ptbr: 78, performance_perceived: 72, information_hierarchy: 78, microcopy: 82, internal_consistency: 72, preflight_conformance: 78 }
+evidencias:
+  density: "Acerto.tsx:228-281 oito colunas com total"
+  discoverability: "três passos numerados (Acerto.tsx:160, Acerto.tsx:218 e Acerto.tsx:287)"
+  speed_to_task: "Acerto.tsx:222-223 tudo volta e tudo vendido"
+  error_recovery: "Acerto.tsx:292 e Acerto.tsx:261 dizem o limite; Acerto.tsx:391 fecha sem confirmar; Acerto.tsx:117-125 envio sem proteção contra exceção"
+  cognitive_load: "Acerto.tsx:384-398 o mesmo total aparece três vezes na lateral"
+  aesthetic_usability: "cartões e RadioGroup do DS"
+  affordance: "Acerto.tsx:394-396 diz o que falta; Acerto.tsx:94-97 digitar em Vendeu apaga a Volta já digitada"
+  brand_confidence: "Acerto.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Acerto.tsx:228 mínimo de 760px ao lado de lateral de 340px"
+  a11y_wcag: "Acerto.tsx:255-260 rótulo por produto e aria-invalid; Acerto.tsx:387 rótulo do depósito sem ligação (Acerto.tsx:187)"
+  i18n_ptbr: "consignacao.ts lê vírgula; milhar só com ponto vira decimal"
+  performance_perceived: "conta na hora; Acerto.tsx:391 botão não muda para \"Fechando\""
+  information_hierarchy: "a cobrar em destaque (Acerto.tsx:327-331)"
+  microcopy: "Acerto.tsx:101-113 efeito no financeiro em frase completa"
+  internal_consistency: "Acerto.tsx:228 tabela à mão"
+  preflight_conformance: "charter com protótipo próprio (devolucao-v3-2.html) e casos citados por teste"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Stripe: revisar antes de cobrar"
+    fix: "Confirmação com o resumo de efeito antes de fechar (linha 391)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "planilha: só completa o que ninguém digitou"
+    fix: "Não sobrescrever a Volta já digitada (linhas 94-97); mexe em quantidade, exige dupla prova"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Mobile-fit"
+    best_of_class: "item vira cartão"
+    fix: "Cartão por item abaixo de xl (linha 228)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Performance-percebida"
+    best_of_class: "botão diz o que faz"
+    fix: "\"Fechando\" durante o envio (linhas 115-129 e 391)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

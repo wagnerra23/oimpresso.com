@@ -43,6 +43,8 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
   // R-NFE-044 · decisão [W] 2026-10-26: ao cancelar, perguntar se a venda vai junto.
   const [escopo, setEscopo] = useState<'nota' | 'venda'>('nota');
   const [textoCce, setTextoCce] = useState('');
+  // Aviso do que a carta não corrige; com ele na tela, o próximo envio confirma (função "carta" da empresa).
+  const [avisoCce, setAvisoCce] = useState('');
   const [busy, setBusy] = useState(false);
 
   // ESC stack: quando algum modal nested aberto, DrawerBase NÃO escuta ESC
@@ -72,6 +74,7 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
     setMotivo('');
     setEscopo('nota');
     setTextoCce('');
+    setAvisoCce('');
   }, [nota?.id]);
 
   const handleCancelar = () => {
@@ -99,15 +102,18 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
     setBusy(true);
     router.post(
       `/fiscal/acoes/nfe/${nota.id}/cce`,
-      { texto_correcao: textoCce },
+      avisoCce !== '' ? { texto_correcao: textoCce, ciente: true } : { texto_correcao: textoCce },
       {
         preserveScroll: true,
-        onFinish: () => {
-          setBusy(false);
+        preserveState: true,
+        onError: (erros) => setAvisoCce(erros.ciente ?? ''),
+        onSuccess: () => {
           setCceOpen(false);
           setTextoCce('');
+          setAvisoCce('');
           onClose();
         },
+        onFinish: () => setBusy(false),
       },
     );
   };
@@ -176,6 +182,7 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
             <div style={{ fontSize: 11, color: 'var(--fx-text-mute)', margin: '4px 0 14px' }}>
               {textoCce.length}/1000 · {textoCce.trim().length < 15 ? `faltam ${15 - textoCce.trim().length} letras` : 'pronto para enviar'}
             </div>
+            {avisoCce && <p role="alert" className="text-sm text-destructive mb-3">{avisoCce}</p>}
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <Button {...btnProps('ghost')} onClick={() => setCceOpen(false)} disabled={busy}>
                 Voltar

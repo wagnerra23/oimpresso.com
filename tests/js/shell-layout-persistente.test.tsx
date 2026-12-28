@@ -46,8 +46,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('UC-SHELL-13 · o menu fica montado ao trocar de tela', () => {
-  it('UC-SHELL-13 · o Fiscal tem as nove telas na lista', () => {
-    expect(TELAS.filter((t) => t.startsWith('Fiscal/'))).toHaveLength(9);
+  it('UC-SHELL-13 · o Fiscal tem as dez telas na lista', () => {
+    expect(TELAS.filter((t) => t.startsWith('Fiscal/'))).toHaveLength(10);
   });
 
   it.each(TELAS)('UC-SHELL-13 · %s declara o shell no layout, não dentro da tela', async (nome) => {

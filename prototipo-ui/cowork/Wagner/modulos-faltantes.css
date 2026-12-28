@@ -371,7 +371,7 @@
   .fj-list .fj-row, .fj-list.compact .fj-row{ height:auto; min-height:56px; flex-wrap:wrap; gap:4px 8px; padding:10px 16px; }
   .fj-list .fj-title{ order:-1; flex:1 0 100%; white-space:normal; font-size:14px; line-height:1.4; }
   .fj-list .fj-rowcheck, .fj-list .fj-row-indent, .fj-list .fj-pin, .fj-list .fj-tam, .fj-list .fj-epic-roll{ display:none; }
-  .fj-list .fj-id{ width:auto; }
+  .fj-list .fj-id{ min-width:0; }
   .fj-list .fj-row-mid{ display:flex; }
   .fj-list .fj-star{ margin-left:auto; }
   /* o botão do menu fica por cima do título no celular */

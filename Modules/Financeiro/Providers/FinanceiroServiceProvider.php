@@ -65,6 +65,10 @@ class FinanceiroServiceProvider extends ServiceProvider
         }
 
         $events->listen(CobrancaPaga::class, [OnCobrancaPagaCreateFinanceiroTitulo::class, 'handle']);
+        // US-FIN-089: cobrança cancelada que recebeu pagamento → pendência, sem baixa.
+        $events->listen(\Modules\PaymentGateway\Events\CobrancaCanceladaPaga::class, [\Modules\Financeiro\Listeners\OnCobrancaCanceladaPagaRegistraPendencia::class, 'handle']);
+        // US-FIN-103: o banco devolveu ao cliente um pagamento já baixado → pendência, sem desfazer nada sozinho.
+        $events->listen(\Modules\PaymentGateway\Events\CobrancaPagaDevolvida::class, [\Modules\Financeiro\Listeners\OnCobrancaPagaDevolvidaRegistraPendencia::class, 'handle']);
 
         // US-RB-058: fatura recorrente paga → baixa do título `recurring:{fatura}` (só existe com
         // RB_TITULO_NO_FINANCEIRO ligado). A ponte é do Financeiro (decisão b2).
@@ -76,9 +80,17 @@ class FinanceiroServiceProvider extends ServiceProvider
             $events->listen(\Modules\RecurringBilling\Events\FaturaCancelada::class, [\Modules\Financeiro\Listeners\CancelarTituloDaFaturaRecorrente::class, 'handle']);
         }
 
+        // US-RB-072: o vencimento de uma fatura em aberto mudou → o título acompanha.
+        if (class_exists(\Modules\RecurringBilling\Events\FaturaVencimentoMudou::class)) {
+            $events->listen(\Modules\RecurringBilling\Events\FaturaVencimentoMudou::class, [\Modules\Financeiro\Listeners\MudarVencimentoDoTituloRecorrente::class, 'handle']);
+        }
+
         // US-RB-060: cobrança emitida (boleto/Pix, qualquer origem) vai ao cliente — só com
         // "Enviar a cobrança ao emitir" ligado na empresa (desligado por padrão). Fila, afterCommit.
         $events->listen(CobrancaEmitida::class, [\Modules\Financeiro\Listeners\EnviarCobrancaEmitidaAoCliente::class, 'handle']);
+
+        // Boleto por arquivo: o lembrete que esperava o retorno do dia sai quando ele é lido (só com a régua ligada).
+        $events->listen(\Modules\PaymentGateway\Events\RetornoCnabAplicado::class, [\Modules\Financeiro\Listeners\RefazerReguaAposRetorno::class, 'handle']);
 
         // ADR 0183 — Ponte cash_registers → fin_titulos (multi-caixa canon)
         $events->listen(CashRegisterClosed::class, [OnCashRegisterClosedCreateFinanceiroTitulo::class, 'handle']);
@@ -91,6 +103,8 @@ class FinanceiroServiceProvider extends ServiceProvider
         // UC-V436 — plano de parcelas da Venda V3 gravado → um título por parcela. Síncrono.
         $events->listen(\App\Events\PlanoDeParcelasGravado::class, [\Modules\Financeiro\Listeners\SincronizarTitulosDoPlanoDeParcelas::class, 'handle']);
 
+        $events->listen(\Modules\PaymentGateway\Events\CobrancaPaga::class, [\Modules\Financeiro\Listeners\LancarParteDoParceiro::class, 'handle']); // US-FIN-102
+
         self::$paymentgatewayListenersRegisteredOn[$events] = true;
     }
 
@@ -102,6 +116,13 @@ class FinanceiroServiceProvider extends ServiceProvider
      */
     protected function registerObservers(): void
     {
+        \Modules\Financeiro\Services\Recursos\MesFechado::vigiar(); // US-FIN-100: a trava vem antes de quem grava
+        \Modules\Financeiro\Services\Recursos\AlcadaDePagamento::vigiar(); // US-FIN-101
+        \Modules\Financeiro\Services\Recursos\Trilha::vigiar();
+        \Modules\Financeiro\Services\Recursos\SaldoPelaBaixa::vigiar(); // US-FIN-104
+        \Modules\Financeiro\Services\RateioService::vigiar(); // US-FIN-100: a divisão acompanha o valor
+        \Modules\Financeiro\Services\Rotinas\Medicao::vigiar();
+        \Modules\Financeiro\Services\Rotinas\Negativar::vigiar(); // US-FIN-107: paga a conta, sai a negativação
         \App\Transaction::observe(\Modules\Financeiro\Observers\TransactionObserver::class);
         \App\TransactionPayment::observe(\Modules\Financeiro\Observers\TransactionPaymentObserver::class);
         // ADR 0183 — observa cash_registers pra detectar fechamento e disparar event
@@ -118,6 +139,14 @@ class FinanceiroServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+
+        // US-FIN-102 — à regra do dono (Forja) soma-se a pausa com data e a promessa que não venceu.
+        $this->app->bindIf(\App\Contracts\Financeiro\ClientesSemCobranca::class, \App\Contracts\Financeiro\Nulo\CobraTodosOsClientes::class);
+        $this->app->extend(\App\Contracts\Financeiro\ClientesSemCobranca::class, fn ($regra, $app) => new \Modules\Financeiro\Services\Recursos\ClientesPausados($regra, $app->make(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)));
+        $this->app->bind(\App\Contracts\Financeiro\ConferenciaDoCaixa::class, \Modules\Financeiro\Services\Recursos\MovimentoDoCaixa::class);
+        $this->app->bind(\App\Contracts\Financeiro\RecebimentoDeFora::class, \Modules\Financeiro\Services\Recursos\DesfazerBaixa::class);
+        $this->app->bind(\App\Contracts\Financeiro\TitulosDaPessoa::class, \Modules\Financeiro\Services\Recursos\ContasDaLoja::class);
+        $this->app->bind(\App\Contracts\Financeiro\ContasDaPessoa::class, \Modules\Financeiro\Services\Recursos\ContasReservadas::class);
 
         // US-FIN-079 — banco que paga título a pagar. Só é chamado por PagamentoBancoService,
         // atrás de FINANCEIRO_PAGAMENTO_BANCO_ENABLED e da aprovação do usuário.
@@ -149,7 +178,17 @@ class FinanceiroServiceProvider extends ServiceProvider
             \Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo::class
         );
         // Situação da cobrança na folha da OS (oficina e reparo). Só leitura.
+        $this->app->bind(\Modules\Financeiro\Contracts\CancelaTituloDaOrigem::class, \Modules\Financeiro\Services\CancelamentoDaOrigem::class);
+        $this->app->bind(\Modules\Financeiro\Contracts\RecebeTituloDaOrigem::class, \Modules\Financeiro\Services\RecebimentoDaOrigem::class);
         $this->app->bind(\App\Contracts\Financeiro\CobrancaDasVendas::class, \Modules\Financeiro\Services\CobrancaDasVendas::class);
+        // O sinal da OS aparece no dia em que entra, antes de existir venda (UC-CVSDO-14).
+        $this->app->bind(\App\Contracts\Financeiro\RecebidoAntesDaVenda::class, \Modules\Financeiro\Services\RecebidoAntesDaVenda::class);
+        // Dinheiro que vira receita sem venda: o sinal retido da reserva (UC-VLOJ-543).
+        $this->app->bind(\App\Contracts\Financeiro\ReceitaAvulsa::class, \Modules\Financeiro\Services\ReceitaAvulsa::class);
+        // Conta a receber sem venda, pela origem: os royalties do franqueado (UC-VLOJ-693).
+        $this->app->bind(\App\Contracts\Financeiro\ContaAReceberDaOrigem::class, \Modules\Financeiro\Services\ContaAReceberDaOrigem::class);
+        // Parcela do acordo recebida no balcão (UC-VLOJ-631): a mesma baixa do pagamento de venda.
+        $this->app->bind(\App\Contracts\Financeiro\RecebeParcelaDoAcordo::class, \Modules\Financeiro\Services\TituloAutoService::class);
 
         // US-FIN-071 — a Recorrência gera a fatura a tempo do lembrete antes do vencimento.
         $this->app->bind(
@@ -198,6 +237,12 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\AbaterSobraComoDescontoCommand::class,
                 // Wave 17 D9.c — Health check do módulo (governance v3 saturação 66→81).
                 \Modules\Financeiro\Console\Commands\FinanceiroHealthCommand::class,
+                // Conferência baixas × títulos × vendas × caixa (só leitura; o agendamento nasce desligado).
+                \Modules\Financeiro\Console\Commands\ConferirDinheiroCommand::class,
+                // US-FIN-099 — liga e desliga por empresa as funções novas.
+                \Modules\Financeiro\Console\Commands\RecursosDoFinanceiroCommand::class,
+                \Modules\Financeiro\Console\Commands\ConciliarSozinhoCommand::class,
+                \Modules\Financeiro\Console\Commands\AvisoDoDiaCommand::class,
                 // Backfill plano_conta_id em titulos NULL — DRE depende disso.
                 // Wagner 2026-05-20: 18.054 titulos biz=4 com plano_conta_id NULL
                 // (criados antes do schema fin_planos_conta). DRE renderiza vazia.
@@ -274,6 +319,22 @@ class FinanceiroServiceProvider extends ServiceProvider
                 ->everyFifteenMinutes()
                 ->environments(['live'])
                 ->when(fn () => (bool) config('financeiro.pagamento_banco.enabled', false))
+                ->withoutOverlapping()
+                ->onOneServer();
+
+            // US-FIN-102 — aviso da manhã no sino, só nas empresas que ligaram a função (nasce desligada).
+            $schedule->command('financeiro:aviso-do-dia')
+                ->dailyAt('07:00')
+                ->environments(['live'])
+                ->withoutOverlapping()
+                ->onOneServer();
+
+            // Conferência do dinheiro, só leitura, depois do backup das 01:30 e antes do expediente.
+            // Ligada por padrão (2026-12-24 [W]); desliga com FINANCEIRO_CONFERENCIA_DIARIA_ENABLED=false.
+            $schedule->command('financeiro:conferir-dinheiro --avisar')
+                ->dailyAt('05:40')
+                ->environments(['live'])
+                ->when(fn () => (bool) config('financeiro.conferencia_diaria.enabled', false))
                 ->withoutOverlapping()
                 ->onOneServer();
         });

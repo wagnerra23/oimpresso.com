@@ -17,6 +17,7 @@ const API = () => window.ConnectorApi || {};
 
 const VIEWS = [
   { id:"clients", label:"API clients" },
+  { id:"webhooks", label:"Webhooks" },
   { id:"docs", label:"Documentação" },
   { id:"saude", label:"Saúde" },
   { id:"modulo", label:"Módulo" },
@@ -426,6 +427,11 @@ function ModuloView({ cenario }) {
 
 // Estados que o protótipo mostra em cada aba (afordância de protótipo, não vai para a tela viva).
 const CENARIOS = {
+  webhooks: [
+    { id:"normal", label:"Com destinos" },
+    { id:"vazio", label:"Primeira vez" },
+    { id:"demo", label:"Demonstração" },
+  ],
   clients: [
     { id:"normal", label:"Com credenciais" },
     { id:"vazio", label:"Primeira vez" },
@@ -447,7 +453,7 @@ const CENARIOS = {
 };
 
 // O escopo muda por aba: a lista de clients é do negócio; saúde e instalação valem para a plataforma.
-const ESCOPO = { clients: "este negócio", saude: "todos os negócios", modulo: "todos os negócios" };
+const ESCOPO = { clients: "este negócio", webhooks: "este negócio", saude: "todos os negócios", modulo: "todos os negócios" };
 
 function ConnectorPage({ view = "clients" }) {
   const [aba, setAba] = useState(view);
@@ -462,7 +468,7 @@ function ConnectorPage({ view = "clients" }) {
   }, [toast]);
   const A = API();
   const { PageHeader } = ds();
-  const ROTA = { clients: "connector", docs: "conn-docs", saude: "conn-saude", modulo: "conn-modulo" };
+  const ROTA = { clients: "connector", webhooks: "conn-webhooks", docs: "conn-docs", saude: "conn-saude", modulo: "conn-modulo" };
   const sub = `${A.TOTAL || 0} endpoints · OAuth do Passport · 120 req/min por token`;
   const acoes = <>
     {CENARIOS[aba] && (
@@ -489,6 +495,7 @@ function ConnectorPage({ view = "clients" }) {
 
       <div className="cnx-body">
         {aba === "clients" && <ClientsView key={cenario} toast={setToast} cenario={cenario}/>}
+        {aba === "webhooks" && window.ConnectorWebhooks && <window.ConnectorWebhooks.View key={cenario} toast={setToast} cenario={cenario}/>}
         {aba === "docs" && A.DocsView && <A.DocsView/>}
         {aba === "saude" && A.SaudeView && <A.SaudeView cenario={cenario}/>}
         {aba === "modulo" && <ModuloView cenario={cenario}/>}

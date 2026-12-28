@@ -43,6 +43,11 @@ on:
       - 'tests/Feature/Calculo/FolhaCasosVerdadeFixturesTest.php'
       - 'tests/fixtures/folha-casos-verdade/**'
       - 'tests/Feature/Essentials/**'
+      - 'tests/Feature/GestaoPessoas/**'
+      - 'tests/Support/GestaoFixture.php'
+      - 'app/Services/Gestao/**'
+      - 'app/Services/Sells/RegrasDeComissao.php'
+      - 'app/Http/Controllers/Gestao/**'
       - 'app/Contracts/Tarefas/**'
       - 'app/Http/Controllers/Api/App/TarefasController.php'
       - 'resources/js/Pages/Essentials/**'
@@ -61,20 +66,6 @@ jobs:
     name: PHP / Pest (Essentials · MySQL)
     runs-on: ubuntu-latest
 
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
-
     steps:
       - uses: actions/checkout@v4
 
@@ -91,6 +82,11 @@ jobs:
               - 'tests/Feature/Calculo/FolhaCasosVerdadeFixturesTest.php'
               - 'tests/fixtures/folha-casos-verdade/**'
               - 'tests/Feature/Essentials/**'
+              - 'tests/Feature/GestaoPessoas/**'
+              - 'tests/Support/GestaoFixture.php'
+              - 'app/Services/Gestao/**'
+              - 'app/Services/Sells/RegrasDeComissao.php'
+              - 'app/Http/Controllers/Gestao/**'
               - 'app/Contracts/Tarefas/**'
               - 'app/Http/Controllers/Api/App/TarefasController.php'
               - 'resources/js/Pages/Essentials/**'
@@ -162,6 +158,7 @@ jobs:
             tests/Feature/Essentials/MessagesIndexContratoTest.php \
             tests/Feature/Essentials/RemindersIndexContratoTest.php \
             tests/Feature/Essentials/TodoIndexContratoTest.php \
+            tests/Feature/GestaoPessoas/ \
             --colors=always
 
 

@@ -114,6 +114,6 @@
       "backgroundColor",
       "color"
     ],
-    "dado": "sem dado de servidor — botão de ação (recibo client-side `printReciboTitulo(selected)`, Ver NFe → /fiscal/nfe)"
+    "dado": "sem dado de servidor — botão de ação (recibo client-side `imprimirRecibo(selected)`, Ver NFe → /fiscal/nfe)"
   }
 }

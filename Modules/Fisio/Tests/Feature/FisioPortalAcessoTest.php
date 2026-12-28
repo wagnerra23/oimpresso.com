@@ -143,6 +143,11 @@ it('UC-FPP-05 · PIN certo sem consentimento de teleatendimento → etapa consen
         ->and($props)->not->toHaveKey('hoje')
         ->and($props)->not->toHaveKey('jogo')
         ->and(json_encode($props))->not->toContain('Lombalgia');
+    // Quem não autoriza fica com o contato da clínica: só o telefone da unidade, de quem é dona do link.
+    DB::table('business_locations')->where('business_id', $this->b98)->update(['mobile' => '(48) 3000-0098', 'is_active' => 1]); // número fictício # pii-allowlist
+    DB::table('business_locations')->where('business_id', (int) $this->seededSupportClientTenant()->id)->update(['mobile' => '(48) 3000-0099', 'is_active' => 1]); // número fictício # pii-allowlist
+    expect(F::portalProps($this, $g['token'])['telefone'])->toBe('(48) 3000-0098') // # pii-allowlist
+        ->and(DB::table('fisio_consents')->where('patient_id', $this->p->id)->count())->toBe(0);
 
     // Check-in sem consentimento também é barrado no servidor.
     $this->postJson('/fisio/p/'.$g['token'].'/checkin', ['done_item_ids' => F::itens($this->prog), 'pain' => 2, 'effort' => 'adequado'])

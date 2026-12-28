@@ -14,10 +14,11 @@ import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { ProdutoFormulario } from './_components/formulario/ProdutoFormulario';
 import { AcoesDoCadastro } from './_components/formulario/AcoesDoCadastro';
-import { tipoDeEnvio } from './_components/formulario/envio';
-import { camposPersonalizadosGravados, definidorDe, opcoesDe, tipoSemEditor } from './_components/formulario/tipos';
-import type { CampoDaEmpresa, OptionMap, OptionStringMap, SubUnidade } from './_components/formulario/tipos';
-import { aliquotaDoImposto, camposDePreco, precoInicial } from './_components/formulario/precos';
+import { quantidadeParaEnvio, tipoDeEnvio } from './_components/formulario/envio';
+import { camposDaColecao, camposPersonalizadosGravados, definidorDe, opcoesDe, tipoSemEditor } from './_components/formulario/tipos';
+import type { CampoDaEmpresa, ColecaoDaPeca, NumeroCampoPersonalizado, OptionMap, OptionStringMap, SubUnidade } from './_components/formulario/tipos';
+import { aliquotaDoImposto, camposDePreco, precoDaCopia } from './_components/formulario/precos';
+import type { PrecoSimples } from './_components/formulario/precos';
 import { ncmDoCadastro } from './_components/formulario/ncm';
 import { cestDoCadastro } from './_components/formulario/cest';
 import { camposDoMetodoCusto, valorInicialDoMetodo } from './_components/formulario/metodoCusto';
@@ -27,7 +28,7 @@ import type { EnderecoNoEstoque } from './_components/formulario/armazenagem';
 import { camposDaPolitica, politicaInicial } from './_components/formulario/politicaPreco';
 import { apagarRascunho, gravarRascunho, lerRascunho, semArquivos, useAvisoAoSair } from './_components/formulario/rascunho';
 import { camposDaGrade, erroDaGrade, fotosDaGrade, gradeDaCopia, gradeSemArquivos } from './_components/formulario/grade';
-import type { GradeDoOriginal, ModeloVariacao } from './_components/formulario/grade';
+import type { GradeCruzada, GradeDoOriginal, ModeloVariacao } from './_components/formulario/grade';
 
 function localUnico(locais: OptionMap): number[] {
   const ids = opcoesDe(locais).map(([id]) => Number(id));
@@ -55,9 +56,20 @@ interface ProdutoDuplicate {
   alert_quantity: number | null;
   weight: number | null;
   product_description: string | null;
+  /** UC-PCAD-41: os preços sem imposto do simples duplicado; null nos outros tipos. */
+  preco?: PrecoSimples | null;
   type: 'single' | 'variable' | 'combo';
   sub_unit_ids?: number[];
   enable_sr_no?: number;
+  /** UC-PCAD-42: o resto do que a cópia do Blade leva. */
+  enable_stock?: number;
+  not_for_selling?: number;
+  secondary_unit_id?: number | null;
+  preparation_time_in_minutes?: number | null;
+  woocommerce_disable_sync?: number;
+  expiry_period?: number | null;
+  expiry_period_type?: string | null;
+  campos_personalizados?: Partial<Record<NumeroCampoPersonalizado, string | null>>;
   /** UC-PCAD-40: a grade do variável duplicado; null nos outros tipos. */
   grade?: GradeDoOriginal | null;
 }
@@ -100,6 +112,19 @@ export interface ProdutoCreatePageProps {
   subUnidadesPorUnidade?: Record<string, SubUnidade[]>;
   /** UC-PCAD-32: modelos de variação da empresa, com os valores. */
   modelosVariacao?: ModeloVariacao[];
+  /** UC-PCAD-42: os campos que dependem da empresa ou de um módulo, nas condições do Blade. */
+  segundaUnidade?: boolean;
+  imagemObrigatoria?: boolean;
+  lojaVirtual?: boolean;
+  modelosDeAparelho?: OptionMap | null;
+  /** A unidade que a empresa escolheu como padrão. */
+  unidadePadrao?: number | null;
+  /** UC-VLOJ-160: coleção e estação; ausente quando a empresa não usa. */
+  colecaoDaPeca?: ColecaoDaPeca;
+  /** UC-VLOJ-170: gerador de grade cor × tamanho; ausente quando a empresa não usa. */
+  gradeCruzada?: GradeCruzada;
+  /** UC-VLOJ-457: a IA sugere nome, categoria e descrição pela foto; ausente quando a empresa não usa. */
+  pecaPelaFoto?: boolean;
   /** UC-PCAD-30: a chave do rascunho no navegador, por empresa e usuário (o servidor manda). */
   rascunho?: string;
 }
@@ -112,7 +137,8 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
 
   // Preço do produto simples (precos.ts). Só os valores sem imposto; os "com imposto" saem da
   // alíquota do imposto escolhido, no envio e na tela.
-  const [preco, setPreco] = useState(() => precoInicial(Number(props.defaultProfitPercent)));
+  // UC-PCAD-41: a cópia de um simples começa com os preços do original.
+  const [preco, setPreco] = useState(() => precoDaCopia(dup?.preco, Number(props.defaultProfitPercent)));
   const [metodoCusto, setMetodoCusto] = useState(() => valorInicialDoMetodo(props.metodoCusto));
   // UC-PCAD-32: grade do produto variável (grade.ts). O erro local some quando a grade muda.
   // UC-PCAD-40: a cópia de um variável começa com a grade do original.
@@ -123,13 +149,13 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
     setErroGrade(null);
   };
 
-  const { data, setData, post, transform, processing, errors } = useForm({
+  const { data, setData, post, transform, processing, errors, setError } = useForm({
     name: dup?.name ?? '',
     // UC-PCAD-38: a cópia começa com o SKU em branco, como no Blade, e o servidor gera outro. Com o
     // SKU do original o salvar era recusado por SKU repetido (UC-PCAD-34).
     sku: '',
     type: (dup?.type ?? 'single') as 'single' | 'variable' | 'combo',
-    unit_id: dup?.unit_id ?? '',
+    unit_id: dup?.unit_id ?? (props.unidadePadrao && props.units[props.unidadePadrao] ? props.unidadePadrao : ''),
     brand_id: dup?.brand_id ?? '',
     category_id: dup?.category_id ?? '',
     sub_category_id: dup?.sub_category_id ?? '',
@@ -141,8 +167,8 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
     // UC-PCAD-15: o CEST só com dígitos.
     cest: cestDoCadastro(dup?.cest),
     barcode_type: dup?.barcode_type ?? props.barcodeDefault,
-    enable_stock: 1,
-    not_for_selling: 0,
+    enable_stock: dup?.enable_stock ?? 1,
+    not_for_selling: dup?.not_for_selling ?? 0,
     alert_quantity: dup?.alert_quantity ?? '',
     weight: dup?.weight ?? '',
     // UC-PCAD-16: peso líquido e dimensões, opcionais.
@@ -155,14 +181,20 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
     // Um local só: já vem marcado, como no Blade (`$default_location`). Mais de um: quem cadastra escolhe.
     product_locations: localUnico(props.businessLocations),
     warranty_id: '' as number | '',
-    expiry_period: validadeNaCompra ? '12' : '',
-    expiry_period_type: 'months',
+    expiry_period: dup?.expiry_period != null ? String(dup.expiry_period) : validadeNaCompra ? '12' : '',
+    expiry_period_type: dup?.expiry_period_type || 'months',
+    secondary_unit_id: (dup?.secondary_unit_id ?? '') as number | string,
+    preparation_time_in_minutes: (dup?.preparation_time_in_minutes ?? '') as number | string,
+    woocommerce_disable_sync: dup?.woocommerce_disable_sync ?? 0,
+    repair_model_id: '' as number | string,
     enable_sr_no: dup?.enable_sr_no ? 1 : 0,
     // UC-PCAD-29: imagem e folheto escolhidos. Com arquivo, o envio vira multipart sozinho.
     image: null as File | null,
     product_brochure: null as File | null,
     // UC-PCAD-24: os 20 campos personalizados; a tela mostra os que a empresa nomeou.
-    ...camposPersonalizadosGravados(null),
+    ...camposPersonalizadosGravados(dup?.campos_personalizados),
+    // UC-VLOJ-160: só existem com a chave `colecao` da empresa ligada.
+    ...camposDaColecao(props.colecaoDaPeca),
   });
 
   // CU-PROD-20: locais de armazenagem. Começa no local único (ou no primeiro), que é o padrão;
@@ -180,6 +212,7 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
   // UC-PCAD-30: rascunho automático e aviso ao sair. O retrato junta tudo que a pessoa preenche;
   // diferente do retrato inicial, a tela tem alterações não salvas.
   const chaveRascunho = dup ? undefined : props.rascunho;
+  const enviando = useRef(false);
   const retrato = JSON.stringify({
     form: semArquivos(data as unknown as Record<string, unknown>),
     preco,
@@ -214,6 +247,7 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
   useEffect(() => {
     if (!sujo) return;
     const t = window.setTimeout(() => {
+      if (enviando.current) return;
       const hora = gravarRascunho(chaveRascunho, { form: semArquivos(data as unknown as Record<string, unknown>), preco, politica, armazenagem, metodoCusto, grade: gradeSemArquivos(grade) });
       if (hora) setSalvoAs(hora);
     }, 800);
@@ -238,6 +272,11 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
       setErroGrade(faltaNaGrade);
       return;
     }
+    // UC-PCAD-42: a empresa que exige imagem no cadastro, como o `required` do Blade.
+    if (props.imagemObrigatoria && !data.image) {
+      setError('image', 'Escolha a imagem do produto. A empresa exige imagem no cadastro.');
+      return;
+    }
     // O botão do rodapé diz a tela seguinte (submit_type, o mesmo do Blade); sem ele, volta à lista.
     const envio = tipoDeEnvio(e);
     // O simples manda os cinco campos de preço; o variável manda a grade, com os cinco de cada valor.
@@ -255,13 +294,32 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
         ...camposDoMetodoCusto(props.metodoCusto, metodoCusto),
         ...(d.enable_stock === 1 ? camposDaArmazenagem(armazenagem) : {}),
         ...camposDaPolitica(politica),
+        alert_quantity: quantidadeParaEnvio(d.alert_quantity),
+        // O gancho do módulo Reparos só grava o modelo do aparelho com esta chave, como no Blade.
+        ...(d.repair_model_id ? { has_module_data: 1 } : {}),
       };
       return envio ? { ...comMetodo, submit_type: envio } : comMetodo;
     });
     aviso.liberar();
+    // O rascunho sai antes do envio: "Salvar e adicionar estoque inicial" vai para outra tela sem avisar que gravou, e a peça
+    // já cadastrada voltava como rascunho. Se o servidor recusar, ele volta.
+    enviando.current = true;
+    const guardado = lerRascunho(chaveRascunho);
+    apagarRascunho(chaveRascunho);
+    // Caiu a internet, a sessão ou o servidor: também não gravou, e o digitado volta a ficar guardado.
+    const naoGravou = () => {
+      enviando.current = false;
+      if (guardado) gravarRascunho(chaveRascunho, guardado);
+      aviso.travar();
+    };
     post('/products', {
-      onSuccess: () => apagarRascunho(chaveRascunho),
-      onError: () => aviso.travar(),
+      onError: naoGravou,
+      onCancel: naoGravou,
+      onNetworkError: naoGravou,
+      onHttpException: naoGravou,
+      onSuccess: (page) => {
+        if (page?.component?.startsWith('Site/Login')) naoGravou();
+      },
     });
   };
 

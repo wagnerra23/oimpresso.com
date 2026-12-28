@@ -2,11 +2,13 @@
 
 namespace Modules\Jana\Http\Controllers;
 
+use App\Contracts\Ia\LimiteDeIa;
 use App\Contracts\Jana\Ficha;
 use App\Contracts\Jana\NotaParaLancar;
 use App\Contracts\Motor\OrcamentoNaConversa;
 use App\Contracts\Motor\TelaDoDono;
 use App\Contracts\Motor\TrabalhosLongosDoMes;
+use App\Exceptions\LimiteDeIaAtingido;
 use App\Services\Jana\RascunhosAoLado;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -64,6 +66,8 @@ class TelaUnicaController extends ChatController
                 'sugestoesPendentes' => $this->buildSugestoesPendentesPayload($conversa),
                 // A IA não está respondendo: a tela mostra a faixa. Só leitura de cache, vai junto.
                 'iaFora'             => $this->iaFora(),
+                // No limite de IA do mês a conversa para: a tela diz e o campo trava (UC-IALIM-04).
+                'limiteDaIa'         => $this->limiteDaIa($businessId),
                 'podeGerenciarMetas' => (bool) $request->user()?->can('jana.metas.manage'),
                 // Só mostra o botão; quem abre o caixa confere de novo.
                 'podeVerCaixa'       => (bool) $request->user()?->can('financeiro.dashboard.view'),
@@ -314,6 +318,14 @@ class TelaUnicaController extends ChatController
         ]);
     }
 
+    /** Mensagem e volta, ou null com a conversa liberada. */
+    private function limiteDaIa(int $businessId): ?array
+    {
+        $estado = app(LimiteDeIa::class)->estado($businessId);
+
+        return $estado['conversa_parada'] ? ['mensagem' => LimiteDeIaAtingido::mensagem($estado)] : null;
+    }
+
     /**
      * Motivo e começo da queda, ou null com a IA respondendo. O estado é da conta da IA, não da
      * empresa: não leva dado de negócio, e quem não é dono recebe igual (a conversa para para todos).
@@ -348,14 +360,10 @@ class TelaUnicaController extends ChatController
         ];
     }
 
-    /** Respostas da Jana na empresa desde o dia 1º. O anel do rodapé do menu usa só esta conta (UC-SB-24). */
+    /** O uso do mês, da mesma conta que o anel do rodapé e o limite usam (UC-IALIM-01). */
     public static function respostasNoMes(int $businessId): int
     {
-        return Mensagem::query()
-            ->where('role', 'assistant')
-            ->where('created_at', '>=', now()->startOfMonth())
-            ->whereIn('conversa_id', Conversa::query()->where('business_id', $businessId)->select('id'))
-            ->count();
+        return app(\Modules\Jana\Services\LimiteDeIa\LimiteDeIaDaJana::class)->respostasNoMes($businessId);
     }
 
     public static function ligada(int $businessId): bool

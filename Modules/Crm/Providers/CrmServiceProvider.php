@@ -104,6 +104,9 @@ class CrmServiceProvider extends ServiceProvider
         // US-FIN-071 · UC-FLX-29: a régua de cobrança do Financeiro cria a tarefa do vendedor por aqui.
         $this->app->bind(\App\Contracts\Crm\AgendaDeTarefas::class, \Modules\Crm\Services\AgendaDeTarefasDoCrm::class);
 
+        // US-CRM-096: o contato do site do oimpresso entra no funil (desligado sem a chave do formulário).
+        $this->app->bind(\App\Contracts\Crm\RecebeContatoDoSite::class, \Modules\Crm\Services\ContatoDoSiteNoFunil::class);
+
         // US-CRM-098: segmentação RFM para a campanha e a régua do WhatsApp.
         $this->app->bind(\App\Contracts\Crm\SegmentacaoRfm::class, \Modules\Crm\Services\Fidelidade\SegmentacaoRfmDoCrm::class);
 
@@ -121,6 +124,7 @@ class CrmServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__ . '/../Config/config.php' => config_path('crm.php'),
         ], 'config');
+        $this->mergeConfigFrom(__DIR__.'/../Config/retention.php', 'crm.retention');
         $this->mergeConfigFrom(
             __DIR__ . '/../Config/config.php',
             'crm'
@@ -198,6 +202,9 @@ class CrmServiceProvider extends ServiceProvider
             \Modules\Crm\Console\Commands\CrmHealthCommand::class,
             \Modules\Crm\Console\Commands\RfmCalcularCommand::class,
             \Modules\Crm\Console\Commands\CriarFormularioCapturaCommand::class,
+            \Modules\Crm\Console\Commands\VendasFuncoesCommand::class,
+            \Modules\Crm\Console\Commands\CuidarDosClientesCommand::class,
+            \Modules\Crm\Console\Commands\EsquecerContatosCommand::class,
         ]);
     }
 
@@ -250,6 +257,12 @@ class CrmServiceProvider extends ServiceProvider
                             'Schedule pos:createRecursiveFollowup FALHOU — acompanhamentos recorrentes do CRM podem não ter sido criados'
                         );
                     });
+                // US-CRM-111 — só faz algo com a função `primeiros_90_dias` ligada na operadora.
+                $schedule->command('crm:cuidar-dos-clientes')->dailyAt('07:30')->withoutOverlapping(60)
+                    ->onFailure(fn () => \Illuminate\Support\Facades\Log::channel('single')->error('Schedule crm:cuidar-dos-clientes FALHOU'));
+                // US-CRM-113 — só mexe na empresa que ligou `esquecer_contatos` nos ajustes.
+                $schedule->command('crm:esquecer-contatos --ligadas')->monthlyOn(1, '03:20')->withoutOverlapping(60)
+                    ->onFailure(fn () => \Illuminate\Support\Facades\Log::channel('single')->error('Schedule crm:esquecer-contatos FALHOU'));
                 if (config('crm.rfm.enabled', false)) {
                     $schedule->command('crm:rfm-calcular')->dailyAt('04:30')->withoutOverlapping();
                 }

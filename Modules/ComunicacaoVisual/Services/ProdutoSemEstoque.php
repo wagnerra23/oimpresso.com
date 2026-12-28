@@ -23,8 +23,11 @@ final class ProdutoSemEstoque
 
     public function __construct(private readonly ProductUtil $productUtil) {}
 
-    /** @param string|null $sku null = o código automático do cadastro (prefixo da empresa + id) */
-    public function criar(int $businessId, int $autor, string $nome, ?string $sku, ?int $unidadeId, float $preco = 0, string $tipoImposto = 'inclusive'): Product
+    /**
+     * @param  string|null  $sku  null = o código automático do cadastro (prefixo da empresa + id)
+     * @param  float  $custo  preço de compra; sem ele a margem e o valor do estoque ficam errados até a primeira compra
+     */
+    public function criar(int $businessId, int $autor, string $nome, ?string $sku, ?int $unidadeId, float $preco = 0, string $tipoImposto = 'inclusive', float $custo = 0): Product
     {
         $dados = [
             'name' => $nome,
@@ -58,7 +61,8 @@ final class ProdutoSemEstoque
             $produto->product_locations()->sync($locais);
         }
         // Número nativo: num_uf devolve como veio, sem a heurística de texto (UC-V423).
-        $this->productUtil->createSingleProductVariation($produto->id, $sku, 0, 0, 0, $preco, $preco);
+        $lucro = $custo > 0 ? round(($preco - $custo) / $custo * 100, 4) : 0;
+        $this->productUtil->createSingleProductVariation($produto->id, $sku, $custo, $custo, $lucro, $preco, $preco);
 
         return $produto;
     }

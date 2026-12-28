@@ -170,6 +170,10 @@ class ImportSalesController extends Controller
             if (! $localDoNegocio) {
                 throw new \Exception(__('messages.something_went_wrong'));
             }
+            $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa($business_id, 'importar vendas', $location_id); // UC-VLOJ-776
+            if ($lojaAlheia !== null) {
+                return redirect('import-sales')->with('notification', ['success' => 0, 'msg' => $lojaAlheia]);
+            }
 
             $parsed_array = $this->importSalesService->lerPlanilha($file_path);
 

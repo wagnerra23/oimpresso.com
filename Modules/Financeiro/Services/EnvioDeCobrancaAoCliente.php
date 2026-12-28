@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Modules\Financeiro\Mail\CobrancaAoClienteMail;
 use Modules\PaymentGateway\Models\Cobranca;
+use Modules\PaymentGateway\Services\Cnab\Inter\BoletoInterPorArquivo;
 
 /**
  * Manda a cobrança ao cliente e grava cada tentativa em `fin_cobranca_envios` — US-RB-060/061/062.
@@ -87,9 +88,12 @@ class EnvioDeCobrancaAoCliente
                 $id = (int) DB::table('fin_cobranca_envios')->insertGetId($linha);
             }
 
-            [$status, $motivo] = $canal === 'whatsapp'
-                ? $this->canais->whatsapp($biz, $contato, $texto)
-                : $this->email($cobranca, $contato, $texto);
+            // 2ª via pedida antes de o banco devolver o boleto: não há com o que pagar.
+            [$status, $motivo] = match (true) {
+                BoletoInterPorArquivo::esperaOBanco($cobranca) => ['nao_enviado', EsperaDoBanco::SEM_LINHA],
+                $canal === 'whatsapp' => $this->canais->whatsapp($biz, $contato, $texto),
+                default => $this->email($cobranca, $contato, $texto),
+            };
             if ($canal === 'whatsapp') {
                 $whatsappFalhou = $status !== 'enviado';
             } elseif ($soSeFalhar && $status === 'enviado') {

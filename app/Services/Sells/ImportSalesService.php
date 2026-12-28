@@ -362,7 +362,9 @@ class ImportSalesService
                         $line_quantity = ($line_quantity * $unit->base_unit_multiplier);
                     }
                 }
-                $order_total += ($temp['unit_price_inc_tax'] * $line_quantity);
+                // UC-IMPV-12: o preço da planilha é o da unidade digitada (a caixa), então o total é preço × quantidade
+                // digitada. Multiplicar pelas peças da caixa inflava a venda (2 caixas de 12 a 120 viravam 2.880).
+                $order_total += ($temp['unit_price_inc_tax'] * $line_data['quantity']);
 
                 $sell_lines[] = $temp;
 
@@ -439,7 +441,8 @@ class ImportSalesService
                         $line['product_id'],
                         $line['variation_id'],
                         $location_id,
-                        $line['quantity']
+                        // Mesma conta da linha gravada (createOrUpdateSellLines): caixa de 12 baixa 12.
+                        $line['quantity'] * (! empty($line['base_unit_multiplier']) ? $line['base_unit_multiplier'] : 1)
                     );
                 }
 

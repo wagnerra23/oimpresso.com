@@ -275,23 +275,23 @@ it('UC-FNFE-66 · a lista deferida filtra por aba, situação e busca, da mais n
     expect($numeros(['tab' => 'saida_nfce', 'search' => '9304']))->toBe([]);     // número da vizinha não aparece
 });
 
-it('UC-FNFE-89 · "Janela 24h aberta" lista só as autorizadas no prazo de cancelamento, e o contador bate com a lista', function () {
+it('UC-FNFE-89 · "Dá para cancelar" lista só as autorizadas no prazo de cancelamento, e o contador bate com a lista', function () {
     fiscalNfeCockpitExigeBanco($this);
 
-    $nota = function (int $biz, int $numero, string $modelo, string $status, int $horasAtras) {
+    $nota = function (int $biz, int $numero, string $modelo, string $status, float $horasAtras, string $uf = '42') {
         NfeEmissao::withoutGlobalScopes()->create([
             'business_id' => $biz, 'modelo' => $modelo, 'serie' => '1', 'numero' => $numero,
             'status' => $status, 'cstat' => $status === 'autorizada' ? 100 : 778,
-            'valor_total' => 10.00, 'emitido_em' => now()->subHours($horasAtras),
-            'chave_44' => str_pad($numero . FISCAL_TAG_TEST, 44, '0', STR_PAD_RIGHT),
+            'valor_total' => 10.00, 'emitido_em' => now()->subMinutes((int) ($horasAtras * 60)),
+            'chave_44' => str_pad($uf . $numero . FISCAL_TAG_TEST, 44, '0', STR_PAD_RIGHT),
         ]);
     };
-    $nota(FISCAL_BIZ_TENANT, 9311, '65', 'autorizada', 20);    // NFC-e dentro das 24h
-    $nota(FISCAL_BIZ_TENANT, 9312, '65', 'autorizada', 30);    // NFC-e fora das 24h
-    $nota(FISCAL_BIZ_TENANT, 9313, '55', 'autorizada', 100);   // NF-e dentro das 168h
-    $nota(FISCAL_BIZ_TENANT, 9314, '55', 'autorizada', 200);   // NF-e fora das 168h
-    $nota(FISCAL_BIZ_TENANT, 9315, '55', 'rejeitada', 1);      // não autorizada
-    $nota(FISCAL_BIZ_FICTICIO, 9316, '55', 'autorizada', 1);   // da vizinha
+    $nota(FISCAL_BIZ_TENANT, 9311, '65', 'autorizada', 0.3);        // NFC-e nos 30 minutos
+    $nota(FISCAL_BIZ_TENANT, 9312, '65', 'autorizada', 1);          // NFC-e fora do prazo
+    $nota(FISCAL_BIZ_TENANT, 9313, '55', 'autorizada', 100, '41');  // NF-e do Paraná, 7 dias
+    $nota(FISCAL_BIZ_TENANT, 9314, '55', 'autorizada', 100);        // a mesma, de Santa Catarina: fora das 24h
+    $nota(FISCAL_BIZ_TENANT, 9315, '55', 'rejeitada', 0.1);        // não autorizada
+    $nota(FISCAL_BIZ_FICTICIO, 9316, '55', 'autorizada', 0.1);     // da vizinha
 
     session(['business.id' => FISCAL_BIZ_TENANT, 'user.business_id' => FISCAL_BIZ_TENANT]);
 

@@ -393,6 +393,23 @@ Diferente da US-VEST-023 (liquidação aplicada em runtime no carrinho): aqui o 
 - Depois de gravar, as variações remarcadas vão para a tela de etiquetas.
 - Tier 0: produtos, lotes e reversão só da empresa.
 
+### US-VEST-033 · Casos da loja de roupa pequena, média e grande `p1`
+
+> owner: wagner · priority: p1 · estimate: 80h · status: done · type: story
+> blocked_by: —
+> **Implementado em:** `app/Services/Loja/RegrasDaLoja.php` · `app/Services/Loja/PainelDasRegras.php` · `resources/js/Pages/Loja/Regras/Index.tsx` — a chave de cada função, por empresa; os demais serviços em `app/Services/Loja` e as telas em `resources/js/Pages/Loja`
+> **Testado em:** `tests/Feature/Domain/Loja/RegrasDaLojaTest.php` · `tests/Feature/Domain/Loja/RegrasNaTelaTest.php`
+> Contrato: `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md` (cada UC com o seu teste).
+
+> **Decisão [W] 2026-12-24:** casos de uso por porte, comparados com os melhores do ramo; o que falta se faz desligado por empresa.
+
+**DoD:**
+
+- Cada função nova tem uma chave por empresa, nasce desligada e tem caso de uso com teste.
+- Desligada, venda, recebimento, estoque e telas seguem como antes.
+- Mensagem a cliente só é preparada; IA paga conta no limite da empresa.
+- Tier 0: cada leitura e gravação só da empresa.
+
 ### US-VEST-030 · Ecommerce (loja virtual / WhatsApp catálogo) `p3`
 
 > owner: — · priority: p3 · estimate: 60h+ · status: todo · type: epic

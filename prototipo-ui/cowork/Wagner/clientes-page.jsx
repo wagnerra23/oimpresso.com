@@ -13,16 +13,12 @@ function cliHash(s) {
   return Math.abs(h);
 }
 
-const CLI_AVATAR_PALETTE = [
-  { bg: "oklch(0.62 0.13 255)", fg: "#fff" },
-  { bg: "oklch(0.65 0.14 145)", fg: "#fff" },
-  { bg: "oklch(0.68 0.13 60)",  fg: "#fff" },
-  { bg: "oklch(0.62 0.14 25)",  fg: "#fff" },
-  { bg: "oklch(0.60 0.10 280)", fg: "#fff" },
-  { bg: "oklch(0.55 0.08 200)", fg: "#fff" },
-  { bg: "oklch(0.58 0.12 165)", fg: "#fff" },
-  { bg: "oklch(0.62 0.13 320)", fg: "#fff" },
-];
+// Fundo = paleta de avatar do DS (--av-c1..c8, colors_and_type.css). A ordem segue a antiga, por
+// valor, para cada cliente manter a cor. O DS não tem token de texto de avatar: o branco fica
+// literal até existir um (token novo é decisão do [W]).
+const CLI_AVATAR_FG = "#fff";
+const CLI_AVATAR_PALETTE = ["--av-c1", "--av-c2", "--av-c3", "--av-c4", "--av-c5", "--av-c8", "--av-c6", "--av-c7"]
+  .map((t) => ({ bg: "var(" + t + ")", fg: CLI_AVATAR_FG }));
 function avatarColor(name) { return CLI_AVATAR_PALETTE[cliHash(name) % CLI_AVATAR_PALETTE.length]; }
 function initialsOf(name) {
   return String(name).split(/\s+/).map((p) => p.replace(/[^\p{L}]/gu, "")).filter(Boolean)
@@ -574,6 +570,39 @@ function clientStats(client, osList) {
   return { count: own.length, openCount: open.length, lateCount: late.length, totalValue, ownList: own };
 }
 
+// ════════════════════════════════════════════════════════════════════
+// ESTADOS DA TELA — seletor só do protótipo, no padrão do crm-portal.jsx
+// (dados · carregando · erro · vazio) + "sem permissão", que o portal não tem.
+// A tela real tira o estado da resposta do servidor; aqui ele se escolhe à mão.
+// Exportado em window para as telas irmãs (extrato, grupos, ficha) usarem o mesmo.
+// ════════════════════════════════════════════════════════════════════
+const CLI_ESTADOS = [["dados", "Com dados"], ["carregando", "Carregando"], ["erro", "Erro"], ["vazio", "Vazio"], ["sem-permissao", "Sem permissão"]];
+function CliSeletorEstado({ value, onChange }) {
+  return (
+    <div className="cli-previa" role="region" aria-label="Controles da prévia (só no protótipo)">
+      <b>Prévia</b>
+      <label>Estado
+        <select value={value} onChange={(e) => onChange(e.target.value)}>
+          {CLI_ESTADOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+      </label>
+    </div>
+  );
+}
+function CliEstadoTela({ estado, onTentar, vazio, permissao }) {
+  const { Skeleton, EmptyState, Button } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  if (estado === "carregando") {
+    return <div className="cli-estado" aria-busy="true" aria-label="Carregando">{Skeleton ? <Skeleton variant="row" count={6}/> : <p>Carregando…</p>}</div>;
+  }
+  const p = estado === "erro"
+    ? { variant: "error", title: "Não foi possível carregar", description: "Os dados estão guardados — foi a conexão. Tente de novo; se continuar, avise o suporte.", action: Button && <Button onClick={onTentar}>Tentar de novo</Button> }
+    : estado === "sem-permissao"
+      ? { variant: "no-perm", title: "Sem permissão", description: "Seu papel não tem “" + permissao + "”. Peça ao administrador para liberar em Funções e permissões." }
+      : { variant: "first", ...vazio };
+  return <div className="cli-estado" role="status">{EmptyState ? <EmptyState {...p}/> : <p>{p.title}</p>}{!EmptyState && p.action}</div>;
+}
+Object.assign(window, { CliSeletorEstado, CliEstadoTela });
+
 function CustomerView({ onResumo, papeisOutros = {} }) {
   const OS_DATA = window.OS_DATA || {};
   const OS_LIST = OS_DATA.OS_LIST || [];
@@ -602,6 +631,7 @@ function CustomerView({ onResumo, papeisOutros = {} }) {
   const [cursor, setCursor] = useStateC(-1);
   const [ajuda, setAjuda] = useStateC(false);
   const [carregando, setCarregando] = useStateC(() => !cliAbriuNaRota("clientes"));
+  const [estado, setEstado] = useStateC("dados");
   const [favs, toggleFav] = useFavorites("clientes");
   const [statusOv, setStatusOv] = useStatusCadastro("clientes");
   const [creditos, lancarCredito] = useCreditos("clientes");
@@ -773,6 +803,8 @@ function CustomerView({ onResumo, papeisOutros = {} }) {
         <KpiHero l="Faturamento" v={fmtBRLshort(kpis.faturamento)} s={<>hoje · <span className="cli-kpihero-delta">+12%</span> vs ontem</>} icon={I.chart} dark/>
       </div>
 
+      <CliSeletorEstado value={estado} onChange={setEstado}/>
+
       <Toolbar searchRef={searchRef} q={q} setQ={setQ}
         unidade="cliente" placeholder="Buscar nome, CNPJ/CPF, contato, telefone, cidade…"
         filtersCount={activeF} onClear={limpar}
@@ -812,15 +844,17 @@ function CustomerView({ onResumo, papeisOutros = {} }) {
         ]}/>
       </Toolbar>
 
+      {estado !== "dados" ? <CliEstadoTela estado={estado} onTentar={() => setEstado("dados")} permissao="customer.view"
+        vazio={{ title: "Nenhum cliente cadastrado ainda", description: "Cadastre o primeiro cliente ou importe a planilha que você já tem.", action: <button className="os-btn primary" onClick={() => window.__go?.("cli-novo")}><I.plus size={13}/> Novo cliente</button> }}/> :
       <div className="os-table-wrap">
         <table className="os-table cli-table cli-table-v2">
           <thead><tr>
             <ThSort k="name" sort={sort} onSort={ordenar}>Cliente</ThSort>
-            <th>Tipo</th><th>Documento</th><th>Cidade/UF</th>
+            <th scope="col">Tipo</th><th scope="col">Documento</th><th scope="col">Cidade/UF</th>
             <ThSort k="frescor" sort={sort} onSort={ordenar}>Frescor</ThSort>
             <ThSort k="saldo" sort={sort} onSort={ordenar} num>Saldo</ThSort>
             <ThSort k="os" sort={sort} onSort={ordenar} num>OS</ThSort>
-            <th>Tags</th><th>Última OS</th><th></th><th></th>
+            <th scope="col">Tags</th><th scope="col">Última OS</th><th scope="col"></th><th scope="col"></th>
           </tr></thead>
           <tbody>
             {carregando && [0,1,2,3,4,5].map((i) => (
@@ -887,9 +921,9 @@ function CustomerView({ onResumo, papeisOutros = {} }) {
             )}
           </tbody>
         </table>
-      </div>
+      </div>}
 
-      {!carregando && ordenados.length > 0 && (
+      {estado === "dados" && !carregando && ordenados.length > 0 && (
         <div className="cli-pag">
           <div className="cli-pag-l">
             <button className="cli-pag-atalhos" onClick={() => setAjuda(true)} title="Atalhos de teclado">
@@ -1156,7 +1190,7 @@ function ClienteDetailDrawer({ client, stats, derived, osList, onClose }) {
               </div>
             </div>
           </div>
-          <button className="os-icon-btn" onClick={onClose}><I.close size={16}/></button>
+          <button className="os-icon-btn" onClick={onClose} aria-label="Fechar"><I.close size={16}/></button>
         </div>
         <div className="os-drawer-body">
           <div className="cli-kpis">
@@ -1437,14 +1471,14 @@ function SupplierView({ papeisOutros = {} }) {
         <table className="os-table cli-table cli-table-v2">
           <thead><tr>
             <ThSort k="name" sort={L.sort} onSort={L.ordenar}>Fornecedor</ThSort>
-            <th>Categoria</th><th>CNPJ</th>
+            <th scope="col">Categoria</th><th scope="col">CNPJ</th>
             <ThSort k="lead" sort={L.sort} onSort={L.ordenar} num>Lead</ThSort>
-            <th>Frequência</th>
+            <th scope="col">Frequência</th>
             <ThSort k="apagar" sort={L.sort} onSort={L.ordenar} num>A pagar</ThSort>
-            <th>Vencimento</th>
-            <th>Último pedido</th>
+            <th scope="col">Vencimento</th>
+            <th scope="col">Último pedido</th>
             <ThSort k="abertos" sort={L.sort} onSort={L.ordenar} num>Pedidos abertos</ThSort>
-            <th></th><th></th>
+            <th scope="col"></th><th scope="col"></th>
           </tr></thead>
           <tbody>
             {L.carregando && <SkelRows cols={11}/>}
@@ -1601,11 +1635,11 @@ function EmployeeView() {
           <thead><tr>
             <ThSort k="name" sort={L.sort} onSort={L.ordenar}>Funcionário</ThSort>
             <ThSort k="role" sort={L.sort} onSort={L.ordenar}>Cargo</ThSort>
-            <th>Setor</th><th>Vínculo</th>
+            <th scope="col">Setor</th><th scope="col">Vínculo</th>
             <ThSort k="admissao" sort={L.sort} onSort={L.ordenar}>Admissão</ThSort>
-            <th>Turno</th><th>Acesso</th>
-            <th>Status</th><th>Aniversário</th>
-            <th></th><th></th>
+            <th scope="col">Turno</th><th scope="col">Acesso</th>
+            <th scope="col">Status</th><th scope="col">Aniversário</th>
+            <th scope="col"></th><th scope="col"></th>
           </tr></thead>
           <tbody>
             {L.carregando && <SkelRows cols={11}/>}
@@ -1751,13 +1785,13 @@ function RepresentativeView() {
         <table className="os-table cli-table cli-table-v2">
           <thead><tr>
             <ThSort k="name" sort={L.sort} onSort={L.ordenar}>Representante</ThSort>
-            <th>CNPJ</th><th>Região</th>
+            <th scope="col">CNPJ</th><th scope="col">Região</th>
             <ThSort k="pct" sort={L.sort} onSort={L.ordenar} num>Comissão</ThSort>
             <ThSort k="carteira" sort={L.sort} onSort={L.ordenar} num>Carteira</ThSort>
             <ThSort k="vendas" sort={L.sort} onSort={L.ordenar} num>Vendas no mês</ThSort>
             <ThSort k="comissao" sort={L.sort} onSort={L.ordenar} num>A pagar</ThSort>
-            <th>Última venda</th><th>Status</th>
-            <th></th><th></th>
+            <th scope="col">Última venda</th><th scope="col">Status</th>
+            <th scope="col"></th><th scope="col"></th>
           </tr></thead>
           <tbody>
             {L.carregando && <SkelRows cols={11}/>}
@@ -1894,12 +1928,12 @@ function OtherView({ setRole, papeis = {}, alternarPapel }) {
         <table className="os-table cli-table cli-table-v2">
           <thead><tr>
             <ThSort k="nome" sort={L.sort} onSort={L.ordenar}>Contato</ThSort>
-            <th>Documento</th>
+            <th scope="col">Documento</th>
             <ThSort k="origem" sort={L.sort} onSort={L.ordenar}>Origem</ThSort>
-            <th>Interesse</th>
+            <th scope="col">Interesse</th>
             <ThSort k="criado" sort={L.sort} onSort={L.ordenar}>Cadastrado</ThSort>
             <ThSort k="contato" sort={L.sort} onSort={L.ordenar}>Último contato</ThSort>
-            <th>Responsável</th><th></th><th></th>
+            <th scope="col">Responsável</th><th scope="col"></th><th scope="col"></th>
           </tr></thead>
           <tbody>
             {L.carregando && <SkelRows cols={9}/>}
@@ -2053,9 +2087,9 @@ function AllView({ setRole, counts = {}, papeisOutros = {} }) {
           <thead><tr>
             <ThSort k="name" sort={L.sort} onSort={L.ordenar}>Nome</ThSort>
             <ThSort k="kind" sort={L.sort} onSort={L.ordenar}>Tipo</ThSort>
-            <th>Documento</th>
-            <th>Contato / Cargo / Categoria</th><th>Detalhe</th>
-            <th></th><th></th>
+            <th scope="col">Documento</th>
+            <th scope="col">Contato / Cargo / Categoria</th><th scope="col">Detalhe</th>
+            <th scope="col"></th><th scope="col"></th>
           </tr></thead>
           <tbody>
             {L.carregando && <SkelRows cols={7}/>}
@@ -2119,7 +2153,7 @@ function KpiHero({ l, v, s, aside, dark, tone, icon: Icon, onClick, on }) {
 function ThSort({ k, sort, onSort, num, children }) {
   const ativo = sort.key === k;
   return (
-    <th className={(num ? "num " : "") + "cli-th-sort" + (ativo ? " on" : "")}>
+    <th scope="col" className={(num ? "num " : "") + "cli-th-sort" + (ativo ? " on" : "")}>
       <button onClick={() => onSort(k)} aria-label={`Ordenar por ${children}`}>
         {children}<span className="cli-th-ic" aria-hidden="true">{ativo ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}</span>
       </button>

@@ -43,7 +43,7 @@ REST API externa do oimpresso. Exposta sob prefixo `/connector/api/*` com middle
 **Quero** receber `401 Unauthenticated` sem Bearer token
 **Para** garantir fail-secure em todos os endpoints `/connector/api/*`
 **Status:** ✅ implementado (`AuthApiTest`)
-**Implementado em:** `Modules/Connector/Routes/api.php` · `Modules/Connector/Tests/Feature/AuthApiTest.php` · verificado@8af585a (2026-07-02) — middleware auth:api nos 3 grupos de rotas connector/api
+**Implementado em:** `Modules/Connector/Routes/api.php` · `Modules/Connector/Tests/Feature/AuthApiTest.php` · verificado@8af585a (2026-07-02) — middleware auth:api em todos os grupos de rotas connector/api
 
 ### US-CONN-002 — Sync Delphi via `/processa-dados-cliente`
 **Como** cliente Delphi WR Comercial
@@ -251,9 +251,9 @@ o veredito, a US segue pendente — arquivo existir não é teste passar (LC-13)
 > owner: — · priority: p1 · estimate: 12h · type: story
 > blocked_by: —
 
-**Implementado em:** _parcial_ · `Modules/Connector/Services/WebhookSaida/DisparadorWebhookSaida.php` · `Modules/Connector/Jobs/EnviarWebhookSaidaJob.php` · `Modules/Connector/Listeners/VendaFinalizadaParaWebhookSaida.php` · `Modules/Connector/Tests/Feature/ConnectorWebhookSaidaContratoTest.php` — 2026-10-26: núcleo + evento `venda.finalizada`; faltam o cadastro do destino pela API, os eventos de cliente, venda cancelada e estoque, e a página no OpenAPI
+**Implementado em:** _parcial_ · `Modules/Connector/Services/WebhookSaida/DisparadorWebhookSaida.php` · `Modules/Connector/Jobs/EnviarWebhookSaidaJob.php` · `Modules/Connector/Listeners/VendaFinalizadaParaWebhookSaida.php` · `Modules/Connector/Http/Controllers/WebhookDestinoController.php` · `Modules/Connector/Services/WebhookSaida/PainelWebhooks.php` · `Modules/Connector/Resources/js/Pages/Api/_components/WebhooksAba.tsx` · `Modules/Connector/Tests/Feature/ConnectorWebhookSaidaContratoTest.php` — 2026-10-26: núcleo + evento `venda.finalizada`; 2026-12-23: cadastro do destino no painel (UC-CONN-30 a 35); 2026-12-25: aba Webhooks na tela, com a escolha do que cada destino recebe (UC-CONN-36 a 38); faltam os eventos de cliente, venda cancelada e estoque, e a página no OpenAPI
 
-**Testado em:** `Modules/Connector/Tests/Feature/ConnectorWebhookSaidaContratoTest.php`
+**Testado em:** `Modules/Connector/Tests/Feature/ConnectorWebhookSaidaContratoTest.php` · `Modules/Connector/Tests/Feature/ApiClientsPanelTest.php` · `tests/js/connector-webhooks.test.tsx`
 
 **DoD:** venda finalizada da empresa avisa só os destinos dela, uma vez por venda, com payload sem dado pessoal; a entrega sai assinada (HMAC-SHA256 conferível pelo destino); recusa do destino não vira entregue e, esgotadas as tentativas, fica falhou; job com empresa errada não envia; segredo cifrado no banco; "uma vez por venda" garantido por índice único; destino só https em endereço público, conferido de novo a cada envio, sem seguir redirecionamento.
 

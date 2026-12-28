@@ -38,8 +38,7 @@ it('rotas Delphi existem (sem Bearer = 401 Unauthenticated)', function () {
 
     foreach ($endpoints['POST'] as $url) {
         $r = $this->withHeaders(['Accept' => 'application/json'])->postJson($url, []);
-        expect($r->getStatusCode())->toBeIn([401, 422])
-            ->not->toBe(404, "Rota {$url} nao foi registrada (404)");
+        expect($r->getStatusCode())->toBe(401, "{$url} sem token");
     }
 });
 

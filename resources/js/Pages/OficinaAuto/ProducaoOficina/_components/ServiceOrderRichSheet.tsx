@@ -19,7 +19,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/Components/ui/sh
 import { Skeleton } from '@/Components/ui/skeleton';
 import { cn } from '@/Lib/utils';
 import { printServiceOrder } from '@/Lib/printServiceOrder';
-import { enviarLinkDeAprovacao } from '../../ServiceOrders/_components/acoesDaOs';
+import { enviarLinkDeAprovacao, type AprovacaoEmMaos } from '../../ServiceOrders/_components/acoesDaOs';
 import PlacaVeiculo from '../../ServiceOrders/_components/board/PlacaVeiculo';
 import AbaAprovacao from '../../ServiceOrders/_components/detalhe/AbaAprovacao';
 import EntradaDoVeiculo from '../../ServiceOrders/_components/detalhe/EntradaDoVeiculo';
@@ -27,10 +27,16 @@ import FatosDaOs from '../../ServiceOrders/_components/detalhe/FatosDaOs';
 import PassosDaOs from '../../ServiceOrders/_components/detalhe/PassosDaOs';
 import PecasEServicos from '../../ServiceOrders/_components/detalhe/PecasEServicos';
 import Secao from '../../ServiceOrders/_components/detalhe/Secao';
-import { quando, type DetalheOs, type ModoDoDetalhe } from '../../ServiceOrders/_components/detalhe/tipos';
+import { itensFechados, quando, type DetalheOs, type ModoDoDetalhe } from '../../ServiceOrders/_components/detalhe/tipos';
 import ServiceOrderFsmActionPanel from '../../ServiceOrders/_components/ServiceOrderFsmActionPanel';
 import ServiceOrderStageGate from '../../ServiceOrders/_components/ServiceOrderStageGate';
 import ServiceOrderTimeline from '../../ServiceOrders/_components/ServiceOrderTimeline';
+import AcaoDialog from '../../_components/recursos/AcaoDialog';
+import type { Acao } from '../../_components/recursos/campos';
+import AssistenteDaOs from '../../_components/automacao/AssistenteDaOs';
+import { SecoesDaCobranca, SecoesDoServico } from '../../_components/recursos/RecursosDaOs';
+import { eventoEmPalavras } from '../../_components/recursos/textos';
+import { useRecursosDaOs } from '../../_components/recursos/useRecursosDaOs';
 import DviInlineEditor from './DviInlineEditor';
 import LaudoPhotoSection from './LaudoPhotoSection';
 
@@ -59,8 +65,12 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
   const [error, setError] = useState<string | null>(null);
   const [aba, setAba] = useState<Aba>('servico');
   const [enviando, setEnviando] = useState(false);
+  const [emMaos, setEmMaos] = useState<AprovacaoEmMaos | null>(null);
   // Sobe a cada mudança da OS: próximo passo, ações e histórico releem.
   const [versao, setVersao] = useState(0);
+  // Funções da oficina ligadas na empresa: sem nenhuma, nada é pedido e a tela é a de sempre.
+  const { dados: recursos, falhou: recursosFalharam, reler: relerRecursos } = useRecursosDaOs(data?.id ?? 0, enabled && (data?.recursos ?? []).length > 0, versao);
+  const [acao, setAcao] = useState<Acao | null>(null);
   // Só a última leitura pedida vale: respostas fora de ordem não voltam a OS no tempo.
   const pedido = useRef(0);
   const veioPronta = useRef(inicial !== undefined);
@@ -112,8 +122,10 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
   const pedirAprovacao = useCallback(() => {
     if (!serviceOrderId) return;
     setEnviando(true);
-    void enviarLinkDeAprovacao(serviceOrderId).then(() => {
+    void enviarLinkDeAprovacao(serviceOrderId).then((r) => {
       setEnviando(false);
+      setEmMaos(r.emMaos);
+      if (r.emMaos) setAba('aprovacao');
       // Relê mesmo quando o link não saiu: o servidor grava o pedido antes de enviar.
       handleFsmTransition();
     });
@@ -142,7 +154,7 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
   const extra = esperandoCliente ? (
     <Button type="button" size="sm" variant="outline" disabled={enviando} onClick={pedirAprovacao}>
       {enviando ? <Loader2 size={13} className="animate-spin" aria-hidden /> : null}
-      Reenviar link ao cliente
+      {data.approval?.link_enviado_em ? 'Reenviar link ao cliente' : 'Enviar link ao cliente'}
     </Button>
   ) : temCobranca && aba !== 'aprovacao' ? (
     <Button type="button" size="sm" variant="outline" onClick={() => setAba('aprovacao')}>
@@ -199,6 +211,12 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
             <Inline>
               {data.vehicle ? <PlacaVeiculo placa={data.vehicle.plate} /> : null}
               <span className="text-xs tabular-nums text-muted-foreground">OS #{data.id}</span>
+              {data.status === 'cancelada' || data.current_stage?.key === 'cancelado' ? <span className="text-xs font-semibold text-destructive-fg">Cancelada</span> : null}
+              {recursos?.retorno_de ? (
+                <Link href={`/oficina-auto/ordens-servico/${recursos.retorno_de.os}`} className="text-xs text-primary underline-offset-2 hover:underline">
+                  Retorno da OS #{recursos.retorno_de.os}{recursos.retorno_de.tipo === 'garantia' ? ', na garantia' : ''}
+                </Link>
+              ) : null}
             </Inline>
             <h2 className="mt-1.5 text-xl font-semibold leading-tight tracking-tight text-foreground">
               {data.vehicle?.nome ?? 'Veículo'}
@@ -288,7 +306,15 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
                   <p className="text-muted-foreground">Nada anotado na abertura.</p>
                 )}
               </Secao>
-              <PecasEServicos os={data} onMudou={handleFsmTransition} />
+              <PecasEServicos os={data} onMudou={handleFsmTransition} recursos={recursos} onAcao={setAcao} />
+              {recursos?.recursos.includes('ia') && !recursos.fechada ? <AssistenteDaOs os={data} d={recursos} onMudou={handleFsmTransition} /> : null}
+              {recursos ? <SecoesDoServico os={data} d={recursos} abrir={setAcao} /> : null}
+              {recursosFalharam ? (
+                <Inline justify="between" gap={3} className="py-4 text-[13px] text-muted-foreground" role="alert">
+                  Parte dos dados desta OS não carregou.
+                  <Button type="button" size="sm" variant="outline" onClick={relerRecursos}>Tentar de novo</Button>
+                </Inline>
+              ) : null}
               <EntradaDoVeiculo os={data} />
             </>
           )}
@@ -300,6 +326,7 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
                   key={data.id}
                   serviceOrderId={data.id}
                   initialItems={data.dvi_items ?? []}
+                  orcamentoFechado={itensFechados(data)}
                   onMudou={handleFsmTransition}
                 />
               </Secao>
@@ -314,7 +341,12 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
             </>
           )}
 
-          {aba === 'aprovacao' && <AbaAprovacao os={data} enviando={enviando} onEnviar={pedirAprovacao} />}
+          {aba === 'aprovacao' && (
+            <>
+              {recursos ? <SecoesDaCobranca os={data} d={recursos} abrir={setAcao} /> : null}
+              <AbaAprovacao os={data} enviando={enviando} onEnviar={pedirAprovacao} emMaos={emMaos} />
+            </>
+          )}
 
           {aba === 'historico' && (
             <ServiceOrderTimeline
@@ -324,6 +356,7 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
               concluidaEm={data.completed_at}
               entregueEm={data.delivered_at}
               refreshToken={versao}
+              eventos={recursos?.eventos.map((e) => ({ id: e.id, em: e.created_at.replace(' ', 'T'), quem: e.user_id ? recursos.nomes.pessoas[e.user_id] : null, ...eventoEmPalavras(e, recursos.ve_valores) }))}
             />
           )}
         </div>
@@ -334,6 +367,7 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
           <footer>{acoes}</footer>
         </Inline>
       )}
+      <AcaoDialog acao={acao} onFechar={() => setAcao(null)} onFeito={handleFsmTransition} />
     </div>
   );
 }

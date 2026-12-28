@@ -102,7 +102,7 @@ edite os números). Universo: `git ls-files ':(glob)Modules/*/*.md'` e
 
 **Por que os `CHANGELOG.md` de `Modules/` pararam:** eles não vieram do padrão — vieram
 das Waves de saturação (`Modules/Jana/CHANGELOG.md` nasceu em `feat(governance-v3): Wave 17`;
-`Wave28CmsSaturationTest.php` asserta *"CHANGELOG.md tem entrada Wave 28"*, dimensão D3 do
+`Wave28CmsSaturationTest.php` (removido em 2026-12-23) assertava *"CHANGELOG.md tem entrada Wave 28"*, dimensão D3 do
 scorecard). A campanha terminou e o artefato ficou: dos 28, **18 pararam em jun/2026, 10 em
 jul/2026, nenhum tocado em ago/2026**. O de `Modules/Jana/` declara *"toda US que tocar
 `Modules/Jana/` ganha entry aqui"* e, de 2026-06-08 até 2026-08-10, **177 commits tocaram o

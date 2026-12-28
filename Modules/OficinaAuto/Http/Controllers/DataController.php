@@ -91,6 +91,12 @@ class DataController extends Controller
                 'label'   => 'Oficina Auto: excluir ordens de serviço',
                 'default' => false,
             ],
+            [
+                // Só pesa com a função `equipe` ligada (RecursosDaOficina); sem ela todos veem valores.
+                'value'   => 'oficinaauto.valores.view',
+                'label'   => 'Oficina Auto: ver preço e custo na ordem de serviço',
+                'default' => false,
+            ],
         ];
     }
 
@@ -123,10 +129,14 @@ class DataController extends Controller
         }
 
         $segmento_ativo = request()->segment(1) === 'oficina-auto';
+        // A aba Gestão só existe na empresa que ligou alguma função (RecursosDaOficina).
+        // A permissão vem antes: quem não vê a aba não gasta a consulta ao banco.
+        $gestao = (auth()->user()->can('superadmin') || auth()->user()->can('oficinaauto.service_order.view'))
+            && app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligados((int) session('user.business_id')) !== [];
 
         Menu::modify(
             'admin-sidebar-menu',
-            function ($menu) use ($segmento_ativo) {
+            function ($menu) use ($segmento_ativo, $gestao) {
                 // ADR 0180 Fase 4 Wave B (2026-05-21) + Wagner 2026-05-25:
                 // Pattern canon v3: href DIRETO (não mais `Menu::dropdown` com sub-items
                 // popover) + ghosts no PageHeader (viram tabs/atalhos secundários da página).
@@ -153,18 +163,20 @@ class DataController extends Controller
                         'icon'     => 'fa fas fa-wrench',
                         'active'   => $segmento_ativo,
                         'shortcut' => 'G Y',
+                        // O item aponta para o Pátio; sem isto ele se apagava nas outras abas.
+                        'rotas'    => ['/oficina-auto'],
                         'primary'  => [
                             'label'    => 'Nova OS',
                             'href'     => '/oficina-auto/ordens-servico/create',
                             'shortcut' => 'N',
                         ],
-                        'ghosts'   => [
+                        'ghosts'   => array_merge([
                             ['key' => 'quadro-os',      'label' => 'Pátio',              'href' => '/oficina-auto/ordens-servico/board'],
                             ['key' => 'ordens-servico', 'label' => 'Ordens de serviço',  'href' => '/oficina-auto/ordens-servico'],
                             ['key' => 'aprovacoes',     'label' => 'Aprovações',         'href' => '/oficina-auto/aprovacoes'],
                             ['key' => 'agenda',         'label' => 'Agenda',             'href' => '/oficina-auto/agenda'],
                             ['key' => 'veiculos',       'label' => 'Veículos',           'href' => '/oficina-auto/veiculos'],
-                        ],
+                        ], $gestao ? [['key' => 'gestao', 'label' => 'Gestão', 'href' => '/oficina-auto/gestao']] : []),
                     ]
                 )->order(31);
             }

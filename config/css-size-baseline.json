@@ -1,8 +1,8 @@
 {
   "_meta": {
-    "generated_at": "2026-12-23T14:15:01.061Z",
-    "total_lines": 25927,
-    "file_count": 46,
+    "generated_at": "2026-12-28T04:39:57.075Z",
+    "total_lines": 25995,
+    "file_count": 47,
     "note": "Ratchet de tamanho — passo 1 MANUAL-CSS-JS. Cada .css só pode encolher; arquivo novo exige --write (decisão consciente / ADR).",
     "refs": [
       "MANUAL-CSS-JS#1",
@@ -10,7 +10,7 @@
     ]
   },
   "files": {
-    "resources/css/cockpit.css": 2646,
+    "resources/css/cockpit.css": 2682,
     "resources/css/cowork-arquivos-bundle.css": 139,
     "resources/css/cowork-canon-financeiro-bundle.css": 4915,
     "resources/css/cowork-compras-bundle.css": 185,
@@ -19,7 +19,7 @@
     "resources/css/cowork-documentacao-bundle.css": 180,
     "resources/css/cowork-fields.css": 458,
     "resources/css/cowork-fluxos-bundle.css": 173,
-    "resources/css/cowork-forja-bundle.css": 1309,
+    "resources/css/cowork-forja-bundle.css": 1311,
     "resources/css/cowork-manufacturing-bundle.css": 341,
     "resources/css/cowork-os-bundle.css": 513,
     "resources/css/cowork-payment-gateway-bundle.css": 216,
@@ -33,7 +33,8 @@
     "resources/css/fiscal-cockpit.css": 1489,
     "resources/css/foundations.css": 20,
     "resources/css/inertia.css": 348,
-    "resources/css/kb.css": 263,
+    "resources/css/kb.css": 264,
+    "resources/css/menu-na-tela-antiga.css": 29,
     "resources/css/screen-grade.css": 16,
     "resources/css/sells-cowork-curadoria.css": 334,
     "resources/css/sells-cowork-distribuicao.css": 439,

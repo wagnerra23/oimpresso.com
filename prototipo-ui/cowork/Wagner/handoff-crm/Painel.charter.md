@@ -1,8 +1,8 @@
 ---
 id: resources-js-pages-crm-painel-charter
 page: /crm/dashboard
-component: resources/js/Pages/Crm/Painel.tsx
-related_prototype: prototipo-ui/cowork/crm-blade.jsx
+component: Modules/Crm/Resources/js/Pages/Crm/Painel/Index.tsx
+related_prototype: prototipo-ui/cowork/Wagner/crm-blade.jsx
 owner: wagner
 status: draft
 last_validated: "2026-08-24"

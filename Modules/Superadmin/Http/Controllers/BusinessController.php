@@ -14,8 +14,10 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use Modules\Superadmin\Observers\BusinessAutoSubscriptionObserver;
 use Modules\Superadmin\Entities\Package;
 use Modules\Superadmin\Http\Requests\StoreBusinessRequest;
 use Modules\Superadmin\Http\Requests\UpdateBusinessPasswordRequest;
@@ -187,6 +189,7 @@ class BusinessController extends BaseController
                 'business.is_active',
                 'business.is_officeimpresso',
                 'business.officeimpresso_bloqueado',
+                'business.demonstracao',
                 'up.ultimo AS uso_programa',
                 'uv.ultimo AS uso_venda',
                 'u.email AS dono_email',
@@ -256,6 +259,7 @@ class BusinessController extends BaseController
                 'assinatura' => $this->rotuloDeAssinatura($b->sub_status, $b->sub_fim),
                 'sistema' => $b->is_officeimpresso ? 'office' : 'online',
                 'bloqueado' => (bool) $b->officeimpresso_bloqueado,
+                'demonstracao' => (bool) $b->demonstracao,
                 'uso' => $clientes->uso((bool) $b->is_officeimpresso, $b->uso_programa, $b->uso_venda),
                 'maquinas' => $maquinas[(int) $b->id] ?? ['total' => 0, 'versao' => null],
             ])->all(),
@@ -429,6 +433,7 @@ class BusinessController extends BaseController
             ],
             'locais' => $locais,
             'usuarios' => $this->usuariosDoNegocio($negocioId),
+            'regras' => RegrasDaEmpresaController::da($negocioId),
             'sistema' => $b->is_officeimpresso ? 'office' : 'online',
             'bloqueado' => (bool) $b->officeimpresso_bloqueado,
             'sinal' => $clientes->uso((bool) $b->is_officeimpresso, $ultimoPrograma, $ultimaVenda),
@@ -519,7 +524,13 @@ class BusinessController extends BaseController
             // O drawer não manda tratamento, ponto de referência, site nem telefone alternativo, e o core lê
             // essas chaves direto: sem elas o cadastro inteiro falhava com "algo deu errado".
             $owner_details += ['surname' => null, 'last_name' => null];
-            $owner_details['language'] = env('APP_LOCALE');
+            // O produto é em português: `env()` vem vazio com a configuração em cache e a empresa nascia em inglês.
+            $owner_details['language'] = config('app.locale') === 'en' ? 'pt' : config('app.locale');
+            // Demonstração: ninguém entra com este usuário. A senha é sorteada, guardada só como hash e não aparece em lugar nenhum.
+            $demonstracao = $request->boolean('demonstracao');
+            if ($demonstracao) {
+                $owner_details = ['password' => Str::random(64), 'email' => null] + $owner_details;
+            }
 
             $user = User::create_user($owner_details);
 
@@ -528,8 +539,14 @@ class BusinessController extends BaseController
             $business_location = $request->only(['name', 'country', 'state', 'city', 'zip_code', 'landmark', 'website', 'mobile', 'alternate_number']);
             $business_location += ['landmark' => null, 'website' => null, 'mobile' => null, 'alternate_number' => null];
 
+            $documento_repetido = \Modules\Superadmin\Rules\CnpjSemEmpresa::aviso((string) $request->input('tax_number_1'));
+
             //Create the business
             $business_details['owner_id'] = $user->id;
+            if ($demonstracao) {
+                $business_details['demonstracao'] = true;
+                $business_details['name'] = Str::contains(Str::lower(Str::ascii($business_details['name'])), 'demonstracao') ? $business_details['name'] : $business_details['name'].' (demonstração)';
+            }
             if (! empty($business_details['start_date'])) {
                 $business_details['start_date'] = $this->businessUtil->uf_date($business_details['start_date']);
             }
@@ -540,13 +557,19 @@ class BusinessController extends BaseController
                 $business_details['logo'] = $logo_name;
             }
 
+            // Sem isto vale o padrão da coluna, mês/dia/ano.
+            $business_details['date_format'] = 'd/m/Y';
+
             //default enabled modules
             $business_details['enabled_modules'] = ['purchases', 'add_sale', 'pos_sale', 'stock_transfers', 'stock_adjustment', 'expenses'];
 
             //created_by
             $business_details['created_by'] = $request->session()->get('user.id');
 
-            $business = $this->businessUtil->createNewBusiness($business_details);
+            // Com o plano escolhido aqui, a assinatura é a de baixo; sem plano, vale a automática.
+            $criar = fn () => $this->businessUtil->createNewBusiness($business_details);
+            $comPlano = $request->filled('package_id') && ($demonstracao || $request->filled('paid_via'));
+            $business = $comPlano ? BusinessAutoSubscriptionObserver::semAssinaturaAutomatica($criar) : $criar();
 
             //Update user with business id
             $user->business_id = $business->id;
@@ -564,10 +587,16 @@ class BusinessController extends BaseController
             Permission::create(['name' => 'location.'.$new_location->id]);
 
             $subscription_details = $request->only(['package_id', 'paid_via', 'payment_transaction_id']);
+            if ($demonstracao) {
+                $subscription_details = ['package_id' => $request->input('package_id'), 'paid_via' => 'offline', 'payment_transaction_id' => null];
+            }
 
             //Add subscription if present
             if (! empty($subscription_details['package_id']) && ! empty($subscription_details['paid_via'])) {
-                $subscription = $this->_add_subscription($business->id, $subscription_details['package_id'], $subscription_details['paid_via'], $subscription_details['payment_transaction_id'], $request->session()->get('user.id'), true);
+                $subscription = $this->_add_subscription($business->id, $subscription_details['package_id'], $subscription_details['paid_via'], $subscription_details['payment_transaction_id'] ?? null, $request->session()->get('user.id'), true);
+                if ($demonstracao) { // o pacote só libera os módulos: preço zero e sem vencer
+                    $subscription->update(['package_price' => 0, 'end_date' => now()->addYears(10)->toDateString()]);
+                }
             }
 
             DB::commit();
@@ -578,7 +607,7 @@ class BusinessController extends BaseController
             }
 
             $output = ['success' => 1,
-                'msg' => __('business.business_created_succesfully'),
+                'msg' => trim(__('business.business_created_succesfully').' '.($documento_repetido !== null ? 'Atenção: '.$documento_repetido : '')),
             ];
 
             return redirect()
@@ -593,7 +622,8 @@ class BusinessController extends BaseController
                 'msg' => __('messages.something_went_wrong'),
             ];
 
-            return back()->with('status', $output)->withInput();
+            // A senha do dono não volta para a tela nem fica guardada na sessão.
+            return back()->with('status', $output)->withInput($request->except('password'));
         }
     }
 
@@ -756,7 +786,7 @@ class BusinessController extends BaseController
                         <a href="#" class="btn btn-xs btn-primary update_user_password" data-user_id="{{$id}}" data-user_name="{{$full_name}}"><i class="glyphicon glyphicon-edit"></i> @lang("superadmin::lang.update_password")</a>
                         &nbsp;
                         @if(!empty($username))
-                        <a href="{{route("sign-in-as-user", $id)}}?save_current=true" class="btn btn-xs btn-success"><i class="fas fa-sign-in-alt"></i> @lang("lang_v1.login_as_username", ["username" => $username])</a>
+                        <a href="{{route("sign-in-as-user", $id)}}?save_current=true" onclick="var m = prompt(\'Motivo do acesso (aparece no histórico do cliente):\'); if (!m) { return false; } this.href = this.href.split(\'&motivo=\')[0] + \'&motivo=\' + encodeURIComponent(m);" class="btn btn-xs btn-success"><i class="fas fa-sign-in-alt"></i> @lang("lang_v1.login_as_username", ["username" => $username])</a>
                         @endif
                     @endcan'
                 )
@@ -772,7 +802,7 @@ class BusinessController extends BaseController
     /**
      * Updates user password from superadmin
      *
-     * @return Response
+     * @return Response|array<string, int|string>
      */
     public function updatePassword(UpdateBusinessPasswordRequest $request)
     {
@@ -789,16 +819,23 @@ class BusinessController extends BaseController
             }
 
             $user = User::findOrFail($request->input('user_id'));
+            if ((int) $user->business_id !== (int) auth()->user()->business_id && app(\App\Services\Acesso\LiberacaoDoSuporte::class)->fechada((int) $user->business_id)) {
+                return ['success' => 0, 'msg' => 'Esta empresa autoriza cada entrada do suporte. Peça ao administrador dela que libere em Segurança, na aba Suporte.'];
+            }
+            if ($motivo = app(\App\Services\Acesso\TrocaDeSenha::class)->recusaPara($user, $request->input('password'))) {
+                return ['success' => 0, 'msg' => $motivo];
+            }
             // PR C1: troca de senha de usuário de outra empresa fica no painel de acessos (antes do save).
             app(\App\Services\Support\SupportAuditService::class)->recordAlteracaoAlheia(
                 auth()->user(), (int) $user->business_id, \App\Services\Support\SupportAuditService::ACTION_TROCOU_SENHA, (int) $user->id,
             );
             $user->password = Hash::make($request->input('password'));
             $user->save();
+            app(\App\Services\Acesso\TrocaDeSenha::class)->depois($user);
 
             //Send password update notification
             if ($this->moduleUtil->IsMailConfigured()) {
-                $user->notify(new PasswordUpdateNotification($request->input('password')));
+                $user->notify(new PasswordUpdateNotification());
             }
 
             $output = ['success' => 1,

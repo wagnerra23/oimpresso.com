@@ -21,6 +21,7 @@ use Modules\NfeBrasil\Http\Requests\UpsertRegraTributariaRequest;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeFiscalRule;
 use Modules\NfeBrasil\Services\NfeService;
+use Modules\NfeBrasil\Services\Tributacao\PrecoNaReforma;
 use Modules\NfeBrasil\Services\Tributacao\PreviaTributariaDoItem;
 use Modules\NfeBrasil\Services\Tributacao\SaudeFiscalService;
 use Modules\NfeBrasil\Services\Tributacao\TributacaoTemplateService;
@@ -408,7 +409,12 @@ class TributacaoController extends Controller
         }
         abort_if($previa === null, 404);
 
-        return response()->json($previa);
+        // Preço de 2027 para o mesmo item (PrecoNaReforma). O custo é o do cadastro; só mostra.
+        $quantidade = (float) $request->validated('quantidade');
+        $custo = $quantidade * (float) \Illuminate\Support\Facades\DB::table('variations')->where('product_id', $previa['produto']['id'])->whereNull('deleted_at')->min('default_purchase_price');
+        $regime = NfeBusinessConfig::where('business_id', $businessId)->value('regime');
+
+        return response()->json($previa + ['reforma' => PrecoNaReforma::calcular($previa, (float) $previa['base'], $custo, $regime)]);
     }
 
     /** DELETE /nfe-brasil/tributacao/regras/{id} */

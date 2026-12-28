@@ -6,7 +6,8 @@ return [
     'pid' => 7,
 
     // US-CRM-096 — formulário público de captura de lead. Nasce desligado.
-    'captura_lead_enabled' => (bool) env('CRM_CAPTURA_LEAD_ENABLED', false),
+    // O liga/desliga pelo `.env` (`CRM_CAPTURA_LEAD_ENABLED`) mora em `config/crm.php`, como o `rfm`.
+    'captura_lead_enabled' => false,
 
     /*
      * Segmentação RFM (US-CRM-098). Desligada por padrão: ligada, o cálculo roda todo dia às 04:30.

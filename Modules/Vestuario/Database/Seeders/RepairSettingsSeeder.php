@@ -2,6 +2,7 @@
 
 namespace Modules\Vestuario\Database\Seeders;
 
+use App\Services\Loja\AjustesDaLoja;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -40,26 +41,7 @@ class RepairSettingsSeeder extends Seeder
             throw new InvalidArgumentException('Informe o business_id de uma empresa existente.');
         }
 
-        $settings = [
-            'slots' => [
-                ['key' => 'slot', 'label' => 'Arara', 'options' => array_map(
-                    fn ($i) => "A{$i}",
-                    range(1, 20)
-                )],
-                ['key' => 'area', 'label' => 'Mesa de corte', 'options' => ['M1', 'M2', 'M3']],
-            ],
-            'labels' => [
-                'code'             => 'SKU',
-                'item'             => 'Peça',
-                'usage_meter'      => 'Tamanho',
-                'usage_unit'       => '',
-                'executor'         => 'Costureira',
-                'pending_approval' => 'Aguardando cliente',
-                'quote_total'      => 'Valor estimado',
-                'quote_items'      => 'Peças',
-                'quote_status'     => 'Status orçamento',
-            ],
-        ];
+        $settings = AjustesDaLoja::rotulos();
 
         DB::table('business')
             ->where('id', $businessId)

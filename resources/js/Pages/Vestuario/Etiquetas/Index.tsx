@@ -17,9 +17,11 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 
 import BuscaVariacao from './_components/BuscaVariacao';
-import { rotuloDaVariacao, type VariacaoEncontrada } from './_components/variacao';
+import { tamanhoECor, type VariacaoEncontrada } from './_components/variacao';
+import { precoDaBusca } from '../../Sells/_components/precoDaBusca';
 
 interface EtiquetaConfig {
   width_dots: number;
@@ -43,23 +45,29 @@ interface EtiquetaItem {
   ean13: string;
 }
 
-interface Props {
-  config: EtiquetaConfig;
+interface Loja {
+  id: number;
+  nome: string;
+  tabela: number | null;
 }
 
-// O preço fica em 0 de propósito: quem informa é o operador (UC-VET-06). Variação com nome maior
-// que o campo Tam (10) é cor, não tamanho.
+interface Props {
+  config: EtiquetaConfig;
+  /** Vazia quando nenhuma loja tem tabela própria de preço. */
+  lojas?: Loja[];
+}
+
+// O preço nasce do cadastro, igual ao que a venda cobra, e a pessoa ainda pode mudar (UC-VET-26, decisão [W] de 2026-12-24).
+const mm = (pontos: number, dpi: number) => Math.round((pontos / (dpi || 203)) * 25.4);
 function itemDaVariacao(v: VariacaoEncontrada): EtiquetaItem {
-  const rotulo = rotuloDaVariacao(v);
   return {
     id: crypto.randomUUID(),
     product_id: v.product_id,
     variation_id: v.variation_id,
     nome: v.name.slice(0, 120),
-    tamanho: rotulo.length <= 10 ? rotulo : '',
-    cor: rotulo.length > 10 ? rotulo.slice(0, 30) : '',
+    ...tamanhoECor(v),
     colecao: '',
-    preco: 0,
+    preco: Math.round(precoDaBusca(v) * 100) / 100,
     sku: v.sub_sku ?? '',
     ean13: '',
   };
@@ -74,7 +82,9 @@ function Campo({ id, rotulo, span, children }: { id: string; rotulo: string; spa
   );
 }
 
-export default function EtiquetasIndex({ config }: Props) {
+export default function EtiquetasIndex({ config, lojas = [] }: Props) {
+  const [lojaId, setLojaId] = useState(String(lojas[0]?.id ?? ''));
+  const loja = lojas.find((l) => String(l.id) === lojaId);
   const [items, setItems] = useState<EtiquetaItem[]>([]);
   const [copies, setCopies] = useState(1);
   const [submitting, setSubmitting] = useState<'zpl' | 'pdf' | null>(null);
@@ -170,7 +180,7 @@ export default function EtiquetasIndex({ config }: Props) {
       <div data-contract="cabecalho">
         <PageHeader
           title="Etiquetas TAG vestuário"
-          subtitle="ZPL Argox/Zebra + PDF"
+          subtitle="ZPL Argox/Zebra + PDF: na impressora de etiquetas ou em folha A4"
         />
       </div>
 
@@ -182,15 +192,15 @@ export default function EtiquetasIndex({ config }: Props) {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3 text-xs">
-            <Badge variant="outline">{config.width_dots}×{config.height_dots} dots</Badge>
-            <Badge variant="outline">{config.dpi} dpi</Badge>
-            <Badge variant="outline">margem {config.margin_dots} dots</Badge>
+            <Badge variant="outline">{mm(config.width_dots, config.dpi)} × {mm(config.height_dots, config.dpi)} mm ({config.width_dots} × {config.height_dots} dots)</Badge>
+            <Badge variant="outline">impressora de {config.dpi} pontos por polegada</Badge>
+            <Badge variant="outline">margem {mm(config.margin_dots, config.dpi)} mm</Badge>
             {config.qr_enabled ? (
               <Badge className="bg-success-soft text-success-fg">
                 <QrCode className="mr-1 h-3 w-3" /> QR ativo
               </Badge>
             ) : (
-              <Badge variant="secondary">QR desligado</Badge>
+              <Badge variant="secondary">sem QR</Badge>
             )}
           </CardContent>
         </Card>
@@ -199,7 +209,7 @@ export default function EtiquetasIndex({ config }: Props) {
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Lote ({items.length} {items.length === 1 ? 'item' : 'itens'})</CardTitle>
             <div className="flex items-center gap-2">
-              <Label htmlFor="copies" className="text-xs">cópias×</Label>
+              <Label htmlFor="copies" className="text-xs">Cópias</Label>
               <Input
                 id="copies"
                 type="number"
@@ -212,7 +222,19 @@ export default function EtiquetasIndex({ config }: Props) {
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
-            <BuscaVariacao onEscolher={addItem} />
+            {lojas.length > 1 && (
+              <div className="max-w-xs">
+                <Label htmlFor="loja" className="text-xs">Preço da loja</Label>
+                <Select value={lojaId} onValueChange={setLojaId} disabled={items.length > 0}>
+                  <SelectTrigger id="loja"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {lojas.map((l) => <SelectItem key={l.id} value={String(l.id)}>{l.nome}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                {items.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Cada lote é de uma loja. Para trocar, esvazie o lote.</p>}
+              </div>
+            )}
+            <BuscaVariacao onEscolher={addItem} tabela={loja?.tabela ?? null} />
 
             {items.length === 0 && (
               <p className="text-sm text-muted-foreground">Busque um produto para montar o lote.</p>
@@ -273,7 +295,7 @@ export default function EtiquetasIndex({ config }: Props) {
                 ) : (
                   <>
                     <Printer className="mr-2 h-4 w-4" />
-                    Baixar ZPL ({totalEtiquetas}×)
+                    Baixar ZPL para a impressora ({totalEtiquetas})
                   </>
                 )}
               </Button>
@@ -287,7 +309,7 @@ export default function EtiquetasIndex({ config }: Props) {
                 ) : (
                   <>
                     <FileText className="mr-2 h-4 w-4" />
-                    Gerar PDF ({totalEtiquetas}×)
+                    PDF em folha A4 ({totalEtiquetas})
                   </>
                 )}
               </Button>
@@ -296,8 +318,7 @@ export default function EtiquetasIndex({ config }: Props) {
         </Card>
 
         <p className="text-xs text-muted-foreground">
-          ZPL gera arquivo .zpl pra enviar TCP/USB direto pra impressora Argox/Zebra.
-          PDF baixa um arquivo A4 com 4×8 etiquetas (32 por folha), para impressora comum.
+          O arquivo da impressora de etiquetas (ZPL) serve para Zebra e Argox. O PDF tem 32 etiquetas por folha A4, para impressora comum.
         </p>
       </div>
     </>

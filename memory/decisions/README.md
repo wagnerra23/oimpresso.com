@@ -31,6 +31,9 @@ Sequencial, 4 dígitos, zero à esquerda: `0001`, `0002`, ...
 
 Nome do arquivo: `NNNN-titulo-curto-em-kebab.md`
 
+> ⚠️ **Números repetidos (legado).** Há números usados por duas ADRs (`ls memory/decisions | awk -F- '{print $1}' | sort | uniq -d`). Elas **não se renumeram**, porque ADR é append-only; cite sempre pelo **slug inteiro**, nunca só pelo número.
+> Exemplo: **0195** são duas decisões sem relação, ambas aceitas: [`0195-feedback-relevance-scoring-decay-adaptativo`](./0195-feedback-relevance-scoring-decay-adaptativo.md) (indexação de feedback) e [`0195-tabs-autosave-mount-sempre-hidden`](./0195-tabs-autosave-mount-sempre-hidden.md) (abas com autosave ficam montadas). Os comentários "ADR 0195 Bucket A" do drawer do Cliente (`ClassificacaoTab.tsx`, `Cliente/Index.tsx`, `ClienteAutosaveController.php`) falam do Bucket A, que é da [`0197-extend-contacts-absorcao-pessoas-legacy`](./0197-extend-contacts-absorcao-pessoas-legacy.md), e não de nenhuma das duas 0195 (medido em 2026-12-22).
+
 ## Como ratificar uma ADR proposta (flip `proposto → aceito`)
 
 A ratificação é ato soberano do Wagner (R10) — o **merge do PR de flip é o ato**. Mecânica canônica (convenção [ADR 0257](./0257-adr-status-lifecycle-kind-modelo-canonico.md), validada no [PR #4027](https://github.com/wagnerra23/oimpresso.com/pull/4027)):

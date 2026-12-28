@@ -1,4 +1,5 @@
 <?php
+// @covers-us US-USER-006
 
 declare(strict_types=1);
 
@@ -162,7 +163,7 @@ it('UC-SUP-04 · agente acessa-como usuário do cliente → loga como ele + audi
     $alvo = makeAcoUser('aco_http_alvo', BIZ_CLIENTE_ACO);
 
     $this->actingAs($agent)
-        ->post("/suporte/empresas/".BIZ_CLIENTE_ACO."/acessar-como/{$alvo->id}")
+        ->post("/suporte/empresas/".BIZ_CLIENTE_ACO."/acessar-como/{$alvo->id}", ['motivo' => 'Chamado de teste'])
         ->assertRedirect(route('home'));
 
     // virou o usuário do cliente (login-as completo)
@@ -234,4 +235,40 @@ it('UC-SUP-07 · tela Visao renderiza resumo + usuários da empresa-cliente', fu
             ->has('empresa')
             ->has('contagens')
             ->has('usuarios'));
+});
+
+it('UC-SUP-11 · o motivo fica na trilha, e a empresa que autoriza cada entrada fecha a porta até liberar', function () {
+    if (! acoSchemaReady() || ! Schema::hasTable('acesso_regras')) {
+        test()->markTestSkipped('Schema MySQL UltimatePOS ausente (ADR 0101).');
+    }
+
+    $this->seededTenant();
+    $this->seededSupportClientTenant();
+    $agent = makeAcoAgent('aco_motivo');
+    $alvo = makeAcoUser('aco_motivo_alvo', BIZ_CLIENTE_ACO);
+    $porta = '/suporte/empresas/'.BIZ_CLIENTE_ACO."/acessar-como/{$alvo->id}";
+    $libera = app(\App\Services\Acesso\LiberacaoDoSuporte::class);
+    $regras = app(\App\Services\Acesso\RegrasDaEmpresa::class);
+
+    try {
+        $regras->salvar(BIZ_CLIENTE_ACO, ['suporte_pede_sim' => true, 'suporte_liberado_ate' => null]);
+        $this->actingAs($agent)->post($porta, ['motivo' => 'Chamado 1'])->assertForbidden();
+        $this->assertAuthenticatedAs($agent);
+
+        $libera->liberar(BIZ_CLIENTE_ACO, 1);
+        $this->actingAs($agent)->post($porta, ['motivo' => 'Total da venda não fecha'])->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($alvo->fresh());
+        expect(SupportAccessLog::query()->where('target_user_id', $alvo->id)->where('action', 'acessou_como')->latest('id')->value('motivo'))
+            ->toBe('Total da venda não fecha');
+
+        // Dentro da conta: segue enquanto o sim vale e sai quando o cliente encerra ou o prazo passa.
+        expect($libera->motivoParaSair($alvo, now()->getTimestamp()))->toBeNull();
+        config(['acesso.suporte_prazo_minutos' => 30]);
+        expect($libera->motivoParaSair($alvo, now()->subMinutes(31)->getTimestamp()))->toContain('tempo');
+        $libera->liberar(BIZ_CLIENTE_ACO, 0);
+        $this->get('/perfil')->assertRedirect(route('login'));
+        $this->assertGuest();
+    } finally {
+        $regras->salvar(BIZ_CLIENTE_ACO, ['suporte_pede_sim' => false, 'suporte_liberado_ate' => null]);
+    }
 });

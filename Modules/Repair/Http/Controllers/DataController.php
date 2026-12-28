@@ -45,8 +45,20 @@ class DataController extends Controller
             'repair_job_sheet_id',
         ];
 
+        // Vínculos por id só valem se forem da empresa da venda: antes, uma venda de A
+        // aceitava a folha de OS, o status ou o modelo de B pelo id (auditoria 2026-12-22, A2).
+        $business_id = (int) $transaction->business_id;
+        $vinculos = [
+            'repair_job_sheet_id' => fn ($id) => JobSheet::where('business_id', $business_id)->whereKey($id)->exists(),
+            'repair_status_id' => fn ($id) => RepairStatus::where('business_id', $business_id)->whereKey($id)->exists(),
+            'repair_model_id' => fn ($id) => DeviceModel::where('business_id', $business_id)->whereKey($id)->exists(),
+        ];
+
         foreach ($repair_module_fields as $field) {
             if (isset($input[$field])) {
+                if (isset($vinculos[$field]) && ! empty($input[$field]) && ! $vinculos[$field]($input[$field])) {
+                    continue;
+                }
                 $transaction->$field = $input[$field];
             }
         }
@@ -197,6 +209,49 @@ class DataController extends Controller
     }
 
     /**
+     * Permissão que abre cada aba — a mesma que o controller da tela exige. Antes o menu
+     * mostrava as 8 para todo mundo e Status/Configurações davam 403 (auditoria 2026-12-22).
+     * Portal: com o link público, abre para quem vê o menu; sem ele a aba leva à
+     * configuração, então pede a permissão de configuração.
+     */
+    public const PERMISSOES_DAS_ABAS = [
+        'painel' => ['repair.view', 'job_sheet.view_assigned', 'job_sheet.view_all'],
+        'producao' => ['repair.view', 'job_sheet.view_assigned', 'job_sheet.view_all', 'job_sheet.create'],
+        'folhas' => ['job_sheet.view_assigned', 'job_sheet.view_all', 'job_sheet.create'],
+        'reparos' => ['repair.view', 'repair.view_own'],
+        'status' => ['repair_status.access'],
+        'modelos' => ['repair.view', 'repair.view_own', 'repair.create', 'repair.update', 'job_sheet.view_assigned', 'job_sheet.view_all', 'job_sheet.create', 'job_sheet.edit'],
+        'config' => [self::PERMISSAO_CONFIGURACAO],
+    ];
+
+    /** Configurações do Repair são da empresa: a permissão do núcleo para isso. */
+    public const PERMISSAO_CONFIGURACAO = 'business_settings.access';
+
+    /**
+     * @param  array<int, array{key: string, href: string}>  $abas
+     * @return array<int, array<string, mixed>>
+     */
+    public function abasVisiveis(array $abas): array
+    {
+        $user = auth()->user();
+        if ($user === null) {
+            return [];
+        }
+        if ($user->can('superadmin')) {
+            return $abas;
+        }
+
+        return array_values(array_filter($abas, function (array $aba) use ($user) {
+            $permissoes = self::PERMISSOES_DAS_ABAS[$aba['key']] ?? null;
+            if ($aba['key'] === 'portal') {
+                $permissoes = str_starts_with($aba['href'], '/repair/') ? [self::PERMISSAO_CONFIGURACAO] : null;
+            }
+
+            return $permissoes === null || collect($permissoes)->contains(fn ($p) => $user->can($p));
+        }));
+    }
+
+    /**
      * Aba "Portal do cliente": o link público do ConsultaOs desta empresa (`/consulta-os/{codigo}`).
      *
      * Só LÊ o código: o menu monta em toda página e não pode gravar. Se a empresa ainda não tem
@@ -237,7 +292,7 @@ class DataController extends Controller
         }
 
         if ($is_repair_enabled && (auth()->user()->can('superadmin') || auth()->user()->can('repair.view') || auth()->user()->can('job_sheet.view_assigned') || auth()->user()->can('job_sheet.view_all'))) {
-            $ghosts = $this->abasDoRepair((int) $business_id);
+            $ghosts = $this->abasVisiveis($this->abasDoRepair((int) $business_id));
             Menu::modify('admin-sidebar-menu', function ($menu) use ($background_color, $ghosts) {
                 // ADR 0180 Fase 4 Wave B (2026-05-21): entry principal declara
                 // atalho kbd + primary action + ghosts tabs.

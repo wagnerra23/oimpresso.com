@@ -5,7 +5,7 @@ irmaos: Associadas.charter.md (lei) · Associadas.tsx (tela)
 tecnica: Caso de uso = narrativa de quem cadastra + critério de aceite verificável (Dado/Quando/Então)
 por_que: fibromialgia é dado de saúde (LGPD art. 11) — cadastrar sem aceite, mostrar celular inteiro ou vazar associada de uma associação para outra é dano real a quem a rede existe para proteger.
 owner: wagner
-last_run: "2026-12-05"
+last_run: "2026-12-25"
 last_run_ci: "run 46670807628 (lane verticais-pest, MySQL, 2026-12-01, PR #11711): AssociadasContratoTest passou, UC-ASSOCI-00..09."
 related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032, US-ASSOC-010]
 ---
@@ -190,6 +190,7 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032, US-ASSOC-01
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMensalidadeContratoTest.php`
 - **Status: 🧪**
 ## Trilha do tempo
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": bloco que não carrega mostra aviso com "Tentar de novo"; recusa do lançamento no Argus aparece; KPIs de filtro no `KpiCard` do DS. Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
 - 2026-12-02 · [CC] lote T2 (ADR 0469): sem papel de rede — UC-ASSOCI-04 reescrito (a plataforma não vê a linha; `visivel_rede` sem efeito), UC-ASSOCI-07/08 ajustados (leitor representante; autorizações só `associada` e `whatsapp`).
 - 2026-12-02 · [CC] ADR 0470: mensalidade das associadas no financeiro único — UC-ASSOCI-11..17 (cada associação é uma empresa).
@@ -219,3 +220,4 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032, US-ASSOC-01
 - **Status: 🧪**
 
 - **Status: 🧪**
+- 2026-12-24 · [CC] acima de 500 a tela diz quantos são e leva à lista por página (UC-ASSOCV-16 e 36). Casos em `resources/js/Pages/Gestao/Painel.casos.md`.

@@ -6,6 +6,7 @@
 //
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
 
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { Head, router } from '@inertiajs/react';
 import { AlarmClock, AppWindow, Camera, FileText, History, ListChecks, ListPlus, Menu, PanelRightClose, Settings } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -37,7 +38,7 @@ import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
 import DecisoesDoResponsavel from './_components/unica/DecisoesDoResponsavel';
 import type { ParteDoResponsavel } from './_components/unica/parteDoResponsavel';
-import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
+import FaixaIaFora, { FaixaLimiteDaIa, type IaFora } from './_components/unica/FaixaIaFora';
 import FichaAoLado, { TelasLigadas } from './_components/unica/FichaAoLado';
 import GraficoNaConversa from './_components/unica/GraficoNaConversa';
 import PainelAoLado from './_components/unica/PainelAoLado';
@@ -72,6 +73,8 @@ type Props = Partial<PartesDoDono> & {
   usoDaIa?: UsoDaIa;
   /** A IA não está respondendo (motivo e desde quando); null com ela no ar. */
   iaFora?: IaFora | null;
+  /** A empresa chegou no limite de IA do mês: a conversa para e a tela diz (UC-IALIM-04). */
+  limiteDaIa?: { mensagem: string } | null;
   ehDono: boolean;
   /** Quem o dono escolheu para uma área (ADR 0506, UC-JUNICA-85): só os cartões dela. Chega depois; `null` para quem não responde. */
   responsavel?: ParteDoResponsavel | null;
@@ -129,6 +132,7 @@ export default function TelaUnica(daTela: Props) {
   const trabalhos = useTrabalhosVivos(daTela.trabalhos);
   const props = { ...daTela, trabalhos };
   const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
+  const semResposta = Boolean(props.iaFora || props.limiteDaIa);
   const comArtefatos = ehDono && !!props.artefatosLigados;
   // Artefatos diz "a Jana está mudando este arquivo" pela lista que veio do servidor, e a pergunta de
   // tempos em tempos só traz as tarefas. Quando um pedido de mudança sai de "trabalhando" (parou ou
@@ -230,7 +234,7 @@ export default function TelaUnica(daTela: Props) {
     ...(props.orcamentoPelaConversa ? [{ rotulo: 'Fazer um orçamento', detalhe: 'Banner, adesivo, cartão', texto: 'Faça um orçamento de ', Icone: FileText }] : []),
     ...(ehDono ? [{ rotulo: 'Criar um lembrete', detalhe: 'Uma vez ou todo mês', texto: 'Me lembre de ', Icone: AlarmClock }] : []),
     // Quem vê o campo de pedir em Tarefas: o dono, com a IA respondendo (UC-JUNICA-52).
-    ...(ehDono && !props.iaFora
+    ...(ehDono && !semResposta
       ? [{ rotulo: 'Pedir uma tarefa', detalhe: 'Levantar, comparar, preparar', Icone: ListPlus, fazer: () => { abrir('tarefas'); setFocarPedido(++pedidosDoMais.current); } }]
       : []),
   ];
@@ -379,7 +383,7 @@ export default function TelaUnica(daTela: Props) {
       onAbrir={abrir}
       onAbrirFicha={setFicha}
       onFechar={() => abrir(null)}
-      onPedirTarefa={props.iaFora ? undefined : pedirNaConversa}
+      onPedirTarefa={semResposta ? undefined : pedirNaConversa}
       focarPedido={focarPedido}
       focoVez={focoVez}
       porCima={!cabe}
@@ -424,7 +428,7 @@ export default function TelaUnica(daTela: Props) {
             <Inline asChild gap={0} justify="center" aria-hidden className="size-6.5 shrink-0 rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
               <span>J</span>
             </Inline>
-            <h1 className="text-[length:var(--fs-5)] font-semibold">Jana</h1>
+            <h1 className="text-[length:var(--fs-5)] font-semibold"><TituloDoMenu title="Jana" /></h1>
             {cabe && (
               <span className="min-w-0 max-w-[34ch] truncate font-medium text-muted-foreground before:mr-2 before:opacity-60 before:content-['/']">
                 {conversa.titulo}
@@ -567,6 +571,11 @@ export default function TelaUnica(daTela: Props) {
             <FaixaIaFora iaFora={props.iaFora} />
           </div>
         )}
+        {!props.iaFora && props.limiteDaIa && (
+          <div className="shrink-0 px-3 pt-2">
+            <FaixaLimiteDaIa mensagem={props.limiteDaIa.mensagem} />
+          </div>
+        )}
 
         <div className="relative min-h-0 flex-1">
           <Inline ref={corpoRef} gap={0} align="stretch" wrap={false} className="h-full min-h-0" data-contract="unica-corpo">
@@ -590,7 +599,7 @@ export default function TelaUnica(daTela: Props) {
                 {props.assunto && <TopoDoAssunto assunto={props.assunto} esperam={noCanalChamados ? chamadosEsperando : donoAqui ? donoAqui.propostas.length : null} ultima={props.ultimaDoAssunto} />}
                 <JanaAssistantUiChat
                   conversaId={conversa.id}
-                  semResposta={Boolean(props.iaFora)}
+                  semResposta={semResposta}
                   pedidoDeFora={pedidoDeFora}
                   mensagensIniciais={mensagens}
                   compacto

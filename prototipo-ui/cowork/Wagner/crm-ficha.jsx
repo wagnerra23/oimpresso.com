@@ -91,6 +91,7 @@ function VehicleCard({ v }) {
 
 function CrmFicha() {
   const [tab, setTab] = useState("visao");
+  const [estado, setEstado] = useState("dados"); // só no protótipo — ver CliSeletorEstado (clientes-page.jsx)
   const f = FROTA;
   return (
     <div className="crmf" data-screen-label="01 CRM · Ficha da Frota">
@@ -121,6 +122,10 @@ function CrmFicha() {
       <window.CliTabs className="crmf-tabs" ariaLabel="Abas da ficha" active={tab} onChange={setTab}
         tabs={[{ key: "visao", label: "Visão geral" }, { key: "veiculos", label: "Veículos" }, { key: "historico", label: "Histórico" }]} />
 
+      {window.CliSeletorEstado && <window.CliSeletorEstado value={estado} onChange={setEstado}/>}
+
+      {estado !== "dados" && window.CliEstadoTela ? <window.CliEstadoTela estado={estado} onTentar={() => setEstado("dados")} permissao="customer.view"
+        vazio={{ title: "Nenhum veículo nesta frota ainda", description: "Cadastre o primeiro veículo para a ficha juntar contatos, histórico e próximas ações." }}/> :
       <div className="crmf-body">
         <div className="crmf-main">
           {(tab === "visao" || tab === "veiculos") && (
@@ -172,7 +177,7 @@ function CrmFicha() {
             ))}</div>
           </section>
         </aside>
-      </div>
+      </div>}
     </div>
   );
 }

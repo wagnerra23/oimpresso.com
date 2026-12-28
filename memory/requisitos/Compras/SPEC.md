@@ -114,11 +114,16 @@ Como user com permission `purchase.create`, quero clicar "+ Nova compra" no cock
 
 ### US-COM-003 — Importar XML DF-e como compra (GAP NOVO)
 
-**Status:** pending (Wave 6 — maior risco)
-**Persona:** user com permission `compras.import_xml`
-**Implementado em:** _pendente_ — bridge `ImportarDfeComoCompraService` + migration `add_transaction_id_to_nfe_dfe_recebidos` + rota `importar-dfe` ainda não criados (GAP NOVO Wave 6; routes/web.php só cita no comentário)
+**Status:** done, desligada por empresa (`php artisan suprimentos:regras`, regra `compra_pela_nota`)
+**Persona:** user com permission `purchase.create`
+**Implementado em:** `Modules/Compras/Services/PreencherCompraPelaNota.php` · `Modules/Compras/Http/Controllers/CompraPelaNotaController.php` · `resources/js/Pages/Purchase/_components/NotaDoFornecedor.tsx`
+**Testado em:** `tests/Feature/Estoque/CompraPelaNotaTest.php` (UC-EST-50 a 58) · `tests/js/purchase-nota-do-fornecedor.test.tsx` (UC-PURCRE-24)
+
+Como ficou (2026-12-24, ADR `proposals/2026-10-06-entrada-xml-compra.md`): a nota preenche a tela Nova compra e quem grava é o `PurchaseController@store`; não existe um segundo caminho de gravação. Item sem produto não trava (D-20). O imposto que a empresa recupera sai do custo só onde a regra `impostos_fora_do_custo` está ligada.
 
 Como user com permission `compras.import_xml`, quero abrir modal "Importar XML" e ver lista de DF-e pendentes do meu business (puxadas pela rotina SEFAZ NSU), selecionar uma e auto-criar compra com lines pré-populadas + fornecedor auto-matchado por CNPJ, pra não digitar nada.
+
+**Aceite:** o XML da própria empresa preenche fornecedor, itens, custo, lote e vencimentos; item sem produto não trava e fica para ligar; a mesma nota não entra duas vezes; o total da compra é o da nota; com a regra desligada nada muda.
 
 **Regras:**
 
@@ -339,10 +344,14 @@ Como time, quero um teste E2E que submete uma compra (com grade + frete + descon
 
 ### US-COM-012 · Matching automático XML→produto (EAN + xProd; fallback manual)
 
-> owner: — · priority: p0 · estimate: M · status: todo · type: story · parent_plan: programa-ondas · tags: [capterra-gap, onda-2.1] · cycle: —
+> owner: — · priority: p0 · estimate: M · status: done · type: story · parent_plan: programa-ondas · tags: [capterra-gap, onda-2.1] · cycle: —
 > blocked_by: US-COM-003
 
-**Implementado em:** _pendente_ — depende do import do XML (US-COM-003), que ainda não existe.
+**Implementado em:** `Modules/Compras/Services/PreencherCompraPelaNota.php` (código de barras e nome só sugerem; a pessoa confirma e a ligação fica lembrada por fornecedor, com a conversão). A aprovação na tela de Movimentação segue na US-ESTOQUE-005.
+
+**Testado em:** `tests/Feature/Estoque/CompraPelaNotaTest.php`
+
+**Aceite:** código do fornecedor já ligado entra sozinho; código de barras e nome igual só sugerem; o que a pessoa confirma vale para a próxima nota do mesmo fornecedor, com a conversão de unidade.
 
 Como user importando DF-e, quero que cada item do XML seja auto-matchado ao produto do catálogo por EAN (`cEAN`) e, no fallback, por similaridade de `xProd`, com resolução manual pro que não casar, pra não mapear item a item.
 
@@ -733,7 +742,7 @@ Como comprador, quero ver por fornecedor quantas entregas chegaram no prazo e co
 
 Como quem recebe mercadoria, quero inspecionar cada linha da compra recebida e marcar quanto foi aprovado e quanto foi reprovado, para que o reprovado não fique no estoque disponível e volte ao fornecedor como devolução.
 
-**Implementado em:** _parcial_ · `Modules/Compras/Services/InspecaoDoRecebimento.php` · `Modules/Compras/Database/Migrations/2026_10_27_400000_create_compras_inspecoes_table.php` · verificado@6016b8b (2026-11-06) — PR #9996; o `InspecaoDoRecebimentoTest` passa na lane `compras-pest` (run 42244210025 do main). Falta a tela, que vem depois do protótipo (ADR 0438).
+**Implementado em:** _parcial_ · `Modules/Compras/Services/InspecaoDoRecebimento.php` · `Modules/Compras/Database/Migrations/2026_10_27_400000_create_compras_inspecoes_table.php` · verificado@6016b8b (2026-11-06) — PR #9996; o `InspecaoDoRecebimentoTest` passa na lane `compras-pest` (run 42244210025 do main). A tela é `resources/js/Pages/Compras/Conferencia.tsx` (`ConferenciaController`), aberta por "Conferir mercadoria" no detalhe da compra, com a opção de conferência cega.
 
 **Testado em:** `Modules/Compras/Tests/Feature/InspecaoDoRecebimentoTest.php`
 
@@ -748,7 +757,22 @@ Como quem recebe mercadoria, quero inspecionar cada linha da compra recebida e m
 - [x] Tudo aprovado não mexe no estoque nem cria devolução
 - [x] Soma diferente do recebido, reprovado sem motivo e segunda inspeção da mesma linha são recusados
 - [x] Desligada, a inspeção é recusada; compra de outra empresa é recusada e nada muda
-- [ ] Tela: inspecionar no detalhe da compra recebida (depois do protótipo)
+- [x] Tela: conferir a compra recebida, com o que faltou e o que veio com defeito (UC-CONF-01 a 03)
+
+### US-COM-036 · Tela de cotação entre fornecedores, com frete e o que já foi pago: **P1**
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
+> blocked_by: US-COM-031
+
+**Implementado em:** `resources/js/Pages/Compras/Cotacoes.tsx` · `Modules/Compras/Http/Controllers/CotacoesController.php` · `Modules/Compras/Services/PainelDaCotacao.php` · `Modules/Compras/Services/PrecosPorFornecedor.php` · `Modules/Compras/Services/CotacaoDeCompra.php`
+
+**Testado em:** `tests/Feature/Estoque/CotacaoEConferenciaTest.php` · `tests/js/compras-cotacao-e-conferencia.test.tsx`
+
+A tela usa o serviço da US-COM-031. O frete respondido entra no pedido gerado (`shipping_charges` e `final_total`); sem frete, o pedido é o mesmo de antes. Desligada por empresa (`cotacao_de_compra`).
+
+**Aceite:**
+- [x] Compara preço, prazo e frete, deixa trocar o vencedor e gera um pedido por fornecedor.
+- [x] Mostra o último preço, o menor e quantas compras, por fornecedor.
 
 ### US-COM-028 · Aprovar ou recusar o preço proposto no detalhe da compra (UC-FLX-17) — **P1**
 
@@ -810,6 +834,31 @@ Regra 4 da decisão aceita `memory/decisions/proposals/2026-12-14-migracao-delph
 - Trocar o produto da compra mostra antes→depois de custo e estoque e só grava com confirmação (regra mestre de valor/estoque).
 - Recarga do importador não desfaz o que alguém conferiu.
 - Teste: marca gravada no tenant 98, invisível em outra empresa; recarga preserva a conferência.
+
+### US-COM-037 · Editar a compra sem perder unidade, câmbio, lote, validade nem pedido: **P0**
+
+> owner: wagner · priority: p0 · estimate: 4h · status: done · type: story
+> blocked_by: —
+
+Como quem compra, quero abrir uma compra e salvar sem que mude nada além do que eu mexi, para não acertar uma observação e errar o estoque.
+
+**Implementado em:** `app/Services/Compras/EdicaoDaCompra.php` · `app/Http/Controllers/PurchaseController.php` · `resources/js/Pages/Purchase/Edit.tsx` · `app/Console/Commands/Compras/ConferirEdicoesCommand.php` · verificado@77e6254 (2026-12-25)
+
+**Testado em:** `tests/Feature/Purchase/EditarCompraSemPerdaTest.php` · `tests/js/purchase-editar-sem-perda.test.tsx`
+
+**Aceite:** salvar sem mexer deixa item, estoque, custo e total iguais, com caixa, câmbio, lote, validade, pedido e campos próprios (UC-PUREDT-11); campo ausente mantém e campo vazio limpa (UC-PUREDT-14); a tela já aberta salva certo (UC-PUREDT-13).
+
+**Antes → depois** (dados fictícios):
+
+| Salvar sem mexer | Antes | Depois |
+|---|---|---|
+| 10 caixas de 12, recebidas | 10 unidades; o saldo caía 110 | 120 unidades; o saldo não muda |
+| Total 257 com câmbio 5,123 | 1.316,61, e de novo a cada salvar | 257 |
+| Item com lote, validade e pedido | vínculos apagados | iguais |
+| Data | abria vazia e era redigitada | abre preenchida |
+
+- A tela existe desde 16/05/2026; até 17/10/2026 nenhum salvar por ela chegava ao banco (#9528). O defeito vale para edições de 17/10/2026 em diante.
+- `php artisan compras:conferir-edicoes` lista, por empresa, as compras com sinal do defeito. Só lê; corrigir o que está gravado é decisão à parte.
 
 ### 9.1 Seguradas (feature-wish ADR 0105 — NÃO no backlog ativo)
 
