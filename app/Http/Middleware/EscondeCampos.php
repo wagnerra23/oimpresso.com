@@ -26,7 +26,9 @@ final class EscondeCampos
 
     public function handle(Request $request, Closure $next): Response
     {
-        $pessoa = $request->user() ?? ($request->bearerToken() ? $request->user('api') : null);
+        // Só a rota da API pergunta ao Passport: ele apaga a chave do pedido quando ela é de outro acesso (planilha da gestão, avisos).
+        $daApi = $request->bearerToken() && in_array('auth:api', $request->route()?->gatherMiddleware() ?? [], true);
+        $pessoa = $request->user() ?? ($daApi ? $request->user('api') : null);
         $empresa = $pessoa instanceof User ? (int) (($request->hasSession() ? $request->session()->get('user.business_id') : null) ?? $pessoa->business_id) : 0;
         $grupos = $pessoa instanceof User ? $this->campos->de($pessoa, $empresa) : [];
         if ($grupos === []) {
