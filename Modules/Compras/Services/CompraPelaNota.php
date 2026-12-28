@@ -121,7 +121,7 @@ final class CompraPelaNota
      * As peças de uma linha, conferidas contra a quantidade da nota.
      *
      * @param  array<string, mixed>  $linha
-     * @return array{total: float, pecas: list<array<string, mixed>>}
+     * @return array{total: float, custo: float, imposto: float, pecas: list<array<string, mixed>>}
      */
     private function abrir(NfeDfeItem $item, array $linha): array
     {
@@ -145,10 +145,11 @@ final class CompraPelaNota
             $pecas[0]['ean'] = $item->getAttribute('ean');
         }
 
-        return ['total' => $daNota / 10000, 'pecas' => $pecas];
+        // Custo e imposto por peça vêm depois, da nota inteira.
+        return ['total' => $daNota / 10000, 'custo' => 0.0, 'imposto' => 0.0, 'pecas' => $pecas];
     }
 
-    /** @param  array<int, array{total: float, pecas: list<array<string, mixed>>}>  $pecas  ganha o product_id de cada peça que já existe */
+    /** @param  array<int, array{total: float, custo: float, imposto: float, pecas: list<array<string, mixed>>}>  $pecas  ganha o product_id de cada peça que já existe */
     private function pecasDaEmpresa(int $businessId, array &$pecas): void
     {
         $ids = array_values(array_unique(array_filter(array_merge(...array_map(fn ($l) => array_column($l['pecas'], 'variation_id'), array_values($pecas))))));
@@ -226,7 +227,7 @@ final class CompraPelaNota
      * só a peça. Código usado em peças diferentes na mesma nota: não lembra nada.
      *
      * @param  array<int, NfeDfeItem>  $itens
-     * @param  array<int, array{total: float, pecas: list<array<string, mixed>>}>  $pecas
+     * @param  array<int, array{total: float, custo: float, imposto: float, pecas: list<array<string, mixed>>}>  $pecas
      */
     private function lembrar(int $businessId, int $userId, NfeDfeRecebido $nota, array $itens, array $pecas): void
     {
