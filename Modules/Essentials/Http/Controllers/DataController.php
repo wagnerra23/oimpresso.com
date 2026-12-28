@@ -539,12 +539,12 @@ class DataController extends Controller
             return;
         }
 
-        $user->essentials_department_id = request()->input('essentials_department_id');
-        $user->essentials_designation_id = request()->input('essentials_designation_id');
-        $user->essentials_salary = $this->salarioParaGravar(request()->input('essentials_salary'), $user->essentials_salary);
-        $user->essentials_pay_period = request()->input('essentials_pay_period');
-        $user->essentials_pay_cycle = request()->input('essentials_pay_cycle');
-        $user->location_id = request()->input('location_id');
+        $user->setAttribute('essentials_department_id', request()->input('essentials_department_id'));
+        $user->setAttribute('essentials_designation_id', request()->input('essentials_designation_id'));
+        $user->setAttribute('essentials_salary', $this->salarioParaGravar(request()->input('essentials_salary'), $user->getAttribute('essentials_salary')));
+        $user->setAttribute('essentials_pay_period', request()->input('essentials_pay_period'));
+        $user->setAttribute('essentials_pay_cycle', request()->input('essentials_pay_cycle'));
+        $user->setAttribute('location_id', request()->input('location_id'));
         $user->save();
 
         $non_deleteable_pc_ids = $this->getNonDeletablePayComponents($user->business_id, $user->id);
