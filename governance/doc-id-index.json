@@ -4414,6 +4414,7 @@
     "memory/requisitos/Infra/RUNBOOK-credenciais-hierarquia.md",
     "memory/requisitos/Infra/RUNBOOK-criar-modulo.md",
     "memory/requisitos/Infra/RUNBOOK-ct100-chrome-headless-browsershot.md",
+    "memory/requisitos/Infra/RUNBOOK-dados-ficticios-empresa.md",
     "memory/requisitos/Infra/RUNBOOK-data-readiness-uniafibro.md",
     "memory/requisitos/Infra/RUNBOOK-deploy-centrifugo.md",
     "memory/requisitos/Infra/RUNBOOK-deploy-producao.md",
@@ -4957,12 +4958,12 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4951,
+    "total": 4952,
     "resolved": 3317,
-    "unstamped": 1634,
+    "unstamped": 1635,
     "collisions": 0,
     "by_source": {
-      "unstamped": 1634,
+      "unstamped": 1635,
       "stamped": 1328,
       "derived-adr": 517,
       "derived-handoffs": 645,
