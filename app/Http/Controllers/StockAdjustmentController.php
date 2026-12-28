@@ -136,7 +136,7 @@ class StockAdjustmentController extends Controller
                     }
                 )
                 ->editColumn('additional_notes', fn ($row) => \App\Services\Loja\MotivoDoAjuste::comObservacao($row->motivo_do_ajuste, $row->additional_notes))
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->editColumn('adjustment_type', function ($row) {
                     return __('stock_adjustment.'.$row->adjustment_type);
                 })

@@ -74,6 +74,8 @@ final class RegrasDeSuprimentos
         'sobra_da_fabricacao' => 'Retalho e subproduto entram no estoque com valor, que sai do custo do produto principal.',
         'desmontar_produto' => 'Desmontar o produto pronto e devolver os insumos ao estoque.',
         'aproveitamento_da_maquina' => 'Índice de aproveitamento (OEE) por máquina, com os motivos de parada.',
+        'acerto_da_devolucao' => 'A devolução ao fornecedor pergunta de onde sai cada item e o que fazer com o valor. Abater já desconta do que falta pagar da compra, e o que sobra se paga no Financeiro; as outras opções são receber ou deixar de crédito.',
+        'hora_certa_nas_listas' => 'Nas listas e fichas de compra, pedido, requisição, devolução, ajuste, transferência e ordem, a hora é a do lançamento. Sem a regra, aparece 3 horas adiantada, como sempre apareceu.',
         'custo_pelo_lote_consumido' => 'O custo do produto pronto usa o que foi pago nos lotes consumidos, não o custo do cadastro.',
     ];
 

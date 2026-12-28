@@ -201,7 +201,7 @@ class PurchaseController extends Controller
                     'final_total',
                     '<span class="final_total" data-orig-value="{{$final_total}}">@format_currency($final_total)</span>'
                 )
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->editColumn('name', '@if(!empty($supplier_business_name)) {{$supplier_business_name}}, <br> @endif {{$name}}')
                 ->editColumn(
                     'status',
@@ -287,7 +287,8 @@ class PurchaseController extends Controller
         $purchases = $purchasesQuery->orderByDesc('transactions.transaction_date')->limit(200)->get();
         app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago((int) $business_id, $purchases, 'amount_paid');
 
-        $rows = $purchases->map(function ($p) {
+        $acertado = \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::acertado((int) $business_id, $purchases->where('return_exists')->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
+        $rows = $purchases->map(function ($p) use ($acertado) {
             $due = (float) ($p->final_total ?? 0) - (float) ($p->amount_paid ?? 0);
             return [
                 'id' => (int) $p->id,
@@ -303,7 +304,7 @@ class PurchaseController extends Controller
                 'payment_due' => $due,
                 'added_by_name' => $p->added_by_name ?? '',
                 'return_exists' => (bool) ($p->return_exists ?? false),
-                'return_due' => (float) (($p->amount_return ?? 0) - ($p->return_paid ?? 0)),
+                'return_due' => max(0.0, round((float) ($p->amount_return ?? 0) - (float) ($p->return_paid ?? 0) - ($acertado[(int) $p->id] ?? 0), 4)),
                 'document' => $p->document,
                 // Onda 5: dá para devolver ao fornecedor (recebida e com algum item com saldo).
                 'pode_devolver' => $p->status === 'received' && (int) ($p->linhas_com_saldo ?? 0) > 0,
@@ -2370,7 +2371,7 @@ class PurchaseController extends Controller
                 $purchase_order_nos = implode(', ', $purchase_orders->pluck('ref_no')->toArray());
                 $order_dates = [];
                 foreach ($purchase_orders as $purchase_order) {
-                    $order_dates[] = $this->transactionUtil->format_date($purchase_order->transaction_date, true);
+                    $order_dates[] = \App\Services\Suprimentos\DataDoDocumento::mostrar($purchase_order->transaction_date);
                 }
                 $purchase_order_dates = implode(', ', $order_dates);
             }

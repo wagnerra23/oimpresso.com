@@ -149,7 +149,7 @@ class PurchaseReturnController extends Controller
                     'final_total',
                     '<span class="display_currency final_total" data-currency_symbol="true" data-orig-value="{{$final_total}}">{{$final_total}}</span>'
                 )
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->editColumn('name', function ($row) {
                     $name = ! empty($row->name) ? $row->name : '';
 
@@ -358,8 +358,11 @@ class PurchaseReturnController extends Controller
         $truncado = $linhas->count() > self::LIMITE_TELA;
         $linhas = $linhas->take(self::LIMITE_TELA);
 
-        $devolucoes = $linhas->map(function ($row) use ($util) {
-            $devido = $row->final_total - $row->amount_paid;
+        $acertado = \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::acertado($business_id, $linhas->pluck('return_parent_id')->filter()->map(fn ($id) => (int) $id)->values()->all());
+        $devolucoes = $linhas->map(function ($row) use ($util, $acertado) {
+            $noNucleo = (float) $row->final_total - (float) $row->amount_paid;
+            $doFinanceiro = $acertado[(int) $row->return_parent_id] ?? 0.0;
+            $devido = $doFinanceiro > 0 ? max(0.0, round($noNucleo - $doFinanceiro, 4)) : $noNucleo;
 
             return [
                 'id' => (int) $row->id,
@@ -368,8 +371,7 @@ class PurchaseReturnController extends Controller
                 'compra_origem' => $row->parent_purchase ?: null,
                 'local' => $row->location_name,
                 'fornecedor' => trim(($row->name ?? '').' '.($row->supplier_business_name ?? '')),
-                'pagamento' => $row->payment_status,
-                'pagamento_rotulo' => $row->payment_status === 'paid' ? __('lang_v1.received') : __('lang_v1.'.$row->payment_status),
+                ...\App\Domain\Devolucao\Services\ConsultaDevolucoesCompra::situacaoDoAcerto((string) $row->payment_status, $noNucleo, $doFinanceiro),
                 'total' => (float) $row->final_total,
                 'total_texto' => $util->num_f((float) $row->final_total, true),
                 'devido' => (float) $devido,
@@ -406,15 +408,10 @@ class PurchaseReturnController extends Controller
         return 'Esta compra já tem devolução pela tela nova ('.$numeros->implode(', ').'). Use Compras › Devoluções para devolver mais ou cancelar.';
     }
 
-    /** Mesma expressão da diretiva `@format_datetime` (AppServiceProvider), com o shift de fuso da ADR 0066. */
+    /** A mesma data da coluna da Blade: a da ADR 0066, ou a hora certa na empresa que ligou (US-ESTOQUE-016). */
     private function formatarDataComoBlade($data): ?string
     {
-        if (empty($data)) {
-            return null;
-        }
-        $hora = session('business.time_format') == 24 ? 'H:i' : 'h:i A';
-
-        return \Carbon::createFromTimestamp(strtotime($data))->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')).' '.$hora);
+        return \App\Services\Suprimentos\DataDoDocumento::mostrar($data);
     }
 
     /**

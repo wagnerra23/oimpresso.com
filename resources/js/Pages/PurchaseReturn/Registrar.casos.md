@@ -4,7 +4,7 @@ irmaos: Registrar.charter.md (lei) · Registrar.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: estoque e valor da devolução ao fornecedor passam por aqui; o saldo por item, a nota certa e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-28"
 last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465 item 11). Veredito dos UCs segue o da lane Domain · Pest (MySQL), teste em tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php."
 ---
 
@@ -203,6 +203,12 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 - **Persona:** quem devolve a compra à noite.
 - **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando escolho receber do fornecedor · Então o campo aceita 20/12 como vencimento (antes o mínimo era 21/12).
 - **Teste:** `tests/js/devolucoes-hoje-no-fuso-do-brasil.test.tsx` — `UC-DCREG-23` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-DCREG-24 · Abater diz o que vai acontecer, e na empresa que ligou a regra desconta na hora `[valor]` `[must]`
+
+- **Aceite:** Dado uma compra de 300,00 em aberto e a regra `acerto_da_devolucao` ligada na empresa · Quando devolvo 20,00 e escolho abater · Então a tela diz que desconta do que falta pagar, e ao concluir fica uma conta só, de 280,00. Cancelar a devolução volta a 300,00. Sem a regra, o Financeiro agrupa à mão, como antes.
+- **Teste:** `tests/js/devolucoes-hoje-no-fuso-do-brasil.test.tsx` · `tests/Feature/Estoque/AcertoEHoraDasComprasTest.php` (UC-SUPRI-65 e UC-SUPRI-66).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

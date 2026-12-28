@@ -306,6 +306,8 @@ class AppServiceProvider extends ServiceProvider
         \App\Transaction::observe(\App\Observers\TrilhaDeComprasObserver::class);
         // US-ESTOQUE-014: mês fechado pela empresa não muda, seja qual for a tela, a importação ou a API.
         $this->app->scoped(\App\Services\Suprimentos\PeriodoDoEstoque::class);
+        // US-ESTOQUE-016: a regra da empresa é lida uma vez por pedido, não uma por linha da lista.
+        $this->app->scoped(\App\Services\Suprimentos\DataDoDocumento::class);
         \App\Transaction::saving(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->doDocumento($t));
         \App\Transaction::deleting(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->doDocumento($t, true));
 
