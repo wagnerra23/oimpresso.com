@@ -116,9 +116,9 @@ export function DocsAba({ endpoints }: { endpoints: Endpoint[] }) {
               <tbody>{g.eps.map((e) => (
                 <tr key={`${e.metodos} ${e.rota}`}>
                   <td><span className={`inline-block whitespace-nowrap rounded px-[7px] py-0.5 font-mono text-[10.5px] ${e.metodos.startsWith('GET') ? 'bg-info-soft text-info-fg' : 'bg-success-soft text-success-fg'}`}>{e.metodos}</span></td>
-                  <td><span className="[overflow-wrap:anywhere] font-mono text-[11.5px]">connector/api/{e.rota}</span></td>
-                  <td><span className="[overflow-wrap:anywhere] font-mono text-[11.5px] text-muted-foreground">{e.acao}</span></td>
-                  <td><span className="text-[11.5px]">{observacao(e)}</span></td>
+                  <td className="[overflow-wrap:anywhere] font-mono">connector/api/{e.rota}</td>
+                  <td className="[overflow-wrap:anywhere] font-mono text-muted-foreground">{e.acao}</td>
+                  <td>{observacao(e)}</td>
                 </tr>))}</tbody>
             </table></div>
           </section>

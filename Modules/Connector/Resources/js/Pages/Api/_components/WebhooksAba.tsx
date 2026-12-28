@@ -86,7 +86,7 @@ export function WebhooksAba({ dados, eventos, empresa, demo, segredo, onFecharSe
                   <td className={`${SO_NO_LARGO} tabular-nums`}>{d.criado}</td>
                   <td className="text-right">{d.ativo && (
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="-my-1.5" aria-label={`Ações do destino ${d.url}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="-my-1.5 text-muted-foreground" aria-label={`Ações do destino ${d.url}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end"><DropdownMenuItem className="text-destructive" onSelect={() => setDesativar(d)}>Desativar destino</DropdownMenuItem></DropdownMenuContent>
                     </DropdownMenu>
                   )}</td>

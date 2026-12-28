@@ -196,7 +196,7 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
                   <td className="tabular-nums">{dataCurta(c.created_at)}</td>
                   <td className="text-right">
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" aria-label="Ações do client"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="text-muted-foreground" aria-label="Ações do client"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onSelect={() => setQuemUsa(c)}>Ver quem usa</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => copiar(String(c.id), 'client_id copiado.')}>Copiar o ID do client</DropdownMenuItem>
