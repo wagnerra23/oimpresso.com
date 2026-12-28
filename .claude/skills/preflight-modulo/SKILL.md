@@ -1,6 +1,6 @@
 ---
 name: preflight-modulo
-description: BLOQUEADOR — ATIVAR ANTES de qualquer Edit/Write/MultiEdit em Modules/<X>/. PRÉ-FLIGHT obrigatório: ler memory/requisitos/<X>/SPEC.md + RUNBOOK*.md + CAPTERRA*.md + charter da página + decisions-search ADRs relacionadas + skill como-integrar se feature parcial. Regra Primária Tier 0 IRREVOGÁVEL (memory/proibicoes.md). Workflow 3 fases obrigatório (PRE-FLIGHT/DURING/POST). Auto-trigger por path Modules/ (ADR 0225 — dispara no momento exato vs banner always-on) — pareada com hook .claude/hooks/modulo-preflight-warning.ps1. Wagner regra 2026-05-15: "vai mexer no módulo ler briefing e se mexer salva o progresso. mexe não registra altera sem ler as regras do módulo fica sempre errando." Time MCP (Felipe/Maiara/Eliana/Luiz) entra em breve — sem essa skill ativa, fica zona.
+description: "BLOQUEADOR. Use ANTES de Edit/Write em Modules/<X>/: ler SPEC, RUNBOOK, CAPTERRA, charter e ADRs do módulo; seguir as 3 fases (antes, durante, depois)."
 tier: B
 auto_trigger: path
 resumo: dispara em Edit `Modules/<X>/`
@@ -140,3 +140,9 @@ Esta skill é **camada 1 (ensina)**. Defesas adicionais:
 - Skill `mwart-process` Tier A (ADR 0104 único caminho `.tsx`)
 - Skill `commit-discipline` Tier A (Fase 3 POST)
 - Skill `como-integrar` (se feature parcial)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+BLOQUEADOR — ATIVAR ANTES de qualquer Edit/Write/MultiEdit em Modules/<X>/. PRÉ-FLIGHT obrigatório: ler memory/requisitos/<X>/SPEC.md + RUNBOOK*.md + CAPTERRA*.md + charter da página + decisions-search ADRs relacionadas + skill como-integrar se feature parcial. Regra Primária Tier 0 IRREVOGÁVEL (memory/proibicoes.md). Workflow 3 fases obrigatório (PRE-FLIGHT/DURING/POST). Auto-trigger por path Modules/ (ADR 0225 — dispara no momento exato vs banner always-on) — pareada com hook .claude/hooks/modulo-preflight-warning.ps1. Wagner regra 2026-05-15: "vai mexer no módulo ler briefing e se mexer salva o progresso. mexe não registra altera sem ler as regras do módulo fica sempre errando." Time MCP (Felipe/Maiara/Eliana/Luiz) entra em breve — sem essa skill ativa, fica zona.

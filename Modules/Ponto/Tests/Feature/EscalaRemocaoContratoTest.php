@@ -213,8 +213,11 @@ function escRemHttpPreparar(): User
     $u = User::query()->where('business_id', ESCREM_BIZ)->first()
         ?? test()->markTestSkipped('Nenhum user no biz 98.');
 
-    Permission::firstOrCreate(['name' => 'ponto.access', 'guard_name' => 'web']);
-    $u->givePermissionTo('ponto.access');
+    // Remover escala exige `ponto.configuracoes.manage` desde 2026-12-22 ([W], lote 1.1).
+    foreach (['ponto.access', 'ponto.configuracoes.manage'] as $perm) {
+        Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
+        $u->givePermissionTo($perm);
+    }
     app(PermissionRegistrar::class)->forgetCachedPermissions();
     session(['user.business_id' => ESCREM_BIZ, 'business.id' => ESCREM_BIZ]);
 

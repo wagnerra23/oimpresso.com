@@ -530,7 +530,7 @@ Respondidas e riscadas: W1–W7 (ADR 0413 / 0383). Abertas:
           "path": "Modules/Ponto/Tests/Feature/RelatorioLegalContratoTest.php"
         }
       ],
-      "nota": "absorve o PR 5 da thread 30; W7 respondida — o nome do arquivo ainda diz 'bloqueada', o estado não"
+      "nota": "absorve o PR 5 da thread 30; W7 respondida e entregue (_saida-12). O nome do arquivo ainda diz 'bloqueada', o estado não: a thread tem estado: entregue no frontmatter (2026-12-22)"
     },
     {
       "id": "13",

@@ -34,7 +34,6 @@ class EssentialsAllowanceAndDeduction extends Model
      * + business_id. `description` pode ser livre — loga só hash via metadata se
      * necessário no futuro.
      *
-     * @see Modules\Essentials\Config\retention.php (essentials_allowance_deduction: 1825 dias)
      */
     public function getActivitylogOptions(): LogOptions
     {

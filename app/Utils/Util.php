@@ -528,7 +528,7 @@ class Util
     /**
      * Checks if the given user is admin
      *
-     * @param  obj  $user
+     * @param  mixed  $user
      * @param  int  $business_id
      * @return bool
      */

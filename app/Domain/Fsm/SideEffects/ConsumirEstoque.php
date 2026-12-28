@@ -28,9 +28,8 @@ class ConsumirEstoque implements SideEffectInterface
 {
     public function execute(Model $subject, array $payload = []): void
     {
-        $reservations = StockReservation::query()
-            ->where('business_id', $subject->business_id)
-            ->where('transaction_id', $subject->getKey())
+        // Lote 3.1 Repair: id + tipo do sujeito — a OS N não consome a reserva da venda N.
+        $reservations = StockReservation::filtrarPorSujeito(StockReservation::query(), $subject)
             ->where('status', StockReservation::STATUS_ACTIVE)
             // US-PCP-031: reserva de insumo de OS (`pcp_ordem_id`) é baixada pelo apontamento da OS, nunca
             // aqui — consumir a quantidade reservada somaria uma 2ª baixa à real (regra mestre de estoque).

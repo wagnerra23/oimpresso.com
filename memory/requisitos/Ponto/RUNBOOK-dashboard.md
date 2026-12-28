@@ -34,7 +34,7 @@ Audiência: **gestor de RH / DP** do business. Acesso escopado por `business_id`
 | 1 | `memory/requisitos/Ponto/SPEC.md` · `SDD-espelho-e-jornada-v1.0.md` | US e casos de uso |
 | 2 | `governance/design/contracts/ponto-painel.contract.json` | **contrato visual** — âncoras + copy literal |
 | 3 | `prototipo-ui/cowork/Wagner/ponto-page.jsx` | protótipo Cowork (fonte de design, [ADR 0299](../../decisions/0299-figma-nao-e-fonte-de-design.md)) |
-| 4 | `Modules/Ponto/Resources/views/dashboard/index.blade.php` | Blade legado — contrato de paridade |
+| 4 | ~~`Modules/Ponto/Resources/views/dashboard/index.blade.php`~~ | Blade legado — **removido do repo** (medido 2026-12-22: em `Resources/views/` só resta `reports/espelho-pdf.blade.php`). A paridade vive no contrato (ordem 2), que foi importado dele |
 
 O contrato declara a própria proveniência: *"Protótipo F1 [CC] importado das telas Blade do módulo
 — os KPIs e a fila de aprovações são os mesmos do small-box/widget AdminLTE, traduzidos pro DS vivo."*

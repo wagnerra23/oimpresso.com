@@ -15,7 +15,7 @@ paths:
 
 # Rule path-scoped — antes de propor mecanismo, leia o limite da lápide
 
-> Carrega ao tocar onde nascem gates, hooks, scripts de governança, skills e workflows. Desde a [ADR 0492](../../memory/decisions/0492-proibicoes-boot-sem-limites-das-lapides.md) o boot de toda sessão traz só o **título** de cada lápide §5 (`memory/proibicoes-essencial.md`); o **limite** (a regra que previne) mora no §5 de [`memory/proibicoes.md`](../../memory/proibicoes.md).
+> Carrega ao tocar onde nascem gates, hooks, scripts de governança, skills e workflows. O índice com o **título** de cada lápide §5 está em `memory/proibicoes-essencial.md` (sob demanda desde a [ADR 0512](../../memory/decisions/0512-abertura-so-com-o-que-vale-para-toda-tarefa.md); antes ia no boot, [ADR 0492](../../memory/decisions/0492-proibicoes-boot-sem-limites-das-lapides.md)); o **limite** (a regra que previne) mora no §5 de [`memory/proibicoes.md`](../../memory/proibicoes.md).
 
 ## Regra
 

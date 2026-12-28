@@ -357,7 +357,12 @@ it('UC-COLEDT-03 · a configuração recebe permite_banco_horas de cada escala d
 // =====================================================================
 
 it('UC-RELIDX-18 · pedido do gerador com Accept JSON devolve o erro legível que a tela mostra (422 · 404 · 501)', function () {
-    [$biz] = lfsEntrar98();
+    [$biz, $uid] = lfsEntrar98();
+    // Gerar relatório exige `ponto.relatorios.view` na rota; sem ela o pedido para no 403.
+    Permission::firstOrCreate(['name' => 'ponto.relatorios.view', 'guard_name' => 'web']);
+    \App\User::findOrFail($uid)->givePermissionTo('ponto.relatorios.view');
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    test()->actingAs(\App\User::findOrFail($uid));
     $alheio = $this->garantirBizAlheio();
     $colAlheio = lfsColaborador($alheio, 'Relat' . Str::random(5));
 

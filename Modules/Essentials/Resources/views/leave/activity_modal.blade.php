@@ -28,7 +28,7 @@
 		                        <td>
 		                        	@lang('lang_v1.' . $activity->description)
 		                        </td>
-		                        <td>{{$activity->causer->user_full_name}}</td>
+		                        <td>{{$activity->causer?->user_full_name ?? '-'}}</td>
 		                        <td>
 		                        	@if(!empty($activity->changes['attributes']['status_note']))
 		                        	{{$activity->changes['attributes']['status_note']}}
