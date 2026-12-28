@@ -74,14 +74,14 @@ function caminhosDoMenu(array $itens): array
     return collect($itens)->map(fn ($i) => parse_url((string) $i['href'], PHP_URL_PATH))->values()->all();
 }
 
-it('R-WA-MENU-PERM-01 — só com whatsapp.access não aparecem Canais, Templates nem Macros', function () {
+it('R-WA-MENU-PERM-01 — só com whatsapp.access não aparecem Canais, Templates, Macros nem Métricas', function () {
     $menu = menuAtendimentoPara($this->usuarioComPermissoes(['whatsapp.access'], $this->biz));
 
-    expect(array_column($menu['ghosts'], 'key'))->toBe(['caixa', 'metricas', 'csat']);
+    expect(array_column($menu['ghosts'], 'key'))->toBe(['caixa', 'csat']);
 });
 
-it('R-WA-MENU-PERM-02 — com whatsapp.settings.manage os seis atalhos aparecem, na ordem', function () {
-    $menu = menuAtendimentoPara($this->usuarioComPermissoes(['whatsapp.access', 'whatsapp.settings.manage'], $this->biz));
+it('R-WA-MENU-PERM-02 — com whatsapp.settings.manage e whatsapp.metricas.view os seis atalhos aparecem, na ordem', function () {
+    $menu = menuAtendimentoPara($this->usuarioComPermissoes(['whatsapp.access', 'whatsapp.settings.manage', 'whatsapp.metricas.view'], $this->biz));
 
     expect(array_column($menu['ghosts'], 'key'))->toBe(['caixa', 'canais', 'templates', 'macros', 'metricas', 'csat']);
 });
@@ -101,5 +101,6 @@ it('R-WA-MENU-PERM-03 — todo atalho abre para quem o vê, e atalhos e submenu 
     expect(caminhosDoMenu($menu['ghosts']))->toBe(caminhosDoMenu($menu['children']));
 })->with([
     'só acesso' => [['whatsapp.access']],
+    'acesso e métricas' => [['whatsapp.access', 'whatsapp.metricas.view']],
     'acesso e configuração' => [['whatsapp.access', 'whatsapp.settings.manage']],
 ]);
