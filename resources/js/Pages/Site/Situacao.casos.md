@@ -5,7 +5,7 @@ irmaos: Situacao.charter.md (lei) · Situacao.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: quem está com o sistema fora do ar precisa de um lugar para saber se é com ele ou com todos.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Situação do sistema
