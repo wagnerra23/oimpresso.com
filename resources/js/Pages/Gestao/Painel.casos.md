@@ -6,7 +6,7 @@ tecnica: Caso de uso = o que a pessoa precisa conseguir + critério de aceite qu
 por_que: dinheiro cobrado duas vezes, prazo perdido ou prontuário aberto para quem não devia são prejuízo de verdade para a clínica, a associação e o escritório.
 owner: wagner
 last_run: "2026-12-28"
-related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-030, US-NUT-013]
+related_us: [US-CLIN-010, US-CLIN-011, US-CLIN-012, US-CLIN-013, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-030, US-NUT-013]
 ---
 
 # Casos de uso e aceite: gestão da clínica, da associação e do escritório
@@ -190,6 +190,58 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 ## UC-CLIGES-35 · Marcar sem profissional não repete a mesma consulta, e a busca acha por celular e CPF · `must`
 - **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então marcar sem profissional não repete a mesma consulta, e a busca acha por celular e CPF.
 - **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-35`.
+- **Status: 🧪**
+
+# Clínica: lote recolhido, controlados e vacinas · `/clinica/gestao/{lotes,controlados,vacinas}` · US-CLIN-011 a 013
+
+## UC-CLIGES-37 · Lote recolhido, controlados e vacinas nascem desligados · `must`
+- **Aceite:** Dado a clínica sem as funções ligadas · Quando alguém abre as telas ou tenta gravar · Então a resposta é 404, as abas não aparecem e o material comum continua igual. A clínica que já existia recebe as permissões novas uma vez só.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-37`.
+- **Status: 🧪**
+
+## UC-CLIGES-38 · Lote recolhido bloqueia o saldo e mostra quem avisar · `must`
+- **Aceite:** Dado 60 unidades, 15 consultas com 3 cada e 5 descartadas · Quando o lote é bloqueado · Então restam 10 bloqueadas e 15 pacientes a avisar. O lote é achado mesmo digitado sem traço ou espaço; consulta nova não usa; bloquear ou avisar de novo não repete; consulta reaberta tira o paciente da lista; desligar a função não solta o lote.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-38`.
+- **Status: 🧪**
+
+## UC-CLIGES-39 · Só quem pode vê os pacientes de um lote, e a abertura fica registrada · `must`
+- **Aceite:** Dado um lote usado em pacientes · Quando a recepção ou outra clínica abre a lista ou o arquivo · Então a rota recusa. A recepção só entra se a clínica liberar no ajuste. Cada abertura e cada arquivo baixado ficam no registro de acesso do paciente.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-39`.
+- **Status: 🧪**
+
+## UC-CLIGES-40 · Livro de controlado fecha a conta e não se apaga · `must`
+- **Aceite:** Dado 20 ampolas, 12 aplicadas e 1 quebrada · Quando se abre o livro · Então o saldo é 7 pelos movimentos, pelos lançamentos e pelas colunas. Perda sem motivo, uso acima do saldo e lote vencido são recusados. Dose e motivo ficam cifrados e o banco não deixa mudar nem apagar.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-40`.
+- **Status: 🧪**
+
+## UC-CLIGES-41 · Contagem diferente abre ocorrência · `must`
+- **Aceite:** Dado o livro com 7 · Quando a contagem dá 6 · Então a ocorrência fica aberta e o saldo não muda sozinho. Ela fecha com explicação, uma vez só. Se houve lançamento depois da contagem, acertar o saldo pede contagem nova.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-41`.
+- **Status: 🧪**
+
+## UC-CLIGES-42 · Controlado: repetir não grava de novo e estorno volta uma vez só · `must`
+- **Aceite:** Dado um uso gravado · Quando o mesmo envio chega de novo ou o estorno é repetido · Então o saldo muda uma vez só. Entrada que já foi usada e estorno não se estornam.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-42`.
+- **Status: 🧪**
+
+## UC-CLIGES-43 · A segunda pessoa é escolha da clínica · `must`
+- **Aceite:** Dado a regra desligada, só na perda ou em tudo · Quando alguém lança · Então a segunda pessoa é pedida conforme a regra. Ela precisa ser outra, da equipe e com acesso aos controlados, e confirma com o próprio login.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-43`.
+- **Status: 🧪**
+
+## UC-CLIGES-44 · Controlado e vacina recusam quem não pode, e não saem pela tela de material comum · `must`
+- **Aceite:** Dado quem não tem permissão ou é de outra clínica · Quando abre a tela, o arquivo ou grava · Então a rota recusa e o saldo não muda. Controlado e vacina não entram, não são descartados e não viram receita pela tela de material comum.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-44`.
+- **Status: 🧪**
+
+## UC-CLIGES-45 · Vacina sai do lote para o paciente, e temperatura fora da faixa isola o resto · `must`
+- **Aceite:** Dado 30 doses, 22 aplicadas e 2 descartadas · Quando a máxima passa da faixa · Então 6 doses ficam isoladas e não são aplicadas até o responsável liberar. A mesma vacina no mesmo dia para a mesma pessoa é recusada. Estornar devolve a dose uma vez.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-45`.
+- **Status: 🧪**
+
+## UC-CLIGES-46 · Dia sem leitura de temperatura aparece como pendência · `must`
+- **Aceite:** Dado uma geladeira cadastrada · Quando passa um dia sem anotação · Então o dia aparece como pendência até alguém anotar. Leitura no futuro, antiga demais ou que não é número é recusada. Freezer aceita temperatura negativa.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-46`.
 - **Status: 🧪**
 
 # Fisioterapia · `/fisio/gestao/*` · US-FISIO-120
