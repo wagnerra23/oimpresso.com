@@ -17,9 +17,8 @@
 >
 > **Como rodar os testes Python:** `cd scripts/legacy-migration/tests && python -m unittest`. Eles
 > usam SQLite em memória com o schema real do MySQL (`falsos.py`), sem Firebird e sem MySQL.
-> ⚠️ **Nenhum workflow do CI roda esses testes hoje** (medido em 2026-12-15: nenhum
-> `.github/workflows/*.yml` chama `unittest` nem a pasta `tests/`). Rode-os à mão antes de mergear
-> um importador. Os testes Pest da tabela rodam no CI, nas lanes de Sells e de Estoque.
+> No CI, a esteira `legacy-migration-tests.yml` roda todos eles em cada PR que mexe nesta pasta.
+> Os testes Pest da tabela rodam nas lanes de Sells e de Estoque.
 
 Legenda do **Teste**: ✅ existe e passa · 🟡 em PR aberto · ❌ sem teste.
 
@@ -130,8 +129,21 @@ A carga de junho do 164 pendurou itens de venda em compras de mesmo número, por
 | UC-MIG-POS-03 | A correção só toca compras da empresa alvo; outra empresa com o mesmo número fica intocada. É dry-run por padrão. Ao gravar, faz backup das linhas e usa uma transação que se desfaz se a contagem não bater. Rodar de novo não acha mais nada | `test_corrigir_itens_venda_em_compra.py::test_dry_run_decide_mas_nao_grava` · `test_grava_apaga_a_copia_move_o_que_falta_e_nao_toca_o_resto` (#12533) | 🟡 |
 | UC-MIG-POS-04 | Item de venda cuja venda nunca foi importada só sai da compra quando pedido (`--remover-sem-venda`): ele continua no Delphi e volta quando a venda for importada | `test_corrigir_itens_venda_em_compra.py::test_sem_venda_so_sai_quando_pedido` (#12533) | 🟡 |
 | UC-MIG-POS-05 | **Conferência automática no fim do `migrar-tudo`.** Falha a carga e lista os casos: item de venda em transação que não é venda, venda sem item que tem item no Delphi, soma dos itens × total da venda diferente do que o Delphi tem, compra e venda com o mesmo número | — | ❌ |
-| UC-MIG-POS-06 | O dry-run de **todo** importador lê o oimpresso (só leitura) e diz o que entraria, o que seria atualizado e o que seria pulado. Hoje só o `import-venda-itens` com `--so-vendas-sem-itens` faz isso; os outros contam sem conectar | parcial: UC-MIG-VND-12 | ❌ |
+| UC-MIG-POS-06 | O dry-run de **todo** importador lê o oimpresso (só leitura) e diz o que entraria, o que seria atualizado e o que seria pulado. Clientes, produtos, vendas, itens, estoque e compras já têm isso pelo `simular-carga-completa.py` (UC-MIG-SIM). Falta o financeiro e as notas fiscais | parcial: UC-MIG-SIM-01 a 05 · UC-MIG-VND-12 | 🟡 |
 | UC-MIG-POS-07 | A carga só das mudanças guarda a hora **do Delphi** (o relógio do `DT_ALTERACAO`) e relê um dia. Carga cortada, ou que pulou linha, não avança a hora. Hoje a tabela `sync_checkpoint` não existe no oimpresso: sem ela a carga é sempre completa | `test_repetir_a_carga.py::test_cinco_importadores_usam_o_relogio_do_delphi_e_leem_um_dia_a_mais` · `test_carga_que_deixou_linha_de_fora_nao_avanca_a_hora` | ✅ |
+
+## Simular a carga antes de rodar (P48)
+
+`simular-carga-completa.py` roda os próprios importadores numa cópia em memória da empresa. O MySQL só recebe `SHOW` e `SELECT`, numa conexão só de leitura, e o Delphi só recebe `SELECT`. Não existe modo de gravar. O usuário do banco pode ter só `SELECT`.
+
+| UC | O que precisa valer | Prova | Status |
+|---|---|---|---|
+| UC-MIG-SIM-01 | Antes da carga, a pessoa vê por assunto quanto há hoje, quanto haveria depois, o que entra, o que muda e o que sai, e o que fica de fora com o motivo. O terminal só conta; nomes e valores ficam no CSV | `test_simular_carga_completa.py::test_empresa_nova_mostra_o_que_entra_e_o_que_fica_de_fora` · `test_com_o_cadastro_de_pessoas_o_fornecedor_entra_e_a_compra_tambem` | ✅ |
+| UC-MIG-SIM-02 | A simulação não tem caminho que grave: o banco fica idêntico, e um comando que não seja leitura para tudo | `test_simular_carga_completa.py::test_o_mysql_so_recebe_leitura_da_propria_empresa` · `test_nao_ha_como_mandar_sql_de_fora_pelo_leitor` · `test_o_delphi_so_aceita_select` | ✅ |
+| UC-MIG-SIM-03 | O previsto é o que a carga grava, e simular depois da carga não mostra mudança nenhuma | `test_simular_carga_completa.py::test_o_previsto_e_o_que_a_carga_grava_e_repetir_nao_muda_nada` | ✅ |
+| UC-MIG-SIM-04 | Numa empresa que já tem dados, aparece cada campo que a carga trocaria, com o valor de antes e o de depois (por exemplo, venda recebida aqui que voltaria a em aberto) | `test_simular_carga_completa.py::test_mostra_o_que_a_carga_mudaria_em_registro_que_ja_existe` | ✅ |
+| UC-MIG-SIM-05 | Carga que pararia no meio, ou valor que o banco recusaria, aparece como aviso com o ponto exato. A simulação não esconde o erro nem inventa número | `test_simular_carga_completa.py::test_importador_que_para_vira_aviso_e_nao_numero_errado` · `test_o_que_o_mysql_recusaria_aparece` | ✅ |
+| UC-MIG-SIM-06 | Só lê a empresa pedida; local e usuário de outra empresa são recusados | `test_simular_carga_completa.py::test_local_e_usuario_tem_de_ser_da_empresa` · `test_tabela_sem_dono_conhecido_nao_e_lida` | ✅ |
 
 ## O que falta provar
 
@@ -139,4 +151,4 @@ A carga de junho do 164 pendurou itens de venda em compras de mesmo número, por
 - **UC-MIG-CMP-07 e 08:** US-COM-035 e US-COPI-153.
 - **UC-MIG-CMP-09:** decisão do [W] sobre as notas que não são compra. CMP-10 e CMP-11 vêm depois dela.
 - **UC-MIG-FIN-01:** a mesma busca sem tipo, no Financeiro.
-- **UC-MIG-POS-05 e 06:** a conferência depois da carga e o dry-run que lê o banco.
+- **UC-MIG-POS-05 e 06:** a conferência depois da carga, e a simulação do financeiro e das notas fiscais.
