@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Modules\Repair\Tests\Support\JobSheetFixtures as Fx;
 use Tests\Support\WithSeededTenant;
 use Tests\TestCase;
 
-uses(TestCase::class, WithSeededTenant::class);
+uses(TestCase::class, WithSeededTenant::class, DatabaseTransactions::class);
 
 /**
  * US-REPA-002 — Pest snapshot pós-refactor Caminho A (vocabulário shared).
@@ -38,6 +39,11 @@ beforeEach(function () {
     $this->biz98 = (int) $this->seededTenant()->id;
     $this->user98 = Fx::usuario($this->biz98);
     $this->actingAs($this->user98);
+
+    // Estes casos medem o quadro de demonstração, que só sai quando a empresa não tem OS. Outros
+    // arquivos da lane deixam OS na 98 e a ordem é aleatória: aqui elas saem da 98 até o rollback.
+    DB::table('repair_job_sheets')->where('business_id', $this->biz98)
+        ->update(['business_id' => (int) $this->seededSupportClientTenant()->id]);
 });
 
 it('returns shared-vocabulary keys in mock columns', function () {
@@ -64,6 +70,7 @@ it('returns pending_approval (renamed from aprovacao_pendente)', function () {
     $response = $this->get('/repair/producao-oficina');
 
     $response->assertInertia(fn ($page) => $page
+        ->where('data_source', 'mock')
         ->where('totals.pending_approval', 3) // antes: 'totals.aguardando_aprovacao'
     );
 });
