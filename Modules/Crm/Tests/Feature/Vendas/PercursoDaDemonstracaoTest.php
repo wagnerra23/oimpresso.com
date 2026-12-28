@@ -160,3 +160,24 @@ it('UC-CRMLD-23 · com "Não repetir contato" ligado, o cadastro de cliente de q
     $cria(['type' => 'supplier', 'contact_type_radio' => 'business'])->assertOk()->assertJson(['success' => true]);
     expect($n())->toBe($antes + 3);
 });
+
+it('UC-VDAJU-07 · sem o CRM no pacote, as telas de Vendas só deixam de abrir pelo endereço com a regra da plataforma ligada', function () {
+    DB::table('system')->updateOrInsert(['key' => 'superadmin_version'], ['value' => '1.0']);
+    DB::table('subscriptions')->where('business_id', 98)->delete();
+    $pacote = fn (array $modulos) => DB::table('subscriptions')->updateOrInsert(['business_id' => 98], [
+        'package_id' => 1, 'start_date' => now()->subMonth()->toDateString(), 'end_date' => now()->addMonth()->toDateString(), 'package_price' => 0,
+        'package_details' => json_encode(['name' => 'Plano'] + $modulos), 'created_id' => 1, 'status' => 'approved', 'deleted_at' => null, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    vdLigar(['negocio_completo', 'implantacao']);
+    $u = vdPessoa('ana');
+    $telas = ['/crm/funil', '/crm/vendas', '/crm/implantacoes', '/crm/vendas/ajustes'];
+    $abertas = fn () => array_values(array_filter($telas, fn (string $t) => ! str_ends_with((string) $this->actingAs($u)->get($t)->headers->get('Location'), '/home')));
+
+    $pacote([]);
+    expect($abertas())->toBe($telas);
+    app(\App\Services\Acesso\RegrasDaEmpresa::class)->salvar(98, ['conferir_modulos_do_plano' => true]);
+    expect($abertas())->toBe([]);
+    $this->actingAs($u)->postJson('/crm/funil', [])->assertStatus(403)->assertJson(['message' => 'Este módulo não faz parte do plano da empresa.']);
+    $pacote(['crm_module' => 1]);
+    expect($abertas())->toBe($telas);
+});

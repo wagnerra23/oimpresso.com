@@ -242,38 +242,7 @@
   letter-spacing: 0.04em;
 }
 
-/* ────────── @media print 80mm — esconde tudo menos o recibo ────────── */
-@media print {
-  body.vd-print-receipt > *:not(.sells-cowork-show):not(.sells-cowork) {
-    display: none !important;
-  }
-  body.vd-print-receipt .sells-cowork-show > *:not(:has(.vd-receipt-bd)),
-  body.vd-print-receipt .sells-cowork > *:not(:has(.vd-receipt-bd)) {
-    display: none !important;
-  }
-  body.vd-print-receipt .vd-receipt-bd {
-    position: static !important;
-    background: #fff !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    display: block !important;
-  }
-  body.vd-print-receipt .vd-receipt-toolbar {
-    display: none !important;
-  }
-  body.vd-print-receipt .vd-receipt-paper {
-    box-shadow: none !important;
-    width: 100% !important;
-    max-width: 80mm !important;
-    padding: 4mm 6mm 8mm !important;
-    margin: 0 !important;
-    background: #fff !important;
-  }
-  @page {
-    size: 80mm auto;
-    margin: 0;
-  }
-}
+/* Impressão: resources/css/sells-folha.css (a folha é filha direta do <body>). */
 
 /* ============================================================
  * ORÇAMENTO A4 — overlay tela + @media print
@@ -449,10 +418,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.sells-cowork .vd-orc-validade {
-  color: oklch(0.50 0.16 28) !important;
-}
-
 /* Seções h3 padrão */
 .sells-cowork .vd-orc-page h3 {
   font-size: 11px;
@@ -570,29 +535,11 @@
 }
 
 /* CONDIÇÕES */
-.sells-cowork .vd-orc-cond ul {
-  list-style: none;
-  padding: 0;
+.sells-cowork .vd-orc-cond-txt {
   margin: 0;
-}
-
-.sells-cowork .vd-orc-cond li {
-  padding: 4px 0 4px 18px;
-  position: relative;
   font-size: 11.5px;
   line-height: 1.55;
-}
-
-.sells-cowork .vd-orc-cond li::before {
-  content: "▸";
-  position: absolute;
-  left: 0;
-  color: oklch(0.45 0.10 155);
-  font-weight: 600;
-}
-
-.sells-cowork .vd-orc-cond li b {
-  font-weight: 600;
+  white-space: pre-line;
 }
 
 /* ASSINATURAS */
@@ -642,34 +589,4 @@
   letter-spacing: 0.04em;
 }
 
-/* @media print A4 — esconde tudo exceto o orçamento */
-@media print {
-  body.vd-print-orc > *:not(.sells-cowork-show):not(.sells-cowork) {
-    display: none !important;
-  }
-  body.vd-print-orc .sells-cowork-show > *:not(:has(.vd-orc-bd)),
-  body.vd-print-orc .sells-cowork > *:not(:has(.vd-orc-bd)) {
-    display: none !important;
-  }
-  body.vd-print-orc .vd-orc-bd {
-    position: static !important;
-    background: #fff !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    display: block !important;
-  }
-  body.vd-print-orc .vd-orc-toolbar {
-    display: none !important;
-  }
-  body.vd-print-orc .vd-orc-page {
-    box-shadow: none !important;
-    width: 100% !important;
-    min-height: auto !important;
-    padding: 12mm 14mm !important;
-    margin: 0 !important;
-  }
-  @page {
-    size: A4;
-    margin: 0;
-  }
-}
+/* Impressão: resources/css/sells-folha.css (a folha é filha direta do <body>). */

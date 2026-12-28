@@ -11,7 +11,7 @@ declare(strict_types=1);
  * Refs:
  *  - resources/js/Pages/Sells/_components/SaleReciboPrint80mm.tsx (NOVO)
  *  - resources/js/Pages/Sells/_components/SaleOrcamentoA4.tsx (NOVO)
- *  - resources/css/sells-kb975-print.css (NOVO — 80mm + A4 @page)
+ *  - resources/css/sells-kb975-print.css (aparência) · resources/css/sells-folha.css (papel)
  *  - resources/js/Pages/Sells/Show.tsx (wire-up — dropdown + state printMode)
  */
 
@@ -38,10 +38,13 @@ it('SaleReciboPrint80mm dispara window.print() no botão Imprimir', function () 
     expect($source)->toContain('window.print()');
 });
 
-it('SaleReciboPrint80mm adiciona body.vd-print-receipt pra @media print esconder app', function () {
-    $source = file_get_contents(base_path(KB975_PRINT_RECIBO_PATH));
-    expect($source)->toContain("classList.add('vd-print-receipt')");
-    expect($source)->toContain("classList.remove('vd-print-receipt')");
+it('UC-VSHOW-42 · recibo, orçamento e resumo vão para o papel pela FolhaParaImprimir, filha direta do body', function () {
+    foreach ([KB975_PRINT_RECIBO_PATH => 'bobina', KB975_PRINT_ORCAMENTO_PATH => 'a4',
+        'resources/js/Pages/Sells/_components/SaleTranscriptPDF.tsx' => 'a4'] as $arquivo => $papel) {
+        expect(file_get_contents(base_path($arquivo)))->toContain("<FolhaParaImprimir papel=\"{$papel}\">");
+    }
+    expect(file_get_contents(base_path('resources/js/Pages/Sells/_components/FolhaParaImprimir.tsx')))
+        ->toContain('createPortal(')->toContain('document.body');
 });
 
 it('SaleReciboPrint80mm renderiza estrutura canon vd-receipt-paper + vd-rcp-*', function () {
@@ -53,33 +56,28 @@ it('SaleReciboPrint80mm renderiza estrutura canon vd-receipt-paper + vd-rcp-*', 
     expect($source)->toContain('vd-rcp-thanks');
 });
 
-it('SaleReciboPrint80mm tem fallback hardcoded de empresa (CNPJ + endereço + telefone)', function () {
-    $source = file_get_contents(base_path(KB975_PRINT_RECIBO_PATH));
-    expect($source)->toContain('DEFAULT_COMPANY');
-    expect($source)->toContain('CNPJ');
+it('UC-VSHOW-43 · nenhum dado de empresa nem condição comercial fica escrito no código', function () {
+    foreach ([KB975_PRINT_RECIBO_PATH, KB975_PRINT_ORCAMENTO_PATH] as $arquivo) {
+        $source = file_get_contents(base_path($arquivo));
+        expect($source)->toContain('empresa: EmpresaNoPapel');
+        foreach (['DEFAULT_COMPANY', 'Rua Exemplo', '4002-8922', '123.456.789', 'OIMPRESSO', 'dias úteis', 'revisão inclusa', 'já incluem impostos'] as $inventado) {
+            expect($source)->not->toContain($inventado);
+        }
+    }
 });
 
 it('SaleOrcamentoA4.tsx existe', function () {
     expect(file_exists(base_path(KB975_PRINT_ORCAMENTO_PATH)))->toBeTrue();
 });
 
-it('SaleOrcamentoA4 declara interface Props TS strict + validadeDias default 7', function () {
-    $source = file_get_contents(base_path(KB975_PRINT_ORCAMENTO_PATH));
-    expect($source)->toContain('interface Props');
-    expect($source)->toContain('validadeDias?: number');
-    expect($source)->toContain('validadeDias = 7');
+it('SaleOrcamentoA4 declara interface Props TS strict', function () {
+    expect(file_get_contents(base_path(KB975_PRINT_ORCAMENTO_PATH)))->toContain('interface Props');
 });
 
 it('SaleOrcamentoA4 deriva número Q-XXXX do invoice_no da venda', function () {
     $source = file_get_contents(base_path(KB975_PRINT_ORCAMENTO_PATH));
     expect($source)->toContain('orcNum');
     expect($source)->toContain("'Q-'");
-});
-
-it('SaleOrcamentoA4 adiciona body.vd-print-orc pra @media print esconder app', function () {
-    $source = file_get_contents(base_path(KB975_PRINT_ORCAMENTO_PATH));
-    expect($source)->toContain("classList.add('vd-print-orc')");
-    expect($source)->toContain("classList.remove('vd-print-orc')");
 });
 
 it('SaleOrcamentoA4 renderiza estrutura canon vd-orc-page + tabela + assinaturas + footer', function () {
@@ -91,11 +89,10 @@ it('SaleOrcamentoA4 renderiza estrutura canon vd-orc-page + tabela + assinaturas
     expect($source)->toContain('vd-orc-ft');
 });
 
-it('SaleOrcamentoA4 tem condições comerciais default (prazo + arte + cancelamento)', function () {
+it('UC-VSHOW-43 · as condições do orçamento são a observação gravada na venda', function () {
     $source = file_get_contents(base_path(KB975_PRINT_ORCAMENTO_PATH));
     expect($source)->toContain('vd-orc-cond');
-    expect($source)->toContain('Prazo de entrega');
-    expect($source)->toContain('Cancelamento');
+    expect($source)->toContain('{detail.notes && (');
 });
 
 it('sells-kb975-print.css existe', function () {
@@ -108,25 +105,20 @@ it('sells-kb975-print.css escopa em .sells-cowork (coexiste com legacy printSale
     expect($source)->toContain('.sells-cowork .vd-orc-page');
 });
 
-it('sells-kb975-print.css declara @page 80mm pra recibo térmico', function () {
-    $source = file_get_contents(base_path(KB975_PRINT_CSS_PATH));
-    expect($source)->toContain('size: 80mm auto');
+it('UC-VSHOW-42 · o tamanho do papel tem nome: vale para a folha, não para as outras telas do sistema', function () {
+    $source = file_get_contents(base_path('resources/css/sells-folha.css'));
+    expect($source)->toContain('@page vd-a4 { size: A4;')->toContain('@page vd-bobina { size: auto;');
+    expect(file_get_contents(base_path(KB975_PRINT_CSS_PATH)))->not->toContain('@page');
 });
 
-it('sells-kb975-print.css declara @page A4 pra orçamento', function () {
-    $source = file_get_contents(base_path(KB975_PRINT_CSS_PATH));
-    expect($source)->toContain('size: A4');
+it('UC-VSHOW-42 · o resto do sistema só se esconde com a folha aberta', function () {
+    $source = file_get_contents(base_path('resources/css/sells-folha.css'));
+    expect($source)->toContain('html body:has(> .vd-folha) > *:not(.vd-folha) { display: none !important; }');
 });
 
-it('sells-kb975-print.css esconde resto da app via body.vd-print-receipt/orc', function () {
-    $source = file_get_contents(base_path(KB975_PRINT_CSS_PATH));
-    expect($source)->toContain('body.vd-print-receipt');
-    expect($source)->toContain('body.vd-print-orc');
-});
-
-it('sells-kb975-print.css importada em inertia.css', function () {
+it('sells-kb975-print.css e sells-folha.css importadas em inertia.css', function () {
     $source = file_get_contents(base_path(KB975_PRINT_INERTIA_CSS));
-    expect($source)->toContain('sells-kb975-print.css');
+    expect($source)->toContain('sells-kb975-print.css')->toContain('sells-folha.css');
 });
 
 it('Show.tsx importa SaleReciboPrint80mm + SaleOrcamentoA4', function () {

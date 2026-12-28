@@ -2159,6 +2159,9 @@ class SellController extends Controller
                 'email' => $sale->contact->email,
             ] : null,
             'location' => $sale->location ? ['id' => $sale->location->id, 'name' => $sale->location->name] : null,
+            // UC-VSHOW-43: empresa e vendedor no alto do "Resumo" impresso.
+            'empresa_no_papel' => \App\Services\Sells\EmpresaNoPapel::de((int) $business_id, $sale->location_id ? (int) $sale->location_id : null),
+            'vendedor' => trim((string) $sale->sales_person?->nome_exibicao) ?: null,
             'lines' => $sale->sell_lines->map(fn($l) => [
                 'id' => $l->id,
                 'product_name' => $l->product?->name,
@@ -3136,6 +3139,8 @@ class SellController extends Controller
                         'status' => $sell->shipping_status ? (string) $sell->shipping_status : null,
                     ],
                     'notes' => $sell->additional_notes ? (string) $sell->additional_notes : null,
+                    // UC-VSHOW-43: quem é a empresa no alto do recibo de 80mm e do orçamento A4.
+                    'empresa_no_papel' => \App\Services\Sells\EmpresaNoPapel::de((int) $sell->business_id, $sell->location_id ? (int) $sell->location_id : null),
                     'sub_type' => $sell->sub_type ? (string) $sell->sub_type : null,
                     'sales_orders' => collect($sales_orders ?? [])->map(fn ($so) => (string) ($so->invoice_no ?? ''))->values()->toArray(),
                     'statuses' => $statuses,

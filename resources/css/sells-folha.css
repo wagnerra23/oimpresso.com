@@ -1,0 +1,52 @@
+/* ============================================================
+ * Folha para imprimir (FolhaParaImprimir.tsx · UC-VSHOW-42)
+ *
+ * Resumo da venda, recibo de 80mm e orçamento A4. A folha é filha direta do <body>: na tela não aparece;
+ * no papel é a única que aparece. Antes a regra escondia o pai da folha e o papel saía em branco.
+ * O `body:has(...)` deixa a regra valer só com a folha aberta: Ctrl+P nas outras telas não muda.
+ * ============================================================ */
+
+.vd-folha { display: none; }
+
+@media print {
+  html body:has(> .vd-folha) {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  html body:has(> .vd-folha) > *:not(.vd-folha) { display: none !important; }
+  html body:has(> .vd-folha) > .vd-folha {
+    display: block !important;
+    min-height: 0;
+    background: #fff !important;
+  }
+  /* o CSS da base de conhecimento, quando já carregado, esconde `body *` */
+  .vd-folha, .vd-folha * { visibility: visible !important; }
+
+  .vd-folha :is(.vd-transcript-page, .vd-orc-page, .vd-receipt-paper) {
+    box-shadow: none !important;
+    margin: 0 !important;
+    background: #fff !important;
+  }
+  .vd-folha :is(.vd-transcript-page, .vd-orc-page) {
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+  .vd-folha .vd-receipt-paper {
+    width: 100% !important;
+    max-width: 80mm !important;
+    padding: 4mm 6mm 8mm !important;
+  }
+
+  .vd-folha :is(tr, .vd-orc-sign, .vd-tr-sigs, .vd-rcp-item) { break-inside: avoid; }
+  /* sem isto o navegador repete o total no pé de cada folha */
+  .vd-folha tfoot { display: table-row-group; }
+
+  /* página com nome: o tamanho vale só para esta folha, não para as outras telas do sistema */
+  .vd-folha--a4 { page: vd-a4; }
+  .vd-folha--bobina { page: vd-bobina; }
+  @page vd-a4 { size: A4; margin: 14mm; }
+  /* bobina: `auto` = o papel escolhido na impressora; sem isto herda o A4 das outras folhas */
+  @page vd-bobina { size: auto; margin: 0; }
+}
