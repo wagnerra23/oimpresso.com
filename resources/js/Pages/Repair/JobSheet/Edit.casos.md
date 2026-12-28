@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "editar não move o estágio" e "o cliente só é avisado quando o status muda" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-12-22"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Edição de OS
@@ -91,7 +91,7 @@ last_run: "2026-12-22"
 - **Fonte:** charter §UX (*"Tabs UX: Cliente · Aparelho · Defeitos · Checklist"*). Antes eram quatro `<button>`
   soltos, sem papel de aba (gap Pre-Flight "tabs hand-roll").
 - **Teste:** `tests/js/repair-jobsheet-edit-abas.test.tsx` — *"UC-JSE-07 · as seções são abas do DS, fora do form, e trocar de aba não envia a OS"*.
-- **Status: 🧪** _vitest local verde em 2026-12-14_
+- **Status: 🧪** _vitest local verde em 2026-12-28_
 
 ## UC-JSE-08 · A recusa do servidor diz o campo e leva até ele
 - **Persona:** quem salvou e não percebeu que o erro estava numa aba fechada.
@@ -101,7 +101,7 @@ last_run: "2026-12-22"
 - **Fonte:** charter §UX Anti-patterns (*"❌ Tabs sem indicação de erro"*). Antes só 6 campos acendiam a aba e
   o erro não tinha texto fora do campo.
 - **Teste:** `tests/js/repair-jobsheet-edit-abas.test.tsx` — *"UC-JSE-08 · recusa do servidor vira resumo com link ao campo e marca a aba com erro"* + *"UC-JSE-08 · sem erro, não há resumo de recusa (controle negativo)"*.
-- **Status: 🧪** _vitest local verde em 2026-12-14_
+- **Status: 🧪** _vitest local verde em 2026-12-28_
 
 ---
 
@@ -169,3 +169,11 @@ Cabeçalho no `@/Components/PageHeader` canônico, botão "Salvando…" com spin
 recusa do servidor e microcopy ("Código do cliente", "Status" sem "legacy", checklist dito como consulta).
 `put`, endpoint, campos do formulário e reenvio do checklist inteiro (UC-JSE-04) **intactos** — nenhum
 UC-JSE-01..06 mudou de comportamento; o Status deles segue o do último run no CT 100.
+
+## Revalidação — 2026-12-28 (layout persistente e 404 do UC-JSE-02)
+
+A tela mudou uma vez desde a última revalidação: o `AppShellV2` passou a layout persistente (#13279). Campos, `put`,
+abas e resumo da recusa ficaram iguais, então os oito casos continuam valendo.
+- **UC-JSE-07/08:** `repair-jobsheet-edit-abas.test.tsx` rodado nesta data, 3 passed.
+- **UC-JSE-01..06:** contrato do servidor, que o layout não toca. Só o UC-JSE-02 mudou (302 → 404). Conferidos por
+  leitura; a execução é a da lane Verticais (MySQL), onde o arquivo entrou nesta data.
