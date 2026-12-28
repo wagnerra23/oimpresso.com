@@ -213,6 +213,7 @@ jobs:
             Modules/Forja/Tests/Feature/AdsAdminProjectsContratoTest.php \
             Modules/Forja/Tests/Feature/AprovacoesMesaTest.php \
             Modules/Forja/Tests/Feature/BriefAlertOpsInboxTest.php \
+            Modules/Forja/Tests/Feature/BriefFetchAuditoriaTest.php \
             Modules/Forja/Tests/Feature/CcSessionsContratoTest.php \
             Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php \
             Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php \
