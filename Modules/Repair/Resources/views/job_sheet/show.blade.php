@@ -64,7 +64,7 @@ $jobsheet_settings['contact_custom_fields'] : [];
                                 {{$job_sheet->businessLocation->name}}<br>
                                 @endif
                                 <span>
-                                    {!!$job_sheet->businessLocation->location_address!!}
+                                    {!!$job_sheet->businessLocation?->location_address!!}
                                 </span>
                                 @if(!empty($job_sheet->businessLocation->mobile))
                                 <br>

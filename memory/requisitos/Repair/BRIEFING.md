@@ -32,7 +32,7 @@ Ordem de serviço da assistência técnica (aparelho + número de série), em `r
 - `repair:fsm:bulk-start` para iniciar OS legadas no FSM não existe (`US-REP-FSM-006` é ID do [SPEC-FSM-WIREUP](SPEC-FSM-WIREUP.md) §7, fora do SPEC e do `anchor-lint`).
 
 ## Última mudança
-2026-12-28 — editar OS de outra empresa passou a responder 404 em vez de 302 (decisão [W], UC-JSE-02), igual a gravar peças; o dado dela já não era tocado. `RepairTenantIsolationTest` e `JobSheetEditContratoTest` entraram na lane MySQL (#13196).
+2026-12-28 — editar OS de outra empresa passou a responder 404 em vez de 302 (decisão [W], UC-JSE-02), igual a gravar peças; o dado dela já não era tocado. `RepairTenantIsolationTest` e `JobSheetEditContratoTest` entraram na lane MySQL (#13196). OS sem unidade (campo opcional) deixou de dar erro 500 na tela clássica, no PDF e na etiqueta.
 
 2026-12-22 — docs do módulo reescritos do código (lote 4 da auditoria): SCOPE com a fronteira real e os Services, ARCHITECTURE sem `[TODO]`, PII-LGPD com o redator e a retenção reais, RUNBOOK sem o portal que saiu. Nada mudou no comportamento.
 
