@@ -49,6 +49,7 @@ module: Fiscal
 - [DifalDaCompra.php](../../../Modules/Fiscal/Services/DifalDaCompra.php)
 - [FiscalPacote.php](../../../Modules/Fiscal/Services/FiscalPacote.php)
 - [GuiaDeOutroEstado.php](../../../Modules/Fiscal/Services/GuiaDeOutroEstado.php)
+- [ImpostoDasNotas.php](../../../Modules/Fiscal/Services/ImpostoDasNotas.php)
 - [NotaContraPedido.php](../../../Modules/Fiscal/Services/NotaContraPedido.php)
 - [NotaDetalheService.php](../../../Modules/Fiscal/Services/NotaDetalheService.php)
 - [NotasUnifiedService.php](../../../Modules/Fiscal/Services/NotasUnifiedService.php)
