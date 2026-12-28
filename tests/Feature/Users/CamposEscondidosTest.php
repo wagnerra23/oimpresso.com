@@ -139,3 +139,9 @@ it('UC-SEGU-38 · só o administrador muda a regra, e só com função da própr
     expect(app(RegrasDaEmpresa::class)->de(98)['campos_escondidos'])->toBe(['documento' => [$this->balcao->id]]);
     ($this->entra)()->putJson('/seguranca/regras', ['campos_escondidos' => []])->assertForbidden();
 });
+
+it('a chave de outro acesso segue no pedido depois da conferência dos campos', function () {
+    \Illuminate\Support\Facades\Route::middleware('web')->get('/_campos/chave', fn (\Illuminate\Http\Request $r) => response((string) $r->bearerToken()));
+
+    $this->withHeaders(['Authorization' => 'Bearer chave-da-planilha'])->get('/_campos/chave')->assertOk()->assertSee('chave-da-planilha');
+});
