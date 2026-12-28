@@ -1,6 +1,6 @@
 ---
 name: como-integrar
-description: Use ANTES de Wagner aprovar implementação de feature nova/refactor médio no oimpresso. Especialista INTROSPECTIVO (só lê código/memory do projeto, não pesquisa web) que (1) mapeia onde a feature já está parcialmente feita pra não duplicar, (2) lista pegadinhas técnicas conhecidas que se aplicam ao caso, (3) aponta exatamente onde plugar (Controller, Service, Module, Listener, charter), (4) entrega checklist pré-código pronto. Devolve doc enxuto em `memory/sessions/YYYY-MM-DD-como-integrar-<slug>.md`. NÃO executa código, NÃO commita, NÃO cria task.\n\nNÃO usar pra: pesquisa fora do projeto (use `estado-da-arte` ou `tela-venda-arte`), bug tático isolado (use Edit/simplify), pergunta factual ("qual ADR fala X" — use `decisions-search` direto), ou criar feature do zero sem nenhum precedente no repo.
+description: "Use ANTES de Wagner aprovar feature nova ou refator médio. Só lê o projeto: mostra o que já existe para não duplicar, pegadinhas, onde plugar e checklist. Não codifica. Pesquisa externa: estado-da-arte."
 model: opus
 color: green
 tools: Read, Grep, Glob, Bash, Write
@@ -159,3 +159,11 @@ Context: Wagner cogita adicionar webhook saída pós-venda finalizada.
 user: "como-integrar webhook saída pós-finalização venda"
 assistant: "Spawn como-integrar — confere se já existe WebhookDispatcher/ServiceProvider event (vi alguns em Modules/), checa pegadinhas (Tier 0 multi-tenant filter no webhook, retry idempotente, PII redacted), mapeia plug-point (Listener TransactionUpdated)."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use ANTES de Wagner aprovar implementação de feature nova/refactor médio no oimpresso. Especialista INTROSPECTIVO (só lê código/memory do projeto, não pesquisa web) que (1) mapeia onde a feature já está parcialmente feita pra não duplicar, (2) lista pegadinhas técnicas conhecidas que se aplicam ao caso, (3) aponta exatamente onde plugar (Controller, Service, Module, Listener, charter), (4) entrega checklist pré-código pronto. Devolve doc enxuto em `memory/sessions/YYYY-MM-DD-como-integrar-<slug>.md`. NÃO executa código, NÃO commita, NÃO cria task.
+
+NÃO usar pra: pesquisa fora do projeto (use `estado-da-arte` ou `tela-venda-arte`), bug tático isolado (use Edit/simplify), pergunta factual ("qual ADR fala X" — use `decisions-search` direto), ou criar feature do zero sem nenhum precedente no repo.

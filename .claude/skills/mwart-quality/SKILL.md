@@ -1,6 +1,6 @@
 ---
 name: mwart-quality
-description: Use ANTES de criar/editar tela MWART (Module Web App React Transition Blade→Inertia/React) no oimpresso. Ativa quando user pede "migrar tela X pra MWART", "S2.5/S2.6 tela", "nova tela Inertia em Modules/", OU em qualquer Edit em `Modules/<X>/Http/Controllers/*Controller.php` que chama `Inertia::render(...)`, OU em `resources/js/Pages/<Module>/**/*.tsx`. Carrega 9 pré-flight checks que evitam os 5 padrões de bug recorrentes detectados nos PRs #138-#145 (route() Ziggy não definido / shape backend↔frontend mismatch / Schema column não existe / CommonChart objeto onde TSX espera array / Component shared DS prop contract). Cada bug do passado custou 1 round-trip Wagner=tela branca em prod. Substitui leitura repetida dos commits b34aa821 + 102dc1f9 + 7581802d + 145.
+description: "Use ANTES de criar/editar tela MWART (Module Web App React Transition Blade→Inertia/React) no oimpresso. Ativa quando user pede 'migrar tela X pra MWART', 'S2.5/S2.6 tela', 'nova tela Inertia em Modules/'."
 trust_level: L2
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -480,3 +480,9 @@ Até lá, Check 8 hardcoded é o caminho.
 - [ROTEIRO-MESTRE.md §S2.5](../../memory/sprints/ROTEIRO-MESTRE.md) — escopo MWART
 - [ADR 0011](../../memory/decisions/0011-alinhamento-padrao-jana.md) — imitar antes de criar
 - Skill irmã: `criar-modulo` — análogo pra módulos Laravel novos
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use ANTES de criar/editar tela MWART (Module Web App React Transition Blade→Inertia/React) no oimpresso. Ativa quando user pede "migrar tela X pra MWART", "S2.5/S2.6 tela", "nova tela Inertia em Modules/", OU em qualquer Edit em `Modules/<X>/Http/Controllers/*Controller.php` que chama `Inertia::render(...)`, OU em `resources/js/Pages/<Module>/**/*.tsx`. Carrega 9 pré-flight checks que evitam os 5 padrões de bug recorrentes detectados nos PRs #138-#145 (route() Ziggy não definido / shape backend↔frontend mismatch / Schema column não existe / CommonChart objeto onde TSX espera array / Component shared DS prop contract). Cada bug do passado custou 1 round-trip Wagner=tela branca em prod. Substitui leitura repetida dos commits b34aa821 + 102dc1f9 + 7581802d + 145.

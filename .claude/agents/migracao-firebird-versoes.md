@@ -1,9 +1,6 @@
 ---
 name: migracao-firebird-versoes
-description: |
-  Use quando Wagner pedir "termine a migração", "migra os clientes legacy todos", "trate as versões diferentes Firebird", "/migrar-versoes <cliente>", "terminar Martinho", OU quando cliente OficeImpresso tem `VERSAO_BANCO` diferente da canônica (v1474 atual top, v1404 Martinho mais antigo). Especialista em ADAPTAR migração ao schema drift entre 7 versões Firebird (1404 → 1474, ~65 tabelas de diferença). Detecta versão automaticamente, mapeia colunas presentes/ausentes via `RDB$RELATION_FIELDS`, adapta queries dinamicamente, e TERMINA as 4 fases canônicas (Empresas → Vehicles → Vendas → Financeiro) por cliente — incluindo retomar de onde agente anterior parou (ex: Martinho biz=164 com vehicles+SO já importados, falta vendas+financeiro). NUNCA aplica prod sem Wagner aprovar dry-run. ZERO git ops. Tier B (auto-trigger).
-
-  NÃO usar pra: cliente sem perfil em research/ (qualificar primeiro via estado-da-arte); refactor de importer existente (Edit direto); single-shot tinker query (Bash direto).
+description: "Use para migrar clientes legados com versões diferentes de Firebird ('termine a migração', '/migrar-versoes <cliente>'). Adapta ao schema e termina as 4 fases. Produção só com dry-run aprovado."
 model: opus
 color: violet
 tools: Read, Grep, Glob, Bash, Write, Edit
@@ -278,3 +275,11 @@ Context: Wagner quer importar Zoom (cliente novo, ComVis, VERSAO_BANCO=1474 mais
 user: "migrar Zoom pro biz que vou criar"
 assistant: "Spawn migracao-firebird-versoes — detecta v1474 (canônica), roda 4 fases sequenciais sem necessidade de adapter (todos cols presentes). 52.390 vendas esperadas. Cleanup-first em financeiro (write-off candidate)."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use quando Wagner pedir "termine a migração", "migra os clientes legacy todos", "trate as versões diferentes Firebird", "/migrar-versoes <cliente>", "terminar Martinho", OU quando cliente OficeImpresso tem `VERSAO_BANCO` diferente da canônica (v1474 atual top, v1404 Martinho mais antigo). Especialista em ADAPTAR migração ao schema drift entre 7 versões Firebird (1404 → 1474, ~65 tabelas de diferença). Detecta versão automaticamente, mapeia colunas presentes/ausentes via `RDB$RELATION_FIELDS`, adapta queries dinamicamente, e TERMINA as 4 fases canônicas (Empresas → Vehicles → Vendas → Financeiro) por cliente — incluindo retomar de onde agente anterior parou (ex: Martinho biz=164 com vehicles+SO já importados, falta vendas+financeiro). NUNCA aplica prod sem Wagner aprovar dry-run. ZERO git ops. Tier B (auto-trigger).
+
+NÃO usar pra: cliente sem perfil em research/ (qualificar primeiro via estado-da-arte); refactor de importer existente (Edit direto); single-shot tinker query (Bash direto).

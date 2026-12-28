@@ -1,6 +1,6 @@
 ---
 name: governance-pr-summary
-description: Use ANTES de `gh pr create` em qualquer branch que toque Modules/<X>/. ⚠️ PARCIALMENTE APOSENTADA (ADR 0399, 2026-09-15): os passos 1-6 — inferir bucket, rodar `php artisan module:grade <X> --json` e injetar a seção `## Module Grade` — estão MORTOS, porque o comando, o Service e o baseline foram deletados. **O passo 7 continua vivo e é a razão de a skill existir hoje**: APÓS o merge do PR, injeta LOCALMENTE (o CI não enxerga o JSONL) um bloco idempotente `<!-- agent-cost-per-pr -->` com o custo USD estimado deste PR via `node scripts/governance/agent-cost-per-pr.mjs --pr <N>` — advisory, RELATO, nunca gate, sem valores em R$. Tier B auto-trigger.
+description: "Use APÓS o merge de PR que toca Modules/<X>/ (passo 7, injeção local). Os passos 1 a 6 (Module Grade) estão mortos pela ADR 0399."
 trust_level: L1
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -275,3 +275,9 @@ Não aplica (skill orchestration, não Page Inertia).
 - Wave 27 (2026-05-17) — expansão v2: detection bucket + v4-first com fallback v3
 - 2026-07-17 — passo 7: bloco de custo estimado do PR (item 2 do mandato
   custo-por-PR — "fazer o número chegar no PR")
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use ANTES de `gh pr create` em qualquer branch que toque Modules/<X>/. ⚠️ PARCIALMENTE APOSENTADA (ADR 0399, 2026-09-15): os passos 1-6 — inferir bucket, rodar `php artisan module:grade <X> --json` e injetar a seção `## Module Grade` — estão MORTOS, porque o comando, o Service e o baseline foram deletados. **O passo 7 continua vivo e é a razão de a skill existir hoje**: APÓS o merge do PR, injeta LOCALMENTE (o CI não enxerga o JSONL) um bloco idempotente `<!-- agent-cost-per-pr -->` com o custo USD estimado deste PR via `node scripts/governance/agent-cost-per-pr.mjs --pr <N>` — advisory, RELATO, nunca gate, sem valores em R$. Tier B auto-trigger.
