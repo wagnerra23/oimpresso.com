@@ -482,7 +482,7 @@ A venda pedia o número de série e o servidor o descartava. Agora ele fica na o
 
 ### US-ESTOQUE-030 · A ordem de fabricação guarda o insumo dela
 
-> owner: wagner · priority: p1 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-estoque-2026-12-28
 > blocked_by: —
 
 **Implementado em:** `app/Services/Estoque/ReservaDoInsumoDaOrdem.php` · `app/Services/Suprimentos/Assuntos/ReservasDaOrdem.php` · `app/Services/Estoque/CompromissosDoEstoque.php` · `Modules/Manufacturing/Services/AndamentoDaOrdem.php` · `Modules/Manufacturing/Http/Controllers/ProductionController.php`
@@ -504,7 +504,7 @@ Usa a mesma `stock_reservations` da venda e da OS, com o número da ordem em `tr
 
 ### US-ESTOQUE-031 · O retalho guarda medida e corrida do aço
 
-> owner: wagner · priority: p2 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> owner: wagner · priority: p2 · status: done · type: story · origin: revisao-de-estoque-2026-12-28
 > blocked_by: —
 
 **Implementado em:** `app/Services/Suprimentos/RetalhosComMedida.php` · `app/Services/Suprimentos/Assuntos/SobrasDaOrdem.php` · `database/migrations/2026_12_29_020100_add_medida_perda_to_mfg_sobras_remessas.php`
@@ -524,7 +524,7 @@ A corrida é o lote do material que a ordem consumiu. O sistema copia, e recusa 
 
 ### US-ESTOQUE-032 · A peça perdida no terceiro sai da ordem e pode ser cobrada
 
-> owner: wagner · priority: p1 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-estoque-2026-12-28
 > blocked_by: —
 
 **Implementado em:** `app/Services/Suprimentos/Assuntos/FabricacaoEmTerceiro.php` · `app/Services/Suprimentos/Assuntos/ComTerceiros.php` · `Modules/Manufacturing/Services/OrdemEmRascunho.php` · `Modules/Manufacturing/Services/LiberacaoDaOrdem.php` · `database/migrations/2026_12_29_020100_add_medida_perda_to_mfg_sobras_remessas.php`
