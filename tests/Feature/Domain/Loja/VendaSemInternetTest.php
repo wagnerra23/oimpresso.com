@@ -174,3 +174,14 @@ it('UC-VLOJ-813 · [T0] a conferência diz de quem é a sessão: a fila de uma p
     CaixaDaLoja::entrar($this, $outra);
     expect($quem())->toMatchArray(['empresa' => $this->biz, 'pessoa' => (int) $outra->id]);
 });
+
+it('UC-VLOJ-813 · na primeira página de uma sessão nova a tela já sabe a empresa: sem isso nada fica guardado e a fila iria para "empresa 0"', function () {
+    // "Lembrar de mim" ou endereço salvo: a pessoa entra direto na venda, com a sessão ainda vazia.
+    $this->flushSession();
+    $this->actingAs($this->vendedora);
+    $versao = file_exists(public_path('build-inertia/manifest.json')) ? md5_file(public_path('build-inertia/manifest.json')) : '1';
+    $pagina = $this->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => $versao])->get('/sells/create')->assertOk();
+    expect($pagina->json('props.business.id'))->toBe($this->biz)
+        ->and($pagina->json('props.business.name'))->toBe(DB::table('business')->where('id', $this->biz)->value('name'))
+        ->and($pagina->json('props.auth.user.id'))->toBe((int) $this->vendedora->id);
+});
