@@ -437,3 +437,29 @@ test('pedido alterado ou restaurado sem id, com corpo completo, não reescreve v
     expect(DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->count())->toBe($logs);
     Log::shouldNotHaveReceived('emergency');
 })->with(['order-updated', 'order-restored'])->with(['id nulo', 'id zero', 'sem o campo id'])->with(['pago', 'pendente']);
+
+test('o log do webhook guarda só metadado: nenhum dado do comprador do corpo', function (string $evento) {
+    $id = wooWhNovoId();
+    $pedido = wooWhPedido($id);
+    // Marcas que só existem no corpo: nome, rua, e-mail e IP do comprador.
+    $pedido['billing']['first_name'] = 'NomeMarcaLog';
+    $pedido['billing']['address_1'] = 'Rua MarcaLog 77';
+    $pedido['shipping']['address_1'] = 'Rua MarcaLog 77';
+    $pedido['customer_ip_address'] = '203.0.113.77';
+    $corpo = json_encode($pedido);
+
+    $gravados = [];
+    \Illuminate\Support\Facades\Event::listen(\Illuminate\Log\Events\MessageLogged::class, function ($e) use (&$gravados) {
+        $gravados[] = $e->message.' '.json_encode($e->context);
+    });
+
+    wooWhPostCru($this, $evento, $this->b98, $corpo, $this->segredo98);
+
+    $tudo = implode("\n", $gravados);
+    // O webhook logou (sem isto "não vazou" seria vácuo), com o tamanho do corpo.
+    expect($tudo)->toContain('[woocommerce.webhook.');
+    expect($tudo)->toContain('"payload_size":'.strlen($corpo));
+    foreach (['NomeMarcaLog', 'MarcaLog 77', '203.0.113.77', 'pedido-'.$id.'@example.test'] as $marca) {
+        expect(str_contains($tudo, $marca))->toBeFalse("o log trouxe {$marca}");
+    }
+})->with(['order-created', 'order-updated', 'order-deleted', 'order-restored']);
