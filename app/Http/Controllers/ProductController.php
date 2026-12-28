@@ -1460,6 +1460,18 @@ class ProductController extends Controller
         ];
     }
 
+    /** UC-PEDIT-44: como os kits desta empresa saem na nota, sem escolha no cadastro. Null = sem o módulo Fiscal. */
+    private function kitNaNotaDaEmpresa(int $business_id): ?string
+    {
+        if (! class_exists(\Modules\NfeBrasil\Services\Venda\KitNaNota::class)) {
+            return null;
+        }
+
+        return \Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal::ligada($business_id, \Modules\NfeBrasil\Services\Venda\KitNaNota::FUNCAO)
+            ? \Modules\NfeBrasil\Services\Venda\KitNaNota::PECAS
+            : \Modules\NfeBrasil\Services\Venda\KitNaNota::KIT;
+    }
+
     private function naturezaFiscalDoProduto(int $business_id, int $id): ?array
     {
         $respostas = $this->moduleUtil->getModuleData('produto_natureza_fiscal', ['business_id' => $business_id, 'product_id' => $id]);
@@ -2779,6 +2791,15 @@ class ProductController extends Controller
         );
     }
 
+    /** R-NFE-052 · UC-PEDIT-44: como o kit sai na nota. Vazio = segue a empresa. */
+    protected function validarKitNaNota(Request $request): void
+    {
+        $request->validate(
+            ['kit_na_nota' => ['sometimes', 'nullable', 'string', 'in:kit,pecas']],
+            ['kit_na_nota.in' => 'Escolha como o kit sai na nota: só o kit ou as peças.'],
+        );
+    }
+
     protected function validarOrigemMercadoria(Request $request): void
     {
         $request->validate(
@@ -3792,6 +3813,9 @@ class ProductController extends Controller
                     // veio do Delphi (null quando o produto não veio de lá).
                     'tipoItem' => \App\Domain\Produto\TipoDoItem::normalizar($product->getAttribute('tipo_item')),
                     'tipoOrigem' => \App\Domain\Produto\TipoDoItem::origem($product->getAttribute('tipo_origem_nome'), $product->getAttribute('tipo_origem_modelo')),
+                    // UC-PEDIT-44: como o kit sai na nota (null = segue a empresa) e o que a empresa escolheu.
+                    'kitNaNota' => $product->getAttribute('kit_na_nota'),
+                    'kitNaNotaDaEmpresa' => $product->getAttribute('type') === 'combo' ? $this->kitNaNotaDaEmpresa((int) $business_id) : null,
                     'ncm' => (string) ($product->ncm ?? ''),
                     'cest' => (string) ($product->cest ?? ''),
                     'pesoLiquido' => $product->peso_liquido ?? null,
@@ -3925,6 +3949,7 @@ class ProductController extends Controller
         $this->validarSubSkusDaGradeEditada($request, (int) $business_id, $alvo);
         $this->validarOrigemMercadoria($request);
         $this->validarTipoDoItem($request);
+        $this->validarKitNaNota($request);
         $this->validarNcm($request);
         $this->validarCest($request);
         $this->validarPesoEDimensoes($request);
@@ -3977,6 +4002,10 @@ class ProductController extends Controller
             // pode zerar a origem que alguém escolheu na tela React).
             if ($request->filled('origem_mercadoria')) {
                 $product->origem_mercadoria = (int) $request->input('origem_mercadoria');
+            }
+            // UC-PEDIT-44: só muda quando o campo vem, e só na composição. Vazio = segue a empresa.
+            if ($request->has('kit_na_nota') && $product->getAttribute('type') === 'combo') {
+                $product->setAttribute('kit_na_nota', $request->input('kit_na_nota') ?: null);
             }
             // Tipo do item: só muda quando o campo vem (o Blade não manda). Vazio = não informado.
             if ($request->has('tipo_item')) {

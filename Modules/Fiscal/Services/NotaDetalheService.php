@@ -90,7 +90,7 @@ class NotaDetalheService
 
         $venda = Transaction::query()->where('business_id', $nota->business_id)->where('id', $nota->transaction_id)->first();
         $itens = [];
-        foreach ($venda === null ? [] : $this->nfeService->linhasDaNota($venda) as $l) {
+        foreach ($venda === null ? [] : $this->nfeService->linhasDaNota($venda, (array) (((array) ($nota->metadata ?? []))['kits'] ?? [])) as $l) {
             $qtd = (float) $l['quantidade'];
             $cent = (int) round($qtd * round((float) $l['valor_unitario'], 10) * 100);
             if ($qtd <= 0 || $cent <= 0) {

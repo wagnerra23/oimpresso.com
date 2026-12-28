@@ -37,6 +37,7 @@ use Modules\NfeBrasil\Services\Tributacao\TributoCalculado;
 use Modules\NfeBrasil\Services\Venda\CidadesDaNota;
 use Modules\NfeBrasil\Services\Venda\ComplementosDaNota;
 use Modules\NfeBrasil\Services\Venda\DadosDaVendaNaNota;
+use Modules\NfeBrasil\Services\Venda\KitNaNota;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use Modules\NfeBrasil\Support\NotaDeTeste;
 use Modules\RecurringBilling\Models\Invoice;
@@ -418,7 +419,8 @@ class NfeService
         // NCM do produto, e o motor chamado POR ITEM. Venda sem linha legível cai no
         // item genérico de antes (fase 2A) — mesmo XML de hoje, com log.
         $motor  = $this->motor ?? app(MotorTributarioService::class);
-        $linhas = $this->linhasDaNota($tx);
+        $naNota = KitNaNota::daVenda($businessId, (int) $tx->id, $this->linhasDaVenda($businessId, (int) $tx->id));
+        $linhas = $naNota['linhas'];
         if ($linhas === []) {
             Log::warning('nfe_itens_ausentes', ['business_id' => $businessId, 'transaction_id' => $tx->id]);
             $linhas = [[
@@ -563,6 +565,11 @@ class NfeService
         // US-FIN-091: transaction_id aqui é transactions.id (a venda). O e-mail da nota acha o cliente
         // pela venda e anexa os boletos dela; sem a marca, cai no caminho da fatura recorrente.
         $dadosNfe['metadata'] = array_merge((array) ($dadosNfe['metadata'] ?? []), ['origem' => 'venda']);
+
+        // R-NFE-052: os kits que saíram em peças. A devolução e a consulta leem daqui, não da configuração de hoje.
+        if ($naNota['kits'] !== []) {
+            $dadosNfe['metadata']['kits'] = $naNota['kits'];
+        }
 
         return $dadosNfe;
     }
@@ -998,26 +1005,19 @@ class NfeService
     }
 
     /**
-     * As linhas da venda que viram item da nota (R-NFE-051). O componente de kit (`children_type = combo`) existe para
-     * o estoque e reparte o preço da linha do kit: com ele o vProd sairia em dobro, abatido por desconto. Adicional de
-     * restaurante (`modifier`) é cobrado à parte e continua sendo item.
+     * As linhas da venda que viram item da nota: o kit ou as peças dele, nunca os dois (R-NFE-051 e 052, {@see KitNaNota}).
+     * Adicional de restaurante (`modifier`) é cobrado à parte e continua sendo item.
      *
+     * @param  array<int|string,string>|null $kitsEmPecas `metadata.kits` da nota já emitida ([] = saiu só o kit); null = a escolha de hoje
      * @return list<array<string,mixed>>
      */
-    public function linhasDaNota(Transaction $tx): array
+    public function linhasDaNota(Transaction $tx, ?array $kitsEmPecas = null): array
     {
-        $linhas = $this->linhasDaVenda((int) $tx->business_id, (int) $tx->id);
-        if ($linhas === []) {
-            return $linhas;
-        }
-        $componentes = DB::table('transaction_sell_lines')->where('transaction_id', $tx->id)
-            ->whereNotNull('parent_sell_line_id')->where('children_type', 'combo')->pluck('id')->map(fn ($id) => (int) $id)->all();
-
-        return array_values(array_filter($linhas, fn (array $l) => ! in_array($l['sell_line_id'], $componentes, true)));
+        return KitNaNota::daVenda((int) $tx->business_id, (int) $tx->id, $this->linhasDaVenda((int) $tx->business_id, (int) $tx->id), $kitsEmPecas)['linhas'];
     }
 
     /**
-     * Os produtos de dentro dos kits que estão nestas linhas: não são item da nota, mas kit com serviço dentro
+     * Os produtos de dentro dos kits que saem inteiros nestas linhas: não são item da nota, mas kit com serviço dentro
      * segue recusado (R-NFE-034).
      *
      * @param  list<array<string,mixed>> $linhas
