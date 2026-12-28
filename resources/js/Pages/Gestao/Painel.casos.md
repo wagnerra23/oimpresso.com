@@ -6,7 +6,7 @@ tecnica: Caso de uso = o que a pessoa precisa conseguir + critério de aceite qu
 por_que: dinheiro cobrado duas vezes, prazo perdido ou prontuário aberto para quem não devia são prejuízo de verdade para a clínica, a associação e o escritório.
 owner: wagner
 last_run: "2026-12-28"
-related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-030, US-NUT-013]
+related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-ASSOC-061, US-ASSOC-062, US-CAPT-020, US-JURIDICO-030, US-NUT-013]
 ---
 
 # Casos de uso e aceite: gestão da clínica, da associação e do escritório
@@ -474,6 +474,56 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 ## UC-ASSOCV-44 · Evento fora do ar com a função desligada, e pedido torto não derruba a página · `must`
 - **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então evento fora do ar com a função desligada, e pedido torto não derruba a página.
 - **Teste:** `GestaoDaAssociacaoVidaContratoTest`: `UC-ASSOCV-44`.
+- **Status: 🧪**
+
+## UC-ASSOCV-45 · 120 pacotes, 10 vencidos e 40 cestas de 2 deixam 30, no saldo e nos lotes · `must`
+- **Aceite:** Dado a empresa com a função ligada e 120 pacotes doados, 10 deles com validade mais curta · Quando os 10 vencem e saem do estoque, e 40 famílias recebem uma cesta de 2 · Então restam 30 no saldo da filial e na soma dos lotes, e a prestação de contas do doador diz 120, 80, 10 e 30, sem nome de família.
+- **Teste:** `AlimentosDoadosContratoTest`: `UC-ASSOCV-45`.
+- **Status: 🧪**
+
+## UC-ASSOCV-46 · Sai primeiro o que vence antes, e vencido não entra em cesta · `must`
+- **Aceite:** Dado lotes com validades diferentes, um sem data e um vencido · Quando a cesta é entregue · Então sai do lote que vence antes, o sem data fica por último, o vencido não sai, e a cesta que só fecharia com vencido é recusada.
+- **Teste:** `AlimentosDoadosContratoTest`: `UC-ASSOCV-46`.
+- **Status: 🧪**
+
+## UC-ASSOCV-47 · A segunda cesta no mês pede autorização e motivo · `must`
+- **Aceite:** Dado uma família que já recebeu no mês · Quando alguém entrega outra · Então sem a permissão é recusada; com ela, só com o motivo escrito; no mês seguinte sai normalmente.
+- **Teste:** `AlimentosDoadosContratoTest`: `UC-ASSOCV-47`.
+- **Status: 🧪**
+
+## UC-ASSOCV-48 · Clique repetido grava uma vez, e cancelar devolve aos mesmos lotes uma vez só · `must`
+- **Aceite:** Dado uma doação e uma entrega gravadas · Quando a pessoa clica de novo ou cancela duas vezes · Então há um só registro, o saldo e cada lote voltam ao que eram uma vez, e doação que já saiu em parte não se cancela.
+- **Teste:** `AlimentosDoadosContratoTest`: `UC-ASSOCV-48`.
+- **Status: 🧪**
+
+## UC-ASSOCV-49 · Alimentos: desligada não existe, e a vizinha e quem não tem permissão são recusados na rota · `must`
+- **Aceite:** Dado as doze gravações e a tela · Quando a função está desligada, falta a permissão ou a pessoa é de outra empresa · Então a rota responde 404, 403 ou recusa, e nada muda; quem só recebe alimento não vê família nenhuma.
+- **Teste:** `AlimentosDoadosContratoTest`: `UC-ASSOCV-49`.
+- **Status: 🧪**
+
+## UC-ASSOCV-50 · Nome da família só na tela de quem atende, e o Início avisa o que vence · `must`
+- **Aceite:** Dado uma família atendida e alimento perto de vencer · Quando se olha o banco, o ajuste de estoque, a trilha e o Início · Então o nome não aparece em nenhum deles, e o Início traz só a quantidade.
+- **Teste:** `AlimentosDoadosContratoTest`: `UC-ASSOCV-50`.
+- **Status: 🧪**
+
+## UC-ASSOCV-51 · 10 cadeiras, 7 emprestadas e 1 no conserto deixam 2 livres; voltam 2 e ficam 5 e 4 · `must`
+- **Aceite:** Dado 10 cadeiras no Patrimônio · Quando 7 saem, 1 vai para conserto e depois voltam 2 · Então os livres são 2 e depois 4, com 5 emprestadas, também na conta direta das linhas; pedir ou baixar mais do que há livre é recusado.
+- **Teste:** `EmprestimoAoAssociadoContratoTest`: `UC-ASSOCV-51`.
+- **Status: 🧪**
+
+## UC-ASSOCV-52 · Véspera e atraso aparecem com nome e telefone · `must`
+- **Aceite:** Dado um empréstimo que vence amanhã · Quando chega a véspera e depois passa o prazo · Então a tela diz "Vence amanhã" e "Atrasado há 3 dias" com nome e telefone, o Início mostra só a quantidade, e nada é enviado.
+- **Teste:** `EmprestimoAoAssociadoContratoTest`: `UC-ASSOCV-52`.
+- **Status: 🧪**
+
+## UC-ASSOCV-53 · Devolução em partes separa o conserto, e só associado ativo leva · `must`
+- **Aceite:** Dado 3 bens emprestados a um associado · Quando voltam em partes, com um para conserto, ou o clique se repete · Então cada devolução conta uma vez, nunca passa do que falta, e quem não é associado ativo é recusado.
+- **Teste:** `EmprestimoAoAssociadoContratoTest`: `UC-ASSOCV-53`.
+- **Status: 🧪**
+
+## UC-ASSOCV-54 · Empréstimos: desligada não existe, e a manutenção antiga não muda o saldo · `must`
+- **Aceite:** Dado um empréstimo e uma manutenção do Patrimônio sem quantidade · Quando a função está desligada, falta a permissão ou a pessoa é de outra empresa · Então a rota recusa, nada muda, e a manutenção sem quantidade segue sem mexer nos livres.
+- **Teste:** `EmprestimoAoAssociadoContratoTest`: `UC-ASSOCV-54`.
 - **Status: 🧪**
 
 # Captação · `/captacao/gestao/*` · US-CAPT-020

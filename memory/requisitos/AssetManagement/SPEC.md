@@ -2,7 +2,7 @@
 id: requisitos-asset-management-spec
 module: AssetManagement
 version: "1.0"
-last_updated: "2026-11-05"
+last_updated: "2026-12-28"
 owner: wagner
 status: ativo
 anchor_format: "v1"
@@ -175,6 +175,22 @@ Como responsável pelo patrimônio, quero dar baixa no que saiu, mudar o bem de 
 
 Resultado da baixa = recebido − residual gerencial do dia. Não lança no financeiro.
 
+### US-ASSET-013 · Emprestar bem a contato, com conserto fora do saldo — **P1**
+
+> owner: claude · priority: p1 · status: review · type: story
+
+Como associação, quero emprestar um bem do Patrimônio a quem não é usuário do sistema, com prazo, e não emprestar o que está no conserto.
+
+**Implementado em:** `Modules/AssetManagement/Services/EmprestimosDoPatrimonio.php` · `app/Contracts/Patrimonio/EmprestimoDeBens.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/EmprestimoAoAssociadoContratoTest.php`
+
+**Aceite:** a alocação ganha `receiver_contact_id` e a manutenção ganha `quantidade`. Livres = quantidade − (saiu − voltou) − no conserto, na alocação a usuário, no empréstimo e na baixa. Manutenção sem quantidade não muda o saldo, como antes. Empréstimo a contato não se edita nem se apaga pelas telas do Patrimônio, e o bem emprestado não se exclui.
+
+**Antes → depois:** bem de 10, com 7 fora e 1 no conserto com quantidade: 3 livres antes, 2 depois. Sem quantidade na manutenção: 3 e 3.
+
+A tela de Alocações segue listando só usuários; o empréstimo aparece na ficha do bem como "Associado (empréstimo)", sem nome.
+
 ## Backlog (feature wish — sem sinal qualificado ADR 0105)
 
 - ~~🔒 US-ASSET-W01: Depreciação automática linear/SAC (depreciation_rate + book_value)~~ → parte linear ativa como US-ASSET-009 (decisão [W] 2026-10-26)
@@ -186,9 +202,9 @@ Resultado da baixa = recebido − residual gerencial do dia. Não lança no fina
 ## Schema canônico
 
 - `assets` — `business_id`, `name`, `asset_code`, `quantity`, `unit_price`, `is_allocatable`, `purchase_type`, `location_id` (relação Eloquent → BusinessLocation, sem FK física na migration)
-- `asset_transactions` — `business_id`, `asset_id`, `receiver`, `quantity`, `transaction_type` (allocate/revoke), `transaction_datetime`
+- `asset_transactions` — `business_id`, `asset_id`, `receiver`, `receiver_contact_id`, `quantity`, `transaction_type` (allocate/revoke), `transaction_datetime`
 - `asset_warranties` — `asset_id`, `start_date`, `end_date`, `additional_cost`, `additional_note`
-- `asset_maintenances` — `business_id`, `asset_id`, `maitenance_id`, `status`, `priority`, `details`, `maintenance_note`, `created_by`, `assigned_to`
+- `asset_maintenances` — `business_id`, `asset_id`, `maitenance_id`, `status`, `priority`, `details`, `maintenance_note`, `quantidade`, `created_by`, `assigned_to`
 
 ## Refs
 
