@@ -56,6 +56,28 @@ it('UC-RBCTR-31 · contrato, fatura e lançamento de outra empresa: não acha', 
     expect(DB::table('rb_lancamentos')->where('id', $l)->value('encerrado_em'))->toBeNull()->and($this->faturas($dela))->toBe([['2031-01-20', '100.00']]);
 });
 
+it('UC-RBCTR-88 · a empresa vê os cupons dela e encerra um: ninguém mais aplica, e quem já aplicou segue com o desconto', function () {
+    ($this->entrar)($this->tudo);
+    foreach ([$this->biz, $this->vizinho] as $b) { $this->ligar(['itens', 'cupom', 'segunda_aprovacao'], ['desconto_sem_aprovacao' => 10], $b); }
+    $cupom = fn (int $b, string $codigo, float $p) => (int) DB::table('rb_cupons')->insertGetId(['business_id' => $b, 'codigo' => $codigo, 'percentual' => $p, 'vezes' => 2, 'usados' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    [$meu, $grande, $dela] = [$cupom($this->biz, 'FICTICIO5', 5), $cupom($this->biz, 'FICTICIO50', 50), $cupom($this->vizinho, 'VIZINHO', 5)];
+    $lista = fn () => collect($this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'RecurringBilling/Contratos/Index', 'X-Inertia-Partial-Data' => 'cupons'])->get('/recurring-billing/contratos')->assertOk()->json('props.cupons'))->keyBy('id');
+    [$s, $outro] = [$this->contrato(), $this->contrato()];
+    expect($this->postJson("/recurring-billing/{$s->id}/contrato/cupom", ['codigo' => 'FICTICIO5'])->assertOk()->json('msg'))->toEndWith('aplicado: entra na próxima fatura.')
+        ->and($this->postJson("/recurring-billing/{$outro->id}/contrato/cupom", ['codigo' => 'FICTICIO50'])->assertOk()->json('msg'))->toEndWith('lançado. Vale depois que outra pessoa aprovar.');
+    $l = $lista();
+    expect($l->keys()->all())->toBe([$grande, $meu])->and([$l[$meu]['usados'], $l[$meu]['vale']])->toBe([1, true]);
+    $this->postJson("/recurring-billing/contratos/cupons/{$dela}/encerrar")->assertNotFound();
+    $this->postJson("/recurring-billing/contratos/cupons/{$meu}/encerrar")->assertOk();
+    expect($lista()[$meu]['vale'])->toBeFalse()->and(DB::table('rb_cupons')->where('id', $dela)->value('valido_ate'))->toBeNull();
+    $this->postJson("/recurring-billing/{$outro->id}/contrato/cupom", ['codigo' => 'FICTICIO5'])->assertStatus(422);
+    $this->gerar('2031-01-20');
+    expect($this->faturas($s))->toBe([['2031-01-20', '95.00']]);
+    ($this->entrar)(['recurringbilling.subscriptions.manage']);
+    $this->postJson("/recurring-billing/contratos/cupons/{$grande}/encerrar")->assertForbidden();
+});
+
 it('UC-RBCTR-31 · ligar pela tela, ver a prévia da troca e aplicar', function () {
     ($this->entrar)($this->tudo);
     $s = $this->contrato(['next_due_date' => '2031-01-31']);

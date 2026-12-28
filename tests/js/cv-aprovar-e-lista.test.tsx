@@ -42,9 +42,11 @@ describe('aprovar', () => {
     const { container, unmount } = render(<Index podeCriar recentes={[]} orcamento={orcamento({ itens: [{ material_id: null, descricao: 'Limpeza', largura_m: 1, altura_m: 1, quantidade: 2, preco_unitario_m2: 60 }] })} />);
     expect(contrato('sem-medida')?.textContent).toContain('60,00');
     expect(container.textContent).toContain('por unidade');
+    expect(container.textContent).not.toContain('R$/m²'); // UC-CVFAC-19
     unmount();
     render(<Index podeCriar recentes={[]} orcamento={orcamento()} />);
     expect(contrato('sem-medida')).toBeNull();
+    expect(document.body.textContent).toContain('R$/m²');
   });
 
   it('UC-CVOS-12 · sem cliente, o botão fica travado e diz por quê; o link para o cliente continua', () => {
@@ -70,7 +72,7 @@ describe('aprovar', () => {
   it('UC-CVPNL-24 · cliente com empenho e nenhum escolhido: avisa ao lado de aprovar e grava a escolha', async () => {
     const funcoes = { repetir: false, perder: null, empenhos: [{ id: 4, numero: '2026NE4', contato_id: 1, saldo: 17 }] };
     const { rerender } = render(<Index podeCriar funcoes={funcoes} recentes={[linha({ contato_id: 1, empenho_id: null })]} orcamento={orcamento()} />);
-    expect(contrato('empenho-ao-aprovar')?.textContent).toContain('Este cliente tem empenho. Escolha qual vale, ou aprove sem empenho.');
+    expect(contrato('empenho-ao-aprovar')?.textContent).toContain('Este cliente tem o empenho 2026NE4, saldo 17 m². Escolha qual vale, ou aprove sem empenho.');
     rerender(<Index podeCriar funcoes={funcoes} recentes={[linha({ contato_id: 1, empenho_id: 4 })]} orcamento={orcamento()} />);
     expect(contrato('empenho-ao-aprovar')?.textContent).toBe('Empenho 2026NE4, saldo 17 m²');
     rerender(<Index podeCriar funcoes={funcoes} recentes={[linha({ contato_id: 2 })]} orcamento={orcamento()} />);

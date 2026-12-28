@@ -185,9 +185,9 @@ final class NumerosDosContratos
                     $dele = $lancados[$s->id] ?? collect();
                     $dia = DiaDoVencimento::de($s) ?? $s->next_due_date->day;
                     $emDias = CicloDaAssinatura::dias($s);
-                    $passo = CicloDaAssinatura::meses(CicloDaAssinatura::de($s));
+                    $passo = CicloDaAssinatura::meses(CicloDaAssinatura::cobrado($s));
                     for ($n = 0, $usos = [], $v = $s->next_due_date->copy(); $v->lt($limite) && ($fim === null || $v->lt($fim)); $n++) {
-                        $valor = self::comLancamentos(self::valorEm($s, $mensalidade, $futuros, $v), $dele, $v, $usos);
+                        $valor = self::comLancamentos(ReceitaMensal::valorEm($s, $mensalidade, $futuros, $v), $dele, $v, $usos);
                         if (isset($meses[$v->format('Y-m')])) {
                             $meses[$v->format('Y-m')][$s->status !== 'trialing' && $s->vigencia_fim !== null && $v->lt($s->vigencia_fim) ? 'contratado' : 'suposto'] += $valor;
                         }
@@ -197,15 +197,6 @@ final class NumerosDosContratos
             });
 
         return $meses;
-    }
-
-    /** O valor já combinado para uma data vale da fatura daquele dia em diante; antes dela, o de hoje. */
-    private static function valorEm(Subscription $s, int $hoje, array $futuros, Carbon $vencimento): int
-    {
-        $vale = array_filter($futuros, fn ($f) => $f['a_partir_de'] <= $vencimento->toDateString());
-        $ultimo = end($vale);
-
-        return $ultimo === false ? $hoje : (int) $ultimo['valor_centavos'] * (empty($ultimo['por_licenca']) ? 1 : max(1, (int) $s->licencas_contratadas));
     }
 
     /**

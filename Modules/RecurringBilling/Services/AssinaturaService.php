@@ -248,12 +248,25 @@ class AssinaturaService
                 ? $this->calcularProximoVencimento(now()->toDateString(), $ciclo)
                 : ($cobrarParados ? $anterior : CicloDaAssinatura::primeiroDeHojeEmDiante(Carbon::parse($anterior), $ciclo, Carbon::today(), DiaDoVencimento::de($sub))->toDateString());
 
+            // Pausado no meio do teste grátis: volta ao teste, que acaba no mesmo dia. Não passa a pagar por ter pausado.
+            $noTeste = $sub->getAttribute('trial_ends_at') !== null && Carbon::parse($sub->getAttribute('trial_ends_at'))->gt(Carbon::today())
+                && app(FuncoesDaMensalidade::class)->ligada($businessId, 'teste_gratis');
+            if ($noTeste) {
+                $novoVencimento = max($novoVencimento, Carbon::parse($sub->getAttribute('trial_ends_at'))->toDateString());
+            }
+
+            // Quem ficou parado e volta numa data nova combina a primeira cobrança de novo: o mês livre para mudar o dia conta dela.
+            $meta = ContratosParados::liberar((array) $sub->metadata);
+            if ($novoVencimento !== $anterior) {
+                unset($meta['primeira_combinada']);
+            }
+
             $sub->update([
-                'status'        => 'active',
+                'status'        => $noTeste ? 'trialing' : 'active',
                 'paused_at'     => null,
                 'paused_until'  => null,
                 'next_due_date' => $novoVencimento,
-                'metadata'      => ContratosParados::liberar((array) $sub->metadata),
+                'metadata'      => $meta,
             ]);
 
             Log::info('rb.assinatura.retomada', [
@@ -264,7 +277,7 @@ class AssinaturaService
 
             return [
                 'ok' => true, 'subscription' => $sub->refresh(),
-                'nao_cobrado_desde' => $novoVencimento === $anterior ? null : $anterior,
+                'nao_cobrado_desde' => $noTeste || $novoVencimento === $anterior ? null : $anterior,
             ];
         }, [
             'module'         => 'RecurringBilling',

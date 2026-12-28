@@ -9,7 +9,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Modules\RecurringBilling\Http\Presenters\SubscriptionIndexPresenter;
@@ -31,6 +33,7 @@ use Modules\RecurringBilling\Services\NotaDaAssinatura;
 use Modules\RecurringBilling\Services\ReceitaMensal;
 use Modules\RecurringBilling\Services\Jana\AssinaturaNovaDaJana;
 use App\Services\Jana\RascunhosAoLado;
+use Modules\RecurringBilling\Support\CicloDaAssinatura;
 use Modules\RecurringBilling\Support\DocumentoDoCliente;
 
 /**
@@ -104,13 +107,19 @@ class RecurringBillingController extends Controller
                     $itens->pluck('id')->map(fn ($id) => (int) $id)->all(),
                     $hoje,
                 );
-                [$porPeriodo, $porMes] = [ReceitaMensal::porPeriodo($itens), ReceitaMensal::porMes($itens)];
+                [$porPeriodo, $porMes, $proxima] = [ReceitaMensal::porPeriodo($itens), ReceitaMensal::porMes($itens), ReceitaMensal::proximaFatura($itens)];
+                $junto = ReceitaMensal::faturaUnica($itens, $proxima);
 
                 return [
                     'data' => $itens
                         ->map(fn ($sub, $k) => SubscriptionIndexPresenter::toDrawerPayload($sub) + [
                             // O que o contrato cobra com licenças, itens e descontos; `next_value` é só o valor combinado, que se edita.
                             'cobra' => $porPeriodo[$k] / 100,
+                            // O que a próxima fatura deve cobrar, com o que está lançado para ela; nulo quando não sai fatura.
+                            'proxima_fatura' => $proxima[$k] === null ? null : $proxima[$k] / 100,
+                            // Fatura única: no principal, quantos contratos e o total; na filial, em qual contrato ela sai.
+                            'fatura_junta' => ! isset($junto[$k]) ? null : (isset($junto[$k]['total']) ? ['total' => $junto[$k]['total'] / 100] + $junto[$k] : $junto[$k]),
+                            'teste_ate' => $sub->status === 'trialing' ? $sub->trial_ends_at?->toDateString() ?? $sub->next_due_date?->toDateString() : null,
                             // O que entra na receita do mês: pausado, cancelado e em teste não trazem nada.
                             'por_mes' => in_array($sub->status, ['active', 'past_due'], true) ? round($porMes[$k], 2) : 0.0,
                             'historico' => SubscriptionIndexPresenter::historico12Meses($faturas->get($sub->id, collect()), $hoje),
@@ -127,11 +136,13 @@ class RecurringBillingController extends Controller
             }),
 
             'plans' => Inertia::defer(function () use ($businessId) {
+                $testeGratis = app(FuncoesDaMensalidade::class)->ligada($businessId, 'teste_gratis');
+
                 return Plan::query()
                     ->where('business_id', $businessId)
                     ->where('ativo', true)
                     ->orderBy('valor', 'desc')
-                    ->get(['id', 'name', 'valor', 'ciclo', 'descricao_curta', 'fiscal_type'])
+                    ->get(['id', 'name', 'valor', 'ciclo', 'descricao_curta', 'fiscal_type', 'trial_days'])
                     ->map(fn ($p) => [
                         'id'          => $p->id,
                         'name'        => $p->name,
@@ -144,6 +155,8 @@ class RecurringBillingController extends Controller
                             default      => $p->ciclo,
                         },
                         'price'       => (float) $p->valor,
+                        // Só quando a empresa ligou o teste grátis: é o que a gravação vai usar.
+                        'dias_gratis' => $testeGratis ? (int) $p->trial_days : 0,
                         'items'       => $p->descricao_curta,
                         'fiscal_type' => $p->fiscal_type,
                     ])
@@ -181,25 +194,39 @@ class RecurringBillingController extends Controller
             ? Carbon::today()->addDays((int) $plan->trial_days)->toDateString() : null;
         $primeira = $fimDoTeste !== null ? max($fimDoTeste, Carbon::parse($data['data_proxima_cobranca'])->toDateString()) : $data['data_proxima_cobranca'];
 
-        $sub = Subscription::create([
-            'business_id'         => $businessId,
-            'plan_id'             => $plan?->id,
-            'contact_id'          => (int) $data['contact_id'],
-            'status'              => $fimDoTeste !== null ? 'trialing' : 'active',
-            'start_date'          => Carbon::today()->toDateString(),
-            'next_due_date'       => $primeira,
-            'billing_anchor_date' => $primeira,
-            'payment_method'      => $this->mapFormaPagamento($data['forma_pagamento'] ?? 'boleto'),
-            // metadata.nota: só entra quando a assinatura escolhe a própria nota; sem ela, herda do plano.
-            'metadata'            => NotaDaAssinatura::aplicar([
-                'valor'       => $data['valor'],
-                'ciclo'       => $data['ciclo'],
-                'gateway'     => $data['gateway'] ?? 'inter',
-                'descricao'   => $data['descricao'] ?? null,
-                'created_via' => 'recurring-billing.store',
-            ], $data['nota'] ?? null),
-        ] + ($chave === null ? [] : ['envio_chave' => $chave]) + ($fimDoTeste === null ? [] : ['trial_ends_at' => $fimDoTeste])
-          + Subscription::reajusteDeContratoNovo(Carbon::today()->toDateString()));
+        try {
+            $conferido = app(ContratoDaMensalidade::class)->conferirCriacao($businessId, $plan, (int) round((float) $data['valor'] * 100), $data['ciclo']);
+        } catch (\DomainException $e) {
+            throw ValidationException::withMessages(['valor' => $e->getMessage()]);
+        }
+
+        // O contrato e a primeira linha do histórico entram juntos, ou nenhum entra.
+        $sub = DB::transaction(function () use ($businessId, $plan, $data, $fimDoTeste, $primeira, $conferido, $chave, $request): Subscription {
+            $sub = Subscription::create([
+                'business_id'         => $businessId,
+                'plan_id'             => $plan?->id,
+                'contact_id'          => (int) $data['contact_id'],
+                'status'              => $fimDoTeste !== null ? 'trialing' : 'active',
+                'start_date'          => Carbon::today()->toDateString(),
+                'next_due_date'       => $primeira,
+                'billing_anchor_date' => $primeira,
+                'payment_method'      => $this->mapFormaPagamento($data['forma_pagamento'] ?? 'boleto'),
+                // metadata.nota: só entra quando a assinatura escolhe a própria nota; sem ela, herda do plano.
+                'metadata'            => NotaDaAssinatura::aplicar([
+                    'valor'       => $data['valor'],
+                    'ciclo'       => $data['ciclo'],
+                    'gateway'     => $data['gateway'] ?? 'inter',
+                    'descricao'   => $data['descricao'] ?? null,
+                    'created_via' => 'recurring-billing.store',
+                ] + $conferido, $data['nota'] ?? null),
+            ] + ($chave === null ? [] : ['envio_chave' => $chave]) + ($fimDoTeste === null ? [] : ['trial_ends_at' => $fimDoTeste])
+              + Subscription::reajusteDeContratoNovo(Carbon::today()->toDateString()));
+
+            SubscriptionEvent::anotar($sub, sprintf('Contrato criado. %s em %s.', $fimDoTeste !== null ? 'Teste grátis; a primeira cobrança vence' : 'A primeira cobrança vence', Carbon::parse($primeira)->format('d/m/Y')),
+                SubscriptionEvent::KIND_CREATE, (int) $request->user()?->getAuthIdentifier());
+
+            return $sub;
+        });
 
         // UC-JUNICA-83: salvou a mensalidade que a Jana preencheu; fecha só o rascunho aberto desta pessoa.
         if ((int) ($data['rascunho_id'] ?? 0) > 0) {
@@ -273,11 +300,14 @@ class RecurringBillingController extends Controller
         $sub = $this->loadOwnedOrFail($id);
         Gate::authorize('pause', $sub);
 
-        $sub->update([
-            'status'       => 'paused',
-            'paused_at'    => now(),
-            'paused_until' => $request->date('paused_until'),
-        ]);
+        DB::transaction(function () use ($sub, $request): void {
+            $sub->update([
+                'status'       => 'paused',
+                'paused_at'    => now(),
+                'paused_until' => $request->date('paused_until'),
+            ]);
+            SubscriptionEvent::anotar($sub, 'Pausada'.($sub->paused_until ? ' até '.$sub->paused_until->format('d/m/Y') : '').'. Nenhuma fatura nova sai.', SubscriptionEvent::KIND_STATUS, (int) $request->user()?->getAuthIdentifier());
+        });
 
         $msg = sprintf('Assinatura #%d pausada%s.',
             $sub->id,
@@ -303,7 +333,15 @@ class RecurringBillingController extends Controller
         $sub = $this->loadOwnedOrFail($id);
         Gate::authorize('resume', $sub);
 
-        $r = $assinaturas->retomar((int) $sub->business_id, (int) $sub->id, $request->boolean('cobrar_parados'));
+        $r = DB::transaction(function () use ($assinaturas, $sub, $request): array {
+            $r = $assinaturas->retomar((int) $sub->business_id, (int) $sub->id, $request->boolean('cobrar_parados'));
+            if ($r['ok'] ?? false) {
+                SubscriptionEvent::anotar($r['subscription'], 'Reativada'.($r['subscription']->status === 'trialing' ? ', ainda no teste grátis' : '').'. Próxima cobrança em '.($r['subscription']->next_due_date?->format('d/m/Y') ?? 'data a definir').'.',
+                    SubscriptionEvent::KIND_STATUS, (int) $request->user()?->getAuthIdentifier());
+            }
+
+            return $r;
+        });
         if (! ($r['ok'] ?? false)) {
             return $this->respondError($request, (string) ($r['error'] ?? 'Não deu para reativar a assinatura.'), (int) ($r['http_status'] ?? 422));
         }

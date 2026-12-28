@@ -198,6 +198,20 @@ it('UC-CVLIB-06 [V0] arte trocada com a OS já em produção: a aprovação cai 
     $iniciar()->assertCreated();
 })->with(['trocar', 'tirar', 'alteração']);
 
+it('UC-CVFIC-19 a OS que já estava em Arte antes da regra aparece na lista com o que falta, sem oferecer a produção', function () {
+    $antes = $this->novaOs('arte');
+    DB::table('comvis_os')->where('id', $antes)->update(['valor_total' => 900]);
+    $alheia = $this->novaOs('arte', null, [], $this->outra->id);
+    $ordens = app(\Modules\ComunicacaoVisual\Http\Controllers\OrdemController::class);
+    $lista = fn () => collect((new ReflectionMethod($ordens, 'lista'))->invoke($ordens, $this->biz->id, null, true));
+    expect($lista()->firstWhere('id', $antes)['segura'])->toBeNull();
+    $this->ligar('liberar_producao', 'saldo_da_os');
+    $this->api('PUT', 'recursos/liberar_producao/ajustes', ['sinal_pct' => 40])->assertOk();
+    expect($lista()->firstWhere('id', $antes)['segura'])->toBe('Falta aprovar a arte e falta pagar o sinal')->and($lista()->pluck('id'))->not->toContain($alheia);
+    DB::table('comvis_os')->where('id', $antes)->update(['arte_aprovada_em' => now(), 'arte_aprovada_por' => 'Cliente T']);
+    expect($lista()->firstWhere('id', $antes)['segura'])->toBe('Falta pagar o sinal');
+});
+
 it('UC-CVLIB-05 [V0] a máquina não começa sem arte e sinal, nem com a OS parada por eles; quem já produzia segue', function () {
     $this->ligar('liberar_producao', 'saldo_da_os', 'espera_cliente');
     $this->api('PUT', 'recursos/liberar_producao/ajustes', ['sinal_pct' => 40])->assertOk();
