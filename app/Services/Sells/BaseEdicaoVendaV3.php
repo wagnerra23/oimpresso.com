@@ -23,6 +23,7 @@ final class BaseEdicaoVendaV3
             'types_of_service_id', 'vehicle_id', 'packing_charge', 'packing_charge_type',
             'round_off_amount', 'res_table_id', 'res_waiter_id', 'sales_order_ids',
             'prefer_payment_method', 'prefer_payment_account', 'is_export', 'export_custom_fields_info',
+            'is_kitchen_order',
         ];
         foreach (['custom_field' => 4, 'shipping_custom_field' => 5, 'service_custom_field' => 6,
             'additional_expense_value' => 4, 'additional_expense_key' => 4] as $prefixo => $limite) {

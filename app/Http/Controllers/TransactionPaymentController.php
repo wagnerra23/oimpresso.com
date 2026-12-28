@@ -369,7 +369,8 @@ class TransactionPaymentController extends Controller
             // uf_datetime_input aceita o ISO do <input type="datetime-local"> da tela React
             // (/payments/v2/{id}/edit) e, fora disso, o formato da empresa que o modal Blade manda.
             // Com uf_date() o ISO dava Carbon "Trailing data" e a tela não salvava (UC-TPEDT-05).
-            $inputs['paid_on'] = $this->transactionUtil->uf_datetime_input($request->input('paid_on'));
+            $inputs['paid_on'] = $this->transactionUtil->comOsSegundos(
+                $this->transactionUtil->uf_datetime_input($request->input('paid_on')), $payment->getRawOriginal('paid_on'));
             $inputs['amount'] = $this->transactionUtil->num_uf($inputs['amount']);
 
             if ($inputs['method'] == 'custom_pay_1') {

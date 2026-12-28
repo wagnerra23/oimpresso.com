@@ -1390,7 +1390,8 @@ class PurchaseController extends Controller
             //Reverse exchage rate and save
             //$update_data['exchange_rate'] = number_format(1 / $update_data['exchange_rate'], 2);
 
-            $update_data['transaction_date'] = $this->productUtil->uf_datetime_input($update_data['transaction_date']);
+            $update_data['transaction_date'] = $this->productUtil->comOsSegundos(
+                $this->productUtil->uf_datetime_input($update_data['transaction_date']), $transaction->getRawOriginal('transaction_date'));
 
             //unformat input values
             $update_data['total_before_tax'] = $this->productUtil->num_uf($update_data['total_before_tax'], $currency_details) * $exchange_rate;

@@ -341,6 +341,18 @@ class Util
     }
 
     /**
+     * Data e hora que a edição devolveu. A tela mostra só até o minuto: se a pessoa não mudou o minuto, vale a hora
+     * já gravada, com os segundos. Antes, abrir e salvar trocava 09:41:27 por 09:41:00 (UC-SEDIT-42).
+     */
+    public function comOsSegundos(?string $nova, mixed $gravada): ?string
+    {
+        $gravada = (string) $gravada;
+
+        return $nova !== null && strlen($gravada) === 19 && str_ends_with($nova, ':00') && substr($nova, 0, 16) === substr($gravada, 0, 16)
+            ? $gravada : $nova;
+    }
+
+    /**
      * Converts time in business format to mysql format
      *
      * @param  string  $time

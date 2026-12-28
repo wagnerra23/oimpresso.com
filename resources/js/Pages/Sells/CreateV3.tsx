@@ -89,11 +89,12 @@ import {
   montarPayloadEdicaoVenda,
   montarPayloadVenda,
   producaoDaTela,
-  totalParaGravar,
+  totalDoFechamento,
   type ContaDaParcela,
   type Dimensoes,
   type InstrucoesDoItem,
 } from './_components/v3/gravacao-dominio';
+import { comSinal, type LinhaGravada, type ValoresGravados } from './_components/v3/valores-gravados-dominio';
 import { descontoInicial, linhaParaSomar, temSelectDeComissionado, textoDoPrazo, type ConfigVenda, type PrazoDoCliente } from './_components/v3/config-business-dominio';
 import { type ClienteDaGravacao } from './_components/v3/cliente-gravacao-dominio';
 import {
@@ -157,6 +158,8 @@ type Item = {
   instrucoes?: InstrucoesDoItem | null;
   /* Linha já gravada, no orçamento reaberto (UC-V419): o update altera a mesma linha. */
   sellLineId?: number;
+  /* O que a linha gravada tem e a V3 não mostra: volta no envio como estava (UC-V451). */
+  gravado?: LinhaGravada | null;
 };
 
 /* precoVenda = preço de venda do cadastro na busca: é o piso com `enable_msp` (UC-V390). */
@@ -226,6 +229,8 @@ type Props = {
     /* Transformar em venda exige a alçada de criar venda (a do store). */
     podeConverter: boolean;
     base: Record<string, unknown>;
+    /* Embalagem, despesas, imposto, pontos e arredondamento já gravados (UC-V451). Opcional: servidor antigo não manda. */
+    valores?: ValoresGravados;
     /* Acabou de gravar, e o que vai ao cliente (UC-V448). Opcionais: servidor antigo não manda. */
     recemSalvo?: boolean;
     envio?: EnvioDoOrcamento | null;
@@ -317,6 +322,7 @@ function paraGravar(l: Item) {
     producao: producaoDaTela(l),
     nota: l.nota ?? '',
     sellLineId: l.sellLineId ?? null,
+    gravado: l.gravado ?? null,
   };
 }
 
@@ -394,6 +400,15 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const [avisoPreco, setAvisoPreco] = useState<string | null>(null);
 
   const [itens, setItens] = useState<Item[]>(cena.itens);
+  /* A venda reaberta como veio do banco: sem mudança na tela, o total gravado volta igual (UC-V451). */
+  const [reaberta] = useState(() =>
+    edicao?.valores
+      ? {
+          valores: edicao.valores,
+          inicial: { itens: cena.itens.map(paraGravar), descTipo: edicao.inicio.descTipo, descVal: edicao.inicio.descVal, frete: edicao.inicio.frete },
+        }
+      : undefined,
+  );
   const [busca, setBusca] = useState('');
   const [lancando, setLancando] = useState<ProdutoCatalogo | null>(null);
   const [destAberto, setDestAberto] = useState(false);
@@ -480,25 +495,16 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const totaisComissao = { bruto: subtotal, liquido: baseTrib, margem: gravacao ? 0 : submitSafe(baseTrib * 0.3) };
   /* Gravando, não há imposto do pedido: o store grava o final_total que recebe, e o
      Create não manda imposto. Os 18% são número de cena do preview. */
+  /* A venda reaberta pode ter o imposto da tela antiga: ele está em `fechado` (UC-V451). */
   const vImposto = gravacao ? 0 : submitSafe(baseTrib * 0.18);
   const vFrete = submitSafe(parseBR(frete));
   const vAcr = submitSafe(parseBR(acr));
-  const total = gravacao
-    ? totalParaGravar({ itens: itens.map(paraGravar), descTipo, descVal, frete, config: gravacao.config })
-    : submitSafe(baseTrib + vImposto + vFrete + vAcr);
+  const fechado = gravacao
+    ? totalDoFechamento({ itens: itens.map(paraGravar), descTipo, descVal, frete, config: gravacao.config, reaberta })
+    : null;
+  const total = fechado ? fechado.total : submitSafe(baseTrib + vImposto + vFrete + vAcr);
   /* O que o arredondamento da empresa somou ao total (UC-V392) — vira linha no resumo. */
-  const arredondamento = gravacao
-    ? submitSafe(
-        total -
-          totalParaGravar({
-            itens: itens.map(paraGravar),
-            descTipo,
-            descVal,
-            frete,
-            config: { ...gravacao.config, arredondamento: 0 },
-          }),
-      )
-    : 0;
+  const arredondamento = fechado?.arredondamento ?? 0;
   const pago = submitSafe(pags.reduce((s, p) => s + parseBR(p.v), 0));
   const saldo = submitSafe(total - pago);
   const payStatus = pago <= 0 ? 'due' : saldo > 0.005 ? 'partial' : 'paid';
@@ -756,6 +762,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       orcamento,
       notas: { venda: notaVenda, interna: notaInterna },
       transporte,
+      reaberta,
       parcelas: parcelas.length,
       // UC-V436: com as contas do Financeiro na tela, o plano grava; sem elas, recusa como antes.
       ...(gravacao.contas ? { planoDeParcelas: parcelas, contas: gravacao.contas } : {}),
@@ -1483,9 +1490,12 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                 v={descAplicado ? `− ${fmtBR(descAplicado)}` : fmtBR(0)}
                 tom={descAplicado ? 'destructive' : undefined}
               />
-              <Res l="Imposto" v={fmtBR(vImposto)} />
+              <Res l="Imposto" v={fmtBR(fechado?.imposto || vImposto)} />
               <Res l="Acréscimo" v={vAcr ? `+ ${fmtBR(vAcr)}` : fmtBR(0)} tom={vAcr ? 'warning' : undefined} />
               <Res l="Frete" v={fmtBR(vFrete)} />
+              {fechado?.linhas.map((l, i) => (
+                <Res key={i} l={l.rotulo} v={comSinal(l.valor)} />
+              ))}
               {arredondamento !== 0 && (
                 <Res l="Arredondamento" v={`${arredondamento > 0 ? '+ ' : '− '}${fmtBR(Math.abs(arredondamento))}`} />
               )}

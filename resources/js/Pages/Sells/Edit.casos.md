@@ -10,6 +10,8 @@ last_run: "2026-12-28"
 
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): a edição oferece as formas livres com o nome da lista (UC-S16, em `Create.casos.md`); o que volta gravado não muda (UC-SEDIT-31, novo). Os outros UCs não mudam de texto. -->
 
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): salvar mantém os segundos da data e o par do prazo (UC-SEDIT-42, novo). Os outros UCs não mudam de texto. -->
+
 <!-- REVALIDAÇÃO 2026-12-17 (UC-SEDIT-20, kit e adicional). A linha passa a guardar as peças do kit e os
      adicionais e a mandá-los ao salvar; a quantidade do item com adicional fica travada. Linha sem kit nem
      adicional: nada muda — UC-SEDIT-01..19 seguem com os status que tinham. UC-SEDIT-20 nasce 🧪. -->
@@ -386,7 +388,15 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** o campo vinha com 3 horas a mais e cada salvamento gravava a soma; a venda da noite ia para o dia seguinte. Listas e recibos seguem a ADR 0066.
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
 
+## UC-SEDIT-42 · Salvar sem trocar a data mantém os segundos, e meio prazo não vira o do cadastro `[must]`
+- **Persona:** quem corrige uma observação e salva.
+- **Aceite:** Dado uma venda gravada às 09:41:27 · Quando abro e salvo sem trocar a data · Então ela continua às 09:41:27 · E trocar a data grava a que escolhi · E o mesmo vale para a compra, o pedido de compra, a transferência e o pagamento · E, se o envio trouxer só o número ou só o tipo do prazo, o outro é o já gravado, não o do cadastro do cliente.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-42`.
+- **Regressão que defende:** cada salvamento zerava os segundos e contava como mudança de data.
+- **Status: 🧪**
+
 ## Trilha do tempo
+- 2026-12-28 · [CC] +UC-SEDIT-42: os segundos da data e o par do prazo ficam ao salvar.
 - 2026-12-28 · [CC] +UC-SEDIT-41: a data da venda não muda ao salvar.
 - 2026-12-25 · [CC] +UC-SEDIT-24, 25 e 26: o servidor mantém o que o envio não traz, o orçamento continua orçamento, e a medida por empresa. `last_run` → 2026-12-25 (G-6).
 - 2026-12-24 · [CC] +UC-CARNED-01 e 02: venda com carnê pede para refazer as parcelas quando o total muda, e a recusa mostra o motivo. Servidor em UC-VLOJ-597 a 603. `last_run` 2026-12-17 → 2026-12-24 (G-6).
