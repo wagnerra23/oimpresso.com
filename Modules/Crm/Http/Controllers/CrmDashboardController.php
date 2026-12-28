@@ -39,6 +39,9 @@ class CrmDashboardController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
+        // S-15: a mesma barreira de módulo das outras telas do CRM.
+        abort_unless(auth()->user()->can('superadmin') || app(\App\Utils\ModuleUtil::class)->hasThePermissionInSubscription($business_id, 'crm_module'), 403, 'Unauthorized action.');
+
         // Thread Crm/04: o painel abre em Inertia (PT-04). `?classico=1` mantém a Blade.
         if (! request()->boolean('classico')) {
             return $this->painelInertia($business_id);

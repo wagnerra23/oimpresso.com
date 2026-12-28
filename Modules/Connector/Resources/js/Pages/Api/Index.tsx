@@ -77,6 +77,7 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
   const [q, setQ] = useState('');
   const [novo, setNovo] = useState(false);
   const [excluir, setExcluir] = useState<Client | null>(null);
+  const [trocar, setTrocar] = useState<Client | null>(null);
   const [regras, setRegras] = useState<Client | null>(null);
   const [quemUsa, setQuemUsa] = useState<Client | null>(null);
   const [criada, setCriada] = useState<Credencial | null>(credencial);
@@ -156,14 +157,14 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
                 <Button variant="ghost" size="sm" aria-label={`Copiar ${rotulo}`} onClick={() => copiar(valor)}><Copy className="size-3.5" /></Button>
               </div>
             ))}
-            <p className="mt-2 text-warning">Esta é a única vez que o segredo aparece. Copie e guarde no app: nenhuma tela mostra esse valor de novo — nem para o administrador. Perdeu, emite outra e exclui esta.</p>
+            <p className="mt-2 text-warning-fg">Esta é a única vez que o segredo aparece. Copie e guarde no app: nenhuma tela mostra esse valor de novo — nem para o administrador. Perdeu, emite outra e exclui esta.</p>
           </div>
         )}
 
         {lista.length > 0 ? (
           <table data-contract="clients-table" className="w-full text-sm [&_td]:px-3 [&_th]:px-3 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:last-child]:pr-0">
             <thead><tr className="border-b text-left text-xs text-muted-foreground">
-              <th className="py-2">ID</th><th>Nome</th><th>Segredo</th><th className="text-right">Tokens 24 h</th><th>Criado</th><th />
+              <th className="py-2">ID</th><th>Nome</th><th>Segredo</th><th className="text-right">Tokens 24 h</th><th>Criado</th><th><span className="sr-only">Ações</span></th>
             </tr></thead>
             <tbody>
               {lista.map((c) => (
@@ -175,12 +176,12 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
                   <td className="tabular-nums">{dataCurta(c.created_at)}</td>
                   <td className="text-right">
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" aria-label="Ações do client"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" aria-label={`Ações do client ${c.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onSelect={() => setQuemUsa(c)}>Ver quem usa</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => copiar(String(c.id))}>Copiar o ID do client</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setRegras(c)}>O que ela pode</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => { if (window.confirm(`Criar uma credencial nova com as mesmas regras? A atual (${c.name}) continua valendo por 7 dias, para você trocar no programa sem parar a integração.`)) router.post(`/connector/client/${c.id}/trocar`, { dias: 7 }, { preserveScroll: true }); }}>Trocar sem parar</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setTrocar(c)}>Trocar sem parar</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setNovo(true)}>Emitir credencial nova</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem className="text-destructive" onSelect={() => setExcluir(c)}>Excluir client</DropdownMenuItem>
@@ -213,11 +214,22 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
 
       <NovoClient open={novo} onClose={() => setNovo(false)} nomes={clients.map((c) => c.name)} />
 
+      <AlertDialog open={!!trocar} onOpenChange={(v) => !v && setTrocar(null)}>
+        <AlertDialogContent data-contract="confirm-trocar">
+          <AlertDialogHeader><AlertDialogTitle>Criar uma credencial nova com as mesmas regras?</AlertDialogTitle></AlertDialogHeader>
+          <p className="text-sm">A atual (<b>{trocar?.name}</b>) continua valendo por 7 dias, para você trocar no programa sem parar a integração.</p>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => trocar && router.post(`/connector/client/${trocar.id}/trocar`, { dias: 7 }, { preserveScroll: true })}>Criar credencial nova</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <AlertDialog open={!!excluir} onOpenChange={(v) => !v && setExcluir(null)}>
         <AlertDialogContent data-contract="confirm-excluir">
           <AlertDialogHeader><AlertDialogTitle>Excluir este API client?</AlertDialogTitle></AlertDialogHeader>
           <p className="text-sm">O client <b>{excluir?.name}</b> sai da lista e ninguém mais consegue pedir token novo com ele.</p>
-          <p data-contract="confirm-quem-perde" className="text-sm text-warning">{excluir && excluir.tokens.length > 0
+          <p data-contract="confirm-quem-perde" className="text-sm text-warning-fg">{excluir && excluir.tokens.length > 0
             ? `Perdem o acesso na hora: ${nomesQuePerdem(excluir.tokens, excluir.tokens_resto)}. A exclusão revoga os tokens junto.`
             : 'Ninguém deste negócio tem acesso aberto com esta credencial — os tokens que existirem são revogados junto.'}</p>
           <AlertDialogFooter>
@@ -253,7 +265,7 @@ function NovoClient({ open, onClose, nomes }: { open: boolean; onClose: () => vo
           <Input id="cnx-nome" autoFocus value={form.data.name} onChange={(e) => form.setData('name', e.target.value)}
             placeholder="Onde essa credencial vai rodar" aria-invalid={tentou && !!erro ? true : undefined} />
           {((tentou && erro) || form.errors.name) && <p className="text-xs text-destructive">{form.errors.name ?? erro}</p>}
-          {dup && <p className="text-xs text-warning">Já existe um client com esse nome. O sistema aceita duplicado — depois ninguém sabe qual revogar.</p>}
+          {dup && <p className="text-xs text-warning-fg">Já existe um client com esse nome. O sistema aceita duplicado — depois ninguém sabe qual revogar.</p>}
           <dl className="grid grid-cols-[8rem_1fr] gap-1 text-xs">
             <dt className="text-muted-foreground">Redirecionamento</dt><dd className="font-mono">http://localhost</dd>
             <dt className="text-muted-foreground">Tipo</dt><dd>client de senha (o app troca usuário e senha por token)</dd>

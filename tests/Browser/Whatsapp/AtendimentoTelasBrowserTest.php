@@ -181,7 +181,7 @@ it('UC-CNL-02 · Atendimento/Channels/Index oferece Instagram, Messenger e Email
     $desabilitada = fn (string $nome) => collect($opcoes)->first(fn ($o) => str_contains($o[0], $nome))[1] ?? null;
 
     expect($desabilitada('Meta Cloud'))->toBeFalse();
-    foreach (['Instagram', 'Messenger', 'Email'] as $nome) {
+    foreach (['Instagram', 'Messenger', 'E-mail'] as $nome) {
         expect($desabilitada($nome))->toBeTrue("{$nome} deveria aparecer desabilitado: ".json_encode($opcoes));
     }
 });
