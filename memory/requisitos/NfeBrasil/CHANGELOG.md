@@ -13,6 +13,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 - O imposto do UltimatePOS (`tax_rates`) sai do produto, da venda, da compra, da despesa, das configurações e do menu. Só aparece
   em registro que já o tem. A ponte `SyncFiscalRuleToTaxRate` sai. O motor é a única fonte (ADR ARQ-0008, substitui a ARQ-0005).
 
+### Kit na nota — 2026-12-28
+
+- A nota da venda com kit listava o kit e os componentes, com os produtos em dobro e o excesso abatido como desconto. Passa a levar
+  só o kit, com o mesmo total (R-NFE-051). Vale para NF-e, NFC-e, venda separada em NF-e + NFS-e e o ST do fechamento, que leem as
+  mesmas linhas. Nota antiga continua abrindo e devolvendo.
+- Prova: `NfeKitDaVendaTest`.
+
 ### Certificado vindo do Delphi — 2026-12-28
 
 - `php artisan nfe:receber-certificado {empresa}` recebe pela entrada padrão o A1 que o Delphi guarda e grava no cofre. Sem

@@ -75,7 +75,7 @@ class SeparacaoNotasDaVenda
             ->where('tsl.transaction_id', $transactionId)
             ->where('p.business_id', $businessId) // Tier 0: produto de outro tenant não entra
             ->orderBy('tsl.id')
-            ->get(['tsl.id as sell_line_id', 'tsl.product_id', 'tsl.quantity', 'tsl.unit_price_inc_tax', 'p.name']);
+            ->get(['tsl.id as sell_line_id', 'tsl.product_id', 'tsl.quantity', 'tsl.unit_price_inc_tax', 'tsl.children_type', 'p.name']);
 
         $naturezas = [];
         if (NaturezaFiscalService::disponivel() && $rows->isNotEmpty()) {
@@ -88,8 +88,17 @@ class SeparacaoNotasDaVenda
         }
 
         $linhas = [];
+        $pendentesNoKit = [];
         foreach ($rows as $r) {
             $nat = $naturezas[(int) $r->product_id] ?? null;
+            if ($r->children_type === 'combo') {
+                // R-NFE-051: o componente repete o dinheiro da linha do kit, então não entra na conta;
+                // a natureza dele ainda a decidir continua bloqueando o faturamento separado.
+                if ($nat !== null && $nat->natureza === NfeNaturezaProduto::PENDENTE) {
+                    $pendentesNoKit[] = (int) $r->product_id;
+                }
+                continue;
+            }
             $linhas[] = [
                 'sell_line_id'   => (int) $r->sell_line_id,
                 'product_id'     => (int) $r->product_id,
@@ -101,7 +110,10 @@ class SeparacaoNotasDaVenda
             ];
         }
 
-        return self::dividir([...$linhas, ...self::linhasDaOs($tx)], (float) $tx->final_total, (float) ($tx->shipping_charges ?? 0));
+        $partes = self::dividir([...$linhas, ...self::linhasDaOs($tx)], (float) $tx->final_total, (float) ($tx->shipping_charges ?? 0));
+        $partes['pendentes'] = array_values(array_unique([...$partes['pendentes'], ...$pendentesNoKit]));
+
+        return $partes;
     }
 
     /** Quanto de serviço a venda tem nos valores à parte da OS (0 quando não tem). */

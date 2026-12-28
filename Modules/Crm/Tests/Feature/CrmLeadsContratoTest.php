@@ -440,3 +440,19 @@ it('UC-CRMLD-17 · converter só alcança lead visível; o lead vira cliente [T0
     $this->actingAs($user)->get('/crm/lead/'.$deFora.'/convert', $ajax)->assertNotFound();
     expect(DB::table('contacts')->where('id', $deFora)->value('type'))->toBe('lead');
 });
+
+it('UC-CRMLD-24 · lead sem celular é salvo, e apagar o celular na edição também', function () {
+    $user = leadUsuario('lead_todos_test', ['crm.access_all_leads']);
+    // `mobile` vazio, como o formulário manda: o middleware do Laravel troca por nulo.
+    $corpo = ['first_name' => 'So Email '.LEAD_TAG, 'mobile' => '', 'email' => 'so-email@test.local'];
+
+    $this->actingAs($user)->post(LEAD_ROTA, $corpo, leadInertia())->assertRedirect(LEAD_ROTA);
+
+    $lead = DB::table('contacts')->where('name', 'So Email '.LEAD_TAG)->first();
+    $this->assertNotNull($lead, 'lead sem celular não foi gravado');
+    expect($lead->mobile)->toBe('')->and($lead->email)->toBe('so-email@test.local');
+
+    DB::table('contacts')->where('id', $lead->id)->update(['mobile' => '48999990000']);
+    $this->actingAs($user)->put(LEAD_ROTA.'/'.$lead->id, $corpo, leadInertia())->assertRedirect(LEAD_ROTA.'/'.$lead->id);
+    expect(DB::table('contacts')->where('id', $lead->id)->value('mobile'))->toBe('');
+});

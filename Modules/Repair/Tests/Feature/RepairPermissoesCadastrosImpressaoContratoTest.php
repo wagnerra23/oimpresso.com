@@ -118,3 +118,41 @@ it('quem só vê as OS atribuídas não muda o status de OS de outro técnico', 
 
     $this->actingAs($user)->get("/repair/job-sheet/add-parts/{$alheia}")->assertNotFound();
 });
+
+/**
+ * `location_id` é opcional na OS (coluna e cadastro). Sem unidade, a tela de ver e as duas
+ * impressões liam o endereço de null e respondiam 500 (achado em 2026-12-28, #13196).
+ */
+it('OS sem unidade abre na tela e nas duas impressões, e com unidade segue mostrando o nome dela', function () {
+    $biz = (int) $this->seededTenant()->id;
+    $user = rpcUsuario($biz, ['job_sheet.view_all']);
+    session(['business.enabled_modules' => []]);
+
+    $unidade = DB::table('business_locations')->where('business_id', $biz)->value('id');
+    expect($unidade)->not->toBeNull();
+    $nome = 'Unidade RPC '.uniqid();
+    DB::table('business_locations')->where('id', $unidade)->update(['name' => $nome]);
+
+    $cliente = Fx::cliente($biz, (int) $user->id);
+    $status = Fx::status($biz);
+    $sem = Fx::os($biz, $cliente, $status, (int) $user->id, ['location_id' => null, 'parts' => json_encode([])]);
+    $com = Fx::os($biz, $cliente, $status, (int) $user->id, ['location_id' => $unidade, 'parts' => json_encode([])]);
+
+    // As impressões saem pelo mPDF direto na saída; aqui se renderiza a view que ele recebe.
+    $impressao = fn (string $view, int $os): string => view("repair::job_sheet.{$view}", [
+        'job_sheet' => \Modules\Repair\Entities\JobSheet::query()->where('business_id', $biz)->findOrFail($os),
+        'repair_settings' => [],
+        'parts' => [],
+        'jobsheet_settings' => ['show_location_in_label' => 1],
+        'consulta_os_link' => null,
+    ])->render();
+
+    // `?classico=1` pede o Blade, seja qual for a flag do ambiente: a versão React não lê o endereço.
+    $this->actingAs($user)->get("/repair/job-sheet/{$sem}?classico=1")->assertOk()->assertViewIs('repair::job_sheet.show')->assertDontSee($nome);
+    $this->actingAs($user)->get("/repair/job-sheet/{$com}?classico=1")->assertOk()->assertSee($nome);
+    foreach (['print_pdf', 'print_label'] as $view) {
+        $numero = (string) DB::table('repair_job_sheets')->where('id', $sem)->value('job_sheet_no');
+        expect($impressao($view, $sem))->toContain($numero)->not->toContain($nome);
+        expect($impressao($view, $com))->toContain($nome);
+    }
+});
