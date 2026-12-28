@@ -2161,7 +2161,7 @@ class SellController extends Controller
             'location' => $sale->location ? ['id' => $sale->location->id, 'name' => $sale->location->name] : null,
             // UC-VSHOW-43: empresa e vendedor no alto do "Resumo" impresso.
             'empresa_no_papel' => \App\Services\Sells\EmpresaNoPapel::de((int) $business_id, $sale->location_id ? (int) $sale->location_id : null),
-            'vendedor' => trim((string) $sale->sales_person?->nome_exibicao) ?: null,
+            'vendedor' => \App\User::find((int) $sale->getAttribute('created_by'))?->nome_exibicao ?: null,
             'lines' => $sale->sell_lines->map(fn($l) => [
                 'id' => $l->id,
                 'product_name' => $l->product?->name,
