@@ -5,7 +5,7 @@ irmaos: Sped.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
 
 > **Revalidação `last_run` 2026-12-02 — régua sem texto vermelho (#11771):** a régua deixou a variante
@@ -452,6 +452,36 @@ executado" **sozinha**, sem editar código.
 
 - **Contrato:** função `sped_contribuicoes`
 - **Teste:** `SpedContribuicoesTest` — `UC-FSPED-27 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-28 — O saldo do último dia do mês sai certo pelas duas contas, com o tipo de cada item `[must]` `[T0]`
+
+**Dado** indústria ou atacado com a função ligada **Quando** gera o SPED de um mês fechado **Então** o Bloco K leva um K200 por item com saldo no último dia, contado de hoje para trás e igual à soma do começo até o dia. Peça em trânsito e peça baixada pela etapa da OS depois do dia voltam na conta. Uso e consumo, serviço e saldo zero não vão; saldo negativo fica fora e vira aviso.
+
+- **Contrato:** função `sped_saldos` · `SaldosDoBlocoK` · K010 = 2
+- **Teste:** `SpedSaldosTest` — `UC-FSPED-28 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-29 — O que está com outro e o que é de outro vão separados, e o total sempre fecha `[must]` `[T0]`
+
+**Dado** material na facção, consignação na rua e mercadoria consignada pelo fornecedor **Então** o K200 separa o nosso na casa (0), o nosso com terceiro (1) e o de terceiro na casa (2), com a pessoa no 0150. Quem não tem CPF ou CNPJ segue no saldo da casa, com aviso. A filial com CNPJ próprio fica fora: entrega o arquivo dela.
+
+- **Teste:** `SpedSaldosTest` — `UC-FSPED-29 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-30 — Movimento lançado com data de mês entregue vira correção, uma vez só `[must]` `[T0]`
+
+**Dado** o arquivo entregue guardado na tela **Quando** alguém lança uma entrada ou saída com data daquele mês **Então** o próximo SPED leva o K280 com a diferença, a mais ou a menos. Entregue a correção, ela não se repete. Guardar o mesmo mês de novo substitui, e a correção não passa do inventário de 31/12.
+
+- **Contrato:** `POST /fiscal/sped/entregue` · `fiscal_sped_entregues` (guarda os saldos, não o arquivo)
+- **Teste:** `SpedSaldosTest` — `UC-FSPED-30 · …`; tela em `tests/js/fiscal-sped-saldos.test.tsx`.
+- **Status:** 🧪
+
+## UC-FSPED-31 — Os saldos nascem desligados, e só a própria empresa, com permissão, guarda o arquivo dela `[must]` `[T0]`
+
+**Dado** a função desligada **Então** o Bloco K vai vazio como antes e as rotas respondem 404. Sem `fiscal.sped.export`, 403. Arquivo de outro CNPJ, incompleto ou que não é do SPED é recusado com o motivo. No Simples o bloco vai vazio, porque a empresa é dispensada.
+
+- **Teste:** `SpedSaldosTest` — `UC-FSPED-31 · …`; tela em `tests/js/fiscal-sped-saldos.test.tsx`.
 - **Status:** 🧪
 
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)

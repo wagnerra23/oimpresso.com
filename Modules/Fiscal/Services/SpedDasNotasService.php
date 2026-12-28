@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Modules\Fiscal\Services\Sped\EfdIcmsIpiLeiaute;
 use Modules\Fiscal\Services\Sped\InventarioDoAno;
 use Modules\Fiscal\Services\Sped\NotaNoSped;
+use Modules\Fiscal\Services\Sped\SaldosDoBlocoK;
 use Modules\NfeBrasil\Models\NfeContador;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
@@ -85,14 +86,17 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
         $inventario = $diaDoInventario === null ? ['itens' => [], 'avisos' => []] : app(InventarioDoAno::class)->em($businessId, $diaDoInventario);
         array_push($this->pendencias, ...$inventario['avisos']);
 
+        $saldos = $this->saldosDoMes($businessId, $ini);
+
         $this->contadores = [];
         $apuracao = [];
         $corpo = $this->blocoC($proprias, $recebidas, $apuracao);
-        $linhas = $this->bloco0($business, $ini, $fim, $proprias, $recebidas, $inventario['itens']);
+        $linhas = $this->bloco0($business, $ini, $fim, $proprias, $recebidas, $inventario['itens'], $saldos);
         array_push($linhas, $this->linha('B001', ['1']), $this->linha('B990', ['2']), ...$corpo);
         array_push($linhas, $this->linha('D001', ['1']), $this->linha('D990', ['2']), ...$this->blocoE($ini, $fim, $apuracao));
         array_push($linhas, $this->linha('G001', ['1']), $this->linha('G990', ['2']), ...$this->blocoH($diaDoInventario, $inventario['itens']));
-        array_push($linhas, $this->linha('K001', ['1']), $this->linha('K990', ['2']), $this->linha('1001', ['0']), $this->linha('1010', array_fill(0, 13, 'N')), $this->linha('1990', ['3']));
+        array_push($linhas, ...$this->blocoK($ini, $fim, $saldos));
+        array_push($linhas, $this->linha('1001', ['0']), $this->linha('1010', array_fill(0, 13, 'N')), $this->linha('1990', ['3']));
 
         return implode('', $this->comBloco9($linhas));
     }
@@ -154,9 +158,10 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
      * @param list<array{emissao:NfeEmissao,nota:?NotaNoSped}> $proprias
      * @param list<array{nota:NotaNoSped,data:string,produtos:Collection<int,object>}> $recebidas
      * @param list<array{codigo:string,nome:string,ncm:string,unidade:string,quantidade:float,centavos:int}> $inventario
+     * @param array<string,mixed>|null $saldos do Bloco K; nulo com a função desligada
      * @return list<string>
      */
-    private function bloco0(object $business, CarbonImmutable $ini, CarbonImmutable $fim, array $proprias, array $recebidas, array $inventario): array
+    private function bloco0(object $business, CarbonImmutable $ini, CarbonImmutable $fim, array $proprias, array $recebidas, array $inventario, ?array $saldos = null): array
     {
         $linhas = [$this->registro0000($business, $ini, $fim), $this->registro0001(0), $this->registro0005($business), $this->contabilista((int) $business->id)];
         $participantes = $unidades = $itens = $conversoes = [];
@@ -184,10 +189,11 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
                 }
             }
         }
-        foreach ($inventario as $i) {
+        foreach ([...$inventario, ...($saldos['itens'] ?? [])] as $i) {
             $itens[$i['codigo']] ??= [$i['nome'], $i['unidade'], $i['ncm']];
             $unidades[$i['unidade']] = true;
         }
+        $participantes += $saldos['participantes'] ?? [];
         foreach ($participantes as $p) {
             $linhas[] = $this->linha('0150', [$p['cod'], self::texto($p['nome'], 100), '01058', $p['cnpj'], $p['cpf'], $p['ie'], $p['cod_mun'], $p['suframa'],
                 self::texto($p['end'], 60), self::texto($p['num'], 10), self::texto($p['compl'], 60), self::texto($p['bairro'], 60)]);
@@ -197,7 +203,7 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
         }
         $tipo = $this->ajustes['sped_atividade'] === 'industria' ? '01' : '00'; // matéria-prima ou mercadoria para revenda
         foreach ($itens as $cod => [$descricao, $unidade, $ncm]) {
-            $linhas[] = $this->linha('0200', [(string) $cod, self::texto($descricao, 100), '', '', $unidade, $tipo, preg_replace('/\D/', '', (string) $ncm), '', substr((string) $ncm, 0, 2), '', '', '']);
+            $linhas[] = $this->linha('0200', [(string) $cod, self::texto($descricao, 100), '', '', $unidade, $saldos['tipos'][$cod] ?? $tipo, preg_replace('/\D/', '', (string) $ncm), '', substr((string) $ncm, 0, 2), '', '', '']);
             foreach ($conversoes[$cod] ?? [] as $de => $fator) {
                 $linhas[] = $this->linha('0220', [(string) $de, number_format($fator, 6, ',', ''), '']);
             }
@@ -395,6 +401,47 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
         }
         $linhas[] = $this->registroH990(count($linhas) + 1);
         $this->pendencias[] = 'Inventário: o contador confirma o critério do custo, a conta contábil e se há mercadoria em poder de terceiros.';
+
+        return $linhas;
+    }
+
+    /** Os saldos do mês, se a empresa ligou a função. O Simples é dispensado do Bloco K (Guia Prático, abertura do bloco). @return array<string,mixed>|null */
+    private function saldosDoMes(int $businessId, CarbonImmutable $ini): ?array
+    {
+        if (! FuncoesDoFiscal::ligada($businessId, 'sped_saldos')) {
+            return null;
+        }
+        if (in_array((string) DB::table('nfe_business_configs')->where('business_id', $businessId)->value('regime'), ['simples', 'mei'], true)) {
+            $this->pendencias[] = 'Bloco K: empresa do Simples é dispensada, e o arquivo foi sem os saldos.';
+
+            return null;
+        }
+        $saldos = app(SaldosDoBlocoK::class)->doMes($businessId, $ini, $this->ajustes['sped_atividade'] === 'industria');
+        array_push($this->pendencias, ...$saldos['avisos']);
+        $this->pendencias[] = 'Bloco K: vão só os saldos. O contador confirma se a empresa é obrigada, se tem de informar também a produção e o tipo de cada item.';
+
+        return $saldos;
+    }
+
+    /** K200 e K280, com o leiaute restrito aos saldos (K010 = 2, de 2023 em diante). Sem função ou sem nada a dizer, o bloco vai vazio. @param array<string,mixed>|null $saldos @return list<string> */
+    private function blocoK(CarbonImmutable $ini, CarbonImmutable $fim, ?array $saldos): array
+    {
+        if ($saldos === null || ($saldos['saldos'] === [] && $saldos['correcoes'] === [])) {
+            return [$this->linha('K001', ['1']), $this->linha('K990', ['2'])];
+        }
+        $linhas = [$this->linha('K001', ['0'])];
+        if ($ini->year >= 2023) {
+            $linhas[] = $this->linha('K010', ['2']);
+        }
+        $linhas[] = $this->linha('K100', [$ini->format('dmY'), $fim->format('dmY')]);
+        $qtd = fn (float $v): string => number_format($v, 3, ',', '');
+        foreach ($saldos['saldos'] as $s) {
+            $linhas[] = $this->linha('K200', [$fim->format('dmY'), $s['codigo'], $qtd($s['quantidade']), $s['de_quem'], $s['com']]);
+        }
+        foreach ($saldos['correcoes'] as $c) {
+            $linhas[] = $this->linha('K280', [CarbonImmutable::parse($c['dia'])->format('dmY'), $c['codigo'], $c['a_mais'] > 0 ? $qtd($c['a_mais']) : '', $c['a_menos'] > 0 ? $qtd($c['a_menos']) : '', $c['de_quem'], $c['com']]);
+        }
+        $linhas[] = $this->linha('K990', [(string) (count($linhas) + 1)]);
 
         return $linhas;
     }

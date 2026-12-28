@@ -8,6 +8,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Saldo de estoque no SPED (Bloco K) — 2026-12-28
+
+- **`sped_saldos`**, desligada por empresa: o SPED leva o saldo do último dia do mês (K200), separando o que é da empresa e está com
+  outro e o que é de outro e está com ela, e corrige mês já entregue (K280) a partir do arquivo guardado na tela do SPED.
+- O inventário de fevereiro (Bloco H) passa a contar a peça em trânsito e a baixada pela etapa da OS depois de 31/12. Antes, o
+  saldo de 31/12 saía menor nesses dois casos.
+- Prova: `SpedSaldosTest` (UC-FSPED-28 a 31).
+
 ### Certificado vindo do Delphi — 2026-12-28
 
 - `php artisan nfe:receber-certificado {empresa}` recebe pela entrada padrão o A1 que o Delphi guarda e grava no cofre. Sem
