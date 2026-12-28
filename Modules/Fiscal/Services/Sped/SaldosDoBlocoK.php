@@ -246,7 +246,7 @@ class SaldosDoBlocoK
             $avisos[] = "Bloco K: {$n} ordem(ns) de facção em aberto. O tecido que está na facção já saiu do saldo daqui: o contador inclui como estoque da empresa com terceiros.";
         }
         foreach ($semDocumento as $aviso) {
-            $avisos[] = $aviso;
+            $avisos[] = (string) $aviso;
         }
 
         return $m;
