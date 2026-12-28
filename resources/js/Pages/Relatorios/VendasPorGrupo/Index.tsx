@@ -38,8 +38,8 @@ function VendasPorGrupoIndex({ por, linhas, rodape, paginacao, filtros, moeda, .
       preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'rodape', 'paginacao', 'filtros'],
     });
 
-  const th = 'px-[10px] py-[7px] font-semibold';
-  const num = 'px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap';
+  const th = 'px-[10px] py-[7px] font-semibold max-sm:px-1.5';
+  const num = 'px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap max-sm:px-1.5 max-sm:text-[11px]';
 
   return (
     <>
@@ -62,8 +62,8 @@ function VendasPorGrupoIndex({ por, linhas, rodape, paginacao, filtros, moeda, .
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
                 <th scope="col" className={`${th} text-left`}>{rotulo}</th>
-                <th scope="col" className={`${th} text-right whitespace-nowrap`}>Estoque atual</th>
-                <th scope="col" className={`${th} text-right whitespace-nowrap`}>Qtd. vendida</th>
+                <th scope="col" className={`${th} text-right sm:whitespace-nowrap`}>Estoque atual</th>
+                <th scope="col" className={`${th} text-right sm:whitespace-nowrap`}>Qtd. vendida</th>
                 <th scope="col" className={`${th} text-right`}>Subtotal</th>
               </tr>
             </thead>
@@ -72,7 +72,7 @@ function VendasPorGrupoIndex({ por, linhas, rodape, paginacao, filtros, moeda, .
                 <LinhaVazia colSpan={4} texto="Nenhuma venda no período." />
               ) : linhas.map(l => (
                 <tr key={l.id} className="border-t">
-                  <td className={l.id ? 'min-w-40 px-[10px] py-[5px]' : 'min-w-40 px-[10px] py-[5px] italic text-muted-foreground'}>{l.nome}</td>
+                  <td className={l.id ? 'px-[10px] py-[5px] max-sm:px-1.5 sm:min-w-40' : 'px-[10px] py-[5px] italic text-muted-foreground max-sm:px-1.5 sm:min-w-40'}>{l.nome}</td>
                   <td className={num}>{qtd(l.estoque)}</td>
                   <td className={num}>{qtd(l.quantidade)}</td>
                   <td className={num}>{dinheiro(l.subtotal)}</td>
@@ -81,7 +81,7 @@ function VendasPorGrupoIndex({ por, linhas, rodape, paginacao, filtros, moeda, .
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" className="px-[10px] py-[7px] text-left">Total desta página</th>
+                <th scope="row" className="px-[10px] py-[7px] text-left max-sm:px-1.5">Total desta página</th>
                 <td className={num}>{qtd(rodape.estoque)}</td>
                 <td className={num}>{qtd(rodape.quantidade)}</td>
                 <td className={num} data-testid="vpg-rodape-subtotal">{dinheiro(rodape.subtotal)}</td>
