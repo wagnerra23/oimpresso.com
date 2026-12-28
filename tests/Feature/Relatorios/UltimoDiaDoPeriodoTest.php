@@ -121,7 +121,7 @@ test('Vendas por produto — venda às 23:59:30 do último dia entra (tela nova 
     expect((float) $r->json('props.rodape.subtotal'))->toEqual(20.0);
 
     // Tela antiga: o report.js manda "YYYY-MM-DD HH:mm".
-    $dt = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+    $dt = $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
         ->get('/reports/product-sell-report?'.http_build_query(['draw' => 1, 'start' => 0, 'length' => -1,
             'columns' => udpColunas([['product_name', 'p.name'], ['invoice_no', 't.invoice_no'], ['subtotal', 'subtotal']]),
             'order' => [['column' => 1, 'dir' => 'desc']], 'search' => ['value' => '', 'regex' => 'false'],

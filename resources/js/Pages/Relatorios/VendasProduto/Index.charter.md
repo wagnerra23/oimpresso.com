@@ -5,22 +5,23 @@ component: resources/js/Pages/Relatorios/VendasProduto/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/relatorios-page.jsx
 owner: wagner
 status: draft
-last_validated: "2026-10-07"
+last_validated: "2026-12-28"
 parent_module: Relatorios
 related_adrs: [93, 104, 358]
+related_us: [US-REL-002]
 tier: A
 charter_version: 1
 mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/relatorios-page.jsx"
   blueprint_screenshot_approval: "pendente [W]"
   derived_screens: [Relatorios/VendasProduto]
-  divergence_from_blueprint: "só a aba Detalhado, sem filtro por produto, horário, campos personalizados e link da venda — ficam para antes do cutover"
+  divergence_from_blueprint: "tela própria em vez de aba (hub D2 pendente)"
 related_runbook: memory/requisitos/Relatorios/RUNBOOK-vendas-produto.md
 ---
 
 # Page Charter — /reports/product-sell-report (DRAFT)
 
-> Draft · thread `sistema/playbook/07` · responde em `?tela=nova` (sem ele, Blade) · casos: [`Index.casos.md`](./Index.casos.md).
+> Draft · thread `sistema/playbook/07` · responde no endereço de sempre desde 2026-12-28 ([W] 2026-12-25 "Começar agora"); a Blade só com `/reports/product-sell-report?classico=1` (UC-RVP-06) · casos: [`Index.casos.md`](./Index.casos.md).
 
 ## Mission
 
