@@ -146,8 +146,17 @@ A carga de junho do 164 pendurou itens de venda em compras de mesmo número, por
 | UC-MIG-SIM-06 | Só lê a empresa pedida; local e usuário de outra empresa são recusados | `test_simular_carga_completa.py::test_local_e_usuario_tem_de_ser_da_empresa` · `test_tabela_sem_dono_conhecido_nao_e_lida` | ✅ |
 | UC-MIG-SIM-07 | Produtos cujo código só difere no acento ou na maiúscula (`AÇO`, `ACO`, `aço`) entram como produtos separados, e a simulação avisa quantos grupos há e lista os códigos. Antes, um gravava por cima do outro, porque para o MySQL os três são o mesmo texto | `test_simular_carga_completa.py::test_codigo_que_so_muda_no_acento_entra_separado_e_e_avisado` · `test_import_produtos.py::test_codigo_que_so_muda_no_acento_e_outro_produto` | ✅ |
 
+## Certificado e nota de serviço
+
+| Id | Regra | Teste | |
+|---|---|---|---|
+| UC-MIG-CER-01 | O certificado A1 vai do Delphi direto para o cofre do oimpresso. O arquivo e a senha não aparecem em comando, tela, log nem arquivo; sem `--gravar`, só confere | `test_certificado_e_nfse.py::test_segredo_so_vai_pela_entrada_do_ssh` · `test_so_grava_com_a_opcao` · Pest `ReceberCertificadoDoDelphiTest` | ✅ |
+| UC-MIG-CER-02 | Banco com mais de uma empresa com certificado pede a escolha; o servidor recusa certificado vencido ou de outra raiz de CNPJ | `test_certificado_e_nfse.py::test_duas_empresas_pede_a_escolha` · Pest `ReceberCertificadoDoDelphiTest` | ✅ |
+| UC-MIG-NFS-01 | O Delphi diz se o cliente emite NF-e, NFS-e ou as duas, e com que serviço, ISS e município. Coluna que a versão do banco não tem é avisada | `test_certificado_e_nfse.py::test_separa_o_que_cada_empresa_emite` · `test_versao_antiga_sem_nfse_avisa` | ✅ |
+
 ## O que falta provar
 
+- **UC-MIG-NFS-02:** gravar no oimpresso o serviço e o ISS que o `extract-nfse.py` lê; hoje ele só gera o CSV.
 - **UC-MIG-PRD-15:** receita na Fabricação a partir da lista de materiais.
 - **UC-MIG-CMP-07 e 08:** US-COM-035 e US-COPI-153.
 - **UC-MIG-CMP-09:** decisão do [W] sobre as notas que não são compra. CMP-10 e CMP-11 vêm depois dela.

@@ -386,6 +386,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/CertificadoLegadoSemFallbackContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/CertificadoPfxLegadoTest.php \
             Modules/NfeBrasil/Tests/Feature/CertificadoServiceTest.php \
+            Modules/NfeBrasil/Tests/Feature/ReceberCertificadoDoDelphiTest.php \
             Modules/NfeBrasil/Tests/Feature/CidadeDaNotaTest.php \
             Modules/NfeBrasil/Tests/Feature/VoltaNaDemonstracaoTest.php \
             Modules/NfeBrasil/Tests/Feature/CnpjAlfanumericoTest.php \

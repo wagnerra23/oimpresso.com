@@ -114,7 +114,7 @@ Esforço com o fator IA-pair (ADR 0106), em dias de trabalho. Dono: **A** = agen
 
 A flag `comunicacao-visual.faturamento.ligado` vale para o sistema inteiro (fica em `Modules/ComunicacaoVisual/Config/config.php`, sem `env()`), então ligar é decisão do [W] e vale para toda empresa que concluir OS. Faça na ordem; não pule o 1.
 
-**1. O contador responde (por gráfica, com a fonte de cada resposta):**
+**1. Levante as respostas (por gráfica, com a fonte de cada uma).** Cliente que vem do Delphi: a resposta é o que ele já emite, lido por `extract-regras-fiscais.py` e `extract-nfse.py`, sem esperar o contador (decisão [W] 2026-12-28). Gráfica nova: o contador responde.
 - O trabalho de comunicação visual dessa gráfica sai como **mercadoria (ICMS, NF-e)**, como **serviço (ISS, NFS-e)** ou dividido? As fontes divergem (SEFAZ-SP Consulta 10406/2016 × Súmula 156 do STJ, ver `NaturezaFiscalService`).
 - **NCM** e **CFOP** (interno e interestadual) do produto de material.
 - **Item da LC 116** do serviço de instalação e, se o município pedir, o código de tributação nacional.
