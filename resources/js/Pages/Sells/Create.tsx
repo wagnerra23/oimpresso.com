@@ -1528,7 +1528,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               value={data.location_id ? String(data.location_id) : ''}
               onValueChange={(v) => handleLocationChange(v ? Number(v) : null)}
             >
-              <SelectTrigger id="location_id">
+              {/* Nome comprido fica numa linha, cortado com reticências: em duas ele saía do campo. */}
+              <SelectTrigger id="location_id" className="[&>[data-slot=select-value]]:truncate">
                 <SelectValue placeholder="Selecionar local" />
               </SelectTrigger>
               <SelectContent>

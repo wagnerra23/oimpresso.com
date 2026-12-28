@@ -9,7 +9,7 @@ last_run: "2026-12-28"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): "PIX hoje" e a coluna Pagamento contam também o que entrou só pelo Financeiro (UC-SH-25); a apresentação, a mensagem e o PDF do resumo dizem a empresa, quem vendeu e a forma pelo nome
-     (UC-SH-26); "Criar OS" só para quem trabalha com OS (UC-SH-28). Faturado, a receber, filtros e o texto dos UCs anteriores não mudam. -->
+     (UC-SH-26); "Criar OS" só para quem trabalha com OS (UC-SH-28); "Atendido por" alinhado na linha (UC-SH-29). Faturado, a receber, filtros e o texto dos UCs anteriores não mudam. -->
 
 <!-- REVALIDAÇÃO 2026-12-25 (G-6): o link da OS na coluna Origem abre a própria OS da oficina (UC-VSHOW-32, em `Show.casos.md`), e não mais o quadro. Lista, filtros e totais não mudam. -->
 
@@ -991,6 +991,12 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado um plano sem oficina, produção, comunicação visual, assistência nem fabricação · Quando abro a gaveta · Então não há a seção "Ordem de Serviço" · Dado qualquer um deles no plano, uma empresa sem licença para ler, ou que já criou OS de uma venda · Então a seção aparece, com o texto em português simples.
 - **Âncora de contrato:** `App\Services\Sells\OrdemDeServicoNaVenda` (o plano da empresa, quem quer que esteja olhando).
 - **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` e `tests/js/sells-tela-da-venda.test.tsx` — os `UC-SH-28 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-29 · Quem atendeu fica na linha da venda, mesmo com o nome do cliente em duas linhas
+- **Persona:** balconista que lê a lista na horizontal.
+- **Aceite:** Dado um cliente de nome comprido, que ocupa duas linhas · Quando olho a lista · Então "Atendido por" fica no meio da linha, alinhado com as outras colunas, e a linha que separa uma venda da outra é contínua.
+- **Teste:** `tests/js/sells-index-tabela-acessivel.test.tsx` — `UC-SH-29`; o alinhamento em si se confere na tela.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SIDX-19 · Filtro que terminou ontem não é "antigo" `[must]`

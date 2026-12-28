@@ -396,15 +396,16 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       );
     case 'seller':
       return (
-        <td key={id} className="vd-seller-cell">
+        <td key={id}>
+          {/* O flex fica dentro: na própria célula ele tira a célula da linha (solta no alto, com a borda quebrada). */}
           {v.seller_abbr ? (
-            <>
+            <div className="vd-seller-cell">
               <span className={`vd-av vd-av-${avatarPaletteFor(v.seller_id)}`}>{v.seller_abbr}</span>
               <span className="vd-seller-info">
                 <b>{(v.seller_name ?? '').split(' ')[0]}</b>
                 <small>{v.seller_origin}</small>
               </span>
-            </>
+            </div>
           ) : (
             <span style={{ opacity: 0.5 }}>—</span>
           )}
