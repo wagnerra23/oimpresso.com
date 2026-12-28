@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
+use Modules\Whatsapp\Services\Centrifugo\CanalDeTempoReal;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher;
 use Modules\Whatsapp\Services\Contacts\ConversationContactLinker;
 
@@ -139,7 +140,7 @@ class RecebimentoNoCanal
         ])->save();
 
         try {
-            $this->centrifugo->publish("omnichannel:business:{$bizId}", [
+            $this->centrifugo->publish(CanalDeTempoReal::nome($bizId, (int) $canal->id), [
                 'type' => $m->enviadaPorNos ? 'message.sent' : 'message.received',
                 'channel_id' => $canal->id,
                 'conversation_id' => $conversa->id,
