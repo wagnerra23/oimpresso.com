@@ -1,6 +1,6 @@
 ---
 name: audit-constituicao
-description: ATIVAR quando user pedir "audit pós-constituição", "/audit-constituicao", "consolidação geral", "revisão geral desde a constituição", OU trimestralmente como housekeeping. Roda 6-dimensional governance audit em paralelo (auto-mem ADR 0061 / MWART artifact coverage / ADR lifecycle index / CAPTERRA cobertura / cycle goals status / skills audit) e consolida em diagnóstico + plano 3-tiers (A safe agora / B precisa ADR / C backlog).
+description: "ATIVAR quando user pedir 'audit pós-constituição', '/audit-constituicao', 'consolidação geral', 'revisão geral desde a constituição', OU trimestralmente como housekeeping."
 type: process-skill
 status: active
 version: 1.0.0
@@ -284,3 +284,9 @@ Webhook GitHub→MCP propaga em <60s.
 ---
 
 **Última atualização:** 2026-05-09 — versão inicial pós-sessão "consolidação geral" (Wagner pediu skill reutilizável).
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando user pedir "audit pós-constituição", "/audit-constituicao", "consolidação geral", "revisão geral desde a constituição", OU trimestralmente como housekeeping. Roda 6-dimensional governance audit em paralelo (auto-mem ADR 0061 / MWART artifact coverage / ADR lifecycle index / CAPTERRA cobertura / cycle goals status / skills audit) e consolida em diagnóstico + plano 3-tiers (A safe agora / B precisa ADR / C backlog).

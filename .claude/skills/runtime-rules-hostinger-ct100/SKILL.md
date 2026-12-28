@@ -1,6 +1,6 @@
 ---
 name: runtime-rules-hostinger-ct100
-description: Use ANTES de SSH no Hostinger, composer install/update em servidor, criar git worktree em servidor, ou qualquer comando que envolva laravel/mcp, laravel/octane, laravel/reverb, Centrifugo ou Horizon em ambiente remoto. Carrega a regra de separação de runtime (Hostinger ≠ CT 100 Proxmox) pra evitar contaminar shared hosting com pacotes/daemons que só pertencem ao CT 100.
+description: "Use ANTES de SSH no Hostinger, composer install/update em servidor, criar git worktree em servidor, ou qualquer comando que envolva laravel/mcp, laravel/octane, laravel/reverb, Centrifugo ou Horizon em ambiente remoto."
 trust_level: L1
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -94,3 +94,9 @@ Se responder "Hostinger" + "instala mcp/octane/reverb" → **PARAR** e usar CT 1
 - [INFRA.md §6 — Mapa de ativos](../../../INFRA.md)
 - [Skill `proxmox-docker-host`](../proxmox-docker-host/SKILL.md) — receitas Docker no CT 100
 - [Skill `publication-policy`](../publication-policy/SKILL.md) — quando Claude age vs escala
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use ANTES de SSH no Hostinger, composer install/update em servidor, criar git worktree em servidor, ou qualquer comando que envolva laravel/mcp, laravel/octane, laravel/reverb, Centrifugo ou Horizon em ambiente remoto. Carrega a regra de separação de runtime (Hostinger ≠ CT 100 Proxmox) pra evitar contaminar shared hosting com pacotes/daemons que só pertencem ao CT 100.

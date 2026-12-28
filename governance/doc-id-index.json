@@ -518,6 +518,7 @@
     "0509-chamados-equipe-manutencao-tres-assuntos-emenda-0507": "memory/decisions/0509-chamados-equipe-manutencao-tres-assuntos-emenda-0507.md",
     "0510-mdfe-cte-em-dev-master-fixado-emenda-0444": "memory/decisions/0510-mdfe-cte-em-dev-master-fixado-emenda-0444.md",
     "0511-menu-por-ramo-atras-de-chave-por-empresa": "memory/decisions/0511-menu-por-ramo-atras-de-chave-por-empresa.md",
+    "0512-abertura-so-com-o-que-vale-para-toda-tarefa": "memory/decisions/0512-abertura-so-com-o-que-vale-para-toda-tarefa.md",
     "2026-04-18-session-01": "memory/sessions/2026-04-18-session-01.md",
     "2026-04-18-session-02": "memory/sessions/2026-04-18-session-02.md",
     "2026-04-19-session-03": "memory/sessions/2026-04-19-session-03.md",
@@ -3124,6 +3125,7 @@
     "requisitos-repair-repair-settings-gap": "memory/requisitos/Repair/repair-settings-gap.md",
     "requisitos-repair-repair-status-gap": "memory/requisitos/Repair/repair-status-gap.md",
     "requisitos-repair-repair-visual-comparison": "memory/requisitos/Repair/repair-visual-comparison.md",
+    "requisitos-repair-sdd-fluxo-os-v1-0": "memory/requisitos/Repair/SDD-fluxo-os-v1.0.md",
     "requisitos-repair-spec": "memory/requisitos/Repair/SPEC.md",
     "requisitos-repair-spec-fsm-wireup": "memory/requisitos/Repair/SPEC-FSM-WIREUP.md",
     "requisitos-restaurante-briefing": "memory/requisitos/Restaurante/BRIEFING.md",
@@ -4951,14 +4953,14 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4945,
-    "resolved": 3313,
+    "total": 4947,
+    "resolved": 3315,
     "unstamped": 1632,
     "collisions": 0,
     "by_source": {
       "unstamped": 1632,
-      "stamped": 1325,
-      "derived-adr": 516,
+      "stamped": 1326,
+      "derived-adr": 517,
       "derived-handoffs": 645,
       "derived-sessions": 827
     }

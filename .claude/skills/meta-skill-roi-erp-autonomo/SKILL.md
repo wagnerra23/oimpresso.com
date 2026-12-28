@@ -1,7 +1,7 @@
 ---
 name: meta-skill-roi-erp-autonomo
 mission: "Toda skill substitui trabalho humano repetitivo com ROI provado, rumo ao ERP autônomo de R$ [redacted Tier 0]M em 24 meses."
-description: ATIVAR ao criar skill nova, usar `skill:scaffold`, discutir se uma ideia merece virar skill, ou perguntar "isso vira skill?". Aplica 4 testes de validade — substitui? humano repetitivo? ROI mensurável? acelera ERP autônomo R$ [redacted Tier 0]M / 24m? Recusa missões que não passem. Carrega o ciclo Planejar→Executar→Analisar→Organizar como template do SKILL.md gerado.
+description: "Use ao criar skill nova, usar skill:scaffold ou perguntar 'isso vira skill?'. Aplica 4 testes de validade e recusa o que não passar."
 type: meta-skill
 status: active
 version: 0.1.0
@@ -192,3 +192,9 @@ A meta-skill se aplica a si mesma:
 - **Organizar:** se taxa de rejeição estiver muito alta (>50%), sinal de que os 4 testes estão duros demais OU a equipe está propondo skills mal calibradas. Wagner ajusta os 4 testes em nova versão (0.2.0) com 4 rationales obrigatórios.
 
 Recursão pura. A meta-skill se governa pelas próprias regras.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR ao criar skill nova, usar `skill:scaffold`, discutir se uma ideia merece virar skill, ou perguntar "isso vira skill?". Aplica 4 testes de validade — substitui? humano repetitivo? ROI mensurável? acelera ERP autônomo R$ [redacted Tier 0]M / 24m? Recusa missões que não passem. Carrega o ciclo Planejar→Executar→Analisar→Organizar como template do SKILL.md gerado.

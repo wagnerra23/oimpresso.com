@@ -92,7 +92,11 @@ on:
       - 'Modules/Crm/Http/Controllers/ScheduleLogController.php'
       - 'Modules/Crm/Http/Requests/*ScheduleRequest.php'
       - 'Modules/Crm/Resources/js/Pages/**'
-      - 'Modules/Crm/Tests/Feature/CrmAcompanhamentosContratoTest.php'
+      - 'Modules/Crm/Tests/Feature/CrmAcompanhamentos*'
+      - 'Modules/Crm/Console/**'
+      - 'Modules/Crm/Http/Controllers/ClienteLookupController.php'
+      - 'Modules/Crm/Http/Controllers/ClienteAuditoriaController.php'
+      - 'Modules/Crm/Tests/Feature/ClienteLookupModuleGateTest.php'
       # US-CRM-094 — chamado de garantia com SLA (estende o acompanhamento).
       - 'Modules/Crm/Services/ChamadoGarantiaService.php'
       - 'Modules/Crm/Entities/SlaPolitica.php'
@@ -368,7 +372,11 @@ jobs:
               - 'Modules/Crm/Http/Controllers/ScheduleLogController.php'
               - 'Modules/Crm/Http/Requests/*ScheduleRequest.php'
               - 'Modules/Crm/Resources/js/Pages/**'
-              - 'Modules/Crm/Tests/Feature/CrmAcompanhamentosContratoTest.php'
+              - 'Modules/Crm/Tests/Feature/CrmAcompanhamentos*'
+              - 'Modules/Crm/Console/**'
+              - 'Modules/Crm/Http/Controllers/ClienteLookupController.php'
+              - 'Modules/Crm/Http/Controllers/ClienteAuditoriaController.php'
+              - 'Modules/Crm/Tests/Feature/ClienteLookupModuleGateTest.php'
               - 'Modules/Crm/Services/ChamadoGarantiaService.php'
               - 'Modules/Crm/Entities/SlaPolitica.php'
               - 'Modules/Crm/Tests/Feature/CrmChamadoGarantiaSlaContratoTest.php'
@@ -1329,6 +1337,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/TipoInstalacaoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/VersoesDoOrcamentoContratoTest.php \
             Modules/Crm/Tests/Feature/ClienteStatsTicketMedioTest.php \
+            Modules/Crm/Tests/Feature/ClienteLookupModuleGateTest.php \
             Modules/Crm/Tests/Feature/ClienteVeiculosModuleGateTest.php \
             Modules/Crm/Tests/Feature/LgpdComplianceTest.php \
             Modules/Crm/Tests/Feature/SecurityHardeningTest.php \
@@ -1348,6 +1357,8 @@ jobs:
             Modules/Crm/Tests/Feature/Vendas/TelasTest.php \
             Modules/Crm/Tests/Feature/CrmAbasDoTopoContratoTest.php \
             Modules/Crm/Tests/Feature/CrmAcompanhamentosContratoTest.php \
+            Modules/Crm/Tests/Feature/CrmAcompanhamentosCronsTest.php \
+            Modules/Crm/Tests/Feature/CrmAcompanhamentosLembreteTest.php \
             Modules/Crm/Tests/Feature/CrmCampanhasBaselineTest.php \
             Modules/Crm/Tests/Feature/CrmCampanhasContatosEscopoTest.php \
             Modules/Crm/Tests/Feature/CrmCampanhasContratoTest.php \
@@ -1656,6 +1667,7 @@ jobs:
             Modules/Repair/Tests/Feature/ClienteAcompanhaStatusContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsInertiaSmokeTest.php \
+            Modules/Repair/Tests/Feature/FsmEstoqueSujeitoOsContratoTest.php \
             Modules/Repair/Tests/Feature/JobSheetCamposDaEmpresaTest.php \
             Modules/Repair/Tests/Feature/JobSheetCreateContratoTest.php \
             Modules/Repair/Tests/Feature/JobSheetShowContratoTest.php \

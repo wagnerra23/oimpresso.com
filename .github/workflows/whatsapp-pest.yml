@@ -168,6 +168,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/DanfePorWhatsappContratoTest.php \
             Modules/Whatsapp/Tests/Feature/EmployeePerformanceDiasAtivosTest.php \
             Modules/Whatsapp/Tests/Feature/EmpresaEmMacroEFeedbackContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/EntregueELidoWhatsmeowTest.php \
             Modules/Whatsapp/Tests/Feature/FeedbackPublicoSignedUrlTest.php \
             Modules/Whatsapp/Tests/Feature/FetchTemplatesTest.php \
             Modules/Whatsapp/Tests/Feature/IdEstavelNoRetryContratoTest.php \
@@ -177,12 +178,14 @@ jobs:
             Modules/Whatsapp/Tests/Feature/MessageHasArquivosTraitTest.php \
             Modules/Whatsapp/Tests/Feature/MidiaPrivadaContratoTest.php \
             Modules/Whatsapp/Tests/Feature/NotificadorClienteWhatsappContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/PerfilClienteAclCanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/PermissaoAtribuirEMetricasContratoTest.php \
             Modules/Whatsapp/Tests/Feature/PropagateTraceparentTest.php \
             Modules/Whatsapp/Tests/Feature/RecebimentoOmnicanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/RegisterWhatsappPermissionsCommandTest.php \
             Modules/Whatsapp/Tests/Feature/ReguaRelacionamentoConfigContratoTest.php \
             Modules/Whatsapp/Tests/Feature/ReguaRelacionamentoContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/RespostaDoEnvioWhatsmeowTest.php \
             Modules/Whatsapp/Tests/Feature/SaidaPadraoPorCanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/TempoRealPorCanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/TokenWhatsmeowDoCanalContratoTest.php \

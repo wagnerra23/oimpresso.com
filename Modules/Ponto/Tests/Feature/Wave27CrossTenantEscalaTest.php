@@ -96,8 +96,8 @@ function w27EnsureColab(int $businessId): ?int
 // (1) O clone-de-prod do CT100 (e o seed biz=1/biz=2 do pest-mysql-setup) NÃO
 //     tem biz=99 → o FK ponto_escalas.business_id → business(id) rejeita os
 //     INSERTs de escala fictícia (QueryException 1452, D2.A4/A5). Criamos o stub.
-// (2) NÃO usamos DatabaseTransactions porque D2.B1 faz `DROP TRIGGER` (DDL) — no
-//     MySQL o DDL faz commit implícito e quebraria o rollback. Limpamos no
+// (2) NÃO usamos DatabaseTransactions (a marcação do D2.B1 é append-only e fica, com
+//     marcador; até 2026-12-22 o D2.B1 derrubava o trigger, hoje não). Limpamos no
 //     afterEach: escalas por marcador de nome + o stub biz=99 (cascade acha 0
 //     escalas, já limpas). Convenção biz=99 = ADR 0101 (nunca biz=4 cliente).
 // ============================================================================
@@ -322,13 +322,11 @@ it('D2.B1 Marcacao::query() biz=99 NAO encontra marcacao biz=1 by id', function 
         ->where('id', $id)
         ->count();
 
-    // Cleanup append-only: drop trigger, delete by IP marker, recreate trigger
-    try {
-        DB::unprepared('DROP TRIGGER IF EXISTS trg_ponto_marcacoes_no_delete');
-        DB::table('ponto_marcacoes')->where('ip', W27_MARCADOR_IP)->delete();
-    } catch (\Throwable $e) {
-        // sem permissao — IP marker isola
-    }
+    // Sem limpeza: `ponto_marcacoes` é append-only por lei (Portaria MTP 671/2021) e o
+    // trigger `trg_ponto_marcacoes_no_delete` não se derruba em teste. Até 2026-12-22 este
+    // caso fazia `DROP TRIGGER` e NÃO recriava — a base ficava sem a defesa de imutabilidade
+    // para todo caso seguinte. A linha leva o marcador de IP e o assert é pelo id inserido.
+    // Guard: MarcacoesAppendOnlyTriggerTest.
 
     expect($found)->toBe(0);
 })->skip(fn () => w27NeedsMysql() || ! w27MarcacoesTable(), 'MySQL + schema requeridos');

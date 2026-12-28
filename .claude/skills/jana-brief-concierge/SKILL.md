@@ -1,7 +1,7 @@
 ---
 name: jana-brief-concierge
 mission: "Transformar snapshot JSON do BriefDiarioService em brief executivo markdown PT-BR pronto pra Wagner enviar manualmente pro cliente JANA Pro via WhatsApp ou email. Modo Concierge MVP (caminho B, ADR 0140 §Alternativa-C) — Wagner é o agente até ter $ pra ligar provider LLM automatizado."
-description: ATIVAR quando user (Wagner) colar/citar um JSON com chaves `version`, `business_id`, `sources` (vendas/inadimplencia/tickets/nfe/oportunidades) OU pedir "gera brief concierge", "/jana-brief", "brief diário pra biz X", "transforme esse snapshot em brief", "brief JANA Pro modo manual". Gera narrativa markdown ~250-400 palavras seguindo as MESMAS instructions do BriefDiarioAgent (Modules/Jana/Ai/Agents/BriefDiarioAgent.php) — quando Wagner ligar provider Groq/Haiku automatizado depois, a saída é idêntica. Trust L1 — só escreve narrativa, NÃO envia mensagem nem altera DB.
+description: "ATIVAR quando user (Wagner) colar/citar um JSON com chaves `version`, `business_id`, `sources` (vendas/inadimplencia/tickets/nfe/oportunidades) OU pedir 'gera brief concierge', '/jana-brief', 'brief diário pra biz X'."
 type: process-skill
 status: active
 version: 0.1.0
@@ -234,3 +234,9 @@ Eu peço Wagner buscar via `curl https://oimpresso.com/copiloto/admin/jana-pro/p
 - **`Modules/Jana/Services/BriefDiarioService.php`** — gera o snapshot JSON
 - **`Modules/Jana/Ai/Agents/BriefDiarioAgent.php`** — versão automatizada (dormente até ligar provider)
 - **`memory/requisitos/Jana/RUNBOOK-jana-pro-concierge.md`** — playbook operacional (esta sessão)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando user (Wagner) colar/citar um JSON com chaves `version`, `business_id`, `sources` (vendas/inadimplencia/tickets/nfe/oportunidades) OU pedir "gera brief concierge", "/jana-brief", "brief diário pra biz X", "transforme esse snapshot em brief", "brief JANA Pro modo manual". Gera narrativa markdown ~250-400 palavras seguindo as MESMAS instructions do BriefDiarioAgent (Modules/Jana/Ai/Agents/BriefDiarioAgent.php) — quando Wagner ligar provider Groq/Haiku automatizado depois, a saída é idêntica. Trust L1 — só escreve narrativa, NÃO envia mensagem nem altera DB.

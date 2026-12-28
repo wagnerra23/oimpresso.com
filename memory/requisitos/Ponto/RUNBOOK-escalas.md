@@ -1,6 +1,6 @@
 ---
 owner: W
-last_validated: "2026-08-28"
+last_validated: "2026-12-22"
 slug: ponto-runbook-escalas
 title: "Ponto — Runbook das Escalas (/ponto/escalas · Escalas/Index + Escalas/Form)"
 type: runbook
@@ -44,6 +44,21 @@ minutos o dia "deveria" ter, e sem isso não existe atraso, hora extra nem saldo
 
 Tipos aceitos (medidos no `validate()` do `store`): `FIXA`, `FLEXIVEL`, `ESCALA_12X36`,
 `ESCALA_6X1`, `ESCALA_5X2`.
+
+### 1.1 Turnos editáveis na própria tela (US-PONTO-021, 2026-12-15)
+
+Na edição, o componente `Escalas/_components/TurnosEditor.tsx` cadastra e muda o turno de cada dia
+da semana. Salvar **troca o conjunto inteiro** de `ponto_escala_turnos` da escala (lista vazia apaga
+todos). Regras medidas no contrato:
+
+- um turno por dia da semana (a tabela não tem outra chave de dia);
+- almoço opcional e sempre em par, dentro do expediente no turno diurno; turno que vira a noite é aceito;
+- turno inválido (dia repetido, saída igual à entrada, almoço sem par ou fora do expediente, dia fora da semana) não grava nada;
+- escala de outra empresa dá 404 e os turnos dela não mudam (Tier 0).
+
+Os intervalos da CLT (Art. 66 e 71) **não** são conferidos aqui: seguem na apuração (SDD F10).
+Contrato: `UC-ESCF-04..06` em `Escalas/Form.casos.md`, teste `EscalaTurnosContratoTest`.
+Decisão: D-ESC-TURNOS, escopo liberado pelo [W] em 2026-12-15.
 
 ---
 

@@ -1,7 +1,7 @@
 ---
 name: funcao-scorecard
 mission: "Substituir opinião solta da IA sobre código por um PARECER por-critério ancorado numa rubrica externa + citação extrativa — o screen-grade aplicado por função (concordo/não com evidência, nunca carimbo)."
-description: ATIVAR quando [W] pedir "o que você acha dessas funções", "concorda com essa função?", "avalie as funções do <arquivo>", "parecer do ProductUtil", "/funcao-scorecard app/Utils/X.php" ou "scorecard de função". Aplica 8 critérios a funções relevantes por risco, com veredito concordo|discordo|incerto|n/a, evidência extrativa e intenção externa. NÃO edita código, NÃO cria task e NÃO força conclusão quando falta contexto.
+description: "ATIVAR quando [W] pedir 'o que você acha dessas funções', 'concorda com essa função?', 'avalie as funções do <arquivo>', 'parecer do ProductUtil', '/funcao-scorecard app/Utils/X.php' ou 'scorecard de função'."
 type: process-skill
 tier: B
 status: active
@@ -47,3 +47,9 @@ triggers_on:
 
 ## Vocabulário
 "parecer", não "achado". "candidato a US", não "bug a corrigir".
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando [W] pedir "o que você acha dessas funções", "concorda com essa função?", "avalie as funções do <arquivo>", "parecer do ProductUtil", "/funcao-scorecard app/Utils/X.php" ou "scorecard de função". Aplica 8 critérios a funções relevantes por risco, com veredito concordo|discordo|incerto|n/a, evidência extrativa e intenção externa. NÃO edita código, NÃO cria task e NÃO força conclusão quando falta contexto.
