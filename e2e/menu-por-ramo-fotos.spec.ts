@@ -128,7 +128,7 @@ test('associação no celular e largura de tablet', async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 });
   await abrir(page, plataforma, '/sells'); await foto(page, '50-tablet-vendas'); await medir(page, 'tablet vendas');
   await abrir(page, plataforma, '/financeiro/unificado'); await foto(page, '50-tablet-financeiro');
-  await abrir(page, plataforma, '/reports/profit-loss'); await foto(page, '50-tablet-antiga');
+  await abrir(page, plataforma, '/reports/profit-loss?classico=1'); await foto(page, '50-tablet-antiga');
 });
 // Cada aba do menu: o título, onde ele começa e o maior botão do cabeçalho.
 test('títulos', async ({ page }) => {
