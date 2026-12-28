@@ -257,12 +257,23 @@ final class ContratoDaMensalidade
         // Em teste grátis, a primeira cobrança não vem antes do fim dele: o dia pedido vale no mês seguinte. Pausado no meio, volta ao teste.
         $noTeste = $sub->status === 'trialing' || ($sub->status === 'paused' && $this->funcoes->ligada($businessId, 'teste_gratis'));
         $piso = $noTeste && $sub->trial_ends_at?->gt($hoje) ? $sub->trial_ends_at->copy()->startOfDay() : $hoje;
-        $novo = $atual->copy()->day(min($dia, $atual->daysInMonth));
-        if ($novo->lt($piso)) {
-            $novo = CicloDaAssinatura::avancar($novo, 1, $dia);
-        }
-        $dias = (int) $atual->diffInDays($novo, false);
         $meses = CicloDaAssinatura::meses(CicloDaAssinatura::cobrado($sub));
+        $primeira = Carbon::parse($sub->metadata['primeira_combinada'] ?? $atual)->startOfDay();
+        $limite = $primeira->copy()->addMonthNoOverflow();
+        $comecouAqui = $sub->start_date->toDateString() >= (string) $sub->created_at?->toDateString()
+            || CicloDaAssinatura::avancar(Carbon::parse($sub->start_date), $meses, $sub->start_date->day)->gte($primeira);
+        $semFatura = $comecouAqui && ! Invoice::withTrashed()->where('business_id', $businessId)->where('subscription_id', $sub->id)->exists();
+        $noDia = function (Carbon $base) use ($dia, $piso): Carbon {
+            $d = $base->copy()->day(min($dia, $base->daysInMonth));
+
+            return $d->lt($piso) ? CicloDaAssinatura::avancar($d, 1, $dia) : $d;
+        };
+        // Desfazer: antes da primeira fatura, o dia conta da data combinada no começo, não da que a última troca deixou. Ir e voltar não dá um mês de graça.
+        // Só enquanto a data gravada ainda for a da troca (se outra tela a mudou, vale a gravada) e a data combinada não tiver ficado para trás.
+        $daTroca = $semFatura && $atual->day === min((int) ($sub->metadata['dia_do_vencimento'] ?? 0), $atual->daysInMonth) && $atual->betweenIncluded($primeira, $limite);
+        $novo = $noDia($daTroca ? $primeira : $atual);
+        $novo = $novo->lt($piso) ? $noDia($atual) : $novo;
+        $dias = (int) $atual->diffInDays($novo, false);
         $cheia = $this->mensalidade($sub);
         $faturada = $this->ultimaFatura($sub, CicloDaAssinatura::avancar($atual, -$meses, DiaDoVencimento::de($sub)));
         // Com desconto na fatura, o dia custa o que o cliente paga por ele. Item e desconto em reais não são por dia.
@@ -270,10 +281,7 @@ final class ContratoDaMensalidade
 
         // Contrato novo que ainda não teve a primeira fatura: só muda a data. Nada foi pago, então não há dia a mais nem a menos.
         // Vale até um mês depois da primeira data combinada: empurrar todo mês não vira tempo de graça. O importado, que já pagava antes, acerta os dias.
-        $comecouAqui = $sub->start_date->toDateString() >= (string) $sub->created_at?->toDateString()
-            || CicloDaAssinatura::avancar(Carbon::parse($sub->start_date), $meses, $sub->start_date->day)->gte($atual);
-        $antesDaPrimeira = $comecouAqui && $novo->lte(Carbon::parse($sub->metadata['primeira_combinada'] ?? $atual)->startOfDay()->addMonthNoOverflow())
-            && ! Invoice::withTrashed()->where('business_id', $businessId)->where('subscription_id', $sub->id)->exists();
+        $antesDaPrimeira = $semFatura && $novo->lte($limite);
         // Voltou para dentro do que é só data: os dias que uma troca de antes tinha lançado não são mais devidos.
         $desfaz = $antesDaPrimeira ? (int) $this->acertosDoDia($sub)->get()->sum(fn (Lancamento $l) => $l->tipo === 'credito' ? -$l->valor_centavos : $l->valor_centavos) : 0;
 

@@ -8,10 +8,12 @@ use App\Contracts\Ia\LimiteDeIa;
 use App\Exceptions\LimiteDeIaAtingido;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Modules\RecurringBilling\Ai\Agents\ConselheiroDaCarteiraAgent;
 use Modules\RecurringBilling\Http\Presenters\SubscriptionIndexPresenter;
 use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Models\SubscriptionEvent;
 use Modules\RecurringBilling\Repositories\SubscriptionRepository;
 use Modules\RecurringBilling\Services\ContratoDaMensalidade;
 use Modules\RecurringBilling\Services\CrescimentoDaCarteira;
@@ -172,8 +174,10 @@ it('UC-RBCTR-91 · voltar atrás na troca do dia, antes da primeira fatura, tira
     DB::table('rb_lancamentos')->insert(['business_id' => $this->biz, 'subscription_id' => $outro->id, 'tipo' => 'unico', 'origem' => 'acerto:x', 'descricao' => 'Ficticio', 'valor_centavos' => 500, 'vezes' => 1, 'usadas' => 0, 'consumido_centavos' => 0, 'aguarda_aprovacao' => 0, 'created_at' => now(), 'updated_at' => now()]);
     $this->contratos()->lancar($this->biz, $s->id, ['tipo' => 'unico', 'descricao' => 'Implantacao ficticia', 'valor_centavos' => 1000], $this->usuario);
     $muda = fn (int $dia) => $this->contratos()->mudarDia($this->biz, $s->id, $dia);
-    expect($muda(5))->toBe(['de' => '2031-01-20', 'para' => '2031-02-05', 'dias' => 16, 'acerto' => 0])
-        ->and($muda(28))->toBe(['de' => '2031-02-05', 'para' => '2031-02-28', 'dias' => 23, 'acerto' => 7667])
+    expect($muda(5))->toBe(['de' => '2031-01-20', 'para' => '2031-02-05', 'dias' => 16, 'acerto' => 0]);
+    // Só passa do mês livre quem espera a data chegar: antes disso, o dia 28 seria 28/01 (UC-RBCTR-94).
+    Carbon::setTestNow('2031-02-05 09:00:00');
+    expect($muda(28))->toBe(['de' => '2031-02-05', 'para' => '2031-02-28', 'dias' => 23, 'acerto' => 7667])
         ->and($muda(25)['acerto'])->toBe(-1000);
     $volta = $this->contratos()->simularDia($this->biz, $s->id, 5);
     expect($volta)->toBe(['de' => '2031-02-25', 'para' => '2031-02-05', 'dias' => -20, 'acerto' => 0, 'desfaz' => 6667])->and($muda(5))->toBe($volta)
@@ -181,6 +185,63 @@ it('UC-RBCTR-91 · voltar atrás na troca do dia, antes da primeira fatura, tira
     $this->gerar('2031-02-05');
     expect($this->faturas($s))->toBe([['2031-02-05', '110.00']])
         ->and(DB::table('rb_lancamentos')->where('subscription_id', $outro->id)->value('encerrado_em'))->toBeNull();
+});
+
+it('UC-RBCTR-94 · ir e voltar na troca do dia, quantas vezes for, não muda a primeira cobrança', function (string $status, ?string $teste, string $hoje, string $primeira, array $trocas) {
+    $this->ligar(['proporcional', 'teste_gratis']);
+    Carbon::setTestNow("{$hoje} 09:00:00");
+    $s = $this->contrato(['status' => $status, 'start_date' => $hoje, 'trial_ends_at' => $teste, 'next_due_date' => $primeira, 'billing_anchor_date' => $primeira]);
+    foreach ($trocas as [$dia, $para]) {
+        expect($this->contratos()->mudarDia($this->biz, $s->id, $dia))->toMatchArray(['para' => $para, 'acerto' => 0])
+            ->and($s->fresh()->next_due_date->toDateString())->toBe($para);
+    }
+    if ($status === 'paused') { app(\Modules\RecurringBilling\Services\AssinaturaService::class)->retomar($this->biz, $s->id); }
+    Carbon::setTestNow(end($trocas)[1].' 03:00:00');
+    app(RotinaDosContratos::class)->rodar($this->biz, Carbon::today());
+    $this->gerar(end($trocas)[1]);
+    expect($this->faturas($s))->toBe([[end($trocas)[1], '100.00']]);
+})->with([
+    'no teste, três voltas' => ['trialing', '2031-01-12', '2031-01-10', '2031-01-12', [[5, '2031-02-05'], [12, '2031-01-12'], [5, '2031-02-05'], [12, '2031-01-12'], [5, '2031-02-05'], [12, '2031-01-12']]],
+    'no teste, por outro dia no meio' => ['trialing', '2031-01-12', '2031-01-10', '2031-01-12', [[5, '2031-02-05'], [20, '2031-01-20'], [3, '2031-02-03'], [13, '2031-01-13'], [12, '2031-01-12']]],
+    'pausado no teste' => ['paused', '2031-01-12', '2031-01-10', '2031-01-12', [[5, '2031-02-05'], [12, '2031-01-12']]],
+    'virada de ano, no teste' => ['trialing', '2030-12-31', '2030-12-16', '2030-12-31', [[10, '2031-01-10'], [31, '2030-12-31'], [30, '2031-01-30'], [31, '2030-12-31']]],
+    'virada de ano, sem teste' => ['active', null, '2030-12-28', '2030-12-30', [[5, '2031-01-05'], [30, '2030-12-30'], [5, '2031-01-05'], [31, '2030-12-31'], [30, '2030-12-30']]],
+    'do dia 31, passando por fevereiro' => ['active', null, '2031-01-30', '2031-01-31', [[28, '2031-02-28'], [31, '2031-01-31'], [28, '2031-02-28'], [31, '2031-01-31']]],
+]);
+
+it('UC-RBCTR-94 · a data combinada que já passou não volta, e a data que outra tela gravou vale', function () {
+    $this->ligar(['proporcional']);
+    $s = $this->contrato(['start_date' => '2031-01-10', 'next_due_date' => '2031-01-12']);
+    $this->contratos()->mudarDia($this->biz, $s->id, 5);
+    Carbon::setTestNow('2031-01-13 09:00:00');
+    expect($this->contratos()->simularDia($this->biz, $s->id, 12))->toMatchArray(['para' => '2031-02-12', 'acerto' => 0]);
+    // Outra tela combinou 10/03: trocar o dia parte dela, não da primeira data.
+    $outra = $this->contrato(['start_date' => '2031-01-10', 'next_due_date' => '2031-01-20']);
+    $this->contratos()->mudarDia($this->biz, $outra->id, 15);
+    $outra->fresh()->update(['next_due_date' => '2031-03-10']);
+    expect($this->contratos()->simularDia($this->biz, $outra->id, 20)['para'])->toBe('2031-03-20');
+    // Começo gravado antes do cadastro, primeira cobrança dentro do primeiro mês: voltar também não custa nada.
+    $antes = $this->contrato(['start_date' => '2030-12-20', 'next_due_date' => '2031-01-18']);
+    $this->contratos()->mudarDia($this->biz, $antes->id, 5);
+    expect($this->contratos()->simularDia($this->biz, $antes->id, 18))->toMatchArray(['para' => '2031-01-18', 'acerto' => 0]);
+});
+
+it('UC-RBCTR-94 · a conferência acha, só lendo, quem ganhou um mês por ir e voltar', function () {
+    $meta = fn (int $dia, string $primeira) => ['metadata' => json_encode(['valor' => '100.00', 'ciclo' => 'mensal', 'dia_do_vencimento' => $dia, 'primeira_combinada' => $primeira])];
+    $troca = fn (Subscription $s, int $vezes) => collect(range(1, $vezes))->each(fn () => SubscriptionEvent::anotar($s, 'Vencimento passou para o dia 5. Próxima cobrança: 05/02/2031.'));
+    $ganhou = $this->contrato(['next_due_date' => '2031-02-12'] + $meta(12, '2031-01-12'));
+    $cobrado = $this->contrato(['next_due_date' => '2031-03-12'] + $meta(12, '2031-01-12'));
+    $this->fatura($cobrado, '2031-02-12');
+    $certo = $this->contrato(['next_due_date' => '2031-01-12'] + $meta(12, '2031-01-12'));
+    $antes = $this->contrato(['next_due_date' => '2031-02-05'] + $meta(5, '2031-01-12'));
+    $umaVez = $this->contrato(['next_due_date' => '2031-02-12'] + $meta(12, '2031-01-12'));
+    $vizinho = $this->contrato(['next_due_date' => '2031-02-12'] + $meta(12, '2031-01-12'), $this->vizinho);
+    foreach ([[$ganhou, 2], [$cobrado, 2], [$certo, 2], [$antes, 2], [$umaVez, 1], [$vizinho, 2]] as [$s, $n]) { $troca($s, $n); }
+    $foto = fn () => [DB::table('rb_subscriptions')->orderBy('id')->get()->toJson(), DB::table('rb_subscription_events')->count(), DB::table('rb_lancamentos')->count()];
+    $de = $foto();
+    expect(Artisan::call('rb:regras-novas', ['--business' => $this->biz]))->toBe(0);
+    $linha = array_map('trim', explode('|', (string) collect(explode("\n", Artisan::output()))->first(fn ($l) => str_contains($l, 'mais de uma vez'))));
+    expect(array_slice($linha, 3, 2))->toBe(['2', "{$ganhou->id} (12/01/2031 foi para 12/02/2031), {$cobrado->id} (12/01/2031 foi para 12/02/2031)"])->and($foto())->toBe($de);
 });
 
 it('UC-RBCTR-92 · pausado no meio do teste grátis, o dia trocado também vale depois do fim dele', function () {
