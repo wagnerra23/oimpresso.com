@@ -6,6 +6,7 @@ namespace Modules\OficinaAuto\Services\Recursos;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\ServiceOrderItem;
 use Modules\OficinaAuto\Exceptions\RegraDaOficina;
@@ -40,11 +41,17 @@ final class PecasDaOs
         });
     }
 
-    /** Peça ou serviço chegou. @return ?string aviso quando custou mais do que o previsto */
+    /** Peça ou serviço chegou: a peça já fica separada para a OS aprovada, antes que o balcão a venda. @return ?string aviso quando custou mais do que o previsto */
     public function receber(ServiceOrderItem $item, ?float $custo): ?string
     {
-        $ficha = $this->ficha->item($item);
-        $this->ficha->salvarItem($item, ['recebido_em' => now()] + ($custo !== null ? ['custo' => $custo] : []));
+        $ficha = DB::transaction(function () use ($item, $custo): object {
+            UmaPorVez::aberta((int) $item->business_id, (int) $item->service_order_id);
+            $ficha = $this->ficha->item($item);
+            $this->ficha->salvarItem($item, ['recebido_em' => now()] + ($custo !== null ? ['custo' => $custo] : []));
+            $this->estoque->separarChegada($item);
+
+            return $ficha;
+        });
         $previsto = $ficha->custo_previsto !== null ? (float) $ficha->custo_previsto : null;
 
         return $custo !== null && $previsto !== null && $custo > $previsto
@@ -63,6 +70,28 @@ final class PecasDaOs
         $this->ficha->salvarItem($item, ['compra_id' => $compraId, 'fornecedor_id' => $linha->contact_id, 'custo' => $linha->purchase_price_inc_tax]);
 
         return $linha->status === 'received' ? $this->receber($item, (float) $linha->purchase_price_inc_tax) : null;
+    }
+
+    /** A compra já ligada a uma OS aberta deu entrada no estoque: é a mesma chegada, sem ninguém precisar clicar. */
+    public function compraChegou(int $businessId, int $compraId): void
+    {
+        $itens = DB::table('oficina_os_item_fichas as f')->join('service_orders as o', 'o.id', '=', 'f.service_order_id')
+            ->where('f.business_id', $businessId)->where('o.business_id', $businessId)->where('f.compra_id', $compraId)
+            ->whereNull('o.deleted_at')->whereNull('o.transaction_id')->whereNotIn('o.status', ['concluida', 'entregue', 'cancelada'])
+            ->orderBy('f.item_id')->pluck('f.recebido_em', 'f.item_id');
+        foreach ($itens as $id => $recebido) {
+            $item = ServiceOrderItem::withoutGlobalScope('business_id') // SUPERADMIN: empresa da compra, explícita
+                ->where('business_id', $businessId)->find($id);
+            if ($item === null) {
+                continue;
+            }
+            try {
+                // Quem já tinha marcado "Peça chegou" antes da entrada no estoque só precisa da separação.
+                $recebido === null ? $this->ligarCompra($item, $compraId) : $this->estoque->separarChegada($item);
+            } catch (\Throwable $e) { // um item com problema não tira a vez dos outros
+                Log::warning('OficinaAuto: a peça da compra não foi separada', ['business_id' => $businessId, 'item' => (int) $id, 'compra' => $compraId, 'erro' => $e->getMessage()]);
+            }
+        }
     }
 
     /** Pede preço a vários fornecedores pela cotação de Compras. @param list<int> $itens @param list<int> $fornecedores */
