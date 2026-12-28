@@ -649,6 +649,62 @@ Teste: `OsDaCalculadoraContratoTest`.
 
 Status: 🧪
 
+### UC-CVBXA-04 · Chapa inteira cobrada, chapa inteira baixada · `must` `[V0]`
+
+**Dado** 3 placas de 1 × 1 m em chapa de 2,44 × 1,22, que o orçamento cobrou como 2 chapas **Quando** a OS é entregue sem apontamento **Então** saem 5,954 m², e não 3; mudar o cadastro depois não muda a conta, entregar de novo não tira outra vez, e o pós-cálculo usa esse custo.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-05 · A perda sai junto, o mínimo não · `must` `[V0]`
+
+**Dado** material com 10% de perda **Quando** a OS é entregue sem apontamento **Então** 8 m² tiram 8,8. A peça menor que o mínimo tira a área dela com a perda: o mínimo é só preço.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-06 · O medido vale mais que o previsto · `must` `[V0]`
+
+**Então** a peça apontada inteira não tira mais nada na entrega, mesmo com perda no cadastro; a apontada em parte tira o resto da área na proporção do orçamento (8 m² com 10% de perda, 3 bons e 1 perdido: saem 4 ao terminar e 5 × 1,10 = 5,5 na entrega); o perdido não conta como peça pronta nem como sobra; na chapa apontada também vale o medido, sem completar até a chapa inteira (decisão do dono pendente); e o que uma peça gastou a mais não abate da peça que ninguém apontou.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-07 · Chapa não sai de quem não deve · `must` `[T0]`
+
+**Então** nada sai com o material do cliente, com a função desligada, nem do estoque de outra empresa.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-08 · Sobra que virou retalho não sai duas vezes · `must` `[V0]`
+
+**Dado** a sobra da chapa guardada como retalho com a OS de origem já entregue **Quando** outra OS marca esse retalho **Então** a peça que cabe nele não tira material, nem ao imprimir nem ao entregar. Retalho sem OS de origem, ou cuja sobra ainda não saiu do estoque, não muda a baixa.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-09 · Impressão em andamento segura a entrega · `must` `[V0]`
+
+**Dado** um trabalho começado e não terminado na OS, com a função ligada **Quando** tento entregar **Então** a etapa é recusada, com quem e em qual máquina. Trabalho terminado depois da entrega fica registrado e não tira material de novo. Desligada, a entrega segue como antes.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-10 · Retalho que cobre parte ou tudo · `must` `[V0]`
+
+**Dado** 3 placas orçadas em 2 chapas e 1 delas saindo de retalho **Então** a entrega tira 1 chapa, que é o que as outras 2 gastam. Quando o retalho cobre a OS inteira, nada sai e o custo do material é zero no pós-cálculo e no lucro; sem essa prova, o custo continua desconhecido.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-11 · A ficha explica o material · `must` `[V0]`
+
+**Então** a peça mostra o material previsto com o motivo ("2 chapas inteiras", "com 10% de perda") e, antes da entrega, a ficha diz "Vai sair na entrega: X m²". O número é o que a entrega tira, calculado no servidor.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx` · `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
 ## A OS entregue vira venda, por empresa (US-COMVIS-084, desligada)
 
 ### UC-CVFEC-01 · Venda com comissão, sinal e parcelas · `must` `[V0]`
