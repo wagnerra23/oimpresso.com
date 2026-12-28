@@ -35,7 +35,7 @@ function pnmTabelas(string $regra): array
 
 it('UC-DPESL-03 · toda tabela ligada à ficha está na cópia ou é avisada no LEIA-ME', function () {
     $ligadas = pnmTabelas("c.column_name in ('contact_id', 'contato_id', 'cliente_id')");
-    $conhecidas = [...PNM_TRATADAS, ...array_keys(CopiaDosModulos::ENTRA), ...array_keys(CopiaDosModulos::FORA)];
+    $conhecidas = [...PNM_TRATADAS, ...array_keys(CopiaDosModulos::ENTRA), ...array_keys(CopiaDosModulos::fora())];
     expect(array_values(array_diff($ligadas, $conhecidas)))->toBe([], 'classifique em CopiaDosModulos')
         ->and(array_keys(CopiaDosModulos::ENTRA))->toEqualCanonicalizing(array_keys(CopiaDosModulos::QUEM), 'diga em QUEM quem leva cada assunto');
 });

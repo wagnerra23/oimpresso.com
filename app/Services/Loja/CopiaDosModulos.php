@@ -103,7 +103,7 @@ final class CopiaDosModulos
         'compras_contratos' => ['contact_id', 'fornecimento'], 'compras_cotacao_fornecedores' => ['contact_id', 'fornecimento'], 'compras_cotacao_links' => ['contact_id', 'fornecimento'], 'compras_cotacao_respostas' => ['contact_id', 'fornecimento'],
         'compras_entregas' => ['contact_id', 'fornecimento'], 'compras_inspecoes' => ['contact_id', 'fornecimento'], 'compras_prazo_fornecedor' => ['contact_id', 'fornecimento'], 'whatsapp_reminders' => ['contact_id', 'lembretes da equipe'],
         'clinica_atendimentos' => ['contact_id', 'prontuário de saúde'], 'clinica_historicos' => ['contact_id', 'prontuário de saúde'], 'clinica_rascunhos' => ['contact_id', 'prontuário de saúde'], 'fisio_patients' => ['contact_id', 'prontuário de saúde'],
-        'np_pacientes' => ['contact_id', 'prontuário de saúde'], 'np_contribuicoes' => ['contact_id', 'prontuário de saúde'], 'np_compartilhamentos' => ['contact_id', 'prontuário de saúde'], 'np_convites_profissional' => ['contact_id', 'prontuário de saúde'], 'dfib_avaliacoes' => ['contact_id', 'prontuário de saúde'],
+        'np_pacientes' => ['contact_id', 'prontuário de saúde'], 'np_contribuicoes' => ['contact_id', 'prontuário de saúde'], 'np_compartilhamentos' => ['contact_id', 'prontuário de saúde'], 'np_convites_profissional' => ['contact_id', 'prontuário de saúde'], 
         'comvis_padroes_cor' => ['contato_id', null], 'comvis_regras_preco' => ['contato_id', null], 'forja_motor_regras_cliente' => ['contato_id', null], 'acesso_apagados' => ['contact_id', null], 'clinica_acessos' => ['contact_id', null], 'crm_lead_users' => ['contact_id', null],
         'crm_rfm_clientes' => ['contact_id', null], 'customer_memory' => ['contact_id', 'resumo das conversas'], 'fin_cobradores' => ['cliente_id', null], 'fin_conciliacao_regras' => ['cliente_id', null], 'fin_pausas_regua' => ['cliente_id', null],
         'fin_titulo_agrupamentos' => ['cliente_id', null], 'journal_entries' => ['contact_id', null], 'rb_bloqueios' => ['contact_id', null], 'rb_carteira_mensal' => ['contact_id', null], 'user_contact_access' => ['contact_id', null], 'whatsapp_contact_bot_overrides' => ['contact_id', null],
@@ -133,12 +133,18 @@ final class CopiaDosModulos
         return $saida;
     }
 
+    /** `FORA` e o que o próprio módulo declara, quando só ele pode citar a tabela. @return array<string, array{0: string, 1: string|null}> */
+    public static function fora(): array
+    {
+        return self::FORA + (array) config('dados_da_pessoa.fora_da_copia', []);
+    }
+
     /** O que a empresa guarda e não está na cópia, em palavras. @return list<string> */
     public function faltam(int $businessId, int $contactId, User $quem): array
     {
         $faltam = [];
         $semAcesso = array_filter(self::ENTRA, fn (string $tabela) => ! self::pode($quem, self::QUEM[$tabela]), ARRAY_FILTER_USE_KEY);
-        foreach (self::FORA + array_map(fn (array $e) => [$e[1], mb_strtolower($e[0])], $semAcesso) as $tabela => [$caminho, $nome]) {
+        foreach (self::fora() + array_map(fn (array $e) => [$e[1], mb_strtolower($e[0])], $semAcesso) as $tabela => [$caminho, $nome]) {
             if ($nome !== null && ! in_array($nome, $faltam, true) && Schema::hasTable($tabela)
                 && PessoasNosModulos::daFicha(DB::table($tabela)->where($tabela.'.business_id', $businessId), $caminho, $businessId, $contactId)->exists()) {
                 $faltam[] = $nome;
