@@ -167,6 +167,7 @@ jobs:
             Modules/Essentials/Tests/Feature/SmokeRoutesEssentialsTest.php \
             Modules/Essentials/Tests/Feature/TodoFormsContratoTest.php \
             Modules/Essentials/Tests/Feature/TodoTest.php \
+            Modules/Essentials/Tests/Feature/UsuarioRhHookTest.php \
             Modules/Essentials/Tests/Feature/Wave18SaturationTest.php \
             Modules/Essentials/Tests/Feature/Wave27PolishTest.php \
             tests/Feature/Calculo/CalculoValorPayrollTest.php \
