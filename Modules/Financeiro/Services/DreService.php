@@ -540,10 +540,16 @@ class DreService
                 }
             });
 
-        return collect($porMes)->map(fn (int $centavos, string $mes) => (object) [
-            'competencia_mes' => $mes, 'titulo_tipo' => 'receber', 'plano_conta_id' => null, 'plano_codigo' => self::ICMS_ST_CODIGO,
-            'plano_nome' => self::ICMS_ST_NOME, 'plano_tipo' => 'receita', 'plano_dre_linha' => 'receita_bruta', 'total' => -$centavos / 100,
-        ])->values();
+        /** @var list<object> $linhas */
+        $linhas = [];
+        foreach ($porMes as $mes => $centavos) {
+            $linhas[] = (object) [
+                'competencia_mes' => (string) $mes, 'titulo_tipo' => 'receber', 'plano_conta_id' => null, 'plano_codigo' => self::ICMS_ST_CODIGO,
+                'plano_nome' => self::ICMS_ST_NOME, 'plano_tipo' => 'receita', 'plano_dre_linha' => 'receita_bruta', 'total' => -$centavos / 100,
+            ];
+        }
+
+        return collect($linhas);
     }
 
     /**
