@@ -1244,6 +1244,7 @@ jobs:
             Modules/Cms/Tests/Feature/CmsSiteSemTextoDeExemploTest.php \
             Modules/Cms/Tests/Feature/CmsSiteUnicoContratoTest.php \
             Modules/Cms/Tests/Feature/ContatoFalhaDeEnvioTest.php \
+            Modules/Cms/Tests/Feature/ContatoNoFunilTest.php \
             Modules/Cms/Tests/Feature/ContatoPublicoTest.php \
             Modules/Cms/Tests/Feature/PaginaPublicadaTest.php \
             Modules/Cms/Tests/Feature/ImporterWpTest.php \

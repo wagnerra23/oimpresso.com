@@ -45,10 +45,11 @@ beforeEach(function () {
 
 afterEach(fn () => DB::rollBack());
 
-/** Sem `notifiable_email` nenhum e-mail sai; a resposta de sucesso é a mesma. */
+/** Com destinatário e o e-mail preso em memória: sem destino nenhum, a resposta é de falha. */
 function contatoPublicoDados(array $troca = []): array
 {
-    CmsSiteDetail::createOrUpdateSiteDetails(['notifiable_email' => null]);
+    CmsSiteDetail::createOrUpdateSiteDetails(['notifiable_email' => 'destino@exemplo.test']);
+    config(['mail.default' => 'array', 'mail.from' => ['address' => 'site@exemplo.test', 'name' => 'Site']]);
 
     return array_merge([
         'name' => 'Visitante Teste',

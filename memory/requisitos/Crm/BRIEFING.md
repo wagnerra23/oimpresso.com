@@ -2,7 +2,7 @@
 id: requisitos-crm-briefing
 module: Crm
 status: producao
-updated_at: "2026-12-24"
+updated_at: "2026-12-28"
 distilled_at: "2026-09-06"
 distilled_by: jana:distill-module-truth
 ---
@@ -18,7 +18,7 @@ distilled_by: jana:distill-module-truth
 - Score de risco do cliente — endpoint determinístico (zero LLM, sinais fixos), no drawer desde 2026-05.
 - Exportação CSV e auditoria LGPD (`ClienteAuditoriaController`; o CSV nunca exporta `tax_number` em claro).
 - Funil de vendas em kanban (`/crm/funil`, US-CRM-092): negócios de `crm_deals` por etapa, arrastar para mover, indicadores e previsão do mês. Saiu da depreciação pela ADR 0441 (proposta, 2026-10-26); permissões `crm.funil.ver`/`crm.funil.editar`, ninguém tem por padrão.
-- Captura de lead com origem e UTM (US-CRM-096): `POST /api/crm/captura/{chave}` público, a empresa vem da chave do formulário (`crm_formularios_captura`), o lead nasce como negócio na etapa Lead com `origem = formulario` e os 5 UTM, anti-spam por campo-armadilha e 10 envios/min por IP. Atrás de `CRM_CAPTURA_LEAD_ENABLED` (padrão desligada; responde 404). O formulário só se cria por `php artisan crm:formulario-captura`; não há tela de gestão.
+- Captura de lead com origem e UTM (US-CRM-096): `POST /api/crm/captura/{chave}` público, a empresa vem da chave do formulário (`crm_formularios_captura`), o lead nasce como negócio na etapa Lead com `origem = formulario` e os 5 UTM, anti-spam por campo-armadilha e 10 envios/min por IP. Atrás de `CRM_CAPTURA_LEAD_ENABLED` (padrão desligada; responde 404). O formulário só se cria por `php artisan crm:formulario-captura`; não há tela de gestão. O contato do site do oimpresso entra pela mesma captura quando `CRM_SITE_FORMULARIO_CHAVE` está configurada (padrão vazia).
 - Chamado de garantia com SLA (US-CRM-094): acompanhamento do CRM (`crm_schedules`) marcado como garantia, ligado a uma venda ou OS, com prazo pela política do tipo (`crm_sla_politicas`, ou 48h padrão), fila e responsável; aba "Garantia" em Acompanhamentos. Atrás de `CRM_GARANTIA_SLA_ENABLED` (padrão desligada). O alerta de prazo vencendo (fatia 2) não existe.
 - Segmentação RFM (US-CRM-098): `crm:rfm-calcular` grava recência, frequência, valor e segmento por cliente em `crm_rfm_clientes`, agendado às 04:30 em `CrmServiceProvider` só com `CRM_RFM_ENABLED` (padrão desligada). Quem consome é o público da campanha de WhatsApp (`segmento_rfm`), pelo contrato `App\Contracts\Crm\SegmentacaoRfm`. Não há tela de RFM.
 - Estado das três flags em produção: não medido aqui.
