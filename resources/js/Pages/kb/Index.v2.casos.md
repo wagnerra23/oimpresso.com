@@ -5,8 +5,15 @@ irmaos: Index.v2.charter.md (lei · v4) · Index.charter.md (V3, removido em 202
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
 status_tela: viva-dado-real (roteada em /kb desde 2026-12-17, antes /kb/v2 + /sops, via KbController@indexV2; serve kb_nodes reais; leitor do corpo ligado em 2026-07-29 via GET /kb/nodes/{slug} — JOIN mcp_memory_documents, read-only)
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
+
+> ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6): a mudança na tela é a do próprio #13263, que escreveu os casos dela.**
+> O único toque em `Index.v2.tsx` depois de 2026-12-22 é o merge do [#13263](https://github.com/wagnerra23/oimpresso.com/pull/13263)
+> (lotes 0–4 da auditoria do KB), em 2026-12-23. Os sub-PRs dele foram escritos em 2026-12-22 e trouxeram,
+> junto com a mudança da tela, os UC que a descrevem (UC-KBV2-10, 11, 12, 15 e UC-KB-02) e os testes
+> citados em cada `Status:`. O bump vem no PR do lote 5, que só acrescenta a tabela UC → CU → US no fim
+> deste arquivo; **nenhum UC foi reexecutado por ele**, e os `Status:` seguem 🧪 até o manifesto da lane dizer o contrário.
 
 > ℹ️ **`last_run` 2026-09-11 → 2026-12-17 (G-6): o toque em `Index.v2.tsx` foi a troca do cabeçalho, não comportamento.**
 > No PR da decisão D2 ("fica a v2") o cabeçalho passou de `@/Components/shared/PageHeader` para o canon
