@@ -9,7 +9,7 @@
  * `pos.js::calculate_billing_details`. O outro lado, o que o banco grava, está em SellsEditV3ValoresGravadosTest.php.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 const put = vi.hoisted(() => vi.fn());
 vi.mock('@inertiajs/react', () => ({
@@ -171,5 +171,18 @@ describe('UC-VALC-05 · desconto já dado, acima do limite de quem reabre', () =
     fireEvent.click(screen.getAllByRole('button', { name: /Salvar (como )?orçamento/ })[0]);
     expect(put).not.toHaveBeenCalled();
     expect(texto()).toContain('Desconto acima do seu teto de 5%');
+  });
+
+  it('em reais, com menos peças, avisa o limite; com mais, salva', () => {
+    const emReais = { total: 57, arredondamento: 0, imposto: null, embalagem: null, despesas: [], pontos: 0, icmsSt: 0 };
+    abrir(emReais, { ...semNada, descVal: '3,00' }, { teto: 5 }); // 60,00 − 3,00 = 5%
+    quantidade('1');
+    fireEvent.click(screen.getAllByRole('button', { name: /Salvar (como )?orçamento/ })[0]);
+    expect(put).not.toHaveBeenCalled();
+    expect(texto()).toContain('Desconto acima do seu teto de 5%');
+    cleanup();
+    abrir(emReais, { ...semNada, descVal: '3,00' }, { teto: 5 });
+    quantidade('5');
+    expect(salvar()).toMatchObject({ final_total: 97 });
   });
 });

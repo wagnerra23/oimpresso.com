@@ -518,6 +518,41 @@ it('UC-VALC-05 · desconto em % já dado vale para o mesmo tanto de itens; o or�
     expect($total())->toBe(5700.0); // dentro do limite, cresce à vontade: 6.000,00 − 300,00
 })->with(['sem a regra da loja' => [false], 'com a regra da loja' => [true]]);
 
+it('UC-VALC-05 · desconto em reais já dado não vale para menos peças: 300,00 dados em 300 não ficam em 16', function (string $status, bool $regraDaLoja) {
+    app(App\Services\Loja\RegrasDaLoja::class)->definir($this->biz, 'desconto_do_item_no_limite', $regraDaLoja);
+    $this->user->forceFill(['max_sales_discount_percent' => 5])->save();
+    $p = qavProduto($this, 1000)['p'];
+    // 300 × 20,00 = 6.000,00 − 300,00 = 5.700,00: 5%, no limite de quem vende.
+    $this->post('/pos', ['products' => [['quantity' => '300,0000'] + qavNovaVenda($this, $p, 20.0, 0)['products'][0]]]
+        + qavNovaVenda($this, $p, 20.0, 5700.0, ['status' => $status, 'is_credit_sale' => 1, 'discount_type' => 'fixed', 'discount_amount' => 300]));
+    $linha = DB::table('transaction_sell_lines')->where('product_id', $p->productId)->first();
+    expect($linha)->not->toBeNull((string) data_get(session('status'), 'msg'));
+    $total = fn (): float => (float) DB::table('transactions')->where('id', $linha->transaction_id)->value('final_total');
+    expect($total())->toBe(5700.0);
+
+    $pt = fn (float $n): string => number_format($n, 4, ',', '');
+    $salva = function (float $qtd, float $desconto) use ($p, $linha, $pt, $status): string {
+        $this->put("/pos/{$linha->transaction_id}", ['transaction_date' => now()->format('d/m/Y H:i'), 'contact_id' => $this->contato, 'location_id' => $this->loc, 'status' => $status, 'is_credit_sale' => 1,
+            'discount_type' => 'fixed', 'discount_amount' => $pt($desconto), 'tax_rate_id' => null, 'shipping_charges' => $pt(0), 'calcular_total_no_servidor' => 1,
+            'products' => [['transaction_sell_lines_id' => $linha->id, 'product_id' => $p->productId, 'variation_id' => $linha->variation_id, 'quantity' => $pt($qtd), 'unit_price' => $pt(20), 'unit_price_inc_tax' => $pt(20),
+                'item_tax' => $pt(0), 'tax_id' => null, 'line_discount_type' => 'fixed', 'line_discount_amount' => $pt(0), 'imei_number' => '']]]);
+
+        return (string) data_get(session('status'), 'msg');
+    };
+
+    expect($salva(16, 300))->toContain('limite de 5%')->and($total())->toBe(5700.0); // pagaria 20,00 no lugar de 320,00
+    $salva(300, 300);
+    expect((int) data_get(session('status'), 'success'))->toBe(1)->and($total())->toBe(5700.0); // sem mexer, grava
+    $salva(400, 300);
+    expect($total())->toBe(7700.0); // peça a mais com o mesmo desconto, grava
+    $salva(16, 16);
+    expect($total())->toBe(304.0); // dentro do limite, grava: 320,00 − 16,00
+
+    $this->user->forceFill(['max_sales_discount_percent' => null])->save(); // quem não tem limite segue livre
+    $salva(10, 16);
+    expect($total())->toBe(184.0);
+})->with(['orçamento' => ['draft'], 'venda' => ['final']])->with(['sem a regra da loja' => [false], 'com a regra da loja' => [true]]);
+
 it('UC-VALC-03 · com a trava ligada, vendedor sem permissão não vende abaixo do preço de tabela', function () {
     config(['sells.alcada_preco_no_servidor' => true]);
     $p = qavProduto($this, 10)['p']; // preço de tabela da fixture: 20,00

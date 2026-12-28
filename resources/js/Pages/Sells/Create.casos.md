@@ -8,6 +8,7 @@ owner: wagner
 last_run: "2026-12-28"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: o desconto já dado e o limite de quem reabre (UC-VALC-05, novo). A tela só muda na V3; a Create.tsx não mudou. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): o rodapé do rascunho (UC-S17, novo) e o nome das formas livres (UC-S16, texto ampliado). Com PIX como nome da primeira vaga livre, o atalho do UC-S09 também a oferece. O envio não muda. -->
 
 <!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário no balcão. Com a chave `crediario`, a venda a prazo é dividida em parcelas e guarda quem retirou
@@ -1064,11 +1065,14 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-04`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
-## UC-VALC-05 · O desconto em % já dado não cresce junto com o orçamento `[V0]` `[must]`
-- **Persona:** vendedor com limite de 5%, reabrindo o orçamento em que a gerente deu 30%.
-- **Aceite:** Dado um orçamento de 3 peças com 30% · Quando ele salva sem mexer, ou com menos peças · Então grava · Quando sobe para 300 peças ou põe um item novo mantendo os 30% · Então é recusado com o limite na mensagem, como um desconto novo · E, baixando o desconto para dentro do limite, grava com quantas peças quiser · E a venda nova deixa salvar o que já estava, em vez de travar no limite.
-- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` e `tests/js/sells-v3-valores-gravados.test.tsx` — `UC-VALC-05`.
-- **Regressão que defende:** o servidor só comparava o percentual com o gravado, e o mesmo 30% valia para qualquer quantidade.
+## UC-VALC-05 · O desconto do total já dado não cresce sozinho quando a venda muda `[V0]` `[must]`
+- **Persona:** vendedor com limite de 5%, reabrindo o orçamento ou a venda em que já há desconto.
+- **Aceite:** Dado um orçamento de 3 peças com 30% dados pela gerente · Quando ele salva sem mexer, ou com menos peças · Então grava · Quando sobe para 300 peças ou põe um item novo mantendo os 30% · Então é recusado com o limite na mensagem, como um desconto novo.
+- **E** dado o desconto de 300,00 em 300 peças de 20,00 · Quando ele baixa para 16 peças mantendo os 300,00 · Então é recusado (pagaria 20,00 no lugar de 320,00) · Com mais peças, grava.
+- **E** com o desconto dentro do limite, grava com quantas peças quiser; a venda nova deixa salvar o que já estava, em vez de travar no limite.
+- **E** vale no servidor para a venda nova, o Editar venda e a integração, com ou sem a regra da loja. Desconto NOVO pela integração, sem a regra da loja, segue sem conferência (UC-VLOJ-780).
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php`, `tests/Feature/Domain/Loja/LimiteNaTabelaENaIntegracaoTest.php` e `tests/js/sells-v3-valores-gravados.test.tsx` — `UC-VALC-05`.
+- **Regressão que defende:** o servidor só comparava o valor do desconto com o gravado, e o mesmo desconto valia para qualquer quantidade.
 - **Status: 🧪**
 
 ## UC-S13 · A busca e a linha da venda falam como a loja `[should]`

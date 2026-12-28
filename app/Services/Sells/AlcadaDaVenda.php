@@ -88,7 +88,7 @@ final class AlcadaDaVenda
         $teto = (float) ($usuario->max_sales_discount_percent ?? 0);
         $igualAoGravado = $antes !== null && (string) $antes->discount_type === $tipo
             && abs((float) $antes->discount_amount - $valor) < 0.005
-            && ! ($teto > 0 && $tipo === 'percentage' && $valor > 0 && $this->cresceu($businessId, $antes, $itens));
+            && ! ($teto > 0 && $valor > 0 && $this->pesaMais($businessId, $antes, $itens, $tipo));
         $promocoes = $this->promocao->naVenda($businessId, $input);
         $regraDaLoja = $this->regras->ligada($businessId, 'desconto_do_item_no_limite');
         if ($regraDaLoja && ! $libera && $this->tabelaQueNaoTem($usuario, $businessId, $input, $antes)) {
@@ -103,7 +103,7 @@ final class AlcadaDaVenda
                 && $this->descontoAcimaDoTeto($itens, $input, $promocoes, $teto, $antes === null, $precos)
             : $teto > 0 && ! $igualAoGravado && $desconto > $subtotal * $teto / 100 + 0.01;
         if ($passou) {
-            return self::LIMITE.rtrim(rtrim(number_format($teto, 2, ',', '.'), '0'), ',').'%.';
+            return $this->acimaDoLimite($teto);
         }
 
         $motivo = $this->semPermissao($usuario, $businessId, $itens, $input, $promocoes);
@@ -116,14 +116,15 @@ final class AlcadaDaVenda
     }
 
     /**
-     * A venda feita pela integração, com os campos dela (UC-VLOJ-780). Sem a regra da loja nada é conferido: a integração nunca
-     * conferiu, e o total quem calcula é o servidor.
+     * A venda feita pela integração, com os campos dela (UC-VLOJ-780). Sem a regra da loja a integração não confere desconto novo,
+     * e o total quem calcula é o servidor. O desconto que a venda já tinha, e que passou a pesar mais, segue a regra das telas (UC-VALC-05).
      *
      * @param  array<string, mixed>  $input  de `Connector\SellController::__formatSellData`
      */
     public function recusaNaIntegracao(User $usuario, int $businessId, array $input, ?Transaction $antes = null): ?string
     {
-        if (! $this->regras->ligada($businessId, 'desconto_do_item_no_limite')) {
+        $regraDaLoja = $this->regras->ligada($businessId, 'desconto_do_item_no_limite');
+        if (! $regraDaLoja && $antes === null) {
             return null;
         }
         // Lá o número vem com ponto decimal ("437.500"): como texto, `num_uf` o leria como milhar.
@@ -133,8 +134,37 @@ final class AlcadaDaVenda
         foreach (['discount_amount', 'rp_redeemed_amount'] as $campo) {
             $input[$campo] = $numero($input[$campo] ?? 0);
         }
+        if (! $regraDaLoja) {
+            return $this->recusaDoDescontoMantido($usuario, $businessId, $input, $antes);
+        }
 
         return $this->recusa($usuario, $businessId, ['price_group' => $input['selling_price_group_id'] ?? null, 'origem_tela' => 'integracao'] + $input, $antes);
+    }
+
+    /**
+     * Só o desconto do total que a venda já tinha, quando passou a pesar mais e passa do limite de quem edita.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    private function recusaDoDescontoMantido(User $usuario, int $businessId, array $input, Transaction $antes): ?string
+    {
+        $teto = (float) ($usuario->max_sales_discount_percent ?? 0);
+        $tipo = (string) ($input['discount_type'] ?? 'fixed');
+        $valor = $this->n($input['discount_amount'] ?? 0);
+        /** @var list<array<string, mixed>> $itens */
+        $itens = $input['products'];
+        if ($teto <= 0 || $valor <= 0 || (string) $antes->discount_type !== $tipo || abs((float) $antes->discount_amount - $valor) >= 0.005
+            || ! $this->pesaMais($businessId, $antes, $itens, $tipo)) {
+            return null;
+        }
+        $subtotal = array_sum(array_map(fn (array $i): float => $this->n($i['quantity'] ?? 0) * $this->precoLiquido($i), $itens));
+
+        return ($tipo === 'percentage' ? $subtotal * $valor / 100 : $valor) > $subtotal * $teto / 100 + 0.01 ? $this->acimaDoLimite($teto) : null;
+    }
+
+    private function acimaDoLimite(float $teto): string
+    {
+        return self::LIMITE.rtrim(rtrim(number_format($teto, 2, ',', '.'), '0'), ',').'%.';
     }
 
     /**
@@ -224,12 +254,13 @@ final class AlcadaDaVenda
     }
 
     /**
-     * Os itens somam mais do que na venda gravada? Desconto em % sobre um total maior é desconto a mais: o 30% que a gerente deu
-     * em 3 peças não vale para 300 (UC-VALC-05). A folga é o preço arredondado a 2 casas na tela.
+     * O desconto do total que a venda já tinha pesa mais agora? Em %, quando os itens somam mais: o 30% que a gerente deu em 3
+     * peças não vale para 300. Em R$, quando somam menos: os 300,00 dados em 300 peças não valem para 16 (UC-VALC-05).
+     * A folga é o preço arredondado a 2 casas na tela.
      *
      * @param  list<array<string, mixed>>  $itens
      */
-    private function cresceu(int $businessId, Transaction $antes, array $itens): bool
+    private function pesaMais(int $businessId, Transaction $antes, array $itens, string $tipo): bool
     {
         $gravado = (float) DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')
             ->where('t.business_id', $businessId)->where('t.id', $antes->id)->whereNull('l.parent_sell_line_id')
@@ -242,7 +273,7 @@ final class AlcadaDaVenda
             $folga += abs($qtd) * 0.005;
         }
 
-        return $soma > $gravado + $folga;
+        return $tipo === 'percentage' ? $soma > $gravado + $folga : $soma < $gravado - $folga;
     }
 
     /** @return \Illuminate\Support\Collection<int, \stdClass> linhas da venda como estão gravadas, por id */
