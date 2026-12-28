@@ -74,7 +74,7 @@ jobs:
     name: E2E Playwright · UCs críticos
     # ubuntu-24.04 fixo: em 2026-11-04 o ubuntu-latest passou a cair no 26.04, que o Playwright do lock (1.60) não suporta (só 1.64+). Subir o Playwright troca o Chromium e mexe na rasterização do visual-regression.
     runs-on: ubuntu-24.04
-    # 40 e não 30: em 28/12/2026 três execuções bateram os 30 min, e em duas todos os testes tinham passado (13505 e 13516).
+    # 40 e não 30: em 28/12/2026 três execuções bateram os 30 min com todos os testes aprovados (13503, 13505 e 13516).
     timeout-minutes: 40
     outputs:
       rodou: ${{ steps.decide.outputs.run }}
