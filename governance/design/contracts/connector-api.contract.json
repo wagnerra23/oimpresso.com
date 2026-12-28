@@ -15,6 +15,7 @@
     { "id": "vazio", "copy": ["Nenhuma credencial emitida ainda", "Criar o primeiro API client", "Credenciais desligadas na demonstração"], "estados": ["primeira-vez", "sem-resultado", "demo"] },
     { "id": "novo-client-form", "copy": ["Nome", "Onde essa credencial vai rodar", "O nome do client OAuth é obrigatório.", "O nome do client não pode ultrapassar 191 caracteres.", "Redirecionamento", "Tipo"], "estados": ["vazio", "ok", "excedido", "duplicado"] },
     { "id": "confirm-excluir", "copy": ["Excluir este API client?", "Excluir client"], "estados": ["idle", "aberto"] },
+    { "id": "confirm-trocar", "copy": ["Criar uma credencial nova com as mesmas regras?", "Criar credencial nova"], "estados": ["idle", "aberto"] },
     { "id": "confirm-quem-perde", "copy": ["Perdem o acesso na hora", "A exclusão revoga os tokens junto.", "Ninguém deste negócio tem acesso aberto com esta credencial"], "estados": ["com-acesso", "sem-acesso"] },
     { "id": "quem-usa", "copy": ["Quem usa", "Acessos abertos com esta credencial", "Colaborador", "Último uso", "Vence em", "Ninguém com acesso aberto", "Excluir não derruba ninguém."], "estados": ["com-acesso", "vazio"] },
     { "id": "webhook-segredo", "copy": ["Segredo", "Esta é a única vez que o segredo aparece"], "estados": ["oculto", "exibido"] },
