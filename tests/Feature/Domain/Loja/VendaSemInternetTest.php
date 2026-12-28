@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-VLOJ-368 a UC-VLOJ-371 (vender sem internet e enviar depois, sem duplicar).
+// Cobre UC-VLOJ-368 a UC-VLOJ-371 e UC-VLOJ-813 (vender sem internet e enviar depois, sem duplicar).
 
 use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -103,4 +103,25 @@ it('UC-VLOJ-549 · empresa que só tem a venda sem internet do servidor segue co
     // A chave do envio com internet é da tela nova: não fica anotada.
     $this->post('/pos', ($this->corpo)(1, 0, ['envio_uuid' => (string) Str::uuid()]))->assertRedirect();
     expect(($this->vendas)())->toBe(2)->and(DB::table('vendas_offline_recebidas')->where('business_id', $this->biz)->count())->toBe(1);
+});
+
+it('UC-VLOJ-813 · a tela recebe a lista do que guardar para abrir sem internet: tudo o que ela carrega, e nada pela metade', function () {
+    $m = tempnam(sys_get_temp_dir(), 'manifesto');
+    $partes = ['resources/css/inertia.css' => ['file' => 'assets/i.css'], 'resources/js/app.tsx' => ['file' => 'assets/app.js', 'imports' => ['_comum'], 'assets' => ['assets/l.woff', 'assets/l.woff2'], 'dynamicImports' => ['outra']],
+        'resources/js/Pages/Sells/Create.tsx' => ['file' => 'assets/venda.js', 'imports' => ['_comum', '_botao'], 'css' => ['assets/venda.css']],
+        '_comum' => ['file' => 'assets/comum.js', 'imports' => ['resources/js/app.tsx']], '_botao' => ['file' => 'assets/botao.js'], 'outra' => ['file' => 'assets/outra.js']];
+    file_put_contents($m, json_encode($partes));
+    $lista = app(App\Services\Loja\ArquivosDaTela::class)->daVenda($m);
+    sort($lista);
+    expect($lista)->toBe(array_map(fn ($a) => '/build-inertia/assets/'.$a, ['app.js', 'botao.js', 'comum.js', 'i.css', 'l.woff2', 'venda.css', 'venda.js']));
+    unset($partes['resources/js/Pages/Sells/Create.tsx']);
+    file_put_contents($m, json_encode($partes));
+    expect(app(App\Services\Loja\ArquivosDaTela::class)->daVenda($m))->toBe([])->and(app(App\Services\Loja\ArquivosDaTela::class)->daVenda('/nao/existe'))->toBe([]);
+    unlink($m);
+
+    // A conferência de sempre continua leve: a lista só vem quando a tela pede. Desligada, 404 nas duas.
+    expect($this->getJson('/loja/venda-sem-internet')->assertOk()->json())->not->toHaveKey('arquivos')
+        ->and($this->getJson('/loja/venda-sem-internet?arquivos=1')->assertOk()->json('arquivos'))->toBeArray();
+    $this->regras->definir($this->biz, 'venda_sem_internet', false);
+    $this->getJson('/loja/venda-sem-internet?arquivos=1')->assertNotFound();
 });

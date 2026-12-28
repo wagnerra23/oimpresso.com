@@ -18,6 +18,7 @@ import { router, useForm } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import ReceberPix from './_components/ReceberPix';
+import { esquecerATela, guardarATela } from '@/Lib/telaSemInternet';
 import FilaSemInternet from './_components/FilaSemInternet';
 import { chaveDaFila, chaveDoEnvio, guardarPecas, guardarVenda, impedimento, novoUuid, temInternet, type Envio } from './_components/semInternet';
 import { useAuth, useBusiness } from '@/Hooks/usePageProps';
@@ -870,6 +871,11 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     if (props.vendaSemInternet && business?.id && data.location_id) void guardarPecas(business.id, data.location_id, data.price_group_id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.vendaSemInternet, data.location_id, data.price_group_id]);
+  // UC-VLOJ-813 — a tela abre mesmo com a internet fora; desligada a regra, a cópia some deste computador.
+  useEffect(() => {
+    void (props.vendaSemInternet && business?.id && auth?.user?.id ? guardarATela(business.id, auth.user.id) : esquecerATela());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.vendaSemInternet]);
   // UC-VLOJ-372 — Pix que o banco confirmou para esta venda, e a janela que espera por ele.
   const pixConfirmado = useRef<{ id: number | null; centavos: number } | null>(null);
   const [recebendoPix, setRecebendoPix] = useState(false);

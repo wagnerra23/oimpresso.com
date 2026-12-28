@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Loja;
 
 use App\Http\Controllers\Controller;
+use App\Services\Loja\ArquivosDaTela;
 use App\Services\Sells\VendaOffline;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,9 @@ class VendaSemInternetController extends Controller
     {
         abort_unless(VendaOffline::habilitado((int) $request->session()->get('user.business_id')), 404);
 
-        return response()->json(['token' => csrf_token()])->header('Cache-Control', 'no-store');
+        // UC-VLOJ-813: a tela pede a lista do que guardar para abrir sem internet.
+        $mais = $request->boolean('arquivos') ? ['arquivos' => app(ArquivosDaTela::class)->daVenda()] : [];
+
+        return response()->json(['token' => csrf_token()] + $mais)->header('Cache-Control', 'no-store');
     }
 }
