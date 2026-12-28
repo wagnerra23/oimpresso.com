@@ -95,6 +95,9 @@ class WoocommerceWebhookController extends Controller
                 'exception'   => $e::class,
                 'code'        => $e->getCode(),
             ]);
+
+            // A loja não reenvia o webhook que falha: o pedido fica para o próximo sync.
+            $this->guardarParaOSync($business_id, $order_data ?? null, 'order_created');
         }
     }
 
@@ -170,6 +173,9 @@ class WoocommerceWebhookController extends Controller
                 'exception'   => $e::class,
                 'code'        => $e->getCode(),
             ]);
+
+            // A loja não reenvia o webhook que falha: o pedido fica para o próximo sync.
+            $this->guardarParaOSync($business_id, $order_data ?? null, 'order_updated');
         }
     }
 
@@ -358,6 +364,9 @@ class WoocommerceWebhookController extends Controller
                 'exception'   => $e::class,
                 'code'        => $e->getCode(),
             ]);
+
+            // A loja não reenvia o webhook que falha: o pedido fica para o próximo sync.
+            $this->guardarParaOSync($business_id, $order_data ?? null, 'order_restored');
         }
     }
 
@@ -406,6 +415,35 @@ class WoocommerceWebhookController extends Controller
      *
      * Corpo que não é JSON, sem o campo ou com id nulo/zero não identifica pedido nenhum.
      */
+    /**
+     * Guarda para o próximo sync o pedido cujo processamento falhou (lote 2.2 da auditoria 2026-12-22).
+     *
+     * O webhook segue respondendo 200: o WooCommerce não reenvia o que recebeu erro e desliga o
+     * webhook depois de 5 falhas seguidas. Só há o que guardar quando a empresa já aceitou o webhook
+     * (o corpo só é lido depois disso) e o corpo tem id válido.
+     */
+    private function guardarParaOSync($business_id, $order_data, string $evento): void
+    {
+        $order_id = $this->idDoPedido($order_data);
+        if ($order_id === null) {
+            return;
+        }
+
+        try {
+            $this->woocommerceUtil->guardarPedidoParaOSync((int) $business_id, $order_id);
+            \Log::warning('[woocommerce.webhook.'.$evento.'] pedido guardado para o próximo sync', [
+                'business_id' => $business_id,
+                'order_id'    => $order_id,
+            ]);
+        } catch (\Throwable $e) {
+            \Log::emergency('[woocommerce.webhook.'.$evento.'] pedido não foi guardado para o sync', [
+                'business_id' => $business_id,
+                'order_id'    => $order_id,
+                'exception'   => $e::class,
+            ]);
+        }
+    }
+
     private function idDoPedido($order_data): ?int
     {
         $id = is_object($order_data) ? ($order_data->id ?? null) : null;

@@ -463,3 +463,152 @@ test('o log do webhook guarda só metadado: nenhum dado do comprador do corpo', 
         expect(str_contains($tudo, $marca))->toBeFalse("o log trouxe {$marca}");
     }
 })->with(['order-created', 'order-updated', 'order-deleted', 'order-restored']);
+
+/*
+ * Lote 2.2 da auditoria (decisão [W] 2026-12-28: opção b). O WooCommerce não reenvia o webhook que
+ * recebeu erro e o desliga depois de 5 falhas seguidas. Então o webhook que falha responde 200 e
+ * guarda o pedido em `woocommerce_skipped_orders`, que o próximo sync processa mesmo antes do corte.
+ */
+
+/** Util de verdade (com as dependências), com a loja falsa no sync e o que mais o teste trocar. */
+function wooWhUtilParcial(array $pedidosDaLoja = []): \Mockery\MockInterface
+{
+    $loja = new class($pedidosDaLoja)
+    {
+        public function __construct(private array $pedidos) {}
+
+        public function get(string $endpoint, array $params = []): array
+        {
+            return ($params['page'] ?? 1) === 1 ? $this->pedidos : [];
+        }
+    };
+    $util = Mockery::mock(\Modules\Woocommerce\Utils\WoocommerceUtil::class, [
+        app(\App\Utils\TransactionUtil::class), app(\App\Utils\ProductUtil::class),
+    ])->makePartial();
+    $util->shouldReceive('woo_client')->andReturn($loja);
+
+    return $util;
+}
+
+/** Pedido como o sync lê da API: objeto, modificado antes do corte que o webhook seguinte grava. */
+function wooWhPedidoDaLoja(array $pedido): object
+{
+    return json_decode(json_encode($pedido + ['date_modified' => now()->subHour()->format('Y-m-d H:i:s')]));
+}
+
+function wooWhListaDoSync(int $biz): array
+{
+    $lista = DB::table('business')->where('id', $biz)->value('woocommerce_skipped_orders');
+
+    return array_values(array_map('intval', (array) json_decode((string) $lista, true)));
+}
+
+test('processamento que falha no webhook responde 200 e guarda o pedido para o sync', function (string $evento) {
+    $id = wooWhNovoId();
+    $pedido = wooWhPedido($id, [], 'completed', '0.00');
+    if ($evento === 'order-updated') {
+        // Atualizado só processa venda que já existe.
+        $empresa = \App\Business::findOrFail($this->b98);
+        app(\Modules\Woocommerce\Utils\WoocommerceUtil::class)->createNewSaleFromOrder($this->b98, $empresa->owner_id,
+            json_decode(json_encode($pedido)), ['id' => $this->b98, 'accounting_method' => $empresa->accounting_method,
+                'location_id' => $this->loc98, 'business' => $empresa]);
+    }
+    $lista99 = wooWhListaDoSync($this->b99);
+    $util = wooWhUtilParcial();
+    $util->shouldReceive('createNewSaleFromOrder')->andThrow(new \RuntimeException('falha simulada'));
+    $util->shouldReceive('updateSaleFromOrder')->andThrow(new \RuntimeException('falha simulada'));
+    app()->instance(\Modules\Woocommerce\Utils\WoocommerceUtil::class, $util);
+
+    $r = wooWhPost($this, $evento, $this->b98, $pedido, wooWhAssinar(json_encode($pedido), $this->segredo98));
+
+    // A loja recebe o mesmo de antes (200 sem corpo): não conta falha nem desliga o webhook.
+    $r->assertOk();
+    expect($r->getContent())->toBe('');
+    expect(wooWhListaDoSync($this->b98))->toContain($id);
+    // A outra empresa não ganha nada na lista dela.
+    expect(wooWhListaDoSync($this->b99))->toBe($lista99);
+})->with(['order-created', 'order-updated', 'order-restored']);
+
+test('falha sem id do pedido não guarda nada para o sync', function () {
+    $pedido = wooWhPedido(1);
+    $pedido['id'] = null;
+    $antes = wooWhListaDoSync($this->b98);
+
+    $r = wooWhPost($this, 'order-created', $this->b98, $pedido, wooWhAssinar(json_encode($pedido), $this->segredo98));
+
+    $r->assertOk();
+    expect(wooWhListaDoSync($this->b98))->toBe($antes);
+});
+
+test('pedido que falhou no webhook é importado pelo sync seguinte uma vez só, mesmo atrás do corte', function () {
+    $a = wooWhProduto($this->b98, $this->loc98, 10, random_int(400000, 499999));
+    $dono = (int) DB::table('business')->where('id', $this->b98)->value('owner_id');
+    DB::table('business')->where('id', $this->b98)->update(['woocommerce_skipped_orders' => null]);
+    // Corte do sync só deste teste: sem log anterior (nem `reset`, que anula o corte e faria o sync
+    // importar tudo, provando nada).
+    DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->where('sync_type', 'orders')->delete();
+    $falhou = wooWhPedido(wooWhNovoId(), [wooWhLinha($a, 3, '30.00')], 'completed', '30.00');
+    $depois = wooWhPedido(wooWhNovoId(), [], 'completed', '0.00');
+
+    // 1) O webhook do primeiro pedido falha. Um util só para os dois webhooks: a rota guarda a
+    // instância do controller entre as requisições do teste, então trocar o util no meio não pega.
+    $util = wooWhUtilParcial();
+    $util->shouldReceive('createNewSaleFromOrder')->withArgs(fn ($b, $u, $o) => (int) $o->id === $falhou['id'])
+        ->andThrow(new \RuntimeException('falha simulada'));
+    $util->shouldReceive('createNewSaleFromOrder')->withArgs(fn ($b, $u, $o) => (int) $o->id !== $falhou['id'])->passthru();
+    app()->instance(\Modules\Woocommerce\Utils\WoocommerceUtil::class, $util);
+    wooWhPost($this, 'order-created', $this->b98, $falhou, wooWhAssinar(json_encode($falhou), $this->segredo98))->assertOk();
+
+    // 2) O webhook seguinte dá certo e o log dele move o corte do sync para depois do primeiro.
+    wooWhPost($this, 'order-created', $this->b98, $depois, wooWhAssinar(json_encode($depois), $this->segredo98))->assertOk();
+    expect(DB::table('transactions')->where('woocommerce_order_id', $falhou['id'])->count())->toBe(0);
+    expect(wooWhEstoque($a, $this->loc98))->toBe(10.0);
+
+    // 3) O sync lê os dois pedidos da loja, ambos modificados antes do corte.
+    $loja = [wooWhPedidoDaLoja($falhou), wooWhPedidoDaLoja($depois)];
+    $corte = app(\Modules\Woocommerce\Utils\WoocommerceUtil::class)->getLastSync($this->b98, 'orders', false);
+    expect($corte)->not->toBeNull();
+    expect(strtotime($loja[0]->date_modified))->toBeLessThan(strtotime((string) $corte));
+    wooWhUtilParcial($loja)->syncOrders($this->b98, $dono);
+    wooWhUtilParcial($loja)->syncOrders($this->b98, $dono);
+
+    $vendas = DB::table('transactions')->where('woocommerce_order_id', $falhou['id'])->pluck('id');
+    expect($vendas)->toHaveCount(1);
+    expect(DB::table('transaction_sell_lines')->where('transaction_id', $vendas[0])->sum('quantity'))->toEqual(3);
+    // Caminho 1: estoque do local. Conta à mão: 10 - 3, uma baixa só nos dois syncs.
+    expect(wooWhEstoque($a, $this->loc98))->toBe(7.0);
+    // Caminho 2: o FIFO consumiu 3 da compra inicial, e o número que iria para a loja.
+    expect((float) DB::table('purchase_lines')->where('variation_id', $a['variacao'])->value('quantity_sold'))->toBe(3.0);
+    expect(EnviarEstoqueWooJob::quantidadeParaWoo($this->b98, $a['produto']))->toBe('7.00');
+    expect(wooWhListaDoSync($this->b98))->toBe([]);
+    expect(DB::table('transactions')->where('woocommerce_order_id', $depois['id'])->count())->toBe(1);
+});
+
+test('pedido da lista que já virou venda sai da lista quando o sync o atualiza', function () {
+    $dono = (int) DB::table('business')->where('id', $this->b98)->value('owner_id');
+    $pedido = wooWhPedido(wooWhNovoId(), [], 'completed', '0.00');
+    wooWhPost($this, 'order-created', $this->b98, $pedido, wooWhAssinar(json_encode($pedido), $this->segredo98))->assertOk();
+    DB::table('business')->where('id', $this->b98)->update(['woocommerce_skipped_orders' => json_encode([$pedido['id']])]);
+
+    wooWhUtilParcial([wooWhPedidoDaLoja($pedido)])->syncOrders($this->b98, $dono);
+
+    expect(DB::table('transactions')->where('woocommerce_order_id', $pedido['id'])->count())->toBe(1);
+    expect(wooWhListaDoSync($this->b98))->toBe([]);
+});
+
+test('pedido da lista que falha de novo não trava o sync e segue na lista', function () {
+    $dono = (int) DB::table('business')->where('id', $this->b98)->value('owner_id');
+    $ruim = wooWhPedido(wooWhNovoId(), [], 'completed', '0.00');
+    $bom = wooWhPedido(wooWhNovoId(), [], 'completed', '0.00');
+    DB::table('business')->where('id', $this->b98)->update(['woocommerce_skipped_orders' => json_encode([$ruim['id'], $bom['id']])]);
+    $util = wooWhUtilParcial([wooWhPedidoDaLoja($ruim), wooWhPedidoDaLoja($bom)]);
+    $util->shouldReceive('createNewSaleFromOrder')->withArgs(fn ($b, $u, $o) => (int) $o->id === $ruim['id'])
+        ->andThrow(new \RuntimeException('falha simulada'));
+    $util->shouldReceive('createNewSaleFromOrder')->withArgs(fn ($b, $u, $o) => (int) $o->id !== $ruim['id'])->passthru();
+
+    $util->syncOrders($this->b98, $dono);
+
+    expect(DB::table('transactions')->where('woocommerce_order_id', $ruim['id'])->count())->toBe(0);
+    expect(DB::table('transactions')->where('woocommerce_order_id', $bom['id'])->count())->toBe(1);
+    expect(wooWhListaDoSync($this->b98))->toBe([$ruim['id']]);
+});

@@ -63,6 +63,26 @@ class WoocommerceUtil extends Util
         $business->save();
     }
 
+    /**
+     * Guarda o pedido na lista que o próximo sync de pedidos processa mesmo antes do corte.
+     *
+     * Usado quando o webhook falha (lote 2.2 da auditoria 2026-12-22). O WooCommerce não reenvia
+     * o webhook que recebeu erro: depois de 5 respostas fora de 2xx ele o desliga. Então o webhook
+     * responde 200, e quem recupera o pedido é o sync. Sem isto o log do webhook seguinte movia o
+     * corte do sync para depois do pedido e ele nunca mais era importado.
+     *
+     * Trava a linha da empresa: dois webhooks falhando juntos não perdem um ao outro na lista.
+     */
+    public function guardarPedidoParaOSync(int $business_id, int $order_id): void
+    {
+        DB::transaction(function () use ($business_id, $order_id) {
+            $business = Business::query()->whereKey($business_id)->lockForUpdate()->first();
+            if ($business !== null) {
+                $this->add_to_skipped_orders($business, $order_id);
+            }
+        });
+    }
+
     private function remove_from_skipped_orders($business, $order_id)
     {
         $business = ! is_object($business) ? Business::find($business) : $business;
@@ -934,20 +954,48 @@ class WoocommerceUtil extends Util
             if ($sell_status == 'draft') {
                 $order_number .= ' ('.__('sale.draft').')';
             }
-            if (empty($sell)) {
-                $created = $this->createNewSaleFromOrder($business_id, $user_id, $order, $business_data);
-                $created_data[] = $order_number;
+            // Pedido da lista (falhou no webhook ou faltou estoque) roda isolado: se falhar de novo,
+            // desfaz só ele e segue, senão um pedido que sempre falha travaria todo sync seguinte.
+            $da_lista = in_array($order->id, $skipped_orders);
+            if ($da_lista) {
+                DB::beginTransaction();
+            }
+            try {
+                if (empty($sell)) {
+                    $processado = $this->createNewSaleFromOrder($business_id, $user_id, $order, $business_data);
+                    $created_data[] = $order_number;
 
-                if ($created !== true) {
-                    $create_error_data[] = $created;
-                }
-            } else {
-                $updated = $this->updateSaleFromOrder($business_id, $user_id, $order, $sell, $business_data);
-                $updated_data[] = $order_number;
+                    if ($processado !== true) {
+                        $create_error_data[] = $processado;
+                    }
+                } else {
+                    $processado = $this->updateSaleFromOrder($business_id, $user_id, $order, $sell, $business_data);
+                    $updated_data[] = $order_number;
 
-                if ($updated !== true) {
-                    $update_error_data[] = $updated;
+                    if ($processado !== true) {
+                        $update_error_data[] = $processado;
+                    }
                 }
+
+                // Recuperado: sai da lista. A venda que já existia não a tirava, e o pedido ficava
+                // sendo reprocessado em todo sync.
+                if ($da_lista && $processado === true) {
+                    $this->remove_from_skipped_orders($business, $order->id);
+                }
+                if ($da_lista) {
+                    DB::commit();
+                }
+            } catch (\Throwable $e) {
+                if (! $da_lista) {
+                    throw $e;
+                }
+                DB::rollBack();
+                // Sem a mensagem: erro de SQL repete os valores gravados (dado do comprador).
+                \Log::warning('[woocommerce.sync.orders] pedido da lista falhou de novo; segue na lista', [
+                    'business_id' => $business_id,
+                    'order_id'    => $order->id,
+                    'exception'   => $e::class,
+                ]);
             }
         }
 
