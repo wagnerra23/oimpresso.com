@@ -98,6 +98,8 @@ export default function PecasEServicos({ os, onMudou, recursos, onAcao }: Props)
         serviceOrderId={os.id}
         item={editando}
         semValores={os.items_total === null}
+        separaAntes={recursos?.recursos.includes('pecas')}
+        separado={Number(recursos?.itens.find((i) => i.id === editando?.id)?.ficha.reservado_qtd ?? 0)}
         versao={recursos?.recursos.includes('controle') ? recursos.versao : undefined}
         open={formAberto}
         onOpenChange={setFormAberto}
