@@ -10,7 +10,7 @@
 (() => {
 const { useState, useMemo, useRef, useEffect, useCallback } = React;
 const DS = () => window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
-const fmt = n => "R$ " + Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = n => "R$\u00a0" + Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const MODELS = [
   { id: "MOD-101", sku: "CAM-001", name: "Camiseta básica algodão", template: "Tam roupa adulto", category: "Camisetas",
@@ -43,7 +43,7 @@ function ComprasGradeMatrixPage() {
   const setCell = (s, c, v) => setQty(p => ({ ...p, [cellKey(s, c)]: v === "" ? 0 : Math.max(0, parseInt(v, 10) || 0) }));
 
   const totals = useMemo(() => {
-    if (!selected.sizes) return { byRow: {}, byCol: {}, grand: 0 };
+    if (!selected.sizes) return { byRow: {}, byCol: {}, grand: qty.single || 0 }; // item simples
     const byRow = {}, byCol = {}; let grand = 0;
     selected.sizes.forEach(sz => {
       byRow[sz.id] = 0;
@@ -53,6 +53,8 @@ function ComprasGradeMatrixPage() {
   }, [qty, selected]);
 
   const totalValue = totals.grand * unitCost;
+  const isVariable = !!(selected.sizes && selected.colors);
+  const nLinhas = (n) => n + (n === 1 ? " linha" : " linhas");
 
   const onCellKey = useCallback((e, ri, ci) => {
     const rows = selected.sizes ? selected.sizes.length : 0, cols = selected.colors ? selected.colors.length : 0;
@@ -85,16 +87,17 @@ function ComprasGradeMatrixPage() {
   const addToPurchase = () => {
     if (!totals.grand) return;
     const lines = [];
-    selected.sizes.forEach(sz => selected.colors.forEach(co => {
+    if (!isVariable) lines.push({ sku: selected.sku, model: selected.name, size: "—", color: "—", qty: totals.grand, unit: unitCost, total: totalValue });
+    else selected.sizes.forEach(sz => selected.colors.forEach(co => {
       const q = qty[cellKey(sz.id, co.id)] || 0;
       if (q > 0) lines.push({ sku: selected.sku, model: selected.name, size: sz.l, color: co.l, qty: q, unit: unitCost, total: q * unitCost });
     }));
     setSavedLines(p => [...p, ...lines]);
     setQty({});
-    setFocusCell({ row: 0, col: 0 });
+    if (isVariable) setFocusCell({ row: 0, col: 0 });
+    else focar("#gmi-single-qty")(); // o botão desabilita ao zerar: o foco volta para o campo
   };
 
-  const isVariable = !!(selected.sizes && selected.colors);
   const skus = isVariable ? selected.sizes.length * selected.colors.length : 0;
   const { PageHeader, KpiCard, Input, Button, DataTable } = DS();
   const CmpSelect = window.CmpSelect;
@@ -119,9 +122,9 @@ function ComprasGradeMatrixPage() {
   return (
     <div className="gmi-root" data-screen-label="Compras · Grade Matrix">
       <PageHeader context="Compras › Nova compra" title="Adicionar item à compra"
-        subtitle="Quantidade por tamanho e cor; cada célula vira uma linha da compra."
+        subtitle={isVariable ? "Quantidade por tamanho e cor; cada célula vira uma linha da compra." : "Item simples: a quantidade vira uma linha da compra."}
         actions={<>
-          <Button variant="ghost" onClick={() => setQty({})} disabled={!totals.grand}>Limpar grade</Button>
+          <Button variant="ghost" onClick={() => setQty({})} disabled={!totals.grand}>{isVariable ? "Limpar grade" : "Limpar"}</Button>
           <Button variant="primary" onClick={addToPurchase} disabled={!totals.grand}>
             {totals.grand > 0 ? "Adicionar à compra · " + totals.grand + " un · " + fmt(totalValue) : "Adicionar à compra"}
           </Button>
@@ -132,10 +135,10 @@ function ComprasGradeMatrixPage() {
         <KpiCard variant="filter" label="SKUs na grade" value={skus ? String(skus) : "—"} tone="violet" icon={ic("grid")}
           sub={isVariable ? selected.sizes.length + " tam × " + selected.colors.length + " cor" : "item simples"}
           onClick={focar('[aria-labelledby^="cmp-sel-gmi-modelo"]')} />
-        <KpiCard variant="filter" label="Unidades" value={String(isVariable ? totals.grand : (qty.single || 0))} tone="primary" icon={ic("layers")}
-          sub={savedLines.length ? savedLines.length + " linhas já na compra" : "nenhuma linha na compra"}
+        <KpiCard variant="filter" label="Unidades" value={String(totals.grand)} tone="primary" icon={ic("layers")}
+          sub={savedLines.length ? nLinhas(savedLines.length) + " já na compra" : "nenhuma linha na compra"}
           onClick={focar(isVariable ? '.gmi-grid input[data-row="0"][data-col="0"]' : "#gmi-single-qty")} />
-        <KpiCard variant="filter" label="Valor" value={fmt(isVariable ? totalValue : (qty.single || 0) * unitCost)} tone="emerald" icon={ic("cash")}
+        <KpiCard variant="filter" label="Valor" value={fmt(totalValue)} tone="emerald" icon={ic("cash")}
           sub={"custo unitário " + fmt(unitCost)} onClick={focar("#gmi-cost")} />
       </section>
 
@@ -150,7 +153,7 @@ function ComprasGradeMatrixPage() {
         </div>
         <div className="gmi-custo">
           <Input id="gmi-cost" label="Custo unitário (R$)" type="number" value={unitCost}
-            onChange={e => setUnitCost(parseFloat(e.target.value) || 0)} help="aplicado a todas as células" />
+            onChange={e => setUnitCost(parseFloat(e.target.value) || 0)} help={isVariable ? "aplicado a todas as células" : "custo de cada unidade"} />
         </div>
       </div>
 
@@ -203,20 +206,22 @@ function ComprasGradeMatrixPage() {
         ) : (
           <div className="gmi-single">
             <Input id="gmi-single-qty" label="Quantidade" type="number" placeholder="0" value={qty.single || ""}
-              onChange={e => setQty({ single: parseInt(e.target.value, 10) || 0 })}
-              help={"Item simples — sem grade. Total: " + (qty.single || 0) + " un · " + fmt((qty.single || 0) * unitCost)} />
+              onChange={e => setQty({ single: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+              help={"Item simples — sem grade. Total: " + totals.grand + " un · " + fmt(totalValue)} />
           </div>
         )}
-        <div className="gmi-ft">
-          <span className="gmi-kb"><kbd>Tab</kbd> próx. cor</span>
-          <span className="gmi-kb"><kbd>Shift+Tab</kbd> cor anterior</span>
-          <span className="gmi-kb"><kbd>Enter</kbd> próx. tam</span>
-          <span className="gmi-kb"><kbd>↑ ↓ ← →</kbd> navegar</span>
-          <span className="gmi-kb"><kbd>Esc</kbd> limpar grade</span>
-          <span className="gmi-kb"><kbd>2× clique na cor</kbd> preencher coluna</span>
+        {(isVariable || savedLines.length > 0) && <div className="gmi-ft">
+          {isVariable && <>
+            <span className="gmi-kb"><kbd>Tab</kbd> próx. cor</span>
+            <span className="gmi-kb"><kbd>Shift+Tab</kbd> cor anterior</span>
+            <span className="gmi-kb"><kbd>Enter</kbd> próx. tam</span>
+            <span className="gmi-kb"><kbd>↑ ↓ ← →</kbd> navegar</span>
+            <span className="gmi-kb"><kbd>Esc</kbd> limpar grade</span>
+            <span className="gmi-kb"><kbd>2× clique na cor</kbd> preencher coluna</span>
+          </>}
           <div className="gmi-sp"></div>
-          {savedLines.length > 0 ? <span className="gmi-batch">{savedLines.length} linhas · {fmt(savedLines.reduce((s, l) => s + l.total, 0))}</span> : null}
-        </div>
+          {savedLines.length > 0 ? <span className="gmi-batch">{nLinhas(savedLines.length)} · {fmt(savedLines.reduce((s, l) => s + l.total, 0))}</span> : null}
+        </div>}
       </div>
 
       {savedLines.length > 0 ? (
