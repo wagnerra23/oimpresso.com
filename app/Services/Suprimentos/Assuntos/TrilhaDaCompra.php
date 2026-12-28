@@ -15,7 +15,7 @@ final class TrilhaDaCompra extends Assunto
 {
     private const FEITO = ['criou' => 'Criou', 'mudou' => 'Mudou', 'excluiu' => 'Excluiu', 'recebeu' => 'Recebeu', 'aprovada' => 'Aprovou', 'recusada' => 'Recusou', 'aprovado' => 'Aprovou', 'recusado' => 'Recusou'];
 
-    private const CAMPO = ['status' => 'situação', 'final_total' => 'total', 'contact_id' => 'fornecedor', 'location_id' => 'filial', 'transaction_date' => 'data', 'delivery_date' => 'entrega', 'pedido_encerrado_em' => 'encerramento'];
+    private const CAMPO = ['status' => 'situação', 'final_total' => 'total', 'contact_id' => 'fornecedor', 'location_id' => 'filial', 'transaction_date' => 'data', 'delivery_date' => 'entrega', 'pedido_encerrado_em' => 'encerramento', 'itens' => 'itens'];
 
     public function __construct(private readonly TrilhaDeCompras $trilha) {}
 
@@ -60,7 +60,7 @@ final class TrilhaDaCompra extends Assunto
                 $mudou = array_map(fn ($k) => (self::CAMPO[$k] ?? $k).' de '.($d[$k][0] ?? 'vazio').' para '.($d[$k][1] ?? 'vazio'), array_keys(array_filter($d, 'is_array')));
 
                 return ['id' => $r->id, 'quando' => date('d/m/Y H:i', (int) strtotime($r->created_at)), 'quem' => $r->quem ?: 'Sistema', 'fez' => self::FEITO[$r->acao] ?? $r->acao, 'documento' => $r->documento,
-                    'detalhe' => $mudou !== [] ? implode('; ', $mudou) : ($d['motivo'] ?? (isset($d['total']) ? 'total '.Listas::br($d['total'], 2) : ''))];
+                    'detalhe' => $mudou !== [] ? implode('; ', $mudou) : ($d['motivo'] ?? (isset($d['cotacao']) ? "da cotação {$d['cotacao']}, " : '').(isset($d['total']) ? 'total '.Listas::br($d['total'], 2) : ''))];
             });
     }
 }

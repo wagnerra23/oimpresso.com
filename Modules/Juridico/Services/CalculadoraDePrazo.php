@@ -10,6 +10,7 @@ use InvalidArgumentException;
  *
  *  - dias úteis (processual, CPC art. 219): exclui o dia do começo e inclui o do vencimento (art. 224);
  *    sábado, domingo, feriado nacional e o recesso de 20 de dezembro a 20 de janeiro (art. 220) não contam;
+ *  - expediente (tarefa interna do escritório, não é prazo): dias úteis sem a pausa do recesso;
  *  - dias corridos (administrativo, Lei 9.784/99 art. 66): conta todo dia; se vencer em dia sem expediente,
  *    passa para o próximo dia útil (art. 66 §1º);
  *  - penais (CPP art. 798): dias corridos, a contagem começa no primeiro dia útil depois da intimação (Súmula 310
@@ -29,11 +30,11 @@ final class CalculadoraDePrazo
         }
         $data = $inicio->startOfDay();
 
-        if ($contagem === 'uteis') {
+        if ($contagem === 'uteis' || $contagem === 'expediente') {
             $contados = 0;
             while ($contados < $dias) {
                 $data = $data->addDay();
-                if ($this->util($data, $feriadosExtras) && ! $this->recesso($data)) {
+                if ($this->util($data, $feriadosExtras) && ($contagem === 'expediente' || ! $this->recesso($data))) {
                     $contados++;
                 }
             }

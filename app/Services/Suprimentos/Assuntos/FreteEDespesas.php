@@ -70,6 +70,7 @@ final class FreteEDespesas extends Assunto
 
     public function gravar(Contexto $c, array $d): string
     {
+        $this->naFilial($c, (int) $d['compra']);
         $this->despesa->lancar($c->empresa, (int) $d['compra'], $d['descricao'], $d['valor'], $d['base'], (int) $c->usuario->id);
 
         return 'Despesa somada no custo dos itens.';
@@ -77,8 +78,18 @@ final class FreteEDespesas extends Assunto
 
     public function agir(Contexto $c, string $id, string $acao, array $d): string
     {
+        $this->naFilial($c, (int) DB::table('compras_despesas')->where('business_id', $c->empresa)->where('id', (int) $id)->value('transaction_id'));
         $this->despesa->desfazer($c->empresa, (int) $id);
 
         return 'Despesa desfeita. O custo voltou ao que era.';
+    }
+
+    /** A pessoa só mexe na compra das filiais dela, como na lista. */
+    private function naFilial(Contexto $c, int $compra): void
+    {
+        $filial = DB::table('transactions')->where('business_id', $c->empresa)->where('id', $compra)->value('location_id');
+        if ($c->filiais !== null && ! in_array((int) $filial, $c->filiais, true)) {
+            throw new \DomainException(\App\Services\Loja\LojaDoUsuario::MENSAGEM);
+        }
     }
 }

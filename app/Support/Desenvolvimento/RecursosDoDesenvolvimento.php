@@ -34,7 +34,7 @@ final class RecursosDoDesenvolvimento
         'papeis' => ['grupo' => 'regra', 'nome' => 'Papéis separados', 'efeito' => 'Cada pessoa só faz, decide ou publica conforme o papel dela. Sem papel marcado, só vê.'],
         'duas_aprovacoes' => ['grupo' => 'regra', 'nome' => 'Duas aprovações para mudança sensível', 'efeito' => 'A tarefa marcada como sensível só termina com o sim de duas pessoas.'],
         'senha_recusada' => ['grupo' => 'regra', 'nome' => 'Senha colada é recusada', 'efeito' => 'Tarefa ou comentário com senha, chave ou cartão não é gravado.'],
-        'acesso_por_programa' => ['grupo' => 'regra', 'nome' => 'Acesso por programa segue o login', 'efeito' => 'A chave de programa só vale enquanto a pessoa pode entrar no sistema. Confira antes se algum programa usa a chave de alguém sem login.'],
+        'acesso_por_programa' => ['grupo' => 'regra', 'nome' => 'Acesso por programa segue o login', 'efeito' => 'A chave de programa de quem é da equipe do oimpresso só vale enquanto a pessoa pode entrar no sistema (a dos clientes já é assim). Confira antes se algum programa usa a chave de alguém sem login.'],
         // Funções da equipe.
         'tarefa_na_tela' => ['grupo' => 'equipe', 'nome' => 'Criar e mudar tarefa na tela', 'efeito' => 'Nova tarefa, gaveta com situação, prazo, quem faz, comentário e histórico.'],
         'fila_por_resultado' => ['grupo' => 'equipe', 'nome' => 'Fila por resultado', 'efeito' => 'Ordena pelo que ajuda mais clientes com menos trabalho, com a conta à vista.'],

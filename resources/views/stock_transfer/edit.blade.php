@@ -136,7 +136,7 @@
 			@endphp
 			<div class="row">
 				<div class="col-md-12 text-right show_price_with_permission">
-					<input type="hidden" id="total_amount" name="final_total" value="{{$sell_transfer->final_total}}">
+					<input type="hidden" id="total_amount" name="final_total" value="{{ $ve_custo ? $sell_transfer->final_total : 0 }}">
 					<b>@lang('stock_adjustment.total_amount'):</b> <span id="final_total_text">{{@num_format($final_total)}}</span>
 				</div>
 				<br>

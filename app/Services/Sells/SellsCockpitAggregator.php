@@ -2,6 +2,7 @@
 
 namespace App\Services\Sells;
 
+use App\Services\Acesso\LojasPermitidas;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -47,6 +48,7 @@ class SellsCockpitAggregator
     public function buildSellKpis(int $businessId): array
     {
         $kpiBase = \App\Transaction::where('business_id', $businessId)
+            ->tap(LojasPermitidas::limite())
             ->where('type', 'sell')
             ->where('status', 'final')
             ->whereNull('sub_type');
@@ -82,6 +84,7 @@ class SellsCockpitAggregator
 
         // Sparkline — 30d revenue per day.
         $sparkRowsQ = \App\Transaction::where('business_id', $businessId)
+            ->tap(LojasPermitidas::limite())
             ->where('type', 'sell')
             ->where('status', 'final')
             ->whereNull('sub_type')
@@ -100,12 +103,14 @@ class SellsCockpitAggregator
 
         // Delta revenue hoje vs ontem.
         $revToday = \App\Transaction::where('business_id', $businessId)
+            ->tap(LojasPermitidas::limite())
             ->where('type', 'sell')
             ->where('status', 'final')
             ->whereNull('sub_type')
             ->whereDate('transaction_date', $today)
             ->sum('final_total');
         $revYesterday = \App\Transaction::where('business_id', $businessId)
+            ->tap(LojasPermitidas::limite())
             ->where('type', 'sell')
             ->where('status', 'final')
             ->whereNull('sub_type')
@@ -118,6 +123,7 @@ class SellsCockpitAggregator
 
         // Delta ticket médio esta semana vs semana passada.
         $thisWeekRows = \App\Transaction::where('business_id', $businessId)
+            ->tap(LojasPermitidas::limite())
             ->where('type', 'sell')
             ->where('status', 'final')
             ->whereNull('sub_type')
@@ -125,6 +131,7 @@ class SellsCockpitAggregator
             ->selectRaw('COUNT(*) as c, SUM(final_total) as s')
             ->first();
         $lastWeekRows = \App\Transaction::where('business_id', $businessId)
+            ->tap(LojasPermitidas::limite())
             ->where('type', 'sell')
             ->where('status', 'final')
             ->whereNull('sub_type')
@@ -141,6 +148,7 @@ class SellsCockpitAggregator
 
         // Top vendedor do mês (commission_agent).
         $topSellerRow = \App\Transaction::where('transactions.business_id', $businessId)
+            ->tap(LojasPermitidas::limite())
             ->where('transactions.type', 'sell')
             ->where('transactions.status', 'final')
             ->whereNull('transactions.sub_type')
@@ -161,6 +169,7 @@ class SellsCockpitAggregator
         $pixHojeTotal = (float) DB::table('transaction_payments')
             ->join('transactions', 'transactions.id', '=', 'transaction_payments.transaction_id')
             ->where('transactions.business_id', $businessId)
+            ->tap(LojasPermitidas::limite())
             ->where('transactions.type', 'sell')
             ->where('transactions.status', 'final')
             ->whereNull('transactions.sub_type')
@@ -206,6 +215,7 @@ class SellsCockpitAggregator
         // "Column 'business_id' in where clause is ambiguous", quebra
         // PDO->prepare() e gera 500 em /ia/dashboard (Larissa @ Rota Livre).
         $base = \App\Transaction::where('transactions.business_id', $businessId)
+            ->tap(LojasPermitidas::limite())
             ->where('transactions.type', 'sell')
             ->where('transactions.status', 'final')
             ->whereNull('transactions.sub_type');
@@ -277,6 +287,7 @@ class SellsCockpitAggregator
         $methodsRaw = DB::table('transaction_payments as tp')
             ->join('transactions', 'transactions.id', '=', 'tp.transaction_id')
             ->where('transactions.business_id', $businessId)
+            ->tap(LojasPermitidas::limite())
             ->where('transactions.type', 'sell')
             ->where('transactions.status', 'final')
             ->whereNull('transactions.sub_type')
@@ -332,6 +343,7 @@ class SellsCockpitAggregator
         // vazio: linha sem nome não vira telefonema.
         $churnRaw = DB::table('transactions')
             ->where('transactions.business_id', $businessId)
+            ->tap(LojasPermitidas::limite())
             ->where('transactions.type', 'sell')
             ->where('transactions.status', 'final')
             ->whereNull('transactions.sub_type')

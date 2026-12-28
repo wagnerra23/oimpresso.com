@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Http\Controllers;
 
 use App\Contracts\Producao\ParadaDeMaquina;
+use App\Utils\ModuleUtil;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
@@ -37,7 +39,7 @@ use Modules\ComunicacaoVisual\Services\RotaDoDia;
  *   PUT  …/api/recursos/{recurso}/ajustes
  *   POST …/api/paradas · DELETE …/api/paradas/{id}
  *   POST …/api/combinado/{autorizados|padroes} · PUT …/api/combinado/{autorizados|padroes}/{id}
- *   POST …/api/equipes · PUT …/api/equipes/{id} · POST …/api/empenhos · PUT …/api/pedido-internet { materiais }
+ *   POST …/api/equipes · PUT …/api/equipes/{id} · POST …/api/empenhos · PUT …/api/empenhos/{id} · POST …/api/empenhos/{id}/movimentos · PUT …/api/pedido-internet { materiais }
  *
  * Ver: `comvis.os.view` ou `comvis.os.update_status`. Mudar a fila: `comvis.os.update_status`. Cadastro e ajuste:
  * `comvis.material.manage`. Produção por pessoa: `producao.desempenho.ver`. Tier 0: empresa da sessão, outra = 404.
@@ -58,6 +60,10 @@ class PainelController extends Controller
     /** Ajuste que cada função aceita. */
     private const AJUSTES = ['painel_producao' => ['m2_por_dia' => ['required', 'numeric', 'gt:0', 'max:999999']], 'aprovacao_dupla' => ['limite' => ['required', 'numeric', 'min:0', 'max:999999999']],
         'liberar_producao' => ['sinal_pct' => ['required', 'numeric', 'min:0', 'max:100']]];
+
+    private const EMPENHO_ERRADO = ['itens.*.m2.gt' => 'A quantidade em m² precisa ser maior que zero.', 'itens.*.preco_m2.gt' => 'O preço por m² precisa ser maior que zero.', 'itens.*.material_id.distinct' => 'O mesmo material aparece duas vezes.'];
+
+    private const EMPENHO_NOMES = ['contato_id' => 'órgão', 'numero' => 'número do empenho', 'vale_ate' => 'validade', 'itens.*.material_id' => 'material', 'itens.*.m2' => 'm² empenhados', 'itens.*.preco_m2' => 'preço por m²'];
 
     public function __construct(private readonly RecursosDaGrafica $recursos, private readonly FilaDaProducao $fila) {}
 
@@ -83,6 +89,8 @@ class PainelController extends Controller
             'podeMudar' => $pode('comvis.os.update_status'),
             'podeCadastrar' => $pode('comvis.material.manage'),
             'fila' => Inertia::defer(fn () => $ligado['painel_producao'] ? $this->fila->montar($biz, $ritmo, null, $unidade) : [], 'fila'),
+            'semFeriado' => $ligado['painel_producao'] && $ritmo !== null && $this->fila->semFeriado($biz, $unidade),
+            'abreFeriados' => self::abreFeriados($biz),
             // US-COMVIS-056..059: avisos, ritmo aprendido, juntar material e texto de retorno.
             'automacao' => Inertia::defer(fn () => ! $ligado['automacao'] ? null : ['avisos' => app(AvisosDoDia::class)->listar($biz), 'aprendido' => app(RitmoDaMaquina::class)->aprender($biz),
                 'juntar' => app(MenosTrocas::class)->sugerir($this->fila->montar($biz, $ritmo), $ritmo), 'retornos' => $pode('comvis.orcamento.create') ? app(TextoDeRetorno::class)->listar($biz) : []], 'fila'),
@@ -238,13 +246,24 @@ class PainelController extends Controller
         return $this->tentar(fn () => ['id' => $equipes->guardar($biz, $id, $d)], $id === null ? 201 : 200);
     }
 
-    public function guardarEmpenho(Request $request, EmpenhoDoGoverno $empenhos): JsonResponse
+    /** Cadastra (`$id` nulo) ou corrige; a correção diz o motivo e pode ter data que já passou. */
+    public function guardarEmpenho(Request $request, EmpenhoDoGoverno $empenhos, ?int $id = null): JsonResponse
     {
         $biz = $this->entrar('empenho', self::CADASTRO);
-        $d = $request->validate(['contato_id' => ['required', 'integer', 'min:1'], 'numero' => ['required', 'string', 'max:60'], 'vale_ate' => ['required', 'date', 'after_or_equal:today'], 'itens' => ['required', 'array', 'min:1', 'max:50'],
-            'itens.*.material_id' => ['required', 'integer', 'min:1'], 'itens.*.m2' => ['required', 'numeric', 'gt:0', 'max:9999999'], 'itens.*.preco_m2' => ['required', 'numeric', 'gt:0', 'max:9999999']], ['contato_id.required' => 'Escolha o órgão.']);
+        $d = $request->validate(($id === null ? [] : ['motivo' => ['required', 'string', 'max:200']]) + ['contato_id' => ['required', 'integer', 'min:1'], 'numero' => ['required', 'string', 'max:60'], 'vale_ate' => ['required', 'date', ...($id === null ? ['after_or_equal:today'] : [])], 'itens' => ['required', 'array', 'min:1', 'max:50'],
+            'itens.*.material_id' => ['required', 'integer', 'min:1'], 'itens.*.m2' => ['required', 'numeric', 'gt:0', 'max:9999999'], 'itens.*.preco_m2' => ['required', 'numeric', 'gt:0', 'max:9999999']], ['contato_id.required' => 'Escolha o órgão.', 'motivo.required' => 'Diga o motivo da correção.'] + self::EMPENHO_ERRADO, self::EMPENHO_NOMES);
 
-        return $this->tentar(fn () => ['id' => $empenhos->guardar($biz, $d)], 201);
+        return $this->tentar(fn () => ['id' => $id === null ? $empenhos->guardar($biz, $d, (int) auth()->id()) : $empenhos->corrigir($biz, $id, $d, (int) auth()->id())], $id === null ? 201 : 200);
+    }
+
+    public function movimentarEmpenho(Request $request, EmpenhoDoGoverno $empenhos, int $id): JsonResponse
+    {
+        $biz = $this->entrar('empenho', self::CADASTRO);
+        $d = $request->validate(['tipo' => ['required', 'in:reforco,anulacao'], 'motivo' => ['required', 'string', 'max:200'], 'itens' => ['required', 'array', 'min:1', 'max:50'],
+            'itens.*.material_id' => ['required', 'integer', 'min:1', 'distinct'], 'itens.*.m2' => ['required', 'numeric', 'gt:0', 'max:9999999']],
+            ['motivo.required' => 'Diga o número do documento ou o motivo.', 'itens.required' => 'Diga quantos m² de pelo menos um material.'] + self::EMPENHO_ERRADO, self::EMPENHO_NOMES);
+
+        return $this->tentar(fn () => ['id' => $empenhos->movimentar($biz, $id, $d['tipo'], $d['itens'], $d['motivo'], (int) auth()->id())]);
     }
 
     public function ajustarInternet(Request $request, PedidoPelaInternet $pedidos): JsonResponse
@@ -253,6 +272,14 @@ class PainelController extends Controller
         $ids = $request->validate(['materiais' => ['required', 'array', 'min:1', 'max:100'], 'materiais.*' => ['integer', 'min:1']], ['materiais.required' => 'Escolha ao menos um material.'])['materiais'];
 
         return $this->tentar(fn () => ['url' => url('/pedido-cv/'.$pedidos->ajustar($biz, array_map('intval', $ids))['codigo'])]);
+    }
+
+    /** A mesma regra da tela de feriados do RH (`EssentialsHolidayController`): o pacote tem o RH e a pessoa administra a empresa. */
+    private static function abreFeriados(int $biz): bool
+    {
+        $u = auth()->user();
+
+        return Route::has('holiday.index') && $u->hasRole('Admin#'.$biz) && ($u->can('superadmin') || app(ModuleUtil::class)->hasThePermissionInSubscription($biz, 'essentials_module'));
     }
 
     private static function data(mixed $texto, string $formato): Carbon

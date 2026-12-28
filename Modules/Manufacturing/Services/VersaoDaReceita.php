@@ -64,7 +64,7 @@ final class VersaoDaReceita
     /**
      * Previsto e realizado por insumo. Nulo quando a ordem é de antes de as versões serem guardadas.
      *
-     * @return array{versao: int, insumos: list<array{variation_id: int, nome: string, previsto: float, realizado: float}>}|null
+     * @return array{versao: int, insumos: list<array{variation_id: int, nome: string, previsto: float, realizado: float, diferenca_custo: float}>}|null
      */
     public function previstoRealizado(int $businessId, Transaction $ordem): ?array
     {
@@ -81,14 +81,21 @@ final class VersaoDaReceita
 
         $insumos = [];
         foreach ($dados['insumos'] as $i) {
-            $insumos[$i['variation_id']] ??= ['variation_id' => $i['variation_id'], 'nome' => $i['nome'], 'previsto' => 0.0, 'realizado' => 0.0];
+            $insumos[$i['variation_id']] ??= ['variation_id' => $i['variation_id'], 'nome' => $i['nome'], 'previsto' => 0.0, 'realizado' => 0.0, 'gasto' => 0.0];
             $insumos[$i['variation_id']]['previsto'] += round($i['quantidade'] * $vezes, 4);
         }
         $consumo = DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->join('products as p', 'p.id', '=', 'l.product_id')
-            ->where('t.business_id', $businessId)->where('t.type', 'production_sell')->where('t.mfg_parent_production_purchase_id', $ordem->id)->get(['l.variation_id', 'p.name', 'l.quantity']);
+            ->where('t.business_id', $businessId)->where('t.type', 'production_sell')->where('t.mfg_parent_production_purchase_id', $ordem->id)->get(['l.variation_id', 'p.name', 'l.quantity', 'l.unit_price_inc_tax']);
         foreach ($consumo as $l) {
-            $insumos[(int) $l->variation_id] ??= ['variation_id' => (int) $l->variation_id, 'nome' => (string) $l->name, 'previsto' => 0.0, 'realizado' => 0.0];
+            $insumos[(int) $l->variation_id] ??= ['variation_id' => (int) $l->variation_id, 'nome' => (string) $l->name, 'previsto' => 0.0, 'realizado' => 0.0, 'gasto' => 0.0];
             $insumos[(int) $l->variation_id]['realizado'] += (float) $l->quantity;
+            $insumos[(int) $l->variation_id]['gasto'] += (float) $l->quantity * (float) $l->unit_price_inc_tax;
+        }
+        // Quanto a diferença custou: pelo preço que o insumo teve nesta ordem; o que não foi usado, pelo do cadastro.
+        $cadastro = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)->whereIn('v.id', array_keys($insumos))->pluck('v.dpp_inc_tax', 'v.id');
+        foreach ($insumos as $id => $i) {
+            $unitario = $i['realizado'] > 0 ? $i['gasto'] / $i['realizado'] : (float) ($cadastro[$id] ?? 0);
+            $insumos[$id] = array_diff_key($i, ['gasto' => 1]) + ['diferenca_custo' => round(($i['realizado'] - $i['previsto']) * $unitario, 4)];
         }
 
         return ['versao' => (int) $v->versao, 'insumos' => array_values($insumos)];

@@ -792,10 +792,12 @@ export default function ProductSearchAutocomplete({
                   </button>
                 </PopoverTrigger>
                 <PopoverContent
-                  side="right"
-                  align="start"
-                  sideOffset={8}
-                  className="w-80 p-0"
+                  // Embaixo da linha, e não ao lado: a linha ocupa a largura da busca, e ao lado a janela saía da tela.
+                  side="bottom"
+                  align="end"
+                  sideOffset={4}
+                  collisionPadding={12}
+                  className="w-80 max-w-[calc(100vw-1.5rem)] p-0"
                   // Foco permanece no input principal: o popover é navegado pelas setas
                   // do próprio input (G3). Prevenir open+close auto-focus evita que o
                   // Radix mande o foco pro PopoverContent (abrir) ou pro trigger (fechar)

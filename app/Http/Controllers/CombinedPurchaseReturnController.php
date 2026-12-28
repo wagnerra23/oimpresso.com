@@ -321,6 +321,7 @@ class CombinedPurchaseReturnController extends Controller
             $request->input('tax_id'),
             (array) $request->input('products', [])
         ) ?? $this->linhaInvalida((array) $request->input('products', []));
+        $fora ??= app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'mudar devolução de compra', $request->input('purchase_return_id')); // UC-VLOJ-776
         if ($fora !== null) {
             return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $fora]);
         }

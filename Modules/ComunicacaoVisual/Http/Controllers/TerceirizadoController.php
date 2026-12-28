@@ -33,8 +33,9 @@ class TerceirizadoController extends Controller
         $biz = $this->entrar('terceirizados', self::MUDAR);
 
         return Inertia::render('ComunicacaoVisual/Terceirizados', ['terceirizados' => $this->terceirizados->listar($biz), 'podeLancar' => $this->pode(['comvis.orcamento.create']) && $this->pode(['expense.add']),
-            'unidades' => DB::table('business_locations')->where('business_id', $biz)->where('is_active', 1)->whereNull('deleted_at')->orderBy('name')->get(['id', 'name'])->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name])->all(), 'os' => DB::table('comvis_os')->where('business_id', $biz)->whereNull('deleted_at')->whereNotIn('status_etapa', ['concluida', 'cancelada'])
-            ->orderByRaw('data_prazo is null')->orderBy('data_prazo')->limit(300)->get(['id', 'numero', 'data_prazo'])->map(fn ($o) => ['id' => (int) $o->id, 'numero' => $o->numero, 'prazo' => $o->data_prazo])->all()]);
+            'unidades' => DB::table('business_locations')->where('business_id', $biz)->where('is_active', 1)->whereNull('deleted_at')->orderBy('name')->get(['id', 'name'])->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name])->all(), 'os' => DB::table('comvis_os as o')->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
+            ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))->where('o.business_id', $biz)->whereNull('o.deleted_at')->whereNotIn('o.status_etapa', ['concluida', 'cancelada'])
+            ->orderByRaw('o.data_prazo is null')->orderBy('o.data_prazo')->limit(300)->get(['o.id', 'o.numero', 'o.data_prazo', 'c.name'])->map(fn ($o) => ['id' => (int) $o->id, 'numero' => $o->numero, 'prazo' => $o->data_prazo, 'cliente' => $o->name])->all()]);
     }
 
     public function gravar(Request $request, ?int $id = null): JsonResponse
@@ -64,6 +65,22 @@ class TerceirizadoController extends Controller
 
             return ['link' => $links->gerar($biz, 'parceiro', $id, 30, (int) auth()->id())];
         });
+    }
+
+    public function mudarDia(Request $request, int $id): JsonResponse
+    {
+        $biz = $this->entrar('terceirizados', self::MUDAR);
+        $d = $request->validate(['inicio' => ['required', 'date'], 'fim' => ['required', 'date', DepoisDe::regra($request, 'inicio', false)], 'motivo' => ['required', 'string', 'max:500']], ['motivo.required' => 'Conte o motivo.']);
+
+        return $this->tentar(fn () => ['inicio' => $this->terceirizados->mudarDia($biz, $id, Carbon::parse($d['inicio']), Carbon::parse($d['fim']), $d['motivo'], (int) auth()->id())->data_agendada?->toIso8601String()]);
+    }
+
+    public function desmarcar(Request $request, int $id): JsonResponse
+    {
+        $biz = $this->entrar('terceirizados', self::MUDAR);
+        $motivo = $request->validate(['motivo' => ['required', 'string', 'max:500']], ['motivo.required' => 'Conte o motivo.'])['motivo'];
+
+        return $this->tentar(fn () => ['status' => $this->terceirizados->desmarcar($biz, $id, $motivo, (int) auth()->id())->status]);
     }
 
     public function pago(int $id): JsonResponse

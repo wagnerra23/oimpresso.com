@@ -22,6 +22,9 @@ final class CobrancaVivaDaDivida
 {
     private const PAGAVEL = ['emitida', 'vencida'];
 
+    /** Mais que o tempo limite da conversa com o banco: passado isso, o pedido `pending` não está mais em andamento. */
+    public const MINUTOS_DO_PEDIDO = 5;
+
     /** `fin_titulos.origem` => `cobrancas.origem_type` da dívida que gerou o título */
     private const DO_TITULO = ['venda' => 'sale', 'recurring' => 'invoice'];
 
@@ -87,6 +90,53 @@ final class CobrancaVivaDaDivida
                 ->where(fn ($m) => $m->where('origem_type', $origemType)->where('origem_id', $origemId))
                 ->when($ids !== [], fn ($o) => $o->orWhere(fn ($n) => $n->where('origem_type', $tipo)->whereIn('origem_id', $ids))))
             ->orderBy('id')->get()->toBase();
+    }
+
+    /**
+     * Pedidos de cartão desta dívida, com qualquer um dos nomes, que estão em andamento ou ficaram sem resposta (US-FIN-107).
+     *
+     * @return \Illuminate\Support\Collection<int, Cobranca>
+     */
+    public function cartoesSemResposta(int $businessId, ?string $origemType, ?int $origemId): \Illuminate\Support\Collection
+    {
+        if ($origemType === null || ! $origemId) {
+            return new \Illuminate\Support\Collection;
+        }
+
+        return $this->daDivida($businessId, $origemType, $origemId)->where('tipo', 'card')->whereIn('status', ['pending', 'erro'])->whereNull('gateway_external_id')
+            ->orderBy('id')->get()->toBase()->filter(fn (Cobranca $c) => self::podeEstarViva($c))->values();
+    }
+
+    /** O pedido de cartão ainda não teve resposta: pode haver cobrança no provedor. O recusado, não. */
+    public static function podeEstarViva(Cobranca $c): bool
+    {
+        return $c->tipo === 'card' && ! $c->gateway_external_id && str_starts_with((string) $c->idempotency_key, 'fintitulo-') && str_contains((string) $c->idempotency_key, '-cartao') && ($c->status === 'pending' || ($c->status === 'erro' && ! empty($c->payload_gateway['sem_resposta'])));
+    }
+
+    /** Outra cobrança da mesma dívida, viva ou sendo pedida agora. Quem cobra no cartão olha todas; os outros, só os cartões. */
+    public function pedidaJunto(Cobranca $minha, ?string $origemType, ?int $origemId, bool $cartao): ?Cobranca
+    {
+        if ($origemType === null || ! $origemId) {
+            return null;
+        }
+
+        return $this->daDivida((int) $minha->business_id, $origemType, $origemId)->whereKeyNot($minha->getKey())
+            ->when(! $cartao, fn ($q) => $q->where('tipo', 'card')->where('idempotency_key', 'like', 'fintitulo-%-cartao%'))
+            ->where(fn ($q) => $q->when($cartao, fn ($v) => $v->whereIn('status', self::PAGAVEL))
+                ->orWhere(fn ($p) => $p->where('status', 'pending')->whereNull('gateway_external_id')->where('updated_at', '>', now()->subMinutes(self::MINUTOS_DO_PEDIDO))))
+            ->orderBy('id')->first();
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Builder<Cobranca> as cobranças desta dívida, com qualquer um dos nomes */
+    private function daDivida(int $businessId, string $origemType, int $origemId): \Illuminate\Database\Eloquent\Builder
+    {
+        [$tipo, $ids] = $this->outroNome($businessId, $origemType, $origemId);
+
+        // SUPERADMIN: também roda em rotina sem sessão; o business_id de quem chama filtra.
+        return Cobranca::withoutGlobalScopes()->where('business_id', $businessId)
+            ->where(fn ($q) => $q
+                ->where(fn ($m) => $m->where('origem_type', $origemType)->where('origem_id', $origemId))
+                ->when($ids !== [], fn ($o) => $o->orWhere(fn ($n) => $n->where('origem_type', $tipo)->whereIn('origem_id', $ids))));
     }
 
     /** @return array{0: string, 1: list<int>} */

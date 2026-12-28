@@ -12,6 +12,8 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { medidaDigitada } from '../_lib/campo';
+import { CampoNumerico } from './CampoNumerico';
 
 export interface Regra {
   id: number; tipo: string; nome: string; modo: string; valor: number; a_partir_de: number; fator?: number | null;
@@ -30,8 +32,8 @@ export interface EscolhasDaPeca { preco_automatico?: boolean; material_do_client
 export interface ContaDaPeca { preco_unitario_m2: number; regra_do_preco?: string | null; preco_origem?: string; chapas?: number | null; sobra_m2?: number | null }
 
 /** Linha de escolhas de uma peça, embaixo das medidas. */
-export function RegrasNaPeca({ id, peca, temMaterial, regras, conta, editavel, mudar }: {
-  id: string; peca: EscolhasDaPeca; temMaterial: boolean; regras: RegrasDePreco; conta?: ContaDaPeca; editavel: boolean; mudar: (p: EscolhasDaPeca) => void;
+export function RegrasNaPeca({ id, peca, temMaterial, porUnidade = false, regras, conta, editavel, mudar }: {
+  id: string; /** Serviço sem medida (UC-CVFAC-18). */ porUnidade?: boolean; peca: EscolhasDaPeca; temMaterial: boolean; regras: RegrasDePreco; conta?: ContaDaPeca; editavel: boolean; mudar: (p: EscolhasDaPeca) => void;
 }) {
   const opcoes = regras.regras.filter((r) => ['dificuldade', 'impressao', 'estrutura', 'led'].includes(r.tipo));
   // US-COMVIS-066: letra caixa (uma linha por família, a faixa sai da altura) e parte de veículo.
@@ -42,13 +44,16 @@ export function RegrasNaPeca({ id, peca, temMaterial, regras, conta, editavel, m
     <div data-contract="regras-item" className="col-span-2 md:col-span-12">
       <Inline wrap gap={4}>
         {porPeca.length > 0 && (
-          <Select value={peca.regra_peca_id ? String(porPeca.find((r) => r.id === peca.regra_peca_id)?.id ?? porPeca.find((r) => r.nome === regras.regras.find((x) => x.id === peca.regra_peca_id)?.nome)?.id ?? '') : 'm2'} disabled={!editavel} onValueChange={(v) => mudar({ regra_peca_id: v === 'm2' ? null : Number(v) })}>
-            <SelectTrigger aria-label="Como cobra esta peça" className="h-8 w-56"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="m2">Cobra por m²</SelectItem>
-              {porPeca.map((r) => <SelectItem key={r.id} value={String(r.id)}>{r.nome}{r.tipo === 'letra' ? ', por letra' : ` ${brl(r.valor)}`}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Inline gap={2} className="max-w-full">
+            <Label htmlFor={`cobra-${id}`} className="shrink-0 text-xs font-normal text-muted-foreground">Como cobra</Label>
+            <Select value={peca.regra_peca_id ? String(porPeca.find((r) => r.id === peca.regra_peca_id)?.id ?? porPeca.find((r) => r.nome === regras.regras.find((x) => x.id === peca.regra_peca_id)?.nome)?.id ?? '') : 'm2'} disabled={!editavel} onValueChange={(v) => mudar({ regra_peca_id: v === 'm2' ? null : Number(v) })}>
+              <SelectTrigger id={`cobra-${id}`} aria-label="Como cobra esta peça" className="h-8 w-56! min-w-0"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="m2">{porUnidade ? 'Cobra por unidade' : 'Cobra por m²'}</SelectItem>
+                {porPeca.map((r) => <SelectItem key={r.id} value={String(r.id)}>{r.nome}{r.tipo === 'letra' ? ', por letra' : ` ${brl(r.valor)}`}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Inline>
         )}
         {temMaterial && !peca.regra_peca_id && (
           <>
@@ -97,8 +102,8 @@ export function RegrasDoOrcamento({ regras, urgencia, setUrgencia, instalacao, s
   const campo = (chave: 'km' | 'pessoas' | 'horas' | 'altura_m' | 'dias_equipamento' | 'diarias' | 'noites', rotulo: string) => (
     <Stack gap={1}>
       <Label htmlFor={`ci-${chave}`} className="text-xs">{rotulo}</Label>
-      <Input id={`ci-${chave}`} type="number" inputMode="decimal" min={0} step="0.1" disabled={!editavel} value={instalacao[chave] || ''} placeholder="0"
-        onChange={(e) => setInstalacao({ ...instalacao, [chave]: Math.max(0, Number(e.target.value) || 0) })} />
+      <CampoNumerico id={`ci-${chave}`} formato={chave === 'dias_equipamento' ? 'inteiro' : 'medida'} disabled={!editavel} value={instalacao[chave] ?? 0}
+        onChange={(n) => setInstalacao({ ...instalacao, [chave]: chave === 'dias_equipamento' ? Math.max(0, Math.round(n)) : Math.max(0, n) })} />
     </Stack>
   );
   return (
@@ -161,7 +166,7 @@ export function MontarModelo({ modelos, montar }: { modelos: Modelo[]; montar: (
   const [a, setA] = useState('');
   const [q, setQ] = useState('1');
   const [indo, setIndo] = useState(false);
-  const n = (v: string) => Number(v.replace(',', '.')) || 0;
+  const n = (v: string) => medidaDigitada(v) || 0;
   if (modelos.length === 0) return null;
   return (
     <Inline asChild wrap align="end" gap={2}>

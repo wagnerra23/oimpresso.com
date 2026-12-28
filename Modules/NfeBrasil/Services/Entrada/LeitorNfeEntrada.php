@@ -81,7 +81,7 @@ final class LeitorNfeEntrada
 
         return [
             'chave_44'          => substr((string) $infNFe['Id'], 3),
-            'cnpj_emitente'     => (string) $infNFe->emit->CNPJ,
+            'cnpj_emitente'     => (string) $infNFe->emit->CNPJ ?: (string) $infNFe->emit->CPF, // produtor rural emite com CPF
             'nome_emitente'     => (string) $infNFe->emit->xNome,
             'cnpj_destinatario' => (string) ($dest->CNPJ ?? ''),
             'valor_total'       => (float) $infNFe->total->ICMSTot->vNF,

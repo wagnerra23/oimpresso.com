@@ -281,7 +281,11 @@ class CaixaUnificadaController extends Controller
             'linked' => true,
             'sells_count' => (int) ($row?->sells_count ?? 0),
             'ltv' => (float) ($row?->ltv ?? 0),
-            'saldo_aberto' => (float) ($row?->saldo_aberto ?? 0),
+            // Menos o que já entrou pela tela do Financeiro, que não tem linha em `transaction_payments` (UC-SH-21).
+            'saldo_aberto' => round((float) ($row?->saldo_aberto ?? 0) - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)
+                ->recebidoSoNoFinanceiro($businessId, \DB::table('transactions')->where('transactions.business_id', $businessId)
+                    ->where('transactions.contact_id', $contactId)->where('transactions.type', 'sell')->where('transactions.payment_status', 'partial')
+                    ->whereNotIn('transactions.status', ['draft', 'cancelled']), true), 4),
         ];
     }
 

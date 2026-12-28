@@ -27,7 +27,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/Components/ui/dialog';
-import { avisoDaCobranca, rotuloDaConfirmacao, type PrevisaoDeCobranca } from './avisoDaCobranca';
+import { avisoDaCobranca, rotuloDaAcao, rotuloDaConfirmacao, type PrevisaoDeCobranca } from './avisoDaCobranca';
 
 interface FsmStage {
   key: string;
@@ -221,7 +221,7 @@ export default function ServiceOrderFsmActionPanel({
         // Feedback de sucesso — usa label da action recém-executada
         const executedLabel =
           data?.actions.find((a) => a.key === actionKey)?.label ?? actionKey;
-        toast.success(`A OS mudou de etapa: ${executedLabel}`);
+        toast.success(actionKey === 'cancelar_os' ? 'OS cancelada.' : `A OS mudou de etapa: ${rotuloDaAcao(executedLabel)}`);
       } catch (e) {
         // Erro de rede / parse — substitui alert() legacy
         toast.error(e instanceof Error ? e.message : 'Erro ao executar transição');
@@ -267,7 +267,8 @@ export default function ServiceOrderFsmActionPanel({
       falta: (a.gate?.requirements ?? []).filter((r) => r.blocking && !r.ok).map((r) => r.label).join(' · '),
     }));
   // Quem carrega à vista é o próximo passo, logo acima; aqui a lista só aparece quando existe.
-  if (loading && !data) return null;
+  // Relendo: as ações da etapa anterior não valem mais, então não ficam à mostra.
+  if (loading && !confirmAction) return null;
   if (error) return <p className="mt-2 text-xs text-muted-foreground">{error}</p>;
 
   if (!data || !data.in_pipeline) {
@@ -304,7 +305,7 @@ export default function ServiceOrderFsmActionPanel({
                 className={destructive ? DESTRUCTIVE_CLASS : undefined}
               >
                 {gateBlocked ? <Lock size={12} aria-hidden /> : null}
-                {action.label}
+                {rotuloDaAcao(action.label)}
               </Button>
             );
           })}
@@ -313,7 +314,7 @@ export default function ServiceOrderFsmActionPanel({
 
       {travadas.map((t) => (
         <p key={t.key} className="text-xs text-muted-foreground">
-          Para “{t.label}” falta: {t.falta}.
+          Para “{rotuloDaAcao(t.label)}” falta: {t.falta}.
         </p>
       ))}
 
@@ -323,7 +324,7 @@ export default function ServiceOrderFsmActionPanel({
         {confirmAction && (
           <DialogContent className="max-w-md space-y-3">
             <DialogHeader>
-              <DialogTitle className="text-sm">{confirmAction.label}?</DialogTitle>
+              <DialogTitle className="text-sm">{rotuloDaAcao(confirmAction.label)}?</DialogTitle>
               <DialogDescription>
                 {confirmAction.cobranca
                   ? avisoDaCobranca(confirmAction.cobranca)

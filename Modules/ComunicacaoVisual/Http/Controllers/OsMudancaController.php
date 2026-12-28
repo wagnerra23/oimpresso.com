@@ -129,6 +129,17 @@ class OsMudancaController extends Controller
         return $this->tentar(fn () => ['id' => $id, 'resolvida' => $pendencias->resolver($biz, $id, (bool) $d['resolvida'], (int) auth()->id(), $d['validade'] ?? null, $d)->resolvida_em !== null]);
     }
 
+    public function apagarPendencia(int $id, PendenciasDaOs $pendencias): JsonResponse
+    {
+        $biz = $this->entrar('pendencias', self::MUDAR);
+
+        return $this->tentar(function () use ($biz, $id, $pendencias) {
+            $pendencias->apagar($biz, $id, (int) auth()->id());
+
+            return ['id' => $id];
+        });
+    }
+
     /** O arquivo da licença, da ART ou da autorização (US-COMVIS-064). */
     public function arquivoDoDocumento(Request $request, int $id, FotosDeCampo $fotos): JsonResponse
     {

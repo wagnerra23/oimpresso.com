@@ -6,6 +6,8 @@ namespace Modules\PaymentGateway\Services\Drivers;
 
 use Carbon\Carbon;
 use Illuminate\Http\Client\PendingRequest;
+use Modules\PaymentGateway\Contracts\CartaoNaPaginaDriver;
+use Modules\PaymentGateway\Contracts\NegativacaoDriver;
 use Modules\PaymentGateway\Contracts\PaymentDriverContract;
 use Modules\PaymentGateway\Dto\CardToken;
 use Modules\PaymentGateway\Dto\CobrancaEmitidaResult;
@@ -17,6 +19,7 @@ use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\DriverNotSupportedException;
 use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
+use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\HttpClientFactory;
 
@@ -33,7 +36,7 @@ use Modules\PaymentGateway\Services\HttpClientFactory;
  *   api_key:  "$aact_..." (token)
  *   ambiente: 'sandbox' | 'production'
  */
-class AsaasDriver implements PaymentDriverContract
+class AsaasDriver implements CartaoNaPaginaDriver, NegativacaoDriver, PaymentDriverContract
 {
     private const API_BASE_PRODUCTION = 'https://api.asaas.com/v3';
     private const API_BASE_SANDBOX = 'https://sandbox.asaas.com/api/v3';
@@ -115,6 +118,158 @@ class AsaasDriver implements PaymentDriverContract
         );
     }
 
+    public function cobrarCartaoNaPagina(EmitirCobrancaInput $input, object $cred, int $parcelas): CobrancaEmitidaResult
+    {
+        $this->assertCredential($cred);
+
+        // O pedido anterior pode ter chegado sem a resposta voltar: a referência diz se a cobrança já existe.
+        $antes = $this->cobrancaNaPagina($input->idempotencyKey, $cred);
+        if ($antes !== null) {
+            $la = $antes->payloadGateway;
+            if ($la['aprovada'] || ($la['parcelas'] === $parcelas && $la['total_centavos'] === $input->valorCentavos)) {
+                return $antes;
+            }
+            // Outro valor ou outras vezes: sai a de antes, para o cliente não ter duas páginas da mesma dívida.
+            $this->apagarNaPagina($antes->gatewayExternalId, (string) $antes->nossoNumero, $cred);
+        }
+
+        $total = round($input->valorCentavos / 100, 2);
+        $customerId = $this->resolveCustomer($input, $cred);
+        $split = empty($input->meta['split']) ? [] : ['split' => $input->meta['split']];
+        $response = HttpClientFactory::send(fn () => $this->client($cred)->post('/payments', [
+            'customer' => $customerId,
+            'billingType' => 'CREDIT_CARD',
+            'dueDate' => Carbon::instance($input->vencimento)->toDateString(),
+            'description' => $input->descricao,
+            'externalReference' => $input->idempotencyKey,
+        ] + ($parcelas > 1 ? ['installmentCount' => $parcelas, 'totalValue' => $total] : ['value' => $total]) + $split));
+        $this->exigirResposta($response, 'criar a cobrança no cartão');
+
+        return $this->paginaDoCartao($response->json() ?? [], ['parcelas' => $parcelas, 'total_centavos' => $input->valorCentavos, 'aprovada' => false] + $split);
+    }
+
+    public function cobrancaNaPagina(string $referencia, object $cred): ?CobrancaEmitidaResult
+    {
+        $this->assertCredential($cred);
+        $r = HttpClientFactory::send(fn () => $this->client($cred)->get('/payments', ['externalReference' => $referencia, 'limit' => 100]));
+        $this->exigirResposta($r, 'procurar a cobrança');
+        $vivas = self::vivas($r->json('data'))->sortBy('installmentNumber')->values();
+        if ($vivas->every(fn ($p) => ($p['status'] ?? '') === 'REFUNDED')) { // nenhuma, ou tudo já devolvido
+            return null;
+        }
+        $a = (array) $vivas->first();
+
+        return $this->paginaDoCartao($a, ['parcelas' => $vivas->count(), 'total_centavos' => (int) round($vivas->sum(fn ($p) => (float) ($p['value'] ?? 0)) * 100),
+            'aprovada' => $vivas->contains(fn ($p) => ! in_array((string) ($p['status'] ?? ''), ['PENDING', 'OVERDUE'], true))] + (empty($a['split']) ? [] : ['split' => $a['split']]));
+    }
+
+    /** @return \Illuminate\Support\Collection<int, array<string, mixed>> as cobranças da lista que não foram apagadas */
+    private static function vivas(mixed $lista): \Illuminate\Support\Collection
+    {
+        /** @var list<array<string, mixed>> $todas */
+        $todas = array_values((array) $lista);
+
+        return collect($todas)->filter(fn (array $p) => empty($p['deleted']))->values();
+    }
+
+    /** @param array<string, mixed> $data @param array<string, mixed> $nosso */
+    private function paginaDoCartao(array $data, array $nosso): CobrancaEmitidaResult
+    {
+        $id = (string) ($data['id'] ?? '');
+        if ($id === '') {
+            throw new GatewayUnavailableException('Asaas cartão respondeu sem o código da cobrança');
+        }
+
+        return new CobrancaEmitidaResult(
+            cobrancaId: 0,
+            gatewayExternalId: $id,
+            tipo: 'card',
+            emitidaEm: new \DateTimeImmutable(),
+            boletoPdfUrl: str_starts_with((string) ($data['invoiceUrl'] ?? ''), 'https://') ? (string) $data['invoiceUrl'] : null,
+            nossoNumero: ! empty($data['installment']) ? (string) $data['installment'] : null,
+            payloadGateway: $nosso + $data,
+        );
+    }
+
+    private function apagarNaPagina(string $id, string $parcelamento, object $cred): void
+    {
+        $this->exigirResposta(HttpClientFactory::send(fn () => $this->client($cred)->delete($parcelamento !== '' ? "/installments/{$parcelamento}" : "/payments/{$id}")), 'trocar a cobrança de antes');
+    }
+
+    public function negativar(Cobranca $cobranca, object $cred, array $devedor): string
+    {
+        $this->assertCredential($cred);
+        $pagamento = (string) $cobranca->getAttribute('gateway_external_id');
+        if ($pagamento === '') {
+            throw new InvalidPayerException('A cobrança não tem o código do Asaas.');
+        }
+
+        // Uma por cobrança: a que ficou sem resposta, ou foi pedida no site do Asaas, é a mesma.
+        if (($viva = $this->negativacaoViva($cobranca, $cred)) !== null) {
+            return $viva;
+        }
+
+        $response = HttpClientFactory::send(fn () => $this->client($cred)->post('/paymentDunnings', array_filter([
+            'payment' => $pagamento,
+            'type' => 'CREDIT_BUREAU',
+            'description' => (string) $cobranca->getAttribute('descricao'),
+            'customerName' => $devedor['nome'] ?? '',
+            'customerCpfCnpj' => $devedor['documento'] ?? '',
+            'customerPrimaryPhone' => $devedor['telefone'] ?? '',
+            'customerPostalCode' => $devedor['cep'] ?? '',
+            'customerAddress' => $devedor['rua'] ?? '',
+            'customerAddressNumber' => $devedor['numero'] ?? '',
+            'customerComplement' => $devedor['complemento'] ?? '',
+            'customerProvince' => $devedor['bairro'] ?? '',
+        ], fn (string $v) => $v !== '')));
+        $this->exigirResposta($response, 'pedir a negativação');
+        $id = (string) $response->json('id');
+        if ($id === '') {
+            throw new GatewayUnavailableException('Asaas negativação respondeu sem o código do pedido');
+        }
+
+        return $id;
+    }
+
+    public function negativacaoViva(Cobranca $cobranca, object $cred): ?string
+    {
+        $this->assertCredential($cred);
+        $r = HttpClientFactory::send(fn () => $this->client($cred)->get('/paymentDunnings', ['payment' => (string) $cobranca->getAttribute('gateway_external_id'), 'limit' => 100]));
+        $this->exigirResposta($r, 'procurar a negativação');
+        $viva = collect((array) $r->json('data'))->first(fn ($n) => ! in_array((string) ($n['status'] ?? ''), self::NEGATIVACAO_ENCERRADA, true));
+
+        return $viva === null ? null : (string) ($viva['id'] ?? '');
+    }
+
+    public function retirarNegativacao(string $codigo, object $cred): void
+    {
+        $this->assertCredential($cred);
+        $hoje = HttpClientFactory::send(fn () => $this->client($cred)->get('/paymentDunnings/'.rawurlencode($codigo)));
+        $this->exigirResposta($hoje, 'consultar a negativação');
+        if (in_array((string) $hoje->json('status'), [...self::NEGATIVACAO_ENCERRADA, 'AWAITING_CANCELLATION'], true)) {
+            return;
+        }
+        $this->exigirResposta(HttpClientFactory::send(fn () => $this->client($cred)->post('/paymentDunnings/'.rawurlencode($codigo).'/cancel')), 'retirar a negativação');
+    }
+
+    /** Situações em que a negativação não pesa mais sobre o cliente. */
+    private const NEGATIVACAO_ENCERRADA = ['PAID', 'DENIED', 'CANCELLED'];
+
+    /** Falhou: diz o que o Asaas respondeu, para quem corrige. */
+    private function exigirResposta(\Illuminate\Http\Client\Response $r, string $oque): void
+    {
+        if ($r->failed()) {
+            $motivo = trim((string) $r->json('errors.0.description'));
+            throw new GatewayUnavailableException("Asaas: não deu para {$oque} ({$r->status()})", $r->status(), null, $motivo !== '' ? mb_substr($motivo, 0, 200) : null);
+        }
+    }
+
+    /** O código do parcelamento, na compra feita no cartão em mais de uma vez. */
+    private function parcelamento(object $cobranca): string
+    {
+        return ($cobranca->tipo ?? null) === 'card' ? (string) ($cobranca->nosso_numero ?? '') : '';
+    }
+
     public function cancelar(object $cobranca, object $cred, string $motivo): void
     {
         $this->assertCredential($cred);
@@ -123,7 +278,8 @@ class AsaasDriver implements PaymentDriverContract
             throw new InvalidPayerException('Cobranca sem gateway_external_id pra cancelar no Asaas');
         }
 
-        $response = HttpClientFactory::send(fn () => $this->client($cred)->delete("/payments/{$extId}"));
+        $todas = $this->parcelamento($cobranca);
+        $response = HttpClientFactory::send(fn () => $this->client($cred)->delete($todas !== '' ? "/installments/{$todas}" : "/payments/{$extId}"));
         if ($response->failed()) {
             throw new GatewayUnavailableException(
                 "Asaas cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 200),
@@ -145,7 +301,8 @@ class AsaasDriver implements PaymentDriverContract
             $payload['value'] = round($valorCentavos / 100, 2);
         }
 
-        $response = HttpClientFactory::send(fn () => $this->client($cred)->post("/payments/{$extId}/refund", $payload));
+        $todas = $this->parcelamento($cobranca);
+        $response = HttpClientFactory::send(fn () => $this->client($cred)->post(($todas !== '' ? "/installments/{$todas}" : "/payments/{$extId}").'/refund', $payload));
         if ($response->failed()) {
             throw new GatewayUnavailableException(
                 "Asaas refund falhou ({$response->status()}): " . substr($response->body(), 0, 200),
@@ -171,16 +328,43 @@ class AsaasDriver implements PaymentDriverContract
         }
 
         $data = $response->json() ?? [];
+        $quando = $data['paymentDate'] ?? null;
+        $valor = $data['value'] ?? null;
+
+        // No cartão em várias vezes o cliente aprova a compra inteira de uma vez, e o Asaas tem uma cobrança por parcela:
+        // o valor pago é a soma delas. Sem a lista não há valor certo, e o aviso é tentado de novo.
+        $lista = collect([$data]);
+        if (($todas = $this->parcelamento($cobranca)) !== '') {
+            $parcelas = HttpClientFactory::send(fn () => $this->client($cred)->get("/installments/{$todas}/payments", ['limit' => 100]));
+            $this->exigirResposta($parcelas, 'ler as parcelas do cartão');
+            $lista = self::vivas($parcelas->json('data'));
+            $valor = $lista->sum(fn ($p) => (float) ($p['value'] ?? 0));
+        }
+        if (! empty($cobranca->payload_gateway['parcelas'])) { // cobrada pela página: vale o dia em que o cliente aprovou
+            // Devolvida uma parcela, a compra continua aprovada pelas outras; quanto voltou vai à parte, parcela por parcela.
+            $data = $lista->sortBy('installmentNumber')->first(fn ($p) => $this->mapStatus((string) ($p['status'] ?? '')) === 'paga') ?? $data;
+            $quando = $data['confirmedDate'] ?? $data['paymentDate'] ?? null;
+            $data['devolvido_por_parcela'] = $lista->mapWithKeys(fn ($p) => [(string) ($p['id'] ?? '') => self::devolvido($p)])->filter()->all();
+        }
 
         // `value` é o que o cliente pagou (com juros e multa, se houve). `netValue` é o que sobra depois da
         // taxa do Asaas: a taxa é despesa da empresa, não dívida do cliente, e não pode ficar em aberto na conta.
         return new CobrancaStatus(
             status: $this->mapStatus((string) ($data['status'] ?? '')),
-            pagaEm: ! empty($data['paymentDate']) ? new \DateTimeImmutable($data['paymentDate']) : null,
-            valorPagoCentavos: isset($data['value']) ? (int) round((float) $data['value'] * 100) : null,
+            pagaEm: ! empty($quando) ? new \DateTimeImmutable($quando) : null,
+            valorPagoCentavos: $valor !== null ? (int) round((float) $valor * 100) : null,
             formaPagamento: $this->mapBillingType((string) ($data['billingType'] ?? '')),
             payloadGateway: $data,
         );
+    }
+
+    /** @param array<string, mixed> $p uma parcela @return int centavos que já voltaram ao cliente */
+    private static function devolvido(array $p): int
+    {
+        $reais = in_array((string) ($p['status'] ?? ''), ['REFUNDED', 'CHARGEBACK_REQUESTED', 'CHARGEBACK_DISPUTE'], true) ? (float) ($p['value'] ?? 0)
+            : collect((array) ($p['refunds'] ?? []))->filter(fn ($r) => ($r['status'] ?? '') === 'DONE')->sum(fn ($r) => (float) ($r['value'] ?? 0));
+
+        return (int) round($reais * 100);
     }
 
     public function healthCheck(object $cred): DriverHealth
@@ -228,6 +412,10 @@ class AsaasDriver implements PaymentDriverContract
 
         return (object) [
             'gateway_external_id' => $extId,
+            // No cartão em várias vezes cada parcela avisa com o código dela; o do parcelamento acha a mesma cobrança.
+            'nosso_numero'        => ($payload['payment']['billingType'] ?? null) === 'CREDIT_CARD' ? (string) ($payload['payment']['installment'] ?? '') : '',
+            // A cobrança cujo pedido ficou sem resposta ainda não tem nenhum dos dois códigos: a referência é a nossa.
+            'referencia'          => ($payload['payment']['billingType'] ?? null) === 'CREDIT_CARD' ? (string) ($payload['payment']['externalReference'] ?? '') : '',
             'gateway_key'         => $this->key(),
             'raw_payload'         => $payload,
         ];

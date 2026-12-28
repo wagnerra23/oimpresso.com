@@ -95,3 +95,10 @@ it('UC-CVHIG-04 nenhuma rota da gráfica responde erro 500 a dado torto', functi
     }
     expect($rotas)->toBeGreaterThan(80)->and($chegou)->toBeGreaterThan(200)->and($erros)->toBe([]);
 });
+
+it('UC-CVHIG-05 durante a publicação do sistema a recusa sai em português; mensagem própria continua', function () {
+    Route::get('/_teste/publicando', fn () => abort(503));
+    Route::get('/_teste/motivo', fn () => abort(503, 'Fila parada.'));
+    $this->getJson('/_teste/publicando')->assertStatus(503)->assertJsonPath('message', App\Exceptions\Handler::MSG_ATUALIZANDO);
+    $this->getJson('/_teste/motivo')->assertStatus(503)->assertJsonPath('message', 'Fila parada.');
+});

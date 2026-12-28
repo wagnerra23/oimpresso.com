@@ -243,6 +243,14 @@ Outros `[BACKLOG]` desta tela:
 
 ---
 
+## UC-APUR-39 · Mês fechado resiste ao comando, à corrida e ao lote · `must`
+
+- **Aceite:** Dado um mês fechado · Quando rodo `ponto:apurar-dias` à mão, com a conta nova ou a de antes · Então o dia fica como estava e o comando diz quantos pulou · E fechar o mês no meio de um cálculo espera o cálculo terminar · E o lote de aprovações pula o pedido de mês fechado e aprova os outros.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-39`.
+- **Status: 🧪**
+
+---
+
 ## UC-APUR-38 · Licença ou feriado lançado depois não muda dia já gravado · `must`
 
 - **Aceite:** Dado a conta nova desligada, ou ligada com o mês já fechado · Quando alguém aprova licença ou cadastra feriado numa data já apurada · Então o dia gravado fica como estava.

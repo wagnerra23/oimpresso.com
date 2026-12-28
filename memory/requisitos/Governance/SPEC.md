@@ -1291,6 +1291,8 @@ A perna `else` faz **qualquer** ability não-declarada responder *"sim para admi
 
 ##### Scaffolding — 3 de 16 (endpoint nunca alcançável)
 
+> **2026-12-24:** as três rotas e o `FieldForceController` foram removidos do Connector; o texto abaixo é o registro da época.
+
 `visit.create` · `visit.view_all` · `visit.view_own`, no `FieldForceController` do Connector. **Rota existe, endpoint não é alcançável:** os três métodos abrem com `isModuleInstalled('FieldForce')`, e `Module::has()` varre o diretório de módulos — o módulo **não existe nesta árvore** (o `modules_statuses.json` tem a chave `"FieldForce": true`, mas ele só guarda ativo/inativo; quem decide existência é a varredura). Mesmo critério que classificou os 7 scaffolding da classe C. **Resíduo declarado.**
 
 > ⚠️ **Achado a entregar junto com o módulo, se algum dia ele entrar:** o par `view_all`/`view_own` **falha ABERTO**, não fechado — ao contrário de todo o resto desta US. O filtro é

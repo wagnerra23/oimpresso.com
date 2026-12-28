@@ -171,6 +171,10 @@ class IntercorrenciaService
                 && self::naoPodeDecidir((int) $inc->business_id, (int) $inc->colaborador_config_id, $aprovadorId) !== null) {
                 continue;
             }
+            // Os de mês fechado também: um deles não segura os outros.
+            if (app(ParametrosDaEmpresa::class)->contaNova((int) $inc->business_id) && FechamentoService::mesFechado((int) $inc->business_id, $inc->data)) {
+                continue;
+            }
             $this->aprovar($inc, $aprovadorId);
             $count++;
         }

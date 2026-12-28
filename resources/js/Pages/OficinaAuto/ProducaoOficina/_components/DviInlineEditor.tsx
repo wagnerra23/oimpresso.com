@@ -87,6 +87,8 @@ export interface ApprovalInfo {
 interface Props {
   serviceOrderId: number;
   initialItems: DviInlineItem[];
+  /** OS concluída, entregue ou cancelada: o servidor recusa item novo, e a tela não oferece. */
+  orcamentoFechado?: boolean;
   /** Chamado depois que o servidor gravou: o detalhe relê itens, próximo passo e aprovação. */
   onMudou?: () => void;
 }
@@ -215,6 +217,7 @@ const EMPTY_DRAFT: Draft = {
 export default function DviInlineEditor({
   serviceOrderId,
   initialItems,
+  orcamentoFechado = false,
   onMudou,
 }: Props) {
   // Estado local seeded uma vez por OS (drawer renderiza com key={data.id}).
@@ -454,7 +457,7 @@ export default function DviInlineEditor({
                     <Check size={12} aria-hidden />
                     No orçamento
                   </Inline>
-                ) : (
+                ) : orcamentoFechado ? null : (
                   <button
                     type="button"
                     disabled={levando === item.id}

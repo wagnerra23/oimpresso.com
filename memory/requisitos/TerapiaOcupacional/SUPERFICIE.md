@@ -98,6 +98,7 @@ module: TerapiaOcupacional
 
 ## Demais arquivos (manifestos, docs, assets e misc)
 
+- [terapiaocupacional.php](../../../Modules/TerapiaOcupacional/Resources/lang/en/terapiaocupacional.php)
 - [terapiaocupacional.php](../../../Modules/TerapiaOcupacional/Resources/lang/pt-BR/terapiaocupacional.php)
 - [composer.json](../../../Modules/TerapiaOcupacional/composer.json)
 - [module.json](../../../Modules/TerapiaOcupacional/module.json)

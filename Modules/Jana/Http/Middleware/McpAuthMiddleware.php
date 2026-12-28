@@ -2,6 +2,7 @@
 
 namespace Modules\Jana\Http\Middleware;
 
+use App\Services\Acesso\SituacaoDoAcesso;
 use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use Closure;
 use Illuminate\Http\Request;
@@ -53,10 +54,13 @@ class McpAuthMiddleware
             return $this->denied($request, $startedAt, 'user_not_found', "User #{$token->user_id} não encontrado");
         }
 
-        // Mesma regra da tela (CheckUserLogin, IsActive), com a chave ligada em Equipe › Ajustes.
-        if (Recursos::ligado('acesso_por_programa')
-            && ((int) data_get($user, 'allow_login') !== 1 || (string) data_get($user, 'status') !== 'active')) {
-            return $this->denied($request, $startedAt, 'user_inactive', 'O login desta pessoa está desligado.');
+        // Situação da conta. Na equipe da plataforma há conta de serviço, que não entra pela tela;
+        // com a chave ligada em Equipe › Ajustes, ela também precisa do login ligado.
+        $motivo = $user instanceof \App\User
+            ? app(SituacaoDoAcesso::class)->motivoDoBloqueio($user, null, ! EquipeDaPlataforma::contem($user) || Recursos::ligado('acesso_por_programa'))
+            : null;
+        if ($motivo !== null) {
+            return $this->denied($request, $startedAt, 'user_blocked', 'O dono desta chave não tem mais acesso ao sistema.');
         }
 
         // RBAC gate — MEM-MCP-1.d (ADR 0053): user precisa da permission

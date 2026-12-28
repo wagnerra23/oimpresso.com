@@ -22,10 +22,11 @@ final class DespesaNoCusto
 
     public function lancar(int $empresa, int $compraId, string $descricao, float $valor, string $base, int $usuario): int
     {
-        $compra = DB::table('transactions')->where('business_id', $empresa)->where('type', 'purchase')->where('id', $compraId)->lockForUpdate()->first(['id', 'status']);
+        $compra = DB::table('transactions')->where('business_id', $empresa)->where('type', 'purchase')->where('id', $compraId)->lockForUpdate()->first(['id', 'status', 'transaction_date']);
         if ($compra === null || $compra->status !== 'received') {
             throw new DomainException('Escolha uma compra já recebida.');
         }
+        app(PeriodoDoEstoque::class)->exigirAberto($empresa, $compra->transaction_date); // muda o custo da compra
         $linhas = DB::table('purchase_lines')->where('transaction_id', $compraId)->lockForUpdate()->get()
             ->map(fn ($l) => (object) ['l' => $l, 'qtd' => (float) $l->quantity - (float) $l->quantity_returned])->filter(fn ($x) => $x->qtd > 0)->values();
         $peso = fn (object $x): float => $base === 'quantidade' ? $x->qtd : $x->qtd * (float) $x->l->purchase_price;
@@ -55,6 +56,7 @@ final class DespesaNoCusto
         if ($d === null || $d->desfeita_em !== null) {
             throw new DomainException('Esta despesa já foi desfeita.');
         }
+        app(PeriodoDoEstoque::class)->exigirAberto($empresa, DB::table('transactions')->where('id', $d->transaction_id)->value('transaction_date'));
         $partes = json_decode((string) $d->partes, true);
         $this->somar($empresa, DB::table('purchase_lines')->whereIn('id', array_keys($partes))->lockForUpdate()->get()->all(), $partes, -1);
         DB::table('compras_despesas')->where('id', $d->id)->update(['desfeita_em' => now(), 'updated_at' => now()]);
@@ -88,7 +90,7 @@ final class DespesaNoCusto
             $resta = max(0, (float) $l->quantity - (float) $l->quantity_returned - (float) $l->quantity_sold - (float) $l->quantity_adjusted - (float) $l->mfg_quantity_used);
             $medio[$l->variation_id] = ($medio[$l->variation_id] ?? 0) + $resta * $soma;
         }
-        if (class_exists(\Modules\Compras\Services\CustoMedioMovel::class) && app(\Modules\Compras\Services\CustoMedioMovel::class)->ligado()) {
+        if (class_exists(\Modules\Compras\Services\CustoMedioMovel::class) && app(\Modules\Compras\Services\CustoMedioMovel::class)->ligado($empresa)) {
             foreach ($medio as $variacao => $valor) {
                 app(\Modules\Compras\Services\CustoMedioMovel::class)->acrescentarValor($empresa, (int) $variacao, $valor);
             }

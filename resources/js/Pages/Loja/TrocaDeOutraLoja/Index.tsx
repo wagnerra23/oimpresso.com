@@ -1,5 +1,5 @@
-// Loja/TrocaDeOutraLoja — Troca de outra loja (/loja/troca-de-outra-loja). Chave `troca_de_outra_loja` (UC-VLOJ-405 a 407).
-// Acha a venda pelo número do papel e abre a tela de devolução de sempre.
+// Loja/TrocaDeOutraLoja — Troca de outra loja (/loja/troca-de-outra-loja). Chave `troca_de_outra_loja` (UC-VLOJ-405 a 407 e 753).
+// Acha a venda pelo número do papel e abre a tela de devolução de sempre. Quem tem mais de uma loja diz antes em qual está.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
@@ -8,13 +8,16 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Inline, Stack } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
 import { dia, primeiroErro } from '../_shared/texto';
 
 interface Venda { id: number; numero: string; data: string; loja: string }
 
-export default function TrocaDeOutraLoja() {
+export default function TrocaDeOutraLoja({ lojas = [] }: { lojas?: { id: number; nome: string }[] }) {
+  const escolhe = lojas.length > 1;
+  const [loja, setLoja] = useState('');
   const [numero, setNumero] = useState('');
   const [vendas, setVendas] = useState<Venda[]>([]);
   const [erro, setErro] = useState('');
@@ -31,11 +34,20 @@ export default function TrocaDeOutraLoja() {
   return (
     <>
       <Head title="Troca de outra loja" />
-      <PageHeader title="Troca de outra loja" subtitle="A cliente comprou em outra loja da rede e quer trocar aqui. A peça entra no estoque da sua loja." />
+      <PageHeader title="Troca de outra loja" subtitle="A cliente comprou em outra loja da rede e quer trocar aqui. A peça entra no estoque da loja que recebe." />
       <Stack gap={4} align="stretch" className="px-4 py-6 md:px-6">
         <Card>
           <CardContent className="py-4">
             <form onSubmit={(e) => { e.preventDefault(); if (numero.trim() && !ocupado) void achar(); }}>
+              {escolhe && (
+                <Stack gap={1} align="stretch" className="mb-4">
+                  <Label htmlFor="troca-loja">Loja que está recebendo a peça</Label>
+                  <Select value={loja} onValueChange={setLoja}>
+                    <SelectTrigger id="troca-loja" className="max-w-xs"><SelectValue placeholder="Escolha a loja" /></SelectTrigger>
+                    <SelectContent>{lojas.map((l) => <SelectItem key={l.id} value={String(l.id)}>{l.nome}</SelectItem>)}</SelectContent>
+                  </Select>
+                </Stack>
+              )}
               <Stack gap={1} align="stretch">
                 <Label htmlFor="troca-numero">Número da venda, como está no cupom ou na nota</Label>
                 <Inline gap={2} wrap>
@@ -50,6 +62,7 @@ export default function TrocaDeOutraLoja() {
         {vendas.length > 0 && (
           <Card>
             <CardContent className="py-2">
+              {escolhe && !loja && <p className="py-2 text-sm">Escolha acima a loja que está recebendo: a peça entra no estoque dela.</p>}
               <ul className="divide-y divide-border">
                 {vendas.map((v) => (
                   <li key={v.id} className="py-3">
@@ -58,7 +71,8 @@ export default function TrocaDeOutraLoja() {
                         <span className="font-medium">Venda {v.numero}</span>
                         <span className="text-xs text-muted-foreground">{v.loja}, {dia(v.data)}</span>
                       </Stack>
-                      <Button aria-label={`Receber a troca da venda ${v.numero} de ${v.loja}`} onClick={() => router.visit(`/vendas/devolucoes/venda/${v.id}`)}>Receber a troca</Button>
+                      <Button aria-label={`Receber a troca da venda ${v.numero} de ${v.loja}`} disabled={escolhe && !loja}
+                        onClick={() => router.visit(`/vendas/devolucoes/venda/${v.id}${escolhe ? `?loja=${loja}` : ''}`)}>Receber a troca</Button>
                     </Inline>
                   </li>
                 ))}

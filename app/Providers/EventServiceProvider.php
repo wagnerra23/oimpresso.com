@@ -17,6 +17,8 @@ class EventServiceProvider extends ServiceProvider
         // 'App\Events\Event' => [
         //     'App\Listeners\EventListener',
         // ],
+        \Spatie\Backup\Events\BackupHasFailed::class => [\App\Listeners\AvisaFalhaDaCopia::class],
+        \Spatie\Backup\Events\UnhealthyBackupWasFound::class => [\App\Listeners\AvisaFalhaDaCopia::class],
         \App\Events\TransactionPaymentAdded::class => [
             \App\Listeners\AddAccountTransaction::class,
         ],
@@ -29,6 +31,15 @@ class EventServiceProvider extends ServiceProvider
             \App\Listeners\DeleteAccountTransaction::class,
             \App\Listeners\SoltarPixDoCaixa::class,
         ],
+
+        // UC-VLOJ-660: a nota em rascunho acompanha a transferência entre CNPJs (chave `transferencia_com_nota`).
+        \App\Events\StockTransferCreatedOrModified::class => [
+            \App\Listeners\AcompanharNotaDaTransferencia::class,
+        ],
+
+        // Histórico de entradas da empresa.
+        \Illuminate\Auth\Events\Failed::class => [\App\Services\Acesso\HistoricoDeEntradas::class.'@aoFalhar'],
+        \Illuminate\Auth\Events\Lockout::class => [\App\Services\Acesso\HistoricoDeEntradas::class.'@aoTravar'],
 
         // Agendador: anota o que começou e recupera a rotina que perdeu o minuto.
         \Illuminate\Console\Events\ScheduledTaskStarting::class => [RegistroDaAgenda::class.'@iniciou'],

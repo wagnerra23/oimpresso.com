@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Suprimentos;
 
 use App\Http\Controllers\Controller;
+use App\Services\Estoque\Vez;
 use App\Services\Suprimentos\Painel\Assunto;
 use App\Services\Suprimentos\Painel\Catalogo;
 use App\Services\Suprimentos\Painel\Contexto;
@@ -27,7 +28,7 @@ class PainelController extends Controller
 {
     private const NA_TELA = 200;
 
-    public function __construct(private readonly Catalogo $catalogo, private readonly Formulario $formulario) {}
+    public function __construct(private readonly Catalogo $catalogo, private readonly Formulario $formulario, private readonly Vez $vez) {}
 
     public function show(Request $request, string $grupo, ?string $assunto = null): Response|\Inertia\Response
     {
@@ -63,7 +64,7 @@ class PainelController extends Controller
     {
         [$c, , , $a] = $this->abrir($request, $grupo, $assunto, true);
 
-        return $this->fazer(fn () => $a->gravar($c, $this->formulario->ler($c, $a->campos($c), $request->all())));
+        return $this->fazer($c, $a->campos($c), $request, fn (array $d) => $a->gravar($c, $d));
     }
 
     public function agir(Request $request, string $grupo, string $assunto, string $id, string $acao): JsonResponse
@@ -71,7 +72,7 @@ class PainelController extends Controller
         [$c, , , $a] = $this->abrir($request, $grupo, $assunto, true);
         $definicao = $a->acoes($c)[$acao] ?? abort(404);
 
-        return $this->fazer(fn () => $a->agir($c, $id, $acao, $this->formulario->ler($c, $definicao['campos'] ?? [], $request->all())));
+        return $this->fazer($c, $definicao['campos'] ?? [], $request, fn (array $d) => $a->agir($c, $id, $acao, $d));
     }
 
     /** @return array{0: Contexto, 1: array<string, Assunto>, 2: string, 3: Assunto} */
@@ -84,16 +85,29 @@ class PainelController extends Controller
         abort_if($chave === null || ! isset($lista[$chave]), 404);
         abort_if($mudar && ! $usuario->can($lista[$chave]->permissaoDeMudar()), 403);
 
-        return [new Contexto($empresa, $usuario, FiliaisDoUsuario::lista($empresa), mb_substr(trim((string) $request->query('busca', '')), 0, 100)), $lista, $chave, $lista[$chave]];
+        $busca = $request->query('busca');
+
+        return [new Contexto($empresa, $usuario, FiliaisDoUsuario::lista($empresa), is_string($busca) ? mb_substr(trim($busca), 0, 100) : ''), $lista, $chave, $lista[$chave]];
     }
 
-    /** Tudo ou nada; a recusa da regra volta em linguagem de gente. */
-    private function fazer(callable $trabalho): JsonResponse
+    /**
+     * Tudo ou nada; a recusa da regra volta em linguagem de gente. Um de cada vez na empresa: quem confere o que resta (contrato,
+     * orçamento, compra a dividir) só lê depois que o anterior gravou.
+     *
+     * @param array<string, mixed> $campos @param callable(array<string, mixed>): string $trabalho
+     */
+    private function fazer(Contexto $c, array $campos, Request $request, callable $trabalho): JsonResponse
     {
+        $fila = [Vez::suprimentos($c->empresa)];
+        if (! $this->vez->pegar($fila)) {
+            return response()->json(['message' => 'Outra pessoa está gravando agora. Espere um instante e tente de novo.'], 422);
+        }
         try {
-            return response()->json(['mensagem' => DB::transaction($trabalho)]);
+            return response()->json(['mensagem' => DB::transaction(fn () => $trabalho($this->formulario->ler($c, $campos, $request->all())))]);
         } catch (DomainException|InvalidArgumentException|\App\Exceptions\PurchaseSellMismatch $e) {
             return response()->json(['message' => $e->getMessage()], 422);
+        } finally {
+            $this->vez->soltar($fila);
         }
     }
 

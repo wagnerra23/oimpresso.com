@@ -98,7 +98,7 @@ class EscritorioGestaoController extends Controller
     private function montarPlano(int $biz, bool $veOculto): array
     {
         /** @var Subscription|null $ativa */
-        $ativa = Subscription::active_subscription($biz);
+        $ativa = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($biz);
         $detalhes = (array) ($ativa?->package_details ?? []);
 
         $pacotes = Package::active()->orderBy('sort_order')->get()
@@ -211,7 +211,7 @@ class EscritorioGestaoController extends Controller
     /** @return array{usuarios: int, limite: int|null, pacote: string|null} */
     private function limiteDeUsuarios(int $biz): array
     {
-        $detalhes = (array) data_get(Subscription::active_subscription($biz), 'package_details', []);
+        $detalhes = (array) data_get(\Modules\Superadmin\Services\LicencaDaEmpresa::vigente($biz), 'package_details', []);
         $limite = isset($detalhes['user_count']) ? (int) $detalhes['user_count'] : null;
 
         return [

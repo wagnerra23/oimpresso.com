@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Services\Acesso\RegrasDaEmpresa;
 use App\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -12,7 +13,8 @@ use Illuminate\Http\Request;
  * Leitura de valores e cadastros pede a mesma permissão da tela correspondente.
  * Uso: `->middleware('confere.leitura:expense.view,all_expense.access')` (basta uma delas).
  *
- * Só vale com `acesso.conferir_leituras` ligado; antes, `php artisan acesso:conferir` mostra quem muda.
+ * Só vale com a regra `conferir_leituras` ligada pela empresa (Segurança › Regras, que mostra antes quem
+ * muda) ou para todas em `config/acesso.php`.
  */
 final class ConfereLeitura
 {
@@ -26,17 +28,24 @@ final class ConfereLeitura
         'caixa' => ['view_cash_register'],
         'estoque' => ['stock_report.view'],
         'produtos' => ['product.view', 'product.create', 'sell.create', 'direct_sell.access', 'purchase.create'],
+        'contatos' => ['customer.view', 'customer.view_own', 'supplier.view', 'supplier.view_own'],
+        'leads' => ['crm.access_all_leads', 'crm.access_own_leads'],
     ];
 
     public function handle(Request $request, Closure $next, string $leitura): mixed
     {
         $pessoa = $request->user();
-        if (config('acesso.conferir_leituras') && $pessoa instanceof User
-            && ! $pessoa->canAny(self::LEITURAS[$leitura])
-            && ! in_array((int) $pessoa->id, array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
+        if ($pessoa instanceof User && self::vale($pessoa) && ! $pessoa->canAny(self::LEITURAS[$leitura])) {
             abort(403, 'Unauthorized action.');
         }
 
         return $next($request);
+    }
+
+    /** A regra está ligada para esta pessoa? O usuário central do programa de mesa atende todas as empresas e fica de fora. */
+    public static function vale(User $pessoa): bool
+    {
+        return app(RegrasDaEmpresa::class)->vale('conferir_leituras', (int) $pessoa->business_id)
+            && ! in_array((int) $pessoa->id, array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true);
     }
 }

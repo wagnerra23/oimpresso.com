@@ -7,6 +7,7 @@ namespace Modules\Financeiro\Http\Controllers\Api;
 use App\Http\Controllers\Api\App\FinanceiroController;
 use App\Http\Controllers\Api\App\FinanceiroLancamentosController;
 use App\Http\Controllers\Controller;
+use App\Services\Loja\CobrancaDoAtraso;
 use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\User;
 use Carbon\CarbonImmutable;
@@ -24,6 +25,7 @@ use Modules\Financeiro\Services\BaixaManual;
 use Modules\Financeiro\Services\CobrancaAbertaDoTitulo;
 use Modules\Financeiro\Services\EstornoDeBaixa;
 use Modules\Financeiro\Services\MeioDePagarDoTitulo;
+use Modules\Financeiro\Services\RecebimentoComAcrescimo;
 use Modules\Financeiro\Services\Recursos\ContasReservadas;
 use Modules\Financeiro\Services\Recursos\MesFechado;
 use Modules\Financeiro\Services\ValorDoTituloPeloDono;
@@ -295,7 +297,7 @@ class FinanceiroLancamentoAcoesController extends Controller
         }
 
         $trava = app(PagamentoDaVendaPeloFinanceiro::class);
-        $origens = $nome === 'estornar' ? $trava->origensDoTitulo($bizId, $id) : [];
+        $origens = in_array($nome, ['baixar', 'estornar'], true) ? $trava->origensDoTitulo($bizId, $id) : [];
         PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
         DB::beginTransaction();
         try {
@@ -310,7 +312,7 @@ class FinanceiroLancamentoAcoesController extends Controller
                 return $this->erro('em_andamento', 'Esta ação ainda está sendo registrada. Tente de novo.', 409);
             }
             // A venda e as contas dela primeiro, na ordem de quem recebe na venda: um espera o outro, sem impasse.
-            array_map(fn (int $venda) => $trava->travar($bizId, $venda), $origens);
+            array_map(fn (int $venda) => $nome === 'baixar' ? $trava->travarConta($bizId, $venda) : $trava->travar($bizId, $venda), $origens);
             $t = Titulo::withTrashed()->where('business_id', $bizId)->whereKey($id)
                 ->when($this->financeiro->soDaLoja($bizId, 'fin_titulos'), fn ($q, string $so) => $q->whereRaw("({$so})"))->lockForUpdate()->first();
             if ($t === null) {
@@ -427,6 +429,10 @@ class FinanceiroLancamentoAcoesController extends Controller
                 $campos['forma_pagamento'] = 'Forma de pagamento não aceita.';
             }
         }
+        $prazo = app(RecebimentoComAcrescimo::class)->recusaDeNovoPrazo([$t], $d['vencimento'], $user, 'Mudar o vencimento'); // UC-VLOJ-782
+        if ($prazo !== null) {
+            $campos['vencimento'] ??= $prazo;
+        }
         if ($campos !== []) {
             return $this->invalido($campos);
         }
@@ -500,6 +506,30 @@ class FinanceiroLancamentoAcoesController extends Controller
         }
         $aberto = (int) round(((float) $t->valor_aberto) * 100);
         $pago = FinanceiroLancamentosController::centavos($c['valor_pago'] ?? null);
+        // UC-VLOJ-626: com a chave da loja ligada, a parcela vencida paga primeiro a multa e os juros, como no computador. O
+        // `valor_pago` é tudo o que entrou; `$pago`, dali em diante, é só o principal.
+        $regra = app(RecebimentoComAcrescimo::class);
+        $taxas = $regra->taxas($t);
+        $extra = ['multa' => 0, 'juros' => 0, 'dispensado' => 0];
+        $nota = '';
+        if ($taxas !== null && $pago !== null && $pago >= 1) {
+            $dispensar = ! empty($c['dispensar_acrescimo']);
+            if ($dispensar && ! $user->can(RecebimentoComAcrescimo::PERMISSAO_DISPENSAR)) {
+                return $this->erro('sem_permissao', 'Seu usuário não pode dispensar multa e juros.', 403);
+            }
+            try {
+                $extra = $regra->repartir($t, $pago / 100, $pagoEm, $taxas, $dispensar);
+                $daData = $regra->pelaData($t, $extra['principal'], $pagoEm, $taxas);
+            } catch (\DomainException $e) {
+                return $this->invalido(['valor' => $e->getMessage()]);
+            }
+            if ($extra['multa'] + $extra['juros'] > 0 && $extra['principal'] < $aberto && empty($c['vencimento_restante'])) {
+                return $this->invalido(['valor' => 'Parcela vencida. Devido hoje: '.CobrancaDoAtraso::conta($aberto, $extra['multa'], $extra['juros'])
+                    .'. Receba esse valor, ou escolha o vencimento do que vai faltar.']);
+            }
+            $pago = $extra['principal'];
+            $nota = ($extra['dispensado'] > 0 ? ' · multa e juros dispensados: '.CobrancaDoAtraso::conta($extra['dispensado'], 0, 0) : '').($daData === null ? '' : ' · '.$daData);
+        }
         if ($pago === null || $pago < 1 || $pago > $aberto) {
             return $this->invalido(['valor' => 'O valor pago precisa ser maior que zero e até o valor do lançamento.']);
         }
@@ -550,6 +580,9 @@ class FinanceiroLancamentoAcoesController extends Controller
                 'created_by' => $user->id,
                 'updated_by' => $user->id,
             ]);
+            if ($extra['multa'] + $extra['juros'] + $extra['dispensado'] > 0) {
+                RecebimentoComAcrescimo::marcarPagoAte($novo, $t, $pagoEm); // o que falta não paga a multa de novo
+            }
             MesFechado::pagando(fn () => $novo->save());
             $this->historico($novo, $user, "Criado com o restante do lançamento #{$t->id} (pagamento parcial de {$rs($pago)})");
             $this->avisarCobrancaAntiga($novo, $user);
@@ -563,16 +596,19 @@ class FinanceiroLancamentoAcoesController extends Controller
         } else {
             $texto = "{$palavra} em {$br($pagoEm)}";
         }
+        $texto .= $extra['multa'] + $extra['juros'] > 0 ? ". Multa {$rs($extra['multa'])} e juros {$rs($extra['juros'])}" : '';
 
         TituloBaixa::create([
             'business_id' => $bizId,
             'titulo_id' => $t->id,
             'conta_bancaria_id' => $contaId,
             'valor_baixa' => sprintf('%d.%02d', intdiv($pago, 100), $pago % 100),
+            'juros' => $extra['juros'] / 100,
+            'multa' => $extra['multa'] / 100,
             'data_baixa' => $pagoEm,
             'meio_pagamento' => in_array($meio, Titulo::FORMAS_PAGAMENTO, true) ? $meio : 'outro',
             'idempotency_key' => (string) Str::uuid(),
-            'observacoes' => 'Baixa pelo app',
+            'observacoes' => mb_substr('Baixa pelo app'.$nota, 0, 250),
             'created_by' => $user->id,
         ]);
         MesFechado::pagando(fn () => $t->fill(['valor_aberto' => '0.00', 'status' => 'quitado', 'updated_by' => $user->id])->save());
@@ -607,7 +643,11 @@ class FinanceiroLancamentoAcoesController extends Controller
             ->selectRaw("COALESCE(a.name, CONCAT('Conta ', f.id)) as nome")->value('nome');
         $recorrencia = $item['contrato'] !== null && $t->origem === 'recurring' && ctype_digit((string) $item['contrato']) ? (int) $item['contrato'] : null;
 
-        return $item + [
+        // Só com a chave da loja ligada e a parcela vencida: o que propor ao receber (UC-VLOJ-626).
+        $devido = $item['tipo'] === 'receber' && $item['status'] === 'vencido' && ! $item['excluido']
+            ? app(RecebimentoComAcrescimo::class)->hoje($bizId, $id) : null;
+
+        return $item + ($devido === null ? [] : ['acrescimo' => $devido]) + [
             'parte_id' => $t->cliente_id !== null ? (int) $t->cliente_id : null,
             'observacao' => $t->observacoes !== null && $t->observacoes !== '' ? (string) $t->observacoes : null,
             'recorrencia_id' => $recorrencia,

@@ -202,6 +202,16 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Teste:** `tests/Feature/Estoque/ControlesDePlanejamentoTest.php`
 - **Status: 🧪**
 
+## UC-SUPRI-55 · Contrato, orçamento e divisão conferem um pedido de cada vez `[must]`
+- **Aceite:** Dado um contrato, um orçamento ou uma compra a dividir com saldo para um só · Quando duas pessoas usam ao mesmo tempo · Então a segunda espera, lê o que sobrou e é recusada.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-56 · Trocar fornecedor, produto ou preço com o mesmo total pede aprovação de novo `[must]`
+- **Aceite:** Dado um pedido de 500 aprovado · Quando troco o fornecedor, o produto, ou 50 a 10,00 por 25 a 20,00 · Então ele volta a esperar aprovação e a trilha guarda o que era e o que ficou; mudar só a observação não. Apagar no banco a última linha da trilha é acusado.
+- **Teste:** `tests/Feature/Estoque/ControlesDeCompraTest.php`
+- **Status: 🧪**
+
 ## UC-SUPRI-50 · A tela desenha o que o servidor manda e devolve número puro `[must]`
 - **Aceite:** Dado um campo de quantidade, um produto e uma lista fixa · Quando gravo · Então o servidor recebe 21.375 e o número do produto, a pergunta fixa não pode ser editada e a recusa aparece na janela; no celular a linha vira um bloco.
 - **Teste:** `tests/js/suprimentos-painel.test.tsx`

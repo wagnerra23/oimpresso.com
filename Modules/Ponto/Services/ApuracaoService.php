@@ -92,7 +92,7 @@ class ApuracaoService
 
             // Mês fechado não muda (ADR 0413 D1). A batida que chega depois continua gravada, porque
             // a marcação é registro legal; o que não muda é a conta que já foi para a folha.
-            if (FechamentoService::mesFechado((int) $colaborador->business_id, $data)) {
+            if (FechamentoService::mesFechadoParaGravar((int) $colaborador->business_id, $data)) {
                 if (! $apuracao->exists) {
                     $apuracao->business_id = $colaborador->business_id;
                     $apuracao->estado = ApuracaoDia::ESTADO_FECHADO;

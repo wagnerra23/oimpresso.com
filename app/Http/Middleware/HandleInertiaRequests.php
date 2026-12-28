@@ -122,6 +122,9 @@ class HandleInertiaRequests extends Middleware
                 // bloqueadas sem aviso). Agora a msg do store chega ao frontend.
                 'success' => function () use ($session) {
                     $msg = $session->get('status.msg');
+                    if ($session->get('status.aviso') === true) {
+                        return null; // gravou ou conferiu, mas pede atenção: sai em `warning`, não em verde
+                    }
                     if ($msg !== null && (bool) $session->get('status.success')) {
                         return $msg; // UltimatePOS: ['success'=>1,'msg'=>...]
                     }
@@ -136,6 +139,9 @@ class HandleInertiaRequests extends Middleware
                     return $session->get('status.error') ?? $session->get('error');
                 },
                 'info'    => fn () => $session->get('status.info')    ?? $session->get('info'),
+                'warning' => fn () => $session->get('status.aviso') === true ? $session->get('status.msg') : $session->get('warning'),
+                // Muda a cada gravação: a mesma mensagem, dada duas vezes, aparece duas vezes.
+                'id'      => fn () => $session->get('status.id'),
                 // US-WA-074 (ADR 0142): payload de slash command em notas internas.
                 // Shape: {kind: 'success'|'error', badge?, link_url?, error_message?,
                 // command, message_id}. UI renderiza badge ao lado da bubble.
@@ -156,6 +162,9 @@ class HandleInertiaRequests extends Middleware
                 // pede `shell.nfe_cert_status`. Silencioso se módulo NfeBrasil não
                 // instalado (try/catch — não trava render).
                 'nfe_cert_status' => fn () => $user && $businessId ? $this->nfeCertStatus((int) $businessId) : null,
+                // Plano acabando, vencido ou no limite: só para quem administra a empresa.
+                'aviso_do_sistema' => fn () => $user && app(\App\Services\Acesso\RegrasDaPlataforma::class)->vale('pagina_de_situacao') ? app(\App\Services\SituacaoDoSistema::class)->avisoAberto() : null,
+                'aviso_do_plano' => fn () => $user instanceof \App\User && $businessId ? $this->avisoDoPlano($user, (int) $businessId) : null,
                 // US-WA-083: counts reais pros 3 atalhos da Sidebar (Tarefas,
                 // Chat, Atendimento). Antes eram hard-coded mock `{6, 3, 2}` em
                 // Sidebar.tsx — Wagner reportou que o "2" do Atendimento não
@@ -389,6 +398,8 @@ class HandleInertiaRequests extends Middleware
             'direct_sell.view',
             'view_own_sell_only',
             'view_commission_agent_sell',
+            // Quadro interno de débitos das telas do Fiscal: só a plataforma vê.
+            'superadmin',
         ];
 
         $can = [];
@@ -435,12 +446,18 @@ class HandleInertiaRequests extends Middleware
                 $empresas = \App\Business::where('id', $businessId)->get(['id', 'name'])
                     ->map(fn ($b) => ['business_id' => (int) $b->id, 'nome' => (string) $b->name, 'ativa' => true])->all();
             }
+            // Outros logins da mesma pessoa, na empresa que liberou a troca (regra `varias_empresas`).
+            foreach ($user instanceof \App\User ? app(\App\Services\Acesso\MinhasEmpresas::class)->outras($user) : [] as $e) {
+                if (! in_array($e['business_id'], array_column($empresas, 'business_id'), true)) {
+                    $empresas[] = ['business_id' => $e['business_id'], 'nome' => $e['empresa'], 'ativa' => false, 'troca' => '/minhas-empresas/'.$e['business_id'].'/entrar'];
+                }
+            }
             $businesses = array_map(fn (array $e) => [
                 'id'       => $e['business_id'],
                 'nome'     => $e['nome'],
                 'iniciais' => $this->iniciais($e['nome']),
                 'ativa'    => $e['ativa'],
-                'trocaUrl' => $e['ativa'] ? null : '/profissional/empresas/'.$e['business_id'].'/entrar',
+                'trocaUrl' => $e['ativa'] ? null : ($e['troca'] ?? '/profissional/empresas/'.$e['business_id'].'/entrar'),
             ], $empresas);
         }
 
@@ -505,6 +522,17 @@ class HandleInertiaRequests extends Middleware
             // Módulo desinstalado / migration ausente / cert corrompido — render
             // do shell continua sem badge.
             return null;
+        }
+    }
+
+    /** @return array{tom: string, titulo: string, detalhe: string}|null */
+    private function avisoDoPlano(\App\User $user, int $businessId): ?array
+    {
+        try {
+            return $user->hasRole('Admin#'.$businessId) && app(\App\Services\Acesso\RegrasDaEmpresa::class)->vale('avisar_plano', $businessId)
+                ? app(\App\Contracts\Acesso\PlanoDaEmpresa::class)->aviso($businessId) : null;
+        } catch (\Throwable) {
+            return null; // o aviso nunca impede a tela de abrir
         }
     }
 

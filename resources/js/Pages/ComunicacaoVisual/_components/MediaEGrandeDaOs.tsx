@@ -36,8 +36,10 @@ const PROVA: Record<string, [string, 'success' | 'warning' | 'danger']> = { ok: 
 
 /** O que quem produz e entrega precisa respeitar deste cliente. */
 export function CombinadoDaOs({ m }: { m: Mudancas }) {
-  const c = m.combinado;
-  if (!c || (!c.entregar_a && !c.entregar_endereco && !c.pedido_cliente && c.padroes.length === 0 && !c.multa)) return null;
+  const c = m.combinado ?? { entregar_a: null, entregar_endereco: null, pedido_cliente: null, padroes: [], multa: null };
+  const parcelas = c.parcelas ?? [];
+  const doCliente = m.por_conta_cliente ?? [];
+  if (!c.entregar_a && !c.entregar_endereco && !c.pedido_cliente && c.padroes.length === 0 && !c.multa && parcelas.length === 0 && doCliente.length === 0) return null;
   return (
     <Cartao contrato="combinado-da-os" icone={<Handshake className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Combinado com o cliente">
       {c.multa && (
@@ -47,6 +49,13 @@ export function CombinadoDaOs({ m }: { m: Mudancas }) {
       )}
       {(c.entregar_a || c.entregar_endereco) && <p className="text-sm"><span className="text-muted-foreground">Entregar a </span>{[c.entregar_a, c.entregar_endereco].filter(Boolean).join(', ')}</p>}
       {c.pedido_cliente && <p className="text-sm"><span className="text-muted-foreground">Pedido de compra do cliente </span>{c.pedido_cliente}</p>}
+      {parcelas.length > 0 && <p className="text-sm"><span className="text-muted-foreground">Saldo combinado em </span>{parcelas.length === 1 ? `1 vez, ${parcelas[0]} dias` : `${parcelas.length} vezes, ${parcelas.slice(0, -1).join(', ')} e ${parcelas[parcelas.length - 1]} dias`} depois da venda</p>}
+      {doCliente.length > 0 && (
+        <Stack gap={1} data-contract="por-conta-do-cliente">
+          <p className="text-sm text-muted-foreground">Fica por conta do cliente</p>
+          <ul className="list-disc pl-5 text-sm">{doCliente.map((x, i) => <li key={i}>{x}</li>)}</ul>
+        </Stack>
+      )}
       {c.padroes.length > 0 && (
         <ul className="divide-y divide-border">
           {c.padroes.map((p) => (
@@ -115,7 +124,7 @@ export function Laudos({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
   );
 }
 
-export function DadosVariaveis({ m, podeMudar, ocupado, agir, enviar }: Bloco) {
+export function DadosVariaveis({ m, podeMudar, podeFechar = podeMudar, ocupado, agir, enviar }: Bloco & { /** Refazer o que falhou vale também depois da entrega. */ podeFechar?: boolean }) {
   const [aberta, setAberta] = useState<{ id: number; modo: 'lista' | 'falhou'; texto: string } | null>(null);
   const pecas = m.dados_variaveis ?? [];
   if (pecas.length === 0) return null;
@@ -139,7 +148,7 @@ export function DadosVariaveis({ m, podeMudar, ocupado, agir, enviar }: Bloco) {
               {p.falhou.length > 0 && (
                 <Inline wrap gap={2}>
                   <span className="flex-1 text-muted-foreground">{p.falhou.slice(0, 30).map((f) => `${f.linha}. ${f.valor}`).join(' · ')}{p.falhou.length > 30 && ` e mais ${p.falhou.length - 30}`}</span>
-                  {podeMudar && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/pecas/${p.id}/dados-variaveis/marcar`, { linhas: p.falhou.map((f) => f.linha), situacao: 'reimpresso' }))}>Já reimprimi</Button>}
+                  {podeFechar && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/pecas/${p.id}/dados-variaveis/marcar`, { linhas: p.falhou.map((f) => f.linha), situacao: 'reimpresso' }))}>Já reimprimi</Button>}
                 </Inline>
               )}
               {aberta?.id === p.id && (

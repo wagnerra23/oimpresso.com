@@ -68,7 +68,7 @@ final class SobrasDaOrdem extends Assunto
 
     public function gravar(Contexto $c, array $d): string
     {
-        $o = DB::table('transactions')->where('business_id', $c->empresa)->where('type', 'production_purchase')->where('status', 'received')->where('id', $d['ordem'])->lockForUpdate()->first(['id', 'ref_no', 'location_id', 'final_total']);
+        $o = DB::table('transactions')->where('business_id', $c->empresa)->where('type', 'production_purchase')->where('status', 'received')->where('id', $d['ordem'])->lockForUpdate()->first(['id', 'ref_no', 'location_id', 'final_total', 'transaction_date']);
         $lote = $o === null ? null : DB::table('purchase_lines')->where('transaction_id', $o->id)->lockForUpdate()->first();
         if ($o === null || $lote === null || ! $c->podeFilial((int) $o->location_id)) {
             $this->recusar('Escolha uma ordem finalizada.');
@@ -77,6 +77,9 @@ final class SobrasDaOrdem extends Assunto
             $this->recusar('A sobra precisa ser outro produto, não o principal da ordem.');
         }
         $valor = round($d['quantidade'] * $d['valor'], 4);
+        if ($valor > 0) {
+            app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->exigirAberto($c->empresa, $o->transaction_date); // muda o custo da ordem
+        }
         if ($valor > 0 && $lote->quantity_sold + $lote->quantity_adjusted + $lote->mfg_quantity_used > 0) {
             $this->recusar('Parte desta ordem já saiu do estoque: o custo dela não muda mais. Guarde a sobra com valor zero.');
         }

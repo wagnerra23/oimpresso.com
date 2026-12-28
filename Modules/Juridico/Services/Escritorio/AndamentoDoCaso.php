@@ -17,7 +17,7 @@ use Modules\Juridico\Services\RegistroDeAcesso;
 /** Andamentos em ordem, etapa do caso, próximo passo, compromissos e a mensagem pronta para o cliente. */
 final class AndamentoDoCaso
 {
-    public function __construct(private readonly RegistroDeAcesso $registro, private readonly FuncoesDaEmpresa $funcoes, private readonly EquipeDoEscritorio $equipe, private readonly CalculadoraDePrazo $calc) {}
+    public function __construct(private readonly RegistroDeAcesso $registro, private readonly FuncoesDaEmpresa $funcoes, private readonly EquipeDoEscritorio $equipe, private readonly CalculadoraDePrazo $calc, private readonly PrazosDoEscritorio $prazos) {}
 
     /** Devolve null quando o mesmo andamento já está no caso. */
     public function lancar(Caso $c, Carbon $quando, string $texto, string $origem = 'manual', ?string $paraCliente = null, ?int $processoId = null, ?int $autorId = null, ?string $chave = null): ?int
@@ -66,8 +66,9 @@ final class AndamentoDoCaso
             $n = 0;
             if ($this->funcoes->ligada((int) $c->business_id, 'juridico', 'proximo_passo')) {
                 $resp = $this->equipe->hoje((int) $c->business_id, $this->equipe->responsavel($c), null, (int) $c->contact_id);
+                $feriados = $this->prazos->feriados((int) $c->business_id, null);
                 foreach (DB::table('jr_passos')->where('business_id', (int) $c->business_id)->where('etapa', $etapa)->whereIn('area', ['', (string) $c->area])->orderBy('id')->get() as $p) {
-                    $dia = $this->calc->vencimento(now()->toImmutable(), max(1, (int) $p->dias), 'uteis');
+                    $dia = $this->calc->vencimento(now()->toImmutable(), max(1, (int) $p->dias), 'expediente', $feriados);
                     $n += DB::table('jr_compromissos')->insertOrIgnore(['business_id' => (int) $c->business_id, 'caso_id' => $c->id, 'tipo' => 'tarefa', 'titulo' => $p->titulo, 'inicio' => $dia->setTime(9, 0), 'responsavel_id' => $resp, 'chave' => 'passo:'.$c->id.':'.$p->id,
                         'created_by' => $quem !== null ? (int) $quem->getAuthIdentifier() : null, 'created_at' => now(), 'updated_at' => now()]);
                 }

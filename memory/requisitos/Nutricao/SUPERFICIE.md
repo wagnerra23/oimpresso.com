@@ -91,6 +91,7 @@ module: Nutricao
 
 ## Demais arquivos (manifestos, docs, assets e misc)
 
+- [nutricao.php](../../../Modules/Nutricao/Resources/lang/en/nutricao.php)
 - [nutricao.php](../../../Modules/Nutricao/Resources/lang/pt-BR/nutricao.php)
 - [composer.json](../../../Modules/Nutricao/composer.json)
 - [module.json](../../../Modules/Nutricao/module.json)

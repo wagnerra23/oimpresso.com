@@ -5,7 +5,7 @@ irmaos: AndamentoPublico.charter.md (lei) · AndamentoPublico.tsx (código)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 por_que: o cliente liga para saber do pedido, e a gráfica para de produzir para responder.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na máquina de desenvolvimento, o veredito vem do CI do PR."
 ---
 
@@ -16,6 +16,7 @@ last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na
 | UC | Caso | Prioridade | Teste | Status |
 |---|---|---|---|---|
 | UC-CVAND-01 | O cliente acompanha sem ligar | must `[LGPD] | `CombinadoMediaEGrandeContratoTest` | 🧪 |
+| UC-CVAND-03 | Entrega em partes: quantas já saíram | must `[LGPD]` | `CombinadoMediaEGrandeContratoTest` · `tests/js/cv-media-e-grande.test.tsx` | 🧪 |
 | UC-CVAND-02 | Link que não vale mais | must `[T0] | `CombinadoMediaEGrandeContratoTest` | 🧪 |
 
 ## UC-CVAND-01 · O cliente acompanha sem ligar · `must` `[LGPD]`
@@ -32,3 +33,9 @@ Teste: `CombinadoMediaEGrandeContratoTest`.
 
 Status: 🧪
 
+## UC-CVAND-03 · Entrega em partes: quantas já saíram · `must` `[LGPD]`
+
+**Dado** uma OS com parte das peças entregue **Quando** o cliente abre o link **Então** cada peça diz quantas saíram ("30 de 50 entregues"), sem dizer quem recebeu.
+Teste: `CombinadoMediaEGrandeContratoTest` · `tests/js/cv-media-e-grande.test.tsx`.
+
+Status: 🧪

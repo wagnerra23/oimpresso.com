@@ -53,6 +53,14 @@ describe('UC-PRO-07 · o "voltar" leva à Conversa, não ao Painel', () => {
     expect(visit).toHaveBeenCalledWith(CONVERSA);
   });
 
+  it('"Ativar Jana Pro" avisa que nada foi ativado nem cobrado, e não mostra "ativo"', () => {
+    expect(screen.getByRole('status').textContent).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: /ativar jana pro/i }));
+    expect(screen.getByRole('status').textContent).toMatch(/nada foi cobrado nem ativado/i);
+    expect(screen.queryByText(/jana pro ativo/i)).toBeNull();
+    expect(visit).not.toHaveBeenCalled();
+  });
+
   // Controle negativo — sem ele os 3 acima passariam com um handler que navega sempre.
   it('tecla qualquer NÃO navega (só Esc sai da tela)', () => {
     fireEvent.keyDown(document, { key: 'a' });

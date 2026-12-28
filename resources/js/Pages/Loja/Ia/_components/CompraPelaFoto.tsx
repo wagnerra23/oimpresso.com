@@ -98,8 +98,8 @@ export default function CompraPelaFoto({ lojas, fornecedores }: Props) {
                       onEscolher={(p) => mudar(n, { peca: p && { variation_id: p.variation_id, nome: p.nome } })} />
                   </Stack>
                   <Inline gap={2} align="end">
-                    <Stack gap={1} align="stretch"><Label>Peças</Label><NumericInputPtBR aria-label={`Quantidade da linha ${n + 1}`} className="w-24" precision={0} value={i.quantidade ?? 0} onChange={(v) => mudar(n, { quantidade: v })} /></Stack>
-                    <Stack gap={1} align="stretch"><Label>Custo (R$)</Label><NumericInputPtBR aria-label={`Custo da linha ${n + 1}`} className="w-28" precision={2} value={i.custo ?? 0} onChange={(v) => mudar(n, { custo: v })} /></Stack>
+                    <Stack gap={1} align="stretch"><Label>Peças</Label><NumericInputPtBR aria-label={`Quantidade da linha ${n + 1}`} className="w-24!" precision={0} value={i.quantidade ?? 0} onChange={(v) => mudar(n, { quantidade: v })} /></Stack>
+                    <Stack gap={1} align="stretch"><Label>Custo (R$)</Label><NumericInputPtBR aria-label={`Custo da linha ${n + 1}`} className="w-28!" precision={2} value={i.custo ?? 0} onChange={(v) => mudar(n, { custo: v })} /></Stack>
                     <Button type="button" size="sm" variant="ghost" aria-label={`Tirar a linha ${n + 1}`} onClick={() => setLida({ ...lida, itens: lida.itens.filter((_, j) => j !== n) })}><Trash2 className="h-4 w-4" aria-hidden="true" /></Button>
                   </Inline>
                 </Grid>

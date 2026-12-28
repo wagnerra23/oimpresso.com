@@ -319,7 +319,7 @@ export default function ServiceOrderItemFormSheet({
                 </Label>
                 <NumericInputPtBR
                   id="item-quantidade"
-                  precision={3}
+                  precision={Number.isInteger(quantidade) ? 0 : 3}
                   value={quantidade}
                   onChange={setQuantidade}
                   required

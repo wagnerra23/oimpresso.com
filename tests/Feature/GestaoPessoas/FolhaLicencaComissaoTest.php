@@ -95,12 +95,15 @@ it('UC-GPES-01: com a regra ligada, gravar a folha do mês duas vezes deixa uma 
     $segunda->assertSessionHas('status.success', false);
 });
 
-it('UC-GPES-02: a folha conta só licença aprovada, e da que atravessa o mês só os dias do mês', function () {
+it('UC-GPES-02: com a regra ligada, a folha conta só licença aprovada, e da que atravessa o mês só os dias do mês; desligada, conta como antes', function () {
     $tipo = gpessoasTipo($this->t->id);
     gpessoasLicenca($this->t->id, $this->pessoa->id, $tipo, '2026-11-03', '2026-11-04');
     gpessoasLicenca($this->t->id, $this->pessoa->id, $tipo, '2026-11-10', '2026-11-16', 'cancelled');
     gpessoasLicenca($this->t->id, $this->pessoa->id, $tipo, '2026-11-28', '2026-12-05');
     $dias = fn (string $de, string $ate) => app(EssentialsUtil::class)->getTotalLeavesForGivenDateOfAnEmployee($this->t->id, $this->pessoa->id, $de, $ate);
+    // Desligada: todo pedido que cabe inteiro no mês, mesmo cancelado; o que atravessa não conta.
+    expect((int) $dias('2026-11-01', '2026-11-30'))->toBe(9)->and((int) $dias('2026-12-01', '2026-12-31'))->toBe(0);
+    gpessoasConfig($this->t->id, ['folha_licenca_aprovada' => 1]);
     expect($dias('2026-11-01', '2026-11-30'))->toBe(5)->and($dias('2026-12-01', '2026-12-31'))->toBe(5);
 });
 
@@ -205,13 +208,15 @@ it('UC-GPES-09: salvar as configurações de Pessoas não apaga o que outra tela
 
 // ---- meta e comissão ----------------------------------------------------------------------------
 
-it('UC-GPES-10: a venda do último dia do mês conta para a meta, e a devolução sai quando a empresa escolhe', function () {
+it('UC-GPES-10: a venda do último dia do mês conta para a meta, e a devolução sai, só quando a empresa escolhe', function () {
     $v = gpessoasVenda($this->t->id, $this->pessoa->id, 1000, '2026-11-30 15:00:00');
     gpessoasVenda($this->t->id, null, 400, '2026-11-30 17:00:00', ['type' => 'sell_return', 'return_parent_id' => $v]);
     gpessoasVenda($this->t->id, $this->pessoa->id, 50, '2026-12-01 00:00:00');
     $meta = fn () => (float) app(TransactionUtil::class)->getUserTotalSales($this->t->id, $this->pessoa->id, '2026-11-01', Carbon::parse('2026-11-01')->lastOfMonth())['total_sales'];
+    expect($meta())->toBe(0.0); // desligada: a venda feita durante o último dia fica de fora, como antes
+    app(RegrasDeComissao::class)->salvar($this->t->id, ['meta_ultimo_dia' => true]);
     expect($meta())->toBe(1000.0);
-    app(RegrasDeComissao::class)->salvar($this->t->id, ['meta_sem_devolucao' => true]);
+    app(RegrasDeComissao::class)->salvar($this->t->id, ['meta_ultimo_dia' => true, 'meta_sem_devolucao' => true]);
     expect($meta())->toBe(600.0);
 });
 
@@ -238,7 +243,7 @@ it('UC-GPES-12: a tela simula a regra antes de ligar, e só quem configura a emp
         ->get('/reports/sales-representative-total-commission?' . http_build_query($q + ['start_date' => $h, 'end_date' => $h, 'commission_agent' => $this->pessoa->id]))->json('total_commission');
     expect($ver())->toBe(100.0)->and($ver(['simular' => 'sem_desconto']))->toBe(80.0)->and($ver())->toBe(100.0);
 
-    $regras = ['sem_desconto' => true, 'divide' => false, 'meta_sem_devolucao' => false];
+    $regras = ['sem_desconto' => true, 'divide' => false, 'meta_sem_devolucao' => false, 'meta_ultimo_dia' => false];
     $this->post('/reports/sales-representative-regras', $regras)->assertSessionHasNoErrors();
     expect($ver())->toBe(80.0);
     $vizinha = $this->seededSupportClientTenant();

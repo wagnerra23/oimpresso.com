@@ -591,6 +591,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             forma: escolha.opcao === 'parcela' ? escolha.forma : null,
             vencimento: escolha.opcao === 'parcela' ? escolha.vencimento : null,
             autorizacao: escolha.opcao === 'estorno' ? escolha.autorizacao.trim() : null,
+            metodo: escolha.opcao === 'devolver' ? escolha.metodo : null,
             parcela_titulo_id: escolha.opcao === 'abater' ? escolha.parcela : null,
           }
         : null,
@@ -669,7 +670,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
               </Stack>
               <Stack gap={0}>
                 <span className={rotulo}>Entra no estoque de</span>
-                <strong className="break-words">{venda.local ?? '—'}</strong>
+                <strong className="break-words">{(recebeAqui !== null && locais.find((l) => l.id === recebeAqui)?.nome) || (venda.local ?? '—')}</strong>
+                {recebeAqui !== null && venda.local && <span className="text-xs text-muted-foreground">A venda foi feita em {venda.local}</span>}
                 <span className="text-xs text-muted-foreground">Depois segue para o depósito de cada item</span>
               </Stack>
             </Grid>
@@ -1322,7 +1324,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             )}
             {valido && temValor && !escolhaCompleta(escolha) && (
               <span className="text-xs text-destructive" data-contract="escolha-incompleta">
-                {escolha.opcao === 'estorno' ? 'Informe a autorização do estorno.' : escolha.opcao === 'parcela' ? 'Informe o vencimento e a forma da parcela.' : 'Escolha o que fazer com o valor.'}
+                {escolha.opcao === 'estorno' ? 'Informe a autorização do estorno.' : escolha.opcao === 'devolver' ? 'Escolha como o dinheiro volta.' : escolha.opcao === 'parcela' ? 'Informe o vencimento e a forma da parcela.' : 'Escolha o que fazer com o valor.'}
               </span>
             )}
           </Stack>

@@ -1,4 +1,4 @@
-// Como a empresa conta a comissão. As três regras nascem desligadas; ao mudar uma chave, a tela mostra
+// Como a empresa conta a comissão. As regras nascem desligadas; ao mudar uma chave, a tela mostra
 // quanto a comissão do vendedor escolhido mudaria no período, antes de salvar.
 import { useEffect, useState } from 'react';
 import { router } from '@inertiajs/react';
@@ -8,12 +8,13 @@ import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
 import { Inline, Stack } from '@/Components/layout';
 
-export type Regras = { sem_desconto: boolean; divide: boolean; meta_sem_devolucao: boolean };
+export type Regras = { sem_desconto: boolean; divide: boolean; meta_sem_devolucao: boolean; meta_ultimo_dia: boolean };
 
 const TEXTOS: Record<keyof Regras, { rotulo: string; ajuda: string }> = {
   sem_desconto: { rotulo: 'Tirar o desconto geral da venda', ajuda: 'A comissão passa a ser sobre o que sobrou depois do desconto dado no fim da venda.' },
   divide: { rotulo: 'Pagar a comissão dividida para cada pessoa', ajuda: 'Nas vendas com divisão, cada um recebe a parte dele. Desligado, tudo conta para o vendedor da venda.' },
   meta_sem_devolucao: { rotulo: 'Tirar a devolução da meta de venda', ajuda: 'O que o cliente devolveu deixa de contar para a faixa da meta, na folha.' },
+  meta_ultimo_dia: { rotulo: 'Contar o último dia inteiro na meta', ajuda: 'A venda feita durante o último dia do mês entra na meta da folha. Desligado, ela fica de fora.' },
 };
 const CHAVES = Object.keys(TEXTOS) as (keyof Regras)[];
 

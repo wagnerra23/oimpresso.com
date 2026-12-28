@@ -9,11 +9,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FieldError } from '@/Components/ui/field-state';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { relogioDaEmpresa } from '@/Lib/datetime-br';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import EscolhaPaciente from '../../_components/EscolhaPaciente';
 import { ROTULO_STATUS, podeDesmarcar, proximosStatus, type Atendimento } from './semana';
 
-const hora = (iso: string) => new Date(iso).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const hora = (iso: string) => relogioDaEmpresa(iso).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const ACAO: Partial<Record<Atendimento['status'], string>> = {
   confirmado: 'Confirmar', chegou: 'Chegou', em_atendimento: 'Iniciar atendimento', faltou: 'Marcar falta', realizado: 'Concluir sessão',
 };

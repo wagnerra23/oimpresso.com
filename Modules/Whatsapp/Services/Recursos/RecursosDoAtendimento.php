@@ -26,6 +26,7 @@ final class RecursosDoAtendimento
         'respostas_automaticas' => 'O menu responde sozinho, nos canais em que você o ativou (no WhatsApp antigo ele já responde)',
         'pesquisa' => 'Pesquisa de satisfação sai sozinha ao resolver a conversa (no WhatsApp antigo ela já sai)',
         'reabrir_conversa' => 'Cliente que volta a escrever reabre a conversa, e a de quem saiu da empresa volta para a fila',
+        'so_quem_tem_canal' => 'Conversa só passa para quem tem acesso ao canal dela',
         'fora_do_horario' => 'Fora do expediente, o cliente recebe quando será atendido',
         'encerrar_parada' => 'Conversa sem resposta do cliente é encerrada sozinha, com aviso antes',
         'aviso_do_chamado' => 'O cliente do WhatsApp é avisado quando o chamado dele termina',

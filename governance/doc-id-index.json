@@ -516,6 +516,7 @@
     "0507-forja-vira-chamados-um-caminho-so-emenda-0495": "memory/decisions/0507-forja-vira-chamados-um-caminho-so-emenda-0495.md",
     "0508-governance-so-da-plataforma": "memory/decisions/0508-governance-so-da-plataforma.md",
     "0509-chamados-equipe-manutencao-tres-assuntos-emenda-0507": "memory/decisions/0509-chamados-equipe-manutencao-tres-assuntos-emenda-0507.md",
+    "0510-mdfe-cte-em-dev-master-fixado-emenda-0444": "memory/decisions/0510-mdfe-cte-em-dev-master-fixado-emenda-0444.md",
     "2026-04-18-session-01": "memory/sessions/2026-04-18-session-01.md",
     "2026-04-18-session-02": "memory/sessions/2026-04-18-session-02.md",
     "2026-04-19-session-03": "memory/sessions/2026-04-19-session-03.md",
@@ -2244,6 +2245,7 @@
     "requisitos-clinica-briefing": "memory/requisitos/Clinica/BRIEFING.md",
     "requisitos-clinica-spec": "memory/requisitos/Clinica/SPEC.md",
     "requisitos-cms": "memory/requisitos/Cms.md",
+    "requisitos-cms-adr-tech-0001-site-unico-sem-escopo-por-empresa": "memory/requisitos/Cms/adr/tech/0001-site-unico-sem-escopo-por-empresa.md",
     "requisitos-cms-briefing": "memory/requisitos/Cms/BRIEFING.md",
     "requisitos-cms-login-spec-2026-04-26": "memory/requisitos/Cms/login-spec-2026-04-26.md",
     "requisitos-cms-page-charter": "memory/requisitos/Cms/Page.charter.md",
@@ -3234,6 +3236,7 @@
     "requisitos-user-briefing": "memory/requisitos/User/BRIEFING.md",
     "requisitos-user-funcoes-parity": "memory/requisitos/User/funcoes-parity.md",
     "requisitos-user-perfil-parity": "memory/requisitos/User/perfil-parity.md",
+    "requisitos-user-spec": "memory/requisitos/User/SPEC.md",
     "requisitos-vestuario-briefing": "memory/requisitos/Vestuario/BRIEFING.md",
     "requisitos-vestuario-capterra-ficha": "memory/requisitos/Vestuario/CAPTERRA-FICHA.md",
     "requisitos-vestuario-changelog": "memory/requisitos/Vestuario/CHANGELOG.md",
@@ -4946,14 +4949,14 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4940,
-    "resolved": 3309,
+    "total": 4943,
+    "resolved": 3312,
     "unstamped": 1631,
     "collisions": 0,
     "by_source": {
       "unstamped": 1631,
-      "stamped": 1323,
-      "derived-adr": 514,
+      "stamped": 1325,
+      "derived-adr": 515,
       "derived-handoffs": 645,
       "derived-sessions": 827
     }

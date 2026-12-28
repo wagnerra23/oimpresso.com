@@ -153,6 +153,20 @@ last_run: "2026-12-23"
 
 ---
 
+## UC-BKP-14 · Voltar só uma empresa ao que era na cópia (Tier 0)
+
+- **Aceite:** Dado a cópia restaurada num banco separado · Quando rodo `empresa:voltar 98 --conexao=ensaio` · Então
+  vejo por tabela o que sumiu, mudou e nasceu depois, e nada é gravado · E com `--gravar` volta o que sumiu, com
+  `--exato` também o que mudou · E nenhuma outra empresa muda, e fica na auditoria.
+- **Status: 🧪** `tests/Feature/Users/PlataformaDeOperacaoTest.php`
+
+## UC-BKP-15 · Cópia para teste sem dado pessoal
+
+- **Aceite:** Dado a cópia restaurada num banco separado · Quando rodo `copia:sem-dado-pessoal` · Então nome, documento,
+  contato e texto livre viram dado inventado, e credencial, conversa e registro somem · E documento, telefone ou e-mail
+  que sobrar reprova a cópia, com a coluna · E o banco em uso é recusado.
+- **Status: 🧪** `tests/Feature/Users/PlataformaDeOperacaoTest.php`
+
 ## Rastreabilidade
 
 | UC | Defendido por | Onda |

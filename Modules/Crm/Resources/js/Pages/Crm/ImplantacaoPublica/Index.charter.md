@@ -2,7 +2,7 @@
 id: modules-crm-pages-crm-implantacaopublica-index-charter
 page: /implantacao/{token}
 component: Modules/Crm/Resources/js/Pages/Crm/ImplantacaoPublica/Index.tsx
-related_prototype: n/a (herda PT-03 Detalhe; página pública fora do casco, como ComunicacaoVisual/AceitePublico)
+related_prototype: n/a (tela pública fora do casco; segue o padrão de ComunicacaoVisual/AceitePublico)
 owner: wagner
 status: draft
 last_validated: "2026-12-24"

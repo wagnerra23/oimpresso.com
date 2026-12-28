@@ -255,6 +255,7 @@ class PedidosDaLojaController extends ConsignacaoController
         $biz = $this->empresa($request);
         $this->exigir($permissao);
         $this->remessaVisivel($biz, $remessa);
+        abort_if(DB::table('loja_pedidos')->where('business_id', $biz)->where('remessa_id', $remessa)->where('origem', PedidosDaLoja::DO_TERMINAL)->exists(), 404);
 
         return $this->responder(fn () => (array) ($acao($biz) ?? []) + ['ok' => true]);
     }
@@ -280,7 +281,8 @@ class PedidosDaLojaController extends ConsignacaoController
 
     private function pedidosDaEmpresa(int $biz): Builder
     {
-        return $this->base($biz)->join('loja_pedidos as p', 'p.remessa_id', '=', 'r.id')
+        // O pedido do terminal tem conferência e Pix próprios: só se mexe nele na tela Autoatendimento.
+        return $this->base($biz)->join('loja_pedidos as p', fn ($j) => $j->on('p.remessa_id', '=', 'r.id')->where('p.origem', '<>', PedidosDaLoja::DO_TERMINAL))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'r.contact_id')->where('c.business_id', $biz));
     }
 

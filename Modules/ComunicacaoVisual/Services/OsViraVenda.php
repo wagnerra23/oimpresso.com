@@ -75,6 +75,25 @@ final class OsViraVenda
     }
 
     /**
+     * Esta OS pode virar venda? A da loja de uma campanha em rede (G14) pede também a chave "faturar_por_loja", que espera a
+     * regra do contador: cada loja tem CNPJ e cobrança dela, e ligar a venda da OS não pode cobrar por loja sozinha.
+     */
+    public static function ligadoNaOs(int $businessId, int $osId): bool
+    {
+        return self::ligado($businessId) && (app(RecursosDaGrafica::class)->ligado($businessId, 'faturar_por_loja') || ! self::deCampanha($businessId, $osId));
+    }
+
+    private static function deCampanha(int $businessId, int $osId): bool
+    {
+        return DB::table('comvis_campanha_lojas')->where('business_id', $businessId)->where('os_id', $osId)->exists();
+    }
+
+    private static function exigirPorLoja(int $businessId, int $osId): void
+    {
+        self::ligadoNaOs($businessId, $osId) || throw new \DomainException('A cobrança por loja da campanha está desligada nesta empresa.');
+    }
+
+    /**
      * @return array{0: int, 1: bool} id da venda e se ela foi criada agora
      *
      * @throws \DomainException motivo de não faturar (flag desligada, OS não concluída, cadastro faltando, total não bate)
@@ -90,6 +109,7 @@ final class OsViraVenda
             if ($os->transaction_id !== null) {
                 return [(int) $os->transaction_id, false];
             }
+            self::exigirPorLoja($businessId, $osId);
             if (! in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
                 throw new \DomainException(NumeroDaOs::com($os->numero)." ainda não está concluída.");
             }
@@ -160,6 +180,7 @@ final class OsViraVenda
             if ($ja !== null) {
                 return [(int) $ja->transaction_id, (float) $ja->valor, false];
             }
+            self::exigirPorLoja($businessId, (int) $os->id);
             if ($os->transaction_id !== null || $os->orcamento_id === null || $os->status_etapa === 'cancelada') {
                 throw new \DomainException("A ".NumeroDaOs::com($os->numero)." já foi faturada, foi cancelada ou não tem orçamento.");
             }
@@ -190,6 +211,20 @@ final class OsViraVenda
 
             return [(int) $venda->id, $valor, true];
         });
+    }
+
+    /**
+     * A OS foi entregue com a função já ligada e a venda não nasceu (cadastro faltando, total que não bate). A ficha avisa
+     * e deixa tentar de novo. A entregue antes de ligar não entra: a venda dela pode ter sido lançada à mão.
+     */
+    public function faltouNascer(int $businessId, Os $os): bool
+    {
+        if ($os->status_etapa !== 'concluida' || $os->transaction_id !== null || $os->orcamento_id === null || $os->data_conclusao === null || ! self::ligadoNaOs($businessId, (int) $os->id)) {
+            return false;
+        }
+        $desde = DB::table('comvis_recursos')->where('business_id', $businessId)->where('recurso', 'faturar_os')->where('ligado', true)->value('updated_at');
+
+        return $desde !== null && \Illuminate\Support\Carbon::parse($os->data_conclusao)->gte(\Illuminate\Support\Carbon::parse($desde)->startOfDay());
     }
 
     /**

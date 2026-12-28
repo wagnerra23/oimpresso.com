@@ -19,7 +19,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import ReceberPix from './_components/ReceberPix';
 import FilaSemInternet from './_components/FilaSemInternet';
-import { chaveDaFila, guardarPecas, guardarVenda, impedimento, novoUuid, temInternet } from './_components/semInternet';
+import { chaveDaFila, chaveDoEnvio, guardarPecas, guardarVenda, impedimento, novoUuid, temInternet, type Envio } from './_components/semInternet';
 import { useAuth, useBusiness } from '@/Hooks/usePageProps';
 import { AlertTriangle, CreditCard, FileText, Loader2, Package, Plus, Printer, Receipt, Search, Settings2, Trash2, Truck, Wrench } from 'lucide-react';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -50,6 +50,7 @@ import PaymentRow, { type Payment } from './_components/PaymentRow';
 import AvisoSemSaldo from './_components/AvisoSemSaldo';
 import { saldoVisto, type SaldoVisto } from './_components/saldoVisto';
 import PagarRestanteEm from './_components/PagarRestanteEm';
+import { porOQueFalta } from './_components/porOQueFalta';
 import CrediarioParcelas from './_components/CrediarioParcelas';
 import { camposDoCrediario, CREDIARIO_INICIAL } from './_components/crediario';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
@@ -150,6 +151,8 @@ export interface SellsCreatePageProps {
   vendaSemInternet?: boolean;
   /** Chave `peca_de_outra_loja` (UC-VLOJ-408): a linha pode sair de outra loja da rede. */
   pecaDeOutraLoja?: boolean;
+  /** UC-FNFE-144: a empresa leva o pedido de compra do cliente na NF-e. */
+  pedidoDoCliente?: boolean;
   shippingStatuses: Record<string, string>;
   defaultDatetime: string;
   commissionAgents: OptionMap;
@@ -335,6 +338,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     notes: prefill?.nota ?? '',
     /** Nota interna pra equipe (separada de notes/additional_notes). Backend: TransactionUtil staff_note. */
     staff_note: '',
+    /** UC-FNFE-144: número do pedido de compra do cliente; vai em cada item da NF-e. */
+    pedido_do_cliente: '',
     /** Assinatura recorrente (Blade legacy is_recurring). Paridade com Edit.tsx. */
     is_recurring: 0 as 0 | 1,
     /** P-154 — venda de bonificação (vai como sub_type=bonificacao; ver subtipoVenda.ts). */
@@ -793,9 +798,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     setData('payments', next);
   };
 
-  // UC-S09 — `method` opcional: os atalhos "Restante em …" passam o método escolhido; o botão
-  // "Adicionar pagamento" segue em 'cash'. O valor da linha nova é o MESMO de antes (o saldo
-  // que falta), então o envio é idêntico ao de "Adicionar pagamento" + escolher o método.
+  // "Adicionar pagamento" abre sempre uma linha nova, em dinheiro, com o saldo que falta. Os atalhos "Restante em …" usam `porOQueFalta`.
   const handleAddPayment = (method: string = 'cash') => {
     setData('payments', [
       ...data.payments,
@@ -848,6 +851,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const [saidaModo, setSaidaModo] = useState<ModoDaSaida>('retirada'); // peça que sai de outra loja
   const comImpressao = useRef(false); // liberada pela gerente, salva do mesmo jeito que foi pedida
   const conferindoRede = useRef(false);
+  const ultimoEnvio = useRef<Envio | null>(null);
   useEffect(() => {
     if (props.vendaSemInternet && business?.id && data.location_id) void guardarPecas(business.id, data.location_id, data.price_group_id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -943,6 +947,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       additional_notes: d.notes,
       // Paridade Edit — nota interna equipe + assinatura recorrente (Blade legacy).
       staff_note: d.staff_note,
+      ...(props.pedidoDoCliente ? { pedido_do_cliente: d.pedido_do_cliente } : {}),
       is_recurring: d.is_recurring ? 1 : 0,
       // Paridade Edit — endereço de cobrança ≠ entrega (Blade legacy).
       customer_secondary_address: d.customer_secondary_address,
@@ -998,7 +1003,9 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     transform(montar);
     // UC-VLOJ-368 — com a chave ligada, cada venda leva uma chave própria: se a rede cair no meio, a fila reenvia a
     // mesma e o servidor não grava duas. Desligada, o caminho é o de sempre.
-    const uuid = props.vendaSemInternet ? novoUuid() : null;
+    // UC-VLOJ-714: salvar de novo a mesma venda, depois de o servidor demorar, leva a mesma chave.
+    ultimoEnvio.current = props.vendaSemInternet ? chaveDoEnvio(ultimoEnvio.current, JSON.stringify(montar(data))) : null;
+    const uuid = ultimoEnvio.current?.uuid ?? null;
     const guardar = () => {
       const agora = fromDatetimeLocal(nowLocalIso());
       const payload = JSON.parse(JSON.stringify({ ...montar(data), transaction_date: data.transaction_date === props.defaultDatetime ? agora : data.transaction_date })) as Record<string, unknown>;
@@ -1007,6 +1014,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       const guardou = guardarVenda(chaveDaFila(business?.id ?? 0, auth?.user?.id ?? 0), {
         uuid: uuid ?? novoUuid(), vendidaEm: new Date().toISOString(), payload, cliente: data.contact_id === props.walkInCustomer.id ? props.walkInCustomer.name : 'Cliente cadastrado',
         total: Math.round(totalGeral * 100) / 100, pecas: data.products.reduce((n, x) => n + x.quantity, 0),
+        horaAutomatica: data.transaction_date === props.defaultDatetime,
       });
       if (!guardou) { toast.error('Este navegador está sem espaço para guardar a venda. Anote e lance quando a internet voltar.', { duration: 10000 }); return; }
       if (draftKey) { try { localStorage.removeItem(draftKey); } catch { /* ignore */ } }
@@ -1064,7 +1072,12 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     if (conferindoRede.current) return;
     conferindoRede.current = true;
     transform((d) => ({ ...montar(d), envio_uuid: uuid }));
-    void temInternet().then(({ ok }) => { conferindoRede.current = false; if (ok) enviar(); else guardar(); });
+    void temInternet().then(({ ok, lento }) => {
+      conferindoRede.current = false;
+      if (!ok) { guardar(); return; }
+      if (lento) toast.info('O servidor está demorando. A venda está sendo salva: espere a confirmação.', { duration: 8000 });
+      enviar();
+    });
   };
 
   // Cmd+Enter / Ctrl+Enter atalho pra submit (UX canon Cockpit).
@@ -1608,6 +1621,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               tabela={data.price_group_id}
               cliente={data.contact_id}
               linhas={data.products}
+              finalizada={data.status === 'final'}
               onConfirmar={(produto, novas) => setData('products', [
                 ...data.products.filter((l) => l.product_id !== produto),
                 ...novas.map((n) => ({ ...n, discount: 0, discount_type: 'fixed' as const, imei_number: '' })),
@@ -2052,7 +2066,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                 <PagarRestanteEm
                   paymentTypes={props.paymentTypes}
                   restanteTexto={formatBRL(Math.abs(saldoPagamento))}
-                  onEscolher={(m) => handleAddPayment(m)}
+                  // UC-VLOJ-795: a linha que está em zero recebe o que falta; 2 casas antes do envio (Regra Mestre valor).
+                  onEscolher={(m) => setData('payments', porOQueFalta(data.payments, Math.round(Math.max(-saldoPagamento, 0) * 100) / 100, m))}
                 />
               )}
             </div>
@@ -2221,6 +2236,19 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               </div>
             )}
           </div>
+
+          {props.pedidoDoCliente && (
+            <div className="space-y-1.5">
+              <Label htmlFor="pedido_do_cliente">Pedido do cliente</Label>
+              <Input
+                id="pedido_do_cliente"
+                value={data.pedido_do_cliente}
+                onChange={(e) => setData('pedido_do_cliente', e.target.value)}
+                maxLength={15}
+                placeholder="Número do pedido de compra dele. Vai na NF-e."
+              />
+            </div>
+          )}
 
           {/* Paridade Edit — Nota interna (equipe) + Assinatura recorrente */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

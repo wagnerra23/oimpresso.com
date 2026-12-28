@@ -228,6 +228,8 @@ class TransactionUtil extends Util
             // Transporte da NF-e (UC-V409): só as chaves que vierem. A Nova venda V3 manda; o Blade
             // e o Sells/Create não mandam, e as colunas ficam no default do banco.
             ...$this->transporteDaVenda((int) $business_id, $input),
+            // Pedido de compra do cliente (UC-FNFE-144): só com a função do Fiscal ligada.
+            ...\Modules\NfeBrasil\Services\Venda\PedidoDoCliente::paraGravar((int) $business_id, $input),
             'packing_charge' => ! empty($input['packing_charge']) ? $input['packing_charge'] : 0,
             'packing_charge_type' => ! empty($input['packing_charge_type']) ? $input['packing_charge_type'] : null,
             'service_custom_field_1' => ! empty($input['service_custom_field_1']) ? $input['service_custom_field_1'] : null,
@@ -359,6 +361,8 @@ class TransactionUtil extends Util
             // A Nova venda V3 manda ao salvar o orçamento reaberto; o Blade, o Sells/Edit, a API e o
             // WooCommerce não mandam, e a venda deles fica com o transporte que já tinha.
             ...$this->transporteDaVenda((int) $business_id, $input),
+            // Pedido de compra do cliente (UC-FNFE-144): só com a função do Fiscal ligada.
+            ...\Modules\NfeBrasil\Services\Venda\PedidoDoCliente::paraGravar((int) $business_id, $input),
             'packing_charge' => ! empty($input['packing_charge']) ? $input['packing_charge'] : 0,
             'packing_charge_type' => ! empty($input['packing_charge_type']) ? $input['packing_charge_type'] : null,
             'service_custom_field_1' => ! empty($input['service_custom_field_1']) ? $input['service_custom_field_1'] : null,
@@ -886,12 +890,20 @@ class TransactionUtil extends Util
             $prefix_type = 'purchase_payment';
         }
         // Com adiantamento na lista, o saldo é lido com trava: o mesmo sinal não paga duas vendas (US-FIN-096).
+        $com_saldo = collect($payments)->contains(fn ($p) => ($p['method'] ?? null) === 'advance');
+        if ($com_saldo) {
+            app(\App\Domain\Devolucao\Services\CreditoDoCliente::class)->vencerDoCliente((int) $transaction->business_id, (int) $transaction->contact_id);
+        }
         $contact_balance = Contact::where('id', $transaction->contact_id)
-            ->when(collect($payments)->contains(fn ($p) => ($p['method'] ?? null) === 'advance'), fn ($q) => $q->lockForUpdate())
+            ->when($com_saldo, fn ($q) => $q->lockForUpdate())
             ->value('balance');
         // Soma das linhas "Adiantamento" novas desta gravação. Cada linha passava sozinha contra o
         // saldo, então duas linhas que juntas passavam do saldo eram aceitas (UC-SADI-03).
         $advance_somado = 0.0;
+        if ($com_saldo) {
+            // As linhas editadas primeiro: o saldo que elas devolvem ou usam vale para as novas (UC-VLOJ-645).
+            $payments = collect($payments)->sortBy(fn ($p) => empty($p['payment_id']) ? 1 : 0)->values()->all();
+        }
         $denominations = [];
         foreach ($payments as $payment) {
             //Check if transaction_sell_lines_id is set.
@@ -901,6 +913,7 @@ class TransactionUtil extends Util
             } else {
                 $payment_amount = $uf_data ? $this->num_uf($payment['amount']) : $payment['amount'];
                 if ($payment['method'] == 'advance') {
+                    $contact_balance = $edit_ids === [0] ? $contact_balance : Contact::where('id', $transaction->contact_id)->lockForUpdate()->value('balance');
                     $advance_somado += (float) $payment_amount;
                     // Em centavos, para 0,1 + 0,2 não passar de 0,30 por arredondamento de float.
                     if (round($advance_somado * 100) > round((float) $contact_balance * 100)) {
@@ -1048,7 +1061,12 @@ class TransactionUtil extends Util
 
         \App\Account::exigirDaEmpresa($payment['account_id'] ?? null, $transaction->business_id);
 
+        $paga_com_saldo = $this->acertarSaldoAoEditar($tp, $payment, (string) $transaction_type);
         $tp->update($payment);
+        if ($paga_com_saldo) {
+            $this->updateContactBalance($tp->payment_for, $tp->valorRecebido(), 'deduct');
+            app(\App\Domain\Devolucao\Services\CreditoDoCliente::class)->consumir($tp);
+        }
 
         if (! empty($denominations)) {
             $this->updateCashDenominations($tp, $denominations);
@@ -1058,6 +1076,42 @@ class TransactionUtil extends Util
         event(new TransactionPaymentUpdated($tp, $transaction->type));
 
         return true;
+    }
+
+    /**
+     * UC-VLOJ-645: a linha editada que era, ou passa a ser, paga com o saldo do cliente. Antes o saldo não mudava: trocar dinheiro
+     * por crédito quitava a venda de graça, e apagar o pagamento depois criava crédito do nada. O que a linha usava volta ao saldo
+     * aqui; o que ela passa a usar é conferido aqui e sai logo depois de gravar (devolve true).
+     *
+     * @param  array<string, mixed>  $novo  já com `amount` em número
+     */
+    private function acertarSaldoAoEditar(TransactionPayment $tp, array $novo, string $tipo): bool
+    {
+        $forma = (string) ($tp->getAttributes()['method'] ?? ''); // crua: a lista de formas do banco não traz `advance`
+        $era = $forma === 'advance';
+        $vira = (string) ($novo['method'] ?? $forma) === 'advance';
+        $mudou = $era !== $vira || abs((float) $novo['amount'] - (float) $tp->amount) >= 0.005;
+        if (! $mudou || (! $era && ! $vira) || $tp->is_return || ! in_array($tipo, ['sell', 'purchase'], true)) {
+            return false;
+        }
+        if (\App\Services\Loja\ValePresente::ehUso($tp)) {
+            throw new \App\Services\Loja\LojaException('Pagamento com vale-presente não muda por aqui: apague o pagamento, que o saldo volta ao vale, e receba de novo.');
+        }
+        $credito = app(\App\Domain\Devolucao\Services\CreditoDoCliente::class);
+        if ($era) {
+            $this->updateContactBalance($tp->payment_for, $tp->valorRecebido(), 'add');
+            $credito->desfazerUsos($tp);
+        }
+        if ($vira) {
+            $credito->vencerDoCliente((int) $tp->business_id, (int) $tp->payment_for);
+            $saldo = (float) Contact::where('business_id', $tp->business_id)->whereKey($tp->payment_for)->lockForUpdate()->value('balance');
+            $usa = (float) $novo['amount'] + (float) $tp->acrescimo_multa + (float) $tp->acrescimo_juros;
+            if (round($usa * 100) > round($saldo * 100)) {
+                throw new AdvanceBalanceNotAvailable(__('lang_v1.required_advance_balance_not_available'));
+            }
+        }
+
+        return $vira;
     }
 
     /**
@@ -1667,8 +1721,11 @@ class TransactionUtil extends Util
 
         //Paid & Amount due, only if final
         if ($transaction_type == 'sell' && $transaction->status == 'final') {
-            $paid_amount = $this->getTotalPaid($transaction->id);
-            $due = $transaction->final_total - $paid_amount;
+            // O recebido na tela do Financeiro também é pago: sem ele, o recibo cobrava de novo o cliente (UC-SH-21).
+            $noNucleo = (float) $this->getTotalPaid($transaction->id);
+            $paid_amount = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)
+                ->pagoNaTela((int) $transaction->business_id, (int) $transaction->id, $noNucleo, (float) $transaction->final_total);
+            $due = round($transaction->final_total - $paid_amount, 4);
 
             $output['total_paid'] = ($paid_amount == 0) ? 0 : $this->num_f($paid_amount, $show_currency, $business_details);
             $output['total_paid_label'] = $il->paid_label;
@@ -1741,6 +1798,14 @@ class TransactionUtil extends Util
                             }
                         }
                     }
+                }
+                if (round($paid_amount - $noNucleo, 2) > 0) {
+                    $dia = app(\App\Services\Sells\RecebidoPeloFinanceiro::class)->ultimoDia((int) $transaction->business_id, (int) $transaction->id);
+                    $output['payments'][] = [
+                        'method' => 'Recebido',
+                        'amount' => $this->num_f($paid_amount - $noNucleo, $show_currency, $business_details),
+                        'date' => $dia === null ? '-' : $this->format_date($dia, false, $business_details),
+                    ];
                 }
             }
         }
@@ -2490,12 +2555,19 @@ class TransactionUtil extends Util
     public function getInvoiceNumber($business_id, $status, $location_id, $invoice_scheme_id = null, $sale_type = null)
     {
         if ($status == 'final') {
+            if (DB::transactionLevel() === 0) {
+                return DB::transaction(fn () => $this->getInvoiceNumber($business_id, $status, $location_id, $invoice_scheme_id, $sale_type));
+            }
             if (empty($invoice_scheme_id)) {
                 $scheme = $this->getInvoiceScheme($business_id, $location_id);
             } else {
                 $scheme = InvoiceScheme::where('business_id', $business_id)
                                         ->find($invoice_scheme_id);
             }
+            // UC-VNUM-01: relê o contador travando a linha dele. Lido solto, duas vendas no mesmo instante saíam com o mesmo
+            // número. A gravação lá embaixo já segurava esta linha até o fim da venda; agora a leitura também segura. Venda
+            // desfeita devolve o número, como sempre: não nasce buraco.
+            $scheme = InvoiceScheme::whereKey($scheme->id)->lockForUpdate()->first();
 
             if ($scheme->scheme_type == 'blank') {
                 $prefix = $scheme->prefix;
@@ -2510,7 +2582,7 @@ class TransactionUtil extends Util
                 $max = (int)str_pad(1, $scheme->total_digits, '1');
                 $count = rand(1000, 9*$max);
             }
-            $count = str_pad($count, $scheme->total_digits, '0', STR_PAD_LEFT);
+            $count = str_pad((string) $count, $scheme->total_digits, '0', STR_PAD_LEFT);
 
             //Prefix + count
             $invoice_no = $prefix.$count;
@@ -2629,6 +2701,9 @@ class TransactionUtil extends Util
         $output['total_purchase_exc_tax'] = $purchase_details->total_before_tax_sum;
         $output['purchase_due'] = $purchase_details->final_total_sum -
                                     $purchase_details->total_paid;
+        if ($output['purchase_due'] > 0) { // a compra paga na tela do Financeiro não é mais "a pagar" (UC-SH-21)
+            $output['purchase_due'] -= app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro((int) $business_id, $query);
+        }
         $output['total_shipping_charges'] = $purchase_details->total_shipping_charges;
         $output['total_additional_expense'] = $purchase_details->total_expense;
 
@@ -2763,6 +2838,10 @@ class TransactionUtil extends Util
         //$output['total_sell_exc_tax'] = $sell_details->sum('total_exc_tax');
         $output['total_sell_exc_tax'] = $sell_details->total_before_tax;
         $output['invoice_due'] = $sell_details->total_due;
+        // A venda recebida pelo Financeiro não tem pagamento no núcleo: sem isto ela seguia "a receber" (UC-SH-19).
+        if ((float) $output['invoice_due'] > 0) {
+            $output['invoice_due'] -= app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro((int) $business_id, $query);
+        }
         $output['total_shipping_charges'] = $sell_details->total_shipping_charges;
         $output['total_additional_expense'] = $sell_details->total_expense;
 
@@ -3309,6 +3388,7 @@ class TransactionUtil extends Util
         $due_transactions = Transaction::where('contact_id', $parent_payment->payment_for)
                                 ->whereIn('type', $types)
                                 ->where('payment_status', '!=', 'paid')
+                                ->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql())
                                 ->orderBy('transaction_date', 'asc')
                                 ->get();
 
@@ -3432,10 +3512,12 @@ class TransactionUtil extends Util
             }
         }
 
-        $vencePrimeiro = app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business['id'], 'vence_primeiro_sai_primeiro');
-        // US-ESTOQUE-012: o que está em endereço bloqueado ou em inspeção não sai (só a perda, por ajuste).
+        $regras = app(\App\Services\Suprimentos\RegrasDeSuprimentos::class);
+        $semVencido = $mapping_type === 'production_purchase' && empty($purchase_line_id) && $regras->ligada((int) $business['id'], 'vencido_nao_entra_na_fabricacao');
+        $vencePrimeiro = $regras->ligada((int) $business['id'], 'vence_primeiro_sai_primeiro');
+        // US-ESTOQUE-012: o que está bloqueado, sem conferência ou com terceiro não sai (só a perda, por ajuste).
         if ($mapping_type !== 'stock_adjustment') {
-            app(\App\Services\Suprimentos\EnderecosDoEstoque::class)->exigirLivre((int) $business['id'], (int) $business['location_id'], $transaction_lines);
+            app(\App\Services\Suprimentos\MercadoriaPresa::class)->exigirLivre((int) $business['id'], (int) $business['location_id'], $transaction_lines);
         }
         $qty_selling = null;
         foreach ($transaction_lines as $line) {
@@ -3467,6 +3549,12 @@ class TransactionUtil extends Util
                     $q->whereNull('PL.exp_date')
                         ->orWhereRaw('PL.exp_date > ?', [$expiry_date]);
                 });
+            }
+
+            // US-ESTOQUE-014: vencido não vira insumo. A data do lote ainda vale no próprio dia.
+            $vencidos = $semVencido ? (clone $query)->where('PL.exp_date', '<', \Carbon::today()->toDateString()) : null;
+            if ($semVencido) {
+                $query->where(fn ($q) => $q->whereNull('PL.exp_date')->orWhere('PL.exp_date', '>=', \Carbon::today()->toDateString()));
             }
 
             //If lot number present consider only lot number purchase line
@@ -3572,7 +3660,8 @@ class TransactionUtil extends Util
 
             if (! ($qty_selling == 0 || is_null($qty_selling))) {
                 //If overselling not allowed through exception else create mapping with blank purchase_line_id
-                if (! $allow_overselling) {
+                $soVencido = $vencidos !== null && $vencidos->exists();
+                if (! $allow_overselling || $soVencido) {
                     $variation = Variation::find($line->variation_id);
                     $mismatch_name = $product->name;
                     if (! empty($variation->sub_sku)) {
@@ -3601,6 +3690,9 @@ class TransactionUtil extends Util
                             'lang_v1.quantity_mismatch_exception',
                             ['product' => $mismatch_name]
                         );
+                        if ($soVencido) {
+                            $mismatch_error .= ' Lote vencido não é usado na fabricação.';
+                        }
                     }
 
                     $business_name = optional(Business::find($business['id']))->name;
@@ -3634,6 +3726,7 @@ class TransactionUtil extends Util
                 TransactionSellLinesPurchaseLines::insert($purchase_sell_map);
             }
         }
+        app(\App\Services\Estoque\CustoDaTransferencia::class)->dasLinhas((int) $business['id'], $mapping_type, $transaction_lines);
     }
 
     /**
@@ -5651,7 +5744,8 @@ class TransactionUtil extends Util
         //Get payment totals before start date
         $prev_payments = $this->__paymentQuery($contact_id, $start, null, $location_id)
                             ->select('transaction_payments.*', 'bl.name as location_name', 't.type as transaction_type', 'is_advance')
-                                    ->get();
+                                    ->get()
+                                    ->concat($this->pagosSoNoFinanceiro((int) $contact_id, $start, null, $location_id));
 
         $prev_total_invoice_paid = $prev_payments->where('transaction_type', 'sell')->where('is_return', 0)->sum('amount');
         $prev_total_ob_paid = $prev_payments->where('transaction_type', 'opening_balance')->where('is_return', 0)->sum('amount');
@@ -5701,6 +5795,10 @@ class TransactionUtil extends Util
         }
 
         $transactions = $transaction_query->get();
+        if ($format == 'format_2') {
+            app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago((int) request()->session()->get('user.business_id'),
+                $transactions->whereIn('type', ['sell', 'purchase']));
+        }
         $transaction_types = Transaction::transactionTypes();
         $ledger = [];
 
@@ -5772,7 +5870,8 @@ class TransactionUtil extends Util
         // Get payment totals between dates. O format_2 (resumido) não lista pagamento, mas o total abate.
         $payments = $this->__paymentQuery($contact_id, $start, $end, $location_id)
                         ->select('transaction_payments.*', 'bl.name as location_name', 't.type as transaction_type', 't.ref_no', 't.invoice_no')
-                        ->get();
+                        ->get()
+                        ->concat($this->pagosSoNoFinanceiro((int) $contact_id, $start, $end, $location_id));
 
         $paymentTypes = $this->payment_types(null, true, $business_id);
 
@@ -5949,7 +6048,8 @@ class TransactionUtil extends Util
         //Get Overall transaction payment
         $overall_payments = $this->__paymentQuery($contact_id, null, null, $location_id)
                             ->select('transaction_payments.*', 'bl.name as location_name', 't.type as transaction_type', 'is_advance')
-                                    ->get();
+                                    ->get()
+                                    ->concat($this->pagosSoNoFinanceiro((int) $contact_id, null, null, $location_id));
         $overall_total_invoice_paid = $overall_payments->where('transaction_type', 'sell')->where('is_return', 0)->sum('amount');
         $overall_total_ob_paid = $overall_payments->where('transaction_type', 'opening_balance')->where('is_return', 0)->sum('amount');
         $overall_total_sell_change_return = $overall_payments->where('transaction_type', 'sell')->where('is_return', 1)->sum('amount');
@@ -6010,6 +6110,7 @@ class TransactionUtil extends Util
         $query = Transaction::where('transactions.contact_id', $contact_id)
                         ->where('transactions.business_id', $business_id)
                         ->whereNotIn('transactions.status', ['draft', 'cancelled'])
+                        ->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql())
                         ->whereIn('transactions.type', $transaction_type_keys);
 
         if (! empty($start) && ! empty($end)) {
@@ -6033,6 +6134,35 @@ class TransactionUtil extends Util
     }
 
     /**
+     * O que o contato pagou (ou recebeu) só pela tela do Financeiro, com a forma das linhas de `__paymentQuery`, para o
+     * extrato contar o mesmo que a lista e a ficha (UC-SH-21). Datas como lá: início e fim, ou só "antes do início".
+     *
+     * @return \Illuminate\Support\Collection<int, TransactionPayment>
+     */
+    private function pagosSoNoFinanceiro(int $contact_id, ?string $start, ?string $end = null, $location_id = null): \Illuminate\Support\Collection
+    {
+        $business_id = (int) request()->session()->get('user.business_id');
+        $contas = $this->__transactionQuery($contact_id, null, null, $location_id)->whereIn('transactions.type', ['sell', 'purchase']);
+        $linhas = collect(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->lancamentosSoNoFinanceiro($business_id, $contas))
+            ->filter(fn (array $l) => empty($start) || (empty($end) ? $l['dia'] < $start : $l['dia'] >= $start && $l['dia'] <= $end));
+        $donas = $linhas->isEmpty() ? collect() : Transaction::where('transactions.business_id', $business_id)
+            ->leftJoin('business_locations as bl', 'bl.id', '=', 'transactions.location_id')->whereIn('transactions.id', $linhas->pluck('conta')->unique()->all())
+            ->get(['transactions.id', 'transactions.type', 'transactions.ref_no', 'transactions.invoice_no', 'bl.name as location_name'])->keyBy('id');
+
+        return $linhas->values()->map(function (array $l) use ($donas, $contact_id): TransactionPayment {
+            $conta = $donas[$l['conta']];
+
+            return (new TransactionPayment)->forceFill([
+                'transaction_id' => $conta->id, 'amount' => $l['valor'], 'paid_on' => $l['dia'].' 00:00:00', 'method' => null, 'is_return' => 0,
+                'is_advance' => 0, 'parent_id' => null, 'payment_for' => $contact_id, 'payment_type' => null, 'payment_ref_no' => '',
+                'note' => $conta->type === 'sell' ? 'Recebido no Financeiro. ' : 'Pago no Financeiro. ',
+                'transaction_type' => $conta->type, 'location_name' => (string) $conta->getAttribute('location_name'),
+                'ref_no' => $conta->ref_no, 'invoice_no' => $conta->invoice_no,
+            ]);
+        });
+    }
+
+    /**
      * Query to get payment details for a customer
      */
     private function __paymentQuery($contact_id, $start, $end = null, $location_id = null)
@@ -6047,7 +6177,8 @@ class TransactionUtil extends Util
         )
             ->leftJoin('business_locations as bl', 't.location_id', '=', 'bl.id')
             ->where('transaction_payments.payment_for', $contact_id)
-            ->whereNot('t.type', 'expense'); // use to not diaplay expense in payment list in ledger
+            ->whereNot('t.type', 'expense') // use to not diaplay expense in payment list in ledger
+            ->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql('t'));
         //->whereNull('transaction_payments.parent_id');
 
         if (! empty($start) && ! empty($end)) {
@@ -6589,7 +6720,8 @@ class TransactionUtil extends Util
             $em = \Carbon::parse($inputs['paid_on'])->toDateString();
             $plano = app(\App\Services\Loja\RecebimentoDaDivida::class)->plano((int) $business_id, (int) $contact_id, (float) $recebido, $em,
                 \App\Services\Loja\CobrancaDoAtraso::dispensa($request, (int) $business_id));
-            $acrescimo = \App\Services\Loja\CobrancaDoAtraso::campos($plano['partes'], $em, $inputs['note'] ?? null);
+            $inputs['note'] = \App\Services\Loja\CobrancaDoAtraso::juntarNota($inputs['note'] ?? null, $plano['nota']); // UC-VLOJ-630
+            $acrescimo = \App\Services\Loja\CobrancaDoAtraso::campos($plano['partes'], $em, $inputs['note']);
             if ($acrescimo !== null) {
                 $inputs = ['amount' => $acrescimo['amount'] + $plano['sobra'] / 100] + $acrescimo + $inputs;
             }
@@ -6640,6 +6772,10 @@ class TransactionUtil extends Util
         $sell = Transaction::where('business_id', $business_id)
                         ->with(['sell_lines', 'sell_lines.sub_unit', 'sell_lines.product.unit'])
                         ->findOrFail($input['transaction_id']);
+
+        if ($sell->status === 'cancelled') { // UC-EST-80: o cancelamento já devolveu a mercadoria ao estoque
+            throw new \App\Exceptions\SellReturnExceedsSold('Esta venda foi cancelada e a mercadoria já voltou ao estoque. Não há o que devolver.');
+        }
 
         // VALOR PELO SERVIDOR (Onda 0 do roteiro "Devolução V3.2 em produção", 2026-12-02).
         // Antes, preço unitário e imposto vinham do request: um POST montado inflava a devolução,
@@ -6971,7 +7107,7 @@ class TransactionUtil extends Util
     }
 
     /**
-     * Venda da pessoa no período, para a meta. O último dia entra inteiro (a hora da venda não conta).
+     * Venda da pessoa no período, para a meta. O último dia só entra inteiro na empresa que ligou `meta_ultimo_dia`.
      */
     public function getUserTotalSales($business_id, $user_id, $start_date, $end_date, ?array $regras = null)
     {
@@ -6981,8 +7117,10 @@ class TransactionUtil extends Util
         $totals = Transaction::where('transactions.business_id', $business_id)
                                 ->where('type', 'sell')
                                 ->where('status', 'final')
-                                ->whereDate('transaction_date', '>=', \Carbon::parse($start_date)->toDateString())
-                                ->whereDate('transaction_date', '<=', \Carbon::parse($end_date)->toDateString());
+                                ->when($regras['meta_ultimo_dia'] ?? false,
+                                    fn ($q) => $q->whereDate('transaction_date', '>=', \Carbon::parse($start_date)->toDateString())
+                                        ->whereDate('transaction_date', '<=', \Carbon::parse($end_date)->toDateString()),
+                                    fn ($q) => $q->whereBetween('transaction_date', [$start_date, $end_date]));
         $parte = \App\Services\Sells\RegrasDeComissao::soDaPessoa($totals, 'transactions', (int) $business_id, (int) $user_id, false); // UC-VLOJ-425
         $totals = $totals->select(
                                     DB::raw("SUM({$parte} * (final_total - {$devolvido})) as total_sales"),

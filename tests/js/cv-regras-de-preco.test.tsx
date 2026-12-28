@@ -22,6 +22,7 @@ vi.mock('@/Pages/Sells/_components/CustomerSearchAutocomplete', () => ({ default
 
 import Index from '@/Pages/ComunicacaoVisual/Index';
 import Ordem from '@/Pages/ComunicacaoVisual/Ordem';
+import { RegrasDePrecoCard } from '@/Pages/ComunicacaoVisual/_components/RegrasDePrecoCard';
 import type { Mudancas } from '@/Pages/ComunicacaoVisual/_components/MudancasDaOs';
 import type { Regra } from '@/Pages/ComunicacaoVisual/_components/RegrasNaCalculadora';
 
@@ -45,7 +46,7 @@ describe('calculadora', () => {
     expect(['regras-item', 'regras-orcamento', 'montar-modelo'].filter((b) => contrato(b))).toEqual([]);
     await new Promise((r) => setTimeout(r, 700));
     expect(f).not.toHaveBeenCalled(); // sem a função, só confere quando a pessoa pede
-    fireEvent.click(screen.getByRole('button', { name: /Conferir no servidor/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
     await waitFor(() => expect(f).toHaveBeenCalledTimes(1));
     const p = JSON.parse(f.mock.calls[0]![1].body);
     expect(Object.keys(p)).not.toContain('regra_urgencia_id');
@@ -80,7 +81,7 @@ describe('calculadora', () => {
     const orcamento = { id: 5, numero: 'ORC-5', status: 'rascunho', data_validade: null, desconto: 0, extras: 0, custo_instalacao: 0, custo_entrega: 0, observacoes: null, total: 0,
       itens: [{ material_id: null, descricao: 'Letras', largura_m: 0.3, altura_m: 0.3, quantidade: 9, preco_unitario_m2: 0, regra_peca_id: 11, acabamentos: [] }] };
     render(<Index podeCriar materiais={MATERIAIS} recentes={[]} regrasDePreco={{ ...REGRAS, regras: [letra(11, 10, 50), letra(12, 40, 90)] }} orcamento={orcamento as never} />);
-    expect(screen.getByRole('button', { name: /Conferir no servidor/ }).hasAttribute('disabled')).toBe(false); // antes ficava preso
+    expect(screen.getByRole('button', { name: /^Conferir$/ }).hasAttribute('disabled')).toBe(false); // antes ficava preso
     expect(contrato('total')?.textContent).toMatch(/R\$\s450,00/); // 9 letras de 30 cm × 50
     expect(screen.getByText('por peça')).toBeTruthy();
     expect(screen.getByLabelText('Preço por metro quadrado').hasAttribute('disabled')).toBe(true);
@@ -124,5 +125,47 @@ describe('ficha da OS', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voltar a produzir' }));
     await waitFor(() => expect(f).toHaveBeenCalled());
     expect(f.mock.calls[0]![0]).toBe('/comunicacao-visual/api/os/7/retomar');
+  });
+});
+
+describe('regras de preço em Materiais', () => {
+  const TIPOS = { garantia_parte: { nome: 'Garantia de cada parte, em meses', modos: ['fixo'] }, letra: { nome: 'Letra caixa: preço por letra', modos: ['unidade'] }, led: { nome: 'Luminoso: módulo de LED', modos: ['unidade'] }, estrutura: { nome: 'Estrutura metálica', modos: ['barra', 'metro'] } };
+  const regra = (x: object) => ({ id: 1, tipo: 'garantia_parte', nome: 'Garantia do LED', modo: 'fixo', valor: 12, a_partir_de: 0, fator: null, material_id: null, contato_id: null, cliente: null, vale_de: null, vale_ate: null, ativo: true, ...x }) as Regra;
+
+  it('UC-CVREG-21 · a garantia aparece e é pedida em meses, não em dinheiro', () => {
+    render(<RegrasDePrecoCard dados={{ tipos: TIPOS, modelos: [], regras: [regra({}), regra({ id: 2, nome: 'Garantia da pintura', valor: 1 })] }} materiais={[]} enviar={vi.fn()} />);
+    const lista = document.querySelector('[data-contract="regras-de-preco"] ul')!.textContent;
+    expect(lista).toContain('12 meses');
+    expect(lista).toContain('1 mês');
+    expect(lista).not.toContain('R$');
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Garantia do LED' }));
+    expect((screen.getByLabelText('Garantia (meses)') as HTMLInputElement).value).toBe('12');
+    expect(screen.queryByLabelText(/Valor \(R\$/)).toBeNull();
+  });
+
+  it('UC-CVFAC-17 · a letra caixa pede o custo de cada uma, e pode ficar sem ele', async () => {
+    const enviar = vi.fn().mockResolvedValue({});
+    render(<RegrasDePrecoCard dados={{ tipos: TIPOS, modelos: [], regras: [regra({ id: 5, tipo: 'letra', nome: 'Letra ACM', modo: 'unidade', valor: 95, a_partir_de: 40, fator: null })] }} materiais={[]} enviar={enviar} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Letra ACM' }));
+    fireEvent.change(screen.getByLabelText('Custo de cada letra (R$, opcional)'), { target: { value: '38,50' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar regra' }));
+    await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
+    expect(enviar.mock.calls[0]).toEqual(['PUT', '/comunicacao-visual/api/regras-de-preco/5', expect.objectContaining({ tipo: 'letra', valor: 95, fator: 38.5 })]);
+  });
+
+  it('UC-CVREG-22 · oferece as regras comuns que faltam, sem inventar preço, e quem informa é a pessoa', async () => {
+    const enviar = vi.fn().mockResolvedValue({});
+    render(<RegrasDePrecoCard dados={{ tipos: TIPOS, modelos: [], regras: [regra({ tipo: 'led', nome: 'LED', modo: 'unidade', valor: 2, a_partir_de: 40, fator: 1 })] }} materiais={[]} enviar={enviar} />);
+    const comuns = [...document.querySelectorAll('[data-contract="regras-comuns"] button')].map((b) => b.textContent?.trim());
+    expect(comuns).toEqual(['Letra caixa', 'Estrutura metálica']); // LED já tem preço
+    fireEvent.click(screen.getByRole('button', { name: 'Estrutura metálica' }));
+    const preco = screen.getByLabelText('Valor (R$ a barra inteira)') as HTMLInputElement;
+    expect([(screen.getByLabelText('Nome') as HTMLInputElement).value, preco.value, preco.required]).toEqual(['Estrutura metálica', '', true]);
+    fireEvent.change(preco, { target: { value: '90,50' } });
+    fireEvent.change(screen.getByLabelText('Comprimento da barra (m)'), { target: { value: '6' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar regra' }));
+    await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
+    expect(enviar.mock.calls[0]!.slice(0, 2)).toEqual(['POST', '/comunicacao-visual/api/regras-de-preco']);
+    expect(enviar.mock.calls[0]![2]).toMatchObject({ tipo: 'estrutura', nome: 'Estrutura metálica', modo: 'barra', valor: 90.5, a_partir_de: 6 });
   });
 });

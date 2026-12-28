@@ -813,7 +813,8 @@ class InboxController extends Controller
                 ->where('id', (int) $targetId)
                 ->exists();
             $alvo = $targetExists ? User::find((int) $targetId) : null;
-            if ($alvo !== null && ! \Modules\Whatsapp\Services\Atendimento\AcessoAoCanal::enxerga($alvo, $businessId, (int) $conversation->channel_id)) {
+            if ($alvo !== null && app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class)->ligado($businessId, 'so_quem_tem_canal')
+                && ! \Modules\Whatsapp\Services\Atendimento\AcessoAoCanal::enxerga($alvo, $businessId, (int) $conversation->channel_id)) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
                     'assigned_user_id' => 'Esta pessoa não tem acesso a este canal e não veria a conversa. Dê o acesso em Canais ou escolha outra.',
                 ]);

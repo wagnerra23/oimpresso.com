@@ -5,7 +5,7 @@ owner: wagner
 status: draft
 parent_module: Gestao
 related_us: [US-ESS-016]
-related_prototype: n/a (herda PT-01 Lista)
+related_prototype: n/a (lista pelos componentes de Gestão, TabelaDaGestao; segue o DS)
 alcance:
   rota: /gestao/horas
   rota_nome: gestao.horas

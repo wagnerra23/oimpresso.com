@@ -10,7 +10,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Modules\Fisio\Casts\CorpoClinico;
+use Modules\Fisio\Casts\TextoClinico;
 use Modules\Fisio\Database\Factories\ProgramFactory;
+use Modules\Fisio\Entities\Concerns\CifraOTextoClinico;
 use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
 
 /**
@@ -35,6 +38,7 @@ use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
  */
 class Program extends Model
 {
+    use CifraOTextoClinico;
     use HasBusinessScope;
     /** @use HasFactory<ProgramFactory> */
     use HasFactory;
@@ -49,7 +53,8 @@ class Program extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        'crisis_items' => 'array',
+        'stop_instruction' => TextoClinico::class,
+        'crisis_items' => CorpoClinico::class,
         'pain_alert_threshold' => 'integer',
         'starts_at' => 'date:Y-m-d',
     ];

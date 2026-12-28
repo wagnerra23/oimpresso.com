@@ -187,7 +187,7 @@ class CmsPageController extends Controller
 
             $input['feature_image'] = $this->commonUtil->uploadFile($request, 'feature_image', 'cms', 'image');
 
-            $input['is_enabled'] = ! empty($request->is_enabled);
+            $input['is_enabled'] = (int) ! empty($request->is_enabled); // inteiro como no banco: `true` contaria como alteração
 
             // D9.a OTel — instrumenta criação de página CMS (operação de escrita crítica).
             $page = OtelHelper::spanBiz('cms.page.create', function () use ($input) {
@@ -343,7 +343,7 @@ class CmsPageController extends Controller
                 }
             }
 
-            $input['is_enabled'] = ! empty($request->is_enabled);
+            $input['is_enabled'] = (int) ! empty($request->is_enabled); // inteiro como no banco: `true` contaria como alteração
 
             // D9.a OTel — instrumenta update de página + sync meta (operação crítica).
             OtelHelper::spanBiz('cms.page.update', function () use ($page, $input, $request, $id) {

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Schema;
  */
 final class AcessoConferirCommand extends Command
 {
-    protected $signature = 'acesso:conferir {--business= : Só esta empresa} {--dias=30 : Janela do uso da API}';
+    protected $signature = 'acesso:conferir {--business= : Só esta empresa} {--dias=30 : Janela do uso da API} {--quem : Lista cada pessoa afetada, por número e função}';
 
     protected $description = 'Conta quem seria afetado pelas regras de acesso desligadas (só leitura)';
 
@@ -28,16 +28,31 @@ final class AcessoConferirCommand extends Command
         'despesas' => ['expense', 'expense-refund'],
         'caixa' => ['cash-register'],
         'estoque' => ['product-stock-report'],
-        'produtos' => ['product', 'variation'],
+        'produtos' => ['product', 'variation', 'new_product'],
+        'contatos' => ['contactapi', 'new_contactapi'],
+        'leads' => ['leads', 'crm/leads'],
     ];
+
+    /** @var array<int, bool> dono de chave de integração => usou na janela */
+    private array $chaves = [];
 
     /** @var array<string, array{0: string, 1: int, 2: int, 3: int}> */
     private array $linhas = [];
+
+    /** @var array<int, array{0: string, 1: int, 2: int, 3: string, 4: string}> */
+    private array $quem = [];
 
     public function handle(ProtecaoDeConta $protecao): int
     {
         $uso = $this->usoDaApi((int) $this->option('dias'));
         $centrais = array_map('intval', (array) config('connector.delphi_master_user_ids', []));
+
+        if (Schema::hasTable('mcp_tokens')) {
+            $desde = now()->subDays((int) $this->option('dias'));
+            foreach (DB::table('mcp_tokens')->whereNull('revoked_at')->get(['user_id', 'last_used_at']) as $c) {
+                $this->chaves[(int) $c->user_id] = ($this->chaves[(int) $c->user_id] ?? false) || ($c->last_used_at !== null && $c->last_used_at >= $desde);
+            }
+        }
 
         // SUPERADMIN: varre todas as empresas de propósito; é a conferência da plataforma e não grava.
         $empresas = DB::table('business')
@@ -57,9 +72,38 @@ final class AcessoConferirCommand extends Command
 
         ksort($this->linhas);
         $this->table(['regra', 'empresa', 'pessoas', 'usou'], array_values($this->linhas));
+        if ($this->option('quem')) {
+            $this->table(['regra', 'empresa', 'pessoa', 'função', 'usou'], $this->quem);
+        }
+        $this->rede((int) $this->option('dias'));
         $this->line('Nada foi alterado.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * O endereço que chega ao sistema é o de cada pessoa? Muitas contas de empresas diferentes vindo de um
+     * endereço só é sinal do intermediário da hospedagem: horário e rede permitida não podem ser ligados.
+     */
+    private function rede(int $dias): void
+    {
+        if (! Schema::hasTable('acesso_entradas')) {
+            return;
+        }
+        $janela = DB::table('acesso_entradas')->where('created_at', '>=', now()->subDays($dias))->whereNotNull('ip');
+        $entradas = (clone $janela)->count();
+        if ($entradas === 0) {
+            $this->line('Rede: ainda não há entrada registrada para conferir.');
+
+            return;
+        }
+        $enderecos = (clone $janela)->distinct()->count('ip');
+        $maior = (clone $janela)->selectRaw('ip, COUNT(DISTINCT business_id) AS empresas')->groupBy('ip')->orderByDesc('empresas')->first();
+        $interno = filter_var($maior->ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+        $this->line("Rede: {$entradas} entradas, {$enderecos} endereços diferentes; o mais repetido serve {$maior->empresas} empresa(s).");
+        $this->line($interno || (int) $maior->empresas >= 3
+            ? "Parece o intermediário da hospedagem ({$maior->ip}). Confira e ponha em ACESSO_PROXIES antes de ligar rede permitida."
+            : 'Parece o endereço de cada pessoa.');
     }
 
     /** @param  array<int, string>  $uso */
@@ -69,13 +113,16 @@ final class AcessoConferirCommand extends Command
         if (! $emDia) {
             // Já vale: o login recusa essas contas. Só interessa a que seguia usando a API.
             if ($uso !== []) {
-                $this->soma('já vale: conta desligada', $biz, true);
+                $this->soma('já vale: conta desligada', $pessoa, $biz, true);
+            }
+            if (isset($this->chaves[(int) $pessoa->id])) {
+                $this->soma('já vale: chave de integração de conta desligada', $pessoa, $biz, $this->chaves[(int) $pessoa->id]);
             }
 
             return;
         }
         if (! $empresaAtiva) {
-            $this->soma('encerrar_empresa_desativada', $biz, $uso !== []);
+            $this->soma('encerrar_empresa_desativada', $pessoa, $biz, $uso !== []);
 
             return;
         }
@@ -83,18 +130,25 @@ final class AcessoConferirCommand extends Command
             return;
         }
         if ($pessoa->canAny(['user.create', 'user.update', 'roles.create', 'roles.update'])) {
-            $this->soma('conferir_funcao_de_terceiros', $biz, false);
+            $this->soma('conferir_funcao_de_terceiros', $pessoa, $biz, false);
+        }
+        $pode = fn (string ...$p): bool => $pessoa->canAny($p);
+        $venda = $pode('sell.payments', 'edit_sell_payment', 'delete_sell_payment');
+        $compra = $pode('purchase.payments', 'edit_purchase_payment', 'delete_purchase_payment');
+        if (! $venda && ! $compra && $pode('all_expense.access', 'view_own_expense')) {
+            $this->soma('já vale: despesa não mexe em adiantamento', $pessoa, $biz, false);
         }
         foreach (ConfereLeitura::LEITURAS as $leitura => $permissoes) {
             if (! $pessoa->canAny($permissoes)) {
                 $usou = array_filter($uso, fn ($e) => in_array($e, self::NA_API[$leitura] ?? [], true));
-                $this->soma('conferir_leituras: '.$leitura, $biz, $usou !== []);
+                $this->soma('conferir_leituras: '.$leitura, $pessoa, $biz, $usou !== []);
             }
         }
     }
 
-    private function soma(string $regra, int $biz, bool $usou): void
+    private function soma(string $regra, User $pessoa, int $biz, bool $usou): void
     {
+        $this->quem[] = [$regra, $biz, (int) $pessoa->id, (string) preg_replace('/#\d+$/', '', (string) $pessoa->roles->first()?->name), $usou ? 'sim' : ''];
         $chave = sprintf('%s|%08d', $regra, $biz);
         $this->linhas[$chave] ??= [$regra, $biz, 0, 0];
         $this->linhas[$chave][2]++;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Suprimentos;
 
+use App\Services\Estoque\CompromissosDoEstoque;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ final class PlanoDeEstoque
 {
     private const NIVEIS = 10;
 
-    public function __construct(private readonly RegrasDeSuprimentos $regras, private readonly PrevisaoDeVenda $previsao) {}
+    public function __construct(private readonly RegrasDeSuprimentos $regras, private readonly PrevisaoDeVenda $previsao, private readonly CompromissosDoEstoque $compromissos) {}
 
     /**
      * @param  list<int>|null  $filiais
@@ -111,23 +112,9 @@ final class PlanoDeEstoque
     /** @param list<int>|null $filiais */
     private function situacao(int $empresa, ?array $filiais): Collection
     {
-        $mapa = fn (Builder $q) => $q->when($filiais !== null, fn ($w) => $w->whereIn('t.location_id', $filiais))->groupBy('t.location_id', 'l.variation_id');
-        $compras = fn () => DB::table('purchase_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->where('t.business_id', $empresa);
-        $vendas = fn () => DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->where('t.business_id', $empresa);
-        $chega = $this->somar(
-            $mapa($compras()->where('t.type', 'purchase')->whereIn('t.status', ['ordered', 'pending']))->selectRaw('t.location_id, l.variation_id, SUM(l.quantity - l.quantity_returned) as q'),
-            $mapa($compras()->where('t.type', 'purchase_order')->whereIn('t.status', ['ordered', 'partial'])->whereNull('t.pedido_encerrado_em'))->selectRaw('t.location_id, l.variation_id, SUM(GREATEST(l.quantity - l.po_quantity_purchased, 0)) as q'),
-            $mapa($compras()->whereIn('t.type', ['production_purchase', 'purchase_transfer'])->whereIn('t.status', ['pending', 'in_transit']))->selectRaw('t.location_id, l.variation_id, SUM(l.quantity) as q'),
-        );
-        $reservado = DB::table('stock_reservations')->where('business_id', $empresa)->where('status', 'active')->when($filiais !== null, fn ($q) => $q->whereIn('location_id', $filiais));
-        $prometido = $this->somar(
-            (clone $reservado)->groupBy('location_id', 'variation_id')->selectRaw('location_id, variation_id, SUM(qty_reserved) as q'),
-            // Pedido de venda sem reserva: com reserva ele já está na linha de cima.
-            $mapa($vendas()->where('t.type', 'sales_order')->whereIn('t.status', ['ordered', 'partial'])->whereNotIn('t.id', (clone $reservado)->whereNotNull('transaction_id')->select('transaction_id')))
-                ->selectRaw('t.location_id, l.variation_id, SUM(GREATEST(l.quantity - l.so_quantity_invoiced, 0)) as q'),
-            $mapa($vendas()->where(fn ($q) => $q->where(fn ($w) => $w->where('t.type', 'production_sell')->where('t.status', 'draft'))->orWhere(fn ($w) => $w->where('t.type', 'sell_transfer')->where('t.status', 'pending'))))
-                ->selectRaw('t.location_id, l.variation_id, SUM(l.quantity) as q'),
-        );
+        $porChave = fn (Builder $q): array => $q->get()->mapWithKeys(fn ($x) => ["{$x->location_id}-{$x->variation_id}" => (float) $x->qtd])->all();
+        $chega = $porChave($this->compromissos->aChegar($empresa, $filiais));
+        $prometido = $porChave($this->compromissos->prometido($empresa, $filiais));
         $limites = $this->regras->ligada($empresa, 'limites_por_filial')
             ? DB::table('estoque_limites')->where('business_id', $empresa)->get()->keyBy(fn ($x) => "{$x->location_id}-{$x->variation_id}") : collect();
 
@@ -150,20 +137,6 @@ final class PlanoDeEstoque
 
             return $x;
         });
-    }
-
-    /** @return array<string, float> */
-    private function somar(Builder ...$consultas): array
-    {
-        $soma = [];
-        foreach ($consultas as $q) {
-            foreach ($q->get() as $x) {
-                $k = "{$x->location_id}-{$x->variation_id}";
-                $soma[$k] = round(($soma[$k] ?? 0) + (float) $x->q, 4);
-            }
-        }
-
-        return $soma;
     }
 
     /** Quanto de cada insumo vai em uma unidade do produto pronto, na unidade de estoque. @return array<int, array<int, float>> */

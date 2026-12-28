@@ -296,7 +296,7 @@ class ContactController extends ApiController
         $business_id = $user->business_id;
         $type = request()->get('type', null);
 
-        $query = Contact::where('business_id', $business_id);
+        $query = Contact::where('business_id', $business_id)->tap(\App\Services\Acesso\ContatosVisiveis::limite($user));
 
         if ($type == 'supplier') {
             $query->onlySuppliers();
@@ -547,10 +547,11 @@ class ContactController extends ApiController
         $contact_ids = explode(',', $contact_ids);
 
         $query = $this->contactUtil->getContactQuery($business_id, 'both', $contact_ids);
-        $contacts = $query->get();
+        $contacts = $query->tap(\App\Services\Acesso\ContatosVisiveis::limite($user))->get();
+        $this->contactUtil->completarComOFinanceiro((int) $business_id, $contacts);
 
         foreach ($contacts as $key => $value) {
-            $contacts[$key]->purchase_due = $value->total_purchase - $value->total_purchase_paid;
+            $contacts[$key]->purchase_due = $value->total_purchase - $value->purchase_paid;
             $contacts[$key]->sell_due = $value->total_invoice - $value->invoice_received;
             $contacts[$key]->purchase_return_due = $value->total_purchase_return - $value->purchase_return_paid;
             $contacts[$key]->sell_return_due = $value->total_sell_return - $value->sell_return_paid;
@@ -748,6 +749,7 @@ class ContactController extends ApiController
         try {
             // Leituras comuns antes da transação: dentro dela fixariam a foto do banco antes das travas (US-FIN-102).
             $this->exigirDaEmpresa((int) Auth::user()->business_id, 'accounts', $request->input('account_id'), 'account_id');
+            // Entre abrir a transação e a fila do payContact nada é lido: dois envios juntos não recebem duas vezes (UC-VLOJ-623).
             \App\Services\Sells\PagamentoDaVendaPeloFinanceiro::temTitulos();
             DB::beginTransaction();
 

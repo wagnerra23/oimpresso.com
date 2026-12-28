@@ -76,8 +76,8 @@ function NovoRegistro({ implantacaoId, trilhas, equipe, onFechar }: { implantaca
         {f.tipo === 'satisfacao' && <Campo id="rg-nota" rotulo="Nota de 0 a 10" erro={erros.nota} ajuda="Quanto o cliente indicaria o sistema para um conhecido."><Input id="rg-nota" type="number" min={0} max={10} value={f.nota} onChange={(e) => setF({ ...f, nota: e.target.value })} /></Campo>}
         {f.tipo === 'retencao' && <Campo id="rg-decisao" rotulo="Como terminou"><Escolha id="rg-decisao" valor={f.decisao} vazio="Ainda não terminou" opcoes={opcoesDe(DECISOES)} aoMudar={(v) => setF({ ...f, decisao: v })} /></Campo>}
         <Grid cols={2} gap={3}>
-          <Campo id="rg-data" rotulo={comDia ? 'Para quando' : 'Dia'} erro={erros.data}><Input id="rg-data" type="date" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} /></Campo>
-          <Campo id="rg-quem" rotulo="Responsável"><Escolha id="rg-quem" valor={f.responsavel_id} vazio="Ninguém" opcoes={equipe} aoMudar={(v) => setF({ ...f, responsavel_id: v })} /></Campo>
+          <Campo id="rg-data" rotulo={comDia ? 'Para quando' : 'Dia'} erro={erros.data}><Input id="rg-data" type="date" max={f.tipo === 'hora' ? new Date().toLocaleDateString('en-CA') : undefined} value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} /></Campo>
+          <Campo id="rg-quem" rotulo={f.tipo === 'risco' ? 'Responsável' : 'Responsável (opcional)'}><Escolha id="rg-quem" valor={f.responsavel_id} vazio="Ninguém" opcoes={equipe} aoMudar={(v) => setF({ ...f, responsavel_id: v })} /></Campo>
         </Grid>
         <Campo id="rg-texto" rotulo={f.tipo === 'retencao' ? 'Motivo e o que foi oferecido' : 'Detalhes (opcional)'}><Textarea id="rg-texto" rows={4} maxLength={5000} value={f.texto} onChange={(e) => setF({ ...f, texto: e.target.value })} /></Campo>
         {falta && <p id="rg-falta" className="m-0 text-xs text-muted-foreground">{falta}</p>}

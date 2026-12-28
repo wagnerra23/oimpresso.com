@@ -48,6 +48,7 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { printSaleReceipt, type PrintSaleMode } from '@/Lib/printSaleReceipt';
 import { ImprimirCrediario, QuemRetirou, type VendaNoCrediario } from './_components/VendaNoCrediario';
+import ExcluirPagamento from './_components/ExcluirPagamento';
 import VdNextActionPanel from './_components/VdNextActionPanel';
 import FsmActionPanel from './_components/FsmActionPanel';
 import VdNfeEmitModal, { type NfeEmitVenda } from './_components/VdNfeEmitModal';
@@ -102,6 +103,7 @@ function formatDiaMesAno(iso: string | null | undefined): string | null {
 interface SaleLine {
   id: number;
   product_name: string;
+  variacao?: string | null;
   product_sku: string;
   quantity: number;
   unit_price: number;
@@ -119,6 +121,7 @@ interface SalePayment {
   method: string;
   paid_on: string | null;
   note: string | null;
+  troco?: boolean;
 }
 
 interface Activity {
@@ -194,11 +197,14 @@ interface ItemSoTexto {
 interface ShowDetail {
   lines: SaleLine[];
   itens_texto?: ItemSoTexto[];
+  /** Somam no total sem ser produto: mão de obra, serviço de terceiro, taxa. */
+  valores_a_parte?: { nome: string; valor: number }[];
   custo?: CustoOrcamento | null;
   entrega?: EntregaVenda | null;
   acesso?: AcessoOrcamento | null;
   pesquisa?: PesquisaEntrega | null;
   payments: SalePayment[];
+  excluir_pagamentos?: number[];
   taxes: { order_taxes: Record<string, number>; line_taxes: Record<string, number> };
   activities: Activity[];
   shipping: { details: string; address: string; cost: number; status: string | null };
@@ -463,7 +469,7 @@ export default function SellsShow(props: SellsShowPageProps) {
                     Recibo / fatura (P)
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => handlePrint('packing_slip')}>
-                    Romaneio / packing slip
+                    Romaneio
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => handlePrint('delivery_note')}>
                     Nota de entrega
@@ -947,6 +953,7 @@ interface ShowDetailSectionsProps {
 function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDetailSectionsProps) {
   if (!detail) return <DetailSkeleton />;
   const itensTexto = detail.itens_texto ?? [];
+  const aParte = detail.valores_a_parte ?? [];
 
   return (
     <>
@@ -956,12 +963,12 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
           <Package className="h-4 w-4 text-muted-foreground" />
           <h2 className="font-semibold text-sm">Itens da venda</h2>
           <span className="ml-auto text-xs text-muted-foreground">
-            {quantos(detail.lines.length + itensTexto.length, 'item', 'itens')}
+            {quantos(detail.lines.length + itensTexto.length + aParte.length, 'item', 'itens')}
           </span>
         </div>
         {detail.acesso && <AcessoDoOrcamento acesso={detail.acesso} />}
         {detail.custo && <CustoDoOrcamento custo={detail.custo} />}
-        {detail.lines.length === 0 && itensTexto.length === 0 ? (
+        {detail.lines.length === 0 && itensTexto.length === 0 && aParte.length === 0 ? (
           <EmptyState
             icon="package"
             title="Nenhum item"
@@ -985,7 +992,7 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                   className={idx % 2 === 0 ? 'bg-transparent' : 'bg-muted/20'}
                 >
                   <td className="px-5 py-3">
-                    <div className="font-medium">{line.product_name}</div>
+                    <div className="font-medium">{line.product_name}{line.variacao && <span className="font-normal"> · {line.variacao}</span>}</div>
                     {line.product_sku && (
                       <div className="text-xs text-muted-foreground">{line.product_sku}</div>
                     )}
@@ -1026,6 +1033,12 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                   </td>
                 </tr>
               ))}
+              {aParte.map((v, i) => (
+                <tr key={`a-parte-${i}`} className="border-t border-border" data-valor-a-parte>
+                  <td className="px-5 py-3 font-medium" colSpan={4}>{v.nome}</td>
+                  <td className="px-5 py-3 text-right tabular-nums font-semibold">{formatBRL(v.valor)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         )}
@@ -1041,8 +1054,11 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
         {detail.payments.length === 0 ? (
           <EmptyState
             icon="credit-card"
-            title="Nenhum pagamento registrado"
-            description={headline.final_total > headline.total_paid ? `Falta receber ${formatBRL(headline.final_total - headline.total_paid)}.` : 'Esta venda não tem valor a receber.'}
+            title={headline.total_paid > 0 ? 'Recebida pelo Financeiro' : 'Nenhum pagamento registrado'}
+            description={[
+              headline.total_paid > 0 && `Entraram ${formatBRL(headline.total_paid)} pela baixa do título; a forma e a data estão no Financeiro.`,
+              headline.final_total > headline.total_paid && `Falta receber ${formatBRL(headline.final_total - headline.total_paid)}.`,
+            ].filter(Boolean).join(' ') || 'Esta venda não tem valor a receber.'}
           />
         ) : (
           <div className="divide-y divide-border">
@@ -1050,7 +1066,7 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
               <div key={p.id} className="flex items-center justify-between px-5 py-3">
                 <div className="space-y-0.5">
                   <div className="font-medium text-sm">
-                    {PAYMENT_METHOD_LABEL[p.method] ?? p.method}
+                    {p.troco && 'Troco em '}{PAYMENT_METHOD_LABEL[p.method] ?? p.method}
                   </div>
                   {p.paid_on && (
                     <div className="text-xs text-muted-foreground">
@@ -1061,9 +1077,12 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                     <div className="text-xs text-muted-foreground italic">{p.note}</div>
                   )}
                 </div>
-                <div className="text-right tabular-nums font-semibold">
+                <Inline gap={2} align="center" className="text-right tabular-nums font-semibold">
                   {formatBRL(p.amount)}
-                </div>
+                  {detail.excluir_pagamentos?.includes(p.id) && (
+                    <ExcluirPagamento id={p.id} valor={formatBRL(p.amount)} forma={PAYMENT_METHOD_LABEL[p.method] ?? p.method} onExcluiu={() => router.reload()} />
+                  )}
+                </Inline>
               </div>
             ))}
           </div>

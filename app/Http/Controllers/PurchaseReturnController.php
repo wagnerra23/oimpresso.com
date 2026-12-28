@@ -675,6 +675,10 @@ class PurchaseReturnController extends Controller
         if (! auth()->user()->can('purchase.delete')) {
             abort(403, 'Unauthorized action.');
         }
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'excluir devolução de compra', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => false, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+        }
 
         try {
             if (request()->ajax()) {

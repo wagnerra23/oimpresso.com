@@ -371,6 +371,50 @@ it('UC-APUR-18: mês fechado não muda: nova batida fica gravada, a conta não, 
     expect(DB::table('ponto_intercorrencias')->where('id', $id)->value('estado'))->toBe('PENDENTE');
 });
 
+it('UC-APUR-39: o comando à mão não muda dia de mês fechado, na conta nova nem na de antes', function (bool $contaNova) {
+    $c = apurPessoa(APUR_COMERCIAL);
+    apurBate($c, '2026-11-03', APUR_DIA_CHEIO);
+    apurDia($c, '2026-11-03');
+    app(FechamentoService::class)->fechar((int) $c->business_id, CarbonImmutable::parse('2026-11-01'), (int) $c->user_id, true);
+    config(['pontowr2.apuracao.conta_nova' => $contaNova]);
+    apurBate($c, '2026-11-03', ['19:00' => 'SAIDA']);
+    $gravado = fn () => DB::table('ponto_apuracao_dia')->where('colaborador_config_id', $c->id)->get()->toJson();
+    $antes = $gravado();
+    $this->artisan('ponto:apurar-dias', ['--business-id' => $c->business_id, '--inicio' => '2026-11-03', '--fim' => '2026-11-03'])
+        ->expectsOutputToContain('de mês fechado')->assertSuccessful();
+    expect($gravado())->toBe($antes);
+})->with(['conta de antes' => false, 'conta nova' => true]);
+
+it('UC-APUR-39: fechar o mês no meio de um cálculo espera o cálculo terminar', function () {
+    if (DB::connection()->getDriverName() !== 'mysql') {
+        $this->markTestSkipped('A trava é do MySQL.');
+    }
+    $c = apurPessoa(APUR_COMERCIAL);
+    apurBate($c, '2026-11-03', APUR_DIA_CHEIO);
+    apurDia($c, '2026-11-03'); // a transação do teste segue aberta, como a de um cálculo em curso
+    config(['database.connections.outra' => config('database.connections.' . config('database.default'))]);
+    $outra = DB::connection('outra');
+    try {
+        $outra->statement('SET SESSION innodb_lock_wait_timeout = 1');
+        $outra->beginTransaction();
+        expect(fn () => $outra->table('ponto_competencias')->insert(['business_id' => $c->business_id, 'competencia' => '2026-11-01', 'fechada_por' => 1, 'fechada_em' => now()]))
+            ->toThrow(\Illuminate\Database\QueryException::class, 'Lock wait timeout');
+    } finally {
+        $outra->rollBack();
+        DB::purge('outra');
+    }
+});
+
+it('UC-APUR-39: no lote, o pedido de mês fechado fica na fila e os outros são aprovados', function () {
+    $c = apurPessoa(APUR_COMERCIAL);
+    app(FechamentoService::class)->fechar((int) $c->business_id, CarbonImmutable::parse('2026-10-01'), (int) $c->user_id, true);
+    $fechado = apurIntercorrencia($c, '2026-10-06', 'ATESTADO_MEDICO', ['dia_todo' => 1, 'estado' => 'PENDENTE']);
+    $aberto = apurIntercorrencia($c, '2026-11-04', 'ATESTADO_MEDICO', ['dia_todo' => 1, 'estado' => 'PENDENTE']);
+    $n = app(\Modules\Ponto\Services\IntercorrenciaService::class)->aprovarEmLote([$fechado, $aberto], (int) $c->user_id);
+    $estado = fn ($id) => DB::table('ponto_intercorrencias')->where('id', $id)->value('estado');
+    expect($n)->toBe(1)->and($estado($fechado))->toBe('PENDENTE')->and($estado($aberto))->toBe('APROVADA');
+});
+
 it('UC-APUR-19: refazer o dia depois de anular as batidas não guarda horário velho', function () {
     $c = apurPessoa(APUR_COMERCIAL);
     apurBate($c, '2026-11-03', ['08:00' => 'ENTRADA', '23:00' => 'SAIDA']);

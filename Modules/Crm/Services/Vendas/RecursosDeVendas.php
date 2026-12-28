@@ -35,7 +35,8 @@ final class RecursosDeVendas
         'ajuda_da_ia' => ['Ajuda da IA na venda', 'A IA resume o negócio e escreve rascunhos para o vendedor revisar, dentro do limite de IA da empresa.'],
         'importar_contatos' => ['Importar lista de contatos', 'Traz contatos de uma planilha com a origem, mostra o que ficou de fora e permite desfazer.'],
         'contato_sem_repetir' => ['Não repetir contato', 'Contato novo precisa de telefone ou e-mail, e é recusado quando o telefone, o e-mail ou o documento já é de outro. Desligado, o sistema só avisa.'],
-        'esquecer_contatos' => ['Apagar dados de contato parado', 'Todo mês, quem deixou contato e em dois anos não virou cliente perde nome, telefone, e-mail, documento, endereço e campos livres, também na proposta. Não dá para desfazer.'],
+        'permissao_de_vendas' => ['Só cria contato e manda proposta quem tem a permissão', 'Criar lead pede a permissão de ver leads, e mandar proposta por e-mail pede a de propostas. Desligado, quem entra em Vendas faz os dois.'],
+        'esquecer_contatos' => ['Apagar dados de contato parado', 'Todo mês, quem deixou contato e em dois anos não virou cliente perde nome, telefone, e-mail, documento, endereço, campos livres, retornos, notas e anexos, também na proposta. Não dá para desfazer.'],
     ];
 
     public function ligado(int $businessId, string $recurso): bool

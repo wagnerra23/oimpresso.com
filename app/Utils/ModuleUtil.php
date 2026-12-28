@@ -51,8 +51,9 @@ class ModuleUtil extends Util
                 $chaves[] = self::CHAVES_INSTALACAO_LEGADAS[$module_name];
             }
             try {
+                $versoes = System::versoesInstaladas();
                 foreach ($chaves as $chave) {
-                    if (! empty(System::getProperty($chave))) {
+                    if (! empty(str_ends_with($chave, '_version') ? ($versoes[$chave] ?? null) : System::getProperty($chave))) {
                         return true;
                     }
                 }
@@ -170,7 +171,7 @@ class ModuleUtil extends Util
     public function isSubscribed($business_id)
     {
         if ($this->isSuperadminInstalled()) {
-            $package = \Modules\Superadmin\Entities\Subscription::active_subscription($business_id);
+            $package = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($business_id);
 
             if (empty($package)) {
                 return false;
@@ -197,7 +198,7 @@ class ModuleUtil extends Util
                 return true;
             }
 
-            $package = \Modules\Superadmin\Entities\Subscription::active_subscription($business_id);
+            $package = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($business_id);
 
             if (empty($package)) {
                 return false;
@@ -341,7 +342,7 @@ class ModuleUtil extends Util
         $is_available = $this->isSuperadminInstalled();
 
         if ($is_available) {
-            $package = \Modules\Superadmin\Entities\Subscription::active_subscription($business_id);
+            $package = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($business_id);
 
             if (empty($package)) {
                 return false;

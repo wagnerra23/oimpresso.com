@@ -9,7 +9,7 @@ import EmptyState from '@/Components/shared/EmptyState';
 import KpiCard from '@/Components/shared/KpiCard';
 import SubNav from '@/Components/shared/SubNav';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { Dia, Escolha } from '../_shared/Filtros';
+import { Dia, EscolhaDoFiltro } from '../_shared/Filtros';
 import Tabela, { type Coluna } from '../_shared/Tabela';
 import { brl, dia, qtd, semVazios } from '../_shared/texto';
 
@@ -70,8 +70,8 @@ export default function MaisVendidas({ filtros, lojas, categorias, dados }: Mais
         <Inline gap={3} align="end" wrap>
           <Dia rotulo="De" valor={filtros.de} max={filtros.ate} mudar={(de) => navegar({ de })} />
           <Dia rotulo="Até" valor={filtros.ate} mudar={(ate) => navegar({ ate })} />
-          {Object.keys(lojas).length > 1 && <Escolha rotulo="Loja" valor={filtros.loja} opcoes={lojas} todas="Todas" mudar={(v) => navegar({ loja: v ? Number(v) : null })} />}
-          {Object.keys(categorias).length > 0 && <Escolha rotulo="Categoria" valor={filtros.categoria} opcoes={categorias} todas="Todas" mudar={(v) => navegar({ categoria: v ? Number(v) : null })} />}
+          {Object.keys(lojas).length > 1 && <EscolhaDoFiltro rotulo="Loja" valor={filtros.loja} opcoes={lojas} todas="Todas" mudar={(v) => navegar({ loja: v ? Number(v) : null })} />}
+          {Object.keys(categorias).length > 0 && <EscolhaDoFiltro rotulo="Categoria" valor={filtros.categoria} opcoes={categorias} todas="Todas" mudar={(v) => navegar({ categoria: v ? Number(v) : null })} />}
         </Inline>
         <DeferredComErro data="dados" fallback={<Skeleton className="h-64 w-full" />}><Corpo dados={dados} /></DeferredComErro>
       </Stack>

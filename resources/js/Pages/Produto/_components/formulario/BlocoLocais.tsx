@@ -5,12 +5,13 @@
 // vem marcado; com mais de um, quem cadastra escolhe.
 
 import '../../../../../css/cowork-produto-bundle.css';
-import type { CamposProduto, DefinirCampo, OptionMap } from './tipos';
+import type { CamposProduto, OptionMap } from './tipos';
 import { opcoesDe } from './tipos';
 
 interface Props {
-  data: CamposProduto;
-  definir: DefinirCampo;
+  /** Só os locais marcados: a edição em massa usa este campo sem ter o formulário inteiro. */
+  data: { product_locations?: CamposProduto['product_locations'] };
+  definir: (campo: 'product_locations', valor: number[]) => void;
   locais: OptionMap;
 }
 

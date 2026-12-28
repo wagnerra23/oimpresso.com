@@ -200,7 +200,7 @@ Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no m
 
 ## UC-VDCON-15 · Apagar dado de contato parado · `must`
 
-A agenda apaga dado de contato parado só na empresa que ligou, sem chave no servidor. Vai junto o que o cadastro e a proposta guardam da pessoa: endereço, campos livres, quem respondeu, o motivo e a cópia do documento.
+A agenda apaga dado de contato parado só na empresa que ligou, sem chave no servidor. Vai junto o que o cadastro e a proposta guardam da pessoa: endereço, campos livres, quem respondeu, o motivo, a cópia do documento, os retornos, as notas com os arquivos, as ligações e o histórico de alterações. O item da tabela de preços fica.
 
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDCON-15 · a agenda apaga dado de contato parado só na empresa que ligou, sem chave no servidor`.
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Contracts\Acesso\PlanoDaEmpresa;
 use App\Services\VivaFibro\SituacaoAssinatura;
 use Closure;
 use Illuminate\Http\Request;
@@ -25,12 +26,17 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SomenteLeituraSemAssinatura
 {
+    public const PLANO_VENCIDO = 'O plano da empresa venceu e o sistema está em somente leitura. Você continua vendo e exportando tudo; renove em Minha assinatura para voltar a gravar.';
+
     /**
      * Escritas que continuam liberadas (nome de rota; curinga só dentro do recurso): sair da conta, trocar a senha e o profissional que
      * atende em várias associações trocar de associação (LinhaCuidado, ADR 0472) — senão ele ficaria
      * preso na empresa sem pagamento e não chegaria ao prontuário das outras.
      */
     private const LIBERADAS = ['logout', 'user.updatePassword', 'password.update', 'password.email', 'profissional.empresas.entrar',
+        // provar que é a pessoa (código, senha vencida, senha de novo), cuidar do próprio segundo fator e trocar de empresa:
+        // sem isso ela não chega nem ao prontuário
+        'acesso.passo.*', 'acesso.senha.confirmar', 'perfil.fator.*', 'minhas-empresas.entrar',
         // proteção do paciente nunca para: a associação retira a autorização LGPD de um associado
         'associacoes.associadas.consentimentos.revogar',
         // idem no Jurídico: o associado retira a autorização dada ao advogado
@@ -97,26 +103,35 @@ class SomenteLeituraSemAssinatura
         'nucleopaciente.recebimentos.*',
     ];
 
-    public function __construct(private readonly SituacaoAssinatura $situacao) {}
+    public function __construct(private readonly SituacaoAssinatura $situacao, private readonly ?PlanoDaEmpresa $plano = null) {}
 
-    public function handle(Request $request, Closure $next): Response
+    /** `$so = 'plano'`: na API vale só o plano do ERP; a situação da VivaFibro é das telas dela. */
+    public function handle(Request $request, Closure $next, string $so = ''): Response
     {
-        if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
+        // O botão da lista antiga de clientes ativa e desativa por GET: é gravação do mesmo jeito.
+        if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true) && ! $request->is('contacts/update-status/*')) {
             return $next($request);
         }
         $user = $request->user();
         if ($user === null || $request->routeIs(...self::LIBERADAS) || $request->routeIs(...self::CLINICAS)) {
             return $next($request);
         }
-        if ($user->can('superadmin')) {
+        // Na API a regra vem primeiro: desligada, o pedido segue sem consultar permissão nem banco.
+        if ($so === 'plano' && ! $this->plano?->somenteLeitura((int) $user->business_id)) {
             return $next($request);
         }
-        $empresa = (int) ($request->session()->get('user.business_id') ?: $user->business_id);
-        if (! $this->situacao->somenteLeitura($empresa)) {
+        // O usuário central do programa de mesa atende todas as empresas; o plano da dele não é o de quem ele atende.
+        if ($user->can('superadmin') || $so === 'plano' && in_array((int) $user->getAuthIdentifier(), array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
+            return $next($request);
+        }
+        $empresa = (int) (($request->hasSession() ? $request->session()->get('user.business_id') : null) ?: $user->business_id);
+        $daVivaFibro = $so !== 'plano' && $this->situacao->somenteLeitura($empresa);
+        // Plano do ERP vencido, com a regra ligada pela plataforma: renovar segue possível.
+        if (! $daVivaFibro && ($request->is('subscription', 'subscription/*') || ! $this->plano?->somenteLeitura($empresa))) {
             return $next($request);
         }
 
-        $aviso = $this->situacao->aviso($empresa);
+        $aviso = $daVivaFibro ? $this->situacao->aviso($empresa) : self::PLANO_VENCIDO;
         // Visita Inertia: volta para a tela com o aviso no flash de erro (o toast da casca mostra).
         if ($request->header('X-Inertia')) {
             return redirect()->back(303)->with('status', ['success' => 0, 'msg' => $aviso]);

@@ -8,7 +8,7 @@ const VAZIO = '__vazio__';
 
 type Props = Omit<ComponentProps<typeof SelectTrigger>, 'onChange'> & { valor: string; opcoes: Opcao[]; onEscolher: (valor: string) => void };
 
-export function Escolha({ valor, opcoes, onEscolher, ...campo }: Props) {
+export function EscolhaDaGestao({ valor, opcoes, onEscolher, ...campo }: Props) {
   const mostrado = valor === '' && opcoes.some((o) => o.valor === '') ? VAZIO : valor;
   return (
     <Select value={mostrado} onValueChange={(x) => onEscolher(x === VAZIO ? '' : x)}>

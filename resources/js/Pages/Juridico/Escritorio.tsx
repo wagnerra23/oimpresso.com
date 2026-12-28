@@ -124,7 +124,7 @@ function NovoCaso({ beneficios, clientes, temPerfilOab }: { beneficios: Opcao[];
               <DialogDescription>O caso fica com você como responsável e começa como “Novo”.</DialogDescription>
             </DialogHeader>
             <Stack gap={3} className="py-4">
-              {!temPerfilOab && <p className="text-sm text-destructive">Cadastre o seu registro na OAB antes de abrir um caso.</p>}
+              {!temPerfilOab && <p className="text-sm text-destructive">Cadastre antes o seu registro na OAB, em Jurídico, na aba Casos.</p>}
               <div>
                 <Label htmlFor="novo-caso-busca">Buscar cliente</Label>
                 <Inline gap={2} className="mb-2">

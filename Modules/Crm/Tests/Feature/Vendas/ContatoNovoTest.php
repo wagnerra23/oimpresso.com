@@ -57,14 +57,27 @@ it('UC-CAP-09 · reconhece quem já está no cadastro com o telefone escrito de 
     expect((int) DB::table('crm_deals')->orderByDesc('id')->value('contact_id'))->toBe($c);
 })->with([['(48) 99999-2222', '48999992222', 'customer'], ['+55 48 99999-3333', '(48) 99999-3333', 'customer'], ['48999994444', '48 99999 4444', 'lead']]);
 
-it('UC-CRMLD-19 · com "Não repetir contato" ligado, lead sem telefone e sem e-mail é recusado; o telefone fixo basta; sem permissão de leads nada é gravado', function () {
+it('UC-CRMLD-19 · com "Não repetir contato" ligado, lead sem telefone e sem e-mail é recusado; o telefone fixo basta', function () {
     vdLigar('contato_sem_repetir');
     $n = DB::table('contacts')->count();
     $this->actingAs(vdPessoa('ana', ['crm.access_all_leads']))->post('/crm/leads', ['first_name' => 'Ana'])->assertSessionHasErrors('mobile');
-    $this->actingAs(vdPessoa('zeca', []))->post('/crm/leads', ['first_name' => 'Ana', 'mobile' => '48999990000'])->assertForbidden();
     expect(DB::table('contacts')->count())->toBe($n);
     $this->actingAs(vdPessoa('bia', ['crm.access_all_leads']))->post('/crm/leads', ['first_name' => 'Fixo', 'landline' => '4833334444'])->assertSessionHasNoErrors();
     expect(DB::table('contacts')->count())->toBe($n + 1);
+});
+
+it('UC-CRMLD-22 · criar lead só pede a permissão de leads na empresa que ligou; nas outras, continua como antes', function () {
+    $n = DB::table('contacts')->count();
+    $zeca = vdPessoa('zeca', []);
+    $this->actingAs($zeca)->get('/crm/leads/create')->assertOk();
+    $this->actingAs($zeca)->post('/crm/leads', ['first_name' => 'Ana', 'mobile' => '48999990000'])->assertSessionHasNoErrors();
+    expect(DB::table('contacts')->count())->toBe($n + 1);
+    vdLigar('permissao_de_vendas');
+    $this->actingAs($zeca)->get('/crm/leads/create')->assertForbidden();
+    $this->actingAs($zeca)->post('/crm/leads', ['first_name' => 'Bia', 'mobile' => '48999990001'])->assertForbidden();
+    expect(DB::table('contacts')->count())->toBe($n + 1);
+    $this->actingAs(vdPessoa('ana', ['crm.access_own_leads']))->post('/crm/leads', ['first_name' => 'Bia', 'mobile' => '48999990001'])->assertSessionHasNoErrors();
+    expect(DB::table('contacts')->count())->toBe($n + 2);
 });
 
 it('UC-CRMLD-20 · ligado, o mesmo telefone duas vezes no lead avisa e não grava o segundo', function () {

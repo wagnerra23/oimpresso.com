@@ -216,3 +216,15 @@ it('UC-IALIM-06 · o teto de gasto para a IA mesmo com resposta sobrando; sem te
     expect($jana->estado(LIA_EMPRESA))->toMatchArray(['respostas' => 0, 'parada' => true])
         ->and($jana->estado(LIA_VIZINHA)['parada'])->toBeFalse();
 });
+
+it('UC-IALIM-09 · o agente que não diz a empresa conta o gasto para quem o usou, e o teto em reais vale para ele', function () {
+    LiaAgente::fake(['um', 'dois', 'três']);
+    $gasto = fn (int $biz) => DB::table('ai_usage_log')->where('business_id', $biz)->where('operation', 'llm')->count();
+    expect((string) liaLimite()->usar(LIA_EMPRESA, 'comvis.medida', fn () => (new LiaAgente(null))->prompt('oi')))->toBe('um')
+        ->and($gasto(LIA_EMPRESA))->toBe(1)->and($gasto(LIA_VIZINHA))->toBe(0)
+        ->and(liaLimite()->estado(LIA_EMPRESA)['respostas'])->toBe(1); // um uso, e não dois
+    // Falhou no meio: a empresa não fica presa para a próxima chamada da plataforma.
+    rescue(fn () => liaLimite()->usar(LIA_EMPRESA, 'comvis.medida', fn () => throw new RuntimeException('caiu')), report: false);
+    (new LiaAgente(null))->prompt('oi');
+    expect($gasto(LIA_EMPRESA))->toBe(1)->and(LimiteDeIaDaJana::empresaEmUso())->toBeNull();
+});

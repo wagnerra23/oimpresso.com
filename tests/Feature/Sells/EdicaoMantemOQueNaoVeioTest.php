@@ -285,3 +285,26 @@ it('UC-VAPI-04 · pela API, mudar a observação da despesa fixa não a faz para
     TokenPassport::json($this, $token, 'PUT', "/connector/api/expense/{$despesa}", ['is_recurring' => 0])->assertOk();
     expect((int) DB::table('transactions')->where('id', $despesa)->value('is_recurring'))->toBe(0);
 });
+
+it('UC-SEDIT-40 · outra pessoa mudou a venda com a tela aberta: avisa, não grava, e grava quando a pessoa confirma', function () {
+    $v = emvVenda($this);
+    $m = public_path('build-inertia/manifest.json');
+    $versao = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => file_exists($m) ? md5_file($m) : '1'])->get("/sells/{$v['id']}/edit")->assertOk()->json('props.versao');
+    expect($versao)->toBe(\App\Support\MesmaVersao::doLancamento((int) DB::table('transactions')->where('id', $v['id'])->value('business_id'), $v['id']))->not->toBe('');
+    $this->flushHeaders();
+
+    // Pagamento e etapa andam sozinhos: não são edição de ninguém.
+    DB::table('transactions')->where('id', $v['id'])->update(['updated_at' => now()->addMinute(), 'delivered_to' => 'Vizinha']);
+    $envia = fn (array $x) => $this->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest'])->put("/pos/{$v['id']}", emvDaTela($v, ['staff_note' => 'a minha', '_versao' => $versao] + $x));
+    $envia([])->assertSessionHasErrors('_versao');
+    expect(DB::table('transactions')->where('id', $v['id'])->value('staff_note'))->not->toBe('a minha');
+    $envia(['_por_cima' => 1])->assertSessionHasNoErrors();
+    emvSalvou();
+    expect(DB::table('transactions')->where('id', $v['id'])->first(['staff_note', 'delivered_to']))->toEqual((object) ['staff_note' => 'a minha', 'delivered_to' => 'Vizinha']);
+
+    // Item mudado também conta.
+    $agora = \App\Support\MesmaVersao::doLancamento((int) DB::table('transactions')->where('id', $v['id'])->value('business_id'), $v['id']);
+    DB::table('transaction_sell_lines')->where('id', $v['item'])->update(['quantity' => 9]);
+    $envia(['_versao' => $agora])->assertSessionHasErrors('_versao');
+    expect(\App\Support\MesmaVersao::doLancamento(999999, $v['id']))->toBe('');
+});

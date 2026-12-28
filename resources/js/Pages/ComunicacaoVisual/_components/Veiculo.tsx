@@ -28,16 +28,18 @@ const local = (iso: string | null | undefined) => (iso ? iso.slice(0, 16) : '');
 
 export function Veiculo({ v, conferir, cuidados, pode, ocupado, agir }: Props) {
   const [aba, setAba] = useState<'vistoria' | 'vaga' | 'devolver' | null>(null);
-  const [f, setF] = useState({ km: v.km != null ? String(v.km) : '', nome: '', png: null as string | null, aceite: false, vaga: v.vaga ?? '', de: local(v.vaga_de), ate: local(v.vaga_ate), prazo: local(v.devolver_em), quem: '', itens: [] as string[], cuidados });
+  const [f, setF] = useState({ km: v.km != null ? String(v.km) : '', nome: '', png: null as string | null, aceite: false, vaga: v.vaga ?? '', de: local(v.vaga_de), ate: local(v.vaga_ate), prazo: local(v.devolver_em), quem: '', itens: [] as string[], cuidados, semVistoria: false });
   const [antes, setAntes] = useState<Antes[] | null>(null);
+  const erroDaVaga = f.vaga.trim() !== '' && f.de !== '' && f.ate !== '' && f.ate <= f.de ? 'A saída da vaga tem de ser depois da entrada.'
+    : f.vaga.trim() !== '' && f.ate !== '' && f.prazo !== '' && f.prazo < f.ate ? 'O veículo sai da vaga depois da hora de devolver. Acerte uma das duas.' : null;
   const url = `${API}/veiculos/${v.id}`;
   const fazer = (g: () => Promise<unknown>) => agir(async () => { await g(); setAba(null); });
   return (
     <Stack gap={2} data-contract="veiculo">
       <Inline wrap gap={2} className="text-xs text-muted-foreground">
         {v.km != null && <span>{v.km.toLocaleString('pt-BR')} km</span>}
-        <Badge variant={v.vistoria_em ? 'success' : 'warning'}>{v.vistoria_em ? `Vistoria assinada por ${v.vistoria_por}` : 'Falta a vistoria assinada'}</Badge>
-        {v.vaga && <span>{v.vaga}: {ddmm(v.vaga_de!)} {hora(v.vaga_de!)} a {ddmm(v.vaga_ate!)} {hora(v.vaga_ate!)}</span>}
+        <Badge variant={v.vistoria_em ? 'success' : v.devolvida_em ? 'neutral' : 'warning'}>{v.vistoria_em ? `Vistoria assinada por ${v.vistoria_por}` : v.devolvida_em ? 'Devolvido sem vistoria assinada' : 'Falta a vistoria assinada'}</Badge>
+        {v.vaga && !v.devolvida_em && <span>{v.vaga}: {ddmm(v.vaga_de!)} {hora(v.vaga_de!)} a {ddmm(v.vaga_ate!)} {hora(v.vaga_ate!)}</span>}
         {v.devolver_em && !v.devolvida_em && <Badge variant={v.atrasado ? 'destructive' : 'info'}>{v.atrasado ? 'Atrasado: era' : 'Devolver'} {ddmm(v.devolver_em)} {hora(v.devolver_em)}</Badge>}
       </Inline>
       {(v.fotos ?? []).length > 0 && <Inline wrap gap={2}>{v.fotos!.map((x) => <a key={x.id} href={x.url} target="_blank" rel="noreferrer"><img src={x.url} alt={x.legenda ?? 'Foto do veículo'} className="h-16 w-16 rounded object-cover" loading="lazy" /></a>)}</Inline>}
@@ -46,12 +48,17 @@ export function Veiculo({ v, conferir, cuidados, pode, ocupado, agir }: Props) {
         {pode && !v.devolvida_em && !v.vistoria_em && <Button type="button" size="sm" onClick={() => setAba('vistoria')}>Fazer vistoria</Button>}
         {pode && !v.devolvida_em && <Button type="button" size="sm" variant="outline" onClick={() => setAba('vaga')}>Vaga e prazo</Button>}
         {pode && !v.devolvida_em && <Button type="button" size="sm" variant="outline" onClick={() => setAba('devolver')}>Conferir e devolver</Button>}
+        {v.placa && antes !== null && <Button type="button" size="sm" variant="ghost" onClick={() => setAntes(null)}>Esconder o histórico</Button>}
         {v.placa && antes === null && <Button type="button" size="sm" variant="ghost" onClick={() => void chamar<{ data: Antes[] }>('GET', `${API}/veiculos?placa=${v.placa}`).then((r) => setAntes(r.data)).catch(() => setAntes([]))}>Histórico da placa</Button>}
       </Inline>
       {antes && (
+        <Stack gap={1}>
+        <p className="text-sm font-medium">Histórico da placa {v.placa}</p>
+        {antes.length === 0 && <p className="text-sm text-muted-foreground">Nenhum serviço anterior nesta placa.</p>}
         <ul className="divide-y divide-border text-sm" aria-label={`Histórico de ${v.placa}`}>
           {antes.map((a) => <li key={a.os_id} className="py-1"><a className="font-medium hover:underline" href={`/comunicacao-visual/ordens/${a.os_id}`}>{comPrefixo(a.os)}</a> <span className="text-muted-foreground">{[dataDoIso(a.entrou), a.km != null && `${a.km.toLocaleString('pt-BR')} km`, a.feito.join(', '), a.dano && `dano: ${a.dano}`].filter(Boolean).join(' · ')}</span></li>)}
         </ul>
+        </Stack>
       )}
       {aba === 'vistoria' && (
         <Stack asChild gap={3} className="rounded-lg border bg-muted/30 p-4">
@@ -74,17 +81,21 @@ export function Veiculo({ v, conferir, cuidados, pode, ocupado, agir }: Props) {
               <CampoRotulado id={`vd-${v.id}`} rotulo="Entra na vaga"><Input id={`vd-${v.id}`} type="datetime-local" required={f.vaga.trim() !== ''} value={f.de} onChange={(e) => setF({ ...f, de: e.target.value })} /></CampoRotulado>
               <CampoRotulado id={`va-${v.id}`} rotulo="Sai da vaga"><Input id={`va-${v.id}`} type="datetime-local" required={f.vaga.trim() !== ''} value={f.ate} onChange={(e) => setF({ ...f, ate: e.target.value })} /></CampoRotulado>
             </Grid>
-            <Inline gap={2}><Button type="submit" size="sm" disabled={ocupado}>Salvar</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAba(null)}>Voltar</Button></Inline>
+            {erroDaVaga && <p role="alert" className="text-sm text-destructive">{erroDaVaga}</p>}
+            <Inline gap={2}><Button type="submit" size="sm" disabled={ocupado || erroDaVaga !== null}>Salvar</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAba(null)}>Voltar</Button></Inline>
           </form>
         </Stack>
       )}
       {aba === 'devolver' && (
         <Stack asChild gap={3} className="rounded-lg border bg-muted/30 p-4">
-          <form aria-label="Devolução" onSubmit={(e) => { e.preventDefault(); fazer(() => chamar('POST', `${url}/devolver`, { devolvida_a: f.quem, conferido: f.itens, cuidados: f.cuidados })); }}>
+          <form aria-label="Devolução" onSubmit={(e) => { e.preventDefault(); fazer(() => chamar('POST', `${url}/devolver`, { devolvida_a: f.quem, conferido: f.itens, cuidados: f.cuidados, ...(v.vistoria_em ? {} : { sem_vistoria: true }) })); }}>
             {Object.entries(conferir).map(([k, n]) => <Inline asChild key={k} gap={2} className="min-h-9 text-sm"><Label className="font-normal"><Checkbox checked={f.itens.includes(k)} onCheckedChange={(x) => setF({ ...f, itens: x === true ? [...f.itens, k] : f.itens.filter((i) => i !== k) })} />{n}</Label></Inline>)}
             <CampoRotulado id={`vc-${v.id}`} rotulo="Cuidados para o cliente"><Textarea id={`vc-${v.id}`} maxLength={1000} value={f.cuidados} onChange={(e) => setF({ ...f, cuidados: e.target.value })} /></CampoRotulado>
             <CampoRotulado id={`vq-${v.id}`} rotulo="Quem levou"><Input id={`vq-${v.id}`} required maxLength={120} value={f.quem} onChange={(e) => setF({ ...f, quem: e.target.value })} /></CampoRotulado>
-            <Inline gap={2}><Button type="submit" size="sm" disabled={ocupado || f.itens.length < Object.keys(conferir).length || f.quem.trim() === ''}>Devolver veículo</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAba(null)}>Voltar</Button></Inline>
+            {!v.vistoria_em && (
+              <Inline asChild gap={2} align="start" className="min-h-9 rounded-md border border-border bg-background p-3 text-sm"><Label className="font-normal"><Checkbox checked={f.semVistoria} onCheckedChange={(x) => setF({ ...f, semVistoria: x === true })} />O cliente não assinou a vistoria. Sem ela não dá para provar um risco antigo. Devolver mesmo assim.</Label></Inline>
+            )}
+            <Inline gap={2}><Button type="submit" size="sm" disabled={ocupado || f.itens.length < Object.keys(conferir).length || f.quem.trim() === '' || (!v.vistoria_em && !f.semVistoria)}>Devolver veículo</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAba(null)}>Voltar</Button></Inline>
           </form>
         </Stack>
       )}

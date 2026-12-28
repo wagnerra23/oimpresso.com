@@ -135,5 +135,7 @@ b5ac4854e8bf8c82ae11378c59c561e6f6d872ff:tests/js/apoio/crm-vendas.json:generic-
 8f2bc4fd8a8d6766e1fed94b707cd9bbfc741259:tests/js/apoio/crm-vendas.json:generic-api-key:10
 60abca8b6923d39e509427ee0ecd83a3ee17d289:tests/js/apoio/crm-vendas.json:generic-api-key:4
 60abca8b6923d39e509427ee0ecd83a3ee17d289:tests/js/apoio/crm-vendas.json:generic-api-key:10
+# PR #13427 (regras de senha da empresa): senha inventada do teste ("Curta-1234" e irmãs), campo new_password. Nada a rotacionar.
+34d21bdd80a5df1433ce07004ae2a63ae50cd806:tests/Feature/Users/SegurancaDaEmpresaTest.php:generic-api-key:180
 # PR #13445 (US-COM-037): lista de nomes de coluna (additional_expense_key_1 a 4) no 1o commit do PR, sem valor nenhum; o commit seguinte monta os nomes num laco. Nada a rotacionar.
 b5d3e31009c89231d4ecbb72b68ed22fee698daa:app/Services/Compras/EdicaoDaCompra.php:generic-api-key:34

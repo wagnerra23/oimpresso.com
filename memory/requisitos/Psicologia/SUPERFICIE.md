@@ -98,6 +98,7 @@ module: Psicologia
 ## Demais arquivos (manifestos, docs, assets e misc)
 
 - [CifradoPorEmpresa.php](../../../Modules/Psicologia/Casts/CifradoPorEmpresa.php)
+- [psicologia.php](../../../Modules/Psicologia/Resources/lang/en/psicologia.php)
 - [psicologia.php](../../../Modules/Psicologia/Resources/lang/pt-BR/psicologia.php)
 - [composer.json](../../../Modules/Psicologia/composer.json)
 - [module.json](../../../Modules/Psicologia/module.json)

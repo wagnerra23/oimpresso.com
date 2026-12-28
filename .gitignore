@@ -1,4 +1,5 @@
 /node_modules
+/nul
 /public/hot
 /public/storage
 
@@ -63,6 +64,7 @@ npm-debug.log
 scripts/tokens.json
 dxt/
 storage/app/dxt/
+storage/app/cobranca/
 
 **/caddy
 frankenphp

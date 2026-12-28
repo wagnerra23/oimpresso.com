@@ -10,7 +10,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Como cada empresa conta a comissão. As três escolhas nascem desligadas: publicar não muda o que
+ * Como cada empresa conta a comissão. As escolhas nascem desligadas: publicar não muda o que
  * nenhum vendedor recebe. Quem liga é a empresa, no relatório Comissão por vendedor, vendo antes a
  * diferença no período.
  *
@@ -18,14 +18,16 @@ use Illuminate\Support\Facades\DB;
  * - `divide`: a venda com comissão dividida (`transactions.commission_split`) paga cada pessoa pela
  *   parte dela. Desligado, a venda inteira conta para o vendedor da venda.
  * - `meta_sem_devolucao`: o que o cliente devolveu não conta para a meta de venda.
+ * - `meta_ultimo_dia`: a venda feita durante o último dia do mês conta para a meta. Desligado, só a da
+ *   meia-noite dele conta, como sempre foi.
  *
  * Tier 0 (ADR 0093): lê pelo `business_id` recebido, não pela sessão.
  */
 final class RegrasDeComissao
 {
-    public const CHAVES = ['sem_desconto', 'divide', 'meta_sem_devolucao'];
+    public const CHAVES = ['sem_desconto', 'divide', 'meta_sem_devolucao', 'meta_ultimo_dia'];
 
-    /** @return array{sem_desconto:bool, divide:bool, meta_sem_devolucao:bool} */
+    /** @return array{sem_desconto:bool, divide:bool, meta_sem_devolucao:bool, meta_ultimo_dia:bool} */
     public function daEmpresa(int $businessId): array
     {
         $gravado = json_decode((string) DB::table('business')->where('id', $businessId)->value('common_settings'), true);
@@ -102,13 +104,14 @@ final class RegrasDeComissao
         return 'pt.parte';
     }
 
-    /** @return array{sem_desconto:bool, divide:bool, meta_sem_devolucao:bool} */
+    /** @return array{sem_desconto:bool, divide:bool, meta_sem_devolucao:bool, meta_ultimo_dia:bool} */
     private static function normaliza(array $r): array
     {
         return [
             'sem_desconto' => (bool) ($r['sem_desconto'] ?? false),
             'divide' => (bool) ($r['divide'] ?? false),
             'meta_sem_devolucao' => (bool) ($r['meta_sem_devolucao'] ?? false),
+            'meta_ultimo_dia' => (bool) ($r['meta_ultimo_dia'] ?? false),
         ];
     }
 

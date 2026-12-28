@@ -173,7 +173,7 @@ function NovoDestino({ open, onClose, eventos, empresa }: { open: boolean; onClo
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent data-contract="webhook-form">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto" data-contract="webhook-form">
         <DialogHeader>
           <DialogTitle>Cadastrar destino</DialogTitle>
           <DialogDescription>Em {empresa.nome}. Outra empresa tem os próprios destinos.</DialogDescription>

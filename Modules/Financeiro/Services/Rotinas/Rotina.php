@@ -127,6 +127,15 @@ abstract class Rotina
         return \Carbon\CarbonImmutable::parse($v)->startOfDay();
     }
 
+    /** @param iterable<\Modules\Financeiro\Models\Titulo> $titulos @throws \DomainException a multa e os juros devidos sumiriam (UC-VLOJ-782) */
+    protected static function semPerderAtraso(iterable $titulos, string $novo, \App\User $quem, string $oQue, int $cobrado = 0): void
+    {
+        $recusa = app(\Modules\Financeiro\Services\RecebimentoComAcrescimo::class)->recusaDeNovoPrazo($titulos, $novo, $quem, $oQue, $cobrado);
+        if ($recusa !== null) {
+            throw new \DomainException($recusa);
+        }
+    }
+
     /** Divide em partes iguais, em centavos: a sobra vai para as primeiras, e a soma fecha. @return list<int> */
     protected static function dividir(int $centavos, int $partes): array
     {
@@ -161,7 +170,7 @@ abstract class Rotina
      *
      * @return \Illuminate\Database\Eloquent\Builder<Titulo>
      */
-    private function daPessoa(int $biz): \Illuminate\Database\Eloquent\Builder
+    protected function daPessoa(int $biz): \Illuminate\Database\Eloquent\Builder
     {
         $quem = auth()->user();
 

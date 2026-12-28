@@ -69,7 +69,7 @@ export function MedirPelaFoto({ onUsar }: { onUsar: (m: MedidaLida, area: string
         <Inline wrap gap={3}><Texto id="mf-area" rotulo="O que medir" valor={f.area} onMudar={(v) => setF({ ...f, area: v })} maxLength={200} placeholder="A testeira acima da porta" /><Texto id="mf-regua" rotulo="Algo de tamanho conhecido na foto" valor={f.regua} onMudar={(v) => setF({ ...f, regua: v })} maxLength={120} /><Texto id="mf-tam" rotulo="Tamanho dele (m)" valor={f.tamanho} onMudar={(v) => setF({ ...f, tamanho: v })} inputMode="decimal" className="w-24" /></Inline>
         <CustoDaIa />
       </Painelzinho>
-      <Recusa erro={erro} />
+      <Recusa titulo="A leitura não saiu" erro={erro} />
       {lido && (
         <Stack gap={2} role="status">
           <p className="text-sm">Perto de <b>{ate3Casas(lido.largura_m)} × {ate3Casas(lido.altura_m)} m</b>, confiança {({ media: 'média' } as Record<string, string>)[lido.confianca] ?? lido.confianca}. {lido.como}</p>
@@ -94,7 +94,7 @@ export function RelatorioFalado({ onUsar, onMedida }: { onUsar: (texto: string) 
         <CampoRotulado id="rf-texto" rotulo="Ou escreva do seu jeito"><Textarea id="rf-texto" rows={3} maxLength={8000} value={texto} onChange={(e) => setTexto(e.target.value)} /></CampoRotulado>
         <CustoDaIa usos={audio ? 2 : 1} />
       </Painelzinho>
-      <Recusa erro={erro} />
+      <Recusa titulo="A leitura não saiu" erro={erro} />
       {lido && (
         <Stack gap={2} role="status">
           {lido.transcricao && <p className="text-xs text-muted-foreground">Ouvi: {lido.transcricao}</p>}
@@ -117,7 +117,7 @@ export function ConferirArte({ osId }: { osId: number }) {
       <Arquivo rotulo="Outra imagem da arte" aceita={IMAGEM} nome={arte?.name ?? 'Vale a imagem anexada à OS'} onEscolher={setArte} />
       <CustoDaIa />
       <div><Button type="button" size="sm" disabled={lendo || parada} onClick={() => void ler(() => chamar('POST', `${API}/ia/arte/${osId}`, form({ arte })))}>{lendo ? 'Lendo a arte' : 'Conferir'}</Button></div>
-      <Recusa erro={erro} />
+      <Recusa titulo="A leitura não saiu" erro={erro} />
       {lido && (
         <Stack gap={2} role="status" className="text-sm">
           {lido.avisos.length === 0 ? <p>Telefone, nome e endereço escritos batem com o cadastro.</p> : <ul>{lido.avisos.map((a) => <li key={a} className="text-destructive">{a}</li>)}</ul>}
@@ -138,7 +138,7 @@ export function CompararFoto({ instalacaoId }: { instalacaoId: number }) {
       <Arquivo rotulo="Outra imagem da arte" aceita={IMAGEM} nome={arte?.name ?? 'Vale a imagem anexada à OS'} onEscolher={setArte} />
       <CustoDaIa />
       <div><Button type="button" size="sm" disabled={lendo || parada} onClick={() => void ler(() => chamar('POST', `${API}/ia/instalacao/${instalacaoId}`, form({ arte })))}>{lendo ? 'Comparando' : 'Comparar'}</Button></div>
-      <Recusa erro={erro} />
+      <Recusa titulo="A leitura não saiu" erro={erro} />
       {lido && <Stack gap={1} role="status" className="text-sm"><p>{DIZ[lido.resultado]}</p>{lido.diferencas.length > 0 && <ul className="list-disc pl-5">{lido.diferencas.map((d) => <li key={d}>{d}</li>)}</ul>}</Stack>}
     </Moldura>
   );
@@ -158,7 +158,7 @@ export function LerEdital({ onGuardar }: { onGuardar: (p: PlacaLida[]) => Promis
       <Arquivo rotulo="Escolher o PDF ou a imagem" aceita={`application/pdf,${IMAGEM}`} nome={arquivo?.name ?? null} onEscolher={(x) => { setArquivo(x); setLido(null); setFora([]); }} />
       <CustoDaIa />
       <div><Button type="button" size="sm" disabled={lendo || parada || arquivo === null} onClick={() => void ler(() => chamar('POST', `${API}/ia/edital`, form({ arquivo })))}>{lendo ? 'Lendo o documento' : 'Ler o documento'}</Button></div>
-      <Recusa erro={erro} />
+      <Recusa titulo="A leitura não saiu" erro={erro} />
       {lido && (
         <Stack gap={2} role="status">
           <p className="text-sm">Confira com o documento antes de guardar: a IA pode ter pulado ou trocado alguma.</p>

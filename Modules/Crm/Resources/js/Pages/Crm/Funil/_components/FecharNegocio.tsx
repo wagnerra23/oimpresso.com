@@ -6,17 +6,20 @@ import { Textarea } from '@/Components/ui/textarea';
 import { Stack } from '@/Components/layout';
 import { CrmGaveta } from '../../_components/CrmBlocos';
 import { Campo, Escolha } from '../../_components/vendas';
-import { opcoesDe } from '../../_components/vendasUtil';
+import { brl, opcoesDe } from '../../_components/vendasUtil';
 
 export interface DadosDoFechamento { motivo?: string; razao?: string; prometido?: string }
 
-export function FecharNegocio({ titulo, quantos = 1, ganho, rotulo, motivos, pedePrometido, ocupado, onFechar, onConfirmar }: {
+export function FecharNegocio({ titulo, quantos = 1, ganho, rotulo, motivos, pedePrometido, previsto, ocupado, onFechar, onConfirmar }: {
   titulo: string; quantos?: number; ganho: boolean; rotulo: string; motivos: Record<string, string>; pedePrometido: boolean;
+  /** O contrato que nasce, ou o que falta para ganhar. Sem ele (quadro do funil), quem confere é o servidor. */
+  previsto?: { falta: string | null; mensal: number; unico: number; pela_proposta: boolean } | null;
   ocupado?: boolean; onFechar: () => void; onConfirmar: (d: DadosDoFechamento) => void;
 }) {
   const [motivo, setMotivo] = useState('');
   const [texto, setTexto] = useState('');
-  const falta = !ganho && motivo === '';
+  const barrado = ganho ? previsto?.falta ?? null : null;
+  const falta = (!ganho && motivo === '') || barrado !== null;
   return (
     <CrmGaveta
       titulo={`Marcar como ${rotulo.toLowerCase()}?`}
@@ -38,14 +41,20 @@ export function FecharNegocio({ titulo, quantos = 1, ganho, rotulo, motivos, ped
             <Escolha id="fechar-motivo" valor={motivo} aoMudar={setMotivo} opcoes={opcoesDe(motivos)} />
           </Campo>
         )}
-        {(!ganho || pedePrometido) && (
+        {barrado && <p id="fechar-falta" className="m-0 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">{barrado}</p>}
+        {ganho && !barrado && previsto && (
+          <p className="m-0 rounded-md bg-muted p-3 text-sm" data-contract="ganho-contrato">
+            O contrato nasce com <strong className="font-medium tabular-nums">{brl(previsto.mensal)}</strong> por mês e <strong className="font-medium tabular-nums">{brl(previsto.unico)}</strong> uma vez{previsto.pela_proposta ? ', como o cliente aceitou.' : ', pelo valor confirmado. Se houver mensalidade, faça uma proposta antes.'}
+          </p>
+        )}
+        {(!ganho || pedePrometido) && !barrado && (
           <Campo id="fechar-texto" rotulo={ganho ? 'O que foi prometido ao cliente?' : 'Detalhe (opcional)'}
             ajuda={ganho ? 'Vai para o contrato e para quem faz a implantação. Escreva prazo, função e condição combinados.' : undefined}>
             <Textarea id="fechar-texto" rows={4} maxLength={ganho ? 5000 : 500} value={texto} onChange={(e) => setTexto(e.target.value)} />
           </Campo>
         )}
         {ganho && !pedePrometido && <p className="m-0 text-sm text-muted-foreground">O negócio sai do funil em aberto. Se foi engano, dá para reabrir na página dele.</p>}
-        {falta && <p id="fechar-falta" className="m-0 text-xs text-muted-foreground">Escolha o motivo para continuar.</p>}
+        {falta && !barrado && <p id="fechar-falta" className="m-0 text-xs text-muted-foreground">Escolha o motivo para continuar.</p>}
       </Stack>
     </CrmGaveta>
   );

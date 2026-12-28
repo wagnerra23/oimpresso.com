@@ -20,6 +20,8 @@ use Modules\Essentials\Entities\EssentialsLeaveType;
  * - `licenca_por_outra_pessoa`: ninguém aprova o próprio pedido quando há outra pessoa que pode aprovar.
  * - `folha_uma_por_mes`: uma folha por pessoa e mês (conferida no `PayrollController`).
  * - `folha_sem_quem_saiu`: a folha nova não lista quem saiu antes do mês passado. Desligada, lista todos.
+ * - `folha_licenca_aprovada`: a folha conta só licença aprovada e só os dias do mês. Desligada, conta todo
+ *   pedido que cabe inteiro no período.
  * - `ferias_regras_clt`: férias em até três partes, uma de 14 dias ou mais e as outras de 5 ou mais
  *   (CLT art. 134 §1º), sem começar nos dois dias antes de feriado ou do descanso semanal (§3º).
  *   Desligada, a tela só avisa.
@@ -34,9 +36,9 @@ class RegrasDaLicenca
     public const PARTE_MENOR = 5;
 
     /** Escolhas de ligar e desligar, na ordem da tela. */
-    public const CHAVES = ['licenca_sem_sobrepor', 'licenca_por_outra_pessoa', 'folha_uma_por_mes', 'folha_sem_quem_saiu', 'ferias_regras_clt'];
+    public const CHAVES = ['licenca_sem_sobrepor', 'licenca_por_outra_pessoa', 'folha_uma_por_mes', 'folha_sem_quem_saiu', 'folha_licenca_aprovada', 'ferias_regras_clt'];
 
-    /** @return array{licenca_sem_sobrepor:bool, licenca_por_outra_pessoa:bool, folha_uma_por_mes:bool, folha_sem_quem_saiu:bool, ferias_regras_clt:bool, limite_ausentes_setor:int} */
+    /** @return array{licenca_sem_sobrepor:bool, licenca_por_outra_pessoa:bool, folha_uma_por_mes:bool, folha_sem_quem_saiu:bool, folha_licenca_aprovada:bool, ferias_regras_clt:bool, limite_ausentes_setor:int} */
     public function config(int $businessId): array
     {
         $s = json_decode((string) DB::table('business')->where('id', $businessId)->value('essentials_settings'), true) ?: [];
@@ -46,6 +48,7 @@ class RegrasDaLicenca
             'licenca_por_outra_pessoa' => ! empty($s['licenca_por_outra_pessoa']),
             'folha_uma_por_mes' => ! empty($s['folha_uma_por_mes']),
             'folha_sem_quem_saiu' => ! empty($s['folha_sem_quem_saiu']),
+            'folha_licenca_aprovada' => ! empty($s['folha_licenca_aprovada']),
             'ferias_regras_clt' => ! empty($s['ferias_regras_clt']),
             'limite_ausentes_setor' => max(0, (int) ($s['limite_ausentes_setor'] ?? 0)),
         ];

@@ -168,6 +168,7 @@ it('E1-01 · UC-ACAD-02 · número novo: nenhum contato antes do PIN; contato, a
     $contato = DB::table('contacts')->where('business_id', $this->b98)->where('id', $a->contact_id)->first();
     $aceites = ConsentimentoAssociada::withoutGlobalScopes()->where('associada_id', $a->id)->whereNull('revoked_at')->get();
     expect($contato->name)->toBe('Maria Fictícia Teste')
+        ->and($contato->contact_type)->toBe('person')
         ->and($contato->city)->toBe('Cidade Fixture')
         ->and($contato->mobile)->toBe('48998760001')
         ->and($a->situacao)->toBe('ativa')

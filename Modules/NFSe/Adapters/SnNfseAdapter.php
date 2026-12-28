@@ -74,6 +74,8 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 $payload->certSenha,
                 config('nfse.assinatura_algoritmo') === 'sha1' ? OPENSSL_ALGO_SHA1 : OPENSSL_ALGO_SHA256,
             );
+        } catch (NfseException $e) {
+            throw $e; // o que falta é outra coisa (regime, código do serviço), e a mensagem já diz o quê
         } catch (\Throwable $e) {
             throw new CertificadoInvalidoException('Não foi possível assinar a DPS: ' . $e->getMessage());
         }
@@ -395,9 +397,13 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 'serv' => [
                     'locPrest' => ['cLocPrestacao' => $payload->municipioPrestacao ?? $payload->municipioIbge],
                     'cServ'    => $cServ,
+                    'obra'     => $this->obra($payload),
                 ],
                 'valores' => [
                     'vServPrest' => ['vServ' => $this->dec($payload->valorServicos)],
+                    // Material fora da base do ISS: vDedRed na 1.01, vAjusteBC na 1.02.
+                    'vDedRed'    => $payload->deducaoCentavos > 0 && ! $v102 ? ['vDR' => $this->dec($payload->deducaoCentavos / 100)] : null,
+                    'vAjusteBC'  => $payload->deducaoCentavos > 0 && $v102 ? ['vAjusteBCISSQN' => $this->dec($payload->deducaoCentavos / 100)] : null,
                     'trib' => [
                         'tribMun' => [
                             'tribISSQN'  => '1', // 1 - Operação tributável
@@ -414,9 +420,11 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                         // não levam retido; tpRetPisCofins 3 = "PIS/COFINS/CSLL Retidos". Sem
                         // retenção o grupo (0-1) não vai. CST 01 = prestador em presumido/real,
                         // único caso com retenção — a confirmar com o contador.
-                        'tribFed' => $retido > 0 ? [
-                            'piscofins' => ['CST' => '01', 'tpRetPisCofins' => '3'],
-                            'vRetCSLL'  => $this->dec($retido / 100),
+                        'tribFed' => $retido + $payload->retInssCentavos + $payload->retIrrfCentavos > 0 ? [
+                            'piscofins' => $retido > 0 ? ['CST' => '01', 'tpRetPisCofins' => '3'] : null,
+                            'vRetCP'    => $payload->retInssCentavos > 0 ? $this->dec($payload->retInssCentavos / 100) : null,
+                            'vRetIRRF'  => $payload->retIrrfCentavos > 0 ? $this->dec($payload->retIrrfCentavos / 100) : null,
+                            'vRetCSLL'  => $retido > 0 ? $this->dec($retido / 100) : null,
                         ] : null,
                         // indTotTrib = 0: "Não informar nenhum valor estimado para os Tributos
                         // (Decreto 8.264/2014)" — valor fixo no XSD. O ME/EPP não pode usá-lo
@@ -431,6 +439,18 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
         ];
     }
 
+
+    /** Obra: o número dela no CNO, ou o endereço de onde foi feita (XSD, TCInfoObra). @return array<string,mixed>|null */
+    private function obra(NfseEmissaoPayload $payload): ?array
+    {
+        $o = $payload->obra;
+        if ($o === null) {
+            return null;
+        }
+
+        return ($o['cno'] ?? '') !== '' ? ['cObra' => $o['cno']]
+            : ['end' => ['CEP' => $o['cep'] ?? null, 'xLgr' => $o['endereco'] ?? null, 'nro' => $o['numero'] ?? null, 'xBairro' => $o['bairro'] ?? null]];
+    }
 
     private function levaIbsCbs(NfseEmissaoPayload $payload): bool
     {
@@ -533,7 +553,7 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
             'simples'                      => '3',
             'lucro_presumido', 'lucro_real' => '1',
             default => throw new NfseException(
-                'Regime tributário da empresa não configurado (Fiscal › Configuração) — a DPS exige opSimpNac.',
+                'Falta o regime tributário da empresa. Preencha em Fiscal, Configuração, e envie a nota de novo.',
                 'REGIME_AUSENTE',
             ),
         };

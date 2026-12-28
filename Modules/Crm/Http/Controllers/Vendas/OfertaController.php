@@ -88,6 +88,17 @@ class OfertaController extends VendasController
         }, $x['aprova'] ? 'Desconto aprovado.' : 'Proposta devolvida ao vendedor.');
     }
 
+    /** O cliente aceitou fora do link; a equipe registra quem aceitou e por onde. */
+    public function aceite(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        $biz = $this->daOferta($id, 'crm.funil.editar');
+        $x = $request->validate(['opcao' => ['required', 'integer', 'min:1', 'max:3'], 'nome' => ['required', 'string', 'min:3', 'max:60'], 'como' => ['required', Rule::in(array_keys(OfertaService::COMO))]]);
+
+        return $this->tentar(function () use ($biz, $id, $x) {
+            $this->ofertas->registrarAceite($biz, $id, (int) $x['opcao'], $x['nome'], $x['como'], $this->pessoa());
+        }, 'Aceite registrado.');
+    }
+
     public function cancelar(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $biz = $this->daOferta($id, 'crm.funil.editar');

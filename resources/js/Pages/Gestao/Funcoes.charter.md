@@ -5,7 +5,7 @@ owner: wagner
 status: draft
 parent_module: Gestao
 related_us: [US-ESS-016]
-related_prototype: "n/a (herda PT-01 Lista: chaves)"
+related_prototype: n/a (lista de liga e desliga, como FuncoesDaGraficaCard; segue o DS)
 alcance:
   rota: /gestao/funcoes
   rota_nome: gestao.funcoes

@@ -307,6 +307,7 @@ export function PacoteForm({ dados, onFechar }: { dados: FormPacote; onFechar: (
         </Secao>
 
         <Secao titulo="Módulos liberados">
+          {erro('custom_permissions') ? <p role="alert" className="text-sm text-destructive">{erro('custom_permissions')}</p> : null}
           {dados.modulos.length === 0 ? (
             <p className="text-xs text-muted-foreground">Nenhum módulo instalado declara liberação por pacote.</p>
           ) : (

@@ -87,7 +87,7 @@ final class PacientesDaClinica
         $ref = $this->businessUtil->setAndGetReferenceCount('contacts', $businessId);
         $c = new Contact;
         $c->forceFill([
-            'business_id' => $businessId, 'type' => 'customer', 'name' => mb_substr(trim($nome), 0, 191), 'mobile' => $celular !== null ? trim($celular) : '',
+            'business_id' => $businessId, 'type' => 'customer', 'contact_type' => 'person', 'name' => mb_substr(trim($nome), 0, 191), 'mobile' => $celular !== null ? trim($celular) : '',
             'contact_status' => 'active', 'created_by' => $userId, 'credit_limit' => 0,
             'contact_id' => $this->businessUtil->generateReferenceNumber('contacts', $ref, $businessId),
         ])->save();

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Support\BR\FaixaDoCep;
+
 /**
  * O endereço do cadastro numa linha só, para a visita, a rota e a instalação (UC-CVVIS-20).
  *
@@ -26,6 +28,12 @@ final class EnderecoDoCliente
         return array_map(fn (string $c) => "{$apelido}.{$c}".($c === 'numero' ? ' as numero_da_rua' : ''), self::COLUNAS);
     }
 
+    /** Endereço já escrito numa linha, sem a faixa da rua que a busca do CEP punha como complemento. */
+    public static function semFaixa(?string $linha): string
+    {
+        return implode(', ', array_filter(array_map('trim', explode(',', (string) $linha)), fn (string $p) => FaixaDoCep::tirar($p) !== ''));
+    }
+
     public static function linha(object $c): ?string
     {
         $v = fn (string $campo): string => trim((string) ($c->{$campo} ?? ''));
@@ -35,6 +43,6 @@ final class EnderecoDoCliente
             $numero = '';
         }
 
-        return implode(', ', array_filter([$rua, $numero, $v('address_line_2'), $v('neighborhood'), $v('city'), $v('state')], fn (string $x) => $x !== '')) ?: null;
+        return implode(', ', array_filter([$rua, $numero, FaixaDoCep::tirar($v('address_line_2')), $v('neighborhood'), $v('city'), $v('state')], fn (string $x) => $x !== '')) ?: null;
     }
 }

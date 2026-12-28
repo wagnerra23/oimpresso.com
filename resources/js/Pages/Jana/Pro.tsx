@@ -112,16 +112,10 @@ const IcCheck = () => <Check className="inline-block size-4 align-[-3px] text-su
 const IcX = () => <X className="inline-block size-[15px] align-[-2px] text-muted-foreground/45" strokeWidth={2.5} />
 
 function ProPage({ plan, pricing, proof }: Props) {
-  // Estado da CTA: idle → activating → done (fecha loop de feedback, dim. 5).
-  // Billing real (Asaas) é Sprint JANA-B (ADR 0140) — aqui é mock fiel ao protótipo.
-  const [state, setState] = useState<'idle' | 'activating' | 'done'>('idle')
-
-  const activate = () => {
-    if (state !== 'idle') return
-    setState('activating')
-    // TODO Sprint JANA-B (ADR 0140): POST assinatura Asaas (trial 14d) em vez do mock.
-    window.setTimeout(() => setState('done'), 900)
-  }
+  // A assinatura pela tela é Sprint JANA-B (ADR 0140). Até lá o clique diz isso: a tela nunca
+  // mostra "ativo" sem ter ativado.
+  const [avisado, setAvisado] = useState(false)
+  const activate = () => setAvisado(true)
 
   // "Voltar ao chat" e "Falar com a Jana" prometem a CONVERSA, e `/ia` deixou de ser
   // ela: a onda de fusão (US-COPI-148) fez `/ia` virar o Painel e moveu o chat pra
@@ -145,8 +139,7 @@ function ProPage({ plan, pricing, proof }: Props) {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state])
+  }, [])
 
   const priceLabel = fmtBRL(pricing.monthly)
 
@@ -249,7 +242,7 @@ function ProPage({ plan, pricing, proof }: Props) {
                 <b className="text-[13px]">Jana</b>
                 <small className={`ml-auto flex items-center gap-[5px] text-[11px] ${PROOF_MUTE}`}>
                   <span className={`size-1.5 rounded-full ${NUM_POS_DOT}`} />
-                  lendo seu ERP
+                  exemplo
                 </small>
               </div>
 
@@ -281,7 +274,7 @@ function ProPage({ plan, pricing, proof }: Props) {
 
               <div className={`relative mt-0.5 flex items-center gap-[7px] text-[11px] ${PROOF_MUTE}`}>
                 <Check className="size-[13px] text-primary" strokeWidth={2} />
-                Números reais das suas tabelas — sem planilha, sem integração.
+                Exemplo com números inventados. A Jana responde com os da sua empresa.
               </div>
             </div>
           </div>
@@ -412,32 +405,18 @@ function ProPage({ plan, pricing, proof }: Props) {
           <span className="font-mono font-semibold text-primary">{priceLabel}</span>/mês ·{' '}
           {pricing.trialDays} dias grátis
         </div>
-        <div className="flex-1" />
+        <div role="status" className="flex-1 text-right text-[13px] text-muted-foreground">
+          {avisado && 'A ativação ainda é feita pela nossa equipe. Fale com o suporte; nada foi cobrado nem ativado.'}
+        </div>
         <button type="button" onClick={voltar} className={btnGhost}>
           Falar com a Jana sobre o Pro
         </button>
         <button
           type="button"
           onClick={activate}
-          disabled={state === 'activating'}
-          aria-live="polite"
-          className={
-            state === 'done'
-              ? `inline-flex items-center gap-2 rounded-md border border-success bg-success px-5 py-2.5 text-sm font-medium text-success-foreground ${focusRing}`
-              : `inline-flex items-center gap-2 rounded-md border border-primary bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-[0.85] ${focusRing}`
-          }
+          className={`inline-flex items-center gap-2 rounded-md border border-primary bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 ${focusRing}`}
         >
-          {state === 'done' ? (
-            <>
-              <Check className="size-3.5" strokeWidth={2.5} /> Jana Pro ativo · {pricing.trialDays} dias grátis
-            </>
-          ) : state === 'activating' ? (
-            'Ativando…'
-          ) : (
-            <>
-              <ArrowRight className="size-3.5" /> Ativar Jana Pro
-            </>
-          )}
+          <ArrowRight className="size-3.5" /> Ativar Jana Pro
         </button>
       </footer>
     </div>

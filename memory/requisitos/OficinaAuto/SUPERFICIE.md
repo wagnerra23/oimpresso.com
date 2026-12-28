@@ -120,6 +120,7 @@ module: OficinaAuto
 - [ServiceOrderSummaryService.php](../../../Modules/OficinaAuto/Services/ServiceOrderSummaryService.php)
 - [SituacaoNoPatio.php](../../../Modules/OficinaAuto/Services/SituacaoNoPatio.php)
 - [StageGateEvaluator.php](../../../Modules/OficinaAuto/Services/StageGateEvaluator.php)
+- [UmaPorVez.php](../../../Modules/OficinaAuto/Services/UmaPorVez.php)
 - [VehicleLookupService.php](../../../Modules/OficinaAuto/Services/VehicleLookupService.php)
 - [VehicleQueryService.php](../../../Modules/OficinaAuto/Services/VehicleQueryService.php)
 

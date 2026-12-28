@@ -23,6 +23,32 @@ final class MaterialDeCampo
 {
     public function __construct(private readonly ProductUtil $produtos, private readonly TransactionUtil $transacoes) {}
 
+    /**
+     * Produtos com estoque e quanto há em cada unidade. A escolhida de saída é a unidade em que a OS é feita, quando tem o
+     * material; senão a que tem mais.
+     *
+     * @return list<array{id: int, nome: string, unidade: string|null, local: int|null, locais: list<array{id: int, nome: string, saldo: float}>}>
+     */
+    public function procurar(int $businessId, string $busca, ?int $instalacaoId = null): array
+    {
+        $achados = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->leftJoin('units as u', fn ($j) => $j->on('u.id', '=', 'p.unit_id')->on('u.business_id', '=', 'p.business_id'))
+            ->where('p.business_id', $businessId)->where('p.enable_stock', 1)->where('p.is_inactive', 0)->whereNull('v.deleted_at')
+            ->when($busca !== '', fn ($q) => $q->where('p.name', 'like', '%'.addcslashes($busca, '%_\\').'%'))->orderBy('p.name')->limit(30)->get(['v.id', 'p.name', 'v.name as variacao', 'u.short_name']);
+        $locais = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')->orderBy('id')->get(['id', 'name']);
+        $saldos = DB::table('variation_location_details')->whereIn('variation_id', $achados->pluck('id'))->whereIn('location_id', $locais->pluck('id'))->groupBy('variation_id', 'location_id')
+            ->get(['variation_id', 'location_id', DB::raw('SUM(qty_available) as saldo')])->groupBy('variation_id');
+        $daOs = $instalacaoId === null ? null : DB::table('cv_instalacoes as i')->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))
+            ->where('i.business_id', $businessId)->where('i.id', $instalacaoId)->value('o.producao_location_id');
+
+        return $achados->map(function ($v) use ($locais, $saldos, $daOs) {
+            $tem = $saldos->get($v->id, collect())->pluck('saldo', 'location_id');
+            $lista = $locais->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name, 'saldo' => round((float) ($tem[$l->id] ?? 0), 4)])->sortByDesc('saldo')->values();
+            $escolhido = $lista->first(fn (array $l) => $l['id'] === (int) $daOs && $l['saldo'] > 0) ?? $lista->first();
+
+            return ['id' => (int) $v->id, 'nome' => $v->name.($v->variacao && $v->variacao !== 'DUMMY' ? " · {$v->variacao}" : ''), 'unidade' => $v->short_name, 'local' => $escolhido['id'] ?? null, 'locais' => $lista->all()];
+        })->all();
+    }
+
     /** @throws \DomainException|ModelNotFoundException */
     public function gastar(int $businessId, int $instalacaoId, int $variationId, string|int|float $quantidade, ?int $localId, int $userId): Ocorrencia
     {
@@ -36,19 +62,19 @@ final class MaterialDeCampo
         if (in_array($i->status_etapa, ['concluida', 'cancelada'], true)) {
             throw new \DomainException("A ".NumeroDaOs::com($i->numero)." já foi encerrada.");
         }
-        $m = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)->where('v.id', $variationId)->whereNull('v.deleted_at')
-            ->first(['v.id', 'v.product_id', 'p.name', 'p.enable_stock']) ?? throw (new ModelNotFoundException)->setModel(Ocorrencia::class, [$variationId]);
+        $m = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->leftJoin('units as u', fn ($j) => $j->on('u.id', '=', 'p.unit_id')->on('u.business_id', '=', 'p.business_id'))
+            ->where('p.business_id', $businessId)->where('v.id', $variationId)->whereNull('v.deleted_at')->first(['v.id', 'v.product_id', 'p.name', 'p.enable_stock', 'u.short_name']) ?? throw (new ModelNotFoundException)->setModel(Ocorrencia::class, [$variationId]);
         if ((int) $m->enable_stock !== 1) {
             throw new \DomainException('Este produto não controla estoque.');
         }
-        $locais = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')->pluck('id')->map(fn ($l) => (int) $l)->all();
-        $local = $localId ?? (count($locais) === 1 ? $locais[0] : null);
-        if ($local === null || ! in_array($local, $locais, true)) {
+        $locais = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')->pluck('name', 'id')->all();
+        $local = $localId ?? (count($locais) === 1 ? (int) array_key_first($locais) : null);
+        if ($local === null || ! isset($locais[$local])) {
             throw new \DomainException('Escolha de qual local o material saiu.');
         }
 
         try {
-            return DB::transaction(function () use ($businessId, $i, $m, $q, $local, $userId) {
+            return DB::transaction(function () use ($businessId, $i, $m, $q, $local, $locais, $userId) {
                 $saida = Transaction::create(['business_id' => $businessId, 'location_id' => $local, 'type' => 'production_sell', 'status' => 'final', 'payment_status' => 'due',
                     'transaction_date' => now(), 'ref_no' => 'CV-'.$i->numero, 'created_by' => $userId, 'final_total' => 0, 'total_before_tax' => 0, 'essentials_duration' => 0]);
                 $linha = TransactionSellLine::create(['transaction_id' => $saida->id, 'product_id' => (int) $m->product_id, 'variation_id' => (int) $m->id, 'quantity' => $q,
@@ -62,7 +88,7 @@ final class MaterialDeCampo
                 DB::table('transactions')->where('business_id', $businessId)->where('id', $saida->id)->update(['final_total' => $custo, 'total_before_tax' => $custo]);
 
                 return Ocorrencia::create(['business_id' => $businessId, 'os_id' => (int) $i->os_id, 'instalacao_id' => (int) $i->id, 'tipo' => 'material', 'descricao' => mb_substr((string) $m->name, 0, 500),
-                    'custo' => $custo, 'dados_json' => ['variation_id' => (int) $m->id, 'quantidade' => $q, 'transaction_id' => (int) $saida->id], 'user_id' => $userId]);
+                    'custo' => $custo, 'dados_json' => ['variation_id' => (int) $m->id, 'quantidade' => $q, 'transaction_id' => (int) $saida->id, 'unidade' => $m->short_name, 'local' => count($locais) > 1 ? (string) $locais[$local] : null], 'user_id' => $userId]);
             });
         } catch (PurchaseSellMismatch) {
             throw new \DomainException('Não há estoque deste material neste local.');

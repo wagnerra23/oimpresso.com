@@ -35,6 +35,12 @@ class Contact extends Authenticatable
                 'mobile',
                 'contact_type',
                 'customer_group_id',
+                // Condição comercial e situação: mudam quanto e como o cliente compra.
+                'type',
+                'credit_limit',
+                'pay_term_number',
+                'pay_term_type',
+                'contact_status',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()

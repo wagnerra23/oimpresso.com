@@ -33,7 +33,7 @@ Listar planos de assinatura recorrente do business, com criação/edição/exclu
 
 - AppShellV2 layout (sidebar canon + breadcrumb implícito via Header)
 - Header `Planos · cobrança recorrente` + subtitle mono `N PLANOS · M ATIVOS · MRR potencial R$ X` + CTA `+ Novo plano`
-- 4 KPI cards: total planos / ativos / MRR potencial / distribuição ciclos (barras horizontais)
+- 4 KPI cards: ticket médio e MRR (os mesmos números da tela Assinaturas) / total planos / ativos / plano top vendido, e a distribuição de ciclos (barras horizontais)
 - Tabela:
   - Coluna nome + slug (mono pequeno embaixo)
   - Coluna ciclo (label PT-BR: mensal/trimestral/semestral/anual/customizado)

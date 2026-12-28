@@ -369,6 +369,7 @@ function raApp(object $t, string $metodo, string $rota, array $corpo = [], $quem
     $mu = Mockery::mock(App\Utils\ModuleUtil::class)->makePartial();
     $mu->shouldReceive('hasThePermissionInSubscription')->andReturnUsing(fn ($biz, $perm) => $perm === 'financeiro_module');
     app()->instance(App\Utils\ModuleUtil::class, $mu);
+    Tests\Support\TokenPassport::chaves(); // sem as chaves, o resultado dependia de outro teste ter rodado antes
     Laravel\Passport\Passport::actingAs($quem ?? raPessoa($t, ['financeiro.access', 'financeiro.lancamentos.create', 'financeiro.contas_receber.baixar', 'financeiro.contas_pagar.pagar']), [], 'api');
 
     return $t->json($metodo, '/api/app/financeiro'.$rota, $corpo, ['Idempotency-Key' => (string) Illuminate\Support\Str::uuid()]);

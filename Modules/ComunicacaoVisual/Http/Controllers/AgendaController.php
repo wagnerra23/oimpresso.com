@@ -12,6 +12,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Services\AgendaInstalacao;
 use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
+use Modules\ComunicacaoVisual\Services\RoteiroDaVisita;
 
 /**
  * AgendaController — TELA da agenda de instalação (US-COMVIS-007 · UC-FLX-21).
@@ -58,17 +59,19 @@ class AgendaController extends Controller
             ->map(fn ($u) => ['id' => (int) $u->id, 'nome' => trim($u->first_name.' '.$u->last_name)])
             ->values();
 
-        $os = DB::table('comvis_os')
-            ->where('business_id', $businessId)
-            ->whereNull('deleted_at')
-            ->whereNotIn('status_etapa', ['concluida', 'cancelada'])
+        $os = DB::table('comvis_os as o')
+            ->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
+            ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
+            ->where('o.business_id', $businessId)
+            ->whereNull('o.deleted_at')
+            ->whereNotIn('o.status_etapa', ['concluida', 'cancelada'])
             // UC-CVPRZ-05: a OS com o prazo prometido mais perto vem primeiro; sem prazo no fim.
-            ->orderByRaw('data_prazo IS NULL')->orderBy('data_prazo')
-            ->orderByDesc('id')
+            ->orderByRaw('o.data_prazo IS NULL')->orderBy('o.data_prazo')
+            ->orderByDesc('o.id')
             ->limit(200)
-            ->get(['id', 'numero', 'status_etapa', 'data_prazo'])
+            ->get(['o.id', 'o.numero', 'o.status_etapa', 'o.data_prazo', 'c.name as cliente'])
             ->map(fn ($o) => [
-                'id' => (int) $o->id, 'numero' => $o->numero, 'etapa' => $o->status_etapa,
+                'id' => (int) $o->id, 'numero' => $o->numero, 'etapa' => $o->status_etapa, 'cliente' => $o->cliente,
                 'prazo' => $o->data_prazo ? Carbon::parse($o->data_prazo)->toDateString() : null,
             ])
             ->values();
@@ -85,17 +88,18 @@ class AgendaController extends Controller
             'os' => $os,
             'osInicial' => $osInicial,
             'instalacoes' => Inertia::defer(fn () => $this->agenda->listar($businessId, $semana, $fimSemana)),
-            'visitas' => Inertia::defer(fn () => $recursos->ligado($businessId, 'visitas') ? self::visitas($businessId, $semana, $fimSemana) : []),
+            'visitas' => Inertia::defer(fn () => $recursos->ligado($businessId, 'visitas') || $recursos->ligado($businessId, 'manutencao') ? self::visitas($businessId, $semana, $fimSemana) : []),
             'podeAgendar' => $superadmin || (bool) $user?->can('comvis.os.update_status'),
             'comExigencias' => $recursos->ligado($businessId, 'equipe_de_rua') || $recursos->ligado($businessId, 'treinamentos'), // US-COMVIS-064
         ]);
     }
 
-    /** @return list<array{id: int, inicio: string, fim: string, pessoa: int}> */
+    /** @return list<array{id: int, inicio: string, fim: string, pessoa: int, cliente: string|null, manutencao: bool}> */
     private static function visitas(int $businessId, Carbon $de, Carbon $ate): array
     {
-        return DB::table('comvis_visitas')->where('business_id', $businessId)->whereIn('status', ['agendada', 'feita'])->where('inicio', '<', $ate)->where('fim', '>', $de)->orderBy('inicio')->get(['id', 'inicio', 'fim', 'tecnico_id'])
-            ->map(fn ($v) => ['id' => (int) $v->id, 'inicio' => Carbon::parse($v->inicio)->toIso8601String(), 'fim' => Carbon::parse($v->fim)->toIso8601String(), 'pessoa' => (int) $v->tecnico_id])->values()->all();
+        return DB::table('comvis_visitas as v')->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'v.contato_id')->on('c.business_id', '=', 'v.business_id'))->where('v.business_id', $businessId)->whereIn('v.status', ['agendada', 'feita'])
+            ->where('v.inicio', '<', $ate)->where('v.fim', '>', $de)->orderBy('v.inicio')->get(['v.id', 'v.inicio', 'v.fim', 'v.tecnico_id', 'v.tipo', 'c.name as cliente'])
+            ->map(fn ($v) => ['id' => (int) $v->id, 'inicio' => Carbon::parse($v->inicio)->toIso8601String(), 'fim' => Carbon::parse($v->fim)->toIso8601String(), 'pessoa' => (int) $v->tecnico_id, 'cliente' => $v->cliente, 'manutencao' => $v->tipo === RoteiroDaVisita::MANUTENCAO])->values()->all();
     }
 
     /** Segunda-feira da semana da data pedida; data inválida ou ausente cai na semana de hoje. */

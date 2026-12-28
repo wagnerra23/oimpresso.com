@@ -64,7 +64,7 @@ export function HistoriaDoNegocio({ negocioId, historia, etapas, podeEditar }: {
     return e.tipo === 'etapa' ? `: de ${nome(d.de)} para ${nome(d.para)}` : '';
   };
   return (
-    <CrmCartao data-contract="negocio-historia" titulo="História" nota={`${historia.length} registros`}>
+    <CrmCartao data-contract="negocio-historia" titulo="História" nota={`${historia.length} ${historia.length === 1 ? 'registro' : 'registros'}`}>
       {podeEditar && (
         <Stack gap={2} className="mb-4" data-contract="negocio-anotar">
           <Textarea aria-label="Anotação" rows={2} maxLength={1000} placeholder="O que ficou combinado, o que você notou…" value={nota} onChange={(e) => setNota(e.target.value)} />

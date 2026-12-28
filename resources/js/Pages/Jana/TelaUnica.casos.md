@@ -1239,3 +1239,12 @@ Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-06 …`)
 valor em reais. Sem o teto, só as respostas contam. O teto foi escolhido por [W] em 2026-12-24 e vale com ou sem o Pro.
 
 **Regressão que defende:** função nova chamando IA paga sem limite, ou uma empresa gastando o limite da outra.
+
+## UC-IALIM-09 — O agente que não diz a empresa conta o gasto para quem o usou
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-09 …`)
+
+**Aceite:** Toda IA chamada por `LimiteDeIa::usar()` soma o gasto da empresa que usou, mesmo quando o agente não guarda a empresa. O
+teto em reais passa a valer também para as leituras da gráfica e da comunicação visual. Continua contando um uso só.
+
+**Regressão que defende:** as leituras gravavam o uso sem o custo, e o teto de [W] nunca parava por elas.
+

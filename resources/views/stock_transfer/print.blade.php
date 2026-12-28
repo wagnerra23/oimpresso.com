@@ -74,7 +74,7 @@
           <th>#</th>
           <th>@lang('sale.product')</th>
           <th>@lang('sale.qty')</th>
-          <th class="show_price_with_permission">@lang('sale.subtotal')</th>
+          @if($ve_custo)<th class="show_price_with_permission">@lang('sale.subtotal')</th>@endif
         </tr>
         @php 
           $total = 0.00;
@@ -101,9 +101,11 @@
                @endif
             </td>
             <td>{{ @format_quantity($sell_lines->quantity) }} {{$sell_lines->product->unit->short_name ?? ""}}</td>
+            @if($ve_custo)
             <td class="show_price_with_permission">
               <span class="display_currency" data-currency_symbol="true">{{ $sell_lines->unit_price_inc_tax * $sell_lines->quantity }}</span>
             </td>
+            @endif
           </tr>
           @php 
             $total += ($sell_lines->unit_price_inc_tax * $sell_lines->quantity);
@@ -114,6 +116,7 @@
   </div>
 </div>
 <br>
+@if($ve_custo)
 <div class="row">
   
   <div class="col-xs-6">
@@ -140,6 +143,7 @@
     </div>
   </div>
 </div>
+@endif
 <div class="row">
   <div class="col-sm-6">
     <strong>@lang('purchase.additional_notes'):</strong><br>

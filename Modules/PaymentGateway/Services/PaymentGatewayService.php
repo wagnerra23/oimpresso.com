@@ -6,7 +6,10 @@ namespace Modules\PaymentGateway\Services;
 
 use App\Account;
 use Illuminate\Container\Container;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Modules\PaymentGateway\Contracts\CartaoNaPaginaDriver;
 use Modules\PaymentGateway\Contracts\CobrancaRecorrenteDriver;
+use Modules\PaymentGateway\Contracts\NegativacaoDriver;
 use Modules\PaymentGateway\Contracts\PaymentDriverContract;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\CardToken;
@@ -317,6 +320,132 @@ class PaymentGatewayService implements PaymentGatewayContract
         return $this->emitir($input, 'card', fn ($driver, $cred) => $driver->cobrarCartao($input, $cred, $token));
     }
 
+    /**
+     * Cartão pela página do provedor, em até `$parcelas` vezes (US-FIN-107). O cartão é digitado lá. Sem resposta, a cobrança fica
+     * em `erro` e pode ser pedida de novo: o driver procura pela mesma referência antes de criar outra.
+     */
+    public function cobrarCartaoNaPagina(EmitirCobrancaInput $input, int $parcelas): CobrancaEmitidaResult
+    {
+        $input = PagadorDoBoleto::completar($input);
+        // O pedido que morreu no meio não prende a dívida: pedir de novo confere no provedor antes de criar.
+        Cobranca::query()->where('business_id', $input->businessId)->where('idempotency_key', $input->idempotencyKey)->where('status', 'pending')->whereNull('gateway_external_id')
+            ->where('updated_at', '<=', now()->subMinutes(CobrancaVivaDaDivida::MINUTOS_DO_PEDIDO))->update(['status' => 'erro', 'payload_gateway' => json_encode(['sem_resposta' => true])]);
+        try {
+            return $this->emitir($input, 'card', function ($driver, $cred) use ($input, $parcelas) {
+                if (! $driver instanceof CartaoNaPaginaDriver) {
+                    throw new DriverNotSupportedException("Gateway '{$cred->gateway_key}' não tem página de cartão");
+                }
+
+                return self::ouvir(fn () => $driver->cobrarCartaoNaPagina($input, $cred, $parcelas));
+            }, null, true);
+        } catch (UniqueConstraintViolationException) {
+            // Duas pessoas no mesmo instante: a chave é uma por dívida, e a outra chegou antes.
+            throw new DividaJaCobradaException(Cobranca::query()->where('business_id', $input->businessId)->where('idempotency_key', $input->idempotencyKey)->firstOrFail());
+        } catch (EmissaoSemRespostaException $e) {
+            throw $e;
+        } catch (GatewayUnavailableException $e) {
+            // Recusada já virou `erro`. Sem resposta, ela pode existir lá: fica marcada, e nenhuma outra sai sem conferir.
+            Cobranca::query()->where('business_id', $input->businessId)->where('idempotency_key', $input->idempotencyKey)
+                ->where('status', 'pending')->update(['status' => 'erro', 'payload_gateway' => json_encode(['sem_resposta' => true])]);
+            throw $e;
+        }
+    }
+
+    /**
+     * O pedido de cartão ficou sem resposta: a cobrança existe no provedor? Existindo, passa a valer aqui, com o código, as vezes
+     * e o valor de lá. Verdadeiro = existe. Ainda sendo pedida, ou sem resposta outra vez, lança: na dúvida nada novo sai.
+     */
+    public function conferirCartaoSemResposta(Cobranca $cobranca): bool
+    {
+        if ($cobranca->status === 'pending' && $cobranca->updated_at?->gt(now()->subMinutes(CobrancaVivaDaDivida::MINUTOS_DO_PEDIDO))) {
+            throw new EmissaoSemRespostaException($cobranca);
+        }
+        $cred = $this->credentialForCobranca($cobranca);
+        $driver = $this->driverFor($cred);
+        if (! $driver instanceof CartaoNaPaginaDriver) {
+            return false;
+        }
+        $la = self::ouvir(fn () => $driver->cobrancaNaPagina((string) $cobranca->idempotency_key, $cred));
+        // Só quem ainda está sem código: o pedido que respondeu neste meio tempo já se resolveu.
+        $minha = Cobranca::query()->withoutGlobalScopes()->where('business_id', $cobranca->business_id)->whereKey($cobranca->getKey()) // SUPERADMIN: também roda na fila do aviso.
+            ->whereNull('gateway_external_id')->whereIn('status', ['pending', 'erro']);
+        if ($la === null) {
+            $minha->update(['status' => 'erro', 'payload_gateway' => null]);
+
+            return false;
+        }
+        $minha->update(['status' => 'emitida', 'gateway_external_id' => $la->gatewayExternalId, 'nosso_numero' => $la->nossoNumero, 'boleto_pdf_url' => $la->boletoPdfUrl,
+            'valor_centavos' => $la->payloadGateway['total_centavos'], 'payload_gateway' => json_encode($la->payloadGateway)]);
+
+        return true;
+    }
+
+    /** Nenhuma cobrança sai enquanto um pedido de cartão da mesma dívida pode estar vivo no provedor (US-FIN-107). */
+    private function conferirCartoes(EmitirCobrancaInput $input): void
+    {
+        foreach (Container::getInstance()->make(CobrancaVivaDaDivida::class)->cartoesSemResposta($input->businessId, $input->origemType, $input->origemId) as $c) {
+            if ($c->idempotency_key !== $input->idempotencyKey && $this->conferirCartaoSemResposta($c)) {
+                throw new DividaJaCobradaException($c->refresh());
+            }
+        }
+    }
+
+    /** Cartão e boleto pedidos juntos, por telas diferentes: cada um grava o seu e olha o do outro antes de falar com o banco. */
+    private function recuarSeHaOutra(Cobranca $minha, EmitirCobrancaInput $input, bool $cartao): void
+    {
+        $outra = Container::getInstance()->make(CobrancaVivaDaDivida::class)->pedidaJunto($minha, $input->origemType, $input->origemId, $cartao);
+        if ($outra !== null) {
+            $minha->update(['status' => 'erro']);
+            throw new DividaJaCobradaException($outra);
+        }
+    }
+
+    /** O código da negativação que vale para a cobrança, ou null. */
+    public function negativacaoViva(Cobranca $cobranca): ?string
+    {
+        $cred = $this->credentialForCobranca($cobranca);
+
+        return self::ouvir(fn () => $this->queNegativa($cred)->negativacaoViva($cobranca, $cred));
+    }
+
+    /** @param array<string, string> $devedor @return string o código do pedido (US-FIN-107) */
+    public function negativar(Cobranca $cobranca, array $devedor): string
+    {
+        $cred = $this->credentialForCobranca($cobranca);
+
+        return self::ouvir(fn () => $this->queNegativa($cred)->negativar($cobranca, $cred, $devedor));
+    }
+
+    public function retirarNegativacao(Cobranca $cobranca, string $codigo): void
+    {
+        $cred = $this->credentialForCobranca($cobranca);
+        self::ouvir(fn () => $this->queNegativa($cred)->retirarNegativacao($codigo, $cred));
+    }
+
+    /**
+     * A conexão que caiu conta como provedor sem resposta, e não como erro do sistema.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $pedido
+     * @return T
+     */
+    private static function ouvir(callable $pedido): mixed
+    {
+        try {
+            return $pedido();
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            throw new GatewayUnavailableException('O provedor não respondeu', 0, $e);
+        }
+    }
+
+    private function queNegativa(PaymentGatewayCredential $cred): NegativacaoDriver
+    {
+        $driver = $this->driverFor($cred);
+
+        return $driver instanceof NegativacaoDriver ? $driver : throw new DriverNotSupportedException("Gateway '{$cred->gateway_key}' não negativa por aqui");
+    }
+
     public function cancelar(object $cobranca, string $motivo): void
     {
         $cred = $this->credentialForCobranca($cobranca);
@@ -352,7 +481,7 @@ class PaymentGatewayService implements PaymentGatewayContract
      *   3. Delega driver
      *   4. Atualiza Cobranca com artefatos retornados
      */
-    private function emitir(EmitirCobrancaInput $input, string $tipo, callable $driverCall, ?callable $descontoEnviado = null): CobrancaEmitidaResult
+    private function emitir(EmitirCobrancaInput $input, string $tipo, callable $driverCall, ?callable $descontoEnviado = null, bool $driverConfere = false): CobrancaEmitidaResult
     {
         $cred = $this->requireCredential();
         $driver = $this->driverFor($cred);
@@ -373,10 +502,10 @@ class PaymentGatewayService implements PaymentGatewayContract
             // Emitida ou vencida: o cliente já tem. O boleto que o banco recusou, ou não respondeu, não é
             // "já emitido": ver saiuNoBanco().
             $podeNaoTerSaido = $existing->status === 'erro' || ($existing->status === 'pending' && ! $existing->gateway_external_id);
-            if ($tipo !== 'boleto' || ! $podeNaoTerSaido) {
+            if (($tipo !== 'boleto' && ! $driverConfere) || ! $podeNaoTerSaido) {
                 return $this->resultFromExisting($existing);
             }
-            if ($this->saiuNoBanco($existing)) {
+            if ($tipo === 'boleto' && $this->saiuNoBanco($existing)) {
                 return $this->resultFromExisting($existing->refresh());
             }
         }
@@ -388,7 +517,8 @@ class PaymentGatewayService implements PaymentGatewayContract
         if ($viva !== null) {
             throw new DividaJaCobradaException($viva);
         }
-        if ($tipo === 'boleto') {
+        $this->conferirCartoes($input);
+        if ($tipo === 'boleto' || $driverConfere) {
             $this->conferirSemResposta($input);
         }
 
@@ -410,6 +540,7 @@ class PaymentGatewayService implements PaymentGatewayContract
             'origem_id'                     => $input->origemId,
         ];
         $cobranca = $existing === null ? Cobranca::query()->create($dados) : $this->reabrir($existing, $dados);
+        $this->recuarSeHaOutra($cobranca, $input, $driverConfere);
 
         // 3. Driver
         try {
@@ -430,7 +561,7 @@ class PaymentGatewayService implements PaymentGatewayContract
         }
 
         // 4. Atualiza com artefatos
-        $cobranca->update([
+        $cobranca->update(($driverConfere ? ['valor_centavos' => $result->payloadGateway['total_centavos'] ?? $input->valorCentavos] : []) + [
             'status'              => 'emitida',
             'gateway_external_id' => $result->gatewayExternalId,
             'linha_digitavel'     => $result->linhaDigitavel,

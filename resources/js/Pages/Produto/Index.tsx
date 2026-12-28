@@ -18,7 +18,7 @@
 
 import '../../../css/cowork-produto-bundle.css';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { estoqueInicialDoEndereco, modoDeNavegar, semEstoqueInicial } from './_components/lista/navegacao';
+import { abrirEdicaoEmMassa, enviarFormulario, estoqueInicialDoEndereco, modoDeNavegar, semEstoqueInicial } from './_components/lista/navegacao';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Download, FileSpreadsheet, Package, Plus, Search, Tag } from 'lucide-react';
@@ -123,24 +123,6 @@ async function chamar(url: string, metodo: 'GET' | 'POST' | 'DELETE', corpo?: Re
   if (!r.ok || !j || !j.success) throw new Error(j?.msg || 'Não foi possível concluir a ação.');
   return j.msg ?? 'Feito.';
 }
-
-/** POST de formulário de página inteira — como os formulários da lista Blade. */
-function enviarFormulario(url: string, campos: Record<string, string>) {
-  const form = document.createElement('form');
-  form.method = 'POST';
-  form.action = url;
-  const todos: Record<string, string> = { _token: csrf(), ...campos };
-  for (const [k, v] of Object.entries(todos)) {
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = k;
-    input.value = v;
-    form.appendChild(input);
-  }
-  document.body.appendChild(form);
-  form.submit();
-}
-
 
 function lerLocal<T>(chave: string, padrao: T): T {
   try {
@@ -789,7 +771,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
           {selecionados.length > 0 && (
             <BulkActionBar selectedCount={selecionados.length} onClear={() => setSelecionados([])} label="produto(s) selecionado(s)">
               {pode('update') && (
-                <Button variant="outline" size="sm" onClick={() => enviarFormulario('/products/bulk-edit', { selected_products: ids })}>
+                <Button variant="outline" size="sm" onClick={() => abrirEdicaoEmMassa(ids, telasReact)}>
                   Edição em massa
                 </Button>
               )}

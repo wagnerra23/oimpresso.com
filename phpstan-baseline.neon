@@ -1412,36 +1412,6 @@ parameters:
 			path: Modules/Connector/Http/Controllers/Api/ExpenseController.php
 
 		-
-			message: '#^Call to static method create\(\) on an unknown class Modules\\FieldForce\\Entities\\FieldForce\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php
-
-		-
-			message: '#^Call to static method find\(\) on an unknown class Modules\\FieldForce\\Entities\\FieldForce\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php
-
-		-
-			message: '#^Call to static method with\(\) on an unknown class Modules\\FieldForce\\Entities\\FieldForce\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php
-
-		-
-			message: '#^Fallback silencioso detectado\: `if \(empty/isset\)` com atribuição sem `Log\:\:warning` no mesmo bloco\. Adicione `\\Log\:\:warning\(''\<contexto\>'', \[\.\.\.\]\);` ANTES do assignment pra rastreabilidade\. Ver ADR 0212 Camada 2 \(pattern canon\) \+ AP\-18 no LICOES_F3\.$#'
-			identifier: oimpresso.silentFallback
-			count: 2
-			path: Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php
-
-		-
-			message: '#^PHPDoc tag @param has invalid value \(CommonUtil\)\: Unexpected token "\\r\\n     \* ", expected variable at offset 57 on line 4$#'
-			identifier: phpDoc.parseError
-			count: 1
-			path: Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php
-
-		-
 			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 2

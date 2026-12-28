@@ -522,7 +522,7 @@ class HomeController extends Controller
             )
                         ->groupBy('transactions.id');
 
-            return Datatables::of($dues)
+            return Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $dues))
                 ->addColumn('due', function ($row) {
                     $total_paid = ! empty($row->total_paid) ? $row->total_paid : 0;
                     $due = $row->final_total - $total_paid;
@@ -599,7 +599,7 @@ class HomeController extends Controller
             )
                         ->groupBy('transactions.id');
 
-            return Datatables::of($dues)
+            return Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $dues))
                 ->addColumn('due', function ($row) {
                     $total_paid = ! empty($row->total_paid) ? $row->total_paid : 0;
                     $due = $row->final_total - $total_paid;

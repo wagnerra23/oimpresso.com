@@ -44,7 +44,8 @@ interface ItemCotado {
   quantidade: number;
   melhor: number | null;
   vencedor: number | null;
-  respostas: { fornecedor_id: number; preco: number; prazo: number | null }[];
+  /** Nulo para quem não vê preço de compra. */
+  respostas: { fornecedor_id: number; preco: number | null; prazo: number | null }[];
   ja_pago: { fornecedor_id: number; fornecedor: string; ultimo: number; em: string; menor: number; compras: number; codigo: string | null }[];
 }
 
@@ -57,6 +58,8 @@ export interface CotacaoAberta {
   itens: ItemCotado[];
   fornecedores: { id: number; nome: string; frete: number | null }[];
   pedidos: { id: number; ref: string }[];
+  /** `false`: a pessoa só acompanha, sem ver valor. */
+  ve_preco?: boolean;
 }
 
 interface Opcao {
@@ -268,7 +271,8 @@ function Cotando({ inicial, podeCotar, peloLink }: { inicial: CotacaoAberta; pod
     setConfirmar(null);
   };
 
-  const aberta = c.status === 'aberta' && podeCotar;
+  const vePreco = c.ve_preco !== false;
+  const aberta = c.status === 'aberta' && podeCotar && vePreco;
   const escolhido = (i: ItemCotado) => (c.status === 'fechada' ? i.vencedor : (escolhas[i.id] ?? i.melhor));
   const nome = (id: number) => c.fornecedores.find((f) => f.id === id)?.nome ?? '';
   // Um pedido por fornecedor escolhido, com o frete dele.
@@ -279,7 +283,7 @@ function Cotando({ inicial, podeCotar, peloLink }: { inicial: CotacaoAberta; pod
   }).filter((p) => p.quantos > 0);
   // Quem respondeu tudo, com o frete: mostra quando comprar de um só sai mais barato que dividir.
   const tudoNumSo = c.fornecedores.filter((f) => c.itens.every((i) => i.respostas.some((r) => r.fornecedor_id === f.id)))
-    .map((f) => ({ ...f, total: c.itens.reduce((s, i) => s + i.quantidade * i.respostas.find((r) => r.fornecedor_id === f.id)!.preco, f.frete ?? 0) }))
+    .map((f) => ({ ...f, total: c.itens.reduce((s, i) => s + i.quantidade * i.respostas.find((r) => r.fornecedor_id === f.id)!.preco!, f.frete ?? 0) }))
     .sort((a, b) => a.total - b.total)[0];
   const dividido = pedidos.reduce((s, p) => s + p.total, 0);
 
@@ -343,7 +347,7 @@ function Cotando({ inicial, podeCotar, peloLink }: { inicial: CotacaoAberta; pod
                             {!r ? <span className="text-muted-foreground">sem resposta</span> : (
                               <Button type="button" variant={vence ? 'outline' : 'ghost'} className="h-auto flex-col items-start" disabled={!aberta}
                                 aria-pressed={vence} aria-label={`${i.produto} com ${f.nome}`} onClick={() => setEscolhas((e) => ({ ...e, [i.id]: f.id }))}>
-                                {reais(r.preco, 4)}
+                                {r.preco === null ? 'respondeu' : reais(r.preco, 4)}
                                 <span className="text-xs font-normal text-muted-foreground">
                                   {r.prazo === null ? 'sem prazo' : `${r.prazo} ${r.prazo === 1 ? 'dia' : 'dias'}`}{i.melhor === f.id && ' · melhor'}
                                 </span>
@@ -356,13 +360,14 @@ function Cotando({ inicial, podeCotar, peloLink }: { inicial: CotacaoAberta; pod
                   ))}
                   <tr className="text-muted-foreground">
                     <td className="py-2 pr-2">Frete</td>
-                    {c.fornecedores.map((f) => <td key={f.id} className="px-2 py-2 tabular-nums">{f.frete === null ? 'não informado' : reais(f.frete)}</td>)}
+                    {c.fornecedores.map((f) => <td key={f.id} className="px-2 py-2 tabular-nums">{!vePreco ? '' : f.frete === null ? 'não informado' : reais(f.frete)}</td>)}
                   </tr>
                 </tbody>
               </table>
             </div>
 
-            {c.status === 'aberta' && pedidos.length > 0 && (
+            {!vePreco && <p className="text-sm text-muted-foreground">Seu acesso não mostra preço de compra.</p>}
+            {vePreco && c.status === 'aberta' && pedidos.length > 0 && (
               <p className="text-sm">
                 {pedidos.map((p) => `${p.nome}: ${reais(p.total)}`).join(' · ')}. Total com frete: <strong>{reais(dividido)}</strong>.
                 {tudoNumSo && pedidos.length > 1 && tudoNumSo.total < dividido && ` Tudo com ${tudoNumSo.nome} sai por ${reais(tudoNumSo.total)}.`}

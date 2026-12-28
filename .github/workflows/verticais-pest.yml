@@ -128,6 +128,7 @@ on:
       - 'Modules/Crm/Database/Migrations/*_crm_vendas_*'
       - 'Modules/Crm/Tests/Feature/Vendas/**'
       - 'tests/Feature/EmpresaDeSoftwareDesligadaTest.php'
+      - 'tests/Feature/MensalidadeDesligadaTest.php'
       - 'Modules/Whatsapp/Services/Atendimento/**'
       - 'app/Services/Gestao/**'
       - 'app/Support/Desenvolvimento/**'
@@ -402,6 +403,7 @@ jobs:
               - 'Modules/Crm/Database/Migrations/*_crm_vendas_*'
               - 'Modules/Crm/Tests/Feature/Vendas/**'
               - 'tests/Feature/EmpresaDeSoftwareDesligadaTest.php'
+              - 'tests/Feature/MensalidadeDesligadaTest.php'
               - 'Modules/Whatsapp/Services/Atendimento/**'
               - 'app/Services/Gestao/**'
               - 'app/Support/Desenvolvimento/**'
@@ -1173,6 +1175,7 @@ jobs:
           pest_shard --no-coverage \
             --log-junit test-results/pest-verticais-junit.xml \
             Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/JornadaAssociacaoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAcessoContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAssembleiasContratoTest.php \
@@ -1329,9 +1332,11 @@ jobs:
             Modules/Crm/Tests/Feature/LgpdComplianceTest.php \
             Modules/Crm/Tests/Feature/SecurityHardeningTest.php \
             tests/Feature/EmpresaDeSoftwareDesligadaTest.php \
+            tests/Feature/MensalidadeDesligadaTest.php \
             Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php \
             Modules/Crm/Tests/Feature/Vendas/FechamentoTest.php \
             Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/JornadaEmpresaDeSoftwareTest.php \
             Modules/Crm/Tests/Feature/Vendas/MigracaoESaudeTest.php \
             Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php \
             Modules/Crm/Tests/Feature/Vendas/PropostaPorEmailTest.php \
@@ -1405,6 +1410,7 @@ jobs:
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaTurmasContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \
+            Modules/Fisio/Tests/Feature/JornadaClinicaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php \
             Modules/Fisio/Tests/Feature/FisioAlertaCheckinReenvioTest.php \
             Modules/Fisio/Tests/Feature/FisioAssistentePesquisaTest.php \
@@ -1521,6 +1527,7 @@ jobs:
             Modules/Juridico/Tests/Feature/Escritorio/QuesitosContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/RecebimentoHistoricoContratoTest.php \
             Modules/Juridico/Tests/Feature/GestaoDoEscritorioContratoTest.php \
+            Modules/Juridico/Tests/Feature/JornadaEscritorioTest.php \
             Modules/Juridico/Tests/Feature/JuridicoAssociadoAppContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoCalculoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php \
@@ -1679,9 +1686,11 @@ jobs:
             Modules/Superadmin/Tests/Feature/AssinaturaAtivaDeterministaTest.php \
             Modules/Superadmin/Tests/Feature/CrossTenantSuperadminTest.php \
             Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php \
+            Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php \
             Modules/Superadmin/Tests/Feature/OnCobrancaPagaUpdateSubscriptionTest.php \
             Modules/Superadmin/Tests/Feature/OnCobrancaVencidaBloqueaSubscriptionTest.php \
             Modules/Superadmin/Tests/Feature/PackageManagerServiceTest.php \
+            Modules/Superadmin/Tests/Feature/PagamentoLiberaBloqueadoContratoTest.php \
             Modules/Superadmin/Tests/Feature/SecurityHardeningTest.php \
             Modules/Superadmin/Tests/Feature/SitePricingContratoTest.php \
             Modules/Superadmin/Tests/Feature/SubscriptionConfirmContratoTest.php \

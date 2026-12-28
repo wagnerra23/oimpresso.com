@@ -4,9 +4,11 @@ casos: Confecção e facção · /loja/faccao
 irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa da operadora + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): ordem sem ficha técnica e aviso do módulo que falta (UC-VLOJ-755 e 756). -->
 
 # Casos de Uso & Aceite — Confecção e facção
 

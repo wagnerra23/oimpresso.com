@@ -22,12 +22,34 @@ final class FechamentoService
     /** Ganho só com cliente e com proposta aceita ou valor confirmado. */
     public function conferir(int $businessId, Deal $deal): void
     {
-        if (empty($deal->contact_id)) {
-            throw new \DomainException('Escolha o cliente antes de marcar como ganho.');
+        $p = $this->previa($businessId, (int) $deal->id, $deal->contact_id !== null ? (int) $deal->contact_id : null, (float) $deal->valor_estimado, (bool) $deal->getAttribute('valor_confirmado'));
+        if ($p['falta'] !== null) {
+            throw new \DomainException($p['falta']);
         }
-        if (PropostasAceitas::do($businessId, (int) $deal->id) === null && ! ($deal->getAttribute('valor_confirmado') && (float) $deal->valor_estimado > 0)) {
-            throw new \DomainException('Para ganhar, a proposta precisa estar aceita ou o valor confirmado.');
-        }
+    }
+
+    /**
+     * O contrato que nasce se o negócio for ganho agora, ou o que falta para ganhar.
+     *
+     * Proposta em aberto impede o ganho pelo valor confirmado: o valor é um número só, e a mensalidade da
+     * proposta sumiria do contrato sem ninguém ver.
+     *
+     * @return array{falta: string|null, mensal: float, unico: float, pela_proposta: bool}
+     */
+    public function previa(int $businessId, int $dealId, ?int $contactId, float $valor, bool $confirmado): array
+    {
+        $o = PropostasAceitas::do($businessId, $dealId);
+        $aberta = $o === null && $this->recursos->ligado($businessId, 'proposta_com_itens')
+            ? DB::table('crm_ofertas')->where('business_id', $businessId)->where('deal_id', $dealId)->whereIn('situacao', ['rascunho', 'aprovacao', 'liberada', 'enviada'])->orderByDesc('id')->value('numero') : null;
+        $falta = match (true) {
+            empty($contactId) => 'Escolha o cliente antes de marcar como ganho.',
+            $o !== null => null,
+            $aberta !== null => "O cliente ainda não aceitou a proposta {$aberta}. Registre o aceite nela, ou cancele a proposta e confirme o valor em Dados.",
+            ! $confirmado || $valor <= 0 => 'Para ganhar, registre o aceite de uma proposta ou confirme o valor em Dados, no botão Editar.',
+            default => null,
+        };
+
+        return ['falta' => $falta, 'mensal' => (float) ($o['mensal'] ?? 0), 'unico' => (float) ($o['unico'] ?? round($valor, 2)), 'pela_proposta' => $o !== null];
     }
 
     public function fechar(int $businessId, Deal $deal, string $prometido, int $userId): int

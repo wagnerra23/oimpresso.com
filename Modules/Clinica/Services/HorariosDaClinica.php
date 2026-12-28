@@ -16,9 +16,6 @@ use Modules\Clinica\Entities\Membro;
  */
 final class HorariosDaClinica
 {
-    /** Feriados nacionais de data fixa (Leis 662/1949, 6.802/1980 e 14.759/2023), mês-dia. */
-    private const NACIONAIS = ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'];
-
     public function __construct(private readonly FuncoesDaEmpresa $funcoes) {}
 
     /** Por que este horário não pode ser marcado, ou null se pode. */
@@ -178,17 +175,6 @@ final class HorariosDaClinica
 
     public static function feriadoNacional(Carbon $dia): bool
     {
-        if (in_array($dia->format('m-d'), self::NACIONAIS, true)) {
-            return true;
-        }
-        $a = $dia->year;
-        $g = $a % 19;
-        $c = intdiv($a, 100);
-        $h = (19 * $g + $c - intdiv($c, 4) - intdiv($c - intdiv($c + 8, 25) + 1, 3) + 15) % 30;
-        $l = (32 + 2 * ($c % 4) + 2 * intdiv($a % 100, 4) - $h - ($a % 100) % 4) % 7;
-        $m = intdiv($g + 11 * $h + 22 * $l, 451);
-        $n = $h + $l - 7 * $m + 114;
-
-        return $dia->isSameDay(Carbon::create($a, intdiv($n, 31), $n % 31 + 1)->subDays(2)); // Sexta-feira Santa
+        return \App\Support\FeriadosNacionais::cai($dia);
     }
 }

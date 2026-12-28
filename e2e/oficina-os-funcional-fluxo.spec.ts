@@ -129,10 +129,14 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
     // ── 6. Pedir aprovação do cliente (OS-V2-3 — gate hero) ────────────────────
     await drawer.getByRole('tab', { name: 'Aprovação' }).click();
     await drawer.getByRole('button', { name: /Pedir aprovação/i }).click();
-    // O cliente do teste pode não ter celular: a tela diz se o link saiu ou por que não saiu.
-    await expect(
-      drawer.getByText(/Link enviado em|O link ainda não foi enviado|Pedido feito/).first(),
-    ).toBeVisible({ timeout: 15_000 });
+    // O cliente do teste pode não ter celular: a tela diz que o link saiu, ou entrega o link para copiar (UC-OSH-39).
+    const enviado = drawer.getByText(/Link enviado em|O link ainda não foi enviado|Pedido feito/).first();
+    const emMaos = drawer.getByTestId('aprovacao-em-maos');
+    await expect(enviado.or(emMaos).first()).toBeVisible({ timeout: 15_000 });
+    if (await emMaos.isVisible()) {
+      await expect(drawer.getByText(/Aguardando aprovação/).first()).toBeVisible();
+      await expect(emMaos.getByRole('button', { name: 'Copiar link' })).toBeVisible();
+    }
 
     // ── 7. Executar: avançar a etapa pelo gate (checklist ou override) ─────────
     // Caminho feliz: o botão da ação (os-avancar-etapa) habilitado. Conferência travando (ex.:
@@ -149,6 +153,10 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
       await iniciar.click();
       await expect(avancar, 'depois de iniciar, o próximo passo oferece a ação da etapa').toBeVisible({ timeout: 30_000 });
     }
+    // Enquanto a tela relê, o botão fica à mostra e desabilitado: só dá para escolher depois que ela termina.
+    await expect(async () => {
+      expect((await avancar.isEnabled()) || (await override.isVisible())).toBe(true);
+    }, 'o próximo passo termina de carregar').toPass({ timeout: 30_000 });
     await (await avancar.isEnabled() ? avancar : override).click();
     await expect(page.getByText(/A OS mudou de etapa/i).first()).toBeVisible({ timeout: 15_000 });
 

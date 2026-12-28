@@ -239,7 +239,7 @@ it('UC-VDNEG-16 · a história mostra antes e depois no jeito que se lê, e nome
     $this->actingAs($ana)->patch("/crm/negocios/{$n}", ['versao' => 0, 'valor_estimado' => 1234.5, 'owner_user_id' => $beto->id, 'data_fechamento_prevista' => '2027-01-05', 'qualificacao' => ['porte' => 'media', 'ramo' => 'grafica']])->assertSessionHasNoErrors();
     $ler = fn () => collect(vdProp($ana, "/crm/negocios/{$n}", 'Crm/Negocio/Index', 'historia'))->firstWhere('tipo', 'edicao')['mudancas'];
     $m = collect($ler())->keyBy('campo');
-    expect($m['Valor'])->toMatchArray(['de' => 'R$ 100,00', 'para' => 'R$ 1.234,50'])->and($m['Responsável'])->toMatchArray(['de' => 'Ana', 'para' => 'Beto'])->and($m['Previsão']['para'])->toBe('05/01/2027')->and($m['Tamanho'])->toMatchArray(['de' => 'micro', 'para' => 'media'])->and($m['Ramo']['de'])->toBe('vazio');
+    expect($m['Valor'])->toMatchArray(['de' => 'R$ 100,00', 'para' => 'R$ 1.234,50'])->and($m['Responsável'])->toMatchArray(['de' => 'Ana', 'para' => 'Beto'])->and($m['Previsão']['para'])->toBe('05/01/2027')->and($m['Tamanho'])->toMatchArray(['de' => 'Até 5 pessoas', 'para' => 'De 21 a 100'])->and($m['Ramo']['de'])->toBe('vazio');
     $fora = vdPessoa('eva', biz: 99);
     DB::table('crm_negocio_eventos')->where('deal_id', $n)->where('tipo', 'edicao')->update(['dados' => json_encode(['antes' => ['owner_user_id' => $fora->id], 'depois' => ['owner_user_id' => $ana->id]])]);
     expect($ler()[0]['de'])->toBe('pessoa de fora');
@@ -373,13 +373,36 @@ it('UC-VDCON-15 · a agenda apaga dado de contato parado só na empresa que ligo
     $neg = vdNegocio(vdPessoa('dono98'), ['contact_id' => $minha, 'stage' => 'perdido', 'updated_at' => now()->subDays(800)]);
     $oferta = DB::table('crm_ofertas')->insertGetId(['business_id' => 98, 'deal_id' => $neg, 'contact_id' => $minha, 'numero' => 9901, 'situacao' => 'recusada', 'titulo' => 'Para Pessoa Antiga', 'texto' => 'Olá, Pessoa Antiga', 'opcoes' => '[]', 'valida_ate' => '2025-01-01',
         'decidida_por' => 'Pessoa Antiga', 'decidida_ip' => '10.0.0.1', 'motivo' => 'Pessoa Antiga desistiu', 'retrato' => '{"cliente":"Pessoa Antiga"}', 'retrato_hash' => str_repeat('a', 64), 'created_at' => now(), 'updated_at' => now()]);
+    $datas = ['created_at' => now()->subDays(800), 'updated_at' => now()->subDays(800)];
+    foreach (['Ajuste de Pessoa Antiga' => null, 'Plano da tabela' => 1] as $item => $tabela) {
+        DB::table('crm_oferta_itens')->insert(['business_id' => 98, 'oferta_id' => $oferta, 'opcao' => 'A', 'ordem' => 1, 'tabela_id' => $tabela, 'descricao' => $item, 'tipo' => 'mensal', 'quantidade' => 1, 'preco' => 10, 'total' => 10] + $datas);
+    }
+    $retorno = fn (int $biz, int $contato) => DB::table('crm_schedules')->insertGetId(['business_id' => $biz, 'contact_id' => $contato, 'title' => 'Ligar para Pessoa Antiga', 'description' => 'RG de Pessoa Antiga', 'schedule_type' => 'call', 'allow_notification' => 0, 'notify_type' => 'hour', 'created_by' => 1, 'is_recursive' => 0] + $datas);
+    [$meu, $alheio] = [$retorno(98, $minha), $retorno(99, $vizinha)];
+    DB::table('crm_schedule_logs')->insert(['schedule_id' => $meu, 'log_type' => 'call', 'start_datetime' => now(), 'end_datetime' => now(), 'subject' => 'Falei com Pessoa Antiga', 'description' => 'Antiga', 'created_by' => 1] + $datas);
+    DB::table('crm_call_logs')->insert(['business_id' => 98, 'contact_id' => $minha, 'mobile_number' => '48999991234', 'mobile_name' => 'Pessoa Antiga', 'created_by' => 1] + $datas);
+    DB::table('crm_proposals')->insert(['business_id' => 98, 'contact_id' => $minha, 'subject' => 'Pessoa Antiga', 'body' => 'Olá, Pessoa Antiga', 'sent_by' => 1] + $datas);
+    DB::table('activity_log')->insert(['log_name' => 'default', 'description' => 'updated', 'subject_type' => \Modules\Crm\Entities\CrmContact::class, 'subject_id' => $minha, 'properties' => '{"old":{"name":"Pessoa Antiga"}}'] + $datas);
+    foreach ([[98, $minha], [99, $vizinha]] as [$b, $dono]) {
+        $nota = DB::table('document_and_notes')->insertGetId(['business_id' => $b, 'notable_id' => $dono, 'notable_type' => \App\Contact::class, 'heading' => 'RG da Pessoa Antiga', 'description' => 'Antiga', 'is_private' => 0, 'created_by' => 1] + $datas);
+        DB::table('media')->insert(['business_id' => $b, 'file_name' => "antiga-{$b}.pdf", 'model_type' => \App\DocumentAndNote::class, 'model_id' => $nota] + $datas);
+    }
+    \Illuminate\Support\Facades\File::ensureDirectoryExists(public_path('uploads/media'));
+    file_put_contents(public_path('uploads/media/antiga-98.pdf'), 'x');
+    $doContato = fn () => json_encode([DB::table('crm_oferta_itens')->where('oferta_id', $oferta)->get(), DB::table('crm_schedules')->where('id', $meu)->get(), DB::table('crm_schedule_logs')->where('schedule_id', $meu)->get(),
+        DB::table('crm_call_logs')->where('contact_id', $minha)->get(), DB::table('crm_proposals')->where('contact_id', $minha)->get(), DB::table('activity_log')->where('subject_type', \Modules\Crm\Entities\CrmContact::class)->where('subject_id', $minha)->get(),
+        DB::table('document_and_notes')->where('business_id', 98)->where('notable_id', $minha)->get(), DB::table('media')->where('business_id', 98)->where('file_name', 'antiga-98.pdf')->get()], JSON_UNESCAPED_UNICODE);
+    $antes = $doContato();
     $this->artisan('crm:esquecer-contatos', ['--ligadas' => true])->assertSuccessful();
-    expect($email($minha))->toBe('antiga@teste.local');
+    expect($email($minha))->toBe('antiga@teste.local')->and($doContato())->toBe($antes);
     vdLigar('esquecer_contatos');
     $this->artisan('crm:esquecer-contatos', ['--ligadas' => true])->assertSuccessful();
     expect($email($minha))->toBeNull()->and($email($vizinha))->toBe('antiga@teste.local');
-    $sobra = json_encode([DB::table('contacts')->find($minha), DB::table('crm_deals')->find($neg), DB::table('crm_ofertas')->find($oferta)], JSON_UNESCAPED_UNICODE);
-    foreach (['Antiga', 'Tubarão', '88700000', '10.0.0.1'] as $dado) {
+    $sobra = json_encode([DB::table('contacts')->find($minha), DB::table('crm_deals')->find($neg), DB::table('crm_ofertas')->find($oferta)], JSON_UNESCAPED_UNICODE).$doContato();
+    expect($sobra)->toContain('Plano da tabela')->and(file_exists(public_path('uploads/media/antiga-98.pdf')))->toBeFalse()
+        ->and(DB::table('crm_schedules')->where('id', $alheio)->value('title'))->toBe('Ligar para Pessoa Antiga')
+        ->and(DB::table('document_and_notes')->where('business_id', 99)->where('notable_id', $vizinha)->count())->toBe(1);
+    foreach (['Antiga', 'antiga', 'Tubarão', '88700000', '10.0.0.1', '48999991234'] as $dado) {
         expect($sobra)->not->toContain($dado);
     }
     // a agenda do módulo só entra em produção, com o CRM instalado
@@ -466,7 +489,7 @@ it('UC-SANEG-24 · o documento de quem veio do programa instalado também avisa 
     expect($confere('00.000.000/0000-00')->fails())->toBeFalse(); // valor padrão da coluna não é documento de ninguém · pii-allowlist
 });
 
-it('UC-CVHIG-05 · a demonstração da gráfica não entra em empresa protegida, nem para limpar', function () {
+it('UC-CVHIG-06 · a demonstração da gráfica não entra em empresa protegida, nem para limpar', function () {
     config(['app.protected_business_ids' => [98]]);
     $conta = fn () => array_map(fn ($t) => DB::table($t)->where('business_id', 98)->count(), ['comvis_orcamentos', 'comvis_os', 'comvis_materiais', 'contacts']);
     $antes = $conta();

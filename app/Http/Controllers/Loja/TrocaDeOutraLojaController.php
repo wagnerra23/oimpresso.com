@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Loja;
 
 use App\Http\Controllers\Controller;
+use App\Services\Loja\LojaDoUsuario;
 use App\Services\Loja\TrocaDeOutraLoja;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,9 +19,9 @@ class TrocaDeOutraLojaController extends Controller
 
     public function index(Request $request): Response
     {
-        $this->exigir($request);
+        $lojas = app(LojaDoUsuario::class)->lojas($this->exigir($request));
 
-        return Inertia::render('Loja/TrocaDeOutraLoja/Index');
+        return Inertia::render('Loja/TrocaDeOutraLoja/Index', ['lojas' => array_map(fn ($id, $nome) => ['id' => (int) $id, 'nome' => $nome], array_keys($lojas), array_values($lojas))]);
     }
 
     public function achar(Request $request, TrocaDeOutraLoja $troca): JsonResponse

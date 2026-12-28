@@ -69,7 +69,7 @@ final class PacoteDaConsulta
                 $v !== null && $v->copy()->startOfDay()->lt($hoje) && $s > 0 => 'venceu com '.$s.($s === 1 ? ' sessão sobrando' : ' sessões sobrando'),
                 $s <= 0 => 'acabou',
                 $v !== null && $v->copy()->startOfDay()->lte($hoje->copy()->addDays($dias)) => 'vence em '.$v->format('d/m/Y'),
-                $s <= $min => $s === 1 ? 'falta 1 sessão' : 'faltam '.$s.' sessões',
+                $s <= $min => $s === 1 ? 'resta 1 sessão' : 'restam '.$s.' sessões',
                 default => null,
             };
             if ($motivo !== null) {

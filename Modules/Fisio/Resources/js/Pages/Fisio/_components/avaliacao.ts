@@ -66,10 +66,13 @@ export interface FormAvaliacao {
   cif: Record<string, string>;
 }
 
-export const formVazio = (): FormAvaliacao => ({
-  queixa: '', historia: '', dorAgora: '', piorDor: '', pioraMelhora: '', tratamentos: '', medicamentos: '',
+export interface FichaDoPaciente { queixa?: string | null; objetivos?: string[] }
+
+/** A queixa e os objetivos que já estão na ficha do paciente entram escritos (UC-FPS-56). */
+export const formVazio = (ficha: FichaDoPaciente = {}): FormAvaliacao => ({
+  queixa: ficha.queixa ?? '', historia: '', dorAgora: '', piorDor: '', pioraMelhora: '', tratamentos: '', medicamentos: '',
   atividade: '', trabalho: '', sono: '', antecedentes: '', exame: [{ teste: '', resultado: '', obs: '' }],
-  sinais: SINAIS_ALERTA.map(() => false), diagnostico: '', prognostico: '', objetivo: '', sessoes: '', frequencia: '', plano: '', cif: {},
+  sinais: SINAIS_ALERTA.map(() => false), diagnostico: '', prognostico: '', objetivo: (ficha.objetivos ?? []).join('\n'), sessoes: '', frequencia: '', plano: '', cif: {},
 });
 
 const t = (v: string) => v.trim();

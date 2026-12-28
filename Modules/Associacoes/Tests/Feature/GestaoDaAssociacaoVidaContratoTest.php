@@ -222,6 +222,23 @@ it('UC-ASSOCV-09 · mudar o valor vale para o próximo mês e não mexe no que j
     expect((float) ($this->titulos)($x)->last()->valor_total)->toBe(45.0);
 });
 
+it('UC-ASSOCV-09 · o valor novo alcança quem já era associado e quem entrou depois, para cima e para baixo, e não a outra associação', function () {
+    [$antigo, $novo] = [($this->assoc)(), ($this->assoc)()];
+    foreach ([$antigo, $novo] as $x) { $this->m->gerar($x); }
+    DB::table('rb_subscriptions')->where('contact_id', $antigo->contact_id)->update(['preco_proprio' => null]); // contrato de antes: cobra pelo plano
+    $deOutro = DB::table('rb_subscriptions')->where('business_id', '!=', $this->b)->orderBy('id')->pluck('metadata', 'id')->all();
+    foreach ([45, 20] as $n => $valor) {
+        $this->a->forceFill(['mensalidade_valor' => $valor])->save();
+        $this->travel(1)->months();
+        foreach ([$antigo, $novo] as $x) {
+            $this->m->gerar($x);
+            expect((float) ($this->titulos)($x)->last()->valor_total)->toBe((float) $valor)
+                ->and((float) DB::table('rb_invoices')->where('contact_id', $x->contact_id)->orderByDesc('vencimento')->value('valor'))->toBe((float) $valor);
+        }
+    }
+    expect(DB::table('rb_subscriptions')->where('business_id', '!=', $this->b)->orderBy('id')->pluck('metadata', 'id')->all())->toBe($deOutro);
+});
+
 it('UC-ASSOCV-10 · desconto que acabou volta ao valor cheio sozinho, só em quem ligou a função', function () {
     ($this->ligar)('categorias');
     $x = ($this->assoc)();
@@ -580,6 +597,17 @@ it('UC-ASSOCV-33 · perfil abre só a parte dele, e quem não tem perfil continu
     $this->get('/associacoes/gestao/associados')->assertForbidden();
     $this->get('/captacao/projetos')->assertForbidden();
     expect(collect(($this->tela)('/associacoes/gestao')['abas'])->pluck('rotulo')->all())->toBe(['Números', 'Contas']);
+    // As telas abertas a partir da ficha seguem a mesma regra.
+    foreach (["associadas/{$x->id}/dossi%65", "associadas/{$x->id}/d%6Fssie", "associados/{$x->id}", 'gest%61o/associados', "associadas/{$x->id}/profission%61is"] as $u) {
+        $this->get('/associacoes/'.$u)->assertForbidden();
+    }
+    $sec = $this->usuarioComPermissoes([], $this->t98);
+    $sec->assignRole(Spatie\Permission\Models\Role::query()->where('business_id', $this->b)->where('name', 'Associação Secretaria#'.$this->b)->firstOrFail());
+    ($this->entrar)($sec->fresh());
+    foreach (["associadas/{$x->id}/mens%61lidade", "associadas/{$x->id}/mensalidade", "associadas/{$x->id}/dossi%65"] as $u) {
+        $this->get('/associacoes/'.$u)->assertForbidden();
+    }
+    $this->post("/associacoes/gestao/associados/{$x->id}/acord%6F", [])->assertForbidden();
 });
 
 it('UC-ASSOCV-34 · histórico guarda quem mudou, com antes e depois, e não aceita edição', function () {

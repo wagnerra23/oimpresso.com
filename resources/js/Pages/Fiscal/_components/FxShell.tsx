@@ -62,6 +62,9 @@ export default function FxShell({
   );
   const paginas: FxPage[] = FX_PAGES.filter(p => p.url !== '#' && (!p.soComMenu || rotasDoMenu.has(p.url)));
 
+  const { props } = usePage<{ auth?: { can?: Record<string, boolean> } }>();
+  const verInterno = props?.auth?.can?.superadmin === true;
+
   // Atalhos 1-8 pra navegar entre sub-páginas (placeholder pra # → noop)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -141,9 +144,11 @@ export default function FxShell({
             Tela sem item não desenha nada.
 
             A decisão pendente vem ANTES da dívida: ela é o que ainda não foi respondido, e
-            quem lê a tela precisa saber disso antes de ler o que já se sabe que falta. */}
-        <DecisaoPendente route={route} />
-        <DebitosConhecidos route={route} />
+            quem lê a tela precisa saber disso antes de ler o que já se sabe que falta.
+
+            Os dois são texto interno de quem faz o sistema: só o superadmin os vê. */}
+        {verInterno && <DecisaoPendente route={route} />}
+        {verInterno && <DebitosConhecidos route={route} />}
       </div>
 
       <footer className="fx-shell-foot">

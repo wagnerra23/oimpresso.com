@@ -4,13 +4,15 @@
 // escrita é a porta acessarComo, atrás da trava Tier 0 canImpersonate no servidor. Tokens +
 // primitivos (ADR 0253) iguais aos da Suporte/Empresas. Cópia do mockup aprovado por Wagner 2026-06-24.
 
-import { Inline, Stack, Grid } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Building2, Lock, LogIn, ShieldHalf } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 
 interface Empresa {
   id: number;
@@ -62,21 +64,20 @@ export default function Visao({ empresa, contagens, usuarios }: Props) {
       )
     : usuarios;
 
-  const acessarComo = (u: Usuario) => {
-    if (!u.pode_acessar_como || entrando !== null) {
+  const [alvo, setAlvo] = useState<Usuario | null>(null);
+  const [motivo, setMotivo] = useState('');
+
+  const acessarComo = (e: FormEvent) => {
+    e.preventDefault();
+    const u = alvo;
+    if (!u?.pode_acessar_como || entrando !== null || motivo.trim().length < 5) {
       return;
     }
-    if (
-      !window.confirm(
-        `Acessar como ${u.username}?\n\nVocê vai operar COMO este usuário em ${empresa.name} até clicar em "Voltar para mim". A ação é registrada (auditoria).`,
-      )
-    ) {
-      return;
-    }
+    setAlvo(null);
     setEntrando(u.id);
     router.post(
       `/suporte/empresas/${empresa.id}/acessar-como/${u.id}`,
-      {},
+      { motivo: motivo.trim() },
       { onFinish: () => setEntrando(null) },
     );
   };
@@ -84,6 +85,27 @@ export default function Visao({ empresa, contagens, usuarios }: Props) {
   return (
     <>
       <Head title={`Suporte · ${empresa.name}`} />
+
+      <Dialog open={alvo !== null} onOpenChange={(o) => !o && setAlvo(null)}>
+        <DialogContent data-contract="motivo">
+          <Grid asChild gap={4}><form onSubmit={acessarComo}>
+            <DialogHeader>
+              <DialogTitle>Acessar como {alvo?.username}</DialogTitle>
+              <DialogDescription>
+                Você vai operar como este usuário em {empresa.name} até clicar em “Voltar para mim”. O cliente vê a entrada e o motivo.
+              </DialogDescription>
+            </DialogHeader>
+            <Grid className="gap-1.5">
+              <Label htmlFor="sup-motivo">Motivo *</Label>
+              <Input id="sup-motivo" autoFocus value={motivo} maxLength={200} onChange={(e) => setMotivo(e.target.value)} placeholder="Chamado 123: total da venda não fecha" />
+            </Grid>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setAlvo(null)}>Cancelar</Button>
+              <Button type="submit" disabled={motivo.trim().length < 5}>Entrar</Button>
+            </DialogFooter>
+          </form></Grid>
+        </DialogContent>
+      </Dialog>
 
       <Stack gap={5} className="mx-auto max-w-5xl p-6">
         <Inline
@@ -180,7 +202,7 @@ export default function Visao({ empresa, contagens, usuarios }: Props) {
                       <Button
                         size="sm"
                         disabled={entrando !== null}
-                        onClick={() => acessarComo(u)}
+                        onClick={() => setAlvo(u)}
                       >
                         <LogIn size={14} aria-hidden="true" />
                         {entrando === u.id ? 'Entrando…' : 'Acessar como'}

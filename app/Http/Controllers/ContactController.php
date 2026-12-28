@@ -9,6 +9,7 @@ use App\CustomerGroup;
 use App\NotificationTemplate;
 use App\Notifications\CustomerNotification;
 use App\PurchaseLine;
+use App\Services\Pessoas\LojasDaPessoa;
 use App\Transaction;
 use App\TransactionPayment;
 use App\User;
@@ -25,6 +26,7 @@ use Yajra\DataTables\Facades\DataTables;
 use App\Events\ContactCreatedOrModified;
 use App\Http\Requests\Cliente\StoreContactRequest;
 use App\Http\Requests\Cliente\UpdateContactRequest;
+use App\Support\MesmaVersao;
 use Inertia\Inertia;
 
 class ContactController extends Controller
@@ -84,11 +86,12 @@ class ContactController extends Controller
 
         // FIX 2026-05-21: `transactions.total_paid` NÃO existe no schema UltimatePOS.
         // Pagamentos vivem em `transaction_payments.amount` (1:N). Subquery scalar inline.
-        $totalPaidExpr = '(SELECT COALESCE(SUM(amount), 0) FROM transaction_payments WHERE transaction_payments.transaction_id = transactions.id)';
+        $totalPaidExpr = '(SELECT COALESCE(SUM(IF(is_return = 1, -amount, amount)), 0) FROM transaction_payments WHERE transaction_payments.transaction_id = transactions.id)';
         $query = Transaction::where('transactions.business_id', $businessId)
             ->where('contact_id', $contactId)
             ->where('type', 'sell')
             ->whereNotIn('status', ['draft', 'cancelled'])
+            ->whereRaw(LojasDaPessoa::sql())
             ->leftJoin('business_locations as bl', 'transactions.location_id', '=', 'bl.id')
             ->select(
                 'transactions.id',
@@ -120,6 +123,8 @@ class ContactController extends Controller
 
         $paginator = $query->orderByDesc('transactions.transaction_date')
             ->paginate(20, ['*'], 'customer_sales_page', $page);
+        // O que o Financeiro recebeu também conta como pago, como na lista de vendas (UC-SH-21).
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago($businessId, $paginator->getCollection());
 
         return [
             'data' => $paginator->getCollection()->map(fn ($tx) => [
@@ -717,7 +722,7 @@ class ContactController extends Controller
                   ->from('transactions')
                   ->whereColumn('transactions.contact_id', 'contacts.id')
                   ->where('transactions.type', 'sell')
-                  ->whereIn('transactions.payment_status', ['due', 'partial'])
+                  ->whereRaw(LojasDaPessoa::sql())->whereIn('transactions.payment_status', ['due', 'partial'])
                   ->where(fn ($w) => Transaction::filtrarSemBonificacao($w, 'transactions.sub_type'));
             })
             ->count();
@@ -727,7 +732,7 @@ class ContactController extends Controller
                   ->from('transactions')
                   ->whereColumn('transactions.contact_id', 'contacts.id')
                   ->where('transactions.type', 'sell')
-                  ->whereIn('transactions.payment_status', ['due', 'partial'])
+                  ->whereRaw(LojasDaPessoa::sql())->whereIn('transactions.payment_status', ['due', 'partial'])
                   ->where(fn ($w) => Transaction::filtrarSemBonificacao($w, 'transactions.sub_type'))
                   ->whereNotNull('transactions.due_date')
                   ->where('transactions.due_date', '<', now());
@@ -744,18 +749,20 @@ class ContactController extends Controller
                   ->whereColumn('transactions.contact_id', 'contacts.id')
                   ->where('transactions.business_id', $business_id)
                   ->where('transactions.type', 'sell')
-                  ->whereIn('transactions.payment_status', ['due', 'partial'])
+                  ->whereRaw(LojasDaPessoa::sql())->whereIn('transactions.payment_status', ['due', 'partial'])
                   ->where(fn ($w) => Transaction::filtrarSemBonificacao($w, 'transactions.sub_type'));
             })
             ->count();
         // FIX 2026-05-21: `transactions.total_paid` NÃO existe no schema UltimatePOS.
         // Pagamentos estão em `transaction_payments.amount` (1:N). Subquery scalar.
-        $totalPaidSub = '(SELECT COALESCE(SUM(amount), 0) FROM transaction_payments WHERE transaction_payments.transaction_id = transactions.id)';
-        $valor_total_aberto = (float) Transaction::where('transactions.business_id', $business_id)
+        $totalPaidSub = '(SELECT COALESCE(SUM(IF(is_return = 1, -amount, amount)), 0) FROM transaction_payments WHERE transaction_payments.transaction_id = transactions.id)';
+        $em_aberto = Transaction::where('transactions.business_id', $business_id)
             ->where('transactions.type', 'sell')
-            ->whereIn('transactions.payment_status', ['due', 'partial'])
-            ->where(fn ($w) => Transaction::filtrarSemBonificacao($w, 'transactions.sub_type'))
-            ->sum(DB::raw("final_total - {$totalPaidSub}"));
+            ->whereRaw(LojasDaPessoa::sql())->whereIn('transactions.payment_status', ['due', 'partial'])
+            ->where(fn ($w) => Transaction::filtrarSemBonificacao($w, 'transactions.sub_type'));
+        // Menos o que já entrou pelo Financeiro, a mesma conta da lista de vendas (UC-SH-21).
+        $valor_total_aberto = round((float) (clone $em_aberto)->sum(DB::raw("final_total - {$totalPaidSub}"))
+            - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro((int) $business_id, $em_aberto, true), 2);
 
         // Onda 3 (2026-06-12) — counts reais server-side dos 3 KPIs que vinham
         // estimados client-side sobre a página (50 rows): VIPs · Sem compra 90d · Novos.
@@ -1082,6 +1089,7 @@ class ContactController extends Controller
             $aggSub = Transaction::query()
                 ->where('business_id', $business_id)
                 ->where('type', 'sell')
+                ->whereRaw(LojasDaPessoa::sql())
                 ->groupBy('contact_id')
                 ->select(
                     'contact_id',
@@ -1156,6 +1164,7 @@ class ContactController extends Controller
         $stats = Transaction::where('transactions.business_id', $business_id)
             ->whereIn('transactions.contact_id', $contactIds)
             ->where('transactions.type', 'sell')
+            ->whereRaw(LojasDaPessoa::sql())
             ->select(
                 'contact_id',
                 DB::raw('COUNT(*) AS total_os'),
@@ -1193,12 +1202,17 @@ class ContactController extends Controller
                 ->keyBy('contact_id');
         }
 
-        $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasConsent, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
+        // Venda recebida em parte na tela do Financeiro: o que entrou lá sai do "em aberto" (UC-SH-21).
+        $jaRecebido = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiroPorContato((int) $business_id,
+            Transaction::query()->where('transactions.business_id', $business_id)->whereIn('transactions.contact_id', $contactIds)
+                ->where('transactions.type', 'sell')->where('transactions.payment_status', 'partial')->whereRaw(Transaction::sqlSemBonificacao()), true);
+
+        $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $jaRecebido, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasConsent, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
             $row = $stats->get($contact->id);
             $totalOs = $row ? (int) $row->total_os : 0;
             $abertas = $row ? (int) $row->os_abertas : 0;
             $atrasadas = $row ? (int) $row->os_atrasadas : 0;
-            $valorAberto = $row ? (float) $row->valor_aberto : 0.0;
+            $valorAberto = $row ? round((float) $row->valor_aberto - ($jaRecebido[(int) $contact->id] ?? 0.0), 2) : 0.0;
             // Coluna calculada na consulta (SUM … AS valor_total), lida pelo getAttribute.
             $valorTotal = $row ? (float) $row->getAttribute('valor_total') : 0.0;
             $lastOsAt = $row ? $row->last_os_at : null;
@@ -1530,11 +1544,15 @@ class ContactController extends Controller
                 ->where('uc.user_id', request()->input('assigned_to'));
         }
 
-        return Datatables::of($contact)
+        return Datatables::of($contact->afterQuery(fn ($linhas) => $this->contactUtil->completarComOFinanceiro((int) $business_id, $linhas)))
             ->addColumn('address', '{{implode(", ", array_filter([$address_line_1, $address_line_2, $city, $state, $country, $zip_code]))}}')
             ->addColumn(
                 'due',
-                '<span class="contact_due" data-orig-value="{{$total_purchase - $purchase_paid - $total_ledger_discount}}" data-highlight=false>@format_currency($total_purchase - $purchase_paid - $total_ledger_discount)</span>'
+                function ($row) {
+                    $due = $row->total_purchase - $row->purchase_paid - $row->total_ledger_discount;
+
+                    return '<span class="contact_due" data-orig-value="'.$due.'" data-highlight=false>'.$this->transactionUtil->num_f($due, true).'</span>';
+                }
             )
             ->addColumn(
                 'return_due',
@@ -1756,11 +1774,15 @@ class ContactController extends Controller
             $query->where('contacts.contact_status', request()->input('contact_status'));
         }
 
-        $contacts = Datatables::of($query)
+        $contacts = Datatables::of($query->afterQuery(fn ($linhas) => $this->contactUtil->completarComOFinanceiro((int) $business_id, $linhas)))
             ->addColumn('address', '{{implode(", ", array_filter([$address_line_1, $address_line_2, $city, $state, $country, $zip_code]))}}')
             ->addColumn(
                 'due',
-                '<span class="contact_due" data-orig-value="{{$total_invoice - $invoice_received - $total_ledger_discount}}" data-highlight=true>@format_currency($total_invoice - $invoice_received - $total_ledger_discount)</span>'
+                function ($row) {
+                    $due = $row->total_invoice - $row->invoice_received - $row->total_ledger_discount;
+
+                    return '<span class="contact_due" data-orig-value="'.$due.'" data-highlight=true>'.$this->transactionUtil->num_f($due, true).'</span>';
+                }
             )
             ->addColumn(
                 'return_due',
@@ -2440,13 +2462,14 @@ class ContactController extends Controller
                     : null,
                 'stats' => Inertia::defer(fn () => [
                     'total_invoice' => (float) ($contact->total_invoice ?? 0),
-                    'invoice_due' => (float) (($contact->total_invoice ?? 0) - ($contact->invoice_paid ?? 0)),
+                    'invoice_due' => (float) (($contact->total_invoice ?? 0) - ($contact->invoice_received ?? 0)),
                     'total_purchase' => (float) ($contact->total_purchase ?? 0),
                     'purchase_due' => (float) (($contact->total_purchase ?? 0) - ($contact->purchase_paid ?? 0)),
                     'opening_balance' => (float) ($contact->opening_balance ?? 0),
                 ]),
                 'transactions' => Inertia::defer(fn () => Transaction::where('business_id', $business_id)
                     ->where('contact_id', $contact->id)
+                    ->whereRaw(LojasDaPessoa::sql())
                     ->whereIn('type', ['sell', 'purchase'])
                     ->orderByDesc('transaction_date')
                     ->limit(20)
@@ -2625,6 +2648,7 @@ class ContactController extends Controller
         }
 
         return Inertia::render('Cliente/Edit', [
+            'versao' => MesmaVersao::de($contact),
             'contact' => [
                 'id' => (int) $contact->id,
                 'type' => (string) ($contact->type ?? 'customer'),
@@ -2697,6 +2721,10 @@ class ContactController extends Controller
         // Solução: extrair processamento pra helper `processContactUpdate()` + 2 branches
         // explícitos (legacy AJAX retorna JSON UPOS; Inertia redireciona com flash,
         // espelhando o pattern de store() linhas 1291-1301).
+        if ($request->filled('_versao')) {
+            // UC-CEDI-07: outra pessoa pode ter mudado o cadastro com esta tela aberta.
+            MesmaVersao::conferir($request, Contact::where('business_id', $request->session()->get('user.business_id'))->findOrFail($id));
+        }
         if ($this->isLegacyAjax()) {
             return $this->processContactUpdate($request, $id);
         }

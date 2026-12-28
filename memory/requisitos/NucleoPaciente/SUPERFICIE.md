@@ -161,6 +161,7 @@ module: NucleoPaciente
 - [LeitorDeReceita.php](../../../Modules/NucleoPaciente/Contracts/LeitorDeReceita.php)
 - [ConviteProfissionalMail.php](../../../Modules/NucleoPaciente/Mail/ConviteProfissionalMail.php)
 - [saude.ts](../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/_components/saude.ts)
+- [nucleopaciente.php](../../../Modules/NucleoPaciente/Resources/lang/en/nucleopaciente.php)
 - [nucleopaciente.php](../../../Modules/NucleoPaciente/Resources/lang/pt-BR/nucleopaciente.php)
 - [CaixaEntrada.php](../../../Modules/NucleoPaciente/Support/CaixaEntrada.php)
 - [Compartilhamentos.php](../../../Modules/NucleoPaciente/Support/Compartilhamentos.php)

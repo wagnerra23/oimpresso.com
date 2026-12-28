@@ -122,6 +122,9 @@ class AdminSidebarMenu
                                 ['icon' => '', 'active' => request()->segment(1) == 'sales-commission-agents']
                             );
                         }
+                        if (app(\App\Services\Acesso\ProtecaoDeConta::class)->administra(auth()->user(), (int) auth()->user()->business_id)) {
+                            $sub->url(route('seguranca.index'), 'Segurança', ['icon' => '', 'active' => request()->segment(1) == 'seguranca']);
+                        }
                     },
                     ['icon' => '<svg aria-hidden="true" class="tw-size-5 tw-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
                     <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>

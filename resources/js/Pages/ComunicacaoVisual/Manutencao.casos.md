@@ -58,7 +58,7 @@ Status: 🧪
 
 ### UC-CVMAN-05 · O contrato gera a visita do período · `must`
 
-**Quando** chega o mês da visita **Então** nasce um chamado de rotina, uma vez só.
+**Quando** faltam 7 dias ou menos para a data da visita **Então** nasce um chamado de rotina, uma vez só. Ele é do contrato: não se liga à última OS do cliente. O prazo é a data da visita e, caindo em fim de semana ou feriado da empresa, passa para o próximo dia de trabalho.
 Teste: `ManutencaoContratoTest`.
 
 Status: 🧪
@@ -124,6 +124,50 @@ Status: 🧪
 ### UC-CVMAN-14 · Mensalidade com reajuste · `must` `[V0]`
 
 **Dado** o contrato com mensalidade **Quando** fecho o mês **Então** ela entra uma vez, com o valor que vale naquela data; mês que não terminou é recusado.
+Teste: `ManutencaoContratoTest`.
+
+Status: 🧪
+
+## Depois do percurso de 24/12
+
+### UC-CVMAN-15 · Cliente sem OS também tem ida marcada · `must`
+
+**Dado** o chamado de cliente que não tem OS aqui, como a visita do contrato **Quando** marco a ida **Então** ela entra na agenda e no dia da pessoa, sem virar OS; o chamado só fecha com o que foi feito. Horário depois do prazo combinado avisa.
+Teste: `ManutencaoContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMAN-16 · Ida cancelada libera marcar outra · `must`
+
+**Dada** a ida cancelada **Então** o chamado aceita nova data. **Quando** cancelo o chamado **Então** a pessoa fica livre no horário.
+Teste: `ManutencaoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMAN-17 · Contrato novo não nasce atrasado · `must`
+
+**Dado** o contrato cadastrado depois do dia da visita **Então** o prazo conta do cadastro; o que já existia e não teve a visita atrasa de verdade.
+Teste: `ManutencaoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMAN-18 · Valor por mês e serviço da lista · `must` `[V0]`
+
+**Então** o contrato mostra quanto cobra por mês, separado dos serviços com preço. **Quando** abro o chamado **Então** o serviço vem da lista do contrato daquele cliente, e a tela explica quando não há garantia cadastrada.
+Teste: `ManutencaoContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMAN-19 · O chamado acompanha a OS que nasceu dele · `must` `[V0]`
+
+**Dado** o chamado que virou orçamento e OS **Quando** a OS é entregue **Então** o chamado diz isso e oferece fechar. No link e no PDF, o serviço do chamado sai por unidade, sem metro quadrado.
+Teste: `ManutencaoContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMAN-20 · A lista de clientes sem linha estranha · `should` `[T0]`
+
+**Quando** escolho o cliente **Então** a lista não traz linha sem nome nem o cliente padrão do balcão, e dois com o mesmo nome aparecem com o código. Vale também na agenda, na visita e nos pontos.
 Teste: `ManutencaoContratoTest`.
 
 Status: 🧪

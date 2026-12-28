@@ -30,6 +30,7 @@ Fazer o trabalho do financeiro que não é de todo dia (renegociar, reajustar, f
 - A consulta mostra o resultado e não oferece gravar
 - **Baixar planilha** com o que está na tela
 - As últimas dez vezes da rotina, com quem fez e quando
+- Na cobrança no cartão, **Páginas de pagamento** abre a página do Asaas de cada conta; enviar ao cliente é da pessoa
 
 ---
 

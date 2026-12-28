@@ -56,7 +56,7 @@ Stack: Laravel + Inertia/React (migração MWART em curso); tabelas `cms_pages`,
 | Rastreio (Analytics, Pixel, JavaScript livre) no site público | ✅ só com aceite de cookies, por categoria; nunca no ERP | `RastreioComAceiteTest.php` |
 | Importer WordPress | 🟡 | `ImporterWpTest.php` |
 | Site único, sem separação por empresa | ✅ decisão [W] 2026-12-22 | `CmsSiteUnicoContratoTest.php` falha se `business_id` aparecer nas tabelas do Cms |
-| Trilha de auditoria de páginas e configurações (`activity_log`) | ❌ não grava nada: os modelos registram `fillable`, que está vazio (medido em 2026-12-23). Criar, editar e excluir página ficam só no log do servidor | `CmsSiteUnicoContratoTest.php` · UC-CMS-10 |
+| Trilha de auditoria de páginas e configurações (`activity_log`) | ✅ quem criou, editou ou excluiu e quais campos mudaram, sem o texto nem e-mail/telefone. Ainda não aparece na tela Auditoria, que lista por empresa | `CmsSiteUnicoContratoTest.php` · UC-CMS-10 |
 | CRUD admin React (MWART) | 🟡 | Lista e drawer de criar/editar em React, sem Blade desde 2026-12-22; falta parte das Configurações do site (`?legado=1`) — US-CMS-004 |
 | Page builder drag-drop | ❌ | US-CMS-010 backlog |
 

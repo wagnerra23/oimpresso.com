@@ -189,3 +189,40 @@ it('UC-FNFE-54 · venda com dinheiro recebido: nada é cancelado, nem a nota', f
         escopoLimparEtapa($proc);
     }
 });
+
+it('UC-FNFE-52 · pede a vez da venda antes de abrir a transação, e solta no fim', function () {
+    if (DB::getDriverName() !== 'mysql' || ! Schema::hasTable('sale_process_stages') || ! Schema::hasTable('sale_processes')) {
+        $this->markTestSkipped('precisa do schema MySQL de transactions e sale_process_stages');
+    }
+    $a = (int) $this->seededTenant()->id;
+    [$proc, $stage] = escopoEtapa($a);
+    $tx = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $a, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due', 'transaction_date' => now(), 'ref_no' => 'CANCESC-'.uniqid(),
+        'final_total' => 10, 'total_before_tax' => 10, 'tax_amount' => 0, 'discount_amount' => 0, 'created_by' => DB::table('users')->where('business_id', $a)->value('id') ?? 1,
+        'essentials_duration' => 0, 'current_stage_id' => $stage, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    config(['database.connections.outra' => config('database.connections.'.config('database.default'))]);
+    $livre = fn (): int => (int) DB::connection('outra')->scalar('SELECT IS_FREE_LOCK(?)', ["documento:{$a}:{$tx}"]);
+    $noMeio = new ArrayObject();
+    app()->instance(ExecuteStageActionService::class, new class($noMeio, $livre) extends ExecuteStageActionService
+    {
+        public function __construct(private ArrayObject $noMeio, private Closure $livre) {}
+
+        public function execute(Model $subject, string $actionKey, ?User $user = null, array $payload = []): SaleStageHistory
+        {
+            $this->noMeio[] = ($this->livre)();
+
+            return new SaleStageHistory();
+        }
+    });
+    try {
+        $m = new ReflectionMethod(AcoesController::class, 'cancelarVendaDaNota');
+        $m->setAccessible(true);
+        [$ok] = $m->invoke(new AcoesController(), $a, tap(new NfeEmissao(), fn ($n) => $n->forceFill(['transaction_id' => $tx, 'numero' => 7])), 'Cliente desistiu da compra inteira');
+        expect($ok)->toBeTrue()->and($noMeio[0])->toBe(0)->and($livre())->toBe(1);
+    } finally {
+        DB::purge('outra');
+        DB::table('transactions')->where('id', $tx)->delete();
+        escopoLimparEtapa($proc);
+    }
+});

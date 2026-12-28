@@ -113,7 +113,7 @@ final class PontosInstalados
     {
         $l = $this->local($businessId, $localId);
         $pontos = PontoInstalado::query()->where('comvis_pontos.business_id', $businessId)->where('local_id', $localId)->orderBy('numero')->get();
-        $chamados = DB::table('comvis_chamados')->where('business_id', $businessId)->whereIn('ponto_id', $pontos->pluck('id'))->where('situacao', '!=', 'cancelado')->orderByDesc('id')->get(['id', 'ponto_id', 'descricao', 'solucao', 'created_at', 'resolvido_em'])->groupBy('ponto_id');
+        $chamados = DB::table('comvis_chamados')->where('business_id', $businessId)->whereIn('ponto_id', $pontos->pluck('id'))->where('situacao', '!=', 'cancelado')->orderByDesc('id')->get(['id', 'ponto_id', 'descricao', 'solucao', 'situacao', 'created_at', 'resolvido_em'])->groupBy('ponto_id');
         $os = DB::table('comvis_os')->where('business_id', $businessId)->whereIn('id', $pontos->pluck('os_id')->filter())->pluck('numero', 'id');
         $fotos = app(FotosDeCampo::class);
         $daPlaca = collect($fotos->listar($businessId, 'ponto', $pontos->pluck('id')->map(fn ($i) => (int) $i)->all()))->groupBy('dono_id');
@@ -126,7 +126,7 @@ final class PontosInstalados
             return ['id' => (int) $p->id, 'numero' => $p->numero, 'tipo' => $p->tipo, 'descricao' => $p->descricao, 'texto' => $p->texto, 'material' => $p->material, 'instalado_em' => $p->instalado_em?->toDateString(), 'vida_util_meses' => $p->vida_util_meses,
                 'x' => $p->planta_x === null ? null : (float) $p->planta_x, 'y' => $p->planta_y === null ? null : (float) $p->planta_y, 'conferencia' => $p->conferencia_json ?? [], 'falhas' => self::falhas($p), 'situacao' => $p->situacao, 'os_id' => $p->os_id, 'os' => $os[$p->os_id] ?? null,
                 'trocar_em' => $troca?->toDateString(), 'trocar' => $troca !== null && $troca->lte(Carbon::today()->addDays(self::DIAS_PARA_TROCAR)), 'quebras' => $k->where('created_at', '>=', now()->subYear())->count(), 'fotos' => $daPlaca->get($p->id, collect())->values()->all(),
-                'historico' => $k->map(fn ($x) => ['quando' => Carbon::parse($x->created_at)->toDateString(), 'o_que' => $x->descricao, 'solucao' => $x->solucao])->values()->all()];
+                'historico' => $k->map(fn ($x) => ['quando' => Carbon::parse($x->created_at)->toDateString(), 'o_que' => $x->descricao, 'solucao' => $x->solucao, 'chamado_id' => (int) $x->id, 'situacao' => (string) $x->situacao])->values()->all()];
         })->all()];
     }
 

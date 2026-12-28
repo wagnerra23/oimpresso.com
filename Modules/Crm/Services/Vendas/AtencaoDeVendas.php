@@ -73,9 +73,8 @@ final class AtencaoDeVendas
     public function mensagem(int $businessId, object $deal): string
     {
         $propria = (array) $this->ajustes->ler($businessId, 'mensagens')['por_etapa'];
-        $nome = trim((string) DB::table('contacts')->where('business_id', $businessId)->where('id', $deal->contact_id)->value('name'));
         $modelo = (string) (($propria[$deal->stage] ?? '') ?: (self::MENSAGENS[$deal->stage] ?? 'Oi, {nome}! Está tudo certo por aí?'));
-        $primeiro = $nome !== '' ? explode(' ', $nome)[0] : '';
+        $primeiro = ComoChamar::primeiroNome($businessId, (int) $deal->id, $deal->contact_id !== null ? (int) $deal->contact_id : null);
 
         return trim(str_replace(['Oi, {nome}!', '{nome}', '{titulo}'], [$primeiro !== '' ? "Oi, {$primeiro}!" : 'Oi!', $primeiro, (string) $deal->titulo], $modelo));
     }

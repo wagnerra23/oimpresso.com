@@ -5,8 +5,11 @@
 // 2026-11-24 (decisão [W]).
 // Comando: npx vitest run tests/js/produto-navegacao.test.ts
 
-import { describe, it, expect } from 'vitest';
-import { abreTelaReact, estoqueInicialDoEndereco, modoDeNavegar, semEstoqueInicial } from '@/Pages/Produto/_components/lista/navegacao';
+import { router } from '@inertiajs/react';
+import { describe, it, expect, vi } from 'vitest';
+import { abreTelaReact, abrirEdicaoEmMassa, estoqueInicialDoEndereco, modoDeNavegar, semEstoqueInicial } from '@/Pages/Produto/_components/lista/navegacao';
+
+vi.mock('@inertiajs/react', () => ({ router: { post: vi.fn() } }));
 
 describe('UC-PIDX-36 navegação da lista para as telas React', () => {
   it('com a chave ligada, Novo, duplicar, Editar, Histórico e Preços abrem por Inertia', () => {
@@ -40,5 +43,19 @@ describe('UC-PIDX-61 a lista abre a janela de estoque inicial pelo endereço', (
   it('tira só o estoque inicial do endereço, para recarregar não abrir de novo', () => {
     expect(semEstoqueInicial('/products?estoque_inicial=42')).toBe('/products');
     expect(semEstoqueInicial('/products?busca=lona&estoque_inicial=42')).toBe('/products?busca=lona');
+  });
+});
+
+describe('UC-PBULK-14 a lista abre a edição em massa na tela da empresa', () => {
+  it('com a chave ligada, por Inertia; desligada, por formulário comum, que abre a antiga', () => {
+    const envio = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {});
+    abrirEdicaoEmMassa('7,9', true);
+    expect(router.post).toHaveBeenCalledWith('/products/bulk-edit', { selected_products: '7,9' });
+    expect(envio).not.toHaveBeenCalled();
+
+    abrirEdicaoEmMassa('7,9', false);
+    expect(router.post).toHaveBeenCalledTimes(1);
+    const form = envio.mock.contexts[0] as HTMLFormElement;
+    expect([form.getAttribute('action'), form.method, new FormData(form).get('selected_products')]).toEqual(['/products/bulk-edit', 'post', '7,9']);
   });
 });

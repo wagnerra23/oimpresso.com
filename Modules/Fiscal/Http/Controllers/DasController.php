@@ -49,7 +49,7 @@ class DasController extends Controller
             'anexos' => array_keys(ApuracaoDasService::ANEXOS),
             'faixas' => $anexoValido ? array_map(
                 fn (array $f, int $i) => ['faixa' => $i + 1, 'ate' => $f[0], 'aliquota' => $f[1] / 10_000, 'parcela' => $f[2]],
-                ApuracaoDasService::ANEXOS[$anexoValido],
+                ApuracaoDasService::faixas($anexoValido, $competencia->year),
                 array_keys(ApuracaoDasService::ANEXOS[$anexoValido]),
             ) : [],
             // Duas somas em `transactions`: adiada (RUNBOOK-inertia-defer-pattern).

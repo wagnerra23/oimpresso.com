@@ -78,7 +78,8 @@ it('UC-EST-63 · mudar a receita depois não muda o previsto da ordem, e receita
     $previsto = fn (int $o) => app(ProductionService::class)->detalheOrdem(S::BIZ, $o)['previsto'];
     // Previsto pela receita da época: 2 × 10 = 20; usou 23.
     expect($previsto($ordem)['versao'])->toBe(1)
-        ->and([$previsto($ordem)['insumos'][0]['previsto'], $previsto($ordem)['insumos'][0]['realizado']])->toBe([20.0, 23.0])
+        ->and([$previsto($ordem)['insumos'][0]['previsto'], $previsto($ordem)['insumos'][0]['realizado'], $previsto($ordem)['insumos'][0]['diferenca_custo']])->toBe([20.0, 23.0, 15.0]) // 3 a mais, a 5,00
+        ->and(Modules\Manufacturing\Support\OcultaCusto::detalheOrdem(['linhas' => [], 'previsto' => $previsto($ordem)])['previsto']['insumos'][0]['diferenca_custo'])->toBeNull()
         ->and([$previsto($nova)['versao'], $previsto($nova)['insumos'][0]['previsto']])->toBe([2, 30.0]);
     // Outra empresa não lê nem guarda versão desta receita.
     expect(app(VersaoDaReceita::class)->guardar(S::VIZINHA, $this->receita))->toBeNull()

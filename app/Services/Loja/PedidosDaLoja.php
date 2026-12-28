@@ -31,7 +31,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class PedidosDaLoja
 {
-    public const ORIGENS = ['balcao' => 'Balcão', 'whatsapp' => 'WhatsApp', 'instagram' => 'Instagram', 'catalogo' => 'Catálogo'];
+    public const ORIGENS = ['balcao' => 'Balcão', 'whatsapp' => 'WhatsApp', 'instagram' => 'Instagram', 'catalogo' => 'Catálogo', self::DO_TERMINAL => 'Autoatendimento'];
+
+    /** Nasce no terminal (PedidoDoTerminal), nunca digitado nesta tela. */
+    public const DO_TERMINAL = 'autoatendimento';
 
     public const ETAPAS = ['reservado' => 'Reservado', 'separado' => 'Separado', 'saiu' => 'Saiu para entrega', 'entregue' => 'Entregue', 'cancelado' => 'Cancelado', 'vencido' => 'Vencido'];
 
@@ -62,7 +65,7 @@ final class PedidosDaLoja
         $reserva = $this->regras->ligada($biz, 'reserva_com_sinal');
         $online = $this->regras->ligada($biz, 'pedido_online');
 
-        return array_filter(self::ORIGENS, fn (string $o) => $o === 'balcao' ? $reserva : $online, ARRAY_FILTER_USE_KEY);
+        return array_filter(self::ORIGENS, fn (string $o) => $o !== self::DO_TERMINAL && ($o === 'balcao' ? $reserva : $online), ARRAY_FILTER_USE_KEY);
     }
 
     public function prazoPadrao(int $biz): string
@@ -96,7 +99,7 @@ final class PedidosDaLoja
             throw new ConsignacaoRecusada('O sinal passa do total da reserva.');
         }
 
-        return DB::transaction(function () use ($biz, $d, $userId, $sinal, $entrega, $frete) {
+        return ConsignacaoDaVenda::umPorVez($biz, function () use ($biz, $d, $userId, $sinal, $entrega, $frete) {
             $contato = ! empty($d['contact_id']) ? (int) $d['contact_id'] : $this->clienteDaConversa($biz, $d['cliente'] ?? null, $userId);
             $remessa = $this->pecas->criarRemessa($biz, [
                 'tipo' => ConsignacaoRemessa::TIPO_RESERVA, 'contact_id' => $contato, 'location_id' => $d['location_id'], 'devolver_ate' => $d['devolver_ate'],
@@ -128,11 +131,12 @@ final class PedidosDaLoja
     /**
      * O cliente buscou, ou o pedido saiu para entrega: tudo vira venda, abatendo o sinal.
      *
+     * @param  bool  $semCaixa  pago no terminal, sem ninguém no caixa: não entra no turno de quem ligou o terminal nem dá comissão a ele
      * @return array{venda_id: int, abatido: float}
      */
-    public function concluir(int $biz, int $id, string $forma, ?string $vencimento, ?string $chave, int $userId): array
+    public function concluir(int $biz, int $id, string $forma, ?string $vencimento, ?string $chave, int $userId, bool $semCaixa = false): array
     {
-        return DB::transaction(function () use ($biz, $id, $forma, $vencimento, $chave, $userId) {
+        return ConsignacaoDaVenda::umPorVez($biz, function () use ($biz, $id, $forma, $vencimento, $chave, $userId, $semCaixa) {
             $p = $this->pedido($biz, $id);
             if ($p->venda_id !== null && in_array($p->etapa, ['saiu', 'entregue'], true)) {
                 return ['venda_id' => (int) $p->venda_id, 'abatido' => (float) $p->sinal]; // clique duplo
@@ -146,7 +150,7 @@ final class PedidosDaLoja
                     ->map(fn (object $i) => ['item_id' => (int) $i->id, 'vendeu' => round((float) $i->quantidade - (float) $i->quantidade_vendida - (float) $i->quantidade_devolvida, 4), 'volta' => 0.0])
                     ->values()->all(),
                 'forma' => $forma, 'vencimento' => $vencimento, 'chave' => $chave,
-                'venda' => ['abater' => $sinal, 'frete' => (float) $p->frete, 'endereco' => $p->endereco, 'envio' => $vaiEntregar ? 'shipped' : null],
+                'venda' => ['abater' => $sinal, 'frete' => (float) $p->frete, 'endereco' => $p->endereco, 'envio' => $vaiEntregar ? 'shipped' : null, 'sem_caixa' => $semCaixa],
             ], $userId);
             $this->gravar($id, ['etapa' => $vaiEntregar ? 'saiu' : 'entregue', 'entregue_em' => $vaiEntregar ? null : now(), 'venda_id' => $acerto->acumulador_transaction_id,
                 'acerto_id' => $acerto->id, 'sinal_destino' => $sinal > 0 ? 'venda' : null]);
@@ -179,7 +183,7 @@ final class PedidosDaLoja
     /** Cancela: a peça volta ao saldo e o sinal vai para onde a loja escolheu. */
     public function cancelar(int $biz, int $id, string $destino, ?string $forma, int $userId, string $etapa = 'cancelado'): void
     {
-        DB::transaction(function () use ($biz, $id, $destino, $forma, $userId, $etapa) {
+        ConsignacaoDaVenda::umPorVez($biz, function () use ($biz, $id, $destino, $forma, $userId, $etapa) {
             $p = $this->pedido($biz, $id);
             $this->naEtapa($p, ['reservado', 'separado'], 'Só reserva que ainda não virou venda pode ser cancelada.');
             $this->pecas->cancelarRemessa($biz, $id);

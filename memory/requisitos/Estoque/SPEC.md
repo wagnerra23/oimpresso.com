@@ -337,3 +337,81 @@ Cada controle é um `Assunto` com regra própria, desligada por empresa: `php ar
 - [x] Toda conta acima tem prova por dois caminhos no teste.
 - [x] Nenhuma tela faz uma consulta por produto.
 
+### US-ESTOQUE-013 · Duas pessoas no mesmo documento não mexem no estoque duas vezes
+
+> owner: wagner · priority: p0 · status: done · type: story · origin: revisao-de-qualidade-2026-12-25
+> blocked_by: —
+
+**Implementado em:** `app/Http/Middleware/UmPorVez.php` · `routes/web.php` · `Modules/Manufacturing/Routes/web.php` · `Modules/Connector/Routes/api.php` · `app/Services/Sells/CancelamentoDaVenda.php` · `app/Console/Commands/Estoque/ConferirDobroCommand.php`
+
+**Testado em:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php`
+
+Excluir, devolver, finalizar ou mudar a situação lê o documento e depois mexe no saldo. Com o documento aberto em duas telas, os dois pedidos liam antes de qualquer um gravar, e o saldo andava duas vezes. Agora o segundo pedido espera o primeiro terminar, por documento, e só então lê. A espera mora no banco (`GET_LOCK`), some sozinha se a conexão cair e não segura quem está em outro documento.
+
+**Vale para todas as empresas, sem chave, porque é conserto.** Nenhuma conta muda para quem trabalha sozinho no documento, e nada já gravado é corrigido: `php artisan estoque:conferir-dobro` só conta onde pode ter acontecido.
+
+| Duas pessoas juntas | Antes | Depois |
+|---|---|---|
+| Excluir a mesma compra de 10, com 20 de outra | saldo 10 | saldo 20 |
+| Excluir o mesmo ajuste de 4, saldo certo 10 | saldo 14 | saldo 10 |
+| Excluir a mesma venda de 6, saldo certo 10 | saldo 16 | saldo 10 |
+| Devolver 8 de uma compra de 10 | saldo -6 | saldo 2 |
+| Finalizar a mesma ordem de 10 que usa 20 | produz 20, gasta 40 | produz 10, gasta 20 |
+| Receber 4 e 6 do mesmo pedido de 10 | pedido parcial com 4 | pedido completo com 10 |
+| Cancelar e excluir a mesma venda de 6, saldo certo 10 | saldo 16 | saldo 10 |
+| Cancelar a venda de 6 e devolver 5 dela, saldo certo 10 | saldo 15 | saldo 10 |
+| Excluir as duas entradas do mesmo pedido | pedido parcial, sem nada entregue | pedido volta a esperar tudo |
+
+**Aceite:**
+- [x] Os mesmos dois pedidos, um de cada vez ou juntos, dão o mesmo saldo e o mesmo lote.
+- [x] Quem espera demais recebe um aviso claro, e nada é gravado pela metade.
+- [x] O comando de conferência não grava nada, e compara o saldo de cada produto com a soma dos documentos.
+- [x] Venda cancelada não aceita devolução.
+
+### US-ESTOQUE-014 · O custo, o lote e o mês fechado valem em todas as portas
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-qualidade-2026-12-25
+> blocked_by: —
+
+**Implementado em:** `app/Services/Estoque/CustoDaTransferencia.php` · `app/Services/Suprimentos/PeriodoDoEstoque.php` · `app/Services/Suprimentos/MercadoriaPresa.php` · `app/Services/Suprimentos/Assuntos/ComTerceiros.php` · `app/Services/Suprimentos/Assuntos/PrazoDoFornecedor.php` · `app/Services/Suprimentos/Assuntos/CustoMedioDaEmpresa.php` · `Modules/Compras/Services/CustoMedioMovel.php`
+
+**Testado em:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`
+
+O avaliador achou caminhos em que o valor ou a regra se perdiam ao passar de um documento para outro. O que muda conta ou recusa trabalho nasce desligado, por empresa, em `php artisan suprimentos:regras`:
+
+| Regra | Sem ela | Com ela |
+|---|---|---|
+| `transferencia_pelo_custo_do_lote` | 12 unidades que custaram 140 chegam valendo 240 | chegam valendo 140 |
+| `vencido_nao_entra_na_fabricacao` | o lote vencido vira insumo | sai o que vence hoje ou depois |
+| `bloquear_ate_conferir` | a compra é vendida antes da conferência | só depois de conferida, a partir da data escolhida |
+| `material_com_terceiro` | o que está no conserto pode ser vendido | segue no saldo e no valor, mas não sai |
+| `prazo_do_fornecedor` | o prazo só era lido | tem tela, com o que o fornecedor cumpriu |
+| `custo_medio_movel` | só pela configuração da instalação inteira | liga em uma empresa |
+| `custo_so_para_quem_ve` | quem não vê preço de compra recebe o custo na transferência, no ajuste e no histórico da cotação | não recebe, e o servidor grava o certo |
+| `cambio_na_compra` | a compra nova em outra moeda grava com câmbio 1 | pede o câmbio e mostra o total em reais |
+| `periodo_fechado_ate` | já existia, mas venda, devolução avulsa, estoque inicial, sobra e reabertura passavam | nenhuma porta passa |
+
+Vale para todas: o custo médio, onde está ligado, conta a devolução ao fornecedor e a correção de preço.
+
+**Aceite:**
+- [x] Transferir, devolver e corrigir não criam nem somem valor.
+- [x] Com a regra desligada, saldo, custo e recusa são os de antes.
+- [x] Nenhum dado gravado é corrigido.
+
+### US-ESTOQUE-015 · Quem cuida da plataforma liga as regras por empresa, sabendo quem é afetado
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: decisao-do-dono-2026-12-25
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/AntesDeLigarRegra.php` · `app/Http/Controllers/Suprimentos/RegrasPorEmpresaController.php` · `resources/js/Pages/Suprimentos/RegrasPorEmpresa.tsx`
+
+**Testado em:** `tests/Feature/Estoque/RegrasPorEmpresaTest.php` · `tests/js/suprimentos-regras.test.tsx`
+
+As regras só ligavam por comando no servidor, sem dizer quem perderia algo. A tela `/suprimentos/regras`, só para `superadmin`, liga uma regra por vez em uma empresa e guarda quem mudou e o que era antes. A regra que esconde o custo confere quem lançou transferência, ajuste ou cotação nos últimos 90 dias sem a permissão de ver preço de compra: enquanto houver alguém, ela não liga, nem pelo comando.
+
+**Aceite:**
+- [x] Só quem cuida da plataforma abre a tela e muda.
+- [x] A regra muda em uma empresa e em nenhuma outra.
+- [x] A regra que tiraria de alguém o que usa hoje não liga e diz o nome.
+- [x] Fica registrado quem mudou, quando e o valor anterior.
+

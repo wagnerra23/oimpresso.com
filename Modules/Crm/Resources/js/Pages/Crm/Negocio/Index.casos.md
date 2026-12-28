@@ -275,3 +275,73 @@ A história mostra antes e depois no jeito que se lê, e nome de gente de fora n
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDNEG-16 · a história mostra antes e depois no jeito que se lê, e nome de gente de fora não aparece [T0]`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDJOR-01 · Do primeiro contato à mensalidade recebida, numa empresa de software · `must`
+
+Dado uma empresa de software fictícia (98, vizinha 99) com as funções de vendas ligadas · Quando o contato vira negócio, a cliente aceita pelo link a proposta de 480,00 por mês mais 1.200,00 de implantação, a implantação é vendida, feita e aceita, uma dúvida vira chamado com meia hora de trabalho, e a mensalidade é recebida no Financeiro · Então o negócio vale 1.680,00, a implantação fica concluída, a fatura e o título são de 480,00 e recebem uma baixa só, e o lucro da cliente fecha em 1.170,00 antes da mensalidade.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/JornadaEmpresaDeSoftwareTest.php` — `UC-VDJOR-01 · do primeiro contato à mensalidade recebida, e o lucro do cliente fecha no centavo`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-25; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDFEC-11 · Ganhar com proposta em aberto · `must`
+
+Dado um negócio de valor confirmado com uma proposta que o cliente ainda não aceitou · Quando a pessoa vai marcar como ganho · Então o ganho é recusado e a janela diz antes o que falta; cancelada a proposta, o contrato que vai nascer aparece com o valor por mês e o de uma vez. A mensalidade da proposta não some mais do contrato sem aviso.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDFEC-11 · proposta em aberto não deixa ganhar pelo valor confirmado, e a tela diz antes o que falta e qual contrato nasce`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDFEC-12 · Aceite dado fora do link · `must` [T0]
+
+Dado uma proposta com o cliente, que disse sim por telefone, WhatsApp, e-mail, papel ou pessoalmente · Quando quem edita o funil registra quem aceitou e por onde · Então a proposta fica aceita com o mesmo retrato e a mesma conta do aceite pelo link, o nome de quem registrou aparece na proposta, na história e no contrato, e o contrato nasce com a mensalidade. Segundo clique não grava outro; a vizinha não alcança.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDFEC-12 · aceite dado fora do link: a equipe registra quem e por onde, e o contrato nasce com a mensalidade [T0]`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDFEC-13 · Aceite que não se registra · `must`
+
+Proposta que espera aprovação de desconto, vencida, cancelada ou de negócio fechado não recebe aceite registrado pela equipe.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDFEC-13 · aceite não se registra em proposta que espera aprovação, vencida, cancelada ou de negócio fechado`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-17 · Tarefa do sistema acaba com o negócio · `must`
+
+Ganhar encerra o primeiro retorno marcado pelo sistema e perder encerra tudo o que o sistema marcou; a tarefa que a pessoa marcou à mão continua, e o tempo do primeiro retorno não é inventado.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDNEG-17 · ganhar ou perder encerra o que o sistema marcou, e a tarefa que a pessoa marcou continua`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-18 · Reabrir na etapa certa · `must`
+
+Reabrir sugere a etapa em que o negócio estava, e não a última do funil.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDNEG-18 · reabrir sugere a etapa em que o negócio estava`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-19 · História com a resposta escrita · `must`
+
+A história mostra "Gráfica" e "Até 5 pessoas", e não o código guardado.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDNEG-19 · a história escreve a resposta como a tela mostra, e não o código`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.

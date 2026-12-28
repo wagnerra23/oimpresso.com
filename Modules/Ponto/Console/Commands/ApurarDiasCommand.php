@@ -12,12 +12,15 @@ use Modules\Ponto\Entities\ApuracaoDia;
 use Modules\Ponto\Entities\Colaborador;
 use Modules\Ponto\Services\ApuracaoAutomatica;
 use Modules\Ponto\Services\ApuracaoService;
+use Modules\Ponto\Services\FechamentoService;
 
 /**
  * `ponto:apurar-dias` — calcula os dias do ponto das empresas que ligaram a apuração automática.
  *
  * O padrão são os dois dias anteriores (o turno da noite de anteontem termina ontem). Com
  * `--comparar`, nada é gravado: mostra o que a conta nova mudaria, para a empresa ver antes de ligar.
+ *
+ * Dia de mês fechado não muda, qualquer que seja a conta da empresa.
  *
  * Tier 0 (ADR 0093): sem sessão, toda consulta leva o `business_id`.
  */
@@ -54,7 +57,7 @@ class ApurarDiasCommand extends Command
             : DB::table('ponto_colaborador_config')->whereNull('deleted_at')->distinct()->pluck('business_id')
                 ->map(fn ($id) => (int) $id)->filter(fn (int $id) => $automatica->ligada($id));
 
-        $dias = $falhas = $mudam = 0;
+        $dias = $falhas = $mudam = $fechados = 0;
         foreach ($empresas as $biz) {
             // SUPERADMIN: CLI sem sessão; filtro explícito por business_id.
             $colaboradores = Colaborador::withoutGlobalScopes()->whereNull('deleted_at')
@@ -64,6 +67,10 @@ class ApurarDiasCommand extends Command
 
             foreach ($colaboradores as $c) {
                 for ($d = $inicio; $d->lte($fim); $d = $d->addDay()) {
+                    if (FechamentoService::mesFechado($biz, $d)) {
+                        $fechados++;
+                        continue;
+                    }
                     $dias++;
                     try {
                         $mudam += $this->option('comparar')
@@ -82,6 +89,9 @@ class ApurarDiasCommand extends Command
         $this->info($this->option('comparar')
             ? "{$dias} dia(s) conferidos, {$mudam} mudariam. Nada foi gravado."
             : "{$dias} dia(s) calculados em {$empresas->count()} empresa(s)." . ($falhas ? " Falharam: {$falhas}." : ''));
+        if ($fechados > 0) {
+            $this->line("{$fechados} dia(s) de mês fechado ficaram como estavam.");
+        }
 
         return $falhas > 0 ? self::FAILURE : self::SUCCESS;
     }

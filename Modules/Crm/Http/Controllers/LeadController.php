@@ -319,7 +319,11 @@ class LeadController extends Controller
     public function create()
     {
         $business_id = request()->session()->get('user.business_id');
-        $this->autorizarLeads($business_id);
+        if (app(\Modules\Crm\Services\Vendas\RecursosDeVendas::class)->ligado((int) $business_id, 'permissao_de_vendas')) {
+            $this->autorizarLeads($business_id);
+        } elseif (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'crm_module'))) {
+            abort(403, 'Unauthorized action.');
+        }
 
         // Thread Crm/06 (D2 [W] 2026-10-01): o formulário de lead é o `Cliente/Create`
         // parametrizado — destino, títulos e os campos de lead (fonte, estágio, atribuído)

@@ -3,6 +3,7 @@
 namespace Modules\Connector\Http\Controllers\Api;
 
 use App\Services\Acesso\ProtecaoDeConta;
+use App\Services\Acesso\TrocaDeSenha;
 use App\User;
 use App\Utils\Util;
 use Illuminate\Http\Request;
@@ -108,7 +109,7 @@ class UserController extends ApiController
 
     /**
      * Documento, banco, salário e endereço dos colegas só vão para quem vê o cadastro de usuários
-     * (`acesso.conferir_leituras`). Nome, contato e função continuam indo.
+     * (regra `conferir_leituras`). Nome, contato e função continuam indo.
      *
      * @param  \Illuminate\Support\Collection<int, User>  $users
      * @return \Illuminate\Support\Collection<int, User>
@@ -116,7 +117,7 @@ class UserController extends ApiController
     private function semDadosPessoais($users)
     {
         $eu = Auth::user();
-        if (! config('acesso.conferir_leituras') || $eu->can('user.view')) {
+        if (! app(\App\Services\Acesso\RegrasDaEmpresa::class)->vale('conferir_leituras', (int) $eu->business_id) || $eu->can('user.view')) {
             return $users;
         }
 
@@ -271,9 +272,12 @@ class UserController extends ApiController
             $user = Auth::user();
 
             if (! empty($request->input('current_password')) && ! empty($request->input('new_password'))) {
-                if (Hash::check($request->input('current_password'), $user->password)) {
+                if ($recusa = app(TrocaDeSenha::class)->recusaPara($user, $request->input('new_password'))) {
+                    $output = ['success' => 0, 'msg' => $recusa];
+                } elseif (Hash::check($request->input('current_password'), $user->password)) {
                     $user->password = Hash::make($request->input('new_password'));
                     $user->save();
+                    app(TrocaDeSenha::class)->depois($user);
                     $output = ['success' => 1,
                         'msg' => __('lang_v1.password_updated_successfully'),
                     ];
@@ -400,12 +404,17 @@ class UserController extends ApiController
         $motivo = $request->input('user_type') === 'user'
             ? app(ProtecaoDeConta::class)->darFuncao($autor, null, (int) $request->input('role'), (int) $autor->business_id)
             : null;
+        $motivo ??= app(ProtecaoDeConta::class)->ampliarLojas($autor, null, ProtecaoDeConta::lojasDoPedido($request), (int) $autor->business_id);
         if ($motivo !== null) {
             return $this->otherExceptions($motivo);
         }
 
         try {
             $user = $this->commonUtil->createUser($request);
+            if (! $user instanceof User) {
+                // Sem vaga no plano (ou assinatura vencida) o cadastro devolve o aviso, não a pessoa.
+                return $this->otherExceptions('O plano da empresa não permite mais usuários.');
+            }
 
             $output = [
                 'success' => 1,
@@ -457,6 +466,7 @@ class UserController extends ApiController
                     $new_password = Str::password(14, symbols: false);
                     $forgotten_user->password = Hash::make($new_password);
                     $forgotten_user->save();
+                    app(TrocaDeSenha::class)->depois($forgotten_user);
 
                     $forgotten_user->notify(new NewPassword($new_password));
                     $output = ['success' => 1,

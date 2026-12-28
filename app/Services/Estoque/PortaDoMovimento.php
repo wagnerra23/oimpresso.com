@@ -144,6 +144,9 @@ final class PortaDoMovimento
             $extras += $this->numero($entrada["additional_expense_value_{$n}"] ?? null);
         }
         $esperado = $soma - $desconto + $extras + $foraDosItens;
+        if (is_scalar($entrada['exchange_rate'] ?? null) && $entrada['exchange_rate'] !== '' && (float) $entrada['exchange_rate'] <= 0) {
+            $this->recusar('exchange_rate', 'O câmbio precisa ser maior que zero.');
+        }
         if (abs($this->numero($entrada[$campo] ?? null) - $esperado) > $folga) {
             $this->recusar($campo, 'O total não fecha com os itens: a soma dá '.number_format($esperado, 2, ',', '.').'. Confira e salve de novo.');
         }

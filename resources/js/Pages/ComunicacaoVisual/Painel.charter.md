@@ -23,7 +23,7 @@ Quem coordena a produção de uma gráfica com vários operadores e muitas OS ao
 5. **Manutenção** — parada marcada que segura a agenda da máquina.
 6. **Combinado com cada cliente** — quem aprova e padrão de cor com prova.
 7. **Lucro** — por cliente, vendedor e tipo, para quem vê custo.
-8. **Equipes, empenhos e pedido pela internet** — meta e comissão do supervisor, saldo por material e o link da gráfica.
+8. **Equipes, empenhos e pedido pela internet** — meta e comissão do supervisor, saldo por material (com correção, reforço, anulação e histórico) e o link da gráfica.
 9. **Precisa de atenção** — avisos do dia, ritmo aprendido, juntar material e texto de retorno para copiar.
 
 Contrato comportamental: [`Painel.casos.md`](Painel.casos.md).

@@ -47,7 +47,7 @@ class ManutencaoController extends Controller
             'contratos' => $this->pode(self::VALOR) ? $this->contratos->listar($biz) : [],
             'partes' => DB::table('comvis_regras_preco')->where('business_id', $biz)->where('tipo', 'garantia_parte')->where('ativo', true)->orderBy('id')->pluck('nome')->all(),
             'equipe' => $this->pode(self::MUDAR) ? $this->pessoas($biz) : [], 'clientes' => $this->pode(self::MUDAR) ? $this->clientes($biz) : [],
-            'ordens' => $this->pode(self::MUDAR) ? DB::table('comvis_os')->where('business_id', $biz)->whereNull('deleted_at')->where('status_etapa', 'concluida')->orderByDesc('id')->limit(300)->get(['id', 'numero'])->map(fn ($o) => ['id' => (int) $o->id, 'nome' => (string) $o->numero])->all() : [],
+            'ordens' => $this->pode(self::MUDAR) ? $this->entregues($biz) : [], 'servicos' => (object) ($this->pode(self::MUDAR) ? $this->contratos->servicosPorCliente($biz) : []),
             'podeMudar' => $this->pode(self::MUDAR), 'veValor' => $this->pode(self::VALOR),
         ]);
     }
@@ -66,7 +66,7 @@ class ManutencaoController extends Controller
         $biz = $this->entrar('manutencao', self::MUDAR);
         $d = $request->validate(['inicio' => ['required', 'date'], 'fim' => ['required', 'date', DepoisDe::regra($request, 'inicio', false)], 'equipe' => ['required', 'array', 'min:1'], 'equipe.*' => ['integer', 'min:1'], 'veiculo' => ['nullable', 'string', 'max:60']]);
 
-        return $this->tentar(fn () => ['instalacao_id' => (int) $this->manutencao->agendar($biz, $id, Carbon::parse($d['inicio']), Carbon::parse($d['fim']), $d['equipe'], $d['veiculo'] ?? null)->instalacao_id]);
+        return $this->tentar(fn () => $this->manutencao->agendar($biz, $id, Carbon::parse($d['inicio']), Carbon::parse($d['fim']), $d['equipe'], $d['veiculo'] ?? null, (int) auth()->id())->only(['instalacao_id', 'visita_id']));
     }
 
     public function orcar(Request $request, int $id): JsonResponse
@@ -82,7 +82,7 @@ class ManutencaoController extends Controller
         $biz = $this->entrar('manutencao', self::MUDAR);
         $d = $request->validate(['solucao' => ['required', 'string', 'max:500'], 'cancelar' => ['sometimes', 'boolean']], ['solucao.required' => 'Conte o que foi feito.']);
 
-        return $this->tentar(fn () => ['situacao' => ($d['cancelar'] ?? false) ? $this->manutencao->cancelar($biz, $id, $d['solucao'])->situacao : $this->manutencao->resolver($biz, $id, $d['solucao'])->situacao]);
+        return $this->tentar(fn () => ['situacao' => ($d['cancelar'] ?? false) ? $this->manutencao->cancelar($biz, $id, $d['solucao'], (int) auth()->id())->situacao : $this->manutencao->resolver($biz, $id, $d['solucao'])->situacao]);
     }
 
     public function garantias(int $os, GarantiaPorParte $garantia): JsonResponse
@@ -142,6 +142,15 @@ class ManutencaoController extends Controller
         $titulo = $request->validate(['titulo' => ['required', 'string', 'max:120']], ['titulo.required' => 'Dê um nome ao trabalho.'])['titulo'];
 
         return $this->tentar(fn () => $portfolio->pedir($biz, $os, $titulo, (int) auth()->id()), 201);
+    }
+
+    /** OS entregues, com o cliente no nome: o número sozinho não diz de quem é. @return list<array{id: int, nome: string, contato_id: int|null}> */
+    private function entregues(int $biz): array
+    {
+        return DB::table('comvis_os as o')->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
+            ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
+            ->where('o.business_id', $biz)->whereNull('o.deleted_at')->where('o.status_etapa', 'concluida')->orderByDesc('o.id')->limit(300)->get(['o.id', 'o.numero', 'q.contato_id', 'c.name'])
+            ->map(fn ($o) => ['id' => (int) $o->id, 'nome' => implode(' · ', array_filter([(string) $o->numero, $o->name])), 'contato_id' => $o->contato_id === null ? null : (int) $o->contato_id])->all();
     }
 
     private function contrato(Request $request, ?int $id): JsonResponse

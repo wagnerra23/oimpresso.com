@@ -41,6 +41,7 @@ Route::middleware(['web', 'auth', 'language', 'AdminSidebarMenu', 'superadmin', 
     // Andaime do gerador do UltimatePOS, exposto atras do middleware `superadmin`. Zero
     // chamadores no repo (contado, com controle positivo). Editar negocio, se um dia entrar,
     // nasce com charter e contrato — nao herdando estas.
+    Route::put('/business/{business}/regras', [Modules\Superadmin\Http\Controllers\RegrasDaEmpresaController::class, 'update'])->whereNumber('business')->name('superadmin.negocios.regras');
     Route::resource('/business', Modules\Superadmin\Http\Controllers\BusinessController::class)
         ->except(['edit', 'update']);
     // Excluir empresa e pacote: só o DELETE do resource (com CSRF). Os aliases
@@ -91,6 +92,8 @@ Route::middleware('web', 'SetSessionData', 'auth', 'language', 'timezone', 'Admi
     Route::get('/subscription/{package_id}/register-pay', [Modules\Superadmin\Http\Controllers\SubscriptionController::class, 'registerPay'])->name('register-pay');
 
     // Só `index` e `show` existem no controller; os outros 5 métodos do resource davam 500.
+    Route::get('/subscription/{pacote}/troca', [Modules\Superadmin\Http\Controllers\TrocaDePlanoController::class, 'simular'])->whereNumber('pacote')->name('subscription.troca');
+    Route::post('/subscription/{pacote}/troca', [Modules\Superadmin\Http\Controllers\TrocaDePlanoController::class, 'pedir'])->whereNumber('pacote')->middleware('throttle:10,1')->name('subscription.troca.pedir');
     Route::resource('/subscription', Modules\Superadmin\Http\Controllers\SubscriptionController::class)->only(['index', 'show']);
 });
 
