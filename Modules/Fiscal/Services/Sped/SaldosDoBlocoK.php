@@ -121,7 +121,7 @@ class SaldosDoBlocoK
         $movimentos = $this->comOutros($businessId, $dia->endOfDay(), $fora, $participantes, $voltouDepois, $avisos);
         $produzidos = $this->produzidos($businessId);
         $cadastro = $tipos = $saldos = $dono = [];
-        foreach ($this->inventario->saldos($businessId, $dia, $fora, true) as $l) {
+        foreach ($this->inventario->saldos($businessId, $dia, $fora) as $l) {
             $tipo = self::TIPOS[$l->tipo_item ?? ''] ?? (isset($produzidos[$l->id]) ? '04' : ($industria && $l->tipo_item !== 'produto' ? '01' : '00'));
             $codigo = str_replace('|', ' ', $l->codigo);
             $tipos[$codigo] ??= $tipo;

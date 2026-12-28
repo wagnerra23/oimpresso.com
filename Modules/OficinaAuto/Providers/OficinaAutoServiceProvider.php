@@ -41,6 +41,8 @@ class OficinaAutoServiceProvider extends ServiceProvider
         ServiceOrder::observe(\Modules\OficinaAuto\Observers\ServiceOrderObserver::class);
         \Modules\OficinaAuto\Entities\ServiceOrderItem::observe(\Modules\OficinaAuto\Observers\ServiceOrderItemObserver::class);
         Vehicle::observe(\Modules\OficinaAuto\Observers\VehicleObserver::class);
+        // Compra ligada a uma OS que deu entrada separa a peça; só age com a função `pecas` ligada.
+        \App\Transaction::observe(\Modules\OficinaAuto\Observers\CompraDaOsObserver::class);
     }
 
     /**

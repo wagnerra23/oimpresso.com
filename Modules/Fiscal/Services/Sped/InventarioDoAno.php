@@ -51,16 +51,16 @@ class InventarioDoAno
     }
 
     /**
-     * O saldo de cada variação no fim do dia, também zero e negativo.
+     * O saldo de cada variação no fim do dia, também zero e negativo. Soma a transferência que já tinha saído e ainda não
+     * chegou: a mercadoria no caminhão continua da empresa (decisão [W] 2026-12-28, vale para o Bloco H e o Bloco K).
      *
      * @param list<int> $locaisFora filiais que não entram (as de outro CNPJ)
-     * @param bool $comACaminho soma a transferência que já tinha saído e ainda não chegou. O Bloco K pede; o Bloco H segue sem ela
      * @return Collection<int,\stdClass> id, codigo, nome, ncm, unidade, tipo_item, default_purchase_price e quantidade
      */
-    public function saldos(int $businessId, CarbonImmutable $dia, array $locaisFora = [], bool $comACaminho = false): Collection
+    public function saldos(int $businessId, CarbonImmutable $dia, array $locaisFora = []): Collection
     {
         $depois = $this->andouDepois($businessId, $dia->endOfDay(), $locaisFora);
-        $aCaminho = $comACaminho ? $this->aCaminho($businessId, $dia->endOfDay(), $locaisFora) : [];
+        $aCaminho = $this->aCaminho($businessId, $dia->endOfDay(), $locaisFora);
 
         return DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
             ->leftJoin('variation_location_details as d', fn ($j) => $j->on('d.variation_id', '=', 'v.id')->when($locaisFora !== [], fn ($j) => $j->whereNotIn('d.location_id', $locaisFora)))

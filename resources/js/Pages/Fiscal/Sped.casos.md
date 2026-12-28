@@ -500,7 +500,7 @@ executado" **sozinha**, sem editar código.
 
 ## UC-FSPED-34 — A transferência a caminho na virada do mês conta uma vez, e a chegada não cria correção `[must]` `[T0]`
 
-**Dado** transferência que baixou a origem no dia 28 e chega no mês seguinte **Então** o K200 conta a mercadoria no caminhão, e a chegada não muda o mês entregue. A que saiu depois do dia conta só na origem. Indo para filial de outro CNPJ, não conta aqui. O Bloco H segue sem somar a que está a caminho desde antes de 31/12: decisão pendente do dono.
+**Dado** transferência que baixou a origem no dia 28 e chega no mês seguinte **Então** o K200 conta a mercadoria no caminhão, e a chegada não muda o mês entregue. A que saiu depois do dia conta só na origem. Indo para filial de outro CNPJ, não conta aqui. O Bloco H (inventário de 31/12) conta a mercadoria a caminho do mesmo jeito (decisão [W] 2026-12-28).
 
 - **Teste:** `SpedSaldosTest` — `UC-FSPED-34 · …`.
 - **Status:** 🧪

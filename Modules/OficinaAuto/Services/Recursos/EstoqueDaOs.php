@@ -19,6 +19,9 @@ use Modules\OficinaAuto\Services\UmaPorVez;
  */
 final class EstoqueDaOs
 {
+    /** Etapas em que o cliente já disse sim: entrar numa delas separa as peças, e a peça que chega depois também. */
+    public const ETAPAS_APROVADAS = ['aguardando_pecas', 'em_execucao'];
+
     public function __construct(private readonly FichaDaOs $ficha) {}
 
     /** Separa o que houver de cada peça. @return list<array{item:int,descricao:string,faltou:float}> o que falta comprar */
@@ -31,6 +34,25 @@ final class EstoqueDaOs
             }
 
             return $this->faltas($os);
+        });
+    }
+
+    /**
+     * A peça encomendada chegou: separa este item, só com o que há de saldo livre. OS ainda sem o sim do cliente não
+     * separa aqui, porque a aprovação separa. Item já cobrado numa etapa já saiu do estoque.
+     */
+    public function separarChegada(ServiceOrderItem $item): void
+    {
+        DB::transaction(function () use ($item): void {
+            $os = UmaPorVez::aberta((int) $item->business_id, (int) $item->service_order_id);
+            $etapa = app(EtapaDaOs::class)->chave($os);
+            if (in_array($etapa, GanchosDaOs::CANCELADO, true) || (! in_array($etapa, self::ETAPAS_APROVADAS, true) && $os->approval_state !== 'approved')) {
+                return;
+            }
+            $par = $this->pecas($os)->first(fn ($p) => (int) $p->item->id === (int) $item->id && $p->ficha->cobrado_em === null);
+            if ($par !== null) {
+                $this->separarItem($par->item, $this->localDaOs($os));
+            }
         });
     }
 

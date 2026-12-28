@@ -335,9 +335,9 @@ it('UC-FSPED-34 · a transferência a caminho na virada do mês conta uma vez, e
 
     $novembro = ssdArquivo($this->biz);
     expect($novembro['K200'])->toBe(['30112026|FITA|10,000|0|', '30112026|PLACA|12,000|0|']);
-    // O Bloco H (inventário) não soma a que está a caminho desde antes do dia: segue como estava, à espera da decisão do dono.
+    // O Bloco H (inventário) conta o mesmo: 9 no saldo + 3 no caminhão (decisão [W] 2026-12-28).
     $dia = CarbonImmutable::parse('2026-11-30');
-    expect(array_column(app(InventarioDoAno::class)->em($this->biz, $dia)['itens'], 'quantidade', 'codigo'))->toBe(['FITA' => 10.0, 'PLACA' => 9.0]);
+    expect(array_column(app(InventarioDoAno::class)->em($this->biz, $dia)['itens'], 'quantidade', 'codigo'))->toBe(['FITA' => 10.0, 'PLACA' => 12.0]);
     // Indo para a filial de outro CNPJ, já não é deste arquivo.
     DB::table('business_locations')->where('id', $filial)->update(['cnpj' => '11222333000262']); // pii-allowlist (documento fictício)
     expect(array_column(app(SaldosDoBlocoK::class)->em($this->biz, $dia, false)['saldos'], 'quantidade', 'codigo'))->toBe(['FITA' => 10.0, 'PLACA' => 9.0]);
