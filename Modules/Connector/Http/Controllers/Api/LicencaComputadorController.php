@@ -124,8 +124,8 @@ class LicencaComputadorController extends Controller
         // Decisão [W] 2026-12-28: a máquina que já trabalhava antes de a empresa ter cadastro entra liberada.
         if ($equipamento instanceof Licenca_Computador && $equipamento->wasRecentlyCreated
             && app(DelphiVinculoService::class)->jaTrabalhavaSemCadastro($user, $business, (string) $equipamento->hd)) {
-            Licenca_Computador::whereKey($equipamento->id)->where('business_id', $business->id)->update(['bloqueado' => false]);
-            $equipamento->bloqueado = false;
+            Licenca_Computador::whereKey($equipamento->id)->where('business_id', $business->id)->update(['bloqueado' => 0]);
+            $equipamento->bloqueado = 0;
             Log::info('[Connector] máquina entrou liberada: já trabalhava antes do cadastro da empresa', [
                 'business_id' => $business->id,
                 'licenca_id'  => $equipamento->id,
