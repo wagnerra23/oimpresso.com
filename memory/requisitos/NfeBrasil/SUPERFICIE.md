@@ -195,6 +195,7 @@ module: NfeBrasil
 - [MoverArquivosFiscaisCommand.php](../../../Modules/NfeBrasil/Console/Commands/MoverArquivosFiscaisCommand.php)
 - [NfeHealthCommand.php](../../../Modules/NfeBrasil/Console/Commands/NfeHealthCommand.php)
 - [PuxarDfesRecebidosCommand.php](../../../Modules/NfeBrasil/Console/Commands/PuxarDfesRecebidosCommand.php)
+- [ReceberCertificadoDoDelphiCommand.php](../../../Modules/NfeBrasil/Console/Commands/ReceberCertificadoDoDelphiCommand.php)
 - [RetentarContingenciaCommand.php](../../../Modules/NfeBrasil/Console/Commands/RetentarContingenciaCommand.php)
 
 ## Providers
