@@ -7,6 +7,7 @@ use App\Services\ShellMenuBuilder;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -145,8 +146,10 @@ class HandleInertiaRequests extends Middleware
                 },
                 'info'    => fn () => $session->get('status.info')    ?? $session->get('info'),
                 'warning' => fn () => $session->get('status.aviso') === true ? $session->get('status.msg') : $session->get('warning'),
-                // Muda a cada gravação: a mesma mensagem, dada duas vezes, aparece duas vezes.
-                'id'      => fn () => $session->get('status.id'),
+                // Muda a cada gravação: a mesma mensagem, dada duas vezes, aparece duas vezes. Quem grava pode mandar o seu;
+                // sem ele, nasce aqui, junto da mensagem. O filtro da lista recarrega só parte da página e o navegador
+                // guarda a mensagem velha com o mesmo id: é assim que ela não aparece de novo.
+                'id'      => fn () => $session->get('status.id') ?? ($this->temMensagem($session) ? (string) Str::uuid() : null),
                 // US-WA-074 (ADR 0142): payload de slash command em notas internas.
                 // Shape: {kind: 'success'|'error', badge?, link_url?, error_message?,
                 // command, message_id}. UI renderiza badge ao lado da bubble.
@@ -834,6 +837,18 @@ class HandleInertiaRequests extends Middleware
             // Coluna ausente / DB indisponível — fallback seguro.
             return 'lista';
         }
+    }
+
+    /** Esta resposta leva alguma mensagem para a pessoa? As mesmas chaves que o `flash` lê. */
+    private function temMensagem(\Illuminate\Contracts\Session\Session $session): bool
+    {
+        foreach (['status', 'success', 'error', 'info', 'warning'] as $chave) {
+            if (! empty($session->get($chave))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

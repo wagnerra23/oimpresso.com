@@ -35,11 +35,37 @@ const FORMA: Record<string, string> = {
 
 export const nomeDaForma = (metodo: string): string => FORMA[metodo] ?? metodo;
 
+/** Baixa feita na tela do Financeiro (servidor: PagamentoDaVendaPeloFinanceiro::recebimentosForaDaVenda). */
+export interface RecebimentoDoFinanceiro {
+  id: number;
+  /** AAAA-MM-DD */
+  data: string;
+  forma: string;
+  /** false = quitou sem ser forma de pagar (desconto, imposto retido). */
+  forma_de_pagar?: boolean;
+  valor: number;
+}
+
+interface PagamentoDoPapel {
+  id: number;
+  amount: number;
+  method: string;
+  forma?: string | null;
+  paid_on: string | null;
+  note: string | null;
+  troco?: boolean;
+}
+
+/** Os pagamentos da venda mais o que entrou só pelo Financeiro: o papel diz tudo que foi pago (UC-VSHOW-34). */
+export function comAsBaixas(pagamentos: PagamentoDoPapel[], baixas: RecebimentoDoFinanceiro[] = []): PagamentoDoPapel[] {
+  return [...pagamentos, ...baixas.map((b) => ({ id: -b.id, amount: b.valor, method: '', forma: b.forma, paid_on: b.data, note: null }))];
+}
+
 /** Uma linha por forma de pagamento, já sem o troco. */
-export function pagamentosDoPapel(pagamentos: { amount: number; method: string; troco?: boolean }[]): { forma: string; valor: number }[] {
+export function pagamentosDoPapel(pagamentos: { amount: number; method: string; forma?: string | null; troco?: boolean }[]): { forma: string; valor: number }[] {
   const porForma = new Map<string, number>();
   for (const p of pagamentos) {
-    const forma = nomeDaForma(p.method);
+    const forma = p.forma ?? nomeDaForma(p.method);
     porForma.set(forma, (porForma.get(forma) ?? 0) + (p.troco ? -1 : 1) * p.amount);
   }
   return [...porForma].map(([forma, valor]) => ({ forma, valor })).filter((p) => Math.abs(p.valor) >= 0.005);

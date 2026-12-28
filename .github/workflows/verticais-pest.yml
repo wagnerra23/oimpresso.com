@@ -1340,6 +1340,7 @@ jobs:
             Modules/Crm/Tests/Feature/Vendas/JornadaEmpresaDeSoftwareTest.php \
             Modules/Crm/Tests/Feature/Vendas/MigracaoESaudeTest.php \
             Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php \
             Modules/Crm/Tests/Feature/Vendas/PropostaPorEmailTest.php \
             Modules/Crm/Tests/Feature/Vendas/PropostaTest.php \
             Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php \

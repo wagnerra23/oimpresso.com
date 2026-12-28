@@ -94,7 +94,7 @@ import { FinAnexosPanel } from './_components/FinAnexosPanel';
 // US-FIN-029 (Onda 23) — Sheet OCR boleto (OpenAI Vision API extrai linha digitavel + valor + vencimento).
 import { FinOcrBoletoSheet } from './_components/FinOcrBoletoSheet';
 // 2026-06-03 — forma de pagamento (rótulo + ícone) compartilhada.
-import { faltaDaParcial, semMarcaDaOrigem, titulos } from './_lib/nomes';
+import { comNomeDaOrigem, comoAPessoaLe, faltaDaParcial, titulos } from './_lib/nomes';
 import { formaPagamentoLabel, formaPagamentoIcon, type MeioPagamento } from './_lib/forma-pagamento';
 import { botaoBoleto, mostraRecibo } from './_lib/botoes-titulo';
 import { imprimirRecibo } from './_lib/recibo';
@@ -139,7 +139,10 @@ interface Lancamento {
   desconto: number;
   juros: number;
   documento: string | null;        // = CODPEDIDO do WR (fallback nº NF)
-  numero: string | null;           // nº do título (R-/P-NNNNN)
+  numero: string | null;           // o da venda, quando a conta veio dela; senão o do título
+  /** O que `comoAPessoaLe` guarda do servidor: número do título (R-/P-NNNNN) e contraparte com a marca. */
+  numero_do_titulo?: string | null;
+  contraparte_gravada?: string;
   parcela: string | null;          // "1/3" ou "1"
   pedido: string | null;           // codpedido WR
   data_pagamento: string | null;   // ISO yyyy-mm-dd (baixa) — hora vem na Fase 2
@@ -861,7 +864,7 @@ function FinKVCategoriaInline({ selected, categorias }: { selected: Lancamento; 
     const categoriaId = value === CATEGORIA_NONE ? null : Number(value);
     if (categoriaId === (selected.categoria_id ?? null)) return;
     const data: Record<string, unknown> = {
-      cliente_descricao: selected.contraparte === '—' ? null : selected.contraparte,
+      cliente_descricao: (selected.contraparte_gravada ?? selected.contraparte) === '—' ? null : (selected.contraparte_gravada ?? selected.contraparte),
       observacoes: selected.observacao || null,
       categoria_id: categoriaId,
       plano_conta_id: selected.plano_conta_id ?? null,
@@ -1208,7 +1211,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
           <FinConferidoBadge rowId={row.id} conferido={conferido} />
         </div>
       </td>
-      <td className="px-2 text-foreground truncate max-w-[160px]">{semMarcaDaOrigem(row.contraparte, row.referencias)}</td>
+      <td className="px-2 text-foreground truncate max-w-[160px]">{row.contraparte}</td>
       {/* Fidelidade protótipo ([W] 2026-06-29): categoria = dot + texto leve, não
           pill pesada. Mantém o hue in/out no dot (verde/âmbar); o scan por kind já
           é redundante com o DirIcon (↘/↗) e a cor do valor. */}
@@ -1277,7 +1280,8 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
 // ---------- Página principal ----------
 // (FinanceiroSubNav extraído pra `_shared/FinanceiroSubNav.tsx` 2026-05-21 — ADR 0180 Fase 5 propagação)
 
-function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas, lembretes, rascunhoJana, recursos, acrescimoPorAtraso = null, podeEstornar = null, linkDePagamento = false, renegociar = null }: Props) {
+function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas, lembretes, rascunhoJana, recursos, acrescimoPorAtraso = null, podeEstornar = null, linkDePagamento = false, renegociar = null }: Props) {
+  const lancamentos = useMemo(() => gravados.map(comoAPessoaLe), [gravados]);
   const lentesVisiveis: LenteId[] = lentesPermitidas ?? ['caixa', 'receber', 'pagar'];
   // US-FIN-028 (Onda 22) — gate Spatie pra aprovar/rejeitar.
   // HOTFIX 2026-05-20: shared `auth.can` vem do HandleInertiaRequests.share como
@@ -2137,7 +2141,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                     <div className="text-[10.5px] uppercase tracking-widest text-muted-foreground font-medium flex items-center gap-2">
                       <span className="inline-flex items-center gap-1">
                         {selected.kind === 'receivable' ? 'A receber' : 'A pagar'} ·{' '}
-                        <CopyVal text={String(selected.numero || selected.id)}>#{selected.numero || selected.id}</CopyVal>
+                        <CopyVal text={String(selected.numero || selected.id)}>{selected.referencias ? '' : '#'}{selected.numero || selected.id}</CopyVal>
                       </span>
                       {selected.conferido_at && (
                         <span className="text-[10px] text-success font-medium normal-case tracking-normal">✓ conferido</span>
@@ -2397,7 +2401,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                   <div className="fin-kv-card grid grid-cols-2 gap-y-3 gap-x-3">
                     <div>
                       <div className="text-[11px] text-muted-foreground uppercase tracking-widest font-medium">Contraparte</div>
-                      <div className="mt-0.5 font-medium text-foreground"><CopyVal text={semMarcaDaOrigem(selected.contraparte, selected.referencias)}>{semMarcaDaOrigem(selected.contraparte, selected.referencias)}</CopyVal></div>
+                      <div className="mt-0.5 font-medium text-foreground"><CopyVal text={selected.contraparte}>{selected.contraparte}</CopyVal></div>
                       {selected.contraparte_doc && <div className="text-[11px] text-muted-foreground font-mono">{selected.contraparte_doc}</div>}
                     </div>
                     <div>
@@ -2482,7 +2486,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                     </div>
                     <div>
                       <div className="text-[11px] text-muted-foreground uppercase tracking-widest font-medium">Número do título</div>
-                      <div className="mt-0.5 text-foreground font-mono text-[12px]">{selected.numero || '—'}</div>
+                      <div className="mt-0.5 text-foreground font-mono text-[12px]">{selected.numero_do_titulo || '—'}</div>
                     </div>
                     <div>
                       <div className="text-[11px] text-muted-foreground uppercase tracking-widest font-medium">Valor em aberto</div>
@@ -2676,7 +2680,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       UC-FBT-17 (2026-12-11): só com pagamento, e ícone de recibo (não impressora),
                       para não ser confundido com imprimir boleto. */}
                   {mostraRecibo(selected) && (
-                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" title="Imprimir recibo do pagamento" onClick={() => imprimirRecibo(selected, pageProps.business?.name)} data-contract="fin-recibo">
+                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" title="Imprimir recibo do pagamento" onClick={() => imprimirRecibo({ ...selected, descricao: comNomeDaOrigem(selected.descricao, selected.referencias) }, pageProps.business?.name)} data-contract="fin-recibo">
                       <Receipt className="h-4 w-4" aria-hidden />
                       <span className="ml-1">Recibo</span>
                     </Button>
@@ -2828,7 +2832,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
             {lancamentos.slice(0, 15).map(l => (
               <CommandItem key={l.id} onSelect={() => { setPaletteOpen(false); setSelectedId(l.id); }}>
                 <span className={l.kind === 'receivable' ? 'text-success mr-2' : 'text-muted-foreground mr-2'}>{l.kind === 'receivable' ? '↑' : '↓'}</span>
-                {l.descricao} <span className="ml-auto text-muted-foreground tabular-nums">{brl(l.valor)}</span>
+                {comNomeDaOrigem(l.descricao, l.referencias)} <span className="ml-auto text-muted-foreground tabular-nums">{brl(l.valor)}</span>
               </CommandItem>
             ))}
           </CommandGroup>

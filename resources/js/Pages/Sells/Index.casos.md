@@ -5,8 +5,11 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): "PIX hoje" e a coluna Pagamento contam também o que entrou só pelo Financeiro (UC-SH-25); a apresentação, a mensagem e o PDF do resumo dizem a empresa, quem vendeu e a forma pelo nome
+     (UC-SH-26); "Criar OS" só para quem trabalha com OS (UC-SH-28); "Atendido por" alinhado na linha (UC-SH-29). Faturado, a receber, filtros e o texto dos UCs anteriores não mudam. -->
 
 <!-- REVALIDAÇÃO 2026-12-25 (G-6): o link da OS na coluna Origem abre a própria OS da oficina (UC-VSHOW-32, em `Show.casos.md`), e não mais o quadro. Lista, filtros e totais não mudam. -->
 
@@ -967,6 +970,33 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado uma venda de 60,00 sendo paga no cartão pelo link · Quando alguém agrupa ou renegocia essa conta com outra de 30,00, ou aplica nela um pagamento sem destino · Então espera a operadora responder e é recusado, porque a conta já está paga · E entram 60,00 uma vez só, a outra conta segue com 30,00 em aberto e o pagamento sem destino segue pendente.
 - **Âncora de contrato:** `PagamentoDaVendaPeloFinanceiro::origensDosTitulos()` antes da transação e `travarConta()` dentro dela.
 - **Teste:** `tests/Feature/Sells/LinkDePagamentoJuntoTest.php` — `UC-SH-24 …` (dois processos de verdade, nas três ações); operadora de cartão simulada.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-25 · O que entrou só pelo Financeiro conta no "PIX hoje" e diz a forma na lista `[V0]` `[T0]` `[must]`
+- **Persona:** quem recebe pelo Financeiro e acompanha o dia pela lista de vendas.
+- **Aceite:** Dado três vendas de hoje: uma de 60,00 recebida em PIX pelo Financeiro, uma de 60,00 com 20,00 em dinheiro na venda e 40,00 em PIX pelo Financeiro, e uma de 30,00 paga em PIX na própria venda · Então "PIX hoje" soma 130,00 · E a coluna Pagamento diz "PIX", "Dinheiro + PIX" e "PIX" · Dado o boleto que já lançou o pagamento na venda · Então conta uma vez só · E baixa desfeita, perda, venda de ontem e venda de outra empresa não entram · E a lista lê a página inteira de uma vez, sem uma consulta por linha.
+- **Âncora de contrato:** `PagamentoDaVendaPeloFinanceiro::recebimentosForaDaVenda()`, com a mesma regra do boleto de `entradasForaDaVenda()`. Segue sendo o PIX das vendas feitas hoje, como era.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — os três `UC-SH-25 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-26 · A apresentação, a mensagem e o PDF da venda dizem a empresa, quem vendeu e a forma pelo nome `[must]`
+- **Persona:** vendedor que apresenta ou manda o resumo ao cliente.
+- **Aceite:** Dado uma venda paga em duas formas · Quando abro a apresentação, o PDF ou a mensagem pronta · Então leio as formas pelo nome ("PIX + Boleto"), sem `custom_pay_1`, também a recebida pelo Financeiro · E a apresentação e o PDF dizem o nome da empresa (nunca o do sistema) · E o PDF diz quem vendeu e o valor pago de verdade, sem o troco · E o botão "Baixar PDF" tem o fundo dos vizinhos, sem o texto de trás aparecendo.
+- **Fora:** o resumo impresso na gaveta é o UC-VSHOW-42 e o UC-VSHOW-43 (`Show.casos.md`).
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` e `tests/js/sells-tela-da-venda.test.tsx` — os `UC-SH-26 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-28 · "Criar OS" só para a empresa que trabalha com ordem de serviço `[must]`
+- **Persona:** loja de roupa, clínica ou escritório, que não abre OS a partir da venda.
+- **Aceite:** Dado um plano sem oficina, produção, comunicação visual, assistência nem fabricação · Quando abro a gaveta · Então não há a seção "Ordem de Serviço" · Dado qualquer um deles no plano, uma empresa sem licença para ler, ou que já criou OS de uma venda · Então a seção aparece, com o texto em português simples.
+- **Âncora de contrato:** `App\Services\Sells\OrdemDeServicoNaVenda` (o plano da empresa, quem quer que esteja olhando).
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` e `tests/js/sells-tela-da-venda.test.tsx` — os `UC-SH-28 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-29 · Quem atendeu fica na linha da venda, mesmo com o nome do cliente em duas linhas
+- **Persona:** balconista que lê a lista na horizontal.
+- **Aceite:** Dado um cliente de nome comprido, que ocupa duas linhas · Quando olho a lista · Então "Atendido por" fica no meio da linha, alinhado com as outras colunas, e a linha que separa uma venda da outra é contínua.
+- **Teste:** `tests/js/sells-index-tabela-acessivel.test.tsx` — `UC-SH-29`; o alinhamento em si se confere na tela.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SIDX-19 · Filtro que terminou ontem não é "antigo" `[must]`

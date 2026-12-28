@@ -821,11 +821,7 @@ final class PagamentoDaVendaPeloFinanceiro
             ->where(fn ($q) => $q->whereNull('meio_pagamento')->orWhereNotIn('meio_pagamento', self::MEIOS_SEM_ENTRADA))
             ->when($inicio !== null && $fim !== null, fn ($q) => $q->whereBetween('data_baixa', [$inicio, $fim]))
             ->groupBy('titulo_id', 'cobranca_id')->selectRaw('titulo_id, cobranca_id, SUM(valor_baixa) AS soma')->get();
-        // O boleto do título também lança o pagamento na venda (PG-TIT-): contar a baixa dele somaria duas vezes.
-        $cobrancas = $baixas->pluck('cobranca_id')->filter()->map(fn ($v) => self::PAGAMENTO_DO_BOLETO.$v)->unique();
-        $jaNaVenda = $cobrancas->isEmpty() ? [] : DB::table('transaction_payments')->where('business_id', $businessId)
-            ->whereIn('transaction_no', $cobrancas->values()->all())->pluck('transaction_no')->flip()->all();
-        $porTitulo = $baixas->reject(fn ($b) => $b->cobranca_id !== null && isset($jaNaVenda[self::PAGAMENTO_DO_BOLETO.$b->cobranca_id]))
+        $porTitulo = $this->semOBoletoJaLancado($businessId, $baixas)
             ->groupBy('titulo_id')->map(fn ($bs) => (int) $bs->sum(fn ($b) => self::centavos($b->soma)))->filter()->all();
 
         $porVenda = [];
@@ -855,6 +851,52 @@ final class PagamentoDaVendaPeloFinanceiro
                 }
             }
             $porTitulo = $acima;
+        }
+
+        return $porVenda;
+    }
+
+    /**
+     * O boleto do título também lança o pagamento na venda (PG-TIT-): contar a baixa dele somaria duas vezes.
+     *
+     * @param  \Illuminate\Support\Collection<int, \stdClass>  $baixas  com `cobranca_id`
+     * @return \Illuminate\Support\Collection<int, \stdClass>
+     */
+    private function semOBoletoJaLancado(int $businessId, \Illuminate\Support\Collection $baixas): \Illuminate\Support\Collection
+    {
+        $cobrancas = $baixas->pluck('cobranca_id')->filter()->map(fn ($v) => self::PAGAMENTO_DO_BOLETO.$v)->unique();
+        $jaNaVenda = $cobrancas->isEmpty() ? [] : DB::table('transaction_payments')->where('business_id', $businessId)
+            ->whereIn('transaction_no', $cobrancas->values()->all())->pluck('transaction_no')->flip()->all();
+
+        return $baixas->reject(fn ($b) => $b->cobranca_id !== null && isset($jaNaVenda[self::PAGAMENTO_DO_BOLETO.$b->cobranca_id]));
+    }
+
+    /**
+     * As baixas feitas no Financeiro nos títulos de cada venda, para a tela dizer quando, como e quanto entrou. Fora:
+     * a que veio de um pagamento da venda ou do boleto que já lançou nela (estão em `transaction_payments`), a estornada
+     * e a que quitou sem dinheiro. O recebido na parcela de um agrupamento não vem: a baixa é do grupo, não da venda.
+     * Em lote: o mesmo número de consultas para uma venda ou para a página inteira.
+     *
+     * @param  list<int>  $transactionIds
+     * @return array<int, list<array{id: int, data: string, meio: string, valor: float}>> venda => baixas, da mais antiga à mais nova
+     */
+    public function recebimentosForaDaVenda(int $businessId, array $transactionIds): array
+    {
+        if ($transactionIds === [] || ! Schema::hasTable('fin_titulos') || ! Schema::hasTable('fin_titulo_baixas')) {
+            return [];
+        }
+        $vendaDe = $this->titulosDaVenda($businessId, $transactionIds);
+        if ($vendaDe === []) {
+            return [];
+        }
+        $baixas = DB::table('fin_titulo_baixas as b')->where('b.business_id', $businessId)->whereIn('b.titulo_id', array_keys($vendaDe))
+            ->whereNull('b.transaction_payment_id')->whereNull('b.estorno_de_id')->whereNotIn('b.meio_pagamento', self::MEIOS_SEM_DINHEIRO)
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))
+            ->orderBy('b.data_baixa')->orderBy('b.id')->get(['b.id', 'b.titulo_id', 'b.data_baixa', 'b.valor_baixa', 'b.meio_pagamento', 'b.cobranca_id']);
+        $porVenda = [];
+        foreach ($this->semOBoletoJaLancado($businessId, $baixas) as $b) {
+            $porVenda[$vendaDe[(int) $b->titulo_id]][] = ['id' => (int) $b->id, 'data' => substr((string) $b->data_baixa, 0, 10),
+                'meio' => (string) $b->meio_pagamento, 'valor' => self::centavos($b->valor_baixa) / 100];
         }
 
         return $porVenda;
