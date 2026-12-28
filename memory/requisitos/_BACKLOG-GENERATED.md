@@ -1144,13 +1144,13 @@
 - **US-ESS-014** — Configurações do módulo por business (admin)
 - **US-ESS-015** — Folha CLT: modelo de verba (rubrica, vigência, competência, item)
 - **US-ESS-016** — Gestão da empresa: comissão, metas, pessoas, resumo para o contador, lucro por cliente e painel
-- **US-ESS-016** — Folha gerencial com contracheque recalculado no servidor (Blade)
 - **US-ESS-017** — Vales e descontos do colaborador
 - **US-ESS-018** — Feriados da empresa e da loja
 - **US-ESS-019** — Painel do RH
 - **US-ESS-020** — Tipos de licença com limite e "conta como férias"
 - **US-ESS-021** — Calendário da empresa para outros módulos
 - **US-ESS-022** — Tarefa nova pela conversa da Jana
+- **US-ESS-023** — Folha gerencial com contracheque recalculado no servidor (Blade)
 
 ## Forja
 
