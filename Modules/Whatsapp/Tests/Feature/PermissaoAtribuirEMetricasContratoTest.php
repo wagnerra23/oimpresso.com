@@ -96,9 +96,11 @@ it('US-WA-302 · a Caixa avisa a tela se o usuário pode atribuir', function (ar
 ]);
 
 it('UC-AMET-04 · métricas exigem whatsapp.metricas.view', function () {
+    $this->withoutVite(); // a lane não compila o front; a rota e a tela são as de verdade
     ($this->entrar)(['whatsapp.access']);
     $this->get('/atendimento/metricas')->assertStatus(403);
 
     ($this->entrar)(['whatsapp.access', 'whatsapp.metricas.view']);
-    $this->get('/atendimento/metricas')->assertOk();
+    $tela = $this->get('/atendimento/metricas')->assertOk();
+    expect($tela->viewData('page')['component'])->toBe('Atendimento/Metricas/Index');
 });
