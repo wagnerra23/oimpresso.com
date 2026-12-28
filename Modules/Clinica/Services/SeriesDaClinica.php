@@ -47,8 +47,8 @@ final class SeriesDaClinica
 
                     continue;
                 }
-                if ($marcadas === [] && ($ja = $this->jaMarcada($businessId, $d, $dia)) > 0) {
-                    throw new DomainException('Esta série já está marcada: '.$ja.' sessões a partir de '.$dia->format('d/m').'. Para mais sessões, comece depois da última.');
+                if ($marcadas === [] && ($ja = $this->jaMarcada($businessId, $d, $dia, $sessoes, $semanas)) !== null) {
+                    throw new DomainException('Esta série já está marcada: '.$ja['quantas'].($ja['quantas'] === 1 ? ' sessão' : ' sessões').' a partir de '.$ja['primeira']->format('d/m').'. Para mais sessões, comece depois da última, em '.$ja['ultima']->format('d/m').'.');
                 }
                 try {
                     $c = $this->agenda->marcar($quem, $businessId, ['dia' => $dia->toDateString(), 'serie' => $serie] + $d);
@@ -72,23 +72,29 @@ final class SeriesDaClinica
     }
 
     /**
-     * O mesmo paciente já tem uma série começando neste dia, hora e profissional? É o mesmo pedido enviado
-     * de novo: sem isto, cada data ocupada seria pulada e a série se repetiria mais adiante.
+     * O mesmo paciente já tem série nestas datas, hora e profissional? É o mesmo pedido enviado de novo:
+     * sem isto, cada data ocupada seria pulada e a série se repetiria mais adiante. Olha todas as datas
+     * pedidas, porque a primeira sessão pode ter sido cancelada ou remarcada.
      *
      * @param  array<string, mixed>  $d
+     * @return array{quantas: int, primeira: Carbon, ultima: Carbon}|null
      */
-    private function jaMarcada(int $businessId, array $d, Carbon $dia): int
+    private function jaMarcada(int $businessId, array $d, Carbon $dia, int $sessoes, int $semanas): ?array
     {
         $prof = isset($d['profissional_user_id']) ? (int) $d['profissional_user_id'] : null;
         $nome = mb_strtolower(trim((string) ($d['paciente_nome'] ?? '')));
         $c = Consulta::query()->from('clinica_consultas')->join('contacts as p', 'p.id', '=', 'clinica_consultas.contact_id')
-            ->where('clinica_consultas.business_id', $businessId)->where('clinica_consultas.inicio', $dia->toDateString().' '.$d['hora'].':00')
+            ->where('clinica_consultas.business_id', $businessId)->whereIn('clinica_consultas.inicio', array_map(fn (int $k) => $dia->copy()->addWeeks($k * $semanas)->toDateString().' '.$d['hora'].':00', range(0, $sessoes - 1)))
             ->where('clinica_consultas.situacao', Consulta::MARCADA)->whereNotNull('clinica_consultas.serie')
             ->when($prof !== null, fn ($q) => $q->where('clinica_consultas.profissional_user_id', $prof), fn ($q) => $q->whereNull('clinica_consultas.profissional_user_id'))
             ->when(isset($d['paciente_id']), fn ($q) => $q->where('clinica_consultas.contact_id', (int) $d['paciente_id']), fn ($q) => $q->whereRaw('LOWER(p.name) = ?', [$nome]))
-            ->first(['clinica_consultas.serie']);
+            ->orderBy('clinica_consultas.inicio')->first(['clinica_consultas.serie']);
+        if ($c === null) {
+            return null;
+        }
+        $dias = Consulta::query()->where('business_id', $businessId)->where('serie', $c->serie)->where('situacao', Consulta::MARCADA)->orderBy('inicio')->pluck('inicio');
 
-        return $c === null ? 0 : Consulta::query()->where('business_id', $businessId)->where('serie', $c->serie)->where('situacao', Consulta::MARCADA)->count();
+        return ['quantas' => $dias->count(), 'primeira' => Carbon::parse($dias->first()), 'ultima' => Carbon::parse($dias->last())];
     }
 
     /** Cancela o que ainda falta da série, desta consulta em diante. */

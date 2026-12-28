@@ -10,7 +10,7 @@ const dataBR = (iso: string) => iso.split('-').reverse().join('/');
 export function resumoDoRecebimento(quem: QuemPaga[]): { adiantado: boolean; titulo: string; texto: string } {
   const semDever = quem.filter((q) => q.proxima);
   const adiantado = quem.length > 0 && semDever.length === quem.length;
-  const nomes = quem.length === 1 ? quem[0]!.nome : `${quem.length} associadas`;
+  const nomes = quem.length === 1 ? quem[0]!.nome : `${quem.length} associados`;
   if (adiantado) {
     const total = semDever.reduce((s, q) => s + q.proxima!.valor, 0);
     return {
