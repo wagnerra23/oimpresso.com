@@ -406,8 +406,12 @@ class CampaignController extends Controller
                     $query->where('created_by', auth()->user()->id);
                 }
 
-                $query->where('id', $id)
-                    ->delete();
+                $campanha = $query->where('id', $id)->first();
+                // S-08: a campanha de um colega só sai com a permissão de excluir campanha.
+                if ($campanha && (int) $campanha->created_by !== (int) auth()->user()->id && ! auth()->user()->can('crm.delete_campaign')) {
+                    return response()->json(['success' => false, 'msg' => 'Você não tem permissão para excluir a campanha de outra pessoa.'], 403);
+                }
+                $campanha?->delete();
 
                 $output = [
                     'success' => true,

@@ -364,3 +364,13 @@ it('S-01 · proposta antiga com contato de outra empresa não expõe o nome dele
     $blade = $this->actingAs($admin)->get(PRC_ROTA.'/'.$suja, ['X-Requested-With' => 'XMLHttpRequest']);
     $this->assertStringNotContainsString('Cliente vizinho', (string) $blade->getContent(), 'o detalhe da Blade mostrou o nome do contato de outra empresa');
 });
+
+it('S-06 · abrir a proposta de um colega pelo endereço dá 404; quem enviou e o Admin abrem', function () {
+    $eu = prcUsuario('prc_eu_s06_test');
+    $id = prcProposta(PRC_BIZ, 'Minha', $eu);
+    $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+
+    $this->actingAs(prcUsuario('prc_colega_s06_test'))->get(PRC_ROTA.'/'.$id, $ajax)->assertNotFound();
+    $this->actingAs($eu)->get(PRC_ROTA.'/'.$id, $ajax)->assertOk();
+    $this->actingAs(prcUsuario('prc_admin_s06_test', [], true))->get(PRC_ROTA.'/'.$id, $ajax)->assertOk();
+});

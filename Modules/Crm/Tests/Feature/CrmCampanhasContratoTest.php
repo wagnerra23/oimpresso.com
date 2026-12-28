@@ -331,3 +331,26 @@ it('S-04 · o envio da Blade não reenvia campanha já enviada, e envia a do meu
     Notification::assertSentTo(\Modules\Crm\Entities\CrmContact::find($contato), \Modules\Crm\Notifications\SendCampaignNotification::class);
     expect(DB::table('crm_campaigns')->where('id', $nova)->value('sent_on'))->not->toBeNull();
 });
+
+// ── Lote L2 (auditoria Crm 2026-12-22) ──
+
+it('S-12 · criar campanha exige a permissão de campanhas, e sem ela nada é gravado nem enviado', function () {
+    $corpo = ['name' => 'Sem permissao '.CRMCAM_TAG, 'campaign_type' => 'email', 'subject' => 'a', 'email_body' => 'b', 'send_notification' => 1];
+
+    $this->actingAs(crmcamUsuario('crmcam_sem_test', []))->postJson(CRMCAM_ROTA, $corpo)->assertForbidden();
+
+    expect(DB::table('crm_campaigns')->where('name', $corpo['name'])->exists())->toBeFalse();
+    Notification::assertNothingSent();
+});
+
+it('S-08 · excluir a campanha de um colega exige a permissão de excluir campanha', function () {
+    $colega = crmcamUsuario('crmcam_colega_test', ['crm.access_all_campaigns']);
+    $dele = crmcamCampanha(CRMCAM_BIZ, 'Do colega', $colega);
+    $ajax = ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'];
+
+    $this->actingAs(crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns']))->delete(CRMCAM_ROTA.'/'.$dele, [], $ajax)->assertForbidden();
+    expect(DB::table('crm_campaigns')->where('id', $dele)->exists())->toBeTrue();
+
+    $this->actingAs(crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns', 'crm.delete_campaign']))->delete(CRMCAM_ROTA.'/'.$dele, [], $ajax)->assertOk();
+    expect(DB::table('crm_campaigns')->where('id', $dele)->exists())->toBeFalse();
+});
