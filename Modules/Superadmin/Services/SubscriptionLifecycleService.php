@@ -153,7 +153,13 @@ class SubscriptionLifecycleService
             }
 
             return DB::transaction(function () use ($subscription, $reason, $nota) {
+                $valia = $subscription->status === 'approved';
                 $subscription->status = 'cancelled';
+                // O período já pago continua valendo (LicencaDaEmpresa). Por falta de pagamento o acesso sai na hora, e a
+                // que já estava bloqueada ou esperando pagamento não volta a valer por ter sido cancelada.
+                if ($valia && $reason !== 'inadimplencia' && LicencaDaEmpresa::temColuna('cancelada_em')) {
+                    $subscription->setAttribute('cancelada_em', now()->toDateString());
+                }
 
                 // O motivo passa a ser PERSISTIDO (SA-O1b, decisão [W] 2026-08-19). Antes ele
                 // era recebido e descartado — o gráfico de motivos do F1 não tinha de onde sair.

@@ -817,6 +817,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::put('/pessoas/{user}', 'pessoa')->whereNumber('user')->name('pessoa');
     });
     Route::prefix('seguranca')->name('seguranca.')->controller(\App\Http\Controllers\GovernancaDeAcessoController::class)->group(function () {
+        Route::put('/pessoas/{user}/alcance', 'alcance')->whereNumber('user')->name('alcance');
         Route::put('/pessoas/{user}/substituicao', 'substituir')->whereNumber('user')->name('substituir');
         Route::post('/revisoes', 'abrirRevisao')->name('revisoes.abrir');
         Route::put('/revisoes/{id}', 'decidir')->whereNumber('id')->name('revisoes.decidir');
@@ -972,6 +973,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/cliente/{id}/dados-pessoais', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'show'])->name('cliente.dados.show')->whereNumber('id');
     Route::post('/cliente/{id}/dados-pessoais/consentimento', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'consentir'])->name('cliente.dados.consentir')->whereNumber('id');
     Route::post('/cliente/{id}/dados-pessoais/apagar', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'apagar'])->name('cliente.dados.apagar')->whereNumber('id');
+    Route::get('/cliente/{id}/dados-pessoais/copia', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'copia'])->name('cliente.dados.copia')->whereNumber('id');
 
     Route::get('taxonomies-ajax-index-page', [TaxonomyController::class, 'getTaxonomyIndexPage']);
     Route::resource('taxonomies', TaxonomyController::class);

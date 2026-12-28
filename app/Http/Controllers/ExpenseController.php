@@ -672,6 +672,8 @@ class ExpenseController extends Controller
                                         ->where('id', $id)
                                         ->first();
 
+                \App\Services\Acesso\LancamentosApagados::guardar($expense); // UC-SEGU-37
+
                 //Delete Cash register transactions
                 $expense->cash_register_payments()->delete();
 

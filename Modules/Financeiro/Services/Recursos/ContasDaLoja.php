@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Services\Recursos;
 
 use App\Contracts\Financeiro\TitulosDaPessoa;
+use App\Services\Acesso\Alcance;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Financeiro\Models\CentroCusto;
 use Modules\Financeiro\Models\Titulo;
 
 /**
  * Contas só da própria loja (US-FIN-102). A loja da conta é a da venda, compra ou despesa que a gerou, também quando a
  * conta é um pedaço de outra. Conta lançada à mão não tem loja: quem a lançou vê, e quem tem acesso a todas as lojas também.
+ * Centro de custo (UC-SEGU-39): quem tem centros marcados em Segurança vê as contas divididas para eles e as que lançou.
  */
 final class ContasDaLoja implements TitulosDaPessoa
 {
@@ -21,13 +24,24 @@ final class ContasDaLoja implements TitulosDaPessoa
 
     public function limitada(int $businessId, ?User $quem): bool
     {
-        return $quem !== null && $this->recursos->ligado($businessId, 'por_loja') && $quem->permitted_locations($businessId) !== 'all';
+        return $quem !== null && ($this->soAsLojas($businessId, $quem) || Alcance::centros($quem) !== []);
+    }
+
+    private function soAsLojas(int $businessId, User $quem): bool
+    {
+        return $this->recursos->ligado($businessId, 'por_loja') && $quem->permitted_locations($businessId) !== 'all';
+    }
+
+    public function centros(int $businessId): array
+    {
+        return CentroCusto::query()->where('business_id', $businessId)->where('ativo', 1)->orderBy('nome')->get(['id', 'nome'])
+            ->map(fn (CentroCusto $c) => ['id' => (int) $c->id, 'nome' => (string) $c->nome])->values()->all();
     }
 
     /** @return list<int>|null com o crediário da loja o cliente paga em qualquer loja: aí não há limite */
     public function lojasDaDivida(int $businessId, ?User $quem): ?array
     {
-        if ($quem === null || ! $this->limitada($businessId, $quem) || app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, 'crediario')) {
+        if ($quem === null || ! $this->soAsLojas($businessId, $quem) || app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, 'crediario')) {
             return null;
         }
 
@@ -47,7 +61,22 @@ final class ContasDaLoja implements TitulosDaPessoa
 
     public function restricao(int $businessId, ?User $quem, string $apelido = 'fin_titulos'): ?string
     {
-        if ($quem === null || ! $this->recursos->ligado($businessId, 'por_loja')) {
+        $partes = $quem === null ? [] : array_filter([$this->porLoja($businessId, $quem, $apelido), self::porCentro($quem, $apelido)]);
+
+        return $partes === [] ? null : '('.implode(') AND (', $partes).')';
+    }
+
+    private static function porCentro(User $quem, string $t): ?string
+    {
+        $centros = implode(',', Alcance::centros($quem));
+
+        return $centros === '' ? null : "EXISTS (SELECT 1 FROM fin_titulo_rateios r WHERE r.titulo_id = {$t}.id AND r.business_id = {$t}.business_id AND r.centro_custo_id IN ({$centros}))"
+            ." OR {$t}.created_by = ".(int) $quem->id;
+    }
+
+    private function porLoja(int $businessId, User $quem, string $apelido): ?string
+    {
+        if (! $this->recursos->ligado($businessId, 'por_loja')) {
             return null;
         }
         $lojas = $quem->permitted_locations($businessId);

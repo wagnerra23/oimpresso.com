@@ -66,6 +66,7 @@ import {
   SheetDescription,
 } from '@/Components/ui/sheet';
 import { Inline } from '@/Components/layout';
+import { useCampoEscondido } from '@/Lib/campo-escondido';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -2151,6 +2152,7 @@ function ClienteSheet({
   /** Um campo da ficha foi gravado no servidor (UC-CIDX-56). Chega também depois de fechar a gaveta. */
   onGravado?: () => void;
 }) {
+  const limiteEscondido = useCampoEscondido('limite');
   // A gaveta é um portal do Radix e, sem `container`, monta no <body>, fora do `.cockpit` — onde
   // moram os tokens e a fonte do Design System. Medido em produção em 2026-11-21 (empresa 1, tema
   // escuro): a gaveta saía na fonte do sistema em vez da IBM Plex Sans e com 7 tokens do DS vazios.
@@ -2493,7 +2495,7 @@ function ClienteSheet({
                 />
               </div>
               <div hidden={activeTab !== 'comercial'}>
-                <ComercialTab contact={contact} priceGroups={priceGroups} sellingPriceGroups={sellingPriceGroups} onSaved={onGravado} />
+                <ComercialTab contact={contact} priceGroups={priceGroups} sellingPriceGroups={sellingPriceGroups} limiteEscondido={limiteEscondido} onSaved={onGravado} />
               </div>
               <div hidden={activeTab !== 'classificacao'}>
                 <ClassificacaoTab contact={contact} onSaved={onGravado} />

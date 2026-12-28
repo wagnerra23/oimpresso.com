@@ -207,6 +207,7 @@ class FinanceiroRecorrenciasController extends Controller
             ->whereNotNull('t.recur_interval')
             ->whereNotNull('t.recur_interval_type')
             ->when($txId !== null, fn ($q) => $q->where('t.id', $txId))
+            ->tap(\App\Services\Acesso\LojasPermitidas::limite('t.location_id'))
             ->get([
                 't.id', 't.transaction_date', 't.final_total', 't.ref_no', 't.additional_notes', 't.contact_id',
                 't.recur_interval', 't.recur_interval_type', 't.recur_repetitions', 't.recur_stopped_on', 't.subscription_repeat_on',
