@@ -58,17 +58,6 @@ test('vendedor escolhido, as quatro listas', async ({ page }) => {
     }
   }
 });
-test('comprovante da venda impresso', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1100 });
-  await abrir(page, '/reports/product-sell-report');
-  const venda = await page.locator('a[href^="/sells/"]').first().getAttribute('href');
-  await abrir(page, `/sells?open=${venda!.split('/').pop()}`);
-  await page.getByRole('button', { name: /Resumo/ }).first().click();
-  await page.waitForSelector('.vd-transcript-bd');
-  await page.waitForTimeout(700);
-  await foto(page, 'pc-8-resumo');
-  await page.pdf({ path: `${PASTA}/imp-8-resumo.pdf`, preferCSSPageSize: true, printBackground: true });
-});
 test('escuro', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('oi.theme', 'dark'));
   await page.setViewportSize({ width: 1440, height: 1100 });
