@@ -172,13 +172,19 @@ jobs:
       run: |
         php artisan serve --host=127.0.0.1 --port=8000 > storage/logs/serve.log 2>&1 &
         npx wait-on http://127.0.0.1:8000 --timeout 90000
-        npx playwright test --workers=1 e2e/vendas-telas.spec.ts e2e/vendas-janelas.spec.ts
+        mkdir -p guardado
+        npx playwright test --workers=1 e2e/vendas-telas.spec.ts || true; cp -r test-results/. guardado/ 2>/dev/null || true
+        npx playwright test --workers=1 e2e/sells-venda-balcao.spec.ts || true; cp -r test-results/. guardado/ 2>/dev/null || true
+        npx playwright test --workers=1 e2e/sells-venda-impressa.spec.ts
     - name: Guardar as fotos no ramo
       if: always()
       run: |
         mkdir -p fotos-software
-        for a in vendas; do mkdir -p fotos-software/$a; cp test-results/$a-grade/*.png fotos-software/$a/ || true; done
+        sudo apt-get install -y -q poppler-utils >/dev/null || true
+        mkdir -p fotos-software/venda-impressa; for f in test-results/venda-impressa/*.pdf; do pdftoppm -r 70 -png "$f" "${f%.pdf}-papel" || true; done; cp test-results/venda-impressa/*.png fotos-software/venda-impressa/ || true
+        for a in vendas; do mkdir -p fotos-software/$a; cp guardado/$a-grade/*.png fotos-software/$a/ || true; done
         git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
         git add -f fotos-software && git commit -m 'fotos das telas (dados fictícios)' && git push origin HEAD:claude/software-fotos-previa
 # volta 4: sem as de gestao, já aprovadas
 # volta 5: vendas depois do percurso na demonstração
+# volta 6: os papéis da venda
