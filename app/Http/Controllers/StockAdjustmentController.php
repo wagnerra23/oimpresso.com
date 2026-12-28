@@ -383,7 +383,7 @@ class StockAdjustmentController extends Controller
                     'location_id' => $input_data['location_id'],
                 ];
                 $this->transactionUtil->mapPurchaseSell($business, $stock_adjustment->stock_adjustment_lines, 'stock_adjustment');
-                $doBloqueado = app(EnderecosDoEstoque::class)->baixarDoBloqueado((int) $business_id, (int) $stock_adjustment->id, (int) $input_data['location_id'], $stock_adjustment->stock_adjustment_lines); // UC-SUPRI-71
+                $doBloqueado = app(EnderecosDoEstoque::class)->baixarDoBloqueado((int) $business_id, (int) $stock_adjustment->id, (int) $input_data['location_id'], $stock_adjustment->getRelationValue('stock_adjustment_lines')); // UC-SUPRI-71
 
                 event(new StockAdjustmentCreatedOrModified($stock_adjustment, 'added'));
 
@@ -732,7 +732,7 @@ class StockAdjustmentController extends Controller
                     'location_id' => $purchase_line->transaction->location_id,
                 ];
                 $this->transactionUtil->mapPurchaseSell($business, $stock_adjustment->stock_adjustment_lines, 'stock_adjustment', false, $purchase_line->id);
-                app(EnderecosDoEstoque::class)->baixarDoBloqueado((int) $business_id, (int) $stock_adjustment->id, (int) $purchase_line->transaction->location_id, $stock_adjustment->stock_adjustment_lines); // UC-SUPRI-71
+                app(EnderecosDoEstoque::class)->baixarDoBloqueado((int) $business_id, (int) $stock_adjustment->id, (int) $stock_adjustment->getAttribute('location_id'), $stock_adjustment->getRelationValue('stock_adjustment_lines')); // UC-SUPRI-71
 
                 DB::commit();
 
