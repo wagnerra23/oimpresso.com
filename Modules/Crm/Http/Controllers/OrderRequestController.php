@@ -347,7 +347,7 @@ class OrderRequestController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));
 
             $output['success'] = false;
-            $output['msg'] = 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage();
+            $output['msg'] = __('messages.something_went_wrong');
         }
 
         return $output;
@@ -411,8 +411,10 @@ class OrderRequestController extends Controller
             $order_statuses[$key] = $value['label'];
         }
 
-        $business_locations = BusinessLocation::forDropdown($business_id, false);
-        $customers = Contact::customersDropdown($business_id, false);
+        // S-11: quem não vê pedido também não recebe a lista de clientes e de locais nos filtros.
+        $ve_pedidos = auth()->user()->can('so.view_all') || auth()->user()->can('so.view_own');
+        $business_locations = $ve_pedidos ? BusinessLocation::forDropdown($business_id, false) : [];
+        $customers = $ve_pedidos ? Contact::customersDropdown($business_id, false) : [];
 
         // F5 (2026-12-17): a Blade saiu; `?classico=1` volta para a tela React.
         if (request()->has('classico')) {
