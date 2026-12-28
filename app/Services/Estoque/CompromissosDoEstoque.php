@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Estoque;
 
+use App\Domain\Fsm\Models\StockReservation;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -33,9 +34,9 @@ final class CompromissosDoEstoque
 
         return $this->somar(
             $reservas()->when($filiais !== null, fn ($q) => $q->whereIn('r.location_id', $filiais))->selectRaw('r.variation_id, r.location_id, r.qty_reserved as qtd'),
-            // Com reserva, o pedido já está na linha de cima.
+            // Com reserva, o pedido já está na linha de cima. Só reserva de venda: a OS com o mesmo id não o esconde.
             $vendas('GREATEST(l.quantity - l.so_quantity_invoiced, 0)')->where('t.type', 'sales_order')->whereIn('t.status', ['ordered', 'partial'])
-                ->whereNotIn('t.id', $reservas()->whereNotNull('r.transaction_id')->select('r.transaction_id')),
+                ->whereNotIn('t.id', $reservas()->whereNotNull('r.transaction_id')->when(StockReservation::temTipoDoSujeito(), fn ($q) => $q->whereNull('r.subject_type'))->select('r.transaction_id')),
             $vendas('l.quantity')->where(fn ($q) => $q->where(fn ($w) => $w->where('t.type', 'production_sell')->where('t.status', 'draft'))->orWhere(fn ($w) => $w->where('t.type', 'sell_transfer')->where('t.status', 'pending'))),
         );
     }
