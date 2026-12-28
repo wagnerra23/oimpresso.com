@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Contracts\Fiscal\KitsDaNota;
 use App\Transaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use Modules\NfeBrasil\Services\Venda\KitNaNota;
 
 /**
  * ICMS-ST cobrado no fechamento da venda (US-SELL-078 · [W] 2026-10-26).
@@ -138,9 +138,8 @@ final class IcmsStDaVenda
             ->where('p.business_id', $businessId)->whereIn('v.id', $ids)
             ->get(['v.id', 'v.product_id', 'v.sub_sku', 'v.combo_variations', 'p.type', 'p.name', 'p.sku', 'p.ncm', 'p.origem_mercadoria', 'u.short_name'])
             ->keyBy('id');
-        $emPecas = class_exists(KitNaNota::class)
-            ? array_filter(KitNaNota::modoDeCadaKit($businessId, $rows->where('type', 'combo')->map(fn ($r): int => (int) $r->product_id)->all()), fn (string $modo): bool => $modo === KitNaNota::PECAS)
-            : [];
+        $kits = $rows->where('type', 'combo')->map(fn ($r): int => (int) $r->product_id)->unique()->values()->all();
+        $emPecas = $kits !== [] && app()->bound(KitsDaNota::class) ? app(KitsDaNota::class)->emPecas($businessId, $kits) : [];
 
         $linhas = [];
         $pecas = [];
@@ -160,7 +159,7 @@ final class IcmsStDaVenda
                 'quantidade'     => (float) $i['quantidade'],
                 'valor_unitario' => (float) $i['valor_unitario'],
             ];
-            $doKit = isset($emPecas[(int) $i['variation_id']]) ? $this->pecasDoKit($businessId, $linha, (string) $r->combo_variations) : null;
+            $doKit = in_array((int) $r->product_id, $emPecas, true) ? $this->pecasDoKit($businessId, $linha, (string) $r->combo_variations) : null;
             if ($doKit === null) {
                 $linhas[] = $linha;
             } else {
@@ -201,7 +200,7 @@ final class IcmsStDaVenda
         }
         $fator = $kit['quantidade'] * $kit['valor_unitario'] / $cheio;
 
-        return KitNaNota::repartir($kit, array_map(
+        return app(KitsDaNota::class)->repartir($kit, array_map(
             fn (array $l): array => ['valor_unitario' => round($l['valor_unitario'] * $fator, 10)] + $l, $linhas,
         ));
     }

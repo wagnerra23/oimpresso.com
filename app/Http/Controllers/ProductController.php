@@ -1463,13 +1463,9 @@ class ProductController extends Controller
     /** UC-PEDIT-44: como os kits desta empresa saem na nota, sem escolha no cadastro. Null = sem o módulo Fiscal. */
     private function kitNaNotaDaEmpresa(int $business_id): ?string
     {
-        if (! class_exists(\Modules\NfeBrasil\Services\Venda\KitNaNota::class)) {
-            return null;
-        }
-
-        return \Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal::ligada($business_id, \Modules\NfeBrasil\Services\Venda\KitNaNota::FUNCAO)
-            ? \Modules\NfeBrasil\Services\Venda\KitNaNota::PECAS
-            : \Modules\NfeBrasil\Services\Venda\KitNaNota::KIT;
+        return app()->bound(\App\Contracts\Fiscal\KitsDaNota::class)
+            ? app(\App\Contracts\Fiscal\KitsDaNota::class)->daEmpresa($business_id)
+            : null;
     }
 
     private function naturezaFiscalDoProduto(int $business_id, int $id): ?array
