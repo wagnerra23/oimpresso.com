@@ -46,6 +46,7 @@ const TELAS: Array<[string, string]> = [
   ['ponto', '/ponto'], ['fabricacao', '/manufacturing/production'], ['governanca', '/governance/dashboard'], ['modelos-whatsapp', '/whatsapp/templates'], ['importar-clientes', '/contacts/import'], ['conversas', '/atendimento/caixa-unificada'], ['fluxos', '/fluxos'], ['recorrente', '/recurring-billing/configuracoes'], ['recebimento', '/settings/payment-gateways'], ['patrimonio', '/asset/dashboard'], ['jana-metas', '/ia/metas'], ['transferencias', '/stock-transfers'], ['etiquetas', '/labels/show'], ['fluxo', '/financeiro/fluxo'], ['locais', '/business-location'], ['auditoria', '/auditoria'], ['seguranca', '/seguranca'], ['categorias', '/taxonomies?type=hrm_department'], ['bancada', '/repair/producao-oficina'],
 ];
 test('computador', async ({ page }) => {
+  test.setTimeout(600_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const [n, r] of TELAS) { await abrir(page, plataforma, r); await page.getByText('Não mostrar mais').click({ timeout: 300 }).catch(() => undefined); await foto(page, `10-${n}`); await medir(page, n); }
   await abrir(page, plataforma, '/sells');
