@@ -12,6 +12,8 @@ $include = [
     env('ARQUIVOS_VAULT_ROOT', storage_path('app/vault')),
     storage_path('app/nfe-fiscal'),
     storage_path('app/public'),
+    // Auditoria que já saiu do banco e a lista dos selos: sem isto, o que foi arquivado não teria cópia.
+    storage_path('app/auditoria'),
 ];
 
 if (file_exists(base_path('custom_views'))) {

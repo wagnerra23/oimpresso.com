@@ -508,6 +508,12 @@ class FinanceiroController extends Controller
         };
     }
 
+    /** Com `conferir_loja`, quem é de uma loja só vê o total se o Financeiro separa por loja (`por_loja`); senão somaria a empresa toda. */
+    public function somaOutrasLojas(\App\User $quem): bool
+    {
+        return \App\Services\Acesso\LojasPermitidas::de($quem) !== null && $this->soDaLoja((int) $quem->business_id) === null;
+    }
+
     /** Quem só vê a própria loja (US-FIN-102): a condição que vale na lista, no detalhe e nos totais; null = vê tudo. */
     public function soDaLoja(int $bizId, string $apelido = 't'): ?string
     {

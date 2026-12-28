@@ -113,7 +113,7 @@ class ClientController extends Controller
             'credencial' => $is_demo ? null : session('connector_credencial'),
             // Aba Webhooks (US-CONN-021): destinos e avisos da empresa da sessao. Eager como os
             // clients: poucas linhas, consultas com indice.
-            'webhooks' => $is_demo ? ['destinos' => [], 'avisos' => []] : app(PainelWebhooks::class)->daEmpresa((int) $business_id),
+            'webhooks' => $is_demo ? ['destinos' => [], 'avisos' => []] : app(PainelWebhooks::class)->daEmpresa((int) $business_id, ...PainelWebhooks::pedido(request())),
             'webhook_eventos' => app(PainelWebhooks::class)->eventos(),
             'empresa' => ['id' => (int) $business_id, 'nome' => (string) Business::whereKey($business_id)->value('name')],
             // Unica vez que o segredo sai. Closure + pull: so gasta quando a tela pede a prop. Como flash, a

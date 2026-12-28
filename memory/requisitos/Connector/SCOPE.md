@@ -33,6 +33,7 @@ contains:
   - "Api/UserController"
   - "ClientController"
   - "DataController"
+  - "DocumentacaoController — documentação da API para quem integra, com arquivo para o Postman"
   - "Api/EntradasNaLojaController — entradas de pessoas na loja, mandadas pelo contador (veio com o #13382)"
   - "InstallController"
   - "WebhookDestinoController e PainelWebhooks — cadastro e lista de destinos na aba Webhooks do painel"

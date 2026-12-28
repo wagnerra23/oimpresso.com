@@ -21,6 +21,7 @@ import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Grid, Inline } from '@/Components/layout';
+import { estaEscondido } from '@/Lib/campo-escondido';
 import { maskCPF, maskCNPJ, onlyDigits } from '@/Lib/br-mask';
 import { validateCPF, validateCNPJ } from '@/Lib/br-validate';
 import { ehCadastroNovo, lembrarTipo, tipoInicial } from './tipo-lembrado';
@@ -156,7 +157,7 @@ export default function IdentificacaoTab({
 
   // ── Validação inline (mod 11) ────────────────────────────────────────
   const docError = useMemo<string | null>(() => {
-    if (!doc) return null;
+    if (!doc || estaEscondido(doc)) return null;
     if (tipo === 'PF') {
       const v = validateCPF(doc);
       if (v === false) return 'CPF inválido. Confere os dígitos.';
@@ -732,7 +733,7 @@ export default function IdentificacaoTab({
               id="id-doc"
               value={doc}
               placeholder={isPJ ? '00.000.000/0000-00' : '000.000.000-00'} // pii-allowlist máscara visual de input
-              disabled={disabled}
+              disabled={disabled || estaEscondido(doc)}
               inputMode="numeric"
               aria-invalid={!!docError}
               aria-describedby={docError ? 'id-doc-error' : undefined}

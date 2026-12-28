@@ -18,7 +18,7 @@ final class PainelDaCotacao
     public function lista(int $businessId, ?array $filiais): array
     {
         return DB::table('compras_cotacoes as c')->join('business_locations as l', 'l.id', '=', 'c.location_id')
-            ->where('c.business_id', $businessId)->when($filiais !== null, fn ($q) => $q->whereIn('c.location_id', $filiais))
+            ->tap(\App\Services\Acesso\LojasPermitidas::limite('c.location_id'))->where('c.business_id', $businessId)->when($filiais !== null, fn ($q) => $q->whereIn('c.location_id', $filiais))
             ->orderByDesc('c.id')->limit(100)
             ->selectRaw('c.id, c.ref_no, c.status, c.created_at, l.name as local,
                 (SELECT COUNT(*) FROM compras_cotacao_itens i WHERE i.cotacao_id = c.id) as itens,

@@ -4157,6 +4157,13 @@
       "desc": "monta e enfileira o aviso de venda finalizada (Services/WebhookSaida)"
     },
     {
+      "id": "component:Connector/DocumentacaoController",
+      "type": "component",
+      "module": "Connector",
+      "name": "DocumentacaoController",
+      "desc": "documentação da API para quem integra, com arquivo para o Postman"
+    },
+    {
       "id": "component:Connector/EnviarWebhookSaidaJob",
       "type": "component",
       "module": "Connector",
@@ -16005,6 +16012,12 @@
     {
       "from": "module:Connector",
       "to": "component:Connector/DisparadorWebhookSaida",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/DocumentacaoController",
       "type": "hasComponent",
       "source": "contains"
     },

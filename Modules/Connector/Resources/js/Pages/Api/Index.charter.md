@@ -37,7 +37,7 @@ Uma tela para **quem entra na empresa por API**: emitir credencial pra um app ex
 - Criar client com **nome obrigatório** (até 191 caracteres) e aviso quando o nome repete um existente.
 - Segredo **exibido uma única vez**, na criação ([W] 2026-08-19): a lista mostra selo "guardado · não é exibível" e nenhuma tela ou rota devolve o valor depois — nem para o administrador. O valor **continua guardado e válido**: credencial em campo (Delphi/WR Comercial) não pode parar de autenticar, nunca. Perdeu? emite outra e exclui a antiga.
 - Excluir client em confirmação (PT-04) que **diz a consequência**: token já emitido continua valendo até vencer.
-- Aba **Webhooks** (US-CONN-021): destinos da empresa ativa, cadastro com a escolha do que avisa, desativar e os 20 últimos avisos. O segredo aparece uma vez, num bloco que fica até fechar. Sem editar, sem rotacionar e sem reenviar à mão.
+- Aba **Webhooks** (US-CONN-021): destinos da empresa ativa, cadastro com a escolha do que avisa, desativar e o histórico dos avisos, com filtro dos não entregues e "Enviar de novo" em cada um (UC-CONN-50). O segredo aparece uma vez, num bloco que fica até fechar. Sem editar e sem rotacionar.
 - Aba **Documentação**: catálogo dos endpoints `connector/api/**` lido do arquivo de rotas (método · rota · controller · observação), o caminho do `POST /oauth/token` e as regras transversais (`auth:api`, `throttle:120,1`, `log.delphi`, `timezone`).
 - Aba **Saúde**: os três checks do `connector:health` com limiar, origem do número e o que significa falhar.
 - Aba **Módulo**: estado, versão (`config('connector.module_version')`), migrações, instalar/atualizar/desinstalar declarando o `passport:install --force` pós-migração.

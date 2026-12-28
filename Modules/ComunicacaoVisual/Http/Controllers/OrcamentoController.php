@@ -2,6 +2,7 @@
 
 namespace Modules\ComunicacaoVisual\Http\Controllers;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -184,7 +185,7 @@ class OrcamentoController extends Controller
     public static function recentes(int $businessId, int $limite = 20, string $busca = ''): array
     {
         $como = '%'.addcslashes($busca, '%_\\').'%';
-        $lista = Orcamento::query()
+        $lista = Orcamento::query()->tap(fn ($q) => NotasDaLoja::limitarOrcamentos($q, 'comvis_orcamentos.id', $businessId))
             ->where('comvis_orcamentos.business_id', $businessId)
             ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w->where('numero', 'like', $como)->orWhere('opcao_nome', 'like', $como)
                 ->orWhere(fn ($i) => $i->where('pela_internet', true)->where('observacoes', 'like', 'Pedido pela internet de '.$como))

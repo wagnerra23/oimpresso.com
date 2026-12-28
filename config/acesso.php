@@ -69,11 +69,16 @@ return [
     // Conector: chamadas por minuto somadas de todas as pessoas da empresa. 0 = sem esse limite.
     'conector_por_minuto_empresa' => (int) env('CONNECTOR_POR_MINUTO_EMPRESA', 0),
 
+    // Fila: as empresas se revezam, em vez de tudo por ordem de chegada (UC-SITU-04).
+    'fila_em_rodizio' => (bool) env('ACESSO_FILA_EM_RODIZIO', false),
+
     // Endereços (ou faixas) dos intermediários da hospedagem, separados por vírgula. Vazio: vale o
     // endereço da conexão.
     'proxies' => array_values(array_filter(array_map('trim', explode(',', (string) env('ACESSO_PROXIES', ''))))),
 
     // Meses que a auditoria fica no banco antes de ir para arquivo. 0 = fica sempre; o mínimo é 12.
+    // Dias que os dados da empresa ficam depois do fim do contrato; 0 = sem prazo. Vencido, a plataforma pode marcar a exclusão.
+    'guarda_apos_contrato_dias' => (int) env('ACESSO_GUARDA_APOS_CONTRATO_DIAS', 0),
     'guardar_auditoria_meses' => (int) env('ACESSO_GUARDAR_AUDITORIA_MESES', 0),
 
     // Menor versão do aplicativo que ainda entra; vazio aceita todas.
@@ -81,4 +86,7 @@ return [
 
     // Por quantos dias o histórico de entradas fica guardado.
     'guardar_entradas_dias' => (int) env('ACESSO_GUARDAR_ENTRADAS_DIAS', 365),
+
+    // Onde fica a lista dos selos da auditoria, fora do banco. Vazio = storage/app/auditoria/testemunho.ndjson.
+    'testemunho_da_auditoria' => env('ACESSO_TESTEMUNHO_DA_AUDITORIA'),
 ];

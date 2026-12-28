@@ -72,7 +72,8 @@ class PlanoDaJana
             // comportamento documentado dele.
             $detalhes = $assinatura->package_details;
 
-            return ! empty($detalhes['jana_pro_module']);
+            // Além do que veio no plano, o adicional pedido pela empresa e ligado pela plataforma (UC-PRO-08).
+            return ! empty($detalhes['jana_pro_module']) || app(\App\Services\Acesso\AdicionaisDoPlano::class)->ativo($businessId, \App\Services\Acesso\AdicionaisDoPlano::JANA_PRO);
         } catch (\Throwable $e) {
             return false;
         }

@@ -80,6 +80,6 @@ class ArquivosServiceProvider extends ServiceProvider
         $this->app->singleton(ArquivosService::class);
         // Anexos do app das lojas (P2): o núcleo pede pelo contrato, o módulo implementa.
         $this->app->bind(\App\Contracts\Arquivos\AnexosDoApp::class, \Modules\Arquivos\Services\AnexosDoAppService::class);
-        $this->app->tag(\Modules\Arquivos\Services\ApagaArquivosDaPessoa::class, \App\Contracts\Privacidade\ApagaDadosDaPessoa::ETIQUETA); // UC-VLOJ-381
+        $this->app->tag(\Modules\Arquivos\Services\ApagaArquivosDaPessoa::class, [\App\Contracts\Privacidade\ApagaDadosDaPessoa::ETIQUETA, \App\Contracts\Privacidade\ApagaPessoasDaEmpresa::DA_EMPRESA]); // UC-VLOJ-381
     }
 }
