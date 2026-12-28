@@ -152,7 +152,9 @@ class GestaoController extends Controller
                     'acoes' => [T::fazer('conferir', 'Conferi', '/clinica/gestao/repasses/{id}/conferir')],
                     'novo' => T::fazer('pagar', 'Marcar como pago', '/clinica/gestao/repasses/pagar', [T::campo('user_id', 'Profissional', 'opcao', true, T::opcoes($equipe)), T::campo('de', 'De', 'data', true, ['padrao' => $de->toDateString()]), T::campo('ate', 'Até', 'data', true, ['padrao' => $ate->toDateString()])],
                         ['confirmar' => 'Só entra o que já foi conferido. O sistema registra o pagamento; a transferência é sua.']),
-                    'baixar' => ['rotulo' => 'Baixar planilha', 'href' => '/clinica/gestao/repasses.csv?de='.$de->toDateString().'&ate='.$ate->toDateString()]])
+                    'baixar' => ['rotulo' => 'Baixar planilha', 'href' => '/clinica/gestao/repasses.csv?de='.$de->toDateString().'&ate='.$ate->toDateString()]]
+                    // Sem a conta a receber, a consulta particular não tem onde ser recebida, e o repasse dela nunca aparece.
+                    + ($this->funcoes->ligada($biz, 'clinica', 'financeiro') ? [] : ['ajuda' => 'A consulta particular só entra aqui com a função "Consulta atendida vira conta a receber" ligada, em Funções.']))
                 ->tabela('regras', 'Regras de repasse', ['quem' => 'Profissional', 'servico' => 'Serviço', 'regra' => 'Regra'], DB::table('clinica_repasse_regras as x')->join('users as u', 'u.id', '=', 'x.user_id')->leftJoin('clinica_servicos as s', 's.id', '=', 'x.servico_id')
                     ->where('x.business_id', $biz)->orderBy('u.first_name')->get(['x.id', 'u.first_name', 'u.last_name', 's.nome', 'x.tipo', 'x.valor'])
                     ->map(fn ($x) => ['id' => (int) $x->id, 'quem' => trim($x->first_name.' '.$x->last_name), 'servico' => $x->nome ?? 'Todos', 'regra' => $x->tipo === 'percentual' ? number_format((float) $x->valor, 2, ',', '.').'% do recebido' : number_format((float) $x->valor, 2, ',', '.').' por consulta'])->all(),

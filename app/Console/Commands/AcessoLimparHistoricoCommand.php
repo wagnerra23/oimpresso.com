@@ -28,6 +28,20 @@ final class AcessoLimparHistoricoCommand extends Command
             $this->line("{$tabela}: {$n}");
         }
 
+        // Chave de repetição da API: passado um mês ninguém repete a mesma chamada. As do aplicativo das lojas ficam.
+        $chaves = fn () => DB::table('app_idempotencia')->where('rota', 'like', 'api.%')->where('created_at', '<', now()->subDays(30));
+        $this->line('app_idempotencia: '.$chaves()->count());
+        while (! $this->option('simular') && $chaves()->limit(5000)->delete() > 0) {
+            // em lotes, para não travar a tabela
+        }
+
+        // O que era o lançamento apagado só serve enquanto dá para trazer de volta.
+        $apagados = fn () => DB::table('acesso_apagados')->where('created_at', '<', now()->subDays(\App\Services\Acesso\Excluidos::DIAS));
+        $this->line('acesso_apagados: '.$apagados()->count());
+        while (! $this->option('simular') && $apagados()->limit(1000)->delete() > 0) {
+            // em lotes, para não travar a tabela
+        }
+
         $this->line('cópias vencidas: '.app(\App\Services\Acesso\CopiaDosDados::class)->limpar((bool) $this->option('simular')));
 
         return self::SUCCESS;

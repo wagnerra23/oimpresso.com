@@ -33,6 +33,7 @@ beforeEach(function () {
     }
     Cache::flush();
     $this->seededTenant();
+    $this->seededSupportClientTenant();
     DB::table('business')->where('id', 98)->update(['is_active' => 1]);
     foreach (['access_all_locations', 'user.view', 'user.create', 'user.update', 'roles.view', 'roles.create', 'roles.update', 'sell.create', 'sell.delete', 'supplier.create', 'purchase.payments', 'crm.access_all_leads'] as $p) {
         Permission::findOrCreate($p, 'web');
@@ -262,9 +263,9 @@ it('UC-SEGU-26 com a regra ligada, abrir um cadastro fica registrado uma vez, s�
 });
 
 it('UC-SEGU-27 mudar ou apagar linha da auditoria aparece na conferência', function () {
+    config(['acesso.testemunho_da_auditoria' => sys_get_temp_dir().'/selos-'.uniqid().'.ndjson']);
     DB::table('acesso_selos')->delete();
-    $base = (int) DB::table('activity_log')->max('id');
-    DB::table('acesso_selos')->insert(['de_id' => 1, 'ate_id' => $base ?: 1, 'linhas' => 0, 'selo' => str_repeat('a', 64), 'arquivado_em' => now(), 'created_at' => now()->subYears(3)]);
+    DB::table('activity_log')->delete();
     foreach (['um', 'dois', 'tres'] as $d) {
         DB::table('activity_log')->insert(['log_name' => 'default', 'description' => $d, 'business_id' => 98, 'properties' => '{"attributes":{"nome":"Peça"}}', 'created_at' => now()->subDays(2), 'updated_at' => now()]);
     }
@@ -277,6 +278,9 @@ it('UC-SEGU-27 mudar ou apagar linha da auditoria aparece na conferência', func
     DB::table('activity_log')->where('id', $id)->update(['description' => 'outra']);
     expect($selo->conferir()['ok'])->toBeFalse();
     $this->artisan('auditoria', ['acao' => 'conferir'])->assertFailed();
+    \Illuminate\Support\Facades\Log::spy();
+    $this->artisan('auditoria', ['acao' => 'conferir', '--avisar' => true])->assertFailed();
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('critical')->once();
     DB::table('activity_log')->where('id', $id)->update(['description' => 'dois']);
     expect($selo->conferir()['ok'])->toBeTrue();
     DB::table('activity_log')->where('id', $id)->delete();
@@ -284,9 +288,9 @@ it('UC-SEGU-27 mudar ou apagar linha da auditoria aparece na conferência', func
 });
 
 it('UC-SEGU-28 auditoria antiga vai para arquivo conferido, só com prazo definido', function () {
+    config(['acesso.testemunho_da_auditoria' => sys_get_temp_dir().'/selos-'.uniqid().'.ndjson']);
     DB::table('acesso_selos')->delete();
-    $base = (int) DB::table('activity_log')->max('id');
-    DB::table('acesso_selos')->insert(['de_id' => 1, 'ate_id' => $base ?: 1, 'linhas' => 0, 'selo' => str_repeat('b', 64), 'arquivado_em' => now(), 'created_at' => now()->subYears(4)]);
+    DB::table('activity_log')->delete();
     DB::table('activity_log')->insert(['log_name' => 'default', 'description' => 'antiga', 'business_id' => 98, 'properties' => '{}', 'created_at' => now()->subYears(3), 'updated_at' => now()]);
     $id = (int) DB::table('activity_log')->max('id');
     app(SeloDaAuditoria::class)->selar();

@@ -35,6 +35,7 @@ final class RegrasDaLoja
         'troca_pelo_valor_pago' => 'A troca e a devolução creditam o que a cliente pagou na peça que teve desconto na linha.',
         'aniversario_da_ficha_na_regua' => 'A régua de relacionamento usa o aniversário preenchido na ficha do cliente.',
         'condicional' => 'Peças que o cliente leva para provar em casa, com prazo e comprovante; o que não volta vira venda (número: dias de prazo sugeridos).',
+        'consignacao_com_revendedora' => 'A revendedora leva as peças para vender: saída com a lista, acerto do que vendeu (vira venda) e volta do que sobrou.',
         'contagem_de_estoque' => 'Tela de contagem de estoque com leitor, por setor e sem fechar a loja; só a diferença aprovada mexe no saldo.',
         'crediario' => 'Venda de balcão em parcelas com carnê e promissória, renegociação das parcelas, quem pode comprar na ficha, e a dívida recebida entra no turno do caixa, pela ordem do vencimento, com baixa no Financeiro. Também desfaz recebimento na Visão Unificada.',
         'juros_no_crediario' => 'Receber parcela vencida, pelo Financeiro, pela ficha do cliente ou pela venda, soma a multa e os juros da loja, e o acréscimo entra como receita à parte. Quem não pode dispensar também não os apaga mudando a data, o prazo ou o vencimento.',
@@ -112,6 +113,9 @@ final class RegrasDaLoja
         'acerto_entre_lojas' => 'Mostra quanto uma loja deve à outra quando o vale, a troca ou a parcela de uma foi feita na outra, e fecha o período.',
     ];
 
+    /** As que só ligam com um número (o painel as marca como obrigatórias). */
+    public const SO_LIGA_COM_NUMERO = ['bloqueio_por_atraso', 'crediario_multa_pct', 'crediario_juros_mes_pct', 'markup_na_compra'];
+
     public function ligada(int $businessId, string $regra): bool
     {
         return (bool) $this->valor($businessId, $regra);
@@ -132,7 +136,31 @@ final class RegrasDaLoja
         $bruto = Business::query()->whereKey($businessId)->value('common_settings');
         $config = is_array($bruto) ? $bruto : (array) json_decode((string) $bruto, true);
 
-        return is_array($config[self::GRUPO] ?? null) ? $config[self::GRUPO] : [];
+        return self::comoFoiGravado($config);
+    }
+
+    /**
+     * Quem salvou as Configurações da empresa antes do UC-VLOJ-798 ficou com as regras em texto ("7", "1", "2.5").
+     * Aqui voltam a número e a sim/não, para todos os que leem. O "1" era quase sempre a regra só ligada: vira
+     * sim, menos nas que só ligam com número (1% de multa, 1 dia de tolerância).
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>
+     */
+    private static function comoFoiGravado(array $config): array
+    {
+        $regras = is_array($config[self::GRUPO] ?? null) ? $config[self::GRUPO] : [];
+        foreach ($regras as $chave => $valor) {
+            if (is_string($valor)) {
+                $regras[$chave] = match (true) {
+                    ! is_numeric($valor) => $valor !== '',
+                    $valor === '1' && ! in_array($chave, self::SO_LIGA_COM_NUMERO, true) => true,
+                    default => $valor + 0,
+                };
+            }
+        }
+
+        return $regras;
     }
 
     /**
@@ -150,7 +178,7 @@ final class RegrasDaLoja
         DB::transaction(function () use ($businessId, $regra, $valor) {
             $business = Business::query()->lockForUpdate()->findOrFail($businessId);
             $config = (array) ($business->common_settings ?? []);
-            $regras = is_array($config[self::GRUPO] ?? null) ? $config[self::GRUPO] : [];
+            $regras = self::comoFoiGravado($config);
             $antes = $regras[$regra] ?? null;
             if ($valor === null || $valor === false || (is_numeric($valor) && (float) $valor <= 0.0)) {
                 if (! empty($antes) && ($recusa = app(OQueSeguraAChave::class)->recusa($businessId, $regra, $regras)) !== null) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Http\Controllers;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -33,7 +34,7 @@ class TerceirizadoController extends Controller
         $biz = $this->entrar('terceirizados', self::MUDAR);
 
         return Inertia::render('ComunicacaoVisual/Terceirizados', ['terceirizados' => $this->terceirizados->listar($biz), 'podeLancar' => $this->pode(['comvis.orcamento.create']) && $this->pode(['expense.add']),
-            'unidades' => DB::table('business_locations')->where('business_id', $biz)->where('is_active', 1)->whereNull('deleted_at')->orderBy('name')->get(['id', 'name'])->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name])->all(), 'os' => DB::table('comvis_os as o')->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
+            'unidades' => DB::table('business_locations')->where('business_id', $biz)->where('is_active', 1)->whereNull('deleted_at')->orderBy('name')->get(['id', 'name'])->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name])->all(), 'os' => DB::table('comvis_os as o')->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os', 'o'))->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))->where('o.business_id', $biz)->whereNull('o.deleted_at')->whereNotIn('o.status_etapa', ['concluida', 'cancelada'])
             ->orderByRaw('o.data_prazo is null')->orderBy('o.data_prazo')->limit(300)->get(['o.id', 'o.numero', 'o.data_prazo', 'c.name'])->map(fn ($o) => ['id' => (int) $o->id, 'numero' => $o->numero, 'prazo' => $o->data_prazo, 'cliente' => $o->name])->all()]);
     }

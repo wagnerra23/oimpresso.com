@@ -18,7 +18,7 @@ import { brl, primeiroErro } from '../_shared/texto';
 
 interface Pendencia { tipo: string; texto: string; valor: number | null; link: string | null }
 export interface LojaNoDia {
-  id: number; loja: string; vendas: number; total: number; devolvido?: number; recebido: number; pendencias: Pendencia[];
+  id: number; loja: string; vendas: number; total: number; devolvido?: number; devolvido_sem_dinheiro?: number; recebido: number; pendencias: Pendencia[];
   fechado: { quem: string | null; quando: string; observacao: string | null; total: number; mudou: boolean } | null;
 }
 export interface FechamentoProps { dia: string; hoje: string; lojas: LojaNoDia[] }
@@ -61,7 +61,7 @@ export default function Fechamento({ dia, hoje, lojas }: FechamentoProps) {
             </CardHeader>
             <CardContent>
               <Stack gap={3} align="stretch">
-                <span className="text-sm tabular-nums">{l.vendas} {l.vendas === 1 ? 'venda' : 'vendas'}, {brl(l.total)} vendidos, {brl(l.recebido)} recebidos{(l.devolvido ?? 0) > 0 ? `. O vendido já está sem ${brl(l.devolvido ?? 0)} de devoluções` : ''}</span>
+                <span className="text-sm tabular-nums">{l.vendas} {l.vendas === 1 ? 'venda' : 'vendas'}, {brl(l.total)} vendidos, {brl(l.recebido)} recebidos{(l.devolvido ?? 0) > 0 ? `. O vendido já está sem ${brl(l.devolvido ?? 0)} de devoluções${(l.devolvido_sem_dinheiro ?? 0) > 0 ? `, e ${brl(l.devolvido_sem_dinheiro ?? 0)} delas não voltaram em dinheiro nem em crédito` : ''}` : ''}</span>
                 {l.pendencias.length > 0 && (
                   <ul className="divide-y divide-border">
                     {l.pendencias.map((p, i) => (

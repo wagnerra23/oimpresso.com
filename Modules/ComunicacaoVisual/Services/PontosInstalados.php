@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -113,8 +114,8 @@ final class PontosInstalados
     {
         $l = $this->local($businessId, $localId);
         $pontos = PontoInstalado::query()->where('comvis_pontos.business_id', $businessId)->where('local_id', $localId)->orderBy('numero')->get();
-        $chamados = DB::table('comvis_chamados')->where('business_id', $businessId)->whereIn('ponto_id', $pontos->pluck('id'))->where('situacao', '!=', 'cancelado')->orderByDesc('id')->get(['id', 'ponto_id', 'descricao', 'solucao', 'situacao', 'created_at', 'resolvido_em'])->groupBy('ponto_id');
-        $os = DB::table('comvis_os')->where('business_id', $businessId)->whereIn('id', $pontos->pluck('os_id')->filter())->pluck('numero', 'id');
+        $chamados = DB::table('comvis_chamados')->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 'os_id', $businessId))->where('business_id', $businessId)->whereIn('ponto_id', $pontos->pluck('id'))->where('situacao', '!=', 'cancelado')->orderByDesc('id')->get(['id', 'ponto_id', 'descricao', 'solucao', 'situacao', 'created_at', 'resolvido_em'])->groupBy('ponto_id');
+        $os = DB::table('comvis_os')->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os'))->where('business_id', $businessId)->whereIn('id', $pontos->pluck('os_id')->filter())->pluck('numero', 'id');
         $fotos = app(FotosDeCampo::class);
         $daPlaca = collect($fotos->listar($businessId, 'ponto', $pontos->pluck('id')->map(fn ($i) => (int) $i)->all()))->groupBy('dono_id');
         $planta = collect($fotos->listar($businessId, 'local', [$localId]))->where('momento', 'planta')->last();

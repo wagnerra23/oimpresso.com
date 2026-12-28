@@ -57,6 +57,7 @@ import MandarAjustar from './_components/MandarAjustar';
 import ImprimirCupomDePresente from './_components/ImprimirCupomDePresente';
 import SaleReciboPrint80mm from './_components/SaleReciboPrint80mm';
 import SaleOrcamentoA4 from './_components/SaleOrcamentoA4';
+import { linhasDoPapel, type EmpresaNoPapel } from './_components/papel-da-venda';
 import SellsCheatSheet, { SELLS_SHOW_SHORTCUTS } from './_components/SellsCheatSheet';
 import SaleTimeline from './_components/SaleTimeline';
 import SaleJourneyStepper, { type SaleJourney } from './_components/SaleJourneyStepper';
@@ -209,6 +210,8 @@ interface ShowDetail {
   activities: Activity[];
   shipping: { details: string; address: string; cost: number; status: string | null };
   notes: string | null;
+  /** Dados da empresa no alto do recibo de 80mm e do orçamento A4 (UC-VSHOW-43). */
+  empresa_no_papel: EmpresaNoPapel;
   sub_type: string | null;
   sales_orders: string[];
   statuses: Record<string, string>;
@@ -757,7 +760,8 @@ export default function SellsShow(props: SellsShowPageProps) {
         <div className="sells-cowork">
           <SaleReciboPrint80mm
             headline={headline}
-            detail={{ lines: props.detail.lines, payments: props.detail.payments }}
+            detail={{ linhas: linhasDoPapel(props.detail), payments: props.detail.payments, frete: props.detail.shipping.cost }}
+            empresa={props.detail.empresa_no_papel}
             onClose={handleCoworkPrintClose}
           />
         </div>
@@ -766,7 +770,8 @@ export default function SellsShow(props: SellsShowPageProps) {
         <div className="sells-cowork">
           <SaleOrcamentoA4
             headline={headline}
-            detail={{ lines: props.detail.lines }}
+            detail={{ linhas: linhasDoPapel(props.detail), frete: props.detail.shipping.cost, notes: props.detail.notes }}
+            empresa={props.detail.empresa_no_papel}
             onClose={handleCoworkPrintClose}
           />
         </div>

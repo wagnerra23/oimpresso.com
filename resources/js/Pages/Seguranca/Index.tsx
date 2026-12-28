@@ -9,7 +9,7 @@
 
 import { fmtDataHoraBr } from '@/Lib/datetime-br';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Deferred, router } from '@inertiajs/react';
+import { Deferred, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -26,6 +26,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { Cadastros } from './_components/Cadastros';
 import { CopiasDosDados } from './_components/CopiasDosDados';
 import { DonoEFuncoes } from './_components/DonoEFuncoes';
+import { OQueVe, type Alcances } from './_components/OQueVe';
 import { QuemPodeOQue } from './_components/QuemPodeOQue';
 import { RegrasForm } from './_components/RegrasForm';
 import { Revisao } from './_components/Revisao';
@@ -36,6 +37,7 @@ import { enviar, type Alerta, type Conexao, type Conferencia, type Copia, type E
 interface Props {
   regras: Regras;
   funcoes: Funcao[];
+  campos_sensiveis?: Record<string, string>;
   pessoas: Pessoa[];
   meu_ip: string;
   filtros: { user_id: number | null; resultado: string | null; de: string | null; ate: string | null };
@@ -45,6 +47,8 @@ interface Props {
   alertas?: Alerta[];
   conferencia?: Conferencia;
   suporte?: Suporte;
+  avisos_proprios: boolean;
+  documentacao_da_api?: boolean;
   copia_ligada: boolean;
   copias?: Copia[];
   permissoes?: Permissao[];
@@ -52,6 +56,7 @@ interface Props {
   quem?: QuemPode[];
   governanca?: Governanca;
   substitutos?: Substituto[];
+  alcances?: Alcances;
   dono: { id: number; nome: string } | null;
   sou_dono: boolean;
   excluidos?: Excluido[];
@@ -126,18 +131,23 @@ export default function SegurancaIndex(p: Props) {
 
   return (
     <Stack gap={4}>
-      <PageHeader title="Segurança" subtitle="Quem entra, de onde e com que regra" />
+      <PageHeader title="Segurança" subtitle="Quem entra, de onde e com que regra"
+        actions={<>
+          {p.avisos_proprios ? <Button asChild size="sm" variant="outline"><Link href="/connector/avisos">Avisos a outros sistemas</Link></Button> : null}
+          {p.documentacao_da_api ? <Button asChild size="sm" variant="outline"><Link href="/connector/documentacao">Documentação da API</Link></Button> : null}
+        </>} />
 
       <SubNav items={ABAS.map(([value, label]) => ({ value, label }))} value={aba} onChange={(v) => { setAba(v as Aba); setAviso(null); }} ariaLabel="Segurança da empresa" />
       {aviso ? <p role="status" className={aviso.ok ? 'text-sm text-muted-foreground' : 'text-sm text-destructive'}>{aviso.texto}</p> : null}
 
       <Card data-contract="seguranca"><CardContent className="p-5">
-        {aba === 'regras' ? <RegrasForm regras={p.regras} funcoes={p.funcoes} meuIp={p.meu_ip} /> : null}
+        {aba === 'regras' ? <RegrasForm regras={p.regras} funcoes={p.funcoes} meuIp={p.meu_ip} campos={p.campos_sensiveis} /> : null}
 
         {aba === 'pessoas' ? (
           <Stack gap={5}>
             <DataTable columns={colunasPessoas} data={p.pessoas} caption="Pessoas da empresa" rowKey={(x) => x.id} showSearch={false} />
             <Deferred data="substitutos" fallback={<Skeleton className="h-20 w-full" />}><Substitutos pessoas={p.pessoas} substitutos={p.substitutos ?? []} agir={agir} /></Deferred>
+            <Deferred data="alcances" fallback={<Skeleton className="h-20 w-full" />}><OQueVe pessoas={p.pessoas} alcances={p.alcances ?? { equipe: {}, centro: {}, centros: [] }} agir={agir} /></Deferred>
           </Stack>
         ) : null}
 

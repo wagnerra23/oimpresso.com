@@ -3672,13 +3672,12 @@ class TransactionUtil extends Util
                     }
 
                     if ($mapping_type == 'purchase') {
-                        $mismatch_error = trans(
-                            'messages.purchase_sell_mismatch_exception',
-                            ['product' => $mismatch_name]
-                        );
+                        // UC-VLOJ-809: em português, com a loja, e o número da condicional quando a peça está com uma cliente.
+                        $mismatch_error = app(\App\Services\Loja\FaltaDeSaldo::class)
+                            ->mensagem((int) $business['id'], (int) $business['location_id'], (int) $line->variation_id, round(abs((float) $qty_selling), 4));
 
                         if ($stop_selling_expired) {
-                            $mismatch_error .= __('lang_v1.available_stock_expired');
+                            $mismatch_error .= ' '.__('lang_v1.available_stock_expired');
                         }
                     } elseif ($mapping_type == 'stock_adjustment') {
                         $mismatch_error = trans(
@@ -5392,6 +5391,7 @@ class TransactionUtil extends Util
             ];
             $log_type = $transaction->type == 'sales_order' ? 'so_deleted' : 'sell_deleted';
             $this->activityLog($transaction, $log_type, null, $log_properities);
+            \App\Services\Acesso\LancamentosApagados::guardar($transaction); // UC-SEGU-37
 
             //If status is draft direct delete transaction
             if ($transaction->status == 'draft') {

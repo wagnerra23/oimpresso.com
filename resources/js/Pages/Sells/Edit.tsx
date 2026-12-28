@@ -34,7 +34,9 @@ import {
   type LinhaEdicao,
   type LinhaGravada,
 } from '@/Pages/Sells/_components/edicaoVenda';
+import { haQuantoTempo } from '@/Lib/datetime-br';
 import RefazerCarne, { type CarneDaVenda, type PedidoDeRefazer } from '@/Pages/Sells/_components/RefazerCarne';
+import { gravarPorCima } from '@/Lib/mesma-versao';
 import ReparoSection, { type RepairPosProps } from '@/Pages/Sells/_components/ReparoSection';
 import {
   aplicarItens,
@@ -138,6 +140,8 @@ interface EditFormPayload {
 
 export interface SellsEditPageProps {
   saleId: number;
+  /** UC-SEDIT-40 — impressão da venda como foi aberta. */
+  versao?: string;
   headline: Headline;
   form?: EditFormPayload;  // deferred
   permissions: { editPrice: boolean; editDiscount: boolean; update: boolean };
@@ -295,6 +299,10 @@ export default function SellsEdit(props: SellsEditPageProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    enviar(false);
+  };
+
+  const enviar = (porCima: boolean) => {
     if (!permissions.update || processing) return;
     const reparo = props.form?.reparo;
     if (reparo && data.reparo && !reparoValido(data.reparo)) return;
@@ -327,6 +335,9 @@ export default function SellsEdit(props: SellsEditPageProps) {
       reparo: undefined,
       // UC-VLOJ-598 — quem divide é o servidor; vai só em quantas e a partir de quando.
       refazer_parcelas: refazerCarne ?? undefined,
+      // UC-SEDIT-40 — outra pessoa mudou a venda com esta tela aberta: o servidor avisa antes de gravar por cima.
+      ...(props.versao ? { _versao: props.versao } : {}),
+      ...(porCima ? { _por_cima: 1 } : {}),
       ...(reparo && data.reparo
         ? camposDeReparoEdicao(
             data.reparo,
@@ -338,17 +349,18 @@ export default function SellsEdit(props: SellsEditPageProps) {
           )
         : {}),
     };
+    const onError = (erros: Record<string, string>) => { if (gravarPorCima(erros)) enviar(true); };
     if (sell_document) {
       // Anexo presente — usa POST + _method=PUT pra multipart (Laravel form spoofing).
       // TransactionUtil::uploadFile($request, 'sell_document', 'documents') aceita esse nome.
       payload.sell_document = sell_document;
       payload._method = 'put';
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      router.post(urls.submit, payload as any, { preserveScroll: true, forceFormData: true });
+      router.post(urls.submit, payload as any, { preserveScroll: true, forceFormData: true, onError });
       return;
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    router.put(urls.submit, payload as any, { preserveScroll: true });
+    router.put(urls.submit, payload as any, { preserveScroll: true, onError });
   };
 
   // Atalho Cmd+Enter pra submeter — agora chama handleSubmit programaticamente
@@ -408,11 +420,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
         localStorage.removeItem(draftKey);
         return;
       }
-      const time = new Date(parsed.savedAt).toLocaleTimeString('pt-BR', {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-      if (confirm(`Recuperar rascunho desta venda salvo às ${time}?`)) {
+      if (confirm(`Recuperar rascunho desta venda salvo ${haQuantoTempo(parsed.savedAt)}?`)) {
         // Restaura preservando sell_document=null (não serializável).
         setData({ ...parsed.data, sell_document: null });
         setDraftRestored(true);
@@ -455,7 +463,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
     }
     setDraftRestored(false);
     // Recarrega payload backend (descarta mudanças locais).
-    router.reload({ only: ['form'] });
+    router.reload({ only: ['form', 'versao'] });
   };
 
   // KB-9.75 paridade Create — KPIs derivadas do form deferred (PR #1655).

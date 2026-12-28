@@ -12,6 +12,8 @@ $include = [
     env('ARQUIVOS_VAULT_ROOT', storage_path('app/vault')),
     storage_path('app/nfe-fiscal'),
     storage_path('app/public'),
+    // Auditoria que já saiu do banco e a lista dos selos: sem isto, o que foi arquivado não teria cópia.
+    storage_path('app/auditoria'),
 ];
 
 if (file_exists(base_path('custom_views'))) {
@@ -341,6 +343,9 @@ return [
         'disco' => env('BACKUP_EXPORTACAO_EMPRESA_DISCO', 'copias_da_empresa'),
         'horas_validade' => (int) env('BACKUP_EXPORTACAO_EMPRESA_HORAS', 24),
     ],
+
+    // Onde quem entrega a cópia para outro servidor anota o último arquivo levado inteiro (scripts/infra/backup-externo-servir.sh).
+    'copia_de_fora' => storage_path('app/copia-de-fora.txt'),
 
     // O combinado para uma parada: quanto de dado se aceita perder e em quanto tempo o sistema volta.
     // `backup:ensaiar --conexao` mede e avisa quando passa.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\MenuPorRamoController;
 use App\Services\ShellMenuBuilder;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
@@ -60,6 +61,8 @@ class HandleInertiaRequests extends Middleware
 
         $businessId = $session->get('user.business_id');
 
+        $menus = app(ShellMenuBuilder::class);
+
         $businessPayload = null;
         if ($businessId) {
             $businessRaw = $session->get('business');
@@ -89,6 +92,8 @@ class HandleInertiaRequests extends Middleware
                     'ui_presence'           => $user->ui_presence ?? 'disponivel', // disponivel|ocupado|ausente|invisivel
                 ] : null,
                 'can' => $user ? $this->userPermissions($user) : [],
+                // Campos que a empresa escondeu da função de quem está aqui: a tela mostra o aviso no lugar do valor.
+                'campos_escondidos' => $user instanceof \App\User ? app(\App\Services\Acesso\CamposSensiveis::class)->de($user, (int) $businessId) : [],
                 // Wagner 2026-05-20: superadmin "Sign in as user" (ManageUserController::signInAsUser)
                 // grava previous_user_id/previous_username na sessao. Expor pro React permite
                 // AppShellV2 mostrar banner "Voltar para X" em todas as telas Inertia (antes
@@ -149,9 +154,16 @@ class HandleInertiaRequests extends Middleware
             ],
             'shell' => [
                 // Menu lazy: só computa quando a página precisa
-                'menu'    => fn () => $user ? app(ShellMenuBuilder::class)->build($request) : [],
+                'menu'    => fn () => $user ? $menus->build($request) : [],
+                // Menu por ramo (ADR 0511): nulo com a chave da empresa desligada. `menu` segue igual, porque
+                // telas leem abas e permissões dele e o menu anterior fica a um clique.
+                'menu_novo' => fn () => $user ? $menus->porRamo($request) : null,
+                // Situação da chave, só para quem pode ligar (o superadmin, também dentro da conta que ele abriu).
+                'menu_novo_chave' => fn () => MenuPorRamoController::podeLigar($request)
+                    ? app(\App\Services\Menu\MenuPorRamo::class)->ligado((int) $request->session()->get('user.business_id'))
+                    : null,
                 // TopNavs por módulo (ADR arq/0011) — fonte independente da sidebar
-                'topnavs' => fn () => $user ? app(ShellMenuBuilder::class)->buildTopNavs($request) : (object) [],
+                'topnavs' => fn () => $user ? $menus->buildTopNavs($request) : (object) [],
                 // Cockpit shell props (ADR UI-0008): business + user formatados pra
                 // AppShellV2 consumir direto via usePage().shell.cockpit. Lazy:
                 // só computa quando a página tem layout Cockpit, não impacta páginas
@@ -163,7 +175,7 @@ class HandleInertiaRequests extends Middleware
                 // instalado (try/catch — não trava render).
                 'nfe_cert_status' => fn () => $user && $businessId ? $this->nfeCertStatus((int) $businessId) : null,
                 // Plano acabando, vencido ou no limite: só para quem administra a empresa.
-                'aviso_do_sistema' => fn () => $user && config('acesso.pagina_de_situacao') ? app(\App\Services\SituacaoDoSistema::class)->avisoAberto() : null,
+                'aviso_do_sistema' => fn () => $user && app(\App\Services\Acesso\RegrasDaPlataforma::class)->vale('pagina_de_situacao') ? app(\App\Services\SituacaoDoSistema::class)->avisoAberto() : null,
                 'aviso_do_plano' => fn () => $user instanceof \App\User && $businessId ? $this->avisoDoPlano($user, (int) $businessId) : null,
                 // US-WA-083: counts reais pros 3 atalhos da Sidebar (Tarefas,
                 // Chat, Atendimento). Antes eram hard-coded mock `{6, 3, 2}` em
@@ -414,9 +426,10 @@ class HandleInertiaRequests extends Middleware
      * Shell props pro AppShellV2 (Cockpit) — single source of truth pra
      * business/user/businesses-disponiveis. Lazy via Inertia closure: só roda
      * quando o cliente solicitar `shell.cockpit` (ou seja, quando a página
-     * usa AppShellV2). Páginas no AppShell legado não pagam custo.
+     * usa AppShellV2). Páginas no AppShell legado não pagam custo. Pública porque o menu por ramo na
+     * tela antiga (`layouts/partials/menu_por_ramo`) mostra a mesma empresa e a mesma pessoa.
      */
-    protected function cockpitShellProps(Request $request, $user, $businessId): array
+    public function cockpitShellProps(Request $request, $user, $businessId): array
     {
         $isSuper = $user && ($user->user_type === 'superadmin' || $user->user_type === 'user_oimpresso');
 

@@ -5,9 +5,10 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): os papéis da venda saíam em branco e com dados de exemplo (UC-VSHOW-42 e 43, novos). Os outros UCs não mudam de texto. -->
 <!-- REVALIDAÇÃO 2026-12-25 (G-6): a venda recebida pelo Financeiro mostra o valor pago e, sem pagamento lançado, diz "Recebida pelo Financeiro" e quanto falta (UC-SH-21, em `Index.casos.md`).
      UC-VSHOW-31 reexecutado e passa. Nenhum UC desta tela muda de texto. -->
 <!-- REVALIDAÇÃO 2026-12-25 (G-6): a tela passou a listar os valores à parte da venda (UC-VSHOW-32). Os outros UCs não mudam de texto. -->
@@ -162,6 +163,25 @@ Status: 🧪 (nasce sem run). Até 2026-12-24 o segundo passo da janela mostrava
 **Dado** uma venda fechada, **quando** avanço para a prévia, **então** o XML vem do mesmo código da emissão, sem gastar número
 nem enviar, e a janela avisa nota do mesmo cliente e valor nos últimos 7 dias, nota já autorizada e preço 5 vezes acima ou abaixo do cadastro.
 - **Teste:** `Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php` — `UC-VSHOW-41`.
+
+## UC-VSHOW-42 · O resumo, o recibo de 80mm e o orçamento A4 saem no papel, e só eles · `must`
+
+Status: 🧪 (nasce sem run). Até 2026-12-28 os três saíam em branco: a regra que esconde o sistema na impressão escondia também o pai da folha.
+**Dado** uma venda aberta, **quando** abro "Recibo térmico (80mm)" ou "Orçamento A4" no menu Imprimir, ou "Resumo" na gaveta, e mando imprimir,
+**então** o papel traz a folha inteira, sem menu, botões nem página em branco; o recibo usa o papel escolhido na impressora e os outros saem em A4;
+fechada a folha, imprimir qualquer outra tela não muda.
+- **Âncora:** o papel do balcão entregue ao cliente (`_components/FolhaParaImprimir.tsx`, `resources/css/sells-kb975-print.css`).
+- **Teste:** `e2e/sells-venda-impressa.spec.ts` (navegador, mídia de impressão e PDF) e `tests/js/sells-papel-da-venda.test.tsx` — `UC-VSHOW-42`.
+
+## UC-VSHOW-43 · O papel diz só o que está gravado, e a conta fecha com o total · `must`
+
+Status: 🧪 (nasce sem run). Antes, toda empresa imprimia o mesmo endereço, telefone e inscrição de exemplo, e o orçamento prometia prazo, revisão,
+imposto e validade que ninguém tinha escrito.
+**Dado** uma venda da loja, **quando** abro um dos papéis, **então** ele traz nome, CNPJ (o da loja ou, sem ele, o da empresa), inscrição, endereço e
+contato do cadastro, e o que não está cadastrado não vira linha; as condições do orçamento são a observação da venda e, sem observação, não há condição;
+itens, frete, desconto e acréscimo somam o total gravado; cada forma de pagamento sai já sem o troco. Loja de outra empresa nunca entra.
+- **Âncora:** Tier 0 multi-tenant (ADR 0093); o papel entregue ao cliente é promessa da empresa, não do sistema.
+- **Teste:** `tests/Feature/Sells/EmpresaNoPapelContratoTest.php` e `tests/js/sells-papel-da-venda.test.tsx` — `UC-VSHOW-43`.
 
 ## UC-VSHOW-08 · O orçamento aberto mostra se o custo mudou desde que foi feito
 - **Persona:** Wagner — *"o que é negociado nunca é o que é empregado"*: ao reabrir um orçamento, quer ver com que custo ele foi calculado e quanto da margem sobrou com o custo de hoje.

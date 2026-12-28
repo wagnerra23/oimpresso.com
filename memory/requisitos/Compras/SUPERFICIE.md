@@ -43,6 +43,7 @@ module: Compras
 - [AlcadaDoPedido.php](../../../Modules/Compras/Services/AlcadaDoPedido.php)
 - [AplicarCustoDoRecebimento.php](../../../Modules/Compras/Services/AplicarCustoDoRecebimento.php)
 - [AvisoDeFalhaDaAgenda.php](../../../Modules/Compras/Services/AvisoDeFalhaDaAgenda.php)
+- [CompraDentroDaAlcada.php](../../../Modules/Compras/Services/CompraDentroDaAlcada.php)
 - [CompraPelaNota.php](../../../Modules/Compras/Services/CompraPelaNota.php)
 - [ComprasService.php](../../../Modules/Compras/Services/ComprasService.php)
 - [CotacaoDeCompra.php](../../../Modules/Compras/Services/CotacaoDeCompra.php)

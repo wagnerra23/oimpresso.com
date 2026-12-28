@@ -217,6 +217,7 @@ class ContactController extends Controller
             ->where('transaction_payments.business_id', $business_id)
             ->whereNull('transaction_payments.parent_id')
             ->where('transaction_payments.payment_for', $id)
+            ->tap(\App\Services\Acesso\LojasPermitidas::limite('t.location_id'))
             ->select(
                 'transaction_payments.id',
                 'transaction_payments.amount',
@@ -302,6 +303,7 @@ class ContactController extends Controller
             ],
             'history' => Transaction::where('transactions.business_id', $business_id)
                 ->where('transactions.contact_id', $id)
+                ->whereRaw(LojasDaPessoa::sql())
                 ->where(function ($q) {
                     $q->where('transactions.rp_earned', '>', 0)
                       ->orWhere('transactions.rp_redeemed', '>', 0);
@@ -342,6 +344,7 @@ class ContactController extends Controller
         return response()->json(
             Transaction::where('transactions.business_id', $business_id)
                 ->where('transactions.contact_id', $id)
+                ->whereRaw(LojasDaPessoa::sql())
                 ->where('transactions.is_recurring', 1)
                 ->whereNull('transactions.recur_parent_id')
                 ->leftJoin('business_locations as bl_sub', 'transactions.location_id', '=', 'bl_sub.id')
@@ -670,6 +673,9 @@ class ContactController extends Controller
             // Daniela @ Martinho: ve placas no drawer apenas se OficinaAuto
             // ativo. biz=4 Larissa vestuario nao ve (graceful default false).
             'oficinaauto_enabled' => (bool) $this->moduleUtil->isModuleInstalled('OficinaAuto'),
+            // UC-VLOJ-806: a loja que usa os tamanhos os vê também na cliente gravada como pessoa jurídica (a venda não grava o tipo).
+            'tamanhosDaCliente' => app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) $business_id, 'tamanho_da_cliente')
+                || app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) $business_id, 'campanhas_da_loja'),
         ]);
     }
 
@@ -1195,6 +1201,7 @@ class ContactController extends Controller
                 ->where('business_id', $business_id)
                 ->whereIn('contact_id', $contactIds)
                 ->where('type', 'sell')
+                ->whereRaw(LojasDaPessoa::sql())
                 ->select('id', 'contact_id', 'invoice_no', DB::raw('ROW_NUMBER() OVER (PARTITION BY contact_id ORDER BY transaction_date DESC, id DESC) AS rn'));
             $lastOsMap = DB::query()->fromSub($ranked, 'ult')
                 ->where('rn', 1)
@@ -1205,7 +1212,7 @@ class ContactController extends Controller
         // Venda recebida em parte na tela do Financeiro: o que entrou lá sai do "em aberto" (UC-SH-21).
         $jaRecebido = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiroPorContato((int) $business_id,
             Transaction::query()->where('transactions.business_id', $business_id)->whereIn('transactions.contact_id', $contactIds)
-                ->where('transactions.type', 'sell')->where('transactions.payment_status', 'partial')->whereRaw(Transaction::sqlSemBonificacao()), true);
+                ->whereRaw(LojasDaPessoa::sql())->where('transactions.type', 'sell')->where('transactions.payment_status', 'partial')->whereRaw(Transaction::sqlSemBonificacao()), true);
 
         $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $jaRecebido, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasConsent, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
             $row = $stats->get($contact->id);
@@ -1215,8 +1222,11 @@ class ContactController extends Controller
             $valorAberto = $row ? round((float) $row->valor_aberto - ($jaRecebido[(int) $contact->id] ?? 0.0), 2) : 0.0;
             // Coluna calculada na consulta (SUM … AS valor_total), lida pelo getAttribute.
             $valorTotal = $row ? (float) $row->getAttribute('valor_total') : 0.0;
-            $lastOsAt = $row ? $row->last_os_at : null;
-            $lastPurchaseAt = $row ? $row->last_purchase_at : null;
+            // UC-VLOJ-802: com o fuso da empresa (o da requisição). Sem ele o navegador lia a hora como a da máquina, e a
+            // compra de 2 minutos aparecia "há 3h" em computador com outro fuso.
+            $comFuso = fn (?string $data) => $data === null ? null : \Illuminate\Support\Carbon::parse($data)->toIso8601String();
+            $lastOsAt = $comFuso($row?->last_os_at);
+            $lastPurchaseAt = $comFuso($row?->last_purchase_at);
             $status = $atrasadas > 0 ? 'late' : ($abertas > 0 ? 'active' : 'idle');
 
             // Wave G — saldo devedor convenção CRM (positivo = cliente nos deve).
@@ -2535,6 +2545,7 @@ class ContactController extends Controller
                         ],
                         'history' => Transaction::where('transactions.business_id', $business_id)
                             ->where('transactions.contact_id', $contact->id)
+                            ->whereRaw(LojasDaPessoa::sql())
                             ->where(function ($q) {
                                 $q->where('transactions.rp_earned', '>', 0)
                                   ->orWhere('transactions.rp_redeemed', '>', 0);
@@ -2558,6 +2569,7 @@ class ContactController extends Controller
                 // Multi-tenant Tier 0 (ADR 0093): business_id + contact_id scope obrigatório.
                 'subscriptions' => Inertia::defer(fn () => Transaction::where('transactions.business_id', $business_id)
                     ->where('transactions.contact_id', $contact->id)
+                    ->whereRaw(LojasDaPessoa::sql())
                     ->where('transactions.is_recurring', 1)
                     ->whereNull('transactions.recur_parent_id')
                     ->leftJoin('business_locations as bl_sub', 'transactions.location_id', '=', 'bl_sub.id')
@@ -3940,8 +3952,10 @@ class ContactController extends Controller
             ->leftjoin('transaction_payments as parent_payment', 'transaction_payments.parent_id', '=', 'parent_payment.id')
             ->where('transaction_payments.business_id', $business_id)
             ->whereNull('transaction_payments.parent_id')
-            ->with(['child_payments', 'child_payments.transaction'])
+            ->with(['child_payments' => fn ($q) => \App\Services\Acesso\LojasPermitidas::de() === null ? $q
+                : $q->whereHas('transaction', \App\Services\Acesso\LojasPermitidas::limite()), 'child_payments.transaction'])
             ->where('transaction_payments.payment_for', $contact_id)
+            ->tap(\App\Services\Acesso\LojasPermitidas::limite('t.location_id'))
                 ->select(
                     'transaction_payments.id',
                     'transaction_payments.amount',

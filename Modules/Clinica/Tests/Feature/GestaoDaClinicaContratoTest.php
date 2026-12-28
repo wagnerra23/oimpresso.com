@@ -81,6 +81,10 @@ it('UC-CLIGES-02 · a agenda respeita expediente, férias, feriado nacional e fe
     foreach ([['2027-03-09', '12:30'], ['2027-03-09', '11:30'], ['2027-03-13', '09:00'], ['2027-04-06', '09:00'], ['2027-04-21', '09:00'], ['2027-03-26', '09:00']] as [$d, $h]) {
         ($this->acao)('consultas', ['paciente_id' => $p, 'dia' => $d, 'hora' => $h, 'profissional_user_id' => $this->rt->id])->assertSessionHasErrors('hora');
     }
+    // A recusa diz quando a pessoa atende, para quem marca não ter de adivinhar.
+    $recusa = fn (string $d, string $h) => ($this->acao)('consultas', ['paciente_id' => $p, 'dia' => $d, 'hora' => $h, 'profissional_user_id' => $this->rt->id]);
+    $recusa('2027-03-09', '12:30')->assertSessionHasErrors(['hora' => 'Este horário está fora do expediente dessa pessoa. Neste dia ela atende das 08:00 às 12:00 e das 14:00 às 18:00.']);
+    $recusa('2027-03-13', '09:00')->assertSessionHasErrors(['hora' => 'Este horário está fora do expediente dessa pessoa. Ela não atende neste dia da semana.']);
     ($this->acao)('consultas', ['paciente_id' => $p, 'dia' => '2027-03-09', 'hora' => '11:10', 'profissional_user_id' => $this->rt->id])->assertSessionHasNoErrors();
     expect(Consulta::query()->where('business_id', $this->biz)->count())->toBe(1);
 });
@@ -180,6 +184,14 @@ it('UC-CLIGES-09 · repasse sai do que foi recebido, consulta por consulta, e s�
     ($this->acao)('repasses/pagar', $pagar)->assertSessionHasErrors();
     $csv = $this->get('/clinica/gestao/repasses.csv?de=2027-03-01&ate=2027-03-31')->assertOk()->streamedContent();
     expect($csv)->toContain('80,00')->toContain('pago');
+});
+
+it('UC-CLIGES-09 · repasse sem a conta a receber avisa que a consulta particular não entra', function () {
+    ($this->ligar)('repasse');
+    $ajuda = fn () => collect(($this->props)('/clinica/gestao/dinheiro')['blocos'])->firstWhere('id', 'repasses')['ajuda'] ?? null;
+    expect($ajuda())->toContain('Consulta atendida vira conta a receber');
+    ($this->ligar)('financeiro');
+    expect($ajuda())->toBeNull();
 });
 
 it('UC-CLIGES-10 · convênio: autorização, guia, lote TISS, glosa, recurso e conciliação até o caixa', function () {

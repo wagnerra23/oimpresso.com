@@ -54,7 +54,7 @@ export function Paginacao({ info, irPara }: { info: PaginacaoInfo; irPara: (pagi
   return (
     <Inline data-contract="paginacao" justify="end" gap={2}>
       <nav aria-label="Paginação" className="inline-flex items-center gap-2">
-        <div className="inline-flex items-center gap-1">
+        <div className="inline-flex items-center gap-1 print:hidden">
           {extremo('esquerda', 'Anterior', info.atual <= 1, info.atual - 1)}
           {paginasVisiveis(info.atual, info.ultima).map((p, i) =>
             p === '…' ? (

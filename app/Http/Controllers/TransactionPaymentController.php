@@ -405,6 +405,10 @@ class TransactionPaymentController extends Controller
             if ($recusa !== null) {
                 throw new PagamentoNaoAceito($recusa);
             }
+            $recusa = app(\App\Services\Sells\ExclusaoDoRecebimento::class)->recusaAoEditar((int) $business_id, $payment, (float) $inputs['amount'], (string) $inputs['method']);
+            if ($recusa !== null) { // UC-VLOJ-811
+                throw new PagamentoNaoAceito($recusa);
+            }
             $antigo = (int) round(((float) $payment->amount) * 100);
             $this->conferirValor($inputs['amount'], $payment->is_return
                 ? PHP_INT_MAX
@@ -1106,7 +1110,8 @@ class TransactionPaymentController extends Controller
             ->join('transactions as t', 'transaction_payments.transaction_id', '=', 't.id')
             ->leftJoin('contacts as c', 't.contact_id', '=', 'c.id')
             ->where('t.business_id', $businessId)
-            ->where('transaction_payments.business_id', $businessId);
+            ->where('transaction_payments.business_id', $businessId)
+            ->tap(\App\Services\Acesso\LojasPermitidas::limite('t.location_id'));
 
         if ($filtros['tipo'] === 'recebido') {
             $base->whereIn('t.type', ['sell', 'sell_return', 'opening_balance']);
@@ -1151,6 +1156,7 @@ class TransactionPaymentController extends Controller
                 $recebido30d = (float) TransactionPayment::query()
                     ->join('transactions as t', 'transaction_payments.transaction_id', '=', 't.id')
                     ->where('t.business_id', $businessId)
+                    ->tap(\App\Services\Acesso\LojasPermitidas::limite('t.location_id'))
                     ->whereIn('t.type', ['sell', 'sell_return', 'opening_balance'])
                     ->where('transaction_payments.paid_on', '>=', $sinceMs)
                     ->sum('transaction_payments.amount');
@@ -1158,11 +1164,13 @@ class TransactionPaymentController extends Controller
                 $pago30d = (float) TransactionPayment::query()
                     ->join('transactions as t', 'transaction_payments.transaction_id', '=', 't.id')
                     ->where('t.business_id', $businessId)
+                    ->tap(\App\Services\Acesso\LojasPermitidas::limite('t.location_id'))
                     ->whereIn('t.type', ['purchase', 'purchase_return', 'expense', 'expense_refund'])
                     ->where('transaction_payments.paid_on', '>=', $sinceMs)
                     ->sum('transaction_payments.amount');
 
                 $pendentesCount = Transaction::where('business_id', $businessId)
+                    ->tap(\App\Services\Acesso\LojasPermitidas::limite())
                     ->whereIn('payment_status', ['due', 'partial'])
                     ->count();
 

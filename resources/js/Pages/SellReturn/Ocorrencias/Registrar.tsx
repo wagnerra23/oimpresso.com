@@ -636,6 +636,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     opcoesDestino.unshift({ valor: localDaVenda, rotulo: `${venda.local ?? 'Local da venda'} (local da venda)` });
   }
   const nomeDestino = (valor: string) => opcoesDestino.find((o) => o.valor === valor)?.rotulo ?? '—';
+  // UC-VLOJ-808: o laudo "Avariado" leva para Perdas qualquer que seja o depósito; a conferência diz o que vai acontecer.
+  const vaiPara = (x: (typeof aDevolver)[number]) => (inspecionando && laudos[x.l.sell_line_id]?.condicao === 'avariado' ? PERDA : x.f.destino);
   const unidadesARefazer = aRefazer.reduce((s, x) => s + (x.q || 0), 0);
 
   return (
@@ -998,7 +1000,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                 valido && (
                   <AvisoConferencia tom="success" icone={<CircleCheck />} titulo={receberEfetivo ? 'Pronta para concluir.' : 'Pronta para confirmar.'}>
                     {[
-                      ...aDevolver.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → ${nomeDestino(x.f.destino)}`),
+                      ...aDevolver.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → ${nomeDestino(vaiPara(x))}`),
                       ...aRefazer.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → OS de retrabalho`),
                       ...aAbater.map((x) => `${fmtQtd(x.p)}% de abatimento em ${x.l.produto}`),
                     ].join('; ')}
@@ -1031,7 +1033,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                   {barradoPeloPrazo ? 'Só o administrador da empresa conclui.' : 'Você é administrador: pode concluir assim mesmo.'}
                 </AvisoConferencia>
               )}
-              {aDevolver.some((x) => x.f.destino === PERDA) && (
+              {aDevolver.some((x) => vaiPara(x) === PERDA) && (
                 <AvisoConferencia tom="info" icone={<Info />} titulo="Item vai para Perdas.">
                   Entra no estoque e sai num ajuste de perda: o estoque vendável não muda e a perda fica registrada.
                 </AvisoConferencia>

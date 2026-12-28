@@ -42,7 +42,7 @@ class RascunhosController extends Controller
         $biz = $this->entrar($request, 'fiscal.nfe.view');
 
         return Inertia::render('Fiscal/Rascunhos', [
-            'rascunhos' => NfeRascunho::where('business_id', $biz)->where('situacao', NfeRascunho::RASCUNHO)->orderBy('id')->limit(300)->get()
+            'rascunhos' => NfeRascunho::where('business_id', $biz)->where('situacao', NfeRascunho::RASCUNHO)->tap(\App\Services\Acesso\LojasPermitidas::limite('nfe_rascunhos.location_id'))->orderBy('id')->limit(300)->get()
                 ->filter(fn (NfeRascunho $r) => $this->rascunhos->notaValendo($r) === null)
                 ->map(fn (NfeRascunho $r) => ['id' => $r->id, 'titulo' => $r->titulo, 'tipo' => $r->tipo, 'cfop' => $r->cfop, 'valor' => (float) $r->valor, 'pendencias' => (array) $r->pendencias,
                     'criado_em' => substr((string) $r->getAttribute('created_at'), 0, 10)])->values(),

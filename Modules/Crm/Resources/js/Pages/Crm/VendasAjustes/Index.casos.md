@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável
 por_que: aqui se decide quem vê negócio de quem e quem aprova desconto. Pessoa de outra empresa ou função ligada sem querer muda o trabalho de todos.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 last_run_nota: "2026-12-24: o trio nasce com a tela. Casos de servidor verdes em MySQL local; a tela desenhada com o que o servidor manda passa em tests/js/crm-vendas-telas.test.tsx."
 related_us: [US-CRM-099, US-CRM-101, US-CRM-102, US-CRM-103, US-CRM-106, US-CRM-108, US-CRM-109, US-CRM-111]
 ---
@@ -165,6 +165,18 @@ Perguntas e roteiro por ramo chegam ao negócio certo, e a resposta fica guardad
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` — `UC-VDAJU-06 · perguntas e roteiro por ramo chegam ao negócio certo, e a resposta fica guardada pela pergunta`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDAJU-07 · Empresa sem o CRM no pacote não abre Vendas pelo endereço, com a regra ligada · `must`
+
+**Dado** uma empresa cujo pacote não tem o CRM, **quando** alguém abre `/crm/funil`, `/crm/vendas`, `/crm/implantacoes` ou os ajustes pelo endereço,
+**então** as telas abrem como sempre enquanto a regra "Módulo fora do plano não abre pelo endereço" estiver desligada (ela nasce desligada e só a
+plataforma muda, em Superadmin › Clientes); ligada, a pessoa volta ao início com o aviso e nada é gravado; com o CRM no pacote, tudo abre.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDAJU-07 · sem o CRM no pacote, as telas de Vendas só deixam de abrir pelo endereço com a regra da plataforma ligada`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.
 
 ---
 

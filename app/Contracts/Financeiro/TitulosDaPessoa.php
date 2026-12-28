@@ -6,10 +6,13 @@ namespace App\Contracts\Financeiro;
 
 use App\User;
 
-/** Contas a receber e a pagar só da própria loja (US-FIN-102). Com a função desligada, ou com todas as lojas, não limita nada. */
+/** Contas a receber e a pagar só da própria loja (US-FIN-102) ou só de certos centros de custo (UC-SEGU-39). Sem nenhum dos dois, não limita nada. */
 interface TitulosDaPessoa
 {
-    /** A pessoa só enxerga parte das lojas: o que soma a empresa inteira não é dela. */
+    /** Centros de custo em uso na empresa. @return list<array{id: int, nome: string}> */
+    public function centros(int $businessId): array;
+
+    /** A pessoa só enxerga parte das lojas ou dos centros: o que soma a empresa inteira não é dela. */
     public function limitada(int $businessId, ?User $quem): bool;
 
     /**

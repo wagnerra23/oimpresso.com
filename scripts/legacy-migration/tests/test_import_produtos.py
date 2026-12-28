@@ -1,12 +1,25 @@
+import importlib.util
 import sys
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent))
 from falsos import PASTA, Banco, colunas_mysql, rodar  # noqa: E402
 
 BIZ = 98
 ARGS = ("--alias", "x", "--target-business", str(BIZ), "--target", "local", "--output-dir")
+
+
+def funcao(script, nome):
+    spec = importlib.util.spec_from_file_location("script_da_funcao", PASTA / script)
+    modulo = importlib.util.module_from_spec(spec)
+    leitor = types.ModuleType("lib.firebird_reader")
+    leitor.firebird_connect, leitor.sem_controles = None, None
+    with mock.patch.dict(sys.modules, {"lib.firebird_reader": leitor}), mock.patch.object(sys, "path", [str(PASTA), *sys.path]):
+        spec.loader.exec_module(modulo)
+    return getattr(modulo, nome)
 
 
 class ImportProdutos(unittest.TestCase):
@@ -54,6 +67,15 @@ class ImportProdutos(unittest.TestCase):
         antes = [self.oi.ver(f"SELECT COUNT(*) FROM {t}") for t in ("units", "products", "variations")]
         self.rodar("--incluir-inativos")
         self.assertEqual([self.oi.ver(f"SELECT COUNT(*) FROM {t}") for t in ("units", "products", "variations")], antes)
+
+    def test_codigo_que_so_muda_no_acento_e_outro_produto(self):
+        # O MySQL acha 'AÇO' quando se procura 'ACO'. Aqui a escolha entre os achados, letra por letra.
+        o_proprio = funcao("import-produtos.py", "o_proprio")
+        aco, acento = {"id": 1, "sku": "ACO"}, {"id": 2, "sku": "AÇO"}
+        self.assertEqual(o_proprio([aco, acento], "AÇO", {"ACO", "AÇO"}), acento)
+        self.assertIsNone(o_proprio([aco], "AÇO", {"ACO", "AÇO"}))
+        # Quem só trocou a grafia na tela do oimpresso continua sendo o mesmo produto.
+        self.assertEqual(o_proprio([{"id": 3, "sku": "lona"}], "LONA", {"LONA"}), {"id": 3, "sku": "lona"})
 
     def test_migrar_tudo_pede_os_inativos(self):
         fonte = (PASTA / "migrar-tudo.py").read_text(encoding="utf-8")

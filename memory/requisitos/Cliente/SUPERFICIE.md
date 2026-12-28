@@ -107,6 +107,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [AjustesDeVendas.php](../../../Modules/Crm/Services/Vendas/AjustesDeVendas.php)
 - [AssinaturaDoContrato.php](../../../Modules/Crm/Services/Vendas/AssinaturaDoContrato.php)
 - [AtencaoDeVendas.php](../../../Modules/Crm/Services/Vendas/AtencaoDeVendas.php)
+- [ComoChamar.php](../../../Modules/Crm/Services/Vendas/ComoChamar.php)
 - [ContatoNovo.php](../../../Modules/Crm/Services/Vendas/ContatoNovo.php)
 - [DiasUteis.php](../../../Modules/Crm/Services/Vendas/DiasUteis.php)
 - [EmpresaOperadora.php](../../../Modules/Crm/Services/Vendas/EmpresaOperadora.php)

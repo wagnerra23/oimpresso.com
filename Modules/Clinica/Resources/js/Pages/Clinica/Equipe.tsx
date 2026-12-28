@@ -18,13 +18,14 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { chamar, mensagemDeErro } from './_components/api';
 import { Escolha } from './_components/Escolha';
+import { UFS } from './_components/ufs';
 
 interface Opcao { chave: string; rotulo: string }
 interface Membro { id: number; nome: string; nivel: string | null; profissao: string | null; supervisor_user_id: number | null }
 interface Props { membros: Membro[]; niveis: Opcao[]; profissoes: Opcao[]; pessoas: Opcao[]; seguranca?: string | null }
 
 const NOVA = 'nova';
-const VAZIO = { user_id: '', nome: '', email: '', usuario: '', senha: '', nivel: 'profissional', profissao: '', numero: '', uf_conselho: 'SC', supervisor_user_id: '' };
+const VAZIO = { user_id: '', nome: '', email: '', usuario: '', senha: '', nivel: 'profissional', profissao: '', numero: '', uf_conselho: '', supervisor_user_id: '' };
 const ROTULOS = { nome: 'Nome', email: 'E-mail', usuario: 'Usuário', senha: 'Senha inicial' } as const;
 
 export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes, pessoas: disponiveis, seguranca }: Props) {
@@ -94,6 +95,10 @@ export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes, p
               <div>
                 <Label variant="shadcn" className="text-base" htmlFor="eq-num">Número no conselho</Label>
                 <Input variant="shadcn" id="eq-num" className="h-11 min-h-11 text-base md:text-base" value={f.numero} onChange={(e) => set('numero', e.target.value)} />
+              </div>
+              <div>
+                <Label variant="shadcn" className="text-base" htmlFor="eq-ufc">Estado do conselho</Label>
+                <Escolha id="eq-ufc" valor={f.uf_conselho} vazio="Escolha o estado" opcoes={UFS} aoMudar={(v) => set('uf_conselho', v)} />
               </div>
             </>
           )}

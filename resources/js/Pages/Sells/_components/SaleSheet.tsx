@@ -66,6 +66,7 @@ import SaleLinkifier from './SaleLinkifier';
 // US-SELL-COWORK-R4-DISTRIBUICAO — Onda 4 KB-9.75:
 // transcript A4 print · presentation fullscreen · WhatsApp message preview.
 import SaleTranscriptPDF from './SaleTranscriptPDF';
+import type { EmpresaNoPapel } from './papel-da-venda';
 import SalePresentationMode from './SalePresentationMode';
 import SaleMessagePreview from './SaleMessagePreview';
 // F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + ADR 0170).
@@ -124,6 +125,9 @@ interface SaleDetail {
   additional_notes: string | null;
   customer: Customer | null;
   location: { id: number; name: string } | null;
+  /** Empresa e vendedor no alto do "Resumo" impresso (UC-VSHOW-43). */
+  empresa_no_papel?: EmpresaNoPapel;
+  vendedor?: string | null;
   lines: Line[];
   payments: Payment[];
   /** Os que a pessoa pode excluir: o do banco, o do extrato, o da folha e o troco ficam de fora. */
@@ -1047,20 +1051,24 @@ export default function SaleSheet({
                   customer_name: data.customer?.name ?? null,
                   customer_secondary: data.customer?.secondary ?? null,
                   customer_doc: null,
-                  seller_name: null,
+                  seller_name: data.vendedor ?? null,
+                  business_name: data.empresa_no_papel?.nome,
+                  business_cnpj: data.empresa_no_papel?.cnpj,
+                  frete: data.shipping_charges,
                   lines: data.lines.map((l) => ({
                     id: l.id,
-                    product_name: l.product_name,
+                    product_name: l.variacao ? `${l.product_name ?? ''} · ${l.variacao}` : l.product_name,
                     product_sku: l.product_sku,
                     quantity: l.quantity,
                     unit_price: l.unit_price,
-                    subtotal: l.subtotal,
+                    subtotal: l.quantity * l.unit_price,
                   })),
                   payments: data.payments.map((p) => ({
                     id: p.id,
                     amount: p.amount,
                     method: p.method,
                     paid_on: p.paid_on,
+                    troco: p.troco,
                   })),
                   additional_notes: data.additional_notes,
                 }}

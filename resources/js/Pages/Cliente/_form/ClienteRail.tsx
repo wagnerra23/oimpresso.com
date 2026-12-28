@@ -1,5 +1,6 @@
 import { Building2, CheckCircle2, Circle, FileCheck2, Sparkles, User2 } from "lucide-react"
 
+import { estaEscondido } from "@/Lib/campo-escondido"
 import { formatCpfCnpj, unmaskDigits } from "@/Lib/format-br"
 import type { ClienteFormShared } from "./cliente-form-types"
 
@@ -72,7 +73,7 @@ export function ClienteRail<T extends ClienteFormShared>({
           {docDigits.length > 0 && (
             <div className="flex justify-between gap-2">
               <dt className="text-muted-foreground">{isJuridica ? "CNPJ" : "CPF"}</dt>
-              <dd className="font-mono text-foreground">{formatCpfCnpj(data.cpf_cnpj)}</dd>
+              <dd className="font-mono text-foreground">{estaEscondido(data.cpf_cnpj) ? data.cpf_cnpj : formatCpfCnpj(data.cpf_cnpj)}</dd>
             </div>
           )}
           {!!data.email?.trim() && (

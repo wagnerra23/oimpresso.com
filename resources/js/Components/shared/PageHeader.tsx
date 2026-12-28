@@ -1,6 +1,8 @@
 import * as React from 'react';
 import { Icon } from '@/Components/Icon';
 import PageHeaderModuleNav from '@/Components/shared/PageHeaderModuleNav';
+import { useNomeNoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
+import { NomeDaTela } from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { cn } from '@/Lib/utils';
 
 /**
@@ -48,6 +50,7 @@ interface Props {
 }
 
 export default function PageHeader({ title, description, icon, action, moduleNav, className }: Props) {
+  const doMenu = useNomeNoMenu(); // menu por ramo (ADR 0511): o nome da aba, sem o ícone, que já está no menu
   return (
     <div
       data-slot="page-header"
@@ -57,7 +60,7 @@ export default function PageHeader({ title, description, icon, action, moduleNav
       )}
     >
       <div className="flex items-start gap-3 min-w-0">
-        {icon && (
+        {icon && !doMenu && (
           <div
             aria-hidden
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
@@ -69,7 +72,7 @@ export default function PageHeader({ title, description, icon, action, moduleNav
           <div className="flex items-center gap-2 min-w-0">
             {/* ADR 0110 §Tipografia canon: h1 = text-2xl font-semibold tracking-tight (mobile escala pra text-xl). */}
             <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-foreground leading-tight truncate">
-              {title}
+              {doMenu ? <NomeDaTela {...doMenu} /> : title}
             </h1>
             {moduleNav && <PageHeaderModuleNav />}
           </div>

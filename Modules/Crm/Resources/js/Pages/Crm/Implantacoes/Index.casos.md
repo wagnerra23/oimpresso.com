@@ -5,10 +5,12 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável
 por_que: atraso contado contra a equipe quando a espera é do cliente esconde onde está o problema.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 last_run_nota: "2026-12-24: o trio nasce com a tela. Casos de servidor verdes em MySQL local; a tela desenhada com o que o servidor manda passa em tests/js/crm-vendas-telas.test.tsx."
 related_us: [US-CRM-109]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): mudou hora em dia futuro recusada e sobra só com o custo da hora cadastrado (UC-VDIMP-19). Os testes da área (Vendas, em MySQL local, e crm-vendas-telas.test.tsx) foram reexecutados e passam; os outros casos não mudam de texto. -->
 
 # Casos de Uso & Aceite — Crm · Implantações (`/crm/implantacoes`)
 
