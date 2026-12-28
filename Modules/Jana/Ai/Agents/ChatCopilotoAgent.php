@@ -4,6 +4,7 @@ namespace Modules\Jana\Ai\Agents;
 
 use App\Contracts\Motor\ConversaDoMotor;
 use App\Contracts\Motor\OrcamentoNaConversa;
+use App\Support\Privacy\PiiRedactor;
 use App\User;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Contracts\Agent;
@@ -747,6 +748,12 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
 
         $limite = $summary !== null ? 8 : 20;
 
+        // L1 auditoria Jana (P5.1, LGPD): a mensagem fica crua em jana_mensagens para o
+        // próprio usuário ver, mas o que vai ao provedor externo passa pelo mesmo redactor
+        // do turno atual (LaravelAiSdkDriver::mascararDocumentos). Sem isto, um CPF dito no
+        // turno N saía mascarado no turno N e em claro nos 20 turnos seguintes.
+        $redactor = app(PiiRedactor::class);
+
         $msgs = $this->conversa
             ->mensagens()
             ->whereIn('role', ['user', 'assistant'])
@@ -756,13 +763,14 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             ->get()
             ->reverse()
             ->values()
-            ->map(fn ($m) => new Message($m->role, $m->motor['para_ia'] ?? $m->content))
+            ->map(fn ($m) => new Message($m->role, $redactor->redact((string) ($m->motor['para_ia'] ?? $m->content))))
             ->all();
 
-        // Injeta summary como system message no início (se existir)
+        // Resumo dos turnos antigos no início (se existir). O laravel/ai só aceita user, assistant e
+        // tool_result: 'system' lança InvalidArgumentException e a conversa inteira ficaria sem resposta.
         if ($summary !== null) {
-            array_unshift($msgs, new Message('system',
-                "Resumo do histórico anterior desta conversa (turnos antigos comprimidos):\n\n{$summary}"
+            array_unshift($msgs, new Message('user',
+                "Resumo do histórico anterior desta conversa (turnos antigos comprimidos):\n\n" . $redactor->redact((string) $summary)
             ));
         }
 
