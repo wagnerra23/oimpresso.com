@@ -95,7 +95,7 @@ it('US-WA-302 · a Caixa avisa a tela se o usuário pode atribuir', function (ar
     'com a permissão' => [['whatsapp.access', 'whatsapp.send', 'whatsapp.assign'], true],
 ]);
 
-it('US-WA-041 · métricas exigem whatsapp.metricas.view', function () {
+it('UC-AMET-04 · métricas exigem whatsapp.metricas.view', function () {
     ($this->entrar)(['whatsapp.access']);
     $this->get('/atendimento/metricas')->assertStatus(403);
 
