@@ -35,12 +35,14 @@
       "id": "alerta-destino",
       "copy": [
         "O arquivo contém os dados de todos os negócios",
-        "Backup no mesmo servidor não é backup"
+        "Backup no mesmo servidor não é backup",
+        "O último backup pedido falhou"
       ],
       "estados": [
         "local",
         "remoto",
-        "agendado-parado"
+        "agendado-parado",
+        "pedido-falhou"
       ]
     },
     {

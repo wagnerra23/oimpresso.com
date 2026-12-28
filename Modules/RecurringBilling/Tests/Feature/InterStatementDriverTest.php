@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Modules\RecurringBilling\Dto\StatementLineDto;
 use Modules\RecurringBilling\Services\Banking\Drivers\InterStatementDriver;
 use Modules\RecurringBilling\Services\Banking\InterBankingClient;
+use Modules\RecurringBilling\Tests\Support\CertInterDeTeste;
 
 uses(Tests\TestCase::class);
 
@@ -21,8 +22,8 @@ function interStmtConfig(): array
     return [
         'client_id'           => 'cid',
         'client_secret'       => 'csec',
-        'certificado_crt_b64' => base64_encode("-----BEGIN CERTIFICATE-----\nfake\n-----END CERTIFICATE-----\n"),
-        'certificado_key_b64' => base64_encode("-----BEGIN PRIVATE KEY-----\nfake\n-----END PRIVATE KEY-----\n"),
+        'certificado_crt_b64' => base64_encode(CertInterDeTeste::crt()),
+        'certificado_key_b64' => base64_encode(CertInterDeTeste::key()),
         'conta_corrente'      => '12345678',
     ];
 }
@@ -32,12 +33,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    foreach (glob(sys_get_temp_dir().'/inter_crt_*.pem') as $f) {
-        @unlink($f);
-    }
-    foreach (glob(sys_get_temp_dir().'/inter_key_*.pem') as $f) {
-        @unlink($f);
-    }
+    CertInterDeTeste::apaga();
 });
 
 it('parsa transação PIX recebida (crédito)', function () {

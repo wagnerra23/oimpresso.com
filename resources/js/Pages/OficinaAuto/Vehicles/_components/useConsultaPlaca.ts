@@ -71,8 +71,6 @@ export function useConsultaPlaca(setDados: (fn: Atualizador) => void) {
         setDados((anterior) => ({
           ...anterior,
           ...updates,
-          // Marca/modelo não têm coluna V0 — registra em notes só se estiver vazio.
-          notes: anterior.notes || label || anterior.notes,
         }));
 
         setRetorno({

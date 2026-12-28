@@ -264,7 +264,7 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
           {step === 2 && (
             <div className="vd-emit-step2">
               <p className="vd-emit-hint">
-                <FileText size={13} /> RPS (Recibo Provisório de Serviço) — enviado à Prefeitura:
+                <FileText size={13} /> Rascunho do RPS só para conferir serviço e valor. O que vai para a prefeitura é montado na emissão.
               </p>
               <pre className="vd-emit-xml">{xml}</pre>
             </div>

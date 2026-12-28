@@ -25,7 +25,8 @@ use Modules\KB\Services\KbEdgeAutoDeriver;
  * **Multi-tenant Tier 0 (ADR 0093):** $businessId no constructor — NUNCA session().
  *
  * Pseudocódigo:
- *   foreach McpMemoryDocument do business, updated_at > last_bridge_at:
+ *   foreach McpMemoryDocument do business (+ globais, só na empresa da plataforma),
+ *   updated_at > last_bridge_at:
  *     - firstOrNew em kb_nodes WHERE source_doc_id = doc.id
  *     - fill com type/slug/title/excerpt/tags do doc
  *     - is_editable=false, body_blocks=NULL  ← INVARIANT
@@ -94,8 +95,16 @@ class KbBridgeFromMcpJob implements ShouldQueue
                 ->withTrashed() // bridge captura deleted (status='deleted') também
                 ->whereIn('type', $this->bridgeableTypes())
                 ->where(function ($q) {
-                    $q->where('business_id', $this->businessId)
-                      ->orWhereNull('business_id'); // docs globais (ADR canon vê do biz)
+                    $q->where('business_id', $this->businessId);
+
+                    // Doc global (business_id NULL = ADR, session, spec, runbook internos da
+                    // plataforma) só entra no KB da empresa da plataforma. Antes entrava em
+                    // TODA empresa do job — o agendador roda [1, 4] e o canon interno virava
+                    // kb_nodes do cliente piloto, legível em /kb e na IA (auditoria KB
+                    // 2026-12-22, lote 0). Empresa cliente recebe só o próprio business_id.
+                    if ($this->recebeDocsGlobais()) {
+                        $q->orWhereNull('business_id');
+                    }
                 });
 
             if ($lastBridgeAt !== null) {
@@ -178,7 +187,8 @@ class KbBridgeFromMcpJob implements ShouldQueue
     {
         // Resolução determinística do business_id no node:
         //  - se doc.business_id != null, usa esse
-        //  - senão, usa o business do job (docs globais nascem em cada biz)
+        //  - senão, usa o business do job — que, pelo filtro do handle(), só é
+        //    a empresa da plataforma (recebeDocsGlobais()).
         $bizForNode = $doc->business_id ?? $this->businessId;
 
         // SUPERADMIN: job em fila bridge MCP→KB roda sem sessão — business_id ($bizForNode) explícito na chave
@@ -207,6 +217,18 @@ class KbBridgeFromMcpJob implements ShouldQueue
         $node->save(); // KbNodeObserver enforce invariant
 
         return $node;
+    }
+
+    /**
+     * Só a empresa da plataforma recebe os documentos globais (business_id NULL).
+     *
+     * O id vem de `kb.bridge.platform_business_id` (default 1, env
+     * KB_PLATFORM_BUSINESS_ID). Os nós globais que já foram copiados para outras
+     * empresas NÃO são apagados aqui: a limpeza é decisão do [W] (B1 da auditoria).
+     */
+    private function recebeDocsGlobais(): bool
+    {
+        return $this->businessId === (int) config('kb.bridge.platform_business_id', 1);
     }
 
     /**

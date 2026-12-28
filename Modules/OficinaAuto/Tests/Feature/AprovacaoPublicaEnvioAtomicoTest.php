@@ -126,6 +126,7 @@ it('enviar aprovação sem cliente na OS não diz "enviado" ao operador', functi
     $user = $this->usuarioComPermissoes(['oficinaauto.service_order.update']);
     session(['user.business_id' => $this->biz]);
     $os = ($this->os)($this->biz, null, 'aberta');
+    \Modules\OficinaAuto\Entities\ServiceOrderItem::withoutGlobalScopes()->create(['business_id' => $this->biz, 'service_order_id' => $os->id, 'tipo' => 'mao_obra', 'descricao' => 'Revisão', 'quantidade' => 1, 'valor_unitario' => 100]);
 
     $this->actingAs($user)
         ->post("/oficina-auto/ordens-servico/{$os->id}/enviar-aprovacao")

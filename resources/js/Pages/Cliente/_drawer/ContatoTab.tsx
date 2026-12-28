@@ -44,7 +44,11 @@ export interface ContactInfo {
   canal?: 'whatsapp' | 'email' | 'telefone' | 'presencial' | null;
   // US-RB-059 — por onde a cobrança (boleto, Pix, lembretes) chega. null = os dois.
   canal_cobranca?: 'whatsapp' | 'email' | 'ambos' | null;
+  // UC-CRMCAM-12 — o que o cliente aceita receber de campanha, lembrete e aviso. null = tudo.
+  recebe?: RecebeValue | null;
 }
+
+type RecebeValue = 'tudo' | 'sem_whatsapp' | 'sem_email' | 'nada';
 
 export interface ContatoTabProps {
   contact: ContactInfo;
@@ -72,6 +76,14 @@ const CANAIS_COBRANCA: Array<{ value: CanalCobrancaValue; label: string }> = [
   { value: 'email', label: 'Só e-mail' },
 ];
 
+// UC-CRMCAM-12 — quem lê: campanha, lembrete e aviso (`contacts.whatsapp_consent` e `email_consent`).
+const RECEBE: Array<{ value: RecebeValue; label: string }> = [
+  { value: 'tudo', label: 'Pode receber' },
+  { value: 'sem_whatsapp', label: 'Não quer WhatsApp nem SMS' },
+  { value: 'sem_email', label: 'Não quer e-mail' },
+  { value: 'nada', label: 'Não quer receber nada' },
+];
+
 function getCsrfToken(): string {
   return (
     (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? ''
@@ -96,6 +108,7 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
   const [site, setSite] = useState<string>(contact.site ?? '');
   const [canal, setCanal] = useState<CanalValue | ''>((contact.canal as CanalValue) ?? '');
   const [canalCobranca, setCanalCobranca] = useState<CanalCobrancaValue>(contact.canal_cobranca ?? 'ambos');
+  const [recebe, setRecebe] = useState<RecebeValue>(contact.recebe ?? 'tudo');
 
   const [savingField, setSavingField] = useState<string | null>(null);
   const [savedField, setSavedField] = useState<string | null>(null);
@@ -123,6 +136,7 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
     setSite(contact.site ?? '');
     setCanal((contact.canal as CanalValue) ?? '');
     setCanalCobranca(contact.canal_cobranca ?? 'ambos');
+    setRecebe(contact.recebe ?? 'tudo');
     setErrorField(null);
     setSavedField(null);
     setTocados(new Set());
@@ -157,6 +171,7 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
     else if (field === 'site') setSite((prev as string) ?? '');
     else if (field === 'canal') setCanal((prev as CanalValue | '') ?? '');
     else if (field === 'canal_cobranca') setCanalCobranca((prev as CanalCobrancaValue) ?? 'ambos');
+    else if (field === 'recebe') setRecebe((prev as RecebeValue) ?? 'tudo');
   }, []);
 
   const performSave = useCallback(
@@ -255,6 +270,16 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
       performSave('canal_cobranca', v, prev);
     },
     [canalCobranca, performSave]
+  );
+
+  const handleRecebeChange = useCallback(
+    (v: RecebeValue) => {
+      const prev = recebe;
+      if (prev === v) return;
+      setRecebe(v);
+      performSave('recebe', v, prev);
+    },
+    [recebe, performSave]
   );
 
   const emailErrorVisivel = tocados.has('email') ? emailError : null;
@@ -405,6 +430,31 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
             saving={savingField === 'canal_cobranca'}
             saved={savedField === 'canal_cobranca'}
             backendError={errorField?.field === 'canal_cobranca' ? errorField.message : null}
+          />
+        </div>
+
+        {/* UC-CRMCAM-12 — o pedido de não receber é gravado aqui e vale para campanha, lembrete e aviso */}
+        <div>
+          <Label variant="shadcn" htmlFor="ct-recebe" className={rotulo}>
+            Campanhas e avisos
+          </Label>
+          <Select value={recebe} onValueChange={(v) => handleRecebeChange(v as RecebeValue)} disabled={disabled}>
+            <SelectTrigger id="ct-recebe" variant="cowork" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {RECEBE.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FieldStatus
+            hint="se o cliente pediu para não receber, marque aqui"
+            saving={savingField === 'recebe'}
+            saved={savedField === 'recebe'}
+            backendError={errorField?.field === 'recebe' ? errorField.message : null}
           />
         </div>
 

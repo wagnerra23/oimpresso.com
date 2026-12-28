@@ -1,4 +1,4 @@
-// Relatório de comissão por vendedor (resumo) · charter/casos ao lado.
+// Relatório de comissão por vendedor (resumo e as quatro listas) · charter/casos ao lado.
 // Não calcula valor: mostra o JSON de /reports/sales-representative-total-{sell,expense,commission},
 // com os parâmetros do report.js (vendedor, location_id, start_date, end_date).
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -13,7 +13,10 @@ import { Skeleton } from '@/Components/ui/skeleton';
 // Mesmo rótulo de filtro e mesma barra de período (Dia/Semana/Mês + De/Até) da família Relatórios.
 import { CampoFiltro } from '../../Relatorios/_shared/CampoFiltro';
 import { PeriodoRelatorio } from '../../Relatorios/_shared/PeriodoRelatorio';
+import { RelatoriosAcoes } from '../../Relatorios/_shared/RelatoriosAcoes';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
+import { ListasDoVendedor } from './_components/ListasDoVendedor';
+import { RegrasDaComissao, type Regras } from './_components/RegrasDaComissao';
 
 type Opcao = { id: number; nome: string };
 type Props = {
@@ -22,6 +25,9 @@ type Props = {
   periodo: { inicio: string; fim: string };
   base_comissao: 'invoice_value' | 'payment_received';
   moeda: { simbolo: string; casas: number };
+  /** Ausente = servidor antigo: o bloco de regras não aparece. */
+  regras?: Regras;
+  pode_mudar_regras?: boolean;
 };
 type Venda = { total_sell_exc_tax: number; total_sell_return_exc_tax: number; total_sell: number };
 type Comissao = {
@@ -58,7 +64,7 @@ function Filtro({ rotulo, todos, opcoes, valor, mudar }: { rotulo: string; todos
   );
 }
 
-function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, moeda }: Props) {
+function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, moeda, regras, pode_mudar_regras }: Props) {
   const [vendedor, setVendedor] = useState('');
   const [local, setLocal] = useState('');
   const [inicio, setInicio] = useState(periodo.inicio);
@@ -86,7 +92,7 @@ function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, 
         .then(d => vivo && setComissao(d)).catch(falhou);
     }
     return () => { vivo = false; };
-  }, [vendedor, local, inicio, fim, tentativa]);
+  }, [vendedor, local, inicio, fim, tentativa, regras]);
 
   const carregando = !erro && (venda === null || despesa === null || (vendedor !== '' && comissao === null));
 
@@ -110,10 +116,14 @@ function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, 
         <PageHeader title="Comissão por vendedor" subtitle="Vendas, devoluções, comissão e despesas do período" />
       </div>
       <Stack gap={4} className="px-6 pt-4">
-        <Inline data-contract="filtros" wrap gap={2}>
+        <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           <Filtro rotulo="Vendedor" todos="Todos os usuários" opcoes={vendedores} valor={vendedor} mudar={setVendedor} />
           <Filtro rotulo="Local" todos="Todos os locais" opcoes={locais} valor={local} mudar={setLocal} />
           <PeriodoRelatorio inicio={inicio} fim={fim} onChange={(i, f) => { setInicio(i); setFim(f); }} aceitaVazio />
+        </Inline>
+
+        <Inline justify="end">
+          <RelatoriosAcoes url="/reports/sales-representative-report" />
         </Inline>
 
         {erro && (
@@ -134,7 +144,7 @@ function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, 
           {vendedor ? (
             cartao('Comissão', comissao?.total_commission, 'sr-total-comissao',
               comissao && Number(comissao.commission_percentage) !== 0 && baseValor != null
-                ? <>{comissao.commission_percentage}% {baseRotulo}: {dinheiro(baseValor)}</>
+                ? <>{formatDecimalPtBR(Number(comissao.commission_percentage), 2)}% {baseRotulo}: {dinheiro(baseValor)}</>
                 : null, true)
           ) : (
             <Stack gap={1} className="rounded-lg border border-dashed bg-card px-4 py-3">
@@ -144,6 +154,22 @@ function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, 
           )}
           {cartao('Despesas', despesa, 'sr-total-despesa', null)}
         </Grid>
+
+        <ListasDoVendedor vendedor={vendedor} local={local} inicio={inicio} fim={fim} comPagamentos={base_comissao === 'payment_received'} dinheiro={dinheiro} />
+
+        {regras && (
+          <RegrasDaComissao
+            regras={regras}
+            podeMudar={!!pode_mudar_regras}
+            comissaoAtual={comissao ? Number(comissao.total_commission) : null}
+            dinheiro={dinheiro}
+            simular={vendedor
+              ? (r) => buscar<Comissao>('/reports/sales-representative-total-commission', {
+                  location_id: local, start_date: inicio, end_date: fim, commission_agent: vendedor, simular: r,
+                }).then(d => Number(d.total_commission))
+              : null}
+          />
+        )}
       </Stack>
     </>
   );

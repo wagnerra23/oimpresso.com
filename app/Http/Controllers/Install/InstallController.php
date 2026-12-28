@@ -41,7 +41,10 @@ class InstallController extends Controller
             $this->macActivationKeyChecker = $mac_is_enabled;
         }
 
-        $this->installSettings();
+        // Sistema já instalado: nenhuma visita a estas páginas limpa o cache nem liga o modo de depuração.
+        if (! file_exists(base_path('.env'))) {
+            $this->installSettings();
+        }
     }
 
     /**

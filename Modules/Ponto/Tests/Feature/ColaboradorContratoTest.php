@@ -323,3 +323,51 @@ it('UC-COLEDT-02 · desligamento anterior à admissão é recusado', function ()
         'A tentativa recusada não pode ter gravado o desligamento inválido.'
     );
 });
+
+/**
+ * Tier 0 (ADR 0093) — a escala vem do corpo do PUT. O select da tela já vem escopado, mas o
+ * servidor validava só `exists:ponto_escalas,id`: um PUT montado vinculava o meu colaborador
+ * à escala de outro empregador, e a apuração passava a usar a jornada alheia.
+ * Os dois lados: a minha escala grava (controle), a alheia é recusada e não grava.
+ */
+it('UC-COLEDT-04 · vincular colaborador a escala de outro empregador é recusado', function () {
+    $this->actAsAdmin();
+    colPrecisaDe(['ponto_colaborador_config', 'ponto_escalas']);
+
+    $alheioBiz = $this->garantirBizAlheio();
+    $meu = colCriarColaborador((int) $this->business->id, 'escala');
+
+    $novaEscala = fn (int $biz) => DB::table('ponto_escalas')->insertGetId([
+        'business_id' => $biz,
+        'nome'        => COL_MARCA . '-ESC-' . uniqid(),
+        'tipo'        => 'FIXA',
+        'created_at'  => now(),
+        'updated_at'  => now(),
+    ]);
+    $minhaEscala  = $novaEscala((int) $this->business->id);
+    $escalaAlheia = $novaEscala($alheioBiz);
+
+    try {
+        $corpo = fn (int $escalaId) => [
+            'escala_atual_id' => $escalaId,
+            'admissao'        => '2020-01-01',
+            'controla_ponto'  => true,
+        ];
+
+        // Controle: a minha escala grava.
+        $this->put('/ponto/colaboradores/' . $meu['config_id'], $corpo($minhaEscala))
+            ->assertSessionHasNoErrors();
+        expect((int) DB::table('ponto_colaborador_config')->where('id', $meu['config_id'])->value('escala_atual_id'))
+            ->toBe($minhaEscala, 'Controle: a escala do meu empregador tem de gravar.');
+
+        // A escala alheia é recusada no campo e o vínculo não muda.
+        $this->put('/ponto/colaboradores/' . $meu['config_id'], $corpo($escalaAlheia))
+            ->assertSessionHasErrors('escala_atual_id');
+        expect((int) DB::table('ponto_colaborador_config')->where('id', $meu['config_id'])->value('escala_atual_id'))
+            ->toBe($minhaEscala, 'Escala de outro empregador NÃO pode ser vinculada (ADR 0093).');
+    } finally {
+        DB::table('ponto_colaborador_config')->where('id', $meu['config_id'])->update(['escala_atual_id' => null]);
+        DB::table('ponto_escalas')->whereIn('id', [$minhaEscala, $escalaAlheia])->delete();
+        $this->removerBizAlheio();
+    }
+});

@@ -107,13 +107,13 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
-function servidor() {
+function servidor(venda: unknown = VENDA) {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
       if (String(url).includes('/sells-list-json')) return resposta({ data: [], total: 0, current_page: 1, last_page: 1, per_page: 50 });
-      if (String(url).includes('/sheet-data')) return resposta(VENDA);
+      if (String(url).includes('/sheet-data')) return resposta(venda);
       if (String(url).includes('fsm-actions')) return resposta(FSM);
       if (String(url).includes('timeline-unified')) return resposta(LINHA);
       if (String(url).includes('/faturar-receber')) return resposta(FATURAR);
@@ -157,7 +157,7 @@ describe('UC-SIDX-17 · A gaveta da venda segue o protótipo', () => {
     montar();
     const abas = await screen.findByRole('tablist', { name: 'Abas da venda' });
     const rotulos = within(abas).getAllByRole('tab').map((t) => t.textContent);
-    expect(rotulos).toEqual(['Itens2', 'Fiscal', 'Pagamento', 'Timeline', '✦ IA']);
+    expect(rotulos).toEqual(['Itens2', 'Fiscal', 'Pagamento', 'Histórico', '✦ IA']);
     expect(screen.getByText('Banner lona')).toBeTruthy();
     expect(screen.getByText('Adesivo')).toBeTruthy();
 
@@ -172,15 +172,26 @@ describe('UC-SIDX-17 · A gaveta da venda segue o protótipo', () => {
     expect(within(painel).queryByText('Banner lona')).toBeNull();
   });
 
-  it('UC-SIDX-17 Timeline: linha do tempo do protótipo, do evento mais antigo pro mais novo', async () => {
+  it('UC-SIDX-17 Histórico: linha do tempo do protótipo, do evento mais antigo pro mais novo', async () => {
     montar();
     const abas = await screen.findByRole('tablist', { name: 'Abas da venda' });
-    fireEvent.click(within(abas).getByRole('tab', { name: 'Timeline' }));
+    fireEvent.click(within(abas).getByRole('tab', { name: 'Histórico' }));
     expect(await screen.findByText('Linha do tempo')).toBeTruthy();
     const titulos = within(screen.getByRole('tabpanel'))
       .getAllByText(/Venda registrada|Pagamento recebido/)
       .map((el) => el.textContent);
     expect(titulos).toEqual(['Venda registrada', 'Pagamento recebido']);
+  });
+});
+
+describe('UC-VLOJ-797 · a lixeira só no recebimento que pode sair', () => {
+  it('o do banco e o troco aparecem sem lixeira, e o troco com o nome dele', async () => {
+    const pg = (id: number, amount: number, method: string, troco = false) => ({ id, amount, method, paid_on: '2026-12-20 10:00:00', note: null, troco });
+    servidor({ ...VENDA, payments: [pg(1, 100, 'cash'), pg(2, 20, 'cash', true), pg(3, 50, 'bank_transfer')], excluir_pagamentos: [1] });
+    render(<SaleSheet saleId={42} open onOpenChange={() => {}} initialAba="pagamento" />);
+    expect(await screen.findByText(/^Troco em /)).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Excluir o recebimento de/ })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /^Excluir o recebimento de.*100,00/ })).toBeTruthy();
   });
 });
 

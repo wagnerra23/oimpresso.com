@@ -193,6 +193,7 @@ it('UC-FPI-07 · cria o contato customer da empresa e a ficha ligada a ele', fun
     $contato = DB::table('contacts')->where('business_id', $this->b98)->where('name', $nome)->first();
     expect($contato)->not->toBeNull()
         ->and($contato->type)->toBe('customer')
+        ->and($contato->contact_type)->toBe('person') // paciente é pessoa física na ficha do cliente
         ->and($contato->mobile)->toBe($cel)
         ->and((int) $contato->created_by)->toBe((int) $this->u98->id)
         // Caminho do ContactUtil: ele gera a referência (contacts.contact_id); um insert cru não.

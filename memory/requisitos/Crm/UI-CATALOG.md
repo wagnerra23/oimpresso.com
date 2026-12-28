@@ -1,14 +1,15 @@
 # Cliente — UI Catalog (auto-gerado bulk W31-10)
 
-> **Ultima atualizacao:** 2026-05-17 (W31-10)
-> **Auto-regeneravel.** Manter versao; reescrever via gerador (nao editar manual em campos de auto-status).
+> **Ultima atualizacao:** 2026-05-17 (W31-10) · resumo re-medido à mão em 2026-12-22
+> ⚠️ **Não há gerador.** O `bash /tmp/generate_catalogs.sh` citado abaixo nunca foi versionado, e o `php artisan ui:catalog-generate` não existe. A fonte viva das telas é `npm run screen-coverage:report` (e `npm run screen:files -- <Mod/Tela>` por tela); a tabela abaixo é retrato de 2026-05-17.
 > Pages dir: `resources/js/Pages/Cliente/`
 
 ## Resumo
 
-- Telas Inertia tsx: **7**
-- Charters `.charter.md`: **7** (cobertura: 100%)
-- Blade legacy do modulo (Modules/<X>/Resources/views): **0**
+- Telas Inertia tsx do Cliente: **8** em 2026-12-22 (as 7 abaixo + `Grupos/Index.tsx`, com charter e casos)
+- Charters `.charter.md`: **8**
+- Telas do pipeline CRM ficam fora deste catálogo: **15** em `Modules/Crm/Resources/js/Pages/Crm/`
+- Blade do módulo (`Modules/Crm/Resources/views`): **64** `.blade.php` em 2026-12-22. O "0" de 2026-05-17 estava errado
 
 ## Telas Inertia tsx
 
@@ -21,6 +22,7 @@
 | `Ledger.tsx` | OK | - | awaiting-smoke-browser | 1 | sim |
 | `Map.tsx` | OK | - | awaiting-smoke-browser | 1 | sim |
 | `Show.tsx` | OK | - | awaiting-smoke-browser | 1 | sim |
+| `Grupos/Index.tsx` | OK | - | não medido | - | - |
 
 
 ## Blade legacy restantes

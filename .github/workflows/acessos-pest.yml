@@ -23,7 +23,7 @@ name: Acessos · Pest (MySQL)
 #     tem customer.view|view_own (achado 2026-10-01: o caminho React não checava permissão).
 #   - SuporteLogContratoTest — Modo Suporte (ADR 0305): /suporte/log lê a trilha append-only,
 #     nunca mostra a operadora e barra não-agente. Entra por ARQUIVO, não por diretório: os
-#     outros 7 testes de tests/Feature/Support/ nunca rodaram em PR, e ligá-los é outro PR.
+#     outros testes de tests/Feature/Support/ nunca rodaram em PR, e ligá-los é outro PR.
 #   - CaixaContratoTest — Voz do Cliente (modulos-faltantes/03): /voz-do-cliente em Inertia (Blade e flag
 #     removidas no F5 de 2026-10-27), 403 sem vozdocliente.triar e isolamento 98×99. O controller
 #     e a Page do módulo estão no gatilho.
@@ -87,6 +87,22 @@ on:
       - 'app/Providers/AuthServiceProvider.php'
       - 'app/Http/Controllers/SalesCommissionAgentController.php'
       - 'app/Http/Controllers/ManageUserController.php'
+      - 'app/Services/Acesso/**'
+      - 'app/Http/Controllers/SegurancaController.php'
+      - 'app/Http/Controllers/MeuSegundoFatorController.php'
+      - 'app/Http/Controllers/Auth/*.php'
+      - 'app/Http/Controllers/Install/InstallController.php'
+      - 'app/Http/Middleware/EncerraOutrosAcessos.php'
+      - 'app/Console/Commands/AcessoLimparHistoricoCommand.php'
+      - 'database/migrations/*_create_acesso_tables.php'
+      - 'resources/js/Pages/Seguranca/**'
+      - 'app/Http/Middleware/Authenticate.php'
+      - 'app/Http/Middleware/ConfereLeitura.php'
+      - 'app/Console/Commands/AcessoConferirCommand.php'
+      - 'app/Http/Controllers/Auth/ResetPasswordController.php'
+      - 'config/acesso.php'
+      - 'Modules/Connector/Http/Controllers/Api/UserController.php'
+      - 'Modules/Connector/Routes/api.php'
       - 'app/Http/Controllers/UserController.php'
       - 'resources/views/manage_user/**'
       - 'app/Http/Controllers/ReportController.php'
@@ -95,6 +111,9 @@ on:
       - 'app/Notifications/CustomerNotification.php'
       - 'app/Notifications/SupplierNotification.php'
       - 'app/Utils/NotificationUtil.php'
+      - 'app/Console/Commands/AutoSendPaymentReminder.php'
+      - 'app/Services/Envio/**'
+      - 'config/envio_cliente.php'
       - 'app/Util/HtmlSanitizer.php'
       - 'resources/views/notification_template/**'
       - 'tests/Feature/NotificationTemplateTest.php'
@@ -123,9 +142,16 @@ on:
       - 'app/Http/Middleware/EnsureSupportAccess.php'
       - 'app/SupportAccessLog.php'
       - 'tests/Feature/Support/SuporteLogContratoTest.php'
+      - 'tests/Feature/Support/SupportAcessarComoTest.php'
       - 'tests/Feature/VozDoCliente/**'
-      - 'Modules/VozDoCliente/Http/Controllers/SinalController.php'
+      - 'Modules/VozDoCliente/Http/Controllers/**'
       - 'Modules/VozDoCliente/Http/Requests/**'
+      - 'Modules/VozDoCliente/Entities/**'
+      - 'Modules/VozDoCliente/Listeners/**'
+      - 'Modules/VozDoCliente/Providers/**'
+      - 'Modules/VozDoCliente/Routes/**'
+      - 'Modules/VozDoCliente/Services/**'
+      - 'Modules/Forja/Database/Migrations/*chamados*'
       - 'Modules/VozDoCliente/Database/Migrations/**'
       - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
       - 'app/Http/Middleware/HandleInertiaRequests.php'
@@ -133,16 +159,9 @@ on:
       - 'app/Http/Controllers/PrinterController.php'
       - 'app/Http/Controllers/BarcodeController.php'
       - 'app/Http/Controllers/BusinessLocationController.php'
-      - 'Modules/Woocommerce/Http/Controllers/WoocommerceController.php'
-      - 'Modules/Woocommerce/Resources/js/Pages/Woocommerce/**'
-      - 'Modules/Woocommerce/Tests/Feature/Painel*'
-      - 'Modules/Woocommerce/Tests/Feature/Configuracao*'
-      - 'Modules/Woocommerce/Tests/Feature/Log*'
-      # US-WOO-007 — estoque do ERP volta para a Woo (job + listener + provider sob teste).
-      - 'Modules/Woocommerce/Jobs/**'
-      - 'Modules/Woocommerce/Listeners/**'
-      - 'Modules/Woocommerce/Providers/WoocommerceServiceProvider.php'
-      - 'Modules/Woocommerce/Tests/Feature/EstoqueVoltaParaWoo*'
+      # Woocommerce inteiro (lote 0.1 da auditoria 2026-12-22): webhook, Utils, Services, Console e
+      # Routes ficavam fora e davam skip-as-pass. O comando roda o diretório de testes do módulo.
+      - 'Modules/Woocommerce/**'
       - 'app/Http/Controllers/BusinessController.php'
       - 'app/Utils/ModuleUtil.php'
       - 'app/Services/FeatureFlagService.php'
@@ -183,22 +202,10 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Acessos · MySQL)
     runs-on: ubuntu-latest
-
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
 
     steps:
       - uses: actions/checkout@v4
@@ -230,6 +237,22 @@ jobs:
               - 'app/Providers/AuthServiceProvider.php'
               - 'app/Http/Controllers/SalesCommissionAgentController.php'
               - 'app/Http/Controllers/ManageUserController.php'
+              - 'app/Services/Acesso/**'
+              - 'app/Http/Controllers/SegurancaController.php'
+              - 'app/Http/Controllers/MeuSegundoFatorController.php'
+              - 'app/Http/Controllers/Auth/*.php'
+              - 'app/Http/Controllers/Install/InstallController.php'
+              - 'app/Http/Middleware/EncerraOutrosAcessos.php'
+              - 'app/Console/Commands/AcessoLimparHistoricoCommand.php'
+              - 'database/migrations/*_create_acesso_tables.php'
+              - 'resources/js/Pages/Seguranca/**'
+              - 'app/Http/Middleware/Authenticate.php'
+              - 'app/Http/Middleware/ConfereLeitura.php'
+              - 'app/Console/Commands/AcessoConferirCommand.php'
+              - 'app/Http/Controllers/Auth/ResetPasswordController.php'
+              - 'config/acesso.php'
+              - 'Modules/Connector/Http/Controllers/Api/UserController.php'
+              - 'Modules/Connector/Routes/api.php'
               - 'app/Http/Controllers/UserController.php'
               - 'resources/views/manage_user/**'
               - 'app/Http/Controllers/ReportController.php'
@@ -238,6 +261,9 @@ jobs:
               - 'app/Notifications/CustomerNotification.php'
               - 'app/Notifications/SupplierNotification.php'
               - 'app/Utils/NotificationUtil.php'
+              - 'app/Console/Commands/AutoSendPaymentReminder.php'
+              - 'app/Services/Envio/**'
+              - 'config/envio_cliente.php'
               - 'app/Util/HtmlSanitizer.php'
               - 'resources/views/notification_template/**'
               - 'tests/Feature/NotificationTemplateTest.php'
@@ -264,9 +290,16 @@ jobs:
               - 'app/Http/Middleware/EnsureSupportAccess.php'
               - 'app/SupportAccessLog.php'
               - 'tests/Feature/Support/SuporteLogContratoTest.php'
+              - 'tests/Feature/Support/SupportAcessarComoTest.php'
               - 'tests/Feature/VozDoCliente/**'
-              - 'Modules/VozDoCliente/Http/Controllers/SinalController.php'
+              - 'Modules/VozDoCliente/Http/Controllers/**'
               - 'Modules/VozDoCliente/Http/Requests/**'
+              - 'Modules/VozDoCliente/Entities/**'
+              - 'Modules/VozDoCliente/Listeners/**'
+              - 'Modules/VozDoCliente/Providers/**'
+              - 'Modules/VozDoCliente/Routes/**'
+              - 'Modules/VozDoCliente/Services/**'
+              - 'Modules/Forja/Database/Migrations/*chamados*'
               - 'Modules/VozDoCliente/Database/Migrations/**'
               - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
               - 'app/Http/Middleware/HandleInertiaRequests.php'
@@ -274,16 +307,9 @@ jobs:
               - 'app/Http/Controllers/PrinterController.php'
               - 'app/Http/Controllers/BarcodeController.php'
               - 'app/Http/Controllers/BusinessLocationController.php'
-              - 'Modules/Woocommerce/Http/Controllers/WoocommerceController.php'
-              - 'Modules/Woocommerce/Resources/js/Pages/Woocommerce/**'
-              - 'Modules/Woocommerce/Tests/Feature/Painel*'
-              - 'Modules/Woocommerce/Tests/Feature/Configuracao*'
-              - 'Modules/Woocommerce/Tests/Feature/Log*'
-              # US-WOO-007 — estoque do ERP volta para a Woo (job + listener + provider sob teste).
-              - 'Modules/Woocommerce/Jobs/**'
-              - 'Modules/Woocommerce/Listeners/**'
-              - 'Modules/Woocommerce/Providers/WoocommerceServiceProvider.php'
-              - 'Modules/Woocommerce/Tests/Feature/EstoqueVoltaParaWoo*'
+              # Woocommerce inteiro (lote 0.1 da auditoria 2026-12-22): webhook, Utils, Services, Console e
+              # Routes ficavam fora e davam skip-as-pass. O comando roda o diretório de testes do módulo.
+              - 'Modules/Woocommerce/**'
               - 'app/Http/Controllers/BusinessController.php'
               - 'app/Utils/ModuleUtil.php'
               - 'app/Services/FeatureFlagService.php'
@@ -357,15 +383,12 @@ jobs:
             tests/Feature/NotificationTemplateTest.php \
             tests/Feature/NotificationTemplate/DualTest.php \
             tests/Feature/Support/SuporteLogContratoTest.php \
-            Modules/Woocommerce/Tests/Feature/PainelBaselineTest.php \
-            Modules/Woocommerce/Tests/Feature/PainelContratoTest.php \
-            Modules/Woocommerce/Tests/Feature/ConfiguracaoBaselineTest.php \
-            Modules/Woocommerce/Tests/Feature/LogBaselineTest.php \
-            Modules/Woocommerce/Tests/Feature/ConfiguracaoContratoTest.php \
-            Modules/Woocommerce/Tests/Feature/LogContratoTest.php \
-            Modules/Woocommerce/Tests/Feature/EstoqueVoltaParaWooContratoTest.php \
+            tests/Feature/Support/SupportAcessarComoTest.php \
+            Modules/Woocommerce/Tests/Feature/ \
             tests/Feature/VozDoCliente/CaixaContratoTest.php \
+            tests/Feature/VozDoCliente/ConversaContratoTest.php \
             tests/Feature/VozDoCliente/ReclamarContratoTest.php \
+            tests/Feature/VozDoCliente/HabilitarComandoTest.php \
             tests/Feature/Configuracoes/ \
             tests/Feature/Restaurante/ \
             tests/Feature/CutoverMenu/RelatoriosSemXInertiaTest.php \

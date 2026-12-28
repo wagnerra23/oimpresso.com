@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
  * profundidade) e exige sessão autenticada.
  *
  * Por que validar `type` no delete?
- *  - `CmsPageService::remover($id, $type)` filtra `where('type', $type)` na
+ *  - `CmsPageController::destroy` filtra `where('type', $type)` na
  *    findOrFail — type errado vira ModelNotFoundException → 404 silencioso.
  *  - Atacante poderia tentar disparar destroy com type fora do whitelist
  *    pra mapear endpoints; aqui retornamos 422 com mensagem clara.
@@ -25,7 +25,6 @@ use Illuminate\Validation\Rule;
  * `business_id` na tabela). Authorize ainda exige sessão pra evitar delete
  * anônimo via CSRF + endpoint público mal configurado.
  *
- * @see Modules\Cms\Services\CmsPageService::remover
  * @see Modules\Cms\Http\Controllers\CmsPageController
  */
 class DeleteCmsPageRequest extends FormRequest

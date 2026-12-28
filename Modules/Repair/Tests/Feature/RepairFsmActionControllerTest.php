@@ -9,6 +9,7 @@ use App\Domain\Fsm\Models\SaleProcessStage;
 use App\Domain\Fsm\Models\SaleStageAction;
 use App\Domain\Fsm\Models\SaleStageActionRole;
 use App\User;
+use App\Utils\ModuleUtil;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -16,6 +17,7 @@ use App\Scopes\ScopeByBusiness;
 use Illuminate\Support\Facades\Event;
 use Modules\Repair\Entities\JobSheet;
 use Modules\Repair\Events\RepairStatusChanged;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -307,10 +309,30 @@ it('4. execute happy path: action válida atualiza current_stage_id + retorna hi
     expect($os->fresh()->current_stage_id)->toBe($d->id);
 });
 
+it('5b. startPipeline: sem permissão de editar a OS é 403 e a OS não entra no pipeline', function () {
+    repairFsmFakeSetup(1);
+
+    $user = User::forceCreate(['username' => 'u1', 'password' => bcrypt('x'), 'business_id' => 1]);
+    $this->partialMock(ModuleUtil::class, fn ($m) => $m->shouldReceive('hasThePermissionInSubscription')->andReturn(true));
+    $this->actingAs($user);
+    session(['user.business_id' => 1]);
+
+    $os = repairFsmCreateOs(1, null);
+
+    $this->postJson("/repair/job-sheets/{$os->id}/fsm-start-pipeline", ['process_key' => 'os_reparo_padrao'])
+        ->assertForbidden();
+
+    expect($os->fresh()->current_stage_id)->toBeNull();
+});
+
 it('5. startPipeline: OS legacy sem stage recebe stage inicial + history audit', function () {
     repairFsmFakeSetup(1);
 
     $user = User::forceCreate(['username' => 'u1', 'password' => bcrypt('x'), 'business_id' => 1]);
+    // #13106: pôr a OS no pipeline é editar a OS, então pede o pacote do Repair e `job_sheet.edit`.
+    $this->partialMock(ModuleUtil::class, fn ($m) => $m->shouldReceive('hasThePermissionInSubscription')->andReturn(true));
+    Permission::create(['name' => 'job_sheet.edit', 'guard_name' => 'web']);
+    $user->givePermissionTo('job_sheet.edit');
     $this->actingAs($user);
     session(['user.business_id' => 1]);
 

@@ -3,12 +3,13 @@
 // Extraído de forja-page.jsx (Onda 1 · 1 arquivo por tela). Publicado em window.Fj*.
 const { useState: useStateFx, useMemo: useMemoFx, useEffect: useEffectFx, useRef: useRefFx } = React;
 const FJ_PRIO = {
-  P0: { hue: 25,  label: "P0" }, P1: { hue: 60,  label: "P1" },
-  P2: { hue: 295, label: "P2" }, P3: { hue: 250, label: "P3" },
+  P0: { hue: 25,  label: "Urgente" }, P1: { hue: 60,  label: "Alta" },
+  P2: { hue: 295, label: "Normal" }, P3: { hue: 250, label: "Baixa" },
 };
 const FJ_GROUPS = [
-  { id: "onda", label: "Onda" }, { id: "frente", label: "Frente" }, { id: "fase", label: "Fase" },
-  { id: "assignee", label: "Papel" }, { id: "prio", label: "Prioridade" },
+  { id: "status", label: "Situação" },
+  { id: "onda", label: "Etapa" },
+  { id: "assignee", label: "Quem" }, { id: "prio", label: "Prioridade" },
   { id: "modulo", label: "Módulo" },
 ];
 
@@ -24,7 +25,7 @@ function fjScore(i, bloqueia) {
 }
 function fjWhyRank(i, bloqueia) {
   const p = [];
-  p.push(i.prio);
+  p.push(FJ_PRIO[i.prio].label.toLowerCase());
   if (fjAging(i) > 7) p.push("parado " + fjAging(i) + "d");
   if (bloqueia) p.push("trava " + bloqueia);
   if ((i.bloqueado_por || []).length) p.push("bloqueado ↓");
@@ -50,9 +51,9 @@ function fjParseQuery(q) {
 
 // Regras de automação (toggle persistido) — gateBlock e reverifyF1 têm efeito vivo no avanço
 const FJ_RULES = [
-  { id: "gateBlock",  label: "Gate vermelho trava o avanço de fase", nota: "e2e/a11y vermelho bloqueia F3.5→F4", live: true },
-  { id: "reverifyF1", label: "F1 exige ✓ lido @main antes de avançar", nota: "mecaniza o Portão 1 (Regra 6)", live: true },
-  { id: "prMergeF4",  label: "PR merged → move issue p/ F4 (auto)",   nota: "via webhook do round-trip git", live: false },
+  { id: "gateBlock",  label: "Teste com falha impede publicar", nota: "A mudança só vai ao ar com todos os testes certos.", live: true },
+  { id: "reverifyF1", label: "Conferir a versão atual antes de começar", nota: "Evita refazer o que já foi feito.", live: true },
+  { id: "prMergeF4",  label: "Concluir a tarefa quando a mudança for ao ar", nota: "Ainda falta ligar ao GitHub.", live: false },
 ];
 
 function FjRoleBadge({ role, showName }) {
@@ -94,16 +95,23 @@ function FjFrescorPill({ issue, full }) {
 const FjIcHoje = ({ size = 11 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>;
 function FjStatusPill({ s }) {
   const st = window.FORJA.STATUS.find(x => x.id === (s || "backlog")) || { label: s || "—", neutral: true };
-  return <span className="fj-exec" title={"Status de execução: " + st.label + " (fora do pipeline de telas)"}><i style={{ background: st.neutral ? "var(--text-mute)" : "oklch(0.6 0.14 " + st.hue + ")" }}/>{st.label}</span>;
+  return <span className="fj-exec" title={"Status de execução: " + st.label}><i style={{ background: st.neutral ? "var(--text-mute)" : "oklch(0.6 0.14 " + st.hue + ")" }}/>{st.label}</span>;
 }
 const FJ_AGENTES_NOME = ["claude-cc", "claude-code", "claude-design", "claude-a11y", "claude-analista"];
 function FjLockIco() { return <svg className="fj-lockico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-label="bloqueada"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>; }
+// Nome de quem faz: "Claude" para qualquer agente, o primeiro nome para pessoas.
+function fjQuem(issue) {
+  const papel = window.FORJA.ACTORS[issue.assignee];
+  const o = papel ? (papel.kind === "agent" ? "claude-code" : "wagner") : issue.ownerNome;
+  return !o ? "Sem dono" : FJ_AGENTES_NOME.includes(o) ? "Claude" : o.charAt(0).toUpperCase() + o.slice(1);
+}
 function FjOwnerSeal({ issue, showName }) {
-  if (issue.assignee && window.FORJA.ACTORS[issue.assignee]) return <FjRoleBadge role={issue.assignee} showName={showName}/>;
-  const o = issue.ownerNome;
-  if (!o) return <span className="fj-owner vazio">—</span>;
+  const papel = window.FORJA.ACTORS[issue.assignee];
+  if (papel && showName) return <FjRoleBadge role={issue.assignee} showName/>;
+  const o = papel ? (papel.kind === "agent" ? "claude-code" : "wagner") : issue.ownerNome;
+  if (!o) return <span className="fj-owner vazio">Sem dono</span>;
   const ag = FJ_AGENTES_NOME.includes(o);
-  return <span className={"fj-owner" + (ag ? " agente" : "")} title={(ag ? "Agente: " : "Humano: ") + o}>{ag ? <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg> : <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.3 3-5.5 7-5.5s7 2.2 7 5.5"/></svg>}{o}</span>;
+  return <span className={"fj-owner" + (ag ? " agente" : "")} title={(ag ? "Agente: " : "Humano: ") + o}>{ag ? <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg> : <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.3 3-5.5 7-5.5s7 2.2 7 5.5"/></svg>}{ag ? "Claude" : o.charAt(0).toUpperCase() + o.slice(1)}</span>;
 }
 function FjStar({ on, onClick }) {
   return <button className={"fj-star" + (on ? " on" : "")} onClick={(e) => { e.stopPropagation(); onClick(); }} title={on ? "Desfavoritar" : "Favoritar"} aria-label="Favoritar">
@@ -118,38 +126,32 @@ function FjPin({ on, onClick }) {
 }
 // Roll-up do épico (L-5): uma barra por sub-issue, colorida pela fase; n/N = quantos chegaram a F4.
 function FjEpicRoll({ kids }) {
-  const PH = window.FORJA.PHASES;
-  const done = kids.filter(k => k.fase === "F4").length;
+  const done = kids.filter(k => k.exec === "done").length;
   return (
-    <span className="fj-epic-roll" title={kids.length + " sub-issues · " + done + " em F4"}>
-      <span className="fj-epic-bars">{kids.map(k => { const p = PH.find(x => x.id === k.fase); return <i key={k.id} style={{ background: `oklch(0.58 0.13 ${p ? p.hue : 250})` }} title={k.id + " · " + k.fase}/>; })}</span>
-      <span className="fj-epic-n">{done}/{kids.length}</span>
+    <span className="fj-epic-roll" title={kids.length + " tarefas dentro, " + done + " prontas"}>
+      <span className="fj-epic-n">{done} de {kids.length} prontas</span>
     </span>
   );
 }
 
-function FjIssueRow({ issue, active, onClick, fav, onFav, selected, onSelect, pinned, onPin, rankWhy, kids, expanded, onExpand, sub }) {
+function FjIssueRow({ issue, active, onClick, fav, onFav, selected, onSelect, pinned, onPin, rankWhy, kids, expanded, onExpand, sub, semSituacao }) {
   const prio = FJ_PRIO[issue.prio];
   return (
     <div className={"fj-row" + (active ? " active" : "") + (selected ? " sel" : "") + (pinned ? " pinned" : "") + (sub ? " sub" : "")} onClick={onClick}>
       <button className={"fj-rowcheck" + (selected ? " on" : "")} onClick={(e) => { e.stopPropagation(); onSelect(issue.id); }} aria-label="Selecionar">{selected && <I.check size={10}/>}</button>
       {kids && kids.length > 0
-        ? <button className="fj-epic-chev" onClick={(e) => { e.stopPropagation(); onExpand(issue.id); }} aria-expanded={!!expanded} aria-label="Expandir sub-issues" style={{ transform: expanded ? "none" : "rotate(-90deg)" }}><I.chev size={11}/></button>
+        ? <button className="fj-epic-chev" onClick={(e) => { e.stopPropagation(); onExpand(issue.id); }} aria-expanded={!!expanded} aria-label="Mostrar as tarefas dentro" style={{ transform: expanded ? "none" : "rotate(-90deg)" }}><I.chev size={11}/></button>
         : <span className={"fj-row-indent" + (sub ? " on" : "")}/>}
       <span className="fj-prio-dot" style={{ background: `oklch(0.6 0.18 ${prio.hue})` }} title={rankWhy || prio.label}/>
       <span className="fj-id">{issue.id}</span>
-      <FjTypeChip tipo={issue.tipo}/>
       <span className="fj-title">{issue.titulo}</span>
-      {issue.carry > 0 && <span className="fj-carry" title={"Carregado de onda encerrada ×" + issue.carry}>carry ×{issue.carry}</span>}
-      {(issue.tam || issue.estimate_h) && <span className="fj-tam" title="Esforço — tamanho relativo ou horas estimadas">{issue.tam || issue.estimate_h + "h"}</span>}
       {kids && kids.length > 0 && <FjEpicRoll kids={kids}/>}
       <span className="fj-row-mid">
-        {issue.vinculos.slice(0, 2).map((v, i) => <FjVincChip key={i} k={v.k} v={v.v}/>)}
+        {(issue.tipo === "chamado" || issue.tipo === "bug") && <FjTypeChip tipo={issue.tipo}/>}
         <span className="fj-mod">{issue.modulo}</span>
       </span>
       {(issue.bloqueado_por || []).length > 0 && <FjLockIco/>}
-      {issue.frescor && <FjFrescorPill issue={issue}/>}
-      {issue.fase ? <FjPhaseBadge fase={issue.fase}/> : <FjStatusPill s={issue.exec}/>}
+      {!semSituacao && <FjStatusPill s={issue.exec}/>}
       <FjOwnerSeal issue={issue}/>
       <FjPin on={pinned} onClick={() => onPin(issue.id)}/>
       <FjStar on={fav} onClick={() => onFav(issue.id)}/>
@@ -165,6 +167,7 @@ window.FJ_PRIO = FJ_PRIO;
 window.FJ_GROUPS = FJ_GROUPS;
 window.FJ_PRIO_W = FJ_PRIO_W;
 window.FJ_RULES = FJ_RULES;
+window.fjQuem = fjQuem;
 window.fjAging = fjAging;
 window.fjScore = fjScore;
 window.fjWhyRank = fjWhyRank;

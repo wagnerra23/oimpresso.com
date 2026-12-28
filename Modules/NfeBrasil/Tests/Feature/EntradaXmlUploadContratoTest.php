@@ -131,6 +131,18 @@ describe('upload (MySQL)', function () {
         expect(DB::table('nfe_dfe_recebidos')->where('business_id', $this->a)->where('chave_44', ENT_CHAVE)->count())->toBe(1);
     });
 
+    it('UC-NFENT-06 · o XML enviado completa a nota que a busca na SEFAZ só tinha em resumo', function () {
+        $resumo = NfeDfeRecebido::create(['business_id' => $this->a, 'chave_44' => ENT_CHAVE, 'nsu' => 987654321, 'cnpj_emitente' => '99888777000199', 'nome_emitente' => 'Fornecedor de Teste', 'valor_total' => 375,
+            'data_emissao' => now(), 'status_manifestacao' => NfeDfeRecebido::STATUS_PENDENTE]);
+        $svc = app(ImportarXmlEntradaService::class);
+        $r = $svc->importar($this->a, entradaXml(ENT_CHAVE, ENT_CNPJ_EMPRESA));
+        expect($r->id)->toBe($resumo->id)->and((int) $r->nsu)->toBe(987654321)
+            ->and(NfeDfeItem::where('dfe_recebido_id', $r->id)->orderBy('id')->pluck('codigo_fornecedor')->all())->toBe(['TS-001', 'TS-777']);
+        Storage::disk(config('nfebrasil.dfes_recebidos_disk', 'nfe_fiscal'))->assertExists($r->fresh()->xml_path);
+        // Já completa: a segunda vez é repetição.
+        expect(fn () => $svc->importar($this->a, entradaXml(ENT_CHAVE, ENT_CNPJ_EMPRESA)))->toThrow(EntradaXmlRecusadaException::class, 'já foi importada');
+    });
+
     it('UC-NFENT-05 · com a flag desligada o upload é recusado', function () {
         config(['nfebrasil.entrada_xml_enabled' => false]);
         expect(fn () => app(ImportarXmlEntradaService::class)->importar($this->a, entradaXml(ENT_CHAVE, ENT_CNPJ_EMPRESA)))

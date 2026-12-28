@@ -118,7 +118,7 @@ class EspacoDaEmpresa
         }
         try {
             /** @var Subscription|null $assinatura */
-            $assinatura = Subscription::active_subscription($businessId);
+            $assinatura = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($businessId);
         } catch (Throwable $e) {
             report($e);
 

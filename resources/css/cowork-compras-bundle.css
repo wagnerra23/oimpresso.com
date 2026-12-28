@@ -76,6 +76,9 @@
 .compras-root table.purchases tr.sel td{background:var(--cmp-accent-soft);border-bottom-color:var(--cmp-accent-soft)}
 .compras-root table.purchases td.mono{font-family:var(--cmp-mono);font-size:12px}
 .compras-root table.purchases td.num{font-family:var(--cmp-mono);text-align:right;font-variant-numeric:tabular-nums}
+/* Do protótipo (compras-page.css): sem isto o valor quebrava em "R$ / 8.420,00". */
+.compras-root table.purchases td.num,.compras-root table.purchases td.mono{white-space:nowrap}
+.compras-root table.purchases td.num small,.compras-root table.purchases td.mono small{white-space:normal}
 .compras-root table.purchases td b{font-weight:600;font-size:12.5px}
 .compras-root table.purchases td small{display:block;font-size:10.5px;color:var(--cmp-ink-3);margin-top:1px}
 

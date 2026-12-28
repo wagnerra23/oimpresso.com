@@ -159,7 +159,8 @@ it('consultar mapeia status canon', function () {
         '*/payments/pay_paga' => Http::response([
             'status'      => 'RECEIVED',
             'paymentDate' => '2026-05-19',
-            'netValue'    => 95.50,
+            'value'       => 97.49, // o que o cliente pagou
+            'netValue'    => 95.50, // o que sobra depois da taxa do Asaas, que não é dívida dele
             'billingType' => 'BOLETO',
         ], 200),
     ]);
@@ -168,7 +169,7 @@ it('consultar mapeia status canon', function () {
     $status = (new AsaasDriver())->consultar($cobranca, $this->cred);
 
     expect($status->status)->toBe('paga');
-    expect($status->valorPagoCentavos)->toBe(9550);
+    expect($status->valorPagoCentavos)->toBe(9749);
     expect($status->formaPagamento)->toBe('boleto');
 });
 

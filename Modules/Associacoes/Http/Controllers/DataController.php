@@ -78,6 +78,8 @@ class DataController extends Controller
                 ['key' => 'documentos',   'label' => 'Documentos e diretoria', 'href' => '/associacoes/documentos',   'icon' => 'folder-open'],
                 ['key' => 'dossie',       'label' => 'Dossiê',                 'href' => '/associacoes/dossie',       'icon' => 'book-open'],
                 ['key' => 'relatorios',   'label' => 'Relatórios',             'href' => '/associacoes/relatorios',   'icon' => 'file-text'],
+                // US-ASSOC-060: contas, assembleia, votação, eventos, doações, voluntários, histórico e funções.
+                ['key' => 'gestao',       'label' => 'Gestão',                 'href' => '/associacoes/gestao',       'icon' => 'landmark'],
             ];
             // Plataforma ([W] 2026-12-02 · ADR 0469): só o superadmin fora da empresa de uma
             // associação — painel agregado, lista das fichas, leis, mapeamento e empresas.

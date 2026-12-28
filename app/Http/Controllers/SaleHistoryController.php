@@ -197,6 +197,9 @@ class SaleHistoryController extends Controller
             ->limit(100)
             ->get();
 
+        // As sete vagas livres de forma de pagamento têm o nome que a empresa deu (ex.: custom_pay_1 = Pix).
+        $nomesDasFormas = json_decode((string) \App\Business::whereKey($businessId)->value('custom_labels'), true)['payments'] ?? [];
+
         foreach ($payments as $p) {
             $events->push([
                 'type' => 'payment',
@@ -207,7 +210,7 @@ class SaleHistoryController extends Controller
                 'icon' => 'CreditCard',
                 'tone' => 'green',
                 'title' => sprintf('Pagamento R$ %s', number_format((float) $p->amount, 2, ',', '.')),
-                'description' => $this->humanizePaymentMethod((string) ($p->method ?? '')),
+                'description' => $this->humanizePaymentMethod((string) ($p->method ?? ''), $nomesDasFormas),
                 'payload' => [
                     'payment_id' => $p->id,
                     'amount' => (float) $p->amount,
@@ -240,7 +243,7 @@ class SaleHistoryController extends Controller
                     'icon' => 'FileText',
                     'tone' => 'neutral',
                     'title' => $this->humanizeActivityDescription((string) $act->description),
-                    'description' => $act->log_name ?: null,
+                    'description' => null, // o nome interno do registro (sales.transaction) segue só no payload
                     'payload' => [
                         'activity_id' => $act->id,
                         'log_name' => $act->log_name,
@@ -372,8 +375,11 @@ class SaleHistoryController extends Controller
     /**
      * Humaniza method do TransactionPayment (cash → "Dinheiro" etc).
      */
-    private function humanizePaymentMethod(string $method): ?string
+    private function humanizePaymentMethod(string $method, array $nomesDaEmpresa = []): ?string
     {
+        if (str_starts_with($method, 'custom_pay_')) {
+            return trim((string) ($nomesDaEmpresa[$method] ?? '')) ?: ($method === 'custom_pay_1' ? 'Pix' : 'Outra forma');
+        }
         $map = [
             'cash' => 'Dinheiro',
             'card' => 'Cartão',
@@ -397,7 +403,12 @@ class SaleHistoryController extends Controller
             return 'Atividade';
         }
 
-        return ucfirst(str_replace('_', ' ', $desc));
+        $emPortugues = [
+            'created' => 'Venda criada', 'added' => 'Venda criada', 'updated' => 'Venda alterada', 'edited' => 'Venda alterada',
+            'deleted' => 'Venda excluída', 'payment_edited' => 'Pagamento alterado', 'shipping_edited' => 'Entrega alterada',
+        ];
+
+        return $emPortugues[$desc] ?? ucfirst(str_replace('_', ' ', $desc));
     }
 
     /**

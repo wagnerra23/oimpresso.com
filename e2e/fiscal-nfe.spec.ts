@@ -32,7 +32,7 @@ test('a lista de NF-e abre com as visões salvas do protótipo, e a visão leva 
   // As 5 visões do protótipo. O nome acessível de cada uma traz o contador colado
   // (`Todas 0`), então a âncora é o começo do rótulo — casar o texto inteiro acoplaria o
   // caso à contagem do tenant, que é dado, não contrato.
-  for (const rotulo of ['Todas', 'Pra resolver hoje', 'Janela 24h aberta', 'Aguardando SEFAZ', 'Só balcão \\(NFC-e\\)']) {
+  for (const rotulo of ['Todas', 'Pra resolver hoje', 'Dá para cancelar', 'Aguardando SEFAZ', 'Só balcão \\(NFC-e\\)']) {
     await expect(
       visoes.getByRole('button', { name: new RegExp(`^${rotulo}`) }),
       `a visão "${rotulo}" do protótipo não está na linha de visões`,

@@ -242,39 +242,6 @@
   letter-spacing: 0.04em;
 }
 
-/* ────────── @media print 80mm — esconde tudo menos o recibo ────────── */
-@media print {
-  body.vd-print-receipt > *:not(.sells-cowork-show):not(.sells-cowork) {
-    display: none !important;
-  }
-  body.vd-print-receipt .sells-cowork-show > *:not(:has(.vd-receipt-bd)),
-  body.vd-print-receipt .sells-cowork > *:not(:has(.vd-receipt-bd)) {
-    display: none !important;
-  }
-  body.vd-print-receipt .vd-receipt-bd {
-    position: static !important;
-    background: #fff !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    display: block !important;
-  }
-  body.vd-print-receipt .vd-receipt-toolbar {
-    display: none !important;
-  }
-  body.vd-print-receipt .vd-receipt-paper {
-    box-shadow: none !important;
-    width: 100% !important;
-    max-width: 80mm !important;
-    padding: 4mm 6mm 8mm !important;
-    margin: 0 !important;
-    background: #fff !important;
-  }
-  @page {
-    size: 80mm auto;
-    margin: 0;
-  }
-}
-
 /* ============================================================
  * ORÇAMENTO A4 — overlay tela + @media print
  * ============================================================ */
@@ -449,10 +416,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.sells-cowork .vd-orc-validade {
-  color: oklch(0.50 0.16 28) !important;
-}
-
 /* Seções h3 padrão */
 .sells-cowork .vd-orc-page h3 {
   font-size: 11px;
@@ -570,29 +533,11 @@
 }
 
 /* CONDIÇÕES */
-.sells-cowork .vd-orc-cond ul {
-  list-style: none;
-  padding: 0;
+.sells-cowork .vd-orc-cond-txt {
   margin: 0;
-}
-
-.sells-cowork .vd-orc-cond li {
-  padding: 4px 0 4px 18px;
-  position: relative;
   font-size: 11.5px;
   line-height: 1.55;
-}
-
-.sells-cowork .vd-orc-cond li::before {
-  content: "▸";
-  position: absolute;
-  left: 0;
-  color: oklch(0.45 0.10 155);
-  font-weight: 600;
-}
-
-.sells-cowork .vd-orc-cond li b {
-  font-weight: 600;
+  white-space: pre-line;
 }
 
 /* ASSINATURAS */
@@ -642,34 +587,57 @@
   letter-spacing: 0.04em;
 }
 
-/* @media print A4 — esconde tudo exceto o orçamento */
+/* ============================================================
+ * Folha para imprimir (FolhaParaImprimir.tsx · UC-VSHOW-42)
+ *
+ * Resumo da venda, recibo de 80mm e orçamento A4. A folha é filha direta do <body>: na tela não aparece;
+ * no papel é a única que aparece. Antes a regra escondia o pai da folha e o papel saía em branco.
+ * O `body:has(...)` deixa a regra valer só com a folha aberta: Ctrl+P nas outras telas não muda.
+ * ============================================================ */
+
+.vd-folha { display: none; }
+
 @media print {
-  body.vd-print-orc > *:not(.sells-cowork-show):not(.sells-cowork) {
-    display: none !important;
-  }
-  body.vd-print-orc .sells-cowork-show > *:not(:has(.vd-orc-bd)),
-  body.vd-print-orc .sells-cowork > *:not(:has(.vd-orc-bd)) {
-    display: none !important;
-  }
-  body.vd-print-orc .vd-orc-bd {
-    position: static !important;
-    background: #fff !important;
-    padding: 0 !important;
+  html body:has(> .vd-folha) {
+    height: auto !important;
     overflow: visible !important;
+    background: white !important;
+  }
+  html body:has(> .vd-folha) > *:not(.vd-folha) { display: none !important; }
+  html body:has(> .vd-folha) > .vd-folha {
     display: block !important;
+    min-height: 0;
+    background: white !important;
   }
-  body.vd-print-orc .vd-orc-toolbar {
-    display: none !important;
-  }
-  body.vd-print-orc .vd-orc-page {
+  /* o CSS da base de conhecimento, quando já carregado, esconde `body *` */
+  .vd-folha, .vd-folha * { visibility: visible !important; }
+
+  .vd-folha :is(.vd-transcript-page, .vd-orc-page, .vd-receipt-paper) {
     box-shadow: none !important;
-    width: 100% !important;
-    min-height: auto !important;
-    padding: 12mm 14mm !important;
     margin: 0 !important;
+    background: white !important;
   }
-  @page {
-    size: A4;
-    margin: 0;
+  .vd-folha :is(.vd-transcript-page, .vd-orc-page) {
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
   }
+  .vd-folha .vd-receipt-paper {
+    width: 100% !important;
+    max-width: 80mm !important;
+    padding: 4mm 6mm 8mm !important;
+  }
+
+  .vd-folha :is(tr, .vd-orc-sign, .vd-tr-sigs, .vd-rcp-item) { break-inside: avoid; }
+  /* sem isto o navegador repete o total no pé de cada folha */
+  .vd-folha tfoot { display: table-row-group; }
+  /* sem isto a marca perde o fundo no papel e sobram duas letras cinza */
+  .vd-folha .vd-orc-logo { print-color-adjust: exact; }
+
+  /* página com nome: o tamanho vale só para esta folha, não para as outras telas do sistema */
+  .vd-folha--a4 { page: vd-a4; }
+  .vd-folha--bobina { page: vd-bobina; }
+  @page vd-a4 { size: A4; margin: 14mm; }
+  /* bobina: `auto` = o papel escolhido na impressora; sem isto herda o A4 das outras folhas */
+  @page vd-bobina { size: auto; margin: 0; }
 }

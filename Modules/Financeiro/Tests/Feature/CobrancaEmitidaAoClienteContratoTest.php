@@ -298,3 +298,49 @@ it('UC-COBENV-10 · Tier 0: usuário da empresa vizinha recebe 404; sem a permis
     expect($this->chamadasWa)->toHaveCount(0)
         ->and(DB::table('fin_cobranca_envios')->where('cobranca_id', $id)->count())->toBe(0);
 });
+
+// Trava do envio automático a cliente (config/envio_cliente.php · [W] 2026-12-23).
+it('trava ligada · a cobrança emitida não vai por e-mail, fica registrada e não sai depois; a 2ª via pedida na tela sai', function () {
+    Event::fake([CobrancaEmitida::class]);
+    config(['envio_cliente.trava_ligada' => true, 'envio_cliente.destinos_permitidos' => []]);
+    app(ReguaCobrancaConfig::class)->definir($this->bizA, false, aoEmitir: true);
+    $id = envioEmitir($this, envioContato($this->bizA, $this->ownerA, 'email'));
+
+    envioRodar($id, $this->bizA);
+
+    Mail::assertNothingSent();
+    expect(envioPorCanal($id)['email']->status)->toBe('nao_enviado')
+        ->and(envioPorCanal($id)['email']->motivo)->toBe('trava_de_envio')
+        ->and(DB::table('cobrancas')->where('id', $id)->value('status'))->toBe('emitida'); // a cobrança não cai
+
+    // Trava desligada: o evento repetido não solta o barrado.
+    config(['envio_cliente.trava_ligada' => false]);
+    envioRodar($id, $this->bizA);
+    Mail::assertNothingSent();
+
+    config(['envio_cliente.trava_ligada' => true]);
+    envioManual($this, $id, 'email')->assertOk()->assertJson(['enviado' => true]);
+    Mail::assertSent(CobrancaAoClienteMail::class, 1);
+});
+
+it('UC-COBENV-11 · boleto por arquivo sem linha digitável não vai ao cliente; quando o banco a devolve, vai uma vez', function () {
+    Event::fake([CobrancaEmitida::class]);
+    app(ReguaCobrancaConfig::class)->definir($this->bizA, false, whatsapp: true, aoEmitir: true);
+    $contato = envioContato($this->bizA, $this->ownerA);
+    $id = envioEmitir($this, $contato);
+    DB::table('cobrancas')->where('id', $id)->update(['linha_digitavel' => null, 'payload_gateway' => json_encode(['arquivo_situacao' => 'no_arquivo'])]);
+
+    envioRodar($id, $this->bizA);
+    expect($this->chamadasWa)->toHaveCount(0)->and(envioPorCanal($id))->toBe([]);
+    Mail::assertNothingSent();
+
+    // 2ª via pedida por uma pessoa: também não sai, e diz por quê.
+    $cobranca = \Modules\PaymentGateway\Models\Cobranca::withoutGlobalScopes()->findOrFail($id);
+    $r = app(\Modules\Financeiro\Services\EnvioDeCobrancaAoCliente::class)->enviar($cobranca, \App\Contact::findOrFail($contato), ['email'], 'manual', $this->ownerA);
+    expect($r['email'])->toBe(['status' => 'nao_enviado', 'motivo' => 'sem_linha_digitavel']);
+
+    DB::table('cobrancas')->where('id', $id)->update(['linha_digitavel' => '07790001 CHEGOU', 'payload_gateway' => json_encode(['arquivo_situacao' => 'registrado'])]);
+    envioRodar($id, $this->bizA);
+    envioRodar($id, $this->bizA);
+    expect($this->chamadasWa)->toHaveCount(1)->and($this->chamadasWa[0]['texto'])->toContain('07790001 CHEGOU');
+});

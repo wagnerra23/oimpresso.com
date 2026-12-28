@@ -21,6 +21,12 @@
 - **Escrita** (concluir, avançar etapa…) só entra quando o item disser — ação que mexe em **valor
   ou estoque** passa pela regra mestre (dupla prova + antes→depois + aprovação [W]) antes.
 
+- **Sair:** `POST /api/app/sair` ✅ encerra o acesso deste aparelho e a renovação dele. `200 {"ok": true}`.
+  O app chama antes de apagar o token guardado; sem rede, apaga do mesmo jeito.
+- **Versão:** o app manda `X-App-Versao: 2.3.1` em toda chamada. Com uma versão mínima definida no servidor,
+  o app mais antigo, ou que não manda o cabeçalho, recebe `426 {"message", "atualizar": true, "versao_minima"}`
+  e mostra a tela de atualizar.
+
 ## 1. Ponto ✅ (no `main`)
 
 `/ponto/api/*` — `marcar`, `marcacoes/hoje`, `saldo`, `escala/hoje`, `dashboard/kpis`,
@@ -78,13 +84,17 @@ rascunho, enviado, aprovado, convertido}, pagina, tem_mais }`, 20 por página, m
 
 ### 2.2 Venda rápida (tela 11): leitura ⬜ · escrita ⬜ (regra mestre)
 
-`GET /api/app/venda/produtos?q=` → `{ itens:[{ id, nome, categoria, preco, estoque }], bloqueia_preco_zero }`. Até 20 itens,
+`GET /api/app/venda/produtos?q=&loja_id=` → `{ itens:[{ id, nome, categoria, preco, estoque }], bloqueia_preco_zero,
+loja_id, lojas:[{ id, nome }] }`. Até 20 itens,
 por nome. `id` = **variação** (é o que a venda grava). Busca por nome do produto ou da variação, SKU e
 categoria.
 
 - **Local de venda:** o ERP não tem "local padrão do usuário". Como na web (`SellController::create`,
   `BusinessLocation::forDropdown`), vale o **1º local ativo** que o usuário acessa (`access_all_locations`
   ou `location.<id>`). Sem nenhum → `403 { erro: "sem_local" }`.
+- **Escolher a loja:** `lojas` traz as lojas ativas que o usuário acessa; com mais de uma, o app deixa escolher e manda
+  `loja_id` na busca e no POST. Preço, estoque e a venda seguem essa loja. Loja que ele não acessa, inativa ou de outra
+  empresa → `403 sem_local`, sem cair na primeira. Sem `loja_id`, tudo como antes.
 - **Preço** = `variations.sell_price_inc_tax`. Se o local tem grupo de preço padrão e a variação tem preço
   não-vazio nesse grupo, vale o preço do grupo, pelo mesmo cálculo do PDV (`ProductUtil::getVariationGroupPrice`).
   2 casas. O POST recalcula pela **mesma** função.

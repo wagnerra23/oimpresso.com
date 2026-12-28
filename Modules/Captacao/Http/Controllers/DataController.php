@@ -63,6 +63,7 @@ class DataController extends Controller
                     ['key' => 'emendas',   'label' => 'Emendas',             'href' => '/captacao/emendas',   'icon' => 'file-signature'],
                     ['key' => 'aportes',   'label' => 'Aportes',             'href' => '/captacao/aportes',   'icon' => 'hand-coins'],
                     ['key' => 'prestacao', 'label' => 'Prestação de contas', 'href' => '/captacao/prestacao', 'icon' => 'file-check'],
+                    ['key' => 'gestao',    'label' => 'Gestão',              'href' => '/captacao/gestao',    'icon' => 'landmark'],
                     ...($plataforma ? [['key' => 'editais', 'label' => 'Catálogo de editais', 'href' => '/captacao/editais', 'icon' => 'library']] : []),
                 ],
             ]);

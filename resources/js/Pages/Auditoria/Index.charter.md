@@ -15,7 +15,7 @@ related_us: [US-AUDIT-009]
 ## Goal único
 
 Wagner/admin/auditor olha o `/auditoria` e em **≤2 cliques** consegue:
-1. Filtrar por causer_kind (user/ia/system) + event (created/updated/deleted/reverted/restored) + subject_type
+1. Filtrar por causer_kind (user/ia/system) + event (created/updated/deleted/reverted/restored) + subject_type + pessoa + período
 2. Identificar a entry que precisa investigar
 3. Abrir detalhe (`/auditoria/{id}`) com diff old vs current + possibilidade de revert
 
@@ -91,6 +91,9 @@ sticky + table dense + diff modal).
 ## Wave 25 — Export flow + Bulk action panel (POLISH ≥92)
 
 ### Export CSV/JSON (`ExportAuditEntriesRequest`)
+
+> No ar pela rota `POST /auditoria/exportar`, botão "Baixar planilha" (`_components/ExportarTrilha.tsx`): CSV, motivo
+> obrigatório, até 10.000 linhas, sem `properties`. Escolha de formato e de `properties` na tela segue como plano.
 
 Auditor LGPD/Compliance pode dump da grade filtrada via botão `[Exportar]` no
 PageHeader. UX:

@@ -23,6 +23,9 @@ use App\Utils\ContactUtil;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Modules\NfeBrasil\Exceptions\NcmObrigatorioException;
+use Modules\NfeBrasil\Exceptions\TributacaoNaoConfiguradaException;
+use Modules\NfeBrasil\Services\Tributacao\PreviaTributariaDoItem;
 
 /**
  * Tela de venda V3 — PREVIEW DE DESIGN, paralela e isolada.
@@ -124,6 +127,51 @@ class SellsV3Controller extends Controller
             ->pluck('categories.name', 'products.id');
 
         return response()->json(['categorias' => (object) $categorias->all()]);
+    }
+
+    /**
+     * Impostos do item — aba Tributação do detalhe do item, só leitura (UC-V407).
+     *
+     * Quem vende não troca a natureza fiscal do item (decisão [W] 2026-11-19, #11191), mas vê o que
+     * a nota vai destacar e o que falta no cadastro do produto. O número vem de
+     * `PreviaTributariaDoItem`, a mesma montagem do simulador do Fiscal e da emissão da NF-e: esta
+     * rota não calcula nada e não grava nada. Não muda o total da venda.
+     *
+     * Permissão de quem vende (`sell.create`), não a de quem configura a tributação: só leitura.
+     * Tier 0: o produto é do business da sessão; de outra empresa é 404.
+     *
+     * Entrada: `quantidade`, `valor_unitario`, `uf_destino` (opcional; sem ela, operação interna).
+     * Saída: a prévia, ou `{ bloqueio }` 422 quando a emissão recusaria o item (ex. sem NCM padrão).
+     */
+    public function impostosDoItem(int $id)
+    {
+        if (! (auth()->user()->can('superadmin') || auth()->user()->can('sell.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $dados = request()->validate([
+            'quantidade' => ['required', 'numeric', 'gt:0', 'max:999999'],
+            'valor_unitario' => ['required', 'numeric', 'gt:0', 'max:99999999'],
+            'uf_destino' => ['nullable', 'string', 'size:2'],
+        ]);
+
+        $businessId = (int) request()->session()->get('user.business_id');
+        abort_if($businessId <= 0, 404);
+
+        try {
+            $previa = app(PreviaTributariaDoItem::class)->calcular(
+                $businessId,
+                $id,
+                (float) $dados['quantidade'],
+                (float) $dados['valor_unitario'],
+                isset($dados['uf_destino']) ? strtoupper((string) $dados['uf_destino']) : null,
+            );
+        } catch (NcmObrigatorioException|TributacaoNaoConfiguradaException|\RuntimeException $e) {
+            return response()->json(['bloqueio' => $e->getMessage()], 422);
+        }
+        abort_if($previa === null, 404);
+
+        return response()->json($previa);
     }
 
     /**

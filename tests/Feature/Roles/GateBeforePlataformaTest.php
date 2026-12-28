@@ -27,7 +27,8 @@ uses(DatabaseTransactions::class);
  *   (MetasController::store aceita business_id alheio quando `can()` é true).
  *
  * ── A REGRA NOVA
- *   Permissão de plataforma = scopes `admin_only` do catálogo MCP + `jana.superadmin`
+ *   Permissão de plataforma = scopes `admin_only` do catálogo MCP + `jana.superadmin` +
+ *   as três `governance.*` (ADR 0508)
  *   (fonte única: AuthServiceProvider::permissoesDePlataforma()). Nelas passa quem está
  *   em `administrator_usernames` ou quem tem a permissão DE VERDADE (Spatie). As demais
  *   ~345 permissões do ERP seguem liberadas pro dono, sem mudança.
@@ -80,7 +81,7 @@ beforeEach(function () {
     $this->user = $user->fresh();
 });
 
-it('fonte única: a lista de plataforma é admin_only do catálogo MCP + jana.superadmin', function () {
+it('fonte única: a lista de plataforma é admin_only do catálogo MCP + jana.superadmin + governance.*', function () {
     $adminOnly = array_values(array_map(
         fn (array $s) => $s['slug'],
         array_filter(McpScopesSeeder::catalogo(), fn (array $s) => ($s['admin_only'] ?? false) === true)
@@ -90,7 +91,10 @@ it('fonte única: a lista de plataforma é admin_only do catálogo MCP + jana.su
     // silêncio e o bypass volta — isto quebra antes.
     expect(count($adminOnly))->toBeGreaterThanOrEqual(5);
 
-    $esperado = array_merge($adminOnly, ['jana.superadmin']);
+    $esperado = array_merge($adminOnly, [
+        'jana.superadmin',
+        'governance.dashboard.view', 'governance.policies.edit', 'governance.audit.view',
+    ]);
     sort($esperado);
     $real = AuthServiceProvider::permissoesDePlataforma();
     sort($real);

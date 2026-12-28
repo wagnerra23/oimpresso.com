@@ -278,9 +278,11 @@ it('UC-RSET-03: submit parcial APAGA as chaves ausentes (contrato vigente, não 
 // UC-RSET-04 — permissão nega antes de gravar
 // ─────────────────────────────────────────────────────────────────────────────
 
-it('UC-RSET-04: sem superadmin nem repair.create, os dois endpoints negam e nada é gravado', function () {
+it('UC-RSET-04: sem superadmin nem business_settings.access, os dois endpoints negam e nada é gravado', function () {
     $biz = $this->seededTenant();
     $user = repairSettingsUser((int) $biz->id, superadmin: false);
+    // repair.create (adicionar venda de reparo) abria esta tela até 2026-12-22; não abre mais.
+    $user->givePermissionTo(Permission::firstOrCreate(['name' => 'repair.create', 'guard_name' => 'web']));
 
     DB::table('business')->where('id', $biz->id)->update([
         'repair_settings' => json_encode(['job_sheet_prefix' => 'ORIGINAL']),

@@ -110,6 +110,7 @@ Ponto eletronico CLT-compliance (Portaria MTP 671/2021) com **marcacao append-on
 - Banco horas com saldo + 5 tipos de movimento append-only
 - Apuracao dia (ApuracaoDia entity + service parcial)
 - AI classifier de intercorrencia (Jana sugere tipo)
+- Intercorrencia e marcacao do celular fora do local esperando o gestor viram cartao da Jana que so avisa, com nome e data; a decisao continua em `/ponto/aprovacoes` (UC-MOTOR-520, 521 e 525)
 - Imutabilidade `ponto_marcacoes` via trigger MySQL
 - Importacao AFD nos 2 leiautes, detectados pelo formato do registro (estado em 2026-09-28): **671/2021** leiaute "004" (tipos 1/3/7/9 + assinatura, colaborador por CPF) e **1510/2009** (cabecalho, marcacao e trailer nas posicoes do Anexo I, colaborador pelo PIS comparado por digitos). CRC-16 e hash SHA-256 encadeado do REP-P divergentes viram **aviso** no log da importacao, nunca rejeicao (decisao [W] 2026-09-28). Contrato: `AfdLeiaute671ContratoTest` (13 casos; em 2026-09-28 executados na lane `PHP / Pest (Ponto · MySQL)` do #8024). PRs #7992 · #8011 · #8024 · #8036. ⚠️ Premissa nao confirmada: a norma nao diz o separador dos campos do hash do tipo 7 — so um AFD de REP-P real confirma
 

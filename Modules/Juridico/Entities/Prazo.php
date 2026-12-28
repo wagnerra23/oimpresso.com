@@ -26,6 +26,14 @@ use LogicException;
  * @property \Illuminate\Support\Carbon|null $cumprido_em
  * @property int|null                        $cumprido_por
  * @property int                             $created_by
+ * @property int|null                        $responsavel_id
+ * @property int|null                        $conferido_por
+ * @property \Illuminate\Support\Carbon|null $conferido_em
+ * @property string|null                     $comprovante        arquivo guardado no disco privado
+ * @property string|null                     $protocolo
+ * @property \Illuminate\Support\Carbon|null $cancelado_em
+ * @property int|null                        $cancelado_por
+ * @property string|null                     $motivo_cancelamento
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  */
@@ -33,7 +41,11 @@ class Prazo extends Model
 {
     use HasBusinessScope;
 
-    private const CUMPRIMENTO = ['cumprido_em', 'cumprido_por', 'updated_at'];
+    /** O que pode mudar depois de lançado: cumprimento, conferência, responsável e cancelamento. Data e conta, nunca. */
+    private const CUMPRIMENTO = ['cumprido_em', 'cumprido_por', 'updated_at', 'responsavel_id', 'conferido_por', 'conferido_em', 'comprovante', 'protocolo', 'cancelado_em', 'cancelado_por', 'motivo_cancelamento'];
+
+    /** Escopo que esconde o prazo cancelado de toda lista, painel e aviso. Para ver, `withoutGlobalScope(Prazo::VIGENTES)`. */
+    public const VIGENTES = 'vigentes';
 
     protected $table = 'jr_prazos';
 
@@ -47,10 +59,15 @@ class Prazo extends Model
         'cumprido_em' => 'datetime',
         'cumprido_por' => 'integer',
         'created_by' => 'integer',
+        'responsavel_id' => 'integer',
+        'conferido_por' => 'integer',
+        'conferido_em' => 'datetime',
+        'cancelado_em' => 'datetime',
     ];
 
     protected static function booted(): void
     {
+        static::addGlobalScope(self::VIGENTES, static fn ($q) => $q->whereNull($q->qualifyColumn('cancelado_em')));
         static::creating(static function (self $p) {
             if (! array_key_exists($p->tipo, (array) config('juridico.tipos_prazo'))) {
                 throw new InvalidArgumentException("Tipo de prazo desconhecido: {$p->tipo}.");
@@ -67,7 +84,7 @@ class Prazo extends Model
         });
         static::updating(static function (self $p) {
             if (array_diff(array_keys($p->getDirty()), self::CUMPRIMENTO) !== []) {
-                throw new LogicException('O prazo só muda para ser marcado como cumprido.');
+                throw new LogicException('A data e a conta do prazo não mudam depois de lançadas: cancele e lance outro.');
             }
         });
         static::deleting(static fn () => throw new LogicException('Prazo não se apaga.'));

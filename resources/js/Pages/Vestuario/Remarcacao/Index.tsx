@@ -20,6 +20,7 @@ import { Segmented } from '@/Components/ui/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Grid, Inline } from '@/Components/layout';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -27,15 +28,22 @@ import {
 } from '@/Components/ui/alert-dialog';
 
 interface Opcao { id: number; name: string; parent_id?: number }
-interface Lote { id: number; nome: string; modo: string; valor: string; qtd_itens: number; status: string; created_at: string }
+interface Lote { id: number; nome: string; modo: string; valor: string; qtd_itens: number; status: string; created_at: string; conflitos?: number }
 interface Linha { variation_id: number; produto: string; variacao: string; sku: string; preco_antes: number; preco_depois: number }
 interface Previa { linhas: Linha[]; ignoradas: number; assinatura: string; grupos: { fixos: number; percentuais: number } }
-interface Props { categorias: Opcao[]; marcas: Opcao[]; lotes?: Lote[] }
+/** UC-VLOJ-161: só vem com a chave `colecao` da empresa ligada. `escolhida` e `produtos` chegam do relatório da coleção. */
+interface Colecao { colecoes: string[]; estacoes: { valor: string; nome: string }[]; escolhida: string; produtos: { id: number; name: string }[] }
+interface Props { categorias: Opcao[]; marcas: Opcao[]; lotes?: Lote[]; colecao?: Colecao }
 
 const TODAS = '__todas__';
 const ETIQUETAS_POR_ARQUIVO = 500; // teto de POST /vestuario/etiquetas/lote/pdf
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const variacoes = (n: number) => (n === 1 ? '1 variação tem' : `${n} variações têm`);
+// Preço que baixa em verde, que sobe em âmbar (protótipo). O sinal do número continua dizendo o mesmo sem a cor.
+const corDaDiferenca = (d: number) => (d < 0 ? 'text-success-fg' : 'text-warning-fg');
+const situacao = (l: Lote) => (l.conflitos ? `${l.status} · ${l.conflitos} ${l.conflitos === 1 ? 'conflito' : 'conflitos'}` : l.status);
+// A coleção que veio do relatório aparece mesmo se já saiu da lista das usadas.
+const colecoesNaLista = (c: Colecao) => (c.escolhida && !c.colecoes.includes(c.escolhida) ? [c.escolhida, ...c.colecoes] : c.colecoes);
 const csrf = () => (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
 
 async function api(url: string, method: 'GET' | 'POST', body?: unknown) {
@@ -51,11 +59,14 @@ async function api(url: string, method: 'GET' | 'POST', body?: unknown) {
 
 interface ItemEtiqueta { product_id: number; variation_id: number; nome: string; tamanho: string | null; preco: number; sku: string }
 
-export default function RemarcacaoIndex({ categorias, marcas, lotes }: Props) {
+export default function RemarcacaoIndex({ categorias, marcas, lotes, colecao }: Props) {
   const [categoria, setCategoria] = useState(TODAS);
   const [subcategoria, setSubcategoria] = useState(TODAS);
   const [marca, setMarca] = useState(TODAS);
   const [nomeFiltro, setNomeFiltro] = useState('');
+  const [nomeColecao, setNomeColecao] = useState(colecao?.escolhida || TODAS);
+  const [estacao, setEstacao] = useState(TODAS);
+  const [produtos, setProdutos] = useState(colecao?.produtos ?? []);
   const [modo, setModo] = useState<'percentual' | 'valor'>('percentual');
   const [valor, setValor] = useState('-30');
   const [nome, setNome] = useState('');
@@ -66,6 +77,8 @@ export default function RemarcacaoIndex({ categorias, marcas, lotes }: Props) {
   const [feito, setFeito] = useState<{ lote: number; n: number } | null>(null);
   const [partes, setPartes] = useState<{ lote: number; total: number; grupos: ItemEtiqueta[][] } | null>(null);
   const [lista, setLista] = useState<Lote[] | null>(null);
+
+  const { pedir: pedirConfirmacao, dialogo } = useConfirmarAcao();
 
   const pais = categorias.filter((c) => !c.parent_id);
   const filhas = categorias.filter((c) => c.parent_id && String(c.parent_id) === categoria);
@@ -79,7 +92,10 @@ export default function RemarcacaoIndex({ categorias, marcas, lotes }: Props) {
   };
   const corpo = () => ({
     modo, valor: valorDigitado(), nome,
-    filtro: { category_id: id(categoria), sub_category_id: id(subcategoria), brand_id: id(marca), nome: nomeFiltro.trim() || null },
+    filtro: {
+      category_id: id(categoria), sub_category_id: id(subcategoria), brand_id: id(marca), nome: nomeFiltro.trim() || null,
+      ...(colecao ? { colecao: nomeColecao === TODAS ? null : nomeColecao, estacao: estacao === TODAS ? null : estacao, produtos: produtos.map((p) => p.id) } : {}),
+    },
   });
   const linhasLote = lista ?? lotes ?? [];
 
@@ -96,12 +112,17 @@ export default function RemarcacaoIndex({ categorias, marcas, lotes }: Props) {
     setPrevia(null); setConfirmar(false);
   });
   const reverter = (l: Lote) => rodar(async () => {
-    if (!window.confirm(`Reverter "${l.nome}"? Volta o preço de antes; peça mexida depois fica como está.`)) return;
     const r = await api(`/vestuario/remarcacao/${l.id}/reverter`, 'POST');
     setAviso(`${r.revertidos} revertidas${r.conflitos ? ` · ${r.conflitos} ficaram como estavam (preço mexido depois)` : ''}.`);
-    setLista(linhasLote.map((x) => (x.id === l.id ? { ...x, status: 'revertida' } : x)));
+    setLista(linhasLote.map((x) => (x.id === l.id ? { ...x, status: 'revertida', conflitos: r.conflitos } : x)));
     setFeito((f) => (f?.lote === l.id ? null : f));
     setPartes((p) => (p?.lote === l.id ? null : p));
+  });
+  const pedirReversao = (l: Lote) => pedirConfirmacao({
+    titulo: `Reverter "${l.nome}"?`,
+    descricao: 'Volta o preço de antes. Peça que teve o preço mexido depois fica como está e aparece como conflito.',
+    rotuloConfirmar: 'Reverter preços',
+    onConfirmar: () => { void reverter(l); },
   });
   const baixarPdf = async (lote: number, items: ItemEtiqueta[], sufixo = '') => {
     const res = await fetch('/vestuario/etiquetas/lote/pdf', {
@@ -131,6 +152,19 @@ export default function RemarcacaoIndex({ categorias, marcas, lotes }: Props) {
         <SelectContent>
           <SelectItem value={TODAS}>Todas</SelectItem>
           {ops.map((o) => <SafeSelectItem key={o.id} value={String(o.id)}>{o.name}</SafeSelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+
+  const selectDeTexto = (rotulo: string, v: string, set: (v: string) => void, ops: { valor: string; nome: string }[]) => (
+    <div className="space-y-1">
+      <Label className="text-xs">{rotulo}</Label>
+      <Select value={v} onValueChange={set}>
+        <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value={TODAS}>Todas</SelectItem>
+          {ops.map((o) => <SafeSelectItem key={o.valor} value={o.valor}>{o.nome}</SafeSelectItem>)}
         </SelectContent>
       </Select>
     </div>
@@ -171,10 +205,25 @@ export default function RemarcacaoIndex({ categorias, marcas, lotes }: Props) {
               {selectDe('Subcategoria', subcategoria, setSubcategoria, filhas)}
               {selectDe('Marca', marca, setMarca, marcas)}
               <div className="space-y-1">
-                <Label htmlFor="rem-nome" className="text-xs">Coleção (nome contém)</Label>
+                <Label htmlFor="rem-nome" className="text-xs">{colecao ? 'Nome contém' : 'Coleção (nome contém)'}</Label>
                 <Input id="rem-nome" value={nomeFiltro} placeholder="ex.: Verão24" onChange={(e) => setNomeFiltro(e.target.value)} />
               </div>
             </Grid>
+            {colecao && (
+              <Grid cols={4} gap={3}>
+                {selectDeTexto('Coleção', nomeColecao, setNomeColecao, colecoesNaLista(colecao).map((c) => ({ valor: c, nome: c })))}
+                {selectDeTexto('Estação', estacao, setEstacao, colecao.estacoes)}
+              </Grid>
+            )}
+            {produtos.length > 0 && (
+              <Inline wrap gap={2} className="rounded-md border p-3 text-sm" role="status">
+                <span>
+                  Só {produtos.length === 1 ? 'a peça escolhida' : `as ${produtos.length} peças escolhidas`} no relatório da coleção: {produtos.slice(0, 5).map((p) => p.name).join(', ')}
+                  {produtos.length > 5 ? ` e mais ${produtos.length - 5}` : ''}.
+                </span>
+                <Button size="sm" variant="outline" onClick={() => setProdutos([])}>Tirar este filtro</Button>
+              </Inline>
+            )}
             <Inline wrap align="end" gap={3}>
               <div className="space-y-1">
                 <Label className="text-xs">Novo preço</Label>
@@ -188,7 +237,7 @@ export default function RemarcacaoIndex({ categorias, marcas, lotes }: Props) {
                 <Label htmlFor="rem-valor" className="text-xs">{modo === 'percentual' ? 'Percentual (negativo baixa)' : 'Novo preço (R$)'}</Label>
                 <Input id="rem-valor" className="w-36" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />
               </div>
-              <Button disabled={ocupado} onClick={verPrevia}>Ver prévia</Button>
+              <Button size="cowork" disabled={ocupado} onClick={verPrevia}>Ver prévia</Button>
             </Inline>
           </CardContent>
         </Card>
@@ -209,15 +258,15 @@ export default function RemarcacaoIndex({ categorias, marcas, lotes }: Props) {
               )}
               <table className="w-full text-sm tabular-nums">
                 <thead><tr className="border-b text-left text-xs text-muted-foreground">
-                  <th className="p-2">Produto</th><th className="p-2">Variação</th><th className="p-2">SKU</th>
-                  <th className="p-2 text-right">Antes</th><th className="p-2 text-right">Depois</th><th className="p-2 text-right">Diferença</th>
+                  <th className="p-2 font-medium">Produto</th><th className="p-2 font-medium">Variação</th><th className="p-2 font-medium">SKU</th>
+                  <th className="p-2 text-right font-medium">Antes</th><th className="p-2 text-right font-medium">Depois</th><th className="p-2 text-right font-medium">Diferença</th>
                 </tr></thead>
                 <tbody>{previa.linhas.map((l) => (
                   <tr key={l.variation_id} className="border-b">
                     <td className="p-2">{l.produto}</td><td className="p-2">{l.variacao}</td><td className="p-2">{l.sku}</td>
                     <td className="p-2 text-right text-muted-foreground line-through">{brl(l.preco_antes)}</td>
                     <td className="p-2 text-right font-semibold">{brl(l.preco_depois)}</td>
-                    <td className="p-2 text-right">{brl(l.preco_depois - l.preco_antes)}</td>
+                    <td className={`p-2 text-right ${corDaDiferenca(l.preco_depois - l.preco_antes)}`}>{brl(l.preco_depois - l.preco_antes)}</td>
                   </tr>))}
                 </tbody>
               </table>
@@ -245,14 +294,14 @@ export default function RemarcacaoIndex({ categorias, marcas, lotes }: Props) {
                       <tr key={l.id} className="border-b">
                         <td className="p-2">{new Date(l.created_at.replace(' ', 'T')).toLocaleString('pt-BR')}</td>
                         <td className="p-2">{l.nome}</td>
-                        <td className="p-2">{l.modo === 'percentual' ? `${Number(l.valor).toLocaleString('pt-BR')}%` : brl(Number(l.valor))}</td>
+                        <td className="p-2">{l.modo === 'lista' ? 'Por peça' : l.modo === 'percentual' ? `${Number(l.valor).toLocaleString('pt-BR')}%` : brl(Number(l.valor))}</td>
                         <td className="p-2 text-right">{l.qtd_itens}</td>
-                        <td className="p-2"><Badge variant={l.status === 'aplicada' ? 'default' : 'outline'}>{l.status}</Badge></td>
+                        <td className="p-2"><Badge variant={l.status === 'aplicada' ? 'default' : 'outline'}>{situacao(l)}</Badge></td>
                         <td className="p-2 text-right">
                           {l.status === 'aplicada' && (
                             <span className="inline-flex gap-2">
                               <Button size="sm" variant="outline" disabled={ocupado} onClick={() => etiquetas(l.id)}><Printer className="mr-1 h-4 w-4" /> Etiquetas</Button>
-                              <Button size="sm" variant="outline" disabled={ocupado} onClick={() => reverter(l)}><Undo2 className="mr-1 h-4 w-4" /> Reverter</Button>
+                              <Button size="sm" variant="outline" disabled={ocupado} onClick={() => pedirReversao(l)}><Undo2 className="mr-1 h-4 w-4" /> Reverter</Button>
                             </span>
                           )}
                         </td>
@@ -283,6 +332,7 @@ export default function RemarcacaoIndex({ categorias, marcas, lotes }: Props) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {dialogo}
     </>
   );
 }

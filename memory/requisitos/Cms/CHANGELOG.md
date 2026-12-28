@@ -5,6 +5,34 @@ Versionamento alinhado a Wave governance (`ModuleGradeService` D3.d — arquivo 
 
 ## [Não publicado]
 
+### 2026-12-28 (contato do site)
+
+- **ADD** O contato do site entra no funil do CRM quando `CRM_SITE_FORMULARIO_CHAVE` está configurada (US-CRM-096). Nasce desligado.
+- **FIX** Sem destinatário, ou com o endereço de fábrica, o visitante lia "recebemos" e o contato se perdia. Agora lê que não foi.
+
+### Auditoria 2026-12-22, lote L1 (contato público)
+
+- **FIX** Sem JavaScript, a página de contato mostra se a mensagem foi enviada ou por que não foi, e mantém o que o visitante digitou. Antes voltava em branco, sem dizer nada.
+
+### Auditoria 2026-12-22 (trilha de auditoria)
+
+- **FIX** Criar, editar e excluir página e mudar configuração do site passam a gravar no `activity_log` quem fez, quando e quais campos mudaram. Antes nada era gravado. O texto, o e-mail e o telefone não entram: só o nome do campo.
+
+### Auditoria 2026-12-22 (páginas antigas)
+
+- **SECURITY** As versões `/old` (início, página e post) filtram o conteúdo do painel com o mesmo `HtmlSanitizer` das telas atuais. Antes imprimiam o HTML como estava no banco. O conteúdo publicado hoje sai igual.
+
+### Auditoria 2026-12-22, lote L2 (código sem uso e rastreio)
+
+- **ADD** Analytics, Pixel e JavaScript livre de Detalhes do site saem também nas telas Inertia públicas, e só com aceite de cookies (decisão [W]). **FIX** A página de contato e as versões `/old` emitiam sem perguntar.
+- **CHANGE** O formulário de contato passa pelo `CmsLeadService`, que repetia a mesma lógica sem ser chamado. Aviso por e-mail e resposta iguais; o registro `[cms.lead.captured]` agora diz se o aviso saiu (`sent`).
+- **REMOVE** Código que nada chamava: `CmsPageService`, `CmsPageRepository`, `StoreBlogPostRequest`, `UpdateCmsSiteDetailsRequest`, `UpdateSiteDetailsRequest`, `UpdateSiteHomeRequest` e os métodos de metadados do `CmsRenderService`. O CRUD de páginas continua no `CmsPageController`.
+
+### Auditoria 2026-12-22, lote L3 (limpeza)
+
+- **REMOVE** `Config/retention.php` e `retention_days`/`retention_config` do `module.json`: anunciavam eliminação por prazo que nada executa e que a decisão [W] de 2026-07-27 proíbe.
+- **REMOVE** rota `GET /api/cms` (exemplo do gerador, sem consumidor) e a view órfã `page/show.blade.php`.
+
 ### Wave 28 governance FINAL — Cms polish 71-85 → ≥92 (+7pp) (2026-05-17)
 
 - **ADD D9 span** `SiteContentService::getRenderChromePayload()` — novo método público + span `cms.service.render_chrome` (5º span canon SiteContentService, cumulativo W18 4 + W28 1). Agrega `CmsSiteDetail::getValue` de chaves canon (`site_name` / `logo` / `contact_email` / `social`) num único payload reaproveitável pelo Inertia shell (header/footer site público). Sem `business_id` (site oimpresso.com é GLOBAL — preserva D1 guard Wave 26 IRREVOGÁVEL US-CMS-002).

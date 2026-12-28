@@ -4,7 +4,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, Deferred } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import {
   AlertTriangle,
@@ -459,7 +459,7 @@ export default function JobSheetShow({ job_sheet, fsm, permissions, parts, anexo
       : null;
 
   return (
-    <AppShellV2>
+    <>
       <div className="container mx-auto p-4 space-y-4">
         <PageHeader
           leading={<Icon name="clipboard-list" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
@@ -613,7 +613,7 @@ export default function JobSheetShow({ job_sheet, fsm, permissions, parts, anexo
           </aside>
         </div>
       </div>
-    </AppShellV2>
+    </>
   );
 }
 
@@ -654,3 +654,6 @@ function AnexosList({ anexos }: { anexos?: Props['anexos'] }) {
     </ul>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+JobSheetShow.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

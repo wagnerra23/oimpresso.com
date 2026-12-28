@@ -370,6 +370,7 @@ it('UC-MOTOR-23 · itens abaixo do mínimo viram UMA proposta por empresa, com o
     expect($c)->toHaveCount(1);
     expect($c[0]->chave)->toBe('empresa');
     expect($c[0]->titulo)->toBe('Repor estoque: 2 itens abaixo do mínimo, R$ 900,00 em vendas em risco');
+    expect($c[0]->semControle)->toBeTrue(); // UC-MOTOR-528
     expect($c[0]->rsEmJogo)->toBe(900.0);
     expect($c[0]->urgencia)->toBe(1.5);
     expect(array_column($c[0]->explicacao['itens'], 'vld_id'))->toBe([$vTinta, $vLona]); // maior valor primeiro

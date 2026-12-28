@@ -22,6 +22,8 @@ class AssociacoesLiberado
 
         abort_unless($liberado, 403, __('associacoes::associacoes.sem_acesso'));
 
+        abort_if(app(\Modules\Associacoes\Services\PerfisDaAssociacao::class)->barra($request->user(), $request), 403, 'O seu perfil não abre esta parte.');
+
         return $next($request);
     }
 }

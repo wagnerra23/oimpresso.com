@@ -41,7 +41,7 @@ describe('REP-P · nota e container', () => {
   })
 
   it('a tela usa o container com largura máxima das outras telas do Ponto', () => {
-    render(<Mobile {...(props as never)} />)
+    render(Mobile.layout(<Mobile {...(props as never)} />))
     const raiz = screen.getByTestId('shell').firstElementChild as HTMLElement
     expect(raiz.className).toContain('max-w-7xl')
     expect(raiz.className).toContain('mx-auto')

@@ -30,11 +30,14 @@ Maiara/Felipe escritório (compras pequenas/médias ~5-30 itens). **+ Larissa @ 
 
 ## Goals
 - Lançar compra manual rápida (filial, fornecedor, itens, totais).
+- Cadastrar da própria busca o fornecedor que não existe, com a permissão `supplier.create` (UC-VLOJ-757).
 - **Modo grade (US-COM-005):** produto `variable` → matriz tam×cor → 1 POST único de N `purchase_lines` (1 célula = 1 `variation_id`).
 - **Receber um pedido (onda E parte 3):** `?pedido={id}` (botão "Receber" da lista de pedidos) entra com o fornecedor e a
   filial do pedido aberto da empresa e traz as linhas que faltam (prop `pedido_inicial`, UC-PURCRE-20).
 - **Compra da Jana (UC-PURCRE-22 · UC-JUNICA-36):** `?rascunho={id}` (prop `rascunho_jana`) entra com o fornecedor e os itens que a Jana guardou, pelo caminho da busca e com o custo do cadastro; o rascunho não traz valor. O Salvar manda `rascunho` e o fecha.
 - **Sugerir pela curva (US-VEST-031):** com o Vestuário no pacote, o total digitado vira quantidades por variação na grade, editáveis (UC-PURCRE-16..19).
+- **Compra em parcelas (chave `parcelas_na_compra`):** 30/60/90 ou datas e valores; uma conta a pagar por parcela, e a soma tem de dar o total (UC-VLOJ-145/146).
+- **Pack de fábrica (chave `pack_na_compra`):** na grade, caixas × composição do pack preenchem as quantidades da cor escolhida; tamanho que a peça não tem recusa a caixa (UC-VLOJ-316 e 318).
 
 ## Non-Goals / Anti-hooks
 - NÃO grava sugestão: a curva só preenche a grade; item e estoque só mudam com "Adicionar à compra" e "Salvar compra" (decisão [W] 2026-10-26).

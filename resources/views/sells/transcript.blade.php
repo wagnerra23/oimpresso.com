@@ -37,7 +37,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>Transcript venda #{{ $venda['invoice_no'] ?? '' }}</title>
+    <title>Resumo da venda #{{ $venda['invoice_no'] ?? '' }}</title>
     <style>
         @page { size: A4; margin: 0; }
         * { box-sizing: border-box; }
@@ -200,7 +200,7 @@
             @endif
         </div>
         <div class="vd-tr-h-r">
-            <h2>Transcript de venda</h2>
+            <h2>Resumo da venda</h2>
             <p>
                 #{{ $venda['invoice_no'] ?? '' }} ·
                 {{ $fmtDate($venda['transaction_date'] ?? '') }} ·

@@ -86,7 +86,7 @@ LANG = {
 'contact_id_already_exists': 'ID liên hệ đã tồn tại',
 'register': 'Đăng ký',
 'specify_business_name': 'Vui lòng ghi rõ tên doanh nghiệp của bạn',
-'password_min_length': 'Mật khẩu phải có tối thiểu 4 ký tự',
+'password_min_length': 'Mật khẩu phải có tối thiểu 8 ký tự',
 'password_mismatch': 'Mật khẩu không khớp',
 'invalid_username': 'Tên người dùng không hợp lệ hoặc Người dùng đã tồn tại',
 'details': 'Thông tin chi tiết',

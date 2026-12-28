@@ -66,6 +66,8 @@ class ImportProductsController extends Controller
             'resultado' => session('status'),
             'conferencia' => session('conferencia'),
             'modelo' => asset('files/import_products_csv_template.xls'),
+            // UC-VLOJ-162: duas colunas opcionais no fim da planilha (chave `colecao`; desligada, a prop não vai).
+            ...(app(\App\Services\Loja\ColecaoDaPeca::class)->ligada((int) session('user.business_id')) ? ['colunasDaColecao' => true] : []),
         ]);
     }
 
@@ -118,6 +120,7 @@ class ImportProductsController extends Controller
                 }
 
                 $business_locations = BusinessLocation::where('business_id', $business_id)->get();
+                $colecao_da_peca = app(\App\Services\Loja\ColecaoDaPeca::class);
                 DB::beginTransaction();
                 foreach ($imported_data as $key => $value) {
 
@@ -188,6 +191,19 @@ class ImportProductsController extends Controller
 
                     //Add not for selling
                     $product_array['not_for_selling'] = ! empty($value[35]) && $value[35] == 1 ? 1 : 0;
+
+                    // UC-VLOJ-162: coleção e estação (colunas 38 e 39), só com a chave `colecao` ligada.
+                    if ($colecao_da_peca->ligada((int) $business_id)) {
+                        $colecao = $colecao_da_peca->grafia((int) $business_id, $value[37] ?? '');
+                        $estacao = $colecao_da_peca->estacaoPeloNome((string) ($value[38] ?? ''));
+                        if ($estacao === false) {
+                            $is_valid = false;
+                            $error_msg = "Estação inválida na linha $row_no: use Verão, Inverno, Meia-estação ou Ano todo";
+                            break;
+                        }
+                        $product_array['colecao'] = $colecao;
+                        $product_array['estacao'] = $estacao;
+                    }
 
                     //Add enable stock
                     $enable_stock = trim($value[7]);
@@ -413,6 +429,12 @@ class ImportProductsController extends Controller
                                 $product_array['opening_stock_details']['location_id'] = $location->id;
                             }
 
+                            $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'estoque inicial', $product_array['opening_stock_details']['location_id']); // UC-VLOJ-776
+                            if ($lojaAlheia !== null) {
+                                $is_valid = false;
+                                $error_msg = "Linha $row_no: $lojaAlheia";
+                                break;
+                            }
                             $product_array['opening_stock_details']['expiry_date'] = null;
 
                             //Stock expiry date
@@ -586,6 +608,12 @@ class ImportProductsController extends Controller
                                 }
                             } else {
                                 $location = BusinessLocation::where('business_id', $business_id)->first();
+                            }
+                            $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'estoque inicial', $location->id); // UC-VLOJ-776
+                            if ($lojaAlheia !== null) {
+                                $is_valid = false;
+                                $error_msg = "Linha $row_no: $lojaAlheia";
+                                break;
                             }
                             $product_array['variation']['opening_stock_location'] = $location->id;
 
@@ -853,7 +881,8 @@ class ImportProductsController extends Controller
             'exp_date' => ! empty($opening_stock['exp_date']) ? $opening_stock['exp_date'] : null,
         ]);
         //Update variation location details
-        $this->productUtil->updateProductQuantity($opening_stock['location_id'], $product->id, $variation->id, $opening_stock['quantity']);
+        // UC-EST-20: o mesmo número gravado no lote acima ("1.125" = 1,125), sem o parser pt-BR.
+        $this->productUtil->updateProductQuantity($opening_stock['location_id'], $product->id, $variation->id, (float) $opening_stock['quantity'], 0, null, false);
 
         //Add product location
         $this->__addProductLocation($product, $opening_stock['location_id']);
@@ -931,7 +960,8 @@ class ImportProductsController extends Controller
                         'exp_date' => ! empty($opening_stock['exp_date']) ? $opening_stock['exp_date'] : null,
                     ]);
                     //Update variation location details
-                    $this->productUtil->updateProductQuantity($location_id, $product->id, $variation->id, $opening_stock['quantity']);
+                    // UC-EST-20: idem, para cada variação.
+                    $this->productUtil->updateProductQuantity($location_id, $product->id, $variation->id, (float) $opening_stock['quantity'], 0, null, false);
                 }
             }
 

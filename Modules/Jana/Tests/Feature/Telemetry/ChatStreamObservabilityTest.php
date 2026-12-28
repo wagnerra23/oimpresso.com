@@ -185,6 +185,7 @@ beforeEach(function () {
         $table->text('content');
         $table->unsignedInteger('tokens_in')->nullable();
         $table->unsignedInteger('tokens_out')->nullable();
+        $table->boolean('falhou')->nullable();
         $table->timestamp('created_at')->nullable();
     });
 

@@ -256,11 +256,10 @@ class DocumentacaoController extends Controller
     /**
      * Casos de uso do catálogo de fluxos (UC-FLX-NN) na documentação do sistema.
      *
-     * DERIVADO, NÃO ESCRITO: a lista sai de `CasosDoPrototipo::CASOS` em runtime — a mesma
-     * constante que a aba "Casos de uso" de /fluxos consome e que `CatalogoModelosFluxoTest`
-     * compara com o protótipo. Id, título, regra, estado e US nunca são copiados pra markdown
-     * nem pro `.tsx`: mudou o protótipo, exporta de novo, e esta página muda no próximo acesso
-     * (ADR 0256). O estado vem rotulado por `CasosDoPrototipo::ESTADOS`.
+     * DERIVADO, NÃO ESCRITO: a lista sai de `CatalogoModelos::casos()` em runtime — a mesma
+     * que a aba "Casos de uso" de /fluxos consome: os do protótipo, que `CatalogoModelosFluxoTest`
+     * compara com o .jsx, e os prontos de cada ramo, que `CasosDosRamosTest` prova. Id, título,
+     * regra, estado e US nunca são copiados pra markdown nem pro `.tsx` (ADR 0256). O estado vem rotulado por `CasosDoPrototipo::ESTADOS`.
      */
     public function casos(Request $request): InertiaResponse
     {
@@ -268,7 +267,9 @@ class DocumentacaoController extends Controller
         $processos = [];
         $casos = [];
 
-        foreach ($catalogo::CASOS as [$id, $titulo, $processo, $etapa, $regra, $fontes, $porte, $estado, $us]) {
+        foreach (\App\Domain\Fsm\Modelos\CatalogoModelos::casos() as $caso) {
+            ['id' => $id, 'titulo' => $titulo, 'processo' => $processo, 'etapa' => $etapa, 'regra' => $regra,
+                'fontes' => $fontes, 'porte' => $porte, 'estado' => $estado, 'us' => $us] = $caso;
             $processos[$processo] = true;
             [$rotuloEstado, $tom] = $catalogo::ESTADOS[$estado];
 
@@ -299,8 +300,8 @@ class DocumentacaoController extends Controller
                 )),
             'processos' => array_keys($processos),
             'estados' => array_map(static fn (array $e): array => ['rotulo' => $e[0], 'tom' => $e[1]], $catalogo::ESTADOS),
-            'fonte' => 'app/Domain/Fsm/Modelos/CasosDoPrototipo.php',
-            'blob' => self::BLOB . 'app/Domain/Fsm/Modelos/CasosDoPrototipo.php',
+            'fonte' => 'app/Domain/Fsm/Modelos/CatalogoModelos.php',
+            'blob' => self::BLOB . 'app/Domain/Fsm/Modelos/CatalogoModelos.php',
             'buscaDisponivel' => $this->corpusDisponivel(),
             'nav' => $this->navegacao($this->lenteAtiva($request)),
             'atual' => null,

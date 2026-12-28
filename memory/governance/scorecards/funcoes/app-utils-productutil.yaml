@@ -84,6 +84,22 @@
 #   nenhum `line`/`linhas` deslocou. Nenhum veredito revisto; só o source_blob_sha passa ao do main
 #   (44a0d87f…). `totals` não muda.
 #
+# Rejulgamento parcial 2026-12-22 [W+C] (PR #13247): a fonte mudou numa linha só, 226, dentro de
+#   updateVariableProductVariations: a busca da variação passou de `first()` para `firstOrFail()`.
+#   `git diff --numstat` = 1/1, sem linha deslocada. Rejulgados C1, C3 e C4 dessa função, sem mudar status:
+#   C1 segue concordo (o escopo pelo grupo é o mesmo; id de fora agora dá 404 em vez de erro 500);
+#   C3 segue n/a; C4 segue incerto (já havia exceção no meio da escrita quando a variação não existia,
+#   por chamar update() em null). As demais funções NÃO foram revistas. `totals` não muda.
+#
+# Rejulgamento parcial 2026-12-23 [W+C] (PR #13253): a fonte mudou em createVariableProductVariations
+#   (modelo por id só da empresa; empresa do produto quando não vem informada) e em
+#   updateVariableProductVariations (grupo antigo com modelo de outra empresa não lê nem grava nele).
+#   `git diff --numstat` = 5/5 em 4 pontos: as linhas 86 a 240 sobem 2, e da 241 em diante nada desloca.
+#   Rejulgados C1, C3, C4 e C5 das duas funções, sem mudar status: C1 segue concordo, agora também para o
+#   modelo que chega por id; C3 segue n/a; C4 segue incerto; C5 segue discordo (a de edição ganhou 1 exists
+#   por grupo). Nas duas funções só `line`/`linhas` foram deslocados; números antigos dentro de `nota`, não.
+#   As demais funções NÃO foram revistas. `totals` não muda.
+#
 # validation_status: pareceres-ancorados-nao-validados — os vereditos são PARECER ancorado em
 #   evidência+intenção externa, NÃO achados provados. O INSTRUMENTO (juiz) foi calibrado em fixture
 #   sintética não-circular (método §5 rodada 3, κ=1,0), mas isso NÃO re-valida estes vereditos sobre a
@@ -93,7 +109,7 @@ file: app/Utils/ProductUtil.php
 module: Produto
 rubric: memory/requisitos/_Governanca/FUNCAO-SCORECARD-METODO.md
 rubric_version: "1.1"
-source_blob_sha: "44a0d87fb31af6ea9ad048ff0cdda43bccdc0031"
+source_blob_sha: "dfb0f4ff5a55178234915b9805e480338bcdc186"
 judged_at: "2026-07-21"
 judge: "claude-opus-4-8"
 source: full-sweep-2026-07-21
@@ -137,27 +153,27 @@ functions:
   - function: createVariableProductVariations
     line: 78
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "VariationTemplate::where('business_id', $business_id)", linhas: "95" }, ancora: "0093", nota: "business_id explícito; VariationValueTemplate escopado por variation_template_id (owned)" }
-      C2: { status: concordo, evidencia: { quote: "'default_purchase_price' => $this->num_uf($v['default_purchase_price'])", linhas: "168-172" }, ancora: "num_uf suite", nota: "num_uf pass-through nos preços, sem aritmética; sem golden da função" }
+      C1: { status: concordo, evidencia: { quote: "VariationTemplate::where('business_id', $business_id)", linhas: "93" }, ancora: "0093", nota: "business_id explícito; VariationValueTemplate escopado por variation_template_id (owned) · desde o #13253 (2026-12-23) o modelo que chega por id também é buscado com business_id + findOrFail (106), e sem empresa informada vale a do produto (83). Antes o id vinha por find cru e o valor novo entrava no modelo de outra empresa" }
+      C2: { status: concordo, evidencia: { quote: "'default_purchase_price' => $this->num_uf($v['default_purchase_price'])", linhas: "166-170" }, ancora: "num_uf suite", nota: "num_uf pass-through nos preços, sem aritmética; sem golden da função" }
       C3: { status: n/a, motivo: "função de escrita; não retorna dado consumido" }
-      C4: { status: incerto, evidencia: { quote: "$variations = $product_variation->variations()->createMany($variation_data)", linhas: "177" }, ancora: "0093 (atomicidade)", nota: "createMany + VariationTemplate::create + VariationValueTemplate::create sem tx interna; ProductController envolve (verificado) mas ModifierSets:149/Import:676 não verificados" }
-      C5: { status: discordo, evidencia: { quote: "$variation_value = VariationValueTemplate::where('variation_template_id', $variation_template->id)->whereRaw(...)->first()", linhas: "146-148" }, ancora: "Eloquent N+1", nota: "query de template/value POR item dentro do foreach de variações; forma set-based (preload) existe" }
-      C6: { status: concordo, evidencia: { quote: "->whereRaw('LOWER(name) = ?', [strtolower($variation_template_name)])", linhas: "96, 147" }, ancora: "Laravel security", nota: "desde o #10920 (2026-11-16) o nome digitado vai como parâmetro nos dois whereRaw (96 e 147); antes era interpolado" }
+      C4: { status: incerto, evidencia: { quote: "$variations = $product_variation->variations()->createMany($variation_data)", linhas: "175" }, ancora: "0093 (atomicidade)", nota: "createMany + VariationTemplate::create + VariationValueTemplate::create sem tx interna; ProductController envolve (verificado) mas ModifierSets:149/Import:676 não verificados" }
+      C5: { status: discordo, evidencia: { quote: "$variation_value = VariationValueTemplate::where('variation_template_id', $variation_template->id)->whereRaw(...)->first()", linhas: "144-146" }, ancora: "Eloquent N+1", nota: "query de template/value POR item dentro do foreach de variações; forma set-based (preload) existe" }
+      C6: { status: concordo, evidencia: { quote: "->whereRaw('LOWER(name) = ?', [strtolower($variation_template_name)])", linhas: "94, 145" }, ancora: "Laravel security", nota: "desde o #10920 (2026-11-16) o nome digitado vai como parâmetro nos dois whereRaw (96 e 147); antes era interpolado" }
       C7a: { status: discordo, evidencia: { quote: "@return bool", linhas: "76" }, ancora: "§5 2026-07-15", nota: "docblock diz bool mas função cai no fim sem return (void/null)" }
       C7b: { status: n/a, motivo: "sem retorno polimórfico declarado em caminhos" }
       C7c: { status: n/a, motivo: "o problema observado é mentira do docblock, não contrato nullable" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 4, testes_diretos: 1, nota: "ImportProductsController:676, ProductController:728/1120, Restaurant/ModifierSetsController:149; teste direto: tests/Feature/Produto/ProdutoVariacaoNomeCaracteresTest.php (1 arquivo, 2 invocações: 50, 67)" }
+      C8: { consumidores: 4, testes_diretos: 2, nota: "ImportProductsController:676, ProductController:728/1120, Restaurant/ModifierSetsController:149; testes diretos: tests/Feature/Produto/ProdutoVariacaoNomeCaracteresTest.php (50, 67) e ProdutoVinculoDeOutraEmpresaTest.php (354)" }
   - function: updateVariableProductVariations
-    line: 195
+    line: 193
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('T.business_id', $product->business_id)->where('purchase_lines.product_id', $product->id)", linhas: "303-305" }, ancora: "0093", nota: "checagem de delete filtra business_id; desde o #11473 o grupo vem por ProductVariation::where('product_id', $product_id)->findOrFail($key) (206) e a variação por product_variation_id (224-226). Antes o grupo vinha por find cru: id de outra empresa passava" }
-      C2: { status: concordo, evidencia: { quote: "'default_sell_price' => $this->num_uf($v['default_sell_price'])", linhas: "215-219, 268-272" }, ancora: "num_uf suite", nota: "num_uf pass-through, sem aritmética; sem golden da função" }
+      C1: { status: concordo, evidencia: { quote: "->where('T.business_id', $product->business_id)->where('purchase_lines.product_id', $product->id)", linhas: "303-305" }, ancora: "0093", nota: "checagem de delete filtra business_id; desde o #11473 o grupo vem por ProductVariation::where('product_id', $product_id)->findOrFail($key) (206) e a variação por product_variation_id (224-226). Antes o grupo vinha por find cru: id de outra empresa passava · desde o #13247 (2026-12-22) a variação usa firstOrFail (226): id de fora do grupo aborta com 404 · desde o #13253 (2026-12-23) o valor só é lido/criado no modelo se ele for da empresa do produto (242, 249); em grupo antigo ligado a modelo alheio a variação nova fica sem variation_value_id" }
+      C2: { status: concordo, evidencia: { quote: "'default_sell_price' => $this->num_uf($v['default_sell_price'])", linhas: "213-217, 268-272" }, ancora: "num_uf suite", nota: "num_uf pass-through, sem aritmética; sem golden da função" }
       C3: { status: n/a, motivo: "função de escrita; lança Exception no caminho de erro" }
       C4: { status: incerto, evidencia: { quote: "Variation::where('id', $removed_variation_id)->delete(); ... throw new \\Exception", linhas: "324-329, 332-334" }, ancora: "0093 (atomicidade)", nota: "create+update+delete multi-escrita com throw no meio; ProductController@update envolve (verificado 976/1169) mas ModifierSets:268 não verificado — write parcial se caller não envolver" }
       C5: { status: discordo, evidencia: { quote: "$count_purchase = PurchaseLine::join(...)->count(); $count_sell = TransactionSellLine::join(...)->count()", linhas: "295-319" }, ancora: "Eloquent N+1", nota: "2 COUNTs POR removed_variation dentro do foreach (293); forma set-based (whereIn) existe" }
       C6: { status: concordo, evidencia: { quote: "->whereRaw('LOWER(name) = ?', [$v['value']])", linhas: "251" }, ancora: "Laravel security", nota: "desde o #10920 (2026-11-16) o valor digitado vai como parâmetro; antes era interpolado" }
-      C7a: { status: discordo, evidencia: { quote: "@return bool", linhas: "193" }, ancora: "§5 2026-07-15", nota: "docblock diz bool mas retorna void" }
+      C7a: { status: discordo, evidencia: { quote: "@return bool", linhas: "191" }, ancora: "§5 2026-07-15", nota: "docblock diz bool mas retorna void" }
       C7b: { status: n/a, motivo: "sem retorno polimórfico" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }

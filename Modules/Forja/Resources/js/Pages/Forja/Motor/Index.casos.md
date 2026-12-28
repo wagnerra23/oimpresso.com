@@ -4,7 +4,7 @@ casos: Forja · motor de decisão · /forja/motor
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
 # Casos de uso — /forja/motor
@@ -258,7 +258,7 @@ Com taxa global S ÷ T, a chance é (s + k·S/T + 1) ÷ (t + k + 2), k = 4 casos
 Status: 🧪 (`MotorPesosGlobaisTest.php`)
 
 ## UC-MOTOR-71 · O relatório do mês compara tratado e controle por ação
-Dado casos medidos no mês, o relatório mostra por ação quantos tratados (aprovados) e quantos no controle, a taxa de sucesso de cada grupo, o R$ recuperado por caso, o ganho por caso (tratado − controle) e o R$ atribuível (ganho por caso × tratados).
+Dado casos medidos no mês, o relatório mostra por ação quantos casos do motor (todos os sorteados, aprovados ou não) e quantos no controle, a taxa de sucesso de cada grupo, o valor por caso, o ganho por caso (motor − controle) e o atribuível (ganho por caso × casos do motor).
 Status: 🧪 (`Tests/Feature/Motor/MotorRelatorioTest.php`)
 
 ## UC-MOTOR-72 · Amostra pequena não vira ganho
@@ -270,7 +270,7 @@ Dado casos da empresa 2 (inclusive da mesma ação), o relatório da empresa 1 s
 Status: 🧪 (`MotorRelatorioTest.php`)
 
 ## UC-MOTOR-74 · Só entram resultados medidos no mês
-Resultados medidos no mês anterior ou no seguinte ficam fora; tratado que não contou para o peso (não aprovado) não conta como tratado.
+Resultados medidos no mês anterior ou no seguinte ficam fora. Caso sorteado que o dono não aprovou conta; caso fora do sorteio (sem a marca `comparavel`, como os de antes da regra e os pedidos pelo dono) não conta.
 Status: 🧪 (`MotorRelatorioTest.php`)
 
 ## UC-MOTOR-75 · Gerar de novo o mesmo mês reescreve, sem duplicar
@@ -299,7 +299,7 @@ Quando o dono pergunta "por que a Gráfica Alfa está em primeiro?" (ou cita "#i
 Status: 🧪 (`MotorConversaTest.php`)
 
 ## UC-MOTOR-82 · "Quanto rendeu" compara tratado e controle em 30 dias
-A resposta conta, nos resultados medidos dos últimos 30 dias da empresa, quantas aprovadas renderam e quanto foi recuperado, contra o grupo de controle. Resultado não aprovado (não conta para o peso), mais antigo que 30 dias ou de outra empresa fica de fora. Sem medida, diz quando a medição sai.
+A resposta conta, nos resultados medidos dos últimos 30 dias da empresa, quantas aprovadas renderam, quanto foi recebido e quanto é valor estimado, ao lado do grupo de controle, e avisa que essa diferença não é o ganho do motor, porque o dono escolheu o que aprovar. Resultado não aprovado (não conta para o peso), mais antigo que 30 dias ou de outra empresa fica de fora. Sem medida, diz quando a medição sai.
 Status: 🧪 (`MotorConversaTest.php`)
 
 ## UC-MOTOR-83 · Caixa, inadimplência, vendas e furo vêm do último sinal da empresa
@@ -572,7 +572,7 @@ Em "Pergunte ao motor", "aprovo as cobranças em lote", "faz os rascunhos de com
 Status: 🧪 (`MotorEnvioTest.php`)
 
 ## UC-MOTOR-189 · O resultado da semana em uma linha
-No topo da tela e no resumo da manhã de segunda-feira: "Na semana passada (dd/mm a dd/mm), o motor trouxe [valor] a mais que o grupo de controle, em N cartões aprovados." A conta usa a semana fechada (segunda a domingo) e, por tipo, o controle dos últimos 90 dias (pelo menos 10 casos). Sem caso medido ou com controle pequeno, a linha diz isso em vez de inventar número. Só a própria empresa.
+No topo da tela e no resumo da manhã de segunda-feira: "Na semana passada (dd/mm a dd/mm), o motor trouxe [valor] recebidos a mais que o grupo de controle, em N casos." O valor estimado sai em frase própria. A conta usa a semana fechada (segunda a domingo) e, por tipo, o controle dos últimos 90 dias (pelo menos 10 casos). Sem caso medido ou com controle pequeno, a linha diz isso em vez de inventar número. Só a própria empresa.
 Status: 🧪 (`MotorRelatorioTest.php` e `MotorResumoTest.php`)
 
 ## UC-MOTOR-190 · O dono pede uma tarefa na conversa e o gerente monta os cartões, sem enviar nada
@@ -1320,6 +1320,10 @@ Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
 Fatura recorrente paga há mais de 24 horas (`mensalidade_sem_nfse_horas`), de assinatura com nota configurada (chave `nota` no metadata), sem a marca `nfse_despachada_em`, vira o cartão fiscal "Emitir a NFS-e da mensalidade de <cliente>", com o valor da fatura em jogo. Paga há mais de 30 dias, assinatura sem nota configurada ou fatura de outra empresa não entram. Nota despachada que voltou com erro não entra aqui: é o cartão da NfeRejeitadaFonte (UC sem duplicar). O fato vem do RecurringBilling pelo sinal `mensalidade_paga_sem_nota`; a Forja não lê `rb_invoices`. Aprovar só revisa, não emite. Rendeu quando a fatura ganha a marca de nota despachada.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/MensalidadeSemNfseFonteTest.php`)
 
+## UC-MOTOR-509 · Mensalidade que ficou sem boleto vira cartão do Financeiro
+Fatura em aberto de assinatura no boleto cujo último pedido o banco recusou, ou ficou sem resposta desde antes de hoje, vira o cartão "Resolver o boleto da mensalidade de <cliente>", com o motivo do banco e o valor da fatura em jogo. Na empresa com o boleto automático ligado, entra também a fatura em que a rotina passou e nada saiu. Cobrança emitida, paga ou cancelada por gente tira a fatura daqui; fatura de outra empresa não entra. O fato vem do RecurringBilling pelo sinal `mensalidade_sem_boleto`; a Forja não lê `rb_invoices` nem `cobrancas`. Aprovar só revisa, não emite. Rendeu quando a fatura ganha boleto; dinheiro só conta quando ela é paga.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/BoletoDaMensalidadeFonteTest.php`)
+
 ## UC-MOTOR-500 · Todo tipo de ação do motor tem área, e o que é do dono fica com o dono
 Cada tipo de ação pertence a uma área (financeiro, fiscal, produção, compras, comercial, pessoas ou dono). Pagamento, preço, margem, meta de venda e o que o dono pediu na conversa ficam na área do dono. Tipo novo sem área cai no dono (ADR 0506).
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
@@ -1355,3 +1359,79 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
 ## UC-MOTOR-508 · Os cartões a decidir vêm logo depois do resumo da manhã
 Na tela, entre o resumo e os cartões só cabem o aviso de que o envio está desligado e o "Dá para desfazer". Os números do caixa e os ajustes (mensagens ao cliente, degrau de confiança, aviso no celular, e-mail e agenda) ficam depois, na mesma página: o dono continua podendo ligar e desligar tudo por aqui. Pedido [W] 2026-12-22.
 Status: 🧪 (`tests/js/forja-um-topo-so.test.tsx`)
+
+## UC-MOTOR-520 · Intercorrência do ponto esperando o gestor vira cartão que só avisa
+Um cartão por empresa com os pedidos pendentes dos últimos 60 dias, quem espera há mais tempo primeiro. Decidida, apagada ou de outra empresa fica fora.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-521 · Marcação do celular fora do local vira cartão que só avisa
+Usa a mesma fila da tela de Aprovações do Ponto (7 dias, fora do local da empresa, sem validação nem recusa). A que está para sair da fila vem primeiro. Validação feita em outra empresa não conta.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-522 · Licença esperando decisão vira cartão que só avisa
+Licença pendente do RH, a que começa antes primeiro; a que começa em até 2 dias, ou já começou, sobe na fila.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-523 · O cartão de pessoas leva só nome e datas
+Tipo, motivo, justificativa, coordenada e aparelho nunca saem do módulo dono: podem ser dado de saúde (LGPD art. 11).
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-524 · O cartão de pessoas rendeu quando todos foram decididos
+Conta aprovado ou recusado. Pedido apagado não entra na conta e outra empresa não mede.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-525 · O cartão de pessoas não aprova o pedido
+O sim no cartão não aprova nem recusa: o próximo passo diz isso e o link abre `/ponto/aprovacoes` ou `/hrm/leave?status=pending`, onde vale a permissão do módulo. A área é Pessoas.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-526 · Sem a tabela do módulo, o cartão de pessoas não aparece
+A fonte fica vazia e não mede. A urgência sobe com o prazo e com a espera.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-527 · O cartão de pessoas nunca cai no grupo de controle
+O motor separa parte dos casos sem mostrar ao dono, para medir o ganho das ações. Aqui não: o cartão é o único aviso de um pedido que um funcionário espera, então os três tipos ficam fora do sorteio.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/DecisaoDePessoasFontesTest.php`)
+
+## UC-MOTOR-528 · Os avisos da empresa e o pagamento a aprovar não caem no grupo de controle
+Estoque mínimo, furo de caixa, nota sem manifestação e vendas abaixo da meta usam uma chave só por empresa: sorteada para o controle, a empresa nunca veria aquele aviso. Pagamento esperando aprovação sumia para cerca de 1 em cada 10 títulos. Os cinco ficam fora do sorteio, e um caso de controle de outro dia não segura o cartão novo. Em troca, o motor deixa de medir o ganho deles contra o controle. Decisão [W] 2026-12-22.
+Status: 🧪 (`MotorIsolamentoTest.php`, `Fontes/CaixaVendasFontesTest.php`, `Fontes/EntregaMargemFiscalFontesTest.php`, `Fontes/OndaDProducaoFiscalPontoFontesTest.php`, `MotorSimAprovaPagamentoTest.php`)
+
+## UC-MOTOR-530 · Orçamento da oficina sem resposta há 3 dias vira cartão
+O cartão diz a OS, o cliente, há quantos dias espera e o total do orçamento, sem item excluído. Conta do último envio. Link vencido (7 dias) entra com o aviso e prazo curto.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
+
+## UC-MOTOR-531 · Só entra o que ainda espera o cliente
+Enviado há menos de 3 dias, aprovado, recusado, sem envio, já em serviço ou apagado fica fora: a mesma lista da aba Aprovações da oficina.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
+
+## UC-MOTOR-532 · Orçamento de outra empresa nunca vira cartão
+Nem o cliente nem o item gravado em outra empresa entram no título ou no valor. Medir a OS da outra empresa não dá resultado.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
+
+## UC-MOTOR-533 · O cartão da oficina rendeu quando o cliente respondeu
+Rendeu = aprovou ou recusou em até 7 dias. O valor só conta como recuperado quando aprovou.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
+
+## UC-MOTOR-534 · O cartão da oficina só avisa
+O sim no cartão não aprova o orçamento nem reenvia o link: o botão abre `/oficina-auto/aprovacoes`. A área é Comercial. Sem as tabelas da oficina, a fonte fica vazia.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
+
+## UC-MOTOR-535 · Motor sem efeito não vira ganho porque o dono aprovou os melhores casos
+Dado 20 casos do motor e 20 do controle com o mesmo resultado, e o dono tendo aprovado só os que pagaram, o relatório mostra ganho zero. Contar só os aprovados mostraria ganho que não existe (ADR 0496 item 5).
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorRelatorioTest.php`)
+
+## UC-MOTOR-536 · O mesmo caso proposto de novo conta uma vez
+Proposta que expirou volta em 7 dias e o controle só em 14. Dentro do intervalo do caso, só a primeira proposta entra na comparação.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorRelatorioTest.php`)
+
+## UC-MOTOR-537 · Dinheiro recebido e valor estimado nunca se somam
+Recebido é só o que sai de baixa de título ou fatura paga; o resto é estimado. Relatório, semana e conversa mostram os dois em separado, também para relatório já gravado.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorRelatorioTest.php`)
+
+## UC-MOTOR-538 · Caso sorteado que o dono não aprovou também é medido
+No fim da janela o caso recusado, parqueado ou expirado ganha resultado, sem contar para o peso. Tarefa de antes da regra não é medida.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorIsolamentoTest.php`)
+
+## UC-MOTOR-539 · Cobrança só conta como recebida pelo que entrou por baixa
+Título cancelado, baixa estornada, perda, desconto, baixa de antes da proposta e baixa de outra empresa não são recebimento. Conta no máximo o que estava em aberto.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/PrevisaoDeAtrasoTest.php`)

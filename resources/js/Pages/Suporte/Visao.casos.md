@@ -5,7 +5,7 @@ irmaos: Visao.charter.md (lei)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então), provado por teste citando o id.
 por_que: o comportamento (login-as guardado, operadora/superadmin/inativo bloqueados, entrada auditada) é durável — é a fronteira Tier 0 e não muda no refactor.
 owner: wagner
-last_run: "2026-10-13"
+last_run: "2026-12-22"
 last_run_ci: "2026-10-13 (PR contratos de tela, telas-soltas thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (e um div sem classe em volta do PageHeader); nenhum UC afirma ancora. ---- REGISTRO ANTERIOR: last_run 2026-06-24."
 ---
 
@@ -43,6 +43,12 @@ last_run_ci: "2026-10-13 (PR contratos de tela, telas-soltas thread 01) — REVA
 - **Persona:** agente de suporte — entende o cliente num relance.
 - **Aceite:** Dado um agente de suporte ativo · Quando abre `/suporte/empresas/{business}` · Então recebe a página `Suporte/Visao` com `empresa`, `contagens` e `usuarios`.
 - **Teste:** `SupportAcessarComoTest` ("UC-SUP-07 · tela Visao renderiza resumo + usuários").
+- **Status: 🧪**
+
+## UC-SUP-11 · Entrar com motivo e só com o sim do cliente quando ele pediu
+- **Persona:** agente de suporte.
+- **Aceite:** Dado um motivo · Quando entro como um usuário · Então o motivo fica na trilha · E, se a empresa autoriza cada entrada e não liberou, recebo **403** com o que pedir a ela · E, com prazo configurado, a conta aberta pelo suporte se encerra quando ele passa.
+- **Teste:** `SupportAcessarComoTest` ("UC-SUP-11").
 - **Status: 🧪**
 
 ---

@@ -3,27 +3,28 @@
 // Backend: ContactController::getLedger() — Inertia::render dual via config('mwart.cliente_ledger.enabled')
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { Head, router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
-import {
-  ChevronLeft,
-  Download,
-  FileText,
-  Filter,
-  Mail,
-  Printer,
-} from 'lucide-react';
-import { Input } from '@/Components/ui/input';
+import { ArrowLeft, Download, Filter, Mail, Printer } from 'lucide-react';
+import { Grid, Inline, Stack } from '@/Components/layout';
+import { PageHeader } from '@/Components/PageHeader';
+import EmptyState from '@/Components/shared/EmptyState';
+import KpiCard from '@/Components/shared/KpiCard';
 import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { baixarPlanilha } from '@/Lib/planilha';
 import EnviarExtratoEmail from './_components/EnviarExtratoEmail';
 
 interface LedgerLine {
-  date: string;
+  date: string | null;
   ref_no: string;
   description: string;
   debit: number;
   credit: number;
+  /** Saldo depois da linha (no Resumido, o que falta no documento): positivo = em aberto (UC-CLED-08). */
   balance: number;
+  location: string;
   payment_method: string | null;
   doc_type: string;
 }
@@ -34,6 +35,7 @@ interface ContactSummary {
   tax_number_masked: string | null;
   mobile: string | null;
   email: string | null;
+  type: string;
   opening_balance: number;
   current_balance: number;
 }
@@ -60,7 +62,8 @@ const formatBRL = (value: number) =>
 
 const formatDate = (iso: string | null) => {
   if (!iso) return '—';
-  const d = new Date(iso);
+  // Data sem hora vira meia-noite daqui; sem isto o fuso mostrava o dia anterior.
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso);
   if (Number.isNaN(d.getTime())) return iso;
   return new Intl.DateTimeFormat('pt-BR', {
     day: '2-digit',
@@ -68,6 +71,14 @@ const formatDate = (iso: string | null) => {
     year: 'numeric',
   }).format(d);
 };
+
+const decimal = (v: number) => v.toFixed(2).replace('.', ',');
+
+function situacaoDoSaldo(saldo: number, fornecedor: boolean): string {
+  if (saldo === 0) return 'Conta zerada';
+  if (fornecedor) return saldo > 0 ? 'A pagar ao fornecedor' : 'Crédito com o fornecedor';
+  return saldo > 0 ? 'O cliente deve' : 'Crédito a favor do cliente';
+}
 
 export default function ClienteLedger(props: ClienteLedgerPageProps) {
   const { contact, ledger, filters } = props;
@@ -78,90 +89,93 @@ export default function ClienteLedger(props: ClienteLedgerPageProps) {
   // UC-CIDX-12 — o envio por e-mail mora aqui desde 2026-12-16 (o Extrato da gaveta virou resumo).
   const [emailModal, setEmailModal] = useState(false);
 
-  const applyFilters = () => {
-    const params = new URLSearchParams();
-    params.set('contact_id', String(contact.id));
-    if (startDate) params.set('start_date', startDate);
-    if (endDate) params.set('end_date', endDate);
-    if (format) params.set('format', format);
-    if (locationId) params.set('location_id', locationId);
-    window.location.href = `/contacts/ledger?${params.toString()}`;
-  };
+  const filtros = () => ({
+    contact_id: String(contact.id),
+    ...(startDate && { start_date: startDate }),
+    ...(endDate && { end_date: endDate }),
+    ...(format && { format }),
+    ...(locationId && { location_id: locationId }),
+  });
 
-  const printPdf = () => {
-    const params = new URLSearchParams();
-    params.set('contact_id', String(contact.id));
-    if (startDate) params.set('start_date', startDate);
-    if (endDate) params.set('end_date', endDate);
-    if (format) params.set('format', format);
-    if (locationId) params.set('location_id', locationId);
-    params.set('action', 'pdf');
-    window.open(`/contacts/ledger?${params.toString()}`, '_blank');
-  };
+  const [aplicando, setAplicando] = useState(false);
+  const applyFilters = () =>
+    router.get('/contacts/ledger', filtros(), {
+      only: ['ledger', 'contact', 'filters'],
+      preserveState: true,
+      preserveScroll: true,
+      onStart: () => setAplicando(true),
+      onFinish: () => setAplicando(false),
+    });
+
+  const printPdf = () =>
+    window.open(`/contacts/ledger?${new URLSearchParams({ ...filtros(), action: 'pdf' }).toString()}`, '_blank');
+
+  const baixar = () =>
+    baixarPlanilha(`Extrato ${contact.name}`, [
+      {
+        titulo: `Extrato: ${contact.name}`,
+        colunas: ['Data', 'Documento', 'Descrição', 'Local', 'Débito', 'Crédito', 'Saldo'],
+        linhas: ledger.lines.map((l) => [
+          formatDate(l.date), l.ref_no, l.description, l.location,
+          l.debit > 0 ? decimal(l.debit) : '', l.credit > 0 ? decimal(l.credit) : '', decimal(l.balance),
+        ]),
+      },
+    ]);
 
   return (
-    <div className="flex-1 bg-muted/30">
-      <div className="border-b border-border bg-background">
-        <div className="container mx-auto px-8 pt-6 pb-4 max-w-7xl">
-          <div className="flex items-center gap-3 mb-2">
-            <a
-              href={`/contacts/${contact.id}`}
-              className="inline-flex items-center text-xs text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <ChevronLeft size={14} className="mr-1" />
-              Voltar para detalhe
-            </a>
-          </div>
-          <div className="flex items-start gap-4">
-            <div className="flex-1 min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground">Extrato — {contact.name}</h1>
-              <p className="text-sm text-muted-foreground mt-1">
-                {contact.tax_number_masked ?? 'Documento não informado'}
-              </p>
-            </div>
-            <div className="flex-shrink-0 flex items-center gap-2">
-              <Button variant="outline" onClick={printPdf}>
-                <Printer className="mr-1.5 h-4 w-4" />
-                PDF
-              </Button>
-              <Button variant="outline" onClick={() => setEmailModal(true)} data-testid="ledger-page-email-btn">
-                <Mail className="mr-1.5 h-4 w-4" />
-                Enviar por e-mail
-              </Button>
-              <Button variant="outline" asChild>
-                <a href={`/contacts/ledger?contact_id=${contact.id}&action=download`}>
-                  <Download className="mr-1.5 h-4 w-4" />
-                  Excel
-                </a>
-              </Button>
-            </div>
-          </div>
+    <>
+      <Head title={`Extrato de ${contact.name}`} />
+      <PageHeader
+        title={`Extrato — ${contact.name}`}
+        subtitle={contact.tax_number_masked ?? 'Documento não informado'}
+        actions={
+          <Inline gap={2} wrap>
+            <Button variant="outline" size="sm" asChild>
+              <a href={`/contacts/${contact.id}`}>
+                <ArrowLeft className="mr-1.5 h-4 w-4" />
+                Voltar para detalhe
+              </a>
+            </Button>
+            <Button variant="outline" size="sm" onClick={printPdf}>
+              <Printer className="mr-1.5 h-4 w-4" />
+              PDF
+            </Button>
+            <Button variant="outline" size="sm" onClick={baixar} disabled={ledger.lines.length === 0}>
+              <Download className="mr-1.5 h-4 w-4" />
+              Excel
+            </Button>
+            <Button size="sm" onClick={() => setEmailModal(true)} data-testid="ledger-page-email-btn">
+              <Mail className="mr-1.5 h-4 w-4" />
+              Enviar por e-mail
+            </Button>
+          </Inline>
+        }
+      />
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
-            <KpiCard label="Total débitos" value={formatBRL(ledger.total_debit)} />
-            <KpiCard label="Total créditos" value={formatBRL(ledger.total_credit)} />
-            <KpiCard
-              label="Saldo atual"
-              value={formatBRL(ledger.balance)}
-              danger={ledger.balance > 0}
-            />
-          </div>
-        </div>
-      </div>
+      <Stack gap={4} className="max-w-7xl px-6 pb-16 pt-4">
+        <Grid fit="sm" gap={3}>
+          <KpiCard label="Total débitos" value={formatBRL(ledger.total_debit)} />
+          <KpiCard label="Total créditos" value={formatBRL(ledger.total_credit)} />
+          <KpiCard
+            label="Saldo atual"
+            value={formatBRL(Math.abs(ledger.balance))}
+            description={situacaoDoSaldo(ledger.balance, contact.type === 'supplier')}
+            tone={ledger.balance > 0 ? 'danger' : 'default'}
+          />
+        </Grid>
 
-      <div className="container mx-auto px-8 py-6 max-w-7xl">
-        <div className="rounded-lg border border-border bg-background p-4 mb-4">
+        <div className="rounded-lg border border-border bg-card p-4">
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex-1 min-w-[140px]">
-              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Data inicial</label>
-              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <label htmlFor="extrato-de" className="text-xs font-medium text-muted-foreground mb-1.5 block">Data inicial</label>
+              <Input id="extrato-de" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             </div>
             <div className="flex-1 min-w-[140px]">
-              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Data final</label>
-              <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+              <label htmlFor="extrato-ate" className="text-xs font-medium text-muted-foreground mb-1.5 block">Data final</label>
+              <Input id="extrato-ate" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </div>
             <div className="flex-1 min-w-[160px]">
-              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Formato</label>
+              <span className="text-xs font-medium text-muted-foreground mb-1.5 block">Formato</span>
               <Select value={format} onValueChange={setFormat}>
                 <SelectTrigger className="w-full" aria-label="Formato">
                   <SelectValue />
@@ -175,7 +189,7 @@ export default function ClienteLedger(props: ClienteLedgerPageProps) {
             </div>
             {props.locations.length > 0 && (
               <div className="flex-1 min-w-[160px]">
-                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Local</label>
+                <span className="text-xs font-medium text-muted-foreground mb-1.5 block">Local</span>
                 <Select value={locationId || '__none__'} onValueChange={(v) => setLocationId(v === '__none__' ? '' : v)}>
                   <SelectTrigger className="w-full" aria-label="Local">
                     <SelectValue />
@@ -189,61 +203,56 @@ export default function ClienteLedger(props: ClienteLedgerPageProps) {
                 </Select>
               </div>
             )}
-            <Button onClick={applyFilters}>
+            <Button variant="outline" onClick={applyFilters} disabled={aplicando}>
               <Filter className="mr-1.5 h-4 w-4" />
-              Aplicar
+              {aplicando ? 'Aplicando…' : 'Aplicar'}
             </Button>
           </div>
         </div>
 
-        <div className="rounded-lg border border-border bg-background overflow-hidden">
-          <div className="overflow-x-auto">
+        {ledger.lines.length === 0 ? (
+          <EmptyState
+            icon="file-text"
+            title="Nenhum lançamento no período selecionado"
+            description="Mude as datas ou o local para ver outros lançamentos."
+          />
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-border bg-card">
             <table className="w-full text-sm">
               <thead className="bg-muted/50">
                 <tr className="border-b border-border">
-                  <Th className="w-24">Data</Th>
+                  <Th>Data</Th>
                   <Th>Documento</Th>
                   <Th>Descrição</Th>
-                  <Th className="text-right w-28">Débito</Th>
-                  <Th className="text-right w-28">Crédito</Th>
-                  <Th className="text-right w-28">Saldo</Th>
+                  <Th>Local</Th>
+                  <Th className="text-right">Débito</Th>
+                  <Th className="text-right">Crédito</Th>
+                  <Th className="text-right">Saldo</Th>
                 </tr>
               </thead>
               <tbody>
-                {ledger.lines.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="text-center py-12 text-muted-foreground text-xs">
-                      Nenhum lançamento no período selecionado.
+                {ledger.lines.map((line, i) => (
+                  <tr key={i} className="border-b border-border hover:bg-muted/40">
+                    <td className="px-4 py-2.5 whitespace-nowrap tabular-nums text-muted-foreground">{formatDate(line.date)}</td>
+                    <td className="px-4 py-2.5 font-medium text-foreground">{line.ref_no || '—'}</td>
+                    <td className="px-4 py-2.5 text-foreground">{line.description}</td>
+                    <td className="px-4 py-2.5 text-muted-foreground">{line.location || '—'}</td>
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-destructive">
+                      {line.debit > 0 ? formatBRL(line.debit) : '—'}
+                    </td>
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-success">
+                      {line.credit > 0 ? formatBRL(line.credit) : '—'}
+                    </td>
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums font-medium text-foreground">
+                      {formatBRL(line.balance)}
                     </td>
                   </tr>
-                ) : (
-                  ledger.lines.map((line, i) => (
-                    <tr key={i} className="border-b border-border hover:bg-muted/40">
-                      <td className="px-4 py-2.5 text-xs text-muted-foreground tabular-nums">{formatDate(line.date)}</td>
-                      <td className="px-4 py-2.5">
-                        <span className="inline-flex items-center gap-1.5">
-                          <FileText size={12} className="text-muted-foreground" />
-                          <span className="font-medium text-foreground">{line.ref_no || '—'}</span>
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5 text-foreground">{line.description}</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-destructive">
-                        {line.debit > 0 ? formatBRL(line.debit) : '—'}
-                      </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-success">
-                        {line.credit > 0 ? formatBRL(line.credit) : '—'}
-                      </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums font-medium text-foreground">
-                        {formatBRL(line.balance)}
-                      </td>
-                    </tr>
-                  ))
-                )}
+                ))}
               </tbody>
             </table>
           </div>
-        </div>
-      </div>
+        )}
+      </Stack>
       {emailModal && (
         <EnviarExtratoEmail
           contactId={contact.id}
@@ -253,7 +262,7 @@ export default function ClienteLedger(props: ClienteLedgerPageProps) {
           onClose={() => setEmailModal(false)}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -269,30 +278,5 @@ function Th({ children, className = '' }: { children: ReactNode; className?: str
     >
       {children}
     </th>
-  );
-}
-
-function KpiCard({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
-  return (
-    <div
-      className={
-        'rounded-lg border p-5 shadow-sm ' +
-        (danger
-          ? 'border-rose-200 bg-rose-50/50 dark:border-rose-900/40 dark:bg-rose-950/30'
-          : 'border-border bg-background')
-      }
-    >
-      <div
-        className={
-          'text-[11px] font-semibold uppercase tracking-widest ' +
-          (danger ? 'text-destructive' : 'text-muted-foreground')
-        }
-      >
-        {label}
-      </div>
-      <div className={'text-2xl font-semibold tabular-nums mt-2 ' + (danger ? 'text-destructive' : 'text-foreground')}>
-        {value}
-      </div>
-    </div>
   );
 }
