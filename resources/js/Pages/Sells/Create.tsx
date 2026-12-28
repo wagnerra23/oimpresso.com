@@ -2451,6 +2451,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               <span>Adicione pelo menos 1 produto</span>
             ) : !canSubmit && data.location_id === null ? (
               <span>Selecione o local da venda</span>
+            ) : pagamentoStatus === 'falta' && data.status !== 'final' ? (
+              <span>Ainda não é venda: nada a receber por enquanto.</span>
             ) : pagamentoStatus === 'falta' ? (
               // Info-level (não bloqueia mais — venda a prazo permitida).
               // text-warning é token semântico canon (--color-warning).

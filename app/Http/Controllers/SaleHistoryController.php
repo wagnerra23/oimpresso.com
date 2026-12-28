@@ -34,6 +34,15 @@ class SaleHistoryController extends Controller
     /** Registros iguais até esta distância são a mesma gravação. */
     private const SEGUNDOS_DO_MESMO_ATO = 5;
 
+    /**
+     * A hora como a empresa a gravou, sem o fuso: é o que o resto da tela da venda mostra. Com o fuso, um computador em outro
+     * fuso via o histórico em outra hora; e, em dois formatos, o pagamento caía antes do que aconteceu mais cedo no mesmo dia.
+     */
+    public static function hora(mixed $quando): ?string
+    {
+        return $quando ? \Illuminate\Support\Carbon::parse($quando)->format('Y-m-d\TH:i:s') : null;
+    }
+
     public function index(Request $request, int $id): JsonResponse
     {
         if (! auth()->check()) {
@@ -76,7 +85,7 @@ class SaleHistoryController extends Controller
         $payload = $items->map(function (SaleStageHistory $h) use ($userNames): array {
             return [
                 'id' => $h->id,
-                'executed_at' => $h->executed_at?->toIso8601String(),
+                'executed_at' => self::hora($h->executed_at),
                 'user' => [
                     'id' => $h->user_id,
                     'name' => $h->user_id ? ($userNames[$h->user_id] ?? null) : null,
@@ -174,7 +183,7 @@ class SaleHistoryController extends Controller
 
             $events->push([
                 'type' => 'fsm_transition',
-                'occurred_at' => $h->executed_at?->toIso8601String(),
+                'occurred_at' => self::hora($h->executed_at),
                 'user_id' => $h->user_id,
                 'icon' => 'ArrowRight',
                 'tone' => $this->mapStageToTone($h->toStage?->color),
@@ -206,9 +215,7 @@ class SaleHistoryController extends Controller
         foreach ($payments as $p) {
             $events->push([
                 'type' => 'payment',
-                'occurred_at' => $p->paid_on
-                    ? (string) $p->paid_on
-                    : ($p->created_at?->toIso8601String()),
+                'occurred_at' => self::hora($p->paid_on ?: $p->created_at),
                 'user_id' => $p->created_by ?? null,
                 'icon' => 'CreditCard',
                 'tone' => 'green',
@@ -241,7 +248,7 @@ class SaleHistoryController extends Controller
             foreach ($activities as $act) {
                 $events->push([
                     'type' => 'activity',
-                    'occurred_at' => $act->created_at?->toIso8601String(),
+                    'occurred_at' => self::hora($act->created_at),
                     'user_id' => $act->causer_id,
                     'icon' => 'FileText',
                     'tone' => 'neutral',
@@ -271,7 +278,7 @@ class SaleHistoryController extends Controller
                 foreach ($comments as $c) {
                     $events->push([
                         'type' => 'comment',
-                        'occurred_at' => isset($c->created_at) ? (string) $c->created_at : null,
+                        'occurred_at' => self::hora($c->created_at ?? null),
                         'user_id' => $c->user_id ?? null,
                         'icon' => 'MessageSquare',
                         'tone' => 'amber',
@@ -300,7 +307,7 @@ class SaleHistoryController extends Controller
                 foreach ($audits as $a) {
                     $events->push([
                         'type' => 'audit',
-                        'occurred_at' => isset($a->created_at) ? (string) $a->created_at : null,
+                        'occurred_at' => self::hora($a->created_at ?? null),
                         'user_id' => $a->user_id ?? null,
                         'icon' => 'ShieldCheck',
                         'tone' => 'red',

@@ -64,6 +64,25 @@ final class FormaDePagamento
         };
     }
 
+    /**
+     * As formas que a tela da venda oferece, com o nome que a lista mostra depois: a vaga livre que a empresa não nomeou é
+     * "PIX", "Boleto" ou "Crediário", e não "Pagamento personalizado 1". O código gravado é o mesmo.
+     *
+     * @param  array<string, string>  $tipos  de `Util::payment_types()`
+     * @return array<string, string>
+     */
+    public function nomesParaEscolher(array $tipos, int $businessId): array
+    {
+        $daEmpresa = $this->nomesDaEmpresa($businessId);
+        foreach (['custom_pay_1', 'custom_pay_2', 'custom_pay_3'] as $vaga) {
+            if (isset($tipos[$vaga]) && trim($daEmpresa[$vaga] ?? '') === '') {
+                $tipos[$vaga] = (string) self::forma($vaga);
+            }
+        }
+
+        return $tipos;
+    }
+
     /** Nulo quando o meio não é forma de pagar (desconto, imposto retido). */
     public static function formaDoFinanceiro(string $meio): ?string
     {
