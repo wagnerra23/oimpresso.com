@@ -50,3 +50,6 @@ com `view_product_stock_value` — as mesmas regras da Blade. Nada de schema.
 ## 5. Falta para o cutover (F5 — decisão [W])
 
 O resumo e os filtros do §4, aprovação do screenshot por [W], o smoke F4 e o aviso ao cliente.
+
+**2026-12-25:** a tela nova é o padrão do endereço e a Blade fica em `?classico=1` ([W] "Começar agora"; UC-RES-09). Só na
+clássica: a janela de preços por grupo. Apagar a Blade pede 30 dias sem uso dela.

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Sells;
 
 use App\Contracts\Financeiro\RecebimentoDeFora;
+use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
+use App\Domain\Devolucao\Services\FinanceiroDaDevolucao;
 use App\Services\Loja\CompraDaFuncionaria;
 use App\Transaction;
 use App\TransactionPayment;
@@ -25,6 +27,8 @@ final class ExclusaoDoRecebimento
 
     private const FOLHA = 'Este valor foi descontado na folha da funcionária: corrija o desconto na folha.';
 
+    private const DEVOLVIDA = 'O dinheiro desta venda já voltou à cliente numa devolução. Sem este recebimento, ela ficaria devendo a peça que devolveu.';
+
     /** @return list<int> dos pagamentos pedidos, os que a tela pode oferecer para excluir */
     public function liberados(int $businessId, Transaction $venda): array
     {
@@ -40,7 +44,44 @@ final class ExclusaoDoRecebimento
         if ($deVenda && ! empty($pagamento->is_return)) {
             return self::TROCO;
         }
-        $juntos = DB::table('transaction_payments')->where('id', $pagamento->id)->orWhere('parent_id', $pagamento->id)->get(['id', 'method', 'transaction_no', 'paid_through_link', 'gateway']);
+        $juntos = DB::table('transaction_payments')->where('id', $pagamento->id)->orWhere('parent_id', $pagamento->id)->get(['id', 'method', 'transaction_no', 'paid_through_link', 'gateway', 'transaction_id', 'amount', 'is_return']);
+
+        return $this->deFora($businessId, $juntos) ?? ($this->jaVoltou($businessId, $juntos) ? self::DEVOLVIDA : null);
+    }
+
+    /**
+     * UC-VLOJ-811: mudar o valor ou a forma do que o banco confirmou, do extrato ou da folha tem o mesmo efeito de excluir.
+     * A nota, a data e a conta continuam podendo mudar.
+     */
+    public function recusaAoEditar(int $businessId, TransactionPayment $pagamento, float $valor, string $forma): ?string
+    {
+        $igual = abs((float) $pagamento->amount - $valor) < 0.005 && $pagamento->getRawOriginal('method') === $forma;
+
+        return $igual ? null : $this->deFora($businessId, collect([$pagamento]));
+    }
+
+    /** O que a devolução já devolveu, em dinheiro ou crédito, não cabe no que sobraria recebido na venda (UC-VLOJ-811). */
+    private function jaVoltou(int $businessId, Collection $saem): bool
+    {
+        $soAbate = array_map(fn (string $opcao) => FinanceiroDaDevolucao::PREFIXOS[$opcao].'%', [DevolucaoOcorrencia::FIN_PARCELA, DevolucaoOcorrencia::FIN_COBRAR]);
+        foreach ($saem->pluck('transaction_id')->filter()->unique() as $venda) {
+            $voltou = (float) DB::table('transactions as d')->join('transaction_payments as p', 'p.transaction_id', '=', 'd.id')->where('d.business_id', $businessId)
+                ->where('d.type', 'sell_return')->where('d.return_parent_id', $venda)->where('d.status', '<>', 'cancelled')
+                ->whereRaw("NOT (p.method = 'other' AND (COALESCE(p.transaction_no, '') LIKE ? OR COALESCE(p.transaction_no, '') LIKE ?))", $soAbate)
+                ->sum(DB::raw('IF(p.is_return = 1, -1 * p.amount, p.amount)'));
+            $sobra = $voltou <= 0.0 ? 0.0 : (float) DB::table('transaction_payments')->where('transaction_id', $venda)->whereNotIn('id', $saem->pluck('id')->all())
+                ->sum(DB::raw('IF(is_return = 1, -1 * amount, amount)'));
+            if ($voltou > max(0.0, $sobra) + 0.005) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** O que não nasceu na venda: banco, link de pagamento, folha, extrato e cheque. */
+    private function deFora(int $businessId, Collection $juntos): ?string
+    {
         foreach ($juntos as $p) {
             // Cartão pago no link do documento: excluído, a venda voltaria a dever e o mesmo link cobraria de novo.
             if (! empty($p->paid_through_link) || ! empty($p->gateway)

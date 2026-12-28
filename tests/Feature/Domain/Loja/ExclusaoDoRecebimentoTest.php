@@ -139,3 +139,43 @@ it('UC-VLOJ-797 · mês fechado recusa dizendo o mês, e dia já assinado avisa 
     ($this->excluir)($id)->assertJson(['success' => true]);
     expect($dia()['fechado']['mudou'])->toBeTrue()->and($dia()['recebido'])->toBe(0.0);
 });
+
+/** CONTA À MÃO: recebido 80,00; com uma venda a prazo de 80,00 no mesmo dia já havia pendência ao assinar. Excluído, recebido 0,00; o prazo pago depois não acusa. */
+it('UC-VLOJ-810 · dia assinado com pendência também avisa quando um recebimento sai, e não quando a cliente paga depois', function () {
+    app(RegrasDaLoja::class)->definir($this->biz, 'fechamento_da_rede', true);
+    $venda = ($this->vender)(['cash' => 80]);
+    $prazo = ($this->vender)([]);
+    $rede = app(\App\Services\Loja\FechamentoDaRede::class);
+    $hoje = \Illuminate\Support\Carbon::today();
+    $rede->fechar($this->biz, $this->loja->loc, 'Loja', $hoje, 'venda a prazo e caixa aberto', (int) $this->gerente->id);
+    $dia = fn (): array => $rede->doDia($this->biz, $hoje, [$this->loja->loc => 'Loja'])[0];
+    expect($dia()['fechado']['mudou'])->toBeFalse()->and($dia()['recebido'])->toBe(80.0);
+
+    DB::table('transaction_payments')->insert(['transaction_id' => $prazo, 'business_id' => $this->biz, 'amount' => 30, 'method' => 'cash', 'is_return' => 0, 'paid_on' => now(), 'created_by' => $this->gerente->id, 'created_at' => now(), 'updated_at' => now()]);
+    expect($dia()['recebido'])->toBe(110.0)->and($dia()['fechado']['mudou'])->toBeFalse();
+    DB::table('transaction_payments')->where('transaction_id', $prazo)->delete();
+
+    ($this->excluir)((int) ($this->linhas)($venda)[0]->id)->assertJson(['success' => true]);
+    expect($dia()['recebido'])->toBe(0.0)->and($dia()['fechado']['mudou'])->toBeTrue();
+    // Assinado antes da coluna: segue a regra de antes, sem acusar à toa.
+    DB::table('loja_fechamentos')->where('business_id', $this->biz)->update(['recebido' => null, 'pendencias' => 9]);
+    expect($dia()['fechado']['mudou'])->toBeFalse();
+});
+
+it('UC-VLOJ-811 · o valor e a forma do que o banco confirmou não mudam pela tela de editar; a observação muda', function () {
+    $venda = ($this->vender)(['cash' => 80]);
+    $id = (int) ($this->linhas)($venda)[0]->id;
+    $papel = $this->usuarioComPermissoes([...$this->papel, 'edit_sell_payment'], $this->loja->empresa);
+    $this->loja->como($papel);
+    $editar = fn (string $valor, string $forma, string $nota = '') => $this->put("/payments/{$id}", ['amount' => $valor, 'method' => $forma, 'note' => $nota, 'paid_on' => now()->format('Y-m-d\TH:i')], ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json']);
+    $editar('70,00', 'cash');
+    expect((float) ($this->linhas)($venda)[0]->amount)->toBe(70.0); // o da loja continua podendo
+    $editar('80,00', 'cash');
+
+    DB::table('transaction_payments')->where('id', $id)->update(['transaction_no' => 'PG-COB-91', 'method' => 'bank_transfer']);
+    $editar('1,00', 'bank_transfer');
+    $editar('80,00', 'cash');
+    expect((float) ($this->linhas)($venda)[0]->amount)->toBe(80.0)->and(($this->linhas)($venda)[0]->method)->toBe('bank_transfer')->and(($this->situacao)($venda))->toBe('paid');
+    $editar('80,00', 'bank_transfer', 'conferido no extrato');
+    expect(($this->linhas)($venda)[0]->note)->toBe('conferido no extrato');
+});
