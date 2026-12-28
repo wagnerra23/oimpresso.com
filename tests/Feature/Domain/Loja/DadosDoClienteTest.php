@@ -199,13 +199,13 @@ it('UC-VLOJ-381 · apagar tira só o que é dela do histórico da venda, o cart�
     $caixinha = DB::table('accounts')->insertGetId($base + ['name' => 'Conta '.uniqid(), 'account_number' => uniqid(), 'created_by' => $quem]);
     $conta = DB::table('fin_contas_bancarias')->insertGetId($base + ['account_id' => $caixinha, 'banco_codigo' => '001', 'agencia' => '1', 'carteira' => '1', 'beneficiario_documento' => '1', 'beneficiario_razao_social' => 'Fixture', 'ativo_para_boleto' => 0]);
     $titulo = DB::table('fin_titulos')->insertGetId($base + ['numero' => 'D'.uniqid(), 'tipo' => 'receber', 'status' => 'quitado', 'cliente_id' => $this->cliente, 'cliente_descricao' => 'Beltrana', 'valor_total' => 10, 'valor_aberto' => 0,
-        'emissao' => now(), 'vencimento' => now(), 'competencia_mes' => now()->format('Y-m'), 'origem' => 'manual', 'created_by' => $quem, 'observacoes' => 'cobrar beltrana@exemplo.test na sexta', 'metadata' => json_encode(['recado' => 'beltrana@exemplo.test', 'n' => 1])]);
+        'emissao' => now(), 'vencimento' => now(), 'competencia_mes' => now()->format('Y-m'), 'origem' => 'manual', 'created_by' => $quem, 'observacoes' => 'cobrar beltrana@exemplo.test na sexta', 'metadata' => json_encode(['recado' => 'beltrana@exemplo.test', 'n' => 1, 'numero_solto' => 48988887777, 'attributes' => 'campo com o nome dela'])]);
     $baixa = DB::table('fin_titulo_baixas')->insertGetId($base + ['titulo_id' => $titulo, 'conta_bancaria_id' => $conta, 'valor_baixa' => 10, 'data_baixa' => now(), 'meio_pagamento' => 'dinheiro', 'idempotency_key' => (string) Illuminate\Support\Str::uuid(), 'created_by' => $quem, 'observacoes' => 'pago por beltrana@exemplo.test']);
     $caixa = DB::table('fin_caixa_movimentos')->insertGetId($base + ['conta_bancaria_id' => $conta, 'tipo' => 'entrada', 'valor' => 10, 'data' => now(), 'origem_tipo' => 'titulo_baixa', 'origem_id' => $baixa, 'created_by' => $quem,
         'descricao' => 'beltrana@exemplo.test '.str_repeat('x', 230)]);
     ($this->apagar)()->assertOk();
     $t = DB::table('fin_titulos')->where('id', $titulo)->first();
-    expect($t->observacoes)->toBe("cobrar Cliente {$this->cliente} (dados apagados) na sexta")->and((float) $t->valor_total)->toBe(10.0)->and(json_decode($t->metadata, true))->toMatchArray(['n' => 1])->and($t->metadata)->not->toContain('beltrana@')
+    expect($t->observacoes)->toBe("cobrar Cliente {$this->cliente} (dados apagados) na sexta")->and((float) $t->valor_total)->toBe(10.0)->and(json_decode($t->metadata, true))->toMatchArray(['n' => 1, 'numero_solto' => "Cliente {$this->cliente} (dados apagados)", 'attributes' => 'campo com o nome dela'])->and($t->metadata)->not->toContain('beltrana@')
         ->and(DB::table('fin_titulo_baixas')->where('id', $baixa)->value('observacoes'))->toBe("pago por Cliente {$this->cliente} (dados apagados)")
         ->and(DB::table('fin_caixa_movimentos')->where('id', $caixa)->value('descricao'))->toStartWith("Cliente {$this->cliente} (dados apagados) x")->toHaveLength(255);
 

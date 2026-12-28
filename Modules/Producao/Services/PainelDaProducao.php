@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Producao\Services;
 
+use App\Scopes\NotasDaLoja;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -177,7 +178,7 @@ final class PainelDaProducao
      */
     public function eventos(int $businessId, int $limite = 8, ?CarbonInterface $dia = null): array
     {
-        $evs = DB::table('pcp_eventos')->where('business_id', $businessId)->whereNotIn('tipo', self::FORA_DO_FEED)
+        $evs = DB::table('pcp_eventos')->tap(fn ($q) => NotasDaLoja::limitarDaProducao($q, $businessId))->where('business_id', $businessId)->whereNotIn('tipo', self::FORA_DO_FEED)
             ->when($dia !== null, fn ($q) => $q->whereNotNull('posto_id')
                 ->whereBetween('created_at', [$dia->toDateString().' 00:00:00', $dia->toDateString().' 23:59:59']))
             ->orderByDesc('id')->limit($limite)->get(['tipo', 'os_tipo', 'os_id', 'posto_id', 'user_id', 'dados', 'created_at']);
