@@ -3744,7 +3744,9 @@ class SellPosController extends Controller
         $status_atual = Transaction::where('business_id', request()->session()->get('user.business_id'))
             ->whereKey($id)
             ->value('status');
-        if ($status_atual !== null && $status_atual !== 'draft') {
+        // De outra empresa ou inexistente: 404 aqui fora, pelo mesmo motivo.
+        abort_if($status_atual === null, 404);
+        if ($status_atual !== 'draft') {
             abort(409, 'Esta cotação já foi convertida em venda.');
         }
 
@@ -3897,7 +3899,7 @@ class SellPosController extends Controller
 
             $output = $this->comAvisoDaSerie(['success' => 1, 'msg' => __('lang_v1.converted_to_invoice_successfully', ['invoice_no' => $transaction->invoice_no])],
                 app(\App\Services\Suprimentos\SeriesDaVenda::class)->aviso((int) $transaction->id));
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $msg = trans('messages.something_went_wrong');

@@ -19859,19 +19859,19 @@ parameters:
 		-
 			message: '#^Call to method getFile\(\) on an unknown class App\\Http\\Controllers\\Exception\.$#'
 			identifier: class.notFound
-			count: 3
+			count: 2
 			path: app/Http/Controllers/SellPosController.php
 
 		-
 			message: '#^Call to method getLine\(\) on an unknown class App\\Http\\Controllers\\Exception\.$#'
 			identifier: class.notFound
-			count: 3
+			count: 2
 			path: app/Http/Controllers/SellPosController.php
 
 		-
 			message: '#^Call to method getMessage\(\) on an unknown class App\\Http\\Controllers\\Exception\.$#'
 			identifier: class.notFound
-			count: 5
+			count: 2
 			path: app/Http/Controllers/SellPosController.php
 
 		-
@@ -19889,7 +19889,7 @@ parameters:
 		-
 			message: '#^Caught class App\\Http\\Controllers\\Exception not found\.$#'
 			identifier: class.notFound
-			count: 3
+			count: 2
 			path: app/Http/Controllers/SellPosController.php
 
 		-
