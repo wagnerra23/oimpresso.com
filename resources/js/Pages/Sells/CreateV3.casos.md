@@ -1983,6 +1983,7 @@ Valor: nenhum. O teste confere que quantidade e preço enviados não mudam, e o 
 - **E** o desconto da venda já gravado fica, mesmo com o desconto da venda desligado na empresa.
 - **E** orçamento que já tinha perdido o valor não muda sozinho: a diferença aparece como "Outros valores já gravados".
 - **E** orçamento com imposto por item, ou com a taxa do pedido excluída do cadastro, abre no editor atual, que mantém o gravado.
+- **E** o ICMS ST gravado entra no total uma vez só, com ou sem alíquota interna cadastrada na empresa: 80,00 + 132,00 = 212,00, nunca 344,00.
 
 Conta à mão: 3 × 20,00 + 5,00 + 12,50 + 0,01 = 77,51. Com 10% de desconto, 10% de imposto, 2,00 de pontos, 7,25 de frete, 5% de embalagem e 12,50 de despesa: 60 − 6 − 2 + 5,20 + 7,25 + 3 + 12,50 = 79,95, arredondado para 80,00.
 
