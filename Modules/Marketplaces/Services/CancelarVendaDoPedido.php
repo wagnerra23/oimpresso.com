@@ -40,14 +40,14 @@ class CancelarVendaDoPedido
 
     /**
      * Situação do envio no Mercado Livre (`status`, ou `ready_to_ship/substatus`) → a mercadoria já saiu? O que não está
-     * aqui é desconhecido e vira pendência, nunca "não enviado". `ready_to_ship` sozinho não basta: o pacote coletado ou
-     * na agência ainda aparece com esse status, e só o `substatus` conta.
+     * aqui é desconhecido e vira pendência, nunca "não enviado". `ready_to_ship` sozinho fica fora de propósito: o pacote
+     * coletado ou na agência ainda aparece com esse status, e só o `substatus` conta.
      * ⚠️ Lista tirada da documentação indexada do ML (a página recusou leitura automática, 403, em 2026-12-28): conferir
      * com um envio real. `dropped_off` (entregue na agência) não tem definição lá; foi lido como "saiu".
      */
     private const ENVIO_SAIU = [
         'pending' => false, 'handling' => false, 'cancelled' => false,
-        'ready_to_ship' => false, 'ready_to_ship/ready_to_print' => false, 'ready_to_ship/printed' => false,
+        'ready_to_ship/ready_to_print' => false, 'ready_to_ship/printed' => false,
         'ready_to_ship/picked_up' => true, 'ready_to_ship/authorized_by_carrier' => true,
         'ready_to_ship/dropped_off' => true, 'ready_to_ship/in_hub' => true,
         'shipped' => true, 'delivered' => true, 'not_delivered' => true,
@@ -96,8 +96,8 @@ class CancelarVendaDoPedido
     }
 
     /**
-     * Situação do envio: a que veio no pedido ou, quando ele traz só o `shipping.id`, a de `GET /shipments/{id}` com o
-     * token da conta. Nulo = não há venda de pé, nada a consultar. Falha na consulta é exceção, para tentar de novo.
+     * Situação do envio: a que veio no pedido ou, quando ele traz só o `shipping.id` ou `ready_to_ship` sem `substatus`, a
+     * de `GET /shipments/{id}` com o token da conta. Nulo = não há venda de pé, nada a consultar. Falha na consulta é exceção, para tentar de novo.
      */
     private function envio(int $businessId, int $pedidoId): ?string
     {
@@ -110,9 +110,11 @@ class CancelarVendaDoPedido
         }
 
         $envio = (array) (((array) $pedido->raw_payload)['shipping'] ?? []);
-        if (empty($envio['status'])) {
+        $noPedido = (string) ($envio['status'] ?? '');
+        if ($noPedido === '' || ($noPedido === 'ready_to_ship' && empty($envio['substatus']))) {
             if (empty($envio['id'])) {
-                return self::SEM_ENVIO;
+                // `ready_to_ship` sem detalhe e sem como consultar: fica desconhecido e vira pendência.
+                return $noPedido === '' ? self::SEM_ENVIO : $noPedido;
             }
             // SUPERADMIN: idem.
             $conta = ContaVendedor::withoutGlobalScopes()->where('business_id', $businessId)->where('id', $pedido->account_id)->firstOrFail();

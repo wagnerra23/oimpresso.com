@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-MKT-007
-// Cobre UC-PEDIDO-06 e UC-PEDIDO-07 (resources/js/Pages/Marketplaces/Pedidos.casos.md).
+// Cobre UC-PEDIDO-06, UC-PEDIDO-07 e UC-PEDIDO-09 (resources/js/Pages/Marketplaces/Pedidos.casos.md).
 
 use App\Domain\Fsm\Services\ExecuteStageActionService;
 use App\Transaction;
@@ -584,9 +584,37 @@ it('UC-PEDIDO-07 · pedido só com o id do envio: consulta o envio e só desfaz 
     'etiqueta impressa' => [['status' => 'ready_to_ship', 'substatus' => 'printed'], null],
     'envio cancelado' => [['status' => 'cancelled'], null],
     'despachado' => [['status' => 'shipped'], 'já foi enviada'],
+    'ready_to_ship sem detalhe' => [['status' => 'ready_to_ship'], 'ready_to_ship'],
     'coletado, ainda ready_to_ship' => [['status' => 'ready_to_ship', 'substatus' => 'picked_up'], 'já foi enviada'],
     'situação desconhecida' => [['status' => 'situacao_nova'], 'situacao_nova'],
     'substatus desconhecido' => [['status' => 'ready_to_ship', 'substatus' => 'algo_novo'], 'algo_novo'],
+]);
+
+it('UC-PEDIDO-07 · pedido que já vem com ready_to_ship sem detalhe não vale como "não saiu": consulta o envio e, na dúvida, não devolve', function (array $noPedido, array $consulta, ?string $motivo) {
+    Queue::fake();
+    [$pedido, $tx] = mktPedidoVendido($this);
+    $this->envioNoMl = [$consulta];
+
+    foreach ([1, 2] as $vez) {
+        mktCancelarNoMl($this, $pedido, ['shipping' => $noPedido]);
+
+        // À mão: não saiu, 7 + 3 = 10, uma vez só; saiu ou não se sabe, continua 7.
+        expect(($this->saldo)())->toBe($motivo === null ? 10.0 : 7.0, "aviso {$vez}")
+            ->and(DB::table('transactions')->where('id', $tx)->value('status'))->toBe($motivo === null ? 'cancelled' : 'final');
+    }
+
+    $gravado = DB::table('mkt_orders')->where('id', $pedido->id)->first();
+    $motivo === null
+        ? expect($gravado->falha_motivo)->toBeNull()
+        : expect($gravado->falha_etapa)->toBe('cancelamento')->and($gravado->falha_motivo)->toContain($motivo);
+    isset($noPedido['id'])
+        ? Http::assertSent(fn ($r) => str_ends_with($r->url(), '/shipments/4400'))
+        : Http::assertNotSent(fn ($r) => str_contains($r->url(), '/shipments/'));
+})->with([
+    'a consulta diz coletado' => [['id' => 4400, 'status' => 'ready_to_ship'], ['status' => 'ready_to_ship', 'substatus' => 'picked_up'], 'já foi enviada'],
+    'a consulta diz etiqueta impressa' => [['id' => 4400, 'status' => 'ready_to_ship'], ['status' => 'ready_to_ship', 'substatus' => 'printed'], null],
+    'a consulta também não detalha' => [['id' => 4400, 'status' => 'ready_to_ship'], ['status' => 'ready_to_ship'], 'ready_to_ship'],
+    'sem id para consultar' => [['status' => 'ready_to_ship'], [], 'ready_to_ship'],
 ]);
 
 it('UC-PEDIDO-07 · consulta do envio fora do ar não cancela, guarda o motivo e o job falha para repetir; depois desfaz uma vez', function () {
@@ -664,4 +692,87 @@ it('UC-PEDIDO-07 · [T0] a empresa 99 não cancela a venda do pedido da 98', fun
     app(CancelarVendaDoPedido::class)->cancelar($this->b98, (int) $pedido->id);
     expect(DB::table('transactions')->where('id', $tx)->value('status'))->toBe('cancelled')
         ->and(($this->saldo)())->toBe(10.0);
+});
+
+/** Produto com P e M (5 de cada, com lote) e o anúncio MLB-GRADE ligado só ao P. */
+function mktGradeLigadaAoP(object $t): EstoqueProduto
+{
+    $grade = EstoqueFixture::variableProduct($t->b98, 2);
+    CenarioDeLojas::abastecer($grade, 0, $t->loc98, 5);
+    CenarioDeLojas::abastecer($grade, 1, $t->loc98, 5);
+    // SUPERADMIN: fixture do anúncio ligado a um tamanho só.
+    Anuncio::withoutGlobalScopes()->create([
+        'business_id' => $t->b98, 'account_id' => $t->conta->id, 'marketplace_id' => $t->ml->id,
+        'product_id' => $grade->productId, 'variation_id' => $grade->variations[0]['variation_id'], 'item_id_external' => 'MLB-GRADE',
+    ]);
+
+    return $grade;
+}
+
+/** Pedido pago de 2 × 49,90 = 99,80 do anúncio MLB-GRADE. */
+function mktPedidoDaGrade(object $t, ?string $sku, ?int $variacaoNoMl): PedidoMarketplace
+{
+    return ($t->pedido)(['order_id_external' => (string) random_int(3_000_000, 900_000_000), 'raw_payload' => ['order_items' => [
+        ['item' => ['id' => 'MLB-GRADE', 'variation_id' => $variacaoNoMl, 'seller_sku' => $sku], 'quantity' => 2, 'unit_price' => 49.9],
+    ]]]);
+}
+
+/** Saldos [P, M] no local. @return list<float> */
+function mktSaldosDaGrade(EstoqueProduto $grade, int $local): array
+{
+    return [EstoqueFixture::currentStock($grade, 0, $local), EstoqueFixture::currentStock($grade, 1, $local)];
+}
+
+it('UC-PEDIDO-09 · anúncio ligado ao P que vende o M baixa o M, e o cancelamento devolve o M uma vez só', function () {
+    Queue::fake();
+    $grade = mktGradeLigadaAoP($this);
+    $skuM = (string) DB::table('variations')->where('id', $grade->variations[1]['variation_id'])->value('sub_sku');
+    $pedido = mktPedidoDaGrade($this, $skuM, 12);
+    $vendidasDoLoteM = fn () => (float) DB::table('purchase_lines')->where('variation_id', $grade->variations[1]['variation_id'])->value('quantity_sold');
+
+    expect(app(PedidoParaVenda::class)->converter($pedido))->toBe(PedidoParaVenda::OK);
+    // À mão: P fica em 5; M 5 − 2 = 3. 2ª prova: a linha da venda e o lote de compra são do M.
+    $tx = (int) DB::table('mkt_orders')->where('id', $pedido->id)->value('transaction_id');
+    expect(mktSaldosDaGrade($grade, $this->loc98))->toBe([5.0, 3.0])
+        ->and(DB::table('transaction_sell_lines')->where('transaction_id', $tx)->pluck('variation_id')->map(fn ($v) => (int) $v)->all())->toBe([$grade->variations[1]['variation_id']])
+        ->and($vendidasDoLoteM())->toBe(2.0);
+
+    // O mesmo aviso de pago de novo não baixa de novo.
+    expect(app(PedidoParaVenda::class)->converter($pedido))->toBe('pedido já virou venda')
+        ->and(mktSaldosDaGrade($grade, $this->loc98))->toBe([5.0, 3.0]);
+
+    foreach ([1, 2] as $vez) {
+        mktCancelarNoMl($this, $pedido);
+        expect(mktSaldosDaGrade($grade, $this->loc98))->toBe([5.0, 5.0], "aviso {$vez}")
+            ->and($vendidasDoLoteM())->toBe(0.0);
+    }
+});
+
+it('UC-PEDIDO-09 · variação vendida que não dá para reconhecer recusa o pedido, com o motivo, sem baixar nenhuma', function (string $caso) {
+    $grade = mktGradeLigadaAoP($this);
+    $sku = match ($caso) {
+        'sem SKU' => '',
+        'SKU fora do cadastro' => 'SKU-QUE-NAO-EXISTE',
+        // [T0] o SKU existe, mas é de um produto da 99.
+        default => (string) DB::table('variations')->where('id', EstoqueFixture::singleProduct($this->b99)->variationId())->value('sub_sku'),
+    };
+    $pedido = mktPedidoDaGrade($this, $sku, 12);
+
+    foreach ([1, 2] as $vez) {
+        app()->call([new VirarVendaJob($this->b98, (int) $pedido->id), 'handle']);
+
+        $gravado = DB::table('mkt_orders')->where('id', $pedido->id)->first();
+        expect($gravado->transaction_id)->toBeNull("aviso {$vez}")
+            ->and($gravado->falha_etapa)->toBe('venda')
+            ->and($gravado->falha_motivo)->toContain('MLB-GRADE')->toContain('não dá para reconhecer')
+            ->and(mktSaldosDaGrade($grade, $this->loc98))->toBe([5.0, 5.0]);
+    }
+})->with(['sem SKU', 'SKU fora do cadastro', 'SKU da empresa 99']);
+
+it('UC-PEDIDO-09 · anúncio sem variações no Mercado Livre segue valendo a ligação, mesmo com SKU diferente do cadastro', function () {
+    $grade = mktGradeLigadaAoP($this);
+
+    expect(app(PedidoParaVenda::class)->converter(mktPedidoDaGrade($this, 'SKU-DO-ANUNCIO', null)))->toBe(PedidoParaVenda::OK)
+        // À mão: P 5 − 2 = 3; M fica em 5.
+        ->and(mktSaldosDaGrade($grade, $this->loc98))->toBe([3.0, 5.0]);
 });

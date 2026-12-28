@@ -64,7 +64,8 @@ conectada joga as vendas — sem local escolhido, o pedido não vira venda.
 - O `select` de local grava na hora (PATCH com `only: ['contas']`); usuário sem `marketplaces.account.connect` vê o select desabilitado e o servidor recusa com 403.
 - O motivo da pendência (`mkt_orders.falha_motivo`) aparece embaixo da venda (UC-PEDIDO-08). Só guarda a última: uma etapa que falha depois troca o texto. Pedido esperando pagamento não é pendência e só fica no log.
 - Pedido cancelado no ML com venda já enviada, nota autorizada ou dinheiro recebido não é desfeito sozinho. Resolva pela venda (cancelar ou devolver); a pendência some no próximo aviso do ML para aquele pedido.
-- Motivo "situação do envio não é conhecida": o ML devolveu um status fora da lista do `CancelarVendaDoPedido`. Confira o envio lá; se for status novo, acrescente à lista `ENVIO_SAIU` com teste.
+- Motivo "situação do envio não é conhecida": o ML devolveu um status fora da lista do `CancelarVendaDoPedido`. Confira o envio lá; `ready_to_ship` sozinho cai aqui de propósito (não diz se o pacote já foi coletado); se for status novo, acrescente à lista `ENVIO_SAIU` com teste.
+- Motivo "vendeu uma variação que não dá para reconhecer": o anúncio tem variações no ML e está ligado a um tamanho só, e o SKU vendido não é de nenhuma variação do produto. Preencha no anúncio o SKU de cada variação igual ao do cadastro; o pedido entra no próximo aviso do ML.
 - Motivo "não deu para consultar se a mercadoria já saiu": a consulta `GET /shipments/{id}` falhou. O job tenta até 3 vezes; se o motivo continuar, confira a conexão da conta e resolva pela venda.
 
 ## 11. ADR de origem

@@ -28,7 +28,8 @@ vertical (não é módulo de vertical). Separado do `Woocommerce`, que é loja p
   "a receber" até a conciliação do Mercado Pago. Kit baixa os componentes (na NF-e sai só o kit). Pedido **cancelado** no ML
   desfaz a venda que ainda não foi enviada (estoque e título, uma vez só); enviada, com nota autorizada
   ou com dinheiro recebido, a venda fica e o pedido mostra o motivo. Se o pedido não traz a situação do
-  envio, ela é consultada no ML; sem resposta, não cancela e tenta de novo. O anúncio de kit recebe quantos
+  envio, ou traz só `ready_to_ship`, ela é consultada no ML; sem resposta, não cancela e tenta de novo; sem detalhe,
+  vira pendência. Anúncio ligado a um tamanho baixa o tamanho do SKU vendido; sem reconhecer a variação, recusa o pedido. O anúncio de kit recebe quantos
   kits o componente mais escasso permite, com a chave `saldo_no_mercado_livre` ligada.
   A venda entra no processo FSM `venda_marketplace` (pago → enviado → entregue). A NF-e do pedido
   sai no "marcar como enviado" com o destinatário do faturamento do ML e o CFOP configurado, mas a
