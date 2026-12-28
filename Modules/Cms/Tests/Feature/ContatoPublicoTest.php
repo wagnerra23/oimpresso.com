@@ -91,6 +91,34 @@ it('sem AJAX, dado inválido ou campo-isca preenchido volta com o erro', functio
     'campo-isca' => [['_gotcha' => 'sou um robô'], '_gotcha'],
 ]);
 
+it('sem JavaScript, a página diz que a mensagem foi enviada, uma vez só, e limpa o formulário', function () {
+    $this->get('/c/contact-us')->assertOk()->assertDontSee('resultado-envio');
+
+    $html = $this->followingRedirects()->post('/c/submit-contact-form', contatoPublicoDados())->assertOk()->getContent();
+    expect($html)->toContain('role="status" id="resultado-envio"', 'Mensagem enviada. Nossa equipe entrará em contato.');
+    expect(str_contains($html, 'Quero conhecer o sistema'))->toBeFalse('mensagem enviada continuou no formulário');
+
+    $this->get('/c/contact-us')->assertOk()->assertDontSee('resultado-envio');
+});
+
+it('sem JavaScript, dado inválido mostra o motivo e mantém o que foi digitado, escapado', function () {
+    $html = $this->followingRedirects()->post('/c/submit-contact-form', contatoPublicoDados([
+        'email' => 'nao-e-email', 'name' => '"><script>alert(1)</script>',
+    ]))->assertOk()->getContent();
+
+    expect($html)->toContain('role="alert" id="resultado-envio"', 'E-mail inválido.', 'value="nao-e-email"', 'Quero conhecer o sistema</textarea>');
+    expect(str_contains($html, 'Mensagem enviada. Nossa equipe entrará em contato.</p>'))->toBeFalse('disse que enviou');
+    expect(str_contains($html, '<script>alert(1)</script>'))->toBeFalse('texto do visitante saiu sem escape');
+});
+
+it('sem JavaScript, falha no envio avisa e mantém o que foi digitado', function () {
+    $this->mock(\Modules\Cms\Services\CmsLeadService::class, fn ($m) => $m->shouldReceive('capturar')->once()->andThrow(new \RuntimeException('servidor de e-mail recusou')));
+
+    $html = $this->followingRedirects()->post('/c/submit-contact-form', contatoPublicoDados())->assertOk()->getContent();
+    expect($html)->toContain('role="alert" id="resultado-envio"', 'Não foi possível enviar. Tente novamente em alguns minutos.', 'Quero conhecer o sistema</textarea>');
+    expect(str_contains($html, 'servidor de e-mail recusou'))->toBeFalse('erro técnico apareceu para o visitante');
+});
+
 it('os textos fixos da página de contato saem em português, sem login', function () {
     $html = $this->get('/c/contact-us')->assertOk()->getContent();
 
