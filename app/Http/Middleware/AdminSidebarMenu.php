@@ -459,7 +459,7 @@ class AdminSidebarMenu
                         }
 
                         // Onda 8 do roteiro Devolução V3.2: Vendas › Consignações (remessa ao revendedor e
-                        // acerto), só com a chave VENDAS_CONSIGNACAO ligada para a empresa.
+                        // acerto), só com a consignação ligada para a empresa (Regras da loja ou servidor).
                         if (auth()->user()->can('sell.view')
                             && \App\Domain\Devolucao\Services\ConsignacaoDaVenda::ligadaPara((int) request()->session()->get('user.business_id'))) {
                             $sub->url(
