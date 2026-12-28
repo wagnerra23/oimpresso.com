@@ -146,6 +146,8 @@ export interface SellsEditPageProps {
   form?: EditFormPayload;  // deferred
   permissions: { editPrice: boolean; editDiscount: boolean; update: boolean };
   urls: { submit: string; cancel: string; back: string; commission_split?: string };
+  /** UC-SEDIT-46 — por que o número de série não muda nesta venda (nota ou acerto); null = muda. */
+  serieTravada?: string | null;
   /** UC-JUNICA-36 — a quantidade que a Jana preencheu na conversa (null sem rascunho). */
   rascunhoJana?: RascunhoJanaVenda | null;
 }
@@ -662,6 +664,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
               onAddProduct={handleAddProduct}
               onUpdateProduct={handleUpdateProduct}
               onRemoveProduct={handleRemoveProduct}
+              serieTravada={props.serieTravada ?? null}
               carne={props.form?.carne && <RefazerCarne carne={props.form.carne} valor={refazerCarne} onChange={setRefazerCarne} />}
             />
           </Deferred>
@@ -712,11 +715,12 @@ interface EditFormBodyProps {
   onAddProduct: (p: ProductSearchResult) => void;
   onUpdateProduct: (idx: number, patch: Partial<EditProductLine>) => void;
   onRemoveProduct: (idx: number) => void;
+  serieTravada: string | null;
   /** O bloco do carnê, só na venda com parcelas. */
   carne?: ReactNode;
 }
 
-function EditFormBody({ data, setData, errors, processing, permissions, urls, form, onSubmit, onAddProduct, onUpdateProduct, onRemoveProduct, carne }: EditFormBodyProps) {
+function EditFormBody({ data, setData, errors, processing, permissions, urls, form, onSubmit, onAddProduct, onUpdateProduct, onRemoveProduct, serieTravada, carne }: EditFormBodyProps) {
   // Anexo acima de 5 MB: aviso no próprio campo (antes era window.alert).
   const [erroAnexo, setErroAnexo] = useState<string | null>(null);
   if (!form) {
@@ -898,8 +902,12 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                           placeholder="IMEI / nº série (opcional)"
                           className="mt-1 min-h-7 py-1 text-xs"
                           aria-label={`IMEI ou número de série de ${p.name}`}
-                          disabled={!permissions.update}
+                          disabled={!permissions.update || serieTravada !== null}
+                          aria-describedby={serieTravada !== null ? `serie-travada-${idx}` : undefined}
                         />
+                        {serieTravada !== null && (
+                          <p id={`serie-travada-${idx}`} className="mt-1 text-xs text-muted-foreground">O número de série não muda aqui. {serieTravada}</p>
+                        )}
                       </td>
                       <td className="px-3 py-2 text-right">
                         <Input

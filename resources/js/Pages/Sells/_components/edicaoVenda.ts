@@ -200,9 +200,12 @@ export function linhaParaEnvio(l: LinhaEdicao) {
     tax_id: l.tax_id,
     line_discount_amount: numeroParaEnvio(l.discount),
     line_discount_type: l.discount_type,
-    imei_number: l.imei_number ?? '',
-    // Mudou (ou apagou) a série de um item gravado: a observação vai inteira; sem mexer, a chave não vai e ela fica.
-    ...(l.nota_gravada !== undefined && (l.imei_number ?? '') !== l.nota_gravada ? { sell_line_note: l.imei_number ?? '' } : {}),
+    // Item novo manda só o número. No gravado, mudou (ou apagou): a observação vai inteira; sem mexer, nada vai e ela fica.
+    ...(l.nota_gravada === undefined
+      ? { imei_number: l.imei_number ?? '' }
+      : (l.imei_number ?? '') !== l.nota_gravada
+        ? { imei_number: l.imei_number ?? '', sell_line_note: l.imei_number ?? '' }
+        : {}),
     // O multiplicador vai como número: o servidor divide por ele sem num_uf ("12,0000" quebraria a conta).
     ...(l.unidade
       ? { sub_unit_id: l.unidade.sub_unit_id, product_unit_id: l.unidade.product_unit_id, base_unit_multiplier: l.unidade.multiplicador }

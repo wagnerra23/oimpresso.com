@@ -1,10 +1,11 @@
 <?php
 
-// Cobre UC-SEDIT-42 a UC-SEDIT-45 (resources/js/Pages/Sells/Edit.casos.md).
+// Cobre UC-SEDIT-42 a UC-SEDIT-48 (resources/js/Pages/Sells/Edit.casos.md).
 
 declare(strict_types=1);
 
 use App\Business;
+use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
 use App\Services\Sells\CancelamentoDaVenda;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Queue;
 use Tests\Support\EstoqueFixture;
 use Tests\Support\EstoqueProduto;
 use Tests\Support\SuprimentosFixture;
+use Tests\Support\TokenPassport;
 
 /**
  * O número de série digitado na venda fica no item, volta na edição e, com a regra `numero_de_serie`, liga a peça.
@@ -302,4 +304,137 @@ it('UC-SEDIT-42 · o recibo mostra a série como texto, nunca como código da p�
 
     expect($linha(1)['sell_line_note'])->toBe("A1<br />\n&lt;b&gt;x&lt;/b&gt;")
         ->and($linha(0))->not->toHaveKey('sell_line_note');
+});
+
+it('UC-SEDIT-42 · com anexo, a quebra de linha chega como CRLF e a observação não dobra; sem o campo no pedido, ela fica e a peça também', function () {
+    nsvRegra();
+    [$a1, $a2] = [nsvPeca($this->p, 'A1'), nsvPeca($this->p, 'A2')];
+    $v = nsvGravada($this, 2);
+    expect(nsvEditar($this, $v, nsvDigita("A1\nA2")))->toBe(1);
+
+    foreach ([1, 2] as $_) {
+        expect(nsvEditar($this, $v, ['imei_number' => "A1\r\nA2"]))->toBe(1)->and(nsvTexto($v['item']))->toBe("A1\nA2");
+    }
+
+    // A tela nova não manda nem `imei_number` nem `sell_line_note` do item que a pessoa não mudou.
+    $venda = DB::table('transactions')->where('id', $v['id'])->first();
+    $this->put("/pos/{$v['id']}", ['transaction_date' => (string) $venda->transaction_date, 'contact_id' => $this->contato, 'location_id' => $this->loc,
+        'status' => 'final', 'discount_type' => 'fixed', 'discount_amount' => '0,0000', 'tax_rate_id' => null, 'shipping_charges' => '0,0000', 'calcular_total_no_servidor' => 1,
+        'products' => [['transaction_sell_lines_id' => $v['item'], 'product_id' => $this->p->productId, 'variation_id' => $this->p->variationId(), 'quantity' => '2,0000',
+            'unit_price' => '20,0000', 'unit_price_inc_tax' => '20,0000', 'item_tax' => '0,0000', 'tax_id' => null, 'line_discount_amount' => '0,0000', 'line_discount_type' => 'fixed']],
+    ])->assertSessionHasNoErrors();
+    expect((int) data_get(session('status'), 'success'))->toBe(1)->and(nsvTexto($v['item']))->toBe("A1\nA2")
+        ->and([nsvDona($a1), nsvDona($a2)])->toBe([$v['item'], $v['item']]);
+});
+
+it('UC-SEDIT-43 · pela API, o orçamento que vira venda sem falar dos itens liga a peça, ou é recusado se ela já saiu', function () {
+    nsvRegra();
+    $peca = nsvPeca($this->p, 'A1');
+    [$um, $dois] = [nsvGravada($this, 1, 'draft'), nsvGravada($this, 1, 'draft')];
+    DB::table('transaction_sell_lines')->whereIn('id', [$um['item'], $dois['item']])->update(['sell_line_note' => 'A1']);
+    $token = TokenPassport::emitir($this->user);
+    session()->flush();
+    $status = fn (array $v) => DB::table('transactions')->where('id', $v['id'])->value('status');
+
+    TokenPassport::json($this, $token, 'PUT', "/connector/api/sell/{$um['id']}", ['status' => 'final'])->assertOk()->assertJsonPath('id', $um['id']);
+    expect($status($um))->toBe('final')->and(nsvDona($peca))->toBe($um['item'])->and(EstoqueFixture::currentStock($this->p, 0, $this->loc))->toBe(9.0);
+
+    $r = TokenPassport::json($this, $token, 'PUT', "/connector/api/sell/{$dois['id']}", ['status' => 'final'])->assertStatus(400);
+    expect((string) json_encode($r->json(), JSON_UNESCAPED_UNICODE))->toContain('A1 já foi vendido');
+    expect($status($dois))->toBe('draft')->and(nsvDona($peca))->toBe($um['item'])->and(EstoqueFixture::currentStock($this->p, 0, $this->loc))->toBe(9.0);
+
+    // Venda que já era venda: mexer só na observação dela não liga de novo a peça que voltou.
+    DB::table('estoque_series')->where('id', $peca)->update(['sell_line_id' => null]);
+    TokenPassport::json($this, $token, 'PUT', "/connector/api/sell/{$um['id']}", ['staff_note' => 'conferida'])->assertOk();
+    expect(nsvDona($peca))->toBeNull();
+});
+
+/** Trava a venda por nota autorizada ou por ser de um acerto de consignação. */
+function nsvTravar(object $t, array $v, string $por): void
+{
+    if ($por === 'nota') {
+        DB::table('nfe_emissoes')->insert(['business_id' => 98, 'transaction_id' => $v['id'], 'modelo' => '55', 'serie' => '9', 'numero' => random_int(800000, 999999),
+            'status' => 'autorizada', 'valor_total' => 20, 'emitido_em' => now(), 'metadata' => json_encode([]), 'created_at' => now(), 'updated_at' => now()]);
+
+        return;
+    }
+    DB::table('devolucao_ocorrencias')->insert(['business_id' => 98, 'area' => DevolucaoOcorrencia::AREA_CONSIGNACAO, 'sequencial' => random_int(800000, 999999),
+        'numero' => 'AC-NSV', 'origem_transaction_id' => $v['id'], 'acumulador_transaction_id' => $v['id'], 'estado' => 'concluida', 'created_at' => now(), 'updated_at' => now()]);
+}
+
+it('UC-SEDIT-46 · na venda com nota ou de acerto, mudar o número é recusado com o motivo, e o resto segue salvando', function (string $por, string $motivo) {
+    nsvRegra();
+    $v = nsvGravada($this);
+    DB::table('transaction_sell_lines')->where('id', $v['item'])->update(['sell_line_note' => 'A1']);
+    $travada = function () use ($v) {
+        $m = public_path('build-inertia/manifest.json');
+        $r = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => file_exists($m) ? md5_file($m) : '1', 'X-Inertia-Partial-Component' => 'Sells/Edit',
+            'X-Inertia-Partial-Data' => 'serieTravada'])->get("/sells/{$v['id']}/edit")->assertOk()->json('props.serieTravada');
+        $this->flushHeaders();
+
+        return $r;
+    };
+    expect($travada())->toBeNull();
+    nsvTravar($this, $v, $por);
+    expect((string) $travada())->toContain($motivo);
+
+    expect(nsvEditar($this, $v, nsvDigita('A2'), ['additional_notes' => 'portaria']))->toBe(0);
+    expect((string) data_get(session('status'), 'msg'))->toContain('Nada foi salvo')->toContain($motivo);
+    expect(nsvTexto($v['item']))->toBe('A1')->and(DB::table('transactions')->where('id', $v['id'])->value('additional_notes'))->toBeNull();
+
+    // Sem mexer no número, a observação da venda continua salvando.
+    expect(nsvEditar($this, $v, [], ['additional_notes' => 'portaria']))->toBe(1);
+    expect(DB::table('transactions')->where('id', $v['id'])->value('additional_notes'))->toBe('portaria')->and(nsvTexto($v['item']))->toBe('A1');
+
+    // Com a regra desligada, a tela e a resposta são as de antes.
+    nsvRegra(false);
+    expect($travada())->toBeNull()->and(nsvEditar($this, $v, nsvDigita('A2')))->toBe(1)->and(nsvTexto($v['item']))->toBe('A1');
+})->with(['nota' => ['nota', 'cancele a nota'], 'acerto' => ['acerto', 'cancele o acerto']]);
+
+it('UC-SEDIT-47 · a cópia da venda nasce sem o número registrado, com o resto da observação; com a regra desligada, copia tudo', function () {
+    nsvPeca($this->p, 'A1');
+    $this->seededSupportClientTenant();
+    nsvPeca($this->p, 'V9', 99);
+    $v = nsvGravada($this);
+    DB::table('transaction_sell_lines')->where('id', $v['item'])->update(['sell_line_note' => "gravar o nome\na1, B7\nV9"]);
+    $copia = function () use ($v): string {
+        $this->get("/sells/duplicate/{$v['id']}")->assertRedirect();
+        $nova = (int) DB::table('transactions')->where('business_id', 98)->where('duplicated_from_id', $v['id'])->max('id');
+        expect($nova)->toBeGreaterThan($v['id']);
+
+        return nsvTexto((int) DB::table('transaction_sell_lines')->where('transaction_id', $nova)->value('id'));
+    };
+
+    expect($copia())->toBe("gravar o nome\na1, B7\nV9");
+    nsvRegra();
+    expect($copia())->toBe("gravar o nome\nB7\nV9")->and(nsvTexto($v['item']))->toBe("gravar o nome\na1, B7\nV9");
+    DB::table('transaction_sell_lines')->where('id', $v['item'])->update(['sell_line_note' => 'A1']);
+    expect($copia())->toBe('');
+});
+
+it('UC-SEDIT-48 · número que não está registrado avisa sem impedir a venda, uma vez, e só com a regra ligada', function () {
+    nsvPeca($this->p, 'A1');
+    $status = fn (string $k) => data_get(session('status'), $k);
+
+    expect(nsvVender($this, 'A9'))->toBeGreaterThan(0)->and($status('aviso'))->toBeNull();
+
+    nsvRegra();
+    $item = nsvVender($this, 'A9');
+    expect($item)->toBeGreaterThan(0)->and(nsvTexto($item))->toBe('A9');
+    expect([$status('success'), $status('aviso')])->toBe([1, true])->and((string) $status('msg'))->toContain('A9 não está em Números de série');
+
+    $v = nsvGravada($this, 2);
+    expect(nsvEditar($this, $v, nsvDigita("A1\nA8\nembrulhar")))->toBe(1)->and($status('aviso'))->toBeTrue();
+    expect((string) $status('msg'))->toContain('Atenção: A8 não está');
+    // Salvar de novo sem mexer não repete o aviso, e o número certo não avisa.
+    expect(nsvEditar($this, $v))->toBe(1)->and($status('aviso'))->toBeNull();
+    expect(nsvEditar($this, $v, nsvDigita('A1')))->toBe(1)->and($status('aviso'))->toBeNull();
+});
+
+it('UC-SEDIT-48 · produto que não pede série e não tem peça registrada não avisa', function () {
+    nsvRegra();
+    expect(nsvVender($this, 'entregar dia 5'))->toBeGreaterThan(0)->and(data_get(session('status'), 'aviso'))->toBeNull();
+
+    DB::table('products')->where('id', $this->p->productId)->update(['enable_sr_no' => 1]);
+    expect(nsvVender($this, 'A9'))->toBeGreaterThan(0)->and(data_get(session('status'), 'aviso'))->toBeTrue();
 });

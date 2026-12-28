@@ -142,6 +142,8 @@ describe('UC-SEDIT-42 · número de série do item', () => {
     const l = linhaDoBanco(gravada);
     expect(l.imei_number).toBe('A1\nA2');
     expect(linhaParaEnvio(l)).not.toHaveProperty('sell_line_note');
+    // Com anexo o navegador troca a quebra de linha: o que a pessoa não mudou não vai.
+    expect(linhaParaEnvio(l)).not.toHaveProperty('imei_number');
   });
 
   it('trocar ou apagar manda a observação inteira; item novo manda só o número', () => {

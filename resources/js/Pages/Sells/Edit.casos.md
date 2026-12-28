@@ -379,14 +379,14 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 
 ## UC-SEDIT-42 · O número de série digitado na venda fica guardado e volta na edição `[V0]` `[must]`
 - **Persona:** quem vende aparelho e digita o IMEI no item.
-- **Aceite:** Dado uma venda gravada com o número A1 no item · Quando abro para editar · Então A1 está no campo · E salvar sem mexer mantém, apagar apaga, e a tela aberta antes desta publicação não apaga a observação do item · E, com a regra `numero_de_serie` desligada, nada é ligado nem recusado · E o recibo, com a descrição ligada no modelo, mostra a série como texto.
+- **Aceite:** Dado uma venda gravada com o número A1 no item · Quando abro para editar · Então A1 está no campo · E salvar sem mexer mantém, apagar apaga, e a tela aberta antes desta publicação não apaga a observação do item · E salvar com anexo, que troca a quebra de linha, não repete os números · E, com a regra `numero_de_serie` desligada, nada é ligado nem recusado · E o recibo, com a descrição ligada no modelo, mostra a série como texto.
 - **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` + `tests/js/sells-edicao-venda.test.ts` — `UC-SEDIT-42`.
 - **Regressão que defende:** as telas mandavam `imei_number`, nenhum código do servidor lia, e o número sumia sem aviso.
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
 
 ## UC-SEDIT-43 · Com a regra ligada, a venda leva a peça registrada, e a mesma peça não é vendida duas vezes `[V0]` `[must]`
 - **Persona:** a loja que controla peça por peça.
-- **Aceite:** Dado A1 registrado no produto · Quando vendo com A1 · Então a peça aparece como vendida nesta venda · E outra venda com A1 é recusada dizendo em qual venda ela saiu, sem gravar venda nem mexer no saldo · E número não registrado só fica escrito · E peça de outra empresa ou de outro produto nunca é ligada · E o orçamento só liga ao virar venda.
+- **Aceite:** Dado A1 registrado no produto · Quando vendo com A1 · Então a peça aparece como vendida nesta venda · E outra venda com A1 é recusada dizendo em qual venda ela saiu, sem gravar venda nem mexer no saldo · E número não registrado só fica escrito · E peça de outra empresa ou de outro produto nunca é ligada · E o orçamento só liga ao virar venda, também pela API sem falar dos itens.
 - **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` — `UC-SEDIT-43`.
 - **Regressão que defende:** a ligação era feita à mão, depois, em Números de série.
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
@@ -405,7 +405,30 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** a peça ficava como vendida numa venda que não existe mais.
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
 
+## UC-SEDIT-46 · Na venda com nota ou de acerto, o número de série não muda, e a tela diz por quê `[V0]` `[must]`
+- **Persona:** quem abre uma venda já faturada para corrigir o número.
+- **Aceite:** Dado a regra `numero_de_serie` ligada e uma venda com nota autorizada, ou de acerto de consignação · Quando abro para editar · Então o campo está fechado, com o motivo escrito · E o pedido que muda o número é recusado com o motivo, sem gravar nada · E sem mexer no número a observação da venda continua salvando · E com a regra desligada a tela e a resposta são as de antes.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` + `tests/js/sells-edit-serie-travada.test.tsx` — `UC-SEDIT-46`.
+- **Regressão que defende:** a venda travada só grava os textos livres; o número digitado sumia e a tela dizia "salvo".
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-47 · A cópia da venda nasce sem o número da peça vendida `[V0]` `[must]`
+- **Persona:** quem copia a venda para vender de novo ao mesmo cliente.
+- **Aceite:** Dado a regra ligada e uma venda com A1 registrado e outras palavras na observação do item · Quando copio · Então a cópia fica com a observação sem A1, e a origem não muda · E número não registrado é copiado · E com a regra desligada a observação é copiada inteira.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` — `UC-SEDIT-47`.
+- **Regressão que defende:** a cópia levava o número da peça já vendida e era recusada ao virar venda.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-48 · Número que não está registrado avisa, sem impedir a venda `[V0]` `[must]`
+- **Persona:** quem digita o número e erra um dígito.
+- **Aceite:** Dado a regra ligada e um produto que pede série, ou já tem peça registrada · Quando a venda é gravada com um número que não está em Números de série · Então ela é gravada e a mensagem, em amarelo, diz qual número não foi achado · E salvar de novo sem mexer não repete o aviso · E observação sem dígito, outro produto e regra desligada não avisam.
+- **Não avisa:** venda feita sem internet, venda pela API e "salvar e imprimir", que abre o recibo no lugar da mensagem.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` — `UC-SEDIT-48`.
+- **Regressão que defende:** o número errado passava calado e a peça certa seguia em estoque.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
 ## Trilha do tempo
+- 2026-12-28 · [CC] +UC-SEDIT-46 a 48: número travado com nota ou acerto, cópia sem o número da peça e aviso de número não registrado, só com a regra ligada. UC-SEDIT-42 e 43 ganham o anexo e a API.
 - 2026-12-28 · [CC] +UC-SEDIT-42 a 45: o número de série do item é guardado e, com a regra ligada, acompanha a peça. O campo do item mostra a observação gravada e aceita mais de uma linha. UC-SEDIT-01 a 41 não mudam.
 - 2026-12-28 · [CC] +UC-SEDIT-41: a data da venda não muda ao salvar.
 - 2026-12-25 · [CC] +UC-SEDIT-24, 25 e 26: o servidor mantém o que o envio não traz, o orçamento continua orçamento, e a medida por empresa. `last_run` → 2026-12-25 (G-6).

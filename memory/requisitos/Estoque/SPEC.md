@@ -459,7 +459,7 @@ O valor devolvido virava um "a receber" à parte e a compra seguia a pagar intei
 
 **Implementado em:** `app/Services/Suprimentos/SeriesDaVenda.php` · `app/Utils/TransactionUtil.php` · `app/Observers/ReservaDaVendaObserver.php` · `resources/js/Pages/Sells/_components/edicaoVenda.ts`
 
-**Testado em:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` · `tests/js/sells-edicao-venda.test.ts`
+**Testado em:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` · `tests/js/sells-edicao-venda.test.ts` · `tests/js/sells-edit-serie-travada.test.tsx`
 
 A venda pedia o número de série e o servidor o descartava. Agora ele fica na observação do item (`sell_line_note`), onde o formulário antigo sempre o pediu e de onde sai no recibo; não há coluna nova. Com a regra `numero_de_serie` ligada, a peça registrada em Números de série é ligada ao item vendido. Um item com várias peças leva um número por linha, ou separados por vírgula.
 
@@ -470,8 +470,11 @@ A venda pedia o número de série e o servidor o descartava. Agora ele fica na o
 | Vender A1 de novo | aceita | recusada, com o número da outra venda | saldo: 9 |
 | Trocar A2 por A3 no item | nada acontece | A2 livre, A3 vendida | saldo |
 | Cancelar, excluir ou tirar o item | peça ligada à mão ficava presa | peça livre, uma vez | o estoque volta uma vez, como antes |
+| Mudar o número em venda com nota ou de acerto, regra ligada | some, e a tela diz "salvo" | campo fechado e pedido recusado, com o motivo | regra desligada |
+| Copiar a venda com A1, regra ligada | a cópia leva A1 | a cópia nasce sem A1 | o resto da observação |
+| Vender com número não registrado, regra ligada | nenhum aviso | grava e avisa | a venda não é impedida |
 
-**Aceite:** UC-SEDIT-42 a UC-SEDIT-45 em `resources/js/Pages/Sells/Edit.casos.md`.
+**Aceite:** UC-SEDIT-42 a UC-SEDIT-48 em `resources/js/Pages/Sells/Edit.casos.md`.
 - [x] Com a regra desligada, nada muda além de o número ser guardado.
 - [x] Peça de outra empresa nunca é ligada nem solta.
 - [x] Salvar sem mexer não liga, não solta e não apaga.

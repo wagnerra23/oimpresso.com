@@ -30,14 +30,103 @@ final class SeriesDaVenda
      */
     public static function textoDoItem(array $item, ?string $gravada = null): array
     {
-        $serie = trim((string) ($item['imei_number'] ?? ''));
-        $nota = trim((string) (array_key_exists('sell_line_note', $item) ? $item['sell_line_note'] : $gravada));
+        // Com anexo, o navegador manda a quebra de linha como CRLF; o banco tem LF. É o mesmo texto.
+        $serie = self::texto($item['imei_number'] ?? '');
+        $nota = self::texto(array_key_exists('sell_line_note', $item) ? $item['sell_line_note'] : $gravada);
         if ($serie !== '') {
             $jaEsta = $nota === $serie || in_array($serie, self::numeros($nota), true);
             $item['sell_line_note'] = $jaEsta ? ($item['sell_line_note'] ?? $gravada) : ltrim("{$nota}\n{$serie}");
         }
 
         return $item;
+    }
+
+    /**
+     * O pedido muda a observação de algum item gravado? Só com a regra ligada: é o que a venda travada recusa, porque o
+     * caminho dela não grava os itens e responderia "salvo".
+     *
+     * @param  array<int|string, mixed>  $produtos  os itens como vieram no pedido
+     */
+    public function mudaNoPedido(int $empresa, int $vendaId, array $produtos): bool
+    {
+        if (! $this->regras->ligada($empresa, 'numero_de_serie')) {
+            return false;
+        }
+        $gravados = $this->itens($vendaId);
+        foreach ($produtos as $p) {
+            $item = is_array($p) ? $gravados->get((int) ($p['transaction_sell_lines_id'] ?? 0)) : null;
+            if ($item === null) {
+                continue;
+            }
+            $novo = self::textoDoItem($p, $item->sell_line_note);
+            if (array_key_exists('sell_line_note', $novo) && self::texto($novo['sell_line_note']) !== self::texto($item->sell_line_note)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * O que foi digitado agora e não está em Números de série deste produto. Só avisa; a venda já foi gravada.
+     * Só fala de produto que pede série ou já tem peça registrada, e de texto com algum dígito: o resto é observação.
+     *
+     * @param  Collection<int, \stdClass>|null  $antes  como em `acertar()`
+     */
+    public function aviso(int $vendaId, ?Collection $antes = null, bool $jaEraVenda = false): ?string
+    {
+        $empresa = $this->empresaComRegra($vendaId);
+        if ($empresa === null) {
+            return null;
+        }
+        $faltam = [];
+        foreach ($this->itens($vendaId) as $id => $item) {
+            $velho = $jaEraVenda ? $antes?->get($id) : null;
+            $velhos = $velho !== null && (int) $velho->variation_id === (int) $item->variation_id ? self::partes($velho->sell_line_note) : [];
+            $novos = array_filter(array_diff(self::partes($item->sell_line_note), $velhos), fn (string $n) => preg_match('/\d/', $n) === 1);
+            if ($novos === [] || ! $this->pedeSerie($empresa, (int) $item->variation_id)) {
+                continue;
+            }
+            $registrados = $this->registrados($empresa, (int) $item->variation_id, $item->sell_line_note);
+            if (! in_array(mb_strtolower(self::texto($item->sell_line_note)), $registrados, true)) {
+                array_push($faltam, ...array_filter($novos, fn (string $n) => ! in_array(mb_strtolower($n), $registrados, true)));
+            }
+        }
+        if ($faltam === []) {
+            return null;
+        }
+        // O PDV antigo escreve a mensagem como HTML: o texto digitado vai sem os sinais de marcação.
+        $lista = implode(', ', array_map(fn (string $n) => mb_substr((string) preg_replace('/[<>&"\']/', '', $n), 0, 40), array_slice(array_values(array_unique($faltam)), 0, 5)));
+
+        return "Atenção: {$lista} não está em Números de série deste produto. A venda foi gravada e nenhuma peça foi ligada a esse número. Confira se foi digitado certo.";
+    }
+
+    /** A observação do item na cópia da venda: sem os números registrados, que são da peça da venda copiada. */
+    public function notaDaCopia(int $empresa, int $variacao, ?string $nota): ?string
+    {
+        if (self::texto($nota) === '' || ! $this->regras->ligada($empresa, 'numero_de_serie')) {
+            return $nota;
+        }
+        $registrados = $this->registrados($empresa, $variacao, $nota);
+        if ($registrados === []) {
+            return $nota;
+        }
+        $registrado = fn (string $n): bool => in_array(mb_strtolower(trim($n)), $registrados, true);
+        if ($registrado(self::texto($nota))) {
+            return '';
+        }
+        $linhas = [];
+        foreach (explode("\n", self::texto($nota)) as $linha) {
+            $partes = preg_split('/[,;]/', $linha) ?: [];
+            $ficam = array_filter($partes, fn (string $n) => ! $registrado($n));
+            if (count($ficam) === count($partes)) {
+                $linhas[] = $linha;
+            } elseif (($ficam = array_filter(array_map('trim', $ficam), fn (string $n) => $n !== '')) !== []) {
+                $linhas[] = implode(', ', $ficam);
+            }
+        }
+
+        return implode("\n", $linhas);
     }
 
     /**
@@ -82,11 +171,10 @@ final class SeriesDaVenda
             return;
         }
 
-        $venda = DB::table('transactions')->where('id', $vendaId)->first(['business_id', 'type', 'status']);
-        if ($venda === null || $venda->type !== 'sell' || $venda->status !== 'final' || ! $this->regras->ligada((int) $venda->business_id, 'numero_de_serie')) {
+        $empresa = $this->empresaComRegra($vendaId);
+        if ($empresa === null) {
             return;
         }
-        $empresa = (int) $venda->business_id;
 
         // Primeiro solta tudo: trocar o número entre dois itens da mesma venda não pode ser recusado.
         foreach ($solta as $id => $numeros) {
@@ -146,20 +234,57 @@ final class SeriesDaVenda
         $pecas->update(['sell_line_id' => null, 'updated_at' => now()]);
     }
 
+    /** A empresa da venda, se ela é venda de verdade e a regra está ligada; senão nulo. */
+    private function empresaComRegra(int $vendaId): ?int
+    {
+        $venda = DB::table('transactions')->where('id', $vendaId)->first(['business_id', 'type', 'status']);
+
+        return $venda !== null && $venda->type === 'sell' && $venda->status === 'final' && $this->regras->ligada((int) $venda->business_id, 'numero_de_serie')
+            ? (int) $venda->business_id : null;
+    }
+
+    private function pedeSerie(int $empresa, int $variacao): bool
+    {
+        return $this->pecas($empresa)->where('variation_id', $variacao)->exists()
+            || DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('v.id', $variacao)
+                ->where('p.business_id', $empresa)->where('p.enable_sr_no', 1)->exists();
+    }
+
+    /**
+     * Os números do texto que estão registrados para o produto, em minúsculas (o banco não separa maiúscula de minúscula).
+     *
+     * @return list<string>
+     */
+    private function registrados(int $empresa, int $variacao, ?string $texto): array
+    {
+        return array_values($this->pecas($empresa)->where('variation_id', $variacao)->whereIn('numero', self::numeros($texto))
+            ->pluck('numero')->map(fn ($n) => mb_strtolower((string) $n))->all());
+    }
+
     private function pecas(int $empresa): Builder
     {
         return DB::table('estoque_series')->where('business_id', $empresa);
     }
 
     /**
-     * Um número por linha, ou separados por vírgula ou ponto e vírgula.
+     * Um número por linha, ou separados por vírgula ou ponto e vírgula; e o texto inteiro, porque o número pode ter vírgula.
      *
      * @return list<string>
      */
     private static function numeros(?string $texto): array
     {
-        $partes = array_map('trim', [(string) $texto, ...(preg_split('/[\r\n,;]+/', (string) $texto) ?: [])]);
+        return array_values(array_unique(array_filter([self::texto($texto), ...self::partes($texto)], fn (string $n) => $n !== '' && mb_strlen($n) <= 120)));
+    }
 
-        return array_values(array_unique(array_filter($partes, fn (string $n) => $n !== '' && mb_strlen($n) <= 120)));
+    /** @return list<string> */
+    private static function partes(?string $texto): array
+    {
+        return array_values(array_unique(array_filter(array_map('trim', preg_split('/[\n,;]+/', self::texto($texto)) ?: []), fn (string $n) => $n !== '')));
+    }
+
+    /** O texto com a quebra de linha sempre igual, para comparar. */
+    private static function texto(mixed $texto): string
+    {
+        return trim(str_replace(["\r\n", "\r"], "\n", is_scalar($texto) ? (string) $texto : ''));
     }
 }
