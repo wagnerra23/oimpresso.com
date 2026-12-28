@@ -138,7 +138,8 @@ class ManageUserController extends Controller
             return $this->recusar($json, $motivo);
         }
         $this->recusarFuncaoDeFora($business_id, $request->input('role'));
-        if ($motivo = $this->protecao()->darFuncao(auth()->user(), null, (int) $request->input('role'), $business_id)) {
+        if ($motivo = $this->protecao()->darFuncao(auth()->user(), null, (int) $request->input('role'), $business_id)
+            ?? $this->protecao()->ampliarLojas(auth()->user(), null, \App\Services\Acesso\ProtecaoDeConta::lojasDoPedido($request), (int) $business_id)) {
             return $this->recusar($json, $motivo);
         }
         $this->filtrarContatosDoNegocio($business_id, $request);
@@ -527,11 +528,7 @@ class ManageUserController extends Controller
             return $motivo;
         }
 
-        $lojas = in_array($request->input('access_all_locations'), ['access_all_locations', 1, '1', true], true)
-            ? ['access_all_locations']
-            : array_map(fn ($l) => is_numeric($l) ? 'location.'.$l : (string) $l, (array) $request->input('location_permissions', []));
-
-        return $protecao->ampliarLojas($autor, $editado, $lojas, $negocio);
+        return $protecao->ampliarLojas($autor, $editado, \App\Services\Acesso\ProtecaoDeConta::lojasDoPedido($request), $negocio);
     }
 
     /** O formulário pode mandar o usuário inteiro ou sem o final da empresa. */

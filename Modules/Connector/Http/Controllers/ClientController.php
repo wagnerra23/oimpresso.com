@@ -134,7 +134,9 @@ class ClientController extends Controller
             return [];
         }
         $do = fn () => DB::table('licenca_log')->whereIn('client_id', array_map('strval', $ids))->where('created_at', '>=', now()->subDays(30))->whereNotNull('http_status');
-        $erros = $do()->where('http_status', '>=', 400)->orderBy('id')->get(['client_id', 'endpoint', 'http_status', 'created_at'])->keyBy('client_id');
+        // Só o último erro de cada uma: trazer todos os do mês pesava a tela.
+        $erros = DB::table('licenca_log')->whereIn('id', $do()->where('http_status', '>=', 400)->groupBy('client_id')->selectRaw('MAX(id)'))
+            ->get(['client_id', 'endpoint', 'http_status', 'created_at'])->keyBy('client_id');
 
         return $do()->groupBy('client_id')->selectRaw('client_id, COUNT(*) as n, SUM(http_status >= 400) as erros')->get()
             ->mapWithKeys(fn ($l) => [(int) $l->client_id => ['chamadas' => (int) $l->n, 'erros' => (int) $l->erros,

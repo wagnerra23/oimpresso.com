@@ -263,8 +263,7 @@ it('UC-SEGU-26 com a regra ligada, abrir um cadastro fica registrado uma vez, s�
 
 it('UC-SEGU-27 mudar ou apagar linha da auditoria aparece na conferência', function () {
     DB::table('acesso_selos')->delete();
-    $base = (int) DB::table('activity_log')->max('id');
-    DB::table('acesso_selos')->insert(['de_id' => 1, 'ate_id' => $base ?: 1, 'linhas' => 0, 'selo' => str_repeat('a', 64), 'arquivado_em' => now(), 'created_at' => now()->subYears(3)]);
+    DB::table('activity_log')->delete();
     foreach (['um', 'dois', 'tres'] as $d) {
         DB::table('activity_log')->insert(['log_name' => 'default', 'description' => $d, 'business_id' => 98, 'properties' => '{"attributes":{"nome":"Peça"}}', 'created_at' => now()->subDays(2), 'updated_at' => now()]);
     }
@@ -285,8 +284,7 @@ it('UC-SEGU-27 mudar ou apagar linha da auditoria aparece na conferência', func
 
 it('UC-SEGU-28 auditoria antiga vai para arquivo conferido, só com prazo definido', function () {
     DB::table('acesso_selos')->delete();
-    $base = (int) DB::table('activity_log')->max('id');
-    DB::table('acesso_selos')->insert(['de_id' => 1, 'ate_id' => $base ?: 1, 'linhas' => 0, 'selo' => str_repeat('b', 64), 'arquivado_em' => now(), 'created_at' => now()->subYears(4)]);
+    DB::table('activity_log')->delete();
     DB::table('activity_log')->insert(['log_name' => 'default', 'description' => 'antiga', 'business_id' => 98, 'properties' => '{}', 'created_at' => now()->subYears(3), 'updated_at' => now()]);
     $id = (int) DB::table('activity_log')->max('id');
     app(SeloDaAuditoria::class)->selar();

@@ -14,6 +14,7 @@ final class QuemMudaria
     private const LEITURAS = [
         'home' => 'totais da tela inicial', 'itens' => 'relatório de itens', 'lucro' => 'lucro', 'contas' => 'contas bancárias',
         'despesas' => 'despesas', 'caixa' => 'caixas', 'estoque' => 'relatório de estoque', 'produtos' => 'produtos pela API',
+        'contatos' => 'clientes e fornecedores pela API', 'leads' => 'leads pela API',
     ];
 
     public function __construct(private readonly ProtecaoDeConta $protecao) {}
