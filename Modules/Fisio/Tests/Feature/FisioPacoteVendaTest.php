@@ -61,6 +61,18 @@ it('UC-FPK-07 · liga a venda finalizada do paciente ao pacote e não grava tít
         ->and(array_column(F::props($this, $this->u98, "/fisio/pacientes/{$this->pac->id}/pacote", 'Fisio/Pacientes/Pacote', 'vendas'), 'id'))->not->toContain($venda);
 });
 
+it('UC-FPK-07 · a cobrança do pacote sai com o número da venda, e não com o do título', function () {
+    F::como($this, $this->u98);
+    $pacote = $this->saldo->abrir($this->pac, '10 sessões', 10, null, null, $this->u98->id);
+    $venda = fpvVenda($this->b98, $this->pac->contact_id, $this->u98->id);
+    DB::table('transactions')->where('id', $venda)->update(['invoice_no' => 'FPK-0003']);
+    $this->post("/fisio/pacotes/{$pacote->id}/venda", ['transaction_id' => $venda])->assertSessionHasNoErrors();
+    DB::table('fin_titulos')->insert(['business_id' => $this->b98, 'numero' => 'FPK-R3', 'tipo' => 'receber', 'status' => 'aberto', 'valor_total' => 500, 'valor_aberto' => 500,
+        'emissao' => '2031-03-01', 'vencimento' => '2031-03-10', 'competencia_mes' => '2031-03', 'origem' => 'venda', 'origem_id' => $venda, 'created_by' => $this->u98->id]);
+
+    expect(array_column(F::props($this, $this->u98, "/fisio/pacientes/{$this->pac->id}/pacote", 'Fisio/Pacientes/Pacote', 'cobranca'), 'numero'))->toBe(['Venda FPK-0003']);
+});
+
 it('UC-FPK-08 · recusa venda de outro paciente, de outra empresa, não finalizada ou já ligada', function () {
     F::como($this, $this->u98);
     $pacote = $this->saldo->abrir($this->pac, 'P', 4, null, null, $this->u98->id);
