@@ -47,6 +47,7 @@ module: Woocommerce
 ## Console / Commands
 
 - [WoocommerceHealthCommand.php](../../../Modules/Woocommerce/Console/Commands/WoocommerceHealthCommand.php)
+- [WoocommerceSyncAutomaticoCommand.php](../../../Modules/Woocommerce/Console/Commands/WoocommerceSyncAutomaticoCommand.php)
 - [WooCommerceSyncOrder.php](../../../Modules/Woocommerce/Console/WooCommerceSyncOrder.php)
 - [WoocommerceSyncProducts.php](../../../Modules/Woocommerce/Console/WoocommerceSyncProducts.php)
 

@@ -148,6 +148,7 @@ class WoocommerceServiceProvider extends ServiceProvider
             \Modules\Woocommerce\Console\WoocommerceSyncProducts::class,
             // Wave 18 D9 — health check (DI/schema/creds/last-sync)
             \Modules\Woocommerce\Console\Commands\WoocommerceHealthCommand::class,
+            \Modules\Woocommerce\Console\Commands\WoocommerceSyncAutomaticoCommand::class,
         ]);
     }
 

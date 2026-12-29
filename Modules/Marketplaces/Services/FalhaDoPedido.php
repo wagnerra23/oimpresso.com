@@ -11,7 +11,8 @@ use Modules\Marketplaces\Entities\PedidoMarketplace;
 /**
  * Grava no pedido (`mkt_orders.falha_etapa/falha_motivo/falha_em`) a falha definitiva de uma etapa
  * — virar venda, emitir a NF-e ou desfazer a venda do pedido cancelado — para a tela mostrar, e deixa um log estruturado com a empresa.
- * O motivo nunca leva dado pessoal: quem chama passa texto do próprio módulo ou o nome da exceção.
+ * O motivo nunca leva dado pessoal: quem chama passa texto do próprio módulo ou o nome da exceção. Ele pode levar valor
+ * em dinheiro (recebido, total do pedido), então fica só no pedido: o log leva a empresa, o pedido e a etapa.
  * A empresa vem sempre de quem chama (job com `business_id` no construtor) e entra na consulta.
  */
 class FalhaDoPedido
@@ -29,7 +30,6 @@ class FalhaDoPedido
             'business_id' => $businessId,
             'pedido_id' => $pedidoId,
             'etapa' => $etapa,
-            'motivo' => $motivo,
         ]);
 
         if (! Schema::hasColumn('mkt_orders', 'falha_motivo')) {
