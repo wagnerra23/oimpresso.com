@@ -24,7 +24,7 @@ interface Props {
 
 export function BlocoFiscal({ data, definir, errors, naturezaFiscal, kitNaNotaDaEmpresa }: Props) {
   return (
-    <SecaoCadastro titulo="Fiscal" nota="natureza · NCM · CEST · CFOP · origem">
+    <SecaoCadastro titulo="Fiscal" nota={`${naturezaFiscal ? 'natureza · ' : ''}NCM · CEST · origem`}>
       {/* Quatro colunas: NCM, CEST e a origem, que ocupa duas (OrigemMercadoriaField é col-span-2). */}
         <Grid cols={4} gap={4}>
         {naturezaFiscal && (
