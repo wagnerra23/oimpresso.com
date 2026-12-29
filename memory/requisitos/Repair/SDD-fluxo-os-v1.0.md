@@ -47,7 +47,7 @@ em produção, e quantas OS têm `current_stage_id` preenchido.
 | Mudar status legado | edição da OS, `updateStatus` ou arrasto no Kanban (`POST /repair/producao-oficina/{id}/move`) | `JobSheetController@update` / `@updateStatus` / `ProducaoOficinaController@move` | `status_id` |
 | Lançar peças | `POST /repair/job-sheet/save-parts/{id}` | `JobSheetController@saveParts` | `repair_job_sheets.parts` (lista; **sem** baixa de estoque) |
 | Gerar a venda | `status_id` vira um status com `is_completed_status` | `JobSheetObserver@updated` → `VendaDaOs::criar` | `transactions` (`type=sell`, `os_ref=OS-{id}`), linhas, baixa de estoque |
-| Reabrir | `status_id` sai de status concluído | `JobSheetObserver` → `VendaDaOs::desfazer` | venda e título cancelados, peças voltam |
+| Reabrir | `status_id` sai de status concluído | `JobSheetObserver` → `VendaDaOs::desfazer` | venda e título cancelados, peças voltam; na OS concluída no fluxo com reserva, a peça usada segue baixada (UC-JSP-12) |
 | Cobrar | folha da OS | `JobSheetController@show` → `CobrancaDasVendas` (Financeiro) | só leitura: situação do título |
 | Cliente consulta | `/consulta-os/{codigo}/buscar` | `Modules/ConsultaOs` → `RepairConsultaOsRepository` | só leitura: status legado da OS |
 
