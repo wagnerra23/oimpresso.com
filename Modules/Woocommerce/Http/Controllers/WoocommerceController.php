@@ -572,8 +572,8 @@ class WoocommerceController extends Controller
      *
      * O mesmo que o index() da Blade monta: as taxas do ERP do negócio da sessão com o vínculo atual, e as taxas da
      * loja lidas da API (getTaxRates). Só é chamado quando a pessoa abre o mapa, para o painel continuar sem chamar
-     * a loja ao abrir. `loja_respondeu` só é verdadeiro com pelo menos uma taxa da loja: o getAllResponse() engole erro
-     * da API e devolve lista vazia, então "não respondeu" e "loja sem taxa cadastrada" não se distinguem daqui.
+     * a loja ao abrir. `loja_respondeu` só é verdadeiro com pelo menos uma taxa da loja. Falha da API lança desde o
+     * lote 2.1 (2026-12-22) e cai no catch; loja sem taxa cadastrada devolve lista vazia. Nos dois casos não há o que mapear.
      */
     public function mapaDeImpostos()
     {

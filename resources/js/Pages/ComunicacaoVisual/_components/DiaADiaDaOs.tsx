@@ -89,10 +89,11 @@ export function ParaProduzir({ osId, m, etapa, podeMudar, ocupado, agir, enviar,
   );
 }
 
-/** O que saiu do estoque por esta OS (US-COMVIS-083). */
+/** O que saiu do estoque por esta OS e o que ainda sai na entrega (US-COMVIS-083). O número é o do servidor. */
 export function MaterialDoEstoque({ m }: { m: Mudancas }) {
   const c = m.consumo;
-  if (!c || (c.saiu.length === 0 && c.sem_estoque.length === 0)) return null;
+  const vaiSair = c?.vai_sair ?? [];
+  if (!c || (c.saiu.length === 0 && vaiSair.length === 0 && c.sem_estoque.length === 0)) return null;
   return (
     <Cartao contrato="material-do-estoque" icone={<PackageMinus className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Material do estoque">
       {c.saiu.length === 0 ? <p className="text-sm text-muted-foreground">Nada saiu ainda. Sai ao terminar a impressão ou na entrega.</p> : (
@@ -108,6 +109,11 @@ export function MaterialDoEstoque({ m }: { m: Mudancas }) {
             </li>
           ))}
         </ul>
+      )}
+      {vaiSair.length > 0 && (
+        <p className="text-sm tabular-nums">
+          Vai sair na entrega: {vaiSair.map((x) => `${num(x.m2)} m² de ${x.material}`).join(' · ')}. <span className="text-muted-foreground">Impressão registrada antes sai pelo que for medido.</span>
+        </p>
       )}
       {c.sem_estoque.length > 0 && <p className="text-xs text-muted-foreground">Fora do estoque: {c.sem_estoque.join(', ')}. Em Materiais, ligue a um produto que controla estoque.</p>}
     </Cartao>
