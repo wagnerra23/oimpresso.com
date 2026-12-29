@@ -25,20 +25,7 @@ authority: generated
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
-| Lacuna | O que falta escrever |
-|---|---|
-| `CU-PLAN-01` sem UC | caso de uso que o exercite — Ver as minhas e as recebidas, por pasta |
-| `CU-PLAN-02` sem UC | caso de uso que o exercite — Criar planilha, solta ou em pasta |
-| `CU-PLAN-03` sem UC | caso de uso que o exercite — Abrir, editar e gravar |
-| `CU-PLAN-04` sem UC | caso de uso que o exercite — Organizar em pastas |
-| `CU-PLAN-05` sem UC | caso de uso que o exercite — Compartilhar e tirar o compartilhamento |
-| `CU-PLAN-07` sem UC | caso de uso que o exercite — Saber quem mexeu e quando |
-| `US-SHEET-001` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Criar planilha |
-| `US-SHEET-002` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Listar, abrir e editar |
-| `US-SHEET-004` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Ver e tirar compartilhamentos |
-| `US-SHEET-006` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Compartilhar dentro do negócio |
-| `US-SHEET-007` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Organizar em pastas |
-| `US-SHEET-011` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Histórico sem o conteúdo |
+_Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **entregue** tem contrato._
 
 ### Backlog — NÃO é lacuna
 
@@ -77,7 +64,7 @@ authority: generated
 | UC-PLAN-19 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-20 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-21 | Index | 🧪 aguarda veredito da lane |
-| UC-PLAN-22 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLAN-22 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-23 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-24 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-25 | Index | 🧪 aguarda veredito da lane |
