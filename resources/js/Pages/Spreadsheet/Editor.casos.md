@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2026-12-29"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-29 (G-6): a tela não mudou desde 2026-12-23. Este PR acrescenta UC-PLED-11 (limite de 1 MB no conteúdo), que são de rota. Nenhum outro caso muda. -->
+
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): o Editor.tsx não mudou desde 2026-12-23. Este PR só acrescenta UC-PLED-09/10 (pacote no abrir/gravar/excluir), que são de rota. Nenhum caso existente muda. -->
 
 <!-- REVALIDAÇÃO 2026-12-23 (G-6): a tela mudou em #13280/#13296 só onde o menu é montado (Page.layout). Reli os casos contra a tela de hoje e nenhum muda. Os UCs novos deste PR são de rota (backend), sem efeito no .tsx. -->
@@ -97,6 +99,15 @@ Status: 🧪
 **Dado** o módulo no pacote **Quando** abro, gravo e excluo a minha **Então** as três passam **E**
 `/spreadsheet/sheets/{id}/edit` dá 404 (o método `edit()` apontava para Blade inexistente e saiu).
 **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLED-10`.
+
+Status: 🧪
+
+## UC-PLED-11 · Planilha acima de 1 MB não grava · `must`
+
+**Dado** um conteúdo acima de 1 MB (string JSON, como a tela manda, ou array) **Quando** gravo planilha
+nova ou existente **Então** volta erro em `sheet_data` **E** nada muda; abaixo do limite grava. Antes o
+`update` não tinha limite e o `store` ignorava o próprio request (auditoria Spreadsheet, lote 1.3).
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLED-11`.
 
 Status: 🧪
 
