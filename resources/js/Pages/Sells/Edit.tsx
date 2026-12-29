@@ -951,7 +951,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                           min="0"
                           value={p.quantity}
                           onChange={(e) => onUpdateProduct(idx, { quantity: parseFloat(e.target.value) || 0 })}
-                          className="text-right tabular-nums h-8"
+                          className="text-right tabular-nums h-8 min-w-16"
                           disabled={!permissions.update || (p.adicionais?.length ?? 0) > 0}
                         />
                         {/* UC-SEDIT-19 — quantidade e preço estão na unidade da linha (caixa, fardo…). */}
@@ -968,7 +968,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                           min="0"
                           value={p.unit_price}
                           onChange={(e) => onUpdateProduct(idx, { unit_price: parseFloat(e.target.value) || 0 })}
-                          className="text-right tabular-nums h-8"
+                          className="text-right tabular-nums h-8 min-w-24"
                           disabled={!permissions.editPrice}
                         />
                       </td>
