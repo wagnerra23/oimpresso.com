@@ -31,6 +31,8 @@ WooCommerce é a plataforma de e-commerce mais usada pelas PMEs brasileiras que 
 - ✅ Sync de produtos e variações, com `disable_woocommerce_sync` por produto
 - 🟡 Sync de categorias. **Imposto não sincroniza:** existe só o mapa manual imposto do oimpresso ↔ taxa da Woo
 - ✅ Log de sincronização com detalhe por rodada
+- ✅ **Cliente da API** (lote 2.1, #13589): verifica o SSL, espera até 30 s e faz até 3 tentativas para 429/5xx/erro de rede (POST só repete o 429, para não duplicar lote). A loja fora do ar vira erro no sync em vez de lista vazia
+- ✅ Webhook de pedido atualizado ou restaurado **sem id do pedido** devolve 200 e não consulta nem grava (antes pegava a primeira venda que não veio da loja). Lote 2.1, #13589
 - 🟡 Webhook de pedido criado vira venda, mas não deduplica: a reentrega da Woo cria venda e baixa estoque de novo (o cron deduplica). Conserto no lote 0
 - 🟡 Webhook de pedido atualizado ajusta venda e estoque pela troca de status. Cancelado e reembolsado **viram rascunho**: não há devolução no oimpresso e o pagamento fica `paid`
 - 🔴 Webhook de pedido excluído põe a venda em rascunho, mas **não devolve o estoque** (US-WOO-009). Conserto no lote 0

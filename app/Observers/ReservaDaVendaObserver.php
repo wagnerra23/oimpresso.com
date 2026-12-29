@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Observers;
 
 use App\Domain\Fsm\Models\StockReservation;
+use App\Services\Sells\ReservaDaOsNaVenda;
 use App\Transaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -26,13 +27,22 @@ use Illuminate\Support\Facades\Schema;
  * - Venda cancelada ou excluída antes de finalizar também libera a reserva.
  * - Reserva de insumo de OS (`pcp_ordem_id`) fica de fora: é baixada pelo apontamento da OS.
  *
- * Nunca propaga erro: falha aqui não pode travar a venda. A reserva que sobrar vence pelo
- * ExpireStaleReservationsJob.
+ * - Venda final que recebe o vínculo com a OS de assistência (`repair_job_sheet_id`) acerta a reserva da
+ *   OS (UC-JSP-12). Quando a venda vira final já com a OS, quem chama é o ponto que baixa o estoque
+ *   (`adjustProductStockForInvoice`, `convertToInvoice`, `VendaDaOs`): aqui as linhas ainda são as antigas.
+ *
+ * O encerramento da reserva da venda nunca propaga erro: falha aqui não pode travar a venda. A
+ * reserva que sobrar vence pelo ExpireStaleReservationsJob. O da OS propaga: engolir o erro deixaria
+ * a peça baixada duas vezes.
  */
 final class ReservaDaVendaObserver
 {
     public function updated(Transaction $tx): void
     {
+        // O PDV grava a venda e só depois o vínculo com a OS (Repair DataController::after_sale_saved).
+        if ($tx->wasChanged('repair_job_sheet_id')) {
+            app(ReservaDaOsNaVenda::class)->encerrar($tx);
+        }
         if ($tx->type !== 'sell' || ! $tx->wasChanged('status')) {
             return;
         }
