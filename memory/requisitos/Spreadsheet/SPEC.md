@@ -16,7 +16,7 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 > Planilhas dentro do ERP: criar, editar no navegador, organizar em pastas e compartilhar com gente do
 > próprio negócio. O módulo voltou a ser trabalhado pela decisão D1 do [W] em 2026-10-07. Lista e editor
 > são React desde o F5 de 2026-12-17. Fluxo de ponta a ponta:
-> [SDD-planilhas-v1.0.md](SDD-planilhas-v1.0.md).
+> [SDD-spreadsheet-v1.0.md](SDD-spreadsheet-v1.0.md).
 
 ## Contexto
 
