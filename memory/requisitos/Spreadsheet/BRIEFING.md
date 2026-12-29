@@ -113,7 +113,7 @@ protótipo, e em 2026-12-22 aprovou a auditoria que fechou segurança, históric
 
 ## Gaps reconhecidos
 
-- 🟡 Duas pessoas gravando a mesma planilha: vale a última gravação. Se quem recebe só vê ou também edita é decisão aberta do [W].
+- 🟡 Duas pessoas gravando a mesma planilha: vale a última gravação, sem aviso. Quem recebe também edita (decisão do [W] em 2026-12-29); como tratar o conflito segue aberto.
 - 🟡 Link público e planilha embutida não existem. Fazer ou tirar do plano é decisão aberta do [W].
 - 🟡 Importa `.xlsx`, mas não exporta.
 - 🟡 Excluir não tem lixeira, e desfazer pela auditoria não devolve o conteúdo.

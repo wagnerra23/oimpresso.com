@@ -46,7 +46,7 @@ Todas passam por `throttle:60,1`.
 | Ver a lista | sim | `access.spreadsheet` | — |
 | Abrir | sim | `access.spreadsheet` ou `create.spreadsheet` | criou ou recebeu |
 | Criar planilha ou pasta, renomear pasta | sim | `create.spreadsheet` | — |
-| Gravar | sim | `create.spreadsheet` | criou ou recebeu (decisão 1 aberta) |
+| Gravar | sim | `create.spreadsheet` | criou ou recebeu (decisão do [W] em 2026-12-29) |
 | Mover | sim | `create.spreadsheet` | criou |
 | Compartilhar | sim | — | criou |
 | Excluir | sim | `create.spreadsheet` | criou |
@@ -102,7 +102,7 @@ excluir: a exclusão exige ter criado.
 
 | # | Dívida |
 |---|---|
-| 1 | Edição por quem recebe e conflito de gravação: decisão 1 do [W] |
+| 1 | Conflito de gravação entre duas pessoas: decisão 1 do [W] |
 | 2 | Link público e planilha embutida: decisão 2 do [W] |
 | 3 | `SpreadsheetService` tem 6 métodos sem chamador; o controller usa só `createSpreadsheet` |
 | 4 | Os charters das duas telas seguem em `draft`, à espera do [W] |
