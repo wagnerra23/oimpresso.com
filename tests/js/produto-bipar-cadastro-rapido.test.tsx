@@ -1,5 +1,5 @@
-// UC-PCAD-28 (Create.casos.md) · UC-PEDIT-28 (Edit.casos.md): "Bipar" no SKU e "+" de unidade e de marca
-// no cadastro de produto. Âncora: protótipo do [W] (produto-blade-forms.jsx: botão Bipar ao lado do SKU,
+// UC-PCAD-28 (Create.casos.md) · UC-PEDIT-28 (Edit.casos.md): "Bipar" no SKU e no EAN, e "+" de unidade e de marca
+// no cadastro de produto. Âncora: protótipo do [W] (produto-blade-forms.jsx: botão Bipar ao lado do SKU e do EAN,
 // "+" que abre o cadastro rápido em modal), Blade (create.blade.php: "+" desabilitado sem unit.create /
 // brand.create) e pedido do [F] em 2026-11-16.
 import { useState } from 'react'
@@ -53,12 +53,30 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('UC-PCAD-28 · Bipar', () => {
-  it('põe o cursor no SKU e avisa que o leitor está pronto', () => {
+  it.each(['sku', 'ean'])('o botão do %s põe o cursor no campo dele e avisa que o leitor está pronto', (campo) => {
     render(<Dados opcoes={opcoesBase} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Bipar' }))
-    expect(document.activeElement?.id).toBe('sku')
-    expect(screen.getByRole('status').textContent).toMatch(/Leitor pronto/)
+    fireEvent.click(screen.getByRole('button', { name: `Bipar o ${campo.toUpperCase()}` }))
+    expect(document.activeElement?.id).toBe(campo)
+    expect(screen.getByRole('status').textContent).toBe(`Leitor pronto: bipe o produto e o código cai no ${campo.toUpperCase()}.`)
+  })
+
+  it('bipar o SKU grava só o SKU, e o Enter do leitor não salva o produto', () => {
+    render(<Dados opcoes={opcoesBase} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bipar o SKU' }))
+    const sku = screen.getByLabelText('SKU')
+    fireEvent.change(sku, { target: { value: 'LOJA-0042' } })
+    // fireEvent devolve false quando o padrão (enviar o formulário) foi impedido.
+    expect(fireEvent.keyDown(sku, { key: 'Enter' })).toBe(false)
+    expect(estado.sku).toBe('LOJA-0042')
+    expect(estado.ean ?? '').toBe('')
+  })
+
+  it('sem bipar, o Enter no SKU segue salvando, como antes', () => {
+    render(<Dados opcoes={opcoesBase} />)
+
+    expect(fireEvent.keyDown(screen.getByLabelText('SKU'), { key: 'Enter' })).toBe(true)
   })
 })
 

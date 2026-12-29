@@ -25,7 +25,7 @@ Wagner (dono) e Eliana (financeiro) respondem **"deu lucro este mês?"** em <60s
 ## Goals
 
 1. **Hierarquia visual clássica DRE** — header / item indent / subtotal cinza / subtotal final destacado em preto. Tipografia tabular-nums + densidade financeira (linhas `py-1.5` em items, `py-2.5` em subtotais).
-2. **Comparativo mês anterior em 1 vista** — coluna Δ% colorida (emerald positivo, rose negativo) por linha; coluna % RL (Receita Líquida = 100% base) com sinal preservado.
+2. **Comparativo mês anterior em 1 vista** — coluna Δ% por linha: o sinal diz se a linha subiu ou caiu (despesa maior é +), a cor diz se foi bom (emerald) ou ruim (rose) para o resultado (2026-12-29, UC-DRE-14); coluna % RL (Receita Líquida = 100% base) com sinal preservado.
 3. **Toggle período Mês/Trim/Ano/12m** — F1 entrega só Mês funcional; outros renderizam disabled (`opacity-50`) com tooltip "Em breve" (US-FIN-DRE-PERIODOS backlog).
 4. **Export PDF + Excel inline** — botões no header do Card, geração via `dompdf` + `maatwebsite/excel` (já no projeto).
 5. **Cards bottom contexto** — Margem operacional (com meta 12% hardcode F1, US-FIN-DRE-META backlog config tenant) + Top 3 categorias de receita (mesma query do DRE_TEMPLATE — sem duplicar SQL).

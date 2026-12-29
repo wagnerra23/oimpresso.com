@@ -30,7 +30,7 @@ import type {
 
 /** Os campos que já mostram o próprio erro embaixo. O erro de qualquer outro sai no aviso do topo. */
 const COM_ERRO_NO_CAMPO: readonly string[] = [
-  'name', 'sku', 'unit_id', 'tipo_item', 'kit_na_nota', 'colecao', 'estacao', 'ncm', 'cest', 'origem_mercadoria',
+  'name', 'sku', 'ean', 'unit_id', 'tipo_item', 'kit_na_nota', 'colecao', 'estacao', 'ncm', 'cest', 'origem_mercadoria',
   'peso_liquido', 'largura_cm', 'altura_cm', 'comprimento_cm', 'politica_preco', 'margem_alvo_pct',
 ] satisfies (keyof ErrosProduto)[];
 
@@ -118,7 +118,7 @@ export function ProdutoFormulario({
           </AlertDescription>
         </Alert>
       )}
-      <BlocoDados modo={modo} data={data} definir={definir} errors={errors} opcoes={opcoes} midia={midia} temSaldo={temSaldo} />
+      <BlocoDados modo={modo} data={data} definir={definir} errors={errors} opcoes={opcoes} midia={midia} temSaldo={temSaldo} variavel={data.type === 'variable' || gradeGravada !== undefined} />
       <BlocoConfiguracoes
         modo={modo}
         data={data}

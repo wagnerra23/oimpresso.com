@@ -220,7 +220,7 @@ final class FuncoesDeIa
         $base = fn () => DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)
             ->whereNull('v.deleted_at')->whereNull('p.deleted_at')->where('p.type', '!=', 'modifier')->select('v.id', 'v.name', 'v.sub_sku', 'p.name as peca')->limit(500);
         foreach (array_filter([$i['codigo_barras'], $i['referencia']]) as $codigo) {
-            $achou = $base()->where('v.sub_sku', $codigo)->get();
+            $achou = $base()->where(fn ($q) => $q->where('v.sub_sku', $codigo)->orWhere('v.ean', $codigo))->get();
             if ($achou->count() === 1) {
                 return self::escrita($achou[0]);
             }

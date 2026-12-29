@@ -229,6 +229,7 @@ tests/js/produto-politica-preco.test.tsx
 tests/js/produto-campos-personalizados.test.tsx
 tests/js/produto-subcampos.test.tsx
 tests/js/produto-bipar-cadastro-rapido.test.tsx
+tests/js/produto-ean.test.tsx
 tests/js/produto-sku-duplicado.test.tsx
 tests/js/produto-duplicar-sku.test.tsx
 tests/js/produto-duplicar-preco.test.tsx
