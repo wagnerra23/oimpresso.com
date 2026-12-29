@@ -11,7 +11,8 @@ use Modules\Financeiro\Models\TituloBaixa;
 
 /**
  * A baixa move o saldo da conta escolhida (US-FIN-104). Só o que o núcleo não move: o pagamento da venda, da compra e da
- * despesa já entra na conta por lá, e a fatura recorrente é creditada pelo aviso do banco.
+ * despesa já entra na conta por lá, e a fatura recorrente é creditada pelo aviso do banco. Quando o pagamento da fatura
+ * vem no arquivo de retorno (CNAB) não há esse aviso, e quem move o saldo é a baixa.
  */
 final class SaldoPelaBaixa
 {
@@ -40,7 +41,7 @@ final class SaldoPelaBaixa
         }
         if ($b->conta_bancaria_id === null || $b->transaction_payment_id !== null
             || in_array($b->meio_pagamento, [...TituloBaixa::MEIOS_FORA_DO_CAIXA, 'retencao', 'advance'], true)
-            || str_starts_with((string) $b->observacoes, BaixarTituloDaFaturaRecorrente::OBSERVACAO)
+            || $this->creditadaPeloAviso($b, $biz)
             || ! app(RecursosDoFinanceiro::class)->ligado($biz, self::CHAVE)) {
             return;
         }
@@ -51,6 +52,18 @@ final class SaldoPelaBaixa
         if ($conta !== null && $titulo !== null && $valor > 0) {
             $this->gravar($b, (int) $conta, $valor, $titulo->tipo === 'receber' ? 'credit' : 'debit', $titulo->tipo === 'receber' ? 'Recebida' : 'Paga', (string) $titulo->numero);
         }
+    }
+
+    /** O aviso do banco por API (Inter Pix, Asaas) já pôs o dinheiro da fatura na conta; o arquivo de retorno, não. */
+    private function creditadaPeloAviso(TituloBaixa $b, int $biz): bool
+    {
+        if (! str_starts_with((string) $b->observacoes, BaixarTituloDaFaturaRecorrente::OBSERVACAO)) {
+            return false;
+        }
+
+        return $b->cobranca_id === null || ! str_ends_with((string) DB::table('cobrancas as c')
+            ->join('payment_gateway_credentials as g', 'g.id', '=', 'c.payment_gateway_credential_id')
+            ->where('c.business_id', $biz)->where('g.business_id', $biz)->where('c.id', $b->cobranca_id)->value('g.gateway_key'), '_cnab');
     }
 
     private function gravar(TituloBaixa $b, int $conta, float $valor, string $lado, string $fez, string $numero = ''): void
