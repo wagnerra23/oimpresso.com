@@ -66,7 +66,7 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 
 ### US-KB-003 — Pergunta IA RAG sobre grafo (ONDA 4, ✅ LIVE)
 
-**Implementado em:** `Modules/KB/Services/KbRagService.php` · `Modules/KB/Services/KbBgeRerankerService.php` · `Modules/KB/Services/KbCorpusBuilder.php` · `Modules/KB/Services/Dtos/RagResult.php` · `Modules/KB/Http/Controllers/KbAiController.php` · `Modules/KB/Tests/Feature/KbRagServiceMultiTenantTest.php` · `Modules/KB/Tests/Unit/KbBgeRerankerServiceTest.php` · `Modules/KB/Tests/Unit/KbBgeRerankerServiceProdTest.php` · `Modules/KB/Tests/Feature/KbRagasEvalTest.php` · verificado@98cae0a (2026-06-18)
+**Implementado em:** `Modules/KB/Services/KbRagService.php` · `Modules/Jana/Services/Kb/KbAnswerService.php` · `Modules/KB/Services/Dtos/RagResult.php` · `Modules/KB/Http/Controllers/KbAiController.php` · `Modules/KB/Tests/Feature/KbRagServiceMultiTenantTest.php` · `Modules/KB/Tests/Feature/KbAiDocumentoRestritoTest.php` · `Modules/KB/Tests/Feature/KbRagasEvalTest.php` · verificado@98cae0a (2026-06-18)
 **Como** Wagner ou Larissa,
 **quero** perguntar "qual ADR rege multi-tenant aqui?" e receber resposta com citações,
 **para** descobrir conhecimento sem precisar memorizar slugs de ADR.
@@ -75,8 +75,9 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 
 **Critérios de aceite:**
 - `KbRagService` roteia via `Modules/Jana/Ai/` (laravel/ai SDK + MeilisearchDriver hybrid embedder)
-- Retorna `RagResult` DTO com a resposta e as citações (nó + score)
-- Reranker BGE (`KbBgeRerankerService`) ordena resultados por relevância semântica
+- Retorna `RagResult` DTO com a resposta e as citações (nó + trecho)
+- Uma busca só, a da Jana (`KbAnswerService::retrieve`, decisão [W] 2026-12-29): as fontes saem na ordem dela, trocadas pelos nós que o usuário pode ler na empresa
+- Limite conhecido: artigo escrito na própria empresa não está nesse índice, então a pergunta à IA não o encontra
 - Cache com chave que inclui o hash do corpus (contrato no §4)
 - Multi-tenant: pergunta de uma empresa nunca recupera nós de outra (teste no tenant fictício 98, [ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md))
 

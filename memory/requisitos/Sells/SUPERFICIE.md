@@ -194,6 +194,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [FsmActionPanel.tsx](../../../resources/js/Pages/Sells/_components/FsmActionPanel.tsx)
 - [ImprimirCupomDePresente.tsx](../../../resources/js/Pages/Sells/_components/ImprimirCupomDePresente.tsx)
 - [LiberarDesconto.tsx](../../../resources/js/Pages/Sells/_components/LiberarDesconto.tsx)
+- [LinhaDoIcmsSt.tsx](../../../resources/js/Pages/Sells/_components/LinhaDoIcmsSt.tsx)
 - [ListaSimplesApoio.tsx](../../../resources/js/Pages/Sells/_components/ListaSimplesApoio.tsx)
 - [MandarAjustar.tsx](../../../resources/js/Pages/Sells/_components/MandarAjustar.tsx)
 - [NaturezaLancamentoSelect.tsx](../../../resources/js/Pages/Sells/_components/NaturezaLancamentoSelect.tsx)

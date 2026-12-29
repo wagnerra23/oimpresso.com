@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
-| UC declarados | 563 |
-| UC com teste que os cita | 556 |
+| UC declarados | 566 |
+| UC com teste que os cita | 559 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -178,6 +178,7 @@ authority: generated
 | UC-MOTOR-283 | Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-300 | Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-306 | Index | 🧪 aguarda veredito da lane |
+| UC-NFSEM-15 | Show | 🧪 aguarda veredito da lane |
 | UC-OAC-01 | Quotations | 🧪 aguarda veredito da lane |
 | UC-OAC-02 | Quotations | 🧪 aguarda veredito da lane |
 | UC-OAC-03 | Quotations | 🧪 aguarda veredito da lane |
@@ -565,9 +566,6 @@ authority: generated
 | UC-V450 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V451 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V453 | CreateV3 | 🧪 aguarda veredito da lane |
-| UC-V454 | CreateV3 | 🧪 aguarda veredito da lane |
-| UC-V455 | CreateV3 | 🧪 aguarda veredito da lane |
-| UC-V456 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-VALC-01 | Create | 🧪 aguarda veredito da lane |
 | UC-VALC-02 | Create | 🧪 aguarda veredito da lane |
 | UC-VALC-03 | Create | 🧪 aguarda veredito da lane |
@@ -667,6 +665,7 @@ authority: generated
 | UC-VSHOW-41 | Show | 🧪 aguarda veredito da lane |
 | UC-VSHOW-42 | Index | 🧪 aguarda veredito da lane |
 | UC-VSHOW-43 | Index | 🧪 aguarda veredito da lane |
+| UC-VSHOW-44 | Show | 🧪 aguarda veredito da lane |
 | UC-VST-01 | Create | 🧪 aguarda veredito da lane |
 | UC-VST-02 | Create | 🧪 aguarda veredito da lane |
 | UC-VST-03 | Create | 🧪 aguarda veredito da lane |
@@ -674,6 +673,10 @@ authority: generated
 | UC-VST-05 | Create | 🧪 aguarda veredito da lane |
 | UC-VST-06 | Create | 🧪 aguarda veredito da lane |
 | UC-VST-07 | Create | 🧪 aguarda veredito da lane |
+| UC-VST-08 | Create | 🧪 aguarda veredito da lane |
+| UC-VST-09 | Create | 🧪 aguarda veredito da lane |
+| UC-VST-10 | Create | 🧪 aguarda veredito da lane |
+| UC-VST-11 | Create | 🧪 aguarda veredito da lane |
 
 ---
 

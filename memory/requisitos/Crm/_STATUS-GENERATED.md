@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 24 |
 | Telas com `casos.md` | 24 |
-| UC declarados | 287 |
-| UC com teste que os cita | 285 |
+| UC declarados | 291 |
+| UC com teste que os cita | 289 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -110,6 +110,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CRMCAM-11 | Campanhas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCAM-12 | Campanhas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCAM-13 | Campanhas/Index | 🧪 aguarda veredito da lane |
+| UC-CRMCAM-14 | Campanhas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCFG-01 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCFG-02 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCFG-03 | Configuracoes/Index | 🧪 aguarda veredito da lane |
@@ -155,6 +156,8 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CRMLD-21 | Leads/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLD-22 | Leads/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLD-23 | Leads/Index | 🧪 aguarda veredito da lane |
+| UC-CRMLD-24 | Leads/Index | 🧪 aguarda veredito da lane |
+| UC-CRMLD-25 | Leads/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLOG-01 | Logins/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLOG-02 | Logins/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLOG-03 | Logins/Index | 🧪 aguarda veredito da lane |
@@ -322,6 +325,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-VDNEG-17 | Funil/Index | 🧪 aguarda veredito da lane |
 | UC-VDNEG-18 | Negocio/Index | 🧪 aguarda veredito da lane |
 | UC-VDNEG-19 | Negocio/Index | 🧪 aguarda veredito da lane |
+| UC-VDNEG-20 | Negocio/Index | 🧪 aguarda veredito da lane |
 | UC-VDPRO-01 | Proposta/Index | 🧪 aguarda veredito da lane |
 | UC-VDPRO-02 | PropostaPublica/Index | 🧪 aguarda veredito da lane |
 | UC-VDPRO-03 | PropostaPublica/Index | 🧪 aguarda veredito da lane |

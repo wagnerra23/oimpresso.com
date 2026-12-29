@@ -669,6 +669,7 @@ class SellsV3Controller extends Controller
             // Filtro por categoria do "Consultar produto… F3" (UC-V455): as principais, como na coluna.
             'categorias' => Category::where('business_id', $businessId)->where('category_type', 'product')->onlyParent()->orderBy('name')->get(['id', 'name'])
                 ->map(fn (Category $c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->values()->all(),
+            'icmsStNaVenda' => \App\Services\Sells\IcmsStDaVenda::podeTer($businessId),
         ];
     }
 
