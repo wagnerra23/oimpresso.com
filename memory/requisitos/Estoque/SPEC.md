@@ -938,7 +938,7 @@ Decisão do [W] em 2026-12-29: em produção, todas as empresas ativas ficam com
 
 ### US-ESTOQUE-096 · Avisar quando o estoque inicial muda um mês já entregue no SPED
 
-> owner: wagner · priority: p2 · status: doing · type: story · origin: decisao-w-2026-12-29
+> owner: wagner · priority: p2 · status: done · type: story · origin: decisao-w-2026-12-29
 > blocked_by: —
 
 **Implementado em:** `app/Http/Middleware/AvisoDeMesEntregue.php` · `app/Contracts/Fiscal/MesesEntregues.php` · `Modules/Fiscal/Services/Sped/MesesGuardados.php`
