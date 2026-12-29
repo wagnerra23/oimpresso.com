@@ -1134,6 +1134,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Aceite:** Dado uma venda nova com situação Rascunho ou Orçamento e nada pago · Quando olho o rodapé · Então leio "Ainda não é venda: nada a receber por enquanto." · E a venda final sem pagamento segue dizendo o saldo devedor.
 - **Teste:** `tests/js/loja-venda-rascunho-e-pagamento.test.tsx` — `UC-S18`.
 - **Regressão que defende:** cobrar na tela o que ainda não é venda.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-S17 · Aberta como pedido de venda, a tela grava pedido, e não venda `[V0]` `[must]`
 - **Fonte:** teste das telas de estoque no navegador, 29/12/2026: "Adicionar" na lista de pedidos de venda abria a venda comum e gravava venda.

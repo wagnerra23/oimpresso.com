@@ -5,9 +5,10 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-29 (G-6), por leitura do diff do .tsx: a tela deixou de mandar código de serviço e ISS fixos para a janela da NFS-e, que é o UC-VSHOW-44. Os outros UCs não mudam de texto nem foram reexecutados. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): o tempo relativo do histórico conta pela hora da empresa (UC-VSHOW-38, novo). Os outros UCs não mudam de texto. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: a aba Fiscal da gaveta segue a mesma regra da página na venda só de serviço (UC-VSHOW-35, texto ampliado); a contagem de Pagamentos soma o que entrou
      pelo Financeiro e venda paga não oferece cobrança nova (UC-VSHOW-34, texto ampliado); a hora do histórico é a da empresa (UC-VSHOW-37, novo). Os outros UCs não mudam de texto. -->
