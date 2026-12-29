@@ -22,7 +22,7 @@ beforeEach(function () {
     if (! EstoqueFixture::schemaReady()) {
         $this->markTestSkipped('Schema UltimatePOS/business ausente: rode na lane MySQL (estoque-pest).');
     }
-    S::entrar($this, ['purchase.view', 'purchase.create', 'purchase.update', 'view_purchase_price', 'access_shipping', 'purchase_order.view_all', 'purchase_requisition.view_all', 'business_settings.access', 'manufacturing.access_production', 'manufacturing.add_recipe', 'superadmin']);
+    S::entrar($this, ['purchase.view', 'purchase.create', 'purchase.update', 'view_purchase_price', 'access_shipping', 'purchase_order.view_all', 'purchase_requisition.view_all', 'business_settings.access', 'manufacturing.access_production', 'manufacturing.add_recipe', 'stock_report.view', 'superadmin']);
     foreach (Catalogo::GRUPOS as [, , $assuntos]) {
         Painel::ligar(...array_map(fn ($a) => app($a)->regra(), array_values($assuntos)));
     }

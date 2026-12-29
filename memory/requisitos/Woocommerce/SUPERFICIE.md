@@ -162,6 +162,7 @@ module: Woocommerce
 - [lang.php](../../../Modules/Woocommerce/Resources/lang/tr/lang.php)
 - [.gitkeep](../../../Modules/Woocommerce/Resources/views/.gitkeep)
 - [.gitkeep](../../../Modules/Woocommerce/Tests/.gitkeep)
+- [ClienteWoo.php](../../../Modules/Woocommerce/Utils/ClienteWoo.php)
 - [WoocommerceUtil.php](../../../Modules/Woocommerce/Utils/WoocommerceUtil.php)
 - [composer.json](../../../Modules/Woocommerce/composer.json)
 - [module.json](../../../Modules/Woocommerce/module.json)
