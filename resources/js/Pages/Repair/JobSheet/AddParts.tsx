@@ -14,6 +14,7 @@
 //   - Subtotal por linha (qty × unit_price vindo de selling_price) + total da OS.
 //   - Erros por campo (linha sem produto / qty inválida) inline + Save guard.
 
+import { Inline } from '@/Components/layout';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm, Link, router } from '@inertiajs/react';
 import { useState, useEffect, useRef, useMemo, type FormEvent, type ReactNode } from 'react';
@@ -485,10 +486,10 @@ export default function JobSheetAddParts({
               </tbody>
             </table>
             {total > 0 && (
-              <p className="flex items-baseline justify-end gap-3 border-t px-2 py-2 text-xs font-medium text-muted-foreground">
+              <Inline gap={3} align="baseline" justify="end" className="border-t px-2 py-2 text-xs font-medium text-muted-foreground">
                 Total estimado das peças
                 <span className="text-sm font-semibold tabular-nums text-foreground">{BRL.format(total)}</span>
-              </p>
+              </Inline>
             )}
             </>
           )}
