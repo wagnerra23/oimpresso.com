@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "eeef17131d",
+  "measured_against_sha": "9e4bce72e7",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -62,7 +62,7 @@
       "chaveDoEnvio (./_components/semInternet)",
       "creditoAbatido (./_components/adiantamentoSugerido)",
       "creditoDoCliente (./_components/adiantamentoSugerido)",
-      "descontoInicial (./_components/pedidoAEntregar)",
+      "descontoDoPedidoAoAbrir (./_components/pedidoAEntregar)",
       "dropdownEntries (./_components/dropdownEntries)",
       "guardarPecas (./_components/semInternet)",
       "guardarVenda (./_components/semInternet)",
