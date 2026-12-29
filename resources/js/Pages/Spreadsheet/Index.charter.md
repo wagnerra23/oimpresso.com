@@ -51,6 +51,7 @@ autor, contagem de compartilhamento, "Abrir" e kebab.
   thread 04b). Nova pasta, renomear pasta, mover, compartilhar e excluir acontecem nesta tela, pelos endpoints de
   sempre.
 - ❌ Busca no conteúdo das células — só o nome.
+- ❌ Link público e planilha embutida em outro site: fora do plano (decisão do [W] em 2026-12-29).
 
 ## Anti-hooks
 

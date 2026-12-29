@@ -43,6 +43,7 @@ ocupa o resto da tela.
 
 - ❌ "Baixar": o módulo não tem rota de download (o protótipo já o mostra desabilitado).
 - ❌ Grade, barra de fórmula e abas próprias: são as do Luckysheet, como na Blade.
+- ❌ Modo "só ver" para quem recebe: quem recebe e tem `create.spreadsheet` também edita (decisão do [W] em 2026-12-29).
 
 ## Anti-hooks
 
