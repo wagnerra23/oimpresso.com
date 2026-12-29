@@ -31,6 +31,16 @@ final class IcmsStDaVenda
     // Sem barra inicial: é a chave do container (app()), que precisa ser igual ao nome da classe.
     private const NFE = 'Modules\\NfeBrasil\\Services\\NfeService';
 
+    /**
+     * A empresa pode ter ST na venda? Só com alíquota interna cadastrada na tabela por UF, que a
+     * conta exige. Sem ela o ST é sempre 0, e a tela nem pergunta.
+     */
+    public static function podeTer(int $businessId): bool
+    {
+        return class_exists(self::NFE) && Schema::hasTable('nfe_icms_uf')
+            && DB::table('nfe_icms_uf')->where('business_id', $businessId)->whereNotNull('aliquota_interna')->exists();
+    }
+
     /** ST das linhas do carrinho (antes de gravar). `itens`: variation_id, quantidade, valor_unitario. */
     public function doCarrinho(int $businessId, ?int $locationId, ?int $contactId, array $itens, float $valorSemSt, float $frete): float
     {

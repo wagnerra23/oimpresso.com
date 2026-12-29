@@ -58,6 +58,14 @@ final class EntradaXml
         ];
     }
 
+    /** Os itens como estão no XML, na ordem de {@see itens}. @return list<array<string, mixed>> */
+    public function itensDoXml(NfeDfeRecebido $nota): array
+    {
+        $xml = ArquivoFiscal::ler($nota->xml_path);
+
+        return $xml === null ? [] : LeitorNfeEntrada::ler($xml)['itens'];
+    }
+
     /** @return list<NfeDfeItem> */
     public function itens(int $businessId, NfeDfeRecebido $nota): array
     {

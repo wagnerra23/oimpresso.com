@@ -37,7 +37,8 @@ class TransactionNfseObserver
             }
 
             $valorServicos = (float) ($transaction->final_total ?? 0);
-            $aliquota      = (float) ($config->aliquota_iss ?? 0.05);
+            // Sem alíquota na empresa, o rascunho nasce sem ISS para o operador preencher; não se presume 5% (UC-NFSEM-15).
+            $aliquota      = $config->aliquota_iss === null ? null : (float) $config->aliquota_iss;
 
             NfseEmissao::create([
                 'business_id'        => $transaction->business_id,
@@ -51,7 +52,7 @@ class TransactionNfseObserver
                 'lc116_codigo'       => $config->lc116_codigo_default ?? '1.05',
                 'valor_servicos'     => $valorServicos,
                 'aliquota_iss'       => $aliquota,
-                'valor_iss'          => round($valorServicos * $aliquota, 2),
+                'valor_iss'          => round($valorServicos * ($aliquota ?? 0), 2),
                 'iss_retido'         => false,
                 'rps_numero'         => 'RASCUNHO-' . $transaction->id,
                 'idempotency_key'    => 'recur-' . $transaction->id,

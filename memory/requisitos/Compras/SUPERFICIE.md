@@ -52,6 +52,7 @@ module: Compras
 - [CustoDoInsumoService.php](../../../Modules/Compras/Services/CustoDoInsumoService.php)
 - [CustoMedioMovel.php](../../../Modules/Compras/Services/CustoMedioMovel.php)
 - [EntradaXml.php](../../../Modules/Compras/Services/EntradaXml.php)
+- [ImpostoNoCusto.php](../../../Modules/Compras/Services/ImpostoNoCusto.php)
 - [InspecaoDoRecebimento.php](../../../Modules/Compras/Services/InspecaoDoRecebimento.php)
 - [MetodoCustoDoProduto.php](../../../Modules/Compras/Services/MetodoCustoDoProduto.php)
 - [NecessidadeDeCompra.php](../../../Modules/Compras/Services/NecessidadeDeCompra.php)

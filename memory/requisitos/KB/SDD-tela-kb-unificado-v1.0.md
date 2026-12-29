@@ -202,7 +202,7 @@ fonte: `grep "Test.php" .github/workflows/kb-pest.yml`.
 ├───────────────────────────────────────────────────────────────────────┤
 │ SERVIÇOS — Modules/KB/Services/                                       │
 │  KbArticleService::buildListQuery · KbRagService::ask ·               │
-│  KbBgeRerankerService · KbCorpusBuilder · KbBridgeStateService ·      │
+│  KbBridgeStateService · busca da IA = KbAnswerService (Jana) ·        │
 │  KbEdgeAutoDeriver · KbAutoClassifierService                          │
 ├───────────────────────────────────────────────────────────────────────┤
 │ DADOS — MySQL                                                          │
@@ -211,7 +211,7 @@ fonte: `grep "Test.php" .github/workflows/kb-pest.yml`.
 ├───────────────────────────────────────────────────────────────────────┤
 │ JOBS/CMDs — KbBridgeFromMcpJob (15/15 min, classifica no fill) ·      │
 │  kb:drift-detector e kb:health-check --snapshot (semanais, só live) · │
-│  kb:classify · kb:code-scan · kb:code-graph · kb:reindex ·            │
+│  kb:classify · kb:code-scan · kb:code-graph ·                         │
 │  KbEdgeAutoDeriverJob                                                 │
 └───────────────────────────────────────────────────────────────────────┘
 ```

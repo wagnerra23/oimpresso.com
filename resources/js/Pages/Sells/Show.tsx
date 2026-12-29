@@ -724,8 +724,6 @@ export default function SellsShow(props: SellsShowPageProps) {
                 itemsList: (props.detail?.lines ?? []).map((l) => ({
                   id: l.id,
                   servico: l.product_name,
-                  codigoServico: '1.01',
-                  aliquotaIss: 5,
                   qtd: l.quantity,
                   unit: l.unit_price,
                   subtotal: l.subtotal,

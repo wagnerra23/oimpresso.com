@@ -6604,7 +6604,7 @@
       "type": "component",
       "module": "KB",
       "name": "Comandos kb:*",
-      "desc": "kb:reindex · kb:health-check (--snapshot) · kb:drift-detector · kb:classify · kb:code-scan · kb:code-graph (lista viva: Modules/KB/Console/Commands)"
+      "desc": "kb:health-check (--snapshot) · kb:drift-detector · kb:classify · kb:code-scan · kb:code-graph (lista viva: Modules/KB/Console/Commands)"
     },
     {
       "id": "component:KB/DataController + InstallController",
