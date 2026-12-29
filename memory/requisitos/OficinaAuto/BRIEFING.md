@@ -36,7 +36,7 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
   acompanhamento. O que cada uma muda e como ligar: [`RUNBOOK-recursos-por-empresa.md`](RUNBOOK-recursos-por-empresa.md).
   A plataforma liga por empresa em `Funcoes.tsx` (só superadmin); a empresa usa em `Gestao.tsx`, aba que só existe com alguma função ligada.
   Com `pecas`, a encomenda que chega fica separada para a OS aprovada, e cancelar ou excluir a OS solta a peça mesmo
-  sem `controle` (UC-OSH-45, UC-OSH-46; 2026-12-28). A separação junta saldo de mais de um local e devolve cada parte
+  sem `controle` (UC-OSH-45, UC-OSH-46; 2026-12-28). Sem `controle`, OS já cobrada não cancela (UC-OSH-55; 2026-12-29). A separação junta saldo de mais de um local e devolve cada parte
   ao seu; OS cancelada e peça já cobrada numa etapa não separam de novo (UC-OSH-47 a UC-OSH-51; 2026-12-28).
 - **OS no quadro Kanban** (`ServiceOrders/Board.tsx`, processo FSM `oficina_mecanica_os`, recepção →
   … → entregue). A transição passa por `ExecuteStageActionService`; o `ServiceOrder` usa o trait

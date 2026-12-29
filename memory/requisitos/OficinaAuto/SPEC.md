@@ -1610,10 +1610,10 @@ Onze funções que nascem desligadas (`RecursosDaOficina`): controle da OS, vend
 
 **Testado em:** `Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php` · `Modules/OficinaAuto/Tests/Feature/Casos/SeparacaoDaPecaTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
 
-**Casos:** UC-OGE-01..08 e 14 (`Gestao.casos.md`), UC-OAC-01..02, UC-OFR-01..02, UC-OSH-33..35, UC-OSH-45..51, UC-OAG-09, UC-OCR-10, UC-OED-21, UC-OAP-14.
+**Casos:** UC-OGE-01..08 e 14 (`Gestao.casos.md`), UC-OAC-01..02, UC-OFR-01..02, UC-OSH-33..35, UC-OSH-45..51, UC-OSH-55, UC-OAG-09, UC-OCR-10, UC-OED-21, UC-OAP-14.
 
 **DoD:**
-- [x] Empresa sem função ligada recebe o mesmo de antes
+- [x] Empresa sem função ligada recebe o mesmo de antes, menos cancelar OS já cobrada, que passou a ser recusado (UC-OSH-55, [W] 2026-12-29)
 - [x] Cada função com teste de comportamento
 - [x] Tier 0: busca, link e lista só da própria empresa
 
