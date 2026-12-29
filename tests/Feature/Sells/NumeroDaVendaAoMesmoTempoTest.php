@@ -2,16 +2,20 @@
 
 declare(strict_types=1);
 
+use App\Support\GravacaoSimultanea;
 use App\Transaction;
 use App\Utils\TransactionUtil;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\CenarioDeLojas as Lojas;
+use Tests\Support\CorridaDeCaixas;
 use Tests\Support\DadosGravados;
 use Tests\Support\EstoqueFixture;
 use Tests\Support\TelasJuntas;
 
 /**
- * UC-VNUM-01 e 02: vendas fechadas no mesmo instante saem com números diferentes, em sequência e sem buraco.
+ * UC-VNUM-01 a 03: vendas fechadas no mesmo instante saem com números diferentes, em sequência e sem buraco, e nenhuma se perde.
  *
  * São processos de verdade, cada um com a sua conexão, então os dados precisam estar gravados: sem DatabaseTransactions, e
  * o `afterEach` apaga tudo o que o teste criou.
@@ -41,6 +45,9 @@ afterEach(function () {
     isset($this->gravados) && $this->gravados->apagar();
 });
 
+// O MariaDB de produção (11.6.2 em diante) liga esta proteção sozinho; o MySQL 8 não a tem.
+$protegido = fn (): bool => (DB::select("SHOW VARIABLES LIKE 'innodb_snapshot_isolation'")[0]->Value ?? 'OFF') === 'ON';
+
 $sequencia = fn (int $ate): array => array_map(fn (int $n) => 'SIM'.str_pad((string) $n, 5, '0', STR_PAD_LEFT), range(1, $ate));
 
 it('UC-VNUM-01 · seis caixas fecham três vendas cada um ao mesmo tempo: dezoito números, em sequência', function (bool $emTransacao) use ($sequencia) {
@@ -68,16 +75,48 @@ it('UC-VNUM-01 · venda que não fecha devolve o número, e não fica buraco', f
     expect($erros)->toBe([])->and(($this->numeros)())->toBe($sequencia(3));
 });
 
-it('UC-VNUM-01 · quem já tinha lido o contador antes não repete o número que saiu no meio', function () use ($sequencia) {
+it('UC-VNUM-01 · quem já tinha lido o contador antes não repete o número que saiu no meio', function () use ($sequencia, $protegido) {
     config(['database.connections.outra' => config('database.connections.'.config('database.default'))]);
     DB::beginTransaction();
     expect((int) DB::table('invoice_schemes')->where('id', $this->scheme)->value('invoice_count'))->toBe(0);
     DB::connection('outra')->table('invoice_schemes')->where('id', $this->scheme)->increment('invoice_count');
-    $venda = ($this->vender)();
-    DB::commit();
+    try {
+        $numero = ($this->vender)()->invoice_no;
+        DB::commit();
+    } catch (QueryException $e) { // MariaDB 11.6.2 em diante: em vez de deixar passar, o banco recusa a leitura velha
+        DB::rollBack();
+        $numero = GravacaoSimultanea::mensagemDe($e);
+    }
     DB::purge('outra');
 
-    expect($venda->invoice_no)->toBe($sequencia(2)[1]);
+    expect($numero)->toBe($protegido() ? GravacaoSimultanea::MENSAGEM : $sequencia(2)[1])
+        ->and(($this->numeros)())->toBe($protegido() ? [] : [$sequencia(2)[1]]);
+});
+
+it('UC-VNUM-03 · três caixas gravam pela tela no mesmo instante: as três vendas entram, com número, estoque e pagamento certos', function () use ($sequencia) {
+    $empresa = $this->seededTenant();
+    $caixa = $this->usuarioComPermissoes(['access_all_locations', 'sell.create', 'direct_sell.access'], $empresa);
+    $peca = EstoqueFixture::variableProduct($this->biz, 2);
+    Lojas::abastecer($peca, 0, $this->local, 10);
+    $corrida = new CorridaDeCaixas();
+
+    $deu = $corrida->juntos((int) $caixa->id, array_fill(0, 3, ['/pos', Lojas::venda($peca, 0, $this->local, $this->cliente)]),
+        "SELECT id FROM invoice_schemes WHERE id = {$this->scheme}", emOrdem: true);
+
+    expect(array_map(fn (array $r) => (int) ($r['status']['success'] ?? -1), $deu))->toBe([1, 1, 1], implode(' | ', $corrida->respostas));
+    $vendas = DB::table('transactions')->where('location_id', $this->local)->where('type', 'sell')->pluck('id');
+    expect(($this->numeros)())->toBe($sequencia(3))
+        ->and(EstoqueFixture::currentStock($peca, 0, $this->local))->toBe(7.0, '10 − 3 vendidas')
+        ->and((float) DB::table('transaction_payments')->whereIn('transaction_id', $vendas)->where('is_return', 0)->sum('amount'))->toBe(60.0, '3 × 20')
+        ->and(DB::table('transaction_payments')->whereIn('transaction_id', $vendas)->where('is_return', 0)->distinct()->count('payment_ref_no'))->toBe(3);
+});
+
+it('UC-VNUM-03 · quem perde a vez no banco lê o que aconteceu e o que fazer; outro erro segue como era', function () {
+    $erro = fn (string $m) => new QueryException('mysql', 'select 1', [], new PDOException($m));
+
+    expect(GravacaoSimultanea::mensagemDe($erro("SQLSTATE[HY000]: General error: 1020 Record has changed since last read in table 'invoice_schemes'")))->toBe(GravacaoSimultanea::MENSAGEM)
+        ->and(GravacaoSimultanea::mensagemDe(new RuntimeException('por fora', 0, $erro('SQLSTATE[40001]: Deadlock found when trying to get lock'))))->toBe(GravacaoSimultanea::MENSAGEM)
+        ->and(GravacaoSimultanea::mensagemDe($erro("SQLSTATE[42S22]: Column not found: 1054 Unknown column 'x'")))->toBeNull();
 });
 
 it('UC-VNUM-02 · o comando conta as repetidas por empresa, separa as que nasceram juntas e não grava nada', function () {
