@@ -1715,6 +1715,7 @@ class PurchaseController extends Controller
                     $query->where('products.name', 'like', '%'.$term.'%');
                     $query->orWhere('sku', 'like', '%'.$term.'%');
                     $query->orWhere('sub_sku', 'like', '%'.$term.'%');
+                    $query->orWhere('variations.ean', 'like', '%'.$term.'%');
                 })
                 ->active()
                 ->where('business_id', $business_id)

@@ -470,7 +470,7 @@ Priorização: **P0** = bloqueia 1ª piloto Vargas (paridade competitiva mínima
 
 ## 5-A. O que já existe, sem módulo (2026-12-28)
 
-Quatro casos de autopeças viraram **funções por empresa no núcleo**, em Suprimentos, no grupo "Balcão de peças" (`/suprimentos/balcao`), e na tela Nova venda. Não há `Modules/Autopecas` e nenhum foi criado: a decisão da ADR 0125 continua valendo para o módulo. Cada função nasce desligada e se liga por empresa em `/suprimentos/regras`. O casco com o fornecedor ficou na oficina (US-OFICINA-052).
+Quatro casos de autopeças viraram **funções por empresa no núcleo**, em Suprimentos, no grupo "Balcão de peças" (`/suprimentos/balcao`), e na tela Nova venda. Não há módulo Autopeças e nenhum foi criado: a decisão da ADR 0125 continua valendo para o módulo. Cada função nasce desligada e se liga por empresa em `/suprimentos/regras`. O casco com o fornecedor ficou na oficina (US-OFICINA-052).
 
 | Função | Regra da empresa | Valor da regra |
 |---|---|---|

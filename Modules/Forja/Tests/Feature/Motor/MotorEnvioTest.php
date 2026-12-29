@@ -1828,3 +1828,61 @@ it('UC-MOTOR-463 · trazer de volta o cartão deixado para depois: volta a esper
     expect(fn () => $decisao->trazerDeVolta(1, (int) $outra->id, 7))->toThrow(DomainException::class, 'Este cartão não está guardado para depois.')
         ->and($outra->refresh()->status)->toBe(Tarefa::RECUSADA);
 });
+
+// ── Depois da fila: a tarefa sabe se a mensagem saiu (auditoria 2026-12-29, JS-01) ──────────
+
+/** Canal que devolve o id da mensagem, como o do WhatsApp. */
+function envioMotorCanalComRecibo(int $mensagemId): void
+{
+    app()->instance(AvisaClienteCobrancaWhatsapp::class, new class($mensagemId) implements AvisaClienteCobrancaWhatsapp {
+        public function __construct(private int $id) {}
+
+        public function avisarCobranca(int $businessId, int $contactId, string $texto): array
+        {
+            return ['enviado' => true, 'motivo' => null, 'mensagem_id' => $this->id];
+        }
+    });
+}
+
+function envioMotorNaFila(int $mensagemId): Tarefa
+{
+    envioMotorLigar(1);
+    envioMotorCanalComRecibo($mensagemId);
+    $t = envioMotorCobranca();
+    envioMotorDecidir(1, $t, 'aprovar', envioMotorCartao(1, $t)['hash']);
+    $r = envioMotorRodar(1, $t);
+    expect([$r['status'], $r['mensagem_id'], $r['entrega']])->toBe(['enviada', $mensagemId, 'na_fila']);
+
+    return $t->refresh();
+}
+
+it('UC-MOTOR-542 · a mensagem na fila aparece como na fila, e só vira enviada quando o WhatsApp aceita', function () {
+    $t = envioMotorNaFila(501);
+    $estado = fn () => app(EstadoDoCartao::class)->estados(1, [$t->refresh()])[$t->id];
+    expect($estado()['chave'])->toBe('na_fila')->and($estado()['rotulo'])->toBe('Na fila do WhatsApp');
+
+    // Desfecho de outra empresa ou de outra mensagem não mexe nesta tarefa.
+    event(new App\Events\MensagemDoSistemaResolvida(2, 501, true));
+    event(new App\Events\MensagemDoSistemaResolvida(1, 502, true));
+    expect($estado()['chave'])->toBe('na_fila');
+
+    event(new App\Events\MensagemDoSistemaResolvida(1, 501, true));
+    expect($estado()['chave'])->toBe('esperando')->and($t->refresh()->execucao['entrega'])->toBe('enviada');
+});
+
+it('UC-MOTOR-543 · a mensagem que falhou depois da fila volta para a tarefa com o motivo e não conta no limite do cliente', function () {
+    $t = envioMotorNaFila(601);
+    $executor = app(ExecutorDeAcoes::class);
+    expect($executor->recebeuHaPouco(1, 0, 10))->toBeTrue();
+
+    event(new App\Events\MensagemDoSistemaResolvida(1, 601, false, 'sem_consentimento'));
+    $t->refresh();
+    expect($t->execucao['status'])->toBe('nao_enviada')
+        ->and(app(EstadoDoCartao::class)->estados(1, [$t])[$t->id]['detalhe'])->toBe('Não saiu: a pessoa pediu para não receber mensagens.')
+        ->and(app(Modules\Forja\Services\Motor\FalhaDoEnvio::class)->para(1, $t)['motivo'])->toBe('a pessoa pediu para não receber mensagens')
+        ->and($executor->recebeuHaPouco(1, 0, 10))->toBeFalse();
+
+    // Desfecho repetido não reescreve o que já foi decidido.
+    event(new App\Events\MensagemDoSistemaResolvida(1, 601, true));
+    expect($t->refresh()->execucao['status'])->toBe('nao_enviada');
+});

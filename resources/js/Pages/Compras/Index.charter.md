@@ -42,7 +42,9 @@ Servir como **cockpit operacional de Compras** entregando 4 KPIs (a pagar / em t
 - AppShellV2 layout com breadcrumb único `Compras`
 - 4 KPI cards (a pagar / em trânsito / volume do mês / fornecedores ativos) — agregados server-side scoped `business_id` via `ComprasService::calcularKpis`
 - Tabela paginada (25 linhas/página) com colunas Compra / Fornecedor / Data / Estágio (pill colorida) / Itens / Total / A pagar / NF-e
-- Filtros locais: all / abertas / rascunhos / em trânsito (state client-side; quando server filter for adicionado, vira query string)
+- Filtros da lista, no desenho do protótipo (`CmpFiltros`): Filial (só com mais de uma), Fornecedor, Etapa, Pagamento, De e
+  Até, com um chip removível para cada filtro ligado. Filtram no servidor e ficam na query string; a lista, o contador e o
+  rodapé contam as mesmas compras (UC-CMP-18). Até 2026-12-29 eram 4 abas que filtravam só a página aberta <!-- reconciliação factual 2026-12-29 -->
 - Search input header (placeholder Wave 5+ — sem ação MVP)
 - Drawer simples ao clicar linha — mostra ref, fornecedor, data, status, total, due (sem 5 tabs detalhadas — Wave 6+)
 - Botão "+ Nova compra" aparece quando o usuário tem `purchase.create` → `router.visit('/purchases/create')` (C1 · delega ao trilho Purchase Inertia, conforme Non-Goal abaixo) <!-- reconciliação factual 2026-07-31 — ver §Reconciliação -->
@@ -118,7 +120,7 @@ Já cobertos (item 4 saiu de "Wave 7 adicionará" — o teste NASCEU; correção
 Ainda pendentes:
 
 5. `KPIs calculam correto — aberto/transito/mes/fornec batem queries diretas` (o isolamento cross-tenant dos KPIs já é coberto pelo cenário 3 do `MultiTenantTest`; falta o cálculo em si)
-6. `Filtro stage=transito só retorna transactions.status='ordered'+'pending'` — ⚠️ ver `UC-CMP-06` em [`Index.casos.md`](Index.casos.md): `stage=transito` hoje **não passa** na whitelist do `ListarComprasRequest`
+6. ✅ `Filtros de servidor (filial, fornecedor, etapa, pagamento, De, Até)` — `Modules/Compras/Tests/Feature/ComprasFiltrosDaListaContratoTest.php` (UC-CMP-18). A aba "Em trânsito" (`ordered` + `pending`) saiu com as abas
 7. `Inertia::defer renderiza skeleton + completa em <800ms` (smoke timing)
 
 ---
@@ -131,7 +133,7 @@ Ainda pendentes:
 - **US-COM-005 Wave 4.5** — GradeMatrixInput.tsx vestuário Larissa biz=4 — vai pra `Pages/Purchase/Create.tsx` (C1) ou futuro `Pages/Compras/Create.tsx` SE review trigger ADR C1 ativar
 - **Drawer 5 tabs** — Resumo/Itens/Documentos/Pagamentos/Histórico (Wave 6+ quando `show()` existir) — **mantido** (diferencial UX cockpit)
 - **Link "Ver tela cheia" no drawer** apontando `/purchases/{id}?v=2` — V2 polimento C1
-- **Server-side filter persistido** — hoje filter é client-side (sobre rows defer); migrar pra query string Wave 7
+- ~~**Server-side filter persistido**~~ — **entregue em 2026-12-29** (UC-CMP-18)
 
 ---
 

@@ -96,6 +96,28 @@ describe('UC-DRE-02 · DRE — % RL com sinal', () => {
   });
 });
 
+describe('UC-DRE-14 · Sinal e cor da variação', () => {
+  it('UC-DRE-14 · a despesa que sobe sai com + em vermelho; a que cai, com − em verde', () => {
+    render(<DrePage aba="demonstrativo"
+      meta={{ periodo_label: 'Abril 2031', periodo_label_prev: 'Março 2031', anchor_mes: '2031-04', prev_mes: '2031-03', base_rl: 42000, business_name: 'Teste', aviso_sem_mapping: false }}
+      margem_operacional={{ atual_pct: 0, meta_pct: 12, prev_pct: 0, delta_pp: 0 }} top_categorias_receita={[]}
+      linhas={[
+        { type: 'h', label: 'Receita', kind: 'rec', v: 42000, prev: 40000, pct_rl: 100, delta_pct: 5 },
+        { type: 'h', label: 'Despesas', kind: 'ded', v: -13000, prev: -10000, pct_rl: -31, delta_pct: 30 },
+        { type: 'i', label: 'Luz', indent: 1, v: -800, prev: -1000, pct_rl: -2, delta_pct: -20 },
+      ]} />);
+    const celula = (rotulo: string) => {
+      const tabela = screen.getByRole('table');
+      const coluna = within(tabela).getAllByRole('columnheader').findIndex((c) => /Variação/.test(c.textContent ?? ''));
+      return (within(tabela).getByRole('rowheader', { name: rotulo }).closest('tr') as HTMLTableRowElement).cells[coluna]!;
+    };
+    expect([celula('Receita').textContent, celula('Despesas').textContent, celula('Luz').textContent]).toEqual(['+5%', '+30%', '-20%']);
+    expect(celula('Receita').className).toContain('--pos');
+    expect(celula('Despesas').className).toContain('--neg');
+    expect(celula('Luz').className).toContain('--pos');
+  });
+});
+
 describe('Extrato — saldo sem sincronização e filtro manual', () => {
   const conta = { id: 5, nome: 'Conta movimento', banco_nome: 'Banco Teste', numero_conta: '123', saldo_cached: null, saldo_atualizado_em: null };
   const montar = (extra: { saldo_cached: number | null; saldo_atualizado_em: string | null } = conta) =>

@@ -131,14 +131,14 @@ final class EntradaXml
     {
         $pecas = fn () => DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)
             ->whereNull('v.deleted_at')->whereNull('p.deleted_at')->where('p.is_inactive', 0)->whereIn('p.type', ['single', 'variable'])
-            ->select('v.id as variation_id', 'v.name as grade', 'v.sub_sku', 'p.id as product_id', 'p.name as produto', 'p.sku', 'p.type')->orderBy('v.id');
+            ->select('v.id as variation_id', 'v.name as grade', 'v.sub_sku', 'v.ean', 'p.id as product_id', 'p.name as produto', 'p.sku', 'p.type')->orderBy('v.id');
         $codigos = array_values(array_unique(array_filter(array_map(fn ($i) => (string) $i->getAttribute('codigo_fornecedor'), $itens))));
         $eans = array_values(array_unique(array_filter(array_map(fn ($i) => (string) $i->getAttribute('ean'), $itens))));
         $nomes = array_values(array_unique(array_map(fn ($i) => (string) $i->descricao, $itens)));
 
         $lembradas = $pecas()->join('compras_produto_fornecedor as m', 'm.variation_id', '=', 'v.id')->where('m.business_id', $businessId)
             ->where('m.cnpj_fornecedor', $cnpj)->whereIn('m.codigo_fornecedor', $codigos)->addSelect('m.codigo_fornecedor', 'm.abre_grade')->get()->keyBy('codigo_fornecedor');
-        $porEan = $pecas()->where(fn ($q) => $q->whereIn('v.sub_sku', $eans)->orWhereIn('p.sku', $eans))->get();
+        $porEan = $pecas()->where(fn ($q) => $q->whereIn('v.ean', $eans)->orWhereIn('v.sub_sku', $eans)->orWhereIn('p.sku', $eans))->get();
         $porNome = $pecas()->whereIn('p.name', $nomes)->get()->groupBy(fn ($v) => mb_strtolower((string) $v->produto));
 
         $saida = [];
@@ -148,9 +148,10 @@ final class EntradaXml
             $abre = (bool) ($v->abre_grade ?? false);
             if ($v === null && $i->getAttribute('ean') !== null) {
                 $motivo = 'ean';
-                $v = $porEan->firstWhere('sub_sku', $i->getAttribute('ean')) ?? $porEan->firstWhere('sku', $i->getAttribute('ean'));
+                $ean = (string) $i->getAttribute('ean');
+                $v = $porEan->firstWhere('ean', $ean) ?? $porEan->firstWhere('sub_sku', $ean) ?? $porEan->firstWhere('sku', $ean);
                 // Código da peça inteira, e não de um tamanho: falta dizer os tamanhos.
-                $abre = $v !== null && $v->type === 'variable' && (string) $v->sub_sku !== (string) $i->getAttribute('ean');
+                $abre = $v !== null && $v->type === 'variable' && ! in_array($ean, [(string) $v->ean, (string) $v->sub_sku], true);
             }
             if ($v === null) {
                 $motivo = 'nome';

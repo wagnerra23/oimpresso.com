@@ -154,6 +154,8 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
     // UC-PCAD-38: a cópia começa com o SKU em branco, como no Blade, e o servidor gera outro. Com o
     // SKU do original o salvar era recusado por SKU repetido (UC-PCAD-34).
     sku: '',
+    // UC-PCAD-44: o EAN também não vem na cópia: é o do outro produto.
+    ean: '',
     type: (dup?.type ?? 'single') as 'single' | 'variable' | 'combo',
     unit_id: dup?.unit_id ?? (props.unidadePadrao && props.units[props.unidadePadrao] ? props.unidadePadrao : ''),
     brand_id: dup?.brand_id ?? '',

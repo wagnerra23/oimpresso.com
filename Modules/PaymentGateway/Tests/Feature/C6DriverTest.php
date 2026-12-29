@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Http;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\DriverNotSupportedException;
+use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
+use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\Drivers\C6Driver;
 use Tests\Support\WithSeededTenant;
@@ -102,6 +104,91 @@ it('emitirBoleto envia o contrato do Bolepix v2 e lê linha digitável, código 
     });
 });
 
+it('UC-COBJ-08 · reenvio recusado com 422 devolve o boleto que já existe no C6', function () {
+    $ref = C6Driver::referenciaDaChave('sale:c6-001');
+    Http::fake(c6Auth() + [
+        '*/v2/bank_slips'         => Http::response(['status' => 422, 'detail' => 'Collection already has a payment method of a different type'], 422),
+        "*/v2/bank_slips/{$ref}" => Http::response([
+            'external_reference_id' => $ref, 'status' => 'CREATED', 'amount' => 200, 'due_date' => '2027-01-10',
+            'payment_method'        => ['bank_slip' => ['bar_code' => '33695969000000200000000003048720009224128213', 'digitable_line' => '33690.00009 03048.720001 92241.282133 5 96900000020000', 'our_number' => '0000003048']],
+        ], 200),
+    ]);
+
+    $r = (new C6Driver())->emitirBoleto(c6Input(), $this->cred);
+
+    expect($r->gatewayExternalId)->toBe($ref)
+        ->and($r->nossoNumero)->toBe('0000003048')
+        ->and($r->linhaDigitavel)->toStartWith('33690');
+});
+
+function c6NoBanco(string $ref, array $extra = []): array
+{
+    return array_merge([
+        'external_reference_id' => $ref, 'status' => 'CREATED', 'amount' => 200, 'due_date' => '2027-01-10',
+        'payer'                 => ['tax_id' => '52998224725'], // pii-allowlist — CPF fictício de teste
+        'payment_method'        => ['bank_slip' => ['bar_code' => '33695969000000200000000003048720009224128213', 'digitable_line' => '33690.00009 03048.720001 92241.282133 5 96900000020000', 'our_number' => '0000003048']],
+    ], $extra);
+}
+
+it('UC-COBJ-08 · 422 com outro boleto no C6, ou sem conseguir conferir, não conta como recusa', function (array $noBanco, int $http) {
+    $ref = C6Driver::referenciaDaChave('sale:c6-001');
+    Http::fake(c6Auth() + [
+        '*/v2/bank_slips'         => Http::response(['status' => 422], 422),
+        "*/v2/bank_slips/{$ref}" => Http::response(c6NoBanco($ref, $noBanco), $http),
+    ]);
+
+    try {
+        (new C6Driver())->emitirBoleto(c6Input(), $this->cred);
+        $this->fail('Devia lançar');
+    } catch (GatewayUnavailableException $e) {
+        expect($e->recusado())->toBeFalse();
+    }
+})->with([
+    'valor diferente'      => [['amount' => 200.01], 200],
+    'vencimento diferente' => [['due_date' => '2027-01-11'], 200],
+    'outro pagador'        => [['payer' => ['tax_id' => '11144477735']], 200], // pii-allowlist — CPF fictício de teste
+    'já pago'              => [['status' => 'PAID'], 200],
+    'consulta fora do ar'  => [[], 503],
+]);
+
+it('UC-COBJ-08 · 422 sem boleto no C6 é recusa de verdade', function (array $noBanco, int $http) {
+    $ref = C6Driver::referenciaDaChave('sale:c6-001');
+    Http::fake(c6Auth() + [
+        '*/v2/bank_slips'         => Http::response(['status' => 422], 422),
+        "*/v2/bank_slips/{$ref}" => Http::response(c6NoBanco($ref, $noBanco), $http),
+    ]);
+
+    try {
+        (new C6Driver())->emitirBoleto(c6Input(), $this->cred);
+        $this->fail('Devia lançar');
+    } catch (GatewayUnavailableException $e) {
+        expect($e->recusado())->toBeTrue();
+    }
+})->with([
+    'não chegou ao banco'                  => [[], 404],
+    'registro vazio que a recusa deixa lá' => [['payment_method' => []], 200],
+]);
+
+it('UC-COBJ-08 · localizarBoleto acha a emissão sem resposta pela nossa referência', function () {
+    $ref = C6Driver::referenciaDaChave('sale:c6-001');
+    $cobranca = (new Cobranca())->forceFill(['idempotency_key' => 'sale:c6-001', 'payer_cpf_cnpj' => '52998224725']); // pii-allowlist — CPF fictício de teste
+    Http::fake(c6Auth() + ["*/v2/bank_slips/{$ref}" => Http::sequence()
+        ->push(c6NoBanco($ref), 200)
+        ->push(c6NoBanco($ref, ['payment_method' => []]), 200)
+        ->push(['status' => 404], 404)
+        ->push(c6NoBanco($ref, ['payer' => ['tax_id' => '11144477735']]), 200)]); // pii-allowlist — CPF fictício de teste
+    $d = new C6Driver();
+
+    $achado = $d->localizarBoleto($cobranca, $this->cred);
+    expect($achado)->toHaveCount(1)
+        ->and($achado[0]['codigo'])->toBe($ref)
+        ->and($achado[0]['status'])->toBe('emitida')
+        ->and($achado[0]['valor_centavos'])->toBe(20000)
+        ->and($achado[0]['dados']['nosso_numero'])->toBe('0000003048')
+        ->and($d->localizarBoleto($cobranca, $this->cred)[0]['status'])->toBe('erro')
+        ->and($d->localizarBoleto($cobranca, $this->cred))->toBe([])
+        ->and(fn () => $d->localizarBoleto($cobranca, $this->cred))->toThrow(GatewayUnavailableException::class);
+});
 it('a referência é determinística: a mesma emissão reenviada leva o mesmo external_reference_id', function () {
     $a = C6Driver::referenciaDaChave('sale:c6-001');
     expect($a)->toBe(C6Driver::referenciaDaChave('sale:c6-001'))

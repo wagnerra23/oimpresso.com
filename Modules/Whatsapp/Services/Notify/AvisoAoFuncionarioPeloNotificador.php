@@ -54,7 +54,9 @@ final class AvisoAoFuncionarioPeloNotificador implements AvisaFuncionarioWhatsap
             return ['enviado' => false, 'motivo' => $r === ResultadoNotificacao::SemNumeroConfigurado ? 'sem_canal' : $r->value];
         }
 
-        return ['enviado' => true, 'motivo' => null];
+        $id = $this->notificador->ultimaMensagemId;
+
+        return ['enviado' => true, 'motivo' => null] + ($id !== null ? ['mensagem_id' => $id] : []);
     }
 
     /** @return array{nome: string, celular: ?string}|null */

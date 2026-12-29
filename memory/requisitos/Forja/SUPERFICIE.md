@@ -329,6 +329,7 @@ module: Forja
 ## Events / Listeners
 
 - [AplicarRegrasDaEquipe.php](../../../Modules/Forja/Listeners/AplicarRegrasDaEquipe.php)
+- [AtualizarEnvioDaTarefa.php](../../../Modules/Forja/Listeners/AtualizarEnvioDaTarefa.php)
 
 ## Console / Commands
 
