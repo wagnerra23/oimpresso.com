@@ -150,7 +150,7 @@ export default function AcoesProduto({ linha, permissoes, gruposDePreco, emiteNo
     // Protótipo: "Dados fiscais (NCM/CFOP)" abre o painel de detalhe. Aqui ele abre direto na aba
     // Fiscal — no protótipo o painel não tem como nascer noutra aba e o item cai em "Dados", igual ao "Ver".
     // Só em empresa que emite nota, como a aba (decisão [F] 2026-10-26).
-    emiteNota && pode('view') && item('fiscal', 'Dados fiscais (NCM/CFOP)'),
+    emiteNota && pode('view') && item('fiscal', 'Dados fiscais (NCM/CEST)'),
   ].filter(Boolean);
   const grupo3 = [
     // Ativar e desativar exigem `product.update` no servidor (`activate`/`massDeactivate`).
