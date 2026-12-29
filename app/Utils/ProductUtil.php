@@ -1747,7 +1747,7 @@ class ProductUtil extends Util
                 // Texto só de espaços não vira "sem filtro" (devolveria tudo): segue como veio.
                 $palavras = preg_split('/[\s\p{Z}]+/u', trim((string) $search_term), -1, PREG_SPLIT_NO_EMPTY) ?: [(string) $search_term];
                 foreach ($palavras as $palavra) {
-                    $query->where(function ($query) use ($palavra, $search_fields) {
+                    $query->where(function ($query) use ($palavra, $search_fields, $business_id) {
                         if (in_array('name', $search_fields)) {
                             $query->where('products.name', 'like', '%'.$palavra.'%');
                         }
