@@ -62,7 +62,7 @@ authority: generated
 | `US-FIN-107` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a quinta avaliação reprovou — **P0** |
 | `US-FIN-106` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a avaliação de 24/12/2026 reprovou — **P0** |
 | `US-FIN-105` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Resultado do mês para quem decide, desligado por empresa — * |
-| `US-FIN-110` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — ICMS-ST cobrado na venda não é receita na DRE, desligado por |
+| `US-FIN-110` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — ICMS-ST cobrado na venda não é receita na DRE, desligado por |
 
 ### Backlog — NÃO é lacuna
 
