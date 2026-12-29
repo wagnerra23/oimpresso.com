@@ -85,7 +85,7 @@ class WoocommerceWebhookController extends Controller
                 }
                 DB::commit();
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             // Sem a mensagem da exceção: erro de SQL repete os valores gravados (dado do comprador).
             \Log::emergency('[woocommerce.webhook.order_created] exception', [
@@ -164,7 +164,7 @@ class WoocommerceWebhookController extends Controller
                     DB::commit();
                 }
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             \Log::emergency('[woocommerce.webhook.order_updated] exception', [
                 'business_id' => $business_id,
@@ -268,7 +268,7 @@ class WoocommerceWebhookController extends Controller
 
                 DB::commit();
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             \Log::emergency('[woocommerce.webhook.order_deleted] exception', [
                 'business_id' => $business_id,
@@ -355,7 +355,7 @@ class WoocommerceWebhookController extends Controller
 
                 DB::commit();
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             \Log::emergency('[woocommerce.webhook.order_restored] exception', [
                 'business_id' => $business_id,
@@ -411,11 +411,6 @@ class WoocommerceWebhookController extends Controller
     }
 
     /**
-     * Id do pedido no corpo do webhook, só quando é inteiro positivo; senão null.
-     *
-     * Corpo que não é JSON, sem o campo ou com id nulo/zero não identifica pedido nenhum.
-     */
-    /**
      * Guarda para o próximo sync o pedido cujo processamento falhou (lote 2.2 da auditoria 2026-12-22).
      *
      * O webhook segue respondendo 200: o WooCommerce não reenvia o que recebeu erro e desliga o
@@ -444,6 +439,11 @@ class WoocommerceWebhookController extends Controller
         }
     }
 
+    /**
+     * Id do pedido no corpo do webhook, só quando é inteiro positivo; senão null.
+     *
+     * Corpo que não é JSON, sem o campo ou com id nulo/zero não identifica pedido nenhum.
+     */
     private function idDoPedido($order_data): ?int
     {
         $id = is_object($order_data) ? ($order_data->id ?? null) : null;

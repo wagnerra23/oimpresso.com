@@ -53,14 +53,27 @@ class WoocommerceUtil extends Util
 
     private function add_to_skipped_orders($business, $order_id)
     {
-        $business = ! is_object($business) ? Business::find($business) : $business;
-        $skipped_orders = ! empty($business->woocommerce_skipped_orders) ? json_decode($business->woocommerce_skipped_orders, true) : [];
-        if (! in_array($order_id, $skipped_orders)) {
-            $skipped_orders[] = $order_id;
-        }
+        $this->mudarListaDoSync($business, fn (array $lista) => in_array($order_id, $lista) ? $lista : [...$lista, $order_id]);
+    }
 
-        $business->woocommerce_skipped_orders = json_encode($skipped_orders);
-        $business->save();
+    /**
+     * Muda a lista de pedidos para o próximo sync a partir do que está no banco AGORA, com a linha
+     * da empresa travada. O sync carrega a empresa uma vez e roda por minutos: gravar a lista a
+     * partir dessa cópia apagaria o pedido que um webhook guardou no meio do caminho.
+     *
+     * @param  Business|int  $business
+     * @param  callable(array<int, int|string>): array<int, int|string>  $mudar
+     */
+    private function mudarListaDoSync($business, callable $mudar): void
+    {
+        $id = is_object($business) ? $business->id : $business;
+
+        DB::transaction(function () use ($id, $mudar) {
+            $atual = Business::query()->whereKey($id)->lockForUpdate()->firstOrFail();
+            $lista = json_decode((string) $atual->woocommerce_skipped_orders, true);
+            $atual->woocommerce_skipped_orders = json_encode(array_values($mudar(is_array($lista) ? $lista : [])));
+            $atual->save();
+        });
     }
 
     /**
@@ -70,29 +83,15 @@ class WoocommerceUtil extends Util
      * o webhook que recebeu erro: depois de 5 respostas fora de 2xx ele o desliga. Então o webhook
      * responde 200, e quem recupera o pedido é o sync. Sem isto o log do webhook seguinte movia o
      * corte do sync para depois do pedido e ele nunca mais era importado.
-     *
-     * Trava a linha da empresa: dois webhooks falhando juntos não perdem um ao outro na lista.
      */
     public function guardarPedidoParaOSync(int $business_id, int $order_id): void
     {
-        DB::transaction(function () use ($business_id, $order_id) {
-            $business = Business::query()->whereKey($business_id)->lockForUpdate()->first();
-            if ($business !== null) {
-                $this->add_to_skipped_orders($business, $order_id);
-            }
-        });
+        $this->add_to_skipped_orders($business_id, $order_id);
     }
 
     private function remove_from_skipped_orders($business, $order_id)
     {
-        $business = ! is_object($business) ? Business::find($business) : $business;
-        $skipped_orders = ! empty($business->woocommerce_skipped_orders) ? json_decode($business->woocommerce_skipped_orders, true) : [];
-        if (in_array($order_id, $skipped_orders)) {
-            $skipped_orders = array_diff($skipped_orders, [$order_id]);
-        }
-
-        $business->woocommerce_skipped_orders = json_encode($skipped_orders);
-        $business->save();
+        $this->mudarListaDoSync($business, fn (array $lista) => array_diff($lista, [$order_id]));
     }
 
     /**
@@ -1446,6 +1445,24 @@ class WoocommerceUtil extends Util
      * @param  array  $business_data
      */
     public function updateSaleFromOrder($business_id, $user_id, $order, $sell, $business_data)
+    {
+        // Falha no meio desfaz até onde este método começou. Sem isto a transação de dentro ficava
+        // aberta, e tudo o que viesse depois (guardar o pedido para o sync, os outros pedidos do
+        // sync) se perdia no fim do processo.
+        $nivel = DB::transactionLevel();
+        try {
+            return $this->atualizarVendaDoPedido($business_id, $user_id, $order, $sell, $business_data);
+        } catch (\Throwable $e) {
+            DB::rollBack($nivel);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Atualiza a venda do pedido. Só updateSaleFromOrder chama, que desfaz tudo se algo lançar.
+     */
+    private function atualizarVendaDoPedido($business_id, $user_id, $order, $sell, $business_data)
     {
         $input = $this->formatOrderToSale($business_id, $user_id, $order, $sell);
 
