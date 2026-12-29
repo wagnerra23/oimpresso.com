@@ -3041,7 +3041,18 @@ function Create({ onOpen, modo = 'create', registro, copia, onDuplicar }) {
           <Button size="sm" onClick={() => setConsultaProd(true)}>Consultar produto… F3</Button>
         </div> : <Button size="sm" onClick={() => setColunasOpen(true)}>{'Colunas (' + cols.length + ')'}</Button>}>
         {!travada && <div style={{ padding: 12, background: 'var(--bg-2)', borderBottom: '1px solid var(--border)', position: 'relative' }}>
-          <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto por nome, SKU, lote ou código de barras…" />
+          {/* Pedido do [W] em 2026-12-29: o operador escolhe em quais campos a busca procura, como no sistema antigo. */}
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div style={{ flex: 1 }}><Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto por nome, SKU, lote ou código de barras…" /></div>
+            <details style={{ position: 'relative' }}>
+              <summary aria-label="Configurar campos de busca" style={{ listStyle: 'none', cursor: 'pointer', padding: '7px 10px', border: '1px solid var(--border)', borderRadius: 8, font: '12px/1 var(--font-sans)' }}>Campos</summary>
+              <div role="group" aria-label="Campos de busca" style={{ position: 'absolute', zIndex: 6, right: 0, marginTop: 4, width: 260, padding: 12, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, boxShadow: 'var(--shadow-pop)' }}>
+                {['Nome do produto', 'SKU', 'EAN (código de barras)', 'Lote', 'Referência', 'Campo personalizado 2', 'Campo personalizado 3', 'Campo personalizado 4'].map((c, i) => (
+                  <label key={c} style={{ display: 'flex', gap: 8, padding: '5px 0', fontSize: 13 }}><input type="checkbox" defaultChecked={i < 4} />{c}</label>
+                ))}
+              </div>
+            </details>
+          </div>
           {achados.length > 0 && <div style={{ position: 'absolute', zIndex: 5, left: 12, right: 12, marginTop: 4, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, boxShadow: 'var(--shadow-pop)', overflow: 'hidden' }}>
             {achados.map((p) => (
               <button key={p.sku} type="button" onClick={() => addItem(p)} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '8px 12px', border: 0, borderBottom: '1px solid var(--border-2)', background: 'transparent', cursor: 'pointer', textAlign: 'left', font: '13.5px/1.3 var(--font-sans)', color: 'var(--text)' }}>

@@ -31,12 +31,16 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
-import { ChevronDown, Search, Settings } from 'lucide-react';
+import { ChevronDown, Search, Settings, SlidersHorizontal } from 'lucide-react';
 import { router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { ehGtin } from '@/Lib/gtin';
+import { juntarCamposDaBusca, type NomesDosCampos } from '@/Lib/campos-da-busca';
+import { useCamposDaBusca } from '@/Hooks/useCamposDaBusca';
+import { useCockpit } from '@/Hooks/useCockpit';
+import CamposDaBusca from '@/Components/shared/CamposDaBusca';
 import { novoCanal, ouvirProdutoEscolhido } from '@/Lib/produto-escolhido';
 import { achadoDoProdutoEscolhido, urlDaListaDeProdutos } from './_components/v3/procurar-na-lista';
 import { Input } from '@/Components/ui/input';
@@ -217,6 +221,8 @@ type Props = {
     funcionarios?: Executante[];
     /** Contas do Financeiro (UC-V436): a conta de destino da parcela. Ausente = conta escondida. */
     contas?: ContaDaParcela[];
+    /** Nomes que a empresa deu aos campos personalizados do produto (UC-V456). Opcional: servidor antigo não manda. */
+    nomesDosCampos?: NomesDosCampos;
     /** US-SELL-078: a empresa pode ter ICMS-ST na venda. */
     icmsStNaVenda?: boolean;
     /** Aba Produção do item (UC-V449): postos da Produção e locais de estoque da empresa. */
@@ -572,6 +578,12 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
      resultado guarda os ids do cadastro pelo SKU, para a linha levar ao payload. */
   const [daBusca, setDaBusca] = useState<ProdutoCatalogo[]>([]);
   const idsPorSku = useRef(new Map<string, IdsDoCadastro>());
+  /* Campos em que a busca procura, escolhidos pelo operador (UC-V456). O SKU que chega da lista de
+     produtos procura nos campos de sempre: com o SKU desmarcado, o produto escolhido não apareceria. */
+  const [camposDaBusca, alternarCampoDaBusca] = useCamposDaBusca();
+  const cockpit = useCockpit();
+  const [termoDaLista, setTermoDaLista] = useState<string | null>(null);
+  const veioDaLista = termoDaLista !== null && termoDaLista === busca;
   useEffect(() => {
     if (!gravacao || busca.trim().length < 2) {
       setDaBusca([]);
@@ -581,6 +593,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
     const t = setTimeout(async () => {
       // Com tabela, a busca já traz o preço dela (Create: busca com `price_group`, precoDaBusca).
       const q = parametrosDaBusca(busca.trim(), gravacao.locationId, tabelaId);
+      if (!veioDaLista) juntarCamposDaBusca(q, camposDaBusca);
       try {
         const res = await fetch(`/products/list?${q}`, {
           headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -642,7 +655,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       clearTimeout(t);
       ctrl.abort();
     };
-  }, [busca, gravacao, tabelaId]);
+  }, [busca, gravacao, tabelaId, camposDaBusca, veioDaLista]);
 
   /* Trocou a tabela (no cartão ou pelo cliente): refaz a busca de cada linha com o grupo novo e
      troca o preço — o `handlePriceGroupChange` do Create (UC-V398). A primeira passada é a
@@ -715,6 +728,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   buscaAgora.current = busca;
   const achadosAgora = useRef(daBusca);
   achadosAgora.current = daBusca;
+  const veioDaListaAgora = useRef(veioDaLista);
+  veioDaListaAgora.current = veioDaLista;
   useEffect(() => {
     if (!gravacao) return;
     return ouvirProdutoEscolhido(canalDaVenda, (msg) => {
@@ -723,9 +738,11 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       if (termo === buscaAgora.current) {
         const achado = achadoDoProdutoEscolhido(achadosAgora.current, (sku) => idsPorSku.current.get(sku)?.productId, msg.produtoId);
         if (achado) setLancando(achado);
-        return;
+        // Já procurou nos campos de sempre: o que há para mostrar está na tela.
+        if (achado || veioDaListaAgora.current) return;
       }
       escolhidoNaLista.current = msg.produtoId;
+      setTermoDaLista(termo);
       setBusca(termo);
     });
   }, [gravacao, canalDaVenda]);
@@ -1088,6 +1105,13 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar produto por nome, SKU, lote ou código de barras…"
               />
+              {gravacao && (
+                <CamposDaBusca campos={camposDaBusca} onAlternar={alternarCampoDaBusca} nomes={gravacao.nomesDosCampos} container={cockpit}>
+                  <Button type="button" variant="outline" size="sm" className="shrink-0" aria-label="Configurar campos de busca" title="Configurar campos de busca">
+                    <SlidersHorizontal className="h-4 w-4" />
+                  </Button>
+                </CamposDaBusca>
+              )}
               {gravacao && (
                 <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={procurarNaLista}>
                   Procurar na lista de produtos

@@ -269,6 +269,33 @@ it('UC-PCAD-44 · a busca da venda acha pelo EAN e devolve o código, só na pr�
     }
 });
 
+it('UC-V456 · quem desmarca o EAN na busca da venda não acha por ele, e só o EAN marcado acha', function () {
+    $ean = eanDeTeste();
+    $p = EstoqueFixture::singleProduct($this->biz);
+    Variation::whereKey($p->variations[0]['variation_id'])->update(['ean' => $ean]);
+    $sku = (string) Variation::whereKey($p->variations[0]['variation_id'])->value('sub_sku');
+    // Pela rota que a tela chama: é ela que põe o sub_sku quando vem `sku`.
+    $achou = fn (string $termo, array $campos) => collect($this->get(
+        '/products/list?' . http_build_query(['term' => $termo, 'search_fields' => $campos]),
+        ['X-Requested-With' => 'XMLHttpRequest'],
+    )->assertOk()->json())->pluck('product_id')->map(fn ($id) => (int) $id)->contains($p->productId);
+
+    expect($achou($ean, ['name', 'sku']))->toBeTrue(); // as telas que só mandam `sku` seguem achando
+    expect($achou($ean, ['name', 'sku', 'ean']))->toBeTrue();
+    expect($achou($ean, ['ean']))->toBeTrue();
+    expect($achou($ean, ['name', 'sku', 'sem_ean']))->toBeFalse();
+    expect($achou($sku, ['name', 'sku', 'sem_ean']))->toBeTrue();
+    expect($achou($sku, ['ean']))->toBeFalse();
+});
+
+it('UC-V456 · a busca recebe os nomes dos campos personalizados da empresa da sessão', function () {
+    session(['business.custom_labels' => json_encode(['product' => ['custom_field_1' => ' Referência ', 'custom_field_2' => '', 'custom_field_5' => 'Fora da busca']])]);
+    expect((array) \App\Domain\Produto\NomesDosCampos::daBusca())->toBe(['1' => 'Referência']);
+
+    session(['business.custom_labels' => null]);
+    expect((array) \App\Domain\Produto\NomesDosCampos::daBusca())->toBe([]);
+});
+
 it('UC-PCAD-44 · a nota fiscal leva o EAN do campo; em branco, o SKU que já é EAN; sem nenhum, nada', function () {
     $local = EstoqueFixture::locationId($this->biz);
     $gtinDaNota = function (?string $ean, string $sku) use ($local) {

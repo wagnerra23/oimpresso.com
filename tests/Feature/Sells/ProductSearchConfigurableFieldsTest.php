@@ -28,15 +28,19 @@ declare(strict_types=1);
 
 const COMP_PATH_R10 = 'resources/js/Pages/Sells/_components/ProductSearchAutocomplete.tsx';
 
+/** Desde 2026-12-29 (UC-V456) a escolha é compartilhada com a Venda V3; o comportamento está em tests/js/campos-da-busca.test.tsx. */
+const LIB_PATH_R10 = 'resources/js/Lib/campos-da-busca.ts';
+const PAINEL_PATH_R10 = 'resources/js/Components/shared/CamposDaBusca.tsx';
+
 function readCompR10(): string
 {
-    return file_get_contents(base_path(COMP_PATH_R10));
+    return implode("\n", array_map(fn (string $p) => (string) file_get_contents(base_path($p)), [LIB_PATH_R10, PAINEL_PATH_R10, COMP_PATH_R10]));
 }
 
-it('R10 — ALL_SEARCH_FIELDS define 7 fields (name + sku + lot + 4 custom_field)', function () {
+it('R10 — ALL_SEARCH_FIELDS define 8 fields (name + sku + ean + lot + 4 custom_field)', function () {
     $src = readCompR10();
     expect($src)->toContain('ALL_SEARCH_FIELDS');
-    foreach (['name', 'sku', 'lot', 'product_custom_field1', 'product_custom_field2', 'product_custom_field3', 'product_custom_field4'] as $key) {
+    foreach (['name', 'sku', 'ean', 'lot', 'product_custom_field1', 'product_custom_field2', 'product_custom_field3', 'product_custom_field4'] as $key) {
         expect($src)->toContain("'$key'");
     }
 });
@@ -53,14 +57,14 @@ it('R10 — loadSearchFields tem failsafe contra localStorage corrompido (JSON.p
     // Try/catch + filtros pra string + validKeys + failsafe vazio
     expect($src)->toContain('JSON.parse');
     expect($src)->toContain('Array.isArray(parsed)');
-    expect($src)->toContain('validKeys.has');
+    expect($src)->toContain('validos.has');
 });
 
 it('R10 — loadSearchFields retorna defaults se localStorage vazio/inválido', function () {
     $src = readCompR10();
     $start = strpos($src, 'function loadSearchFields');
-    $body = substr($src, $start, 700);
-    // Deve cair em DEFAULT_SEARCH_FIELDS em ≥2 paths (no raw, no parse fail, no validKeys fail)
+    $body = substr($src, $start, 800);
+    // Sem janela e sem escolha válida (nova ou antiga): os dois caminhos caem no padrão.
     expect(substr_count($body, 'DEFAULT_SEARCH_FIELDS'))->toBeGreaterThanOrEqual(2);
 });
 
@@ -74,14 +78,12 @@ it('R10 — saveSearchFields envolto em try/catch (quota / private mode)', funct
     expect($body)->toContain('localStorage.setItem');
 });
 
-it('R10 — toggleSearchField tem failsafe (nunca permite array vazio)', function () {
+it('R10 — alternarCampo tem failsafe (nunca permite array vazio)', function () {
     $src = readCompR10();
-    $start = strpos($src, 'const toggleSearchField');
+    $start = strpos($src, 'function alternarCampo');
     expect($start)->not->toBeFalse();
     $body = substr($src, $start, 600);
-    // Failsafe: next.length > 0 ? next : ['name']
     expect($body)->toMatch("/next\\.length\\s*>\\s*0\\s*\\?\\s*next\\s*:\\s*\\['name'\\]/");
-    expect($body)->toContain('saveSearchFields(safe)');
 });
 
 it('R10 — useEffect debounce inclui searchFields no dep array (re-fetch on toggle)', function () {
@@ -89,20 +91,17 @@ it('R10 — useEffect debounce inclui searchFields no dep array (re-fetch on tog
     expect($src)->toMatch('/\}, \[query, locationId, searchFields\]\)/');
 });
 
-it('R10 — fetchProductsNow usa searchFields state (não DEFAULT_SEARCH_FIELDS hardcoded)', function () {
+it('R10 — a busca manda os campos escolhidos (não DEFAULT_SEARCH_FIELDS hardcoded)', function () {
     $src = readCompR10();
-    $start = strpos($src, 'const fetchProductsNow');
-    expect($start)->not->toBeFalse();
-    $body = substr($src, $start, 600);
-    expect($body)->toContain('searchFields.forEach');
+    expect($src)->toContain('juntarCamposDaBusca(params, searchFields)');
 });
 
-it('R10 — JSX renderiza Popover com 7 checkboxes mapeados de ALL_SEARCH_FIELDS', function () {
+it('R10 — JSX renderiza Popover com as opções mapeados de ALL_SEARCH_FIELDS', function () {
     $src = readCompR10();
     expect($src)->toContain('configure-search-trigger');
     expect($src)->toContain('ALL_SEARCH_FIELDS.map');
     expect($src)->toContain('search-field-');
-    expect($src)->toContain('toggleSearchField');
+    expect($src)->toContain('onAlternar={toggleSearchField}');
 });
 
 it('R10 — trigger usa ícone SlidersHorizontal acessível (aria-label)', function () {

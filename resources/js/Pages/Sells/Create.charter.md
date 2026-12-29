@@ -45,7 +45,7 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 - Venda recusada pelo limite de desconto: a gerente libera só aquela venda, com usuário e senha, no próprio aviso (chave `desconto_do_item_no_limite`). A senha não entra no rascunho nem no log (UC-SDLJ-06/07)
 - Crediário (chave `crediario`): venda a prazo em N parcelas, com a lista de vencimentos e valores e quem retirou; a última fecha o centavo e o servidor recusa plano que não soma (`_components/CrediarioParcelas`, UC-VLOJ-130 a 132)
 - 11 campos colapsáveis em `<details>` "Mais opções" (o 11º é o sinal para liberar a produção, P-026, que vem do cliente) com persist localStorage `oimpresso.sells.create.advanced.open`
-- ProductSearchAutocomplete (debounce + min query) + tabela editável produtos (5 cols)
+- ProductSearchAutocomplete (debounce + min query) + tabela editável produtos (5 cols) · "Configurar campos de busca" com o EAN à parte do SKU e o nome que a empresa deu aos campos personalizados (UC-V456, 2026-12-29)
 - PaymentRow split de pagamento + indicador saldo (falta/troco/exato)
 - Footer sticky no bottom: Cancelar + Salvar venda (sempre visíveis em form longo)
 - Atalho Cmd+Enter / Ctrl+Enter submete (US-SELL-007)

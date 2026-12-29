@@ -2007,3 +2007,18 @@ Valor: nenhum.
 - **E** com o EAN em branco, a coluna mostra o SKU quando ele já é um EAN, como a nota fiscal faz; SKU interno mostra travessão.
 
 Valor: nenhum. Preço e estoque continuam os que a busca já trazia.
+
+## UC-V456 · O operador escolhe em quais campos a busca de produto procura `[must]`
+
+**Status:** 🧪 — `tests/js/campos-da-busca.test.tsx` (tela, verde local em 2026-12-29) e `tests/Feature/Produto/CadastroProdutoEanTest.php` (servidor, lane `PHP / Pest (Estoque · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: pedido do [W] em 29/12/2026 — *"na versão antiga eu podia escolher quais campos eu queria consultar na venda"*; modal "Configurar busca" do Blade (`resources/views/sale_pos/partials/configure_search_modal.blade.php`).
+
+- **Dado** a venda gravando,
+- **Quando** o operador abre "Configurar campos de busca", ao lado da busca,
+- **Então** marca ou desmarca nome, SKU, EAN, lote e os quatro campos personalizados, com o nome que a empresa deu a cada um, e a busca seguinte procura só nos marcados.
+- **E** a escolha fica guardada naquele navegador e vale também na busca das outras telas de venda. Desmarcar o último campo volta para o nome.
+- **E** quem já tinha escolhido campos antes de o EAN ser uma opção à parte continua achando pelo EAN, se procurava pelo SKU.
+- **E** trocar a tabela de preço e receber um produto de "Procurar na lista de produtos" não dependem da escolha: procuram nos campos de sempre.
+
+Valor: nenhum. Preço e estoque continuam os que a busca já trazia; a troca de tabela não usa a escolha.

@@ -147,6 +147,8 @@ export interface SellsCreatePageProps {
   defaultPriceGroupId: number | null;
   /** Regras da loja `tabela_por_loja` e `promocao_no_caixa`; null = desligadas (tela de sempre). */
   precoDaLoja?: PrecoDaLojaProps | null;
+  /** Nomes que a empresa deu aos campos personalizados do produto, para a busca (UC-V456). */
+  nomesDosCampos?: Record<string, string>;
   /** Venda em parcelas com carnê (chave `crediario`); null = desligada (tela de sempre). */
   crediario?: { maxParcelas: number } | null;
   /** Chaves `leve_pague` e `cupom` (UC-VLOJ-200 a 214); null = as duas desligadas (tela de sempre). */
@@ -1685,6 +1687,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               priceGroupId={data.price_group_id}
               contactId={precoDaLoja?.promocaoNoCaixa ? data.contact_id : null}
               onSelect={handleAddProduct}
+              nomesDosCampos={props.nomesDosCampos}
             />
           </div>
           {props.pedidoPorGrade && (

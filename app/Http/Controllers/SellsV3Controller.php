@@ -667,6 +667,8 @@ class SellsV3Controller extends Controller
             // Conta de destino das parcelas (UC-V436): as contas do Financeiro desta empresa.
             'contas' => self::contasDoFinanceiro($businessId),
             'icmsStNaVenda' => \App\Services\Sells\IcmsStDaVenda::podeTer($businessId),
+            // UC-V456: a busca mostra o nome que a empresa deu ao campo personalizado.
+            'nomesDosCampos' => \App\Domain\Produto\NomesDosCampos::daBusca(),
         ];
     }
 
