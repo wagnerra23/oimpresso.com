@@ -58,6 +58,14 @@ describe('UC-CONN-60 · exclusão recusada fica dita na tela', () => {
     expect(excluir).toHaveBeenCalledTimes(1);
   });
 
+  it('o botão que confirma a exclusão tem a cor de perigo, não a do botão comum', async () => {
+    render(<Tela {...props} />);
+    await menu('Excluir client');
+    const botao = within(await screen.findByRole('alertdialog')).getByText('Excluir client');
+    expect(botao.className.split(/\s+/)).toContain('bg-destructive');
+    expect(botao.className.split(/\s+/)).not.toContain('bg-primary');
+  });
+
   it('UC-CONN-60 · exclusão confirmada não deixa aviso', async () => {
     await confirmar({ success: 'Excluído' });
     expect(excluir).toHaveBeenCalledTimes(1);
