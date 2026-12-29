@@ -8,7 +8,7 @@ owner: wagner
 last_run: "2026-12-29"
 ---
 
-<!-- REVALIDAÇÃO 2026-12-29 (G-6, lote 2): o Editor.tsx não mudou. Este PR acrescenta UC-PLED-12/13/14 (rota: negócio da planilha nova, conteúdo de volta, histórico). Nenhum caso existente muda. -->
+<!-- REVALIDAÇÃO 2026-12-29 (G-6, lote 2): o Editor.tsx não mudou. Este PR acrescenta UC-PLED-12/13/14/15 (rota: negócio da planilha nova, conteúdo de volta, histórico, exclusão com os compartilhamentos). Nenhum caso existente muda. -->
 
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): a tela não mudou desde 2026-12-23. Este PR acrescenta UC-PLED-11 (limite de 1 MB no conteúdo), que são de rota. Nenhum outro caso muda. -->
 
@@ -137,12 +137,23 @@ Status: 🧪
 ## UC-PLED-14 · Criar e compartilhar ficam no histórico · `must`
 
 **Dado** que crio uma planilha e a compartilho com um colega **Quando** olho o `activity_log` **Então** há
-um registro `created` da planilha, no meu negócio e em meu nome, **E** um `created` do compartilhamento, em
-meu nome. Fonte: os Models usam `LogsActivity` (`logAll`, `logOnlyDirty`); antes só a presença da trait era
+um registro `created` da planilha, no meu negócio, em meu nome e com a hora, **E** um `created` do
+compartilhamento, em meu nome e com a hora. O caso prova só **quem e quando**: o que o histórico guarda do
+conteúdo (`sheet_data` inteiro ou não) é decisão aberta do [W] e não é fixado aqui. Fonte: os Models usam `LogsActivity` (`logAll`, `logOnlyDirty`); antes só a presença da trait era
 conferida (auditoria Spreadsheet, lote 2).
 ⚠️ Gravar e excluir **não** deixam registro hoje: `update`/`destroy` usam `Spreadsheet::where()->update()`/
 `->delete()`, que não disparam evento de Model. Relatado como defeito do módulo, fora deste caso.
 **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetCriacaoConteudoTest.php` — `UC-PLED-14`.
+
+Status: 🧪
+
+## UC-PLED-15 · [T0] Excluir a planilha leva junto os compartilhamentos dela · `must`
+
+**Dado** uma planilha minha compartilhada, outra minha compartilhada e uma de outro negócio compartilhada
+**Quando** excluo a primeira **Então** ela e os compartilhamentos dela somem **E** os compartilhamentos das
+outras duas ficam. Fonte: FK `sheet_spreadsheet_id` com cascade (migration do módulo), antes provada só por
+consulta direta em biz=1 no `MultiTenantIsolationTest` (auditoria Spreadsheet, lote 2, item 2.1).
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetCriacaoConteudoTest.php` — `UC-PLED-15`.
 
 Status: 🧪
 

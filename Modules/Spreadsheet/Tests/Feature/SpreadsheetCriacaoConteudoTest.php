@@ -150,7 +150,9 @@ it('UC-PLED-14 · criar e compartilhar planilha ficam no histórico do meu negó
     $eu = ccUser($this, $this->ccBiz);
     $colega = ccUser($this, $this->ccBiz);
     $this->actingAs($eu);
+    $antes = now()->subSecond();
 
+    // Só quem e quando: o QUE o histórico guarda (o conteúdo inteiro ou não) é decisão aberta do [W].
     $this->post('/spreadsheet/sheets', ['name' => 'CC historico', 'sheet_data' => '[]'])
         ->assertRedirect(url('/spreadsheet/sheets'));
     $id = (int) DB::table('sheet_spreadsheets')->where('business_id', $this->ccBiz)->where('name', 'CC historico')->value('id');
@@ -160,10 +162,11 @@ it('UC-PLED-14 · criar e compartilhar planilha ficam no histórico do meu negó
         ->where('subject_type', (new Spreadsheet())->getMorphClass())
         ->where('subject_id', $id)
         ->where('event', 'created')
-        ->get(['business_id', 'causer_id']);
+        ->get(['business_id', 'causer_id', 'created_at']);
     expect($criou)->toHaveCount(1);
     expect((int) $criou[0]->business_id)->toBe($this->ccBiz);
     expect((int) $criou[0]->causer_id)->toBe((int) $eu->id);
+    expect(\Illuminate\Support\Carbon::parse($criou[0]->created_at)->greaterThanOrEqualTo($antes))->toBeTrue();
 
     $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
         ->post('/spreadsheet/post-share-sheet', ['sheet_id' => $id, 'share' => ['user' => [(int) $colega->id]]])
@@ -175,9 +178,39 @@ it('UC-PLED-14 · criar e compartilhar planilha ficam no histórico do meu negó
         ->where('subject_type', (new SpreadsheetShare())->getMorphClass())
         ->where('subject_id', $share)
         ->where('event', 'created')
-        ->get(['causer_id']);
+        ->get(['causer_id', 'created_at']);
     expect($compartilhou)->toHaveCount(1);
     expect((int) $compartilhou[0]->causer_id)->toBe((int) $eu->id);
+    expect(\Illuminate\Support\Carbon::parse($compartilhou[0]->created_at)->greaterThanOrEqualTo($antes))->toBeTrue();
+});
+
+it('UC-PLED-15 · [T0] excluir a minha planilha leva junto os compartilhamentos dela, e só os dela', function () {
+    $eu = ccUser($this, $this->ccBiz);
+    $colega = ccUser($this, $this->ccBiz);
+    $alheio = ccUser($this, $this->ccAlheio);
+    $planilha = fn (int $biz, int $criador, string $nome) => (int) Spreadsheet::create([
+        'business_id' => $biz, 'name' => $nome, 'sheet_data' => [], 'created_by' => $criador,
+    ])->id;
+    $minha = $planilha($this->ccBiz, (int) $eu->id, 'CC excluir minha');
+    $outraMinha = $planilha($this->ccBiz, (int) $eu->id, 'CC fica minha');
+    $alheia = $planilha($this->ccAlheio, (int) $alheio->id, 'CC fica alheia');
+    foreach ([[$minha, $colega], [$outraMinha, $colega], [$alheia, $alheio]] as [$sheet, $com]) {
+        DB::table('sheet_spreadsheet_shares')->insert([
+            'sheet_spreadsheet_id' => $sheet, 'shared_with' => 'user', 'shared_id' => (int) $com->id,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+    $this->actingAs($eu);
+
+    $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+        ->delete('/spreadsheet/sheets/'.$minha)->assertOk();
+
+    $sharesDe = fn (int $sheet) => DB::table('sheet_spreadsheet_shares')->where('sheet_spreadsheet_id', $sheet)->count();
+    expect(DB::table('sheet_spreadsheets')->where('id', $minha)->exists())->toBeFalse();
+    expect($sharesDe($minha))->toBe(0);
+    expect($sharesDe($outraMinha))->toBe(1);
+    expect($sharesDe($alheia))->toBe(1);
+    expect(DB::table('sheet_spreadsheets')->where('id', $alheia)->exists())->toBeTrue();
 });
 
 it('nenhum comando do módulo apaga planilha por prazo (decisão [W] 2026-07-27: num ERP não se apaga PII)', function () {

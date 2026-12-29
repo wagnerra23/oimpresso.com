@@ -10,7 +10,8 @@ name: Spreadsheet · Pest (MySQL)
 #
 # Roda a lista explícita abaixo. Em 2026-12-29 (lote 2 da auditoria, decisão [W] "pode trocar
 # os testes") os 8 arquivos que ficavam fora — só conferiam presença de classe, método, rota ou
-# texto — saíram, trocados por SpreadsheetCriacaoConteudoTest (comportamento pelas rotas).
+# texto — saíram, trocados por SpreadsheetCriacaoConteudoTest (comportamento pelas rotas). O
+# MultiTenantIsolationTest (biz=1 real e where escrito no próprio teste) saiu junto.
 # Arquivo novo na pasta entra AQUI; senão é órfão (test-lane-coverage acusa).
 #
 # Estrutura copiada de dashboard-pest.yml / officeimpresso-pest.yml (mesmo setup MySQL,
@@ -99,7 +100,6 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-spreadsheet-junit.xml \
-            Modules/Spreadsheet/Tests/Feature/MultiTenantIsolationTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetApiScaffoldRemovidaTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetCriacaoConteudoTest.php \
