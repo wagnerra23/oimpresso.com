@@ -5,6 +5,7 @@ namespace Modules\Financeiro\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Modules\Financeiro\Models\Categoria;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\PlanoConta;
@@ -96,6 +97,26 @@ class UpdateTituloRequest extends FormRequest
         }
         if (in_array($titulo->status, ['quitado', 'cancelado'], true)) {
             abort(422, "Valor de título {$titulo->status} é imutável (preserva histórico contábil).");
+        }
+    }
+
+    /**
+     * Conta paga ou cancelada: vencimento e conta bancária ficam como estão. Mudar o vencimento levava o recebido para outro mês, até
+     * com o mês fechado. Mandar o mesmo valor é aceito: a ficha manda todos os campos ao trocar a categoria.
+     */
+    public function assertPrazoEContaMutaveis(Titulo $titulo): void
+    {
+        if (! in_array($titulo->status, ['quitado', 'cancelado'], true)) {
+            return;
+        }
+        $recusas = array_filter([
+            'vencimento' => $this->date('vencimento')?->toDateString() !== $titulo->vencimento?->toDateString()
+                ? 'Esta conta já foi paga ou cancelada: o vencimento não muda.' : null,
+            'conta_bancaria_id' => $this->has('conta_bancaria_id') && (int) $this->input('conta_bancaria_id') !== (int) $titulo->getAttribute('conta_bancaria_id')
+                ? 'Esta conta já foi paga ou cancelada: a conta bancária não muda.' : null,
+        ]);
+        if ($recusas !== []) {
+            throw ValidationException::withMessages($recusas);
         }
     }
 

@@ -11,6 +11,7 @@ use App\Services\Sells\BaseEdicaoVendaV3;
 use App\Services\Sells\EnvioDoOrcamento;
 use App\Services\Sells\IniciarPipelineVendaV3;
 use App\Services\Sells\MedidasDaLinhaV3;
+use App\Services\Sells\ValoresGravadosV3;
 use App\BusinessLocation;
 use App\SellingPriceGroup;
 use App\Support\BR\CasasDecimais;
@@ -266,7 +267,9 @@ class SellsV3Controller extends Controller
         }
 
         $gravacao = $this->dadosDeGravacao($businessId);
-        if ($gravacao === null) {
+        // UC-V457: null = imposto que a V3 não sabe refazer. O editor atual mantém o que está gravado.
+        $valores = app(ValoresGravadosV3::class)->daVenda($venda, $linhas);
+        if ($gravacao === null || $valores === null) {
             return $editorAtual;
         }
         // O local é o da venda, e tem de estar entre os permitidos ao usuário (forDropdown).
@@ -294,7 +297,7 @@ class SellsV3Controller extends Controller
         $nomes = collect($gravacao['funcionarios'])->pluck('nome', 'id')->all();
         $itens = $linhas->map(fn (TransactionSellLine $l) => self::itemDaLinha(
             $l, $produtos[(int) $l->product_id], $variacoes[(int) $l->variation_id], $medidas[(int) $l->id] ?? null, $nomes,
-        ))->values()->all();
+        ) + ['gravado' => ValoresGravadosV3::daLinha($l)])->values()->all();
 
         $base = app(BaseEdicaoVendaV3::class)->daVenda($venda);
         $user = auth()->user();
@@ -310,6 +313,8 @@ class SellsV3Controller extends Controller
                 // Virar venda é criar venda: a alçada do store (SellPosController@store).
                 'podeConverter' => (bool) ($user->can('superadmin') || $user->can('sell.create') || $user->can('direct_sell.access')),
                 'base' => $base,
+                // UC-V457: embalagem, despesas, imposto, pontos e arredondamento entram no total e aparecem nele.
+                'valores' => $valores,
                 // UC-V448: acabou de gravar, e o que vai ao cliente (o link do PDF e o texto).
                 'recemSalvo' => $recemSalvo,
                 'envio' => $base['status'] === 'quotation' ? EnvioDoOrcamento::dados($venda, $contato) : null,

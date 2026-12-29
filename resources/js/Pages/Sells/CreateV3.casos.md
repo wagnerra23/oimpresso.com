@@ -8,6 +8,8 @@ owner: luiz
 last_run: "2026-12-29"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): o orçamento reaberto soma e mostra o que a V3 não edita (UC-V457, novo) e a consulta do que já se perdeu (UC-V458, novo). Local, os Vitest da V3 e a lista de vendas passaram. Os outros UCs não mudam de texto; o UC-V389 vale na venda nova, e na reaberta o desconto gravado fica. -->
+
 # Casos de Uso & Aceite — Venda V3 (preview)
 
 > **Tela de PREVIEW, não de produção.** Dono: **[L] Luiz**. A venda real continua em `/pos/create`
@@ -2007,3 +2009,32 @@ Valor: nenhum.
 - **E** com o EAN em branco, a coluna mostra o SKU quando ele já é um EAN, como a nota fiscal faz; SKU interno mostra travessão.
 
 Valor: nenhum. Preço e estoque continuam os que a busca já trazia.
+
+## UC-V457 · O orçamento da tela antiga reaberto não perde o que a venda nova não mostra `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/js/sells-v3-valores-gravados.test.tsx` (tela, verde local em 2026-12-28) e `tests/Feature/Sells/SellsEditV3ValoresGravadosTest.php` (lane `Pest (Sells · MySQL)`, verde local em 2026-12-28).
+
+Âncora: o teste "salvar sem mexer" de 2026-12-28 achou no ar o orçamento de 77,51 salvo por 60,00. A conta é a da tela antiga (`pos.js::calculate_billing_details`): itens + imposto do pedido − desconto − pontos + frete + embalagem + despesas, e o arredondamento no fim.
+
+- **Dado** um orçamento da tela antiga com embalagem, despesa extra, imposto do pedido, ICMS ST, pontos ou arredondamento,
+- **Quando** alguém o abre na venda nova e salva sem mexer,
+- **Então** nenhuma coluna da venda nem dos itens muda, inclusive o total, a garantia, o atendente e a segunda unidade de cada item.
+- **E** o fechamento mostra cada um desses valores numa linha, com o nome que a despesa tem.
+- **E** mudando quantidade, preço, desconto ou frete, o total é refeito com tudo dentro; "Transformar em venda" leva o total inteiro.
+- **E** o desconto da venda já gravado fica, mesmo com o desconto da venda desligado na empresa.
+- **E** orçamento que já tinha perdido o valor não muda sozinho: a diferença aparece como "Outros valores já gravados".
+- **E** orçamento com imposto por item, ou com a taxa do pedido excluída do cadastro, abre no editor atual, que mantém o gravado.
+- **E** o ICMS ST gravado entra no total uma vez só, com ou sem alíquota interna cadastrada na empresa: 80,00 + 132,00 = 212,00, nunca 344,00.
+
+Conta à mão: 3 × 20,00 + 5,00 + 12,50 + 0,01 = 77,51. Com 10% de desconto, 10% de imposto, 2,00 de pontos, 7,25 de frete, 5% de embalagem e 12,50 de despesa: 60 − 6 − 2 + 5,20 + 7,25 + 3 + 12,50 = 79,95, arredondado para 80,00.
+
+## UC-V458 · A consulta aponta o que já perdeu valor, sem mudar nada `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/SellsEditV3ValoresGravadosTest.php` (lane `Pest (Sells · MySQL)`, verde local em 2026-12-28).
+
+- **Dado** orçamentos e vendas salvos na venda nova antes do UC-V457,
+- **Quando** alguém roda `php artisan sells:valor-perdido` no servidor,
+- **Então** saem, por empresa, quantos têm embalagem, despesa, imposto, ST ou pontos gravados e fora do total.
+- **E** "confirmada" é a que o histórico mostra caindo exatamente nesse valor; o resto é "a conferir", porque pode ter nascido assim.
+- **E** `--detalhe` lista número e diferença, sem o cliente; nada é gravado e não há modo de correção.
+- **Limite:** não acha o imposto por item, que a venda nova zerava na própria linha.

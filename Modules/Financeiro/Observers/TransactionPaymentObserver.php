@@ -42,7 +42,7 @@ class TransactionPaymentObserver
     public function updated(TransactionPayment $tp): void
     {
         // Só estorna+recria se algo financeiramente relevante mudou.
-        if (! $tp->wasChanged(['amount', 'method', 'paid_on', 'account_id'])) {
+        if (! $this->mudouABaixa($tp)) {
             return;
         }
 
@@ -58,6 +58,28 @@ class TransactionPaymentObserver
         $this->semDerrubarOPagamento($tp, 'deleted', function () use ($tp): void {
             $this->service->cancelarPagamento($tp);
         });
+    }
+
+    /**
+     * O que a baixa guarda mudou? Compara o valor, não o texto: a tela devolve 30,25 e o banco tem "30.2500", e o Eloquent
+     * conta isso como mudança. Antes, cada salvar sem mexer estornava a baixa e lançava outra igual (UC-TPEDT-09). A baixa
+     * guarda só o dia, então trocar a hora também não a refaz.
+     */
+    private function mudouABaixa(TransactionPayment $tp): bool
+    {
+        $mudou = array_intersect_key($tp->getChanges(), array_flip(['amount', 'method', 'paid_on', 'account_id']));
+        $comoNaBaixa = static fn (string $campo, mixed $v): string => match ($campo) {
+            'amount' => number_format((float) $v, 4, '.', ''),
+            'paid_on' => substr((string) $v, 0, 10),
+            default => (string) $v,
+        };
+        foreach ($mudou as $campo => $novo) {
+            if ($comoNaBaixa($campo, $novo) !== $comoNaBaixa($campo, $tp->getPrevious()[$campo] ?? null)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function semDerrubarOPagamento(TransactionPayment $tp, string $evento, callable $trabalho): void

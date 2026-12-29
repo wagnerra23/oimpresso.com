@@ -7,7 +7,7 @@
 // Fora daqui, na tela clássica: documento anexo, recorrência e a linha de pagamento (escrever pagamento
 // na tela nova é decisão [W]).
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -15,6 +15,7 @@ import { NumericInputPtBR } from '@/Components/ui/numeric-input-ptbr';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/Components/ui/sheet';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { novaChaveDeEnvio } from '@/Lib/chave-de-envio';
 import { totalParaEnvio } from '../_lib/total-envio';
 
 type Lista = Record<string, string>;
@@ -63,6 +64,8 @@ export default function NovaDespesaSheet({ aberta, fechar, opcoes, gravou }: {
   const [estorno, setEstorno] = useState(false);
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
+  // Clique repetido ou resposta perdida: a mesma chave devolve a despesa já gravada (UC-DESPES-10). Gravou, a próxima é outra.
+  const chave = useRef(novaChaveDeEnvio());
   const muda = (k: keyof typeof vazio) => (v: string) => setF((x) => ({ ...x, [k]: v, ...(k === 'expense_category_id' ? { expense_sub_category_id: '' } : {}) }));
 
   const subcategorias = useMemo(() => Object.fromEntries(Object.entries(opcoes.subcategorias)
@@ -72,7 +75,7 @@ export default function NovaDespesaSheet({ aberta, fechar, opcoes, gravou }: {
   async function salvar() {
     setSalvando(true);
     setErro('');
-    const corpo = new URLSearchParams({ ...f, transaction_date: data, final_total: totalParaEnvio(total) });
+    const corpo = new URLSearchParams({ ...f, transaction_date: data, final_total: totalParaEnvio(total), idempotency_key: chave.current });
     if (estorno) corpo.append('is_refund', '1');
     try {
       const r = await fetch('/expenses', {
@@ -82,6 +85,7 @@ export default function NovaDespesaSheet({ aberta, fechar, opcoes, gravou }: {
       });
       const j = r.ok ? await r.json() : { success: 0 };
       if (j.success) {
+        chave.current = novaChaveDeEnvio();
         setF(vazio); setTotal(0); setEstorno(false); setData(agoraLocal());
         gravou(j.msg ?? 'Despesa cadastrada.');
       } else {

@@ -4119,7 +4119,10 @@ class ProductController extends Controller
             if (array_key_exists('preparation_time_in_minutes', $product_details)) {
                 $product->preparation_time_in_minutes = $product_details['preparation_time_in_minutes'];
             }
-            $product->warranty_id = ! empty($request->input('warranty_id')) ? $request->input('warranty_id') : null;
+            // UC-PEDIT-46: com a garantia desligada na empresa, a tela antiga não manda o campo, e a do produto fica.
+            if ($request->has('warranty_id')) {
+                $product->warranty_id = ! empty($request->input('warranty_id')) ? $request->input('warranty_id') : null;
+            }
             // UC-PEDIT-40: ausência preserva. O Blade também não manda o campo quando a empresa não usa a segunda unidade.
             if ($request->has('secondary_unit_id')) {
                 $product->secondary_unit_id = ! empty($request->input('secondary_unit_id')) ? $request->input('secondary_unit_id') : null;

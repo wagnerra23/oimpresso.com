@@ -95,6 +95,17 @@ describe('rascunho da venda', () => {
   });
 });
 
+it('UC-S18 · o rodapé só fala em saldo devedor quando a venda é de verdade', () => {
+  for (const [status, diz, naoDiz] of [['draft', 'Ainda não é venda: nada a receber por enquanto.', 'saldo devedor'], ['quotation', 'Ainda não é venda: nada a receber por enquanto.', 'saldo devedor'], ['final', 'saldo devedor R$ 50,00', 'Ainda não é venda']] as const) {
+    localStorage.setItem(CHAVE, JSON.stringify({ savedAt: Date.now(), data: { ...rascunhoVazio, status, products: [peca(1, 'Blusa', 50)] } }));
+    abrir();
+    fireEvent.click(screen.getByRole('button', { name: 'Recuperar' }));
+    expect(texto()).toContain(diz);
+    expect(texto()).not.toContain(naoDiz);
+    cleanup();
+  }
+});
+
 describe('UC-VLOJ-804 · pagamento pelo atalho acompanha o total', () => {
   const pagos = () => { act(() => { vi.advanceTimersByTime(600); }); return guardado()!.data.payments.map((p) => p.amount); };
   const tirarPrimeira = () => fireEvent.click(screen.getAllByRole('button', { name: 'Remover Blusa' })[0]!);

@@ -5,11 +5,13 @@ namespace Tests;
 use Database\Seeders\FullSuiteMinimalTenantSeeder;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\OutraPessoaAntes;
 use Tests\Support\WithSeededTenant;
 
 abstract class TestCase extends BaseTestCase
 {
     use CreatesApplication;
+    use OutraPessoaAntes;
     use WithSeededTenant;
 
     protected function setUp(): void
