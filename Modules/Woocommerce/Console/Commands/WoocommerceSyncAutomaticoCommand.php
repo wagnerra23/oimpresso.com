@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Woocommerce\Console\Commands;
 
-use App\Business;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -29,7 +28,7 @@ class WoocommerceSyncAutomaticoCommand extends Command
         $id = (int) $this->argument('empresa');
 
         return DB::transaction(function () use ($id): int {
-            $empresa = Business::query()->whereKey($id)->lockForUpdate()->first();
+            $empresa = DB::table('business')->where('id', $id)->lockForUpdate()->first(['woocommerce_api_settings']);
             if ($empresa === null) {
                 $this->error('Empresa não encontrada.');
 
@@ -46,8 +45,7 @@ class WoocommerceSyncAutomaticoCommand extends Command
             if ($antes && $this->option('desligar')) {
                 // A tela também tira o campo quando o interruptor fica desligado.
                 unset($config['enable_auto_sync']);
-                $empresa->woocommerce_api_settings = json_encode($config);
-                $empresa->save();
+                DB::table('business')->where('id', $id)->update(['woocommerce_api_settings' => json_encode($config)]);
                 Log::info('[woocommerce.sync_automatico] desligado', ['business_id' => $id]);
                 $this->info("Empresa {$id}: sincronização automática ligada → desligada.");
 
