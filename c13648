@@ -5,7 +5,7 @@ ADR 0216 daily health-check (governance:audit --all)	completed	skipped	2026-12-2
 PHP / Pest (Ponto · MySQL)	completed	success	2026-12-29T22:50:29Z
 Verifica seção Infra Contract no PR body	completed	success	2026-12-29T22:52:24Z
 Design-spec · contrato estrutural por-tela	completed	success	2026-12-29T22:46:21Z
-Migração Blade→React · catraca só-desce (advisory)	queued	-	2026-12-29T22:45:03Z
+Migração Blade→React · catraca só-desce (advisory)	completed	success	2026-12-29T23:00:28Z
 PII scan (CPF/CNPJ literal)	completed	success	2026-12-29T22:54:35Z
 hooks selftest (advisory · node hook tests)	completed	success	2026-12-29T22:53:16Z
 Merge-marker scan (conflito commitado)	completed	success	2026-12-29T22:56:52Z
@@ -31,17 +31,17 @@ Required always-run — todo context required nasce em todo PR	completed	success
 charter status:live precisa de sinal de prod	completed	success	2026-12-29T22:45:49Z
 PHP / Pest (NfeBrasil · MySQL)	completed	success	2026-12-29T22:54:15Z
 ADR frontmatter	completed	success	2026-12-29T22:52:13Z
-Frontend / Vite build	queued	-	2026-12-29T22:45:03Z
+Frontend / Vite build	in_progress	-	2026-12-29T23:00:51Z
 ADR (memory/decisions/*.md)	queued	-	2026-12-29T22:45:03Z
 Session log (memory/sessions/*.md)	queued	-	2026-12-29T22:45:03Z
-SPEC (memory/requisitos/*/SPEC.md)	queued	-	2026-12-29T22:45:03Z
+SPEC (memory/requisitos/*/SPEC.md)	completed	success	2026-12-29T23:03:26Z
 validate.mjs — o validador morde e libera	queued	-	2026-12-29T22:45:03Z
-Schema SPEC.md (frontmatter + seções)	queued	-	2026-12-29T22:45:03Z
+Schema SPEC.md (frontmatter + seções)	completed	success	2026-12-29T23:02:39Z
 BRIEFING (memory/requisitos/*/BRIEFING.md) [grace]	queued	-	2026-12-29T22:45:03Z
 gate verde nightly (advisory)	completed	success	2026-12-29T22:45:47Z
-RUNBOOK (memory/requisitos/**/RUNBOOK*.md)	queued	-	2026-12-29T22:45:03Z
+RUNBOOK (memory/requisitos/**/RUNBOOK*.md)	in_progress	-	2026-12-29T23:04:03Z
 ds-design-coverage (advisory)	completed	success	2026-12-29T22:45:41Z
-Handoff (memory/handoffs/*.md)	queued	-	2026-12-29T22:45:03Z
+Handoff (memory/handoffs/*.md)	completed	success	2026-12-29T22:59:49Z
 ESLint · ratchet vs baseline	completed	success	2026-12-29T22:52:31Z
 PHP / Pest (Unit)	in_progress	-	2026-12-29T22:50:55Z
 Tópico (memory/requisitos/*/topicos/*.md)	completed	success	2026-12-29T22:57:01Z
@@ -59,7 +59,7 @@ design bite-log DR-2a (self-test + tally · advisory)	completed	success	2026-12-
 equivalencia DTCG <-> CSS canonico (advisory)	completed	success	2026-12-29T22:51:14Z
 design-memory gates (advisory)	completed	success	2026-12-29T22:48:36Z
 SDD scorecard ratchet (métrica armada não regride · GT-G3)	completed	success	2026-12-29T22:45:27Z
-PHP / Pest (Sells · MySQL)	in_progress	-	2026-12-29T22:49:06Z
+PHP / Pest (Sells · MySQL)	completed	success	2026-12-29T22:49:06Z
 tema-escuro — superfície clara no escuro, todas as rotas do espelho (advisory)	completed	success	2026-12-29T22:48:20Z
 component-registry drift (advisory)	completed	success	2026-12-29T22:48:37Z
 PHP / Pest (Financeiro · MySQL)	in_progress	-	2026-12-29T22:49:08Z
@@ -92,7 +92,7 @@ Design index (fonte única) (advisory)	completed	success	2026-12-29T22:56:01Z
 PHP / Pest (Estoque · MySQL)	in_progress	-	2026-12-29T22:48:55Z
 No-mock-in-prod · ratchet	completed	success	2026-12-29T22:45:10Z
 UI Lint ratchet vs baseline (LEI)	completed	success	2026-12-29T22:50:07Z
-CSS size ratchet vs baseline (advisory)	queued	-	2026-12-29T22:45:03Z
+CSS size ratchet vs baseline (advisory)	completed	success	2026-12-29T23:01:04Z
 DS canon · cor crua na camada canônica (advisory)	completed	success	2026-12-29T22:48:53Z
 Grade de identidade (determinístico · σ=0)	completed	success	2026-12-29T22:45:05Z
 Governance Gate (índice + memory-health + meta-teste)	completed	success	2026-12-29T22:50:00Z

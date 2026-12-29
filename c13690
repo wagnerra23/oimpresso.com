@@ -4,7 +4,7 @@ secao-check — alvo x render do espelho (advisory)	queued	-	2026-12-29T22:51:55
 tema-escuro — superfície clara no escuro, todas as rotas do espelho (advisory)	queued	-	2026-12-29T22:51:55Z
 design bite-log DR-2a (self-test + tally · advisory)	queued	-	2026-12-29T22:51:55Z
 design-memory gates (advisory)	queued	-	2026-12-29T22:51:55Z
-Dominio-dict · ratchet (enum ⇔ dicionário)	queued	-	2026-12-29T22:51:55Z
+Dominio-dict · ratchet (enum ⇔ dicionário)	completed	success	2026-12-29T22:58:53Z
 hooks selftest (advisory · node hook tests)	queued	-	2026-12-29T22:51:53Z
 gate selftest (as catracas mordem · GT-G6)	queued	-	2026-12-29T22:51:53Z
 Uma tela por chave (núcleo × módulos)	completed	success	2026-12-29T22:56:32Z
@@ -84,7 +84,7 @@ ds-pt-conformance (advisory)	completed	success	2026-12-29T22:56:18Z
 PII scan (CPF/CNPJ literal)	queued	-	2026-12-29T22:51:53Z
 validate.mjs — o validador morde e libera	queued	-	2026-12-29T22:51:53Z
 Migração Blade→React · catraca só-desce (advisory)	queued	-	2026-12-29T22:51:53Z
-âncora stale — verificado@sha × HEAD	in_progress	-	2026-12-29T22:56:50Z
+âncora stale — verificado@sha × HEAD	completed	success	2026-12-29T22:56:50Z
 Contratos de tela (fidelidade + intenção)	queued	-	2026-12-29T22:51:53Z
 SCOPE.md drift (Controllers novos)	queued	-	2026-12-29T22:51:53Z
 PHP / Pest (Financeiro · MySQL)	queued	-	2026-12-29T22:51:53Z

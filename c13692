@@ -1,4 +1,4 @@
-Frontend / Vite build	in_progress	-	2026-12-29T22:57:43Z
+Frontend / Vite build	completed	success	2026-12-29T22:57:43Z
 PHP / Pest (Unit)	in_progress	-	2026-12-29T22:50:24Z
 PHP / Pest (Financeiro · MySQL)	in_progress	-	2026-12-29T22:56:38Z
 PHP / Pest (Domain · MySQL)	in_progress	-	2026-12-29T22:49:29Z
@@ -24,7 +24,7 @@ Schema SPEC.md (frontmatter + seções)	queued	-	2026-12-29T22:46:03Z
 Schema session log (filename + TL;DR)	queued	-	2026-12-29T22:46:03Z
 Handoff (memory/handoffs/*.md)	queued	-	2026-12-29T22:46:03Z
 ADR (memory/decisions/*.md)	queued	-	2026-12-29T22:46:03Z
-Session log (memory/sessions/*.md)	queued	-	2026-12-29T22:46:02Z
+Session log (memory/sessions/*.md)	completed	success	2026-12-29T23:00:53Z
 Charter (resources/js/Pages/**/*.charter.md)	completed	success	2026-12-29T22:53:28Z
 Tópico (memory/requisitos/*/topicos/*.md)	queued	-	2026-12-29T22:46:02Z
 BRIEFING (memory/requisitos/*/BRIEFING.md) [grace]	completed	success	2026-12-29T22:57:21Z
@@ -34,12 +34,12 @@ RUNBOOK (memory/requisitos/**/RUNBOOK*.md)	completed	success	2026-12-29T22:49:47
 SPEC (memory/requisitos/*/SPEC.md)	completed	success	2026-12-29T22:49:42Z
 Schema handoff (filename HHMM + Estado MCP)	queued	-	2026-12-29T22:46:02Z
 validate.mjs — o validador morde e libera	completed	success	2026-12-29T22:49:33Z
-PHPStan / Larastan · ratchet vs baseline	in_progress	-	2026-12-29T22:54:48Z
+PHPStan / Larastan · ratchet vs baseline	completed	success	2026-12-29T22:54:48Z
 PHP / Pest (Estoque · MySQL)	in_progress	-	2026-12-29T22:50:13Z
 PII scan (CPF/CNPJ literal)	queued	-	2026-12-29T22:46:02Z
 PHP / Pest (NfeBrasil · MySQL)	completed	success	2026-12-29T22:49:07Z
-SCOPE.md drift (Controllers novos)	queued	-	2026-12-29T22:46:02Z
-Append-only canon (ADRs, handoffs, Constituição)	queued	-	2026-12-29T22:46:02Z
+SCOPE.md drift (Controllers novos)	in_progress	-	2026-12-29T23:04:20Z
+Append-only canon (ADRs, handoffs, Constituição)	completed	success	2026-12-29T23:00:12Z
 Migração Blade→React · catraca só-desce (advisory)	queued	-	2026-12-29T22:46:02Z
 ESLint · ratchet vs baseline	completed	success	2026-12-29T22:54:38Z
 Merge-marker scan (conflito commitado)	completed	success	2026-12-29T22:49:08Z

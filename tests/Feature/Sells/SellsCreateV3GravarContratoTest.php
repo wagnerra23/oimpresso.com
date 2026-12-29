@@ -492,6 +492,24 @@ it('UC-V397 · gravando, as tabelas de preço são só as permitidas e a inicial
         ->where('gravacao.tabelas', fn ($lista) => collect($lista)->pluck('id')->map(fn ($i) => (int) $i)->contains(0)));
 });
 
+it('UC-V455 · gravando, as categorias do filtro são as principais de produto, só desta empresa [T0]', function () {
+    v3gravarLigar($this);
+    v3gravarPermitir($this->user, ['access_all_locations']);
+    $vizinha = (int) $this->seededSupportClientTenant()->id;
+    $nova = fn (int $biz, array $extra = []) => (int) DB::table('categories')->insertGetId($extra + [
+        'name' => 'V3-Categoria-'.uniqid(), 'business_id' => $biz, 'parent_id' => 0, 'category_type' => 'product',
+        'created_by' => EstoqueFixture::userId($biz), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $nossa = $nova($this->bizId);
+    $fora = [$nova($this->bizId, ['parent_id' => $nossa]), $nova($this->bizId, ['category_type' => 'device']), $nova($this->bizId, ['deleted_at' => now()]), $nova($vizinha)];
+
+    $this->get('/sells/create-v3')->assertInertia(fn ($page) => $page->where('gravacao.categorias', function ($lista) use ($nossa, $fora) {
+        $ids = collect($lista)->pluck('id')->map(fn ($i) => (int) $i);
+
+        return $ids->contains($nossa) && $ids->intersect($fora)->isEmpty();
+    }));
+});
+
 it('UC-V398 · com a tabela, a busca devolve 15,00 para A e nada para B, e a venda grava 143,00 (sem tabela, 156,23)', function () {
     // Caminho 2 da REGRA MESTRE: o preço sai do filterProduct real (o /products/list da V3) e o
     // total do store real. O caminho 1 é tests/js/tabela-preco-dominio.test.ts (mesma conta).

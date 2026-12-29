@@ -6,7 +6,7 @@ paridade por setor (advisory)	completed	success	2026-12-29T22:57:49Z
 PHP / Pest (Backup · MySQL)	queued	-	2026-12-29T22:51:55Z
 baseline-tamper-guard (anti-grandfather)	completed	success	2026-12-29T22:57:47Z
 PHP / Pest (Auditoria · MySQL)	queued	-	2026-12-29T22:51:55Z
-SDD scorecard meta-catraca (advisory · determinismo + staleness + ratchet)	in_progress	-	2026-12-29T22:57:37Z
+SDD scorecard meta-catraca (advisory · determinismo + staleness + ratchet)	completed	success	2026-12-29T22:57:37Z
 governance script tests (advisory)	queued	-	2026-12-29T22:51:55Z
 Reuse · ratchet de duplicatas	completed	success	2026-12-29T22:57:33Z
 PHP / Pest (Arquivos · MySQL)	queued	-	2026-12-29T22:51:55Z
@@ -49,7 +49,7 @@ handoff scope-guard self-test (controle-negativo)	queued	-	2026-12-29T22:51:55Z
 PHP / Pest (Governance · MySQL)	queued	-	2026-12-29T22:51:55Z
 PHP / Pest (RecurringBilling · MySQL)	queued	-	2026-12-29T22:51:55Z
 painel bate com as fontes (advisory)	queued	-	2026-12-29T22:51:55Z
-medidor de aceitacao (advisory)	in_progress	-	2026-12-29T22:57:07Z
+medidor de aceitacao (advisory)	completed	success	2026-12-29T22:57:07Z
 tema-escuro · Pages de produção vs baseline	queued	-	2026-12-29T22:51:55Z
 PHP / Pest (Jana · MySQL)	queued	-	2026-12-29T22:51:55Z
 Self-test — a catraca morde e libera certo	queued	-	2026-12-29T22:51:55Z

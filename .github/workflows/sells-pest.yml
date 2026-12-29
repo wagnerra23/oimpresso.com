@@ -71,6 +71,7 @@ on:
       - 'app/TransactionSellLine.php'
       - 'database/migrations/2026_10_19_200000_add_custo_previsto_to_transaction_sell_lines.php'
       - 'Modules/Compras/Services/CustoDoInsumoService.php'
+      - 'Modules/Compras/Services/CodigosDeFabrica.php'  # UC-V454
       - 'app/Http/Controllers/SellCommissionSplitController.php'
       - 'app/Http/Controllers/ComissaoPorClienteController.php'
       - 'app/Services/Sells/ComissaoPorCliente.php'
@@ -314,6 +315,7 @@ jobs:
               - 'app/TransactionSellLine.php'
               - 'database/migrations/2026_10_19_200000_add_custo_previsto_to_transaction_sell_lines.php'
               - 'Modules/Compras/Services/CustoDoInsumoService.php'
+              - 'Modules/Compras/Services/CodigosDeFabrica.php'  # UC-V454
               - 'app/Http/Controllers/SellCommissionSplitController.php'
               - 'app/Http/Controllers/ComissaoPorClienteController.php'
               - 'app/Services/Sells/ComissaoPorCliente.php'

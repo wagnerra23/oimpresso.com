@@ -4625,7 +4625,10 @@ class ProductController extends Controller
                 $search_fields[] = 'sub_sku';
             }
 
-            $result = $this->productUtil->filterProduct($business_id, $search_term, $location_id, $not_for_selling, $price_group_id, $product_types, $search_fields, $check_qty);
+            // Categoria e limite: só a consulta F3 da Venda V3 manda (UC-V455). Sem eles, a busca é a de sempre.
+            $filtros = ['categoria_id' => (int) request()->input('categoria_id', 0), 'limite' => (int) request()->input('limite', 0)];
+
+            $result = $this->productUtil->filterProduct($business_id, $search_term, $location_id, $not_for_selling, $price_group_id, $product_types, $search_fields, $check_qty, 'like', $filtros);
 
             // Promoção de Descontos no preço do caixa (regra da loja `promocao_no_caixa`; desligada, nada muda).
             app(\App\Services\Loja\PromocaoNoCaixa::class)->naBusca(

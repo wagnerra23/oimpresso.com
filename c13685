@@ -1,3 +1,4 @@
+Usabilidade por tarefa · catraca (advisory)	queued	-	2026-12-29T23:02:10Z
 DS gate	completed	success	2026-12-29T22:50:16Z
 BRL scan (advisory · linhas novas do PR)	completed	success	2026-12-29T22:40:05Z
 dup-detector (advisory)	completed	success	2026-12-29T22:40:02Z
@@ -24,7 +25,7 @@ ESLint · ratchet vs baseline	completed	success	2026-12-29T22:42:28Z
 Módulo novo — contrato + projeções derivadas	completed	success	2026-12-29T22:39:39Z
 Self-test — classificação por papel + montagem determinística	completed	success	2026-12-29T22:39:39Z
 Schema handoff (filename HHMM + Estado MCP)	completed	success	2026-12-29T22:41:06Z
-PHP / Pest (Unit)	in_progress	-	2026-12-29T22:41:42Z
+PHP / Pest (Unit)	completed	success	2026-12-29T22:41:42Z
 governance script tests (advisory)	completed	success	2026-12-29T22:46:22Z
 SUPERFICIE.md == árvore (módulos vivos + adotados)	completed	success	2026-12-29T22:39:37Z
 PageHeader · ratchet (header antigo só decresce)	completed	success	2026-12-29T22:39:22Z
@@ -44,13 +45,13 @@ paridade por setor (advisory)	completed	success	2026-12-29T22:39:16Z
 tema-escuro — superfície clara no escuro, todas as rotas do espelho (advisory)	completed	success	2026-12-29T22:40:02Z
 Label affects/<cliente>	completed	success	2026-12-29T22:41:36Z
 PHP / Pest (KB · MySQL)	completed	success	2026-12-29T22:46:35Z
-secao-check — alvo x render do espelho (advisory)	in_progress	-	2026-12-29T22:39:26Z
+secao-check — alvo x render do espelho (advisory)	completed	success	2026-12-29T22:39:26Z
 Ancora de design nao-shell (F2/F6 required)	completed	success	2026-12-29T22:38:51Z
 component-registry drift (advisory)	completed	success	2026-12-29T22:43:07Z
 ds-design-coverage (advisory)	completed	success	2026-12-29T22:39:49Z
 No-mock-in-prod · ratchet	completed	success	2026-12-29T22:39:15Z
-PHP / Pest (Estoque · MySQL)	in_progress	-	2026-12-29T22:40:58Z
-E2E Playwright · UCs críticos	in_progress	-	2026-12-29T22:39:21Z
+PHP / Pest (Estoque · MySQL)	completed	failure	2026-12-29T22:40:58Z
+E2E Playwright · UCs críticos	completed	success	2026-12-29T22:39:21Z
 SCOPE.md drift (Controllers novos)	completed	success	2026-12-29T22:48:55Z
 Merge-marker scan (conflito commitado)	completed	success	2026-12-29T22:46:56Z
 PHP / Pest (Financeiro · MySQL)	completed	success	2026-12-29T22:38:54Z
@@ -82,7 +83,7 @@ Bundle lint · self-test (advisory)	completed	success	2026-12-29T22:41:42Z
 mudança de UI não-declarada (advisory)	completed	success	2026-12-29T22:39:31Z
 PHP / Pest (Ponto · MySQL)	completed	success	2026-12-29T22:41:05Z
 No hardcode business_id (Tier 0)	completed	success	2026-12-29T22:43:50Z
-PHP / Pest (Sells · MySQL)	in_progress	-	2026-12-29T22:44:01Z
+PHP / Pest (Sells · MySQL)	completed	success	2026-12-29T22:44:01Z
 Layout primitives · ratchet	completed	success	2026-12-29T22:38:58Z
 XSS content ratchet (dSIH + scheme vs baseline)	completed	success	2026-12-29T22:38:50Z
 Governance Gate (índice + memory-health + meta-teste)	completed	success	2026-12-29T22:42:17Z
@@ -100,6 +101,6 @@ gate verde nightly (advisory)	completed	success	2026-12-29T22:39:54Z
 anchor entry/covers gate	completed	success	2026-12-29T22:39:57Z
 ds-pt-conformance (advisory)	completed	success	2026-12-29T22:38:53Z
 gate selftest (as catracas mordem · GT-G6)	completed	success	2026-12-29T22:40:57Z
-PHP / Pest (Domain · MySQL)	in_progress	-	2026-12-29T22:42:32Z
+PHP / Pest (Domain · MySQL)	completed	success	2026-12-29T22:42:32Z
 Tier-0 guards (WithoutGlobalScopes + BusinessId)	completed	success	2026-12-29T22:39:18Z
 charter status:live precisa de sinal de prod	completed	success	2026-12-29T22:39:40Z

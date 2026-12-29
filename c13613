@@ -1,6 +1,6 @@
-PageHeader · ratchet (header antigo só decresce)	queued	-	2026-12-29T22:51:59Z
+PageHeader · ratchet (header antigo só decresce)	completed	success	2026-12-29T22:59:25Z
 Label affects/<cliente>	queued	-	2026-12-29T22:51:57Z
-handoff integrity (órfão/ref-morta só sobe = vermelho)	queued	-	2026-12-29T22:51:57Z
+handoff integrity (órfão/ref-morta só sobe = vermelho)	completed	success	2026-12-29T23:00:39Z
 PHP / Pest (Domain · MySQL)	queued	-	2026-12-29T22:51:57Z
 UI architecture (AppShell + accent + core screens)	queued	-	2026-12-29T22:51:57Z
 PHP / Pest (AssetManagement · MySQL)	queued	-	2026-12-29T22:51:57Z
@@ -19,8 +19,8 @@ check-scope	queued	-	2026-12-29T22:51:56Z
 PHP / Pest (Verticais · MySQL) · shard 1/4	queued	-	2026-12-29T22:51:56Z
 PHP / Pest (PaymentGateway · MySQL)	queued	-	2026-12-29T22:51:56Z
 PHP / Pest (Verticais · MySQL) · shard 4/4	queued	-	2026-12-29T22:51:56Z
-medidor de aceitacao (advisory)	queued	-	2026-12-29T22:51:56Z
-TypeScript · ratchet vs baseline	queued	-	2026-12-29T22:51:56Z
+medidor de aceitacao (advisory)	in_progress	-	2026-12-29T22:59:18Z
+TypeScript · ratchet vs baseline	completed	success	2026-12-29T22:59:19Z
 Self-test — a catraca morde e libera certo	queued	-	2026-12-29T22:51:56Z
 BRIEFING atrás do código? (reporter — não bloqueia)	queued	-	2026-12-29T22:51:56Z
 visual-regression	queued	-	2026-12-29T22:51:56Z
@@ -31,19 +31,19 @@ E2E Playwright · UCs críticos	queued	-	2026-12-29T22:51:56Z
 tema-escuro · Pages de produção vs baseline	queued	-	2026-12-29T22:51:56Z
 PHP / Pest (Arquivos · MySQL)	queued	-	2026-12-29T22:51:56Z
 PHP / Pest (Dashboard · MySQL)	queued	-	2026-12-29T22:51:56Z
-baseline-tamper-guard (anti-grandfather)	in_progress	-	2026-12-29T22:58:44Z
+baseline-tamper-guard (anti-grandfather)	completed	success	2026-12-29T22:58:44Z
 handoff scope-guard self-test (controle-negativo)	queued	-	2026-12-29T22:51:56Z
 PHP / Pest (Jana · MySQL)	queued	-	2026-12-29T22:51:56Z
-Reuse · ratchet de duplicatas	queued	-	2026-12-29T22:51:56Z
+Reuse · ratchet de duplicatas	completed	success	2026-12-29T22:58:53Z
 PHP / Pest (NFSe · MySQL)	queued	-	2026-12-29T22:51:56Z
 PHP / Pest (Cliente · MySQL)	queued	-	2026-12-29T22:51:56Z
 PHP / Pest (Manufacturing · MySQL)	queued	-	2026-12-29T22:51:56Z
 PHP / Pest (OficinaAuto · MySQL)	queued	-	2026-12-29T22:51:56Z
 PHP / Pest (Backup · MySQL)	queued	-	2026-12-29T22:51:56Z
-Foundation ratchet (advisory · quarentena/RefreshDatabase/Business::first)	queued	-	2026-12-29T22:51:56Z
+Foundation ratchet (advisory · quarentena/RefreshDatabase/Business::first)	completed	success	2026-12-29T22:58:59Z
 PHP / Pest (Essentials · MySQL)	queued	-	2026-12-29T22:51:56Z
 A11y axe · runtime nos componentes canon	queued	-	2026-12-29T22:51:56Z
-dup-detector (advisory)	queued	-	2026-12-29T22:51:56Z
+dup-detector (advisory)	completed	success	2026-12-29T22:58:53Z
 PHP / Pest (Whatsapp · MySQL)	queued	-	2026-12-29T22:51:56Z
 PHP / Pest (Forja · MySQL)	queued	-	2026-12-29T22:51:56Z
 PHP / Pest (Officeimpresso · MySQL)	queued	-	2026-12-29T22:51:56Z
