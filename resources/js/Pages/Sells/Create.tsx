@@ -92,6 +92,8 @@ import CascoNaVenda from './_components/CascoNaVenda';
 import { camposDoCasco, useCasco } from './_components/casco';
 import { camposDaFaixa, refazerFaixas, useGradeNaTroca, type Faixa, type LinhaDaVenda } from './_components/pedidoPorGrade';
 import { camposDosDescontosDaLoja, useDescontosDaLoja, type DescontosDaLojaProps } from './_components/descontosDaLoja';
+import { camposDoIcmsSt, useIcmsSt } from '@/Hooks/useIcmsSt';
+import { LinhaDoIcmsSt } from './_components/LinhaDoIcmsSt';
 import { camposDaLinhaDoPedido, camposDoPedido, descontoDoPedidoAoAbrir, impostoDoPedido, useDescontoDoPedido, type LinhaDoPedido } from './_components/pedidoAEntregar';
 import ValesPresente from './_components/ValesPresente';
 import LiberarDesconto from './_components/LiberarDesconto';
@@ -148,6 +150,8 @@ export interface SellsCreatePageProps {
   /** Venda em parcelas com carnê (chave `crediario`); null = desligada (tela de sempre). */
   crediario?: { maxParcelas: number } | null;
   /** Chaves `leve_pague` e `cupom` (UC-VLOJ-200 a 214); null = as duas desligadas (tela de sempre). */
+  /** US-SELL-078 — a empresa pode ter ICMS-ST na venda (alíquota interna cadastrada). */
+  icmsStNaVenda?: boolean;
   descontosDaLoja?: DescontosDaLojaProps | null;
   /** Chave `pedido_por_grade` (UC-VLOJ-500): pedido digitado na grade, com preço por quantidade; null = desligada. */
   pedidoPorGrade?: { faixas: Faixa[] } | null;
@@ -460,7 +464,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     [data.additional_expenses],
   );
 
-  const totalGeral = useMemo(
+  const totalSemSt = useMemo(
     () =>
       Math.max(
         subtotalProdutos - daLoja.levePague - descontoPedido - daLoja.cupom - Number(data.rp_redeemed_amount) + data.shipping.cost + additionalExpensesTotal + impostoPedido,
@@ -468,6 +472,22 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       ),
     [subtotalProdutos, daLoja.levePague, daLoja.cupom, descontoPedido, data.rp_redeemed_amount, data.shipping.cost, additionalExpensesTotal, impostoPedido],
   );
+
+  // US-SELL-078 — o ICMS-ST entra no total, pela conta da NF-e no servidor.
+  const consultaSt = useMemo(
+    () => ({
+      location_id: data.location_id,
+      contact_id: data.contact_id,
+      itens: data.products
+        .filter((p) => p.variation_id != null)
+        .map((p) => ({ variation_id: Number(p.variation_id), quantidade: p.quantity, valor_unitario: p.unit_price })),
+      total_sem_st: Math.round(totalSemSt * 100) / 100,
+      frete: data.shipping.cost,
+    }),
+    [data.location_id, data.contact_id, data.products, totalSemSt, data.shipping.cost],
+  );
+  const icmsSt = useIcmsSt(props.icmsStNaVenda === true, consultaSt);
+  const totalGeral = icmsSt.valor > 0 ? Math.round(totalSemSt * 100) / 100 + icmsSt.valor : totalSemSt;
 
   const formatBRL = (value: number) =>
     value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -881,6 +901,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     data.location_id !== null &&
     !discountError &&
     !daLoja.calculando &&
+    !icmsSt.calculando &&
     // Status do reparo é obrigatório, como o <select required> do POS Blade.
     (!isReparo || reparoValido(data.reparo));
 
@@ -1014,6 +1035,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       // (ex 204.99605). Enviar arredondado a 2 casas evita float "204.99605" que o
       // num_uf pt-BR do backend interpretava como milhar e inflava p/ 20.499.605.
       final_total: Math.round(totalGeral * 100) / 100,
+      ...camposDoIcmsSt(props.icmsStNaVenda === true, icmsSt.valor),
       // Campos hidden Blade que controller espera
       default_price_group: d.price_group_id,
       // Products precisam de campos que ProductUtil acessa direto (Undefined array key
@@ -2043,6 +2065,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                 <span className="tabular-nums">+ {formatBRL(impostoPedido)}</span>
               </Inline>
             )}
+            <LinhaDoIcmsSt valor={icmsSt.valor} erro={icmsSt.erro} formatar={formatBRL} />
             <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">
               <span>Total geral</span>
               <span className="tabular-nums">{formatBRL(totalGeral)}</span>

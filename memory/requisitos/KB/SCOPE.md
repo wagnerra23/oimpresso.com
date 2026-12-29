@@ -16,7 +16,7 @@ contains:
   - "KbFavoriteController — favoritos pessoais por user (kb_favorites) — ONDA 1 ADR 0149"
   - "KbVersionController — histórico de versões com diff (kb_node_versions append-only) — ONDA 1 ADR 0149"
   - "KbAiController — IA RAG endpoints /kb/ai/{ask,summarize,suggest-meta} (delega Modules/Jana/Ai/Agents/KbAnswerAgent) — ONDA 4 ADR 0149"
-  - "Comandos kb:* — kb:reindex · kb:health-check (--snapshot) · kb:drift-detector · kb:classify · kb:code-scan · kb:code-graph (lista viva: Modules/KB/Console/Commands)"
+  - "Comandos kb:* — kb:health-check (--snapshot) · kb:drift-detector · kb:classify · kb:code-scan · kb:code-graph (lista viva: Modules/KB/Console/Commands)"
 not_contains:
   - "Chat IA (Jana) → Modules/Jana"
   - "MCP server admin (tokens, webhooks) → Modules/Forja"

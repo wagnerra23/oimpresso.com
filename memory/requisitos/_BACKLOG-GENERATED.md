@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1347 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1349 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -12,7 +12,7 @@
 | [`ComunicacaoVisual`](#comunicacaovisual) | 84 | 0 | 0 | 0 | 84 |
 | [`Whatsapp`](#whatsapp) | 84 | 0 | 0 | 0 | 84 |
 | [`Sells`](#sells) | 82 | 6 | 0 | 0 | 76 |
-| [`Financeiro`](#financeiro) | 63 | 6 | 1 | 0 | 56 |
+| [`Financeiro`](#financeiro) | 65 | 6 | 1 | 0 | 58 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`RecurringBilling`](#recurringbilling) | 47 | 0 | 0 | 0 | 47 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
@@ -489,6 +489,8 @@
 - **US-FIN-090** — Cobrança emitida vencida há mais de 5 dias conta como vencida na tela — **P1** _(`p1`)_
 - **US-FIN-091** — Ao emitir a nota, o boleto vai junto (DANFE + XML + boleto anexados) — **P1** _(`p1`)_
 - **US-FIN-092** — Título de venda importado do sistema antigo aponta para a venda errada — **P1** _(`p1`)_
+- **US-FIN-109** — Conferir se cada venda, compra e despesa chegou à DRE — **P1** _(`p1`)_
+- **US-FIN-111** — O que falta lançar para analisar a DRE do ramo da empresa — **P1** _(`p1`)_
 - **US-FIN-018** — Boletos — Sheet Remessa/Retorno CNAB upload + processing _(`p2` · @wagner)_
 - **US-FIN-019** — Boletos — Drawer timeline cronológica rica via activity_log Spatie _(`p2` · @wagner)_
 - **US-FIN-020** — Boletos — Jobs automáticos cobrança (lembrete + ativa + protesto) _(`p2` · @wagner)_

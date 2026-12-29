@@ -661,6 +661,7 @@ class SellsV3Controller extends Controller
                 ->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
             // Conta de destino das parcelas (UC-V436): as contas do Financeiro desta empresa.
             'contas' => self::contasDoFinanceiro($businessId),
+            'icmsStNaVenda' => \App\Services\Sells\IcmsStDaVenda::podeTer($businessId),
         ];
     }
 
