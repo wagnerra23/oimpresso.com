@@ -363,6 +363,7 @@ Só muda na empresa que ligou `enderecos_do_estoque`, `bloquear_ate_conferir` ou
 - [x] Filial ou produto de outra empresa é recusado, mesmo para quem vê todas as filiais.
 - [x] Toda conta acima tem prova por dois caminhos no teste.
 - [x] Nenhuma tela faz uma consulta por produto.
+- [x] Mensagem em português, envio repetido explicado e aviso de número de série além do saldo (UC-SUPRI-263).
 
 ### US-ESTOQUE-013 · Duas pessoas no mesmo documento não mexem no estoque duas vezes
 
@@ -903,7 +904,7 @@ O produto marcado só é vendido em múltiplo da caixa. O servidor recusa a quan
 
 **Implementado em:** `app/Services/Suprimentos/PedidoAEntregar.php` · `app/Services/Suprimentos/Assuntos/PedidosAEntregar.php` · `app/Services/Sells/VendaPreenchida.php` · `resources/js/Pages/Sells/_components/pedidoAEntregar.ts`
 
-**Testado em:** `tests/Feature/Estoque/PedidosAEntregarTest.php` · `tests/js/sells-pedido-a-entregar.test.tsx`
+**Testado em:** `tests/Feature/Estoque/PedidosAEntregarTest.php` · `tests/js/sells-pedido-a-entregar.test.tsx` · `tests/Feature/Sells/PedidoDeVendaPelaTelaTest.php`
 
 A lista mostra, por item de pedido de venda, o pedido, o que já saiu, o que falta e o que está livre na loja. "Faturar agora" abre a Nova venda com o menor entre falta e livre, no preço, desconto e imposto do pedido. A lista não grava a venda: pagamento, caixa, limite do cliente, Pix e nota são conferidos na venda, que já tem essas portas. Regra `pedido_a_entregar`, por empresa e desligada.
 
@@ -914,7 +915,7 @@ A lista mostra, por item de pedido de venda, o pedido, o que já saiu, o que fal
 | Segunda entrega | idem | 40 peças, 720,00 |
 | Soma das notas | sem garantia | 1.800,00 |
 
-**Aceite:** UC-SUPRI-257, UC-SUPRI-258, UC-SUPRI-260 e UC-SUPRI-261.
+**Aceite:** UC-SUPRI-257, UC-SUPRI-258, UC-SUPRI-260, UC-SUPRI-261 e UC-S17 (a tela de venda aberta como pedido grava pedido).
 - [x] Pedido de outra pessoa (sem ver todos), loja ou empresa não aparece nem abre.
 - Fora desta entrega: Kit não entra pela Nova venda, que não monta as peças dele.
 - Fora desta entrega: Frete e despesa do pedido viram aviso; a pessoa lança na nota em que for cobrar.
@@ -935,3 +936,18 @@ Decisão do [W] em 2026-12-29: em produção, todas as empresas ativas ficam com
 - [x] O que a empresa já tinha ligado, com o número dela, fica igual.
 - Fora desta entrega: Empresa criada depois nasce com tudo desligado; rodar o comando de novo a inclui.
 - Fora desta entrega: Desligar é uma empresa por vez, na tela ou no comando, para não apagar o que ela já usava.
+
+### US-ESTOQUE-096 · Avisar quando o estoque inicial muda um mês já entregue no SPED
+
+> owner: wagner · priority: p2 · status: done · type: story · origin: decisao-w-2026-12-29
+> blocked_by: —
+
+**Implementado em:** `app/Http/Middleware/AvisoDeMesEntregue.php` · `app/Contracts/Fiscal/MesesEntregues.php` · `Modules/Fiscal/Services/Sped/MesesGuardados.php`
+
+**Testado em:** `tests/Feature/Produto/AvisoDeMesEntregueTest.php`
+
+Decisão do [W] em 2026-12-29: avisar na tela, já ligado, e cada empresa pode desligar (`aviso_de_mes_entregue`). O estoque inicial nasce com a data do início do ano, então muda o saldo de mês entregue sem ninguém perceber. Quem quer impedir usa o período fechado.
+
+**Aceite:** UC-PIDX-62, UC-PIMP-11.
+- [x] Vale na janela, na tela antiga, no cadastro rápido e nas duas importações.
+- Fora desta entrega: Compra, ajuste e transferência com data antiga não avisam.

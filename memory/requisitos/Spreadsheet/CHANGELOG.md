@@ -2,6 +2,7 @@
 
 Mudanças observáveis. Append-only por release/wave. Módulo legado UltimatePOS — manutenção bug-fix + governance only.
 
+- 2026-12-23 — Global scope (ADR 0093): `Spreadsheet` ganha `HasBusinessScope`; `SpreadsheetShare` (sem `business_id`) ganha `BelongsToBusinessViaParent` pela relação `spreadsheet`, sem migration. Consumidores conferidos: `SpreadsheetController`, `SpreadsheetService`, `DataController` (notificação e `getSharedSpreadsheetForGivenData` do Essentials). Teste UC-PLAN-20.
 - 2026-12-23 — Requests: `sheet_data` com limite de 1 MiB no `store` e no `update` (string ou array); `store` passa a usar `StoreSpreadsheetRequest`; `ShareSpreadsheetRequest` alinhado aos campos da tela (`sheet_id`, `share.user/role/todo`, até 100 por tipo) e usado; `exists` de pasta e de planilha escopados ao negócio. Teste UC-PLED-11, UC-PLAN-19.
 - 2026-12-23 — `show`, `update` e `destroy` passam a exigir o módulo no pacote (antes só a permissão); o `edit()` morto, que apontava para Blade inexistente e não tinha rota, saiu. Teste UC-PLED-09/10.
 - 2026-12-23 — Pastas: `add-folder` e `move-to-folder` passam a exigir pacote com o módulo e `create.spreadsheet`; a pasta (no mover, no renomear e no `folder_id` da planilha nova) tem que ser deste negócio e do tipo planilha; mover para `0` é "Sem pasta"; só quem criou move. Teste `SpreadsheetSegurancaTest` (UC-PLAN-13..18, UC-PLED-08).

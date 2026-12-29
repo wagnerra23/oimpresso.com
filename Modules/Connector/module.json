@@ -23,7 +23,7 @@
         "wave_18_retry": {
             "d5_score": 15,
             "d8_score": 8,
-            "artifacts": ["ContactPayloadValidatorService", "DelphiSyncService", "RegisterUserRequest", "StoreContactApiRequest", "StoreFollowUpRequest", "StoreLicencaComputadorRequest", "StoreOauthClientRequest", "UpdateFollowUpRequest", "StoreCashRegisterApiRequest", "StoreExpenseApiRequest", "StoreSyncRequest", "UpdateContactApiRequest", "StoreProductApiRequest", "StoreSellPosApiRequest", "StoreAttendanceApiRequest", "CustomerJourneyTest", "Wave18SaturationTest", "README"]
+            "artifacts": ["RegisterUserRequest", "StoreContactApiRequest", "StoreFollowUpRequest", "StoreLicencaComputadorRequest", "StoreOauthClientRequest", "UpdateFollowUpRequest", "StoreCashRegisterApiRequest", "StoreExpenseApiRequest", "UpdateContactApiRequest", "CustomerJourneyTest", "Wave18SaturationTest", "README"]
         }
     }
 }

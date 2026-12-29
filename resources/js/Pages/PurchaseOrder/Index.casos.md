@@ -130,7 +130,7 @@ last_run: "2026-12-28"
 ## UC-PEDC-15 · Atraso, KPI, "Só atrasados" e "Receber" na lista
 - **Aceite:** Dado em 14/12 um pedido parcial prometido para 11/12 com 6 itens por chegar, um prometido para 20/12, um
   para hoje, um vencido mas todo recebido e um concluído · Quando a lista carrega · Então o primeiro vem com `entrega`
-  11/12/2026 e `atraso_dias` 3, os outros sem atraso · E o KPI `atrasados` conta só os atrasados da lista · E com
+  11/12/2026 e `atraso_dias` 3, os outros sem atraso · E o KPI `atrasados` conta só os atrasados da lista, e a quantidade restante não soma o pedido concluído · E com
   `atrasados=1` só o atrasado aparece · E `permissoes.receber` só é verdadeiro para quem tem `purchase.create` (o
   botão "Receber" abre `/purchases/create?pedido={id}`).
 - **Teste:** `tests/Feature/Purchase/PedidosCompraContratoTest.php`

@@ -213,6 +213,9 @@ test('UC-PEDC-15 a lista marca o pedido atrasado, conta no KPI, filtra "Só atra
     expect($linhas[$concluido]['atraso_dias'])->toBeNull();
     expect($toda['kpis']['atrasados'])->toBe($linhas->whereNotNull('atraso_dias')->count());
     expect($toda['kpis']['atrasados'])->toBeGreaterThanOrEqual(1);
+    // O concluído ficou com 5 por chegar, e esses 5 não entram na soma.
+    expect((float) $toda['kpis']['restante_total'])->toBe((float) $linhas->where('status', '!=', 'completed')->sum('restante'));
+    expect((float) $toda['kpis']['restante_total'])->toBeLessThanOrEqual((float) $linhas->sum('restante') - 5.0);
 
     $so = pedContratoLista($this, 'atrasados=1')['linhas'];
     expect($so->has($atrasado))->toBeTrue();
