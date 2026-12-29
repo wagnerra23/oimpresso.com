@@ -703,9 +703,12 @@ class SellPosController extends Controller
                 }
 
                 $contadores = $this->transactionUtil->contadoresDaVenda((int) $business_id, $input['location_id'] ?? null, $input['status'], $request->input('invoice_scheme_id'), $input['type'] ?? null); // UC-VNUM-03
+                $saldos = $input['status'] !== 'final' ? [] : $this->productUtil->saldosDoPedido(array_merge($this->productUtil->variacoesDoPedido($input['products']),
+                    $this->transactionUtil->insumosDoPedido((int) $business_id, $input['products'])), [$input['location_id'] ?? null]);
                 DB::beginTransaction();
                 app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, $input['repair_job_sheet_id'] ?? null); // UC-JSP-12: a OS antes do saldo
                 $this->transactionUtil->travarContadores($contadores);
+                $this->productUtil->travarSaldosLidos($saldos);
 
                 // R9 (2026-05-28) — diagnóstico drift +2h47 Larissa session log
                 // 2026-05-27. Quando transaction_date chega vazio, fallback
@@ -2099,10 +2102,15 @@ class SellPosController extends Controller
 
                 $contadores = $transaction_before->status === $input['status'] ? null
                     : $this->transactionUtil->contadoresDaVenda((int) $business_id, $transaction_before->location_id, $input['status'], $input['invoice_scheme_id'] ?? null); // UC-VNUM-03
+                $saldos = $transaction_before->status !== 'final' && $input['status'] !== 'final' ? [] : $this->productUtil->saldosDoPedido(array_merge(
+                    $this->productUtil->variacoesDoPedido($input['products']), $this->transactionUtil->insumosDoPedido((int) $business_id, $input['products']),
+                    DB::table('transaction_sell_lines')->where('transaction_id', $transaction_before->id)->pluck('variation_id')->all()), [$transaction_before->location_id, $input['location_id'] ?? null]);
                 //Begin transaction
                 DB::beginTransaction();
                 app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, ...$osDaVenda); // a OS antes do saldo
                 $contadores === null || $this->transactionUtil->travarContadores($contadores);
+                DB::table('transactions')->where('business_id', $business_id)->where('id', $transaction_before->id)->lockForUpdate()->value('id'); // a venda antes do saldo, como na devolução
+                $this->productUtil->travarSaldosLidos($saldos);
 
                 $atrasoDaVenda = app(\App\Services\Loja\CobrancaDoAtraso::class); // UC-VLOJ-781
                 $prazoAntes = $atrasoDaVenda->antesDaEdicao($transaction_before);
@@ -3570,8 +3578,10 @@ class SellPosController extends Controller
             ];
 
             $contadores = $this->transactionUtil->contadoresDaVenda((int) $business_id, $order_data['location_id'], $order_data['status']); // UC-VNUM-03
+            $saldos = $this->productUtil->saldosDoPedido($this->productUtil->variacoesDoPedido($order_data['products']), [$order_data['location_id']]);
             DB::beginTransaction();
             $this->transactionUtil->travarContadores($contadores);
+            $this->productUtil->travarSaldosLidos($saldos);
 
             $transaction = $this->transactionUtil->createSellTransaction($business_id, $order_data, $invoice_total, $user_id, false);
 
@@ -3821,9 +3831,12 @@ class SellPosController extends Controller
             }
 
             $contadores = $this->transactionUtil->contadoresDaVenda((int) $business_id, $transaction->location_id, 'final'); // UC-VNUM-03
+            $saldos = $this->productUtil->saldosDoPedido($this->variacoesDaVenda($transaction), [$transaction->location_id]);
             DB::beginTransaction();
             app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, $transaction->getAttribute('repair_job_sheet_id')); // UC-JSP-12: a OS antes do saldo
             $this->transactionUtil->travarContadores($contadores);
+            DB::table('transactions')->where('business_id', $business_id)->where('id', $transaction->id)->lockForUpdate()->value('id'); // a venda antes do saldo
+            $this->productUtil->travarSaldosLidos($saldos);
             //Check if there is a open register, if no then redirect to Create Register screen.
             if (!$is_direct_sale && $this->cashRegisterUtil->countOpenedRegister() == 0) {
                 return redirect()->action([\App\Http\Controllers\CashRegisterController::class, 'create']);

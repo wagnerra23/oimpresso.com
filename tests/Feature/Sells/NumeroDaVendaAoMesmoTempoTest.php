@@ -40,7 +40,16 @@ beforeEach(function () {
     $this->autor = (int) DB::table('business')->where('id', $this->biz)->value('owner_id');
     $this->vender = fn (): Transaction => app(TransactionUtil::class)->createSellTransaction($this->biz, ['location_id' => $this->local, 'status' => 'final',
         'contact_id' => $this->cliente, 'transaction_date' => now(), 'final_total' => 10, 'discount_amount' => 0], ['total_before_tax' => 10, 'tax' => 0], $this->autor, false);
-    $this->numeros = fn (): array => DB::table('transactions')->where('location_id', $this->local)->orderBy('invoice_no')->pluck('invoice_no')->all();
+    /** Como as telas: os contadores são lidos antes de abrir a gravação e são a primeira trava dela. */
+    $this->naGravacao = function (callable $venda) {
+        $util = app(TransactionUtil::class);
+        $contadores = $util->contadoresDaVenda($this->biz, $this->local, 'final');
+        DB::beginTransaction();
+        $util->travarContadores($contadores);
+
+        return $venda();
+    };
+    $this->numeros = fn (): array => DB::table('transactions')->where('location_id', $this->local)->where('type', 'sell')->orderBy('invoice_no')->pluck('invoice_no')->all();
 });
 
 afterEach(function () {
@@ -55,10 +64,14 @@ $sequencia = fn (int $ate): array => array_map(fn (int $n) => 'SIM'.str_pad((str
 it('UC-VNUM-01 · seis caixas fecham três vendas cada um ao mesmo tempo: dezoito números, em sequência', function (bool $emTransacao) use ($sequencia) {
     $erros = TelasJuntas::abrir(6, function () use ($emTransacao) {
         foreach (range(1, 3) as $venda) {
-            $emTransacao ? DB::transaction(function () {
+            if (! $emTransacao) {
                 ($this->vender)();
-                usleep(5000); // o resto da venda: linhas, pagamento e estoque
-            }) : ($this->vender)();
+
+                continue;
+            }
+            ($this->naGravacao)($this->vender);
+            usleep(5000); // o resto da venda: linhas, pagamento e estoque
+            DB::commit();
         }
     });
 
@@ -68,8 +81,7 @@ it('UC-VNUM-01 · seis caixas fecham três vendas cada um ao mesmo tempo: dezoit
 
 it('UC-VNUM-01 · venda que não fecha devolve o número, e não fica buraco', function () use ($sequencia) {
     $erros = TelasJuntas::abrir(6, function (int $caixa) {
-        DB::beginTransaction();
-        ($this->vender)();
+        ($this->naGravacao)($this->vender);
         usleep(5000);
         $caixa % 2 === 0 ? DB::rollBack() : DB::commit();
     });

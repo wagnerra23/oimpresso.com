@@ -1968,7 +1968,7 @@ A Venda V3 já tinha medida por linha, orçamento e OS, mas o preço da linha er
 
 ### US-SELL-089 · Dois caixas gravando no mesmo instante não perdem a venda
 
-**Implementado em:** `app/Utils/TransactionUtil.php` (`contadoresDaVenda`, `travarContadores`) · `app/Support/GravacaoSimultanea.php` · `app/Http/Controllers/SellPosController.php` · `app/Http/Controllers/Api/App/VendaRapidaController.php` · `Modules/Connector/Http/Controllers/Api/SellController.php` · `Modules/Marketplaces/Services/PedidoParaVenda.php`
+**Implementado em:** `app/Utils/TransactionUtil.php` (`contadoresDaVenda`, `travarContadores`) · `app/Utils/ProductUtil.php` (`saldosDoPedido`, `travarSaldosLidos`) · `app/Support/GravacaoSimultanea.php` · `app/Services/Loja/EnvioUnico.php` · `app/Http/Controllers/StockTransferController.php` · `app/Http/Controllers/SellPosController.php` · `app/Http/Controllers/Api/App/VendaRapidaController.php` · `Modules/Connector/Http/Controllers/Api/SellController.php` · `Modules/Marketplaces/Services/PedidoParaVenda.php`
 
 **Testado em:** `tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php` (UC-VNUM-01 e 03)
 
@@ -1980,9 +1980,11 @@ A Venda V3 já tinha medida por linha, orçamento e OS, mas o preço da linha er
 **Problema:** a venda lia dados antes de travar o contador do número. Se outro caixa gravava no meio, o banco recusava a trava (erro 1020), a venda era desfeita e a tela dizia só "algo deu errado".
 
 **Aceite:** (UC-VNUM-03 em `resources/js/Pages/Sells/Create.casos.md`)
-- [x] O contador é a primeira trava da gravação: o segundo caixa espera a vez.
+- [x] O contador e o saldo das peças são as primeiras travas da gravação: o segundo caixa espera a vez.
+- [x] Transferência entre lojas ao mesmo tempo que uma venda da mesma peça: as duas gravam (UC-VLOJ-25, no MariaDB).
+- [x] As telas da loja com envio único repetem até três vezes quando o banco desfaz por gravação simultânea.
 - [x] Vale para o balcão, a edição que finaliza, o orçamento que vira venda, o pedido, o app e a API do Connector. O pedido do marketplace repete até três vezes.
 - [x] Se o banco ainda desfizer a venda, a mensagem diz o que houve e pede para tentar de novo.
 - [x] Os testes de gravação simultânea rodam também no MariaDB 11.8.
 
-**Fora:** a proteção do banco continua ligada; desligar traria de volta a cobrança em dobro calada. Venda junto com compra do mesmo produto ainda pode pedir para tentar de novo.
+**Fora:** a proteção do banco continua ligada; desligar traria de volta a cobrança em dobro calada. Compra, ajuste e devolução comum que disputem a mesma peça com uma venda ainda podem pedir para tentar de novo.

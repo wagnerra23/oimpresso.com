@@ -2844,7 +2844,13 @@ class TransactionUtil extends Util
     {
         if ($status == 'final') {
             if (DB::transactionLevel() === 0) {
-                return DB::transaction(fn () => $this->getInvoiceNumber($business_id, $status, $location_id, $invoice_scheme_id, $sale_type));
+                $contadores = $this->contadoresDaVenda((int) $business_id, $location_id, $status, $invoice_scheme_id, $sale_type); // UC-VNUM-03
+
+                return DB::transaction(function () use ($contadores, $business_id, $status, $location_id, $invoice_scheme_id, $sale_type) {
+                    $this->travarContadores($contadores);
+
+                    return $this->getInvoiceNumber($business_id, $status, $location_id, $invoice_scheme_id, $sale_type);
+                });
             }
             if (empty($invoice_scheme_id)) {
                 $scheme = $this->getInvoiceScheme($business_id, $location_id);

@@ -400,10 +400,29 @@ class ProductUtil extends Util
      */
     public function travarSaldos(array $variacoes, array $lojas): void
     {
+        $this->travarSaldosLidos($this->saldosDoPedido($variacoes, $lojas));
+    }
+
+    /**
+     * UC-VNUM-03: quais linhas de saldo a gravação vai mexer. Chame ANTES de abrir a transação e passe a `travarSaldosLidos()`
+     * logo depois de abrir, antes de qualquer leitura comum: no MariaDB (11.6.2 em diante), travar uma linha que mudou depois
+     * da primeira leitura dá o erro 1020 e a gravação se perde.
+     *
+     * @param  array<int, int|string>  $variacoes
+     * @param  array<int, int|string|null>  $lojas
+     * @return list<int>
+     */
+    public function saldosDoPedido(array $variacoes, array $lojas): array
+    {
         // Primeiro os ids, depois a trava pela chave primária: travar pelo índice da variação seguraria também as
         // linhas das outras lojas.
-        $ids = VariationLocationDetails::whereIn('variation_id', array_unique($variacoes))->whereIn('location_id', array_filter($lojas))
-            ->pluck('id')->sort()->values()->all();
+        return VariationLocationDetails::whereIn('variation_id', array_unique($variacoes))->whereIn('location_id', array_filter($lojas))
+            ->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+    }
+
+    /** @param  list<int>  $ids  de `saldosDoPedido()` */
+    public function travarSaldosLidos(array $ids): void
+    {
         if ($ids !== []) {
             VariationLocationDetails::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->pluck('id');
         }

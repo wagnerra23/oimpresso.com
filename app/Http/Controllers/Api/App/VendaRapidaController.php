@@ -174,9 +174,11 @@ class VendaRapidaController extends Controller
         }
 
         $contadores = app(\App\Utils\TransactionUtil::class)->contadoresDaVenda($bizId, $local->id, 'final'); // UC-VNUM-03
+        $saldos = app(\App\Utils\ProductUtil::class)->saldosDoPedido(array_column($d['itens'], 'variacao_id'), [$local->id]);
         DB::beginTransaction();
         try {
             app(\App\Utils\TransactionUtil::class)->travarContadores($contadores);
+            app(\App\Utils\ProductUtil::class)->travarSaldosLidos($saldos);
             try {
                 $reservaId = DB::table('app_idempotencia')->insertGetId([
                     'business_id' => $bizId, 'user_id' => (int) $user->id, 'rota' => 'vendas', 'chave' => $chave,
