@@ -89,6 +89,7 @@ last_run: "2026-12-28"
   `cancelar_pedido`, o saldo volta a 10 e o lote é liberado, uma vez só mesmo com aviso repetido; se a venda já foi enviada, tem nota autorizada ou dinheiro
   recebido, nada muda e o pedido guarda o motivo; se o pedido traz só o id do envio, ou `ready_to_ship` sem detalhe, a situação é consultada no Mercado Livre: não saiu desfaz, saiu ou
   situação desconhecida vira pendência, e consulta que falha não cancela e tenta de novo; pedido cancelado antes de virar venda não vira venda; outra empresa não cancela.
+  O valor recebido aparece no motivo do pedido, nunca no log.
 - **Teste:** `Modules/Marketplaces/Tests/Feature/MarketplacesPedidoViraVendaContratoTest.php`.
 - **Regressão que defende:** peça presa numa venda que não existe mais; estoque devolvido duas vezes, ou de mercadoria que está na rua.
 - **Status: ⬜** (veredito pendente da lane verticais-pest)
