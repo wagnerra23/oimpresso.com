@@ -100,6 +100,7 @@ final class DadosParaAnalisarDre
                 'produto_e_servico' => $this->receitas($contas),
                 'folha' => $this->simNao($this->tem($contas, ['custos', 'despesas'], self::NOME_FOLHA, 'folha')),
                 'impostos' => $this->simNao($this->tem($contas, ['deducoes', 'despesas'], self::NOME_IMPOSTO)),
+                default => throw new \LogicException("Item sem medição: {$item}"),
             };
         }
 
