@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o salvar é substituição total e mexe em margem e pontos; a tela nova não pode mudar valor gravado nem expor segredo.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
 # Casos de Uso & Aceite — Configuração da empresa
@@ -187,7 +187,14 @@ last_run: "2026-12-28"
 - **Teste:** `tests/Feature/Configuracoes/EmpresaContratoTest.php` — `UC-EMP-29`.
 - **Status: 🧪**
 
+## UC-EMP-30 · Depois de salvar, a sessão segue com os tipos do banco · `[dado]`
+- **Por quê:** o formulário manda número como texto, e o salvar guardava esse texto na sessão. O Carbon 3 recusa texto em `addDays()`: quem salvava as configurações recebia erro 500 ao editar uma venda, até entrar de novo (visto em 2026-12-29, na empresa fictícia 98).
+- **Aceite:** Dado uma venda no prazo · Quando salvo as configurações e, na mesma sessão, abro a edição dela · Então abre (200) · E a empresa da sessão é igual à linha do banco, valor e tipo, em todas as colunas. Dado uma sessão antiga com o prazo em texto · Então a venda no prazo abre, a vencida é recusada (422), a lista de transferências mostra "excluir" só dentro do prazo, e a validade dos pontos e a do lote (UC-EST-60) respondem como em número.
+- **Teste:** `tests/Feature/Configuracoes/SessaoDaEmpresaAposSalvarTest.php` — `UC-EMP-30`.
+- **Status: 🧪**
+
 ## Trilha do tempo
+- 2026-12-29 · [W+C] UC-EMP-30 (a sessão depois de salvar). Só servidor: este PR não muda o `Index.tsx`. `last_run` 2026-12-28 → 2026-12-29 por run novo no CT 100: `EmpresaContratoTest`, `EmpresaBaselineTest` e `SessaoDaEmpresaAposSalvarTest` verdes, com o `Index.tsx` do `main` já sem "Imposto por item" e "Imposto padrão da venda" (#13545) e com "Vender peça reservada" (UC-EMP-29). O UC-EMP-19 (`CasasDecimaisPorEmpresaTest`) não entrou nesse run: conferido pelo diff, que não toca o campo dele.
 - 2026-12-28 · [W+C] UC-EMP-20 (insumo do adicional no rascunho, aba Vendas). `last_run` 2026-12-14 → 2026-12-28 por conferência do diff, não por run: o `Index.tsx` só ganhou esse interruptor em "Regras da venda"; UC-EMP-01..19 não tocam nele.
 - 2026-10-21 · [CL] UC-EMP-16 (pesquisa depois da entrega na aba Vendas). `last_run` 2026-10-13 → 2026-10-21 por conferência, não por run novo: o `Index.tsx` só ganhou o bloco da pesquisa dentro da aba Vendas; UC-EMP-01..14 seguem batendo com a tela.
 - 2026-10-26 · [C] UC-EMP-17 (aba App das lojas, 18 de 18 abas da Blade). UC-EMP-01..16 sem mudança.

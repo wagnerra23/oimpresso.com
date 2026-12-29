@@ -314,3 +314,36 @@ it('UC-PLAN-19 · o compartilhamento valida os campos que a tela manda (sheet_id
     expect(DB::table('sheet_spreadsheet_shares')->where('sheet_spreadsheet_id', $sheet)->pluck('shared_id')->map(fn ($v) => (int) $v)->all())
         ->toBe([(int) $colega->id]);
 });
+
+// ── 1.4 Global scope ──────────────────────────────────────────────────────────────────────
+
+it('UC-PLAN-20 · [T0] com sessão, consulta sem filtro não acha planilha nem compartilhamento de outro negócio', function () {
+    $eu = sgUser($this, $this->sgBiz);
+    $alheio = sgUser($this, $this->sgAlheio);
+    $minha = sgPlanilha($this, $this->sgBiz, (int) $eu->id, 'SG minha');
+    $alheia = sgPlanilha($this, $this->sgAlheio, (int) $alheio->id, 'SG alheia');
+    foreach ([$minha, $alheia] as $s) {
+        DB::table('sheet_spreadsheet_shares')->insert([
+            'sheet_spreadsheet_id' => $s, 'shared_with' => 'user', 'shared_id' => (int) $eu->id,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+    $this->actingAs($eu);
+    session(['user.business_id' => $this->sgBiz, 'user.id' => (int) $eu->id]);
+
+    // Sem `where('business_id')` à mão: o scope do Model filtra.
+    expect(Spreadsheet::find($alheia))->toBeNull();
+    expect(Spreadsheet::find($minha))->not->toBeNull();
+    $shares = \Modules\Spreadsheet\Entities\SpreadsheetShare::where('shared_with', 'user')
+        ->where('shared_id', (int) $eu->id)->pluck('sheet_spreadsheet_id')->map(fn ($v) => (int) $v)->all();
+    expect($shares)->toBe([$minha]);
+
+    // Consumidor do Essentials (diálogo "Docs compartilhados" da tarefa) segue achando a minha.
+    $linhas = (new \Modules\Spreadsheet\Http\Controllers\DataController())->getSharedSpreadsheetForGivenData([
+        'business_id' => $this->sgBiz, 'shared_with' => 'user', 'shared_id' => (int) $eu->id,
+    ]);
+    expect(collect($linhas)->pluck('id')->map(fn ($v) => (int) $v)->all())->toBe([$minha]);
+
+    // E pela rota a minha recebida continua abrindo.
+    $this->get('/spreadsheet/sheets/'.$minha)->assertOk();
+});

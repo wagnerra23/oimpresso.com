@@ -19,7 +19,6 @@ uses(Tests\TestCase::class);
  *   1. Módulo está registrado e ativo (nWidart)
  *   2. Rotas named principais existem
  *   3. Service provider registrado
- *   4. Service DelphiSyncService instanciável
  *
  * Multi-tenant ([ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)):
  *   - Connector NÃO usa biz=4 (ROTA LIVRE cliente real) — usa biz=1 ([ADR 0101](../../../../memory/decisions/0101-tests-business-id-1-nunca-cliente.md))
@@ -87,44 +86,6 @@ it('rotas resource principais (REST CRUD) existem', function () {
         $matching = array_filter($uris, fn ($u) => str_starts_with($u, $uri));
         expect(count($matching))->toBeGreaterThan(0, "Nenhuma rota encontrada pra resource `{$uri}` — esperado index/show/store etc.");
     }
-});
-
-it('DelphiSyncService instanciável e tem métodos públicos esperados', function () {
-    $service = app(\Modules\Connector\Services\DelphiSyncService::class);
-
-    expect($service)->toBeInstanceOf(\Modules\Connector\Services\DelphiSyncService::class);
-    expect(method_exists($service, 'detectBodyFormat'))->toBeTrue();
-    expect(method_exists($service, 'extractHd'))->toBeTrue();
-    expect(method_exists($service, 'resolveByCnpj'))->toBeTrue();
-    expect(method_exists($service, 'formatLegacyResponse'))->toBeTrue();
-});
-
-it('DelphiSyncService::detectBodyFormat reconhece os 3 formatos canônicos', function () {
-    $service = app(\Modules\Connector\Services\DelphiSyncService::class);
-
-    $arrayTabelas = json_encode([
-        ['NOME_TABELA' => 'EMPRESA', 'CNPJCPF' => '12.345.678/0001-99'],
-        ['NOME_TABELA' => 'LICENCIAMENTO', 'HD' => 'ABCD1234'],
-    ]);
-
-    $jsonFlat = json_encode(['cnpj' => '12.345.678/0001-99', 'serial_hd' => 'ABCD1234']);
-
-    $pipe = 'ABCD1234|HOST|1.0.0|192.168.0.1|12.345.678/0001-99|EMPRESA LTDA';
-
-    expect($service->detectBodyFormat($arrayTabelas))->toBe('array_tabelas');
-    expect($service->detectBodyFormat($jsonFlat))->toBe('json_flat');
-    expect($service->detectBodyFormat($pipe))->toBe('pipe');
-    expect($service->detectBodyFormat(''))->toBe('unknown');
-});
-
-it('DelphiSyncService::formatLegacyResponse segue contrato Delphi (S/N;msg)', function () {
-    $service = app(\Modules\Connector\Services\DelphiSyncService::class);
-
-    expect($service->formatLegacyResponse(true, 'Cliente liberado'))->toBe('S;Cliente liberado');
-    expect($service->formatLegacyResponse(false, 'Maquina nao cadastrada'))->toBe('N;Maquina nao cadastrada');
-
-    // Sanitiza ponto-e-vírgula (delphi split(';') quebraria)
-    expect($service->formatLegacyResponse(true, 'a;b;c'))->toBe('S;a,b,c');
 });
 
 it('Controllers REST API estão sob namespace canônico Modules\Connector\Http\Controllers\Api', function () {

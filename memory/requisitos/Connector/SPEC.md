@@ -288,7 +288,7 @@ Estão no ar e não têm US nesta SPEC. A lista completa está em `Modules/Conne
 
 ## Pegadinhas catalogadas
 
-- **3 formatos de body Delphi** (`array_tabelas`, `json_flat`, `pipe`) — quem reconhece o formato em uso é `LogDelphiAccess::detectBodyFormat()`, do Officeimpresso. `DelphiSyncService` tem uma cópia que nenhuma rota chama: os testes dela não provam o caminho real
+- **3 formatos de body Delphi** (`array_tabelas`, `json_flat`, `pipe`) — quem reconhece o formato em uso é `LogDelphiAccess::detectBodyFormat()`, do Officeimpresso. A cópia que existia no `DelphiSyncService` saiu em 2026-12-29: nenhuma rota a chamava
 - **CNPJ resolution** prioriza `business_locations.cnpj` (filial), fallback `business.cnpj` (matriz)
 - **HD compartilhado** entre N businesses (notebook de suporte remoto) — `update all` em `licenca_computador.hd`
 - **Response `text/plain` literal** — NÃO mudar pra JSON nos endpoints legacy (Delphi parsa split(';'))

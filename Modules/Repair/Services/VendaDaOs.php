@@ -88,6 +88,14 @@ final class VendaDaOs
             'total' => $pecas === [] ? $servico : round($servico + $totalPecas, 2), 'local_id' => $local];
     }
 
+    /** A venda que está valendo para esta OS, pelas duas chaves que o observer confere antes de criar outra. */
+    public function valendo(JobSheet $os): ?Transaction
+    {
+        return Transaction::where('business_id', $os->business_id)->where('type', 'sell')->where('status', 'final')->whereNull('cancelled_at')
+            ->where(fn ($q) => $q->where('repair_job_sheet_id', $os->id)->orWhere('os_ref', "OS-{$os->id}"))
+            ->first();
+    }
+
     /** Cria a venda da OS, com as linhas e a baixa. Tudo ou nada: falhou no meio, nada fica gravado. */
     public function criar(JobSheet $os): Transaction
     {

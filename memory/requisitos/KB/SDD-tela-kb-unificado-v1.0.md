@@ -245,10 +245,11 @@ fonte: `grep "Test.php" .github/workflows/kb-pest.yml`.
 
 **F1 · Abrir `/kb` e listar o acervo** — `GET /kb` → `KbController@indexV2` →
 `KbArticleService::buildListQuery($request)` (global scope de empresa + `acessivelPara` do usuário) →
-`orderByDesc('pinned')->orderByDesc('updated_at')->paginate(2000)` + `KbCategory` + `KbSubcategory` +
+`orderByDesc('pinned')->orderByDesc('updated_at')->paginate(LISTA_MAX)` + `KbCategory` + `KbSubcategory` +
 `business.name` + mapa `can[]` (`kb.write`, `kb.comment`, `kb.ai.ask`, …). Busca, categoria e
 subcategoria filtram **no cliente** sobre esse payload; a lateral só mostra categoria com documento
-(`CategorySidebar`, UC-KBV2-12). Acima de 2000 nós a lista fica curta e o total mostra o real (US-KB-008).
+(`CategorySidebar`, UC-KBV2-12). Vai o acervo inteiro (teto de
+segurança `LISTA_MAX`, 10.000); a lista é desenhada em blocos de 100 e a tela avisa se faltar nó (UC-KBV2-16, US-KB-008).
 
 **F2 · Ler o corpo de um documento** — seleção na lista → `_lib/useKbNodeBody` →
 `GET /kb/nodes/{slug}` → `KbNodeController@show` → `KbNode::where(slug)->acessivelPara($user)` →
@@ -301,7 +302,7 @@ vem pelo JOIN do F2.
 |---|---|---|
 | Permissão | rotas no `can:jana.mcp.memory.manage` (grosso); `kb.*` só governam os flags da tela e a IA | SCHEMA-DB-V1 §12 · decisão B3 de [W] |
 | Criar/editar artigo na tela | CRUD de backend pronto; "Novo SOP" fora da tela até a B9 | US-KB-002 |
-| Volume | `paginate(2000)` e filtro no cliente | US-KB-008 |
+| Volume | acervo inteiro no payload (teto 10.000, com aviso) e filtro no cliente | US-KB-008 |
 | Grafo do KB | fachada em `/kb/graph`; o grafo real é o de governança em `/ads/admin/graph` | D-3 |
 | Retenção | declarada em três configs com valores diferentes; nada a executa e não se cria purge | SCHEMA-DB-V1 §12-bis |
 
@@ -328,7 +329,7 @@ empresa ativa, categorias e subcategorias, e filtra por busca, categoria e subca
 1. `[must]` `/kb/v2` e `/sops` redirecionam para `/kb` preservando a query (UC-KBV2-02).
 2. `[must]` A lateral só mostra categoria com documento; "Tudo" sempre fica (UC-KBV2-12).
 3. `[should]` "Buscando em «empresa»" ao lado da busca, sem seletor de empresa (UC-KBV2-11).
-4. `[perf]` 1 página de até 2000 nós; acima disso o total mostra o real (US-KB-008).
+4. `[perf]` 1 página com o acervo inteiro, desenhada em blocos de 100; acima de 10.000 nós a tela avisa que falta (US-KB-008).
    Âncora: F1 · `KbController@indexV2`.
 
 #### CU-KB-02 — Só se vê o que se pode ver `[must][T0]` 🧪
@@ -426,9 +427,9 @@ empresa ativa, categorias e subcategorias, e filtra por busca, categoria e subca
 
 | NFR | Alvo | Estado medido |
 |---|---|---|
-| FCP `/kb` | <800ms (charter) | ⬜ não medido — nós vão eager (até 2000); `paths` e `decision_trees` adiados |
+| FCP `/kb` | <800ms (charter) | ⬜ não medido — nós vão eager (até 10.000); `paths` e `decision_trees` adiados |
 | Switch de nó | <100ms | ⬜ não medido — corpo por `fetch` a cada seleção |
-| Payload | cap 2000 nós | ✅ explícito no `indexV2`; acima disso o total mostra o real |
+| Payload | cap 10.000 nós | ✅ explícito no `indexV2` (`LISTA_MAX`); acima disso a tela avisa. Medido em 2026-12-29: 2.782 nós = 3,1 MB (0,6 MB comprimido), consulta em 19 ms |
 | RAG | cache por hash do corpus e empresa | ✅ `KbRagService` (SPEC §4) |
 | Observabilidade | OTel span `kb.*` | ✅ `git grep -n "OtelHelper::span" -- Modules/KB` |
 | A11y | WCAG 2.1 AA | 🧪 axe no `KbIndexBrowserTest` (step advisory) |

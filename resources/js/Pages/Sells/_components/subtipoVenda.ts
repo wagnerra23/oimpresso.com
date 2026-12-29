@@ -39,3 +39,14 @@ export function camposDeSubtipo(
 
   return {};
 }
+
+/** Aberta por `/sells/create?sale_type=sales_order` (botão "Adicionar" da lista de pedidos de venda). */
+export const ehPedidoDeVenda = (subType: string | null | undefined): boolean => subType === 'sales_order';
+
+/**
+ * Pedido de venda (UC-S17): o tipo e a situação que o `SellPosController@store` grava como pedido. Sem eles, o pedido nascia
+ * venda final, com baixa de estoque e conta a receber. Pagamento, vale e casco são da venda, não do pedido.
+ */
+export function camposDePedidoDeVenda(subType: string | null | undefined): Record<string, unknown> {
+  return ehPedidoDeVenda(subType) ? { type: 'sales_order', status: 'ordered', payment: [], casco: undefined, vales_presente: undefined } : {};
+}
