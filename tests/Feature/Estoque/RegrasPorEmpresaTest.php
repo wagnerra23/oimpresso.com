@@ -11,9 +11,10 @@ use Tests\Support\SuprimentosFixture as S;
 /**
  * Tela da plataforma que liga as regras de compra, estoque e fabricação por empresa, sem tirar de ninguém o que usa hoje.
  *
- * Contrato: memory/requisitos/Estoque/SPEC.md §US-ESTOQUE-015, casos UC-SUPRI-57 a UC-SUPRI-59.
+ * Contrato: memory/requisitos/Estoque/SPEC.md §US-ESTOQUE-015, casos UC-SUPRI-57 a UC-SUPRI-59, e §US-ESTOQUE-095, caso UC-SUPRI-262.
  *
  * @covers-us US-ESTOQUE-015
+ * @covers-us US-ESTOQUE-095
  */
 uses(DatabaseTransactions::class);
 
