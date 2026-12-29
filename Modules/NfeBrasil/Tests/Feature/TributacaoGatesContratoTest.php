@@ -166,8 +166,7 @@ beforeEach(function () {
 
     nfgtLimpar();
 
-    // O bridge `SyncFiscalRuleToTaxRate` (ADR arq/0005) deriva tax_rates a partir da regra — tem
-    // cobertura própria em SyncFiscalRuleToTaxRateTest. Aqui ele só adicionaria ruído.
+    // Sem ouvinte dos eventos da regra aqui (a ponte para tax_rates saiu, ADR ARQ-0008).
     Event::fake([
         \Modules\NfeBrasil\Events\FiscalRuleCreated::class,
         \Modules\NfeBrasil\Events\FiscalRuleUpdated::class,

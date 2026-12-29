@@ -8,12 +8,13 @@ use App\Services\Suprimentos\MercadoriaPresa;
 use App\Services\Suprimentos\Painel\Assunto;
 use App\Services\Suprimentos\Painel\Contexto;
 use App\Services\Suprimentos\Painel\Listas;
+use App\Services\Suprimentos\RegrasDeSuprimentos;
 use Illuminate\Support\Facades\DB;
 
 /** O que é nosso e está fora: conserto, demonstração, beneficiamento, consignado. Segue no saldo e no valor; não é vendido. */
 final class ComTerceiros extends Assunto
 {
-    public function __construct(private readonly MercadoriaPresa $presa) {}
+    public function __construct(private readonly MercadoriaPresa $presa, private readonly RegrasDeSuprimentos $regras) {}
 
     public function regra(): string
     {
@@ -56,15 +57,37 @@ final class ComTerceiros extends Assunto
 
     public function linhas(Contexto $c): iterable
     {
-        return Listas::comProduto(DB::table('estoque_com_terceiros as x'), $c->empresa, 'x.variation_id')->join('contacts as k', 'k.id', '=', 'x.contact_id')->join('business_locations as f', 'f.id', '=', 'x.location_id')
+        $material = Listas::comProduto(DB::table('estoque_com_terceiros as x'), $c->empresa, 'x.variation_id')->join('contacts as k', 'k.id', '=', 'x.contact_id')->join('business_locations as f', 'f.id', '=', 'x.location_id')
             ->where('x.business_id', $c->empresa)->when($c->filiais !== null, fn ($q) => $q->whereIn('x.location_id', $c->filiais))->orderByRaw('(x.quantidade - x.voltou <= 0), x.volta_ate is null, x.volta_ate, x.id desc')->limit(2000)
             ->selectRaw("x.*, f.name as filial, COALESCE(NULLIF(k.supplier_business_name, ''), k.name) as com, ".Listas::produto().' as produto')->get()->map(function ($x) {
                 $resta = round($x->quantidade - $x->voltou, 4);
 
-                return ['id' => $x->id, 'com' => $x->com, 'produto' => $x->produto, 'filial' => $x->filial, 'motivo' => (string) $x->motivo, 'saiu' => $x->saiu_em, 'quantidade' => (float) $x->quantidade, 'voltou' => (float) $x->voltou, 'resta' => $resta,
+                return ['id' => $x->id, 'com' => $x->com, 'produto' => $x->produto, 'filial' => $x->filial, 'motivo' => (string) $x->motivo, 'saiu' => $x->saiu_em, 'quantidade' => (float) $x->quantidade, 'voltou' => round($x->voltou - $x->aplicada - $x->perdida, 4), 'resta' => $resta,
                     'situacao' => $resta <= 0 ? ['Voltou', 'neutral'] : ($x->volta_ate !== null && $x->volta_ate < now()->toDateString() ? ['Volta atrasada', 'destructive'] : ['Fora', 'warning']),
                     'acoes' => $resta > 0 ? ['voltou'] : [], 'valores' => ['voltou' => ['quantidade' => $resta]]];
             });
+
+        return [...$this->pecasDeOrdem($c), ...$material->all()];
+    }
+
+    /**
+     * A peça em fabricação que está no terceiro (US-ESTOQUE-032). Só mostra: a volta se registra em Fabricação › Feito fora.
+     * Não entra em `MercadoriaPresa`, porque a peça ainda não está no saldo.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function pecasDeOrdem(Contexto $c): array
+    {
+        if (! $this->regras->ligada($c->empresa, 'fabricacao_em_terceiro') || ! $this->regras->ligada($c->empresa, FabricacaoEmTerceiro::PERDA) || ! $c->usuario->can('manufacturing.access_production')) {
+            return [];
+        }
+
+        return array_values(Listas::comProduto(DB::table('mfg_remessas as r')->join('transactions as t', 't.id', '=', 'r.transaction_id')->join('purchase_lines as l', 'l.transaction_id', '=', 't.id'), $c->empresa, 'l.variation_id')
+            ->join('contacts as k', 'k.id', '=', 'r.contact_id')->join('business_locations as f', 'f.id', '=', 't.location_id')->where('r.business_id', $c->empresa)->when($c->filiais !== null, fn ($q) => $q->whereIn('t.location_id', $c->filiais))
+            ->whereRaw('r.quantidade - r.voltou - r.perdida > 0')->orderByRaw('r.volta_ate is null, r.volta_ate, r.id desc')->limit(500)
+            ->selectRaw("r.*, t.ref_no, f.name as filial, COALESCE(NULLIF(k.supplier_business_name, ''), k.name) as com, ".Listas::produto().' as produto')->get()->map(fn ($r) => ['id' => "ordem-{$r->id}", 'com' => $r->com, 'produto' => $r->produto, 'filial' => $r->filial,
+                'motivo' => "{$r->servico}, ordem {$r->ref_no}", 'saiu' => $r->enviada_em, 'quantidade' => (float) $r->quantidade, 'voltou' => (float) $r->voltou, 'resta' => round($r->quantidade - $r->voltou - $r->perdida, 4),
+                'situacao' => $r->volta_ate !== null && $r->volta_ate < now()->toDateString() ? ['Volta atrasada', 'destructive'] : ['Em fabricação', 'warning'], 'acoes' => []])->all());
     }
 
     public function gravar(Contexto $c, array $d): string

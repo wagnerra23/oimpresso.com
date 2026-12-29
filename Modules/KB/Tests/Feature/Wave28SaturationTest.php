@@ -63,12 +63,12 @@ it('W28 D2.c KbRagService askCacheKey inclui businessId + corpusHash (anti-vazam
 // D9 — span catalog KB (≥4 spans canon Wave 25/26/28)
 // ============================================================================
 
-it('W28 D9 KB catalog ≥4 spans canon catalogados (kb.rag.ask + corpus + rerank + health)', function () {
+it('W28 D9 KB catalog ≥4 spans canon catalogados (kb.rag.ask + corpus + graph + health)', function () {
     $spans = [
-        'kb.rag.ask'           => 'Modules/KB/Services/KbRagService.php',
-        'kb.corpus.retrieve'   => 'Modules/KB/Services/KbCorpusBuilder.php',
-        'kb.rerank.bge_v2_m3'  => 'Modules/KB/Services/KbBgeRerankerService.php',
-        'kb.health.check'      => 'Modules/KB/Console/Commands/KbHealthCommand.php',
+        'kb.rag.ask'             => 'Modules/KB/Services/KbRagService.php',
+        'kb.corpus.version_hash' => 'Modules/KB/Services/KbRagService.php',
+        'kb.graph.index'         => 'Modules/KB/Http/Controllers/Admin/GraphController.php',
+        'kb.health.check'        => 'Modules/KB/Console/Commands/KbHealthCommand.php',
     ];
 
     foreach ($spans as $spanName => $path) {

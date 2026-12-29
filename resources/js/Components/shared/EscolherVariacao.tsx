@@ -8,14 +8,18 @@ import { pedir } from '@/Lib/pedir';
 export interface VariacaoEscolhida {
   variation_id: number;
   nome: string;
+  /** Unidades do produto, só quando o endereço da busca as devolve. */
+  unidades?: { id: number; nome: string }[];
 }
 
 interface Props {
   rotulo: string;
+  /** Outra busca com a mesma resposta (text + variation_id), filtrada pela empresa no servidor. */
+  url?: string;
   onEscolher: (v: VariacaoEscolhida) => void;
 }
 
-export default function EscolherVariacao({ rotulo, onEscolher }: Props) {
+export default function EscolherVariacao({ rotulo, url = '/purchases/get_products', onEscolher }: Props) {
   const [termo, setTermo] = useState('');
   const [achados, setAchados] = useState<VariacaoEscolhida[] | null>(null);
 
@@ -26,9 +30,9 @@ export default function EscolherVariacao({ rotulo, onEscolher }: Props) {
     }
     let vivo = true;
     const espera = setTimeout(() => {
-      pedir<{ text: string; variation_id: number }[]>(`/purchases/get_products?${new URLSearchParams({ term: termo.trim() })}`)
+      pedir<{ text: string; variation_id: number; unidades?: { id: number; nome: string }[] }[]>(`${url}?${new URLSearchParams({ term: termo.trim() })}`)
         .then((linhas) => {
-          if (vivo) setAchados(linhas.filter((l) => l.variation_id > 0).slice(0, 12).map((l) => ({ variation_id: l.variation_id, nome: l.text })));
+          if (vivo) setAchados(linhas.filter((l) => l.variation_id > 0).slice(0, 12).map((l) => ({ variation_id: l.variation_id, nome: l.text, unidades: l.unidades })));
         })
         .catch(() => {
           if (vivo) setAchados([]);
@@ -38,7 +42,7 @@ export default function EscolherVariacao({ rotulo, onEscolher }: Props) {
       vivo = false;
       clearTimeout(espera);
     };
-  }, [termo]);
+  }, [termo, url]);
 
   return (
     <Command shouldFilter={false} className="relative overflow-visible rounded-md border border-input bg-background">

@@ -737,6 +737,21 @@ class DreService
     }
 
     /**
+     * Em que linha da DRE esta conta do plano cai, pela MESMA regra da tela; null = fora do resultado. Existe para a
+     * conferência da DRE (US-FIN-109) não copiar a regra. Lê plano_codigo, plano_tipo, plano_dre_linha e titulo_tipo.
+     */
+    public function linhaDaConta(object $row): ?string
+    {
+        foreach (self::DRE_TEMPLATE as $l) {
+            if ($l['type'] === 'i_group' && $this->rowPertenceALinha($row, $l['codigo_prefix'], $l['tipo'], $l['dre_linha'])) {
+                return $l['dre_linha'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Materializa o array `linhas[]` percorrendo DRE_TEMPLATE + agregando rows.
      *
      * Retorna [linhas, headerTotais] onde headerTotais é mapa key=>['atual'=>x,'prev'=>y]

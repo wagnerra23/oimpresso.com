@@ -9,6 +9,7 @@ use App\Product;
 use App\PurchaseLine;
 use App\Services\Purchase\PedidosAbertosDoFornecedor;
 use App\Services\Sells\PlanoDeParcelasDaVenda;
+use App\Services\Suprimentos\PapelEmKg;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\Transaction;
 use App\Unit;
@@ -129,7 +130,7 @@ final class PreencherCompraPelaNota
 
                 continue;
             }
-            foreach ($this->linhasDoItem($item, $produto, (float) $ligacao->fator, $brinde ? 0.0 : $pago) as $linha) {
+            foreach ($this->linhasDoItem($businessId, $item, $produto, (float) $ligacao->fator, $brinde ? 0.0 : $pago) as $linha) {
                 $linhas[] = $linha + ['item_da_nota' => $n];
                 $soma += $linha['quantity'] * $linha['purchase_price_inc_tax'];
             }
@@ -340,7 +341,7 @@ final class PreencherCompraPelaNota
         $this->lerRegraDeImposto($businessId);
         $dados = $this->ler($nota)['itens'][$item];
         $pago = $this->ehBonificacao((string) $dados['cfop']) ? 0.0 : $this->pagoPeloItem($dados);
-        $linhas = $this->ligarAosPedidos($businessId, (int) $compra->contact_id, $this->linhasDoItem($dados, $this->produtos($businessId, [$variationId])[0], $fator, $pago));
+        $linhas = $this->ligarAosPedidos($businessId, (int) $compra->contact_id, $this->linhasDoItem($businessId, $dados, $this->produtos($businessId, [$variationId])[0], $fator, $pago));
         $pedidos = [];
         foreach ($linhas as $linha) {
             $gravada = new PurchaseLine();
@@ -426,30 +427,39 @@ final class PreencherCompraPelaNota
      * @param  array<string, mixed>  $produto
      * @return list<array<string, mixed>>
      */
-    private function linhasDoItem(array $item, array $produto, float $fator, float $pago): array
+    private function linhasDoItem(int $businessId, array $item, array $produto, float $fator, float $pago): array
     {
-        $total = (float) $item['quantidade'] * $fator;
+        $somaLotes = array_sum(array_column($item['lotes'], 'quantidade'));
+        // O lote só divide a linha quando fecha com a quantidade do item.
+        $lotes = $item['lotes'] !== [] && abs($somaLotes - (float) $item['quantidade']) < 0.0001 ? $item['lotes'] : [null];
+        // US-ESTOQUE-040: papel em kg e sem fator dito pela pessoa entra em folhas, pelo formato e pela gramatura dele.
+        $variacao = (int) $produto['variation_id'];
+        $kgPorFolha = abs($fator - 1) < 0.00001 && PapelEmKg::ehQuilo($item['unidade']) ? (app(PapelEmKg::class)->pesos($businessId, [$variacao])[$variacao] ?? null) : null;
+        $quantidades = array_map(function (?array $lote) use ($item, $fator, $kgPorFolha): float {
+            $daNota = (float) ($lote === null ? $item['quantidade'] : $lote['quantidade']);
+
+            return $kgPorFolha === null ? $daNota * $fator : max(1.0, PapelEmKg::folhas($daNota, $kgPorFolha));
+        }, $lotes);
+        $total = $kgPorFolha === null ? (float) $item['quantidade'] * $fator : array_sum($quantidades);
+        $casas = $kgPorFolha === null ? 4 : 10; // com 4, 10.000 folhas a 0,76032 não voltariam ao valor da nota
         // Imposto que a empresa recupera não é custo: sai dele, e continua no valor a pagar (`fora_dos_itens`).
         $recupera = $pago > 0 ? $this->recupera($item) : ['total' => 0.0, 'ipi' => 0.0];
         $custo = $total > 0 ? max(0.0, $pago - $recupera['total']) / $total : 0.0;
         $porFora = $pago > 0 && $total > 0 ? ((float) $item['imposto_por_fora'] - $recupera['ipi']) / $total : 0.0;
-        $somaLotes = array_sum(array_column($item['lotes'], 'quantidade'));
-        // O lote só divide a linha quando fecha com a quantidade do item.
-        $lotes = $item['lotes'] !== [] && abs($somaLotes - (float) $item['quantidade']) < 0.0001 ? $item['lotes'] : [null];
 
-        return array_map(fn (?array $lote) => [
+        return array_map(fn (?array $lote, float $quantidade) => [
             'product_name' => $produto['nome'], 'product_id' => $produto['product_id'], 'variation_id' => $produto['variation_id'], 'unit_id' => null,
-            'unit_name' => $produto['unidade'], 'quantity' => round(($lote === null ? (float) $item['quantidade'] : $lote['quantidade']) * $fator, 4),
-            'pp_without_discount' => round($custo - $porFora, 4), 'discount_percent' => 0, 'purchase_price' => round($custo - $porFora, 4),
-            'item_tax' => round($porFora, 4), 'purchase_price_inc_tax' => round($custo, 4), 'tax_id' => null,
+            'unit_name' => $produto['unidade'], 'quantity' => round($quantidade, 4),
+            'pp_without_discount' => round($custo - $porFora, $casas), 'discount_percent' => 0, 'purchase_price' => round($custo - $porFora, $casas),
+            'item_tax' => round($porFora, $casas), 'purchase_price_inc_tax' => round($custo, $casas), 'tax_id' => null,
             'lot_number' => $lote['numero'] ?? null,
             'exp_date' => isset($lote['validade']) ? $this->productUtil->format_date($lote['validade']) : null,
             'mfg_date' => isset($lote['fabricacao']) ? $this->productUtil->format_date($lote['fabricacao']) : null,
-            'nota_descricao' => $item['descricao'], 'nota_quantidade' => (float) $item['quantidade'], 'nota_unidade' => $item['unidade'], 'nota_fator' => $fator,
+            'nota_descricao' => $item['descricao'], 'nota_quantidade' => (float) $item['quantidade'], 'nota_unidade' => $item['unidade'], 'nota_fator' => $kgPorFolha === null ? $fator : round($total / (float) $item['quantidade'], 4), 'papel_em_kg' => $kgPorFolha !== null,
             'bonificacao' => $pago <= 0.0,
             // Aviso de preço: quanto o custo desta nota passa do último pago, em %.
             'acima_do_ultimo' => $pago > 0 && $produto['ultimo_custo'] > 0 && $custo > $produto['ultimo_custo'] ? (int) round(($custo / $produto['ultimo_custo'] - 1) * 100) : 0,
-        ], $lotes);
+        ], $lotes, $quantidades);
     }
 
     /**

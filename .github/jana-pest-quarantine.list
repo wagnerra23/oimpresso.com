@@ -144,7 +144,15 @@ Modules/Jana/Tests/Feature/ProContractTest.php  # falso-verde do CT100 (65 asser
 Modules/Jana/Tests/Feature/Smoke/ScheduleFantasmaCheckTest.php  # SEM VEREDITO: arquivo não existe no checkout do CT100 (487 commits atrás) — medir na lane antes de promover
 #
 # ═════════════════════════════════════════════════════════════════════════════
-# D) CONSTRUTO DESTRUTIVO — incompatíveis com o banco compartilhado (27)
+# D) CONSTRUTO DESTRUTIVO — incompatíveis com o banco compartilhado (5)
+#
+#    2026-12-22 (auditoria L10): os 28 destrutivos foram medidos no CT 100 em sqlite
+#    :memory:, arquivo inteiro, sem --filter (o MensalidadesNaConversaTest era o 28º, que
+#    não estava listado). 23 passaram (ou passam com a fixture corrigida no mesmo PR, caso
+#    do DsrServiceTest) e foram para .github/ci-sqlite-pest.list. Ficam aqui os 5 que
+#    falham lá, com o número na linha. Antes disso eles também não executavam na nightly:
+#    a guarda era-sqlite pula fora do sqlite (nightly de 2026-10-06: DsrServiceTest e
+#    LgpdEsquecerTitularToolTest com 5 skipped, 0 assertions cada).
 #
 #    Estes NÃO são exclusão nova: a allowlist antiga já os deixava de fora, e o
 #    workflow já dizia por quê. Eles estão LISTADOS aqui, e não só barrados pelo
@@ -163,30 +171,8 @@ Modules/Jana/Tests/Feature/Smoke/ScheduleFantasmaCheckTest.php  # SEM VEREDITO: 
 #    "O lar deles é a lane sqlite (.github/ci-sqlite-pest.list)". Mover exige medir
 #    cada um lá — PR próprio, não emenda deste.
 #
-Modules/Jana/Tests/Feature/Ai/Clarify/ClarifyCascadeServiceTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/BriefDiarioServiceTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/DsrServiceTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/HealthNarratorServiceTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/HealthSnapshotServiceTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/HitTrackerServiceTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/LgpdEsquecerTitularToolTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/AutomationRegistryMigrationTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/AutomationRegistrySyncTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/CyclesCloseToolTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/CyclesCreateToolTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/HandoffDiffToolTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/HandoffDraftToolTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/HandoffFetchSummarizedToolTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/InboxAutoCleanupJobTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/JanaCyclesAutoCloseExpiredCommandTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/JanaWeeklyDigestCommandTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/JanaWeeklyDigestEmailTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/KbAnswerToolTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/MyInboxToolTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/TaskParserPreservaEstadoVivoTest.php  # RefreshDatabase — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Mcp/WeeklyDigestFetchToolTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/McpMemoryHistoryWriteCapTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Memoria/Freshness/StalenessDetectorTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/NarrarSaudeEcosistemaJobTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/ProfileDistillCommandTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
-Modules/Jana/Tests/Feature/Summarizer/AutoSummarizerServiceTest.php  # dropIfExists — dropa o schema e limpa o biz=1 semeado; envenenaria a lane inteira. Lar natural: lane sqlite (ci-sqlite-pest.list)
+Modules/Jana/Tests/Feature/HealthNarratorServiceTest.php  # dropIfExists — barrado aqui. Na lane sqlite (CT100 2026-12-22, sqlite :memory:) falha: 5 tests, 0 failed, 5 errors, 0 assertions. Fica até o conserto
+Modules/Jana/Tests/Feature/Mcp/CyclesCloseToolTest.php  # dropIfExists — barrado aqui. Na lane sqlite (CT100 2026-12-22, sqlite :memory:) falha: 9 tests, 0 failed, 9 errors, 0 assertions. Fica até o conserto
+Modules/Jana/Tests/Feature/Mcp/CyclesCreateToolTest.php  # dropIfExists — barrado aqui. Na lane sqlite (CT100 2026-12-22, sqlite :memory:) falha: 4 tests, 0 failed, 4 errors, 0 assertions. Fica até o conserto
+Modules/Jana/Tests/Feature/Mcp/JanaCyclesAutoCloseExpiredCommandTest.php  # dropIfExists — barrado aqui. Na lane sqlite (CT100 2026-12-22, sqlite :memory:) falha: 10 tests, 0 failed, 10 errors, 0 assertions. Fica até o conserto
+Modules/Jana/Tests/Feature/NarrarSaudeEcosistemaJobTest.php  # dropIfExists — barrado aqui. Na lane sqlite (CT100 2026-12-22, sqlite :memory:) falha: 4 tests, 0 failed, 3 errors, 7 assertions. Fica até o conserto

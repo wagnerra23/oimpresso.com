@@ -138,6 +138,35 @@ describe('UC-PEDIT-40 · o envio do Editar', () => {
   })
 })
 
+describe('UC-PEDIT-44 · como o kit sai na nota', () => {
+  const kit = { type: 'combo' as const, precoSimples: null, kitNaNotaDaEmpresa: 'pecas' as const }
+  const escolher = (nome: string) => {
+    fireEvent.keyDown(screen.getByLabelText('Kit na nota'), { key: 'Enter' })
+    fireEvent.click(screen.getByRole('option', { name: nome }))
+  }
+
+  it('mostra a escolha da empresa e, sem mexer, não manda o campo', () => {
+    const salvar = editar(kit)
+    expect(screen.getByLabelText('Kit na nota').textContent).toContain('Como a empresa (as peças do kit)')
+    expect(salvar()).not.toHaveProperty('kit_na_nota')
+  })
+
+  it('escolher manda o modo; voltar a seguir a empresa manda vazio', () => {
+    const salvar = editar(kit)
+    escolher('Só o kit')
+    expect(salvar().kit_na_nota).toBe('kit')
+    cleanup()
+    const salvarDeNovo = editar({ ...kit, kitNaNota: 'pecas' })
+    escolher('Como a empresa (as peças do kit)')
+    expect(salvarDeNovo().kit_na_nota).toBe('')
+  })
+
+  it('produto que não é kit não tem o campo', () => {
+    editar()
+    expect(screen.queryByLabelText('Kit na nota')).toBeNull()
+  })
+})
+
 describe('UC-PEDIT-40 · as contas do envio', () => {
   it('quantidade com três casas vai com vírgula, para o servidor não ler como milhar', () => {
     expect(quantidadeParaEnvio('1.125')).toBe('1,125')

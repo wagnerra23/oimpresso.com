@@ -1941,3 +1941,27 @@ A Venda V3 já tinha medida por linha, orçamento e OS, mas o preço da linha er
 - [ ] Parcela recebida em PIX ou Boleto (o core ainda não grava esses meios pela V3).
 
 - Charter: [`CreateV3.charter.md`](../../../resources/js/Pages/Sells/CreateV3.charter.md) · RUNBOOK: [RUNBOOK-create-v3.md](RUNBOOK-create-v3.md) · casos: [`CreateV3.casos.md`](../../../resources/js/Pages/Sells/CreateV3.casos.md)
+
+### US-SELL-088 · A venda mostra a peça reservada e avisa; a empresa escolhe se recusa
+
+**Implementado em:** `app/Services/Estoque/PecaReservada.php` · `app/Http/Controllers/Sells/PecasReservadasController.php` · `app/Services/Loja/SeparacaoDaLoja.php` (`guardadas`, `conferirGuardadas`) · `app/Http/Controllers/SellPosController.php` · `resources/js/Components/shared/AvisoPecaReservada.tsx` · `resources/js/Components/shared/usePecasReservadas.ts` · `resources/js/Pages/Configuracoes/Empresa/Index.tsx`
+
+**Testado em:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php` (UC-SRES-01..10) · `tests/js/peca-reservada.test.tsx` (UC-SRES-11) · `tests/js/sells-v3-consulta-produto.test.tsx` (UC-V451) · `tests/Feature/Configuracoes/EmpresaContratoTest.php` (UC-EMP-29)
+
+> owner: wagner · priority: p1 · estimate: 4h · status: done · type: story · origin: pedido-w-2026-12-28
+> blocked_by: —
+
+**Origem:** pedido do [W] em 2026-12-28: "mostrar e avisar no PDV, sem bloquear. Isso deve ser configurado o default deve deixar passar".
+
+**Problema:** a reserva não sai do saldo. Com 10 no estoque e 3 reservadas para uma OS, o balcão via 10 e vendia a peça de outro cliente sem saber.
+
+**Aceite:** (UC-SRES-01..11 em `resources/js/Pages/Sells/Create.casos.md`, UC-V451 e UC-EMP-29)
+- A peça com reserva de outra venda ou OS, na filial da venda, mostra o disponível e o reservado; acima do disponível, avisa. Sem reserva, a tela não muda.
+- `pos_settings.bloquear_peca_reservada`: sem a chave, deixa vender. Com ela, o servidor recusa na venda nova, na edição e no orçamento que vira venda, dentro da transação.
+- A reserva da própria venda ou da OS que está sendo faturada não conta.
+- Só reservas ativas; pedido e transferência ficam fora. "Vender sem estoque" não muda.
+- Tier 0: reserva de outra empresa ou filial não aparece (ADR 0093).
+
+**Conta (duas formas):** saldo 10, reservadas 3, disponível 7. Vender 8 no padrão deixa saldo 2 e lotes 2; com o bloqueio, saldo 10 e lotes 10; vender 7 deixa 3 e 3.
+
+**Fora:** venda do app, API do Connector e loja virtual; aviso na tela `Sells/Edit`; aviso do componente de kit (o servidor confere). Empresa com `peca_de_outra_loja` ou `pedido_do_site_na_loja` segue recusando sempre (UC-VLOJ-532).

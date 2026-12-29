@@ -3,7 +3,7 @@ id: requisitos-asset-management-briefing
 module: AssetManagement
 status: producao
 status_nota: "em produção; as 5 listas já são Inertia em Pages/Patrimonio, os formulários de escrita ainda migram (threads 16–20 do playbook)"
-updated_at: "2026-10-26"
+updated_at: "2026-12-28"
 owner: W
 related_adrs: [0394-endereco-de-ui-do-patrimonio-pages-patrimonio, 0414-patrimonio-auditoria-deep-link-e-formularios-em-drawer-react, 0104-processo-mwart-canonico-unico-caminho, 0093-multi-tenant-isolation-tier-0, 0409-zero-baseline-de-tolerancia-conformidade-absoluta]
 ---
@@ -24,6 +24,7 @@ colaboradores, manutenção e garantia. Transversal a todos os verticais. O cód
 
 - **As 5 telas de lista são Inertia/React** — Painel (`Index`), Bens, Alocações, Manutenções e Configurações —, cada uma com charter e casos ao lado. As devoluções ainda não entraram na aba de Alocações (thread 16) e os formulários de escrita ainda estão migrando para drawer React ([ADR 0414](../../decisions/0414-patrimonio-auditoria-deep-link-e-formularios-em-drawer-react.md)); as views Blade que restam são deles. Inventário exato: `SUPERFICIE.md`.
 - **Bens** filtra no servidor por três recortes — Todos · **Garantia crítica** · **Em manutenção** —, com a contagem de cada um sobre o conjunto (UC-BENS-06/07). "Garantia crítica" e o KPI do Painel usam a mesma regra: a **garantia mais recente** de cada bem, vencida ou vencendo em 30 dias (UC-PAT-10).
+- **Empréstimo a contato (US-ASSET-013, 2026-12-28):** a associação empresta bem a associado pelo contrato `App\Contracts\Patrimonio\EmprestimoDeBens`; o que está no conserto com quantidade sai do saldo livre.
 - **Excluir um bem leva as garantias dele junto** (UC-BENS-11). Garantias órfãs de antes do conserto: `php artisan assetmanagement:garantias-orfas` lista; `--apply` apaga.
 - **Auditoria** é deep-link para o `Modules/Auditoria` filtrado nos bens, não aba própria ([ADR 0414](../../decisions/0414-patrimonio-auditoria-deep-link-e-formularios-em-drawer-react.md)).
 - **Contrato visual:** Painel, Bens e Manutenções estão no manifesto `tests/Browser/visreg-screens.json`; o tenant de visreg tem um bem (`VisregTenantSeeder::ensureAsset`), então a tabela de Bens com linha está coberta.

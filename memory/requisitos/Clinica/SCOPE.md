@@ -19,7 +19,10 @@ contains:
   - "GestaoController — gestão da clínica em /clinica/gestao: as telas das funções que cada clínica liga (agenda, recebimento, repasse, convênio, material, privacidade) — US-CLIN-010"
   - "GestaoAcoesController — as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-CLIN-010"
   - "PortasDoPacienteController — páginas por link para o paciente: aceitar a vaga, responder a pesquisa e entrar na consulta por vídeo — US-CLIN-010"
+  - "EstoqueClinicoController — telas de lote recolhido, livro de controlados, vacinas e temperatura; lista com paciente deixa registro de acesso — US-CLIN-011/012/013"
+  - "EstoqueClinicoAcoesController — as gravações dessas telas: bloquear, lançar, contar, estornar, aplicar e anotar temperatura — US-CLIN-011/012/013"
 not_contains:
+  - "Envio ao SNGPC e ao sistema oficial de vacinação, livro aceito pela vigilância e cartão de vacina → fora do sistema; o controle daqui é interno"
   - "Convite, compartilhamento, leitura do dado do paciente e escrita no plano → Modules/NucleoPaciente (porta única entre empresas, ADR 0474 D3..D5)"
   - "Tela \"Meus profissionais\" do paciente → Modules/Associacoes (área do associado)"
   - "Regra do conselho → Modules/LinhaCuidado (ConferenciaDoConselho, C3 · ADR 0472)"

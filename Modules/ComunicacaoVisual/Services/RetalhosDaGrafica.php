@@ -11,7 +11,7 @@ use Modules\ComunicacaoVisual\Entities\Retalho;
 
 /**
  * Retalho de bobina ou chapa guardado com a medida e usado depois (US-COMVIS-036).
- * Não mexe no estoque de insumos nem no custo: o material já foi baixado quando a bobina ou a chapa foi aberta.
+ * Não mexe no estoque de insumos nem no custo: quem olha o retalho para não baixar duas vezes é o `BaixaDeMaterial`.
  * Tier 0 (ADR 0093): material e OS têm de ser do `$businessId`.
  */
 final class RetalhosDaGrafica
@@ -46,6 +46,7 @@ final class RetalhosDaGrafica
             $r->forceFill(['os_uso_id' => $osId, 'baixado_em' => now()])->save();
             if ($osId !== null) {
                 $this->anotar($r, $osId, 'retalho_usado', $userId);
+                app(ReservaDeMaterialDaOs::class)->acertar($businessId, $osId); // a peça que sai do retalho não precisa de lona nova
             }
 
             return $r;
@@ -67,6 +68,7 @@ final class RetalhosDaGrafica
             }
             $r->forceFill(['os_uso_id' => null, 'baixado_em' => null])->save();
             $this->anotar($r, $os, 'retalho_devolvido', $userId);
+            app(ReservaDeMaterialDaOs::class)->acertar($businessId, $os);
 
             return $r;
         });

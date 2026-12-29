@@ -15,13 +15,15 @@ use App\Utils\TransactionUtil;
 use App\Utils\Util;
 use App\VariationLocationDetails;
 use App\VariationTemplate;
-use Automattic\WooCommerce\Client;
 use DB;
 use Modules\Woocommerce\Entities\WoocommerceSyncLog;
 use Modules\Woocommerce\Exceptions\WooCommerceError;
 
 class WoocommerceUtil extends Util
 {
+    /** Segundos que uma chamada à loja pode levar (conexão e resposta). */
+    public const TEMPO_LIMITE_API = 30;
+
     /**
      * All Utils instance.
      */
@@ -74,10 +76,10 @@ class WoocommerceUtil extends Util
     }
 
     /**
-     * Creates Automattic\WooCommerce\Client object
+     * Cliente da API da loja (Automattic\WooCommerce\Client com nova tentativa).
      *
      * @param  int  $business_id
-     * @return obj
+     * @return ClienteWoo
      */
     public function woo_client($business_id)
     {
@@ -86,15 +88,18 @@ class WoocommerceUtil extends Util
             throw new WooCommerceError(__('woocommerce::lang.unable_to_connect'));
         }
 
-        $woocommerce = new Client(
+        // Lote 2.1 da auditoria 2026-12-22: o SSL da loja é verificado (antes ia sem verificação, e
+        // a chave da API seguia para qualquer certificado), o tempo é em segundos (o 10000 antigo
+        // segurava o worker por quase 3 h) e o ClienteWoo repete 429/5xx com espera crescente.
+        $woocommerce = new ClienteWoo(
             $woocommerce_api_settings->woocommerce_app_url,
             $woocommerce_api_settings->woocommerce_consumer_key,
             $woocommerce_api_settings->woocommerce_consumer_secret,
             [
                 'wp_api' => true,
                 'version' => 'wc/v2',
-                'timeout' => 10000,
-                'verify_ssl' => false,
+                'timeout' => self::TEMPO_LIMITE_API,
+                'verify_ssl' => true,
             ]
         );
 
@@ -885,7 +890,7 @@ class WoocommerceUtil extends Util
         // Falha da loja LANÇA em vez de virar lista vazia: com [] o log de sync abaixo era gravado
         // e o max(created_at) dele virava o corte do próximo sync, e os pedidos daquela janela
         // nunca mais eram importados (lote 0.5 da auditoria 2026-12-22).
-        $orders = $this->getAllResponse($business_id, 'orders', [], true);
+        $orders = $this->getAllResponse($business_id, 'orders');
 
         $woocommerce_sells = Transaction::where('business_id', $business_id)
                                 ->whereNotNull('woocommerce_order_id')
@@ -1021,6 +1026,14 @@ class WoocommerceUtil extends Util
             'tax' => 0,
         ];
 
+        // US-ESTOQUE-020: o local escolhido para a loja virtual não vende. O pedido fica para a próxima vez, com o motivo.
+        $nao_vende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa((int) $business_id, (int) $input['location_id']);
+        if ($nao_vende !== null) {
+            $this->add_to_skipped_orders($business_data['business'], $order->id);
+
+            return ['error_type' => 'order_insuficient_product_qty', 'order_number' => $order->number, 'msg' => $nao_vende];
+        }
+
         DB::beginTransaction();
 
         $transaction = $this->transactionUtil->createSellTransaction($business_id, $input, $invoice_total, $user_id, false);
@@ -1028,7 +1041,15 @@ class WoocommerceUtil extends Util
         $transaction->save();
 
         //Create sell lines
-        $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], false, null, ['woocommerce_line_items_id' => 'line_item_id'], false);
+        try {
+            $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], false, null, ['woocommerce_line_items_id' => 'line_item_id'], false);
+        } catch (PurchaseSellMismatch $e) {
+            // US-ESTOQUE-093: o pedido recusado fica para a próxima vez, com o motivo, e não para os outros.
+            DB::rollBack();
+            $this->add_to_skipped_orders($business_data['business'], $order->id);
+
+            return ['error_type' => 'order_insuficient_product_qty', 'order_number' => $order->number, 'msg' => $e->getMessage()];
+        }
 
         $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment'], $business_id, $user_id, false);
 
@@ -1392,13 +1413,20 @@ class WoocommerceUtil extends Util
         $status_before = $sell->status;
 
         DB::beginTransaction();
-        $transaction = $this->transactionUtil->updateSellTransaction($sell, $business_id, $input, $invoice_total, $user_id, false, false,
-            // UC-SEDIT-24: o pedido da loja virtual não traz entrega, atendente, observação nem comissão (as três últimas vêm
-            // fixas em branco); as da venda ficam. O total é o do pedido, então as colunas que entram nele seguem como sempre.
-            [...array_map('strval', array_keys(\Illuminate\Support\Arr::except($input, ['sale_note', 'additional_notes', 'commission_agent']))), ...\App\Services\Sells\CamposNaoEnviados::DE_VALOR]);
+        try {
+            $transaction = $this->transactionUtil->updateSellTransaction($sell, $business_id, $input, $invoice_total, $user_id, false, false,
+                // UC-SEDIT-24: o pedido da loja virtual não traz entrega, atendente, observação nem comissão (as três últimas vêm
+                // fixas em branco); as da venda ficam. O total é o do pedido, então as colunas que entram nele seguem como sempre.
+                [...array_map('strval', array_keys(\Illuminate\Support\Arr::except($input, ['sale_note', 'additional_notes', 'commission_agent']))), ...\App\Services\Sells\CamposNaoEnviados::DE_VALOR]);
 
-        //Update Sell lines
-        $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false, true);
+            //Update Sell lines
+            $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false, true);
+        } catch (PurchaseSellMismatch $e) {
+            // US-ESTOQUE-020: um pedido recusado não para a sincronização dos outros.
+            DB::rollBack();
+
+            return ['error_type' => 'order_insuficient_product_qty', 'order_number' => $order->number, 'msg' => $e->getMessage()];
+        }
 
         $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment'], null, null, false);
 
@@ -1515,11 +1543,15 @@ class WoocommerceUtil extends Util
      *
      * @param  int  $business_id
      * @param  string  $endpoint
+     * Falha da API lança WooCommerceError (lote 2.1 da auditoria 2026-12-22). Antes devolvia [] e
+     * "loja fora do ar" ficava igual a "loja sem nada", inclusive no meio da paginação.
+     *
      * @param  array  $params = []
-     * @param  bool  $lancar_erro  true: falha da API lança WooCommerceError em vez de devolver []
      * @return array
+     *
+     * @throws WooCommerceError
      */
-    public function getAllResponse($business_id, $endpoint, $params = [], $lancar_erro = false)
+    public function getAllResponse($business_id, $endpoint, $params = [])
     {
 
         //woocommerce api client object
@@ -1535,11 +1567,7 @@ class WoocommerceUtil extends Util
             try {
                 $list = $woocommerce->get($endpoint, $params);
             } catch (\Exception $e) {
-                if ($lancar_erro) {
-                    throw new WooCommerceError(__('woocommerce::lang.unable_to_connect'));
-                }
-
-                return [];
+                throw new WooCommerceError(__('woocommerce::lang.unable_to_connect'));
             }
             $all_list = array_merge($all_list, $list);
             $page++;

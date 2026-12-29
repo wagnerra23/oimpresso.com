@@ -24,4 +24,14 @@ interface CustoRealDaOs
 
     /** m² impresso informado ao concluir as etapas da OS (linhas `fim`), 3 casas, em texto. */
     public function m2Impresso(int $businessId, string $osTipo, int $osId): string;
+
+    /**
+     * Quantas OS por item ficaram prontas no período e quantas delas têm custo real maior que zero
+     * (US-FIN-111: a conferência de dados da DRE). Só conta, sem valor.
+     *
+     * @param  string  $de  início, incluído (`Y-m-d H:i:s`)
+     * @param  string  $ate  fim, não incluído
+     * @return array{com_custo: int, total: int}
+     */
+    public function prontasNoPeriodo(int $businessId, string $de, string $ate): array;
 }

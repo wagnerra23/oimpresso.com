@@ -56,6 +56,8 @@ class RepairServiceProvider extends ServiceProvider
     {
         $this->app->register(RouteServiceProvider::class);
         $this->registerCommands();
+        // O núcleo reserva e baixa as peças da OS sem conhecer o módulo (DependencyDirectionTest).
+        $this->app->bind(\App\Contracts\Assistencia\OrdemDeAssistencia::class, \Modules\Repair\Entities\JobSheet::class);
     }
 
     /**

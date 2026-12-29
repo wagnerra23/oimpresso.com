@@ -101,7 +101,8 @@ Procurar falha da liberação pelo sinal: `grep "producao.sinal" storage/logs/la
 ## 6. Integrações (quem chama quem)
 
 Pelo `register()` do provider, o Producao **oferece** contratos do núcleo: `CustoHoraDoPosto`,
-`ProgramacaoDaOs` e `CustoRealDaOs` (consumidos pela Comunicação Visual), `HorasDosPostos`
+`ProgramacaoDaOs` e `CustoRealDaOs` (consumidos pela Comunicação Visual; o segundo também conta
+as OS prontas com custo para a conferência de dados da DRE, US-FIN-111), `HorasDosPostos`
 (custeio RKW do Financeiro, que também grava `pcp_postos.custo_hora`), `ReservaDeInsumo` (tela
 Fluxos) e `RoteiroDoProduto` (consulta de produto). Ele **consome** `InsumosDaReceita`
 (Manufacturing) e `CalendarioDaEmpresa` (Essentials). Três acoplamentos sem contrato:

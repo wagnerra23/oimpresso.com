@@ -93,8 +93,10 @@ class AssetAllocationService
 
             // So ALOCACAO: o `edit()` ja recusava devolucao com 404; o `update()` aceitava
             // qualquer linha do business, inclusive uma devolucao.
+            // Emprestimo a contato (US-ASSET-013) nao se edita aqui: a tela gravaria um usuario por cima.
             $trans = AssetTransaction::where('business_id', $businessId)
                 ->where('transaction_type', 'allocate')
+                ->whereNull('receiver_contact_id')
                 ->findOrFail($id);
 
             // Lote 0.1 (auditoria 2026-11-05, A1): o `update($input)` gravava `asset_id` e
@@ -135,7 +137,8 @@ class AssetAllocationService
     public function remover(int $id, int $businessId): void
     {
         OtelHelper::spanBiz('assetmanagement.allocation.remover', function () use ($id, $businessId): void {
-            $trans = AssetTransaction::where('business_id', $businessId)->findOrFail($id);
+            // Emprestimo a contato so se encerra com a devolucao (US-ASSET-013): apagar levaria junto o historico.
+            $trans = AssetTransaction::where('business_id', $businessId)->whereNull('receiver_contact_id')->findOrFail($id);
             $trans->delete();
         }, ['business_id' => $businessId, 'allocation_id' => $id]);
     }
@@ -222,7 +225,8 @@ class AssetAllocationService
             return 0.0;
         }
 
-        return (float) $asset->quantity - $this->alocadoLiquido($assetId, $businessId);
+        // US-ASSET-013: o que esta no conserto COM quantidade tambem nao sai. Sem quantidade, nada muda.
+        return (float) $asset->quantity - $this->alocadoLiquido($assetId, $businessId) - EmprestimosDoPatrimonio::emConsertoDe($businessId, $assetId);
     }
 
     /**
@@ -235,6 +239,8 @@ class AssetAllocationService
      */
     private function garantirSaldo(int $assetId, int $businessId, float $pedido, float $credito = 0.0): void
     {
+        // Trava a linha do bem antes de ler o saldo: a mesma ordem do emprestimo a contato e da baixa.
+        Asset::where('business_id', $businessId)->whereKey($assetId)->lockForUpdate()->first(['id']);
         $disponivel = $this->saldoLivre($assetId, $businessId) + $credito;
 
         if ($pedido > $disponivel) {

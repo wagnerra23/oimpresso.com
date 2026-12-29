@@ -241,6 +241,8 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\FinanceiroHealthCommand::class,
                 // Conferência baixas × títulos × vendas × caixa (só leitura; o agendamento nasce desligado).
                 \Modules\Financeiro\Console\Commands\ConferirDinheiroCommand::class,
+                // US-FIN-109 — cada venda, compra e despesa chegou à DRE? (só leitura, sem agendamento).
+                \Modules\Financeiro\Console\Commands\ConferirDreCommand::class,
                 // US-FIN-099 — liga e desliga por empresa as funções novas.
                 \Modules\Financeiro\Console\Commands\RecursosDoFinanceiroCommand::class,
                 \Modules\Financeiro\Console\Commands\ConciliarSozinhoCommand::class,

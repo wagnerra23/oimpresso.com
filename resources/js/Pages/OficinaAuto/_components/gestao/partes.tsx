@@ -128,11 +128,37 @@ function PrecoSugerido() {
 const RESIDUOS = { oleo: 'Óleo usado', filtro: 'Filtros', estopa: 'Estopa', bateria: 'Bateria', pneu: 'Pneu', outro: 'Outro' } as const;
 const UNIDADES = { litro: 'litros', quilo: 'quilos', unidade: 'unidades' } as const;
 
+interface CascoComFornecedor {
+  item_id: number; os: number; descricao: string; fornecedor: string | null;
+  conosco_qtd: number; conosco: number; voltou_qtd: number; recusado_qtd: number; recebido: number; recusado: number; deve: number;
+}
+
+/** Função `casco_fornecedor`: o que ainda está na oficina, o que o fornecedor deve, o que pagou e o que não aceitou. */
+function CascosComOFornecedor({ c }: { c: Contexto }) {
+  const url = (l: CascoComFornecedor) => `ordens-servico/${l.os}/items/${l.item_id}/casco`;
+  return (
+    <Lista<CascoComFornecedor> titulo="Cascos com o fornecedor" url={`cascos?v=${c.vez}`} chaveDados="cascos" chave={(l) => l.item_id} vazio="Nenhum casco para devolver nem crédito para receber."
+      colunas={[{ titulo: 'Peça', valor: (l) => l.descricao }, { titulo: 'Fornecedor', valor: (l) => l.fornecedor ?? 'Não informado' }, { titulo: 'OS', valor: (l) => <LinkDaOs os={l.os} /> },
+        { titulo: 'Falta devolver', numero: true, valor: (l) => reais(l.conosco) }, { titulo: 'Fornecedor deve', numero: true, valor: (l) => reais(l.deve) },
+        { titulo: 'Já pagou', numero: true, valor: (l) => reais(l.recebido) }, { titulo: 'Recusou', numero: true, valor: (l) => reais(l.recusado) }]}
+      acoes={(l) => (
+        <Inline gap={2} wrap>
+          {l.conosco_qtd > 0 ? <Button size="sm" variant="outline" onClick={() => c.abrir({ titulo: 'O casco voltou para o fornecedor?', descricao: l.descricao, confirmar: 'Marcar como devolvido', url: url(l), campos: [{ nome: 'quantidade', rotulo: 'Quantos cascos', tipo: 'decimal', inicial: l.conosco_qtd }] })}>Devolvido</Button> : null}
+          {l.deve > 0 ? <Button size="sm" variant="outline" onClick={() => c.abrir({ titulo: 'O fornecedor pagou o casco', descricao: 'Só acompanha o que falta receber. O dinheiro ou o abatimento é lançado no Financeiro.', confirmar: 'Registrar crédito', url: `${url(l)}-credito`,
+            campos: [{ nome: 'valor', rotulo: 'Quanto pagou ou abateu', tipo: 'dinheiro', inicial: l.deve, obrigatorio: true }, { nome: 'como', rotulo: 'Como', tipo: 'texto', max: 190 }] })}>Crédito recebido</Button> : null}
+          {l.deve > 0 ? <Button size="sm" variant="ghost" onClick={() => c.abrir({ titulo: 'O fornecedor não aceitou o casco', descricao: 'O valor entra no custo desta OS.', confirmar: 'Registrar recusa', url: `${url(l)}-recusado`,
+            campos: [{ nome: 'quantidade', rotulo: 'Quantos cascos', tipo: 'decimal', inicial: l.voltou_qtd - l.recusado_qtd, obrigatorio: true }, { nome: 'motivo', rotulo: 'Por quê', tipo: 'texto', obrigatorio: true, max: 190 }] })}>Recusado</Button> : null}
+        </Inline>
+      )} />
+  );
+}
+
 export function Pecas({ c }: { c: Contexto }) {
   return (
     <>
       {c.on('pecas') ? <Encomendas c={c} /> : null}
-      {c.on('pecas') && c.veValores ? (
+      {c.on('pecas') && c.veValores && c.on('casco_fornecedor') ? <CascosComOFornecedor c={c} /> : null}
+      {c.on('pecas') && c.veValores && !c.on('casco_fornecedor') ? (
         <Lista<{ item_id: number; os: number; descricao: string; casco_valor: number | string; fornecedor: string | null }> titulo="Cascos por devolver" url={`cascos?v=${c.vez}`} chaveDados="cascos" chave={(l) => l.item_id} vazio="Nenhum casco pendente."
           colunas={[{ titulo: 'Peça', valor: (l) => l.descricao }, { titulo: 'Fornecedor', valor: (l) => l.fornecedor ?? 'Não informado' }, { titulo: 'OS', valor: (l) => <LinkDaOs os={l.os} /> }, { titulo: 'Valor', numero: true, valor: (l) => reais(l.casco_valor) }]}
           acoes={(l) => <Button size="sm" variant="outline" onClick={() => c.abrir({ titulo: 'O casco voltou para o fornecedor?', descricao: l.descricao, confirmar: 'Marcar como devolvido', url: `ordens-servico/${l.os}/items/${l.item_id}/casco` })}>Devolvido</Button>} />

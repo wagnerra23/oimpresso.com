@@ -37,6 +37,7 @@ tests/js/spreadsheet-index-estados.test.tsx
 tests/js/vestuario-remarcacao-valor.test.tsx
 # Comportamento React — Restaurante, preço do modificador na gaveta sem arredondar (UC-MODIF-06)
 tests/js/restaurante-modificador-preco.test.ts
+tests/js/restaurante-modificador-insumo.test.tsx
 # Comportamento React — Venda, Adiantamento já vem com o crédito do cliente
 tests/js/sells-adiantamento-sugerido.test.ts
 # Comportamento React — Vendas, prazo de recebimento por extenso na lista
@@ -305,3 +306,8 @@ tests/js/sells-papel-da-venda.test.tsx
 tests/js/seguranca-tabelas.test.tsx
 # Comportamento React — Connector, painel da API: exclusão recusada, trocar credencial, webhooks e documentação (UC-CONN-29, 31, 35 a 38, 51, 60)
 tests/js/connector-*.test.tsx
+# Etiqueta do preparo e relatório com período (UC-SUPRI-162 e 166)
+tests/js/etiqueta-do-preparo.test.tsx
+tests/js/suprimentos-periodo.test.tsx
+# Comportamento React — Balcão de peças na venda: similar, carro, casco e venda perdida (UC-SUPRI-100 a 106)
+tests/js/balcao-de-pecas.test.tsx

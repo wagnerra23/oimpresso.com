@@ -3,7 +3,7 @@ id: requisitos-kb-briefing
 module: KB
 status: parcial
 status_nota: "backend LIVE em prod (bridge 15-em-15min + schema + CRUD, biz=1); /kb/v2 serve kb_nodes reais desde 2026-07-17; classificação por categoria RESOLVIDA em 2026-07-29 (1628/1628 de biz=1 classificados; o classificador existia desde 07-17 mas nada o invocava, e 2 subcategorias nunca chegaram ao banco) e o bridge passou a classificar no fill (#5017); LEITOR do corpo ligado em 2026-07-29 (#5018) — o corpo NUNCA esteve em kb_nodes (body_blocks=NULL e assim deve continuar, ADR 0061): vem por JOIN de mcp_memory_documents.content_md em GET /kb/nodes/{slug}, endpoint que já existia e não tinha consumidor no .tsx; SEGUE aberto: /kb/graph é fachada (closure sem props, /kb/graph/data hardcoded vazio)"
-updated_at: "2026-12-28"
+updated_at: "2026-12-29"
 distilled_by: "reconciliação MEDIDA contra prod (CT 100 oimpresso-mcp, biz=1, 2026-07-29): §Bloqueador + §Estado real + status_nota reescritos com recibo de query. Corrige a afirmação 'auto_match tem ZERO leitores em PHP', que era falsa desde 2026-07-17 e permaneceu 12 dias — ela mandou uma sessão inteira na direção errada antes de ser medida. Fundido no mesmo dia com o #5018 (leitor do corpo), que corrigiu o outro item da mesma família: 'o bridge copia metadata, não body_blocks' descrevia o mecanismo certo mas soava como dívida do bridge — o gap era o consumidor no .tsx, não o backend. O resto do BRIEFING segue com a foto de 2026-07-17."
 owner: W
 related_adrs:
@@ -125,7 +125,7 @@ Já **seeded** no banco (não inventar, não revogar seeder). Contagens exatas n
 
 - `business_id` global scope em TODAS as tabelas `kb_*` — provado que governança (biz=1) não vaza pro cliente ([ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md)).
 - `kb_nodes` bridge canônico (`is_editable=false`) NUNCA versiona local — vem só do git ([ADR 0061](../../decisions/0061-conhecimento-canonico-git-mcp-zero-automem.md)).
-- IA/RAG roteia via `Modules/Jana/Ai/` ([ADR 0035](../../decisions/0035-stack-ai-canonica-wagner-2026-04-26.md)) — não criar provider novo.
+- IA/RAG roteia via `Modules/Jana/Ai/` ([ADR 0035](../../decisions/0035-stack-ai-canonica-wagner-2026-04-26.md)) — não criar provider novo. A busca também é a da Jana (`KbAnswerService::retrieve`, [W] 2026-12-29) — não recriar índice próprio do KB. Artigo escrito na própria empresa fica fora dessa busca.
 - Teste automatizado no tenant fictício 98; **nunca biz=4** (ROTA LIVRE prod) em teste, fixture ou smoke ([ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)).
 - `Index.v2.tsx` segue MWART 5 fases ([ADR 0104](../../decisions/0104-processo-mwart-canonico-unico-caminho.md)) + gate visual screenshot [W] antes do merge ([ADR 0114](../../decisions/0114-prototipo-ui-cowork-loop-formalizado.md)).
 

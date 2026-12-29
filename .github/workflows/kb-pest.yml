@@ -280,8 +280,6 @@ jobs:
             Modules/KB/Tests/Feature/Wave28SaturationTest.php \
             Modules/KB/Tests/Unit/KbActAsUserTenantTest.php \
             Modules/KB/Tests/Unit/KbArticleServiceUnitTest.php \
-            Modules/KB/Tests/Unit/KbBgeRerankerServiceProdTest.php \
-            Modules/KB/Tests/Unit/KbBgeRerankerServiceTest.php \
             Modules/KB/Tests/Unit/KbBridgeFromMcpJobTest.php \
             Modules/KB/Tests/Unit/KbDecisionTreeStepTest.php \
             Modules/KB/Tests/Unit/KbEdgeTest.php \

@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 51 |
+| US no SPEC | 54 |
 | CU no SDD | 0 |
 | Telas (.tsx) | 28 |
 | Telas com `casos.md` | 28 |
-| UC declarados | 288 |
-| UC com teste que os cita | 287 |
+| UC declarados | 297 |
+| UC com teste que os cita | 296 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -40,6 +40,9 @@ authority: generated
 | `US-ASSOC-043` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Relatório para a consulta, linha do tempo e meu histórico —  |
 | `US-ASSOC-050` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Colar a tabela de preços do parceiro de uma vez — **P1** |
 | `US-ASSOC-051` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Descontos agrupados por parceiro — **P2** |
+| `US-ASSOC-060` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Gestão da associação: quadro social, votação, contas, doaçõe |
+| `US-ASSOC-061` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Alimentos doados e cestas — **P1** |
+| `US-ASSOC-062` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Empréstimo de bens a associado — **P1** |
 
 ### Backlog — NÃO é lacuna
 
@@ -68,6 +71,7 @@ authority: generated
 | UC-ACAD-06 | Public/Cadastro | 🧪 aguarda veredito da lane |
 | UC-ACQ-01 | CadastroPeloLink | 🧪 aguarda veredito da lane |
 | UC-ACQ-02 | CadastroPeloLink | 🧪 aguarda veredito da lane |
+| UC-ACQ-03 | CadastroPeloLink | 🧪 aguarda veredito da lane |
 | UC-AMAPOS-01 | Public/MinhaAposentadoria | 🧪 aguarda veredito da lane |
 | UC-AMAPOS-02 | Public/MinhaAposentadoria | 🧪 aguarda veredito da lane |
 | UC-AMAPOS-03 | Public/MinhaAposentadoria | 🧪 aguarda veredito da lane |
@@ -146,6 +150,7 @@ authority: generated
 | UC-AMPROF-05 | Public/MeusProfissionais | 🧪 aguarda veredito da lane |
 | UC-AMPROF-06 | Public/MeusProfissionais | 🧪 aguarda veredito da lane |
 | UC-AMPROF-07 | Public/MeusProfissionais | 🧪 aguarda veredito da lane |
+| UC-ASSJOR-01 | Mensalidades | 🧪 aguarda veredito da lane |
 | UC-ASSOC-00 | Index | 🧪 aguarda veredito da lane |
 | UC-ASSOC-01 | Index | 🧪 aguarda veredito da lane |
 | UC-ASSOC-02 | Index | 🧪 aguarda veredito da lane |
@@ -167,6 +172,7 @@ authority: generated
 | UC-ASSOCA-08 | Atividades | 🧪 aguarda veredito da lane |
 | UC-ASSOCA-09 | Atividades | 🧪 aguarda veredito da lane |
 | UC-ASSOCA-10 | Atividades | 🧪 aguarda veredito da lane |
+| UC-ASSOCA-11 | Atividades | 🧪 aguarda veredito da lane |
 | UC-ASSOCD-00 | Documentos | 🧪 aguarda veredito da lane |
 | UC-ASSOCD-01 | Documentos | 🧪 aguarda veredito da lane |
 | UC-ASSOCD-02 | Documentos | 🧪 aguarda veredito da lane |
@@ -180,6 +186,7 @@ authority: generated
 | UC-ASSOCD-10 | Documentos | 🧪 aguarda veredito da lane |
 | UC-ASSOCD-11 | Documentos | 🧪 aguarda veredito da lane |
 | UC-ASSOCD-12 | Documentos | 🧪 aguarda veredito da lane |
+| UC-ASSOCD-13 | Documentos | 🧪 aguarda veredito da lane |
 | UC-ASSOCE-00 | Empresas | 🧪 aguarda veredito da lane |
 | UC-ASSOCE-01 | Empresas | 🧪 aguarda veredito da lane |
 | UC-ASSOCE-02 | Empresas | 🧪 aguarda veredito da lane |
@@ -242,8 +249,10 @@ authority: generated
 | UC-ASSOCM-07 | Mensalidades | 🧪 aguarda veredito da lane |
 | UC-ASSOCM-08 | Mensalidades | 🧪 aguarda veredito da lane |
 | UC-ASSOCM-09 | Mensalidades | 🧪 aguarda veredito da lane |
+| UC-ASSOCM-10 | Mensalidades | 🧪 aguarda veredito da lane |
 | UC-ASSOCP-01 | Processos | 🧪 aguarda veredito da lane |
 | UC-ASSOCP-02 | Processos | 🧪 aguarda veredito da lane |
+| UC-ASSOCP-03 | Processos | 🧪 aguarda veredito da lane |
 | UC-ASSOCR-00 | Relatorios | 🧪 aguarda veredito da lane |
 | UC-ASSOCR-01 | Relatorios | 🧪 aguarda veredito da lane |
 | UC-ASSOCR-02 | Relatorios | 🧪 aguarda veredito da lane |
@@ -252,6 +261,8 @@ authority: generated
 | UC-ASSOCR-05 | Relatorios | 🧪 aguarda veredito da lane |
 | UC-ASSOCR-20 | Relatorios | 🧪 aguarda veredito da lane |
 | UC-ASSOCR-21 | Relatorios | 🧪 aguarda veredito da lane |
+| UC-ASSOCV-06 | Mensalidades | 🧪 aguarda veredito da lane |
+| UC-ASSOCV-16 | Associadas | 🧪 aguarda veredito da lane |
 | UC-ASSOCX-00 | Dossie | 🧪 aguarda veredito da lane |
 | UC-ASSOCX-01 | Dossie | 🧪 aguarda veredito da lane |
 | UC-ASSOCX-02 | Dossie | 🧪 aguarda veredito da lane |
@@ -335,6 +346,7 @@ authority: generated
 | UC-PAINEL-09 | Painel | 🧪 aguarda veredito da lane |
 | UC-PAINEL-10 | Painel | 🧪 aguarda veredito da lane |
 | UC-PAINEL-11 | Painel | 🧪 aguarda veredito da lane |
+| UC-PAINEL-12 | Painel | 🧪 aguarda veredito da lane |
 | UC-PARAAS-01 | ParaOAssociado | 🧪 aguarda veredito da lane |
 | UC-PARAAS-02 | ParaOAssociado | 🧪 aguarda veredito da lane |
 | UC-PARAAS-03 | ParaOAssociado | 🧪 aguarda veredito da lane |
