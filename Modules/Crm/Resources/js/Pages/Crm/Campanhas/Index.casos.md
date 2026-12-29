@@ -155,3 +155,15 @@ A ficha do cliente marca que ele não quer receber, e a campanha o deixa de fora
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-CRMCAM-13 · a ficha do cliente marca que ele não quer receber, e a campanha o deixa de fora`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CRMCAM-14 · A campanha sai pela conta de e-mail da empresa · `must`
+
+**Dado** uma empresa com conta de e-mail própria configurada
+**Quando** envio uma campanha de e-mail
+**Então** ela sai por essa conta e com o remetente da empresa, como a proposta. Empresa sem conta própria, ou que escolheu a do sistema, segue pela do sistema.
+
+- **Teste:** `Modules/Crm/Tests/Feature/CrmCampanhasContratoTest.php` — `UC-CRMCAM-14`.
+
+Status: 🧪 — 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.

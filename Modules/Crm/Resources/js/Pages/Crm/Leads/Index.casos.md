@@ -264,3 +264,15 @@ Com a função ligada, o cadastro completo e o rápido de cliente, de qualquer t
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-CRMLD-23 · com "Não repetir contato" ligado, o cadastro de cliente de qualquer tela segue a mesma regra; desligado, nada muda [T0]`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CRMLD-24 · Lead sem celular é salvo · `must`
+
+**Dado** um lead só com e-mail
+**Quando** salvo o cadastro com o celular em branco, ou apago o celular na edição
+**Então** o lead é gravado com o celular vazio, em vez de "algo deu errado".
+
+- **Teste:** `Modules/Crm/Tests/Feature/CrmLeadsContratoTest.php` — `UC-CRMLD-24 · lead sem celular é salvo, e apagar o celular na edição também`.
+
+Status: 🧪 — 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.

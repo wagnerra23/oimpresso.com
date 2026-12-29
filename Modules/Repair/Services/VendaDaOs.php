@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Repair\Services;
 
 use App\Services\Sells\CancelamentoDaVenda;
+use App\Services\Sells\ReservaDaOsNaVenda;
 use App\Transaction;
 use App\Unit;
 use App\Utils\ProductUtil;
@@ -91,6 +92,8 @@ final class VendaDaOs
     public function criar(JobSheet $os): Transaction
     {
         return DB::transaction(function () use ($os): Transaction {
+            $reserva = app(ReservaDaOsNaVenda::class);
+            $reserva->travar((int) $os->business_id, $os->id); // a OS antes do saldo, como em concluir a execução
             $conta = $this->calcular($os);
             $dados = [
                 'business_id' => $os->business_id,
@@ -122,6 +125,7 @@ final class VendaDaOs
             if ($conta['pecas'] !== []) {
                 $this->gravarPecas($venda, $conta['pecas']);
             }
+            $reserva->encerrar($venda); // UC-JSP-12: o que a execução já baixou não sai duas vezes
 
             return $venda;
         });

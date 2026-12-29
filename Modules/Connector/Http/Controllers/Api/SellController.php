@@ -1365,6 +1365,9 @@ class SellController extends ApiController
 
             //Update Sell lines
             $deleted_lines = $sem_itens ? [] : $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false, true);
+            if ($sem_itens && $status_before !== 'final') {
+                app(\App\Services\Suprimentos\SeriesDaVenda::class)->acertar((int) $transaction->id); // UC-SEDIT-43: orçamento que vira venda sem falar dos itens
+            }
             if (! empty($input['payment']) && $transaction->is_suspend == 0) {
                 $change_return = $this->dummyPaymentLine;
                 $change_return['amount'] = $input['change_return'];

@@ -84,6 +84,7 @@ module: Marketplaces
 - [2026_10_27_000004_seed_mkt_nuvemshop.php](../../../Modules/Marketplaces/Database/Migrations/2026_10_27_000004_seed_mkt_nuvemshop.php)
 - [2026_12_22_000005_mkt_orders_comprador_longtext.php](../../../Modules/Marketplaces/Database/Migrations/2026_12_22_000005_mkt_orders_comprador_longtext.php)
 - [2026_12_22_200000_add_falha_to_mkt_orders.php](../../../Modules/Marketplaces/Database/Migrations/2026_12_22_200000_add_falha_to_mkt_orders.php)
+- [2026_12_22_200001_add_nfe_reservada_em_to_mkt_orders.php](../../../Modules/Marketplaces/Database/Migrations/2026_12_22_200001_add_nfe_reservada_em_to_mkt_orders.php)
 
 ## Seeders
 

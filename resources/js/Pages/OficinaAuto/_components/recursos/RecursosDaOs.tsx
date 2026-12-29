@@ -8,7 +8,7 @@ import { Button } from '@/Components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/Components/ui/dropdown-menu';
 import { cn } from '@/Lib/utils';
 import Secao from '../../ServiceOrders/_components/detalhe/Secao';
-import type { DetalheOs } from '../../ServiceOrders/_components/detalhe/tipos';
+import { itensFechados, type DetalheOs } from '../../ServiceOrders/_components/detalhe/tipos';
 import type { ServiceOrderItemDto } from '../../ServiceOrders/_components/ServiceOrderItemRow';
 import type { Acao } from './campos';
 import { acoesDaOs, acoesDoItem } from './acoesDaOs';
@@ -89,7 +89,7 @@ export function MenuDoItem({ osId, item, d, abrir }: { osId: number; item: Servi
 /** Botões da seção Peças e mão de obra. */
 export function AcoesDasPecas({ os, d, abrir }: Props) {
   const [buscando, setBuscando] = useState(false);
-  if (d.fechada) return null;
+  if (d.fechada || itensFechados(os)) return null; // a cancelada pela etapa ainda vem com a situação aberta
   const a = acoesDaOs(os, d);
   const pecas = d.recursos.includes('pecas') && (os.items ?? []).some((i) => i.tipo === 'peca' && i.product_id !== null);
   const abrirServicos = async () => {

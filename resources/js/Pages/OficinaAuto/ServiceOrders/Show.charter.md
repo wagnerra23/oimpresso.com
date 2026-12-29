@@ -59,7 +59,8 @@ Conferido em `Show.tsx`, `ServiceOrderRichSheet.tsx` e `ServiceOrderController@s
   desligado enquanto falta algo. Gerente libera com registro na trilha. Quem não atualiza a OS lê a
   conferência, sem botão. As demais ações da etapa ficam em `ServiceOrderFsmActionPanel`.
 - **Serviço**: o que o cliente relatou, peças e mão de obra (`PecasEServicos`: adicionar, editar,
-  excluir com confirmação, US-OFICINA-027) e como o veículo chegou (combustível, avarias, km).
+  excluir com confirmação, US-OFICINA-027; com a função `pecas`, quanto de cada peça está separado,
+  UC-OSH-45..51) e como o veículo chegou (combustível, avarias, km).
 - **Vistoria e fotos**: `DviInlineEditor` com semáforo e "Levar ao orçamento" uma vez por item
   (US-OFICINA-035/040), e fotos do laudo (`LaudoPhotoSection`).
 - **Aprovação e cobrança** (`AbaAprovacao`): pedido e resposta do cliente (`ApprovalGateCard`,

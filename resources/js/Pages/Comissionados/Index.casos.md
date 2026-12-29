@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o percentual define quanto o vendedor recebe; valor gravado errado ou comissionado de outro negócio na tela é incidente.
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Comissionados
