@@ -1919,7 +1919,7 @@ A Venda V3 já tinha medida por linha, orçamento e OS, mas o preço da linha er
 
 **Implementado em:** `app/Services/Sells/PlanoDeParcelasDaVenda.php` · `database/migrations/2026_12_21_100000_create_sell_parcelas_table.php` · `Modules/Financeiro/Services/TituloAutoService.php` (`aplicarPlanoDeParcelas`, `cancelarSeExistir`) · `app/Events/PlanoDeParcelasGravado.php` · `Modules/Financeiro/Listeners/SincronizarTitulosDoPlanoDeParcelas.php` · `app/Http/Controllers/SellPosController.php` (ramo `origem_tela` do `store`) · `app/Http/Controllers/SellsV3Controller.php` (`contasDoFinanceiro`) · `resources/js/Pages/Sells/_components/v3/gravacao-dominio.ts` (`montarPlanoDeParcelas`) · `resources/js/Pages/Sells/_components/v3/ParcelasDrawer.tsx`
 
-**Testado em:** `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` (UC-V436, lane `sells-pest.yml`, MySQL, tenant 98) · `tests/js/sells-v3-plano-parcelas.test.ts` (UC-V436).
+**Testado em:** `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` · `tests/Feature/Sells/SellsRecebeNaContaDaParcelaContratoTest.php` (UC-V436, lane `sells-pest.yml`, MySQL, tenant 98) · `tests/js/sells-v3-plano-parcelas.test.ts` (UC-V436).
 
 > owner: wagner · priority: p1 · estimate: 1d · type: story
 > blocked_by: —
@@ -1932,6 +1932,7 @@ A Venda V3 já tinha medida por linha, orçamento e OS, mas o preço da linha er
 - [x] Parcela A RECEBER vira título a receber com valor, vencimento, forma e conta; a recebida vai como pagamento da venda.
 - [x] Servidor confere em centavos: pago + plano = total, senão a venda volta com o motivo (REGRA MESTRE de valor).
 - [x] Pagamento que chega depois da venda abate as parcelas na ordem (não desfaz o plano); parcela com baixa no Financeiro fica fixa; estorno devolve o plano.
+- [x] O recebimento pela gaveta da venda entra na conta combinada na parcela; sem conta combinada, na primeira da empresa.
 - [x] Total da venda editado depois volta ao título único (total − parcelas com baixa); parcelas sem baixa são canceladas.
 - [x] Cancelar a venda cancela as parcelas.
 - [x] Tier 0: conta só da própria empresa (ADR 0093).
@@ -1940,3 +1941,27 @@ A Venda V3 já tinha medida por linha, orçamento e OS, mas o preço da linha er
 - [ ] Parcela recebida em PIX ou Boleto (o core ainda não grava esses meios pela V3).
 
 - Charter: [`CreateV3.charter.md`](../../../resources/js/Pages/Sells/CreateV3.charter.md) · RUNBOOK: [RUNBOOK-create-v3.md](RUNBOOK-create-v3.md) · casos: [`CreateV3.casos.md`](../../../resources/js/Pages/Sells/CreateV3.casos.md)
+
+### US-SELL-088 · A venda mostra a peça reservada e avisa; a empresa escolhe se recusa
+
+**Implementado em:** `app/Services/Estoque/PecaReservada.php` · `app/Http/Controllers/Sells/PecasReservadasController.php` · `app/Services/Loja/SeparacaoDaLoja.php` (`guardadas`, `conferirGuardadas`) · `app/Http/Controllers/SellPosController.php` · `resources/js/Components/shared/AvisoPecaReservada.tsx` · `resources/js/Components/shared/usePecasReservadas.ts` · `resources/js/Pages/Configuracoes/Empresa/Index.tsx`
+
+**Testado em:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php` (UC-SRES-01..10) · `tests/js/peca-reservada.test.tsx` (UC-SRES-11) · `tests/js/sells-v3-consulta-produto.test.tsx` (UC-V451) · `tests/Feature/Configuracoes/EmpresaContratoTest.php` (UC-EMP-29)
+
+> owner: wagner · priority: p1 · estimate: 4h · status: done · type: story · origin: pedido-w-2026-12-28
+> blocked_by: —
+
+**Origem:** pedido do [W] em 2026-12-28: "mostrar e avisar no PDV, sem bloquear. Isso deve ser configurado o default deve deixar passar".
+
+**Problema:** a reserva não sai do saldo. Com 10 no estoque e 3 reservadas para uma OS, o balcão via 10 e vendia a peça de outro cliente sem saber.
+
+**Aceite:** (UC-SRES-01..11 em `resources/js/Pages/Sells/Create.casos.md`, UC-V451 e UC-EMP-29)
+- A peça com reserva de outra venda ou OS, na filial da venda, mostra o disponível e o reservado; acima do disponível, avisa. Sem reserva, a tela não muda.
+- `pos_settings.bloquear_peca_reservada`: sem a chave, deixa vender. Com ela, o servidor recusa na venda nova, na edição e no orçamento que vira venda, dentro da transação.
+- A reserva da própria venda ou da OS que está sendo faturada não conta.
+- Só reservas ativas; pedido e transferência ficam fora. "Vender sem estoque" não muda.
+- Tier 0: reserva de outra empresa ou filial não aparece (ADR 0093).
+
+**Conta (duas formas):** saldo 10, reservadas 3, disponível 7. Vender 8 no padrão deixa saldo 2 e lotes 2; com o bloqueio, saldo 10 e lotes 10; vender 7 deixa 3 e 3.
+
+**Fora:** venda do app, API do Connector e loja virtual; aviso na tela `Sells/Edit`; aviso do componente de kit (o servidor confere). Empresa com `peca_de_outra_loja` ou `pedido_do_site_na_loja` segue recusando sempre (UC-VLOJ-532).

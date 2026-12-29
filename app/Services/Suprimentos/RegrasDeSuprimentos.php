@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Suprimentos;
 
 use App\Business;
+use App\Services\Estoque\ReservaDoInsumoDaOrdem;
 use InvalidArgumentException;
 
 /**
@@ -42,6 +43,7 @@ final class RegrasDeSuprimentos
         'contagem_aprovada_por_outro' => 'Quem abriu a contagem não pode aprovar o ajuste dela.',
         'vence_primeiro_sai_primeiro' => 'Venda, perda e produção usam primeiro o lote que vence antes.',
         'periodo_fechado_ate' => 'O que mexe no estoque com data até a do valor (AAAAMMDD) não é lançado, mudado nem excluído: compra, venda, devolução, ajuste, transferência, estoque inicial e ordem.',
+        'fechar_o_mes' => 'A própria empresa fecha o mês do estoque na tela, vendo antes o que está pendente, e reabre com motivo. Desligar solta o que ela fechou; a data da plataforma continua valendo.',
         'encerrar_pedido' => 'O pedido de compra pode ser encerrado com saldo que o fornecedor não vai entregar.',
         'andamento_da_ordem' => 'Na ordem em rascunho dá para terminar uma parte e trocar um insumo por outro.',
         'reabrir_ordem_finalizada' => 'A ordem de fabricação finalizada pode ser reaberta: o produto sai e os insumos voltam.',
@@ -53,12 +55,16 @@ final class RegrasDeSuprimentos
         'trilha_de_compras' => 'Trilha de quem pediu, aprovou, recebeu, mudou e excluiu cada compra, que ninguém apaga.',
         'despesa_no_custo_da_compra' => 'Frete, taxa ou imposto cobrado à parte entra no custo dos itens da compra já recebida.',
         'enderecos_do_estoque' => 'Endereço de prateleira com saldo, sugestão de onde guardar, e o que está bloqueado ou em inspeção não é vendido.',
+        'local_que_nao_vende' => 'Um local pode ser marcado como "não vende" (depósito de defeito): o que está nele segue no estoque e no valor, mas não é vendido, comprado pelo mínimo nem sugerido para as lojas.',
         'separacao_em_lote' => 'Separação de várias vendas numa lista só, conferida pelo código de barras.',
         'contagem_ciclica' => 'Contagem cíclica pela curva ABC, com o índice de acerto do estoque.',
         'pedido_entre_filiais' => 'Uma filial pede mercadoria para outra, que atende gerando a transferência.',
         'conferir_transferencia' => 'Receber a transferência contando, com a falta tratada como perda ou devolvida à origem.',
         'compra_para_filiais' => 'Dividir entre as filiais o que uma delas comprou para todas.',
         'numero_de_serie' => 'Número de série por peça, da compra à venda, com a garantia.',
+        'serie_na_ordem' => 'Na assistência, a peça com número fica guardada na OS que a usa, vendida com a venda dela e recusada em outra (depende do número de série ligado).',
+        'desmontar_aparelho' => 'Aparelho da empresa desmontado para tirar peças: ele sai do estoque e as peças entram com o custo dele, depois que outra pessoa aprova (número 1 = quem pede também pode aprovar).',
+        'peca_com_tecnico' => 'Peças entregues ao técnico externo com prazo: o que aplicou, devolveu e o que falta explicar. O que está com ele não é vendido.',
         'mercadoria_de_terceiros' => 'Controle do material de cliente ou fornecedor que está com a empresa, fora do saldo próprio.',
         'plano_de_compra_e_producao' => 'Plano do que comprar e fabricar em todos os níveis da receita, com requisição e ordem em rascunho num toque.',
         'reposicao_entre_filiais' => 'Sugestão de transferir o que sobra numa filial antes de comprar para a outra.',
@@ -73,11 +79,27 @@ final class RegrasDeSuprimentos
         'inspecao_na_fabricacao' => 'Produto com ficha de inspeção só finaliza a ordem depois de aprovado.',
         'fabricacao_em_terceiro' => 'Remessa e retorno do que é feito fora, com o serviço no custo; a ordem só finaliza quando tudo volta.',
         'sobra_da_fabricacao' => 'Retalho e subproduto entram no estoque com valor, que sai do custo do produto principal.',
+        'reservar_insumo_da_ordem' => 'A ordem de fabricação em rascunho guarda o insumo dela: outra ordem ou venda só enxerga o que está livre, e a falta aparece para o comprador.',
+        'medida_da_sobra' => 'A sobra guarda medida e corrida do aço, copiada do material usado, e aparece como sugestão na próxima ordem (depende da sobra da fabricação ligada).',
+        'perda_no_terceiro' => 'Mostra as peças e o material que estão com cada terceiro; a peça perdida lá sai da quantidade da ordem e pode ser cobrada (depende da fabricação em terceiro ligada).',
+        'papel_em_kg' => 'O papel comprado em kg entra no estoque em folhas, pelo formato e pela gramatura de cada um, com o custo da folha fechando com o valor pago (número = diferença aceita na balança, em %; vazio = 4).',
+        'acerto_e_tiragem' => 'A ordem de fabricação separa a perda do acerto da máquina (malas) da perda da tiragem, com o previsto e o usado de cada uma. As duas entram no consumo e no custo da ordem.',
+        'insumo_equivalente' => 'Quando falta insumo para a ordem, mostra os equivalentes com saldo. A pessoa escolhe e a reserva passa para o escolhido; nada é trocado sozinho (depende da reserva do insumo da ordem ligada).',
         'desmontar_produto' => 'Desmontar o produto pronto e devolver os insumos ao estoque.',
         'aproveitamento_da_maquina' => 'Índice de aproveitamento (OEE) por máquina, com os motivos de parada.',
         'acerto_da_devolucao' => 'A devolução ao fornecedor pergunta de onde sai cada item e o que fazer com o valor. Abater já desconta do que falta pagar da compra, e o que sobra se paga no Financeiro; as outras opções são receber ou deixar de crédito.',
         'hora_certa_nas_listas' => 'Nas listas e fichas de compra, pedido, requisição, devolução, ajuste, transferência e ordem, a hora é a do lançamento. Sem a regra, aparece 3 horas adiantada, como sempre apareceu.',
         'custo_pelo_lote_consumido' => 'O custo do produto pronto usa o que foi pago nos lotes consumidos, não o custo do cadastro.',
+        'validade_do_preparo' => 'A ordem finalizada sem validade digitada calcula a data pelo prazo do cadastro do produto, a partir da hora do preparo, usa o número da ordem como lote quando ele fica vazio, e imprime a etiqueta.',
+        'consumo_da_receita' => 'Relatório por período do que saiu de cada insumo entre duas contagens contra o que as fichas e as ordens pediam, com a perda lançada e o que falta explicar.',
+        'similares_na_venda' => 'Peças que servem uma no lugar da outra. Quando falta saldo, a venda oferece as similares que têm, e quem vende decide.',
+        'peca_pelo_carro' => 'Achar a peça pelo carro (marca, modelo, motor e ano), na venda e na ordem de serviço.',
+        'casco_na_venda' => 'Cobrar o casco junto da venda e devolver quando o cliente traz a peça velha. Fica fora do faturamento.',
+        'venda_perdida' => 'Anotar o que o cliente pediu e não havia, ver o que se perdeu e usar isso na sugestão de compra.',
+        'espera_do_tamanho' => 'Lista de quem espera um tamanho em falta: quando a peça chega, mostra quem avisar, na ordem em que pediram (número = dias que a pessoa avisada tem antes de passar para a próxima; sem número, 3).',
+        'prazo_minimo_do_cliente' => 'Cada cliente pode ter um prazo mínimo de validade: a venda usa só lote dentro do prazo dele e, se não bastar, diz quanto falta.',
+        'so_caixa_fechada' => 'O produto marcado só é vendido em caixa fechada; a venda quebrada precisa da liberação da gerente.',
+        'pedido_a_entregar' => 'Lista do que cada pedido de venda ainda tem para sair, com o que está livre na loja, e o botão que abre a Nova venda com o que dá para entregar agora. A venda não leva mais do que falta no pedido.',
     ];
 
     public function ligada(int $businessId, string $regra): bool
@@ -117,6 +139,9 @@ final class RegrasDeSuprimentos
         $config[self::GRUPO] = $regras;
         $business->common_settings = $config;
         $business->save();
+        if ($regra === ReservaDoInsumoDaOrdem::REGRA && ($valor === null || $valor === false)) {
+            app(ReservaDoInsumoDaOrdem::class)->soltarTodas($businessId); // sem a regra ninguém mais soltaria o que ficou guardado
+        }
     }
 
     private function conhecida(string $regra): void

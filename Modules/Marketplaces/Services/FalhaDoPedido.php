@@ -10,7 +10,7 @@ use Modules\Marketplaces\Entities\PedidoMarketplace;
 
 /**
  * Grava no pedido (`mkt_orders.falha_etapa/falha_motivo/falha_em`) a falha definitiva de uma etapa
- * — virar venda ou emitir a NF-e — para a tela mostrar, e deixa um log estruturado com a empresa.
+ * — virar venda, emitir a NF-e ou desfazer a venda do pedido cancelado — para a tela mostrar, e deixa um log estruturado com a empresa.
  * O motivo nunca leva dado pessoal: quem chama passa texto do próprio módulo ou o nome da exceção.
  * A empresa vem sempre de quem chama (job com `business_id` no construtor) e entra na consulta.
  */
@@ -19,6 +19,8 @@ class FalhaDoPedido
     public const ETAPA_VENDA = 'venda';
 
     public const ETAPA_NFE = 'nfe';
+
+    public const ETAPA_CANCELAMENTO = 'cancelamento';
 
     public function registrar(int $businessId, int $pedidoId, string $etapa, string $motivo): void
     {

@@ -315,3 +315,18 @@ it('S-03 · pedido do portal com local ou produto de outro negócio não é grav
     $this->assertCount(0, pedcPedidosDoPortal($biz, $user->id), 'o portal gravou pedido com local ou produto de outro negócio');
     $this->assertCount(0, pedcPedidosDoPortal($outro->id, $user->id), 'o portal gravou pedido no outro negócio');
 });
+
+it('S-11 · quem não vê pedidos não recebe a lista de clientes nem de locais nos filtros', function () {
+    $opcoes = function (array $permissoes) {
+        $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+
+        return $this->actingAs($this->usuarioComPermissoes($permissoes, $this->business))->get('/crm/order-request', [
+            'X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao,
+            'X-Inertia-Partial-Data' => 'opcoes', 'X-Inertia-Partial-Component' => 'Crm/Pedidos/Index',
+        ])->assertOk()->json('props.opcoes');
+    };
+
+    $sem = $opcoes(['access_all_locations']);
+    expect($sem['clientes'])->toBe([])->and($sem['locais'])->toBe([]);
+    expect($opcoes(['so.view_all', 'access_all_locations'])['locais'])->not->toBe([]);
+});

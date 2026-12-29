@@ -152,6 +152,7 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-whatsapp-junit.xml \
+            Modules/Whatsapp/Tests/Feature/AclPorCanalAbrirMidiaContratoTest.php \
             Modules/Whatsapp/Tests/Feature/AppAtendimentoApiContratoTest.php \
             Modules/Whatsapp/Tests/Feature/AssistenteVirtualContratoTest.php \
             Modules/Whatsapp/Tests/Feature/AvisoVendaWhatsappApiContratoTest.php \
@@ -178,6 +179,8 @@ jobs:
             Modules/Whatsapp/Tests/Feature/MessageHasArquivosTraitTest.php \
             Modules/Whatsapp/Tests/Feature/MidiaPrivadaContratoTest.php \
             Modules/Whatsapp/Tests/Feature/NotificadorClienteWhatsappContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/PerfilClienteAclCanalContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/PermissaoAtribuirEMetricasContratoTest.php \
             Modules/Whatsapp/Tests/Feature/PropagateTraceparentTest.php \
             Modules/Whatsapp/Tests/Feature/RecebimentoOmnicanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/RegisterWhatsappPermissionsCommandTest.php \

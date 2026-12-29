@@ -1,7 +1,7 @@
 ---
 name: migration-status
 mission: "Substituir exploração manual de status migração Firebird→MySQL/Blade→Inertia por inventário governado com volumes reais, dependências e % efetividade composta."
-description: ATIVAR quando user pedir "status migração", "% migrado {módulo}", "tabelas Firebird", "status da migração por tabelas", "dependências da migração", "/migration-status {módulo}", "como está a migração de X", "compare Firebird com migrado". Roda em 4 dimensões cruzadas (Firebird origem volume real + schema MySQL cobertura + Blade→Inertia UI grades + sync runtime ativo) e devolve tabela com % efetividade composta + grafo de dependências (US blocked_by + ADRs feature-wish + cliente piloto sinal) + caveats explícitos sobre estimativas vs medições reais. NÃO inventa números — quando volume cliente-dependente, marca "TODO probe SQL prod" via skill `officeimpresso-financial-snapshot`. Substitui ~6 turnos exploratórios MCP+filesystem+grep ad-hoc por 1 chamada governada.
+description: "ATIVAR quando user pedir 'status migração', '% migrado {módulo}', 'tabelas Firebird', 'status da migração por tabelas', 'dependências da migração', '/migration-status {módulo}', 'como está a migração de X', 'compare Firebird com migrado'."
 type: process-skill
 status: active
 version: 1.0.0
@@ -300,3 +300,9 @@ Cita explicitamente quem bloqueia o quê + por que (US, ADR feature-wish, sinal 
 - ADR 0143 FSM Pipeline LIVE prod biz=1
 - ADR 0147 Cascade Review §10.4 (legacy-delphi/ docs canon)
 - ADR 0171 OficinaAuto piloto Martinho faseada
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando user pedir "status migração", "% migrado {módulo}", "tabelas Firebird", "status da migração por tabelas", "dependências da migração", "/migration-status {módulo}", "como está a migração de X", "compare Firebird com migrado". Roda em 4 dimensões cruzadas (Firebird origem volume real + schema MySQL cobertura + Blade→Inertia UI grades + sync runtime ativo) e devolve tabela com % efetividade composta + grafo de dependências (US blocked_by + ADRs feature-wish + cliente piloto sinal) + caveats explícitos sobre estimativas vs medições reais. NÃO inventa números — quando volume cliente-dependente, marca "TODO probe SQL prod" via skill `officeimpresso-financial-snapshot`. Substitui ~6 turnos exploratórios MCP+filesystem+grep ad-hoc por 1 chamada governada.

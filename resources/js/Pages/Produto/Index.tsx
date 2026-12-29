@@ -872,7 +872,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
             <AlertDialogFooter>
               <AlertDialogCancel>Cancelar</AlertDialogCancel>
               <AlertDialogAction
-                className={confirmar.perigo ? 'bg-destructive text-white hover:bg-destructive/90' : undefined}
+                variant={confirmar.perigo ? 'destructive' : 'default'}
                 onClick={() => {
                   const c = confirmar;
                   setConfirmar(null);

@@ -1,6 +1,7 @@
 // Controles de suprimentos (US-ESTOQUE-012): a tela desenha o que o servidor manda. O servidor é
 // tests/Feature/Estoque/Controles*Test.php. Cobre UC-SUPRI-50.
 // @covers-us US-ESTOQUE-012
+// @covers-us US-ESTOQUE-090
 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -64,4 +65,32 @@ it('UC-SUPRI-50 · 21,375 digitado chega como 21.375, e a recusa fica na janela'
   expect(await screen.findByText('Só há 10.')).toBeTruthy();
   expect(enviados[0]!.corpo).toEqual({ quantidade: 21.375 });
   expect(screen.getByRole('dialog')).toBeTruthy();
+});
+
+it('UC-SUPRI-256 · escolhe o cliente pelo nome e manda só o número dele', async () => {
+  render(<Painel {...base} campos={[{ chave: 'cliente', rotulo: 'Cliente', tipo: 'cliente' }]} />);
+  const gravar = fetch;
+  const buscas: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.body) return gravar(url, init);
+    buscas.push(url);
+    return { ok: true, status: 200, json: async () => [{ id: 31, text: 'Ana Fictícia', mobile: '48900000000' }] };
+  }));
+  fireEvent.click(screen.getByRole('button', { name: 'Nova' }));
+  fireEvent.change(screen.getByLabelText(/Cliente/), { target: { value: 'ana' } });
+  fireEvent.click(await screen.findByRole('button', { name: 'Ana Fictícia' }));
+  expect(screen.getByRole('button', { name: 'Trocar Ana Fictícia' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Gravar' }));
+  await waitFor(() => expect(enviados[0]?.corpo).toEqual({ cliente: 31 }));
+  expect(buscas).toEqual(['/contacts/customers?q=ana']);
+});
+
+it('UC-SUPRI-256 · a conversa é um link para a pessoa enviar; sem peça chegada, não há link', () => {
+  const colunas: PainelPageProps['colunas'] = [{ chave: 'ordem', rotulo: 'Cliente', tipo: 'texto' }, { chave: 'conversa', rotulo: 'Conversa', tipo: 'conversa' }];
+  const linha = (id: string, conversa: unknown) => ({ id, celulas: { ordem: `C${id}`, conversa }, acoes: [], valores: {} });
+  render(<Painel {...base} colunas={colunas} linhas={[linha('1', ['48900000000', 'Oi, Ana!']), linha('2', null)]} />);
+  const links = within(screen.getByRole('table')).getAllByRole('link', { name: 'Abrir conversa' });
+  expect(links).toHaveLength(1);
+  expect(links[0]!.getAttribute('href')).toBe('https://wa.me/5548900000000?text=Oi%2C%20Ana!');
+  expect(enviados).toEqual([]);
 });

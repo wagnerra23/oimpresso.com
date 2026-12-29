@@ -591,7 +591,9 @@ class AdminSidebarMenu
             }
 
             //stock adjustment dropdown
-            if (in_array('stock_adjustment', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('view_own_purchase'))) {
+            if (in_array('stock_adjustment', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('view_own_purchase')
+                // US-ESTOQUE-080: quem só fecha o mês também precisa achar a tela.
+                || (auth()->user()->canAny(['estoque.fechar_mes', 'estoque.reabrir_mes']) && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) session('user.business_id'), 'fechar_o_mes')))) {
                 $menu->dropdown(
                     __('stock_adjustment.stock_adjustment'),
                     function ($sub) {

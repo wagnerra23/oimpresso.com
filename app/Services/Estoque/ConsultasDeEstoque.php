@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Estoque;
 
+use App\Services\Suprimentos\MercadoriaPresa;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\DB;
  *
  *   saldo numa data = saldo de hoje − o que se moveu depois dela; o valor usa o custo da última entrada até o dia
  *   saldo previsto  = saldo + a chegar (compras não recebidas e o que falta dos pedidos) − prometido (reservas ativas)
+ *                    − o que está em endereço bloqueado, na empresa que ligou os endereços (a mesma conta do plano)
  *   cobertura       = saldo ÷ média diária do que saiu nos últimos 90 dias
  * Tier 0 (ADR 0093): a empresa é sempre explícita; a filial vem do que o usuário pode ver.
  */
@@ -28,7 +30,7 @@ final class ConsultasDeEstoque
     /** O custo médio dos lotes que restam (k); sem lote, o da última entrada (c); sem entrada, o do cadastro. */
     private const CUSTO = 'COALESCE(k.valor / NULLIF(k.qtd, 0), c.custo, v.dpp_inc_tax, 0)';
 
-    public function __construct(private readonly MovimentosDoEstoque $movimentos, private readonly CompromissosDoEstoque $compromissos) {}
+    public function __construct(private readonly MovimentosDoEstoque $movimentos, private readonly CompromissosDoEstoque $compromissos, private readonly MercadoriaPresa $presa) {}
 
     /**
      * @param  list<int>|null  $filiais
@@ -58,10 +60,12 @@ final class ConsultasDeEstoque
     public function situacao(int $businessId, ?array $filiais, string $busca = ''): Collection
     {
         $hoje = Carbon::today();
+        $fora = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId);
         $desde = $hoje->copy()->subDays(self::JANELA)->toDateString();
         $giro = $this->movimentos->consulta($businessId, $filiais)->groupBy('variation_id', 'location_id')->selectRaw(
             "variation_id, location_id, SUM(IF(tipo IN ('sell','production_sell','sell_return') AND dia > ?, -qtd, 0)) as saiu,
              MAX(IF(tipo IN ('sell','production_sell'), dia, NULL)) as ultima_saida, MIN(IF(qtd > 0, dia, NULL)) as primeira_entrada", [$desde]);
+        $bloqueadas = $this->presa->bloqueadas($businessId);
         $porLocal = fn (string $a) => fn ($j) => $j->on("$a.variation_id", '=', 's.variation_id')->on("$a.location_id", '=', 's.location_id');
 
         return $this->base($businessId, $filiais, $busca)
@@ -73,7 +77,11 @@ final class ConsultasDeEstoque
                 CAST(s.saldo + COALESCE(a.qtd, 0) - COALESCE(r.qtd, 0) AS DECIMAL(22,4)) as previsto, COALESCE(g.saiu, 0) as saiu, g.ultima_saida, g.primeira_entrada,
                 '.self::CUSTO.' as custo, ROUND(GREATEST(s.saldo, 0) * '.self::CUSTO.', 2) as valor')
             ->orderBy('produto')->orderBy('s.location_id')->get()
-            ->map(function (\stdClass $l) use ($hoje, $desde): \stdClass {
+            ->map(function (\stdClass $l) use ($hoje, $desde, $bloqueadas): \stdClass {
+                $l->bloqueado = $bloqueadas[$l->variation_id][$l->location_id] ?? 0.0;
+                if ($l->bloqueado > 0) {
+                    $l->previsto = round((float) $l->previsto - $l->bloqueado, 4);
+                }
                 $l->cobertura = $l->saldo > 0 && $l->saiu > 0 ? (int) floor((float) $l->saldo / ((float) $l->saiu / self::JANELA)) : null;
                 $ultima = $l->ultima_saida ?? $l->primeira_entrada;
                 $l->dias_parado = $ultima === null ? null : (int) Carbon::parse($ultima)->diffInDays($hoje);
@@ -86,6 +94,10 @@ final class ConsultasDeEstoque
                 };
 
                 return $l;
+            })
+            // US-ESTOQUE-020: o local que não vende conta no valor, mas não está parado, em excesso nem faltando.
+            ->each(function (\stdClass $l) use ($fora): void {
+                $l->situacao = in_array((int) $l->location_id, $fora, true) ? 'normal' : $l->situacao;
             });
     }
 

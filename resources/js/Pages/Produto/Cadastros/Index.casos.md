@@ -75,7 +75,8 @@ Origem: UC-CAD-03 + UC-CAD-05 (a contagem é a mesma que vira o link pro índice
 **Dado** que 1 produto usa a unidade "m²"
 **Quando** abro a tela e depois tento excluir "m²"
 **Então** a linha traz `em_uso = 1` (a confirmação diz quantos usam e não oferece Excluir) e o
-servidor recusa a exclusão — a unidade continua lá.
+servidor recusa a exclusão — a unidade continua lá. A unidade usada só na composição de adicional ou de kit
+também é recusada, com o nome de quem usa (UC-MODIF-14 em `Restaurante/Modificadores/Index.casos.md`).
 
 Status: 🧪
 

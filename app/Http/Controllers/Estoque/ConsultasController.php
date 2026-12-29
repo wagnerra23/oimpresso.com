@@ -100,7 +100,7 @@ class ConsultasController extends Controller
             'total' => $linhas->count(), 'valor' => $verCusto ? round((float) $linhas->sum('valor'), 2) : null,
             'linhas' => $linhas->take(self::NA_TELA)->map(function (\stdClass $l) use ($verCusto): array {
                 $l = (array) $l;
-                foreach (['saldo', 'esperado', 'prometido', 'a_chegar', 'previsto', 'saiu', 'custo', 'valor'] as $numero) {
+                foreach (['saldo', 'esperado', 'prometido', 'a_chegar', 'bloqueado', 'previsto', 'saiu', 'custo', 'valor'] as $numero) {
                     if (array_key_exists($numero, $l)) {
                         $l[$numero] = ! $verCusto && in_array($numero, ['custo', 'valor'], true) ? null : (float) $l[$numero];
                     }

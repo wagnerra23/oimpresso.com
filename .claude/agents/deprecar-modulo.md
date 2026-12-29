@@ -1,6 +1,6 @@
 ---
 name: deprecar-modulo
-description: Use quando Wagner decidir deprecar/aposentar um módulo Laravel modular do oimpresso (ex SRS, Officeimpresso legacy, Cms antigo, qualquer Modules/<X> em estado zumbi). Especialista INTROSPECTIVO de planejamento de deprecação — (1) inventaria 100% do módulo (Controllers/Services/Entities/Migrations/Routes/Tests/ADRs/skills/hooks que referenciam), (2) mapeia cada feature → módulo receptor canônico (via cross-ref dos SCOPE.md de TODOS módulos), (3) decide pra cada tabela DB plano de PRESERVE/MIGRATE/ARCHIVE/DROP respeitando FK + append-only + LGPD retention + multi-tenant Tier 0, (4) lista risk register Tier 0, (5) entrega roadmap 6 etapas com gates Wagner. Devolve `memory/requisitos/<X>/DEPRECATION-PLAN.md` canônico. NÃO executa código, NÃO commita, NÃO cria task no MCP, NÃO mexe em SCOPE.md/BRIEFING.md — só planeja.\n\nNÃO usar pra: criar módulo novo (use `criar-modulo` skill), refactor sem deprecação (use `como-integrar`), renomear módulo preservando funcionalidade (use `migrar-modulo` skill), audit comparativa de maturidade (use `capterra-senior` ou `audit-research-expert`). Este agent é específico de DEPRECAÇÃO PLANEJADA — quando módulo vai sair de cena, não evoluir.
+description: "Use quando Wagner decidir aposentar um módulo: inventaria tudo, mapeia receptor, plano por tabela, riscos e etapas em DEPRECATION-PLAN.md. Só planeja. Renomear: skill migrar-modulo."
 model: opus
 color: red
 tools: Read, Grep, Glob, Bash, Write
@@ -350,3 +350,11 @@ Context: Wagner detecta que Modules/Officeimpresso (legacy Delphi WR Comercial i
 user: "/deprecar-modulo Officeimpresso"
 assistant: "Spawn deprecar-modulo Officeimpresso — atenção especial pra integração Firebird live de 6 clientes saudáveis catalogados (Vargas, Extreme, Gold, Zoom, Fixar, Mhundo, Produart). Plano vai precisar (a) preservar import path 1-way Delphi→oimpresso pelo menos 12 meses, (b) mapear officeimpresso_clientes legacy table → bridge view, (c) avisar cada cliente saudável 90d antes."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use quando Wagner decidir deprecar/aposentar um módulo Laravel modular do oimpresso (ex SRS, Officeimpresso legacy, Cms antigo, qualquer Modules/<X> em estado zumbi). Especialista INTROSPECTIVO de planejamento de deprecação — (1) inventaria 100% do módulo (Controllers/Services/Entities/Migrations/Routes/Tests/ADRs/skills/hooks que referenciam), (2) mapeia cada feature → módulo receptor canônico (via cross-ref dos SCOPE.md de TODOS módulos), (3) decide pra cada tabela DB plano de PRESERVE/MIGRATE/ARCHIVE/DROP respeitando FK + append-only + LGPD retention + multi-tenant Tier 0, (4) lista risk register Tier 0, (5) entrega roadmap 6 etapas com gates Wagner. Devolve `memory/requisitos/<X>/DEPRECATION-PLAN.md` canônico. NÃO executa código, NÃO commita, NÃO cria task no MCP, NÃO mexe em SCOPE.md/BRIEFING.md — só planeja.
+
+NÃO usar pra: criar módulo novo (use `criar-modulo` skill), refactor sem deprecação (use `como-integrar`), renomear módulo preservando funcionalidade (use `migrar-modulo` skill), audit comparativa de maturidade (use `capterra-senior` ou `audit-research-expert`). Este agent é específico de DEPRECAÇÃO PLANEJADA — quando módulo vai sair de cena, não evoluir.

@@ -238,7 +238,7 @@ function GruposIndex({ grupos: gruposProp, tabelas, pode }: Props) {
           </p>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={confirmarExclusao}>Excluir grupo</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={confirmarExclusao}>Excluir grupo</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

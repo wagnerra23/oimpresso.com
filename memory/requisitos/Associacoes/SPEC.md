@@ -2,8 +2,8 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "3.1"
-last_updated: "2026-12-24"
+version: "3.2"
+last_updated: "2026-12-28"
 lifecycle: em-construcao
 related_adrs:
   - "0451-associacoes-rede-uniafibro-area-de-membros"
@@ -696,6 +696,48 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **Casos:** `resources/js/Pages/Gestao/Painel.casos.md`.
 
+### US-ASSOC-061 · Alimentos doados e cestas — **P1**
+
+> owner: claude · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/AlimentosDoados.php` · `Modules/Associacoes/Http/Controllers/AlimentosDoadosController.php` · `Modules/Associacoes/Services/AvisosDaGestao.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AlimentosDoadosContratoTest.php`
+
+**Objetivo:** receber alimento doado com a validade, entregar cestas às famílias atendidas e prestar contas ao doador.
+
+**DoD:**
+- nasce desligada (Gestão › Funções › Alimentos doados e cestas); desligada, a rota responde 404;
+- sai primeiro o que vence antes; vencido não entra em cesta;
+- segunda cesta no mês para a mesma família só com permissão própria e motivo;
+- cancelar devolve aos mesmos lotes uma vez só;
+- nome e telefone da família cifrados, fora do ajuste de estoque, da trilha e do endereço; quem só recebe alimento não vê família;
+- o estoque geral continua fora do espaço da associação (ADR 0475): o saldo é o do núcleo, movido pelo `MovimentoInterno`, e a associação só vê alimento e cesta.
+
+**Antes → depois** (dados fictícios): 120 pacotes − 10 vencidos − 40 cestas × 2 = 30 no saldo da filial e na soma dos lotes. Desligada, nada muda.
+
+**Casos:** `resources/js/Pages/Gestao/Painel.casos.md`, UC-ASSOCV-45 a 50.
+
+### US-ASSOC-062 · Empréstimo de bens a associado — **P1**
+
+> owner: claude · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/EmprestimosAoAssociado.php` · `Modules/Associacoes/Http/Controllers/EmprestimosController.php` · `Modules/AssetManagement/Services/EmprestimosDoPatrimonio.php` · `app/Contracts/Patrimonio/EmprestimoDeBens.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/EmprestimoAoAssociadoContratoTest.php`
+
+**Objetivo:** emprestar cadeira de rodas e outros bens a um associado, com prazo, devolução e aviso de atraso.
+
+**DoD:**
+- nasce desligada (Gestão › Funções › Empréstimo de bens a associados); os bens são os do Patrimônio, sem segundo cadastro;
+- só associado ativo leva; nunca sai mais do que há livre;
+- na devolução separa o que vai para conserto, que só volta a ficar livre quando fica pronto;
+- véspera e atraso aparecem na tela com nome e telefone e, no Início, só a quantidade; o sistema não manda mensagem.
+
+**Antes → depois** (dados fictícios): 10 cadeiras − 7 emprestadas − 1 no conserto = 2 livres; voltam 2: 5 emprestadas e 4 livres.
+
+**Casos:** `resources/js/Pages/Gestao/Painel.casos.md`, UC-ASSOCV-51 a 54.
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -742,3 +784,4 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)
 **Fica em backlog (não nesta US entregue):** horário próprio do lembrete do remédio, "PARAR" pela resposta do WhatsApp e a barra nova também na área `/associacoes/m` (hoje vale no app `/paciente`).
+- 2026-12-28 · v3.2 — US-ASSOC-061 (alimentos doados e cestas) e US-ASSOC-062 (empréstimo de bens a associado) escritas com código e testes; cada função nasce desligada.

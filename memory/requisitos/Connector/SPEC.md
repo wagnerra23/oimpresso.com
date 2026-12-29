@@ -50,6 +50,7 @@ O app das lojas não usa esta API: tem rotas próprias ([contrato](../AppMobile/
 **Quero** enviar JSON array com NOME_TABELA=EMPRESA + LICENCIAMENTO
 **Para** sincronizar cadastro + heartbeat do equipamento
 **Contrato:** request JSON array; response STRING `S;msg` ou `N;motivo`
+**Empresa nova:** `DT_CADASTRO` chega em dia/mês/ano. Máquina nova nasce bloqueada, menos a que a mesma empresa (HD e razão social) já usava antes de ter cadastro (decisão [W] 2026-12-28). Cadastro que falha responde `S;`. Teste: `DelphiCadastroNovoTest`
 **Status:** ✅ ativo (G1 legacy ADR 0021)
 **Implementado em:** `Modules/Connector/Http/Controllers/Api/LicencaComputadorController.php` · `Modules/Connector/Http/Controllers/Api/BusinessController.php` · verificado@8af585a (2026-07-02) — rota connector.delphi.processa-dados-cliente em Routes/api.php; doProcessaDadosCliente delega saveBusiness ao BusinessController e chama saveEquipamento local ($this->)
 

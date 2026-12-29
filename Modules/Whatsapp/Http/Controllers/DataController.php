@@ -49,6 +49,7 @@ class DataController extends Controller
      * no sidebar — shortcut topo cobre) + ghosts visíveis no header /atendimento
      * (eram 7; "Time" saiu em 2026-11-05 — ver comentário no submenu).
      * Canais, Templates e Macros só para quem tem `whatsapp.settings.manage`, no submenu e nos ghosts.
+     * Métricas só para quem tem `whatsapp.metricas.view`, idem.
      *
      * Zera 6 órfãs: Channels/Csat/Macros/Metricas/JanaTemplates/Employee Scorecards
      * (todas acessíveis agora via ghost no header em vez de só URL direta).
@@ -82,6 +83,7 @@ class DataController extends Controller
         // Mesma permissão das rotas de Canais, Templates e Macros (`can:whatsapp.settings.manage`).
         // Vale para o submenu E para os ghosts: sem ela o clique dá 403.
         $pode_configurar = auth()->user()->can('superadmin') || auth()->user()->can('whatsapp.settings.manage');
+        $pode_ver_metricas = auth()->user()->can('superadmin') || auth()->user()->can('whatsapp.metricas.view');
 
         $ghosts = [
             ['key' => 'caixa', 'label' => 'Caixa', 'href' => '/atendimento/caixa-unificada'],
@@ -91,15 +93,17 @@ class DataController extends Controller
             $ghosts[] = ['key' => 'templates', 'label' => 'Templates', 'href' => '/atendimento/canais/jana-templates'];
             $ghosts[] = ['key' => 'macros',    'label' => 'Macros',    'href' => '/atendimento/macros'];
         }
-        $ghosts[] = ['key' => 'metricas', 'label' => 'Métricas', 'href' => '/atendimento/metricas'];
+        if ($pode_ver_metricas) {
+            $ghosts[] = ['key' => 'metricas', 'label' => 'Métricas', 'href' => '/atendimento/metricas'];
+        }
         $ghosts[] = ['key' => 'csat',     'label' => 'CSAT',     'href' => '/atendimento/csat'];
 
         Menu::modify(
             'admin-sidebar-menu',
-            function ($menu) use ($background_color, $segmento_ativo, $pode_configurar, $ghosts) {
+            function ($menu) use ($background_color, $segmento_ativo, $pode_configurar, $pode_ver_metricas, $ghosts) {
                 $menu->dropdown(
                     'Atendimento',
-                    function ($sub) use ($pode_configurar) {
+                    function ($sub) use ($pode_configurar, $pode_ver_metricas) {
                         $sub->url(route('atendimento.caixa-unificada.index'), 'Caixa', [
                             'icon'   => 'fa fas fa-inbox',
                             'active' => request()->segment(2) === 'caixa-unificada',
@@ -120,10 +124,12 @@ class DataController extends Controller
                             ]);
                         }
 
-                        $sub->url(route('atendimento.metricas.index'), 'Métricas', [
-                            'icon'   => 'fa fas fa-chart-line',
-                            'active' => request()->segment(2) === 'metricas',
-                        ]);
+                        if ($pode_ver_metricas) {
+                            $sub->url(route('atendimento.metricas.index'), 'Métricas', [
+                                'icon'   => 'fa fas fa-chart-line',
+                                'active' => request()->segment(2) === 'metricas',
+                            ]);
+                        }
                         $sub->url(route('atendimento.csat.index'), 'CSAT', [
                             'icon'   => 'fa fas fa-smile',
                             'active' => request()->segment(2) === 'csat',

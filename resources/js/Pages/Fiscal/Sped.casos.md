@@ -5,7 +5,7 @@ irmaos: Sped.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
 
 > **Revalidação `last_run` 2026-12-02 — régua sem texto vermelho (#11771):** a régua deixou a variante
@@ -452,6 +452,86 @@ executado" **sozinha**, sem editar código.
 
 - **Contrato:** função `sped_contribuicoes`
 - **Teste:** `SpedContribuicoesTest` — `UC-FSPED-27 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-28 — O saldo do último dia do mês sai certo pelas duas contas, com o tipo de cada item `[must]` `[T0]`
+
+**Dado** indústria ou atacado com a função ligada **Quando** gera o SPED de um mês fechado **Então** o Bloco K leva um K200 por item com saldo no último dia, contado de hoje para trás e igual à soma do começo até o dia. A peça baixada pela etapa da OS depois do dia volta na conta, e a transferência a caminho conta uma vez (UC-FSPED-34). Uso e consumo, serviço e saldo zero não vão; saldo negativo fica fora e vira aviso.
+
+- **Contrato:** função `sped_saldos` · `SaldosDoBlocoK` · K010 = 2
+- **Teste:** `SpedSaldosTest` — `UC-FSPED-28 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-29 — O que está com outro e o que é de outro vão separados, e o total sempre fecha `[must]` `[T0]`
+
+**Dado** material na facção, consignação na rua e mercadoria consignada pelo fornecedor **Então** o K200 separa o nosso na casa (0), o nosso com terceiro (1) e o de terceiro na casa (2), com a pessoa no 0150. Quem não tem CPF ou CNPJ segue no saldo da casa, com aviso. A filial com CNPJ próprio fica fora: entrega o arquivo dela.
+
+- **Teste:** `SpedSaldosTest` — `UC-FSPED-29 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-30 — Movimento lançado com data de mês entregue vira correção, uma vez só `[must]` `[T0]`
+
+**Dado** o arquivo entregue guardado na tela **Quando** alguém lança uma entrada ou saída com data daquele mês **Então** o próximo SPED leva o K280 com a diferença, a mais ou a menos. Entregue a correção, ela não se repete. O aviso do mês corrigido (saldo negativo, por exemplo) aparece junto, dizendo o mês. A correção não passa do inventário de 31/12.
+
+- **Contrato:** `POST /fiscal/sped/entregue` · `fiscal_sped_entregues` (guarda os saldos, não o arquivo)
+- **Teste:** `SpedSaldosTest` — `UC-FSPED-30 · …`; tela em `tests/js/fiscal-sped-saldos.test.tsx`.
+- **Status:** 🧪
+
+## UC-FSPED-31 — Os saldos nascem desligados, e só a própria empresa, com permissão, guarda o arquivo dela `[must]` `[T0]`
+
+**Dado** a função desligada **Então** o Bloco K vai vazio como antes e as rotas respondem 404. Sem `fiscal.sped.export`, 403. Arquivo de outro CNPJ, incompleto ou que não é do SPED é recusado com o motivo. No Simples o bloco vai vazio, porque a empresa é dispensada (a tela explica: UC-FSPED-37).
+
+- **Teste:** `SpedSaldosTest` — `UC-FSPED-31 · …`; tela em `tests/js/fiscal-sped-saldos.test.tsx`.
+- **Status:** 🧪
+
+## UC-FSPED-32 — Faltando guardar um arquivo do meio, não há correção, e o aviso diz qual guardar `[must]` `[T0]`
+
+**Dado** outubro guardado e novembro entregue mas não guardado **Quando** gera dezembro **Então** outubro não é corrigido: a correção pode já ter ido em novembro e sairia de novo. O aviso diz qual arquivo guardar antes. Mês que falta antes do corrigido só gera aviso.
+
+- **Teste:** `SpedSaldosTest` — `UC-FSPED-32 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-33 — Material que volta de terceiro em duas vezes não vira correção do mês que não mudou `[must]` `[T0]`
+
+**Dado** material com volta registrada depois do mês entregue **Então** o item não é corrigido sozinho, e o aviso manda o contador conferir: o sistema guarda o total que voltou, não a data de cada volta. Os outros itens seguem com a correção deles.
+
+- **Teste:** `SpedSaldosTest` — `UC-FSPED-33 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-34 — A transferência a caminho na virada do mês conta uma vez, e a chegada não cria correção `[must]` `[T0]`
+
+**Dado** transferência que baixou a origem no dia 28 e chega no mês seguinte **Então** o K200 conta a mercadoria no caminhão, e a chegada não muda o mês entregue. A que saiu depois do dia conta só na origem. Indo para filial de outro CNPJ, não conta aqui. O Bloco H (inventário de 31/12) conta a mercadoria a caminho do mesmo jeito (decisão [W] 2026-12-28).
+
+- **Teste:** `SpedSaldosTest` — `UC-FSPED-34 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-35 — No arquivo de outro sistema a pessoa é a do 0150, e o saldo com terceiro não dobra `[must]` `[T0]`
+
+**Dado** um arquivo entregue por outro sistema, com outro código de participante **Então** a comparação usa o CPF ou CNPJ do 0150. Sem documento no 0150, ou com participante que saiu do cadastro, o item inteiro fica sem correção, com aviso.
+
+- **Teste:** `SpedSaldosTest` — `UC-FSPED-35 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-36 — Só guarda o arquivo do mês aberto, e trocar o já guardado pede confirmação `[must]` `[T0]`
+
+**Dado** a janela de um mês aberta **Quando** a pessoa escolhe o arquivo de outro mês **Então** o servidor recusa e diz de que mês ele é. **Quando** já há outro arquivo guardado **Então** responde 409, nada muda, e só troca depois de confirmar. O mesmo arquivo de novo não pergunta.
+
+- **Contrato:** `POST /fiscal/sped/entregue` com `mes` (AAAA-MM) e `substituir`
+- **Teste:** `SpedSaldosTest` — `UC-FSPED-36 · …`; tela em `tests/js/fiscal-sped-saldos.test.tsx`.
+- **Status:** 🧪
+
+## UC-FSPED-37 — Empresa do Simples e empresa sem CNPJ recebem a explicação, não saldos nem erro `[must]`
+
+**Dado** empresa do Simples **Quando** abre os saldos **Então** a tela explica que ela é dispensada, sem mostrar número que o arquivo não leva. Sem CNPJ no cadastro, diz onde preencher, em vez de erro 500.
+
+- **Teste:** `SpedSaldosTest` — `UC-FSPED-37 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-38 — Trocar de mês durante a leitura não mostra os números do mês anterior `[must]`
+
+**Dado** a leitura dos saldos em andamento **Quando** a pessoa escolhe outra competência **Então** a resposta antiga é descartada, e a janela não abre com o título de um mês e os números de outro.
+
+- **Teste:** `tests/js/fiscal-sped-saldos.test.tsx` — `UC-FSPED-38 · …`.
 - **Status:** 🧪
 
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)

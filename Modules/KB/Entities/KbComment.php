@@ -47,8 +47,9 @@ class KbComment extends Model
      *
      * Comments podem conter PII em texto livre (user digita CPF/email no
      * comentário). Mudanças registradas em `activity_log` pra rastrear
-     * autor + timestamp + diff. Hard-delete após 5 anos via
-     * kb:retention-cleanup --bucket=comments (config canônica).
+     * autor + timestamp + diff. Não há purge automático de comentários
+     * (o `kb:retention-cleanup` citado aqui antes nunca existiu) — ver
+     * memory/requisitos/KB/SCHEMA-DB-V1.md §12-bis.
      */
     public function getActivitylogOptions(): LogOptions
     {

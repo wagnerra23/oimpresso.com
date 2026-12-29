@@ -81,6 +81,12 @@ class ApontamentoTracker
         if (($segura = $liberacao->seguraImpressao((int) $os->business_id, $os)) !== null) {
             throw new RuntimeException($segura);
         }
+        // US-COMVIS-085: não começa com o material guardado para outra OS. A que ainda não reservou entra na fila agora.
+        $reserva = app(ReservaDeMaterialDaOs::class);
+        $reserva->acertar((int) $os->business_id, $osId);
+        if (($segura = $reserva->segura((int) $os->business_id, $osId, $orcamentoItemId)) !== null) {
+            throw new RuntimeException($segura);
+        }
 
         // Garante 1 spool ativo por operador (global scope do Apontamento filtra business)
         $emAndamento = $this->emAndamento($operadorId);
@@ -200,6 +206,11 @@ class ApontamentoTracker
 
         // US-COMVIS-083: o impresso e o perdido saem do estoque junto com o apontamento, ou nada é gravado.
         \Illuminate\Support\Facades\DB::transaction(function () use ($apontamento, $finalizadoEm, $duracaoSegundos, $m2Produzido, $driftPercent, $observacoes, $perda) {
+            // A OS primeiro, como na entrega: terminar e entregar ao mesmo tempo não tira o material duas vezes.
+            \Illuminate\Support\Facades\DB::table('comvis_os')->where('business_id', $apontamento->business_id)->where('id', $apontamento->os_id)->lockForUpdate()->value('id');
+            if (Apontamento::query()->whereKey($apontamento->id)->lockForUpdate()->value('finalizado_em') !== null) {
+                throw new RuntimeException("Apontamento #{$apontamento->id} já foi finalizado.");
+            }
             $apontamento->update([
                 'finalizado_em'    => $finalizadoEm,
                 'duracao_segundos' => $duracaoSegundos,
@@ -208,6 +219,7 @@ class ApontamentoTracker
                 'observacoes'      => $observacoes,
             ] + array_filter(array_intersect_key($perda, ['m2_refugo' => 1, 'refugo_motivo' => 1, 'lote' => 1]), fn ($v) => $v !== null));
             app(BaixaDeMaterial::class)->doApontamento($apontamento, (int) $apontamento->operador_id);
+            app(ReservaDeMaterialDaOs::class)->acertar((int) $apontamento->business_id, (int) $apontamento->os_id, true);
         });
 
         // Log estruturado D9 — apontamento finalizado (audit + dashboard)

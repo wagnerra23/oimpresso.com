@@ -83,7 +83,7 @@
     		@lang('lang_v1.description')
     	</th>
     	<td> 
-    		{!! nl2br($order->sell_line_note ?? '') !!}
+    		{!! nl2br(e($order->sell_line_note ?? '')) !!}
     	</td>
     </tr>
 </table>

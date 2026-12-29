@@ -264,4 +264,23 @@ describe('UC-OSH-44 · P16 · separar a peça em duas telas', function () {
         expect(umaLogoDepoisDaOutra($cancelar, $this->separar))->toBe(['200', '422'])
             ->and($this->f->saldo())->toBe($antes)->and((float) $this->f->ficha($this->itens['peca'])?->reservado_qtd)->toBe(0.0);
     });
+
+    it('sem a função controle, separar logo depois de cancelar também não prende a peça', function () {
+        $this->f->ligar('pecas');
+        $antes = $this->f->saldo();
+        $cancelar = fn (): string => (string) $this->f->acao($this->os, 'cancelar_os')->status();
+
+        expect(umaLogoDepoisDaOutra($cancelar, $this->separar))->toBe(['200', '422'])
+            ->and($this->f->saldo())->toBe($antes)->and((float) $this->f->ficha($this->itens['peca'])?->reservado_qtd)->toBe(0.0);
+    });
+
+    it('com a peça em dois locais, duas telas tiram de cada um uma vez só', function () {
+        $segundo = Tests\Support\EstoqueFixture::locationId($this->f->biz, '-OFX2');
+        Tests\Support\EstoqueFixture::setStock($this->f->peca, 0, $this->f->loc, 1);
+        Tests\Support\EstoqueFixture::setStock($this->f->peca, 0, $segundo, 4);
+
+        expect(umaLogoDepoisDaOutra($this->separar, $this->separar))->toBe(['200', '200'])
+            ->and($this->f->saldo() + Tests\Support\EstoqueFixture::currentStock($this->f->peca, 0, $segundo))->toBe(3.0)
+            ->and((float) $this->f->ficha($this->itens['peca'])->reservado_qtd)->toBe(2.0);
+    });
 });

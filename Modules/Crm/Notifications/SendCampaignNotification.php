@@ -2,6 +2,8 @@
 
 namespace Modules\Crm\Notifications;
 
+use App\System;
+use App\Utils\NotificationUtil;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -23,6 +25,31 @@ class SendCampaignNotification extends Notification
     {
         $this->campaign = $campaign;
         $this->business = $business;
+
+        $this->usarContaDaEmpresa();
+    }
+
+    /**
+     * A campanha sai pela conta de e-mail da empresa, como a proposta. Sem conta própria, ou quando a
+     * empresa escolheu a do sistema, continua saindo pela do sistema.
+     */
+    private function usarContaDaEmpresa(): void
+    {
+        $conta = (array) ($this->business->email_settings ?? []);
+        $escolheuSistema = ! empty($conta['use_superadmin_settings']) && System::getProperty('allow_email_settings_to_businesses');
+
+        if (empty($conta['mail_host']) || $escolheuSistema) {
+            return;
+        }
+
+        (new NotificationUtil)->configureEmail(['email_settings' => $conta + [
+            'mail_port' => 465,
+            'mail_username' => null,
+            'mail_password' => null,
+            'mail_encryption' => null,
+            'mail_from_address' => config('mail.from.address'),
+            'mail_from_name' => $this->business->name,
+        ]], false);
     }
 
     /**

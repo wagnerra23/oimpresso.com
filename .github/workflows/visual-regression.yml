@@ -603,10 +603,16 @@ jobs:
       # ADVISORY no nascimento (ADR 0261/0275): Pest Browser é CI-only e o autor não pôde executá-lo
       # antes do PR. Promoção = REMOVER o `continue-on-error` após 2 verdes que EXECUTARAM, lidos
       # no log (contador de assertions), flip [W] (ADR 0336).
-      - name: E2E de funções · Jana/TelaUnica (ADVISORY)
+      #
+      # 2026-12-22: `continue-on-error` removido por decisão do Wagner ("Tirar já"), na auditoria
+      # da Jana, lote L10, antes das 2 execuções verdes que a regra acima pedia. Desde o #12907 o
+      # step dava `2 failed, 5 passed (25 assertions)` em todo PR (runs 51074484155, 51073207793,
+      # 51069908968) e saía `success`. As 2 falhas eram expectativas velhas do teste (a área em
+      # maiúscula, e "Com Financeiro" onde a tela mostra o nome da pessoa), corrigidas no mesmo
+      # PR. Não era o banner de cookies: o texto dele só vinha primeiro no innerText.
+      - name: E2E de funções · Jana/TelaUnica
         if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
         id: e2e-jana-tela-unica-funcoes
-        continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php
 
       # ── E2E — produto ao lado da conversa (NASCE ADVISORY) ──────────────────────────
@@ -1195,6 +1201,17 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Woocommerce/TelasWoocommerceBrowserTest.php
 
+      # ── E2E DE COMPORTAMENTO + AXE — Connector, painel da API (NASCE ADVISORY) ──
+      # Auditoria do Connector 2026-12-22, lote L6: as 5 abas a 1280 e 1440, claro e escuro, sem
+      # erro de JS, sem rolagem lateral e sem axe crítica ou séria; e a credencial do começo ao fim
+      # (criar, segredo uma vez, quem usa, trocar, excluir). Tenant 98 (ADR 0358); sem pixel
+      # (ADR 0445). Promover = 2 verdes que EXECUTARAM, lidos no log; é flip [W].
+      - name: E2E de comportamento + axe · Connector, painel da API (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-connector
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Connector/PainelApiBrowserTest.php
+
       # ── E2E DE COMPORTAMENTO + AXE — Fisio/Portal, portal do paciente (NASCE ADVISORY) ──
       # Auditoria do Fisio 2026-11-05, d18 / lote 9: nenhuma tela do Fisio abria num browser
       # nem passava por axe. Link válido pede PIN sem dado clínico, link adulterado = "Link
@@ -1330,6 +1347,7 @@ jobs:
           A_RB: ${{ steps.e2e-recurringbilling.outcome }}
           A_CRM_COMERCIAL: ${{ steps.e2e-crm-comercial.outcome }}
           A_WOO: ${{ steps.e2e-woocommerce.outcome }}
+          A_CONNECTOR: ${{ steps.e2e-connector.outcome }}
         run: |
           resumo="$(mktemp)"
           {
@@ -1395,6 +1413,7 @@ jobs:
           registrar "E2E de comportamento + axe · RecurringBilling (6 telas)" "$A_RB"
           registrar "E2E de comportamento + axe · Crm, telas do dia a dia" "$A_CRM_COMERCIAL"
           registrar "E2E de comportamento + axe · Woocommerce (3 telas)" "$A_WOO"
+          registrar "E2E de comportamento + axe · Connector, painel da API" "$A_CONNECTOR"
 
           {
             echo ""

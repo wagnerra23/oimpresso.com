@@ -16,7 +16,7 @@ uses(Tests\TestCase::class);
  * Cobre:
  *  001. esquecerTitular() anonimiza refs cross-entities + preserva audit
  *  002. Prazo legal LGPD <30d cumprido (latência síncrona <5s típico)
- *  003. Multi-tenant Tier 0: biz=1 esquecer NUNCA toca biz=99 com mesmo CPF
+ *  003. Multi-tenant Tier 0: biz=98 esquecer NUNCA toca biz=99 com mesmo CPF
  *  004. Documento inválido retorna status=failed sem crash
  *
  * Zero LLM call — DSR é busca SQL + anonimização via PiiRedactor.
@@ -108,11 +108,11 @@ afterEach(function () {
 });
 
 it('DsrService 001 — esquecerTitular() anonimiza refs cross-entities', function () {
-    // Seed: titular CPF 123.456.789-00 espalhado em 3 entities biz=1 # pii-allowlist
+    // Seed: titular CPF 123.456.789-09 espalhado em 3 entities biz=98 # pii-allowlist
     $convId = DB::table('jana_conversas')->insertGetId([
-        'business_id' => 1,
+        'business_id' => 98,
         'user_id' => 1,
-        'titulo' => 'Chat com cliente CPF 123.456.789-00', // pii-allowlist
+        'titulo' => 'Chat com cliente CPF 123.456.789-09', // pii-allowlist
         'status' => 'ativa',
         'created_at' => now(),
         'updated_at' => now(),
@@ -121,24 +121,24 @@ it('DsrService 001 — esquecerTitular() anonimiza refs cross-entities', functio
     DB::table('jana_mensagens')->insert([
         'conversa_id' => $convId,
         'role' => 'user',
-        'content' => 'Falei com cliente CPF 123.456.789-00 ontem', // pii-allowlist
+        'content' => 'Falei com cliente CPF 123.456.789-09 ontem', // pii-allowlist
         'created_at' => now(),
     ]);
 
     DB::table('jana_memoria_facts')->insert([
-        'business_id' => 1,
+        'business_id' => 98,
         'user_id' => 1,
-        'fato' => 'Cliente 12345678900 prefere boleto',
+        'fato' => 'Cliente 12345678909 prefere boleto', // pii-allowlist (CPF sintético de teste)
         'created_at' => now(),
         'updated_at' => now(),
     ]);
 
     DB::table('jana_cache_semantico')->insert([
         'cache_key' => 'cache-xyz',
-        'business_id' => 1,
+        'business_id' => 98,
         'user_id' => 1,
-        'query_original' => 'sobre CPF 123.456.789-00', // pii-allowlist
-        'resposta' => 'cliente 123.456.789-00 tem 3 vendas', // pii-allowlist
+        'query_original' => 'sobre CPF 123.456.789-09', // pii-allowlist
+        'resposta' => 'cliente 123.456.789-09 tem 3 vendas', // pii-allowlist
         'created_at' => now(),
         'updated_at' => now(),
     ]);
@@ -146,8 +146,8 @@ it('DsrService 001 — esquecerTitular() anonimiza refs cross-entities', functio
     /** @var DsrService $dsr */
     $dsr = app(DsrService::class);
     $result = $dsr->esquecerTitular(
-        cpfOuCnpj: '123.456.789-00', // pii-allowlist
-        businessId: 1,
+        cpfOuCnpj: '123.456.789-09', // pii-allowlist
+        businessId: 98,
         mode: 'anonymize',
     );
 
@@ -161,7 +161,9 @@ it('DsrService 001 — esquecerTitular() anonimiza refs cross-entities', functio
     expect($msg->content)->toContain('[REDACTED:CPF]');
 
     $fato = DB::table('jana_memoria_facts')->first();
-    // 12345678900 (sem formatação) também deve ter sido detectado pelo PiiRedactor
+    // O CPF cru (sem formatação) também deve ter sido detectado pelo PiiRedactor. O CPF
+    // cru só é redigido com dígito verificador válido (PiiRedactor::cpfTemDvValido): a
+    // fixture antiga (…-00, DV inválido) falhava aqui por isso, não por defeito do DSR.
     expect($fato->fato)->toContain('[REDACTED:CPF]');
 
     $cache = DB::table('jana_cache_semantico')->first();
@@ -175,11 +177,11 @@ it('DsrService 001 — esquecerTitular() anonimiza refs cross-entities', functio
 });
 
 it('DsrService 002 — prazo legal LGPD <30d cumprido (latência síncrona <5s típico)', function () {
-    // Insere 100 fatos do mesmo titular biz=1 — bench síncrono
+    // Insere 100 fatos do mesmo titular biz=98 — bench síncrono
     $rows = [];
     for ($i = 0; $i < 100; $i++) {
         $rows[] = [
-            'business_id' => 1,
+            'business_id' => 98,
             'user_id' => 1,
             'fato' => "Fato {$i} do CPF 987.654.321-00", // pii-allowlist
             'created_at' => now(),
@@ -192,7 +194,7 @@ it('DsrService 002 — prazo legal LGPD <30d cumprido (latência síncrona <5s t
     $dsr = app(DsrService::class);
     $result = $dsr->esquecerTitular(
         cpfOuCnpj: '987.654.321-00', // pii-allowlist
-        businessId: 1,
+        businessId: 98,
         mode: 'anonymize',
     );
 
@@ -202,13 +204,13 @@ it('DsrService 002 — prazo legal LGPD <30d cumprido (latência síncrona <5s t
         ->and($result->totalAcaoTomada())->toBe(100);
 });
 
-it('DsrService 003 — Tier 0: biz=1 esquecer NUNCA toca biz=99 (mesmo CPF)', function () {
+it('DsrService 003 — Tier 0: biz=98 esquecer NUNCA toca biz=99 (mesmo CPF)', function () {
     // Mesmo CPF, 2 businesses diferentes — Tier 0 IRREVOGÁVEL
     DB::table('jana_memoria_facts')->insert([
         [
-            'business_id' => 1,
+            'business_id' => 98,
             'user_id' => 1,
-            'fato' => 'biz=1: CPF 555.444.333-22', // pii-allowlist
+            'fato' => 'biz=98: CPF 555.444.333-22', // pii-allowlist
             'created_at' => now(),
             'updated_at' => now(),
         ],
@@ -225,7 +227,7 @@ it('DsrService 003 — Tier 0: biz=1 esquecer NUNCA toca biz=99 (mesmo CPF)', fu
     $dsr = app(DsrService::class);
     $result = $dsr->esquecerTitular(
         cpfOuCnpj: '555.444.333-22', // pii-allowlist
-        businessId: 1,
+        businessId: 98,
         mode: 'anonymize',
     );
 
@@ -236,9 +238,9 @@ it('DsrService 003 — Tier 0: biz=1 esquecer NUNCA toca biz=99 (mesmo CPF)', fu
     expect($biz99->fato)->toBe('biz=99: CPF 555.444.333-22 NUNCA TOCAR') // pii-allowlist
         ->and($biz99->fato)->not->toContain('[REDACTED');
 
-    // biz=1 anonimizada
-    $biz1 = DB::table('jana_memoria_facts')->where('business_id', 1)->first();
-    expect($biz1->fato)->toContain('[REDACTED:CPF]');
+    // biz=98 anonimizada
+    $biz98 = DB::table('jana_memoria_facts')->where('business_id', 98)->first();
+    expect($biz98->fato)->toContain('[REDACTED:CPF]');
 });
 
 it('DsrService 004 — documento inválido retorna status=failed sem crash', function () {
@@ -247,7 +249,7 @@ it('DsrService 004 — documento inválido retorna status=failed sem crash', fun
 
     $result = $dsr->esquecerTitular(
         cpfOuCnpj: 'abc123',
-        businessId: 1,
+        businessId: 98,
         mode: 'anonymize',
     );
 
@@ -259,26 +261,26 @@ it('DsrService 004 — documento inválido retorna status=failed sem crash', fun
 
 it('DsrService 005 — modo hard delete remove rows (não anonimiza)', function () {
     DB::table('jana_memoria_facts')->insert([
-        'business_id' => 1,
+        'business_id' => 98,
         'user_id' => 1,
         'fato' => 'CPF 111.111.111-11 antigo', // pii-allowlist
         'created_at' => now(),
         'updated_at' => now(),
     ]);
 
-    expect(DB::table('jana_memoria_facts')->where('business_id', 1)->count())->toBe(1);
+    expect(DB::table('jana_memoria_facts')->where('business_id', 98)->count())->toBe(1);
 
     /** @var DsrService $dsr */
     $dsr = app(DsrService::class);
     $result = $dsr->esquecerTitular(
         cpfOuCnpj: '111.111.111-11', // pii-allowlist
-        businessId: 1,
+        businessId: 98,
         mode: 'hard',
     );
 
     expect($result->status)->toBe('ok')
         // Hard delete: row deve ter sumido
-        ->and(DB::table('jana_memoria_facts')->where('business_id', 1)->count())->toBe(0);
+        ->and(DB::table('jana_memoria_facts')->where('business_id', 98)->count())->toBe(0);
 
     // Stats refletem rows_deleted (não rows_anonymized)
     expect($result->refsByEntity['memoria_fato']['rows_deleted'])->toBeGreaterThan(0)

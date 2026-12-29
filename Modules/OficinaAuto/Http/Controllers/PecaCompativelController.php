@@ -21,7 +21,7 @@ use Modules\OficinaAuto\Services\Recursos\ValoresDaOs;
  *
  *   GET  /oficina-auto/ordens-servico/{order}/pecas-do-estoque  → busca da peça ao lançar o item (sempre ligada)
  *
- * As duas primeiras ficam atrás de `oficina-auto.catalogo_pecas.enabled` (desligado = 404). Tier 0 (ADR 0093): a empresa vem
+ * As duas primeiras ficam atrás de `oficina-auto.catalogo_pecas.enabled` (servidor inteiro) ou da regra `peca_pelo_carro` da empresa (desligado = 404). Tier 0 (ADR 0093): a empresa vem
  * do usuário logado; a OS chega pelo route-model binding com escopo global da empresa.
  */
 class PecaCompativelController extends Controller
@@ -30,7 +30,7 @@ class PecaCompativelController extends Controller
 
     public function index(Request $request, ServiceOrder $order): JsonResponse
     {
-        abort_unless($this->catalogo->ligado(), 404);
+        abort_unless($this->catalogo->ligado((int) $request->user()->business_id), 404);
         $this->authorize('view', $order);
 
         $businessId = (int) $request->user()->business_id;
@@ -56,13 +56,14 @@ class PecaCompativelController extends Controller
 
     public function store(Request $request, ServiceOrder $order): JsonResponse
     {
-        abort_unless($this->catalogo->ligado(), 404);
+        abort_unless($this->catalogo->ligado((int) $request->user()->business_id), 404);
         $this->authorize('update', $order);
 
         $dados = $request->validate([
             'product_id' => ['required', 'integer'],
             'marca'      => ['required', 'string', 'max:60'],
             'modelo'     => ['nullable', 'string', 'max:80'],
+            'motor'      => ['nullable', 'string', 'max:40'],
             'ano_de'     => ['nullable', 'integer', 'min:1900', 'max:2100'],
             'ano_ate'    => ['nullable', 'integer', 'min:1900', 'max:2100'],
         ]);
@@ -75,6 +76,8 @@ class PecaCompativelController extends Controller
                 $dados['modelo'] ?? null,
                 isset($dados['ano_de']) ? (int) $dados['ano_de'] : null,
                 isset($dados['ano_ate']) ? (int) $dados['ano_ate'] : null,
+                $dados['motor'] ?? null,
+                (int) $request->user()->id,
             );
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);

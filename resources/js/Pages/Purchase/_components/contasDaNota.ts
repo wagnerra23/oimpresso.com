@@ -22,6 +22,8 @@ export interface LinhaDaNota {
   nota_quantidade: number;
   nota_unidade: string;
   nota_fator: number;
+  /** US-ESTOQUE-040: a nota veio em kg e a linha já está em folhas, com o custo de mais casas. */
+  papel_em_kg?: boolean;
   bonificacao: boolean;
   /** Quanto o custo passa do último pago, em %. */
   acima_do_ultimo: number;

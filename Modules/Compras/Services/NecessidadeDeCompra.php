@@ -19,7 +19,9 @@ use Illuminate\Support\Facades\Schema;
  *   saldo        = `variation_location_details.qty_available`
  *   a caminho    = compras ainda não recebidas (`ordered`/`pending`) + o que falta receber dos pedidos
  *                  de compra abertos (`quantity − po_quantity_purchased`)
- *   necessidade  = comprometido + mínimo − saldo − a caminho, quando positiva
+ *   bloqueado    = parte do saldo em endereço bloqueado (US-ESTOQUE-012); o que só espera conferência,
+ *                  inspeção ou volta de terceiro conta como saldo
+ *   necessidade  = comprometido + mínimo − (saldo − bloqueado) − a caminho, quando positiva
  * Não recalcula a falta OS por OS (`FaltaDeMaterialDaOs` responde por OS); aqui é a soma.
  *
  * Quando pedir: `precisa_em` é o menor `pcp_ordens.prazo_prometido` das OS que reservaram o insumo
@@ -33,16 +35,21 @@ final class NecessidadeDeCompra
     /** @var array<string, \stdClass> limites por filial (US-ESTOQUE-012), só na empresa que ligou */
     private array $limites = [];
 
+    /** @var array<int, array<int, float>> variação => [local => bloqueado], já limitado ao saldo */
+    private array $bloqueadas = [];
+
     public function __construct(private readonly RequisicaoEstoqueMinimoService $requisicao) {}
 
     /**
-     * @return list<array{location_id:int, product_id:int, variation_id:int, nome:string, saldo:string, comprometido:string, minimo:string, a_caminho:string, necessidade:string, fornecedor_id:?int, prazo_dias:?int, precisa_em:string, pedir_ate:string, atrasado:bool}>
+     * @return list<array{location_id:int, product_id:int, variation_id:int, nome:string, saldo:string, bloqueado:string, comprometido:string, minimo:string, a_caminho:string, necessidade:string, fornecedor_id:?int, prazo_dias:?int, precisa_em:string, pedir_ate:string, atrasado:bool}>
      */
     public function listar(int $businessId, ?Carbon $hoje = null): array
     {
         $hoje = ($hoje ?? Carbon::today())->copy()->startOfDay();
         $this->limites = app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada($businessId, 'limites_por_filial')
             ? DB::table('estoque_limites')->where('business_id', $businessId)->get()->keyBy(fn ($x) => $x->location_id.':'.$x->variation_id)->all() : [];
+
+        $this->bloqueadas = app(\App\Services\Suprimentos\MercadoriaPresa::class)->bloqueadas($businessId);
 
         $comprometido = $this->porChave(DB::table('stock_reservations')
             ->where('business_id', $businessId)->where('status', 'active')
@@ -71,6 +78,7 @@ final class NecessidadeDeCompra
             }
         }
 
+        $fora = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId); // US-ESTOQUE-020: não se repõe
         // O universo: toda variação com saldo, reserva, mínimo ou algo a caminho na empresa.
         $chaves = array_keys($comprometido + $compras + $pedidos + $this->limites);
         $saldos = DB::table('variation_location_details as vld')
@@ -78,7 +86,7 @@ final class NecessidadeDeCompra
             ->join('business_locations as l', 'l.id', '=', 'vld.location_id')
             ->leftJoin('variations as v', 'v.id', '=', 'vld.variation_id')
             ->where('p.business_id', $businessId)->where('l.business_id', $businessId)
-            ->where('p.enable_stock', 1)
+            ->where('p.enable_stock', 1)->whereNotIn('vld.location_id', $fora)
             ->where(fn ($q) => $q->where('p.alert_quantity', '>', 0)->orWhereIn(
                 DB::raw("CONCAT(vld.location_id, ':', vld.variation_id)"), $chaves ?: ['-']
             ))
@@ -95,6 +103,9 @@ final class NecessidadeDeCompra
         // Reserva ou compra de variação sem linha de saldo no local (nunca entrou estoque ali).
         foreach (array_diff($chaves, array_keys($vistos)) as $k) {
             [$loc, $vid] = array_map('intval', explode(':', (string) $k));
+            if (in_array($loc, $fora, true)) {
+                continue;
+            }
             $p = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')
                 ->where('v.id', $vid)->where('p.business_id', $businessId)->where('p.enable_stock', 1)
                 ->first(['p.id', 'p.name', 'p.alert_quantity', 'p.type', 'v.name as variacao']);
@@ -128,12 +139,14 @@ final class NecessidadeDeCompra
         [$loc, $vid] = array_map('intval', explode(':', $k));
         $res = $comprometido[$k] ?? 0;
         $caminho = ($compras[$k] ?? 0) + ($pedidos[$k] ?? 0);
+        $bloqueado = $this->dm(number_format($this->bloqueadas[$vid][$loc] ?? 0.0, 4, '.', ''));
+        $util = $saldo - $bloqueado;
         // Com limite da filial: pede ao chegar no ponto e repõe até o máximo.
         $limite = $this->limites[$k] ?? null;
         $minimo = $limite === null ? $minimo : $this->dm((string) max($limite->minimo, $limite->ponto));
-        $falta = self::necessidade($res, $minimo, $saldo, $caminho);
-        if ($limite !== null && ($falta > 0 || ($saldo + $caminho - $res) === $minimo)) {
-            $falta = self::necessidade($res, max($minimo, $this->dm((string) $limite->maximo)), $saldo, $caminho);
+        $falta = self::necessidade($res, $minimo, $util, $caminho);
+        if ($limite !== null && ($falta > 0 || ($util + $caminho - $res) === $minimo)) {
+            $falta = self::necessidade($res, max($minimo, $this->dm((string) $limite->maximo)), $util, $caminho);
         }
         if ($falta <= 0) {
             return null;
@@ -147,7 +160,7 @@ final class NecessidadeDeCompra
 
         return [
             'location_id' => $loc, 'product_id' => $productId, 'variation_id' => $vid, 'nome' => $nome,
-            'saldo' => $this->txt($saldo), 'comprometido' => $this->txt($res), 'minimo' => $this->txt($minimo),
+            'saldo' => $this->txt($saldo), 'bloqueado' => $this->txt($bloqueado), 'comprometido' => $this->txt($res), 'minimo' => $this->txt($minimo),
             'a_caminho' => $this->txt($caminho), 'necessidade' => $this->txt($falta),
             'fornecedor_id' => $fornecedor !== null ? (int) $fornecedor : null,
             'prazo_dias' => $dias !== null ? (int) $dias : null,

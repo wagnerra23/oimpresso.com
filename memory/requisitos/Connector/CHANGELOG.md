@@ -2,6 +2,12 @@
 
 > As entradas de agosto a dezembro de 2026 foram escritas em 2026-12-22, a partir dos PRs mergeados. As entradas "Wave" abaixo registram o que se escreveu na época; parte do que elas citam (rota de handshake, rota de sync) nunca virou endpoint.
 
+## 2026-12-28 — Empresa nova pelo desktop volta a ser cadastrada
+
+- A data de cadastro que o desktop manda (dia/mês/ano) derrubava o cadastro quando o dia passava de 12, e o Delphi recebia "liberado" sem empresa nem máquina gravadas. Eram 11 empresas e 17 máquinas entre junho e dezembro. Agora a empresa é cadastrada.
+- As máquinas que já trabalhavam assim entram liberadas; as demais continuam nascendo bloqueadas. Nada muda no programa instalado.
+- A máquina é reconhecida pelo HD e pela razão social. Só o HD não bastava: um mesmo número aparece em 45 empresas, e uma empresa nova podia entrar liberada.
+
 ## 2026-12-25 — Aba Webhooks na tela
 
 - O painel ganha a aba Webhooks: destinos da empresa ativa, cadastro com a escolha do que cada um recebe, desativar e os últimos 20 avisos. O segredo aparece uma vez e fica até fechar (US-CONN-021).

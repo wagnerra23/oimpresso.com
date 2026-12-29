@@ -96,6 +96,8 @@ interface Props {
   /** US-WA-301 (ADR 0267) — rows completas pro painel Filas (Sheet CRUD). */
   queuesAdmin?: import('./_components/helpers').QueueAdminItem[];
   canManageQueues?: boolean;
+  /** `whatsapp.assign` — sem ela o responsável aparece, mas não dá para trocar. */
+  canAssign?: boolean;
 
   businessId: number;
   /**
@@ -133,7 +135,7 @@ interface Props {
 
 export default function CaixaUnificadaIndex({
   conversations, stats, availableChannels, availableAccounts, availableTags, availableAssignees, availableTemplates,
-  queuesAdmin, canManageQueues,
+  queuesAdmin, canManageQueues, canAssign,
   businessId: _businessId,
   statusFilter, channelTypeFilter, accountFilter, queueFilter, q,
   thread, messages, customerContext, centrifugoConfig, unhealthyChannels,
@@ -678,6 +680,7 @@ export default function CaixaUnificadaIndex({
                 queues={queues}
                 availableTags={availableTags ?? []}
                 availableAssignees={availableAssignees ?? []}
+                canAssign={canAssign ?? false}
                 open={true}
                 onToggle={() => setCtxDrawerOpen(false)}
                 onAbrir={selectThread}

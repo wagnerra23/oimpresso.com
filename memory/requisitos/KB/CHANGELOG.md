@@ -7,6 +7,46 @@ id: requisitos-kb-changelog
 > Mudanças significativas no Módulo KB Unificado. Entries por Wave/PR. Wave mais recente no topo.
 > Para detalhes técnicos, ver `memory/sessions/YYYY-MM-DD-*.md` e ADRs canônicas.
 
+## 2026-12-28 — auditoria do KB, lote 5 (documentação)
+
+- SPEC, BRIEFING, SCOPE, README, UI-CATALOG, SCHEMA-DB-V1 e charters passam a descrever a tela viva `kb/Index.v2` em `/kb`.
+- Retenção: as três configurações com valores diferentes ficam registradas no SCHEMA-DB-V1 §12-bis como intenção sem executor; o `kb:retention-cleanup` citado nos comentários nunca existiu (e não se cria purge — `proibicoes.md` §5 2026-07-27).
+
+## 2026-12-23/28 — auditoria do KB, lotes 0–4 [#13263](https://github.com/wagnerra23/oimpresso.com/pull/13263)
+
+- Trilhas e troubleshooter da `/kb` com dado real da empresa (props adiadas `paths` e `decision_trees`).
+- Validações por empresa (`KbTenantRules`) e slug único por empresa; isolamento 98×99 nas tabelas que não tinham teste.
+- IA e trilha respeitam documento restrito; pergunta da IA sem dado pessoal no audit; fonte de meta com `driver=sql` só para superadmin.
+- `/kb` sem sucesso falso nem botão morto; teste de navegador com axe.
+- Lane `kb-pest` passa a rodar os 21 arquivos de teste que estavam fora; RUNBOOK da tela viva.
+- Antes, no mesmo período: ponte só leva documento global para a empresa da plataforma [#13101](https://github.com/wagnerra23/oimpresso.com/pull/13101); `kb:drift-detector` falha visível e rotinas semanais só em live [#13112](https://github.com/wagnerra23/oimpresso.com/pull/13112).
+
+## 2026-12-18 — fica a v2 ([W])
+
+- `/kb` serve `kb/Index.v2`; `/kb/v2` e `/sops` viram 302; a tela antiga `kb/Index.tsx` e os endpoints `/kb/{slug}/show|history|restore|DELETE` saem [#12693](https://github.com/wagnerra23/oimpresso.com/pull/12693).
+
+## 2026-10 a 2026-12 — encaixe com o resto do sistema
+
+- Install/uninstall/update fora de GET [#8411](https://github.com/wagnerra23/oimpresso.com/pull/8411) · `PageHeader` canônico e contrato de tela [#9282](https://github.com/wagnerra23/oimpresso.com/pull/9282) · casos e contrato de `/ads/admin/graph` [#9364](https://github.com/wagnerra23/oimpresso.com/pull/9364) · fonte da meta redireciona para o drawer do Painel `/ia` [#10092](https://github.com/wagnerra23/oimpresso.com/pull/10092) · UC-id no título dos testes [#12009](https://github.com/wagnerra23/oimpresso.com/pull/12009) · memória única do dono na Jana [#12405](https://github.com/wagnerra23/oimpresso.com/pull/12405).
+
+## 2026-07-29 — o leitor mostra o corpo e a ponte classifica
+
+- Leitor do corpo do documento canônico na v2 [#5018](https://github.com/wagnerra23/oimpresso.com/pull/5018) e sem a contradição "sem conteúdo" ao lado do corpo [#5029](https://github.com/wagnerra23/oimpresso.com/pull/5029).
+- A ponte classifica o nó novo no preenchimento [#5017](https://github.com/wagnerra23/oimpresso.com/pull/5017).
+- ADR 0358: teste no tenant fictício 98 [#5028](https://github.com/wagnerra23/oimpresso.com/pull/5028).
+
+## 2026-07-23 — doc↔código (Fases A–D) e a lane do KB
+
+- `kb:drift-detector` persiste o veredito em `kb_nodes.code_drift_state` [#4715](https://github.com/wagnerra23/oimpresso.com/pull/4715) e cobre nós da ponte [#4720](https://github.com/wagnerra23/oimpresso.com/pull/4720); a UI mostra o 5º quadrante e o badge [#4745](https://github.com/wagnerra23/oimpresso.com/pull/4745).
+- `kb:code-scan` (AST, ADR 0350) [#4727](https://github.com/wagnerra23/oimpresso.com/pull/4727) [#4733](https://github.com/wagnerra23/oimpresso.com/pull/4733) e `kb:code-graph` [#4740](https://github.com/wagnerra23/oimpresso.com/pull/4740).
+- `kb:health-check` ganha a régua doc↔código e a série `kb_health_history` (`--snapshot`) [#4744](https://github.com/wagnerra23/oimpresso.com/pull/4744).
+- Lane `PHP / Pest (KB · MySQL)` por PR [#4725](https://github.com/wagnerra23/oimpresso.com/pull/4725) — hoje **required**.
+
+## 2026-07-17/18 — a v2 com dado real
+
+- `KbController::indexV2` liga a v2 ao banco (sai do mock) [#4500](https://github.com/wagnerra23/oimpresso.com/pull/4500); classificador `auto_match` [#4465](https://github.com/wagnerra23/oimpresso.com/pull/4465) [#4492](https://github.com/wagnerra23/oimpresso.com/pull/4492); charter v2.x [#4393](https://github.com/wagnerra23/oimpresso.com/pull/4393) [#4396](https://github.com/wagnerra23/oimpresso.com/pull/4396) [#4407](https://github.com/wagnerra23/oimpresso.com/pull/4407).
+- `FontesController::update` ganha gate de empresa [#4513](https://github.com/wagnerra23/oimpresso.com/pull/4513).
+
 ## [Wave 25] — 2026-05-16
 
 **Tema:** saturação dim D9 (observabilidade) + D3 (docs) + D7 (privacidade).

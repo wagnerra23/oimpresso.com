@@ -99,14 +99,16 @@ if (existsSync(join(ROOT, BANNER))) {
 }
 
 // ── render: bloco CLAUDE.md (SÓ a lista de skills — ressalva b do adversário) ──
-const line = (s) => `- **${s.slug}** — ${s.resumo}`;
+// Só os nomes (ADR 0512): a descrição de cada skill já entra na sessão pela listagem do
+// Claude Code, e o `resumo` + o tier completo ficam no _SKILLS-INDEX.md.
+const nomes = (l) => l.map((s) => `\`${s.slug}\``).join(' · ');
 const bloco = `${MARK_BEGIN}
-**Tier A** (núcleo always-on — segurança/LGPD/disciplina, carregam em toda sessão):
-${nucleo.map(line).join('\n')}
+**Skills.** Segurança e disciplina: ${nomes(nucleo)}. Use cada uma quando o assunto dela aparecer, mesmo que ninguém peça.
+Disparam por pasta, intenção ou abertura: ${nomes(autoTrigger)}. Todas: [\`_SKILLS-INDEX.md\`](.claude/skills/_SKILLS-INDEX.md).
+${dormentes.length ? `Dormentes: ${nomes(dormentes)}.\n` : ''}${MARK_END}`;
 
-**Auto-trigger** (Tier B — disparam por path/intenção/momento, ADR 0225):
-${autoTrigger.map((s) => `- **${s.slug}** _(${s.auto_trigger})_ — ${s.resumo}`).join('\n')}
-${dormentes.length ? `\n**Dormente** (tier A com \`enabled: false\`):\n${dormentes.map(line).join('\n')}\n` : ''}${MARK_END}`;
+// links do `resumo` são relativos à raiz; o índice mora em .claude/skills/
+const relinkIdx = (t) => t.replace(/\]\((?!https?:|#|\/)([^)\s]+)\)/g, '](../../$1)');
 
 // ── render: _SKILLS-INDEX.md (tabela completa) ──
 const tally = skills.reduce((o, s) => ((o[s.tier] = (o[s.tier] || 0) + 1), o), {});
@@ -121,6 +123,9 @@ const indexMd = `# Skills Index — GERADO (não editar à mão)
 - **${skills.length}** skills · Tier A **${tally.A || 0}** (${nucleo.length} núcleo + ${dormentes.length} dormente) · Tier B **${tally.B || 0}** · Tier C **${tally.C || 0}**
 - Auto-trigger explícito: ${skills.filter((s) => s.auto_trigger).length} (${['session_start', 'path', 'intent', 'on_demand'].map((k) => `${k} ${skills.filter((s) => s.auto_trigger === k).length}`).join(' · ')})
 - Destacadas no bloco do CLAUDE.md: ${nucleo.length + dormentes.length + autoTrigger.length} (entre marcadores AUTO:SKILLS)
+
+## Resumo das destacadas
+${[...nucleo, ...dormentes, ...autoTrigger].map((s) => `- **${s.slug}** _(${s.auto_trigger || `tier ${s.tier}`})_ — ${relinkIdx(s.resumo)}`).join('\n')}
 
 ## Todas as skills (${skills.length})
 | Skill | Tier | auto_trigger | enabled | Descrição (início) |

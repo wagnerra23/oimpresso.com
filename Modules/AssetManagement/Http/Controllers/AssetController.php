@@ -642,12 +642,13 @@ class AssetController extends Controller
         $alocacoes = DB::table('asset_transactions as AL')
             ->leftJoin('users as receiver', 'AL.receiver', '=', 'receiver.id')
             ->leftJoin('users as provider', 'AL.created_by', '=', 'provider.id')
+            // US-ASSET-013: emprestado a contato. Aqui sai só "Associado": o nome fica na tela de Empréstimos.
             ->where('AL.business_id', $business_id)
             ->where('AL.asset_id', $bem->id)
             ->where('AL.transaction_type', 'allocate')
             ->orderByDesc('AL.transaction_datetime')
             ->select('AL.id', 'AL.ref_no', 'AL.quantity', 'AL.transaction_datetime', 'AL.allocated_upto',
-                'AL.reason', $nome('receiver'), $nome('provider'))
+                'AL.reason', 'AL.receiver_contact_id', $nome('receiver'), $nome('provider'))
             ->get();
 
         $devolucoes = DB::table('asset_transactions as RV')
@@ -682,7 +683,7 @@ class AssetController extends Controller
                 return [
                     'id' => $a->id,
                     'ref_no' => $a->ref_no,
-                    'para' => $a->receiver_nome,
+                    'para' => $a->receiver_contact_id !== null ? 'Associado (empréstimo)' : $a->receiver_nome,
                     'por' => $a->provider_nome,
                     'quantidade' => (float) $a->quantity,
                     'em' => $this->commonUtil->format_date($a->transaction_datetime, true),
