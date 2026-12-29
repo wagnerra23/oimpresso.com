@@ -22,12 +22,12 @@ Tela `live`, read-only, extrato sincronizado por cron (Inter PJ Open Finance · 
 Status: 🧪 (`ExtratoControllerTest`)
 Quando abre `/financeiro/extrato/{id}` · Então vê banco + conta no header, 4 KPIs (saldo atual, crédito e débito do período, contagem) e a lista com data, valor, C/D, descrição e contraparte.
 
-## [BACKLOG] Saldo sem sync mostra "—", nunca R$ 0,00
-Status: ⬜ sem prova — saldo_atualizado_em só aparece como fixture (=> now()); nenhuma asserção do caso nulo → "—". Vira `UC-EXT-02` quando existir teste citando o id (G-2).
+## UC-EXT-02 — Saldo sem sync mostra "—", nunca R$ 0,00
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/CasosDeUsoSemProvaContratoTest.php` — o saldo chega vazio · `tests/js/financeiro-casos-de-uso-sem-prova.test.tsx` — "—" com "Sem sync"; zero que veio do banco segue zero)
 Dado `saldo_atualizado_em` nulo · Então a tela mostra "—" e o aviso "Sem sync" (nunca zero, que engana).
 
-## [BACKLOG] Filtro de período é manual e preserva a posição
-Status: ⬜ sem prova — preserveScroll/preserveState é visual, sem asserção. Vira `UC-EXT-03` quando existir teste citando o id (G-2).
+## UC-EXT-03 — Filtro de período é manual e preserva a posição
+Status: 🧪 (`tests/js/financeiro-casos-de-uso-sem-prova.test.tsx` — nenhuma busca ao mudar as datas; uma ao aplicar, com `preserveScroll`/`preserveState`)
 Mudar as datas não recarrega nada até o clique em Aplicar.
 
 ## UC-EXT-04 — Navegação legada cai no lugar certo

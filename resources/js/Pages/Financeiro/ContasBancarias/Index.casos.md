@@ -26,8 +26,8 @@ Quando abre a tela · Então cada conta mostra beneficiário, carteira e um badg
 Status: 🧪 (`UpsertContaBancariaRequestTest`)
 Quando salva o `ConfigurarBoletoSheet` · Então banco/agência/carteira/beneficiário são validados (CEP, UF) e o upsert grava sem emitir nada.
 
-## [BACKLOG] Credencial de gateway nunca é persistida aqui
-Status: ⬜ sem prova — nenhum teste posta campo gateway_* pra provar o descarte. Vira `UC-CTB-03` quando existir teste citando o id (G-2).
+## UC-CTB-03 — Credencial de gateway nunca é persistida aqui
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/CasosDeUsoSemProvaContratoTest.php` — o POST com `gateway_*`, `config_json` e `certificado_*` grava o banco e nenhum segredo)
 Um POST com campos de credencial ainda salva os dados bancários e **descarta** a credencial (o cofre é `payment_gateway_credentials`).
 
 ## UC-CTB-04 — Tier 0

@@ -40,8 +40,8 @@ Cada bloco de vencidos leva à lista do Financeiro (`/financeiro/unificado`) já
 Status: 🧪 (`RelatoriosTest` — partial reload `only: ['filters','fluxo','resumo']`)
 Mudar de/até (ou usar "Últimos 4 meses") não re-carrega a página inteira nem muta nada.
 
-## [BACKLOG] Export CSV abre Excel BR sem quebrar acento
-Status: ⬜ sem prova — test_export_csv_retorna_csv prova content-type e disposition, NÃO o BOM UTF-8 nem o separador ;. Vira `UC-REL-04` quando existir teste citando o id (G-2).
+## UC-REL-04 — Export CSV abre Excel BR sem quebrar acento
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/CasosDeUsoSemProvaContratoTest.php` — BOM, `;`, acento e vírgula decimal nos dois arquivos)
 O CSV do período/aba sai com BOM UTF-8 e separador `;`.
 
 ## UC-REL-05 — DRE não vive mais aqui
