@@ -88,7 +88,7 @@
   			if(!empty($product->sell_line_note)){
   				$sell_line_note = $product->sell_line_note;
   			}
-			  if(!empty($so_line)){
+			  if(!empty($so_line) && $action !== 'edit'){
   				$sell_line_note = $so_line->sell_line_note;
   			}
   		@endphp
