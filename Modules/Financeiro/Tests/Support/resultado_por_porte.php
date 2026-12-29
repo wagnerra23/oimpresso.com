@@ -60,10 +60,13 @@ function rpTela(object $t, string $mes = '2031-04'): array
 {
     app()->forgetInstance(DreService::class);
     $linhas = [];
-    $t->como()->get("/financeiro/dre?anchor={$mes}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
-        ->loadDeferredProps(function (AssertableInertia $r) use (&$linhas): void {
+    // `function` e não `fn` por fora: a arrow function copia `$linhas`, e a lista voltaria vazia.
+    $t->como()->get("/financeiro/dre?anchor={$mes}")->assertOk()->assertInertia(function (AssertableInertia $p) use (&$linhas): void {
+        $p->loadDeferredProps(function (AssertableInertia $r) use (&$linhas): void {
             $linhas = $r->toArray()['props']['linhas'];
-        }));
+        });
+    });
+    expect($linhas)->not->toBeEmpty();
 
     return array_column($linhas, null, 'label');
 }
