@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1349 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1350 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -11,7 +11,7 @@
 | [`Jana`](#jana) | 88 | 2 | 0 | 0 | 86 |
 | [`ComunicacaoVisual`](#comunicacaovisual) | 84 | 0 | 0 | 0 | 84 |
 | [`Whatsapp`](#whatsapp) | 84 | 0 | 0 | 0 | 84 |
-| [`Sells`](#sells) | 82 | 6 | 0 | 0 | 76 |
+| [`Sells`](#sells) | 83 | 6 | 0 | 0 | 77 |
 | [`Financeiro`](#financeiro) | 65 | 6 | 1 | 0 | 58 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`RecurringBilling`](#recurringbilling) | 47 | 0 | 0 | 0 | 47 |
@@ -450,6 +450,7 @@
 - **US-SELL-086** — Venda V3 grava o plano de parcelas: um título a receber por parcela, com forma e conta de destino
 - **US-SELL-087** — Orçamento por m² na Venda V3 pelo cadastro de materiais da gráfica
 - **US-SELL-088** — A venda mostra a peça reservada e avisa; a empresa escolhe se recusa
+- **US-SELL-089** — Dois caixas gravando no mesmo instante não perdem a venda
 
 ## Financeiro
 
