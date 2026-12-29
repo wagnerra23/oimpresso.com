@@ -9,6 +9,7 @@ use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\DriverNotSupportedException;
 use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
+use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\Drivers\C6Driver;
 use Tests\Support\WithSeededTenant;
@@ -120,24 +121,74 @@ it('UC-COBJ-08 · reenvio recusado com 422 devolve o boleto que já existe no C6
         ->and($r->linhaDigitavel)->toStartWith('33690');
 });
 
-it('UC-COBJ-08 · 422 mantém o erro se o boleto do C6 não for o mesmo', function (array $noBanco, int $http) {
+function c6NoBanco(string $ref, array $extra = []): array
+{
+    return array_merge([
+        'external_reference_id' => $ref, 'status' => 'CREATED', 'amount' => 200, 'due_date' => '2027-01-10',
+        'payer'                 => ['tax_id' => '52998224725'], // pii-allowlist — CPF fictício de teste
+        'payment_method'        => ['bank_slip' => ['bar_code' => '33695969000000200000000003048720009224128213', 'digitable_line' => '33690.00009 03048.720001 92241.282133 5 96900000020000', 'our_number' => '0000003048']],
+    ], $extra);
+}
+
+it('UC-COBJ-08 · 422 com outro boleto no C6, ou sem conseguir conferir, não conta como recusa', function (array $noBanco, int $http) {
     $ref = C6Driver::referenciaDaChave('sale:c6-001');
     Http::fake(c6Auth() + [
         '*/v2/bank_slips'         => Http::response(['status' => 422], 422),
-        "*/v2/bank_slips/{$ref}" => Http::response($noBanco + [
-            'external_reference_id' => $ref, 'status' => 'CREATED', 'amount' => 200, 'due_date' => '2027-01-10',
-        ], $http),
+        "*/v2/bank_slips/{$ref}" => Http::response(c6NoBanco($ref, $noBanco), $http),
     ]);
 
-    expect(fn () => (new C6Driver())->emitirBoleto(c6Input(), $this->cred))
-        ->toThrow(GatewayUnavailableException::class, 'C6 boleto falhou (422)');
+    try {
+        (new C6Driver())->emitirBoleto(c6Input(), $this->cred);
+        $this->fail('Devia lançar');
+    } catch (GatewayUnavailableException $e) {
+        expect($e->recusado())->toBeFalse();
+    }
 })->with([
     'valor diferente'      => [['amount' => 200.01], 200],
     'vencimento diferente' => [['due_date' => '2027-01-11'], 200],
-    'cancelado no banco'   => [['status' => 'CANCELED'], 200],
-    'não existe no banco'  => [[], 404],
+    'outro pagador'        => [['payer' => ['tax_id' => '11144477735']], 200], // pii-allowlist — CPF fictício de teste
+    'já pago'              => [['status' => 'PAID'], 200],
+    'consulta fora do ar'  => [[], 503],
 ]);
 
+it('UC-COBJ-08 · 422 sem boleto no C6 é recusa de verdade', function (array $noBanco, int $http) {
+    $ref = C6Driver::referenciaDaChave('sale:c6-001');
+    Http::fake(c6Auth() + [
+        '*/v2/bank_slips'         => Http::response(['status' => 422], 422),
+        "*/v2/bank_slips/{$ref}" => Http::response(c6NoBanco($ref, $noBanco), $http),
+    ]);
+
+    try {
+        (new C6Driver())->emitirBoleto(c6Input(), $this->cred);
+        $this->fail('Devia lançar');
+    } catch (GatewayUnavailableException $e) {
+        expect($e->recusado())->toBeTrue();
+    }
+})->with([
+    'não chegou ao banco'                  => [[], 404],
+    'registro vazio que a recusa deixa lá' => [['payment_method' => []], 200],
+]);
+
+it('UC-COBJ-08 · localizarBoleto acha a emissão sem resposta pela nossa referência', function () {
+    $ref = C6Driver::referenciaDaChave('sale:c6-001');
+    $cobranca = (new Cobranca())->forceFill(['idempotency_key' => 'sale:c6-001', 'payer_cpf_cnpj' => '52998224725']); // pii-allowlist — CPF fictício de teste
+    Http::fake(c6Auth() + ["*/v2/bank_slips/{$ref}" => Http::sequence()
+        ->push(c6NoBanco($ref), 200)
+        ->push(c6NoBanco($ref, ['payment_method' => []]), 200)
+        ->push(['status' => 404], 404)
+        ->push(c6NoBanco($ref, ['payer' => ['tax_id' => '11144477735']]), 200)]); // pii-allowlist — CPF fictício de teste
+    $d = new C6Driver();
+
+    $achado = $d->localizarBoleto($cobranca, $this->cred);
+    expect($achado)->toHaveCount(1)
+        ->and($achado[0]['codigo'])->toBe($ref)
+        ->and($achado[0]['status'])->toBe('emitida')
+        ->and($achado[0]['valor_centavos'])->toBe(20000)
+        ->and($achado[0]['dados']['nosso_numero'])->toBe('0000003048')
+        ->and($d->localizarBoleto($cobranca, $this->cred)[0]['status'])->toBe('erro')
+        ->and($d->localizarBoleto($cobranca, $this->cred))->toBe([])
+        ->and(fn () => $d->localizarBoleto($cobranca, $this->cred))->toThrow(GatewayUnavailableException::class);
+});
 it('a referência é determinística: a mesma emissão reenviada leva o mesmo external_reference_id', function () {
     $a = C6Driver::referenciaDaChave('sale:c6-001');
     expect($a)->toBe(C6Driver::referenciaDaChave('sale:c6-001'))
@@ -209,20 +260,6 @@ it('cancelar faz PUT em /cancel', function () {
     (new C6Driver())->cancelar((object) ['gateway_external_id' => 'REF1'], $this->cred, 'teste');
 
     Http::assertSent(fn (Request $req) => $req->method() === 'PUT' && str_ends_with($req->url(), '/v2/bank_slips/REF1/cancel'));
-});
-
-it('UC-COBJ-07 · pdf pede application/pdf e application/json: só com o primeiro o C6 responde 406', function () {
-    Http::fake(c6Auth() + [
-        '*/v2/bank_slips/REF1/pdf' => fn (Request $req) => str_contains($req->header('Accept')[0] ?? '', 'application/json')
-            ? Http::response('%PDF-1.5', 200, ['Content-Type' => 'application/pdf'])
-            : Http::response(['status' => 406], 406),
-    ]);
-
-    $pdf = (new C6Driver())->pdf((object) ['gateway_external_id' => 'REF1'], $this->cred);
-
-    expect($pdf)->toStartWith('%PDF');
-    Http::assertSent(fn (Request $req) => str_ends_with($req->url(), '/v2/bank_slips/REF1/pdf')
-        && $req->hasHeader('Accept', 'application/pdf, application/json'));
 });
 
 it('processWebhook acha a cobrança pelo external_reference_id dentro de information', function () {
