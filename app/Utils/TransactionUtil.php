@@ -5436,7 +5436,10 @@ class TransactionUtil extends Util
 
         //KNOWS ISSUE: If products are returned then also the discount gets applied for it.
 
-        return $gross_profit;
+        // US-PCP-035 (ADR 0482 D15): o material gasto nas OS é custo das vendas, na empresa que não desligou a regra.
+        $material_da_os = app(\App\Services\Relatorios\CustoDoMaterialDaOs::class)->noLucro((int) $business_id, $start_date, $end_date, $location_id, $user_id, $permitted_locations);
+
+        return $material_da_os == 0.0 ? $gross_profit : $gross_profit - $material_da_os;
     }
 
     /**
@@ -6688,6 +6691,7 @@ class TransactionUtil extends Util
         }
 
         $data['gross_profit'] = $gross_profit;
+        $data['custo_material_os'] = app(\App\Services\Relatorios\CustoDoMaterialDaOs::class)->noLucro((int) $business_id, $start_date, $end_date, $location_id, $user_id, $permitted_locations);
 
         //get sub type for total sales
         $sales_by_subtype = Transaction::where('business_id', $business_id)

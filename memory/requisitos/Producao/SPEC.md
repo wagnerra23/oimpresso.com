@@ -715,6 +715,22 @@ Como dono, quero que o custo de um produto fabricado saia de uma conta só — m
 - [ ] Fatia 2: a Fabricação mostra o custo da receita por esta conta (flag ligada). Mexe no valor que a tela mostra: regra mestre (dupla prova + antes → depois para o [W]) e a tela segue o protótipo `manufacturing-recipe.jsx`.
 - [ ] Fatia 3: a OS da Produção mostra o custo pelo fabricado (mão de obra pelo `App\Contracts\Producao\CustoRealDaOs`, da sessão "Custo real da OS"). Regra mestre.
 - **Bloqueado:** a composição única (D2 da [decisão de 2026-10-09](../../decisions/proposals/2026-10-09-fabricacao-vs-producao-decisao-w.md): `product_bom` é a fonte) ainda não tem ADR nem código — os PRs #9811 e #9812 só tiraram o desperdício da tela. Até ela existir, cada módulo entrega os insumos da sua composição; a conta não muda quando a fonte mudar.
+
+### US-PCP-035 · O material da OS é custo no Lucro e prejuízo, configurável por empresa — **P0**
+
+> owner: — · priority: p0 · status: done · type: story
+
+Como dono, quero que o material gasto nas OS apareça como custo no Lucro e prejuízo, para que o lucro não pareça maior do que é.
+
+**Implementado em:** `app/Services/Relatorios/CustoDoMaterialDaOs.php` · `app/Utils/TransactionUtil.php` · `app/Services/Estoque/SaidaParaProducao.php` · `app/Console/Commands/Estoque/CustoDaOsNoLucroCommand.php`
+
+**Testado em:** `Modules/Producao/Tests/Feature/ConservacaoCustoMaterialOsTest.php` (UC-CONS-PE-01..04, UC-RLP-06; lane `verticais-pest.yml`)
+
+- Origem: ADR 0482 D15 e ADR 0514; auditoria independente de 2026-12-29.
+- [x] O custo é o do lote que saiu, no dia da saída, com os filtros de período, loja e usuário do relatório. A saída desfeita deixa de contar.
+- [x] Fabricação e facção ficam de fora: o material delas já está no custo do produto pronto.
+- [x] Ligada por padrão; cada empresa desliga em Regras por empresa. O comando mostra antes e depois sem gravar.
+
 ### Onda E do gerente · as 8 telas da Produção prontas para o ar (2026-12-14)
 
 Nenhuma tela nova: as 8 que já existiam (Painel, Quadro, Linha do tempo, Roteiros, Postos e cadastros, Apontamento,

@@ -5,9 +5,13 @@ declare(strict_types=1);
 // Onda 1 da ADR 0482 (proposta): testes de conservação — nenhum valor lançado se perde nos relatórios.
 // Recorte produção/OS · regra D15 (material consumido na OS entra como custo das vendas).
 
+use App\Services\Estoque\SaidaParaProducao;
+use App\Services\Relatorios\CustoDoMaterialDaOs;
+use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\Utils\TransactionUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Producao\Entities\Ordem;
@@ -21,11 +25,12 @@ use Modules\Producao\Services\SituacaoDaOrdem;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * ⚠️ ESPERADO VERMELHO enquanto a D15 não for implementada (é o achado, não o teste a "consertar").
+ * D15 implementada na US-PCP-035 (`App\Services\Relatorios\CustoDoMaterialDaOs`), ligada por padrão e desligável por empresa.
+ * @covers-us US-PCP-035
  *
  * O caminho real de lançamento: ConsumoMaterialService::registrar cria uma `production_sell` com o
  * custo do lote. A leitura: TransactionUtil::getProfitLossDetails, a mesma montagem que a tela
- * Lucro e Prejuízo usa (ReportController::dadosDeLucro). Hoje getGrossProfit só lê `sale.type='sell'`.
+ * Lucro e Prejuízo usa (ReportController::dadosDeLucro).
  *
  * Arranjo (tenant 98, FIFO, sem vender sem estoque, período 2099-06):
  *   local L · compra recebida 01/05/2099 · 10 un × 10,00 · saldo 10 · dpp 99,00 (discriminante)
@@ -118,9 +123,58 @@ test('UC-CONS-PE-01 D15 — material consumido na OS entra como custo das vendas
         'o estoque final do período tem de cair 30,00 com a baixa da OS (já acontece hoje)');
 
     // A regra D15: o custo de 30,00 sai do lucro bruto e, por consequência, do líquido.
-    // Hoje falha: getGrossProfit (TransactionUtil.php ~:4706) filtra sale.type = 'sell' e ignora production_sell.
     $this->assertEqualsWithDelta($antes['bruto'] - 30, $depois['bruto'], 0.001,
         'ADR 0482 D15: o material consumido na OS (30,00) tem de entrar como custo e reduzir o lucro bruto');
     $this->assertEqualsWithDelta($antes['liquido'] - 30, $depois['liquido'], 0.001,
         'ADR 0482 D15: o custo do material da OS (30,00) tem de chegar ao lucro líquido');
-})->skip('PROVA DE PERDA ADR 0482 — D15: material da OS fora do custo das vendas — sai na onda das OS (run 47348260988)');
+});
+
+test('UC-CONS-PE-02 · UC-RLP-06 a empresa desliga a regra e o lucro volta a ser o de antes; as outras não mudam', function () {
+    $antes = ($this->lucro)();
+    app(ConsumoMaterialService::class)->registrar($this->b98, $this->op1->id, $this->etapa->id, $this->vid, '3', 'cons-pe-'.uniqid(), now());
+    $regras = app(RegrasDeSuprimentos::class);
+    expect($regras->ligada($this->b98, CustoDoMaterialDaOs::REGRA))->toBeTrue('já vem ligada');
+
+    $regras->definir($this->b98, CustoDoMaterialDaOs::REGRA, null);
+    expect(($this->lucro)()['bruto'])->toEqualWithDelta($antes['bruto'], 0.001)
+        ->and($regras->ligada((int) $this->seededSupportClientTenant()->id, CustoDoMaterialDaOs::REGRA))->toBeTrue();
+    $regras->definir($this->b98, CustoDoMaterialDaOs::REGRA, true);
+    expect(($this->lucro)()['bruto'])->toEqualWithDelta($antes['bruto'] - 30, 0.001);
+});
+
+test('UC-CONS-PE-03 consumo da Fabricação ou da facção, de outro mês, de outra loja ou desfeito não entra; as duas contas batem', function () {
+    $antes = ($this->lucro)();
+    $c = app(ConsumoMaterialService::class)->registrar($this->b98, $this->op1->id, $this->etapa->id, $this->vid, '3', 'cons-pe-'.uniqid(), now());
+    $material = app(CustoDoMaterialDaOs::class);
+    $doMes = fn () => $material->doPeriodo($this->b98, '2099-06-01', '2099-06-30', $this->localL);
+    expect($doMes())->toEqualWithDelta(30.0, 0.0001) // 3 × 10,00 pelos lotes
+        ->and((float) DB::table('transactions')->where('id', $c->transaction_id)->value('final_total'))->toEqualWithDelta(30.0, 0.0001) // o gravado na saída
+        ->and($material->doPeriodo($this->b98, '2099-07-01', '2099-07-31', $this->localL))->toBe(0.0)
+        ->and($material->doPeriodo($this->b98, '2099-06-01', '2099-06-30', $this->localL + 999999))->toBe(0.0)
+        ->and($material->doPeriodo((int) $this->seededSupportClientTenant()->id, '2099-06-01', '2099-06-30'))->toBe(0.0);
+
+    // O mesmo documento sem a marca é o consumo da Fabricação ou da facção: já está no custo do produto pronto.
+    DB::table('transactions')->where('id', $c->transaction_id)->update(['sub_type' => null]);
+    expect(($this->lucro)()['bruto'])->toEqualWithDelta($antes['bruto'], 0.001);
+
+    // A publicação marca o que já existia, pela ligação do apontamento.
+    $migration = require base_path('database/migrations/2026_12_29_150000_marcar_consumo_de_os_em_transactions.php');
+    $migration->up();
+    $migration->up();
+    expect(DB::table('transactions')->where('id', $c->transaction_id)->value('sub_type'))->toBe(CustoDoMaterialDaOs::SUB_TIPO)
+        ->and(($this->lucro)()['bruto'])->toEqualWithDelta($antes['bruto'] - 30, 0.001);
+
+    app(SaidaParaProducao::class)->devolver($this->b98, (int) $c->transaction_id);
+    expect(($this->lucro)()['bruto'])->toEqualWithDelta($antes['bruto'], 0.001);
+});
+
+test('UC-CONS-PE-04 o comando mostra o antes e o depois e não grava nada', function () {
+    app(ConsumoMaterialService::class)->registrar($this->b98, $this->op1->id, $this->etapa->id, $this->vid, '3', 'cons-pe-'.uniqid(), now());
+    $banco = fn () => [DB::table('transactions')->max('id'), DB::table('business')->where('id', $this->b98)->value('common_settings')];
+    $era = $banco();
+
+    expect(Artisan::call('relatorios:custo-da-os-no-lucro', ['--empresa' => $this->b98, '--de' => '2099-06']))->toBe(0);
+    expect(Artisan::output())->toContain('30,00')->toContain('ligada')->toContain('As duas contas do material batem');
+    expect($banco())->toBe($era)
+        ->and(Artisan::call('relatorios:custo-da-os-no-lucro', ['--de' => '06/2099']))->toBe(1);
+});

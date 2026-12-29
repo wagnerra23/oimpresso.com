@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela diz se o negócio deu lucro; número diferente da Blade, ou movimento de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
 # Casos de Uso & Aceite — Lucro e prejuízo
@@ -59,3 +59,11 @@ last_run: "2026-12-28"
 - **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
 - **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RLP-06 · O material gasto nas OS é custo, e a empresa pode desligar · `must` `[T0]` `[valor]`
+- **Aceite:** Dado 3 peças de custo 10,00 gastas numa OS · Quando abro o relatório do mês · Então o lucro bruto e o líquido caem 30,00 e a linha
+  "Material usado nas OS" mostra 30,00 · E na empresa que desligou a regra o lucro é o de antes · E o consumo da Fabricação e da facção não entra ·
+  E a saída desfeita deixa de contar.
+- **Origem:** ADR 0482 D15 e ADR 0514, US-PCP-035.
+- **Teste:** `Modules/Producao/Tests/Feature/ConservacaoCustoMaterialOsTest.php`.
+- **Status: 🧪**

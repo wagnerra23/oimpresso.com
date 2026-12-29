@@ -77,7 +77,7 @@ final class MaterialDeCampo
 
         try {
             return DB::transaction(function () use ($businessId, $i, $m, $q, $local, $locais, $userId) {
-                $saida = Transaction::create(['business_id' => $businessId, 'location_id' => $local, 'type' => 'production_sell', 'status' => 'final', 'payment_status' => 'due',
+                $saida = Transaction::create(['business_id' => $businessId, 'location_id' => $local, 'type' => 'production_sell', 'sub_type' => \App\Services\Relatorios\CustoDoMaterialDaOs::SUB_TIPO, 'status' => 'final', 'payment_status' => 'due',
                     'transaction_date' => now(), 'ref_no' => 'CV-'.$i->numero, 'created_by' => $userId, 'final_total' => 0, 'total_before_tax' => 0, 'essentials_duration' => 0]);
                 $linha = TransactionSellLine::create(['transaction_id' => $saida->id, 'product_id' => (int) $m->product_id, 'variation_id' => (int) $m->id, 'quantity' => $q,
                     'unit_price_before_discount' => 0, 'unit_price' => 0, 'unit_price_inc_tax' => 0, 'item_tax' => 0, 'line_discount_amount' => 0]);
