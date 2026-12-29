@@ -139,7 +139,7 @@ function Arvore({ planilhas, pastas, podeCriar, acoes }: { planilhas: Planilha[]
         <div className="relative min-w-64 flex-1">
           <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
-            className="pl-8"
+            className="!pl-8"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar planilha por nome"
@@ -252,19 +252,21 @@ export default function SpreadsheetIndex({ podeCriar, planilhas, pastas }: Props
         />
       </div>
 
-      {!podeCriar && (
-        <p className="mb-3 rounded-md border bg-muted/40 px-3 py-2 text-sm">
-          Você só tem acesso de leitura: abre o que foi compartilhado com você, mas não grava alterações nem cria pasta ou planilha.
+      <div className="px-6 py-4">
+        {!podeCriar && (
+          <p className="mb-3 rounded-md border bg-muted/40 px-3 py-2 text-sm">
+            Você só tem acesso de leitura: abre o que foi compartilhado com você, mas não grava alterações nem cria pasta ou planilha.
+          </p>
+        )}
+
+        <Deferred data={['planilhas', 'pastas']} fallback={<CarregandoArvore />}>
+          <Arvore planilhas={lista} pastas={pastas ?? []} podeCriar={podeCriar} acoes={acoes} />
+        </Deferred>
+
+        <p className="mt-3 text-xs text-muted-foreground">
+          Compartilhar, mover e excluir aparecem só para quem criou a planilha — quem recebeu abre e edita, mas não redistribui.
         </p>
-      )}
-
-      <Deferred data={['planilhas', 'pastas']} fallback={<CarregandoArvore />}>
-        <Arvore planilhas={lista} pastas={pastas ?? []} podeCriar={podeCriar} acoes={acoes} />
-      </Deferred>
-
-      <p className="mt-3 text-xs text-muted-foreground">
-        Compartilhar, mover e excluir aparecem só para quem criou a planilha — quem recebeu abre e edita, mas não redistribui.
-      </p>
+      </div>
 
       <NovaPasta aberto={novaPasta} onFechar={() => setNovaPasta(false)} />
       <CompartilharPlanilha alvo={compartilhar} onFechar={() => setCompartilhar(null)} />
