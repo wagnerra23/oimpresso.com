@@ -1,5 +1,8 @@
 ---
 id: requisitos-woocommerce-briefing
+module: Woocommerce
+status: parcial
+updated_at: "2026-12-28"
 ---
 
 # BRIEFING — Modules/Woocommerce
@@ -38,9 +41,9 @@ WooCommerce é a plataforma de e-commerce mais usada pelas PMEs brasileiras que 
 - 🔴 Webhook de pedido excluído põe a venda em rascunho, mas **não devolve o estoque** (US-WOO-009). Conserto no lote 0
 - 🔴 **Assinatura HMAC dos webhooks:** é conferida, mas com segredo vazio ela é calculada com chave vazia e qualquer um que saiba o `business_id` a forja. Assinatura errada só loga e devolve 200. Conserto no lote 0
 - 🟡 **Valor da venda vinda da loja:** `total_before_tax` = total do pedido na Woo, `tax` = 0, venda final nasce paga (`WoocommerceUtil.php:973-976`). Qual valor vale é a decisão B1, pendente com [W]
-- ✅ Sync agendado 2×/dia (01h e 13h), por empresa com sync automático ligado (`WoocommerceServiceProvider`, `twiceDaily(1, 13)`). O agendamento duplicado foi corrigido no #7075
+- ✅ Sync agendado 2×/dia (01h e 13h), por empresa com sync automático ligado (`WoocommerceServiceProvider`, `twiceDaily(1, 13)`). O agendamento duplicado foi corrigido no #7075. Sem sobreposição (`withoutOverlapping(120)`) e a consulta das empresas só roda no `artisan schedule:*`, não em todo request (lote 2.3, #13590)
 - 🟢 Estoque do ERP → loja automático para **produto simples** (US-WOO-007 parcial, 2026-10-26): um envio por produto a cada rajada, por job na fila. Produto variável ainda só pelo sync manual
-- ✅ Saúde: `php artisan woocommerce:health --business-id=N [--detail]`
+- ✅ Saúde: `php artisan woocommerce:health --business-id=N [--detail]`, agendado todo dia às 06:45 por empresa com sync automático e gravado no log `[woocommerce.health]`. Lê as credenciais do JSON `woocommerce_api_settings` (antes acusava "ausentes" sempre). Lote 2.3, #13590
 - ✅ Permissões Spatie (`add_woocommerce_permissions`) e notificação `SyncOrdersNotification` ao fim do sync
 - ✅ Multi-tenant por `business_id`
 
