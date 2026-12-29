@@ -15,6 +15,8 @@ last_run_ci: "✅ 2026-09-05: os 10 arquivos de tests/Feature/Purchase/ entraram
 
 > ℹ️ **2026-12-24 (G-6): compra em parcelas.** Com a chave `parcelas_na_compra`, a compra é dividida em 30/60/90 ou em datas e valores, uma conta a pagar por parcela (UC-VLOJ-145 e 146). Desligada, a tela e o envio são os de antes. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado.
 
+> ℹ️ **`last_run` 2026-12-28 → 2026-12-29 (G-6): revisão, não run novo.** O merge do main juntou, na mesma `Create.tsx`, as funções de estoque do #13610 e a saída do campo "Imposto global" (ADR ARQ-0008). Conferido no diff: contra o main, a tela só perde esse campo e a palavra "Impostos" do título. Nenhum UC descreve o campo; nenhum foi reexecutado.
+
 > ℹ️ **`last_run` 2026-12-28 → 2026-12-29 (G-6): a tela não mudou depois da revisão de 28/12.** A data nova é a da junção do #13610; as lanes de Compras passaram nele. Nenhum UC mudou.
 
 > ℹ️ **`last_run` 2026-12-17 → 2026-12-24 (US-ESTOQUE-006): entrou o UC-PURCRE-23.** Os números da compra vão ao servidor com vírgula decimal, e a quantidade aceita mais de duas casas. Nenhum UC antigo mudou nem foi reexecutado.
@@ -857,3 +859,5 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/js/purchase-nota-do-fornecedor.test.tsx` (UC-PURCRE-27).
 - **Regressão que defende:** a tela voltava para reais e a linha ficava com o número em dólar.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+- 2026-12-28 · [W+C] sai o campo "Imposto global"; a compra nova não usa imposto antigo (ADR ARQ-0008).

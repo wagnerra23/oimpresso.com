@@ -2853,6 +2853,7 @@
     "requisitos-nfe-brasil-adr-arq-0005-tax-rates-core-vs-fiscal-rules": "memory/requisitos/NfeBrasil/adr/arq/0005-tax-rates-core-vs-fiscal-rules.md",
     "requisitos-nfe-brasil-adr-arq-0006-cascade-defaults-ncm-produto": "memory/requisitos/NfeBrasil/adr/arq/0006-cascade-defaults-ncm-produto.md",
     "requisitos-nfe-brasil-adr-arq-0007-emissor-por-location-certificado-regime": "memory/requisitos/NfeBrasil/adr/arq/0007-emissor-por-location-certificado-regime.md",
+    "requisitos-nfe-brasil-adr-arq-0008-motor-fiscal-unica-fonte": "memory/requisitos/NfeBrasil/adr/arq/0008-motor-fiscal-unica-fonte-imposto-antigo-aposentado.md",
     "requisitos-nfe-brasil-adr-tech-0001-numeracao-com-lock-for-update": "memory/requisitos/NfeBrasil/adr/tech/0001-numeracao-com-lockForUpdate.md",
     "requisitos-nfe-brasil-adr-tech-0002-contingencia-epec-fsda-retentativa-ordenada": "memory/requisitos/NfeBrasil/adr/tech/0002-contingencia-epec-fsda-retentativa-ordenada.md",
     "requisitos-nfe-brasil-adr-tech-0003-retencao-xml-5-anos-write-once": "memory/requisitos/NfeBrasil/adr/tech/0003-retencao-xml-5-anos-write-once.md",
@@ -4958,13 +4959,13 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4952,
-    "resolved": 3317,
+    "total": 4953,
+    "resolved": 3318,
     "unstamped": 1635,
     "collisions": 0,
     "by_source": {
       "unstamped": 1635,
-      "stamped": 1328,
+      "stamped": 1329,
       "derived-adr": 517,
       "derived-handoffs": 645,
       "derived-sessions": 827

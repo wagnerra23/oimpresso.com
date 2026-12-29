@@ -107,6 +107,8 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
   // Produto novo nasce "a decidir"; no Editar a natureza vem da decisão já tomada.
   const natureza = !edit ? "pendente" : (produto.cat === "Serviços" || /^ISS/.test(produto.tax || "") ? "servico" : "mercadoria");
   const sigla = (f.tax || "").split(" ")[0];
+  // ADR ARQ-0008: o imposto da nota vem de Fiscal › Tributação; o antigo só aparece no produto que já o tem.
+  const [comImpostoAntigo] = React.useState((produto?.tax || "Nenhum") !== "Nenhum");
   const avisos = {
     ncm: natureza !== "servico" && !f.ncm.trim() ? "Sem NCM a nota fiscal de mercadoria não sai. Dá para salvar e preencher depois." : null,
     cest: f.cest && f.cest.replace(/\D/g, "").length !== 7 ? "O CEST tem 7 dígitos." : null,
@@ -316,10 +318,10 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
         </p>
       </Widget>
 
-      <Widget titulo="Impostos e preços" nota={"imposto " + f.tax}>
+      <Widget titulo={comImpostoAntigo ? "Impostos e preços" : "Preços"} nota={comImpostoAntigo ? "imposto " + f.tax : undefined}>
         <div className="pb-grid">
-          <Fld label="Imposto aplicável"><Sel value={f.tax} onChange={set("tax")} options={TAXES.map((t) => t.name)} /></Fld>
-          {f.tax === "Nenhum"
+          {comImpostoAntigo && <Fld label="Imposto aplicável"><Sel value={f.tax} onChange={set("tax")} options={TAXES.map((t) => t.name)} /></Fld>}
+          {comImpostoAntigo && (f.tax === "Nenhum"
             ? <div className="pb-fld"><span>O preço de venda já tem o imposto?</span><em className="pb-help">Sem imposto escolhido, não há o que perguntar aqui.</em></div>
             : <div className="pb-fld">
                 <span>O preço de venda já tem o {sigla}?<Novo t="texto novo" /></span>
@@ -330,7 +332,7 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
                 <em className="pb-help">{f.taxType === "exclusive"
                   ? "Exemplo: venda de R$ 100,00 → o cliente paga R$ " + (100 * (1 + rate / 100)).toFixed(2).replace(".", ",") + "."
                   : "Exemplo: venda de R$ 100,00 → o cliente paga R$ 100,00, com R$ " + (100 - 100 / (1 + rate / 100)).toFixed(2).replace(".", ",") + " de " + sigla + " dentro."}</em>
-              </div>}
+              </div>)}
           <Fld label="Tipo de produto" req dica="Único, variável (grade) ou composição (kit).">
             <Sel value={f.type} onChange={set("type")} options={[{ id: "single", name: "Único" }, { id: "variable", name: "Variável" }, { id: "combo", name: "Composição" }]} />
           </Fld>
