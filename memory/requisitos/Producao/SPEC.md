@@ -722,7 +722,7 @@ Como dono, quero que o custo de um produto fabricado saia de uma conta só — m
 
 Como dono, quero que o material gasto nas OS apareça como custo no Lucro e prejuízo, para que o lucro não pareça maior do que é.
 
-**Implementado em:** `app/Services/Relatorios/CustoDoMaterialDaOs.php` · `app/Utils/TransactionUtil.php` · `app/Services/Estoque/SaidaParaProducao.php` · `app/Console/Commands/Estoque/CustoDaOsNoLucroCommand.php`
+**Implementado em:** `app/Services/Relatorios/MaterialGastoNaOs.php` · `app/Utils/TransactionUtil.php` · `app/Services/Estoque/SaidaParaProducao.php` · `app/Console/Commands/Estoque/CustoDaOsNoLucroCommand.php`
 
 **Testado em:** `Modules/Producao/Tests/Feature/ConservacaoCustoMaterialOsTest.php` (UC-CONS-PE-01..04, UC-RLP-06; lane `verticais-pest.yml`)
 

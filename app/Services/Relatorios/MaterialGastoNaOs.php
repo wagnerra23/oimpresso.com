@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * A saída desfeita vira rascunho e deixa de contar. A empresa que não quiser desliga a regra; ausente = ligada (ADR 0514).
  * Tier 0: `$businessId` em toda leitura.
  */
-final class CustoDoMaterialDaOs
+final class MaterialGastoNaOs
 {
     /** Marca, em `transactions.sub_type`, a saída de estoque que é consumo de uma OS. */
     public const SUB_TIPO = 'consumo_os';

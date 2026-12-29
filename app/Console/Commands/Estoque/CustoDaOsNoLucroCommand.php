@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands\Estoque;
 
 use App\Business;
-use App\Services\Relatorios\CustoDoMaterialDaOs;
+use App\Services\Relatorios\MaterialGastoNaOs;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\Utils\TransactionUtil;
 use Carbon\Carbon;
@@ -28,7 +28,7 @@ final class CustoDaOsNoLucroCommand extends Command
 
     protected $description = 'Mostra o lucro bruto antes e depois de contar o material das OS como custo. Só lê.';
 
-    public function handle(CustoDoMaterialDaOs $material, RegrasDeSuprimentos $regras, TransactionUtil $util): int
+    public function handle(MaterialGastoNaOs $material, RegrasDeSuprimentos $regras, TransactionUtil $util): int
     {
         $de = (string) $this->option('de');
         $ate = (string) ($this->option('ate') ?: $de);
@@ -56,7 +56,7 @@ final class CustoDaOsNoLucroCommand extends Command
                     continue;
                 }
                 $custo = $material->doPeriodo($empresa, $ini, $fim);
-                $ligada = $regras->ligada($empresa, CustoDoMaterialDaOs::REGRA);
+                $ligada = $regras->ligada($empresa, MaterialGastoNaOs::REGRA);
                 $agora = (float) $util->getGrossProfit($empresa, $ini, $fim, null, null, 'all');
                 $sem = $ligada ? $agora + $custo : $agora;
                 $diferenca = round($custo - $gravado['custo'], 2);

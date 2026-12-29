@@ -6,7 +6,7 @@ declare(strict_types=1);
 // Recorte produção/OS · regra D15 (material consumido na OS entra como custo das vendas).
 
 use App\Services\Estoque\SaidaParaProducao;
-use App\Services\Relatorios\CustoDoMaterialDaOs;
+use App\Services\Relatorios\MaterialGastoNaOs;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\Utils\TransactionUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -25,7 +25,7 @@ use Modules\Producao\Services\SituacaoDaOrdem;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * D15 implementada na US-PCP-035 (`App\Services\Relatorios\CustoDoMaterialDaOs`), ligada por padrão e desligável por empresa.
+ * D15 implementada na US-PCP-035 (`App\Services\Relatorios\MaterialGastoNaOs`), ligada por padrão e desligável por empresa.
  * @covers-us US-PCP-035
  *
  * O caminho real de lançamento: ConsumoMaterialService::registrar cria uma `production_sell` com o
@@ -133,19 +133,19 @@ test('UC-CONS-PE-02 · UC-RLP-06 a empresa desliga a regra e o lucro volta a ser
     $antes = ($this->lucro)();
     app(ConsumoMaterialService::class)->registrar($this->b98, $this->op1->id, $this->etapa->id, $this->vid, '3', 'cons-pe-'.uniqid(), now());
     $regras = app(RegrasDeSuprimentos::class);
-    expect($regras->ligada($this->b98, CustoDoMaterialDaOs::REGRA))->toBeTrue('já vem ligada');
+    expect($regras->ligada($this->b98, MaterialGastoNaOs::REGRA))->toBeTrue('já vem ligada');
 
-    $regras->definir($this->b98, CustoDoMaterialDaOs::REGRA, null);
+    $regras->definir($this->b98, MaterialGastoNaOs::REGRA, null);
     expect(($this->lucro)()['bruto'])->toEqualWithDelta($antes['bruto'], 0.001)
-        ->and($regras->ligada((int) $this->seededSupportClientTenant()->id, CustoDoMaterialDaOs::REGRA))->toBeTrue();
-    $regras->definir($this->b98, CustoDoMaterialDaOs::REGRA, true);
+        ->and($regras->ligada((int) $this->seededSupportClientTenant()->id, MaterialGastoNaOs::REGRA))->toBeTrue();
+    $regras->definir($this->b98, MaterialGastoNaOs::REGRA, true);
     expect(($this->lucro)()['bruto'])->toEqualWithDelta($antes['bruto'] - 30, 0.001);
 });
 
 test('UC-CONS-PE-03 consumo da Fabricação ou da facção, de outro mês, de outra loja ou desfeito não entra; as duas contas batem', function () {
     $antes = ($this->lucro)();
     $c = app(ConsumoMaterialService::class)->registrar($this->b98, $this->op1->id, $this->etapa->id, $this->vid, '3', 'cons-pe-'.uniqid(), now());
-    $material = app(CustoDoMaterialDaOs::class);
+    $material = app(MaterialGastoNaOs::class);
     $doMes = fn () => $material->doPeriodo($this->b98, '2099-06-01', '2099-06-30', $this->localL);
     expect($doMes())->toEqualWithDelta(30.0, 0.0001) // 3 × 10,00 pelos lotes
         ->and((float) DB::table('transactions')->where('id', $c->transaction_id)->value('final_total'))->toEqualWithDelta(30.0, 0.0001) // o gravado na saída
@@ -161,7 +161,7 @@ test('UC-CONS-PE-03 consumo da Fabricação ou da facção, de outro mês, de ou
     $migration = require base_path('database/migrations/2026_12_29_150000_marcar_consumo_de_os_em_transactions.php');
     $migration->up();
     $migration->up();
-    expect(DB::table('transactions')->where('id', $c->transaction_id)->value('sub_type'))->toBe(CustoDoMaterialDaOs::SUB_TIPO)
+    expect(DB::table('transactions')->where('id', $c->transaction_id)->value('sub_type'))->toBe(MaterialGastoNaOs::SUB_TIPO)
         ->and(($this->lucro)()['bruto'])->toEqualWithDelta($antes['bruto'] - 30, 0.001);
 
     app(SaidaParaProducao::class)->devolver($this->b98, (int) $c->transaction_id);
