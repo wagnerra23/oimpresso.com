@@ -37,15 +37,20 @@ final class LancamentosPorLote
      */
     public function umaVez(int $businessId, string $tabela, ?string $chave, Closure $fn): ?int
     {
-        $ja = fn () => $chave !== null && DB::table($tabela)->where('business_id', $businessId)->where('chave', $chave)->exists();
-        if ($ja()) {
+        if ($this->jaGravou($businessId, $tabela, $chave)) {
             return null;
         }
         try {
             return DB::transaction($fn);
         } catch (UniqueConstraintViolationException $e) {
-            return $ja() ? null : throw $e;
+            return $this->jaGravou($businessId, $tabela, $chave) ? null : throw $e;
         }
+    }
+
+    /** @phpstan-impure o outro envio pode gravar entre uma leitura e a outra */
+    private function jaGravou(int $businessId, string $tabela, ?string $chave): bool
+    {
+        return $chave !== null && DB::table($tabela)->where('business_id', $businessId)->where('chave', $chave)->exists();
     }
 
     /** Lote que pode sair para um paciente: dentro da validade no dia do uso, sem bloqueio e com saldo. @return array<string, mixed> o lote travado */

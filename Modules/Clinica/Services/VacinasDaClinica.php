@@ -164,7 +164,7 @@ final class VacinasDaClinica
         foreach (DB::table('clinica_geladeiras')->where('business_id', $businessId)->where('ativa', true)->orderBy('nome')->get(['id', 'nome', 'created_at']) as $g) {
             $nasceu = Carbon::parse($g->created_at)->startOfDay()->max($inicio);
             for ($d = $hoje->copy(); $d->gte($nasceu); $d->subDay()) {
-                if (! isset($feitas[$g->id.'|'.$d->toDateString()])) {
+                if (! array_key_exists($g->id.'|'.$d->toDateString(), $feitas)) {
                     $saida[] = ['geladeira_id' => (int) $g->id, 'geladeira' => (string) $g->nome, 'dia' => $d->toDateString()];
                 }
             }
