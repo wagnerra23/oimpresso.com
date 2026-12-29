@@ -630,8 +630,11 @@ class LeadController extends Controller
     /**
      * Remove the specified resource from storage.
      *
+     * A lista nova (Inertia) recebe redirect; o modal da tela clássica (ajax), o JSON; fora
+     * de ajax/Inertia, null (como antes).
+     *
      * @param  int  $id
-     * @return Response
+     * @return \Illuminate\Http\RedirectResponse|array<string, mixed>|null
      */
     public function destroy($id)
     {
