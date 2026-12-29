@@ -14,6 +14,7 @@ use Modules\Marketplaces\Entities\ContaVendedor;
 use Modules\Marketplaces\Entities\Marketplace;
 use Modules\Marketplaces\Entities\PedidoMarketplace;
 use Modules\Marketplaces\Entities\WebhookRecebido;
+use Modules\Marketplaces\Services\CancelarVendaDoPedido;
 use Modules\Marketplaces\Services\ContasVendedor;
 use Modules\Marketplaces\Services\MercadoLivre\DestinatarioMercadoLivre;
 use RuntimeException;
@@ -21,7 +22,8 @@ use Throwable;
 
 /**
  * Processa UMA notificação do Mercado Livre (US-MKT-006): busca o recurso na API com o token da
- * conta e grava/atualiza o pedido em `mkt_orders`. Pedido pago dispara o `VirarVendaJob` (US-MKT-007).
+ * conta e grava/atualiza o pedido em `mkt_orders`. Pedido pago dispara o `VirarVendaJob` (US-MKT-007);
+ * pedido cancelado desfaz a venda que ele gerou, se ainda der (`CancelarVendaDoPedido`).
  *
  * `business_id` no construtor e em toda consulta. O log de webhook é append-only: o resultado
  * entra como linha nova apontando `superseded_id` para a notificação recebida.
@@ -143,6 +145,10 @@ class ProcessarNotificacaoMercadoLivreJob implements ShouldQueue
         // US-MKT-007: pedido pago e ainda sem venda → tenta virar venda (estoque baixa no pago, decisão [W]).
         if ($pedido->status_external === 'paid' && $pedido->transaction_id === null) {
             VirarVendaJob::dispatch($this->businessId, (int) $pedido->id);
+        }
+        // UC-PEDIDO-07: sem olhar `transaction_id` aqui, porque a venda pode ter nascido depois da leitura acima.
+        if ($pedido->status_external === CancelarVendaDoPedido::CANCELADO) {
+            app(CancelarVendaDoPedido::class)->cancelar($this->businessId, (int) $pedido->id);
         }
     }
 

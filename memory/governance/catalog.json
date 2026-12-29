@@ -3205,6 +3205,20 @@
       "desc": "equipe e nível de cada pessoa (Responsável técnico, Profissional, Supervisionado, Recepção, Leitura) — US-CLIN-004"
     },
     {
+      "id": "component:Clinica/EstoqueClinicoAcoesController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "EstoqueClinicoAcoesController",
+      "desc": "as gravações dessas telas: bloquear, lançar, contar, estornar, aplicar e anotar temperatura — US-CLIN-011/012/013"
+    },
+    {
+      "id": "component:Clinica/EstoqueClinicoController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "EstoqueClinicoController",
+      "desc": "telas de lote recolhido, livro de controlados, vacinas e temperatura; lista com paciente deixa registro de acesso — US-CLIN-011/012/013"
+    },
+    {
       "id": "component:Clinica/GestaoAcoesController",
       "type": "component",
       "module": "Clinica",
@@ -5310,6 +5324,13 @@
       "module": "Fiscal",
       "name": "Services/Sped/EfdIcmsIpiLeiaute",
       "desc": "ordem dos blocos (Guia Prático v3.2.3) e COD_VER por ano (NT 2025.001)"
+    },
+    {
+      "id": "component:Fiscal/Services/Sped/SaldosDoBlocoK + ArquivoEntregue",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/Sped/SaldosDoBlocoK + ArquivoEntregue",
+      "desc": "Bloco K dos saldos (K200/K280) e a guarda do arquivo entregue em fiscal_sped_entregues (função sped_saldos, desligada por empresa)"
     },
     {
       "id": "component:Fiscal/Services/SpedContribuicoesService",
@@ -10772,6 +10793,17 @@
       "ownership_mode": "unowned"
     },
     {
+      "id": "table:fiscal_sped_entregues",
+      "type": "table",
+      "name": "fiscal_sped_entregues",
+      "owners": [
+        "Fiscal"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:forja_motor_avisos_dono",
       "type": "table",
       "name": "forja_motor_avisos_dono",
@@ -14767,6 +14799,18 @@
     },
     {
       "from": "module:Clinica",
+      "to": "component:Clinica/EstoqueClinicoAcoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/EstoqueClinicoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
       "to": "component:Clinica/GestaoAcoesController",
       "type": "hasComponent",
       "source": "contains"
@@ -17701,6 +17745,12 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/Sped/SaldosDoBlocoK + ArquivoEntregue",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/Services/SpedContribuicoesService",
       "type": "hasComponent",
       "source": "contains"
@@ -17734,6 +17784,12 @@
       "to": "component:Fiscal/TransporteController",
       "type": "hasComponent",
       "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "table:fiscal_sped_entregues",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
     },
     {
       "from": "module:Fiscal",

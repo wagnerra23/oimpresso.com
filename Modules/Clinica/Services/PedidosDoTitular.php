@@ -63,6 +63,28 @@ final class PedidosDoTitular
         DB::table('clinica_acessos')->insert(['business_id' => $businessId, 'contact_id' => $contactId, 'user_id' => $userId, 'acao' => $acao, 'origem' => $origem, 'created_at' => now()]);
     }
 
+    /**
+     * Uma lista de pacientes foi aberta: uma linha por paciente. Recarregar a mesma lista em até 30 minutos
+     * entra na mesma abertura; baixar arquivo tem sempre a própria linha.
+     *
+     * @param  list<int>  $contatos
+     */
+    public static function registrarLista(int $businessId, array $contatos, int $userId, string $acao): void
+    {
+        $contatos = array_values(array_unique($contatos));
+        if ($contatos === []) {
+            return;
+        }
+        if (! str_starts_with($acao, 'baixou ')) {
+            $ja = DB::table('clinica_acessos')->where('business_id', $businessId)->where('user_id', $userId)->where('acao', $acao)
+                ->where('created_at', '>=', now()->subMinutes(30))->whereIn('contact_id', $contatos)->pluck('contact_id')->map(fn ($i) => (int) $i)->all();
+            $contatos = array_diff($contatos, $ja);
+        }
+        foreach (array_chunk($contatos, 500) as $parte) {
+            DB::table('clinica_acessos')->insert(array_map(fn (int $c) => ['business_id' => $businessId, 'contact_id' => $c, 'user_id' => $userId, 'acao' => $acao, 'origem' => 'clinica', 'created_at' => now()], $parte));
+        }
+    }
+
     /** Registro próprio de cada profissão: tabela → [como chega ao paciente, área]. */
     private const DE_CADA_AREA = [
         'med_acessos' => ['paciente', 'medicina'], 'psi_acessos' => ['paciente', 'psicologia'],

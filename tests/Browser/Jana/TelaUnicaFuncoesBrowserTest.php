@@ -316,7 +316,10 @@ it('UC-JUNICA-85 · quem responde pelo Financeiro abre a Jana e vê só a cobran
         jtfEsperar($page, '[data-contract="jana-fala-do-responsavel"]', 'A conversa de quem responde por uma área não chegou.');
 
         $texto = jteTexto($page);
-        expect($texto)->toContain('Você responde por Financeiro')
+        // A área vem em minúscula, como no teste jsdom do mesmo UC (jana-tela-unica-responsavel):
+        // juntarAreas() baixa a caixa. O "Financeiro" maiúsculo daqui reprovava em todo PR desde o
+        // #12907, escondido pelo continue-on-error do step.
+        expect($texto)->toContain('Você responde por financeiro')
             ->and($texto)->toContain(JTE_COBRANCA)
             ->and($texto)->not->toContain(JTE_ATRASO)
             ->and($texto)->not->toContain(JTE_OUTRA)
@@ -332,6 +335,10 @@ it('UC-JUNICA-85 · quem responde pelo Financeiro abre a Jana e vê só a cobran
 
 it('UC-JUNICA-86 · o dono vê a cobrança em Tarefas › Com a equipe; "Decidir eu mesmo" grava e a traz para a conversa dele', function () {
     $cobranca = jteMontar();
+    // A conversa abre só o cartão de hoje (aviso imediato ou resumo: `ehDeHoje` em DecisaoNaConversa).
+    // Com o aviso "lista" do jteTarefa, a cobrança pegada ia para "Com você" e a nota
+    // "Você pegou para decidir." nunca aparecia na conversa (CI run 52379884194, linha 364).
+    DB::table('forja_motor_tarefas')->where('id', $cobranca)->where('business_id', JTF_BIZ)->update(['aviso' => 'imediato']);
 
     try {
         $page = jtfAbrir();
@@ -340,7 +347,8 @@ it('UC-JUNICA-86 · o dono vê a cobrança em Tarefas › Com a equipe; "Decidir
 
         $equipe = 'document.querySelector(\'section[aria-label="Com a equipe"]\')';
         expect($page->script($equipe.'.innerText'))->toContain(JTE_COBRANCA)
-            ->and($page->script($equipe.'.innerText'))->toContain('Com Financeiro')
+            // Com o NOME da pessoa (UC-JUNICA-86: "com o nome da pessoa"), não com a área.
+            ->and($page->script($equipe.'.innerText'))->toContain('Com Rafaela · volta para você se ficar um dia sem resposta')
             // O atraso de OS não foi passado para ninguém: não está com a equipe.
             ->and($page->script($equipe.'.innerText'))->not->toContain(JTE_ATRASO);
         $page->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);

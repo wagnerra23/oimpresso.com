@@ -35,7 +35,8 @@ return [
         'responsavel_tecnico' => [
             'rotulo' => 'Responsável técnico',
             'permissoes' => ['clinica.acesso', 'clinica.pacientes.ver', 'clinica.agenda', 'clinica.financeiro', 'clinica.clinico.ver',
-                'clinica.clinico.escrever', 'clinica.clinico.supervisionar', 'clinica.compartilhado.ver', 'clinica.equipe', 'clinica.plano', 'clinica.gestao'],
+                'clinica.clinico.escrever', 'clinica.clinico.supervisionar', 'clinica.compartilhado.ver', 'clinica.equipe', 'clinica.plano', 'clinica.gestao',
+                'clinica.lote.bloquear', 'clinica.lote.pacientes', 'clinica.controlados', 'clinica.controlados.conferir', 'clinica.vacinas', 'clinica.vacinas.cuidar'],
         ],
         // Gestor: números, agenda e dinheiro. Nunca abre prontuário.
         'gestor' => [
@@ -45,7 +46,7 @@ return [
         'profissional' => [
             'rotulo' => 'Profissional',
             'permissoes' => ['clinica.acesso', 'clinica.pacientes.ver', 'clinica.agenda', 'clinica.clinico.ver', 'clinica.clinico.escrever',
-                'clinica.clinico.supervisionar', 'clinica.compartilhado.ver'],
+                'clinica.clinico.supervisionar', 'clinica.compartilhado.ver', 'clinica.controlados', 'clinica.vacinas'],
         ],
         'supervisionado' => [
             'rotulo' => 'Supervisionado',
@@ -87,6 +88,11 @@ return [
         'convenios' => ['grupo' => 'Dinheiro', 'rotulo' => 'Convênios', 'ajuda' => 'Tabela, autorização, guia e lote no padrão TISS, com glosa e recurso. O envio à operadora continua sendo seu.'],
         'materiais' => ['grupo' => 'Dinheiro', 'rotulo' => 'Material usado no atendimento', 'ajuda' => 'Baixa o material do serviço pelo lote que vence primeiro e avisa validade e estoque baixo.',
             'ajustes' => ['dias_validade' => ['rotulo' => 'Avisar quantos dias antes de vencer', 'tipo' => 'inteiro', 'padrao' => 60, 'min' => 1, 'max' => 365]]],
+        'lote_recolhido' => ['grupo' => 'Lotes, controlados e vacinas', 'rotulo' => 'Lote recolhido', 'ajuda' => 'Bloqueia o lote para novos usos e lista os pacientes que usaram, para a clínica avisar. O lote bloqueado continua bloqueado se a função for desligada.',
+            'ajustes' => ['recepcao_avisa' => ['rotulo' => 'Recepção vê a lista para avisar', 'tipo' => 'sim_nao', 'padrao' => false]]],
+        'controlados' => ['grupo' => 'Lotes, controlados e vacinas', 'rotulo' => 'Medicamento controlado', 'ajuda' => 'Anota entrada, uso, perda e contagem, com saldo. Nada se apaga: erro se corrige com estorno. É controle interno. Não envia ao SNGPC e não substitui o livro oficial nem o responsável técnico.',
+            'ajustes' => ['segunda_pessoa' => ['rotulo' => 'Segunda pessoa', 'tipo' => 'opcao', 'padrao' => 'nao', 'opcoes' => ['nao' => 'não pede', 'perda' => 'pede na perda, no estorno e no acerto', 'tudo' => 'pede também em cada uso']]]],
+        'vacinas' => ['grupo' => 'Lotes, controlados e vacinas', 'rotulo' => 'Vacinas e temperatura', 'ajuda' => 'A dose sai do lote e fica no nome do paciente. Temperatura fora da faixa isola as doses da geladeira. É controle interno. Não envia ao sistema oficial de vacinação e não emite o cartão.'],
         'satisfacao' => ['grupo' => 'Relacionamento', 'rotulo' => 'Pesquisa de satisfação', 'ajuda' => 'Prepara o link da pesquisa depois do atendimento. Você envia; a resposta chega sem mostrar dado clínico.'],
         'sumidos' => ['grupo' => 'Relacionamento', 'rotulo' => 'Pacientes que sumiram', 'ajuda' => 'Lista quem parou de vir, com a mensagem pronta para você enviar a quem aceitou receber.',
             'ajustes' => ['dias' => ['rotulo' => 'Dias sem vir', 'tipo' => 'inteiro', 'padrao' => 45, 'min' => 7, 'max' => 365]]],
