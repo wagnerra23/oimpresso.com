@@ -180,6 +180,7 @@ jobs:
             tests/js/sidebar-saude-equipe-clinica.test.tsx \
             tests/js/sidebar-jana-decisoes.test.tsx \
             tests/js/sidebar-anel-uso.test.tsx \
+            tests/js/sidebar-configuracoes-sistema.test.tsx \
             tests/js/shell-navegacao.test.tsx \
             tests/js/voz-chamados-titulo.test.tsx \
             tests/js/voz-caixa-fila.test.tsx \
