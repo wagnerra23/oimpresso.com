@@ -1,13 +1,13 @@
 /**
  * Venda V3 — "Consultar produto… F3" abre a consulta em tabela e lança o item escolhido.
  *
- * @covers-us UC-V412 · UC-V451
+ * @covers-us UC-V412 · UC-V451 · UC-V453
  * @covers-us US-SELL-088
  *
  * Âncora: `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`. A consulta não tem
- * busca própria: usa a do passo 2 (catálogo da cena; gravando, `/products/list`). Gravando,
- * EAN, código de fábrica e categoria saem com travessão, porque a busca do servidor não os
- * devolve (dívida declarada no casos.md).
+ * busca própria: usa a do passo 2 (catálogo da cena; gravando, `/products/list`). Gravando, o
+ * EAN vem da busca (UC-V453) e a categoria, da rota da V3 (UC-V426); o código de fábrica sai com
+ * travessão, porque a busca do servidor não o devolve (dívida declarada no casos.md).
  *
  * Fixtures e mocks copiados de `sells-v3-fechamento-prototipo.test.tsx` (UC-V409), com um
  * catálogo de cena preenchido.
@@ -119,7 +119,7 @@ describe('UC-V412 · consultar produto em tabela', () => {
 
   /* O servidor por rota: `/products/list` devolve a busca; a rota de categorias da V3 devolve
      o nome da categoria por id de produto (UC-V426). */
-  const servidor = (categorias: Record<string, string>) =>
+  const servidor = (categorias: Record<string, string>, extra: Record<string, unknown> = {}) =>
     vi.fn().mockImplementation(async (url: string) => ({
       ok: true,
       json: async () =>
@@ -127,7 +127,7 @@ describe('UC-V412 · consultar produto em tabela', () => {
           ? { categorias }
           : [
               { product_id: 7, variation_id: 70, name: 'Banner lona', variation: 'DUMMY', type: 'single', enable_stock: 1,
-                qty_available: 4, selling_price: 25, sub_sku: 'BAN-1', unit: 'un' },
+                qty_available: 4, selling_price: 25, sub_sku: 'BAN-1', unit: 'un', ...extra },
             ],
     }));
 
@@ -148,7 +148,7 @@ describe('UC-V412 · consultar produto em tabela', () => {
     expect(celulas.slice(2, 5)).toEqual(['—', '—', '—']);
   });
 
-  it('UC-V426 · gravando, a categoria vem do cadastro pela rota da V3; EAN e fábrica seguem com travessão', async () => {
+  it('UC-V426 · gravando, a categoria vem do cadastro pela rota da V3; sem EAN e sem fábrica, travessão', async () => {
     const fetchFalso = servidor({ 7: 'Lonas e banners' });
     vi.stubGlobal('fetch', fetchFalso);
     render(<SellsCreateV3 businessId={1} cena={cena} gravacao={gravacao} />);
@@ -163,6 +163,19 @@ describe('UC-V412 · consultar produto em tabela', () => {
     // A rota de categorias recebe só o id que a busca achou; o preço segue o da busca.
     const urlCategorias = fetchFalso.mock.calls.map((c) => String(c[0])).find((u) => u.includes('categorias-de-produtos'));
     expect(urlCategorias).toContain('ids%5B%5D=7');
+  });
+
+  it.each([
+    ['o EAN do cadastro', { ean: '4006381333931' }, '4006381333931'],
+    ['o SKU que já é um EAN, com o campo em branco', { ean: null, sub_sku: '96385074' }, '96385074'],
+    ['travessão, com o campo em branco e o SKU interno', { ean: null }, '—'],
+  ])('UC-V453 · gravando, a coluna Cód. EAN mostra %s', async (_caso, extra, esperado) => {
+    vi.stubGlobal('fetch', servidor({}, extra));
+    render(<SellsCreateV3 businessId={1} cena={cena} gravacao={gravacao} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar produto… F3' }));
+    fireEvent.change(within(consulta()).getByRole('textbox', { name: 'Buscar produto' }), { target: { value: 'ban' } });
+    const linhaDaLona = (await within(consulta()).findByText('Banner lona')).closest('tr') as HTMLElement;
+    expect(within(linhaDaLona).getAllByRole('cell')[2]!.textContent).toBe(esperado);
   });
 });
 

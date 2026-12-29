@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · tests/Feature/Sells/SellsEditContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-17 (UC-SEDIT-20, kit e adicional). A linha passa a guardar as peças do kit e os
@@ -407,7 +407,7 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 
 ## UC-SEDIT-46 · Na venda com nota ou de acerto, o número de série não muda, e a tela diz por quê `[V0]` `[must]`
 - **Persona:** quem abre uma venda já faturada para corrigir o número.
-- **Aceite:** Dado a regra `numero_de_serie` ligada e uma venda com nota autorizada, ou de acerto de consignação · Quando abro para editar · Então o campo está fechado, com o motivo escrito · E o pedido que muda o número é recusado com o motivo, sem gravar nada · E sem mexer no número a observação da venda continua salvando · E com a regra desligada a tela e a resposta são as de antes.
+- **Aceite:** Dado uma venda com nota autorizada, ou de acerto de consignação · Quando abro para editar · Então o campo está fechado, com o motivo escrito · E o pedido que muda o número é recusado com o motivo, sem gravar nada · E sem mexer no número a observação da venda continua salvando · E vale com a regra `numero_de_serie` ligada ou desligada.
 - **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` + `tests/js/sells-edit-serie-travada.test.tsx` — `UC-SEDIT-46`.
 - **Regressão que defende:** a venda travada só grava os textos livres; o número digitado sumia e a tela dizia "salvo".
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
@@ -427,7 +427,30 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** o número errado passava calado e a peça certa seguia em estoque.
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
 
+## UC-SEDIT-49 · A venda recusada mantém o que a pessoa digitou `[V0]` `[must]`
+- **Persona:** quem corrige vários itens e erra um número.
+- **Aceite:** Dado campos alterados na edição · Quando o servidor recusa e devolve a tela com o motivo · Então tudo o que foi digitado continua nos campos, e o arquivo escolhido também · E salvar de novo manda o texto digitado · E, se outra pessoa mudou a venda no meio, o aviso do UC-SEDIT-40 ainda aparece.
+- **Teste:** `tests/js/sells-edit-recusa-mantem-o-digitado.test.tsx` — `UC-SEDIT-49`.
+- **Regressão que defende:** a resposta vem sem o `form`, que chega depois; o formulário desmontava e era preenchido de novo com o que estava gravado.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane)
+
+## UC-SEDIT-50 · A venda nova pede o número quando o produto já tem peça registrada `[V0]` `[must]`
+- **Persona:** a loja que registrou as peças e não marcou "controla série" no cadastro.
+- **Aceite:** Dado a regra ligada e um produto com peça em Números de série · Quando ele entra na venda nova · Então a linha mostra o campo do número · E produto sem peça registrada, peça de outra empresa e regra desligada não mudam nada.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` + `tests/js/loja-de-roupa-demonstracao.test.tsx` — `UC-SEDIT-50`.
+- **Regressão que defende:** a venda gravava sem o número e sem aviso, e a peça seguia em estoque.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane)
+
+## UC-SEDIT-51 · Descartar o rascunho devolve a venda gravada `[V0]`
+- **Persona:** quem recuperou um rascunho antigo e desistiu dele.
+- **Aceite:** Dado um rascunho recuperado · Quando clico em "Descartar rascunho" · Então os campos voltam ao que está gravado e o rascunho some · E, se a venda gravada não chegar, o digitado continua · E abrir a venda e sair sem mexer não guarda rascunho nem pergunta na próxima vez.
+- **Teste:** `tests/js/sells-edit-descartar-rascunho.test.tsx` — `UC-SEDIT-51`.
+- **Regressão que defende:** o botão sumia e os campos seguiam com o rascunho, que era guardado de novo meio segundo depois.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane)
+
 ## Trilha do tempo
+- 2026-12-29 · [W+C] +UC-SEDIT-51: "Descartar rascunho" devolve a venda gravada, e só a venda mexida guarda rascunho.
+- 2026-12-29 · [W+C] +UC-SEDIT-49 e 50. UC-SEDIT-46 passa a valer também com a regra desligada: o texto do item se perdia do mesmo jeito. O campo do número e o do desconto ganham largura mínima; em tela estreita a tabela rola. Na tela antiga, a venda que veio de pedido mostra a observação dela, não a do pedido.
 - 2026-12-28 · [CC] +UC-SEDIT-46 a 48: número travado com nota ou acerto, cópia sem o número da peça e aviso de número não registrado, só com a regra ligada. UC-SEDIT-42 e 43 ganham o anexo e a API.
 - 2026-12-28 · [CC] +UC-SEDIT-42 a 45: o número de série do item é guardado e, com a regra ligada, acompanha a peça. O campo do item mostra a observação gravada e aceita mais de uma linha. UC-SEDIT-01 a 41 não mudam.
 - 2026-12-28 · [CC] +UC-SEDIT-41: a data da venda não muda ao salvar.

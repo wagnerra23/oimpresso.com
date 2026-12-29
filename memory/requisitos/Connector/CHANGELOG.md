@@ -2,6 +2,18 @@
 
 > As entradas de agosto a dezembro de 2026 foram escritas em 2026-12-22, a partir dos PRs mergeados. As entradas "Wave" abaixo registram o que se escreveu na época; parte do que elas citam (rota de handshake, rota de sync) nunca virou endpoint.
 
+## 2026-12-29 — Despesa e caixa pela API recusam valor e data errados
+
+- Decisão [W] 2026-12-29. Valor com vírgula ou texto, despesa zerada ou negativa, abertura de caixa negativa, pagamento negativo ou maior que a despesa, data fora de aaaa-mm-dd, falta de loja caixa fechado antes de abrir, forma de pagamento ou situação de caixa que não existe, fechamento negativo e repetição negativa respondem 422, e nada é gravado. Antes `1.234,56` virava 1,23 e a data virava zeros.
+- `is_recurring` = 0 cria despesa que não se repete.
+- Editar despesa só alcança despesa: antes o mesmo endereço mudava o total de uma venda.
+
+## 2026-12-29 — Atualizar contato pela API volta a funcionar
+
+- `PUT contactapi/{id}` falhava sempre: gravava colunas de nome que a tabela não tem. Agora só o que veio no corpo muda, e mandar só o celular basta. O saldo inicial não é tocado.
+- A permissão conferida é a do tipo do cadastro, não a do tipo enviado; quem só vê os próprios contatos ou leads só muda os próprios. Grupo, origem, etapa e responsável de outra empresa são recusados.
+- Tipo, e-mail, data, documento ou código repetido respondem 422 com o motivo. A troca entre lead e cliente segue só na tela do CRM.
+
 ## 2026-12-29 — Código sem uso removido
 
 - Saem seis FormRequests (`AcceptDelphiTokenHandshakeRequest`, `StoreAttendanceApiRequest`, `StoreNotificationDeliveryRequest`, `StoreProductApiRequest`, `StoreSellPosApiRequest`, `StoreSyncRequest`), o `DelphiSyncService` e o `ContactPayloadValidatorService`. Nenhuma rota os chamava. Nada muda na API nem no Delphi.

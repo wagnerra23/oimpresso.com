@@ -10,12 +10,8 @@
  * (`ProductUtil::filterProduct`) que a busca do passo 2 já usa, a partir de 2 letras; sem
  * gravar, é o catálogo da cena. Uma busca só, dois jeitos de ver o resultado.
  *
- * O que a busca do servidor NÃO devolve (medido em 2026-11-24, `filterProduct` seleciona id,
- * nome, tipo, variação, estoque, preço, `sub_sku` e unidade): EAN, código de fábrica e
- * categoria. O cadastro não tem coluna própria para EAN nem para código de fábrica (ficam em
- * campos personalizados configurados por empresa), e escolher qual campo é qual seria
- * inventar o dado. Gravando, as três colunas mostram travessão — a mesma regra das colunas
- * do grid sem dado (UC-V368). Dívida declarada no `CreateV3.casos.md` (UC-V412).
+ * Gravando, o EAN vem da busca (`variations.ean`, desde 2026-12-28) e a categoria, da rota da V3
+ * (UC-V426). O código de fábrica ainda mostra travessão: a busca não o devolve (UC-V412).
  *
  * Fica de fora o "Novo cadastro" do rodapé do protótipo: a nova venda não cadastra produto,
  * e botão que promete e não entrega é pior que botão ausente.

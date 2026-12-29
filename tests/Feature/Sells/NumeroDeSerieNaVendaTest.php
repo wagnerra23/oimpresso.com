@@ -386,9 +386,13 @@ it('UC-SEDIT-46 · na venda com nota ou de acerto, mudar o número é recusado c
     expect(nsvEditar($this, $v, [], ['additional_notes' => 'portaria']))->toBe(1);
     expect(DB::table('transactions')->where('id', $v['id'])->value('additional_notes'))->toBe('portaria')->and(nsvTexto($v['item']))->toBe('A1');
 
-    // Com a regra desligada, a tela e a resposta são as de antes.
+    // Com a regra desligada também: o texto do item se perderia do mesmo jeito, com a tela dizendo "salvo".
     nsvRegra(false);
-    expect($travada())->toBeNull()->and(nsvEditar($this, $v, nsvDigita('A2')))->toBe(1)->and(nsvTexto($v['item']))->toBe('A1');
+    expect((string) $travada())->toContain($motivo)->and(nsvEditar($this, $v, nsvDigita('A2'), ['additional_notes' => 'balcão']))->toBe(0);
+    expect((string) data_get(session('status'), 'msg'))->toContain('Nada foi salvo');
+    expect(nsvTexto($v['item']))->toBe('A1')->and(DB::table('transactions')->where('id', $v['id'])->value('additional_notes'))->toBe('portaria');
+    expect(nsvEditar($this, $v, [], ['additional_notes' => 'balcão']))->toBe(1);
+    expect(DB::table('transactions')->where('id', $v['id'])->value('additional_notes'))->toBe('balcão');
 })->with(['nota' => ['nota', 'cancele a nota'], 'acerto' => ['acerto', 'cancele o acerto']]);
 
 it('UC-SEDIT-47 · a cópia da venda nasce sem o número registrado, com o resto da observação; com a regra desligada, copia tudo', function () {
@@ -437,4 +441,30 @@ it('UC-SEDIT-48 · produto que não pede série e não tem peça registrada não
 
     DB::table('products')->where('id', $this->p->productId)->update(['enable_sr_no' => 1]);
     expect(nsvVender($this, 'A9'))->toBeGreaterThan(0)->and(data_get(session('status'), 'aviso'))->toBeTrue();
+});
+
+it('UC-SEDIT-50 · a busca da venda avisa que o produto já tem peça registrada, só com a regra ligada e só na própria empresa', function () {
+    // A busca só devolve produto liberado na filial.
+    DB::table('product_locations')->insert(['product_id' => $this->p->productId, 'location_id' => $this->loc]);
+    $nome = (string) DB::table('products')->where('id', $this->p->productId)->value('name');
+    $busca = function () use ($nome): ?array {
+        $linhas = json_decode((string) $this->get('/products/list?'.http_build_query(['term' => $nome, 'location_id' => $this->loc]),
+            ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent(), true);
+
+        return collect($linhas)->firstWhere('variation_id', $this->p->variationId());
+    };
+    nsvRegra();
+    expect($busca())->not->toBeNull()->not->toHaveKey('pede_serie');
+
+    // Peça da vizinha com a mesma variação não conta.
+    $this->seededSupportClientTenant();
+    nsvPeca($this->p, 'V1', 99);
+    expect($busca())->not->toHaveKey('pede_serie');
+
+    nsvPeca($this->p, 'A1');
+    nsvPeca($this->p, 'A2');
+    expect($busca())->toMatchArray(['pede_serie' => 1, 'enable_sr_no' => 0]);
+
+    nsvRegra(false);
+    expect($busca())->not->toBeNull()->not->toHaveKey('pede_serie');
 });

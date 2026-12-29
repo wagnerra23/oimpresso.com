@@ -271,11 +271,12 @@ function CelulaDelta({ l, padY, extra, invertida }: { l: Linha; padY: string; ex
   // Sem valor no mês anterior não há base de comparação: o backend devolve 0 nesse caso,
   // e "0%" ao lado de um valor novo dizia "não mudou". Mostra "—" e explica no title.
   const semBase = l.prev === 0;
+  // UC-DRE-14: o sinal diz se a linha subiu ou caiu (despesa maior é +); a cor diz se foi bom para o resultado.
   const cor = invertida
     ? 'text-white'
-    : semBase || l.delta_pct === 0
+    : semBase || l.v === l.prev
       ? 'text-[var(--text-dim)]'
-      : l.delta_pct > 0
+      : l.v > l.prev
         ? 'text-[var(--pos)]'
         : 'text-[var(--neg)]';
   return (
@@ -480,8 +481,8 @@ function Demonstrativo({
                     {colPrev}
                   </th>
                   <th scope="col" className="px-2 py-2 text-right font-medium w-[80px]">
-                    <span aria-hidden="true" title="Variação sobre o mês anterior">Δ</span>
-                    <span className="sr-only">Variação sobre o mês anterior</span>
+                    <span aria-hidden="true" title="Variação sobre o mês anterior. Em deduções, custos e despesas, + é gasto maior.">Δ</span>
+                    <span className="sr-only">Variação sobre o mês anterior. Em deduções, custos e despesas, mais é gasto maior.</span>
                   </th>
                   <th scope="col" className="pl-2 pr-6 py-2 w-[160px]">
                     <span className="sr-only">Participação (gráfico)</span>

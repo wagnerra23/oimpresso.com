@@ -152,6 +152,7 @@ jobs:
             Modules/Essentials/Tests/Feature/KnowledgeFormsContratoTest.php \
             Modules/Essentials/Tests/Feature/KnowledgeIndexTest.php \
             Modules/Essentials/Tests/Feature/KnowledgeLivroRestritoPeloLinkTest.php \
+            Modules/Essentials/Tests/Feature/KnowledgeLivroVariosUsuariosTest.php \
             Modules/Essentials/Tests/Feature/KnowledgeXssSanitizationTest.php \
             Modules/Essentials/Tests/Feature/LocalVerbaTipoDaEmpresaTest.php \
             Modules/Essentials/Tests/Feature/MessagesIndexTest.php \

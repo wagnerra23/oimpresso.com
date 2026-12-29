@@ -2967,7 +2967,7 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-617 · sem a chave, não há desfazer recebimento na Visão Unificada
 - **Persona:** financeiro
-- **Aceite:** Dado a chave `crediario` desligada · Quando tenta desfazer pelo computador · Então responde 404 e nada muda, e o botão de receber da venda propõe o valor de sempre
+- **Aceite:** Dado a chave `crediario` desligada · Quando tenta desfazer pelo computador · Então responde 404 e nada muda · E o botão de receber da venda propõe a parcela que vai receber (40,00 de uma venda de 100,00 em 40 e 60), com ou sem a chave (desde 2026-12-29; regra em `Sells/Index.casos.md`)
 - **Teste:** `tests/Feature/Domain/Loja/EstornoPeloComputadorTest.php`
 - **Regressão que defende:** função nova aparecer para empresa que não ligou
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

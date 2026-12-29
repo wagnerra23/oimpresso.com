@@ -93,6 +93,14 @@ describe('UC-KBV2-10 · nenhuma ação afirma sucesso sem gravar', () => {
     expect(screen.getByTitle('Confirmar que continua válido')).toBeTruthy();
   });
 
+  it('nenhum botão "em breve": resumo, histórico, apresentar, imprimir, editar e grafo não aparecem, mesmo com permissão', () => {
+    abrirNo();
+    expect(screen.getByRole('button', { name: /Trilhas/ })).toBeTruthy();
+    for (const nome of [/Resumir IA/, /Histórico/, /Apresentar/, /Imprimir/, /Editar/, /Grafo/]) {
+      expect(screen.queryByRole('button', { name: nome })).toBeNull();
+    }
+  });
+
   it('re-verificar faz POST na rota real e só diz sucesso depois do 2xx', async () => {
     abrirNo();
     fireEvent.click(screen.getByTitle('Confirmar que continua válido'));
@@ -157,7 +165,7 @@ describe('UC-KBV2-16 · a lista cobre o acervo inteiro', () => {
   it('o filtro acha documento que ainda não foi desenhado', async () => {
     com(muitos, 250);
     expect(within(lista()).queryByText('Documento número 249')).toBeNull();
-    fireEvent.change(screen.getByLabelText('Buscar SOPs'), { target: { value: 'número 249' } });
+    fireEvent.change(screen.getByLabelText('Buscar artigos'), { target: { value: 'número 249' } });
     await waitFor(() => expect(within(lista()).getByText('Documento número 249')).toBeTruthy());
     expect(cartoes()).toBe(1);
   });
