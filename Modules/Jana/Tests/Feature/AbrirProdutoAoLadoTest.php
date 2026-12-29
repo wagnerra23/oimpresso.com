@@ -35,6 +35,7 @@ beforeEach(function () {
         $t->increments('id');
         $t->unsignedInteger('product_id');
         $t->string('sub_sku')->nullable();
+        $t->string('ean', 14)->nullable();
         $t->decimal('default_sell_price', 22, 4)->nullable();
         $t->decimal('default_purchase_price', 22, 4)->nullable();
         $t->softDeletes();

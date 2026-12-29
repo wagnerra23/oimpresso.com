@@ -216,3 +216,13 @@ describe('UC-FUNI-28 · O aviso da gaveta fala a verdade sobre o vencimento', ()
     }
   });
 });
+
+describe('UC-FUNI-43 · A recusa do plano em lote aparece na gaveta', () => {
+  it('o motivo do servidor vira aviso, e trocar a escolha limpa o aviso', () => {
+    const src = fonteIndex();
+    expect(src.includes('onError: (errs) => onErro?.(errs as Record<string, string>)')).toBe(true);
+    expect(src.includes('(errs) => setBulkPlanoErro(Object.values(errs)[0]')).toBe(true);
+    expect(/bulkPlanoErro && <p role="alert"/.test(src)).toBe(true);
+    expect(src.includes('useEffect(() => setBulkPlanoErro(null), [bulkPlanoOpen, bulkPlanoId])')).toBe(true);
+  });
+});

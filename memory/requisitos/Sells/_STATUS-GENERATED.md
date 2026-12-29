@@ -574,6 +574,7 @@ authority: generated
 | UC-V450 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V451 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V452 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V453 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-VALC-01 | Create | 🧪 aguarda veredito da lane |
 | UC-VALC-02 | Create | 🧪 aguarda veredito da lane |
 | UC-VALC-03 | Create | 🧪 aguarda veredito da lane |
