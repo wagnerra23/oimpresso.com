@@ -37,7 +37,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { ehGtin } from '@/Lib/gtin';
-import { juntarCamposDaBusca, type NomesDosCampos } from '@/Lib/campos-da-busca';
+import type { NomesDosCampos } from '@/Lib/campos-da-busca';
 import { useCamposDaBusca } from '@/Hooks/useCamposDaBusca';
 import { useCockpit } from '@/Hooks/useCockpit';
 import CamposDaBusca from '@/Components/shared/CamposDaBusca';
