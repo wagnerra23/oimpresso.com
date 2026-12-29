@@ -89,7 +89,7 @@ it('UC-SUPRI-252 · três esperam o M, chegam 5: 3 guardadas, 2 livres, e a vend
     }
     expect((float) etmNumeros($this)['Venda recuperada'])->toBe(360.0)->and(S::saldo($this->peca, $this->loja))->toBe(2.0)
         ->and((float) DB::table('transactions')->whereIn('id', DB::table('loja_pedidos')->whereIn('remessa_id', $reservas)->pluck('venda_id'))->sum('final_total'))->toBe(360.0);
-    Http::assertNothingSent();
+    expect(Http::recorded()->map(fn (array $par) => $par[0]->url())->all())->toBe([]);
 });
 
 it('UC-SUPRI-253 · chega 1 para dois: só o primeiro da fila; passou o prazo, a peça volta e vai para o próximo', function () {
