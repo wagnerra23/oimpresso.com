@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\Loja\RegrasDaLoja;
 use App\Services\Sells\PlanoDeParcelasDaVenda;
 use App\Services\Sells\RecebimentoDaVenda;
 use App\Transaction;
@@ -18,9 +19,12 @@ use Tests\Support\CenarioDoDinheiro;
  * ⚠️ REGRA MESTRE de valor: o quanto não muda, muda ONDE entra. Cada cenário confere por dois caminhos: (a) a conta de cada
  * baixa, (b) o que entrou em cada conta no caixa (`fin_caixa_movimentos`), com o literal escrito à mão.
  * Venda de 80,00 em 26,67 (conta A) · 26,67 (conta B) · 26,66 (conta A); a primeira da empresa é outra, a "padrão".
+ * UC-SH-30 e 31 (Sells/Index.casos.md), na mesma venda: quanto o campo Valor do "Receber" propõe. À mão: 26,67, depois
+ * 26,67, depois 26,66; a soma do proposto (caminho a) e a das baixas gravadas (caminho b) dão os 80,00 da venda.
  * Tenant 98 (ADR 0358), numa transação desfeita no fim. Não roda local: lane sells-pest.yml (MySQL).
  *
  * @covers-us US-SELL-086
+ * @covers-us US-SELL-084
  */
 uses(DatabaseTransactions::class, CenarioDoDinheiro::class);
 
@@ -108,6 +112,15 @@ function rcpReceber(object $t, Transaction $tx, string $valor, array $extra = []
     $id = app(RecebimentoDaVenda::class)->recebivel((int) $tx->business_id, (int) $tx->id)['titulo_id'];
 
     return $t->baixarTitulo((int) $id, $extra + ['valor_baixa' => $valor]);
+}
+
+/** [centavos que a gaveta põe no campo Valor, parcela que ela mostra], pela mesma escolha do FaturarReceber.tsx. */
+function rcpCampo(Transaction $tx): array
+{
+    $r = app(RecebimentoDaVenda::class)->recebivel((int) $tx->business_id, (int) $tx->id);
+
+    return [(int) round(($r['valor_a_cobrar'] ?? $r['valor_aberto']) * 100),
+        isset($r['parcela']) ? "{$r['parcela']['numero']} de {$r['parcela']['total']}" : null];
 }
 
 it('UC-V436 "Adicionar" recebe na conta da parcela, e a segunda parcela na conta dela', function () {
@@ -205,4 +218,56 @@ it('UC-V436 [T0] conta de outra empresa no título não recebe o dinheiro', func
     rcpReceber($this, $tx, '20.00')->assertSessionHas('success');
 
     expect(rcpBaixas($tx))->toBe([[$this->padrao, 3000], [$this->padrao, 2000]]);
+});
+
+it('UC-SH-30 o campo propõe a parcela da vez, e cada "Receber" grava o que estava proposto', function (bool $crediario) {
+    app(RegrasDaLoja::class)->definir($this->biz, 'crediario', $crediario ?: null);
+    $tx = rcpVenda($this);
+
+    $propostos = [];
+    foreach (['1 de 3', '2 de 3', '3 de 3'] as $parcela) {
+        [$centavos, $qual] = rcpCampo($tx);
+        expect($qual)->toBe($parcela);
+        $propostos[] = $centavos;
+        rcpReceber($this, $tx, sprintf('%d.%02d', intdiv($centavos, 100), $centavos % 100))->assertSessionHas('success');
+    }
+
+    expect($propostos)->toBe([2667, 2667, 2666])->and(array_sum($propostos))->toBe(8000)
+        // Segundo caminho: as baixas que o Financeiro gravou.
+        ->and(array_column(rcpBaixas($tx), 1))->toBe([2667, 2667, 2666])->and(rcpAberto($tx))->toBe(0)
+        ->and(app(RecebimentoDaVenda::class)->recebivel($this->biz, (int) $tx->id)['situacao'])->toBe('recebido');
+})->with(['sem a chave crediario' => false, 'com a chave crediario' => true]);
+
+it('UC-SH-30 parcela recebida em parte propõe o que falta dela, e venda sem parcelas segue propondo o aberto inteiro', function () {
+    $tx = rcpVenda($this);
+    rcpReceber($this, $tx, '10.00')->assertSessionHas('success');
+    expect(rcpCampo($tx))->toBe([1667, '1 de 3'])->and(rcpAberto($tx))->toBe(7000); // 26,67 − 10,00 e 80,00 − 10,00
+
+    $semParcelas = $this->transacao('sell', 80.00);
+    expect(rcpCampo($semParcelas))->toBe([8000, null]);
+    rcpReceber($this, $semParcelas, '30.00')->assertSessionHas('success');
+    expect(rcpCampo($semParcelas))->toBe([5000, null]);
+});
+
+it('UC-SH-30 a parcela vencida leva a multa e os juros da loja, só com a chave deles ligada', function () {
+    $tx = rcpVenda($this);
+    DB::table('fin_titulos')->where('id', $this->tituloDe($tx)->id)->update(['vencimento' => now()->subDays(30)->toDateString()]);
+    expect(rcpCampo($tx))->toBe([2667, '1 de 3']);
+
+    foreach (['juros_no_crediario' => true, 'crediario_multa_pct' => 2, 'crediario_juros_mes_pct' => 8] as $regra => $v) {
+        app(RegrasDaLoja::class)->definir($this->biz, $regra, $v);
+    }
+    // À mão: 26,67 × 2% = 0,53 de multa; 26,67 × 8% × 30/30 = 2,13 de juros; 26,67 + 0,53 + 2,13 = 29,33.
+    expect(rcpCampo($tx))->toBe([2933, '1 de 3']);
+    rcpReceber($this, $tx, '29.33')->assertSessionHas('success');
+    $b = DB::table('fin_titulo_baixas')->whereIn('titulo_id', rcpTitulos($tx))->first();
+    expect([(float) $b->valor_baixa, (float) $b->multa, (float) $b->juros])->toBe([26.67, 0.53, 2.13])
+        ->and(rcpAberto($tx))->toBe(5333)->and(rcpCampo($tx))->toBe([2667, '2 de 3']);
+});
+
+it('UC-SH-31 o Financeiro grava só a parcela quando chega valor maior: é por isso que a gaveta trava antes', function () {
+    $tx = rcpVenda($this);
+    rcpReceber($this, $tx, '80.00')->assertSessionHas('success');
+
+    expect(rcpBaixas($tx))->toBe([[$this->a, 2667]])->and(rcpAberto($tx))->toBe(5333)->and(rcpCampo($tx))->toBe([2667, '2 de 3']);
 });
