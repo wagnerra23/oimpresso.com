@@ -163,6 +163,12 @@ Status: 🧪
 - **Regressão que defende:** o `ShareSpreadsheetRequest` não era usado e pedia campos que ninguém manda.
 - **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
 
+## UC-PLAN-26 · Quem passa a receber a planilha é avisado uma vez · `must`
+- **Aceite:** Dado uma planilha minha · Quando compartilho com um colega e com uma função, e salvo de novo sem mudar nada · Então o colega e quem tem a função recebem um aviso cada, uma vez só · E eu, quem não tem a função e gente de outro negócio não recebem.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php` — `UC-PLAN-26`.
+- **Regressão que defende:** aviso repetido a cada gravação, ou aviso para fora do negócio (ADR 0093).
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
 ## UC-PLAN-20 · [T0] Consulta sem filtro à mão não acha planilha nem compartilhamento de outro negócio · `must`
 - **Aceite:** Dado uma planilha minha e uma de outro negócio, as duas compartilhadas com meu usuário · Quando consulto `Spreadsheet`/`SpreadsheetShare` com sessão e sem `where('business_id')` · Então só aparece a minha · E o diálogo de docs da tarefa (Essentials) e a rota seguem achando a minha.
 - **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-20`.

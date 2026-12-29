@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 5 |
+| US no SPEC | 11 |
 | CU no SDD | 0 |
 | Telas (.tsx) | 2 |
 | Telas com `casos.md` | 2 |
-| UC declarados | 19 |
-| UC com teste que os cita | 19 |
+| UC declarados | 46 |
+| UC com teste que os cita | 46 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -36,11 +36,17 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 
 | US | status | Título |
 |---|---|---|
-| US-SHEET-001 | `desconhecido` | — Criar planilha nova |
-| US-SHEET-002 | `desconhecido` | — Listar e editar planilhas do business |
-| US-SHEET-003 | `desconhecido` | — Share via link (público read-only) |
-| US-SHEET-004 | `desconhecido` | — Post-share (revogar / listar shares ativos) |
-| US-SHEET-005 | `desconhecido` | — Embed view (iframe-friendly) |
+| US-SHEET-001 | `desconhecido` | — Criar planilha |
+| US-SHEET-002 | `desconhecido` | — Listar, abrir e editar |
+| US-SHEET-003 | `desconhecido` | — Link público de leitura |
+| US-SHEET-004 | `desconhecido` | — Ver e tirar compartilhamentos |
+| US-SHEET-005 | `desconhecido` | — Planilha embutida em outro site |
+| US-SHEET-006 | `desconhecido` | — Compartilhar dentro do negócio |
+| US-SHEET-007 | `desconhecido` | — Organizar em pastas |
+| US-SHEET-008 | `desconhecido` | — Importar .xlsx |
+| US-SHEET-009 | `desconhecido` | — Excluir |
+| US-SHEET-010 | `desconhecido` | — Avisar quem recebeu |
+| US-SHEET-011 | `desconhecido` | — Histórico sem o conteúdo |
 
 ## UC por status
 
@@ -58,6 +64,18 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-PLAN-10 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-11 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-12 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-13 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-14 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-15 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-16 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-17 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-18 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-19 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-20 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-21 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-22 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLAN-23 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-26 | Index | 🧪 aguarda veredito da lane |
 | UC-PLED-01 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-02 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-03 | Editor | 🧪 aguarda veredito da lane |
@@ -65,6 +83,21 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-PLED-05 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-06 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-07 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-08 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-09 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-10 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-11 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-12 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-13 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-14 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-15 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-16 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-17 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-18 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-19 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-20 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-21 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-22 | Editor | 🧪 aguarda veredito da lane |
 
 ---
 
