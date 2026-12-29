@@ -36,7 +36,6 @@ import { router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
-import { ehGtin } from '@/Lib/gtin';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
@@ -301,7 +300,6 @@ type LinhaDaBusca = {
   selling_price: number | string | null;
   variation_group_price?: number | string | null;
   sub_sku: string | null;
-  ean?: string | null;
   unit: string | null;
 };
 
@@ -621,8 +619,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
               preco,
               estoque: Number(l.enable_stock) === 1 ? Number(l.qty_available ?? 0) : null,
               tipo: Number(l.enable_stock) === 1 ? 'produto' : 'servico',
-              // Em branco no cadastro, o SKU que já é um EAN faz as vezes dele, como na nota fiscal.
-              ean: l.ean || (ehGtin(l.sub_sku) ? l.sub_sku : null),
+              ean: null,
               fabrica: null,
               categoria: null,
             };

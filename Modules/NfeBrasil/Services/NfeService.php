@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services;
 
-use App\Domain\Produto\CodigoDeBarras;
 use App\Scopes\NotasDaLoja;
 use Carbon\CarbonImmutable;
 use App\Domain\Fsm\Exceptions\UnauthorizedActionException;
@@ -984,7 +983,7 @@ class NfeService
             ->orderBy('tsl.id')
             ->get([
                 'tsl.id as sell_line_id', 'tsl.product_id', 'tsl.quantity', 'tsl.unit_price_inc_tax',
-                'p.name', 'p.sku', 'p.ncm', 'p.cest', 'p.origem_mercadoria', 'v.sub_sku', 'v.ean', 'u.short_name',
+                'p.name', 'p.sku', 'p.ncm', 'p.cest', 'p.origem_mercadoria', 'v.sub_sku', 'u.short_name',
             ]);
 
         $linhas = [];
@@ -999,10 +998,10 @@ class NfeService
                 'unidade'        => (string) ($r->short_name ?: 'UN'),
                 'quantidade'     => (float) $r->quantity,
                 'valor_unitario' => (float) $r->unit_price_inc_tax,
-                // CEST do produto (7 dígitos) e GTIN: o EAN da variação; em branco, o SKU que já é um
-                // GTIN válido (dígito e prefixo GS1), como era antes de o EAN ter campo próprio.
+                // CEST do produto (7 dígitos) e GTIN: o código de barras do UltimatePOS é o SKU da
+                // variação; só vai para a nota se for GTIN válido (dígito e prefixo GS1).
                 'cest'           => Tributacao\GtinCest::cest($r->cest ?? null),
-                'gtin'           => CodigoDeBarras::daVariacao($r->ean, $r->sub_sku, $r->sku),
+                'gtin'           => Tributacao\GtinCest::gtin($r->sub_sku ?? null) ?? Tributacao\GtinCest::gtin($r->sku ?? null),
             ];
         }
 

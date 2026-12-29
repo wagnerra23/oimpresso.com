@@ -62,7 +62,7 @@ class SeparacaoController extends Controller
 
         return response()->json(DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $biz)->whereNull('v.deleted_at')
             ->where('p.enable_stock', 1)->where('p.is_inactive', 0)->whereIn('p.type', ['single', 'variable'])
-            ->where(fn ($q) => $q->where('p.name', 'like', "%{$termo}%")->orWhere('v.sub_sku', 'like', "{$termo}%")->orWhere('v.ean', $termo))->orderBy('p.name')->orderBy('v.id')->limit(20)
+            ->where(fn ($q) => $q->where('p.name', 'like', "%{$termo}%")->orWhere('v.sub_sku', 'like', "{$termo}%"))->orderBy('p.name')->orderBy('v.id')->limit(20)
             ->get(['v.id', 'p.name', 'p.type', 'v.name as grade', 'v.sub_sku'])
             ->map(fn (object $v) => ['id' => (int) $v->id, 'nome' => trim($v->name.' '.($v->type === 'variable' ? $v->grade : '')), 'sku' => (string) $v->sub_sku])->values());
     }

@@ -2872,7 +2872,6 @@ class SellPosController extends Controller
                     $query->where('p.name', 'like', '%' . $term . '%');
                     $query->orWhere('sku', 'like', '%' . $term . '%');
                     $query->orWhere('sub_sku', 'like', '%' . $term . '%');
-                    $query->orWhere('variations.ean', 'like', '%' . $term . '%');
                 });
             }
 

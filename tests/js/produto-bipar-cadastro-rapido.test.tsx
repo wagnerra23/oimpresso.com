@@ -1,5 +1,5 @@
-// UC-PCAD-28 (Create.casos.md) · UC-PEDIT-28 (Edit.casos.md): "Bipar" no EAN e "+" de unidade e de marca
-// no cadastro de produto. Âncora: protótipo do [W] (produto-blade-forms.jsx: botão Bipar ao lado do EAN,
+// UC-PCAD-28 (Create.casos.md) · UC-PEDIT-28 (Edit.casos.md): "Bipar" no SKU e "+" de unidade e de marca
+// no cadastro de produto. Âncora: protótipo do [W] (produto-blade-forms.jsx: botão Bipar ao lado do SKU,
 // "+" que abre o cadastro rápido em modal), Blade (create.blade.php: "+" desabilitado sem unit.create /
 // brand.create) e pedido do [F] em 2026-11-16.
 import { useState } from 'react'
@@ -53,11 +53,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('UC-PCAD-28 · Bipar', () => {
-  it('põe o cursor no EAN e avisa que o leitor está pronto', () => {
+  it('põe o cursor no SKU e avisa que o leitor está pronto', () => {
     render(<Dados opcoes={opcoesBase} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Bipar' }))
-    expect(document.activeElement?.id).toBe('ean')
+    expect(document.activeElement?.id).toBe('sku')
     expect(screen.getByRole('status').textContent).toMatch(/Leitor pronto/)
   })
 })

@@ -1,13 +1,11 @@
-// Os dois códigos do produto. O SKU é o da empresa; o EAN, o de barras que vem de fábrica
-// (UC-PCAD-44 e UC-PEDIT-45). O EAN vai na nota fiscal e é o que o leitor acha na venda. Com ele em
-// branco, vale o SKU que já é um EAN: era onde ele ficava antes de ter campo próprio.
+// Código de barras EAN/UPC do produto (UC-PCAD-17 e UC-PEDIT-15 · CU-PROD-18 do SDD).
 //
-// O "Tipo de código de barras" é outra coisa: diz como desenhar o SKU na etiqueta (UC-PCAD-17 e
-// UC-PEDIT-15 · CU-PROD-18 do SDD). Com EAN-13, EAN-8 ou UPC-A, a biblioteca da etiqueta
-// (milon/barcode v13.1) recusa SKU com letra e SKU com o último dígito errado: a etiqueta não sai.
-// Código mais curto ela completa com zeros. Esse aviso não impede salvar.
-import type { KeyboardEvent } from 'react';
-import { digitoVerificadorGtin, ehGtin, temTamanhoDeGtin } from '@/Lib/gtin';
+// O código de barras do produto é o SKU; o "Tipo de código de barras" só diz como desenhar a
+// etiqueta. Com EAN-13, EAN-8 ou UPC-A, a biblioteca da etiqueta (milon/barcode v13.1) recusa
+// SKU com letra e SKU com o último dígito errado: a etiqueta não sai. Código mais curto ela
+// completa com zeros. O aviso não impede salvar.
+//
+// A nota fiscal não usa este código hoje: o emissor do NfeBrasil manda "SEM GTIN".
 
 interface RegraGtin {
   nome: string;
@@ -20,29 +18,14 @@ const REGRAS: Record<string, RegraGtin> = {
   UPCA: { nome: 'UPC-A', digitos: 12 },
 };
 
-/** O aviso embaixo do EAN. O servidor recusa o mesmo ao salvar, e confere também o prefixo do país. */
-export function avisoDoEan(ean: string | null | undefined): string | null {
-  const codigo = String(ean ?? '').trim();
-  if (codigo === '' || ehGtin(codigo)) return null;
-  if (!temTamanhoDeGtin(codigo)) return 'O EAN tem 8, 12, 13 ou 14 números. Código interno vai no SKU.';
-  return `O último número não confere com os outros (devia ser ${digitoVerificadorGtin(codigo.slice(0, -1))}). Confira o código de barras.`;
-}
-
-/**
- * Trocar o SKU que fazia as vezes de EAN tirava o código de barras da nota sem ninguém ver. Aqui o
- * código antigo passa para o campo EAN, à vista. SKU trocado por outro EAN continua valendo sozinho.
- */
-export function eanAoTrocarSku(skuGravado: string, skuNovo: string, ean: string | null | undefined): string | null {
-  return String(ean ?? '').trim() === '' && ehGtin(skuGravado) && !ehGtin(skuNovo) ? skuGravado.trim() : null;
-}
-
-/** O leitor manda Enter depois do código: na grade, vai para o EAN da linha de baixo em vez de salvar o formulário. */
-export function enterNoEan(linha: number) {
-  return (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    e.currentTarget.closest('table')?.querySelector<HTMLInputElement>(`input[aria-label="EAN ${linha + 1}"]`)?.focus();
-  };
+/** Dígito verificador GS1: pesos 3 e 1 alternados, da direita para a esquerda. */
+export function digitoVerificadorGtin(corpo: string): number {
+  let soma = 0;
+  for (let i = 0; i < corpo.length; i++) {
+    const digito = corpo.charCodeAt(corpo.length - 1 - i) - 48;
+    soma += i % 2 === 0 ? digito * 3 : digito;
+  }
+  return (10 - (soma % 10)) % 10;
 }
 
 /** O aviso embaixo do tipo de código de barras. Nenhum para Code 128, Code 39 e UPC-E. */

@@ -1,13 +1,13 @@
 /**
  * Venda V3 — "Consultar produto… F3" abre a consulta em tabela e lança o item escolhido.
  *
- * @covers-us UC-V412 · UC-V426 · UC-V451 · UC-V453 · UC-V454 · UC-V455 · UC-V456
+ * @covers-us UC-V412 · UC-V426 · UC-V451 · UC-V454 · UC-V455 · UC-V456
  * @covers-us US-SELL-088
  *
  * Âncora: `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`. A consulta não tem
- * busca própria: usa a do passo 2 (catálogo da cena; gravando, `/products/list`). Gravando, o
- * EAN vem da busca (UC-V453); a categoria (UC-V426) e o código de fábrica (UC-V454), da rota da
- * V3. O filtro por categoria (UC-V455) é pedido ao servidor, e não aplicado sobre a lista.
+ * busca própria: usa a do passo 2 (catálogo da cena; gravando, `/products/list`). Gravando, a
+ * categoria (UC-V426) e o código de fábrica (UC-V454) vêm da rota da V3, e o EAN sai com travessão
+ * (dívida no casos.md). O filtro por categoria (UC-V455) é pedido ao servidor, e não aplicado sobre a lista.
  *
  * Fixtures e mocks copiados de `sells-v3-fechamento-prototipo.test.tsx` (UC-V409), com um
  * catálogo de cena preenchido.
@@ -129,7 +129,7 @@ describe('UC-V412 · consultar produto em tabela', () => {
 
   /* O servidor por rota: `/products/list` devolve a busca; a rota de categorias da V3 devolve
      o nome da categoria por id de produto (UC-V426). */
-  const servidor = (categorias: Record<string, string>, extra: Record<string, unknown> = {}, fabricas: Record<string, string[]> = {}, quantos = 1) =>
+  const servidor = (categorias: Record<string, string>, fabricas: Record<string, string[]> = {}, quantos = 1) =>
     vi.fn().mockImplementation(async (url: string) => ({
       ok: true,
       json: async () =>
@@ -137,7 +137,7 @@ describe('UC-V412 · consultar produto em tabela', () => {
           ? { categorias, fabricas }
           : Array.from({ length: quantos }, (_, i) => (
               { product_id: 7 + i, variation_id: 70 + i, name: 'Banner lona', variation: 'DUMMY', type: 'single', enable_stock: 1,
-                qty_available: 4, selling_price: 25, sub_sku: `BAN-${i + 1}`, unit: 'un', ...extra }
+                qty_available: 4, selling_price: 25, sub_sku: `BAN-${i + 1}`, unit: 'un' }
             )),
     }));
 
@@ -199,21 +199,8 @@ describe('UC-V412 · consultar produto em tabela', () => {
     expect(urlCategorias).toContain('ids%5B%5D=7');
   });
 
-  it.each([
-    ['o EAN do cadastro', { ean: '4006381333931' }, '4006381333931'],
-    ['o SKU que já é um EAN, com o campo em branco', { ean: null, sub_sku: '96385074' }, '96385074'],
-    ['travessão, com o campo em branco e o SKU interno', { ean: null }, '—'],
-  ])('UC-V453 · gravando, a coluna Cód. EAN mostra %s', async (_caso, extra, esperado) => {
-    vi.stubGlobal('fetch', servidor({}, extra));
-    render(<SellsCreateV3 businessId={1} cena={cena} gravacao={gravacao} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Consultar produto… F3' }));
-    fireEvent.change(within(consulta()).getByRole('textbox', { name: 'Buscar produto' }), { target: { value: 'ban' } });
-    const linhaDaLona = (await within(consulta()).findByText('Banner lona')).closest('tr') as HTMLElement;
-    expect(within(linhaDaLona).getAllByRole('cell')[2]!.textContent).toBe(esperado);
-  });
-
   it('UC-V454 · gravando, mostra o código de fábrica do cadastro e diz quando há mais de um', async () => {
-    const fetchFalso = servidor({}, {}, { 70: ['NOVO-9', 'FL-440', 'ANT-1'] });
+    const fetchFalso = servidor({}, { 70: ['NOVO-9', 'FL-440', 'ANT-1'] });
     vi.stubGlobal('fetch', fetchFalso);
     render(<SellsCreateV3 businessId={98} cena={cena} gravacao={gravacao} />);
     fireEvent.click(screen.getByRole('button', { name: 'Consultar produto… F3' }));
@@ -255,7 +242,7 @@ describe('UC-V412 · consultar produto em tabela', () => {
   });
 
   it('UC-V455 · mostra até 50 e avisa quando o cadastro tem mais; a lista do passo 2 segue com 12', async () => {
-    vi.stubGlobal('fetch', servidor({}, {}, {}, LIMITE_DA_CONSULTA + 1));
+    vi.stubGlobal('fetch', servidor({}, {}, LIMITE_DA_CONSULTA + 1));
     render(<SellsCreateV3 businessId={98} cena={cena} gravacao={gravacao} />);
     fireEvent.click(screen.getByRole('button', { name: 'Consultar produto… F3' }));
     fireEvent.change(within(consulta()).getByRole('textbox', { name: 'Buscar produto' }), { target: { value: 'ban' } });

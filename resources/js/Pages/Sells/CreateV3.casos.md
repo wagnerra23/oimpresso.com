@@ -475,10 +475,11 @@ Até 2026-11-23 a margem da comissão era 30% fixos da base, as parcelas vinham 
 
 Âncora: `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`.
 
-Gravando, o EAN (UC-V453), o código de fábrica (UC-V454) e a categoria (UC-V426) vêm do cadastro.
+Gravando, o código de fábrica (UC-V454) e a categoria (UC-V426) vêm do cadastro.
 
-Retirado em 2026-12-29: o botão "Procurar na lista de produtos", que abria a lista numa aba nova (pedido do [W] em 24/11/2026, #11434). Decisão do [L] em 17/12/2026: completar o F3 e depois tirar o botão. O F3 já mostra EAN, código de fábrica e categoria, e filtra por categoria (UC-V453 a V456). Na lista de produtos, o "Voltar e usar" continua (UC-PIDX-53).
+Retirado em 2026-12-29: o botão "Procurar na lista de produtos", que abria a lista numa aba nova (pedido do [W] em 24/11/2026, #11434). Decisão do [L] em 17/12/2026: completar o F3 e depois tirar o botão. O F3 já mostra código de fábrica e categoria, e filtra por categoria (UC-V454 a V456). Na lista de produtos, o "Voltar e usar" continua (UC-PIDX-53).
 
+- **[BACKLOG]** Gravando, o EAN sai com travessão: `ProductUtil::filterProduct` não o devolve, e o cadastro não tem coluna própria para ele (fica em campo personalizado configurado por empresa, ou no próprio SKU). O campo próprio, proposto no #13630, foi recusado pelo [W] (informado pelo [L] em 2026-12-29): o cadastro fica como estava.
 - **[BACKLOG]** "Novo cadastro" no rodapé da consulta, como no protótipo: a nova venda não cadastra produto.
 
 ## UC-V413 · Gravando, a entrega grava o transporte da venda
@@ -1648,7 +1649,7 @@ Valor: nenhum valor gravado muda. Na tela, a quantidade e o unitário passam a s
 - **Quando** a busca do `/products/list` devolve os produtos,
 - **Então** a tela pede a categoria desses produtos a `GET /sells/create-v3/categorias-de-produtos` (só leitura, só do business da sessão) e a coluna "Categoria" do F3 mostra o nome do cadastro.
 - **E** produto sem categoria, ou de outra empresa, fica com travessão; a rota não devolve nada de outro business (Tier 0).
-- **E** o EAN é o UC-V453; o código de fábrica, que vem na mesma resposta, o UC-V454; o filtro, o UC-V455.
+- **E** o EAN segue com travessão: o cadastro não tem coluna própria para ele. O código de fábrica, que vem na mesma resposta, é o UC-V454; o filtro, o UC-V455.
 
 Valor: nenhum. Preço, estoque e variação continuam os do `/products/list`.
 
@@ -1980,19 +1981,6 @@ Valor: nenhum.
 - Cliente de outra empresa não entra na conta. A alíquota aparece certa: 12%, e não 1.200%.
 
 - 2026-12-29 · [W+C] `last_run` 2026-12-28 → 2026-12-29 (G-6): revisão, não run novo. A data é a do merge do main nesta tela; contra o main, o `CreateV3.tsx` só acrescenta o que está descrito acima. Nenhum UC foi reexecutado à mão.
-
-## UC-V453 · "Consultar produto… F3" mostra e acha pelo EAN do cadastro, gravando `[T0]`
-
-**Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (tela, verde local em 2026-12-28) e `tests/Feature/Produto/CadastroProdutoEanTest.php` (a busca no servidor, lane `PHP / Pest (Estoque · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
-
-Âncora: decisão do [L] em 28/12/2026 — "Resolver definitivo. Não vamos usar paliativos"; coluna "Cód. EAN" da `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`.
-
-- **Dado** a venda gravando e um produto com o EAN preenchido no [cadastro](../Produto/Create.casos.md),
-- **Quando** o operador digita ou bipa o EAN na busca,
-- **Então** a busca acha o produto, só da empresa da sessão (Tier 0), e a coluna "Cód. EAN" mostra o código.
-- **E** com o EAN em branco, a coluna mostra o SKU quando ele já é um EAN, como a nota fiscal faz; SKU interno mostra travessão.
-
-Valor: nenhum. Preço e estoque continuam os que a busca já trazia.
 
 ## UC-V454 · "Consultar produto… F3" mostra e acha pelo código de fábrica, gravando `[T0]`
 

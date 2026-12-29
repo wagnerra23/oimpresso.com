@@ -220,7 +220,7 @@ final class ConsultasDeEstoque
             ->joinSub($saldos, 's', 's.variation_id', '=', 'v.id')->join('business_locations as f', 'f.id', '=', 's.location_id')
             ->where('p.business_id', $businessId)->where('f.business_id', $businessId)->where('p.enable_stock', 1)
             ->when($filiais !== null, fn ($q) => $q->whereIn('s.location_id', $filiais))
-            ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w->where('p.name', 'like', "%$busca%")->orWhere('v.sub_sku', 'like', "$busca%")->orWhere('v.ean', $busca)));
+            ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w->where('p.name', 'like', "%$busca%")->orWhere('v.sub_sku', 'like', "$busca%")));
     }
 
     private function colunas(): string

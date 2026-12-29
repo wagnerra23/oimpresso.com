@@ -49,10 +49,10 @@ final class PecaNova
 
         $margem = (float) $this->util->get_percent($peca['custo'], $peca['preco']); // @phpstan-ignore argument.type, argument.type
         if ($simples) {
-            $this->util->createSingleProductVariation($produto, $produto->sku, $peca['custo'], $peca['custo'], $margem, $peca['preco'], $peca['preco'], [], $peca['grade']['']);
+            $this->util->createSingleProductVariation($produto, $produto->sku, $peca['custo'], $peca['custo'], $margem, $peca['preco'], $peca['preco']);
         } else {
             $this->util->createVariableProductVariations($produto, [['name' => GradeCruzada::MODELO, 'variations' => array_map(fn (string $nome, ?string $ean) => [
-                'value' => $nome, 'sub_sku' => (string) $ean, 'ean' => $ean, 'default_purchase_price' => $peca['custo'], 'dpp_inc_tax' => $peca['custo'], 'profit_percent' => $margem,
+                'value' => $nome, 'sub_sku' => (string) $ean, 'default_purchase_price' => $peca['custo'], 'dpp_inc_tax' => $peca['custo'], 'profit_percent' => $margem,
                 'default_sell_price' => $peca['preco'], 'sell_price_inc_tax' => $peca['preco'],
             ], array_map('strval', array_keys($peca['grade'])), array_values($peca['grade']))]], 'with_out_variation', $businessId);
         }
@@ -70,9 +70,9 @@ final class PecaNova
     private function codigosLivres(int $businessId, array $codigos): void
     {
         $usado = $codigos === [] ? null : DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)
-            ->whereNull('v.deleted_at')->whereNull('p.deleted_at')->where(fn ($q) => $q->whereIn('v.sub_sku', $codigos)->orWhereIn('v.ean', $codigos)->orWhereIn('p.sku', $codigos))->first(['p.name', 'v.sub_sku', 'v.ean']);
+            ->whereNull('v.deleted_at')->whereNull('p.deleted_at')->where(fn ($q) => $q->whereIn('v.sub_sku', $codigos)->orWhereIn('p.sku', $codigos))->first(['p.name', 'v.sub_sku']);
         if ($usado !== null) {
-            throw ValidationException::withMessages(['geral' => 'O código de barras '.(in_array($usado->ean, $codigos, true) ? $usado->ean : $usado->sub_sku)." já é da peça {$usado->name}. Escolha essa peça na linha em vez de criar outra."]);
+            throw ValidationException::withMessages(['geral' => "O código de barras {$usado->sub_sku} já é da peça {$usado->name}. Escolha essa peça na linha em vez de criar outra."]);
         }
     }
 }

@@ -73,7 +73,7 @@ class CompraDaFuncionariaController extends Controller
             $f = $this->compras->funcionaria($biz, (int) $d['user_id']);
             $achadas = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->join('product_locations as pl', fn ($j) => $j->on('pl.product_id', '=', 'p.id')->where('pl.location_id', $loja))
                 ->leftJoin('variation_location_details as s', fn ($j) => $j->on('s.variation_id', '=', 'v.id')->where('s.location_id', $loja))->where('p.business_id', $biz)->where('p.is_inactive', 0)
-                ->whereIn('p.type', ['single', 'variable'])->whereNull('v.deleted_at')->where(fn ($w) => $w->where('p.name', 'like', $q)->orWhere('v.sub_sku', 'like', $q)->orWhere('v.ean', 'like', $q))
+                ->whereIn('p.type', ['single', 'variable'])->whereNull('v.deleted_at')->where(fn ($w) => $w->where('p.name', 'like', $q)->orWhere('v.sub_sku', 'like', $q))
                 ->orderBy('p.name')->orderBy('v.id')->limit(20)->get(['v.id', 'v.name as grade', 'v.sub_sku', 'p.name', 'p.enable_stock', 's.qty_available']);
             $precos = $this->compras->precos($biz, $loja, $f, $achadas->pluck('id')->map(fn ($i) => (int) $i)->all());
 

@@ -140,7 +140,7 @@ class ConsignacaoController extends Controller
             ->where('p.is_inactive', 0)
             ->whereIn('p.type', ['single', 'variable'])
             ->whereNull('v.deleted_at')
-            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('p.name', 'like', $like)->orWhere('v.sub_sku', 'like', $like)->orWhere('v.ean', 'like', $like)->orWhere('p.sku', 'like', $like)))
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('p.name', 'like', $like)->orWhere('v.sub_sku', 'like', $like)->orWhere('p.sku', 'like', $like)))
             ->orderBy('p.name')
             ->limit(20)
             ->get(['v.id', 'v.name as variacao', 'v.sub_sku', 'p.name', 'p.type', 'p.enable_stock', 'v.sell_price_inc_tax', 'vld.qty_available', 'u.short_name as unidade']);

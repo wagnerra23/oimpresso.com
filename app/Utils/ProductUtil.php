@@ -5,7 +5,6 @@ namespace App\Utils;
 use App\Business;
 use App\BusinessLocation;
 use App\Discount;
-use App\Domain\Produto\CodigoDeBarras;
 use App\Media;
 use App\Product;
 use App\ProductRack;
@@ -35,10 +34,9 @@ class ProductUtil extends Util
      * @param $profit_percent
      * @param $selling_price
      * @param $combo_variations = []
-     * @param $ean = null (código de barras do fabricante; inválido fica nulo)
      * @return bool
      */
-    public function createSingleProductVariation($product, $sku, $purchase_price, $dpp_inc_tax, $profit_percent, $selling_price, $selling_price_inc_tax, $combo_variations = [], $ean = null)
+    public function createSingleProductVariation($product, $sku, $purchase_price, $dpp_inc_tax, $profit_percent, $selling_price, $selling_price_inc_tax, $combo_variations = [])
     {
         if (! is_object($product)) {
             $product = Product::find($product);
@@ -56,7 +54,6 @@ class ProductUtil extends Util
             'name' => 'DUMMY',
             'product_id' => $product->id,
             'sub_sku' => $sku,
-            'ean' => CodigoDeBarras::valido($ean),
             'default_purchase_price' => $this->num_uf($purchase_price),
             'dpp_inc_tax' => $this->num_uf($dpp_inc_tax),
             'profit_percent' => $this->num_uf($profit_percent),
@@ -166,7 +163,6 @@ class ProductUtil extends Util
                         'variation_value_id' => $variation_value_id,
                         'product_id' => $product->id,
                         'sub_sku' => $sub_sku,
-                        'ean' => CodigoDeBarras::valido($v['ean'] ?? null),
                         'default_purchase_price' => $this->num_uf($v['default_purchase_price']),
                         'dpp_inc_tax' => $this->num_uf($v['dpp_inc_tax']),
                         'profit_percent' => $this->num_uf($v['profit_percent']),
@@ -269,7 +265,6 @@ class ProductUtil extends Util
                         'variation_value_id' => $variation_value_id,
                         'product_id' => $product->id,
                         'sub_sku' => $sub_sku,
-                        'ean' => CodigoDeBarras::valido($v['ean'] ?? null),
                         'default_purchase_price' => $this->num_uf($v['default_purchase_price']),
                         'dpp_inc_tax' => $this->num_uf($v['dpp_inc_tax']),
                         'profit_percent' => $this->num_uf($v['profit_percent']),
@@ -1758,7 +1753,6 @@ class ProductUtil extends Util
 
                         if (in_array('sub_sku', $search_fields)) {
                             $query->orWhere('sub_sku', 'like', '%'.$palavra.'%');
-                            $query->orWhere('variations.ean', 'like', '%'.$palavra.'%');
                         }
 
                         // Código do item no fornecedor (UC-V454), só para quem pede o campo.
@@ -1799,7 +1793,6 @@ class ProductUtil extends Util
 
                     if (in_array('sub_sku', $search_fields)) {
                         $query->orWhere('sub_sku', $search_term);
-                        $query->orWhere('variations.ean', $search_term);
                     }
 
                     if (in_array('lot', $search_fields)) {
@@ -1836,7 +1829,6 @@ class ProductUtil extends Util
                 'VLD.qty_available',
                 'variations.sell_price_inc_tax as selling_price',
                 'variations.sub_sku',
-                'variations.ean',
                 'U.short_name as unit'
             );
 

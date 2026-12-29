@@ -59,7 +59,7 @@ espalha isso em 8 páginas — e a maioria das funções de valor/fiscal/produç
 | 5 | Unidade | 005 | `unit` | ✅ |
 | 11 | Categoria | 011 | `category` | ✅ |
 | 1 | Código (`SG03#`) | 001 | `sku` | 🟡 provável, não declarado 1:1 |
-| 10 | Código EAN | 010 | `ean` | ✅ campo próprio desde 2026-12-28 (`UC-PCAD-44`); antes só havia o `barcode_type`, que é o **tipo** do código da etiqueta |
+| 10 | Código EAN | 010 | `barcode_type` (Avançado) | 🟡 é o **tipo** do código, não o EAN |
 | 12 | Quant. Estoque | 012 `[V0]` | card "Estoque" | 🟡 agregado + 2 ícones do cabeçalho ausentes |
 | 3 · 4 · 9 · 13 | Ativo S/N · Última Alteração · Cód. Fábrica · data de Cadastro | 003, 004, 009, 013 | — | ❌ ausentes |
 | 6 · 7 · 8 | **R$ Custo · Margem % · R$ Valor** | 006, 007, 008 `[V0]` | — | ❌ ausentes do charter **e da tela React** — mas **existem no oimpresso** (Blade + `variations` + `product.js`). Ver ⚠️ + §1.1 |
@@ -107,7 +107,7 @@ preço e entrega imposto.
 | **Margem %** | `profit_percent` | **`variations`** |
 | **R$ Valor** | `default_sell_price` + `sell_price_inc_tax` | **`variations`** |
 | Quant. Estoque | `qty_available` | `variation_location_details` |
-| Código EAN | `ean` (o formato da etiqueta é o `barcode_type`, em `products`) | `variations` |
+| Código EAN | `barcode_type` cobre o formato (`EAN-13`/`EAN-8`/`UPC-A`…) | `products` |
 | Cód. Fábrica | sem coluna própria — cairia em `product_custom_field1..20` | `products` |
 | **Tipo** (PRODUTO/SERVIÇO) | **não existe** (`products.type` é outra coisa — §1 falso-crédito 1) | — |
 

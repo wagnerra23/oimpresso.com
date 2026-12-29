@@ -11,9 +11,10 @@
  * categoria escolhida; sem gravar, é o catálogo da cena. Uma busca só, dois jeitos de ver o
  * resultado.
  *
- * Gravando, o EAN vem da busca (`variations.ean`, desde 2026-12-28); a categoria (UC-V426) e o
- * código de fábrica (UC-V454), da rota da V3. O código de fábrica é o do item no fornecedor,
- * guardado na entrada por XML; produto que nunca entrou por nota mostra travessão.
+ * Gravando, a categoria (UC-V426) e o código de fábrica (UC-V454) vêm da rota da V3. O código de
+ * fábrica é o do item no fornecedor, guardado na entrada por XML; produto que nunca entrou por
+ * nota mostra travessão. O EAN também mostra travessão: o cadastro não tem coluna própria para
+ * ele, e escolher um campo personalizado seria inventar o dado (dívida no UC-V412).
  *
  * A janela é uma coluna em que só a tabela rola: o rodapé com "Fechar" fica sempre à vista
  * (UC-V456).
