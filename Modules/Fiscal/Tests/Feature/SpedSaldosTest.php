@@ -398,6 +398,6 @@ it('UC-FSPED-37 · empresa do Simples e empresa sem CNPJ recebem a explicação,
     expect($r->json('message'))->toContain('A empresa é do Simples');
 
     DB::table('nfe_business_configs')->where('business_id', $this->biz)->update(['regime' => 'lucro_presumido']);
-    DB::table('business')->where('id', $this->biz)->update(['cnpj' => '00.000.000/0000-00', 'tax_number_1' => null]);
+    DB::table('business')->where('id', $this->biz)->update(['cnpj' => '00.000.000/0000-00', 'tax_number_1' => null]); // pii-allowlist (só zeros: o jeito de estar sem CNPJ)
     expect($this->getJson('/fiscal/sped/saldos/2026/11')->assertStatus(422)->json('message'))->toContain('CNPJ')->toContain('não configurado');
 });
