@@ -380,7 +380,7 @@ Até 2026-11-23, gravando, só o nome do cliente vinha do cadastro: o endereço 
 - O número vem de `GET /sells/create-v3/produtos/{id}/impostos`, que não calcula nada próprio: chama a mesma prévia do simulador do Fiscal (`PreviaTributariaDoItem`), que monta o item pela função da emissão da NF-e. A resposta é igual à do simulador para a mesma entrada. Só lê, do business da sessão (produto de outra empresa é 404), com a permissão de quem vende (`sell.create`).
 - Produto sem NCM válido no cadastro aparece como **"produto sem NCM"**: a nota usaria o NCM padrão da empresa. Quando a emissão recusaria o item, a aba diz por quê.
 - Nada se edita nem se confirma: sem campo, sem "Confirmar item", e o link **"Corrigir no cadastro do produto"** abre o cadastro em outra aba. A tributação não se troca na venda (decisão [W] de 2026-11-19, #11191: *a venda avisa a natureza dos itens e leva ao atalho de correção do produto*).
-- A estimativa não entra no total da venda, com uma exceção desde 2026-12-28: o ICMS-ST (UC-VST-07). O valor definitivo é o da emissão da nota.
+- A estimativa não entra no total da venda, com uma exceção desde 2026-12-28: o ICMS-ST (UC-VST-11). O valor definitivo é o da emissão da nota.
 - NCM `39199090`, CFOP `5102`, CST e alíquota 18 da cena não aparecem. Fluxo, preço e anexos seguem fora do detalhe gravando.
 - Sem a gravação, o detalhe segue com as 7 abas da cena.
 
@@ -1991,4 +1991,4 @@ Valor: nenhum.
 - **Então** a prévia usa a UF, o tipo de contribuinte e o regime do local, e mostra o ICMS-ST (e o DIFAL, quando há), com o mesmo valor que a venda cobra.
 - Cliente de outra empresa não entra na conta. A alíquota aparece certa: 12%, e não 1.200%.
 
-- 2026-12-28 · [W+C] o ICMS-ST entra no total da V3, depois do arredondamento da empresa: a base da NF-e é o total já arredondado (US-SELL-078, casos UC-VST-07 a 10 em `Create.casos.md`).
+- 2026-12-28 · [W+C] o ICMS-ST entra no total da V3, depois do arredondamento da empresa: a base da NF-e é o total já arredondado (US-SELL-078, casos UC-VST-08 a 11 em `Create.casos.md`).

@@ -13,6 +13,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 - O imposto do UltimatePOS (`tax_rates`) sai do produto, da venda, da compra, da despesa, das configurações e do menu. Só aparece
   em registro que já o tem. A ponte `SyncFiscalRuleToTaxRate` sai. O motor é a única fonte (ADR ARQ-0008, substitui a ARQ-0005).
 
+### Kit na nota: só o kit ou as peças — 2026-12-28
+
+- A empresa escolhe, em Funções da nota, se a venda com kit lista só o kit (padrão, como hoje) ou as peças, com o preço do kit
+  repartido entre elas e fechando no centavo. Cada kit pode ter a própria escolha no cadastro. A nota emitida guarda o modo que usou,
+  então a devolução e a consulta não mudam quando a opção muda (R-NFE-052). Vale para NF-e, NFC-e, venda separada, ST do caixa,
+  devolução e Nota de Crédito.
+- Prova: `NfeKitDaVendaTest`, `IcmsStNaVendaContratoTest` (UC-VST-07), `EditarProdutoNadaMudaTest` (UC-PEDIT-44).
+
 ### Saldo de estoque no SPED (Bloco K) — 2026-12-28
 
 - **`sped_saldos`**, desligada por empresa: o SPED leva o saldo do último dia do mês (K200), separando o que é da empresa e está com

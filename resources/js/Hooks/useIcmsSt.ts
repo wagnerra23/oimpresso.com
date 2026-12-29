@@ -1,4 +1,4 @@
-// ICMS-ST no total da venda (US-SELL-078 · UC-VST-07 a 10). A CONTA é do servidor (`POST /sells/icms-st`, a mesma da
+// ICMS-ST no total da venda (US-SELL-078 · UC-VST-08 a 11). A CONTA é do servidor (`POST /sells/icms-st`, a mesma da
 // NF-e): aqui só se pede, se mostra e se manda junto da venda o que foi mostrado. Ao gravar, o servidor refaz a conta e
 // recusa se der outro valor.
 // Mora em Hooks porque a venda em uso e a V3 consultam o mesmo ST, e nenhuma importa arquivo da outra (UC-V303).

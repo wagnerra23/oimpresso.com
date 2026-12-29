@@ -1006,10 +1006,30 @@ E adicional de restaurante (`modifier`) continua sendo item
 E a nota já emitida com os componentes continua abrindo (pelo XML) e devolvendo (casa com as linhas de antes)
 ```
 
-**Contrato:** `final_total` da venda (REGRA MESTRE): o componente repete o dinheiro da linha do kit. A nota mostra só o kit: decisão do [W] em 2026-12-28.
-**Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`linhasDaNota`, `componentesDosKits`) · `Modules/NfeBrasil/Services/SeparacaoNotasDaVenda.php` (`separar`) · `Modules/NfeBrasil/Services/DevolucaoService.php` (`linhasDaNota`).
+**Contrato:** `final_total` da venda (REGRA MESTRE): o componente repete o dinheiro da linha do kit. Mostrar só o kit é o padrão; as peças, por escolha (R-NFE-052). Decisão do [W] em 2026-12-28.
+**Implementação:** `Modules/NfeBrasil/Services/Venda/KitNaNota.php` · `Modules/NfeBrasil/Services/NfeService.php` (`linhasDaNota`, `componentesDosKits`) · `Modules/NfeBrasil/Services/SeparacaoNotasDaVenda.php` (`separar`) · `Modules/NfeBrasil/Services/DevolucaoService.php` (`linhasDaNota`).
 **Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeKitDaVendaTest.php` (lane `nfebrasil-pest`).
-**Fora deste item:** o item sai com o NCM e a regra do kit; kit sem NCM usa o NCM padrão da empresa. Escolher, por configuração, entre mostrar só o kit ou as peças é o próximo passo previsto pelo [W] (2026-12-28), ainda sem desenho.
+**Fora deste item:** o item sai com o NCM e a regra do kit; kit sem NCM usa o NCM padrão da empresa.
+
+### R-NFE-052 · A empresa escolhe se a nota lista só o kit ou as peças dele
+
+```gherkin
+Dado o kit de 100,00 da R-NFE-051 e a empresa que não ligou nada
+Então a nota segue com 1 item, o kit
+Dado a função `kit_em_pecas` ligada na Configuração do Fiscal
+Então saem A 80,00 e B 20,00 no lugar do kit, vProd 100,00, vDesc 0,00 e vNF 100,00, cada peça com o NCM e o imposto dela
+E o cadastro do kit (`products.kit_na_nota`) manda mais que a empresa: só o kit, as peças ou vazio (como a empresa)
+E o preço é repartido pelo peso de cada peça na venda, em centavos: 100,00 em três partes iguais, 2 A + 1 B, sai 66,67 + 33,33
+E kit com peça sem preço, ou decidido como serviço pelo contador, sai inteiro
+E na venda separada a peça que é serviço vai para a NFS-e; na nota comum ela é recusada, como todo serviço
+E a nota emitida guarda os kits em peças (`metadata.kits`): trocar a opção depois não muda a consulta, a devolução nem a Nota de Crédito
+E o ST que o caixa mostra é o da nota, também em peças
+```
+
+**Contrato:** decisão do [W] em 2026-12-28 ("os dois tipos com configuração") · REGRA MESTRE de valor.
+**Implementação:** `Modules/NfeBrasil/Services/Venda/KitNaNota.php` · `Modules/NfeBrasil/Services/Funcoes/FuncoesDoFiscal.php` · `Modules/NfeBrasil/Services/DevolucaoService.php` (`partesNaNota`) · `app/Services/Sells/IcmsStDaVenda.php` (`pecasDoKit`).
+**Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeKitDaVendaTest.php` (lane `nfebrasil-pest`) · `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` (UC-VST-07) · `tests/Feature/Produto/EditarProdutoNadaMudaTest.php` (UC-PEDIT-44).
+**Fora deste item:** o cadastro Novo e a cópia de produto não têm o campo (o kit nasce seguindo a empresa). Venda gravada com ST e ainda sem nota usa a escolha do dia da emissão: trocar a opção entre a venda e a nota pode mudar o ST dela.
 
 ### R-NFSE-004 · A NFS-e lê o certificado ativo da empresa pelo CertificadoService
 
