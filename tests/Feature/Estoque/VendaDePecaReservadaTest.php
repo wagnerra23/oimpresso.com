@@ -55,6 +55,8 @@ beforeEach(function () {
         return (int) DB::table('repair_job_sheets')->insertGetId($base + ['contact_id' => $this->cliente, 'location_id' => $this->loja, 'job_sheet_no' => 'RES-'.uniqid(),
             'service_type' => 'carry_in', 'serial_no' => 'S1', 'status_id' => $status, 'created_by' => $this->gente->id]);
     };
+    // Venda paga não muda de valor (TravaDaVenda): a edição só chega na reserva com a venda ainda a receber.
+    $this->semPagar = ['payment' => [['method' => 'cash', 'amount' => 0, 'paid_on' => '', 'account_id' => null, 'note' => '']]];
     $this->vender = function (float $q, array $extra = []): ?int {
         $antes = (int) DB::table('transactions')->where('business_id', $this->biz)->where('type', 'sell')->max('id');
         $this->post('/pos', Lojas::venda($this->peca, 0, $this->loja, $this->cliente, $q, $extra));
@@ -62,7 +64,7 @@ beforeEach(function () {
         return session('status.success') === 1 ? (int) DB::table('transactions')->where('business_id', $this->biz)->where('type', 'sell')->where('id', '>', $antes)->value('id') : null;
     };
     $this->editar = function (int $venda, float $q): bool {
-        $corpo = Lojas::venda($this->peca, 0, $this->loja, $this->cliente, $q);
+        $corpo = Lojas::venda($this->peca, 0, $this->loja, $this->cliente, $q, $this->semPagar);
         $corpo['products'][0]['transaction_sell_lines_id'] = (int) DB::table('transaction_sell_lines')->where('transaction_id', $venda)->value('id');
         $this->put("/pos/{$venda}", $corpo);
 
@@ -107,7 +109,7 @@ it('UC-SRES-02 · com o bloqueio, vender 8 é recusado no servidor e nada muda; 
 
 it('UC-SRES-03 · com o bloqueio, a edição que aumenta além do disponível é recusada; salvar sem aumentar passa', function () {
     ($this->configurar)('1');
-    $venda = ($this->vender)(5);
+    $venda = ($this->vender)(5, $this->semPagar);
     expect($venda)->not->toBeNull((string) json_encode(session('status')));
     ($this->reservar)(3, ($this->os)(), $this->tipoOs); // saldo 5, livre 2
 
