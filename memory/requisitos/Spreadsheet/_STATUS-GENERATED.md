@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 2 |
 | Telas com `casos.md` | 2 |
-| UC declarados | 32 |
-| UC com teste que os cita | 32 |
+| UC declarados | 19 |
+| UC com teste que os cita | 19 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -58,15 +58,6 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-PLAN-10 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-11 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-12 | Index | 🧪 aguarda veredito da lane |
-| UC-PLAN-13 | Index | 🧪 aguarda veredito da lane |
-| UC-PLAN-14 | Index | 🧪 aguarda veredito da lane |
-| UC-PLAN-15 | Index | 🧪 aguarda veredito da lane |
-| UC-PLAN-16 | Index | 🧪 aguarda veredito da lane |
-| UC-PLAN-17 | Index | 🧪 aguarda veredito da lane |
-| UC-PLAN-18 | Index | 🧪 aguarda veredito da lane |
-| UC-PLAN-19 | Index | 🧪 aguarda veredito da lane |
-| UC-PLAN-20 | Index | 🧪 aguarda veredito da lane |
-| UC-PLAN-21 | Index | 🧪 aguarda veredito da lane |
 | UC-PLED-01 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-02 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-03 | Editor | 🧪 aguarda veredito da lane |
@@ -74,10 +65,6 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-PLED-05 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-06 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-07 | Editor | 🧪 aguarda veredito da lane |
-| UC-PLED-08 | Editor | 🧪 aguarda veredito da lane |
-| UC-PLED-09 | Editor | 🧪 aguarda veredito da lane |
-| UC-PLED-10 | Editor | 🧪 aguarda veredito da lane |
-| UC-PLED-11 | Editor | 🧪 aguarda veredito da lane |
 
 ---
 
