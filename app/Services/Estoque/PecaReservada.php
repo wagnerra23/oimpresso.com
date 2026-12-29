@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Estoque;
 
+use App\Contracts\Assistencia\OrdemDeAssistencia;
 use App\Domain\Fsm\Models\StockReservation;
 use App\Services\Loja\MovimentoEntreLojas;
 use App\Services\Loja\SeparacaoDaLoja;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
-use Modules\Repair\Entities\JobSheet;
 
 /**
  * Peça reservada na hora de vender (US-SELL-088): quanto da peça já tem dono nesta filial, sem contar a reserva da
@@ -45,8 +45,8 @@ final class PecaReservada
             ->whereIn('variation_id', $variacoes)->where('status', StockReservation::STATUS_ACTIVE)
             // O id sozinho não separa a venda 12 da OS 12: o tipo vai junto.
             ->when($venda > 0, fn ($q) => $q->where(fn ($w) => $w->where('transaction_id', '<>', $venda)->when($temTipo, fn ($t) => $t->orWhereNotNull('subject_type'))))
-            ->when($os > 0 && $temTipo, fn ($q) => $q->where(fn ($w) => $w->where('transaction_id', '<>', $os)->orWhereNull('subject_type')
-                ->orWhere('subject_type', '<>', (string) StockReservation::tipoDoSujeito(new JobSheet))));
+            ->when($os > 0 && $temTipo && app()->bound(OrdemDeAssistencia::class), fn ($q) => $q->where(fn ($w) => $w->where('transaction_id', '<>', $os)->orWhereNull('subject_type')
+                ->orWhere('subject_type', '<>', (string) StockReservation::tipoDoSujeito(app(OrdemDeAssistencia::class)))));
     }
 
     /**

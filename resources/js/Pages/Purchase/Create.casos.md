@@ -17,6 +17,8 @@ last_run_ci: "✅ 2026-09-05: os 10 arquivos de tests/Feature/Purchase/ entraram
 
 > ℹ️ **`last_run` 2026-12-28 → 2026-12-29 (G-6): revisão, não run novo.** O merge do main juntou, na mesma `Create.tsx`, as funções de estoque do #13610 e a saída do campo "Imposto global" (ADR ARQ-0008). Conferido no diff: contra o main, a tela só perde esse campo e a palavra "Impostos" do título. Nenhum UC descreve o campo; nenhum foi reexecutado.
 
+> ℹ️ **`last_run` 2026-12-28 → 2026-12-29 (G-6): a tela não mudou depois da revisão de 28/12.** A data nova é a da junção do #13610; as lanes de Compras passaram nele. Nenhum UC mudou.
+
 > ℹ️ **`last_run` 2026-12-17 → 2026-12-24 (US-ESTOQUE-006): entrou o UC-PURCRE-23.** Os números da compra vão ao servidor com vírgula decimal, e a quantidade aceita mais de duas casas. Nenhum UC antigo mudou nem foi reexecutado.
 
 > ℹ️ **`last_run` 2026-12-14 → 2026-12-17 (UC-JUNICA-36): entrou o UC-PURCRE-22.** A tela recebe `?rascunho={id}` com a compra que a Jana preencheu na conversa e o Salvar manda o `rascunho` para fechá-lo. Nenhum UC antigo mudou nem foi reexecutado.
