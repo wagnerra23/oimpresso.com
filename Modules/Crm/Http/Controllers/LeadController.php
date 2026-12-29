@@ -697,6 +697,9 @@ class LeadController extends Controller
 
             return $output;
         }
+
+        // Nem Inertia nem ajax (ex.: acesso direto): sem corpo, como a rota sempre respondeu.
+        return null;
     }
 
     public function convertToCustomer($id)
