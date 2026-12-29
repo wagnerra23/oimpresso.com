@@ -89,7 +89,8 @@ it('UC-SUPRI-252 · três esperam o M, chegam 5: 3 guardadas, 2 livres, e a vend
     }
     expect((float) etmNumeros($this)['Venda recuperada'])->toBe(360.0)->and(S::saldo($this->peca, $this->loja))->toBe(2.0)
         ->and((float) DB::table('transactions')->whereIn('id', DB::table('loja_pedidos')->whereIn('remessa_id', $reservas)->pluck('venda_id'))->sum('final_total'))->toBe(360.0);
-    expect(Http::recorded()->map(fn (array $par) => $par[0]->url())->all())->toBe([]);
+    // Só o desenho da tela no próprio servidor (SSR do Inertia); nenhuma mensagem sai para o cliente.
+    expect(Http::recorded()->map(fn (array $par) => $par[0]->url())->reject(fn (string $u) => str_starts_with($u, 'http://127.0.0.1:13714/'))->values()->all())->toBe([]);
 });
 
 it('UC-SUPRI-253 · chega 1 para dois: só o primeiro da fila; passou o prazo, a peça volta e vai para o próximo', function () {
