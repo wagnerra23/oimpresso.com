@@ -115,6 +115,8 @@ class RevokeAllocatedAssetController extends Controller
             ->leftJoin('users as receiver_u', 'asset_transactions.receiver', '=', 'receiver_u.id')
             ->where('asset_transactions.business_id', $business_id)
             ->where('asset_transactions.transaction_type', 'allocate')
+            // Empréstimo a contato (US-ASSET-013) volta pela tela de Empréstimos, que separa o que vai para conserto.
+            ->whereNull('asset_transactions.receiver_contact_id')
             ->select('asset_transactions.*', 'bem.name as bem_nome', DB::raw("CONCAT(COALESCE(receiver_u.surname, ''),' ',COALESCE(receiver_u.first_name, ''),' ',COALESCE(receiver_u.last_name,'')) as receiver_name"))
             ->findOrFail($id);
     }
@@ -255,6 +257,7 @@ class RevokeAllocatedAssetController extends Controller
         // pelo id — inclusive uma ALOCACAO, sem passar pelo `AssetAllocationService`.
         $asset_revoked = AssetTransaction::where('business_id', $business_id)
             ->where('transaction_type', 'revoke')
+            ->whereNull('receiver_contact_id')
             ->findOrFail($id);
 
         // Drawer de devolucao (Inertia, thread 18): resposta Inertia, nao JSON. O cliente manda

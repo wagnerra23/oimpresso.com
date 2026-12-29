@@ -12,6 +12,7 @@ use App\Transaction;
 use App\User;
 use App\Utils\CashRegisterUtil;
 use App\Utils\ModuleUtil;
+use App\Services\Contas\DespesaUmaVezSo;
 use App\Services\FeatureFlagService;
 use App\Utils\TransactionUtil;
 use DB;
@@ -467,7 +468,7 @@ class ExpenseController extends Controller
      * Store a newly created resource in storage.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return array<string, mixed>|\Illuminate\Http\RedirectResponse|\Illuminate\Http\Response
      */
     public function store(Request $request)
     {
@@ -477,6 +478,12 @@ class ExpenseController extends Controller
         if (($recusa = $this->recusaDaLoja($request, 'lançar despesa')) !== null) {
             return $recusa; // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
         }
+
+        // Clique repetido em Salvar (UC-DESPES-10): o segundo envio espera o primeiro e devolve a despesa dele.
+        $envio = app(DespesaUmaVezSo::class);
+        $marca = $envio->marca($request);
+        $quem = [(int) $request->session()->get('user.business_id'), (int) $request->session()->get('user.id'), $marca];
+        $minhaVez = false;
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -502,6 +509,15 @@ class ExpenseController extends Controller
                 $request->merge(['transaction_date' => app(TransactionUtil::class)->format_date_no_shift(str_replace('T', ' ', $data_tela), true)]);
             }
 
+            $minhaVez = $envio->esperar(...$quem);
+            if (! $minhaVez) {
+                return $this->respostaDaDespesa(['success' => 0, 'msg' => 'Esta despesa ainda está sendo gravada. Espere um instante e confira a lista.']);
+            }
+            if (($gravada = $envio->jaGravada(...$quem)) !== null) {
+                return $this->respostaDaDespesa(['success' => 1, 'expense_id' => $gravada->id,
+                    'msg' => "Esta despesa já foi gravada ({$gravada->ref_no}). O envio repetido não lançou outra. Para lançar uma igual, abra uma nova despesa."]);
+            }
+
             DB::beginTransaction();
 
             $expense = $this->transactionUtil->createExpense($request, $business_id, $user_id);
@@ -515,9 +531,11 @@ class ExpenseController extends Controller
 
             event(new ExpenseCreatedOrModified($expense));
 
+            $envio->anotar(...[...$quem, $expense->id]);
+
             DB::commit();
 
-            $output = ['success' => 1,
+            $output = ['success' => 1, 'expense_id' => $expense->id,
                 'msg' => __('expense.expense_add_success'),
             ];
         } catch (\Exception $e) {
@@ -528,13 +546,22 @@ class ExpenseController extends Controller
             $output = ['success' => 0,
                 'msg' => __('messages.something_went_wrong'),
             ];
+        } finally {
+            if ($minhaVez) {
+                $envio->soltar(...$quem);
+            }
         }
 
-        if (request()->ajax()) {
-            return $output;
-        }
+        return $this->respostaDaDespesa($output);
+    }
 
-        return redirect('expenses')->with('status', $output);
+    /**
+     * @param  array{success: int, msg: string, expense_id?: int}  $output
+     * @return array{success: int, msg: string, expense_id?: int}|\Illuminate\Http\RedirectResponse
+     */
+    private function respostaDaDespesa(array $output)
+    {
+        return request()->ajax() ? $output : redirect('expenses')->with('status', $output);
     }
 
     /**

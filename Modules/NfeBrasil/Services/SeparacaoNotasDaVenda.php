@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Models\NfeNaturezaProduto;
 use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
+use Modules\NfeBrasil\Services\Venda\KitNaNota;
 use RuntimeException;
 
 /**
@@ -75,7 +76,7 @@ class SeparacaoNotasDaVenda
             ->where('tsl.transaction_id', $transactionId)
             ->where('p.business_id', $businessId) // Tier 0: produto de outro tenant não entra
             ->orderBy('tsl.id')
-            ->get(['tsl.id as sell_line_id', 'tsl.product_id', 'tsl.quantity', 'tsl.unit_price_inc_tax', 'p.name']);
+            ->get(['tsl.id as sell_line_id', 'tsl.product_id', 'tsl.quantity', 'tsl.unit_price_inc_tax', 'tsl.children_type', 'p.name']);
 
         $naturezas = [];
         if (NaturezaFiscalService::disponivel() && $rows->isNotEmpty()) {
@@ -101,7 +102,19 @@ class SeparacaoNotasDaVenda
             ];
         }
 
-        return self::dividir([...$linhas, ...self::linhasDaOs($tx)], (float) $tx->final_total, (float) ($tx->shipping_charges ?? 0));
+        // O kit ou as peças, nunca os dois (R-NFE-051 e 052). A peça de um kit que sai inteiro não entra na conta, mas a
+        // natureza dela ainda a decidir continua bloqueando o faturamento separado.
+        $todas = $linhas;
+        $linhas = KitNaNota::daVenda($businessId, $transactionId, $todas)['linhas'];
+        $naConta = array_column($linhas, 'sell_line_id');
+        $pecas = $rows->where('children_type', 'combo')->pluck('sell_line_id')->map(fn ($id): int => (int) $id)->all();
+        $pendentesNoKit = array_column(array_filter($todas, fn (array $l): bool => $l['natureza'] === NfeNaturezaProduto::PENDENTE
+            && in_array($l['sell_line_id'], $pecas, true) && ! in_array($l['sell_line_id'], $naConta, true)), 'product_id');
+
+        $partes = self::dividir([...$linhas, ...self::linhasDaOs($tx)], (float) $tx->final_total, (float) ($tx->shipping_charges ?? 0));
+        $partes['pendentes'] = array_values(array_unique([...$partes['pendentes'], ...$pendentesNoKit]));
+
+        return $partes;
     }
 
     /** Quanto de serviço a venda tem nos valores à parte da OS (0 quando não tem). */

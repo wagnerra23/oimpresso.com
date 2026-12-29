@@ -11,6 +11,7 @@ use App\Services\Sells\BaseEdicaoVendaV3;
 use App\Services\Sells\EnvioDoOrcamento;
 use App\Services\Sells\IniciarPipelineVendaV3;
 use App\Services\Sells\MedidasDaLinhaV3;
+use App\Services\Sells\ValoresGravadosV3;
 use App\BusinessLocation;
 use App\SellingPriceGroup;
 use App\Support\BR\CasasDecimais;
@@ -140,7 +141,8 @@ class SellsV3Controller extends Controller
      * Permissão de quem vende (`sell.create`), não a de quem configura a tributação: só leitura.
      * Tier 0: o produto é do business da sessão; de outra empresa é 404.
      *
-     * Entrada: `quantidade`, `valor_unitario`, `uf_destino` (opcional; sem ela, operação interna).
+     * Entrada: `quantidade`, `valor_unitario`, `uf_destino` (opcional; sem ela, operação interna),
+     * `location_id` e `contact_id` (opcionais; com o cliente, a conta é a da NF-e para ele).
      * Saída: a prévia, ou `{ bloqueio }` 422 quando a emissão recusaria o item (ex. sem NCM padrão).
      */
     public function impostosDoItem(int $id)
@@ -153,6 +155,8 @@ class SellsV3Controller extends Controller
             'quantidade' => ['required', 'numeric', 'gt:0', 'max:999999'],
             'valor_unitario' => ['required', 'numeric', 'gt:0', 'max:99999999'],
             'uf_destino' => ['nullable', 'string', 'size:2'],
+            'location_id' => ['nullable', 'integer'],
+            'contact_id' => ['nullable', 'integer'],
         ]);
 
         $businessId = (int) request()->session()->get('user.business_id');
@@ -165,6 +169,8 @@ class SellsV3Controller extends Controller
                 (float) $dados['quantidade'],
                 (float) $dados['valor_unitario'],
                 isset($dados['uf_destino']) ? strtoupper((string) $dados['uf_destino']) : null,
+                isset($dados['location_id']) ? (int) $dados['location_id'] : null,
+                isset($dados['contact_id']) ? (int) $dados['contact_id'] : null,
             );
         } catch (NcmObrigatorioException|TributacaoNaoConfiguradaException|\RuntimeException $e) {
             return response()->json(['bloqueio' => $e->getMessage()], 422);
@@ -261,7 +267,9 @@ class SellsV3Controller extends Controller
         }
 
         $gravacao = $this->dadosDeGravacao($businessId);
-        if ($gravacao === null) {
+        // UC-V457: null = imposto que a V3 não sabe refazer. O editor atual mantém o que está gravado.
+        $valores = app(ValoresGravadosV3::class)->daVenda($venda, $linhas);
+        if ($gravacao === null || $valores === null) {
             return $editorAtual;
         }
         // O local é o da venda, e tem de estar entre os permitidos ao usuário (forDropdown).
@@ -289,7 +297,7 @@ class SellsV3Controller extends Controller
         $nomes = collect($gravacao['funcionarios'])->pluck('nome', 'id')->all();
         $itens = $linhas->map(fn (TransactionSellLine $l) => self::itemDaLinha(
             $l, $produtos[(int) $l->product_id], $variacoes[(int) $l->variation_id], $medidas[(int) $l->id] ?? null, $nomes,
-        ))->values()->all();
+        ) + ['gravado' => ValoresGravadosV3::daLinha($l)])->values()->all();
 
         $base = app(BaseEdicaoVendaV3::class)->daVenda($venda);
         $user = auth()->user();
@@ -305,6 +313,8 @@ class SellsV3Controller extends Controller
                 // Virar venda é criar venda: a alçada do store (SellPosController@store).
                 'podeConverter' => (bool) ($user->can('superadmin') || $user->can('sell.create') || $user->can('direct_sell.access')),
                 'base' => $base,
+                // UC-V457: embalagem, despesas, imposto, pontos e arredondamento entram no total e aparecem nele.
+                'valores' => $valores,
                 // UC-V448: acabou de gravar, e o que vai ao cliente (o link do PDF e o texto).
                 'recemSalvo' => $recemSalvo,
                 'envio' => $base['status'] === 'quotation' ? EnvioDoOrcamento::dados($venda, $contato) : null,
@@ -619,7 +629,9 @@ class SellsV3Controller extends Controller
     private function dadosDeGravacao(int $businessId): ?array
     {
         $user = auth()->user();
-        $locationId = collect(BusinessLocation::forDropdown($businessId))->keys()->first();
+        $locais = collect(BusinessLocation::forDropdown($businessId));
+        // US-ESTOQUE-020: abre num local que vende; sem nenhum, a tela abre como antes e o servidor recusa ao salvar.
+        $locationId = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->soOsQueVendem($businessId, $locais)->keys()->first() ?? $locais->keys()->first();
         $cliente = app(ContactUtil::class)->getWalkInCustomer($businessId);
         if (empty($locationId) || empty($cliente['id'])) {
             return null;
@@ -659,6 +671,7 @@ class SellsV3Controller extends Controller
                 ->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
             // Conta de destino das parcelas (UC-V436): as contas do Financeiro desta empresa.
             'contas' => self::contasDoFinanceiro($businessId),
+            'icmsStNaVenda' => \App\Services\Sells\IcmsStDaVenda::podeTer($businessId),
         ];
     }
 

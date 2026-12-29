@@ -51,21 +51,16 @@ module: Connector
 
 ## Requests (validação)
 
-- [AcceptDelphiTokenHandshakeRequest.php](../../../Modules/Connector/Http/Requests/AcceptDelphiTokenHandshakeRequest.php)
 - [RegisterUserRequest.php](../../../Modules/Connector/Http/Requests/RegisterUserRequest.php)
-- [StoreAttendanceApiRequest.php](../../../Modules/Connector/Http/Requests/StoreAttendanceApiRequest.php)
 - [StoreCashRegisterApiRequest.php](../../../Modules/Connector/Http/Requests/StoreCashRegisterApiRequest.php)
 - [StoreContactApiRequest.php](../../../Modules/Connector/Http/Requests/StoreContactApiRequest.php)
 - [StoreExpenseApiRequest.php](../../../Modules/Connector/Http/Requests/StoreExpenseApiRequest.php)
 - [StoreFollowUpRequest.php](../../../Modules/Connector/Http/Requests/StoreFollowUpRequest.php)
 - [StoreLicencaComputadorRequest.php](../../../Modules/Connector/Http/Requests/StoreLicencaComputadorRequest.php)
-- [StoreNotificationDeliveryRequest.php](../../../Modules/Connector/Http/Requests/StoreNotificationDeliveryRequest.php)
 - [StoreOauthClientRequest.php](../../../Modules/Connector/Http/Requests/StoreOauthClientRequest.php)
-- [StoreProductApiRequest.php](../../../Modules/Connector/Http/Requests/StoreProductApiRequest.php)
-- [StoreSellPosApiRequest.php](../../../Modules/Connector/Http/Requests/StoreSellPosApiRequest.php)
-- [StoreSyncRequest.php](../../../Modules/Connector/Http/Requests/StoreSyncRequest.php)
 - [StoreWebhookDestinoRequest.php](../../../Modules/Connector/Http/Requests/StoreWebhookDestinoRequest.php)
 - [UpdateContactApiRequest.php](../../../Modules/Connector/Http/Requests/UpdateContactApiRequest.php)
+- [UpdateExpenseApiRequest.php](../../../Modules/Connector/Http/Requests/UpdateExpenseApiRequest.php)
 - [UpdateFollowUpRequest.php](../../../Modules/Connector/Http/Requests/UpdateFollowUpRequest.php)
 
 ## Middleware
@@ -77,8 +72,6 @@ module: Connector
 
 ## Services
 
-- [ContactPayloadValidatorService.php](../../../Modules/Connector/Services/ContactPayloadValidatorService.php)
-- [DelphiSyncService.php](../../../Modules/Connector/Services/DelphiSyncService.php)
 - [DelphiVinculoService.php](../../../Modules/Connector/Services/DelphiVinculoService.php)
 - [DocumentacaoDaApi.php](../../../Modules/Connector/Services/DocumentacaoDaApi.php)
 - [DisparadorWebhookSaida.php](../../../Modules/Connector/Services/WebhookSaida/DisparadorWebhookSaida.php)
@@ -109,7 +102,6 @@ module: Connector
 
 ## Providers
 
-- [AuthConnectorServiceProvider.php](../../../Modules/Connector/Providers/AuthConnectorServiceProvider.php)
 - [ConnectorServiceProvider.php](../../../Modules/Connector/Providers/ConnectorServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Connector/Providers/RouteServiceProvider.php)
 
@@ -179,6 +171,7 @@ module: Connector
 - [.gitkeep](../../../Modules/Connector/Resources/assets/.gitkeep)
 - [quemUsaTexto.ts](../../../Modules/Connector/Resources/js/Pages/Api/_components/quemUsaTexto.ts)
 - [regrasTexto.ts](../../../Modules/Connector/Resources/js/Pages/Api/_components/regrasTexto.ts)
+- [tabela.ts](../../../Modules/Connector/Resources/js/Pages/Api/_components/tabela.ts)
 - [.gitkeep](../../../Modules/Connector/Resources/lang/.gitkeep)
 - [lang.php](../../../Modules/Connector/Resources/lang/ar/lang.php)
 - [lang.php](../../../Modules/Connector/Resources/lang/ce/lang.php)

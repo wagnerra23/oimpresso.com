@@ -145,6 +145,7 @@ module: Ponto
 - [2026_10_08_000001_add_feriado_to_ponto_apuracao_dia.php](../../../Modules/Ponto/Database/Migrations/2026_10_08_000001_add_feriado_to_ponto_apuracao_dia.php)
 - [2026_10_26_000001_create_ponto_espelho_ciencias_table.php](../../../Modules/Ponto/Database/Migrations/2026_10_26_000001_create_ponto_espelho_ciencias_table.php)
 - [2026_12_15_000001_create_ponto_configuracoes_table.php](../../../Modules/Ponto/Database/Migrations/2026_12_15_000001_create_ponto_configuracoes_table.php)
+- [2026_12_22_000001_add_imutabilidade_triggers_ponto_banco_horas_movimentos.php](../../../Modules/Ponto/Database/Migrations/2026_12_22_000001_add_imutabilidade_triggers_ponto_banco_horas_movimentos.php)
 - [2026_12_24_000001_add_escala_inicio_to_ponto_colaborador_config.php](../../../Modules/Ponto/Database/Migrations/2026_12_24_000001_add_escala_inicio_to_ponto_colaborador_config.php)
 
 ## Seeders
@@ -271,7 +272,6 @@ module: Ponto
 ## Demais arquivos (manifestos, docs, assets e misc)
 
 - [.gitignore](../../../Modules/Ponto/.gitignore)
-- [test_write.tmp](../../../Modules/Ponto/Database/Migrations/test_write.tmp)
 - [ColaboradorFactory.php](../../../Modules/Ponto/Database/factories/ColaboradorFactory.php)
 - [EscalaFactory.php](../../../Modules/Ponto/Database/factories/EscalaFactory.php)
 - [EscalaTurnoFactory.php](../../../Modules/Ponto/Database/factories/EscalaTurnoFactory.php)

@@ -14,6 +14,7 @@
 //   - Subtotal por linha (qty × unit_price vindo de selling_price) + total da OS.
 //   - Erros por campo (linha sem produto / qty inválida) inline + Save guard.
 
+import { Inline } from '@/Components/layout';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm, Link, router } from '@inertiajs/react';
 import { useState, useEffect, useRef, useMemo, type FormEvent, type ReactNode } from 'react';
@@ -46,6 +47,8 @@ interface DropdownOption {
 interface Props {
   job_sheet: JobSheetMin;
   parts: PartRow[];
+  /** Por que as peças não mudam mais (OS com venda valendo), ou null. */
+  trava_pecas?: string | null;
   status_update_data?: {
     status_id?: number;
   } | null;
@@ -219,6 +222,7 @@ function PartSearchField({
 export default function JobSheetAddParts({
   job_sheet,
   parts: initialParts,
+  trava_pecas,
   status_update_data,
   status_dropdown,
 }: Props) {
@@ -228,7 +232,17 @@ export default function JobSheetAddParts({
   // Erros por campo: chave `${idx}.variation_id` | `${idx}.quantity`.
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
 
-  const { data, setData, processing } = useForm({
+  // Recusado (OS concluída em outra tela): volta ao que está gravado, senão a tela travada mostra o digitado.
+  useEffect(() => {
+    if (!trava_pecas) return;
+    setParts(initialParts && initialParts.length > 0 ? initialParts : [emptyRow()]);
+    setRowErrors({});
+  }, [trava_pecas, initialParts]);
+
+  // O envio é pelo router, então o `processing` do useForm nunca mudava e o clique duplo mandava dois.
+  const [processing, setProcessing] = useState(false);
+  const enviando = useRef(false);
+  const { data, setData } = useForm({
     status_id: status_update_data?.status_id ?? '',
     update_note: '',
     send_sms: false,
@@ -315,7 +329,9 @@ export default function JobSheetAddParts({
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (enviando.current || !validate()) return;
+    enviando.current = true;
+    setProcessing(true);
     router.post(`/repair/job-sheet/save-parts/${job_sheet.id}`, {
       parts: parts
         .filter((p) => p.variation_id)
@@ -327,6 +343,11 @@ export default function JobSheetAddParts({
       sms_body: data.sms_body,
       email_body: data.email_body,
       email_subject: data.email_subject,
+    }, {
+      onFinish: () => {
+        enviando.current = false;
+        setProcessing(false);
+      },
     });
   };
 
@@ -346,7 +367,7 @@ export default function JobSheetAddParts({
                   <X className="mr-1 h-4 w-4" /> Cancelar
                 </Link>
               </Button>
-              <Button type="submit" size="sm" disabled={processing}>
+              <Button type="submit" size="sm" disabled={processing || (!!trava_pecas && !hasStatusUpdate)}>
                 {processing ? (
                   <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
@@ -358,12 +379,16 @@ export default function JobSheetAddParts({
           }
         />
 
+        {trava_pecas && (
+          <p role="alert" className="rounded-lg border bg-card p-4 text-sm">{trava_pecas}</p>
+        )}
+
         <section className="rounded-lg border bg-card p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold flex items-center gap-2">
               <Wrench className="h-4 w-4" /> Peças usadas
             </h2>
-            <Button type="button" size="sm" variant="outline" onClick={addRow}>
+            <Button type="button" size="sm" variant="outline" onClick={addRow} disabled={!!trava_pecas}>
               <Plus className="mr-1 h-4 w-4" /> Adicionar peça
             </Button>
           </div>
@@ -371,14 +396,16 @@ export default function JobSheetAddParts({
           {parts.length === 0 ? (
             <p className="text-xs text-muted-foreground italic">Nenhuma peça adicionada.</p>
           ) : (
-            <table className="w-full text-sm">
+            <>
+            {/* table-fixed: sem ela, nome comprido empurrava a quantidade para fora da tela no celular */}
+            <table className="w-full table-fixed text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
                   <th className="py-2 px-2">Produto</th>
                   <th className="py-2 px-2 w-24">Qtd</th>
-                  <th className="py-2 px-2 w-20">Unid.</th>
-                  <th className="py-2 px-2 w-28 text-right">Preço un.</th>
-                  <th className="py-2 px-2 w-28 text-right">Subtotal</th>
+                  <th className="hidden py-2 px-2 w-20 sm:table-cell">Unid.</th>
+                  <th className="hidden py-2 px-2 w-28 text-right sm:table-cell">Preço un.</th>
+                  <th className="hidden py-2 px-2 w-28 text-right sm:table-cell">Subtotal</th>
                   <th className="py-2 px-2 w-12"></th>
                 </tr>
               </thead>
@@ -397,6 +424,7 @@ export default function JobSheetAddParts({
                             <button
                               type="button"
                               onClick={() => updateRow(idx, 'variation_id', null)}
+                              disabled={!!trava_pecas}
                               aria-label="Trocar produto"
                               className="shrink-0 text-muted-foreground hover:text-foreground"
                             >
@@ -410,6 +438,11 @@ export default function JobSheetAddParts({
                             invalid={!!variationErr}
                           />
                         )}
+                        {lineSubtotal(row) > 0 && (
+                          <p className="mt-1 text-xs tabular-nums text-muted-foreground sm:hidden">
+                            {BRL.format(Number(row.unit_price))} cada, soma {BRL.format(lineSubtotal(row))}
+                          </p>
+                        )}
                         {variationErr && (
                           <p className="mt-1 text-xs text-destructive" role="alert">
                             {variationErr}
@@ -420,6 +453,7 @@ export default function JobSheetAddParts({
                         <Input
                           type="number"
                           variant="shadcn"
+                          disabled={!!trava_pecas}
                           min="1"
                           step="1"
                           value={row.quantity}
@@ -434,11 +468,11 @@ export default function JobSheetAddParts({
                           </p>
                         )}
                       </td>
-                      <td className="py-2 px-2 text-xs text-muted-foreground">{row.unit ?? '—'}</td>
-                      <td className="py-2 px-2 text-right text-sm tabular-nums text-muted-foreground">
+                      <td className="hidden py-2 px-2 text-xs text-muted-foreground sm:table-cell">{row.unit ?? '—'}</td>
+                      <td className="hidden py-2 px-2 text-right text-sm tabular-nums text-muted-foreground sm:table-cell">
                         {row.unit_price ? BRL.format(Number(row.unit_price)) : '—'}
                       </td>
-                      <td className="py-2 px-2 text-right text-sm font-medium tabular-nums">
+                      <td className="hidden py-2 px-2 text-right text-sm font-medium tabular-nums sm:table-cell">
                         {lineSubtotal(row) > 0 ? BRL.format(lineSubtotal(row)) : '—'}
                       </td>
                       <td className="py-2 px-2">
@@ -447,6 +481,7 @@ export default function JobSheetAddParts({
                           size="sm"
                           variant="ghost"
                           onClick={() => removeRow(idx)}
+                          disabled={!!trava_pecas}
                           aria-label={`Remover linha ${idx + 1}`}
                           className="h-7 w-7 p-0"
                         >
@@ -457,20 +492,14 @@ export default function JobSheetAddParts({
                   );
                 })}
               </tbody>
-              {total > 0 && (
-                <tfoot>
-                  <tr className="border-t">
-                    <td className="py-2 px-2 text-right text-xs font-medium text-muted-foreground" colSpan={4}>
-                      Total estimado das peças
-                    </td>
-                    <td className="py-2 px-2 text-right text-sm font-semibold tabular-nums">
-                      {BRL.format(total)}
-                    </td>
-                    <td />
-                  </tr>
-                </tfoot>
-              )}
             </table>
+            {total > 0 && (
+              <Inline gap={3} align="baseline" justify="end" className="border-t px-2 py-2 text-xs font-medium text-muted-foreground">
+                Total estimado das peças
+                <span className="text-sm font-semibold tabular-nums text-foreground">{BRL.format(total)}</span>
+              </Inline>
+            )}
+            </>
           )}
           <p className="mt-3 text-xs text-muted-foreground" data-testid="addparts-aviso-venda">
             Quando a OS for concluída, estas peças entram na venda junto com o valor do serviço e saem do estoque.

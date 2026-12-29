@@ -11,6 +11,7 @@
 <!-- Main content -->
 <section class="content">
 	{!! Form::open(['url' => action([\App\Http\Controllers\ExpenseController::class, 'store']), 'method' => 'post', 'id' => 'add_expense_form', 'files' => true ]) !!}
+	<input type="hidden" name="idempotency_key" value="{{ \Illuminate\Support\Str::uuid() }}">
 	<div class="box box-solid">
 		<div class="box-body">
 			<div class="row">
@@ -83,7 +84,7 @@
                         @includeIf('components.document_help_text')</p></small>
                     </div>
                 </div>
-				<div class="col-md-4">
+				<div class="col-md-4 hide">
 			    	<div class="form-group">
 			            {!! Form::label('tax_id', __('product.applicable_tax') . ':' ) !!}
 			            <div class="input-group">

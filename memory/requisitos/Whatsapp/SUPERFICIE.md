@@ -358,6 +358,7 @@ module: Whatsapp
 - [2026_12_12_600000_create_whatsapp_numeros_internos_table.php](../../../Modules/Whatsapp/Database/Migrations/2026_12_12_600000_create_whatsapp_numeros_internos_table.php)
 - [2026_12_24_200000_create_whatsapp_atendimentos_tables.php](../../../Modules/Whatsapp/Database/Migrations/2026_12_24_200000_create_whatsapp_atendimentos_tables.php)
 - [2026_12_24_230000_create_whatsapp_robo_registros_table.php](../../../Modules/Whatsapp/Database/Migrations/2026_12_24_230000_create_whatsapp_robo_registros_table.php)
+- [2026_12_28_000001_add_media_indexes_to_messages.php](../../../Modules/Whatsapp/Database/Migrations/2026_12_28_000001_add_media_indexes_to_messages.php)
 
 ## Config
 

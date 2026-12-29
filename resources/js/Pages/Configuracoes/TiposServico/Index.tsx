@@ -263,7 +263,7 @@ function TiposServicoIndex({ tipos: tiposProp, opcoes }: Props) {
           <p className="text-sm">O tipo de serviço sai da lista do negócio.</p>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={confirmarExclusao}>Excluir</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={confirmarExclusao}>Excluir</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

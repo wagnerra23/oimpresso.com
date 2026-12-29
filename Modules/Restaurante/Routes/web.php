@@ -31,6 +31,7 @@ Route::middleware(['web', 'setData', 'auth', 'SetSessionData', 'language', 'time
     ->group(function () {
         Route::prefix('modules')->group(function () {
             Route::resource('tables', TableController::class);
+            Route::get('modifiers/insumos', [ModifierSetsController::class, 'insumos']); // antes do resource: senão cai no show
             Route::resource('modifiers', ModifierSetsController::class);
 
             Route::get('/kitchen', [KitchenController::class, 'index']);

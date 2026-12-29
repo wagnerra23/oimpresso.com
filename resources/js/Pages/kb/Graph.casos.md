@@ -1,7 +1,7 @@
 ---
 id: resources-js-pages-kb-graph-casos
 casos: "KB — visualização-grafo · /kb/graph"
-irmaos: "Graph.charter.md (lei · v1.0 · status draft) · Index.casos.md · SDD-tela-kb-unificado-v1.0.md (§6.2 CU-KB-09)"
+irmaos: "Graph.charter.md (lei · v1.0 · status draft) · Index.v2.casos.md · SDD-tela-kb-unificado-v1.0.md (§6.2 CU-KB-09)"
 tecnica: "Caso de uso = narrativa + critério de aceite verificável, derivado do §6 do SDD (nunca do .tsx)"
 owner: wagner
 last_run: "2026-08-12"
@@ -24,9 +24,9 @@ status_tela: "viva-em-MOCK — a rota existe e responde, mas NENHUM Controller a
 > o Controller.
 >
 > **Status por UC:** ✅ verde provado · 🧪 escrito, aguarda veredito da lane · ⬜ não verificado.
-> **Força do veredito:** lane `PHP / Pest (KB · MySQL)` — consultado `governance/required-checks-baseline.json`,
-> **não é required** → **advisory** (reprova visível, não bloqueia merge). E o arquivo de teste
-> **ainda não está na allowlist** (catraca-por-prova-verde): entrada **proposta** a [W].
+> **Força do veredito:** lane `PHP / Pest (KB · MySQL)` — **required** (consta em
+> `governance/required-checks-baseline.json`; corrigido 2026-12-22, a v1 dizia advisory). O
+> `KbGraphContratoTest` entrou na lista de arquivos da lane no #13263 (lote 2 da auditoria).
 
 ---
 
@@ -78,8 +78,8 @@ Hoje: closure sem props + endpoint vazio hardcoded. Alvo declarado pelo próprio
 (`routes.php`: *"Agent A substitui por KbGraphController@vis real (Inertia::defer business_id scope)"*)
 e pelo charter (`controller: …KbGraphController@index (TODO Agent A — ONDA 5 backend)`).
 **Vira UC quando** o Controller existir — e aí o primeiro UC é `[T0]`: nó/aresta de outro business
-não aparece no payload (mesma prova forte que a `UC-KBV2-05` já faz pra tela irmã, com biz=99
-fictício — **NUNCA biz=4**, [ADR 0101](../../../../memory/decisions/0101-tests-business-id-1-nunca-cliente.md)).
+não aparece no payload (mesma prova forte que a `UC-KBV2-05` já faz pra tela irmã, no tenant
+fictício 98 — **NUNCA biz=4**, [ADR 0358](../../../../memory/decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)).
 **Construir isso é decisão de produto de [W]**, não conserto de agente: envolve escolher se o grafo
 lê `kb_nodes`/`kb_edges` (multi-tenant) ou o acervo canon repo-wide — os dois mundos do módulo
 (SDD §5.4).

@@ -133,7 +133,7 @@ class StockTransferController extends Controller
                     $html .= ' <a href="#" class="print-invoice tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-info" data-href="'.action([\App\Http\Controllers\StockTransferController::class, 'printInvoice'], [$row->id]).'"><i class="fa fa-print" aria-hidden="true"></i> '.__('messages.print').'</a>';
 
                     $date = \Carbon::parse($row->transaction_date)
-                        ->addDays($edit_days);
+                        ->addDays((int) $edit_days);
                     $today = today();
 
                     if ($date->gte($today) && auth()->user()->can('purchase.delete')) {
@@ -1261,7 +1261,8 @@ class StockTransferController extends Controller
 
             // Como no `store()`: a tela React manda ISO, a Blade o formato da empresa.
             // `uf_datetime_input` aceita os dois. Não mexe em valor nem em estoque.
-            $input_data['transaction_date'] = $this->productUtil->uf_datetime_input($input_data['transaction_date']);
+            $input_data['transaction_date'] = $this->productUtil->comOsSegundos(
+                $this->productUtil->uf_datetime_input($input_data['transaction_date']), $sell_transfer->getRawOriginal('transaction_date'));
             $input_data['shipping_charges'] = $this->productUtil->num_uf($input_data['shipping_charges']);
             $input_data['status'] = $status == 'completed' ? 'final' : $status;
 

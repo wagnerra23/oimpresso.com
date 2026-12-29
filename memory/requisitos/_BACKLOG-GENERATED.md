@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1340 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1345 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -11,8 +11,8 @@
 | [`Jana`](#jana) | 88 | 2 | 0 | 0 | 86 |
 | [`ComunicacaoVisual`](#comunicacaovisual) | 84 | 0 | 0 | 0 | 84 |
 | [`Whatsapp`](#whatsapp) | 84 | 0 | 0 | 0 | 84 |
-| [`Sells`](#sells) | 81 | 6 | 0 | 0 | 75 |
-| [`Financeiro`](#financeiro) | 63 | 6 | 1 | 0 | 56 |
+| [`Sells`](#sells) | 82 | 6 | 0 | 0 | 76 |
+| [`Financeiro`](#financeiro) | 65 | 6 | 1 | 0 | 58 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`RecurringBilling`](#recurringbilling) | 47 | 0 | 0 | 0 | 47 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
@@ -36,6 +36,7 @@
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
+| [`KB`](#kb) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 15 | 0 | 0 | 0 | 15 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
@@ -50,7 +51,6 @@
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`VozDoCliente`](#vozdocliente) | 9 | 3 | 0 | 0 | 6 |
 | [`Woocommerce`](#woocommerce) | 9 | 0 | 0 | 0 | 9 |
-| [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
 | [`LinhaCuidado`](#linhacuidado) | 8 | 0 | 0 | 0 | 8 |
 | [`Nutricao`](#nutricao) | 8 | 0 | 0 | 0 | 8 |
 | [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
@@ -66,7 +66,6 @@
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Psicologia`](#psicologia) | 5 | 0 | 0 | 0 | 5 |
 | [`Relatorios`](#relatorios) | 5 | 1 | 0 | 0 | 4 |
-| [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 5 | 0 | 0 | 0 | 5 |
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
@@ -449,6 +448,7 @@
 - **US-SELL-085** — Fila de remessas: status de envio, entregador e romaneio (`/shipments`)
 - **US-SELL-086** — Venda V3 grava o plano de parcelas: um título a receber por parcela, com forma e conta de destino
 - **US-SELL-087** — Orçamento por m² na Venda V3 pelo cadastro de materiais da gráfica
+- **US-SELL-088** — A venda mostra a peça reservada e avisa; a empresa escolhe se recusa
 
 ## Financeiro
 
@@ -488,6 +488,8 @@
 - **US-FIN-090** — Cobrança emitida vencida há mais de 5 dias conta como vencida na tela — **P1** _(`p1`)_
 - **US-FIN-091** — Ao emitir a nota, o boleto vai junto (DANFE + XML + boleto anexados) — **P1** _(`p1`)_
 - **US-FIN-092** — Título de venda importado do sistema antigo aponta para a venda errada — **P1** _(`p1`)_
+- **US-FIN-109** — Conferir se cada venda, compra e despesa chegou à DRE — **P1** _(`p1`)_
+- **US-FIN-111** — O que falta lançar para analisar a DRE do ramo da empresa — **P1** _(`p1`)_
 - **US-FIN-018** — Boletos — Sheet Remessa/Retorno CNAB upload + processing _(`p2` · @wagner)_
 - **US-FIN-019** — Boletos — Drawer timeline cronológica rica via activity_log Spatie _(`p2` · @wagner)_
 - **US-FIN-020** — Boletos — Jobs automáticos cobrança (lembrete + ativa + protesto) _(`p2` · @wagner)_
@@ -1360,6 +1362,27 @@
 - **US-AP-014** — Cupom fiscal SAT (SP) — **P2**
 - **US-AP-015** — E-commerce mini-loja (catálogo digital + pedido online) — **P2**
 
+## KB
+
+
+### todo
+
+- **US-KB-001** — Bridge canon dos ADRs (ONDA 1, ✅ LIVE)
+- **US-KB-002** — Artigo editável (backend pronto · edição na tela `_pendente_`)
+- **US-KB-003** — Pergunta IA RAG sobre grafo (ONDA 4, ✅ LIVE)
+- **US-KB-004** — Trilha de aprendizado Larissa (na tela desde #13263)
+- **US-KB-005** — Troubleshooter Q→Sim/Não→Fix (na tela desde #13263 · checagem de ciclo `_pendente_`)
+- **US-KB-006** — Visualização-grafo (ONDA 5) — 🔴 **FACHADA: front sem backend**
+- **US-KB-007** — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou**
+- **US-KB-008** — A `/kb` alcança todos os documentos da empresa — ✅
+- **US-KB-009** — Auto-documentação do código: nós e arestas a partir do PHP (ADR 0350) — ✅
+- **US-KB-010** — Drift doc↔código: artigo que cita arquivo apagado ou movido — ✅
+- **US-KB-011** — Classificar nós sem categoria — ✅
+- **US-KB-012** — Série histórica da saúde do KB (`kb:health-check --snapshot`) — ✅
+- **US-KB-013** — Grafo de governança em `/ads/admin/graph` — ✅ (tela `draft`)
+- **US-KB-014** — Memória e fonte de meta da Jana servidas pelo KB — ✅
+- **US-KB-015** — Seis categorias e os manuais do Essenciais na `/kb` — ✅
+
 ## PaymentGateway
 
 
@@ -1623,20 +1646,6 @@
 - **US-WOO-005** — Webhook: pedido criado na Woo → venda no oimpresso
 - **US-WOO-006** — Webhook: pedido atualizado na Woo → atualizar no oimpresso
 
-## KB
-
-
-### todo
-
-- **US-KB-001** — Bridge canon dos 143 ADRs (ONDA 1, ✅ LIVE)
-- **US-KB-002** — Artigo editável (Larissa Cowork, ONDA 3 parcial)
-- **US-KB-003** — Pergunta IA RAG sobre grafo (ONDA 4, ✅ LIVE)
-- **US-KB-004** — Trilha de aprendizado Larissa (ONDA 3+5)
-- **US-KB-005** — Troubleshooter Q→Sim/Não→Fix (ONDA 3)
-- **US-KB-006** — Visualização-grafo (ONDA 5) — 🔴 **FACHADA: front sem backend**
-- **US-KB-007** — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou**
-- **US-KB-008** — `KbController@index` pagina 2000 nós de uma vez — revisar antes de virar dor — ⬜ **não começou**
-
 ## LinhaCuidado
 
 
@@ -1826,17 +1835,6 @@
 - **US-REL-001** — Relatório montável pelo usuário, salvo e enviado por agenda _(`p2`)_
 - **US-REL-005** — Sobra de bobina por lote no grupo Gráfica _(`p2` · @wagner)_
 - **US-REL-006** — m² produzido vs vendido no grupo Gráfica _(`p2` · @wagner)_
-
-## Spreadsheet
-
-
-### todo
-
-- **US-SHEET-001** — Criar planilha nova
-- **US-SHEET-002** — Listar e editar planilhas do business
-- **US-SHEET-003** — Share via link (público read-only)
-- **US-SHEET-004** — Post-share (revogar / listar shares ativos)
-- **US-SHEET-005** — Embed view (iframe-friendly)
 
 ## TerapiaOcupacional
 

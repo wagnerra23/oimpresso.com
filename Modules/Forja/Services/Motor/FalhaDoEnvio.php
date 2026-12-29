@@ -18,9 +18,9 @@ use Modules\Forja\Services\Motor\Recados\DestinatariosDaEmpresa;
  * continua no cadastro da empresa e não é a que falhou, e só uma vez por tarefa
  * ({@see \Modules\Forja\Services\Motor\Recados\RecadoPedidoPeloDono::outroContato}).
  *
- * Limite: a falha que aparece aqui é a recusa na hora de pôr na fila do WhatsApp (sem celular,
- * pediu para não receber, sem canal, erro). A mensagem aceita pela fila e que depois não chega ao
- * aparelho é do módulo WhatsApp e não volta para a tarefa.
+ * Entra aqui a recusa na hora de pôr na fila (sem celular, pediu para não receber, sem canal) e a
+ * falha depois dela, que o {@see \Modules\Forja\Listeners\AtualizarEnvioDaTarefa} traz de volta.
+ * Limite: mensagem que o WhatsApp aceitou e que não chega ao aparelho continua como enviada.
  */
 class FalhaDoEnvio
 {
@@ -55,7 +55,7 @@ class FalhaDoEnvio
             return null;
         }
         $bruto = trim((string) ($exec['motivo'] ?? ''));
-        $motivo = self::MOTIVOS[$bruto] ?? ($bruto !== '' ? $bruto : 'o WhatsApp não aceitou a mensagem');
+        $motivo = self::emPalavras($bruto) ?? 'o WhatsApp não aceitou a mensagem';
 
         $reaberta = $this->reaberta($businessId, (int) $t->id);
         $outro = ! $reaberta && $this->outros($businessId, $t) !== [];
@@ -68,6 +68,14 @@ class FalhaDoEnvio
             'outro_contato' => $outro,
             'reaberta'      => $reaberta,
         ];
+    }
+
+    /** O código do canal em palavras; o que já veio em palavras passa igual. Vazio = null. */
+    public static function emPalavras(?string $motivo): ?string
+    {
+        $motivo = trim((string) $motivo);
+
+        return self::MOTIVOS[$motivo] ?? ($motivo !== '' ? $motivo : null);
     }
 
     /**

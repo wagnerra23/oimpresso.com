@@ -1,6 +1,7 @@
 <div class="modal-dialog" role="document">
     <div class="modal-content">
         {!! Form::open(['url' => action([\App\Http\Controllers\ExpenseController::class, 'store']), 'method' => 'post', 'id' => 'add_expense_modal_form', 'files' => true ]) !!}
+        <input type="hidden" name="idempotency_key" value="{{ \Illuminate\Support\Str::uuid() }}">
         <div class="modal-header">
             <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
             <h4 class="modal-title">@lang( 'expense.add_expense' )</h4>
@@ -54,7 +55,7 @@
                         {!! Form::select('expense_for', $users, null, ['class' => 'form-control select2', 'placeholder' => __('messages.please_select')]); !!}
                     </div>
                 </div>                
-                <div class="col-md-6">
+                <div class="col-md-6 hide">
                     <div class="form-group">
                         {!! Form::label('expense_tax_id', __('product.applicable_tax') . ':' ) !!}
                         <div class="input-group">

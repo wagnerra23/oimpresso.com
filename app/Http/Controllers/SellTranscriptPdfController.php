@@ -55,6 +55,7 @@ class SellTranscriptPdfController extends Controller
             ->queAListaMostraPara($request->user()) // UC-SIDX-15: mesma regra da lista
             ->with([
                 'contact:id,name,supplier_business_name,mobile,tax_number',
+                'sell_lines' => fn ($q) => $q->semInsumoDeAdicional(), // UC-MODIF-08
                 'sell_lines.product:id,name,sku',
                 'payment_lines',
             ])

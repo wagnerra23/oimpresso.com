@@ -49,6 +49,7 @@ export interface ProductSearchResult {
   type?: 'variable' | 'single' | 'modifier' | 'combo';
   enable_stock?: 0 | 1;
   enable_sr_no?: 0 | 1;
+  pede_serie?: 0 | 1; // já tem peça em Números de série (UC-SEDIT-50)
   variation?: string; // variations.name (ex "P", "M", "G")
   sub_sku?: string;
   sku: string; // `/products/list` não manda este campo: para mostrar, use `skuDaBusca`
@@ -613,7 +614,8 @@ export default function ProductSearchAutocomplete({
           // padding hardcoded `0 8px` no .cw-input que sobrepõe utilities Tailwind
           // — ícone Search fica em cima do texto. ADR UI-0015 default cowork 2026-05-27.
           variant="shadcn"
-          className="pl-9 pr-16"
+          // O "x" do navegador fica escondido: a tela já tem o "Limpar busca".
+          className="pl-9 pr-16 [&::-webkit-search-cancel-button]:hidden"
           aria-label="Buscar produto"
           aria-expanded={open}
           aria-haspopup="listbox"

@@ -45,7 +45,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-sm-8">
+        <div class="col-sm-8 @if(empty($business->enable_inline_tax)) hide @endif">
             <div class="form-group">
                 <div class="checkbox">
                 <br>

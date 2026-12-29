@@ -2,7 +2,7 @@
 // @covers-us US-SELL-084
 
 declare(strict_types=1);
-// Cobre UC-SH-25, UC-SH-26, UC-SH-28 (Index.casos.md) e UC-VSHOW-34 a UC-VSHOW-36 (Show.casos.md).
+// Cobre UC-SH-25, UC-SH-26, UC-SH-28 (Index.casos.md) e UC-VSHOW-34 a UC-VSHOW-38 (Show.casos.md).
 
 use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\Services\Sells\SellsCockpitAggregator;
@@ -209,6 +209,28 @@ it('UC-VSHOW-35 · venda só de serviço esconde a NF-e e a unidade; com mercado
     expect($com())->toBe([false, []]);
 });
 
+it('UC-VSHOW-35 · a gaveta sabe que a venda é só de serviço e se a nota já saiu, sem contar a de outra empresa', function () {
+    $peca = EstoqueFixture::singleProduct($this->biz);
+    $servico = EstoqueFixture::singleProduct($this->biz);
+    DB::table('products')->where('id', $servico->productId)->update(['tipo_item' => 'servico']);
+    $venda = ($this->venda)();
+    ($this->linha)($venda, $servico);
+    $mista = ($this->venda)(120);
+    ($this->linha)($mista, $servico);
+    ($this->linha)($mista, $peca);
+    $gaveta = fn (int $v): array => array_intersect_key(($this->gaveta)($v), ['so_servico' => 1, 'nota_emitida' => 1]);
+    $nota = fn (int $empresa, string $status): int => (int) DB::table('nfse_emissoes')->insertGetId([
+        'business_id' => $empresa, 'transaction_id' => $venda, 'competencia' => '2037-01-01', 'tomador_nome' => 'Tomador fictício', 'descricao' => 'Serviço fictício',
+        'valor_servicos' => 60, 'status' => $status, 'idempotency_key' => (string) Str::uuid(), 'created_at' => now(), 'updated_at' => now()]);
+
+    $nota($this->vizinha, 'emitida');
+    $nota($this->biz, 'cancelada');
+    expect($gaveta($venda))->toBe(['so_servico' => true, 'nota_emitida' => false])
+        ->and($gaveta($mista))->toBe(['so_servico' => false, 'nota_emitida' => false]);
+    $nota($this->biz, 'emitida');
+    expect($gaveta($venda))->toBe(['so_servico' => true, 'nota_emitida' => true]);
+});
+
 // ── UC-SH-28 · Criar OS ──────────────────────────────────────────────────────
 
 it('UC-SH-28 · "Criar OS" segue o plano da empresa e, na dúvida, aparece', function () {
@@ -257,6 +279,28 @@ it('UC-VSHOW-36 · registros iguais da mesma gravação viram uma linha, e nada 
         ->and(DB::table('activity_log')->where('subject_id', $venda)->where('subject_type', \App\Transaction::class)->count())->toBe(6);
 });
 
+it('UC-VSHOW-37 · o histórico diz a hora da empresa, num formato só, e segue a ordem em que as coisas aconteceram', function () {
+    $venda = ($this->venda)();
+    DB::table('activity_log')->where('subject_id', $venda)->delete();
+    foreach (['09:10:00' => 'updated', '08:00:00' => 'created'] as $hora => $o) {
+        DB::table('activity_log')->insert(['log_name' => 'sales.transaction', 'description' => $o, 'subject_id' => $venda, 'subject_type' => \App\Transaction::class,
+            'causer_id' => $this->quem->id, 'causer_type' => \App\User::class, 'business_id' => $this->biz, 'properties' => '[]', 'created_at' => "2026-12-20 {$hora}", 'updated_at' => now()]);
+    }
+    ($this->pagamento)($venda, 60, 'cash', ['paid_on' => '2026-12-20 15:30:00']);
+
+    $eventos = ($this->entrar)()->getJson("/api/sells/{$venda}/timeline-unified")->assertOk()->json('events');
+    expect(array_map(fn (array $e) => [$e['type'], $e['occurred_at']], $eventos))->toBe([
+        ['payment', '2026-12-20T15:30:00'], ['activity', '2026-12-20T09:10:00'], ['activity', '2026-12-20T08:00:00'],
+    ]);
+});
+
+it('UC-VSHOW-38 · o histórico manda a hora da empresa de agora, no mesmo formato dos acontecimentos', function () {
+    $venda = ($this->venda)();
+    $resposta = ($this->entrar)()->getJson("/api/sells/{$venda}/timeline-unified")->assertOk();
+    expect($resposta->json('agora'))->toMatch('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/')
+        ->and(abs(strtotime($resposta->json('agora')) - strtotime(now()->format('Y-m-d\TH:i:s'))))->toBeLessThan(120);
+});
+
 // ── UC-S16 · a venda em português para quem tem o usuário em inglês ───────────
 
 it('UC-S16 · com o usuário em inglês, a venda nova oferece a forma de pagamento em português e a numeração "Padrão"', function () {
@@ -280,6 +324,59 @@ it('UC-S16 · com o usuário em inglês, a venda nova oferece a forma de pagamen
     expect(DB::table('invoice_schemes')->where('id', $esquema)->value('name'))->toBe('Default');
 });
 
+/** As formas oferecidas na venda nova, no PDV e na edição, com os nomes que a empresa deu às vagas livres. */
+function formasOferecidas(object $t, ?array $nomes): array
+{
+    $dona = $t->usuarioComPermissoes(['sell.create', 'sell.update', 'direct_sell.access', 'direct_sell.update', 'access_all_locations'], $t->seededTenant());
+    \Tests\Support\CaixaDaLoja::entrar($t, $dona);
+    $venda = ($t->venda)();
+    ($t->linha)($venda, EstoqueFixture::singleProduct($t->biz));
+    $loja = DB::table('transactions')->where('id', $venda)->value('location_id');
+    DB::table('cash_registers')->insert(['business_id' => $t->biz, 'location_id' => $loja, 'user_id' => $dona->id, 'status' => 'open', 'created_at' => now(), 'updated_at' => now()]);
+    $vagas = array_map(fn (int $n): string => "custom_pay_{$n}", range(1, 7));
+    DB::table('business_locations')->where('id', $loja)
+        ->update(['default_payment_accounts' => json_encode(array_fill_keys([...$vagas, 'cash'], ['is_enabled' => 1]))]);
+    DB::table('business')->where('id', $t->biz)->update(['custom_labels' => $nomes === null ? null : json_encode(['payments' => $nomes])]);
+    $manifesto = public_path('build-inertia/manifest.json');
+    $edicao = $t->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => file_exists($manifesto) ? md5_file($manifesto) : '1', 'X-Inertia-Partial-Component' => 'Sells/Edit', 'X-Inertia-Partial-Data' => 'form'])
+        ->get("/sells/{$venda}/edit")->assertOk()->json('props.form.paymentTypes');
+    $t->flushHeaders();
+    $abrir = fn (string $rota): array => (array) $t->get($rota)->assertOk()->viewData('page')['props']['paymentTypes'];
+
+    return ['venda nova' => $abrir('/sells/create'), 'PDV' => $abrir('/pos/create'), 'edição' => $edicao];
+}
+
+it('UC-S16 · a vaga livre 1 é PIX, a 2 é Boleto, e o nome dado pela empresa vale mais', function () {
+    foreach (formasOferecidas($this, null) as $tela => $sem) {
+        expect([$sem['custom_pay_1'], $sem['custom_pay_2']])->toBe(['PIX', 'Boleto'], $tela);
+    }
+    foreach (formasOferecidas($this, ['custom_pay_1' => 'Vale da casa', 'custom_pay_2' => ' ']) as $tela => $com) {
+        expect([$com['custom_pay_1'], $com['custom_pay_2']])->toBe(['Vale da casa', 'Boleto'], $tela);
+    }
+});
+
+// Escolher "Crediário" ali gravava a venda como paga: a dívida do cliente sumia.
+it('UC-S16 · "Crediário" não é oferecido como forma de pagar', function () {
+    foreach (formasOferecidas($this, null) as $tela => $formas) {
+        expect($formas)->toHaveKey('custom_pay_3')->and(implode('|', $formas))->not->toMatch('/credi[aá]rio/iu', $tela);
+    }
+});
+
+it('UC-S16 · empresa que já tem PIX ou boleto em outra vaga não vê o nome repetido', function () {
+    foreach (formasOferecidas($this, ['custom_pay_4' => 'Pix', 'custom_pay_5' => 'Boleto do banco']) as $tela => $formas) {
+        expect(array_keys(preg_grep('/\bpix\b/iu', $formas)))->toBe(['custom_pay_4'], $tela)
+            ->and(array_keys(preg_grep('/\bboleto\b/iu', $formas)))->toBe(['custom_pay_5'], $tela);
+    }
+});
+
+it('UC-S16 · a venda antiga gravada na vaga 3 continua mostrando "Crediário"', function () {
+    $venda = ($this->venda)();
+    ($this->pagamento)($venda, 60, 'custom_pay_3');
+
+    expect(($this->gaveta)($venda)['payments'][0]['forma'])->toBe('Crediário')
+        ->and(($this->naLista)($venda)['payment_method_label'] ?? null)->toBe('Crediário');
+});
+
 it('UC-S16 · empresa nova nasce com cliente, numeração e recibo em português', function () {
     $modelo = (array) DB::table('business')->where('id', $this->biz)->first();
     unset($modelo['id']);
@@ -298,6 +395,8 @@ it('UC-S16 · empresa nova nasce com cliente, numeração e recibo em português
 // ── Filtro "vencida" da lista ────────────────────────────────────────────────
 
 it('o filtro de vencidas traz só o que passou do prazo e ainda deve, em dias ou em meses, da própria empresa', function () {
+    // Relógio da aplicação atrás do relógio do banco: quem decide o que venceu é o "hoje" da empresa, não o CURDATE() do MySQL.
+    $this->travelTo(now()->subDays(3)->setTime(22, 0));
     $prazo = fn (string $data, int $n, string $tipo, array $mais = []): array => $mais + ['payment_status' => 'due', 'transaction_date' => $data,
         'pay_term_number' => $n, 'pay_term_type' => $tipo];
     $ha = fn (int $dias): string => now()->subDays($dias)->format('Y-m-d 10:00:00');

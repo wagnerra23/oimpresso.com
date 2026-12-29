@@ -7,6 +7,7 @@ use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
@@ -47,9 +48,27 @@ abstract class EssentialsTestCase extends TestCase
         }
 
         $this->ensureEssentialsPermissions($this->business->id);
+        $this->admin = $this->comPapelDeAdmin($this->admin);
 
         $this->actingAs($this->admin);
         return $this->admin;
+    }
+
+    /**
+     * O usuário que o seed cria no 98 não tem papel nenhum, e o papel `Admin#98` nem existe
+     * (medido no CT 100 em 2026-12-28). Enquanto o guard de Tarefas estava invertido isso não
+     * aparecia; com pacote E permissão valendo, o "admin" destes testes levava 403.
+     */
+    private function comPapelDeAdmin(User $user): User
+    {
+        $papel = Role::firstOrCreate(
+            ['name' => 'Admin#'.$user->business_id, 'guard_name' => 'web'],
+            ['business_id' => $user->business_id]
+        );
+        $user->assignRole($papel);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        return User::findOrFail($user->id);
     }
 
     protected function ensureEssentialsPermissions(int $businessId): void

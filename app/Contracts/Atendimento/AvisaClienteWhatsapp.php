@@ -20,8 +20,9 @@ interface AvisaClienteWhatsapp
     /**
      * Enfileira o aviso ao contato. Não manda na hora: `enviado` = aceito para envio.
      *
-     * @return array{enviado: bool, motivo: ?string}  `motivo` quando não saiu (ex.: `sem_canal`,
+     * @return array{enviado: bool, motivo: ?string, mensagem_id?: int}  `motivo` quando não saiu (ex.: `sem_canal`,
      *   `contato_de_outra_empresa`, `sem_consentimento`, `sem_celular`).
+     *   `mensagem_id` = a mensagem na fila; o desfecho chega em {@see \App\Events\MensagemDoSistemaResolvida}.
      */
     public function avisar(int $businessId, int $contactId, string $texto): array;
 }

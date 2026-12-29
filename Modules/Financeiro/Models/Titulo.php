@@ -290,7 +290,7 @@ class Titulo extends Model
     {
         return $this->status !== 'quitado'
             && $this->status !== 'cancelado'
-            && $this->vencimento->isPast();
+            && $this->vencimento->lt(today()); // vence no fim do dia: a de hoje ainda está no prazo
     }
 
     public function agingBucket(): string

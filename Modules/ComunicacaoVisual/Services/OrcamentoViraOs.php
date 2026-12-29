@@ -75,6 +75,7 @@ final class OrcamentoViraOs
             if ($orc->os_alterada_id !== null) {
                 $os = app(VersoesDoOrcamento::class)->aplicarNaOs($businessId, $orc, $userId);
                 $this->copiarArquivos($businessId, $orc, $os, $userId);
+                app(ReservaDeMaterialDaOs::class)->acertar($businessId, (int) $os->id);
 
                 return [$os->load('itens'), false];
             }
@@ -115,6 +116,7 @@ final class OrcamentoViraOs
             // US-COMVIS-003 (decisão [W] 2026-10-26): entra no quadro do PCP com o roteiro padrão.
             $this->roteiroPadrao->programar($businessId, $os, $userId);
             app(LiberacaoDaOs::class)->acompanhar($businessId, (int) $os->id, $userId); // US-COMVIS-082, só com a função ligada
+            app(ReservaDeMaterialDaOs::class)->acertar($businessId, (int) $os->id); // US-COMVIS-085, idem
 
             return [$os->refresh()->load('itens'), true];
         }, 3); // dois clientes aceitando na mesma hora: o banco escolhe um, e o outro tenta de novo sozinho

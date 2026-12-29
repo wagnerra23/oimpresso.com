@@ -14,6 +14,8 @@ use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Services\Recursos\SoDinheiro;
 use Modules\Financeiro\Services\LancamentoDeTitulo;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
+use Modules\NfeBrasil\Services\Tributacao\ApuracaoDasService;
 
 /**
  * Impostos & obrigações — sub-tela do Financeiro (PACOTE-FINANCEIRO-F2 PR-2,
@@ -26,7 +28,8 @@ use Modules\Financeiro\Services\LancamentoDeTitulo;
  * nenhum módulo (Fiscal = cockpit de emissão NF-e/NFS-e, sem guias).
  *
  * Dados 100% derivados (zero tabela nova):
- *  - DAS estimado ≈6% sobre o RECEBIDO do mês (baixas regime caixa, espelha
+ *  - DAS estimado sobre o RECEBIDO do mês, com a alíquota efetiva do Fiscal quando o contador já informou lá a receita
+ *    de 12 meses e o anexo; sem isso, ≈6% (baixas regime caixa, espelha
  *    kpisCore: exclui estornos e títulos cancelados, soma juros+multa-desconto)
  *  - Guias FGTS/DCTFWeb/INSS/DAS históricas = títulos payable já lançados cujo
  *    descritivo bate o vocabulário de guia (o sistema não tem folha — honesto)
@@ -37,7 +40,7 @@ use Modules\Financeiro\Services\LancamentoDeTitulo;
  */
 class ImpostosController extends Controller
 {
-    private const DAS_RATE = 0.06; // alíquota efetiva típica — estimativa, não apuração
+    private const DAS_RATE = 0.06; // só para quem ainda não informou anexo e receita de 12 meses no Fiscal
 
     public function __construct()
     {
@@ -53,7 +56,8 @@ class ImpostosController extends Controller
         $comp = now()->format('Y-m');
 
         $receitaRecebida = $this->receitaRecebidaMes($businessId, $start, $end);
-        $dasEstimado = round($receitaRecebida * self::DAS_RATE, 2);
+        $das = $this->das($businessId, $receitaRecebida, (int) $start->year);
+        $dasEstimado = $das['valor'];
 
         // Título payable já lançado pra guia DAS desta competência (idempotência da costura).
         $dasLancado = $this->tituloDaGuia($businessId, "das-{$comp}");
@@ -64,7 +68,7 @@ class ImpostosController extends Controller
         $guias = [[
             'id' => "das-{$comp}",
             'nome' => 'DAS · Simples Nacional',
-            'det' => '≈ 6% s/ recebido no mês · regime caixa',
+            'det' => ($das['anexo'] === null ? '≈ 6%' : 'Anexo '.$das['anexo'].', '.$this->pct($das['taxa'])).' s/ recebido no mês · regime caixa',
             'competencia' => $comp,
             'competencia_label' => $this->compLabel($comp),
             'vencimento' => $dasVenc,
@@ -152,7 +156,9 @@ class ImpostosController extends Controller
                 'valor' => (float) $t->valor_total,
             ])->values(),
             'receita_recebida' => $receitaRecebida,
-            'das_rate' => self::DAS_RATE,
+            'das_rate' => $das['taxa'],
+            'das_anexo' => $das['anexo'],
+            'das_acima_sublimite' => $das['acima_sublimite'],
             'periodLabel' => ucfirst($start->locale('pt_BR')->isoFormat('MMMM YYYY')),
             'businessName' => (string) session('business.name', ''),
         ]);
@@ -181,7 +187,9 @@ class ImpostosController extends Controller
 
         $start = Carbon::createFromFormat('Y-m-d', $comp.'-01')->startOfMonth();
         $end = (clone $start)->endOfMonth();
-        $valor = round($this->receitaRecebidaMes($businessId, $start, $end) * self::DAS_RATE, 2);
+        $das = $this->das($businessId, $this->receitaRecebidaMes($businessId, $start, $end), (int) $start->year);
+        $valor = $das['valor'];
+        $aliquota = $das['anexo'] === null ? '≈6%' : "Anexo {$das['anexo']}, {$this->pct($das['taxa'])}";
 
         if ($valor <= 0) {
             return back()->with('error', 'Sem receita recebida na competência — nada a lançar.');
@@ -192,7 +200,7 @@ class ImpostosController extends Controller
         // A guia é conferida de novo DEPOIS da trava na linha da empresa: dois cliques ao mesmo tempo entram
         // um de cada vez e o segundo já encontra a guia do primeiro. Sem `origem_chave` de propósito: ela impediria
         // pagar a guia em partes (Titulo::bloqueioDeBaixaParcial) e relançar depois de cancelar.
-        [$titulo, $nova] = DB::transaction(function () use ($businessId, $userId, $comp, $guiaKey, $valor, $vencimento) {
+        [$titulo, $nova] = DB::transaction(function () use ($businessId, $userId, $comp, $guiaKey, $valor, $vencimento, $aliquota) {
             DB::table('business')->where('id', $businessId)->lockForUpdate()->value('id');
             if ($existente = $this->tituloDaGuia($businessId, $guiaKey)) {
                 return [$existente, false];
@@ -212,10 +220,10 @@ class ImpostosController extends Controller
                 'competencia_mes' => $comp,
                 'origem' => 'manual',
                 'origem_id' => null,
-                'observacoes' => "Guia DAS estimada (≈6% s/ recebido, regime caixa) — competência {$comp}. Estimativa: apuração oficial no módulo Fiscal.",
+                'observacoes' => "Guia DAS estimada ({$aliquota} s/ recebido, regime caixa) — competência {$comp}. Estimativa: apuração oficial no módulo Fiscal.",
                 'metadata' => [
                     'guia' => $guiaKey,
-                    'descricao' => "DAS · Simples Nacional · {$this->compLabel($comp)} (estimado ≈6%)",
+                    'descricao' => "DAS · Simples Nacional · {$this->compLabel($comp)} (estimado {$aliquota})",
                 ],
                 'created_by' => $userId,
                 'updated_by' => $userId,
@@ -229,6 +237,31 @@ class ImpostosController extends Controller
         TituloCriado::dispatch($titulo);
 
         return back()->with('success', "Guia DAS lançada a pagar como {$titulo->numero} (vence ".Carbon::parse($vencimento)->format('d/m').').');
+    }
+
+    /**
+     * DAS do mês sobre a receita recebida. A alíquota é a efetiva da tabela do Simples (LC 123, art. 18, § 1º-A), com o
+     * anexo e a receita de 12 meses que o contador informou no Fiscal. O anexo sozinho não vale: a tela grava "I" por
+     * padrão. Sem a receita, ou fora do teto, fica a estimativa de 6%.
+     *
+     * @return array{valor: float, taxa: float, anexo: ?string, acima_sublimite: bool}
+     */
+    private function das(int $businessId, float $receita, int $ano): array
+    {
+        $ajustes = FuncoesDoFiscal::ajustes($businessId);
+        if ((float) $ajustes['simples_rbt12'] > 0) {
+            $r = app(ApuracaoDasService::class)->calcular((string) $ajustes['simples_anexo'], (float) $ajustes['simples_rbt12'], $receita, $ano);
+            if ($r['das'] !== null) {
+                return ['valor' => (float) $r['das'], 'taxa' => (float) $r['aliquota_efetiva'], 'anexo' => $r['anexo'], 'acima_sublimite' => $r['acima_sublimite']];
+            }
+        }
+
+        return ['valor' => round($receita * self::DAS_RATE, 2), 'taxa' => self::DAS_RATE, 'anexo' => null, 'acima_sublimite' => false];
+    }
+
+    private function pct(float $taxa): string
+    {
+        return number_format($taxa * 100, 2, ',', '.').'%';
     }
 
     /**

@@ -346,6 +346,27 @@ it('UC-SHELL-21 · quem não tem a tela atual no menu fica na antiga', function 
         ->and(MenuPorRamo::atualDe('/sells', $menu))->toBeNull();
 });
 
+it('UC-SHELL-21 · os artigos do Essenciais saem do menu e o endereço antigo abre a /kb', function () {
+    ramoEntrar($this);
+    expect($this->get('/essentials/knowledge-base')->getStatusCode())->toBe(200);
+
+    ramoLigar($this);
+    $this->get('/essentials/knowledge-base')->assertRedirect('/kb');
+    // Criar um manual e ver a lista antiga seguem possíveis.
+    expect($this->get('/essentials/knowledge-base?classico=1')->getStatusCode())->toBe(200)
+        ->and($this->get('/essentials/knowledge-base/create')->getStatusCode())->toBe(200);
+    expect(ramoEnderecosDoNovo(ramoShell()['menu_novo']))->toHaveKey('/kb')->not->toHaveKey('/essentials/knowledge-base');
+});
+
+it('UC-SHELL-21 · quem não tem a /kb no menu continua nos artigos do Essenciais', function () {
+    $pessoa = ramoEntrar($this, ['essentials.add_todos']);
+    $tarefas = ['label' => 'Tarefas', 'href' => '/essentials/todo', 'group' => 'rh'];
+    $kb = ['label' => 'Base de Conhecimento', 'href' => '/kb', 'group' => 'ia'];
+
+    expect(MenuPorRamo::atualDe('/essentials/knowledge-base', ramoMontar($this, $pessoa, [$tarefas])))->toBeNull()
+        ->and(MenuPorRamo::atualDe('/essentials/knowledge-base', ramoMontar($this, $pessoa, [$tarefas, $kb])))->toBe('/kb');
+});
+
 it('UC-SHELL-24 · conta que não é de pessoa da empresa (portal do contador) não recebe o menu nem a chave, e a página abre', function () {
     ramoEntrar($this);
     ramoLigar($this);

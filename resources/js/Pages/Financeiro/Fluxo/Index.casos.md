@@ -62,8 +62,8 @@ Status: 🧪 (`FluxoRealizadoControllerTest` — payload canon + 12 meses + shap
 Quando Eliana troca pra aba **Realizado** · Então vê Saldo 12M, Entradas, Saídas e Baixas registradas, barras gêmeas entrada×saída por mês (mês atual destacado) e a tabela "Detalhe por mês" com linha total.
 **Pronto quando:** `totais.saldo == totais.entradas - totais.saidas` (invariante contábil) e a série tem exatamente 12 meses.
 
-## [BACKLOG] Estorno não entra no Realizado
-Status: ⬜ sem prova — o único whereNull('estorno_de_id') do arquivo está dentro do teste de Tier 0, computando o valor esperado — não é teste DE estorno. Vira `UC-FLX-05` quando existir teste citando o id (G-2).
+## UC-FLX-05 — Estorno não entra no Realizado
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/CasosDeUsoSemProvaContratoTest.php` — saem o estorno e a baixa estornada; fica a baixa que vale)
 Dado baixa com `estorno_de_id` preenchido · Quando a aba Realizado agrega · Então a baixa estornada é ignorada (visão "líquido confirmado").
 
 ## UC-FLX-06 — Aba inválida cai no default e o Projetado não paga a query do Realizado

@@ -1009,3 +1009,31 @@ it('UC-SEDIT-20 · 3 kits levam as peças para 9, tiram 3 do estoque e somam 30 
     expect((string) DB::table('transactions')->where('id', $v['venda'])->value('final_total'))->toBe('96.0000'); // 66 + 30
     expect(EstoqueFixture::currentStock($v['peca'], 0, $v['loc']))->toBe(91.0); // 94 − 3
 });
+
+// UC-SEDIT-31 — a tela de editar em português (VendaEmPortugues) muda rótulo, nunca o que volta gravado.
+it('UC-SEDIT-31 · abrir a edição com o usuário em inglês traz os mesmos dados para gravar que em português, e salvar sem mexer não muda a venda', function () {
+    sedit9Sessao($this);
+    $v = sedit9Venda($this);
+    DB::table('transactions')->where('id', $v['id'])->update(['payment_status' => 'partial', 'staff_note' => 'Default', 'additional_notes' => 'Walk-In Customer', 'custom_field_1' => 'Bank Transfer']);
+    DB::table('transaction_payments')->insert(['transaction_id' => $v['id'], 'payment_for' => $v['contato'], 'business_id' => $this->bizId, 'amount' => 30, 'method' => 'custom_pay_1',
+        'note' => 'Custom Payment 1', 'is_return' => 0, 'paid_on' => now()->startOfDay(), 'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('business_locations')->where('id', $v['loc'])->update(['default_payment_accounts' => json_encode(['custom_pay_1' => ['is_enabled' => 1], 'bank_transfer' => ['is_enabled' => 1]])]);
+    $abrir = function (string $idioma) use ($v): array {
+        session(['user.language' => $idioma]);
+        $props = sellsEditGet($this, $v['id'], ['X-Inertia-Partial-Component' => 'Sells/Edit', 'X-Inertia-Partial-Data' => 'form'])->assertOk()->json('props.form');
+
+        return $props;
+    };
+    $linhas = fn (string $tabela): string => DB::table($tabela)->where($tabela === 'transactions' ? 'id' : 'transaction_id', $v['id'])->orderBy('id')->get()
+        ->map(fn ($l) => array_diff_key((array) $l, ['updated_at' => 1]))->toJson(JSON_PRETTY_PRINT);
+    $antes = [$linhas('transactions'), $linhas('transaction_sell_lines'), $linhas('transaction_payments')];
+
+    $ingles = $abrir('en');
+    expect($ingles)->toEqual($abrir('pt'))->and($ingles['paymentTypes']['custom_pay_1'])->toBe('PIX');
+    expect(json_encode($ingles['paymentLines']))->toContain('Custom Payment 1'); // texto escrito por alguém não é traduzido
+
+    session(['user.language' => 'en']);
+    $this->put("/pos/{$v['id']}", sedit9Payload($v, ['staff_note' => 'Default', 'sale_note' => 'Walk-In Customer', 'custom_field_1' => 'Bank Transfer']))->assertSessionHasNoErrors();
+    expect((int) data_get(session('status'), 'success', 0))->toBe(1, json_encode(session('status')));
+    expect([$linhas('transactions'), $linhas('transaction_sell_lines'), $linhas('transaction_payments')])->toBe($antes);
+});

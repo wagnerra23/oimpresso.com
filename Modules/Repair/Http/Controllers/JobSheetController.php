@@ -10,6 +10,7 @@ use App\Category;
 use App\Contact;
 use App\CustomerGroup;
 use App\Media;
+use App\Services\Suprimentos\PecasDaOs;
 use App\Utils\CashRegisterUtil;
 use App\Utils\ContactUtil;
 use App\Utils\ModuleUtil;
@@ -25,6 +26,7 @@ use Modules\Repair\Concerns\LogsWithPiiRedactor;
 use Modules\Repair\Entities\DeviceModel;
 use Modules\Repair\Entities\JobSheet;
 use Modules\Repair\Entities\RepairStatus;
+use Modules\Repair\Services\VendaDaOs;
 use Modules\Repair\Http\Requests\StoreJobSheetRequest;
 use Modules\Repair\Http\Requests\UpdateJobSheetRequest;
 use Modules\Repair\Utils\RepairUtil;
@@ -812,6 +814,10 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Fora do try, como em saveParts: OS de outra empresa (ou de outro técnico) é 404. Dentro
+        // dele o catch engolia o erro e respondia 302 com mensagem genérica (UC-JSE-02).
+        $job_sheet = $this->osDoUsuario($business_id)->findOrFail($id);
+
         try {
             $input = $request->only('contact_id', 'service_type', 'brand_id', 'device_id', 'device_model_id', 'security_pwd', 'security_pattern', 'serial_no', 'status_id', 'delivery_date', 'estimated_cost', 'product_configuration', 'defects', 'product_condition', 'service_staff', 'pick_up_on_site_addr', 'comment_by_ss', 'custom_field_1', 'custom_field_2', 'custom_field_3', 'custom_field_4', 'custom_field_5');
 
@@ -830,9 +836,6 @@ class JobSheetController extends Controller
             }
 
             DB::beginTransaction();
-
-            $job_sheet = $this->osDoUsuario($business_id)
-                            ->findOrFail($id);
 
             $oldStatusId = $job_sheet->status_id;
 
@@ -1005,7 +1008,7 @@ class JobSheetController extends Controller
 
         activity()
             ->performedOn($job_sheet)
-            ->withProperties(['update_note' => $input['update_note'], 'updated_status' => $status->name])
+            ->withProperties(['update_note' => $input['update_note'] ?? null, 'updated_status' => $status->name])
             ->log('status_changed');
     }
 
@@ -1041,7 +1044,8 @@ class JobSheetController extends Controller
 
                 if ($status->is_completed_status == 1) {
                     $input['job_sheet_id'] = $id;
-                    $request->session()->put('repair_status_update_data', $input);
+                    // Um pedido por OS: guardado num lugar só, concluía a OS que abrisse a tela de peças em seguida.
+                    $request->session()->put(self::pedidoDeConclusao($id), $input);
 
                     return $output = ['success' => true];
                 }
@@ -1117,9 +1121,15 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $status_update_data = request()->session()->get('repair_status_update_data');
+        $status_update_data = request()->session()->get(self::pedidoDeConclusao($id));
 
         $job_sheet = $this->osDoUsuario($business_id)->findOrFail($id);
+
+        // Pedido já atendido que sobrou na sessão: destravava "Salvar peças" numa OS concluída.
+        if (! empty($status_update_data) && (int) ($status_update_data['status_id'] ?? 0) === (int) $job_sheet->status_id) {
+            request()->session()->forget(self::pedidoDeConclusao($id));
+            $status_update_data = null;
+        }
 
         $parts = $job_sheet->getPartsUsed();
 
@@ -1134,7 +1144,8 @@ class JobSheetController extends Controller
                     'job_sheet_no' => $job_sheet->job_sheet_no,
                     'contact_name' => optional($job_sheet->customer)?->name,
                 ],
-                'parts' => $this->buildJobSheetPartsPayload($parts),
+                'parts' => $this->comPreco($job_sheet, $this->buildJobSheetPartsPayload($parts)),
+                'trava_pecas' => $this->travaDasPecas($job_sheet),
                 'status_update_data' => $status_update_data,
                 // Mesmo envelope {statuses, template} da lista: a Page só lê id => nome.
                 'status_dropdown' => $status_dropdown['statuses'],
@@ -1144,6 +1155,37 @@ class JobSheetController extends Controller
 
         return view('repair::job_sheet.add_parts')
             ->with(compact('job_sheet', 'parts', 'status_update_data', 'status_dropdown', 'status_template_tags'));
+    }
+
+    private static function pedidoDeConclusao(mixed $os): string
+    {
+        return 'repair_status_update_data.'.(int) $os;
+    }
+
+    /** UC-JSP-14: por que as peças desta OS não mudam mais, ou null quando podem mudar. */
+    private function travaDasPecas(JobSheet $job_sheet): ?string
+    {
+        $comVenda = app(VendaDaOs::class)->valendo($job_sheet) !== null;
+        $concluida = (bool) RepairStatus::where('business_id', $job_sheet->business_id)->where('id', $job_sheet->status_id)->value('is_completed_status');
+
+        if ($concluida && ! $comVenda) {
+            return 'Esta OS já está concluída, por isso as peças não mudam mais. Para mudar, volte a OS para uma situação em aberto.';
+        }
+        if (! $comVenda) {
+            return null;
+        }
+
+        return $concluida
+            ? 'Esta OS já gerou a venda, por isso as peças não mudam mais. Para mudar, volte a OS para uma situação em aberto: a venda é cancelada e as peças voltam ao estoque.'
+            : 'Esta OS já tem uma venda valendo, por isso as peças não mudam mais. Para mudar, cancele antes a venda pela tela de vendas.';
+    }
+
+    /** O preço que a venda da OS cobraria por peça: reabrir a lista mostrava a peça sem preço e sem total. */
+    private function comPreco(JobSheet $job_sheet, array $pecas): array
+    {
+        $precos = $pecas === [] ? [] : array_column($job_sheet->contaDaVenda()['pecas'], 'preco', 'variation_id');
+
+        return array_map(fn (array $p) => ['unit_price' => $precos[$p['variation_id']] ?? $p['unit_price']] + $p, $pecas);
     }
 
     public function saveParts(Request $request, $id)
@@ -1164,11 +1206,20 @@ class JobSheetController extends Controller
             // peças gravadas e a resposta dizia sucesso. Os comandos e a ordem são os mesmos.
             DB::beginTransaction();
 
+            // Lida de novo e travada: outra tela pode ter concluído a OS enquanto esta estava aberta.
+            $job_sheet = $this->osDoUsuario($business_id)->lockForUpdate()->findOrFail($id);
+
             $parts = $request->input('parts');
+            $mudou = PecasDaOs::quantidades($parts) != $job_sheet->quantidadesDasPecas();
+            if ($mudou && ($trava = $this->travaDasPecas($job_sheet)) !== null) {
+                DB::rollBack();
+
+                return redirect()->action([self::class, 'addParts'], [$job_sheet->id])->with('status', ['success' => false, 'msg' => $trava]);
+            }
             $job_sheet->parts = ! empty($parts) ? $parts : null;
             $job_sheet->save();
 
-            if (! empty($request->session()->get('repair_status_update_data')) && ! empty($request->input('status_id'))) {
+            if (! empty($request->session()->get(self::pedidoDeConclusao($id))) && ! empty($request->input('status_id'))) {
                 $input = $request->only([
                     'status_id',
                     'update_note',
@@ -1188,7 +1239,7 @@ class JobSheetController extends Controller
 
                 $this->updateJobsheetStatus($input, $job_sheet->id);
 
-                $request->session()->forget('repair_status_update_data');
+                $request->session()->forget(self::pedidoDeConclusao($id));
             }
 
             DB::commit();

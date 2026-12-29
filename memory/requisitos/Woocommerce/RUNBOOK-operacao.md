@@ -114,6 +114,11 @@ Só agenda com `APP_ENV=live` e o módulo instalado. A lista de empresas é lida
 sobe, então empresa que liga o sync automático entra no próximo ciclo do `schedule:run`. Para
 conferir: `php artisan schedule:list | grep -i woo`.
 
+Para parar a loja que não é mais usada sem entrar na empresa:
+`php artisan woocommerce:sync-automatico {business_id}` mostra o estado e, com `--desligar`, desliga.
+Endereço, chaves e segredos ficam guardados; para religar, use a tela de configuração da empresa. Os
+webhooks não dependem deste interruptor: param quando são removidos na loja.
+
 O sync de pedidos pelo cron **deduplica**: pedido que já tem venda com aquele `woocommerce_order_id`
 é atualizado, não criado de novo (`WoocommerceUtil.php:879-890`). O webhook de pedido criado ainda **não** deduplica (lote 0).
 

@@ -441,7 +441,8 @@ class PurchaseOrderController extends Controller
             ),
         ])->values();
 
-        $restanteTotal = (float) $pedidos->sum('restante');
+        // Pedido encerrado não chega mais: o que faltou dele não conta.
+        $restanteTotal = (float) $pedidos->where('status', '!=', 'completed')->sum('restante');
 
         return [
             'linhas' => $pedidos->all(),
@@ -915,7 +916,8 @@ class PurchaseOrderController extends Controller
             //Reverse exchage rate and save
             //$update_data['exchange_rate'] = number_format(1 / $update_data['exchange_rate'], 2);
 
-            $update_data['transaction_date'] = $this->productUtil->uf_date($update_data['transaction_date'], true);
+            $update_data['transaction_date'] = $this->productUtil->comOsSegundos(
+                $this->productUtil->uf_date($update_data['transaction_date'], true), $transaction->getRawOriginal('transaction_date'));
             $update_data['delivery_date'] = ! empty($update_data['delivery_date']) ? $this->productUtil->uf_date($update_data['delivery_date'], true) : null;
 
             //unformat input values

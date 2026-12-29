@@ -428,6 +428,9 @@ it('responde 200 e renderiza o conteudo do dono quando autenticado', function ()
         $this->markTestSkipped('Sem users no DB — este caso não executou.');
     }
 
+    // A trava do nível Interno é do DocumentacaoInternoContratoTest; aqui a pessoa administra a plataforma.
+    config(['constants.administrator_usernames' => $user->username]);
+
     $this->actingAs($user)->get('/documentacao')
         ->assertOk()
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page

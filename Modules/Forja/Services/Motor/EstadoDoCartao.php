@@ -218,6 +218,10 @@ class EstadoDoCartao
             return $e('na_fila', 'Aprovada, na fila', trim('A mensagem sai na próxima rodada (a cada 15 minutos, em horário comercial).'.$porRegra), null);
         }
 
+        if ($status === 'enviada' && $pago <= 0 && ($exec['entrega'] ?? null) === ExecutorDeAcoes::NA_FILA) {
+            return $e('na_fila', 'Na fila do WhatsApp', 'A mensagem está na fila e ainda não saiu.'.$porRegra, 'Nada a fazer. Se não sair, o motivo aparece aqui.');
+        }
+
         return match ($status) {
             'enviada' => $pago > 0
                 ? $e('resolvido', 'Resolvido: entrou '.self::rs($pago), 'O cliente pagou depois da mensagem.'.$porRegra, 'Nada a fazer.', round($pago, 2))
@@ -236,7 +240,7 @@ class EstadoDoCartao
             'parada_regra_desligada' => $e('parado', 'Parado', $motivo, 'Nada saiu.'),
             AprovarPagamentoAcao::APROVADO => $e('feito', 'Feito', $motivo, 'O pagamento segue no Financeiro: nada foi pago.'),
             AprovarPagamentoAcao::NAO_APROVADO => $e('parado', 'Parado', $motivo, 'Aprove o título no Financeiro.'),
-            'nao_enviada', 'sem_canal' => $e('parado', 'Parado', 'Não saiu: '.($motivo ?? 'falha no envio').'.', 'Faça o contato como sempre.'),
+            'nao_enviada', 'sem_canal' => $e('parado', 'Parado', 'Não saiu: '.(FalhaDoEnvio::emPalavras($motivo) ?? 'falha no envio').'.', 'Faça o contato como sempre.'),
             default => $e('feito', 'Feito', $motivo, null),
         };
     }
@@ -271,6 +275,10 @@ class EstadoDoCartao
             return $e('na_fila', 'Aprovada, na fila', 'A mensagem sai na próxima rodada (a cada 15 minutos, em horário comercial).', null);
         }
 
+        if ($status === 'enviada' && ($exec['entrega'] ?? null) === ExecutorDeAcoes::NA_FILA) {
+            return $e('na_fila', 'Na fila do WhatsApp', 'A mensagem está na fila e ainda não saiu.', 'Nada a fazer. Se não sair, o motivo aparece aqui.');
+        }
+
         return match ($status) {
             RetransmitirNfeAcao::NA_FILA, 'retransmitindo' => $e('na_fila', 'Retransmitindo', $motivo, 'A nota sai de novo pelo NfeBrasil em instantes.'),
             RetransmitirNfeAcao::RETRANSMITIDA => $e('feito', 'Nota retransmitida', $motivo, 'Nada a fazer.'),
@@ -278,7 +286,7 @@ class EstadoDoCartao
             'enviada' => $e('feito', 'Mensagem enviada', 'Mensagem enviada'.self::quando($exec).'.', 'Nada a fazer. Se a pessoa responder, a resposta chega no WhatsApp da empresa.'),
             'preparada_sem_envio' => $e('parado', 'Parado', $motivo ?? 'O envio estava desligado.', 'Nada saiu. A mensagem ficou guardada na tarefa.'),
             ExecutorDeAcoes::AGUARDA_APROVACAO => $e('parado', 'Parado', $motivo ?? 'A mensagem mudou depois da aprovação.', 'Nada saiu. Peça de novo na conversa se ainda precisar.'),
-            'nao_enviada', 'sem_canal' => $e('parado', 'Parado', 'Não saiu: '.($motivo ?? 'falha no envio').'.', 'Faça o contato como sempre.'),
+            'nao_enviada', 'sem_canal' => $e('parado', 'Parado', 'Não saiu: '.(FalhaDoEnvio::emPalavras($motivo) ?? 'falha no envio').'.', 'Faça o contato como sempre.'),
             default => $e('parado', 'Parado', $motivo ?? 'Não havia o que mandar.', 'Nada saiu.'),
         };
     }

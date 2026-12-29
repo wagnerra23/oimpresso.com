@@ -30,8 +30,8 @@ function dispatchEmittedNfse(saleId: number, rps: string) {
 export interface NfseEmitItem {
   id: number;
   servico: string;
-  codigoServico?: string; // Lista LC 116/2003
-  aliquotaIss?: number; // 2-5%
+  codigoServico?: string; // Lista LC 116/2003; sem ele, vale o da configuração da empresa
+  aliquotaIss?: number; // 2-5%; sem ela, vale a da configuração da empresa
   qtd: number;
   unit: number;
   subtotal: number;
@@ -61,10 +61,10 @@ interface ValidatedItem extends NfseEmitItem {
 
 function buildPreviewRps(venda: NfseEmitVenda, items: ValidatedItem[]): string {
   const total = items.reduce((s, it) => s + it.subtotal, 0);
-  const issTotal = items.reduce(
-    (s, it) => s + it.subtotal * ((it.aliquotaIss ?? 5) / 100),
-    0,
-  );
+  // Sem alíquota conhecida, o rascunho não inventa o ISS: quem calcula é a emissão (UC-VSHOW-44).
+  const issTotal = items.every((it) => it.aliquotaIss != null)
+    ? items.reduce((s, it) => s + it.subtotal * ((it.aliquotaIss ?? 0) / 100), 0)
+    : null;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <EnviarLoteRpsEnvio xmlns="http://www.abrasf.org.br/nfse.xsd">
   <LoteRps Id="lote1" versao="2.04">
@@ -87,14 +87,15 @@ function buildPreviewRps(venda: NfseEmitVenda, items: ValidatedItem[]): string {
           <Servico>
             ${items
               .map(
-                (it) => `<ItemListaServico>${it.codigoServico ?? '1.01'}</ItemListaServico>
-            <Discriminacao>${it.servico}</Discriminacao>
-            <Aliquota>${((it.aliquotaIss ?? 5) / 100).toFixed(4)}</Aliquota>`,
+                (it) =>
+                  (it.codigoServico ? `<ItemListaServico>${it.codigoServico}</ItemListaServico>\n            ` : '') +
+                  `<Discriminacao>${it.servico}</Discriminacao>` +
+                  (it.aliquotaIss != null ? `\n            <Aliquota>${(it.aliquotaIss / 100).toFixed(4)}</Aliquota>` : ''),
               )
               .join('\n            ')}
             <Valores>
-              <ValorServicos>${total.toFixed(2)}</ValorServicos>
-              <ValorIss>${issTotal.toFixed(2)}</ValorIss>
+              <ValorServicos>${total.toFixed(2)}</ValorServicos>${issTotal === null ? '' : `
+              <ValorIss>${issTotal.toFixed(2)}</ValorIss>`}
             </Valores>
           </Servico>
           <Prestador>
@@ -123,7 +124,7 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
 
   const items: ValidatedItem[] = venda.itemsList.map((it) => ({
     ...it,
-    issValidation: validaIss(it.aliquotaIss ?? 5),
+    issValidation: it.aliquotaIss == null ? { ok: true } : validaIss(it.aliquotaIss),
   }));
 
   const allValid = items.every((it) => it.issValidation.ok);
@@ -214,7 +215,7 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
           {step === 1 && (
             <div className="vd-emit-step1">
               <p className="vd-emit-hint">
-                Conferência por serviço. Alíquota ISS deve estar entre 2% e 5% (LC 116/2003).
+                Conferência por serviço. O código e o ISS são os da configuração da NFS-e da empresa; o ISS vai de 2% a 5% (LC 116/2003).
               </p>
               <table className="vd-emit-table">
                 <thead>
@@ -231,11 +232,11 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
                     <tr key={it.id}>
                       <td>{it.servico}</td>
                       <td>
-                        <span className="vd-emit-tag">{it.codigoServico ?? '1.01'}</span>
+                        <span className="vd-emit-tag">{it.codigoServico ?? 'Da configuração'}</span>
                       </td>
                       <td className={it.issValidation.ok ? '' : 'has-error'}>
                         <span className="vd-emit-tag">
-                          {(it.aliquotaIss ?? 5).toFixed(2)}%
+                          {it.aliquotaIss == null ? 'Da configuração' : `${it.aliquotaIss.toFixed(2)}%`}
                         </span>
                         {!it.issValidation.ok && (
                           <span className="vd-emit-err">{it.issValidation.motivo}</span>

@@ -28,9 +28,11 @@ return [
     |  - Comments/favorites: 5 anos (audit interno)
     |  - Logs de query/search (kb_search_logs futuro): 90 dias (LGPD strict)
     |
-    | Hard-delete em soft-deleted após retention_days. Job mensal canônico:
-    |   php artisan kb:retention-cleanup --dry-run
-    |   php artisan kb:retention-cleanup --bucket=articles
+    | Intenção declarada, NÃO executada: não existe comando de purge no KB
+    | (o `kb:retention-cleanup` que este bloco citava nunca existiu) e não se
+    | cria um — num ERP não se apaga PII por varredura (memory/proibicoes.md
+    | §5 2026-07-27). Os valores divergem de config/retention.KB.php; o
+    | retrato das três fontes está em memory/requisitos/KB/SCHEMA-DB-V1.md §12-bis.
     |
     | Conforme padrão Arquivos (retention_days_default=90 ADR 0123).
     */
@@ -76,29 +78,6 @@ return [
     */
     'activity_log' => [
         'enabled' => (bool) env('KB_ACTIVITY_LOG_ENABLED', true),
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Wave 23 §G1 — BGE Reranker v2-m3 (self-host CT 100)
-    |--------------------------------------------------------------------------
-    | Plug do BAAI/bge-reranker-v2-m3 servido por FastAPI + FlagEmbedding no
-    | container Docker do CT 100 (RUNBOOK-bge-reranker-ct100.md). Improve
-    | nDCG@10 +6-15pp sobre re-rank algorítmico legacy (bonus type + score
-    | Meilisearch base). Latency +100-300ms aceitável.
-    |
-    | Defaults seguros:
-    |  - enabled=false em prod até container BGE estiver up e validado
-    |  - endpoint LAN Tailscale (bge-reranker.ct100:8080) — não exposto público
-    |  - timeout 5s evita travar UX em failover
-    |  - Graceful degradation automática pra RrfReranker em HTTP fail
-    |
-    | Ativar: .env KB_BGE_ENABLED=true após health-check container OK.
-    */
-    'bge' => [
-        'enabled'  => (bool) env('KB_BGE_ENABLED', false),
-        'endpoint' => (string) env('KB_BGE_ENDPOINT', 'http://bge-reranker.ct100:8080/rerank'),
-        'timeout'  => (int) env('KB_BGE_TIMEOUT', 5),
     ],
 
     /*

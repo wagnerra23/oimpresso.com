@@ -9,8 +9,7 @@ use Illuminate\Queue\SerializesModels;
 use Modules\NfeBrasil\Models\NfeFiscalRule;
 
 /**
- * ADR ARQ-0005 — disparado quando uma FiscalRule é atualizada.
- * Listener atualiza a TaxRate vinculada (amount + name).
+ * Disparado quando uma regra fiscal é atualizada. Desde a ADR ARQ-0008 ninguém copia a regra para `tax_rates`.
  */
 class FiscalRuleUpdated
 {

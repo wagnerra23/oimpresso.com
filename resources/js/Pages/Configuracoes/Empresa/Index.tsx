@@ -406,8 +406,7 @@ function EmpresaIndex({ corpo: inicial, logo, segredos_gravados, email_superadmi
                     {campo('tax_label_2', 'Nome do imposto 2')}
                     {campo('tax_number_2', 'Número do imposto 2')}
                   </Grid>
-                  {ligaCampo('enable_inline_tax', 'Imposto por item', 'escolher o imposto em cada linha da compra e da venda.')}
-                  <p className="pf-nota">Alíquota, CFOP, NCM e CST ficam em NF-e Brasil — aqui só os números que aparecem impressos.</p>
+                  <p className="pf-nota">Aqui ficam só os números que aparecem impressos. Regime, alíquota, CFOP e CST ficam em <a href="/nfe-brasil/tributacao" className="underline">Fiscal › Tributação</a>; o NCM fica no produto.</p>
                 </>
               )}
 
@@ -446,7 +445,6 @@ function EmpresaIndex({ corpo: inicial, logo, segredos_gravados, email_superadmi
                 <>
                   <Grid cols={2} gap={3}>
                     {campo('default_sales_discount', 'Desconto padrão (%)')}
-                    {escolha('default_sales_tax', 'Imposto padrão da venda', opcoes?.impostos, 'Nenhum')}
                     {escolha('sell_price_tax', 'Preço de venda', PRECO_IMPOSTO)}
                     {escolha('item_addition_method', 'Ao repetir um item', ADICAO)}
                     {escolhaPos('amount_rounding_method', 'Arredondamento do total', ARREDONDA, 'Não arredondar')}
@@ -458,6 +456,11 @@ function EmpresaIndex({ corpo: inicial, logo, segredos_gravados, email_superadmi
                     {titulo('Regras da venda')}
                     {ligaPos('enable_msp', 'Respeitar preço mínimo de venda', 'Bloqueia desconto abaixo do MSP do produto.')}
                     {ligaPos('allow_overselling', 'Vender sem estoque', 'Deixa faturar item com saldo negativo — comum em serviço.')}
+                    {/* A chave gravada é a do bloqueio: sem ela, a venda avisa e passa (US-SELL-088). */}
+                    {liga('emp-pos-bloquear_peca_reservada', 'Vender peça reservada', !pos.bloquear_peca_reservada, (v) => mudaPos('bloquear_peca_reservada', v ? null : '1'),
+                      'Ligado, a venda avisa quando passa do disponível e deixa gravar. Desligado, recusa a venda que usa peça reservada para outra venda ou OS.')}
+                    {modulos.includes('modifiers') && ligaPos('insumo_adicional_pelo_cadastro', 'Rascunho baixa o insumo do adicional pelo cadastro atual',
+                      'Desligado, o rascunho ou orçamento que vira venda baixa a quantidade do dia em que foi salvo.')}
                     {ligaPos('bloquear_venda_preco_zero_app', 'Bloquear venda com preço zero no app', 'O app das lojas não fecha venda com item a R$ 0,00.')}
                     {ligaPos('enable_sales_order', 'Usar pedido de venda', 'Pedido antes da venda, com faturamento parcial.')}
                     {ligaPos('is_pay_term_required', 'Exigir prazo de pagamento', 'Não fecha venda a prazo sem prazo informado.')}
