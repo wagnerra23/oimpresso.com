@@ -57,6 +57,7 @@ module: Producao
 - [ApontamentoService.php](../../../Modules/Producao/Services/ApontamentoService.php)
 - [AprovacaoArteService.php](../../../Modules/Producao/Services/AprovacaoArteService.php)
 - [AproveitamentoDeMidia.php](../../../Modules/Producao/Services/AproveitamentoDeMidia.php)
+- [ArranjosDaBobinaService.php](../../../Modules/Producao/Services/ArranjosDaBobinaService.php)
 - [ArteDasOrdens.php](../../../Modules/Producao/Services/ArteDasOrdens.php)
 - [CadastroDeMaquinaService.php](../../../Modules/Producao/Services/CadastroDeMaquinaService.php)
 - [CalendarioDeProducao.php](../../../Modules/Producao/Services/CalendarioDeProducao.php)

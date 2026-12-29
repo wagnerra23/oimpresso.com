@@ -2,7 +2,7 @@
 id: requisitos-sells-briefing
 module: Sells
 status: producao
-updated_at: "2026-12-23"
+updated_at: "2026-12-28"
 distilled_at: "2026-09-06"
 distilled_by: jana:distill-module-truth
 ---
@@ -20,6 +20,7 @@ Sells é feature CORE do UltimatePOS (não existe um módulo `Sells` sob `Module
 - Emissão fiscal NFe/NFS-e individual e em lote a partir da lista de vendas.
 - Número de série no item: fica na observação do item e volta na edição; com a regra `numero_de_serie` ligada, liga a peça de Números de série, recusa a que já foi vendida, avisa do número não registrado e fecha o campo na venda com nota ou de acerto (US-ESTOQUE-018, UC-SEDIT-42 a 48).
 - Devolução de venda (`/vendas/devolucoes`, telas em `resources/js/Pages/SellReturn/Ocorrencias/`; [RUNBOOK](RUNBOOK-devolucoes-ocorrencias.md) · [casos de uso](CASOS-USO-DEVOLUCAO.md)): com a venda escolhida, **devolve o valor pago**, já com o desconto da venda. A tela avisa que houve desconto e mostra os dois valores (pago e preço das peças). Devolver mais que o valor pago exige um motivo, que fica gravado e aparece na gaveta com quem registrou (UC-DVREG-29, UC-DVOC-40).
+- Peça reservada (US-SELL-088): no PDV, na edição clássica e na Venda V3, a peça com reserva de outra venda ou OS na filial mostra "7 disponíveis, 3 reservadas" e avisa quando a venda passa. O padrão deixa vender; a empresa que desliga "Vender peça reservada" tem a recusa no servidor, na venda nova, na edição e no orçamento que vira venda. Fora: app, API do Connector e o aviso na tela `Sells/Edit` (o servidor recusa do mesmo jeito).
 - Cobrança e pagamento: chip/drawer de cobrança, linha de pagamento e diálogo rápido.
 - Caixa do dia por origem (`Caixa/Index`), painel de IA da venda (`SaleAiPanel`) e impressão (orçamento A4, recibo 80mm, PDF, modo apresentação).
 - Guards Tier 0 de valor após o incidente `num_uf` (2026-06-05, `final_total` inflado em biz=4; fix #2279): `IncidentValorInfladoNumUfTest`, `NumUfHeuristicPtBRTest`, `NumericInputPtBR`, `SellsFinalTotalAuditCommand` e a rule `calculo-valor-estoque`.
@@ -33,6 +34,7 @@ Sells é feature CORE do UltimatePOS (não existe um módulo `Sells` sob `Module
 - US-SELL-075 (maquininha/TEF): a camada independente da adquirente existe (`Modules/PaymentGateway/Services/Tef/`, driver `simulador`, flag `SELLS_TEF_ENABLED` desligada). **Decisão [W] pendente: qual integrador.** Pesquisa de 2026-10-27: o caixa é web, então TEF clássico (SiTef, PayGo) exige um agente instalado no PC da loja; terminal em nuvem (Mercado Pago Point pela API Orders, Stone Connect) funciona direto do navegador e tem sandbox. Recomendação técnica: terminal em nuvem, começando pela adquirente que a loja já usa. Envolve contrato e credencial da empresa, por isso é do [W].
 
 ## Última mudança
+2026-12-28: a venda mostra a peça reservada para outra venda ou OS e avisa; a empresa pode escolher recusar (US-SELL-088). Antes:
 2026-12-23: devolução com desconto na venda devolve o valor pago e pede motivo para devolver mais (#13327). Antes:
 2026-12-15: gaveta da venda refeita no desenho do protótipo (cabeçalho, painel Etapa, abas, linha do tempo), sem mudar valores nem ações. Antes:
 2026-11-10: excluir rascunho pela lista + coluna Valor (P-076, aprovado por [M]). Antes:

@@ -505,6 +505,7 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
 **Então** ela vale só na empresa da sessão; sem a permissão, 403; função que não existe e documento de tamanho errado são
 recusados. Tudo nasce desligado. O comando `fiscal:funcoes {empresa}` mostra, liga e desliga o mesmo.
 
+- **2026-12-28:** a lista ganhou "peças do kit" (`kit_em_pecas`, R-NFE-052); o kit pode ter a própria escolha no cadastro (UC-PEDIT-44).
 - **Teste:** `Modules/NfeBrasil/Tests/Feature/FuncoesDaNotaTest.php` — `UC-FCFG-24 · …` e `UC-FNFE-105 · com tudo desligado …`.
 - **Status: 🧪**
 

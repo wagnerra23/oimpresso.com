@@ -50,6 +50,12 @@ competência escolhida, sem sair do cockpit Fiscal.
 8. Download atrás da feature-flag `fiscal.sped_simples_only_lock` enquanto o fallback depender de
    hardcodes (audit sênior 2026-05-25 R1) — superadmin bypassa
 
+**Saldos de estoque, Bloco K (US-FISCAL-028, função `sped_saldos`, desligada por empresa)**
+9. Botão "Saldos de estoque" no mês fechado: contagens do K200, correções do K280 e avisos, só leitura
+10. Guardar o arquivo entregue do mês aberto; trocar o já guardado pede confirmação
+11. Sem dado para ter certeza (arquivo do meio faltando, volta de terceiro sem data, participante sem documento), não corrige: avisa
+12. Empresa do Simples vê a explicação da dispensa, nunca saldos que o arquivo não leva
+
 ## Non-Goals (Wagner aprova explicitamente)
 
 - ❌ EFD-Contribuições (PIS/COFINS — arquivo separado) — PR dedicado

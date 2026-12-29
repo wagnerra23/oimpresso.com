@@ -372,3 +372,5 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 2. **O charter está `status: draft`** e sem Non-Goals/Anti-hooks. Este `casos.md` derivou das
    §Regras invariantes (R-PUR-001/005/006/007), que existem — mas a lei da tela está incompleta até
    [W] preencher as duas seções.
+
+- 2026-12-28 · [W+C] "Imposto global" só aparece na compra que já o tem; o total gravado não muda (ADR ARQ-0008).

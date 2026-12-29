@@ -164,7 +164,11 @@ class AssetService
     {
         OtelHelper::spanBiz('assetmanagement.asset.remover', function () use ($id, $businessId): void {
             DB::transaction(function () use ($id, $businessId): void {
-                $asset = Asset::where('business_id', $businessId)->findOrFail($id);
+                $asset = Asset::where('business_id', $businessId)->lockForUpdate()->findOrFail($id);
+                // US-ASSET-013: apagar o bem levaria junto quem está com ele.
+                if (EmprestimosDoPatrimonio::abertosDe($businessId, (int) $asset->id) > 0) {
+                    throw new \DomainException('Este bem está emprestado. Receba a devolução antes de excluir.');
+                }
                 AssetWarranty::where('asset_id', $asset->id)->get()->each->delete();
                 $asset->delete();
                 $asset->media()->delete();

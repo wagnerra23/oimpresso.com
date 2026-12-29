@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Manufacturing\Services;
 
 use App\PurchaseLine;
+use App\Services\Estoque\ReservaDoInsumoDaOrdem;
 use App\Transaction;
 use App\TransactionSellLine;
 use App\TransactionSellLinesPurchaseLines;
@@ -21,7 +22,7 @@ use InvalidArgumentException;
  */
 final class ReaberturaDaOrdem
 {
-    public function __construct(private readonly ProductUtil $productUtil) {}
+    public function __construct(private readonly ProductUtil $productUtil, private readonly ReservaDoInsumoDaOrdem $reserva) {}
 
     public function reabrir(int $businessId, int $ordemId): Transaction
     {
@@ -42,6 +43,8 @@ final class ReaberturaDaOrdem
                 $this->productUtil->decreaseProductQuantity($linha->product_id, $linha->variation_id, $ordem->location_id, (float) $linha->quantity);
             }
 
+            app(\App\Services\Estoque\ValidadeDoPreparo::class)->desfazer($businessId, (int) $ordem->id); // a data calculada vale só para aquele preparo
+
             $consumos = Transaction::where('business_id', $businessId)->where('type', 'production_sell')
                 ->where('mfg_parent_production_purchase_id', $ordem->id)->get();
             foreach ($consumos as $consumo) {
@@ -55,6 +58,7 @@ final class ReaberturaDaOrdem
                 $consumo->update(['status' => 'draft']);
             }
             $ordem->update(['status' => 'pending', 'mfg_is_final' => 0]);
+            $this->reserva->acertar($businessId, (int) $ordem->id); // de volta a rascunho, guarda o insumo de novo
 
             return $ordem;
         });

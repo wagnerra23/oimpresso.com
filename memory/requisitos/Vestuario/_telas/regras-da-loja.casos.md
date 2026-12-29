@@ -4140,3 +4140,10 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Teste:** `tests/Feature/Domain/Devolucao/ConsignacaoOnda8Test.php`
 - **Regressão que defende:** 404 para a loja que trabalha com sacoleira, sem jeito de ela mesma ligar
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-820 · O anúncio de kit recebe quantos kits o componente mais escasso permite
+- **Persona:** quem cuida do marketplace
+- **Aceite:** Dado o kit de 2 P + 1 B anunciado, com P = 5 e B = 4 · Quando o saldo é enviado · Então vão 2; vendido o componente, o anúncio do kit é agendado de novo; a margem de segurança sai de cada componente; kit sem composição vai com 0; com a chave desligada nada sai
+- **Teste:** `tests/Feature/Domain/Loja/SaldoDoCanalTest.php`
+- **Regressão que defende:** anúncio de kit sempre com zero, ou com kit que não dá para montar
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

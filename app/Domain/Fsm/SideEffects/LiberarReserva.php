@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domain\Fsm\SideEffects;
 
+use App\Contracts\Assistencia\OrdemDeAssistencia;
 use App\Domain\Fsm\Contracts\SideEffectInterface;
 use App\Domain\Fsm\Models\StockReservation;
 use App\Services\Sells\ReservaConsumidaDaVenda;
+use App\Services\Suprimentos\SeriesDaOs;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
-use Modules\Repair\Entities\JobSheet;
 
 /**
  * Marca reservas ACTIVE da transação como `released` (cancelamento OS).
@@ -31,8 +32,11 @@ class LiberarReserva implements SideEffectInterface
     {
         $this->soltarAtivas($subject);
 
-        if ($subject instanceof JobSheet) {
-            app(ReservaConsumidaDaVenda::class)->devolver((int) $subject->business_id, (int) $subject->getKey(), StockReservation::tipoDoSujeito($subject));
+        if ($subject instanceof OrdemDeAssistencia) {
+            app(ReservaConsumidaDaVenda::class)->devolver((int) $subject->getAttribute('business_id'), (int) $subject->getKey(), StockReservation::tipoDoSujeito($subject));
+            if (($payload['refazendo'] ?? false) !== true) {
+                app(SeriesDaOs::class)->soltar((int) $subject->getAttribute('business_id'), (int) $subject->getKey()); // UC-SUPRI-181
+            }
         }
     }
 

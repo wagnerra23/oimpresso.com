@@ -179,26 +179,21 @@ it('R-NFE-020d · operação isolada por business', function () {
 });
 
 // ---------------------------------------------------------------------------------------
-// R-NFE-019 (complemento) · a versão nova herda o tax_rate em vez de criar outro (ARQ-0005)
+// R-NFE-019 (complemento) · a regra fiscal não vira imposto antigo (ARQ-0008)
 // ---------------------------------------------------------------------------------------
-it('R-NFE-019 · versão nova herda o tax_rate da antiga — o cadastro de impostos não duplica', function () {
-    // Sem Event::fake: o listener real SyncFiscalRuleToTaxRate cria o tax_rate da 1ª versão.
+it('R-NFE-019 · criar, editar e apagar a regra não cria imposto em tax_rates nem tarefa na fila', function () {
+    config(['queue.default' => 'database']);
+    $taxas = fn () => DB::table('tax_rates')->where('business_id', oftBiz())->count();
+    $fila = fn () => DB::table('jobs')->where('queue', 'nfe_bridge')->count();
+    [$taxasAntes, $filaAntes] = [$taxas(), $fila()];
+
     $antiga = NfeFiscalRule::create([
         'business_id' => oftBiz(), 'ncm' => '77071001', 'uf_origem' => 'SP', 'cfop' => '5102',
         'csosn' => '102', 'aliquota_icms' => 0.12, 'aliquota_pis' => 0, 'aliquota_cofins' => 0, 'aliquota_ipi' => 0,
     ]);
-
-    $link = DB::table('nfe_fiscal_rule_tax_rate_links')->where('fiscal_rule_id', $antiga->id)->first();
-    expect($link)->not->toBeNull(); // pré-condição anti-vácuo: a 1ª versão tem tax_rate
-    $taxasAntes = DB::table('tax_rates')->where('business_id', oftBiz())->count();
-
     $nova = $antiga->fresh()->novaVersao(['aliquota_icms' => 0.18]);
+    expect((float) $nova->aliquota_icms)->toBe(0.18); // a edição aconteceu
+    $nova->delete();
 
-    expect(DB::table('tax_rates')->where('business_id', oftBiz())->count())->toBe($taxasAntes)
-        ->and(DB::table('nfe_fiscal_rule_tax_rate_links')->where('fiscal_rule_id', $nova->id)->value('tax_rate_id'))
-        ->toBe($link->tax_rate_id)
-        ->and(DB::table('nfe_fiscal_rule_tax_rate_links')->where('fiscal_rule_id', $antiga->id)->count())->toBe(0)
-        // O tax_rate herdado passa a mostrar a carga da versão nova, em percentual (como o núcleo
-        // lê `amount`): (0,18 + 0 + 0 + 0) × 100 = 18.
-        ->and((float) DB::table('tax_rates')->where('id', $link->tax_rate_id)->value('amount'))->toBe(18.0);
+    expect($taxas())->toBe($taxasAntes)->and($fila())->toBe($filaAntes);
 });

@@ -43,10 +43,9 @@
     {
       "id": "purchase-descontos",
       "copy": [
-        "Descontos / Impostos / Frete",
+        "Descontos / Frete",
         "Tipo desconto",
         "Valor desconto",
-        "Imposto global",
         "Percentual (%)"
       ]
     },

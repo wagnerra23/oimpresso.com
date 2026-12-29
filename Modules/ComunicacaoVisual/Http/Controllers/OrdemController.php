@@ -176,6 +176,7 @@ class OrdemController extends Controller
 
             if ($dados['etapa'] === 'producao') { // chegou o que faltava enquanto a função estava desligada: ela volta a andar aqui
                 $ordem = app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class)->acompanhar($biz, $os, (int) auth()->id());
+                app(\Modules\ComunicacaoVisual\Services\ReservaDeMaterialDaOs::class)->acertar($biz, $os); // a OS de antes da função entra na fila
             }
             if (($trava = $this->oQueSegura($biz, $ordem, $dados['etapa'])) !== null) {
                 return response()->json(['message' => $trava], 422);
@@ -240,8 +241,8 @@ class OrdemController extends Controller
     }
 
     /**
-     * Por que a OS não pode ir para `$etapa` agora; null = pode. Arte e sinal (US-COMVIS-082), parada pelo cliente
-     * (UC-CVDIA-09), instalação sem comprovante (UC-CVJOR-05), serviço no terceiro (US-COMVIS-027) e entrega em partes (028).
+     * Por que a OS não pode ir para `$etapa` agora; null = pode. Arte e sinal (US-COMVIS-082), material guardado para outra OS (085), parada pelo cliente
+     * (UC-CVDIA-09), impressão em andamento (UC-CVBXA-09), instalação sem comprovante (UC-CVJOR-05), serviço no terceiro (US-COMVIS-027) e entrega em partes (028).
      */
     private function oQueSegura(int $biz, Os $ordem, string $etapa): ?string
     {
@@ -249,10 +250,22 @@ class OrdemController extends Controller
         if ($etapa === 'producao' && ($segura = app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class)->oQueSegura($biz, $ordem)) !== null) {
             return $segura;
         }
+        if ($etapa === 'producao' && ($segura = app(\Modules\ComunicacaoVisual\Services\ReservaDeMaterialDaOs::class)->segura($biz, $os)) !== null) {
+            return $segura;
+        }
         if ($ordem->parada_desde !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'espera_cliente')) {
             $motivo = \Modules\ComunicacaoVisual\Services\EsperaDoCliente::MOTIVOS[(string) $ordem->parada_motivo] ?? 'esperando o cliente';
 
             return 'A '.NumeroDaOs::com($ordem->numero).' está parada: '.mb_strtolower($motivo).'. Toque em "Voltar a produzir" antes de mudar a etapa.';
+        }
+        if ($etapa === 'concluida' && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'baixa_estoque')) {
+            $aberto = DB::table('comvis_apontamentos as a')->leftJoin('users as u', fn ($j) => $j->on('u.id', '=', 'a.operador_id')->where('u.business_id', $biz))
+                ->where('a.business_id', $biz)->where('a.os_id', $os)->whereNull('a.finalizado_em')->orderBy('a.id')->first(['a.maquina', 'u.first_name']);
+            if ($aberto !== null) { // o material sai pelo que foi medido: entregar antes tiraria o previsto e depois o medido
+                $quem = implode(', ', array_filter([$aberto->first_name, $aberto->maquina]));
+
+                return 'A '.NumeroDaOs::com($ordem->numero).' tem impressão em andamento'.($quem === '' ? '' : " ({$quem})").'. Quem começou precisa terminar ou cancelar o trabalho antes de entregar.';
+            }
         }
         if ($etapa === 'concluida' && \Modules\ComunicacaoVisual\Entities\Instalacao::query()
             ->where('cv_instalacoes.business_id', $biz)->where('os_id', $os)->whereNotIn('status', ['concluida', 'cancelada'])->exists()) {
