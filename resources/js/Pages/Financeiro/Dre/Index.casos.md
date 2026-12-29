@@ -100,6 +100,18 @@ Dado uma venda de 1.500,00 (título no plano 3.1.01.001) e uma devolução de 25
 Status: 🧪 (`IcmsStForaDaReceitaContratoTest`, lane Financeiro · Pest)
 Dado uma venda de 1.132,00, sendo 132,00 de ICMS-ST, numa empresa com a regra D9 ligada (ADR 0482) · Quando a Eliana abre o DRE do mês · Então a Receita bruta é 1.000,00, com a linha "(−) ICMS-ST cobrado do cliente" de −132,00, e o título a receber continua 1.132,00 · Em parcelas, o ST sai uma vez só · Com a regra desligada (padrão), nada muda · Lido como a outra empresa, nada disso aparece.
 
+## UC-DRE-12 — O mês deu lucro, e cada subtotal mostra o caminho `[valor]`
+Status: 🧪 (`DreMicroPequenaContratoTest` — caso 1 do documento "DRE por porte")
+Dado receita de 20.000,00, deduções de 500,00, custos de 8.000,00 e despesas de 6.500,00 · Quando o dono abre o Demonstrativo do mês · Então lê Receita líquida 19.500,00, Lucro bruto 11.500,00 e Resultado operacional 5.000,00 · Nada da outra empresa aparece · Sem a permissão de relatórios, a rota recusa.
+
+## UC-DRE-13 — Tirar a compra de "Despesas (a classificar)" `[valor]`
+Status: 🧪 (`DreMicroPequenaContratoTest` — caso 2)
+Dado 8.000,00 de compra em "Despesas (a classificar)" · Quando troca o plano de contas de todas de uma vez para uma conta de custo · Então o Lucro bruto vai de 19.500,00 para 11.500,00 e o Resultado operacional segue em 5.000,00 · Mais de 500 contas de uma vez são recusadas, e nada muda.
+
+## UC-DRE-14 — A variação aponta a despesa, e o arquivo traz o mês da tela `[valor]`
+Status: 🧪 (`DreMicroPequenaContratoTest` — caso 4)
+Dado receita líquida de 40.000,00 para 42.000,00 e despesas de 10.000,00 para 13.000,00 · Quando compara com o mês anterior · Então a receita varia 5% e a despesa 30% (com sinal negativo, porque piora o resultado) · PDF, Excel e CSV trazem o mês da tela, mesmo que o mês corrente seja outro.
+
 ## Trilha do tempo
 - 2026-08-17 · [CC] criado no espelho Cowork (leva 1). A tela é `canon_source` do protótipo, tem 2 arquivos de teste e **não tinha `casos.md`**.
 
