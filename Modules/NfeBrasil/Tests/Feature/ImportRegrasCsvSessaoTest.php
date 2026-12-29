@@ -98,7 +98,7 @@ beforeEach(function () {
 
     nfssLimpar([$this->biz, $this->outra]);
 
-    // O bridge SyncFiscalRuleToTaxRate tem cobertura própria; aqui só adicionaria ruído.
+    // Sem ouvinte dos eventos da regra aqui (a ponte para tax_rates saiu, ADR ARQ-0008).
     Event::fake([
         \Modules\NfeBrasil\Events\FiscalRuleCreated::class,
         \Modules\NfeBrasil\Events\FiscalRuleUpdated::class,

@@ -102,6 +102,18 @@ final class RegrasDeSuprimentos
         'pedido_a_entregar' => 'Lista do que cada pedido de venda ainda tem para sair, com o que está livre na loja, e o botão que abre a Nova venda com o que dá para entregar agora. A venda não leva mais do que falta no pedido.',
     ];
 
+    /**
+     * As que só acrescentam tela, botão ou aviso: ligadas, nada é recusado, preso nem muda de custo, preço ou data até
+     * alguém usar. São as únicas que o comando liga em todas as empresas de uma vez (US-ESTOQUE-095). `pedido_a_entregar`
+     * fica fora: além da lista, recusa a venda que passa do que falta no pedido.
+     */
+    public const SO_TELAS = [
+        'consultas_de_estoque', 'compra_pela_nota', 'cotacao_de_compra', 'cotacao_pelo_link', 'vida_do_bem', 'contagem_de_estoque', 'contagem_ciclica',
+        'prazo_do_fornecedor', 'encerrar_pedido', 'agenda_da_doca', 'trilha_de_compras', 'separacao_em_lote', 'pedido_entre_filiais', 'compra_para_filiais',
+        'plano_de_compra_e_producao', 'reposicao_entre_filiais', 'previsao_de_venda', 'plano_da_semana', 'custo_por_filial', 'custo_padrao',
+        'estoque_na_contabilidade', 'aproveitamento_da_maquina', 'consumo_da_receita', 'similares_na_venda', 'peca_pelo_carro', 'venda_perdida', 'espera_do_tamanho',
+    ];
+
     public function ligada(int $businessId, string $regra): bool
     {
         return $this->valor($businessId, $regra) !== null;

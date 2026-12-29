@@ -444,8 +444,6 @@ function Empresa({ A }) {
               <div className="pf-form">
                 <Duas>
                   <Campo label="Desconto padrão (%)" valor={f.descontoPadrao} onChange={set("descontoPadrao")} mono travado={T} />
-                  <Sel label="Imposto padrão da venda" valor={f.impostoPadrao} onChange={set("impostoPadrao")} travado={T}
-                    opcoes={["Nenhum", "ICMS 18%", "ISS 5%", "Simples Nacional"]} />
                 </Duas>
                 <Duas>
                   <Sel label="Preço de venda" valor={f.precoComImposto} onChange={set("precoComImposto")} travado={T} opcoes={["Sem imposto", "Com imposto"]} />

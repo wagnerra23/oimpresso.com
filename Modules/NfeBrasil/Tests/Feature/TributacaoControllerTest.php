@@ -27,9 +27,8 @@ uses(Tests\TestCase::class);
  *     limpa rows biz=1/99 com FK_CHECKS=0 (cascateia em
  *     nfe_fiscal_rule_tax_rate_links.fiscal_rule_id)
  *
- * Event::fake do bridge listener `SyncFiscalRuleToTaxRate` (ADR ARQ-0005)
- * pra isolar tests do controller das tax_rates derivadas — listener tem
- * cobertura própria em SyncFiscalRuleToTaxRateTest.
+ * Event::fake dos eventos da regra: nenhum teste daqui mede ouvinte deles. A ponte para
+ * tax_rates, que ouvia esses eventos, saiu (ADR ARQ-0008).
  */
 
 beforeEach(function () {

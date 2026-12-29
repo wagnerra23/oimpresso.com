@@ -1030,14 +1030,6 @@ class AdminSidebarMenu
                             );
                         }
 
-                        if (auth()->user()->can('tax_rate.view') || auth()->user()->can('tax_rate.create')) {
-                            $sub->url(
-                                action([\App\Http\Controllers\TaxRateController::class, 'index']),
-                                __('tax_rate.tax_rates'),
-                                ['icon' => '', 'active' => request()->segment(1) == 'tax-rates']
-                            );
-                        }
-
                         // Mesas e Modificadores: menu do Modules/Restaurante (ADR 0503).
 
                         if (in_array('types_of_service', $enabled_modules) && auth()->user()->can('access_types_of_service')) {
