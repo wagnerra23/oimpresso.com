@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "b7226eca38",
+  "measured_against_sha": "5ae9c2f755",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -108,7 +108,7 @@
   },
   "totals": {
     "canon_components": 13,
-    "local_components": 60,
+    "local_components": 65,
     "uses_layout_primitives": true,
     "structural_violations": 8
   }

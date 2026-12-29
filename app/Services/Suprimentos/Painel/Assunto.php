@@ -61,12 +61,6 @@ abstract class Assunto
         return 'purchase.view';
     }
 
-    /** Só muda em quem aceita mais de uma permissão. */
-    public function podeVer(User $u): bool
-    {
-        return $u->can($this->permissaoDeVer());
-    }
-
     public function permissaoDeMudar(): string
     {
         return 'purchase.update';
