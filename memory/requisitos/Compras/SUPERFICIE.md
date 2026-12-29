@@ -174,6 +174,7 @@ module: Compras
 
 ## Componentes / apoio de tela
 
+- [FiltrosDaLista.tsx](../../../resources/js/Pages/Compras/_components/FiltrosDaLista.tsx)
 - [AcoesDropdown.tsx](../../../resources/js/Pages/Compras/components/AcoesDropdown.tsx)
 - [Drawer.tsx](../../../resources/js/Pages/Compras/components/Drawer.tsx)
 - [VisibilidadeColunas.tsx](../../../resources/js/Pages/Compras/components/VisibilidadeColunas.tsx)

@@ -3,8 +3,8 @@
   "tela": "Compras/Index",
   "fonte": "prototipo-ui/cowork/Wagner/compras-page.jsx",
   "_nota_fonte": "Ancora resolvida pelo dono (`node scripts/design/ancora.mjs Compras/Index --staging prototipo-ui/cowork`), via `related_prototype` do charter. ATENCAO — a copy abaixo deriva da TELA VIVA, nao do prototipo, e a diferenca e deliberada: o prototipo desenha uma tabbar de area com 3 abas (Painel · Pedidos · Fornecedores) e 8 colunas (inclui `Itens`), enquanto a tela entregue tem uma tabbar de FILTRO com 4 abas (Todas · A pagar · Rascunhos · Em transito) e 7 colunas. Declarar a copy do prototipo faria o gate reprovar a tela no primeiro run, e um contrato que nasce vermelho e ruido, nao catraca. Mesmo precedente de `jana-painel.contract.json` (\"a copy deste contrato deriva da TELA VIVA\") e de `ponto-painel.contract.json` (\"ponteiro podre atualiza; o resto do contrato veio verbatim\"). O gap prototipo x producao esta declarado em `_pendente_w` — ele e trabalho de produto, nao defeito de contrato.",
-  "alvo": ["resources/js/Pages/Compras/Index.tsx"],
-  "_nota_alvo": "Arquivo unico. O drawer de detalhe vive em `resources/js/Pages/Compras/components/Drawer.tsx` e NAO entra neste contrato: as abas dele (Resumo/Itens/Documentos/Pagamentos/Historico) sao outra superficie, e declara-las aqui misturaria duas telas num contrato so.",
+  "alvo": ["resources/js/Pages/Compras/Index.tsx", "resources/js/Pages/Compras/_components/FiltrosDaLista.tsx"],
+  "_nota_alvo": "A tela e os filtros dela. O drawer de detalhe vive em `resources/js/Pages/Compras/components/Drawer.tsx` e NAO entra neste contrato: as abas dele (Resumo/Itens/Documentos/Pagamentos/Historico) sao outra superficie, e declara-las aqui misturaria duas telas num contrato so.",
 
   "secoes": [
     {
@@ -18,11 +18,6 @@
       "estados": ["com-permissao-create", "sem-permissao-create"]
     },
     {
-      "id": "compras-abas",
-      "copy": ["Todas", "A pagar", "Rascunhos", "Em trânsito"],
-      "estados": ["all", "abertas", "rascunhos", "transito"]
-    },
-    {
       "id": "compras-kpis",
       "copy": [
         "A pagar",
@@ -31,6 +26,11 @@
         "Fornecedores ativos"
       ],
       "estados": ["carregado", "carregando"]
+    },
+    {
+      "id": "compras-filtros",
+      "copy": ["Filial", "Fornecedor", "Etapa", "Pagamento", "De", "Até", "limpar tudo"],
+      "estados": ["sem-filtro", "com-filtro", "uma-filial"]
     },
     {
       "id": "compras-tabela",
@@ -47,10 +47,11 @@
     }
   ],
 
-  "ordem": ["compras-cabecalho", "compras-abas", "compras-kpis", "compras-tabela"],
+  "ordem": ["compras-cabecalho", "compras-kpis", "compras-tabela"],
+  "_nota_ordem": "`compras-filtros` fica fora: a ordem e lida pela posicao no codigo, e os filtros moram em `_components/`. Na tela eles vem entre os KPIs e a tabela, como no prototipo.",
 
   "_pendente_w": [
-    "GAP prototipo x producao (medido nesta sessao, nao e regressao): o prototipo `compras-page.jsx` tem tabbar de AREA com `Painel`/`Pedidos`/`Fornecedores` e um painel de concentracao por fornecedor; a tela viva tem tabbar de FILTRO (`Todas`/`A pagar`/`Rascunhos`/`Em transito`). Sao dois desenhos diferentes de navegacao, nao uma copy trocada. Decidir qual vale antes de qualquer onda de fidelidade — se o prototipo vencer, este contrato muda junto, no mesmo PR.",
+    "RESOLVIDO em 2026-12-29: a tabbar de filtro saiu e a tela passou aos filtros do prototipo (`CmpFiltros`, UC-CMP-18). Registro anterior: GAP prototipo x producao (medido nesta sessao, nao e regressao): o prototipo `compras-page.jsx` tem tabbar de AREA com `Painel`/`Pedidos`/`Fornecedores` e um painel de concentracao por fornecedor; a tela viva tem tabbar de FILTRO (`Todas`/`A pagar`/`Rascunhos`/`Em transito`). Sao dois desenhos diferentes de navegacao, nao uma copy trocada. Decidir qual vale antes de qualquer onda de fidelidade — se o prototipo vencer, este contrato muda junto, no mesmo PR.",
     "Coluna `Itens` existe no prototipo (`SortTh col=\"itens\"`) e nao existe em COLUMNS da tela. Fica fora da copy declarada ate a decisao acima.",
     "`Importar XML` e `+ Nova compra` estao declarados sem o glyph (`↓`/`+`) de proposito: o glyph e decoracao adjacente ao texto, e pina-lo travaria a troca por icone lucide — que e desvio legitimo previsto no RUNBOOK §2.4 (`design-deviation`). Se [W] quiser o glyph como contrato, ele entra como literal aqui.",
     "Frescor da fonte: `ancora.mjs` avisa SEM VEREDITO NOVO — `compras-page.jsx` foi verificado em 2026-08-27 e a rodada de 2026-09-03 mediu 1 de 258 arquivos, sem inclui-lo. O espelho pode estar atras do Cowork vivo e ninguem mediu; medir com `node scripts/governance/cowork-mirror-freshness.mjs --sla`."

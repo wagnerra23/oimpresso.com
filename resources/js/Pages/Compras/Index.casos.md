@@ -9,6 +9,10 @@ last_run: "2026-12-29"
 last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria de Compras (#10580) trocou so o comentario da linha 3 do Index.tsx (fato datado no lugar de Waves 6+); nenhum UC nem teste cita esse comentario, nenhum UC muda. Antes: revalidado em 2026-11-04 sem reexecucao: o #10355 (FORJA-138) trocou so a borda inline #c9d6e8 do chip N / M da paginacao por color-mix(in oklch, var(--accent) 25%, transparent), valor do prototipo (.cmp-pager-cur); nenhum UC nem teste cita essa borda, nenhum UC muda. Antes: revalidado em 2026-10-14 sem reexecucao: o #9321 (tema escuro) trocou so as cores inline #fff/#fbf9f3 da barra e do rodape por var(--cmp-paper)/var(--cmp-bg-2), nenhum UC muda. Antes: revalidado em 2026-10-13 pela lane PHP / Pest (Compras · MySQL) — run 38328490401, 47 passed, 134 assertions, 0 skipped, no commit 0d8350c91 que mudou o endereço do Exportar (UC-CMP-11, 5 assertions). Bump exigido pelo G-6 (a tela mudou). Historico: em 2026-09-05 o run 33941351234 (125 assertions) revalidou as ancoras data-contract; UC-CMP-06/07 reconciliados em 2026-08-11."
 ---
 
+<!-- REVALIDAÇÃO 2026-12-29 (G-6), segunda do dia: nasce o UC-CMP-18. O Index.tsx troca as 4 abas pelos filtros do
+     protótipo, resolvidos no servidor. O UC-CMP-06 segue valendo com o filtro Etapa, que emite o status core; os
+     demais não mudam. -->
+
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): nasce o UC-CMP-17. O filtro do ComprasService passa a ser um só para a
      lista e o rodapé, e a busca acha a nota. O Index.tsx não muda; os UC-CMP-01..16 não mudam. -->
 
@@ -70,6 +74,7 @@ last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria d
 | UC-CMP-14 | O cockpit mostra o que o gerente aponta nas compras | should `[T0]` | onda E parte 3 (fontes da onda D) | `CartaoNasComprasTest` | 🧪 veredito na lane |
 | UC-CMP-16 | Os atalhos do rodapé ("/" e Esc) funcionam | should `[reg]` | US-COM-020 | `compras-atalhos-do-rodape` | ⬜ |
 | UC-CMP-17 | O rodapé soma as compras que a busca lista, e a busca acha a nota | must `[V0]` `[T0]` | `CU-COM-04` item 5 | `ComprasBuscaRodapeContratoTest` | 🧪 veredito na lane |
+| UC-CMP-18 | Os filtros valem na lista inteira e no rodapé | must `[V0]` `[T0]` | `CU-COM-01` item 4 | `ComprasFiltrosDaListaContratoTest` · `compras-filtros-da-lista.test.tsx` | 🧪 veredito na lane |
 
 > 🧪 **Nenhum status aqui é afirmação de verde.** Este PR não executou teste algum (CT 100/CI —
 > [ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)). "Vermelho
@@ -212,6 +217,8 @@ last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria d
   três chamadas do arquivo (154/196/211). A fronteira carrega só o vocabulário CORE; as abas seguem
   filtrando client-side, e o rótulo visível para a Larissa não muda.
   **A whitelist NÃO foi alargada** — o controle-negativo anti-SQLi segue intacto.
+- **2026-12-29:** as abas saíram (UC-CMP-18). O filtro **Etapa** emite o status core (`draft`, `ordered`, `pending`,
+  `received`), o caminho decidido acima, e "A pagar" virou o filtro **Pagamento**.
 - **Status: 🧪 vermelho esperado** — **predição**, derivada de leitura. Veredito vem da lane.
 
 ---
@@ -393,6 +400,24 @@ last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria d
 
 ---
 
+## UC-CMP-18 · Os filtros valem na lista inteira e no rodapé · `must` `[V0]` `[T0]`
+
+- **Persona:** quem compra e quem paga, procurando "o que vence deste fornecedor" ou "o que chegou nesta filial".
+- **Aceite:** Dado compras de duas filiais e dois fornecedores · Quando escolhe Filial, Fornecedor, Etapa, Pagamento, De
+  ou Até, sozinhos ou juntos · Então a lista traz só as compras que batem, de todas as páginas, e Total, Pago e A pagar
+  são os delas · E De e Até valem cada um sozinho, com o dia inteiro · E cada filtro ligado aparece num chip que o
+  desliga, fica na URL e continua ao buscar, ordenar, abrir e fechar uma compra · E a filial escolhida não mostra a loja
+  que o usuário não pode ver, e as opções são só as da empresa.
+- **Teste:** [`ComprasFiltrosDaListaContratoTest`](../../../../Modules/Compras/Tests/Feature/ComprasFiltrosDaListaContratoTest.php)
+  (a conta no servidor) · `tests/js/compras-filtros-da-lista.test.tsx` (a tela).
+- **Contrato:** `CU-COM-01` item 4 do SDD (os 5 filtros de servidor da Blade) · `CmpFiltros` do protótipo
+  (`related_prototype` do charter) · `R-COM-004` do SPEC (query string). Vencido é a regra de `/purchases`
+  (`Transaction::scopeOverDue`): só vence a compra que tem prazo, e ela também aparece em "Em aberto" ou "Parcial".
+- **Regressão que defende:** até 2026-12-29 as abas filtravam só as linhas da página aberta, e o rodapé somava a lista toda.
+- **Status: 🧪** — veredito vem das lanes `PHP / Pest (Compras · MySQL)` e `Frontend / Vite build`.
+
+---
+
 ## Por que `CU-COM-06` e `CU-COM-09` do SDD ficaram **sem UC**
 
 Não é esquecimento — é o critério de parada ([ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md) Fase 2.2):
@@ -425,17 +450,11 @@ Não é esquecimento — é o critério de parada ([ADR 0351](../../../../memory
   para quem não pode. SDD D4.
 - `[BACKLOG]` Três ações da Blade não existem no cockpit: **baixar documento**, **ver documento
   (imagem)** e **adicionar pagamento**. SDD `CU-COM-06` item 1 · D5.
-- `[BACKLOG]` Filtro de aba é client-side sobre a **página corrente**: "A pagar" mostra as abertas
-  daquela página, e o rodapé (soma da página) diverge do `SummaryFooter` (soma do servidor) na mesma
-  tela. O charter já declara como dívida consciente. SDD §5.4.2 · D6.
 - `[BACKLOG]` Estágios `conferido` e `pago` são **inalcançáveis** — nenhum valor de
   `transactions.status` mapeia pra eles. É o sintoma da FSM não-persistida: **US-COM-014**. SDD §5.4.5 · D7.
 - `[BACKLOG]` Os 4 botões de export (CSV/Excel/PDF/Imprimir) chamam o mesmo handler, que ignora o
   formato e **não propaga o filtro corrente** — exporta a lista inteira da Blade. SDD §5.4.6 · D8.
   (Que a Blade continue sendo o destino é o UC-CMP-11; o filtro e o formato seguem no backlog.)
-- `[BACKLOG]` A Blade oferece 5 filtros de servidor (local · fornecedor · status · status de pagamento ·
-  período); o cockpit oferece 2 (`q`, `stage`). Some sem Non-Goal ⇒ candidato a regressão de paridade,
-  mas o charter chama filtro server-side de "Wave 7" — **decisão de escopo, precisa de [W]**. SDD D9.
 - `[BACKLOG]` `throttle:60,1` está declarado na rota mas o **429 nunca foi provado comportamentalmente**
   (o teste atual é source-grep). **US-COM-008** admite o diferimento. SDD D11.
 - `[BACKLOG]` Drawer sem `role="dialog"` e focus-trap — **US-COM-020**. SDD D12. (O `Esc` virou UC-CMP-16 em 2026-12-22.)
