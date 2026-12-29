@@ -9,6 +9,7 @@ last_run: "2026-12-29"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-29 (G-6, lote 2): o Editor.tsx não mudou. Este PR acrescenta UC-PLED-12/13/14/15 (rota: negócio da planilha nova, conteúdo de volta, histórico, exclusão com os compartilhamentos). Nenhum caso existente muda. -->
+<!-- REVALIDAÇÃO 2026-12-29 (G-6, histórico): o Editor.tsx não mudou. Este PR acrescenta UC-PLED-16 a 21 (histórico sem conteúdo) e corrige o texto do UC-PLED-14 e do UC-PLED-15, que diziam que gravar e excluir não deixavam registro e que só a cascata apagava os compartilhamentos. -->
 
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): a tela não mudou desde 2026-12-23. Este PR acrescenta UC-PLED-11 (limite de 1 MB no conteúdo), que são de rota. Nenhum outro caso muda. -->
 
@@ -138,11 +139,14 @@ Status: 🧪
 
 **Dado** que crio uma planilha e a compartilho com um colega **Quando** olho o `activity_log` **Então** há
 um registro `created` da planilha, no meu negócio, em meu nome e com a hora, **E** um `created` do
-compartilhamento, em meu nome e com a hora. O caso prova só **quem e quando**: o que o histórico guarda do
-conteúdo (`sheet_data` inteiro ou não) é decisão aberta do [W] e não é fixado aqui. Fonte: os Models usam `LogsActivity` (`logAll`, `logOnlyDirty`); antes só a presença da trait era
-conferida (auditoria Spreadsheet, lote 2).
-⚠️ Gravar e excluir **não** deixam registro hoje: `update`/`destroy` usam `Spreadsheet::where()->update()`/
-`->delete()`, que não disparam evento de Model. Relatado como defeito do módulo, fora deste caso.
+compartilhamento, em meu nome e com a hora. O caso prova **quem e quando**. O conteúdo não entra no
+histórico: decisão [W] 2026-12-29 (*"O histórico da planilha registra só quem mudou e quando, sem o
+conteúdo?"* → *"Sim, sem conteúdo"*), provada no UC-PLED-16. Fonte: os Models usam `LogsActivity`
+(`logAll` sem `sheet_data`, `logOnlyDirty`); antes só a presença da trait era conferida (auditoria
+Spreadsheet, lote 2).
+Gravar, mudar de pasta, excluir e tirar o compartilhamento também deixam registro desde o PR do
+histórico, que trocou o `update()`/`delete()` em massa pelo Model: UC-PLED-16 a 21 e UC-PLAN-22/23
+(`SpreadsheetHistoricoTest.php`).
 **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetCriacaoConteudoTest.php` — `UC-PLED-14`.
 
 Status: 🧪
@@ -151,9 +155,65 @@ Status: 🧪
 
 **Dado** uma planilha minha compartilhada, outra minha compartilhada e uma de outro negócio compartilhada
 **Quando** excluo a primeira **Então** ela e os compartilhamentos dela somem **E** os compartilhamentos das
-outras duas ficam. Fonte: FK `sheet_spreadsheet_id` com cascade (migration do módulo), antes provada só por
+outras duas ficam. Fonte: a exclusão apaga os compartilhamentos da planilha um a um, para cada um deixar
+registro (UC-PLED-19), e a FK `sheet_spreadsheet_id` com cascade fica como rede; antes provada só por
 consulta direta em biz=1 no `MultiTenantIsolationTest` (auditoria Spreadsheet, lote 2, item 2.1).
 **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetCriacaoConteudoTest.php` — `UC-PLED-15`.
+
+Status: 🧪
+
+## UC-PLED-16 · Criar planilha fica no histórico, sem o conteúdo · `must`
+
+**Dado** que crio uma planilha com um texto marcado nas células **Quando** olho o `activity_log` **Então** há
+um `created` no meu negócio, em meu nome e com a hora, com o nome da planilha, **E** nem a chave `sheet_data`
+nem o texto das células aparecem no registro, embora o conteúdo tenha sido gravado na planilha. Fonte: decisão
+[W] 2026-12-29, *"Sim, sem conteúdo"*.
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetHistoricoTest.php` — `UC-PLED-16`.
+
+Status: 🧪
+
+## UC-PLED-17 · Editar nome e conteúdo fica no histórico, sem o conteúdo · `must`
+
+**Dado** uma planilha minha **Quando** gravo com outro nome e outro conteúdo **Então** há um `updated` em meu
+nome com o nome antigo e o novo e `conteudo_alterado = true`, sem `sheet_data` nem o texto, novo ou antigo.
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetHistoricoTest.php` — `UC-PLED-17`.
+
+Status: 🧪
+
+## UC-PLED-18 · Editar só o conteúdo também fica no histórico · `must`
+
+**Dado** uma planilha minha **Quando** gravo só outro conteúdo, com o mesmo nome **Então** há um `updated` em
+meu nome, marcado com `conteudo_alterado = true`, sem campo nenhum de nome **E** sem o conteúdo. Fonte: tirar
+`sheet_data` do registro junto com `dontSubmitEmptyLogs` faria essa edição sumir do histórico.
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetHistoricoTest.php` — `UC-PLED-18`.
+
+Status: 🧪
+
+## UC-PLED-19 · Excluir a planilha fica no histórico, junto com cada compartilhamento que sai com ela · `must`
+
+**Dado** uma planilha minha compartilhada com um colega **Quando** excluo **Então** há um `deleted` da
+planilha em meu nome, com o nome antigo e sem o conteúdo antigo, **E** um `deleted` do compartilhamento, no
+meu negócio e em meu nome. Fonte: a exclusão apaga os compartilhamentos um a um antes da planilha; a cascata
+do banco fica como rede.
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetHistoricoTest.php` — `UC-PLED-19`.
+
+Status: 🧪
+
+## UC-PLED-20 · [T0] Usuário de outro negócio não edita, não exclui e não deixa registro · `must`
+
+**Dado** uma planilha minha e um usuário de outro negócio **Quando** ele tenta gravar e excluir pela rota
+**Então** gravar dá 404, excluir não apaga nada **E** não há `updated` nem `deleted` dessa planilha, nem
+registro em nome dele.
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetHistoricoTest.php` — `UC-PLED-20`.
+
+Status: 🧪
+
+## UC-PLED-21 · Gravar sem mudar nada não cria registro · `must`
+
+**Dado** uma planilha minha **Quando** gravo de novo o mesmo nome e o mesmo conteúdo **Então** não há
+`updated` no histórico **E**, como controle, gravar outro conteúdo cria um. Fonte: o Eloquent só registra
+edição com campo alterado; no conteúdo, compara o JSON lido, não o texto.
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetHistoricoTest.php` — `UC-PLED-21`.
 
 Status: 🧪
 

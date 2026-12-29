@@ -51,13 +51,25 @@ class Spreadsheet extends Model
     }
 
     /**
-     * Audit LGPD — registra mudanças via activity_log (D7.b dim v3 audit trail append-only).
+     * Histórico no activity_log: quem fez e quando, nunca o conteúdo.
+     *
+     * Decisão [W] 2026-12-29 ("sim, sem conteúdo"): `sheet_data` não entra em nenhum evento, nem o
+     * valor novo, nem o antigo da edição ou da exclusão. Sem `dontSubmitEmptyLogs`: uma edição que só
+     * muda o conteúdo deixaria o log vazio e sumiria; ela fica registrada, com `conteudo_alterado`.
      */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logAll()
-            ->logOnlyDirty()
-            ->dontSubmitEmptyLogs();
+            ->logExcept(['sheet_data'])
+            ->logOnlyDirty();
+    }
+
+    /** Marca, sem o conteúdo, que o conteúdo mudou nesta edição. */
+    public function tapActivity(\Spatie\Activitylog\Contracts\Activity $activity, string $eventName): void
+    {
+        if ($eventName === 'updated') {
+            $activity->properties = $activity->properties->put('conteudo_alterado', $this->wasChanged('sheet_data'));
+        }
     }
 }
