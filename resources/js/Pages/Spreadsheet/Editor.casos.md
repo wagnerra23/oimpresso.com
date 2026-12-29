@@ -22,6 +22,8 @@ last_run: "2026-12-29"
 
 <!-- REVALIDAÇÃO 2026-12-29 (G-6, ajuste visual): a tela ganhou margem e o nome da planilha voltou para a mesma linha dos botões. Reli os casos e nenhum muda: nada de dado, permissão ou rota mudou. -->
 
+<!-- REVALIDAÇÃO 2026-12-29 (G-6, conflito): gravar passou a mandar a versão aberta e a mostrar a recusa (UC-PLED-23 e 24, novos). Reli os demais casos e nenhum muda. -->
+
 # Casos de Uso & Aceite — Planilhas (editor)
 
 > Derivados da [SPEC](../../../../memory/requisitos/Spreadsheet/SPEC.md) US-SHEET-002, do comportamento
@@ -227,6 +229,25 @@ o estado vira "alterações não salvas" e nada é gravado até eu clicar em "At
 recusado com aviso **E** arquivo sem abas não apaga o que estava na tela **E** planilha recebida não
 oferece importar.
 **Teste:** `tests/js/spreadsheet-editor-importar.test.tsx` — `UC-PLED-22`.
+
+Status: 🧪
+
+## UC-PLED-23 · Quem abriu a versão antiga não grava por cima de quem gravou antes · `must`
+
+**Dado** a mesma planilha aberta por mim e por um colega **Quando** ele grava e depois eu gravo **Então** a
+minha gravação é recusada com aviso, a dele fica, e as minhas alterações continuam na tela, com um link
+para abrir a versão atual **E** tentar de novo é recusado de novo **E** gravar várias vezes seguidas, clicar
+duas vezes ou mover a planilha de pasta não vira conflito. Fonte: decisão [W] 2026-12-29.
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php` e
+`tests/js/spreadsheet-editor-conflito.test.tsx` — `UC-PLED-23`.
+
+Status: 🧪
+
+## UC-PLED-24 · Falha ao gravar não aparece como "salva" · `must`
+
+**Dado** uma falha do servidor na gravação **Quando** gravo **Então** volta um erro, o conteúdo do banco não
+muda e a tela segue em "alterações não salvas".
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php` — `UC-PLED-24`.
 
 Status: 🧪
 

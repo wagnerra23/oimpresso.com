@@ -26,7 +26,7 @@ import { router } from '@inertiajs/react'
 import SpreadsheetEditor from '@/Pages/Spreadsheet/Editor'
 
 const abrir = async (minha = true) => {
-  render(<SpreadsheetEditor planilha={{ id: 5, nome: 'Original', dados: null, minha }} pasta_id={null} pode_gravar voltar="/spreadsheet/sheets" />)
+  render(<SpreadsheetEditor planilha={{ id: 5, nome: 'Original', dados: null, minha, versao: 'v1' }} pasta_id={null} pode_gravar voltar="/spreadsheet/sheets" />)
   await waitFor(() => expect(screen.queryByTestId('editor-carregando')).toBeNull())
 }
 const escolher = (nome: string) =>
@@ -57,7 +57,7 @@ describe('Spreadsheet/Editor · importar', () => {
     expect(router.put).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Atualizar' }))
     expect(vi.mocked(router.put).mock.calls[0].slice(0, 2)).toEqual([
-      '/spreadsheet/sheets/5', { name: 'Vendas 2026', sheet_data: JSON.stringify(abas) },
+      '/spreadsheet/sheets/5', { name: 'Vendas 2026', sheet_data: JSON.stringify(abas), versao: 'v1' },
     ])
   })
 

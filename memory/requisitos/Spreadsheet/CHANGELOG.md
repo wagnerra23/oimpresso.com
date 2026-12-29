@@ -2,6 +2,7 @@
 
 Mudanças observáveis. Append-only por release/wave. Módulo legado UltimatePOS — manutenção bug-fix + governance only.
 
+- 2026-12-29 — Duas pessoas na mesma planilha (decisão [W] 2026-12-29): `update` recebe `versao`, trava a linha e recusa a gravação de quem abriu a versão antiga; falha do servidor volta como erro, não como "salva". UC-PLED-23 e 24.
 - 2026-12-29 — Histórico sem conteúdo (decisão [W] 2026-12-29): `Spreadsheet` registra com `logAll()->logExcept(['sheet_data'])->logOnlyDirty()`, sem `dontSubmitEmptyLogs`, e marca `conteudo_alterado` na edição; `SpreadsheetShare` grava no registro o `business_id` da planilha dona. `update`, `destroy`, `moveToFolder` e as remoções de compartilhamento passam pelo Model em vez de `update()`/`delete()` em massa, então editar, mover, excluir e tirar compartilhamento passam a deixar registro. A exclusão apaga os compartilhamentos um a um antes da planilha; a cascata do banco fica como rede. Filtros, permissões, transações e respostas iguais. Registros antigos não mudam. Teste `SpreadsheetHistoricoTest` (UC-PLED-16..21, UC-PLAN-22/23).
 
 - 2026-12-23 — Usuário com vários papéis vê e abre o que foi compartilhado com qualquer um deles (antes só o primeiro papel contava). Teste UC-PLAN-21.

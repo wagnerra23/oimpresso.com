@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 2 |
 | Telas com `casos.md` | 2 |
-| UC declarados | 46 |
-| UC com teste que os cita | 46 |
+| UC declarados | 48 |
+| UC com teste que os cita | 48 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -98,6 +98,8 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-PLED-20 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-21 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-22 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-23 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-24 | Editor | 🧪 aguarda veredito da lane |
 
 ---
 

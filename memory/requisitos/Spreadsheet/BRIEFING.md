@@ -113,7 +113,7 @@ protótipo, e em 2026-12-22 aprovou a auditoria que fechou segurança, históric
 
 ## Gaps reconhecidos
 
-- 🟡 Duas pessoas gravando a mesma planilha: vale a última gravação, sem aviso. Quem recebe também edita (decisão do [W] em 2026-12-29); como tratar o conflito segue aberto.
+- ✅ Duas pessoas na mesma planilha: quem abriu a versão antiga é avisado e não grava por cima. Quem recebe também edita (decisões do [W] em 2026-12-29).
 - 🟡 Link público e planilha embutida não existem. Fazer ou tirar do plano é decisão aberta do [W].
 - 🟡 Importa `.xlsx`, mas não exporta.
 - 🟡 Excluir não tem lixeira, e desfazer pela auditoria não devolve o conteúdo.
@@ -136,4 +136,4 @@ testes de tela ficam em `tests/js/spreadsheet-*`.
 
 ## Próximo passo
 
-Responder às duas decisões abertas do [W] (tabela no [SPEC](SPEC.md)) e aprovar os charters das telas.
+Responder à decisão aberta do [W] (tabela no [SPEC](SPEC.md)) e aprovar os charters das telas.

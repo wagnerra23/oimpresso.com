@@ -43,8 +43,9 @@ ocupa o resto da tela.
 
 ## Anti-hooks
 
-- ❌ Não envia `business_id` nem `created_by` na prop: DTO `{ id, nome, dados, minha }`.
+- ❌ Não envia `business_id` nem `created_by` na prop: DTO `{ id, nome, dados, minha, versao }`.
 - ❌ Não abre planilha de outro negócio, nem compartilhada com o meu usuário ([ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)).
+- ❌ Não grava por cima de versão mais nova: a tela manda a versão que abriu e a rota recusa (UC-PLED-23).
 - ❌ Não muda o formato gravado em `sheet_data`.
 - ❌ A Blade não volta: o F5 de 2026-12-17 apagou as Blades `create`/`show` e `?legacy=1` redireciona
   para o editor React (UC-PLED-07).

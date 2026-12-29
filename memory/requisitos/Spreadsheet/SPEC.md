@@ -28,12 +28,12 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 ## Decidido pelo [W]
 
 - **2026-12-29 — quem recebe a planilha também edita.** Vale para quem tem `create.spreadsheet`; sem ela, só vê. É o que o código já faz (UC-PLED-03).
+- **2026-12-29 — duas pessoas na mesma planilha.** Quem abriu uma versão antiga não grava por cima: o editor avisa e mantém as alterações na tela (UC-PLED-23).
 
 ## Decisões abertas do [W]
 
 | # | Pergunta | O que vale hoje |
 |---|---|---|
-| 1 | O que acontece quando duas pessoas gravam a mesma planilha? | Não há controle de conflito: vale a última gravação, sem aviso. |
 | 2 | O link público (US-SHEET-003) será feito ou sai do plano? | Não existe. A US-SHEET-005 depende dele. |
 
 ## User Stories

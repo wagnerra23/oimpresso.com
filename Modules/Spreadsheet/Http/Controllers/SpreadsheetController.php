@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Modules\Spreadsheet\Entities\Spreadsheet;
 use Modules\Spreadsheet\Entities\SpreadsheetShare;
 use Modules\Spreadsheet\Http\Requests\MoveToFolderRequest;
@@ -192,9 +193,20 @@ class SpreadsheetController extends Controller
                 // Pelo Model, não por `->update()` em massa, para o histórico registrar a edição (decisão [W]
                 // 2026-12-29: quem e quando, sem o conteúdo). O `sheet_data` vai cru, já em JSON, como antes:
                 // pelo cast `array` um conteúdo nulo viraria NULL em vez de "null".
-                $planilha = Spreadsheet::where('business_id', $business_id)->where('id', $id)->firstOrFail();
+                // A trava faz a segunda gravação simultânea esperar a primeira e comparar com o que ela deixou.
+                $planilha = Spreadsheet::where('business_id', $business_id)->where('id', $id)->lockForUpdate()->firstOrFail();
+                $atual = $this->versaoDaPlanilha($planilha);
                 $planilha->setRawAttributes(array_merge($planilha->getAttributes(), $input));
+                // Quem abriu uma versão que já não é a do banco não grava por cima. Mandar o que já está gravado
+                // (clique duplo) passa. Sem `versao`, aba aberta antes desta regra, grava como antes.
+                if (! empty($validated['versao']) && ! hash_equals($atual, $validated['versao']) && $planilha->isDirty(['name', 'sheet_data'])) {
+                    throw ValidationException::withMessages([
+                        'versao' => 'Outra gravação mudou esta planilha depois que você a abriu. Nada foi gravado, e as suas alterações continuam nesta tela.',
+                    ]);
+                }
                 $planilha->save();
+                // A tela segue com a versão que ela gravou, não com a de quem gravar logo depois.
+                session()->flash('spreadsheet_versao', ['id' => (int) $planilha->id, 'versao' => $this->versaoDaPlanilha($planilha)]);
             }
 
             DB::commit();
@@ -206,16 +218,14 @@ class SpreadsheetController extends Controller
             // `Exception` sem `use` resolvia para uma classe inexistente deste namespace: o catch nunca
             // pegava nada e a transação ficava aberta segurando lock (lane spreadsheet-pest, erro 1205).
             DB::rollBack();
-            if ($e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
-                throw $e; // planilha fora do alcance segue 404, como antes
+            if ($e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof ValidationException) {
+                throw $e; // fora do alcance segue 404; versão antiga volta com o aviso
             }
 
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
-            $output = [
-                'success' => false,
-                'msg' => __('messages.something_went_wrong'),
-            ];
+            // Como erro, não como `status`: a tela só diz "salva" quando gravou mesmo.
+            throw ValidationException::withMessages(['gravar' => __('messages.something_went_wrong')]);
         }
 
         return redirect()
@@ -559,6 +569,12 @@ class SpreadsheetController extends Controller
         return $filtrado;
     }
 
+    /** Impressão do nome e do conteúdo gravados. `updated_at` não serve: tem precisão de segundo e muda ao mover de pasta. */
+    private function versaoDaPlanilha(Spreadsheet $planilha): string
+    {
+        return hash('sha256', $planilha->getRawOriginal('name')."\0".$planilha->getRawOriginal('sheet_data'));
+    }
+
     /**
      * Props do editor React. DTO explícito: nada de business_id nem created_by cru.
      *
@@ -574,6 +590,11 @@ class SpreadsheetController extends Controller
         if (is_string($dados)) {
             $dados = json_decode($dados, true);
         }
+
+        $gravada = session('spreadsheet_versao');
+        $versao = is_array($gravada) && ($gravada['id'] ?? null) === (int) $spreadsheet->id
+            ? (string) $gravada['versao']
+            : $this->versaoDaPlanilha($spreadsheet);
 
         $voltar = action([self::class, 'index']);
         if (! $minha) {
@@ -591,6 +612,7 @@ class SpreadsheetController extends Controller
                 'nome'  => (string) $spreadsheet->name,
                 'dados' => is_array($dados) ? array_values($dados) : null,
                 'minha' => $minha,
+                'versao' => $versao,
             ],
             'pasta_id'    => null,
             'pode_gravar' => auth()->user()->can('superadmin') || auth()->user()->can('create.spreadsheet'),
