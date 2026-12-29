@@ -12,7 +12,7 @@
 			@else
 				- {{$product->product_variation}} - {{$product->variation}} ({{$product->sub_sku}})
 			@endif
-			<p class="help-block">@lang('report.current_stock'): {{@format_quantity($product->stock)}} {{$product->unit}}</p>
+			<p class="help-block">@lang('report.current_stock'): {{@format_quantity($product->stock)}} {{$product->unit}}@if($product->bloqueado > 0), {{@format_quantity($product->bloqueado)}} em endereço bloqueado @endif</p>
 		</td>
 		<td>{{@format_quantity($product->alert_quantity)}} {{$product->unit}}</td>
 		<td>

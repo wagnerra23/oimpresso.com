@@ -17,6 +17,8 @@ export interface LinhaNecessidade {
   local: string;
   fornecedor: string | null;
   saldo: number;
+  /** Parte do saldo em endereço bloqueado: não pode ser usada, então volta para a conta. */
+  bloqueado?: number;
   comprometido: number;
   minimo: number;
   a_caminho: number;
@@ -44,7 +46,7 @@ const colunasNecessidade: ColumnDef<LinhaNecessidade, unknown>[] = [
   { id: 'local', header: 'Local', cell: ({ row: { original: l } }) => l.local },
   { id: 'necessidade', header: 'Comprar', meta: { mono: true }, cell: ({ row: { original: l } }) => <strong>{num(l.necessidade)}</strong> },
   { id: 'conta', header: 'Reservado + mínimo − saldo − a caminho', meta: { mono: true },
-    cell: ({ row: { original: l } }) => `${num(l.comprometido)} + ${num(l.minimo)} − ${num(l.saldo)} − ${num(l.a_caminho)}` },
+    cell: ({ row: { original: l } }) => `${num(l.comprometido)} + ${num(l.minimo)} − ${num(l.saldo)} − ${num(l.a_caminho)}${l.bloqueado ? ` + ${num(l.bloqueado)} bloqueado` : ''}` },
   { id: 'fornecedor', header: 'Fornecedor', cell: ({ row: { original: l } }) => l.fornecedor ?? '—' },
   { id: 'pedir', header: 'Pedir até', meta: { mono: true },
     cell: ({ row: { original: l } }) => (
