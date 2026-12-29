@@ -42,16 +42,13 @@ final class SeriesDaVenda
     }
 
     /**
-     * O pedido muda a observação de algum item gravado? Só com a regra ligada: é o que a venda travada recusa, porque o
-     * caminho dela não grava os itens e responderia "salvo".
+     * O pedido muda a observação de algum item gravado? É o que a venda travada recusa, porque o caminho dela não grava
+     * os itens e responderia "salvo". Não depende da regra: o texto se perderia do mesmo jeito.
      *
      * @param  array<int|string, mixed>  $produtos  os itens como vieram no pedido
      */
-    public function mudaNoPedido(int $empresa, int $vendaId, array $produtos): bool
+    public function mudaNoPedido(int $vendaId, array $produtos): bool
     {
-        if (! $this->regras->ligada($empresa, 'numero_de_serie')) {
-            return false;
-        }
         $gravados = $this->itens($vendaId);
         foreach ($produtos as $p) {
             $item = is_array($p) ? $gravados->get((int) ($p['transaction_sell_lines_id'] ?? 0)) : null;
@@ -65,6 +62,25 @@ final class SeriesDaVenda
         }
 
         return false;
+    }
+
+    /**
+     * Marca na busca da venda os produtos que já têm peça registrada, para a tela pedir o número também quando o
+     * cadastro não marca "controla série". Uma consulta por busca, e nenhuma com a regra desligada.
+     *
+     * @param  Collection<int, \App\Product>  $linhas  de `ProductUtil::filterProduct`
+     */
+    public function naBusca(int $empresa, Collection $linhas): void
+    {
+        if ($linhas->isEmpty() || ! $this->regras->ligada($empresa, 'numero_de_serie')) {
+            return;
+        }
+        $comPeca = $this->pecas($empresa)->whereIn('variation_id', $linhas->pluck('variation_id')->unique()->values())->distinct()->pluck('variation_id')->flip();
+        foreach ($linhas as $linha) {
+            if ($comPeca->has((int) $linha->getAttribute('variation_id'))) {
+                $linha->setAttribute('pede_serie', 1);
+            }
+        }
     }
 
     /**

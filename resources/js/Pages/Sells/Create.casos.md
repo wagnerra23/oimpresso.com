@@ -1032,6 +1032,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
+- 2026-12-29 · [W+C] A linha pede o número de série também no produto que já tem peça registrada, com a regra ligada (UC-SEDIT-50 em `Edit.casos.md`).
 - 2026-12-29 · [W+C] Revalidado (G-6): só o nome de uma função do pedido a entregar mudou, porque a Venda V3 já tinha outra com o mesmo nome. Nenhum UC muda; last_run 2026-12-28 → 2026-12-29.
 - 2026-12-25 · [W+C] Revalidado (G-6): junção com a loja de roupa; de novo aqui, só a observação da proposta aceita, que entra preenchida na venda. Testes de tela da lista do CI verdes (1.353). last_run 2026-12-24 → 2026-12-25.
 - 2026-12-01 · [W+C] **UC-SPRE-01..06** (US-SELL-080, lacuna 4 do Fisio): a venda abre com cliente e produto do link, validados no business da sessão; a origem (`fisio_pacote:{id}`) fica em `transactions.origem`. O `Create.tsx` muda por isso. Testes `VendaPreenchidaContratoTest.php`, `VendaPreenchidaRegrasTest.php` e `sells-venda-preenchida.test.ts`.
@@ -1090,7 +1091,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## UC-S13 · A busca e a linha da venda falam como a loja `[should]`
 - **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
-- **Aceite:** Dado uma camiseta, que não controla número de série · Quando a vendedora busca e põe na venda · Então vê "10 Un em estoque", e a linha não pede IMEI. O campo de série aparece só no produto que controla série.
+- **Aceite:** Dado uma camiseta, que não controla número de série · Quando a vendedora busca e põe na venda · Então vê "10 Un em estoque", e a linha não pede IMEI. O campo de série aparece só no produto que controla série, ou que já tem peça registrada (UC-SEDIT-50).
 - **Teste:** `JornadaLojaDeRoupaTest` (a busca devolve `enable_sr_no`); `tests/js/loja-de-roupa-demonstracao.test.tsx`.
 - **Regressão que defende:** "est. 10.0000Un" e campo de IMEI em toda peça de roupa.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
@@ -1113,6 +1114,13 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Aceite:** Dado um usuário com o idioma em inglês, como nascia a empresa criada antes de 25/12/2026 · Quando abro a venda nova, pelo menu ou pelo link direto · Então leio "Transferência bancária" e a numeração "Padrão", e o aviso de sucesso vem em português · E o nome gravado não muda · E a empresa nova nasce com "Consumidor final", numeração "Padrão" e recibo em português.
 - **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-S16`.
 - **Regressão que defende:** texto em inglês numa tela que só existe em português; recibo novo com "Invoice", "Product" e "Total Due".
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S17 · Aberta como pedido de venda, a tela grava pedido, e não venda `[V0]` `[must]`
+- **Fonte:** teste das telas de estoque no navegador, 29/12/2026: "Adicionar" na lista de pedidos de venda abria a venda comum e gravava venda.
+- **Aceite:** Dado a tela aberta por "Adicionar" em Pedidos de venda · Quando salvo · Então nasce um pedido, o estoque não baixa, não há pagamento nem conta a receber, e volto para a lista de pedidos · E a tela diz que é pedido e não mostra pagamento · E a venda comum continua igual.
+- **Teste:** `tests/Feature/Sells/PedidoDeVendaPelaTelaTest.php` · `tests/js/sells-subtipo-venda.test.ts`
+- **Regressão que defende:** pedido gravado como venda final, que baixa estoque e cobra o cliente antes da hora.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 > Descontos da loja, vale-presente e liberação da gerente. A conta e as travas são do servidor: UC-VLOJ-200 a 214, 220 a 226, 235 e 236.

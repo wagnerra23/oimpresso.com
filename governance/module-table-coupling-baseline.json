@@ -43,7 +43,8 @@
     "Essentials>Ponto",
     "Superadmin>PaymentGateway",
     "VozDoCliente>Forja",
-    "Whatsapp>KB"
+    "Whatsapp>KB",
+    "KB>Essentials"
   ],
   "allowlist_razoes": {
     "Associacoes>LinhaCuidado": "Acoplamento DELIBERADO da ADR 0464 D4 (lote T1, [W] 2026-12-02), mantido na ADR 0469 (lote T2, sem papel de rede): o AgregadoDaPlataforma, unico leitor entre empresas e so para o superadmin, conta lc_planos ativos (COUNT, nenhuma coluna) nas empresas das associacoes vinculadas; o DemoRedeCommand grava planos ficticios (lc_linhas/lc_planos) so fora de producao. Usar o Model Plano nao cura: o global scope dele le a sessao (a da plataforma), e vira par novo na catraca de import. Para sair daqui: a LinhaCuidado expoe a contagem por contrato (App/Contracts, business_id por parametro).",
@@ -65,6 +66,7 @@
     "Essentials>Ponto": "PR #13429, 2026-12-25: licenca e folha leem admissao e desligamento em ponto_colaborador_config, sempre com business_id por parametro. So leitura. Para sair daqui: somar as duas datas ao contrato App/Contracts/Ponto/PessoasNoPonto.",
     "Superadmin>PaymentGateway": "PR #13429, 2026-12-25: comando so de leitura que lista empresa com assinatura em dobro e diz se a automatica ja foi cobrada (cobrancas, so origem_id). Conferencia da plataforma, entre empresas por definicao. Sai quando a conferencia terminar.",
     "VozDoCliente>Forja": "PR #13429, 2026-12-25: 'Meus chamados' mostra o prazo prometido e se a tarefa ligada ao chamado ficou pronta (mcp_tasks, mcp_task_extras, pelos ids ja ligados aos chamados da propria empresa). So leitura, com a chave do cliente ligada. Para sair daqui: somar os dois campos ao contrato App/Contracts/Tarefas/PedidosDoCliente.",
-    "Whatsapp>KB": "PR #13429, 2026-12-25: ao passar a conversa para uma pessoa, o assistente cita o titulo dos artigos que leu (kb_nodes da propria empresa, por id). So leitura. Para sair daqui: somar o titulo ao contrato App/Contracts/Artigos/ArtigosDaBase."
+    "Whatsapp>KB": "PR #13429, 2026-12-25: ao passar a conversa para uma pessoa, o assistente cita o titulo dos artigos que leu (kb_nodes da propria empresa, por id). So leitura. Para sair daqui: somar o titulo ao contrato App/Contracts/Artigos/ArtigosDaBase.",
+    "KB>Essentials": "kb:organizar lê essentials_kb, só leitura e filtrada por business_id, para trazer os manuais à /kb (US-KB-015). Import do Model abriria o mesmo par no eixo `use`. Sai quando os manuais do Essenciais forem aposentados."
   }
 }

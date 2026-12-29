@@ -16,6 +16,7 @@ vi.mock('@/Pages/Sells/_components/AbasVendas', () => ({ default: () => null }))
 
 import SellsCaixaIndex from '@/Pages/Sells/Caixa/Index';
 import PaymentRow from '@/Pages/Sells/_components/PaymentRow';
+import { pedeSerieDaBusca } from '@/Pages/Sells/_components/precoDaBusca';
 import { emEstoque } from '@/Pages/Sells/_components/emEstoque';
 import { tamanhoECor } from '@/Pages/Vestuario/Etiquetas/_components/variacao';
 
@@ -45,6 +46,11 @@ describe('UC-S13 · a busca da venda fala como a loja', () => {
     expect(emEstoque('10.0000', 'Un')).toBe('10 Un em estoque');
     expect(emEstoque(2.5, 'm')).toBe('2,5 m em estoque');
     expect(emEstoque(undefined)).toBe('0 em estoque');
+  });
+  it('UC-SEDIT-50 · só pede série o produto que controla série ou já tem peça registrada', () => {
+    expect(pedeSerieDaBusca({ enable_sr_no: 0 })).toBe(false);
+    expect(pedeSerieDaBusca({ enable_sr_no: 1 })).toBe(true);
+    expect(pedeSerieDaBusca({ enable_sr_no: 0, pede_serie: 1 })).toBe(true);
   });
 });
 

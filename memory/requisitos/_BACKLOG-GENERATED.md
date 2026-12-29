@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1349 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1350 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -36,8 +36,8 @@
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
+| [`KB`](#kb) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 15 | 0 | 0 | 0 | 15 |
-| [`KB`](#kb) | 14 | 0 | 0 | 0 | 14 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
@@ -1363,6 +1363,27 @@
 - **US-AP-014** — Cupom fiscal SAT (SP) — **P2**
 - **US-AP-015** — E-commerce mini-loja (catálogo digital + pedido online) — **P2**
 
+## KB
+
+
+### todo
+
+- **US-KB-001** — Bridge canon dos ADRs (ONDA 1, ✅ LIVE)
+- **US-KB-002** — Artigo editável (backend pronto · edição na tela `_pendente_`)
+- **US-KB-003** — Pergunta IA RAG sobre grafo (ONDA 4, ✅ LIVE)
+- **US-KB-004** — Trilha de aprendizado Larissa (na tela desde #13263)
+- **US-KB-005** — Troubleshooter Q→Sim/Não→Fix (na tela desde #13263 · checagem de ciclo `_pendente_`)
+- **US-KB-006** — Visualização-grafo (ONDA 5) — 🔴 **FACHADA: front sem backend**
+- **US-KB-007** — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou**
+- **US-KB-008** — A `/kb` alcança todos os documentos da empresa — ✅
+- **US-KB-009** — Auto-documentação do código: nós e arestas a partir do PHP (ADR 0350) — ✅
+- **US-KB-010** — Drift doc↔código: artigo que cita arquivo apagado ou movido — ✅
+- **US-KB-011** — Classificar nós sem categoria — ✅
+- **US-KB-012** — Série histórica da saúde do KB (`kb:health-check --snapshot`) — ✅
+- **US-KB-013** — Grafo de governança em `/ads/admin/graph` — ✅ (tela `draft`)
+- **US-KB-014** — Memória e fonte de meta da Jana servidas pelo KB — ✅
+- **US-KB-015** — Seis categorias e os manuais do Essenciais na `/kb` — ✅
+
 ## PaymentGateway
 
 
@@ -1383,26 +1404,6 @@
 - **US-PG-011** — Boleto híbrido (boleto + QR Pix no mesmo documento)
 - **US-PG-012** — Extrato/saldo bancário unificado + conciliação contábil
 - **US-PG-013** — Split de pagamento (múltiplos recebedores) — feature-wish até sinal de cliente
-
-## KB
-
-
-### todo
-
-- **US-KB-001** — Bridge canon dos ADRs (ONDA 1, ✅ LIVE)
-- **US-KB-002** — Artigo editável (backend pronto · edição na tela `_pendente_`)
-- **US-KB-003** — Pergunta IA RAG sobre grafo (ONDA 4, ✅ LIVE)
-- **US-KB-004** — Trilha de aprendizado Larissa (na tela desde #13263)
-- **US-KB-005** — Troubleshooter Q→Sim/Não→Fix (na tela desde #13263 · checagem de ciclo `_pendente_`)
-- **US-KB-006** — Visualização-grafo (ONDA 5) — 🔴 **FACHADA: front sem backend**
-- **US-KB-007** — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou**
-- **US-KB-008** — `KbController::indexV2` pagina 2000 nós de uma vez — revisar antes de virar dor — ⬜ **não começou**
-- **US-KB-009** — Auto-documentação do código: nós e arestas a partir do PHP (ADR 0350) — ✅
-- **US-KB-010** — Drift doc↔código: artigo que cita arquivo apagado ou movido — ✅
-- **US-KB-011** — Classificar nós sem categoria — ✅
-- **US-KB-012** — Série histórica da saúde do KB (`kb:health-check --snapshot`) — ✅
-- **US-KB-013** — Grafo de governança em `/ads/admin/graph` — ✅ (tela `draft`)
-- **US-KB-014** — Memória e fonte de meta da Jana servidas pelo KB — ✅
 
 ## NFSe
 

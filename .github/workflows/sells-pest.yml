@@ -683,7 +683,7 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage --colors=always \
             --log-junit test-results/pest-sells-junit.xml \
-            tests/Feature/Sells/SellsShowContratoTest.php             tests/Feature/Sells/SellsPrazoEntregaContratoTest.php \
+            tests/Feature/Sells/SellsShowContratoTest.php tests/Feature/Sells/PedidoDeVendaPelaTelaTest.php tests/Feature/Sells/SellsPrazoEntregaContratoTest.php \
             tests/Feature/Sells/PesquisaSatisfacaoEntregaContratoTest.php \
             tests/Feature/Sells/VendaAbertaDiretoContratoTest.php \
             tests/Feature/Sells/SmokeDailyClientesVivosTest.php \

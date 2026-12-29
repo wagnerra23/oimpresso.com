@@ -304,7 +304,7 @@ class DreService
             $rows = $rows->concat($this->acrescimosDasBaixas($businessId, $meses));
         }
 
-        // ───────── 4.75) ICMS-ST cobrado na venda não é receita, na empresa que ligou a regra (ADR 0482 D9) ─────────
+        // ───────── 4.75) ICMS-ST cobrado na venda não é receita; ligado por padrão, a empresa pode desligar (ADR 0482 D9, ADR 0513) ─────────
         if ($semIcmsSt) {
             $rows = $rows->concat($this->icmsStNaReceita($businessId, $meses));
         }

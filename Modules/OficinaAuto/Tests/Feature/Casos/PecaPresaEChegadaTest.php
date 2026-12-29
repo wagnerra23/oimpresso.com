@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Cobre UC-OSH-45 e UC-OSH-46 (ServiceOrders/Show). Empresa 98, vizinha 99 (ADR 0358).
+// Cobre UC-OSH-45, UC-OSH-46 e UC-OSH-55 (ServiceOrders/Show). Empresa 98, vizinha 99 (ADR 0358).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Bus;
@@ -94,6 +94,41 @@ it('UC-OSH-45 · com a função peças desligada, cancelar não mexe no estoque'
     $this->f->ligar('entrega'); // desligou com a peça já separada
     $this->f->acao($outra, 'cancelar_os')->assertOk();
     expect($this->f->saldo())->toBe(8.0)->and(($this->separado)($itens['peca']))->toBe(2.0);
+});
+
+// ---- UC-OSH-55 · OS cobrada não se cancela quando ninguém desfaz a cobrança ----
+
+$cancelarPor = function (string $por, int $os) {
+    return $por === 'etapa'
+        ? $this->f->acao($os, 'cancelar_os')
+        : $this->putJson("/oficina-auto/ordens-servico/{$os}", ['vehicle_id' => $this->f->linha($os)->vehicle_id, 'status' => 'cancelada']);
+};
+
+it('UC-OSH-55 · sem controle, cancelar OS concluída com cobrança é recusado e nada muda', function (array $funcoes, string $por) use ($cancelarPor) {
+    $funcoes === [] ?: $this->f->ligar(...$funcoes);
+    [$os] = $this->f->osOrcada('pronto_retirada');
+    $antes = [$this->f->linha($os)->status, $this->f->etapa($os), $this->f->venda($os)->status, (float) $this->f->venda($os)->final_total, $this->f->saldo()];
+    expect($antes)->toBe(['concluida', 'pronto_retirada', 'final', 480.0, 8.0]);
+
+    $r = $cancelarPor->call($this, $por, $os)->assertStatus(422);
+    expect((string) $r->getContent())->toContain('suporte');
+    expect([$this->f->linha($os)->status, $this->f->etapa($os), $this->f->venda($os)->status, (float) $this->f->venda($os)->final_total, $this->f->saldo()])->toBe($antes);
+})->with(['nenhuma função' => [[]], 'só peças' => [['pecas']], 'peças e venda' => [['pecas', 'venda']]])->with(['etapa', 'edição']);
+
+it('UC-OSH-55 · com controle, cancelar OS concluída desfaz a venda e devolve as peças', function (string $por) use ($cancelarPor) {
+    $this->f->ligar('pecas', 'controle');
+    [$os] = $this->f->osOrcada('pronto_retirada');
+    $venda = $this->f->venda($os)->id;
+    expect($this->f->saldo())->toBe(8.0);
+    expect($cancelarPor->call($this, $por, $os)->status())->toBeIn([200, 302]);
+    expect($this->f->linha($os)->status)->toBe('cancelada')->and($this->f->saldo())->toBe(10.0)
+        ->and(DB::table('transactions')->where('id', $venda)->value('status'))->toBe('cancelled');
+})->with(['etapa', 'edição']);
+
+it('UC-OSH-55 · OS sem cobrança continua cancelando sem nenhuma função ligada', function () {
+    [$os] = $this->f->osOrcada('em_execucao');
+    $this->f->acao($os, 'cancelar_os')->assertOk();
+    expect($this->f->etapa($os))->toBe('cancelado')->and($this->f->venda($os))->toBeNull();
 });
 
 // ---- UC-OSH-46 · a peça que chega fica para a OS ----

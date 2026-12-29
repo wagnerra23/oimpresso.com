@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 25 |
 | Telas com `casos.md` | 25 |
-| UC declarados | 400 |
-| UC com teste que os cita | 398 |
+| UC declarados | 413 |
+| UC com teste que os cita | 411 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -62,7 +62,7 @@ authority: generated
 | `US-FIN-107` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a quinta avaliação reprovou — **P0** |
 | `US-FIN-106` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a avaliação de 24/12/2026 reprovou — **P0** |
 | `US-FIN-105` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Resultado do mês para quem decide, desligado por empresa — * |
-| `US-FIN-110` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — ICMS-ST cobrado na venda não é receita na DRE, desligado por |
+| `US-FIN-110` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — ICMS-ST cobrado na venda não é receita na DRE, em todas as e |
 
 ### Backlog — NÃO é lacuna
 
@@ -303,6 +303,9 @@ authority: generated
 | UC-DRE-09 | Dre/Index | 🧪 aguarda veredito da lane |
 | UC-DRE-10 | Dre/Index | 🧪 aguarda veredito da lane |
 | UC-DRE-11 | Dre/Index | 🧪 aguarda veredito da lane |
+| UC-DRE-12 | Dre/Index | 🧪 aguarda veredito da lane |
+| UC-DRE-13 | Dre/Index | 🧪 aguarda veredito da lane |
+| UC-DRE-14 | Dre/Index | 🧪 aguarda veredito da lane |
 | UC-EMP-15 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-EXPC-01 | Contabilidade | 🧪 aguarda veredito da lane |
 | UC-EXPC-06 | Contabilidade | 🧪 aguarda veredito da lane |
@@ -447,6 +450,16 @@ authority: generated
 | UC-FROT-06 | Rotinas/Index | 🧪 aguarda veredito da lane |
 | UC-FROT-07 | Rotinas/Index | 🧪 aguarda veredito da lane |
 | UC-FROT-08 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-09 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-10 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-11 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-12 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-13 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-14 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-15 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-16 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-17 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-18 | Rotinas/Index | 🧪 aguarda veredito da lane |
 | UC-FSELO-01 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FSELO-02 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FSELO-03 | Unificado/Index | 🧪 aguarda veredito da lane |

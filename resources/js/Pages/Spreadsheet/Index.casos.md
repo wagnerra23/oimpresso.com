@@ -160,3 +160,15 @@ Status: 🧪
 - **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-19`.
 - **Regressão que defende:** o `ShareSpreadsheetRequest` não era usado e pedia campos que ninguém manda.
 - **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-20 · [T0] Consulta sem filtro à mão não acha planilha nem compartilhamento de outro negócio · `must`
+- **Aceite:** Dado uma planilha minha e uma de outro negócio, as duas compartilhadas com meu usuário · Quando consulto `Spreadsheet`/`SpreadsheetShare` com sessão e sem `where('business_id')` · Então só aparece a minha · E o diálogo de docs da tarefa (Essentials) e a rota seguem achando a minha.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-20`.
+- **Regressão que defende:** o Model não tinha global scope de `business_id` (ADR 0093); `SpreadsheetShare` passa a herdar o negócio da planilha, sem migration.
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-21 · Com dois papéis, vejo o compartilhado com cada um · `must`
+- **Aceite:** Dado um usuário com dois papéis e uma planilha compartilhada com cada papel · Quando abro a lista e cada planilha · Então as duas aparecem e abrem · E a planilha compartilhada com um papel do negócio que eu não tenho não aparece e dá 404.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-21`.
+- **Regressão que defende:** `roles()->first()` em `planilhaAcessivel`/`planilhasVisiveis`: só o primeiro papel contava.
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
