@@ -55,6 +55,18 @@ describe('Repair/JobSheet/AddParts', () => {
     expect((screen.getByLabelText('Quantidade da linha 1') as HTMLInputElement).disabled).toBe(true)
   })
 
+  it('UC-JSP-14 · página aberta antes da conclusão: recusada, volta a mostrar o que está gravado', () => {
+    const props = { job_sheet, trava_pecas: null, status_update_data: null, status_dropdown: {} }
+    const { rerender } = render(<JobSheetAddParts {...({ ...props, parts: [peca] } as never)} />)
+    const qtd = () => (screen.getByLabelText('Quantidade da linha 1') as HTMLInputElement).value
+    fireEvent.change(screen.getByLabelText('Quantidade da linha 1'), { target: { value: '4' } })
+    expect(qtd()).toBe('4')
+
+    rerender(<JobSheetAddParts {...({ ...props, parts: [{ ...peca }], trava_pecas: 'Esta OS já gerou a venda.' } as never)} />)
+    expect(qtd()).toBe('3')
+    expect(document.body.textContent).toMatch(/Total estimado das peças\s*R\$\s300,00/)
+  })
+
   it('UC-JSP-14 · clique duplo em Salvar manda uma vez, e a peça salva volta com preço e total', () => {
     render(<JobSheetAddParts {...({ job_sheet, parts: [peca], trava_pecas: null, status_update_data: null, status_dropdown: {} } as never)} />)
     expect(document.body.textContent).toMatch(/Total estimado das peças\s*R\$\s300,00/)

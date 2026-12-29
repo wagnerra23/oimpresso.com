@@ -14,11 +14,11 @@ use Modules\Financeiro\Services\RegrasDreDaEmpresa;
 use Modules\Financeiro\Services\Simulacao\SimuladorRegrasDre;
 
 /**
- * US-FIN-110 · ADR 0482 D9, ligada POR EMPRESA (D-G6): o ICMS-ST cobrado na venda sai da receita bruta da DRE.
+ * US-FIN-110 · ADR 0482 D9: o ICMS-ST cobrado na venda sai da receita bruta da DRE. LIGADA POR PADRÃO em todas (ADR 0513).
  *
  *   --dry-run   (padrão) mostra, por mês, a receita e o resultado antes → depois; não grava nada.
- *   --apply     mostra o mesmo e liga a chave da empresa. Só depois da prévia aprovada (Regra Mestre de valor).
- *   --desligar  desliga a chave: a DRE volta a mostrar o ST como receita.
+ *   --apply     mostra o mesmo e liga de novo a empresa que tinha sido desligada.
+ *   --desligar  desliga a chave só desta empresa: a DRE dela volta a mostrar o ST como receita.
  *
  * Nenhum título, venda ou baixa é alterado em nenhum modo: a única escrita é a chave. A diferença entre as duas DREs é
  * conferida contra a soma do ST lida direto das vendas; se não bater, nada é ligado. Valores saem só no terminal.
@@ -107,6 +107,8 @@ class AplicarRegraD9Command extends Command
         if ($aplicar) {
             RegrasDreDaEmpresa::definir($businessId, 'd9', true);
             $this->line('  chave D9 LIGADA nesta empresa. Vale para todos os meses da DRE, não só os da tabela.');
+        } elseif (RegrasDreDaEmpresa::ativa($businessId, 'd9')) {
+            $this->line('A regra já vale nesta empresa: a DRE dela mostra as colunas "depois". Para desligar só aqui, use --desligar.');
         } else {
             $this->line('Para ligar, depois da prévia aprovada: repita com --apply no lugar de --dry-run.');
         }
