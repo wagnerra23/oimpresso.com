@@ -81,7 +81,7 @@ it('UC-FROT-09 · caso 3 · vendido 5.000,00 de lucro, recebido 1.000,00 a menos
 
 it('UC-DRE-14 · caso 4 · a variação aponta a despesa, e PDF, Excel e CSV trazem o mês da tela', function () {
     [$r, $d] = [rpPlano($this, 'receita', 'Vendas RP', 'receita_bruta'), rpPlano($this, 'despesa', 'Salários RP', 'despesas')];
-    foreach (['2031-03' => [40000, 10000], '2031-04' => [42000, 13000]] as $mes => [$receita, $despesa]) {
+    foreach (['2031-03' => [40000, 10000], '2031-04' => [42000, 13000], '2031-05' => [42000, 10000]] as $mes => [$receita, $despesa]) {
         rpNoMes($this, 'receber', $receita, $r, $mes);
         rpNoMes($this, 'pagar', $despesa, $d, $mes);
     }
@@ -90,13 +90,18 @@ it('UC-DRE-14 · caso 4 · a variação aponta a despesa, e PDF, Excel e CSV tra
     $despesas = $tela['(−) Despesas operacionais'];
     expect([(float) $tela['Receita líquida']['prev'], (float) $tela['Receita líquida']['v'], (float) $tela['Receita líquida']['delta_pct']])->toBe([40000.0, 42000.0, 5.0])
         ->and([(float) $despesas['prev'], (float) $despesas['v']])->toBe([-10000.0, -13000.0])
-        // "30% a mais" de gasto. O sinal na tela é negativo, porque piora o resultado.
-        ->and(abs((float) $despesas['delta_pct']))->toBe(30.0);
+        // "30% a mais" de gasto: +30, no total e na linha da conta.
+        ->and([(float) $despesas['delta_pct'], (float) $tela['Salários RP']['delta_pct']])->toBe([30.0, 30.0]);
+
+    // De 13.000 para 10.000 o gasto cai: 3.000 / 13.000 = 23,08%, com sinal negativo.
+    expect((float) rpTela($this, '2031-05')['(−) Despesas operacionais']['delta_pct'])->toBe(-23.08);
 
     $busca = '?periodo=mes&anchor=2031-04';
     $csv = $this->como()->get('/financeiro/dre/export-csv'.$busca)->assertOk();
-    $linha = collect(explode("\n", $csv->streamedContent()))->map(fn (string $l) => str_getcsv($l, ',', '"', '\\'))->firstWhere(0, 'Receita líquida');
-    expect([$linha[1], $linha[3], (float) $linha[4]])->toBe(['42.000,00', '40.000,00', 5.0]);
+    $linhas = collect(explode("\n", $csv->streamedContent()))->map(fn (string $l) => str_getcsv($l, ',', '"', '\\'));
+    [$linha, $gasto] = [$linhas->firstWhere(0, 'Receita líquida'), $linhas->firstWhere(0, '(−) Despesas operacionais')];
+    expect([$linha[1], $linha[3], (float) $linha[4]])->toBe(['42.000,00', '40.000,00', 5.0])
+        ->and([$gasto[1], $gasto[3], (float) $gasto[4]])->toBe(['-13.000,00', '-10.000,00', 30.0]);
 
     $noPdf = null;
     View::composer('financeiro::pdf.dre', function ($v) use (&$noPdf): void {
@@ -111,8 +116,20 @@ it('UC-DRE-14 · caso 4 · a variação aponta a despesa, e PDF, Excel e CSV tra
     Excel::assertDownloaded('dre_2031-04_20310610_090000.xlsx', function (DreExport $e): bool {
         $l = collect($e->array())->firstWhere(0, '(−) Despesas operacionais');
 
-        return (float) $l[1] === -13000.0 && (float) $l[3] === -10000.0;
+        return (float) $l[1] === -13000.0 && (float) $l[3] === -10000.0 && (float) $l[4] === 30.0;
     });
+    // No PDF, a despesa que subiu sai "+30%" em vermelho.
+    $html = preg_replace('/\s+/', ' ', view('financeiro::pdf.dre', app(DreService::class)->montar($this->biz, 'mes', '2031-04'))->render());
+    expect($html)->toMatch('/Despesas operacionais<\/td>.*?<td class="num neg ">\+30%<\/td>/');
+});
+
+it('UC-DRE-14 · resultado negativo, dedução dentro da receita e mês sem base', function () {
+    $var = fn (float $prev, float $v, array $l = []) => DreService::variacaoPct($l + ['type' => 'subtotal', 'v' => $v, 'prev' => $prev]);
+    expect($var(-1000, -1300))->toBe(-30.0) // prejuízo maior: o resultado caiu
+        ->and($var(-1000, 500))->toBe(150.0)
+        ->and($var(-100, -150, ['type' => 'i']))->toBe(50.0) // ICMS-ST do cliente, dentro da receita bruta
+        ->and($var(-100, 0, ['type' => 'h', 'reduz' => true]))->toBe(-100.0) // a despesa zerou
+        ->and($var(0, -100, ['type' => 'h', 'reduz' => true]))->toBeNull();
 });
 
 it('UC-FROT-10 · caso 6 · a linha de 1.250,00 abre em dois lançamentos, e a soma que não fecha avisa a diferença', function () {

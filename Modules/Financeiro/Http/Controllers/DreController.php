@@ -189,7 +189,7 @@ class DreController extends Controller
                 $v = (float) ($l['v'] ?? 0.0);
                 $prev = (float) ($l['prev'] ?? 0.0);
                 $pct = $baseRL > 0.0 ? round(($v / $baseRL) * 100.0, 1) : 0.0;
-                $delta = $prev != 0.0 ? round((($v - $prev) / abs($prev)) * 100.0, 1) : 0.0;
+                $delta = round(DreService::variacaoPct($l) ?? 0.0, 1);
 
                 fputcsv($out, [
                     $label,
