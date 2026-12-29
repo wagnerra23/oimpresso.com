@@ -81,7 +81,8 @@ final class EnvioDeTextoNoCanal
             $payload = [
                 'Phone' => $toPhone,
                 'Body' => $texto,
-                'Id' => strtoupper(str_replace('-', '', (string) Str::uuid())),
+                // A mensagem da fila já vem com o id reservado: repetir o pedido não vira outra mensagem.
+                'Id' => (string) $message->provider_message_id !== '' ? (string) $message->provider_message_id : strtoupper(str_replace('-', '', (string) Str::uuid())),
             ];
         } else {
             $daemonUrl = rtrim((string) config('whatsapp.baileys.daemon_url'), '/');

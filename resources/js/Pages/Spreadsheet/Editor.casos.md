@@ -22,6 +22,8 @@ last_run: "2026-12-29"
 
 <!-- REVALIDAÇÃO 2026-12-29 (G-6, ajuste visual): a tela ganhou margem e o nome da planilha voltou para a mesma linha dos botões. Reli os casos e nenhum muda: nada de dado, permissão ou rota mudou. -->
 
+<!-- REVALIDAÇÃO 2026-12-29 (G-6, conflito): gravar passou a mandar a versão aberta e a mostrar a recusa (UC-PLED-23 e 24, novos). Reli os demais casos e nenhum muda. -->
+
 # Casos de Uso & Aceite — Planilhas (editor)
 
 > Derivados da [SPEC](../../../../memory/requisitos/Spreadsheet/SPEC.md) US-SHEET-002, do comportamento
@@ -230,6 +232,56 @@ oferece importar.
 
 Status: 🧪
 
+## UC-PLED-23 · Quem abriu a versão antiga não grava por cima de quem gravou antes · `must`
+
+**Dado** a mesma planilha aberta por mim e por um colega **Quando** ele grava e depois eu gravo **Então** a
+minha gravação é recusada com aviso, a dele fica, e as minhas alterações continuam na tela, com um link
+para abrir a versão atual **E** tentar de novo é recusado de novo **E** gravar várias vezes seguidas, clicar
+duas vezes ou mover a planilha de pasta não vira conflito. Fonte: decisão [W] 2026-12-29.
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php` e
+`tests/js/spreadsheet-editor-conflito.test.tsx` — `UC-PLED-23`.
+
+Status: 🧪
+
+## UC-PLED-24 · Falha ao gravar não aparece como "salva" · `must`
+
+**Dado** uma falha do servidor na gravação **Quando** gravo **Então** volta um erro, o conteúdo do banco não
+muda e a tela segue em "alterações não salvas".
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php` — `UC-PLED-24`.
+
+Status: 🧪
+
 ## [BACKLOG] só no navegador
 
 - [BACKLOG] Salvar grava `sheet_data` no mesmo formato da Blade (string do `getAllSheets()`).
+
+## Rastreabilidade
+
+Casos do [SDD](../../../../memory/requisitos/Spreadsheet/SDD-spreadsheet-v1.0.md) §6 e histórias da SPEC que cada UC prova.
+
+| UC | CU | US |
+|---|---|---|
+| UC-PLED-01 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-02 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-03 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-04 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-05 | CU-PLAN-02 | US-SHEET-001 |
+| UC-PLED-06 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-07 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-08 | CU-PLAN-02 | US-SHEET-001 |
+| UC-PLED-09 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-10 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-11 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-12 | CU-PLAN-02 | US-SHEET-001 |
+| UC-PLED-13 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-14 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-15 | CU-PLAN-06 | US-SHEET-009 |
+| UC-PLED-16 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-17 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-18 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-19 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-20 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-21 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-22 | CU-PLAN-08 | US-SHEET-008 |
+| UC-PLED-23 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-24 | CU-PLAN-03 | US-SHEET-002 |

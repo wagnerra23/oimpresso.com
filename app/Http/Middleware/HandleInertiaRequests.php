@@ -211,6 +211,12 @@ class HandleInertiaRequests extends Middleware
                 // não mostra os atalhos de ERP (IA, Tarefas, Atendimento) e as telas sabem que estão nele.
                 'espaco' => fn () => $user ? (app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user)['chave'] ?? null) : null,
 
+                // Links do menu da conta: a documentação interna e os casos por tela têm cada um a sua permissão.
+                'documentacao' => fn () => $user instanceof \App\User ? [
+                    'interna' => \App\Http\Controllers\DocumentacaoController::podeVer($user),
+                    'casos' => \App\Http\Controllers\CasosPorTelaController::pode($user, \App\Http\Controllers\CasosPorTelaController::PERMISSAO_VER),
+                ] : null,
+
                 // Moldura da tela: `lado` = a mesma tela sem o menu, para o painel ao lado da conversa
                 // da Jana (`?lado=1`, atrás de chave, RUNBOOK-tela-unica §8 etapa 1). Barato: lê o
                 // pedido e a chave, sem consulta ao banco. Preguiçosa e lendo a empresa da sessão na

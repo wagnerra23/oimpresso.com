@@ -495,3 +495,36 @@ it('UC-CRMLD-26 · a ficha e a edição do lead falam português: "Lead", não "
     $this->actingAs($user)->get(LEAD_ROTA.'/'.$lead.'/edit')->assertOk()
         ->assertInertia(fn (AssertableInertia $p) => $p->component('Cliente/Edit', false)->where('types.lead', 'Lead'));
 });
+
+it('UC-CRMLD-27 · a lista nova exclui meu lead para a lixeira, barra sem permissão e não alcança outro negócio [T0]', function () {
+    $user = leadUsuario('lead_todos_test', ['crm.access_all_leads']);
+    $vizinho = leadUsuario('lead_vizinho_test', ['crm.access_all_leads'], LEAD_OUTRO);
+    $semPerm = leadUsuario('lead_sem_test', []);
+    $meu = leadContato(LEAD_BIZ, 'Lead a excluir', $user);
+    $deFora = leadContato(LEAD_OUTRO, 'Lead de fora', $vizinho);
+
+    // a tela nova só oferece "Excluir" quando o servidor manda `podeExcluir` — quem vê a lista pode.
+    $this->actingAs($user)->get(LEAD_ROTA)->assertOk()
+        ->assertInertia(fn (AssertableInertia $p) => $p->component('Crm/Leads/Index', false)->where('podeExcluir', true));
+
+    // exclui o próprio lead pela rota Inertia (X-Inertia): responde com redirect, não com JSON.
+    $this->actingAs($user)->delete(LEAD_ROTA.'/'.$meu, [], leadInertia())->assertRedirect();
+    // e vai para a lixeira — soft delete, não sai do banco (UC-CRMLD-13 já cobre o JSON clássico).
+    expect(DB::table('contacts')->where('id', $meu)->whereNull('deleted_at')->count())->toBe(0);
+    expect(DB::table('contacts')->where('id', $meu)->whereNotNull('deleted_at')->count())->toBe(1);
+    // o soft delete NÃO cascateia: a atribuição do lead (crm_lead_users) continua lá.
+    expect(DB::table('crm_lead_users')->where('contact_id', $meu)->count())->toBe(1);
+
+    // sem permissão de leads: a própria rota recusa (403), não só o botão some.
+    $this->actingAs($semPerm)->delete(LEAD_ROTA.'/'.$deFora, [], leadInertia())->assertForbidden();
+
+    // lead de outro negócio: não é alcançado. No Inertia volta como erro de validação (o que o
+    // onError escuta → toast), não como 404 (que abriria a tela de erro); nada é excluído.
+    $this->actingAs($user)->delete(LEAD_ROTA.'/'.$deFora, [], leadInertia())
+        ->assertRedirect()->assertSessionHasErrors('msg');
+    expect(DB::table('contacts')->where('id', $deFora)->whereNull('deleted_at')->count())->toBe(1);
+
+    // o mesmo caminho atende o lead que um colega já excluiu (concorrência): volta com erro, não 404.
+    $this->actingAs($user)->delete(LEAD_ROTA.'/'.$meu, [], leadInertia())
+        ->assertRedirect()->assertSessionHasErrors('msg');
+});

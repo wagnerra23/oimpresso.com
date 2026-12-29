@@ -14,6 +14,8 @@ import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Eye, Printer, Trash2, Tag, Wallet } from 'lucide-react';
 
+import { Button } from '@/Components/ui/button';
+
 export interface AcaoVisibility {
   canEdit: boolean;
   canDelete: boolean;
@@ -187,26 +189,28 @@ export default function AcoesDropdown({
 
   return (
     <div className="relative inline-block" ref={ref}>
-      <button
+      {/* Botão neutro do DS, como o protótipo desenha a ação da linha: a cor vem do tema claro ou escuro. */}
+      <Button
         type="button"
+        variant="outline"
+        size="xs"
         onClick={(e) => {
           e.stopPropagation();
           setOpen((v) => !v);
         }}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="inline-flex items-center gap-1 rounded-md bg-primary-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
       >
         Ações
         <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
         </svg>
-      </button>
+      </Button>
 
       {open && (
         <div
           role="menu"
-          className="absolute left-0 z-50 mt-1 w-56 rounded-md border border-stone-200 bg-white py-1 text-sm shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none"
+          className="absolute left-0 z-50 mt-1 w-56 rounded-md border border-stone-200 bg-white py-1 text-sm shadow-lg ring-1 ring-black/5 focus:outline-none"
         >
           {visibleActions.map((action, i) => (
             <div key={action.id}>

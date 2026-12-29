@@ -28,13 +28,8 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 ## Decidido pelo [W]
 
 - **2026-12-29 — quem recebe a planilha também edita.** Vale para quem tem `create.spreadsheet`; sem ela, só vê. É o que o código já faz (UC-PLED-03).
-
-## Decisões abertas do [W]
-
-| # | Pergunta | O que vale hoje |
-|---|---|---|
-| 1 | O que acontece quando duas pessoas gravam a mesma planilha? | Não há controle de conflito: vale a última gravação, sem aviso. |
-| 2 | O link público (US-SHEET-003) será feito ou sai do plano? | Não existe. A US-SHEET-005 depende dele. |
+- **2026-12-29 — duas pessoas na mesma planilha.** Quem abriu uma versão antiga não grava por cima: o editor avisa e mantém as alterações na tela (UC-PLED-23).
+- **2026-12-29 — link público e planilha embutida saem do plano.** US-SHEET-003 e US-SHEET-005 canceladas; nunca existiram no código.
 
 ## User Stories
 
@@ -59,9 +54,12 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 **Aceite:** a lista mostra as minhas e as recebidas, nunca as de outro negócio (UC-PLAN-02 e 03); planilha de colega sem compartilhamento dá 404 (UC-PLED-01 a 03); grava pelo botão "Salvar", sem gravação automática, e o conteúdo volta igual ao abrir (UC-PLED-13).
 
 ### US-SHEET-003 — Link público de leitura
-**Implementado em:** _pendente_ — não há token, validade nem rota pública. Espera a decisão 2 do [W].
+
+> status: cancelled
+
+**Implementado em:** _pendente_ — cancelada pelo [W] em 2026-12-29; não há token, validade nem rota pública.
 **Como** dono da planilha, **quero** gerar um link com validade opcional, **pra** mostrar a planilha a alguém sem login.
-- O compartilhamento que existe é interno ao negócio e está na US-SHEET-006. Os casos escritos antes de 2026-12-29 citam a US-SHEET-003 para ele.
+- O compartilhamento que existe é interno ao negócio e está na US-SHEET-006.
 
 ### US-SHEET-004 — Ver e tirar compartilhamentos
 
@@ -74,7 +72,10 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 **Aceite:** o diálogo abre com os destinatários atuais marcados (UC-PLAN-09); desmarcar e salvar remove o acesso e fica no histórico (UC-PLAN-23).
 
 ### US-SHEET-005 — Planilha embutida em outro site
-**Implementado em:** _pendente_ — sem rota. Depende da US-SHEET-003 e da decisão 2 do [W].
+
+> status: cancelled
+
+**Implementado em:** _pendente_ — cancelada pelo [W] em 2026-12-29, junto com a US-SHEET-003, da qual dependia; sem rota.
 **Como** usuário avançado, **quero** mostrar a planilha num site externo, **pra** exibir os dados sem desenvolvimento próprio.
 
 ### US-SHEET-006 — Compartilhar dentro do negócio
@@ -144,7 +145,7 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 - ❌ `withoutGlobalScopes()` em listagem: vaza planilha entre negócios.
 - ❌ `->update()` ou `->delete()` em massa: não deixa registro no histórico.
 - ❌ Guardar `sheet_data` no `activity_log`.
-- ❌ Se o link público for feito: token previsível, ou embutir sem CSP própria.
+- ❌ Rota pública ou planilha embutida em outro site: fora do plano (decisão do [W] em 2026-12-29).
 
 ## Testes
 

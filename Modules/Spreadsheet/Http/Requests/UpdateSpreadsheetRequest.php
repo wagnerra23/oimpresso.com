@@ -37,6 +37,8 @@ class UpdateSpreadsheetRequest extends FormRequest
             // sheet_data: JSON serializado completo. Limite 1MiB (mesmo do Store) — antes não havia limite.
             // Aceitamos array ou string já encoded — Controller encoda.
             'sheet_data' => ['nullable', StoreSpreadsheetRequest::regraTamanhoSheetData()],
+            // Versão que a pessoa abriu; o Controller recusa se a do banco já for outra.
+            'versao' => ['nullable', 'string', 'size:64'],
         ];
     }
 

@@ -102,6 +102,14 @@ Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
 Saldo 10, 4 bloqueadas, 5 reservadas, 3 a caminho e mínimo 8: a proposta e o rascunho pedem 4, e o texto mostra cada parcela. Item que o pedido em aberto já cobre não entra. A medição só conta o que chegou: pedido em aberto não dá o item como reposto. Reserva de outra empresa não entra.
 Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
 
+## UC-MOTOR-542 · A mensagem na fila aparece como na fila, e só vira enviada quando o WhatsApp aceita
+Mensagem aprovada e aceita para envio mostra "Na fila do WhatsApp". Quando o canal aceita, passa a "Esperando o cliente". Desfecho de outra empresa ou de outra mensagem não muda o cartão.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-543 · A mensagem que falhou depois da fila volta para a tarefa com o motivo
+O cartão diz "Não saiu" com o motivo em palavras, e a mensagem deixa de contar no limite de uma por cliente. Desfecho repetido não reescreve o primeiro.
+Status: 🧪 (`MotorEnvioTest.php`)
+
 ## UC-MOTOR-24 · Estoque de outra empresa não entra
 Saldo de produto de outra empresa, ou saldo num local de outra empresa, não aparece na proposta de reposição.
 Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)

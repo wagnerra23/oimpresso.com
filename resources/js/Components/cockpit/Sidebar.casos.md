@@ -4,7 +4,7 @@ irmaos: Sidebar.charter.md (lei) · ../../Layouts/AppShellV2.casos.md (largura/a
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a sidebar aparece em TODA tela — regressão aqui atinge o ERP inteiro de uma vez.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-29"
 revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/87; Pest no CI"
 ---
 
@@ -272,3 +272,10 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/
 - **Origem:** produção, 2026-12-23: o item aponta para o Pátio e se apagava nas outras abas.
 - **Teste:** `tests/Feature/Sidebar/OficinaMenuAtivoTest.php` (lane sqlite) e
   `tests/js/sidebar-item-ativo.test.tsx` (lane `cockpit-sidebar-jsdom-gate`).
+
+### UC-SB-28 · A documentação só aparece para quem pode abrir 🧪
+- **Aceite:** Dado o menu da conta · Então "Documentação" aparece só para quem tem o nível Interno, e
+  "Casos de uso por tela" só para quem tem a permissão dela, que é outra. Sem resposta do servidor
+  (`shell.documentacao`), nenhum dos dois aparece.
+- **Muda:** até 2026-12-29 os dois links apareciam para todo login de toda empresa.
+- **Teste:** `tests/js/sidebar-configuracoes-sistema.test.tsx` (lane `cockpit-sidebar-jsdom-gate`).
