@@ -27,10 +27,16 @@ final class GanchosDaOs
 
     public function antesDeSalvar(ServiceOrder $os): void
     {
-        if (! $os->isDirty(['current_stage_id', 'status']) || $this->recursos->ligados((int) $os->business_id) === []) {
+        if (! $os->isDirty(['current_stage_id', 'status'])) {
             return;
         }
         $etapa = $os->isDirty('current_stage_id') ? $this->chaveDaEtapa($os->current_stage_id) : null;
+        if (in_array($etapa, self::CANCELADO, true) || ($os->isDirty('status') && $os->status === 'cancelada')) {
+            $this->conferirCobranca($os);
+        }
+        if ($this->recursos->ligados((int) $os->business_id) === []) {
+            return;
+        }
         $deEtapa = $os->isDirty('current_stage_id') ? $this->chaveDaEtapa($os->getOriginal('current_stage_id')) : null;
         $situacao = $os->isDirty('status') ? (string) $os->status : null;
         if ((in_array($situacao, ['concluida', 'cancelada'], true) || in_array($etapa, self::CANCELADO, true)) && $this->ligado($os, 'equipe')) {
@@ -63,6 +69,22 @@ final class GanchosDaOs
         }
         if ($situacao === 'entregue' && $this->ligado($os, 'entrega')) {
             app(EntregaDaOs::class)->conferir($os);
+        }
+    }
+
+    /**
+     * UC-OSH-55: sem `controle` ninguém desfaz a venda nem devolve a peça usada, então a OS cobrada não se cancela.
+     * Vale para toda empresa. Com `controle`, o cancelamento desfaz os dois e segue.
+     */
+    private function conferirCobranca(ServiceOrder $os): void
+    {
+        if (! $os->exists || $this->ligado($os, 'controle')) {
+            return;
+        }
+        foreach (DesfazerCobrancaDaOs::vendasDaOs($os) as $venda) {
+            if ((float) $venda->final_total > 0 || $venda->sell_lines()->exists()) {
+                throw new RegraDaOficina('Esta OS já foi concluída e tem cobrança, por isso não pode ser cancelada: a venda ficaria a receber e as peças não voltariam ao estoque. Para cancelar OS já cobrada, peça ao suporte para ligar o controle da OS.');
+            }
         }
     }
 

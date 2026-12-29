@@ -38,8 +38,6 @@
                           "Modules/Jana/Entities/UiJudgeRun.php",
                           "Modules/Manufacturing/Entities/MfgRecipe.php",
                           "Modules/Manufacturing/Entities/MfgRecipeIngredient.php",
-                          "Modules/Spreadsheet/Entities/Spreadsheet.php",
-                          "Modules/Spreadsheet/Entities/SpreadsheetShare.php",
                           "Modules/Superadmin/Entities/Package.php",
                           "Modules/Superadmin/Entities/Subscription.php",
                           "Modules/Superadmin/Entities/SuperadminCommunicatorLog.php",

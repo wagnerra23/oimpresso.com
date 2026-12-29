@@ -366,6 +366,7 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Cadência:** rodar ao fim de toda mexida na tela. UC que vira ❌ = regressão → lição + conserto antes de seguir.
 
 ## Trilha do tempo
+- 2026-12-29 · [W+CC] UC-OSH-55: OS concluída com cobrança não cancela sem `controle`. Decisão do [W] ("Impedir"); UC-OSH-45 ajustado.
 - 2026-12-28 · [CC] UC-OSH-52 a UC-OSH-54: casco com o fornecedor, por empresa (US-OFICINA-052). Pest escrito, ainda sem run.
 - 2026-12-28 · [CC] UC-OSH-47 a UC-OSH-51: OS cancelada não prende a peça de novo, a separação usa os dois locais, a compra recebida em outra unidade separa, a tela diz quanto foi separado, e peça cobrada por etapa não sai duas vezes. Vitest verde; Pest escrito, ainda sem run.
 - 2026-12-28 · [CC] UC-OSH-45 e UC-OSH-46: cancelar ou excluir solta a peça sem depender de `controle`, e a peça que chega já fica separada. Pest escrito, ainda sem run.
@@ -412,8 +413,14 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Status: 🧪**
 
 ## UC-OSH-45 · Cancelar ou excluir a OS solta a peça separada `[V0]`
-- **Aceite:** Dado a função `pecas` ligada, com ou sem `controle`, e a peça separada · Quando a OS é cancelada (pela etapa ou pela edição) ou excluída · Então a peça volta ao saldo do local de onde saiu, uma vez só · E sem `controle` a cobrança, a situação e o carro ficam como antes · E excluir OS já concluída não devolve a peça usada · E com `pecas` desligada nada muda.
+- **Aceite:** Dado a função `pecas` ligada, com ou sem `controle`, e a peça separada · Quando a OS é cancelada (pela etapa ou pela edição) ou excluída · Então a peça volta ao saldo do local de onde saiu, uma vez só · E sem `controle` a situação e o carro ficam como antes, e a OS que já tem cobrança não cancela (UC-OSH-55) · E excluir OS já concluída não devolve a peça usada · E com `pecas` desligada nada muda.
 - **Regressão que defende:** só a função `controle` soltava a peça; sem ela, a peça ficava presa numa OS que não existia mais.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/PecaPresaEChegadaTest.php`
+- **Status: 🧪**
+
+## UC-OSH-55 · OS concluída com cobrança não se cancela pela metade `[V0]`
+- **Aceite:** Dado uma OS concluída, com venda de 480,00 a receber e 2 peças baixadas, numa empresa sem `controle` · Quando alguém cancela pela etapa ou pela edição · Então é recusado com o motivo, e situação, etapa, venda e saldo ficam iguais · E com `controle` o cancelamento segue, cancela a venda e devolve as 2 peças · E OS sem cobrança continua cancelando.
+- **Regressão que defende:** a OS ficava cancelada com a venda a receber e as peças fora do estoque.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/PecaPresaEChegadaTest.php`
 - **Status: 🧪**
 
