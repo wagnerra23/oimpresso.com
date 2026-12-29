@@ -134,7 +134,7 @@ last_run: "2026-12-29"
 - **Status: ⬜** _escrito em 2026-12-29_
 
 ## UC-JSP-14 · OS concluída ou com venda valendo não muda as peças `[V0]`
-- **Aceite:** Dado uma OS concluída com 3 peças de 20,00 e serviço de 150,00 (venda 210,00, saldo 10 → 7) · Quando mudo ou tiro peças · Então é recusado com o motivo, e peças, venda e saldo ficam iguais · E salvar sem mudar nada passa · E reabrindo a OS a venda é cancelada, o saldo volta a 10, e concluir com 5 peças gera 250,00 e saldo 5 · E a tela mostra o motivo, trava os campos e manda uma vez só no clique duplo. · E com a venda cancelada e a OS ainda concluída, mudar também é recusado, até reabrir.
+- **Aceite:** Dado uma OS concluída com 3 peças de 20,00 e serviço de 150,00 (venda 210,00, saldo 10 → 7) · Quando mudo ou tiro peças · Então é recusado com o motivo, e peças, venda e saldo ficam iguais · E salvar sem mudar nada passa · E reabrindo a OS a venda é cancelada, o saldo volta a 10, e concluir com 5 peças gera 250,00 e saldo 5 · E a tela mostra o motivo, trava os campos e manda uma vez só no clique duplo. · E com a venda cancelada e a OS ainda concluída, mudar também é recusado, até reabrir. · E a página aberta antes da conclusão, ao ser recusada, volta a mostrar as peças gravadas. · E pedido de conclusão já atendido que sobrou na sessão não libera o salvar; pedido para outra situação continua valendo.
 - **Regressão que defende:** a OS passava a mostrar 5 peças com a venda e o estoque de 3.
 - **Teste:** `Modules/Repair/Tests/Feature/RepairErrosPecasStatusContratoTest.php` · `tests/js/repair-jobsheet-addparts-linha-vazia.test.tsx`
 - **Status: ⬜** _escrito em 2026-12-29_
