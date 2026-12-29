@@ -119,10 +119,27 @@ class SqlDriver implements CalculaMeta
      */
     public static function filtraPelaEmpresa(string $query): bool
     {
-        // Texto entre aspas e comentário não são condição: `'business_id = :business_id'` não filtra nada.
-        $sql = (string) preg_replace(["/'(?:[^'\\\\]|\\\\.|'')*'/s", '/"(?:[^"\\\\]|\\\\.|"")*"/s', '/\/\*.*?\*\//s', '/(--|#)[^\n]*/'], ["''", "''", ' ', ' '], $query);
-        if (str_contains($sql, ';') || preg_match('/\b(OR|XOR|UNION|INTERSECT|EXCEPT|INFORMATION_SCHEMA)\b|\|\||\bNOT\s*\(/i', $sql) === 1) {
+        // Texto entre aspas e comentário não são condição: `'business_id = :business_id'` não filtra nada. Numa passada só,
+        // da esquerda para a direita como o banco lê, para uma aspa dentro de comentário não esconder o que vem depois.
+        // `--` só é comentário seguido de espaço, e `/*!` o banco executa: os dois ficam no texto e reprovam.
+        $sql = (string) preg_replace_callback(
+            '~\'(?:[^\'\\\\]|\\\\.|\'\')*\'|"(?:[^"\\\\]|\\\\.|"")*"|/\*(?!M?!).*?\*/|(?:--(?=\s|$)|#)[^\n]*~s',
+            static fn (array $m): string => $m[0][0] === "'" || $m[0][0] === '"' ? "''" : ' ',
+            $query,
+        );
+        if (preg_match('~;|/\*|\b(OR|XOR|UNION|INTERSECT|EXCEPT|INFORMATION_SCHEMA)\b|\|\||\bNOT\s*\(~i', $sql) === 1) {
             return false;
+        }
+        // Sem FROM não há tabela: é um número fixo, que não é de empresa nenhuma.
+        if (preg_match('/\b(FROM|JOIN|TABLE|LOAD_FILE)\b/i', $sql) !== 1) {
+            return true;
+        }
+        // `WITH base AS (…filtrado…) SELECT … FROM base`: o último SELECT lê só o que o WITH já filtrou. Só ele, porque dentro
+        // do próprio WITH o mesmo nome ainda é a tabela de verdade.
+        if (preg_match('/^\s*WITH\s/i', $sql) === 1 && preg_match_all('/\bWITH\b/i', $sql) === 1
+            && preg_match('/^(.*)\bSELECT\b(?:(?!\bSELECT\b).)*?\bFROM\s+(\w+)\s*(?:$|\b(?:WHERE|GROUP|ORDER|LIMIT)\b(?!.*\b(?:JOIN|FROM)\b).*$)/is', $sql, $m) === 1
+            && preg_match('/(?:\bWITH\s+|\)\s*,\s*)'.$m[2].'\s+AS\s*\(/i', $m[1]) === 1) {
+            $sql = $m[1];
         }
         // De cada WHERE, só as condições soltas dele: o que está entre parênteses pode virar outra coisa (`(… ) = 0`).
         $filtrados = 0;

@@ -282,7 +282,7 @@ it('UC-IALIM-12 · a conversa guarda a vaga enquanto responde, conta uma respost
 
         return 'resposta';
     });
-    $ia->shouldReceive('ultimoUsoTokens')->andReturn(null);
+    $ia->shouldReceive('ultimoUsoTokens')->andReturn(['tokens_in' => 1, 'tokens_out' => 1]);
     app()->instance(AiAdapter::class, $ia);
 
     app(ChatTurnoService::class)->responder($c, 'Quanto vendi?');
