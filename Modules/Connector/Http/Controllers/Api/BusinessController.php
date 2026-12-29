@@ -97,6 +97,27 @@ class BusinessController extends Controller
     }
 
     /**
+     * Data que o desktop manda: dia/mês/ano, com ou sem hora. `Carbon::parse` lê mês/dia: falhava com
+     * dia maior que 12 e trocava dia por mês nos outros. Vazia ou ilegível vira hoje, para não travar o cadastro.
+     */
+    private function dataDoDesktop(mixed $data): string
+    {
+        $data = is_string($data) ? trim($data) : '';
+
+        if (preg_match('#^(\d{1,2})/(\d{1,2})/(\d{4})(\s|$)#', $data, $p)) {
+            return checkdate((int) $p[2], (int) $p[1], (int) $p[3])
+                ? sprintf('%04d-%02d-%02d', $p[3], $p[2], $p[1])
+                : now()->toDateString();
+        }
+
+        try {
+            return $data === '' ? now()->toDateString() : Carbon::parse($data)->toDateString();
+        } catch (\Exception) {
+            return now()->toDateString();
+        }
+    }
+
+    /**
      * Cria ou atualiza o cliente (Business).
      */
     public function saveBusiness(Request $request)
@@ -162,25 +183,20 @@ class BusinessController extends Controller
         
                     //Aqui tem que criar uma package_id            
                     $dadosEmpresa['package_id'] = $novoPacote->id;
-                    echo "Pacote criado com sucesso! ID: " . $novoPacote->id;
                 } catch (\Exception $e) {
-                    echo "Erro ao criar o pacote: " . $e->getMessage();
+                    // Nada de echo: o texto sairia grudado antes do "S;"/"N;" que o Delphi lê.
+                    \Log::error('Erro ao criar o pacote do cliente: ' . $e->getMessage());
                 }
 
                 // Dados básicos do negócio
                 $business_details = [
                     'name' => $dadosEmpresa['RAZAOSOCIAL'],
-                    'start_date' => $dadosEmpresa['DT_CADASTRO'] ?? date('Y-m-d'),
+                    'start_date' => $this->dataDoDesktop($dadosEmpresa['DT_CADASTRO'] ?? null),
                     'currency_id' => $dadosEmpresa['currency_id'] ?? 1,
                     'time_zone' => $dadosEmpresa['TIME_ZONE'] ?? 'America/Sao_Paulo',
                     'fy_start_month' => 1,
                     'owner_id' => $user->id,
                 ];
-
-                // Formatar a data de início
-                if (!empty($business_details['start_date'])) {
-                    $business_details['start_date'] = Carbon::parse($business_details['start_date'])->toDateString();
-                }
 
                 // Módulos padrão habilitados
                 $business_details['enabled_modules'] = ['purchases', 'add_sale', 'pos_sale', 'stock_transfers', 'stock_adjustment', 'expenses', 'officeimpresso'];
@@ -189,7 +205,6 @@ class BusinessController extends Controller
                 $business_details['cnpj'] = $dadosEmpresa['CNPJCPF'];
                 $business_details['razao_social'] = $dadosEmpresa['RAZAOSOCIAL'];
                 $business_details['ie'] = $dadosEmpresa['INSCIDENT'] ?? 'ISENTO';
-                $business_details['start_date'] = $dadosEmpresa['DT_CADASTRO'] ?? date('Y-m-d');
 
                 // Campos obrigatórios adicionais
                 $business_details['currency_id'] = $dadosEmpresa['currency_id'] ?? 18; // Moeda padrão ID 18, caso não fornecido

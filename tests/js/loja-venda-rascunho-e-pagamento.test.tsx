@@ -121,7 +121,7 @@ describe('UC-VLOJ-804 · pagamento pelo atalho acompanha o total', () => {
   });
 });
 
-describe('UC-VLOJ-813 · venda com internet numa tela que ficou para trás', () => {
+describe('UC-VLOJ-821 · venda com internet numa tela que ficou para trás', () => {
   const ping = (mais: Record<string, unknown>) => vi.stubGlobal('fetch', vi.fn((u: string) => Promise.resolve({ ok: true, status: 200, redirected: false, text: () => Promise.resolve(''),
     json: () => Promise.resolve(u.startsWith('/loja/venda-sem-internet') ? { token: 't', empresa: 98, pessoa: 7, ...mais } : []) })));
   const vender = async (rascunho: Record<string, unknown>, mais: Partial<SellsCreatePageProps>) => {

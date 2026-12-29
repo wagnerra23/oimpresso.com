@@ -145,12 +145,13 @@ it('UC-VLOJ-241 · quitado só por abatimento não tem dinheiro para desfazer', 
     expect((float) $this->loja->titulo($venda)->valor_aberto)->toBe(0.0);
 });
 
-it('UC-VLOJ-617 · sem a chave, a Visão Unificada não desfaz recebimento, e o botão de receber propõe o que sempre propôs', function () {
+it('UC-VLOJ-617 · sem a chave, a Visão Unificada não desfaz recebimento, e o botão de receber propõe a parcela do mesmo jeito', function () {
     app(RegrasDaLoja::class)->definir($this->loja->biz, 'crediario', null);
     $venda = $this->loja->vender($this->cliente, 100);
     $this->loja->parcelar($venda, [[5, 40.0], [35, 60.0]]);
     $receber = fn () => app(\App\Services\Sells\RecebimentoDaVenda::class)->recebivel($this->loja->biz, $venda);
-    expect($receber())->not->toHaveKey('valor_a_cobrar');
+    // UC-SH-30: o botão recebe só a 1ª parcela, então o campo propõe os 40,00 dela, e não os 100,00, também sem a chave.
+    expect($receber()['valor_a_cobrar'])->toBe(40.0)->and($receber()['valor_aberto'])->toBe(100.0);
 
     $this->loja->receberNoFinanceiro($venda, 40);
     $id = $this->loja->titulo($venda)->id;

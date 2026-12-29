@@ -262,6 +262,30 @@ it('UC-SEGU-26 com a regra ligada, abrir um cadastro fica registrado uma vez, s�
         ->and(\App\Services\Acesso\LeituraSensivel::de(98)[0]['nome'])->toBe($c->name)->and(\App\Services\Acesso\LeituraSensivel::de(99))->toBe([]);
 });
 
+it('UC-SEGU-40 [T0] o suporte na conta da pessoa sai como suporte, e não some atrás da leitura dela', function () {
+    $c = \App\Contact::create(['business_id' => 98, 'type' => 'customer', 'name' => 'Cliente '.uniqid(), 'mobile' => '000', 'created_by' => $this->admin->id]);
+    app(RegrasDaEmpresa::class)->salvar(98, ['auditar_leitura' => true]);
+    $dono = trim($this->admin->first_name.' '.$this->admin->last_name);
+    $suporte = User::where('business_id', '!=', 98)->firstOrFail();
+    $quem = fn (): array => array_column(array_filter(\App\Services\Acesso\LeituraSensivel::de(98), fn (array $l): bool => $l['nome'] === $c->name), 'quem');
+
+    govEntrar($this, $this->admin);
+    $this->get('/contacts/'.$c->id)->assertOk();
+    expect($quem())->toBe([$dono]);
+
+    // Dentro dos 5 minutos, a mesma conta, agora com o suporte dentro: outra linha, uma vez só.
+    session(['acesso_plataforma_por' => $suporte->id, 'previous_user_id' => $suporte->id, 'previous_username' => 'atendente.teste', 'acesso_plataforma_desde' => now()->getTimestamp()]);
+    $this->get('/contacts/'.$c->id)->assertOk();
+    $this->get('/contacts/'.$c->id)->assertOk();
+    expect($quem())->toBe(['Suporte · atendente.teste, na conta de '.$dono, $dono]);
+
+    // A pessoa de volta na própria conta: não repete a linha dela. Linha antiga, sem a coluna preenchida, segue com o nome da pessoa.
+    session()->forget(['acesso_plataforma_por', 'previous_user_id', 'previous_username', 'acesso_plataforma_desde']);
+    $this->get('/contacts/'.$c->id)->assertOk();
+    expect($quem())->toHaveCount(2)
+        ->and(DB::table('acesso_leituras')->where('registro_id', $c->id)->whereNull('suporte_id')->count())->toBe(1);
+});
+
 it('UC-SEGU-27 mudar ou apagar linha da auditoria aparece na conferência', function () {
     config(['acesso.testemunho_da_auditoria' => sys_get_temp_dir().'/selos-'.uniqid().'.ndjson']);
     DB::table('acesso_selos')->delete();

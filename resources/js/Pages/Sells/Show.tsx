@@ -57,10 +57,11 @@ import MandarAjustar from './_components/MandarAjustar';
 import ImprimirCupomDePresente from './_components/ImprimirCupomDePresente';
 import SaleReciboPrint80mm from './_components/SaleReciboPrint80mm';
 import SaleOrcamentoA4 from './_components/SaleOrcamentoA4';
-import { linhasDoPapel, type EmpresaNoPapel } from './_components/papel-da-venda';
+import { comAsBaixas, linhasDoPapel, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './_components/papel-da-venda';
 import SellsCheatSheet, { SELLS_SHOW_SHORTCUTS } from './_components/SellsCheatSheet';
 import SaleTimeline from './_components/SaleTimeline';
 import SaleJourneyStepper, { type SaleJourney } from './_components/SaleJourneyStepper';
+import { fmtDataBr } from '@/Lib/datetime-br';
 
 // Modos de impressão KB-9.75 Cowork bundle 2026-05-26 P2 gaps #8 + #9
 type CoworkPrintMode = 'recibo-80mm' | 'orcamento-a4' | null;
@@ -91,6 +92,8 @@ interface Headline {
   vehicle?: { id: number; plate: string; secondary_plate?: string | null } | null;
   /** UC-FLX-06 — data prometida ao cliente (AAAA-MM-DD). null = sem data. */
   prazo_prometido?: string | null;
+  /** Todos os itens são serviço: a nota é a NFS-e, e a NF-e não é oferecida. */
+  so_servico?: boolean;
 }
 
 const quantos = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
@@ -120,6 +123,8 @@ interface SalePayment {
   id: number;
   amount: number;
   method: string;
+  /** Nome da forma, com o que a empresa deu às vagas livres. */
+  forma?: string | null;
   paid_on: string | null;
   note: string | null;
   troco?: boolean;
@@ -205,6 +210,8 @@ interface ShowDetail {
   acesso?: AcessoOrcamento | null;
   pesquisa?: PesquisaEntrega | null;
   payments: SalePayment[];
+  /** Baixas feitas na tela do Financeiro: lista própria, só leitura. */
+  recebimentos_financeiro?: RecebimentoDoFinanceiro[];
   excluir_pagamentos?: number[];
   taxes: { order_taxes: Record<string, number>; line_taxes: Record<string, number> };
   activities: Activity[];
@@ -622,6 +629,7 @@ export default function SellsShow(props: SellsShowPageProps) {
               paymentStatus={headline.payment_status}
               saleStatus={headline.status}
               fiscalStatus={headline.fiscal_status}
+              soServico={headline.so_servico}
               currentStageKey={headline.current_stage_key}
               onTransition={() => {
                 // Refresh sheet — Inertia partial reload do detail
@@ -716,8 +724,6 @@ export default function SellsShow(props: SellsShowPageProps) {
                 itemsList: (props.detail?.lines ?? []).map((l) => ({
                   id: l.id,
                   servico: l.product_name,
-                  codigoServico: '1.01',
-                  aliquotaIss: 5,
                   qtd: l.quantity,
                   unit: l.unit_price,
                   subtotal: l.subtotal,
@@ -760,7 +766,7 @@ export default function SellsShow(props: SellsShowPageProps) {
         <div className="sells-cowork">
           <SaleReciboPrint80mm
             headline={headline}
-            detail={{ linhas: linhasDoPapel(props.detail), payments: props.detail.payments, frete: props.detail.shipping.cost }}
+            detail={{ linhas: linhasDoPapel(props.detail), payments: comAsBaixas(props.detail.payments, props.detail.recebimentos_financeiro), frete: props.detail.shipping.cost }}
             empresa={props.detail.empresa_no_papel}
             onClose={handleCoworkPrintClose}
           />
@@ -959,6 +965,8 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
   if (!detail) return <DetailSkeleton />;
   const itensTexto = detail.itens_texto ?? [];
   const aParte = detail.valores_a_parte ?? [];
+  const recebimentos = detail.recebimentos_financeiro ?? [];
+  const nomeDaForma = (p: SalePayment) => p.forma ?? PAYMENT_METHOD_LABEL[p.method] ?? p.method;
 
   return (
     <>
@@ -1054,9 +1062,9 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
         <div className="flex items-center gap-2 px-5 py-3 border-b border-border bg-muted/30">
           <CreditCard className="h-4 w-4 text-muted-foreground" />
           <h2 className="font-semibold text-sm">Pagamentos</h2>
-          <span className="ml-auto text-xs text-muted-foreground">{quantos(detail.payments.length, 'lançamento', 'lançamentos')}</span>
+          <span className="ml-auto text-xs text-muted-foreground">{quantos(detail.payments.length + recebimentos.length, 'lançamento', 'lançamentos')}</span>
         </div>
-        {detail.payments.length === 0 ? (
+        {detail.payments.length === 0 && recebimentos.length === 0 ? (
           <EmptyState
             icon="credit-card"
             title={headline.total_paid > 0 ? 'Recebida pelo Financeiro' : 'Nenhum pagamento registrado'}
@@ -1071,7 +1079,7 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
               <div key={p.id} className="flex items-center justify-between px-5 py-3">
                 <div className="space-y-0.5">
                   <div className="font-medium text-sm">
-                    {p.troco && 'Troco em '}{PAYMENT_METHOD_LABEL[p.method] ?? p.method}
+                    {p.troco && 'Troco em '}{nomeDaForma(p)}
                   </div>
                   {p.paid_on && (
                     <div className="text-xs text-muted-foreground">
@@ -1085,11 +1093,30 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                 <Inline gap={2} align="center" className="text-right tabular-nums font-semibold">
                   {formatBRL(p.amount)}
                   {detail.excluir_pagamentos?.includes(p.id) && (
-                    <ExcluirPagamento id={p.id} valor={formatBRL(p.amount)} forma={PAYMENT_METHOD_LABEL[p.method] ?? p.method} onExcluiu={() => router.reload()} />
+                    <ExcluirPagamento id={p.id} valor={formatBRL(p.amount)} forma={nomeDaForma(p)} onExcluiu={() => router.reload()} />
                   )}
                 </Inline>
               </div>
             ))}
+          </div>
+        )}
+        {/* UC-VSHOW-34: o que entrou pela tela do Financeiro. Só leitura; desfazer é lá. */}
+        {recebimentos.length > 0 && (
+          <div className={detail.payments.length > 0 ? 'border-t border-border' : undefined} data-testid="recebimentos-financeiro">
+            <h3 className="px-5 pt-3 text-xs text-muted-foreground">Recebido pelo Financeiro</h3>
+            <ul className="divide-y divide-border">
+              {recebimentos.map((r) => (
+                <Inline asChild key={r.id} gap={3} align="center" justify="between" className="px-5 py-3">
+                  <li>
+                    <div className="space-y-0.5">
+                      <div className="font-medium text-sm">{r.forma}</div>
+                      <div className="text-xs text-muted-foreground">{fmtDataBr(r.data)}</div>
+                    </div>
+                    <span className="tabular-nums font-semibold">{formatBRL(r.valor)}</span>
+                  </li>
+                </Inline>
+              ))}
+            </ul>
           </div>
         )}
       </section>

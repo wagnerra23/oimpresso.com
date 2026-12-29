@@ -1,4 +1,4 @@
-// UC-VLOJ-813 · a tela da venda abre sem internet: o que se guarda, de quem, e o que o public/sw-venda.js entrega.
+// UC-VLOJ-821 · a tela da venda abre sem internet: o que se guarda, de quem, e o que o public/sw-venda.js entrega.
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { conferirOAcesso, esquecerATela, guardarATela, limparCopias, nomeDaCopia } from '@/Lib/telaSemInternet';
@@ -35,8 +35,8 @@ afterEach(() => { vi.unstubAllGlobals(); Reflect.deleteProperty(navigator, 'serv
 
 const guardados = (nome: string) => [...(gavetas.get(nome)?.keys() ?? [])].map((u) => new URL(u).pathname).sort();
 
-describe('UC-VLOJ-813 · a tela da venda abre sem internet', () => {
-  it('UC-VLOJ-813 · guarda a página e os arquivos dela, uma vez por hora, e tira os do sistema antigo', async () => {
+describe('UC-VLOJ-821 · a tela da venda abre sem internet', () => {
+  it('UC-VLOJ-821 · guarda a página e os arquivos dela, uma vez por hora, e tira os do sistema antigo', async () => {
     await (gaveta(nomeDaCopia(98, 7))).put('/build-inertia/velho.js', new Response('velho'));
     await guardarATela(98, 7);
     expect(guardados(nomeDaCopia(98, 7))).toEqual(['/build-inertia/a.js', '/build-inertia/b.css', '/sells/create']);
@@ -46,7 +46,7 @@ describe('UC-VLOJ-813 · a tela da venda abre sem internet', () => {
     expect(rede.mock.calls.length).toBe(chamadas);
   });
 
-  it('UC-VLOJ-813 · arquivo que não desceu, sessão vencida ou sistema sem a lista: não guarda pela metade', async () => {
+  it('UC-VLOJ-821 · arquivo que não desceu, sessão vencida ou sistema sem a lista: não guarda pela metade', async () => {
     rede.mockImplementation(async (u: string) => (u === '/sells/create' ? new Response('<html/>') : u.startsWith('/loja/') ? Response.json({ arquivos: ['/build-inertia/a.js'] }) : new Response('', { status: 404 })));
     await guardarATela(98, 7);
     expect(guardados(nomeDaCopia(98, 7))).not.toContain('/sells/create');
@@ -59,7 +59,7 @@ describe('UC-VLOJ-813 · a tela da venda abre sem internet', () => {
     expect(registros.some((r) => r.scope.endsWith('/home'))).toBe(false);
   });
 
-  it('UC-VLOJ-813 · [T0] a cópia de outra pessoa ou de outra empresa sai; desligar a regra apaga tudo', async () => {
+  it('UC-VLOJ-821 · [T0] a cópia de outra pessoa ou de outra empresa sai; desligar a regra apaga tudo', async () => {
     await guardarATela(98, 7);
     await limparCopias(nomeDaCopia(98, 7));
     expect(gavetas.size).toBe(1);
@@ -73,7 +73,7 @@ describe('UC-VLOJ-813 · a tela da venda abre sem internet', () => {
     expect([gavetas.size, registros.length]).toEqual([0, 0]);
   });
 
-  it('UC-VLOJ-813 · [T0] outra pessoa abre a venda no mesmo computador: só sobra a dela', async () => {
+  it('UC-VLOJ-821 · [T0] outra pessoa abre a venda no mesmo computador: só sobra a dela', async () => {
     await guardarATela(98, 7);
     await guardarATela(98, 8);
     expect([...gavetas.keys()]).toEqual([nomeDaCopia(98, 8)]);
@@ -81,7 +81,7 @@ describe('UC-VLOJ-813 · a tela da venda abre sem internet', () => {
     expect([...gavetas.keys()]).toEqual([nomeDaCopia(99, 8)]);
   });
 
-  it('UC-VLOJ-813 · perdeu o acesso: a recusa do servidor apaga a cópia, na tela da venda e em qualquer outra', async () => {
+  it('UC-VLOJ-821 · perdeu o acesso: a recusa do servidor apaga a cópia, na tela da venda e em qualquer outra', async () => {
     const nome = nomeDaCopia(98, 7);
     const agora = Date.now();
     const relogio = vi.spyOn(Date, 'now').mockReturnValue(agora);
@@ -106,7 +106,7 @@ describe('UC-VLOJ-813 · a tela da venda abre sem internet', () => {
     vi.restoreAllMocks();
   });
 
-  it('UC-VLOJ-813 · com internet vale o servidor; sem rede entrega a cópia do dia; envio e outras telas nunca passam por aqui', async () => {
+  it('UC-VLOJ-821 · com internet vale o servidor; sem rede entrega a cópia do dia; envio e outras telas nunca passam por aqui', async () => {
     const ouvintes: Record<string, (e: unknown) => void> = {};
     const self = { location: { origin: ORIGEM }, skipWaiting: vi.fn(), clients: { claim: vi.fn() }, addEventListener: (n: string, f: (e: unknown) => void) => { ouvintes[n] = f; } };
     new Function('self', readFileSync('public/sw-venda.js', 'utf8'))(self);

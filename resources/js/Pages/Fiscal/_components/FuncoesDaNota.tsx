@@ -95,25 +95,6 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
                 </Select>
               </div>
             )}
-            {f.chave === 'simples_2027' && ligada('simples_2027') && (
-              <Stack gap={2}>
-                <div>
-                  <Label htmlFor="simples_anexo" className="text-xs">Anexo do Simples, conforme o contador</Label>
-                  <Select value={form.data.simples_anexo} onValueChange={(v) => form.setData('simples_anexo', v)}>
-                    <SelectTrigger id="simples_anexo"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="I">Anexo I, comércio</SelectItem>
-                      <SelectItem value="II">Anexo II, indústria</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="simples_rbt12" className="text-xs">Receita dos últimos 12 meses, informada pelo contador</Label>
-                  <Input id="simples_rbt12" type="number" step="0.01" min={0} max={4800000} value={form.data.simples_rbt12}
-                    onChange={(e) => form.setData('simples_rbt12', e.target.value)} placeholder="Vazio: soma as vendas do sistema" />
-                </div>
-              </Stack>
-            )}
             {f.chave === 'difal_compra' && ligada('difal_compra') && (
               <div>
                 <Label htmlFor="difal_compra_base" className="text-xs">Como o seu estado calcula, segundo o contador</Label>
@@ -171,6 +152,24 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
             )}
           </Stack>
         ))}
+        <Stack gap={2} data-contract="fiscal-config-simples">
+          <p className="text-xs text-muted-foreground">Simples Nacional: o Financeiro calcula o DAS com estes dados; sem a receita, usa 6%. Eles não mudam a nota com a função do Simples desligada.</p>
+          <div>
+            <Label htmlFor="simples_anexo" className="text-xs">Anexo do Simples, conforme o contador</Label>
+            <Select value={form.data.simples_anexo} onValueChange={(v) => form.setData('simples_anexo', v)}>
+              <SelectTrigger id="simples_anexo"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="I">Anexo I, comércio</SelectItem>
+                <SelectItem value="II">Anexo II, indústria</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="simples_rbt12" className="text-xs">Receita dos últimos 12 meses, informada pelo contador</Label>
+            <Input id="simples_rbt12" type="number" step="0.01" min={0} max={4800000} value={form.data.simples_rbt12}
+              onChange={(e) => form.setData('simples_rbt12', e.target.value)} placeholder="Vazio: soma as vendas do sistema" />
+          </div>
+        </Stack>
         {Object.values(form.errors)[0] && <small role="alert" className="text-destructive">{Object.values(form.errors)[0]}</small>}
         <div>
           <Button type="submit" variant="cowork-primary" disabled={form.processing || !form.isDirty}>Salvar funções</Button>

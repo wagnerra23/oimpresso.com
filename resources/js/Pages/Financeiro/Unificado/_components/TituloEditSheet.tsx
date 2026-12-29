@@ -26,6 +26,7 @@ import {
 import { PlanoContaCombobox, type PlanoConta } from './PlanoContaCombobox';
 import { FORMA_PAGAMENTO_OPCOES, formaPagamentoLabel } from '../_lib/forma-pagamento';
 import { FinCampo, FinErrosSoltos } from './FinCampo';
+import { comAMarcaGravada } from '../_lib/nomes';
 import { focarPrimeiroErro } from '../_lib/focar-erro';
 
 /** Campos com lugar na gaveta, na ordem da tela — o foco vai ao primeiro com erro. */
@@ -50,6 +51,10 @@ interface Lancamento {
   kind: 'receivable' | 'payable';
   descricao: string;
   contraparte: string;
+  /** O que está no banco, com a marca da venda (`#V-5`): ela volta ao gravar. */
+  contraparte_gravada?: string;
+  referencias?: Record<string, string> | null;
+  numero?: string | null;
   categoria: string;
   categoria_id: number | null;
   plano_conta_id: number | null;
@@ -107,24 +112,13 @@ export function TituloEditSheet({ open, onClose, lancamento, categorias, planos,
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Remove valor_total do payload se imutável (back-end também rejeita por defesa).
-    const data: Record<string, unknown> = {
-      cliente_descricao: form.data.cliente_descricao || null,
-      observacoes: form.data.observacoes || null,
-      categoria_id: form.data.categoria_id === '' ? null : form.data.categoria_id,
-      plano_conta_id: form.data.plano_conta_id ?? null,
-      vencimento: form.data.vencimento,
-    };
-    if (lancamento.valor_mutavel) {
-      data.valor_total = form.data.valor_total;
-    }
-    data.conta_bancaria_id = form.data.conta_bancaria_id === '' ? null : form.data.conta_bancaria_id;
-    // Forma só editável quando NÃO-realizada (sem baixa). Realizada vem da baixa (read-only).
-    if (!lancamento.forma_pagamento_realizada) {
-      data.forma_pagamento = form.data.forma_pagamento || null;
-    }
+    // `form.put` manda os dados do formulário e ignora `data` nas opções: o que muda antes do envio passa por `transform`.
+    // O campo mostra o nome sem a marca da venda; grava-se com ela, ou a conta perde o link.
+    form.transform((d) => ({
+      ...d,
+      cliente_descricao: comAMarcaGravada(d.cliente_descricao, lancamento.contraparte_gravada ?? '', lancamento.referencias) || null,
+    }));
     form.put(`/financeiro/unificado/${lancamento.id}`, {
-      ...({ data } as any),
       preserveScroll: true,
       onSuccess: () => onClose(),
       onError: (errs) => focarPrimeiroErro(errs as Record<string, string>, CAMPOS_EDITAR),
@@ -143,7 +137,7 @@ export function TituloEditSheet({ open, onClose, lancamento, categorias, planos,
         <SheetHeader className="border-b border-border px-5 pt-5 pb-3 pr-12">
           <SheetTitle className="m-0 text-base">Editar lançamento</SheetTitle>
           <SheetDescription className="text-[12px]">
-            Título #{lancamento.id} · {travado
+            {lancamento.numero || `Título #${lancamento.id}`} · {travado
               ? 'já baixado: o valor fica travado, o resto pode mudar.'
               : 'tipo, origem e emissão não mudam aqui.'}
           </SheetDescription>

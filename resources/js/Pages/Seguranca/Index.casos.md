@@ -134,7 +134,7 @@ last_run: "2026-12-28"
 - **Status: 🧪**
 
 ## UC-SEGU-34 · A loja da pessoa nas listas, nas somas e na API · `[T0]`
-- **Aceite:** Dado a regra "Cada um só na sua loja" ligada e alguém de uma loja só · Quando abre a lista de vendas, a ficha do cliente, o histórico da venda, os pagamentos, os totais do início ou o relatório do vendedor · Então vê e soma só a loja dele · E mudar a situação da compra de outra loja é recusado, mesmo com o número no corpo do pedido · E na API a venda, a despesa, o caixa e o lucro seguem a mesma loja · E o balanço, o caixa do dia, o saldo dos contatos e todo endereço que leva o número de uma venda, compra ou ordem seguem também, inclusive a ordem da oficina e a da gráfica, a nota, a cotação e o turno do caixa, na tela e no aplicativo · E as listas e os totais do Fiscal, o caixa do turno, o quadro da oficina, as listas, a agenda, o dia da equipe, a atenção do dia e o painel da gráfica, o quadro e a fila da produção e o painel do aplicativo mostram só a loja dele · E a visita, o chamado, o serviço de terceiro e a etapa de produção seguem a ordem deles, também quando o número vem no corpo do pedido · E o próximo número da nota continua contando a empresa toda · E o SPED, o DAS e o pacote do contador, que são da empresa inteira, não abrem para ele, e antes de ligar vejo quem perde · E desligada, ou com acesso a todas as lojas, nada muda.
+- **Aceite:** Dado a regra "Cada um só na sua loja" ligada e alguém de uma loja só · Quando abre a lista de vendas, a ficha do cliente, o histórico da venda, os pagamentos, os totais do início ou o relatório do vendedor · Então vê e soma só a loja dele · E mudar a situação da compra de outra loja é recusado, mesmo com o número no corpo do pedido · E na API a venda, a despesa, o caixa e o lucro seguem a mesma loja · E o balanço, o caixa do dia, o saldo dos contatos e todo endereço que leva o número de uma venda, compra ou ordem seguem também, inclusive a ordem da oficina e a da gráfica, a nota, a cotação e o turno do caixa, na tela e no aplicativo · E as listas e os totais do Fiscal, o caixa do turno, o quadro da oficina, as listas, a agenda, o dia da equipe, a atenção do dia e o painel da gráfica, o quadro e a fila da produção e o painel do aplicativo mostram só a loja dele · E a visita, o chamado, o serviço de terceiro e a etapa de produção seguem a ordem deles, também quando o número vem no corpo do pedido · E o próximo número da nota continua contando a empresa toda · E o SPED, o DAS e o pacote do contador, que são da empresa inteira, não abrem para ele, e antes de ligar vejo quem perde · E desligada, ou com acesso a todas as lojas, nada muda, menos na venda e na despesa abertas pela API, que seguem a loja da pessoa com a regra ligada ou não (UC-CONN-48).
 - **Status: 🧪**
 
 ## UC-SEGU-35 · Liberar loja para outra pessoa · `[T0]`
@@ -173,6 +173,10 @@ vê e soma só as contas divididas para eles e as que ela lançou, e as telas qu
 função. Administrador vê tudo, e pessoa ou centro de outra empresa é recusado.
 
 Status: 🧪
+
+## UC-SEGU-40 · O suporte que abriu cadastro aparece como suporte · `[T0]`
+- **Aceite:** Dado "Registrar quem abriu cadastro" ligada · Quando o suporte abre um cliente pela conta de alguém da empresa · Então a aba Cadastros mostra "Suporte · nome, na conta de Fulano", em linha própria, mesmo se a pessoa abriu o mesmo cliente nos mesmos 5 minutos · E a leitura da própria pessoa segue no nome dela · E as linhas de antes ficam como estavam.
+- **Status: 🧪**
 
 ## UC-SEGU-31 · Limite de desconto e comissão com o administrador · `[T0]`
 - **Aceite:** Dado a regra ligada · Quando quem edita usuários aumenta o próprio limite de desconto ou a própria comissão · Então é recusado e pede um administrador · E diminuir segue livre · E desligada, nada muda.

@@ -74,7 +74,7 @@
                 @includeIf('components.document_help_text')</p>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-4 @if(empty($expense->tax_id)) hide @endif">
             <div class="form-group">
                 {!! Form::label('tax_id', __('product.applicable_tax') . ':' ) !!}
                 <div class="input-group">

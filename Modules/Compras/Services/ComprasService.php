@@ -2,6 +2,8 @@
 
 namespace Modules\Compras\Services;
 
+use App\BusinessLocation;
+use App\Contact;
 use App\Transaction;
 use App\Util\OtelHelper;
 use App\Utils\TransactionUtil;
@@ -138,24 +140,92 @@ class ComprasService
         // `items_count`: não toca o GROUP BY nem os agregados de valor da query do core.
         $query->addSelect(DB::raw(\App\Domain\Devolucao\Services\OcorrenciaDevolucaoCompra::sqlLinhasComSaldo((int) $businessId)));
 
-        if (! empty($filters['q'])) {
-            $q = $filters['q'];
-            $query->where(function ($w) use ($q) {
-                $w->where('transactions.ref_no', 'like', "%{$q}%")
-                    ->orWhere('contacts.name', 'like', "%{$q}%")
-                    ->orWhere('contacts.supplier_business_name', 'like', "%{$q}%");
-            });
-        }
-
-        if (! empty($filters['stage']) && $filters['stage'] !== 'all') {
-            $query->where('transactions.status', $filters['stage']);
-        }
+        $this->aplicarFiltros($query, $businessId, $filters);
 
         $sortCol = $filters['sort'] ?? 'transaction_date';
         $sortDir = strtolower($filters['dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
         $sqlCol = self::SORT_MAP[$sortCol] ?? 'transactions.transaction_date';
 
         return $query->orderBy($sqlCol, $sortDir);
+    }
+
+    /**
+     * Busca (`q`) e filtros (UC-CMP-18), num lugar só para a lista e o rodapé (UC-CMP-17). Cada um tinha
+     * o seu filtro, e o do rodapé só procurava na referência: buscar pelo fornecedor listava as compras
+     * dele com o total zerado.
+     *
+     * O contato entra por EXISTS, e não pelo join da lista: o rodapé não tem esse join, e um join a
+     * mais multiplicaria as somas. A nota é achada como na devolução (ConsultaDevolucoesCompra e
+     * NotaDoFornecedor): 44 dígitos são a chave, até 9 são o número da NF-e dentro dela.
+     *
+     * Todo filtro daqui olha só `transactions` (ou EXISTS). A filial escolhida soma-se ao escopo de
+     * localização do usuário, não o substitui. Vencido é a regra de `/purchases` (`scopeOverDue`), e De e
+     * Até valem cada um sozinho.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<Transaction>  $query
+     * @param  array{q?:string, stage?:string, location_id?:int|null, supplier_id?:int|null, payment_status?:string, start_date?:string, end_date?:string}  $filters
+     */
+    private function aplicarFiltros($query, int $businessId, array $filters): void
+    {
+        $q = trim((string) ($filters['q'] ?? ''));
+        if ($q !== '') {
+            // Só número (com espaço, ponto, barra ou traço) é nota; "Fornecedor 3" não procura a NF-e 3.
+            $digitos = preg_match('/^[\d\s.\/-]+$/', $q) === 1 ? (string) preg_replace('/\D/', '', $q) : '';
+            $query->where(function ($w) use ($q, $digitos, $businessId): void {
+                $w->where('transactions.ref_no', 'like', "%{$q}%")
+                    ->orWhereExists(fn ($c) => $c->select(DB::raw(1))->from('contacts as cq')
+                        ->whereColumn('cq.id', 'transactions.contact_id')
+                        ->where('cq.business_id', $businessId)
+                        ->where(fn ($n) => $n->where('cq.name', 'like', "%{$q}%")
+                            ->orWhere('cq.supplier_business_name', 'like', "%{$q}%")));
+                if (strlen($digitos) === 44) {
+                    $w->orWhere('transactions.chave_entrada', $digitos);
+                } elseif ($digitos !== '' && strlen($digitos) <= 9) {
+                    $w->orWhereRaw('(CHAR_LENGTH(transactions.chave_entrada) = 44 AND SUBSTRING(transactions.chave_entrada, 26, 9) = ?)',
+                        [str_pad($digitos, 9, '0', STR_PAD_LEFT)]);
+                }
+            });
+        }
+
+        if (! empty($filters['stage']) && $filters['stage'] !== 'all') {
+            $query->where('transactions.status', $filters['stage']);
+        }
+        if (! empty($filters['location_id'])) {
+            $query->where('transactions.location_id', (int) $filters['location_id']);
+        }
+        if (! empty($filters['supplier_id'])) {
+            $query->where('transactions.contact_id', (int) $filters['supplier_id']);
+        }
+        $pagamento = (string) ($filters['payment_status'] ?? '');
+        if ($pagamento === 'overdue') {
+            $query->overDue();
+        } elseif ($pagamento !== '') {
+            $query->where('transactions.payment_status', $pagamento);
+        }
+        if (! empty($filters['start_date'])) {
+            $query->whereDate('transactions.transaction_date', '>=', $filters['start_date']);
+        }
+        if (! empty($filters['end_date'])) {
+            $query->whereDate('transactions.transaction_date', '<=', $filters['end_date']);
+        }
+    }
+
+    /**
+     * Filiais e fornecedores dos filtros da lista, as mesmas opções de `/purchases`: só os desta empresa,
+     * e só as filiais que o usuário pode ver.
+     *
+     * @return array{filiais: list<array{id:int, label:string}>, fornecedores: list<array{id:int, label:string}>}
+     */
+    public function opcoesDosFiltros(int $businessId): array
+    {
+        $lista = fn ($opcoes): array => collect($opcoes)
+            ->map(fn ($label, $id) => ['id' => (int) $id, 'label' => trim((string) $label)])
+            ->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)->values()->all();
+
+        return [
+            'filiais' => $lista(BusinessLocation::forDropdown($businessId)),
+            'fornecedores' => $lista(Contact::suppliersDropdown($businessId, false)),
+        ];
     }
 
     /**
@@ -176,16 +246,8 @@ class ComprasService
         // de defeito quando VALOR esta em jogo (proibicoes §"CALCULO DE VALOR ou ESTOQUE").
         $this->aplicarEscopoLocalizacao($base);
 
-        // Aplica mesmos filtros que listarCompras (q + stage) pra coerência
-        if (! empty($filters['q'])) {
-            $q = $filters['q'];
-            $base->where(function ($w) use ($q) {
-                $w->where('transactions.ref_no', 'like', "%{$q}%");
-            });
-        }
-        if (! empty($filters['stage']) && $filters['stage'] !== 'all') {
-            $base->where('transactions.status', $filters['stage']);
-        }
+        // O rodapé soma as mesmas compras que a lista mostra (UC-CMP-17).
+        $this->aplicarFiltros($base, $businessId, $filters);
 
         $total = (clone $base)->sum('transactions.final_total');
 

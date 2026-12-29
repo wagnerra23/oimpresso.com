@@ -441,7 +441,7 @@ last_run: "2026-07-02"
 
 ## UC-EST-60 · Lote vencido não é usado na venda
 - **Fluxo:** configuração da empresa "parar de vender" o vencido.
-- **Aceite:** Dado um lote vencido e um bom · Quando a venda baixa 4 · Então sai do lote bom.
+- **Aceite:** Dado um lote vencido e um bom · Quando a venda baixa 4 · Então sai do lote bom. O mesmo vale para o lote que vence dentro dos dias de "parar de vender antes", venham eles da sessão como número ou como texto.
 - **Contrato:** US-ESTOQUE-009.
 - **Teste:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`.
 - **Status: 🧪**

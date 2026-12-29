@@ -60,6 +60,7 @@ beforeEach(function () {
         $t->unsignedBigInteger('conversa_id');
         $t->string('role');
         $t->text('content');
+        $t->boolean('falhou')->nullable();
         $t->timestamps();
     });
     Schema::create('jana_sugestoes', function ($t) {

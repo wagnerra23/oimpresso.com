@@ -1,9 +1,10 @@
 {
   "id": "Repair/ProducaoOficina/Index",
+  "module": "Repair",
   "source": "repair-page.jsx",
   "target": "resources/js/Pages/Repair/ProducaoOficina/Index.tsx",
-  "token": "repair",
-  "frescor": "verificado 2026-09-17",
+  "token": "rep-producao",
+  "lado": "ambos",
   "contrato": null,
   "compare": {
     "rc": 0,
@@ -11,7 +12,8 @@
     "motivo": "",
     "bugs": 0,
     "shell": 0,
-    "sameTheme": false,
+    "drawer": 0,
+    "sameTheme": true,
     "porDim": {
       "D2": {
         "diverge": 0,
@@ -40,13 +42,19 @@
       "D9": {
         "diverge": 0,
         "bug": 0,
-        "semDado": 0,
-        "igual": 1
+        "semDado": 6,
+        "igual": 0
       },
       "SHELL": {
         "diverge": 0,
         "bug": 0,
         "semDado": 4,
+        "igual": 0
+      },
+      "D7": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 1,
         "igual": 0
       }
     },
@@ -81,10 +89,51 @@
       },
       {
         "dim": "D9",
-        "campo": "texto",
-        "prod": "ok",
-        "design": "ok",
-        "veredito": "IGUAL"
+        "campo": "sb-alcas",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-corpo",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-modos",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-reclamar",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-rodape",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-topo",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
       },
       {
         "dim": "D4",
@@ -125,16 +174,27 @@
         "design": "0 el (.sb-group .sb-item, .sb-group-body .sb-item)",
         "veredito": "SEM-DADO",
         "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina",
+        "prod": "não medido",
+        "design": "ok",
+        "veredito": "SEM-DADO",
+        "detalhe": "passe `title` em __DD_ROLES nos DOIS lados (a margem é medida a partir do título)"
       }
     ]
   },
   "veredito": null,
   "motivo": "",
+  "medido": true,
+  "designSha": "8feb4536c429473d4141495199770de7d9a85a0a6e6d63592378d16c548e7dd7",
+  "prodSha": "3bd73f98cbea05581beb0d4967df902e518fc093d43a6c8a80a8828130f2fc2d",
   "meta": {
-    "urlFinal": "https://staging.oimpresso.com/repair/producao-oficina",
+    "urlFinal": "http://127.0.0.1:8000/repair/producao-oficina",
     "componenteInertia": null
   },
-  "medidoEm": "2026-09-18T12:43:56.500Z",
-  "baseUrl": "https://staging.oimpresso.com",
-  "bundle": "6788f6796a6da4d7bcf4153ba2c9fc03404c839e6b6a71896b8d3ca7e27196f3"
+  "medidoEm": "2026-12-22T16:58:02.422Z",
+  "baseUrl": "http://127.0.0.1:8000",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
 }

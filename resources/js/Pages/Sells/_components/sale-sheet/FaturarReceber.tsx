@@ -9,6 +9,8 @@
 // O `receber` vive DENTRO do cartão "Pagamento" da gaveta, embaixo do resumo Total/Pago/Saldo (2026-12-18,
 // [L]): não repete os valores do resumo; mostra o que é do título (vencimento, situação), o "Receber" e,
 // só quando o Financeiro discorda da venda (`venda`), o recebido e o em aberto de lá.
+// Na venda em parcelas o botão recebe uma de cada vez (UC-SH-30 e 31): o campo vem com o valor da parcela, e o que
+// passar dela trava o "Receber" com a explicação, porque o Financeiro gravaria só o valor da parcela, sem avisar.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Info, Receipt, XCircle } from 'lucide-react';
 
@@ -37,6 +39,8 @@ interface Recebivel {
   valor_aberto: number;
   /** Só quando difere do aberto da venda: a parcela da vez, com multa e juros se vencida. */
   valor_a_cobrar?: number;
+  /** Só na venda em parcelas: a que o botão recebe agora. */
+  parcela?: { numero: number; total: number; ha_outras: boolean };
   vencimento: string | null;
   recebido_em: string | null;
   titulo_id: number | null;
@@ -78,6 +82,12 @@ function dataBr(iso: string | null): string {
   return d && m && a ? `${d}/${m}/${a}` : iso;
 }
 
+// Comparação em centavos; nada é calculado ou gravado.
+const centavos = (n: number) => Math.round(n * 100);
+
+/** O máximo que a baixa grava no título da vez, e o que o campo propõe. */
+const aReceberAgora = (r: Recebivel | null): number => r?.valor_a_cobrar ?? r?.valor_aberto ?? 0;
+
 function csrf(): string {
   return (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
 }
@@ -117,7 +127,7 @@ export function FaturarReceber({
     }
     setDados(corpo.data);
     chave.current = novaChaveDeEnvio();
-    setValor(corpo.data.recebivel?.valor_a_cobrar ?? corpo.data.recebivel?.valor_aberto ?? 0);
+    setValor(aReceberAgora(corpo.data.recebivel));
     return corpo.data;
   }, [transactionId]);
 
@@ -188,8 +198,10 @@ export function FaturarReceber({
     const recebido = recebivel.situacao === 'recebido';
     // O texto do Financeiro só aparece quando diz mais que o selo ("A receber (recebido em parte).").
     const textoExtra = recebivel.texto.replace(/\.$/, '') !== situacao.rotulo ? recebivel.texto : null;
-    // Comparação em centavos, só para decidir se mostra os números do título; nada é calculado ou gravado.
-    const centavos = (n: number) => Math.round(n * 100);
+    const { parcela } = recebivel;
+    const maximo = aReceberAgora(recebivel);
+    const passou = centavos(valor) > centavos(maximo);
+    const idAviso = `venda-${transactionId}-valor-receber-aviso`;
     const diverge =
       venda !== undefined &&
       recebivel.situacao !== 'sem_titulo' &&
@@ -199,6 +211,14 @@ export function FaturarReceber({
       <div data-contract={contrato} className="space-y-3 border-t border-border px-4 py-3">
         <Grid asChild gap={2} className="grid-cols-[110px_minmax(0,1fr)] gap-x-4">
           <dl>
+            {recebe && parcela && (
+              <>
+                <dt className="text-muted-foreground">Parcela</dt>
+                <dd className="text-foreground">
+                  {parcela.numero} de {parcela.total}
+                </dd>
+              </>
+            )}
             <dt className="text-muted-foreground">{recebido ? 'Recebido em' : 'Vencimento'}</dt>
             <dd>
               <Inline className="gap-2">
@@ -232,7 +252,14 @@ export function FaturarReceber({
               <Label htmlFor={`venda-${transactionId}-valor-receber`} className="text-xs">
                 Valor
               </Label>
-              <NumericInputPtBR id={`venda-${transactionId}-valor-receber`} value={valor} onChange={setValor} precision={2} />
+              <NumericInputPtBR
+                id={`venda-${transactionId}-valor-receber`}
+                value={valor}
+                onChange={setValor}
+                precision={2}
+                aria-invalid={passou || undefined}
+                aria-describedby={passou ? idAviso : undefined}
+              />
             </div>
             <div className="space-y-1">
               <Label htmlFor={`venda-${transactionId}-forma-receber`} className="text-xs">
@@ -251,12 +278,18 @@ export function FaturarReceber({
                 </SelectContent>
               </Select>
             </div>
+            {passou && (
+              <p id={idAviso} role="alert" className="col-span-2 text-xs text-destructive">
+                Falta receber {BRL.format(maximo)} {parcela ? 'desta parcela' : 'nesta venda'}.{' '}
+                {parcela?.ha_outras ? 'Receba esse valor primeiro; a próxima aparece aqui em seguida.' : 'Digite até esse valor.'}
+              </p>
+            )}
             <Button
               type="button"
               size="sm"
               className="col-span-2"
               onClick={() => receber(recebivel.titulo_id as number)}
-              disabled={ocupado || valor <= 0}
+              disabled={ocupado || valor <= 0 || passou}
             >
               {ocupado ? 'Registrando…' : 'Receber'}
             </Button>

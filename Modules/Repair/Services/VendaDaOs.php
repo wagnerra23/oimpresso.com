@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Repair\Services;
 
 use App\Services\Sells\CancelamentoDaVenda;
+use App\Services\Sells\ReservaDaOsNaVenda;
 use App\Transaction;
 use App\Unit;
 use App\Utils\ProductUtil;
@@ -87,10 +88,20 @@ final class VendaDaOs
             'total' => $pecas === [] ? $servico : round($servico + $totalPecas, 2), 'local_id' => $local];
     }
 
+    /** A venda que está valendo para esta OS, pelas duas chaves que o observer confere antes de criar outra. */
+    public function valendo(JobSheet $os): ?Transaction
+    {
+        return Transaction::where('business_id', $os->business_id)->where('type', 'sell')->where('status', 'final')->whereNull('cancelled_at')
+            ->where(fn ($q) => $q->where('repair_job_sheet_id', $os->id)->orWhere('os_ref', "OS-{$os->id}"))
+            ->first();
+    }
+
     /** Cria a venda da OS, com as linhas e a baixa. Tudo ou nada: falhou no meio, nada fica gravado. */
     public function criar(JobSheet $os): Transaction
     {
         return DB::transaction(function () use ($os): Transaction {
+            $reserva = app(ReservaDaOsNaVenda::class);
+            $reserva->travar((int) $os->business_id, $os->id); // a OS antes do saldo, como em concluir a execução
             $conta = $this->calcular($os);
             $dados = [
                 'business_id' => $os->business_id,
@@ -122,6 +133,7 @@ final class VendaDaOs
             if ($conta['pecas'] !== []) {
                 $this->gravarPecas($venda, $conta['pecas']);
             }
+            $reserva->encerrar($venda); // UC-JSP-12: o que a execução já baixou não sai duas vezes
 
             return $venda;
         });
@@ -147,6 +159,7 @@ final class VendaDaOs
             'combo' => $p['tipo'] === 'combo' ? $this->componentesDoKit($p['variation_id'], $p['quantidade']) : [],
         ], $pecas);
 
+        $venda->saidaJaFeita = true; // a peça já foi usada
         $this->transactionUtil->createOrUpdateSellLines($venda, $produtos, $local, false, null, [], false);
         foreach ($produtos as $p) {
             $this->productUtil->decreaseProductQuantity($p['product_id'], $p['variation_id'], $local, $p['quantity']);
@@ -184,6 +197,7 @@ final class VendaDaOs
             return $os->location_id !== null ? (int) $os->location_id : null;
         }
         $id = DB::table('business_locations')->where('business_id', $os->business_id)->whereNull('deleted_at')
+            ->whereNotIn('id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais((int) $os->business_id)) // US-ESTOQUE-020
             ->orderByDesc('is_active')->orderBy('id')->value('id');
 
         return $id !== null ? (int) $id : null;

@@ -1,16 +1,6 @@
 ---
 name: sdd-from-source
-description: |
-  ATIVAR quando [W] pedir "gera o SDD da tela X a partir do fonte", "documenta o fluxo real de <Mod>/<Tela>", "faz o SDD/casos de <Mod>/<Tela> analisando o código", "/sdd-from-source <Mod>/<Tela>", "confere se a tela Y tem SDD+casos ancorados", OU como passo de destravar o SDD de um módulo gigante (o piloto Produto empacou em 11% porque escrever à mão não escala).
-
-  Agent das 3 camadas do melhor do ramo (ADR 0351, ratificada por [W] 2026-07-24), orquestrador — NÃO cria máquina de análise nem tipo de doc novo:
-   (1) ANÁLISE — triangula 3 fontes na ordem-de-fonte canônica: React/Laravel atual (.tsx+Controller+Service+Model) + Blade AdminLTE legada (resources/views/<x>/**, migração MWART) + Delphi/Office Comercial (ANTI-REGRESSAO-*.md, contrato de paridade). Documentar só o React reproduz a regressão da migração (feature some em silêncio). Reusa código do distiller sob-demanda (o refresh de BRIEFING como MOTOR é follow-up gated na flag `--emit`, [ADR 0352] — a Camada 1.3 nasce desligada).
-   (2) DOCUMENTAÇÃO — preenche o que já tem dono e gate: SDD-tela-<x>.md (§5 fluxo + §6 CU), <Tela>.casos.md (via criar-tela.mjs pra tela nova; ao lado do charter pra tela existente), linhas `**Implementado em:**` pro SPEC, ANTI-REGRESSAO-<tela>-legacy.md + PARIDADE-charter-vs-legado.md. ZERO tipo de arquivo novo.
-   (3) CONFERÊNCIA — roda casos-gate + anchor-lint e devolve veredito ✓/🧪/❌ por US. Humano confere e corrige — não escreve do zero.
-
-  Devolve ao [W] os artefatos preenchidos + veredito dos gates + as âncoras propostas pro SPEC. NÃO commita, NÃO abre PR, NÃO promove gate, NÃO reabre o formato do SDD (é o do Produto). Testes rodam no CT100, não local.
-
-  NÃO usar pra: criar a tela do zero (use `criar-tela.mjs`/`mwart-process`); benchmark de mercado/nota (use `capterra-senior`); decodificar pedido cru ambíguo (use `wagner-understand`); bug tático numa tela (Edit direto). Diferença: este agent DERIVA o SDD/casos das 3 fontes de código e CONFERE por gate — não pesquisa web, não dá nota.
+description: "Use para gerar ou conferir SDD e casos de uma tela a partir do código ('gera o SDD da tela X', '/sdd-from-source <Mod>/<Tela>'). Triangula React, Blade e Delphi, preenche os documentos existentes e roda casos-gate."
 model: opus
 color: green
 tools: Read, Grep, Glob, Bash, Write, Edit
@@ -267,3 +257,18 @@ Context: módulo gigante (Financeiro) com telas sem SDD/casos, arquivos grandes.
 user: "documenta o fluxo real de Financeiro/Conciliacao analisando o código, Blade e o legado"
 assistant: "Spawn sdd-from-source Financeiro/Conciliacao — triangula as 3 fontes, preenche o §5/§6 do SDD do módulo (não abre paralelo), gera o casos.md e devolve o veredito. Onde faltar fonte, PERGUNTA — não inventa."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando [W] pedir "gera o SDD da tela X a partir do fonte", "documenta o fluxo real de <Mod>/<Tela>", "faz o SDD/casos de <Mod>/<Tela> analisando o código", "/sdd-from-source <Mod>/<Tela>", "confere se a tela Y tem SDD+casos ancorados", OU como passo de destravar o SDD de um módulo gigante (o piloto Produto empacou em 11% porque escrever à mão não escala).
+
+Agent das 3 camadas do melhor do ramo (ADR 0351, ratificada por [W] 2026-07-24), orquestrador — NÃO cria máquina de análise nem tipo de doc novo:
+ (1) ANÁLISE — triangula 3 fontes na ordem-de-fonte canônica: React/Laravel atual (.tsx+Controller+Service+Model) + Blade AdminLTE legada (resources/views/<x>/**, migração MWART) + Delphi/Office Comercial (ANTI-REGRESSAO-*.md, contrato de paridade). Documentar só o React reproduz a regressão da migração (feature some em silêncio). Reusa código do distiller sob-demanda (o refresh de BRIEFING como MOTOR é follow-up gated na flag `--emit`, [ADR 0352] — a Camada 1.3 nasce desligada).
+ (2) DOCUMENTAÇÃO — preenche o que já tem dono e gate: SDD-tela-<x>.md (§5 fluxo + §6 CU), <Tela>.casos.md (via criar-tela.mjs pra tela nova; ao lado do charter pra tela existente), linhas `**Implementado em:**` pro SPEC, ANTI-REGRESSAO-<tela>-legacy.md + PARIDADE-charter-vs-legado.md. ZERO tipo de arquivo novo.
+ (3) CONFERÊNCIA — roda casos-gate + anchor-lint e devolve veredito ✓/🧪/❌ por US. Humano confere e corrige — não escreve do zero.
+
+Devolve ao [W] os artefatos preenchidos + veredito dos gates + as âncoras propostas pro SPEC. NÃO commita, NÃO abre PR, NÃO promove gate, NÃO reabre o formato do SDD (é o do Produto). Testes rodam no CT100, não local.
+
+NÃO usar pra: criar a tela do zero (use `criar-tela.mjs`/`mwart-process`); benchmark de mercado/nota (use `capterra-senior`); decodificar pedido cru ambíguo (use `wagner-understand`); bug tático numa tela (Edit direto). Diferença: este agent DERIVA o SDD/casos das 3 fontes de código e CONFERE por gate — não pesquisa web, não dá nota.

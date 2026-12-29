@@ -7,6 +7,7 @@ use App\Services\ShellMenuBuilder;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -93,7 +94,7 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
             ],
             // Lida na hora de responder: na primeira página de uma sessão nova ("lembrar de mim", endereço salvo) quem
-            // preenche a empresa é o SetSessionData, que roda depois deste middleware (UC-VLOJ-813).
+            // preenche a empresa é o SetSessionData, que roda depois deste middleware (UC-VLOJ-821).
             'business' => fn () => $this->empresaDaSessao($session),
             // Flags de IA do Ponto expostas ao React (hook `useAiFlags()`).
             // Fonte: Modules/Ponto/Config/config.php (namespace `pontowr2`).
@@ -136,8 +137,10 @@ class HandleInertiaRequests extends Middleware
                 },
                 'info'    => fn () => $session->get('status.info')    ?? $session->get('info'),
                 'warning' => fn () => $session->get('status.aviso') === true ? $session->get('status.msg') : $session->get('warning'),
-                // Muda a cada gravação: a mesma mensagem, dada duas vezes, aparece duas vezes.
-                'id'      => fn () => $session->get('status.id'),
+                // Muda a cada gravação: a mesma mensagem, dada duas vezes, aparece duas vezes. Quem grava pode mandar o seu;
+                // sem ele, nasce aqui, junto da mensagem. O filtro da lista recarrega só parte da página e o navegador
+                // guarda a mensagem velha com o mesmo id: é assim que ela não aparece de novo.
+                'id'      => fn () => $session->get('status.id') ?? ($this->temMensagem($session) ? (string) Str::uuid() : null),
                 // US-WA-074 (ADR 0142): payload de slash command em notas internas.
                 // Shape: {kind: 'success'|'error', badge?, link_url?, error_message?,
                 // command, message_id}. UI renderiza badge ao lado da bubble.
@@ -198,6 +201,12 @@ class HandleInertiaRequests extends Middleware
                 // ADR 0475 (U1): espaço da empresa (ex.: `associacao`) ou null. Com espaço, o sidebar
                 // não mostra os atalhos de ERP (IA, Tarefas, Atendimento) e as telas sabem que estão nele.
                 'espaco' => fn () => $user ? (app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user)['chave'] ?? null) : null,
+
+                // Links do menu da conta: a documentação interna e os casos por tela têm cada um a sua permissão.
+                'documentacao' => fn () => $user instanceof \App\User ? [
+                    'interna' => \App\Http\Controllers\DocumentacaoController::podeVer($user),
+                    'casos' => \App\Http\Controllers\CasosPorTelaController::pode($user, \App\Http\Controllers\CasosPorTelaController::PERMISSAO_VER),
+                ] : null,
 
                 // Moldura da tela: `lado` = a mesma tela sem o menu, para o painel ao lado da conversa
                 // da Jana (`?lado=1`, atrás de chave, RUNBOOK-tela-unica §8 etapa 1). Barato: lê o
@@ -842,6 +851,18 @@ class HandleInertiaRequests extends Middleware
             'currency_symbol'    => $empresa['currency_symbol']    ?? $session->get('business.currency_symbol'),
             'default_sales_tax'  => $empresa['default_sales_tax']  ?? null,
         ];
+    }
+
+    /** Esta resposta leva alguma mensagem para a pessoa? As mesmas chaves que o `flash` lê. */
+    private function temMensagem(\Illuminate\Contracts\Session\Session $session): bool
+    {
+        foreach (['status', 'success', 'error', 'info', 'warning'] as $chave) {
+            if (! empty($session->get($chave))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

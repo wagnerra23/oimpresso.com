@@ -92,6 +92,7 @@ module: OficinaAuto
 - [AcompanhamentoDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/AcompanhamentoDaOs.php)
 - [AntesDeLigar.php](../../../Modules/OficinaAuto/Services/Recursos/AntesDeLigar.php)
 - [AvisosDaAbertura.php](../../../Modules/OficinaAuto/Services/Recursos/AvisosDaAbertura.php)
+- [CascoDoFornecedor.php](../../../Modules/OficinaAuto/Services/Recursos/CascoDoFornecedor.php)
 - [CicloDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/CicloDaOs.php)
 - [CobrancaDaOs.php](../../../Modules/OficinaAuto/Services/Recursos/CobrancaDaOs.php)
 - [ComissaoDoMecanico.php](../../../Modules/OficinaAuto/Services/Recursos/ComissaoDoMecanico.php)
@@ -136,6 +137,7 @@ module: OficinaAuto
 
 ## Observers
 
+- [CompraDaOsObserver.php](../../../Modules/OficinaAuto/Observers/CompraDaOsObserver.php)
 - [ServiceOrderItemObserver.php](../../../Modules/OficinaAuto/Observers/ServiceOrderItemObserver.php)
 - [ServiceOrderObserver.php](../../../Modules/OficinaAuto/Observers/ServiceOrderObserver.php)
 - [VehicleObserver.php](../../../Modules/OficinaAuto/Observers/VehicleObserver.php)
@@ -200,6 +202,9 @@ module: OficinaAuto
 - [2026_12_24_140000_add_approval_items_to_service_orders.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_24_140000_add_approval_items_to_service_orders.php)
 - [2026_12_24_150000_create_oficina_recursos_tables.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_24_150000_create_oficina_recursos_tables.php)
 - [2026_12_24_220000_add_approval_link_sent_at_to_service_orders.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_24_220000_add_approval_link_sent_at_to_service_orders.php)
+- [2026_12_28_210000_add_reservado_outros_to_oficina_os_item_fichas.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_28_210000_add_reservado_outros_to_oficina_os_item_fichas.php)
+- [2026_12_29_050100_add_motor_to_oficina_pecas_compativeis.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_29_050100_add_motor_to_oficina_pecas_compativeis.php)
+- [2026_12_29_050200_create_oficina_casco_movimentos_table.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_29_050200_create_oficina_casco_movimentos_table.php)
 
 ## Seeders
 

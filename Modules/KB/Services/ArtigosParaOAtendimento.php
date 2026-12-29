@@ -100,7 +100,7 @@ final class ArtigosParaOAtendimento implements ArtigosDaBase
     private function ver(KbNode $n): array
     {
         $texto = collect((array) $n->body_blocks)->filter(fn ($b) => is_array($b))
-            ->map(fn (array $b) => ($b['kind'] ?? '') === 'list' ? implode("\n", array_map(fn ($i) => '- '.(is_string($i) ? $i : ''), (array) ($b['items'] ?? []))) : (string) ($b['text'] ?? ''))
+            ->map(fn (array $b) => ($b['kind'] ?? '') === 'list' ? implode("\n", array_map(fn ($i) => '- '.(is_string($i) ? $i : ''), (array) ($b['items'] ?? []))) : (string) ($b['t'] ?? $b['text'] ?? ''))
             ->filter()->implode("\n\n");
 
         return ['id' => (int) $n->id, 'titulo' => (string) $n->title, 'resumo' => (string) $n->excerpt, 'texto' => $texto, 'revisado_em' => $n->last_verified_at !== null ? (string) $n->last_verified_at : null];

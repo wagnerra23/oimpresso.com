@@ -22,7 +22,7 @@ last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na
 | UC-CVPNL-05 | Refugo, produtividade e lote | must | `PainelDaGraficaContratoTest` | 🧪 |
 | UC-CVPNL-06 | Desligada, o apontamento é o de sempre | must | `PainelDaGraficaContratoTest` | 🧪 |
 | UC-CVPNL-07 | Pontualidade justa | should | `PainelDaGraficaContratoTest` | 🧪 |
-| UC-CVPNL-08 | Compra somando as OS | must `[V0]` | `PainelDaGraficaContratoTest` | 🧪 |
+| UC-CVPNL-08 | Compra somando as OS | must `[V0]` | `PainelDaGraficaContratoTest` · `OsDaCalculadoraContratoTest` | 🧪 |
 | UC-CVPNL-09 | Rota do dia | should | `PainelDaGraficaContratoTest` | 🧪 |
 | UC-CVPNL-10 | Manutenção segura a máquina | must | `PainelDaGraficaContratoTest` | 🧪 |
 | UC-CVPNL-11 | Lucro de verdade | must `[V0]` | `GraficaGrandeContratoTest` | 🧪 |
@@ -97,8 +97,8 @@ Status: 🧪
 
 ## UC-CVPNL-08 · Compra somando as OS · `must` `[V0]`
 
-**Dado** 25 m² por imprimir, 10% de perda, mínimo de 5 e saldo de 20 **Quando** abro a compra **Então** ela pede 12,5 m²; material sem produto ligado não inventa saldo, e nada muda no estoque.
-Teste: `PainelDaGraficaContratoTest`.
+**Dado** 25 m² por imprimir, 10% de perda, mínimo de 5 e saldo de 20 **Quando** abro a compra **Então** ela pede 12,5 m²; material sem produto ligado não inventa saldo, e nada muda no estoque. A conta é a da baixa na entrega: 3 placas orçadas em 2 chapas pedem 5,954 m², e com saldo de 4 a compra sugere 1,954.
+Teste: `PainelDaGraficaContratoTest` · `OsDaCalculadoraContratoTest`.
 
 Status: 🧪
 

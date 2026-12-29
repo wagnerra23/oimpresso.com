@@ -1,5 +1,5 @@
 /**
- * A tela da venda abre mesmo sem internet (chave `venda_sem_internet`, UC-VLOJ-813). Guarda no navegador uma cópia da
+ * A tela da venda abre mesmo sem internet (chave `venda_sem_internet`, UC-VLOJ-821). Guarda no navegador uma cópia da
  * página e dos arquivos dela; quem entrega a cópia, só com a rede fora, é o public/sw-venda.js.
  *
  * Uma cópia por empresa e pessoa. Ela some quando a pessoa sai, quando outra entra, quando troca de empresa, quando perde o

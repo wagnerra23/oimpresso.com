@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { foto } from './foto';
 import { redeQueCai } from './rede-que-cai';
 
-// UC-VLOJ-813 · a internet cai com a venda montada: a venda fica guardada, a tela abre de novo ainda sem rede com ela lá, e
+// UC-VLOJ-821 · a internet cai com a venda montada: a venda fica guardada, a tela abre de novo ainda sem rede com ela lá, e
 // quando a rede volta entra UMA venda, com a hora em que foi feita, baixando o estoque e entrando no caixa uma vez só.
 // Contrato: memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md.
 //
@@ -34,7 +34,7 @@ const saldoNaBusca = async (page: Page) => {
   return page.getByRole('option', { name: /Blusa Offline/ }).first();
 };
 
-test('UC-VLOJ-813 · a internet cai no meio da venda: guarda, abre de novo sem rede e entra uma vez só ao voltar', async ({ context }) => {
+test('UC-VLOJ-821 · a internet cai no meio da venda: guarda, abre de novo sem rede e entra uma vez só ao voltar', async ({ context }) => {
   test.setTimeout(150_000);
   const page = await context.newPage();
   const erros: string[] = [];

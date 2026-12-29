@@ -47,6 +47,8 @@ class FiscalServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(\App\Contracts\Fiscal\MesesEntregues::class, \Modules\Fiscal\Services\Sped\MesesGuardados::class);
+        $this->app->bind(\App\Contracts\Fiscal\ImpostosDasNotas::class, \Modules\Fiscal\Services\ImpostoDasNotas::class);
     }
 
     protected function registerConfig(): void

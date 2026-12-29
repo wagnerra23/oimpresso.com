@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Domain\Fsm\Models\SaleStageHistory;
+use App\Services\Sells\FormaDePagamento;
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\Transaction;
 use App\TransactionPayment;
 use Illuminate\Http\JsonResponse;
@@ -31,6 +33,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SaleHistoryController extends Controller
 {
+    /** Registros iguais até esta distância são a mesma gravação. */
+    private const SEGUNDOS_DO_MESMO_ATO = 5;
+
     public function index(Request $request, int $id): JsonResponse
     {
         if (! auth()->check()) {
@@ -110,7 +115,7 @@ class SaleHistoryController extends Controller
      *
      * Agrega 5 sources num único stream cronológico reverso:
      *   1. fsm_transition (sale_stage_history)
-     *   2. payment (transaction_payments)
+     *   2. payment (transaction_payments e o que entrou só pelo Financeiro)
      *   3. activity (activity_log via Spatie/Activitylog)
      *   4. comment (sale_item_comments — se tabela existir)
      *   5. audit (audit_log — se tabela existir)
@@ -220,6 +225,11 @@ class SaleHistoryController extends Controller
             ]);
         }
 
+        // O "Receber" da gaveta e a tela do Financeiro não gravam pagamento na venda. O que está nos dois lados já veio acima.
+        foreach (app(PagamentoDaVendaPeloFinanceiro::class)->historicoForaDaVenda($businessId, $id) as $baixa) {
+            $events->push($this->eventoDoFinanceiro($baixa));
+        }
+
         // ── 3. Activity log (Spatie/Activitylog) ───────────────────────
         try {
             $activities = Activity::query()
@@ -314,8 +324,9 @@ class SaleHistoryController extends Controller
         }
 
         // Ordenar cronológico REVERSO + limit 100.
-        $sorted = $events
+        $sorted = $this->juntarRepetidos($events
             ->sortByDesc(fn ($e) => $e['occurred_at'] ?? '')
+            ->values())
             ->take(100)
             ->values();
 
@@ -356,6 +367,77 @@ class SaleHistoryController extends Controller
             'count' => $finalEvents->count(),
             'events' => $finalEvents->values(),
         ]);
+    }
+
+    /**
+     * Um recebimento feito no Financeiro, ou o desfazer dele. O valor é o que abateu da venda, igual ao da aba Pagamento;
+     * multa, juros e desconto vão na linha de baixo, e o dia também, quando não é o do registro.
+     *
+     * @param  array{id: int, desfeito: bool, quando: string, data: string, meio: string, valor: float, acrescimo: float, desconto: float, quem: int}  $baixa
+     * @return array<string, mixed>
+     */
+    private function eventoDoFinanceiro(array $baixa): array
+    {
+        $reais = fn (float $v): string => 'R$ '.number_format($v, 2, ',', '.');
+        $forma = FormaDePagamento::formaDoFinanceiro($baixa['meio']); // nulo: desconto e imposto retido, que não são dinheiro recebido
+        $dia = implode('/', array_reverse(explode('-', $baixa['data'])));
+
+        return [
+            'type' => 'payment',
+            'occurred_at' => $baixa['quando'],
+            'user_id' => $baixa['quem'],
+            'icon' => 'CreditCard',
+            'tone' => $baixa['desfeito'] ? 'red' : 'green',
+            'title' => ($forma === null ? FormaDePagamento::nomeDoMeio($baixa['meio']) : 'Recebimento')
+                .($baixa['desfeito'] ? ' desfeito ' : ' ').$reais($baixa['valor']),
+            'description' => implode(' · ', array_filter([
+                $forma,
+                'Pelo Financeiro',
+                $baixa['acrescimo'] > 0 ? 'mais '.$reais($baixa['acrescimo']).' de multa e juros' : null,
+                $baixa['desconto'] > 0 ? 'menos '.$reais($baixa['desconto']).' de desconto' : null,
+                ! $baixa['desfeito'] && $baixa['data'] !== substr($baixa['quando'], 0, 10) ? "recebido em {$dia}" : null,
+            ])),
+            'payload' => [
+                'baixa_id' => $baixa['id'],
+                'amount' => $baixa['desfeito'] ? -$baixa['valor'] : $baixa['valor'],
+                'method' => $baixa['meio'],
+                'desfeito' => $baixa['desfeito'],
+            ],
+        ];
+    }
+
+    /**
+     * Uma gravação só da venda às vezes deixa dois ou três registros iguais no mesmo instante ("Venda alterada" repetida).
+     * Na leitura, os iguais (mesmo título, mesma pessoa, até 5 segundos um do outro) viram uma linha; nenhum registro é
+     * apagado e o `payload` diz quantos eram. Só vale para o registro de atividade: dois pagamentos iguais são dois
+     * pagamentos, e dois comentários, dois comentários.
+     *
+     * @param  Collection<int, array<string, mixed>>  $eventos  do mais novo ao mais antigo
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function juntarRepetidos(Collection $eventos): Collection
+    {
+        $saida = [];
+        $ultimo = []; // título e pessoa => posição na saída e a hora do último registro igual
+        foreach ($eventos as $e) {
+            if ($e['type'] !== 'activity' || ($hora = strtotime((string) $e['occurred_at'])) === false) {
+                $saida[] = $e;
+
+                continue;
+            }
+            $chave = $e['title'].'|'.$e['user_id'];
+            if (isset($ultimo[$chave]) && $ultimo[$chave]['hora'] - $hora <= self::SEGUNDOS_DO_MESMO_ATO) {
+                $posicao = $ultimo[$chave]['posicao'];
+                $saida[$posicao]['payload']['registros'] = ($saida[$posicao]['payload']['registros'] ?? 1) + 1;
+                $ultimo[$chave]['hora'] = $hora;
+
+                continue;
+            }
+            $saida[] = $e;
+            $ultimo[$chave] = ['posicao' => count($saida) - 1, 'hora' => $hora];
+        }
+
+        return collect($saida);
     }
 
     /**

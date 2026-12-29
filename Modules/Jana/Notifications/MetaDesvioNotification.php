@@ -10,6 +10,9 @@ use Modules\Jana\Events\CopilotoDesvioDetectado;
 
 /**
  * Notificação de desvio de meta — canal database + broadcast.
+ *
+ * Não relê o banco: tudo vem do evento, inclusive a empresa (`business_id`), que vai no payload
+ * para quem ler a notificação depois saber de qual empresa ela é (ADR 0093).
  */
 class MetaDesvioNotification extends Notification implements ShouldQueue
 {
@@ -28,6 +31,7 @@ class MetaDesvioNotification extends Notification implements ShouldQueue
     public function toDatabase(object $notifiable): array
     {
         return [
+            'business_id' => $this->evento->business_id,
             'meta_id'    => $this->evento->meta_id,
             'desvio_pct' => $this->evento->desvio_pct,
             'severidade' => $this->evento->severidade,
@@ -39,6 +43,7 @@ class MetaDesvioNotification extends Notification implements ShouldQueue
     public function toBroadcast(object $notifiable): BroadcastMessage
     {
         return new BroadcastMessage([
+            'business_id' => $this->evento->business_id,
             'meta_id'    => $this->evento->meta_id,
             'desvio_pct' => $this->evento->desvio_pct,
             'severidade' => $this->evento->severidade,

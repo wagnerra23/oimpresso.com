@@ -1,6 +1,6 @@
 ---
 name: oimpresso-team-onboarding
-description: Configura ou valida acesso ao MCP server da empresa oimpresso (Wagner/Felipe/Maiara/Luiz/Eliana). Ativa quando dev novo abre Claude Code pela 1ª vez no projeto, ou quando user pede "setup MCP", "configurar acesso à memória do time", "entrar no MCP server oimpresso", "conectar Claude Code ao oimpresso". Também guia Wagner pra adicionar dev novo ao time. Gera/valida `.claude/settings.local.json` automaticamente.
+description: "Configura ou valida acesso ao MCP server da empresa oimpresso (Wagner/Felipe/Maiara/Luiz/Eliana). Ativa quando dev novo abre Claude Code pela 1ª vez no projeto, ou quando user pede 'setup MCP', 'configurar acesso à memória do time'."
 allowed-tools: Read, Write, Edit, Bash, WebFetch, mcp__oimpresso__*
 trust_level: L2
 owner: wagner
@@ -324,3 +324,9 @@ Se sim:
 ```
 
 Referência: [setup-delphi-svn-time.md](../../../memory/reference/setup-delphi-svn-time.md) (Felipe roda passo-a-passo, ~horas de checkout inicial).
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Configura ou valida acesso ao MCP server da empresa oimpresso (Wagner/Felipe/Maiara/Luiz/Eliana). Ativa quando dev novo abre Claude Code pela 1ª vez no projeto, ou quando user pede "setup MCP", "configurar acesso à memória do time", "entrar no MCP server oimpresso", "conectar Claude Code ao oimpresso". Também guia Wagner pra adicionar dev novo ao time. Gera/valida `.claude/settings.local.json` automaticamente.

@@ -1,0 +1,91 @@
+Frontend / Vite build	in_progress	-	2026-12-29T22:57:43Z
+PHP / Pest (Unit)	in_progress	-	2026-12-29T22:50:24Z
+PHP / Pest (Financeiro · MySQL)	in_progress	-	2026-12-29T22:56:38Z
+PHP / Pest (Domain · MySQL)	in_progress	-	2026-12-29T22:49:29Z
+E2E Playwright · UCs críticos	in_progress	-	2026-12-29T22:49:43Z
+PHP / Pest (KB · MySQL)	in_progress	-	2026-12-29T22:52:17Z
+UI Lint ratchet vs baseline (LEI)	queued	-	2026-12-29T22:46:04Z
+Design index (fonte única) (advisory)	completed	success	2026-12-29T22:57:00Z
+DS canon · cor crua na camada canônica (advisory)	queued	-	2026-12-29T22:46:04Z
+Scorer sync · regex .mjs ↔ .php (advisory)	queued	-	2026-12-29T22:46:04Z
+CSS size ratchet vs baseline (advisory)	completed	success	2026-12-29T22:56:32Z
+cor-crua ratchet vs baseline (LEI)	completed	success	2026-12-29T22:55:36Z
+Bundle lint · resíduo no bundle do design (advisory)	queued	-	2026-12-29T22:46:04Z
+Bundle lint · self-test (advisory)	completed	success	2026-12-29T22:52:46Z
+screen-coverage-gate	completed	success	2026-12-29T22:47:24Z
+PHP / Pest (Ponto · MySQL)	completed	success	2026-12-29T22:53:57Z
+Self-test — o gate morde e libera certo	completed	success	2026-12-29T22:57:48Z
+Contratos de tela (fidelidade + intenção)	completed	success	2026-12-29T22:52:37Z
+Tier-0 guards (WithoutGlobalScopes + BusinessId)	completed	success	2026-12-29T22:53:17Z
+Preflight de base + omissão (advisory)	completed	success	2026-12-29T22:49:38Z
+SDD scorecard ratchet (métrica armada não regride · GT-G3)	completed	success	2026-12-29T22:47:21Z
+No-mock-in-prod · ratchet	completed	success	2026-12-29T22:47:17Z
+Schema SPEC.md (frontmatter + seções)	queued	-	2026-12-29T22:46:03Z
+Schema session log (filename + TL;DR)	queued	-	2026-12-29T22:46:03Z
+Handoff (memory/handoffs/*.md)	queued	-	2026-12-29T22:46:03Z
+ADR (memory/decisions/*.md)	queued	-	2026-12-29T22:46:03Z
+Session log (memory/sessions/*.md)	queued	-	2026-12-29T22:46:02Z
+Charter (resources/js/Pages/**/*.charter.md)	completed	success	2026-12-29T22:53:28Z
+Tópico (memory/requisitos/*/topicos/*.md)	queued	-	2026-12-29T22:46:02Z
+BRIEFING (memory/requisitos/*/BRIEFING.md) [grace]	completed	success	2026-12-29T22:57:21Z
+Reference (memory/reference/*.md) [grace]	completed	success	2026-12-29T22:51:46Z
+No hardcode business_id (Tier 0)	completed	success	2026-12-29T22:48:53Z
+RUNBOOK (memory/requisitos/**/RUNBOOK*.md)	completed	success	2026-12-29T22:49:47Z
+SPEC (memory/requisitos/*/SPEC.md)	completed	success	2026-12-29T22:49:42Z
+Schema handoff (filename HHMM + Estado MCP)	queued	-	2026-12-29T22:46:02Z
+validate.mjs — o validador morde e libera	completed	success	2026-12-29T22:49:33Z
+PHPStan / Larastan · ratchet vs baseline	in_progress	-	2026-12-29T22:54:48Z
+PHP / Pest (Estoque · MySQL)	in_progress	-	2026-12-29T22:50:13Z
+PII scan (CPF/CNPJ literal)	queued	-	2026-12-29T22:46:02Z
+PHP / Pest (NfeBrasil · MySQL)	completed	success	2026-12-29T22:49:07Z
+SCOPE.md drift (Controllers novos)	queued	-	2026-12-29T22:46:02Z
+Append-only canon (ADRs, handoffs, Constituição)	queued	-	2026-12-29T22:46:02Z
+Migração Blade→React · catraca só-desce (advisory)	queued	-	2026-12-29T22:46:02Z
+ESLint · ratchet vs baseline	completed	success	2026-12-29T22:54:38Z
+Merge-marker scan (conflito commitado)	completed	success	2026-12-29T22:49:08Z
+Módulo novo — contrato + projeções derivadas	completed	success	2026-12-29T22:47:14Z
+PHP / Pest (Manufacturing · MySQL)	completed	success	2026-12-29T22:54:25Z
+Mapa módulo↔Pages == renders reais	completed	success	2026-12-29T22:46:58Z
+Self-test — classificação por papel + montagem determinística	completed	success	2026-12-29T22:47:01Z
+SUPERFICIE.md == árvore (módulos vivos + adotados)	completed	success	2026-12-29T22:46:54Z
+doneness-lint ADR 0302	completed	success	2026-12-29T22:47:12Z
+Required always-run — todo context required nasce em todo PR	completed	success	2026-12-29T22:46:59Z
+Uma tela por chave (núcleo × módulos)	completed	success	2026-12-29T22:46:45Z
+PageHeader · ratchet (header antigo só decresce)	completed	success	2026-12-29T22:46:50Z
+BRL scan (advisory · linhas novas do PR)	completed	success	2026-12-29T22:46:37Z
+Nota de tela não desce vs origin/main	completed	success	2026-12-29T22:46:57Z
+anchor entry/covers gate	completed	success	2026-12-29T22:47:09Z
+gate verde nightly (advisory)	completed	success	2026-12-29T22:47:06Z
+anchor-lint ADR 0273	completed	success	2026-12-29T22:46:48Z
+âncora stale — verificado@sha × HEAD	completed	success	2026-12-29T22:47:03Z
+gate selftest (as catracas mordem · GT-G6)	completed	success	2026-12-29T22:53:11Z
+charter status:live precisa de sinal de prod	completed	success	2026-12-29T22:46:32Z
+deadlink-gate (ratchet · integridade referencial)	completed	success	2026-12-29T22:46:40Z
+PHP / Pest (Compras · MySQL)	completed	success	2026-12-29T22:50:14Z
+ADR 0216 daily health-check (governance:audit --all)	completed	skipped	2026-12-29T22:46:02Z
+Stylelint · ratchet vs baseline	completed	success	2026-12-29T22:50:43Z
+protótipo em 1 lugar fixo (ancora-guard)	completed	success	2026-12-29T22:46:29Z
+hooks selftest (advisory · node hook tests)	completed	success	2026-12-29T22:51:56Z
+Secrets audit --auto-pr (Camada 3 · scheduled)	completed	skipped	2026-12-29T22:46:02Z
+visual-regression	completed	success	2026-12-29T22:49:03Z
+Secret scan (gitleaks · só linhas novas do PR)	completed	success	2026-12-29T22:56:00Z
+tema-escuro · Pages de produção vs baseline	completed	success	2026-12-29T22:48:40Z
+crons de governança vivos? (watchdog G6 · ADR 0317)	completed	failure	2026-12-29T22:52:32Z
+Ancora de design nao-shell (F2/F6 required)	completed	success	2026-12-29T22:46:29Z
+Governance Gate (índice + memory-health + meta-teste)	completed	success	2026-12-29T22:49:46Z
+Dominio-dict · ratchet (enum ⇔ dicionário)	completed	success	2026-12-29T22:46:34Z
+XSS content ratchet (dSIH + scheme vs baseline)	completed	success	2026-12-29T22:46:20Z
+PHP / Pest (Purchase · MySQL)	completed	success	2026-12-29T22:53:19Z
+governance script tests (advisory)	completed	success	2026-12-29T22:52:45Z
+handoff integrity (órfão/ref-morta só sobe = vermelho)	completed	success	2026-12-29T22:46:52Z
+Required rename — PRs abertos sobrevivem à promoção (advisory)	completed	success	2026-12-29T22:46:16Z
+Label affects/<cliente>	completed	success	2026-12-29T22:49:09Z
+Casos-coverage · ratchet (trio + rastreabilidade)	completed	success	2026-12-29T22:46:18Z
+Casos críticos · aviso	completed	success	2026-12-29T22:52:03Z
+Modulo backend com BRIEFING (cobertura)	completed	success	2026-12-29T22:46:38Z
+PHP / Pest (Sells · MySQL)	completed	success	2026-12-29T22:50:01Z
+ADR frontmatter	completed	success	2026-12-29T22:48:54Z
+paridade por setor (advisory)	completed	success	2026-12-29T22:46:09Z
+ADR 0216 PR scan (governance:audit --diff-only)	completed	success	2026-12-29T22:54:40Z
+catalog.json == SCOPEs + Classes B	completed	success	2026-12-29T22:46:15Z
+Layout primitives · ratchet	completed	success	2026-12-29T22:46:11Z

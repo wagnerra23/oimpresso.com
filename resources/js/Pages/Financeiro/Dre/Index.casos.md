@@ -5,8 +5,16 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-29"
 ---
+
+> ℹ️ **`last_run` 2026-12-28 → 2026-12-29 (G-6) — sinal da variação (UC-DRE-14).**
+> Em deduções, custos e despesas, o Δ passa a dizer se o gasto subiu (+) ou caiu (−); a cor continua dizendo se foi bom ou ruim para o resultado. Nenhum valor em reais muda.
+> Só o UC-DRE-14 muda de texto; os demais não foram reexecutados.
+
+> ℹ️ **`last_run` 2026-12-25 → 2026-12-28 (G-6) — menu por ramo ([#13490](https://github.com/wagnerra23/oimpresso.com/pull/13490)).**
+> Em `Index.tsx`, a ação "Exportar CSV" passou para a lista `acoesDaTela`, usada pelas abas e pelo `AcoesDaTela`: mesmo rótulo, mesma rota, mesmo mês.
+> Nenhum handler, prop ou cálculo mudou. **Nenhum UC foi reexecutado para este bump**: ele registra o trio conferido com a tela nesta data.
 
 > ℹ️ **`last_run` 2026-10-14 → 2026-10-21 (G-6) — aba Custeio (US-FIN-070, [#9716](https://github.com/wagnerra23/oimpresso.com/pull/9716)).**
 > Em `Index.tsx` entrou a 4ª aba (`custeio`) no `TabSwitcher`, a prop `custeio` no `only` do reload e o render de `_components/CusteioView.tsx`.
@@ -52,8 +60,8 @@ Status: 🧪 (`DreControllerTest` — shape do demonstrativo + subtotais)
 Quando Wagner abre o Demonstrativo · Então lê a hierarquia clássica (Receita bruta → Deduções → Receita líquida → Custos → Lucro bruto → Despesas → **Resultado operacional** destacado na última linha).
 **Pronto quando:** cada subtotal é a soma exata das linhas acima dele.
 
-## [BACKLOG] % RL preserva o sinal
-Status: ⬜ sem prova — o regression guard prova que pct_rl é NUMÉRICO, não que preserva o sinal. Vira `UC-DRE-02` quando existir teste citando o id (G-2).
+## UC-DRE-02 — % RL preserva o sinal
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/CasosDeUsoSemProvaContratoTest.php` — dedução, custo e despesa saem negativos do serviço · `tests/js/financeiro-casos-de-uso-sem-prova.test.tsx` — a coluna mostra `-9,3%`)
 Dado dedução/custo/despesa (valor negativo) · Quando a coluna % RL calcula · Então mostra `-9,3%` (nunca o módulo). Anti-hook literal do charter.
 
 ## UC-DRE-03 — Comparativo com o mês anterior por linha
@@ -91,6 +99,22 @@ Dado o Demonstrativo de um mês · Quando a Eliana clica na seta de mês anterio
 ## UC-DRE-09 — Devolução em Deduções e parcela de agrupamento fora `[valor]`
 Status: 🧪 (`DevolucaoSetoresOnda4Test` — `tests/Feature/Domain/Devolucao/`, lane Domain · Pest)
 Dado uma venda de 1.500,00 (título no plano 3.1.01.001) e uma devolução de 250,00 com a escolha "abater" · Quando a devolução gera a parcela a pagar e o Financeiro agrupa as duas (parcela nova de 1.250,00) · Então o DRE do mês mostra Receita bruta 1.500,00, (−) Deduções −250,00 e Receita líquida 1.250,00 · A parcela nova do agrupamento (`origem_chave` agrupamento:…) não entra no DRE, no balancete nem no movimento do mês: ela só junta valores que já contaram · A parcela a pagar da devolução nasce no plano de Deduções (linha `deducoes` do de-para, senão o primeiro 3.1.02.* de receita; Lei 6.404 art. 187) — só para as parcelas criadas de 2026-12-09 em diante; nada antigo é reclassificado · Lido como a outra empresa, nada disso aparece.
+
+## UC-DRE-11 — ICMS-ST cobrado do cliente não é receita `[valor]`
+Status: 🧪 (`IcmsStForaDaReceitaContratoTest`, lane Financeiro · Pest)
+Dado uma venda de 1.132,00, sendo 132,00 de ICMS-ST, numa empresa que não desligou a regra D9 (ligada por padrão para todas, ADR 0482 e 0513) · Quando a Eliana abre o DRE do mês · Então a Receita bruta é 1.000,00, com a linha "(−) ICMS-ST cobrado do cliente" de −132,00, e o título a receber continua 1.132,00 · Em parcelas, o ST sai uma vez só · Só na empresa em que a regra foi desligada a Receita bruta volta a 1.132,00 · Lido como a outra empresa, nada disso aparece.
+
+## UC-DRE-12 — O mês deu lucro, e cada subtotal mostra o caminho `[valor]`
+Status: 🧪 (`DreMicroPequenaContratoTest` — caso 1 do documento "DRE por porte")
+Dado receita de 20.000,00, deduções de 500,00, custos de 8.000,00 e despesas de 6.500,00 · Quando o dono abre o Demonstrativo do mês · Então lê Receita líquida 19.500,00, Lucro bruto 11.500,00 e Resultado operacional 5.000,00 · Nada da outra empresa aparece · Sem a permissão de relatórios, a rota recusa.
+
+## UC-DRE-13 — Tirar a compra de "Despesas (a classificar)" `[valor]`
+Status: 🧪 (`DreMicroPequenaContratoTest` — caso 2)
+Dado 8.000,00 de compra em "Despesas (a classificar)" · Quando troca o plano de contas de todas de uma vez para uma conta de custo · Então o Lucro bruto vai de 19.500,00 para 11.500,00 e o Resultado operacional segue em 5.000,00 · Mais de 500 contas de uma vez são recusadas, e nada muda.
+
+## UC-DRE-14 — A variação aponta a despesa, e o arquivo traz o mês da tela `[valor]`
+Status: 🧪 (`DreMicroPequenaContratoTest` — caso 4)
+Dado receita líquida de 40.000,00 para 42.000,00 e despesas de 10.000,00 para 13.000,00 · Quando compara com o mês anterior · Então a receita varia 5% e a despesa +30%, em vermelho, porque piora o resultado · E a despesa que cai de 13.000,00 para 10.000,00 sai com sinal negativo, em verde · E a tela, o PDF, o Excel e o CSV trazem o mesmo sinal · PDF, Excel e CSV trazem o mês da tela, mesmo que o mês corrente seja outro.
 
 ## Trilha do tempo
 - 2026-08-17 · [CC] criado no espelho Cowork (leva 1). A tela é `canon_source` do protótipo, tem 2 arquivos de teste e **não tinha `casos.md`**.

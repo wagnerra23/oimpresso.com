@@ -12,7 +12,6 @@ use DB;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
-use App\Support\Privacy\PiiRedactor;
 use Modules\Woocommerce\Utils\WoocommerceUtil;
 
 class WoocommerceWebhookController extends Controller
@@ -65,14 +64,13 @@ class WoocommerceWebhookController extends Controller
 
                 $order_data = json_decode($payload);
 
-                // D7 LGPD — redacta payload ANTES de qualquer log (PII alta:
-                // billing.email, billing.phone, billing.address_1, customer CPF/CNPJ).
-                // Payload bruto Wcommerce inclui email/phone/endereço do cliente final.
+                // Log só com metadado (lote 2.2 da auditoria 2026-12-22): o corpo traz nome, endereço,
+                // e-mail, telefone e IP do comprador, e o PiiRedactor não cobre nome, rua nem IP.
                 \Log::info('[woocommerce.webhook.order_created] payload recebido', [
                     'business_id'      => $business_id,
                     'order_id'         => $order_data->id ?? null,
                     'order_number'     => $order_data->number ?? null,
-                    'payload_redacted' => app(PiiRedactor::class)->redact(mb_substr($payload, 0, 500)),
+                    'payload_size'     => strlen($payload),
                 ]);
 
                 DB::beginTransaction();
@@ -87,15 +85,19 @@ class WoocommerceWebhookController extends Controller
                 }
                 DB::commit();
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
-            // D7 LGPD — sem expor message bruto (pode conter dado cliente em SQL error).
+            // Sem a mensagem da exceção: erro de SQL repete os valores gravados (dado do comprador).
             \Log::emergency('[woocommerce.webhook.order_created] exception', [
                 'business_id' => $business_id,
                 'file'        => $e->getFile(),
                 'line'        => $e->getLine(),
-                'message_redacted' => app(PiiRedactor::class)->redact($e->getMessage()),
+                'exception'   => $e::class,
+                'code'        => $e->getCode(),
             ]);
+
+            // A loja não reenvia o webhook que falha: o pedido fica para o próximo sync.
+            $this->guardarParaOSync($business_id, $order_data ?? null, 'order_created');
         }
     }
 
@@ -121,16 +123,29 @@ class WoocommerceWebhookController extends Controller
 
                 $order_data = json_decode($payload);
 
-                // D7 LGPD — payload redactado (billing/shipping com PII alta).
+                // Log só com metadado (lote 2.2): ids e tamanho, nunca o corpo.
                 \Log::info('[woocommerce.webhook.order_updated] payload recebido', [
                     'business_id'      => $business_id,
                     'order_id'         => $order_data->id ?? null,
                     'order_number'     => $order_data->number ?? null,
-                    'payload_redacted' => app(PiiRedactor::class)->redact(mb_substr($payload, 0, 500)),
+                    'payload_size'     => strlen($payload),
                 ]);
 
+                // Sem id válido não há o que procurar: com null o where vira whereNull e pegaria
+                // a primeira venda comum da empresa (as que não vieram da loja) e a reescreveria
+                // com as linhas do pedido, mexendo no estoque.
+                $order_id = $this->idDoPedido($order_data);
+                if ($order_id === null) {
+                    \Log::info('[woocommerce.webhook.order_updated] aviso sem id do pedido', [
+                        'business_id' => $business_id,
+                    ]);
+
+                    // 200 sem corpo, o mesmo que o Laravel manda quando o método não devolve nada.
+                    return response('', 200);
+                }
+
                 $sell = Transaction::where('business_id', $business_id)
-                                ->where('woocommerce_order_id', $order_data->id)
+                                ->where('woocommerce_order_id', $order_id)
                                 ->with('sell_lines', 'sell_lines.product', 'payment_lines')
                                 ->first();
 
@@ -149,14 +164,18 @@ class WoocommerceWebhookController extends Controller
                     DB::commit();
                 }
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             \Log::emergency('[woocommerce.webhook.order_updated] exception', [
                 'business_id' => $business_id,
                 'file'        => $e->getFile(),
                 'line'        => $e->getLine(),
-                'message_redacted' => app(PiiRedactor::class)->redact($e->getMessage()),
+                'exception'   => $e::class,
+                'code'        => $e->getCode(),
             ]);
+
+            // A loja não reenvia o webhook que falha: o pedido fica para o próximo sync.
+            $this->guardarParaOSync($business_id, $order_data ?? null, 'order_updated');
         }
     }
 
@@ -179,11 +198,11 @@ class WoocommerceWebhookController extends Controller
 
                 $order_data = json_decode($payload);
 
-                // D7 LGPD — payload redactado.
+                // Log só com metadado (lote 2.2): ids e tamanho, nunca o corpo.
                 \Log::info('[woocommerce.webhook.order_deleted] payload recebido', [
                     'business_id'      => $business_id,
                     'order_id'         => $order_data->id ?? null,
-                    'payload_redacted' => app(PiiRedactor::class)->redact(mb_substr($payload, 0, 500)),
+                    'payload_size'     => strlen($payload),
                 ]);
 
                 // Sem id válido não há o que procurar: com null o where vira whereNull e pegaria
@@ -249,13 +268,14 @@ class WoocommerceWebhookController extends Controller
 
                 DB::commit();
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             \Log::emergency('[woocommerce.webhook.order_deleted] exception', [
                 'business_id' => $business_id,
                 'file'        => $e->getFile(),
                 'line'        => $e->getLine(),
-                'message_redacted' => app(PiiRedactor::class)->redact($e->getMessage()),
+                'exception'   => $e::class,
+                'code'        => $e->getCode(),
             ]);
         }
     }
@@ -283,16 +303,29 @@ class WoocommerceWebhookController extends Controller
 
                 $order_data = json_decode($payload);
 
-                // D7 LGPD — payload redactado.
+                // Log só com metadado (lote 2.2): ids e tamanho, nunca o corpo.
                 \Log::info('[woocommerce.webhook.order_restored] payload recebido', [
                     'business_id'      => $business_id,
                     'order_id'         => $order_data->id ?? null,
                     'order_number'     => $order_data->number ?? null,
-                    'payload_redacted' => app(PiiRedactor::class)->redact(mb_substr($payload, 0, 500)),
+                    'payload_size'     => strlen($payload),
                 ]);
 
+                // Sem id válido não há o que procurar: com null o where vira whereNull e pegaria
+                // a primeira venda comum da empresa (as que não vieram da loja) e a reescreveria
+                // com as linhas do pedido, mexendo no estoque.
+                $order_id = $this->idDoPedido($order_data);
+                if ($order_id === null) {
+                    \Log::info('[woocommerce.webhook.order_restored] aviso sem id do pedido', [
+                        'business_id' => $business_id,
+                    ]);
+
+                    // 200 sem corpo, o mesmo que o Laravel manda quando o método não devolve nada.
+                    return response('', 200);
+                }
+
                 $sell = Transaction::where('business_id', $business_id)
-                                ->where('woocommerce_order_id', $order_data->id)
+                                ->where('woocommerce_order_id', $order_id)
                                 ->with('sell_lines', 'sell_lines.product', 'payment_lines')
                                 ->first();
 
@@ -322,14 +355,18 @@ class WoocommerceWebhookController extends Controller
 
                 DB::commit();
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             \Log::emergency('[woocommerce.webhook.order_restored] exception', [
                 'business_id' => $business_id,
                 'file'        => $e->getFile(),
                 'line'        => $e->getLine(),
-                'message_redacted' => app(PiiRedactor::class)->redact($e->getMessage()),
+                'exception'   => $e::class,
+                'code'        => $e->getCode(),
             ]);
+
+            // A loja não reenvia o webhook que falha: o pedido fica para o próximo sync.
+            $this->guardarParaOSync($business_id, $order_data ?? null, 'order_restored');
         }
     }
 
@@ -371,6 +408,35 @@ class WoocommerceWebhookController extends Controller
         }
 
         return $business;
+    }
+
+    /**
+     * Guarda para o próximo sync o pedido cujo processamento falhou (lote 2.2 da auditoria 2026-12-22).
+     *
+     * O webhook segue respondendo 200: o WooCommerce não reenvia o que recebeu erro e desliga o
+     * webhook depois de 5 falhas seguidas. Só há o que guardar quando a empresa já aceitou o webhook
+     * (o corpo só é lido depois disso) e o corpo tem id válido.
+     */
+    private function guardarParaOSync($business_id, $order_data, string $evento): void
+    {
+        $order_id = $this->idDoPedido($order_data);
+        if ($order_id === null) {
+            return;
+        }
+
+        try {
+            $this->woocommerceUtil->guardarPedidoParaOSync((int) $business_id, $order_id);
+            \Log::warning('[woocommerce.webhook.'.$evento.'] pedido guardado para o próximo sync', [
+                'business_id' => $business_id,
+                'order_id'    => $order_id,
+            ]);
+        } catch (\Throwable $e) {
+            \Log::emergency('[woocommerce.webhook.'.$evento.'] pedido não foi guardado para o sync', [
+                'business_id' => $business_id,
+                'order_id'    => $order_id,
+                'exception'   => $e::class,
+            ]);
+        }
     }
 
     /**

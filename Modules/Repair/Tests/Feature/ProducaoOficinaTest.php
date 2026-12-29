@@ -86,7 +86,8 @@ it('renderiza Page Inertia Repair/ProducaoOficina/Index', function () {
     }
 
     expect($response->status())->toBe(200);
-    expect($response->headers->get('X-Inertia'))->not()->toBeNull();
+    // Visita comum (sem `X-Inertia`) devolve o HTML com a página dentro: o cabeçalho só existe na visita Inertia.
+    $response->assertInertia(fn (AssertableInertia $page) => $page->component('Repair/ProducaoOficina/Index'));
 });
 
 it('passa exatamente 5 colunas na ordem correta do charter', function () {
@@ -108,7 +109,7 @@ it('passa exatamente 5 colunas na ordem correta do charter', function () {
     );
 });
 
-it('totals.aguardando_aprovacao é inteiro >= 0', function () {
+it('totals.pending_approval é inteiro >= 0', function () {
     $user = producaoOficinaBootstrap();
     $response = $this->actingAs($user)->get('/repair/producao-oficina');
 
@@ -120,7 +121,7 @@ it('totals.aguardando_aprovacao é inteiro >= 0', function () {
     // ou 'mock' (fallback). Ambos são válidos. Apenas garantir que prop existe.
     $response->assertInertia(fn (AssertableInertia $page) => $page
         ->where('totals.os', fn ($v) => is_int($v) && $v >= 0)
-        ->where('totals.aguardando_aprovacao', fn ($v) => is_int($v) && $v >= 0)
+        ->where('totals.pending_approval', fn ($v) => is_int($v) && $v >= 0)
         ->where('data_source', fn ($v) => in_array($v, ['live', 'mock'], true))
     );
 });
@@ -134,13 +135,13 @@ it('mock fallback gera exatamente 17 OS e 3 aguardando aprovação', function ()
     }
 
     // Só vale assertir contagem mock se for mesmo mock (biz sem repair_statuses).
-    $page = $response->original->getProps();
+    $page = $response->viewData('page')['props'];
     if (($page['data_source'] ?? null) !== 'mock') {
         test()->markTestSkipped('Biz tem dados live — assertion mock não aplica.');
     }
 
     expect($page['totals']['os'])->toBe(17);
-    expect($page['totals']['aguardando_aprovacao'])->toBe(3);
+    expect($page['totals']['pending_approval'])->toBe(3);
 });
 
 it('Non-Goal: rota raiz é GET-only — POST/PUT/DELETE em /producao-oficina retornam 405', function () {
@@ -209,8 +210,9 @@ it('Onda 5: cards expõem field venda_derivada com shape correto OR null', funct
         test()->markTestSkipped('Module gate bloqueia.');
     }
 
-    $page = $response->original->getProps();
+    $page = $response->viewData('page')['props'];
     $columns = $page['columns'] ?? [];
+    expect($columns)->toHaveCount(5);
 
     foreach ($columns as $col) {
         foreach ($col['cards'] ?? [] as $card) {

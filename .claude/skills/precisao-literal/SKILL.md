@@ -1,7 +1,6 @@
 ---
 name: precisao-literal
-description: >
-  ATIVAR quando user pedir "compare com o protótipo", "avalie precisão", "que % literal", "ficou idêntico?", "compare lado a lado", "nota da paridade", "/precisao-literal <componente>", OU quando já existe `prototipo-ui/cowork/Wagner/legado/<X>/` mergeado. PÓS-implementação: classifica peça a peça (EXATO/ALTO/MÉDIO/BAIXO/AUSENTE) com evidência file:line e nota ponderada. Não usar pra protótipo × concorrentes (`capterra-senior`) nem módulo × estado-da-arte (`comparativo`).
+description: "ATIVAR quando user pedir 'compare com o protótipo', 'avalie precisão', 'que % literal', 'ficou idêntico?', 'compare lado a lado', 'nota da paridade', '/precisao-literal <componente>'."
 tier: B
 status: active
 version: 1.0
@@ -248,3 +247,9 @@ status: snapshot
 > Texto integral da `description` até 2026-12-10, movido para cá quando ela foi encurtada (P6 do diagnóstico `memory/sessions/2026-12-10-diagnostico-contexto-boot.md`): a listagem de skills tem orçamento, e descriptions longas empurravam as outras para fora. Os gatilhos literais seguem na description.
 
 ATIVAR quando user pedir "compare com o protótipo", "avalie precisão", "que % literal", "ficou idêntico?", "compare lado a lado", "nota da paridade", "/precisao-literal <componente>", OU quando já existe `prototipo-ui/cowork/Wagner/legado/<X>/` mergeado e Wagner quer saber distância visual/funcional do código atual ao protótipo. Diferente de `mwart-comparative` (PRÉ-implementação, gera draft 15 dim pra aprovar SCREENSHOT) — `precisao-literal` é PÓS-implementação rigorosa: lê código do protótipo + atual em paralelo, classifica peça-a-peça em 5 níveis (EXATO/ALTO/MÉDIO/BAIXO/AUSENTE) com evidência file:line literal, calcula nota ponderada, lista gaps priorizados por esforço×impacto, propõe Wave de fixes opcional. Anti-pattern: NÃO usar pra avaliar gap PROTÓTIPO vs CONCORRENTES (use `capterra-senior`) nem MÓDULO vs ESTADO-DA-ARTE (use `comparativo`). Use SÓ pra atual-em-prod vs protótipo-aprovado.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando user pedir "compare com o protótipo", "avalie precisão", "que % literal", "ficou idêntico?", "compare lado a lado", "nota da paridade", "/precisao-literal <componente>", OU quando já existe `prototipo-ui/cowork/Wagner/legado/<X>/` mergeado. PÓS-implementação: classifica peça a peça (EXATO/ALTO/MÉDIO/BAIXO/AUSENTE) com evidência file:line e nota ponderada. Não usar pra protótipo × concorrentes (`capterra-senior`) nem módulo × estado-da-arte (`comparativo`).

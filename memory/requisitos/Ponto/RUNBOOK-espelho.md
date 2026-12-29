@@ -1,6 +1,6 @@
 ---
 owner: W
-last_validated: "2026-08-21"
+last_validated: "2026-12-22"
 slug: ponto-runbook-espelho
 title: "Ponto — Runbook do Espelho (/ponto aba espelho · Espelho/Index + Espelho/Show)"
 type: runbook
@@ -39,7 +39,7 @@ Audiência: **DP / RH** e, na impressão, o **fiscal**.
 | 1 | `memory/requisitos/Ponto/SDD-espelho-e-jornada-v1.0.md` · `SPEC.md` | CU e regra de apuração |
 | 2 | `governance/design/contracts/ponto-espelho.contract.json` | **contrato visual** — âncoras + copy literal |
 | 3 | `prototipo-ui/cowork/Wagner/ponto-page.jsx` | protótipo Cowork (fonte de design, [ADR 0299](../../decisions/0299-figma-nao-e-fonte-de-design.md)) |
-| 4 | `Modules/Ponto/Resources/views/espelho/show.blade.php` + `reports/espelho-pdf.blade.php` | Blade legado — **contrato de paridade** |
+| 4 | ~~`Modules/Ponto/Resources/views/espelho/show.blade.php`~~ + `reports/espelho-pdf.blade.php` | Blade legado — o `show.blade.php` foi **removido** (medido 2026-12-22); o `espelho-pdf` segue vivo, é a view do PDF (F3 do SDD). A paridade campo a campo vive no contrato (ordem 2) |
 
 O contrato declara a proveniência e ela importa aqui mais que em qualquer outra tela:
 
@@ -76,6 +76,13 @@ reprova no CI. Mesma família da lápide do `·` U+00B7 (§5 2026-07-02).
 
 ## 4. Estado MEDIDO em 2026-08-21 (o F3 pendente)
 
+> ✅ **Re-medido em 2026-12-22: o F3 foi feito.** `node scripts/contrato-de-tela.mjs --contract governance/design/contracts/ponto-espelho.contract.json` → **✅ limpo** (as 5 seções com âncora e copy, ordem coerente). O texto abaixo é o de 2026-08-21.
+>
+> **O que a tela ganhou depois deste runbook:**
+> - **Ciência do colaborador** (US-PONTO-020): o RH vê no `Show` se o colaborador deu ciência do mês fechado e se o espelho ainda confere com o que ele viu (`UC-ESPSH-06`). A ciência é dada pelo colaborador no `Mobile/Index` (UC-REPP-17..23), só para competência fechada.
+> - **Sinal de divergência** volta a acender: o controller lê `estado === DIVERGENCIA` (US-PONTO-012, `UC-ESPSH-01`).
+> - Fluxo de ponta a ponta no SDD §5.3 F2, F3 e F13.
+
 `node scripts/contrato-de-tela.mjs --contract governance/design/contracts/ponto-espelho.contract.json`
 → **26 falhas**: as 5 âncoras + **21 de 29 copies**.
 
@@ -91,7 +98,7 @@ tabela de apuração diária · **folha de impressão**.
 
 1. Ler este runbook + `Show.charter.md` / `Index.charter.md` + `Show.casos.md` / `Index.casos.md`
    (o trio já existe; charter é lei — [precedência](../../proibicoes.md)).
-2. Ler o **Blade legado** antes de escrever campo: a paridade é campo a campo, e é o Blade que
+2. Ler o **contrato** (ordem 2; o Blade de onde ele veio foi removido) antes de escrever campo: a paridade é campo a campo, e é o Blade que
    define o que o documento legal mostra.
 3. Backend: conferir que a apuração já expõe os 6 totalizadores citados no contrato. Prop cara
    (agregação por competência) nasce **deferida** (`Inertia::defer`).

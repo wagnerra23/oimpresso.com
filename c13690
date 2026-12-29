@@ -1,0 +1,102 @@
+equivalencia DTCG <-> CSS canonico (advisory)	queued	-	2026-12-29T22:51:55Z
+component-registry drift (advisory)	queued	-	2026-12-29T22:51:55Z
+secao-check — alvo x render do espelho (advisory)	queued	-	2026-12-29T22:51:55Z
+tema-escuro — superfície clara no escuro, todas as rotas do espelho (advisory)	queued	-	2026-12-29T22:51:55Z
+design bite-log DR-2a (self-test + tally · advisory)	queued	-	2026-12-29T22:51:55Z
+design-memory gates (advisory)	queued	-	2026-12-29T22:51:55Z
+Dominio-dict · ratchet (enum ⇔ dicionário)	queued	-	2026-12-29T22:51:55Z
+hooks selftest (advisory · node hook tests)	queued	-	2026-12-29T22:51:53Z
+gate selftest (as catracas mordem · GT-G6)	queued	-	2026-12-29T22:51:53Z
+Uma tela por chave (núcleo × módulos)	completed	success	2026-12-29T22:56:32Z
+Módulo novo — contrato + projeções derivadas	completed	success	2026-12-29T22:56:36Z
+SUPERFICIE.md == árvore (módulos vivos + adotados)	completed	success	2026-12-29T22:57:10Z
+ADR 0216 daily health-check (governance:audit --all)	completed	skipped	2026-12-29T22:51:53Z
+Mapa módulo↔Pages == renders reais	completed	success	2026-12-29T22:56:54Z
+deadlink-gate (ratchet · integridade referencial)	completed	success	2026-12-29T22:56:39Z
+Secrets audit --auto-pr (Camada 3 · scheduled)	completed	skipped	2026-12-29T22:51:53Z
+Self-test — classificação por papel + montagem determinística	completed	success	2026-12-29T22:56:30Z
+SDD scorecard ratchet (métrica armada não regride · GT-G3)	completed	success	2026-12-29T22:56:18Z
+Design index (fonte única) (advisory)	queued	-	2026-12-29T22:51:53Z
+Bundle lint · self-test (advisory)	queued	-	2026-12-29T22:51:53Z
+UI Lint ratchet vs baseline (LEI)	queued	-	2026-12-29T22:51:53Z
+CSS size ratchet vs baseline (advisory)	queued	-	2026-12-29T22:51:53Z
+Scorer sync · regex .mjs ↔ .php (advisory)	queued	-	2026-12-29T22:51:53Z
+cor-crua ratchet vs baseline (LEI)	queued	-	2026-12-29T22:51:53Z
+DS canon · cor crua na camada canônica (advisory)	queued	-	2026-12-29T22:51:53Z
+PHP / Pest (Purchase · MySQL)	queued	-	2026-12-29T22:51:53Z
+Label affects/<cliente>	queued	-	2026-12-29T22:51:53Z
+PHP / Pest (Estoque · MySQL)	queued	-	2026-12-29T22:51:53Z
+PHPStan / Larastan · ratchet vs baseline	queued	-	2026-12-29T22:51:53Z
+Bundle lint · resíduo no bundle do design (advisory)	queued	-	2026-12-29T22:51:53Z
+BRL scan (advisory · linhas novas do PR)	completed	success	2026-12-29T22:56:48Z
+Layout primitives · ratchet	completed	success	2026-12-29T22:56:05Z
+mudança de UI não-declarada (advisory)	completed	success	2026-12-29T22:56:02Z
+Design-spec · contrato estrutural por-tela	completed	success	2026-12-29T22:55:54Z
+PHP / Pest (NfeBrasil · MySQL)	queued	-	2026-12-29T22:51:53Z
+Casos-coverage · ratchet (trio + rastreabilidade)	completed	success	2026-12-29T22:56:36Z
+Frontend / Vite build	queued	-	2026-12-29T22:51:53Z
+Stylelint · ratchet vs baseline	queued	-	2026-12-29T22:51:53Z
+crons de governança vivos? (watchdog G6 · ADR 0317)	queued	-	2026-12-29T22:51:53Z
+No hardcode business_id (Tier 0)	queued	-	2026-12-29T22:51:53Z
+Secret scan (gitleaks · só linhas novas do PR)	queued	-	2026-12-29T22:51:53Z
+ESLint · ratchet vs baseline	queued	-	2026-12-29T22:51:53Z
+Casos críticos · aviso	queued	-	2026-12-29T22:51:53Z
+screen-coverage-gate	completed	success	2026-12-29T22:56:35Z
+ADR 0216 PR scan (governance:audit --diff-only)	queued	-	2026-12-29T22:51:53Z
+Nota de tela não desce vs origin/main	completed	success	2026-12-29T22:56:25Z
+PHP / Pest (Unit)	queued	-	2026-12-29T22:51:53Z
+catalog.json == SCOPEs + Classes B	completed	success	2026-12-29T22:56:11Z
+PHP / Pest (KB · MySQL)	queued	-	2026-12-29T22:51:53Z
+Governance Gate (índice + memory-health + meta-teste)	queued	-	2026-12-29T22:51:53Z
+ds-design-coverage (advisory)	completed	success	2026-12-29T22:56:07Z
+PHP / Pest (Sells · MySQL)	queued	-	2026-12-29T22:51:53Z
+governance script tests (advisory)	queued	-	2026-12-29T22:51:53Z
+visual-regression	queued	-	2026-12-29T22:51:53Z
+PHP / Pest (Compras · MySQL)	queued	-	2026-12-29T22:51:53Z
+PageHeader · ratchet (header antigo só decresce)	completed	success	2026-12-29T22:56:20Z
+PHP / Pest (Domain · MySQL)	queued	-	2026-12-29T22:51:53Z
+PHP / Pest (Ponto · MySQL)	queued	-	2026-12-29T22:51:53Z
+XSS content ratchet (dSIH + scheme vs baseline)	completed	success	2026-12-29T22:56:11Z
+anchor-lint ADR 0273	completed	success	2026-12-29T22:57:17Z
+Required always-run — todo context required nasce em todo PR	completed	success	2026-12-29T22:57:05Z
+gate verde nightly (advisory)	completed	success	2026-12-29T22:57:08Z
+charter status:live precisa de sinal de prod	completed	success	2026-12-29T22:57:09Z
+anchor entry/covers gate	completed	success	2026-12-29T22:57:12Z
+Grade de identidade (determinístico · σ=0)	completed	success	2026-12-29T22:56:50Z
+BRIEFING (memory/requisitos/*/BRIEFING.md) [grace]	queued	-	2026-12-29T22:51:53Z
+Preflight de base + omissão (advisory)	queued	-	2026-12-29T22:51:53Z
+doneness-lint ADR 0302	completed	success	2026-12-29T22:56:56Z
+RUNBOOK (memory/requisitos/**/RUNBOOK*.md)	queued	-	2026-12-29T22:51:53Z
+Tópico (memory/requisitos/*/topicos/*.md)	queued	-	2026-12-29T22:51:53Z
+tema-escuro · Pages de produção vs baseline	queued	-	2026-12-29T22:51:53Z
+Handoff (memory/handoffs/*.md)	queued	-	2026-12-29T22:51:53Z
+Reference (memory/reference/*.md) [grace]	queued	-	2026-12-29T22:51:53Z
+protótipo em 1 lugar fixo (ancora-guard)	completed	success	2026-12-29T22:56:52Z
+Session log (memory/sessions/*.md)	queued	-	2026-12-29T22:51:53Z
+Schema session log (filename + TL;DR)	queued	-	2026-12-29T22:51:53Z
+Charter (resources/js/Pages/**/*.charter.md)	queued	-	2026-12-29T22:51:53Z
+ADR (memory/decisions/*.md)	queued	-	2026-12-29T22:51:53Z
+SPEC (memory/requisitos/*/SPEC.md)	queued	-	2026-12-29T22:51:53Z
+Required rename — PRs abertos sobrevivem à promoção (advisory)	completed	success	2026-12-29T22:56:53Z
+Schema handoff (filename HHMM + Estado MCP)	queued	-	2026-12-29T22:51:53Z
+ADR frontmatter	queued	-	2026-12-29T22:51:53Z
+ds-pt-conformance (advisory)	completed	success	2026-12-29T22:56:18Z
+PII scan (CPF/CNPJ literal)	queued	-	2026-12-29T22:51:53Z
+validate.mjs — o validador morde e libera	queued	-	2026-12-29T22:51:53Z
+Migração Blade→React · catraca só-desce (advisory)	queued	-	2026-12-29T22:51:53Z
+âncora stale — verificado@sha × HEAD	in_progress	-	2026-12-29T22:56:50Z
+Contratos de tela (fidelidade + intenção)	queued	-	2026-12-29T22:51:53Z
+SCOPE.md drift (Controllers novos)	queued	-	2026-12-29T22:51:53Z
+PHP / Pest (Financeiro · MySQL)	queued	-	2026-12-29T22:51:53Z
+Schema SPEC.md (frontmatter + seções)	queued	-	2026-12-29T22:51:53Z
+Append-only canon (ADRs, handoffs, Constituição)	queued	-	2026-12-29T22:51:53Z
+paridade por setor (advisory)	completed	success	2026-12-29T22:56:12Z
+E2E Playwright · UCs críticos	queued	-	2026-12-29T22:51:53Z
+Ancora de design nao-shell (F2/F6 required)	completed	success	2026-12-29T22:56:00Z
+PHP / Pest (Manufacturing · MySQL)	queued	-	2026-12-29T22:51:53Z
+Self-test — o gate morde e libera certo	queued	-	2026-12-29T22:51:53Z
+Tier-0 guards (WithoutGlobalScopes + BusinessId)	queued	-	2026-12-29T22:51:53Z
+Modulo backend com BRIEFING (cobertura)	completed	success	2026-12-29T22:56:24Z
+Merge-marker scan (conflito commitado)	queued	-	2026-12-29T22:51:53Z
+No-mock-in-prod · ratchet	completed	success	2026-12-29T22:56:03Z
+handoff integrity (órfão/ref-morta só sobe = vermelho)	completed	success	2026-12-29T22:56:07Z

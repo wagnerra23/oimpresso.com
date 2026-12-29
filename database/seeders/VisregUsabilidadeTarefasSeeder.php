@@ -120,7 +120,7 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
         $this->jornadasEntreTelas();
     }
 
-    /** T23–T28 (doc §11) e a loja da venda sem internet (UC-VLOJ-813): cada frente tem o seu seeder; um que falhe avisa e não derruba os outros. */
+    /** T23–T28 (doc §11) e a loja da venda sem internet (UC-VLOJ-821): cada frente tem o seu seeder; um que falhe avisa e não derruba os outros. */
     private function jornadasEntreTelas(): void
     {
         foreach ([VisregJornadaVendasSeeder::class, VisregJornadaProducaoSeeder::class, VisregJornadaServicosSeeder::class, VisregVendaSemInternetSeeder::class] as $seeder) {

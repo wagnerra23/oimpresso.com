@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Services;
 
 use App\Business;
+use App\Contact;
 use App\Transaction;
 use App\TransactionPayment;
 use Carbon\Carbon;
@@ -49,6 +50,25 @@ final class NomesDaListaUnificada
         }
 
         return $nomes;
+    }
+
+    /**
+     * Título que outro módulo mandou (mensalidade, consulta, honorário) guarda em `cliente_descricao` a descrição inteira.
+     * Devolve o nome do cadastro, para a coluna Contraparte não repetir a descrição. O texto gravado não muda.
+     *
+     * @param  Collection<int, Titulo>  $titulos
+     * @return array<int, string> título => nome
+     */
+    public function pessoas(int $businessId, Collection $titulos): array
+    {
+        $de = $titulos->filter(fn (Titulo $t) => $t->getAttribute('cliente_id') !== null && ! empty($t->metadata['origem_tipo']) && empty($t->metadata['descricao']))
+            ->mapWithKeys(fn (Titulo $t) => [(int) $t->id => (int) $t->getAttribute('cliente_id')])->all();
+        if ($de === []) {
+            return [];
+        }
+        $contatos = Contact::withTrashed()->where('business_id', $businessId)->whereIn('id', array_unique($de))->get(['id', 'name', 'supplier_business_name'])->keyBy('id');
+
+        return array_filter(array_map(fn (int $id): string => trim((string) $contatos->get($id)?->getAttribute('name')) ?: trim((string) $contatos->get($id)?->getAttribute('supplier_business_name')), $de));
     }
 
     /**

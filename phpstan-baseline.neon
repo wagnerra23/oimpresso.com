@@ -1,5 +1,47 @@
 parameters:
 	ignoreErrors:
+		-
+			message: '#^Relation ''product'' is not found in App\\Variation model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: Modules/Marketplaces/Services/ComposicaoDoKit.php
+
+		-
+			message: '#^Access to an undefined property App\\Variation\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 3
+			path: Modules/Marketplaces/Services/ComposicaoDoKit.php
+
+		-
+			message: '#^Relation ''product'' is not found in App\\Variation model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: Modules/Marketplaces/Services/MercadoLivre/SaldoNoAnuncio.php
+
+		-
+			message: '#^Relation ''product'' is not found in App\\Variation model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Variation\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 3
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
+
+		-
+			message: '#^Relation ''product'' is not found in App\\Variation model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Utils/TransactionUtil.php
+
+		-
+			message: '#^Access to an undefined property App\\Variation\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Utils/TransactionUtil.php
+
 
 
 
@@ -124,7 +166,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Variation\:\:\$product\.$#'
 			identifier: property.notFound
-			count: 1
+			count: 2
 			path: Modules/Marketplaces/Services/PedidoParaVenda.php
 
 		-
@@ -1770,24 +1812,6 @@ parameters:
 			identifier: property.notFound
 			count: 2
 			path: Modules/Connector/Notifications/NewPassword.php
-
-		-
-			message: '#^Call to an undefined static method Laravel\\Passport\\Passport\:\:routes\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: Modules/Connector/Providers/AuthConnectorServiceProvider.php
-
-		-
-			message: '#^PHPDoc tag @param for parameter \$gate with type Illuminate\\Contracts\\Auth\\Access\\Gate is not subtype of native type Modules\\Connector\\Providers\\GateContract\.$#'
-			identifier: parameter.phpDocType
-			count: 1
-			path: Modules/Connector/Providers/AuthConnectorServiceProvider.php
-
-		-
-			message: '#^Parameter \$gate of method Modules\\Connector\\Providers\\AuthConnectorServiceProvider\:\:boot\(\) has invalid type Modules\\Connector\\Providers\\GateContract\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Connector/Providers/AuthConnectorServiceProvider.php
 
 		-
 			message: '#^Static method Illuminate\\Support\\Facades\\Route\:\:middleware\(\) invoked with 7 parameters, 1 required\.$#'
@@ -3656,162 +3680,6 @@ parameters:
 			path: Modules/Essentials/Entities/ToDo.php
 
 		-
-			message: '#^Access to an undefined property Modules\\Essentials\\Entities\\EssentialsAttendance\:\:\$clock_in_date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Access to an undefined property Modules\\Essentials\\Entities\\EssentialsAttendance\:\:\$employee\.$#'
-			identifier: property.notFound
-			count: 3
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Access to an undefined property Modules\\Essentials\\Entities\\EssentialsAttendance\:\:\$shift\.$#'
-			identifier: property.notFound
-			count: 2
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Argument of an invalid type string supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Call to an undefined method Yajra\\DataTables\\DataTableAbstract\:\:filterColumn\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Fallback silencioso detectado\: `if \(empty/isset\)` com atribuição sem `Log\:\:warning` no mesmo bloco\. Adicione `\\Log\:\:warning\(''\<contexto\>'', \[\.\.\.\]\);` ANTES do assignment pra rastreabilidade\. Ver ADR 0212 Camada 2 \(pattern canon\) \+ AP\-18 no LICOES_F3\.$#'
-			identifier: oimpresso.silentFallback
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\AttendanceController\:\:clockInClockOut\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|string\|false\>\.$#'
-			identifier: return.type
-			count: 2
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\AttendanceController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\AttendanceController\:\:destroy\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
-			identifier: return.missing
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\AttendanceController\:\:destroy\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|bool\|string\>\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\AttendanceController\:\:edit\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\AttendanceController\:\:getAttendanceRow\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\AttendanceController\:\:getUserAttendanceSummary\(\) should return Illuminate\\Http\\Response but returns string\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\AttendanceController\:\:importAttendance\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
-			identifier: return.type
-			count: 2
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\AttendanceController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\AttendanceController\:\:store\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|bool\|string\>\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\AttendanceController\:\:update\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|bool\|string\>\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^PHPDoc tag @param references unknown parameter\: \$product$#'
-			identifier: parameter.notFound
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Parameter \#1 \$import of static method Maatwebsite\\Excel\\Facades\\Excel\:\:toArray\(\) expects object, array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Parameter \#2 \$syntax of method Carbon\\Carbon\:\:diffForHumans\(\) expects array\|int\|null, true given\.$#'
-			identifier: argument.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Relation ''employee'' is not found in Modules\\Essentials\\Entities\\EssentialsAttendance model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Relation ''shift'' is not found in Modules\\Essentials\\Entities\\EssentialsAttendance model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Right side of && is always true\.$#'
-			identifier: booleanAnd.rightAlwaysTrue
-			count: 2
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Variable \$output might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Variable \$type might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
-			message: '#^Variable \$user_ids in empty\(\) always exists and is not falsy\.$#'
-			identifier: empty.variable
-			count: 1
-			path: Modules/Essentials/Http/Controllers/AttendanceController.php
-
-		-
 			message: '#^Method Modules\\Essentials\\Http\\Controllers\\DashboardController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
@@ -4584,66 +4452,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: Modules/Essentials/Http/Controllers/SalesTargetController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\ShiftController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/ShiftController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\ShiftController\:\:destroy\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
-			identifier: return.missing
-			count: 1
-			path: Modules/Essentials/Http/Controllers/ShiftController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\ShiftController\:\:edit\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/ShiftController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\ShiftController\:\:index\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
-			identifier: return.missing
-			count: 1
-			path: Modules/Essentials/Http/Controllers/ShiftController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\ShiftController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\JsonResponse\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/ShiftController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\ShiftController\:\:show\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/ShiftController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\ShiftController\:\:store\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|bool\|string\>\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/ShiftController.php
-
-		-
-			message: '#^Method Modules\\Essentials\\Http\\Controllers\\ShiftController\:\:update\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|bool\|string\>\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Essentials/Http/Controllers/ShiftController.php
-
-		-
-			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
-			identifier: argument.type
-			count: 2
-			path: Modules/Essentials/Http/Controllers/ShiftController.php
-
-		-
-			message: '#^Relation ''user_shifts'' is not found in Modules\\Essentials\\Entities\\Shift model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: Modules/Essentials/Http/Controllers/ShiftController.php
 
 		-
 			message: '#^Access to an undefined property App\\Media\:\:\$uploaded_by_user\.$#'
@@ -6790,72 +6598,6 @@ parameters:
 			path: Modules/KB/Jobs/KbEdgeAutoDeriverJob.php
 
 		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 1
-			path: Modules/KB/Services/KbBgeRerankerService.php
-
-		-
-			message: '#^Fallback silencioso detectado\: `if \(empty/isset\)` com atribuição sem `Log\:\:warning` no mesmo bloco\. Adicione `\\Log\:\:warning\(''\<contexto\>'', \[\.\.\.\]\);` ANTES do assignment pra rastreabilidade\. Ver ADR 0212 Camada 2 \(pattern canon\) \+ AP\-18 no LICOES_F3\.$#'
-			identifier: oimpresso.silentFallback
-			count: 1
-			path: Modules/KB/Services/KbBgeRerankerService.php
-
-		-
-			message: '#^Method Modules\\KB\\Services\\KbBgeRerankerService\:\:doRerankProd\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/KB/Services/KbBgeRerankerService.php
-
-		-
-			message: '#^Method Modules\\KB\\Services\\KbBgeRerankerService\:\:remergeFromOrderedIds\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/KB/Services/KbBgeRerankerService.php
-
-		-
-			message: '#^Offset ''id'' on array\{id\: int\|string, snippet\: string, score_rerank\: float\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: Modules/KB/Services/KbBgeRerankerService.php
-
-		-
-			message: '#^Offset ''score_rerank'' on array\{id\: int\|string, snippet\: string, score_rerank\: float\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: Modules/KB/Services/KbBgeRerankerService.php
-
-		-
-			message: '#^Access to an undefined property Modules\\KB\\Entities\\KbNode\:\:\$kb_node_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: Modules/KB/Services/KbCorpusBuilder.php
-
-		-
-			message: '#^Access to an undefined property Modules\\KB\\Entities\\KbNode\:\:\$tags_json\.$#'
-			identifier: property.notFound
-			count: 1
-			path: Modules/KB/Services/KbCorpusBuilder.php
-
-		-
-			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: Modules/KB/Services/KbCorpusBuilder.php
-
-		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 2
-			path: Modules/KB/Services/KbCorpusBuilder.php
-
-		-
-			message: '#^Method Modules\\KB\\Services\\KbCorpusBuilder\:\:retrieveViaMeilisearchClient\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<\(int\|string\), array\{kb_node_id\: int, slug\: string, type\: string, title\: string, excerpt\: string, snippet\: string, score\: float\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/KB/Services/KbCorpusBuilder.php
-
-		-
 			message: '#^Offset 1 on array\{list\<string\>, list\<numeric\-string\>\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -6870,12 +6612,6 @@ parameters:
 		-
 			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
-			count: 1
-			path: Modules/KB/Services/KbRagService.php
-
-		-
-			message: '#^Method Modules\\KB\\Services\\KbRagService\:\:rerank\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
 			count: 1
 			path: Modules/KB/Services/KbRagService.php
 
@@ -9855,30 +9591,6 @@ parameters:
 			identifier: larastan.relationExistence
 			count: 1
 			path: Modules/Repair/Http/Controllers/RepairSettingsController.php
-
-		-
-			message: '#^Access to an undefined property Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:\$repairUtil\.$#'
-			identifier: property.notFound
-			count: 3
-			path: Modules/Repair/Http/Controllers/RepairStatusController.php
-
-		-
-			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Repair/Http/Controllers/RepairStatusController.php
-
-		-
-			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:edit\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
-			identifier: return.missing
-			count: 1
-			path: Modules/Repair/Http/Controllers/RepairStatusController.php
-
-		-
-			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:edit\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Repair/Http/Controllers/RepairStatusController.php
 
 		-
 			message: '#^Method Modules\\Repair\\Http\\Controllers\\RepairStatusController\:\:index\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
@@ -20075,19 +19787,19 @@ parameters:
 		-
 			message: '#^Call to method getFile\(\) on an unknown class App\\Http\\Controllers\\Exception\.$#'
 			identifier: class.notFound
-			count: 3
+			count: 2
 			path: app/Http/Controllers/SellPosController.php
 
 		-
 			message: '#^Call to method getLine\(\) on an unknown class App\\Http\\Controllers\\Exception\.$#'
 			identifier: class.notFound
-			count: 3
+			count: 2
 			path: app/Http/Controllers/SellPosController.php
 
 		-
 			message: '#^Call to method getMessage\(\) on an unknown class App\\Http\\Controllers\\Exception\.$#'
 			identifier: class.notFound
-			count: 5
+			count: 2
 			path: app/Http/Controllers/SellPosController.php
 
 		-
@@ -20105,7 +19817,7 @@ parameters:
 		-
 			message: '#^Caught class App\\Http\\Controllers\\Exception not found\.$#'
 			identifier: class.notFound
-			count: 3
+			count: 2
 			path: app/Http/Controllers/SellPosController.php
 
 		-
@@ -25348,12 +25060,6 @@ parameters:
 			path: app/Utils/TransactionUtil.php
 
 		-
-			message: '#^Method App\\Utils\\TransactionUtil\:\:editSellLine\(\) should return bool but returns list\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Utils/TransactionUtil.php
-
-		-
 			message: '#^Method App\\Utils\\TransactionUtil\:\:getExpenseReport\(\) has invalid return type App\\Utils\\Obj\.$#'
 			identifier: class.notFound
 			count: 1
@@ -25633,12 +25339,6 @@ parameters:
 			message: '#^Parameter \#2 \$transaction_lines of method App\\Utils\\TransactionUtil\:\:mapPurchaseSell\(\) expects array, stdClass given\.$#'
 			identifier: argument.type
 			count: 2
-			path: app/Utils/TransactionUtil.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$arrays of function array_merge expects array, bool given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Utils/TransactionUtil.php
 
 		-

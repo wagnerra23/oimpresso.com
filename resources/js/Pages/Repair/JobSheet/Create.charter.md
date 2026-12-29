@@ -14,6 +14,7 @@ mwart_pattern_reuse:
   blueprint_screenshot_approval: "SYNC_LOG (pendente)"
   derived_screens: [Create]
   divergence_from_blueprint: "wizard step-by-step substitui NewOsModal compacto do blueprint"
+related_runbook: memory/requisitos/Repair/RUNBOOK-jobsheet-create.md
 ---
 
 # Page Charter — /repair/job-sheet/create

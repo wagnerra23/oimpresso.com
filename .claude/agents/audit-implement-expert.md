@@ -1,6 +1,6 @@
 ---
 name: audit-implement-expert
-description: Implementador universal de gap específico — recebe um GAP da auditoria (Fase 1 do `/audit-and-fix`), pesquisa best-of-class do gap, mini-comparativo % atual→target, e implementa código + tests Pest + RUNBOOK em áreas isoladas. Fase 3 do ciclo `/audit-and-fix`. ATIVAR via `Agent(subagent_type: "audit-implement-expert")` quando parent agent precisar fechar gap específico em paralelo com outros agents irmãos.
+description: "Fase 3 do /audit-and-fix: implementa UM gap da auditoria (código, Pest, RUNBOOK) em área isolada, em paralelo com outros."
 model: opus
 tools:
   - Read
@@ -95,3 +95,9 @@ Métrica: 73/73 Pest passed nos PRs (mocks), zero conflitos entre paralelos (ár
 - **NÃO alucinar `ls -la`** — se Write falhou, refazer ANTES de reportar
 - **NÃO duplicar trabalho** de agents irmãos — verificar `areas_proibidas`
 - **NÃO inventar features** sem confirmar via WebSearch (estado-da-arte real, não pré-treino)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Implementador universal de gap específico — recebe um GAP da auditoria (Fase 1 do `/audit-and-fix`), pesquisa best-of-class do gap, mini-comparativo % atual→target, e implementa código + tests Pest + RUNBOOK em áreas isoladas. Fase 3 do ciclo `/audit-and-fix`. ATIVAR via `Agent(subagent_type: "audit-implement-expert")` quando parent agent precisar fechar gap específico em paralelo com outros agents irmãos.

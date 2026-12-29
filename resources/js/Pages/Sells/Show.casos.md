@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2026-12-28"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): a página lista o que entrou pelo Financeiro (UC-VSHOW-34), não oferece NF-e em venda só de serviço (UC-VSHOW-35) e junta registros repetidos do histórico (UC-VSHOW-36).
+     Nenhum UC anterior muda de texto. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): os papéis da venda saíam em branco e com dados de exemplo (UC-VSHOW-42 e 43, novos). Os outros UCs não mudam de texto. -->
 <!-- REVALIDAÇÃO 2026-12-25 (G-6): a venda recebida pelo Financeiro mostra o valor pago e, sem pagamento lançado, diz "Recebida pelo Financeiro" e quanto falta (UC-SH-21, em `Index.casos.md`).
      UC-VSHOW-31 reexecutado e passa. Nenhum UC desta tela muda de texto. -->
@@ -517,6 +519,57 @@ Status: 🧪
 
 - **Âncora:** ensaio de demonstração da gráfica de 2026-12-24 · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` (grava a nota).
 - **Teste:** `tests/js/sells-show-confirmacoes.test.tsx` · `tests/Feature/Sells/VendaAbertaDiretoContratoTest.php` — `UC-VSHOW-31 …`.
+
+Status: 🧪
+
+## UC-VSHOW-34 · A venda mostra o que entrou pelo Financeiro numa lista própria · `must`
+
+**Dado** uma venda recebida, no todo ou em parte, pela tela do Financeiro
+**Quando** abro a venda (página ou gaveta)
+**Então** leio "Recebido pelo Financeiro" com data, forma e valor de cada baixa, só para leitura
+**E** ela não aparece entre os pagamentos da venda, nem repete o pagamento ou o boleto que já está lá
+**E** a baixa desfeita não aparece
+**E** o recibo de 80 mm e o resumo impressos trazem também essas formas; desconto e imposto retido na baixa não são forma de pagar no resumo.
+
+- **Âncora:** UC-SH-21 (o pago é o maior entre a venda e o Financeiro, nunca a soma) · `PagamentoDaVendaPeloFinanceiro::recebimentosForaDaVenda()`.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` · `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-34 …`.
+- **Fora:** o recebido na parcela de um agrupamento é do grupo, não da venda: segue o aviso de olhar no Financeiro.
+
+Status: 🧪
+
+## UC-VSHOW-35 · Venda só de serviço não oferece NF-e nem conta em peças · `must`
+
+**Dado** uma venda em que todos os itens são serviço (pela natureza que o contador decidiu ou, sem ela, pelo tipo do item no cadastro)
+**Quando** abro a venda ainda sem nota
+**Então** a próxima ação oferece só a NFS-e, e a quantidade do serviço sai sem unidade ("1", e não "1 Pc(s)")
+**E** com uma mercadoria na venda, ou na dúvida, nada muda: as duas notas continuam.
+
+- **Âncora:** `SeparacaoNotasDaVenda` (US-NFE-069): a natureza decidida pelo contador vale sobre o cadastro.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` · `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-35 …`.
+
+Status: 🧪
+
+## UC-VSHOW-44 · A janela da NFS-e não mostra alíquota inventada · `must`
+
+**Dado** uma venda com serviço
+**Quando** abro "Emitir NFS-e"
+**Então** o código do serviço e o ISS dizem "Da configuração", que é de onde a nota os tira, e o rascunho não traz alíquota nem valor de ISS
+**E** a tela não mostra mais 5% e 1.01 fixos.
+
+- **Âncora:** UC-NFSEM-15 (a nota usa a alíquota da empresa).
+- **Teste:** `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — `UC-VSHOW-44 …`.
+
+Status: 🧪
+
+## UC-VSHOW-36 · O histórico não repete a mesma gravação · `should`
+
+**Dado** uma gravação que deixou três registros iguais da mesma pessoa em poucos segundos
+**Quando** abro o Histórico
+**Então** leio uma linha só; os registros continuam guardados
+**E** de outra pessoa, de outro minuto ou de outro tipo, cada um tem a sua linha, e dois pagamentos iguais são sempre duas linhas.
+
+- **Âncora:** defeito visto em produção ("Venda alterada" repetida).
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-VSHOW-36 …`.
 
 Status: 🧪
 

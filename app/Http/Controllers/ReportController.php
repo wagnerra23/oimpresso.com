@@ -30,6 +30,7 @@ use Datatables;
 use DB;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Contracts\Fiscal\ImpostosDasNotas;
 use Spatie\Activitylog\Models\Activity;
 
 class ReportController extends Controller
@@ -1412,13 +1413,18 @@ class ReportController extends Controller
      */
     private function telaImpostos(Request $request, int $business_id): \Inertia\Response|\Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $tipo = in_array($request->query('tipo'), ['purchase', 'sell', 'expense'], true) ? (string) $request->query('tipo') : 'purchase';
+        // Sem aba escolhida, abre nas notas. As três abas do imposto antigo (`tax_rates`) ficam só como histórico.
+        $tipo = in_array($request->query('tipo'), ['nota_entrada', 'purchase', 'sell', 'expense'], true) ? (string) $request->query('tipo') : 'nota_saida';
         $filtros = [
             'location_id' => (string) $request->query('location_id', ''),
             'contact_id' => (string) $request->query('contact_id', ''),
             'start_date' => $this->dataIsoOu((string) $request->query('start_date', ''), (string) $request->session()->get('financial_year.start', now()->startOfYear()->toDateString())),
             'end_date' => $this->dataIsoOu((string) $request->query('end_date', ''), (string) $request->session()->get('financial_year.end', now()->endOfYear()->toDateString())),
         ];
+
+        if (in_array($tipo, ['nota_saida', 'nota_entrada'], true)) {
+            return $this->telaImpostosDasNotas($request, $business_id, $tipo, $filtros);
+        }
 
         $aliquotas = TaxRate::forBusiness($business_id);
         $grupos = $this->gruposDeImposto($business_id);
@@ -1484,12 +1490,61 @@ class ReportController extends Controller
             'rodape' => ['total' => (float) $linhas->sum('total'), 'impostos' => $rodapeImpostos],
             'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => $filtros,
+            ...$this->opcoesDosImpostos($request, $business_id),
+        ]);
+    }
+
+    /** @return array<string, mixed> locais, contatos e moeda da tela de impostos */
+    private function opcoesDosImpostos(Request $request, int $business_id): array
+    {
+        return [
             'locais' => collect(BusinessLocation::forDropdown($business_id, true))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
             'contatos' => collect(Contact::contactDropdown($business_id, false, false))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
             'moeda' => [
                 'simbolo' => (string) $request->session()->get('business.currency_symbol', 'R$'),
                 'casas' => (int) $request->session()->get('business.currency_precision', 2),
             ],
+        ];
+    }
+
+    /**
+     * As abas lidas das notas (UC-RIM-08): emitidas e de compra, com o imposto que está no XML.
+     *
+     * @param  array{location_id: string, contact_id: string, start_date: string, end_date: string}  $filtros
+     */
+    private function telaImpostosDasNotas(Request $request, int $business_id, string $tipo, array $filtros): \Inertia\Response|\Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $entrada = $tipo === 'nota_entrada';
+        $permitidos = auth()->user()->permitted_locations();
+        $locais = $permitidos === 'all' ? null : array_map('intval', (array) $permitidos);
+        $formato = (string) $request->session()->get('business.date_format', config('constants.default_date_format', 'd/m/Y'))
+            .' '.($request->session()->get('business.time_format') == 24 ? 'H:i' : 'h:i A');
+        $data = fn (array $l): string => \Carbon\Carbon::createFromTimestamp(strtotime($l['quando']))->format($formato);
+        $notas = app(ImpostosDasNotas::class);
+        $colunas = $notas->colunas();
+
+        if ($this->pediuCsv($request)) {
+            return $this->csvDoRelatorio($entrada ? 'impostos-notas-de-compra' : 'impostos-notas-emitidas',
+                ['Data', 'Nota', $entrada ? 'Fornecedor' : 'Cliente', 'CPF/CNPJ', 'Total', ...array_column($colunas, 'nome'), 'Aviso'],
+                $notas->todas($business_id, $entrada, $filtros, $locais)->map(fn (array $l) => [
+                    $data($l), $l['referencia'], $l['contato'], $l['documento'], $this->dinheiroComoNaTela($l['total'], $request),
+                    ...array_map(fn (float $v) => $v > 0 ? $this->dinheiroComoNaTela($v, $request) : '', array_values($l['impostos'])), $l['aviso'],
+                ]));
+        }
+
+        $pagina = $notas->pagina($business_id, $entrada, $filtros, $locais);
+        $linhas = collect($pagina->items())->map(fn (array $l) => ['data' => $data($l), 'pagamento' => '', 'desconto' => 0.0, 'desconto_tipo' => ''] + \Illuminate\Support\Arr::except($l, 'quando'))->values();
+
+        return Inertia::render('Relatorios/Impostos/Index', [
+            'tipo' => $tipo,
+            'resumo' => null, // saída menos entrada só vale para o imposto antigo: o crédito da nota depende do regime
+            'aliquotas' => $colunas,
+            'linhas' => $linhas,
+            'rodape' => ['total' => round((float) $linhas->sum('total'), 2),
+                'impostos' => collect($colunas)->mapWithKeys(fn (array $c) => [$c['id'] => round((float) $linhas->sum(fn (array $l) => $l['impostos'][$c['id']]), 2)])->all()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
+            'filtros' => $filtros,
+            ...$this->opcoesDosImpostos($request, $business_id),
         ]);
     }
 

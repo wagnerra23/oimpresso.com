@@ -19,6 +19,7 @@ import { Label } from '@/Components/ui/label';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import SupplierCombobox from '@/Pages/Purchase/_components/SupplierCombobox';
+import { casasDe } from '@/Lib/numberPtBR';
 import { pedir } from '@/Lib/pedir';
 import { router } from '@inertiajs/react';
 import { ArrowLeft, Plus, X } from 'lucide-react';
@@ -157,7 +158,7 @@ function NovaCotacao({ filiais, requisicoes, onPronta, onDesistir }: {
                     <li className="py-1.5 text-sm">
                       <span>{i.nome}</span>
                       <Inline>
-                        <div className="w-28 shrink-0"><NumericInputPtBR value={i.quantidade} precision={4} className="text-right" aria-label={`Quantidade de ${i.nome}`}
+                        <div className="w-28 shrink-0"><NumericInputPtBR value={i.quantidade} precision={casasDe(i.quantidade)} className="text-right" aria-label={`Quantidade de ${i.nome}`}
                           onChange={(q) => setItens((atuais) => atuais.map((x) => (x.variation_id === i.variation_id ? { ...x, quantidade: q } : x)))} /></div>
                         <Button type="button" size="sm" variant="ghost" aria-label={`Tirar ${i.nome}`} onClick={() => setItens((atuais) => atuais.filter((x) => x !== i))}>
                           <X className="h-4 w-4" />
@@ -218,7 +219,7 @@ function RespostaDoFornecedor({ cotacao, fornecedorId, onGravar, onVoltar }: {
             <li className="py-2 text-sm">
               <span>{i.produto} · {quantidade(i.quantidade)} {i.unidade}</span>
               <Inline>
-                <div className="w-28 shrink-0"><NumericInputPtBR value={linhas[n]!.preco} precision={4} className="text-right" aria-label={`Preço de ${i.produto}`} onChange={(v) => mudar(i.id, 'preco', v)} /></div>
+                <div className="w-28 shrink-0"><NumericInputPtBR value={linhas[n]!.preco} precision={casasDe(linhas[n]!.preco, 4, 2)} className="text-right" aria-label={`Preço de ${i.produto}`} onChange={(v) => mudar(i.id, 'preco', v)} /></div>
                 <span className="whitespace-nowrap text-muted-foreground">por {i.unidade}, em</span>
                 <div className="w-16 shrink-0"><NumericInputPtBR value={linhas[n]!.prazo} precision={0} className="text-right" aria-label={`Prazo de ${i.produto} em dias`} onChange={(v) => mudar(i.id, 'prazo', Math.round(v))} /></div>
                 <span className="text-muted-foreground">dias</span>

@@ -62,6 +62,15 @@ on:
       - 'Modules/ComunicacaoVisual/**'
       - 'resources/js/Pages/ComunicacaoVisual/**'
       - 'Modules/Repair/**'
+      # UC-JSP-11/12: a reserva das peças da OS mora no núcleo; mexer nela roda o contrato do Repair.
+      - 'app/Domain/Fsm/SideEffects/ReservarEstoque.php'
+      - 'app/Domain/Fsm/SideEffects/ConsumirEstoque.php'
+      - 'app/Domain/Fsm/SideEffects/LiberarReserva.php'
+      - 'app/Observers/ReservaDaVendaObserver.php'
+      - 'app/Services/Sells/ReservaConsumidaDaVenda.php'
+      - 'app/Services/Sells/ReservaDaOsNaVenda.php'
+      - 'app/Services/Suprimentos/PecasDaOs.php'  # a leitura das peças da OS, usada pelo JobSheet
+      - 'app/Services/Suprimentos/SeriesDaOs.php'  # US-ESTOQUE-060: a peça com número na OS
       # UC-COS-31/32 — o aviso de OS do Repair mora no módulo Whatsapp; sem o listener no
       # trigger, mexer nele não rodaria o contrato que o cobre.
       - 'Modules/Whatsapp/Listeners/NotifyRepairCustomer.php'
@@ -92,7 +101,11 @@ on:
       - 'Modules/Crm/Http/Controllers/ScheduleLogController.php'
       - 'Modules/Crm/Http/Requests/*ScheduleRequest.php'
       - 'Modules/Crm/Resources/js/Pages/**'
-      - 'Modules/Crm/Tests/Feature/CrmAcompanhamentosContratoTest.php'
+      - 'Modules/Crm/Tests/Feature/CrmAcompanhamentos*'
+      - 'Modules/Crm/Console/**'
+      - 'Modules/Crm/Http/Controllers/ClienteLookupController.php'
+      - 'Modules/Crm/Http/Controllers/ClienteAuditoriaController.php'
+      - 'Modules/Crm/Tests/Feature/ClienteLookupModuleGateTest.php'
       # US-CRM-094 — chamado de garantia com SLA (estende o acompanhamento).
       - 'Modules/Crm/Services/ChamadoGarantiaService.php'
       - 'Modules/Crm/Entities/SlaPolitica.php'
@@ -216,6 +229,11 @@ on:
       - 'Modules/Marketplaces/**'
       # US-ASSOC-001 — fundo do Associacoes (FK, escopo 98×99 e trigger de consentimento exigem MySQL).
       - 'Modules/Associacoes/**'
+      # US-ASSOC-061/062 — alimento doado e empréstimo de bem usam estes serviços do núcleo e do Patrimônio.
+      - 'app/Contracts/Patrimonio/**'
+      - 'app/Services/Suprimentos/MovimentoInterno.php'
+      - 'Modules/AssetManagement/Services/**'
+      - 'Modules/AssetManagement/Database/Migrations/**'
       # ADR 0485 D5 — a cobrança VivaFibro lê/grava rb_* pelo dono (RecurringBilling).
       - 'Modules/RecurringBilling/Services/RegistrosDaCobrancaRecorrente.php'
       # PR C1 (vivafibro) — cifra do texto clínico, só leitura sem pagamento, acesso do superadmin.
@@ -336,6 +354,15 @@ jobs:
               - 'Modules/ComunicacaoVisual/**'
               - 'resources/js/Pages/ComunicacaoVisual/**'
               - 'Modules/Repair/**'
+              # UC-JSP-11/12: a reserva das peças da OS mora no núcleo; mexer nela roda o contrato do Repair.
+              - 'app/Domain/Fsm/SideEffects/ReservarEstoque.php'
+              - 'app/Domain/Fsm/SideEffects/ConsumirEstoque.php'
+              - 'app/Domain/Fsm/SideEffects/LiberarReserva.php'
+              - 'app/Observers/ReservaDaVendaObserver.php'
+              - 'app/Services/Sells/ReservaConsumidaDaVenda.php'
+              - 'app/Services/Sells/ReservaDaOsNaVenda.php'
+              - 'app/Services/Suprimentos/PecasDaOs.php'  # a leitura das peças da OS, usada pelo JobSheet
+              - 'app/Services/Suprimentos/SeriesDaOs.php'  # US-ESTOQUE-060: a peça com número na OS
               - 'Modules/Whatsapp/Listeners/NotifyRepairCustomer.php'
               # UC-COS-12 (MySQL real do RepairConsultaOsRepository) — mesmo motivo do trigger `push`.
               - 'Modules/ConsultaOs/**'
@@ -368,7 +395,11 @@ jobs:
               - 'Modules/Crm/Http/Controllers/ScheduleLogController.php'
               - 'Modules/Crm/Http/Requests/*ScheduleRequest.php'
               - 'Modules/Crm/Resources/js/Pages/**'
-              - 'Modules/Crm/Tests/Feature/CrmAcompanhamentosContratoTest.php'
+              - 'Modules/Crm/Tests/Feature/CrmAcompanhamentos*'
+              - 'Modules/Crm/Console/**'
+              - 'Modules/Crm/Http/Controllers/ClienteLookupController.php'
+              - 'Modules/Crm/Http/Controllers/ClienteAuditoriaController.php'
+              - 'Modules/Crm/Tests/Feature/ClienteLookupModuleGateTest.php'
               - 'Modules/Crm/Services/ChamadoGarantiaService.php'
               - 'Modules/Crm/Entities/SlaPolitica.php'
               - 'Modules/Crm/Tests/Feature/CrmChamadoGarantiaSlaContratoTest.php'
@@ -490,6 +521,11 @@ jobs:
               - 'Modules/Marketplaces/**'
               # US-ASSOC-001 — fundo do Associacoes.
               - 'Modules/Associacoes/**'
+              # US-ASSOC-061/062 — alimento doado e empréstimo de bem usam estes serviços do núcleo e do Patrimônio.
+              - 'app/Contracts/Patrimonio/**'
+              - 'app/Services/Suprimentos/MovimentoInterno.php'
+              - 'Modules/AssetManagement/Services/**'
+              - 'Modules/AssetManagement/Database/Migrations/**'
               # ADR 0485 D5 — a cobrança VivaFibro lê/grava rb_* pelo dono.
               - 'Modules/RecurringBilling/Services/RegistrosDaCobrancaRecorrente.php'
               # PR C1 (vivafibro) — cifra, só leitura sem pagamento, acesso do superadmin.
@@ -683,12 +719,11 @@ jobs:
         #     JobSheetController.php:1139. E UC-JSP-05: peça de outro negócio APARECE na
         #     lista da OS (Tier 0, ADR 0093). Consertar mexe no caminho de gravação de
         #     peças ⇒ REGRA MESTRE valor/estoque.
-        #   · Edit (1 de 8) — UC-JSE-02: editar OS de outro negócio devolve 302, não 404.
-        #     O irmão "não lê nem altera OS de outro negócio" PASSA: o dado está
-        #     protegido, o que diverge é a forma da resposta.
+        #   · Edit — ENTROU 2026-12-28: UC-JSE-02 resolvido (decisão [W]: editar OS de outro
+        #     negócio responde 404; o `findOrFail` saiu do try em JobSheetController@update).
         #   · Create — ENTROU 2026-12-21: UC-JSC-03 resolvido (`save` aceito na validação, a
         #     Page React envia o botão escolhido via transform). Era o que travava a T19 do E2E.
-        # Os outros 2 voltam a esta lista quando [W] decidir cada um — não antes, porque vermelho
+        # O AddParts volta a esta lista quando [W] decidir — não antes, porque vermelho
         # permanente em lane advisory só ensina o time a ignorá-la.
         # ENTRAM 2026-09-05 — Repair/DeviceModelsContratoTest + Repair/RepairStatusContratoTest:
         # o contrato executável das 4 telas de cadastro do Repair (DeviceModels Index/Create/Edit
@@ -1176,6 +1211,7 @@ jobs:
             --log-junit test-results/pest-verticais-junit.xml \
             Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/JornadaAssociacaoTest.php \
+            Modules/Associacoes/Tests/Feature/AlimentosDoadosContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAcessoContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAssembleiasContratoTest.php \
@@ -1205,6 +1241,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/CadastroPeloLinkE1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/CartaoDaAssociacaoNoAppContratoTest.php \
             Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php \
+            Modules/Associacoes/Tests/Feature/EmprestimoAoAssociadoContratoTest.php \
             Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/FronteiraDaRedeD5ContratoTest.php \
@@ -1233,6 +1270,7 @@ jobs:
             Modules/Clinica/Tests/Feature/ClinicaConviteContratoTest.php \
             Modules/Clinica/Tests/Feature/ClinicaFluxoIndicacaoContratoTest.php \
             Modules/Clinica/Tests/Feature/ClinicaNiveisContratoTest.php \
+            Modules/Clinica/Tests/Feature/EstoqueClinicoContratoTest.php \
             Modules/Clinica/Tests/Feature/GestaoDaClinicaContratoTest.php \
             Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php \
             Modules/Cms/Tests/Feature/CmsConteudoIndexContratoTest.php \
@@ -1244,6 +1282,7 @@ jobs:
             Modules/Cms/Tests/Feature/CmsSiteSemTextoDeExemploTest.php \
             Modules/Cms/Tests/Feature/CmsSiteUnicoContratoTest.php \
             Modules/Cms/Tests/Feature/ContatoFalhaDeEnvioTest.php \
+            Modules/Cms/Tests/Feature/ContatoNoFunilTest.php \
             Modules/Cms/Tests/Feature/ContatoPublicoTest.php \
             Modules/Cms/Tests/Feature/PaginaPublicadaTest.php \
             Modules/Cms/Tests/Feature/ImporterWpTest.php \
@@ -1282,6 +1321,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/PontosETerceirizadosContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/SaldoDaOsContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/ReservaEMetroDaBobinaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/DadoTortoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AtencaoDoDiaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/RoboDoWhatsappContratoTest.php \
@@ -1328,6 +1368,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/TipoInstalacaoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/VersoesDoOrcamentoContratoTest.php \
             Modules/Crm/Tests/Feature/ClienteStatsTicketMedioTest.php \
+            Modules/Crm/Tests/Feature/ClienteLookupModuleGateTest.php \
             Modules/Crm/Tests/Feature/ClienteVeiculosModuleGateTest.php \
             Modules/Crm/Tests/Feature/LgpdComplianceTest.php \
             Modules/Crm/Tests/Feature/SecurityHardeningTest.php \
@@ -1339,6 +1380,7 @@ jobs:
             Modules/Crm/Tests/Feature/Vendas/JornadaEmpresaDeSoftwareTest.php \
             Modules/Crm/Tests/Feature/Vendas/MigracaoESaudeTest.php \
             Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php \
             Modules/Crm/Tests/Feature/Vendas/PropostaPorEmailTest.php \
             Modules/Crm/Tests/Feature/Vendas/PropostaTest.php \
             Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php \
@@ -1346,6 +1388,8 @@ jobs:
             Modules/Crm/Tests/Feature/Vendas/TelasTest.php \
             Modules/Crm/Tests/Feature/CrmAbasDoTopoContratoTest.php \
             Modules/Crm/Tests/Feature/CrmAcompanhamentosContratoTest.php \
+            Modules/Crm/Tests/Feature/CrmAcompanhamentosCronsTest.php \
+            Modules/Crm/Tests/Feature/CrmAcompanhamentosLembreteTest.php \
             Modules/Crm/Tests/Feature/CrmCampanhasBaselineTest.php \
             Modules/Crm/Tests/Feature/CrmCampanhasContatosEscopoTest.php \
             Modules/Crm/Tests/Feature/CrmCampanhasContratoTest.php \
@@ -1654,8 +1698,10 @@ jobs:
             Modules/Repair/Tests/Feature/ClienteAcompanhaStatusContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsInertiaSmokeTest.php \
+            Modules/Repair/Tests/Feature/FsmEstoqueSujeitoOsContratoTest.php \
             Modules/Repair/Tests/Feature/JobSheetCamposDaEmpresaTest.php \
             Modules/Repair/Tests/Feature/JobSheetCreateContratoTest.php \
+            Modules/Repair/Tests/Feature/JobSheetEditContratoTest.php \
             Modules/Repair/Tests/Feature/JobSheetShowContratoTest.php \
             Modules/Repair/Tests/Feature/ProducaoOficinaRefactorTest.php \
             Modules/Repair/Tests/Feature/RepairAbasDoTopoContratoTest.php \
@@ -1674,7 +1720,21 @@ jobs:
             Modules/Repair/Tests/Feature/RepairSettingsContratoTest.php \
             Modules/Repair/Tests/Feature/RepairShowContratoTest.php \
             Modules/Repair/Tests/Feature/RepairStatusContratoTest.php \
+            Modules/Repair/Tests/Feature/RepairTenantIsolationTest.php \
+            Modules/Repair/Tests/Feature/ReservaDaOsAoMesmoTempoTest.php \
+            Modules/Repair/Tests/Feature/ReservaDaOsContratoTest.php \
             Modules/Repair/Tests/Feature/VendaDaOsContratoTest.php \
+            Modules/Repair/Tests/Feature/JobSheetObserverTest.php \
+            Modules/Repair/Tests/Feature/OsDeGarantiaDaDevolucaoTest.php \
+            Modules/Repair/Tests/Feature/ProducaoOficinaTest.php \
+            Modules/Repair/Tests/Feature/ProducaoOficinaVendaDerivadaExpandedTest.php \
+            Modules/Repair/Tests/Feature/RepairConsumerArquivosTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6JobSheetAddPartsTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6JobSheetCreateTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6JobSheetEditTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6JobSheetShowTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6RepairShowTest.php \
+            tests/Unit/MultiTenant/RepairScopeTest.php \
             Modules/Repair/Tests/Feature/VendaDaOsFalhaVisivelTest.php \
             Modules/ServicoSocial/Tests/Feature/LaudoQueSeMontaE1ContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEncaminhamentosContratoTest.php \

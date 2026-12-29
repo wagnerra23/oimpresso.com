@@ -356,8 +356,9 @@ class UnificadoController extends Controller
         $nomes = app(NomesDaListaUnificada::class);
         $referencias = $nomes->dosTitulos($businessId, $rows);
         $formas = $nomes->formasDaEmpresa($businessId, $rows);
+        $pessoas = $nomes->pessoas($businessId, $rows);
         $rows = $rows->map(fn (Titulo $t) => (isset($boletosForaDeUso[(int) $t->id]) ? ['boleto' => null] : []) + $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf) + ['valor_pendente' => $valoresPendentes[(int) $t->id] ?? null,
-            'referencias' => $referencias[(int) $t->id] ?? null, 'forma_pagamento_nome' => $formas[(int) $t->id] ?? null]);
+            'referencias' => $referencias[(int) $t->id] ?? null, 'forma_pagamento_nome' => $formas[(int) $t->id] ?? null, 'pessoa' => $pessoas[(int) $t->id] ?? null]);
 
         $pagination = [
             'page' => $page,
@@ -752,10 +753,15 @@ class UnificadoController extends Controller
 
             case 'plano_conta': {
                 $planoId = (int) ($payload['plano_conta_id'] ?? 0);
-                $ok = $planoId > 0 && PlanoConta::where('business_id', $businessId)
-                    ->where('id', $planoId)->exists();
-                if (! $ok) {
+                $plano = $planoId > 0 ? PlanoConta::where('business_id', $businessId)->find($planoId) : null;
+                if ($plano === null) {
                     throw ValidationException::withMessages(['payload.plano_conta_id' => 'Plano de contas inválido pra este business.']);
+                }
+                // UC-FUNI-43: a mesma conferência de editar uma conta. Uma que não combine recusa o lote inteiro.
+                $recusas = $titulos->map(fn (Titulo $t) => $plano->recusaPara($t))->filter();
+                if ($recusas->isNotEmpty()) {
+                    throw ValidationException::withMessages(['payload.plano_conta_id' => $recusas->first()
+                        ." Vale para {$recusas->count()} de {$titulos->count()} escolhidos. Nada foi alterado."]);
                 }
                 // Conta a conta, e não num UPDATE só: a trava do mês fechado e a trilha olham cada uma.
                 $count = DB::transaction(function () use ($businessId, $ids, $planoId, $request): int {
@@ -905,7 +911,9 @@ class UnificadoController extends Controller
                 $auditar($titulos->count(), (float) $titulos->sum(fn (Titulo $t) => (float) $t->valor_total));
                 $titulos->loadMissing(['categoria:id,nome', 'contaBancaria:id,account_id', 'contaBancaria.account:id,name', 'planoConta:id,nome']);
 
-                return response()->streamDownload(function () use ($titulos) {
+                $nomes = app(NomesDaListaUnificada::class)->dosTitulos($businessId, $titulos);
+
+                return response()->streamDownload(function () use ($titulos, $nomes) {
                     $out = fopen('php://output', 'w');
                     fwrite($out, "\xEF\xBB\xBF"); // BOM — Excel pt-BR abre UTF-8 correto
                     fputcsv($out, ['Numero', 'Tipo', 'Status', 'Contraparte', 'Categoria', 'Plano de contas', 'Conta', 'Emissao', 'Vencimento', 'Valor total', 'Valor aberto', 'Forma de pagamento'], ';', '"', '\\');
@@ -914,7 +922,7 @@ class UnificadoController extends Controller
                             $t->numero,
                             $t->tipo,
                             $t->status,
-                            $t->cliente_descricao,
+                            strtr((string) $t->cliente_descricao, $nomes[(int) $t->id] ?? []), // "Venda 1001", nunca "#V-5"
                             $t->categoria?->getAttribute('nome'),
                             $t->planoConta?->getAttribute('nome'),
                             $t->contaBancaria?->getAttribute('nome'),
@@ -975,7 +983,7 @@ class UnificadoController extends Controller
 
     /**
      * POST /financeiro/unificado/{id}/baixar
-     * 1-clique: marca como recebido/pago com data=hoje, conta=primeira ativa do tenant.
+     * 1-clique: marca como recebido/pago com data=hoje, conta=a combinada no título ou, sem ela, a primeira ativa do tenant.
      * Lógica inline.
      */
     public function baixar(Request $request, int $id): RedirectResponse
@@ -1015,13 +1023,19 @@ class UnificadoController extends Controller
             return back()->with('error', $bloqueio);
         }
 
-        // Conta de destino: escolhida pelo usuário (validada no business — anti
-        // cross-tenant) OU auto-pick legacy (default quando baixa rápida sem body).
+        // Conta de destino: escolhida pelo usuário (validada no business — anti cross-tenant); sem escolha (gaveta da
+        // venda), a combinada no título (UC-V436); sem ela, a primeira da empresa.
+        $combinada = (int) $titulo->conta_bancaria_id;
         if ($request->filled('conta_bancaria_id')) {
             $conta = $this->contasDaPessoa($businessId)
                 ->find((int) $request->input('conta_bancaria_id'));
             if (! $conta) {
                 return back()->with('error', 'Conta bancária inválida (não pertence a este negócio).');
+            }
+        } elseif ($combinada > 0 && ContaBancaria::where('business_id', $businessId)->whereKey($combinada)->exists()) {
+            $conta = $this->contasDaPessoa($businessId)->find($combinada);
+            if (! $conta) {
+                return back()->with('error', 'A conta combinada neste título é reservada a outras pessoas. Peça a quem usa essa conta para receber ou pagar.');
             }
         } else {
             $conta = $this->contasDaPessoa($businessId)
@@ -1064,6 +1078,10 @@ class UnificadoController extends Controller
         $plano = $request->filled('plano_conta_id')
             ? PlanoConta::where('business_id', $businessId)->find((int) $request->input('plano_conta_id'))
             : null;
+        // UC-FUNI-43: receber ou pagar não muda o lado da conta na DRE.
+        if (($recusa = $plano?->recusaPara($titulo)) !== null) {
+            throw ValidationException::withMessages(['plano_conta_id' => $recusa]);
+        }
 
         // Multa e juros da parcela vencida (chave `juros_no_crediario`); null = desligada, tudo como antes.
         $comAcrescimo = app(RecebimentoComAcrescimo::class);

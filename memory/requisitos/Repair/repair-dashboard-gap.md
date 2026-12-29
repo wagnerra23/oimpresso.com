@@ -44,3 +44,12 @@ do Dashboard, que não existe"*) caiu — a F1 foi feita em
 [RUNBOOK-repair-dashboard.md](RUNBOOK-repair-dashboard.md). A pergunta do UC-RDSH-02 sobre o
 **nome** da chave se dissolveu junto: `total_repairs` não existe mais, e `pending`/`completed`/
 `overdue` dizem o que contam.
+
+---
+
+## Revalidação 2026-12-22 (auditoria do Repair, lote 5.2)
+
+- **igual** (código) — KPIs Folhas pendentes, Concluídas e Entrega vencida (`Dashboard/Index.tsx:59-73`).
+- **diferente** — Ticket médio (valor, **[W]**) e o banner com drilldown (Non-Goal), rejeitados por escrito acima.
+
+Inventário completo, com `arquivo:linha` e a coluna de forma medida: [6telas-index-visual-comparison.md §7](6telas-index-visual-comparison.md). As medidas de 2026-09-18 em `governance/design/targets/medidas/Repair--*` usavam o mesmo `design.json` para as 6 telas e não valem.

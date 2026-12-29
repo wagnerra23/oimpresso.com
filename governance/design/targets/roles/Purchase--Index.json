@@ -14,7 +14,7 @@
       "title": ".compras-root h1",
       "primary": ".compras-root .btn.primary, .compras-root button.primary, .compras-root .cw-btn-primary",
       "filterControls": ".compras-root .jm-tabs > *",
-      "tableRow": ".compras-root table.purchases tbody tr"
+      "tableRow": ".compras-root .tbl tbody tr"
     }
   },
   "storage": {

@@ -8,9 +8,11 @@ name: Spreadsheet · Pest (MySQL)
 # rodava), inclusive o MultiTenantIsolationTest. Registro no phpunit.xml não é execução
 # (§5 2026-08-02) e skip sai exit 0 (LC-13).
 #
-# Roda os DOIS arquivos que esta thread precisa verdes — o contrato novo e o
-# MultiTenantIsolationTest — e não a pasta inteira: os outros 7 nunca rodaram em MySQL e
-# trazê-los junto é decisão de outra onda, não efeito colateral desta.
+# Roda a lista explícita abaixo. Em 2026-12-29 (lote 2 da auditoria, decisão [W] "pode trocar
+# os testes") os 8 arquivos que ficavam fora — só conferiam presença de classe, método, rota ou
+# texto — saíram, trocados por SpreadsheetCriacaoConteudoTest (comportamento pelas rotas). O
+# MultiTenantIsolationTest (biz=1 real e where escrito no próprio teste) saiu junto.
+# Arquivo novo na pasta entra AQUI; senão é órfão (test-lane-coverage acusa).
 #
 # Estrutura copiada de dashboard-pest.yml / officeimpresso-pest.yml (mesmo setup MySQL,
 # mesmo skip-as-pass, mesmo --check-assertions).
@@ -98,10 +100,11 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-spreadsheet-junit.xml \
-            Modules/Spreadsheet/Tests/Feature/MultiTenantIsolationTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetApiScaffoldRemovidaTest.php \
+            Modules/Spreadsheet/Tests/Feature/SpreadsheetCriacaoConteudoTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetHealthCommandTest.php \
+            Modules/Spreadsheet/Tests/Feature/SpreadsheetHistoricoTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetIndexContratoTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetIntegracaoEssentialsTest.php \
             Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php \

@@ -264,6 +264,7 @@ final class InicioDaAssociacao
                 'href' => '/associacoes/associadas?aceite=pendente',
             ];
         }
+        $itens = array_merge($itens, app(AvisosDaGestao::class)->itens($user, $biz));
 
         return ['total' => count($itens), 'itens' => $itens];
     }

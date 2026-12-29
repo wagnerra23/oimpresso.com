@@ -450,6 +450,24 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('doacoes/{id}/receber', [$faz, 'doacao'])->whereNumber('id')->name('doacao');
         Route::post('voluntarios', [$faz, 'voluntario'])->name('voluntario');
         Route::post('voluntarios/{id}/{acao}', [$faz, 'voluntario'])->whereNumber('id')->whereIn('acao', ['horas', 'certificado'])->name('voluntario.acao');
+
+        // Alimentos doados e cestas (US-ASSOC-061) e empréstimo de bens (US-ASSOC-062).
+        $ali = \Modules\Associacoes\Http\Controllers\AlimentosDoadosController::class;
+        Route::get('alimentos', [$ali, 'alimentos'])->name('alimentos');
+        Route::post('alimentos', [$ali, 'cadastrar'])->name('alimentos.cadastrar');
+        Route::post('alimentos/entradas', [$ali, 'receber'])->name('alimentos.receber');
+        Route::post('alimentos/entradas/{id}/{acao}', [$ali, 'entrada'])->whereNumber('id')->whereIn('acao', ['retirar', 'cancelar', 'prestacao'])->name('alimentos.entrada');
+        Route::post('alimentos/cestas', [$ali, 'cesta'])->name('alimentos.cesta');
+        Route::post('alimentos/cestas/{id}/itens', [$ali, 'item'])->whereNumber('id')->name('alimentos.item');
+        Route::post('alimentos/familias', [$ali, 'familia'])->name('alimentos.familia');
+        Route::post('alimentos/familias/{id}/{acao}', [$ali, 'daFamilia'])->whereNumber('id')->whereIn('acao', ['entregar', 'encerrar'])->name('alimentos.familia.acao');
+        Route::post('alimentos/entregas/{id}/{acao}', [$ali, 'entrega'])->whereNumber('id')->whereIn('acao', ['confirmar', 'cancelar'])->name('alimentos.entrega');
+        $emp = \Modules\Associacoes\Http\Controllers\EmprestimosController::class;
+        Route::get('emprestimos', [$emp, 'emprestimos'])->name('emprestimos');
+        Route::post('emprestimos/bens', [$emp, 'bem'])->name('emprestimos.bem');
+        Route::post('emprestimos/bens/{id}/{acao}', [$emp, 'doBem'])->whereNumber('id')->whereIn('acao', ['emprestar', 'conserto'])->name('emprestimos.bem.acao');
+        Route::post('emprestimos/{id}/devolver', [$emp, 'devolver'])->whereNumber('id')->name('emprestimos.devolver');
+        Route::post('emprestimos/consertos/{id}/pronto', [$emp, 'consertoPronto'])->whereNumber('id')->name('emprestimos.conserto.pronto');
     });
 
 /* Páginas por link, sem login (US-ASSOC-060): votar, inscrição, termo, certificado e transparência. */

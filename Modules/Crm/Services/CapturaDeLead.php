@@ -20,6 +20,9 @@ use Modules\Crm\Services\Vendas\ContatoNovo;
  */
 class CapturaDeLead
 {
+    /** O texto inteiro que o formulário de contato do site aceita. */
+    public const MENSAGEM_MAX = 5000;
+
     public const UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
 
     /**
@@ -51,7 +54,7 @@ class CapturaDeLead
                 'owner_user_id' => (int) $form->owner_user_id,
                 'metadata' => array_filter([
                     'formulario_id' => (int) $form->id,
-                    'mensagem' => $mensagem !== '' ? mb_substr($mensagem, 0, 1000) : null,
+                    'mensagem' => $mensagem !== '' ? mb_substr($mensagem, 0, self::MENSAGEM_MAX) : null,
                 ]),
             ], self::utmLimpo($utm)));
             app(ContatoNovo::class)->nasceu($biz, (int) $novo->id, true); // rodízio e primeiro retorno, se ligados
@@ -95,7 +98,7 @@ class CapturaDeLead
         $meta['envios'] = (int) ($meta['envios'] ?? 1) + 1;
         $jaTem = trim((string) ($meta['mensagem'] ?? ''));
         if ($mensagem !== '' && ! str_contains($jaTem, $mensagem)) {
-            $meta['mensagem'] = mb_substr(trim($jaTem.PHP_EOL.$mensagem), 0, 3000);
+            $meta['mensagem'] = mb_substr(trim($jaTem.PHP_EOL.$mensagem), 0, self::MENSAGEM_MAX);
         }
         $deal->metadata = $meta;
         $deal->save();

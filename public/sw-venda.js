@@ -1,5 +1,5 @@
 /**
- * Abre a tela da venda quando a internet caiu (regra "Vender sem internet", UC-VLOJ-813).
+ * Abre a tela da venda quando a internet caiu (regra "Vender sem internet", UC-VLOJ-821).
  *
  * Só entra com a rede fora. Com internet, a página e os arquivos vêm do servidor, como sempre. Quem guarda a cópia é a
  * própria tela (resources/js/Lib/telaSemInternet.ts), uma por empresa e pessoa; aqui só se entrega. Venda, cliente e

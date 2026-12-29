@@ -2,6 +2,7 @@
 
 namespace Modules\Jana\Jobs;
 
+use App\Support\Privacy\PiiRedactor;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -62,6 +63,17 @@ class ExtrairFatosDaConversaJob implements ShouldQueue
             return;
         }
 
+        // L1 auditoria Jana (P2.3, Tier 0 ADR 0093): na fila não há sessão, então o
+        // `Conversa::find` acima não filtra por empresa. O business_id do construtor é a
+        // única fonte confiável; conversa de outra empresa não vira fato nesta.
+        if ((int) $conversa->business_id !== $this->businessId) {
+            Log::channel('copiloto-ai')->warning('ExtrairFatosDaConversaJob: conversa de outra empresa, ignorada', [
+                'conversa_id' => $this->conversaId,
+                'business_id_job' => $this->businessId,
+            ]);
+            return;
+        }
+
         if (config('copiloto.dry_run')) {
             Log::channel('copiloto-ai')->info('ExtrairFatosDaConversaJob: dry_run, pulando');
             return;
@@ -80,11 +92,15 @@ class ExtrairFatosDaConversaJob implements ShouldQueue
             return;
         }
 
+        // L1 auditoria Jana (P5.3, LGPD): o transcript vai ao provedor externo, então sai
+        // redigido como o turno do chat. O banco segue com o texto original.
+        $redactor = app(PiiRedactor::class);
+
         $transcript = $mensagens
-            ->map(fn (Mensagem $m) => strtoupper($m->role) . ': ' . $m->content)
+            ->map(fn (Mensagem $m) => strtoupper($m->role) . ': ' . $redactor->redact((string) $m->content))
             ->implode("\n");
 
-        $businessName = $conversa->business?->name ?? "Business #{$this->businessId}";
+        $businessName = $redactor->redact((string) ($conversa->business?->name ?? "Business #{$this->businessId}"));
 
         try {
             $agent = new ExtrairFatosAgent($businessName, $transcript);
@@ -131,6 +147,10 @@ class ExtrairFatosDaConversaJob implements ShouldQueue
                     $totalRejeitados++;
                     continue;
                 }
+
+                // O fato é gravado e depois reinjetado no prompt pelo recall: redigir aqui
+                // também cobre o que o modelo copiar do texto (defesa em profundidade).
+                $f['fato'] = $redactor->redact((string) $f['fato']);
 
                 $rel = (int) $f['relevancia'];
 

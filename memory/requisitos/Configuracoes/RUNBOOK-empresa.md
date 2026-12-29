@@ -75,6 +75,9 @@ Trilho vira seletor abaixo de 768px. `data-contract`: `page-header`, `abas`, `ab
 
 ## 10. Pegadinhas
 
+- **A sessão recebe a linha relida do banco** (UC-EMP-30). O `fill()` deixa os números do formulário como texto, e o Carbon 3
+  recusa texto em `addDays()`. Por isso o salvar faz `refresh()` antes do `session()->put('business', …)`, e depois do
+  `RegistroDeAcesso`, que compara o que foi preenchido. Quem passar número da sessão ao Carbon converte com `(int)`.
 - **O salvar é substituição total.** `postBusinessSettings` zera o que não veio: os 12 checkboxes de `$checkboxes`,
   `enable_rp`, `enable_tooltip`, `enable_product_expiry`, `purchase_in_diff_currency`; `common_settings` vira `[]`,
   `enabled_modules` vira `null`, `keyboard_shortcuts` vira `"null"` e `pos_settings` volta ao padrão nas chaves ausentes.

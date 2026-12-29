@@ -323,6 +323,8 @@ module: Jana
 - [2026_12_16_120000_create_jana_assuntos_table.php](../../../Modules/Jana/Database/Migrations/2026_12_16_120000_create_jana_assuntos_table.php)
 - [2026_12_16_121000_jana_conversas_aceita_status_assunto.php](../../../Modules/Jana/Database/Migrations/2026_12_16_121000_jana_conversas_aceita_status_assunto.php)
 - [2026_12_16_130000_add_combinados_to_jana_assuntos.php](../../../Modules/Jana/Database/Migrations/2026_12_16_130000_add_combinados_to_jana_assuntos.php)
+- [2026_12_22_120000_jana_business_id_fk_business.php](../../../Modules/Jana/Database/Migrations/2026_12_22_120000_jana_business_id_fk_business.php)
+- [2026_12_28_050000_add_falhou_to_jana_mensagens.php](../../../Modules/Jana/Database/Migrations/2026_12_28_050000_add_falhou_to_jana_mensagens.php)
 
 ## Seeders
 
@@ -501,6 +503,7 @@ module: Jana
 - [MemoriaPersistida.php](../../../Modules/Jana/Contracts/MemoriaPersistida.php)
 - [Reconciler.php](../../../Modules/Jana/Contracts/Reconciler.php)
 - [SqlDriver.php](../../../Modules/Jana/Drivers/Sql/SqlDriver.php)
+- [IaNaoRespondeu.php](../../../Modules/Jana/Exceptions/IaNaoRespondeu.php)
 - [routes.php](../../../Modules/Jana/Http/routes.php)
 - [AvisoIaForaMail.php](../../../Modules/Jana/Mail/AvisoIaForaMail.php)
 - [WeeklyDigestMail.php](../../../Modules/Jana/Mail/WeeklyDigestMail.php)
@@ -562,6 +565,7 @@ module: Jana
 - [ClarifyResult.php](../../../Modules/Jana/Support/ClarifyResult.php)
 - [ContextoNegocio.php](../../../Modules/Jana/Support/ContextoNegocio.php)
 - [DoQuePode.php](../../../Modules/Jana/Support/DoQuePode.php)
+- [RespostaQueFalhou.php](../../../Modules/Jana/Support/RespostaQueFalhou.php)
 - [RetrievalStatus.php](../../../Modules/Jana/Support/RetrievalStatus.php)
 - [baseline-responses.json](../../../Modules/Jana/Tests/Feature/Ai/fixtures/baseline-responses.json)
 - [jana-gold-set.json](../../../Modules/Jana/Tests/Feature/Ai/fixtures/jana-gold-set.json)

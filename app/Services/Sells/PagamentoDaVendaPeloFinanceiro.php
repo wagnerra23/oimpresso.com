@@ -821,11 +821,7 @@ final class PagamentoDaVendaPeloFinanceiro
             ->where(fn ($q) => $q->whereNull('meio_pagamento')->orWhereNotIn('meio_pagamento', self::MEIOS_SEM_ENTRADA))
             ->when($inicio !== null && $fim !== null, fn ($q) => $q->whereBetween('data_baixa', [$inicio, $fim]))
             ->groupBy('titulo_id', 'cobranca_id')->selectRaw('titulo_id, cobranca_id, SUM(valor_baixa) AS soma')->get();
-        // O boleto do título também lança o pagamento na venda (PG-TIT-): contar a baixa dele somaria duas vezes.
-        $cobrancas = $baixas->pluck('cobranca_id')->filter()->map(fn ($v) => self::PAGAMENTO_DO_BOLETO.$v)->unique();
-        $jaNaVenda = $cobrancas->isEmpty() ? [] : DB::table('transaction_payments')->where('business_id', $businessId)
-            ->whereIn('transaction_no', $cobrancas->values()->all())->pluck('transaction_no')->flip()->all();
-        $porTitulo = $baixas->reject(fn ($b) => $b->cobranca_id !== null && isset($jaNaVenda[self::PAGAMENTO_DO_BOLETO.$b->cobranca_id]))
+        $porTitulo = $this->semOBoletoJaLancado($businessId, $baixas)
             ->groupBy('titulo_id')->map(fn ($bs) => (int) $bs->sum(fn ($b) => self::centavos($b->soma)))->filter()->all();
 
         $porVenda = [];
@@ -858,6 +854,94 @@ final class PagamentoDaVendaPeloFinanceiro
         }
 
         return $porVenda;
+    }
+
+    /**
+     * O boleto do título também lança o pagamento na venda (PG-TIT-): contar a baixa dele somaria duas vezes.
+     *
+     * @param  \Illuminate\Support\Collection<int, \stdClass>  $baixas  com `cobranca_id`
+     * @return \Illuminate\Support\Collection<int, \stdClass>
+     */
+    private function semOBoletoJaLancado(int $businessId, \Illuminate\Support\Collection $baixas): \Illuminate\Support\Collection
+    {
+        $cobrancas = $baixas->pluck('cobranca_id')->filter()->map(fn ($v) => self::PAGAMENTO_DO_BOLETO.$v)->unique();
+        $jaNaVenda = $cobrancas->isEmpty() ? [] : DB::table('transaction_payments')->where('business_id', $businessId)
+            ->whereIn('transaction_no', $cobrancas->values()->all())->pluck('transaction_no')->flip()->all();
+
+        return $baixas->reject(fn ($b) => $b->cobranca_id !== null && isset($jaNaVenda[self::PAGAMENTO_DO_BOLETO.$b->cobranca_id]));
+    }
+
+    /**
+     * As baixas feitas no Financeiro nos títulos de cada venda, para a tela dizer quando, como e quanto entrou. Fora:
+     * a que veio de um pagamento da venda ou do boleto que já lançou nela (estão em `transaction_payments`), a estornada
+     * e a que quitou sem dinheiro. O recebido na parcela de um agrupamento não vem: a baixa é do grupo, não da venda.
+     * Em lote: o mesmo número de consultas para uma venda ou para a página inteira.
+     *
+     * @param  list<int>  $transactionIds
+     * @return array<int, list<array{id: int, data: string, meio: string, valor: float}>> venda => baixas, da mais antiga à mais nova
+     */
+    public function recebimentosForaDaVenda(int $businessId, array $transactionIds): array
+    {
+        if ($transactionIds === [] || ! Schema::hasTable('fin_titulos') || ! Schema::hasTable('fin_titulo_baixas')) {
+            return [];
+        }
+        $vendaDe = $this->titulosDaVenda($businessId, $transactionIds);
+        if ($vendaDe === []) {
+            return [];
+        }
+        $baixas = $this->baixasForaDaVenda($businessId, array_keys($vendaDe))
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))
+            ->orderBy('b.data_baixa')->orderBy('b.id')->get(['b.id', 'b.titulo_id', 'b.data_baixa', 'b.valor_baixa', 'b.meio_pagamento', 'b.cobranca_id']);
+        $porVenda = [];
+        foreach ($this->semOBoletoJaLancado($businessId, $baixas) as $b) {
+            $porVenda[$vendaDe[(int) $b->titulo_id]][] = ['id' => (int) $b->id, 'data' => substr((string) $b->data_baixa, 0, 10),
+                'meio' => (string) $b->meio_pagamento, 'valor' => self::centavos($b->valor_baixa) / 100];
+        }
+
+        return $porVenda;
+    }
+
+    /**
+     * Baixas que a venda não tem entre os pagamentos dela, também as que foram desfeitas depois; a linha do estorno não vem.
+     *
+     * @param  list<int>  $titulos
+     */
+    private function baixasForaDaVenda(int $businessId, array $titulos): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('fin_titulo_baixas as b')->where('b.business_id', $businessId)->whereIn('b.titulo_id', $titulos)
+            ->whereNull('b.transaction_payment_id')->whereNull('b.estorno_de_id')->whereNotIn('b.meio_pagamento', self::MEIOS_SEM_DINHEIRO);
+    }
+
+    /**
+     * Para o Histórico da venda (UC-SH-32): os recebimentos de `recebimentosForaDaVenda()`, mais os que foram desfeitos e a
+     * linha de cada estorno. O estorno de um pagamento da própria venda não vem, como o pagamento também não veio.
+     * `quando` é a hora do registro no fuso da empresa: quem preenche a coluna é o relógio do banco, que em produção é UTC.
+     *
+     * @return list<array{id: int, desfeito: bool, quando: string, data: string, meio: string, valor: float, acrescimo: float, desconto: float, quem: int}> do mais novo ao mais antigo
+     */
+    public function historicoForaDaVenda(int $businessId, int $transactionId): array
+    {
+        $titulos = array_keys($this->titulosDaVenda($businessId, [$transactionId]));
+        if ($titulos === [] || ! Schema::hasTable('fin_titulo_baixas')) {
+            return [];
+        }
+        $colunas = 'b.id, b.estorno_de_id, b.data_baixa, b.meio_pagamento, b.cobranca_id, b.created_by, UNIX_TIMESTAMP(b.created_at) AS registrada,'
+            .' ABS(b.valor_baixa) AS valor, ABS(b.multa + b.juros) AS acrescimo, ABS(b.desconto) AS desconto';
+        $recebidas = $this->semOBoletoJaLancado($businessId, $this->baixasForaDaVenda($businessId, $titulos)->selectRaw($colunas)->get());
+        $estornos = DB::table('fin_titulo_baixas as b')->where('b.business_id', $businessId)
+            ->whereIn('b.estorno_de_id', $recebidas->pluck('id')->all())->selectRaw($colunas)->get();
+
+        return $recebidas->concat($estornos)->sortByDesc('id')->map(fn ($b) => [
+            'id' => (int) $b->id,
+            'desfeito' => $b->estorno_de_id !== null,
+            'quando' => \Illuminate\Support\Carbon::createFromTimestamp((int) $b->registrada, config('app.timezone'))->format('Y-m-d\TH:i:s'),
+            'data' => substr((string) $b->data_baixa, 0, 10),
+            'meio' => (string) $b->meio_pagamento,
+            'valor' => self::centavos($b->valor) / 100,
+            'acrescimo' => self::centavos($b->acrescimo) / 100,
+            'desconto' => self::centavos($b->desconto) / 100,
+            'quem' => (int) $b->created_by,
+        ])->values()->all();
     }
 
     /**

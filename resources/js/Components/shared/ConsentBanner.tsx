@@ -30,7 +30,7 @@ export default function ConsentBanner() {
   const [analytics, setAnalytics] = useState(true);
   const [marketing, setMarketing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  // Tela aberta sem internet (UC-VLOJ-813): a resposta não teria como ser gravada e o aviso ficaria por cima de "Salvar
+  // Tela aberta sem internet (UC-VLOJ-821): a resposta não teria como ser gravada e o aviso ficaria por cima de "Salvar
   // venda". Nada é aceito por isso: a pergunta volta na próxima página que vier do servidor.
   const semServidor = abriuDaCopia();
   const [dismissed, setDismissed] = useState(false);

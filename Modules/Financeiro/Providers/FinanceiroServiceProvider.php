@@ -231,6 +231,8 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\SimularRegraRecebidoCommand::class,
                 // ADR 0482 D2 — liga por empresa e regulariza (dry-run por padrão).
                 \Modules\Financeiro\Console\Commands\AplicarRegraD2Command::class,
+                // US-FIN-110 / ADR 0482 D9 — ICMS-ST fora da receita: prévia, e desligar/religar numa empresa (dry-run por padrão).
+                \Modules\Financeiro\Console\Commands\AplicarRegraD9Command::class,
                 // UC-FJV-06 — baixa os pagamentos de venda/compra a receber que ficaram sem baixa (simula por padrão).
                 \Modules\Financeiro\Console\Commands\BaixarPagamentosSemBaixaCommand::class,
                 // UC-FDC-01 — abate como desconto concedido a sobra de centavos do título de venda paga (simula por padrão).
@@ -239,6 +241,8 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\FinanceiroHealthCommand::class,
                 // Conferência baixas × títulos × vendas × caixa (só leitura; o agendamento nasce desligado).
                 \Modules\Financeiro\Console\Commands\ConferirDinheiroCommand::class,
+                // US-FIN-109 — cada venda, compra e despesa chegou à DRE? (só leitura, sem agendamento).
+                \Modules\Financeiro\Console\Commands\ConferirDreCommand::class,
                 // US-FIN-099 — liga e desliga por empresa as funções novas.
                 \Modules\Financeiro\Console\Commands\RecursosDoFinanceiroCommand::class,
                 \Modules\Financeiro\Console\Commands\ConciliarSozinhoCommand::class,

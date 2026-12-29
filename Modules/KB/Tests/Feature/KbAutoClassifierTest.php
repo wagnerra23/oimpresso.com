@@ -7,6 +7,7 @@ use Modules\KB\Services\KbAutoClassifierService;
 
 /**
  * KbAutoClassifierService — o classificador que preenche category_id/subcategory_id via auto_match.
+ * @covers-us US-KB-011
  *
  * Cobre: Modules/KB/Services/KbAutoClassifierService.php + KbClassifyCommand.
  * Contexto: 1.412/1.415 nós com category_id NULL (medido 2026-07-17) → a tela renderiza vazia.

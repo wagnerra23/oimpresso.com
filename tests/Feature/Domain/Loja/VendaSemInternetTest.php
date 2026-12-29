@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-VLOJ-368 a UC-VLOJ-371 e UC-VLOJ-813 (vender sem internet e enviar depois, sem duplicar).
+// Cobre UC-VLOJ-368 a UC-VLOJ-371 e UC-VLOJ-821 (vender sem internet e enviar depois, sem duplicar).
 
 use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -105,7 +105,7 @@ it('UC-VLOJ-549 · empresa que só tem a venda sem internet do servidor segue co
     expect(($this->vendas)())->toBe(2)->and(DB::table('vendas_offline_recebidas')->where('business_id', $this->biz)->count())->toBe(1);
 });
 
-it('UC-VLOJ-813 · a tela recebe a lista do que guardar para abrir sem internet: tudo o que ela carrega, e nada pela metade', function () {
+it('UC-VLOJ-821 · a tela recebe a lista do que guardar para abrir sem internet: tudo o que ela carrega, e nada pela metade', function () {
     $m = tempnam(sys_get_temp_dir(), 'manifesto');
     $partes = ['resources/css/inertia.css' => ['file' => 'assets/i.css'], 'resources/js/app.tsx' => ['file' => 'assets/app.js', 'imports' => ['_comum'], 'assets' => ['assets/l.woff', 'assets/l.woff2'], 'dynamicImports' => ['outra']],
         'resources/js/Pages/Sells/Create.tsx' => ['file' => 'assets/venda.js', 'imports' => ['_comum', '_botao'], 'css' => ['assets/venda.css']],
@@ -126,7 +126,7 @@ it('UC-VLOJ-813 · a tela recebe a lista do que guardar para abrir sem internet:
     $this->getJson('/loja/venda-sem-internet?arquivos=1')->assertNotFound();
 });
 
-it('UC-VLOJ-813 · a cópia guardada não leva CPF, custo nem ficha de cliente; quem não vende mais é avisado e não abre a tela', function () {
+it('UC-VLOJ-821 · a cópia guardada não leva CPF, custo nem ficha de cliente; quem não vende mais é avisado e não abre a tela', function () {
     // Dados inventados. O cliente padrão com a ficha cheia é o pior caso: a página de sempre recebe a linha inteira dele.
     $ficha = ['tax_number' => 'doc-ficticio-813', 'cpf_cnpj' => 'doc-ficticio-813', 'mobile' => '(00) 90000-1234', 'email' => 'ficha-vloj@example.test', 'address_line_1' => 'Rua Inventada VLOJ 77', 'credit_limit' => 4321.98];
     $ficha = array_intersect_key($ficha, array_flip(Illuminate\Support\Facades\Schema::getColumnListing('contacts')));
@@ -154,7 +154,7 @@ it('UC-VLOJ-813 · a cópia guardada não leva CPF, custo nem ficha de cliente; 
     $this->get('/sells/create')->assertForbidden();
 });
 
-it('UC-VLOJ-813 · venda com internet na tela que abriu da cópia de ontem entra com a hora do servidor; a data escolhida fica', function () {
+it('UC-VLOJ-821 · venda com internet na tela que abriu da cópia de ontem entra com a hora do servidor; a data escolhida fica', function () {
     $this->travelTo(now()->setTime(9, 5));
     $ontem = now()->subDay()->setTime(12, 24)->format('d/m/Y H:i');
     $datas = fn () => DB::table('transactions')->where('contact_id', $this->cliente)->where('type', 'sell')->orderBy('id')->pluck('transaction_date')->all();
@@ -167,7 +167,7 @@ it('UC-VLOJ-813 · venda com internet na tela que abriu da cópia de ontem entra
     expect($datas())->toBe([now()->format('Y-m-d H:i:s'), $daTela, $daTela]);
 });
 
-it('UC-VLOJ-813 · [T0] a conferência diz de quem é a sessão: a fila de uma pessoa não sai na sessão de outra', function () {
+it('UC-VLOJ-821 · [T0] a conferência diz de quem é a sessão: a fila de uma pessoa não sai na sessão de outra', function () {
     $quem = fn () => $this->getJson('/loja/venda-sem-internet')->assertOk()->json();
     expect($quem())->toMatchArray(['empresa' => $this->biz, 'pessoa' => (int) $this->vendedora->id]);
     $outra = $this->usuarioComPermissoes([...CaixaDaLoja::VENDEDORA, 'direct_sell.access'], $this->seededTenant());
@@ -175,7 +175,7 @@ it('UC-VLOJ-813 · [T0] a conferência diz de quem é a sessão: a fila de uma p
     expect($quem())->toMatchArray(['empresa' => $this->biz, 'pessoa' => (int) $outra->id]);
 });
 
-it('UC-VLOJ-813 · na primeira página de uma sessão nova a tela já sabe a empresa: sem isso nada fica guardado e a fila iria para "empresa 0"', function () {
+it('UC-VLOJ-821 · na primeira página de uma sessão nova a tela já sabe a empresa: sem isso nada fica guardado e a fila iria para "empresa 0"', function () {
     // "Lembrar de mim" ou endereço salvo: a pessoa entra direto na venda, com a sessão ainda vazia.
     $this->flushSession();
     $this->actingAs($this->vendedora);

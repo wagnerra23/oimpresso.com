@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Services;
 
 use App\Exceptions\PurchaseSellMismatch;
-use App\PurchaseLine;
+use App\Services\Estoque\SaidaParaProducao;
 use App\Transaction;
 use App\TransactionSellLine;
 use App\Utils\ProductUtil;
@@ -34,7 +34,8 @@ final class MaterialDeCampo
         $achados = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->leftJoin('units as u', fn ($j) => $j->on('u.id', '=', 'p.unit_id')->on('u.business_id', '=', 'p.business_id'))
             ->where('p.business_id', $businessId)->where('p.enable_stock', 1)->where('p.is_inactive', 0)->whereNull('v.deleted_at')
             ->when($busca !== '', fn ($q) => $q->where('p.name', 'like', '%'.addcslashes($busca, '%_\\').'%'))->orderBy('p.name')->limit(30)->get(['v.id', 'p.name', 'v.name as variacao', 'u.short_name']);
-        $locais = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')->orderBy('id')->get(['id', 'name']);
+        $locais = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')
+            ->whereNotIn('id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId))->orderBy('id')->get(['id', 'name']); // US-ESTOQUE-020
         $saldos = DB::table('variation_location_details')->whereIn('variation_id', $achados->pluck('id'))->whereIn('location_id', $locais->pluck('id'))->groupBy('variation_id', 'location_id')
             ->get(['variation_id', 'location_id', DB::raw('SUM(qty_available) as saldo')])->groupBy('variation_id');
         $daOs = $instalacaoId === null ? null : DB::table('cv_instalacoes as i')->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))
@@ -67,7 +68,8 @@ final class MaterialDeCampo
         if ((int) $m->enable_stock !== 1) {
             throw new \DomainException('Este produto não controla estoque.');
         }
-        $locais = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')->pluck('name', 'id')->all();
+        $locais = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')
+            ->whereNotIn('id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId))->pluck('name', 'id')->all(); // US-ESTOQUE-020
         $local = $localId ?? (count($locais) === 1 ? (int) array_key_first($locais) : null);
         if ($local === null || ! isset($locais[$local])) {
             throw new \DomainException('Escolha de qual local o material saiu.');
@@ -112,17 +114,7 @@ final class MaterialDeCampo
             if ($os !== null && in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
                 throw new \DomainException("A ".NumeroDaOs::com($os->numero)." já foi encerrada.");
             }
-            $saida = Transaction::query()->where('business_id', $businessId)->where('type', 'production_sell')->where('status', 'final')->whereKey((int) ($dados['transaction_id'] ?? 0))->lockForUpdate()->first()
-                ?? throw new \DomainException('A saída de estoque desta baixa não foi encontrada.');
-            foreach (DB::table('transaction_sell_lines')->where('transaction_id', $saida->id)->get(['product_id', 'variation_id', 'quantity']) as $l) {
-                $this->produtos->updateProductQuantity((int) $saida->location_id, (int) $l->product_id, (int) $l->variation_id, (float) $l->quantity, 0, null, false);
-            }
-            $lotes = DB::table('transaction_sell_lines_purchase_lines as x')->join('transaction_sell_lines as l', 'l.id', '=', 'x.sell_line_id')->where('l.transaction_id', $saida->id)->lockForUpdate()->get(['x.id', 'x.purchase_line_id', 'x.quantity']);
-            foreach ($lotes as $x) {
-                PurchaseLine::query()->whereKey($x->purchase_line_id)->decrement('mfg_quantity_used', (float) $x->quantity);
-            }
-            DB::table('transaction_sell_lines_purchase_lines')->whereIn('id', $lotes->pluck('id'))->delete();
-            $saida->forceFill(['status' => 'draft'])->save();
+            app(SaidaParaProducao::class)->devolver($businessId, (int) ($dados['transaction_id'] ?? 0));
             $o->forceFill(['custo' => 0, 'dados_json' => $dados + ['desfeito_em' => now()->toIso8601String(), 'desfeito_por' => $userId, 'custo_devolvido' => (string) $o->custo]])->save();
 
             return $o;

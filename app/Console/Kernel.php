@@ -96,6 +96,21 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Ponto — saúde do módulo (triggers de imutabilidade da Portaria 671, cadeia de hash,
+        // NSR, lag de apuração, última marcação). Só leitura. Com --alert sai 1 (WARN) ou
+        // 2 (FAIL); o onFailure grava o alerta no canal single. 06:35 BRT, depois do
+        // jana:health-check (06:00) e do fiscal:cert-health-check (06:30).
+        $schedule->command('ponto:health --alert')
+            ->dailyAt('06:35')
+            ->timezone('America/Sao_Paulo')
+            ->withoutOverlapping(30)
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule ponto:health --alert com WARN/FAIL — rodar `php artisan ponto:health --detail`'
+                );
+            });
+
         // OficinaAuto — lembrete de revisão do veículo por km estimado ou data (US-AUTO-014, decisão [W]
         // 2026-10-26). Só cliente com opt-in; o envio é do Modules/Whatsapp pelo contrato AvisaClienteWhatsapp.
         // Desligado até OFICINA_LEMBRETE_REVISAO_ENABLED=true (manda WhatsApp a clientes reais).
@@ -138,6 +153,9 @@ class Kernel extends ConsoleKernel
 
         // UC-VLOJ-353: reserva da loja com o prazo vencido solta a peça; o sinal fica de crédito do cliente.
         $schedule->command('loja:vencer-reservas')->dailyAt('02:20')->withoutOverlapping(30)->environments(['live']);
+        // UC-JSP-11: reserva de peça da OS de assistência vence no prazo e solta a quantidade. Só a da OS.
+        $schedule->call(fn () => (new \App\Domain\Fsm\Jobs\ExpireStaleReservationsJob((new \Modules\Repair\Entities\JobSheet)->getMorphClass()))->handle())
+            ->dailyAt('02:25')->name('repair-vencer-reservas-da-os')->withoutOverlapping(30)->environments(['live']);
         // UC-VLOJ-686: pedido do autoatendimento que ninguém pagou no prazo solta as peças.
         $schedule->command('loja:soltar-autoatendimento')->everyFiveMinutes()->withoutOverlapping(10)->environments(['live']);
         // UC-VLOJ-706: foto de tendência com mais de 90 dias é apagada.
@@ -1698,6 +1716,25 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Worker da fila `whatsapp-audio` (auditoria Whatsapp, lote 3): drena o TranscribeAudioJob,
+        // que ia para `default` e só andava com `queue.backlog_worker_enabled` ligado.
+        //
+        // Fila própria porque a transcrição espera até 60s do Whisper: na `whatsapp` ela bateria no
+        // corte de 60s do worker e seguraria as mensagens entrantes. --timeout=75 casa com o $timeout
+        // do job e fica abaixo do retry_after=90; withoutOverlapping(3) cobre 55s + 75s de um job em
+        // curso. --stop-when-empty: áudio é esporádico e até 1min de espera serve, então o processo
+        // não fica vivo à toa no Hostinger.
+        $schedule->command('queue:work database --queue=whatsapp-audio --stop-when-empty --max-time=55 --timeout=75 --tries=2')
+            ->everyMinute()
+            ->withoutOverlapping(3)
+            ->environments(['live'])
+            ->runInBackground()
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule queue:work whatsapp-audio FALHOU — transcrição de áudio pode ficar parada na jobs table'
+                );
+            });
+
         // Worker das demais filas database (audit 2026-07-02): nfe (fiscal,
         // prioridade), default (syncs operacionais), customer-memory /
         // employee-performance / jana-index / copiloto-memoria (rebuilds
@@ -1752,37 +1789,15 @@ class Kernel extends ConsoleKernel
                 );
             });
 
-        // Worker da fila `attendance-import` (HRM-O6 / PR-6, achado A7): drena o
-        // ImportarPresencaJob despachado pela tela /hrm/attendance.
-        //
-        // POR QUE FILA PROPRIA, e NAO `default` — mesma razao do worker de `backups`
-        // logo acima: quem drena `default` esta atras de `queue.backlog_worker_enabled`
-        // (default FALSE), e `default` ainda esta na lista de filas que o
-        // `jobs:purge-represados` apaga. Import de presenca despachado pra `default`
-        // nao aconteceria, em silencio — e o dado aqui e jornada de colaborador, onde
-        // sumico silencioso e o pior desfecho possivel.
-        //
-        // NAO gated, porque esta fila so recebe job recem-despachado por acao humana na
-        // tela: nao existe o backlog stale de ~48k jobs que justifica o gate da `default`.
-        //
-        // withoutOverlapping(15) casa com o $timeout=900 do job. Hostinger e shared
-        // hosting sem supervisor — cron everyMinute e o workaround padrao.
-        $schedule->command('queue:work database --queue=attendance-import --max-time=55 --tries=1')
-            ->everyMinute()
-            ->withoutOverlapping(15)
-            ->environments(['live'])
-            ->runInBackground()
-            ->onFailure(function () {
-                \Illuminate\Support\Facades\Log::channel('single')->error(
-                    'Schedule queue:work attendance-import FALHOU — import de presenca pode ficar parado na jobs table'
-                );
-            });
+        // Worker da fila `attendance-import` REMOVIDO (Essentials lote 8, G1): o import de presenca
+        // cedeu ao Ponto (ADR 0014 emenda) e `/hrm/import-attendance` e 301; ninguem mais despacha
+        // o ImportarPresencaJob, que saiu junto.
 
         // Worker da fila `sales-import` (thread 05 de Vendas, decisão D2 de [W] 2026-10-02):
         // drena o ImportarVendasJob, despachado pela tela /import-sales quando a planilha
         // passa de `config('sells.import.limite_sincrono')` linhas.
         //
-        // POR QUE FILA PROPRIA — mesma razao de `backups` e `attendance-import` acima: quem
+        // POR QUE FILA PROPRIA — mesma razao de `backups` acima: quem
         // drena `default` esta atras de `queue.backlog_worker_enabled`, e `default` esta na
         // lista do `jobs:purge-represados`. NAO gated: so recebe job recem-despachado por
         // acao humana. withoutOverlapping(15) casa com o $timeout=900 do job.

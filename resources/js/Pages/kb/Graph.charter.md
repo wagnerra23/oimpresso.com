@@ -21,6 +21,7 @@ related_adrs:
 related_briefing: ../../../memory/requisitos/KB/BRIEFING.md
 related_schema: ../../../memory/requisitos/KB/SCHEMA-DB-V1.md
 related_index_charter: ./Index.v2.charter.md
+related_scorecard: memory/governance/scorecards/screens/kb-graph.yaml
 ---
 
 # Charter — `resources/js/Pages/kb/Graph.tsx`
@@ -33,6 +34,13 @@ related_index_charter: ./Index.v2.charter.md
 > declara; a rota é closure sem props) — vira `_pendente_`, que é o estado verdadeiro.
 > Contrato executável: [`Graph.casos.md`](Graph.casos.md) · design/fluxo: [SDD §5.3 F7 · §9 D-3](../../../../memory/requisitos/KB/SDD-tela-kb-unificado-v1.0.md).
 > **Goals, Non-Goals e anti-padrões abaixo NÃO foram tocados** — são intenção, e intenção é de [W].
+>
+> 🔧 **Reconciliação factual 2026-12-22** (auditoria do KB, lote 5 — de novo só fato): os
+> Non-Goals citam `Pages/kb/Composer.tsx`, `Pages/kb/TroubleEditor.tsx` e `Pages/Copiloto/Chat.tsx`,
+> que **não existem**, e `Pages/kb/Index.tsx`, que **saiu em 2026-12-17** — o leitor hoje é a
+> terceira coluna de `kb/Index.v2` (`/kb`). As restrições Tier 0 de `business_id` e `Inertia::defer`
+> abaixo valem para o controller **futuro**: hoje a rota é closure e `/kb/graph/data` devolve vazio.
+> Nota de tela: `related_scorecard` acima (o `screen:files` casava só por nome).
 
 ## Mission
 

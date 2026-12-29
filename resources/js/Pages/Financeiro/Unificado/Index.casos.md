@@ -5,10 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-29"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
+
+> ℹ️ **2026-12-29 (G-6): plano de contas em lote e na baixa.** A gaveta "Plano de contas em lote" mostra a recusa do servidor (UC-FUNI-43). Os demais UCs não mudam de texto nem foram reexecutados.
 
 > ℹ️ **2026-12-24 (G-6): multa e juros, desfazer recebimento e renegociar.** A gaveta de recebimento propõe multa e juros da parcela vencida (chave `juros_no_crediario`, UC-VLOJ-139 a 144); o recebimento se desfaz com motivo, para quem já tinha a permissão no celular (UC-VLOJ-150 a 153); parcelas da mesma cliente viram um acordo novo (chave `crediario`, UC-VLOJ-154 a 158). Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado.
 
@@ -1483,15 +1485,27 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-38 · A lista fala a língua de quem usa
-- **Aceite:** Dado a venda 1001 recebida em parte · Quando abro a Visão unificada · Então leio "Venda 1001", e não o número interno · E a busca por 1001 acha a conta · E a linha diz "Parcial" e quanto falta · E a forma criada pela empresa sai com o nome dela · E o período "Tudo" se chama "Todo o período".
-- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-nomes-da-lista.test.tsx` — `UC-FUNI-38`.
-- **Regressão que defende:** "#V-5" para a venda 1001; "Janeiro 2000" no cabeçalho; conta recebida pela metade com cara de não recebida.
+- **Aceite:** Dado a venda 1001 recebida em parte · Quando abro a Visão unificada · Então leio "Venda 1001", e não o número interno · E a busca por 1001 acha a conta · E a linha diz "Parcial" e quanto falta · E a forma criada pela empresa sai com o nome dela · E o período "Tudo" se chama "Todo o período". · E a venda tem um número só em toda a tela: ao receber, editar, imprimir o recibo ou baixar a planilha leio "Venda 1001"; o número do título fica na ficha, com esse nome, e a edição não perde o link para a venda.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `HistoricoEPlanilhaDoLancamentoContratoTest.php`, `tests/js/financeiro-nomes-da-lista.test.tsx` e `tests/js/financeiro-editar-mantem-a-origem.test.tsx` — `UC-FUNI-38`.
+- **Regressão que defende:** a mesma venda com três números (1001, "#V-5" e "R000003"); "#V-5" no recibo entregue ao cliente; "Janeiro 2000" no cabeçalho; conta recebida pela metade com cara de não recebida.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-42 · Contraparte mostra a pessoa
+- **Aceite:** Dado uma conta a receber que veio de outro módulo, como a mensalidade · Quando abro a Visão unificada · Então Contraparte traz o nome do cadastro, e não a descrição repetida · E o recibo e o histórico também · E salvar sem mexer não muda o texto gravado.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-nomes-da-lista.test.tsx` — `UC-FUNI-42`.
+- **Regressão que defende:** "Mensalidade Associação · Ana · RB-7" no lugar de "Ana".
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-39 · Receber não zera o saldo previsto
 - **Aceite:** Dado a função ligada e nenhuma conta com saldo do banco · Quando recebo a conta de 100,00 · Então o Saldo previsto continua o mesmo · E com saldo do banco informado nada é somado duas vezes.
 - **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-FUNI-39`.
 - **Regressão que defende:** o cartão principal caindo a zero logo depois do recebimento.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-43 · Trocar o plano em lote ou na baixa não vira a conta de lado `[valor]`
+- **Aceite:** Dado uma conta a receber de 1.000,00 e uma a pagar de 300,00 · Quando troco o plano das duas de uma vez para uma conta de despesa · Então o lote inteiro é recusado com o motivo, e a DRE não muda · E receber a conta escolhendo um plano de despesa também é recusado, sem registrar o recebimento · E a conta inativa ou de grupo é recusada · E a devolução a pagar, que já nasce em conta de dedução, continua podendo ser paga.
+- **Teste:** `Modules/Financeiro/Tests/Feature/PlanoCombinaComLancamentoContratoTest.php` e `tests/js/financeiro-unificado-usabilidade.test.tsx` — `UC-FUNI-43`.
+- **Regressão que defende:** 1.000,00 a receber movidos para despesa saíam da receita e entravam como gasto: 2.000,00 de diferença no resultado.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

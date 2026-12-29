@@ -255,7 +255,8 @@ export function acoesDoItem(osId: number, item: ServiceOrderItemDto, f: FichaDoI
     if (item.tipo === 'peca') {
       if (!d.fechada && item.product_id !== null && f.origem !== 'cliente') lista.push({ rotulo: 'Ligar à compra', acao: { titulo: 'Ligar à nota de compra', descricao: 'O custo da peça passa a ser o da compra.', confirmar: 'Ligar', url: url('compra'), campos: [{ nome: 'compra_id', rotulo: 'Compra', tipo: 'busca', busca: 'compra', obrigatorio: true }] } });
       if (!d.fechada && !f.retirada_em) lista.push({ rotulo: 'Entregue ao mecânico', acao: { titulo: 'Quem retirou a peça', descricao: item.descricao, confirmar: 'Registrar', url: url('retirar'), campos: [{ nome: 'user_id', rotulo: 'Mecânico', tipo: 'busca', busca: 'usuario', inicial: pessoa(d, f.mecanico_id), ajuda: 'Em branco, vale para você.' }] } });
-      if (Number(f.casco_valor) > 0 && !f.casco_devolvido_em) lista.push({ rotulo: 'Casco devolvido', acao: { titulo: 'O casco voltou para o fornecedor?', descricao: item.descricao, confirmar: 'Marcar como devolvido', url: url('casco') } });
+      if (Number(f.casco_valor) > 0 && !f.casco_devolvido_em) lista.push({ rotulo: 'Casco devolvido', acao: { titulo: 'O casco voltou para o fornecedor?', descricao: item.descricao, confirmar: 'Marcar como devolvido', url: url('casco'),
+        campos: on('casco_fornecedor') ? [{ nome: 'quantidade', rotulo: 'Quantos cascos', tipo: 'decimal', ajuda: 'Em branco, todos os que faltam.' }] : [] } });
       lista.push({ rotulo: 'Veio com defeito', acao: { titulo: 'Peça com defeito', descricao: item.descricao, confirmar: 'Registrar defeito', url: url('defeito'),
         campos: [motivo('Qual defeito'), ...(d.ve_valores ? [{ nome: 'recuperado', rotulo: 'Quanto o fornecedor devolveu', tipo: 'dinheiro' } as Campo] : [])] } });
     }

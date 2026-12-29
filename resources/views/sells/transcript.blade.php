@@ -194,7 +194,7 @@
     {{-- Header brand --}}
     <header class="vd-tr-h">
         <div class="vd-tr-h-l">
-            <h1>{{ $venda['business_name'] ?? 'Oimpresso' }}</h1>
+            <h1>{{ $venda['business_name'] ?? '' }}</h1>
             @if (! empty($venda['business_cnpj']))
                 <small>CNPJ {{ $venda['business_cnpj'] }}</small>
             @endif
@@ -227,7 +227,7 @@
         </div>
         <div>
             <small>PAGAMENTO</small>
-            <b>{{ $venda['payments'][0]['method'] ?? '—' }}</b>
+            <b>{{ $venda['forma_pagamento'] ?? '—' }}</b>
             <span>{{ $fmt($venda['total_paid'] ?? 0) }} pago</span>
         </div>
         <div>

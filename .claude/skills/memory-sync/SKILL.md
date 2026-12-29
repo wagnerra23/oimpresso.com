@@ -1,6 +1,6 @@
 ---
 name: memory-sync
-description: ATIVAR após criar/editar arquivo em memory/, atualizar SPEC.md/TEAM.md, salvar ADR/session log, ou usar trigger "salve no cofre"/"guarde"/"grave na memória". Lembra Claude que conhecimento canônico precisa ir pro MCP server via git push antes de encerrar — o webhook GitHub→MCP só sincroniza após push, então team (Eliana/Felipe) só enxerga via tools MCP depois disso. Tasks → tools MCP `tasks-*` (ADR 0070), nunca markdown.
+description: "ATIVAR após criar/editar arquivo em memory/, atualizar SPEC.md/TEAM.md, salvar ADR/session log, ou usar trigger 'salve no cofre'/'guarde'/'grave na memória'."
 trust_level: L1
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -78,3 +78,9 @@ Se houver pendências e você fez commit+push via /sync-mem, encerre com 1 linha
 > ✅ Memória propagada (commit `<hash>`). Webhook MCP em <60s. Time enxerga via tools MCP.
 
 Se não houver pendências, não mencione (silêncio = tudo ok).
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR após criar/editar arquivo em memory/, atualizar SPEC.md/TEAM.md, salvar ADR/session log, ou usar trigger "salve no cofre"/"guarde"/"grave na memória". Lembra Claude que conhecimento canônico precisa ir pro MCP server via git push antes de encerrar — o webhook GitHub→MCP só sincroniza após push, então team (Eliana/Felipe) só enxerga via tools MCP depois disso. Tasks → tools MCP `tasks-*` (ADR 0070), nunca markdown.

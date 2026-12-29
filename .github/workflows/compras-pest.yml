@@ -65,6 +65,10 @@ on:
       # US-COM-026: o recebimento da compra chama a regra de custo do módulo.
       - 'app/Http/Controllers/PurchaseController.php'
       - 'app/Services/Purchase/PedidosAbertosDoFornecedor.php'
+      # O que está bloqueado sai do saldo na requisição pelo mínimo, no MRP e na curva ABC.
+      - 'app/Services/Suprimentos/MercadoriaPresa.php'
+      # O a caminho e o prometido da requisição pelo mínimo.
+      - 'app/Services/Estoque/CompromissosDoEstoque.php'
       - 'app/Http/Controllers/PurchaseOrderController.php'
       - 'app/Domain/Fsm/Modelos/RegrasDaEmpresa.php'
       # UC-CMP-15: a gaveta da compra lista as OS que usam o material.
@@ -97,6 +101,8 @@ jobs:
               - 'app/Utils/TransactionUtil.php'
               - 'app/Http/Controllers/PurchaseController.php'
               - 'app/Services/Purchase/PedidosAbertosDoFornecedor.php'
+              - 'app/Services/Suprimentos/MercadoriaPresa.php'
+              - 'app/Services/Estoque/CompromissosDoEstoque.php'
               - 'app/Http/Controllers/PurchaseOrderController.php'
               - 'app/Domain/Fsm/Modelos/RegrasDaEmpresa.php'
               - 'Modules/Producao/Services/OrdensDoMaterialService.php'
@@ -180,9 +186,11 @@ jobs:
             Modules/Compras/Tests/Feature/CompraDePedidoOutraEmpresaTest.php \
             Modules/Compras/Tests/Feature/CompraSeguePoliticaPrecoTest.php \
             Modules/Compras/Tests/Feature/ComprasAbasDoTopoContratoTest.php \
+            Modules/Compras/Tests/Feature/ComprasBuscaRodapeContratoTest.php \
             Modules/Compras/Tests/Feature/ComprasContratoFiltrosTest.php \
             Modules/Compras/Tests/Feature/ComprasEscopoLocalDetalheKpisTest.php \
             Modules/Compras/Tests/Feature/ComprasExportarContratoTest.php \
+            Modules/Compras/Tests/Feature/ComprasFiltrosDaListaContratoTest.php \
             Modules/Compras/Tests/Feature/ComprasIndexTest.php \
             Modules/Compras/Tests/Feature/ComprasInstallGravaVersaoTest.php \
             Modules/Compras/Tests/Feature/ComprasListagemNPlusUmTest.php \

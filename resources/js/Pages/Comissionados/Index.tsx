@@ -243,7 +243,7 @@ function ComissionadosIndex({ agentes: agentesProp, pode }: Props) {
           <AlertDialogFooter>
             <AlertDialogCancel>{bloqueado ? 'Fechar' : 'Cancelar'}</AlertDialogCancel>
             {!bloqueado && (
-              <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={confirmarRemocao}>Remover</AlertDialogAction>
+              <AlertDialogAction variant="destructive" onClick={confirmarRemocao}>Remover</AlertDialogAction>
             )}
           </AlertDialogFooter>
         </AlertDialogContent>

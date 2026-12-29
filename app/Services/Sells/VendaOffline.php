@@ -102,7 +102,7 @@ final class VendaOffline
     }
 
     /**
-     * Venda feita COM internet numa tela que abriu da cópia guardada (UC-VLOJ-813): a data que ela traz é a do dia da cópia.
+     * Venda feita COM internet numa tela que abriu da cópia guardada (UC-VLOJ-821): a data que ela traz é a do dia da cópia.
      * Se a pessoa não escolheu a data, vale a hora do servidor. Nulo = a venda de sempre, com a data da tela.
      */
     public static function horaDaTelaGuardada(Request $request, int $businessId): ?\Illuminate\Support\Carbon

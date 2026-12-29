@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Loja;
 
 /**
- * Os arquivos (código, estilo e letra) que a tela da venda precisa para abrir sem internet (UC-VLOJ-813), lidos do
+ * Os arquivos (código, estilo e letra) que a tela da venda precisa para abrir sem internet (UC-VLOJ-821), lidos do
  * manifesto do build. Só os que ela carrega sempre: o que abre por clique (e precisa do servidor) fica de fora.
  */
 final class ArquivosDaTela

@@ -101,6 +101,8 @@ class SomenteLeituraSemAssinatura
         'linha-cuidado.equipe.*',
         // Clinica: registrar e aceitar atendimento
         'clinica.atendimentos.store', 'clinica.atendimentos.aceitar',
+        // Clínica: bloquear lote recolhido, anotar dose, perda e temperatura (cadastro, entrada e contagem ficam de fora)
+        'clinica.gestao.lotes.recolher', 'clinica.gestao.controlados.usar', 'clinica.gestao.controlados.perda', 'clinica.gestao.vacinas.aplicar', 'clinica.gestao.vacinas.leitura',
         // NucleoPaciente: aceitar/recusar o que o paciente enviou ao profissional
         'nucleopaciente.recebimentos.*',
     ];

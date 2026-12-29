@@ -1369,6 +1369,13 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Regressão que defende:** digitar a nota inteira, ou total da compra diferente do da nota
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
+## UC-VLOJ-813 · IPI e ST da nota entram no custo da peça · `[V0]`
+- **Persona:** compradora
+- **Aceite:** Dado 4 cintos por 100,00 com IPI 8,00 e ST 4,00 na linha · Quando gera a compra · Então cada cinto custa 28,00, no estoque e no cadastro, e o total da compra continua o da nota · E, se a empresa recupera PIS, Cofins e IPI, o cinto custa 24,00 e os 16,00 a recuperar ficam no valor a pagar
+- **Teste:** `tests/Feature/Domain/Loja/EntradaXmlTest.php`
+- **Regressão que defende:** margem calculada sobre custo menor que o pago, diferente da tela Nova compra (UC-EST-50)
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
 ## UC-VLOJ-301 · a mesma nota não entra duas vezes
 - **Persona:** compradora
 - **Aceite:** Dado uma nota que já virou compra · Quando envia o arquivo de novo ou manda gerar outra vez · Então é recusada e o estoque não muda; excluindo a compra, a nota volta a esperar
@@ -2960,7 +2967,7 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-617 · sem a chave, não há desfazer recebimento na Visão Unificada
 - **Persona:** financeiro
-- **Aceite:** Dado a chave `crediario` desligada · Quando tenta desfazer pelo computador · Então responde 404 e nada muda, e o botão de receber da venda propõe o valor de sempre
+- **Aceite:** Dado a chave `crediario` desligada · Quando tenta desfazer pelo computador · Então responde 404 e nada muda · E o botão de receber da venda propõe a parcela que vai receber (40,00 de uma venda de 100,00 em 40 e 60), com ou sem a chave (desde 2026-12-29; regra em `Sells/Index.casos.md`)
 - **Teste:** `tests/Feature/Domain/Loja/EstornoPeloComputadorTest.php`
 - **Regressão que defende:** função nova aparecer para empresa que não ligou
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
@@ -4141,7 +4148,7 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Regressão que defende:** 404 para a loja que trabalha com sacoleira, sem jeito de ela mesma ligar
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
-## UC-VLOJ-813 · a tela da venda abre de novo com a internet fora, e a venda guardada entra uma vez só
+## UC-VLOJ-821 · a tela da venda abre de novo com a internet fora, e a venda guardada entra uma vez só
 - **Persona:** vendedora no balcão
 - **Aceite:** Dado "Vender sem internet" ligada e a tela aberta uma vez com internet nas últimas 24 horas · Quando a internet cai, a venda de 80,00 é salva, o navegador é fechado e aberto de novo ainda sem rede · Então a tela abre e diz "1 venda esperando para enviar"; quando a rede volta, a venda entra com a hora em que foi feita; enviar a mesma de novo não repete: uma venda, estoque de 10 para 9 e caixa de 100,00 para 180,00. A cópia da tela é da pessoa e da empresa: some quando ela sai, quando outra entra, quando troca de empresa, quando perde o acesso à venda e quando a regra é desligada, e não leva CPF, custo nem ficha de cliente; com internet vale sempre a do servidor. Dada a tela aberta da cópia do dia anterior e a rede de volta · Quando vende com internet sem mexer na data · Então a venda entra com a hora do servidor, e não com a da cópia; a data escolhida fica. Dadas vendas da Ana esperando e a Bia na sessão do mesmo navegador · Então elas não saem no nome da Bia, a tela diz que é preciso entrar com o usuário de quem vendeu, e com a Ana de volta saem sozinhas
 - **Teste:** `e2e/venda-sem-internet.spec.ts`, `tests/js/venda-abre-sem-internet.test.ts` e `tests/Feature/Domain/Loja/VendaSemInternetTest.php`
@@ -4154,3 +4161,10 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Teste:** `tests/js/devolucao-desconto-da-venda.test.tsx`
 - **Regressão que defende:** a mesma tela dizendo "Item vai para Perdas" e "volta ao estoque"
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane vitest)
+
+## UC-VLOJ-820 · O anúncio de kit recebe quantos kits o componente mais escasso permite
+- **Persona:** quem cuida do marketplace
+- **Aceite:** Dado o kit de 2 P + 1 B anunciado, com P = 5 e B = 4 · Quando o saldo é enviado · Então vão 2; vendido o componente, o anúncio do kit é agendado de novo; a margem de segurança sai de cada componente; kit sem composição vai com 0; com a chave desligada nada sai
+- **Teste:** `tests/Feature/Domain/Loja/SaldoDoCanalTest.php`
+- **Regressão que defende:** anúncio de kit sempre com zero, ou com kit que não dá para montar
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

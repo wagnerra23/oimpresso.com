@@ -350,7 +350,7 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
     router.on('navigate', registerSw);
 }
 
-// UC-VLOJ-813 — a cópia da tela da venda é da pessoa e da empresa: quem entra, sai ou troca de empresa não abre a de outro.
+// UC-VLOJ-821 — a cópia da tela da venda é da pessoa e da empresa: quem entra, sai ou troca de empresa não abre a de outro.
 if (typeof window !== 'undefined') {
     router.on('navigate', (event) => {
         const { auth, business } = event.detail.page.props as { auth?: { user?: { id?: number } | null }; business?: { id?: number } | null };
