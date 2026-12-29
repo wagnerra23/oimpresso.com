@@ -1,4 +1,4 @@
-<div class="modal-dialog" role="document">
+<div class="modal-dialog modal-lg" role="document">
   <div class="modal-content">
 
     {!! Form::open(['url' => action([\Modules\Restaurante\Http\Controllers\ModifierSetsController::class, 'update'], [$modifer_set->id]), 'method' => 'PUT', 'id' => 'edit_form' ]) !!}
@@ -34,23 +34,25 @@
                   @php
                     $html = '<tr><td>
                           <div class="form-group">
-                            <input type="text" name="modifier_name[]" 
+                            <input type="text" name="modifier_name[__i__]" 
                             class="form-control" 
                             placeholder="' . __( 'lang_v1.name' ) . '" required>
                           </div>
                         </td>
                         <td>
                           <div class="form-group">
-                            <input type="text" name="modifier_price[]" class="form-control input_number" 
+                            <input type="text" name="modifier_price[__i__]" class="form-control input_number" 
                             placeholder="' . __( 'lang_v1.price' ) . '" required>
                           </div>
                         </td>
+                        <td class="insumo-do-adicional" data-campo="modifier_insumo[__i__]"></td>
                         <td>
                           <button class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-error pull-right remove-modifier-row" type="button"><i class="fa fa-minus"></i></button>
                         </td>
                         </tr>';
                   @endphp
                 </th>
+                <th>Insumo que sai do estoque (opcional)</th>
                 <th>&nbsp;</th>
               </tr>
             </thead>
@@ -69,6 +71,7 @@
                       class="form-control input_number" value="{{@num_format($modifier->sell_price_inc_tax)}}" placeholder="@lang( 'lang_v1.price' )" required>
                     </div>
                   </td>
+                  <td class="insumo-do-adicional" data-campo="modifier_insumo_edit[{{$modifier->id}}]" data-insumo="{{ json_encode($insumos[$modifier->id] ?? null) }}"></td>
                   <td>
                     @if(!$loop->first)
                       <button class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-error pull-right remove-modifier-row" type="button"><i class="fa fa-minus"></i></button>

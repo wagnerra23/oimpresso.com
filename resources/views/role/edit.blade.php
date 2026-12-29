@@ -523,6 +523,34 @@
         </div>
         <hr>
         @endif
+        {{-- Fechar o mês do estoque (US-ESTOQUE-080): só aparece na empresa que ligou a regra `fechar_o_mes`. --}}
+        @if(app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) session('user.business_id'), 'fechar_o_mes'))
+        <div class="row check_group">
+          <div class="col-md-1">
+            <h4>Mês do estoque</h4>
+          </div>
+          <div class="col-md-2"></div>
+          <div class="col-md-9">
+              <div class="col-md-12">
+                <div class="checkbox">
+                  <label>
+                    {!! Form::checkbox('permissions[]', 'estoque.fechar_mes', in_array('estoque.fechar_mes', $role_permissions), ['class' => 'input-icheck']); !!}
+                    {{ 'Fechar o mês do estoque' }}
+                  </label>
+                </div>
+              </div>
+              <div class="col-md-12">
+                <div class="checkbox">
+                  <label>
+                    {!! Form::checkbox('permissions[]', 'estoque.reabrir_mes', in_array('estoque.reabrir_mes', $role_permissions), ['class' => 'input-icheck']); !!}
+                    {{ 'Reabrir o mês do estoque, com motivo' }}
+                  </label>
+                </div>
+              </div>
+          </div>
+        </div>
+        <hr>
+        @endif
         @if(in_array('purchases', $enabled_modules) || in_array('stock_adjustment', $enabled_modules) )
         <div class="row check_group">
         <div class="col-md-1">

@@ -102,6 +102,8 @@ class PermissionCatalog
         'edit_sell_payment',
         'estoque.aprovar_contagem',
         'estoque.contar',
+        'estoque.fechar_mes',
+        'estoque.reabrir_mes',
         'expense.add',
         'expense.delete',
         'expense.edit',

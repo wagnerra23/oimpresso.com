@@ -40,6 +40,7 @@ module: AssetManagement
 - [AssetService.php](../../../Modules/AssetManagement/Services/AssetService.php)
 - [AssetWarrantyService.php](../../../Modules/AssetManagement/Services/AssetWarrantyService.php)
 - [DepreciacaoGerencial.php](../../../Modules/AssetManagement/Services/DepreciacaoGerencial.php)
+- [EmprestimosDoPatrimonio.php](../../../Modules/AssetManagement/Services/EmprestimosDoPatrimonio.php)
 - [PainelDaVidaDoBem.php](../../../Modules/AssetManagement/Services/PainelDaVidaDoBem.php)
 - [VidaDoBem.php](../../../Modules/AssetManagement/Services/VidaDoBem.php)
 
@@ -75,6 +76,7 @@ module: AssetManagement
 - [2022_03_26_062215_create_asset_maintenances_table.php](../../../Modules/AssetManagement/Database/Migrations/2022_03_26_062215_create_asset_maintenances_table.php)
 - [2022_05_11_070711_add_maintenance_note_column_to_asset_maintenances_table.php](../../../Modules/AssetManagement/Database/Migrations/2022_05_11_070711_add_maintenance_note_column_to_asset_maintenances_table.php)
 - [2026_12_24_235000_create_asset_events_and_plans_tables.php](../../../Modules/AssetManagement/Database/Migrations/2026_12_24_235000_create_asset_events_and_plans_tables.php)
+- [2026_12_29_040002_add_emprestimo_a_contato_to_assets.php](../../../Modules/AssetManagement/Database/Migrations/2026_12_29_040002_add_emprestimo_a_contato_to_assets.php)
 
 ## Seeders
 

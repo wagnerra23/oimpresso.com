@@ -279,7 +279,8 @@ class VendaRapidaController extends Controller
     /** @return \Illuminate\Database\Eloquent\Builder<BusinessLocation> */
     private static function lojasDeVenda(User $user): \Illuminate\Database\Eloquent\Builder
     {
-        $q = BusinessLocation::where('business_id', (int) $user->business_id)->active()->orderBy('id');
+        $q = BusinessLocation::where('business_id', (int) $user->business_id)->active()->orderBy('id')
+            ->whereNotIn('id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais((int) $user->business_id)); // US-ESTOQUE-020
         $permitidos = $user->permitted_locations((int) $user->business_id);
         if ($permitidos !== 'all') {
             $q->whereIn('id', (array) $permitidos);

@@ -110,6 +110,7 @@ final class MinimoEMaximo
      */
     public function sugerir(int $biz, array $lojas, ?int $centro, bool $soComprar = false): array
     {
+        $lojas = array_diff_key($lojas, array_flip(app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($biz))); // US-ESTOQUE-020
         $ids = array_keys($lojas);
         $comRegra = DB::table('loja_minimo_maximo')->select('variation_id')->where('business_id', $biz)->whereIn('location_id', $ids);
         $rede = $this->saldos->ler($biz, $ids, self::DIAS, fn ($q) => $q->whereIn('v.id', $comRegra));

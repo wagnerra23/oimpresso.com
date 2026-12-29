@@ -29,6 +29,9 @@ use Modules\ComunicacaoVisual\Entities\Os;
  * gasto quando a baixa acontece, então ela não é barrada por falta de saldo: o que saiu sem compra registrada fica em
  * `quantidade_sem_lote`, sem custo, e a ficha avisa. Custo e lote são os do núcleo (`SaidaParaProducao`).
  *
+ * Com "metro_da_bobina" ligada, o material de bobina não sai no apontamento: sai pelo metro real que a pessoa informa
+ * (`MetroDaBobina`). Se ninguém informar, a entrega tira o que foi apontado mais o que faltou apontar, como sempre.
+ *
  * A venda da OS usa produtos sem estoque (`ProdutosDoFaturamento`), então o material sai uma vez só.
  * Idempotente por `(os_id, material_id, origem)`. Tier 0 (ADR 0093): filtra o `$businessId`.
  */
@@ -51,6 +54,9 @@ final class BaixaDeMaterial
         $daPeca = $a->orcamento_item_id === null ? $pecas : $pecas->where('orcamento_item_id', (int) $a->orcamento_item_id);
         if ($daPeca->pluck('material_id')->unique()->count() !== 1 || $daPeca->contains(fn ($p) => $p->product_id === null)) {
             return;
+        }
+        if ($daPeca->contains(fn ($p) => self::deBobina($p)) && $this->recursos->ligado($biz, MetroDaBobina::FUNCAO)) {
+            return; // sai pelo metro real, ou na entrega
         }
         $coberto = array_sum(array_intersect_key($this->doRetalho($biz, (int) $a->os_id, $pecas), $daPeca->keyBy('id')->all()));
         if ($coberto > 0) { // o primeiro m² apontado é o do retalho, que já saiu na OS de origem
@@ -83,8 +89,25 @@ final class BaixaDeMaterial
      */
     private function faltaSair(int $businessId, int $osId, \Illuminate\Support\Collection $todas): array
     {
+        return array_filter(array_map(fn (array $c) => $c['sai'], $this->conta($businessId, $osId, $todas)));
+    }
+
+    /**
+     * Por material com estoque, em milésimos de m²: `sai` = o que ainda tira do estoque; `area` = peça ainda por fazer, fora
+     * a que sai de retalho; `total` = área de todas as peças. `$comEsperando` soma o que foi apontado e espera o metro real.
+     *
+     * @return array<int, array{sai: int, area: int, total: int}>
+     */
+    private function conta(int $businessId, int $osId, \Illuminate\Support\Collection $todas, bool $comEsperando = true): array
+    {
         $coberto = $this->doRetalho($businessId, $osId, $todas);
         $apontado = $this->apontado($businessId, $osId, $todas);
+        $esperando = $comEsperando ? $this->esperandoMetro($businessId, $osId, $todas, $coberto) : [];
+        foreach ($esperando as $material => $e) {
+            foreach ($e['prontos'] as $item => $m2) {
+                $apontado[$material][$item] = ($apontado[$material][$item] ?? 0) + $m2;
+            }
+        }
         $sai = [];
         foreach ($todas->whereNotNull('product_id')->groupBy('material_id') as $material => $pecas) {
             $aberto = [];
@@ -98,18 +121,155 @@ final class BaixaDeMaterial
                 $aberto[$p->id] = max(0, self::mil($p->area_m2) - $doRetalho - $feito);
             }
             $solto = $apontado[$material][0] ?? 0;
-            $falta = 0;
+            $falta = $esperando[$material]['sai'] ?? 0;
+            $area = 0;
             foreach ($pecas as $p) {
                 $usa = min($solto, $aberto[$p->id]);
                 $solto -= $usa;
                 $falta += $this->materialNovo($businessId, $p, $coberto[$p->id] ?? 0, $aberto[$p->id] - $usa);
+                $area += $aberto[$p->id] - $usa;
             }
-            if ($falta > 0) {
-                $sai[(int) $material] = $falta;
-            }
+            $sai[(int) $material] = ['sai' => $falta, 'area' => $area, 'total' => (int) $pecas->sum(fn ($p) => self::mil($p->area_m2))];
         }
 
         return $sai;
+    }
+
+    /** Material de bobina: tem a largura do rolo no cadastro e não é vendido em chapa. */
+    public static function deBobina(\stdClass $peca): bool
+    {
+        return (float) $peca->largura_bobina_m > 0 && (float) $peca->chapa_largura_m <= 0;
+    }
+
+    /**
+     * O que já foi impresso e ainda não saiu, porque o material de bobina espera o metro real. Informado o metro, ele vale
+     * no lugar destes apontamentos.
+     *
+     * @param  array<int, int>  $coberto
+     * @return array<int, array{sai: int, prontos: array<int, int>}> por material, em milésimos de m²
+     */
+    private function esperandoMetro(int $businessId, int $osId, \Illuminate\Support\Collection $pecas, array $coberto): array
+    {
+        if (! $pecas->contains(fn ($p) => $p->product_id !== null && self::deBobina($p)) || ! $this->recursos->ligado($businessId, MetroDaBobina::FUNCAO)) {
+            return [];
+        }
+        $comMetro = MetroDaBobina::valendo($businessId)->where('x.os_id', $osId)->pluck('u.material_id')->map(fn ($m) => (int) $m)->all();
+        $jaSairam = DB::table('comvis_consumos')->where('business_id', $businessId)->where('os_id', $osId)->where('origem', 'like', 'apontamento:%')->pluck('origem')->all();
+        $soma = [];
+        foreach (DB::table('comvis_apontamentos')->where('business_id', $businessId)->where('os_id', $osId)->whereNotNull('finalizado_em')->get(['id', 'orcamento_item_id', 'm2_produzido', 'm2_refugo']) as $a) {
+            $item = (int) $a->orcamento_item_id;
+            $daPeca = $item === 0 ? $pecas : $pecas->where('orcamento_item_id', $item);
+            if (in_array('apontamento:'.$a->id, $jaSairam, true) || $daPeca->pluck('material_id')->unique()->count() !== 1 || $daPeca->contains(fn ($p) => $p->product_id === null || ! self::deBobina($p))) {
+                continue;
+            }
+            $material = (int) $daPeca->first()->material_id;
+            if (! in_array($material, $comMetro, true)) {
+                $s = $soma[$material][$item] ?? ['bom' => 0, 'perdido' => 0, 'coberto' => array_sum(array_intersect_key($coberto, $daPeca->keyBy('id')->all()))];
+                $soma[$material][$item] = ['bom' => $s['bom'] + self::mil($a->m2_produzido), 'perdido' => $s['perdido'] + self::mil($a->m2_refugo)] + $s;
+            }
+        }
+
+        return array_map(function (array $itens): array {
+            $total = 0;
+            $prontos = [];
+            foreach ($itens as $item => $s) {
+                $sai = max(0, $s['bom'] + $s['perdido'] - $s['coberto']);
+                $total += $sai;
+                $prontos[$item] = $sai - min($sai, $s['perdido']);
+            }
+
+            return ['sai' => $total, 'prontos' => $prontos];
+        }, $soma);
+    }
+
+    /**
+     * Os materiais de bobina da OS que saem do estoque, com o que ainda falta fazer. Sem contar o apontado que espera o
+     * metro: é o metro que vale.
+     *
+     * @return array<int, array{nome: string, largura_m: float, sai: int, area: int, total: int}>
+     */
+    public function bobinas(int $businessId, int $osId): array
+    {
+        $pecas = $this->pecas($businessId, $osId);
+        $r = [];
+        foreach ($this->conta($businessId, $osId, $pecas, false) as $material => $c) {
+            $p = $pecas->firstWhere('material_id', $material);
+            if (self::deBobina($p)) {
+                $r[$material] = ['nome' => (string) $p->nome, 'largura_m' => (float) $p->largura_bobina_m] + $c;
+            }
+        }
+
+        return $r;
+    }
+
+    /**
+     * Material de bobina que as OS abertas ainda tiram, em milésimos de m², com o que já foi impresso e espera o metro. Com o
+     * metro real ligado, a fila da impressão e o saldo andam em horas diferentes, e a sugestão de compra usa este número.
+     *
+     * @return array<int, int> por material; vazio com a função desligada
+     */
+    public function bobinaASair(int $businessId): array
+    {
+        if (! $this->recursos->ligado($businessId, MetroDaBobina::FUNCAO) || ! $this->recursos->ligado($businessId, 'baixa_estoque')) {
+            return [];
+        }
+        $materiais = DB::table('comvis_materiais as m')->join('products as p', fn ($j) => $j->on('p.id', '=', 'm.product_id')->on('p.business_id', '=', 'm.business_id')->where('p.enable_stock', 1))->where('m.business_id', $businessId)
+            ->where('m.largura_bobina_m', '>', 0)->where(fn ($q) => $q->whereNull('m.chapa_largura_m')->orWhere('m.chapa_largura_m', '<=', 0))->pluck('m.id')->map(fn ($m) => (int) $m)->all();
+        $soma = array_fill_keys($materiais, 0);
+        foreach (DB::table('comvis_os as o')->join('comvis_os_itens as i', fn ($j) => $j->on('i.os_id', '=', 'o.id')->on('i.business_id', '=', 'o.business_id'))->where('o.business_id', $businessId)->whereNull('o.deleted_at')
+            ->whereNotIn('o.status_etapa', ['concluida', 'cancelada'])->whereIn('i.material_id', $materiais)->distinct()->pluck('o.id') as $os) {
+            foreach (array_intersect_key($this->faltaSair($businessId, (int) $os, $this->pecas($businessId, (int) $os)), $soma) as $material => $m2) {
+                $soma[$material] += $m2;
+            }
+        }
+
+        return $soma;
+    }
+
+    /** O metro real informado, já em milésimos de m². Quem chama travou a OS e abriu a transação. */
+    public function daBobina(int $businessId, int $osId, int $materialId, int $m2, int $usoId, ?int $userId): void
+    {
+        $peca = $this->pecas($businessId, $osId)->whereNotNull('product_id')->firstWhere('material_id', $materialId);
+        if ($peca !== null) {
+            $this->tirar($businessId, $osId, $peca, $m2, 'bobina:'.$usoId, $userId);
+        }
+        DB::table('comvis_consumos')->where('business_id', $businessId)->where('os_id', $osId)->where('origem', 'bobina:'.$usoId)->exists()
+            || throw new \DomainException('Este material não tem de onde sair: confira o produto dele e a loja.');
+    }
+
+    /** Desfaz o que a bobina tirou: a quantidade volta ao lote e ao saldo. */
+    public function devolverDaBobina(int $businessId, int $usoId): void
+    {
+        foreach (DB::table('comvis_consumos')->where('business_id', $businessId)->where('origem', 'bobina:'.$usoId)->orderBy('os_id')->lockForUpdate()->get(['id', 'transaction_id']) as $c) {
+            $this->saida->devolver($businessId, (int) $c->transaction_id);
+            DB::table('comvis_consumos')->where('business_id', $businessId)->where('id', $c->id)->delete();
+        }
+    }
+
+    /**
+     * O que a OS ainda vai tirar, com o produto e o local de onde sai: é o que a reserva guarda. Material que a entrega já
+     * tirou não volta a ser guardado se a OS for reaberta.
+     *
+     * @return array<string, array{material: string, product_id: int, variation_id: int, location_id: int, m2: float}> por "local:variação"
+     */
+    public function aSair(int $businessId, int $osId): array
+    {
+        $pecas = $this->pecas($businessId, $osId);
+        $entregues = DB::table('comvis_consumos')->where('business_id', $businessId)->where('os_id', $osId)->where('origem', 'entrega')->pluck('material_id')->map(fn ($m) => (int) $m)->all();
+        $r = [];
+        foreach ($this->faltaSair($businessId, $osId, $pecas) as $material => $m2) {
+            $p = $pecas->firstWhere('material_id', $material);
+            $variacao = $this->variacao((int) $p->product_id);
+            $local = $this->local($businessId, $osId, (int) $p->product_id);
+            if ($variacao === 0 || $local === null || in_array($material, $entregues, true)) {
+                continue;
+            }
+            $antes = $r["{$local}:{$variacao}"] ?? null; // dois materiais podem apontar para o mesmo produto
+            $r["{$local}:{$variacao}"] = ['material' => $antes === null ? (string) $p->nome : $antes['material'].' e '.$p->nome, 'product_id' => (int) $p->product_id,
+                'variation_id' => $variacao, 'location_id' => $local, 'm2' => round(($antes['m2'] ?? 0.0) + $m2 / 1000, 3)];
+        }
+
+        return $r;
     }
 
     /**
@@ -153,7 +313,7 @@ final class BaixaDeMaterial
     }
 
     /**
-     * Cada saída por apontamento, separando o que ficou pronto do que se perdeu (milésimos de m²).
+     * Cada saída por apontamento ou por metro de bobina, separando o que ficou pronto do que se perdeu (milésimos de m²).
      *
      * @return list<array{material_id: int, item: int, pronto: int, perdido: int}>
      */
@@ -161,8 +321,16 @@ final class BaixaDeMaterial
     {
         $apontamentos = DB::table('comvis_apontamentos')->where('business_id', $businessId)->where('os_id', $osId)->get(['id', 'orcamento_item_id', 'm2_refugo'])->keyBy('id');
 
-        return DB::table('comvis_consumos')->where('business_id', $businessId)->where('os_id', $osId)->where('origem', '!=', 'entrega')->get(['material_id', 'origem', 'quantidade'])
-            ->map(function ($c) use ($apontamentos) {
+        $consumos = DB::table('comvis_consumos')->where('business_id', $businessId)->where('os_id', $osId)->where('origem', '!=', 'entrega')->get(['material_id', 'origem', 'quantidade']);
+        $bobinas = ! $consumos->contains(fn ($c) => str_starts_with((string) $c->origem, 'bobina:')) ? collect()
+            : MetroDaBobina::valendo($businessId)->where('x.os_id', $osId)->get(['u.id', 'x.m2_feito', 'x.m2_perdido'])->keyBy('id');
+
+        return $consumos->map(function ($c) use ($apontamentos, $bobinas) {
+                if (str_starts_with((string) $c->origem, 'bobina:')) { // a peça que o metro fez; o resto da largura é sobra, não peça
+                    $b = $bobinas->get((int) substr((string) $c->origem, strlen('bobina:')));
+
+                    return ['material_id' => (int) $c->material_id, 'item' => 0, 'pronto' => self::mil($b?->m2_feito), 'perdido' => self::mil($b?->m2_perdido)];
+                }
                 $a = $apontamentos->get((int) substr((string) $c->origem, strlen('apontamento:')));
                 $saiu = self::mil($c->quantidade);
                 $perdido = min($saiu, self::mil($a?->m2_refugo));
@@ -297,12 +465,12 @@ final class BaixaDeMaterial
             ->leftJoin('comvis_orcamento_itens as q', fn ($j) => $j->on('q.id', '=', 'i.orcamento_item_id')->on('q.business_id', '=', 'i.business_id'))
             ->leftJoin('products as p', fn ($j) => $j->on('p.id', '=', 'm.product_id')->on('p.business_id', '=', 'm.business_id')->where('p.enable_stock', 1))
             ->where('i.business_id', $businessId)->where('i.os_id', $osId)->where(fn ($w) => $w->whereNull('q.material_do_cliente')->orWhere('q.material_do_cliente', false))
-            ->orderBy('i.id')->get(['i.id', 'i.orcamento_item_id', 'i.area_m2', 'i.largura_m', 'i.altura_m', 'i.quantidade', 'q.area_cobrada_m2', 'q.chapas', 'm.id as material_id', 'm.nome', 'p.id as product_id']);
+            ->orderBy('i.id')->get(['i.id', 'i.orcamento_item_id', 'i.area_m2', 'i.largura_m', 'i.altura_m', 'i.quantidade', 'q.area_cobrada_m2', 'q.chapas', 'm.id as material_id', 'm.nome', 'm.largura_bobina_m', 'm.chapa_largura_m', 'p.id as product_id']);
     }
 
     private function tirar(int $businessId, int $osId, object $peca, int $m2, string $origem, ?int $userId): void
     {
-        $variacao = (int) DB::table('variations')->where('product_id', $peca->product_id)->whereNull('deleted_at')->orderBy('id')->value('id');
+        $variacao = $this->variacao((int) $peca->product_id);
         $local = $this->local($businessId, $osId, (int) $peca->product_id);
         if ($variacao === 0 || $local === null) {
             return;
@@ -320,12 +488,26 @@ final class BaixaDeMaterial
         });
     }
 
-    /** A unidade onde a OS é produzida; sem ela, a loja ativa com mais saldo do material (a primeira, no empate). */
+    private function variacao(int $productId): int
+    {
+        return (int) DB::table('variations')->where('product_id', $productId)->whereNull('deleted_at')->orderBy('id')->value('id');
+    }
+
+    /**
+     * A unidade onde a OS é produzida; sem ela, onde o material já está guardado para a OS; sem nada guardado, a loja ativa
+     * com mais saldo do material (a primeira, no empate). Com a reserva ligada, o que
+     * tem dono não conta; se nada está livre em loja nenhuma, vale a de mais saldo.
+     */
     private function local(int $businessId, int $osId, int $productId): ?int
     {
         $daOs = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('producao_location_id');
+        $daOs ??= ReservaDeMaterialDaOs::ativas($businessId, $osId)?->where('product_id', $productId)->orderBy('id')->value('location_id');
+        $comReserva = $daOs === null && $this->recursos->ligado($businessId, ReservaDeMaterialDaOs::FUNCAO);
+        $guardado = DB::table('stock_reservations')->where('business_id', $businessId)->where('product_id', $productId)->where('status', 'active')->groupBy('location_id')->selectRaw('location_id, SUM(qty_reserved) as q');
         $id = $daOs ?? DB::table('business_locations as l')->leftJoin('variation_location_details as v', fn ($j) => $j->on('v.location_id', '=', 'l.id')->where('v.product_id', $productId))
-            ->where('l.business_id', $businessId)->where('l.is_active', 1)->whereNull('l.deleted_at')->groupBy('l.id')->orderByRaw('COALESCE(SUM(v.qty_available), 0) DESC')->orderBy('l.id')->value('l.id');
+            ->whereNotIn('l.id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId)) // US-ESTOQUE-020
+            ->where('l.business_id', $businessId)->where('l.is_active', 1)->whereNull('l.deleted_at')->groupBy('l.id')
+            ->when($comReserva, fn ($q) => $q->leftJoinSub($guardado, 'g', 'g.location_id', '=', 'l.id'))->orderByRaw($comReserva ? 'GREATEST(COALESCE(SUM(v.qty_available), 0) - COALESCE(MAX(g.q), 0), 0) DESC, COALESCE(SUM(v.qty_available), 0) DESC' : 'COALESCE(SUM(v.qty_available), 0) DESC')->orderBy('l.id')->value('l.id');
 
         return $id === null ? null : (int) $id;
     }

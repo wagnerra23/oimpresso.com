@@ -7,6 +7,7 @@ namespace Modules\Repair\Observers;
 use App\Domain\Fsm\SideEffects\LiberarReserva;
 use App\Domain\Fsm\SideEffects\ReservarEstoque;
 use App\Services\Sells\VendaNaoCancelavelException;
+use App\Services\Suprimentos\SeriesDaOs;
 use App\Transaction;
 use App\Support\Privacy\PiiRedactor;
 use Illuminate\Support\Facades\DB;
@@ -65,6 +66,10 @@ class JobSheetObserver
         // UC-JSP-11: peça ou local mudou depois da aprovação; a reserva acompanha.
         if ($jobSheet->wasChanged(['parts', 'location_id'])) {
             app(ReservarEstoque::class)->ajustarPelaOs($jobSheet);
+        }
+        // UC-SUPRI-181: a peça tirada da OS não leva o número com ela.
+        if ($jobSheet->wasChanged('parts') && ($sairam = app(SeriesDaOs::class)->acertar((int) $jobSheet->business_id, (int) $jobSheet->getKey(), $jobSheet->quantidadesDasPecas())) !== []) {
+            $this->avisar('Com a mudança nas peças da OS, estes números de série voltaram a ficar livres: '.implode(', ', $sairam).'. Confira se é isso mesmo.');
         }
 
         // Só age quando status_id mudou (filtragem cedo · skip noise).
@@ -155,6 +160,7 @@ class JobSheetObserver
         if (Schema::hasTable('stock_reservations')) {
             DB::transaction(fn () => app(LiberarReserva::class)->execute($jobSheet));
         }
+        app(SeriesDaOs::class)->soltar((int) $jobSheet->business_id, (int) $jobSheet->getKey());
     }
 
     private function buildOsRef(JobSheet $jobSheet): string

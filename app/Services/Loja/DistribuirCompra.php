@@ -65,6 +65,8 @@ final class DistribuirCompra
             }
         }
 
+        // US-ESTOQUE-020: não se sugere mandar para o local que não vende. A loja que recebeu a compra fica na conta.
+        $fora = array_diff_key(array_flip(app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId)), [$origem => true]);
         $linhas = [];
         foreach ($rede as $id => $peca) {
             $trouxe = (float) $chegou[$id];
@@ -73,8 +75,8 @@ final class DistribuirCompra
             $linhas[] = ['variation_id' => $id, 'product_id' => $peca['produto'], 'produto' => $peca['nome'], 'grade' => $peca['grade'], 'sku' => $peca['sku'], 'unit_id' => $peca['unidade'], 'custo' => $peca['custo'],
                 'chegou' => $trouxe, 'para_dividir' => $tem, 'ordem' => TamanhoECor::separar($peca['grade']),
                 'lojas' => array_map(fn (array $x) => ['tem' => $x['saldo'], 'vem' => $x['chegando'], 'vendeu' => $x['vendeu']], $destinos),
-                'vendas' => (object) array_diff_key($this->pelasVendas($tem, $peca['lojas'], $vendasDoProduto[$peca['produto']]), [$origem => true]),
-                'minimo' => (object) $this->peloMinimo($tem, $destinos, $regras->get($id))];
+                'vendas' => (object) array_diff_key($this->pelasVendas($tem, array_diff_key($peca['lojas'], $fora), array_diff_key($vendasDoProduto[$peca['produto']], $fora)), [$origem => true]),
+                'minimo' => (object) $this->peloMinimo($tem, array_diff_key($destinos, $fora), $regras->get($id))];
         }
         usort($linhas, fn ($a, $b) => [$a['produto'], $a['product_id'], $a['ordem'][1], TamanhoECor::ordem($a['ordem'][0])] <=> [$b['produto'], $b['product_id'], $b['ordem'][1], TamanhoECor::ordem($b['ordem'][0])]);
 
