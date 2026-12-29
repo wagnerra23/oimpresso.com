@@ -8,9 +8,18 @@
 - `is_recurring` = 0 cria despesa que não se repete.
 - Editar despesa só alcança despesa: antes o mesmo endereço mudava o total de uma venda.
 
+## 2026-12-29 — Código sem uso removido
+
+- Saem seis FormRequests (`AcceptDelphiTokenHandshakeRequest`, `StoreAttendanceApiRequest`, `StoreNotificationDeliveryRequest`, `StoreProductApiRequest`, `StoreSellPosApiRequest`, `StoreSyncRequest`), o `DelphiSyncService` e o `ContactPayloadValidatorService`. Nenhuma rota os chamava. Nada muda na API nem no Delphi.
+- `StoreExpenseApiRequest`, `StoreCashRegisterApiRequest` e `UpdateContactApiRequest` ficam: também não são usados, mas as rotas deles existem e não conferem o formato do que recebem. Ligar ou apagar é decisão [W].
+
 ## 2026-12-29 — Criar follow-up pela API exige permissão
 
 - Criar follow-up pela API passa a exigir a permissão de acompanhamentos do CRM (todos ou os próprios), como já era para listar e editar; sem ela, 403.
+
+## 2026-12-29 — Provider de autenticação sem uso removido
+
+- Sai o `AuthConnectorServiceProvider`. Nunca foi registrado e chamava `Passport::routes()`, que não existe no Passport 13. As rotas de token continuam vindo do próprio Passport.
 
 ## 2026-12-28 — Empresa nova pelo desktop volta a ser cadastrada
 

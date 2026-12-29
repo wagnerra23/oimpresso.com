@@ -11,8 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
  *
  * Wave 18 RETRY D8.b: PATCH parcial (`sometimes`) — POS móvel atualiza
  * contato sem reenviar payload inteiro. Validação espelha
- * `StoreContactApiRequest` mas com `sometimes`. `ContactPayloadValidatorService`
- * roda DEPOIS no Service pra validar formato CPF/CNPJ/email/mobile.
+ * `StoreContactApiRequest` mas com `sometimes`.
  *
  * Tier 0 (ADR 0093): business_id resolvido via token Passport. Ownership
  * checada no Controller (`Contact::where('business_id', $businessId)`).

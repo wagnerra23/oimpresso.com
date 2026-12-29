@@ -148,7 +148,7 @@ function DocsView() {
 
       <section className="cnx-group">
         <header className="cnx-group-h"><h3>Formatos de corpo que o desktop manda</h3>
-          <p>O DelphiSyncService detecta o formato sozinho — os três convivem em campo.</p></header>
+          <p>O servidor detecta o formato sozinho — os três convivem em campo.</p></header>
         <div className="cnx-fmts" data-contract="docs-formatos">
           {FORMATOS.map((f) => (
             <div key={f.k} className="cnx-fmt">
