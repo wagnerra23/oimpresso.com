@@ -269,7 +269,7 @@ it('UC-PCAD-44 · a busca da venda acha pelo EAN e devolve o código, só na pr�
     }
 });
 
-it('UC-V456 · quem desmarca o EAN na busca da venda não acha por ele, e só o EAN marcado acha', function () {
+it('UC-V459 · quem desmarca o EAN na busca da venda não acha por ele, e só o EAN marcado acha', function () {
     $ean = eanDeTeste();
     $p = EstoqueFixture::singleProduct($this->biz);
     Variation::whereKey($p->variations[0]['variation_id'])->update(['ean' => $ean]);
@@ -288,7 +288,7 @@ it('UC-V456 · quem desmarca o EAN na busca da venda não acha por ele, e só o 
     expect($achou($sku, ['ean']))->toBeFalse();
 });
 
-it('UC-V456 · a busca recebe os nomes dos campos personalizados da empresa da sessão', function () {
+it('UC-V459 · a busca recebe os nomes dos campos personalizados da empresa da sessão', function () {
     session(['business.custom_labels' => json_encode(['product' => ['custom_field_1' => ' Referência ', 'custom_field_2' => '', 'custom_field_5' => 'Fora da busca']])]);
     expect((array) \App\Domain\Produto\NomesDosCampos::daBusca())->toBe(['1' => 'Referência']);
 

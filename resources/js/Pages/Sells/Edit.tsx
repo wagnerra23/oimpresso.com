@@ -150,7 +150,7 @@ export interface SellsEditPageProps {
   serieTravada?: string | null;
   /** UC-JUNICA-36 — a quantidade que a Jana preencheu na conversa (null sem rascunho). */
   rascunhoJana?: RascunhoJanaVenda | null;
-  /** Nomes que a empresa deu aos campos personalizados do produto, para a busca (UC-V456). */
+  /** Nomes que a empresa deu aos campos personalizados do produto, para a busca (UC-V459). */
   nomesDosCampos?: Record<string, string>;
 }
 

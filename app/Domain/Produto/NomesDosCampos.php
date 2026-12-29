@@ -6,7 +6,7 @@ namespace App\Domain\Produto;
 
 /**
  * Os nomes que a empresa da sessão deu aos campos personalizados do produto (Configurações → Rótulos),
- * para a busca da venda mostrar "Referência" em vez de "Campo personalizado 1" (UC-V456).
+ * para a busca da venda mostrar "Referência" em vez de "Campo personalizado 1" (UC-V459).
  */
 final class NomesDosCampos
 {

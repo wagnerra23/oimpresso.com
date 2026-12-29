@@ -320,5 +320,5 @@ tests/js/balcao-de-pecas.test.tsx
 tests/js/sells-edit-recusa-mantem-o-digitado.test.tsx
 tests/js/sells-edit-descartar-rascunho.test.tsx
 tests/js/sells-edit-serie-travada.test.tsx
-# Comportamento React — Venda V3, campos em que a busca de produto procura (UC-V456)
+# Comportamento React — Venda V3, campos em que a busca de produto procura (UC-V459)
 tests/js/campos-da-busca.test.tsx

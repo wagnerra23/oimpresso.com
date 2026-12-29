@@ -2162,7 +2162,9 @@ function LancarItem({ produto, onClose, onConfirm }) {
 
 function ConsultaProduto({ open, onClose, onPick }) {
   const [q, setQ] = React.useState('');
-  const lista = window.SD.catalogo.filter((p) => (p.sku + p.nome + (p.ean || '') + (p.fabrica || '') + (p.categoria || '')).toLowerCase().includes(q.toLowerCase()));
+  const [cat, setCat] = React.useState('');
+  const categorias = [...new Set(window.SD.catalogo.map((p) => p.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const lista = window.SD.catalogo.filter((p) => (!cat || p.categoria === cat) && (p.sku + p.nome + (p.ean || '') + (p.fabrica || '')).toLowerCase().includes(q.toLowerCase()));
   return (
     <Modal open={open} onClose={onClose} width={880} title="Consulta de produtos e serviços"
       footer={<div style={{ display: 'flex', gap: 8, alignItems: 'center', width: '100%' }}>
@@ -2172,8 +2174,9 @@ function ConsultaProduto({ open, onClose, onPick }) {
           <Button variant="primary">Novo cadastro</Button>
         </span>
       </div>}>
-      <div style={{ marginBottom: 12 }}>
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, SKU, EAN, código de fábrica ou categoria…" />
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+        <div style={{ flex: '1 1 240px' }}><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, SKU, EAN ou código de fábrica…" /></div>
+        <div role="group" aria-label="Filtrar por categoria" style={{ flex: '0 1 220px' }}><Select value={cat} onChange={(e) => setCat(e.target.value)} options={[{ value: '', label: 'Todas as categorias' }, ...categorias.map((c) => ({ value: c, label: c }))]} /></div>
       </div>
       <div className="oi-scroll" style={{ overflowX: 'auto' }}>
         <DataTable

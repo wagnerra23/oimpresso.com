@@ -331,7 +331,7 @@ class SellPosController extends Controller
             'defaultPriceGroupId'  => $default_price_group_id,
             // Regras da loja `tabela_por_loja` e `promocao_no_caixa` (null com as duas desligadas).
             'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
-            // UC-V456: a busca mostra o nome que a empresa deu ao campo personalizado.
+            // UC-V459: a busca mostra o nome que a empresa deu ao campo personalizado.
             'nomesDosCampos'       => \App\Domain\Produto\NomesDosCampos::daBusca(),
             // US-SELL-078: a tela pede o ICMS-ST só quando a empresa pode ter.
             'icmsStNaVenda'        => \App\Services\Sells\IcmsStDaVenda::podeTer((int) $business_id),

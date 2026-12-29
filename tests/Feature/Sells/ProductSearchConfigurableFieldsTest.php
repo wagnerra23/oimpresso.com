@@ -28,7 +28,7 @@ declare(strict_types=1);
 
 const COMP_PATH_R10 = 'resources/js/Pages/Sells/_components/ProductSearchAutocomplete.tsx';
 
-/** Desde 2026-12-29 (UC-V456) a escolha é compartilhada com a Venda V3; o comportamento está em tests/js/campos-da-busca.test.tsx. */
+/** Desde 2026-12-29 (UC-V459) a escolha é compartilhada com a Venda V3; o comportamento está em tests/js/campos-da-busca.test.tsx. */
 const LIB_PATH_R10 = 'resources/js/Lib/campos-da-busca.ts';
 const PAINEL_PATH_R10 = 'resources/js/Components/shared/CamposDaBusca.tsx';
 

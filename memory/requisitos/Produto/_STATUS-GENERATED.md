@@ -359,7 +359,7 @@ authority: generated
 | UC-TRCRT-06 | Index | 🧪 aguarda veredito da lane |
 | UC-TRCRT-07 | Index | 🧪 aguarda veredito da lane |
 | UC-TRCRT-08 | Index | 🧪 aguarda veredito da lane |
-| UC-V413 | Index | 🧪 aguarda veredito da lane |
+| UC-V412 | Index | 🧪 aguarda veredito da lane |
 | UC-V453 | Create | 🧪 aguarda veredito da lane |
 | UC-VLOJ-160 | Create | 🧪 aguarda veredito da lane |
 | UC-VLOJ-162 | Importacao/Index | 🧪 aguarda veredito da lane |

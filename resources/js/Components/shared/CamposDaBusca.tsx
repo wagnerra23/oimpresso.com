@@ -1,4 +1,4 @@
-// "Configurar campos de busca" (UC-V456): onde a busca de produto da venda procura. O botão que abre
+// "Configurar campos de busca" (UC-V459): onde a busca de produto da venda procura. O botão que abre
 // vem de quem usa (`children`); a lista e os nomes são os mesmos em todas as telas.
 import type { ReactElement } from 'react';
 import { Inline } from '@/Components/layout';

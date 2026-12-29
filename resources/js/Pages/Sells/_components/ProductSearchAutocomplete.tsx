@@ -165,7 +165,7 @@ export default function ProductSearchAutocomplete({
   // R7 anti-race — timestamp da última seleção. Bloqueia fetches em flight do
   // useEffect debounce de reabrirem o dropdown logo após handleSelectVariation.
   const lastSelectedAtRef = useRef(0);
-  // Campos escolhidos pelo operador (UC-V456), os mesmos da Venda V3.
+  // Campos escolhidos pelo operador (UC-V459), os mesmos da Venda V3.
   const [searchFields, toggleSearchField] = useCamposDaBusca();
 
   const groups = useMemo(() => groupResults(results).slice(0, 10), [results]);

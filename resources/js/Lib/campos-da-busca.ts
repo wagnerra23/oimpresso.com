@@ -1,4 +1,4 @@
-// Em quais campos a busca de produto da venda procura (UC-V456): a escolha do operador, guardada no
+// Em quais campos a busca de produto da venda procura (UC-V459): a escolha do operador, guardada no
 // navegador dele. É o "Configurar busca" do sistema antigo (configure_search_modal.blade.php), usado
 // pela Venda V3 e pela busca das outras telas (Sells/_components/ProductSearchAutocomplete).
 

@@ -1,9 +1,9 @@
 /**
- * UC-V456 (CreateV3.casos.md): o operador escolhe em quais campos a busca de produto procura.
+ * UC-V459 (CreateV3.casos.md): o operador escolhe em quais campos a busca de produto procura.
  * Âncora: pedido do [W] em 2026-12-29 e o "Configurar busca" do Blade.
  * REGRA MESTRE (valor): a troca de tabela refaz a busca de cada linha e NÃO pode depender da escolha.
  */
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@inertiajs/react', () => ({
@@ -18,7 +18,6 @@ vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: Rea
 import SellsCreateV3 from '@/Pages/Sells/CreateV3';
 import { alternarCampo, juntarCamposDaBusca, loadSearchFields, saveSearchFields } from '@/Lib/campos-da-busca';
 import { parametrosDaBusca } from '@/Pages/Sells/_components/v3/tabela-preco-dominio';
-import { enviarProdutoEscolhido } from '@/Lib/produto-escolhido';
 
 const ANTIGA = 'oimpresso.sells.product_search_fields';
 const NOVA = 'oimpresso.sells.product_search_fields.v2';
@@ -48,7 +47,6 @@ const campos = (q: URLSearchParams | undefined) => q?.getAll('search_fields[]') 
 beforeEach(() => {
   pedidos = [];
   window.localStorage.clear();
-  vi.spyOn(window, 'focus').mockImplementation(() => {});
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url: RequestInfo | URL) => {
     const [rota, qs] = String(url).split('?');
     if (rota !== '/products/list') return new Response('{}', { status: 200 });
@@ -65,7 +63,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('UC-V456 · a escolha guardada', () => {
+describe('UC-V459 · a escolha guardada', () => {
   it('sem escolha, procura em nome, SKU, EAN e lote; com conteúdo inválido, também', () => {
     expect(loadSearchFields()).toEqual(['name', 'sku', 'ean', 'lot']);
     window.localStorage.setItem(NOVA, '{quebrado');
@@ -96,21 +94,21 @@ describe('UC-V456 · a escolha guardada', () => {
   });
 });
 
-describe('UC-V456 · a troca de tabela não usa a escolha', () => {
+describe('UC-V459 · a troca de tabela não usa a escolha', () => {
   it('os parâmetros que refazem o preço de cada linha saem sem campos, qualquer que seja a escolha', () => {
     saveSearchFields(['product_custom_field1']);
     expect(campos(parametrosDaBusca('Lona 440g', 1, 7))).toEqual([]);
   });
 });
 
-describe('UC-V456 · na Venda V3', () => {
+describe('UC-V459 · na Venda V3', () => {
   const buscar = (termo: string) => fireEvent.change(screen.getByPlaceholderText(/Buscar produto por nome/), { target: { value: termo } });
 
   it('mostra o nome que a empresa deu, e desmarcar um campo refaz a busca sem ele', async () => {
     render(<SellsCreateV3 cena={cena as never} gravacao={gravacao as never} />);
     buscar('LON-7');
     await screen.findByRole('button', { name: /Lona 440g/ }, { timeout: 2000 });
-    expect(campos(pedidos.at(-1))).toEqual(['name', 'sku', 'ean', 'lot']);
+    expect(campos(pedidos.at(-1))).toEqual(['name', 'sku', 'ean', 'lot', 'codigo_fabrica']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Configurar campos de busca' }));
     const painel = within(await screen.findByRole('group', { name: 'Campos de busca' }));
@@ -119,24 +117,7 @@ describe('UC-V456 · na Venda V3', () => {
     expect(painel.getByLabelText('Campo personalizado 2')).toBeTruthy();
 
     fireEvent.click(painel.getByLabelText('EAN (código de barras)'));
-    await waitFor(() => expect(campos(pedidos.at(-1))).toEqual(['name', 'sku', 'lot', 'sem_ean']), { timeout: 2000 });
+    await waitFor(() => expect(campos(pedidos.at(-1))).toEqual(['name', 'sku', 'lot', 'sem_ean', 'codigo_fabrica']), { timeout: 2000 });
     expect(JSON.parse(window.localStorage.getItem(NOVA) ?? '[]')).toEqual(['name', 'sku', 'lot']);
-  });
-
-  it('com o SKU desmarcado, o produto escolhido na lista ainda abre o lançamento', async () => {
-    saveSearchFields(['name']);
-    render(<SellsCreateV3 cena={cena as never} gravacao={gravacao as never} />);
-    const abrir = vi.spyOn(window, 'open').mockReturnValue(null);
-    fireEvent.click(screen.getByRole('button', { name: 'Procurar na lista de produtos' }));
-    const canal = new URLSearchParams(String(abrir.mock.calls[0]?.[0]).split('?')[1]).get('canal') ?? '';
-
-    // O mesmo termo já digitado, sem resultado: a mensagem tem de procurar de novo.
-    buscar('LON-7');
-    await waitFor(() => expect(campos(pedidos.at(-1))).toEqual(['name']), { timeout: 2000 });
-    await act(async () => {
-      enviarProdutoEscolhido({ canal, produtoId: 42, sku: 'LON-7', nome: 'Lona 440g' });
-    });
-    await waitFor(() => expect(screen.queryByRole('dialog')?.textContent).toContain('Lona 440g'), { timeout: 2000 });
-    expect(campos(pedidos.at(-1))).toEqual([]);
   });
 });

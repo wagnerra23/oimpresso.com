@@ -147,7 +147,7 @@ export interface SellsCreatePageProps {
   defaultPriceGroupId: number | null;
   /** Regras da loja `tabela_por_loja` e `promocao_no_caixa`; null = desligadas (tela de sempre). */
   precoDaLoja?: PrecoDaLojaProps | null;
-  /** Nomes que a empresa deu aos campos personalizados do produto, para a busca (UC-V456). */
+  /** Nomes que a empresa deu aos campos personalizados do produto, para a busca (UC-V459). */
   nomesDosCampos?: Record<string, string>;
   /** Venda em parcelas com carnê (chave `crediario`); null = desligada (tela de sempre). */
   crediario?: { maxParcelas: number } | null;

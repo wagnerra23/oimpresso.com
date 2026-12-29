@@ -41,8 +41,6 @@ import { juntarCamposDaBusca, type NomesDosCampos } from '@/Lib/campos-da-busca'
 import { useCamposDaBusca } from '@/Hooks/useCamposDaBusca';
 import { useCockpit } from '@/Hooks/useCockpit';
 import CamposDaBusca from '@/Components/shared/CamposDaBusca';
-import { novoCanal, ouvirProdutoEscolhido } from '@/Lib/produto-escolhido';
-import { achadoDoProdutoEscolhido, urlDaListaDeProdutos } from './_components/v3/procurar-na-lista';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
@@ -111,6 +109,7 @@ import {
   tabelaAposCliente,
   type TabelaDePreco,
 } from './_components/v3/tabela-preco-dominio';
+import { buscaPronta, codigoDeFabrica, LIMITE_DA_CONSULTA, parametrosDaConsulta, type OpcaoDeCategoria } from './_components/v3/consulta-produto-dominio';
 import type { CatalogoPorMedida, Composicao } from './_components/v3/grafica-dominio';
 import { useIcmsSt } from '@/Hooks/useIcmsSt';
 import { OrcamentoSalvo, type EnvioDoOrcamento } from './_components/v3/OrcamentoSalvo';
@@ -221,8 +220,10 @@ type Props = {
     funcionarios?: Executante[];
     /** Contas do Financeiro (UC-V436): a conta de destino da parcela. Ausente = conta escondida. */
     contas?: ContaDaParcela[];
-    /** Nomes que a empresa deu aos campos personalizados do produto (UC-V456). Opcional: servidor antigo não manda. */
+    /** Nomes que a empresa deu aos campos personalizados do produto (UC-V459). Opcional: servidor antigo não manda. */
     nomesDosCampos?: NomesDosCampos;
+    /** Filtro por categoria do "Consultar produto… F3" (UC-V455). */
+    categorias?: { id: number; nome: string }[];
     /** US-SELL-078: a empresa pode ter ICMS-ST na venda. */
     icmsStNaVenda?: boolean;
     /** Aba Produção do item (UC-V449): postos da Produção e locais de estoque da empresa. */
@@ -577,23 +578,30 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   /* Gravando, a busca é a do Create (/products/list, ProductUtil::filterProduct) e cada
      resultado guarda os ids do cadastro pelo SKU, para a linha levar ao payload. */
   const [daBusca, setDaBusca] = useState<ProdutoCatalogo[]>([]);
+  const [buscando, setBuscando] = useState(false);
+  const [temMais, setTemMais] = useState(false);
+  /* Filtro da consulta F3 (UC-V455). Some ao fechar: a busca do passo 2 não tem categoria. */
+  const [categoriaDaConsulta, setCategoriaDaConsulta] = useState('');
+  const fecharConsultaDeProduto = () => {
+    setConsultaProdAberta(false);
+    setCategoriaDaConsulta('');
+  };
   const idsPorSku = useRef(new Map<string, IdsDoCadastro>());
-  /* Campos em que a busca procura, escolhidos pelo operador (UC-V456). O SKU que chega da lista de
-     produtos procura nos campos de sempre: com o SKU desmarcado, o produto escolhido não apareceria. */
+  /* Campos em que a busca procura, escolhidos pelo operador (UC-V459). */
   const [camposDaBusca, alternarCampoDaBusca] = useCamposDaBusca();
   const cockpit = useCockpit();
-  const [termoDaLista, setTermoDaLista] = useState<string | null>(null);
-  const veioDaLista = termoDaLista !== null && termoDaLista === busca;
   useEffect(() => {
-    if (!gravacao || busca.trim().length < 2) {
+    if (!gravacao || !buscaPronta(busca, categoriaDaConsulta)) {
       setDaBusca([]);
+      setBuscando(false);
+      setTemMais(false);
       return;
     }
+    setBuscando(true);
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
       // Com tabela, a busca já traz o preço dela (Create: busca com `price_group`, precoDaBusca).
-      const q = parametrosDaBusca(busca.trim(), gravacao.locationId, tabelaId);
-      if (!veioDaLista) juntarCamposDaBusca(q, camposDaBusca);
+      const q = parametrosDaConsulta(busca, gravacao.locationId, tabelaId, categoriaDaConsulta, camposDaBusca);
       try {
         const res = await fetch(`/products/list?${q}`, {
           headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -601,7 +609,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           signal: ctrl.signal,
         });
         const linhas = res.ok ? ((await res.json()) as LinhaDaBusca[]) : [];
-        const achados = linhas.slice(0, 12);
+        const achados = linhas.slice(0, LIMITE_DA_CONSULTA);
         const resultado: ProdutoCatalogo[] = achados.map((l) => {
             const sku = l.sub_sku || String(l.variation_id);
             /* UC-V443: o preço do m² é o do material; a tabela de preço do cliente, quando tem o produto, vence. */
@@ -629,33 +637,49 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
             };
           });
         setDaBusca(resultado);
-        /* Categoria do "Consultar produto… F3" (UC-V426): o /products/list não a seleciona, e ele
-           não muda porque a tela viva também o usa. Uma rota só de leitura da V3 completa a
-           categoria pelos ids que a busca achou, só do business da sessão. Preço e estoque
-           continuam os da busca. */
+        setTemMais(linhas.length > LIMITE_DA_CONSULTA);
+        setBuscando(false);
+        /* Categoria (UC-V426) e código de fábrica (UC-V454) do "Consultar produto… F3": o
+           /products/list não os seleciona. Uma rota só de leitura da V3 completa os dois pelos
+           ids que a busca achou, só do business da sessão. Preço e estoque continuam os da busca. */
         const ids = [...new Set(achados.map((l) => l.product_id).filter((id) => Number(id) > 0))];
         if (ids.length > 0) {
           const qs = new URLSearchParams();
           ids.forEach((id) => qs.append('ids[]', String(id)));
+          achados.forEach((l) => qs.append('variacoes[]', String(l.variation_id)));
           const rc = await fetch(`/sells/create-v3/categorias-de-produtos?${qs.toString()}`, {
             headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             credentials: 'same-origin',
             signal: ctrl.signal,
           });
           if (rc.ok) {
-            const { categorias = {} } = ((await rc.json()) ?? {}) as { categorias?: Record<string, string> };
-            setDaBusca(resultado.map((p, i) => ({ ...p, categoria: categorias[String(achados[i]?.product_id)] ?? null })));
+            const { categorias = {}, fabricas = {} } = ((await rc.json()) ?? {}) as {
+              categorias?: Record<string, string>;
+              fabricas?: Record<string, string[]>;
+            };
+            setDaBusca(
+              resultado.map((p, i) => {
+                const codigos = fabricas[String(achados[i]?.variation_id)] ?? [];
+                return {
+                  ...p,
+                  categoria: categorias[String(achados[i]?.product_id)] ?? null,
+                  fabrica: codigoDeFabrica(codigos, busca),
+                  fabricas: codigos,
+                };
+              }),
+            );
           }
         }
       } catch {
         /* busca cancelada ou rede fora: fica a lista anterior */
+        if (!ctrl.signal.aborted) setBuscando(false);
       }
     }, 250);
     return () => {
       clearTimeout(t);
       ctrl.abort();
     };
-  }, [busca, gravacao, tabelaId, camposDaBusca, veioDaLista]);
+  }, [busca, gravacao, tabelaId, categoriaDaConsulta, camposDaBusca]);
 
   /* Trocou a tabela (no cartão ou pelo cliente): refaz a busca de cada linha com o grupo novo e
      troca o preço — o `handlePriceGroupChange` do Create (UC-V398). A primeira passada é a
@@ -717,55 +741,18 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tabelaId]);
 
-  /* UC-V413 — "Procurar na lista de produtos": a lista abre numa aba nova e devolve o produto
-     por mensagem. A venda põe o SKU na própria busca e só abre o lançamento com o resultado DELA
-     (preço, unidade e estoque da busca de sempre — `procurar-na-lista.ts`). */
-  const [canalDaVenda] = useState(novoCanal);
-  const escolhidoNaLista = useRef<number | null>(null);
-  // A busca e os achados do momento, para a mensagem que chega com o MESMO termo já na busca: aí a
-  // busca não roda de novo, e o achado sai do que já está na tela.
-  const buscaAgora = useRef(busca);
-  buscaAgora.current = busca;
-  const achadosAgora = useRef(daBusca);
-  achadosAgora.current = daBusca;
-  const veioDaListaAgora = useRef(veioDaLista);
-  veioDaListaAgora.current = veioDaLista;
-  useEffect(() => {
-    if (!gravacao) return;
-    return ouvirProdutoEscolhido(canalDaVenda, (msg) => {
-      const termo = msg.sku ?? msg.nome;
-      window.focus();
-      if (termo === buscaAgora.current) {
-        const achado = achadoDoProdutoEscolhido(achadosAgora.current, (sku) => idsPorSku.current.get(sku)?.productId, msg.produtoId);
-        if (achado) setLancando(achado);
-        // Já procurou nos campos de sempre: o que há para mostrar está na tela.
-        if (achado || veioDaListaAgora.current) return;
-      }
-      escolhidoNaLista.current = msg.produtoId;
-      setTermoDaLista(termo);
-      setBusca(termo);
-    });
-  }, [gravacao, canalDaVenda]);
-  useEffect(() => {
-    const produtoId = escolhidoNaLista.current;
-    if (produtoId === null) return;
-    escolhidoNaLista.current = null;
-    const achado = achadoDoProdutoEscolhido(daBusca, (sku) => idsPorSku.current.get(sku)?.productId, produtoId);
-    if (achado) setLancando(achado);
-  }, [daBusca]);
-  const procurarNaLista = () => {
-    window.open(
-      urlDaListaDeProdutos(window.location.pathname + window.location.search, busca, canalDaVenda),
-      '_blank',
-      'noopener',
-    );
-  };
-
   const achados = gravacao
     ? daBusca
     : busca
-      ? catalogo.filter((p) => (p.nome + p.sku).toLowerCase().includes(busca.toLowerCase()))
+      ? catalogo.filter((p) => (p.nome + p.sku + (p.ean ?? '') + (p.fabrica ?? '')).toLowerCase().includes(busca.toLowerCase()))
       : [];
+  /* Filtro da consulta F3 (UC-V455): gravando, as categorias do cadastro; sem gravar, as da cena. */
+  const categoriasDaConsulta: OpcaoDeCategoria[] = gravacao
+    ? (gravacao.categorias ?? []).map((c) => ({ id: String(c.id), nome: c.nome }))
+    : [...new Set(catalogo.flatMap((p) => p.categoria ?? []))].sort((a, b) => a.localeCompare(b, 'pt-BR')).map((nome) => ({ id: nome, nome }));
+  const naConsulta = gravacao
+    ? achados
+    : (busca ? achados : catalogo).filter((p) => !categoriaDaConsulta || p.categoria === categoriaDaConsulta);
 
   const [gravando, setGravando] = useState(false);
   const [erroGravar, setErroGravar] = useState<string | null>(null);
@@ -1112,15 +1099,10 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                   </Button>
                 </CamposDaBusca>
               )}
-              {gravacao && (
-                <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={procurarNaLista}>
-                  Procurar na lista de produtos
-                </Button>
-              )}
             </Inline>
-            {achados.length > 0 && (
+            {achados.length > 0 && !consultaProdAberta && (
               <div className="absolute inset-x-3 z-10 mt-1 overflow-hidden rounded-lg border border-border bg-popover shadow-lg">
-                {achados.map((p) => (
+                {achados.slice(0, 12).map((p) => (
                   <button
                     key={p.sku}
                     type="button"
@@ -2002,10 +1984,15 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           mostrando o cadastro que já está na venda, em vez de uma lista vazia. */}
       <ConsultaProduto
         aberta={consultaProdAberta}
-        onFechar={() => setConsultaProdAberta(false)}
+        onFechar={fecharConsultaDeProduto}
         busca={busca}
         onBuscaChange={setBusca}
-        encontrados={gravacao || busca ? achados : catalogo}
+        categorias={categoriasDaConsulta}
+        categoria={categoriaDaConsulta}
+        onCategoriaChange={setCategoriaDaConsulta}
+        encontrados={naConsulta}
+        buscando={buscando}
+        temMais={temMais}
         remoto={!!gravacao}
         onEscolher={setLancando}
       />
