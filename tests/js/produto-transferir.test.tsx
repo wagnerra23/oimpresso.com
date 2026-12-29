@@ -54,7 +54,7 @@ describe('UC-PIDX-52 · "Transferir entre locais" no menu da linha', () => {
   it('aparece no grupo de "Dados fiscais" e escolhe a ação "transferir"', () => {
     const { aoEscolher, itens } = itensDoMenu(LINHA);
     const lista = itens();
-    expect(lista.indexOf('Transferir entre locais')).toBe(lista.indexOf('Dados fiscais (NCM/CFOP)') - 1);
+    expect(lista.indexOf('Transferir entre locais')).toBe(lista.indexOf('Dados fiscais (NCM/CEST)') - 1);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Transferir entre locais' }));
     expect(aoEscolher).toHaveBeenCalledWith('transferir', LINHA);
   });

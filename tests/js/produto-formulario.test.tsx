@@ -108,6 +108,8 @@ describe('Novo produto com as listas do servidor', () => {
       />,
     )
     expect(document.querySelector('#tax')).toBeNull()
+    // O título da seção só cita os campos que ela tem: sem CFOP, e sem natureza no Novo.
+    expect(screen.getByText('NCM · CEST · origem')).toBeTruthy()
   })
 })
 
@@ -550,6 +552,7 @@ describe('UC-PEDIT-14 · natureza fiscal no Editar produto', () => {
   it('produto de mercadoria sem NCM continua com o aviso', () => {
     editar({ natureza: 'mercadoria', codigoServico: null, link: null })
 
+    expect(screen.getByText('natureza · NCM · CEST · origem')).toBeTruthy()
     expect(natureza()?.textContent).toContain('Mercadoria')
     expect(aviso()?.textContent).toContain('Sem NCM a nota fiscal de mercadoria não sai')
   })

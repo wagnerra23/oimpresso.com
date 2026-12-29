@@ -65,7 +65,7 @@ describe('UC-PIDX-45 · excluir sem perder e restaurar', () => {
     }
     cleanup();
     expect(abrirMenu(EXCLUIDA).itens()).toEqual([
-      'Ver', 'Histórico de estoque do produto', 'Duplicar produto', 'Dados fiscais (NCM/CFOP)', 'Restaurar',
+      'Ver', 'Histórico de estoque do produto', 'Duplicar produto', 'Dados fiscais (NCM/CEST)', 'Restaurar',
     ]);
   });
 

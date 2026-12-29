@@ -146,6 +146,10 @@ export function kbBuildArticleText(node: KbNode): string {
           return `> ${(b.tone ?? 'info').toUpperCase()}: ${b.t}`;
         case 'image':
           return b.caption ? `[imagem: ${b.caption}]` : '';
+        case 'code':
+          return b.t;
+        case 'table':
+          return b.rows.map((r) => r.join(' | ')).join('\n');
         default:
           return '';
       }
