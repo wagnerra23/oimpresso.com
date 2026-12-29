@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Fsm\SideEffects;
 
+use App\Contracts\Assistencia\OrdemDeAssistencia;
 use App\Domain\Fsm\Contracts\SideEffectInterface;
 use App\Domain\Fsm\Models\StockReservation;
 use App\Utils\ProductUtil;
@@ -11,7 +12,6 @@ use App\VariationLocationDetails;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Repair\Entities\JobSheet;
 
 /**
  * Marca reservas ACTIVE da transação como `consumed` e decrementa
@@ -41,14 +41,14 @@ class ConsumirEstoque implements SideEffectInterface
             ->when(Schema::hasColumn('stock_reservations', 'pcp_ordem_id'), fn ($q) => $q->whereNull('pcp_ordem_id'))
             ->get();
         $reservations = $ativas();
-        if ($subject instanceof JobSheet && $reservations->isEmpty()) {
+        if ($subject instanceof OrdemDeAssistencia && $reservations->isEmpty()) {
             // Reserva vencida enquanto a peça não chegava, ou OS aprovada quando a reserva saía vazia.
             app(ReservarEstoque::class)->ajustarPelaOs($subject);
             $reservations = $ativas();
         }
 
         $hasVld = Schema::hasTable('variation_location_details');
-        if ($subject instanceof JobSheet && $hasVld) {
+        if ($subject instanceof OrdemDeAssistencia && $hasVld) {
             // A linha da OS já está travada (ExecuteStageActionService), e a leitura acima veio depois da trava. Agora
             // os saldos, na ordem do id, como na venda: ver TRAVA em App\Services\Sells\ReservaDaOsNaVenda.
             app(ProductUtil::class)->travarSaldos($reservations->pluck('variation_id')->all(), $reservations->pluck('location_id')->all());
@@ -77,7 +77,7 @@ class ConsumirEstoque implements SideEffectInterface
                 }
             }
 
-            if ($subject instanceof JobSheet && $r->variation_id) {
+            if ($subject instanceof OrdemDeAssistencia && $r->variation_id) {
                 app(ProductUtil::class)->decreaseProductQuantity($r->product_id, $r->variation_id, $r->location_id, (float) $r->qty_reserved);
 
                 continue;

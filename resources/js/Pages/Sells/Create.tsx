@@ -92,7 +92,7 @@ import CascoNaVenda from './_components/CascoNaVenda';
 import { camposDoCasco, useCasco } from './_components/casco';
 import { camposDaFaixa, refazerFaixas, useGradeNaTroca, type Faixa, type LinhaDaVenda } from './_components/pedidoPorGrade';
 import { camposDosDescontosDaLoja, useDescontosDaLoja, type DescontosDaLojaProps } from './_components/descontosDaLoja';
-import { camposDaLinhaDoPedido, camposDoPedido, descontoInicial, impostoDoPedido, useDescontoDoPedido, type LinhaDoPedido } from './_components/pedidoAEntregar';
+import { camposDaLinhaDoPedido, camposDoPedido, descontoDoPedidoAoAbrir, impostoDoPedido, useDescontoDoPedido, type LinhaDoPedido } from './_components/pedidoAEntregar';
 import ValesPresente from './_components/ValesPresente';
 import LiberarDesconto from './_components/LiberarDesconto';
 import { haQuantoTempo } from '@/Lib/datetime-br';
@@ -341,7 +341,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         note: '',
       },
     ] as Payment[],
-    ...descontoInicial(pedido, prefill?.itens ?? []),
+    ...descontoDoPedidoAoAbrir(pedido, prefill?.itens ?? []),
     // UC-VLOJ-209 — cupom aplicado; some do pedido com a chave desligada (ver camposDosDescontosDaLoja).
     cupom_codigo: '',
     // US-SELL-079 — pontos resgatados e o valor deles (o servidor confere os dois).
