@@ -19,6 +19,8 @@ last_run: "2026-12-29"
 
 <!-- REVALIDAÇÃO 2026-12-22 (G-6): o comentário do topo e a origem do Luckysheet mudaram, sem mudar o que os casos pedem. Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
 
+<!-- REVALIDAÇÃO 2026-12-29 (G-6, ajuste visual): a tela ganhou margem e o nome da planilha voltou para a mesma linha dos botões. Reli os casos e nenhum muda: nada de dado, permissão ou rota mudou. -->
+
 # Casos de Uso & Aceite — Planilhas (editor)
 
 > Derivados da [SPEC](../../../../memory/requisitos/Spreadsheet/SPEC.md) US-SHEET-002, do comportamento
