@@ -23,7 +23,8 @@ use Tests\Support\CenarioDoDinheiro;
  * 26,67, depois 26,66; a soma do proposto (caminho a) e a das baixas gravadas (caminho b) dão os 80,00 da venda.
  * Tenant 98 (ADR 0358), numa transação desfeita no fim. Não roda local: lane sells-pest.yml (MySQL).
  *
- * @covers-us US-SELL-086 US-SELL-084
+ * @covers-us US-SELL-086
+ * @covers-us US-SELL-084
  */
 uses(DatabaseTransactions::class, CenarioDoDinheiro::class);
 
