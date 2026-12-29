@@ -82,6 +82,29 @@ describe('UC-OSH-37 · peça do cadastro na OS', () => {
   });
 });
 
+describe('UC-OSH-50 · o formulário do item explica o saldo', () => {
+  const item = { id: 3, tipo: 'peca' as const, descricao: 'Pastilha dianteira', quantidade: 2, valor_unitario: 150, valor_total: 300, product_id: 9, produto_nome: 'Pastilha dianteira PST-1', notes: null };
+  const comSaldo = (extra: Partial<Parameters<typeof ServiceOrderItemFormSheet>[0]>) => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ opcoes: [{ id: 9, nome: 'Pastilha dianteira', saldo: 8, preco: 150 }, { id: 10, nome: 'Pastilha traseira', saldo: 4, preco: 90 }] }) })));
+    render(<ServiceOrderItemFormSheet serviceOrderId={7} item={item} open onOpenChange={vi.fn()} onSaved={vi.fn()} {...extra} />);
+  };
+
+  it('com a função peças, diz o que está livre e o que já é desta OS', async () => {
+    comSaldo({ separaAntes: true, separado: 2 });
+    expect(screen.getByText('2 separadas para esta OS. Sai do estoque quando é separada para a OS.')).toBeTruthy();
+    fireEvent.click(campo('item-peca'));
+    expect(await screen.findByText('8 livres, 2 separadas para esta OS')).toBeTruthy();
+    expect(screen.getByText('4 em estoque')).toBeTruthy();
+  });
+
+  it('sem a função, o texto é o de sempre', async () => {
+    comSaldo({});
+    expect(screen.getByText('Sai do estoque quando o serviço for concluído.')).toBeTruthy();
+    fireEvent.click(campo('item-peca'));
+    expect(await screen.findByText('8 em estoque')).toBeTruthy();
+  });
+});
+
 describe('UC-OSH-38 · a OS só diz enviado quando o link saiu', () => {
   const base: ApprovalInfo = { state: 'pending', total: 0, requested_at: '2026-12-24T21:33:00-03:00', decided_at: null, decision: null };
   const cartao = (approval: ApprovalInfo | null, temItens = true) =>

@@ -28,16 +28,16 @@ lente: [construir]
 | Auditoria | [BRIEFING](../requisitos/Auditoria/BRIEFING.md) | 2026-12-25 |
 | Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-25 |
 | Clinica | [BRIEFING](../requisitos/Clinica/BRIEFING.md) | 2026-12-25 |
-| Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-12-25 |
+| Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-12-28 |
 | Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-12-22 |
-| ComunicacaoVisual | [BRIEFING](../requisitos/ComunicacaoVisual/BRIEFING.md) | 2026-12-24 |
+| ComunicacaoVisual | [BRIEFING](../requisitos/ComunicacaoVisual/BRIEFING.md) | 2026-12-28 |
 | Connector | [BRIEFING](../requisitos/Connector/BRIEFING.md) | 2026-12-23 |
 | ConsultaOs | [BRIEFING](../requisitos/ConsultaOs/BRIEFING.md) | 2026-11-18 |
-| Crm | [BRIEFING](../requisitos/Crm/BRIEFING.md) | 2026-12-25 |
+| Crm | [BRIEFING](../requisitos/Crm/BRIEFING.md) | 2026-12-28 |
 | DiagnosticoFibro | [BRIEFING](../requisitos/DiagnosticoFibro/BRIEFING.md) | 2026-11-29 |
 | Direitos | [BRIEFING](../requisitos/Direitos/BRIEFING.md) | 2026-12-01 |
 | EducacaoFisica | [BRIEFING](../requisitos/EducacaoFisica/BRIEFING.md) | 2026-12-03 |
-| Essentials | [BRIEFING](../requisitos/Essentials/BRIEFING.md) | 2026-12-23 |
+| Essentials | [BRIEFING](../requisitos/Essentials/BRIEFING.md) | 2026-12-28 |
 | Financeiro | [BRIEFING](../requisitos/Financeiro/BRIEFING.md) | 2026-12-24 |
 | Fiscal | [BRIEFING](../requisitos/Fiscal/BRIEFING.md) | 2026-12-24 |
 | Fisio | [BRIEFING](../requisitos/Fisio/BRIEFING.md) | 2026-12-25 |
@@ -55,14 +55,14 @@ lente: [construir]
 | NucleoPaciente | [BRIEFING](../requisitos/NucleoPaciente/BRIEFING.md) | 2026-12-08 |
 | Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-25 |
 | Officeimpresso | [BRIEFING](../requisitos/Officeimpresso/BRIEFING.md) | 2026-12-22 |
-| OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-12-24 |
+| OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-12-28 |
 | PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-12-25 |
 | Ponto | [BRIEFING](../requisitos/Ponto/BRIEFING.md) | 2026-12-23 |
 | Producao | [BRIEFING](../requisitos/Producao/BRIEFING.md) | 2026-12-22 |
 | ProductCatalogue | [BRIEFING](../requisitos/ProductCatalogue/BRIEFING.md) | 2026-11-12 |
 | Psicologia | [BRIEFING](../requisitos/Psicologia/BRIEFING.md) | 2026-12-08 |
 | RecurringBilling | [BRIEFING](../requisitos/RecurringBilling/BRIEFING.md) | 2026-12-25 |
-| Repair | [BRIEFING](../requisitos/Repair/BRIEFING.md) | 2026-12-22 |
+| Repair | [BRIEFING](../requisitos/Repair/BRIEFING.md) | 2026-12-28 |
 | Restaurante | [BRIEFING](../requisitos/Restaurante/BRIEFING.md) | 2026-12-22 |
 | ServicoSocial | [BRIEFING](../requisitos/ServicoSocial/BRIEFING.md) | 2026-12-03 |
 | Spreadsheet | [BRIEFING](../requisitos/Spreadsheet/BRIEFING.md) | 2026-10-13 |
@@ -165,8 +165,8 @@ lente: [construir]
 
 ## Decisões (ADRs)
 
-- **515** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
-- Por status: aceito: 432 · proposto: 41 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
+- **517** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
+- Por status: aceito: 434 · proposto: 41 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
 - **6** reversões de rota (ADR com `supersedes:`).
 
 ## Ideias avaliadas e ABANDONADAS (§5 — não re-propor)

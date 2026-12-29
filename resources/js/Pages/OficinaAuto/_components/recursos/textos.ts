@@ -10,7 +10,8 @@ export function notasDoItem(item: ServiceOrderItemDto, f: FichaDoItem, d: Recurs
   const alerta: string[] = [];
   const normal: string[] = [];
   const iso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
-  const falta = d.faltas?.find((x) => x.item === item.id && f.origem !== 'encomenda');
+  const falta = d.faltas?.find((x) => x.item === item.id && (f.origem !== 'encomenda' || !!f.recebido_em));
+  const separado = Number(f.reservado_qtd);
   const t = d.tempos?.find((x) => x.item === item.id);
   const rodando = d.andamento.filter((x) => x.item === item.id).map((x) => d.nomes.pessoas[x.user_id]).filter(Boolean);
   if (sim(f.seguranca)) normal.push('segurança');
@@ -22,7 +23,9 @@ export function notasDoItem(item: ServiceOrderItemDto, f: FichaDoItem, d: Recurs
     (atrasada ? alerta : normal).push(f.previsto_para ? `${atrasada ? 'era para' : 'chega em'} ${dia(f.previsto_para).slice(0, 5)}` : 'encomendada, sem data');
   }
   if (f.recebido_em) normal.push(`chegou em ${dia(f.recebido_em).slice(0, 5)}`);
-  if (Number(f.reservado_qtd) > 0) normal.push('separada');
+  // Custo acima do orçado: na compra que dá entrada sozinha não há clique, e o aviso só chega a alguém por aqui.
+  if (!d.fechada && f.recebido_em && Number(f.custo_previsto) > 0 && Number(f.custo) > Number(f.custo_previsto)) alerta.push('custou acima do orçado');
+  if (separado > 0) normal.push(separado >= Number(item.quantidade) ? 'separada' : `${separado.toLocaleString('pt-BR')} de ${Number(item.quantidade).toLocaleString('pt-BR')} separadas`);
   if (f.defeito_em) alerta.push('veio com defeito');
   if (Number(f.casco_valor) > 0 && !f.casco_devolvido_em) alerta.push('casco por devolver');
   if (rodando.length > 0) normal.push(`em andamento: ${rodando.join(', ')}`);
