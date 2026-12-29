@@ -111,10 +111,10 @@ Smoke em prod: a lateral saiu de `Governança 0` para `Governança 1589` (1628 �
 
 Já **seeded** no banco (não inventar, não revogar seeder). Contagens exatas no charter §3 — aqui só a forma:
 
-- **Eixo 1 — `Governança` (interno, igual pra todo business):** uma categoria cujas **subcategorias são os tipos de documento** (ADR · Session · Charter · Runbook · Briefing · Spec), cada uma com `auto_match` por `type` já gravado. É o eixo que a tela serve hoje. Não vaza pro cliente (global scope; ver charter §3 + UC-05: governança de biz=1 não aparece pra outro business).
+- **Eixo 1 — documentos da plataforma:** Decisões · Módulos · Telas · Referência · Diário de trabalho · Manuais ([W] 2026-12-29; antes tudo ficava em `Governança`). As subcategorias são os tipos de documento, com `auto_match` por `type`; em Manuais, são os livros do Essenciais. Quem move o que já existe é o `kb:organizar`. Não vaza pro cliente (global scope).
 - **Eixo 2 — conteúdo do cliente (template POR VERTICAL):** Produção · Equipamentos · Pré-impressão · Atendimento · Fiscal · Sistema · Pessoas. Seeded **idêntico** em biz=1 e biz=4 — e todo de **gráfica**, o que é ficção pra biz=4 (vestuário). **D6 ABERTA:** [W] define as categorias por vertical (ou o agente propõe gráfica/vestuário/oficina e [W] corta). Não bloqueia o Eixo 1.
 
-**Invariante:** a lateral é a árvore `kb_categories → kb_subcategories` **do business**; o tipo do documento é subcategoria de `Governança`, não a categoria raiz. (A antiga formulação "categoria = `kb_nodes.type`" foi **derrubada** — achatava a árvore e apagava o eixo do cliente.)
+**Invariante:** a lateral é a árvore `kb_categories → kb_subcategories` **do business**; o tipo do documento é subcategoria, não a categoria raiz. (A antiga formulação "categoria = `kb_nodes.type`" foi **derrubada** — achatava a árvore e apagava o eixo do cliente.)
 
 ## Indicador da empresa ativa (NOVO-A) + categoria vazia oculta (NOVO-B)
 

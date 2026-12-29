@@ -4569,6 +4569,7 @@ class ProductController extends Controller
             // Promoção de Descontos no preço do caixa (regra da loja `promocao_no_caixa`; desligada, nada muda).
             app(\App\Services\Loja\PromocaoNoCaixa::class)->naBusca(
                 (int) $business_id, $result, (int) $location_id, (int) $price_group_id, (int) request()->input('contact_id'));
+            app(\App\Services\Suprimentos\SeriesDaVenda::class)->naBusca((int) $business_id, $result);
 
             return json_encode($result);
         }
