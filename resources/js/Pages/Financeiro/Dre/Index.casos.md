@@ -98,7 +98,7 @@ Dado uma venda de 1.500,00 (título no plano 3.1.01.001) e uma devolução de 25
 
 ## UC-DRE-11 — ICMS-ST cobrado do cliente não é receita `[valor]`
 Status: 🧪 (`IcmsStForaDaReceitaContratoTest`, lane Financeiro · Pest)
-Dado uma venda de 1.132,00, sendo 132,00 de ICMS-ST, numa empresa com a regra D9 ligada (ADR 0482) · Quando a Eliana abre o DRE do mês · Então a Receita bruta é 1.000,00, com a linha "(−) ICMS-ST cobrado do cliente" de −132,00, e o título a receber continua 1.132,00 · Em parcelas, o ST sai uma vez só · Com a regra desligada (padrão), nada muda · Lido como a outra empresa, nada disso aparece.
+Dado uma venda de 1.132,00, sendo 132,00 de ICMS-ST, numa empresa que não desligou a regra D9 (ligada por padrão para todas, ADR 0482 e 0513) · Quando a Eliana abre o DRE do mês · Então a Receita bruta é 1.000,00, com a linha "(−) ICMS-ST cobrado do cliente" de −132,00, e o título a receber continua 1.132,00 · Em parcelas, o ST sai uma vez só · Só na empresa em que a regra foi desligada a Receita bruta volta a 1.132,00 · Lido como a outra empresa, nada disso aparece.
 
 ## UC-DRE-12 — O mês deu lucro, e cada subtotal mostra o caminho `[valor]`
 Status: 🧪 (`DreMicroPequenaContratoTest` — caso 1 do documento "DRE por porte")
