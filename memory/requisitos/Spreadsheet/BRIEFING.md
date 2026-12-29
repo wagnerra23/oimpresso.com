@@ -2,11 +2,36 @@
 id: requisitos-spreadsheet-briefing
 module: Spreadsheet
 status: parcial
-status_nota: "legado UltimatePOS; lista em React atras de flag OFF desde 2026-10-13 (telas-soltas/04); editor segue Blade"
-updated_at: "2026-10-13"
+status_nota: "lista e editor em React desde a F5 de 2026-12-17; lote 1 da auditoria (segurança e empresa) no main em 2026-12-29"
+updated_at: "2026-12-29"
 ---
 
 # BRIEFING — Modules/Spreadsheet
+
+### 2026-12-29 — lote 1 da auditoria: quem abre, grava e enxerga planilha
+
+Auditoria aprovada pelo [W] em 2026-12-22. O lote 1 entrou no main em cinco PRs, cada um com
+teste pela rota nas empresas 98 e 99 em `Tests/Feature/SpreadsheetSegurancaTest.php` (lane
+`spreadsheet-pest`):
+
+| Item | PR | O que mudou |
+|---|---|---|
+| 1.1 pastas | #13362 | criar pasta e mover planilha exigem o módulo no pacote e `create.spreadsheet`; pasta e planilha têm de ser do próprio negócio; mover para 0 é "Sem pasta" |
+| 1.2 pacote | #13616 | abrir, gravar e excluir exigem o módulo no pacote, não só a permissão; o `edit()` sem rota saiu |
+| 1.3 formulários | #13624 | conteúdo da planilha até 1 MB ao criar e ao gravar; pasta e planilha do formulário só do próprio negócio; compartilhar com até 100 ids por lista |
+| 1.4 empresa no model | #13634 | `Spreadsheet` filtra pela empresa da sessão sozinho (`HasBusinessScope`) e `SpreadsheetShare` pela planilha dona; os dois saíram da lista de models sem escopo |
+| 1.5 vários papéis | este PR | quem tem mais de um papel vê o que foi compartilhado com qualquer um deles; antes só o primeiro contava |
+
+Fora de uma requisição (comando, aviso no app mobile) o escopo do model não filtra; quem protege
+é o filtro por `business_id` escrito em cada consulta, que continua lá.
+
+Ficou para decisão do [W]: o que o `activity_log` grava de `sheet_data`. Os próximos lotes da
+auditoria (testes antigos, SPEC) correm em outras sessões.
+
+**Correção desta porta:** a lista "Capacidades hoje" abaixo citava link público com token UUID,
+expiração e embed em iframe. Não existe nada disso no código nem nas rotas (`Routes/web.php`
+tem só lista, editor, compartilhar com usuário/papel/tarefa, pastas e instalação; `Routes/api.php`
+está vazio desde 2026-12-22). Os itens foram corrigidos lá.
 
 > **Estado:** 🟡 legado UltimatePOS, pouco uso, manutenção bug-fix only | **Atualizado:** 2026-08-01 (só data + nota de sweep; capacidades inalteradas desde Wave 26) | **Owner:** sem owner ativo
 
@@ -58,13 +83,12 @@ Originalmente UltimatePOS embarcou planilha pra cobrir caso de uso "exportar rel
 
 ## Capacidades hoje
 
-- ✅ CRUD planilhas (`sheet_spreadsheets`)
-- ✅ Share via link público com token UUID + expiração
-- ✅ Permissions read/edit por share
-- ✅ Embed iframe (rota dedicada com CSP relaxada)
+- ✅ CRUD planilhas (`sheet_spreadsheets`), lista e editor em React
+- ✅ Compartilhar com usuário, papel ou tarefa do Essentials, dentro do próprio negócio (só quem criou compartilha)
 - ✅ Notificação `SpreadsheetShared` ao convidado
-- ✅ Organização por folder (`folder_id` opcional)
-- ✅ Multi-tenant via global scope
+- ✅ Organização por pasta (`folder_id` opcional)
+- ✅ Multi-tenant: filtro por `business_id` em cada consulta e, desde 2026-12-29, global scope nos dois models
+- ❌ Link público, expiração e embed em iframe: não existem (correção 2026-12-29)
 
 ## Diferencial vs concorrentes
 
@@ -76,9 +100,9 @@ Originalmente UltimatePOS embarcou planilha pra cobrir caso de uso "exportar rel
 - 🟡 Lib JS legada (não-Sheets) — sem fórmulas avançadas/charts
 - 🟡 Sem autosave colaborativo real-time (multi-user simultâneo gera conflito)
 - 🟡 Sem versionamento (overwrite total)
-- 🟡 Blade não migrado MWART — P3, não vale investir
+- ~~🟡 Blade não migrado MWART~~ — lista e editor migrados para React, F5 em 2026-12-17
 - 🟡 Sem export Excel nativo (XLSX) — só JSON
-- 🟡 LGPD: tokens de share não têm rate-limit no enumeration
+- ~~🟡 LGPD: tokens de share não têm rate-limit no enumeration~~ (não há token de share; correção 2026-12-29)
 
 ## Estado de testes (Wave B + Wave 18)
 
