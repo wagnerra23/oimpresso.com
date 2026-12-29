@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
 # Casos de Uso & Aceite — Venda V3 (preview)
@@ -1983,3 +1983,4 @@ Valor: nenhum. O teste confere que quantidade e preço enviados não mudam, e o 
 - **E** o orçamento reaberto não conta a reserva dele mesmo; sem reserva, ou sem a gravação, nada aparece.
 
 Valor: nenhum.
+- 2026-12-29 · [W+C] `last_run` 2026-12-28 → 2026-12-29 (G-6): revisão, não run novo. A data é a do merge do main nesta tela; contra o main, o `CreateV3.tsx` só acrescenta o que está descrito acima. Nenhum UC foi reexecutado à mão.
