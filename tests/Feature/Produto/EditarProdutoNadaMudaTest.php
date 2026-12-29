@@ -61,7 +61,7 @@ function pnadaEncher(EstoqueProduto $p, int $biz, int $uid): void
         'product_description' => '<p>Placa <strong>ACM</strong></p>', 'preparation_time_in_minutes' => 45,
         'ncm' => '39269090', 'cest' => '1001100', 'perc_icms' => 12.5, 'perc_pis' => 1.65, 'cfop_interno' => '5102', 'cst_csosn' => '102',
         'origem_mercadoria' => 2, 'peso_liquido' => 1.125, 'largura_cm' => 30.5, 'altura_cm' => 20.25, 'comprimento_cm' => 10,
-        'politica_preco' => 'margem', 'margem_alvo_pct' => 40, 'tipo_item' => 'materia_prima',
+        'politica_preco' => 'margem', 'margem_alvo_pct' => 40, 'tipo_item' => 'materia_prima', 'kit_na_nota' => 'pecas',
         'officeimpresso_codigo' => 'NM-1',
     ]);
     $local = EstoqueFixture::locationId($biz, '-NM');
@@ -272,4 +272,25 @@ it('UC-PEDIT-42 · envio sem os três campos não apaga nenhum; vazio tira, e o 
     foreach (['segunda_unidade', 'fora_da_loja', 'minimo_quebrado'] as $campo) {
         expect($contaAntes[$campo] - $conta()[$campo])->toBe(1);
     }
+});
+
+it('UC-PEDIT-44 · como o kit sai na nota: grava a escolha, vazio volta a seguir a empresa e valor estranho é recusado', function () {
+    $kit = pnadaProduto('combo', (int) $this->business->id);
+    pnadaEncher($kit, (int) $this->business->id, (int) $this->user->id);
+    $gravado = fn (int $id) => DB::table('products')->where('id', $id)->value('kit_na_nota');
+    $props = $this->withHeaders(pnadaVisita())->get("/products/{$kit->productId}/edit")->assertOk()->json('props');
+    expect([$props['product']['kitNaNota'], $props['product']['kitNaNotaDaEmpresa']])->toBe(['pecas', 'kit']);
+
+    pnadaSalvou($this->withHeaders(pnadaVisita())->putJson("/products/{$kit->productId}", ['kit_na_nota' => 'kit'] + pnadaEnvio($props)));
+    expect($gravado($kit->productId))->toBe('kit');
+    pnadaSalvou($this->withHeaders(pnadaVisita())->putJson("/products/{$kit->productId}", ['kit_na_nota' => ''] + pnadaEnvio($props)));
+    expect($gravado($kit->productId))->toBeNull();
+    $this->withHeaders(pnadaVisita())->putJson("/products/{$kit->productId}", ['kit_na_nota' => 'outro'] + pnadaEnvio($props))->assertJsonValidationErrors('kit_na_nota');
+    expect($gravado($kit->productId))->toBeNull();
+
+    // Produto que não é kit ignora o campo.
+    $simples = pnadaProduto('single', (int) $this->business->id);
+    $props = $this->withHeaders(pnadaVisita())->get("/products/{$simples->productId}/edit")->assertOk()->json('props');
+    pnadaSalvou($this->withHeaders(pnadaVisita())->putJson("/products/{$simples->productId}", ['kit_na_nota' => 'pecas'] + pnadaEnvio($props)));
+    expect($gravado($simples->productId))->toBeNull()->and($props['product']['kitNaNotaDaEmpresa'])->toBeNull();
 });

@@ -12,6 +12,7 @@ use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\Devolucao\EmissaoSemRepetir;
 use Modules\NfeBrasil\Services\Devolucao\LeituraDaNotaDeOrigem;
 use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
+use Modules\NfeBrasil\Services\Venda\KitNaNota;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use RuntimeException;
 
@@ -305,7 +306,7 @@ class DevolucaoService
             'origem_id' => (int) $origem->id,
             'itens'     => $this->quantidadesPorItem(
                 xmlOrigem: $xml,
-                linhas: $this->linhasDaNota($businessId, $vendaId, $xml),
+                linhas: $this->linhasDaNota($businessId, $vendaId, $xml, (array) (((array) ($origem->metadata ?? []))['kits'] ?? [])),
                 retornado: $retornado,
                 jaDevolvido: $this->saldoDevolvido($businessId, (int) $origem->id),
             ),
@@ -317,21 +318,38 @@ class DevolucaoService
      * componentes: é reconhecida pela quantidade de itens do XML e casa com todas as linhas da venda. A prova item a
      * item (cProd e qCom) continua em `itemDeCadaLinha`.
      *
+     * @param  array<int|string,string> $kitsEmPecas `metadata.kits` da nota (R-NFE-052): os kits que saíram em peças
      * @return list<array<string,mixed>>
      */
-    private function linhasDaNota(int $businessId, int $vendaId, string $xml = ''): array
+    private function linhasDaNota(int $businessId, int $vendaId, string $xml = '', array $kitsEmPecas = []): array
     {
         $venda = \App\Transaction::query()->where('business_id', $businessId)->where('id', $vendaId)->first();
-        $linhas = $venda === null ? [] : $this->nfeService->linhasDaNota($venda);
+        $linhas = $venda === null ? [] : $this->nfeService->linhasDaNota($venda, $kitsEmPecas);
 
         $dom = new DOMDocument();
         $itens = $xml !== '' && @$dom->loadXML($xml) ? $dom->getElementsByTagName('det')->length : 0;
-        if ($itens <= count($linhas)) {
+        if ($kitsEmPecas !== [] || $itens <= count($linhas)) {
             return $linhas;
         }
         $comComponentes = $this->nfeService->linhasDaVenda($businessId, $vendaId);
 
         return $itens === count($comComponentes) ? $comComponentes : $linhas;
+    }
+
+    /**
+     * Onde a linha da venda está na nota: nela mesma ou, no kit que saiu em peças (R-NFE-052), nas peças. Null = não está.
+     *
+     * @param  array<int,int> $porLinha sell_line_id => nItem
+     * @return non-empty-array<int,array{por_kit:float, peso:int}>|null
+     */
+    private function partesNaNota(int $vendaId, int $linha, array $porLinha): ?array
+    {
+        if (isset($porLinha[$linha])) {
+            return [$linha => ['por_kit' => 1.0, 'peso' => 1]];
+        }
+        $pecas = KitNaNota::pecasDaLinha($vendaId, $linha);
+
+        return $pecas === [] || array_diff_key($pecas, $porLinha) !== [] ? null : $pecas;
     }
 
     /**
@@ -410,7 +428,7 @@ class DevolucaoService
         $origem = $this->origemDaVenda($businessId, $vendaId, $modelos);
         $xml = $this->xmlDa($origem);
 
-        $porLinha = $this->itemDeCadaLinha($xml, $this->linhasDaNota($businessId, $vendaId, $xml));
+        $porLinha = $this->itemDeCadaLinha($xml, $this->linhasDaNota($businessId, $vendaId, $xml, (array) (((array) ($origem->metadata ?? []))['kits'] ?? [])));
 
         $itensOcorrencia = DB::table('devolucao_ocorrencia_itens')
             ->where('business_id', $businessId)
@@ -430,16 +448,21 @@ class DevolucaoService
         $comCredito = $this->linhasComNotaDeCredito($businessId, $vendaId);
 
         $itens = [];
+        $emPecas = []; // linha da peça => nItem, dos kits que saíram em peças
         foreach ($itensOcorrencia as $i) {
             $linha = (int) $i->transaction_sell_line_id;
             if (isset($comCredito[$linha])) {
                 throw new RuntimeException("Um item da devolução {$ocorrencia->numero} já teve a Nota de Crédito {$comCredito[$linha]}: a NF-e de devolução dele fica com o Fiscal até o contador definir como declarar.");
             }
-            if (! isset($porLinha[$linha])) {
+            $partes = $this->partesNaNota($vendaId, $linha, $porLinha);
+            if ($partes === null) {
                 throw new RuntimeException("Um item da devolução {$ocorrencia->numero} não está na nota da venda — emita pela tela do Fiscal.");
             }
-            $nItem = $porLinha[$linha];
-            $itens[$nItem] = ($itens[$nItem] ?? 0.0) + (float) $i->quantidade;
+            foreach ($partes as $parte => $p) {
+                $nItem = $porLinha[$parte];
+                $itens[$nItem] = ($itens[$nItem] ?? 0.0) + round((float) $i->quantidade * $p['por_kit'], 4);
+            }
+            $emPecas += isset($partes[$linha]) ? [] : array_intersect_key($porLinha, $partes);
         }
         if ($itens === []) {
             throw new RuntimeException("A devolução {$ocorrencia->numero} não tem item a devolver.");
@@ -450,6 +473,11 @@ class DevolucaoService
         $linhaDoItem = array_flip($porLinha);
         foreach ($itens as $nItem => $qtd) {
             $voltou = self::q4((float) ($retornado[$linhaDoItem[$nItem]] ?? 0));
+            // Peça de kit devolvido aos poucos: a fração arredondada pode passar do que voltou na quarta casa.
+            $sobra = self::q4((float) ($jaDevolvido[$nItem] ?? 0)) + self::q4($qtd) - $voltou;
+            if ($sobra > 0 && $sobra <= 10 && in_array($nItem, $emPecas, true)) {
+                $itens[$nItem] = $qtd = (self::q4($qtd) - $sobra) / 10000.0;
+            }
             if (self::q4((float) ($jaDevolvido[$nItem] ?? 0)) + self::q4($qtd) > $voltou) {
                 throw new RuntimeException("Item {$nItem}: com esta nota a NF-e de devolução declararia mais do que voltou na venda — outra nota já declarou parte dele. Confira no Fiscal.");
             }
@@ -692,7 +720,7 @@ class DevolucaoService
         }
         $origem = $this->origemDaVenda($businessId, $vendaId, ['55']);
         $xml = $this->xmlDa($origem);
-        $porLinha = $this->itemDeCadaLinha($xml, $this->linhasDaNota($businessId, $vendaId, $xml));
+        $porLinha = $this->itemDeCadaLinha($xml, $this->linhasDaNota($businessId, $vendaId, $xml, (array) (((array) ($origem->metadata ?? []))['kits'] ?? [])));
 
         $abatidos = DB::table('devolucao_ocorrencia_itens')
             ->where('business_id', $businessId)
@@ -704,16 +732,24 @@ class DevolucaoService
         $linhas = [];
         foreach ($abatidos as $a) {
             $linha = (int) $a->transaction_sell_line_id;
-            if (! isset($porLinha[$linha])) {
+            $partes = $this->partesNaNota($vendaId, $linha, $porLinha);
+            if ($partes === null) {
                 throw new RuntimeException("Um item abatido na ocorrência {$ocorrencia->numero} não está na NF-e da venda — emita a Nota de Crédito pelo Fiscal.");
             }
-            $nItem = $porLinha[$linha];
-            // Onda 4 · partes: duas partes "abater" no mesmo item (motivos/causas diferentes) valem
-            // sobre as MESMAS unidades que ficam com o cliente — soma o valor, não a quantidade.
-            $itens[$nItem] = [
-                'quantidade' => max($itens[$nItem]['quantidade'] ?? 0.0, (float) $a->quantidade),
-                'valor'      => ($itens[$nItem]['valor'] ?? 0.0) + (float) $a->total,
-            ];
+            // R-NFE-052: o abatimento de um kit que saiu em peças é repartido entre elas, fechando no centavo.
+            $valores = array_combine(array_keys($partes), KitNaNota::ratear((int) round((float) $a->total * 100), array_column($partes, 'peso')));
+            foreach ($partes as $parte => $p) {
+                if ($valores[$parte] === 0 && count($partes) > 1) {
+                    continue; // abatimento de poucos centavos: não chega a todas as peças
+                }
+                $nItem = $porLinha[$parte];
+                // Onda 4 · partes: duas partes "abater" no mesmo item (motivos/causas diferentes) valem
+                // sobre as MESMAS unidades que ficam com o cliente — soma o valor, não a quantidade.
+                $itens[$nItem] = [
+                    'quantidade' => max($itens[$nItem]['quantidade'] ?? 0.0, round((float) $a->quantidade * $p['por_kit'], 4)),
+                    'valor'      => ($itens[$nItem]['valor'] ?? 0.0) + (isset($partes[$linha]) ? (float) $a->total : $valores[$parte] / 100),
+                ];
+            }
             $linhas[] = $linha;
         }
         if ($itens === []) {
