@@ -481,6 +481,7 @@ fluxo. Nada aqui foi decidido pelo agente.
 2. `[must]` **todo** valor de `sort` que o `ComprasService::SORT_MAP` sabe ordenar tem que ser aceito pelo `ListarComprasRequest` (ou sair do `SORT_MAP`) — os dois contratos do módulo não podem divergir.
 3. `[must]` a whitelist continua **fechada** (anti-SQLi/anti-DOS): `sort`/`stage`/`per_page` arbitrários seguem rejeitados. **Alargar não é abrir.**
 4. `[should]` `dir` inválido normaliza pra `desc` (já coberto por `GapsHardeningTest`).
+5. `[must]` `[V0]` a busca e o estágio valem igual para a lista e para o rodapé (Total, Pago, A pagar, Reembolsado): o rodapé soma as compras que a lista mostra. A busca acha referência, fornecedor, chave de 44 dígitos e número da NF-e, que é o que o campo promete. → UC-CMP-17
 
 > **Duas correções são válidas** (alargar a whitelist **ou** fazer a UI emitir o valor core). O contrato é *"a UI não emite valor que o contrato rejeita"* — o teste é a instância dele hoje, e deve ser reescrito se [W] escolher corrigir pelo front.
 
