@@ -6,7 +6,7 @@
 // nem calcula estoque: o subtotal é só exibição, e quem grava é o `save()` da tela Blade, chamado
 // por OpeningStockController::salvarDaJanela.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { MOLDURA_JANELA, TITULO_JANELA } from './moldura-janela';
@@ -39,7 +39,7 @@ interface Props {
   aoSalvar: (msg: string) => void;
   /** Só para teste: trocam as chamadas ao servidor. */
   buscar?: (produtoId: number) => Promise<DadosEstoqueInicial | { erro: string }>;
-  enviar?: (pedido: PedidoEstoqueInicial) => Promise<RespostaEstoqueInicial>;
+  enviar?: (pedido: PedidoEstoqueInicial, confirmado?: boolean) => Promise<RespostaEstoqueInicial>;
   /** Onde a janela abre: o `.cockpit`, que entrega a fonte e os tokens (lápide §5 2026-10-19). */
   container?: HTMLElement | null;
 }
@@ -51,7 +51,9 @@ const CAMPO = 'h-8 text-[12.5px]';
 export default function EstoqueInicialProduto({ produto, aoFechar, aoSalvar, buscar = buscarEstoqueInicial, enviar = salvarEstoqueInicial, container = null }: Props) {
   const [dados, setDados] = useState<DadosEstoqueInicial | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const enviando = useRef(false);
   const produtoId = produto?.id ?? null;
 
   // Cada abertura busca de novo: o pedido tem de levar as linhas que existem AGORA.
@@ -60,6 +62,7 @@ export default function EstoqueInicialProduto({ produto, aoFechar, aoSalvar, bus
     let vivo = true;
     setDados(null);
     setErro(null);
+    setAviso(null);
     void buscar(produtoId).then((r) => {
       if (!vivo) return;
       if ('erro' in r) setErro(r.erro);
@@ -71,20 +74,24 @@ export default function EstoqueInicialProduto({ produto, aoFechar, aoSalvar, bus
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [produtoId]);
 
-  const salvar = async () => {
-    if (!dados) return;
+  const salvar = async (confirmado = false) => {
+    if (!dados || enviando.current) return;
     const falta = erroDoEstoqueInicial(dados);
     setErro(falta);
     if (falta) return;
+    setAviso(null);
+    enviando.current = true;
     setSalvando(true);
-    const r = await enviar(pedidoDoEstoqueInicial(dados));
+    const r = await enviar(pedidoDoEstoqueInicial(dados), confirmado);
+    enviando.current = false;
     setSalvando(false);
     if (r.ok) {
       aoSalvar(r.msg);
       aoFechar();
       return;
     }
-    setErro(r.msg);
+    if (r.confirmar) setAviso(r.msg);
+    else setErro(r.msg);
   };
 
   const variavel = (dados?.locais ?? []).some((l) => l.variacoes.some((v) => v.nome !== ''));
@@ -227,12 +234,23 @@ export default function EstoqueInicialProduto({ produto, aoFechar, aoSalvar, bus
           </p>
         )}
 
+        {aviso && (
+          <p role="alert" className="text-sm">
+            {aviso}
+          </p>
+        )}
+
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={aoFechar} disabled={salvando}>
             Cancelar
           </Button>
-          <Button type="button" onClick={() => void salvar()} disabled={salvando || dados === null || dados.locais.length === 0}>
-            {salvando ? 'Salvando…' : 'Salvar'}
+          {aviso && (
+            <Button type="button" variant="outline" onClick={() => setAviso(null)}>
+              Mudar a data
+            </Button>
+          )}
+          <Button type="button" onClick={() => void salvar(aviso !== null)} disabled={salvando || dados === null || dados.locais.length === 0}>
+            {salvando ? 'Salvando…' : aviso ? 'Lançar assim mesmo' : 'Salvar'}
           </Button>
         </DialogFooter>
       </DialogContent>

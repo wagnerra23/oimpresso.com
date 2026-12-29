@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 98 |
+| US no SPEC | 99 |
 | CU no SDD | 16 |
 | Telas (.tsx) | 25 |
 | Telas com `casos.md` | 25 |
-| UC declarados | 398 |
-| UC com teste que os cita | 388 |
+| UC declarados | 399 |
+| UC com teste que os cita | 389 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -62,6 +62,7 @@ authority: generated
 | `US-FIN-107` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a quinta avaliação reprovou — **P0** |
 | `US-FIN-106` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a avaliação de 24/12/2026 reprovou — **P0** |
 | `US-FIN-105` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Resultado do mês para quem decide, desligado por empresa — * |
+| `US-FIN-110` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — ICMS-ST cobrado na venda não é receita na DRE, desligado por |
 
 ### Backlog — NÃO é lacuna
 
@@ -301,6 +302,7 @@ authority: generated
 | UC-DRE-08 | Dre/Index | 🧪 aguarda veredito da lane |
 | UC-DRE-09 | Dre/Index | 🧪 aguarda veredito da lane |
 | UC-DRE-10 | Dre/Index | 🧪 aguarda veredito da lane |
+| UC-DRE-11 | Dre/Index | 🧪 aguarda veredito da lane |
 | UC-EMP-15 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-EXPC-01 | Contabilidade | 🧪 aguarda veredito da lane |
 | UC-EXPC-06 | Contabilidade | 🧪 aguarda veredito da lane |

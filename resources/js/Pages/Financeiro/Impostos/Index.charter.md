@@ -36,7 +36,7 @@ Simples Nacional (regime caixa) costurada ao caixa unificado — sem fingir ser 
 ## Goals — Features (faz)
 
 - **3 KPIs**: A recolher (soma das guias abertas) · Próxima obrigação (menor vencimento aberto) · % receita com NF no mês.
-- **Tabela de guias**: DAS Simples estimado **≈6% sobre o RECEBIDO do mês (regime caixa**, espelha o card Recebido do kpisCore: baixas sem estorno, exclui cancelados, valor real juros+multa−desconto) + histórico de guias já lançadas como título payable (FGTS · DCTFWeb/INSS · DAS, match por descritivo, últimos 6 meses). Status: a vencer / paga / atrasada.
+- **Tabela de guias**: DAS Simples estimado pela tabela do Fiscal quando o contador informou lá a receita de 12 meses (UC-IMP-12), senão **≈6%, sobre o RECEBIDO do mês (regime caixa**, espelha o card Recebido do kpisCore: baixas sem estorno, exclui cancelados, valor real juros+multa−desconto) + histórico de guias já lançadas como título payable (FGTS · DCTFWeb/INSS · DAS, match por descritivo, últimos 6 meses). Status: a vencer / paga / atrasada.
 - **"Lançar a pagar"**: cria título payable no Unificado (costura do protótipo). Valor **recalculado server-side** (anti tampering) · **idempotente** por `metadata.guia = "das-YYYY-MM"` · numero `P-NNNNN` business-isolado com `lockForUpdate` (R-FIN-002) · dispara `TituloCriado`.
 - **Calendário de obrigações**: lista datada das guias abertas + lembrete do fechamento mensal.
 - **Painel NF↔título**: recebíveis do mês sem NF vinculada (`metadata.nfe_numero/nfe_chave`) — sem NF a base do DAS sai distorcida; aviso pré-fechamento.
@@ -50,7 +50,7 @@ Simples Nacional (regime caixa) costurada ao caixa unificado — sem fingir ser 
 
 > Anti-alucinação. Cada item vira Pest GUARD quando virar dor.
 
-- ❌ **Apuração oficial do Simples** (anexos I-V, fator R, sublimites, partilha de tributos) — módulo Fiscal.
+- ❌ **Apuração oficial do Simples** (anexos I-V, fator R, sublimites, partilha de tributos) — módulo Fiscal. Esta tela só chama o cálculo de lá; não tem tabela própria.
 - ❌ **Emissão de guia** (PGDAS-D, DARF, GPS) — módulo Fiscal / contador.
 - ❌ **Folha de pagamento** (FGTS/INSS calculados) — sistema não tem folha; guias de folha só aparecem se lançadas manualmente como título payable.
 - ❌ Outros regimes (Lucro Presumido/Real) — F1 é Simples Nacional ≈6% fixo.
@@ -86,7 +86,7 @@ Simples Nacional (regime caixa) costurada ao caixa unificado — sem fingir ser 
 ## Automation Anti-hooks
 
 - ❌ Agente NÃO cria guia/título automaticamente sem clique humano em "Lançar a pagar" (decisão fiscal é humana).
-- ❌ Agente NÃO altera a alíquota ≈6% sem ADR (mudança de regime = decisão [W] + contador).
+- ❌ Agente NÃO altera a alíquota ≈6% de quem não informou o Fiscal, nem a base (recebido), sem ADR (mudança de regime = decisão [W] + contador). A troca de 2026-12-28 está em `memory/decisions/proposals/2026-12-28-das-do-financeiro-pela-tabela-do-fiscal.md`.
 - ❌ Agente NÃO remove o disclaimer de estimativa.
 
 ---

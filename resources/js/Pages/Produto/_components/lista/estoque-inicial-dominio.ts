@@ -169,7 +169,7 @@ export function pedidoDoEstoqueInicial(d: DadosEstoqueInicial): PedidoEstoqueIni
 
 const csrf = () => document.head.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 
-export type RespostaEstoqueInicial = { ok: true; msg: string } | { ok: false; msg: string };
+export type RespostaEstoqueInicial = { ok: true; msg: string } | { ok: false; msg: string; confirmar?: boolean };
 
 /** GET /opening-stock/dados/{id}. */
 export async function buscarEstoqueInicial(produtoId: number): Promise<DadosEstoqueInicial | { erro: string }> {
@@ -185,16 +185,18 @@ export async function buscarEstoqueInicial(produtoId: number): Promise<DadosEsto
 }
 
 /** POST /opening-stock/salvar-da-janela. */
-export async function salvarEstoqueInicial(pedido: PedidoEstoqueInicial): Promise<RespostaEstoqueInicial> {
+/** `confirmado`: a pessoa leu que o mês já foi entregue no SPED e mandou lançar assim mesmo. */
+export async function salvarEstoqueInicial(pedido: PedidoEstoqueInicial, confirmado = false): Promise<RespostaEstoqueInicial> {
   const falha = 'Não foi possível lançar o estoque inicial.';
   try {
     const r = await fetch('/opening-stock/salvar-da-janela', {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf() },
-      body: JSON.stringify(pedido),
+      body: JSON.stringify(confirmado ? { ...pedido, confirmar_mes_entregue: 1 } : pedido),
     });
-    const j = (await r.json().catch(() => null)) as { success?: boolean; msg?: string; message?: string; errors?: Record<string, string[]> } | null;
+    const j = (await r.json().catch(() => null)) as { success?: boolean; confirmar?: boolean; msg?: string; message?: string; errors?: Record<string, string[]> } | null;
     if (r.ok && j?.success === true) return { ok: true, msg: j.msg ?? 'Estoque inicial lançado.' };
+    if (j?.confirmar && j.msg) return { ok: false, msg: j.msg, confirmar: true };
     const primeiro = Object.values(j?.errors ?? {})[0]?.[0];
     return { ok: false, msg: primeiro ?? j?.msg ?? falha };
   } catch {

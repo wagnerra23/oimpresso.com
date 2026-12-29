@@ -8,7 +8,9 @@ use App\Domain\Fsm\Services\ExecuteStageActionService;
 use App\Transaction;
 use App\Utils\ProductUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
@@ -652,7 +654,15 @@ it('UC-PEDIDO-07 · com dinheiro recebido a venda espera; resolvido o recebiment
         'paid_on' => now(), 'created_by' => $this->user98, 'created_at' => now(), 'updated_at' => now(),
     ]);
 
+    $logs = [];
+    Event::listen(MessageLogged::class, function (MessageLogged $m) use (&$logs): void {
+        $logs[] = $m->message.' '.json_encode($m->context, JSON_UNESCAPED_UNICODE);
+    });
     mktCancelarNoMl($this, $pedido);
+    $daFalha = array_values(array_filter($logs, fn (string $l): bool => str_contains($l, 'falha definitiva no pedido')));
+    expect($daFalha)->toHaveCount(1)
+        ->and($daFalha[0])->toContain('"etapa":"cancelamento"')
+        ->and(implode("\n", $logs))->not->toContain('37,05'); // o valor fica no pedido, nunca no log
     expect(DB::table('mkt_orders')->where('id', $pedido->id)->value('falha_motivo'))->toContain('37,05 recebidos')
         ->and(DB::table('transactions')->where('id', $tx)->value('status'))->toBe('final')
         ->and(($this->saldo)())->toBe(7.0);

@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "1dc7189434",
+  "measured_against_sha": "ffeb4c475c",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -53,6 +53,7 @@
       "adiantamentoSugerido (./_components/adiantamentoSugerido)",
       "camposDaFaixa (./_components/pedidoPorGrade)",
       "camposDaLinhaDoPedido (./_components/pedidoAEntregar)",
+      "camposDePedidoDeVenda (./_components/subtipoVenda)",
       "camposDeSubtipo (./_components/subtipoVenda)",
       "camposDoCasco (./_components/casco)",
       "camposDoCrediario (./_components/crediario)",
@@ -65,6 +66,7 @@
       "creditoDoCliente (./_components/adiantamentoSugerido)",
       "descontoDoPedidoAoAbrir (./_components/pedidoAEntregar)",
       "dropdownEntries (./_components/dropdownEntries)",
+      "ehPedidoDeVenda (./_components/subtipoVenda)",
       "guardarPecas (./_components/semInternet)",
       "guardarVenda (./_components/semInternet)",
       "impedimento (./_components/semInternet)",
@@ -114,7 +116,7 @@
   },
   "totals": {
     "canon_components": 15,
-    "local_components": 67,
+    "local_components": 69,
     "uses_layout_primitives": true,
     "structural_violations": 8
   }

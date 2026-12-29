@@ -204,7 +204,9 @@ it('UC-PLAN-17 · [T0] não movo planilha de outro negócio nem a de colega', fu
     $this->actingAs($eu);
 
     $this->post('/spreadsheet/move-to-folder', ['spreadsheet_id' => $doColega, 'move_to_folder' => $pasta])->assertNotFound();
-    $this->post('/spreadsheet/move-to-folder', ['spreadsheet_id' => $alheia, 'move_to_folder' => 0])->assertNotFound();
+    // A de outro negócio nem passa da validação: o `exists` de `spreadsheet_id` é escopado ao negócio.
+    $this->post('/spreadsheet/move-to-folder', ['spreadsheet_id' => $alheia, 'move_to_folder' => 0])
+        ->assertSessionHasErrors('spreadsheet_id');
 
     expect(sgPastaDe($doColega))->toBeNull();
 });
@@ -268,4 +270,80 @@ it('UC-PLED-10 · com o módulo no pacote a minha abre, grava e exclui; /edit n�
     $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
         ->delete('/spreadsheet/sheets/'.$minha)->assertOk();
     expect(DB::table('sheet_spreadsheets')->where('id', $minha)->exists())->toBeFalse();
+});
+
+// ── 1.3 Requests ──────────────────────────────────────────────────────────────────────────
+
+it('UC-PLED-11 · planilha acima de 1 MB não grava, nem nova nem existente', function () {
+    $eu = sgUser($this, $this->sgBiz);
+    $minha = sgPlanilha($this, $this->sgBiz, (int) $eu->id, 'SG minha');
+    $this->actingAs($eu);
+    $grande = json_encode([str_repeat('a', 1048576)]);
+
+    $this->put('/spreadsheet/sheets/'.$minha, ['name' => 'SG gigante', 'sheet_data' => $grande])->assertSessionHasErrors('sheet_data');
+    $this->put('/spreadsheet/sheets/'.$minha, ['name' => 'SG gigante', 'sheet_data' => [str_repeat('a', 1048576)]])->assertSessionHasErrors('sheet_data');
+    $this->post('/spreadsheet/sheets', ['name' => 'SG nova gigante', 'sheet_data' => $grande])->assertSessionHasErrors('sheet_data');
+
+    expect(DB::table('sheet_spreadsheets')->where('id', $minha)->value('name'))->toBe('SG minha');
+    expect(DB::table('sheet_spreadsheets')->where('name', 'SG nova gigante')->exists())->toBeFalse();
+
+    // Controle positivo: abaixo do limite, no formato da tela (string JSON), grava.
+    $this->put('/spreadsheet/sheets/'.$minha, ['name' => 'SG gravada', 'sheet_data' => json_encode([['celula' => 'ok']])]);
+    expect(DB::table('sheet_spreadsheets')->where('id', $minha)->value('name'))->toBe('SG gravada');
+});
+
+it('UC-PLAN-19 · o compartilhamento valida os campos que a tela manda (sheet_id, share)', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $dono = sgUser($this, $this->sgBiz);
+    $colega = sgUser($this, $this->sgBiz);
+    $sheet = sgPlanilha($this, $this->sgBiz, (int) $dono->id, 'SG do dono');
+    $this->actingAs($dono);
+    $xhr = fn () => $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json']);
+
+    $xhr()->post('/spreadsheet/post-share-sheet', ['share' => ['user' => [(int) $colega->id]]])
+        ->assertStatus(422)->assertJsonValidationErrors('sheet_id');
+    $xhr()->post('/spreadsheet/post-share-sheet', ['sheet_id' => $sheet, 'share' => ['user' => 'todos']])
+        ->assertStatus(422)->assertJsonValidationErrors('share.user');
+    $xhr()->post('/spreadsheet/post-share-sheet', ['sheet_id' => $sheet, 'share' => ['user' => range(1, 101)]])
+        ->assertStatus(422)->assertJsonValidationErrors('share.user');
+    expect(DB::table('sheet_spreadsheet_shares')->where('sheet_spreadsheet_id', $sheet)->count())->toBe(0);
+
+    // Controle positivo: o formato da tela passa e grava.
+    $xhr()->post('/spreadsheet/post-share-sheet', ['sheet_id' => $sheet, 'share' => ['user' => [(int) $colega->id], 'role' => [], 'todo' => []]])
+        ->assertOk();
+    expect(DB::table('sheet_spreadsheet_shares')->where('sheet_spreadsheet_id', $sheet)->pluck('shared_id')->map(fn ($v) => (int) $v)->all())
+        ->toBe([(int) $colega->id]);
+});
+
+// ── 1.4 Global scope ──────────────────────────────────────────────────────────────────────
+
+it('UC-PLAN-20 · [T0] com sessão, consulta sem filtro não acha planilha nem compartilhamento de outro negócio', function () {
+    $eu = sgUser($this, $this->sgBiz);
+    $alheio = sgUser($this, $this->sgAlheio);
+    $minha = sgPlanilha($this, $this->sgBiz, (int) $eu->id, 'SG minha');
+    $alheia = sgPlanilha($this, $this->sgAlheio, (int) $alheio->id, 'SG alheia');
+    foreach ([$minha, $alheia] as $s) {
+        DB::table('sheet_spreadsheet_shares')->insert([
+            'sheet_spreadsheet_id' => $s, 'shared_with' => 'user', 'shared_id' => (int) $eu->id,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+    $this->actingAs($eu);
+    session(['user.business_id' => $this->sgBiz, 'user.id' => (int) $eu->id]);
+
+    // Sem `where('business_id')` à mão: o scope do Model filtra.
+    expect(Spreadsheet::find($alheia))->toBeNull();
+    expect(Spreadsheet::find($minha))->not->toBeNull();
+    $shares = \Modules\Spreadsheet\Entities\SpreadsheetShare::where('shared_with', 'user')
+        ->where('shared_id', (int) $eu->id)->pluck('sheet_spreadsheet_id')->map(fn ($v) => (int) $v)->all();
+    expect($shares)->toBe([$minha]);
+
+    // Consumidor do Essentials (diálogo "Docs compartilhados" da tarefa) segue achando a minha.
+    $linhas = (new \Modules\Spreadsheet\Http\Controllers\DataController())->getSharedSpreadsheetForGivenData([
+        'business_id' => $this->sgBiz, 'shared_with' => 'user', 'shared_id' => (int) $eu->id,
+    ]);
+    expect(collect($linhas)->pluck('id')->map(fn ($v) => (int) $v)->all())->toBe([$minha]);
+
+    // E pela rota a minha recebida continua abrindo.
+    $this->get('/spreadsheet/sheets/'.$minha)->assertOk();
 });

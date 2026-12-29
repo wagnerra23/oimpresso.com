@@ -4,7 +4,7 @@ casos: Impostos & obrigações · /financeiro/impostos
 irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-28"
 ---
 
 > ℹ️ **`last_run` 2026-06-10 → 2026-09-23 (G-6) — FIN-3: o que mudou na tela foi só FORMA.**
@@ -127,6 +127,15 @@ aparece em `guias` com `status = paga`, mas NÃO entra em `props.calendario` nem
 **Pronto quando:** guia quitada seedada → presente em `guias` (status paga) e ausente de
 `calendario`; `a_recolher` não a inclui.
 
+## UC-IMP-12 — DAS pela tabela do Simples, com o que o contador informou no Fiscal
+Status: ⬜ (ImpostosContractTest UC-IMP-12; vira 🧪 com o run da lane `financeiro-pest`)
+Dado Anexo I e receita de 12 meses de 300 mil informados em Fiscal › Configuração, o DAS do mês é o
+recebido × 5,32% (2ª faixa), na linha da guia e no título lançado, e o rodapé diz o anexo. Sem a receita
+de 12 meses, segue ≈6% (UC-IMP-02 e UC-IMP-09), porque o anexo sozinho vem "I" por padrão. O recebido no
+mês continua sendo a base, e a tela continua sendo estimativa.
+**Pronto quando:** guia, título e rodapé mostram a mesma alíquota.
+
+- 2026-12-28 · [W+C] revalidado (bump `last_run`): entrou o UC-IMP-12; os demais valem para quem não informou a receita.
 - 2026-12-09 · [W+C] revalidado (bump `last_run`): a barra de abas do Financeiro saiu da linha do título
   para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
   no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
