@@ -490,7 +490,7 @@ Quatro casos de autopeças viraram **funções por empresa no núcleo**, em Supr
 
 O par vale nos dois sentidos e só ele: A no lugar de B e B no lugar de C não faz A servir no lugar de C. A venda mostra as que têm saldo livre na loja; quem vende escolhe. Fica registrado quem cadastrou.
 
-**Aceite:** UC-SUPRI-70 e UC-SUPRI-77 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+**Aceite:** UC-SUPRI-100 e UC-SUPRI-107 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
 
 ### US-AP-017 · Achar a peça pelo carro no balcão
 
@@ -503,7 +503,7 @@ O par vale nos dois sentidos e só ele: A no lugar de B e B no lugar de C não f
 
 É o mesmo catálogo da ordem de serviço, agora com motor. Aplicação sem motor serve em qualquer motor. A OS aceita a chave do servidor (quem já usa continua) ou a regra da empresa; o balcão, só a regra. Carro sem aplicação cadastrada avisa.
 
-**Aceite:** UC-SUPRI-71, UC-SUPRI-72 e UC-SUPRI-77.
+**Aceite:** UC-SUPRI-101, UC-SUPRI-102 e UC-SUPRI-107.
 
 ### US-AP-018 · Casco cobrado na venda e devolvido quando o cliente traz a peça velha
 
@@ -527,7 +527,7 @@ O par vale nos dois sentidos e só ele: A no lugar de B e B no lugar de C não f
 - [ ] Venda que nasce orçamento e vira venda depois, PDV antigo, API e Venda V3 não cobram casco.
 - [ ] O recibo da venda não mostra o casco.
 
-**Aceite:** UC-SUPRI-73 a UC-SUPRI-75 e UC-SUPRI-77.
+**Aceite:** UC-SUPRI-103 a UC-SUPRI-105 e UC-SUPRI-107.
 
 ### US-AP-019 · Venda perdida entra na sugestão de compra
 
@@ -548,7 +548,7 @@ O mesmo cliente pedindo a mesma peça no mesmo mês conta uma vez; sem cliente i
 
 - [ ] O painel "O que comprar" (UC-SUPRI) ainda não soma a venda perdida; a sugestão do motor soma.
 
-**Aceite:** UC-SUPRI-76 e UC-SUPRI-77.
+**Aceite:** UC-SUPRI-106 e UC-SUPRI-107.
 
 ## 6. Arquitetura técnica
 

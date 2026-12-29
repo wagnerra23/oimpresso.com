@@ -1,7 +1,7 @@
 // @covers-us US-AP-016
 // @covers-us US-AP-018
 // @covers-us US-AP-019
-// Balcão de peças na venda (UC-SUPRI-70 a 77). Servidor: tests/Feature/Estoque/BalcaoDePecasTest.php.
+// Balcão de peças na venda (UC-SUPRI-100 a 107). Servidor: tests/Feature/Estoque/BalcaoDePecasTest.php.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -24,7 +24,7 @@ const abrir = (linhas: ReturnType<typeof linha>[], onAdicionar = vi.fn(), ligado
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('Balcão de peças', () => {
-  it('UC-SUPRI-70 · oferece a similar quando falta, e só entra na venda com o clique', async () => {
+  it('UC-SUPRI-100 · oferece a similar quando falta, e só entra na venda com o clique', async () => {
     const achada = { product_id: 2, variation_id: 20, name: 'Pastilha B', selling_price: 88 };
     vi.stubGlobal('fetch', responde({ 'balcao-de-pecas/similares': { similares: { 10: [B] } }, '/products/list': [achada] }));
     const por = abrir([linha(10, 2, 0)]);
@@ -34,7 +34,7 @@ describe('Balcão de peças', () => {
     await waitFor(() => expect(por).toHaveBeenCalledWith(achada)); // com o preço da busca, não o da lista
   });
 
-  it('UC-SUPRI-70 · com saldo não consulta nem oferece; a mesma peça em duas linhas soma', () => {
+  it('UC-SUPRI-100 · com saldo não consulta nem oferece; a mesma peça em duas linhas soma', () => {
     const fetch = responde({});
     vi.stubGlobal('fetch', fetch);
     abrir([linha(10, 2, 6)]);
@@ -43,7 +43,7 @@ describe('Balcão de peças', () => {
     expect(emFalta([linha(10, 9, 6)], 2)).toEqual([]); // o saldo visto era de outra loja
   });
 
-  it('UC-SUPRI-71 · carro sem peça cadastrada mostra o aviso', async () => {
+  it('UC-SUPRI-101 · carro sem peça cadastrada mostra o aviso', async () => {
     vi.stubGlobal('fetch', responde({ 'marca=': { pecas: [], aviso: 'Este carro ainda não tem peça cadastrada.' }, 'pelo-carro': { carros: [{ marca: 'Marca A', modelo: 'X', motor: '1.0' }] } }));
     abrir([]);
     fireEvent.click(screen.getByRole('button', { name: 'Achar pelo carro' }));
@@ -52,7 +52,7 @@ describe('Balcão de peças', () => {
     expect(await screen.findByText('Este carro ainda não tem peça cadastrada.')).toBeTruthy();
   });
 
-  it('UC-SUPRI-76 · anota o que faltou, com o cliente e a quantidade', async () => {
+  it('UC-SUPRI-106 · anota o que faltou, com o cliente e a quantidade', async () => {
     const fetch = responde({ 'venda-perdida': { novo: true, mensagem: 'Pedido anotado.' } });
     vi.stubGlobal('fetch', fetch);
     abrir([], vi.fn(), { ...LIGADO, similares: false });
@@ -65,7 +65,7 @@ describe('Balcão de peças', () => {
     expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string)).toEqual({ loja: 1, peca: null, descricao: 'Bomba rara', quantidade: 1, cliente: 7 });
   });
 
-  it('UC-SUPRI-73 · 400 da venda + 100 de casco = 500, e quem trouxe a velha não paga', () => {
+  it('UC-SUPRI-103 · 400 da venda + 100 de casco = 500, e quem trouxe a velha não paga', () => {
     const linhas = [{ variation_id: 10, name: 'Alternador', quantity: 1 }, { variation_id: 11, name: 'Filtro', quantity: 3 }];
     const itens = contaDoCasco(linhas, { 10: 100 }, {});
     expect(itens).toEqual([{ peca: 10, nome: 'Alternador', vendidas: 1, trouxe: 0, cobrar: 1, unitario: 100, total: 100 }]);

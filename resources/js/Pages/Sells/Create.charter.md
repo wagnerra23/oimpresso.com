@@ -139,4 +139,4 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 
 - `similares_na_venda`, `peca_pelo_carro` e `venda_perdida` (`_components/BalcaoDePecas.tsx`): a venda oferece a peça similar quando falta saldo, acha a peça pelo carro e anota o que o cliente pediu e não havia. A tela nunca troca a peça sozinha.
 - `casco_na_venda` (`_components/CascoNaVenda.tsx`): mostra o casco à parte, com o total da venda, o casco e a soma a receber. O casco não entra no total da venda, na nota nem no faturamento; quem calcula e cobra é o servidor.
-- Desligadas, a tela e o que ela envia são os de antes. Casos: UC-SUPRI-70 a 77 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- Desligadas, a tela e o que ela envia são os de antes. Casos: UC-SUPRI-100 a 107 em `resources/js/Pages/Suprimentos/Painel.casos.md`.

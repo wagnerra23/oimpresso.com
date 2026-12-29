@@ -305,5 +305,5 @@ tests/js/sells-papel-da-venda.test.tsx
 tests/js/seguranca-tabelas.test.tsx
 # Comportamento React — Connector, painel da API: exclusão recusada, trocar credencial, webhooks e documentação (UC-CONN-29, 31, 35 a 38, 51, 60)
 tests/js/connector-*.test.tsx
-# Comportamento React — Balcão de peças na venda: similar, carro, casco e venda perdida (UC-SUPRI-70 a 76)
+# Comportamento React — Balcão de peças na venda: similar, carro, casco e venda perdida (UC-SUPRI-100 a 106)
 tests/js/balcao-de-pecas.test.tsx

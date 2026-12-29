@@ -17,7 +17,7 @@ use Tests\Support\EstoqueFixture;
 use Tests\Support\PainelDeSuprimentos as Painel;
 
 /**
- * Balcão de peças (UC-SUPRI-70 a 77): similar, peça pelo carro, casco e venda perdida. Empresa 98, vizinha 99.
+ * Balcão de peças (UC-SUPRI-100 a 107): similar, peça pelo carro, casco e venda perdida. Empresa 98, vizinha 99.
  *
  * @covers-us US-AP-016
  * @covers-us US-AP-017
@@ -57,7 +57,7 @@ beforeEach(function () {
     };
 });
 
-it('UC-SUPRI-70 · falta a peça: a venda oferece a similar com saldo, e só troca quem escolhe', function () {
+it('UC-SUPRI-100 · falta a peça: a venda oferece a similar com saldo, e só troca quem escolhe', function () {
     Painel::ligar('similares_na_venda');
     $a = CaixaDaLoja::peca($this->biz, ['Un'], 85, [$this->loja => 0.0]);
     $b = CaixaDaLoja::peca($this->biz, ['Un'], 90, [$this->loja => 6.0]);
@@ -87,7 +87,7 @@ it('UC-SUPRI-70 · falta a peça: a venda oferece a similar com saldo, e só tro
     expect($linha['quem'])->toBe(trim($this->gerente->first_name.' '.$this->gerente->last_name));
 });
 
-it('UC-SUPRI-71 · peça pelo carro: marca, modelo, motor e ano; carro sem cadastro avisa', function () {
+it('UC-SUPRI-101 · peça pelo carro: marca, modelo, motor e ano; carro sem cadastro avisa', function () {
     Painel::ligar('peca_pelo_carro');
     $servem = [];
     foreach ([['1.0', 2015, 2020], ['', 2010, null], ['1.0', null, null]] as [$motor, $de, $ate]) {
@@ -116,7 +116,7 @@ it('UC-SUPRI-71 · peça pelo carro: marca, modelo, motor e ano; carro sem cadas
     expect($buscar('marca=Marca+Teste&modelo=Modelo+A&motor=1.0&ano=2018')['pecas'])->toHaveCount(2);
 });
 
-it('UC-SUPRI-72 · o catálogo por veículo liga por empresa, sem desligar quem usa pelo servidor', function () {
+it('UC-SUPRI-102 · o catálogo por veículo liga por empresa, sem desligar quem usa pelo servidor', function () {
     $c = app(CatalogoDePecas::class);
     config(['oficina-auto.catalogo_pecas.enabled' => false]);
     expect($c->ligado($this->biz))->toBeFalse();
@@ -129,7 +129,7 @@ it('UC-SUPRI-72 · o catálogo por veículo liga por empresa, sem desligar quem 
     expect(app(TelaDoBalcao::class)->props($this->biz))->toBeNull();
 });
 
-it('UC-SUPRI-73 · casco: a venda é 400, o cliente paga 500, e os 100 voltam uma vez só', function () {
+it('UC-SUPRI-103 · casco: a venda é 400, o cliente paga 500, e os 100 voltam uma vez só', function () {
     $p = ($this->comCasco)(400, 100);
     $venda = ($this->vender)($p, 1, 400, ['metodo' => 'cash', 'total' => 100]);
     expect($venda)->toBeGreaterThan(0, CaixaDaLoja::recusa());
@@ -153,7 +153,7 @@ it('UC-SUPRI-73 · casco: a venda é 400, o cliente paga 500, e os 100 voltam um
         ->and((float) DB::table('transactions')->where('id', $venda)->value('final_total'))->toBe(400.0);
 });
 
-it('UC-SUPRI-74 · casco em partes fecha no centavo; quebrado ou fora do prazo não devolve; quem já trouxe não paga', function () {
+it('UC-SUPRI-104 · casco em partes fecha no centavo; quebrado ou fora do prazo não devolve; quem já trouxe não paga', function () {
     $p = ($this->comCasco)(50, 33.33);
     $casco = fn (int $venda) => DB::table('cascos_cobrados')->where('transaction_id', $venda)->sole();
     // 3 × 33,33 = 99,99: devolve 1,5 (49,995, arredondado) e depois 1,5 (o resto).
@@ -178,7 +178,7 @@ it('UC-SUPRI-74 · casco em partes fecha no centavo; quebrado ou fora do prazo n
     $this->travelBack();
 });
 
-it('UC-SUPRI-75 · a tela e o servidor precisam mostrar o mesmo casco; cancelar a venda devolve uma vez', function () {
+it('UC-SUPRI-105 · a tela e o servidor precisam mostrar o mesmo casco; cancelar a venda devolve uma vez', function () {
     $p = ($this->comCasco)(400, 100);
     // Alguém mudou o casco, ou a forma não existe: a venda inteira não grava.
     foreach ([['metodo' => 'cash', 'total' => 90], ['metodo' => 'inventado', 'total' => 100], ['metodo' => 'advance', 'total' => 100]] as $ruim) {
@@ -200,7 +200,7 @@ it('UC-SUPRI-75 · a tela e o servidor precisam mostrar o mesmo casco; cancelar 
         ->and(DB::table('casco_movimentos')->where('casco_id', $id)->where('tipo', 'desfeito')->count())->toBe(1);
 });
 
-it('UC-SUPRI-76 · venda perdida: 8 pedidos × 35 = 280; compra 6, vende 6 e recupera 210', function () {
+it('UC-SUPRI-106 · venda perdida: 8 pedidos × 35 = 280; compra 6, vende 6 e recupera 210', function () {
     Painel::ligar('venda_perdida');
     $p = CaixaDaLoja::peca($this->biz, ['Un'], 90, [$this->loja => 0.0]);
     ($this->custa)($p, 55);
@@ -244,7 +244,7 @@ it('UC-SUPRI-76 · venda perdida: 8 pedidos × 35 = 280; compra 6, vende 6 e rec
     $anotar(null, ['peca' => null, 'descricao' => ' '])->assertStatus(422);
 });
 
-it('UC-SUPRI-77 · desligado nada muda, a vizinha não enxerga e quem não pode é recusado na rota', function () {
+it('UC-SUPRI-107 · desligado nada muda, a vizinha não enxerga e quem não pode é recusado na rota', function () {
     $p = CaixaDaLoja::peca($this->biz, ['Un'], 90, [$this->loja => 5.0]);
     $rotas = ["similares?loja={$this->loja}&pecas[]={$p->variationId()}", "pelo-carro?loja={$this->loja}", "cascos?pecas[]={$p->variationId()}"];
     $anotar = ['loja' => $this->loja, 'peca' => $p->variationId(), 'quantidade' => 1];

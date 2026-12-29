@@ -212,47 +212,57 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Teste:** `tests/Feature/Estoque/ControlesDeCompraTest.php`
 - **Status: 🧪**
 
+## UC-SUPRI-70 · O plano, a previsão e a cessão entre filiais separam a mercadoria bloqueada da que só espera `[V0]` `[must]`
+- **Aceite:** Dado saldo 10, mínimo 8 e 4 num endereço bloqueado · Quando a empresa liga os endereços · Então o plano conta 6 livres e pede 2, o saldo mostrado continua 10 e o motivo diz quanto não pode sair. Se as 4 só esperam (inspeção, conferência ou volta do terceiro), continuam nossas: o plano conta 10 e não pede nada, mas a filial cede só sobre 6. A filial com 100, que guarda 70, cede 10 em vez de 30 se 20 não podem sair. A reserva desconta além das bloqueadas (10 − 4 − 3 = 3), a peça em inspeção e sem conferência conta uma vez, e o desconto para no saldo. O bloqueio de uma empresa não muda a outra. Com as regras desligadas, tudo é como antes.
+- **Teste:** `tests/Feature/Estoque/ControlesDePlanejamentoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-71 · A perda sai primeiro do que está bloqueado `[V0]` `[must]`
+- **Aceite:** Dado saldo 10, 4 em endereço bloqueado, mínimo 8 e a regra de endereços ligada · Quando lanço um ajuste das 4 (ou descarto o lote vencido) · Então o endereço bloqueado fica em 0, o saldo em 6, e o plano segue pedindo 2, não 6; a mensagem diz quanto saiu do bloqueado. Perder 1 deixa 3 bloqueadas; perder 6 leva as 4 e mais 2 das livres. Excluir o ajuste devolve ao mesmo endereço, uma vez só. O endereço de outra empresa não muda e, com a regra desligada, nada muda.
+- **Teste:** `tests/Feature/Estoque/ControlesDeDepositoTest.php`
+- **Status: 🧪**
+
 ## UC-SUPRI-50 · A tela desenha o que o servidor manda e devolve número puro `[must]`
 - **Aceite:** Dado um campo de quantidade, um produto e uma lista fixa · Quando gravo · Então o servidor recebe 21.375 e o número do produto, a pergunta fixa não pode ser editada e a recusa aparece na janela; no celular a linha vira um bloco.
 - **Teste:** `tests/js/suprimentos-painel.test.tsx`
 - **Status: 🧪**
 
-## UC-SUPRI-70 · Falta a peça: a venda oferece a similar com saldo e não troca sozinha `[V0]` `[must]`
+## UC-SUPRI-100 · Falta a peça: a venda oferece a similar com saldo e não troca sozinha `[V0]` `[must]`
 - **Aceite:** Dado A sem saldo e B similar com 6 · Quando a venda pede A · Então mostra B com saldo e preço, e nada muda até a pessoa escolher · E vender 2 de B a 90 deixa 4 e rende 70 (180 − 110) · E o par não se repete, não se estende a uma terceira peça e guarda quem cadastrou.
 - **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php` · `tests/js/balcao-de-pecas.test.tsx`
 - **Status: 🧪**
 
-## UC-SUPRI-71 · Peça pelo carro: marca, modelo, motor e ano `[V0]` `[must]`
+## UC-SUPRI-101 · Peça pelo carro: marca, modelo, motor e ano `[V0]` `[must]`
 - **Aceite:** Dado 40 pastilhas e 3 que servem · Quando procuro pelo carro · Então vêm as 3 · E carro sem peça cadastrada mostra um aviso, e carro cadastrado sem peça para aquele ano e motor mostra outro.
 - **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php` · `tests/js/balcao-de-pecas.test.tsx`
 - **Status: 🧪**
 
-## UC-SUPRI-72 · O catálogo por veículo liga por empresa, sem desligar quem já usa `[V0]` `[must]`
+## UC-SUPRI-102 · O catálogo por veículo liga por empresa, sem desligar quem já usa `[V0]` `[must]`
 - **Aceite:** Dado a chave do servidor desligada · Quando ligo a regra de uma empresa · Então só ela passa a ter · E com a chave do servidor ligada a OS segue como antes e a venda não ganha botão.
 - **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php`
 - **Status: 🧪**
 
-## UC-SUPRI-73 · Casco: a venda é 400, o cliente paga 500 e os 100 voltam uma vez só `[V0]` `[must]`
+## UC-SUPRI-103 · Casco: a venda é 400, o cliente paga 500 e os 100 voltam uma vez só `[V0]` `[must]`
 - **Aceite:** Dado casco de 100 numa peça de 400 · Quando vendo · Então o total da venda é 400 e entram 100 avulsos, fora do faturamento · E devolver duas vezes devolve uma, e pagamentos e extrato fecham em zero.
 - **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php` · `tests/js/balcao-de-pecas.test.tsx`
 - **Status: 🧪**
 
-## UC-SUPRI-74 · Casco em partes fecha no centavo; quebrado ou fora do prazo não devolve `[V0]` `[must]`
+## UC-SUPRI-104 · Casco em partes fecha no centavo; quebrado ou fora do prazo não devolve `[V0]` `[must]`
 - **Aceite:** Dado 3 cascos de 33,33 · Quando voltam em duas vezes · Então saem 99,99 · E o casco recusado ou vencido não tira dinheiro · E quem já trouxe a velha na hora não paga.
 - **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php`
 - **Status: 🧪**
 
-## UC-SUPRI-75 · A tela e o servidor mostram o mesmo casco, e cancelar a venda devolve uma vez `[V0]` `[must]`
+## UC-SUPRI-105 · A tela e o servidor mostram o mesmo casco, e cancelar a venda devolve uma vez `[V0]` `[must]`
 - **Aceite:** Dado um casco que mudou no cadastro · Quando gravo com o valor antigo · Então a venda não grava e diz os dois valores · E orçamento não cobra · E cancelar devolve só o que ainda estava com a loja, uma vez.
 - **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php`
 - **Status: 🧪**
 
-## UC-SUPRI-76 · Venda perdida: 8 pedidos × 35 = 280; compra 6, vende 6 e recupera 210 `[V0]` `[must]`
+## UC-SUPRI-106 · Venda perdida: 8 pedidos × 35 = 280; compra 6, vende 6 e recupera 210 `[V0]` `[must]`
 - **Aceite:** Dado 8 clientes que pediram e não havia · Então o painel mostra 280 de margem perdida e a sugestão de compra pede a peça mesmo sem mínimo no cadastro · E o mesmo cliente perguntando três vezes conta uma · E depois de pedida, não sugere de novo.
 - **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php` · `tests/js/balcao-de-pecas.test.tsx`
 - **Status: 🧪**
 
-## UC-SUPRI-77 · Balcão desligado não muda nada, e a rota recusa quem não pode `[V0]` `[must]`
+## UC-SUPRI-107 · Balcão desligado não muda nada, e a rota recusa quem não pode `[V0]` `[must]`
 - **Aceite:** Dado as regras desligadas · Então os endereços não existem, a venda não recebe nada e o casco cadastrado não é cobrado · E ligadas, a vizinha não alcança loja, peça nem casco, quem não vende é recusado e o balconista não devolve dinheiro.
 - **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php`
 - **Status: 🧪**
