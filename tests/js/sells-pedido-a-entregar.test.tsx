@@ -5,7 +5,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { expect, it } from 'vitest';
 
-import { camposDaLinhaDoPedido, camposDoPedido, descontoDestaParte, descontoInicial, impostoDoPedido, useDescontoDoPedido, type PedidoDaVenda } from '@/Pages/Sells/_components/pedidoAEntregar';
+import { camposDaLinhaDoPedido, camposDoPedido, descontoDestaParte, descontoDoPedidoAoAbrir, impostoDoPedido, useDescontoDoPedido, type PedidoDaVenda } from '@/Pages/Sells/_components/pedidoAEntregar';
 import { itensIniciais } from '@/Pages/Sells/_components/vendaPreenchida';
 import { marcarPrecoDaTabela, precoVeioDaTabela } from '@/Pages/Sells/_components/tabelaPorLoja';
 
@@ -25,9 +25,9 @@ it('UC-SUPRI-261 · sem mexer no preço, vão as partes do pedido; preço digita
 });
 
 it('UC-SUPRI-261 · o desconto em reais é repartido e fecha no centavo; o imposto sai do que vai agora', () => {
-  expect(descontoInicial(pedido, [linha(60)])).toEqual({ discount_type: 'fixed', discount_amount: 60 });
-  expect(descontoInicial(null, [])).toEqual({ discount_type: 'percentage', discount_amount: 0 });
-  expect(descontoInicial({ ...pedido, desconto_tipo: 'percentage', desconto: 5 }, [linha(60)])).toEqual({ discount_type: 'percentage', discount_amount: 5 });
+  expect(descontoDoPedidoAoAbrir(pedido, [linha(60)])).toEqual({ discount_type: 'fixed', discount_amount: 60 });
+  expect(descontoDoPedidoAoAbrir(null, [])).toEqual({ discount_type: 'percentage', discount_amount: 0 });
+  expect(descontoDoPedidoAoAbrir({ ...pedido, desconto_tipo: 'percentage', desconto: 5 }, [linha(60)])).toEqual({ discount_type: 'percentage', discount_amount: 5 });
   // 10,00 em três entregas iguais de 1 peça: a última leva o que sobrou.
   let [resta, soma] = [10, 0];
   for (const falta of [3, 2, 1]) {
