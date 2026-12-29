@@ -502,6 +502,7 @@ module: Jana
 - [MemoriaContrato.php](../../../Modules/Jana/Contracts/MemoriaContrato.php)
 - [MemoriaPersistida.php](../../../Modules/Jana/Contracts/MemoriaPersistida.php)
 - [Reconciler.php](../../../Modules/Jana/Contracts/Reconciler.php)
+- [CatalogoDeConsultas.php](../../../Modules/Jana/Drivers/Sql/CatalogoDeConsultas.php)
 - [SqlDriver.php](../../../Modules/Jana/Drivers/Sql/SqlDriver.php)
 - [IaNaoRespondeu.php](../../../Modules/Jana/Exceptions/IaNaoRespondeu.php)
 - [routes.php](../../../Modules/Jana/Http/routes.php)

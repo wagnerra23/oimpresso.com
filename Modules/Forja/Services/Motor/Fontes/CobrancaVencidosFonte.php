@@ -189,13 +189,13 @@ final class CobrancaVencidosFonte implements FonteDeTarefas
             return null;
         }
         $abertoHoje = $this->titulos->abertoHoje($businessId, $ids);
-        $recuperado = $this->titulos->recebidoDesde($businessId, $titulos, CarbonImmutable::parse((string) $tarefa->ciclo_data))
-            ?? max(0.0, round($original - $abertoHoje, 2));
+        $baixas = $this->titulos->baixasDesde($businessId, $titulos, CarbonImmutable::parse((string) $tarefa->ciclo_data));
+        $recuperado = $baixas !== null ? round(array_sum($baixas), 2) : max(0.0, round($original - $abertoHoje, 2));
 
         return [
             'sucesso'       => $recuperado >= (float) config('projectmgmt.motor.sucesso_min_percent', 0.5) * $original,
             'rs_recuperado' => $recuperado,
-            'dados'         => ['aberto_na_proposta' => $original, 'aberto_hoje' => $abertoHoje],
+            'dados'         => ['aberto_na_proposta' => $original, 'aberto_hoje' => $abertoHoje, 'baixas' => $baixas ?? []],
         ];
     }
 }

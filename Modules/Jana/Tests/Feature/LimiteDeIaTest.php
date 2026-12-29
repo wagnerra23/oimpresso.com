@@ -228,3 +228,69 @@ it('UC-IALIM-09 · o agente que não diz a empresa conta o gasto para quem o uso
     (new LiaAgente(null))->prompt('oi');
     expect($gasto(LIA_EMPRESA))->toBe(1)->and(LimiteDeIaDaJana::empresaEmUso())->toBeNull();
 });
+
+it('UC-IALIM-12 · [T0] duas chamadas na última unidade: uma passa, e a vaga volta se a IA falhar', function () {
+    $usar = fn (callable $ia, int $biz = LIA_EMPRESA) => liaLimite()->usar($biz, 'grafica.preco', $ia);
+    foreach ([1, 2] as $_) {
+        $usar(fn () => 'ok');
+    }
+
+    // A segunda chega enquanto a primeira ainda espera a IA. Em outro processo não há vaga própria: zera o que é deste.
+    $doOutroProcesso = function () use ($usar) {
+        $minhas = new ReflectionProperty(LimiteDeIaDaJana::class, 'minhasReservas');
+        $antes = $minhas->getValue();
+        $minhas->setValue(null, []);
+        try {
+            return $usar(fn () => 'não devia');
+        } finally {
+            $minhas->setValue(null, $antes);
+        }
+    };
+    $segunda = null;
+    $vizinha = null;
+    expect($usar(function () use ($doOutroProcesso, $usar, &$segunda, &$vizinha) {
+        try {
+            $doOutroProcesso();
+        } catch (LimiteDeIaAtingido $e) {
+            $segunda = $e;
+        }
+        $vizinha = $usar(fn () => 'segue', LIA_VIZINHA);
+
+        return 'passou';
+    }))->toBe('passou')
+        ->and($segunda)->toBeInstanceOf(LimiteDeIaAtingido::class)
+        ->and($vizinha)->toBe('segue')
+        ->and(liaLimite()->estado(LIA_EMPRESA)['respostas'])->toBe(3)
+        ->and(DB::table('ai_usage_log')->where('status', 'reserva')->count())->toBe(0);
+});
+
+it('UC-IALIM-12 · na última unidade, a IA chamada por dentro do uso não é barrada pela própria vaga', function () {
+    LiaAgente::fake(['sim']);
+    foreach ([1, 2] as $_) {
+        liaLimite()->usar(LIA_EMPRESA, 'grafica.preco', fn () => 'ok');
+    }
+    expect((string) liaLimite()->usar(LIA_EMPRESA, 'grafica.preco', fn () => (new LiaAgente(LIA_EMPRESA))->prompt('oi')))->toBe('sim');
+});
+
+it('UC-IALIM-12 · a conversa guarda a vaga enquanto responde, conta uma resposta só, e vaga esquecida expira', function () {
+    $c = liaConversa(LIA_EMPRESA);
+    liaResposta($c);
+    $vagas = null;
+    $ia = Mockery::mock(AiAdapter::class);
+    $ia->shouldReceive('responderChat')->once()->andReturnUsing(function () use (&$vagas) {
+        $vagas = DB::table('ai_usage_log')->where('business_id', LIA_EMPRESA)->where('status', 'reserva')->count();
+
+        return 'resposta';
+    });
+    $ia->shouldReceive('ultimoUsoTokens')->andReturn(null);
+    app()->instance(AiAdapter::class, $ia);
+
+    app(ChatTurnoService::class)->responder($c, 'Quanto vendi?');
+    expect($vagas)->toBe(1)->and(liaLimite()->estado(LIA_EMPRESA)['respostas'])->toBe(2);
+
+    // Processo derrubado no meio: a vaga dele vale 10 minutos.
+    app(App\Support\Plataforma\RegistroDeUsoDeIa::class)->reservar(LIA_EMPRESA, 'grafica.preco', 'uso', null);
+    expect(liaLimite()->estado(LIA_EMPRESA)['parada'])->toBeTrue();
+    Carbon::setTestNow(now()->addMinutes(11));
+    expect(liaLimite()->estado(LIA_EMPRESA)['parada'])->toBeFalse();
+});

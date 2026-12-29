@@ -83,6 +83,20 @@ final class TitulosVencidosColetor
      */
     public function recebidoDesde(int $businessId, array $titulos, CarbonImmutable $desde): ?float
     {
+        $baixas = $this->baixasDesde($businessId, $titulos, $desde);
+
+        return $baixas === null ? null : round(array_sum($baixas), 2);
+    }
+
+    /**
+     * A mesma conta, por baixa: id da baixa => quanto dela conta. Guardada com o resultado para o relatório não somar o
+     * mesmo pagamento em duas ações ({@see \Modules\Forja\Services\Motor\CasosComparaveis::semBaixaRepetida()}).
+     *
+     * @param  array<int|string, float|int|string>  $titulos  id => valor em aberto na proposta
+     * @return array<int, float>|null
+     */
+    public function baixasDesde(int $businessId, array $titulos, CarbonImmutable $desde): ?array
+    {
         if ($businessId <= 0 || ! Schema::hasTable('fin_titulo_baixas')) {
             return null;
         }
@@ -99,16 +113,31 @@ final class TitulosVencidosColetor
         if (Schema::hasColumn('fin_titulo_baixas', 'meio_pagamento')) {
             TituloBaixa::semPerda($q, 'b.meio_pagamento');
         }
-        $pago = [];
-        foreach ($q->get(['b.titulo_id', 'b.valor_baixa']) as $b) {
-            $pago[(int) $b->titulo_id] = ($pago[(int) $b->titulo_id] ?? 0.0) + (float) $b->valor_baixa;
-        }
-        $recebido = 0.0;
-        foreach ($titulos as $id => $valor) {
-            $recebido += min((float) $valor, $pago[(int) $id] ?? 0.0);
+
+        return self::ateOAberto($q->orderBy('b.id')->get(['b.id', 'b.titulo_id', 'b.valor_baixa']), $titulos);
+    }
+
+    /**
+     * Cada baixa vale até completar o que o título tinha em aberto na proposta.
+     *
+     * @param  iterable<object>  $baixas  com id, titulo_id e valor_baixa
+     * @param  array<int|string, float|int|string>  $titulos
+     * @return array<int, float>
+     */
+    public static function ateOAberto(iterable $baixas, array $titulos): array
+    {
+        $falta = array_map('floatval', $titulos);
+        $conta = [];
+        foreach ($baixas as $b) {
+            $t = (int) $b->titulo_id;
+            $vale = round(min($falta[$t] ?? 0.0, (float) $b->valor_baixa), 2);
+            if ($vale > 0) {
+                $falta[$t] -= $vale;
+                $conta[(int) $b->id] = $vale;
+            }
         }
 
-        return round($recebido, 2);
+        return $conta;
     }
 
     /**

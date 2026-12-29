@@ -38,7 +38,7 @@ final class CasosComparaveis
             ->whereDate('medido_em', '>=', $de->subDays(self::DIAS_ATRAS)->toDateString())
             ->whereDate('medido_em', '<=', $ate->toDateString())
             ->orderBy('id')
-            ->get(['id', 'tarefa_id', 'sucesso', 'rs_recuperado', 'medido_em']);
+            ->get(['id', 'tarefa_id', 'sucesso', 'rs_recuperado', 'medido_em', 'dados']);
 
         $casos = [];
         foreach ($resultados->chunk(500) as $lote) {
@@ -58,13 +58,14 @@ final class CasosComparaveis
                     'ciclo' => $t->ciclo_data->toDateString(), 'intervalo' => $intervalo,
                     'grupo' => (string) $t->grupo, 'sucesso' => (bool) $r->sucesso,
                     'rs' => (float) $r->rs_recuperado, 'medido_em' => $r->medido_em->toDateString(),
+                    'baixas' => (array) ($r->dados['baixas'] ?? []),
                 ];
             }
         }
 
         $inicio = $de->toDateString();
 
-        return array_values(array_filter(self::umaPorCaso($casos), static fn (array $c): bool => $c['medido_em'] >= $inicio));
+        return array_values(array_filter(self::semBaixaRepetida(self::umaPorCaso($casos)), static fn (array $c): bool => $c['medido_em'] >= $inicio));
     }
 
     /**
@@ -91,6 +92,36 @@ final class CasosComparaveis
         }
 
         return $ficam;
+    }
+
+    /**
+     * O mesmo pagamento conta uma vez só, no primeiro caso medido: o cliente lembrado antes do vencimento e cobrado
+     * depois pagou uma vez, não duas. O que as ações somam nunca passa do que entrou no caixa.
+     *
+     * Só nos casos do motor. Tirar do controle faria o controle parecer pior e o ganho parecer maior.
+     * Resultado medido antes de guardar as baixas fica como estava.
+     *
+     * @template T of array{grupo: string, rs: float, medido_em: string, ciclo: string, baixas?: array<int|string, float|int>}
+     *
+     * @param  list<T>  $casos
+     * @return list<T>
+     */
+    public static function semBaixaRepetida(array $casos): array
+    {
+        usort($casos, static fn (array $a, array $b): int => [$a['medido_em'], $a['ciclo']] <=> [$b['medido_em'], $b['ciclo']]);
+        $contado = [];
+        foreach ($casos as $i => $c) {
+            if ($c['grupo'] === Tarefa::GRUPO_CONTROLE) {
+                continue;
+            }
+            foreach ($c['baixas'] ?? [] as $id => $valor) {
+                $repetido = min((float) $valor, $contado[$id] ?? 0.0);
+                $casos[$i]['rs'] = round(max(0.0, $casos[$i]['rs'] - $repetido), 2);
+                $contado[$id] = max((float) $valor, $contado[$id] ?? 0.0);
+            }
+        }
+
+        return $casos;
     }
 
     /**

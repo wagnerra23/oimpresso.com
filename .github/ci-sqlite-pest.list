@@ -1055,6 +1055,7 @@ Modules/Jana/Tests/Feature/FotoDeNotaTest.php
 # Caixa da semana e gráfico na resposta (UC-JUNICA-20 e 63): a série do gráfico é a da ficha do caixa, [T0] empresa e permissão; o evento grafico do stream.
 Modules/Jana/Tests/Feature/CaixaNaConversaTest.php
 Modules/Jana/Tests/Feature/Chat/GraficoNoStreamTest.php
+Modules/Jana/Tests/Unit/ConsultaDaMetaFiltraEmpresaTest.php
 Modules/Jana/Tests/Unit/GraficosDaRespostaTest.php
 tests/Feature/Services/GrowthBookAuditRuleSnapshotTest.php
 tests/Feature/Console/FlagAuditCompactarTest.php

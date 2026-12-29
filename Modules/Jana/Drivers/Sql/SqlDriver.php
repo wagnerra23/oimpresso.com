@@ -13,6 +13,7 @@ use Modules\Jana\Entities\Meta;
  * Regras de segurança (adr/tech/0001):
  * - Query deve começar com SELECT ou WITH (case-insensitive, ignora whitespace + comentários).
  * - Binds :business_id, :data_ini, :data_fim injetados via PDO — nunca interpolação.
+ * - Meta de empresa: cada SELECT filtra por `business_id = :business_id` ({@see filtraPelaEmpresa()}).
  * - business_id NULL (meta da plataforma) → bind com NULL.
  * - Timeout configurável via config('copiloto.apuracao.sql_timeout_seconds').
  */
@@ -104,12 +105,41 @@ class SqlDriver implements CalculaMeta
             }
         }
 
-        // Se a meta tem business_id definido, a query DEVE referenciar :business_id
-        if ($meta->business_id !== null && ! str_contains($query, ':business_id')) {
+        if ($meta->business_id !== null && ! self::filtraPelaEmpresa($query)) {
             throw new \InvalidArgumentException(
-                "Query de meta com business_id deve referenciar o bind :business_id para garantir isolamento."
+                'Query de meta com business_id deve filtrar cada SELECT por business_id = :business_id para garantir isolamento.'
             );
         }
+    }
+
+    /**
+     * O bind presente não basta: `SELECT SUM(x), :business_id` leria todas as empresas. Cada SELECT precisa do filtro
+     * `business_id = :business_id` como condição obrigatória, então nada que o torne opcional passa (OR, UNION, NOT, parênteses).
+     * Recusar uma consulta certa é falha visível; aceitar uma errada mostraria o dado de outra empresa.
+     */
+    public static function filtraPelaEmpresa(string $query): bool
+    {
+        // Texto entre aspas e comentário não são condição: `'business_id = :business_id'` não filtra nada.
+        $sql = (string) preg_replace(["/'(?:[^'\\\\]|\\\\.|'')*'/s", '/"(?:[^"\\\\]|\\\\.|"")*"/s', '/\/\*.*?\*\//s', '/(--|#)[^\n]*/'], ["''", "''", ' ', ' '], $query);
+        if (str_contains($sql, ';') || preg_match('/\b(OR|XOR|UNION|INTERSECT|EXCEPT|INFORMATION_SCHEMA)\b|\|\||\bNOT\s*\(/i', $sql) === 1) {
+            return false;
+        }
+        // De cada WHERE, só as condições soltas dele: o que está entre parênteses pode virar outra coisa (`(… ) = 0`).
+        $filtrados = 0;
+        foreach (array_slice(preg_split('/\bWHERE\b/i', $sql) ?: [], 1) as $trecho) {
+            do {
+                $trecho = (string) preg_replace('/\([^()]*\)/', ' 0 ', $trecho, -1, $trocas);
+            } while ($trocas > 0);
+            $condicoes = preg_split('/\)|\b(?:SELECT|GROUP|ORDER|HAVING|LIMIT)\b/i', $trecho)[0];
+            foreach (preg_split('/\bAND\b/i', $condicoes) ?: [] as $condicao) {
+                if (preg_match('/^\s*(?:`?\w+`?\.)?`?business_id`?\s*=\s*:business_id\s*$/i', $condicao) === 1) {
+                    $filtrados++;
+                    break;
+                }
+            }
+        }
+
+        return $filtrados > 0 && $filtrados >= preg_match_all('/\bSELECT\b/i', $sql);
     }
 
     /**

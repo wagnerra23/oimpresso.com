@@ -102,6 +102,10 @@ Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
 Saldo 10, 4 bloqueadas, 5 reservadas, 3 a caminho e mínimo 8: a proposta e o rascunho pedem 4, e o texto mostra cada parcela. Item que o pedido em aberto já cobre não entra. A medição só conta o que chegou: pedido em aberto não dá o item como reposto. Reserva de outra empresa não entra.
 Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
 
+## UC-MOTOR-544 · O mesmo pagamento em duas ações conta uma vez
+Cliente lembrado antes do vencimento e cobrado depois pagou uma vez: o valor fica no primeiro caso medido, e o que as ações somam não passa do que entrou no caixa. O grupo de controle não muda. Resultado medido antes de guardar as baixas fica como estava.
+Status: 🧪 (`MotorRelatorioTest.php`)
+
 ## UC-MOTOR-24 · Estoque de outra empresa não entra
 Saldo de produto de outra empresa, ou saldo num local de outra empresa, não aparece na proposta de reposição.
 Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)

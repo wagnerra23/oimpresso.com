@@ -3,6 +3,7 @@
 namespace Modules\Jana\Console\Commands;
 
 use Illuminate\Console\Command;
+use Modules\Jana\Drivers\Sql\CatalogoDeConsultas;
 use Modules\Jana\Entities\Meta;
 use Modules\Jana\Entities\MetaFonte;
 
@@ -49,18 +50,7 @@ class ConfigurarFontesMetaCommand extends Command
     protected $description = 'Configura a MetaFonte (query de apuração) das metas padrão de vendas de um business';
 
     /**
-     * Recorte canônico, idêntico ao do `SellsCockpitAggregator`. O `:business_id` é
-     * obrigatório: o `SqlDriver::validarQuery` recusa query de meta com business que
-     * não o referencie — é a garantia de isolamento Tier 0 dentro da própria query.
-     */
-    private const FILTRO = "business_id = :business_id
-              AND type = 'sell'
-              AND status = 'final'
-              AND transaction_date >= :data_ini
-              AND transaction_date < DATE_ADD(:data_fim, INTERVAL 1 DAY)";
-
-    /**
-     * Mapa slug-de-nome → expressão agregadora. A chave casa pelo NOME da meta em
+     * Mapa slug-de-nome → nome da consulta em {@see CatalogoDeConsultas}. A chave casa pelo NOME da meta em
      * minúsculas sem acento, porque o `slug` das metas de produção não segue padrão
      * previsível (foram criadas pela UI).
      */
@@ -69,19 +59,19 @@ class ConfigurarFontesMetaCommand extends Command
         return [
             'faturamento mensal' => [
                 'rotulo' => 'SUM(final_total)',
-                'select' => 'COALESCE(SUM(final_total), 0)',
+                'consulta' => 'faturamento',
             ],
             'ticket medio' => [
                 'rotulo' => 'SUM(final_total) / COUNT(*)',
-                'select' => 'COALESCE(SUM(final_total) / NULLIF(COUNT(*), 0), 0)',
+                'consulta' => 'ticket_medio',
             ],
             'vendas no mes' => [
                 'rotulo' => 'COUNT(*)',
-                'select' => 'COUNT(*)',
+                'consulta' => 'vendas',
             ],
             'clientes atendidos' => [
                 'rotulo' => 'COUNT(DISTINCT contact_id)',
-                'select' => 'COUNT(DISTINCT contact_id)',
+                'consulta' => 'clientes_atendidos',
             ],
         ];
     }
@@ -143,9 +133,7 @@ class ConfigurarFontesMetaCommand extends Command
             }
 
             $def   = $defs[$chave];
-            $query = "SELECT {$def['select']} AS valor\n"
-                . "        FROM transactions\n"
-                . '        WHERE ' . self::FILTRO;
+            $query = CatalogoDeConsultas::sql($def['consulta']);
 
             $linhas[] = [
                 "#{$meta->id} {$meta->nome}",

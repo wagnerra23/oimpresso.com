@@ -1268,3 +1268,26 @@ gravadas antes da anotação seguem lidas como no UC-IALIM-10.
 
 **Regressão que defende:** o texto de uma resposta decidir se ela conta.
 
+## UC-IALIM-12 — [T0] Duas chamadas na última unidade: uma passa
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-12 …`)
+
+**Aceite:** Dado que falta uma resposta para o limite do mês · Quando duas chamadas chegam juntas · Então a primeira guarda a vaga
+antes de chamar a IA e a segunda recebe o aviso do limite · E se a IA falhar a vaga volta · E a vaga de um processo derrubado
+expira em 10 minutos · E a empresa vizinha não é afetada. Vale para as funções novas, a conversa na tela e o aplicativo.
+
+**Regressão que defende:** o uso era contado só depois da resposta, e duas abas passavam juntas do limite.
+
+## UC-JMETA-01 — [T0] A consulta de uma meta filtra pela empresa
+Status: 🧪 (`ConsultaDaMetaFiltraEmpresaTest`, `SugestaoDonoTest`, `UC-JMETA-01 …`)
+
+**Aceite:** A sugestão da conversa escolhe uma consulta do catálogo pelo nome; SQL que venha nela é ignorado · E consulta gravada
+em que algum SELECT não filtra por `business_id = :business_id` é recusada na apuração, mesmo citando o bind.
+
+**Regressão que defende:** bastava o texto `:business_id` aparecer, em qualquer lugar, para a consulta ser aceita.
+
+## UC-JMETA-02 — Escolher ou rejeitar uma sugestão vale uma vez
+Status: 🧪 (`SugestaoDonoTest`, `UC-JMETA-02 …`)
+
+**Aceite:** Dois cliques em escolher abrem a mesma meta e criam uma só · E sugestão rejeitada não vira meta depois, nem a
+escolhida pode ser rejeitada · E meta, período e fonte são gravados juntos ou nenhum é.
+
