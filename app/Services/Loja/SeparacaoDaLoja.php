@@ -6,6 +6,7 @@ namespace App\Services\Loja;
 
 use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
 use App\Domain\Fsm\Models\StockReservation;
+use App\Services\Estoque\PecaReservada;
 use App\Transaction;
 use App\VariationLocationDetails;
 use Illuminate\Support\Carbon;
@@ -341,37 +342,55 @@ final class SeparacaoDaLoja
     /**
      * O caixa não vende a peça guardada para uma cliente, nem na empresa que vende sem estoque (UC-VLOJ-532). Trava e lê o
      * saldo das peças que têm reserva nesta loja, antes de a venda baixar. Chaves desligadas, ou nada guardado: vazio.
+     * A mesma trava atende "Vender peça reservada" desligado (US-SELL-088). A reserva da própria venda, ou da OS que ela
+     * fatura (`$os`), não conta.
      *
      * @param  list<int>  $variacoes
-     * @return array<int, array{loja: int, antes: float, guardado: float}> por variação
+     * @return array<int, array{loja: int, antes: float, guardado: float, naFila: bool}> por variação
      */
-    public function guardadas(int $biz, int $loja, array $variacoes, int $venda): array
+    public function guardadas(int $biz, int $loja, array $variacoes, int $venda, int $os = 0): array
     {
-        if ($variacoes === [] || (! $this->ligada($biz) && ! $this->regras->ligada($biz, self::CHAVE_SITE))) {
+        if ($variacoes === [] || ! $this->seguraReservada($biz)) {
             return [];
         }
         $antes = $this->saldosTravados($loja, $variacoes);
         // Leitura com trava: enxerga a reserva que outro caixa confirmou depois que esta venda começou.
-        $guardado = DB::table('stock_reservations')->where('business_id', $biz)->where('location_id', $loja)->whereIn('variation_id', $variacoes)->where('status', StockReservation::STATUS_ACTIVE)
-            ->where('transaction_id', '<>', $venda)->sharedLock()->get(['variation_id', 'qty_reserved']);
+        $guardado = app(PecaReservada::class)->deOutros($biz, $loja, $variacoes, $venda, $os)->sharedLock()->get(['variation_id', 'qty_reserved']);
+        $naFila = $this->guardaParaCliente($biz);
         $saida = [];
         foreach ($guardado as $r) {
             $v = (int) $r->variation_id;
-            $saida[$v] ??= ['loja' => $loja, 'antes' => $antes[$v] ?? 0.0, 'guardado' => 0.0];
+            $saida[$v] ??= ['loja' => $loja, 'antes' => $antes[$v] ?? 0.0, 'guardado' => 0.0, 'naFila' => $naFila];
             $saida[$v]['guardado'] = round($saida[$v]['guardado'] + (float) $r->qty_reserved, 4);
         }
 
         return $saida;
     }
 
-    /** Depois da baixa: o que sobrou na loja tem de cobrir o que está guardado. @param array<int, array{loja: int, antes: float, guardado: float}> $guardadas */
+    /** A venda que passa do disponível é recusada: pelas chaves da loja ou pela escolha da empresa na tela de configuração. */
+    public function seguraReservada(int $biz): bool
+    {
+        return $this->guardaParaCliente($biz) || app(PecaReservada::class)->bloqueia($biz);
+    }
+
+    private function guardaParaCliente(int $biz): bool
+    {
+        return $this->ligada($biz) || $this->regras->ligada($biz, self::CHAVE_SITE);
+    }
+
+    /** Depois da baixa: o que sobrou na loja tem de cobrir o que está guardado. @param array<int, array{loja: int, antes: float, guardado: float, naFila: bool}> $guardadas */
     public function conferirGuardadas(array $guardadas): void
     {
         foreach ($guardadas as $v => $g) {
             $agora = $this->saldosTravados($g['loja'], [$v])[$v] ?? 0.0;
             if ($agora < $g['antes'] && $agora + 0.00001 < $g['guardado']) {
                 $peca = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('v.id', $v)->first(['p.name', 'p.type', 'v.name as grade']);
-                throw new LojaException(sprintf('%s: a loja tem %s e %s guardada para cliente (livre: %s). Veja em Separação.', trim(($peca->name ?? 'Peça').' '.(($peca->type ?? '') === 'variable' ? $peca->grade : '')),
+                $nome = trim(($peca->name ?? 'Peça').' '.(($peca->type ?? '') === 'variable' ? $peca->grade : ''));
+                if (! $g['naFila']) {
+                    throw new LojaException(sprintf('%s: com esta venda sobrariam %s no estoque desta filial, e a quantidade reservada para outra venda ou OS é %s. Esta empresa não vende peça reservada: diminua a quantidade ou libere a reserva.',
+                        $nome, MovimentoEntreLojas::qtd($agora), MovimentoEntreLojas::qtd($g['guardado'])));
+                }
+                throw new LojaException(sprintf('%s: a loja tem %s e %s guardada para cliente (livre: %s). Veja em Separação.', $nome,
                     MovimentoEntreLojas::qtd($g['antes']), MovimentoEntreLojas::qtd($g['guardado']), MovimentoEntreLojas::qtd(max(0.0, $g['antes'] - $g['guardado']))));
             }
         }

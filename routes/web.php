@@ -1105,6 +1105,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // da sessão. A busca segue no /products/list de sempre, que a tela viva também usa.
     Route::get('/sells/create-v3/categorias-de-produtos', [\App\Http\Controllers\SellsV3Controller::class, 'categoriasDosProdutos'])
         ->name('sells.create-v3.categorias');
+    // Peça reservada na venda (US-SELL-088): só lê, para o PDV e a V3, o disponível e o reservado das peças do carrinho.
+    Route::get('/sells/pecas-reservadas', \App\Http\Controllers\Sells\PecasReservadasController::class)
+        ->name('sells.pecas-reservadas');
     // Detalhe do destinatário da V3 (UC-V428): só lê os dados fiscais de um cliente do business
     // da sessão. A busca de clientes segue no /contacts/customers de sempre.
     Route::get('/sells/create-v3/clientes/{id}/dados', [\App\Http\Controllers\SellsV3Controller::class, 'dadosDoCliente'])

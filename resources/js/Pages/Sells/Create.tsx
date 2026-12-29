@@ -47,7 +47,9 @@ import CustomerSearchAutocomplete, {
 } from './_components/CustomerSearchAutocomplete';
 import QuickAddVehicleSheet from './_components/QuickAddVehicleSheet';
 import PaymentRow, { type Payment } from './_components/PaymentRow';
+import AvisoPecaReservada from '@/Components/shared/AvisoPecaReservada';
 import AvisoSemSaldo from './_components/AvisoSemSaldo';
+import { usePecasReservadas } from '@/Components/shared/usePecasReservadas';
 import { saldoVisto, type SaldoVisto } from './_components/saldoVisto';
 import PagarRestanteEm from './_components/PagarRestanteEm';
 import { acompanharOTotal, linhaDoQueFalta, porOQueFalta } from './_components/porOQueFalta';
@@ -488,6 +490,11 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const faixasDaGrade = props.pedidoPorGrade?.faixas ?? SEM_FAIXAS;
   useGradeNaTroca(!!props.pedidoPorGrade, faixasDaGrade, data.products, data.location_id, data.price_group_id, data.contact_id,
     (muda) => setData((d) => ({ ...d, products: muda(d.products) })));
+  // US-SELL-088 — peça com reserva de outra venda ou OS nesta loja. A OS e a reserva que esta venda está levando não contam.
+  const reservadas = usePecasReservadas(data.location_id, data.products.map((p) => p.variation_id), {
+    os: osOrigem?.job_sheet_id,
+    origem: prefill?.origem,
+  });
   const handleAddProduct = (p: ProductSearchResult) => {
     const incomingVariationId = p.variation_id ?? null;
     const existing = data.products.find(
@@ -1750,6 +1757,12 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                             <AvisoSemSaldo
                               saldo={p.saldo_visto}
                               loja={data.location_id}
+                              pedida={data.products.reduce((n, x) => (x.variation_id === p.variation_id && !x.loja_saida_id ? n + (Number(x.quantity) || 0) : n), 0)}
+                            />
+                          )}
+                          {data.status === 'final' && !p.loja_saida_id && (
+                            <AvisoPecaReservada
+                              reserva={reservadas[String(p.variation_id)]}
                               pedida={data.products.reduce((n, x) => (x.variation_id === p.variation_id && !x.loja_saida_id ? n + (Number(x.quantity) || 0) : n), 0)}
                             />
                           )}
