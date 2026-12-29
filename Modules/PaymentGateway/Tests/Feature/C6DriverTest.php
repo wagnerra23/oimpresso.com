@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\DriverNotSupportedException;
+use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\Drivers\C6Driver;
 use Tests\Support\WithSeededTenant;
@@ -101,6 +102,41 @@ it('emitirBoleto envia o contrato do Bolepix v2 e lê linha digitável, código 
             && ! isset($b['payment_method']['pix']);
     });
 });
+
+it('UC-COBJ-08 · reenvio recusado com 422 devolve o boleto que já existe no C6', function () {
+    $ref = C6Driver::referenciaDaChave('sale:c6-001');
+    Http::fake(c6Auth() + [
+        '*/v2/bank_slips'         => Http::response(['status' => 422, 'detail' => 'Collection already has a payment method of a different type'], 422),
+        "*/v2/bank_slips/{$ref}" => Http::response([
+            'external_reference_id' => $ref, 'status' => 'CREATED', 'amount' => 200, 'due_date' => '2027-01-10',
+            'payment_method'        => ['bank_slip' => ['bar_code' => '33695969000000200000000003048720009224128213', 'digitable_line' => '33690.00009 03048.720001 92241.282133 5 96900000020000', 'our_number' => '0000003048']],
+        ], 200),
+    ]);
+
+    $r = (new C6Driver())->emitirBoleto(c6Input(), $this->cred);
+
+    expect($r->gatewayExternalId)->toBe($ref)
+        ->and($r->nossoNumero)->toBe('0000003048')
+        ->and($r->linhaDigitavel)->toStartWith('33690');
+});
+
+it('UC-COBJ-08 · 422 mantém o erro se o boleto do C6 não for o mesmo', function (array $noBanco, int $http) {
+    $ref = C6Driver::referenciaDaChave('sale:c6-001');
+    Http::fake(c6Auth() + [
+        '*/v2/bank_slips'         => Http::response(['status' => 422], 422),
+        "*/v2/bank_slips/{$ref}" => Http::response($noBanco + [
+            'external_reference_id' => $ref, 'status' => 'CREATED', 'amount' => 200, 'due_date' => '2027-01-10',
+        ], $http),
+    ]);
+
+    expect(fn () => (new C6Driver())->emitirBoleto(c6Input(), $this->cred))
+        ->toThrow(GatewayUnavailableException::class, 'C6 boleto falhou (422)');
+})->with([
+    'valor diferente'      => [['amount' => 200.01], 200],
+    'vencimento diferente' => [['due_date' => '2027-01-11'], 200],
+    'cancelado no banco'   => [['status' => 'CANCELED'], 200],
+    'não existe no banco'  => [[], 404],
+]);
 
 it('a referência é determinística: a mesma emissão reenviada leva o mesmo external_reference_id', function () {
     $a = C6Driver::referenciaDaChave('sale:c6-001');

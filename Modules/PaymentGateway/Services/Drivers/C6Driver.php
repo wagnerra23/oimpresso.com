@@ -82,18 +82,22 @@ class C6Driver implements PaymentDriverContract
     public function emitirBoleto(EmitirCobrancaInput $input, object $cred): CobrancaEmitidaResult
     {
         $this->assertCredential($cred);
+        $payload = $this->buildBoletoPayload($input, $cred);
 
         $response = HttpClientFactory::send(fn () => $this->client($cred)
-            ->post('/v2/bank_slips', $this->buildBoletoPayload($input, $cred)));
+            ->post('/v2/bank_slips', $payload));
 
-        if ($response->failed()) {
+        $data = $response->successful() ? ($response->json() ?? []) : null;
+        if ($response->status() === 422) {
+            $data = $this->boletoJaEmitido($payload, $cred);
+        }
+        if ($data === null) {
             throw new GatewayUnavailableException(
                 "C6 boleto falhou ({$response->status()}): " . substr($response->body(), 0, 300),
                 $response->status(),
             );
         }
 
-        $data = $response->json() ?? [];
         $ref = (string) ($data['external_reference_id'] ?? '');
         if ($ref === '') {
             throw new InvalidPayerException('C6 retornou a cobrança sem external_reference_id');
@@ -419,6 +423,32 @@ class C6Driver implements PaymentDriverContract
         }
 
         return $payload;
+    }
+
+    /**
+     * O C6 responde 422 quando a mesma referência é reenviada (medido no sandbox em 2026-12-29).
+     * Se a primeira emissão chegou ao banco e só a resposta se perdeu, o boleto já existe lá:
+     * devolve esse boleto. Só vale se valor e vencimento forem os mesmos e ele estiver em aberto;
+     * qualquer diferença mantém o erro original.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>|null
+     */
+    private function boletoJaEmitido(array $payload, PaymentGatewayCredential $cred): ?array
+    {
+        $ref = (string) $payload['external_reference_id'];
+        $response = HttpClientFactory::send(fn () => $this->client($cred)->get("/v2/bank_slips/{$ref}"));
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $data = (array) ($response->json() ?? []);
+        $mesmo = ($data['external_reference_id'] ?? null) === $ref
+            && strtoupper((string) ($data['status'] ?? '')) === 'CREATED'
+            && (int) round(((float) ($data['amount'] ?? 0)) * 100) === (int) round(((float) $payload['amount']) * 100)
+            && ($data['due_date'] ?? null) === $payload['due_date'];
+
+        return $mesmo ? $data : null;
     }
 
     /** @return list<array<string, mixed>> */

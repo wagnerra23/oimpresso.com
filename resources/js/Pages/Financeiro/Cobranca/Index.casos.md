@@ -173,6 +173,13 @@ Pedido [W] 2026-12-16: *"Pode simular testes reais? Criar casos e os testes mais
 - **Medido no sandbox do C6 em 2026-12-29:** `application/pdf` deu 406; `application/pdf, application/json` deu 200 com o PDF.
 - **Status: ⬜** contrato nasce neste PR; veredito pendente da lane.
 
+## UC-COBJ-08 · A emissão repetida no C6 não vira falha nem segundo boleto `[must]`
+- **Persona:** quem emite o boleto e perde a conexão antes da resposta do banco.
+- **Aceite:** Dado um boleto que o C6 já registrou, mas cuja resposta se perdeu · Quando a mesma emissão é reenviada e o C6 responde 422 · Então o sistema consulta a referência e usa o boleto que já existe. Se valor ou vencimento forem outros, ou se ele estiver cancelado, pago ou ausente no banco, o erro continua.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/C6DriverTest.php` · `UC-COBJ-08`.
+- **Medido no sandbox do C6 em 2026-12-29:** o reenvio com a mesma referência deu 422; o roteiro do banco dizia 201.
+- **Status: ⬜** contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-COB-20 · Depois das 21h, a cobrança nova vence 7 dias depois de hoje `[V0]` `[must]`
 - **Persona:** quem emite boleto ou Pix à noite e aceita o vencimento sugerido.
 - **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando emito uma cobrança sem mexer no vencimento · Então o servidor recebe 27/12, e não 28/12.
@@ -219,6 +226,7 @@ Pedido [W] 2026-12-24: a troca de arquivos fluida para quem usa ("Construir a te
 - 2026-12-24 · [W+C] `UC-COB-23` (US-FIN-103): pagamento devolvido pelo banco vira pendência, com três saídas.
 - 2026-12-24 · [W+C] `UC-COBENV-11`: Inter por arquivo ([W]: a API do Inter está fechada por 6 meses). A gaveta Remessa/Retorno passa a dizer que nele um arquivo só leva o lote.
 - 2026-12-22 · [W+C] `UC-COB-21`: detalhe e "Nova cobrança" no `Sheet` do DS; data da linha do tempo junto do evento; aviso no boleto sem dados.
+- 2026-12-29 · [CC] `UC-COBJ-08`: reenvio da mesma emissão recusado pelo C6 com 422 passa a consultar e usar o boleto existente, se valor e vencimento forem iguais.
 - 2026-12-29 · [CC] `UC-COBJ-07`: o PDF do boleto do C6 passa a ser pedido com `application/pdf, application/json` (só com o primeiro o banco responde 406, medido no sandbox).
 - 2026-12-16 · [CC] `UC-COBJ-01..06`: jornada do boleto pela API do C6, da Cora e do Sicredi (emitir → aviso → conferência → baixa do título → extrato na Conciliação), com banco fora do ar, aviso repetido, aviso antes da confirmação, duplo clique e cancelamento.
 - 2026-12-14 · [CC] `UC-COB-19`: boleto sem CPF/CNPJ e endereço reais não sai mais com pagador inventado; a "Nova cobrança" escolhe o cliente do cadastro (V2 da auditoria de usabilidade).
