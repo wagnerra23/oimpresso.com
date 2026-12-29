@@ -172,3 +172,15 @@ Status: 🧪
 - **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-21`.
 - **Regressão que defende:** `roles()->first()` em `planilhaAcessivel`/`planilhasVisiveis`: só o primeiro papel contava.
 - **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-22 · Mudar a planilha de pasta fica no histórico · `must`
+- **Aceite:** Dado uma planilha minha sem pasta e uma pasta de planilha do meu negócio · Quando movo a planilha · Então há um `updated` no meu negócio, em meu nome, com a pasta antiga (vazia) e a nova, `conteudo_alterado = false` e sem o conteúdo da planilha.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetHistoricoTest.php` — `UC-PLAN-22`.
+- **Regressão que defende:** `moveToFolder` gravava com `->update()` em massa, que não dispara evento do Model: a troca de pasta não deixava registro.
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-23 · Compartilhar e tirar o compartilhamento ficam no histórico do meu negócio · `must`
+- **Aceite:** Dado uma planilha minha · Quando compartilho com um colega e depois mando a lista vazia · Então há um `created` e um `deleted` desse compartilhamento, no meu negócio, em meu nome, e o `deleted` traz o colega que saiu, sem o conteúdo da planilha.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetHistoricoTest.php` — `UC-PLAN-23`.
+- **Regressão que defende:** a remoção saía por `->delete()` em massa, sem registro; e o registro do compartilhamento nascia sem `business_id` (o compartilhamento não tem a coluna), fora da tela de auditoria.
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
