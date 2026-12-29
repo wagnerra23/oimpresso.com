@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Listeners;
 
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Services\CobrancaNoFinanceiro;
-use Modules\Financeiro\Services\DinheiroDaMensalidadeSemDono;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\RecurringBilling\Events\InvoicePaid;
 
@@ -25,8 +23,7 @@ use Modules\RecurringBilling\Events\InvoicePaid;
  * Fica de fora (não baixa nada):
  *  - fatura sem título `recurring` — flag desligada, empresa dona do SaaS (lá a cobrança paga já
  *    vira título PG- pelo OnCobrancaPagaCreateFinanceiroTitulo) ou fatura anterior à flag;
- *  - título já quitado ou cancelado (alguém baixou à mão ou cancelou com a fatura viva). Se foi um boleto
- *    que pagou agora, o dinheiro dele vira pendência em "Pagamentos sem destino" (US-FIN-103);
+ *  - título já quitado ou cancelado (log: alguém baixou à mão ou cancelou com a fatura viva);
  *  - sem conta bancária resolvida: o título fica aberto e marcado, como na US-FIN-088.
  *
  * Valor em centavos inteiros: principal = min(aberto, pago); o que passa do aberto é juros.
@@ -77,19 +74,17 @@ final class BaixarTituloDaFaturaRecorrente
         if (TituloBaixa::withoutGlobalScopes()->where('business_id', $biz)->where('idempotency_key', $idemKey)->exists()) {
             return 'ja_baixado';
         }
-        // SUPERADMIN: idem — a cobrança paga da fatura, no business do evento.
-        $cobranca = Cobranca::withoutGlobalScopes()->where('business_id', $biz)->where('origem_type', 'invoice')
-            ->where('origem_id', (int) $faturaId)->where('status', 'paga')->orderByDesc('id')->first();
         if (in_array($titulo->status, ['quitado', 'cancelado'], true)) {
             Log::warning('[rb-fatura][financeiro] fatura paga com o título já '.$titulo->status.' — nada baixado', [
                 'business_id' => $biz, 'titulo_id' => $titulo->id, 'fatura_id' => $faturaId,
             ]);
 
-            $this->semDono($cobranca, $titulo);
-
             return 'titulo_fechado';
         }
 
+        // SUPERADMIN: idem — a cobrança paga da fatura, no business do evento.
+        $cobranca = Cobranca::withoutGlobalScopes()->where('business_id', $biz)->where('origem_type', 'invoice')
+            ->where('origem_id', (int) $faturaId)->where('status', 'paga')->orderByDesc('id')->first();
         $contaId = $this->conta($biz, (int) $faturaId, $cobranca);
         $pagaEm = substr($event->paidAt, 0, 10);
         if ($contaId === null) {
@@ -119,8 +114,6 @@ final class BaixarTituloDaFaturaRecorrente
             // SUPERADMIN: idem; trava a linha para duas entregas do mesmo aviso não baixarem duas vezes.
             $t = Titulo::withoutGlobalScopes()->where('business_id', $biz)->lockForUpdate()->find($titulo->id);
             if ($t === null || in_array($t->status, ['quitado', 'cancelado'], true)) {
-                $this->semDono($cobranca, $t);
-
                 return 'titulo_fechado';
             }
             $abertoCentavos = (int) round(((float) $t->valor_aberto) * 100);
@@ -192,15 +185,6 @@ final class BaixarTituloDaFaturaRecorrente
         ])]);
 
         return $baixa;
-    }
-
-    /** O título já estava fechado e o boleto da mensalidade foi pago mesmo assim: o dinheiro espera uma pessoa. */
-    private function semDono(?Cobranca $cobranca, ?Titulo $titulo): void
-    {
-        $pagaEm = $cobranca?->getAttribute('paga_em');
-        if ($cobranca !== null && $titulo !== null && $pagaEm !== null) {
-            app(DinheiroDaMensalidadeSemDono::class)->registrar($cobranca, Carbon::parse($pagaEm), $titulo);
-        }
     }
 
     /** Conta da fatura (se for da empresa); senão, a conta onde a cobrança paga caiu. */

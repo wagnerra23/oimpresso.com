@@ -20,8 +20,14 @@ use Modules\PaymentGateway\Models\Cobranca;
  */
 final class DinheiroDaMensalidadeSemDono
 {
+    /** A fatura estava em aberto e foi paga agora pelo banco, mas a conta dela já estava fechada por outro dinheiro. */
+    public function registrarSeContaFechada(Cobranca $cobranca, \DateTimeInterface $pagaEm): bool
+    {
+        return in_array($this->titulo($cobranca)?->getAttribute('status'), ['quitado', 'cancelado'], true) && $this->registrar($cobranca, $pagaEm);
+    }
+
     /** @return bool true quando ESTA chamada criou a pendência */
-    public function registrar(Cobranca $cobranca, \DateTimeInterface $pagaEm, ?Titulo $titulo = null): bool
+    public function registrar(Cobranca $cobranca, \DateTimeInterface $pagaEm): bool
     {
         if (! Schema::hasTable('fin_pagamentos_sem_destino')) {
             return false;
@@ -32,9 +38,7 @@ final class DinheiroDaMensalidadeSemDono
         if (TituloBaixa::withoutGlobalScopes()->where('business_id', $biz)->where('cobranca_id', $id)->exists()) {
             return false;
         }
-        // SUPERADMIN: idem.
-        $titulo ??= Titulo::withoutGlobalScopes()->where('business_id', $biz)->where('tipo', 'receber')
-            ->where('origem', 'recurring')->where('origem_id', (int) $cobranca->getAttribute('origem_id'))->whereNull('deleted_at')->first();
+        $titulo = $this->titulo($cobranca);
         $centavos = (int) ($cobranca->getAttribute('valor_pago_centavos') ?? $cobranca->getAttribute('valor_centavos'));
 
         // SUPERADMIN: idem. Uma pendência por cobrança.
@@ -48,5 +52,12 @@ final class DinheiroDaMensalidadeSemDono
                 'status' => PagamentoSemDestino::STATUS_PENDENTE,
             ],
         )->wasRecentlyCreated;
+    }
+
+    private function titulo(Cobranca $cobranca): ?Titulo
+    {
+        // SUPERADMIN: idem.
+        return Titulo::withoutGlobalScopes()->where('business_id', (int) $cobranca->getAttribute('business_id'))->where('tipo', 'receber')
+            ->where('origem', 'recurring')->where('origem_id', (int) $cobranca->getAttribute('origem_id'))->whereNull('deleted_at')->first();
     }
 }

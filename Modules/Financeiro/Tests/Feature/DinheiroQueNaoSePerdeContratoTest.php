@@ -611,3 +611,20 @@ it('US-FIN-103 · a conferência do dinheiro acusa a mensalidade paga no banco q
         'paga_em' => '2031-06-15', 'status' => 'pendente', 'created_at' => now(), 'updated_at' => now()]);
     expect($acusa($this->biz))->toBeFalse();
 });
+
+it('US-FIN-103 · boleto lido com a baixa automática desligada e recebido à mão depois: é o mesmo dinheiro, não um segundo', function () {
+    [$cred, $f, $titulo, $c] = dnpMensalidadeComBoleto($this, 'DNPDESLIGADA');
+    $divergencias = fn () => collect(app(\Modules\Financeiro\Services\ConferenciaDoDinheiro::class)->divergencias($this->biz, null, 500)['cobranca_paga_sem_baixa']['exemplos'] ?? [])->pluck('id')->contains((int) $c->id);
+    config(['recurringbilling.marcar_fatura_paga_por_cobranca' => false]);
+    dnpImportar($cred, dnpInter('DNPDESLIGADA', 10000));
+    expect($c->fresh()->status)->toBe('paga')->and(DB::table('rb_invoices')->where('id', $f)->value('status'))->toBe('open')->and($divergencias())->toBeTrue();
+
+    dnpReceber($this, $titulo);
+    config(['recurringbilling.marcar_fatura_paga_por_cobranca' => true]);
+    dnpImportar($cred, dnpInter('DNPDESLIGADA', 10000));
+
+    expect(DB::table('rb_invoices')->where('id', $f)->value('status'))->toBe('paid')
+        ->and((float) DB::table('fin_titulo_baixas')->where('titulo_id', $titulo)->sum('valor_baixa'))->toBe(100.0)
+        ->and(dnpPendencias((int) $c->id))->toBe([])
+        ->and($divergencias())->toBeFalse();
+});

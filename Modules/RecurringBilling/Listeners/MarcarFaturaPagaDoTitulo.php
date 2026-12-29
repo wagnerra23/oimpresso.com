@@ -6,6 +6,7 @@ namespace Modules\RecurringBilling\Listeners;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Modules\Financeiro\Events\TituloQuitacaoMudou;
 use Modules\RecurringBilling\Events\InvoicePaid;
 use Modules\RecurringBilling\Jobs\CancelarCobrancasDaFaturaPagaJob;
@@ -89,7 +90,8 @@ final class MarcarFaturaPagaDoTitulo
                 return ['valor_insuficiente', null];
             }
 
-            $fatura->forceFill(['status' => 'paid', 'pago_em' => $event->data().' 00:00:00'])->save();
+            $fatura->forceFill(['status' => 'paid', 'pago_em' => $event->data().' 00:00:00']
+                + ($event->semDinheiro() ? [] : $this->doBoletoJaPago($biz, (int) $fatura->id, $meta)))->save();
 
             return ['paga', $fatura];
         });
@@ -115,6 +117,24 @@ final class MarcarFaturaPagaDoTitulo
         }
 
         return $status;
+    }
+
+    /**
+     * O boleto já constava como pago e a conta seguia em aberto (a baixa automática estava desligada): quem recebe à mão
+     * está lançando esse mesmo dinheiro. Marca a cobrança na fatura, e ela não conta como um segundo pagamento (US-FIN-103).
+     *
+     * @param  array<string, mixed>  $meta
+     * @return array{metadata?: array<string, mixed>}
+     */
+    private function doBoletoJaPago(int $biz, int $faturaId, array $meta): array
+    {
+        $id = Schema::hasTable('fin_pagamentos_sem_destino') ? DB::table('cobrancas as c')->where('c.business_id', $biz)
+            ->where('c.origem_type', 'invoice')->where('c.origem_id', $faturaId)->where('c.status', 'paga')
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('fin_titulo_baixas as b')->whereColumn('b.cobranca_id', 'c.id')->where('b.business_id', $biz))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('fin_pagamentos_sem_destino as p')->whereColumn('p.cobranca_id', 'c.id')->where('p.business_id', $biz))
+            ->orderBy('c.id')->value('c.id') : null;
+
+        return $id === null ? [] : ['metadata' => [MarcarFaturaPagaDaCobranca::PAGA_PELA => (int) $id] + $meta];
     }
 
     /**

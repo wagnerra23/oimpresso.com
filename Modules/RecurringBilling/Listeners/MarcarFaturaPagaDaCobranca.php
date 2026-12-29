@@ -136,6 +136,9 @@ final class MarcarFaturaPagaDaCobranca
                 valor: $pagoCentavos / 100,
                 paidAt: $event->pagaEm->format('Y-m-d'),
             ));
+            if ($biz !== (int) config('app.saas_owner_business_id')) {
+                app(DinheiroDaMensalidadeSemDono::class)->registrarSeContaFechada($cob, $event->pagaEm);
+            }
         }
 
         return $status;
