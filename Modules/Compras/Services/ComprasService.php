@@ -2,6 +2,8 @@
 
 namespace Modules\Compras\Services;
 
+use App\BusinessLocation;
+use App\Contact;
 use App\Transaction;
 use App\Util\OtelHelper;
 use App\Utils\TransactionUtil;
@@ -148,8 +150,8 @@ class ComprasService
     }
 
     /**
-     * Busca (`q`) e estágio, num lugar só para a lista e o rodapé (UC-CMP-17). Cada um tinha o seu
-     * filtro, e o do rodapé só procurava na referência: buscar pelo fornecedor listava as compras
+     * Busca (`q`) e filtros (UC-CMP-18), num lugar só para a lista e o rodapé (UC-CMP-17). Cada um tinha
+     * o seu filtro, e o do rodapé só procurava na referência: buscar pelo fornecedor listava as compras
      * dele com o total zerado.
      *
      * O contato entra por EXISTS, e não pelo join da lista: o rodapé não tem esse join, e um join a
@@ -157,7 +159,11 @@ class ComprasService
      * NotaDoFornecedor): 44 dígitos são a chave, até 9 são o número da NF-e dentro dela.
      *
      * @param  \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder  $query
-     * @param  array{q?:string, stage?:string}  $filters
+     * Todo filtro daqui olha só `transactions` (ou EXISTS). A filial escolhida soma-se ao escopo de
+     * localização do usuário, não o substitui. Vencido é a regra de `/purchases` (`scopeOverDue`), e De e
+     * Até valem cada um sozinho.
+     *
+     * @param  array{q?:string, stage?:string, location_id?:int|null, supplier_id?:int|null, payment_status?:string, start_date?:string, end_date?:string}  $filters
      */
     private function aplicarFiltros($query, int $businessId, array $filters): void
     {
@@ -184,6 +190,42 @@ class ComprasService
         if (! empty($filters['stage']) && $filters['stage'] !== 'all') {
             $query->where('transactions.status', $filters['stage']);
         }
+        if (! empty($filters['location_id'])) {
+            $query->where('transactions.location_id', (int) $filters['location_id']);
+        }
+        if (! empty($filters['supplier_id'])) {
+            $query->where('transactions.contact_id', (int) $filters['supplier_id']);
+        }
+        $pagamento = (string) ($filters['payment_status'] ?? '');
+        if ($pagamento === 'overdue') {
+            $query->overDue();
+        } elseif ($pagamento !== '') {
+            $query->where('transactions.payment_status', $pagamento);
+        }
+        if (! empty($filters['start_date'])) {
+            $query->whereDate('transactions.transaction_date', '>=', $filters['start_date']);
+        }
+        if (! empty($filters['end_date'])) {
+            $query->whereDate('transactions.transaction_date', '<=', $filters['end_date']);
+        }
+    }
+
+    /**
+     * Filiais e fornecedores dos filtros da lista, as mesmas opções de `/purchases`: só os desta empresa,
+     * e só as filiais que o usuário pode ver.
+     *
+     * @return array{filiais: list<array{id:int, label:string}>, fornecedores: list<array{id:int, label:string}>}
+     */
+    public function opcoesDosFiltros(int $businessId): array
+    {
+        $lista = fn ($opcoes): array => collect($opcoes)
+            ->map(fn ($label, $id) => ['id' => (int) $id, 'label' => trim((string) $label)])
+            ->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)->values()->all();
+
+        return [
+            'filiais' => $lista(BusinessLocation::forDropdown($businessId)),
+            'fornecedores' => $lista(Contact::suppliersDropdown($businessId, false)),
+        ];
     }
 
     /**
