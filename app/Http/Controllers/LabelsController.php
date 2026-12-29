@@ -161,7 +161,8 @@ class LabelsController extends Controller
         // Também fora do try: o que sai na etiqueta do preparo vem do servidor, nunca do endereço.
         $preparos = [];
         foreach ((array) $request->get('products') as $n => $value) {
-            if (! is_array($value) || empty($value['ordem_id'])) {
+            // Número de ordem que veio mas não vale (0, texto) é recusado, para não sair uma etiqueta comum no lugar.
+            if (! is_array($value) || ($value['ordem_id'] ?? '') === '') {
                 continue;
             }
             $preparo = $this->preparo((int) $business_id, $value['ordem_id']);

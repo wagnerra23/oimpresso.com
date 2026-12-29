@@ -52,12 +52,16 @@ function preparoPrazo(int $produto, ?float $prazo, ?string $tipo): void
 function preparoOrdem(object $t, array $extra = ['finalize' => 1]): int
 {
     $antes = (int) DB::table('transactions')->max('id');
+    // O número muda a cada ordem: duas iguais em seguida são clique duplo, e a segunda não grava.
     $t->post('/manufacturing/production', array_merge([
-        'transaction_date' => $t->hora->format('d/m/Y H:i'), 'location_id' => $t->local, 'final_total' => '100', 'variation_id' => $t->molho->variationId(), 'quantity' => '8',
+        'transaction_date' => $t->hora->format('d/m/Y H:i'), 'ref_no' => 'PREP-'.uniqid(), 'location_id' => $t->local, 'final_total' => '100', 'variation_id' => $t->molho->variationId(), 'quantity' => '8',
         'ingredients' => [$t->ingredientes[$t->tomate->variationId()] => ['quantity' => '10'], $t->ingredientes[$t->tempero->variationId()] => ['quantity' => '1']],
     ], $extra));
 
-    return (int) DB::table('transactions')->where('type', 'production_purchase')->where('id', '>', $antes)->value('id');
+    $ordem = (int) DB::table('transactions')->where('type', 'production_purchase')->where('id', '>', $antes)->value('id');
+    expect($ordem)->toBeGreaterThan(0, 'a ordem não foi gravada: '.json_encode(session('status')));
+
+    return $ordem;
 }
 
 /** [validade, lote] gravados na linha do produto pronto. */
@@ -162,6 +166,7 @@ it('UC-SUPRI-162 · a impressão recusa ordem trocada, sem validade ou sem permi
     $imprimir = fn (int $o, int $variacao) => $this->get('/labels/preview?'.http_build_query(['barcode_setting' => $modelo, 'products' => [['variation_id' => $variacao, 'quantity' => 1, 'ordem_id' => $o]]]));
     $imprimir($ordem, $this->tomate->variationId())->assertNotFound();
     $imprimir(999999999, $this->molho->variationId())->assertNotFound();
+    $imprimir(0, $this->molho->variationId())->assertNotFound();
     preparoPrazo($this->molho->productId, null, null);
     $imprimir(preparoOrdem($this), $this->molho->variationId())->assertStatus(422);
 
