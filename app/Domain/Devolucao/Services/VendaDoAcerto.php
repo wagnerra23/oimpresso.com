@@ -109,7 +109,12 @@ final class VendaDoAcerto
 
         $invoiceTotal = $this->productUtil->calculateInvoiceTotal($produtos, 0, null, false);
         $venda = $this->transactionUtil->createSellTransaction($businessId, $input, $invoiceTotal, $userId, false);
-        $this->transactionUtil->createOrUpdateSellLines($venda, $produtos, $localId, false, null, [], false); // @phpstan-ignore argument.type (o id do local é o que o SellPosController passa)
+        $venda->saidaJaFeita = $quem === 'revendedor'; // a mercadoria já está com ele
+        try {
+            $this->transactionUtil->createOrUpdateSellLines($venda, $produtos, $localId, false, null, [], false); // @phpstan-ignore argument.type (o id do local é o que o SellPosController passa)
+        } catch (PurchaseSellMismatch $e) {
+            throw new ConsignacaoRecusada($e->getMessage());
+        }
 
         $pagamentos = $this->pagamentos($businessId, $contatoId, $forma, $total, round((float) ($mais['abater'] ?? 0), 2));
         if ($pagamentos !== []) {

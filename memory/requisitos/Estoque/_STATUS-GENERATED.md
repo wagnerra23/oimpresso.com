@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 20 |
+| US no SPEC | 36 |
 | CU no SDD | 0 |
 | Telas (.tsx) | 3 |
 | Telas com `casos.md` | 4 |
-| UC declarados | 111 |
-| UC com teste que os cita | 110 |
+| UC declarados | 112 |
+| UC com teste que os cita | 111 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -41,8 +41,24 @@ authority: generated
 | `US-ESTOQUE-016` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — A data do documento é a do lançamento |
 | `US-ESTOQUE-017` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — A devolução ao fornecedor desconta do que se deve na compra |
 | `US-ESTOQUE-018` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O número de série digitado na venda fica guardado e acompanh |
+| `US-ESTOQUE-020` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Um local pode ser marcado como "não vende e não repõe" (depó |
+| `US-ESTOQUE-030` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — A ordem de fabricação guarda o insumo dela |
+| `US-ESTOQUE-031` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O retalho guarda medida e corrida do aço |
+| `US-ESTOQUE-032` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — A peça perdida no terceiro sai da ordem e pode ser cobrada |
+| `US-ESTOQUE-040` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Papel comprado em kg entra no estoque em folhas |
+| `US-ESTOQUE-041` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Perda do acerto separada da perda da tiragem na ordem |
+| `US-ESTOQUE-042` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Insumo equivalente quando falta o reservado |
 | `US-ESTOQUE-050` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Validade e etiqueta do que a cozinha preparou |
 | `US-ESTOQUE-051` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Para onde foi o insumo: consumo real contra o da receita |
+| `US-ESTOQUE-060` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — A peça com número de série fica guardada na OS que a usa |
+| `US-ESTOQUE-061` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Aparelho da empresa desmontado para tirar peças |
+| `US-ESTOQUE-062` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — As peças entregues ao técnico externo e o que falta ele expl |
+| `US-ESTOQUE-080` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — A própria empresa fecha o mês do estoque |
+| `US-ESTOQUE-090` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — A loja vê quem avisar quando chega o tamanho que faltava |
+| `US-ESTOQUE-091` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — A venda usa só lote com a validade que o cliente aceita |
+| `US-ESTOQUE-092` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O pedido de venda faturado em partes fecha a conta |
+| `US-ESTOQUE-093` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Produto que só sai em caixa fechada |
+| `US-ESTOQUE-094` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Pedidos a entregar, com a Nova venda já preenchida |
 
 ### Backlog — NÃO é lacuna
 
@@ -70,6 +86,7 @@ authority: generated
 | UC-CEST-06 | Consultas/Index | 🧪 aguarda veredito da lane |
 | UC-CEST-07 | Consultas/Index | 🧪 aguarda veredito da lane |
 | UC-CEST-08 | Consultas/Index | 🧪 aguarda veredito da lane |
+| UC-CEST-09 | Consultas/Index | 🧪 aguarda veredito da lane |
 | UC-EST-01 | Movimentacao | 🧪 aguarda veredito da lane |
 | UC-EST-02 | Movimentacao | 🧪 aguarda veredito da lane |
 | UC-EST-02B | Movimentacao | 📝 sem_teste |

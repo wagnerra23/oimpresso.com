@@ -121,13 +121,15 @@ final class PlanoDeEstoque
         $limites = $this->regras->ligada($empresa, 'limites_por_filial')
             ? DB::table('estoque_limites')->where('business_id', $empresa)->get()->keyBy(fn ($x) => "{$x->location_id}-{$x->variation_id}") : collect();
 
+        // US-ESTOQUE-020: o local que não vende não falta nem sobra; `entreFiliais` lê daqui.
+        $fora = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($empresa);
         $chaves = DB::table('variation_location_details as s')->join('products as p', 'p.id', '=', 's.product_id')->join('business_locations as f', 'f.id', '=', 's.location_id')->join('variations as v', 'v.id', '=', 's.variation_id')
-            ->where('p.business_id', $empresa)->where('f.business_id', $empresa)->where('p.enable_stock', 1)->where('p.is_inactive', 0)->whereNull('v.deleted_at')->when($filiais !== null, fn ($q) => $q->whereIn('s.location_id', $filiais))
+            ->where('p.business_id', $empresa)->where('f.business_id', $empresa)->where('p.enable_stock', 1)->where('p.is_inactive', 0)->whereNotIn('s.location_id', $fora)->whereNull('v.deleted_at')->when($filiais !== null, fn ($q) => $q->whereIn('s.location_id', $filiais))
             ->groupBy('s.location_id', 's.variation_id', 'p.alert_quantity')->selectRaw('s.location_id, s.variation_id, SUM(s.qty_available) as saldo, p.alert_quantity')->get()->keyBy(fn ($x) => "{$x->location_id}-{$x->variation_id}");
         // Prometido, a chegar ou com limite em filial onde o produto nunca entrou.
         foreach (array_diff(array_keys($chega + $prometido + $limites->all()), $chaves->keys()->all()) as $k) {
             [$filial, $variacao] = array_map('intval', explode('-', (string) $k));
-            if ($filiais === null || in_array($filial, $filiais, true)) {
+            if (($filiais === null || in_array($filial, $filiais, true)) && ! in_array($filial, $fora, true)) {
                 $chaves[$k] = (object) ['location_id' => $filial, 'variation_id' => $variacao, 'saldo' => 0, 'alert_quantity' => 0];
             }
         }

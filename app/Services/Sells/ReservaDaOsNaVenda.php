@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Contracts\Assistencia\OrdemDeAssistencia;
 use App\Domain\Fsm\Models\StockReservation;
 use App\Domain\Fsm\SideEffects\LiberarReserva;
 use App\Domain\Fsm\SideEffects\ReservarEstoque;
+use App\Services\Suprimentos\SeriesDaOs;
 use App\Transaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Repair\Entities\JobSheet;
 
 /**
  * A venda final de uma OS de assistência acerta a reserva da OS (UC-JSP-12): a ativa é solta, e o que
@@ -58,25 +59,28 @@ final class ReservaDaOsNaVenda
 
     private function temReservaAberta(int $businessId, int $osId): bool
     {
-        return $osId > 0 && Schema::hasTable('stock_reservations') && StockReservation::temTipoDoSujeito()
+        return $osId > 0 && app()->bound(OrdemDeAssistencia::class) && Schema::hasTable('stock_reservations') && StockReservation::temTipoDoSujeito()
             && DB::table('stock_reservations')->where('business_id', $businessId)->where('transaction_id', $osId)
-                ->where('subject_type', (new JobSheet)->getMorphClass())
+                ->where('subject_type', StockReservation::tipoDoSujeito(app(OrdemDeAssistencia::class)))
                 ->whereIn('status', [StockReservation::STATUS_ACTIVE, StockReservation::STATUS_CONSUMED])->exists();
     }
 
     public function encerrar(Transaction $venda): void
     {
         $osId = (int) $venda->getAttribute('repair_job_sheet_id');
-        if ($osId === 0 || $venda->type !== 'sell' || (string) $venda->getAttribute('status') !== 'final'
-            || ! $this->temReservaAberta((int) $venda->business_id, $osId)) {
+        if ($osId === 0 || $venda->type !== 'sell' || (string) $venda->getAttribute('status') !== 'final') {
+            return;
+        }
+        app(SeriesDaOs::class)->vender($venda); // UC-SUPRI-180: a peça com número sai vendida, com ou sem reserva
+        if (! $this->temReservaAberta((int) $venda->business_id, $osId)) {
             return;
         }
 
         DB::transaction(function () use ($venda, $osId): void {
             $empresa = (int) $venda->business_id;
             $this->travar($empresa, $osId);
-            $os = JobSheet::where('business_id', $empresa)->find($osId);
-            if ($os === null) {
+            $os = app(OrdemDeAssistencia::class)->newQuery()->where('business_id', $empresa)->find($osId);
+            if (! $os instanceof OrdemDeAssistencia) {
                 return;
             }
             app(LiberarReserva::class)->soltarAtivas($os);

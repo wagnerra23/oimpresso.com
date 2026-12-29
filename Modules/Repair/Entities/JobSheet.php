@@ -3,15 +3,19 @@
 namespace Modules\Repair\Entities;
 
 use App\Concerns\HasBusinessScope;
+use App\Contracts\Assistencia\OrdemDeAssistencia;
 use App\Domain\Fsm\Concerns\GuardsFsmTransitions;
+use App\Services\Suprimentos\PecasDaOs;
+use App\Services\Suprimentos\SeriesDaOs;
 use App\Variation;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Arquivos\Concerns\HasArquivos;
+use Modules\Repair\Services\VendaDaOs;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
-class JobSheet extends Model
+class JobSheet extends Model implements OrdemDeAssistencia
 {
     use GuardsFsmTransitions; // US-REP-FSM-003 — bloqueia UPDATE direto em current_stage_id sem ExecuteStageActionService (ADR 0129)
     use HasArquivos; // ADR 0123 — adopcao Sprint 4 (foto OS via arquivos table)
@@ -197,37 +201,19 @@ class JobSheet extends Model
     }
 
     /**
-     * Peças da OS por variação. `parts` chega em dois formatos: o Blade grava `[variação => [quantity]]`
-     * e a tela React grava uma lista de `[variation_id, quantity]`. Lendo a posição da lista como se
-     * fosse a variação, a OS mostrava (e a venda cobraria) outra peça, ou nenhuma.
+     * Peças da OS por variação, nos dois formatos em que `parts` é gravado.
      *
      * @return array<int, float>
      */
     public function quantidadesDasPecas(): array
     {
-        $saida = [];
-        foreach ((array) $this->parts as $chave => $peca) {
-            $variacao = (int) ($peca['variation_id'] ?? $chave);
-            $quantidade = self::quantidadeDigitada($peca['quantity'] ?? 0);
-            if ($variacao > 0 && $quantidade > 0) {
-                $saida[$variacao] = ($saida[$variacao] ?? 0.0) + $quantidade;
-            }
-        }
-
-        return $saida;
+        return PecasDaOs::quantidades($this->parts);
     }
 
-    /** O Blade manda "1.500,50"; o React manda 1500.5. Vírgula é decimal, a não ser em "1,500.50". */
-    private static function quantidadeDigitada(mixed $valor): float
+    /** Uma conta só para a reserva, a baixa e a cobrança. */
+    public function contaDaVenda(): array
     {
-        $texto = trim((string) $valor);
-        if (str_contains($texto, ',')) {
-            $texto = strrpos($texto, '.') > strrpos($texto, ',')
-                ? str_replace(',', '', $texto)
-                : str_replace(',', '.', str_replace('.', '', $texto));
-        }
-
-        return is_numeric($texto) ? (float) $texto : 0.0;
+        return app(VendaDaOs::class)->calcular($this);
     }
 
     public function getPartsUsed()
@@ -241,9 +227,10 @@ class JobSheet extends Model
                                 ->with(['product_variation', 'product', 'product.unit'])
                                 ->get();
 
+            $numeros = app(SeriesDaOs::class)->numeros((int) $this->business_id, (int) $this->getKey()); // vazio sem a regra (US-ESTOQUE-060)
             foreach ($variations as $variation) {
                 $parts[$variation->id]['variation_id'] = $variation->id;
-                $parts[$variation->id]['variation_name'] = $variation->full_name;
+                $parts[$variation->id]['variation_name'] = $variation->full_name.(array_key_exists((int) $variation->id, $numeros) ? ' · nº de série '.implode(', ', $numeros[(int) $variation->id]) : '');
                 $parts[$variation->id]['unit'] = $variation->product->unit->short_name;
                 $parts[$variation->id]['unit_id'] = $variation->product->unit->id;
                 $parts[$variation->id]['quantity'] = $quantidades[$variation->id];

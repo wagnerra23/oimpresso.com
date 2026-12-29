@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário no balcão. Com a chave `crediario`, a venda a prazo é dividida em parcelas e guarda quem retirou
@@ -1012,6 +1012,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
+- 2026-12-29 · [W+C] Revalidado (G-6): só o nome de uma função do pedido a entregar mudou, porque a Venda V3 já tinha outra com o mesmo nome. Nenhum UC muda; last_run 2026-12-28 → 2026-12-29.
 - 2026-12-25 · [W+C] Revalidado (G-6): junção com a loja de roupa; de novo aqui, só a observação da proposta aceita, que entra preenchida na venda. Testes de tela da lista do CI verdes (1.353). last_run 2026-12-24 → 2026-12-25.
 - 2026-12-01 · [W+C] **UC-SPRE-01..06** (US-SELL-080, lacuna 4 do Fisio): a venda abre com cliente e produto do link, validados no business da sessão; a origem (`fisio_pacote:{id}`) fica em `transactions.origem`. O `Create.tsx` muda por isso. Testes `VendaPreenchidaContratoTest.php`, `VendaPreenchidaRegrasTest.php` e `sells-venda-preenchida.test.ts`.
 - 2026-11-04 · [F+C] D-05 decidida: a cópia sai com o preço da tabela de hoje do cliente (UC-SDUP-08..11); vale também para copiar orçamento.
@@ -1264,3 +1265,76 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Status: ⬜** (contrato nasce neste PR)
 
 - 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-712, 713, 714 e 723**: servidor lento segue o caminho normal de salvar, a venda guardada entra na hora da loja, salvar de novo não repete, e a grade mostra o saldo antes de digitar.
+
+<!-- US-SELL-088, pedido [W] 2026-12-28: "mostrar e avisar no PDV, sem bloquear. Isso deve ser configurado o default deve deixar passar". -->
+
+## UC-SRES-01 · Ver a peça reservada e vender mesmo assim (padrão)
+- **Persona:** operador de caixa
+- **Aceite:** Dado 10 no estoque da filial e 3 reservadas para outra OS · Quando a peça entra na venda · Então a linha mostra "7 disponíveis, 3 reservadas" · E ao vender 8 aparece o aviso, a venda grava e o saldo fica 2
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-02 · Empresa que não vende peça reservada
+- **Persona:** dono da loja
+- **Aceite:** Dado "Vender peça reservada" desligado e o mesmo estoque · Quando vende 8 · Então o servidor recusa dizendo o motivo, sem gravar venda nem mexer em saldo e lote · E vender 7 grava e deixa as 3 reservadas
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Regressão que defende:** trava só na tela, que a chamada direta ao servidor furaria
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-03 · Editar a venda com o bloqueio ligado
+- **Persona:** operador de caixa
+- **Aceite:** Dado uma venda de 5 já gravada, saldo 5 e 3 reservadas · Quando a edição sobe para 8 · Então é recusada e a linha segue em 5 · E salvar sem mudar, ou subir até 7, grava
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Regressão que defende:** venda antiga que não abre nem salva porque a peça foi reservada depois
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-04 · Orçamento que vira venda com o bloqueio ligado
+- **Persona:** vendedor
+- **Aceite:** Dado um orçamento de 8, saldo 10 e 3 reservadas para outra OS · Quando converte em venda · Então é recusado e continua orçamento · E, liberada a reserva, converte
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-05 · Faturar a OS que reservou a peça
+- **Persona:** atendente da assistência
+- **Aceite:** Dado a OS com 3 peças reservadas · Quando a venda dessa OS é feita · Então a reserva dela não aparece nem conta · E a reserva de outra OS continua contando
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Regressão que defende:** avisar o operador contra a própria OS
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-06 · A reserva da própria venda não conta
+- **Persona:** operador de caixa
+- **Aceite:** Dado um rascunho com reserva · Quando ele é aberto e finalizado · Então a reserva dele não conta · E a OS que tem o mesmo número da venda continua contando
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Regressão que defende:** confundir venda e OS pelo número
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-07 · O que não conta como reserva
+- **Persona:** operador de caixa
+- **Aceite:** Dado reserva de outra empresa, de outra filial ou já encerrada · Então nada aparece e a venda não é recusada
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Regressão que defende:** dado de uma empresa ou filial aparecendo em outra
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-08 · Sem reserva, tudo como antes
+- **Persona:** operador de caixa
+- **Aceite:** Dado peça sem reserva, com ou sem o bloqueio · Então a linha não mostra nada e "Vender sem estoque" segue valendo como antes
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-09 · Quem pode consultar
+- **Persona:** dono da loja
+- **Aceite:** Dado alguém sem acesso à filial, ou de outra empresa · Então a consulta volta vazia · E sem permissão de venda, 403
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-10 · Edição na tela clássica
+- **Persona:** operador de caixa
+- **Aceite:** Dado `/pos/{id}/edit` · Quando a linha tem peça reservada · Então mostra a mesma conta · E sem reserva a linha fica como antes
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-11 · O aviso na linha
+- **Persona:** operador de caixa
+- **Aceite:** Dado a linha com reserva · Quando a soma das linhas da mesma peça passa do disponível · Então aparece o aviso; até o disponível, só a conta · E carrinho vazio não consulta, trocar de loja descarta a resposta anterior e falha de rede não mostra nada
+- **Teste:** `tests/js/peca-reservada.test.tsx`
+- **Status: ⬜** (contrato nasce neste PR)

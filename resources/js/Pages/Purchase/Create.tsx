@@ -19,6 +19,7 @@ import { router, useForm } from '@inertiajs/react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { NumericInputPtBR } from '@/Components/ui/numeric-input-ptbr';
 import { Label } from '@/Components/ui/label';
@@ -41,7 +42,7 @@ import { campoDasParcelas, estadoInicial, problemaNasParcelas, type ParcelasDaCo
 import { pedir } from '@/Lib/pedir';
 import NotaDoFornecedor from '@/Pages/Purchase/_components/NotaDoFornecedor';
 import { juntarLinhas, numero, prazoDaNota, dinheiroDaNota, type NotaDaCompra } from '@/Pages/Purchase/_components/contasDaNota';
-import { digitadoEmReais, linhaDaCompraParaServidor, linhaDeVoltaAosReais, linhaPeloCambio, naMoedaDaCompra, valoresDaCompraParaServidor, type CustoEmReais } from '@/Pages/Purchase/_components/numerosDaCompra';
+import { CASAS_DA_COMPRA, CASAS_DA_EDICAO, digitadoEmReais, folhasDoPeso, linhaDaCompraParaServidor, linhaDeVoltaAosReais, linhaEmKg, linhaPeloCambio, naMoedaDaCompra, valoresDaCompraParaServidor, type CustoEmReais } from '@/Pages/Purchase/_components/numerosDaCompra';
 
 // ---------- Tipos ----------
 
@@ -104,6 +105,10 @@ interface PurchaseLineDraft {
   pedido_custo?: number;
   /** Compra em outra moeda: o custo do cadastro ou do pedido, em reais, para seguir o câmbio. */
   em_reais?: CustoEmReais;
+  /** US-ESTOQUE-040: papel cadastrado. Com `em_kg`, quantidade e preço da linha são por kg, e o servidor grava em folhas. */
+  kg_por_folha?: number;
+  em_kg?: boolean;
+  papel_em_kg?: boolean;
 }
 
 export interface PurchaseCreatePageProps {
@@ -159,6 +164,8 @@ type GradeLayout = {
   cols: { id: string | number; label: string }[];
   cellVariationMap: Record<string, number>;
   unit_cost: number;
+  /** US-ESTOQUE-040: kg por folha de cada variação que é papel cadastrado. */
+  papel?: Record<string, number> | null;
 };
 
 // ---------- Helpers ----------
@@ -403,6 +410,7 @@ function PurchaseCreate({
         tax_id: null,
         purchase_price: unitCost,
         purchase_price_inc_tax: unitCost,
+        ...(layout.papel?.[String(i.variation_id)] ? { kg_por_folha: layout.papel[String(i.variation_id)] } : {}),
       }))
       .map((l) => (emReais ? comCustoEmReais(l) : l));
     if (novos.length) setLinhas((prev) => [...prev, ...novos]);
@@ -533,7 +541,11 @@ function PurchaseCreate({
       // createOrUpdatePurchaseLines lê `purchase_line_tax_id` (não `tax_id`) sem isset →
       // a chave precisa existir em TODA linha (manual + grade), senão o warning vira 500.
       ...campoDasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date),
-      purchases: linhas.map(({ em_reais: _doCadastro, ...l }) => ({ ...linhaDaCompraParaServidor(l), purchase_line_tax_id: l.tax_id ?? '' })),
+      // Papel em kg vai com mais casas: com 4, o custo da folha não fecharia com o valor pago.
+      purchases: linhas.map(({ em_reais: _doCadastro, kg_por_folha: _peso, papel_em_kg: daNotaEmKg, ...l }) => ({
+        ...linhaDaCompraParaServidor(l, l.em_kg || daNotaEmKg ? CASAS_DA_EDICAO : CASAS_DA_COMPRA),
+        purchase_line_tax_id: l.tax_id ?? '',
+      })),
       ...valoresDaCompraParaServidor(dados, totais),
       ...(outraMoeda ? {} : { exchange_rate: 1 }),
       // UC-PURCRE-22: salvar a compra que a Jana preencheu fecha o rascunho dela.
@@ -820,6 +832,20 @@ function PurchaseCreate({
                             <span className="text-destructive"> · acima do pedido</span>
                           )}
                         </p>
+                      )}
+                      {linha.kg_por_folha != null && (
+                        <label className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums">
+                          <Checkbox
+                            checked={!!linha.em_kg}
+                            onCheckedChange={(v) => setLinhas((prev) => prev.map((l, i) => (i === idx ? linhaEmKg(l, v === true) : l)))}
+                          />
+                          Comprei em kg
+                          {linha.em_kg && (
+                            <span>
+                              · {numero(linha.quantity)} kg = {numero(folhasDoPeso(linha.quantity, linha.kg_por_folha))} folhas
+                            </span>
+                          )}
+                        </label>
                       )}
                       {linha.item_da_nota != null && (
                         <p className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">

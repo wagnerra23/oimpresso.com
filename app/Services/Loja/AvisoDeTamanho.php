@@ -31,6 +31,7 @@ final class AvisoDeTamanho
      */
     public function montar(int $biz, array $lojas): array
     {
+        $lojas = array_diff_key($lojas, array_flip(app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($biz))); // US-ESTOQUE-020
         $ids = array_keys($lojas);
         $vendeu = DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->where('t.business_id', $biz)->where('t.type', 'sell')
             ->where('t.status', 'final')->whereIn('t.location_id', $ids)->where('t.transaction_date', '>=', now()->subDays(self::DIAS))->whereRaw('l.quantity > l.quantity_returned')->select('l.variation_id');

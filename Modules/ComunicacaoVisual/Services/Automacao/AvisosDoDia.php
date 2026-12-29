@@ -89,6 +89,7 @@ final class AvisosDoDia
         $gasto = $this->ritmo->gastoPorMaterial($businessId);
         $materiais = DB::table('comvis_materiais')->where('business_id', $businessId)->whereNull('deleted_at')->whereNotNull('product_id')->whereIn('id', array_keys($gasto))->orderBy('nome')->get(['id', 'nome', 'product_id']);
         $saldos = DB::table('variation_location_details as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)->whereIn('v.product_id', $materiais->pluck('product_id')->all())
+            ->whereNotIn('v.location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId)) // US-ESTOQUE-020
             ->groupBy('v.product_id')->selectRaw('v.product_id, SUM(v.qty_available) as tem')->pluck('tem', 'product_id');
 
         return $materiais->map(function ($m) use ($gasto, $saldos) {

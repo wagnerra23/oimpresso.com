@@ -151,6 +151,7 @@ final class VendaDaOs
             'combo' => $p['tipo'] === 'combo' ? $this->componentesDoKit($p['variation_id'], $p['quantidade']) : [],
         ], $pecas);
 
+        $venda->saidaJaFeita = true; // a peça já foi usada
         $this->transactionUtil->createOrUpdateSellLines($venda, $produtos, $local, false, null, [], false);
         foreach ($produtos as $p) {
             $this->productUtil->decreaseProductQuantity($p['product_id'], $p['variation_id'], $local, $p['quantity']);
@@ -188,6 +189,7 @@ final class VendaDaOs
             return $os->location_id !== null ? (int) $os->location_id : null;
         }
         $id = DB::table('business_locations')->where('business_id', $os->business_id)->whereNull('deleted_at')
+            ->whereNotIn('id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais((int) $os->business_id)) // US-ESTOQUE-020
             ->orderByDesc('is_active')->orderBy('id')->value('id');
 
         return $id !== null ? (int) $id : null;
