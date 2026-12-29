@@ -63,7 +63,10 @@ final class MudancasDaFicha
             'prateleira' => $ligado['entregas'] ? DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('prateleira') : null,
             // US-COMVIS-082 e 083: o que falta para produzir e o que saiu do estoque; nulo com a função desligada.
             'liberacao' => ($l = app(LiberacaoDaOs::class)->daOs($businessId, $osId)) === null || $veValor ? $l : ['sinal' => $l['sinal'] === null ? null : ['pct' => $l['sinal']['pct'], 'exigido' => null, 'pago' => null]] + $l,
-            'segura_impressao' => $naOs === null ? null : app(LiberacaoDaOs::class)->seguraImpressao($businessId, $naOs),
+            'segura_impressao' => $naOs === null ? null : (app(LiberacaoDaOs::class)->seguraImpressao($businessId, $naOs) ?? (in_array($naOs->status_etapa, ['concluida', 'cancelada'], true) ? null : app(ReservaDeMaterialDaOs::class)->segura($businessId, $osId))),
+            // US-COMVIS-085 e 086: o material guardado para a OS e o metro real da bobina; nulo com a função desligada ou a OS encerrada.
+            'reserva' => $naOs === null || in_array($naOs->status_etapa, ['concluida', 'cancelada'], true) || ! app(ReservaDeMaterialDaOs::class)->ligada($businessId) ? null : app(ReservaDeMaterialDaOs::class)->situacao($businessId, $osId),
+            'bobina' => app(MetroDaBobina::class)->daOs($businessId, $osId, $veCusto),
             // US-COMVIS-084: entregue com a função ligada e sem venda; a ficha avisa e deixa tentar de novo.
             'venda_nao_nasceu' => $naOs !== null && app(OsViraVenda::class)->faltouNascer($businessId, $naOs),
             'consumo' => ! $ligado['baixa_estoque'] ? null : app(BaixaDeMaterial::class)->daOs($businessId, $osId, $veCusto),

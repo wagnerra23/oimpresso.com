@@ -6,6 +6,13 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-29 — material guardado e metro real da bobina (desligados por empresa)
+
+### Added
+
+- **Guardar o material** quando a OS é aprovada, com a falta na ficha e na lista de compras. US-COMVIS-085 · UC-CVRES-01..07.
+- **Metro real da bobina**, com previsto, real, diferença, perda com motivo, sobra e divisão entre as OS do arranjo. US-COMVIS-086 · UC-CVBOB-01..08.
+
 ## [Unreleased] - 2026-12-28 — a baixa de estoque segue o orçamento
 
 ### Fixed

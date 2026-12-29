@@ -619,7 +619,9 @@ class SellsV3Controller extends Controller
     private function dadosDeGravacao(int $businessId): ?array
     {
         $user = auth()->user();
-        $locationId = collect(BusinessLocation::forDropdown($businessId))->keys()->first();
+        $locais = collect(BusinessLocation::forDropdown($businessId));
+        // US-ESTOQUE-020: abre num local que vende; sem nenhum, a tela abre como antes e o servidor recusa ao salvar.
+        $locationId = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->soOsQueVendem($businessId, $locais)->keys()->first() ?? $locais->keys()->first();
         $cliente = app(ContactUtil::class)->getWalkInCustomer($businessId);
         if (empty($locationId) || empty($cliente['id'])) {
             return null;

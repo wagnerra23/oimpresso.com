@@ -1969,3 +1969,17 @@ Valor: nenhum. O teste confere que quantidade e preço enviados não mudam, e o 
 - **E** reaberto o orçamento, a observação interna volta na linha.
 
 - 2026-12-28 · [W+C] o ICMS-ST entra no total da V3, depois do arredondamento da empresa: a base da NF-e é o total já arredondado (US-SELL-078, casos UC-VST-07 a 10 em `Create.casos.md`).
+
+## UC-V451 · Gravando, a peça reservada para outra venda ou OS aparece no lançamento e na linha
+
+**Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (tela, verde local em 2026-12-28) e `tests/Feature/Estoque/VendaDePecaReservadaTest.php` (servidor, UC-SRES-01 a 09, lane do Estoque). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: pedido do [W] em 2026-12-28, *"mostrar e avisar no PDV, sem bloquear. Isso deve ser configurado o default deve deixar passar"* (US-SELL-088). Não há desenho deste aviso no protótipo: ele segue o texto de aviso que a venda já usa.
+
+- **Dado** a venda gravando e uma peça com 10 na filial e 3 reservadas para outra OS,
+- **Quando** o operador abre o lançamento ou a peça já está na venda,
+- **Então** aparece "7 disponíveis, 3 reservadas", e o aviso quando a soma das linhas da peça passa de 7.
+- **E** a tela não trava: a venda grava no padrão, e só é recusada, pelo servidor, na empresa que desligou "Vender peça reservada".
+- **E** o orçamento reaberto não conta a reserva dele mesmo; sem reserva, ou sem a gravação, nada aparece.
+
+Valor: nenhum.

@@ -160,7 +160,8 @@ class ReservarEstoque implements SideEffectInterface
      * - Só venda (`type = sell`) ainda não finalizada. A venda finalizada já baixou o estoque
      *   pelo núcleo; reservar depois dela contaria a mesma quantidade duas vezes.
      * - Só linha raiz (`parent_sell_line_id` nulo): os componentes de kit/combo vêm do
-     *   BomResolver, e modificador não é estoque.
+     *   BomResolver, e modificador não é estoque. O insumo ligado ao modificador (UC-MODIF-08) não
+     *   reserva: sai quando a venda finaliza.
      * - Só produto que controla estoque, e só o que ainda está vendido (quantidade − devolvida).
      * - O local é o da venda.
      *
@@ -301,7 +302,7 @@ class ReservarEstoque implements SideEffectInterface
                 return;
             }
 
-            app(LiberarReserva::class)->execute($os);
+            app(LiberarReserva::class)->execute($os, ['refazendo' => true]); // a OS segue valendo: a peça com número fica nela
             $config = json_decode((string) $ultima->side_effect_payload, true);
             $this->execute($os, is_array($config) ? array_diff_key($config, ['items' => 1]) : []);
         });

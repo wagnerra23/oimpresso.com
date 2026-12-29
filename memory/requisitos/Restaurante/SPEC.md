@@ -3,7 +3,7 @@ id: requisitos-restaurante-spec
 module: Restaurante
 status: ativo
 version: "0.2"
-last_updated: "2026-12-17"
+last_updated: "2026-12-28"
 lifecycle: em-construcao
 related_adrs:
   - "0503-restaurante-vira-modulo-emenda-0277"
@@ -52,3 +52,17 @@ do pacote; sem o pacote, 403; no menu, cada tela é um item do grupo RESTAURANTE
 **Andamento (2026-12-17):** Cozinha e Pedidos saíram da Blade (híbridos 5 → 3; a impressão do item veio para a tela
 React, UC-PEDR-05). Mesas, Modificadores e Reservas só listam em React; o cadastro ainda abre a Blade. Cada uma sai
 depois que o cadastro em gaveta estiver no `main` (decisão da coordenação, sem perder capacidade).
+
+### US-REST-004 · O adicional baixa o insumo do estoque — **P1**
+
+> owner: claude · priority: p1 · status: done · type: story
+
+**Implementado em:** `app/Utils/TransactionUtil.php` · `app/Observers/InsumoDoRascunhoObserver.php` · `Modules/Restaurante/Http/Controllers/ModifierSetsController.php` · `Modules/Restaurante/Resources/js/Pages/Restaurante/Modificadores/_components/EditorConjunto.tsx`
+
+**Testado em:** `tests/Feature/Restaurante/AdicionalBaixaInsumoContratoTest.php`
+
+**DoD:** o adicional era cobrado e não tirava nada do estoque. Cada opção pode ter um insumo (variação, quantidade e
+unidade); a venda finalizada baixa quantidade do adicional × quantidade do insumo, e editar, tirar, cancelar, excluir e
+devolver acertam o saldo e o lote uma vez só. Rascunho e orçamento não baixam; o total, a nota e o cupom não mudam;
+insumo de outra empresa é recusado. A cópia da venda, a peça guardada, a margem mínima e a unidade excluída seguem a mesma
+conta, e a empresa escolhe a quantidade do rascunho antigo. Casos UC-MODIF-08 a UC-MODIF-18.

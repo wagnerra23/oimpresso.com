@@ -57,6 +57,8 @@ import {
 } from './_components/v3/LancarItem';
 import EntregaFrete from './_components/v3/EntregaFrete';
 import ComissaoDrawer from './_components/v3/ComissaoDrawer';
+import AvisoPecaReservada from '@/Components/shared/AvisoPecaReservada';
+import { usePecasReservadas } from '@/Components/shared/usePecasReservadas';
 import ColunasModal from './_components/v3/ColunasModal';
 import ItemDetalhe from './_components/v3/ItemDetalhe';
 import { precoComDescontoDaLinha, type TipoDescontoLinha } from './_components/v3/calculo-item';
@@ -846,6 +848,14 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
     });
   };
 
+  /* UC-V451: peça com reserva de outra venda ou OS. Só gravando; o próprio orçamento reaberto não conta contra si. */
+  const variacaoLancando = lancando ? (idsPorSku.current.get(lancando.sku)?.variationId ?? null) : null;
+  const reservadas = usePecasReservadas(gravacao?.locationId ?? null, [...itens.map((l) => l.ids?.variationId), variacaoLancando], {
+    venda: edicao?.saleId,
+  });
+  const naVenda = (variacao: number | null | undefined) =>
+    variacao ? itens.reduce((n, l) => (l.ids?.variationId === variacao ? n + parseBR(l.qtd) : n), 0) : 0;
+
   /* O lançamento é o passo entre ESCOLHER e ENTRAR na venda (handoff, onda 1).
      A busca não adiciona direto porque em item dimensional a quantidade é
      DERIVADA das medidas — deixar o operador calcular a área de cabeça é onde
@@ -1156,6 +1166,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                               {l.sku} · {l.un}
                               {l.medidas ? ` · ${l.medidas}` : ''}
                             </span>
+                            <AvisoPecaReservada reserva={reservadas[String(l.ids?.variationId)]} pedida={naVenda(l.ids?.variationId)} />
                           </td>
                         );
                       }
@@ -1895,6 +1906,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         /* Gravando, piso e estoque seguem a empresa (UC-V390/V391); na cena, 85% e só aviso. */
         piso={gravacao ? (gravacao.config.precoMinimo ? 1 : null) : undefined}
         estoqueBloqueia={!!gravacao && !gravacao.config.venderSemEstoque}
+        reserva={reservadas[String(variacaoLancando)]}
+        jaNaVenda={naVenda(variacaoLancando)}
         gravando={!!gravacao}
         casas={casas}
         grafica={graficaDoLancamento}

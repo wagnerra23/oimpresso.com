@@ -12,8 +12,9 @@ class PurchaseSellMismatch extends Exception
      *                   mismatch (estoque/compra insuficiente). Permite o
      *                   frontend CONTORNAR a linha exata do carrinho com erro,
      *                   em vez de só mostrar um aviso genérico. 2026-06-04.
+     * @param  string|null  $naLinha  texto curto para a linha, quando o motivo não é falta de estoque (US-ESTOQUE-091 e 093)
      */
-    public function __construct($message, public ?int $variationId = null)
+    public function __construct($message, public ?int $variationId = null, public ?string $naLinha = null)
     {
         parent::__construct($message);
     }
