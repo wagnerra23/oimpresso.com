@@ -979,6 +979,14 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — os três `UC-SH-25 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SH-32 · O que se recebe pelo Financeiro aparece no Histórico da venda `[V0]` `[T0]` `[must]`
+- **Persona:** quem abre a venda para saber quando, como e com quem o cliente pagou.
+- **Aceite:** Dado uma venda de 60,00 · Quando recebo 25,00 pelo "Receber" da gaveta, ou pela tela do Financeiro · Então o Histórico da gaveta e da página da venda ganha "Recebimento" com 25,00, a forma, "Pelo Financeiro", a hora da empresa e o nome de quem recebeu · E a parcela recebida em parte também aparece · E o valor é o mesmo da aba Pagamento; multa, juros, desconto e o dia do recebimento, quando não é o do registro, vão na linha de baixo · Quando o recebimento é desfeito · Então entra "Recebimento desfeito", em vermelho, com quem desfez, e o recebimento continua na lista · Dado um pagamento feito na própria venda, corrigido depois, ou um boleto que já lançou o pagamento nela · Então aparece uma vez só, como antes · E perda e compensação não são recebimento · E baixa, título ou venda de outra empresa não aparecem, e quem não pode ver o histórico é recusado na rota.
+- **Âncora de contrato:** `PagamentoDaVendaPeloFinanceiro::historicoForaDaVenda()`, com a mesma busca de `recebimentosForaDaVenda()` (UC-SH-25), lido por `SaleHistoryController::timelineUnified()`. Só leitura.
+- **Fora:** o recebido na parcela de um agrupamento é do grupo, não da venda, como na aba Pagamento.
+- **Teste:** `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` — os quatro `UC-SH-32 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-SH-26 · A apresentação, a mensagem e o PDF da venda dizem a empresa, quem vendeu e a forma pelo nome `[must]`
 - **Persona:** vendedor que apresenta ou manda o resumo ao cliente.
 - **Aceite:** Dado uma venda paga em duas formas · Quando abro a apresentação, o PDF ou a mensagem pronta · Então leio as formas pelo nome ("PIX + Boleto"), sem `custom_pay_1`, também a recebida pelo Financeiro · E a apresentação e o PDF dizem o nome da empresa (nunca o do sistema) · E o PDF diz quem vendeu e o valor pago de verdade, sem o troco · E o botão "Baixar PDF" tem o fundo dos vizinhos, sem o texto de trás aparecendo.
