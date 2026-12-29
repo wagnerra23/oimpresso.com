@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2026-12-29"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-29 (G-6): a tela não mudou desde 2026-12-23. Este PR acrescenta UC-PLED-11 (limite de 1 MB no conteúdo), que são de rota. Nenhum outro caso muda. -->
+
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): o Editor.tsx não mudou desde 2026-12-23. Este PR só acrescenta UC-PLED-09/10 (pacote no abrir/gravar/excluir), que são de rota. Nenhum caso existente muda. -->
 
 <!-- REVALIDAÇÃO 2026-12-23 (G-6): a tela mudou em #13280/#13296 só onde o menu é montado (Page.layout). Reli os casos contra a tela de hoje e nenhum muda. Os UCs novos deste PR são de rota (backend), sem efeito no .tsx. -->
