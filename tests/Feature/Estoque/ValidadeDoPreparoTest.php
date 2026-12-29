@@ -122,7 +122,7 @@ it('UC-SUPRI-160 · desligada nada muda; a data e o lote digitados valem sobre o
     preparoPrazo($this->molho->productId, 5, 'days');
     DB::table('business')->where('id', S::BIZ)->update(['enable_product_expiry' => 0]);
     expect(preparoLote(preparoOrdem($this))[0])->toBeNull()
-        ->and(app(AntesDeLigarRegra::class)->avisos(S::BIZ))->toHaveKey(ValidadeDoPreparo::REGRA);
+        ->and(array_column(app(AntesDeLigarRegra::class)->empresa(S::BIZ)['regras'], 'aviso', 'chave')[ValidadeDoPreparo::REGRA])->toContain('controle de validade');
 });
 
 it('UC-SUPRI-161 · reabrir tira a data calculada uma vez só, e finalizar de novo usa o prazo novo; a data digitada fica', function () {
