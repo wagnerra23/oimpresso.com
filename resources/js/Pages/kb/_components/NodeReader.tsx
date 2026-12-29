@@ -31,6 +31,8 @@ import {
   isNodeOutdated,
   relatedNodes,
   typeLabelPtBR,
+  semMarcas,
+  semTituloRepetido,
 } from '../_lib/helpers';
 import BlockRenderer from './BlockRenderer';
 import KbFavStar from './KbFavStar';
@@ -299,7 +301,7 @@ export default function NodeReader({
         </div>
 
         <h2 className="m-0 text-[20px] font-semibold tracking-tight text-foreground leading-tight">
-          {node.title}
+          {semMarcas(node.title)}
         </h2>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-muted-foreground">
@@ -312,8 +314,14 @@ export default function NodeReader({
               <span className="font-mono">{node.read_time_min} min de leitura</span>
             </>
           )}
-          <span className="text-border">·</span>
-          <span>{node.reads_count} leituras</span>
+          {node.reads_count > 0 && (
+            <>
+              <span className="text-border">·</span>
+              <span>
+                {node.reads_count} {node.reads_count === 1 ? 'leitura' : 'leituras'}
+              </span>
+            </>
+          )}
           {node.last_verified_at && (
             <>
               <span className="text-border">·</span>
@@ -393,7 +401,7 @@ export default function NodeReader({
                     className="w-full text-left rounded-md border border-border bg-background px-3 py-2 hover:border-primary/40 hover:shadow-sm transition-all"
                   >
                     <b className="block text-[12.5px] font-semibold text-foreground line-clamp-2">
-                      {r.title}
+                      {semMarcas(r.title)}
                     </b>
                     <span className="block text-[10.5px] text-muted-foreground mt-1">
                       {r.read_time_min ? `${r.read_time_min} min` : '—'}
@@ -604,7 +612,7 @@ function BridgeBody({ node }: { node: KbNode }) {
                   },
                 }}
               >
-                {body.content_md}
+                {semTituloRepetido(body.content_md, node.title)}
               </ReactMarkdown>
             </article>
           ) : (

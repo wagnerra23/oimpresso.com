@@ -180,6 +180,13 @@ Status: 🧪 (`tests/js/kb-blocos-manual.test.tsx` — describe UC-KBV2-17; a co
 
 **Pronto quando:** a tabela tem cabeçalho e linhas, o código aparece como texto com o recuo original, e o parágrafo mantém as quebras de linha.
 
+## UC-KBV2-18 — A lateral é enxuta e o texto aparece sem marcas de markdown
+Status: 🧪 (`tests/js/kb-tela-limpa.test.tsx` — describe UC-KBV2-18.)
+
+[W] 2026-12-29: *"diminuir os atalhos (ocupa muito)"*.
+
+**Pronto quando:** (a) os atalhos ocupam uma linha e abrem ao clicar, só com teclas que funcionam; (b) aparecem 8 etiquetas, o resto em "Ver mais", e a que filtra nunca some; (c) título e prévia vêm sem crase, `#` ou `**`, a prévia não repete o título e o corpo aberto não o mostra duas vezes.
+
 ## Rastreabilidade UC → CU (SDD §6)
 
 > Liga cada caso desta tela ao caso de uso do [SDD do módulo](../../../../memory/requisitos/KB/SDD-tela-kb-unificado-v1.0.md) (v1.1, 2026-12-28).
@@ -190,6 +197,7 @@ Status: 🧪 (`tests/js/kb-blocos-manual.test.tsx` — describe UC-KBV2-17; a co
 | UC-KBV2-02 | CU-KB-01 | US-KB-001 |
 | UC-KBV2-12 | CU-KB-01 | US-KB-001 |
 | UC-KBV2-16 | CU-KB-01 | US-KB-008 |
+| UC-KBV2-18 | CU-KB-01 | US-KB-001 |
 | UC-KBV2-11 | CU-KB-01 | US-KB-001 |
 | UC-KBV2-05 | CU-KB-02 | US-KB-001 |
 | UC-KB-02 | CU-KB-02 | US-KB-001 |

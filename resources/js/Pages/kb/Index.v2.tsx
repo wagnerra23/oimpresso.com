@@ -379,11 +379,11 @@ function KbIndexV2(props: KbIndexProps) {
     <div className="flex flex-col gap-3 px-4 py-3 min-h-0 h-[calc(100vh-3.5rem)]">
       <PageHeader
         leading={<BookOpen className="size-5 text-muted-foreground" aria-hidden="true" />}
-        title="Procedimentos Operacionais Padrão"
+        title="Base de Conhecimento"
         subtitle={
           usingMock
-            ? `${numBR(baseNodes.length)} SOPs · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas · MOCK (Agent A pendente)`
-            : `${numBR(Math.max(kpis.total, totalNoServidor))} SOPs · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas`
+            ? `${numBR(baseNodes.length)} artigos · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas · MOCK (Agent A pendente)`
+            : `${numBR(Math.max(kpis.total, totalNoServidor))} artigos · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas`
         }
         actions={
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -457,11 +457,11 @@ function KbIndexV2(props: KbIndexProps) {
         />
         <Input
           ref={searchInputRef}
-          placeholder="Filtrar SOPs por título, etiqueta ou autor (/, debounce 350ms)..."
+          placeholder="Filtrar por título, etiqueta ou autor"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          className="h-9 pl-9 text-sm"
-          aria-label="Buscar SOPs"
+          className="h-9 !pl-9 text-sm"
+          aria-label="Buscar artigos"
         />
         {searchInput && (
           <button
@@ -605,7 +605,7 @@ function KbIndexV2(props: KbIndexProps) {
 }
 
 KbIndexV2.layout = (page: React.ReactNode) => (
-  <AppShellV2 title="SOPs" breadcrumbItems={[{ label: 'Conhecimento' }, { label: 'SOPs' }]}>
+  <AppShellV2 title="Base de Conhecimento" breadcrumbItems={[{ label: 'Base de Conhecimento' }, { label: 'Artigos' }]}>
     {page}
   </AppShellV2>
 );

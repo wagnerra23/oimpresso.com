@@ -157,7 +157,7 @@ describe('UC-KBV2-16 · a lista cobre o acervo inteiro', () => {
   it('o filtro acha documento que ainda não foi desenhado', async () => {
     com(muitos, 250);
     expect(within(lista()).queryByText('Documento número 249')).toBeNull();
-    fireEvent.change(screen.getByLabelText('Buscar SOPs'), { target: { value: 'número 249' } });
+    fireEvent.change(screen.getByLabelText('Buscar artigos'), { target: { value: 'número 249' } });
     await waitFor(() => expect(within(lista()).getByText('Documento número 249')).toBeTruthy());
     expect(cartoes()).toBe(1);
   });

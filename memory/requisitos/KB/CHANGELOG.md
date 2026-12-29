@@ -7,6 +7,11 @@ id: requisitos-kb-changelog
 > Mudanças significativas no Módulo KB Unificado. Entries por Wave/PR. Wave mais recente no topo.
 > Para detalhes técnicos, ver `memory/sessions/YYYY-MM-DD-*.md` e ADRs canônicas.
 
+## 2026-12-29 — tela da `/kb` mais limpa ([W])
+
+- Atalhos recolhidos numa linha; 8 etiquetas à vista; cabeçalho da lista sem corte; lupa da busca fora do texto.
+- Título e prévia sem marcas de markdown nem título repetido. "SOPs" vira "artigos".
+
 ## 2026-12-29 — a `/kb` alcança todos os documentos (US-KB-008)
 
 - O teto de 2.000 nós escondia os documentos mais antigos da lista, da busca e das contagens. Agora vai o acervo inteiro (teto de segurança de 10.000, com aviso na tela).
