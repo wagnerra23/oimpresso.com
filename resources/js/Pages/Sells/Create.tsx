@@ -57,7 +57,7 @@ import CrediarioParcelas from './_components/CrediarioParcelas';
 import { camposDoCrediario, CREDIARIO_INICIAL } from './_components/crediario';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { dropdownEntries } from './_components/dropdownEntries';
-import { camposDeSubtipo } from './_components/subtipoVenda';
+import { camposDePedidoDeVenda, camposDeSubtipo, ehPedidoDeVenda } from './_components/subtipoVenda';
 import ReparoSection, { type RepairPosProps } from './_components/ReparoSection';
 import {
   camposDeReparo,
@@ -277,6 +277,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   // US-SELL-080 — venda aberta por link com cliente/produto. A OS (UC-S07) tem precedência.
   const prefill = osOrigem ? null : (props.prefill ?? null);
   const pedido = prefill?.pedido ?? null; // US-ESTOQUE-094 — pedido de venda a entregar
+  // UC-S17 — /sells/create?sale_type=sales_order: grava pedido, que não baixa estoque nem gera conta a receber.
+  const isPedido = ehPedidoDeVenda(props.subType);
   const auth = useAuth();
   const business = useBusiness();
   // Defaults conservadores ROTA LIVRE: status=final, transaction_date=HOJE (robusto).
@@ -284,7 +286,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     location_id: osOrigem?.location_id ?? prefill?.location_id ?? props.defaultLocation?.id ?? null,
     contact_id: props.walkInCustomer.id,
     transaction_date: defaultTransactionDate(props.defaultDatetime),
-    status: 'final' as 'final' | 'quotation' | 'draft' | 'proforma',
+    status: (isPedido ? 'ordered' : 'final') as 'final' | 'quotation' | 'draft' | 'proforma' | 'ordered',
     invoice_scheme_id: props.defaultInvoiceScheme?.id ?? null,
     invoice_no: '',
     pay_term_number: '' as string | number,
@@ -940,7 +942,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       is_direct_sale: 1,
       // Reparo é um TIPO de venda (decisão [W] 2026-10-01): aberto por ?sub_type=repair,
       // o envio carrega o tipo. Não muda valor nem estoque — ver subtipoVenda.ts.
-      ...camposDeSubtipo(props.subType, d.bonificacao),
+      ...camposDeSubtipo(props.subType, d.bonificacao && !isPedido),
       bonificacao: undefined,
       // O estado aninhado não vai pro servidor; vão só os campos repair_* (UC-S05).
       reparo: undefined,
@@ -970,6 +972,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         return credito ? [credito, ...d.payments] : d.payments;
       })(),
       ...camposDoCrediario(!!props.crediario, d.status, crediario, totalPago, totalGeral, d.transaction_date, props.crediario?.maxParcelas),
+      ...camposDePedidoDeVenda(props.subType),
       commission_agent: d.commission_agent_id,
       price_group: d.price_group_id,
       // P-026 — "50,5" → 50.5 (2 casas); vazio → null (segue cliente/empresa).
@@ -1199,8 +1202,10 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     if (osOrigem) return null;
     // US-SELL-080 — idem para a venda aberta por link com cliente/produto.
     if (temPrefill(prefill)) return null;
+    // UC-S17 — o rascunho é de venda: recuperado no pedido, traria pagamento e situação de venda.
+    if (isPedido) return null;
     return `oimpresso.sells.create.draft.${bizId}.${userId}`;
-  }, [auth, business, osOrigem, prefill]);
+  }, [auth, business, osOrigem, prefill, isPedido]);
 
   // Recover ao montar (apenas 1x). Pergunta antes — Larissa pode ter terminado em outro tab.
   // Wagner 2026-05-27 HOTFIX: substituído window.confirm() nativo (botões cinza do browser,
@@ -1360,10 +1365,10 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
           <div className="flex items-start gap-4">
             <div className="flex-1 min-w-0">
               <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                Adicionar venda
+                {isPedido ? 'Adicionar pedido de venda' : 'Adicionar venda'}
               </h1>
               <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                Registre uma venda completa — cliente, produtos, pagamento e frete.
+                {isPedido ? 'O pedido não baixa estoque nem gera conta a receber. Isso acontece quando ele vira venda.' : 'Registre uma venda completa — cliente, produtos, pagamento e frete.'}
               </p>
             </div>
           </div>
@@ -1380,7 +1385,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               // Desconto (card Resumo) antes do Pagamento — aplica desconto e vê o total
               // correto ANTES de lançar a parte financeira (Wagner 2026-06-18).
               { id: 'sec-resumo', label: 'Resumo', icon: Receipt, count: undefined },
-              { id: 'sec-pagamento', label: 'Pagamento', icon: CreditCard, count: undefined },
+              ...(isPedido ? [] : [{ id: 'sec-pagamento', label: 'Pagamento', icon: CreditCard, count: undefined as number | undefined }]),
               { id: 'sec-mais-opcoes', label: 'Mais opções', icon: Settings2, count: undefined },
             ].map((tab) => {
               const isActive = activeSection === tab.id;
@@ -1428,12 +1433,13 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         </div>
         <div className="rounded-lg border border-border bg-background p-6 shadow-sm">
           <div className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-            Total venda
+            {isPedido ? 'Total do pedido' : 'Total venda'}
           </div>
           <div className="text-3xl font-semibold tabular-nums text-foreground mt-3">
             {formatBRL(totalGeral)}
           </div>
         </div>
+        {!isPedido && (<>
         <div className="rounded-lg border border-border bg-background p-6 shadow-sm">
           <div className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
             Pago
@@ -1490,6 +1496,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                   : 'Confere ✓'}
           </div>
         </div>
+        </>)}
       </div>
 
       {/* Conteúdo das seções — espaçamento generoso */}
@@ -1532,11 +1539,13 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
             <Select
               value={data.status}
               onValueChange={(v) => setData('status', v as typeof data.status)}
+              disabled={isPedido}
             >
               <SelectTrigger id="status">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                {isPedido && <SelectItem value="ordered">Pedido</SelectItem>}
                 <SelectItem value="final">Final</SelectItem>
                 <SelectItem value="draft">Rascunho</SelectItem>
                 <SelectItem value="quotation">Orçamento</SelectItem>
@@ -2043,6 +2052,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       </Card>
 
       {/* Bloco pagamentos — split de pagamento + indicador saldo (US-SELL-006) */}
+      {!isPedido && (
       <Card id="sec-pagamento" className="shadow-sm bg-background border-border scroll-mt-32">
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -2147,6 +2157,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
           )}
         </CardContent>
       </Card>
+      )}
 
       {/* Mais opções — 10 campos colapsáveis em <details> com persistência localStorage */}
       <details
@@ -2321,7 +2332,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                 </p>
               </div>
             </div>
-            {!isReparo && (
+            {!isReparo && !isPedido && (
               <Inline gap={2} align="start" className="pt-7">
                 <Checkbox
                   id="bonificacao"
@@ -2472,6 +2483,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               <span>Adicione pelo menos 1 produto</span>
             ) : !canSubmit && data.location_id === null ? (
               <span>Selecione o local da venda</span>
+            ) : isPedido ? (
+              <span>Pedido de {formatBRL(totalGeral)} — sem baixa de estoque nem cobrança</span>
             ) : pagamentoStatus === 'falta' ? (
               // Info-level (não bloqueia mais — venda a prazo permitida).
               // text-warning é token semântico canon (--color-warning).
@@ -2495,7 +2508,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
             </Button>
             <Button onClick={() => handleSubmit()} disabled={!canSubmit}>
               {processing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {processing ? 'Salvando…' : 'Salvar venda'}
+              {processing ? 'Salvando…' : isPedido ? 'Salvar pedido' : 'Salvar venda'}
             </Button>
           </div>
         </div>

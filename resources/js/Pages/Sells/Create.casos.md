@@ -1095,6 +1095,13 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Regressão que defende:** texto em inglês numa tela que só existe em português; recibo novo com "Invoice", "Product" e "Total Due".
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-S17 · Aberta como pedido de venda, a tela grava pedido, e não venda `[V0]` `[must]`
+- **Fonte:** teste das telas de estoque no navegador, 29/12/2026: "Adicionar" na lista de pedidos de venda abria a venda comum e gravava venda.
+- **Aceite:** Dado a tela aberta por "Adicionar" em Pedidos de venda · Quando salvo · Então nasce um pedido, o estoque não baixa, não há pagamento nem conta a receber, e volto para a lista de pedidos · E a tela diz que é pedido e não mostra pagamento · E a venda comum continua igual.
+- **Teste:** `tests/Feature/Sells/PedidoDeVendaPelaTelaTest.php` · `tests/js/sells-subtipo-venda.test.ts`
+- **Regressão que defende:** pedido gravado como venda final, que baixa estoque e cobra o cliente antes da hora.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 > Descontos da loja, vale-presente e liberação da gerente. A conta e as travas são do servidor: UC-VLOJ-200 a 214, 220 a 226, 235 e 236.
 
 ## UC-SDLJ-01 · Chaves desligadas, venda de sempre
