@@ -7,6 +7,11 @@ id: requisitos-kb-changelog
 > Mudanças significativas no Módulo KB Unificado. Entries por Wave/PR. Wave mais recente no topo.
 > Para detalhes técnicos, ver `memory/sessions/YYYY-MM-DD-*.md` e ADRs canônicas.
 
+## 2026-12-29 — a aba "Artigos do Essenciais" sai ([W])
+
+- O menu por ramo só mostra a `/kb`, e `/essentials/knowledge-base` abre a `/kb` para quem a tem no menu.
+- `/essentials/knowledge-base?classico=1` abre a lista antiga: é onde se cria e edita manual e onde ficaram os itens que não vieram.
+
 ## 2026-12-29 — tela da `/kb` mais limpa ([W])
 
 - Atalhos recolhidos numa linha; 8 etiquetas à vista; cabeçalho da lista sem corte; lupa da busca fora do texto.

@@ -30,6 +30,10 @@ last_run: "2026-12-28"
 > `data-contract` (`navegacao` na grade de livros) para o contrato `governance/design/contracts/essenciais-conhecimento.contract.json`. Zero handler, zero dado, zero copy.
 > Nenhum UC afirma âncora; revalidação por leitura, nenhum UC foi reexecutado.
 
+> ℹ️ **2026-12-29 ([W]) — fora do menu.** Os manuais moram na `/kb`. Com o menu por ramo ligado, este endereço abre a
+> `/kb` para quem a tem no menu; quem não tem fica aqui. `?classico=1` abre esta lista, e criar, ler e editar seguem nos
+> endereços próprios. Regra e teste: `UC-SHELL-21` em `AppShellV2.casos.md`. Nenhum UC desta tela mudou nem foi reexecutado.
+
 ## UC-EKB-01 · A grade mostra só os livros que a ACL me libera `[must]`
 Status: 🧪 sem veredito
 - **Persona:** operador novo — abre a base pra ler os manuais que a equipe publicou pra ele.
