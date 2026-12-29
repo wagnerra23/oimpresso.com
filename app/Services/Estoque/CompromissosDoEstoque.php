@@ -41,6 +41,25 @@ final class CompromissosDoEstoque
         );
     }
 
+    /**
+     * As duas contas da empresa inteira, para quem decide item a item quanto comprar (requisição pelo mínimo e motor).
+     *
+     * @return array{chega: array<int, array<int, float>>, prometido: array<int, array<int, float>>} cada uma variação => [filial => quantidade]
+     */
+    public function porVariacao(int $empresa): array
+    {
+        $mapa = function (Builder $q): array {
+            $m = [];
+            foreach ($q->get() as $x) {
+                $m[(int) $x->variation_id][(int) $x->location_id] = round((float) $x->qtd, 4);
+            }
+
+            return $m;
+        };
+
+        return ['chega' => $mapa($this->aChegar($empresa)), 'prometido' => $mapa($this->prometido($empresa))];
+    }
+
     /** @param list<int>|null $filiais */
     private function linhas(string $tabela, int $empresa, ?array $filiais, string $conta): Builder
     {

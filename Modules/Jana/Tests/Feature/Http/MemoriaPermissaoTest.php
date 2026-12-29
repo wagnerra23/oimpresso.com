@@ -12,6 +12,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
  * /ia/memoria — isolamento Tier 0 e o LIMITE da camada de permissão.
+ * @covers-us US-KB-014
  *
  * ── O CONTRATO (derivado do charter + ADR 0093, NÃO do .tsx — §5 2026-06-05)
  * `Memoria.charter.md` Mission: *"Acesso `business_id` scoped strict — fato cross-tenant

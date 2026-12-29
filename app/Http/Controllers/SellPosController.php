@@ -700,6 +700,7 @@ class SellPosController extends Controller
                 }
 
                 DB::beginTransaction();
+                app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, $input['repair_job_sheet_id'] ?? null); // UC-JSP-12: a OS antes do saldo
 
                 // R9 (2026-05-28) — diagnóstico drift +2h47 Larissa session log
                 // 2026-05-27. Quando transaction_date chega vazio, fallback
@@ -2081,8 +2082,11 @@ class SellPosController extends Controller
                     return $output;
                 }
 
+                $osDaVenda = app(\App\Services\Sells\ReservaDaOsNaVenda::class)->osDaEdicao($transaction_before, $input['repair_job_sheet_id'] ?? null); // UC-JSP-12
+
                 //Begin transaction
                 DB::beginTransaction();
+                app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, ...$osDaVenda); // a OS antes do saldo
 
                 $atrasoDaVenda = app(\App\Services\Loja\CobrancaDoAtraso::class); // UC-VLOJ-781
                 $prazoAntes = $atrasoDaVenda->antesDaEdicao($transaction_before);
@@ -3789,6 +3793,7 @@ class SellPosController extends Controller
             }
 
             DB::beginTransaction();
+            app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, $transaction->getAttribute('repair_job_sheet_id')); // UC-JSP-12: a OS antes do saldo
             //Check if there is a open register, if no then redirect to Create Register screen.
             if (!$is_direct_sale && $this->cashRegisterUtil->countOpenedRegister() == 0) {
                 return redirect()->action([\App\Http\Controllers\CashRegisterController::class, 'create']);
@@ -3813,6 +3818,7 @@ class SellPosController extends Controller
             // UC-EST-25: o que a produção já baixou pela reserva volta antes da baixa da venda, para sair
             // uma vez só (decisão [W] 2026-11-26).
             app(\App\Services\Sells\ReservaConsumidaDaVenda::class)->devolver((int) $business_id, (int) $transaction->id);
+            app(\App\Services\Sells\ReservaDaOsNaVenda::class)->encerrar($transaction); // UC-JSP-12: o mesmo para a OS de assistência
 
             // US-SELL-088: o orçamento que vira venda obedece à mesma escolha da empresa. Só com ela: as chaves da loja seguem como eram aqui.
             $separacao = app(\App\Services\Loja\SeparacaoDaLoja::class);

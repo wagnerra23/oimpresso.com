@@ -69,7 +69,7 @@ class EstoqueAcabandoTool implements Tool, DeclaraPermissao
         return ['ok' => true, 'dias' => $dias, 'total' => $lista->count(), 'produtos' => $lista->take(self::QUANTOS)->filter(fn ($x) => isset($nomes[$x->variation_id]))->map(fn ($x) => [
             'produto' => $nomes[$x->variation_id], 'filial' => $locais[$x->location_id] ?? '', 'saldo' => $x->saldo, 'a_chegar' => $x->chega, 'prometido' => $x->prometido,
             'dura_ate' => $x->dura === null ? null : now()->addDays($x->dura)->format('d/m/Y'), 'falta' => $x->falta, 'como_repor' => $x->fabricar ? 'fabricar' : 'comprar',
-        ])->values()->all(), 'onde_ver' => '/suprimentos/planejamento/plano'];
+        ] + ($x->bloqueada > 0 ? ['bloqueado_sem_poder_sair' => $x->bloqueada] : []))->values()->all(), 'onde_ver' => '/suprimentos/planejamento/plano'];
     }
 
     /** O dado é o do estoque visto em Compras. */

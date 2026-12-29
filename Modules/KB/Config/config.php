@@ -28,9 +28,11 @@ return [
     |  - Comments/favorites: 5 anos (audit interno)
     |  - Logs de query/search (kb_search_logs futuro): 90 dias (LGPD strict)
     |
-    | Hard-delete em soft-deleted após retention_days. Job mensal canônico:
-    |   php artisan kb:retention-cleanup --dry-run
-    |   php artisan kb:retention-cleanup --bucket=articles
+    | Intenção declarada, NÃO executada: não existe comando de purge no KB
+    | (o `kb:retention-cleanup` que este bloco citava nunca existiu) e não se
+    | cria um — num ERP não se apaga PII por varredura (memory/proibicoes.md
+    | §5 2026-07-27). Os valores divergem de config/retention.KB.php; o
+    | retrato das três fontes está em memory/requisitos/KB/SCHEMA-DB-V1.md §12-bis.
     |
     | Conforme padrão Arquivos (retention_days_default=90 ADR 0123).
     */

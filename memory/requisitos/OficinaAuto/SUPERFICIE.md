@@ -201,6 +201,7 @@ module: OficinaAuto
 - [2026_12_24_140000_add_approval_items_to_service_orders.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_24_140000_add_approval_items_to_service_orders.php)
 - [2026_12_24_150000_create_oficina_recursos_tables.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_24_150000_create_oficina_recursos_tables.php)
 - [2026_12_24_220000_add_approval_link_sent_at_to_service_orders.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_24_220000_add_approval_link_sent_at_to_service_orders.php)
+- [2026_12_28_210000_add_reservado_outros_to_oficina_os_item_fichas.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_28_210000_add_reservado_outros_to_oficina_os_item_fichas.php)
 
 ## Seeders
 

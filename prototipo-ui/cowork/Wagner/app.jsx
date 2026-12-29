@@ -892,6 +892,8 @@ function App() {
   if (route === "cmp-entrada-xml") content = <window.ComprasEntradaXmlPage />;else
   // Cotações: comparar fornecedores e gerar o pedido de quem ganhou (US-COM-036).
   if (route === "cmp-cotacoes") content = <window.ComprasCotacoesPage />;else
+  // Conferir mercadoria: aberta pela gaveta da compra recebida (US-COM-034); não tem item no menu.
+  if (route === "cmp-conferencia") content = <window.ComprasConferenciaPage />;else
   // fin-link-pagar/fin-portal-cliente: o #9961 usava "fin-pagar", que já é Contas a pagar e casava antes.
   if (route === "fin-link-pagar" || route === "fin-portal-cliente") content = <window.FinPagamentoPublicoPage key={route} view={route === "fin-link-pagar" ? "pagar" : "portal"} />;else
   if (route === "fin-contabil") content = <window.FinContabilPage />;else
