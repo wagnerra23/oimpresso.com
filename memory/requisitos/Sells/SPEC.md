@@ -1711,7 +1711,7 @@ Regra de acúmulo (2026-10-27): a promoção (`discounts`) vale por linha; o cup
 > owner: wagner · priority: p1 · estimate: 16h · status: doing · type: story · origin: coordenacao-lacunas-2026-10-26
 > blocked_by: R-NFE-043 (NfeBrasil, ST no XML)
 
-**Implementado em:** _pendente_ — em andamento: servidor feito (`App\Services\Sells\IcmsStDaVenda`, `POST /sells/icms-st`, UC-VST-01..05 em `Sells/Create.casos.md`). Falta a tela de venda mostrar o ST no total.
+**Implementado em:** _pendente_ — em andamento: servidor feito (`App\Services\Sells\IcmsStDaVenda`, `POST /sells/icms-st`, UC-VST-01..10 em `Sells/Create.casos.md`) e as telas de venda e V3 mostram o ST e somam no total. Falta a edição de venda já gravada: se as linhas mudam o ST, o servidor recusa.
 
 A NF-e passou a somar o ICMS-ST no vNF (R-NFE-043, regra do leiaute). Sem esta US, a nota valeria mais do que a venda e o título que a geraram.
 
