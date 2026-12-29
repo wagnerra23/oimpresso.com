@@ -3725,8 +3725,7 @@ class SellController extends Controller
                 // pode desabilitar os campos): nota, pagamento, itens_valores, cliente, motivo.
                 'trava' => $trava,
                 // UC-SEDIT-46: por que o número de série não muda nesta venda; null = muda.
-                'serieTravada' => ($trava['nota'] || $trava['acerto']) && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business_id, 'numero_de_serie')
-                    ? $trava['motivo'] : null,
+                'serieTravada' => $trava['nota'] || $trava['acerto'] ? $trava['motivo'] : null,
                 // UC-JUNICA-36: a quantidade que a Jana preencheu na conversa, recalculada agora (null sem rascunho).
                 'rascunhoJana' => app(\App\Services\Jana\ItemDaVendaAoLado::class)->paraTela(auth()->user(), (int) $business_id, (int) $id),
                 'urls' => array_filter([

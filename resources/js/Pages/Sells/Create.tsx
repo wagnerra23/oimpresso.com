@@ -33,7 +33,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import ProductSearchAutocomplete, {
   type ProductSearchResult,
 } from './_components/ProductSearchAutocomplete';
-import { precoDaBusca, skuDaBusca, variacaoDaBusca } from './_components/precoDaBusca';
+import { precoDaBusca, skuDaBusca, variacaoDaBusca, pedeSerieDaBusca } from './_components/precoDaBusca';
 import {
   comPrecosNovos,
   marcarPrecoDaTabela,
@@ -540,7 +540,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         discount: 0,
         discount_type: 'fixed' as const,
         imei_number: '',
-        pede_serie: Boolean(Number(p.enable_sr_no ?? 0)),
+        pede_serie: pedeSerieDaBusca(p),
       },
     ]);
   };

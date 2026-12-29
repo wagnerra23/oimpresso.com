@@ -130,3 +130,8 @@ Editar venda existente — produtos, descontos, pagamento, frete — preservando
 
 - Com a chave `crediario` ligada, a venda com plano de parcelas mostra o carnê (`_components/RefazerCarne.tsx`). Mudar o total sem refazer as parcelas é recusado com o motivo; refazendo, as pagas ficam e o resto é repartido, com a soma igual ao total (UC-VLOJ-597 a 601). Desligada, a edição segue como antes (UC-VLOJ-614).
 - Edição recusada volta com o motivo escrito (UC-VLOJ-602), e salvar sem mexer no pagamento não o apaga (UC-VLOJ-603).
+
+## 2026-12-29 · Recusa e número de série (append-only)
+
+- A venda recusada mantém tudo o que a pessoa digitou, com o motivo na tela (UC-SEDIT-49). A versão mandada no segundo salvar é a de quando a tela abriu, para o aviso de que outra pessoa mudou a venda continuar valendo (UC-SEDIT-40).
+- Na venda com nota ou de acerto o número de série fica fechado, com o motivo, tenha a empresa a regra `numero_de_serie` ligada ou não (UC-SEDIT-46).
