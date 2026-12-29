@@ -1608,9 +1608,9 @@ Onze funções que nascem desligadas (`RecursosDaOficina`): controle da OS, vend
 
 **Implementado em:** `Modules/OficinaAuto/Services/Recursos/RecursosDaOficina.php` · `Modules/OficinaAuto/Http/Controllers/Recursos/GestaoOficinaController.php` · `Modules/OficinaAuto/Http/Controllers/Recursos/OsRecursosController.php` · `resources/js/Pages/OficinaAuto/Gestao.tsx` · `resources/js/Pages/OficinaAuto/AcompanhamentoPublico.tsx` · `resources/js/Pages/OficinaAuto/FrotaPublica.tsx`
 
-**Testado em:** `Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php` · `Modules/OficinaAuto/Tests/Feature/Casos/SeparacaoDaPecaTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
 
-**Casos:** UC-OGE-01..08 e 14 (`Gestao.casos.md`), UC-OAC-01..02, UC-OFR-01..02, UC-OSH-33..35, UC-OAG-09, UC-OCR-10, UC-OED-21, UC-OAP-14.
+**Casos:** UC-OGE-01..08 e 14 (`Gestao.casos.md`), UC-OAC-01..02, UC-OFR-01..02, UC-OSH-33..35, UC-OSH-45..51, UC-OAG-09, UC-OCR-10, UC-OED-21, UC-OAP-14.
 
 **DoD:**
 - [x] Empresa sem função ligada recebe o mesmo de antes

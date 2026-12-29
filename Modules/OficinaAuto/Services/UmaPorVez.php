@@ -83,9 +83,10 @@ final class UmaPorVez
         }
     }
 
+    /** O filtro `unidade` também sai: quem dá entrada na compra pode ser de outra unidade, e a rota já conferiu quem abriu a OS. */
     private static function ler(int $businessId, int $osId): ServiceOrder
     {
-        return ServiceOrder::withoutGlobalScope('business_id') // SUPERADMIN: empresa da OS ou do item já carregado, explícita
+        return ServiceOrder::withoutGlobalScopes(['business_id', 'unidade']) // SUPERADMIN: empresa da OS ou do item já carregado, explícita
             ->where('business_id', $businessId)->lockForUpdate()->findOrFail($osId);
     }
 }

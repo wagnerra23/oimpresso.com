@@ -864,6 +864,10 @@ class ProductUtil extends Util
      */
     public function adjustProductStockForInvoice($status_before, $transaction, $input, $uf_data = true)
     {
+        // UC-JSP-12: a venda da OS de assistência, com as linhas já gravadas, acerta o que a execução baixou.
+        if ($transaction instanceof Transaction) {
+            app(\App\Services\Sells\ReservaDaOsNaVenda::class)->encerrar($transaction);
+        }
         if ($status_before == 'final' && $transaction->status == 'draft') {
             foreach ($input['products'] as $product) {
                 if (! empty($product['transaction_sell_lines_id'])) {

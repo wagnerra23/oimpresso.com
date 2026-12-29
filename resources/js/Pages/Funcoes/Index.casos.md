@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: função de outro negócio na lista, ou contagem de usuários alheia, expõe quem acessa o ERP de outra empresa.
 owner: wagner
-last_run: "2026-10-13"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Funções e permissões

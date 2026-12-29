@@ -495,7 +495,7 @@ export default function TiposIndex({ tipos, can_manage }: Props) {
                   void confirmDelete();
                 }}
                 disabled={deleting}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                variant="destructive"
               >
                 Excluir
               </AlertDialogAction>

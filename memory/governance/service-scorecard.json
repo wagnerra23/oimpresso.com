@@ -15,11 +15,11 @@
     },
     "vital_signs": {
       "path": "memory/governance/vital-signs.json",
-      "generated_at": "2026-12-27"
+      "generated_at": "2026-12-28"
     }
   },
   "stats": {
-    "services": 64,
+    "services": 63,
     "with_grade": 0,
     "unmatched_screen_dirs": [],
     "orphan_screen_ns": [
@@ -58,7 +58,7 @@
     "maturity_levels": {
       "ouro": 5,
       "prata": 45,
-      "bronze": 14
+      "bronze": 13
     }
   },
   "services": [
@@ -84,7 +84,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 0,
@@ -385,7 +385,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 95
+          "idade_max_dias": 96
         },
         "graph": {
           "depends_on": 1,
@@ -487,7 +487,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 95
+          "idade_max_dias": 96
         },
         "graph": {
           "depends_on": 3,
@@ -589,7 +589,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 21
+          "idade_max_dias": 22
         },
         "graph": {
           "depends_on": 12,
@@ -691,7 +691,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 4,
@@ -793,7 +793,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 3
+          "idade_max_dias": 4
         },
         "graph": {
           "depends_on": 4,
@@ -895,7 +895,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 0,
@@ -997,7 +997,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 15
+          "idade_max_dias": 16
         },
         "graph": {
           "depends_on": 4,
@@ -1115,7 +1115,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-25",
+          "last_commit": "2026-12-28",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -1201,7 +1201,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 4,
@@ -1303,7 +1303,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 46
+          "idade_max_dias": 47
         },
         "graph": {
           "depends_on": 5,
@@ -1319,7 +1319,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-24",
+          "last_commit": "2026-12-28",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -1397,15 +1397,15 @@
           "matched": true,
           "ns": "Api",
           "via": "direto",
-          "telas": 1,
-          "com_scorecard": 0,
-          "nota_media": null,
-          "nota_min": null,
-          "pior_tela": null,
+          "telas": 3,
+          "com_scorecard": 1,
+          "nota_media": 80,
+          "nota_min": 80,
+          "pior_tela": "Api/Index",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": null
+          "idade_max_dias": 0
         },
         "graph": {
           "depends_on": 9,
@@ -1415,7 +1415,7 @@
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 3,
-          "components": 40,
+          "components": 41,
           "dangling_edges": 0,
           "connected": true
         },
@@ -1507,11 +1507,11 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 21
+          "idade_max_dias": 22
         },
         "graph": {
           "depends_on": 5,
-          "dependents": 1,
+          "dependents": 2,
           "provides_api": 3,
           "owns_tables": 0,
           "owns_legacy_views": 0,
@@ -1609,7 +1609,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 13
+          "idade_max_dias": 14
         },
         "graph": {
           "depends_on": 3,
@@ -1625,7 +1625,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-25",
+          "last_commit": "2026-12-28",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -1813,7 +1813,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 3
+          "idade_max_dias": 4
         },
         "graph": {
           "depends_on": 3,
@@ -1998,11 +1998,11 @@
     {
       "id": "Essentials",
       "trust": "L3",
-      "owner": "wagner",
+      "owner": "W",
       "permission_prefix": "essentials.*",
       "charter_adr": "0080",
       "scope": "memory/requisitos/Essentials/SCOPE.md",
-      "purpose": "Infraestrutura interna compartilhada herdada do UltimatePOS: HRM sob /hrm/* (folgas, presença, folha, turnos, feriados, metas) e produtividade sob /essentials/* (tarefas, lembretes, mensagens, documentos, base de conhecimento). Não é vertical vendável; é fundação consumida por todos os business.",
+      "purpose": "Infraestrutura interna compartilhada herdada do UltimatePOS: RH sob /hrm/* (licenças e tipos de licença, feriados, metas de venda, folha em Blade, vales e descontos) e produtividade sob /essentials/* (tarefas, lembretes, mensagens, documentos, base de conhecimento). Não é vertical vendável; é fundação consumida por todos os business. Presença e escala/turno NÃO são deste módulo: são do Ponto (ADR 0014, emendas 2026-09-24 e 2026-09-29).",
       "signals": {
         "grade": null,
         "screens": {
@@ -2017,23 +2017,23 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 15
+          "idade_max_dias": 16
         },
         "graph": {
-          "depends_on": 0,
+          "depends_on": 2,
           "dependents": 1,
           "provides_api": 2,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 3,
-          "components": 20,
+          "components": 18,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-23",
+          "last_commit": "2026-12-28",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -2119,11 +2119,11 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 4,
-          "dependents": 15,
+          "dependents": 16,
           "provides_api": 3,
           "owns_tables": 0,
           "owns_legacy_views": 0,
@@ -2221,7 +2221,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 7,
@@ -2323,7 +2323,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 14
+          "idade_max_dias": 15
         },
         "graph": {
           "depends_on": 12,
@@ -2795,10 +2795,10 @@
       "id": "Forja",
       "trust": "L2",
       "owner": "wagner",
-      "permission_prefix": "projectmgmt.*",
+      "permission_prefix": "forja.*",
       "charter_adr": "0080",
       "scope": "memory/requisitos/Forja/SCOPE.md",
-      "purpose": "Cockpit de trabalho do time interno (Kanban, Backlog, Roadmap, My Work, Inbox, Triage, Burndown) e host da infraestrutura MCP da plataforma: identidade e emissão de token (mcp_actors), endpoints /api/mcp e /api/cc, Daily Brief, loop de handoff Cowork-Code, hub Equipe e Admin do MCP.",
+      "purpose": "Trabalho do time interno (Mesa de Aprovações, lista /forja/trabalho, Roadmap quarter e Gantt; pela ADR 0507, proposta, vira as abas de Chamados), motor de decisão do dono de cada empresa (ADR 0496; a ADR 0501 manda movê-lo para a Jana, ainda não executado) e host da infraestrutura MCP da plataforma: identidade e emissão de token (mcp_actors), endpoints /api/mcp e /api/cc, Daily Brief, loop de handoff Cowork-Code, hub Equipe e Admin do MCP.",
       "signals": {
         "grade": null,
         "screens": {
@@ -2813,11 +2813,11 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
-          "depends_on": 7,
-          "dependents": 40,
+          "depends_on": 6,
+          "dependents": 38,
           "provides_api": 7,
           "owns_tables": 75,
           "owns_legacy_views": 0,
@@ -2915,7 +2915,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 5,
@@ -3017,7 +3017,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 8,
@@ -3119,7 +3119,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 15
+          "idade_max_dias": 16
         },
         "graph": {
           "depends_on": 4,
@@ -3221,11 +3221,11 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 7,
-          "dependents": 23,
+          "dependents": 22,
           "provides_api": 4,
           "owns_tables": 14,
           "owns_legacy_views": 0,
@@ -3323,7 +3323,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 3
+          "idade_max_dias": 4
         },
         "graph": {
           "depends_on": 3,
@@ -3425,7 +3425,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 4,
@@ -3731,7 +3731,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 9,
@@ -3833,7 +3833,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 6,
@@ -3935,7 +3935,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 15
+          "idade_max_dias": 16
         },
         "graph": {
           "depends_on": 2,
@@ -4236,7 +4236,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 95
+          "idade_max_dias": 96
         },
         "graph": {
           "depends_on": 6,
@@ -4338,11 +4338,11 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 5,
-          "dependents": 0,
+          "dependents": 1,
           "provides_api": 5,
           "owns_tables": 0,
           "owns_legacy_views": 0,
@@ -4354,7 +4354,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-24",
+          "last_commit": "2026-12-28",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -4440,7 +4440,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 7,
@@ -4534,19 +4534,19 @@
           "matched": true,
           "ns": "Ponto",
           "via": "direto",
-          "telas": 26,
-          "com_scorecard": 26,
+          "telas": 25,
+          "com_scorecard": 25,
           "nota_media": 84,
           "nota_min": 78,
           "pior_tela": "Ponto/Configuracoes/Index",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 21
+          "idade_max_dias": 22
         },
         "graph": {
           "depends_on": 4,
-          "dependents": 2,
+          "dependents": 4,
           "provides_api": 6,
           "owns_tables": 0,
           "owns_legacy_views": 0,
@@ -4644,11 +4644,11 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 3
+          "idade_max_dias": 4
         },
         "graph": {
           "depends_on": 2,
-          "dependents": 3,
+          "dependents": 4,
           "provides_api": 4,
           "owns_tables": 0,
           "owns_legacy_views": 0,
@@ -4746,7 +4746,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 45
+          "idade_max_dias": 46
         },
         "graph": {
           "depends_on": 0,
@@ -4848,7 +4848,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 0,
@@ -4925,103 +4925,6 @@
         "passed": 5,
         "applicable": 8,
         "ratio": 0.63,
-        "level": "bronze"
-      }
-    },
-    {
-      "id": "Project",
-      "trust": "",
-      "owner": "",
-      "permission_prefix": "",
-      "charter_adr": "",
-      "scope": null,
-      "purpose": "",
-      "signals": {
-        "grade": null,
-        "screens": {
-          "matched": false,
-          "ns": "Project",
-          "backend_only": true,
-          "note": "sem superfície de tela (backend-only) — n/a, não é falha"
-        },
-        "graph": {
-          "depends_on": 0,
-          "dependents": 1,
-          "provides_api": 0,
-          "owns_tables": 0,
-          "owns_legacy_views": 0,
-          "consumes_tables": 0,
-          "governed_by_adr": 0,
-          "components": 0,
-          "dangling_edges": 0,
-          "connected": true
-        },
-        "briefing": {
-          "present": false,
-          "last_commit": null,
-          "verdict_owner": "briefing-code-staleness.mjs"
-        },
-        "cost": {
-          "module_attributable": false,
-          "owner": "agent-cost-per-pr.mjs",
-          "note": "custo é por-PR; atribuição por módulo é gap honesto (§5 2026-07-17)"
-        }
-      },
-      "checks": [
-        {
-          "key": "has_scope",
-          "ok": false,
-          "rot": "SCOPE.md presente"
-        },
-        {
-          "key": "has_charter_adr",
-          "ok": false,
-          "rot": "charter/ADR declarado"
-        },
-        {
-          "key": "graded",
-          "ok": false,
-          "rot": "nota module-grade presente (rubrica aposentada — ADR 0399)",
-          "na": true
-        },
-        {
-          "key": "briefing_present",
-          "ok": false,
-          "rot": "BRIEFING.md presente"
-        },
-        {
-          "key": "graph_connected",
-          "ok": true,
-          "rot": "conectado no grafo (≥1 aresta)"
-        },
-        {
-          "key": "no_dangling_edges",
-          "ok": true,
-          "rot": "sem aresta pendurada"
-        },
-        {
-          "key": "screens_matched",
-          "ok": false,
-          "rot": "telas rastreadas em vital-signs",
-          "na": true
-        },
-        {
-          "key": "charter_full",
-          "ok": false,
-          "rot": "charter 100% nas telas",
-          "na": true
-        },
-        {
-          "key": "no_stale_screens",
-          "ok": false,
-          "rot": "nenhuma tela stale",
-          "na": true
-        }
-      ],
-      "maturity": {
-        "passed": 2,
-        "applicable": 5,
-        "ratio": 0.4,
         "level": "bronze"
       }
     },
@@ -5149,7 +5052,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 9,
@@ -5236,14 +5139,14 @@
       "permission_prefix": "repair.*",
       "charter_adr": "0080",
       "scope": "memory/requisitos/Repair/SCOPE.md",
-      "purpose": "Ciclo de vida da ordem de serviço (recepção, diagnóstico, execução, entrega) sobre transactions.sub_type=repair e job_sheets, com FSM, Kanban de produção e faturamento derivado. Infraestrutura de OS compartilhada entre verticais.",
+      "purpose": "Ordem de serviço de assistência técnica (aparelho, número de série, defeito, técnico, prazo) em repair_job_sheets, com status legado, etapas FSM, Kanban de produção e a venda de reparo (transactions.sub_type=repair) que a OS gera ao concluir.",
       "signals": {
         "grade": null,
         "screens": {
           "matched": true,
           "ns": "Repair",
           "via": "direto",
-          "telas": 14,
+          "telas": 15,
           "com_scorecard": 14,
           "nota_media": 79,
           "nota_min": 76,
@@ -5251,23 +5154,23 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
-          "depends_on": 3,
+          "depends_on": 5,
           "dependents": 5,
           "provides_api": 2,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
-          "governed_by_adr": 3,
-          "components": 11,
+          "governed_by_adr": 5,
+          "components": 17,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-22",
+          "last_commit": "2026-12-28",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -5353,7 +5256,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 3
+          "idade_max_dias": 4
         },
         "graph": {
           "depends_on": 0,
@@ -5455,7 +5358,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 0,
@@ -5955,7 +5858,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 95
+          "idade_max_dias": 96
         },
         "graph": {
           "depends_on": 7,
@@ -6159,7 +6062,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 5
+          "idade_max_dias": 6
         },
         "graph": {
           "depends_on": 3,
@@ -6363,17 +6266,17 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 175
+          "idade_max_dias": 176
         },
         "graph": {
           "depends_on": 8,
-          "dependents": 7,
+          "dependents": 8,
           "provides_api": 5,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 0,
-          "components": 39,
+          "components": 40,
           "dangling_edges": 0,
           "connected": true
         },
