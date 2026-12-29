@@ -16,7 +16,7 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 > Planilhas dentro do ERP: criar, editar no navegador, organizar em pastas e compartilhar com gente do
 > próprio negócio. O módulo voltou a ser trabalhado pela decisão D1 do [W] em 2026-10-07. Lista e editor
 > são React desde o F5 de 2026-12-17. Fluxo de ponta a ponta:
-> [SDD-planilhas-v1.0.md](SDD-planilhas-v1.0.md).
+> [SDD-spreadsheet-v1.0.md](SDD-spreadsheet-v1.0.md).
 
 ## Contexto
 
@@ -34,6 +34,9 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 ## User Stories
 
 ### US-SHEET-001 — Criar planilha
+
+> status: done
+
 **Implementado em:** `Modules/Spreadsheet/Http/Controllers/SpreadsheetController.php` · `Modules/Spreadsheet/Services/SpreadsheetService.php` · `resources/js/Pages/Spreadsheet/Editor.tsx` · verificado@4c0b653 (2026-12-29)
 **Testado em:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetCriacaoConteudoTest.php` · `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php`
 **Como** usuário com `create.spreadsheet`, **quero** criar uma planilha, solta ou já numa pasta, **pra** começar a preencher.
@@ -41,6 +44,9 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 **Aceite:** nasce no meu negócio e em meu nome, mesmo que o corpo do pedido diga outra coisa (UC-PLED-12); a pasta tem que ser do meu negócio (UC-PLED-08); conteúdo acima de 1 MB é recusado (UC-PLED-11).
 
 ### US-SHEET-002 — Listar, abrir e editar
+
+> status: done
+
 **Implementado em:** `Modules/Spreadsheet/Http/Controllers/SpreadsheetController.php` · `resources/js/Pages/Spreadsheet/Index.tsx` · `resources/js/Pages/Spreadsheet/Editor.tsx` · verificado@4c0b653 (2026-12-29)
 **Testado em:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetIndexContratoTest.php` · `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php`
 **Como** usuário, **quero** ver as planilhas que criei e as que recebi e abrir uma para editar, **pra** trabalhar nos dados.
@@ -56,6 +62,9 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 - O compartilhamento que existe é interno ao negócio e está na US-SHEET-006.
 
 ### US-SHEET-004 — Ver e tirar compartilhamentos
+
+> status: done
+
 **Implementado em:** `Modules/Spreadsheet/Http/Controllers/SpreadsheetController.php` · `resources/js/Pages/Spreadsheet/_components/AcoesPlanilha.tsx` · verificado@4c0b653 (2026-12-29)
 **Testado em:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php` · `Modules/Spreadsheet/Tests/Feature/SpreadsheetHistoricoTest.php`
 **Como** dono, **quero** ver com quem a planilha está compartilhada e desmarcar quem não deve mais ver, **pra** controlar o acesso.
@@ -70,6 +79,9 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 **Como** usuário avançado, **quero** mostrar a planilha num site externo, **pra** exibir os dados sem desenvolvimento próprio.
 
 ### US-SHEET-006 — Compartilhar dentro do negócio
+
+> status: done
+
 **Implementado em:** `Modules/Spreadsheet/Http/Controllers/SpreadsheetController.php` · `Modules/Spreadsheet/Entities/SpreadsheetShare.php` · `resources/js/Pages/Spreadsheet/_components/AcoesPlanilha.tsx` · verificado@4c0b653 (2026-12-29)
 **Testado em:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php` · `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php`
 **Como** dono, **quero** compartilhar com usuário, função ou tarefa, **pra** o time trabalhar na mesma planilha.
@@ -77,6 +89,9 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 **Aceite:** só quem criou compartilha (UC-PLAN-06 e 07); destinatário de outro negócio é ignorado (UC-PLAN-08); quem tem vários papéis vê o que foi compartilhado com qualquer um deles (UC-PLAN-21); até 100 destinatários por tipo (UC-PLAN-19).
 
 ### US-SHEET-007 — Organizar em pastas
+
+> status: done
+
 **Implementado em:** `Modules/Spreadsheet/Http/Controllers/SpreadsheetController.php` · `resources/js/Pages/Spreadsheet/Index.tsx` · `resources/js/Pages/Spreadsheet/_components/AcoesPlanilha.tsx` · verificado@4c0b653 (2026-12-29)
 **Testado em:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php`
 **Como** usuário com `create.spreadsheet`, **quero** criar e renomear pastas e mover planilhas entre elas, **pra** achar o que preciso.
@@ -85,6 +100,9 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 - Pasta não dá acesso: o compartilhamento é por planilha. Não há subpasta nem excluir pasta.
 
 ### US-SHEET-008 — Importar .xlsx
+
+> status: done
+
 **Implementado em:** `resources/js/Pages/Spreadsheet/Editor.tsx` · `resources/js/Pages/Spreadsheet/_components/luckysheetCdn.ts` · verificado@4c0b653 (2026-12-29)
 **Testado em:** `tests/js/spreadsheet-editor-importar.test.tsx` · `tests/js/spreadsheet-luckysheet-sri.test.ts`
 **Como** quem criou a planilha, **quero** importar um arquivo do Excel, **pra** não digitar de novo.
@@ -92,6 +110,9 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 **Aceite:** só na planilha que criei ou numa nova; arquivo que não é `.xlsx` é recusado com aviso; importar não grava sozinho (UC-PLED-22). Não há exportação.
 
 ### US-SHEET-009 — Excluir
+
+> status: done
+
 **Implementado em:** `Modules/Spreadsheet/Http/Controllers/SpreadsheetController.php` · `resources/js/Pages/Spreadsheet/_components/AcoesPlanilha.tsx` · verificado@4c0b653 (2026-12-29)
 **Testado em:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php` · `Modules/Spreadsheet/Tests/Feature/SpreadsheetCriacaoConteudoTest.php`
 **Como** quem criou, **quero** excluir a planilha, **pra** limpar a lista.
@@ -99,6 +120,9 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 **Aceite:** só apago a que criei (UC-PLAN-10); os compartilhamentos dela saem junto (UC-PLED-15). Não há lixeira.
 
 ### US-SHEET-010 — Avisar quem recebeu
+
+> status: done
+
 **Implementado em:** `Modules/Spreadsheet/Notifications/SpreadsheetShared.php` · `Modules/Spreadsheet/Http/Controllers/DataController.php` · verificado@4c0b653 (2026-12-29)
 **Testado em:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php`
 **Como** colega, **quero** ser avisado quando recebo uma planilha, **pra** abri-la pelo aviso.
@@ -106,6 +130,9 @@ related_adrs: [0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camada
 **Aceite:** o aviso aparece no sistema (não vai e-mail) para o usuário marcado e para quem tem a função marcada, uma vez só (UC-PLAN-26). Compartilhar com uma tarefa não avisa ninguém.
 
 ### US-SHEET-011 — Histórico sem o conteúdo
+
+> status: done
+
 **Implementado em:** `Modules/Spreadsheet/Entities/Spreadsheet.php` · `Modules/Spreadsheet/Entities/SpreadsheetShare.php` · verificado@4c0b653 (2026-12-29)
 **Testado em:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetHistoricoTest.php`
 **Como** dono do negócio, **quero** saber quem mexeu na planilha e quando, **pra** responder por ela.

@@ -254,3 +254,15 @@ Status: 🧪
 ## [BACKLOG] só no navegador
 
 - [BACKLOG] Salvar grava `sheet_data` no mesmo formato da Blade (string do `getAllSheets()`).
+
+## Rastreabilidade
+
+Casos do [SDD](../../../../memory/requisitos/Spreadsheet/SDD-spreadsheet-v1.0.md) §6 e histórias da SPEC que cada UC prova.
+
+| UC | CU | US |
+|---|---|---|
+| UC-PLED-05, UC-PLED-08, UC-PLED-12 | CU-PLAN-02 | US-SHEET-001 |
+| UC-PLED-01, UC-PLED-02, UC-PLED-03, UC-PLED-04, UC-PLED-06, UC-PLED-07, UC-PLED-09, UC-PLED-10, UC-PLED-11, UC-PLED-13, UC-PLED-23, UC-PLED-24 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-15 | CU-PLAN-06 | US-SHEET-009 |
+| UC-PLED-14, UC-PLED-16, UC-PLED-17, UC-PLED-18, UC-PLED-19, UC-PLED-20, UC-PLED-21 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-22 | CU-PLAN-08 | US-SHEET-008 |

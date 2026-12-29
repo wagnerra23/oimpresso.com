@@ -17,7 +17,7 @@ authority: generated
 | Elo | Quantidade |
 |---|---:|
 | US no SPEC | 11 |
-| CU no SDD | 0 |
+| CU no SDD | 9 |
 | Telas (.tsx) | 2 |
 | Telas com `casos.md` | 2 |
 | UC declarados | 50 |
@@ -25,7 +25,20 @@ authority: generated
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
-_Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **entregue** tem contrato._
+| Lacuna | O que falta escrever |
+|---|---|
+| `CU-PLAN-01` sem UC | caso de uso que o exercite — Ver as minhas e as recebidas, por pasta |
+| `CU-PLAN-02` sem UC | caso de uso que o exercite — Criar planilha, solta ou em pasta |
+| `CU-PLAN-03` sem UC | caso de uso que o exercite — Abrir, editar e gravar |
+| `CU-PLAN-04` sem UC | caso de uso que o exercite — Organizar em pastas |
+| `CU-PLAN-05` sem UC | caso de uso que o exercite — Compartilhar e tirar o compartilhamento |
+| `CU-PLAN-07` sem UC | caso de uso que o exercite — Saber quem mexeu e quando |
+| `US-SHEET-001` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Criar planilha |
+| `US-SHEET-002` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Listar, abrir e editar |
+| `US-SHEET-004` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Ver e tirar compartilhamentos |
+| `US-SHEET-006` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Compartilhar dentro do negócio |
+| `US-SHEET-007` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Organizar em pastas |
+| `US-SHEET-011` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Histórico sem o conteúdo |
 
 ### Backlog — NÃO é lacuna
 
@@ -36,17 +49,8 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 
 | US | status | Título |
 |---|---|---|
-| US-SHEET-001 | `desconhecido` | — Criar planilha |
-| US-SHEET-002 | `desconhecido` | — Listar, abrir e editar |
 | US-SHEET-003 | `cancelled` | — Link público de leitura |
-| US-SHEET-004 | `desconhecido` | — Ver e tirar compartilhamentos |
 | US-SHEET-005 | `cancelled` | — Planilha embutida em outro site |
-| US-SHEET-006 | `desconhecido` | — Compartilhar dentro do negócio |
-| US-SHEET-007 | `desconhecido` | — Organizar em pastas |
-| US-SHEET-008 | `desconhecido` | — Importar .xlsx |
-| US-SHEET-009 | `desconhecido` | — Excluir |
-| US-SHEET-010 | `desconhecido` | — Avisar quem recebeu |
-| US-SHEET-011 | `desconhecido` | — Histórico sem o conteúdo |
 
 ## UC por status
 

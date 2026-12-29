@@ -91,7 +91,7 @@ Seções abaixo (O que é / Capacidades / Gaps / Testes) seguem fiéis ao códig
 
 Planilhas dentro do ERP. A pessoa cria, preenche no navegador (Luckysheet) ou importa um `.xlsx`,
 organiza em pastas e compartilha com usuário, função ou tarefa do próprio negócio. Vendido por
-assinatura. Fluxo completo em [SDD-planilhas-v1.0.md](SDD-planilhas-v1.0.md); requisitos em
+assinatura. Fluxo completo em [SDD-spreadsheet-v1.0.md](SDD-spreadsheet-v1.0.md); requisitos em
 [SPEC.md](SPEC.md).
 
 **Uso:** em 2026-12-29 a produção não tinha nenhuma planilha nem compartilhamento gravado (contagem

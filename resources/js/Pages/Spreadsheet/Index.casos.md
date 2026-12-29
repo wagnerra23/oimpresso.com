@@ -208,3 +208,16 @@ Status: 🧪
 - **Teste:** `tests/js/spreadsheet-index-estados.test.tsx` — `UC-PLAN-25`.
 - **Regressão que defende:** planilha que entrava numa pasta não tinha como sair dela pela tela.
 - **Status: ⬜** — escrito e no `ci.yml`; sem run do CI ainda.
+
+## Rastreabilidade
+
+Casos do [SDD](../../../../memory/requisitos/Spreadsheet/SDD-spreadsheet-v1.0.md) §6 e histórias da SPEC que cada UC prova.
+
+| UC | CU | US |
+|---|---|---|
+| UC-PLAN-01, UC-PLAN-02, UC-PLAN-03, UC-PLAN-04, UC-PLAN-05, UC-PLAN-11, UC-PLAN-20, UC-PLAN-21 | CU-PLAN-01 | US-SHEET-002 |
+| UC-PLAN-13, UC-PLAN-14, UC-PLAN-15, UC-PLAN-16, UC-PLAN-17, UC-PLAN-18, UC-PLAN-24, UC-PLAN-25 | CU-PLAN-04 | US-SHEET-007 |
+| UC-PLAN-06, UC-PLAN-07, UC-PLAN-08, UC-PLAN-09, UC-PLAN-12, UC-PLAN-19 | CU-PLAN-05 | US-SHEET-004, US-SHEET-006 |
+| UC-PLAN-10 | CU-PLAN-06 | US-SHEET-009 |
+| UC-PLAN-22, UC-PLAN-23 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLAN-26 | CU-PLAN-09 | US-SHEET-010 |
