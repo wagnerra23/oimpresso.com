@@ -40,6 +40,9 @@ abre o detalhe num drawer, sem sair da lista.
 - Escopo de visibilidade **igual ao da Blade**: a Inertia recebe a mesma consulta do DataTables
   (`business_id` + `type = lead` + filtros + "só os meus" para quem tem só `crm.access_own_leads`),
   e o drawer sai dessa mesma consulta.
+- Excluir lead pela coluna Ação: item "Excluir" (gated pela prop `podeExcluir`) → diálogo que mostra
+  o nome → `leads.destroy` (a mesma rota da tela clássica). É **soft delete** (vai para a lixeira, sem
+  cascata nos acompanhamentos e propostas). Guarda: UC-CRMLD-27.
 
 ## Non-Goals (nesta fase)
 
@@ -62,3 +65,9 @@ abre o detalhe num drawer, sem sair da lista.
   junto do `X-Inertia` (§5 2026-09-08). Guarda: UC-CRMLD-02.
 - ❌ Montar consulta própria para a tela ou para o drawer: os dois herdam a do DataTables, para não
   divergir de escopo. Guardas: UC-CRMLD-03, UC-CRMLD-04 e UC-CRMLD-06.
+- ❌ Esconder "Excluir" só pela prop `podeExcluir` e confiar nisso: a recusa de verdade é na rota
+  (`@destroy` aborta 403 sem permissão e dá 404 para lead de outro negócio). A prop só decide a
+  oferta na tela. Guarda: UC-CRMLD-27.
+- ❌ `@destroy` devolver JSON para o Inertia: ele manda `X-Inertia` + `X-Requested-With`, então o
+  JSON do ajax clássico (UC-CRMLD-13) viria no lugar do redirect e a tela quebraria. O desvio é por
+  `X-Inertia` primeiro, igual ao `@store`. Guarda: UC-CRMLD-27.
