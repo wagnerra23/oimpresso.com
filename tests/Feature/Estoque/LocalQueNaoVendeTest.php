@@ -195,8 +195,10 @@ it('UC-SUPRI-81 · venda nova, orçamento novo e orçamento que vira venda são 
     // Da loja vende como sempre; trocar a venda dela para o depósito é recusado.
     $venda = lnvVender($this, $this->loja, 2);
     expect($venda)->toBeGreaterThan(0, 'não gravou: '.json_encode(session('status'), JSON_UNESCAPED_UNICODE))->and(S::saldo($this->blusa, $this->loja))->toBe(6.0);
-    $item = (int) DB::table('transaction_sell_lines')->where('transaction_id', $venda)->value('id');
-    expect(lnvEditar($this, ['id' => $venda, 'item' => $item], 3, $this->defeito))->toBe(0)->and((string) data_get(session('status'), 'msg'))->toContain('não vende')
+    // A que ainda não foi paga pode ser editada; a paga já é recusada por outro motivo.
+    $aberta = lnvAntiga($this, $this->loja, 2);
+    $item = $aberta['item'];
+    expect(lnvEditar($this, $aberta, 3, $this->defeito))->toBe(0)->and((string) data_get(session('status'), 'msg'))->toContain('não vende')
         ->and((float) DB::table('transaction_sell_lines')->where('id', $item)->value('quantity'))->toBe(2.0)->and(S::saldo($this->blusa, $this->defeito))->toBe(1.0);
 });
 
