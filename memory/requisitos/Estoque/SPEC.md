@@ -935,3 +935,18 @@ Decisão do [W] em 2026-12-29: em produção, todas as empresas ativas ficam com
 - [x] O que a empresa já tinha ligado, com o número dela, fica igual.
 - Fora desta entrega: Empresa criada depois nasce com tudo desligado; rodar o comando de novo a inclui.
 - Fora desta entrega: Desligar é uma empresa por vez, na tela ou no comando, para não apagar o que ela já usava.
+
+### US-ESTOQUE-096 · Avisar quando o estoque inicial muda um mês já entregue no SPED
+
+> owner: wagner · priority: p2 · status: doing · type: story · origin: decisao-w-2026-12-29
+> blocked_by: —
+
+**Implementado em:** `app/Http/Middleware/AvisoDeMesEntregue.php` · `app/Contracts/Fiscal/MesesEntregues.php` · `Modules/Fiscal/Services/Sped/MesesGuardados.php`
+
+**Testado em:** `tests/Feature/Produto/AvisoDeMesEntregueTest.php`
+
+Decisão do [W] em 2026-12-29: avisar na tela, já ligado, e cada empresa pode desligar (`aviso_de_mes_entregue`). O estoque inicial nasce com a data do início do ano, então muda o saldo de mês entregue sem ninguém perceber. Quem quer impedir usa o período fechado.
+
+**Aceite:** UC-PIDX-62, UC-PIMP-11.
+- [x] Vale na janela, na tela antiga, no cadastro rápido e nas duas importações.
+- Fora desta entrega: Compra, ajuste e transferência com data antiga não avisam.

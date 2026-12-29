@@ -57,6 +57,7 @@ module: Fiscal
 - [ArquivoEntregue.php](../../../Modules/Fiscal/Services/Sped/ArquivoEntregue.php)
 - [EfdIcmsIpiLeiaute.php](../../../Modules/Fiscal/Services/Sped/EfdIcmsIpiLeiaute.php)
 - [InventarioDoAno.php](../../../Modules/Fiscal/Services/Sped/InventarioDoAno.php)
+- [MesesGuardados.php](../../../Modules/Fiscal/Services/Sped/MesesGuardados.php)
 - [NotaNoSped.php](../../../Modules/Fiscal/Services/Sped/NotaNoSped.php)
 - [SaldosDoBlocoK.php](../../../Modules/Fiscal/Services/Sped/SaldosDoBlocoK.php)
 - [SpedContribuicoesService.php](../../../Modules/Fiscal/Services/SpedContribuicoesService.php)

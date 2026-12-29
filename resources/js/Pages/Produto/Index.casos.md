@@ -743,6 +743,13 @@ last_run_ci: "PR de 2026-12-25 (janela de estoque inicial pelo endereço, UC-PID
 - **Contrato:** ADR 0093 (isolamento entre empresas) · `CU-PROD-10`.1 do SDD.
 - **Status: 🧪** — passou no CT 100 em 2026-12-22; aguarda a lane.
 
+## UC-PIDX-62 · Estoque inicial em mês já entregue no SPED pede confirmação · `must` `[V0]`
+- **Persona:** quem lança o estoque inicial depois que o contador entregou o mês.
+- **Aceite:** Dado o arquivo de 10/2026 guardado · Quando lanço estoque inicial que muda o saldo do fim de outubro · Então a tela diz qual mês muda e que o próximo SPED leva a correção, e nada é gravado · E "Mudar a data" volta ao que eu digitei, "Lançar assim mesmo" grava uma vez · E salvar igual, ou com data depois do último mês entregue, não pergunta · E sem arquivo guardado, com arquivo só de outra empresa ou com o aviso desligado, grava direto · E o período fechado continua recusando, mesmo com o sim. Vale na janela, na tela antiga e no cadastro rápido.
+- **Teste:** [`AvisoDeMesEntregueTest.php`](../../../../tests/Feature/Produto/AvisoDeMesEntregueTest.php) + [`produto-estoque-inicial.test.tsx`](../../../../tests/js/produto-estoque-inicial.test.tsx)
+- **Contrato:** decisão [W] de 2026-12-29: avisar na tela, ligado por padrão, desligável por empresa (US-ESTOQUE-096).
+- **Status: ⬜** — nasce neste PR.
+
 ## Achados de governança (o trio prometia o que não tinha)
 
 > Não são bugs de comportamento — são **contratos frouxos** que deixariam a tela ser promovida

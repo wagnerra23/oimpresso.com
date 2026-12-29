@@ -146,5 +146,15 @@ Status: 🧪
 
 ---
 
+## UC-PIMP-11 · Planilha que muda mês já entregue no SPED pergunta uma vez · `must` `[V0]`
+
+Origem: decisão [W] de 2026-12-29 (US-ESTOQUE-096).
+
+**Dado** o arquivo do SPED de um mês guardado e uma planilha de estoque inicial, ou de produtos com estoque, que muda o saldo dele
+**Quando** envio
+**Então** nada é gravado e a tela pergunta uma vez, com o mês; "Lançar assim mesmo" grava tudo. Conferir a planilha não pergunta.
+
+Status: ⬜
+
 > 2026-12-24 · [W+C] **UC-VLOJ-162** ([casos da loja](../../../../../memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md)): com a chave de loja `colecao`, a planilha aceita Coleção e
 > Estação em duas colunas no fim (38ª e 39ª), e a tela as lista. Desligada, a coluna a mais segue ignorada. Teste: `ColecaoDaPecaTest`.
