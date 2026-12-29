@@ -169,6 +169,7 @@ jobs:
             Modules/Connector/Tests/Feature/ApiExcecaoSemVazamentoTest.php \
             Modules/Connector/Tests/Feature/AuthApiTest.php \
             Modules/Connector/Tests/Feature/BusinessDetailsSemSegredosTest.php \
+            Modules/Connector/Tests/Feature/AtualizarContatoPelaApiTest.php \
             Modules/Connector/Tests/Feature/ClientControllerBaselineTest.php \
             Modules/Connector/Tests/Feature/ConnectorOpenApiConfigContratoTest.php \
             Modules/Connector/Tests/Feature/ConnectorWebhookSaidaContratoTest.php \

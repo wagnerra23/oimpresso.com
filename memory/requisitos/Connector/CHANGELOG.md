@@ -2,6 +2,12 @@
 
 > As entradas de agosto a dezembro de 2026 foram escritas em 2026-12-22, a partir dos PRs mergeados. As entradas "Wave" abaixo registram o que se escreveu na época; parte do que elas citam (rota de handshake, rota de sync) nunca virou endpoint.
 
+## 2026-12-29 — Atualizar contato pela API volta a funcionar
+
+- `PUT contactapi/{id}` falhava sempre: gravava colunas de nome que a tabela não tem. Agora só o que veio no corpo muda, e mandar só o celular basta. O saldo inicial não é tocado.
+- A permissão conferida é a do tipo do cadastro, não a do tipo enviado; quem só vê os próprios contatos ou leads só muda os próprios. Grupo, origem, etapa e responsável de outra empresa são recusados.
+- Tipo, e-mail, data, documento ou código repetido respondem 422 com o motivo. A troca entre lead e cliente segue só na tela do CRM.
+
 ## 2026-12-29 — Criar follow-up pela API exige permissão
 
 - Criar follow-up pela API passa a exigir a permissão de acompanhamentos do CRM (todos ou os próprios), como já era para listar e editar; sem ela, 403.
