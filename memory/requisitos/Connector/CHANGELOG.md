@@ -6,6 +6,10 @@
 
 - Criar follow-up pela API passa a exigir a permissão de acompanhamentos do CRM (todos ou os próprios), como já era para listar e editar; sem ela, 403.
 
+## 2026-12-29 — Provider de autenticação sem uso removido
+
+- Sai o `AuthConnectorServiceProvider`. Nunca foi registrado e chamava `Passport::routes()`, que não existe no Passport 13. As rotas de token continuam vindo do próprio Passport.
+
 ## 2026-12-28 — Empresa nova pelo desktop volta a ser cadastrada
 
 - A data de cadastro que o desktop manda (dia/mês/ano) derrubava o cadastro quando o dia passava de 12, e o Delphi recebia "liberado" sem empresa nem máquina gravadas. Eram 11 empresas e 17 máquinas entre junho e dezembro. Agora a empresa é cadastrada.
