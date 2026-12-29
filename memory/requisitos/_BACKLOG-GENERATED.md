@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1350 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1347 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -66,7 +66,6 @@
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Psicologia`](#psicologia) | 5 | 0 | 0 | 0 | 5 |
 | [`Relatorios`](#relatorios) | 5 | 1 | 0 | 0 | 4 |
-| [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 5 | 0 | 0 | 0 | 5 |
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
@@ -74,6 +73,7 @@
 | [`ADS`](#ads) | 2 | 0 | 0 | 0 | 2 |
 | [`Documentacao`](#documentacao) | 2 | 0 | 0 | 0 | 2 |
 | [`MemoriaAutonoma`](#memoriaautonoma) | 2 | 0 | 0 | 0 | 2 |
+| [`Spreadsheet`](#spreadsheet) | 2 | 0 | 0 | 0 | 2 |
 | [`Admin`](#admin) | 1 | 0 | 0 | 0 | 1 |
 | [`AssetManagement`](#assetmanagement) | 1 | 0 | 0 | 0 | 1 |
 | [`Backup`](#backup) | 1 | 0 | 0 | 0 | 1 |
@@ -1837,17 +1837,6 @@
 - **US-REL-005** — Sobra de bobina por lote no grupo Gráfica _(`p2` · @wagner)_
 - **US-REL-006** — m² produzido vs vendido no grupo Gráfica _(`p2` · @wagner)_
 
-## Spreadsheet
-
-
-### todo
-
-- **US-SHEET-001** — Criar planilha nova
-- **US-SHEET-002** — Listar e editar planilhas do business
-- **US-SHEET-003** — Share via link (público read-only)
-- **US-SHEET-004** — Post-share (revogar / listar shares ativos)
-- **US-SHEET-005** — Embed view (iframe-friendly)
-
 ## TerapiaOcupacional
 
 
@@ -1911,6 +1900,14 @@
 
 - **US-MEMORIAAUTONOMA-001** — MEM-MIGRACAO Auto-mem → git/MCP (22 candidatos pós-consolidação 2026-05-10) _(`p2` · @wagner)_
 - **US-MEMORIAAUTONOMA-002** — MEM-VERIFICAR 8 pendências stale detectadas pós-consolidação 2026-05-10 _(`p3` · @wagner)_
+
+## Spreadsheet
+
+
+### todo
+
+- **US-SHEET-003** — Link público de leitura
+- **US-SHEET-005** — Planilha embutida em outro site
 
 ## Admin
 
