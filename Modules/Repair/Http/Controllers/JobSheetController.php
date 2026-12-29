@@ -1125,6 +1125,12 @@ class JobSheetController extends Controller
 
         $job_sheet = $this->osDoUsuario($business_id)->findOrFail($id);
 
+        // Pedido já atendido que sobrou na sessão: destravava "Salvar peças" numa OS concluída.
+        if (! empty($status_update_data) && (int) ($status_update_data['status_id'] ?? 0) === (int) $job_sheet->status_id) {
+            request()->session()->forget(self::pedidoDeConclusao($id));
+            $status_update_data = null;
+        }
+
         $parts = $job_sheet->getPartsUsed();
 
         $status_dropdown = RepairStatus::forDropdown($business_id, true);

@@ -33,7 +33,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import ProductSearchAutocomplete, {
   type ProductSearchResult,
 } from './_components/ProductSearchAutocomplete';
-import { precoDaBusca, skuDaBusca, variacaoDaBusca } from './_components/precoDaBusca';
+import { precoDaBusca, skuDaBusca, variacaoDaBusca, pedeSerieDaBusca } from './_components/precoDaBusca';
 import {
   comPrecosNovos,
   marcarPrecoDaTabela,
@@ -562,7 +562,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         discount: 0,
         discount_type: 'fixed' as const,
         imei_number: '',
-        pede_serie: Boolean(Number(p.enable_sr_no ?? 0)),
+        pede_serie: pedeSerieDaBusca(p),
       },
     ]);
   };
@@ -2190,7 +2190,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         className="rounded-lg border border-border bg-card scroll-mt-32"
       >
         <summary className="cursor-pointer px-6 py-4 font-medium text-foreground hover:bg-muted/50 select-none">
-          Mais opções (frete, fatura, comissão, prazo, imposto)
+          Mais opções (frete, fatura, comissão, prazo)
         </summary>
         <div className="px-6 pb-6 space-y-6 border-t border-border pt-4">
           {/* Linha colapsável 1: invoice + faturamento */}

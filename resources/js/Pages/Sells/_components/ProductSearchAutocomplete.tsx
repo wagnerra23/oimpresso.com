@@ -49,6 +49,7 @@ export interface ProductSearchResult {
   type?: 'variable' | 'single' | 'modifier' | 'combo';
   enable_stock?: 0 | 1;
   enable_sr_no?: 0 | 1;
+  pede_serie?: 0 | 1; // já tem peça em Números de série (UC-SEDIT-50)
   variation?: string; // variations.name (ex "P", "M", "G")
   sub_sku?: string;
   sku: string; // `/products/list` não manda este campo: para mostrar, use `skuDaBusca`
