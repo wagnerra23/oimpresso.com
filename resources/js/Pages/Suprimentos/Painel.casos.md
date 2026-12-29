@@ -227,6 +227,31 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Teste:** `tests/js/suprimentos-painel.test.tsx`
 - **Status: 🧪**
 
+## UC-SUPRI-80 · O local marcado "não vende" não vira pedido de compra `[must]`
+- **Aceite:** Dado 8 na loja e 1 com defeito no depósito, mínimo 10 · Quando a rotina das 6h30 e o plano calculam · Então pedem 2 para a loja e 0 para o depósito (antes 9); a peça segue no saldo e no valor. Com a regra desligada nada muda.
+- **Teste:** `tests/Feature/Estoque/LocalQueNaoVendeTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-81 · Do local marcado "não vende" nada se vende, e a recusa é do servidor `[must]`
+- **Aceite:** Dado o depósito marcado · Quando lanço venda, orçamento, transformo orçamento em venda ou troco a venda da loja para ele · Então é recusado com o motivo e o estoque não mexe; da loja vende como sempre.
+- **Teste:** `tests/Feature/Estoque/LocalQueNaoVendeTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-82 · A venda que já existia no local marcado continua viva `[must]`
+- **Aceite:** Dado uma venda de 3 peças feita antes da marca · Quando salvo igual, diminuo ou cancelo · Então aceita e o estoque volta uma vez só; levar mais peças é recusado.
+- **Teste:** `tests/Feature/Estoque/LocalQueNaoVendeTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-83 · A peça com defeito não é sobra para a loja nem saldo do canal `[must]`
+- **Aceite:** Dado uma loja precisando e uma peça no depósito marcado · Quando peço sugestões de transferência ou o saldo da loja virtual · Então a peça não aparece; transferência para o depósito e ajuste nele seguem livres.
+- **Teste:** `tests/Feature/Estoque/LocalQueNaoVendeTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-84 · Só quem cuida dos locais marca, uma vez, e sempre sobra um local que vende `[must]`
+- **Aceite:** Dado a regra ligada · Quando marco sem permissão, um local de outra empresa ou o último que vende · Então é recusado no servidor; marcar duas vezes deixa um registro só.
+- **Teste:** `tests/Feature/Estoque/LocalQueNaoVendeTest.php`
+- **Status: 🧪**
+
 ## UC-SUPRI-120 · A ordem guarda o insumo, a outra só enxerga o que sobrou, e a falta chega ao comprador `[V0]` `[must]`
 - **Aceite:** Dado saldo de 100, a ordem A com 70 e a B com 50, regra `reservar_insumo_da_ordem` ligada · Quando abro as duas · Então a B enxerga 30, faltam 20, a necessidade de compra pede 20, e a B não finaliza com mais de 30.
 - **Teste:** `tests/Feature/Estoque/ReservaDoInsumoDaOrdemTest.php`

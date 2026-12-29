@@ -236,7 +236,7 @@ class SellPosController extends Controller
 
         $business_locations = BusinessLocation::forDropdown($business_id, false, true);
         $bl_attributes = $business_locations['attributes'];
-        $business_locations = $business_locations['locations'];
+        $business_locations = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->soOsQueVendem((int) $business_id, $business_locations['locations']); // US-ESTOQUE-020
 
         //set first location as default locaton
         if (empty($default_location)) {
@@ -2330,7 +2330,8 @@ class SellPosController extends Controller
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $output = ['success' => 0,
                 // UC-DRAFT-05: a recusa por margem diz ao vendedor o que fazer.
-                'msg' => ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable || $e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException)
+                'msg' => ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable || $e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException
+                    || $e instanceof \App\Exceptions\PurchaseSellMismatch) // US-ESTOQUE-020: local que não vende
                     ? $e->getMessage() : __('messages.something_went_wrong'),
             ];
         }
@@ -3746,6 +3747,13 @@ class SellPosController extends Controller
             abort(409, 'Esta cotação já foi convertida em venda.');
         }
 
+        // US-ESTOQUE-020: antes de abrir a transação, para a pessoa ler o motivo.
+        $naoVende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa((int) request()->session()->get('user.business_id'),
+            (int) Transaction::where('business_id', request()->session()->get('user.business_id'))->whereKey($id)->value('location_id'));
+        if ($naoVende !== null) {
+            return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 0, 'msg' => $naoVende]);
+        }
+
         try {
             $business_id = request()->session()->get('user.business_id');
 
@@ -3982,6 +3990,11 @@ class SellPosController extends Controller
             $transaction = Transaction::where('business_id', $business_id)
                 ->where('sub_status', 'quotation')
                 ->findOrFail($id);
+
+            $naoVende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa((int) $business_id, (int) $transaction->location_id); // US-ESTOQUE-020
+            if ($naoVende !== null) {
+                return ['success' => 0, 'msg' => $naoVende];
+            }
 
             DB::beginTransaction();
             $quotation = $transaction->replicate();

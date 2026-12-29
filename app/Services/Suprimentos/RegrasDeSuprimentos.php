@@ -54,6 +54,7 @@ final class RegrasDeSuprimentos
         'trilha_de_compras' => 'Trilha de quem pediu, aprovou, recebeu, mudou e excluiu cada compra, que ninguém apaga.',
         'despesa_no_custo_da_compra' => 'Frete, taxa ou imposto cobrado à parte entra no custo dos itens da compra já recebida.',
         'enderecos_do_estoque' => 'Endereço de prateleira com saldo, sugestão de onde guardar, e o que está bloqueado ou em inspeção não é vendido.',
+        'local_que_nao_vende' => 'Um local pode ser marcado como "não vende" (depósito de defeito): o que está nele segue no estoque e no valor, mas não é vendido, comprado pelo mínimo nem sugerido para as lojas.',
         'separacao_em_lote' => 'Separação de várias vendas numa lista só, conferida pelo código de barras.',
         'contagem_ciclica' => 'Contagem cíclica pela curva ABC, com o índice de acerto do estoque.',
         'pedido_entre_filiais' => 'Uma filial pede mercadoria para outra, que atende gerando a transferência.',

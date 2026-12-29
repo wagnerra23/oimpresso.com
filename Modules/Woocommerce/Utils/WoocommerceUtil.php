@@ -1026,6 +1026,14 @@ class WoocommerceUtil extends Util
             'tax' => 0,
         ];
 
+        // US-ESTOQUE-020: o local escolhido para a loja virtual não vende. O pedido fica para a próxima vez, com o motivo.
+        $nao_vende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa((int) $business_id, (int) $input['location_id']);
+        if ($nao_vende !== null) {
+            $this->add_to_skipped_orders($business_data['business'], $order->id);
+
+            return ['error_type' => 'order_insuficient_product_qty', 'order_number' => $order->number, 'msg' => $nao_vende];
+        }
+
         DB::beginTransaction();
 
         $transaction = $this->transactionUtil->createSellTransaction($business_id, $input, $invoice_total, $user_id, false);
@@ -1397,13 +1405,20 @@ class WoocommerceUtil extends Util
         $status_before = $sell->status;
 
         DB::beginTransaction();
-        $transaction = $this->transactionUtil->updateSellTransaction($sell, $business_id, $input, $invoice_total, $user_id, false, false,
-            // UC-SEDIT-24: o pedido da loja virtual não traz entrega, atendente, observação nem comissão (as três últimas vêm
-            // fixas em branco); as da venda ficam. O total é o do pedido, então as colunas que entram nele seguem como sempre.
-            [...array_map('strval', array_keys(\Illuminate\Support\Arr::except($input, ['sale_note', 'additional_notes', 'commission_agent']))), ...\App\Services\Sells\CamposNaoEnviados::DE_VALOR]);
+        try {
+            $transaction = $this->transactionUtil->updateSellTransaction($sell, $business_id, $input, $invoice_total, $user_id, false, false,
+                // UC-SEDIT-24: o pedido da loja virtual não traz entrega, atendente, observação nem comissão (as três últimas vêm
+                // fixas em branco); as da venda ficam. O total é o do pedido, então as colunas que entram nele seguem como sempre.
+                [...array_map('strval', array_keys(\Illuminate\Support\Arr::except($input, ['sale_note', 'additional_notes', 'commission_agent']))), ...\App\Services\Sells\CamposNaoEnviados::DE_VALOR]);
 
-        //Update Sell lines
-        $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false, true);
+            //Update Sell lines
+            $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false, true);
+        } catch (PurchaseSellMismatch $e) {
+            // US-ESTOQUE-020: um pedido recusado não para a sincronização dos outros.
+            DB::rollBack();
+
+            return ['error_type' => 'order_insuficient_product_qty', 'order_number' => $order->number, 'msg' => $e->getMessage()];
+        }
 
         $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment'], null, null, false);
 

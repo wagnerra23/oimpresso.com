@@ -318,6 +318,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(\App\Services\Suprimentos\DataDoDocumento::class);
         \App\Transaction::saving(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->doDocumento($t));
         \App\Transaction::deleting(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->doDocumento($t, true));
+        // US-ESTOQUE-020: do local marcado como "não vende" não sai venda, seja qual for a tela, a importação ou a API.
+        \App\Transaction::saving(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\LocalForaDaVenda::class)->daVenda($t));
 
         // FSM (parecer juiz 2026-07-21): zera o singleton FsmAuthorizationFlag
         // ANTES de cada job — impede que uma flag não-consumida (exceção antes

@@ -59,7 +59,7 @@ final class PrevisaoDosProdutos extends Assunto
     public function linhas(Contexto $c): iterable
     {
         $plano = $this->plano->calcular($c->empresa, $c->filiais);
-        $p = $this->previsao->calcular($c->empresa, $c->filiais);
+        $p = $this->previsao->calcular($c->empresa, $c->filiais)->whereNotIn('location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($c->empresa)); // US-ESTOQUE-020
         $nomes = Listas::nomes($c->empresa, $p->pluck('variation_id')->all());
         $locais = DB::table('business_locations')->where('business_id', $c->empresa)->pluck('name', 'id');
         $prazo = DB::table('compras_prazo_fornecedor as z')->join('variations as v', 'v.product_id', '=', 'z.product_id')->where('z.business_id', $c->empresa)->groupBy('v.id')->selectRaw('v.id, MIN(z.dias) as dias')->pluck('dias', 'id');
@@ -79,6 +79,7 @@ final class PrevisaoDosProdutos extends Assunto
     {
         [$filial, $variacao] = array_pad(array_map('intval', explode('-', $id)), 2, 0);
         $c->podeFilial($filial) || $this->recusar('Você não cuida desta filial.');
+        app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($c->empresa, $filial) === null || $this->recusar('Este local não vende e não é reposto.'); // US-ESTOQUE-020
         $r = $this->movimento->requisicao($c->empresa, $filial, [['variation_id' => $variacao, 'quantidade' => $d['quantidade']]], 'Da previsão de '.now()->format('d/m/Y'), (int) $c->usuario->id);
 
         return "Requisição {$r->ref_no} aberta.";

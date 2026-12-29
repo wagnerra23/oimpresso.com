@@ -34,7 +34,8 @@ final class MaterialDeCampo
         $achados = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->leftJoin('units as u', fn ($j) => $j->on('u.id', '=', 'p.unit_id')->on('u.business_id', '=', 'p.business_id'))
             ->where('p.business_id', $businessId)->where('p.enable_stock', 1)->where('p.is_inactive', 0)->whereNull('v.deleted_at')
             ->when($busca !== '', fn ($q) => $q->where('p.name', 'like', '%'.addcslashes($busca, '%_\\').'%'))->orderBy('p.name')->limit(30)->get(['v.id', 'p.name', 'v.name as variacao', 'u.short_name']);
-        $locais = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')->orderBy('id')->get(['id', 'name']);
+        $locais = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')
+            ->whereNotIn('id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId))->orderBy('id')->get(['id', 'name']); // US-ESTOQUE-020
         $saldos = DB::table('variation_location_details')->whereIn('variation_id', $achados->pluck('id'))->whereIn('location_id', $locais->pluck('id'))->groupBy('variation_id', 'location_id')
             ->get(['variation_id', 'location_id', DB::raw('SUM(qty_available) as saldo')])->groupBy('variation_id');
         $daOs = $instalacaoId === null ? null : DB::table('cv_instalacoes as i')->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))
@@ -67,7 +68,8 @@ final class MaterialDeCampo
         if ((int) $m->enable_stock !== 1) {
             throw new \DomainException('Este produto não controla estoque.');
         }
-        $locais = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')->pluck('name', 'id')->all();
+        $locais = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')
+            ->whereNotIn('id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId))->pluck('name', 'id')->all(); // US-ESTOQUE-020
         $local = $localId ?? (count($locais) === 1 ? (int) array_key_first($locais) : null);
         if ($local === null || ! isset($locais[$local])) {
             throw new \DomainException('Escolha de qual local o material saiu.');

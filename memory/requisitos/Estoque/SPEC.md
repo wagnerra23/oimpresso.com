@@ -507,6 +507,36 @@ A venda pedia o número de série e o servidor o descartava. Agora ele fica na o
 - [x] Salvar sem mexer não liga, não solta e não apaga.
 - [ ] Devolução da venda ainda não solta a peça sozinha: use "Voltou" em Números de série.
 
+### US-ESTOQUE-020 · Um local pode ser marcado como "não vende e não repõe" (depósito de defeito)
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-estoque-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/LocalForaDaVenda.php` · `app/Services/Suprimentos/Assuntos/LocaisQueNaoVendem.php` · `database/migrations/2026_12_29_010000_create_estoque_locais_fora_da_venda_table.php` · `app/Utils/TransactionUtil.php`
+
+**Testado em:** `tests/Feature/Estoque/LocalQueNaoVendeTest.php`
+
+A peça devolvida com defeito precisa de um lugar que conte no estoque sem voltar para a venda. Com a regra `local_que_nao_vende` ligada, a tela Depósito, assunto "Locais que não vendem", marca o local. Quem decide é um serviço só, `LocalForaDaVenda`: a venda é recusada ao gravar o documento, seja qual for a tela, a importação ou a API; quem compra, repõe ou sugere transferência pula o local.
+
+Exemplo: 8 blusas na loja, 1 com defeito no depósito, mínimo 10.
+
+| Situação | Antes | Depois | O que não muda |
+|---|---|---|---|
+| Requisição das 6h30 e plano, depósito | compra 9 | compra 0 | loja: compra 2 |
+| Sobra para a loja | sugere mandar 1 | não sugere | sobra entre lojas que vendem |
+| Vender do depósito | aceita | recusada, com o motivo | vender da loja |
+| Orçamento do depósito vira venda | aceita | recusada; segue orçamento | ver e apagar o orçamento |
+| Venda antiga do depósito | tudo aceito | só não pode levar mais | ver, receber, diminuir, devolver, cancelar |
+| Saldo mandado à loja virtual, se ela usa esse local | 1 | 0 | os outros locais |
+| Valor do estoque | conta 9 peças | conta 9 peças | valor |
+| Devolução, ajuste, transferência, devolução ao fornecedor | aceita | aceita | saldo e lote |
+
+**Aceite:** UC-SUPRI-80 a UC-SUPRI-84 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [x] Nasce desligado; ligado sem nenhum local marcado, nada muda.
+- [x] O local de outra empresa não é marcado, e a marca de uma empresa não vale na outra.
+- [x] Sempre sobra um local ativo que vende.
+- [ ] Acerto de consignação antiga cujo local de origem foi marcado depois é recusado: volte a vender no local, acerte e marque de novo.
+
 ### US-ESTOQUE-030 · A ordem de fabricação guarda o insumo dela
 
 > owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-estoque-2026-12-28
