@@ -63,6 +63,7 @@ function lnvMarcas(int $local): int
 /** O que a rotina das 6h30 pediria agora para a blusa, por local; desfaz no fim. @return array<int, float> */
 function lnvRequisicao(object $t): array
 {
+    request()->setLaravelSession(session()->driver()); // a rotina é chamada fora de uma tela
     DB::beginTransaction();
     $rotina = app(RequisicaoEstoqueMinimoService::class);
     $rotina->definir(S::BIZ, true);

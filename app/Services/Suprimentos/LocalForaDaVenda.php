@@ -98,7 +98,10 @@ final class LocalForaDaVenda
             return;
         }
         $t = DB::table('transactions')->where('id', $venda)->first(['type', 'status']);
-        if ($t === null || ($t->type === 'sell' && $t->status !== 'final')) {
+        if ($t === null || ! in_array($t->type, self::VENDEM, true)) {
+            return; // a transferência também grava itens de saída, e mandar peça para lá é livre
+        }
+        if ($t->type === 'sell' && $t->status !== 'final') {
             return; // orçamento e rascunho não tiram do estoque; quando virarem venda, `daVenda` recusa
         }
         foreach ($this->quantidades($venda) as $variacao => $quantidade) {

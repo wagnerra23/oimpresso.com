@@ -3743,6 +3743,13 @@ class SellPosController extends Controller
             abort(409, 'Esta cotação já foi convertida em venda.');
         }
 
+        // US-ESTOQUE-020: antes de abrir a transação, para a pessoa ler o motivo.
+        $naoVende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa((int) request()->session()->get('user.business_id'),
+            (int) Transaction::where('business_id', request()->session()->get('user.business_id'))->whereKey($id)->value('location_id'));
+        if ($naoVende !== null) {
+            return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 0, 'msg' => $naoVende]);
+        }
+
         try {
             $business_id = request()->session()->get('user.business_id');
 
