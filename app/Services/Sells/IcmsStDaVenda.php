@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Contracts\Fiscal\KitsDaNota;
 use App\Transaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -122,7 +123,8 @@ final class IcmsStDaVenda
 
     /**
      * Mesmos campos de `NfeService::linhasDaVenda`, a partir do carrinho. Tier 0: produto só da
-     * empresa.
+     * empresa. O kit que sai em peças (R-NFE-052) entra aqui também em peças, no fim da lista, como a venda as grava: o ST
+     * que o caixa mostra é o da nota.
      *
      * @param list<array{variation_id:int|string, quantidade:float|string, valor_unitario:float|string}> $itens
      * @return list<array<string,mixed>>
@@ -134,16 +136,19 @@ final class IcmsStDaVenda
             ->join('products as p', 'p.id', '=', 'v.product_id')
             ->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
             ->where('p.business_id', $businessId)->whereIn('v.id', $ids)
-            ->get(['v.id', 'v.product_id', 'v.sub_sku', 'p.name', 'p.sku', 'p.ncm', 'p.origem_mercadoria', 'u.short_name'])
+            ->get(['v.id', 'v.product_id', 'v.sub_sku', 'v.combo_variations', 'p.type', 'p.name', 'p.sku', 'p.ncm', 'p.origem_mercadoria', 'u.short_name'])
             ->keyBy('id');
+        $kits = $rows->where('type', 'combo')->map(fn ($r): int => (int) $r->product_id)->unique()->values()->all();
+        $emPecas = $kits !== [] && app()->bound(KitsDaNota::class) ? app(KitsDaNota::class)->emPecas($businessId, $kits) : [];
 
         $linhas = [];
+        $pecas = [];
         foreach ($itens as $i) {
             $r = $rows->get((int) $i['variation_id']);
             if ($r === null) {
                 continue;
             }
-            $linhas[] = [
+            $linha = [
                 'sell_line_id'   => null,
                 'product_id'     => (int) $r->product_id,
                 'cprod'          => (string) ($r->sub_sku ?: $r->sku ?: $r->product_id),
@@ -154,8 +159,75 @@ final class IcmsStDaVenda
                 'quantidade'     => (float) $i['quantidade'],
                 'valor_unitario' => (float) $i['valor_unitario'],
             ];
+            $doKit = in_array((int) $r->product_id, $emPecas, true) ? $this->pecasDoKit($businessId, $linha, (string) $r->combo_variations) : null;
+            if ($doKit === null) {
+                $linhas[] = $linha;
+            } else {
+                array_push($pecas, ...$doKit);
+            }
         }
 
-        return $linhas;
+        return [...$linhas, ...$pecas];
+    }
+
+    /**
+     * As peças do kit do carrinho, com o preço que `TransactionUtil::__makeLinesForComboProduct` gravaria nelas (o do
+     * cadastro, na proporção do preço do kit). Null = o kit sai inteiro.
+     *
+     * @param  array<string,mixed> $kit
+     * @return list<array<string,mixed>>|null
+     */
+    private function pecasDoKit(int $businessId, array $kit, string $composicao): ?array
+    {
+        $itens = array_values((array) json_decode($composicao, true));
+        $multiplicador = DB::table('units')->where('business_id', $businessId)
+            ->whereIn('id', array_filter(array_column($itens, 'unit_id')))->pluck('base_unit_multiplier', 'id');
+        $pecas = $this->linhasDoCadastro($businessId, array_column($itens, 'variation_id'));
+
+        $linhas = [];
+        $cheio = 0.0;
+        foreach ($itens as $item) {
+            $peca = $pecas[(int) $item['variation_id']] ?? null;
+            if ($peca === null) {
+                return null;
+            }
+            $qtd = (float) $item['quantity'] * ((float) ($multiplicador[(int) ($item['unit_id'] ?? 0)] ?? 0) ?: 1.0) * $kit['quantidade'];
+            $cheio += $qtd * $peca['valor_unitario'];
+            $linhas[] = ['quantidade' => $qtd] + $peca;
+        }
+        if ($cheio <= 0) {
+            return null;
+        }
+        $fator = $kit['quantidade'] * $kit['valor_unitario'] / $cheio;
+
+        return app(KitsDaNota::class)->repartir($kit, array_map(
+            fn (array $l): array => ['valor_unitario' => round($l['valor_unitario'] * $fator, 10)] + $l, $linhas,
+        ));
+    }
+
+    /**
+     * Uma linha por variação, com o preço do cadastro (com imposto).
+     *
+     * @param  array<int|string> $variacoes
+     * @return array<int,array<string,mixed>>
+     */
+    private function linhasDoCadastro(int $businessId, array $variacoes): array
+    {
+        return DB::table('variations as v')
+            ->join('products as p', 'p.id', '=', 'v.product_id')
+            ->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
+            ->where('p.business_id', $businessId)->whereIn('v.id', array_map('intval', $variacoes))
+            ->get(['v.id', 'v.product_id', 'v.sub_sku', 'v.sell_price_inc_tax', 'p.name', 'p.sku', 'p.ncm', 'p.origem_mercadoria', 'u.short_name'])
+            ->mapWithKeys(fn (object $r): array => [(int) $r->id => [
+                'sell_line_id'   => null,
+                'product_id'     => (int) $r->product_id,
+                'cprod'          => (string) ($r->sub_sku ?: $r->sku ?: $r->product_id),
+                'xprod'          => (string) $r->name,
+                'ncm'            => (string) ($r->ncm ?? ''),
+                'origem'         => (int) ($r->origem_mercadoria ?? 0),
+                'unidade'        => (string) ($r->short_name ?: 'UN'),
+                'quantidade'     => 0.0,
+                'valor_unitario' => (float) $r->sell_price_inc_tax,
+            ]])->all();
     }
 }

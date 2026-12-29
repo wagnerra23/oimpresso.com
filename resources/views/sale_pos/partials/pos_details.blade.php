@@ -51,7 +51,7 @@
 
 							<div class="{{$col}} col-xs-6 d-inline-table">
 
-								<span class="@if($pos_settings['disable_order_tax'] != 0) hide @endif">
+								<span class="@if($pos_settings['disable_order_tax'] != 0 || (empty($business_details->default_sales_tax) && empty($transaction->tax_id))) hide @endif">
 
 								<b>@lang('sale.order_tax')(+): @show_tooltip(__('tooltip.sale_tax'))</b>
 								<br/>

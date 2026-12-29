@@ -264,7 +264,7 @@ Ligar a NFC-e nessas empresas é passo de cutover da migração (US-NFE-074), n�
 - [x] Schema flexível: coluna `metadata` JSON pra CBS/IBS futuros (ARQ-0004)
 - [x] **Cascade fallback respeitado** (ARQ-0006): `MotorTributarioService::calcular` itera Nível 1→4 com cache em memória; testes Pest cobrem 10 cenários (níveis 1-4 + edge cases + multi-tenant)
 - [x] **UI fase 2 (CRUD básico)** — Index lista regras + config default; RegraForm create/edit; ConfigDefault Nível 4 com regime + alíquotas; permissão `nfe.tributacao.manage`; sidebar entry "Tributação"; tests Pest controller (7 cenários)
-- [ ] **Bridge automática** (ARQ-0005): listener `SyncFiscalRuleToTaxRate` upsert linha em `tax_rates` core (compat Connector)
+- ~~Bridge automática com `tax_rates` (ARQ-0005)~~: aposentada pela ADR ARQ-0008 em 2026-12-28
 - [ ] **Importação CSV** em massa: upload datasets Receita Federal (NCM 8d) ou CONFAZ (CEST 7d):
   - Preview antes de aplicar (10 primeiras linhas + totais)
   - Detecta duplicados existentes (skip ou update via `--update-existing` flag)
@@ -277,7 +277,7 @@ Ligar a NFC-e nessas empresas é passo de cutover da migração (US-NFE-074), n�
   - Filtro "Sem uso 90d" (candidatos a limpeza)
   - Filtro "Suspeitas" (heurísticas: ICMS=0 fora Simples, ICMS-ST sem MVA, etc.)
 - [ ] **Override por produto** opt-in via `products.fiscal_rule_override_id` (ARQ-0006 Nível 1)
-- [ ] **Evento publicado** `FiscalRuleCreated`/`Updated`/`Deleted` (consumido pelo bridge ARQ-0005)
+- [ ] **Evento publicado** `FiscalRuleCreated`/`Updated`/`Deleted` (a ponte que o consumia saiu na ARQ-0008)
 - [ ] **Audit log** Spatie em todas mutações (R-NFE-013)
 - [ ] **Multi-tenant scope** `business_id` em todas queries (R-NFE-001)
 - [ ] **Permissão Spatie** `nfe.tributacao.manage` (R-NFE-002)
@@ -285,7 +285,6 @@ Ligar a NFC-e nessas empresas é passo de cutover da migração (US-NFE-074), n�
   - Criar regra simples + duplicidade rejeitada (UNIQUE constraint)
   - Importação CSV happy path + linhas inválidas (parsial sucesso)
   - Cascade fallback Nível 2 → 3 → 4 com fixtures
-  - Bridge cria/atualiza/deleta `tax_rates` espelho
   - Preview de cálculo retorna shape correto
   - Multi-tenant isolation (business A não vê regras de B)
 
@@ -590,10 +589,10 @@ Quando o contador a edita para 18% em 07/10/2026
 Então nasce uma versão nova válida de 07/10/2026, a antiga ganha valida_ate = 06/10/2026 e nenhuma outra coluna dela muda
 E recalcular com data 06/10/2026 dá 120,00 e com 07/10/2026 dá 180,00 (item de 1.000,00)
 E o override por produto que apontava a versão antiga passa a usar a vigente
-E o tax_rate vinculado passa para a versão nova (o cadastro de impostos não ganha linha repetida)
+E nenhum imposto é criado no cadastro antigo (`tax_rates`)
 ```
 
-**Contrato:** ADR 0093 G8 (append-only) · D-OPERACAO · ADR ARQ-0005 (vínculo com `tax_rates`).
+**Contrato:** ADR 0093 G8 (append-only) · D-OPERACAO · ADR ARQ-0008 (`tax_rates` aposentada).
 **Implementação:** `Modules/NfeBrasil/Models/NfeFiscalRule.php` (`novaVersao`) · `Modules/NfeBrasil/Http/Controllers/TributacaoController.php` (`update`, `regraEditavel`) · `Modules/NfeBrasil/Services/MotorTributarioService.php` (Nível 1 segue a cadeia) · `Modules/NfeBrasil/Services/Tributacao/ImportRegrasCsvService.php` (`aplicar`: a reimportação por CSV também gera versão nova, desde 2026-11-24 · UC-NFIM-09).
 **Testado em:** `Modules/NfeBrasil/Tests/Feature/MotorTributarioServiceTest.php` · `Modules/NfeBrasil/Tests/Feature/OperacaoFiscalTenantTest.php` · `Modules/NfeBrasil/Tests/Feature/ImportRegrasCsvVersaoVigenteTest.php` (lane `nfebrasil-pest`).
 
@@ -1007,10 +1006,30 @@ E adicional de restaurante (`modifier`) continua sendo item
 E a nota já emitida com os componentes continua abrindo (pelo XML) e devolvendo (casa com as linhas de antes)
 ```
 
-**Contrato:** `final_total` da venda (REGRA MESTRE): o componente repete o dinheiro da linha do kit. A nota mostra só o kit: decisão do [W] em 2026-12-28.
-**Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`linhasDaNota`, `componentesDosKits`) · `Modules/NfeBrasil/Services/SeparacaoNotasDaVenda.php` (`separar`) · `Modules/NfeBrasil/Services/DevolucaoService.php` (`linhasDaNota`).
+**Contrato:** `final_total` da venda (REGRA MESTRE): o componente repete o dinheiro da linha do kit. Mostrar só o kit é o padrão; as peças, por escolha (R-NFE-052). Decisão do [W] em 2026-12-28.
+**Implementação:** `Modules/NfeBrasil/Services/Venda/KitNaNota.php` · `Modules/NfeBrasil/Services/NfeService.php` (`linhasDaNota`, `componentesDosKits`) · `Modules/NfeBrasil/Services/SeparacaoNotasDaVenda.php` (`separar`) · `Modules/NfeBrasil/Services/DevolucaoService.php` (`linhasDaNota`).
 **Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeKitDaVendaTest.php` (lane `nfebrasil-pest`).
-**Fora deste item:** o item sai com o NCM e a regra do kit; kit sem NCM usa o NCM padrão da empresa. Escolher, por configuração, entre mostrar só o kit ou as peças é o próximo passo previsto pelo [W] (2026-12-28), ainda sem desenho.
+**Fora deste item:** o item sai com o NCM e a regra do kit; kit sem NCM usa o NCM padrão da empresa.
+
+### R-NFE-052 · A empresa escolhe se a nota lista só o kit ou as peças dele
+
+```gherkin
+Dado o kit de 100,00 da R-NFE-051 e a empresa que não ligou nada
+Então a nota segue com 1 item, o kit
+Dado a função `kit_em_pecas` ligada na Configuração do Fiscal
+Então saem A 80,00 e B 20,00 no lugar do kit, vProd 100,00, vDesc 0,00 e vNF 100,00, cada peça com o NCM e o imposto dela
+E o cadastro do kit (`products.kit_na_nota`) manda mais que a empresa: só o kit, as peças ou vazio (como a empresa)
+E o preço é repartido pelo peso de cada peça na venda, em centavos: 100,00 em três partes iguais, 2 A + 1 B, sai 66,67 + 33,33
+E kit com peça sem preço, ou decidido como serviço pelo contador, sai inteiro
+E na venda separada a peça que é serviço vai para a NFS-e; na nota comum ela é recusada, como todo serviço
+E a nota emitida guarda os kits em peças (`metadata.kits`): trocar a opção depois não muda a consulta, a devolução nem a Nota de Crédito
+E o ST que o caixa mostra é o da nota, também em peças
+```
+
+**Contrato:** decisão do [W] em 2026-12-28 ("os dois tipos com configuração") · REGRA MESTRE de valor.
+**Implementação:** `Modules/NfeBrasil/Services/Venda/KitNaNota.php` · `Modules/NfeBrasil/Services/Funcoes/FuncoesDoFiscal.php` · `Modules/NfeBrasil/Services/DevolucaoService.php` (`partesNaNota`) · `app/Services/Sells/IcmsStDaVenda.php` (`pecasDoKit`).
+**Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeKitDaVendaTest.php` (lane `nfebrasil-pest`) · `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` (UC-VST-07) · `tests/Feature/Produto/EditarProdutoNadaMudaTest.php` (UC-PEDIT-44).
+**Fora deste item:** o cadastro Novo e a cópia de produto não têm o campo (o kit nasce seguindo a empresa). Venda gravada com ST e ainda sem nota usa a escolha do dia da emissão: trocar a opção entre a venda e a nota pode mudar o ST dela.
 
 ### R-NFSE-004 · A NFS-e lê o certificado ativo da empresa pelo CertificadoService
 

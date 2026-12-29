@@ -279,6 +279,11 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 - **Teste:** `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` — `UC-VST-06`; o lado da nota em `Modules/NfeBrasil/Tests/Feature/NfeStDentroDoEstadoTest.php`.
 - **Status: 🧪** — roda na lane `sells-pest`.
 
+## UC-VST-07 · Kit que sai em peças na nota: o caixa mostra o ST das peças `[V0]` `[must]`
+- **Aceite:** Dado um kit de 1.000,00 marcado para sair em peças, com só uma delas sujeita a ST (250,00 da parte dela) · Quando a venda fecha · Então o caixa mostra 33,00, a venda gravada confere o mesmo valor e, com o kit saindo inteiro, o ST volta a ser o do kit (0,00).
+- **Teste:** `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` — `UC-VST-07`.
+- **Status: 🧪** — roda na lane `sells-pest`.
+
 ## UC-VST-05 · Venda sem cliente identificado não tem ST `[V0]` `[must]`
 - **Aceite:** Dado venda sem cliente · Então o ST é 0.
 - **Teste:** `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` — `UC-VST-05`.
@@ -1260,6 +1265,8 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Status: ⬜** (contrato nasce neste PR)
 
 - 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-712, 713, 714 e 723**: servidor lento segue o caminho normal de salvar, a venda guardada entra na hora da loja, salvar de novo não repete, e a grade mostra o saldo antes de digitar.
+
+- 2026-12-28 · [W+C] sai o campo "Imposto do pedido"; a venda nova não soma imposto antigo ao total (ADR ARQ-0008).
 
 <!-- US-SELL-088, pedido [W] 2026-12-28: "mostrar e avisar no PDV, sem bloquear. Isso deve ser configurado o default deve deixar passar". -->
 
