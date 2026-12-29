@@ -69,7 +69,10 @@ class Spreadsheet extends Model
     public function tapActivity(\Spatie\Activitylog\Contracts\Activity $activity, string $eventName): void
     {
         if ($eventName === 'updated') {
-            $activity->properties = $activity->properties->put('conteudo_alterado', $this->wasChanged('sheet_data'));
+            if ($activity instanceof \Illuminate\Database\Eloquent\Model) {
+                $activity->setAttribute('properties', collect($activity->getAttribute('properties'))
+                    ->put('conteudo_alterado', $this->wasChanged('sheet_data')));
+            }
         }
     }
 }

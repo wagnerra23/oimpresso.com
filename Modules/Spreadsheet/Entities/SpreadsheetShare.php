@@ -54,9 +54,11 @@ class SpreadsheetShare extends Model
      */
     public function tapActivity(\Spatie\Activitylog\Contracts\Activity $activity, string $eventName): void
     {
-        $biz = $this->spreadsheet?->business_id;
-        if (! empty($biz) && \Illuminate\Support\Facades\Schema::hasColumn('activity_log', 'business_id')) {
-            $activity->business_id = (int) $biz;
+        $planilha = $this->getRelationValue('spreadsheet');
+        $biz = $planilha instanceof Spreadsheet ? $planilha->getAttribute('business_id') : null;
+        if (! empty($biz) && $activity instanceof Model
+            && \Illuminate\Support\Facades\Schema::hasColumn('activity_log', 'business_id')) {
+            $activity->setAttribute('business_id', (int) $biz);
         }
     }
 }
