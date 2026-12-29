@@ -50,6 +50,17 @@ final class MercadoriaPresa
     }
 
     /**
+     * Quanto de cada variação está no saldo da filial sem poder sair; só as que têm algo preso.
+     *
+     * @param  list<int>  $variacoes
+     * @return array<int, float>
+     */
+    public function presos(int $empresa, int $filial, array $variacoes): array
+    {
+        return array_column($this->presas($empresa, [$filial], $variacoes), 'total', 'variacao');
+    }
+
+    /**
      * Quanto está preso em cada filial e produto da empresa, numa leitura só, para o plano de estoque: `total` é o que não sai
      * agora; `bloqueada`, a parte dele em endereço bloqueado.
      *

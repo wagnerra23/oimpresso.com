@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Manufacturing\Services;
 
 use App\PurchaseLine;
+use App\Services\Estoque\AcertoETiragem;
+use App\Services\Estoque\ReservaDoInsumoDaOrdem;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\Transaction;
 use App\TransactionSellLine;
@@ -30,6 +32,8 @@ final class AndamentoDaOrdem
         private readonly ManufacturingUtil $mfgUtil,
         private readonly RegrasDeSuprimentos $regras,
         private readonly CustoPeloLoteConsumido $custoPeloLote,
+        private readonly ReservaDoInsumoDaOrdem $reserva,
+        private readonly AcertoETiragem $acerto,
     ) {}
 
     /** @param  float  $quantidade  unidades boas prontas agora, na unidade da ordem */
@@ -49,7 +53,12 @@ final class AndamentoDaOrdem
             }
             app(LiberacaoDaOrdem::class)->exigir($businessId, (int) $ordem->id, (int) $linha->variation_id, $total - $pronta);
             $parte = $total - $pronta < 0.00005 ? $ordem : $this->dividir($businessId, $ordem, $linha, $pronta);
+            // US-ESTOQUE-030: a parte sai do que a ordem inteira guardou, e só depois a reserva encolhe para o que falta.
+            if ($this->reserva->ligada($businessId)) {
+                $this->reserva->conferir($businessId, (int) $ordem->location_id, $this->insumos($businessId, $parte), (int) $ordem->id, (int) $linha->variation_id);
+            }
             $this->finalizar($businessId, $parte);
+            $this->reserva->acertar($businessId, (int) $ordem->id);
 
             return $parte;
         });
@@ -72,13 +81,24 @@ final class AndamentoDaOrdem
             if (PurchaseLine::where('transaction_id', $ordem->id)->where('variation_id', $variationId)->exists()) {
                 throw new InvalidArgumentException('O produto da ordem não pode ser insumo dele mesmo.');
             }
+            $anterior = (int) $linha->variation_id;
             $custo = (float) $novo->dpp_inc_tax;
             $linha->forceFill([
                 'product_id' => $novo->product_id, 'variation_id' => $novo->id, 'quantity' => $quantidade, 'sub_unit_id' => null,
                 'unit_price' => $custo, 'unit_price_before_discount' => $custo, 'unit_price_inc_tax' => $custo,
             ])->save();
+            // US-ESTOQUE-041: a perda de acerto e de tiragem segue o insumo novo.
+            $anterior === $variationId ? $this->acerto->acertar($businessId, (int) $ordem->id) : $this->acerto->trocou($businessId, (int) $ordem->id, $anterior, $variationId);
             $this->recalcular($ordem, $consumo);
+            $this->reserva->acertar($businessId, (int) $ordem->id);
         });
+    }
+
+    /** O que a ordem consome do que controla estoque. @return array<int, float> variação => quantidade */
+    private function insumos(int $businessId, Transaction $ordem): array
+    {
+        return DB::table('transaction_sell_lines as l')->join('products as p', 'p.id', '=', 'l.product_id')->where('p.business_id', $businessId)->where('p.enable_stock', 1)
+            ->where('l.transaction_id', $this->consumo($businessId, $ordem)->id)->groupBy('l.variation_id')->selectRaw('l.variation_id, SUM(l.quantity) as q')->pluck('q', 'variation_id')->map(fn ($q) => (float) $q)->all();
     }
 
     private function rascunho(int $businessId, int $ordemId): Transaction
@@ -130,6 +150,7 @@ final class AndamentoDaOrdem
             $insumo->quantity = (float) $insumo->quantity - $usado->quantity;
             $insumo->save();
         }
+        $this->acerto->dividiu($businessId, (int) $ordem->id, (int) $parte->id, $r);
         DB::table('mfg_ordem_receita')->where('transaction_id', $ordem->id)->get()
             ->each(fn ($o) => DB::table('mfg_ordem_receita')->insert(['transaction_id' => $parte->id] + (array) $o));
 

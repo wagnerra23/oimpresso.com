@@ -10,7 +10,7 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 
 # Casos de Uso & Aceite: Controles de suprimentos
 
-> **Fonte:** [US-ESTOQUE-012](../../../../memory/requisitos/Estoque/SPEC.md). **Status:** ✅ passa · 🧪 com teste, sem veredito da lane · ⬜ não verificado · ❌ quebrou.
+> **Fonte:** [US-ESTOQUE-012, 030 a 032 e 040 a 042](../../../../memory/requisitos/Estoque/SPEC.md). **Status:** ✅ passa · 🧪 com teste, sem veredito da lane · ⬜ não verificado · ❌ quebrou.
 
 ## UC-SUPRI-01 · Requisição só vira pedido depois que outra pessoa aprova `[must]`
 - **Aceite:** requisição só vira pedido depois que outra pessoa aprova.
@@ -225,6 +225,101 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 ## UC-SUPRI-50 · A tela desenha o que o servidor manda e devolve número puro `[must]`
 - **Aceite:** Dado um campo de quantidade, um produto e uma lista fixa · Quando gravo · Então o servidor recebe 21.375 e o número do produto, a pergunta fixa não pode ser editada e a recusa aparece na janela; no celular a linha vira um bloco.
 - **Teste:** `tests/js/suprimentos-painel.test.tsx`
+- **Status: 🧪**
+
+## UC-SUPRI-120 · A ordem guarda o insumo, a outra só enxerga o que sobrou, e a falta chega ao comprador `[V0]` `[must]`
+- **Aceite:** Dado saldo de 100, a ordem A com 70 e a B com 50, regra `reservar_insumo_da_ordem` ligada · Quando abro as duas · Então a B enxerga 30, faltam 20, a necessidade de compra pede 20, e a B não finaliza com mais de 30.
+- **Teste:** `tests/Feature/Estoque/ReservaDoInsumoDaOrdemTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-121 · Finalizar consome a reserva uma vez, e excluir solta `[V0]` `[must]`
+- **Aceite:** Dado uma ordem com 70 guardados · Quando finalizo, ou repito o pedido · Então o saldo cai 70 uma vez e a reserva vira consumida; excluir devolve ao livre sem mexer no saldo.
+- **Teste:** `tests/Feature/Estoque/ReservaDoInsumoDaOrdemTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-122 · Criar, editar e finalizar pela tela acertam a reserva `[must]`
+- **Aceite:** Dado uma ordem com 70 guardados e outra com 30 · Quando salvo sem mudar · Então nada duplica; aumentando para 80, os 10 a mais vão para o fim da fila; a ordem que nasce finalizada e a venda com reserva respeitam a mesma fila.
+- **Teste:** `tests/Feature/Estoque/ReservaDoInsumoDaOrdemTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-123 · Desligada, a ordem não guarda nada; desligar solta tudo `[must]`
+- **Aceite:** Dado a regra desligada · Quando abro ordens · Então nenhuma reserva nasce e a segunda gasta como sempre; outra empresa não solta nem reserva, e sem a permissão o endereço não existe.
+- **Teste:** `tests/Feature/Estoque/ReservaDoInsumoDaOrdemTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-124 · O retalho entra com medida e com a corrida da chapa, e a próxima ordem recebe a sugestão `[V0]` `[must]`
+- **Aceite:** Dado uma chapa de 84,78 kg a 8,00 da corrida C-4471 · Quando guardo um retalho de 1 × 1 m com 23,55 kg · Então ele entra com a mesma corrida, a ordem fica em 489,84 (678,24 − 188,40), e a próxima ordem do mesmo material diz que há retalho.
+- **Teste:** `tests/Feature/Estoque/RetalhoComMedidaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-125 · Corrida que a ordem não usou é recusada, e retalho sem corrida é marcado `[must]`
+- **Aceite:** Dado uma ordem com duas corridas ou dois materiais · Quando não digo qual · Então é recusado; sem corrida no lote, o retalho fica marcado como não servindo para certificado; com a regra desligada, a sobra guarda só o que guardava.
+- **Teste:** `tests/Feature/Estoque/RetalhoComMedidaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-126 · O que está no terceiro aparece com peças e material, e a ordem espera a volta `[must]`
+- **Aceite:** Dado 100 peças com 2.000,00 de material na zincagem, regra `perda_no_terceiro` ligada · Quando abro Feito fora ou Nosso, com terceiros · Então vejo as 100 e o material, e a ordem não finaliza nem é excluída.
+- **Teste:** `tests/Feature/Estoque/PerdaNoTerceiroTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-127 · A peça perdida sai da ordem e o custo se divide pelas que voltaram `[V0]` `[must]`
+- **Aceite:** Dado 100 peças, 485,00 de serviço e 3 perdidas · Quando registro a volta · Então a ordem fica com 97 a 25,62 (2.485 ÷ 97), e não 24,85; se a peça aparece, volta para a ordem; perder todas é recusado.
+- **Teste:** `tests/Feature/Estoque/PerdaNoTerceiroTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-128 · A perda é cobrada uma vez, em contas a receber, sem mexer no custo `[V0]` `[must]`
+- **Aceite:** Dado 3 peças perdidas, com 60,00 de material · Quando cobro duas vezes · Então há um título só; cancelar cancela o título; sem permissão de criar conta a receber a ação não existe; desligada, a perda só fica anotada.
+- **Teste:** `tests/Feature/Estoque/PerdaNoTerceiroTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-140 · O papel comprado em kg entra em folhas e fecha com o valor pago `[V0]` `[must]`
+- **Aceite:** Dado 950,4 kg de papel 150 g/m² em 66 × 96 a 8,00 o kg · Quando salvo a compra marcando "Comprei em kg" · Então entram 10.000 folhas a 0,76032; gastas 4.300, a ordem leva 3.269,38 e ficam 4.333,82 em 5.700 folhas, que somam os 7.603,20.
+- **Teste:** `tests/Feature/Estoque/PapelEmKgTest.php` · `tests/js/purchase-papel-em-kg.test.tsx`
+- **Status: 🧪**
+
+## UC-SUPRI-141 · A nota do fornecedor em kg também entra em folhas `[V0]` `[must]`
+- **Aceite:** Dado a nota com 950,4 KG por 7.603,20 e o papel cadastrado · Quando ligo o item sem digitar fator · Então a linha sai com 10.000 folhas a 0,76032; com fator digitado, vale o fator; desligada, entra como veio.
+- **Teste:** `tests/Feature/Estoque/PapelEmKgTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-142 · A balança confere a gramatura, e kg nunca é gravado como folha `[V0]` `[must]`
+- **Aceite:** Dado o papel cadastrado com 150 g · Quando 100 folhas pesam 11,404 kg · Então aparece 19,99% mais pesado, e corrigir para 180 g confere; compra em kg sem cadastro ou com a regra desligada é recusada; papel de outra empresa e quem não muda produto são recusados na rota.
+- **Teste:** `tests/Feature/Estoque/PapelEmKgTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-143 · Acerto e tiragem têm previsto e usado, e a diferença vai para o custo da ordem `[V0]` `[must]`
+- **Aceite:** Dado 2.500 folhas, 200 de acerto e 3% de tiragem · Quando aponto 290 e 110 · Então o previsto é 2.775, o usado 2.900, e os 125 a mais custam 95,04 na ordem; apontar de novo não soma; finalizar baixa 2.900 uma vez.
+- **Teste:** `tests/Feature/Estoque/AcertoETiragemTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-144 · Mudar a tiragem refaz a rodagem e não o acerto `[V0]` `[must]`
+- **Aceite:** Dado a ordem de 10.000 com 200 de acerto · Quando passo para 12.000 · Então o consumo vai a 3.290 (3.000 + 200 + 90), e não a 3.330; terminar parte reparte as perdas sem mudar a soma; tirar volta à quantidade sem perda, uma vez só.
+- **Teste:** `tests/Feature/Estoque/AcertoETiragemTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-145 · Acerto e tiragem: desligada nada muda, e só a própria empresa mexe `[V0]` `[must]`
+- **Aceite:** Dado a regra desligada · Quando edito a ordem · Então o consumo é o digitado e o painel não existe; ordem ou registro de outra empresa e quem não acessa a fabricação são recusados na rota.
+- **Teste:** `tests/Feature/Estoque/AcertoETiragemTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-146 · Falta papel reservado e o equivalente é oferecido, sem trocar sozinho `[V0]` `[must]`
+- **Aceite:** Dado 8.000 folhas, a ordem A com 5.000 e a B com 4.000 · Quando abro Trocar por equivalente · Então a B aparece com falta de 1.000 e o outro papel com 6.000 livres, e nada mudou nas ordens.
+- **Teste:** `tests/Feature/Estoque/InsumoEquivalenteTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-147 · A pessoa escolhe, a reserva passa para o equivalente, e desfazer volta uma vez `[V0]` `[must]`
+- **Aceite:** Dado a falta acima · Quando escolho o equivalente e digo quem aceitou · Então a reserva sai de um papel e entra no outro, com o custo dele na ordem; repetir é recusado; trocar só a falta usa os dois; desfazer volta uma vez e só em rascunho.
+- **Teste:** `tests/Feature/Estoque/InsumoEquivalenteTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-148 · A troca respeita o que está livre e leva a perda junto `[V0]` `[must]`
+- **Aceite:** Dado 5.000 do equivalente já guardados para outra ordem · Quando peço 4.000 · Então é recusado, e só a falta de 1.000 passa; a perda de acerto e de tiragem segue o papel escolhido.
+- **Teste:** `tests/Feature/Estoque/InsumoEquivalenteTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-149 · Equivalente: desligada, sem a reserva ou de outra empresa, não há troca `[V0]` `[must]`
+- **Aceite:** Dado a regra desligada ou sem a reserva ligada · Quando abro o endereço · Então ele não existe; par repetido, produto sem ligação, ordem de outra empresa e quem não tem permissão são recusados na rota.
+- **Teste:** `tests/Feature/Estoque/InsumoEquivalenteTest.php`
 - **Status: 🧪**
 
 ## UC-SUPRI-160 · A validade do preparo sai do prazo do produto, contada da hora do preparo `[must]`
