@@ -104,6 +104,7 @@ final class VendaDaOsOficina
 
     private function gravarPecas(ServiceOrder $os, Transaction $venda, array $linhas, int $local): void
     {
+        $venda->saidaJaFeita = true; // a peça já está no carro
         $this->transactionUtil->createOrUpdateSellLines($venda, array_column($linhas, 'produto'), $local, false, null, [], false);
         $movimentos = [];
         foreach ($linhas as $l) {

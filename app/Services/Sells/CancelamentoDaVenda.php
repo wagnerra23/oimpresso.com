@@ -34,7 +34,8 @@ use Illuminate\Support\Facades\Log;
  *      passa a `released`.
  * 3. **Status `cancelled` + `cancelled_at`.** A venda sai dos relatórios que filtram
  *    `status = 'final'`. Idempotente: venda já `cancelled` não devolve estoque de novo.
- * 4. **Título:** sem pagamento, o título do Financeiro é cancelado (`cancelarSeExistir`, sem
+ * 4. **Pedido de venda:** o que a venda faturou volta a ficar pendente no pedido (`devolverAoPedido`).
+ * 5. **Título:** sem pagamento, o título do Financeiro é cancelado (`cancelarSeExistir`, sem
  *    apagar — append-only).
  *
  * Vendas antigas já canceladas pela FSM e ainda `final` NÃO são tocadas aqui: só com dry-run
@@ -137,6 +138,9 @@ final class CancelamentoDaVenda
 
         // forceFill: o Larastan tipa `status` pelo enum da migration original, sem 'cancelled'.
         $venda->forceFill(['status' => 'cancelled', 'cancelled_at' => now()])->save();
+
+        // US-ESTOQUE-092: o que esta venda faturou de um pedido volta a ficar pendente nele.
+        $this->transactionUtil->devolverAoPedido($venda);
 
         $titulo = false;
         $servico = '\\Modules\\Financeiro\\Services\\TituloAutoService';

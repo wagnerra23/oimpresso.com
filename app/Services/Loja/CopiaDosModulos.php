@@ -44,6 +44,7 @@ final class CopiaDosModulos
         'vales_presente' => ['Vales', 'contact_id', ['codigo' => 'Código', 'para' => 'Para', 'valor' => 'Valor', 'saldo' => 'Saldo', 'validade' => 'Validade']],
         'consignacao_remessas' => ['Reservas e condicionais', 'contact_id', ['numero' => 'Número', 'tipo' => 'Tipo', 'saida_em' => 'Saída', 'devolver_ate' => 'Devolver até', 'estado' => 'Situação', 'observacao' => 'Observação']],
         'loja_separacoes' => ['Separações e entregas', 'contact_id', ['created_at' => 'Quando', 'modo' => 'Modo', 'endereco' => 'Endereço', 'situacao' => 'Situação', 'recebido_por' => 'Recebido por', 'entregue_em' => 'Entregue em']],
+        'loja_espera_tamanho' => ['Espera por tamanho', 'contact_id', ['created_at' => 'Quando', 'quantidade' => 'Quantidade', 'avisado_em' => 'Avisada em', 'encerrado_em' => 'Saiu da espera em']],
         'app_entregas' => ['Entregas assinadas', 'transaction_id>transactions', ['registrado_em' => 'Quando', 'recebido_por' => 'Recebido por', 'documento' => 'Documento', 'volumes' => 'Volumes']],
         'transaction_orcamento_aceites' => ['Respostas a orçamentos', 'transaction_id>transactions', ['decidido_em' => 'Quando', 'decisao' => 'Resposta', 'nome_cliente' => 'Nome', 'comentario' => 'Comentário']],
         'transaction_satisfaction_surveys' => ['Pesquisas de satisfação', 'contact_id', ['created_at' => 'Quando', 'canal' => 'Canal', 'nota' => 'Nota', 'motivo' => 'Motivo']],
@@ -84,6 +85,7 @@ final class CopiaDosModulos
         'whatsapp_atendimentos' => ['whatsapp.view-all-phones'], 'whatsapp_contratos_de_suporte' => ['whatsapp.view-all-phones'], 'whatsapp_dados_do_cliente' => ['whatsapp.view-all-phones'], 'rb_subscriptions' => ['recurringbilling.access'], 'rb_invoices' => ['recurringbilling.invoices.view'], 'cobrancas' => ['paymentgateway.cobranca.viewAny', ...self::CONTAS],
         'rb_acordos' => ['recurringbilling.invoices.view'], 'fin_promessas' => self::CONTAS, 'cliente_creditos' => [], 'vestuario_creditos_cliente' => [], 'vales_presente' => self::VENDAS, 'consignacao_remessas' => self::VENDAS,
         'loja_separacoes' => self::VENDAS, 'app_entregas' => self::VENDAS, 'transaction_orcamento_aceites' => self::VENDAS, 'transaction_satisfaction_surveys' => self::VENDAS, 'clients_feedbacks' => ['whatsapp.view-all-phones'],
+        'loja_espera_tamanho' => ['sell.create'],
         'comvis_orcamentos' => ['comvis.orcamento.view', 'comvis.orcamento.create'], 'comvis_visitas' => ['comvis.orcamento.create', 'comvis.os.update_status', 'comvis.os.view'],
         'comvis_chamados' => ['comvis.orcamento.create', 'comvis.os.update_status', 'comvis.os.view'], 'comvis_locais' => ['comvis.orcamento.view', 'comvis.orcamento.create', 'comvis.os.view'],
         'comvis_autorizados' => ['comvis.orcamento.view', 'comvis.orcamento.create'], 'clinica_marcacoes' => ['clinica.agenda'], 'clinica_consultas' => ['clinica.agenda'], 'clinica_espera' => ['clinica.agenda'],
@@ -111,6 +113,7 @@ final class CopiaDosModulos
         'crm_rfm_clientes' => ['contact_id', null], 'customer_memory' => ['contact_id', 'resumo das conversas'], 'fin_cobradores' => ['cliente_id', null], 'fin_conciliacao_regras' => ['cliente_id', null], 'fin_pausas_regua' => ['cliente_id', null],
         'fin_titulo_agrupamentos' => ['cliente_id', null], 'journal_entries' => ['contact_id', null], 'rb_bloqueios' => ['contact_id', null], 'rb_carteira_mensal' => ['contact_id', null], 'user_contact_access' => ['contact_id', null], 'whatsapp_contact_bot_overrides' => ['contact_id', null],
         'commission_rules' => ['contact_id', null], 'gestao_custos_cliente' => ['contact_id', null], 'gestao_horas' => ['contact_id', null], 'whatsapp_apontamentos' => ['contact_id', null],
+        'estoque_prazo_do_cliente' => ['contact_id', null], 'estoque_caixa_liberacoes' => ['contact_id', null],
         'whatsapp_jana_correcoes' => ['contact_id', null], 'whatsapp_regua_envios' => ['contact_id', null],
     ];
 

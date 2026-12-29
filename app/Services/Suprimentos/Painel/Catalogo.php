@@ -79,6 +79,12 @@ final class Catalogo
             'desmontar-aparelho' => A\AparelhosDesmontados::class,
             'com-tecnico' => A\PecasComTecnico::class,
         ]],
+        'vendas' => ['Regras de venda', 'estoque', [
+            'a-entregar' => A\PedidosAEntregar::class,
+            'espera' => A\EsperaDoTamanho::class,
+            'prazo-do-cliente' => A\PrazoDosClientes::class,
+            'caixa-fechada' => A\CaixasFechadas::class,
+        ]],
     ];
 
     public function __construct(private readonly RegrasDeSuprimentos $regras) {}

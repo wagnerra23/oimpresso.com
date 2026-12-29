@@ -245,6 +245,8 @@ class PedidoParaVenda
 
                 return self::OK;
             });
+        } catch (\App\Exceptions\PurchaseSellMismatch $e) {
+            return 'falha ao criar a venda: '.mb_substr($e->getMessage(), 0, 200); // falta de saldo ou recusa da regra: o texto já é para a pessoa
         } catch (Throwable $e) {
             return 'falha ao criar a venda: '.class_basename($e);
         }

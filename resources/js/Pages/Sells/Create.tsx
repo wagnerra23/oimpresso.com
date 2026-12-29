@@ -90,6 +90,7 @@ import CascoNaVenda from './_components/CascoNaVenda';
 import { camposDoCasco, useCasco } from './_components/casco';
 import { camposDaFaixa, refazerFaixas, useGradeNaTroca, type Faixa, type LinhaDaVenda } from './_components/pedidoPorGrade';
 import { camposDosDescontosDaLoja, useDescontosDaLoja, type DescontosDaLojaProps } from './_components/descontosDaLoja';
+import { camposDaLinhaDoPedido, camposDoPedido, descontoInicial, impostoDoPedido, useDescontoDoPedido, type LinhaDoPedido } from './_components/pedidoAEntregar';
 import ValesPresente from './_components/ValesPresente';
 import LiberarDesconto from './_components/LiberarDesconto';
 import { haQuantoTempo } from '@/Lib/datetime-br';
@@ -273,11 +274,12 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const osOrigem = props.repairPos?.osOrigem ?? null;
   // US-SELL-080 — venda aberta por link com cliente/produto. A OS (UC-S07) tem precedência.
   const prefill = osOrigem ? null : (props.prefill ?? null);
+  const pedido = prefill?.pedido ?? null; // US-ESTOQUE-094 — pedido de venda a entregar
   const auth = useAuth();
   const business = useBusiness();
   // Defaults conservadores ROTA LIVRE: status=final, transaction_date=HOJE (robusto).
   const { data, setData, post, processing, errors, clearErrors, transform } = useForm({
-    location_id: osOrigem?.location_id ?? props.defaultLocation?.id ?? null,
+    location_id: osOrigem?.location_id ?? prefill?.location_id ?? props.defaultLocation?.id ?? null,
     contact_id: props.walkInCustomer.id,
     transaction_date: defaultTransactionDate(props.defaultDatetime),
     status: 'final' as 'final' | 'quotation' | 'draft' | 'proforma',
@@ -289,8 +291,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     // Vazio = segue o cliente/empresa (SinalDaOrdem::minimo).
     sinal_minimo_pct: '' as string,
     price_group_id: props.defaultPriceGroupId,
-    commission_agent_id: null as number | null,
-    tax_rate_id: null as number | null,
+    commission_agent_id: (pedido?.comissao ?? null) as number | null,
+    tax_rate_id: (pedido?.imposto?.id ?? null) as number | null,
     // ADR 0251 — veículo na venda direta de oficina. null = sem veículo. Só
     // relevante quando OficinaAuto habilitado; em vestuário fica sempre null.
     vehicle_id: null as number | null,
@@ -325,6 +327,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       saldo_visto?: SaldoVisto | null;
       /** Veio da grade: o preço cheio, o da promoção e a faixa (pedidoPorGrade.ts). */
       da_grade?: LinhaDaVenda['da_grade'];
+      /** Item de um pedido a entregar (pedidoAEntregar.ts). */
+      do_pedido?: LinhaDoPedido;
     }>,
     payments: [
       {
@@ -335,8 +339,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         note: '',
       },
     ] as Payment[],
-    discount_type: 'percentage' as 'percentage' | 'fixed',
-    discount_amount: 0,
+    ...descontoInicial(pedido, prefill?.itens ?? []),
     // UC-VLOJ-209 — cupom aplicado; some do pedido com a chave desligada (ver camposDosDescontosDaLoja).
     cupom_codigo: '',
     // US-SELL-079 — pontos resgatados e o valor deles (o servidor confere os dois).
@@ -441,6 +444,9 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     return data.discount_amount;
   }, [subtotalProdutos, daLoja.levePague, data.discount_amount, data.discount_type]);
 
+  useDescontoDoPedido(pedido, data.products, data.discount_type, data.discount_amount, (v) => setData('discount_amount', v));
+  const impostoPedido = impostoDoPedido(pedido, data.products, data.tax_rate_id, subtotalProdutos - daLoja.levePague - descontoPedido);
+
   // max_discount: null/undefined = sem limite.
   const [discountError, setDiscountError] = useState<string | null>(null);
   const maxDiscount = props.permissions.maxDiscount != null ? Number(props.permissions.maxDiscount) : null;
@@ -453,10 +459,10 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const totalGeral = useMemo(
     () =>
       Math.max(
-        subtotalProdutos - daLoja.levePague - descontoPedido - daLoja.cupom - Number(data.rp_redeemed_amount) + data.shipping.cost + additionalExpensesTotal,
+        subtotalProdutos - daLoja.levePague - descontoPedido - daLoja.cupom - Number(data.rp_redeemed_amount) + data.shipping.cost + additionalExpensesTotal + impostoPedido,
         0,
       ),
-    [subtotalProdutos, daLoja.levePague, daLoja.cupom, descontoPedido, data.rp_redeemed_amount, data.shipping.cost, additionalExpensesTotal],
+    [subtotalProdutos, daLoja.levePague, daLoja.cupom, descontoPedido, data.rp_redeemed_amount, data.shipping.cost, additionalExpensesTotal, impostoPedido],
   );
 
   const formatBRL = (value: number) =>
@@ -566,7 +572,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     // Refetch concorrente pra cada linha. Promise.all com Settled pra não quebrar
     // tudo se 1 falhar.
     const requests = data.products.map(async (line) => {
-      if (!line.variation_id || line.da_grade) return null; // linha sem variation → skip; a da grade refaz em useGradeNaTroca
+      if (!line.variation_id || line.da_grade || line.do_pedido) return null; // linha sem variation → skip; a da grade refaz em useGradeNaTroca; a do pedido fica
       const params = new URLSearchParams({ term: line.name });
       params.set('location_id', String(data.location_id));
       if (newGroupId) params.set('price_group', String(newGroupId));
@@ -942,6 +948,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         : {}),
       // US-SELL-080 — origem da venda (ex.: fisio_pacote:12), já validada pelo servidor.
       ...camposDeOrigem(prefill),
+      ...camposDoPedido(pedido, d.products),
       cupom_codigo: undefined,
       ...(props.pecaDeOutraLoja && d.products.some((p) => p.loja_saida_id) ? { saida_modo: saidaModo } : {}),
       ...camposDosDescontosDaLoja(descontosDaLoja, daLoja.conta),
@@ -1020,6 +1027,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         // Idealmente search API retornaria isso por produto — TODO US-SELL-PRODUCT-META.
         enable_stock: 1,
         product_type: 'single',
+        ...camposDaLinhaDoPedido(p),
       })),
     });
     transform(montar);
@@ -2006,6 +2014,12 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                 <span>Despesas adicionais</span>
                 <span className="tabular-nums">+ {formatBRL(additionalExpensesTotal)}</span>
               </div>
+            )}
+            {impostoPedido > 0 && (
+              <Inline gap={0} justify="between" className="text-muted-foreground">
+                <span>{pedido?.imposto?.nome} do pedido {pedido?.numero}</span>
+                <span className="tabular-nums">+ {formatBRL(impostoPedido)}</span>
+              </Inline>
             )}
             <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">
               <span>Total geral</span>

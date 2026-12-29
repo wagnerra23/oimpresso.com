@@ -1041,7 +1041,15 @@ class WoocommerceUtil extends Util
         $transaction->save();
 
         //Create sell lines
-        $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], false, null, ['woocommerce_line_items_id' => 'line_item_id'], false);
+        try {
+            $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], false, null, ['woocommerce_line_items_id' => 'line_item_id'], false);
+        } catch (PurchaseSellMismatch $e) {
+            // US-ESTOQUE-093: o pedido recusado fica para a próxima vez, com o motivo, e não para os outros.
+            DB::rollBack();
+            $this->add_to_skipped_orders($business_data['business'], $order->id);
+
+            return ['error_type' => 'order_insuficient_product_qty', 'order_number' => $order->number, 'msg' => $e->getMessage()];
+        }
 
         $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment'], $business_id, $user_id, false);
 

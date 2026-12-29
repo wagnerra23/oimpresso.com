@@ -877,6 +877,7 @@ class SellPosController extends Controller
                 //Upload Shipping documents
                 Media::uploadMedia($business_id, $transaction, $request, 'shipping_documents', false, 'shipping_document');
 
+                $transaction->saidaJaFeita = (bool) $offlineUuid; // vendida sem internet já aconteceu no balcão (US-ESTOQUE-093)
                 $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id']);
                 if ($daLoja !== null) {
                     $descontosDaLoja->registrar($transaction, $daLoja);
@@ -1089,6 +1090,7 @@ class SellPosController extends Controller
                 $msg = $e->getMessage();
                 // Variação do produto que falhou → o frontend contorna a linha.
                 $itemVariationId = $e->variationId;
+                $motivoNaLinha = $e->naLinha;
             }
             if ($e instanceof \App\Services\Sells\ResgatePontosException || $e instanceof \App\Services\Loja\LojaException) {
                 $msg = $e->getMessage();
@@ -1142,7 +1144,7 @@ class SellPosController extends Controller
                 if ($itemVarId) {
                     // Mensagem CONCISA na linha (o produto/SKU já aparece ali);
                     // o detalhe completo vai no toast geral ('venda').
-                    $errors['item.' . $itemVarId] = 'Estoque/compra insuficiente para a quantidade vendida.';
+                    $errors['item.' . $itemVarId] = $motivoNaLinha ?? 'Estoque/compra insuficiente para a quantidade vendida.';
                 }
 
                 return back()
@@ -3819,6 +3821,8 @@ class SellPosController extends Controller
                 return redirect()->back()->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
             }
 
+            app(\App\Services\Suprimentos\CaixaFechada::class)->conferir($transaction); // US-ESTOQUE-093
+
             // UC-EST-25: o que a produção já baixou pela reserva volta antes da baixa da venda, para sair
             // uma vez só (decisão [W] 2026-11-26).
             app(\App\Services\Sells\ReservaConsumidaDaVenda::class)->devolver((int) $business_id, (int) $transaction->id);
@@ -3905,7 +3909,7 @@ class SellPosController extends Controller
 
             $output = $this->comAvisoDaSerie(['success' => 1, 'msg' => __('lang_v1.converted_to_invoice_successfully', ['invoice_no' => $transaction->invoice_no])],
                 app(\App\Services\Suprimentos\SeriesDaVenda::class)->aviso((int) $transaction->id));
-        } catch (Exception $e) {
+        } catch (\App\Exceptions\PurchaseSellMismatch|Exception $e) { // a recusa volta com o motivo, em vez de erro 500
             DB::rollBack();
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $msg = trans('messages.something_went_wrong');
@@ -4013,13 +4017,14 @@ class SellPosController extends Controller
                 'invoice_token' => null,
                 'process_id' => null,
                 'current_stage_id' => null,
+                'sales_order_ids' => null, // US-ESTOQUE-092: a cópia não é parte do pedido da origem
             ]);
             $quotation->save();
 
             $sell_lines = TransactionSellLine::where('transaction_id', $transaction->id)->get();
             $new_sell_lines = [];
             foreach ($sell_lines as $sell_line) {
-                $sl = $sell_line->replicate();
+                $sl = $sell_line->replicate(['so_line_id', 'so_quantity_invoiced']);
                 $sl->transaction_id = $quotation->id;
 
                 $new_sell_lines[] = $sl;

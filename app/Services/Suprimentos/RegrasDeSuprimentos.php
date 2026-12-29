@@ -96,6 +96,10 @@ final class RegrasDeSuprimentos
         'peca_pelo_carro' => 'Achar a peça pelo carro (marca, modelo, motor e ano), na venda e na ordem de serviço.',
         'casco_na_venda' => 'Cobrar o casco junto da venda e devolver quando o cliente traz a peça velha. Fica fora do faturamento.',
         'venda_perdida' => 'Anotar o que o cliente pediu e não havia, ver o que se perdeu e usar isso na sugestão de compra.',
+        'espera_do_tamanho' => 'Lista de quem espera um tamanho em falta: quando a peça chega, mostra quem avisar, na ordem em que pediram (número = dias que a pessoa avisada tem antes de passar para a próxima; sem número, 3).',
+        'prazo_minimo_do_cliente' => 'Cada cliente pode ter um prazo mínimo de validade: a venda usa só lote dentro do prazo dele e, se não bastar, diz quanto falta.',
+        'so_caixa_fechada' => 'O produto marcado só é vendido em caixa fechada; a venda quebrada precisa da liberação da gerente.',
+        'pedido_a_entregar' => 'Lista do que cada pedido de venda ainda tem para sair, com o que está livre na loja, e o botão que abre a Nova venda com o que dá para entregar agora. A venda não leva mais do que falta no pedido.',
     ];
 
     public function ligada(int $businessId, string $regra): bool

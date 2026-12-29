@@ -151,6 +151,7 @@ final class VendaDaOs
             'combo' => $p['tipo'] === 'combo' ? $this->componentesDoKit($p['variation_id'], $p['quantidade']) : [],
         ], $pecas);
 
+        $venda->saidaJaFeita = true; // a peça já foi usada
         $this->transactionUtil->createOrUpdateSellLines($venda, $produtos, $local, false, null, [], false);
         foreach ($produtos as $p) {
             $this->productUtil->decreaseProductQuantity($p['product_id'], $p['variation_id'], $local, $p['quantity']);
