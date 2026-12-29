@@ -444,6 +444,8 @@ it('UC-SEDIT-48 · produto que não pede série e não tem peça registrada não
 });
 
 it('UC-SEDIT-50 · a busca da venda avisa que o produto já tem peça registrada, só com a regra ligada e só na própria empresa', function () {
+    // A busca só devolve produto liberado na filial.
+    DB::table('product_locations')->insert(['product_id' => $this->p->productId, 'location_id' => $this->loc]);
     $nome = (string) DB::table('products')->where('id', $this->p->productId)->value('name');
     $busca = function () use ($nome): ?array {
         $linhas = json_decode((string) $this->get('/products/list?'.http_build_query(['term' => $nome, 'location_id' => $this->loc]),
