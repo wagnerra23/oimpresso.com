@@ -1760,6 +1760,7 @@ class ProductUtil extends Util
 
                         if (in_array('sub_sku', $search_fields)) {
                             $query->orWhere('sub_sku', 'like', '%'.$palavra.'%');
+                            $query->orWhere('variations.ean', 'like', '%'.$palavra.'%');
                         }
 
                         if ($procura_ean) {
@@ -1799,6 +1800,7 @@ class ProductUtil extends Util
 
                     if (in_array('sub_sku', $search_fields)) {
                         $query->orWhere('sub_sku', $search_term);
+                        $query->orWhere('variations.ean', $search_term);
                     }
 
                     if ($procura_ean) {
