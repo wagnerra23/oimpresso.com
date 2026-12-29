@@ -21,6 +21,7 @@ final class RecursosDaOficina
         'venda' => 'A venda da OS leva as peças, uma a uma, com a unidade certa',
         'orcamento' => 'Serviço pronto, aprovação de parte do orçamento, recusados, desconto e aprovação no balcão',
         'pecas' => 'Peça reservada, encomendada, do cliente, casco, terceiro, margem e lucro da OS',
+        'casco_fornecedor' => 'Casco devolvido ao fornecedor: o que ele ainda deve, o que pagou e o que recusou (precisa da função de peças)',
         'entrega' => 'Quem deixa e retira, pagamento antes de entregar, qualidade, teste de rua, dano e carro parado',
         'garantia' => 'Prazo de garantia por item e retorno ligado à OS original',
         'equipe' => 'Mecânico por serviço, tempo, comissão, lotação, escala e agenda por box',

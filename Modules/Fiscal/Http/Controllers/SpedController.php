@@ -286,7 +286,7 @@ class SpedController extends Controller
     {
         $businessId = $this->empresaDosSaldos();
         abort_unless($mes >= 1 && $mes <= 12 && $ano >= 2020, 404);
-        $ini = \Carbon\CarbonImmutable::create($ano, $mes, 1)->startOfMonth();
+        $ini = \Carbon\CarbonImmutable::createFromDate($ano, $mes, 1)->startOfMonth();
         if (! $ini->endOfMonth()->isPast()) {
             return response()->json(['message' => 'O mês ainda não terminou: o saldo é o do último dia.'], 422);
         }

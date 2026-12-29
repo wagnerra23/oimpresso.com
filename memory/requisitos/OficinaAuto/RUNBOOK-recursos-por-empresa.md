@@ -28,6 +28,7 @@ Pedido do Wagner em 2026-12-24: casos de uso de oficina pequena, média e grande
 | `venda` | A venda da OS leva as peças em linha. O total é o mesmo de antes |
 | `orcamento` | Serviço pronto, aprovação de parte, recusados, aprovação no balcão, desconto com limite, material de consumo |
 | `pecas` | Peça separada na aprovação e quando a encomenda chega, solta ao cancelar ou excluir a OS, falta, encomenda, terceiro, casco, compra, cotação, margem e lucro |
+| `casco_fornecedor` | Casco devolvido ao fornecedor em partes, crédito a receber e casco recusado como custo da OS. Precisa de `pecas`; casco marcado como devolvido antes de ligar fica encerrado |
 | `entrega` | Conta paga ou liberação do gerente, qualidade, teste de rua, dano, resíduo, carro parado, aviso de pronto |
 | `garantia` | Prazo por item e retorno ligado à OS original |
 | `equipe` | Mecânico por serviço, tempo, comissão, escala, agenda por box. Quem não tem `oficinaauto.valores.view` deixa de ver preço |

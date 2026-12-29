@@ -65,6 +65,7 @@ class OficinaAutoServiceProvider extends ServiceProvider
         $this->app->scoped(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class);
 
         // Avançar etapa da OS pelo app (contrato do núcleo; o núcleo não importa o módulo).
+        $this->app->bind(\App\Contracts\Oficina\PecasPorVeiculo::class, \Modules\OficinaAuto\Services\CatalogoDePecas::class); // US-AP-017
         $this->app->bind(\App\Contracts\Oficina\AcoesOs::class, \Modules\OficinaAuto\Services\AcoesOsDoApp::class);
 
         // Orçamento esperando o cliente vira cartão da Jana (só avisa).

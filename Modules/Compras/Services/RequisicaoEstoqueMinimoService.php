@@ -78,6 +78,7 @@ class RequisicaoEstoqueMinimoService implements RequisicaoEstoqueMinimo
             ->join('business_locations as l', 'l.id', '=', 'vld.location_id')
             ->where('p.business_id', $businessId)
             ->where('l.business_id', $businessId)
+            ->whereNotIn('vld.location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId)) // US-ESTOQUE-020
             ->where('p.enable_stock', 1)
             ->where('p.is_inactive', 0)
             ->whereNull('v.deleted_at')

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Schema;
  */
 final class SeriesDaVenda
 {
-    public function __construct(private readonly RegrasDeSuprimentos $regras) {}
+    public function __construct(private readonly RegrasDeSuprimentos $regras, private readonly SeriesDaOs $daOs) {}
 
     /**
      * Leva o `imei_number` da tela para a observação do item, sem apagar a que já existe.
@@ -207,7 +207,7 @@ final class SeriesDaVenda
     {
         // A trava faz a segunda venda da mesma peça esperar a primeira e ler o que ela gravou.
         $pecas = $numeros === [] ? collect() : $this->pecas($empresa)->where('variation_id', $item->variation_id)->whereIn('numero', $numeros)
-            ->orderBy('id')->lockForUpdate()->get(['id', 'numero', 'sell_line_id']);
+            ->orderBy('id')->lockForUpdate()->get();
         foreach ($pecas as $peca) {
             if ((int) $peca->sell_line_id === (int) $item->id) {
                 continue;
@@ -219,6 +219,7 @@ final class SeriesDaVenda
                     ? "O número de série {$peca->numero} está em dois itens desta venda. Deixe em um só."
                     : "O número de série {$peca->numero} já foi vendido na venda {$dona->invoice_no}. Confira o número; se a peça voltou, marque \"Voltou\" em Números de série.");
             }
+            $this->exigirDaOsDaVenda($empresa, $vendaId, $peca);
             $this->pecas($empresa)->where('id', $peca->id)->update(['sell_line_id' => $item->id, 'updated_at' => now()]);
         }
 
@@ -226,6 +227,24 @@ final class SeriesDaVenda
         $cabem = (int) floor((float) $item->quantity);
         if ($ligadas > $cabem) {
             throw new LojaException("Um item desta venda tem {$ligadas} números de série para {$cabem} peça(s). Tire o número da peça que não foi, ou marque \"Voltou\" em Números de série.");
+        }
+    }
+
+    /** US-ESTOQUE-060: a peça aplicada numa OS só sai na venda dela, e a do aparelho desmontado não sai mais. */
+    private function exigirDaOsDaVenda(int $empresa, int $vendaId, \stdClass $peca): void
+    {
+        if (($peca->desmontagem_id ?? null) !== null) {
+            throw new LojaException("O número de série {$peca->numero} é de um aparelho que foi desmontado.");
+        }
+        $os = $this->daOs->dona($empresa, $peca);
+        if ($os === null) {
+            return;
+        }
+        // No PDV os itens são gravados antes do vínculo com a OS; até lá ele só existe no pedido, já conferido na empresa
+        // (VendaSoDaPropriaEmpresa).
+        $daVenda = (int) (DB::table('transactions')->where('id', $vendaId)->value('repair_job_sheet_id') ?: request()->input('repair_job_sheet_id'));
+        if ($daVenda !== (int) $os->id) {
+            throw new LojaException("O número de série {$peca->numero} está na OS {$os->job_sheet_no}. Use outra peça, ou tire esta da OS.");
         }
     }
 

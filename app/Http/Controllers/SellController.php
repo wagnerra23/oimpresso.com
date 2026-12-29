@@ -1111,7 +1111,7 @@ class SellController extends Controller
 
         $business_locations = BusinessLocation::forDropdown($business_id, false, true);
         $bl_attributes = $business_locations['attributes'];
-        $business_locations = $business_locations['locations'];
+        $business_locations = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->soOsQueVendem((int) $business_id, $business_locations['locations']); // US-ESTOQUE-020
 
         $default_location = null;
         foreach ($business_locations as $id => $name) {
@@ -1250,6 +1250,7 @@ class SellController extends Controller
             // UC-FNFE-144: campo "Pedido do cliente", só com a função do Fiscal ligada.
             'pedidoDoCliente'      => \Modules\NfeBrasil\Services\Venda\PedidoDoCliente::campo((int) $business_id) !== null,
             'valePresente'         => app(\App\Services\Loja\ValePresente::class)->ligada((int) $business_id),
+            'balcaoDePecas'        => app(\App\Services\Suprimentos\Balcao\TelaDoBalcao::class)->props((int) $business_id),
             'pixNoCaixa'           => app(\App\Services\Loja\PixNoCaixa::class)->ligado((int) $business_id) ? ['podeLiberar' => auth()->user()->can('sell.delete')] : null,
             'vendaSemInternet'     => \App\Services\Sells\VendaOffline::pelaLoja((int) $business_id),
             'pecaDeOutraLoja'      => app(\App\Services\Loja\SeparacaoDaLoja::class)->ligada((int) $business_id),
@@ -2113,7 +2114,7 @@ class SellController extends Controller
 
         $sale = \App\Transaction::with([
             'contact:id,name,supplier_business_name,mobile,email',
-            'sell_lines:id,transaction_id,product_id,variation_id,quantity,unit_price_inc_tax,line_discount_amount',
+            'sell_lines' => fn ($q) => $q->semInsumoDeAdicional()->select(['id', 'transaction_id', 'product_id', 'variation_id', 'quantity', 'unit_price_inc_tax', 'line_discount_amount']), // UC-MODIF-08
             'sell_lines.product:id,name,sku',
             'sell_lines.variations:id,name,sub_sku',
             'payment_lines:id,transaction_id,amount,method,transaction_no,paid_on,note,is_return',
@@ -2534,7 +2535,7 @@ class SellController extends Controller
 
         $sale = \App\Transaction::with([
             'contact:id,name,supplier_business_name',
-            'sell_lines:id,transaction_id,product_id,quantity,unit_price_inc_tax',
+            'sell_lines' => fn ($q) => $q->semInsumoDeAdicional()->select(['id', 'transaction_id', 'product_id', 'quantity', 'unit_price_inc_tax']), // UC-MODIF-08
             'sell_lines.product:id,name',
         ])
             ->where('business_id', $business_id)
@@ -3749,6 +3750,10 @@ class SellController extends Controller
             ]);
         }
 
+        if ($transaction->type === 'sell') { // US-SELL-088: o pedido de venda usa a mesma tela e não baixa estoque
+            app(\App\Services\Estoque\PecaReservada::class)->nasLinhas((int) $business_id, (int) $location_id, $sell_details, (int) $transaction->id, (int) ($transaction->getAttribute('repair_job_sheet_id') ?? 0));
+        }
+
         return view('sell.edit')
             ->with(compact('business_details', 'taxes', 'sell_details', 'transaction', 'commission_agent', 'types', 'customer_groups', 'pos_settings', 'waiters', 'invoice_schemes', 'default_invoice_schemes', 'redeem_details', 'edit_discount', 'edit_price', 'shipping_statuses', 'warranties', 'statuses', 'sales_orders', 'payment_types', 'accounts', 'payment_lines', 'change_return', 'is_order_request_enabled', 'customer_due', 'users'));
     }
@@ -4251,7 +4256,8 @@ class SellController extends Controller
                         ->where('type', 'sell')
                         ->queAListaMostraPara(auth()->user()) // UC-SIDX-14: só copia o que a lista mostra
                         ->findorfail($id);
-        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'copiar venda', $transaction->location_id); // UC-VLOJ-776
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'copiar venda', $transaction->location_id) // UC-VLOJ-776
+            ?? app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa((int) $business_id, (int) $transaction->location_id); // US-ESTOQUE-020
         if ($lojaAlheia !== null) {
             return redirect()->back()->with('status', ['success' => 0, 'msg' => $lojaAlheia]); // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
         }
@@ -4273,6 +4279,7 @@ class SellController extends Controller
             // A cópia nasce fora do pipeline FSM, como toda venda nova: copiar o estágio da
             // origem punha um rascunho em "concluída" sem histórico (ADR 0143). Não é transição
             // de estágio — é registro novo, criado com as colunas nulas.
+            $duplicate_transaction_data['sales_order_ids'] = null; // US-ESTOQUE-092
             $duplicate_transaction_data['process_id'] = null;
             $duplicate_transaction_data['current_stage_id'] = null;
 
@@ -4288,7 +4295,8 @@ class SellController extends Controller
             foreach ($transaction->sell_lines as $sell_line) {
                 $new_sell_line = [];
                 foreach ($sell_line->toArray() as $key => $value) {
-                    if (! in_array($key, ['id', 'transaction_id', 'created_at', 'updated_at', 'lot_no_line_id'])) {
+                    // US-ESTOQUE-092: a cópia não é parte do pedido da origem; excluí-la devolvia ao pedido o que ela não faturou.
+                    if (! in_array($key, ['id', 'transaction_id', 'created_at', 'updated_at', 'lot_no_line_id', 'so_line_id', 'so_quantity_invoiced'])) {
                         $new_sell_line[$key] = $value;
                     }
                 }
@@ -4302,10 +4310,9 @@ class SellController extends Controller
 
             // Medidas, acabamento e arte de cada item moram em `sell_line_producao`: sem copiar, o pedido
             // repetido chegava à produção sem altura, largura nem arquivo (UC-SDUP-13).
-            app(\App\Services\Sells\ProducaoNaCopiaDaVenda::class)->copiar(
-                $duplicate_transaction,
-                array_combine($transaction->sell_lines->pluck('id')->all(), $linhasNovas->pluck('id')->all()),
-            );
+            $deParaLinhas = array_combine($transaction->sell_lines->pluck('id')->all(), $linhasNovas->pluck('id')->all());
+            app(\App\Services\Sells\ProducaoNaCopiaDaVenda::class)->copiar($duplicate_transaction, $deParaLinhas);
+            TransactionSellLine::religarFilhasDaCopia((int) $duplicate_transaction->id, $deParaLinhas); // UC-MODIF-15
 
             // D-05 — a cópia sai com o preço da tabela de hoje do cliente (item sem preço na
             // tabela, ou cliente sem tabela, fica com o preço da origem).

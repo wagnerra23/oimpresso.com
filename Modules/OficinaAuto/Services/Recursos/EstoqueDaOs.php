@@ -175,11 +175,12 @@ final class EstoqueDaOs
             return (int) $separado;
         }
         $produtos = $itens->pluck('item.product_id')->filter()->all();
+        $fora = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais((int) $os->business_id); // US-ESTOQUE-020
         $id = $produtos === [] ? null : DB::table('variation_location_details as d')
             ->join('business_locations as l', 'l.id', '=', 'd.location_id')
-            ->where('l.business_id', $os->business_id)->whereNull('l.deleted_at')->whereIn('d.product_id', $produtos)
+            ->where('l.business_id', $os->business_id)->whereNull('l.deleted_at')->whereNotIn('l.id', $fora)->whereIn('d.product_id', $produtos)
             ->groupBy('d.location_id')->havingRaw('SUM(d.qty_available) > 0')->orderByRaw('SUM(d.qty_available) DESC')->value('d.location_id');
-        $id ??= DB::table('business_locations')->where('business_id', $os->business_id)->whereNull('deleted_at')
+        $id ??= DB::table('business_locations')->where('business_id', $os->business_id)->whereNull('deleted_at')->whereNotIn('id', $fora)
             ->orderByDesc('is_active')->orderBy('id')->value('id');
 
         return $id === null ? null : (int) $id;
@@ -200,11 +201,12 @@ final class EstoqueDaOs
         $saldo->save();
     }
 
-    /** Saldos do produto nos locais da empresa: o preferido primeiro, depois o de maior saldo. */
+    /** Saldos do produto nos locais da empresa que vendem: o preferido primeiro, depois o de maior saldo. */
     public function saldos(int $businessId, int $productId, ?int $preferido, bool $travar = true): Collection
     {
         return VariationLocationDetails::query()->where('product_id', $productId)
             ->whereIn('location_id', fn ($q) => $q->select('id')->from('business_locations')->where('business_id', $businessId))
+            ->whereNotIn('location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId)) // US-ESTOQUE-020
             ->orderByRaw('location_id = ? DESC', [$preferido ?? 0])->orderByDesc('qty_available')->orderBy('id')
             ->when($travar, fn ($q) => $q->lockForUpdate())->get();
     }

@@ -22,6 +22,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoVersaoController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoMudancaController;
 use Modules\ComunicacaoVisual\Http\Controllers\RecursosController;
 use Modules\ComunicacaoVisual\Http\Controllers\RegraDePrecoController;
+use Modules\ComunicacaoVisual\Http\Controllers\MaterialDaOsController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsDiaADiaController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsArquivoController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsCombinadoController;
@@ -313,6 +314,10 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('os/{os}/alteracao-de-arte', [OsDiaADiaController::class, 'alteracaoDeArte'])->whereNumber('os')->name('comvis.api.os.alteracao-de-arte');
         Route::post('os/{os}/arte-aprovada', [OsDiaADiaController::class, 'aprovarArte'])->whereNumber('os')->name('comvis.api.os.arte-aprovada');
         Route::delete('os/{os}/arte-aprovada', [OsDiaADiaController::class, 'reabrirArte'])->whereNumber('os')->name('comvis.api.os.arte-reaberta');
+        Route::post('os/{os}/reservar-material', [MaterialDaOsController::class, 'reservar'])->whereNumber('os')->name('comvis.api.os.reservar-material');
+        Route::post('os/{os}/passar-a-vez', [MaterialDaOsController::class, 'passarAVez'])->whereNumber('os')->name('comvis.api.os.passar-a-vez');
+        Route::post('os/{os}/metro-da-bobina', [MaterialDaOsController::class, 'metro'])->whereNumber('os')->name('comvis.api.os.metro-da-bobina');
+        Route::post('metro-da-bobina/{id}/desfazer', [MaterialDaOsController::class, 'desfazerMetro'])->whereNumber('id')->name('comvis.api.metro-da-bobina.desfazer');
         Route::post('retalhos', [OsDiaADiaController::class, 'guardarRetalho'])->name('comvis.api.retalhos.store');
         Route::post('retalhos/{id}/baixar', [OsDiaADiaController::class, 'baixarRetalho'])->whereNumber('id')->name('comvis.api.retalhos.baixar');
         Route::post('retalhos/{id}/desfazer', [OsDiaADiaController::class, 'desfazerRetalho'])->whereNumber('id')->name('comvis.api.retalhos.desfazer');

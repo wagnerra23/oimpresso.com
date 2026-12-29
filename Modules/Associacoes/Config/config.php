@@ -91,6 +91,10 @@ return [
         'votacao' => ['grupo' => 'Assembleia', 'rotulo' => 'Votação e eleição pela internet', 'ajuda' => 'Cada associado apto vota uma vez, pelo link dele. Na eleição o voto é secreto e cada um confere o recibo na apuração.'],
         'eventos' => ['grupo' => 'Atividades', 'rotulo' => 'Eventos com inscrição', 'ajuda' => 'Link de inscrição com limite de vagas e fila de espera.'],
         'voluntarios' => ['grupo' => 'Atividades', 'rotulo' => 'Voluntários', 'ajuda' => 'Termo aceito pelo link, horas e certificado que se confere pelo código.'],
+        'alimentos' => ['grupo' => 'Atividades', 'rotulo' => 'Alimentos doados e cestas', 'ajuda' => 'Recebe o alimento com a validade, entrega cestas tirando primeiro o que vence antes e monta a prestação de contas do doador. A segunda cesta no mês para a mesma família pede autorização.',
+            'ajustes' => ['dias_aviso' => ['rotulo' => 'Avisar quantos dias antes de vencer', 'tipo' => 'inteiro', 'padrao' => 30, 'min' => 1, 'max' => 365]]],
+        'emprestimos' => ['grupo' => 'Atividades', 'rotulo' => 'Empréstimo de bens a associados', 'ajuda' => 'Cadeira de rodas e outros bens do Patrimônio, com prazo, devolução e aviso na tela na véspera e no atraso. Não manda mensagem a ninguém.',
+            'ajustes' => ['dias' => ['rotulo' => 'Prazo padrão, em dias', 'tipo' => 'inteiro', 'padrao' => 30, 'min' => 1, 'max' => 365]]],
         'transparencia' => ['grupo' => 'Atividades', 'rotulo' => 'Página de transparência', 'ajuda' => 'Página pública com diretoria, parcerias e contas aprovadas. Só abre depois que você publicar.'],
     ],
 

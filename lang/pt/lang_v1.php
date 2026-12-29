@@ -1567,6 +1567,8 @@ return [
     'dropdown' => 'Lista suspensa',
     'enter_dropdown_values' => 'Informe as opções da lista suspensa, uma opção por linha',
     'overall_summary' => 'Resumo geral',
+    'bloquear_peca_reservada' => 'Não vender peça reservada',
+    'bloquear_peca_reservada_help' => 'Desmarcado, a venda avisa quando passa do disponível e deixa gravar. Marcado, a venda que usa peça reservada para outra venda ou OS é recusada.',
     'bloquear_venda_preco_zero_app' => 'Bloquear venda de produto com preço zero no app',
     'bloquear_venda_preco_zero_app_help' => 'Vale só para a Venda rápida do app das lojas. Desligado, o app vende produto com preço R$ 0,00 (ex.: brinde).',
     // Rótulos da lista de Módulos (ModuleUtil::availableModules). Chaves próprias: as

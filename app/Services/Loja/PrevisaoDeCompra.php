@@ -39,6 +39,7 @@ final class PrevisaoDeCompra
      */
     public function prever(int $biz, array $lojas, int $cobrir, ?int $categoria): array
     {
+        $lojas = array_diff_key($lojas, array_flip(app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($biz))); // US-ESTOQUE-020
         $ids = array_keys($lojas);
         $quais = fn ($q) => $q->where('p.enable_stock', 1)->when($categoria, fn ($w) => $w->where(fn ($x) => $x->where('p.category_id', $categoria)->orWhere('p.sub_category_id', $categoria)));
         $venderam = $this->vendas->linhas($biz, $ids, now()->subDays(self::JANELA - 1), now(), $quais)->whereRaw('l.quantity > l.quantity_returned')->select('v.id');

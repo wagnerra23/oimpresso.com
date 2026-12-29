@@ -201,6 +201,10 @@ class PedidoParaVenda
                 if ($local === null) {
                     return 'conta sem local de venda escolhido';
                 }
+                $naoVende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($businessId, (int) $local->id); // US-ESTOQUE-020
+                if ($naoVende !== null) {
+                    return $naoVende;
+                }
 
                 $mapa = $this->linhas($businessId, (int) $travado->marketplace_id, (array) $travado->raw_payload);
                 if (is_string($mapa)) {
@@ -264,6 +268,8 @@ class PedidoParaVenda
 
                 return self::OK;
             });
+        } catch (\App\Exceptions\PurchaseSellMismatch $e) {
+            return 'falha ao criar a venda: '.mb_substr($e->getMessage(), 0, 200); // falta de saldo ou recusa da regra: o texto já é para a pessoa
         } catch (Throwable $e) {
             return 'falha ao criar a venda: '.class_basename($e);
         }

@@ -7,6 +7,7 @@ namespace App\Services\Sells;
 use App\Domain\Fsm\Models\StockReservation;
 use App\Domain\Fsm\SideEffects\LiberarReserva;
 use App\Domain\Fsm\SideEffects\ReservarEstoque;
+use App\Services\Suprimentos\SeriesDaOs;
 use App\Transaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -67,8 +68,11 @@ final class ReservaDaOsNaVenda
     public function encerrar(Transaction $venda): void
     {
         $osId = (int) $venda->getAttribute('repair_job_sheet_id');
-        if ($osId === 0 || $venda->type !== 'sell' || (string) $venda->getAttribute('status') !== 'final'
-            || ! $this->temReservaAberta((int) $venda->business_id, $osId)) {
+        if ($osId === 0 || $venda->type !== 'sell' || (string) $venda->getAttribute('status') !== 'final') {
+            return;
+        }
+        app(SeriesDaOs::class)->vender($venda); // UC-SUPRI-180: a peça com número sai vendida, com ou sem reserva
+        if (! $this->temReservaAberta((int) $venda->business_id, $osId)) {
             return;
         }
 

@@ -4,6 +4,7 @@ namespace Modules\Associacoes\Http\Controllers;
 
 use Illuminate\Routing\Controller;
 use Menu;
+use Modules\Associacoes\Services\AlimentosDoados;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 
 /**
@@ -38,6 +39,9 @@ class DataController extends Controller
         return [
             ['value' => 'associacoes.access', 'label' => 'Associacoes: acessar o modulo', 'default' => false],
             ['value' => 'associacoes.editar', 'label' => 'Associacoes: cadastrar associacoes, documentos e associadas', 'default' => false],
+            ['value' => AlimentosDoados::PERMISSAO, 'label' => 'Associacoes: receber alimentos doados e ver o estoque deles', 'default' => false],
+            ['value' => AlimentosDoados::PERMISSAO_FAMILIAS, 'label' => 'Associacoes: montar cestas, ver as famílias atendidas e entregar', 'default' => false],
+            ['value' => AlimentosDoados::PERMISSAO_AUTORIZAR, 'label' => 'Associacoes: autorizar a segunda cesta no mesmo mês', 'default' => false],
         ];
     }
 

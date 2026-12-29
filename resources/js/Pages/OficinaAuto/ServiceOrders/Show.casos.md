@@ -236,7 +236,7 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 
 ## UC-OSPECA-04 · O catálogo nasce desligado
 - **Persona:** dono da oficina antes de ligar o recurso.
-- **Aceite:** Sem a variável ligada, o serviço diz desligado e as rotas devolvem 404.
+- **Aceite:** Sem a variável do servidor e sem a regra `peca_pelo_carro` da empresa, o serviço diz desligado e as rotas devolvem 404.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/PecasCompativeisContratoTest.php` — `UC-OSPECA-04 · o catálogo nasce desligado`.
 - **Regressão que defende:** feature nova ligada sem decisão [W] no piloto ao vivo.
 - **Status: ⬜** — não verificado: CT 100 fora do ar, aguarda a lane `sells-pest` do CI.
@@ -366,6 +366,7 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Cadência:** rodar ao fim de toda mexida na tela. UC que vira ❌ = regressão → lição + conserto antes de seguir.
 
 ## Trilha do tempo
+- 2026-12-28 · [CC] UC-OSH-52 a UC-OSH-54: casco com o fornecedor, por empresa (US-OFICINA-052). Pest escrito, ainda sem run.
 - 2026-12-28 · [CC] UC-OSH-47 a UC-OSH-51: OS cancelada não prende a peça de novo, a separação usa os dois locais, a compra recebida em outra unidade separa, a tela diz quanto foi separado, e peça cobrada por etapa não sai duas vezes. Vitest verde; Pest escrito, ainda sem run.
 - 2026-12-28 · [CC] UC-OSH-45 e UC-OSH-46: cancelar ou excluir solta a peça sem depender de `controle`, e a peça que chega já fica separada. Pest escrito, ainda sem run.
 - 2026-12-22 · [W+CC] Forma nova aprovada pelo [W] no protótipo: gaveta e tela cheia com o mesmo corpo. UC-OSH-24, 25 e 26 reescritos para ela; UC-OSH-30, 31 e 32 novos. Pest escrito, ainda sem run.
@@ -450,6 +451,21 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Aceite:** Dado as funções `pecas` e `cobranca`, e a peça já cobrada numa etapa · Quando separa de novo · Então o saldo não muda e a peça não conta como falta · E concluir não baixa outra vez, e reabrir devolve uma vez só.
 - **Regressão que defende:** a separação ignorava a cobrança por etapa: a OS de 2 tirava 4.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/SeparacaoDaPecaTest.php`
+- **Status: 🧪**
+
+## UC-OSH-52 · Casco com o fornecedor: 3 de 150, voltaram 2, deve 300, ficam 150 `[V0]`
+- **Aceite:** Dado a função `casco_fornecedor` e 3 cascos de 150 (450) · Quando 2 voltam · Então o fornecedor deve 300 e 150 ficam na oficina · E o casco recusado vira 150 de custo da OS · E crédito acima do que ele deve, ou repetido, é recusado · E voltou = pago + recusado + devido.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/CascoDoFornecedorTest.php`
+- **Status: 🧪**
+
+## UC-OSH-53 · Casco devolvido em partes fecha no centavo `[V0]`
+- **Aceite:** Dado 1,5 casco de 33,33 · Quando volta em três vezes · Então a soma das partes é o total, e recusar tudo zera o que o fornecedor deve.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/CascoDoFornecedorTest.php`
+- **Status: 🧪**
+
+## UC-OSH-54 · Desligada, o casco segue como antes `[V0]`
+- **Aceite:** Dado só `pecas` ligada · Quando marca o casco como devolvido · Então ele sai da lista inteiro, sem extrato, e as ações de crédito e recusa não existem · E ligar depois não traz de volta o que estava encerrado · E outra empresa e quem não pode mudar a OS são recusados na rota.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/CascoDoFornecedorTest.php`
 - **Status: 🧪**
 
 ## UC-OSH-43 · A venda da OS tem número e a OS se explica sozinha

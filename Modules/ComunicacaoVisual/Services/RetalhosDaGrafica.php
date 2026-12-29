@@ -46,6 +46,7 @@ final class RetalhosDaGrafica
             $r->forceFill(['os_uso_id' => $osId, 'baixado_em' => now()])->save();
             if ($osId !== null) {
                 $this->anotar($r, $osId, 'retalho_usado', $userId);
+                app(ReservaDeMaterialDaOs::class)->acertar($businessId, $osId); // a peça que sai do retalho não precisa de lona nova
             }
 
             return $r;
@@ -67,6 +68,7 @@ final class RetalhosDaGrafica
             }
             $r->forceFill(['os_uso_id' => null, 'baixado_em' => null])->save();
             $this->anotar($r, $os, 'retalho_devolvido', $userId);
+            app(ReservaDeMaterialDaOs::class)->acertar($businessId, $os);
 
             return $r;
         });

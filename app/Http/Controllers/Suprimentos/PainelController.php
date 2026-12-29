@@ -34,7 +34,7 @@ class PainelController extends Controller
     {
         [$c, $lista, $chave, $a] = $this->abrir($request, $grupo, $assunto);
         $verCusto = (bool) $c->usuario->can('view_purchase_price');
-        $colunas = array_filter($a->colunas(), fn ($col) => $verCusto || $col[1] !== 'custo');
+        $colunas = array_filter($a->colunasDaEmpresa($c), fn ($col) => $verCusto || $col[1] !== 'custo');
         $busca = Str::lower(Str::ascii($c->busca));
         $linhas = collect($a->linhas($c))
             ->when($busca !== '', fn ($x) => $x->filter(fn ($l) => str_contains(
@@ -43,7 +43,7 @@ class PainelController extends Controller
         if ($request->boolean('planilha')) {
             return $this->planilha($a->titulo(), $colunas, $linhas->all());
         }
-        $mudar = (bool) $c->usuario->can($a->permissaoDeMudar());
+        $mudar = $a->podeMudar($c->usuario);
 
         return Inertia::render('Suprimentos/Painel', [
             'grupo' => ['chave' => $grupo, 'titulo' => Catalogo::GRUPOS[$grupo][0]],
@@ -84,7 +84,7 @@ class PainelController extends Controller
         $lista = $this->catalogo->doGrupo($empresa, $grupo, $usuario);
         $chave = $assunto ?? array_key_first($lista);
         abort_if($chave === null || ! isset($lista[$chave]), 404);
-        abort_if($mudar && ! $usuario->can($lista[$chave]->permissaoDeMudar()), 403);
+        abort_if($mudar && ! $lista[$chave]->podeMudar($usuario), 403);
 
         $busca = $request->query('busca');
 
