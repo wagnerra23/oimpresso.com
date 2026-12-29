@@ -2987,3 +2987,26 @@ Nada desta história muda para quem não ligou função, da loja ou do Financeir
 - [x] A planilha traz as mesmas linhas e os mesmos valores da tela.
 - [x] Só abre para quem vê relatório; desligada, responde 404.
 - [x] Multi-tenant Tier 0: lançamento e provisão de outra empresa não entram.
+
+### US-FIN-110 · ICMS-ST cobrado na venda não é receita na DRE, desligado por empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/DreService.php` · `Modules/Financeiro/Services/RegrasDreDaEmpresa.php` · `Modules/Financeiro/Console/Commands/AplicarRegraD9Command.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/IcmsStForaDaReceitaContratoTest.php`
+
+ADR 0482 D9. ⚠️ **REGRA MESTRE — VALOR**: nasce desligada; ligar muda a DRE de todos os meses da empresa e exige a prévia aprovada (`financeiro:aplicar-regra-d9 --business=N --de=AAAA-MM`). A aprovação de D8 a D11 na tabela da ADR ainda está em branco.
+
+| Exemplo: produtos 1.000,00 + ST 132,00 | Desligada | Ligada |
+|---|---|---|
+| Receita bruta | 1.132,00 | 1.000,00 |
+| Título a receber | 1.132,00 | 1.132,00 |
+
+**Fora desta US:** o balancete e o plano de contas seguem somando o título cheio; a base do DAS; a venda paga no caixa com a D2 desligada (a receita dela vem do fechamento de caixa); as consultas por centro, por loja, do grupo e vendido × recebido, que somam o título direto e seguem com o ST. Mês fechado: ligar muda a DRE atual dele, e a consulta "guardado e agora" mostra a diferença.
+
+**Aceite:**
+- [x] Desligada, nenhum número muda; ligada, o ST sai da receita e o título continua cheio.
+- [x] Venda em parcelas abate o ST uma vez só.
+- [x] A prévia não grava, confere a diferença por um segundo cálculo e avisa do ST que a regra não alcança.
+- [x] Multi-tenant Tier 0: a chave e o ST de uma empresa não chegam à outra.
