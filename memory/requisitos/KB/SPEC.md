@@ -249,21 +249,24 @@ Ver [BRIEFING.md §"Plano em 6 ondas"](BRIEFING.md).
 - [IA-MATURITY-FICHA.md](IA-MATURITY-FICHA.md) — Maturity IA
 
 
-### US-KB-008 — `KbController::indexV2` pagina 2000 nós de uma vez — revisar antes de virar dor — ⬜ **não começou**
+### US-KB-008 — A `/kb` alcança todos os documentos da empresa — ✅
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/KB/Http/Controllers/KbController.php` · `resources/js/Pages/kb/Index.v2.tsx` · `resources/js/Pages/kb/_components/NodeList.tsx` · `Modules/KB/Tests/Feature/KbIndexV2ContractTest.php` · `tests/js/kb-index-v2-honestidade.test.tsx`
 
-Achado da sessão 2026-08-05, ao investigar um apontamento do `perf-static-guard`.
+**Como** pessoa que consulta o KB,
+**quero** que a lista, a busca e as contagens cubram todos os documentos da minha empresa,
+**para** não concluir que um documento não existe só porque ele é antigo.
 
-`Modules/KB/Http/Controllers/KbController.php` faz `->paginate(2000)` no `indexV2` (o método `index` citado na v1 saiu com a tela antiga em 2026-12-17; a linha era a :102, hoje fica perto da :87). O comentário no próprio código explica a intenção: *"1 página com todos os nós do business (a tela filtra no cliente)"*.
+O `indexV2` mandava só os 2.000 nós atualizados por último (achado de 2026-08-05). Em 2026-12-29 a empresa 1 tinha 2.782: 782 não apareciam na lista, no `⌘K` nem nas contagens, sem aviso.
 
-**Por que registrar:** 2000 registros num único payload Inertia é o sinal forte — independente de eager loading. O acervo medido em 2026-07-17 tinha ~1.408 nós; a folga até 2000 é pequena, e quando estourar a tela degrada de uma vez, não gradualmente.
+**Decisão sobre o teto (2026-12-29, [W]: "Corrigir a lista"):** manter o filtro no cliente e mandar o acervo inteiro. A consulta leva 19 ms e o payload vai de 0,42 MB para 0,60 MB comprimido; o que pesava era desenhar todos os cartões, e a lista agora desenha em blocos de 100. Fica um teto de segurança de 10.000 (`LISTA_MAX`) com aviso na tela. Quando o aviso aparecer, é hora de levar o filtro para o servidor.
 
-**O que NÃO é:** não é pedido para adicionar `->with([...])`. O `perf-static-guard` aponta esta linha como `paginate_sem_eager`, mas o critério é heurístico (regex `paginate(` sem `->with(`/`withCount(`/`select(` numa janela de 40 linhas) e o header do script admite falsos-positivos catalogados. `KbNode` tem relações (`category`, `subcategory`, `comments`, `favorites`) mas **sem `$with` automático**, e o controller não as acessa — o N+1 não é automático. Adicionar eager loading só para calar o contador seria pessimização.
+**Aceite:**
+- [x] Com mais de 2.000 documentos, o mais antigo da empresa chega à tela, e nenhum de outra empresa (V9 do contrato).
+- [x] Filtro e contagem cobrem a lista toda, mesmo o que ainda não foi desenhado (UC-KBV2-16).
+- [x] Se o servidor tiver mais do que mandou, a tela diz quantos a lista cobre.
 
-**O que revisar:** (a) a premissa "a tela filtra no cliente" ainda se sustenta com o acervo atual? (b) há guarda para quando os 2000 estourarem? (c) se `category`/`subcategory` forem de fato consumidos no `kb/Index.v2.tsx`, aí cabe eager loading — medido, não presumido.
-
-**Aceite:** decisão registrada sobre o teto (manter com guarda, paginar de verdade, ou mover o filtro pro servidor). Refs: sessão 2026-08-05.
+Não adicionar `->with([...])` só por causa do `perf-static-guard` (`paginate_sem_eager`): a tela não usa as relações do `KbNode`.
 
 
 ### US-KB-009 — Auto-documentação do código: nós e arestas a partir do PHP (ADR 0350) — ✅

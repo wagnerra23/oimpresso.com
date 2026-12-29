@@ -96,6 +96,9 @@ function KbIndexV2(props: KbIndexProps) {
 
   // KPIs e tags top — vêm do server ou são computados
   const kpis = props.kpis ?? computeMockKpis(baseNodes);
+  // Filtro, ⌘K e contagens só enxergam o que veio. Se o servidor tem mais, a tela diz (US-KB-008).
+  const totalNoServidor = props.nodes?.total ?? baseNodes.length;
+  const listaIncompleta = totalNoServidor > baseNodes.length;
   const tagsTop = props.tags_top ?? computeMockTagsTop(baseNodes, 16);
 
   // ── Estado de UI ────────────────────────────────────────────────
@@ -380,7 +383,7 @@ function KbIndexV2(props: KbIndexProps) {
         subtitle={
           usingMock
             ? `${numBR(baseNodes.length)} SOPs · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas · MOCK (Agent A pendente)`
-            : `${numBR(kpis.total)} SOPs · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas`
+            : `${numBR(Math.max(kpis.total, totalNoServidor))} SOPs · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas`
         }
         actions={
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -482,6 +485,13 @@ function KbIndexV2(props: KbIndexProps) {
         </p>
       ) : null}
       </Inline>
+
+      {listaIncompleta ? (
+        <p role="status" className="m-0 text-xs text-warning-fg" data-testid="kb-lista-incompleta">
+          Lista e busca cobrem {numBR(baseNodes.length)} de {numBR(totalNoServidor)} documentos, os
+          atualizados por último.
+        </p>
+      ) : null}
 
       {/* Tri-pane */}
       <div
