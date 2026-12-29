@@ -109,7 +109,6 @@ module: Connector
 
 ## Providers
 
-- [AuthConnectorServiceProvider.php](../../../Modules/Connector/Providers/AuthConnectorServiceProvider.php)
 - [ConnectorServiceProvider.php](../../../Modules/Connector/Providers/ConnectorServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Connector/Providers/RouteServiceProvider.php)
 
