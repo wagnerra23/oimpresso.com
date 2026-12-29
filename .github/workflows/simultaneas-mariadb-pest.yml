@@ -70,7 +70,7 @@ jobs:
         run: |
           V=$(mysql -h127.0.0.1 -uroot -proot -N -e "SELECT CONCAT(@@version, ' ', @@transaction_isolation, ' ', @@innodb_snapshot_isolation)" 2>/dev/null)
           echo "$V"
-          [[ "$V" == 11.8.*" REPEATABLE-READ 1" ]] || { echo "::error::esperava MariaDB 11.8, REPEATABLE-READ e innodb_snapshot_isolation=1"; exit 1; }
+          [[ "$V" =~ ^11\.8\..*\ REPEATABLE-READ\ (1|ON)$ ]] || { echo "::error::esperava MariaDB 11.8, REPEATABLE-READ e innodb_snapshot_isolation ligada"; exit 1; }
 
       - name: Stub Vite manifest (Inertia root view sem build do front)
         run: |
