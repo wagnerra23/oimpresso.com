@@ -1984,6 +1984,7 @@ A Venda V3 já tinha medida por linha, orçamento e OS, mas o preço da linha er
 - [x] Transferência entre lojas ao mesmo tempo que uma venda da mesma peça: as duas gravam (UC-VLOJ-25, no MariaDB).
 - [x] As telas da loja com envio único repetem até três vezes quando o banco desfaz por gravação simultânea.
 - [x] Vale para o balcão, a edição que finaliza, o orçamento que vira venda, o pedido, o app e a API do Connector. O pedido do marketplace repete até três vezes.
+- [x] Impasse com quem trava na ordem inversa (recebimento do autoatendimento): a gravação repete as travas até três vezes, antes de gravar qualquer coisa.
 - [x] Se o banco ainda desfizer a venda, a mensagem diz o que houve e pede para tentar de novo.
 - [x] Os testes de gravação simultânea rodam também no MariaDB 11.8.
 

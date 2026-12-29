@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use Illuminate\Database\ConcurrencyErrorDetector;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -16,6 +17,34 @@ use Throwable;
 final class GravacaoSimultanea
 {
     public const MENSAGEM = 'Outra gravação aconteceu no mesmo instante e esta não foi gravada. Salve de novo.';
+
+    /**
+     * Abre a gravação e pega as travas dela, até três vezes se o banco desfizer nesse ponto. Quem pega as mesmas linhas na
+     * ordem inversa (o recebimento do autoatendimento trava o saldo e depois o contador) causa impasse, e o banco derruba
+     * quem gravou menos: a venda, que aqui ainda não gravou nada. Por isso repetir é seguro. Só travas aqui dentro, nada
+     * que grave. Dentro de outra transação não repete: quem abriu a de fora decide.
+     *
+     * @param  callable(): mixed  $travas
+     */
+    public static function abrir(callable $travas): void
+    {
+        $solta = DB::transactionLevel() === 0;
+        for ($vez = 1; ; $vez++) {
+            DB::beginTransaction();
+            try {
+                $travas();
+
+                return;
+            } catch (Throwable $e) {
+                if ($solta) {
+                    DB::rollBack();
+                }
+                if (! $solta || $vez >= 3 || self::mensagemDe($e) === null) {
+                    throw $e;
+                }
+            }
+        }
+    }
 
     /** A mensagem para quem está na tela quando foi este o motivo; nula para qualquer outro erro. */
     public static function mensagemDe(Throwable $e): ?string

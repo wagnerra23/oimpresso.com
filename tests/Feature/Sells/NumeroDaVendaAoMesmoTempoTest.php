@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Support\GravacaoSimultanea;
 use App\Transaction;
+use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
@@ -123,6 +124,76 @@ it('UC-VNUM-03 · três caixas gravam pela tela no mesmo instante: as três vend
         ->and(EstoqueFixture::currentStock($peca, 0, $this->local))->toBe(7.0, '10 − 3 vendidas')
         ->and((float) DB::table('transaction_payments')->whereIn('transaction_id', $vendas)->where('is_return', 0)->sum('amount'))->toBe(60.0, '3 × 20')
         ->and(DB::table('transaction_payments')->whereIn('transaction_id', $vendas)->where('is_return', 0)->distinct()->count('payment_ref_no'))->toBe(3);
+});
+
+it('UC-VNUM-03 · quem trava na ordem inversa causa impasse: a venda ainda não gravou nada, tenta de novo e entra', function () use ($sequencia) {
+    $peca = EstoqueFixture::variableProduct($this->biz, 2);
+    Lojas::abastecer($peca, 0, $this->local, 10);
+    $util = app(TransactionUtil::class);
+    $contadores = $util->contadoresDaVenda($this->biz, $this->local, 'final');
+    $saldos = (new ProductUtil())->saldosDoPedido([(int) $peca->variations[0]['variation_id']], [$this->local]);
+    expect($saldos)->toHaveCount(1);
+    $aviso = sys_get_temp_dir().'/impasse-'.uniqid();
+
+    $erros = TelasJuntas::abrir(2, function (int $tela) use ($util, $contadores, $saldos, $aviso) {
+        $espera = function (string $sinal) use ($aviso): void {
+            for ($t = 0; $t < 200 && ! file_exists($aviso.$sinal); $t++) {
+                usleep(50_000);
+            }
+            file_exists($aviso.$sinal) || throw new RuntimeException("a outra tela não chegou em {$sinal}");
+        };
+        if ($tela === 1) { // o recebimento: já gravou bastante, segura o saldo e só depois pede o contador
+            DB::beginTransaction();
+            foreach (range(1, 40) as $n) {
+                DB::table('contacts')->insert(['business_id' => $this->biz, 'type' => 'customer', 'name' => "Impasse {$n}", 'mobile' => '0', 'contact_id' => 'IMP'.uniqid('', true), 'created_by' => $this->autor, 'created_at' => now(), 'updated_at' => now()]);
+            }
+            DB::table('variation_location_details')->where('id', $saldos[0])->lockForUpdate()->value('id');
+            touch($aviso.'saldo');
+            $espera('contador');
+            usleep(300_000); // a venda já está esperando o saldo
+            DB::table('invoice_schemes')->where('id', $this->scheme)->lockForUpdate()->value('id');
+            DB::rollBack();
+
+            return;
+        }
+        $espera('saldo');
+        $vezes = 0;
+        GravacaoSimultanea::abrir(function () use ($util, $contadores, $saldos, $aviso, &$vezes) {
+            $vezes++;
+            $util->travarContadores($contadores);
+            touch($aviso.'contador');
+            (new ProductUtil())->travarSaldosLidos($saldos);
+        });
+        ($this->vender)();
+        DB::commit();
+        $vezes === 2 || throw new RuntimeException("esperava duas tentativas, foram {$vezes}");
+    });
+    array_map('unlink', glob($aviso.'*') ?: []);
+
+    expect($erros)->toBe([])->and(($this->numeros)())->toBe($sequencia(1));
+});
+
+it('UC-VNUM-03 · outro erro nas travas não repete e não deixa gravação aberta; dentro de outra gravação também não repete', function () {
+    $impasse = fn () => new QueryException('mysql', 'select 1', [], new PDOException('SQLSTATE[40001]: Deadlock found when trying to get lock'));
+    $tentar = function (Throwable $erro): int {
+        $vezes = 0;
+        try {
+            GravacaoSimultanea::abrir(function () use (&$vezes, $erro) {
+                $vezes++;
+                throw $erro;
+            });
+        } catch (Throwable $e) {
+            expect($e)->toBe($erro);
+        }
+
+        return $vezes;
+    };
+
+    expect($tentar(new RuntimeException('outro')))->toBe(1)->and(DB::transactionLevel())->toBe(0)
+        ->and($tentar($impasse()))->toBe(3)->and(DB::transactionLevel())->toBe(0);
+    DB::beginTransaction();
+    expect($tentar($impasse()))->toBe(1);
+    DB::rollBack(0);
 });
 
 it('UC-VNUM-03 · quem perde a vez no banco lê o que aconteceu e o que fazer; outro erro segue como era', function () {
