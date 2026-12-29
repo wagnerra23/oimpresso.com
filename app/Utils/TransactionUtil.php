@@ -2895,6 +2895,46 @@ class TransactionUtil extends Util
         }
     }
 
+    /**
+     * UC-VNUM-03: os contadores que a venda vai usar. Chame ANTES de abrir a gravação e passe o resultado a
+     * `travarContadores()` logo depois de abrir.
+     *
+     * Por que em dois passos: a primeira leitura comum dentro da gravação fixa o que ela enxerga. Se outro caixa grava
+     * depois disso, o MariaDB (11.6.2 em diante) recusa a trava do contador com o erro 1020 e a venda se perde. Com a
+     * trava na frente, o segundo caixa espera a vez e lê o que o primeiro deixou.
+     *
+     * @return array{esquema: int|null, referencias: list<int>}
+     */
+    public function contadoresDaVenda(int $business_id, mixed $location_id, ?string $status, mixed $invoice_scheme_id = null, ?string $sale_type = null): array
+    {
+        $esquema = null;
+        if ($status === 'final') {
+            $daEmpresa = fn () => InvoiceScheme::where('business_id', $business_id);
+            $pedido = $invoice_scheme_id ?: BusinessLocation::where('business_id', $business_id)->where('id', $location_id)->value('invoice_scheme_id');
+            $esquema = ($pedido ? $daEmpresa()->whereKey($pedido)->value('id') : null) ?? $daEmpresa()->where('is_default', 1)->value('id');
+        }
+        $tipo = match (true) {
+            $status === 'final' => 'sell_payment',
+            $status === 'draft' => 'draft',
+            $sale_type === 'sales_order' => 'sales_order',
+            default => null,
+        };
+        $referencias = $tipo === null ? [] : \App\ReferenceCount::where('business_id', $business_id)->where('ref_type', $tipo)->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        return ['esquema' => $esquema === null ? null : (int) $esquema, 'referencias' => array_values($referencias)];
+    }
+
+    /** @param array{esquema: int|null, referencias: list<int>} $contadores de `contadoresDaVenda()`, sempre nesta ordem para não haver impasse */
+    public function travarContadores(array $contadores): void
+    {
+        if ($contadores['esquema'] !== null) {
+            InvoiceScheme::whereKey($contadores['esquema'])->lockForUpdate()->value('id');
+        }
+        foreach ($contadores['referencias'] as $id) {
+            \App\ReferenceCount::whereKey($id)->lockForUpdate()->value('id');
+        }
+    }
+
     private function getInvoiceScheme($business_id, $location_id)
     {
         $scheme_id = BusinessLocation::where('business_id', $business_id)

@@ -1284,6 +1284,13 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php`
 - **Status: ⬜** (contrato nasce neste PR)
 
+## UC-VNUM-03 · Dois caixas gravam no mesmo instante e nenhuma venda se perde
+- **Persona:** operador de caixa
+- **Aceite:** Dado três caixas da mesma empresa · Quando gravam no mesmo instante · Então as três vendas entram, com número próprio, estoque e pagamento certos · E se o banco ainda assim desfizer uma, a tela diz que outra pessoa gravou ao mesmo tempo e pede para tentar de novo, no lugar de "algo deu errado"
+- **Teste:** `tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php` (lanes `sells-pest` e `simultaneas-mariadb-pest`, esta no banco da produção)
+- **Regressão que defende:** no MariaDB 11.8, travar o contador depois da primeira leitura dá o erro 1020 e a venda do segundo caixa não grava; o MySQL dos testes não mostrava
+- **Status: ⬜** (contrato nasce neste PR)
+
 ## UC-SALDO-03 · Na Venda V3
 - **Persona:** vendedora
 - **Aceite:** Dado a janela de lançar o item · Quando a quantidade passa do saldo · Então diz se vai gerar saldo negativo ou se a venda não grava
