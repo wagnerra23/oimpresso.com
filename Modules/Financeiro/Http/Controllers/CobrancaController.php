@@ -228,7 +228,8 @@ class CobrancaController extends Controller
             ->keyBy('conta_bancaria_id');
 
         return $contas->map(function (ContaBancaria $c) use ($credenciais) {
-            $cred = $credenciais->get($c->id);
+            // A credencial guarda o id de `accounts`, não o de `fin_contas_bancarias`.
+            $cred = $credenciais->get($c->account_id);
 
             return [
                 'id' => $c->id,
