@@ -314,3 +314,75 @@ it('UC-PLAN-19 · o compartilhamento valida os campos que a tela manda (sheet_id
     expect(DB::table('sheet_spreadsheet_shares')->where('sheet_spreadsheet_id', $sheet)->pluck('shared_id')->map(fn ($v) => (int) $v)->all())
         ->toBe([(int) $colega->id]);
 });
+
+// ── 1.4 Global scope ──────────────────────────────────────────────────────────────────────
+
+it('UC-PLAN-20 · [T0] com sessão, consulta sem filtro não acha planilha nem compartilhamento de outro negócio', function () {
+    $eu = sgUser($this, $this->sgBiz);
+    $alheio = sgUser($this, $this->sgAlheio);
+    $minha = sgPlanilha($this, $this->sgBiz, (int) $eu->id, 'SG minha');
+    $alheia = sgPlanilha($this, $this->sgAlheio, (int) $alheio->id, 'SG alheia');
+    foreach ([$minha, $alheia] as $s) {
+        DB::table('sheet_spreadsheet_shares')->insert([
+            'sheet_spreadsheet_id' => $s, 'shared_with' => 'user', 'shared_id' => (int) $eu->id,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+    $this->actingAs($eu);
+    session(['user.business_id' => $this->sgBiz, 'user.id' => (int) $eu->id]);
+
+    // Sem `where('business_id')` à mão: o scope do Model filtra.
+    expect(Spreadsheet::find($alheia))->toBeNull();
+    expect(Spreadsheet::find($minha))->not->toBeNull();
+    $shares = \Modules\Spreadsheet\Entities\SpreadsheetShare::where('shared_with', 'user')
+        ->where('shared_id', (int) $eu->id)->pluck('sheet_spreadsheet_id')->map(fn ($v) => (int) $v)->all();
+    expect($shares)->toBe([$minha]);
+
+    // Consumidor do Essentials (diálogo "Docs compartilhados" da tarefa) segue achando a minha.
+    $linhas = (new \Modules\Spreadsheet\Http\Controllers\DataController())->getSharedSpreadsheetForGivenData([
+        'business_id' => $this->sgBiz, 'shared_with' => 'user', 'shared_id' => (int) $eu->id,
+    ]);
+    expect(collect($linhas)->pluck('id')->map(fn ($v) => (int) $v)->all())->toBe([$minha]);
+
+    // E pela rota a minha recebida continua abrindo.
+    $this->get('/spreadsheet/sheets/'.$minha)->assertOk();
+});
+
+// ── 1.5 Vários papéis ─────────────────────────────────────────────────────────────────────
+
+it('UC-PLAN-21 · com dois papéis, vejo e abro o compartilhado com cada um; com papel que não tenho, não', function () {
+    $eu = sgUser($this, $this->sgBiz);
+    $dono = sgUser($this, $this->sgBiz);
+    $papel1 = $eu->roles()->first();
+    $papel2 = Role::create(['name' => 'sg-seg-2-'.uniqid().'#'.$this->sgBiz, 'guard_name' => 'web', 'business_id' => $this->sgBiz]);
+    $this->sgRoles[] = $papel2;
+    $eu->assignRole($papel2);
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+    $pelo1 = sgPlanilha($this, $this->sgBiz, (int) $dono->id, 'SG pelo papel 1');
+    $pelo2 = sgPlanilha($this, $this->sgBiz, (int) $dono->id, 'SG pelo papel 2');
+    // Papel do mesmo negócio que eu NÃO tenho: o compartilhado com ele segue fora do meu alcance.
+    $papelAlheio = Role::create(['name' => 'sg-seg-3-'.uniqid().'#'.$this->sgBiz, 'guard_name' => 'web', 'business_id' => $this->sgBiz]);
+    $this->sgRoles[] = $papelAlheio;
+    $outroPapel = sgPlanilha($this, $this->sgBiz, (int) $dono->id, 'SG papel que não tenho');
+    foreach ([[$pelo1, $papel1->id], [$pelo2, $papel2->id], [$outroPapel, $papelAlheio->id]] as [$sheet, $papel]) {
+        DB::table('sheet_spreadsheet_shares')->insert([
+            'sheet_spreadsheet_id' => $sheet, 'shared_with' => 'role', 'shared_id' => (int) $papel,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+    $this->actingAs($eu);
+
+    // Antes só o primeiro papel (`roles()->first()`) contava: uma das duas sumia.
+    $this->get('/spreadsheet/sheets/'.$pelo1)->assertOk();
+    $this->get('/spreadsheet/sheets/'.$pelo2)->assertOk();
+    $props = $this->withHeaders([
+        'X-Inertia'                   => 'true',
+        'X-Inertia-Version'           => (string) app(App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'Spreadsheet/Index',
+        'X-Inertia-Partial-Data'      => 'planilhas',
+    ])->get('/spreadsheet/sheets')->assertOk()->json('props');
+    $ids = collect($props['planilhas'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->all();
+    expect($ids)->toContain($pelo1)->toContain($pelo2)->not->toContain($outroPapel);
+    $this->get('/spreadsheet/sheets/'.$outroPapel)->assertNotFound();
+});

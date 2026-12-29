@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 20 |
 | Telas (.tsx) | 17 |
 | Telas com `casos.md` | 18 |
-| UC declarados | 217 |
-| UC com teste que os cita | 217 |
+| UC declarados | 218 |
+| UC com teste que os cita | 218 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -263,6 +263,7 @@ authority: generated
 | UC-OSH-52 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSH-53 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSH-54 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
+| UC-OSH-55 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSPECA-01 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSPECA-02 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSPECA-03 | ServiceOrders/Show | 🧪 aguarda veredito da lane |

@@ -480,3 +480,18 @@ it('UC-CRMLD-25 · salvar a edição abre a ficha como página inteira, com a me
         ->assertJsonPath('props.flash.success', __('contact.added_success'))
         ->assertJsonPath('props.flash.error', null);
 });
+
+it('UC-CRMLD-26 · a ficha e a edição do lead falam português: "Lead", não "Conduzir", e nada em inglês no menu', function () {
+    $user = leadUsuario('lead_textos_test', ['crm.access_all_leads', 'crm.access_life_stage', 'crm.access_contact_login']);
+    DB::table('users')->where('id', $user->id)->update(['language' => 'pt']);
+    $user->refresh();
+    $lead = leadContato(LEAD_BIZ, 'Lead dos textos', $user);
+
+    $this->actingAs($user)->get(LEAD_ROTA.'/'.$lead)->assertOk()
+        ->assertSee('>Leads</a>', false)
+        ->assertSee('Categoria de acompanhamento')->assertSee('Comissões')->assertSee('Documentos e notas')
+        ->assertDontSee('Conduz')->assertDontSee('Followup Category')->assertDontSee('Commissions')->assertDontSee('Documents & Note');
+
+    $this->actingAs($user)->get(LEAD_ROTA.'/'.$lead.'/edit')->assertOk()
+        ->assertInertia(fn (AssertableInertia $p) => $p->component('Cliente/Edit', false)->where('types.lead', 'Lead'));
+});

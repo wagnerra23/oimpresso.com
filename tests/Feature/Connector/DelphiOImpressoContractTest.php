@@ -408,6 +408,17 @@ it('fixture pipe extrai HD e CNPJ via posicao', function () {
     expect($fmtMethod->invoke($mw, $body))->toBe('pipe');
 });
 
+it('corpo vazio ou irreconhecível não é tomado por um dos 3 formatos do Delphi', function (string $corpo, string $esperado) {
+    $mw = new \Modules\Officeimpresso\Http\Middleware\LogDelphiAccess();
+    $formato = (new ReflectionClass($mw))->getMethod('detectBodyFormat');
+
+    expect($formato->invoke($mw, $corpo))->toBe($esperado);
+})->with([
+    'vazio' => ['', 'empty'],
+    'só espaços' => ["  \n", 'empty'],
+    'texto solto' => ['qualquer coisa', 'unknown'],
+]);
+
 it('LogDelphiAccess metadata captura body_preview + body_format + headers', function () {
     // Guarda que o middleware loga info suficiente pra debug pos-hoc.
     $source = file_get_contents(

@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 9 |
 | Telas (.tsx) | 15 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 138 |
-| UC com teste que os cita | 137 |
+| UC declarados | 140 |
+| UC com teste que os cita | 139 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -123,6 +123,8 @@ authority: generated
 | UC-JSP-10 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-JSP-11 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-JSP-12 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
+| UC-JSP-13 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
+| UC-JSP-14 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-JSS-01 | JobSheet/Show | 🧪 aguarda veredito da lane |
 | UC-JSS-02 | JobSheet/Show | 🧪 aguarda veredito da lane |
 | UC-JSS-03 | JobSheet/Show | 🧪 aguarda veredito da lane |

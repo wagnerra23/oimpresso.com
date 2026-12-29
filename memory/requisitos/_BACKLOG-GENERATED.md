@@ -1396,7 +1396,7 @@
 - **US-KB-005** — Troubleshooter Q→Sim/Não→Fix (na tela desde #13263 · checagem de ciclo `_pendente_`)
 - **US-KB-006** — Visualização-grafo (ONDA 5) — 🔴 **FACHADA: front sem backend**
 - **US-KB-007** — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou**
-- **US-KB-008** — `KbController::indexV2` pagina 2000 nós de uma vez — revisar antes de virar dor — ⬜ **não começou**
+- **US-KB-008** — A `/kb` alcança todos os documentos da empresa — ✅
 - **US-KB-009** — Auto-documentação do código: nós e arestas a partir do PHP (ADR 0350) — ✅
 - **US-KB-010** — Drift doc↔código: artigo que cita arquivo apagado ou movido — ✅
 - **US-KB-011** — Classificar nós sem categoria — ✅
