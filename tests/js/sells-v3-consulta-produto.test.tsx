@@ -269,10 +269,11 @@ describe('UC-V412 · consultar produto em tabela', () => {
     // O jsdom não desenha: o que dá para travar aqui é a estrutura. A medida está no casos.md.
     render(<SellsCreateV3 businessId={98} cena={cena} />);
     fireEvent.click(screen.getByRole('button', { name: 'Consultar produto… F3' }));
-    const classes = consulta().className.split(/\s+/);
-    expect(classes).toEqual(expect.arrayContaining(['flex', 'flex-col', 'overflow-hidden', 'max-h-[80vh]']));
-    expect(classes).not.toContain('grid');
     const rolagem = within(consulta()).getByRole('table').parentElement!;
+    const coluna = rolagem.parentElement!;
+    expect(coluna.parentElement).toBe(consulta());
+    expect(coluna.className.split(/\s+/)).toEqual(expect.arrayContaining(['flex', 'flex-col', 'max-h-[calc(80vh-50px)]']));
+    expect(coluna.contains(within(consulta()).getByRole('button', { name: 'Fechar' }))).toBe(true);
     expect(rolagem.className.split(/\s+/)).toEqual(expect.arrayContaining(['min-h-0', 'flex-1', 'overflow-auto']));
     expect(rolagem.contains(within(consulta()).getByRole('button', { name: 'Fechar' }))).toBe(false);
   });
