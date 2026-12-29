@@ -4,7 +4,7 @@ irmaos: RegrasPorEmpresa.charter.md (lei) · RegrasPorEmpresa.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: ligar uma regra muda o trabalho de uma empresa inteira; quem liga precisa saber antes quem perde algo.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-29"
 last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 
@@ -29,5 +29,10 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 
 ## UC-SUPRI-60 · Segurar a mercadoria até conferir pede a conferência ligada `[should]`
 - **Aceite:** Dado a conferência no recebimento desligada · Quando ligo a trava da mercadoria · Então é recusado e a tela diz o que ligar antes. Com a trava ligada, a conferência não se desliga.
+- **Teste:** `tests/Feature/Estoque/RegrasPorEmpresaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-262 · Ligar em todas as empresas só o que é tela ou aviso `[must]`
+- **Aceite:** Dado as empresas ativas · Quando a plataforma manda ligar as telas em todas · Então a simulação mostra o antes e o depois sem gravar, cada empresa ativa ganha as telas, o que ela já usava fica igual e rodar de novo não muda nada. Regra que recusa, prende ou muda custo não é aceita nesse modo.
 - **Teste:** `tests/Feature/Estoque/RegrasPorEmpresaTest.php`
 - **Status: 🧪**
