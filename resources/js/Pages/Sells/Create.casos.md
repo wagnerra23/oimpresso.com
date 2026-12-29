@@ -279,14 +279,19 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 - **Teste:** `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` — `UC-VST-06`; o lado da nota em `Modules/NfeBrasil/Tests/Feature/NfeStDentroDoEstadoTest.php`.
 - **Status: 🧪** — roda na lane `sells-pest`.
 
+## UC-VST-07 · Kit que sai em peças na nota: o caixa mostra o ST das peças `[V0]` `[must]`
+- **Aceite:** Dado um kit de 1.000,00 marcado para sair em peças, com só uma delas sujeita a ST (250,00 da parte dela) · Quando a venda fecha · Então o caixa mostra 33,00, a venda gravada confere o mesmo valor e, com o kit saindo inteiro, o ST volta a ser o do kit (0,00).
+- **Teste:** `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` — `UC-VST-07`.
+- **Status: 🧪** — roda na lane `sells-pest`.
+
 ## UC-VST-05 · Venda sem cliente identificado não tem ST `[V0]` `[must]`
 - **Aceite:** Dado venda sem cliente · Então o ST é 0.
 - **Teste:** `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` — `UC-VST-05`.
 - **Status: 🧪** — roda na lane `sells-pest`.
 
-## UC-VST-07 · A tela mostra o ICMS-ST e o soma no total `[V0]` `[must]`
+## UC-VST-11 · A tela mostra o ICMS-ST e o soma no total `[V0]` `[must]`
 - **Aceite:** Dado itens de 1.000,00 e ST de 132,00 pela conta do servidor · Quando a pessoa monta a venda (tela atual ou V3) · Então o resumo mostra "ICMS-ST + 132,00", o total é 1.132,00 e a venda envia os dois · E mudar o carrinho segura o salvar até a conta nova chegar.
-- **Teste:** `tests/js/sells-icms-st-no-total.test.tsx` — `UC-VST-07`.
+- **Teste:** `tests/js/sells-icms-st-no-total.test.tsx` — `UC-VST-11`.
 - **Status: 🧪**
 
 ## UC-VST-08 · Empresa sem alíquota interna cadastrada não vê diferença `[V0]` `[must]`

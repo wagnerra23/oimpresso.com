@@ -1,4 +1,4 @@
-// ICMS-ST no total da venda (US-SELL-078 · UC-VST-07 a 09 em Sells/Create.casos.md). A conta é do servidor
+// ICMS-ST no total da venda (US-SELL-078 · UC-VST-08, 09 e 11 em Sells/Create.casos.md). A conta é do servidor
 // (tests/Feature/Sells/IcmsStNaVendaContratoTest.php); aqui, o que a tela pede, mostra e manda junto.
 // Números à mão, os mesmos do Fiscal: 1.000,00 com MVA 40%, interna 18% e ICMS próprio 12% → ST 132,00; total 1.132,00.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,7 +27,7 @@ describe('ICMS-ST no total da venda', () => {
     expect(camposDoIcmsSt(false, 132)).toEqual({});
   });
 
-  it('UC-VST-07 · pede com o carrinho, segura o salvar e devolve o ST do servidor', async () => {
+  it('UC-VST-11 · pede com o carrinho, segura o salvar e devolve o ST do servidor', async () => {
     const fetch = responde('132.00');
     vi.stubGlobal('fetch', fetch);
     const { result, rerender } = renderHook((c) => useIcmsSt(true, c), { initialProps: consulta(900) });
@@ -53,7 +53,7 @@ describe('ICMS-ST no total da venda', () => {
     expect(screen.getByRole('alert').textContent).toContain('Não deu para calcular o ICMS-ST');
   });
 
-  it('UC-VST-07 · a linha só aparece com ST', () => {
+  it('UC-VST-11 · a linha só aparece com ST', () => {
     const { rerender } = render(<LinhaDoIcmsSt valor={0} erro={false} formatar={(n) => n.toFixed(2)} />);
     expect(screen.queryByTestId('linha-icms-st')).toBeNull();
     rerender(<LinhaDoIcmsSt valor={132} erro={false} formatar={(n) => n.toFixed(2)} />);
@@ -68,7 +68,7 @@ describe('ICMS-ST no total da venda', () => {
       ...(icmsSt === undefined ? {} : { icmsSt }),
     });
 
-    it('UC-VST-07 · total = itens + ST, e o ST vai junto', () => {
+    it('UC-VST-11 · total = itens + ST, e o ST vai junto', () => {
       const r = montarPayloadVenda(venda(132));
       if (!r.ok) throw new Error(r.motivo);
       expect(r.payload).toMatchObject({ final_total: 1132, icms_st_valor: 132 });

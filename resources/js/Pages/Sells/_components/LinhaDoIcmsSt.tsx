@@ -1,6 +1,6 @@
 import { Inline } from '@/Components/layout';
 
-/** Linha do ICMS-ST no resumo da venda (UC-VST-07). Sem ST e sem erro, nada aparece. */
+/** Linha do ICMS-ST no resumo da venda (UC-VST-11). Sem ST e sem erro, nada aparece. */
 export function LinhaDoIcmsSt({ valor, erro, formatar }: { valor: number; erro: boolean; formatar: (n: number) => string }) {
   if (erro) {
     return (
