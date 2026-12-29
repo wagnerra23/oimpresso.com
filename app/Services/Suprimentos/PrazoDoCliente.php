@@ -42,7 +42,7 @@ final class PrazoDoCliente
             ->where('t.business_id', $empresa)->where('t.type', 'sell')->whereIn('l.id', $ids)
             ->where(fn ($q) => $q->whereNull('x.product_id')->orWhereColumn('x.product_id', 'l.product_id'))
             ->orderByRaw('x.product_id IS NOT NULL') // o do produto por último, no lugar do geral
-            ->get(['l.id', 'x.dias'])->pluck('dias', 'id')->map(fn ($d) => (int) $d)->filter()->all();
+            ->pluck('x.dias', 'l.id')->map(fn ($d) => (int) $d)->filter()->all();
     }
 
     /**
