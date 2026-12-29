@@ -821,12 +821,18 @@ class KbRagService
                 case 'h3':
                 case 'para':
                 case 'callout':
-                    $out[] = (string) ($b['text'] ?? '');
+                case 'code':
+                    $out[] = (string) ($b['t'] ?? $b['text'] ?? ''); // a tela grava `t`; rascunho antigo grava `text`
                     break;
                 case 'list':
                     $items = $b['items'] ?? [];
                     if (is_array($items)) {
                         $out[] = implode(' · ', array_map('strval', $items));
+                    }
+                    break;
+                case 'table':
+                    foreach ((array) ($b['rows'] ?? []) as $linha) {
+                        $out[] = implode(' | ', array_map('strval', (array) $linha));
                     }
                     break;
                 case 'image':

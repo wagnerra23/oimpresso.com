@@ -175,6 +175,11 @@ Até 2026-12-29 o `indexV2` mandava só os 2.000 nós atualizados por último. C
 
 **Pronto quando:** (a) com mais de 2.000 nós, o mais antigo da empresa chega à tela, e nenhum de outra empresa; (b) a lista desenha em blocos de 100, mas conta e filtra todos; (c) se o servidor tiver mais nós do que mandou, a tela diz quantos a lista cobre.
 
+## UC-KBV2-17 — O manual do Essenciais abre na `/kb` com tabela, código e quebra de linha
+Status: 🧪 (`tests/js/kb-blocos-manual.test.tsx` — describe UC-KBV2-17; a conversão é provada em `Modules/KB/Tests/Feature/KbOrganizarTest.php`, na lane `kb-pest`.)
+
+**Pronto quando:** a tabela tem cabeçalho e linhas, o código aparece como texto com o recuo original, e o parágrafo mantém as quebras de linha.
+
 ## Rastreabilidade UC → CU (SDD §6)
 
 > Liga cada caso desta tela ao caso de uso do [SDD do módulo](../../../../memory/requisitos/KB/SDD-tela-kb-unificado-v1.0.md) (v1.1, 2026-12-28).
@@ -189,6 +194,7 @@ Até 2026-12-29 o `indexV2` mandava só os 2.000 nós atualizados por último. C
 | UC-KBV2-05 | CU-KB-02 | US-KB-001 |
 | UC-KB-02 | CU-KB-02 | US-KB-001 |
 | UC-KBV2-14 | CU-KB-03 | US-KB-001 |
+| UC-KBV2-17 | CU-KB-03 | US-KB-015 |
 | UC-KBV2-01 | CU-KB-08 | US-KB-001 |
 | UC-KBV2-03 | CU-KB-08 | US-KB-001 |
 | UC-KBV2-04 | CU-KB-08 | US-KB-001 |
