@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-29"
 ---
 
 # Casos de uso — /financeiro/contas-bancarias
@@ -201,3 +201,4 @@ Teste de todos: `Modules/PaymentGateway/Tests/Feature/JurosMultaCarteiraBoletoTe
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
 - 2026-12-10 · [CC] QA de tela: lista e tipos por `Inertia::defer` com esqueleto; vazio com ação; banco pelo nome; badges do DS; abaixo de 768px tipo/banco/boleto vão para sob o nome; painéis com `FieldError` ligado, foco no 1º campo com erro, "Salvando…", foco devolvido ao botão que abriu (medido: caía no `<body>`). UC-CTB-01 corrigido para os rótulos reais; UC-CTB-16/17 novos. Nada mudou no que é salvo nem na validação do servidor.
 - 2026-12-11 · [CC] UC-CTB-01: badge "Ativo" deixava achar que o boleto sairia mesmo sem banco em Gateways de pagamento — a emissão só lê a credencial de lá. Novo estado "Falta configurar em Gateways" (payload ganha `gateway_configurado`, mesma regra de ligação de `ContaBancaria::credencialGateway()`); painel "Configurar boleto" avisa onde a emissão lê e leva a `/settings/payment-gateways`. Nada muda no que é salvo.
+- 2026-12-29 · [L+C] revalidado (bump `last_run`): a mudança de 2026-12-28 na tela é só o item Gateways no menu por ramo. UC-CTB-03 sai do backlog com teste. Limite: o campo `metadata` aceita qualquer chave, e o teste não cobre segredo posto ali.
