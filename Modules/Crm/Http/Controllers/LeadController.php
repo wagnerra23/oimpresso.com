@@ -652,7 +652,7 @@ class LeadController extends Controller
         if (request()->header('X-Inertia')) {
             try {
                 // leadQuery escopa por business_id e, para quem só vê os próprios, por dono: lead de
-                // outro negócio ou que não vejo dá 404 (UC-CRMLD-03/04/13). Contact usa SoftDeletes
+                // outro negócio ou que não vejo não é alcançado (findOrFail). Contact usa SoftDeletes
                 // → vai para a lixeira; os follow-ups e as propostas ligados NÃO caem junto.
                 $contact = $this->leadQuery($business_id)->findOrFail($id);
 
@@ -661,12 +661,15 @@ class LeadController extends Controller
                 // Volta para a lista (no navegador o Referer preserva os filtros); o toast de
                 // sucesso é disparado no cliente pelo router.delete, não pelo flash.
                 return back()->with('status', ['success' => 1, 'msg' => __('lang_v1.success')]);
-            } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-                // Lead fora do escopo: 404, nada é excluído. O cliente mostra o toast de erro.
-                abort(404);
             } catch (\Exception $e) {
-                // D7 LGPD: redaciona PII em mensagens de erro antes de logar (CPF/email/telefone em queries).
-                \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));
+                // Inclui o lead que um colega já excluiu (ModelNotFoundException) e qualquer falha:
+                // volta com erro de validação, que é o que o `onError` do Inertia escuta — o cliente
+                // mostra o toast e a lista recarrega (o lead some). Um `abort(404)` abriria a tela
+                // de erro do Inertia no lugar do toast. Caso real: duas pessoas excluindo o mesmo lead.
+                if (! $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
+                    // D7 LGPD: redaciona PII em mensagens de erro antes de logar (CPF/email/telefone em queries).
+                    \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));
+                }
 
                 return back()->withErrors(['msg' => __('messages.something_went_wrong')]);
             }

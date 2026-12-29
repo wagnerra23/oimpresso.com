@@ -66,8 +66,11 @@ abre o detalhe num drawer, sem sair da lista.
 - ❌ Montar consulta própria para a tela ou para o drawer: os dois herdam a do DataTables, para não
   divergir de escopo. Guardas: UC-CRMLD-03, UC-CRMLD-04 e UC-CRMLD-06.
 - ❌ Esconder "Excluir" só pela prop `podeExcluir` e confiar nisso: a recusa de verdade é na rota
-  (`@destroy` aborta 403 sem permissão e dá 404 para lead de outro negócio). A prop só decide a
-  oferta na tela. Guarda: UC-CRMLD-27.
+  (`@destroy` aborta 403 sem permissão; lead de outro negócio não é alcançado pelo `findOrFail`
+  escopado). A prop só decide a oferta na tela. Guarda: UC-CRMLD-27.
 - ❌ `@destroy` devolver JSON para o Inertia: ele manda `X-Inertia` + `X-Requested-With`, então o
   JSON do ajax clássico (UC-CRMLD-13) viria no lugar do redirect e a tela quebraria. O desvio é por
   `X-Inertia` primeiro, igual ao `@store`. Guarda: UC-CRMLD-27.
+- ❌ `abort(404)` no caminho Inertia quando o lead não é achado: o `onError` do Inertia só escuta
+  erro de validação, então o 404 abriria a tela de erro no lugar do toast. Volte com `withErrors`
+  (lead de outro negócio ou já excluído por um colega → toast + lista recarrega). Guarda: UC-CRMLD-27.

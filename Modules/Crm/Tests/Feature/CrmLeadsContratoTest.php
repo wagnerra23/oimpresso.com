@@ -518,7 +518,13 @@ it('UC-CRMLD-27 · a lista nova exclui meu lead para a lixeira, barra sem permis
     // sem permissão de leads: a própria rota recusa (403), não só o botão some.
     $this->actingAs($semPerm)->delete(LEAD_ROTA.'/'.$deFora, [], leadInertia())->assertForbidden();
 
-    // lead de outro negócio: 404 pela rota Inertia, nada é excluído.
-    $this->actingAs($user)->delete(LEAD_ROTA.'/'.$deFora, [], leadInertia())->assertNotFound();
+    // lead de outro negócio: não é alcançado. No Inertia volta como erro de validação (o que o
+    // onError escuta → toast), não como 404 (que abriria a tela de erro); nada é excluído.
+    $this->actingAs($user)->delete(LEAD_ROTA.'/'.$deFora, [], leadInertia())
+        ->assertRedirect()->assertSessionHasErrors('msg');
     expect(DB::table('contacts')->where('id', $deFora)->whereNull('deleted_at')->count())->toBe(1);
+
+    // o mesmo caminho atende o lead que um colega já excluiu (concorrência): volta com erro, não 404.
+    $this->actingAs($user)->delete(LEAD_ROTA.'/'.$meu, [], leadInertia())
+        ->assertRedirect()->assertSessionHasErrors('msg');
 });

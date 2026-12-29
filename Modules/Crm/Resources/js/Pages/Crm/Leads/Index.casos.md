@@ -311,7 +311,8 @@ Status: 🧪 — 2026-12-29; o veredito do CI entra no manifesto quando a lane r
 **Então** o lead vai para a lixeira (soft delete) e a lista recarrega; os acompanhamentos e as propostas ligados a ele continuam (sem cascata).
 **E** a tela só oferece "Excluir" quando o servidor manda `podeExcluir`.
 **E** quem não tem permissão de leads é recusado na própria rota (403), não só no botão.
-**E** o id de exclusão não alcança lead de outro negócio nem contato que não é lead (404); nada é excluído.
+**E** o id de exclusão não alcança lead de outro negócio nem contato que não é lead; nada é excluído, e a tela avisa (erro de validação que o `onError` mostra, não a tela de erro do Inertia).
+**E** se o lead já foi excluído por um colega (concorrência), o mesmo caminho avisa e a lista recarrega — sem tela de erro.
 
 Mesma rota (`leads.destroy`) e mesmo escopo da exclusão que a tela clássica já usava (UC-CRMLD-13, que cobre o JSON clássico); aqui o caminho é o redirect do Inertia.
 

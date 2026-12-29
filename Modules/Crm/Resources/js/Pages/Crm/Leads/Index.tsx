@@ -107,7 +107,9 @@ export default function LeadsIndex({ filtros, rotulos = ROTULOS_PADRAO, opcoes, 
     router.delete(`${ROTA}/${alvo.id}`, {
       preserveScroll: true,
       onSuccess: () => { toast.success(`"${alvo.nome}" foi excluído.`); setExcluir(null); },
-      onError: () => toast.error(`Não foi possível excluir "${alvo.nome}". Tente de novo.`),
+      // Erro no servidor volta como validação (onError), não como tela de erro do Inertia. O caso
+      // comum é o lead já ter sido excluído por um colega: fecha o diálogo e a lista recarrega sozinha.
+      onError: () => { toast.error(`Não foi possível excluir "${alvo.nome}". A lista foi atualizada.`); setExcluir(null); },
       onFinish: () => setExcluindo(false),
     });
   };
