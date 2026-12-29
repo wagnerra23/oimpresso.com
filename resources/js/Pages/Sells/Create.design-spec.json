@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "994240da1e",
+  "measured_against_sha": "3ec48dfdfd",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -20,16 +20,21 @@
       "Textarea"
     ],
     "shared": [
+      "AvisoPecaReservada",
       "EmptyState",
-      "MercosulPlate"
+      "MercosulPlate",
+      "usePecasReservadas"
     ],
     "layout": [
       "Inline"
     ],
     "local": [
       "AvisoSemSaldo (./_components/AvisoSemSaldo)",
+      "BalcaoDePecas (./_components/BalcaoDePecas)",
+      "BalcaoLigado (./_components/pecasDoBalcao)",
       "CREDIARIO_INICIAL (./_components/crediario)",
       "CampoDoCupom (./_components/DescontosDaLojaNaVenda)",
+      "CascoNaVenda (./_components/CascoNaVenda)",
       "CrediarioParcelas (./_components/CrediarioParcelas)",
       "FilaSemInternet (./_components/FilaSemInternet)",
       "LiberarDesconto (./_components/LiberarDesconto)",
@@ -46,18 +51,23 @@
       "acompanharOTotal (./_components/porOQueFalta)",
       "adiantamentoSugerido (./_components/adiantamentoSugerido)",
       "camposDaFaixa (./_components/pedidoPorGrade)",
+      "camposDaLinhaDoPedido (./_components/pedidoAEntregar)",
       "camposDeSubtipo (./_components/subtipoVenda)",
+      "camposDoCasco (./_components/casco)",
       "camposDoCrediario (./_components/crediario)",
+      "camposDoPedido (./_components/pedidoAEntregar)",
       "camposDosDescontosDaLoja (./_components/descontosDaLoja)",
       "camposDosVales (./_components/valesPresente)",
       "chaveDaFila (./_components/semInternet)",
       "chaveDoEnvio (./_components/semInternet)",
       "creditoAbatido (./_components/adiantamentoSugerido)",
       "creditoDoCliente (./_components/adiantamentoSugerido)",
+      "descontoInicial (./_components/pedidoAEntregar)",
       "dropdownEntries (./_components/dropdownEntries)",
       "guardarPecas (./_components/semInternet)",
       "guardarVenda (./_components/semInternet)",
       "impedimento (./_components/semInternet)",
+      "impostoDoPedido (./_components/pedidoAEntregar)",
       "linhaDoCredito (./_components/adiantamentoSugerido)",
       "linhaDoQueFalta (./_components/porOQueFalta)",
       "novoUuid (./_components/semInternet)",
@@ -72,12 +82,15 @@
       "type Envio (./_components/semInternet)",
       "type Faixa (./_components/pedidoPorGrade)",
       "type LinhaDaVenda (./_components/pedidoPorGrade)",
+      "type LinhaDoPedido (./_components/pedidoAEntregar)",
       "type ModoDaSaida (./_components/SaidaDeOutraLoja)",
       "type Payment (./_components/PaymentRow)",
       "type PontosFidelidadeConfig (./_components/ResgatePontos)",
       "type RepairPosProps (./_components/ReparoSection)",
       "type SaldoVisto (./_components/saldoVisto)",
       "type ValeNaVenda (./_components/valesPresente)",
+      "useCasco (./_components/casco)",
+      "useDescontoDoPedido (./_components/pedidoAEntregar)",
       "useDescontosDaLoja (./_components/descontosDaLoja)",
       "useGradeNaTroca (./_components/pedidoPorGrade)",
       "variacaoDaBusca (./_components/precoDaBusca)"
@@ -96,8 +109,8 @@
     "native_input": 1
   },
   "totals": {
-    "canon_components": 13,
-    "local_components": 54,
+    "canon_components": 15,
+    "local_components": 65,
     "uses_layout_primitives": true,
     "structural_violations": 8
   }

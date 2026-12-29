@@ -17,6 +17,7 @@
 	@endphp
 	{!! Form::open(['url' => action([\App\Http\Controllers\SellPosController::class, 'update'], [$transaction->id]), 'method' => 'post', 'id' => 'edit_pos_sell_form' ]) !!}
 	{{ method_field('PUT') }}
+	<input type="hidden" id="venda_em_edicao" value="{{$transaction->id}}">
 	<div class="row mb-12">
 		<div class="col-md-12 tw-pt-0 tw-mb-14">
 			<div class="row tw-flex lg:tw-flex-row md:tw-flex-col sm:tw-flex-col tw-flex-col tw-items-start md:tw-gap-4">

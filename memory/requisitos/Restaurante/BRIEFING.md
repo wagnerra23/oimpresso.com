@@ -29,6 +29,9 @@ As telas de operação de restaurante: mesas, modificadores, reservas, cozinha e
 - **Pronto:** as 5 telas e os controllers moram no módulo, com as URLs de hoje, atrás do pacote; o menu tem o
   grupo RESTAURANTE (2026-12-22) com as telas ligadas em "Recursos do negócio", e as reservas no calendário da home vêm do
   módulo (US-REST-002). Sem o pacote, as telas respondem 403 e somem do menu.
+- **Pronto (2026-12-28):** cada opção de adicional pode ter um insumo ligado, que a venda baixa do estoque
+  (US-REST-004). Sem insumo ligado, nada muda. Cada empresa escolhe se o rascunho antigo
+  baixa a quantidade do dia (padrão) ou a do cadastro atual, e a margem mínima conta venda e custo do adicional. O lucro bruto ainda não desconta o custo desse insumo.
 - **Próximo:** as Blades saem e a versão React vira a única (US-REST-003). Tabelas e dados não mudam.
 - **Estoque da cozinha** (2026-12-28, cada um com a sua chave por empresa, desligada): validade e etiqueta do preparo
   (US-ESTOQUE-050) e consumo real contra o da receita (US-ESTOQUE-051), em [`../Estoque/SPEC.md`](../Estoque/SPEC.md).

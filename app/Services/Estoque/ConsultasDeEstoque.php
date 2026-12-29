@@ -60,6 +60,7 @@ final class ConsultasDeEstoque
     public function situacao(int $businessId, ?array $filiais, string $busca = ''): Collection
     {
         $hoje = Carbon::today();
+        $fora = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId);
         $desde = $hoje->copy()->subDays(self::JANELA)->toDateString();
         $giro = $this->movimentos->consulta($businessId, $filiais)->groupBy('variation_id', 'location_id')->selectRaw(
             "variation_id, location_id, SUM(IF(tipo IN ('sell','production_sell','sell_return') AND dia > ?, -qtd, 0)) as saiu,
@@ -93,6 +94,10 @@ final class ConsultasDeEstoque
                 };
 
                 return $l;
+            })
+            // US-ESTOQUE-020: o local que não vende conta no valor, mas não está parado, em excesso nem faltando.
+            ->each(function (\stdClass $l) use ($fora): void {
+                $l->situacao = in_array((int) $l->location_id, $fora, true) ? 'normal' : $l->situacao;
             });
     }
 

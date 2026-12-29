@@ -51,6 +51,7 @@ Apresentação na tela (kanban de reparo): `recepcao → diagnostico → pecas �
   "vocab": {
     "oficina_os_eventos.tipo": ["aprovacao", "aprovacao_dispensada", "contestacao", "contestacao_resolvida", "conversa", "desconto", "encerrada", "entrega_liberada", "estoque_baixado", "falta", "glosa", "leitura", "mensagem", "ocorrencia", "peca_com_defeito", "pedido_horario", "pedido_resolvido", "qualidade", "reaberta", "relato", "remarcado", "residuo", "retorno", "teste_de_rua"],
     "oficina_os_eventos.dados.tipo": ["dano", "objeto"],
+    "oficina_casco_movimentos.tipo": ["voltou", "recusado", "credito"],
     "fin_titulos.tipo": ["receber"]
   },
   "forbidden_ui_terms": ["locacao", "cacamba"],
@@ -129,3 +130,5 @@ novo com os termos = CI vermelho no `dominio-gate`.
 - 2026-12-24 · `oficina_os_eventos.tipo`: o que as funções ligadas por empresa registram sobre a OS ou o veículo
   (RUNBOOK-recursos-por-empresa). `dados.tipo` é o tipo da ocorrência na entrega (dano no veículo ou objeto que
   sumiu), e `fin_titulos.tipo = receber` é lido do Financeiro para avisar a dívida do cliente ao abrir a OS.
+- 2026-12-28 · `oficina_casco_movimentos.tipo`: o casco devolvido ao fornecedor (`voltou`), o que ele não aceitou (`recusado`) e o
+  que ele pagou ou abateu (`credito`). Só acrescenta linha (US-OFICINA-052).

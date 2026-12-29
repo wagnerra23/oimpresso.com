@@ -37,12 +37,15 @@ final class MaterialParaComprar
             $coberto += $this->baixa->cobertoPorRetalho($businessId, (int) $os);
         }
         $saldos = DB::table('variation_location_details as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)
+            ->whereNotIn('v.location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId)) // US-ESTOQUE-020
             ->whereIn('v.product_id', $itens->pluck('product_id')->filter()->unique()->all())->groupBy('v.product_id')
             ->selectRaw('v.product_id, SUM(v.qty_available) as tem')->pluck('tem', 'product_id');
 
-        return $itens->groupBy('material_id')->map(function ($grupo) use ($businessId, $fila, $saldos, $coberto) {
+        $bobinas = $this->baixa->bobinaASair($businessId); // US-COMVIS-086, só com a função ligada
+
+        return $itens->groupBy('material_id')->map(function ($grupo) use ($businessId, $fila, $saldos, $coberto, $bobinas) {
             $m = $grupo->first();
-            $precisa = $grupo->sum(fn ($i) => $this->baixa->materialNovo($businessId, $i, $coberto[$i->id] ?? 0, (int) round($fila[$i->id]['falta_m2'] * 1000))) / 1000;
+            $precisa = array_key_exists((int) $m->material_id, $bobinas) ? $bobinas[(int) $m->material_id] / 1000 : $grupo->sum(fn ($i) => $this->baixa->materialNovo($businessId, $i, $coberto[$i->id] ?? 0, (int) round($fila[$i->id]['falta_m2'] * 1000))) / 1000;
             $tem = $m->product_id === null ? null : round((float) ($saldos[$m->product_id] ?? 0), 3);
             $minimo = (float) $m->estoque_minimo_m2;
 
