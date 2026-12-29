@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 81 |
+| US no SPEC | 82 |
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
-| UC declarados | 545 |
-| UC com teste que os cita | 538 |
+| UC declarados | 558 |
+| UC com teste que os cita | 551 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -173,6 +173,7 @@ authority: generated
 | UC-JUNICA-32 | Index | 🧪 aguarda veredito da lane |
 | UC-JUNICA-36 | Edit | 🧪 aguarda veredito da lane |
 | UC-JUROF-03 | Index | 🧪 aguarda veredito da lane |
+| UC-MODIF-18 | Drafts | 🧪 aguarda veredito da lane |
 | UC-MOTOR-280 | Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-283 | Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-300 | Index | 🧪 aguarda veredito da lane |
@@ -408,6 +409,17 @@ authority: generated
 | UC-SPRE-05 | Create | 🧪 aguarda veredito da lane |
 | UC-SPRE-06 | Create | 🧪 aguarda veredito da lane |
 | UC-SPRE-07 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-01 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-02 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-03 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-04 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-05 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-06 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-07 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-08 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-09 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-10 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-11 | Create | 🧪 aguarda veredito da lane |
 | UC-SRP-01 | Create | 🧪 aguarda veredito da lane |
 | UC-SRP-02 | Create | 🧪 aguarda veredito da lane |
 | UC-SRP-03 | Create | 🧪 aguarda veredito da lane |
@@ -551,6 +563,7 @@ authority: generated
 | UC-V448 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V449 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V450 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V451 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-VALC-01 | Create | 🧪 aguarda veredito da lane |
 | UC-VALC-02 | Create | 🧪 aguarda veredito da lane |
 | UC-VALC-03 | Create | 🧪 aguarda veredito da lane |

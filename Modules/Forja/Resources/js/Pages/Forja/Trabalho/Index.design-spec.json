@@ -1,7 +1,7 @@
 {
   "screen": "Forja/Trabalho/Index",
   "path": "Modules/Forja/Resources/js/Pages/Forja/Trabalho/Index.tsx",
-  "measured_against_sha": "743c02f33f",
+  "measured_against_sha": "31395d668d",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
