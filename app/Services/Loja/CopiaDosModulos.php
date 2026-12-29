@@ -64,6 +64,7 @@ final class CopiaDosModulos
         'assoc_consentimentos' => ['Autorizações na associação', 'associada_id>assoc_associadas', ['concedido_em' => 'Quando', 'finalidade' => 'Para quê', 'canal' => 'Canal', 'revoked_at' => 'Retirada em']],
         'assoc_carteirinhas' => ['Carteirinha', 'associada_id>assoc_associadas', ['created_at' => 'Pedida em', 'etapa' => 'Etapa', 'recado' => 'Recado']],
         'assoc_doadores' => ['Doações', 'contact_id', ['desde' => 'Desde', 'valor' => 'Valor', 'mensal' => 'Todo mês', 'parou_em' => 'Parou em']],
+        'assoc_alimento_entradas' => ['Alimentos doados', 'contact_id', ['recebida_em' => 'Recebida em', 'quantidade' => 'Quantidade', 'validade' => 'Validade', 'cancelada_em' => 'Cancelada em']],
         'captacao_frequencias' => ['Presença em oficinas', 'contact_id', ['dia' => 'Dia', 'oficina' => 'Oficina', 'presente' => 'Presente']],
     ];
 
@@ -88,6 +89,7 @@ final class CopiaDosModulos
         'clinica_responsaveis' => ['clinica.pacientes.ver'], 'clinica_pedidos_titular' => ['clinica.pacientes.ver'], 'fisio_appointments' => ['fisio.access'], 'assoc_associadas' => ['associacoes.access'],
         'assoc_dependentes' => ['associacoes.access'], 'assoc_evento_inscricoes' => ['associacoes.access'], 'assoc_consentimentos' => ['associacoes.access'], 'assoc_carteirinhas' => ['associacoes.access'],
         'assoc_doadores' => ['associacoes.access'], 'captacao_frequencias' => ['captacao.access'],
+        'assoc_alimento_entradas' => ['associacoes.alimentos'],
     ];
 
     /** Não entra. Com texto, o LEIA-ME avisa quando há registro; nulo é controle interno, sem dado novo da pessoa. */
@@ -100,6 +102,7 @@ final class CopiaDosModulos
         'assoc_assembleia_confirmacoes' => ['contact_id', 'participação em assembleias'], 'assoc_assembleia_presencas' => ['contact_id', 'participação em assembleias'], 'loja_faccao_ordens' => ['contact_id', 'ordens de costura'], 'loja_franqueados' => ['contact_id', 'contrato de franquia'],
         'loja_funcionarias' => ['contact_id', 'desconto de funcionária'], 'loja_nivel_da_venda' => ['contact_id', 'nível no programa de pontos'], 'loja_chamadas' => ['contact_id', 'convites da loja'], 'fin_dda_boletos' => ['contact_id', 'boletos recebidos'],
         'estoque_com_terceiros' => ['contact_id', 'material da empresa com a pessoa'], 'estoque_de_terceiros' => ['contact_id', 'material da pessoa na empresa'], 'mfg_remessas' => ['contact_id', 'serviços encomendados'],
+        'asset_transactions' => ['receiver_contact_id', 'bens emprestados'],
         'compras_contratos' => ['contact_id', 'fornecimento'], 'compras_cotacao_fornecedores' => ['contact_id', 'fornecimento'], 'compras_cotacao_links' => ['contact_id', 'fornecimento'], 'compras_cotacao_respostas' => ['contact_id', 'fornecimento'],
         'compras_entregas' => ['contact_id', 'fornecimento'], 'compras_inspecoes' => ['contact_id', 'fornecimento'], 'compras_prazo_fornecedor' => ['contact_id', 'fornecimento'], 'whatsapp_reminders' => ['contact_id', 'lembretes da equipe'],
         'clinica_atendimentos' => ['contact_id', 'prontuário de saúde'], 'clinica_historicos' => ['contact_id', 'prontuário de saúde'], 'clinica_rascunhos' => ['contact_id', 'prontuário de saúde'], 'fisio_patients' => ['contact_id', 'prontuário de saúde'],
