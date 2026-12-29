@@ -32,18 +32,26 @@ final class AvisoAoClientePeloNotificador implements AvisaClienteCobrancaWhatsap
 
     public function avisar(int $businessId, int $contactId, string $texto): array
     {
-        return $this->traduzir($this->notificador->notificar($businessId, $contactId, 'outbound_default', $texto));
+        return $this->comRecibo($this->notificador->notificar($businessId, $contactId, 'outbound_default', $texto));
     }
 
     public function avisarCobranca(int $businessId, int $contactId, string $texto): array
     {
-        return $this->traduzir($this->notificador->notificar($businessId, $contactId, 'billing', $texto));
+        return $this->comRecibo($this->notificador->notificar($businessId, $contactId, 'billing', $texto));
     }
 
     /** O segredo (PIN) só vai no envio; a conversa guarda `$gravado`, mascarado (E1 · ADR 0478). */
     public function avisarSigiloso(int $businessId, int $contactId, string $texto, string $gravado): array
     {
         return $this->traduzir($this->notificador->notificarSigiloso($businessId, $contactId, 'outbound_default', $texto, $gravado));
+    }
+
+    /** @return array{enviado: bool, motivo: ?string, mensagem_id?: int} */
+    private function comRecibo(ResultadoNotificacao $r): array
+    {
+        $id = $this->notificador->ultimaMensagemId;
+
+        return $this->traduzir($r) + ($r->enviado() && $id !== null ? ['mensagem_id' => $id] : []);
     }
 
     /** @return array{enviado: bool, motivo: ?string} */
