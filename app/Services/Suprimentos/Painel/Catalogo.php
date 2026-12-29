@@ -52,6 +52,7 @@ final class Catalogo
             'padrao' => A\CustoPadrao::class,
             'consumo' => A\ConsumoRealETeorico::class,
             'contabilidade' => A\EstoqueNaContabilidade::class,
+            'fechamento' => A\FecharOMes::class,
         ]],
         'fabricacao' => ['Controle da fabricação', 'estoque', [
             'inspecoes' => A\InspecoesDaOrdem::class,
@@ -89,7 +90,7 @@ final class Catalogo
         $lista = [];
         foreach (self::GRUPOS[$grupo][2] ?? [] as $endereco => $classe) {
             $assunto = app($classe);
-            if ($assunto->ligado($empresa, $ligadas) && $usuario?->can($assunto->permissaoDeVer())) {
+            if ($assunto->ligado($empresa, $ligadas) && $usuario !== null && $assunto->podeVer($usuario)) {
                 $lista[$endereco] = $assunto;
             }
         }

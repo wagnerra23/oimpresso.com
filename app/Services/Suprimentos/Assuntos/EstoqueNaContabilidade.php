@@ -67,8 +67,8 @@ final class EstoqueNaContabilidade extends Assunto
 
         return DB::table('estoque_saldo_contabil')->where('business_id', $c->empresa)->orderByDesc('mes')->limit(13)->get()->map(function ($x) use ($c) {
             $fim = Carbon::createFromFormat('!Y-m', $x->mes)->endOfMonth();
-            $sistema = round((float) $this->consultas->naData($c->empresa, null, $fim->toDateString())->sum('valor'), 2);
-            $dif = round($sistema - (float) $x->valor, 2);
+            $dif = $this->diferenca($c->empresa, $x->mes, (float) $x->valor);
+            $sistema = round((float) $x->valor + $dif, 2);
             // Documento com data do mês gravado depois que ele acabou: o contador não viu.
             $depois = DB::table('transactions')->where('business_id', $c->empresa)->whereIn('type', ['purchase', 'opening_stock', 'stock_adjustment', 'purchase_return', 'production_purchase', 'sell', 'sell_return'])
                 ->whereBetween('transaction_date', [$fim->copy()->startOfMonth(), $fim])->where('created_at', '>', $fim)->count();
@@ -77,6 +77,14 @@ final class EstoqueNaContabilidade extends Assunto
             return ['id' => $x->id, 'mes' => $fim->format('m/Y'), 'contabil' => (float) $x->valor, 'sistema' => $sistema, 'diferenca' => $dif, 'depois' => $depois === 0 ? 'nada' : "{$depois} lançamentos", 'explicacao' => $x->explicacao ?? ($certo ? 'não precisa' : 'falta explicar'),
                 'situacao' => $certo ? ['Bate', 'success'] : ($x->explicacao ? ['Explicada', 'warning'] : ['Não bate', 'destructive']), 'acoes' => $certo ? [] : ['explicar'], 'valores' => ['explicar' => ['explicacao' => $x->explicacao]]];
         });
+    }
+
+    /** Estoque no último dia do mês menos o saldo do contador. */
+    public function diferenca(int $empresa, string $mes, float $contador): float
+    {
+        $fim = Carbon::createFromFormat('!Y-m', $mes)->endOfMonth()->toDateString();
+
+        return round(round((float) $this->consultas->naData($empresa, null, $fim)->sum('valor'), 2) - $contador, 2);
     }
 
     public function gravar(Contexto $c, array $d): string

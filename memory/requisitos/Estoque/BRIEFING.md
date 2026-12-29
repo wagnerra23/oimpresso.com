@@ -11,3 +11,5 @@ id: requisitos-estoque-briefing
 > - Decisão E1 (frente KL · 2026-06-15): GENUÍNO — porta cross-cutting.
 
 **Tipo:** porta leve (KL-E2). Repartição do cluster Inventory adiada.
+
+**Fechar o mês (US-ESTOQUE-080):** a própria empresa fecha e reabre o mês do estoque em `/suprimentos/custos/fechamento`, vendo antes o que falta. Desligado por empresa (`fechar_o_mes`); a data da plataforma continua valendo.

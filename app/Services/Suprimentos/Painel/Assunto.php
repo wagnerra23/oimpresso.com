@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Suprimentos\Painel;
 
+use App\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -62,6 +63,17 @@ abstract class Assunto
     public function permissaoDeMudar(): string
     {
         return 'purchase.update';
+    }
+
+    /** Só muda em quem aceita mais de uma permissão. */
+    public function podeVer(User $quem): bool
+    {
+        return $quem->can($this->permissaoDeVer());
+    }
+
+    public function podeMudar(User $quem): bool
+    {
+        return $quem->can($this->permissaoDeMudar());
     }
 
     /** Formulário de registro novo; vazio = não se cria por aqui. @return array<string, array<string, mixed>> */

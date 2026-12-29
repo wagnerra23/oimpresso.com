@@ -63,6 +63,12 @@ final class CancelamentoDaVenda
             [$transactionId, $businessId],
         );
         $pendencias = [];
+        // US-ESTOQUE-080: venda de mês fechado não se cancela, e a pessoa lê o motivo e a saída.
+        $venda = Transaction::where('business_id', $businessId)->whereKey($transactionId)->first();
+        $fechado = $venda === null ? null : app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->recusaDeMudar($venda);
+        if ($fechado !== null) {
+            $pendencias[] = "{$fechado} Em vez de cancelar, registre a devolução com a data de hoje.";
+        }
         if ((float) $r->recebido > 0) {
             $valor = number_format((float) $r->recebido, 2, ',', '.');
             $pendencias[] = "A venda tem R$ {$valor} recebidos ({$r->n} pagamento(s)). Devolva ou remova os pagamentos na própria venda e cancele de novo.";

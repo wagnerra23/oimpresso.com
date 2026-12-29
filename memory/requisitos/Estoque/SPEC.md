@@ -777,3 +777,31 @@ Aplicada numa OS, a peça fica livre e quem a tira do saldo é a venda da OS.
 
 **Aceite:** UC-SUPRI-186 a 188 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
 - [ ] Teste verde na lane Estoque.
+
+### US-ESTOQUE-080 · A própria empresa fecha o mês do estoque
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos-de-estoque-por-porte-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/FechamentoMensal.php` · `app/Services/Suprimentos/PendenciasDoMes.php` · `app/Services/Suprimentos/Assuntos/FecharOMes.php` · `app/Services/Suprimentos/PeriodoDoEstoque.php` · `app/Http/Middleware/PeriodoFechado.php` · `app/Services/Sells/CancelamentoDaVenda.php` · `database/migrations/2026_12_29_110000_create_estoque_fechamentos_table.php`
+
+**Testado em:** `tests/Feature/Estoque/FecharOMesTest.php`
+
+A data do período fechado só era gravada pela equipe da plataforma. Em Custos de estoque, o assunto Fechar o mês deixa a empresa fechar o mês que já terminou, vendo antes o que falta. Nasce desligado, na regra `fechar_o_mes`. A trava é a mesma de US-ESTOQUE-014.
+
+Há duas datas, e vale a maior: a da plataforma (`periodo_fechado_ate`) e a da empresa, na última linha de `estoque_fechamentos`. A empresa só muda a dela, então não afrouxa a da plataforma. Fechar um mês fecha os anteriores; reabrir solta aquele mês e os seguintes. Desligar a regra solta o que a empresa fechou, e a tela da plataforma avisa antes.
+
+| Com novembro fechado pela empresa | Antes | Depois |
+|---|---|---|
+| Ajuste de 25/11 | entra | recusado, com o motivo |
+| Ajuste de hoje | entra | entra |
+| Mudar o valor da compra de novembro | muda | recusado, com o motivo |
+| Cancelar a venda de novembro | cancela | recusado; a mensagem manda registrar a devolução com a data de hoje |
+| Pagar a compra de novembro | entra | entra |
+| Estoque 50.000, contador 48.500 | 1.500 só na tela do contador | 1.500 também na lista do que falta para fechar |
+
+**Aceite:** UC-SUPRI-220 a UC-SUPRI-226 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [x] Desligado, nada muda.
+- [x] Fechar pede `estoque.fechar_mes`; reabrir pede `estoque.reabrir_mes` e motivo.
+- [x] Mês corrente e futuro não fecham; fechar de novo grava uma vez só.
+- [x] O histórico guarda quem, quando e por quê, e o banco recusa mudar ou apagar.

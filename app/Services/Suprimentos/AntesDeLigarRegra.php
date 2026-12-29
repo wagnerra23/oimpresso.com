@@ -9,6 +9,7 @@ use App\Contracts\Compras\Alcada;
 use App\Contracts\Compras\CustoMedio;
 use App\Services\Loja\RegrasDaLoja;
 use App\User;
+use Carbon\Carbon;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -136,6 +137,7 @@ final class AntesDeLigarRegra
     private function avisos(int $businessId): array
     {
         return array_filter([
+            'fechar_o_mes' => ($ate = app(FechamentoMensal::class)->daEmpresa($businessId)) === null ? null : 'A empresa fechou até '.Carbon::createFromFormat('!Ymd', (string) $ate)?->format('d/m/Y').': desligar solta esse fechamento.',
             'cambio_na_compra' => DB::table('business')->where('id', $businessId)->value('purchase_in_diff_currency') ? null : 'Esta empresa não compra em outra moeda: ligar não muda nada.',
             'compra_dentro_da_alcada' => app()->bound(Alcada::class) && app(Alcada::class)->config($businessId)['ativo'] ? null : 'A alçada de compras desta empresa está desligada: ligar não muda nada.',
             'validade_do_preparo' => DB::table('business')->where('id', $businessId)->value('enable_product_expiry') ? null : 'O controle de validade desta empresa está desligado: a data não será calculada.',
