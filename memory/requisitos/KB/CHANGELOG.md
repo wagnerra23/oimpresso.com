@@ -7,6 +7,11 @@ id: requisitos-kb-changelog
 > Mudanças significativas no Módulo KB Unificado. Entries por Wave/PR. Wave mais recente no topo.
 > Para detalhes técnicos, ver `memory/sessions/YYYY-MM-DD-*.md` e ADRs canônicas.
 
+## 2026-12-29 — a `/kb` alcança todos os documentos (US-KB-008)
+
+- O teto de 2.000 nós escondia os documentos mais antigos da lista, da busca e das contagens. Agora vai o acervo inteiro (teto de segurança de 10.000, com aviso na tela).
+- A lista desenha 100 cartões por vez, ao rolar ou em "Mostrar mais".
+
 ## 2026-12-29 — uma busca só para a pergunta à IA ([W], decisão B8 da auditoria)
 
 - `POST /kb/ai/ask` passa a usar a busca da Jana (`KbAnswerService::retrieve`). O índice próprio `kb_corpus` nunca existiu no servidor, então toda pergunta voltava "não encontrei".

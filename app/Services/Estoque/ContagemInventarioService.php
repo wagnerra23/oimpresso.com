@@ -6,6 +6,7 @@ namespace App\Services\Estoque;
 
 use App\Events\StockAdjustmentCreatedOrModified;
 use App\PurchaseLine;
+use App\Services\Suprimentos\EnderecosDoEstoque;
 use App\Transaction;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
@@ -41,6 +42,7 @@ final class ContagemInventarioService
     public function __construct(
         private readonly ProductUtil $productUtil,
         private readonly TransactionUtil $transactionUtil,
+        private readonly EnderecosDoEstoque $enderecos,
     ) {}
 
     /**
@@ -248,7 +250,7 @@ final class ContagemInventarioService
      *
      * - FALTA (contado < saldo guardado): um ajuste de estoque (`stock_adjustment`, o mesmo do
      *   StockAdjustmentController), uma linha por item, ao custo de compra padrão; tira do saldo e
-     *   amarra no lote de compra (FIFO/LIFO) como o ajuste manual faz.
+     *   amarra no lote de compra (FIFO/LIFO) como o ajuste manual faz. Sai primeiro do endereço bloqueado (UC-SUPRI-71).
      * - SOBRA (contado > saldo guardado): uma entrada `opening_stock` SEM produto dono
      *   (`opening_stock_product_id` nulo), com uma linha de compra por item ao custo de compra.
      *   O lote existe para as vendas seguintes casarem no FIFO, e a tela de estoque inicial do
@@ -329,6 +331,7 @@ final class ContagemInventarioService
                     $ajuste->stock_adjustment_lines()->get(),
                     'stock_adjustment',
                 );
+                $this->enderecos->baixarDoBloqueado($businessId, (int) $ajuste->id, (int) $contagem->location_id, $ajuste->stock_adjustment_lines()->get());
                 event(new StockAdjustmentCreatedOrModified($ajuste, 'added'));
                 $ajusteId = (int) $ajuste->id;
             }

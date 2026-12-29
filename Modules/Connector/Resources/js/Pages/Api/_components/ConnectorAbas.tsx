@@ -131,7 +131,7 @@ export function DocsAba({ endpoints }: { endpoints: Endpoint[] }) {
 
       <section data-contract="docs-formatos">
         <h3 className="font-semibold">Formatos de corpo que o desktop manda</h3>
-        <p className="text-xs text-muted-foreground">O DelphiSyncService detecta o formato sozinho; os três convivem em campo.</p>
+        <p className="text-xs text-muted-foreground">O servidor detecta o formato sozinho; os três convivem em campo.</p>
         <div className="mt-2 grid gap-3 md:grid-cols-3">
           {FORMATOS.map((f) => (
             <div key={f.k} className={card}><span className="font-mono text-xs">{f.k}</span><b className="block">{f.t}</b><p className="text-xs">{f.d}</p></div>

@@ -64,7 +64,8 @@ $(document).ready(function() {
 $(document).on('click', 'button#add_opening_stock_btn', function(e) {
     e.preventDefault();
     var btn = $(this);
-    var data = $('form#add_opening_stock_form').serialize();
+    var data = $('form#add_opening_stock_form').serialize() + (btn.data('confirmado') ? '&confirmar_mes_entregue=1' : '');
+    btn.removeData('confirmado');
 
     $.ajax({
         method: 'POST',
@@ -78,6 +79,12 @@ $(document).on('click', 'button#add_opening_stock_btn', function(e) {
             if (result.success == true) {
                 $('#opening_stock_modal').modal('hide');
                 toastr.success(result.msg);
+            } else if (result.confirmar) {
+                // O mês já foi entregue no SPED: nada foi gravado, a pessoa decide.
+                btn.prop('disabled', false).attr('disabled', false);
+                if (window.confirm(result.msg + '\n\nOK: lançar assim mesmo. Cancelar: mudar a data.')) {
+                    btn.data('confirmado', true).trigger('click');
+                }
             } else {
                 toastr.error(result.msg);
             }

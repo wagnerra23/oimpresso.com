@@ -54,11 +54,15 @@ export default function TributacaoDoCadastro({
   quantidade,
   valorUnitario,
   ufDestino,
+  lojaId = null,
+  clienteId = null,
 }: {
   productId: number | null;
   quantidade: number;
   valorUnitario: number;
   ufDestino: string | null;
+  lojaId?: number | null;
+  clienteId?: number | null;
 }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' });
   const podeConsultar = !!productId && quantidade > 0 && valorUnitario > 0;
@@ -72,6 +76,8 @@ export default function TributacaoDoCadastro({
       valor_unitario: String(Math.round(valorUnitario * 100) / 100),
     });
     if (ufDestino && /^[A-Z]{2}$/.test(ufDestino)) qs.set('uf_destino', ufDestino);
+    if (lojaId) qs.set('location_id', String(lojaId));
+    if (clienteId) qs.set('contact_id', String(clienteId));
     void (async () => {
       try {
         const res = await fetch(`/sells/create-v3/produtos/${productId}/impostos?${qs.toString()}`, {
@@ -90,7 +96,7 @@ export default function TributacaoDoCadastro({
       }
     })();
     return () => ctrl.abort();
-  }, [podeConsultar, productId, quantidade, valorUnitario, ufDestino]);
+  }, [podeConsultar, productId, quantidade, valorUnitario, ufDestino, lojaId, clienteId]);
 
   const linkDoCadastro = productId ? (
     <a
@@ -109,7 +115,7 @@ export default function TributacaoDoCadastro({
         <b className="block text-[12.5px] leading-tight text-info-fg">Só para conferir: a tributação vem do cadastro do produto</b>
         <span className="block text-[11.5px] leading-snug text-muted-foreground">
           Na venda ela não se troca. Se algo estiver errado, corrija no cadastro do produto antes de emitir a nota.
-          Os valores são uma estimativa e não entram no total da venda; o definitivo sai na emissão.
+          Os valores são uma estimativa; o definitivo sai na emissão. Só o ICMS-ST entra no total da venda.
         </span>
       </div>
 

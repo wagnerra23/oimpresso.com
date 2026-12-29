@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 11 |
 | Telas (.tsx) | 2 |
 | Telas com `casos.md` | 2 |
-| UC declarados | 26 |
-| UC com teste que os cita | 25 |
+| UC declarados | 27 |
+| UC com teste que os cita | 26 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -41,7 +41,6 @@ authority: generated
 | US-KB-002 | `desconhecido` | — Artigo editável (backend pronto · edição na tela `_pendente_`) |
 | US-KB-003 | `desconhecido` | — Pergunta IA RAG sobre grafo (ONDA 4, ✅ LIVE) |
 | US-KB-007 | `desconhecido` | — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou** |
-| US-KB-008 | `desconhecido` | — `KbController::indexV2` pagina 2000 nós de uma vez — revisar antes de virar do |
 | US-KB-009 | `desconhecido` | — Auto-documentação do código: nós e arestas a partir do PHP (ADR 0350) — ✅ |
 | US-KB-011 | `desconhecido` | — Classificar nós sem categoria — ✅ |
 | US-KB-012 | `desconhecido` | — Série histórica da saúde do KB (`kb:health-check --snapshot`) — ✅ |
@@ -78,6 +77,7 @@ authority: generated
 | UC-KBV2-13 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-14 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-15 | Index.v2 | 🧪 aguarda veredito da lane |
+| UC-KBV2-16 | Index.v2 | 🧪 aguarda veredito da lane |
 
 ---
 

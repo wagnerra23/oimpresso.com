@@ -380,7 +380,7 @@ Até 2026-11-23, gravando, só o nome do cliente vinha do cadastro: o endereço 
 - O número vem de `GET /sells/create-v3/produtos/{id}/impostos`, que não calcula nada próprio: chama a mesma prévia do simulador do Fiscal (`PreviaTributariaDoItem`), que monta o item pela função da emissão da NF-e. A resposta é igual à do simulador para a mesma entrada. Só lê, do business da sessão (produto de outra empresa é 404), com a permissão de quem vende (`sell.create`).
 - Produto sem NCM válido no cadastro aparece como **"produto sem NCM"**: a nota usaria o NCM padrão da empresa. Quando a emissão recusaria o item, a aba diz por quê.
 - Nada se edita nem se confirma: sem campo, sem "Confirmar item", e o link **"Corrigir no cadastro do produto"** abre o cadastro em outra aba. A tributação não se troca na venda (decisão [W] de 2026-11-19, #11191: *a venda avisa a natureza dos itens e leva ao atalho de correção do produto*).
-- A estimativa **não entra no total da venda**; o valor definitivo é o da emissão da nota.
+- A estimativa não entra no total da venda, com uma exceção desde 2026-12-28: o ICMS-ST (UC-VST-11). O valor definitivo é o da emissão da nota.
 - NCM `39199090`, CFOP `5102`, CST e alíquota 18 da cena não aparecem. Fluxo, preço e anexos seguem fora do detalhe gravando.
 - Sem a gravação, o detalhe segue com as 7 abas da cena.
 
@@ -1983,6 +1983,16 @@ Valor: nenhum. O teste confere que quantidade e preço enviados não mudam, e o 
 - **E** o orçamento reaberto não conta a reserva dele mesmo; sem reserva, ou sem a gravação, nada aparece.
 
 Valor: nenhum.
+
+## UC-V452 · Com o cliente da venda, a prévia do item é a da NF-e para ele
+
+**Status:** 🧪 — `tests/Feature/Sells/SellsCreateV3ImpostosDoItemTest.php` (lane `sells-pest`).
+
+- **Dado** cliente contribuinte de outro estado, com alíquota interna do destino cadastrada, e produto com MVA,
+- **Quando** o operador abre a aba Tributação do item,
+- **Então** a prévia usa a UF, o tipo de contribuinte e o regime do local, e mostra o ICMS-ST (e o DIFAL, quando há), com o mesmo valor que a venda cobra.
+- Cliente de outra empresa não entra na conta. A alíquota aparece certa: 12%, e não 1.200%.
+
 - 2026-12-29 · [W+C] `last_run` 2026-12-28 → 2026-12-29 (G-6): revisão, não run novo. A data é a do merge do main nesta tela; contra o main, o `CreateV3.tsx` só acrescenta o que está descrito acima. Nenhum UC foi reexecutado à mão.
 
 ## UC-V453 · "Consultar produto… F3" mostra e acha pelo EAN do cadastro, gravando `[T0]`
