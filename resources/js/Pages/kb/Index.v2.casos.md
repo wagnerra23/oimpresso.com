@@ -5,8 +5,11 @@ irmaos: Index.v2.charter.md (lei · v4) · Index.charter.md (V3, removido em 202
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
 status_tela: viva-dado-real (roteada em /kb desde 2026-12-17, antes /kb/v2 + /sops, via KbController@indexV2; serve kb_nodes reais; leitor do corpo ligado em 2026-07-29 via GET /kb/nodes/{slug} — JOIN mcp_memory_documents, read-only)
-last_run: "2026-12-23"
+last_run: "2026-12-29"
 ---
+
+> ℹ️ **`last_run` 2026-12-23 → 2026-12-29 (G-6).** A tela mudou nos UC-KBV2-10, 16 e 18. Rodados nesta data, em vitest:
+> UC-KBV2-07, 08 (parte de teclado), 10, 11, 16, 17 e 18. Os demais dependem das lanes de Pest e de navegador do PR; os `Status:` seguem 🧪.
 
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6): a mudança na tela é a do próprio #13263, que escreveu os casos dela.**
 > O único toque em `Index.v2.tsx` depois de 2026-12-22 é o merge do [#13263](https://github.com/wagnerra23/oimpresso.com/pull/13263)
