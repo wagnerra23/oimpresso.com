@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 9 |
 | Telas (.tsx) | 15 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 138 |
-| UC com teste que os cita | 137 |
+| UC declarados | 135 |
+| UC com teste que os cita | 134 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -80,7 +80,6 @@ authority: generated
 | UC-DMIDX-07 | DeviceModels/Index | 🧪 aguarda veredito da lane |
 | UC-DMIDX-08 | DeviceModels/Index | 🧪 aguarda veredito da lane |
 | UC-DMIDX-09 | DeviceModels/Index | 🧪 aguarda veredito da lane |
-| UC-EST-25 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-FLX-24 | Status/Index | 🧪 aguarda veredito da lane |
 | UC-JSC-01 | JobSheet/Create | 🧪 aguarda veredito da lane |
 | UC-JSC-02 | JobSheet/Create | 🧪 aguarda veredito da lane |
@@ -121,8 +120,6 @@ authority: generated
 | UC-JSP-08 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-JSP-09 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-JSP-10 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
-| UC-JSP-11 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
-| UC-JSP-12 | JobSheet/AddParts | 🧪 aguarda veredito da lane |
 | UC-JSS-01 | JobSheet/Show | 🧪 aguarda veredito da lane |
 | UC-JSS-02 | JobSheet/Show | 🧪 aguarda veredito da lane |
 | UC-JSS-03 | JobSheet/Show | 🧪 aguarda veredito da lane |
