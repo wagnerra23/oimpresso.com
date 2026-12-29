@@ -61,9 +61,11 @@ final class SaldoPelaBaixa
             return false;
         }
 
-        return $b->cobranca_id === null || ! str_ends_with((string) DB::table('cobrancas as c')
+        $cobranca = $b->getAttribute('cobranca_id');
+
+        return $cobranca === null || ! str_ends_with((string) DB::table('cobrancas as c')
             ->join('payment_gateway_credentials as g', 'g.id', '=', 'c.payment_gateway_credential_id')
-            ->where('c.business_id', $biz)->where('g.business_id', $biz)->where('c.id', $b->cobranca_id)->value('g.gateway_key'), '_cnab');
+            ->where('c.business_id', $biz)->where('g.business_id', $biz)->where('c.id', $cobranca)->value('g.gateway_key'), '_cnab');
     }
 
     private function gravar(TituloBaixa $b, int $conta, float $valor, string $lado, string $fez, string $numero = ''): void
