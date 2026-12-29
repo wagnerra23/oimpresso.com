@@ -35,7 +35,7 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { useAtalhoBusca } from '@/Hooks/useAtalhoBusca';
 import { Alert, AlertDescription } from '@/Components/ui/alert';
 import { ajustarIntervalo } from '@/Pages/Relatorios/_shared/periodo';
-import CampoDeData from './_components/CampoDeData';
+import DataDoFiltro from './_components/DataDoFiltro';
 
 // ---------- Tipos ----------
 
@@ -282,8 +282,8 @@ function PurchaseIndex({ rows, total, filters, business_locations, suppliers, or
             </SelectContent>
           </Select>
 
-          <CampoDeData rotulo="Data inicial" valor={filters.start_date} onMudar={(v) => mudarData('inicio', v)} />
-          <CampoDeData rotulo="Data final" valor={filters.end_date} onMudar={(v) => mudarData('fim', v)} />
+          <DataDoFiltro rotulo="Data inicial" valor={filters.start_date} onMudar={(v) => mudarData('inicio', v)} />
+          <DataDoFiltro rotulo="Data final" valor={filters.end_date} onMudar={(v) => mudarData('fim', v)} />
 
           {temFiltro && (
             <Button size="sm" variant="ghost" className="h-8 text-[12.5px]" onClick={limparFiltros}>

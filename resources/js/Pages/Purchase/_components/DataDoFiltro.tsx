@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Input } from '@/Components/ui/input';
 import { dataCompleta } from '@/Pages/Relatorios/_shared/periodo';
 
-export default function CampoDeData({ rotulo, valor, onMudar }: {
+export default function DataDoFiltro({ rotulo, valor, onMudar }: {
   rotulo: string;
   valor: string;
   onMudar: (valor: string) => void;
