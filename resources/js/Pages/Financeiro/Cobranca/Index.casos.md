@@ -5,8 +5,10 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-29"
 ---
+
+> ℹ️ **`last_run` 2026-12-24 → 2026-12-29 (G-6): nascem UC-COBJ-07 e UC-COBJ-08.** O `Index.tsx` mudou no #13426 (atalho e faixa dos arquivos do Inter, já no UC-COB-24); este PR não mexe na tela. Os demais UCs foram relidos, não reexecutados.
 
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6): nasce UC-COB-22.** O aviso de pagamento sem título ganha o motivo "Cobrança estava cancelada". Os demais UCs não mudam.
 
