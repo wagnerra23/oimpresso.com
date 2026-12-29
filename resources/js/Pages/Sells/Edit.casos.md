@@ -441,7 +441,15 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** a venda gravava sem o número e sem aviso, e a peça seguia em estoque.
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane)
 
+## UC-SEDIT-51 · Descartar o rascunho devolve a venda gravada `[V0]`
+- **Persona:** quem recuperou um rascunho antigo e desistiu dele.
+- **Aceite:** Dado um rascunho recuperado · Quando clico em "Descartar rascunho" · Então os campos voltam ao que está gravado e o rascunho some · E, se a venda gravada não chegar, o digitado continua · E abrir a venda e sair sem mexer não guarda rascunho nem pergunta na próxima vez.
+- **Teste:** `tests/js/sells-edit-descartar-rascunho.test.tsx` — `UC-SEDIT-51`.
+- **Regressão que defende:** o botão sumia e os campos seguiam com o rascunho, que era guardado de novo meio segundo depois.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane)
+
 ## Trilha do tempo
+- 2026-12-29 · [W+C] +UC-SEDIT-51: "Descartar rascunho" devolve a venda gravada, e só a venda mexida guarda rascunho.
 - 2026-12-29 · [W+C] +UC-SEDIT-49 e 50. UC-SEDIT-46 passa a valer também com a regra desligada: o texto do item se perdia do mesmo jeito. O campo do número e o do desconto ganham largura mínima; em tela estreita a tabela rola. Na tela antiga, a venda que veio de pedido mostra a observação dela, não a do pedido.
 - 2026-12-28 · [CC] +UC-SEDIT-46 a 48: número travado com nota ou acerto, cópia sem o número da peça e aviso de número não registrado, só com a regra ligada. UC-SEDIT-42 e 43 ganham o anexo e a API.
 - 2026-12-28 · [CC] +UC-SEDIT-42 a 45: o número de série do item é guardado e, com a regra ligada, acompanha a peça. O campo do item mostra a observação gravada e aceita mais de uma linha. UC-SEDIT-01 a 41 não mudam.

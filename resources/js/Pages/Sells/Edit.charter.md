@@ -135,3 +135,4 @@ Editar venda existente — produtos, descontos, pagamento, frete — preservando
 
 - A venda recusada mantém tudo o que a pessoa digitou, com o motivo na tela (UC-SEDIT-49). A versão mandada no segundo salvar é a de quando a tela abriu, para o aviso de que outra pessoa mudou a venda continuar valendo (UC-SEDIT-40).
 - Na venda com nota ou de acerto o número de série fica fechado, com o motivo, tenha a empresa a regra `numero_de_serie` ligada ou não (UC-SEDIT-46).
+- "Descartar rascunho" preenche os campos de novo com a venda gravada; só a venda mexida guarda rascunho (UC-SEDIT-51).

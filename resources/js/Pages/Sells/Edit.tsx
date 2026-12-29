@@ -152,6 +152,13 @@ export interface SellsEditPageProps {
   rascunhoJana?: RascunhoJanaVenda | null;
 }
 
+/** Os campos sem o anexo, que não vira texto. */
+function semArquivo<T extends { sell_document: File | null }>(campos: T): Omit<T, 'sell_document'> {
+  const { sell_document: _arquivo, ...resto } = campos;
+  void _arquivo;
+  return resto;
+}
+
 function FormSkeleton() {
   return (
     <div className="space-y-4">
@@ -180,6 +187,10 @@ export default function SellsEdit(props: SellsEditPageProps) {
   // A versão e o status de quando os campos foram preenchidos. A recusa traz os de agora; mandá-los esconderia que
   // outra pessoa mudou a venda no meio (UC-SEDIT-40).
   const lidaCom = useRef<{ versao?: string; status?: string }>({});
+  // UC-SEDIT-51 — sobe quando a pessoa descarta o rascunho: os campos são preenchidos de novo com a venda gravada.
+  const [leitura, setLeitura] = useState(0);
+  // Os campos como foram preenchidos, para só guardar rascunho de venda mexida.
+  const preenchido = useRef('');
 
   const initialTx = form?.transaction;
   const { data, setData, processing, errors } = useForm({
@@ -261,10 +272,11 @@ export default function SellsEdit(props: SellsEditPageProps) {
       };
       setData(inicial);
       lidaCom.current = { versao: props.versao, status: tx.status };
+      preenchido.current = JSON.stringify(semArquivo(inicial));
       setJanaAplicada(comJana ? assinatura(inicial) : null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form?.transaction?.id]);
+  }, [form?.transaction?.id, leitura]);
 
   // PR #1657 — handlers paridade Create.tsx pra add/update/remove produtos.
   const handleAddProduct = (p: ProductSearchResult) => {
@@ -455,8 +467,12 @@ export default function SellsEdit(props: SellsEditPageProps) {
     const t = setTimeout(() => {
       try {
         // Não serializa File (sell_document) — localStorage só aceita string.
-        const { sell_document: _f, ...serializable } = data;
-        void _f;
+        const serializable = semArquivo(data);
+        // Nada mudou em relação à venda gravada: não há o que recuperar na próxima abertura.
+        if (JSON.stringify(serializable) === preenchido.current) {
+          localStorage.removeItem(draftKey);
+          return;
+        }
         localStorage.setItem(draftKey, JSON.stringify({ data: serializable, savedAt: Date.now() }));
       } catch {
         // localStorage quota / incognito — silencioso (Larissa não precisa saber).
@@ -468,14 +484,20 @@ export default function SellsEdit(props: SellsEditPageProps) {
   // Descartar rascunho manualmente (botão visível no header quando draft restaurado).
   const discardDraft = () => {
     if (!draftKey) return;
-    try {
-      localStorage.removeItem(draftKey);
-    } catch {
-      // ignore
-    }
-    setDraftRestored(false);
-    // Recarrega payload backend (descarta mudanças locais).
-    router.reload({ only: ['form', 'versao'] });
+    // Só depois que a venda gravada chegou: se a internet cair, o que a pessoa digitou continua na tela.
+    router.reload({
+      only: ['form', 'versao'],
+      onSuccess: () => {
+        try {
+          localStorage.removeItem(draftKey);
+        } catch {
+          // ignore
+        }
+        setDraftRestored(false);
+        setRefazerCarne(null);
+        setLeitura((n) => n + 1);
+      },
+    });
   };
 
   // KB-9.75 paridade Create — KPIs derivadas do form deferred (PR #1655).
