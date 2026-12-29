@@ -77,7 +77,7 @@ final class SeriesDaVenda
         }
         $comPeca = $this->pecas($empresa)->whereIn('variation_id', $linhas->pluck('variation_id')->unique()->values())->distinct()->pluck('variation_id')->flip();
         foreach ($linhas as $linha) {
-            if ($comPeca->has((int) $linha->variation_id)) {
+            if ($comPeca->has((int) $linha->getAttribute('variation_id'))) {
                 $linha->setAttribute('pede_serie', 1);
             }
         }
