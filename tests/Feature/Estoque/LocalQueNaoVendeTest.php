@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Modules\Compras\Services\CurvaAbcReposicao;
 use Modules\Compras\Services\NecessidadeDeCompra;
 use Modules\Compras\Services\RequisicaoEstoqueMinimoService;
 use Tests\Support\EstoqueFixture;
@@ -161,6 +162,22 @@ it('UC-SUPRI-80 · 8 na loja e 1 com defeito no depósito, mínimo 10: compra 2 
     // Desligar a regra devolve tudo ao que era, sem apagar a marca.
     app(RegrasDeSuprimentos::class)->definir(S::BIZ, LocalForaDaVenda::REGRA, null);
     expect(lnvRequisicao($this))->toBe($antes)->and(lnvMarcas($this->defeito))->toBe(1);
+});
+
+it('UC-SUPRI-80 · curva ABC: o bloqueado dentro do depósito que não vende não é descontado duas vezes', function () {
+    lnvVender($this, $this->loja);
+    $vid = $this->blusa->variationId();
+    EstoqueFixture::guardarEm(S::BIZ, $this->loja, $vid, 2);
+    EstoqueFixture::guardarEm(S::BIZ, $this->defeito, $vid, 1);
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'enderecos_do_estoque', true);
+    $item = fn () => collect(app(CurvaAbcReposicao::class)->calcular(S::BIZ, today(), today(), 30)['itens'])->firstWhere('variation_id', $vid);
+
+    // Vende 1 por dia, para 30 dias. Todos os locais: 7 + 1 no saldo, 2 + 1 bloqueados, sobram 5: 30 − 5 = 25.
+    expect($item())->toMatchArray(['estoque' => 8.0, 'sugestao' => 25.0]);
+
+    lnvMarcar($this);
+    // Só a loja: 7 no saldo, 2 bloqueados, sobram 5: 25 de novo. Descontar também o do depósito daria 26.
+    expect($item())->toMatchArray(['estoque' => 7.0, 'sugestao' => 25.0]);
 });
 
 it('UC-SUPRI-81 · venda nova, orçamento novo e orçamento que vira venda são recusados no servidor, com o motivo, sem mexer no estoque', function () {

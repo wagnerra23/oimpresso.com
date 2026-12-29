@@ -124,7 +124,7 @@ final class CurvaAbcReposicao
         foreach ($itens as $vid => &$i) {
             $giro = $i['vendido'] / $dias;
             $saldo = $estoque[$vid] ?? 0.0;
-            $util = $saldo - array_sum($bloqueadas[$vid] ?? []);
+            $util = $saldo - array_sum(array_diff_key($bloqueadas[$vid] ?? [], array_flip($fora))); // o local que não vende já saiu do saldo
             $caminho = ($compras[$vid] ?? 0.0) + ($pedidos[$vid] ?? 0.0);
             $fornecedor = $this->requisicao->ultimaCompra($businessId, $vid)?->contact_id;
             $prazo = $fornecedor === null ? null : DB::table('compras_prazo_fornecedor')
