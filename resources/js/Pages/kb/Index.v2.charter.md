@@ -230,7 +230,13 @@ item. (biz=4 é a exceção que confirma: os 3 `article` têm `category_id` → 
 
 **Já está seeded no banco.** Não precisa inventar nem revogar seeder nenhum:
 
-**Eixo 1 — `Governança` (interno, igual pra todo business):** uma categoria, com os **tipos de
+> **Atualizado em 2026-12-29 ([W], "juntar os manuais e reclassificar"):** o Eixo 1 deixou de ser uma
+> categoria só. Decisões (adr) · Módulos (briefing, spec, runbook) · Telas (charter) · Referência
+> (reference, comparativo) · Diário de trabalho (session) · Manuais (vindos do Essenciais, uma
+> subcategoria por livro). As regras `auto_match` são as mesmas; mudou a categoria-mãe. Quem move o que
+> já existe é o `kb:organizar` (US-KB-015).
+
+**Eixo 1 — `Governança` (até 2026-12-29; interno, igual pra todo business):** uma categoria, com os **tipos de
 documento** como subcategorias, cada uma já sabendo se classificar:
 
 | Subcategoria | Regra JÁ gravada em `kb_subcategories.auto_match` |
@@ -247,7 +253,7 @@ Corte/Acabamento · Instalação) · `Equipamentos` · `Pré-impressão` · `Ate
 `Sistema` · `Pessoas`. Hoje **16 categorias / 36 subcategorias** seeded (8 por business, biz=1 e 4).
 
 > **Invariante v2.1 (substitui o da v2.0):** a lateral é a árvore `kb_categories` →
-> `kb_subcategories` **do business**, e o tipo do documento é **subcategoria de `Governança`** —
+> `kb_subcategories` **do business**, e o tipo do documento é **subcategoria** (até 2026-12-29, de `Governança`) —
 > não é a categoria raiz.
 >
 > **A v2.0 dizia "categoria = `kb_nodes.type`". DERRUBADO** — achatava tudo em 8 categorias de tipo
@@ -439,6 +445,7 @@ it('abre em 1280px sem scroll horizontal')                        // visual/manu
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 2026-12-29 | [W+C] | **Seis categorias e manuais** — `Governança` se divide por assunto e os manuais do Essenciais entram na `/kb`; o leitor desenha tabela e código (UC-KBV2-17, US-KB-015). |
 | 2026-12-22 | [W+C] | **Lote 1 da auditoria KB** — Goals 9 (NOVO-A, "Buscando em") e 10 (NOVO-B, categoria vazia some) construídos; Anti-hook "nunca afirmar sucesso" cumprido: re-verificar grava de verdade (`kb.nodes.reverify`, só com `kb.write`), voto e anexar à OS escondidos até haver backend, "Perguntar ao KB"/"Novo SOP" e atalhos `a`/`n` fora até a decisão B9 de [W]. Viram UC-KBV2-10/11/12 (`tests/js/kb-index-v2-honestidade.test.tsx`). Trilhas e troubleshooter com dado real: UC-KBV2-15. |
 | 2026-07-29 | [CC] | **v6 (errata — o bloqueador `category_id` NULL está FECHADO)** — a §3 afirmava *"`auto_match` tem ZERO leitores → falta o classificador"*. **Falso desde 2026-07-17**: `KbAutoClassifierService` + `kb:classify` existem desde o [#4465](https://github.com/wagnerra23/oimpresso.com/pull/4465), com 7 testes. A frase ficou 12 dias no ar, foi copiada pro BRIEFING e mandou uma sessão construir o que já existia — classe **LC-08** (afirmar a partir da fonte errada), agora com recibo. As causas reais eram **invocação zero** (`git grep "kb:classify"` não achava chamador) + **drift de seed** (`reference`/`comparativo` tinham regra no seeder e nunca chegaram ao banco de biz=1 → 404 nós "sem casa"). Medido e resolvido em prod (CT 100 `oimpresso-mcp`, biz=1): dry-run `1224/404` → seeder idempotente 18→20 subcats → `1628/0` → `--apply` = **1628 de 1628 classificados**. Smoke: lateral `Governança 0` → **1589** (1628 − 39 `deleted`), filtro por categoria responde. Anti-decaimento no [#5017](https://github.com/wagnerra23/oimpresso.com/pull/5017) (o bridge classifica no fill, com bite-test + controle negativo). Blocos §1 e §3 reescritos com a errata **visível**, não apagada. Permanece aberto e é **outro eixo**: `KbArticleService:49` (`integer('category')` vs slug → filtra por 0 em silêncio) e `body_blocks` (invariante Tier 0 — o corpo vem do JOIN com `mcp_memory_documents`). D2/D4/D6 seguem abertas. |
 | 2026-07-23 | [CC] | **v5 (Fase #5 — surface do drift doc↔código)** — [W] escolheu *"fazer agora, com emenda"*. Adiciona **Goal 11** (5º quadrante HealthPanel *"Cita código que sumiu no git"* + badge NodeReader), **Anti-hook** (só drift datado por `checked_at`; nunca certifica "código ok" — `null` é ambíguo), **§7 FASE-5 DECIDIDA** + **§8** dois testes (payload carrega `code_drift_state` scopado; drift de outro business não vaza — Tier 0). UC-KBV2-13 no casos.md; teste V7 no `KbIndexV2ContractTest`. **Pré-flight verificado (LC-08):** o brief supunha "Controller precisa expor o campo" — **falso**, `buildListQuery` é `select *` e o campo já viaja; **nenhuma** mudança de Controller. Additive, sem side-effect, independente do bloqueador `category_id` NULL. Segue **DRAFT** — D2/D4/D6 abertas. |

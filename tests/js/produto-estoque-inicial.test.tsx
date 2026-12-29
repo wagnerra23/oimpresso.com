@@ -220,7 +220,8 @@ describe('UC-PIDX-62 · mês já entregue no SPED', () => {
   it('pergunta, volta ao que foi digitado e só manda o sim no segundo botão, uma vez', async () => {
     const msg = 'Este lançamento muda o estoque de 10/2026.';
     const { enviar, aoFechar } = abrir(dados(), { ok: false, msg, confirmar: true });
-    fireEvent.click(await screen.findByRole('button', { name: 'Salvar' }));
+    await screen.findByLabelText('Quantidade — Matriz'); // antes dos dados o botão já existe, mas desabilitado
+    salvar();
     expect((await screen.findByRole('alert')).textContent).toBe(msg);
     expect(enviar.mock.calls[0]![1]).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Mudar a data' }));

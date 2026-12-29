@@ -13,7 +13,7 @@ use Illuminate\Database\Seeder;
  * Contrato: SCHEMA-DB-V1.md §13
  *
  * Sequência:
- *   1. KbCategoriesSeeder (8 categorias)
+ *   1. KbCategoriesSeeder (13 categorias)
  *   2. KbSubcategoriesSeeder (16 subcats com auto_match)
  *   3. KbBridgeFromMcpSeeder (bridge canon — Wagner biz=1 ~700 nodes)
  *   4. KbOperacionalSeeder (3 arts + 1 trilha + 1 troubleshooter — piloto biz=4 recomendado)

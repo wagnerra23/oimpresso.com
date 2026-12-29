@@ -89,8 +89,9 @@ it('DELETE /kb/comments/{id} allows author to delete own comment', function () {
 });
 
 it('DELETE /kb/comments/{id} blocks non-author non-admin from deleting', function () {
-    // user 42 cria comment; user 99 tenta deletar (sem ser admin)
-    kbCreateBusinessRow(1);
+    // user 42 cria comment; user 99 tenta deletar (sem ser admin).
+    // O 42 nasce aqui: a ordem dos testes é sorteada e a FK do autor exige o usuário no banco.
+    kbActAsUser(bizId: 1, userId: 42);
     \DB::table('kb_nodes')->insertGetId([
         'business_id' => 1, 'type' => 'article', 'slug' => 'block-del',
         'title' => 'x', 'is_editable' => true,
