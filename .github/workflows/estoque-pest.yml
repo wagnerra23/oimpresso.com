@@ -169,6 +169,7 @@ on:
       - 'resources/js/Pages/Produto/AtualizarPreco/**'
       # Playbook Produto · thread 04 — SOB TESTE do ProdutoEtiquetasContratoTest.
       - 'app/Http/Controllers/LabelsController.php'
+      - 'resources/views/labels/**'
       - 'resources/js/Pages/Produto/Etiquetas/**'
       - 'app/Category.php'
       # 2026-08-21 — as 2 entradas do BOM, que entraram só no filtro interno em
@@ -231,6 +232,8 @@ jobs:
               - 'tests/Feature/Stock/**'
               # US-ESTOQUE-002 — contagem de inventário (serviço + migration SOB TESTE).
               - 'app/Services/Estoque/**'
+              - 'app/Services/Loja/SeparacaoDaLoja.php'
+              - 'app/Http/Controllers/Sells/PecasReservadasController.php'
               # US-ESTOQUE-004 — reserva da venda (arquivos SOB TESTE).
               - 'app/Domain/Fsm/SideEffects/ReservarEstoque.php'
               - 'app/Observers/ReservaDaVendaObserver.php'
@@ -274,6 +277,7 @@ jobs:
               - 'resources/js/Pages/Produto/AtualizarPreco/**'
               # Playbook Produto · thread 04 — SOB TESTE do ProdutoEtiquetasContratoTest.
               - 'app/Http/Controllers/LabelsController.php'
+              - 'resources/views/labels/**'
               - 'resources/js/Pages/Produto/Etiquetas/**'
               - 'app/Category.php'
               # Arquivos SOB TESTE do ProdutoBomContratoTest, que saiu da quarentena em

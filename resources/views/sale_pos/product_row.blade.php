@@ -263,6 +263,11 @@
 		>
 		<span class="input-group-btn"><button type="button" class="btn btn-default btn-flat quantity-up"><i class="fa fa-plus text-success"></i></button></span>
 		</div>
+		@if(!empty($product->reserva))
+			<small class="help-block peca-reservada" data-limite="{{$product->reserva['limite']}}">{{$product->reserva['texto']}}
+				<span class="text-warning peca-reservada-aviso hide" role="status"><br><i class="fa fa-exclamation-triangle"></i> {{$product->reserva['aviso']}}</span>
+			</small>
+		@endif
 		
 		<input type="hidden" name="products[{{$row_count}}][product_unit_id]" value="{{$product->unit_id}}">
 		@if(count($sub_units) > 0)

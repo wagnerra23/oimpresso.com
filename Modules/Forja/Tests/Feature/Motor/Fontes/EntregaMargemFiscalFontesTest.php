@@ -456,7 +456,7 @@ it('UC-MOTOR-541 · o reservado soma e o que está a caminho desconta: a propost
         }
         $t->unsignedInteger('tax_id')->nullable();
     });
-    Schema::table('transactions', fn ($t) => [$t->unsignedInteger('location_id')->nullable(), $t->dateTime('pedido_encerrado_em')->nullable()]);
+    Schema::table('transactions', fn ($t) => [$t->unsignedInteger('location_id')->nullable(), $t->dateTime('pedido_encerrado_em')->nullable(), $t->unsignedInteger('mfg_parent_production_purchase_id')->nullable()]);
     Schema::table('transaction_sell_lines', fn ($t) => $t->decimal('so_quantity_invoiced', 22, 4)->default(0));
     DB::table('business')->insert(['id' => 98, 'name' => 'Fictícia 98', 'common_settings' => json_encode(['regras_de_suprimentos' => ['enderecos_do_estoque' => true]])]);
     DB::table('business_locations')->insert(['id' => 980, 'business_id' => 98, 'name' => 'Matriz 98']);

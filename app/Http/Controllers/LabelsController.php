@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Barcode;
 use App\Product;
 use App\SellingPriceGroup;
+use App\Services\Estoque\ValidadeDoPreparo;
+use App\Support\FiliaisDoUsuario;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
 use Illuminate\Http\Request;
@@ -53,7 +55,11 @@ class LabelsController extends Controller
 
         //Get products for the business
         $products = [];
-        if ($purchase_id) {
+        // US-ESTOQUE-050: o preparo de uma ordem finalizada. Sem a regra da empresa, vem nulo e nada muda.
+        $preparo = $this->preparo((int) $business_id, $request->query('ordem_id'));
+        if ($preparo !== null) {
+            $products = [(object) ['variation_id' => $preparo['variation_id'], 'quantity' => 1]];
+        } elseif ($purchase_id) {
             $products = $this->transactionUtil->getPurchaseProducts($business_id, $purchase_id);
         } elseif ($product_id) {
             $products = $this->productUtil->getDetailsFromProduct($business_id, $product_id);
@@ -70,7 +76,7 @@ class LabelsController extends Controller
                 'qtd' => max(1, (int) (data_get($p, 'quantity') ?? 1)),
                 'lote' => (string) (data_get($p, 'lot_number') ?? ''),
                 'validade' => empty(data_get($p, 'exp_date')) ? '' : (string) $this->productUtil->format_date(data_get($p, 'exp_date')),
-            ])->values(),
+            ] + ($preparo === null ? [] : ['preparo' => $preparo]))->values(),
             'grupos' => $grupos->map(fn ($g) => ['id' => (int) $g->id, 'nome' => (string) $g->name])->values(),
             // Mesmo recorte do select da Blade e do preview(): do negócio ou do sistema (business_id NULL).
             'modelos' => Barcode::where(fn ($q) => $q->where('business_id', $business_id)->orWhereNull('business_id'))
@@ -152,6 +158,19 @@ class LabelsController extends Controller
             abort(404);
         }
 
+        // Também fora do try: o que sai na etiqueta do preparo vem do servidor, nunca do endereço.
+        $preparos = [];
+        foreach ((array) $request->get('products') as $n => $value) {
+            // Número de ordem que veio mas não vale (0, texto) é recusado, para não sair uma etiqueta comum no lugar.
+            if (! is_array($value) || ($value['ordem_id'] ?? '') === '') {
+                continue;
+            }
+            $preparo = $this->preparo((int) $business_id, $value['ordem_id']);
+            abort_if($preparo === null || $preparo['variation_id'] !== (int) ($value['variation_id'] ?? 0), 404);
+            abort_if($preparo['validade'] === null, 422, 'Este preparo está sem validade. Preencha o prazo no cadastro do produto ou a data na ordem.');
+            $preparos[$n] = $preparo;
+        }
+
         try {
             $products = $request->get('products');
             $print = $request->get('print');
@@ -169,8 +188,11 @@ class LabelsController extends Controller
 
             $product_details_page_wise = [];
             $total_qty = 0;
-            foreach ($products as $value) {
+            foreach ($products as $n => $value) {
                 $details = $this->productUtil->getDetailsFromVariation($value['variation_id'], $business_id, null, false);
+                if (array_key_exists($n, $preparos)) {
+                    $details->preparo = $preparos[$n];
+                }
 
                 if (! empty($value['exp_date'])) {
                     $details->exp_date = $value['exp_date'];
@@ -319,6 +341,14 @@ class LabelsController extends Controller
             'sku' => (string) $d->sub_sku,
             'precos' => $precos,
         ];
+    }
+
+    /** @return array{ordem_id: int, variation_id: int, lote: string, preparo: string, validade: string|null, por: string}|null */
+    private function preparo(int $business_id, mixed $ordem): ?array
+    {
+        return is_scalar($ordem) && (int) $ordem > 0
+            ? app(ValidadeDoPreparo::class)->daOrdem($business_id, FiliaisDoUsuario::lista($business_id), (int) $ordem)
+            : null;
     }
 
     /**

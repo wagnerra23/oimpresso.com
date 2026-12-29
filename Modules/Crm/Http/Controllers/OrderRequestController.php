@@ -286,7 +286,8 @@ class OrderRequestController extends Controller
             DB::rollBack();
             // D7 LGPD: redaciona PII em mensagens de erro antes de logar (order carrega contato + transação).
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));
-            $msg = trans('messages.something_went_wrong');
+            // US-ESTOQUE-093: a recusa da regra diz ao cliente que quantidade pedir.
+            $msg = $e instanceof \App\Exceptions\PurchaseSellMismatch ? $e->getMessage() : trans('messages.something_went_wrong');
 
             $output = ['success' => 0,
                 'msg' => $msg,
@@ -309,6 +310,10 @@ class OrderRequestController extends Controller
         $local = (int) ($input['location_id'] ?? 0);
         if (! BusinessLocation::where('business_id', $business_id)->whereKey($local)->exists()) {
             return 'Escolha um local de entrega da empresa.';
+        }
+        $naoVende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($business_id, $local); // US-ESTOQUE-020
+        if ($naoVende !== null) {
+            return $naoVende;
         }
 
         $variacoes = [];

@@ -2575,6 +2575,13 @@
       "desc": "ÚNICO leitor entre empresas, só para o superadmin: associadas ativas, contagem de planos ativos, plano e módulos ligados por associação; nenhum nome de pessoa, nada clínico — ADR 0464 D4 · ADR 0469"
     },
     {
+      "id": "component:Associacoes/AlimentosDoadosController + AlimentosDoados",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "AlimentosDoadosController + AlimentosDoados",
+      "desc": "alimento doado com validade, cesta, família (nome cifrado) e prestação de contas ao doador, em /associacoes/gestao/alimentos — US-ASSOC-061"
+    },
+    {
       "id": "component:Associacoes/AssembleiasController + AssembleiasDaAssociacao + Assembleia/PresencaAssembleia",
       "type": "component",
       "module": "Associacoes",
@@ -2734,6 +2741,13 @@
       "module": "Associacoes",
       "name": "EmpresaDaAssociacao",
       "desc": "único caminho para criar a empresa da associação (dossiê e demonstração), termina no VinculoDaAssociacao — #11766, ADR 0463 D1 / 0464 D3"
+    },
+    {
+      "id": "component:Associacoes/EmprestimosController + EmprestimosAoAssociado",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "EmprestimosController + EmprestimosAoAssociado",
+      "desc": "bem do Patrimônio emprestado a associado ativo, em /associacoes/gestao/emprestimos — US-ASSOC-062"
     },
     {
       "id": "component:Associacoes/EntidadeDossieController + DossieDaEntidade",
@@ -3203,6 +3217,20 @@
       "module": "Clinica",
       "name": "EquipeController + NiveisDaClinica + Membro",
       "desc": "equipe e nível de cada pessoa (Responsável técnico, Profissional, Supervisionado, Recepção, Leitura) — US-CLIN-004"
+    },
+    {
+      "id": "component:Clinica/EstoqueClinicoAcoesController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "EstoqueClinicoAcoesController",
+      "desc": "as gravações dessas telas: bloquear, lançar, contar, estornar, aplicar e anotar temperatura — US-CLIN-011/012/013"
+    },
+    {
+      "id": "component:Clinica/EstoqueClinicoController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "EstoqueClinicoController",
+      "desc": "telas de lote recolhido, livro de controlados, vacinas e temperatura; lista com paciente deixa registro de acesso — US-CLIN-011/012/013"
     },
     {
       "id": "component:Clinica/GestaoAcoesController",
@@ -3735,6 +3763,13 @@
       "module": "ComunicacaoVisual",
       "name": "ManutencaoController + Services/Manutencao, GarantiaPorParte, ContratosDeManutencao, Portfolio, OrcamentoAvulso",
       "desc": "/comunicacao-visual/manutencao, US-COMVIS-069 a 071 · UC-CVMAN-01..12)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/MaterialDaOsController + Services/ReservaDeMaterialDaOs, MetroDaBobina",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "MaterialDaOsController + Services/ReservaDeMaterialDaOs, MetroDaBobina",
+      "desc": "/comunicacao-visual/api/os/{os}/reservar-material|passar-a-vez|metro-da-bobina, US-COMVIS-085 e 086 · UC-CVRES-01..07, UC-CVBOB-01..08)"
     },
     {
       "id": "component:ComunicacaoVisual/OrcamentoAceiteController",
@@ -5310,6 +5345,13 @@
       "module": "Fiscal",
       "name": "Services/Sped/EfdIcmsIpiLeiaute",
       "desc": "ordem dos blocos (Guia Prático v3.2.3) e COD_VER por ano (NT 2025.001)"
+    },
+    {
+      "id": "component:Fiscal/Services/Sped/SaldosDoBlocoK + ArquivoEntregue",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/Sped/SaldosDoBlocoK + ArquivoEntregue",
+      "desc": "Bloco K dos saldos (K200/K280) e a guarda do arquivo entregue em fiscal_sped_entregues (função sped_saldos, desligada por empresa)"
     },
     {
       "id": "component:Fiscal/Services/SpedContribuicoesService",
@@ -8413,6 +8455,13 @@
       "desc": "núcleo, frente F3 do núcleo da gráfica V3): GET /sells/{id}/producao e /sells/{id}/cartoes-do-gerente, leitura com a permissão de ver a venda; lê a Produção pelo contrato ProducaoDaVenda e o motor da Forja pelo contrato Motor/CartoesDoTrabalho"
     },
     {
+      "id": "component:Producao/Services/ArranjosDaBobinaService",
+      "type": "component",
+      "module": "Producao",
+      "name": "Services/ArranjosDaBobinaService",
+      "desc": "US-COMVIS-086 · UC-CVBOB-02)"
+    },
+    {
       "id": "component:Producao/Services/ParadasDaMaquina",
       "type": "component",
       "module": "Producao",
@@ -10770,6 +10819,17 @@
       ],
       "legacy_views": [],
       "ownership_mode": "unowned"
+    },
+    {
+      "id": "table:fiscal_sped_entregues",
+      "type": "table",
+      "name": "fiscal_sped_entregues",
+      "owners": [
+        "Fiscal"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
     },
     {
       "id": "table:forja_motor_avisos_dono",
@@ -13604,6 +13664,13 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "module:AssetManagement",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Cadastro e saldo dos bens emprestados"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "module:Direitos",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -13691,6 +13758,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Arquivo do documento (estatuto, ata, certidão)"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:AssetManagement",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Cadastro e saldo dos bens emprestados"
     },
     {
       "from": "module:Associacoes",
@@ -13790,6 +13864,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/AgregadoDaPlataforma",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/AlimentosDoadosController + AlimentosDoados",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -13940,6 +14020,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/EmpresaDaAssociacao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/EmprestimosController + EmprestimosAoAssociado",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14767,6 +14853,18 @@
     },
     {
       "from": "module:Clinica",
+      "to": "component:Clinica/EstoqueClinicoAcoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/EstoqueClinicoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
       "to": "component:Clinica/GestaoAcoesController",
       "type": "hasComponent",
       "source": "contains"
@@ -15506,6 +15604,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/ManutencaoController + Services/Manutencao, GarantiaPorParte, ContratosDeManutencao, Portfolio, OrcamentoAvulso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/MaterialDaOsController + Services/ReservaDeMaterialDaOs, MetroDaBobina",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17701,6 +17805,12 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/Sped/SaldosDoBlocoK + ArquivoEntregue",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/Services/SpedContribuicoesService",
       "type": "hasComponent",
       "source": "contains"
@@ -17734,6 +17844,12 @@
       "to": "component:Fiscal/TransporteController",
       "type": "hasComponent",
       "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "table:fiscal_sped_entregues",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
     },
     {
       "from": "module:Fiscal",
@@ -23641,6 +23757,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/Sells/ProducaoDaVendaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/Services/ArranjosDaBobinaService",
       "type": "hasComponent",
       "source": "contains"
     },

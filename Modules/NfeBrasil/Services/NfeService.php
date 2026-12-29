@@ -969,6 +969,10 @@ class NfeService
             ->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
             ->where('tsl.transaction_id', $transactionId)
             ->where('p.business_id', $businessId)
+            // O insumo que o adicional baixou (UC-MODIF-08) tem preço zero e não é item da nota; na lista, faria a
+            // devolução recusar a venda, porque as linhas não bateriam com o XML.
+            ->whereNotExists(fn ($q) => $q->from('transaction_sell_lines as adicional')
+                ->whereColumn('adicional.id', 'tsl.parent_sell_line_id')->where('adicional.children_type', 'modifier'))
             ->orderBy('tsl.id')
             ->get([
                 'tsl.id as sell_line_id', 'tsl.product_id', 'tsl.quantity', 'tsl.unit_price_inc_tax',
