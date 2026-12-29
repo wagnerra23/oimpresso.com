@@ -3,9 +3,9 @@ id: requisitos-oficina-auto-briefing
 module: OficinaAuto
 status: piloto
 status_nota: "piloto LIVE em produção (Martinho, mecânica pesada)"
-updated_at: "2026-12-28"
-distilled_at: "2026-12-21"
-distilled_by: "agente (2026-12-21: capacidades e gaps conferidos no código por amostragem, e re-leitura do que entrou desde 12-06 — #12028, #12049, #12169 e a cobrança da OS; antes, 2026-12-06: re-leitura das telas tocadas no lote de usabilidade #12028 — ServiceOrders Create/Edit/Show, Vehicles Create/Edit/Index/Show, AprovacaoPublica, e do drawer de item; antes, auditoria do módulo 2026-11-05, lote 5, docs)"
+updated_at: "2026-12-29"
+distilled_at: "2026-12-29"
+distilled_by: "agente (2026-12-29: re-leitura dos PRs da oficina desde 12-21, listados pela API do GitHub; saiu a frase que dizia que as funções por empresa eram só servidor, e entrou o resumo do período; `jana:distill-module-truth` não rodou; antes, 2026-12-21: capacidades e gaps conferidos no código por amostragem, e re-leitura do que entrou desde 12-06 — #12028, #12049, #12169 e a cobrança da OS; antes, 2026-12-06: re-leitura das telas tocadas no lote de usabilidade #12028 — ServiceOrders Create/Edit/Show, Vehicles Create/Edit/Index/Show, AprovacaoPublica, e do drawer de item; antes, auditoria do módulo 2026-11-05, lote 5, docs)"
 related_adrs:
   - "0171-oficinaauto-ativacao-piloto-martinho-faseada"
   - "0194-correcao-dominio-oficinaauto-martinho-mecanica-pesada"
@@ -34,7 +34,7 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
 - **Funções por empresa, todas desligadas** (`RecursosDaOficina`, comando `oficinaauto:recursos`): controle da OS,
   venda com as peças em linha, orçamento, peças, entrega, garantia, equipe, cobrança dividida, frota, unidades e
   acompanhamento. O que cada uma muda e como ligar: [`RUNBOOK-recursos-por-empresa.md`](RUNBOOK-recursos-por-empresa.md).
-  Só servidor por enquanto: as telas entram depois da prévia aprovada pelo Wagner.
+  A plataforma liga por empresa em `Funcoes.tsx` (só superadmin); a empresa usa em `Gestao.tsx`, aba que só existe com alguma função ligada.
   Com `pecas`, a encomenda que chega fica separada para a OS aprovada, e cancelar ou excluir a OS solta a peça mesmo
   sem `controle` (UC-OSH-45, UC-OSH-46; 2026-12-28). A separação junta saldo de mais de um local e devolve cada parte
   ao seu; OS cancelada e peça já cobrada numa etapa não separam de novo (UC-OSH-47 a UC-OSH-51; 2026-12-28).
@@ -111,6 +111,11 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
   locação" contrário à ADR 0265 — em revisão no lote 5 da auditoria.
 
 ## Última mudança
+22 a 29/12/2026: Pátio, Veículos, Nova OS e Editar OS na forma aprovada (#13278, #13353, #13408); funções por empresa com tela
+para ligar (#13380, #13400); uma venda só por OS quando duas telas concluem juntas (#13431), e a venda sai numerada (#13454);
+oficina nova nasce com as etapas (#13436); OS cancelada não fala de cobrança e devolve as peças (#13465, #13562, #13591);
+casco com o fornecedor e peça pelo carro, desligados (#13610).
+
 2026-12-21: a OS mostra a cobrança que gerou (situação e caminho até o título), "Concluir serviço" pede
 confirmação com valor e cliente, e a OS sem cliente (nem na OS, nem no veículo) não conclui, nem com a
 liberação do gerente: o checklist leva a Editar OS (UC-OSH-27/28/29, UC-OED-19/20; trava decidida pelo [W]). Tier 0: a 1ª requisição depois do login não abre mais OS, veículo nem
