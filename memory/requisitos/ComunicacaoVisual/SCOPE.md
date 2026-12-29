@@ -43,6 +43,7 @@ contains:
   - "OrcamentoVersaoController + Services/VersoesDoOrcamento (repetir, mudar depois do aceite, aceitar parte, perder com motivo — US-COMVIS-030 · UC-CVVER-01..05, UC-CVACEP-09..11)"
   - "RegraDePrecoController + Services/RegrasDePreco, MontagemPorModelo (regras de preço e modelos de produto — /comunicacao-visual/api/regras-de-preco e /modelos, US-COMVIS-032 e 033 · UC-CVREG-01..15)"
   - "OsDiaADiaController + Services/EsperaDoCliente, RetalhosDaGrafica, PecasDoCliente, ConferenciaDoArquivo (dia a dia da OS — US-COMVIS-034..038 · UC-CVDIA-01..08)"
+  - "MaterialDaOsController + Services/ReservaDeMaterialDaOs, MetroDaBobina (material guardado para a OS e metro real da bobina — /comunicacao-visual/api/os/{os}/reservar-material|passar-a-vez|metro-da-bobina, US-COMVIS-085 e 086 · UC-CVRES-01..07, UC-CVBOB-01..08)"
   - "VisitaController + Services/VisitaTecnica, RoteiroDaVisita, VisitaViraOrcamento, FotosDeCampo (visita técnica — /comunicacao-visual/visitas, US-COMVIS-062 e 063 · UC-CVVIS-01..17)"
   - "EquipeDeRuaController + Services/EquipeDeRua, CustoDeCampo, MaterialDeCampo, TreinamentosDaEquipe, CampoDaInstalacao (o dia e o trabalho no local — /comunicacao-visual/dia, US-COMVIS-064 · UC-CVRUA-01..16)"
   - "ExtraPublicoController (Http/Controllers/Public) + Services/ExtrasNoLocal (serviço a mais aceito pelo cliente — /extra-cv/{token}, US-COMVIS-065 · UC-CVRUA-11 e 17)"

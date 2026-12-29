@@ -9,6 +9,7 @@ use App\SellingPriceGroup;
 use App\Unit;
 use App\Utils\ModuleUtil;
 use App\Utils\Util;
+use App\Variation;
 use App\VariationTemplate;
 use App\Warranty;
 use Illuminate\Http\Request;
@@ -283,7 +284,12 @@ class UnitController extends Controller
                 //check if any product associated with the unit
                 $exists = Product::where('unit_id', $unit->id)
                                 ->exists();
-                if (! $exists) {
+                $composicao = $exists ? null : $this->composicaoQueUsa((int) $business_id, (int) $unit->id);
+                if ($composicao !== null) {
+                    $output = ['success' => false,
+                        'msg' => "A unidade é usada na composição de {$composicao}. Troque a unidade lá antes de excluir.",
+                    ];
+                } elseif (! $exists) {
                     $unit->delete();
                     $output = ['success' => true,
                         'msg' => __('unit.deleted_success'),
@@ -306,10 +312,27 @@ class UnitController extends Controller
     }
 
     /**
+     * Adicional ou kit da empresa cuja composição usa a unidade, ou null. Sem a unidade, a conversão vira 1 e a venda
+     * baixaria 30 kg no lugar de 30 g (UC-MODIF-14).
+     */
+    private function composicaoQueUsa(int $business_id, int $unit_id): ?string
+    {
+        $produtos = Product::where('business_id', $business_id)->whereIn('type', ['modifier', 'combo'])->pluck('name', 'id');
+        $variacoes = Variation::whereIn('product_id', $produtos->keys()->all())->whereNotNull('combo_variations')->get(['id', 'product_id', 'combo_variations']);
+        foreach ($variacoes as $variacao) {
+            if (in_array($unit_id, array_map('intval', array_column((array) $variacao->combo_variations, 'unit_id')), true)) {
+                return (string) $produtos->get($variacao->product_id);
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Tela Produto/Cadastros (playbook Produto · thread 02 — abas Unidades e Marcas). Cada aba
      * só recebe linhas se o usuário pode ver aquele cadastro (a mesma regra do index legado:
-     * `view` ou `create`). `em_uso` usa a mesma regra que a exclusão consulta, então a tela
-     * avisa a recusa antes de tentar.
+     * `view` ou `create`). `em_uso` conta os produtos, como a exclusão, então a tela avisa a
+     * recusa antes de tentar. A unidade usada só em composição é recusada ao excluir, com o motivo.
      *
      * @return \Inertia\Response
      */

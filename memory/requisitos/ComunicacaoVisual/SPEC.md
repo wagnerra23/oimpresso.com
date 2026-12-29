@@ -2232,9 +2232,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVBXA-01..03, UC-CVPNL-17.
+> Contrato: UC-CVBXA-01..11, UC-CVPNL-08, UC-CVPNL-17.
 
-**Aceite:** Impresso e perdido saem pelo custo do lote, uma vez só, e o lucro do mês usa esse custo.
+**Aceite:** Impresso e perdido saem pelo custo do lote, uma vez só, e o lucro do mês usa esse custo. O que ninguém apontou sai na entrega pelo consumo do orçamento: chapa inteira ou área com a perda.
 
 ---
 
@@ -2253,7 +2253,37 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 58 de dezembro = 96 US)
+### US-COMVIS-085 · Guardar o material para a OS aprovada — **P1**
+
+> owner: — · priority: p1 · status: done · estimate: 5h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/ReservaDeMaterialDaOs.php` · `Modules/ComunicacaoVisual/Http/Controllers/MaterialDaOsController.php` · `resources/js/Pages/ComunicacaoVisual/_components/MaterialDaOs.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ReservaEMetroDaBobinaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVRES-01..07.
+
+**Aceite:** Com 40 m², a OS de 30 guarda 30 e a de 15 vê que faltam 5; o comprador também. A baixa consome a reserva, e cancelar solta uma vez só.
+
+---
+
+### US-COMVIS-086 · Metro real da bobina, dividido entre as OS — **P1**
+
+> owner: — · priority: p1 · status: done · estimate: 5h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/MetroDaBobina.php` · `Modules/ComunicacaoVisual/Services/BaixaDeMaterial.php` · `app/Contracts/Producao/ArranjosDaBobina.php` · `Modules/Producao/Services/ArranjosDaBobinaService.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ReservaEMetroDaBobinaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVBOB-01..08.
+
+**Aceite:** O operador confirma os metros; o sistema mostra previsto, real e diferença, divide entre as OS do arranjo e leva o custo real para cada uma. O perdido entra com motivo.
+
+---
+
+## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 63 de dezembro = 101 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |
 |---|---|--:|
@@ -2261,9 +2291,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 | **P1** | COMVIS-004, 005, 007, 008, 011 + NEW-002, NEW-004, NEW-007, NEW-008, NEW-010, NEW-013 | ~95h |
 | **P2** | COMVIS-010, 012, 013, 014, 015 + NEW-005 | ~50h |
 | **P3** | COMVIS-016, 018 | ~22h |
-| **Total** | **33 US estimadas** (das 96) | **~277h IA-pair** |
+| **Total** | **33 US estimadas** (das 101) | **~277h IA-pair** |
 
-As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 58 de dezembro (024 a 081) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
+As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 63 de dezembro (024 a 086) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
 
 Recalibrado ADR 0106 fator 10x — tarefas codáveis. Tarefas humano-limitadas (treinamento, canary, monitor) mantém wallclock (ver ROADMAP.md).
 

@@ -14,6 +14,7 @@ use Modules\Marketplaces\Entities\Anuncio;
 use Modules\Marketplaces\Entities\ContaVendedor;
 use Modules\Marketplaces\Entities\Marketplace;
 use Modules\Marketplaces\Jobs\EnviarSaldoMercadoLivreJob;
+use Modules\Marketplaces\Services\MercadoLivre\SaldoNoAnuncio;
 use Modules\Marketplaces\Services\PedidoParaVenda;
 use Modules\Woocommerce\Jobs\EnviarEstoqueWooJob;
 use Modules\Woocommerce\Utils\WoocommerceUtil;
@@ -223,4 +224,55 @@ it('UC-VLOJ-548 · com o saldo no Mercado Livre desligado, o pedido de anúncio 
     expect($ler()['linhas'][0]['variation_id'])->toBe($this->m);
     ($this->ligar)('saldo_no_mercado_livre', false);
     expect($ler())->toBe('anúncio MLB1234567890 está ligado a um produto com mais de uma variação: escolha a variação no anúncio');
+});
+
+it('UC-VLOJ-820 · o anúncio de kit recebe quantos kits o componente mais escasso permite, e a venda do componente o atualiza', function () {
+    // CONTA À MÃO: kit = 2 P + 1 B; no canal, P = 5 e B = 4. min(piso(5 ÷ 2), 4) = 2.
+    $b = EstoqueFixture::singleProduct($this->biz);
+    Lojas::abastecer($b, 0, $this->canal, 4);
+    $kit = EstoqueFixture::singleProduct($this->biz);
+    $compor = fn (array $itens) => DB::table('variations')->where('id', $kit->variationId())->update(['combo_variations' => json_encode($itens)]);
+    $itens = [['variation_id' => $this->p, 'quantity' => 2, 'unit_id' => null], ['variation_id' => $b->variationId(), 'quantity' => 1, 'unit_id' => null]];
+    DB::table('products')->where('id', $kit->productId)->update(['type' => 'combo']);
+    $compor($itens);
+    ($this->ml)(); // conta conectada e chave ligada
+    // SUPERADMIN: fixture do anúncio do kit.
+    $anuncio = Anuncio::withoutGlobalScopes()->create(['business_id' => $this->biz, 'account_id' => $this->conta->id, 'marketplace_id' => $this->conta->marketplace_id,
+        'product_id' => $kit->productId, 'variation_id' => null, 'item_id_external' => 'MLB7777777777', 'status' => 'active']);
+    $vai = fn (): array => array_values(app(SaldoNoAnuncio::class)->quantidades($anuncio, $this->canal));
+    $vender = fn () => app(\App\Utils\ProductUtil::class)->decreaseProductQuantity($this->grade->productId, $this->p, $this->canal, 1);
+    $doKit = fn ($j) => [$j->businessId, $j->productId] === [$this->biz, $kit->productId];
+    $rodar = fn () => app()->call([new EnviarSaldoMercadoLivreJob($this->biz, $kit->productId), 'handle']);
+    expect($vai())->toBe([2])
+        // 2ª prova: a conta de kits do núcleo, a que a venda do balcão usa.
+        ->and((int) app(\App\Utils\ProductUtil::class)->calculateComboQuantity($this->canal, $itens))->toBe(2);
+
+    // Chave desligada: vender o componente não agenda e nada sai.
+    Http::preventStrayRequests();
+    Http::fake(['*/items/MLB7777777777*' => Http::response(['id' => 'MLB7777777777', 'seller_id' => 7001, 'variations' => []])]);
+    ($this->ligar)('saldo_no_mercado_livre', false);
+    $vender(); // P = 4
+    $rodar();
+    Queue::assertNotPushed(EnviarSaldoMercadoLivreJob::class, $doKit);
+    Http::assertNothingSent();
+
+    ($this->ligar)('saldo_no_mercado_livre');
+    $vender(); // P = 3 → piso(3 ÷ 2) = 1
+    Queue::assertPushed(EnviarSaldoMercadoLivreJob::class, $doKit);
+    $rodar();
+    Http::assertSent(fn ($r) => $r->method() === 'PUT' && $r->data() === ['available_quantity' => 1]);
+
+    // Margem de 2 em cada componente: P 3 − 2 = 1 → 0 kits; B 4 − 2 = 2.
+    ($this->ligar)('estoque_de_seguranca');
+    ($this->guardar)('mercado_livre', 2)->assertOk();
+    expect($vai())->toBe([0]);
+    ($this->guardar)('mercado_livre', 0)->assertOk();
+    expect($vai())->toBe([1]);
+
+    // Kit que o pedido recusaria vai com zero: sem composição, ou com componente de outra empresa.
+    $compor([]);
+    expect($vai())->toBe([0]);
+    $alheio = EstoqueFixture::singleProduct((int) $this->seededSupportClientTenant()->id);
+    $compor([['variation_id' => $alheio->variationId(), 'quantity' => 1, 'unit_id' => null]]);
+    expect($vai())->toBe([0]);
 });

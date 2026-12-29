@@ -606,6 +606,7 @@ class PurchaseRequisitionController extends Controller
             if (! empty(request()->input('location_id'))) {
                 $query->where('variation_location_details.location_id', request()->input('location_id'));
             }
+            $query->whereNotIn('variation_location_details.location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais((int) $business_id)); // US-ESTOQUE-020
             if (! empty(request()->input('brand_id'))) {
                 $query->whereIn('p.brand_id', request()->input('brand_id'));
             }

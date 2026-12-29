@@ -9,7 +9,8 @@ use Carbon\Carbon;
 use DomainException;
 
 /**
- * US-ESTOQUE-009/014: o mês que a empresa fechou não muda mais. Sem a regra `periodo_fechado_ate`, não faz nada.
+ * US-ESTOQUE-009/014: o mês que a empresa fechou não muda mais. A data é a da plataforma
+ * (`periodo_fechado_ate`) ou a que a própria empresa fechou na tela (US-ESTOQUE-080), a que for maior; sem nenhuma, não faz nada.
  *
  * A rede é o próprio documento (`doDocumento`, chamado por observer): seja qual for a tela, a importação ou a API, o que
  * mexe no estoque com data no período fechado não grava. As rotas usam o middleware `periodo.fechado`, que diz o motivo.
@@ -23,13 +24,13 @@ final class PeriodoDoEstoque
 
     private ?string $motivo = null;
 
-    public function __construct(private readonly RegrasDeSuprimentos $regras) {}
+    public function __construct(private readonly FechamentoMensal $fechamento) {}
 
     /** Mensagem da recusa se alguma data está no período fechado. */
     public function recusa(int $empresa, mixed ...$datas): ?string
     {
-        $ate = $empresa > 0 ? $this->regras->valor($empresa, 'periodo_fechado_ate') : null;
-        if (! is_int($ate)) {
+        $ate = $empresa > 0 ? $this->fechamento->vigente($empresa) : null;
+        if ($ate === null) {
             return null;
         }
         foreach (array_filter($datas) as $data) {
@@ -59,6 +60,13 @@ final class PeriodoDoEstoque
         $antes = $t->exists && $mexe($t->getOriginal('status')) ? $t->getOriginal('transaction_date') : null;
         $depois = ! $saindo && $mexe($t->getAttribute('status')) ? $t->getAttribute('transaction_date') : null;
         $this->exigirAberto((int) $t->getAttribute('business_id'), $antes, $depois);
+    }
+
+    /** Mensagem da recusa se este documento já mexeu no estoque dentro do período fechado. */
+    public function recusaDeMudar(Transaction $t): ?string
+    {
+        return in_array($t->getAttribute('type'), self::MOVEM, true) && ! in_array($t->getAttribute('status'), self::SO_PAPEL, true)
+            ? $this->recusa((int) $t->getAttribute('business_id'), $t->getAttribute('transaction_date')) : null;
     }
 
     /** O motivo da última recusa deste pedido, para a tela dizer o que o controller engoliu. */

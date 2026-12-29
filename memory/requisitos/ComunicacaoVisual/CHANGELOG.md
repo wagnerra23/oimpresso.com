@@ -6,6 +6,20 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-29 — material guardado e metro real da bobina (desligados por empresa)
+
+### Added
+
+- **Guardar o material** quando a OS é aprovada, com a falta na ficha e na lista de compras. US-COMVIS-085 · UC-CVRES-01..07.
+- **Metro real da bobina**, com previsto, real, diferença, perda com motivo, sobra e divisão entre as OS do arranjo. US-COMVIS-086 · UC-CVBOB-01..08.
+
+## [Unreleased] - 2026-12-28 — a baixa de estoque segue o orçamento
+
+### Fixed
+
+- Com `baixa_estoque` ligada, a entrega tira as chapas inteiras ou a área com a perda, e não só a área das peças; o medido continua valendo, e a sobra que virou retalho não sai duas vezes. OS já entregue não muda. US-COMVIS-083 · UC-CVBXA-04..08.
+- O m² perdido não conta como peça pronta; impressão em andamento segura a entrega, e a que termina depois dela não tira de novo; retalho que cobre parte tira só as chapas do resto, e o que cobre tudo dá custo zero; a compra usa a conta da entrega; a ficha explica o número. UC-CVBXA-06, 09..11 · UC-CVPNL-08.
+
 ## [Unreleased] - 2026-12-25 — consertos da terceira volta na empresa de demonstração
 
 ### Fixed

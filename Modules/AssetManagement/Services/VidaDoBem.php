@@ -26,7 +26,7 @@ final class VidaDoBem
     {
         DB::transaction(function () use ($businessId, $assetId, $quantidade, $motivo, $valor, $detalhe): void {
             $bem = $this->travar($businessId, $assetId);
-            $livre = round((float) $bem->getAttribute('quantity') - $this->alocado($businessId, $assetId), 4);
+            $livre = round((float) $bem->getAttribute('quantity') - $this->alocado($businessId, $assetId) - EmprestimosDoPatrimonio::emConsertoDe($businessId, $assetId), 4);
             if ($quantidade <= 0 || $quantidade > $livre) {
                 throw new InvalidArgumentException($livre > 0 ? "Dá para baixar até {$this->n($livre)}. O que está com alguém precisa ser devolvido antes." : 'Não há o que baixar: tudo está com alguém ou já foi baixado.');
             }
