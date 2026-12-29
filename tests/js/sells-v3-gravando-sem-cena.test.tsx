@@ -199,7 +199,7 @@ describe('Venda V3 gravando · sem dados de cena', () => {
     // 2026-11-19, #11191: a venda avisa a natureza dos itens e leva ao atalho de correção).
     const abas = screen.getByRole('tablist', { name: 'Detalhe do item' });
     expect(within(abas).getByRole('tab', { name: /Tributação/ }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByText('Só para conferir: a tributação vem do cadastro do produto')).toBeTruthy();
+    expect(screen.getByText('Só para conferir: quem define a tributação é o Fiscal')).toBeTruthy();
     // Os valores da cena não aparecem e nada se edita nem se confirma.
     expect(screen.queryByDisplayValue('39199090')).toBeNull();
     expect(screen.queryByDisplayValue('5102')).toBeNull();
