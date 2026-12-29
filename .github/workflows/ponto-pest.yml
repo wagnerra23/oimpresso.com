@@ -353,6 +353,9 @@ jobs:
         # (Art. 66), adicional noturno (Art. 73) e o aviso he_acima_limite (Art. 59), que nao
         # tinham teste. Tenant 98 x 99, transacao revertida por caso. CT 100: 13 passed, 21
         # assertions; cada uma das 4 mutacoes de borda no ApuracaoService reprovou 1 caso.
+        # BancoHorasVencimentoContratoTest (2026-12-22, lote 3.3 da auditoria do Ponto): os 2 casos
+        # de vencimento do banco de horas que o UC-APUR-33 nao cobre: credito dentro do prazo nao
+        # vence, e o prazo e o de cada empresa. Tenant 98 x 99, transacao revertida por caso.
         run: |
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
@@ -373,6 +376,7 @@ jobs:
             Modules/Ponto/Tests/Feature/BancoHorasImportacaoContratoTest.php \
             Modules/Ponto/Tests/Feature/BancoHorasIndexContratoTest.php \
             Modules/Ponto/Tests/Feature/BancoHorasTest.php \
+            Modules/Ponto/Tests/Feature/BancoHorasVencimentoContratoTest.php \
             Modules/Ponto/Tests/Feature/ColaboradorContratoTest.php \
             Modules/Ponto/Tests/Feature/CompetenciaAppendOnlyTest.php \
             Modules/Ponto/Tests/Feature/ConfiguracaoContratoTest.php \
@@ -399,6 +403,7 @@ jobs:
             Modules/Ponto/Tests/Feature/ImportacaoIndexContratoTest.php \
             Modules/Ponto/Tests/Feature/ImportacaoShowContratoTest.php \
             Modules/Ponto/Tests/Feature/ImportacaoTest.php \
+            Modules/Ponto/Tests/Feature/ImutabilidadeBancoHorasMarcacaoTest.php \
             Modules/Ponto/Tests/Feature/IntercorrenciaAIClassifierTest.php \
             Modules/Ponto/Tests/Feature/IntercorrenciaContratoTest.php \
             Modules/Ponto/Tests/Feature/IntercorrenciaEditContratoTest.php \

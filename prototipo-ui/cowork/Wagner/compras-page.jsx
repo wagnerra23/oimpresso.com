@@ -584,7 +584,7 @@ function ComprasPage() {
   const [pedido] = useState(() => window.__comprasPedido || {});
   useEffect(() => { delete window.__comprasPedido; }, []);
   const [sel, setSel] = useState(pedido.abrir || null);
-  const [tab, setTab] = useState("resumo");
+  const [tab, setTab] = useState(pedido.aba || "resumo");
   const [filter, setFilter] = useState(pedido.card || "all");
   const DSK = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
   const kpiIc = (n) => window.I && window.I[n] ? React.createElement(window.I[n], { size: 18 }) : undefined;
@@ -816,53 +816,38 @@ const cmpVazio = (titulo, descricao, acao, extra) => {
   return EmptyState ? <EmptyState title={titulo} description={descricao} action={acao} {...extra} /> : <p>{titulo}</p>;
 };
 
-// Aba Qualidade (US-COM-034 · lacuna P2 de Compras, 2026-10-27). Inspeção de cada linha da compra
-// recebida: aprovado + reprovado = recebido. O reprovado sai do estoque e entra na devolução desta
-// compra (crédito com o fornecedor). Cada linha é inspecionada uma vez. Desligada por padrão na empresa.
-function QualidadeTab({ p }) {
-  const { DrawerSection, Input, Button, StatusBadge } = CMP_DS();
-  const [linhas, setLinhas] = useState(() => (p.products || []).map((it, i) => ({ ...it, ap: it.qty, rep: 0, mot: "" , i })));
-  const [feito, setFeito] = useState(false);
-  const muda = (i, campo, v) => setLinhas(ls => ls.map(l => {
-    if (l.i !== i) return l;
-    if (campo === "mot") return { ...l, mot: v };
-    const n = Math.max(0, Math.min(l.qty, Number(String(v).replace(",", ".")) || 0));
-    return campo === "ap" ? { ...l, ap: n, rep: l.qty - n } : { ...l, rep: n, ap: l.qty - n };
-  }));
-  const res = (l) => l.rep === 0 ? ["Aprovado", "success"] : l.ap === 0 ? ["Reprovado", "danger"] : ["Parcial", "warning"];
-  const devolucao = linhas.reduce((s, l) => s + l.rep * l.net, 0);
-  const semMotivo = linhas.find(l => l.rep > 0 && !l.mot.trim());
-  if (!p.products) return cmpVazio("Itens não detalhados", "Importe o XML da NF-e para inspecionar item a item.");
-  // Input do DS não recebe aria-label: o nome vem de um <label> invisível ligado pelo id.
-  const campo = (l, k, rotulo, extra) => {
-    const id = "cmp-q-" + p.id + "-" + l.i + "-" + k;
-    return <><label className="cmp-sr" htmlFor={id}>{rotulo} de {l.name}</label>
-      <Input id={id} disabled={feito} value={l[k]} onChange={e => muda(l.i, k, e.target.value)} {...extra} /></>;
-  };
+// Aba Conferência (US-COM-034): mostra o resultado; quem confere usa a tela Conferir mercadoria
+// (compras-conferencia-page.jsx). Até 28/12/2026 a aba tinha um formulário próprio, com outra conta.
+const podeConferir = (p) => !!p.products && !p.conferencia && ["recebido", "conferido", "pago"].includes(etapa(p));
+const irConferir = (p) => { window.__comprasConferir = p.id; if (window.__selectRoute) window.__selectRoute("cmp-conferencia"); };
+function ConferenciaTab({ p, perm }) {
+  const { DrawerSection, Button, StatusBadge } = CMP_DS();
+  if (!p.products) return cmpVazio("Itens não detalhados", "Importe o XML da NF-e para conferir produto a produto.");
+  const Ic = (window.I || {}).check;
+  if (!p.conferencia) return podeConferir(p)
+    ? cmpVazio("Mercadoria ainda não conferida", "Conte o que chegou. O que faltou ou veio com defeito sai do estoque e vira devolução ao fornecedor.",
+        perm.update && <Button size="sm" variant="primary" onClick={() => irConferir(p)}>Conferir mercadoria</Button>, { icon: Ic && <Ic size={18} /> })
+    : cmpVazio("Compra ainda não recebida", "Marque como recebida para conferir a mercadoria.", null, { icon: Ic && <Ic size={18} /> });
+  const RES = { aprovado: ["Tudo certo", "success"], parcial: ["Parte voltou", "warning"], reprovado: ["Voltou tudo", "danger"] };
+  const q = (v) => v.toLocaleString("pt-BR", { maximumFractionDigits: 4 });
   return (
-    <DrawerSection title="Inspeção de qualidade">
-      <p className="cmp-drw-ajuda">Informe só o que foi reprovado; o resto conta como aprovado. O reprovado sai do estoque e entra na devolução desta compra, como crédito com o fornecedor. Cada item é inspecionado uma vez.</p>
+    <DrawerSection title="Conferência da mercadoria">
       <table className="items-tbl">
-        <thead><tr>
-          <th scope="col">Produto</th><th scope="col" className="num">Recebido</th><th scope="col" className="num">Reprovado</th><th scope="col" className="num">Aprovado</th><th scope="col">Motivo da reprovação</th><th scope="col">Resultado</th>
-        </tr></thead>
+        <thead><tr><th scope="col">Produto</th><th scope="col" className="num">Na compra</th><th scope="col" className="num">Ficou</th><th scope="col">Situação</th></tr></thead>
         <tbody>
-          {linhas.map(l => { const [rl, tom] = res(l); return (
-            <tr key={l.i}>
-              <td><b>{l.name}</b><small>{fmt(l.net)} / {l.unit}</small></td>
-              <td className="num">{l.qty}</td>
-              <td className="num cmp-q-num">{campo(l, "rep", "Reprovado")}</td>
-              <td className="num">{l.ap}</td>
-              <td>{l.rep > 0 ? campo(l, "mot", "Motivo da reprovação", { placeholder: "obrigatório" }) : <span className="cmp-q-sem">—</span>}</td>
-              <td><StatusBadge tone={tom} label={rl} /></td>
+          {p.products.map((it, i) => { const c = p.conferencia[i]; return (
+            <tr key={i}>
+              <td><b>{it.name}</b>{c.motivo && <small>{c.motivo}</small>}</td>
+              <td className="num">{q(it.qty)}<small style={{ textAlign: "right" }}>{it.unit}</small></td>
+              <td className="num">{q(c.boa)}</td>
+              <td><StatusBadge tone={RES[c.resultado][1]} label={RES[c.resultado][0]} /></td>
             </tr>); })}
         </tbody>
       </table>
-      <div className="cmp-q-rodape">
-        <div><small>Vai para a devolução</small><div className="cmp-q-dev">{fmt(devolucao)}</div>
-          {semMotivo && <small role="alert" className="cmp-q-erro">{semMotivo.name}: informe o motivo da reprovação.</small>}</div>
-        <Button variant="primary" disabled={feito || !!semMotivo} onClick={() => setFeito(true)}>{feito ? "Inspeção registrada" : "Registrar inspeção"}</Button>
-      </div>
+      {p.devolvidoNaConferencia > 0 && <div className="cmp-q-rodape">
+        <div><small>Foi para a devolução {p.devolucaoRef}</small><div className="cmp-q-dev">{fmt(p.devolvidoNaConferencia)}</div></div>
+        <Button size="sm" onClick={() => window.__selectRoute && window.__selectRoute("cmp-devolucoes")}>Ver devoluções</Button>
+      </div>}
     </DrawerSection>
   );
 }
@@ -884,7 +869,7 @@ function DrawerView({ p, tab, setTab, stageIdx, close, perm, avisar, onRegistrar
   const abas = [
     { key: "resumo",     label: "Resumo" },
     { key: "itens",      label: "Itens",      n: p.items },
-    { key: "qualidade",  label: "Qualidade" },
+    { key: "conferencia", label: "Conferência" },
     { key: "documentos", label: "Documentos", n: p.xmlChave ? 1 : 0 },
     { key: "pagamentos", label: "Pagamentos" },
     { key: "historico",  label: "Histórico",  n: p.timeline ? p.timeline.length : 0 },
@@ -895,12 +880,13 @@ function DrawerView({ p, tab, setTab, stageIdx, close, perm, avisar, onRegistrar
   const PROX = {
     rascunho: ["Enviar pedido →"], pedido: ["Marcar em trânsito →"],
     transito: ["Marcar recebida →", () => (R && p.products ? setModo("receber") : null)],
-    recebido: ["Conferir itens →"], conferido: [p.due > 0 ? "Pagar agora →" : "Concluir →"],
+    recebido: ["Conferir NF-e →"], conferido: [p.due > 0 ? "Pagar agora →" : "Concluir →"],
   };
   const prox = !R2 && PROX[p.stage];
   const rodape = !modo && <>
     <Button variant="ghost" onClick={close}>Fechar</Button>
     <span style={{ flex: 1 }} />
+    {perm.update && tab !== "conferencia" && podeConferir(p) && <Button onClick={() => irConferir(p)}>Conferir mercadoria</Button>}
     {prox && <Button variant="primary" onClick={prox[1]}>{prox[0]}</Button>}
     {!R2 && p.stage === "pago" && <Button variant="ghost" disabled>Compra concluída ✓</Button>}
   </>;
@@ -984,7 +970,7 @@ function DrawerView({ p, tab, setTab, stageIdx, close, perm, avisar, onRegistrar
           </DrawerSection>
         )}
 
-        {tab === "qualidade" && <QualidadeTab p={p} />}
+        {tab === "conferencia" && <ConferenciaTab p={p} perm={perm} />}
 
         {tab === "documentos" && (p.xmlChave ? <>
           <DrawerSection title="NF-e de entrada">
@@ -1056,5 +1042,5 @@ window.ComprasPage = ComprasPage;
 window.ComprasPainel = ComprasPainel;
 // Catálogo e compras do módulo ficam disponíveis pras telas irmãs (pedido, requisição,
 // devolução) — um fornecedor só por código, em vez de cada tela inventar o seu.
-window.COMPRAS_MOCK = { SUPPLIERS, PURCHASES, STAGES };
+window.COMPRAS_MOCK = { SUPPLIERS, PURCHASES, STAGES, etapa };
 })();

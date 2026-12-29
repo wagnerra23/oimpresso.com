@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a porta de entrada de quem acessa o ERP; usuário de outro negócio na lista ou excluído por engano é incidente.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Usuários

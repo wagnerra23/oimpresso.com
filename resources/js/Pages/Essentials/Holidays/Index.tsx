@@ -476,7 +476,7 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
             >
               Remover
             </AlertDialogAction>

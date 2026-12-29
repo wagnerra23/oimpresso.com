@@ -108,10 +108,10 @@ Arquivo: [`app/Utils/ProductUtil.php`](../../../app/Utils/ProductUtil.php). **3 
 ## 5. Reserva vs Disponível (sistema FSM — ADR 0129)
 
 `app/Domain/Fsm/SideEffects/`:
-- **`ReservarEstoque`** — cria `stock_reservations` (status `active`), **NÃO mexe** `qty_available`. Resolve kits via `BomResolver` (1 reserva por folha). Tenant-safe (`business_id` explícito).
+- **`ReservarEstoque`** — cria `stock_reservations` (status `active`), **NÃO mexe** `qty_available`. Resolve kits via `BomResolver` (1 reserva por folha). Tenant-safe (`business_id` explícito). Os itens vêm da venda ou, na OS de assistência, das peças dela (UC-JSP-11).
 - **`ConsumirEstoque`** — marca reservas `consumed` e **baixa `qty_available`** ([`ConsumirEstoque.php:54-57`](../../../app/Domain/Fsm/SideEffects/ConsumirEstoque.php)).
-- **`LiberarReserva`** — marca `released`, não mexe saldo.
-- **`ExpireStaleReservationsJob`** — `expires_at < now()` → `expired`, não mexe saldo.
+- **`LiberarReserva`** — marca `released`, não mexe saldo. Na OS de assistência cancelada ou excluída, devolve também o que a execução baixou; a venda da OS devolve só o que ela baixou (`ReservaDaOsNaVenda`, UC-JSP-12).
+- **`ExpireStaleReservationsJob`** — `expires_at < now()` → `expired`, não mexe saldo. Agendado (diário) só para a reserva da OS de assistência; a de venda não tem agendamento.
 
 Estados: `active → consumed | released | expired`.
 
