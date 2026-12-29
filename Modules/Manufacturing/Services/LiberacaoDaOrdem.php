@@ -38,4 +38,19 @@ final class LiberacaoDaOrdem
             }
         }
     }
+
+    /** Por que a ordem não pode ser excluída (US-ESTOQUE-032); nulo quando pode, ou quando a empresa não ligou a regra. */
+    public function recusaDeExcluir(int $empresa, int $ordemId): ?string
+    {
+        if (! $this->regras->ligada($empresa, 'fabricacao_em_terceiro') || ! $this->regras->ligada($empresa, 'perda_no_terceiro')) {
+            return null;
+        }
+        $remessas = fn () => DB::table('mfg_remessas')->where('business_id', $empresa)->where('transaction_id', $ordemId);
+
+        return match (true) {
+            $remessas()->whereRaw('quantidade - voltou - perdida > 0')->exists() => 'Há peça desta ordem no terceiro. Registre a volta antes de excluir.',
+            $remessas()->whereNotNull('perda_cobrada_em')->whereNull('perda_descobrada_em')->exists() => 'A perda desta ordem foi cobrada do terceiro. Cancele a cobrança antes de excluir.',
+            default => null,
+        };
+    }
 }

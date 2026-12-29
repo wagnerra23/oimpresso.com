@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\DB;
  * Os documentos que os controles de suprimentos criam sozinhos: saída, entrada, transferência pendente, pedido e
  * requisição de compra. Os mesmos caminhos das telas (saldo, lote, referência e evento), num lugar só.
  *
- * Item é ['variation_id', 'quantidade', 'custo' (por unidade; sem ele, o do cadastro)]. Quem chama abre a transação e já
- * conferiu a filial. Tier 0: a empresa é explícita e o item de outra empresa é recusado.
+ * Item é ['variation_id', 'quantidade', 'custo' (por unidade; sem ele, o do cadastro)]. Na entrada cabem 'lote' e 'validade';
+ * na saída, 'lote_id' (a linha de compra) tira daquele lote e de nenhum outro. Quem chama abre a transação e já conferiu a filial. Tier 0: a empresa é explícita e o item de outra empresa é recusado.
  */
 final class MovimentoInterno
 {
@@ -27,9 +27,12 @@ final class MovimentoInterno
     public function sair(int $empresa, int $local, array $itens, string $motivo, int $usuario): Transaction
     {
         $itens = $this->itens($empresa, $itens);
+        $pedido = [];
         foreach ($itens as $i) {
+            // O mesmo produto em dois lotes é conferido pela soma, não linha a linha.
+            $pedido[$i['variation_id']] = ($pedido[$i['variation_id']] ?? 0) + $i['quantidade'];
             $saldo = (float) DB::table('variation_location_details')->where('location_id', $local)->where('variation_id', $i['variation_id'])->lockForUpdate()->sum('qty_available');
-            if ($saldo + 0.00005 < $i['quantidade']) {
+            if ($saldo + 0.00005 < $pedido[$i['variation_id']]) {
                 throw new DomainException("Só há {$this->br($saldo)} de {$i['nome']} nesta filial.");
             }
         }
@@ -40,7 +43,7 @@ final class MovimentoInterno
             'total_amount_recovered' => 0, 'additional_notes' => $motivo, 'created_by' => $usuario,
         ]);
         $ajuste->stock_adjustment_lines()->createMany(array_map(fn ($i) => [
-            'product_id' => $i['product_id'], 'variation_id' => $i['variation_id'], 'quantity' => $i['quantidade'], 'unit_price' => $i['custo'],
+            'product_id' => $i['product_id'], 'variation_id' => $i['variation_id'], 'quantity' => $i['quantidade'], 'unit_price' => $i['custo'], 'lot_no_line_id' => $i['lote_id'] ?? null,
         ], $itens));
         foreach ($itens as $i) {
             $this->produtos->decreaseProductQuantity($i['product_id'], $i['variation_id'], $local, $i['quantidade']);
@@ -51,6 +54,24 @@ final class MovimentoInterno
         event(new StockAdjustmentCreatedOrModified($ajuste, 'added'));
 
         return $ajuste;
+    }
+
+    /** Desfaz a saída: o saldo e cada lote voltam ao que eram. Quem já foi desfeito não volta de novo. @return bool falso se a saída não existe mais: quem chama decide se segue ou recusa */
+    public function desfazerSaida(int $empresa, int $ajusteId): bool
+    {
+        $ajuste = Transaction::where('business_id', $empresa)->where('type', 'stock_adjustment')->lockForUpdate()->find($ajusteId);
+        if ($ajuste === null) {
+            return false;
+        }
+        $linhas = $ajuste->stock_adjustment_lines()->get();
+        foreach ($linhas as $l) {
+            $this->produtos->updateProductQuantity($ajuste->location_id, $l->product_id, $l->variation_id, (float) $l->quantity, 0, null, false);
+        }
+        $this->documentos->mapPurchaseQuantityForDeleteStockAdjustment($linhas->pluck('id')->all());
+        $ajuste->delete();
+        event(new StockAdjustmentCreatedOrModified($ajuste, 'deleted'));
+
+        return true;
     }
 
     /** Põe no estoque com o custo dado, sem compra nem conta a pagar. @param list<array<string, mixed>> $itens */
@@ -65,13 +86,51 @@ final class MovimentoInterno
         ]);
         $entrada->purchase_lines()->saveMany(array_map(fn ($i) => new PurchaseLine([
             'product_id' => $i['product_id'], 'variation_id' => $i['variation_id'], 'quantity' => $i['quantidade'], 'pp_without_discount' => $i['custo'],
-            'purchase_price' => $i['custo'], 'purchase_price_inc_tax' => $i['custo'], 'item_tax' => 0, 'lot_number' => $i['lote'] ?? null,
+            'purchase_price' => $i['custo'], 'purchase_price_inc_tax' => $i['custo'], 'item_tax' => 0, 'lot_number' => $i['lote'] ?? null, 'exp_date' => $i['validade'] ?? null,
         ]), $itens));
         foreach ($itens as $i) {
             $this->produtos->updateProductQuantity($local, $i['product_id'], $i['variation_id'], $i['quantidade'], 0, null, false);
         }
 
         return $entrada;
+    }
+
+    /** O que os lotes da saída custaram de verdade; o que saiu sem lote vale o cadastro. O ajuste passa a ter esse valor. */
+    public function custoDaSaida(Transaction $ajuste): float
+    {
+        $lotes = DB::table('transaction_sell_lines_purchase_lines as m')->join('stock_adjustment_lines as a', 'a.id', '=', 'm.stock_adjustment_line_id')->join('purchase_lines as l', 'l.id', '=', 'm.purchase_line_id')
+            ->where('a.transaction_id', $ajuste->id)->groupBy('a.id')->selectRaw('a.id, SUM(m.quantity) as q, SUM(m.quantity * l.purchase_price_inc_tax) as v')->get()->keyBy('id');
+        $custo = 0.0;
+        foreach (DB::table('stock_adjustment_lines')->where('transaction_id', $ajuste->id)->get(['id', 'quantity', 'unit_price']) as $linha) {
+            $lote = $lotes->get($linha->id);
+            $custo += (float) ($lote->v ?? 0) + max(0.0, round($linha->quantity - (float) ($lote->q ?? 0), 4)) * $linha->unit_price;
+        }
+        $custo = round($custo, 2);
+        DB::table('transactions')->where('id', $ajuste->id)->update(['total_before_tax' => $custo, 'final_total' => $custo]);
+
+        return $custo;
+    }
+
+    /** Desfaz uma entrada de `entrar`. Recusa se algo dela já saiu, está preso ou não está mais no saldo. */
+    public function desfazerEntrada(int $empresa, int $entradaId): void
+    {
+        $entrada = Transaction::where('business_id', $empresa)->where('type', 'opening_stock')->lockForUpdate()->find($entradaId)
+            ?? throw new DomainException('A entrada no estoque já tinha sido excluída. Confira o saldo.');
+        $quantos = DB::table('purchase_lines')->where('transaction_id', $entrada->id)->groupBy('product_id', 'variation_id')->orderBy('variation_id')->selectRaw('product_id, variation_id, SUM(quantity) as q')->get();
+        // O saldo antes do lote, como na venda e no ajuste.
+        DB::table('variation_location_details')->where('location_id', $entrada->location_id)->whereIn('variation_id', $quantos->pluck('variation_id'))->orderBy('variation_id')->lockForUpdate()->pluck('id');
+        $saiu = PurchaseLine::where('transaction_id', $entrada->id)->orderBy('id')->lockForUpdate()->get()->first(fn (PurchaseLine $l) => $l->quantity_used > 0.00005);
+        $presa = app(MercadoriaPresa::class);
+        $falta = $saiu->variation_id ?? $quantos->first(fn ($l) => $presa->livre($empresa, (int) $entrada->location_id, (int) $l->variation_id) + 0.00005 < (float) $l->q)?->variation_id;
+        if ($falta !== null) {
+            $nome = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $empresa)->where('v.id', $falta)->value('p.name');
+            throw new DomainException("{$nome} já saiu do estoque, ou está fora. Desfaça essa saída antes.");
+        }
+        foreach ($quantos as $l) {
+            $this->produtos->decreaseProductQuantity($l->product_id, $l->variation_id, $entrada->location_id, (float) $l->q);
+        }
+        PurchaseLine::where('transaction_id', $entrada->id)->delete();
+        $entrada->delete();
     }
 
     /** Transferência pendente: não mexe no saldo até alguém concluir na tela de transferências. @param list<array<string, mixed>> $itens */
@@ -148,7 +207,7 @@ final class MovimentoInterno
             if ($qtd <= 0) {
                 throw new DomainException("Diga a quantidade de {$v->name}.");
             }
-            $chave = $i['variation_id'].'|'.($i['lote'] ?? '').'|'.($i['custo'] ?? '');
+            $chave = $i['variation_id'].'|'.($i['lote'] ?? '').'|'.($i['custo'] ?? '').'|'.($i['lote_id'] ?? '').'|'.($i['validade'] ?? '');
             $saida[$chave] = ['product_id' => (int) $v->product_id, 'nome' => $v->name, 'custo' => round((float) ($i['custo'] ?? $v->custo), 4),
                 'quantidade' => $qtd + ($saida[$chave]['quantidade'] ?? 0)] + $i;
         }

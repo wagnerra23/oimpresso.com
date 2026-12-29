@@ -370,3 +370,70 @@ test('pedido criado sem id não grava venda nem log e não confunde com venda co
     'id nulo' => ['{"id":null,"number":"9"}'],
     'sem o campo id' => ['{"number":"9"}'],
 ]);
+
+/**
+ * Retrato de toda venda da empresa: status, total, situação do pagamento e quantidade somada das
+ * linhas. É o que um pedido sem id não pode mudar em venda nenhuma.
+ */
+function wooWhRetratoDaEmpresa(int $biz): array
+{
+    $linhas = DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')
+        ->where('t.business_id', $biz)->groupBy('l.transaction_id')
+        ->selectRaw('l.transaction_id, SUM(l.quantity) as qtd, COUNT(*) as n')->get()->keyBy('transaction_id');
+
+    return DB::table('transactions')->where('business_id', $biz)->orderBy('id')
+        ->get(['id', 'status', 'final_total', 'payment_status'])
+        ->mapWithKeys(fn ($t) => [$t->id => [$t->status, (string) $t->final_total, $t->payment_status,
+            (string) ($linhas[$t->id]->qtd ?? '0'), (int) ($linhas[$t->id]->n ?? 0)]])
+        ->all();
+}
+
+test('pedido alterado ou restaurado sem id, com corpo completo, não reescreve venda comum nem mexe no estoque', function (string $evento, string $forma, string $situacao) {
+    // Venda comum (balcão), final, sem pedido da loja: woocommerce_order_id nulo. Baixou 2 de 10.
+    $p = wooWhProduto($this->b98, $this->loc98, 8, random_int(400000, 499999));
+    $user = (int) DB::table('users')->where('business_id', $this->b98)->value('id');
+    $venda = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $this->b98, 'location_id' => $this->loc98, 'type' => 'sell', 'status' => 'final',
+        'payment_status' => 'paid', 'transaction_date' => now(), 'created_by' => $user, 'final_total' => 0,
+        'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('transaction_sell_lines')->insert([
+        'transaction_id' => $venda, 'product_id' => $p['produto'], 'variation_id' => $p['variacao'], 'quantity' => 2,
+        'unit_price' => 0, 'unit_price_inc_tax' => 0, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    // O código antigo consultava where('woocommerce_order_id', null): achava uma venda comum.
+    // Sem um alvo assim o caso não provaria nada.
+    expect(DB::table('transactions')->where('business_id', $this->b98)->whereNull('woocommerce_order_id')->exists())->toBeTrue();
+
+    // Corpo completo, com linha válida de produto ligado à loja: só o id falta.
+    // Pendente é o caso que gravava: sem pagamento, o código antigo ia até o fim e transformava a
+    // primeira transação sem pedido da loja (medido no CT 100: o estoque inicial) em venda rascunho.
+    $pedido = wooWhPedido(1, [wooWhLinha($p, 3, '30.00')], $situacao === 'pago' ? 'completed' : 'pending', '30.00');
+    if ($situacao === 'pendente') {
+        $pedido['date_paid'] = null;
+    }
+    if ($forma === 'sem o campo id') {
+        unset($pedido['id']);
+    } else {
+        $pedido['id'] = $forma === 'id nulo' ? null : 0;
+    }
+    $corpo = json_encode($pedido);
+
+    $antes = wooWhRetratoDaEmpresa($this->b98);
+    $logs = DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->count();
+    Log::spy();
+
+    $r = wooWhPostCru($this, $evento, $this->b98, $corpo, $this->segredo98);
+
+    $r->assertOk();
+    // A loja recebe o mesmo de antes: 200 sem corpo.
+    expect($r->getContent())->toBe('');
+    // Caminho 1: nenhuma venda da empresa mudou (status, total, pagamento, linhas).
+    expect(wooWhRetratoDaEmpresa($this->b98))->toBe($antes);
+    // Caminho 2: o estoque do produto, por outra consulta. Conta à mão: segue 8.
+    expect(wooWhEstoque($p, $this->loc98))->toBe(8.0);
+    expect(EnviarEstoqueWooJob::quantidadeParaWoo($this->b98, $p['produto']))->toBe('8.00');
+    expect(DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->count())->toBe($logs);
+    Log::shouldNotHaveReceived('emergency');
+})->with(['order-updated', 'order-restored'])->with(['id nulo', 'id zero', 'sem o campo id'])->with(['pago', 'pendente']);

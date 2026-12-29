@@ -36,6 +36,7 @@ import { perguntaDeSeguir, ROTULO_ETAPA, rotuloAcao } from './_lib/etapa';
 import { ArquivosDaOs } from './_components/ArquivosDaOs';
 import { comPrefixo } from './_components/rotulos';
 import { SePrecisar, type Bloco } from './_components/SePrecisar';
+import { MaterialGuardado, MetroDaBobina } from './_components/MaterialDaOs';
 import { EsperaDoCliente, Garantia, MaterialDoEstoque, ParaProduzir, PecasDoCliente, Retalhos, VendaNaoNasceu } from './_components/DiaADiaDaOs';
 import { ConferirArte } from './_components/LeiturasComIa';
 import { GarantiaPorParte, ObraDaOs, PedirPortfolio, QuemMudou, SaldoDaOs, SugerirAgenda } from './_components/NaOrdem';
@@ -423,7 +424,9 @@ export default function Ordem({
               </p>
             ) : (
               <ul className="divide-y divide-border">
-                {itens.map((p, i) => (
+                {itens.map((p, i) => {
+                  const previsto = mudancas?.consumo?.pecas?.find((x) => x.id === p.id);
+                  return (
                   <li key={p.id} className="py-3 text-sm">
                     <Stack gap={1}>
                       <Inline wrap gap={2}>
@@ -436,6 +439,7 @@ export default function Ordem({
                         {metros(p.largura_m)} × {metros(p.altura_m)} m · {p.quantidade} {p.quantidade === 1 ? 'unidade' : 'unidades'} ·{' '}
                         {metros(p.area_m2)} m²
                       </span>
+                      {previsto && <span className="text-xs tabular-nums text-muted-foreground">Material previsto do estoque: {metros(previsto.m2)} m² ({previsto.motivo})</span>}
                       {p.acabamentos.length > 0 && (
                         <Inline wrap gap={1}>
                           {p.acabamentos.map((a, k) => (
@@ -448,7 +452,8 @@ export default function Ordem({
                       {p.observacoes && <span className="text-xs text-muted-foreground">{p.observacoes}</span>}
                     </Stack>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </CardContent>
@@ -472,6 +477,8 @@ export default function Ordem({
           agir={agir}
         />
 
+        {mudancas && <MetroDaBobina {...bloco} m={mudancas} podeConfirmar={(podeAvancar || podeApontar) && !encerrada} podeDesfazer={mexe} />}
+        {mudancas && <MaterialGuardado {...bloco} m={mudancas} podeMudar={mexe} />}
         {mudancas && <MaterialDoEstoque m={mudancas} />}
         {usado('pecas-do-cliente')}
         {usado('retalhos')}

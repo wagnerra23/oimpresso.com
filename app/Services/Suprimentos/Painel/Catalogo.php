@@ -27,6 +27,7 @@ final class Catalogo
         'deposito' => ['Depósito', 'estoque', [
             'guardar' => A\OndeEstaCadaProduto::class,
             'enderecos' => A\Enderecos::class,
+            'nao-vendem' => A\LocaisQueNaoVendem::class,
             'separacao' => A\SeparacaoEmLote::class,
             'ciclica' => A\ContagemCiclica::class,
             'pedidos-das-filiais' => A\PedidosDaFilial::class,
@@ -49,15 +50,40 @@ final class Catalogo
             'medio' => A\CustoMedioDaEmpresa::class,
             'por-filial' => A\CustoPorFilial::class,
             'padrao' => A\CustoPadrao::class,
+            'consumo' => A\ConsumoRealETeorico::class,
             'contabilidade' => A\EstoqueNaContabilidade::class,
+            'fechamento' => A\FecharOMes::class,
         ]],
         'fabricacao' => ['Controle da fabricação', 'estoque', [
             'inspecoes' => A\InspecoesDaOrdem::class,
             'fichas' => A\FichasDeInspecao::class,
+            'reservas' => A\ReservasDaOrdem::class,
+            'trocar-insumo' => A\TrocaDeInsumo::class,
+            'equivalentes' => A\InsumosEquivalentes::class,
+            'acerto' => A\AcertoDaOrdem::class,
+            'papeis' => A\PapeisEmKg::class,
             'terceiros' => A\FabricacaoEmTerceiro::class,
             'sobras' => A\SobrasDaOrdem::class,
             'desmontar' => A\Desmontagens::class,
             'maquinas' => A\AproveitamentoDaMaquina::class,
+        ]],
+        'balcao' => ['Balcão de peças', 'estoque', [
+            'similares' => A\PecasQueSeSubstituem::class,
+            'por-carro' => A\PecasPorCarro::class,
+            'cascos' => A\CascosDosClientes::class,
+            'valor-do-casco' => A\CascoDeCadaPeca::class,
+            'perdidas' => A\PedidosQueFaltaram::class,
+        ]],
+        'assistencia' => ['Peças da assistência', 'estoque', [
+            'series-na-os' => A\SeriesNaOrdem::class,
+            'desmontar-aparelho' => A\AparelhosDesmontados::class,
+            'com-tecnico' => A\PecasComTecnico::class,
+        ]],
+        'vendas' => ['Regras de venda', 'estoque', [
+            'a-entregar' => A\PedidosAEntregar::class,
+            'espera' => A\EsperaDoTamanho::class,
+            'prazo-do-cliente' => A\PrazoDosClientes::class,
+            'caixa-fechada' => A\CaixasFechadas::class,
         ]],
     ];
 
@@ -70,7 +96,7 @@ final class Catalogo
         $lista = [];
         foreach (self::GRUPOS[$grupo][2] ?? [] as $endereco => $classe) {
             $assunto = app($classe);
-            if ($assunto->ligado($empresa, $ligadas) && $usuario?->can($assunto->permissaoDeVer())) {
+            if ($assunto->ligado($empresa, $ligadas) && $usuario !== null && $assunto->podeVer($usuario)) {
                 $lista[$endereco] = $assunto;
             }
         }

@@ -2,7 +2,7 @@
 
 export type Recurso =
   | 'controle' | 'venda' | 'orcamento' | 'pecas' | 'entrega' | 'garantia'
-  | 'equipe' | 'cobranca' | 'frota' | 'unidades' | 'acompanhamento' | 'automacao' | 'ia';
+  | 'equipe' | 'cobranca' | 'frota' | 'unidades' | 'acompanhamento' | 'automacao' | 'ia' | 'casco_fornecedor';
 
 type Dinheiro = number | string | null;
 
@@ -66,7 +66,7 @@ export interface Tempo { item: number; previsto: number; feito: number; estourou
 
 export interface Lucro {
   receita: number; pecas: number; terceiros: number; mao_de_obra: number; cartao: number; comissao: number;
-  recuperado: number; lucro: number; margem_pct: number | null; sem_custo: string[]; falta_na_mao_de_obra?: 'equipe' | 'custo' | 'tempo' | null;
+  recuperado: number; lucro: number; margem_pct: number | null; sem_custo: string[]; /** Parte de `pecas`: o casco que o fornecedor não aceitou. */ casco_recusado?: number; falta_na_mao_de_obra?: 'equipe' | 'custo' | 'tempo' | null;
 }
 
 export interface Plano {

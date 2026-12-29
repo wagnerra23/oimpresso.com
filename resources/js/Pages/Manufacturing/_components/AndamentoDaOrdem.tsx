@@ -30,6 +30,8 @@ import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, SecaoGaveta } from './Gaveta';
 export interface AcoesDaOrdem {
   andamento: boolean;
   reabrir: boolean;
+  /** Imprimir a etiqueta do preparo (US-ESTOQUE-050). */
+  etiqueta?: boolean;
 }
 
 export interface PrevistoDaOrdem {

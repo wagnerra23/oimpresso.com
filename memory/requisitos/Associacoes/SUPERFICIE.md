@@ -16,6 +16,7 @@ module: Associacoes
 
 ## Controllers
 
+- [AlimentosDoadosController.php](../../../Modules/Associacoes/Http/Controllers/AlimentosDoadosController.php)
 - [AssembleiasController.php](../../../Modules/Associacoes/Http/Controllers/AssembleiasController.php)
 - [AssociacoesController.php](../../../Modules/Associacoes/Http/Controllers/AssociacoesController.php)
 - [AssociadasController.php](../../../Modules/Associacoes/Http/Controllers/AssociadasController.php)
@@ -31,6 +32,7 @@ module: Associacoes
 - [DocumentosAssociacaoController.php](../../../Modules/Associacoes/Http/Controllers/DocumentosAssociacaoController.php)
 - [DossieController.php](../../../Modules/Associacoes/Http/Controllers/DossieController.php)
 - [EmpresasDaRedeController.php](../../../Modules/Associacoes/Http/Controllers/EmpresasDaRedeController.php)
+- [EmprestimosController.php](../../../Modules/Associacoes/Http/Controllers/EmprestimosController.php)
 - [EntidadeDossieController.php](../../../Modules/Associacoes/Http/Controllers/EntidadeDossieController.php)
 - [GestaoAssociativaAcoesController.php](../../../Modules/Associacoes/Http/Controllers/GestaoAssociativaAcoesController.php)
 - [GestaoAssociativaController.php](../../../Modules/Associacoes/Http/Controllers/GestaoAssociativaController.php)
@@ -64,6 +66,7 @@ module: Associacoes
 - [AcordosDeAtraso.php](../../../Modules/Associacoes/Services/AcordosDeAtraso.php)
 - [AgregadoDaPlataforma.php](../../../Modules/Associacoes/Services/AgregadoDaPlataforma.php)
 - [AlcanceMrosc.php](../../../Modules/Associacoes/Services/AlcanceMrosc.php)
+- [AlimentosDoados.php](../../../Modules/Associacoes/Services/AlimentosDoados.php)
 - [AparelhosDaAssociada.php](../../../Modules/Associacoes/Services/AparelhosDaAssociada.php)
 - [AssembleiasDaAssociacao.php](../../../Modules/Associacoes/Services/AssembleiasDaAssociacao.php)
 - [AssociacoesAcesso.php](../../../Modules/Associacoes/Services/AssociacoesAcesso.php)
@@ -71,6 +74,7 @@ module: Associacoes
 - [AtivarEntidade.php](../../../Modules/Associacoes/Services/AtivarEntidade.php)
 - [AtividadesDaAssociacao.php](../../../Modules/Associacoes/Services/AtividadesDaAssociacao.php)
 - [AulasEmGrupo.php](../../../Modules/Associacoes/Services/AulasEmGrupo.php)
+- [AvisosDaGestao.php](../../../Modules/Associacoes/Services/AvisosDaGestao.php)
 - [AvisosDoAssociado.php](../../../Modules/Associacoes/Services/AvisosDoAssociado.php)
 - [BibliotecaDeLeis.php](../../../Modules/Associacoes/Services/BibliotecaDeLeis.php)
 - [CadastroPeloLink.php](../../../Modules/Associacoes/Services/CadastroPeloLink.php)
@@ -90,6 +94,7 @@ module: Associacoes
 - [DocumentosDaAssociacao.php](../../../Modules/Associacoes/Services/DocumentosDaAssociacao.php)
 - [DossieDaEntidade.php](../../../Modules/Associacoes/Services/DossieDaEntidade.php)
 - [EmpresaDaAssociacao.php](../../../Modules/Associacoes/Services/EmpresaDaAssociacao.php)
+- [EmprestimosAoAssociado.php](../../../Modules/Associacoes/Services/EmprestimosAoAssociado.php)
 - [EntidadesDaPlataforma.php](../../../Modules/Associacoes/Services/EntidadesDaPlataforma.php)
 - [EtapaDoLaudoDaAssociada.php](../../../Modules/Associacoes/Services/EtapaDoLaudoDaAssociada.php)
 - [EventosDaAssociacao.php](../../../Modules/Associacoes/Services/EventosDaAssociacao.php)
@@ -216,6 +221,7 @@ module: Associacoes
 - [2026_12_08_100001_add_vouchers_dos_parceiros_to_assoc.php](../../../Modules/Associacoes/Database/Migrations/2026_12_08_100001_add_vouchers_dos_parceiros_to_assoc.php)
 - [2026_12_08_150001_add_uso_to_assoc_vouchers.php](../../../Modules/Associacoes/Database/Migrations/2026_12_08_150001_add_uso_to_assoc_vouchers.php)
 - [2026_12_24_300100_create_assoc_vida_associativa_tables.php](../../../Modules/Associacoes/Database/Migrations/2026_12_24_300100_create_assoc_vida_associativa_tables.php)
+- [2026_12_29_040001_create_assoc_alimentos_tables.php](../../../Modules/Associacoes/Database/Migrations/2026_12_29_040001_create_assoc_alimentos_tables.php)
 
 ## Config
 

@@ -34,7 +34,7 @@ class PainelController extends Controller
     {
         [$c, $lista, $chave, $a] = $this->abrir($request, $grupo, $assunto);
         $verCusto = (bool) $c->usuario->can('view_purchase_price');
-        $colunas = array_filter($a->colunas(), fn ($col) => $verCusto || $col[1] !== 'custo');
+        $colunas = array_filter($a->colunasDaEmpresa($c), fn ($col) => $verCusto || $col[1] !== 'custo');
         $busca = Str::lower(Str::ascii($c->busca));
         $linhas = collect($a->linhas($c))
             ->when($busca !== '', fn ($x) => $x->filter(fn ($l) => str_contains(
@@ -43,13 +43,14 @@ class PainelController extends Controller
         if ($request->boolean('planilha')) {
             return $this->planilha($a->titulo(), $colunas, $linhas->all());
         }
-        $mudar = (bool) $c->usuario->can($a->permissaoDeMudar());
+        $mudar = $a->podeMudar($c->usuario);
 
         return Inertia::render('Suprimentos/Painel', [
             'grupo' => ['chave' => $grupo, 'titulo' => Catalogo::GRUPOS[$grupo][0]],
             'assuntos' => collect($lista)->map(fn (Assunto $x, $k) => ['chave' => $k, 'titulo' => $x->titulo()])->values(),
             'assunto' => ['chave' => $chave, 'titulo' => $a->titulo(), 'explica' => $a->explica(), 'botao' => $a->botao()],
             'busca' => $c->busca,
+            'filtros' => collect($a->filtros())->map(fn ($f, $k) => ['chave' => $k, 'rotulo' => $f['rotulo'], 'valor' => $c->filtros[$k]])->values(),
             'colunas' => collect($colunas)->map(fn ($col, $k) => ['chave' => $k, 'rotulo' => $col[0], 'tipo' => $col[1]])->values(),
             'linhas' => $linhas->take(self::NA_TELA)->map(fn ($l) => ['id' => (string) $l['id'], 'celulas' => array_intersect_key($l, $colunas),
                 'acoes' => $mudar ? array_values($l['acoes'] ?? []) : [], 'valores' => (object) ($l['valores'] ?? [])])->all(),
@@ -83,11 +84,24 @@ class PainelController extends Controller
         $lista = $this->catalogo->doGrupo($empresa, $grupo, $usuario);
         $chave = $assunto ?? array_key_first($lista);
         abort_if($chave === null || ! isset($lista[$chave]), 404);
-        abort_if($mudar && ! $usuario->can($lista[$chave]->permissaoDeMudar()), 403);
+        abort_if($mudar && ! $lista[$chave]->podeMudar($usuario), 403);
 
         $busca = $request->query('busca');
 
-        return [new Contexto($empresa, $usuario, FiliaisDoUsuario::lista($empresa), is_string($busca) ? mb_substr(trim($busca), 0, 100) : ''), $lista, $chave, $lista[$chave]];
+        return [new Contexto($empresa, $usuario, FiliaisDoUsuario::lista($empresa), is_string($busca) ? mb_substr(trim($busca), 0, 100) : '', $this->filtros($request, $lista[$chave])), $lista, $chave, $lista[$chave]];
+    }
+
+    /** A data escolhida na tela; a que não existe volta para a inicial. @return array<string, string> */
+    private function filtros(Request $request, Assunto $a): array
+    {
+        $saida = [];
+        foreach ($a->filtros() as $chave => $f) {
+            $v = $request->query($chave);
+            $data = is_string($v) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $v) : false;
+            $saida[$chave] = $data !== false && $data->format('Y-m-d') === $v ? $v : $f['inicial'];
+        }
+
+        return $saida;
     }
 
     /**
