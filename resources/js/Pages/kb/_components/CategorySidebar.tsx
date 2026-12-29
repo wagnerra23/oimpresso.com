@@ -6,6 +6,7 @@ import type {
   KbSubcategory,
 } from '../_lib/types';
 import { numBR, semMarcas } from '../_lib/helpers';
+import { Inline } from '@/Components/layout';
 import { cn } from '@/Lib/utils';
 
 /**
@@ -286,7 +287,7 @@ export default function CategorySidebar({
         <h2 className="text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
           Etiquetas populares
         </h2>
-        <div className="flex flex-wrap gap-1">
+        <Inline gap={1} wrap>
           {etiquetas.map(({ tag, count }) => {
             const isActive = activeTag === tag;
             return (
@@ -319,7 +320,7 @@ export default function CategorySidebar({
               {todasEtiquetas ? 'Ver menos' : 'Ver mais'}
             </button>
           )}
-        </div>
+        </Inline>
       </section>
 
       {/* Atalhos: uma linha, abre ao clicar. Só lista tecla que faz algo hoje. */}
