@@ -276,7 +276,7 @@ it('UC-SUPRI-71 · com a regra de endereços desligada, a perda e a exclusão n�
 });
 
 it('UC-SUPRI-71 · a falta aprovada na contagem também sai primeiro do endereço bloqueado, uma vez só', function (bool $ligada, float $bloqueado, float $falta) {
-    S::entrar($this, [...CD_PERMISSOES, 'purchase.delete']);
+    app(App\Services\Loja\RegrasDaLoja::class)->definir(S::BIZ, 'contagem_de_estoque', true);
     if ($ligada) {
         Painel::ligar('enderecos_do_estoque');
     }
@@ -292,8 +292,10 @@ it('UC-SUPRI-71 · a falta aprovada na contagem também sai primeiro do endereç
     $contagem->registrar(S::BIZ, $id, $p->variationId(), '6', (int) $this->quem->id);
     $contagem->fechar(S::BIZ, $id, (int) $this->quem->id);
 
-    $ajuste = $contagem->aprovar(S::BIZ, $id, (int) $this->quem->id)['ajuste_transaction_id'];
-    expect(fn () => $contagem->aprovar(S::BIZ, $id, (int) $this->quem->id))->toThrow(App\Services\Estoque\ContagemInventarioException::class);
+    // Pela rota da tela, e por outra pessoa: quem contou não aprova.
+    S::entrar($this, [...CD_PERMISSOES, 'purchase.delete', 'estoque.aprovar_contagem']);
+    $ajuste = $this->postJson("/estoque/contagens/{$id}/aprovar")->assertOk()->json('ajuste.ajuste_transaction_id');
+    $this->postJson("/estoque/contagens/{$id}/aprovar")->assertStatus(422);
     $plano = app(App\Services\Suprimentos\PlanoDeEstoque::class)->calcular(S::BIZ, [$this->local])["{$this->local}-{$p->variationId()}"]->falta;
     expect(S::saldo($p, $this->local))->toBe(6.0)->and($noBloqueado())->toBe($bloqueado)
         ->and($plano)->toBe($falta)->toBe(8 - (6.0 - ($ligada ? $bloqueado : 0.0))); // à mão e refeito do saldo e do endereço

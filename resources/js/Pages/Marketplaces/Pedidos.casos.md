@@ -4,7 +4,7 @@ irmaos: Pedidos.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
 # Casos de Uso & Aceite — Marketplaces/Pedidos
@@ -127,3 +127,4 @@ last_run: "2026-12-28"
 - 2026-12-22 · UC-PEDIDO-05 ganha o botão na tela e o selo "Reconectar" com link; o retorno do OAuth passa a ser a própria tela (lote L4 da auditoria Marketplaces). Fonte: SPEC US-MKT-026 + protótipo `marketplaces-pedidos-page.jsx`.
 - 2026-12-28 · UC-PEDIDO-06 (kit baixa os componentes), 07 (cancelamento no ML desfaz a venda não enviada) e 08 (motivo da pendência na lista). Fonte: SPEC US-MKT-007 + correção de estoque.
 - 2026-12-28 · UC-PEDIDO-07: `ready_to_ship` sem detalhe deixa de contar como "não saiu". UC-PEDIDO-09: anúncio ligado a um tamanho baixa o tamanho vendido. Fonte: revisão de estoque do PR #13567.
+- 2026-12-29 · UC-PEDIDO-07: o valor recebido deixa de ir para o log. `last_run` → 2026-12-29: os testes dos UC-PEDIDO-00 a 09 passaram na lane verticais-pest do PR #13617, com a tela atual.
