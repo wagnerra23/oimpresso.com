@@ -184,7 +184,7 @@ final class FabricacaoEmTerceiro extends Assunto
             if ($cobrada) {
                 $this->recusar('A perda já foi cobrada. Cancele a cobrança antes.');
             }
-            if ($d['quantidade'] > round($r->perdida_abatida, 4)) {
+            if ($d['quantidade'] > round((float) $r->perdida_abatida, 4)) {
                 $this->recusar('Desta remessa se perderam '.Listas::br($r->perdida_abatida).'.');
             }
             app(OrdemDeFabricacao::class)->perder($c->empresa, $this->ordem($c, (int) $r->transaction_id), -(float) $d['quantidade']);
