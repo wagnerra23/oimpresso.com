@@ -136,6 +136,17 @@ describe('UC-SIDX-18 · às 22h de Brasília, "hoje" ainda é hoje', () => {
     expect(document.querySelector('.vd-emit-xml')?.textContent).toContain('<CompetenciaServico>2026-12<');
   });
 
+  it('UC-VSHOW-44 sem a alíquota da empresa, a janela da NFS-e não inventa 5% nem o código 1.01', () => {
+    const servico = { id: 1, servico: 'Instalação', qtd: 1, unit: 100, subtotal: 100 };
+    render(<VdNfseEmitModal open venda={{ ...venda, itemsList: [servico], total: 100 }} onClose={() => {}} />);
+    expect(screen.getAllByText('Da configuração')).toHaveLength(2);
+    expect(document.body.textContent).not.toContain('5.00%');
+    fireEvent.click(document.querySelector('.vd-emit-btn') as HTMLElement);
+    const xml = document.querySelector('.vd-emit-xml')?.textContent ?? '';
+    expect(xml).toContain('<ValorServicos>100.00<');
+    expect(xml).not.toMatch(/Aliquota|ValorIss|1\.01/);
+  });
+
   it('UC-SIDX-18 o "Faturado hoje" soma as vendas de hoje', async () => {
     const linha = (id: number, dia: string) => ({
       id, transaction_date: `${dia} 21:30:00`, display_date: null, invoice_no: `V-${id}`, final_total: 100, total_paid: 100,
