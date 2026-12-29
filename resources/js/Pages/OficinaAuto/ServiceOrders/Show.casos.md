@@ -236,7 +236,7 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 
 ## UC-OSPECA-04 · O catálogo nasce desligado
 - **Persona:** dono da oficina antes de ligar o recurso.
-- **Aceite:** Sem a variável ligada, o serviço diz desligado e as rotas devolvem 404.
+- **Aceite:** Sem a variável do servidor e sem a regra `peca_pelo_carro` da empresa, o serviço diz desligado e as rotas devolvem 404.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/PecasCompativeisContratoTest.php` — `UC-OSPECA-04 · o catálogo nasce desligado`.
 - **Regressão que defende:** feature nova ligada sem decisão [W] no piloto ao vivo.
 - **Status: ⬜** — não verificado: CT 100 fora do ar, aguarda a lane `sells-pest` do CI.
@@ -366,6 +366,9 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Cadência:** rodar ao fim de toda mexida na tela. UC que vira ❌ = regressão → lição + conserto antes de seguir.
 
 ## Trilha do tempo
+- 2026-12-28 · [CC] UC-OSH-52 a UC-OSH-54: casco com o fornecedor, por empresa (US-OFICINA-052). Pest escrito, ainda sem run.
+- 2026-12-28 · [CC] UC-OSH-47 a UC-OSH-51: OS cancelada não prende a peça de novo, a separação usa os dois locais, a compra recebida em outra unidade separa, a tela diz quanto foi separado, e peça cobrada por etapa não sai duas vezes. Vitest verde; Pest escrito, ainda sem run.
+- 2026-12-28 · [CC] UC-OSH-45 e UC-OSH-46: cancelar ou excluir solta a peça sem depender de `controle`, e a peça que chega já fica separada. Pest escrito, ainda sem run.
 - 2026-12-22 · [W+CC] Forma nova aprovada pelo [W] no protótipo: gaveta e tela cheia com o mesmo corpo. UC-OSH-24, 25 e 26 reescritos para ela; UC-OSH-30, 31 e 32 novos. Pest escrito, ainda sem run.
 - 2026-12-21 · [W+CC] UC-OSH-28: OS sem cliente não conclui (antes só avisava). Decisão do [W].
 - 2026-12-21 · [CC] UC-OSH-27..29 — a OS mostra a cobrança, a etapa que cobra confirma com valor e cliente, e o isolamento vale na 1ª requisição depois do login. Pest escrito, ainda sem run.
@@ -406,6 +409,63 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 ## UC-OSH-44 · Duas pessoas na mesma OS não desfazem o trabalho uma da outra
 - **Aceite:** Dado duas telas gravando a mesma OS no mesmo instante · Quando uma conclui e a outra cancela, lança item, dá desconto ou separa a peça · Então a segunda espera a primeira e confere como a OS ficou: ou soma certo, ou recebe um aviso para atualizar a página · E a OS cancelada nunca fica com venda em aberto, item não entra calado em OS já cobrada, e a peça sai do estoque uma vez só
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/ConcluirAoMesmoTempoTest.php`
+- **Status: 🧪**
+
+## UC-OSH-45 · Cancelar ou excluir a OS solta a peça separada `[V0]`
+- **Aceite:** Dado a função `pecas` ligada, com ou sem `controle`, e a peça separada · Quando a OS é cancelada (pela etapa ou pela edição) ou excluída · Então a peça volta ao saldo do local de onde saiu, uma vez só · E sem `controle` a cobrança, a situação e o carro ficam como antes · E excluir OS já concluída não devolve a peça usada · E com `pecas` desligada nada muda.
+- **Regressão que defende:** só a função `controle` soltava a peça; sem ela, a peça ficava presa numa OS que não existia mais.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/PecaPresaEChegadaTest.php`
+- **Status: 🧪**
+
+## UC-OSH-46 · A peça que chega fica separada para a OS `[V0]` `[T0]`
+- **Aceite:** Dado uma OS aberta e aprovada · Quando marca "Peça chegou", liga uma compra já recebida, ou a compra ligada dá entrada depois · Então a peça é separada para a OS, só até o que há de saldo livre, e repetir não separa em dobro · E antes do sim do cliente, ou com a OS cancelada, nada é separado · E peça sem cadastro, serviço de fora, peça do cliente e produto sem controle de estoque chegam sem reservar nada · E compra de uma empresa não mexe na OS de outra.
+- **Regressão que defende:** a peça encomendada entrava no saldo livre e o balcão podia vendê-la antes de alguém clicar em "Separar peças".
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/PecaPresaEChegadaTest.php`
+- **Status: 🧪**
+
+## UC-OSH-47 · A OS cancelada não prende a peça de novo `[V0]`
+- **Aceite:** Dado a função `pecas` ligada, com ou sem `controle`, e a OS cancelada pela etapa · Quando clica em "Separar peças", registra o sim no balcão ou o cliente abre o link que já tinha · Então é recusado, o saldo não muda e a OS não vira aprovada · E o botão não aparece · E com `pecas` desligada o link segue como antes.
+- **Regressão que defende:** sem `controle`, cancelar muda só a etapa; a separação olhava só a situação e tirava a peça do saldo para uma OS cancelada.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/SeparacaoDaPecaTest.php` + `Modules/OficinaAuto/Tests/Feature/Casos/ConcluirAoMesmoTempoTest.php` + `tests/js/oficina-recursos.test.tsx`
+- **Status: 🧪**
+
+## UC-OSH-48 · A peça dividida entre locais é separada inteira `[V0]` `[T0]`
+- **Aceite:** Dado parte da peça separada num local e saldo em outro · Quando separa de novo ou a peça chega · Então o que falta sai do outro local, e repetir não tira em dobro · E cancelar, reabrir, mudar a quantidade ou tirar o item devolve cada parte ao local de onde saiu · E saldo em local de outra empresa não entra.
+- **Regressão que defende:** com 1 de 2 separada no primeiro local, a que chegava no segundo ficava no saldo livre, e a tela não acusava falta.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/SeparacaoDaPecaTest.php` + `Modules/OficinaAuto/Tests/Feature/Casos/ConcluirAoMesmoTempoTest.php`
+- **Status: 🧪**
+
+## UC-OSH-49 · Compra recebida por quem é de outra unidade separa a peça `[V0]`
+- **Aceite:** Dado as funções `pecas` e `unidades`, e a OS da unidade A · Quando a compra ligada a ela dá entrada por alguém que só trabalha na B · Então a peça é separada para a OS, uma vez só · E essa pessoa continua sem abrir a OS da A.
+- **Regressão que defende:** o filtro de unidade de quem estava logado escondia a OS do próprio sistema, e a falha ia só para o log.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/SeparacaoDaPecaTest.php`
+- **Status: 🧪**
+
+## UC-OSH-50 · A tela diz quanto da peça está separado
+- **Aceite:** Quando separa · Então a resposta diz se separou tudo, parte ou nada, e o que faltou · E a nota do item diz "1 de 2 separadas" · E a falta da encomenda aparece depois que ela chegou · E, para quem vê valores, a peça que custou mais do que o orçado fica marcada enquanto a OS está aberta · E o formulário do item mostra o que está livre e o que já é desta OS.
+- **Regressão que defende:** "Peças separadas." e "separada" apareciam mesmo com zero ou com parte.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/SeparacaoDaPecaTest.php` + `tests/js/oficina-recursos.test.tsx` + `tests/js/oficina-percurso-demonstracao.test.tsx`
+- **Status: 🧪**
+
+## UC-OSH-51 · Peça cobrada numa etapa não sai do estoque de novo `[V0]`
+- **Aceite:** Dado as funções `pecas` e `cobranca`, e a peça já cobrada numa etapa · Quando separa de novo · Então o saldo não muda e a peça não conta como falta · E concluir não baixa outra vez, e reabrir devolve uma vez só.
+- **Regressão que defende:** a separação ignorava a cobrança por etapa: a OS de 2 tirava 4.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/SeparacaoDaPecaTest.php`
+- **Status: 🧪**
+
+## UC-OSH-52 · Casco com o fornecedor: 3 de 150, voltaram 2, deve 300, ficam 150 `[V0]`
+- **Aceite:** Dado a função `casco_fornecedor` e 3 cascos de 150 (450) · Quando 2 voltam · Então o fornecedor deve 300 e 150 ficam na oficina · E o casco recusado vira 150 de custo da OS · E crédito acima do que ele deve, ou repetido, é recusado · E voltou = pago + recusado + devido.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/CascoDoFornecedorTest.php`
+- **Status: 🧪**
+
+## UC-OSH-53 · Casco devolvido em partes fecha no centavo `[V0]`
+- **Aceite:** Dado 1,5 casco de 33,33 · Quando volta em três vezes · Então a soma das partes é o total, e recusar tudo zera o que o fornecedor deve.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/CascoDoFornecedorTest.php`
+- **Status: 🧪**
+
+## UC-OSH-54 · Desligada, o casco segue como antes `[V0]`
+- **Aceite:** Dado só `pecas` ligada · Quando marca o casco como devolvido · Então ele sai da lista inteiro, sem extrato, e as ações de crédito e recusa não existem · E ligar depois não traz de volta o que estava encerrado · E outra empresa e quem não pode mudar a OS são recusados na rota.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/CascoDoFornecedorTest.php`
 - **Status: 🧪**
 
 ## UC-OSH-43 · A venda da OS tem número e a OS se explica sozinha

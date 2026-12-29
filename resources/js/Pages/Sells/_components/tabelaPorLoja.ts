@@ -22,6 +22,8 @@ export interface LinhaComPreco {
   variation_id: number | null;
   unit_price: number;
   preco_tabela?: number;
+  /** O preço é o combinado no pedido de venda (pedidoAEntregar.ts): trocar loja ou cliente não o refaz. */
+  do_pedido?: unknown;
 }
 
 /** A tabela com que a venda fica na loja escolhida. Cliente com tabela própria continua na dele. */
@@ -43,7 +45,7 @@ export function precoVeioDaTabela(linha: LinhaComPreco): boolean {
 
 /** Marca as linhas que entram já com o preço da tabela (venda aberta por link ou por OS). */
 export function marcarPrecoDaTabela<T extends LinhaComPreco>(linhas: T[]): T[] {
-  return linhas.map((l) => ({ ...l, preco_tabela: l.unit_price }));
+  return linhas.map((l) => (l.do_pedido ? l : { ...l, preco_tabela: l.unit_price }));
 }
 
 /** Aplica os preços novos (variação → preço) nas linhas da tabela; `semPreco` conta as que a busca não achou. */

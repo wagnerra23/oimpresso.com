@@ -184,6 +184,50 @@ export function estaCoberto(teste, alvos) {
   return false;
 }
 
+/**
+ * EIXO 1b (2026-12-22) — a lane ALCANÇA pelo `find`, e depois BARRA por conteúdo.
+ *
+ * O caso que originou: `jana-pest.yml` roda `find Modules/Jana/Tests/Feature` e em
+ * seguida tira do run-set todo arquivo cujo código casa
+ * `perl … exit(/RefreshDatabase|migrate:fresh|dropIfExists/ ? 0 : 1)`. Este script só
+ * via o `find`, então dava por coberto o `MensalidadesNaConversaTest` (dropIfExists nas
+ * linhas 41 e 97, fora da quarentena e de qualquer outra lane): `--modulo Jana` dizia
+ * `orfaos: 0` com um arquivo que não rodava em PR nenhum (auditoria da Jana, eixo 1).
+ *
+ * Devolve a regex do filtro, ou null se a lane não filtra por conteúdo. Só reconhece a
+ * forma `exit(/<regex>/ ? 0 : 1)`, que é a única viva no repo.
+ */
+export function filtroDeConteudo(yamlText) {
+  const m = String(yamlText || '').match(/exit\(\s*\/((?:[^/\\\n]|\\.)+)\/\s*\?\s*0\s*:\s*1\s*\)/);
+  if (!m) return null;
+  try { return new RegExp(m[1]); } catch { return null; }
+}
+
+/** O mesmo corte de comentário que o perl da lane faz antes de casar o filtro. */
+export function semComentarioPhp(txt) {
+  return String(txt || '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/[^\n]*/g, '')
+    .replace(/^\s*\*[^\n]*/gm, '');
+}
+
+/**
+ * Coberto por ALGUMA lane, respeitando o filtro de conteúdo de cada uma. Alvo de
+ * arquivo nomeado (`.php`) vale sempre; alvo de diretório vale só se o arquivo passa
+ * no filtro daquela lane. `lanes` = [{ alvos, filtro }]; `ler(t)` devolve o código.
+ */
+export function estaCobertoPorLanes(teste, lanes, ler) {
+  let codigo;
+  for (const l of lanes) {
+    if (estaCoberto(teste, l.alvos.filter((a) => a.endsWith('.php')))) return true;
+    if (!estaCoberto(teste, l.alvos)) continue;
+    if (!l.filtro) return true;
+    if (codigo === undefined) { try { codigo = semComentarioPhp(ler(teste)); } catch { codigo = ''; } }
+    if (!l.filtro.test(codigo)) return true;
+  }
+  return false;
+}
+
 // ───────────────────────────────── coleta (I/O) ───────────────────────────────
 
 /**
@@ -280,6 +324,19 @@ export function coletarAlvos() {
     for (const a of extrairAlvos(txt, lista)) alvos.add(a);
   }
   return { alvos: [...alvos].sort(), lanesLidas };
+}
+
+/** Lanes com os alvos e o filtro de conteúdo de cada uma (eixo 1b). */
+export function coletarLanes() {
+  const lista = entradasDaListaCurada();
+  if (!existsSync(WF_DIR)) return [];
+  const lanes = [];
+  for (const f of readdirSync(WF_DIR).filter((f) => /\.ya?ml$/.test(f))) {
+    const txt = readFileSync(join(WF_DIR, f), 'utf8');
+    if (!/vendor\/bin\/pest|ci-sqlite-pest\.list/.test(txt)) continue;
+    lanes.push({ path: f, alvos: extrairAlvos(txt, lista), filtro: filtroDeConteudo(txt) });
+  }
+  return lanes;
 }
 
 function moduloDe(teste) {
@@ -616,6 +673,38 @@ function selftest() {
   ok('CONTROLE NEGATIVO: find de um módulo não cobre outro',
     !estaCoberto('Modules/Outro/Tests/Feature/QualquerTest.php', aFind));
 
+  // EIXO 1b — o `find` alcança e o filtro de conteúdo barra (caso MensalidadesNaConversaTest).
+  const wfFiltro = [
+    'jobs:', '  x:', '    env:', '      DB_CONNECTION: mysql', '    steps:', '      - run: |',
+    "          find Modules/Jx/Tests/Feature -name '*Test.php' | sort > /tmp/all.txt",
+    "          if perl -0777 -ne 's{/\\*.*?\\*/}{}gs; s{//[^\\n]*}{}g;",
+    "                             exit(/RefreshDatabase|migrate:fresh|dropIfExists/ ? 0 : 1)' \"$f\"; then",
+    '            echo "$f" >> /tmp/destrutivos.txt', '          fi',
+    '          vendor/bin/pest "${TARGETS[@]}"',
+  ].join('\n');
+  const lanesFiltro = [{ alvos: extrairAlvos(wfFiltro), filtro: filtroDeConteudo(wfFiltro) }];
+  const codigos = {
+    'Modules/Jx/Tests/Feature/BarradoTest.php': "<?php\nit('x', function () { Schema::dropIfExists('t'); });",
+    'Modules/Jx/Tests/Feature/SoNaProsaTest.php': "<?php\n// aqui não usamos dropIfExists\nit('x', function () {});",
+    'Modules/Jx/Tests/Feature/LimpoTest.php': "<?php\nit('x', function () {});",
+  };
+  const lerFx = (t) => codigos[t];
+  ok('filtroDeConteudo: lê a regex do perl da lane',
+    String(filtroDeConteudo(wfFiltro)) === '/RefreshDatabase|migrate:fresh|dropIfExists/');
+  ok('BITE: alcançado pelo find e barrado pelo filtro ⇒ NÃO coberto (o caso que o medidor dava por coberto)',
+    estaCoberto('Modules/Jx/Tests/Feature/BarradoTest.php', lanesFiltro[0].alvos)
+    && !estaCobertoPorLanes('Modules/Jx/Tests/Feature/BarradoTest.php', lanesFiltro, lerFx));
+  ok('CONTROLE NEGATIVO: construto só em comentário não barra (mesmo corte do perl)',
+    estaCobertoPorLanes('Modules/Jx/Tests/Feature/SoNaProsaTest.php', lanesFiltro, lerFx));
+  ok('LIBERA: arquivo sem o construto segue coberto',
+    estaCobertoPorLanes('Modules/Jx/Tests/Feature/LimpoTest.php', lanesFiltro, lerFx));
+  ok('LIBERA: o barrado conta como coberto quando OUTRA lane o nomeia',
+    estaCobertoPorLanes('Modules/Jx/Tests/Feature/BarradoTest.php',
+      [...lanesFiltro, { alvos: ['Modules/Jx/Tests/Feature/BarradoTest.php'], filtro: null }], lerFx));
+  ok('CONTROLE NEGATIVO: lane sem filtro não barra nada',
+    filtroDeConteudo(wfFind) === null
+    && estaCobertoPorLanes('Modules/Fin/Tests/Feature/QualquerTest.php', [{ alvos: aFind, filtro: null }], () => 'dropIfExists'));
+
   // FORWARD-ONLY — reproduz o incidente do PiiRedactor (2026-08-02):
   // a fonte é tocada, o teste dela existe, e nenhuma lane de PR o alcança.
   const testesRepo = [
@@ -947,7 +1036,12 @@ if (args.includes('--mudos')) {
 }
 
 const quarentena = new Set(emQuarentena());
-const orfaos = testes.filter((t) => !estaCoberto(t, alvos) && !quarentena.has(t));
+const lanes = coletarLanes();
+const lerTeste = (t) => readFileSync(join(ROOT, t), 'utf8');
+const cobertoMap = new Map(testes.map((t) => [t, estaCobertoPorLanes(t, lanes, lerTeste)]));
+const orfaos = testes.filter((t) => !cobertoMap.get(t) && !quarentena.has(t));
+// alcançados pelo `find` de alguma lane e barrados pelo filtro de conteúdo dela (eixo 1b)
+const barrados = testes.filter((t) => !cobertoMap.get(t) && estaCoberto(t, alvos));
 
 const porModulo = {};
 for (const t of testes) {
@@ -955,7 +1049,7 @@ for (const t of testes) {
   porModulo[mod] ??= { total: 0, orfaos: 0, quarentena: 0, arquivos_orfaos: [] };
   porModulo[mod].total++;
   if (quarentena.has(t)) porModulo[mod].quarentena++;
-  else if (!estaCoberto(t, alvos)) {
+  else if (!cobertoMap.get(t)) {
     porModulo[mod].orfaos++;
     porModulo[mod].arquivos_orfaos.push(t);
   }
@@ -966,6 +1060,7 @@ const resultado = {
   alvos_totais: alvos.length,
   testes_totais: testes.length,
   orfaos_totais: orfaos.length,
+  barrados_por_conteudo: barrados.length,
   quarentena_totais: quarentena.size,
   por_modulo: Object.fromEntries(
     Object.entries(porModulo)

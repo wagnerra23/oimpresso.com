@@ -770,7 +770,7 @@ Priorização: **P0** = bloqueia 1ª piloto (mínimo viável reconhecível pelo 
 > **Área:** Catalog
 > **Rota:** `GET/POST /oficina-auto/ordens-servico/{order}/pecas-compativeis` (a rota `/oficina-auto/pecas` do rascunho não existe)
 
-**Implementado em:** _parcial_ · `Modules/OficinaAuto/Services/CatalogoDePecas.php` · `Modules/OficinaAuto/Http/Controllers/PecaCompativelController.php` · `Modules/OficinaAuto/Database/Migrations/2026_10_27_100000_create_oficina_pecas_compativeis.php` · `Modules/OficinaAuto/Tests/Feature/PecasCompativeisContratoTest.php` — parcial: backend atrás de `OFICINA_CATALOGO_PECAS_ENABLED=false`; a tela (sugestão no item da OS) vem depois do protótipo. Busca por código OEM e similares segue fora.
+**Implementado em:** _parcial_ · `Modules/OficinaAuto/Services/CatalogoDePecas.php` · `Modules/OficinaAuto/Http/Controllers/PecaCompativelController.php` · `Modules/OficinaAuto/Database/Migrations/2026_10_27_100000_create_oficina_pecas_compativeis.php` · `Modules/OficinaAuto/Tests/Feature/PecasCompativeisContratoTest.php` — parcial: backend atrás de `OFICINA_CATALOGO_PECAS_ENABLED=false`; a tela (sugestão no item da OS) vem depois do protótipo. Desde 2026-12-28 também liga por empresa, com motor, e aparece no balcão (US-AP-017); similares: US-AP-016. Busca por código OEM segue fora.
 
 **Testado em:** `Modules/OficinaAuto/Tests/Feature/PecasCompativeisContratoTest.php` — lane `PHP / Pest (Sells · MySQL)`
 
@@ -1608,9 +1608,9 @@ Onze funções que nascem desligadas (`RecursosDaOficina`): controle da OS, vend
 
 **Implementado em:** `Modules/OficinaAuto/Services/Recursos/RecursosDaOficina.php` · `Modules/OficinaAuto/Http/Controllers/Recursos/GestaoOficinaController.php` · `Modules/OficinaAuto/Http/Controllers/Recursos/OsRecursosController.php` · `resources/js/Pages/OficinaAuto/Gestao.tsx` · `resources/js/Pages/OficinaAuto/AcompanhamentoPublico.tsx` · `resources/js/Pages/OficinaAuto/FrotaPublica.tsx`
 
-**Testado em:** `Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php` · `Modules/OficinaAuto/Tests/Feature/Casos/SeparacaoDaPecaTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
 
-**Casos:** UC-OGE-01..08 e 14 (`Gestao.casos.md`), UC-OAC-01..02, UC-OFR-01..02, UC-OSH-33..35, UC-OAG-09, UC-OCR-10, UC-OED-21, UC-OAP-14.
+**Casos:** UC-OGE-01..08 e 14 (`Gestao.casos.md`), UC-OAC-01..02, UC-OFR-01..02, UC-OSH-33..35, UC-OSH-45..51, UC-OAG-09, UC-OCR-10, UC-OED-21, UC-OAP-14.
 
 **DoD:**
 - [x] Empresa sem função ligada recebe o mesmo de antes
@@ -1634,6 +1634,30 @@ Duas funções que nascem desligadas (`RecursosDaOficina`). `automacao`, sem cus
 - [x] Nada é enviado ao cliente nem gravado na OS sem a pessoa
 - [x] A IA não recebe nome, placa, telefone nem documento
 - [x] Serviço sugerido só sai do cadastro da empresa, com o preço de lá
+
+### US-OFICINA-052 · Casco com o fornecedor: o que ele deve, pagou e recusou
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos de uso da oficina 2026-12-28
+> blocked_by: —
+
+Função `casco_fornecedor` (`RecursosDaOficina`), desligada por padrão; precisa de `pecas`. O casco volta em partes, o fornecedor paga em partes e o que ele recusa vira custo da OS. Cada passo só acrescenta uma linha em `oficina_casco_movimentos`.
+
+**Implementado em:** `Modules/OficinaAuto/Services/Recursos/CascoDoFornecedor.php` · `Modules/OficinaAuto/Http/Controllers/Recursos/ItemRecursosController.php` · `Modules/OficinaAuto/Database/Migrations/2026_12_29_050200_create_oficina_casco_movimentos_table.php` · `resources/js/Pages/OficinaAuto/_components/gestao/partes.tsx`
+
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/Casos/CascoDoFornecedorTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
+
+| Passo (3 cascos de 150) | Na oficina | Fornecedor deve | Pagou | Custo a mais na OS |
+|---|---|---|---|---|
+| Peças trocadas | 450 | 0 | 0 | 0 |
+| Voltaram 2 | 150 | 300 | 0 | 0 |
+| Recusou 1 | 150 | 150 | 0 | 150 |
+| Pagou 1 | 150 | 0 | 150 | 150 |
+
+**Casos:** UC-OSH-52 a UC-OSH-54 (`Show.casos.md`).
+
+**DoD:**
+- [x] Com a função desligada, "Casco devolvido" segue como antes.
+- [ ] O crédito não lança nada no Financeiro: quem recebe lança lá.
 
 ### US-OFICINA-027 · Itens da OS (peça, mão de obra, serviço) + box e responsável
 

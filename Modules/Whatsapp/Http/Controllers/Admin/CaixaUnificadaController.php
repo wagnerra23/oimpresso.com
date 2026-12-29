@@ -8,6 +8,7 @@ use App\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,6 +19,7 @@ use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Entities\Tag;
 use Modules\Whatsapp\Entities\WhatsappQueue;
 use Modules\Whatsapp\Entities\WhatsappTemplate;
+use Modules\Whatsapp\Services\Atendimento\AcessoAoCanal;
 use Modules\Whatsapp\Services\Atendimento\Avisos;
 use Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento;
 use Modules\Whatsapp\Services\Centrifugo\CanalDeTempoReal;
@@ -229,6 +231,7 @@ class CaixaUnificadaController extends Controller
             'queues' => $this->getQueuesConfig($businessId),
             'defaultQueue' => (string) config('whatsapp.default_queue', 'comercial'),
             'canManageQueues' => (bool) (auth()->user()?->can('whatsapp.settings.manage') ?? false),
+            'canAssign' => (bool) (auth()->user()?->can('whatsapp.assign') ?? false),
         ]);
     }
 
@@ -1142,6 +1145,19 @@ class CaixaUnificadaController extends Controller
         if (! str_starts_with($path, $expectedPrefix)) {
             abort(403, "Cross-tenant access denied (expected prefix: {$expectedPrefix})");
         }
+
+        // Canal = fila (US-WA-069): ter o endereço não basta, precisa enxergar a conversa dona do
+        // arquivo. Sem mensagem que aponte para ele (órfão), 404: não há canal a conferir.
+        $donas = DB::table('conversations')
+            ->where('business_id', $businessId)
+            ->whereIn('id', DB::table('messages')
+                ->where('business_id', $businessId)
+                ->where(fn ($q) => $q->where('media_url', $path)->orWhere('media_thumbnail_url', $path))
+                ->select('conversation_id'));
+        abort_unless((clone $donas)->exists(), 404, 'Media not found');
+
+        AcessoAoCanal::limitar($donas, $request->user() ?? auth()->user(), $businessId);
+        abort_unless($donas->exists(), 403, 'Sem acesso ao canal desta conversa.');
 
         return MidiaDaConversa::responder($path);
     }

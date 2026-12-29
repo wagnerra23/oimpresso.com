@@ -4,7 +4,7 @@
 //   adrs: 0135 (omnichannel arquitetura) · Constituição §4 loop fechado por métrica
 //   spec: memory/requisitos/Whatsapp/SPEC.md
 //   gap-mercado: P0 #4 (COMPARATIVO-MERCADO-2026-05-12.md)
-//   permissao: whatsapp.access (reusa gate Inbox)
+//   permissao: whatsapp.metricas.view
 //
 // Lê snapshot diário pre-agregado em `whatsapp_conversation_metricas`
 // (cron 02:30 BRT). NÃO faz scan runtime de messages — performance

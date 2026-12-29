@@ -29,7 +29,9 @@ class StoreCampaignRequest extends FormRequest
         $businessId = $this->session()->get('user.business_id');
         $moduleUtil = app(ModuleUtil::class);
 
-        return (bool) $moduleUtil->hasThePermissionInSubscription($businessId, 'crm_module');
+        // Mesma permissão de abrir a lista (S-12): criar já pode disparar o envio (`send_notification`).
+        return (bool) $moduleUtil->hasThePermissionInSubscription($businessId, 'crm_module')
+            && ($user->can('crm.access_all_campaigns') || $user->can('crm.access_own_campaigns'));
     }
 
     public function rules(): array

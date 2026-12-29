@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\OficinaAuto\Entities\ServiceOrder;
+use Modules\OficinaAuto\Services\Recursos\EtapaDaOs;
+use Modules\OficinaAuto\Services\Recursos\GanchosDaOs;
+use Modules\OficinaAuto\Services\Recursos\RecursosDaOficina;
 
 /**
  * AprovacaoOsService — Geração + validação de token público + PIN
@@ -163,6 +166,11 @@ class AprovacaoOsService
 
         // Apenas OS em status orcamento são elegíveis (cenário 2 do test)
         if ($os->status !== 'orcamento') {
+            return null;
+        }
+
+        // Cancelada pela etapa sem a função `controle`: a situação continua `orcamento`, mas aprovar prenderia a peça de novo.
+        if (in_array(app(EtapaDaOs::class)->chave($os), GanchosDaOs::CANCELADO, true) && app(RecursosDaOficina::class)->ligado((int) $os->business_id, 'pecas')) {
             return null;
         }
 

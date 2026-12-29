@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-12-22"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Venda V3 (preview)
@@ -1807,7 +1807,7 @@ Valor: nenhum. Não entra em total, comissão nem estoque.
 
 ## UC-V436 · Gravando, o plano de parcelas vira um título a receber por parcela, com forma e conta de destino
 
-**Status:** 🧪 — `tests/js/sells-v3-plano-parcelas.test.ts` (montagem do envio) e `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+**Status:** 🧪 — `tests/js/sells-v3-plano-parcelas.test.ts` (montagem do envio) e `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda) e, para a conta em que o dinheiro entra, `tests/Feature/Sells/SellsRecebeNaContaDaParcelaContratoTest.php` (mesma lane). Sem veredito no manifesto ainda.
 
 Âncora: pedido do [L] (21/12/2026) — "conta de destino e tipo de pagamento das parcelas", da fila de ligações da V3; escopo "gravar o plano" escolhido pelo [W] no mesmo dia. Gerador e tabela de parcelas de `prototipo-ui/cowork/Wagner/venda-v3.jsx` (seção `sells-parcelas.jsx`), e a dependência descrita no `RUNBOOK-create-v3.md` §Preparação do fechamento ("gravação atômica do plano no Financeiro, com idempotência, datas/contas reais e dupla prova").
 
@@ -1818,6 +1818,7 @@ Valor: nenhum. Não entra em total, comissão nem estoque.
 - **Então** a parcela RECEBIDA vai como pagamento da venda (Dinheiro ou Cartão de crédito, com a conta do núcleo) e cada parcela A RECEBER vira um título a receber no Financeiro, com valor, vencimento, forma (`Titulo::FORMAS_PAGAMENTO`) e conta: o título da venda leva o pago + a 1ª parcela, e as demais são títulos filhos `n/N`.
 - **E** `[T0]` o servidor confere de novo, em centavos: se não fechar, a venda inteira volta com o motivo; conta de outra empresa recusa; valor com vírgula recusa (incidente `num_uf` de 2026-06-05).
 - **E** pagamento que chega depois (pela tela da venda, ou baixa no título da venda) quita o título da venda e o que passar dele abate as parcelas seguintes, na ordem, sem perder os vencimentos; o estorno devolve o plano. Parcela que já recebeu baixa no Financeiro fica como está. Na venda de 156,23 em 52,08 · 52,08 · 52,07: a 2ª baixada no Financeiro e depois a 1ª paga pela venda deixam aberto só 52,07 (revisão do [L] no #12891).
+- **E** esse dinheiro entra na conta combinada na parcela que ele quita, pelos dois botões da gaveta ("Adicionar" e "Receber"): com a 1ª já paga, vale a conta da 2ª. A conta escolhida na hora vale mais; sem conta combinada, ou com ela excluída, segue a primeira da empresa. O que o banco avisou não muda de conta, o troco sai de onde o pagamento entrou, e conta reservada a outra pessoa recusa o "Receber" em vez de lançar em outra. Achado do smoke de 28/12/2026: os dois botões ignoravam a conta da parcela.
 - **E** se o total da venda mudar depois (edição), o plano deixa de valer: o Financeiro volta ao título único, com o total menos o que as parcelas com baixa já levam, e cancela as parcelas sem baixa — a soma dos títulos vivos é sempre o total da venda.
 - **E** cancelar ou excluir a venda cancela as parcelas junto com o título da venda.
 - **Quando** é orçamento, reabertura de orçamento, parcela recebida em PIX/Boleto, ou à vista somado ao plano passa do total,
@@ -1967,3 +1968,16 @@ Valor: nenhum. O teste confere que quantidade e preço enviados não mudam, e o 
 - **E** item sem medida e sem nada preenchido não manda linha de produção; com a observação interna, manda.
 - **E** reaberto o orçamento, a observação interna volta na linha.
 
+## UC-V451 · Gravando, a peça reservada para outra venda ou OS aparece no lançamento e na linha
+
+**Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (tela, verde local em 2026-12-28) e `tests/Feature/Estoque/VendaDePecaReservadaTest.php` (servidor, UC-SRES-01 a 09, lane do Estoque). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: pedido do [W] em 2026-12-28, *"mostrar e avisar no PDV, sem bloquear. Isso deve ser configurado o default deve deixar passar"* (US-SELL-088). Não há desenho deste aviso no protótipo: ele segue o texto de aviso que a venda já usa.
+
+- **Dado** a venda gravando e uma peça com 10 na filial e 3 reservadas para outra OS,
+- **Quando** o operador abre o lançamento ou a peça já está na venda,
+- **Então** aparece "7 disponíveis, 3 reservadas", e o aviso quando a soma das linhas da peça passa de 7.
+- **E** a tela não trava: a venda grava no padrão, e só é recusada, pelo servidor, na empresa que desligou "Vender peça reservada".
+- **E** o orçamento reaberto não conta a reserva dele mesmo; sem reserva, ou sem a gravação, nada aparece.
+
+Valor: nenhum.

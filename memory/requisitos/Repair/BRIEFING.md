@@ -2,7 +2,7 @@
 id: requisitos-repair-briefing
 module: Repair
 status: shared-infra
-updated_at: "2026-12-22"
+updated_at: "2026-12-28"
 distilled_at: "2026-12-21"
 distilled_by: "agente (2026-12-21: re-leitura restrita ao que mudou no módulo desde 12-14 — #12699, #12858, #12867, #12885 e a cobrança da OS —, mais a OS de garantia do #12169, que faltava aqui; antes, 2026-12-14: re-leitura das 7 telas tocadas no #12352 — JobSheet/Edit, ProducaoOficina, Index, Show, JobSheet/Show, JobSheet/Create, JobSheet/AddParts; antes, 2026-12-06: re-leitura das telas tocadas no #12028 — Settings, JobSheet/Index, JobSheet/Show, Repair/Show, DeviceModels; antes, 2026-10-19: re-leitura manual restrita aos 15 PRs de Repair entre 2026-10-02 e 2026-10-05 — #8483 #8500 #8482 #8524 #8529 #8527 #8554 #8426 #8576 #8447 #8528 #8531 #8533 #8642 #8658 — e ao #9601; antes, 2026-10-01: re-leitura manual restrita ao contrato de `JobSheet/Index` — #8322 e #8386; antes, 2026-09-23: re-leitura manual restrita ao que o #7780 mudou em `DeviceModels/Index`; antes, 2026-09-15: re-leitura manual dos docs novos do módulo; `jana:distill-module-truth` não rodou — PHP indisponível no ambiente do agente e a execução dele segue gate [W]/CT100, ADR 0291 D-E)"
 ---
@@ -16,7 +16,8 @@ Ordem de serviço da assistência técnica (aparelho + número de série), em `r
 - JobSheet (OS) com criação, edição e impressão.
 - Kanban com colunas fixas (Recepção, Diagnóstico, Aguardando peças, Em execução, Pronto) e `repair_statuses` configuráveis por business; drag-and-drop (US-REPAIR-PROD-4, ID do charter `ProducaoOficina/Index.charter.md`, sem US no SPEC).
 - Venda derivada da OS: faturamento pelo POS a partir do JobSheet (`sub_type=repair&job_sheet_id=`), com card `VendaDerivadaCard` no Kanban. Concluir a OS também gera a venda, que soma serviço e peças e baixa o estoque; reabrir devolve as peças (`Services/VendaDaOs.php`, #12936).
-- FSM Pipeline de estágios (`FsmProcessoOsReparoPadraoSeeder`).
+- FSM Pipeline de estágios (`FsmProcessoOsReparoPadraoSeeder`). Aprovar o orçamento reserva as peças da OS; concluir a execução as baixa; a venda da OS, o cancelamento e a exclusão encerram a reserva, e a peça sai uma vez só. A venda devolve só o que ela baixou, e reabrir a OS concluída mantém a peça usada baixada (UC-JSP-11/12).
+- Peças da assistência em `/suprimentos/assistencia` (aba "Peças", só com a regra ligada na empresa): número de série da peça guardado na OS, aparelho da empresa desmontado para peças e peças com técnico externo (US-ESTOQUE-060 a 062, UC-SUPRI-180 a 188). As três regras nascem desligadas.
 - OS de garantia aberta pela devolução de venda (`Services/OsDeGarantiaDaDevolucao.php`, #12169).
 - Telas React ligadas por empresa (flag GrowthBook) ou por `.env`; `?classico=1` abre a tela Blade enquanto a React está em canary (`TelaReactPorEmpresa`, #12699).
 - Vocabulário genérico multi-vertical com personalização por negócio.
@@ -32,6 +33,12 @@ Ordem de serviço da assistência técnica (aparelho + número de série), em `r
 - `repair:fsm:bulk-start` para iniciar OS legadas no FSM não existe (`US-REP-FSM-006` é ID do [SPEC-FSM-WIREUP](SPEC-FSM-WIREUP.md) §7, fora do SPEC e do `anchor-lint`).
 
 ## Última mudança
+2026-12-28 — a OS passou a poder guardar qual peça com número foi usada; a folha e a impressão mostram o número ao lado da peça. Desmontagem de aparelho e peça com técnico externo entraram no painel de Suprimentos, com aba no topo do módulo. Tudo desligado por padrão.
+
+2026-12-28 — a reserva de peças da OS passou a existir de fato: a ação "Cliente aprovou orçamento" já ligava o efeito, mas ele só lia linha de venda e saía vazio. O ciclo foi fechado até a venda, com vencimento diário só para a reserva da OS (`ReservaDaOsContratoTest`, lane Verticais MySQL).
+
+2026-12-28 — editar OS de outra empresa passou a responder 404 em vez de 302 (decisão [W], UC-JSE-02), igual a gravar peças; o dado dela já não era tocado. `RepairTenantIsolationTest` e `JobSheetEditContratoTest` entraram na lane MySQL (#13196). OS sem unidade (campo opcional) deixou de dar erro 500 na tela clássica, no PDF e na etiqueta.
+
 2026-12-22 — docs do módulo reescritos do código (lote 4 da auditoria): SCOPE com a fronteira real e os Services, ARCHITECTURE sem `[TODO]`, PII-LGPD com o redator e a retenção reais, RUNBOOK sem o portal que saiu. Nada mudou no comportamento.
 
 2026-12-21 — da OS entregue à cobrança: `JobSheet/Show` ganhou a seção "Cobrança", com a situação e o caminho até o título (contrato `CobrancaDasVendas`, respondido pelo Financeiro, UC-JSS-08/09), e os links da lista voltaram a abrir a OS (iam a `/undefined`, UC-JSIDX-11). No mesmo dia (#12885), a abertura e a edição da OS passaram a aceitar o defeito como texto livre e a exigir o tipo de atendimento. A venda da OS passou a somar as peças e a baixar o estoque (decidido pelo [W] em 2026-12-21, #12936). Aberto: a OS sem valor gera título zerado.

@@ -56,6 +56,8 @@ final class RecursosDaGrafica
         'comecar_avanca' => ['Começar o trabalho muda a etapa', 'Quando a produção começa, a OS que está em Arte passa sozinha para Produção. Desligado, a etapa só muda no botão.'],
         'ilhos_automatico' => ['Ilhós a cada 50 cm', 'Ilhós sem número conta um a cada 50 cm na volta da peça. Desligado, conta um por peça.'],
         'baixa_estoque' => ['Tirar o material do estoque', 'O impresso e o perdido saem do estoque ao terminar a impressão; o que ninguém apontou sai na entrega.'],
+        'reserva_material' => ['Guardar o material para a OS', 'Quando o cliente aprova, o material fica guardado para aquela OS e o que falta aparece na lista de compra. Outra OS não começa com o que está guardado. Cancelar solta.'],
+        'metro_da_bobina' => ['Metro real da bobina', 'Quem imprime diz quantos metros saíram do rolo e quanto sobrou. É esse metro que sai do estoque, dividido entre as OS impressas juntas, e a ficha mostra previsto e real.'],
         'faturar_os' => ['Venda da OS entregue', 'A OS entregue vira venda com o valor do orçamento, a comissão do vendedor e as parcelas combinadas. Não emite nota nem boleto.'],
         'faturar_por_loja' => ['Cobrar por loja da campanha', 'A OS de cada loja da rede vira uma venda. Precisa da venda da OS ligada e da regra do contador sobre em nome de quem cobrar.'],
         'aviso_pronto' => ['Avisar que está pronto', 'Manda WhatsApp ao cliente quando a OS chega à etapa Entrega.'],
@@ -152,6 +154,13 @@ final class RecursosDaGrafica
             return (count($sem) === 1 ? "{$sem[0]} não controla estoque e não vai sair dele." : count($sem).' materiais não controlam estoque e não vão sair dele: '.implode(', ', array_slice($sem, 0, 4)).(count($sem) > 4 ? ' e outros.' : '.')).' Ligue em cada um na lista de materiais, no alto desta tela.';
         }
 
+        if (in_array($recurso, ['reserva_material', 'metro_da_bobina'], true) && ! $this->ligado($businessId, 'baixa_estoque')) {
+            return 'Ligue também "Tirar o material do estoque": sem ela esta função não muda nada.';
+        }
+        if ($recurso === 'metro_da_bobina' && ! DB::table('comvis_materiais')->where('business_id', $businessId)->whereNull('deleted_at')->where('largura_bobina_m', '>', 0)->whereNotNull('product_id')->exists()) {
+            return 'Nenhum material tem a largura da bobina e um produto do estoque. Preencha na lista de materiais, no alto desta tela.';
+        }
+
         return null;
     }
 
@@ -172,6 +181,9 @@ final class RecursosDaGrafica
             ['business_id', 'recurso'],
             ['ligado', 'user_id', 'updated_at'],
         );
+        if (! $ligado && in_array($recurso, ['reserva_material', 'baixa_estoque'], true)) { // ninguém mais consumiria a reserva
+            app(ReservaDeMaterialDaOs::class)->soltarTodas($businessId);
+        }
         // Desligou as duas funções que param a OS: a que ficou esperando arte ou sinal volta, senão não haveria botão para isso.
         if (! $ligado && in_array($recurso, ['liberar_producao', 'espera_cliente'], true) && ! $this->ligado($businessId, 'liberar_producao') && ! $this->ligado($businessId, 'espera_cliente')) {
             foreach (DB::table('comvis_os')->where('business_id', $businessId)->whereNull('deleted_at')->where('status_etapa', 'arte')->whereNotNull('parada_desde')->whereIn('parada_motivo', ['arte', 'sinal'])->pluck('id') as $os) {

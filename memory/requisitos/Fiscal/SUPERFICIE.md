@@ -54,13 +54,19 @@ module: Fiscal
 - [NotasUnifiedService.php](../../../Modules/Fiscal/Services/NotasUnifiedService.php)
 - [RoteiroDeTeste.php](../../../Modules/Fiscal/Services/RoteiroDeTeste.php)
 - [SefazCstatService.php](../../../Modules/Fiscal/Services/SefazCstatService.php)
+- [ArquivoEntregue.php](../../../Modules/Fiscal/Services/Sped/ArquivoEntregue.php)
 - [EfdIcmsIpiLeiaute.php](../../../Modules/Fiscal/Services/Sped/EfdIcmsIpiLeiaute.php)
 - [InventarioDoAno.php](../../../Modules/Fiscal/Services/Sped/InventarioDoAno.php)
 - [NotaNoSped.php](../../../Modules/Fiscal/Services/Sped/NotaNoSped.php)
+- [SaldosDoBlocoK.php](../../../Modules/Fiscal/Services/Sped/SaldosDoBlocoK.php)
 - [SpedContribuicoesService.php](../../../Modules/Fiscal/Services/SpedContribuicoesService.php)
 - [SpedDasNotasService.php](../../../Modules/Fiscal/Services/SpedDasNotasService.php)
 - [SpedIcmsIpiGeneratorService.php](../../../Modules/Fiscal/Services/SpedIcmsIpiGeneratorService.php)
 - [SpedReferenciaArquivoService.php](../../../Modules/Fiscal/Services/SpedReferenciaArquivoService.php)
+
+## Models / Entities
+
+- [SpedEntregue.php](../../../Modules/Fiscal/Models/SpedEntregue.php)
 
 ## Events / Listeners
 
@@ -99,6 +105,7 @@ module: Fiscal
 
 - [AcoesNota.tsx](../../../resources/js/Pages/Fiscal/_components/AcoesNota.tsx)
 - [AlertasFiscais.tsx](../../../resources/js/Pages/Fiscal/_components/AlertasFiscais.tsx)
+- [AliquotaDoSimples.tsx](../../../resources/js/Pages/Fiscal/_components/AliquotaDoSimples.tsx)
 - [CmdKPalette.tsx](../../../resources/js/Pages/Fiscal/_components/CmdKPalette.tsx)
 - [ConferirSped.tsx](../../../resources/js/Pages/Fiscal/_components/ConferirSped.tsx)
 - [CorrigirRecusa.tsx](../../../resources/js/Pages/Fiscal/_components/CorrigirRecusa.tsx)
@@ -125,6 +132,7 @@ module: Fiscal
 - [SeloProcedencia.tsx](../../../resources/js/Pages/Fiscal/_components/SeloProcedencia.tsx)
 - [SendToContabilDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/SendToContabilDrawer.tsx)
 - [SpedContribuicoes.tsx](../../../resources/js/Pages/Fiscal/_components/SpedContribuicoes.tsx)
+- [SpedSaldos.tsx](../../../resources/js/Pages/Fiscal/_components/SpedSaldos.tsx)
 - [TransporteAcoes.tsx](../../../resources/js/Pages/Fiscal/_components/TransporteAcoes.tsx)
 - [TransporteDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/TransporteDrawer.tsx)
 - [DrawerBase.tsx](../../../resources/js/Pages/Fiscal/_components/_shared/DrawerBase.tsx)

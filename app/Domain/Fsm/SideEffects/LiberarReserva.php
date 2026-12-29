@@ -6,8 +6,11 @@ namespace App\Domain\Fsm\SideEffects;
 
 use App\Domain\Fsm\Contracts\SideEffectInterface;
 use App\Domain\Fsm\Models\StockReservation;
+use App\Services\Sells\ReservaConsumidaDaVenda;
+use App\Services\Suprimentos\SeriesDaOs;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
+use Modules\Repair\Entities\JobSheet;
 
 /**
  * Marca reservas ACTIVE da transação como `released` (cancelamento OS).
@@ -19,10 +22,25 @@ use Illuminate\Support\Facades\Schema;
  * reserva active da transaction (seja produto simples ou componente de kit
  * expandido por BomResolver em ReservarEstoque) é liberada. Sem mudança de
  * algoritmo necessária — single source of truth = stock_reservations.
+ *
+ * OS de assistência (UC-JSP-12): na OS cancelada ou excluída, a reserva que "Concluir execução" já baixou
+ * volta inteira ao saldo. A venda da OS devolve só o que ela baixou ({@see \App\Services\Sells\ReservaDaOsNaVenda}).
  */
 class LiberarReserva implements SideEffectInterface
 {
     public function execute(Model $subject, array $payload = []): void
+    {
+        $this->soltarAtivas($subject);
+
+        if ($subject instanceof JobSheet) {
+            app(ReservaConsumidaDaVenda::class)->devolver((int) $subject->business_id, (int) $subject->getKey(), StockReservation::tipoDoSujeito($subject));
+            if (($payload['refazendo'] ?? false) !== true) {
+                app(SeriesDaOs::class)->soltar((int) $subject->business_id, (int) $subject->getKey()); // UC-SUPRI-181
+            }
+        }
+    }
+
+    public function soltarAtivas(Model $subject): void
     {
         // Lote 3.1 Repair: id + tipo do sujeito — cancelar a OS N não solta a reserva da venda N.
         StockReservation::filtrarPorSujeito(StockReservation::query(), $subject)

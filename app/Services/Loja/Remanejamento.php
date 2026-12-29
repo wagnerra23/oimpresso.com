@@ -25,6 +25,7 @@ final class Remanejamento
      */
     public function sugerir(int $biz, array $lojas, int $dias, ?string $colecao = null): array
     {
+        $lojas = array_diff_key($lojas, array_flip(app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($biz))); // US-ESTOQUE-020
         $rede = $this->saldos->ler($biz, array_keys($lojas), $dias, $colecao === null ? null : fn ($q) => $q->where('p.colecao', $colecao));
         $pares = [];
         foreach ($rede as $variacao => $peca) {
@@ -73,7 +74,9 @@ final class Remanejamento
     public function recolher(int $biz, array $lojas, string $colecao, int $destino): array
     {
         $pares = [];
-        foreach ($this->saldos->ler($biz, array_keys($lojas), self::DIAS_PADRAO, fn ($q) => $q->where('p.colecao', $colecao)) as $variacao => $peca) {
+        // US-ESTOQUE-020: o depósito de defeito pode receber a coleção, mas o que está nele não é recolhido.
+        $origens = array_diff_key($lojas, array_flip(app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($biz)));
+        foreach ($this->saldos->ler($biz, array_keys($origens), self::DIAS_PADRAO, fn ($q) => $q->where('p.colecao', $colecao)) as $variacao => $peca) {
             foreach ($peca['lojas'] as $origem => $x) {
                 if ($origem !== $destino && $x['livre'] > 0) {
                     $pares["{$origem}:{$destino}"][] = $this->linha($variacao, $peca, $x['livre']) + ['saldo_origem' => $x['saldo'], 'vendeu_origem' => $x['vendeu'], 'vendeu_destino' => null];

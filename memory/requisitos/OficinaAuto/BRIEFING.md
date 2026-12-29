@@ -3,7 +3,7 @@ id: requisitos-oficina-auto-briefing
 module: OficinaAuto
 status: piloto
 status_nota: "piloto LIVE em produção (Martinho, mecânica pesada)"
-updated_at: "2026-12-24"
+updated_at: "2026-12-28"
 distilled_at: "2026-12-21"
 distilled_by: "agente (2026-12-21: capacidades e gaps conferidos no código por amostragem, e re-leitura do que entrou desde 12-06 — #12028, #12049, #12169 e a cobrança da OS; antes, 2026-12-06: re-leitura das telas tocadas no lote de usabilidade #12028 — ServiceOrders Create/Edit/Show, Vehicles Create/Edit/Index/Show, AprovacaoPublica, e do drawer de item; antes, auditoria do módulo 2026-11-05, lote 5, docs)"
 related_adrs:
@@ -35,6 +35,9 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
   venda com as peças em linha, orçamento, peças, entrega, garantia, equipe, cobrança dividida, frota, unidades e
   acompanhamento. O que cada uma muda e como ligar: [`RUNBOOK-recursos-por-empresa.md`](RUNBOOK-recursos-por-empresa.md).
   Só servidor por enquanto: as telas entram depois da prévia aprovada pelo Wagner.
+  Com `pecas`, a encomenda que chega fica separada para a OS aprovada, e cancelar ou excluir a OS solta a peça mesmo
+  sem `controle` (UC-OSH-45, UC-OSH-46; 2026-12-28). A separação junta saldo de mais de um local e devolve cada parte
+  ao seu; OS cancelada e peça já cobrada numa etapa não separam de novo (UC-OSH-47 a UC-OSH-51; 2026-12-28).
 - **OS no quadro Kanban** (`ServiceOrders/Board.tsx`, processo FSM `oficina_mecanica_os`, recepção →
   … → entregue). A transição passa por `ExecuteStageActionService`; o `ServiceOrder` usa o trait
   `GuardsFsmTransitions` (#9840), então UPDATE direto em `current_stage_id` é barrado no Model.
@@ -81,7 +84,8 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
   veículo novo entra selecionado sem sair do drawer (UC-OCR-09).
 - **Lembrete de revisão** por km estimado e por data (#9888; `oficinaauto:lembretes-revisao`,
   atrás de `OFICINA_LEMBRETE_REVISAO_ENABLED`, desligado por padrão).
-- **Catálogo de peças compatíveis** por veículo, marca e modelo em texto
+- **Casco com o fornecedor** (função `casco_fornecedor`, desligada): o que falta devolver, o que ele deve, pagou e recusou (US-OFICINA-052)
+- **Catálogo de peças compatíveis** por veículo, marca, modelo e motor em texto; liga por empresa pela regra `peca_pelo_carro` e serve também o balcão (US-AP-017)
   (`ordens-servico/{order}/pecas-compativeis`, `PecaCompativelController`, #9979), atrás de
   `OFICINA_CATALOGO_PECAS_ENABLED`, desligado por padrão. Sem busca OEM.
 - **API do app mobile**: OS, veículos, placa, garantia e agenda de revisão em

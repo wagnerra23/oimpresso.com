@@ -13,12 +13,16 @@ final class Contexto
     /** @var array<int, bool> */
     private array $daEmpresa = [];
 
-    /** @param  list<int>|null  $filiais nulo = todas */
+    /**
+     * @param  list<int>|null  $filiais nulo = todas
+     * @param  array<string, string>  $filtros  data (AAAA-MM-DD) de cada filtro do assunto, já conferida
+     */
     public function __construct(
         public readonly int $empresa,
         public readonly User $usuario,
         public readonly ?array $filiais = null,
         public readonly string $busca = '',
+        public readonly array $filtros = [],
     ) {}
 
     /** Ver todas as filiais é ver todas as da empresa: o número que vem da tela pode ser de outra. */

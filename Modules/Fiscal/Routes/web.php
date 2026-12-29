@@ -152,6 +152,11 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->whereNumber('ano')->whereNumber('mes')
             ->middleware('throttle:6,1')->name('sped.contribuicoes');
 
+        // Saldos do Bloco K (função `sped_saldos`, desligada → 404): conferir o mês e guardar o arquivo entregue.
+        Route::get('/sped/saldos/{ano}/{mes}', [SpedController::class, 'saldos'])
+            ->whereNumber('ano')->whereNumber('mes')->middleware('throttle:12,1')->name('sped.saldos');
+        Route::post('/sped/entregue', [SpedController::class, 'guardarEntregue'])->middleware('throttle:12,1')->name('sped.entregue');
+
         // Notas do mês contra o SPED, antes de entregar. Só lê; não baixa o arquivo.
         Route::get('/sped/conferir/{ano}/{mes}', [SpedController::class, 'conferir'])
             ->whereNumber('ano')->whereNumber('mes')

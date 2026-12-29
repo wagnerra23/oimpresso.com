@@ -68,7 +68,7 @@ final class OQueFazerHoje extends Assunto
             'falta' => $x->falta, 'saldo' => $x->saldo, 'chega' => $x->chega, 'prometido' => $x->prometido, 'guardar' => max($x->maximo, $x->ponto),
             'motivo' => match (true) {
                 $x->nivel > 0 => 'insumo do que vai ser fabricado', $x->previsto < 0 => 'o que foi prometido passa do que há', $x->previsto >= $x->minimo => 'chegou à hora de pedir', default => 'abaixo do mínimo',
-            },
+            }.($x->bloqueada > 0 ? ' ('.Listas::br($x->bloqueada).' do saldo não pode sair)' : ''),
             'acoes' => [$x->fabricar ? 'fabricar' : 'comprar'], 'valores' => [$x->fabricar ? 'fabricar' : 'comprar' => ['quantidade' => $x->falta]]]);
     }
 
@@ -94,6 +94,7 @@ final class OQueFazerHoje extends Assunto
     {
         [$filial, $variacao] = array_pad(array_map('intval', explode('-', $id)), 2, 0);
         $c->podeFilial($filial) || $this->recusar('Você não cuida desta filial.');
+        app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($c->empresa, $filial) === null || $this->recusar('Este local não vende e não é reposto.'); // US-ESTOQUE-020
 
         return $acao === 'fabricar' ? 'Ordem '.$this->ordem($c, $filial, $variacao, $d['quantidade']).' criada em rascunho.'
             : 'Requisição '.$this->requisitar($c, $filial, [['variation_id' => $variacao, 'quantidade' => $d['quantidade']]]).' aberta.';
