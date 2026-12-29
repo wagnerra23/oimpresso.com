@@ -1,5 +1,8 @@
 ---
 id: requisitos-estoque-briefing
+module: Estoque
+status: producao
+updated_at: "2026-12-29"
 ---
 
 # BRIEFING — Estoque · 🧭 porta (domínio cross-cutting)
