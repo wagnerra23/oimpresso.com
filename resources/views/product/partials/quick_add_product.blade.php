@@ -282,8 +282,17 @@
             method: "POST",
             url: url,
             dataType: 'json',
-            data: $(form).serialize(),
+            data: $(form).serialize() + (form.data('confirmado') ? '&confirmar_mes_entregue=1' : ''),
             success: function(data){
+                form.removeData('confirmado');
+                if (data.confirmar) {
+                    // O mês já foi entregue no SPED: nada foi gravado, a pessoa decide.
+                    form.find('button[type="submit"]').attr('disabled', false);
+                    if (window.confirm(data.msg + '\n\nOK: lançar assim mesmo. Cancelar: voltar ao cadastro.')) {
+                        form.data('confirmado', true).submit();
+                    }
+                    return;
+                }
                 $('.quick_add_product_modal').modal('hide');
                 if( data.success){
                     toastr.success(data.msg);
