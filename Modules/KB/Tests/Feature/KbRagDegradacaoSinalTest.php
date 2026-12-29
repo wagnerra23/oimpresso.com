@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use Modules\Jana\Services\Kb\KbAnswerService;
 use Modules\KB\Services\Dtos\MetaSuggestion;
 use Modules\KB\Services\Dtos\RagResult;
 use Modules\KB\Services\Dtos\SummaryResult;
-use Modules\KB\Services\KbCorpusBuilder;
 use Modules\KB\Services\KbRagService;
 
 /**
@@ -18,18 +18,17 @@ use Modules\KB\Services\KbRagService;
  *   KbRagServiceMultiTenantTest).
  *
  * O DEFEITO que estes testes travam:
- *   `KbCorpusBuilder::retrieve()` devolvia coleção vazia tanto quando o
- *   Meilisearch estava fora do ar quanto quando a busca legitimamente não
- *   achava nada. As duas caíam em `RagResult::notFound()` e saíam com HTTP 200
+ *   a busca do KB devolvia coleção vazia tanto quando estava fora do ar
+ *   quanto quando legitimamente não achava nada. As duas caíam em `RagResult::notFound()` e saíam com HTTP 200
  *   idêntico — do lado de fora, "a base não tem isso" e "a busca não funcionou"
  *   eram a mesma resposta, e o leitor concluía que o conteúdo não existe.
  *
  * A escolha por DISPONIBILIDADE é deliberada e preservada: nada aqui exige 500.
  * O que se exige é que a degradação apareça no payload.
  *
- * Tier 0: biz=1 canônico — NUNCA biz=4 (ROTA LIVRE prod, ADR 0101).
+ * Tier 0: tenant fictício 98 (ADR 0358) — NUNCA biz=4.
  *
- * @see Modules/KB/Services/KbCorpusBuilder.php
+ * @see Modules/Jana/Services/Kb/KbAnswerService.php
  * @see Modules/KB/Services/KbRagService.php
  * @see memory/requisitos/KB/SCHEMA-DB-V1.md §11
  */
@@ -39,7 +38,7 @@ use Modules\KB\Services\KbRagService;
 it('separa busca-vazia-legitima de retrieval-degradado (o defeito original)', function () {
     $vazioLegitimo = RagResult::notFound(120, 'hash-corpus');
     $degradado     = RagResult::notFound(120, 'hash-corpus', [
-        KbCorpusBuilder::DEGRADED_RETRIEVAL_FAILED,
+        KbRagService::DEGRADED_RETRIEVAL_FAILED,
     ]);
 
     // Os dois continuam indistinguíveis no que o usuário lê — de propósito:
@@ -54,7 +53,7 @@ it('separa busca-vazia-legitima de retrieval-degradado (o defeito original)', fu
     expect($vazioLegitimo->toArray()['meta']['degraded'])->toBeFalse();
     expect($degradado->toArray()['meta']['degraded'])->toBeTrue();
     expect($degradado->toArray()['meta']['degradation'])
-        ->toContain(KbCorpusBuilder::DEGRADED_RETRIEVAL_FAILED);
+        ->toContain(KbRagService::DEGRADED_RETRIEVAL_FAILED);
 });
 
 it('marca o caso mais enganoso: LLM caiu DEPOIS de achar fontes', function () {
@@ -68,45 +67,58 @@ it('marca o caso mais enganoso: LLM caiu DEPOIS de achar fontes', function () {
         ->toContain(KbRagService::DEGRADED_LLM_FAILED);
 });
 
-// ─── Bite-test no builder real (não só no DTO) ───────────────────────────────
+// ─── Bite-test na busca do service (não só no DTO) ───────────────────────────
 
-it('builder recem-criado NAO esta degradado (controle negativo)', function () {
-    $corpus = new KbCorpusBuilder(1);
+/** Troca a busca da Jana por um dublê e devolve [fontes, degradações] do KbRagService. */
+function kbDegradacaoComBusca(Closure $retrieve): array
+{
+    app()->instance(KbAnswerService::class, new class($retrieve) extends KbAnswerService
+    {
+        public function __construct(private Closure $fn) {}
 
-    expect($corpus->degraded())->toBeFalse();
-    expect($corpus->degradations())->toBe([]);
+        public function retrieve(
+            ?\App\User $user,
+            string $pergunta,
+            string $categoria = 'all',
+            string $module = '',
+            int $topK = 10,
+            ?string &$status = null,
+            ?int $businessId = null,
+        ): \Illuminate\Support\Collection {
+            [$docs, $status] = ($this->fn)();
+
+            return $docs;
+        }
+    });
+
+    $degradacoes = [];
+    $ref = new ReflectionMethod(KbRagService::class, 'buscarFontes');
+    $ref->setAccessible(true);
+    $args = ['pergunta', 98, null, &$degradacoes];
+    $fontes = $ref->invokeArgs(new KbRagService(), $args);
+
+    return [$fontes, $degradacoes];
+}
+
+it('busca que lanca erro devolve vazio E marca degradacao', function () {
+    [$fontes, $degradacoes] = kbDegradacaoComBusca(fn () => throw new RuntimeException('banco fora'));
+
+    expect($fontes->isEmpty())->toBeTrue()
+        ->and($degradacoes)->toBe([KbRagService::DEGRADED_RETRIEVAL_FAILED]);
 });
 
-it('retrieve com Meilisearch inalcancavel devolve vazio E marca degradacao', function () {
-    // Porta 1 recusa conexão imediatamente (sem timeout longo).
-    config(['scout.meilisearch.host' => 'http://127.0.0.1:1']);
-    config(['scout.meilisearch.key'  => '']);
+it('indice semantico caido marca fallback, e busca integra nao marca nada', function () {
+    kbBootstrapSchema();
 
-    $corpus = new KbCorpusBuilder(1);
-    $hits   = $corpus->retrieve('qualquer pergunta sobre governanca', 5);
+    [, $caiu] = kbDegradacaoComBusca(fn () => [collect(), KbAnswerService::RETRIEVAL_FULLTEXT_DEGRADADO]);
+    expect($caiu)->toBe([KbRagService::DEGRADED_RETRIEVAL_FALLBACK]);
 
-    // Vazio como antes — a disponibilidade não regride.
-    expect($hits->isEmpty())->toBeTrue();
+    foreach ([KbAnswerService::RETRIEVAL_HYBRID, KbAnswerService::RETRIEVAL_FULLTEXT] as $integra) {
+        [, $nada] = kbDegradacaoComBusca(fn () => [collect(), $integra]);
+        expect($nada)->toBe([]);
+    }
 
-    // ...mas agora com sinal. Duas razões possíveis conforme o runtime tenha ou
-    // não o cliente Meilisearch instalado; ambas são degradação de retrieval,
-    // e o que este teste trava é que NENHUMA das duas passa em silêncio.
-    expect($corpus->degraded())->toBeTrue();
-    expect($corpus->degradations())->toBeArray()->not->toBeEmpty();
-    expect($corpus->degradations()[0])->toBeIn([
-        KbCorpusBuilder::DEGRADED_RETRIEVAL_FAILED,
-        KbCorpusBuilder::DEGRADED_RETRIEVAL_UNAVAILABLE,
-    ]);
-});
-
-it('marcacao de degradacao nao duplica a mesma razao', function () {
-    config(['scout.meilisearch.host' => 'http://127.0.0.1:1']);
-
-    $corpus = new KbCorpusBuilder(1);
-    $corpus->retrieve('pergunta a', 5);
-    $corpus->retrieve('pergunta b', 5);
-
-    expect(count($corpus->degradations()))->toBe(count(array_unique($corpus->degradations())));
+    kbTeardownSchema();
 });
 
 // ─── summarize e suggestMeta: mesmo padrão, mesmos DTOs ──────────────────────

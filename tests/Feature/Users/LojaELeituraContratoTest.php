@@ -140,9 +140,10 @@ it('UC-SEGU-34 na API a venda, a despesa, o caixa e o lucro seguem a loja da pes
     $token = TokenPassport::emitir($quem);
     $pedir = fn (string $onde, string $metodo = 'GET', array $campos = []) => TokenPassport::json($this, $token, $metodo, '/connector/api/'.$onde, $campos);
 
-    // A venda pela API já segue a loja da pessoa sem a regra, como a lista (#13487, UC-CONN-48); a regra troca o vazio pela recusa.
+    // Venda e despesa abertas pela API já são só da loja da pessoa com a regra desligada (UC-CONN-48); o caixa depende da regra.
     $pedir('sell/'.$la)->assertOk()->assertJsonCount(0, 'data');
-    $pedir('sell/'.$aqui)->assertOk()->assertJsonPath('data.0.id', $aqui);
+    $pedir("sell/{$aqui},{$la}")->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $aqui);
+    $pedir('expense/'.$despesaLa)->assertOk()->assertJsonCount(0, 'data');
     $pedir('cash-register/'.$outroCaixa)->assertOk()->assertJsonCount(1, 'data');
 
     $this->regras->salvar(98, ['conferir_loja' => true]);

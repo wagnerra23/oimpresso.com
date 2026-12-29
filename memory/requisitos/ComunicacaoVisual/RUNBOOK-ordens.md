@@ -35,10 +35,12 @@ de transição mora num lugar só, `OrdemController::proximas`.
 
 ## 3. Valor
 
-Avançar a etapa não muda `valor_total`. Três funções por empresa, desligadas até alguém ligar em Materiais:
+Avançar a etapa não muda `valor_total`. Funções por empresa, desligadas até alguém ligar em Materiais:
 
 - `liberar_producao`: `arte → producao` só com arte aprovada e sinal pago. O percentual fica no `config_json` (`sinal_pct`); o do cadastro do cliente vale antes. O sinal só é exigido com `saldo_da_os` ligada.
-- `baixa_estoque`: o material sai ao terminar o apontamento e, o que faltar, na entrega. Se a baixa da entrega falhar, a OS conclui e o motivo vai para o log. Conferir: `select * from comvis_consumos where os_id = ?`.
+- `baixa_estoque`: o material sai ao terminar o apontamento e, o que faltar, na entrega: peça sem apontamento sai pelas chapas cobradas ou pela área com a perda; a apontada em parte, só o resto da área nessa proporção (o perdido não conta como pronto). Com trabalho em andamento a OS não é entregue: quem começou termina ou cancela na ficha. Peça que cabe em retalho marcado na OS não sai, se a OS de origem já baixou a sobra (marque o retalho antes de imprimir). Se a baixa da entrega falhar, a OS conclui e o motivo vai para o log. Conferir: `select * from comvis_consumos where os_id = ?`.
+- `reserva_material` (exige `baixa_estoque`): aprovar guarda o material da OS inteira, mesmo sem saldo; a falta aparece na ficha e na lista de compras. A fila é por ordem de chegada, e "Passar a vez" põe a OS no fim. Ir para a produção e iniciar o apontamento são recusados só quando outra OS na frente tem o material guardado. A OS aprovada antes de ligar guarda pelo botão ou ao ir para a produção. Desligar esta ou `baixa_estoque` solta tudo. Conferir: `select * from stock_reservations where transaction_id = ? and subject_type like '%Os'`.
+- `metro_da_bobina` (exige `baixa_estoque`): vale para material com largura da bobina, sem chapa e com produto que controla estoque. O apontamento deixa de baixar esse material na hora: sai quando alguém confirma os metros na ficha ou, se ninguém confirmar, na entrega. Com arranjo aceito no PCP, o metro se divide entre as OS abertas dele. Digitou errado: "Desfazer" antes da entrega. Conferir: `comvis_bobina_usos` e `comvis_bobina_usos_os`.
 - `faturar_os`: só superadmin. Ligar cria os produtos CV-MATERIAL e CV-SERVICO. Vale da próxima entrega em diante; nada é cobrado para trás.
 - `faturar_por_loja`: só superadmin, espera a regra do contador (em nome de quem cobrar). Sem ela, a OS da loja de uma campanha nunca vira venda, mesmo com `faturar_os` ligada.
 

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Compras\Services\RequisicaoEstoqueMinimoService;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Fontes\EstoqueMinimoFonte;
 use Modules\Forja\Services\Motor\Recados\DestinatariosDaEmpresa;
 use Modules\Forja\Services\Motor\Recados\RecadoAoFornecedorDoRascunho;
 
@@ -24,8 +25,8 @@ use Modules\Forja\Services\Motor\Recados\RecadoAoFornecedorDoRascunho;
  * estoque. Por isso roda após a aprovação mesmo com `envio_cliente` desligado — e continua
  * idempotente: a marca da tarefa nas observações impede um segundo rascunho.
  *
- * Reaproveita a regra do Compras (`RequisicaoEstoqueMinimoService`): quantidade = teto(mínimo −
- * saldo), preço sugerido = o da última compra, variação já numa requisição aberta fica de fora.
+ * Reaproveita a regra do Compras (`RequisicaoEstoqueMinimoService`): quantidade = teto(mínimo +
+ * prometido − saldo sem o bloqueado − a caminho), preço sugerido = o da última compra, variação já numa requisição aberta fica de fora.
  * O saldo é relido agora: item que já voltou ao mínimo sai do rascunho.
  *
  * Onda B parte 3: depois do rascunho, o pedido de cotação a cada fornecedor (o da última compra do
@@ -84,7 +85,7 @@ final class RascunhoDeCompraAcao implements AcaoExecutavel
             return ['acao' => self::ACAO, 'status' => 'dispensada', 'motivo' => 'Nenhum item da lista segue abaixo do mínimo (ou já está numa requisição aberta).', 'canal' => self::CANAL, 'destinatario' => null, 'mensagem' => null, 'campos' => ['itens' => []], 'hash' => null, 'preparado_em' => $agora];
         }
 
-        $linhas = array_map(fn (array $i): string => sprintf('- %s: %s un. (saldo %s, mínimo %s)', $i['produto'], $i['quantidade'], self::num($i['saldo']), self::num($i['minimo'])), $itens);
+        $linhas = array_map(fn (array $i): string => sprintf('- %s: %s un. (saldo %s%s, mínimo %s)', $i['produto'], $i['quantidade'], self::num($i['saldo']), self::detalhe($i), self::num($i['minimo'])), $itens);
         $mensagem = (self::ligadaNaEmpresa($businessId)
             ? 'Rascunho de pedido de compra por fornecedor (o da última compra), sem preço: você confere e salva na tela de Compras:'
             : 'Rascunho de requisição de compra, sem fornecedor, para o comprador conferir:')."\n".implode("\n", $linhas);
@@ -222,6 +223,7 @@ final class RascunhoDeCompraAcao implements AcaoExecutavel
             ->join('products as p', 'p.id', '=', 'vld.product_id')
             ->where('p.business_id', $businessId)
             ->whereIn('vld.id', $vldIds)
+            ->whereNotIn('vld.location_id', \Modules\Forja\Services\Motor\Fontes\EstoqueMinimoFonte::foraDaVenda($businessId))
             ->get(['vld.id', 'vld.variation_id', 'vld.product_id', 'vld.location_id', 'vld.qty_available', 'p.alert_quantity'])
             ->keyBy('id');
 
@@ -238,15 +240,23 @@ final class RascunhoDeCompraAcao implements AcaoExecutavel
         }
 
         $compras = class_exists(RequisicaoEstoqueMinimoService::class) ? app(RequisicaoEstoqueMinimoService::class) : null;
+        $bloqueadas = EstoqueMinimoFonte::bloqueadas($businessId);
+        ['chega' => $chega, 'prometido' => $prometido] = EstoqueMinimoFonte::compromissos($businessId);
         $saida = [];
         foreach ($listados as $i) {
             $a = $atuais->get((int) ($i['vld_id'] ?? 0));
             if ($a === null || isset($abertas[$a->location_id.':'.$a->variation_id])) {
                 continue;
             }
+            // US-AP-019: o item que entrou pelo que os clientes pediram e não havia tem este mínimo, não o do cadastro.
+            $minimo = max((float) $a->alert_quantity, (float) ($i['perdida'] ?? 0));
+            $bloqueado = $bloqueadas[$a->variation_id][$a->location_id] ?? 0.0;
+            $reservado = $prometido[$a->variation_id][$a->location_id] ?? 0.0;
+            $caminho = $chega[$a->variation_id][$a->location_id] ?? 0.0;
+            $util = (float) $a->qty_available - $bloqueado - $reservado + $caminho;
             $qtd = $compras !== null
-                ? RequisicaoEstoqueMinimoService::quantidadeSugerida($a->alert_quantity, $a->qty_available)
-                : (int) max(0, ceil(round((float) $a->alert_quantity - (float) $a->qty_available, 4)));
+                ? RequisicaoEstoqueMinimoService::quantidadeSugerida($minimo, $util)
+                : (int) max(0, ceil(round($minimo - $util, 4)));
             if ($qtd <= 0) {
                 continue;
             }
@@ -258,16 +268,27 @@ final class RascunhoDeCompraAcao implements AcaoExecutavel
                 'location_id'       => (int) $a->location_id,
                 'produto'           => (string) ($i['produto'] ?? 'Produto #'.$a->product_id),
                 'saldo'             => round((float) $a->qty_available, 4),
-                'minimo'            => round((float) $a->alert_quantity, 4),
+                'minimo'            => round($minimo, 4),
                 'quantidade'        => $qtd,
                 'preco'             => (float) ($ultima->purchase_price ?? 0),
                 'preco_com_imposto' => (float) ($ultima->purchase_price_inc_tax ?? 0),
                 'imposto'           => (float) ($ultima->item_tax ?? 0),
                 'tax_id'            => $ultima->tax_id ?? null,
-            ];
+            ] + array_filter(['bloqueado' => $bloqueado, 'prometido' => $reservado, 'a_caminho' => $caminho], fn (float $x): bool => $x > 0);
         }
 
         return $saida;
+    }
+
+    /** O que mexe na conta além do saldo e do mínimo, só o que houver. @param array<string, mixed> $i */
+    private static function detalhe(array $i): string
+    {
+        $texto = '';
+        foreach (['bloqueado' => 'bloqueado', 'prometido' => 'prometido', 'a_caminho' => 'a caminho'] as $campo => $nome) {
+            $texto .= isset($i[$campo]) ? ", {$nome} ".self::num($i[$campo]) : '';
+        }
+
+        return $texto;
     }
 
     private function referencia(int $businessId, int $tarefaId, int $localId): string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /**
  * KbDriftPersistenceTest — Fase A1 (Swimm-like doc↔código na KB).
+ * @covers-us US-KB-010
  *
  * O kb:drift-detector, além de logar/exit-code, agora PERSISTE o veredito por nó
  * em kb_nodes.code_drift_state pra a KB surfacar (HealthPanel/NodeReader — Fase A2).

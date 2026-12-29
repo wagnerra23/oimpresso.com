@@ -2101,6 +2101,10 @@ Ligar em produção é decisão [W]. Tela para configurar o menu do canal: US se
 4. LGPD: `Contact::canReceiveWhatsappNotification()` falso bloqueia; null permite. Sem celular não envia.
 5. Os canais vivos só enviam texto: anexos (URL absoluta, `document`|`image`) viram links no fim da mensagem.
 6. Nunca lança por falta de pré-condição: devolve o motivo (`enviado`, `sem_numero_configurado`, `contato_nao_encontrado`, `recusou_whatsapp`, `sem_celular`). Anexo ou evento inválido é erro de quem chamou (exceção).
+7. A fila só recebe a mensagem depois que a transação de quem chamou é gravada; desfeita, nada sai.
+8. Na hora do envio, o job confere de novo a recusa do cliente e a trava do envio automático. Barrado: `failed` com o motivo, sem chamar o WhatsApp. Código pedido pela própria pessoa, aviso ao dono e exceções da trava continuam saindo.
+9. Dois trabalhadores com a mesma mensagem fazem um envio: o job reserva a linha antes, com id fixo no provedor.
+10. O contrato devolve `mensagem_id`, e o desfecho (saiu ou não, com motivo) sai em `App\Events\MensagemDoSistemaResolvida`. O motor da Forja usa os dois para separar na fila, enviada e falhou.
 
 ### US-WA-320 · Aviso de venda do núcleo enviado pela API do WhatsApp em vez de link (flag)
 

@@ -1,7 +1,7 @@
 /**
  * Venda V3 — o orçamento da tela antiga reaberto não perde o que a V3 não mostra.
  *
- * @covers-us UC-V451
+ * @covers-us UC-V457
  * @covers-us UC-VALC-05
  *
  * Achado do teste "salvar sem mexer" (28/12/2026): o orçamento de 77,51 (3 × 20,00 + embalagem 5,00 + despesa 12,50 +
@@ -95,7 +95,7 @@ const quantidade = (v: string) => {
   fireEvent.blur(campo);
 };
 
-describe('UC-V451 · orçamento da tela antiga reaberto na venda nova', () => {
+describe('UC-V457 · orçamento da tela antiga reaberto na venda nova', () => {
   it('salvar sem mexer mantém o total de 77,51, a embalagem, a despesa e o arredondamento', () => {
     abrir(daTelaAntiga);
     const p = salvar();

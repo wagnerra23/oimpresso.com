@@ -94,6 +94,22 @@ Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
 Itens com saldo abaixo de `alert_quantity` (só produto com controle de estoque) entram numa única tarefa `repor_estoque` (chave `empresa`), até 30 itens, os de maior valor em falta primeiro; R$ em jogo = Σ (mínimo − saldo) × preço de venda, limitado ao menor entre 20 mil reais e 25% do faturamento de 30 dias.
 Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
 
+## UC-MOTOR-540 · O que está em endereço bloqueado não conta no saldo da reposição
+Com a regra `enderecos_do_estoque` ligada, saldo 10 com 4 bloqueadas e mínimo 8 entra na proposta com falta 2; o rascunho de compra pede 2 e mostra o bloqueado; a medição só dá o item como reposto quando o saldo sem o bloqueado chega ao mínimo. O que está em inspeção continua contando, o endereço de outra empresa não entra e, com a regra desligada, nada muda.
+Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
+
+## UC-MOTOR-541 · O prometido soma e o que está a caminho desconta na reposição
+Saldo 10, 4 bloqueadas, 5 reservadas, 3 a caminho e mínimo 8: a proposta e o rascunho pedem 4, e o texto mostra cada parcela. Item que o pedido em aberto já cobre não entra. A medição só conta o que chegou: pedido em aberto não dá o item como reposto. Reserva de outra empresa não entra.
+Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
+
+## UC-MOTOR-542 · A mensagem na fila aparece como na fila, e só vira enviada quando o WhatsApp aceita
+Mensagem aprovada e aceita para envio mostra "Na fila do WhatsApp". Quando o canal aceita, passa a "Esperando o cliente". Desfecho de outra empresa ou de outra mensagem não muda o cartão.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-543 · A mensagem que falhou depois da fila volta para a tarefa com o motivo
+O cartão diz "Não saiu" com o motivo em palavras, e a mensagem deixa de contar no limite de uma por cliente. Desfecho repetido não reescreve o primeiro.
+Status: 🧪 (`MotorEnvioTest.php`)
+
 ## UC-MOTOR-24 · Estoque de outra empresa não entra
 Saldo de produto de outra empresa, ou saldo num local de outra empresa, não aparece na proposta de reposição.
 Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)

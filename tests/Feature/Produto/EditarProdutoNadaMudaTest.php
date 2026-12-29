@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Cobre UC-PEDIT-40, UC-PEDIT-41, UC-PEDIT-42 e UC-PEDIT-44 (resources/js/Pages/Produto/Edit.casos.md) e UC-PCAD-42
+// Cobre UC-PEDIT-40, UC-PEDIT-41, UC-PEDIT-42 e UC-PEDIT-46 (resources/js/Pages/Produto/Edit.casos.md) e UC-PCAD-42
 // (resources/js/Pages/Produto/Create.casos.md) — G-2 rastreabilidade caso↔teste.
 
 use App\Product;
@@ -61,7 +61,7 @@ function pnadaEncher(EstoqueProduto $p, int $biz, int $uid): void
         'product_description' => '<p>Placa <strong>ACM</strong></p>', 'preparation_time_in_minutes' => 45,
         'ncm' => '39269090', 'cest' => '1001100', 'perc_icms' => 12.5, 'perc_pis' => 1.65, 'cfop_interno' => '5102', 'cst_csosn' => '102',
         'origem_mercadoria' => 2, 'peso_liquido' => 1.125, 'largura_cm' => 30.5, 'altura_cm' => 20.25, 'comprimento_cm' => 10,
-        'politica_preco' => 'margem', 'margem_alvo_pct' => 40, 'tipo_item' => 'materia_prima',
+        'politica_preco' => 'margem', 'margem_alvo_pct' => 40, 'tipo_item' => 'materia_prima', 'kit_na_nota' => 'pecas',
         'officeimpresso_codigo' => 'NM-1',
     ]);
     $local = EstoqueFixture::locationId($biz, '-NM');
@@ -274,7 +274,7 @@ it('UC-PEDIT-42 · envio sem os três campos não apaga nenhum; vazio tira, e o 
     }
 });
 
-it('UC-PEDIT-44 · com a garantia desligada na empresa, a tela antiga não apaga a garantia do produto; vazio tira', function () {
+it('UC-PEDIT-46 · com a garantia desligada na empresa, a tela antiga não apaga a garantia do produto; vazio tira', function () {
     $p = pnadaProduto('single', (int) $this->business->id);
     pnadaEncher($p, (int) $this->business->id, (int) $this->user->id);
     $garantia = fn () => DB::table('products')->where('id', $p->productId)->value('warranty_id');
@@ -289,4 +289,25 @@ it('UC-PEDIT-44 · com a garantia desligada na empresa, a tela antiga não apaga
 
     pnadaSalvou($this->withHeaders(pnadaVisita())->putJson("/products/{$p->productId}", ['warranty_id' => ''] + $semGarantia));
     expect($garantia())->toBeNull();
+});
+
+it('UC-PEDIT-44 · como o kit sai na nota: grava a escolha, vazio volta a seguir a empresa e valor estranho é recusado', function () {
+    $kit = pnadaProduto('combo', (int) $this->business->id);
+    pnadaEncher($kit, (int) $this->business->id, (int) $this->user->id);
+    $gravado = fn (int $id) => DB::table('products')->where('id', $id)->value('kit_na_nota');
+    $props = $this->withHeaders(pnadaVisita())->get("/products/{$kit->productId}/edit")->assertOk()->json('props');
+    expect([$props['product']['kitNaNota'], $props['product']['kitNaNotaDaEmpresa']])->toBe(['pecas', 'kit']);
+
+    pnadaSalvou($this->withHeaders(pnadaVisita())->putJson("/products/{$kit->productId}", ['kit_na_nota' => 'kit'] + pnadaEnvio($props)));
+    expect($gravado($kit->productId))->toBe('kit');
+    pnadaSalvou($this->withHeaders(pnadaVisita())->putJson("/products/{$kit->productId}", ['kit_na_nota' => ''] + pnadaEnvio($props)));
+    expect($gravado($kit->productId))->toBeNull();
+    $this->withHeaders(pnadaVisita())->putJson("/products/{$kit->productId}", ['kit_na_nota' => 'outro'] + pnadaEnvio($props))->assertJsonValidationErrors('kit_na_nota');
+    expect($gravado($kit->productId))->toBeNull();
+
+    // Produto que não é kit ignora o campo.
+    $simples = pnadaProduto('single', (int) $this->business->id);
+    $props = $this->withHeaders(pnadaVisita())->get("/products/{$simples->productId}/edit")->assertOk()->json('props');
+    pnadaSalvou($this->withHeaders(pnadaVisita())->putJson("/products/{$simples->productId}", ['kit_na_nota' => 'pecas'] + pnadaEnvio($props)));
+    expect($gravado($simples->productId))->toBeNull()->and($props['product']['kitNaNotaDaEmpresa'])->toBeNull();
 });

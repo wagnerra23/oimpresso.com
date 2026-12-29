@@ -195,6 +195,8 @@ on:
       - 'database/migrations/2026_10_20_140000_create_transaction_satisfaction_surveys_table.php'
       - 'resources/js/Pages/SellReturn/**'
       - 'app/Utils/TransactionUtil.php'
+      - 'app/Services/Suprimentos/SeriesDaVenda.php'  # US-ESTOQUE-018 número de série na venda
+      - 'app/Observers/ReservaDaVendaObserver.php'  # US-ESTOQUE-018
       # Sob teste em BuscaProdutoPrecoDeGrupoContratoTest (filterProduct × getVariationGroupPrice).
       - 'app/Utils/ProductUtil.php'
       # Sob teste em SellsEditContratoTest UC-SEDIT-11 (hook after_sale_saved do Repair no update).
@@ -341,6 +343,8 @@ jobs:
               - 'database/migrations/2026_10_20_140000_create_transaction_satisfaction_surveys_table.php'
               - 'resources/js/Pages/SellReturn/**'
               - 'app/Utils/TransactionUtil.php'
+              - 'app/Services/Suprimentos/SeriesDaVenda.php'  # US-ESTOQUE-018 número de série na venda
+              - 'app/Observers/ReservaDaVendaObserver.php'  # US-ESTOQUE-018
               - 'app/Utils/ProductUtil.php'
               - 'Modules/Repair/Http/Controllers/DataController.php'
               - 'app/Http/Controllers/SellController.php'
@@ -645,7 +649,7 @@ jobs:
         # 2026-12-21 — + SellsEditV3RascunhoCondicionalTest (UC-V440..V442): rascunho reaberto na V3 com desconto em R$
         # por unidade e transformado em venda com o pagamento (paid/partial/due, 270,00 conta à mão); salvar sem
         # transformar não grava pagamento; rascunho de PDV volta por redirect. Tenant 98. NASCE SEM RUN.
-        # 2026-12-28 — + SellsEditV3ValoresGravadosTest (UC-V451, UC-V452): o orçamento da tela antiga reaberto na V3 e salvo
+        # 2026-12-28 — + SellsEditV3ValoresGravadosTest (UC-V457, UC-V458): o orçamento da tela antiga reaberto na V3 e salvo
         # sem mexer não muda nenhuma coluna; a consulta do que já perdeu valor só lê. Verde local. Tenant 98.
         # 2026-12-13 — + SellsPagamentoPeloFinanceiroContratoTest (UC-SH-19): a baixa do Financeiro (POST
         # /financeiro/unificado/{id}/baixar) marca a venda paid/partial no núcleo sem criar transaction_payments;
@@ -681,7 +685,7 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage --colors=always \
             --log-junit test-results/pest-sells-junit.xml \
-            tests/Feature/Sells/SellsShowContratoTest.php             tests/Feature/Sells/SellsPrazoEntregaContratoTest.php \
+            tests/Feature/Sells/SellsShowContratoTest.php tests/Feature/Sells/PedidoDeVendaPelaTelaTest.php tests/Feature/Sells/SellsPrazoEntregaContratoTest.php \
             tests/Feature/Sells/PesquisaSatisfacaoEntregaContratoTest.php \
             tests/Feature/Sells/VendaAbertaDiretoContratoTest.php \
             tests/Feature/Sells/SmokeDailyClientesVivosTest.php \
@@ -696,6 +700,7 @@ jobs:
             tests/Feature/Sells/SellsEditV3BaseTest.php \
             tests/Feature/Sells/SellsEditContratoTest.php \
             tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php \
+            tests/Feature/Sells/NumeroDeSerieNaVendaTest.php \
             tests/Feature/Sells/SellsTravaAposNotaContratoTest.php \
             tests/Feature/Sells/SellsItemDaJanaContratoTest.php \
             tests/Feature/Sells/SellsFaturarReceberContratoTest.php \

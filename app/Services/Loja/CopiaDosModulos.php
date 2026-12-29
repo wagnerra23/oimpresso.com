@@ -22,6 +22,7 @@ final class CopiaDosModulos
         'service_orders' => ['Ordens de serviço', 'contact_id', ['id' => 'Número', 'entered_at' => 'Entrada', 'order_type' => 'Tipo', 'status' => 'Situação', 'delivery_address' => 'Endereço', 'mileage_at_service' => 'Quilometragem', 'notes' => 'Observação', 'completed_at' => 'Concluída em', 'delivered_at' => 'Entregue em']],
         'repair_job_sheets' => ['Ordens de conserto', 'contact_id', ['job_sheet_no' => 'Número', 'created_at' => 'Aberta em', 'serial_no' => 'Número de série', 'defects' => 'Defeito', 'product_condition' => 'Estado do aparelho', 'pick_up_on_site_addr' => 'Endereço da retirada', 'delivery_date' => 'Entrega', 'estimated_cost' => 'Valor previsto']],
         'vehicles' => ['Veículos', 'contact_id', ['plate' => 'Placa', 'secondary_plate' => 'Outra placa', 'brand' => 'Marca', 'model' => 'Modelo', 'model_year' => 'Ano', 'color' => 'Cor', 'chassis' => 'Chassi', 'renavam' => 'Renavam', 'mileage_at_entry' => 'Quilometragem', 'notes' => 'Observação']],
+        'cascos_cobrados' => ['Cascos de peça', 'contact_id', ['created_at' => 'Quando', 'venda' => 'Venda', 'quantidade' => 'Quantidade', 'valor_total' => 'Valor pago', 'quantidade_devolvida' => 'Devolvidos', 'valor_devolvido' => 'Valor devolvido', 'devolver_ate' => 'Devolver até']],
         'contact_autorizados' => ['Pessoas autorizadas', 'contact_id', ['nome' => 'Nome', 'parentesco' => 'Parentesco', 'doc_final' => 'Final do documento', 'created_at' => 'Cadastrada em', 'deleted_at' => 'Retirada em']],
         'crm_call_logs' => ['Ligações', 'contact_id', ['start_time' => 'Quando', 'call_type' => 'Tipo', 'mobile_number' => 'Número', 'mobile_name' => 'Nome', 'duration' => 'Duração em segundos']],
         'crm_schedules' => ['Contatos marcados', 'contact_id', ['start_datetime' => 'Quando', 'title' => 'Assunto', 'schedule_type' => 'Tipo', 'status' => 'Situação']],
@@ -43,6 +44,7 @@ final class CopiaDosModulos
         'vales_presente' => ['Vales', 'contact_id', ['codigo' => 'Código', 'para' => 'Para', 'valor' => 'Valor', 'saldo' => 'Saldo', 'validade' => 'Validade']],
         'consignacao_remessas' => ['Reservas e condicionais', 'contact_id', ['numero' => 'Número', 'tipo' => 'Tipo', 'saida_em' => 'Saída', 'devolver_ate' => 'Devolver até', 'estado' => 'Situação', 'observacao' => 'Observação']],
         'loja_separacoes' => ['Separações e entregas', 'contact_id', ['created_at' => 'Quando', 'modo' => 'Modo', 'endereco' => 'Endereço', 'situacao' => 'Situação', 'recebido_por' => 'Recebido por', 'entregue_em' => 'Entregue em']],
+        'loja_espera_tamanho' => ['Espera por tamanho', 'contact_id', ['created_at' => 'Quando', 'quantidade' => 'Quantidade', 'avisado_em' => 'Avisada em', 'encerrado_em' => 'Saiu da espera em']],
         'app_entregas' => ['Entregas assinadas', 'transaction_id>transactions', ['registrado_em' => 'Quando', 'recebido_por' => 'Recebido por', 'documento' => 'Documento', 'volumes' => 'Volumes']],
         'transaction_orcamento_aceites' => ['Respostas a orçamentos', 'transaction_id>transactions', ['decidido_em' => 'Quando', 'decisao' => 'Resposta', 'nome_cliente' => 'Nome', 'comentario' => 'Comentário']],
         'transaction_satisfaction_surveys' => ['Pesquisas de satisfação', 'contact_id', ['created_at' => 'Quando', 'canal' => 'Canal', 'nota' => 'Nota', 'motivo' => 'Motivo']],
@@ -64,6 +66,7 @@ final class CopiaDosModulos
         'assoc_consentimentos' => ['Autorizações na associação', 'associada_id>assoc_associadas', ['concedido_em' => 'Quando', 'finalidade' => 'Para quê', 'canal' => 'Canal', 'revoked_at' => 'Retirada em']],
         'assoc_carteirinhas' => ['Carteirinha', 'associada_id>assoc_associadas', ['created_at' => 'Pedida em', 'etapa' => 'Etapa', 'recado' => 'Recado']],
         'assoc_doadores' => ['Doações', 'contact_id', ['desde' => 'Desde', 'valor' => 'Valor', 'mensal' => 'Todo mês', 'parou_em' => 'Parou em']],
+        'assoc_alimento_entradas' => ['Alimentos doados', 'contact_id', ['recebida_em' => 'Recebida em', 'quantidade' => 'Quantidade', 'validade' => 'Validade', 'cancelada_em' => 'Cancelada em']],
         'captacao_frequencias' => ['Presença em oficinas', 'contact_id', ['dia' => 'Dia', 'oficina' => 'Oficina', 'presente' => 'Presente']],
     ];
 
@@ -78,16 +81,19 @@ final class CopiaDosModulos
     public const QUEM = [
         'bookings' => ['crud_all_bookings'], 'oficina_agendamentos' => ['oficinaauto.service_order.view'], 'service_orders' => ['oficinaauto.service_order.view'], 'vehicles' => ['oficinaauto.vehicle.view'],
         'repair_job_sheets' => ['job_sheet.view_all'], 'contact_autorizados' => [], 'crm_call_logs' => ['crm.view_all_call_log'], 'crm_schedules' => ['crm.access_all_schedule'], 'crm_proposals' => ['crm.access_proposal'],
+        'cascos_cobrados' => self::VENDAS,
         'crm_deals' => ['crm.funil.ver'], 'crm_ofertas' => ['crm.funil.ver'], 'crm_fechamentos' => ['crm.funil.ver'], 'crm_implantacoes' => ['crm.implantacao.ver'],
         'whatsapp_atendimentos' => ['whatsapp.view-all-phones'], 'whatsapp_contratos_de_suporte' => ['whatsapp.view-all-phones'], 'whatsapp_dados_do_cliente' => ['whatsapp.view-all-phones'], 'rb_subscriptions' => ['recurringbilling.access'], 'rb_invoices' => ['recurringbilling.invoices.view'], 'cobrancas' => ['paymentgateway.cobranca.viewAny', ...self::CONTAS],
         'rb_acordos' => ['recurringbilling.invoices.view'], 'fin_promessas' => self::CONTAS, 'cliente_creditos' => [], 'vestuario_creditos_cliente' => [], 'vales_presente' => self::VENDAS, 'consignacao_remessas' => self::VENDAS,
         'loja_separacoes' => self::VENDAS, 'app_entregas' => self::VENDAS, 'transaction_orcamento_aceites' => self::VENDAS, 'transaction_satisfaction_surveys' => self::VENDAS, 'clients_feedbacks' => ['whatsapp.view-all-phones'],
+        'loja_espera_tamanho' => ['sell.create'],
         'comvis_orcamentos' => ['comvis.orcamento.view', 'comvis.orcamento.create'], 'comvis_visitas' => ['comvis.orcamento.create', 'comvis.os.update_status', 'comvis.os.view'],
         'comvis_chamados' => ['comvis.orcamento.create', 'comvis.os.update_status', 'comvis.os.view'], 'comvis_locais' => ['comvis.orcamento.view', 'comvis.orcamento.create', 'comvis.os.view'],
         'comvis_autorizados' => ['comvis.orcamento.view', 'comvis.orcamento.create'], 'clinica_marcacoes' => ['clinica.agenda'], 'clinica_consultas' => ['clinica.agenda'], 'clinica_espera' => ['clinica.agenda'],
         'clinica_responsaveis' => ['clinica.pacientes.ver'], 'clinica_pedidos_titular' => ['clinica.pacientes.ver'], 'fisio_appointments' => ['fisio.access'], 'assoc_associadas' => ['associacoes.access'],
         'assoc_dependentes' => ['associacoes.access'], 'assoc_evento_inscricoes' => ['associacoes.access'], 'assoc_consentimentos' => ['associacoes.access'], 'assoc_carteirinhas' => ['associacoes.access'],
         'assoc_doadores' => ['associacoes.access'], 'captacao_frequencias' => ['captacao.access'],
+        'assoc_alimento_entradas' => ['associacoes.alimentos'],
     ];
 
     /** Não entra. Com texto, o LEIA-ME avisa quando há registro; nulo é controle interno, sem dado novo da pessoa. */
@@ -96,18 +102,22 @@ final class CopiaDosModulos
         'jr_partes' => ['contact_id', 'participação em processo'], 'jr_cadastros' => ['contact_id', 'cadastro enviado ao escritório'], 'jr_barreiras' => ['contact_id', 'impedimentos registrados pelo escritório'],
         'fin_dados_bancarios' => ['contato_id', 'chave Pix para receber'], 'rb_cartoes_salvos' => ['contact_id', 'cartão salvo para cobrança'], 'fin_contratos' => ['contato_id', 'contratos'], 'comvis_contratos' => ['contato_id', 'contratos de manutenção'],
         'oficina_contratos_frota' => ['contact_id', 'contrato de frota'], 'devolucao_rmas' => ['contact_id', 'devoluções'], 'devolucaos' => ['contact_id', 'devoluções'], 'cv_ordens_producao' => ['contato_id', 'ordens de produção'], 'comvis_empenhos' => ['contato_id', 'empenhos'],
+        'vendas_perdidas' => ['contact_id', 'peças que procurou e não havia'],
         'comvis_campanhas' => ['contato_id', 'campanhas'], 'comvis_parceiros' => ['contato_id', 'cadastro de parceiro'], 'captacao_aportes' => ['contact_id', 'apoio a projetos'], 'assoc_cadastros_pendentes' => ['contact_id', 'pedido de cadastro na associação'],
         'assoc_assembleia_confirmacoes' => ['contact_id', 'participação em assembleias'], 'assoc_assembleia_presencas' => ['contact_id', 'participação em assembleias'], 'loja_faccao_ordens' => ['contact_id', 'ordens de costura'], 'loja_franqueados' => ['contact_id', 'contrato de franquia'],
         'loja_funcionarias' => ['contact_id', 'desconto de funcionária'], 'loja_nivel_da_venda' => ['contact_id', 'nível no programa de pontos'], 'loja_chamadas' => ['contact_id', 'convites da loja'], 'fin_dda_boletos' => ['contact_id', 'boletos recebidos'],
         'estoque_com_terceiros' => ['contact_id', 'material da empresa com a pessoa'], 'estoque_de_terceiros' => ['contact_id', 'material da pessoa na empresa'], 'mfg_remessas' => ['contact_id', 'serviços encomendados'],
+        'asset_transactions' => ['receiver_contact_id', 'bens emprestados'],
         'compras_contratos' => ['contact_id', 'fornecimento'], 'compras_cotacao_fornecedores' => ['contact_id', 'fornecimento'], 'compras_cotacao_links' => ['contact_id', 'fornecimento'], 'compras_cotacao_respostas' => ['contact_id', 'fornecimento'],
         'compras_entregas' => ['contact_id', 'fornecimento'], 'compras_inspecoes' => ['contact_id', 'fornecimento'], 'compras_prazo_fornecedor' => ['contact_id', 'fornecimento'], 'whatsapp_reminders' => ['contact_id', 'lembretes da equipe'],
-        'clinica_atendimentos' => ['contact_id', 'prontuário de saúde'], 'clinica_historicos' => ['contact_id', 'prontuário de saúde'], 'clinica_rascunhos' => ['contact_id', 'prontuário de saúde'], 'fisio_patients' => ['contact_id', 'prontuário de saúde'],
+        'clinica_atendimentos' => ['contact_id', 'prontuário de saúde'], 'clinica_historicos' => ['contact_id', 'prontuário de saúde'], 'clinica_rascunhos' => ['contact_id', 'prontuário de saúde'],
+        'clinica_lancamentos' => ['contact_id', 'prontuário de saúde'], 'clinica_lote_avisos' => ['contact_id', 'prontuário de saúde'], 'fisio_patients' => ['contact_id', 'prontuário de saúde'],
         'np_pacientes' => ['contact_id', 'prontuário de saúde'], 'np_contribuicoes' => ['contact_id', 'prontuário de saúde'], 'np_compartilhamentos' => ['contact_id', 'prontuário de saúde'], 'np_convites_profissional' => ['contact_id', 'prontuário de saúde'], 
         'comvis_padroes_cor' => ['contato_id', null], 'comvis_regras_preco' => ['contato_id', null], 'forja_motor_regras_cliente' => ['contato_id', null], 'acesso_apagados' => ['contact_id', null], 'clinica_acessos' => ['contact_id', null], 'crm_lead_users' => ['contact_id', null],
         'crm_rfm_clientes' => ['contact_id', null], 'customer_memory' => ['contact_id', 'resumo das conversas'], 'fin_cobradores' => ['cliente_id', null], 'fin_conciliacao_regras' => ['cliente_id', null], 'fin_pausas_regua' => ['cliente_id', null],
         'fin_titulo_agrupamentos' => ['cliente_id', null], 'journal_entries' => ['contact_id', null], 'rb_bloqueios' => ['contact_id', null], 'rb_carteira_mensal' => ['contact_id', null], 'user_contact_access' => ['contact_id', null], 'whatsapp_contact_bot_overrides' => ['contact_id', null],
         'commission_rules' => ['contact_id', null], 'gestao_custos_cliente' => ['contact_id', null], 'gestao_horas' => ['contact_id', null], 'whatsapp_apontamentos' => ['contact_id', null],
+        'estoque_prazo_do_cliente' => ['contact_id', null], 'estoque_caixa_liberacoes' => ['contact_id', null],
         'whatsapp_jana_correcoes' => ['contact_id', null], 'whatsapp_regua_envios' => ['contact_id', null],
     ];
 

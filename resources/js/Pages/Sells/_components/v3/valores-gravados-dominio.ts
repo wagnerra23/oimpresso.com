@@ -1,5 +1,5 @@
 // O que a venda reaberta já tem gravado e a V3 não edita: embalagem, despesas, imposto do pedido, pontos e
-// arredondamento (UC-V451). Antes o total saía só de itens, desconto e frete, e salvar o orçamento da tela
+// arredondamento (UC-V457). Antes o total saía só de itens, desconto e frete, e salvar o orçamento da tela
 // antiga sem mexer em nada baixava o total.
 //
 // ⚠️ TIER 0 — VALOR. A conta é a do `pos.js::calculate_billing_details`:

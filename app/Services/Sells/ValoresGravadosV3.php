@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Valores que a venda já tem e a Venda V3 não edita (UC-V451): entram no total da tela, aparecem no fechamento e
+ * Valores que a venda já tem e a Venda V3 não edita (UC-V457): entram no total da tela, aparecem no fechamento e
  * voltam no envio como estavam. Só leitura; a conta fica em `valores-gravados-dominio.ts`.
  */
 final class ValoresGravadosV3

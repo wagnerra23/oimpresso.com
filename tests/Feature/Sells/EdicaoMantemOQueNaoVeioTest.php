@@ -1,6 +1,6 @@
 <?php
 
-// Cobre UC-SEDIT-24, UC-SEDIT-25, UC-SEDIT-26, UC-SEDIT-42 e UC-VAPI-03 (resources/js/Pages/Sells/Edit.casos.md e Index.casos.md).
+// Cobre UC-SEDIT-24, UC-SEDIT-25, UC-SEDIT-26, UC-SEDIT-52 e UC-VAPI-03 (resources/js/Pages/Sells/Edit.casos.md e Index.casos.md).
 
 declare(strict_types=1);
 
@@ -305,7 +305,7 @@ it('UC-SEDIT-41 · abrir e salvar a venda não empurra a data: a tela nova e a a
     expect(preg_match('/<input[^>]*name="transaction_date"[^>]*>/', $html, $campo))->toBe(1)->and($campo[0])->toContain('value="20/12/2026 22:40"');
 });
 
-it('UC-SEDIT-42 · salvar sem trocar a data mantém os segundos; trocar a data ou só metade do prazo grava o que veio', function () {
+it('UC-SEDIT-52 · salvar sem trocar a data mantém os segundos; trocar a data ou só metade do prazo grava o que veio', function () {
     $v = emvVenda($this, ['transaction_date' => '2026-12-20 09:41:27']);
     $gravada = fn (): array => array_values((array) DB::table('transactions')->where('id', $v['id'])->first(['transaction_date', 'pay_term_number', 'pay_term_type']));
     $salva = function (array $x, array $sem = []) use ($v): void {

@@ -33,10 +33,13 @@ tests/js/purchase-sugerir-curva.test.tsx
 tests/js/spreadsheet-luckysheet-sri.test.ts
 # Comportamento React — Planilhas, árvore aberta, esqueleto e menu de quem recebeu (UC-PLAN-11/12)
 tests/js/spreadsheet-index-estados.test.tsx
+tests/js/spreadsheet-editor-importar.test.tsx
+tests/js/spreadsheet-editor-conflito.test.tsx
 # Comportamento React — Vestuário, valor digitado na remarcação
 tests/js/vestuario-remarcacao-valor.test.tsx
 # Comportamento React — Restaurante, preço do modificador na gaveta sem arredondar (UC-MODIF-06)
 tests/js/restaurante-modificador-preco.test.ts
+tests/js/restaurante-modificador-insumo.test.tsx
 # Comportamento React — Venda, Adiantamento já vem com o crédito do cliente
 tests/js/sells-adiantamento-sugerido.test.ts
 # Comportamento React — Vendas, prazo de recebimento por extenso na lista
@@ -108,6 +111,8 @@ tests/js/nfe-tributacao-template-confirmacao.test.tsx
 tests/js/nfe-tributacao-regra-regime.test.tsx
 # Usabilidade — coletor de uso real, fila e contagens sem dado pessoal (vitest)
 tests/js/usabilidade-coletor.test.ts
+# Comportamento React — Financeiro, casos que estavam sem prova (UC-ADVD-02, UC-DRE-02, UC-EXT-02, UC-EXT-03)
+tests/js/financeiro-casos-de-uso-sem-prova.test.tsx
 # Comportamento React — Financeiro, "hoje" é o dia de Brasília também depois das 21h (UC-FUNI-20 · UC-COB-20)
 tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx
 tests/js/financeiro-nomes-da-lista.test.tsx
@@ -228,6 +233,7 @@ tests/js/produto-politica-preco.test.tsx
 tests/js/produto-campos-personalizados.test.tsx
 tests/js/produto-subcampos.test.tsx
 tests/js/produto-bipar-cadastro-rapido.test.tsx
+tests/js/produto-ean.test.tsx
 tests/js/produto-sku-duplicado.test.tsx
 tests/js/produto-duplicar-sku.test.tsx
 tests/js/produto-duplicar-preco.test.tsx
@@ -307,9 +313,18 @@ tests/js/sells-venda-da-oficina.test.tsx
 tests/js/sells-tela-da-venda.test.tsx
 tests/js/sells-papel-da-venda.test.tsx
 tests/js/seguranca-tabelas.test.tsx
-# Orçamento da tela antiga reaberto na venda nova — embalagem, despesa, imposto e arredondamento ficam (UC-V451)
+# Orçamento da tela antiga reaberto na venda nova — embalagem, despesa, imposto e arredondamento ficam (UC-V457)
 tests/js/sells-v3-valores-gravados.test.tsx
 # Histórico da venda — o tempo relativo conta pela hora da empresa (UC-VSHOW-38)
 tests/js/sells-historico-relogio.test.tsx
 # Comportamento React — Connector, painel da API: exclusão recusada, trocar credencial, webhooks e documentação (UC-CONN-29, 31, 35 a 38, 51, 60)
 tests/js/connector-*.test.tsx
+# Etiqueta do preparo e relatório com período (UC-SUPRI-162 e 166)
+tests/js/etiqueta-do-preparo.test.tsx
+tests/js/suprimentos-periodo.test.tsx
+# Comportamento React — Balcão de peças na venda: similar, carro, casco e venda perdida (UC-SUPRI-100 a 106)
+tests/js/balcao-de-pecas.test.tsx
+# Editar venda: a recusa mantém o digitado e o número travado mostra o motivo (UC-SEDIT-46, 49 e 51)
+tests/js/sells-edit-recusa-mantem-o-digitado.test.tsx
+tests/js/sells-edit-descartar-rascunho.test.tsx
+tests/js/sells-edit-serie-travada.test.tsx

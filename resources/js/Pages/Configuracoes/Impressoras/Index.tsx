@@ -230,7 +230,7 @@ function ImpressorasIndex({ impressoras: impressorasProp, opcoes }: Props) {
           <p className="text-sm">Os caixas que usam esta impressora voltam a imprimir pelo navegador.</p>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={confirmarExclusao}>Excluir</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={confirmarExclusao}>Excluir</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

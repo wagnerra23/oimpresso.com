@@ -10,10 +10,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * UC-V452 · aponta os orçamentos e vendas cujo total perdeu embalagem, despesa extra, imposto do pedido, ICMS ST ou
+ * UC-V458 · aponta os orçamentos e vendas cujo total perdeu embalagem, despesa extra, imposto do pedido, ICMS ST ou
  * pontos ao ser salvo na venda nova (só leitura).
  *
- * O conserto é o UC-V451. Antes dele a venda nova gravava o total só de itens, desconto e frete, e os outros valores
+ * O conserto é o UC-V457. Antes dele a venda nova gravava o total só de itens, desconto e frete, e os outros valores
  * continuavam gravados ao lado. Por isso dá para achar: o valor está na venda e não está no total. O histórico diz o
  * quanto confiar em cada uma:
  *

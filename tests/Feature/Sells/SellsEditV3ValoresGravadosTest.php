@@ -1,6 +1,6 @@
 <?php
 
-// Cobre UC-V451 e UC-V452 (resources/js/Pages/Sells/CreateV3.casos.md) — o orçamento da tela antiga reaberto na venda nova.
+// Cobre UC-V457 e UC-V458 (resources/js/Pages/Sells/CreateV3.casos.md) — o orçamento da tela antiga reaberto na venda nova.
 
 declare(strict_types=1);
 
@@ -114,7 +114,7 @@ function vgvRetrato(int $id): array
     ];
 }
 
-it('UC-V451 · abrir na venda nova e salvar sem mexer não muda nenhuma coluna do orçamento', function (array $modulos, array $colunas, array $doItem) {
+it('UC-V457 · abrir na venda nova e salvar sem mexer não muda nenhuma coluna do orçamento', function (array $modulos, array $colunas, array $doItem) {
     vgvSessao($this, $modulos);
     if (isset($colunas['tax_id'])) {
         $colunas['tax_id'] = DB::table('tax_rates')->insertGetId(['business_id' => $this->biz, 'name' => 'VGV 10', 'amount' => 10, 'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now()]);
@@ -136,14 +136,14 @@ it('UC-V451 · abrir na venda nova e salvar sem mexer não muda nenhuma coluna d
     'desconto no item' => [['types_of_service', 'kitchen'], [], ['unit_price_before_discount' => 25, 'line_discount_amount' => 5]],
 ]);
 
-it('UC-V451 · a tela recebe os valores gravados para somar e mostrar', function () {
+it('UC-V457 · a tela recebe os valores gravados para somar e mostrar', function () {
     $id = vgvOrcamento($this);
 
     expect(vgvProps($this, $id)['edicao']['valores'])->toEqual(['total' => 77.51, 'arredondamento' => 0.01, 'imposto' => null,
         'embalagem' => ['tipo' => 'fixed', 'valor' => 5], 'despesas' => [['nome' => 'Montagem', 'valor' => 12.5]], 'pontos' => 0, 'icmsSt' => 0]);
 });
 
-it('UC-V451 · transformar em venda leva o total inteiro para a venda e para a conta a receber', function () {
+it('UC-V457 · transformar em venda leva o total inteiro para a venda e para a conta a receber', function () {
     $id = vgvOrcamento($this);
     $p = DB::table('transaction_sell_lines')->where('transaction_id', $id)->first(['product_id', 'variation_id']);
     $compra = (int) DB::table('transactions')->insertGetId(['business_id' => $this->biz, 'location_id' => $this->loc, 'created_by' => $this->user->id, 'essentials_duration' => 0,
@@ -158,7 +158,7 @@ it('UC-V451 · transformar em venda leva o total inteiro para a venda e para a c
     expect((float) DB::table('fin_titulos')->where('business_id', $this->biz)->where('origem', 'venda')->where('origem_id', $id)->sum('valor_total'))->toBe(77.51);
 });
 
-it('UC-V451 · orçamento com imposto que a venda nova não sabe refazer abre no editor atual', function (array $colunas, array $doItem) {
+it('UC-V457 · orçamento com imposto que a venda nova não sabe refazer abre no editor atual', function (array $colunas, array $doItem) {
     if (isset($colunas['tax_id'])) {
         $colunas['tax_id'] = DB::table('tax_rates')->insertGetId(['business_id' => $this->biz, 'name' => 'VGV fora', 'amount' => 10, 'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now(), 'deleted_at' => now()]);
     }
@@ -170,7 +170,7 @@ it('UC-V451 · orçamento com imposto que a venda nova não sabe refazer abre no
     'taxa do pedido que saiu do cadastro' => [['tax_id' => 1, 'tax_amount' => 6], []],
 ]);
 
-it('UC-V452 · a consulta separa o que o histórico confirma do que falta conferir, e não grava nada', function () {
+it('UC-V458 · a consulta separa o que o histórico confirma do que falta conferir, e não grava nada', function () {
     $certo = vgvOrcamento($this);
     // Perdeu ao salvar: a mesma gravação que a venda nova fazia antes do conserto.
     $perdeu = vgvOrcamento($this);

@@ -55,7 +55,7 @@
                         {!! Form::select('expense_for', $users, null, ['class' => 'form-control select2', 'placeholder' => __('messages.please_select')]); !!}
                     </div>
                 </div>                
-                <div class="col-md-6">
+                <div class="col-md-6 hide">
                     <div class="form-group">
                         {!! Form::label('expense_tax_id', __('product.applicable_tax') . ':' ) !!}
                         <div class="input-group">

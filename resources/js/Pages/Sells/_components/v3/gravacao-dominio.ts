@@ -164,14 +164,14 @@ export type ItemParaGravar = {
   nota?: string;
   /** Linha já gravada, ao reabrir a venda (UC-V419). Ausente = linha nova. */
   sellLineId?: number | null;
-  /** O que a linha gravada tem e a V3 não mostra (UC-V451). Ausente = linha nova. */
+  /** O que a linha gravada tem e a V3 não mostra (UC-V457). Ausente = linha nova. */
   gravado?: LinhaGravada | null;
 };
 
 /** O fechamento da tela: itens, desconto da venda e frete. */
 type Fechamento = Pick<VendaParaGravar, 'itens' | 'descTipo' | 'descVal' | 'frete'>;
 
-/** Valores que a venda reaberta tem e a V3 não edita, com o fechamento como ele abriu (UC-V451). */
+/** Valores que a venda reaberta tem e a V3 não edita, com o fechamento como ele abriu (UC-V457). */
 export type VendaReaberta = { valores: ValoresGravados; inicial: Fechamento };
 
 export type VendaParaGravar = {
@@ -225,8 +225,10 @@ export type VendaParaGravar = {
   beneficiarios?: number;
   /** Transporte da gaveta "Entrega e frete" (UC-V409). Ausente = só o valor do frete, como antes. */
   transporte?: TransporteDaVenda;
-  /** Só na venda reaberta (UC-V451): o total soma o que já estava gravado e a tela não edita. */
+  /** Só na venda reaberta (UC-V457): o total soma o que já estava gravado e a tela não edita. */
   reaberta?: VendaReaberta;
+  /** ICMS-ST mostrado na tela (US-SELL-078); entra depois do arredondamento. Ausente = empresa sem ST. */
+  icmsSt?: number;
 };
 
 /**
@@ -349,7 +351,7 @@ export function totalParaGravar(v: ParaOTotal): number {
 /**
  * Total com as configurações aplicadas: desconto da venda zerado com `disable_discount` e
  * arredondamento por `amount_rounding_method` SÓ NO FIM, sobre o total de 2 casas (UC-V392).
- * Venda reaberta (UC-V451): soma o que ela já tinha, e o desconto gravado vale mesmo com o campo escondido.
+ * Venda reaberta (UC-V457): soma o que ela já tinha, e o desconto gravado vale mesmo com o campo escondido.
  */
 export function totalDoFechamento(v: ParaOTotal): TotalGravado {
   const arredondar = (t: number) => (v.config ? arredondarTotal(t, v.config.arredondamento) : { total: t, diferenca: 0 });
@@ -419,7 +421,8 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
     return { ok: false, motivo: 'O Adiantamento do cliente passa do crédito que ele tem.' };
   }
 
-  const { total, arredondamento: diferenca } = totalDoFechamento(v);
+  const { total: totalSemSt, arredondamento: diferenca } = totalDoFechamento(v);
+  const total = submitSafe(totalSemSt + (v.icmsSt ?? 0));
   const frete = submitSafe(parseBR(v.frete));
   // UC-V436: o plano fecha com o total; a parcela recebida entra como pagamento, a A RECEBER no plano.
   const planoMontado = comPlano ? montarPlanoDeParcelas(v.planoDeParcelas!, v.contas ?? [], total, pagamentosDaVenda) : null;
@@ -511,6 +514,7 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
       is_direct_sale: 1,
       is_save_and_print: 0,
       final_total: total,
+      ...(v.icmsSt === undefined ? {} : { icms_st_valor: submitSafe(v.icmsSt) }),
       // Marca a venda como da V3: o store põe ela no pipeline FSM (UC-V400). Sells/Create não manda.
       origem_tela: 'venda_v3',
       // Só com arredondamento: o store grava round_off_amount (TransactionUtil:131).
@@ -545,7 +549,7 @@ export type ResultadoEdicao =
 const CAMPOS_DA_TELA_NA_EDICAO = [
   'contact_id', 'pay_term_number', 'pay_term_type', 'sinal_minimo_pct', 'commission_agent',
   'price_group', 'default_price_group', 'discount_type', 'discount_amount', 'sale_note',
-  'additional_notes', 'staff_note', 'shipping_charges', 'final_total', 'origem_tela',
+  'additional_notes', 'staff_note', 'shipping_charges', 'final_total', 'icms_st_valor', 'origem_tela',
 ] as const;
 
 /**
@@ -578,7 +582,7 @@ export function unitarioParaEnvio(n: number): string {
 }
 
 /**
- * O que a linha tem e a V3 não mostra (UC-V451): garantia, atendente e segunda unidade voltam como estavam, e o
+ * O que a linha tem e a V3 não mostra (UC-V457): garantia, atendente e segunda unidade voltam como estavam, e o
  * unitário com imposto também, enquanto preço e desconto da linha não mudam. Mudando, ele segue o que a linha
  * usava: o preço já com o desconto (a tela antiga) ou o preço cheio (a V3).
  */
@@ -612,7 +616,7 @@ export function montarPayloadEdicaoVenda(v: VendaParaGravar, e: EdicaoParaGravar
     if (k in criado) payload[k] = criado[k];
   }
   if (v.reaberta) {
-    // UC-V451: campo que a pessoa não mudou volta como estava, com todas as casas.
+    // UC-V457: campo que a pessoa não mudou volta como estava, com todas as casas.
     const { inicial } = v.reaberta;
     if (v.descTipo === inicial.descTipo && mesmoNumero(v.descVal, inicial.descVal)) {
       payload.discount_type = e.base.discount_type;

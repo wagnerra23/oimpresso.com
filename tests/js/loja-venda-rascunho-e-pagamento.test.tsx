@@ -95,7 +95,7 @@ describe('rascunho da venda', () => {
   });
 });
 
-it('UC-S17 · o rodapé só fala em saldo devedor quando a venda é de verdade', () => {
+it('UC-S18 · o rodapé só fala em saldo devedor quando a venda é de verdade', () => {
   for (const [status, diz, naoDiz] of [['draft', 'Ainda não é venda: nada a receber por enquanto.', 'saldo devedor'], ['quotation', 'Ainda não é venda: nada a receber por enquanto.', 'saldo devedor'], ['final', 'saldo devedor R$ 50,00', 'Ainda não é venda']] as const) {
     localStorage.setItem(CHAVE, JSON.stringify({ savedAt: Date.now(), data: { ...rascunhoVazio, status, products: [peca(1, 'Blusa', 50)] } }));
     abrir();

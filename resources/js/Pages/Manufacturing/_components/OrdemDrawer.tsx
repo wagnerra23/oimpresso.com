@@ -14,7 +14,7 @@
 // A moldura (portal dentro do `.cockpit`, cabeçalho, corpo em `--bg-2`, seções em cartão,
 // rodapé e botões do DS) mora em `Gaveta.tsx`, a mesma das gavetas de Receitas e Insumos.
 
-import { Pencil } from 'lucide-react';
+import { Pencil, Tag } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Stack } from '@/Components/layout/stack';
@@ -115,6 +115,14 @@ export default function OrdemDrawer({ ordem, detalhe, onClose, acoes, onMudou = 
             <TerminarParte ordemId={detalhe.id} quantidade={detalhe.quantidade} unidade={detalhe.unidade} onFeito={onMudou} />
           ) : null}
           {acoes?.reabrir && detalhe?.finalizada ? <ReabrirOrdem ordemId={detalhe.id} onFeito={onMudou} /> : null}
+          {acoes?.etiqueta && ordem?.mfg_is_final ? (
+            <Button asChild variant="outline" className={BOTAO_SECUNDARIO}>
+              <a href={`/labels/show?ordem_id=${ordem.id}`}>
+                <Tag size={13} className="size-[13px]" aria-hidden />
+                Etiqueta
+              </a>
+            </Button>
+          ) : null}
           {ordem && !ordem.mfg_is_final ? (
             <Button asChild className={BOTAO_PRIMARIO}>
               <a href={`/manufacturing/production/${ordem.id}/edit`}>

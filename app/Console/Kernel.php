@@ -153,6 +153,9 @@ class Kernel extends ConsoleKernel
 
         // UC-VLOJ-353: reserva da loja com o prazo vencido solta a peça; o sinal fica de crédito do cliente.
         $schedule->command('loja:vencer-reservas')->dailyAt('02:20')->withoutOverlapping(30)->environments(['live']);
+        // UC-JSP-11: reserva de peça da OS de assistência vence no prazo e solta a quantidade. Só a da OS.
+        $schedule->call(fn () => (new \App\Domain\Fsm\Jobs\ExpireStaleReservationsJob((new \Modules\Repair\Entities\JobSheet)->getMorphClass()))->handle())
+            ->dailyAt('02:25')->name('repair-vencer-reservas-da-os')->withoutOverlapping(30)->environments(['live']);
         // UC-VLOJ-686: pedido do autoatendimento que ninguém pagou no prazo solta as peças.
         $schedule->command('loja:soltar-autoatendimento')->everyFiveMinutes()->withoutOverlapping(10)->environments(['live']);
         // UC-VLOJ-706: foto de tendência com mais de 90 dias é apagada.

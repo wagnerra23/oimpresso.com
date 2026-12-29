@@ -1728,7 +1728,8 @@ function pos_product_row(variation_id = null, purchase_line_id = null, weighing_
                 quantity: quantity,
                 is_sales_order: is_sales_order,
                 disable_qty_alert: disable_qty_alert,
-                is_draft: is_draft
+                is_draft: is_draft,
+                venda_id: $('#venda_em_edicao').val() || ''
             },
             dataType: 'json',
             success: function(result) {
@@ -1836,6 +1837,29 @@ function pos_total_row() {
     //$('span.unit_price_total').html(unit_price_total);
     $('span.price_total').html(__currency_trans_from_en(price_total, false));
     calculate_billing_details(price_total);
+    avisar_peca_reservada();
+}
+
+// US-SELL-088: a linha com peça reservada avisa quando a venda (soma das linhas da mesma peça) passa do disponível.
+// Só texto: quem decide se grava é o servidor.
+function avisar_peca_reservada() {
+    var linhas = $('table#pos_table tbody tr');
+    var pedidas = {};
+    if (linhas.find('.peca-reservada').length === 0) {
+        return;
+    }
+    linhas.each(function() {
+        var variacao = $(this).find('input.row_variation_id').val();
+        var multiplicador = parseFloat($(this).find('input.base_unit_multiplier').val()) || 1;
+        if (variacao) {
+            pedidas[variacao] = (pedidas[variacao] || 0) + __read_number($(this).find('input.pos_quantity')) * multiplicador;
+        }
+    });
+    linhas.each(function() {
+        var reserva = $(this).find('.peca-reservada');
+        var passou = pedidas[$(this).find('input.row_variation_id').val()] > parseFloat(reserva.data('limite')) + 0.00001;
+        reserva.find('.peca-reservada-aviso').toggleClass('hide', !passou);
+    });
 }
 
 function get_subtotal() {

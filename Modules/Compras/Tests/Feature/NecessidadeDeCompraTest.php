@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\Suprimentos\RegrasDeSuprimentos;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -137,4 +138,32 @@ it('não traz insumo de outra empresa', function () {
 
     $ids = array_column(app(NecessidadeDeCompra::class)->listar($this->biz, $this->hoje), 'variation_id');
     expect($ids)->not->toContain($alheio->variationId());
+});
+
+it('UC-REQC-11 · o que está em endereço bloqueado não atende a necessidade, e o que só espera inspeção atende', function () {
+    // Lona: 8 + 5 − (3 − 2 bloqueadas) − 3 = 9. Tecido: 5 − (10 − 6 bloqueadas) = 1.
+    EstoqueFixture::guardarEm($this->biz, $this->loc, $this->lona->variationId(), 2);
+    EstoqueFixture::guardarEm($this->biz, $this->loc, $this->tecido->variationId(), 6);
+    // Outro com 10 e mínimo 5, 6 delas em inspeção: seguem sendo nossas, não aparece.
+    $emInspecao = EstoqueFixture::singleProduct($this->biz);
+    DB::table('products')->where('id', $emInspecao->productId)->update(['alert_quantity' => 5]);
+    EstoqueFixture::setStock($emInspecao, 0, $this->loc, 10);
+    EstoqueFixture::guardarEm($this->biz, $this->loc, $emInspecao->variationId(), 6, 'inspecao');
+    // Endereço da empresa 99 com a nossa lona: não conta.
+    EstoqueFixture::guardarEm((int) $this->seededSupportClientTenant()->id, $this->loc, $this->lona->variationId(), 1);
+
+    // Regra desligada: a conta de sempre.
+    expect(mrpLinha($this, $this->lona->variationId()))->toMatchArray(['necessidade' => '7.0000', 'bloqueado' => '0.0000'])
+        ->and(mrpLinha($this, $this->tecido->variationId()))->toBeNull();
+
+    app(RegrasDeSuprimentos::class)->definir($this->biz, 'enderecos_do_estoque', true);
+    expect(mrpLinha($this, $this->lona->variationId()))->toMatchArray(['necessidade' => '9.0000', 'saldo' => '3.0000', 'bloqueado' => '2.0000'])
+        ->and(mrpLinha($this, $this->tecido->variationId()))->toMatchArray(['necessidade' => '1.0000', 'saldo' => '10.0000', 'bloqueado' => '6.0000'])
+        ->and(mrpLinha($this, $emInspecao->variationId()))->toBeNull();
+
+    // Com limite da filial: sobram 4, que é o ponto de pedido, e repõe até 20 → 16.
+    app(RegrasDeSuprimentos::class)->definir($this->biz, 'limites_por_filial', true);
+    DB::table('estoque_limites')->insert(['business_id' => $this->biz, 'location_id' => $this->loc, 'variation_id' => $this->tecido->variationId(), 'minimo' => 2, 'ponto' => 4, 'maximo' => 20,
+        'created_by' => EstoqueFixture::userId($this->biz), 'created_at' => now(), 'updated_at' => now()]);
+    expect(mrpLinha($this, $this->tecido->variationId())['necessidade'])->toBe('16.0000');
 });

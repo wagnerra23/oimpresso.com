@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o lembrete ser de um usuário só, dentro de um business só, não muda quando a grade do mês for redesenhada.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-28"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o

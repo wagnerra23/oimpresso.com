@@ -32,7 +32,8 @@ class StageActionPolicy
      * Mesma ideia, para subject compartilhado por vários processos (a venda, `Transaction`):
      * a permissão destrava só AS AÇÕES listadas do processo listado, nunca o subject inteiro
      * (senão `marketplaces.access` andaria o pipeline do balcão). Ação fora da lista segue só
-     * por papel — ex.: `cancelar_pedido` do marketplace continua exigindo `marketplaces.gerente`.
+     * por papel. `cancelar_pedido` do marketplace pede a mesma permissão de excluir venda: `marketplaces.access`
+     * não cancela (decisão [W], 2026-12-28).
      *
      * @var array<string, array<string, string>> chave do processo => chave da ação => permissão
      */
@@ -40,6 +41,7 @@ class StageActionPolicy
         'venda_marketplace' => [
             'marcar_enviado' => 'marketplaces.access',
             'confirmar_entrega' => 'marketplaces.access',
+            'cancelar_pedido' => 'sell.delete',
         ],
     ];
 

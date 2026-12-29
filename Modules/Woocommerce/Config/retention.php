@@ -18,8 +18,9 @@ declare(strict_types=1);
  * Retention abaixo é pro dado vivo na tabela origem, não pro audit trail.
  *
  * **PiiRedactor integrado** ([App\Support\Privacy\PiiRedactor](../../../app/Support/Privacy/PiiRedactor.php)):
- * WoocommerceWebhookController redacta payloads (billing.email/phone/address) antes
- * de gravar em `storage/logs/laravel.log` — defesa em profundidade D7.a.
+ * WoocommerceWebhookController não grava o corpo do pedido em `storage/logs/laravel.log`:
+ * só ids e tamanho, e a exceção sem mensagem (lote 2.2 da auditoria 2026-12-22 — o
+ * PiiRedactor não cobre nome, rua nem IP, que vêm no corpo).
  *
  * **Status atual (2026-05-16, Wave 14):** declaração canônica. Jobs
  * `woocommerce:retention-purge` ficam em backlog Governance (ADR 0105 — sinal

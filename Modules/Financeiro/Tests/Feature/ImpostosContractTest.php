@@ -215,6 +215,39 @@ it('UC-IMP-09 · C2: valor é recalculado server-side — client não injeta val
     }
 });
 
+it('UC-IMP-12 · com a receita de 12 meses informada no Fiscal, o DAS usa a tabela do Simples, na tela e no lançamento', function () {
+    $user = impContratoBootstrap();
+    $bizId = (int) $user->business_id;
+    $comp = now()->format('Y-m');
+    $antes = DB::table('business')->where('id', $bizId)->value('common_settings');
+    [$recId, $baixaId] = impContratoSeedRecebido($bizId, $user->id, $comp, 1000.0);
+    $criados = [];
+
+    try {
+        // Anexo I, 300 mil em 12 meses: 2ª faixa, (300.000 × 7,30% − 5.940) ÷ 300.000 = 5,32%.
+        \Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal::definir($bizId, [], ['simples_anexo' => 'I', 'simples_rbt12' => 300000.0]);
+        $props = impContratoGet($user)->viewData('page')['props'];
+        $receita = (float) $props['receita_recebida'];
+        expect($receita)->toBeGreaterThanOrEqual(1000.0)
+            ->and((float) $props['das_rate'])->toEqualWithDelta(0.0532, 0.000001)->and($props['das_anexo'])->toBe('I')
+            ->and((float) $props['guias'][0]['valor'])->toEqualWithDelta($receita * (300000 * 0.073 - 5940) / 300000, 0.005);
+
+        test()->actingAs($user)->post('/financeiro/impostos/lancar', ['competencia' => $comp])->assertRedirect();
+        $guia = Titulo::where('business_id', $bizId)->where('tipo', 'pagar')->where('metadata->guia', "das-{$comp}")->firstOrFail();
+        $criados[] = $guia->id;
+        expect((float) $guia->valor_total)->toBe((float) $props['guias'][0]['valor'])
+            ->and((string) $guia->observacoes)->toContain('Anexo I, 5,32%');
+
+        // Anexo gravado sem a receita (a tela manda "I" por padrão) não é escolha: segue em 6%.
+        \Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal::definir($bizId, [], ['simples_anexo' => 'II', 'simples_rbt12' => 0.0]);
+        $props = impContratoGet($user)->viewData('page')['props'];
+        expect((float) $props['das_rate'])->toBe(0.06)->and($props['das_anexo'])->toBeNull();
+    } finally {
+        DB::table('business')->where('id', $bizId)->update(['common_settings' => $antes]);
+        impContratoCleanup(...array_merge([$recId], $criados));
+    }
+});
+
 // ── C3 · UC-IMP-10 ──────────────────────────────────────────────────────────
 it('UC-IMP-05 · UC-IMP-10 · C3: costura NF↔título — sem_nf e pct_com_nf derivam de metadata.nfe', function () {
     $user = impContratoBootstrap();

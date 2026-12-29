@@ -13,7 +13,7 @@
     },
     {
       "screen": "Connector",
-      "note": "7 arquivo(s)",
+      "note": "10 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -35,7 +35,7 @@
     },
     {
       "screen": "Repair",
-      "note": "16 arquivo(s)",
+      "note": "17 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -101,7 +101,7 @@
     },
     {
       "screen": "Clinica",
-      "note": "11 arquivo(s)",
+      "note": "12 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -134,7 +134,7 @@
     },
     {
       "screen": "ComunicacaoVisual",
-      "note": "59 arquivo(s)",
+      "note": "60 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -255,7 +255,7 @@
     },
     {
       "screen": "Financeiro",
-      "note": "106 arquivo(s)",
+      "note": "107 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -266,7 +266,7 @@
     },
     {
       "screen": "Fiscal",
-      "note": "57 arquivo(s)",
+      "note": "59 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -508,7 +508,7 @@
     },
     {
       "screen": "Produto",
-      "note": "85 arquivo(s)",
+      "note": "86 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "no",
@@ -574,7 +574,7 @@
     },
     {
       "screen": "Relatorios",
-      "note": "34 arquivo(s)",
+      "note": "39 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -585,7 +585,7 @@
     },
     {
       "screen": "Report",
-      "note": "2 arquivo(s)",
+      "note": "4 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -618,7 +618,7 @@
     },
     {
       "screen": "Seguranca",
-      "note": "10 arquivo(s)",
+      "note": "11 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -651,7 +651,7 @@
     },
     {
       "screen": "Site",
-      "note": "8 arquivo(s)",
+      "note": "9 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "no",
@@ -684,7 +684,7 @@
     },
     {
       "screen": "Suprimentos",
-      "note": "3 arquivo(s)",
+      "note": "4 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -816,7 +816,7 @@
     },
     {
       "screen": "Ponto",
-      "note": "43 arquivo(s)",
+      "note": "42 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "no",
@@ -838,7 +838,7 @@
     },
     {
       "screen": "Sells",
-      "note": "152 arquivo(s)",
+      "note": "160 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -893,7 +893,7 @@
     },
     {
       "screen": "Whatsapp",
-      "note": "65 arquivo(s)",
+      "note": "66 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -917,8 +917,8 @@
   "progressPct": 75,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "a14e630c53",
-  "generatedAt": "2026-12-27T16:30:19.231Z",
+  "measuredAgainstSha": "f56cb67559",
+  "generatedAt": "2026-12-29T17:56:35.099Z",
   "treeGuard": {
     "pass": true,
     "violations": 0

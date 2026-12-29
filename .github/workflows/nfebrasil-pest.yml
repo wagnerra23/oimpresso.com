@@ -299,7 +299,7 @@ jobs:
         #   argumento -> `app(NfeService::class)`, mesma causa do NfeServiceIdempotenciaRetry).
         #   FICAM DE FORA, com causa por arquivo no corpo do PR e na nota da auditoria:
         #     so-sqlite por desenho (pulam 100% em MySQL; a lane sqlite os cobre):
-        #       SyncFiscalRuleToTaxRate (dropa tax_rates) - NfeInutilizacaoService - EmitirNFSeJob
+        #       NfeInutilizacaoService - EmitirNFSeJob
         #       - CertificadoFallbackLegado - NfeEmissaoControllerSerializeUrls
         #     vermelhos (defeito de teste/harness a consertar por grupo): CNPJ da empresa nao
         #       configurado no harness (ManifestacaoService, DistribuicaoDfeService,
@@ -372,6 +372,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/SpedDasNotasTest.php \
             Modules/Fiscal/Tests/Feature/SpedIcmsIpiGeneratorServiceTest.php \
             Modules/Fiscal/Tests/Feature/SpedMotorTributarioIntegrationTest.php \
+            Modules/Fiscal/Tests/Feature/SpedSaldosTest.php \
             Modules/Fiscal/Tests/Feature/TransporteControllerTest.php \
             Modules/Fiscal/Tests/Feature/TransporteTransmitirTest.php \
             Modules/Fiscal/Tests/Feature/TrocaAmbienteCerimoniaTest.php \
@@ -457,6 +458,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NfeEmissaoPorItemTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeFilialNumeracaoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeIcmsStNoXmlTest.php \
+            Modules/NfeBrasil/Tests/Feature/NfeKitDaVendaTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeLoteControllerTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeRegimePorLocalTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeServiceCancelarTest.php \

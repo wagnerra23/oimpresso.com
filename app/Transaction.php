@@ -53,6 +53,12 @@ class Transaction extends Model
     protected $guarded = ['id'];
 
     /**
+     * A peça já saiu antes desta venda: usada na OS, com o revendedor da consignação, ou vendida sem internet. Não é coluna nem vem do pedido;
+     * só o serviço que cria a venda marca, e a regra de caixa fechada não a recusa (US-ESTOQUE-093).
+     */
+    public bool $saidaJaFeita = false;
+
+    /**
      * The attributes that should be cast to native types.
      *
      * @var array

@@ -129,7 +129,7 @@ const NAO_REQUISITA = 'Não requisita (serviço)';
 const prazoInvalido = (v: string | null | undefined) => !!v && v.trim() !== '' && dataParaEnvio(v) === '';
 
 /* Gravando, as abas cujo dado a venda grava (UC-V433) e a Tributação só para conferir (UC-V407):
-   ela vem do cadastro do produto e não se troca na venda (decisão [W] de 2026-11-19, PR 11191), mas
+   ela vem das regras do Fiscal e não se troca na venda (decisão [W] de 2026-11-19, PR 11191), mas
    a venda mostra o que a nota vai destacar. Fluxo, preço e anexos ainda não têm onde gravar. */
 const ABAS_GRAVANDO: readonly Aba[] = ['geral', 'producao', 'tributacao', 'observacao'];
 
@@ -312,6 +312,8 @@ export default function ItemDetalhe({
   gravando = false,
   onAlterar,
   ufDestino = null,
+  lojaId = null,
+  clienteId = null,
   postos = [],
   locaisEstoque = [],
 }: {
@@ -327,6 +329,9 @@ export default function ItemDetalhe({
   onAlterar?: (alteracao: AlteracaoDoItem) => void;
   /** UF do cliente da venda: a aba Tributação gravando estima os impostos para ela (UC-V407). */
   ufDestino?: string | null;
+  /** Local e cliente da venda: com eles a prévia é a da NF-e para este cliente. */
+  lojaId?: number | null;
+  clienteId?: number | null;
   /** Gravando: postos da Produção ("Equipamento / setor"); vazio = campo escondido (UC-V449). */
   postos?: { id: number; nome: string }[];
   /** Gravando: locais de estoque da empresa ("Requisitar do estoque") (UC-V449). */
@@ -519,7 +524,7 @@ export default function ItemDetalhe({
                 Na nova venda, o detalhe mostra só o que é gravado
               </b>
               <span className="block text-[11.5px] leading-snug text-muted-foreground">
-                A tributação vem do cadastro do produto e aparece só para conferir. As instruções de produção e
+                A tributação vem das regras do Fiscal e aparece só para conferir. As instruções de produção e
                 a observação do item são gravadas; as etapas do fluxo, o preço e os anexos ainda não.
               </span>
             </div>
@@ -942,6 +947,8 @@ export default function ItemDetalhe({
               quantidade={parseBR(linha.qtd)}
               valorUnitario={unitLiquido}
               ufDestino={ufDestino}
+              lojaId={lojaId}
+              clienteId={clienteId}
             />
           )}
 
