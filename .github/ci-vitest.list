@@ -111,6 +111,8 @@ tests/js/nfe-tributacao-template-confirmacao.test.tsx
 tests/js/nfe-tributacao-regra-regime.test.tsx
 # Usabilidade — coletor de uso real, fila e contagens sem dado pessoal (vitest)
 tests/js/usabilidade-coletor.test.ts
+# Comportamento React — Financeiro, casos que estavam sem prova (UC-ADVD-02, UC-DRE-02, UC-EXT-02, UC-EXT-03)
+tests/js/financeiro-casos-de-uso-sem-prova.test.tsx
 # Comportamento React — Financeiro, "hoje" é o dia de Brasília também depois das 21h (UC-FUNI-20 · UC-COB-20)
 tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx
 tests/js/financeiro-nomes-da-lista.test.tsx
