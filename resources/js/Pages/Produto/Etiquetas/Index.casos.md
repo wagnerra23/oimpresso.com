@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a etiqueta é a única saída do catálogo que vira papel. Prévia com preço diferente do impresso, ou produto e modelo de outro negócio na folha, viram etiqueta errada no balcão.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-29"
 last_run_ci: "_pendente_ — o trio nasce na thread Produto/04. O veredito por UC entra no manifesto quando a lane estoque-pest rodar; até lá o Status é 🧪."
 ---
 
