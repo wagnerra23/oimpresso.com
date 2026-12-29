@@ -276,6 +276,8 @@ it('o que a cobertura afirma sobre o código continua verdadeiro', function () {
             flxCaminho('Modules/Financeiro/Services/Recursos/MesFechado.php'),
             // Só para saber que o saldo usado no pagamento veio de devolução (US-FIN-104): não estorna nada.
             flxCaminho('Modules/Financeiro/Services/CreditoDeDevolucao.php'),
+            // Só para conferir se a devolução chegou à DRE (US-FIN-109): só leitura, não estorna nada.
+            flxCaminho('Modules/Financeiro/Services/ConferenciaDaDre.php'),
         ])
         ->and(collect(flxChamadores("'sell'"))->filter(fn ($p) => str_contains($p, 'Modules/Financeiro/'))->isNotEmpty())->toBeTrue();
 
