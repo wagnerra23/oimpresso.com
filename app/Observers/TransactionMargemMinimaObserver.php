@@ -19,7 +19,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Margem = (receita líquida − custo guardado) / receita líquida, sobre as linhas com custo guardado
  * (US-SELL-067). Receita líquida = Σ preço × quantidade das linhas, menos o desconto do pedido
- * proporcional a elas. Não bloqueia quando:
+ * proporcional a elas. O adicional que baixa insumo entra com o preço dele junto do custo do insumo, que é linha
+ * filha com preço zero (UC-MODIF-18); sem isso o custo entrava sozinho. Não bloqueia quando:
  *  - a empresa não configurou margem mínima (regra desligada);
  *  - nenhuma linha tem custo guardado (orçamento anterior à US-SELL-067);
  *  - não há usuário autenticado (fila, CLI): não há quem aprove, e travar um job é pior.
@@ -55,7 +56,11 @@ final class TransactionMargemMinimaObserver
     {
         $linhas = DB::table('transaction_sell_lines')
             ->where('transaction_id', $tx->id)
-            ->whereNotNull('custo_previsto')
+            ->where(fn ($q) => $q->whereNotNull('custo_previsto')
+                ->orWhere(fn ($a) => $a->where('children_type', 'modifier')
+                    ->whereIn('id', DB::table('transaction_sell_lines')->select('parent_sell_line_id')
+                        ->where('transaction_id', $tx->id)->where('children_type', 'combo')
+                        ->whereNotNull('parent_sell_line_id')->whereNotNull('custo_previsto'))))
             ->get(['quantity', 'unit_price', 'custo_previsto']);
         if ($linhas->isEmpty()) {
             return null;

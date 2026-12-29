@@ -55,7 +55,7 @@ final class PreviaTributariaDoItem
         $config   = NfeBusinessConfig::where('business_id', $businessId)->first();
 
         // Mesmas leituras de `NfeService::dadosDaTransaction`. A igualdade é travada por teste
-        // (UC-NFTR-08 sem cliente, UC-V451 com cliente).
+        // (UC-NFTR-08 sem cliente, UC-V452 com cliente).
         $ncmDefault = (string) ($config?->tributacao_default['ncm_default'] ?? $business?->ncm_padrao ?? '');
         $nfe        = app(NfeService::class);
         $motor      = app(MotorTributarioService::class);

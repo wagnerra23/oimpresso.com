@@ -81,6 +81,12 @@ class ApontamentoTracker
         if (($segura = $liberacao->seguraImpressao((int) $os->business_id, $os)) !== null) {
             throw new RuntimeException($segura);
         }
+        // US-COMVIS-085: não começa com o material guardado para outra OS. A que ainda não reservou entra na fila agora.
+        $reserva = app(ReservaDeMaterialDaOs::class);
+        $reserva->acertar((int) $os->business_id, $osId);
+        if (($segura = $reserva->segura((int) $os->business_id, $osId, $orcamentoItemId)) !== null) {
+            throw new RuntimeException($segura);
+        }
 
         // Garante 1 spool ativo por operador (global scope do Apontamento filtra business)
         $emAndamento = $this->emAndamento($operadorId);
@@ -213,6 +219,7 @@ class ApontamentoTracker
                 'observacoes'      => $observacoes,
             ] + array_filter(array_intersect_key($perda, ['m2_refugo' => 1, 'refugo_motivo' => 1, 'lote' => 1]), fn ($v) => $v !== null));
             app(BaixaDeMaterial::class)->doApontamento($apontamento, (int) $apontamento->operador_id);
+            app(ReservaDeMaterialDaOs::class)->acertar((int) $apontamento->business_id, (int) $apontamento->os_id, true);
         });
 
         // Log estruturado D9 — apontamento finalizado (audit + dashboard)

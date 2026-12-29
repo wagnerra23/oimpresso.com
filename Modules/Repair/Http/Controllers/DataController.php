@@ -203,6 +203,7 @@ class DataController extends Controller
             $aba('reparos', 'Reparos', '/repair/repair', 'repair_index'),
             $aba('status', 'Status', '/repair/status', 'repair_status_index'),
             $aba('modelos', 'Modelos', '/repair/device-models', 'repair_device_models_index'),
+            $this->abaDasPecas($business_id),
             $this->abaDoPortal($business_id),
             $aba('config', 'Configurações', '/repair/repair-settings', 'repair_settings_index'),
         ]));
@@ -249,6 +250,21 @@ class DataController extends Controller
 
             return $permissoes === null || collect($permissoes)->contains(fn ($p) => $user->can($p));
         }));
+    }
+
+    /**
+     * Número de série na OS, desmontagem e peça com técnico (US-ESTOQUE-060 a 062). Só aparece com alguma das regras
+     * ligada na empresa e para quem pode ver; a permissão é a de cada controle, conferida também na rota.
+     *
+     * @return array{key: string, label: string, href: string}|null
+     */
+    private function abaDasPecas(int $business_id): ?array
+    {
+        $user = auth()->user();
+        $tem = $business_id > 0 && $user instanceof \App\User
+            && app(\App\Services\Suprimentos\Painel\Catalogo::class)->doGrupo($business_id, 'assistencia', $user) !== [];
+
+        return $tem ? ['key' => 'pecas', 'label' => 'Peças', 'href' => '/suprimentos/assistencia'] : null;
     }
 
     /**

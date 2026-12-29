@@ -24,7 +24,7 @@ const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 3 
 const dia = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 interface Bloco { osId: number; m: Mudancas; podeMudar: boolean; ocupado: boolean; agir: Agir; enviar: Enviar }
 
-function Cartao({ contrato, icone, titulo, children }: { contrato: string; icone: ReactNode; titulo: string; children: ReactNode }) {
+export function Cartao({ contrato, icone, titulo, children }: { contrato: string; icone: ReactNode; titulo: string; children: ReactNode }) {
   return (
     <Card data-contract={contrato}>
       <CardHeader>
@@ -96,7 +96,7 @@ export function MaterialDoEstoque({ m }: { m: Mudancas }) {
   if (!c || (c.saiu.length === 0 && vaiSair.length === 0 && c.sem_estoque.length === 0)) return null;
   return (
     <Cartao contrato="material-do-estoque" icone={<PackageMinus className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Material do estoque">
-      {c.saiu.length === 0 ? <p className="text-sm text-muted-foreground">Nada saiu ainda. Sai ao terminar a impressão ou na entrega.</p> : (
+      {c.saiu.length === 0 ? <p className="text-sm text-muted-foreground">Nada saiu ainda. {m.bobina?.confirmar.length ? 'O material de bobina sai quando o metro for confirmado, ou na entrega.' : 'Sai ao terminar a impressão ou na entrega.'}</p> : (
         <ul className="divide-y divide-border text-sm">
           {c.saiu.map((x) => (
             <li key={x.material} className="py-2">

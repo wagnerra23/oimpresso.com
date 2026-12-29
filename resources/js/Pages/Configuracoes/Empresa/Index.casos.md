@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o salvar é substituição total e mexe em margem e pontos; a tela nova não pode mudar valor gravado nem expor segredo.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Configuração da empresa
@@ -174,12 +174,26 @@ last_run: "2026-12-14"
 - **Teste:** `tests/Feature/Sells/CasasDecimaisPorEmpresaTest.php` — `UC-EMP-19`.
 - **Status: 🧪**
 
+## UC-EMP-20 · Vendas: rascunho baixa o insumo do adicional pelo cadastro atual · `[dado]` `[estoque]`
+- **Por quê:** cada empresa escolhe quanto do insumo sai quando um rascunho antigo vira venda (decisão do dono, 2026-12-28). O efeito no estoque é o UC-MODIF-17.
+- **Aceite:** Dado a chave ausente (a quantidade do dia, padrão) · Quando ligo e salvo · Então `pos_settings.insumo_adicional_pelo_cadastro` grava `1` e as outras chaves ficam · E desligar remove só ela · E a Blade também a desenha. Na tela React ela só aparece com o módulo Modificadores ligado.
+- **Teste:** `tests/Feature/Configuracoes/EmpresaContratoTest.php` — `UC-EMP-20`.
+- **Status: 🧪**
+
+## UC-EMP-29 · Vender ou não a peça reservada
+- **Persona:** dono da empresa
+- **Por quê:** [W] 2026-12-28, "mostrar e avisar no PDV, sem bloquear. Isso deve ser configurado o default deve deixar passar".
+- **Aceite:** Dado a aba Venda, ao lado de "Vender sem estoque" · Quando nada foi escolhido · Então "Vender peça reservada" aparece ligado e a venda só avisa · E desligar e salvar grava `pos_settings.bloquear_peca_reservada` e a venda passa a ser recusada (UC-SRES-02) · E salvar sem mexer deixa a chave e o resto da linha iguais, sem criar a chave onde não havia.
+- **Teste:** `tests/Feature/Configuracoes/EmpresaContratoTest.php` — `UC-EMP-29`.
+- **Status: 🧪**
+
 ## Trilha do tempo
+- 2026-12-28 · [W+C] UC-EMP-20 (insumo do adicional no rascunho, aba Vendas). `last_run` 2026-12-14 → 2026-12-28 por conferência do diff, não por run: o `Index.tsx` só ganhou esse interruptor em "Regras da venda"; UC-EMP-01..19 não tocam nele.
 - 2026-10-21 · [CL] UC-EMP-16 (pesquisa depois da entrega na aba Vendas). `last_run` 2026-10-13 → 2026-10-21 por conferência, não por run novo: o `Index.tsx` só ganhou o bloco da pesquisa dentro da aba Vendas; UC-EMP-01..14 seguem batendo com a tela.
 - 2026-10-26 · [C] UC-EMP-17 (aba App das lojas, 18 de 18 abas da Blade). UC-EMP-01..16 sem mudança.
 - 2026-10-27 · [C] UC-EMP-18 (cutover para todas as empresas, [W]). UC-EMP-02 passa a medir a Blade com a flag OFF explícita.
 - 2026-12-03 · [W+C] `last_run` 2026-11-04 → 2026-12-03 por conferência do diff, não por run novo. O único commit na tela depois do `last_run` é o #10342 (merge em 05/11): troca o `PageHeader` + `ConfiguracoesSubNav` pelo `ConfiguracoesCabecalho` comum das 8 telas. Nenhum UC-EMP-01..18 descreve o cabeçalho; as "abas" dos UCs são as do corpo (rail), que não mudaram. A revalidação já tinha sido feita no PR, com a data da véspera do merge.
 - 2026-12-11 · [W+C] `last_run` 2026-12-03 → 2026-12-11 por run novo: a aba Financeiro ganhou "Também por WhatsApp" (lote 1, #12253) e "Enviar a cobrança ao emitir" (lote 2, #12255) na régua de cobrança (UC-EMP-15). UC-EMP-15 e UC-EMP-01 verdes no CT 100 em 2026-12-11 (2 passed, 24 assertions); os demais UCs não tocam essa aba.
 - 2026-12-14 · [W+C] UC-EMP-19 (casas decimais do preço unitário na aba Venda, PR #12342). `last_run` 2026-12-11 → 2026-12-14 por conferência do diff: o `Index.tsx` só ganhou esse campo, logo depois de "Casas decimais da quantidade"; UC-EMP-01..18 não tocam nele.
-
 - 2026-12-28 · [W+C] saem "Imposto por item" e "Imposto padrão da venda"; a aba Impostos leva a Fiscal › Tributação (ADR ARQ-0008).
+- 2026-12-28 · [W+C] UC-EMP-29 (vender ou não a peça reservada). `last_run` 2026-12-14 → 2026-12-28 por conferência do diff, não por run novo: neste PR o `Index.tsx` só ganhou esse interruptor, logo depois de "Vender sem estoque".

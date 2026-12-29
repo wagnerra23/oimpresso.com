@@ -1968,7 +1968,21 @@ Valor: nenhum. O teste confere que quantidade e preço enviados não mudam, e o 
 - **E** item sem medida e sem nada preenchido não manda linha de produção; com a observação interna, manda.
 - **E** reaberto o orçamento, a observação interna volta na linha.
 
-## UC-V451 · Com o cliente da venda, a prévia do item é a da NF-e para ele
+## UC-V451 · Gravando, a peça reservada para outra venda ou OS aparece no lançamento e na linha
+
+**Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (tela, verde local em 2026-12-28) e `tests/Feature/Estoque/VendaDePecaReservadaTest.php` (servidor, UC-SRES-01 a 09, lane do Estoque). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: pedido do [W] em 2026-12-28, *"mostrar e avisar no PDV, sem bloquear. Isso deve ser configurado o default deve deixar passar"* (US-SELL-088). Não há desenho deste aviso no protótipo: ele segue o texto de aviso que a venda já usa.
+
+- **Dado** a venda gravando e uma peça com 10 na filial e 3 reservadas para outra OS,
+- **Quando** o operador abre o lançamento ou a peça já está na venda,
+- **Então** aparece "7 disponíveis, 3 reservadas", e o aviso quando a soma das linhas da peça passa de 7.
+- **E** a tela não trava: a venda grava no padrão, e só é recusada, pelo servidor, na empresa que desligou "Vender peça reservada".
+- **E** o orçamento reaberto não conta a reserva dele mesmo; sem reserva, ou sem a gravação, nada aparece.
+
+Valor: nenhum.
+
+## UC-V452 · Com o cliente da venda, a prévia do item é a da NF-e para ele
 
 **Status:** 🧪 — `tests/Feature/Sells/SellsCreateV3ImpostosDoItemTest.php` (lane `sells-pest`).
 

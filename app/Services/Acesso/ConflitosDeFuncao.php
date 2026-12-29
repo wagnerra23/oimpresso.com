@@ -25,6 +25,7 @@ final class ConflitosDeFuncao
         ['Cadastra usuário e monta função', ['user.create', 'user.update'], ['roles.create', 'roles.update']],
         ['Lança compra e apaga compra', ['purchase.create'], ['purchase.delete']],
         ['Conta o estoque e aprova a própria contagem', ['estoque.contar'], ['estoque.aprovar_contagem']],
+        ['Fecha o mês do estoque e reabre o que fechou', ['estoque.fechar_mes'], ['estoque.reabrir_mes']],
     ];
 
     /**

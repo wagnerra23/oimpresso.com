@@ -486,6 +486,7 @@ final class OsViraVenda
     {
         $temPadrao = InvoiceScheme::query()->where('business_id', $businessId)->where('is_default', 1)->exists();
         $locais = BusinessLocation::query()->where('business_id', $businessId)
+            ->whereNotIn('id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId)) // US-ESTOQUE-020
             ->where('is_active', 1)->orderBy('id')->get(['id', 'invoice_scheme_id']);
         foreach ($locais as $local) {
             $serieDoLocal = (int) $local->invoice_scheme_id > 0

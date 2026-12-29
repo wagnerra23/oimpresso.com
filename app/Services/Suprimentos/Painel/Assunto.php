@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Suprimentos\Painel;
 
+use App\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -12,8 +13,9 @@ use Illuminate\Support\Facades\DB;
  * empresa, que nasce desligada, e diz o que mostra (`colunas`, `linhas`, `numeros`) e o que faz (`campos`, `gravar`,
  * `acoes`, `agir`). O controller confere empresa, filial, permissão e tipo de cada campo antes de chamar.
  *
- * Tipos de coluna: texto, qtd, dinheiro, custo (só com `view_purchase_price`), pct, data, selo ([texto, tom]).
- * Tipos de campo: texto, area, numero, dinheiro, data, hora, escolha, produto, fornecedor, local, sim, itens.
+ * Tipos de coluna: texto, qtd, dinheiro, custo (só com `view_purchase_price`), pct, data, selo ([texto, tom]),
+ * conversa ([celular, texto]: abre o WhatsApp com o texto pronto, e quem envia é a pessoa), abrir ([rótulo, endereço]: outra tela).
+ * Tipos de campo: texto, area, numero, dinheiro, data, hora, escolha, produto, fornecedor, cliente, local, sim, itens.
  */
 abstract class Assunto
 {
@@ -32,6 +34,12 @@ abstract class Assunto
 
     /** @return array<string, array{0: string, 1: string}> chave => [rótulo, tipo] */
     abstract public function colunas(): array;
+
+    /** As colunas desta empresa; só muda em quem mostra mais com outra regra ligada. @return array<string, array{0: string, 1: string}> */
+    public function colunasDaEmpresa(Contexto $c): array
+    {
+        return $this->colunas();
+    }
 
     /** @return iterable<array<string, mixed>> cada linha com `id`; `acoes` diz quais valem para ela e `valores` o que já vem preenchido */
     abstract public function linhas(Contexto $c): iterable;
@@ -56,6 +64,17 @@ abstract class Assunto
     public function permissaoDeMudar(): string
     {
         return 'purchase.update';
+    }
+
+    /** Só muda em quem aceita mais de uma permissão. */
+    public function podeVer(User $quem): bool
+    {
+        return $quem->can($this->permissaoDeVer());
+    }
+
+    public function podeMudar(User $quem): bool
+    {
+        return $quem->can($this->permissaoDeMudar());
     }
 
     /** Formulário de registro novo; vazio = não se cria por aqui. @return array<string, array<string, mixed>> */

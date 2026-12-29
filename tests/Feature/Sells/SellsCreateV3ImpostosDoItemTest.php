@@ -162,7 +162,7 @@ it('UC-V407 · a aba Tributação mostra a prévia da emissão, igual ao simulad
     expect((float) $aliquotas['ICMS'])->toBe(0.12)->and((float) $aliquotas['PIS'])->toBe(0.0165)->and((float) $aliquotas['CBS'])->toBe(0.009);
 });
 
-it('UC-V451 · com o cliente da venda, a prévia traz o ICMS-ST da NF-e para ele', function () {
+it('UC-V452 · com o cliente da venda, a prévia traz o ICMS-ST da NF-e para ele', function () {
     $uf = v3impUfOrigem();
     $destino = $uf === 'RJ' ? 'MG' : 'RJ';
     v3impRegra(v3impBiz(), $uf);
