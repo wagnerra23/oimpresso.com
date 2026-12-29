@@ -904,7 +904,7 @@ O produto marcado só é vendido em múltiplo da caixa. O servidor recusa a quan
 
 **Implementado em:** `app/Services/Suprimentos/PedidoAEntregar.php` · `app/Services/Suprimentos/Assuntos/PedidosAEntregar.php` · `app/Services/Sells/VendaPreenchida.php` · `resources/js/Pages/Sells/_components/pedidoAEntregar.ts`
 
-**Testado em:** `tests/Feature/Estoque/PedidosAEntregarTest.php` · `tests/js/sells-pedido-a-entregar.test.tsx`
+**Testado em:** `tests/Feature/Estoque/PedidosAEntregarTest.php` · `tests/js/sells-pedido-a-entregar.test.tsx` · `tests/Feature/Sells/PedidoDeVendaPelaTelaTest.php`
 
 A lista mostra, por item de pedido de venda, o pedido, o que já saiu, o que falta e o que está livre na loja. "Faturar agora" abre a Nova venda com o menor entre falta e livre, no preço, desconto e imposto do pedido. A lista não grava a venda: pagamento, caixa, limite do cliente, Pix e nota são conferidos na venda, que já tem essas portas. Regra `pedido_a_entregar`, por empresa e desligada.
 
@@ -915,7 +915,7 @@ A lista mostra, por item de pedido de venda, o pedido, o que já saiu, o que fal
 | Segunda entrega | idem | 40 peças, 720,00 |
 | Soma das notas | sem garantia | 1.800,00 |
 
-**Aceite:** UC-SUPRI-257, UC-SUPRI-258, UC-SUPRI-260 e UC-SUPRI-261.
+**Aceite:** UC-SUPRI-257, UC-SUPRI-258, UC-SUPRI-260, UC-SUPRI-261 e UC-S17 (a tela de venda aberta como pedido grava pedido).
 - [x] Pedido de outra pessoa (sem ver todos), loja ou empresa não aparece nem abre.
 - Fora desta entrega: Kit não entra pela Nova venda, que não monta as peças dele.
 - Fora desta entrega: Frete e despesa do pedido viram aviso; a pessoa lança na nota em que for cobrar.
