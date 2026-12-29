@@ -7,7 +7,7 @@
 ## Resumo
 - **518** arquivos · **503** números únicos · máx **0514**
 - **ADRs ATIVOS (lifecycle ativo): 470** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 434 · proposto 42 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por status: aceito 435 · proposto 41 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 470 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
@@ -556,4 +556,4 @@ _(nenhuma)_
 | 0510 | aceito | ativo | decision | MDF-e e CT-e usam as bibliotecas em dev-master com o commit fixado (emenda à 044 |
 | 0511 | aceito | ativo | decision | Menu por ramo: lugares no lado, telas em abas no alto, busca e barra no celular, |
 | 0512 | aceito | ativo | decision | Abertura de sessão só com o que vale para toda tarefa; o resto abre pela pasta o |
-| 0514 | proposto | ativo | decision | Material da OS como custo no Lucro e prejuízo, ligado por padrão e desligável po |
+| 0514 | aceito | ativo | decision | Material da OS como custo no Lucro e prejuízo, ligado por padrão e desligável po |

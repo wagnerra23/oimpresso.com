@@ -3,13 +3,14 @@ slug: 0514-material-da-os-no-lucro-ligado-por-padrao-emenda-0482
 number: 514
 title: "Material da OS como custo no Lucro e prejuízo, ligado por padrão e desligável por empresa (emenda 0482)"
 type: adr
-status: proposto
+status: aceito
 authority: canonical
 lifecycle: ativo
 kind: decision
 decided_by: [W]
 decided_at: "2026-12-29"
-module: producao
+accepted_via: "[W] em 2026-12-29: respondeu 'Sim e sim' à pergunta se o custo pode entrar no dia em que o material sai do estoque, mesmo com a OS faturada em outro mês, e se o PR pode ser mergeado."
+module: pcp  # vocabulário fechado do adr.schema (MODULE_VALIDOS); o módulo de código é Modules/Producao
 quarter: 2026-Q4
 tags: [relatorios, lucro, custo, os, producao, comunicacao-visual]
 supersedes: []
@@ -26,7 +27,7 @@ review_triggers:
 
 # ADR 0514 — Material da OS como custo no Lucro e prejuízo, ligado por padrão (emenda 0482)
 
-> **Status: proposta.** [W], em 2026-12-29: *"Pode fazer todos e ligar. Tem que ser configurável por empresa"*. O merge do [W] confirma.
+> **Status: aceita.** [W], em 2026-12-29: *"Pode fazer todos e ligar. Tem que ser configurável por empresa"*. No mesmo dia confirmou a regra da data: o custo entra quando o material sai do estoque.
 
 ## Contexto
 
