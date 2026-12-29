@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { CompartilharPlanilha, Excluir, Mover, NovaPasta, type Alvo } from './_components/AcoesPlanilha'
+import { CompartilharPlanilha, EditarPasta, Excluir, Mover, SEM_PASTA, type Alvo, type Pasta, type PastaAlvo } from './_components/AcoesPlanilha'
 import { Deferred, Head } from '@inertiajs/react'
 import { ChevronRight, FileSpreadsheet, Folder, MoreVertical, Plus, Search } from 'lucide-react'
 import AppShellV2 from '@/Layouts/AppShellV2'
@@ -26,7 +26,7 @@ import {
  * `prototipo-ui/cowork/Wagner/planilhas-page.jsx`.
  *
  * Única tela da lista desde o F5 de 2026-12-17 (a Blade foi apagada; `?legacy=1` redireciona).
- * Nova pasta, mover, compartilhar e excluir acontecem aqui (`_components/AcoesPlanilha`, mesmos
+ * Nova pasta, renomear pasta, mover, compartilhar e excluir acontecem aqui (`_components/AcoesPlanilha`, mesmos
  * endpoints de sempre). "Abrir" e "Criar planilha" levam a `Spreadsheet/Editor` (React, thread 04b).
  */
 
@@ -39,10 +39,8 @@ type Planilha = {
   minha: boolean
   compartilhada: { usuarios: number; funcoes: number; tarefas: number }
 }
-type Pasta = { id: number; nome: string }
 type Props = { podeCriar: boolean; planilhas?: Planilha[]; pastas?: Pasta[] }
 
-const SEM_PASTA = 0
 const abrir = (id: number) => `/spreadsheet/sheets/${id}`
 const criar = (pasta?: number) => `/spreadsheet/sheets/create${pasta ? `?folder_id=${pasta}` : ''}`
 
@@ -57,7 +55,12 @@ function editada(iso: string | null): string {
 
 const plural = (n: number, um: string, varios: string) => (n ? `${n} ${n > 1 ? varios : um}` : null)
 
-type Acoes = { compartilhar: (a: Alvo) => void; mover: (a: Alvo) => void; excluir: (a: Alvo) => void }
+type Acoes = {
+  compartilhar: (a: Alvo) => void
+  mover: (a: Alvo) => void
+  excluir: (a: Alvo) => void
+  renomearPasta: (p: Pasta) => void
+}
 
 function Linha({ s, acoes }: { s: Planilha; acoes: Acoes }) {
   const c = s.compartilhada
@@ -175,6 +178,10 @@ function Arvore({ planilhas, pastas, podeCriar, acoes }: { planilhas: Planilha[]
                       <a href={criar(g.id || undefined)}>Criar aqui</a>
                     </Button>
                   )}
+                  {podeCriar && g.id !== SEM_PASTA && (
+                    <Button variant="ghost" size="sm" aria-label={`Renomear a pasta ${g.nome}`}
+                      onClick={() => acoes.renomearPasta({ id: g.id, nome: g.nome })}>Renomear</Button>
+                  )}
                 </Inline>
                 {open && (
                   <ul>
@@ -218,11 +225,11 @@ function CarregandoArvore() {
 
 export default function SpreadsheetIndex({ podeCriar, planilhas, pastas }: Props) {
   const lista = planilhas ?? []
-  const [novaPasta, setNovaPasta] = useState(false)
+  const [pasta, setPasta] = useState<PastaAlvo>(null)
   const [compartilhar, setCompartilhar] = useState<Alvo | null>(null)
   const [mover, setMover] = useState<Alvo | null>(null)
   const [excluir, setExcluir] = useState<Alvo | null>(null)
-  const acoes: Acoes = { compartilhar: setCompartilhar, mover: setMover, excluir: setExcluir }
+  const acoes: Acoes = { compartilhar: setCompartilhar, mover: setMover, excluir: setExcluir, renomearPasta: setPasta }
   const subtitulo = planilhas && pastas
     ? `${lista.length} planilhas em ${pastas.length} pastas · ${lista.filter((s) => s.minha).length} criadas por você`
     : undefined
@@ -237,7 +244,7 @@ export default function SpreadsheetIndex({ podeCriar, planilhas, pastas }: Props
           actions={
             podeCriar ? (
               <>
-                <Button variant="outline" onClick={() => setNovaPasta(true)}>Nova pasta</Button>
+                <Button variant="outline" onClick={() => setPasta(true)}>Nova pasta</Button>
                 <Button asChild>
                   <a href={criar()}><Plus className="size-4" aria-hidden="true" /> Criar planilha</a>
                 </Button>
@@ -266,7 +273,7 @@ export default function SpreadsheetIndex({ podeCriar, planilhas, pastas }: Props
         Compartilhar, mover e excluir aparecem só para quem criou a planilha — quem recebeu abre e edita, mas não redistribui.
       </p>
 
-      <NovaPasta aberto={novaPasta} onFechar={() => setNovaPasta(false)} />
+      <EditarPasta alvo={pasta} onFechar={() => setPasta(null)} />
       <CompartilharPlanilha alvo={compartilhar} onFechar={() => setCompartilhar(null)} />
       <Mover alvo={mover} pastas={pastas ?? []} onFechar={() => setMover(null)} />
       <Excluir alvo={excluir} onFechar={() => setExcluir(null)} />
