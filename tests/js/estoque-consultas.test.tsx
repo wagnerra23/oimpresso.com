@@ -63,3 +63,10 @@ it('UC-CEST-04 e 05 · conferir explica cada caso; fornecedores deixa vazio o qu
   rerender(<ConsultasIndex filtros={{ ...filtros, ver: 'fornecedores' }} filiais={[]} ver_custo dados={{ linhas: [{ id: 1, nome: 'Tintas SA', compras: 2, no_prazo: null, atraso_medio: null, devolvido: 20, variacao_preco: 5, nota: 6.8 }] }} />);
   expect(screen.getAllByRole('cell').map((c) => c.textContent)).toEqual(['Tintas SA', '2', '', '', '20%', '+5%', '6,8']);
 });
+
+it('UC-CEST-09 · a linha diz quanto do saldo está em endereço bloqueado, só quando há', () => {
+  const { rerender } = abrir({ dados: { ...painel, linhas: [{ ...painel.linhas[0]!, saldo: 10, bloqueado: 4, previsto: 6 }] } });
+  expect(screen.getByText('4 em endereço bloqueado')).toBeTruthy();
+  rerender(<ConsultasIndex filtros={filtros} filiais={[]} ver_custo dados={painel} />);
+  expect(screen.queryByText(/em endereço bloqueado/)).toBeNull();
+});

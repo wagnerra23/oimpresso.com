@@ -11,12 +11,8 @@ declare(strict_types=1);
  *
  * Paridade de COMPORTAMENTO com Edit.tsx:784-791 (mesmo campo, mesmo payload).
  *
- * NOTA DE PERSISTÊNCIA (gap herdado do Edit, fora do escopo deste PR):
- * não existe coluna `imei` em transaction_sell_lines e o array de sell line em
- * TransactionUtil@createOrUpdateSellLines não lê imei_number — logo o valor é
- * write-only (mesmo comportamento do Edit, que também não lê imei de volta).
- * Persistência real exigiria migração (coluna imei) OU mapear pra sell_line_note
- * — decisão do Wagner, follow-up separado.
+ * Onde fica: em `transaction_sell_lines.sell_line_note`, como no formulário antigo
+ * (US-ESTOQUE-018). A gravação é provada em NumeroDeSerieNaVendaTest.
  *
  * Pattern estrutural via file_get_contents (espelha SellsEditParkingLotP1P2P3Test).
  *

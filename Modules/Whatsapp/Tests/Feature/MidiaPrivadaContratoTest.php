@@ -132,6 +132,9 @@ it('US-WA-072 · a Caixa abre a mídia do disco privado e a antiga que ainda est
     Storage::disk('whatsapp_midia')->put($nova, 'nova');
     Storage::disk('public')->put($antiga, 'antiga');
     Storage::disk('whatsapp_midia')->put($deFora, 'de fora');
+    ($this->mensagem)($this->biz->id, $nova);
+    ($this->mensagem)($this->biz->id, $antiga);
+    ($this->mensagem)($this->outra->id, $deFora);
     $abrir = function (string $path) {
         ob_start();
         app(CaixaUnificadaController::class)->serveMedia(Request::create('/x'), $path)->sendContent();

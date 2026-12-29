@@ -270,3 +270,20 @@ it('UC-CEST-08 · o que o cliente devolve em janeiro não muda o inventário de 
     EstoqueFixture::setStock($p, 0, $this->local, 15);
     expect($em(30))->toEqual(['saldo' => 10, 'valor' => 300])->and($em(0))->toEqual(['saldo' => 15, 'valor' => 350]);
 });
+
+it('UC-CEST-09 · o previsto desconta o que está em endereço bloqueado, avisa quanto é e bate com o plano', function () {
+    $p = S::produtoComSaldo($this->local, 10);
+    EstoqueFixture::guardarEm(S::BIZ, $this->local, $p->variationId(), 8);
+    EstoqueFixture::guardarEm(S::VIZINHA, $this->local, $p->variationId(), 1); // da empresa 99: não conta
+    DB::table('stock_reservations')->insert(['business_id' => S::BIZ, 'product_id' => $p->productId, 'variation_id' => $p->variationId(), 'location_id' => $this->local, 'qty_reserved' => 5, 'status' => 'active']);
+    $ver = function () use ($p): array {
+        $l = cestLinha(cestVer($this, 'ver=situacao'), $p);
+        expect((float) $l['previsto'])->toBe(app(PlanoDeEstoque::class)->calcular(S::BIZ, [$this->local])["{$this->local}-{$p->variationId()}"]->previsto);
+
+        return [$l['saldo'], $l['bloqueado'], $l['previsto'], $l['situacao'] === 'vai_faltar'];
+    };
+    expect($ver())->toEqual([10, 0, 5, false]); // regra desligada: 10 − 5
+
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'enderecos_do_estoque', true);
+    expect($ver())->toEqual([10, 8, -3, true]); // 10 − 8 − 5
+});

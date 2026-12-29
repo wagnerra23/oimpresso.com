@@ -6,6 +6,7 @@
 
 - A data de cadastro que o desktop manda (dia/mês/ano) derrubava o cadastro quando o dia passava de 12, e o Delphi recebia "liberado" sem empresa nem máquina gravadas. Eram 11 empresas e 17 máquinas entre junho e dezembro. Agora a empresa é cadastrada.
 - As máquinas que já trabalhavam assim entram liberadas; as demais continuam nascendo bloqueadas. Nada muda no programa instalado.
+- A máquina é reconhecida pelo HD e pela razão social. Só o HD não bastava: um mesmo número aparece em 45 empresas, e uma empresa nova podia entrar liberada.
 
 ## 2026-12-25 — Aba Webhooks na tela
 

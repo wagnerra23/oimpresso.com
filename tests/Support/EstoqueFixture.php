@@ -371,4 +371,12 @@ final class EstoqueFixture
 
         return ['transaction_id' => $transactionId, 'sell_line_id' => $sellLineId];
     }
+
+    /** Guarda `$qtd` da variação num endereço novo da filial (bloqueado, se não disser outra coisa), sem passar pela tela. */
+    public static function guardarEm(int $businessId, int $locationId, int $variationId, float $qtd, string $situacao = 'bloqueado'): void
+    {
+        $quem = ['business_id' => $businessId, 'created_by' => self::userId($businessId), 'created_at' => now(), 'updated_at' => now()];
+        $endereco = (int) DB::table('estoque_enderecos')->insertGetId(['location_id' => $locationId, 'codigo' => 'Q'.uniqid(), 'situacao' => $situacao, 'capacidade' => 0] + $quem);
+        DB::table('estoque_por_endereco')->insert(['endereco_id' => $endereco, 'variation_id' => $variationId, 'quantidade' => $qtd] + $quem);
+    }
 }
