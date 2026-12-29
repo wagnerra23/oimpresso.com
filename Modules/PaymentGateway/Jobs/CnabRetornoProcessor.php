@@ -28,6 +28,7 @@ use Modules\PaymentGateway\Models\GatewayWebhookEvent;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\Cnab\CnabRetornoLeitura;
 use Modules\PaymentGateway\Services\Cnab\Inter\InterRetorno;
+use Modules\PaymentGateway\Services\Cnab\RetornoDoDia;
 
 /**
  * Processador de arquivo de RETORNO CNAB (240/400).
@@ -137,7 +138,9 @@ class CnabRetornoProcessor implements ShouldQueue
                     }
                 } catch (\Throwable $eDet) {
                     $erros[] = sprintf(
-                        'detalhe %s: %s',
+                        // O pagamento que não entrou segura o lembrete do dia até o arquivo ser lido de novo (RetornoDoDia).
+                        (int) $detalhe->getOcorrenciaTipo() === DetalheContract::OCORRENCIA_LIQUIDADA
+                            ? RetornoDoDia::PAGAMENTO_NAO_APLICADO.' %s: %s' : 'detalhe %s: %s',
                         (string) ($detalhe->getNossoNumero() ?? '?'),
                         substr($eDet->getMessage(), 0, 120)
                     );
@@ -234,8 +237,12 @@ class CnabRetornoProcessor implements ShouldQueue
 
         switch ($tipo) {
             case DetalheContract::OCORRENCIA_LIQUIDADA:
+                $outro = $porArquivo ? $this->outroPagamento($cobranca, $detalhe) : null;
                 $this->aplicarLiquidacao($cobranca, $detalhe, $cred);
                 $contadores['paga']++;
+                if ($outro !== null) {
+                    return $outro;
+                }
                 break;
 
             case DetalheContract::OCORRENCIA_BAIXADA:
@@ -316,6 +323,8 @@ class CnabRetornoProcessor implements ShouldQueue
      * a baixa no Financeiro falhar, a marcação volta junto, o upload mostra o erro
      * e importar o arquivo de novo completa (US-FIN-103). Antes a cobrança ficava
      * paga com a conta aberta, e o arquivo repetido pulava.
+     *
+     * Trava de instantes no banco de dados (deadlock) tenta de novo sozinha, até três vezes.
      */
     private function aplicarLiquidacao(
         Cobranca $cobranca,
@@ -396,7 +405,24 @@ class CnabRetornoProcessor implements ShouldQueue
                 $travada->origem_type,
                 $travada->origem_id !== null ? (int) $travada->origem_id : null,
             );
-        });
+        }, 3);
+    }
+
+    /**
+     * O mesmo boleto pago outra vez: a cobrança já está paga e o arquivo traz outro dia de crédito ou outro valor. Só avisa,
+     * porque o arquivo repetido, com o mesmo dia e valor, é igual ao primeiro pagamento (US-FIN-103).
+     */
+    private function outroPagamento(Cobranca $cobranca, DetalheContract $detalhe): ?string
+    {
+        $pagaEm = $cobranca->getAttribute('paga_em');
+        if (! $this->jaPaga($cobranca) || $pagaEm === null) {
+            return null;
+        }
+        $dia = $detalhe->getDataCredito('Y-m-d') ?? $detalhe->getDataOcorrencia('Y-m-d');
+        $igual = ($dia === null || $dia === Carbon::parse($pagaEm)->toDateString())
+            && $this->leitura()->valorRecebidoCentavos($detalhe) === (int) $cobranca->getAttribute('valor_pago_centavos');
+
+        return $igual ? null : "cobrança {$cobranca->getKey()}: o banco informou outro pagamento de um boleto que já estava pago. Confira no extrato";
     }
 
     /** @return array<string, mixed> a cobrança com desconto por pagar no prazo guarda o dia em que o cliente pagou */
