@@ -154,7 +154,7 @@ final class ReservaDeMaterialDaOs
             ->mapWithKeys(fn ($s) => ["{$s->location_id}:{$s->variation_id}" => max(0.0, (float) $s->q)])->all();
         $reservas = DB::table('stock_reservations')->where('business_id', $businessId)->where('status', StockReservation::STATUS_ACTIVE)->whereIn('variation_id', $variacoes)->orderBy('id')->get();
 
-        return array_values(array_map(function (array $p, string $chave) use ($saldo, $reservas, $osId): array {
+        return array_map(function (array $p, string $chave) use ($saldo, $reservas, $osId): array {
             $resta = $saldo[$chave] ?? 0.0;
             $meu = $deOutra = 0.0;
             $reservou = false;
@@ -174,7 +174,7 @@ final class ReservaDeMaterialDaOs
             $falta = max(0.0, round($p['m2'] - $meu - $resta, 3));
 
             return ['material' => $p['material'], 'product_id' => $p['product_id'], 'precisa' => $p['m2'], 'guardado' => round($meu, 3), 'falta' => $falta, 'de_outra' => $deOutra > self::FOLGA, 'reservou' => $reservou];
-        }, $precisa, array_keys($precisa)));
+        }, $precisa, array_keys($precisa));
     }
 
     private function aberta(int $businessId, int $osId): void

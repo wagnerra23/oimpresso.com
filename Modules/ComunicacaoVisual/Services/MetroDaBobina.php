@@ -128,7 +128,7 @@ final class MetroDaBobina
         DB::transaction(function () use ($businessId, $usoId, $userId, $lista): void {
             $abertas = DB::table('comvis_os')->where('business_id', $businessId)->whereIn('id', $lista)->orderBy('id')->lockForUpdate()->get(['id', 'numero', 'status_etapa']);
             $uso = DB::table('comvis_bobina_usos')->where('business_id', $businessId)->where('id', $usoId)->lockForUpdate()->first()
-                ?? throw (new ModelNotFoundException)->setModel('comvis_bobina_usos', [$usoId]);
+                ?? throw new ModelNotFoundException("Uso de bobina {$usoId} não encontrado.");
             if ($uso->desfeito_em !== null) {
                 throw new \DomainException('Este registro já foi desfeito.');
             }
