@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 14 |
+| US no SPEC | 8 |
 | CU no SDD | 11 |
 | Telas (.tsx) | 2 |
 | Telas com `casos.md` | 2 |
@@ -38,15 +38,10 @@ authority: generated
 
 | US | status | Título |
 |---|---|---|
-| US-KB-002 | `desconhecido` | — Artigo editável (backend pronto · edição na tela `_pendente_`) |
+| US-KB-002 | `desconhecido` | — Artigo editável (Larissa Cowork, ONDA 3 parcial) |
 | US-KB-003 | `desconhecido` | — Pergunta IA RAG sobre grafo (ONDA 4, ✅ LIVE) |
 | US-KB-007 | `desconhecido` | — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou** |
-| US-KB-008 | `desconhecido` | — `KbController::indexV2` pagina 2000 nós de uma vez — revisar antes de virar do |
-| US-KB-009 | `desconhecido` | — Auto-documentação do código: nós e arestas a partir do PHP (ADR 0350) — ✅ |
-| US-KB-011 | `desconhecido` | — Classificar nós sem categoria — ✅ |
-| US-KB-012 | `desconhecido` | — Série histórica da saúde do KB (`kb:health-check --snapshot`) — ✅ |
-| US-KB-013 | `desconhecido` | — Grafo de governança em `/ads/admin/graph` — ✅ (tela `draft`) |
-| US-KB-014 | `desconhecido` | — Memória e fonte de meta da Jana servidas pelo KB — ✅ |
+| US-KB-008 | `desconhecido` | — `KbController@index` pagina 2000 nós de uma vez — revisar antes de virar dor — |
 
 ## UC por status
 
