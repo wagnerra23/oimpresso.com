@@ -40,6 +40,10 @@ Medido em 2026-10-27 19:20Z: **1.471 runs na fila** contra **26 rodando**. O gar
   left on device" no setup-node. Para conferir uma vaga:
   `docker exec ci-leve-N df -h /home/runner/_work` e
   `docker exec ci-leve-N git -C /home/runner/_work/oimpresso.com/oimpresso.com count-objects -v`.
+- **`_work` aliviado depois de cada job** pelo hook `ACTIONS_RUNNER_HOOK_JOB_COMPLETED`
+  (`alivia-work.sh`), só quando passa de 70% dos 4 GB. O runner baixa as actions antes do hook de
+  início; com o disco cheio esse download cai com "Can't use 'tar -xzf' ... No space left on device"
+  e a limpeza nunca roda. Em 2026-12-24 a vaga 4 ficou assim e derrubava todo job que pegava (#13388).
 - A conexão é **de saída** para o GitHub: não precisa de porta aberta, IP fixo nem Tailscale.
 
 ## Capacidade do CT 100 (Proxmox `sistema`, 192.168.0.2)
@@ -107,6 +111,10 @@ e troca as vagas. O carimbo guarda `<árvore> <versão>`; registro antigo ganha
 O carimbo só é gravado quando todas as vagas foram trocadas. Ver o que aconteceu:
 `journalctl -u ci-runner-leve-atualiza --since today`. Forçar agora:
 `systemctl start ci-runner-leve-atualiza`.
+
+O clone só espelha o `main`: a rotina descarta qualquer alteração local que encontre nele
+(`git checkout -f`). Não edite nada em `/opt/oimpresso-ci-src`. O `atualiza.sh` que roda é o de
+`/opt/oimpresso/ci-runner-leve/`, e ele não se atualiza sozinho: mudou no `main`, copie para lá.
 
 Origem: em 2026-10-28 o conserto do workspace (#10093) ficou parado no `main` porque a troca das
 vagas dependia de alguém entrar no CT 100. O clone ainda apontava para o branch do PR, que já

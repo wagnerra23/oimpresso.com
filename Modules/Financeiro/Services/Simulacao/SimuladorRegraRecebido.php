@@ -31,18 +31,17 @@ class SimuladorRegraRecebido
 
     /**
      * B — RelatoriosController.php:164-183. JOIN cru em fin_titulos (sem filtro de deleted_at nem
-     * de status), tira só a linha do estorno; soma valor_baixa. A tela agrupa por semana dentro de
-     * [de, ate]; toda baixa do intervalo cai numa semana (guarda de 53 semanas — períodos de até um
-     * ano), então o total do intervalo é a soma abaixo.
+     * de status), tira a linha do estorno e a baixa que foi estornada (2026-12-24); soma valor_baixa. A
+     * tela agrupa por semana dentro de [de, ate]; toda baixa do intervalo cai numa semana, então o total
+     * do intervalo é a soma abaixo.
      *
      * @return array{valor: float, qtd: int}
      */
     public function calculoB(int $businessId, string $inicio, string $fim, string $tipo): array
     {
-        $rows = TituloBaixa::query()
+        $rows = TituloBaixa::semEstornadas(TituloBaixa::query())
             ->join('fin_titulos', 'fin_titulo_baixas.titulo_id', '=', 'fin_titulos.id')
             ->where('fin_titulo_baixas.business_id', $businessId)
-            ->whereNull('fin_titulo_baixas.estorno_de_id')
             ->whereBetween('fin_titulo_baixas.data_baixa', [$inicio, $fim])
             ->select('fin_titulos.tipo as tipo', 'fin_titulo_baixas.valor_baixa as valor_baixa')
             ->get();
@@ -57,16 +56,15 @@ class SimuladorRegraRecebido
     }
 
     /**
-     * C — RelatoriosController.php:226-247. Tira só a linha do estorno; título pelo whereHas (o
+     * C — RelatoriosController.php:226-247. Tira a linha do estorno e a estornada; título pelo whereHas (o
      * SoftDeletes do Titulo tira o deletado, o cancelado fica); valor_baixa + juros + multa − desconto.
      *
      * @return array{valor: float, qtd: int}
      */
     public function calculoC(int $businessId, string $inicio, string $fim, string $tipo): array
     {
-        $q = TituloBaixa::query()
+        $q = TituloBaixa::semEstornadas(TituloBaixa::query())
             ->where('business_id', $businessId)
-            ->whereNull('estorno_de_id')
             ->whereBetween('data_baixa', [$inicio, $fim])
             ->whereHas('titulo', fn ($t) => $t->where('tipo', $tipo));
 
@@ -79,8 +77,8 @@ class SimuladorRegraRecebido
     }
 
     /**
-     * D — UnificadoController.php:1693-1726 (kpisCore, card Recebido/Pago). Tira a linha do estorno
-     * e o título cancelado (status); o deletado sai pelo SoftDeletes do whereHas. Com
+     * D — UnificadoController.php:1693-1726 (kpisCore, card Recebido/Pago). Tira a linha do estorno,
+     * a baixa que foi estornada (UC-FUNI-25, 2026-12-22) e o título cancelado (status); o deletado sai pelo SoftDeletes do whereHas. Com
      * data_campo='pagamento' filtra data_baixa; com 'vencimento' (o padrão da tela) a baixa entra se
      * o VENCIMENTO do título cai no período, qualquer que seja a data da baixa
      * (aplicarFiltroData, UnificadoController.php:1582-1590).
@@ -90,7 +88,7 @@ class SimuladorRegraRecebido
      */
     public function calculoD(int $businessId, string $inicio, string $fim, string $tipo, string $campo): array
     {
-        $q = TituloBaixa::where('business_id', $businessId)->whereNull('estorno_de_id');
+        $q = TituloBaixa::semEstornadas(TituloBaixa::where('business_id', $businessId));
         if ($campo === 'pagamento') {
             $q->whereBetween('data_baixa', [$inicio, $fim])
               ->whereHas('titulo', fn ($t) => $t->where('tipo', $tipo)->where('status', '!=', 'cancelado'));
@@ -112,8 +110,7 @@ class SimuladorRegraRecebido
      */
     public function calculoE(int $businessId, string $inicio, string $fim): array
     {
-        $q = TituloBaixa::where('business_id', $businessId)
-            ->whereNull('estorno_de_id')
+        $q = TituloBaixa::semEstornadas(TituloBaixa::where('business_id', $businessId))
             ->whereBetween('data_baixa', [$inicio, $fim])
             ->whereHas('titulo', fn ($t) => $t->where('tipo', 'receber')->where('status', '!=', 'cancelado'));
 
@@ -161,7 +158,7 @@ class SimuladorRegraRecebido
             'titulo_cancelado' => $conta($lancadas()->whereNull('t.deleted_at')->where('t.status', 'cancelado')),
             'cancelado_na_regra_unica' => $conta($lancadas()->whereNull('t.deleted_at')->where('t.status', 'cancelado')
                 ->whereNotExists($temEstorno)
-                ->where(fn ($q) => $q->whereNull('b.meio_pagamento')->orWhere('b.meio_pagamento', '!=', FluxoRealizadoService::MEIO_SEM_CAIXA))),
+                ->where(fn ($q) => TituloBaixa::somenteComCaixa($q, 'b.meio_pagamento'))),
             'encargos_na_regra_unica' => [
                 'qtd' => $sel['qtd'],
                 'valor' => round($sel['juros'] + $sel['multa'] - $sel['desconto'], 2),

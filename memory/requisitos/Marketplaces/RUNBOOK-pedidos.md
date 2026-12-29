@@ -17,7 +17,7 @@ related_adrs:
 # RUNBOOK — Pedidos dos marketplaces (`/marketplaces/pedidos`)
 
 > **Tipo:** runbook reproduzível · F1 PLAN do MWART ([ADR 0104](../../decisions/0104-processo-mwart-canonico-unico-caminho.md)) para tela **nova** (não há Blade a migrar).
-> **Fonte de design:** não há protótipo de marketplace em `prototipo-ui/`. Pelo protocolo v2 ([ADR 0282](../../decisions/0282-protocolo-v2-colapso-ratificacao.md) + [ADR 0438](../../decisions/0438-artefato-substitui-cowork-como-superficie-do-prototipo.md)) a tela é gerada pelo designer-agente a partir do Padrão de Tela **PT-01 Lista**, carimbada por `criar-tela.mjs` e validada pelo CI visual.
+> **Fonte de design:** o protótipo versionado [`prototipo-ui/cowork/Wagner/marketplaces-pedidos-page.jsx`](../../../prototipo-ui/cowork/Wagner/marketplaces-pedidos-page.jsx) (27/10/2026, [ADR 0443](../../decisions/0443-nuvemshop-entra-no-marketplaces-como-driver.md) fatia e), fonte pela [ADR 0438](../../decisions/0438-artefato-substitui-cowork-como-superficie-do-prototipo.md). A primeira versão da tela (26/10) nasceu do Padrão de Tela **PT-01 Lista** via `criar-tela.mjs`, quando ainda não havia protótipo; o charter aponta para o protótipo desde 2026-12-22.
 > **US:** US-MKT-008 ([SPEC](SPEC.md)) · decisões [W] 2026-10-26 (local escolhido na conta).
 
 ## Estado final esperado
@@ -62,7 +62,11 @@ conectada joga as vendas — sem local escolhido, o pedido não vira venda.
 ## 10. Pegadinhas
 
 - O `select` de local grava na hora (PATCH com `only: ['contas']`); usuário sem `marketplaces.account.connect` vê o select desabilitado e o servidor recusa com 403.
-- Pedido sem venda não guarda o motivo: a tela só diz "Ainda não virou venda". O motivo está no log (`marketplaces: pedido não virou venda`).
+- O motivo da pendência (`mkt_orders.falha_motivo`) aparece embaixo da venda (UC-PEDIDO-08). Só guarda a última: uma etapa que falha depois troca o texto. Pedido esperando pagamento não é pendência e só fica no log.
+- Pedido cancelado no ML com venda já enviada, nota autorizada ou dinheiro recebido não é desfeito sozinho. Resolva pela venda (cancelar ou devolver); cancelar pede a permissão de excluir venda (`sell.delete`, que o administrador já tem) ou o papel de gerente de marketplace; a pendência some no próximo aviso do ML para aquele pedido.
+- Motivo "situação do envio não é conhecida": o ML devolveu um status fora da lista do `CancelarVendaDoPedido`. Confira o envio lá; `ready_to_ship` sozinho cai aqui de propósito (não diz se o pacote já foi coletado); se for status novo, acrescente à lista `ENVIO_SAIU` com teste.
+- Motivo "vendeu uma variação que não dá para reconhecer": o anúncio tem variações no ML e está ligado a um tamanho só, e o SKU vendido não é de nenhuma variação do produto. Preencha no anúncio o SKU de cada variação igual ao do cadastro; o pedido entra no próximo aviso do ML.
+- Motivo "não deu para consultar se a mercadoria já saiu": a consulta `GET /shipments/{id}` falhou. O job tenta até 3 vezes; se o motivo continuar, confira a conexão da conta e resolva pela venda.
 
 ## 11. ADR de origem
 

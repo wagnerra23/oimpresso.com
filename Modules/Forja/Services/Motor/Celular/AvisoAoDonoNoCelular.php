@@ -346,13 +346,10 @@ final class AvisoAoDonoNoCelular
         if ($dono === null || $dono !== $userId) {
             return ['status' => 'nao_e_o_dono'];
         }
-        $local = $this->agoraLocal($businessId, $agora);
-        $data = $local->toDateString();
-        $hoje = DB::table(self::TABELA)->where('business_id', $businessId)->where('user_id', $dono)
-            ->where('data', $data)->where('tipo', self::TIPO_CONVERSA)->count();
-        if ($hoje >= self::CONVERSAS_POR_DIA) {
+        if ($this->conversaNoLimiteDoDia($businessId, $dono, $agora)) {
             return ['status' => 'limite_do_dia'];
         }
+        $data = $this->agoraLocal($businessId, $agora)->toDateString();
         $frase = mb_substr(trim($frase), 0, 1500);
         // A chave única (empresa, dono, dia, tipo, janela) não pode barrar duas respostas no mesmo minuto:
         // a janela da conversa é um sorteio curto, nunca repetido no dia.
@@ -362,6 +359,19 @@ final class AvisoAoDonoNoCelular
         }
 
         return $resultado === null ? ['status' => 'ja_avisado'] : ['status' => 'avisado', 'resultado' => $resultado];
+    }
+
+    /**
+     * O dono já usou hoje (no fuso da empresa) as {@see CONVERSAS_POR_DIA} respostas de conversa? É a
+     * conta que {@see responderTextoAoDono} usa para devolver `limite_do_dia`; quem precisa saber antes
+     * de gastar trabalho (ex.: a chamada à Jana) pergunta aqui, sem contar de novo.
+     */
+    public function conversaNoLimiteDoDia(int $businessId, int $userId, ?CarbonImmutable $agora = null): bool
+    {
+        $data = $this->agoraLocal($businessId, $agora)->toDateString();
+
+        return DB::table(self::TABELA)->where('business_id', $businessId)->where('user_id', $userId)
+            ->where('data', $data)->where('tipo', self::TIPO_CONVERSA)->count() >= self::CONVERSAS_POR_DIA;
     }
 
     /**

@@ -106,15 +106,15 @@ describe('UC-V409 · o fechamento fala a língua do operador', () => {
   it('com um beneficiário, o resumo mostra o mesmo valor e percentual da gaveta', () => {
     render(<SellsCreateV3 businessId={1} cena={cena} />);
     fireEvent.click(within(resumo()).getByRole('button', { name: 'Configurar comissão' }));
-    fireEvent.click(screen.getByRole('button', { name: '+ Funcionário' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Funcionário' }));
 
     // A gaveta adiciona o funcionário com 3% sobre o líquido: 3% de 10,00 = 0,30.
     const gaveta = semEspaco(screen.getByRole('dialog').textContent);
     expect(gaveta).toMatch(/R\$0,30/);
     expect(gaveta).toContain('3,00%davenda');
 
-    // Dois "Fechar" na janela: o × do canto (nome acessível em português desde 2026-11-25, era
-    // "Close") e o botão do rodapé, que é o que este caso clica.
+    // O "Fechar" é o botão do rodapé. A gaveta não tem mais o × do canto (o protótipo não tem,
+    // medido em 2026-12-17); o filtro por texto segue valendo se o canto voltar.
     const fechar = within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Fechar' })
       .find((b) => b.textContent?.trim() === 'Fechar');
     fireEvent.click(fechar!);

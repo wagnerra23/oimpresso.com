@@ -67,8 +67,16 @@ Status: 🧪
 
 ## UC-EMPS-12 · Cada linha é DTO, nunca o model `Business` · `must` `[T0]`
 
-**Dado** uma empresa licenciada **Quando** a lista carrega **Então** a linha tem exatamente os 8 campos
-`id, name, razao_social, cnpj, versao_disponivel, versao_obrigatoria, ultimo_acesso, bloqueado`.
+**Dado** uma empresa licenciada **Quando** a lista carrega **Então** a linha tem exatamente os 9 campos
+`id, name, razao_social, cnpj, versao_disponivel, versao_obrigatoria, ultimo_acesso, bloqueado, mensalidade`.
+
+Status: 🧪
+
+## UC-EMPS-13 · Coluna Mensalidade: só a palavra · `must` `[T0]`
+
+**Dado** que as mensalidades ficam em outra empresa (247, decisão [W] 2026-12-21) **Quando** a lista
+carrega **Então** cada linha traz `mensalidade` = `em_dia` · `em_atraso` · `sem_vinculo`, e nenhum
+valor, vencimento ou número de fatura. A regra (CNPJ, fatura vencida) é a do UC-EMP-28 da ficha.
 
 Status: 🧪
 

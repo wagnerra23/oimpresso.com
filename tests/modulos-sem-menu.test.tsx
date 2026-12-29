@@ -11,8 +11,13 @@
 //
 // Os dois últimos são controle negativo — provam que o marcador NÃO aparece onde não deve.
 
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, within } from '@testing-library/react';
+
+vi.mock('@inertiajs/react', async (original) => ({
+  ...(await original<typeof import('@inertiajs/react')>()),
+  usePage: () => ({ props: { shell: { menu: [] } }, url: '/modulos' }),
+}));
 
 import ModulesIndex from '@/Pages/Modules/Index';
 

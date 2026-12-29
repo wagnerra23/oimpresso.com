@@ -6,6 +6,7 @@
 // Create.tsx. Esta tela segue dona do cabeçalho, do useForm e do envio.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { gravarPorCima } from '@/Lib/mesma-versao';
 import { Deferred, Head, Link, useForm } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { ReactNode, FormEvent } from 'react';
@@ -17,8 +18,8 @@ import { BlocoProducao } from './_components/formulario/BlocoProducao';
 import { EditarSoArmazenagem } from './_components/EditarSoArmazenagem';
 import type { ProdutoSoArmazenagem } from './_components/EditarSoArmazenagem';
 import type { ProducaoDoProduto } from './_components/formulario/BlocoProducao';
-import { tipoDeEnvio } from './_components/formulario/envio';
-import { camposPersonalizadosGravados, definidorDe } from './_components/formulario/tipos';
+import { quantidadeParaEnvio, soOQueMudou, tipoDeEnvio } from './_components/formulario/envio';
+import { camposDaColecao, camposPersonalizadosGravados, definidorDe } from './_components/formulario/tipos';
 import { ncmDoCadastro } from './_components/formulario/ncm';
 import { cestDoCadastro } from './_components/formulario/cest';
 import { camposDoMetodoCusto, valorInicialDoMetodo } from './_components/formulario/metodoCusto';
@@ -40,6 +41,7 @@ import type {
   OptionMap,
   OptionStringMap,
   CampoDaEmpresa,
+  ColecaoDaPeca,
   SubUnidade,
 } from './_components/formulario/tipos';
 
@@ -48,6 +50,8 @@ interface ProdutoEditModel {
   id: number;
   name: string;
   sku: string;
+  /** UC-PEDIT-45: o EAN do simples e do composto; o do variável vem em cada linha da grade. */
+  ean?: string | null;
   type: 'single' | 'variable' | 'combo';
   brandId: number | null;
   unitId: number | null;
@@ -64,6 +68,9 @@ interface ProdutoEditModel {
   /** UC-PEDIT-37: o tipo do item (null = não informado) e como o tipo veio do Delphi (só leitura). */
   tipoItem?: string | null;
   tipoOrigem?: TipoDeOrigem | null;
+  /** UC-PEDIT-44: como o kit sai na nota (null = como a empresa) e o que a empresa escolheu (null = não é composto). */
+  kitNaNota?: string | null;
+  kitNaNotaDaEmpresa?: 'kit' | 'pecas' | null;
   ncm?: string | null;
   cest?: string | null;
   pesoLiquido?: number | string | null;
@@ -81,7 +88,13 @@ interface ProdutoEditModel {
   /** CU-PROD-21: a política de preço gravada (`fixo` · `acompanha` · `margem`) e a margem alvo. */
   politicaPreco?: string | null;
   margemAlvoPct?: number | null;
-  alertQuantity: string | null;
+  alertQuantity: number | string | null;
+  /** UC-PEDIT-40: só vão no envio quando a pessoa mexe. */
+  notForSelling?: boolean;
+  secondaryUnitId?: number | null;
+  preparationTime?: number | null;
+  woocommerceDisableSync?: boolean;
+  repairModelId?: number | null;
   weight: number | null;
   productDescription: string | null;
   productLocations: number[];
@@ -101,6 +114,8 @@ interface ProdutoEditModel {
 }
 
 export interface ProdutoEditPageProps {
+  /** Impressão do cadastro que abriu, para avisar quando outra pessoa mudou no meio. */
+  versao?: string;
   product: ProdutoEditModel;
   categories: OptionMap;
   brands: OptionMap;
@@ -141,7 +156,20 @@ export interface ProdutoEditPageProps {
   subcategoriasPorCategoria?: Record<string, Record<string, string>>;
   /** UC-PEDIT-26: unidade => sub-unidades; vazio sem sub-unidades na empresa. */
   subUnidadesPorUnidade?: Record<string, SubUnidade[]>;
+  /** UC-PEDIT-40: os campos que dependem da empresa ou de um módulo, nas condições do Blade. */
+  segundaUnidade?: boolean;
+  lojaVirtual?: boolean;
+  modelosDeAparelho?: OptionMap | null;
+  enableExpiry?: boolean;
+  expiryType?: string;
+  /** UC-VLOJ-160: coleção e estação; ausente quando a empresa não usa. */
+  colecaoDaPeca?: ColecaoDaPeca;
 }
+
+/** O que o `update()` preserva quando não vem: só vai no envio se a pessoa mexeu (UC-PEDIT-40). */
+const SO_SE_MUDAR = [
+  'enable_stock', 'not_for_selling', 'secondary_unit_id', 'preparation_time_in_minutes', 'woocommerce_disable_sync', 'repair_model_id',
+] as const;
 
 function ProdutoEdit(props: ProdutoEditPageProps) {
   if (props.somenteArmazenagem) {
@@ -164,8 +192,10 @@ function EditarCompleto(props: ProdutoEditPageProps) {
   // fora do formato não pode impedir a edição de outro campo.
   const ncmGravado = ncmDoCadastro(p.ncm);
   const tipoItemGravado = p.tipoItem ?? '';
+  const kitNaNotaGravado = p.kitNaNota ?? '';
   // UC-PEDIT-12: o CEST segue a mesma regra do NCM.
   const cestGravado = cestDoCadastro(p.cest);
+  const eanGravado = p.ean ?? '';
   // UC-PEDIT-33: a descrição gravada pela tela antiga vem com HTML (editor rico). A caixa mostra o
   // texto; sem mexer, o envio devolve a gravada igual.
   const descricaoInicial = textoDaDescricao(p.productDescription);
@@ -191,10 +221,19 @@ function EditarCompleto(props: ProdutoEditPageProps) {
   // CU-PROD-21: a política de preço gravada. Só vai no envio quando muda.
   const [politicaGravada] = useState(() => politicaInicial({ politica: p.politicaPreco, margemAlvoPct: p.margemAlvoPct }));
   const [politica, setPolitica] = useState(politicaGravada);
+  const [opcionaisGravados] = useState(() => ({
+    enable_stock: p.enableStock ? 1 : 0,
+    not_for_selling: p.notForSelling ? 1 : 0,
+    secondary_unit_id: (p.secondaryUnitId ?? '') as number | string,
+    preparation_time_in_minutes: (p.preparationTime ?? '') as number | string,
+    woocommerce_disable_sync: p.woocommerceDisableSync ? 1 : 0,
+    repair_model_id: (p.repairModelId ?? '') as number | string,
+  }));
   const endereco: EnderecoNoEstoque = props.enderecoNoEstoque ?? { prateleira: false, fileira: false, posicao: false };
   const { data, setData, put, transform, processing, errors } = useForm({
     name: p.name,
     sku: p.sku,
+    ean: eanGravado,
     brand_id: p.brandId ?? '',
     unit_id: p.unitId ?? '',
     category_id: p.categoryId ?? '',
@@ -208,6 +247,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
     tax_type: p.taxType,
     origem_mercadoria: p.origemMercadoria ?? 0,
     tipo_item: tipoItemGravado,
+    ...(p.kitNaNotaDaEmpresa ? { kit_na_nota: kitNaNotaGravado } : {}),
     ncm: ncmGravado,
     cest: cestGravado,
     barcode_type: p.barcodeType,
@@ -226,6 +266,9 @@ function EditarCompleto(props: ProdutoEditPageProps) {
     ...camposPersonalizadosGravados(p.camposPersonalizados),
     expiry_period: p.expiryPeriod != null ? String(p.expiryPeriod) : '',
     expiry_period_type: p.expiryPeriodType ?? '',
+    ...opcionaisGravados,
+    // UC-VLOJ-160: só existem com a chave `colecao` da empresa ligada.
+    ...camposDaColecao(props.colecaoDaPeca),
   });
 
   // UC-PEDIT-30: aviso ao sair com alterações não salvas (o Editar não guarda rascunho).
@@ -238,25 +281,38 @@ function EditarCompleto(props: ProdutoEditPageProps) {
     e.preventDefault();
     // O botão do rodapé diz a tela seguinte (submit_type, o mesmo do Blade); sem ele, volta à lista.
     const envio = tipoDeEnvio(e);
-    transform((d) => {
-      const { ncm, cest, tipo_item, ...resto } = d;
+    const preparar = (porCima: boolean) => transform((d) => {
+      const { ncm, cest, tipo_item, kit_na_nota, ean, ...todos } = d;
+      const resto = Object.fromEntries(Object.entries(todos).filter(([campo]) => !(SO_SE_MUDAR as readonly string[]).includes(campo)));
+      const mudados = soOQueMudou(d, opcionaisGravados, SO_SE_MUDAR);
       return {
         ...resto,
+        ...mudados,
+        // O gancho do módulo Reparos só grava o modelo do aparelho com esta chave, como no Blade.
+        ...('repair_model_id' in mudados ? { has_module_data: 1 } : {}),
+        alert_quantity: quantidadeParaEnvio(d.alert_quantity),
         product_description: descricaoParaEnvio(p.productDescription, descricaoInicial, String(d.product_description ?? '')),
         ...(envio ? { submit_type: envio } : {}),
         ...(ncm !== ncmGravado ? { ncm } : {}),
         ...(cest !== cestGravado ? { cest } : {}),
+        // UC-PEDIT-45: só vai quando a pessoa mexeu no EAN.
+        ...(ean !== eanGravado ? { ean } : {}),
         // UC-PEDIT-37: só vai quando a pessoa mudou o tipo do item.
         ...(tipo_item !== tipoItemGravado ? { tipo_item } : {}),
+        // UC-PEDIT-44: idem.
+        ...(kit_na_nota !== undefined && kit_na_nota !== kitNaNotaGravado ? { kit_na_nota } : {}),
         ...camposDoPrecoEditado(precoGravado, preco, aliquotaDoImposto(d.tax, props.taxAttributes), String(d.tax) !== String(impostoGravado)),
         ...camposDaGradeEditada(gradeGravada, gradeLinhas, aliquotaDoImposto(d.tax, props.taxAttributes), String(d.tax) !== String(impostoGravado)),
         ...camposDoMetodoCusto(props.metodoCusto, metodoCusto),
-        ...(p.enableStock ? camposDaArmazenagem(armazenagem) : {}),
+        ...(p.enableStock && d.enable_stock === 1 ? camposDaArmazenagem(armazenagem) : {}),
         ...camposDaPolitica(politica, politicaGravada),
+        ...(props.versao ? { _versao: props.versao } : {}),
+        ...(porCima ? { _por_cima: 1 } : {}),
       };
     });
-    aviso.liberar();
-    put(`/products/${p.id}`, { onError: () => aviso.travar() });
+    const gravar = () => { aviso.liberar(); put(`/products/${p.id}`, { onError: (erros) => { aviso.travar(); if (gravarPorCima(erros)) { preparar(true); gravar(); } } }); };
+    preparar(false);
+    gravar();
   };
 
   return (
@@ -314,6 +370,10 @@ function EditarCompleto(props: ProdutoEditPageProps) {
             opcoes={props}
             tipoAtual={props.productTypes[p.type] ?? p.type}
             naturezaFiscal={p.naturezaFiscal ?? null}
+            mostrarValidade={props.enableExpiry && props.expiryType !== 'add_expiry' && data.enable_stock === 1}
+            temSaldo={Object.values(props.saldoPorLocal ?? {}).some((s) => Math.abs(Number(s)) > 0.00001)}
+            composto={p.type === 'combo'}
+            kitNaNotaDaEmpresa={p.kitNaNotaDaEmpresa ?? null}
             preco={preco ? { valor: preco, mudar: setPreco, aliquota: aliquotaDoImposto(data.tax, props.taxAttributes), margemMinima: props.margemMinima ?? null } : undefined}
             gradeGravada={
               gradeGravada && gradeLinhas
@@ -324,7 +384,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
               props.metodoCusto ? { dados: props.metodoCusto, valor: metodoCusto, mudar: setMetodoCusto } : undefined
             }
             armazenagem={
-              p.enableStock ? { valor: armazenagem, mudar: setArmazenagem, endereco, saldos: props.saldoPorLocal ?? {} } : undefined
+              p.enableStock && data.enable_stock === 1 ? { valor: armazenagem, mudar: setArmazenagem, endereco, saldos: props.saldoPorLocal ?? {} } : undefined
             }
             politica={{ valor: politica, mudar: setPolitica }}
             midia={{ produtoId: p.id, imagem: p.image, folheto: p.folheto ?? null }}
@@ -343,7 +403,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
             desabilitado={processing}
             comGruposDePreco={(props.sellingPriceGroupCount ?? 0) > 0}
             podeEstoqueInicial={props.permissions.opening_stock}
-            controlaEstoque={p.enableStock}
+            controlaEstoque={data.enable_stock === 1}
           />
         </div>
       </div>

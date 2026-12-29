@@ -40,7 +40,8 @@ desenho do alvo da A1.
 
 - Pedido AJAX → DataTables sobre `paraDatatable($business_id, $tipos, $superadmin)`: só logs do negócio da sessão,
   filtrados pelos tipos permitidos. **Sem nenhuma das 3 permissões e sem superadmin, a lista de tipos fica vazia e o
-  filtro não se aplica** (vê todos os tipos) — comportamento atual, preservado.
+  log não mostra nenhum tipo** (até o lote 1.2 da auditoria de 2026-12-22 o filtro não se aplicava e via todos).
+  O detalhe (`getLogDetails`) segue o mesmo filtro de tipo.
 - Linha com `details` abre os erros por AJAX em `getLogDetails` (partial `log_details`): produto não encontrado,
   quantidade insuficiente, pedido sem cliente.
 

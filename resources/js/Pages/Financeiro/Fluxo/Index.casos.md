@@ -62,8 +62,8 @@ Status: 🧪 (`FluxoRealizadoControllerTest` — payload canon + 12 meses + shap
 Quando Eliana troca pra aba **Realizado** · Então vê Saldo 12M, Entradas, Saídas e Baixas registradas, barras gêmeas entrada×saída por mês (mês atual destacado) e a tabela "Detalhe por mês" com linha total.
 **Pronto quando:** `totais.saldo == totais.entradas - totais.saidas` (invariante contábil) e a série tem exatamente 12 meses.
 
-## [BACKLOG] Estorno não entra no Realizado
-Status: ⬜ sem prova — o único whereNull('estorno_de_id') do arquivo está dentro do teste de Tier 0, computando o valor esperado — não é teste DE estorno. Vira `UC-FLX-05` quando existir teste citando o id (G-2).
+## UC-FLX-05 — Estorno não entra no Realizado
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/CasosDeUsoSemProvaContratoTest.php` — saem o estorno e a baixa estornada; fica a baixa que vale)
 Dado baixa com `estorno_de_id` preenchido · Quando a aba Realizado agrega · Então a baixa estornada é ignorada (visão "líquido confirmado").
 
 ## UC-FLX-06 — Aba inválida cai no default e o Projetado não paga a query do Realizado
@@ -80,7 +80,7 @@ Dado uma venda de 1.500,00 agrupada com a devolução de 250,00 (as duas quitada
 
 ## UC-FLX-09 — O caixa aberto ao lado da conversa da Jana `[should]`
 Status: ⬜ — medição na primeira rodada do CI (`tests/Browser/Financeiro/FluxoIndexTest.php`, step "E2E de render · Financeiro/Fluxo" em `visual-regression.yml`)
-Dado a chave `useJanaTelasAoLadoNaConversa` ligada · Quando a Jana (ou a pessoa) abre o link da ficha do caixa, `/financeiro/fluxo`, com `lado=1`, no quadro de cerca de 576px ao lado da conversa · Então o Fluxo de caixa abre sem o menu do sistema, a projeção monta, a página não rola de lado e nada passa da largura (tabela que rola dentro do próprio contêiner não conta); sem erro de JavaScript nem violação de acessibilidade.
+Quando a Jana (ou a pessoa) abre o link da ficha do caixa, `/financeiro/fluxo`, com `lado=1`, no quadro de cerca de 576px ao lado da conversa · Então o Fluxo de caixa abre sem o menu do sistema, a projeção monta, a página não rola de lado e nada passa da largura (tabela que rola dentro do próprio contêiner não conta); sem erro de JavaScript nem violação de acessibilidade.
 **Âncora:** `Modules/Financeiro/Services/Jana/CaixaAoLado.php` (`href`) · `app/Support/Shell/MolduraAoLado.php` · RUNBOOK-tela-unica §8.
 
 ## Backlog de casos (sem id — entram quando tiverem teste)

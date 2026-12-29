@@ -6,7 +6,8 @@ import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ACAO_RECADO, type Cartao } from './tipos';
 
-export function useDecisao(c: Cartao, envioLigado: boolean) {
+// `aoAprovar`: avisa quem mostra o cartão que o sim passou no servidor (a conversa da Jana diz o que aprendeu).
+export function useDecisao(c: Cartao, envioLigado: boolean, aoAprovar?: (editada: boolean) => void) {
   const props = usePage().props as { errors?: Record<string, string>; memoria?: { ja_falei_dias?: number } };
   const erros = props.errors ?? {};
 
@@ -35,7 +36,13 @@ export function useDecisao(c: Cartao, envioLigado: boolean) {
         preparado_hash: decisao === 'aprovar' && (pronta || rascunho) ? m!.hash : null,
         mensagem: decisao === 'aprovar' && editada ? texto : null,
       },
-      { preserveScroll: true, onFinish: () => setEnviando(false) },
+      {
+        preserveScroll: true,
+        onSuccess: () => {
+          if (decisao === 'aprovar') aoAprovar?.(editada);
+        },
+        onFinish: () => setEnviando(false),
+      },
     );
   };
 

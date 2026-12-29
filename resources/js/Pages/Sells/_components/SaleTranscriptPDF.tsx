@@ -6,11 +6,13 @@
 //
 // Modal overlay 794px wide simulando página A4. Header brand + 4-grid
 // (cliente/atendido/pgto/total) + tabela items + fiscal completo + audit
-// trail + comentários inline + 2 assinaturas. `window.print()` ativa
-// @media print que esconde tudo menos a página.
+// trail + comentários inline + 2 assinaturas. `window.print()` imprime
+// a cópia da FolhaParaImprimir, a única coisa que vai para o papel (UC-VSHOW-42).
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { X, Printer, Download } from 'lucide-react';
+import FolhaParaImprimir from './FolhaParaImprimir';
+import { contaDoPapel, pagamentosDoPapel } from './papel-da-venda';
 
 interface TranscriptLine {
   id: number;
@@ -25,7 +27,9 @@ interface TranscriptPayment {
   id: number;
   amount: number;
   method: string;
+  forma?: string | null;
   paid_on: string | null;
+  troco?: boolean;
 }
 
 interface TranscriptVenda {
@@ -41,6 +45,7 @@ interface TranscriptVenda {
   seller_name?: string | null;
   lines: TranscriptLine[];
   payments: TranscriptPayment[];
+  frete?: number;
   fiscal_label?: string | null;
   fiscal_numero?: string | null;
   fiscal_serie?: string | null;
@@ -98,12 +103,138 @@ export default function SaleTranscriptPDF({ venda, open, onClose }: Props): Reac
 
   if (!open) return null;
 
-  const itemsTotal = venda.lines.reduce((s, l) => s + l.subtotal, 0);
+  const conta = contaDoPapel(venda.lines.map((l) => ({ total: l.subtotal })), venda.final_total, venda.frete);
+  const formas = pagamentosDoPapel(venda.payments).map((p) => p.forma);
   const status = STATUS_LABEL[venda.payment_status] ?? venda.payment_status.toUpperCase();
   const pdfUrl = `/sells/${venda.id}/transcript.pdf`;
 
+  const folha = (
+    <div className="vd-transcript-page">
+      {/* Header brand */}
+      <header className="vd-tr-h">
+        <div className="vd-tr-h-l">
+          <h1>{venda.business_name}</h1>
+          {venda.business_cnpj && (
+            <small>CNPJ {venda.business_cnpj}</small>
+          )}
+        </div>
+        <div className="vd-tr-h-r">
+          <h2>Resumo da venda</h2>
+          <p>
+            #{venda.invoice_no} · {fmtDate(venda.transaction_date)} · {status}
+          </p>
+        </div>
+      </header>
+
+      {/* 4-grid info */}
+      <div className="vd-tr-grid">
+        <div>
+          <small>CLIENTE</small>
+          <b>{venda.customer_name ?? 'Consumidor Final'}</b>
+          {venda.customer_secondary && <span>{venda.customer_secondary}</span>}
+          {venda.customer_doc && <span>{venda.customer_doc}</span>}
+        </div>
+        {venda.seller_name && (
+          <div>
+            <small>ATENDIDO POR</small>
+            <b>{venda.seller_name}</b>
+          </div>
+        )}
+        <div>
+          <small>PAGAMENTO</small>
+          <b>{formas.join(' + ') || '—'}</b>
+          <span>{fmt(venda.total_paid)} pago</span>
+        </div>
+        <div>
+          <small>TOTAL</small>
+          <b className="vd-tr-total">{fmt(venda.final_total)}</b>
+        </div>
+      </div>
+
+      {/* Itens table */}
+      <table className="vd-tr-items">
+        <thead>
+          <tr>
+            <th>Produto / serviço</th>
+            <th className="num">Qtde</th>
+            <th className="num">Unitário</th>
+            <th className="num">Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          {venda.lines.map((l) => (
+            <tr key={l.id}>
+              <td>
+                <div>{l.product_name ?? '—'}</div>
+                {l.product_sku && <small>{l.product_sku}</small>}
+              </td>
+              <td className="num">{l.quantity.toLocaleString('pt-BR')}</td>
+              <td className="num">{fmt(l.unit_price)}</td>
+              <td className="num">{fmt(l.subtotal)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          {conta.map((c) => (
+            <tr key={c.nome}>
+              <td colSpan={3} className="num">{c.nome}</td>
+              <td className="num">{fmt(c.valor)}</td>
+            </tr>
+          ))}
+          <tr>
+            <td colSpan={3} className="num">
+              <b>Total</b>
+            </td>
+            <td className="num">
+              <b>{fmt(venda.final_total)}</b>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+
+      {/* Fiscal */}
+      {venda.fiscal_chave && (
+        <div className="vd-tr-fiscal">
+          <h3>Documento fiscal</h3>
+          <p>
+            <b>{venda.fiscal_label ?? 'NF-e'}</b> nº {venda.fiscal_numero}/{venda.fiscal_serie ?? '1'}
+          </p>
+          <code className="vd-tr-chave">{fmtChave(venda.fiscal_chave)}</code>
+        </div>
+      )}
+
+      {/* Notas */}
+      {venda.additional_notes && (
+        <div className="vd-tr-notes">
+          <h3>Observações</h3>
+          <p>{venda.additional_notes}</p>
+        </div>
+      )}
+
+      {/* Assinaturas */}
+      <div className="vd-tr-sigs">
+        <div className="vd-tr-sig">
+          <span className="vd-tr-sig-line" />
+          <small>Cliente</small>
+        </div>
+        <div className="vd-tr-sig">
+          <span className="vd-tr-sig-line" />
+          <small>Atendente {venda.seller_name ? `(${venda.seller_name})` : ''}</small>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <footer className="vd-tr-f">
+        <small>
+          Emitido em {fmtDate(new Date().toISOString())} via Oimpresso ERP. Documento não-fiscal —
+          apenas comprovante operacional.
+        </small>
+      </footer>
+    </div>
+  );
+
   return (
-    <div className="vd-transcript-bd" onClick={onClose}>
+    <div className="vd-transcript-bd" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="vd-transcript-toolbar">
         <button
           type="button"
@@ -120,7 +251,7 @@ export default function SaleTranscriptPDF({ venda, open, onClose }: Props): Reac
             href={pdfUrl}
             target="_blank"
             rel="noopener"
-            title="Baixar PDF server-side (Chrome headless)"
+            title="Baixar em PDF"
             onClick={(e) => {
               // Probe leve: se servidor devolver 503, esconde o botão na próxima abertura
               // e degrada pra window.print(). Não bloqueia o click (browser segue download).
@@ -145,126 +276,14 @@ export default function SaleTranscriptPDF({ venda, open, onClose }: Props): Reac
           className="vd-transcript-close"
           onClick={onClose}
           title="Fechar (Esc)"
-          aria-label="Fechar transcript"
+          aria-label="Fechar o resumo"
         >
           <X size={14} />
         </button>
       </div>
 
-      <div className="vd-transcript-page" onClick={(e) => e.stopPropagation()}>
-        {/* Header brand */}
-        <header className="vd-tr-h">
-          <div className="vd-tr-h-l">
-            <h1>{venda.business_name ?? 'Oimpresso'}</h1>
-            {venda.business_cnpj && (
-              <small>CNPJ {venda.business_cnpj}</small>
-            )}
-          </div>
-          <div className="vd-tr-h-r">
-            <h2>Transcript de venda</h2>
-            <p>
-              #{venda.invoice_no} · {fmtDate(venda.transaction_date)} · {status}
-            </p>
-          </div>
-        </header>
-
-        {/* 4-grid info */}
-        <div className="vd-tr-grid">
-          <div>
-            <small>CLIENTE</small>
-            <b>{venda.customer_name ?? 'Consumidor Final'}</b>
-            {venda.customer_secondary && <span>{venda.customer_secondary}</span>}
-            {venda.customer_doc && <span>{venda.customer_doc}</span>}
-          </div>
-          <div>
-            <small>ATENDIDO POR</small>
-            <b>{venda.seller_name ?? '—'}</b>
-          </div>
-          <div>
-            <small>PAGAMENTO</small>
-            <b>{venda.payments[0]?.method ?? '—'}</b>
-            <span>{fmt(venda.total_paid)} pago</span>
-          </div>
-          <div>
-            <small>TOTAL</small>
-            <b className="vd-tr-total">{fmt(venda.final_total)}</b>
-          </div>
-        </div>
-
-        {/* Itens table */}
-        <table className="vd-tr-items">
-          <thead>
-            <tr>
-              <th>Produto / serviço</th>
-              <th className="num">Qtde</th>
-              <th className="num">Unitário</th>
-              <th className="num">Subtotal</th>
-            </tr>
-          </thead>
-          <tbody>
-            {venda.lines.map((l) => (
-              <tr key={l.id}>
-                <td>
-                  <div>{l.product_name ?? '—'}</div>
-                  {l.product_sku && <small>{l.product_sku}</small>}
-                </td>
-                <td className="num">{l.quantity}</td>
-                <td className="num">{fmt(l.unit_price)}</td>
-                <td className="num">{fmt(l.subtotal)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={3} className="num">
-                <b>Total</b>
-              </td>
-              <td className="num">
-                <b>{fmt(itemsTotal)}</b>
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-
-        {/* Fiscal */}
-        {venda.fiscal_chave && (
-          <div className="vd-tr-fiscal">
-            <h3>Documento fiscal</h3>
-            <p>
-              <b>{venda.fiscal_label ?? 'NF-e'}</b> nº {venda.fiscal_numero}/{venda.fiscal_serie ?? '1'}
-            </p>
-            <code className="vd-tr-chave">{fmtChave(venda.fiscal_chave)}</code>
-          </div>
-        )}
-
-        {/* Notas */}
-        {venda.additional_notes && (
-          <div className="vd-tr-notes">
-            <h3>Observações</h3>
-            <p>{venda.additional_notes}</p>
-          </div>
-        )}
-
-        {/* Assinaturas */}
-        <div className="vd-tr-sigs">
-          <div className="vd-tr-sig">
-            <span className="vd-tr-sig-line" />
-            <small>Cliente</small>
-          </div>
-          <div className="vd-tr-sig">
-            <span className="vd-tr-sig-line" />
-            <small>Atendente {venda.seller_name ? `(${venda.seller_name})` : ''}</small>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <footer className="vd-tr-f">
-          <small>
-            Emitido em {fmtDate(new Date().toISOString())} via Oimpresso ERP. Documento não-fiscal —
-            apenas comprovante operacional.
-          </small>
-        </footer>
-      </div>
+      {folha}
+      <FolhaParaImprimir papel="a4">{folha}</FolhaParaImprimir>
     </div>
   );
 }

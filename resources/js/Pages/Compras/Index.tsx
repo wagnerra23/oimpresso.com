@@ -6,13 +6,19 @@
 // Onda E parte 3: acima dos KPIs, o bloco "O gerente aponta" (GET /compras/cartoes-do-gerente): o cartão "repor
 // estoque" dos itens abaixo do mínimo e os "cobrar o fornecedor" dos pedidos de compra atrasados (só o dono vê).
 
+import { cn } from '@/Lib/utils';
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
-import { ReactNode, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { useAtalhoBusca } from '@/Hooks/useAtalhoBusca';
 
 import '../../../css/cowork-compras-bundle.css';
 import AcoesDropdown from './components/AcoesDropdown';
 import Drawer, { type CompraDetalhe } from './components/Drawer';
+import FiltrosDaLista, { type OpcoesDosFiltros } from './_components/FiltrosDaLista';
+import { filtrosNaUrl, type FiltrosDeCompras, type MudancaDeFiltro } from './_components/filtrosNaUrl';
 import VisibilidadeColunas, { type ColumnDef, useColumnVisibility } from './components/VisibilidadeColunas';
 import CartoesNoTrabalho from '../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho';
 
@@ -86,9 +92,7 @@ interface PermissionsC1 {
 }
 
 interface Props {
-  filters: {
-    q: string;
-    stage: string;
+  filters: FiltrosDeCompras & {
     sort: string;
     dir: 'asc' | 'desc';
     per_page: number;
@@ -99,6 +103,8 @@ interface Props {
   rows: RowsPayload | null;
   summary: Summary | null;
   compra_detalhe: CompraDetalhe | null;
+  /** Filiais e fornecedores dos filtros; prop adiada. */
+  opcoes?: OpcoesDosFiltros | null;
 }
 
 const COLUMNS: ColumnDef[] = [
@@ -135,8 +141,7 @@ const STAGES: { id: Stage; l: string; ic: string }[] = [
 ];
 
 // Normaliza o status CORE (transactions.status, inglês) → id PT do FSM acima.
-// Sem isso o pill caía no fallback e mostrava "RECEIVED" cru, e os filtros de aba
-// (que comparavam em PT) nunca batiam com o dado (inglês). memory/dominio/compras.md.
+// Sem isso o pill caía no fallback e mostrava "RECEIVED" cru. memory/dominio/compras.md.
 const CORE_TO_STAGE: Record<string, Stage> = {
   draft: 'rascunho',
   ordered: 'pedido',
@@ -164,15 +169,13 @@ function dueAmount(row: Row): number {
   return Math.max(0, Number(row.final_total ?? 0) - Number(row.amount_paid ?? 0));
 }
 
-function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, compra_detalhe }: Props) {
-  const [localFilter, setLocalFilter] = useState<string>(filters.stage || 'all');
+function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, compra_detalhe, opcoes }: Props) {
   const [drawerInitialTab, setDrawerInitialTab] = useState<'resumo' | 'pagamentos'>('resumo');
   const [colVisibility, setColVisibility] = useColumnVisibility('compras-cols-v1', DEFAULT_COL_VISIBILITY);
 
   const navigateWithFilters = (overrides: Record<string, string | number | undefined>) => {
     const next = {
-      q: filters.q,
-      stage: filters.stage,
+      ...filtrosNaUrl(filters),
       sort: filters.sort,
       dir: filters.dir,
       per_page: filters.per_page,
@@ -216,7 +219,7 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
     setDrawerInitialTab(tab);
     router.get(
       '/compras',
-      { q: filters.q, stage: filters.stage, compra_id: compraId },
+      { ...filtrosNaUrl(filters), compra_id: compraId },
       {
         only: ['compra_detalhe', 'selected_id'],
         preserveState: true,
@@ -231,7 +234,7 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
   const closeDrawer = () => {
     router.get(
       '/compras',
-      { q: filters.q, stage: filters.stage },
+      filtrosNaUrl(filters),
       {
         only: ['compra_detalhe', 'selected_id'],
         preserveState: true,
@@ -243,50 +246,51 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
 
   const drawerOpen = selected_id != null;
 
-  const filteredRows = useMemo<Row[]>(() => {
-    if (!rows) return [];
-    const data = rows.data;
-    if (localFilter === 'all') return data;
-    if (localFilter === 'abertas') return data.filter((p) => dueAmount(p) > 0);
-    if (localFilter === 'rascunhos') return data.filter((p) => stageOf(p.status) === 'rascunho');
-    if (localFilter === 'transito') return data.filter((p) => stageOf(p.status) === 'transito' || stageOf(p.status) === 'pedido');
-    return data;
-  }, [rows, localFilter]);
+  // UC-CMP-16 — os atalhos que o rodapé anuncia. Na captura, para ver o menu ainda aberto: com um menu
+  // ou janela por cima, o Esc é dele e o detalhe da compra fica.
+  const buscaRef = useRef<HTMLInputElement>(null);
+  useAtalhoBusca(buscaRef);
+  const fecharRef = useRef(closeDrawer);
+  fecharRef.current = closeDrawer;
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]')) return;
+      fecharRef.current();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [drawerOpen]);
 
+  // Mudar um filtro volta para a primeira página. O campo de busca não é controlado: limpar o chip limpa o texto.
+  const mudarFiltro = (mudanca: MudancaDeFiltro) => {
+    if (mudanca.q !== undefined && buscaRef.current) buscaRef.current.value = mudanca.q;
+    navigateWithFilters(mudanca);
+  };
+
+  const linhas = rows?.data ?? [];
   const totalRows = rows?.meta.total ?? 0;
+  const noMenuPorRamo = useAbasNoShell(); // o menu e as abas já dizem onde a pessoa está
 
   return (
     <div className="compras-root" data-screen-label="01 Compras">
-      <div className="cmp-main">
+      <div className={cn('cmp-main', noMenuPorRamo && 'max-md:grid-cols-[minmax(0,1fr)]')}>
         {/* HEAD */}
-        <header className="hd" data-contract="compras-cabecalho">
-          <div className="crumbs">
+        <header className={cn('hd', noMenuPorRamo && 'max-md:flex-wrap max-md:[&_.search]:w-full max-md:[&_.search]:order-last max-md:[&_.count]:whitespace-nowrap max-md:[&_.sp]:hidden')} data-contract="compras-cabecalho">
+          {!noMenuPorRamo && <div className="crumbs">
             ERP · Operação · <b style={{ color: 'var(--cmp-ink-2)' }}>Compras</b>
-          </div>
-          <h1>Compras</h1>
-          <span className="count">{filteredRows.length} de {totalRows}</span>
+          </div>}
+          <h1><TituloDoMenu title="Compras" /></h1>
+          <span className="count">{linhas.length} de {totalRows}</span>
           <div className="sp"></div>
           <div className="search">
             <span>⌕</span>
             <input
+              ref={buscaRef}
               placeholder="Buscar NF-e, fornecedor, ref, chave..."
               defaultValue={filters.q}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  const value = (e.target as HTMLInputElement).value;
-                  // D-14: partial reload — busca só re-busca o que muda com filtro.
-                  router.visit('/compras', {
-                    // `stage` e filtro de SERVIDOR (core: draft/ordered/pending/...);
-                    // `localFilter` e rotulo de EXIBICAO ('abertas' e predicado de
-                    // PAGAMENTO, 'transito' agrupa DOIS status). Mandar um no lugar do
-                    // outro derrubava a listagem em 302 ao buscar com aba ativa.
-                    // Mesmo padrao das demais chamadas deste arquivo (154/196/211).
-                    data: { q: value, stage: filters.stage },
-                    preserveScroll: true,
-                    preserveState: true,
-                    only: ['rows', 'summary', 'filters'],
-                  });
-                }
+                if (e.key === 'Enter') navigateWithFilters({ q: (e.target as HTMLInputElement).value });
               }}
             />
             <kbd
@@ -317,37 +321,6 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
           )}
         </header>
 
-        {/* TABS */}
-        <nav className="tbs" data-contract="compras-abas">
-          <a
-            className={localFilter === 'all' ? 'active' : ''}
-            onClick={() => setLocalFilter('all')}
-          >
-            Todas <span className="ct">{totalRows}</span>
-          </a>
-          <a
-            className={localFilter === 'abertas' ? 'active' : ''}
-            onClick={() => setLocalFilter('abertas')}
-          >
-            A pagar
-          </a>
-          <a
-            className={localFilter === 'rascunhos' ? 'active' : ''}
-            onClick={() => setLocalFilter('rascunhos')}
-          >
-            Rascunhos
-          </a>
-          <a
-            className={localFilter === 'transito' ? 'active' : ''}
-            onClick={() => setLocalFilter('transito')}
-          >
-            Em trânsito
-          </a>
-          <div className="sp"></div>
-          {/* Onda E parte 3: o selo "filtros · Em breve" (sem ação) saiu: não fazia nada. Os filtros de local,
-              fornecedor e status seguem na lista de compras (/purchases). */}
-        </nav>
-
         {/* BODY */}
         <div className={`bd ${drawerOpen ? 'with-drawer' : ''}`}>
           {/* LISTA */}
@@ -357,6 +330,8 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
             <Deferred data="kpis" fallback={<KpisSkeleton />}>
               {kpis ? <KpisGrid k={kpis} /> : <KpisSkeleton />}
             </Deferred>
+
+            <FiltrosDaLista filtros={filters} opcoes={opcoes} onMudar={mudarFiltro} />
 
             <Toolbar
               perPage={filters.per_page}
@@ -370,7 +345,7 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
             <Deferred data="rows" fallback={<TableSkeleton />}>
               {rows ? (
                 <TableCompras
-                  rows={filteredRows}
+                  rows={linhas}
                   selectedId={selected_id}
                   onSelect={openDrawerFromRow}
                   onOpenDrawer={openDrawer}
@@ -406,18 +381,18 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
 
         {/* FOOTER */}
         <footer className="ft">
-          <b>{filteredRows.length}</b> compras exibidas
+          <b>{linhas.length}</b> {linhas.length === 1 ? 'compra' : 'compras'} nesta página
           {rows && (
             <>
-              {' '}· total <b>{fmtMoney(filteredRows.reduce((s, p) => s + Number(p.final_total ?? 0), 0))}</b>
+              {' '}· total <b>{fmtMoney(linhas.reduce((s, p) => s + Number(p.final_total ?? 0), 0))}</b>
               {' '}· a pagar <b style={{ color: 'var(--cmp-warn)' }}>
-                {fmtMoney(filteredRows.reduce((s, p) => s + dueAmount(p), 0))}
+                {fmtMoney(linhas.reduce((s, p) => s + dueAmount(p), 0))}
               </b>
             </>
           )}
           <div className="sp"></div>
           <span>
-            Atalhos: <kbd>/</kbd> buscar · <kbd>Esc</kbd> fechar drawer
+            Atalhos: <kbd>/</kbd> buscar · <kbd>Esc</kbd> fechar detalhe
           </span>
         </footer>
       </div>
@@ -426,8 +401,9 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
 }
 
 function KpisGrid({ k }: { k: Kpis }) {
+  const noMenuPorRamo = useAbasNoShell();
   return (
-    <div className="kpis" data-contract="compras-kpis">
+    <div className={cn('kpis', noMenuPorRamo && 'max-md:grid-cols-2!')} data-contract="compras-kpis">
       <div className="kpi warn">
         <small>A pagar</small>
         <b>{k.aberto}</b>
@@ -772,7 +748,7 @@ function SummaryFooter({
   meta: RowsPayload['meta'];
   onPageChange: (page: number) => void;
 }) {
-  const start = (meta.current_page - 1) * meta.per_page + 1;
+  const start = meta.total === 0 ? 0 : (meta.current_page - 1) * meta.per_page + 1;
   const end = Math.min(meta.current_page * meta.per_page, meta.total);
 
   return (

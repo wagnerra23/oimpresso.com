@@ -4,7 +4,8 @@ irmaos: Sidebar.charter.md (lei) · ../../Layouts/AppShellV2.casos.md (largura/a
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a sidebar aparece em TODA tela — regressão aqui atinge o ERP inteiro de uma vez.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-29"
+revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/87; Pest no CI"
 ---
 
 # Casos de Uso & Aceite — `Sidebar`
@@ -149,21 +150,17 @@ last_run: "2026-12-14"
 - **Teste:** `tests/js/sidebar-filhos-inline.test.tsx` (render, 8 casos, lane
   `cockpit-sidebar-jsdom-gate`).
 
-### UC-SB-16 · Tudo de superadmin fica sob "Super Admin" na PLATAFORMA 🧪
-- **Aceite:** Dado um usuário com o item "Super Admin" no menu · Quando abre PLATAFORMA › Super
-  Admin · Então vê, dentro do sidebar, *Painel* (a tela `/superadmin`) seguido de Backup, Módulos,
-  CMS, Conector e Office Impresso (os labels de `SUPERADMIN_LABELS`). Esses itens não aparecem
-  soltos em outro grupo nem na cascata Superadmin do menu do avatar. Sem o item "Super Admin" no
-  menu, eles seguem na cascata do avatar, como antes.
-- **Origem:** pedido [W] 2026-11-19 ("eu acho que isso tudo é Super admin"). Até aqui eram dois
-  lugares: o item da PLATAFORMA (só `/superadmin`, desde 2026-11-04) e a cascata do avatar (desde
-  2026-05-22). Mecanismo: `aninharSuperadmin` (`shared.ts`), aplicado no `AppShellV2`.
-  ⚠️ O protótipo (`data.jsx`) ainda não desenha os sub-itens: a mudança precisa nascer no Cowork.
-- **Teste:** `tests/js/sidebar-superadmin-plataforma.test.tsx` (4 casos, lane
-  `cockpit-sidebar-jsdom-gate`). Mordida medida: com o menu sem aninhar, o caso de render cai.
-- **Dropdown sem link próprio:** o Conector publica `Menu::dropdown` com um filho (Clientes) e
-  chegava como `href="/#"` (medido em produção em 2026-11-19). Com um filho, a linha leva a ele;
-  com vários, cada filho vira "Pai · Filho".
+### UC-SB-16 · PLATAFORMA tem 7 itens, com "Visão geral" em primeiro e sem submenu 🧪
+- **Aceite:** Dado um usuário com o item "Super Admin" no menu · Quando abre PLATAFORMA · Então vê, nesta
+  ordem, *Visão geral*, *Clientes*, *Chamados*, *Office Impresso*, *Site*, *Associações e clínicas* e
+  *Manutenção*. *Forja* saiu em 2026-12-22: as telas dela são abas de *Chamados* (ADR 0507). *Chamados* mostra ao lado quantos esperam triagem, e nada quando é zero. Nenhum item abre linhas embaixo: as telas irmãs são abas dentro da tela. O item fica marcado em
+  qualquer tela dele, e só ele. Sem o item "Super Admin" no menu, os itens de admin seguem na cascata do
+  avatar, como antes.
+- **Origem:** pedidos [W] 2026-12-22 ("o submenu Super admin não preciso mais?" · "Visão geral deve ir para
+  primeiro item" · organização em 7 itens aprovada no mesmo dia · "Pode trocar", Chamados como item próprio abaixo de Clientes). O item "Plataforma" saiu: os números dele
+  estão na Visão geral. Mecanismo: `abrirSuperadmin` (`shared.ts`) junta as telas por `ghosts[].area`,
+  declarada no `DataController` do Superadmin; as abas são o `SuperadminTabs`.
+- **Teste:** `tests/js/sidebar-superadmin-plataforma.test.tsx` (lane `cockpit-sidebar-jsdom-gate`).
 
 ### UC-SB-17 · Sub-item da tela aberta aparece marcado 🧪
 - **Aceite:** Dado um item aberto na sidebar com sub-itens (filhos ou sub-telas) · Quando a tela
@@ -232,3 +229,53 @@ last_run: "2026-12-14"
 - **Muda:** antes o número da Jana contava avisos internos da equipe, que ela não mostra.
 - **Teste:** `tests/js/sidebar-jana-decisoes.test.tsx` e
   `Modules/Forja/Tests/Feature/Motor/ContadorDaJanaNoMenuTest.php`.
+
+### UC-SB-24 · [T0] O rodapé mostra o plano da Jana, quanto a empresa usou de IA e o limite dela 🧪
+- **Aceite:** Dado a empresa com limite de IA (o do Jana Pro) · Então o rodapé mostra "Jana Pro" embaixo do nome, no lugar
+  do cargo (o cargo segue no menu da conta), a linha "IA: 7 de 1.000", à vista sem passar o mouse, e um anel depois da seta
+  que enche com o uso do mês contra o limite. A conta é uma só, a do servidor (UC-IALIM-01): conversa da Jana e as outras
+  funções com IA. Abaixo de 90% o anel tem a cor da Jana, a partir de 90% fica laranja, e no limite fica vermelho e cheio.
+  Ao passar o mouse ou focar o anel abre um cartão, como o de limites de uso do Claude: "Uso da IA · Jana Pro" com
+  "Ver tudo →", "Mensal · respostas da IA" com a porcentagem, a barra na cor do anel e "7 de 1.000 · reinicia 1 jan"; no
+  limite, também "A IA parou até 1 jan. O resto do sistema funciona normalmente."; Esc fecha. O nome do anel para o leitor
+  de tela segue "Respostas da IA: 7 de 1.000 neste mês" ([W] 2026-12-18, "pode copiar").
+  Tocar no anel abre Ajustes da Jana, onde está o Plano, também no celular. Menu recolhido: o anel fica em cima do avatar e
+  o cartão abre ao lado. Empresa sem limite definido: só "Jana", sem anel. Sem a Jana, o cargo de antes. A conta fica
+  guardada 5 minutos por empresa (uma empresa nunca lê a de outra) e é refeita quando uma função com IA é usada.
+- **Origem:** pedido [W] 2026-12-17 (opção A da prévia "Menu: plano e anel de uso da Jana") e [W] 2026-12-24 ("Limite da ia
+  deve ir junto no rodapé do sidebar").
+- **Muda em 2026-12-24:** a linha com o número à vista, o anel no menu recolhido e o aviso no limite.
+- **Teste:** `tests/js/sidebar-anel-uso.test.tsx` (lane `cockpit-sidebar-jsdom-gate`) e
+  `Modules/Jana/Tests/Feature/TelaUnicaTest.php` (UC-SB-24, empresas 98 e 99).
+
+### UC-SB-25 · Na tela única da Jana, o atalho Jana é o item atual 🧪
+- **Aceite:** Dado `/ia/unica` · Então o atalho Jana do topo fica com a marca de item atual
+  (`aria-current="page"`, fundo de ativo) e é o único item marcado no menu. Nas outras telas `/ia/...`
+  quem marca é o item do grupo da Jana, como antes.
+- **Origem:** design-diff protótipo × produção, 2026-12-18 (pedido [W] "Sim e pode fazer"): o protótipo
+  `sidebar.jsx` marca o chat; a produção não marcava nada em `/ia/unica`.
+- **Teste:** `tests/js/sidebar-jana-decisoes.test.tsx` (lane `cockpit-sidebar-jsdom-gate`).
+
+### UC-SB-26 · O Restaurante tem grupo próprio no menu 🧪
+- **Aceite:** Dado a empresa com o pacote do Restaurante · Então o menu mostra o grupo RESTAURANTE, depois
+  de COMERCIAL e das outras verticais, com Mesas, Reservas, Cozinha, Pedidos e Modificadores. Cada item só
+  aparece se está ligado em "Recursos do negócio" e se a pessoa pode abrir a tela. Sem o pacote, o grupo não existe.
+- **Muda:** antes era um item só, "Restaurante", dentro de MAIS, e as abas das telas não apareciam.
+- **Origem:** pedido [W] 2026-12-22, "o Restaurante deve criar um grupo para essa vertical".
+- **Teste:** `tests/js/sidebar-restaurante.test.tsx` (lane `cockpit-sidebar-jsdom-gate`) e
+  `Modules/Restaurante/Tests/Feature/RestauranteAcessoContratoTest.php`.
+
+### UC-SB-27 · A oficina fica marcada no menu em todas as abas 🧪
+- **Aceite:** Dado qualquer tela da oficina (Pátio, uma OS, Aprovações, Agenda, Veículos) · Então "Oficina Auto"
+  fica ativo, com as sub-telas abertas, e só a aba atual leva a marca de página. O módulo declara `rotas`
+  no `DataController` e o `LegacyMenuAdapter` repassa.
+- **Origem:** produção, 2026-12-23: o item aponta para o Pátio e se apagava nas outras abas.
+- **Teste:** `tests/Feature/Sidebar/OficinaMenuAtivoTest.php` (lane sqlite) e
+  `tests/js/sidebar-item-ativo.test.tsx` (lane `cockpit-sidebar-jsdom-gate`).
+
+### UC-SB-28 · A documentação só aparece para quem pode abrir 🧪
+- **Aceite:** Dado o menu da conta · Então "Documentação" aparece só para quem tem o nível Interno, e
+  "Casos de uso por tela" só para quem tem a permissão dela, que é outra. Sem resposta do servidor
+  (`shell.documentacao`), nenhum dos dois aparece.
+- **Muda:** até 2026-12-29 os dois links apareciam para todo login de toda empresa.
+- **Teste:** `tests/js/sidebar-configuracoes-sistema.test.tsx` (lane `cockpit-sidebar-jsdom-gate`).

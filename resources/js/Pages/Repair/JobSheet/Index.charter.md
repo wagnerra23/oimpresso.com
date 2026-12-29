@@ -43,7 +43,8 @@ Listar e filtrar Ordens de Serviço por status, cliente, equipe e local — pont
   entrega vencida = pendente com prazo de entrega num dia anterior a hoje (UC-JSIDX-07)
 - 3 dropdowns de filtro em `Select` do DS (local, status, cliente) + botão "Limpar" (não mexe na aba)
 - Busca a lista via `fetch` no endpoint DataTables legacy (`datatable_url`) e renderiza em
-  `<table>` React própria, lendo só campos escalares do payload
+  `<table>` React própria, lendo só campos escalares do payload (`id` para o link da OS e
+  `status_nome` para o status; `status` é o HTML do Blade — UC-JSIDX-11)
 - Skeleton `aria-busy` durante a carga; `EmptyState` com variante erro / vazio / filtro-sem-resultado
 - Respeita 3 flags vindas do Controller: `is_user_service_staff`, `show_serial_no`, `enable_brand_in_job_sheet`
 - Multi-tenant: dados scopados por `business_id` global scope no Controller

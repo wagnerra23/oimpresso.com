@@ -24,7 +24,8 @@ declare(strict_types=1);
  *
  * ── O QUE NÃO PROVA ──────────────────────────────────────────────────────────
  *   - Processar um arquivo válido (baixa de cobrança): é o Job, coberto por UC-PGCNAB-01..07.
- *   - Prévia antes→depois: não existe ainda (backlog P0, PR 4.3).
+ *   - Prévia antes→depois: o cálculo é UC-PGCNAB-11, a confirmação UC-PGCNAB-12 (Feature) e a
+ *     tabela da prévia `tests/js/paymentgateway-cnab-previa.test.tsx`.
  *   - Envio de arquivo (UC-PGCNAB-10): o servidor HTTP do Pest Browser não repassa arquivos ao
  *     Laravel (`LaravelHttpServer.php`, `[], // @TODO files...`); medido no run 44542116020, o
  *     servidor respondeu "O campo arquivo é obrigatório". O caso mora em
@@ -128,7 +129,7 @@ function pgCnabAbrir(int $credId, array $marcadores = [])
     $page = visit('/_visreg-login/' . VisregEmptyTenantSeeder::USER_EMPTY . '?to=' . urlencode('/home'))->resize(1280, 800);
     $page->navigate($rota);
 
-    $marcas = json_encode(array_merge(['retorno cnab', 'uploads recentes', 'enviar arquivo'], array_map('mb_strtolower', $marcadores)));
+    $marcas = json_encode(array_merge(['retorno cnab', 'uploads recentes', 'enviar e conferir'], array_map('mb_strtolower', $marcadores)));
     $js = "(() => { const t = (document.body ? document.body.innerText : '').replace(/\\s+/g, ' ').toLowerCase();"
         . " if (/unauthorized action/.test(t)) return 'ERRO-403';"
         . " const falta = {$marcas}.filter((m) => !t.includes(m));"
@@ -157,9 +158,11 @@ it('UC-PGCNAB-08 · o histórico mostra contadores, erros expansíveis e o arqui
     $cred = pgCnabCredencial($this, VisregEmptyTenantSeeder::BIZ_EMPTY);
     $processado = $this->cnMarca . '-PROC.ret';
     $pendente = $this->cnMarca . '-PEND.ret';
+    $semConfirmar = $this->cnMarca . '-CONF.ret';
     $erro = 'Linha 7: nosso numero ' . $this->cnMarca . ' sem cobranca';
 
     pgCnabUpload($this, $cred, $processado, [
+        'confirmado_em' => now(),
         'processado_em' => now(),
         'qtd_paga' => 3,
         'qtd_cancelada' => 1,
@@ -167,9 +170,10 @@ it('UC-PGCNAB-08 · o histórico mostra contadores, erros expansíveis e o arqui
         'qtd_registrada' => 4,
         'erros_json' => json_encode([$erro]),
     ]);
-    pgCnabUpload($this, $cred, $pendente);
+    pgCnabUpload($this, $cred, $pendente, ['confirmado_em' => now()]);
+    pgCnabUpload($this, $cred, $semConfirmar);
 
-    $page = pgCnabAbrir($cred->id, [$processado, $pendente]);
+    $page = pgCnabAbrir($cred->id, [$processado, $pendente, $semConfirmar]);
 
     $linha = json_encode($processado);
     $celulas = (string) $page->script("(() => { const tr = [...document.querySelectorAll('tbody tr')].find((r) => r.innerText.includes({$linha}));"
@@ -179,6 +183,7 @@ it('UC-PGCNAB-08 · o histórico mostra contadores, erros expansíveis e o arqui
     $texto = pgCnabTexto($page);
     expect($texto)->toContain('1 erro(s)');
     expect($texto)->toContain('Pendente');
+    expect($texto)->toContain('Aguardando confirmação');
     expect($texto)->not->toContain($erro);
 
     $page->script("[...document.querySelectorAll('button[aria-expanded]')].find((b) => b.innerText.trim() === 'Ver').click()");

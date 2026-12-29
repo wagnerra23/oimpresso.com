@@ -90,9 +90,6 @@
 | `GET` | `follow-up-resources` | `[Modules\Connector\Http\Controllers\Api\Crm\FollowUpController::class, 'getFollowUpResources']` |
 | `GET` | `leads` | `[Modules\Connector\Http\Controllers\Api\Crm\FollowUpController::class, 'getLeads']` |
 | `POST` | `call-logs` | `[Modules\Connector\Http\Controllers\Api\Crm\CallLogsController::class, 'saveCallLogs']` |
-| `GET` | `field-force` | `[Modules\Connector\Http\Controllers\Api\FieldForce\FieldForceController::class, 'index']` |
-| `POST` | `field-force/create` | `[Modules\Connector\Http\Controllers\Api\FieldForce\FieldForceController::class, 'store']` |
-| `POST` | `field-force/update-visit-status/{id}` | `[Modules\Connector\Http\Controllers\Api\FieldForce\FieldForceController::class, 'updateStatus']` |
 | `RESOURCE` | `business-location` | `Modules\Connector\Http\Controllers\Api\BusinessLocationController::class` |
 
 _... +13 rotas_
@@ -113,7 +110,6 @@ _... +13 rotas_
 - **`CallLogsController`** — 2 ação(ões): saveCallLogs, searchUser
 - **`FollowUpController`** — 6 ação(ões): index, getFollowUpResources, store, show, update, getLeads
 - **`ExpenseController`** — 6 ação(ões): index, show, store, update, listExpenseRefund, listExpenseCategories
-- **`FieldForceController`** — 3 ação(ões): index, store, updateStatus
 - **`LicencaComputadorController`** — 7 ação(ões): ProcessaDadosCliente, saveEquipamento, index, store, show, update, destroy
 - **`OImpressoRegistroController`** — 1 ação(ões): registrar
 - **`ProductController`** — 4 ação(ões): index, show, listVariations, getSellingPriceGroup

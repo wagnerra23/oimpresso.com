@@ -22,6 +22,7 @@
 //
 // Hue 245 (índigo — SIDEBAR_GROUP_HUE.sistema).
 
+import { useTudoNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import { usePage } from '@inertiajs/react';
 import PageHeaderTabs, {
   type PageHeaderGhost,
@@ -60,10 +61,13 @@ export default function GovernancaSubNav({
     (m) => m.href?.startsWith('/governance') || m.label?.toLowerCase() === 'governança',
   );
 
+  const noShell = useTudoNoShell(governancaItem?.ghosts ?? []);
+
   // Silencioso quando o módulo está desinstalado pro business, quando o usuário
   // não tem `governance.dashboard.view`, ou quando a rota não passa pelo
   // middleware AdminSidebarMenu — nos três casos `shell.menu` não traz a entry.
-  if (!governancaItem?.ghosts?.length) return null;
+  // Com o menu por ramo, as telas e "Gerenciar políticas" já são as abas do lugar.
+  if (!governancaItem?.ghosts?.length || (noShell && !extraOverflowItems?.length)) return null;
 
   return (
     <PageHeaderTabs

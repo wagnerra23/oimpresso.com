@@ -93,6 +93,15 @@ export interface QueueConfig {
  * (QueuesSheet CRUD). `dist`/`members` persistidos; roteamento automático é
  * US futura.
  */
+/** Regras opcionais da fila (US-WA-335). */
+export interface RegrasDaFila {
+  limite?: number | null;
+  supervisor_id?: number | null;
+  plantao?: boolean;
+  horario?: Record<string, [string, string][]>;
+  conhecimento?: Record<string, string[]>;
+}
+
 export interface QueueAdminItem {
   id: number;
   slug: string;
@@ -104,6 +113,8 @@ export interface QueueAdminItem {
   trigger_tags: string[];
   sort_order: number;
   is_default: boolean;
+  members?: number[];
+  regras?: RegrasDaFila | [];
 }
 
 export interface ConvTag {
@@ -143,6 +154,17 @@ export interface CaixaUnifConversation {
   preview_only: boolean;
 }
 
+export interface ClienteDaConversa {
+  contact_id: number;
+  nome: string;
+  codigo_delphi: string | null;
+}
+
+/** Texto do cliente no cabeçalho: "Nome · Delphi 123" (sem código quando não veio do Delphi). */
+export function rotuloDoCliente(c: ClienteDaConversa): string {
+  return c.codigo_delphi ? `${c.nome} · Delphi ${c.codigo_delphi}` : c.nome;
+}
+
 export interface CaixaUnifThread {
   id: number;
   channel_id: number | null;
@@ -152,7 +174,11 @@ export interface CaixaUnifThread {
   channel_handle: string | null;
   channel_health: string;
   customer_external_id: string;
+  /** Telefone real (+E.164) quando conhecido — no WhatsMeow o customer_external_id é o LID. */
+  phone_e164?: string | null;
   contact_name: string;
+  /** Cliente ligado à conversa (contato do oimpresso e, se veio do Delphi, o código lá). */
+  cliente?: ClienteDaConversa | null;
   status: string;
   is_blocked: boolean;
   /** US-WA-302 — assignee picker (null = sem atribuição) */
@@ -187,6 +213,8 @@ export interface CaixaUnifMessage {
   media_mime?: string | null;
   media_size_bytes?: number | null;
   media_filename?: string | null;
+  /** Assunto do e-mail. */
+  subject?: string | null;
   media_transcription?: string | null;
   media_download_status?: 'pending' | 'downloading' | 'success' | 'failed_permanent' | null;
 }
@@ -216,7 +244,6 @@ export interface CaixaUnifStats {
 export interface CentrifugoConfig {
   wsUrl: string;
   token: string;
-  channel: string;
 }
 
 /**
@@ -437,4 +464,11 @@ export function cuLsSet(key: string, value: string | null): void {
   if (typeof window === 'undefined') return;
   if (value === null || value === '') localStorage.removeItem(key);
   else localStorage.setItem(key, value);
+}
+
+/** Telefone que a pessoa reconhece. O código interno do WhatsApp (…@lid) não é telefone: vazio, nunca na tela nem na mensagem. */
+export function telefoneDe(c: { phone_e164?: string | null; customer_external_id?: string | null }): string {
+  if (c.phone_e164) return c.phone_e164;
+  const id = c.customer_external_id ?? '';
+  return id.endsWith('@lid') ? '' : id.replace(/@.*$/, '');
 }

@@ -36,8 +36,8 @@ use Modules\Forja\Services\Motor\Fontes\OsAtrasadaFonte;
  * Aberto = proposta esperando o dono, ou aprovada que ainda não foi executada (decidida há até
  * {@see self::DIAS_APROVADA} dias). Grupo de controle nunca aparece, como na tela do motor.
  *
- * Quem vê: a mesma regra da tela do motor (`MotorController::empresaDoDono`): papel
- * `Admin#<empresa>` ou superadmin. Tier 0 (ADR 0093): `businessId` vem de quem chama e entra
+ * Quem vê: o dono (papel `Admin#<empresa>` ou superadmin) vê todos; quem responde por uma área
+ * (ADR 0506, {@see ResponsaveisDoMotor}) vê só os cartões da área dele. Tier 0 (ADR 0093): `businessId` vem de quem chama e entra
  * na consulta, além do escopo global do model.
  */
 final class CartoesDoTrabalhoDoMotor implements CartoesDoTrabalho
@@ -95,7 +95,8 @@ final class CartoesDoTrabalhoDoMotor implements CartoesDoTrabalho
             ->orderByDesc('id')
             ->limit(50)
             ->get()
-            ->filter(fn (Tarefa $t): bool => (int) $t->business_id === $businessId && $this->eDoTrabalho($t, $origem, $id))
+            ->filter(fn (Tarefa $t): bool => (int) $t->business_id === $businessId && $this->eDoTrabalho($t, $origem, $id)
+                && app(ResponsaveisDoMotor::class)->podeDecidir($businessId, $user, $t))
             ->sortBy(static fn (Tarefa $t): int => $t->status === Tarefa::PROPOSTA ? 0 : 1)
             ->take(self::LIMITE);
 
@@ -112,14 +113,10 @@ final class CartoesDoTrabalhoDoMotor implements CartoesDoTrabalho
         ])->values()->all();
     }
 
-    /** A mesma conferência de dono da tela do motor. */
+    /** O dono, ou quem responde por alguma área (ADR 0506). O cartão de cada um é filtrado depois. */
     private function veOMotor(int $businessId, Authenticatable $user): bool
     {
-        if (method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId)) {
-            return true;
-        }
-
-        return method_exists($user, 'can') && $user->can('superadmin');
+        return app(ResponsaveisDoMotor::class)->veCartoes($businessId, $user);
     }
 
     /** A chave já casou; a explicação confirma que o cartão é deste trabalho. */

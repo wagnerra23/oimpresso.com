@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Compras\Services;
 
 use App\Contracts\Compras\RequisicaoEstoqueMinimo;
+use App\Services\Estoque\CompromissosDoEstoque;
+use App\Services\Suprimentos\MercadoriaPresa;
 use App\Utils\Util;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -15,11 +17,13 @@ use Illuminate\Support\Facades\DB;
  * Para UM business (Tier 0, ADR 0093 — `$businessId` é argumento, nunca session):
  *  - lê `variation_location_details` das variações cujo produto tem `alert_quantity` (o "estoque
  *    mínimo" do núcleo, o mesmo que a tela de requisição usa em `getRequisitionProducts`) e cujo
- *    saldo no local está ABAIXO dele;
+ *    saldo no local, sem o que está em endereço bloqueado, está ABAIXO dele. O que só espera
+ *    conferência, inspeção ou volta de terceiro continua contando (US-ESTOQUE-012);
  *  - por local e fornecedor, grava UMA requisição de compra do núcleo (`transactions.type =
  *    purchase_requisition`, status `ordered` + `purchase_lines`) — ou acrescenta linhas à
  *    requisição automática ainda aberta daquele local e fornecedor;
- *  - quantidade sugerida = teto(mínimo − saldo);
+ *  - quantidade sugerida = teto(mínimo + prometido − (saldo − bloqueado) − a caminho), com o prometido e o a caminho do
+ *    plano de compra (`CompromissosDoEstoque`): a requisição que virou pedido e ainda não chegou não é pedida de novo;
  *  - fornecedor (`transactions.contact_id`) e preço da linha = os da última compra do item
  *    (`ultimaCompra`); item nunca comprado vai para a requisição sem fornecedor, com preço 0;
  *  - variação que já está numa requisição aberta (`ordered`/`partial`) do mesmo local fica de fora.
@@ -50,7 +54,7 @@ class RequisicaoEstoqueMinimoService implements RequisicaoEstoqueMinimo
         DB::table('business')->where('id', $businessId)->update(['common_settings' => json_encode($settings)]);
     }
 
-    /** Quantidade sugerida: teto(mínimo − saldo); zero quando não está abaixo. */
+    /** Quantidade sugerida: teto(mínimo − saldo), com o saldo já líquido de quem chama; zero quando não está abaixo. */
     public static function quantidadeSugerida(string|float|int $minimo, string|float|int $saldo): int
     {
         $falta = round((float) $minimo - (float) $saldo, 4);
@@ -66,18 +70,22 @@ class RequisicaoEstoqueMinimoService implements RequisicaoEstoqueMinimo
             return $resumo;
         }
 
+        $bloqueadas = app(MercadoriaPresa::class)->bloqueadas($businessId);
+        ['chega' => $chega, 'prometido' => $prometido] = app(CompromissosDoEstoque::class)->porVariacao($businessId);
         $abaixo = DB::table('variation_location_details as vld')
             ->join('products as p', 'p.id', '=', 'vld.product_id')
             ->join('variations as v', 'v.id', '=', 'vld.variation_id')
             ->join('business_locations as l', 'l.id', '=', 'vld.location_id')
             ->where('p.business_id', $businessId)
             ->where('l.business_id', $businessId)
+            ->whereNotIn('vld.location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId)) // US-ESTOQUE-020
             ->where('p.enable_stock', 1)
             ->where('p.is_inactive', 0)
             ->whereNull('v.deleted_at')
             ->whereNotNull('p.alert_quantity')
             ->where('p.alert_quantity', '>', 0)
-            ->whereColumn('vld.qty_available', '<', 'p.alert_quantity')
+            // Quem tem algo bloqueado ou prometido passa por aqui mesmo com saldo no mínimo; a conta abaixo decide.
+            ->where(fn ($q) => $q->whereColumn('vld.qty_available', '<', 'p.alert_quantity')->orWhereIn('vld.variation_id', array_keys($bloqueadas + $prometido)))
             ->orderBy('vld.location_id')
             ->orderBy('vld.variation_id')
             ->get(['vld.location_id', 'vld.product_id', 'vld.variation_id', 'vld.qty_available', 'p.alert_quantity']);
@@ -101,7 +109,9 @@ class RequisicaoEstoqueMinimoService implements RequisicaoEstoqueMinimo
         foreach ($abaixo->groupBy('location_id') as $localId => $linhasDoLocal) {
             $novas = [];
             foreach ($linhasDoLocal as $r) {
-                $qtd = self::quantidadeSugerida($r->alert_quantity, $r->qty_available);
+                $previsto = (float) $r->qty_available - ($bloqueadas[$r->variation_id][$localId] ?? 0.0)
+                    + ($chega[$r->variation_id][$localId] ?? 0.0) - ($prometido[$r->variation_id][$localId] ?? 0.0);
+                $qtd = self::quantidadeSugerida($r->alert_quantity, $previsto);
                 if ($qtd <= 0 || $jaAbertas->has($localId.':'.$r->variation_id)) {
                     continue;
                 }
@@ -169,6 +179,7 @@ class RequisicaoEstoqueMinimoService implements RequisicaoEstoqueMinimo
                     'created_by' => $donoId, 'essentials_duration' => 0,
                     'created_at' => $agora, 'updated_at' => $agora,
                 ]);
+                app(\App\Services\Suprimentos\TrilhaDeCompras::class)->anotar($businessId, (int) $requisicaoId, 'criou', ['motivo' => 'estoque abaixo do mínimo'], (int) $donoId);
                 $resumo['requisicoes_criadas']++;
             }
 

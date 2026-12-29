@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { USER_98, USER_FINANCEIRO_98, apareceu, banco, brl, cpfFicticio, entrar, finalizar } from './comum';
 import { Medidor } from './medidor';
 
 // TESTE DE USABILIDADE POR TAREFA REAL — 6 tarefas de cliente, executadas como o usuário faria
@@ -20,57 +21,14 @@ import { Medidor } from './medidor';
 //   cobrança só até o botão (nada é emitido nem enviado). O último teste prova que o tenant 99 não
 //   vê os dados "UX98". Fontes das metas: tabela T8+ do USABILIDADE-POR-TAREFA.md.
 
-test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 800 }, locale: 'pt-BR' });
+// Fuso do servidor (config/app.php). Sem ele o navegador fica no fuso do runner, UTC: das 21h à meia-noite
+// de Brasília a visão "Hoje" da T6 procurava o dia seguinte e não achava a venda que a T1 acabou de criar.
+// Vale também para os contextos abertos com browser.newContext (T7, T9 e T17).
+test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 800 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
 test.setTimeout(240_000);
-
-const USER_98 = 98;
-
-/** Alguém do financeiro da empresa 98 que NÃO é o dono (VisregUsabilidadeTarefasSeeder::USER_FINANCEIRO). */
-const USER_FINANCEIRO_98 = 98002;
-
-async function entrar(page: Page, destino: string, usuario: number = USER_98): Promise<void> {
-  await page.goto(`/_visreg-login/${usuario}?to=${encodeURIComponent(destino)}`);
-  await page.waitForLoadState('networkidle').catch(() => {});
-  // Aviso de cookies do 1º acesso: fechado ANTES de começar a contar (aparece uma vez por navegador).
-  const cookies = page.getByRole('button', { name: 'Só essenciais' });
-  if (await cookies.isVisible().catch(() => false)) await cookies.click();
-}
-
-async function finalizar(m: Medidor): Promise<void> {
-  m.concluir();
-  const r = m.gravar();
-  expect(r.concluiu, `${m.id} travou em "${m.travouEm}": ${m.erro}`).toBe(true);
-}
-
-/** CPF fictício gerado com dígitos verificadores válidos (nenhum literal de documento no código). */
-function cpfFicticio(base = '123456789'): string {
-  const dv = (s: string) => {
-    const soma = s.split('').reduce((t, d, i) => t + Number(d) * (s.length + 1 - i), 0);
-    const r = soma % 11;
-    return r < 2 ? 0 : 11 - r;
-  };
-  const d1 = dv(base);
-  const d2 = dv(base + d1);
-  return `${base}${d1}${d2}`;
-}
-
-/**
- * Espera REAL por um elemento e devolve se ele apareceu. `locator.isVisible({ timeout })` NÃO espera:
- * o Playwright ignora esse timeout e lê a tela na hora (foi assim que a T6 leu a lista antes do
- * `fetch('/sells-list-json')` voltar). Use isto sempre que a decisão do teste depender de algo que
- * carrega depois do clique.
- */
-async function apareceu(alvo: Locator, timeout = 8_000): Promise<boolean> {
-  return expect(alvo).toBeVisible({ timeout }).then(
-    () => true,
-    () => false,
-  );
-}
 
 /** Link de aceite gerado na T4; a T7 o abre como o cliente (CI roda com 1 worker, na ordem do arquivo). */
 let linkAceiteT4: string | null = null;
-
-const brl = (s: string | null) =>Number((s ?? '').replace(/[^\d,]/g, '').replace(',', '.'));
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 test('T1 · Larissa · venda de balcão com 3 itens, desconto e pagamento misto (Sells/Create)', async ({ page }) => {
@@ -204,16 +162,15 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
   });
 
   await m.passo('voltar à OS pelo veículo', async () => {
-    await m.clicar(page.getByRole('link', { name: /Nova OS/i }).first());
+    await m.clicar(page.getByRole('link', { name: /Abrir OS/i }).first());
     await expect(page).toHaveURL(/ordens-servico\/create/);
   });
 
   await m.passo('preencher a OS e criar', async () => {
-    const veiculo = page.getByRole('combobox').filter({ hasText: new RegExp(placa, 'i') });
+    const veiculo = page.getByRole('button', { name: new RegExp(`Trocar o veículo ${placa}`, 'i') });
     if ((await veiculo.count()) === 0) {
-      await m.clicar(page.getByRole('combobox').filter({ hasText: /Selecione um veículo/i }));
-      await m.digitar(page.getByPlaceholder(/Buscar por placa ou tipo/i), 'busca de veículo', placa);
-      await m.clicar(page.getByRole('option', { name: new RegExp(placa, 'i') }).first());
+      await m.digitar(page.getByLabel(/Buscar por placa, modelo ou cliente/i), 'busca de veículo', placa);
+      await m.clicar(page.getByRole('list', { name: 'Veículos encontrados' }).getByRole('button', { name: new RegExp(placa, 'i') }).first());
     } else {
       m.achado('T3: vindo do veículo, a OS já abre com o veículo escolhido.');
     }
@@ -225,8 +182,8 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
       await m.digitar(page.getByPlaceholder(/Buscar cliente/i), 'busca de cliente', 'Walk');
       await m.clicar(page.getByRole('option', { name: /Walk-In/i }).first());
     }
-    await m.digitar(page.getByLabel(/Defeito \/ Observações/i), 'defeito', 'Vazamento no cilindro da caçamba');
-    await m.clicar(page.getByRole('button', { name: /Criar OS/i }));
+    await m.digitar(page.locator('#notes'), 'defeito', 'Vazamento no cilindro da caçamba');
+    await m.clicar(page.getByRole('button', { name: /Abrir OS/i }));
     await expect(page).toHaveURL(/\/oficina-auto\/ordens-servico\/\d+$/, { timeout: 20_000 });
   });
 
@@ -251,43 +208,42 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
   await m.passo('lançar mão de obra', () => lancar(/^Mão de obra/, 'Mão de obra mecânica', '3', '120'));
 
   await m.passo('avançar etapa (pelo Quadro de OS)', async () => {
-    const avancarNaOs = page.getByRole('button', { name: /Avançar|Iniciar diagn|Iniciar pipeline/i });
+    const avancarNaOs = page.getByRole('button', { name: /Avançar|Iniciar diagn|Iniciar o fluxo/i });
     if ((await avancarNaOs.count()) === 0) {
       m.defeito('T3: a tela da OS não tem ação de avançar etapa — é preciso voltar ao Quadro e abrir o card.');
     }
-    const voltar = page.getByRole('link', { name: /Voltar/i }).first();
+    const voltar = page.getByRole('link', { name: /‹ Ordens de serviço/i }).first();
     if ((await voltar.count()) > 0 && (await voltar.isVisible())) {
       await m.clicar(voltar);
       await page.waitForLoadState('networkidle').catch(() => {});
     } else {
-      m.achado('T3: a tela da OS não mostra "Voltar" a 1280 px — o caminho de volta é o menu lateral.');
+      m.achado('T3: a tela da OS não mostra a volta para Ordens de serviço a 1280 px — o caminho de volta é o menu lateral.');
     }
     if (!/producao-oficina|board/.test(page.url())) {
-      const quadro = page.getByRole('link', { name: /Quadro|Produção/i }).first();
+      const quadro = page.getByRole('link', { name: /Pátio|Produção/i }).first();
       if ((await quadro.count()) > 0 && (await quadro.isVisible())) await m.clicar(quadro);
       else await m.contorno('/oficina-auto/producao-oficina', '"Voltar" da OS leva à lista, não ao Quadro onde se avança a etapa');
     }
-    const busca = page.getByPlaceholder(/Buscar OS, placa ou cliente/i);
+    const busca = page.getByPlaceholder(/Placa, cliente, serviço ou número/i);
     await m.teclar(busca, 'busca no quadro', placa);
     const card = page.getByRole('button').filter({ hasText: new RegExp(placa, 'i') }).first();
     await expect(card).toBeVisible({ timeout: 20_000 });
     await m.clicar(card);
     const drawer = page.getByRole('dialog');
-    const iniciar = drawer.getByRole('button', { name: /Iniciar pipeline FSM/i });
-    const dica = drawer.getByText(/Avançar p\//).first();
+    const iniciar = drawer.getByRole('button', { name: 'Iniciar o fluxo' });
+    const avancar = drawer.getByTestId('os-avancar-etapa');
     const override = drawer.getByRole('button', { name: /Avançar mesmo assim/i });
-    await expect(iniciar.or(dica).or(override).first()).toBeVisible({ timeout: 30_000 });
+    await expect(iniciar.or(avancar).first()).toBeVisible({ timeout: 30_000 });
     if (await iniciar.isVisible()) {
-      m.achado('T3: OS nova não entra sozinha no fluxo de etapas — é preciso clicar "Iniciar pipeline FSM".');
+      m.achado('T3: OS nova não entra sozinha no fluxo de etapas — é preciso clicar "Iniciar o fluxo".');
       await m.clicar(iniciar);
-      await expect(dica.or(override).first()).toBeVisible({ timeout: 30_000 });
+      await expect(avancar).toBeVisible({ timeout: 30_000 });
     }
-    const texto = (await dica.isVisible()) ? await dica.textContent() : null;
-    const acao = texto?.match(/Avançar p\/\s*[“"]?(.+?)[”"]?\s*$/)?.[1] ?? null;
-    const botao = acao ? drawer.getByRole('button', { name: acao }).first() : null;
-    if (botao && (await botao.isEnabled().catch(() => false))) await m.clicar(botao);
-    else await m.clicar(override);
-    await expect(page.getByText(/Etapa avançada|Transição aplicada/i).first()).toBeVisible({ timeout: 20_000 });
+    await expect(async () => {
+      expect((await avancar.isEnabled()) || (await override.isVisible())).toBe(true); // a tela terminou de reler
+    }).toPass({ timeout: 30_000 });
+    await m.clicar((await avancar.isEnabled()) ? avancar : override);
+    await expect(page.getByText(/A OS mudou de etapa/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
   await finalizar(m);
@@ -327,8 +283,8 @@ test('T4 · Gráfica · orçamento de banner 3×1 m em lona com ilhós e link de
     // de salvar ainda vier desligado (o atrito antigo, que fica registrado como achado).
     const salvar = page.getByRole('button', { name: /Salvar orçamento/i });
     if ((await salvar.count()) > 0 && (await salvar.isDisabled())) {
-      m.achado('T4: "Salvar orçamento" está desabilitado antes de "Conferir no servidor" — clique a mais obrigatório.');
-      await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
+      m.achado('T4: "Salvar orçamento" está desabilitado antes de "Conferir" — clique a mais obrigatório.');
+      await m.clicar(page.getByRole('button', { name: /^Conferir$/i }));
       await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
     }
   });
@@ -501,7 +457,7 @@ test('T6 · consultar uma venda e reimprimir (Sells/Index)', async ({ page }) =>
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 // T7 — prova a promessa de venda "aprovado, vira OS sem redigitar" (memory/requisitos/Cms/
 // TEXTOS-DE-VENDA.md, comunicação visual Micro). Fonte: AceitePublico.casos.md UC-CVACEP-03.
-// O cliente abre o link da T4 SEM login e aceita; a medição é do lado do cliente (meta 1 clique).
+// O cliente abre o link da T4 SEM login e aceita; a medição é do lado do cliente (aceitar, nome e confirmar: UC-CVACEP-12).
 // Depois, fora da medição, confere que a OS nasceu na lista de Ordens do vendedor.
 test('T7 · Gráfica · cliente aceita o orçamento pelo link e vira OS (ComunicacaoVisual)', async ({ page, browser }) => {
   // Lista de OS do vendedor ANTES do aceite (fora da medição: só conta quantas há).
@@ -523,6 +479,8 @@ test('T7 · Gráfica · cliente aceita o orçamento pelo link e vira OS (Comunic
 
     await m.passo('aceitar o orçamento', async () => {
       await m.clicar(pc.getByRole('button', { name: /Aceitar orçamento/i }));
+      await m.digitar(pc.getByLabel('Seu nome completo'), 'nome de quem aceita', 'Cliente da Padaria');
+      await m.clicar(pc.getByRole('button', { name: 'Confirmar o aceite' }));
       await expect(pc.locator('[data-contract="feito"]')).toBeVisible({ timeout: 20_000 });
     });
 
@@ -574,6 +532,13 @@ test('T8 · Gráfica · vendedor · adesivo de vitrine com laminação, aprovado
   await expect(page.getByLabel('Material').first()).toBeVisible({ timeout: 20_000 });
   m.iniciar();
 
+  await m.passo('escolher o cliente', async () => {
+    // UC-CVOS-12: sem cliente, "Aprovar e criar OS" fica travado.
+    await m.digitar(page.getByLabel('Buscar cliente'), 'cliente', 'Walk');
+    // Pela lista da busca: a tela tem <select>, e a primeira opção dele fica escondida.
+    await m.clicar(page.getByRole('listbox').getByRole('option').first());
+  });
+
   await m.passo('escolher o vinil e as medidas', async () => {
     const material = page.getByLabel('Material').first();
     const opcao = await material.locator('option', { hasText: /Vinil Adesivo/i }).first().getAttribute('value');
@@ -602,7 +567,7 @@ test('T8 · Gráfica · vendedor · adesivo de vitrine com laminação, aprovado
   });
 
   await m.passo('conferir no servidor', async () => {
-    await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
+    await m.clicar(page.getByRole('button', { name: /^Conferir$/i }));
     await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
@@ -701,8 +666,8 @@ test('T11 · Gráfica · PCP · levar a OS da arte até a instalação (Comunica
   if (!osT8) m.achado('T11: a T8 não deixou o número da OS — usada a primeira OS que pode ir para a Produção.');
   const etapas: Array<[string, string]> = [
     ['Mandar para Produção', 'Mandar para Acabamento'],
-    ['Mandar para Acabamento', 'Mandar para Pronta para entrega'],
-    ['Mandar para Pronta para entrega', 'Mandar para Instalação'],
+    ['Mandar para Acabamento', 'Marcar pronta para entrega'],
+    ['Marcar pronta para entrega', 'Mandar para Instalação'],
     ['Mandar para Instalação', 'Marcar entregue'],
   ];
   for (const [botao, proximo] of etapas) {
@@ -822,7 +787,7 @@ test('T13 · Gráfica · compras · lançar a compra de vinil já recebida (Comp
   });
 
   await m.passo('item: vinil em rolo, 5 unidades', async () => {
-    await m.teclar(page.getByPlaceholder(/Buscar produto pra abrir a grade/i), 'busca de produto', 'Vinil adesivo');
+    await m.teclar(page.getByPlaceholder(/Buscar produto pelo nome ou código/i), 'busca de produto', 'Vinil adesivo');
     await m.clicar(page.getByRole('option', { name: /Vinil adesivo branco/i }).first());
     const linha = page.locator('[data-contract="purchase-itens"] tbody tr').first();
     await expect(linha).toBeVisible({ timeout: 20_000 });
@@ -847,12 +812,13 @@ test('T13 · Gráfica · compras · lançar a compra de vinil já recebida (Comp
 // então o próprio botão fica desligado — o teste confere isso e registra o que a tela oferece.
 test('T14 · Gráfica · financeiro · preencher a NFS-e da instalação até a prévia, sem transmitir (Nfse/Emitir)', async ({ page }) => {
   const m = new Medidor(page, 'T14', 'Preencher a NFS-e da instalação até a prévia (sem transmitir)');
-  await entrar(page, '/nfse');
-  await expect(page.getByRole('button', { name: /Emitir NFSe/i }).first()).toBeVisible({ timeout: 20_000 });
+  // Desde 2026-12-21 (UC-NFSL-06), com o Fiscal liberado `/nfse` abre a aba NFS-e do Fiscal, que não
+  // tem botão de emitir (a emissão é pelas vendas, decisão [W] 2026-12-02). A tela de emissão segue em
+  // `/nfse/emitir`, agora dentro da moldura do Fiscal (UC-NFSD-08): o teste entra direto por ela.
+  await entrar(page, '/nfse/emitir');
   m.iniciar();
 
   await m.passo('abrir a emissão', async () => {
-    await m.clicar(page.getByRole('button', { name: /Emitir NFSe/i }).first());
     await expect(page.locator('#tomador_nome')).toBeVisible({ timeout: 20_000 });
   });
 
@@ -1072,10 +1038,341 @@ test('T17 · Gráfica · financeiro muda o valor e o dono confirma no celular (F
 });
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────
+// JORNADAS (T18+, 2026-12-21) — o trabalho fluindo entre telas, não a tela isolada. Mapa das
+// passagens em memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md §11. Cada uma confere o resultado
+// NO BANCO (o registro mudou de etapa, a fila esvaziou, a fatura ficou paga) além da tela, e mede o
+// que se perde na passagem: redigitação, contexto perdido e volta (medidor.ts).
+
+// T18 — DECISÕES DO DIA na tela única da Jana (/ia, 1280, o dono). Ela abre com a decisão na conversa,
+// uma por vez (TelaUnica.casos.md UC-JUNICA-11). O dono aprova a 1ª e recusa a 2ª (Depois → Não fazer
+// → motivo) e confere que as duas saíram da fila. Envio desligado (padrão): aprovar só prepara a
+// mensagem; se o botão um dia disser "Sim, mandar", o teste PARA sem clicar (nada sai para cliente).
+test('T18 · Dono · decisões do dia: aprovar uma, recusar outra e a fila esvaziar (Jana › tela única)', async ({ page }) => {
+  const m = new Medidor(page, 'T18', 'Dono abre o dia na Jana, aprova uma decisão, recusa outra e a fila esvazia');
+  await entrar(page, '/ia');
+  const decisao = () => page.locator('[data-testid^="jana-decisao-"]').first();
+  m.iniciar();
+
+  const esperando = async () => {
+    const nome = (await page.getByRole('button', { name: /^Tarefas/ }).first().getAttribute('aria-label').catch(() => '')) ?? '';
+    const n = nome.match(/\d+/);
+    return n ? Number(n[0]) : null;
+  };
+  const idDa = async () => Number(((await decisao().getAttribute('data-testid')) ?? '').replace(/\D/g, ''));
+  let antes: number | null = null;
+  const decididas: Array<{ id: number; esperado: string }> = [];
+
+  await m.passo('ver o que espera por mim', async () => {
+    const voltar = page.getByRole('button', { name: 'Voltar à decisão' });
+    const verAgora = page.getByRole('button', { name: 'Ver agora' });
+    if (!(await apareceu(decisao(), 20_000))) {
+      if (await apareceu(voltar, 2_000)) await m.clicar(voltar);
+      else if (await apareceu(verAgora, 2_000)) {
+        m.achado('T18: as decisões vieram como "podem esperar" — foi preciso "Ver agora".');
+        await m.clicar(verAgora);
+      }
+    }
+    await expect(decisao(), 'nenhuma decisão chegou na conversa do dono').toBeVisible({ timeout: 20_000 });
+    antes = await esperando();
+    if (antes === null) m.achado('T18: o botão Tarefas não diz quantas decisões esperam.');
+  });
+
+  await m.passo('aprovar a primeira', async () => {
+    const id = await idDa();
+    const sim = decisao().getByRole('button', { name: /^Sim, / }).first();
+    const rotulo = (await sim.innerText()).trim();
+    if (/mandar/i.test(rotulo)) {
+      m.achado(`T18: o envio está LIGADO neste ambiente ("${rotulo}") — o teste parou sem aprovar (nada pode sair para cliente).`);
+      throw new Error('envio ligado: aprovar mandaria mensagem ao cliente');
+    }
+    await m.clicar(sim);
+    await expect(page.locator(`[data-testid="jana-decisao-${id}"]`)).toHaveCount(0, { timeout: 20_000 });
+    decididas.push({ id, esperado: 'aprovada' });
+  });
+
+  await m.passo('recusar a segunda', async () => {
+    await expect(decisao(), 'depois da 1ª não veio a 2ª decisão').toBeVisible({ timeout: 20_000 });
+    const id = await idDa();
+    await m.clicar(decisao().getByRole('button', { name: 'Depois', exact: true }));
+    await m.clicar(decisao().getByRole('button', { name: 'Não fazer', exact: true }));
+    const motivos = decisao().getByRole('group', { name: 'Motivo da recusa' }).getByRole('button');
+    await expect(motivos.first()).toBeVisible({ timeout: 10_000 });
+    await m.clicar(motivos.first());
+    const saiu = () => expect(page.locator(`[data-testid="jana-decisao-${id}"]`)).toHaveCount(0, { timeout: 8_000 });
+    if (!(await saiu().then(() => true, () => false))) {
+      // No 1º run do CI a recusa tocada logo após a aprovação não chegou ao servidor (nenhum POST
+      // /decidir no log), enquanto a tela recarregava a parte do dono. Mede, não esconde: vira defeito
+      // e o teste tenta de novo depois que a rede assenta.
+      m.defeito('T18: a recusa tocada enquanto a tela recarregava depois da aprovação se perdeu sem aviso — o cartão ficou.');
+      await page.waitForLoadState('networkidle').catch(() => {});
+      const deNovo = decisao().getByRole('group', { name: 'Motivo da recusa' }).getByRole('button').first();
+      if (!(await apareceu(deNovo, 3_000))) {
+        await m.clicar(decisao().getByRole('button', { name: 'Depois', exact: true }));
+        await m.clicar(decisao().getByRole('button', { name: 'Não fazer', exact: true }));
+      }
+      await m.clicar(decisao().getByRole('group', { name: 'Motivo da recusa' }).getByRole('button').first());
+      await expect(page.locator(`[data-testid="jana-decisao-${id}"]`)).toHaveCount(0, { timeout: 20_000 });
+    }
+    decididas.push({ id, esperado: 'recusada' });
+  });
+
+  await m.passo('conferir que saíram da fila (tela e banco)', async () => {
+    const depois = await esperando();
+    if (antes !== null && depois !== null && depois !== antes - 2) {
+      m.defeito(`T18: o contador de Tarefas foi de ${antes} para ${depois} depois de 2 decisões — não reflete a fila.`);
+    }
+    for (const d of decididas) {
+      const status = banco<string>(`DB::table('forja_motor_tarefas')->where('business_id', 98)->where('id', ${d.id})->value('status')`);
+      expect(status, `cartão ${d.id}: esperado "${d.esperado}" no banco`).toBe(d.esperado);
+    }
+  });
+
+  await finalizar(m);
+});
+
+// T19 — REPARO (assistência técnica, 1280): o aparelho chega, abre a OS, ela muda de etapa no quadro,
+// o técnico registra a peça usada e a OS é entregue (coluna Pronto = etapa de entregue). As telas React
+// do Reparo estão ligadas para o 98 no e2e-gate (MWART_REPAIR_JOB_SHEET_*_BIZ=98). O "pipeline FSM" da
+// folha convive com a etapa do quadro: se aparecer, vira achado (duas máquinas de etapa na mesma OS).
+test('T19 · Reparo · receber o aparelho, abrir OS, mudar de etapa, registrar a peça e entregar (Repair)', async ({ page }) => {
+  const m = new Medidor(page, 'T19', 'Receber aparelho, abrir OS, mudar de etapa, registrar a peça e entregar');
+  await entrar(page, '/repair/job-sheet');
+  m.iniciar();
+  const cliente = 'Cliente do Reparo Fictício UX98';
+  const serie = `UX98-${Date.now().toString().slice(-6)}`;
+  let osId = 0;
+
+  const escolher = async (gatilho: string, opcao: RegExp) => {
+    await m.clicar(page.locator(gatilho));
+    await m.clicar(page.getByRole('option', { name: opcao }).first());
+  };
+
+  await m.passo('abrir a Nova OS', async () => {
+    await m.clicar(page.getByRole('link', { name: 'Nova OS' }).first());
+    await expect(page.getByRole('heading', { name: 'Nova Ordem de Serviço' })).toBeVisible({ timeout: 20_000 });
+  });
+
+  await m.passo('cliente e aparelho', async () => {
+    const busca = page.getByPlaceholder(/Buscar cliente por nome/i);
+    await expect(busca).toBeVisible({ timeout: 20_000 });
+    await m.teclar(busca, 'cliente', 'Reparo Fict');
+    await m.clicar(page.getByRole('option', { name: new RegExp(cliente) }).or(page.getByText(cliente)).first());
+    const status = page.locator('#status_id');
+    if (/— Status —/.test(await status.innerText())) {
+      m.achado('T19: a OS nova não nasce com a etapa inicial marcada — foi preciso escolher "Recebido".');
+      await escolher('#status_id', /Recebido UX98/);
+    }
+    // A marca só aparece com "Marca na OS" ligada nos ajustes do Reparo (enable_brand_in_job_sheet).
+    if (await apareceu(page.locator('#brand_id'), 3_000)) await escolher('#brand_id', /Marca Fictícia UX98/);
+    else m.achado('T19: a OS nova não pede a marca (ajuste "marca na OS" desligado na empresa).');
+    await escolher('#device_id', /Celular UX98/);
+    await escolher('#device_model_id', /Modelo X1 UX98/);
+    await m.digitar(page.locator('#serial_no'), 'nº de série', serie);
+    await m.digitar(page.locator('#defects'), 'defeito', 'Tela trincada, não liga o toque');
+  });
+
+  await m.passo('salvar e lançar a peça', async () => {
+    const pecas = page.getByRole('heading', { name: /Adicionar peças — OS #/ });
+    await m.clicar(page.getByRole('button', { name: /Salvar e adicionar peças/ }));
+    if (!(await apareceu(pecas, 15_000))) {
+      const aviso = (await page.locator('.text-destructive, [role=alert]').allInnerTexts()).join(' · ').replace(/\s+/g, ' ').trim();
+      if (!aviso) throw new Error('salvar a OS não levou às peças e a tela não disse por quê');
+      m.defeito(`T19: salvar a OS recusou o que foi digitado ("${aviso.slice(0, 160)}").`);
+      if (/defeit/i.test(aviso)) {
+        await m.digitar(page.locator('#defects'), 'defeito', '');
+        await m.clicar(page.getByRole('button', { name: /Salvar e adicionar peças/ }));
+      }
+      await expect(pecas, 'a OS não salvou nem depois de corrigir').toBeVisible({ timeout: 20_000 });
+    }
+    osId = Number(page.url().match(/add-parts\/(\d+)/)?.[1] ?? 0);
+    await m.conferirContexto('o cliente da OS (a tela de peças não diz de quem é a OS)', page.getByText(cliente));
+    await m.clicar(page.getByRole('button', { name: 'Adicionar peça' }));
+    const peca = page.getByPlaceholder(/Buscar produto por nome ou SKU/i).last();
+    await m.teclar(peca, 'peça', 'Tela de rep');
+    await m.clicar(page.getByRole('option', { name: /Tela de reposição UX98/ }).first());
+    await m.clicar(page.getByRole('button', { name: /Salvar peças/ }));
+    await page.waitForURL((u) => !/add-parts/.test(u.pathname), { timeout: 20_000 });
+  });
+
+  const coluna = (rotulo: RegExp) => page.locator('section').filter({ has: page.getByRole('heading', { name: rotulo }) }).first();
+  // O cartão do quadro mostra o `code` = nº de série (cai no nº da OS só sem série) —
+  // contrato do ProducaoOficinaController::buildCard. A série é única por execução.
+  // O cartão é um <div draggable role="button"> com aria-label "<code> · <item> · …",
+  // não um <article> (ProducaoOficina/Index.tsx).
+  const noQuadro = (raiz: Page | Locator) => raiz.getByRole('button', { name: new RegExp(`^${serie} · `) });
+  const card = () => noQuadro(page).first();
+
+  await m.passo('levar a OS ao quadro e mudar de etapa', async () => {
+    const quadro = page.getByRole('link', { name: /Produção|Quadro|Oficina/i }).first();
+    if (await apareceu(quadro, 5_000)) await m.clicar(quadro);
+    else await m.contorno('/repair/producao-oficina', 'a folha/lista da OS não tem caminho para o quadro de etapas');
+    await expect(card(), 'a OS nova não aparece no quadro').toBeVisible({ timeout: 20_000 });
+    const etapaAntes = banco<number>(`DB::table('repair_job_sheets')->where('business_id', 98)->where('id', ${osId})->value('status_id')`);
+    await m.arrastar(card(), coluna(/diagn/i));
+    await expect(noQuadro(coluna(/diagn/i))).toBeVisible({ timeout: 20_000 });
+    const etapaDepois = banco<number>(`DB::table('repair_job_sheets')->where('business_id', 98)->where('id', ${osId})->value('status_id')`);
+    expect(etapaDepois, 'arrastar no quadro não mudou a etapa no banco').not.toBe(etapaAntes);
+  });
+
+  await m.passo('entregar ao cliente', async () => {
+    await m.arrastar(card(), coluna(/pronto/i));
+    await expect(noQuadro(coluna(/pronto/i))).toBeVisible({ timeout: 20_000 });
+    const os = banco<{ concluida: number; pecas: string | null } | null>(
+      `DB::table('repair_job_sheets as j')->join('repair_statuses as s', 's.id', '=', 'j.status_id')->where('j.business_id', 98)`
+      + `->where('j.id', ${osId})->select('s.is_completed_status as concluida', 'j.parts as pecas')->first()`,
+    );
+    expect(os?.concluida, 'a OS no Pronto não está numa etapa de entregue no banco').toBe(1);
+    expect(String(os?.pecas ?? ''), 'a peça lançada não ficou gravada na OS').toContain('variation_id');
+  });
+
+  await m.passo('a folha da OS diz que foi entregue', async () => {
+    await m.clicar(card());
+    await m.clicar(page.getByRole('link', { name: /Abrir a folha da OS/ }));
+    await expect(page.getByText(/Entregue ao cliente UX98/).first(), 'a folha não mostra a etapa de entregue').toBeVisible({ timeout: 20_000 });
+    if (await apareceu(page.getByRole('button', { name: 'Iniciar o fluxo' }), 5_000)) {
+      m.achado('T19: a folha da OS entregue ainda oferece "Iniciar o fluxo" — duas máquinas de etapa na mesma OS (a do quadro e a do pipeline).');
+    }
+  });
+
+  await finalizar(m);
+});
+
+// T20 — JORNADA DA MENSALIDADE (financeiro, 1280), entre módulos: a assinatura → a fatura do mês →
+// o título no Financeiro → a baixa → a fatura marcada paga (US-RB-066, listener MarcarFaturaPagaDoTitulo)
+// → a NFS-e da fatura ATÉ A PRÉVIA, sem transmitir. A fatura nasce do comando agendado (seeder); não há
+// botão que gere. Mede o que se perde em cada passagem: o dado que precisa ser redigitado e o registro
+// que não vem junto. Nada é cobrado nem enviado; a NFS-e automática da fatura paga está desligada.
+test('T20 · Financeiro · mensalidade: assinatura → fatura → título → baixa → fatura paga → NFS-e (jornada)', async ({ page }) => {
+  const m = new Medidor(page, 'T20', 'Mensalidade de ponta a ponta: assinatura, fatura, baixa no Financeiro, fatura paga e NFS-e até a prévia');
+  await entrar(page, '/recurring-billing');
+  m.iniciar();
+  const cliente = 'Cliente Mensalista Fictício UX98';
+  const fatura = banco<{ id: number; numero: string } | null>(
+    `DB::table('rb_invoices')->where('business_id', 98)->whereIn('contact_id', DB::table('contacts')->where('business_id', 98)->where('contact_id', 'UX-CO0008')->pluck('id'))`
+    + `->orderByDesc('id')->select('id', 'numero_documento as numero')->first()`,
+  );
+  const nfseAntes = banco<number>(`DB::table('nfse_emissoes')->where('business_id', 98)->count()`);
+
+  await m.passo('abrir a assinatura do mensalista', async () => {
+    expect(fatura, 'o comando agendado não gerou a fatura do mês (seeder)').not.toBeNull();
+    // A linha pode existir duas vezes (lista larga e estreita) e a da assinatura já pode vir aberta:
+    // clica só a instância visível, e só se o detalhe ainda não mostra este cliente.
+    const detalhe = page.locator('aside[aria-label="Detalhe da assinatura"]').filter({ visible: true }).first();
+    const jaAberta = (await apareceu(detalhe, 3_000)) && (await detalhe.innerText()).includes(cliente);
+    if (jaAberta) {
+      m.achado('T20: a lista já abriu com o detalhe deste mensalista (sem clique).');
+    } else {
+      await m.clicar(page.getByRole('button', { name: new RegExp(`Abrir assinatura de ${cliente}`) }).filter({ visible: true }).first());
+    }
+    await expect(detalhe).toBeVisible({ timeout: 20_000 });
+  });
+
+  await m.passo('ir à fatura do mês', async () => {
+    const detalhe = page.locator('aside[aria-label="Detalhe da assinatura"]');
+    const link = detalhe.getByRole('link', { name: /fatura/i }).or(detalhe.getByRole('button', { name: /ver faturas|faturas/i })).first();
+    let porContorno = false;
+    if (await apareceu(link, 5_000)) await m.clicar(link);
+    else {
+      const aba = page.getByRole('link', { name: /^Faturas$/ }).first();
+      if (await apareceu(aba, 3_000)) {
+        m.achado('T20: a assinatura não leva às faturas dela — foi pela aba Faturas do módulo.');
+        await m.clicar(aba);
+      } else {
+        porContorno = true;
+        await m.contorno('/recurring-billing/faturas', 'a assinatura não tem caminho para as faturas');
+      }
+    }
+    const linha = page.getByRole('row').filter({ hasText: cliente }).first();
+    await expect(linha, 'a fatura do mensalista não aparece').toBeVisible({ timeout: 20_000 });
+    const busca = page.getByLabel('Buscar faturas');
+    const filtrada = (await busca.count()) > 0 && /mensalista|ux98/i.test(await busca.inputValue().catch(() => ''));
+    if (!porContorno && !filtrada && !/subscription|assinatura/.test(page.url())) {
+      m.contextoPerdido('a lista de faturas abre com todas as faturas, não com as da assinatura de onde vim');
+    }
+    await m.lembrar('o nome do cliente', linha.getByText(cliente).first());
+    await m.lembrar('o valor da fatura', linha.getByText(/R\$\s*[\d.]+,\d{2}/).first());
+  });
+
+  await m.passo('achar o título da fatura no Financeiro', async () => {
+    // Sonda: o título nasceu com a fatura? (TituloDaFatura, origem `recurring:{fatura}`). Sem ele a
+    // jornada não tem o que baixar, e o JSON precisa dizer isso — não "não achei a linha".
+    const noBanco = banco<{ id: number; status: string; vencimento: string } | null>(
+      `DB::table('fin_titulos')->where('business_id', 98)->where('origem', 'recurring')->where('origem_id', ${fatura?.id ?? 0})->select('id', 'status', 'vencimento')->first()`,
+    );
+    if (!noBanco) {
+      m.defeito('T20: a fatura gerada pelo comando agendado não lançou título no Financeiro (origem recurring:<fatura>).');
+      throw new Error('a fatura não tem título no Financeiro');
+    }
+    m.achado(`T20: título ${noBanco.id} no banco, status ${noBanco.status}, vencimento ${noBanco.vencimento}.`);
+    const linha = page.getByRole('row').filter({ hasText: cliente }).first();
+    const atalho = linha.getByRole('link', { name: /título|financeiro|receber/i }).first();
+    const porAtalho = await apareceu(atalho, 3_000);
+    if (porAtalho) await m.clicar(atalho);
+    else await m.contorno('/financeiro/contas-receber', 'a fatura não leva ao título dela no Financeiro');
+    await expect(page).toHaveURL(/\/financeiro\/unificado/, { timeout: 20_000 });
+    const titulo = page.getByRole('row').filter({ hasText: cliente }).first();
+    if (!(await apareceu(titulo))) {
+      const filtro = page.getByPlaceholder(/Filtrar nesta lista/i);
+      await m.digitar(filtro, 'filtro da lista', cliente);
+      await m.tecla('Enter');
+      if (porAtalho) m.contextoPerdido('o atalho da fatura abre o Financeiro sem o título dela');
+    }
+    if (!(await apareceu(titulo, 20_000))) {
+      const dados = banco<Record<string, unknown> | null>(
+        `DB::table('fin_titulos')->where('business_id', 98)->where('id', ${noBanco.id})->select('tipo', 'cliente_id', 'aprovacao_status', 'competencia_mes')->first()`,
+      );
+      const linhas = await page.getByRole('row').count();
+      m.defeito(`T20: o título ${noBanco.id} da fatura existe no banco (${JSON.stringify(dados)}) e a Visão Unificada não o mostra nem filtrando pelo cliente (${linhas} linhas na tela).`);
+      throw new Error('o título da fatura não aparece na Visão Unificada');
+    }
+  });
+
+  await m.passo('dar baixa no título', async () => {
+    const titulo = page.getByRole('row').filter({ hasText: cliente }).first();
+    await m.clicar(titulo.getByRole('button', { name: /Recebi/i }));
+    const confirmar = page.getByRole('button', { name: /Confirmar recebimento/i });
+    await expect(confirmar).toBeVisible({ timeout: 20_000 });
+    await m.clicar(confirmar);
+    await expect(confirmar).toBeHidden({ timeout: 20_000 });
+  });
+
+  await m.passo('a fatura ficou paga (banco e tela)', async () => {
+    const status = banco<string>(`DB::table('rb_invoices')->where('business_id', 98)->where('id', ${fatura?.id ?? 0})->value('status')`);
+    expect(status, 'a baixa do título não marcou a fatura paga (US-RB-066)').toBe('paid');
+    const menu = page.getByRole('link', { name: /^Faturas$|Cobrança recorrente|Mensalidades/i }).first();
+    if (await apareceu(menu, 3_000)) {
+      m.achado('T20: o título não leva de volta à fatura — a conferência foi pelo menu do módulo de cobrança.');
+      await m.clicar(menu);
+      if (!/faturas/.test(page.url())) await m.clicar(page.getByRole('link', { name: /^Faturas$/ }).first());
+    } else await m.contorno('/recurring-billing/faturas', 'do Financeiro não há caminho de volta à fatura');
+    await expect(page.getByRole('row').filter({ hasText: cliente }).first()).toContainText(/Paga|Pago/i, { timeout: 20_000 });
+  });
+
+  await m.passo('NFS-e da fatura até a prévia, sem transmitir', async () => {
+    const linha = page.getByRole('row').filter({ hasText: cliente }).first();
+    const nota = linha.getByRole('button', { name: /NFS-e|nota fiscal/i }).or(linha.getByRole('link', { name: /NFS-e|nota fiscal/i })).first();
+    if (await apareceu(nota, 3_000)) await m.clicar(nota);
+    else await m.contorno('/nfse/emitir', 'a fatura paga não tem ação de nota fiscal');
+    await expect(page.locator('#tomador_nome')).toBeVisible({ timeout: 20_000 });
+    if (!(await page.locator('#tomador_nome').inputValue())) await m.digitar(page.locator('#tomador_nome'), 'tomador', cliente);
+    if (!(await page.locator('#descricao').inputValue())) await m.digitar(page.locator('#descricao'), 'descrição do serviço', `Mensalidade de suporte UX98 — fatura ${fatura?.numero ?? ''}`);
+    // O campo é type=number: aceita só ponto decimal (a vírgula o navegador recusa).
+    if (!(await page.locator('#valor_servicos').inputValue())) await m.digitar(page.locator('#valor_servicos'), 'valor dos serviços', '150.00');
+    await expect(page.getByText('Valor líquido', { exact: true })).toBeVisible({ timeout: 10_000 });
+    const emitir = page.locator('form button[type="submit"]').filter({ hasText: /Emitir NFSe/i }).first();
+    if (await emitir.isEnabled()) m.achado('T20: "Emitir NFSe" está LIGADO neste ambiente — o teste parou na prévia, sem transmitir.');
+    const nfseDepois = banco<number>(`DB::table('nfse_emissoes')->where('business_id', 98)->count()`);
+    expect(nfseDepois, 'uma NFS-e foi criada para o 98 durante a jornada (nada pode ser transmitido)').toBe(nfseAntes);
+  });
+
+  await finalizar(m);
+});
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
 // ISOLAMENTO (Tier 0, ADR 0093) — não é tarefa medida. O admin do tenant 99 abre 3 telas da semana e
 // não pode ver nada do tenant 98 (todo nome fictício da semana leva "UX98"). Controle positivo: o
 // mesmo marcador aparece para o user 98, então a ausência no 99 não é tela vazia por erro.
-test('Isolamento · o admin do tenant 99 não vê os dados "UX98" da gráfica (Agenda, Motor, Financeiro)', async ({ page }) => {
+test('Isolamento · o admin do tenant 99 não vê os dados "UX98" (Agenda, Motor, Financeiro, Jana, Reparo, Cobrança)', async ({ page }) => {
   await entrar(page, '/comunicacao-visual/agenda');
   await expect(page.getByText(/UX98/).first(), 'controle positivo: o 98 vê o próprio instalador').toBeVisible({ timeout: 20_000 });
 
@@ -1083,6 +1380,10 @@ test('Isolamento · o admin do tenant 99 não vê os dados "UX98" da gráfica (A
     ['/comunicacao-visual/agenda', page.locator('[data-contract="agendar"]').first()],
     ['/forja/motor', page.locator('[data-contract="resumo"]')],
     ['/financeiro/contas-receber', page.getByRole('heading').first()],
+    // Jornadas T18–T20: as decisões da Jana, o quadro do Reparo e as faturas da mensalidade.
+    ['/ia', page.locator('[data-contract="unica-topo"]')],
+    ['/repair/producao-oficina', page.getByRole('heading').first()],
+    ['/recurring-billing/faturas', page.getByRole('heading').first()],
   ];
   for (const [rota, pronto] of telas) {
     await page.goto(`/_visreg-login/99?to=${encodeURIComponent(rota)}`);
@@ -1090,4 +1391,12 @@ test('Isolamento · o admin do tenant 99 não vê os dados "UX98" da gráfica (A
     await expect(pronto, `${rota} não abriu para o user 99 (sem tela, a ausência não prova nada)`).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(/UX98|Marina Fictícia/), `${rota}: o tenant 99 viu dado do tenant 98`).toHaveCount(0);
   }
+
+  // No banco: o que as jornadas gravaram ficou no 98 (nada nasceu com business_id 99 apontando para dado do 98).
+  const vazou = banco<number>(
+    `DB::table('repair_job_sheets')->where('business_id', 99)->where('serial_no', 'like', 'UX98-%')->count()`
+    + ` + DB::table('rb_invoices')->where('business_id', 99)->whereIn('contact_id', DB::table('contacts')->where('business_id', 98)->pluck('id'))->count()`
+    + ` + DB::table('forja_motor_tarefas')->where('business_id', 99)->where('titulo', 'like', '%UX98%')->count()`,
+  );
+  expect(vazou, 'registro do 98 gravado com business_id 99').toBe(0);
 });

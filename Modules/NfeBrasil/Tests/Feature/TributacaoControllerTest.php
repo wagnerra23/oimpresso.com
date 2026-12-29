@@ -27,9 +27,8 @@ uses(Tests\TestCase::class);
  *     limpa rows biz=1/99 com FK_CHECKS=0 (cascateia em
  *     nfe_fiscal_rule_tax_rate_links.fiscal_rule_id)
  *
- * Event::fake do bridge listener `SyncFiscalRuleToTaxRate` (ADR ARQ-0005)
- * pra isolar tests do controller das tax_rates derivadas — listener tem
- * cobertura própria em SyncFiscalRuleToTaxRateTest.
+ * Event::fake dos eventos da regra: nenhum teste daqui mede ouvinte deles. A ponte para
+ * tax_rates, que ouvia esses eventos, saiu (ADR ARQ-0008).
  */
 
 beforeEach(function () {
@@ -48,6 +47,12 @@ beforeEach(function () {
         Schema::dropIfExists('nfe_fiscal_rules');
         Schema::dropIfExists('nfe_business_configs');
 
+        // O motor lê as funções ligadas da empresa (FuncoesDoFiscal). Vazia: nenhuma ligada.
+        Schema::dropIfExists('business');
+        Schema::create('business', function ($t) {
+            $t->id();
+            $t->json('common_settings')->nullable();
+        });
         Schema::create('nfe_fiscal_rules', function ($t) {
             $t->id();
             $t->unsignedInteger('business_id')->index();
@@ -106,6 +111,7 @@ afterEach(function () {
     if (DB::connection()->getDriverName() === 'sqlite') {
         Schema::dropIfExists('nfe_fiscal_rules');
         Schema::dropIfExists('nfe_business_configs');
+        Schema::dropIfExists('business');
         Schema::dropIfExists('business_locations');
     } else {
         if (Schema::hasTable('nfe_fiscal_rules')) {

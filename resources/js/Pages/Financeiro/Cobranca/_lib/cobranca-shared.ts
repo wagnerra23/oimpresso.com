@@ -11,9 +11,15 @@ export type GatewayKey =
   | 'inter' | 'c6' | 'asaas' | 'bcb_pix' | 'pagarme'
   // Onda 4f.sicoob_api — US-FIN-044 (Wagner 2026-05-27, biz=4 ROTA LIVRE Lea)
   | 'sicoob_api'
+  // Cora Integração Direta (mTLS · boleto v2 com Pix) — [W] 2026-12-15
+  | 'cora'
+  // Sicredi API Cobrança (boleto híbrido, x-api-key + código de acesso) — [W] 2026-12-15
+  | 'sicredi_api'
   // CNAB drivers (Onda 4f.cnab — ADR 0170-bancos-nativos-top5-drivers-separados v3 Wagner 2026-05-26)
   | 'bradesco_cnab' | 'itau_cnab' | 'bb_cnab' | 'santander_cnab' | 'caixa_cnab'
-  | 'sicoob_cnab' | 'ailos_cnab' | 'sicredi_cnab' | 'cresol_cnab' | 'banrisul_cnab' | 'btg_cnab';
+  | 'sicoob_cnab' | 'ailos_cnab' | 'sicredi_cnab' | 'cresol_cnab' | 'banrisul_cnab' | 'btg_cnab'
+  // Inter por arquivo, para quem não tem a API liberada — [W] 2026-12-24
+  | 'inter_cnab';
 
 export interface Cobranca {
   id: number;
@@ -140,7 +146,7 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ambientes: ['sandbox', 'production'],
     cred: 'mTLS · client_id+secret · cert.crt + cert.key',
     pricing: {
-      boleto: '250 grátis/mês · depois R$ [redacted Tier 0]',
+      boleto: 'liquidação grátis e sem limite para PJ que adere ao termo de cobrança (desde mai/2026)',
       pix: 'grátis (chave) · QR dinâmico pode ter tarifa',
       settlement: 'D+0 (mesma data útil)',
     },
@@ -169,9 +175,9 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ambientes: ['sandbox', 'production'],
     cred: 'api_key + webhook_secret',
     pricing: {
-      boleto: 'R$ [redacted Tier 0] (3 meses) · depois R$ [redacted Tier 0]',
-      pix: '100 grátis/mês · depois R$ [redacted Tier 0] → R$ [redacted Tier 0]',
-      card: '1,99% + R$ [redacted Tier 0] (3 meses) · depois 2,99%',
+      boleto: 'R$ 0,79 por boleto pago (tabela de dez/2026; confira no painel Asaas)',
+      pix: 'R$ 0,79 por Pix recebido (tabela de dez/2026)',
+      card: '1,99% + R$ 0,49 nos 3 primeiros meses · depois 2,99% + R$ 0,49 à vista',
       settlement: 'PIX imediato · cartão D+30',
     },
     requirements: ['Cadastro online self-service (sem KYC enterprise)', 'Sem mensalidade · sem adesão'],
@@ -200,7 +206,7 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ambientes: ['sandbox', 'production'],
     cred: 'OAuth2 + mTLS (.pfx) · client_id+secret · convênio + carteira + modalidade',
     pricing: {
-      boleto: 'R$ [redacted Tier 0]–3,50 por boleto registrado (negociável com cooperativa)',
+      boleto: 'conforme a tarifa da cooperativa (tabelas PJ de 2026: R$ 4,00 a R$ 6,00 por boleto)',
       settlement: 'D+0 (mesma data útil)',
     },
     requirements: [
@@ -212,6 +218,42 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     recommendedFor: 'PJ cooperativada Sicoob · webhook real-time pra reconciliação',
     credentialSource: { url: 'https://developers.sicoob.com.br', label: 'Sicoob Developer Portal → Cobrança Bancária v3' },
   },
+  cora: {
+    key: 'cora', nome: 'Cora', sigla: 'CO',
+    dot: 'bg-pink-600', bg: 'bg-pink-50', fg: 'text-pink-700', border: 'border-pink-200',
+    tipos: ['boleto'],
+    ambientes: ['sandbox', 'production'],
+    cred: 'Integração Direta · client_id + certificado e chave (mTLS) · sem client secret',
+    pricing: {
+      boleto: 'conforme o plano da conta Cora',
+    },
+    requirements: [
+      'Conta PJ Cora',
+      'Integração Direta criada no app Cora (Integrações via APIs)',
+      'Certificado e chave gerados pela Cora — um par para stage e outro para produção',
+      'Boleto mínimo de 5 reais · Pix no boleto exige chave Pix cadastrada na Cora',
+    ],
+    recommendedFor: 'Conta PJ Cora · boleto com Pix e aviso de pagamento',
+    credentialSource: { url: 'https://developers.cora.com.br/docs/instrucoes-iniciais', label: 'Cora → Integrações via APIs → Integração Direta' },
+  },
+  sicredi_api: {
+    key: 'sicredi_api', nome: 'Sicredi API', sigla: 'SI',
+    dot: 'bg-lime-700', bg: 'bg-lime-50', fg: 'text-lime-800', border: 'border-lime-300',
+    tipos: ['boleto'],
+    ambientes: ['sandbox', 'production'],
+    cred: 'API Cobrança · x-api-key + código de acesso + cooperativa/posto/beneficiário · sem certificado',
+    pricing: {
+      boleto: 'conforme a tarifa da cooperativa',
+    },
+    requirements: [
+      'Conta PJ em cooperativa Sicredi com cobrança liberada',
+      'Access token (x-api-key) do Portal do Desenvolvedor Sicredi',
+      'Código de acesso gerado no Internet Banking (Cobrança → Código de Acesso)',
+      'Aviso de pagamento (webhook) só em produção',
+    ],
+    recommendedFor: 'PJ associada Sicredi · boleto híbrido com Pix e aviso de liquidação',
+    credentialSource: { url: 'https://developer.sicredi.com.br', label: 'Portal do Desenvolvedor Sicredi → API Cobrança' },
+  },
   pagarme: {
     key: 'pagarme', nome: 'Pagar.me', sigla: 'PG',
     dot: 'bg-rose-500', bg: 'bg-rose-50', fg: 'text-rose-700', border: 'border-rose-200',
@@ -219,9 +261,7 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ambientes: ['sandbox', 'production'],
     cred: 'secret_key + webhook_secret · HMAC SHA256 (X-Hub-Signature-256)',
     pricing: {
-      boleto: 'R$ [redacted Tier 0] por boleto pago',
-      pix: '1,19% por transação',
-      card: '4,39% à vista · até 25,29% parcelado 12×',
+      boleto: 'taxas sob proposta comercial da Pagar.me',
       settlement: 'PIX imediato · cartão D+30',
     },
     requirements: ['KYC PJ Stone (1-3d homologação)', 'sk_test_* sandbox após approval', 'Webhook dashboard separado'],
@@ -233,6 +273,20 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
   // ADR 0170-bancos-nativos-top5-drivers-separados (v3 Wagner 2026-05-26 · 11 bancos)
   // Cliente emite dia 1 sem esperar homologação Open API (14-45d). Coexistem com REST.
 
+  inter_cnab: {
+    key: 'inter_cnab', nome: 'Inter por arquivo', sigla: 'IA',
+    dot: 'bg-orange-500', bg: 'bg-orange-50', fg: 'text-orange-700', border: 'border-orange-200',
+    tipos: ['boleto'],
+    ambientes: ['production'],
+    cred: 'número da conta + dígito + nome e CNPJ da empresa · CNAB 400, carteira 112',
+    pricing: {
+      settlement: 'aparece quando você envia o arquivo de retorno',
+    },
+    requirements: ['Conta PJ no Inter', 'Não precisa de API nem de pedido ao banco', 'Você envia um arquivo e baixa outro no Internet Banking', 'Sem Pix no boleto'],
+    recommendedFor: 'PJ Inter sem a API liberada',
+    credentialSource: { url: 'https://inter.co/empresas', label: 'Inter Empresas › Conta Digital › Emissão via CNAB' },
+  },
+
   bradesco_cnab: {
     key: 'bradesco_cnab', nome: 'Bradesco', sigla: 'BR',
     dot: 'bg-red-600', bg: 'bg-red-50', fg: 'text-red-700', border: 'border-red-200',
@@ -240,7 +294,7 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ambientes: ['production'],
     cred: 'agência + conta + carteira (02/04/09/21/26) + cedente CNPJ · CNAB 240',
     pricing: {
-      boleto: 'Tarifa boleto Bradesco (R$ [redacted Tier 0]-3,50/boleto típico PJ)',
+      boleto: 'até R$ 7,16 por título registrado (teto declarado ao Banco Central em dez/2026; o valor contratado costuma ser menor)',
       settlement: 'D+1 após pagamento',
     },
     requirements: ['Conta PJ Bradesco ativa', 'Convênio cobrança liberado pelo gerente PJ', 'Carteira definida (recomendado 09)', 'Sem PIX/cartão (só boleto)'],
@@ -255,7 +309,7 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ambientes: ['production'],
     cred: 'agência + conta + DV + carteira (109/110/112/115/188) + cedente CNPJ · CNAB 240',
     pricing: {
-      boleto: 'Tarifa boleto Itaú (R$ [redacted Tier 0]-3,80/boleto típico PJ)',
+      boleto: 'até R$ 7,72 por título registrado (teto declarado ao Banco Central em dez/2026; o valor contratado costuma ser menor)',
       settlement: 'D+1 após pagamento',
     },
     requirements: ['Conta PJ Itaú Empresas ativa', 'Convênio cobrança liberado pelo gerente PJ', 'Carteira 109 (cobrança simples com registro) padrão', 'CNAB 240 (Manual Itaú v10.2 descontinuou 400)'],
@@ -270,7 +324,7 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ambientes: ['production'],
     cred: 'agência + conta + convênio CIP + carteira (17 padrão) + cedente CNPJ · CNAB 240',
     pricing: {
-      boleto: 'Tarifa BB cobrança (R$ [redacted Tier 0]-3,50/boleto típico PJ)',
+      boleto: 'até R$ 9,00 por título registrado (teto declarado ao Banco Central em dez/2026; o valor contratado costuma ser menor)',
       settlement: 'D+1 após pagamento',
     },
     requirements: ['Conta PJ BB ativa', 'Convênio CIP off-API liberado presencialmente pelo gerente PJ', 'numeroConvenio obrigatório (sem ele boleto não registra)', 'Carteira 17 (Cobrança Simples Eletrônica) padrão PJ'],
@@ -285,11 +339,11 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ambientes: ['production'],
     cred: 'agência + conta + código_cliente + carteira (101 padrão) + cedente CNPJ · CNAB 240',
     pricing: {
-      boleto: 'Tarifa Santander cobrança (R$ [redacted Tier 0]-4,00/boleto típico PJ)',
+      boleto: 'até R$ 10,00 por título registrado (teto declarado ao Banco Central em dez/2026; o valor contratado costuma ser menor)',
       settlement: 'D+1 após pagamento',
     },
     requirements: ['Conta PJ Santander Empresas ativa', 'Código cliente SIGCB obtido com gerente PJ', 'Homologação 3-5 semanas (mais burocrático que outros)', 'Carteira 101 (Cobrança Simples com Registro) padrão'],
-    recommendedFor: 'PJ Santander · alternativa CNAB enquanto cliente não compra cert A1 ICP-Brasil pra API REST (R$ [redacted Tier 0]-400/ano)',
+    recommendedFor: 'PJ Santander · alternativa CNAB enquanto a empresa não tem certificado A1 ICP-Brasil para a API (valor conforme a certificadora)',
     credentialSource: { url: 'https://www.santander.com.br/pj', label: 'Santander Empresas → Cobrança → Código Cliente SIGCB' },
   },
 
@@ -300,7 +354,7 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ambientes: ['production'],
     cred: 'agência + código_cliente SIGCB + carteira (RG) + cedente CNPJ · CNAB 240',
     pricing: {
-      boleto: 'Tarifa Caixa SIGCB (R$ [redacted Tier 0]-3,50/boleto típico PJ)',
+      boleto: 'até R$ 9,00 por título registrado (teto declarado ao Banco Central em dez/2026; o valor contratado costuma ser menor)',
       settlement: 'D+1 após pagamento',
     },
     requirements: ['Conta PJ Caixa ativa', 'Convênio SIGCB presencial via gerente PJ (30-90 dias)', 'Sem opção API REST viável em 2026 (portal devs.caixa.gov.br fora)', 'Carteira RG (Cobrança Registrada) única ativa'],
@@ -315,7 +369,7 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ambientes: ['production'],
     cred: 'agência + conta + convênio + carteira (1/3) + modalidade + cedente CNPJ · CNAB 240',
     pricing: {
-      boleto: 'Tarifa cooperativa Sicoob (R$ [redacted Tier 0]-3,00/boleto · varia por singular)',
+      boleto: 'conforme a tarifa da cooperativa (teto do Banco Sicoob no Banco Central: R$ 4,50 por título, dez/2026)',
       settlement: 'D+1 após pagamento',
     },
     requirements: ['Conta PJ cooperativa Sicoob (singular)', 'Convênio cobrança liberado pela cooperativa', 'Carteira 1 (cobrança simples) padrão', 'Modalidade definida (auto-explicativa singular)'],
@@ -330,7 +384,7 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ambientes: ['production'],
     cred: 'agência+DV + conta+DV + carteira (1) + convênio + cedente CNPJ · CNAB 240',
     pricing: {
-      boleto: 'Tarifa cooperativa Ailos (R$ [redacted Tier 0]-2,50/boleto típico)',
+      boleto: 'conforme a tarifa da cooperativa (a Ailos não publica valor por boleto)',
       settlement: 'D+1 após pagamento',
     },
     requirements: ['Conta PJ cooperativa Ailos (centrais SC/PR/RS)', 'Convênio liberado pela cooperativa', 'Cecred rebatizado Ailos em 2018'],
@@ -345,7 +399,7 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ambientes: ['production'],
     cred: 'cooperativa + posto + conta + carteira (A) + byte_id_arquivo + cedente CNPJ · CNAB 240',
     pricing: {
-      boleto: 'Tarifa cooperativa Sicredi (R$ [redacted Tier 0]-3,00/boleto · varia por singular)',
+      boleto: 'conforme a tarifa da cooperativa (teto do Banco Sicredi no Banco Central: R$ 9,00 por título, dez/2026)',
       settlement: 'D+1 após pagamento',
     },
     requirements: ['Conta PJ cooperativa Sicredi (2º maior sistema cooperativista BR)', 'Convênio cobrança liberado pela cooperativa', 'Carteira A (cobrança simples) padrão', 'byte_id_arquivo controlado por singular'],
@@ -360,7 +414,7 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ambientes: ['production'],
     cred: 'cooperativa + posto + conta + carteira + cedente CNPJ · CNAB 240',
     pricing: {
-      boleto: 'Tarifa cooperativa Cresol (R$ [redacted Tier 0]-2,50/boleto típico)',
+      boleto: 'conforme a tarifa da cooperativa (a Cresol não publica valor por boleto)',
       settlement: 'D+1 após pagamento',
     },
     requirements: ['Conta PJ cooperativa Cresol (Centro-Sul rural)', 'Convênio liberado pela cooperativa', 'Estrutura similar Sicredi (cooperativa+posto)'],
@@ -375,7 +429,7 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ambientes: ['production'],
     cred: 'agência + conta + carteira (1) + código_cliente + cedente CNPJ · CNAB 240',
     pricing: {
-      boleto: 'Tarifa Banrisul cobrança (R$ [redacted Tier 0]-3,50/boleto típico PJ)',
+      boleto: 'até R$ 10,00 por título registrado (teto declarado ao Banco Central em dez/2026; o valor contratado costuma ser menor)',
       settlement: 'D+1 após pagamento',
     },
     requirements: ['Conta PJ Banrisul (RS/SC)', 'Código cliente 7+2DV obtido com gerente PJ via carta-circular', 'Carteira 1 (cobrança simples) padrão pra gráficas/confecções', 'Layout 240 (Banrisul descontinuou 400 em 12/2020)'],
@@ -400,27 +454,27 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
 };
 
 export const TIPOS: Record<CobrancaTipo, { label: string; bg: string; fg: string; short: string }> = {
-  boleto:   { label: 'Boleto',         bg: 'bg-stone-100',  fg: 'text-stone-700',   short: 'boleto' },
-  pix_cob:  { label: 'PIX cob',        bg: 'bg-emerald-50', fg: 'text-emerald-700', short: 'pix' },
-  pix_cobv: { label: 'PIX cobv',       bg: 'bg-emerald-50', fg: 'text-emerald-700', short: 'pix v' },
-  pix_recv: { label: 'PIX Automático', bg: 'bg-violet-50',  fg: 'text-violet-700',  short: 'pix aut.' },
-  card:     { label: 'Cartão',         bg: 'bg-sky-50',     fg: 'text-sky-700',     short: 'cartão' },
+  boleto:   { label: 'Boleto',         bg: 'bg-muted',  fg: 'text-foreground',   short: 'boleto' },
+  pix_cob:  { label: 'PIX cob',        bg: 'bg-success-soft', fg: 'text-success-fg', short: 'pix' },
+  pix_cobv: { label: 'PIX cobv',       bg: 'bg-success-soft', fg: 'text-success-fg', short: 'pix v' },
+  pix_recv: { label: 'PIX Automático', bg: 'bg-primary/10',  fg: 'text-primary',  short: 'pix aut.' },
+  card:     { label: 'Cartão',         bg: 'bg-info-soft',     fg: 'text-info-fg',     short: 'cartão' },
 };
 
 export const STATUS: Record<CobrancaStatus, { label: string; bg: string; fg: string; dot: string }> = {
-  emitida:   { label: 'Emitida',   bg: 'bg-blue-50',    fg: 'text-blue-700',    dot: 'bg-blue-500' },
+  emitida:   { label: 'Emitida',   bg: 'bg-info-soft',    fg: 'text-info-fg',    dot: 'bg-info' },
   paga:      { label: 'Paga',      bg: 'bg-success-soft', fg: 'text-success-fg', dot: 'bg-success' },
   vencida:   { label: 'Vencida',   bg: 'bg-destructive-soft', fg: 'text-destructive-fg', dot: 'bg-destructive' },
-  cancelada: { label: 'Cancelada', bg: 'bg-stone-100',  fg: 'text-stone-500',   dot: 'bg-stone-400' },
+  cancelada: { label: 'Cancelada', bg: 'bg-muted',  fg: 'text-muted-foreground',   dot: 'bg-muted-foreground' },
   erro:      { label: 'Erro',      bg: 'bg-destructive-soft', fg: 'text-destructive-fg', dot: 'bg-destructive' },
-  pending:   { label: 'Pendente',  bg: 'bg-stone-100',  fg: 'text-stone-600',   dot: 'bg-stone-400' },
+  pending:   { label: 'Pendente',  bg: 'bg-muted',  fg: 'text-muted-foreground',   dot: 'bg-muted-foreground' },
 };
 
 export const ORIGENS: Record<OrigemType, { label: string; bg: string; fg: string }> = {
-  sale:                 { label: 'Venda',          bg: 'bg-amber-50',   fg: 'text-amber-700' },
-  invoice:              { label: 'Recorrente',     bg: 'bg-violet-50',  fg: 'text-violet-700' },
-  subscription_license: { label: 'SaaS Oimpresso', bg: 'bg-fuchsia-50', fg: 'text-fuchsia-700' },
-  fin_titulo:           { label: 'Título',         bg: 'bg-stone-100',  fg: 'text-stone-700' }, // boleto gerado a partir de um título do Financeiro (US-FIN-081/088)
+  sale:                 { label: 'Venda',          bg: 'bg-warning-soft',   fg: 'text-warning-fg' },
+  invoice:              { label: 'Recorrente',     bg: 'bg-primary/10',  fg: 'text-primary' },
+  subscription_license: { label: 'SaaS Oimpresso', bg: 'bg-info-soft', fg: 'text-info-fg' },
+  fin_titulo:           { label: 'Título',         bg: 'bg-muted',  fg: 'text-foreground' }, // boleto gerado a partir de um título do Financeiro (US-FIN-081/088)
 };
 
 // ───────────────── helpers ─────────────────

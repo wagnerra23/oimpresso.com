@@ -40,8 +40,12 @@ final class AdrReviewBriefLineService
 {
     use RodaSondaNode;
 
-    /** Teto de tempo do shell-out Node (s) — sentinela é local, sem rede; a varredura de memory/ é maior que a dos irmãos. */
-    private const TIMEOUT_SECONDS = 30;
+    /**
+     * Teto de tempo do shell-out Node (s) — sentinela é local, sem rede; a varredura de memory/ é maior que a dos irmãos.
+     * Era 30 s: no Hostinger, onde o cron do brief:generate roda, a sonda levou 94 s (medido 2026-12-18 com `env -i`),
+     * e a linha saía "não medido" toda vez. O brief roda em cron, em segundo plano, então 120 s não pesa.
+     */
+    private const TIMEOUT_SECONDS = 120;
 
     /** Teto de vazão (ADR 0317 §3): no máximo N slugs na linha; o resto fica pro flush trimestral. */
     private const TOP_N = 3;

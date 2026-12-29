@@ -319,7 +319,9 @@ class LeadController extends Controller
     public function create()
     {
         $business_id = request()->session()->get('user.business_id');
-        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'crm_module'))) {
+        if (app(\Modules\Crm\Services\Vendas\RecursosDeVendas::class)->ligado((int) $business_id, 'permissao_de_vendas')) {
+            $this->autorizarLeads($business_id);
+        } elseif (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'crm_module'))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -360,6 +362,9 @@ class LeadController extends Controller
     {
         // Wave 15 D8 Security — authorize() + validate() centralizados em StoreLeadRequest.
         $business_id = request()->session()->get('user.business_id');
+
+        // Quem ligou "Não repetir contato" nem chega aqui: o pedido recusa. Os outros criam e leem o aviso.
+        $repetido = \Modules\Crm\Rules\ContatoNaoRepetido::aviso($request);
 
         try {
             $input = $request->only(['type', 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'mobile', 'landline', 'alternate_number', 'city', 'state', 'country', 'landmark', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'custom_field5', 'custom_field6', 'custom_field7', 'custom_field8', 'custom_field9', 'custom_field10', 'email', 'crm_source', 'crm_life_stage', 'dob', 'address_line_1', 'address_line_2', 'zip_code', 'supplier_business_name', 'shipping_custom_field_details']);
@@ -408,7 +413,7 @@ class LeadController extends Controller
             }
 
             $output = ['success' => true,
-                'msg' => __('contact.added_success'),
+                'msg' => trim(__('contact.added_success').' '.($repetido !== null ? 'Atenção: '.$repetido : '')),
             ];
         } catch (\Exception $e) {
             // D7 LGPD: redaciona PII em mensagens de erro antes de logar (CPF/email/telefone em queries).
@@ -423,9 +428,11 @@ class LeadController extends Controller
         // ContactController@store. O modal Blade (ajax sem X-Inertia) segue recebendo o JSON.
         if ($request->header('X-Inertia')) {
             if (! empty($output['success'])) {
+                // `status` vai como [success, msg]: só o texto não chega ao `flash`. Com contato
+                // repetido, `aviso` tira a mensagem do verde e a mostra como atenção.
                 return redirect()
                     ->action([\Modules\Crm\Http\Controllers\LeadController::class, 'index'])
-                    ->with('status', $output['msg']);
+                    ->with('status', $output + ['aviso' => $repetido !== null]);
             }
 
             return back()->withInput()->withErrors(['msg' => $output['msg']]);
@@ -542,7 +549,7 @@ class LeadController extends Controller
      *
      * @param  Request  $request
      * @param  int  $id
-     * @return array<string, mixed>|\Illuminate\Http\RedirectResponse
+     * @return array<string, mixed>|\Symfony\Component\HttpFoundation\Response
      */
     public function update(UpdateLeadRequest $request, $id)
     {
@@ -567,6 +574,11 @@ class LeadController extends Controller
 
             if (! $input['is_export']) {
                 unset($input['export_custom_field_1'], $input['export_custom_field_2'], $input['export_custom_field_3'], $input['export_custom_field_4'], $input['export_custom_field_5'], $input['export_custom_field_6']);
+            }
+
+            // UC-CEDI-06: a tela não mostra "exportação"; sem a chave, fica como está.
+            if ($request->header('X-Inertia') && ! $request->has('is_export')) {
+                unset($input['is_export']);
             }
 
             if (! empty($input['dob'])) {
@@ -602,9 +614,11 @@ class LeadController extends Controller
         // O formulário Inertia (thread Crm/09) espera redirect, não JSON — o mesmo desvio do store.
         if ($request->header('X-Inertia')) {
             if (! empty($output['success'])) {
-                return redirect()
-                    ->action([\Modules\Crm\Http\Controllers\LeadController::class, 'show'], ['lead' => $id])
-                    ->with('status', $output['msg']);
+                // A ficha ainda é Blade: um redirect faria o Inertia abri-la dentro de uma janela.
+                // `Inertia::location` manda o navegador abrir a página inteira.
+                $request->session()->flash('status', $output);
+
+                return Inertia::location(action([\Modules\Crm\Http\Controllers\LeadController::class, 'show'], ['lead' => $id]));
             }
 
             return back()->withInput()->withErrors(['msg' => $output['msg']]);
@@ -616,8 +630,11 @@ class LeadController extends Controller
     /**
      * Remove the specified resource from storage.
      *
+     * A lista nova (Inertia) recebe redirect; o modal da tela clássica (ajax), o JSON; fora
+     * de ajax/Inertia, null (como antes).
+     *
      * @param  int  $id
-     * @return Response
+     * @return \Illuminate\Http\RedirectResponse|array<string, mixed>|null
      */
     public function destroy($id)
     {
@@ -627,6 +644,35 @@ class LeadController extends Controller
 
         if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'crm_module')) || ! ($can_access_all_leads || $can_access_own_leads)) {
             abort(403, 'Unauthorized action.');
+        }
+
+        // A lista nova (Inertia) e o modal da tela clássica (ajax sem X-Inertia) batem nesta mesma
+        // rota: a nova espera um redirect, a clássica o JSON. Fora de ajax/Inertia segue sem corpo,
+        // como antes (só respondia a request()->ajax()). Mesmo desvio do @store (thread Crm/06).
+        if (request()->header('X-Inertia')) {
+            try {
+                // leadQuery escopa por business_id e, para quem só vê os próprios, por dono: lead de
+                // outro negócio ou que não vejo não é alcançado (findOrFail). Contact usa SoftDeletes
+                // → vai para a lixeira; os follow-ups e as propostas ligados NÃO caem junto.
+                $contact = $this->leadQuery($business_id)->findOrFail($id);
+
+                $contact->delete();
+
+                // Volta para a lista (no navegador o Referer preserva os filtros); o toast de
+                // sucesso é disparado no cliente pelo router.delete, não pelo flash.
+                return back()->with('status', ['success' => 1, 'msg' => __('lang_v1.success')]);
+            } catch (\Exception $e) {
+                // Inclui o lead que um colega já excluiu (ModelNotFoundException) e qualquer falha:
+                // volta com erro de validação, que é o que o `onError` do Inertia escuta — o cliente
+                // mostra o toast e a lista recarrega (o lead some). Um `abort(404)` abriria a tela
+                // de erro do Inertia no lugar do toast. Caso real: duas pessoas excluindo o mesmo lead.
+                if (! $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
+                    // D7 LGPD: redaciona PII em mensagens de erro antes de logar (CPF/email/telefone em queries).
+                    \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));
+                }
+
+                return back()->withErrors(['msg' => __('messages.something_went_wrong')]);
+            }
         }
 
         if (request()->ajax()) {
@@ -651,6 +697,9 @@ class LeadController extends Controller
 
             return $output;
         }
+
+        // Nem Inertia nem ajax (ex.: acesso direto): sem corpo, como a rota sempre respondeu.
+        return null;
     }
 
     public function convertToCustomer($id)
@@ -805,7 +854,14 @@ class LeadController extends Controller
         $leadId = (int) request()->input('lead');
         $rotulosDoNegocio = (array) (json_decode((string) session('business.custom_labels'), true)['contact'] ?? []);
 
+        // Mesmo gate do @destroy: quem chega aqui já passou (o @index exige o módulo + ver leads),
+        // então na prática é sempre true — mas a prop é a fonte única de "a tela mostra Excluir?"
+        // e o botão não aparece nem é oferecido sem ela. A recusa de verdade é na rota (@destroy).
+        $podeExcluir = (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'crm_module'))
+            && (auth()->user()->can('crm.access_all_leads') || auth()->user()->can('crm.access_own_leads'));
+
         return Inertia::render('Crm/Leads/Index', [
+            'podeExcluir' => $podeExcluir,
             'filtros' => request()->only(['source', 'life_stage', 'user_id', 'q', 'vista']),
             'rotulos' => [
                 'campo1' => $rotulosDoNegocio['custom_field_1'] ?? __('lang_v1.contact_custom_field1'),

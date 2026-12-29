@@ -6,7 +6,9 @@ namespace Modules\Whatsapp\Services\Contacts;
 
 use App\Contact;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use App\Scopes\ScopeByBusiness;
 use Modules\Whatsapp\Entities\Conversation;
 
@@ -276,6 +278,135 @@ class ConversationContactLinker
             $conversation,
             $this->findMatchesForPhone((int) $conversation->business_id, $this->normalizePhone($phone)),
         );
+    }
+
+    /**
+     * Vincula pelo e-mail igual ao do cadastro. Com dois cadastros no mesmo endereço, quem decide é a pessoa.
+     * Filtra pelo business da própria conversa (Tier 0, ADR 0093).
+     */
+    public function tryLinkByEmail(Conversation $conversation): ?Contact
+    {
+        // SUPERADMIN: chega por webhook, sem sessão; empresa explícita.
+        $achados = Contact::query()->withoutGlobalScope(ScopeByBusiness::class)->where('business_id', (int) $conversation->business_id)
+            ->where('email', (string) $conversation->customer_external_id)->whereNull('deleted_at')->limit(2)->get(['id', 'name', 'business_id']);
+
+        return $achados->count() === 1 ? $this->linkFirstMatch($conversation, $achados) : null;
+    }
+
+    /**
+     * Chave de telefone BR: DDD + 8 últimos dígitos. Tira o DDI 55, o zero de operadora e
+     * ignora o nono dígito (o celular cadastrado sem ele casa com o que chega com ele).
+     * Devolve null quando o número não tem DDD (menos de 10 dígitos) — sem DDD não casa.
+     */
+    public static function chaveDdd8(string $bruto): ?string
+    {
+        $digitos = (string) preg_replace('/\D+/', '', $bruto);
+        if (str_starts_with($digitos, '55') && mb_strlen($digitos) >= 12) {
+            $digitos = mb_substr($digitos, 2);
+        }
+        $digitos = ltrim($digitos, '0');
+        if (mb_strlen($digitos) < 10 || mb_strlen($digitos) > 11) {
+            return null;
+        }
+
+        return mb_substr($digitos, 0, 2).mb_substr($digitos, -8);
+    }
+
+    /**
+     * Contatos do business cujo telefone (celular, fixo ou alternativo; um campo pode ter
+     * vários números separados por / , ;) tem a mesma chave DDD + 8 últimos dígitos.
+     * Ambíguo segue a regra de [W] do attemptLink: o cadastro mais recente vem primeiro.
+     *
+     * @return \Illuminate\Support\Collection<int, Contact>
+     */
+    public function findMatchesPorDdd8(int $businessId, string $telefone): \Illuminate\Support\Collection
+    {
+        $chave = self::chaveDdd8($telefone);
+        if ($chave === null) {
+            return collect();
+        }
+
+        // Pré-filtro pelos 4 últimos dígitos: eles ficam juntos mesmo no formato "9999-8888".
+        $final4 = mb_substr($chave, -4);
+
+        $candidatos = Contact::query()
+            ->withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)
+            ->where(function ($q) use ($final4) {
+                $q->where('mobile', 'LIKE', '%'.$final4.'%')
+                  ->orWhere('landline', 'LIKE', '%'.$final4.'%')
+                  ->orWhere('alternate_number', 'LIKE', '%'.$final4.'%');
+            })
+            ->whereNull('deleted_at')
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->limit(500)
+            ->get(['id', 'name', 'business_id', 'mobile', 'landline', 'alternate_number', 'created_at']);
+
+        $achados = $candidatos->filter(function (Contact $c) use ($chave) {
+            foreach (['mobile', 'landline', 'alternate_number'] as $campo) {
+                foreach (preg_split('/[\/,;]|\se\s/u', (string) ($c->{$campo} ?? '')) ?: [] as $numero) {
+                    if (self::chaveDdd8((string) $numero) === $chave) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        })->values();
+        if ($achados->isNotEmpty() || ! Schema::hasTable('whatsapp_dados_do_cliente')) {
+            return $achados;
+        }
+
+        // Segundo telefone que a equipe guardou ao lado da conversa (UC-CXU-85).
+        $extras = DB::table('whatsapp_dados_do_cliente')->where('business_id', $businessId)->where('tipo', 'telefone')->where('valor', 'LIKE', '%'.$final4)->get(['contact_id', 'valor'])
+            ->filter(fn (object $d) => self::chaveDdd8((string) $d->valor) === $chave)->pluck('contact_id')->unique();
+
+        return $extras->isEmpty() ? $achados : Contact::query()->withoutGlobalScope(ScopeByBusiness::class) // SUPERADMIN: webhook sem sessão
+            ->where('business_id', $businessId)->whereIn('id', $extras)->whereNull('deleted_at')->orderByDesc('id')->get(['id', 'name', 'business_id', 'mobile', 'landline', 'alternate_number', 'created_at']);
+    }
+
+    /**
+     * Telefone da conversa: `phone_e164` quando gravado; senão o `customer_external_id`, desde
+     * que ele não seja um LID (o LID não é telefone e casaria com qualquer número por acaso).
+     */
+    public function telefoneDaConversa(Conversation $conversation): string
+    {
+        $telefone = (string) ($conversation->phone_e164 ?? '');
+        $externo = (string) $conversation->customer_external_id;
+        if ($telefone === '' && $conversation->lid === null && ! str_contains($externo, '@lid')) {
+            $telefone = $externo;
+        }
+
+        return $telefone;
+    }
+
+    /**
+     * Liga a conversa ao contato pelo TELEFONE da conversa (`phone_e164`), com a chave
+     * DDD + 8 últimos dígitos. É o caminho do WhatsMeow, em que a conversa é identificada
+     * pelo LID e o telefone fica em `phone_e164` — o tryLink() procura pelo LID e não casa.
+     * Só age em conversa sem contato; nunca troca um vínculo existente.
+     */
+    public function vincularPeloTelefone(Conversation $conversation): ?Contact
+    {
+        if ($conversation->contact_id !== null) {
+            return null;
+        }
+
+        $telefone = $this->telefoneDaConversa($conversation);
+        if ($telefone === '') {
+            return null;
+        }
+
+        $contato = $this->linkFirstMatch(
+            $conversation,
+            $this->findMatchesPorDdd8((int) $conversation->business_id, $telefone),
+        );
+        if ($contato !== null) {
+            app(VinculoClienteDaConversa::class)->registrar($conversation, VinculoClienteDaConversa::METODO_TELEFONE);
+        }
+
+        return $contato;
     }
 
     /**

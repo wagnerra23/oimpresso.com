@@ -196,8 +196,9 @@ it('§7 risco 2 · index NÃO filtra inativas — meta desativada continua lista
     // mediria o layout, não o contrato — não há no repo um só teste que renderize Blade
     // deste módulo com sucesso (os GETs de `/ia` que passam são todos Inertia). O que o
     // contrato promete é o DADO que o controller entrega; `getData()` o lê sem render.
+    // `?classico=1`: sem ele a lista leva às Metas da tela única (etapa 8, UC-JUNICA-70).
     $metas = app(\Modules\Jana\Http\Controllers\MetasController::class)
-        ->index(request())
+        ->index(\Illuminate\Http\Request::create('/ia/metas', 'GET', ['classico' => 1]))
         ->getData()['metas'];
 
     expect($metas->pluck('id')->all())->toContain($this->metaPropria->id);
@@ -261,14 +262,24 @@ it('UC-JPAIN-37 · US-COPI-011 · o drawer recebe as 12 apurações MAIS RECENTE
 it('UC-JPAIN-36 · cutover: ver, editar, criar e fonte da meta voltam pro Painel, sem Blade', function () {
     $id = $this->metaPropria->id;
 
-    $this->get("/ia/metas/{$id}")->assertRedirect('/ia');
-    $this->get("/ia/metas/{$id}/edit")->assertRedirect('/ia');
-    $this->get('/ia/metas/create')->assertRedirect('/ia');
+    // Etapa 8 da tela única: o link antigo abre as Metas ao lado da conversa.
+    $this->get("/ia/metas/{$id}")->assertRedirect('/ia/unica?lado=metas');
+    $this->get("/ia/metas/{$id}/edit")->assertRedirect('/ia/unica?lado=metas');
+    $this->get('/ia/metas/create')->assertRedirect('/ia/unica?lado=metas');
     $this->get("/ia/metas/{$id}/fonte")->assertRedirect('/ia');
 
     foreach (['metas/create', 'metas/show', 'metas/edit', 'fontes/show'] as $view) {
         expect(file_exists(base_path("Modules/Jana/Resources/views/{$view}.blade.php")))->toBeFalse();
     }
+});
+
+it('UC-JUNICA-70 · a lista antiga de metas leva às Metas ao lado da tela única; ?classico=1 segue na lista', function () {
+    $this->get('/ia/metas')->assertRedirect('/ia/unica?lado=metas');
+
+    $lista = app(\Modules\Jana\Http\Controllers\MetasController::class)
+        ->index(\Illuminate\Http\Request::create('/ia/metas', 'GET', ['classico' => 1]));
+    expect($lista)->toBeInstanceOf(\Illuminate\Contracts\View\View::class)
+        ->and($lista->getData()['metas']->pluck('id')->all())->toContain($this->metaPropria->id);
 });
 
 it('UC-JPAIN-36 · Tier 0: fonte de meta de OUTRO tenant → 404, e não redirect', function () {

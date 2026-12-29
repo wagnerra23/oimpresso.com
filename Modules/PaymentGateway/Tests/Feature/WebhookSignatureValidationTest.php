@@ -1,4 +1,5 @@
 <?php
+// @covers-us US-PG-003
 
 declare(strict_types=1);
 
@@ -21,7 +22,7 @@ uses(Tests\TestCase::class, Illuminate\Foundation\Testing\DatabaseTransactions::
  * Strategy pattern por gateway_key em WebhookProcessor::validateSignature():
  *   - asaas:   header `asaas-access-token` ≡ config.webhook_token (hash_equals)
  *   - inter:   HMAC-SHA256 raw body via header `x-inter-signature`
- *   - c6:      HMAC-SHA256 GitHub-style `X-Hub-Signature-256: sha256=<hex>`
+ *   - c6:      aviso sem assinatura (doc oficial C6): client_id do aviso + `?token=` da URL
  *   - bcb_pix: mTLS cert fingerprint (SHA-256) via `SSL_CLIENT_CERT` server var
  *
  * Fail-secure: sem secret/token/fingerprint em config_json → 401.
@@ -228,7 +229,7 @@ beforeEach(function () {
         ],
     ]);
 
-    // C6: HMAC-SHA256 GitHub-style
+    // C6: aviso sem assinatura — client_id do aviso + token da URL cadastrada
     $this->credC6 = PaymentGatewayCredential::query()->create([
         'business_id'  => 1,
         'gateway_key'  => 'c6',
@@ -236,7 +237,8 @@ beforeEach(function () {
         'ativo'        => true,
         'nome_display' => 'C6 SEC test',
         'config_json'  => [
-            'webhook_secret' => 'c6-hmac-secret-qwe',
+            'client_id'     => 'c6-client-qwe',
+            'webhook_token' => 'c6-token-qwe',
         ],
     ]);
 
@@ -319,20 +321,18 @@ it('inter legacy: signature válida (HMAC-SHA256 x-inter-signature) → 200 + si
     expect($event->signature_valid)->toBeTrue();
 });
 
-it('c6: signature válida (HMAC GitHub-style sha256=<hex>) → 200 + signature_valid=true', function () {
-    $payload = ['eventType' => 'PAYMENT_OK', 'transactionId' => 'c6-tx-good'];
+it('c6: client_id e token da URL conferem → 200 + signature_valid=true', function () {
+    $payload = ['external_id' => 'c6-tx-good', 'status' => 'PAID', 'client_id' => 'c6-client-qwe', 'service' => 'BANK_SLIP_PIX'];
     $raw = json_encode($payload);
-    $sig = 'sha256=' . hash_hmac('sha256', $raw, 'c6-hmac-secret-qwe');
 
     $response = $this->call(
         method: 'POST',
-        uri: '/paymentgateway/webhooks/c6/1',
+        uri: '/paymentgateway/webhooks/c6/1?token=c6-token-qwe',
         parameters: [],
         cookies: [],
         files: [],
         server: [
-            'CONTENT_TYPE'             => 'application/json',
-            'HTTP_X_HUB_SIGNATURE_256' => $sig,
+            'CONTENT_TYPE' => 'application/json',
         ],
         content: $raw,
     );
@@ -389,7 +389,7 @@ it('asaas: token errado → 401 + NÃO grava evento', function () {
     );
 
     $response->assertStatus(401);
-    $response->assertJson(['ok' => false, 'error' => 'signature_invalid']);
+    $response->assertJson(['ok' => false, 'error' => 'unauthorized']);
     expect(GatewayWebhookEvent::withoutGlobalScopes()->count())->toBe(0);
 });
 
@@ -410,12 +410,12 @@ it('inter legacy: HMAC inválido → 401 + NÃO grava evento (anti-spoofing)', f
     );
 
     $response->assertStatus(401);
-    $response->assertJson(['ok' => false, 'error' => 'signature_invalid']);
+    $response->assertJson(['ok' => false, 'error' => 'unauthorized']);
     expect(GatewayWebhookEvent::withoutGlobalScopes()->count())->toBe(0);
 });
 
-it('c6: header X-Hub-Signature-256 ausente → 401 + NÃO grava evento', function () {
-    $payload = ['eventType' => 'PAYMENT_OK', 'transactionId' => 'fake-c6'];
+it('c6: token da URL ausente → 401 + NÃO grava evento', function () {
+    $payload = ['external_id' => 'fake-c6', 'status' => 'PAID', 'client_id' => 'c6-client-qwe'];
 
     $response = $this->call(
         method: 'POST',
@@ -425,13 +425,13 @@ it('c6: header X-Hub-Signature-256 ausente → 401 + NÃO grava evento', functio
         files: [],
         server: [
             'CONTENT_TYPE' => 'application/json',
-            // sem HTTP_X_HUB_SIGNATURE_256
+            // sem ?token= na URL
         ],
         content: json_encode($payload),
     );
 
     $response->assertStatus(401);
-    $response->assertJson(['ok' => false, 'error' => 'signature_invalid']);
+    $response->assertJson(['ok' => false, 'error' => 'unauthorized']);
     expect(GatewayWebhookEvent::withoutGlobalScopes()->count())->toBe(0);
 });
 
@@ -452,7 +452,7 @@ it('bcb_pix: cert fingerprint NÃO bate → 401 + NÃO grava evento', function (
     );
 
     $response->assertStatus(401);
-    $response->assertJson(['ok' => false, 'error' => 'signature_invalid']);
+    $response->assertJson(['ok' => false, 'error' => 'unauthorized']);
     expect(GatewayWebhookEvent::withoutGlobalScopes()->count())->toBe(0);
 });
 
@@ -488,7 +488,7 @@ it('BÔNUS: credencial Asaas SEM webhook_token cadastrado → 401 (fail-secure)'
     expect(GatewayWebhookEvent::withoutGlobalScopes()->count())->toBe(0);
 });
 
-it('BÔNUS: businessId sem credencial cadastrada → 404 credential_not_found', function () {
+it('BÔNUS: businessId sem credencial cadastrada → 401 unauthorized (não revela quem tem gateway)', function () {
     $response = $this->call(
         method: 'POST',
         uri: '/paymentgateway/webhooks/asaas/99999', // biz inexistente
@@ -499,6 +499,22 @@ it('BÔNUS: businessId sem credencial cadastrada → 404 credential_not_found', 
         content: json_encode(['event' => 'X']),
     );
 
-    $response->assertStatus(404);
-    $response->assertJson(['ok' => false, 'error' => 'credential_not_found']);
+    $response->assertStatus(401);
+    $response->assertJson(['ok' => false, 'error' => 'unauthorized']);
 });
+
+it('US-PG-003: rota de webhook sem credencial responde 401 unauthorized, sem dizer que não há gateway', function (string $rota) {
+    $this->postJson($rota, ['event' => 'X'])
+        ->assertStatus(401)
+        ->assertExactJson(['ok' => false, 'error' => 'unauthorized']);
+})->with([
+    'inter'       => ['/paymentgateway/webhooks/inter/99999'],
+    'c6'          => ['/paymentgateway/webhooks/c6/99999'],
+    'cora'        => ['/paymentgateway/webhooks/cora/99999?token=x'],
+    'sicredi-api' => ['/paymentgateway/webhooks/sicredi-api/99999?token=x'],
+    'asaas'       => ['/paymentgateway/webhooks/asaas/99999'],
+    'bcb-pix'     => ['/paymentgateway/webhooks/bcb-pix/99999'],
+    'pagarme'     => ['/paymentgateway/webhooks/pagarme/99999'],
+    'sicoob-api'  => ['/paymentgateway/webhooks/sicoob-api/99999'],
+    'inter pix'   => ['/webhooks/inter/99999'],
+]);

@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 
-export type CaptacaoAba = 'projetos' | 'fontes' | 'emendas' | 'aportes' | 'prestacao';
+export type CaptacaoAba = 'projetos' | 'fontes' | 'emendas' | 'aportes' | 'prestacao' | 'editais';
 
 export interface CaptacaoHeaderProps {
   /** Aba do módulo em que a tela mora. */

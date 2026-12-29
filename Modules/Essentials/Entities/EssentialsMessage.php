@@ -24,7 +24,6 @@ class EssentialsMessage extends Model
      * Conteúdo `message` é texto livre — pode conter PII. NÃO logamos `message`
      * (apenas to/subject/timestamps) pra evitar vazamento em activity_log.
      *
-     * @see Modules\Essentials\Config\retention.php (essentials_message: 730 dias)
      */
     public function getActivitylogOptions(): LogOptions
     {

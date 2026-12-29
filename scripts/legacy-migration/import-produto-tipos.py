@@ -4,7 +4,7 @@ Tipo do item, avisos "a conferir" e códigos anteriores dos produtos do Delphi.
 Regras: memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md
   - tipo_item sai do MODELO (PRODUTO_TIPO.CLASSIFICACAO), nunca do nome (DESCRICAO, texto livre).
   - O nome e o modelo do Delphi servem só para decidir o tipo e o aviso: este importador não os grava
-    em tipo_origem_nome/tipo_origem_modelo (UC-MIG-01, em decisão). Quando o tipo não é decidido, o
+    em tipo_origem_nome/tipo_origem_modelo (UC-MIG-01). Quando o tipo não é decidido, o
     nome e o modelo seguem no detalhe do aviso sem_tipo.
   - NCM inválido não gera aviso: a lista de produtos já filtra "sem NCM válido" e corrige em lote
     (UC-PIDX-42; revisão da Maiara em 2026-12-15, UC-MIG-05).
@@ -48,11 +48,7 @@ try:
 except ImportError:
     pymysql = None  # type: ignore
 
-TIPO_DO_MODELO = {
-    "PRODUTO": "produto", "COMPOSICAO": "produto", "PERSONALIZADO": "produto", "VARIACAO": "produto",
-    "SERVICO": "servico", "MATERIAPRIMA": "materia_prima",
-    "USOECONSUMO": "uso_consumo", "BEMDECONSUMO": "uso_consumo", "PATRIMONIO": "patrimonio",
-}
+from lib.produto_tipo import TIPO_DO_MODELO  # noqa: E402  (a mesma tabela do import-produtos.py)
 
 
 def txt(raw) -> str:

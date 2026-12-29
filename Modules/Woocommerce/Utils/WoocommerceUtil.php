@@ -15,13 +15,15 @@ use App\Utils\TransactionUtil;
 use App\Utils\Util;
 use App\VariationLocationDetails;
 use App\VariationTemplate;
-use Automattic\WooCommerce\Client;
 use DB;
 use Modules\Woocommerce\Entities\WoocommerceSyncLog;
 use Modules\Woocommerce\Exceptions\WooCommerceError;
 
 class WoocommerceUtil extends Util
 {
+    /** Segundos que uma chamada à loja pode levar (conexão e resposta). */
+    public const TEMPO_LIMITE_API = 30;
+
     /**
      * All Utils instance.
      */
@@ -51,33 +53,52 @@ class WoocommerceUtil extends Util
 
     private function add_to_skipped_orders($business, $order_id)
     {
-        $business = ! is_object($business) ? Business::find($business) : $business;
-        $skipped_orders = ! empty($business->woocommerce_skipped_orders) ? json_decode($business->woocommerce_skipped_orders, true) : [];
-        if (! in_array($order_id, $skipped_orders)) {
-            $skipped_orders[] = $order_id;
-        }
+        $this->mudarListaDoSync($business, fn (array $lista) => in_array($order_id, $lista) ? $lista : [...$lista, $order_id]);
+    }
 
-        $business->woocommerce_skipped_orders = json_encode($skipped_orders);
-        $business->save();
+    /**
+     * Muda a lista de pedidos para o próximo sync a partir do que está no banco AGORA, com a linha
+     * da empresa travada. O sync carrega a empresa uma vez e roda por minutos: gravar a lista a
+     * partir dessa cópia apagaria o pedido que um webhook guardou no meio do caminho.
+     *
+     * @param  Business|int  $business
+     * @param  callable(array<int, int|string>): array<int, int|string>  $mudar
+     */
+    private function mudarListaDoSync($business, callable $mudar): void
+    {
+        $id = is_object($business) ? $business->id : $business;
+
+        DB::transaction(function () use ($id, $mudar) {
+            $atual = DB::table('business')->where('id', $id)->lockForUpdate()->value('woocommerce_skipped_orders');
+            $lista = json_decode((string) $atual, true);
+            DB::table('business')->where('id', $id)
+                ->update(['woocommerce_skipped_orders' => json_encode(array_values($mudar(is_array($lista) ? $lista : [])))]);
+        });
+    }
+
+    /**
+     * Guarda o pedido na lista que o próximo sync de pedidos processa mesmo antes do corte.
+     *
+     * Usado quando o webhook falha (lote 2.2 da auditoria 2026-12-22). O WooCommerce não reenvia
+     * o webhook que recebeu erro: depois de 5 respostas fora de 2xx ele o desliga. Então o webhook
+     * responde 200, e quem recupera o pedido é o sync. Sem isto o log do webhook seguinte movia o
+     * corte do sync para depois do pedido e ele nunca mais era importado.
+     */
+    public function guardarPedidoParaOSync(int $business_id, int $order_id): void
+    {
+        $this->add_to_skipped_orders($business_id, $order_id);
     }
 
     private function remove_from_skipped_orders($business, $order_id)
     {
-        $business = ! is_object($business) ? Business::find($business) : $business;
-        $skipped_orders = ! empty($business->woocommerce_skipped_orders) ? json_decode($business->woocommerce_skipped_orders, true) : [];
-        if (in_array($order_id, $skipped_orders)) {
-            $skipped_orders = array_diff($skipped_orders, [$order_id]);
-        }
-
-        $business->woocommerce_skipped_orders = json_encode($skipped_orders);
-        $business->save();
+        $this->mudarListaDoSync($business, fn (array $lista) => array_diff($lista, [$order_id]));
     }
 
     /**
-     * Creates Automattic\WooCommerce\Client object
+     * Cliente da API da loja (Automattic\WooCommerce\Client com nova tentativa).
      *
      * @param  int  $business_id
-     * @return obj
+     * @return ClienteWoo
      */
     public function woo_client($business_id)
     {
@@ -86,15 +107,18 @@ class WoocommerceUtil extends Util
             throw new WooCommerceError(__('woocommerce::lang.unable_to_connect'));
         }
 
-        $woocommerce = new Client(
+        // Lote 2.1 da auditoria 2026-12-22: o SSL da loja é verificado (antes ia sem verificação, e
+        // a chave da API seguia para qualquer certificado), o tempo é em segundos (o 10000 antigo
+        // segurava o worker por quase 3 h) e o ClienteWoo repete 429/5xx com espera crescente.
+        $woocommerce = new ClienteWoo(
             $woocommerce_api_settings->woocommerce_app_url,
             $woocommerce_api_settings->woocommerce_consumer_key,
             $woocommerce_api_settings->woocommerce_consumer_secret,
             [
                 'wp_api' => true,
                 'version' => 'wc/v2',
-                'timeout' => 10000,
-                'verify_ssl' => false,
+                'timeout' => self::TEMPO_LIMITE_API,
+                'verify_ssl' => true,
             ]
         );
 
@@ -352,6 +376,8 @@ class WoocommerceUtil extends Util
                         $qty_available = $vld->qty_available;
                     }
                 }
+                // UC-VLOJ-435: a mesma conta do envio automático (chave `estoque_de_seguranca`).
+                $qty_available = app(\App\Services\Loja\SaldoDoCanal::class)->paraEnviar((int) $business_id, 'woocommerce', (int) $business_location_id, (int) $first_variation->id, (float) $qty_available);
             }
 
             //Set product category
@@ -742,6 +768,7 @@ class WoocommerceUtil extends Util
                             $qty_available = $vld->qty_available;
                         }
                     }
+                    $qty_available = app(\App\Services\Loja\SaldoDoCanal::class)->paraEnviar((int) $business_id, 'woocommerce', (int) $business_location_id, (int) $variation->id, (float) $qty_available); // UC-VLOJ-435
                 }
 
                 if (empty($variation->woocommerce_variation_id)) {
@@ -879,6 +906,9 @@ class WoocommerceUtil extends Util
     public function syncOrders($business_id, $user_id)
     {
         $last_synced = $this->getLastSync($business_id, 'orders', false);
+        // Falha da loja LANÇA em vez de virar lista vazia: com [] o log de sync abaixo era gravado
+        // e o max(created_at) dele virava o corte do próximo sync, e os pedidos daquela janela
+        // nunca mais eram importados (lote 0.5 da auditoria 2026-12-22).
         $orders = $this->getAllResponse($business_id, 'orders');
 
         $woocommerce_sells = Transaction::where('business_id', $business_id)
@@ -923,20 +953,48 @@ class WoocommerceUtil extends Util
             if ($sell_status == 'draft') {
                 $order_number .= ' ('.__('sale.draft').')';
             }
-            if (empty($sell)) {
-                $created = $this->createNewSaleFromOrder($business_id, $user_id, $order, $business_data);
-                $created_data[] = $order_number;
+            // Pedido da lista (falhou no webhook ou faltou estoque) roda isolado: se falhar de novo,
+            // desfaz só ele e segue, senão um pedido que sempre falha travaria todo sync seguinte.
+            $da_lista = in_array($order->id, $skipped_orders);
+            if ($da_lista) {
+                DB::beginTransaction();
+            }
+            try {
+                if (empty($sell)) {
+                    $processado = $this->createNewSaleFromOrder($business_id, $user_id, $order, $business_data);
+                    $created_data[] = $order_number;
 
-                if ($created !== true) {
-                    $create_error_data[] = $created;
-                }
-            } else {
-                $updated = $this->updateSaleFromOrder($business_id, $user_id, $order, $sell, $business_data);
-                $updated_data[] = $order_number;
+                    if ($processado !== true) {
+                        $create_error_data[] = $processado;
+                    }
+                } else {
+                    $processado = $this->updateSaleFromOrder($business_id, $user_id, $order, $sell, $business_data);
+                    $updated_data[] = $order_number;
 
-                if ($updated !== true) {
-                    $update_error_data[] = $updated;
+                    if ($processado !== true) {
+                        $update_error_data[] = $processado;
+                    }
                 }
+
+                // Recuperado: sai da lista. A venda que já existia não a tirava, e o pedido ficava
+                // sendo reprocessado em todo sync.
+                if ($da_lista && $processado === true) {
+                    $this->remove_from_skipped_orders($business, $order->id);
+                }
+                if ($da_lista) {
+                    DB::commit();
+                }
+            } catch (\Throwable $e) {
+                if (! $da_lista) {
+                    throw $e;
+                }
+                DB::rollBack();
+                // Sem a mensagem: erro de SQL repete os valores gravados (dado do comprador).
+                \Log::warning('[woocommerce.sync.orders] pedido da lista falhou de novo; segue na lista', [
+                    'business_id' => $business_id,
+                    'order_id'    => $order->id,
+                    'exception'   => $e::class,
+                ]);
             }
         }
 
@@ -964,6 +1022,46 @@ class WoocommerceUtil extends Util
      */
     public function createNewSaleFromOrder($business_id, $user_id, $order, $business_data)
     {
+        // Idempotente (lote 0.4 da auditoria 2026-12-22): a loja reentrega o webhook, o cron
+        // `syncOrders` cruza com ele e o `order.restored` também cria. Sem esta guarda o mesmo
+        // pedido virava duas vendas e baixava o estoque duas vezes.
+        //
+        // A trava é a linha da empresa (`SELECT ... FOR UPDATE`): serializa as importações da
+        // mesma empresa até o commit, então duas entregas simultâneas não passam juntas pela busca.
+        //
+        // Sem id do pedido não há o que procurar nem o que gravar: com null o where vira
+        // whereNull e acharia uma venda comum da empresa (as que não vieram da loja).
+        $order_id = $order->id ?? null;
+        if (filter_var($order_id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            throw new WooCommerceError('Pedido da loja sem id: nada foi gravado.');
+        }
+
+        $nivel = DB::transactionLevel();
+        DB::beginTransaction();
+        try {
+            Business::query()->whereKey($business_id)->lockForUpdate()->first();
+
+            $ja_existe = Transaction::where('business_id', $business_id)
+                ->where('woocommerce_order_id', $order->id)
+                ->exists();
+
+            $resultado = $ja_existe ? true : $this->criarVendaDoPedido($business_id, $user_id, $order, $business_data);
+
+            DB::commit();
+
+            return $resultado;
+        } catch (\Throwable $e) {
+            DB::rollBack($nivel);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Cria a venda do pedido. Só createNewSaleFromOrder chama, já com a trava e a busca feitas.
+     */
+    private function criarVendaDoPedido($business_id, $user_id, $order, $business_data)
+    {
         $input = $this->formatOrderToSale($business_id, $user_id, $order);
 
         if (! empty($input['has_error'])) {
@@ -975,6 +1073,14 @@ class WoocommerceUtil extends Util
             'tax' => 0,
         ];
 
+        // US-ESTOQUE-020: o local escolhido para a loja virtual não vende. O pedido fica para a próxima vez, com o motivo.
+        $nao_vende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa((int) $business_id, (int) $input['location_id']);
+        if ($nao_vende !== null) {
+            $this->add_to_skipped_orders($business_data['business'], $order->id);
+
+            return ['error_type' => 'order_insuficient_product_qty', 'order_number' => $order->number, 'msg' => $nao_vende];
+        }
+
         DB::beginTransaction();
 
         $transaction = $this->transactionUtil->createSellTransaction($business_id, $input, $invoice_total, $user_id, false);
@@ -982,7 +1088,15 @@ class WoocommerceUtil extends Util
         $transaction->save();
 
         //Create sell lines
-        $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], false, null, ['woocommerce_line_items_id' => 'line_item_id'], false);
+        try {
+            $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], false, null, ['woocommerce_line_items_id' => 'line_item_id'], false);
+        } catch (PurchaseSellMismatch $e) {
+            // US-ESTOQUE-093: o pedido recusado fica para a próxima vez, com o motivo, e não para os outros.
+            DB::rollBack();
+            $this->add_to_skipped_orders($business_data['business'], $order->id);
+
+            return ['error_type' => 'order_insuficient_product_qty', 'order_number' => $order->number, 'msg' => $e->getMessage()];
+        }
 
         $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment'], $business_id, $user_id, false);
 
@@ -1332,6 +1446,24 @@ class WoocommerceUtil extends Util
      */
     public function updateSaleFromOrder($business_id, $user_id, $order, $sell, $business_data)
     {
+        // Falha no meio desfaz até onde este método começou. Sem isto a transação de dentro ficava
+        // aberta, e tudo o que viesse depois (guardar o pedido para o sync, os outros pedidos do
+        // sync) se perdia no fim do processo.
+        $nivel = DB::transactionLevel();
+        try {
+            return $this->atualizarVendaDoPedido($business_id, $user_id, $order, $sell, $business_data);
+        } catch (\Throwable $e) {
+            DB::rollBack($nivel);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Atualiza a venda do pedido. Só updateSaleFromOrder chama, que desfaz tudo se algo lançar.
+     */
+    private function atualizarVendaDoPedido($business_id, $user_id, $order, $sell, $business_data)
+    {
         $input = $this->formatOrderToSale($business_id, $user_id, $order, $sell);
 
         if (! empty($input['has_error'])) {
@@ -1346,10 +1478,20 @@ class WoocommerceUtil extends Util
         $status_before = $sell->status;
 
         DB::beginTransaction();
-        $transaction = $this->transactionUtil->updateSellTransaction($sell, $business_id, $input, $invoice_total, $user_id, false, false);
+        try {
+            $transaction = $this->transactionUtil->updateSellTransaction($sell, $business_id, $input, $invoice_total, $user_id, false, false,
+                // UC-SEDIT-24: o pedido da loja virtual não traz entrega, atendente, observação nem comissão (as três últimas vêm
+                // fixas em branco); as da venda ficam. O total é o do pedido, então as colunas que entram nele seguem como sempre.
+                [...array_map('strval', array_keys(\Illuminate\Support\Arr::except($input, ['sale_note', 'additional_notes', 'commission_agent']))), ...\App\Services\Sells\CamposNaoEnviados::DE_VALOR]);
 
-        //Update Sell lines
-        $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false);
+            //Update Sell lines
+            $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false, true);
+        } catch (PurchaseSellMismatch $e) {
+            // US-ESTOQUE-020: um pedido recusado não para a sincronização dos outros.
+            DB::rollBack();
+
+            return ['error_type' => 'order_insuficient_product_qty', 'order_number' => $order->number, 'msg' => $e->getMessage()];
+        }
 
         $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment'], null, null, false);
 
@@ -1466,8 +1608,13 @@ class WoocommerceUtil extends Util
      *
      * @param  int  $business_id
      * @param  string  $endpoint
+     * Falha da API lança WooCommerceError (lote 2.1 da auditoria 2026-12-22). Antes devolvia [] e
+     * "loja fora do ar" ficava igual a "loja sem nada", inclusive no meio da paginação.
+     *
      * @param  array  $params = []
      * @return array
+     *
+     * @throws WooCommerceError
      */
     public function getAllResponse($business_id, $endpoint, $params = [])
     {
@@ -1485,7 +1632,7 @@ class WoocommerceUtil extends Util
             try {
                 $list = $woocommerce->get($endpoint, $params);
             } catch (\Exception $e) {
-                return [];
+                throw new WooCommerceError(__('woocommerce::lang.unable_to_connect'));
             }
             $all_list = array_merge($all_list, $list);
             $page++;

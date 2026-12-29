@@ -4,7 +4,8 @@ Conferência de um cliente WR2 (Firebird) × oimpresso (MySQL) — SÓ LEITURA n
 Roda antes da virada do cliente (Etapa 5 do plano de migração) e de novo depois de cada carga.
 Quatro conferências:
 
-  1. Títulos a receber e a pagar, um a um: FINANCEIRO.CODIGO × fin_titulos.numero = 'LEG-<CODIGO>'.
+  1. Títulos a receber e a pagar, um a um: PK do FINANCEIRO (empresa-pedido-codigo) × fin_titulos.legacy_id.
+     Título da carga antiga (legacy_id = CODIGO) casa pelo CODIGO quando ele é único no Delphi.
      O esperado é o que o import-financeiro.py gravaria (mesmas funções, carregadas do próprio
      importador), então diferença aqui = carga faltando, velha ou alterada no oimpresso.
   2. Saldos em aberto: por tipo (receber/pagar), por dois caminhos — a soma das linhas da
@@ -79,11 +80,31 @@ def esperado_do_titulo(fin: dict, imp) -> dict | None:
         "valor_total": round(float(data["valor_total"]), 2),
         "valor_aberto": round(float(data["valor_aberto"]), 2),
         "pessoa": str(fin.get("PESSOA_RESPONSAVEL_CODIGO") or "").strip(),
+        "codigo_wr2": str(fin["CODIGO"]).strip(),
     }
 
 
+def casar_chave_antiga(esperados: dict[str, dict], gravados: dict[str, dict]) -> tuple[dict[str, dict], dict[str, int]]:
+    """Passa o título da carga antiga (legacy_id = CODIGO) para a PK do Delphi, a chave de hoje.
+
+    CODIGO repetido entre as linhas que entram não dá para casar: o título antigo juntou várias linhas.
+    Ele fica com a chave antiga e volta no 2º retorno (CODIGO -> linhas), sem virar acerto falso.
+    """
+    pks: dict[str, list[str]] = defaultdict(list)
+    for pk, esp in esperados.items():
+        pks[esp["codigo_wr2"]].append(pk)
+    saida, juntados = {}, {}
+    for chave, got in gravados.items():
+        donos = pks.get(chave, [])
+        if chave not in esperados and len(donos) > 1:
+            juntados[chave] = len(donos)
+        antiga = chave not in esperados and len(donos) == 1 and donos[0] not in gravados
+        saida[donos[0] if antiga else chave] = got
+    return saida, juntados
+
+
 def comparar_titulos(esperados: dict[str, dict], gravados: dict[str, dict]) -> list[dict]:
-    """Uma linha por divergência. Chave = FINANCEIRO.CODIGO."""
+    """Uma linha por divergência. Chave = PK do FINANCEIRO (ver casar_chave_antiga)."""
     saida = []
     for cod, esp in esperados.items():
         got = gravados.get(cod)
@@ -164,7 +185,7 @@ def ler_firebird(fb, imp, desde: date) -> dict:
         fin = dict(zip(nomes, row))
         esp = esperado_do_titulo(fin, imp)
         if esp is not None:
-            titulos[str(fin["CODIGO"]).strip()] = esp
+            titulos[imp.legacy_id_financeiro(fin)] = esp
     # 2º caminho: agregado direto no Firebird, sem as funções do importador.
     cur.execute(
         "SELECT CASE WHEN UPPER(TIPO) CONTAINING 'RECEB' THEN 'receber' ELSE 'pagar' END, COUNT(*), SUM(VALOR) "
@@ -197,9 +218,9 @@ def ler_mysql(my, biz: int) -> dict:
         cur.execute("SET SESSION TRANSACTION READ ONLY")
         cur.execute("START TRANSACTION READ ONLY")
         cur.execute(
-            "SELECT SUBSTRING(numero, 5) AS codigo, tipo, status, valor_total, valor_aberto, cliente_id "
+            "SELECT legacy_id AS codigo, tipo, status, valor_total, valor_aberto, cliente_id "
             "FROM fin_titulos WHERE business_id=%s AND numero LIKE 'LEG-%%' AND deleted_at IS NULL", (biz,))
-        titulos = {r["codigo"]: {"tipo": r["tipo"], "status": r["status"],
+        titulos = {str(r["codigo"]): {"tipo": r["tipo"], "status": r["status"],
                                  "valor_total": round(float(r["valor_total"]), 2),
                                  "valor_aberto": round(float(r["valor_aberto"]), 2),
                                  "cliente_id": r["cliente_id"]} for r in cur.fetchall()}
@@ -273,6 +294,8 @@ def main() -> int:
     finally:
         my.close()
 
+    oim["titulos"], juntados = casar_chave_antiga(wr2["titulos"], oim["titulos"])
+
     pasta = AQUI / "output" / f"conferencia-{biz}-{date.today().isoformat()}"
     pasta.mkdir(parents=True, exist_ok=True)
     print(f"== Conferência WR2 ({a.alias}) × oimpresso (empresa {biz}) — só leitura ==")
@@ -282,6 +305,10 @@ def main() -> int:
     print(f"\n[1] Títulos: {len(wr2['titulos'])} esperados · {len(oim['titulos'])} migrados (LEG-) · "
           f"{oim['novos']} lançados direto no oimpresso (fora da conferência)")
     print(f"    divergências: {contar(div_tit) or 'nenhuma'}")
+
+    if juntados:
+        print(f"    {len(juntados)} título(s) da carga antiga juntaram {sum(juntados.values())} linhas do Delphi com o "
+              "mesmo CODIGO: saem acima como falta/sem origem; separar é o import-financeiro.py --separar-colisao")
 
     print("\n[2] Saldo em aberto (quantidade · total)")
     soma_linhas = {k: (sum(1 for t in wr2['titulos'].values() if t['tipo'] == k and t['status'] in ('aberto', 'parcial')),
@@ -336,6 +363,11 @@ def _selftest() -> int:
     probs = sorted((d["codigo"], d["problema"]) for d in comparar_titulos(esp, got))
     if probs != [("2", "tipo diferente"), ("3", "falta no oimpresso"), ("9", "no oimpresso sem origem válida no WR2")]:
         falhas.append(f"titulos: {probs}")
+    pk = {"1-10-5": {"codigo_wr2": "5"}, "1-11-6": {"codigo_wr2": "6"}, "1-12-6": {"codigo_wr2": "6"},
+          "1-13-7": {"codigo_wr2": "7"}}
+    casados = casar_chave_antiga(pk, {"5": {"n": 1}, "6": {"n": 2}, "1-13-7": {"n": 3}, "99": {"n": 4}})
+    if casados != ({"1-10-5": {"n": 1}, "6": {"n": 2}, "1-13-7": {"n": 3}, "99": {"n": 4}}, {"6": 2}):
+        falhas.append(f"chave antiga: {casados}")
     if saldo_por_chave(esp, lambda t: t["pessoa"]) != {"7": 11.0}:
         falhas.append("saldo por pessoa")
     est = comparar_estoque({"A": 5.0, "B": 0.0, "C": 2.0}, {"A": {"qty": 5.0, "enable_stock": False},

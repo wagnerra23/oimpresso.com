@@ -259,7 +259,7 @@ export default function ConsultaCliente({
           if (!v) onFechar();
         }}
       >
-        <DialogContent container={cockpit} className="venda-v3 max-h-[80vh] sm:max-w-[880px]">
+        <DialogContent container={cockpit} showCloseButton={false} className="venda-v3 max-h-[80vh] sm:max-w-[880px]">
           <DialogHeader>
             <DialogTitle>Consulta de clientes</DialogTitle>
           </DialogHeader>
@@ -272,53 +272,52 @@ export default function ConsultaCliente({
           />
 
           <div className="min-h-0 flex-1 overflow-auto">
-            <table className="w-full text-[12.5px]">
-              <thead className="sticky top-0 bg-muted/60 text-left text-[11px] tracking-wide text-muted-foreground uppercase">
+            <table className="w-full text-[12px]">
+              <thead className="sticky top-0 bg-muted text-left text-[10px] leading-none tracking-[.05em] text-muted-foreground uppercase">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Código</th>
-                  <th className="px-3 py-2 font-medium">Nome / razão social</th>
-                  <th className="px-3 py-2 font-medium">CNPJ / CPF</th>
-                  <th className="px-3 py-2 font-medium">ICMS</th>
-                  <th className="px-3 py-2 font-medium">Cidade / UF</th>
-                  <th className="px-3 py-2 font-medium">Grupo</th>
+                  <th className="border-b border-border px-[10px] py-[7px] font-semibold">Código</th>
+                  <th className="border-b border-border px-[10px] py-[7px] font-semibold">Nome / razão social</th>
+                  <th className="border-b border-border px-[10px] py-[7px] font-semibold">CNPJ / CPF</th>
+                  <th className="border-b border-border px-[10px] py-[7px] font-semibold">ICMS</th>
+                  <th className="border-b border-border px-[10px] py-[7px] font-semibold">Cidade / UF</th>
+                  <th className="border-b border-border px-[10px] py-[7px] font-semibold">Grupo</th>
                 </tr>
               </thead>
               <tbody>
                 {encontrados.map((c, i) => (
-                  <tr key={remoto ? (doBanco[i]?.id ?? c.cod) : c.cod} className={selecionado === c.cod ? 'bg-primary/10' : undefined}>
-                    {/* a linha inteira é clicável, mas quem recebe o clique é um <button>
-                        de verdade — div com onClick não é alcançável por teclado, e o
-                        `a11y:check` reprova com razão. */}
-                    <td colSpan={6} className="border-t border-border p-0">
-                      <Grid
-                        asChild
-                        gap={2}
-                        className="grid-cols-[80px_1fr_150px_120px_140px_110px] items-center"
+                  <tr
+                    key={remoto ? (doBanco[i]?.id ?? c.cod) : c.cod}
+                    className={'relative hover:bg-muted ' + (selecionado === c.cod ? 'bg-primary/10' : '')}
+                  >
+                    {/* Seis células de verdade, como a âncora (DataGrid do DS, densidade confortável).
+                        A linha inteira é clicável por um <button> esticado sobre ela (o `after`
+                        cobre a linha): o clique cai em qualquer ponto e o Tab + Enter seguem
+                        funcionando — div com onClick não é alcançável por teclado. */}
+                    <td className="border-b border-border/60 px-[10px] py-[9px] font-mono">
+                      <button
+                        type="button"
+                        aria-label={`Escolher ${c.nome}`}
+                        onClick={() => escolher(c, i)}
+                        className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring"
                       >
-                        <button
-                          type="button"
-                          onClick={() => escolher(c, i)}
-                          className="w-full px-3 py-2 text-left hover:bg-muted/50"
-                        >
-                          <span className="font-mono">{c.cod}</span>
-                          <span className="min-w-0">
-                            <span className="block truncate font-medium">{c.nome}</span>
-                            <span className="block text-[11px] text-muted-foreground">
-                              {c.ie !== '—' && c.ie !== 'ISENTO' ? `PJ · IE ${c.ie}` : 'PF'}
-                            </span>
-                          </span>
-                          <span className="font-mono">{c.doc}</span>
-                          <span>
-                            <Pill tom={tomIcms(c.contrib)}>{rotuloIcmsCurto(c.contrib)}</Pill>
-                          </span>
-                          <span>
-                            {c.cidade}/{c.uf}
-                          </span>
-                          <span>
-                            <Pill tom="primary">{c.grupo}</Pill>
-                          </span>
-                        </button>
-                      </Grid>
+                        {c.cod}
+                      </button>
+                    </td>
+                    <td className="max-w-[240px] border-b border-border/60 px-[10px] py-[9px]">
+                      <b className="block truncate text-[12.5px] font-semibold tracking-[-0.006em]">{c.nome}</b>
+                      <small className="block truncate text-[11px] text-muted-foreground">
+                        {c.ie !== '—' && c.ie !== 'ISENTO' ? `PJ · IE ${c.ie}` : 'PF'}
+                      </small>
+                    </td>
+                    <td className="whitespace-nowrap border-b border-border/60 px-[10px] py-[9px] font-mono">{c.doc}</td>
+                    <td className="border-b border-border/60 px-[10px] py-[9px]">
+                      <Pill tom={tomIcms(c.contrib)}>{rotuloIcmsCurto(c.contrib)}</Pill>
+                    </td>
+                    <td className="whitespace-nowrap border-b border-border/60 px-[10px] py-[9px]">
+                      {c.cidade}/{c.uf}
+                    </td>
+                    <td className="border-b border-border/60 px-[10px] py-[9px]">
+                      <Pill tom="primary">{c.grupo}</Pill>
                     </td>
                   </tr>
                 ))}

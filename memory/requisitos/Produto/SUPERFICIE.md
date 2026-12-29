@@ -15,9 +15,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 >
 > **O que isto é:** o módulo `Produto` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Produto/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`products`, `variations`, `product_variations`, `variation_location_details`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 160 arquivos em 9 papéis.
-
-## Controllers — 8
+## Controllers
 
 - [BarcodeController.php](../../../app/Http/Controllers/BarcodeController.php)
 - [BrandController.php](../../../app/Http/Controllers/BrandController.php)
@@ -28,11 +26,11 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [UnitController.php](../../../app/Http/Controllers/UnitController.php)
 - [VariationTemplateController.php](../../../app/Http/Controllers/VariationTemplateController.php)
 
-## Motor (Utils/Domínio) — 1
+## Motor (Utils/Domínio)
 
 - [ProductUtil.php](../../../app/Utils/ProductUtil.php)
 
-## Models / Entities — 12
+## Models / Entities
 
 - [Barcode.php](../../../app/Barcode.php)
 - [Brands.php](../../../app/Brands.php)
@@ -47,11 +45,12 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [VariationTemplate.php](../../../app/VariationTemplate.php)
 - [VariationValueTemplate.php](../../../app/VariationValueTemplate.php)
 
-## Views (Blade) — 40
+## Views (Blade)
 
 - [create.blade.php](../../../resources/views/brand/create.blade.php)
 - [edit.blade.php](../../../resources/views/brand/edit.blade.php)
 - [index.blade.php](../../../resources/views/brand/index.blade.php)
+- [preparo.blade.php](../../../resources/views/labels/partials/preparo.blade.php)
 - [preview.blade.php](../../../resources/views/labels/partials/preview.blade.php)
 - [preview_2.blade.php](../../../resources/views/labels/partials/preview_2.blade.php)
 - [add-selling-prices.blade.php](../../../resources/views/product/add-selling-prices.blade.php)
@@ -87,10 +86,8 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [view-product-group-prices.blade.php](../../../resources/views/product/view-product-group-prices.blade.php)
 - [create.blade.php](../../../resources/views/selling_price_group/create.blade.php)
 - [edit.blade.php](../../../resources/views/selling_price_group/edit.blade.php)
-- [index.blade.php](../../../resources/views/selling_price_group/index.blade.php)
-- [update_product_price.blade.php](../../../resources/views/selling_price_group/update_product_price.blade.php)
 
-## Telas (Inertia/React) — 11
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../resources/js/Pages/Produto/AtualizarPreco/Index.tsx)
 - [BulkEdit.tsx](../../../resources/js/Pages/Produto/BulkEdit.tsx)
@@ -104,10 +101,11 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [Show.tsx](../../../resources/js/Pages/Produto/Show.tsx)
 - [StockHistory.tsx](../../../resources/js/Pages/Produto/StockHistory.tsx)
 
-## Componentes / apoio de tela — 36
+## Componentes / apoio de tela
 
 - [CadastroDrawer.tsx](../../../resources/js/Pages/Produto/Cadastros/_components/CadastroDrawer.tsx)
 - [EditarSoArmazenagem.tsx](../../../resources/js/Pages/Produto/_components/EditarSoArmazenagem.tsx)
+- [KitNaNotaField.tsx](../../../resources/js/Pages/Produto/_components/KitNaNotaField.tsx)
 - [OrigemMercadoriaField.tsx](../../../resources/js/Pages/Produto/_components/OrigemMercadoriaField.tsx)
 - [AcoesDoCadastro.tsx](../../../resources/js/Pages/Produto/_components/formulario/AcoesDoCadastro.tsx)
 - [BlocoArmazenagem.tsx](../../../resources/js/Pages/Produto/_components/formulario/BlocoArmazenagem.tsx)
@@ -122,14 +120,20 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [BlocoSubcampos.tsx](../../../resources/js/Pages/Produto/_components/formulario/BlocoSubcampos.tsx)
 - [CadastroAuxiliar.tsx](../../../resources/js/Pages/Produto/_components/formulario/CadastroAuxiliar.tsx)
 - [CampoCest.tsx](../../../resources/js/Pages/Produto/_components/formulario/CampoCest.tsx)
+- [CampoColecao.tsx](../../../resources/js/Pages/Produto/_components/formulario/CampoColecao.tsx)
 - [CampoMidia.tsx](../../../resources/js/Pages/Produto/_components/formulario/CampoMidia.tsx)
 - [CampoNcm.tsx](../../../resources/js/Pages/Produto/_components/formulario/CampoNcm.tsx)
 - [CamposPreco.tsx](../../../resources/js/Pages/Produto/_components/formulario/CamposPreco.tsx)
+- [GeradorDeGrade.tsx](../../../resources/js/Pages/Produto/_components/formulario/GeradorDeGrade.tsx)
 - [NaturezaFiscal.tsx](../../../resources/js/Pages/Produto/_components/formulario/NaturezaFiscal.tsx)
+- [PreencherPelaFoto.tsx](../../../resources/js/Pages/Produto/_components/formulario/PreencherPelaFoto.tsx)
 - [ProdutoFormulario.tsx](../../../resources/js/Pages/Produto/_components/formulario/ProdutoFormulario.tsx)
 - [SecaoCadastro.tsx](../../../resources/js/Pages/Produto/_components/formulario/SecaoCadastro.tsx)
+- [SelecaoOpcional.tsx](../../../resources/js/Pages/Produto/_components/formulario/SelecaoOpcional.tsx)
 - [AcoesProduto.tsx](../../../resources/js/Pages/Produto/_components/lista/AcoesProduto.tsx)
+- [AcrescentarProduto.tsx](../../../resources/js/Pages/Produto/_components/lista/AcrescentarProduto.tsx)
 - [AvisoDeOrigem.tsx](../../../resources/js/Pages/Produto/_components/lista/AvisoDeOrigem.tsx)
+- [AvisosAConferir.tsx](../../../resources/js/Pages/Produto/_components/lista/AvisosAConferir.tsx)
 - [CadastroRapido.tsx](../../../resources/js/Pages/Produto/_components/lista/CadastroRapido.tsx)
 - [EstoqueInicial.tsx](../../../resources/js/Pages/Produto/_components/lista/EstoqueInicial.tsx)
 - [FiltrosLista.tsx](../../../resources/js/Pages/Produto/_components/lista/FiltrosLista.tsx)
@@ -143,7 +147,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [SaldoPorVariacao.tsx](../../../resources/js/Pages/Produto/_components/lista/SaldoPorVariacao.tsx)
 - [colunas.tsx](../../../resources/js/Pages/Produto/_components/lista/colunas.tsx)
 
-## Charters (lei da tela) — 11
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../resources/js/Pages/Produto/AtualizarPreco/Index.charter.md)
 - [BulkEdit.charter.md](../../../resources/js/Pages/Produto/BulkEdit.charter.md)
@@ -157,7 +161,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [Show.charter.md](../../../resources/js/Pages/Produto/Show.charter.md)
 - [StockHistory.charter.md](../../../resources/js/Pages/Produto/StockHistory.charter.md)
 
-## Casos (contrato UC) — 11
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../resources/js/Pages/Produto/AtualizarPreco/Index.casos.md)
 - [BulkEdit.casos.md](../../../resources/js/Pages/Produto/BulkEdit.casos.md)
@@ -171,7 +175,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [Show.casos.md](../../../resources/js/Pages/Produto/Show.casos.md)
 - [StockHistory.casos.md](../../../resources/js/Pages/Produto/StockHistory.casos.md)
 
-## Demais arquivos (manifestos, docs, assets e misc) — 30
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [estilo.ts](../../../resources/js/Pages/Produto/Cadastros/_components/estilo.ts)
 - [armazenagem.ts](../../../resources/js/Pages/Produto/_components/formulario/armazenagem.ts)
@@ -195,9 +199,11 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [estoque-inicial-dominio.ts](../../../resources/js/Pages/Produto/_components/lista/estoque-inicial-dominio.ts)
 - [filtros-abertos.ts](../../../resources/js/Pages/Produto/_components/lista/filtros-abertos.ts)
 - [formato.ts](../../../resources/js/Pages/Produto/_components/lista/formato.ts)
+- [mexidosDoLote.ts](../../../resources/js/Pages/Produto/_components/lista/mexidosDoLote.ts)
 - [moldura-janela.ts](../../../resources/js/Pages/Produto/_components/lista/moldura-janela.ts)
 - [navegacao.ts](../../../resources/js/Pages/Produto/_components/lista/navegacao.ts)
 - [origem-de-busca.ts](../../../resources/js/Pages/Produto/_components/lista/origem-de-busca.ts)
+- [precosDoLote.ts](../../../resources/js/Pages/Produto/_components/lista/precosDoLote.ts)
 - [tipos.ts](../../../resources/js/Pages/Produto/_components/lista/tipos.ts)
 - [useLargurasGuardadas.ts](../../../resources/js/Pages/Produto/_components/lista/useLargurasGuardadas.ts)
 - [useTamanho.ts](../../../resources/js/Pages/Produto/_components/lista/useTamanho.ts)

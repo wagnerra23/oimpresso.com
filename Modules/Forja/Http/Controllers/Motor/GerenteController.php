@@ -20,7 +20,8 @@ use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
  *
  * - Página "Tarefas" (/forja/motor/tarefas): todas as tarefas do gerente em seções (precisa de
  *   você, trabalhando, parado, feito) com o detalhe de cada uma ({@see PaginaDasTarefas}).
- * - Tarefa do gerente: marcar como feito o passo que é do dono, parar e retomar.
+ * - Tarefa do gerente: marcar como feito o passo que é do dono, parar e retomar, orientar,
+ *   assumir e devolver à Jana.
  * - Lembrete, rotina, vigia: pausar, retomar, apagar e escolher o produto ou cliente certo do
  *   vigia ambíguo.
  * Criar é só pela conversa ("Pergunte ao motor" ou Jana). Só o DONO da empresa
@@ -59,6 +60,30 @@ class GerenteController extends Controller
         [$businessId] = $this->dono($request);
 
         return self::volta($trabalhos->retomar($businessId, $trabalho, CarbonImmutable::now()), 'trabalho');
+    }
+
+    /** A orientação do dono entra nos passos da tarefa (UC-MOTOR-470). */
+    public function trabalhoOrientar(Request $request, int $trabalho, TrabalhosDoGerente $trabalhos): RedirectResponse
+    {
+        [$businessId] = $this->dono($request);
+        $dados = $request->validate(['texto' => ['required', 'string', 'max:300']]);
+
+        return self::volta($trabalhos->orientar($businessId, $trabalho, (string) $dados['texto'], CarbonImmutable::now()), 'trabalho');
+    }
+
+    /** O dono assume a tarefa; a Jana espera (UC-MOTOR-471). */
+    public function trabalhoAssumir(Request $request, int $trabalho, TrabalhosDoGerente $trabalhos): RedirectResponse
+    {
+        [$businessId, $userId] = $this->dono($request);
+
+        return self::volta($trabalhos->assumir($businessId, $trabalho, $userId, CarbonImmutable::now()), 'trabalho');
+    }
+
+    public function trabalhoDevolver(Request $request, int $trabalho, TrabalhosDoGerente $trabalhos): RedirectResponse
+    {
+        [$businessId] = $this->dono($request);
+
+        return self::volta($trabalhos->devolver($businessId, $trabalho, CarbonImmutable::now()), 'trabalho');
     }
 
     public function rotinaPausar(Request $request, int $rotina, RotinasDoDono $rotinas): RedirectResponse

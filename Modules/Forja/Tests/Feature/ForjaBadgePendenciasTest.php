@@ -87,7 +87,7 @@ const FORJA_BADGE_PERMISSIONS = [
  * CONTROLLER, porque é nele que a linha pode ser apagada isoladamente.
  */
 dataset('telas do hub', [
-    'Cockpit (as 8 abas saem do mesmo tabPayload)' => ['/forja', 'team-mcp/Forja/Cockpit'],
+    'Cockpit (as 8 abas saem do mesmo tabPayload)' => ['/forja/triagem', 'team-mcp/Forja/Cockpit'],
     'Trabalho'                                     => ['/forja/trabalho', 'Forja/Trabalho/Index'],
     'Roadmap · Gantt'                              => ['/forja/roadmap-gantt', 'Forja/Roadmap/Gantt'],
     'Scorecard'                                    => ['/team-mcp/scorecard', 'team-mcp/Scorecard/Index'],

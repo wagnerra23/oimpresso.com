@@ -27,42 +27,28 @@ uses(Tests\TestCase::class);
  * desde que o intent permaneça.
  */
 
-it('Fiscal/DataController NÃO publica entry url(/fiscal) raiz (removida 2026-05-26 — duplicava com Notas)', function () {
+// [W] 2026-12-21: "Fiscal vira uma entrada só com abas". A entrada é "Fiscal" → /fiscal e as
+// sub-telas vão como abas (ghosts). O que cada pessoa vê é medido no MenuPermissaoTest, que monta o
+// menu de verdade; aqui fica só a forma do código.
+it('Fiscal/DataController publica UMA entrada "Fiscal" → /fiscal, com as sub-telas como abas', function () {
     $src = file_get_contents(
         (new ReflectionClass(FiscalDataController::class))->getFileName(),
     );
 
-    // Pattern busca chamada efetiva $menu->url(url('/fiscal'), 'Fiscal', ...).
-    // Comentário/docblock contendo url('/fiscal') é OK — o regex exige preceder
-    // por `$menu->url(\s*` e seguir por `,` (não barra).
-    expect($src)->not->toMatch('/\$menu->url\(\s*url\([\'"]\/fiscal[\'"]\)\s*,/');
+    expect($src)->toMatch('/\$menu->url\(\s*url\([\'"]\/fiscal[\'"]\)\s*,\s*[\'"]Fiscal[\'"]/')
+        ->and($src)->toContain('\'ghosts\' => $abas')
+        // Uma chamada só de $menu->url: nada de item solto.
+        ->and(substr_count($src, '$menu->url('))->toBe(1);
 });
 
-it('Fiscal/DataController publica entry url(/fiscal/nfe) — Notas Fiscais', function () {
+it('as abas do Fiscal apontam para /fiscal/* (e a Tributação do NfeBrasil)', function () {
     $src = file_get_contents(
         (new ReflectionClass(FiscalDataController::class))->getFileName(),
     );
 
-    expect($src)->toContain("url('/fiscal/nfe')")
-        ->and($src)->toContain("'Notas Fiscais'");
-});
-
-it('Fiscal/DataController publica entry url(/fiscal/dfe) — Manifestação consolidada', function () {
-    $src = file_get_contents(
-        (new ReflectionClass(FiscalDataController::class))->getFileName(),
-    );
-
-    expect($src)->toContain("url('/fiscal/dfe')")
-        ->and($src)->toContain("'Manifestação'");
-});
-
-it('Fiscal/DataController publica entry url(/fiscal/config) — Certificado consolidado', function () {
-    $src = file_get_contents(
-        (new ReflectionClass(FiscalDataController::class))->getFileName(),
-    );
-
-    expect($src)->toContain("url('/fiscal/config')")
-        ->and($src)->toContain("'Certificado'");
+    foreach (["'/fiscal/nfe'", "'/fiscal/nfse'", "'/fiscal/eventos'", "'/fiscal/dfe'", "'/fiscal/config'", "'/nfe-brasil/tributacao'", "'/fiscal/sped'", "'/fiscal/das'"] as $href) {
+        expect($src)->toContain("'href' => {$href}");
+    }
 });
 
 it('NfeBrasil/DataController NÃO publica mais entry url(/fiscal/nfe) — movido pra Fiscal', function () {

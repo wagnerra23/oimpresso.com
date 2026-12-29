@@ -30,7 +30,7 @@ steps:
 
 ## 1. O protótipo
 
-- Tela: `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (fonte única).
+- Tela: `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (fonte única).
 - No menu: `jana-unica-page.jsx` monta essa tela no protótipo agrupado. O menu é o do sistema, o contador
   do item "Jana" é o número de decisões esperando, e a conversa continua ao sair e voltar.
 - As telas ligadas a uma decisão têm "Abrir em …", que leva à tela do sistema.
@@ -39,7 +39,7 @@ steps:
 ### Seis mudanças aprovadas em 2026-12-14 (uso como o Claude Duet)
 
 [W]: "Sim, aprovo as seis". Estão no protótipo e na tela do sistema (`/ia/unica`, chave desligada), menos
-"Prontos", que entra na etapa 6. O arquivo da mudança 4 é hoje a planilha do resultado do trabalho longo.
+"Prontos", que entra na etapa 6 (em 2026-12-16 [W] trocou o nome para **Artefatos**; Arquivos não, que é nome de módulo). O arquivo da mudança 4 é hoje a planilha do resultado do trabalho longo.
 
 1. Abre com uma mensagem curta. Caixa, agenda, metas e o que foi feito à noite só aparecem se a pessoa pedir.
 2. A decisão é uma mensagem da Jana, uma por vez, com **Sim**, **Editar** e **Depois**. "Não fazer" fica dentro
@@ -47,7 +47,7 @@ steps:
 3. Tarefas tem duas listas, **Com você** e **Com a Jana**. Agenda, sugestões e adiadas ficam recolhidas.
 4. Quando termina, ela avisa na conversa com o arquivo. A mensagem entra abaixo da decisão aberta, para o botão
    Sim não mudar de lugar, e não apaga o que a pessoa está escrevendo.
-5. A barra tem Tarefas, Prontos e Ajustes. **Metas** continua sendo uma parte da Jana, mas abre pela conversa e
+5. A barra tem Tarefas, Artefatos (era Prontos) e Ajustes. **Metas** continua sendo uma parte da Jana, mas abre pela conversa e
    por Ajustes.
 6. No celular ficam só a conversa, o campo de escrever e um ícone, que abre o resto.
 
@@ -83,7 +83,7 @@ A Jana tem cinco partes. Função nova entra em uma delas; não se cria sexta pa
 |---|---|---|---|
 | **Conversa** | Quero falar ou pedir | Resumo da manhã, cartão para decidir, histórico, assuntos | `Pages/Jana/Chat` e conversa do motor |
 | **Tarefas** | O que está andando? | Precisa de você, em andamento, rotinas e lembretes | `Pages/Forja/Motor/Index` e `Tarefas` |
-| **Prontos** | Onde está o que ela fez? | Documentos e listas terminados, com versões | Não existe (etapa 6) |
+| **Artefatos** (era Prontos) | Onde está o que ela fez? | Documentos e listas terminados, com versões | Não existe (etapa 6) |
 | **Metas** | Como estou indo? | Metas, números do negócio, alerta que não pede ação | `Pages/Jana/Index` e `Alertas` |
 | **Ajustes** | O que ela sabe e pode fazer? | Pausa, o que faz sozinha, regras por cliente, memória, jeito de escrever, avisos | `Pages/Jana/Memoria` e seções de `Motor/Index` |
 
@@ -110,7 +110,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 1. É dado ou regra de outro módulo (preço, título, OS)? Fica nele; a Jana só mostra e pede.
 2. A pessoa precisa dizer sim? É cartão na Conversa, e aparece em Tarefas.
 3. Acontece sem ela olhar? É rotina, em Tarefas.
-4. É resultado para abrir depois? Prontos.
+4. É resultado para abrir depois? Artefatos.
 5. É número para acompanhar? Metas.
 6. Muda o jeito de a Jana agir? Ajustes.
 
@@ -126,7 +126,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Memória do negócio | Pronta, em dois lugares | Uma ler a outra |
 | Desfazer (5 min) | Pronta só para mensagem | Estender a compra e preço |
 | WhatsApp ao cliente | Desligada por empresa | O dono ligar. Só cobrança e lembrete saem hoje |
-| Avisos no WhatsApp do dono | Desligada por empresa | O dono ligar; "quando a tarefa terminar" não existe |
+| Avisos no WhatsApp do dono | Desligada por empresa | O dono ligar; "quando a tarefa terminar" fica só na tela por ora: o aviso "Terminei" na conversa abre o arquivo (UC-JUNICA-68). Decisão [W] 2026-12-17: o dono não recebe mensagem sempre; o aviso fora da tela se liga **por módulo**, quando uma parte da empresa precisa olhar, e quem liga é a pessoa ou a Jana ("ele pode ligar ou a IA pode ligar"). Ainda não construído |
 | Agenda do dia | Desligada | Credencial Google ou Microsoft; lista na tela; instalações e entregas |
 | Conversa única | Pronta | Falta a pergunta feita pelo WhatsApp do dono, que ainda não entra no histórico |
 | Jana criar cartão na conversa | Parcial | Liberar as intenções no contrato; evento de cartão no streaming |
@@ -134,18 +134,18 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Abrir telas ao lado | Parcial | Gavetas reaproveitáveis de título, cliente, OS, venda e produto |
 | Dividir conversa e painel (barra ajustável) | Só no protótipo | Guardar a medida por usuário; o protótipo guarda no navegador |
 | Caixa da semana | Parcial | Entregar 7 dias do `FluxoCaixaService` |
-| Compra | Parcial | Hoje cria requisição; falta fornecedor e pedido |
+| Compra | Parcial | Com a chave `janaSimPedidoCompra` ligada, o sim abre um rascunho de pedido por fornecedor (sem preço) na tela de Compras; desligada, cria requisição |
 | Pagamento | Parcial | Hoje só revisa; ligar à aprovação do título no Financeiro. Não paga no banco |
-| Nota recusada | Parcial | Corrigir o cadastro e retransmitir depois do sim |
+| Nota recusada | Parcial | O sim retransmite pelo NfeBrasil atrás de `janaSimCorrigirNfe` (desligada) quando a causa já pode estar resolvida; o motor não corrige cadastro, e sem mudança segue o recado ao contador |
 | Preço | Parcial | Hoje grava proposta e não toca o cadastro, por regra escrita no código |
 | Regras por cliente | Parcial | Regra de horário é anotada, mas não aplicada |
 | Pausa geral | Parcial | O campo existe, sem botão; o que já foi aprovado sai mesmo em pausa |
 | Lista de conversas (ícone na barra: nova, busca, assuntos e anteriores) | Parcial | A aba Conversa já tem lista; falta reunir assuntos e contador de decisões |
 | Busca nas conversas | Parcial | Buscar no conteúdo; hoje só no título |
-| Foto de nota | Parcial | Há leitor de boleto; falta o de nota e o lançamento |
-| Gráfico na resposta | Parcial | Evento próprio no streaming |
-| Orçamento pela conversa | Parcial | Monta e grava depois do sim (chave na empresa 1); falta aprovar pelo WhatsApp do dono |
-| Prontos com versões | Não existe | Tabela, versões e editor |
+| Foto de nota | Pronta | A Jana lê a foto e a conta a pagar abre preenchida ao lado; só grava no Salvar do Financeiro (UC-JUNICA-65) |
+| Gráfico na resposta | Pronta para o caixa | Evento `grafico` no streaming (UC-JUNICA-74); outras ferramentas passam a devolver `grafico` |
+| Orçamento pela conversa | Pronta | Monta e grava depois do sim (chave na empresa 1); pelo WhatsApp do dono vira o cartão e o código grava em rascunho (UC-JUNICA-64) |
+| Artefatos com versões | Pronta | Tarefa longa e o que ela monta a pedido na conversa (UC-JUNICA-54, 60 a 62 e 66) |
 | Assuntos e memória por assunto | Não existe | Campo de assunto na conversa, no cartão e na memória |
 | Voz | Não existe | Ditado e leitura no navegador; a do protótipo só funciona no Claude |
 
@@ -161,7 +161,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 4. **Telas ao lado.** Título, cliente, OS, venda e produto; caixa da semana; agenda; busca nas conversas.
 5. **O sim que executa.** Aviso de atraso, orçamento parado e recompra; nota; aprovação de pagamento;
    pedido de compra. Um PR por ação, cada um com chave. Preço depende de decisão de [W].
-6. **Guardar e organizar.** Prontos com versões; assuntos com memória própria; "depois" com data.
+6. **Guardar e organizar.** Artefatos com versões; assuntos com memória própria; "depois" com data.
 7. **Pedir de outro jeito.** Orçamento pela conversa; foto de nota; gráfico; voz.
 8. **Troca.** Empresa 1 por 7 dias; depois `/ia` abre a tela única e as abas antigas redirecionam.
 
@@ -177,7 +177,54 @@ três em abas, e o orçamento da gráfica abre ao lado (UC-JUNICA-30), atrás da
 Etapa 7 começada: orçamento de gráfica pela conversa, gravado em rascunho só depois do sim (UC-JUNICA-28), atrás da
 chave `useJanaOrcamentoPelaConversa`. As duas chaves ligam só na empresa 1 pelo workflow
 `jana-orcamento-ao-lado-liga-biz1.yml`, depois do merge. A resposta do motor cita o cliente, os títulos e a OS de cada cartão,
-então os botões saem também para título e OS. Falta: abas guardadas por conversa e no celular, e aprovar orçamento pelo WhatsApp do dono.
+então os botões saem também para título e OS. _(2026-12-17: as abas por conversa voltam depois de recarregar ou de uma visita inteira, também no celular, UC-JUNICA-67; o orçamento pelo WhatsApp do dono é o UC-JUNICA-64.)_
+
+**Estado em 2026-12-17.** As chaves por empresa da tela única saíram do código por decisão [W] ("retire a chave e
+ligue para todos"): a tela e `/ia` levando a ela, Assuntos, Registro, Artefatos (com Corrigir e Pedir uma mudança),
+as telas ao lado na conversa, o rascunho ao lado, o orçamento pela conversa e a Jana no WhatsApp do dono valem para
+toda empresa, inclusive a ROTA LIVRE. O orçamento pedido no chat abre a calculadora ao lado; o cartão fica só como
+reserva quando a tabela dos rascunhos não existe. Os workflows `jana-tela-unica-liga-biz1.yml` e
+`jana-orcamento-ao-lado-liga-biz1.yml` saíram junto: não há mais chave a ligar.
+Etapa 7: o gráfico vem dentro da resposta (UC-JUNICA-74), começando pelo caixa da semana, num evento `grafico`
+próprio do streaming, só a partir do resultado da ferramenta. Ordem escolhida por [W] para o resto da etapa 7: gráfico,
+depois aprovar orçamento pelo WhatsApp do dono, depois foto de nota (que lê e monta o rascunho do lançamento ao lado, e
+só grava quando a pessoa salva).
+
+Etapa 6, Artefatos: além do resultado da tarefa longa, entra o que a Jana monta a pedido na conversa (relatório,
+lista, documento, texto), guardado como um trabalho já feito de tipo próprio, na mesma tabela das tarefas e com as
+mesmas versões, sem tabela nova (UC-JUNICA-66). Orçamento fica de fora: é rascunho do módulo (decisão [W] 2026-12-17).
+
+**Etapa 8, primeira parte (2026-12-17).** Os 7 dias na empresa 1 foram pulados (decisão [W]). Levam à tela única,
+com `?classico=1` de saída (UC-JUNICA-70): `/ia/conversa` e `/ia/conversas/{id}` (a mesma conversa), `/ia/metas` e
+ver/editar/criar meta (Metas ao lado, `?lado=metas`). Ficam, porque a tela única só tem o link para elas: Alertas
+(`/ia/alertas` e a configuração), Ações (`/ia/acoes`, a fila de aprovação), Memória (`/ia/memoria`, o que a Jana
+lembra). Ficam pela tabela acima: Jana Pro e Plataforma (`/ia/superadmin/metas`). Falta: Decisões do dia e Tarefas
+(`/forja/motor`, rotas da Forja) e trazer Alertas, Ações e Memória para dentro da tela única antes de levá-las.
+
+**Estado em 2026-12-17, etapa 5.** O lembrete de orçamento parado (`lembrar_orcamento`) passa a sair com o sim
+do dono no cartão, atrás da chave por empresa `janaSimLembrarOrcamento`, desligada (UC-MOTOR-480 a 484). Ligada
+só na empresa 1 por decisão [W] (2026-12-17), pelo `jana-sim-chaves-liga-biz1.yml` depois do merge. Já saíam assim o aviso de atraso (`janaSimAvisoAtrasoOs`) e a aprovação de pagamento
+(`janaSimAprovaPagamento`). Faltam a recompra, a nota e o pedido de compra.
+
+**Estado em 2026-12-18, etapa 5.** A recompra (contato com o cliente que parou de comprar, `reativar_cliente`)
+passa a sair com o sim do dono no cartão, atrás da chave por empresa `janaSimReativarCliente`, desligada
+(UC-MOTOR-485 a 489). Ligada só na empresa 1 por decisão [W] (2026-12-18), pelo `jana-sim-chaves-liga-biz1.yml` depois do merge. O texto continua sem oferta, preço ou desconto: cita só a data da última compra. Faltam a nota
+e o pedido de compra.
+
+**Estado em 2026-12-18, etapa 5.** A nota recusada (`corrigir_nfe_rejeitada`) passa a ser retransmitida com o sim
+do dono no cartão, atrás da chave por empresa `janaSimCorrigirNfe`, desligada (UC-MOTOR-490 a 494). O motor não
+corrige cadastro: o cartão vira "retransmitir" só com erro no envio ou com o cadastro do código da SEFAZ (cliente,
+produtos da venda ou empresa) mudado depois da rejeição; duplicidade e uso denegado nunca. Fora disso segue o
+recado ao contador. A retransmissão é a do botão do Fiscal (`NfeService::retransmitir`, a nota antiga fica
+inutilizada, nunca apagada), por contrato do núcleo e num job da fila depois do sim. Ligar na empresa 1 é decisão
+[W].
+
+**Estado em 2026-12-18, etapa 5 (pedido de compra).** O sim do dono no cartão de reposição (`repor_estoque`),
+atrás da chave por empresa `janaSimPedidoCompra`, desligada, abre um rascunho de compra nova por fornecedor (o da
+última compra do item) na tela de Compras, para a pessoa que disse sim conferir e salvar (UC-MOTOR-495 a 498). Só
+produto e quantidade: a Jana não grava preço, total, linha de compra nem estoque; o custo e o total são os da tela,
+e o pedido só existe no Salvar de sempre. A cotação ao fornecedor segue pelo cartão de mensagem. Chave desligada e
+"faz e me avisa" seguem na requisição. Ligar em alguma empresa é decisão [W].
 
 ### Módulos ajustados
 
@@ -196,7 +243,7 @@ módulos; a coluna da direita é só o que muda.
 | Comunicação Visual | Instalações na agenda; orçamento pela conversa | 4, 7 |
 | Compras | Da requisição ao pedido com fornecedor | 5 |
 | Produto | Produto ao lado; preço, conforme a decisão do §6 | 4, 5 |
-| NfeBrasil e Fiscal | Corrigir o cadastro e retransmitir a nota | 5 |
+| NfeBrasil e Fiscal | Retransmitir a nota pelo sim (contrato `RetransmissaoDeNota`); o cadastro segue corrigido pela empresa | 5 |
 | Whatsapp | Enviar o aviso de atraso, o orçamento e a recompra; avisar que a tarefa terminou | 5 |
 
 Ponto só fornece sinais (férias e divergência) e não muda.
@@ -281,6 +328,13 @@ possível: a Jana pergunta qual, com a lista curta. Registro que a pessoa não p
 
 **Regressão que defende:** abrir registro de outra empresa, ou a Jana "adivinhar" um registro quando havia dúvida.
 
+> 2026-12-15: entregue para a OS da gráfica (contrato em `TelaUnica.casos.md`). Cada módulo diz como achar o tipo
+> dele pela tag `jana.encontra-ao-lado`; os outros tipos entram um por PR.
+> 2026-12-15: o registro pedido abre direto em "Tela"; o aberto por botão segue no "Resumo".
+> 2026-12-15: a venda também (pelo número ou pelo cliente, com a regra da lista de Pedidos).
+> 2026-12-15: o cliente também (pelo nome, com "só os próprios").
+> 2026-12-15: o orçamento da gráfica também (pelo número ou pelo cliente).
+
 #### UC-JUNICA-32 — A tela ao lado é a mesma tela do sistema
 Construído: "Resumo | Tela" no registro ao lado (contrato em `TelaUnica.casos.md`). Falta por tela, na etapa 3:
 caber em cerca de 45% de uma tela de 1280px e o teste que a tela já tem rodar também no modo lateral.
@@ -301,6 +355,8 @@ rascunho aberto pergunta antes.
 
 **Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
 
+> **2026-12-15:** a etapa da OS e o prazo do orçamento da gráfica entregues. O caso vivo está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-34).
+
 #### UC-JUNICA-35 — [T0] A Jana só preenche o que a pessoa pode mudar
 **Aceite:** O rascunho passa pela mesma regra da tela para a pessoa da sessão: campo que ela não pode editar não é
 preenchido, e a Jana diz que esse ela não pode mudar. Registro de outra empresa nunca abre. A permissão é conferida
@@ -316,17 +372,36 @@ pede para salvar de novo. Envio a cliente nunca sai do salvar sem dizer isso no 
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
+> **2026-12-15:** começado pelo orçamento novo da gráfica. O caso vivo está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-36).
+
 #### UC-JUNICA-37 — Outro mudou o registro enquanto o rascunho esperava
 **Aceite:** Se outra pessoa salvou o mesmo registro depois que a Jana preencheu, Salvar não sobrescreve: a tela mostra
 o que mudou e pede para refazer o rascunho sobre o registro novo.
 
 **Regressão que defende:** apagar sem aviso a mudança de um colega.
 
+_2026-12-15 · feito para a etapa da OS da gráfica:_ o `POST /comunicacao-visual/api/os/{id}/etapa` com o id do rascunho
+confere, sob a trava da OS, que a etapa ainda é a de onde a Jana partiu; se não for, responde 409 com o que mudou e não
+grava. A ficha recarrega e mostra o rascunho vencido.
+
 #### UC-JUNICA-38 — Desfazer depois de salvar, onde o módulo permite
 **Aceite:** Logo depois de salvar, a conversa oferece "Desfazer" quando o módulo sabe voltar (como a mensagem hoje,
 5 min). Onde não há volta (nota emitida, mensagem enviada), o botão Salvar diz isso antes.
 
 **Regressão que defende:** a pessoa achar que pode voltar atrás em algo que não tem volta.
+
+> **2026-12-15:** o prazo do orçamento da gráfica ganhou "Desfazer" por 5 minutos, quando o Salvar mudou só o prazo. O caso vivo está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-38).
+
+_2026-12-15 · feito para a etapa da OS da gráfica:_ o contrato `PreencheAoLado` ganhou `sem_volta` por campo. A etapa
+da OS só avança pela tela, então leva a frase, que a Jana diz e a ficha mostra acima do Salvar. "Desfazer" na conversa
+fica para o primeiro registro cuja tela saiba voltar.
+
+_2026-12-16 · "Desfazer" na conversa:_ contrato novo `DesfazAoLado` (par do `PreencheAoLado`, mesmo `tipo`). O
+primeiro é o prazo do orçamento da gráfica: a resposta do `mudou-ao-lado` traz a oferta e
+`POST /ia/unica/conversas/{id}/desfazer-ao-lado` volta pelo mesmo caminho da calculadora.
+Pegadinha: o desfazer mora numa classe própria (`DesfazPrazoDoOrcamentoAoLado`), não na que preenche.
+As duas interfaces declaram a constante `TAG`, e uma classe que implementa as duas dá erro fatal ao
+carregar (o processo do Pest morre sem mensagem).
 
 #### UC-JUNICA-39 — O cartão fica para o que não tem tela
 **Aceite:** Cobrança, recado, ação em lote e trabalho em segundo plano continuam no cartão de decisão (UC-JUNICA-11 e
@@ -335,8 +410,17 @@ o que mudou e pede para refazer o rascunho sobre o registro novo.
 
 **Regressão que defende:** dois jeitos de confirmar a mesma mudança.
 
+> **2026-12-15:** entregue. O orçamento pela conversa abre a calculadora preenchida ao lado no lugar do cartão; o caso vivo está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-39).
+
+_2026-12-15 · primeira metade:_ a calculadora da gráfica abre preenchida por um rascunho da Jana
+(`/comunicacao-visual?rascunho={id}`, tipo `orcamento_grafica_novo`), com o preço por m² do cadastro de agora; o
+Salvar é o de sempre e fecha o rascunho. A segunda metade troca o cartão do UC-JUNICA-28 por esse rascunho aberto ao
+lado, depois da medição da calculadora a 576px.
+
 #### UC-JUNICA-40 — No celular a tela cobre a conversa
 **Aceite:** Estreito, a tela ao lado abre por cima da conversa, que continua viva por baixo; "Voltar à conversa" não
 perde o rascunho.
 
 **Regressão que defende:** a tela espremida ao lado da conversa num celular.
+
+> **2026-12-15:** entregue. O caso vivo, com o botão "Tela" que volta à tela escondida, está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-40).

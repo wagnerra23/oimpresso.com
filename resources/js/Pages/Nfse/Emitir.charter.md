@@ -36,6 +36,7 @@ Formulário de emissão de uma NFS-e: o operador informa competência, tomador (
 - Seletor "Desdobro nacional do serviço" quando o item LC 116 tem mais de um código na lista nacional (Anexo B oficial, R-NFSE-006); com um só, nada a escolher
 - Cálculo local em tempo real de ISS (`valor × alíquota`) e valor líquido (líquido = valor − ISS quando retido)
 - Pré-preenchimento a partir de uma venda (`venda` prop, via `?transaction_id=`, só venda da própria empresa) — contato, total e descrição default
+- Com `&separada=1` (link da OS da gráfica): só a parte de serviço da venda, ou o motivo de não poder sair, com o envio travado (UC-NFSEM-08)
 - Defaults do provider (`config`): código LC 116, alíquota, ambiente (produção/homologação)
 - Alerta quando o módulo não está configurado (`semConfig`) ou o certificado está inválido/expirado (`certAlerta`)
 - Submit `POST /nfse/emitir` → redireciona pra listagem; o "enviada para processamento" sai pelo toast global (flash compartilhado). O `store` recusa `transaction_id` de venda de outra empresa (lote 0, #10972)

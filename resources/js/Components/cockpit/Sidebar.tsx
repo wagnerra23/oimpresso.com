@@ -98,6 +98,9 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   relatórios: BarChart3,
   reservas: Calendar,
   cocina: Utensils,
+  cozinha: Utensils,
+  mesas: LayoutGrid,
+  modificadores: ListChecks,
   pedidos: ClipboardList,
   'modelos de notificação': Bell,
   configurações: Settings,
@@ -110,8 +113,10 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   conector: Plug,
   'office impresso': Plug,
   officeimpresso: Plug,
+  'transferências de estoque': ArrowRightLeft,
   'transferências de ações': ArrowRightLeft,
   'ajuste de estoque': PackageCheck,
+  'contagem de estoque': PackageCheck,
   'gestão de ativos': Box,
   'gerenciamento de usuários': Users,
   hrm: UserCog,
@@ -170,8 +175,14 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   hoje: Home,
   agenda: Calendar,
   equipe: UsersRound,
-  // Plataforma (PR U2): o hub do superadmin, só agregados.
-  plataforma: Globe,
+  // Itens da PLATAFORMA ([W] 2026-12-22).
+  chamados: LifeBuoy,
+  'módulos': Wrench,
+  backup: Archive,
+  cms: LayoutGrid,
+  site: LayoutGrid,
+  'associações e clínicas': HeartHandshake,
+  'manutenção': Wrench,
 };
 
 /** Ícone de SUB-TELA (thread 14): o nome vem do dado (`ghost.icon`), no vocabulário do
@@ -208,6 +219,7 @@ const GROUP_ICON_MAP: Record<string, LucideIcon> = {
   saude:     HeartPulse,    // clínica/cuidado (ADR 0462)
   rede:      Network,       // associações/captação (ADR 0462)
   juridico:  Scale,         // escritório de advocacia (ADR 0468)
+  restaurante: Utensils,    // restaurante ([W] 2026-12-22)
   financas:  Wallet,        // dinheiro
   fiscal:    FileText,      // NF-e/NFSe/SPED (Wagner 2026-05-22)
   producao:  Factory,       // fábrica/produção
@@ -341,6 +353,15 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     ordem: ['Associação', 'Associações', 'Captação', 'Direitos', 'Jurídico'],
   },
   {
+    // [W] 2026-12-22: "o Restaurante deve criar um grupo para essa vertical". O grupo é declarado no
+    // DataController do Restaurante, só com o pacote `restaurante_module`. Sem fallback por rótulo:
+    // "Pedidos" e "Reservas" são nomes comuns. Ordem = abas do protótipo; Modificadores (cadastro) no fim.
+    key: 'restaurante',
+    label: 'RESTAURANTE',
+    items: [],
+    ordem: ['Mesas', 'Reservas', 'Cozinha', 'Pedidos', 'Modificadores'],
+  },
+  {
     key: 'financas',
     label: 'FINANÇAS',
     // Wagner 2026-05-22: Fiscal SAI de FINANÇAS → vira grupo próprio FISCAL abaixo.
@@ -353,9 +374,10 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // Alias 'Financeiro' mantido pra label resolvido do __('financeiro::module_label').
     // [W] 2026-12-10: Cobrança virou aba do Financeiro e entrou "Banco" (Extrato · Conciliação ·
     // Contas bancárias). 'Cobrança' fica na lista pra empresa com cache de menu antigo.
-    // ADR 0494: a entrada virou "Caixa do PDV"; 'Caixa' fica pelo mesmo motivo (cache antigo).
-    items: ['Caixa do PDV', 'Caixa', 'Cobrança', 'Financeiro', 'Banco', 'Cobrança Recorrente'],
-    ordem: ['Caixa do PDV', 'Caixa', 'Financeiro', 'Banco', 'Cobrança', 'Cobrança Recorrente'],
+    // [W] 2026-12-21: a entrada volta a ser "Caixa" (revê o "Caixa do PDV" da ADR 0494, que fica
+    // na lista pelo mesmo motivo: empresa com cache de menu antigo).
+    items: ['Caixa', 'Caixa do PDV', 'Cobrança', 'Financeiro', 'Banco', 'Cobrança Recorrente'],
+    ordem: ['Caixa', 'Caixa do PDV', 'Financeiro', 'Banco', 'Cobrança', 'Cobrança Recorrente'],
   },
   {
     key: 'fiscal',
@@ -367,7 +389,10 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // (cockpit dashboard order 93) foi desligada em Modules/Fiscal/Http/
     // Controllers/DataController pra eliminar duplicação visual com "Notas
     // Fiscais" logo abaixo. Rota /fiscal continua ativa via URL direta.
-    items: ['Notas Fiscais', 'Manifestação', 'Certificado',
+    // [W] 2026-12-21: volta a ser UMA entrada "Fiscal" com as sub-telas como abas (ghosts),
+    // como no protótipo. O DataController declara `group => 'fiscal'`; os rótulos antigos ficam
+    // na lista pelo cache de menu.
+    items: ['Fiscal', 'Notas Fiscais', 'Manifestação', 'Certificado',
             'Notas fiscais', 'NFSe', 'NF-e Brasil', 'NF-e', 'NFC-e',
             'Certificado Digital'],
   },
@@ -375,14 +400,14 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     key: 'producao',
     label: 'PRODUÇÃO',
     // Wagner 2026-05-22: Fabricação/Manufacturing/Produção MOVIDOS pra CADASTRO
-    // (Wagner direção pm). Grupo PRODUÇÃO mantém só verticais OS + restaurant.
+    // (Wagner direção pm). Grupo PRODUÇÃO mantém só verticais OS.
     // Wagner 2026-05-25: 'Oficina Auto' MOVIDO pra COMERCIAL — dedup 2026-05-31
     // (entry duplicada aqui era dead code; findGroupKey já resolvia p/ COMERCIAL
     // por vir antes na ordem canon). Removida da whitelist PRODUÇÃO.
-    items: ['Reservas', 'Cocina', 'Cozinha', 'Pedidos',
-            'Comunicação Visual', 'Reparar', 'Assistência técnica',
+    // Wagner 2026-12-22: Reservas/Cozinha/Pedidos foram para o grupo RESTAURANTE.
+    items: ['Comunicação Visual', 'Reparar', 'Assistência técnica',
             'Ordens de Serviço'],
-    // Protótipo `data.jsx`. Reservas/Cozinha/Pedidos (pacote restaurante) vão depois.
+    // Protótipo `data.jsx`.
     ordem: ['Painel de produção', 'Ordens de Serviço', 'Comunicação Visual', 'Assistência técnica'],
   },
   {
@@ -390,9 +415,10 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     label: 'ESTOQUE',
     // Wagner 2026-05-22: Reservas/Cocina/Pedidos/ComVisual/OficinaAuto/Reparar
     // SAEM do ESTOQUE → vão pro grupo PRODUÇÃO novo.
-    items: ['Compras', 'Compra', 'Transferências de ações', 'Transferência',
-            'Ajuste de estoque', 'Gestão de ativos', 'Patrimônio', 'Estoque', 'Inventário'],
-    ordem: ['Compras', 'Transferências de ações', 'Ajuste de estoque', 'Patrimônio'],
+    // "Transferências de ações" era tradução errada de stock transfers; fica pelo cache antigo.
+    items: ['Compras', 'Compra', 'Transferências de estoque', 'Transferências de ações', 'Transferência',
+            'Ajuste de estoque', 'Contagem de estoque', 'Gestão de ativos', 'Patrimônio', 'Estoque', 'Inventário'],
+    ordem: ['Compras', 'Transferências de estoque', 'Transferências de ações', 'Ajuste de estoque', 'Contagem de estoque', 'Patrimônio'],
   },
   {
     key: 'pessoas',
@@ -429,8 +455,8 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
             // pra futuros DataControllers que ainda declarem com esse label.
             'Superadmin'],
     // Protótipo `data.jsx`, grupo SISTEMA ([W] 2026-11-04 "alinha o app").
-    ordem: ['Auditoria', 'Fluxos e regras', 'Voz do Cliente', 'Usuários', 'Preferências',
-            'Configurações', 'Relatórios', 'Arquivos', 'Base de Conhecimento', 'Planilhas', 'Governança'],
+    ordem: ['Auditoria', 'Fluxos e regras', 'Chamados', 'Usuários', 'Preferências',
+            'Configurações', 'Conectar meu Claude', 'Relatórios', 'Arquivos', 'Base de Conhecimento', 'Planilhas', 'Governança'],
   },
   {
     key: 'plataforma',
@@ -456,10 +482,12 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // [W] 2026-11-04: Suporte (vinha de SISTEMA) e Super Admin (/superadmin, antes
     // só por URL) entram aqui. Os dois declaram `group => 'plataforma'` no backend;
     // os labels abaixo são o fallback se algum dia vierem sem `group`.
-    // PR U2: "Plataforma" (hub do superadmin: Painel · Clientes · Indicações · Leis e mapa ·
-    // Acessos · Suporte, só agregados) abre o grupo.
-    items: ['Plataforma', 'Forja', 'Suporte', 'Super Admin'],
-    ordem: ['Plataforma', 'Forja', 'Suporte', 'Super Admin'],
+    // [W] 2026-12-22: a Forja saiu, virou Chamados e Equipe (ADR 0507).
+    items: ['Suporte', 'Super Admin'],
+    // [W] 2026-12-22: 8 itens, sem submenu, com "Visão geral" em primeiro. As telas de cada
+    // item são abas dentro dele (ver `abrirSuperadmin`).
+    ordem: ['Visão geral', 'Clientes', 'Chamados', 'Equipe', 'Office Impresso', 'Site', 'Associações e clínicas', 'Manutenção',
+            'Suporte', 'Super Admin'],
   },
 ];
 
@@ -802,7 +830,8 @@ function SidebarMenuItem({
   // Ghosts (sub-telas) — ADR UI-0028: o protótipo os põe no SIDEBAR sob o item
   // ATIVO, com teto de 5 + "⋯ mais N", e usa o total como contador no slot.
   const ghosts = item.ghosts ?? [];
-  const ativo = rotaAtiva(item.href) && (irmaoMaisEspecifico === undefined || irmaoMaisEspecifico === item.href);
+  const enderecos = [item.href, ...(item.rotas ?? [])];
+  const ativo = enderecos.some(rotaAtiva) && (irmaoMaisEspecifico === undefined || enderecos.includes(irmaoMaisEspecifico));
   // Um único `aria-current="page"` por página: se a tela aberta é uma sub-tela
   // (ghost), é ela que carrega a marca — não o item pai, que só casa por prefixo.
   const hasChildren = !!item.children?.length;
@@ -839,6 +868,14 @@ function SidebarMenuItem({
   // Ghost com o mesmo href de um filho: a marca fica no filho, nunca nos dois.
   const marcaNoFilho = hasChildren && item.children!.some((c) => c.href === ghostMarcado);
   const [isOpen, setIsOpen] = useState(filhoAtivo);
+  // O menu não remonta mais a cada tela (UC-SHELL-10): chegar num filho também abre.
+  useEffect(() => {
+    if (filhoAtivo) setIsOpen(true);
+  }, [filhoAtivo]);
+  // Contador do item com filhos: filhos E ghosts, uma vez por tela. Contar só os filhos
+  // mostrava "6" no Super Admin com 15 linhas abertas ([W] 2026-12-22).
+  const filhos = item.children ?? [];
+  const totalDeTelas = filhos.length + ghosts.filter((g) => !filhos.some((c) => c.href === g.href)).length;
   const href = item.href ?? '#';
   const Icon = findMenuIcon(item.label);
 
@@ -904,7 +941,7 @@ function SidebarMenuItem({
         >
           <Icon size={16} strokeWidth={1.6} className="ic" />
           <span className="label">{item.label}</span>
-          <ItemEnd atalho={atalho} telas={item.children!.length} />
+          <ItemEnd atalho={atalho} telas={totalDeTelas} />
           <ChevronDown
             size={11}
             className="sb-item-chev"
@@ -937,6 +974,7 @@ function SidebarMenuItem({
       >
         <Icon size={16} strokeWidth={1.6} className="ic" />
         <span className="label">{item.label}</span>
+        {!!item.pendentes && <span className="badge" title="Esperando triagem">{item.pendentes}</span>}
         <ItemEnd atalho={atalho} telas={ghosts.length} />
       </a>
       {linhasGhost(ativo)}
@@ -990,6 +1028,9 @@ function SidebarShortcuts({
   // mesmo menu, que a Constituição UI v2 (ADR UI-0013) proíbe.
   const showIa = shortcuts?.ia ?? true;
   const showAtendimento = shortcuts?.atendimento ?? true;
+  // Só a tela única (/ia/unica, a conversa da Jana): as outras telas /ia/... já marcam o próprio
+  // item no grupo da Jana, e a página tem um aria-current só.
+  const janaAtiva = rotaAtiva('/ia/unica') && !landing.some((l) => l.active);
 
   return (
     <div className="sb-shortcuts">
@@ -997,7 +1038,13 @@ function SidebarShortcuts({
         // Wagner 2026-05-25: sidebar IA aponta /ia/dashboard (Dashboard =
         // primeira aba canon da Jana + destino pós-login). Chat acessível
         // via aba "Copiloto" do PageHeader + FAB.
-        <a href="/ia/dashboard" className="sb-shortcut">
+        // Na tela única da Jana o atalho é o item atual, como no protótipo (`sidebar.jsx`
+        // marca o chat com aria-current). Medido em 2026-12-18: /ia/unica não marcava nada.
+        <a
+          href="/ia/dashboard"
+          className={`sb-shortcut${janaAtiva ? ' active' : ''}`}
+          aria-current={janaAtiva ? 'page' : undefined}
+        >
           <Bot size={16} strokeWidth={1.6} />
           <span className="label">Jana</span>
           {!!janaCount && (
@@ -1118,6 +1165,7 @@ function SidebarGroup({
         {GroupIcon && (
           <GroupIcon
             size={12}
+            strokeWidth={1.6}
             className="sb-group-ic"
             aria-hidden="true"
             style={hue !== undefined ? { color: `oklch(0.65 0.14 ${hue})` } : undefined}
@@ -1160,7 +1208,7 @@ export function SidebarMenu({ items, mode = 'expanded' }: { items: ShellMenuItem
   // Filtra superadmin + user-menu items (Gerenciamento de usuários,
   // Configurações) — todos vão pro user dropdown no rodapé via SidebarFooter.
   const principais = items.filter(
-    (i) => !isSuperadminMenu(i.label) && !isUserMenuItem(i.label)
+    (i) => (!isSuperadminMenu(i.label) || i.group === 'plataforma') && !isUserMenuItem(i.label)
   );
 
   // Agrupa principais por (1) item.group declarado pelo DataController OU
@@ -1301,7 +1349,7 @@ export function SidebarMenu({ items, mode = 'expanded' }: { items: ShellMenuItem
           // usuário depois do 1º clique (o localStorage vence o default).
           defaultOpen={g.key !== 'plataforma'}
           temAtivo={(groupedItems[g.key] ?? []).some(
-            (it) => rotaAtiva(it.href)
+            (it) => [it.href, ...(it.rotas ?? [])].some(rotaAtiva)
             || (it.ghosts ?? []).some((gh) => rotaAtiva(gh.href))
             || (it.children ?? []).some((c) => rotaAtiva(c.href))
           )}
@@ -1311,7 +1359,7 @@ export function SidebarMenu({ items, mode = 'expanded' }: { items: ShellMenuItem
               key={`${item.label}-${idx}`}
               item={item}
               atalhosUsaveis={atalhosUsaveis}
-              irmaoMaisEspecifico={hrefMaisEspecifico(irmaos.map((i) => i.href))}
+              irmaoMaisEspecifico={hrefMaisEspecifico(irmaos.flatMap((i) => [i.href, ...(i.rotas ?? [])]))}
             />
           ))}
         </SidebarGroup>
@@ -1467,7 +1515,7 @@ function SidebarMenuRail({
         // `.active` quando a tela atual está no grupo — mesmo detector
         // (`rotaAtiva`, item ou ghost) que abre o grupo no modo expandido.
         const temAtivo = (groupedItems[g.key] ?? []).some(
-          (it) => rotaAtiva(it.href)
+          (it) => [it.href, ...(it.rotas ?? [])].some(rotaAtiva)
             || (it.ghosts ?? []).some((gh) => rotaAtiva(gh.href))
             || (it.children ?? []).some((c) => rotaAtiva(c.href))
         );
@@ -1510,7 +1558,7 @@ function SidebarMenuRail({
                 <SidebarMenuItem
                   item={item}
                   atalhosUsaveis={atalhosUsaveis}
-                  irmaoMaisEspecifico={hrefMaisEspecifico(irmaos.map((i) => i.href))}
+                  irmaoMaisEspecifico={hrefMaisEspecifico(irmaos.flatMap((i) => [i.href, ...(i.rotas ?? [])]))}
                 />
               </div>
             ))}
@@ -1553,6 +1601,134 @@ function usePresencaGuardada(): string | undefined {
   }
 }
 
+type UsoDoPlano = { pro: boolean; uso?: { respostas: number; franquia: number; parada?: boolean; conversa?: boolean } | null };
+
+/** `jana.pro`/`jana.uso` do servidor. Fora do Inertia (specs do rodapé) volta vazio, como a presença. */
+function usePlanoDaJana(): UsoDoPlano | null {
+  try {
+    const jana = (usePage().props as { jana?: { pro?: boolean; uso?: UsoDoPlano['uso'] } }).jana;
+    return jana ? { pro: !!jana.pro, uso: jana.uso } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** O que a pessoa pode abrir da documentação (`shell.documentacao`). Sem resposta do servidor, nada aparece. */
+function useDocumentacao(): { interna?: boolean; casos?: boolean } {
+  try {
+    return (usePage().props as { shell?: { documentacao?: { interna?: boolean; casos?: boolean } | null } }).shell?.documentacao ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Anel de uso da IA no rodapé (UC-SB-24): enche com o que a empresa usou de IA no mês contra o limite
+ * dela (uma conta só, do servidor: conversa da Jana e as outras funções). Laranja a partir de 90%,
+ * vermelho cheio no limite. No menu recolhido fica em cima do avatar. Leva ao Plano.
+ */
+const COR_DO_ANEL = { ok: 'var(--accent)', alto: 'var(--color-warning)', esgotado: 'var(--color-destructive)' } as const;
+
+/** A franquia é do mês: reinicia no dia 1 do mês seguinte ("1 jan"). */
+function reiniciaEm(hoje = new Date()): string {
+  return new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1)
+    .toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
+    .replace(' de ', ' ')
+    .replace('.', '');
+}
+
+export function AnelDeUso({ respostas, franquia, parada = false, conversa = false, pro = true }: { respostas: number; franquia: number; parada?: boolean; conversa?: boolean; pro?: boolean }) {
+  // [W] 2026-12-18 ("pode copiar", print do rodapé do Claude): passar o mouse ou focar o anel abre o
+  // cartão de uso acima do rodapé, como no protótipo (`sidebar.jsx`, AnelDeUso). Substitui o title.
+  const [aberto, setAberto] = useState(false);
+  const fecha = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (fecha.current) clearTimeout(fecha.current); }, []);
+  const parte = parada || franquia <= 0 ? 1 : Math.min(respostas / franquia, 1);
+  const nivel = parte >= 1 ? 'esgotado' : parte >= 0.9 ? 'alto' : 'ok';
+  const volta = 2 * Math.PI * 14;
+  const fmt = (n: number) => n.toLocaleString('pt-BR');
+  const pct = Math.round(parte * 100);
+  const texto = `Respostas da IA: ${fmt(respostas)} de ${fmt(franquia)} neste mês${parada ? ', limite atingido' : ''}`;
+  const mostra = () => {
+    if (fecha.current) clearTimeout(fecha.current);
+    setAberto(true);
+  };
+  const esconde = () => {
+    fecha.current = setTimeout(() => setAberto(false), 120);
+  };
+  return (
+    <>
+    <a
+      className="sb-anel absolute right-4 top-1/2 block size-5.5 -translate-y-1/2 rounded-full p-0.5 hover:bg-[var(--sb-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] [.sb--rail_&]:static [.sb--rail_&]:translate-y-0"
+      data-nivel={nivel}
+      href="/ia/unica?lado=ajustes"
+      aria-label={texto}
+      aria-describedby={aberto ? 'sb-uso' : undefined}
+      onMouseEnter={mostra}
+      onMouseLeave={esconde}
+      onFocus={mostra}
+      onBlur={esconde}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setAberto(false);
+      }}
+    >
+      <svg viewBox="0 0 36 36" width="18" height="18" className="block" fill="none" strokeWidth="5" aria-hidden="true">
+        <circle cx="18" cy="18" r="14" className="sb-anel-trilho" style={{ stroke: 'var(--sb-border)' }} />
+        <circle
+          cx="18"
+          cy="18"
+          r="14"
+          className="sb-anel-uso"
+          style={{ stroke: COR_DO_ANEL[nivel] }}
+          strokeLinecap="round"
+          strokeDasharray={`${(parte * volta).toFixed(1)} ${volta.toFixed(1)}`}
+          transform="rotate(-90 18 18)"
+        />
+      </svg>
+    </a>
+    {aberto && (
+      <div
+        id="sb-uso"
+        role="tooltip"
+        data-contract="sb-uso"
+        onMouseEnter={mostra}
+        onMouseLeave={esconde}
+        // Aberto, o cartão cobre a largura do menu; recolhido, sai ao lado dele.
+        className="absolute bottom-[calc(100%+6px)] left-2 right-2 [.sb--rail_&]:bottom-0 [.sb--rail_&]:left-[calc(100%+14px)] [.sb--rail_&]:right-auto [.sb--rail_&]:w-60"
+        style={{
+          zIndex: 40, background: 'var(--sb-bg)',
+          border: '1px solid var(--sb-border)', borderRadius: 10, boxShadow: '0 8px 24px rgb(0 0 0 / .35)', color: 'var(--sb-text)', fontSize: 12,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '10px 12px' }}>
+          <span>{pro ? 'Uso da IA · Jana Pro' : 'Uso da IA'}</span>
+          <a href="/ia/unica?lado=ajustes" style={{ color: 'var(--sb-text-hi)', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>
+            Ver tudo →
+          </a>
+        </div>
+        <div style={{ borderTop: '1px solid var(--sb-border)', padding: '10px 12px 12px' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+            <b style={{ color: 'var(--sb-text-hi)', fontWeight: 600, whiteSpace: 'nowrap' }}>Mensal · respostas da IA</b>
+            <span style={{ whiteSpace: 'nowrap' }}>{pct}%</span>
+          </div>
+          <div style={{ marginTop: 8, height: 4, borderRadius: 2, background: 'var(--sb-border)', overflow: 'hidden' }}>
+            <div style={{ width: `${pct}%`, height: '100%', borderRadius: 2, background: COR_DO_ANEL[nivel] }} />
+          </div>
+          <div style={{ marginTop: 6 }}>
+            {fmt(respostas)} de {fmt(franquia)} · reinicia {reiniciaEm()}
+          </div>
+          {parada && (
+            <div data-contract="sb-uso-parada" style={{ marginTop: 6, color: 'var(--sb-text-hi)' }}>
+              {conversa ? `As funções com IA pararam até ${reiniciaEm()}. A conversa com a Jana` : `A IA parou até ${reiniciaEm()}. O resto do sistema`} funciona normalmente.
+            </div>
+          )}
+        </div>
+      </div>
+    )}
+    </>
+  );
+}
+
 function SidebarUserMenu({
   open,
   onClose,
@@ -1563,7 +1739,9 @@ function SidebarUserMenu({
   userMenuItems,
   vibe,
   onVibe,
+  menuPorRamo,
 }: {
+  menuPorRamo?: boolean | null;
   open: boolean;
   onClose: () => void;
   nome: string;
@@ -1575,6 +1753,7 @@ function SidebarUserMenu({
   onVibe?: (v: Vibe) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const documentacao = useDocumentacao();
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
@@ -1688,6 +1867,22 @@ function SidebarUserMenu({
           );
         })}
 
+        {/* Menu por ramo (ADR 0511): a chave é da empresa, e só o superadmin liga. */}
+        {menuPorRamo != null && (
+          <button
+            type="button"
+            className="um-item"
+            title="Vale para todas as pessoas desta empresa"
+            onClick={() => {
+              onClose();
+              router.post('/menu-por-ramo', { ligar: !menuPorRamo }, { preserveScroll: true });
+            }}
+          >
+            <Settings size={14} className="ic" />
+            <span className="label text-left">{menuPorRamo ? 'Desligar o menu por ramo' : 'Ligar o menu por ramo'}</span>
+          </button>
+        )}
+
         {/* Superadmin — abre cascata lateral à direita */}
         {hasSuperadmin && (
           <button
@@ -1765,23 +1960,23 @@ function SidebarUserMenu({
           <Keyboard size={14} className="ic" />
           <span className="label">Atalhos</span>
         </a>
-        {/* ÚNICO ponto de entrada pra /documentacao. A rota existe desde o PR do guia,
-            mas NENHUM link apontava pra ela — varredura em app/**\/*.php, resources/views/
-            e resources/js/ deu 0 ocorrências, então só se chegava digitando a URL.
-            Fica no rodapé (e não em shell.menu) porque não é item de módulo: a rota é
-            `auth` puro — leitura, sem business_id/SetSessionData —, logo não tem guard
-            de módulo/permissão pra publicar via DataController (ADR 0180 contrato v2). */}
-        <a href="/documentacao" className="um-item">
-          <BookOpen size={14} className="ic" />
-          <span className="label">Documentação</span>
-        </a>
-        {/* Filho da Documentação, como no protótipo (data.jsx FOOTER_LINKS, `sub: true`):
-            recuo de 28px e prefixo "› ". [W] 2026-11-04 viu a tela e liberou o link —
-            até aqui /documentacao/casos-por-tela só abria digitando o endereço. */}
-        <a href="/documentacao/casos-por-tela" className="um-item" style={{ paddingLeft: 28 }}>
-          <BookOpen size={14} className="ic" />
-          <span className="label">› Casos de uso por tela</span>
-        </a>
+        {/* Entrada da documentação interna: só para quem tem o nível Interno, que é quem a rota deixa
+            entrar (DocumentacaoController::podeVer). Fica no rodapé porque não é item de módulo. */}
+        {documentacao.interna && (
+          <a href="/documentacao" className="um-item">
+            <BookOpen size={14} className="ic" />
+            <span className="label">Documentação</span>
+          </a>
+        )}
+        {/* Filho da Documentação, como no protótipo (data.jsx FOOTER_LINKS, `sub: true`): recuo de
+            28px e prefixo "› ". Tem permissão própria, então aparece sozinho, sem recuo, para quem
+            não abre a documentação interna. */}
+        {documentacao.casos && (
+          <a href="/documentacao/casos-por-tela" className="um-item" style={documentacao.interna ? { paddingLeft: 28 } : undefined}>
+            <BookOpen size={14} className="ic" />
+            <span className="label">{documentacao.interna ? '› ' : ''}Casos de uso por tela</span>
+          </a>
+        )}
         {/* "Central de ajuda" saiu em 2026-11-04 ([W]): levava pra mesma /documentacao do
             item acima (não há central de ajuda própria — /ajuda/ dá 404), e o protótipo
             (data.jsx FOOTER_LINKS) não tem esse item. */}
@@ -2049,11 +2244,17 @@ export function SidebarFooter({
   userMenuItems = [],
   vibe,
   onVibe,
+  recolhido = false,
+  menuPorRamo = null,
 }: {
   nome: string;
   email: string;
   cargo: string;
   iniciais: string;
+  /** Chave do menu por ramo nesta empresa (ADR 0511); nulo para quem não pode ligar. */
+  menuPorRamo?: boolean | null;
+  /** Menu recolhido: só o avatar, com o anel de uso em cima. */
+  recolhido?: boolean;
   superadminItems: ShellMenuItem[];
   userMenuItems?: ShellMenuItem[];
   /** Vibes — quando ambos passados, exibe entrada "Modo de trabalho" no menu user. */
@@ -2061,6 +2262,8 @@ export function SidebarFooter({
   onVibe?: (v: Vibe) => void;
 }) {
   const [openUser, setOpenUser] = useState(false);
+  // Plano no lugar do cargo (o cargo segue no menu da conta) e o anel de uso (UC-SB-24).
+  const plano = usePlanoDaJana();
 
   // Sprint 0 (2026-04-27): items superadmin migraram pro user dropdown
   // (logo abaixo de "Meu perfil") — antes ficavam separados num accordion
@@ -2070,7 +2273,12 @@ export function SidebarFooter({
   return (
     <div className="sb-user-wrap" data-contract="sb-rodape">
       {/* User dropdown — agora inclui Superadmin entre Meu perfil e Disponível */}
-      <div className="sb-user" style={{ position: 'relative' }}>
+      <div
+        className="sb-user"
+        style={{ position: 'relative' }}
+        // Escolheu uma tela: o menu da conta fecha (antes a recarga da página fechava).
+        onClick={(e) => { if ((e.target as Element).closest('a[href]')) setOpenUser(false); }}
+      >
         <SidebarUserMenu
           open={openUser}
           onClose={() => setOpenUser(false)}
@@ -2081,10 +2289,14 @@ export function SidebarFooter({
           userMenuItems={userMenuItems}
           vibe={vibe}
           onVibe={onVibe}
+          menuPorRamo={menuPorRamo}
         />
         <button
           className="sb-user-btn"
           type="button"
+          // Espaço para o anel, que fica fora do botão (link dentro de botão não vale). Inline porque
+          // o `.sb-user-btn` do cockpit.css está fora de @layer e venceria uma classe utilitária.
+          style={plano?.uso && !recolhido ? { paddingRight: 40 } : undefined}
           onClick={() => setOpenUser((v) => !v)}
           // Nome acessível explícito: sem ele o botão só tem nome quando `nome`/`cargo` vêm
           // preenchidos — com usuário sem nome (o tenant de teste, 2026-09-23) o axe acusa
@@ -2100,11 +2312,27 @@ export function SidebarFooter({
             {/* nome por extenso — o protótipo mostra "Wagner Rocha" (2026-09-11).
                 `nomeCurto` existia pro rodapé de 26px, que empilhava nome e cargo
                 na mesma linha; com o `.who` em coluna o nome inteiro cabe. */}
-            <b>{nome}</b>
-            <small>{cargo}</small>
+            {/* Com a Jana, o plano vai na linha de baixo no lugar do cargo (UC-SB-24). Estilo inline:
+                as regras do `.who` no cockpit.css estão fora de @layer e venceriam uma utilitária. Cor --sb-text,
+                como no protótipo: o --sb-text-dim dava 3,64:1 e o axe do E2E da tela única reprovava a 1440 px. */}
+            <b title={nome} style={plano ? { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' } : undefined}>{nome}</b>
+            {plano ? (
+              <span className="sb-plano" style={{ display: 'block', marginTop: 3, color: 'var(--sb-text)', fontSize: 'var(--fs-2)' }}>
+                {plano.pro ? 'Jana Pro' : 'Jana'}
+              </span>
+            ) : (
+              <small>{cargo}</small>
+            )}
+            {/* O limite de IA fica à vista, sem depender de passar o mouse: no celular não há mouse. */}
+            {plano?.uso && (
+              <span className="sb-ia" style={{ display: 'block', marginTop: 3, color: 'var(--sb-text)', fontSize: 'var(--fs-2)' }}>
+                IA: {plano.uso.respostas.toLocaleString('pt-BR')} de {plano.uso.franquia.toLocaleString('pt-BR')}
+              </span>
+            )}
           </div>
           <ChevronUp size={12} />
         </button>
+        {plano?.uso && <AnelDeUso respostas={plano.uso.respostas} franquia={plano.uso.franquia} parada={plano.uso.parada} conversa={plano.uso.conversa} pro={plano.pro} />}
       </div>
     </div>
   );

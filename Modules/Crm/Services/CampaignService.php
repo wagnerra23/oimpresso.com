@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Crm\Services;
 
 use App\Business;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\Transaction;
 use App\Util\OtelHelper;
 use App\Utils\NotificationUtil;
@@ -139,7 +140,12 @@ class CampaignService
                 // Envio só para contato do próprio negócio (achado A1, thread Crm/11 — ADR 0093).
                 $notifiableUsers = CrmContact::where('business_id', $businessId)
                     ->whereIn('id', (array) $contactIds)
+                    ->aceitaMensagem($campaign->campaign_type) // quem pediu para não receber fica de fora (LGPD)
                     ->get();
+
+                if (! app(TravaDeEnvioAoCliente::class)->permiteTodos($notifiableUsers->pluck($campaign->campaign_type === 'sms' ? 'mobile' : 'email'), 'crm.campanha', $businessId)) {
+                    return ['success' => false, 'msg' => 'O envio a clientes está pausado. A campanha não foi enviada.'];
+                }
 
                 if ($notifiableUsers->isNotEmpty() && $campaign->campaign_type === 'sms') {
                     $notificationData = [

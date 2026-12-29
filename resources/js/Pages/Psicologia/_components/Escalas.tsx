@@ -12,6 +12,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { dataBR } from './tipos';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 export interface EscalaDef { nome: string; itens: number; max_item: number }
 export interface EscalaAplicada { id: number; escala: string; aplicada_em: string; escore: number; alerta: boolean }
@@ -21,7 +22,7 @@ function Aplicar({ planoId, defs }: { planoId: number; defs: Record<string, Esca
   const primeira = chaves[0] ?? '';
   const { data, setData, post, processing, errors, reset } = useForm({
     escala: primeira,
-    aplicada_em: new Date().toISOString().slice(0, 10),
+    aplicada_em: hojeLocal(),
     pontos: Array<string>(defs[primeira]?.itens ?? 0).fill(''),
   });
   const def = defs[data.escala];

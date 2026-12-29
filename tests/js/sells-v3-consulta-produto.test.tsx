@@ -1,12 +1,13 @@
 /**
  * Venda V3 — "Consultar produto… F3" abre a consulta em tabela e lança o item escolhido.
  *
- * @covers-us UC-V412
+ * @covers-us UC-V412 · UC-V451 · UC-V453
+ * @covers-us US-SELL-088
  *
  * Âncora: `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`. A consulta não tem
- * busca própria: usa a do passo 2 (catálogo da cena; gravando, `/products/list`). Gravando,
- * EAN, código de fábrica e categoria saem com travessão, porque a busca do servidor não os
- * devolve (dívida declarada no casos.md).
+ * busca própria: usa a do passo 2 (catálogo da cena; gravando, `/products/list`). Gravando, o
+ * EAN vem da busca (UC-V453) e a categoria, da rota da V3 (UC-V426); o código de fábrica sai com
+ * travessão, porque a busca do servidor não o devolve (dívida declarada no casos.md).
  *
  * Fixtures e mocks copiados de `sells-v3-fechamento-prototipo.test.tsx` (UC-V409), com um
  * catálogo de cena preenchido.
@@ -116,14 +117,22 @@ describe('UC-V412 · consultar produto em tabela', () => {
     expect(screen.getByRole('heading', { name: 'Lançar Lona front-light 440g' })).toBeTruthy();
   });
 
-  it('gravando, busca no cadastro a partir de 2 letras e mostra travessão no que o servidor não devolve', async () => {
-    const fetchFalso = vi.fn().mockResolvedValue({
+  /* O servidor por rota: `/products/list` devolve a busca; a rota de categorias da V3 devolve
+     o nome da categoria por id de produto (UC-V426). */
+  const servidor = (categorias: Record<string, string>, extra: Record<string, unknown> = {}) =>
+    vi.fn().mockImplementation(async (url: string) => ({
       ok: true,
-      json: async () => [
-        { product_id: 7, variation_id: 70, name: 'Banner lona', variation: 'DUMMY', type: 'single', enable_stock: 1,
-          qty_available: 4, selling_price: 25, sub_sku: 'BAN-1', unit: 'un' },
-      ],
-    });
+      json: async () =>
+        String(url).includes('/sells/create-v3/categorias-de-produtos')
+          ? { categorias }
+          : [
+              { product_id: 7, variation_id: 70, name: 'Banner lona', variation: 'DUMMY', type: 'single', enable_stock: 1,
+                qty_available: 4, selling_price: 25, sub_sku: 'BAN-1', unit: 'un', ...extra },
+            ],
+    }));
+
+  it('gravando, busca no cadastro a partir de 2 letras e mostra travessão no que o servidor não devolve', async () => {
+    const fetchFalso = servidor({});
     vi.stubGlobal('fetch', fetchFalso);
     render(<SellsCreateV3 businessId={1} cena={cena} gravacao={gravacao} />);
     fireEvent.click(screen.getByRole('button', { name: 'Consultar produto… F3' }));
@@ -132,9 +141,78 @@ describe('UC-V412 · consultar produto em tabela', () => {
 
     fireEvent.change(within(consulta()).getByRole('textbox', { name: 'Buscar produto' }), { target: { value: 'ban' } });
     const linha = (await within(consulta()).findByText('Banner lona')).closest('tr') as HTMLElement;
-    expect(String(fetchFalso.mock.calls[0][0])).toContain('/products/list?');
+    // A primeira chamada pode ser a dos dados do cliente (UC-V428); a busca é a do /products/list.
+    expect(fetchFalso.mock.calls.map((c) => String(c[0])).some((u) => u.includes('/products/list?'))).toBe(true);
     // SKU · nome · EAN · fábrica · categoria — as três do meio sem dado do servidor.
     const celulas = within(linha).getAllByRole('cell').map((c) => c.textContent);
     expect(celulas.slice(2, 5)).toEqual(['—', '—', '—']);
+  });
+
+  it('UC-V426 · gravando, a categoria vem do cadastro pela rota da V3; sem EAN e sem fábrica, travessão', async () => {
+    const fetchFalso = servidor({ 7: 'Lonas e banners' });
+    vi.stubGlobal('fetch', fetchFalso);
+    render(<SellsCreateV3 businessId={1} cena={cena} gravacao={gravacao} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar produto… F3' }));
+    fireEvent.change(within(consulta()).getByRole('textbox', { name: 'Buscar produto' }), { target: { value: 'ban' } });
+
+    await within(consulta()).findByText('Lonas e banners');
+    const linha = within(consulta()).getByText('Banner lona').closest('tr') as HTMLElement;
+    const celulas = within(linha).getAllByRole('cell').map((c) => c.textContent);
+    expect(celulas.slice(2, 5)).toEqual(['—', '—', 'Lonas e banners']);
+
+    // A rota de categorias recebe só o id que a busca achou; o preço segue o da busca.
+    const urlCategorias = fetchFalso.mock.calls.map((c) => String(c[0])).find((u) => u.includes('categorias-de-produtos'));
+    expect(urlCategorias).toContain('ids%5B%5D=7');
+  });
+
+  it.each([
+    ['o EAN do cadastro', { ean: '4006381333931' }, '4006381333931'],
+    ['o SKU que já é um EAN, com o campo em branco', { ean: null, sub_sku: '96385074' }, '96385074'],
+    ['travessão, com o campo em branco e o SKU interno', { ean: null }, '—'],
+  ])('UC-V453 · gravando, a coluna Cód. EAN mostra %s', async (_caso, extra, esperado) => {
+    vi.stubGlobal('fetch', servidor({}, extra));
+    render(<SellsCreateV3 businessId={1} cena={cena} gravacao={gravacao} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar produto… F3' }));
+    fireEvent.change(within(consulta()).getByRole('textbox', { name: 'Buscar produto' }), { target: { value: 'ban' } });
+    const linhaDaLona = (await within(consulta()).findByText('Banner lona')).closest('tr') as HTMLElement;
+    expect(within(linhaDaLona).getAllByRole('cell')[2]!.textContent).toBe(esperado);
+  });
+});
+
+describe('UC-V451 · peça reservada para outra venda ou OS', () => {
+  const reserva = { disponivel: 7, reservado: 3, limite: 7, texto: '7 disponíveis, 3 reservadas', aviso: 'A venda leva mais do que o disponível: parte desta peça está reservada para outra venda ou OS.' };
+  const abrirLancamento = async (pecas: Record<string, unknown>) => {
+    const fetchFalso = vi.fn().mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => {
+        if (String(url).includes('/sells/pecas-reservadas')) return { pecas };
+        if (String(url).includes('categorias-de-produtos')) return { categorias: {} };
+        return [{ product_id: 7, variation_id: 70, name: 'Banner lona', variation: 'DUMMY', type: 'single', enable_stock: 1, qty_available: 10, selling_price: 25, sub_sku: 'BAN-1', unit: 'un' }];
+      },
+    }));
+    vi.stubGlobal('fetch', fetchFalso);
+    render(<SellsCreateV3 businessId={98} cena={cena} gravacao={gravacao} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar produto… F3' }));
+    fireEvent.change(within(consulta()).getByRole('textbox', { name: 'Buscar produto' }), { target: { value: 'ban' } });
+    fireEvent.click(await within(consulta()).findByRole('button', { name: 'Lançar Banner lona' }));
+    await screen.findByRole('heading', { name: 'Lançar Banner lona' });
+    const chamadas = () => fetchFalso.mock.calls.map((c) => String(c[0])).filter((u) => u.includes('/sells/pecas-reservadas'));
+    await vi.waitFor(() => expect(chamadas().length).toBeGreaterThan(0));
+    return chamadas;
+  };
+
+  it('o lançamento mostra a conta e avisa quando a quantidade passa do disponível', async () => {
+    const chamadas = await abrirLancamento({ 70: reserva });
+    expect(await screen.findByText('7 disponíveis, 3 reservadas')).toBeTruthy();
+    expect(chamadas()[0]).toContain('location_id=1');
+    expect(chamadas()[0]).toContain('variacoes%5B%5D=70');
+    expect(screen.queryByText(reserva.aviso)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/^Quantidade/), { target: { value: '8' } });
+    expect(await screen.findByText(reserva.aviso)).toBeTruthy();
+  });
+
+  it('sem reserva, nada aparece', async () => {
+    await abrirLancamento({});
+    expect(screen.queryByText(/reservadas?/)).toBeNull();
   });
 });

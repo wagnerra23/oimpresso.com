@@ -96,6 +96,8 @@ Ordem prática do pattern, sem a fase de veículos (não é oficina), com dry-ru
 - Saldo de estoque dos 141 produtos.
 - Apresentar ao [W] a tabela lado a lado; diferença só fecha com explicação.
 - **Ferramenta (2026-12-10):** `scripts/legacy-migration/conferir-migracao.py --alias Camargo --target-business 199`, que é só leitura nos dois bancos. Ele confere título a título (receber e pagar), o saldo em aberto por tipo (por dois caminhos) e por pessoa, o cliente ligado a cada título aberto, o estoque por produto, e lista as telas do WR2 usadas na janela (`HISTORICO` e `HISTORICO_EDITANDO`), cruzadas com `scripts/legacy-migration/data/telas-wr2-oimpresso.csv`. Tela que sair como "sem mapeamento" entra no CSV depois da revisão com a [M]. Os CSVs de divergência ficam em `scripts/legacy-migration/output/`, fora do git. Precisa rodar numa máquina com o Delphi, o driver Firebird e acesso ao MySQL de produção.
+- **Antes de gravar (2026-12-22):** `scripts/legacy-migration/simular-cargas.py --alias Camargo --target-business 199` mostra numa tabela só o antes e o depois das três cargas que faltam (cliente dos títulos, fiscal dos produtos, tabelas de preço). É só leitura: abre o MySQL em transação `READ ONLY`. No terminal saem só contagens; os CSVs com o detalhe ficam em `scripts/legacy-migration/output/`, fora do git. O `--dry-run` de cada importer não serve para isso, porque não compara com o que já está gravado no oimpresso.
+- **Banco vivo:** os importers de produto e de tabela de preço e a simulação aceitam `--path-override "servidor:caminho\do\BANCO.FDB"`; na conferência a opção chama `--path`. Sem isso eles leem o banco do alias, que pode ser uma cópia antiga.
 
 ## Etapa 6 — Homologação com o cliente
 
@@ -309,3 +311,13 @@ Dry-run na cópia `Auditar`:
 **Ainda não aplicado.** Aplicar em produção exige o ok [W] sobre este dry-run.
 
 **Fica para PR próprio, porque mexe em valor** (regra mestre de `proibicoes.md`): % de comissão (113 clientes já migrados deveriam ter), desconto de pontualidade (45) e tabela de preço (167). E religar as 898 vendas do cliente padrão ao cliente certo, que depende deste importador aplicado.
+
+## Certificado e tributação saem do Delphi (decisão [W] 2026-12-28)
+
+> Vale sobre a Etapa 0.3 (segredos) e sobre as perguntas de tributação ao contador.
+
+- **Certificado A1:** copiado direto da tabela `EMPRESA` do Delphi para o cofre de produção, sem ninguém ler
+  (`enviar-certificado.py --codempresa 5`, primeiro sem `--gravar`). As credenciais do BB seguem cadastradas à mão.
+- **Tributação:** copiar o que o Delphi emite. O gabarito é o XML das notas autorizadas, como na conferência fiscal acima.
+- **Dois CNPJs:** o cofre guarda um certificado ativo por empresa. Se as empresas 4 e 5 tiverem raízes de CNPJ
+  diferentes, falta certificado por local emissor antes de a segunda emitir.

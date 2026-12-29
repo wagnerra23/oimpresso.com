@@ -5,6 +5,7 @@
 //   permissao: nfse.emit
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import type { ReactNode } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import { AlertCircle, ArrowLeft, FilePlus, Send, ShoppingCart, User, Calendar, DollarSign } from 'lucide-react';
 
@@ -14,10 +15,13 @@ import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Switch } from '@/Components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
-import { PageHeader } from '@/Components/PageHeader';
 import { Inline } from '@/Components/layout';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+
+import NfseMoldura from './_components/NfseMoldura';
+import RetencoesEObra from './_components/RetencoesEObra';
+import { retencoesDeclaradas } from './_components/retencoesDeclaradas';
 
 interface Config {
   lc116_codigo_default: string | null;
@@ -38,6 +42,8 @@ interface Venda {
   contact_cpf: string | null;
   contact_email: string | null;
   final_total: number;
+  /** Só com `?separada=1`: a parte de serviço da venda, ou por que ela não pode sair (UC-NFSEM-08). */
+  servico?: { total?: number; descricao?: string; lc116?: string | null; recusa?: string };
 }
 
 interface Props {
@@ -46,6 +52,10 @@ interface Props {
   flash?: { success: boolean; msg: string } | null;
   /** R-NFSE-006: subitens LC 116 ("7.10") com mais de um desdobro nacional — Anexo B oficial. */
   desdobrosNacionais?: Record<string, { codigo: string; descricao: string }[]>;
+  /** Pacote Fiscal + `fiscal.nfse.view`: a tela entra na moldura do Fiscal, com as abas. */
+  abasFiscal?: boolean;
+  /** Funções da empresa que mudam este formulário: `nfse_inss_irrf` e `nfse_obra`. */
+  funcoes?: string[];
 }
 
 /** "07.10" e "7.10" viram "7.10", a chave da tabela de desdobros. */
@@ -60,7 +70,7 @@ const brl = (v: number) =>
 /** Campos do formulário na ordem em que aparecem — resumo de erros e foco no primeiro. */
 const CAMPOS_NA_ORDEM = [
   'competencia', 'tomador_nome', 'tomador_cnpj', 'tomador_cpf', 'tomador_email',
-  'descricao', 'lc116_codigo', 'ctrib_nac', 'valor_servicos', 'aliquota_iss',
+  'descricao', 'lc116_codigo', 'ctrib_nac', 'valor_servicos', 'aliquota_iss', 'municipio_prestacao',
 ] as const;
 
 const ROTULO_CAMPO: Record<(typeof CAMPOS_NA_ORDEM)[number], string> = {
@@ -68,6 +78,7 @@ const ROTULO_CAMPO: Record<(typeof CAMPOS_NA_ORDEM)[number], string> = {
   tomador_cpf: 'CPF', tomador_email: 'E-mail', descricao: 'Descrição',
   lc116_codigo: 'Código LC 116/2003', ctrib_nac: 'Desdobro nacional do serviço',
   valor_servicos: 'Valor dos serviços', aliquota_iss: 'Alíquota ISS',
+  municipio_prestacao: 'Cidade do serviço',
 };
 
 function focarCampo(id: string) {
@@ -77,9 +88,11 @@ function focarCampo(id: string) {
   el.focus({ preventScroll: true });
 }
 
-export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }: Props) {
+export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, abasFiscal = false, funcoes = [] }: Props) {
   const today = new Date();
   const mesAtual = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+
+  const servico = venda?.servico;
 
   const { data, setData, post, processing, errors } = useForm({
     competencia:    venda?.transaction_date ?? mesAtual,
@@ -87,14 +100,20 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
     tomador_cnpj:   venda?.contact_cnpj ?? '',
     tomador_cpf:    venda?.contact_cpf ?? '',
     tomador_email:  venda?.contact_email ?? '',
-    descricao:      venda ? `Serviços referentes à venda ${venda.invoice_no ?? '#' + venda.transaction_id}` : '',
-    lc116_codigo:   config?.lc116_codigo_default ?? '1.05',
-    valor_servicos: venda ? String(venda.final_total) : '',
-    aliquota_iss:   config?.aliquota_iss != null ? String(config.aliquota_iss) : '0.05',
+    descricao:      servico ? servico.descricao ?? '' : venda ? `Serviços referentes à venda ${venda.invoice_no ?? '#' + venda.transaction_id}` : '',
+    lc116_codigo:   servico?.lc116 ?? config?.lc116_codigo_default ?? '1.05',
+    valor_servicos: servico ? String(servico.total ?? '') : venda ? String(venda.final_total) : '',
+    aliquota_iss:   config?.aliquota_iss != null ? String(config.aliquota_iss) : '', // sem alíquota na empresa, o operador informa
     iss_retido:     false as boolean,
     retencao_federal_sujeito: false as boolean,
     atendimento_domiciliar: false as boolean,
     ctrib_nac:      '',
+    municipio_prestacao: '',
+    inss: '',
+    irrf: '',
+    material_inss: '',
+    material_iss: '',
+    obra: { cno: '', cep: '', endereco: '', numero: '', bairro: '' },
     transaction_id: venda?.transaction_id ?? null as number | null,
   });
 
@@ -102,8 +121,9 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
 
   const valorNum  = parseFloat(data.valor_servicos) || 0;
   const aliqNum   = parseFloat(data.aliquota_iss)   || 0;
-  const valorIss  = valorNum * aliqNum;
-  const valorLiq  = data.iss_retido ? valorNum - valorIss : valorNum;
+  const valorIss  = (valorNum - (funcoes.includes('nfse_obra') ? parseFloat(data.material_iss) || 0 : 0)) * aliqNum;
+  const retido    = funcoes.includes('nfse_inss_irrf') && data.tomador_cnpj ? retencoesDeclaradas(valorNum, data) : { inss: 0, irrf: 0 };
+  const valorLiq  = (data.iss_retido ? valorNum - valorIss : valorNum) - retido.inss - retido.irrf;
 
   const certAlerta = config && !config.cert_valido;
   const semConfig  = !config;
@@ -125,12 +145,25 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
     ? 'Emissão bloqueada: o módulo NFSe não está configurado para esta empresa.'
     : certAlerta
       ? 'Emissão bloqueada: falta um certificado digital válido.'
-      : null;
+      : servico?.recusa
+        ? 'Emissão bloqueada: veja o aviso da venda no topo.'
+        : null;
 
   return (
-    <AppShellV2 title="Emitir NFSe">
+    <>
       <Head title="Emitir Nota Fiscal de Serviço" />
-      <div className="p-6 space-y-5">
+      <NfseMoldura
+        abasFiscal={abasFiscal}
+        leading={<FilePlus size={18} aria-hidden="true" />}
+        title="Emitir NFS-e"
+        subtitle={`Ambiente: ${config?.ambiente === 'producao' ? 'Produção' : 'Homologação (testes)'}`}
+        actions={
+          <Button variant="outline" size="sm" onClick={() => router.visit('/nfse')}>
+            <ArrowLeft size={14} className="mr-1" />
+            Voltar
+          </Button>
+        }
+      >
 
         {flash && (
           <div className={`rounded-lg px-4 py-3 text-sm border ${
@@ -142,25 +175,20 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
           </div>
         )}
 
-        <PageHeader
-          leading={<FilePlus size={18} aria-hidden="true" />}
-          title="Emitir NFSe"
-          subtitle={`Ambiente: ${config?.ambiente === 'producao' ? 'Produção' : 'Homologação (testes)'}`}
-          actions={
-            <Button variant="outline" size="sm" onClick={() => router.visit('/nfse')}>
-              <ArrowLeft size={14} className="mr-1" />
-              Voltar
-            </Button>
-          }
-        />
-
         {(semConfig || certAlerta) && (
           <div className="flex items-start gap-3 rounded-lg border border-warning/20 bg-warning-soft px-4 py-3 text-sm text-warning-fg">
             <AlertCircle size={16} className="shrink-0 mt-0.5" />
             <div>
               {semConfig
-                ? 'Módulo NFSe não configurado para esta empresa. Entre em contato com o administrador.'
+                ? 'Falta configurar a NFS-e desta empresa: a cidade, o regime e o certificado.'
                 : 'Certificado digital expirado ou ausente. Envie o certificado A1 em Fiscal › Configuração › Certificado (o mesmo da NF-e).'}
+              {semConfig && (
+                <div className="mt-2">
+                  <Button type="button" size="sm" variant="outline" onClick={() => router.visit('/fiscal/config?tab=ambiente')}>
+                    Configurar a NFS-e
+                  </Button>
+                </div>
+              )}
               {!semConfig && certAlerta && (
                 <div className="mt-2">
                   <Button type="button" size="sm" variant="outline" onClick={() => router.visit('/fiscal/config?tab=cert')}>
@@ -170,6 +198,13 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
               )}
             </div>
           </div>
+        )}
+
+        {servico?.recusa && (
+          <Inline role="alert" data-contract="nfse-recusa-venda" gap={3} align="start" className="rounded-lg border border-warning/20 bg-warning-soft px-4 py-3 text-sm text-warning-fg">
+            <AlertCircle size={16} className="shrink-0 mt-0.5" />
+            <span>{servico.recusa}</span>
+          </Inline>
         )}
 
         {config?.cert_expira && config.cert_valido && (
@@ -402,6 +437,18 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
                   </div>
                 </div>
 
+                <div>
+                  <Label htmlFor="municipio_prestacao" className="text-xs">Cidade do serviço, se não for a da empresa</Label>
+                  <Input
+                    id="municipio_prestacao"
+                    value={data.municipio_prestacao}
+                    onChange={(e) => setData('municipio_prestacao', e.target.value)}
+                    placeholder="Florianópolis/SC"
+                    className="mt-1"
+                  />
+                  {errors.municipio_prestacao && <p className="text-xs text-destructive mt-1">{errors.municipio_prestacao}</p>}
+                </div>
+
                 <div className="flex items-center gap-3 pt-1">
                   <Switch
                     id="iss_retido"
@@ -451,6 +498,10 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
                   </div>
                 </Inline>
 
+                {funcoes.length > 0 && (
+                  <RetencoesEObra funcoes={funcoes} data={data} setData={setData} errors={errors as Record<string, string | undefined>} />
+                )}
+
                 {/* Resumo financeiro */}
                 {valorNum > 0 && (
                   <div className="rounded-lg bg-[color:var(--bg-2)] border border-[color:var(--border)] p-4 grid grid-cols-3 gap-3 text-sm mt-2">
@@ -488,7 +539,7 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
               </Button>
               <Button
                 type="submit"
-                disabled={processing || semConfig || !!certAlerta}
+                disabled={processing || !!motivoBloqueio}
                 aria-describedby={motivoBloqueio ? 'emitir-bloqueio' : undefined}
               >
                 <Send size={15} className="mr-1.5" />
@@ -546,6 +597,16 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
                     </div>
                   </div>
 
+                  {servico?.total != null && (
+                    <Inline gap={2} align="start">
+                      <DollarSign size={13} className="text-[color:var(--text-mute)] mt-0.5 shrink-0" />
+                      <div>
+                        <p className="text-xs text-[color:var(--text-mute)]">Parte de serviço, que vai na nota</p>
+                        <p className="font-semibold tabular-nums">{brl(servico.total)}</p>
+                      </div>
+                    </Inline>
+                  )}
+
                   <p className="text-xs text-[color:var(--text-mute)] pt-1 border-t border-[color:var(--border)]">
                     Dados pré-preenchidos a partir desta venda. Você pode editar antes de emitir.
                   </p>
@@ -554,7 +615,10 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
             </aside>
           )}
         </div>
-      </div>
-    </AppShellV2>
+      </NfseMoldura>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+NfseEmitir.layout = (page: ReactNode) => <AppShellV2 title="Emitir NFSe">{page}</AppShellV2>;

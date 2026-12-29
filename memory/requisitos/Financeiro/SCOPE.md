@@ -3,7 +3,12 @@ module: Financeiro
 purpose: "Razão financeira do negócio — espelha vendas, compras e caixa do core em títulos (fin_titulos) e opera o ciclo do dinheiro sobre eles: contas a pagar e receber, baixa, conciliação bancária OFX, fluxo de caixa, DRE BR e portal read-only do contador externo."
 migracao_ui: "pendente — tem Blade servido, sem duvida de escopo; fila em module-surface --migracao"
 contains:
-  - "Api/FinanceiroLancamentoAcoesController — API do app (tela 06, LANCAMENTO_ACOES): detalhe, alterar, baixar, retornar, excluir, reativar e recibo em /api/app/financeiro/lancamentos/{id}; movido de app/Http/Controllers/Api/App (DependencyDirectionTest)"
+  - "Api/FinanceiroLancamentoAcoesController — API do app (tela 06, LANCAMENTO_ACOES): detalhe, alterar, baixar, retornar, excluir, reativar, pedir aprovação e recibo em /api/app/financeiro/lancamentos/{id}; movido de app/Http/Controllers/Api/App (DependencyDirectionTest)"
+  - "Api/FinanceiroHojeController — API do app: visão do dia em /api/app/financeiro/hoje (vencidos, hoje, próximos e clientes em atraso), por empresa e por permissão de cada lado"
+  - "Api/FinanceiroAnexosController — API do app: comprovantes do lançamento em /api/app/financeiro/lancamentos/{id}/anexos (listar, enviar e conteúdo por link assinado)"
+  - "Api/CobrancaPorIntegracaoController — criar e consultar conta a receber por outro sistema, com a chave da empresa (US-FIN-102, função chave_de_integracao, desligada por empresa)"
+  - "MovimentoDoCaixaController — entrada, sangria e retirada na gaveta aberta e aprovação do fechamento (US-FIN-099, funções caixa_movimentos e caixa_conferencia, desligadas por empresa)"
+  - "RotinasController — /financeiro/rotinas: lista, prévia e gravação das rotinas e consultas (US-FIN-100 a 105), cada uma desligada por empresa"
   - "AdvisorAccessController — Onda 31 US-FIN-037 grant/revoke acesso contador parceiro (biz-side, consent LGPD)"
   - "Advisor/AdvisorAuthController — Onda 31 US-FIN-037 login/logout guard web-advisor isolado"
   - "Advisor/AdvisorPortalController — Onda 31 US-FIN-037 dashboard /advisor (cards Meus clientes)"
@@ -27,7 +32,7 @@ contains:
   - "ExtratoController"
   - "FinanceiroController"
   - "FluxoController"
-  - "ImpostosController — F2 PR-2 2026-06-10 tela /financeiro/impostos (DAS estimado ≈6% regime caixa + guias lançadas + calendário + NF↔título; Lançar a pagar cria título payable idempotente; estimativa visual — apuração oficial no módulo Fiscal)"
+  - "ImpostosController — F2 PR-2 2026-06-10 tela /financeiro/impostos (DAS estimado pela tabela do Fiscal, ou ≈6% sem a receita de 12 meses, regime caixa + guias lançadas + calendário + NF↔título; Lançar a pagar cria título payable idempotente; estimativa visual — apuração oficial no módulo Fiscal)"
   - "InstallController"
   - "PlanoContaController — Onda 18 tela /plano-contas dedicada + Fluxo fallback sem conta"
   - "PagamentoSemDestinoController — US-FIN-089 PR 3 (2026-12-09): destino do boleto pago sem título aberto, a partir do aviso da Cobrança (lista de títulos, baixar em outro título, devolver ao cliente)"
@@ -39,6 +44,7 @@ not_contains:
   - "Tasks Jira-style → Modules/Forja"
   - "MCP server admin → Modules/Forja"
   - "Emissão e cancelamento de NFS-e (o Financeiro só observa a mudança de status para lançar as retenções como baixa — US-FIN-072) → Modules/NFSe"
+  - "Tabela do Simples e alíquota efetiva do DAS (o Financeiro só pergunta a alíquota e aplica sobre o recebido do mês) → Modules/NfeBrasil"
 depends_on:
   - Sells
   - Compras

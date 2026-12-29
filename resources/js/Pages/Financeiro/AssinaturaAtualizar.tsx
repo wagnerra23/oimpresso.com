@@ -4,7 +4,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
@@ -174,7 +174,7 @@ export default function AssinaturaAtualizar({ assinaturas }: Props) {
   };
 
   return (
-    <AppShellV2 title="Atualizar cobrança">
+    <>
       <div className="fin-cowork">
         <div className="fin-curadoria vendas-aplus container mx-auto max-w-3xl space-y-6 py-6">
           {/* Onda Wave 4 — header legacy os-page-h/fin-page-h -> PageHeader canon */}
@@ -420,6 +420,9 @@ export default function AssinaturaAtualizar({ assinaturas }: Props) {
           </AlertDialog>
         </div>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+AssinaturaAtualizar.layout = (page: ReactNode) => <AppShellV2 title="Atualizar cobrança">{page}</AppShellV2>;

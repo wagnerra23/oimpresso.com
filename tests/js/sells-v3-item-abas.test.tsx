@@ -6,8 +6,8 @@
  * `item-acoes-dominio.test.ts` prova o mapa ação → aba (`ABA_POR_ACAO`), e passava verde enquanto
  * a tela abria tudo em Geral: o drawer fica montado o tempo todo e só lia `abaInicial` na
  * montagem da página. Este render clica nos botões da linha e lê qual aba ficou selecionada.
- * Sem a gravação (preview), que é o modo em que as abas existem — gravando o detalhe não tem abas
- * (UC-V407).
+ * Sem a gravação (preview), que é o modo com as 7 abas — gravando são só Geral, Produção e
+ * Observação (UC-V433, `sells-v3-item-gravando.test.tsx`).
  */
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';

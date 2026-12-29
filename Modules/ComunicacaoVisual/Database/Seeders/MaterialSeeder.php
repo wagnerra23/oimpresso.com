@@ -28,7 +28,7 @@ class MaterialSeeder extends Seeder
      * 5 materiais defaults para comunicação visual (lona, vinil, ACM, plotter).
      * Preços de custo/venda por m² em BRL — mercado brasileiro 2026.
      */
-    private const MATERIAIS_DEFAULT = [
+    public const MATERIAIS_DEFAULT = [
         [
             'nome'            => 'Lona Front 280g',
             'categoria'       => 'lona',

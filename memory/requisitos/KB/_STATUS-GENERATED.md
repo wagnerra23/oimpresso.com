@@ -16,19 +16,18 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 8 |
-| CU no SDD | 10 |
-| Telas (.tsx) | 3 |
-| Telas com `casos.md` | 3 |
+| US no SPEC | 15 |
+| CU no SDD | 11 |
+| Telas (.tsx) | 2 |
+| Telas com `casos.md` | 2 |
 | UC declarados | 29 |
-| UC com teste que os cita | 26 |
+| UC com teste que os cita | 28 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
 | Lacuna | O que falta escrever |
 |---|---|
-| `CU-KB-06` sem UC | caso de uso que o exercite — Histórico de revisões |
-| `CU-KB-07` sem UC | caso de uso que o exercite — KPIs do acervo |
+| `CU-KB-15` sem UC | caso de uso que o exercite — Classificar o acervo por categoria |
 
 ### Backlog — NÃO é lacuna
 
@@ -39,46 +38,48 @@ authority: generated
 
 | US | status | Título |
 |---|---|---|
-| US-KB-001 | `desconhecido` | — Bridge canon dos 143 ADRs (ONDA 1, ✅ LIVE) |
+| US-KB-002 | `desconhecido` | — Artigo editável (backend pronto · edição na tela `_pendente_`) |
 | US-KB-003 | `desconhecido` | — Pergunta IA RAG sobre grafo (ONDA 4, ✅ LIVE) |
-| US-KB-004 | `desconhecido` | — Trilha de aprendizado Larissa (ONDA 3+5) |
-| US-KB-005 | `desconhecido` | — Troubleshooter Q→Sim/Não→Fix (ONDA 3) |
 | US-KB-007 | `desconhecido` | — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou** |
-| US-KB-008 | `desconhecido` | — `KbController@index` pagina 2000 nós de uma vez — revisar antes de virar dor — |
+| US-KB-009 | `desconhecido` | — Auto-documentação do código: nós e arestas a partir do PHP (ADR 0350) — ✅ |
+| US-KB-011 | `desconhecido` | — Classificar nós sem categoria — ✅ |
+| US-KB-012 | `desconhecido` | — Série histórica da saúde do KB (`kb:health-check --snapshot`) — ✅ |
+| US-KB-013 | `desconhecido` | — Grafo de governança em `/ads/admin/graph` — ✅ (tela `draft`) |
+| US-KB-014 | `desconhecido` | — Memória e fonte de meta da Jana servidas pelo KB — ✅ |
 
 ## UC por status
 
 | UC | Tela | Status |
 |---|---|---|
 | UC-01 | Index.v2 | 🧪 aguarda veredito da lane |
-| UC-05 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-06 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-07 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-09 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-10 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-13 | Index.v2 | 🧪 aguarda veredito da lane |
-| UC-14 | Index.v2 | 📝 sem_teste |
-| UC-KB-01 | Index | 🧪 aguarda veredito da lane |
-| UC-KB-02 | Index | 🧪 aguarda veredito da lane |
-| UC-KB-03 | Index | 🧪 aguarda veredito da lane |
-| UC-KB-04 | Index | 🧪 aguarda veredito da lane |
-| UC-KB-05 | Index | 🧪 aguarda veredito da lane |
-| UC-KB-06 | Index | 🧪 aguarda veredito da lane |
+| UC-14 | Index.v2 | 🧪 aguarda veredito da lane |
+| UC-KB-02 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBG-01 | Graph | 🧪 aguarda veredito da lane |
 | UC-KBG-02 | Graph | 🧪 aguarda veredito da lane |
 | UC-KBG-03 | Graph | 🧪 aguarda veredito da lane |
-| UC-KBV2-01 | Index | 🧪 aguarda veredito da lane |
+| UC-KBV2-01 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-02 | Index.v2 | 🧪 aguarda veredito da lane |
-| UC-KBV2-03 | Graph | 🧪 aguarda veredito da lane |
+| UC-KBV2-03 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-04 | Index.v2 | 🧪 aguarda veredito da lane |
-| UC-KBV2-05 | Graph | 🧪 aguarda veredito da lane |
+| UC-KBV2-05 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-06 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-07 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-08 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-09 | Index.v2 | 📝 sem_teste |
-| UC-KBV2-10 | Index.v2 | 📝 sem_teste |
+| UC-KBV2-10 | Index.v2 | 🧪 aguarda veredito da lane |
+| UC-KBV2-11 | Index.v2 | 🧪 aguarda veredito da lane |
+| UC-KBV2-12 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-13 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-14 | Index.v2 | 🧪 aguarda veredito da lane |
+| UC-KBV2-15 | Index.v2 | 🧪 aguarda veredito da lane |
+| UC-KBV2-16 | Index.v2 | 🧪 aguarda veredito da lane |
+| UC-KBV2-17 | Index.v2 | 🧪 aguarda veredito da lane |
+| UC-KBV2-18 | Index.v2 | 🧪 aguarda veredito da lane |
 
 ---
 

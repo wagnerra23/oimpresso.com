@@ -23,11 +23,13 @@
 import { useState } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 
-import LedgerTab from '../_show/LedgerTab';
+import ExtratoResumoTab, { type ExtratoResumo } from './ExtratoResumoTab';
 import SalesTab from '../_show/SalesTab';
 import PaymentsTab from '../_show/PaymentsTab';
 import DocumentsTab from '../_show/DocumentsTab';
 import PessoasContatoTab from '../_show/PessoasContatoTab';
+import AutorizadosCrediario from '../_show/AutorizadosCrediario';
+import DadosPessoaisDoCliente from '../_show/DadosPessoaisDoCliente';
 import SubscriptionsTab from '../_show/SubscriptionsTab';
 import RewardPointsTab from '../_show/RewardPointsTab';
 import AuditoriaTab from './AuditoriaTab';
@@ -70,9 +72,22 @@ export interface OssTabProps {
     delete_document?: boolean;
     edit_note?: boolean;
   };
-  /** Lista de filiais do business pra filtro do LedgerTab. Default []. */
-  locations?: Array<{ id: number; name: string }>;
+  /**
+   * G-17 (2026-12-16) — números do resumo do Extrato (vêm da linha do cliente na lista).
+   * Ausente = zeros; a lista de lançamentos busca sozinha.
+   */
+  resumo?: ExtratoResumo;
 }
+
+const RESUMO_VAZIO: ExtratoResumo = {
+  totalOs: 0,
+  osAbertas: 0,
+  osAtrasadas: 0,
+  valorTotal: 0,
+  saldoDevedor: 0,
+  creditoAFavor: 0,
+  lastPurchaseAt: null,
+};
 
 const SUB_TABS: Array<{ key: OssSubTabKey; label: string }> = [
   { key: 'ledger', label: 'Extrato' },
@@ -91,7 +106,7 @@ export default function OssTab({
   onSubTabChange,
   onDocumentsCountChange,
   permissions = {},
-  locations = [],
+  resumo,
 }: OssTabProps) {
   // Estado interno = fallback quando OssTab roda sem controle externo. Quando o
   // pai passa `activeSubTab` (Index.tsx via chip header), ELE manda na renderização.
@@ -154,11 +169,8 @@ export default function OssTab({
         aria-labelledby={`oss-subtab-${active}`}
       >
         {active === 'ledger' && (
-          <LedgerTab
-            contactId={contact.id}
-            contactName={contact.name}
-            locations={locations}
-          />
+          // G-17 — resumo na forma do protótipo; período, formato, PDF e e-mail ficam na página cheia.
+          <ExtratoResumoTab contactId={contact.id} resumo={resumo ?? RESUMO_VAZIO} />
         )}
         {active === 'sales' && (
           // Fix 2026-06-08: no drawer, SalesTab busca os dados sozinho via
@@ -189,13 +201,19 @@ export default function OssTab({
         {/* Wagner 2026-05-27 iteracao 2: `placas` virou tab principal acessada
             via botao header; `activities` consolidada com tab principal `Auditoria`. */}
         {active === 'persons' && (
-          <PessoasContatoTab contactId={contact.id} />
+          <>
+            {/* Crediário da loja: some sozinho com a chave `crediario` desligada. */}
+            <AutorizadosCrediario contactId={contact.id} />
+            <PessoasContatoTab contactId={contact.id} />
+          </>
         )}
         {/* Fix 2026-06-08: passa contactId pro self-fetch (sem prop = busca o endpoint JSON,
             em vez de ficar preso no skeleton "Carregando…"). */}
         {active === 'subscriptions' && <SubscriptionsTab contactId={contact.id} />}
         {active === 'rewards' && <RewardPointsTab contactId={contact.id} />}
         {/* Wagner 2026-06-13: Auditoria integrada ao rail de Operações (saiu do chip). */}
+        {/* Consentimento e pedido de apagar: some sozinho com a chave `dados_do_cliente` desligada. */}
+        {active === 'auditoria' && <DadosPessoaisDoCliente contactId={contact.id} />}
         {active === 'auditoria' && <AuditoriaTab contact={{ id: contact.id }} />}
       </div>
     </Stack>

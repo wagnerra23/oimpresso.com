@@ -12,6 +12,7 @@
 //   - "25.000,00"       → 25000   (idem)
 //   - "25.000"          → 25000   (sem vírgula + 3 dígitos depois → milhar pt-BR)
 //   - "147.77"          → 147.77  (sem vírgula + ≤2 dígitos depois → decimal en-US tolerado)
+//   - "0.125"           → 0.125   (milhar não começa com zero; lia 125)
 //   - "25"              → 25
 //   - ""                → 0
 //   - "abc"             → NaN
@@ -42,7 +43,7 @@ export function parseDecimalPtBR(input: string | number | null | undefined): num
   if (trimmed === '') return 0;
 
   // Remove símbolo moeda + espaços + qualquer caractere não-numérico exceto . , -
-  const cleaned = trimmed.replace(/[^0-9.,\-]/g, '');
+  const cleaned = trimmed.replace(/[^0-9.,-]/g, '');
   if (cleaned === '' || cleaned === '-') return NaN;
 
   // Detecta sinal
@@ -65,8 +66,8 @@ export function parseDecimalPtBR(input: string | number | null | undefined): num
     if (dotCount === 1) {
       const dotIdx = abs.indexOf('.');
       const decPart = abs.slice(dotIdx + 1);
-      if (decPart.length <= 2) {
-        // "147.77" / "1.5" / "25.0" → decimal en-US tolerado
+      if (decPart.length <= 2 || /^0?\./.test(abs)) {
+        // "147.77" / "1.5" / "25.0" → decimal en-US tolerado; "0.125" nunca é milhar
         normalized = abs;
       } else {
         // "25.000" / "1.234" → milhar pt-BR (3+ dígitos depois)
@@ -99,6 +100,15 @@ export function formatDecimalPtBR(value: number | null | undefined, precision: n
     minimumFractionDigits: precision,
     maximumFractionDigits: precision,
   });
+}
+
+/**
+ * Quantas casas o campo precisa para mostrar o número sem zero sobrando: 1 → "1", 1,5 → "1,5". Nunca passa de `max`.
+ * Preço usa `min` 2, para "10,5" aparecer como "10,50".
+ */
+export function casasDe(valor: number, max = 4, min = 0): number {
+  const decimal = Number.isFinite(valor) ? (valor.toFixed(max).split('.')[1] ?? '') : '';
+  return Math.max(min, decimal.replace(/0+$/, '').length);
 }
 
 /**

@@ -57,7 +57,7 @@ beforeEach(function () {
     // A Ficha abre no painel do Quadro (UC-PCOSF-10): a base vem em `ficha` (os, etapas, pode) e cada aba em `ficha_<aba>`.
     $this->daFicha = function ($user, string $prop) {
         $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
-        $nome = in_array($prop, ['os', 'etapas', 'pode'], true) ? 'ficha' : 'ficha_'.$prop;
+        $nome = in_array($prop, ['os', 'etapas', 'pode', 'aponta'], true) ? 'ficha' : 'ficha_'.$prop;
         $r = $this->actingAs($user)->get("/producao/quadro?os={$this->os}", ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
             'X-Inertia-Version' => (string) $versao, 'X-Inertia-Partial-Data' => $nome, 'X-Inertia-Partial-Component' => 'Producao/Quadro/Index'])->assertOk();
 
@@ -73,8 +73,9 @@ it('UC-PCV-10 · a Ficha mostra a situação e as etapas com previsto × apontad
 
     app(SituacaoDaOrdem::class)->liberar($this->b98, $this->ordem->id, $this->pcp, [$this->e1->id => $this->op->id, $this->e2->id => $this->op->id]);
     $svc = app(ApontamentoOperadorService::class);
-    $ap = $svc->iniciar($this->b98, $this->op->id, $this->e1->id, 'i-'.uniqid(), now()->subMinutes(90));
-    $svc->concluir($this->b98, $this->op->id, $ap->id, 'c-'.uniqid(), now());
+    $fim = now(); // um relógio só: dois `now()` podem cair em segundos diferentes e os 90 min viram 90 min e 1 s
+    $ap = $svc->iniciar($this->b98, $this->op->id, $this->e1->id, 'i-'.uniqid(), $fim->copy()->subMinutes(90));
+    $svc->concluir($this->b98, $this->op->id, $ap->id, 'c-'.uniqid(), $fim);
 
     $etapas = ($this->daFicha)($this->pcp, 'etapas');
     expect(array_column($etapas, 'id'))->toBe([$this->e1->id, $this->e2->id])
@@ -97,6 +98,15 @@ it('UC-PCOSF-01 · os botões seguem o papel: Liberar para producao.liberar, Can
     expect(($this->daFicha)($this->op, 'pessoas')['pessoas'])->toBe([]);
 });
 
+it('UC-PCOSF-14 · a Ficha leva ao Apontamento só quem tem etapa aberta nesta OS', function () {
+    expect(($this->daFicha)($this->op, 'aponta'))->toBeFalse();
+    DB::table('pcp_programacoes')->where('id', $this->e1->id)->update(['user_id' => $this->op->id]);
+    expect(($this->daFicha)($this->op, 'aponta'))->toBeTrue()
+        ->and(($this->daFicha)($this->pcp, 'aponta'))->toBeFalse();
+    DB::table('pcp_programacoes')->where('id', $this->e1->id)->update(['status' => 'concluida']);
+    expect(($this->daFicha)($this->op, 'aponta'))->toBeFalse();
+});
+
 it('UC-PCOSF-02 · UC-PCOSF-10 · Tier 0 e portões: OS de outra empresa 404; sem acesso ou sem o pacote 403; a própria vai ao Quadro com a OS aberta', function () {
     // SUPERADMIN: fixture da empresa 99.
     $os99 = Ordem::withoutGlobalScopes()->create(['business_id' => $this->b99, 'transaction_id' => 990022,
@@ -114,8 +124,9 @@ it('UC-PCOSF-03 · aba Custo só leitura: o mesmo número da Ficha e do previsto
     $gestor = $this->usuarioComPermissoes(['producao.access', 'producao.desempenho.ver'], $this->B98);
     app(SituacaoDaOrdem::class)->liberar($this->b98, $this->ordem->id, $this->pcp, [$this->e1->id => $this->op->id, $this->e2->id => $this->op->id]);
     $svc = app(ApontamentoOperadorService::class);
-    $ap = $svc->iniciar($this->b98, $this->op->id, $this->e1->id, 'i-'.uniqid(), now()->subMinutes(90));
-    $svc->concluir($this->b98, $this->op->id, $ap->id, 'c-'.uniqid(), now());
+    $fim = now(); // um relógio só: dois `now()` podem cair em segundos diferentes e os 90 min viram 90 min e 1 s
+    $ap = $svc->iniciar($this->b98, $this->op->id, $this->e1->id, 'i-'.uniqid(), $fim->copy()->subMinutes(90));
+    $svc->concluir($this->b98, $this->op->id, $ap->id, 'c-'.uniqid(), $fim);
     $antes = [DB::table('pcp_ordens')->where('id', $this->ordem->id)->value('custo_real'), DB::table('pcp_apontamentos')->where('os_id', $this->ordem->id)->count()];
 
     // Caminho 1: a prop da Ficha. Conta à mão: 90 min × 80,00 por hora de máquina = 120,00; sem material.

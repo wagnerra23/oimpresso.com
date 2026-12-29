@@ -31,12 +31,14 @@ it('retorna fallback default quando GROWTHBOOK_SDK_KEY ausente no .env', functio
 
     $service = new FeatureFlagService();
 
-    // useV2SellsCreate tem fallback default TRUE (flip Wagner 2026-05-27, pós-cadeia
-    // de hotfixes — ver FeatureFlagService::$fallbackDefaults). Sem GrowthBook
-    // configurado, isOn() cai no fallback e retorna esse default.
-    expect($service->isOn('useV2SellsCreate'))->toBeTrue();
+    // useV2Taxonomias tem fallback default TRUE (ver FeatureFlagService::$fallbackDefaults).
+    // Sem GrowthBook configurado, isOn() cai no fallback e retorna esse default.
+    // (Até 2026-12-17 o exemplo era useV2SellsCreate; a flag saiu junto com a Blade de nova venda.)
+    expect($service->isOn('useV2Taxonomias'))->toBeTrue();
     // flagInexistente não está em $fallbackDefaults → false conservador.
     expect($service->isOn('flagInexistente'))->toBeFalse();
+    // useV2SellsCreate saiu de $fallbackDefaults em 2026-12-17: ninguém mais a lê.
+    expect($service->isOn('useV2SellsCreate'))->toBeFalse();
 });
 
 it('retorna fallback default quando GrowthBook API responde 5xx', function () {
@@ -50,10 +52,10 @@ it('retorna fallback default quando GrowthBook API responde 5xx', function () {
     $service = new FeatureFlagService();
 
     // 2026-06-04 — GrowthBook inacessível (5xx) DEVE cair no fallback default
-    // (offline-safe). useV2SellsCreate=true. Antes este teste afirmava false,
+    // (offline-safe). useV2Taxonomias=true. Antes este teste afirmava false,
     // encodando o bug que derrubava a tela React de venda pro Blade quando o
     // GrowthBook do CT 100 caía. Ver FeatureFlagService::isOn (array_key_exists).
-    expect($service->isOn('useV2SellsCreate'))->toBeTrue();
+    expect($service->isOn('useV2Taxonomias'))->toBeTrue();
 });
 
 it('retorna ON quando GrowthBook fornece flag habilitada', function () {
@@ -64,7 +66,7 @@ it('retorna ON quando GrowthBook fornece flag habilitada', function () {
         'growthbook-api.test.local/*' => Http::response([
             'status' => 200,
             'features' => [
-                'useV2SellsCreate' => [
+                'useV2Taxonomias' => [
                     'defaultValue' => true,
                 ],
             ],
@@ -73,7 +75,7 @@ it('retorna ON quando GrowthBook fornece flag habilitada', function () {
 
     $service = new FeatureFlagService();
 
-    expect($service->isOn('useV2SellsCreate', ['business_id' => 1]))->toBeTrue();
+    expect($service->isOn('useV2Taxonomias', ['business_id' => 1]))->toBeTrue();
 });
 
 it('cache 60s evita HTTP repetido em chamadas subsequentes', function () {
@@ -83,15 +85,15 @@ it('cache 60s evita HTTP repetido em chamadas subsequentes', function () {
     Http::fake([
         'growthbook-api.test.local/*' => Http::response([
             'status' => 200,
-            'features' => ['useV2SellsCreate' => ['defaultValue' => true]],
+            'features' => ['useV2Taxonomias' => ['defaultValue' => true]],
         ], 200),
     ]);
 
     $service = new FeatureFlagService();
 
-    $service->isOn('useV2SellsCreate');
-    $service->isOn('useV2SellsCreate');
-    $service->isOn('useV2SellsCreate');
+    $service->isOn('useV2Taxonomias');
+    $service->isOn('useV2Taxonomias');
+    $service->isOn('useV2Taxonomias');
 
     Http::assertSentCount(1);
 });
@@ -103,15 +105,15 @@ it('clearCache() força refresh imediato', function () {
     Http::fake([
         'growthbook-api.test.local/*' => Http::response([
             'status' => 200,
-            'features' => ['useV2SellsCreate' => ['defaultValue' => true]],
+            'features' => ['useV2Taxonomias' => ['defaultValue' => true]],
         ], 200),
     ]);
 
     $service = new FeatureFlagService();
 
-    $service->isOn('useV2SellsCreate');
+    $service->isOn('useV2Taxonomias');
     $service->clearCache();
-    $service->isOn('useV2SellsCreate');
+    $service->isOn('useV2Taxonomias');
 
     Http::assertSentCount(2);
 });
@@ -129,7 +131,7 @@ it('flag ausente nos features retornados retorna fallback', function () {
 
     $service = new FeatureFlagService();
 
-    expect($service->isOn('useV2SellsCreate'))->toBeTrue(); // flag ausente nos features → fallback default TRUE
+    expect($service->isOn('useV2Taxonomias'))->toBeTrue(); // flag ausente nos features → fallback default TRUE
     expect($service->isOn('flagDesconhecida'))->toBeFalse(); // sem fallback explícito → false
 });
 
@@ -209,7 +211,7 @@ it('CONTROLE NEGATIVO: sem a env, o comportamento atual nao muda', function () {
 
     // Exatamente as assercoes do primeiro teste deste arquivo: o override
     // desligado nao pode alterar nada do que ja existia.
-    expect($service->isOn('useV2SellsCreate'))->toBeTrue();   // fallbackDefaults
+    expect($service->isOn('useV2Taxonomias'))->toBeTrue();   // fallbackDefaults
     expect($service->isOn('flagInexistente'))->toBeFalse();   // sem fallback
     expect($service->isOn('useV2FlagDeTesteSemDefault'))->toBeFalse(); // sem override
 });

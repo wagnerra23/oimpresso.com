@@ -4,34 +4,31 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Plataforma;
 
-use App\Services\Plataforma\PainelDaPlataforma;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Inertia\Inertia;
-use Inertia\Response;
 
 /**
- * Hub da PLATAFORMA (PR U2): o Wagner, superadmin, no computador. Seis abas — Painel · Clientes ·
- * Indicações · Leis e mapa · Acessos · Suporte —, só agregados (ADR 0469). Painel e Clientes moram
- * aqui; as outras quatro já existem e são ligadas pelas abas. Quem não é superadmin: 403, também por URL.
+ * Endereços antigos do hub da PLATAFORMA. Desde 2026-12-22 ([W]) os números dele estão na Visão geral
+ * do Super Admin e as telas são abas do módulo. Os links guardados seguem funcionando para o superadmin;
+ * quem não é recebe 403, também por URL.
  */
 class PlataformaController extends Controller
 {
-    public function __construct(private readonly PainelDaPlataforma $painel) {}
-
-    public function painel(Request $request): Response
+    public function painel(Request $request): RedirectResponse
     {
         $this->exigir($request);
 
-        return Inertia::render('Plataforma/Painel', ['resumo' => $this->painel->resumo()]);
+        return redirect('/superadmin');
     }
 
-    public function clientes(Request $request): Response
+    /** A lista de clientes é uma só desde 2026-12-22 ([W]): a do Superadmin, com Office e online. Link antigo cai nela. */
+    public function clientes(Request $request): RedirectResponse
     {
         $this->exigir($request);
         $busca = mb_substr(trim((string) $request->query('busca', '')), 0, 60);
 
-        return Inertia::render('Plataforma/Clientes', ['busca' => $busca] + $this->painel->clientes($busca, (int) $request->query('pagina', 1)));
+        return redirect('/superadmin/business'.($busca === '' ? '' : '?'.http_build_query(['q' => $busca])));
     }
 
     private function exigir(Request $request): void

@@ -26,26 +26,35 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/Components/ui/dropdown-menu';
 import { PageHeader } from '@/Components/PageHeader';
+import SuperadminTabs from '@/Components/shared/SuperadminTabs';
 import EmptyState from '@/Components/shared/EmptyState';
+import { toast } from 'sonner';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import { DocsAba, ModuloAba, SaudeAba, type Endpoint, type Execucao, type Modulo } from './_components/ConnectorAbas';
+import { WebhooksAba, type Webhooks, type EventoDeAviso, type SegredoDoDestino } from './_components/WebhooksAba';
 import { QuemUsaDrawer } from './_components/QuemUsa';
+import { RegrasDaCredencial } from './_components/RegrasDaCredencial';
+import { resumoDasRegras, type Area, type RegrasDoClient } from './_components/regrasTexto';
 import { nomesQuePerdem, type TokenUso } from './_components/quemUsaTexto';
+import { MOLDURA, TABELA } from './_components/tabela';
 
 interface Client {
   id: number; name: string; user_name: string; created_at: string | null; active_tokens_24h: number;
-  tokens: TokenUso[]; tokens_resto: number;
+  tokens: TokenUso[]; tokens_resto: number; regras: RegrasDoClient | null;
+  uso?: { chamadas: number; erros: number; ultimo_erro: string | null } | null;
 }
 interface Credencial { id: number; name: string; secret: string }
 interface Props {
   clients: Client[]; is_demo: boolean; endpoints_count: number; credencial: Credencial | null;
-  endpoints: Endpoint[]; modulo: Modulo; saude: Execucao[];
+  areas: Area[]; endpoints: Endpoint[]; modulo: Modulo; saude: Execucao[];
+  webhooks: Webhooks; webhook_eventos: EventoDeAviso[]; webhook_segredo: SegredoDoDestino | null; empresa: { id: number; nome: string };
 }
 
 const ABAS = [
   { key: 'clients', label: 'API clients', titulo: 'Conector — API clients' },
+  { key: 'webhooks', label: 'Webhooks', titulo: 'Conector — webhooks' },
   { key: 'docs', label: 'Documentação', titulo: 'Conector — documentação da API' },
   { key: 'saude', label: 'Saúde', titulo: 'Conector — saúde' },
   { key: 'modulo', label: 'Módulo', titulo: 'Conector — módulo' },
@@ -59,9 +68,13 @@ const abaDaUrl = (): Aba => {
 const MSG_OBRIGATORIO = 'O nome do client OAuth é obrigatório.';
 const MSG_TETO = 'O nome do client não pode ultrapassar 191 caracteres.';
 const dataCurta = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR') : '—');
-const copiar = (txt: string) => { try { void navigator.clipboard?.writeText(txt); } catch { /* sem clipboard: o valor segue na tela */ } };
+// Só diz que copiou quando o navegador confirmou.
+const copiar = async (txt: string, feito: string) => {
+  try { await navigator.clipboard.writeText(txt); toast.success(feito); }
+  catch { toast.error('Não foi possível copiar. Selecione o valor na tela e use Ctrl+C.'); }
+};
 
-function ApiIndex({ clients, is_demo, endpoints_count, credencial, endpoints, modulo, saude }: Props) {
+function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoints, modulo, saude, webhooks, webhook_eventos, webhook_segredo, empresa }: Props) {
   const [aba, setAba] = useState<Aba>(abaDaUrl);
   const trocarAba = (k: string) => {
     setAba(k as Aba);
@@ -70,14 +83,24 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, endpoints, mo
   const [q, setQ] = useState('');
   const [novo, setNovo] = useState(false);
   const [excluir, setExcluir] = useState<Client | null>(null);
+  const [naoExcluiu, setNaoExcluiu] = useState<Client | null>(null);
+  const [trocar, setTrocar] = useState<Client | null>(null);
+  const [regras, setRegras] = useState<Client | null>(null);
   const [quemUsa, setQuemUsa] = useState<Client | null>(null);
   const [criada, setCriada] = useState<Credencial | null>(credencial);
   const busca = useRef<HTMLInputElement>(null);
   useEffect(() => setCriada(credencial), [credencial]);
+  // Fica até a pessoa fechar, mesmo trocando de aba ou desativando outro destino. Sai da página guardada
+  // no navegador na hora: voltar pelo histórico não mostra o segredo de novo.
+  const [segredo, setSegredo] = useState<SegredoDoDestino | null>(webhook_segredo);
+  useEffect(() => {
+    if (webhook_segredo) { setSegredo(webhook_segredo); router.replaceProp('webhook_segredo', null); }
+  }, [webhook_segredo]);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (/^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement).tagName)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement).tagName)) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return; // não abre por cima de outra janela
       if (e.key === '/') { e.preventDefault(); busca.current?.focus(); }
       if (e.key === 'n' && !is_demo && aba === 'clients') { e.preventDefault(); setNovo(true); }
     };
@@ -87,18 +110,21 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, endpoints, mo
 
   const termo = q.trim().toLowerCase();
   const lista = useMemo(() => clients.filter((c) => !termo || `${c.name} ${c.id}`.toLowerCase().includes(termo)), [clients, termo]);
+  // A lista é do negócio; saúde e instalação valem para a plataforma; a documentação não tem escopo.
+  const escopo = { clients: 'superadmin · este negócio', webhooks: `superadmin · ${empresa.nome}`, docs: 'superadmin', saude: 'superadmin · todos os negócios', modulo: 'superadmin · todos os negócios' }[aba];
   const tokens = clients.reduce((n, c) => n + c.active_tokens_24h, 0);
 
   return (
     <div className="pb-8">
       <div data-contract="page-header">
-        <PageHeader title={ABAS.find((x) => x.key === aba)?.titulo ?? 'Conector — API clients'} subtitle={<>{endpoints_count} endpoints · OAuth do Passport · 120 req/min por token</>}
-          actions={<span className="text-xs text-muted-foreground">superadmin · cross-tenant</span>} />
+        <PageHeader below={<SuperadminTabs />} title={ABAS.find((x) => x.key === aba)?.titulo ?? 'Conector — API clients'} subtitle={<>{endpoints_count} endpoints · OAuth do Passport · 120 req/min por token</>}
+          actions={<span className="text-xs text-muted-foreground">{escopo}</span>} />
       </div>
       <div data-contract="tabs" className="px-6 pt-2">
         <PageHeaderTabs group="sistema" activeGhostKey={aba} onGhostChange={trocarAba}
           ghosts={ABAS.map((x) => ({ key: x.key, label: x.label, href: x.key === 'clients' ? '/connector/client' : `/connector/client?aba=${x.key}` }))} />
       </div>
+      {aba === 'webhooks' && <div className="px-6 pt-4"><WebhooksAba dados={webhooks} eventos={webhook_eventos} empresa={empresa} demo={is_demo} segredo={segredo} onFecharSegredo={() => setSegredo(null)} /></div>}
       {aba === 'docs' && <div className="px-6 pt-4"><DocsAba endpoints={endpoints} /></div>}
       {aba === 'saude' && <div className="px-6 pt-4"><SaudeAba historico={saude ?? []} /></div>}
       {aba === 'modulo' && <div className="px-6 pt-4"><ModuloAba modulo={modulo} rotas={endpoints_count} /></div>}
@@ -138,32 +164,45 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, endpoints, mo
               <div key={rotulo} className="mt-2 flex items-center gap-2">
                 <span className="w-28 text-xs text-muted-foreground">{rotulo}</span>
                 <code className="select-all break-all font-mono">{valor}</code>
-                <Button variant="ghost" size="sm" aria-label={`Copiar ${rotulo}`} onClick={() => copiar(valor)}><Copy className="size-3.5" /></Button>
+                <Button variant="ghost" size="sm" aria-label={`Copiar ${rotulo}`} onClick={() => copiar(valor, rotulo === 'client_id' ? 'client_id copiado.' : 'Segredo copiado.')}><Copy className="size-3.5" /></Button>
               </div>
             ))}
-            <p className="mt-2 text-warning">Esta é a única vez que o segredo aparece. Copie e guarde no app: nenhuma tela mostra esse valor de novo — nem para o administrador. Perdeu, emite outra e exclui esta.</p>
+            <p className="mt-2 text-warning-fg">Esta é a única vez que o segredo aparece. Copie e guarde no app: nenhuma tela mostra esse valor de novo — nem para o administrador. Perdeu, emite outra e exclui esta.</p>
+          </div>
+        )}
+
+        {naoExcluiu && (
+          <div role="alert" data-contract="falha-excluir" className="rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm">
+            <b>“{naoExcluiu.name}” não foi excluído</b>
+            <p className="mt-1">O servidor não confirmou a exclusão. O client continua na lista e quem usa esta credencial segue com acesso.</p>
+            <div className="mt-3 flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => { setExcluir(naoExcluiu); setNaoExcluiu(null); }}>Tentar de novo</Button>
+              <Button variant="ghost" size="sm" onClick={() => setNaoExcluiu(null)}>Fechar</Button>
+            </div>
           </div>
         )}
 
         {lista.length > 0 ? (
-          <table data-contract="clients-table" className="w-full text-sm [&_td]:px-3 [&_th]:px-3 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:last-child]:pr-0">
-            <thead><tr className="border-b text-left text-xs text-muted-foreground">
-              <th className="py-2">ID</th><th>Nome</th><th>Segredo</th><th className="text-right">Tokens 24 h</th><th>Criado</th><th />
+          <div className={MOLDURA}><table data-contract="clients-table" className={TABELA}>
+            <thead><tr>
+              <th>ID</th><th>Nome</th><th>Segredo</th><th>Tokens 24 h</th><th>Criado</th><th><span className="sr-only">Ações</span></th>
             </tr></thead>
             <tbody>
               {lista.map((c) => (
-                <tr key={c.id} className="border-b">
-                  <td className="py-2 font-mono">{c.id}</td>
-                  <td><div className="font-medium">{c.name}</div><div className="text-xs text-muted-foreground">por {c.user_name} · redirecionamento http://localhost</div></td>
-                  <td><span className="font-mono text-xs">•••• guardado</span> <span className="text-xs text-muted-foreground">não é exibível</span></td>
-                  <td className="text-right tabular-nums">{c.active_tokens_24h > 0 ? c.active_tokens_24h : '—'}</td>
+                <tr key={c.id}>
+                  <td className="font-mono">{c.id}</td>
+                  <td><div className="text-[12.5px] font-medium">{c.name}</div><div className="font-mono text-[11px] text-muted-foreground">por {c.user_name} · redirecionamento http://localhost</div>{c.regras ? <div className="text-xs text-muted-foreground">{resumoDasRegras(c.regras, areas)}</div> : null}{c.uso ? <div className="text-xs text-muted-foreground">{c.uso.chamadas.toLocaleString('pt-BR')} chamadas em 30 dias, {c.uso.erros ? `${c.uso.erros.toLocaleString('pt-BR')} com erro (último: ${c.uso.ultimo_erro})` : 'nenhuma com erro'}</div> : null}</td>
+                  <td><span className="font-mono text-[11.5px] text-muted-foreground">•••• guardado</span> <span className="inline-block whitespace-nowrap rounded-full border px-2 py-px text-[10.5px] text-muted-foreground">não é exibível</span></td>
+                  <td className="tabular-nums">{c.active_tokens_24h > 0 ? c.active_tokens_24h : '—'}</td>
                   <td className="tabular-nums">{dataCurta(c.created_at)}</td>
                   <td className="text-right">
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" aria-label="Ações do client"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="text-muted-foreground" aria-label={`Ações do client ${c.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onSelect={() => setQuemUsa(c)}>Ver quem usa</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => copiar(String(c.id))}>Copiar o ID do client</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => copiar(String(c.id), 'client_id copiado.')}>Copiar o ID do client</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setRegras(c)}>O que ela pode</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setTrocar(c)}>Trocar sem parar</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setNovo(true)}>Emitir credencial nova</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem className="text-destructive" onSelect={() => setExcluir(c)}>Excluir client</DropdownMenuItem>
@@ -173,7 +212,7 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, endpoints, mo
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         ) : (
           <div data-contract="vazio">
             {is_demo ? (
@@ -192,19 +231,35 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, endpoints, mo
 
       <QuemUsaDrawer client={quemUsa} onClose={() => setQuemUsa(null)} />
 
+      {regras ? <RegrasDaCredencial key={regras.id} client={regras} areas={areas} onClose={() => setRegras(null)} /> : null}
+
       <NovoClient open={novo} onClose={() => setNovo(false)} nomes={clients.map((c) => c.name)} />
+
+      <AlertDialog open={!!trocar} onOpenChange={(v) => !v && setTrocar(null)}>
+        <AlertDialogContent data-contract="confirm-trocar">
+          <AlertDialogHeader><AlertDialogTitle>Criar uma credencial nova com as mesmas regras?</AlertDialogTitle></AlertDialogHeader>
+          <p className="text-sm">A atual (<b>{trocar?.name}</b>) continua valendo por 7 dias, para você trocar no programa sem parar a integração.</p>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => trocar && router.post(`/connector/client/${trocar.id}/trocar`, { dias: 7 }, { preserveScroll: true })}>Criar credencial nova</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!excluir} onOpenChange={(v) => !v && setExcluir(null)}>
         <AlertDialogContent data-contract="confirm-excluir">
           <AlertDialogHeader><AlertDialogTitle>Excluir este API client?</AlertDialogTitle></AlertDialogHeader>
           <p className="text-sm">O client <b>{excluir?.name}</b> sai da lista e ninguém mais consegue pedir token novo com ele.</p>
-          <p data-contract="confirm-quem-perde" className="text-sm text-warning">{excluir && excluir.tokens.length > 0
+          <p data-contract="confirm-quem-perde" className="text-sm text-warning-fg">{excluir && excluir.tokens.length > 0
             ? `Perdem o acesso na hora: ${nomesQuePerdem(excluir.tokens, excluir.tokens_resto)}. A exclusão revoga os tokens junto.`
             : 'Ninguém deste negócio tem acesso aberto com esta credencial — os tokens que existirem são revogados junto.'}</p>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90"
-              onClick={() => excluir && router.delete(`/connector/client/${excluir.id}`, { preserveScroll: true })}>Excluir client</AlertDialogAction>
+            <AlertDialogAction variant="destructive"
+              onClick={() => excluir && router.delete(`/connector/client/${excluir.id}`, {
+                preserveScroll: true, preserveState: true,
+                onSuccess: (p) => setNaoExcluiu((p.props.flash as { error?: unknown } | undefined)?.error ? excluir : null),
+              })}>Excluir client</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -234,7 +289,7 @@ function NovoClient({ open, onClose, nomes }: { open: boolean; onClose: () => vo
           <Input id="cnx-nome" autoFocus value={form.data.name} onChange={(e) => form.setData('name', e.target.value)}
             placeholder="Onde essa credencial vai rodar" aria-invalid={tentou && !!erro ? true : undefined} />
           {((tentou && erro) || form.errors.name) && <p className="text-xs text-destructive">{form.errors.name ?? erro}</p>}
-          {dup && <p className="text-xs text-warning">Já existe um client com esse nome. O sistema aceita duplicado — depois ninguém sabe qual revogar.</p>}
+          {dup && <p className="text-xs text-warning-fg">Já existe um client com esse nome. O sistema aceita duplicado — depois ninguém sabe qual revogar.</p>}
           <dl className="grid grid-cols-[8rem_1fr] gap-1 text-xs">
             <dt className="text-muted-foreground">Redirecionamento</dt><dd className="font-mono">http://localhost</dd>
             <dt className="text-muted-foreground">Tipo</dt><dd>client de senha (o app troca usuário e senha por token)</dd>

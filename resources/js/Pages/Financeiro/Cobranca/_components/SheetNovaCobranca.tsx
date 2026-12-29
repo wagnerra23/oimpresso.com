@@ -1,15 +1,18 @@
 // SheetNovaCobranca.tsx — wizard 4 steps (Tipo → Pagador → Valores → Revisar)
 // Onda 4d.5: wire-up emissão real via POST /financeiro/cobranca/emitir.
-import { useState, useMemo, useEffect, type ReactNode } from 'react';
+import { useState, useMemo, type ReactNode } from 'react';
 import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import {
-  X, ChevronRight, ChevronLeft, Plus, Check, Receipt, QrCode, Zap, CreditCard,
+  ChevronRight, ChevronLeft, Plus, Check, Receipt, QrCode, Zap, CreditCard,
 } from 'lucide-react';
 import { GatewayTipoChip } from './atoms';
 import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { NumericInputPtBR } from '@/Components/ui/numeric-input-ptbr';
+import { Sheet, SheetContent, SheetTitle } from '@/Components/ui/sheet';
+import { useDevolverFoco } from '@/Hooks/useDevolverFoco';
 import { Stack } from '@/Components/layout';
 import {
   brl, cn, fmtDate, DRIVERS,
@@ -20,6 +23,7 @@ import { ClienteCombobox } from '../../Unificado/_components/ClienteCombobox';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/Components/ui/select';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Props {
   accounts: Account[];
@@ -40,6 +44,7 @@ const TIPOS_DISPONIVEIS: Array<{ id: CobrancaTipo; label: string; desc: string; 
 const STEPS = ['Tipo', 'Pagador', 'Valores', 'Revisar'];
 
 export default function SheetNovaCobranca({ accounts, onClose }: Props) {
+  const devolverFoco = useDevolverFoco();
   const [step, setStep] = useState(1);
   const [tipo, setTipo] = useState<CobrancaTipo | null>(null);
   const [contato, setContato] = useState('');
@@ -51,16 +56,10 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
   const [vencimento, setVencimento] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 7);
-    return d.toISOString().slice(0, 10);
+    return hojeLocal(d);
   });
-  const [account, setAccount] = useState(accounts[0]?.id || 0);
+  const [account, setAccount] = useState(accounts.find(a => a.driver)?.id || 0);
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const driversParaTipo = useMemo<GatewayKey[]>(() => {
     if (!tipo) return [];
@@ -69,7 +68,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
 
   const driverPrincipal = driversParaTipo[0];
 
-  const canNext = step === 1 ? !!tipo : step === 2 ? !!contato : step === 3 ? valor > 0 && !!vencimento : true;
+  const canNext = step === 1 ? !!tipo : step === 2 ? !!contato : step === 3 ? valor > 0 && !!vencimento && account > 0 : true;
   const isLast = step === STEPS.length;
 
   /**
@@ -108,38 +107,37 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-30 flex justify-end" onClick={onClose} role="dialog" aria-modal="true" aria-label="Nova cobrança">
-      <div className="absolute inset-0 bg-stone-900/30" />
-      <div className="relative w-full max-w-[640px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col" onClick={e => e.stopPropagation()}>
+    <Sheet open onOpenChange={(aberta) => { if (!aberta) onClose(); }}>
+      <SheetContent side="right" className="w-full sm:max-w-[640px] gap-0 p-0" aria-describedby={undefined} onCloseAutoFocus={devolverFoco}
+        // Com a lista de clientes aberta, o Esc é dela (a lista não é uma camada do Radix).
+        onEscapeKeyDown={e => { if (document.querySelector('[role="dialog"] [cmdk-list]')) e.preventDefault(); }}>
+        <SheetTitle className="sr-only">Nova cobrança</SheetTitle>
 
-        <div className="px-5 py-3 border-b border-stone-200 flex items-center gap-3">
+        <div className="pl-5 pr-14 py-3 border-b border-border flex items-center gap-3">
           <div className="flex-1">
-            <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium">Nova cobrança</div>
+            <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">Nova cobrança</div>
             <div className="text-[15px] font-semibold mt-0.5">passo {step} de {STEPS.length}</div>
           </div>
-          <button onClick={onClose} className="w-7 h-7 rounded hover:bg-stone-100 inline-grid place-items-center text-stone-500" aria-label="Fechar (Esc)">
-            <X className="h-3.5 w-3.5" />
-          </button>
         </div>
 
-        <div className="px-5 py-3 border-b border-stone-200 bg-stone-50/40 flex items-center gap-2 text-[11px]">
+        <div className="px-5 py-3 border-b border-border bg-muted/40 flex items-center gap-2 text-[11px]">
           {STEPS.map((s, i) => (
             <div key={i} className="flex items-center gap-1.5">
               <div className={cn(
                 'flex items-center gap-1.5',
-                step === i + 1 ? 'text-stone-900 font-semibold' : step > i + 1 ? 'text-success' : 'text-stone-400',
+                step === i + 1 ? 'text-foreground font-semibold' : step > i + 1 ? 'text-success' : 'text-muted-foreground',
               )}>
                 <span className={cn(
                   'w-5 h-5 rounded-full grid place-items-center text-[10px] font-bold',
-                  step === i + 1 ? 'bg-stone-900 text-white' :
+                  step === i + 1 ? 'bg-foreground text-background' :
                   step > i + 1 ? 'bg-success-soft text-success-fg' :
-                  'bg-stone-200 text-stone-500',
+                  'bg-muted text-muted-foreground',
                 )}>
                   {step > i + 1 ? <Check className="h-2.5 w-2.5" /> : i + 1}
                 </span>
                 {s}
               </div>
-              {i < STEPS.length - 1 && <ChevronRight className="h-3 w-3 text-stone-300" />}
+              {i < STEPS.length - 1 && <ChevronRight className="h-3 w-3 text-muted-foreground" />}
             </div>
           ))}
         </div>
@@ -147,22 +145,22 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
         <div className="flex-1 overflow-auto p-5">
           {step === 1 && (
             <div className="space-y-3">
-              <div className="text-[11px] text-stone-500 mb-2">Escolha o tipo de cobrança.</div>
+              <div className="text-[11px] text-muted-foreground mb-2">Escolha o tipo de cobrança.</div>
               <div className="grid grid-cols-2 gap-2.5">
                 {TIPOS_DISPONIVEIS.map(t => (
                   <button key={t.id} type="button" disabled={!!t.indisponivel}
                     onClick={() => !t.indisponivel && setTipo(t.id)} className={cn(
                     'text-left rounded-md border p-3 transition',
-                    t.indisponivel ? 'border-stone-200 bg-stone-50 text-stone-400 cursor-not-allowed'
-                      : tipo === t.id ? 'border-stone-900 ring-2 ring-stone-900/10 bg-stone-50' : 'border-stone-200 hover:border-stone-400 hover:bg-stone-50',
-                    t.highlight && tipo !== t.id && 'border-violet-200 bg-violet-50/40',
+                    t.indisponivel ? 'border-border bg-muted text-muted-foreground cursor-not-allowed'
+                      : tipo === t.id ? 'border-foreground ring-2 ring-foreground/10 bg-muted' : 'border-border hover:border-foreground/40 hover:bg-muted',
+                    t.highlight && tipo !== t.id && 'border-primary/20 bg-primary/5',
                   )}>
                     <div className="flex items-center gap-2">
-                      <span className={t.indisponivel ? 'text-stone-400' : 'text-stone-700'}>{t.icon}</span>
+                      <span className={t.indisponivel ? 'text-muted-foreground' : 'text-foreground'}>{t.icon}</span>
                       <div className="text-[13px] font-semibold">{t.label}</div>
-                      {t.highlight && <span className="text-[9px] uppercase tracking-widest font-medium text-violet-700 ml-auto">novo</span>}
+                      {t.highlight && <span className="text-[9px] uppercase tracking-widest font-medium text-primary ml-auto">novo</span>}
                     </div>
-                    <div className="text-[11px] text-stone-500 mt-1.5">{t.indisponivel ?? t.desc}</div>
+                    <div className="text-[11px] text-muted-foreground mt-1.5">{t.indisponivel ?? t.desc}</div>
                   </button>
                 ))}
               </div>
@@ -191,14 +189,14 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
 
           {step === 3 && (
             <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Valor (R$)</span>
                   <NumericInputPtBR value={valor} onChange={setValor} placeholder="0,00" aria-label="Valor (R$)"
                     className="w-full h-8 text-[12.5px] font-mono tabular-nums" />
                 </Label></Stack>
                 <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Vencimento</span>
-                  <input type="date" value={vencimento} onChange={e => setVencimento(e.target.value)}
-                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px]" />
+                  <Input type="date" value={vencimento} onChange={e => setVencimento(e.target.value)}
+                    className="h-8 text-[12.5px]" />
                 </Label></Stack>
               </div>
               <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Conta destino</span>
@@ -212,8 +210,8 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
                 </Select>
               </Label></Stack>
               {tipo === 'pix_recv' && (
-                <div className="bg-violet-50 border border-violet-200 rounded p-3 text-[10.5px] text-violet-900">
-                  Mandato PIX Automático precisa ser autorizado pelo pagador no app do banco antes da 1ª cobrança.
+                <div className="bg-primary/5 border border-primary/20 rounded p-3 text-[10.5px] text-foreground">
+                  O cliente precisa autorizar o Pix Automático no app do banco dele antes da 1ª cobrança.
                 </div>
               )}
             </div>
@@ -221,8 +219,8 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
 
           {step === 4 && (
             <div className="space-y-3">
-              <div className="text-[10px] uppercase tracking-widest font-medium text-stone-500">Revisar</div>
-              <div className="border border-stone-200 rounded-md divide-y divide-stone-100 text-[12.5px]">
+              <div className="text-[10px] uppercase tracking-widest font-medium text-muted-foreground">Revisar</div>
+              <div className="border border-border rounded-md divide-y divide-border text-[12.5px]">
                 <Row k="Tipo" v={tipo && driverPrincipal ? <GatewayTipoChip gateway={driverPrincipal} tipo={tipo} /> : '—'} />
                 <Row k="Pagador" v={contato || '—'} />
                 <Row k="Valor" v={<span className="font-semibold tabular-nums">{valor > 0 ? brl(valor) : '—'}</span>} />
@@ -236,7 +234,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
           )}
         </div>
 
-        <div className="border-t border-stone-200 p-3 flex items-center gap-2 bg-stone-50/60">
+        <div className="border-t border-border p-3 flex items-center gap-2 bg-muted/60">
           {step > 1 && <Button size="sm" variant="outline" onClick={() => setStep(s => s - 1)}><ChevronLeft className="h-3 w-3" />Voltar</Button>}
           <div className="flex-1" />
           <Button size="sm" variant="outline" onClick={onClose}>Cancelar</Button>
@@ -251,16 +249,16 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
             </Button>
           )}
         </div>
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 
 function Row({ k, v }: { k: string; v: ReactNode }) {
   return (
     <div className="px-3 py-2 flex items-center gap-3">
-      <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium w-[120px]">{k}</div>
-      <div className="flex-1 text-stone-800">{v}</div>
+      <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium w-[120px]">{k}</div>
+      <div className="flex-1 text-foreground">{v}</div>
     </div>
   );
 }

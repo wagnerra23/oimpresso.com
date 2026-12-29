@@ -191,3 +191,27 @@ it('UC-FINPAG-05 · flag desligada: o aviso do banco baixa o título do mesmo je
         ->and(number_format((float) $depois->valor_aberto, 2, '.', ''))->toBe('0.00');
     expect((float) DB::table('fin_titulo_baixas')->where('titulo_id', $this->titulo->id)->sum('valor_baixa'))->toBe(150.0);
 });
+
+it('UC-FINPAG-04 · venda já cobrada: o link mostra a cobrança dela, ou avisa que está em processamento, e não emite outra', function () {
+    $venda = 990000 + random_int(1, 8999);
+    DB::table('fin_titulos')->where('id', $this->titulo->id)->update(['origem' => 'venda', 'origem_id' => $venda]);
+    $c = (int) DB::table('cobrancas')->insertGetId([
+        'business_id' => $this->biz, 'payment_gateway_credential_id' => $this->cred, 'gateway_external_id' => 'ext-' . uniqid(),
+        'tipo' => 'boleto', 'status' => 'emitida', 'valor_centavos' => 15000, 'vencimento' => now()->addDays(5)->toDateString(),
+        'origem_type' => 'sale', 'origem_id' => $venda, 'linha_digitavel' => '07790001161234567890',
+        'idempotency_key' => 'idem-' . uniqid(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    expect(app(LinkDePagamentoDoTitulo::class)->pagar($this->token, 'boleto')['linha_digitavel'])->toBe('07790001161234567890');
+
+    DB::table('cobrancas')->where('id', $c)->update(['linha_digitavel' => null]);
+    // A trava de verdade (CobrancaVivaDaDivida) é provada no UC-RBFAT-32; aqui, o que o cliente lê quando ela atua.
+    $viva = \Modules\PaymentGateway\Models\Cobranca::withoutGlobalScopes()->findOrFail($c);
+    $this->mock(\Modules\PaymentGateway\Contracts\PaymentGatewayContract::class, function ($m) use ($viva) {
+        $m->shouldReceive('for')->andReturnSelf();
+        $m->shouldReceive('emitirBoleto')->once()->andThrow(new \Modules\PaymentGateway\Exceptions\DividaJaCobradaException($viva));
+    });
+    expect(fn () => app(LinkDePagamentoDoTitulo::class)->pagar($this->token, 'boleto'))
+        ->toThrow(DomainException::class, 'ainda está em processamento no banco');
+    expect(DB::table('cobrancas')->where('origem_type', 'fin_titulo')->where('origem_id', $this->titulo->id)->count())->toBe(0);
+});

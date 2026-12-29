@@ -54,7 +54,7 @@
       ]
     },
     "oficina-os": {
-      "route": "/oficina-auto/ordens-servico",
+      "route": "/oficina-auto/ordens-servico/board",
       "anchor": "Oficina Auto",
       "charter": "resources/js/Pages/OficinaAuto/ServiceOrders/Board.charter.md",
       "source": "OficinaAuto/ServiceOrders/Board",
@@ -65,7 +65,7 @@
       ]
     },
     "jana": {
-      "route": "/ia",
+      "route": "/ia?classico=1",
       "anchor": "Jana",
       "charter": "resources/js/Pages/Jana/Index.charter.md",
       "source": "Jana",

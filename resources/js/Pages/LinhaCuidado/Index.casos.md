@@ -5,10 +5,13 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa da clínica + critério de aceite verificável (Dado/Quando/Então)
 por_que: plano de outra empresa na lista é vazamento Tier 0; profissional vendo plano de paciente fora da equipe dele é quebra de sigilo; acesso sem log quebra a ADR 0461 D4.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-21"
 last_run_ci: "_pendente_ — o trio nasce com a suíte de contrato; o veredito entra quando a lane verticais-pest (MySQL) rodar LinhaCuidadoPlanosTelaContratoTest."
 related_us: [US-LC-001, US-LC-004]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-LC-04; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Linha de cuidado (`/linha-cuidado`)
 
@@ -49,6 +52,12 @@ related_us: [US-LC-001, US-LC-004]
 - **Aceite:** Dado um plano recém-criado · Quando o criador abre o plano · Então `lc_acessos` tem `plano_criado` e `plano_visto`, com o usuário (ADR 0461 D4).
 - **Teste:** `LinhaCuidadoPlanosTelaContratoTest` — `UC-LC-03`.
 - **Status: 🧪**
+
+## UC-LC-04 · Depois das 21h, o plano novo começa hoje `[must]`
+- **Persona:** a coordenação que abre o plano à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando abro "Novo plano" · Então o marco basal sugerido é 20/12.
+- **Teste:** `tests/js/saude-hoje-no-fuso-do-brasil.test.tsx` — `UC-LC-04` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
 

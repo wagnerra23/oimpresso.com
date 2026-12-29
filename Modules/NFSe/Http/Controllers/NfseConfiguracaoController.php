@@ -2,12 +2,15 @@
 
 namespace Modules\NFSe\Http\Controllers;
 
+use App\Scopes\ScopeByBusiness;
+use App\Support\BR\CodigoDaCidade;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Validator;
 use Modules\NFSe\Models\NfseProviderConfig;
+use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeCertificado;
 
 /**
@@ -20,6 +23,11 @@ use Modules\NfeBrasil\Models\NfeCertificado;
  * ambiente, municipio_codigo_ibge, prestador_cnpj, prestador_im, serie_default, cnae.
  * `lc116_codigo_default` e `aliquota_iss` ficam fora: são padrão de VALOR do imposto e
  * pedem o regime de cálculo de valor (proibicoes.md §CÁLCULO DE VALOR).
+ * `aliquota_simples_nacional` entrou por decisão [W] 2026-12-21 ("Aprovo a opção (a)"): não muda
+ * cálculo nenhum, é o percentual que o ME/EPP declara na DPS (pTotTribSN), vindo do contador.
+ *
+ * A mesma alíquota nasce PROVISÓRIA: sem a confirmação do contador o ME/EPP não vai para produção
+ * (decisão [W] 2026-12-28, "Fazer a trava"). Mudar o número pede confirmar de novo.
  *
  * Empresa = a da sessão. Nenhum business_id do request é lido (ADR 0093).
  *
@@ -52,16 +60,21 @@ class NfseConfiguracaoController extends Controller
 
         $dados = $request->validate([
             'ambiente'              => 'required|in:homologacao,producao',
-            'municipio_codigo_ibge' => 'required|digits:7',
+            'municipio_codigo_ibge' => ['required', 'digits:7', fn (string $campo, mixed $v, \Closure $falha) => CodigoDaCidade::existe($v) || $falha('Este código não é de uma cidade. Confira os 7 números.')],
             'prestador_cnpj'        => 'nullable|digits:14',
             'prestador_im'          => 'nullable|string|max:20',
             // Série da DPS é numérica (TSSerieDPS); fora disso a emissão manda '1'.
             'serie_default'         => 'nullable|digits_between:1,5',
             'cnae'                  => 'nullable|string|max:10',
+            // pTotTribSN da DPS do ME/EPP (TSDec2V2): percentual com até 2 casas, menor que 100.
+            'aliquota_simples_nacional' => ['nullable', 'numeric', 'min:0', 'max:99.99', 'decimal:0,2'],
+            'aliquota_simples_confirmada' => ['nullable', 'boolean'],
         ], [
             'municipio_codigo_ibge.digits' => 'O código IBGE do município tem 7 dígitos.',
             'prestador_cnpj.digits'        => 'O CNPJ do prestador tem 14 dígitos.',
             'serie_default.digits_between' => 'A série da DPS é numérica (até 5 dígitos).',
+            'aliquota_simples_nacional.max' => 'A alíquota do Simples é um percentual abaixo de 100.',
+            'aliquota_simples_nacional.decimal' => 'A alíquota do Simples tem no máximo 2 casas decimais.',
         ]);
 
         // SUPERADMIN: business_id explícito da sessão; o escopo global não acrescenta nada
@@ -100,6 +113,17 @@ class NfseConfiguracaoController extends Controller
             $motivo = $cerimonia['motivo'];
         }
 
+        $aliquotaSn = $dados['aliquota_simples_nacional'] ?? null;
+        $confirmada = $aliquotaSn !== null && $request->boolean('aliquota_simples_confirmada');
+        if ($ambienteNovo === 'producao' && ! $confirmada && $this->optanteDoSimples($businessId)) {
+            return back()->withInput()->withErrors($aliquotaSn === null
+                ? ['aliquota_simples_nacional' => 'Informe a alíquota efetiva do Simples antes de usar a produção. Nada foi alterado.']
+                : ['aliquota_simples_confirmada' => 'Esta alíquota ainda é provisória. Confirme o valor com o contador e marque a confirmação para usar a produção. Nada foi alterado.']);
+        }
+        // Mesmo número já confirmado: a data da confirmação fica.
+        $jaConfirmada = $confirmada && $config?->aliquota_simples_confirmada_em !== null
+            && (string) $config->aliquota_simples_nacional === number_format((float) $aliquotaSn, 2, '.', '');
+
         $config ??= new NfseProviderConfig(['business_id' => $businessId]);
         $config->business_id = $businessId;
         $config->forceFill([
@@ -109,6 +133,10 @@ class NfseConfiguracaoController extends Controller
             'prestador_im'          => $dados['prestador_im'] ?? null,
             'serie_default'         => $dados['serie_default'] ?? '1',
             'cnae'                  => $dados['cnae'] ?? null,
+            'aliquota_simples_nacional' => $aliquotaSn,
+            'aliquota_simples_confirmada_em' => $jaConfirmada
+                ? $config->aliquota_simples_confirmada_em
+                : ($confirmada ? now() : null),
         ]);
 
         // A emissão usa o certificado do `cert_id` (o mesmo A1 da NF-e). Config criada por
@@ -125,6 +153,13 @@ class NfseConfiguracaoController extends Controller
 
         $config->save();
 
+        if ($confirmada && ! $jaConfirmada) {
+            activity('nfse.config')
+                ->causedBy($user)
+                ->withProperties(['business_id' => $businessId, 'aliquota' => $aliquotaSn])
+                ->log('nfse.aliquota_simples_confirmada');
+        }
+
         if ($trocaAmbiente) {
             activity('nfse.config')
                 ->causedBy($user)
@@ -140,6 +175,14 @@ class NfseConfiguracaoController extends Controller
         return back()->with('success', $trocaAmbiente
             ? 'Ambiente da NFS-e alterado para ' . ($ambienteNovo === 'producao' ? 'PRODUÇÃO' : 'HOMOLOGAÇÃO') . '.'
             : 'Dados da NFS-e salvos.');
+    }
+
+    /** ME/EPP: o único regime que manda a alíquota do Simples na nota (SnNfseAdapter::totTrib). */
+    private function optanteDoSimples(int $businessId): bool
+    {
+        // SUPERADMIN: business_id explícito da sessão.
+        return NfeBusinessConfig::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)->value('regime') === 'simples';
     }
 
     /**

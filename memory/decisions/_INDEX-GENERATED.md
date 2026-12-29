@@ -5,10 +5,10 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **506** arquivos · **491** números únicos · máx **0501**
-- **ADRs ATIVOS (lifecycle ativo): 458** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 429 · proposto 35 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
-- Por lifecycle: ativo 458 · substituido 28 · arquivado 20
+- **518** arquivos · **503** números únicos · máx **0513**
+- **ADRs ATIVOS (lifecycle ativo): 470** ← resposta única a "quantos ADRs ativos"
+- Por status: aceito 434 · proposto 42 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por lifecycle: ativo 470 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
 ## Colisões de número (13) — auto-detectadas
@@ -36,7 +36,7 @@ _(nenhuma)_
 - **0290** v0 'Fidelity Lock' (screenshot pareado em CI) — RECUSADO: fidelidade visual não  · recusada 2026-06-18 — Inviável + tautológico + backdoor de prosa (3 motivos na Decisão). REABRE só se surgir um check de fidelidade HERMÉTICO 
 - **0430** Retenção LGPD do Patrimônio anonimiza campo pessoal, nunca apaga linha nem trilh · recusada 2026-10-13 — No Patrimônio não há retenção LGPD: vale a lápide de 2026-07-27 (num ERP o dado tem dever de guarda; o controle é por pe
 
-## Todas as ADRs (506)
+## Todas as ADRs (518)
 | Nº | Status | Lifecycle | Kind | Título |
 |---|---|---|---|---|
 | 0001 | aceito | ativo | decision | Estender UltimatePOS em vez de build próprio ou fork |
@@ -545,3 +545,15 @@ _(nenhuma)_
 | 0499 | aceito | ativo | decision | Gerente de gabinete: Jana como cérebro único, avisos no WhatsApp do dono, escopo |
 | 0500 | aceito | ativo | decision | O motor de decisão muda da Forja para a Jana depois da troca das telas |
 | 0501 | aceito | ativo | decision | A Jana é o módulo núcleo: todo módulo se conecta a ela por um contrato só |
+| 0502 | aceito | ativo | decision | O vínculo da task com o cycle é estado vivo e se grava pelas tools MCP |
+| 0503 | proposto | ativo | decision | Restaurante vira módulo liberado por pacote (emenda da ADR 0277 §4, que mandava  |
+| 0504 | proposto | ativo | decision | Captação: catálogo comum de editais, mantido pela plataforma, que a entidade tra |
+| 0505 | proposto | ativo | decision | Modo Suporte: além da operadora, exclui as empresas listadas em config — emenda  |
+| 0506 | proposto | ativo | decision | Motor: cada tarefa tem uma área, e o dono escolhe quem da equipe responde por el |
+| 0507 | proposto | ativo | decision | O módulo Forja vira Chamados: um caminho só, da entrada à entrega (emenda à ADR  |
+| 0508 | aceito | ativo | decision | Governance é só da plataforma — governance.* sai do papel Admin#{empresa} e do e |
+| 0509 | proposto | ativo | decision | Chamados, Equipe e Manutenção são três assuntos, e a decisão do dono é na Jana ( |
+| 0510 | aceito | ativo | decision | MDF-e e CT-e usam as bibliotecas em dev-master com o commit fixado (emenda à 044 |
+| 0511 | aceito | ativo | decision | Menu por ramo: lugares no lado, telas em abas no alto, busca e barra no celular, |
+| 0512 | aceito | ativo | decision | Abertura de sessão só com o que vale para toda tarefa; o resto abre pela pasta o |
+| 0513 | proposto | ativo | decision | ICMS-ST fora da receita da DRE ligado por padrão em todas as empresas (emenda 04 |

@@ -71,22 +71,10 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Forja · MySQL)
     runs-on: ubuntu-latest
-
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
 
     steps:
       - uses: actions/checkout@v4
@@ -118,8 +106,8 @@ jobs:
         if: steps.changes.outputs.tmcp == 'false'
         run: echo "✅ Sem mudanças no Modules/Forja — skip-as-pass (required-ready, ADR 0271 onda 2)."
 
-      # Setup canônico reusável (composite action). O service container MySQL fica
-      # DECLARADO ACIMA no job (composite action não pode declarar services).
+      # Setup canônico reusável (composite action). Ela sobe o MySQL, e só
+      # quando a lane tem o que testar (sem `services:` no job).
       - name: Setup Pest MySQL (PHP + deps + .env + migrate + seed mínimo multi-tenant)
         if: steps.changes.outputs.tmcp == 'true'
         uses: ./.github/actions/pest-mysql-setup
@@ -208,6 +196,8 @@ jobs:
         # 2026-10-09 — ForjaProjectsAcessoTest.php (playbook Forja thread 13, D10/D11): sem
         # jana.mcp.usage.all → 403 em /ads/admin/projects*. Entra pelo MESMO desvio
         # FAILING-FIRST. Tenant 98, DatabaseTransactions.
+        # 2026-12-22 — ForjaPlataformaDonoDeEmpresaTest.php (auditoria Forja): o dono de empresa
+        # (Admin#98) toma 403 em ferramentas, concessão de acesso e Gantt. Tenant 98 × 99.
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
@@ -223,12 +213,22 @@ jobs:
             Modules/Forja/Tests/Feature/AdsAdminProjectsContratoTest.php \
             Modules/Forja/Tests/Feature/AprovacoesMesaTest.php \
             Modules/Forja/Tests/Feature/BriefAlertOpsInboxTest.php \
+            Modules/Forja/Tests/Feature/BriefFetchAuditoriaTest.php \
             Modules/Forja/Tests/Feature/CcSessionsContratoTest.php \
+            Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosMedidasTest.php \
+            Modules/Forja/Tests/Feature/DesenvolvimentoDefeitosTest.php \
+            Modules/Forja/Tests/Feature/DesenvolvimentoHorasCiclosTest.php \
+            Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php \
+            Modules/Forja/Tests/Feature/DesenvolvimentoRegrasTest.php \
+            Modules/Forja/Tests/Feature/DesenvolvimentoTarefasTest.php \
+            Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php \
+            Modules/Forja/Tests/Feature/EquipeCasosDeTesteTest.php \
             Modules/Forja/Tests/Feature/ForjaBadgePendenciasTest.php \
             Modules/Forja/Tests/Feature/ForjaGapsScorecardEstadosTest.php \
             Modules/Forja/Tests/Feature/ForjaGapsScorecardTasksAutorTest.php \
             Modules/Forja/Tests/Feature/ForjaInstaladaChaveLegadaTest.php \
             Modules/Forja/Tests/Feature/ForjaMcpHandoffsInlineTest.php \
+            Modules/Forja/Tests/Feature/ForjaPlataformaDonoDeEmpresaTest.php \
             Modules/Forja/Tests/Feature/ForjaProjectsAcessoTest.php \
             Modules/Forja/Tests/Feature/ForjaRoutesSmokeTest.php \
             Modules/Forja/Tests/Feature/ForjaSidebarEntradaContratoTest.php \
@@ -242,6 +242,7 @@ jobs:
             Modules/Forja/Tests/Feature/TasksAdminContratoTest.php \
             Modules/Forja/Tests/Feature/TasksFsmTransicaoTest.php \
             Modules/Forja/Tests/Feature/TeamEquipeContratoTest.php \
+            Modules/Forja/Tests/Feature/TeamMcpRetentionPruneTest.php \
             Modules/Forja/Tests/Feature/TeamScopesContratoTest.php \
             Modules/Forja/Tests/Feature/TeamTenantTest.php \
             Modules/Forja/Tests/Feature/ToolsContratoTest.php \

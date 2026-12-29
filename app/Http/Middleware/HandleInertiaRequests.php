@@ -2,9 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\MenuPorRamoController;
 use App\Services\ShellMenuBuilder;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -59,6 +62,8 @@ class HandleInertiaRequests extends Middleware
 
         $businessId = $session->get('user.business_id');
 
+        $menus = app(ShellMenuBuilder::class);
+
         $businessPayload = null;
         if ($businessId) {
             $businessRaw = $session->get('business');
@@ -88,6 +93,8 @@ class HandleInertiaRequests extends Middleware
                     'ui_presence'           => $user->ui_presence ?? 'disponivel', // disponivel|ocupado|ausente|invisivel
                 ] : null,
                 'can' => $user ? $this->userPermissions($user) : [],
+                // Campos que a empresa escondeu da função de quem está aqui: a tela mostra o aviso no lugar do valor.
+                'campos_escondidos' => $user instanceof \App\User ? app(\App\Services\Acesso\CamposSensiveis::class)->de($user, (int) $businessId) : [],
                 // Wagner 2026-05-20: superadmin "Sign in as user" (ManageUserController::signInAsUser)
                 // grava previous_user_id/previous_username na sessao. Expor pro React permite
                 // AppShellV2 mostrar banner "Voltar para X" em todas as telas Inertia (antes
@@ -121,6 +128,9 @@ class HandleInertiaRequests extends Middleware
                 // bloqueadas sem aviso). Agora a msg do store chega ao frontend.
                 'success' => function () use ($session) {
                     $msg = $session->get('status.msg');
+                    if ($session->get('status.aviso') === true) {
+                        return null; // gravou ou conferiu, mas pede atenção: sai em `warning`, não em verde
+                    }
                     if ($msg !== null && (bool) $session->get('status.success')) {
                         return $msg; // UltimatePOS: ['success'=>1,'msg'=>...]
                     }
@@ -135,6 +145,11 @@ class HandleInertiaRequests extends Middleware
                     return $session->get('status.error') ?? $session->get('error');
                 },
                 'info'    => fn () => $session->get('status.info')    ?? $session->get('info'),
+                'warning' => fn () => $session->get('status.aviso') === true ? $session->get('status.msg') : $session->get('warning'),
+                // Muda a cada gravação: a mesma mensagem, dada duas vezes, aparece duas vezes. Quem grava pode mandar o seu;
+                // sem ele, nasce aqui, junto da mensagem. O filtro da lista recarrega só parte da página e o navegador
+                // guarda a mensagem velha com o mesmo id: é assim que ela não aparece de novo.
+                'id'      => fn () => $session->get('status.id') ?? ($this->temMensagem($session) ? (string) Str::uuid() : null),
                 // US-WA-074 (ADR 0142): payload de slash command em notas internas.
                 // Shape: {kind: 'success'|'error', badge?, link_url?, error_message?,
                 // command, message_id}. UI renderiza badge ao lado da bubble.
@@ -142,9 +157,16 @@ class HandleInertiaRequests extends Middleware
             ],
             'shell' => [
                 // Menu lazy: só computa quando a página precisa
-                'menu'    => fn () => $user ? app(ShellMenuBuilder::class)->build($request) : [],
+                'menu'    => fn () => $user ? $menus->build($request) : [],
+                // Menu por ramo (ADR 0511): nulo com a chave da empresa desligada. `menu` segue igual, porque
+                // telas leem abas e permissões dele e o menu anterior fica a um clique.
+                'menu_novo' => fn () => $user ? $menus->porRamo($request) : null,
+                // Situação da chave, só para quem pode ligar (o superadmin, também dentro da conta que ele abriu).
+                'menu_novo_chave' => fn () => MenuPorRamoController::podeLigar($request)
+                    ? app(\App\Services\Menu\MenuPorRamo::class)->ligado((int) $request->session()->get('user.business_id'))
+                    : null,
                 // TopNavs por módulo (ADR arq/0011) — fonte independente da sidebar
-                'topnavs' => fn () => $user ? app(ShellMenuBuilder::class)->buildTopNavs($request) : (object) [],
+                'topnavs' => fn () => $user ? $menus->buildTopNavs($request) : (object) [],
                 // Cockpit shell props (ADR UI-0008): business + user formatados pra
                 // AppShellV2 consumir direto via usePage().shell.cockpit. Lazy:
                 // só computa quando a página tem layout Cockpit, não impacta páginas
@@ -155,6 +177,9 @@ class HandleInertiaRequests extends Middleware
                 // pede `shell.nfe_cert_status`. Silencioso se módulo NfeBrasil não
                 // instalado (try/catch — não trava render).
                 'nfe_cert_status' => fn () => $user && $businessId ? $this->nfeCertStatus((int) $businessId) : null,
+                // Plano acabando, vencido ou no limite: só para quem administra a empresa.
+                'aviso_do_sistema' => fn () => $user && app(\App\Services\Acesso\RegrasDaPlataforma::class)->vale('pagina_de_situacao') ? app(\App\Services\SituacaoDoSistema::class)->avisoAberto() : null,
+                'aviso_do_plano' => fn () => $user instanceof \App\User && $businessId ? $this->avisoDoPlano($user, (int) $businessId) : null,
                 // US-WA-083: counts reais pros 3 atalhos da Sidebar (Tarefas,
                 // Chat, Atendimento). Antes eram hard-coded mock `{6, 3, 2}` em
                 // Sidebar.tsx — Wagner reportou que o "2" do Atendimento não
@@ -178,14 +203,29 @@ class HandleInertiaRequests extends Middleware
                 // Botão "Reclamar ou sugerir" do AppShellV2 — de todo usuário logado (ADR 0495),
                 // só some sem o módulo instalado — ver vozDoClienteAtivo().
                 'voz_do_cliente' => fn () => $user && $businessId ? $this->vozDoClienteAtivo((int) $businessId, $user) : false,
+                // Respostas e perguntas da equipe que a pessoa ainda não leu em "Meus chamados".
+                'voz_novidades' => fn () => $user && $businessId ? $this->vozNovidades((int) $businessId, (int) $user->id) : 0,
+                // O que a empresa de software conta ao cliente (US-FORJA-030): nulo com as chaves desligadas e para quem entra por outra porta, como o contador.
+                'do_sistema' => fn () => $user instanceof \App\User && $businessId ? $this->doSistema((int) $businessId, $user) : null,
                 // ADR 0475 (U1): espaço da empresa (ex.: `associacao`) ou null. Com espaço, o sidebar
                 // não mostra os atalhos de ERP (IA, Tarefas, Atendimento) e as telas sabem que estão nele.
                 'espaco' => fn () => $user ? (app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user)['chave'] ?? null) : null,
 
+                // Links do menu da conta: a documentação interna e os casos por tela têm cada um a sua permissão.
+                'documentacao' => fn () => $user instanceof \App\User ? [
+                    'interna' => \App\Http\Controllers\DocumentacaoController::podeVer($user),
+                    'casos' => \App\Http\Controllers\CasosPorTelaController::pode($user, \App\Http\Controllers\CasosPorTelaController::PERMISSAO_VER),
+                ] : null,
+
                 // Moldura da tela: `lado` = a mesma tela sem o menu, para o painel ao lado da conversa
                 // da Jana (`?lado=1`, atrás de chave, RUNBOOK-tela-unica §8 etapa 1). Barato: lê o
-                // pedido e a chave, sem consulta ao banco.
-                'moldura' => \App\Support\Shell\MolduraAoLado::ligada($request, $businessId ? (int) $businessId : null) ? 'lado' : 'inteira',
+                // pedido e a chave, sem consulta ao banco. Preguiçosa e lendo a empresa da sessão na
+                // hora de desenhar: este middleware roda antes do SetSessionData, e na 1ª tela depois
+                // do login a empresa ainda não estava na sessão; a moldura saía sempre `inteira`.
+                'moldura' => fn () => \App\Support\Shell\MolduraAoLado::ligada(
+                    $request,
+                    ($id = (int) $request->session()->get('user.business_id')) > 0 ? $id : null,
+                ) ? 'lado' : 'inteira',
             ],
             // Tier da Jana (`jana.pro`) — lazy, só computa quando a Page pede.
             //
@@ -200,6 +240,9 @@ class HandleInertiaRequests extends Middleware
             // `JanaModuleChaveCanonicaTest` existe pra impedir no caso do `jana_module`.
             'jana' => [
                 'pro' => fn () => $user && $businessId ? $this->janaPlanoPro((int) $businessId) : false,
+                // Anel do rodapé do menu (UC-SB-24): quanto a empresa usou de IA no mês contra o limite dela.
+                // Sem limite definido não há o que mostrar.
+                'uso' => fn () => $user && $businessId ? $this->janaUsoNoMes((int) $businessId) : null,
             ],
             // US-SELL-015 — props de UI específicas do módulo Sells, lazy
             // (só computa quando a Page solicita `sells.*`). ADR 0136:
@@ -376,6 +419,8 @@ class HandleInertiaRequests extends Middleware
             'direct_sell.view',
             'view_own_sell_only',
             'view_commission_agent_sell',
+            // Quadro interno de débitos das telas do Fiscal: só a plataforma vê.
+            'superadmin',
         ];
 
         $can = [];
@@ -390,9 +435,10 @@ class HandleInertiaRequests extends Middleware
      * Shell props pro AppShellV2 (Cockpit) — single source of truth pra
      * business/user/businesses-disponiveis. Lazy via Inertia closure: só roda
      * quando o cliente solicitar `shell.cockpit` (ou seja, quando a página
-     * usa AppShellV2). Páginas no AppShell legado não pagam custo.
+     * usa AppShellV2). Páginas no AppShell legado não pagam custo. Pública porque o menu por ramo na
+     * tela antiga (`layouts/partials/menu_por_ramo`) mostra a mesma empresa e a mesma pessoa.
      */
-    protected function cockpitShellProps(Request $request, $user, $businessId): array
+    public function cockpitShellProps(Request $request, $user, $businessId): array
     {
         $isSuper = $user && ($user->user_type === 'superadmin' || $user->user_type === 'user_oimpresso');
 
@@ -422,12 +468,18 @@ class HandleInertiaRequests extends Middleware
                 $empresas = \App\Business::where('id', $businessId)->get(['id', 'name'])
                     ->map(fn ($b) => ['business_id' => (int) $b->id, 'nome' => (string) $b->name, 'ativa' => true])->all();
             }
+            // Outros logins da mesma pessoa, na empresa que liberou a troca (regra `varias_empresas`).
+            foreach ($user instanceof \App\User ? app(\App\Services\Acesso\MinhasEmpresas::class)->outras($user) : [] as $e) {
+                if (! in_array($e['business_id'], array_column($empresas, 'business_id'), true)) {
+                    $empresas[] = ['business_id' => $e['business_id'], 'nome' => $e['empresa'], 'ativa' => false, 'troca' => '/minhas-empresas/'.$e['business_id'].'/entrar'];
+                }
+            }
             $businesses = array_map(fn (array $e) => [
                 'id'       => $e['business_id'],
                 'nome'     => $e['nome'],
                 'iniciais' => $this->iniciais($e['nome']),
                 'ativa'    => $e['ativa'],
-                'trocaUrl' => $e['ativa'] ? null : '/profissional/empresas/'.$e['business_id'].'/entrar',
+                'trocaUrl' => $e['ativa'] ? null : ($e['troca'] ?? '/profissional/empresas/'.$e['business_id'].'/entrar'),
             ], $empresas);
         }
 
@@ -492,6 +544,17 @@ class HandleInertiaRequests extends Middleware
             // Módulo desinstalado / migration ausente / cert corrompido — render
             // do shell continua sem badge.
             return null;
+        }
+    }
+
+    /** @return array{tom: string, titulo: string, detalhe: string}|null */
+    private function avisoDoPlano(\App\User $user, int $businessId): ?array
+    {
+        try {
+            return $user->hasRole('Admin#'.$businessId) && app(\App\Services\Acesso\RegrasDaEmpresa::class)->vale('avisar_plano', $businessId)
+                ? app(\App\Contracts\Acesso\PlanoDaEmpresa::class)->aviso($businessId) : null;
+        } catch (\Throwable) {
+            return null; // o aviso nunca impede a tela de abrir
         }
     }
 
@@ -664,70 +727,86 @@ class HandleInertiaRequests extends Middleware
             // não estiver instalado (sem a rota de gravação, o botão levaria a 404).
             return $businessId > 0;
         } catch (\Throwable $e) {
+            // O botão some, mas não sem rastro. Só ids e o tipo do erro: a mensagem da exceção
+            // pode carregar dado da sessão, e o nome da pessoa não entra no log.
+            \Log::warning('voz-do-cliente: falha ao decidir o botão Reclamar ou sugerir; botão escondido', [
+                'business_id' => $businessId,
+                'user_id' => method_exists($user, 'getAuthIdentifier') ? $user->getAuthIdentifier() : null,
+                'erro' => get_class($e),
+                'onde' => basename($e->getFile()).':'.$e->getLine(),
+            ]);
+
             return false;
         }
     }
 
     /**
-     * Tier do módulo Jana pra este business — `jana_pro_module` na assinatura ativa.
+     * Novidades, plano e o aviso que fica no alto. Falha vira nulo, não erro de tela.
      *
-     * ⚠️ LÊ A ASSINATURA DIRETO, e NÃO via `ModuleUtil::hasThePermissionInSubscription()`.
-     * Aquele método começa com `if (auth()->user()->can('superadmin')) return true` —
-     * correto pro que ele responde (*este usuário pode ver o módulo?*), e ERRADO pra
-     * pergunta do selo (*qual o plano deste business?*). Medido em produção 2026-08-28,
-     * com controle negativo: como superadmin ele devolveu `true` para `jana_pro_module`
-     * com a chave AUSENTE do `package_details`, e devolveu `true` até para uma chave
-     * inventada (`zzz_inexistente_module`); como usuário comum, `false`. O efeito no ar
-     * foi o header anunciar "plano Pro" para os 3 superadmins em QUALQUER business —
-     * exatamente o "afirmar um estado que o sistema não sabe" que a `PARIDADE` §8.1
-     * dava como razão do bloqueio.
-     *
-     * O plano é do BUSINESS. Não muda com quem está olhando.
-     *
-     * EIXO DIFERENTE de `sidebarShortcuts()['ia']`, que lê `jana_module` e ali o bypass
-     * de superadmin é DESEJADO — superadmin vê o módulo de todo mundo. Por isso aquele
-     * segue com `hasThePermissionInSubscription` e este não.
-     *
-     * Fail-safe é `false`: sem assinatura ativa, sem o módulo Superadmin instalado ou
-     * com erro de leitura, o header diz "plano Grátis" — o estado de quem não comprou.
-     * Afirmar Pro a quem não é promete recurso pago; o inverso apenas omite.
-     *
-     * Billing real (Asaas, trial→pago) segue Sprint JANA-B — ADR 0140, US-COPI-211/212.
+     * @return array{novidades: bool, plano: bool, aviso: array<string, mixed>|null}|null
+     */
+    private function doSistema(int $businessId, \App\User $user): ?array
+    {
+        try {
+            $ve = \App\Support\Desenvolvimento\RecursosDoDesenvolvimento::doCliente($businessId);
+            if (! $ve['novidades'] && ! $ve['plano']) {
+                return null;
+            }
+
+            return $ve + ['aviso' => $ve['novidades'] ? app(\App\Contracts\Tarefas\AvisoDoSistema::class)->noAlto($user) : null];
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** Consulta curta no índice (business_id, user_id, tem_novidade); falha vira zero, não erro de tela. */
+    private function vozNovidades(int $businessId, int $userId): int
+    {
+        try {
+            return \Route::has('voz-do-cliente.meus')
+                ? \Illuminate\Support\Facades\DB::table('voz_sinais')->where('business_id', $businessId)
+                    ->where('user_id', $userId)->where('tem_novidade', true)->count()
+                : 0;
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Tier do módulo Jana para este business. A regra mora em {@see \App\Support\Plataforma\PlanoDaJana}
+     * (lê a assinatura direto, sem o bypass de superadmin; fail-safe `false`). Este método fica para
+     * os chamadores daqui e para o teste que o invoca por reflexão (UC-JPAIN-17).
      */
     private function janaPlanoPro(int $businessId): bool
     {
+        return app(\App\Support\Plataforma\PlanoDaJana::class)->ehPro($businessId);
+    }
+
+    /**
+     * Respostas da IA no mês e a franquia do Pro, pro anel do rodapé (UC-SB-24).
+     *
+     * O menu sai em TODA página: sem cache, cada clique contaria as mensagens do mês. Guarda 5 min,
+     * e a chave leva a empresa (Tier 0): uma empresa nunca lê a conta guardada de outra.
+     * Sem a Jana instalada, ou com erro na conta, o rodapé fica sem anel.
+     *
+     * @return array{respostas: int, franquia: int, parada: bool, conversa: bool}|null
+     */
+    protected function janaUsoNoMes(int $businessId): ?array
+    {
         try {
-            if (! class_exists(\Modules\Superadmin\Entities\Subscription::class)) {
-                return false;
-            }
+            // Guarda a lista vazia para quem não tem limite: nulo não ficaria guardado.
+            return Cache::remember("jana:uso:biz:{$businessId}", 300, function () use ($businessId) {
+                $estado = app(\App\Contracts\Ia\LimiteDeIa::class)->estado($businessId);
 
-            // O `@var` remenda um docblock ERRADO do dono, e não uma inferência ruim
-            // daqui: `Subscription::active_subscription()` declara `@return Response`
-            // (`Modules/Superadmin/Entities/Subscription.php`), classe que não existe
-            // naquele namespace — o PHPStan resolvia `package_details` numa classe
-            // fantasma e ainda concluía que o retorno nunca é nulo, apagando o meu
-            // guard. O método devolve `->first()`, que é `self|null`. Consertar o
-            // docblock na origem é o certo, mas é arquivo de outro módulo com N
-            // consumidores: vai como achado do PR, não carona neste fix.
-            /** @var \Modules\Superadmin\Entities\Subscription|null $assinatura */
-            $assinatura = \Modules\Superadmin\Entities\Subscription::active_subscription($businessId);
-
-            // `instanceof` e não `empty()`: com o tipo corrigido acima, o `empty()` de
-            // um objeto é sempre falso e o PHPStan reprova a checagem como morta.
-            if (! $assinatura instanceof \Modules\Superadmin\Entities\Subscription) {
-                return false;
-            }
-
-            // Sem `is_array()`: o model declara cast `array` pra `package_details`, então
-            // o PHPStan (Larastan lê o cast) reprova a checagem como sempre-verdadeira. Em
-            // runtime a coluna é nullable, e é o `empty()` que cobre isso — ele suprime o
-            // acesso a índice de null em vez de emitir warning, que é exatamente o
-            // comportamento documentado dele.
-            $detalhes = $assinatura->package_details;
-
-            return ! empty($detalhes['jana_pro_module']);
+                return $estado['franquia'] === null ? [] : [
+                    'respostas' => $estado['respostas'],
+                    'franquia'  => $estado['franquia'],
+                    'parada'    => $estado['parada'],
+                    'conversa'  => ! $estado['conversa_parada'],
+                ];
+            }) ?: null;
         } catch (\Throwable $e) {
-            return false;
+            return null;
         }
     }
 
@@ -764,6 +843,18 @@ class HandleInertiaRequests extends Middleware
             // Coluna ausente / DB indisponível — fallback seguro.
             return 'lista';
         }
+    }
+
+    /** Esta resposta leva alguma mensagem para a pessoa? As mesmas chaves que o `flash` lê. */
+    private function temMensagem(\Illuminate\Contracts\Session\Session $session): bool
+    {
+        foreach (['status', 'success', 'error', 'info', 'warning'] as $chave) {
+            if (! empty($session->get($chave))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -24,8 +24,12 @@ import {
   type ConfigVenda,
 } from './config-business-dominio';
 import { parseBR, submitSafe } from './numeros';
+import { FORMA_DA_PARCELA, RECEBIDA, type Parcela } from './parcelas-dominio';
 import { camposDoTransporte, type TransporteDaVenda } from './entrega-dominio';
 import { numeroParaEnvio } from '../edicaoVenda';
+import type { TipoDescontoLinha } from './calculo-item';
+import { composicaoParaEnvio, type Composicao } from './grafica-dominio';
+import { dataParaEnvio } from './entrega-dominio';
 
 /**
  * Medidas e produção de uma linha (US-SELL-081 · UC-V417). Vão em `producao_linhas[]`, alinhado por
@@ -42,7 +46,40 @@ export type ProducaoDaLinha = {
   localAplicacao: string | null;
   /** Usuário da empresa; executante de cena (`fun-01`) não é usuário e não grava. */
   funcionarioId: number | null;
+  /** Linha montada pelo cadastro de materiais (UC-V444): o servidor refaz a conta e confere o total. */
+  composicao?: Composicao;
+  /** Instruções de produção e observação interna (UC-V449/V450). */
+  instrucoes?: InstrucoesDoItem;
 };
+
+/**
+ * O que a aba Produção e a aba Observação do item gravam além das medidas (UC-V449/V450). Nada daqui
+ * sai no documento do cliente nem entra em valor; o local de estoque é instrução, não reserva.
+ * Prazos como a tela mostra (dd/mm/aaaa) e enviados como AAAA-MM-DD; data inválida não grava.
+ * Ids de posto e local são da empresa (o servidor confere).
+ */
+export type InstrucoesDoItem = {
+  acabamento?: string | null;
+  postoId?: number | null;
+  prioridade?: 'normal' | 'urgente' | 'programada' | null;
+  localEstoqueId?: number | null;
+  prazoEquipe?: string | null;
+  prazoEtapa?: string | null;
+  obsProducao?: string | null;
+  arquivoArte?: string | null;
+  obsInterna?: string | null;
+};
+
+/** As instruções sem os campos vazios; null quando nenhuma foi preenchida. */
+export function instrucoesPreenchidas(i: InstrucoesDoItem | null | undefined): InstrucoesDoItem | null {
+  if (!i) return null;
+  const limpo: InstrucoesDoItem = {};
+  for (const [k, v] of Object.entries(i) as [keyof InstrucoesDoItem, unknown][]) {
+    const valor = typeof v === 'string' ? v.trim() : v;
+    if (valor !== null && valor !== undefined && valor !== '') (limpo as Record<string, unknown>)[k] = valor;
+  }
+  return Object.keys(limpo).length > 0 ? limpo : null;
+}
 
 /** Medidas de um item dimensional, como o lançamento as coleta (LancarItem). */
 export type Dimensoes = { pecas: number; altura: number | null; largura: number | null; area: number | null };
@@ -53,6 +90,8 @@ export function producaoDaTela(l: {
   impressao?: string;
   local?: string;
   executanteId?: string | null;
+  composicao?: Composicao | null;
+  instrucoes?: InstrucoesDoItem | null;
 }): ProducaoDaLinha | null {
   const texto = (v: string | undefined) => (v ?? '').trim() || null;
   const funcionarioId = l.executanteId && /^\d+$/.test(l.executanteId) ? Number(l.executanteId) : null;
@@ -64,8 +103,11 @@ export function producaoDaTela(l: {
     tipoImpressao: texto(l.impressao),
     localAplicacao: texto(l.local),
     funcionarioId,
+    ...(l.composicao ? { composicao: l.composicao } : {}),
   };
-  const vazia = !l.dimensoes && !p.tipoImpressao && !p.localAplicacao && p.funcionarioId === null;
+  const instrucoes = instrucoesPreenchidas(l.instrucoes);
+  if (instrucoes) p.instrucoes = instrucoes;
+  const vazia = !l.dimensoes && !p.tipoImpressao && !p.localAplicacao && p.funcionarioId === null && !instrucoes;
   return vazia ? null : p;
 }
 
@@ -80,6 +122,20 @@ function producaoParaEnvio(p: ProducaoDaLinha | null | undefined): Record<string
     tipo_impressao: p.tipoImpressao,
     local_aplicacao: p.localAplicacao,
     funcionario_id: p.funcionarioId,
+    ...(p.composicao ? { composicao: composicaoParaEnvio(p.composicao) } : {}),
+    ...(p.instrucoes
+      ? {
+          acabamento: p.instrucoes.acabamento ?? null,
+          posto_id: p.instrucoes.postoId ?? null,
+          prioridade: p.instrucoes.prioridade ?? null,
+          local_estoque_id: p.instrucoes.localEstoqueId ?? null,
+          prazo_equipe: dataParaEnvio(p.instrucoes.prazoEquipe ?? '') || null,
+          prazo_etapa: dataParaEnvio(p.instrucoes.prazoEtapa ?? '') || null,
+          obs_producao: p.instrucoes.obsProducao ?? null,
+          arquivo_arte: p.instrucoes.arquivoArte ?? null,
+          obs_interna: p.instrucoes.obsInterna ?? null,
+        }
+      : {}),
   };
 }
 
@@ -90,15 +146,21 @@ export type ItemParaGravar = {
   sku: string;
   qtd: string; // texto pt-BR, como na tela
   preco: string;
-  desc: string; // % da linha
+  desc: string; // % da linha, ou R$ por unidade com descTipo 'fixo'
+  /** Tipo do desconto da linha (UC-V441). Ausente = percentual, como sempre foi. */
+  descTipo?: TipoDescontoLinha;
   acr: string; // % da linha — não suportado pelo store
   enableStock: boolean;
   tipoProduto: string;
   /** Preço de venda do cadastro (piso com `enable_msp`) e saldo na busca; só com config. */
   precoVenda?: number | null;
   estoque?: number | null;
+  /** Preço por m² da linha da gráfica: é ele, não o unitário com acabamento, que se confere com o piso. */
+  precoBase?: number;
   /** Medidas e produção (UC-V417). Ausente = item comum, como antes. */
   producao?: ProducaoDaLinha | null;
+  /** Observação do item para o documento do cliente (UC-V433). Vazia = sem `sell_line_note`. */
+  nota?: string;
   /** Linha já gravada, ao reabrir a venda (UC-V419). Ausente = linha nova. */
   sellLineId?: number | null;
 };
@@ -141,12 +203,21 @@ export type VendaParaGravar = {
    * que sai no documento) e a nota interna em `staff_note`. Ausente = vazias, como antes.
    */
   notas?: { venda: string; interna: string };
-  /** Parcelas do plano montado no fechamento. O store não grava plano: com alguma, recusa (UC-V381). */
+  /** Parcelas do plano montado no fechamento, só a contagem: sem `planoDeParcelas`, recusa (UC-V381). */
   parcelas?: number;
+  /**
+   * O plano montado no fechamento (UC-V436). Parcela RECEBIDA vai como pagamento (`payment[]`);
+   * A RECEBER vai em `parcelas_plano[]` e vira um título a receber por parcela no Financeiro.
+   */
+  planoDeParcelas?: ParcelaParaGravar[];
+  /** Contas do Financeiro da empresa (UC-V436): a conta da parcela é escolhida pelo nome. */
+  contas?: ContaDaParcela[];
   /** Beneficiários da comissão dividida. O store só grava um comissionado: com algum, recusa (UC-V381). */
   beneficiarios?: number;
   /** Transporte da gaveta "Entrega e frete" (UC-V409). Ausente = só o valor do frete, como antes. */
   transporte?: TransporteDaVenda;
+  /** ICMS-ST mostrado na tela (US-SELL-078); entra depois do arredondamento. Ausente = empresa sem ST. */
+  icmsSt?: number;
 };
 
 /**
@@ -160,8 +231,67 @@ export function descontoAcimaDoTeto(v: Pick<VendaParaGravar, 'itens' | 'descTipo
   const valor = parseBR(v.descVal);
   const tetoBR = String(teto).replace('.', ',');
   if (v.descTipo === 'percentual') return valor > teto ? `Desconto acima do seu teto de ${tetoBR}%.` : null;
-  const subtotal = v.itens.reduce((s, l) => s + linhaCreate(parseBR(l.qtd), parseBR(l.preco), parseBR(l.desc)), 0);
+  const subtotal = v.itens.reduce((s, l) => s + linhaDoItem(l), 0);
   return valor > (subtotal * teto) / 100 ? `Desconto acima do seu teto de ${tetoBR}% do subtotal.` : null;
+}
+
+/** Parcela como a tela guarda (`Parcela` de `parcelas-dominio`), só o que a gravação lê. */
+export type ParcelaParaGravar = Pick<Parcela, 'valor' | 'venc' | 'tipo' | 'lanc' | 'conta'>;
+
+/** Conta do Financeiro: `id` grava na parcela A RECEBER, `accountId` no pagamento da RECEBIDA. */
+export type ContaDaParcela = { id: number; accountId: number | null; nome: string };
+
+type PlanoMontado =
+  | { ok: true; pagamentos: Record<string, unknown>[]; plano: Record<string, unknown>[] }
+  | { ok: false; motivo: string };
+
+/**
+ * Plano de parcelas → o que o store grava (UC-V436).
+ *
+ * ⚠️ TIER 0 — VALOR. A conta que decide é em centavos inteiros: pagamentos à vista + parcelas
+ * recebidas + parcelas a receber = total da venda. Não fechou, a venda não sai — nada é dividido
+ * nem ajustado aqui. O servidor confere de novo (`PlanoDeParcelasDaVenda`).
+ */
+export function montarPlanoDeParcelas(
+  parcelas: ParcelaParaGravar[],
+  contas: ContaDaParcela[],
+  total: number,
+  pagamentosAVista: { v: string }[],
+): PlanoMontado {
+  const cent = (n: number) => Math.round(submitSafe(n) * 100);
+  const somaPlano = parcelas.reduce((s, p) => s + cent(parseBR(p.valor)), 0);
+  const somaAVista = pagamentosAVista.reduce((s, p) => s + cent(parseBR(p.v)), 0);
+  if (somaPlano + somaAVista !== cent(total)) {
+    return {
+      ok: false,
+      motivo: somaAVista > 0
+        ? 'As parcelas e os pagamentos passam do total — com parcelas, lance a entrada como parcela recebida.'
+        : 'As parcelas não fecham no total da venda.',
+    };
+  }
+  const pagamentos: Record<string, unknown>[] = [];
+  const plano: Record<string, unknown>[] = [];
+  for (const [i, p] of parcelas.entries()) {
+    const n = i + 1;
+    if (cent(parseBR(p.valor)) <= 0) return { ok: false, motivo: `A parcela ${n} está sem valor.` };
+    const conta = p.conta ? contas.find((c) => c.nome === p.conta) : undefined;
+    if (p.conta && !conta) return { ok: false, motivo: `A conta da parcela ${n} não é uma conta do Financeiro.` };
+    const valor = (cent(parseBR(p.valor)) / 100).toFixed(2);
+    if (p.lanc === RECEBIDA) {
+      const method = METODO_DO_PAGAMENTO[p.tipo];
+      if (!method || method === 'advance') {
+        return { ok: false, motivo: `Parcela recebida em ${p.tipo} ainda não é gravada — use Dinheiro ou Cartão de crédito.` };
+      }
+      pagamentos.push({ amount: Number(valor), method, paid_on: '', account_id: conta?.accountId ?? null, note: `Parcela ${n}/${parcelas.length}` });
+      continue;
+    }
+    const forma = FORMA_DA_PARCELA[p.tipo];
+    if (!forma) return { ok: false, motivo: `A forma da parcela ${n} não é aceita.` };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.venc)) return { ok: false, motivo: `A parcela ${n} está sem vencimento.` };
+    plano.push({ valor, vencimento: p.venc, forma_pagamento: forma, conta_bancaria_id: conta?.id ?? null });
+  }
+
+  return { ok: true, pagamentos, plano };
 }
 
 /** Rótulo da tela → chave de `Util::payment_types`. Só o que é à vista sem integração. */
@@ -175,9 +305,18 @@ export const METODO_DO_PAGAMENTO: Record<string, string> = {
   [METODO_CREDITO]: 'advance',
 };
 
-/** Total da linha como o Create.tsx: bruto − desconto da linha, nunca negativo. */
-function linhaCreate(qtd: number, preco: number, descPct: number): number {
-  return Math.max(qtd * preco - (qtd * preco * descPct) / 100, 0);
+/**
+ * Total da linha como o Create.tsx: bruto − desconto da linha, nunca negativo. Em R$ o desconto é
+ * por unidade (UC-V441), a conta que o servidor faz em cada linha gravada.
+ */
+function linhaCreate(qtd: number, preco: number, desc: number, tipo: TipoDescontoLinha = 'percentual'): number {
+  if (tipo === 'fixo') return Math.max(qtd * preco - qtd * desc, 0);
+  return Math.max(qtd * preco - (qtd * preco * desc) / 100, 0);
+}
+
+/** Total da linha a partir do item, com o tipo do desconto dele. */
+function linhaDoItem(l: Pick<ItemParaGravar, 'qtd' | 'preco' | 'desc' | 'descTipo'>): number {
+  return linhaCreate(parseBR(l.qtd), parseBR(l.preco), parseBR(l.desc), l.descTipo);
 }
 
 /** Total da venda pela fórmula do Create.tsx (`totalGeral`), arredondado a 2 casas. */
@@ -196,7 +335,7 @@ function totalEArredondamento(v: Pick<VendaParaGravar, 'itens' | 'descTipo' | 'd
 }
 
 function totalSemArredondar(v: Pick<VendaParaGravar, 'itens' | 'descTipo' | 'descVal' | 'frete'>): number {
-  const subtotal = v.itens.reduce((s, l) => s + linhaCreate(parseBR(l.qtd), parseBR(l.preco), parseBR(l.desc)), 0);
+  const subtotal = v.itens.reduce((s, l) => s + linhaDoItem(l), 0);
   const desconto = v.descTipo === 'percentual' ? (subtotal * parseBR(v.descVal)) / 100 : parseBR(v.descVal);
   return submitSafe(Math.max(subtotal - desconto + parseBR(v.frete), 0));
 }
@@ -211,11 +350,19 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
   if (semId) return { ok: false, motivo: `${semId.nome} não veio do cadastro de produtos.` };
   const invalida = v.itens.find((l) => parseBR(l.qtd) <= 0 || parseBR(l.preco) < 0);
   if (invalida) return { ok: false, motivo: `${invalida.nome} está com quantidade ou preço inválido.` };
+  // UC-V441: o servidor não limita o desconto em R$ — passar do preço gravaria unitário negativo.
+  const descontoAlto = v.itens.find((l) =>
+    parseBR(l.desc) < 0 || (l.descTipo === 'fixo' ? parseBR(l.desc) > parseBR(l.preco) : parseBR(l.desc) > 100));
+  if (descontoAlto) return { ok: false, motivo: `${descontoAlto.nome} está com desconto maior que o preço.` };
   if (v.itens.some((l) => parseBR(l.acr || '0') !== 0) || parseBR(v.acr) !== 0) {
     return { ok: false, motivo: 'Acréscimo ainda não é gravado — zere o acréscimo para salvar.' };
   }
-  if ((v.parcelas ?? 0) > 0) {
+  const comPlano = (v.planoDeParcelas?.length ?? 0) > 0;
+  if (!comPlano && (v.parcelas ?? 0) > 0) {
     return { ok: false, motivo: 'O plano de parcelas ainda não é gravado — remova as parcelas para salvar.' };
+  }
+  if (comPlano && v.orcamento) {
+    return { ok: false, motivo: 'O orçamento não grava parcelas — remova as parcelas ou grave como venda.' };
   }
   if ((v.beneficiarios ?? 0) > 0) {
     return { ok: false, motivo: 'A comissão por beneficiário ainda não é gravada — remova os beneficiários para salvar.' };
@@ -244,16 +391,24 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
     return { ok: false, motivo: 'O Adiantamento do cliente passa do crédito que ele tem.' };
   }
 
-  const { total, diferenca } = totalEArredondamento(v);
+  const { total: totalSemSt, diferenca } = totalEArredondamento(v);
+  const total = submitSafe(totalSemSt + (v.icmsSt ?? 0));
   const frete = submitSafe(parseBR(v.frete));
-  const pagamentos = pagamentosDaVenda.length
-    ? pagamentosDaVenda.map((p) => ({
-        amount: submitSafe(parseBR(p.v)),
-        method: METODO_DO_PAGAMENTO[p.m],
-        paid_on: '',
-        account_id: null,
-        note: '',
-      }))
+  // UC-V436: o plano fecha com o total; a parcela recebida entra como pagamento, a A RECEBER no plano.
+  const planoMontado = comPlano ? montarPlanoDeParcelas(v.planoDeParcelas!, v.contas ?? [], total, pagamentosDaVenda) : null;
+  if (planoMontado && !planoMontado.ok) return planoMontado;
+  const linhasDePagamento: Record<string, unknown>[] = [
+    ...pagamentosDaVenda.map((p) => ({
+      amount: submitSafe(parseBR(p.v)),
+      method: METODO_DO_PAGAMENTO[p.m],
+      paid_on: '',
+      account_id: null,
+      note: '',
+    })),
+    ...(planoMontado?.ok ? planoMontado.pagamentos : []),
+  ];
+  const pagamentos = linhasDePagamento.length
+    ? linhasDePagamento
     : [{ amount: 0, method: 'cash', paid_on: '', account_id: null, note: '' }];
 
   const products = v.itens.map((l) => {
@@ -261,6 +416,8 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
     // (3,333% arredondado a 3,33 na linha divergiria do final_total). Só o total arredonda.
     const descPct = parseBR(l.desc);
     const preco = parseBR(l.preco);
+    // UC-V441: 'fixed' = R$ por unidade, o que o TransactionUtil subtrai do preço de cada unidade.
+    const tipoLinha = l.descTipo === 'fixo' ? 'fixed' : 'percentage';
     return {
       product_id: l.productId,
       variation_id: l.variationId,
@@ -270,15 +427,18 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
       quantity: parseBR(l.qtd),
       unit_price: preco,
       discount: descPct,
-      discount_type: 'percentage',
+      discount_type: tipoLinha,
       imei_number: '',
       unit_price_inc_tax: preco,
       item_tax: 0,
       tax_id: null,
-      line_discount_type: 'percentage',
+      line_discount_type: tipoLinha,
       line_discount_amount: descPct,
       enable_stock: l.enableStock ? 1 : 0,
       product_type: l.tipoProduto,
+      // UC-V433: só com texto, para a venda sem observação seguir com o payload de sempre. Na
+      // reabertura, a ausência apaga a nota antiga (`TransactionUtil` grava '' sem a chave).
+      ...((l.nota ?? '').trim() ? { sell_line_note: (l.nota ?? '').trim() } : {}),
     };
   });
 
@@ -324,6 +484,7 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
       is_direct_sale: 1,
       is_save_and_print: 0,
       final_total: total,
+      ...(v.icmsSt === undefined ? {} : { icms_st_valor: submitSafe(v.icmsSt) }),
       // Marca a venda como da V3: o store põe ela no pipeline FSM (UC-V400). Sells/Create não manda.
       origem_tela: 'venda_v3',
       // Só com arredondamento: o store grava round_off_amount (TransactionUtil:131).
@@ -331,6 +492,8 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
       // UC-V417: medidas e produção alinhadas com `products`. Só quando alguma linha tem: a venda
       // comum segue com o payload de sempre.
       ...(v.itens.some((l) => l.producao) ? { producao_linhas: v.itens.map((l) => producaoParaEnvio(l.producao)) } : {}),
+      // UC-V436: só com parcela A RECEBER. Venda sem plano segue com o payload de sempre.
+      ...(planoMontado?.ok && planoMontado.plano.length ? { parcelas_plano: planoMontado.plano } : {}),
     },
   };
 }
@@ -356,7 +519,7 @@ export type ResultadoEdicao =
 const CAMPOS_DA_TELA_NA_EDICAO = [
   'contact_id', 'pay_term_number', 'pay_term_type', 'sinal_minimo_pct', 'commission_agent',
   'price_group', 'default_price_group', 'discount_type', 'discount_amount', 'sale_note',
-  'additional_notes', 'staff_note', 'shipping_charges', 'final_total', 'origem_tela',
+  'additional_notes', 'staff_note', 'shipping_charges', 'final_total', 'icms_st_valor', 'origem_tela',
 ] as const;
 
 /**
@@ -370,8 +533,12 @@ const CAMPOS_DA_TELA_NA_EDICAO = [
  *   milhar pelo num_uf (incidente de 2026-06-05) — a regra da edição React (`edicaoVenda.ts`);
  * - `producao_linhas` vai sempre, para a medida apagada na tela sair também do banco.
  *
- * Converter não lança recebimento: a venda nasce a prazo (`is_credit_sale`) e o recebimento segue o
- * fluxo de pagamentos da venda. Com pagamento na tela, recusa em vez de sumir com ele.
+ * Converter lança o recebimento da tela (UC-V440): o rascunho que a ROTA LIVRE usa como condicional
+ * vira venda e é pago no mesmo gesto, como no editor Blade (`sell/edit.blade.php`, "Adicionar
+ * pagamento"). Os pagamentos passam pelas MESMAS regras da criação (forma conhecida, teto do
+ * Adiantamento) e vão no formato do store; o update os grava por `createOrUpdatePaymentLines`, que
+ * não guarda pagamento de rascunho — por isso o rascunho não tem pagamento antigo a preservar.
+ * Sem pagamento, ou salvando sem converter, a venda segue a prazo (`is_credit_sale`), como antes.
  */
 /**
  * Preço unitário para o `num_uf` do servidor: vírgula decimal, sem milhar, até 10 casas (o banco
@@ -385,10 +552,11 @@ export function unitarioParaEnvio(n: number): string {
 }
 
 export function montarPayloadEdicaoVenda(v: VendaParaGravar, e: EdicaoParaGravar): ResultadoEdicao {
-  if (e.converter && v.pagamentos.length > 0) {
-    return { ok: false, motivo: 'Ao transformar o orçamento em venda o recebimento não é lançado aqui — tire os pagamentos e receba pela venda depois de gravar.' };
+  if ((v.planoDeParcelas?.length ?? 0) > 0 || (v.parcelas ?? 0) > 0) {
+    return { ok: false, motivo: 'O plano de parcelas ainda não é gravado — remova as parcelas para salvar.' };
   }
-  const r = montarPayloadVenda({ ...v, orcamento: !e.converter, pagamentos: [] });
+  const recebe = e.converter && v.pagamentos.length > 0;
+  const r = montarPayloadVenda({ ...v, orcamento: !e.converter, pagamentos: recebe ? v.pagamentos : [] });
   if (!r.ok) return r;
   const criado = r.payload;
   const payload: Record<string, unknown> = { ...structuredClone(e.base) };
@@ -415,6 +583,12 @@ export function montarPayloadEdicaoVenda(v: VendaParaGravar, e: EdicaoParaGravar
     };
   });
   payload.producao_linhas = v.itens.map((l) => producaoParaEnvio(l.producao));
-  payload.is_credit_sale = 1;
+  if (recebe) {
+    // UC-V440: as linhas que o montarPayloadVenda já conferiu; sem `is_credit_sale` o update as grava.
+    payload.payment = criado.payment;
+    delete payload.is_credit_sale;
+  } else {
+    payload.is_credit_sale = 1;
+  }
   return { ok: true, total: r.total, url: `/pos/${e.saleId}`, payload };
 }

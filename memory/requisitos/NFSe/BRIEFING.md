@@ -4,8 +4,8 @@ module: NFSe
 status: piloto
 status_nota: "homologação SN-NFSe federal + cutover fiscal por-business habilitado (biz=164 Martinho — #2147); cert A1 pendente Wagner"
 piloto: oimpresso biz=1 (Wagner, Tubarão-SC) homologação + biz=164 (Martinho OficinaAuto) cutover por-business
-last_review: 2026-11-18
-updated_at: "2026-11-18"
+last_review: 2026-12-25
+updated_at: "2026-12-25"
 owner: E
 parent_adr: ARQ-0001
 related_adrs:
@@ -25,7 +25,7 @@ na_justified: [D5]
 > **Refs:** [proibicoes.md §Sempre fazer](../../proibicoes.md) — Tier 0 "BRIEFING.md atualizado em todo PR mergeado"
 > **Skill auto-trigger:** `brief-update` (Tier B)
 > **Owner:** Eliana[E] · **Paralelo a:** Cycle 01 (não bloqueia)
-> Última atualização: 2026-11-16 (ver §13 — é a data que o `briefing-code-staleness` lê)
+> Última atualização: 2026-12-25 (ver §13 — é a data que o `briefing-code-staleness` lê)
 
 ---
 
@@ -64,14 +64,19 @@ Este BRIEFING não guarda porcentagem. A tabela de % que estava aqui era de 2026
 - **Tela detalhe**: `Nfse/Show.tsx` — status, cancelamento com motivo e reemissão de nota em `erro`. O botão "Baixar DANFSE" só aparece com `pdf_url`, e **hoje nenhuma nota nova tem DANFSe**: o `SnNfseAdapter` grava `pdfUrl: null` em toda emissão (medido em `origin/main` 2026-11-16; ver §5)
 - **Service `NfseEmissaoService`**: idempotência via `idempotency_key` (sha256 de empresa + tomador + valor + descrição + competência), log estruturado canal `nfse`. Falha de conexão tem duas camadas de retentativa: 3 tentativas no serviço com espera de 1s, 2s e 4s, e depois o `EmitirNfseJob` (3 tentativas, 60s entre elas), sempre com o mesmo nº de DPS. _Errata 2026-11-17: em 2026-11-16 esta linha dizia que o retry era só do job, com 60s fixo. Estava errado: o serviço já esperava 1s/2s/4s (`sleep(2 ** …)` no `NfseEmissaoService`, commit `e2b0fa0451`); só o job tinha sido lido._
 - **Ambiente POR-BUSINESS (cutover fiscal)**: emissão resolve `homologacao`/`producao` de `nfse_provider_configs.ambiente` do tenant (`montarPayload` L76-80 + `SnNfseAdapter::resolveBaseUrl`), NÃO do bind global — ligar produção pra biz=164 não afeta os demais (#2147, teste `AmbientePorBusinessTest`)
-- **Job assíncrono**: `EmitirNfseJob` na fila `nfse`. Desde o lote 2.3 (#11032) o job vai **sem** o certificado; o serviço lê o certificado da empresa na hora de enviar. _Até 2026-11-16 o payload do job levava o PFX em base64 e a senha decifrada._ **Em produção nenhum `queue:work` agendado lê a fila `nfse`** (medido 2026-11-17, ver §5)
+- **Job assíncrono**: `EmitirNfseJob` na fila `nfse`. Desde o lote 2.3 (#11032) o job vai **sem** o certificado; o serviço lê o certificado da empresa na hora de enviar. _Até 2026-11-16 o payload do job levava o PFX em base64 e a senha decifrada._ A fila tem worker agendado próprio em `app/Console/Kernel.php` (_em 2026-11-17 não tinha_)
 - **Emissão a partir da venda**: `POST /nfse/transactions/{tx}/emitir` (`NfseController@emitirParaTransaction`, botão da tela de venda); venda separada emite só a parte serviço (US-NFE-069)
 - **Cert A1**: storage encriptado, delegado ao `CertificadoService` do NfeBrasil (schema unificado migration 2026_05_07_210000). A NFS-e usa o certificado **ativo** da empresa em `nfe_certificados` — o mesmo da NF-e, trocado em `/fiscal/config?tab=cert` (2026-11-18). Pela linha de comando: `php artisan nfse:importar-cert --pfx=<arquivo.pfx> --senha=<senha> --business=<id>` grava o certificado como ativo, igual à tela. _Até 2026-11-18 a NFS-e lia `nfse_provider_configs.cert_id`, que só esse comando atualizava._
 - **Health check**: `php artisan nfse:health` — 6 sinais (tabelas, providers ativos, **cert vencendo ≤30d**, rejeitadas 24h) — `NfseHealthCommand`, Wave 23 D6
 - **Cancelamento**: motivo obrigatório, bloqueia dupla cancelação (`NfseJaCanceladaException`), span OTel `nfse.cancelar` (Wave 28, #2678), log canal nfse
 - **Retenção federal PIS/COFINS/CSLL** (2026-10-13, R-NFSE-003): marcação "serviço sujeito à retenção (art. 30)" na tela Emitir, desligada por padrão; o cálculo é do `RetencoesNfseService` do NfeBrasil (regime do tenant), grava em `nfse_emissoes.valor_ret_*` e leva o grupo `tribFed` à DPS (NT 007). O certificado da config é lido pelo `CertificadoService::carregarCertificado` (R-NFSE-004, 2026-10-13); antes o `montarPayload` chamava métodos que não existiam desde 2026-05-07.
-- **DPS em XML assinado** (2026-10-13, R-NFSE-005): o `SnNfseAdapter` gera a DPS no leiaute dos XSDs oficiais v1.01, assina o `infDPS` com o A1 e envia gzip+base64 em `POST /SefinNacional/nfse` com mTLS — validado contra os XSDs no teste. Até aqui mandava JSON, que a Sefin não reconhece. Nenhuma DPS foi enviada de verdade ainda: falta o certificado A1 em homologação.
+- **DPS em XML assinado** (2026-10-13, R-NFSE-005): o `SnNfseAdapter` gera a DPS no leiaute dos XSDs oficiais v1.01, assina o `infDPS` com o A1 e envia gzip+base64 em `POST /SefinNacional/nfse` com mTLS — validado contra os XSDs no teste. Até aqui mandava JSON, que a Sefin não reconhece. Em 20 e 21/12/2026 houve envios em homologação, recusados pela Sefin, e cada recusa virou correção (#12829, #12836, #12838, #12848). Nota autorizada ainda não há registro.
 - **Código de tributação nacional** (2026-10-13, R-NFSE-006): `cTribNac` vem da lista de serviços nacional do Anexo B oficial (338 códigos, versionada e regerável por `scripts/fiscal/lista-servico-nacional.py`); nos 62 subitens com mais de um desdobro a tela Emitir pede a escolha. Antes ia "01" fixo, errado nesses 62.
+- **Troca de nota errada** (2026-12-24, função `substituir_nfse`, desligada por empresa): a nota antiga só é cancelada quando a nova é autorizada (UC-NFSD-10 e 11)
+- **Classificação do IBS e da CBS no Simples** (2026-12-24): vai na nota pela competência do serviço, pela tabela `nfse.ibscbs_simples` do config (UC-NFSEM-11)
+- **ISS retido e serviço em outra cidade** (2026-12-24): a alíquota do retido no Simples e o município do serviço vêm da tela Emitir (UC-NFSEM-09 e 10)
+- **INSS, imposto de renda e obra** (2026-12-25, funções `nfse_inss_irrf` e `nfse_obra`, desligadas por empresa): `RetencoesNfseService::inssEIrrf`, os grupos da DPS e `_components/RetencoesEObra.tsx` (UC-NFSEM-12 e 13)
+- **Empresa sem regime tributário**: a recusa diz que falta o regime (2026-12-25)
 - **Observabilidade**: spans OTel `nfse.emissao` + `nfse.cancelar` com atributo `businessId` (correlação prod cross-tenant)
 
 ## 4. Diferenciais únicos (não-replicáveis BSPs)
@@ -89,13 +94,13 @@ Este BRIEFING não guarda porcentagem. A tabela de % que estava aqui era de 2026
 | 0a | DANFSe (US-NFSE-016) — o sistema emissor precisa gerar o PDF desde a NT 008/2026; hoje `pdf_url` fica nulo e o `/nfse/{id}/pdf` dá 404 | — | **bloqueia a 1ª emissão real** |
 | 0b | Rascunho da recorrência sem saída (US-NFSE-007) — o observer cria `rascunho`, mas nada o emite | — | aberto |
 | 0c | `consultar()` usa o ambiente global (US-NFSE-015). O cancelamento já usa o ambiente e o certificado da empresa da nota desde o lote 0 (#10987) | — | parcial |
-| 0e | Fila `nfse` sem consumidor em produção: nenhum `queue:work` agendado a lê (`schedule:list` em 2026-11-17). A primeira emissão ficaria parada na tabela `jobs` | — | **bloqueia a 1ª emissão real** |
+| 0e | ~~Fila `nfse` sem consumidor~~ worker agendado em `app/Console/Kernel.php` | — | feito; conferir em produção |
 | 0f | Certificado da empresa 1 vencido em produção (`nfse:health` FAIL em 2026-11-17, medido pelo `cert_id`). Desde 2026-11-18 o health olha o certificado ativo: re-medir depois do deploy | — | **bloqueia a 1ª emissão real** |
-| 0d | Emissão real em produção-restrita (US-NFSE-017, aceite 3) — a DPS já sai em XML v1.01 validado contra o XSD | — | aberto |
+| 0d | Nota autorizada em produção-restrita (US-NFSE-017, aceite 3): já houve envio em homologação em 20 e 21/12/2026, ainda sem autorização registrada | — | aberto |
 | 1 | Pest emissão end-to-end com hit DB real (Waves 25/27/28 são reflection+source-grep, ZERO hit DB — CHANGELOG). Desde 2026-11-16 os testes do módulo rodam na lane `nfse-pest` (MySQL, #10964), com testes de comportamento com banco (lote 1) | 4h | **parcial** |
 | 2 | Bulk emissão (recurring invoices mensais) | 6h | aberto |
 | 3 | Dashboard métricas NFSe (volume/erro/ISS pago) | 4h | **parcial** — `nfse:health` já dá 6 sinais CLI; falta tela |
-| 4 | UI configuração cert A1 + provider | 8h | **parcial** — `nfse:importar-cert` substituiu Tinker; falta UI web |
+| 4 | ~~UI configuração da NFS-e~~ card NFS-e em Fiscal › Configuração (`POST /nfse/configuracao`); o certificado é o da empresa, o mesmo da NF-e | — | feito |
 | 5 | Webhook callback SEFIN async (em vez de polling) | 6h | aberto |
 | 6 | Non-Goals/Anti-hooks dos 3 charters (status `draft`, pendem aprovação [W] pra virar `live`) | — | #4113 criou os charters; falta [W] |
 
@@ -156,7 +161,7 @@ Este BRIEFING não guarda porcentagem. A tabela de % que estava aqui era de 2026
 
 ## 13. Último update
 
-**Atualizado:** 2026-11-18 BRT — certificado da NFS-e passa a ser o ativo da empresa, o mesmo da NF-e (§3, §5 item 0f). Revisão anterior, 2026-11-17 BRT — auditoria NFSe, lote 5.3: errata do backoff (§3/§4), job sem certificado (§3), fila `nfse` sem consumidor e certificado vencido em §5, estado de produção medido em §10, links para o SDD e o runbook de operação (§12). _(Antes: 2026-11-16 BRT — lote 5.4: datas internas alinhadas, tabela de % sem fonte removida (§2), DANFSe e backoff "corrigidos pelo código" (§3/§4) — o do backoff estava errado, ver a errata de 2026-11-17 —, gaps P0/P1 da auditoria em §5, links de ADR apontados para os donos atuais; 2026-10-13 BRT — retenção federal na emissão (R-NFSE-003) e achado do certificado (§3); 2026-08-01 BRT — catch-up 76d (#5153): cutover fiscal por-business biz=164 Martinho, nota de module-grade vira ponteiro; e 2026-05-16, Wave 18 saturation — D1 NfseCertificado cross-tenant Pest.)_
+**Atualizado:** 2026-12-25 BRT — troca de nota errada, reforma no Simples, INSS, imposto de renda e obra (§3). Revisão anterior, 2026-11-18 BRT — certificado da NFS-e passa a ser o ativo da empresa, o mesmo da NF-e (§3, §5 item 0f). Revisão anterior, 2026-11-17 BRT — auditoria NFSe, lote 5.3: errata do backoff (§3/§4), job sem certificado (§3), fila `nfse` sem consumidor e certificado vencido em §5, estado de produção medido em §10, links para o SDD e o runbook de operação (§12). _(Antes: 2026-11-16 BRT — lote 5.4: datas internas alinhadas, tabela de % sem fonte removida (§2), DANFSe e backoff "corrigidos pelo código" (§3/§4) — o do backoff estava errado, ver a errata de 2026-11-17 —, gaps P0/P1 da auditoria em §5, links de ADR apontados para os donos atuais; 2026-10-13 BRT — retenção federal na emissão (R-NFSE-003) e achado do certificado (§3); 2026-08-01 BRT — catch-up 76d (#5153): cutover fiscal por-business biz=164 Martinho, nota de module-grade vira ponteiro; e 2026-05-16, Wave 18 saturation — D1 NfseCertificado cross-tenant Pest.)_
 
 > **Carimbo único — não duplicar.** Este rodapé é a data que o `briefing-code-staleness` lê
 > (junto de `updated_at`/`distilled_at`/`reviewed_at`, pegando a MAIOR). O frontmatter

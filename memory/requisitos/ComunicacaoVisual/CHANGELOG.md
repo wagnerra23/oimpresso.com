@@ -6,6 +6,143 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-29 — material guardado e metro real da bobina (desligados por empresa)
+
+### Added
+
+- **Guardar o material** quando a OS é aprovada, com a falta na ficha e na lista de compras. US-COMVIS-085 · UC-CVRES-01..07.
+- **Metro real da bobina**, com previsto, real, diferença, perda com motivo, sobra e divisão entre as OS do arranjo. US-COMVIS-086 · UC-CVBOB-01..08.
+
+## [Unreleased] - 2026-12-28 — a baixa de estoque segue o orçamento
+
+### Fixed
+
+- Com `baixa_estoque` ligada, a entrega tira as chapas inteiras ou a área com a perda, e não só a área das peças; o medido continua valendo, e a sobra que virou retalho não sai duas vezes. OS já entregue não muda. US-COMVIS-083 · UC-CVBXA-04..08.
+- O m² perdido não conta como peça pronta; impressão em andamento segura a entrega, e a que termina depois dela não tira de novo; retalho que cobre parte tira só as chapas do resto, e o que cobre tudo dá custo zero; a compra usa a conta da entrega; a ficha explica o número. UC-CVBXA-06, 09..11 · UC-CVPNL-08.
+
+## [Unreleased] - 2026-12-25 — consertos da terceira volta na empresa de demonstração
+
+### Fixed
+
+- Lista de OS: na etapa Instalação o destaque é agendar ou ver a instalação, e a entrega só aparece quando seria aceita; a OS que já estava em Arte antes da regra diz o que falta; lojas de mesmo nome levam o código. UC-CVFIC-19.
+- Agenda: o aviso diz o dia e a hora, e a grade vai até a semana marcada. UC-CVAG-13.
+- Material gasto no local mostra quantidade com vírgula, unidade de medida e de onde saiu. UC-CVRUA-34.
+- Orçamento: serviço por unidade não fala em m²; o aviso de empenho já diz o saldo; os botões ganham a linha inteira. UC-CVFAC-19 e UC-CVPNL-24.
+
+## [Unreleased] - 2026-12-25 — consertos do uso real na empresa de demonstração
+
+### Fixed
+
+- Material gasto no local pergunta de qual unidade saiu, com o saldo. UC-CVRUA-31.
+- A segurança é conferida em cada ida; altura pede sempre a análise de risco do dia. UC-CVRUA-32 e 33.
+- Agenda: a recusa e o aviso de agendada aparecem junto do botão. UC-CVAG-12.
+- Ficha da OS: o destaque é agendar quando não há ida marcada; aviso de vistoria sem assinatura; o que fica por conta do cliente vira linha a conferir; peça recebida entra em "O que mudou". UC-CVFIC-17 e 18, UC-CVENV-11, UC-CVDIA-05.
+- Manutenção: a visita do contrato não se liga a OS alheia ao contrato e cai em dia de trabalho; lista de clientes sem linha vazia; serviço do contrato sai por unidade. UC-CVMAN-05 e 20, UC-CVFAC-18.
+- Rede de lojas: "Falta liberar" no lugar de "Sem medida"; a loja aparece na lista de OS. UC-CVRED-22.
+- Terceirizado: a recusa antiga e o link desmarcado saem da tela. UC-CVTER-12.
+- Endereço já gravado com a faixa do CEP sai limpo; instalação em parte tem o aviso certo; a foto da visita serve para simular. UC-CVVIS-22, UC-CVATE-13, UC-CVSIM-03.
+- No Financeiro, o sinal e a taxa da visita dizem de onde vieram. UC-CVVIS-26 e UC-CVSDO-14.
+
+## [Unreleased] - 2026-12-24 — a OS da calculadora anda como o pedido de venda (tudo desligado por empresa)
+
+### Added
+
+- **Só produzir com arte e sinal**: a OS espera sozinha e volta sozinha, com o prazo. US-COMVIS-082 · UC-CVLIB-01..05.
+- **Material sai do estoque** pelo custo do lote, com a perda. US-COMVIS-083 · UC-CVBXA-01..03.
+- **Venda da OS por empresa** com comissão, parcelas e valor do cancelamento. US-COMVIS-084 · UC-CVFEC-01..06.
+
+### Fixed
+
+- A previsão da fila pula os feriados nacionais sem ninguém cadastrar, e a OS que espera arte ou sinal não ganha data. O link do RH só aparece para quem consegue abrir. UC-CVPNL-18, 19 e 23.
+- Quem aprova vê ali mesmo que o cliente tem empenho; a correção do empenho abre no lugar. UC-CVPNL-24.
+- O orçamento reaberto diz por que cobra mais que a área da peça. UC-CVSAL-12.
+- Falha da IA diz se é para esperar ou trocar o arquivo, com o código para o suporte. UC-CVIA-12.
+- Mensagens de validação em português do Brasil, em todo o sistema (`lang/pt/validation.php`).
+- Duas regras novas nascem desligadas por empresa: ilhós a cada 50 cm (`ilhos_automatico`) e começar o trabalho muda a etapa (`comecar_avanca`). UC-CVACB-07 e UC-CVFIC-10.
+- O sinal da OS e a taxa da visita aparecem no Financeiro no dia em que entraram, uma vez só. UC-CVSDO-14 e 15, UC-CVVIS-26.
+- Letra caixa e parte de veículo têm custo por peça: a margem e o lucro da OS contam com ele. UC-CVFAC-17.
+- Desconto maior que o pedido não deixa mais o total negativo. UC-CVPRC-05.
+- O lucro do mês usa o que foi gasto, não só o previsto; a previsão pula feriado do RH. UC-CVPNL-17 e 18.
+- Data ou texto em formato errado vira aviso nas 167 rotas, sem erro 500. UC-CVHIG-04.
+- Dois aceites na mesma hora não disputam o mesmo número de OS.
+- Cobrar por loja da campanha tem chave própria (`faturar_por_loja`, só o administrador): ligar a venda da OS não cobra por loja. UC-CVRED-12.
+- A ficha avisa quando a venda da OS entregue não nasce e deixa tentar de novo. UC-CVFEC-06.
+
+## [Unreleased] - 2026-12-24 — assistente virtual no WhatsApp (desligado)
+
+### Added
+
+- **Assistente virtual**: responde preço de tabela e andamento do pedido, e chama uma pessoa no resto; tela de ajuste com conversa de teste. US-COMVIS-080 · UC-CVROB-01..12.
+
+## [Unreleased] - 2026-12-24 — consertos da avaliação independente (tudo desligado por empresa)
+
+### Added
+
+- **Sinal e saldo da OS**, que entra na venda uma vez só. US-COMVIS-081 · UC-CVSDO-01..11.
+- **Endereço da obra** no agendamento e **quem está livre** na semana. UC-CVAG-08 e 09.
+- **Retirada da campanha** por onda, e aviso da OS instalada que ficou aberta. UC-CVRED-17, UC-CVATE-12.
+- **Roteiro do envelopamento** num toque; mensalidade no contrato; conta a pagar do terceirizado. UC-CVENV-09 e 10, UC-CVMAN-14, UC-CVTER-09.
+
+### Fixed
+
+- Taxa da visita abatida de novo quando as medidas mudam. UC-CVVIS-18 e 19.
+- Terceirizado, ida perdida e saída esquecida no custo; baixa por engano volta ao estoque. UC-CVTER-07 e 08, UC-CVRUA-19..22.
+- Sessão vencida não descarta a foto; o instalador vê o que instalar, sem preço. UC-CVRUA-23, UC-CVCEL-13.
+- Contrato com serviço incluso fecha o mês; a onda em sequência respeita a jornada. UC-CVMAN-13, UC-CVRED-16.
+- O sinal se reparte pelas entregas cobradas, e a OS cancelada diz quanto devolver. UC-CVSDO-07..10.
+- Lista no lugar da data vira aviso. UC-CVRUA-24.
+
+## [Unreleased] - 2026-12-24 — manutenção, rede de lojas e atenção do dia (tudo desligado por empresa)
+
+### Added
+
+- **Depois da entrega**: chamado com prazo, garantia de cada parte, contrato com visita e lista do mês, portfólio autorizado. US-COMVIS-069 a 071 · UC-CVMAN-01..12.
+- **Rede de lojas**: planilha, uma OS por loja, piloto, ondas, previsão, link do cliente e relatório. US-COMVIS-072 a 074 · UC-CVRED-01..15.
+- **Pontos instalados** com planta, conferência e QR. US-COMVIS-075 · UC-CVPTO-01..07.
+- **Terceirizado, obra com várias equipes, frota e quem mudou o quê**. US-COMVIS-076 · UC-CVTER-01..06, UC-CVATE-08 e 09.
+- **Atenção do dia**: ameaça, vencimento, atraso, lembrete pronto, sugestão de equipe e resumo no sino. US-COMVIS-077 · UC-CVATE-01..07.
+- **Leituras com IA** dentro do limite da empresa, e simulação da arte na foto. US-COMVIS-078 · UC-CVIA-01..11, UC-CVSIM-01.
+- **Jana** responde o que tem para instalar, o que atrasou e onde está o pedido. US-COMVIS-079 · UC-CVATE-10.
+
+## [Unreleased] - 2026-12-24 — fachada, visita e equipe de rua (tudo desligado por empresa)
+
+### Added
+
+- **Visita técnica**: agenda por técnico, roteiro, medidas com histórico, foto com cotas e as medidas no orçamento. US-COMVIS-062 e 063 · UC-CVVIS-01..17.
+- **Equipe de rua**: o dia de cada um, chegada e saída, segurança, ocorrência, diário, material gasto, treinamento, custo e fila sem internet. US-COMVIS-064 · UC-CVRUA-01..16.
+- **Serviço a mais no local** com o sim do cliente pelo link. US-COMVIS-065.
+- **Orçamento da fachada**: letra caixa, estrutura em barras, luminoso, veículo, munck, noite e viagem; proposta com até três opções. US-COMVIS-066 e 067 · UC-CVFAC-01..12.
+- **Envelopamento**: vistoria assinada, vaga, painéis, devolução conferida e histórico pela placa. US-COMVIS-068 · UC-CVENV-01..08.
+
+## [Unreleased] - 2026-12-24 — quando o combinado muda (tudo desligado por empresa)
+
+### Added
+
+- **Funções ligadas por empresa** (`comvis_recursos`, cartão em Materiais). US-COMVIS-024 · UC-CVMUD-01.
+- **Instalação**: remarcar, cancelar e "não deu", com motivo e causa; a visita por culpa do cliente soma à venda. US-COMVIS-025.
+- **OS**: cancelar com o gasto à vista, terceiros, entrega em partes com etiqueta, pendências e aviso de pronto. US-COMVIS-026..029, 031.
+- **Orçamento**: repetir com o preço de hoje, nova versão de pedido aceito, aceite de parte e perda com motivo. US-COMVIS-030.
+
+- **Comando** `comunicacao-visual:funcoes` e workflow sob demanda para ligar funções por empresa. UC-CVMUD-16.
+- **Regras de preço** (`comvis_regras_preco`) e **modelos de produto** (`comvis_modelos`) na calculadora. US-COMVIS-032 e 033 · UC-CVREG-01..15.
+- **Dia a dia da OS**: espera do cliente, alteração de arte, retalho, peça do cliente, garantia e conferência da arte. US-COMVIS-034..038 · UC-CVDIA-01..08.
+- **Gráfica média e grande**: painel com fila, urgência, compra, rota, números do mês e manutenção; quem aprova, padrão de cor, multa, duas aprovações, dado variável, laudo, link de andamento e faturar por entrega. US-COMVIS-039..049 · UC-CVPNL, UC-CVMGR, UC-CVFPE, UC-CVAND.
+- **Gráfica grande**: lucro por cliente, vendedor e tipo, meta da equipe, empenho com saldo, limite do cliente, produzir em outra unidade e pedido pela internet. US-COMVIS-050..055 · UC-CVPNL-11..16, UC-CVPED-01..03.
+- **Automação e IA**: ritmo aprendido, avisos do dia no painel e no sino, juntar material, preço parecido, texto de retorno; IA que revisa a arte e que lê o pedido, com o limite de IA da empresa. US-COMVIS-056..061 · UC-CVAUT-01..08.
+
+### Fixed
+
+- **Primeiro uso na demonstração**: OS parada não muda de etapa; o orçamento reaberto mostra o total gravado; remarcar só avisa o cliente quando a pessoa marca; retalho marcado por engano volta; OS cancelada fecha terceiro e peça do cliente; a entrega diz o que saiu; "Mudar o pedido" pede confirmação. UC-CVSAL-10 · UC-CVMUD-17, 18 · UC-CVDIA-09, 10 · UC-CVREG-16.
+- Repetir uma venda leva a medida, o acabamento e a arte de cada item (UC-SDUP-13, módulo Sells).
+
+## [Unreleased] - 2026-12-21 — o cadastro de materiais dá o preço na Venda V3
+
+### Added
+
+- **Material ligado ao produto da venda** (`comvis_materiais.product_id`, campo na tela de Materiais). UC-CVMAT-06.
+- **Conta da linha para a Venda V3** (`POST /comunicacao-visual/api/venda/preco-da-linha`), pela `OrcamentoCalculator`. `PrecoPorMedidaDaGrafica`. UC-V443, UC-V444.
+- **Catálogo pronto** (`POST /comunicacao-visual/api/materiais/catalogo-pronto`): materiais, acabamentos e produtos em m² ligados, com os preços conferidos antes. `CatalogoPronto`, `ProdutoSemEstoque`. Troca o botão "Carregar materiais padrão" e a rota `catalogo-padrao`. UC-CVCAT-04.
+
 ## [Unreleased] - 2026-12-11 — orçamento por m² pronto para o primeiro cliente (I2, I3, D-2)
 
 ### Added

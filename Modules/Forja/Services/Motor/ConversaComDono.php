@@ -178,7 +178,7 @@ class ConversaComDono
             'nao_cobrar'       => $this->regras->naoCobrarPeloNome($businessId, (string) self::alvoDaNegacao($texto), $userId, $this->cobranca),
             'maiores_vencidos' => $this->maioresVencidos($businessId, $texto, $hoje),
             'cobrar'           => $this->cobranca->pedir($businessId, (string) self::alvoDaCobranca($texto), $hoje),
-            'degrau'           => app(DegrausDeConfianca::class)->pelaConversa($businessId, $texto, $userId),
+            'degrau'           => app(DegrausDeConfianca::class)->pelaConversa($businessId, $texto, $userId, $pergunta),
             'recado'           => app(RecadoPedidoPeloDono::class)->pedir($businessId, $pergunta, $hoje),
             'ajuste'           => $this->ajuste($businessId, $texto),
             'recusadas'        => $this->recusadas($businessId, $hoje),
@@ -459,8 +459,8 @@ class ConversaComDono
         $tratado = (clone $base)->where('grupo', Tarefa::GRUPO_TRATADO)->where('contou_para_peso', true);
         $controle = (clone $base)->where('grupo', Tarefa::GRUPO_CONTROLE);
 
-        $t = ['medidas' => (clone $tratado)->count(), 'sucessos' => (clone $tratado)->where('sucesso', true)->count(), 'rs' => (float) (clone $tratado)->sum('rs_recuperado')];
-        $k = ['medidas' => (clone $controle)->count(), 'sucessos' => (clone $controle)->where('sucesso', true)->count(), 'rs' => (float) (clone $controle)->sum('rs_recuperado')];
+        $t = ['medidas' => (clone $tratado)->count(), 'sucessos' => (clone $tratado)->where('sucesso', true)->count(), 'valor' => self::valorPorNatureza($tratado)];
+        $k = ['medidas' => (clone $controle)->count(), 'sucessos' => (clone $controle)->where('sucesso', true)->count(), 'valor' => self::valorPorNatureza($controle)];
         $fontes = [['tipo' => 'resultados', 'id' => 'ultimos_30_dias']];
 
         if ($t['medidas'] === 0 && $k['medidas'] === 0) {
@@ -472,13 +472,29 @@ class ConversaComDono
         $linhas = ['Resultado medido nos últimos 30 dias:'];
         $linhas[] = $t['medidas'] === 0
             ? '- Com o motor (aprovadas por você): nada medido ainda.'
-            : sprintf('- Com o motor (aprovadas por você): %d de %d renderam (%s), %s recuperado.', $t['sucessos'], $t['medidas'], self::pct($t['sucessos'] / $t['medidas']), self::brl($t['rs']));
+            : sprintf('- Com o motor (aprovadas por você): %d de %d renderam (%s), %s.', $t['sucessos'], $t['medidas'], self::pct($t['sucessos'] / $t['medidas']), $t['valor']);
         $linhas[] = $k['medidas'] === 0
             ? '- Sem o motor (grupo de controle): nada medido ainda.'
-            : sprintf('- Sem o motor (grupo de controle): %d de %d renderam (%s), %s recuperado.', $k['sucessos'], $k['medidas'], self::pct($k['sucessos'] / $k['medidas']), self::brl($k['rs']));
-        $linhas[] = 'O ganho do motor é a diferença entre as duas taxas; com poucos casos, a diferença ainda pode ser acaso.';
+            : sprintf('- Sem o motor (grupo de controle): %d de %d renderam (%s), %s.', $k['sucessos'], $k['medidas'], self::pct($k['sucessos'] / $k['medidas']), $k['valor']);
+        $linhas[] = 'Você escolheu quais aprovar, então a diferença entre as duas linhas não é o ganho do motor. O ganho sai no relatório do mês, que conta todos os casos sorteados.';
 
         return [implode("\n", $linhas), $fontes];
+    }
+
+    /**
+     * "R$ X recebido", mais "e R$ Y em valor estimado" quando houver.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<Resultado>  $q
+     */
+    private static function valorPorNatureza(\Illuminate\Database\Eloquent\Builder $q): string
+    {
+        $soma = [NaturezaDoValor::RECEBIDO => 0.0, NaturezaDoValor::ESTIMADO => 0.0];
+        foreach ((clone $q)->get(['acao_chave', 'rs_recuperado']) as $r) {
+            $soma[NaturezaDoValor::de((string) $r->acao_chave)] += (float) $r->rs_recuperado;
+        }
+        $texto = self::brl($soma[NaturezaDoValor::RECEBIDO]).' recebido';
+
+        return $soma[NaturezaDoValor::ESTIMADO] > 0 ? $texto.' e '.self::brl($soma[NaturezaDoValor::ESTIMADO]).' em valor estimado' : $texto;
     }
 
     /** @return array{0: string, 1: list<array{tipo: string, id: int|string}>} */
@@ -892,8 +908,9 @@ class ConversaComDono
     /** @return array{0: string, 1: string} texto e quem redigiu */
     private function talvezReescrever(int $businessId, string $intencao, string $textoRegra): array
     {
-        if (! (bool) config('projectmgmt.motor.conversa_ia', false) || in_array($intencao, PedidoAoGerente::INTENCOES, true) || in_array($intencao, MemoriaPelaConversa::INTENCOES, true)) {
+        if (! (bool) config('projectmgmt.motor.conversa_ia', false) || $intencao === 'degrau' || in_array($intencao, PedidoAoGerente::INTENCOES, true) || in_array($intencao, MemoriaPelaConversa::INTENCOES, true)) {
             // Pedido ao gerente: a confirmação ("sexta às 9h eu te lembro...") vai do jeito da regra.
+            // Degrau também: o que passou a valer (e o limite de valor) vai com as palavras da regra (UC-JUNICA-78).
             return [$textoRegra, self::REGRA];
         }
 

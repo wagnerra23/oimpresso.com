@@ -2,6 +2,7 @@
 // (produto-blade-forms.jsx): o imposto, se ele já está no preço, o tipo do produto e o preço.
 // O NCM, o CEST e a origem foram para a seção "Fiscal". A conta do preço segue em precos.ts.
 
+import { useState } from 'react';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { SecaoCadastro } from './SecaoCadastro';
@@ -40,6 +41,8 @@ interface Props {
   grade?: { valor: Grade; mudar: (g: Grade) => void; aliquota: number; margemPadrao: number; erro?: string };
   /** UC-PEDIT-32: a grade do produto variável no Editar (as variações gravadas). */
   gradeGravada?: { gravada: GradeGravada; linhas: LinhaGradeEditada[]; mudar: (l: LinhaGradeEditada[]) => void; aliquota: number };
+  /** Editar, composto: os itens e o preço seguem no formulário antigo. */
+  composto?: boolean;
   /** Método de custo (US-COM-024): só quando o módulo Compras está no pacote da empresa. */
   metodoCusto?: { dados: MetodoCustoDoFormulario; valor: string; mudar: (v: string) => void };
   /** Política de preço (CU-PROD-21) e os erros do servidor para os dois campos. */
@@ -65,17 +68,22 @@ function exemploDoImposto(tipo: 'inclusive' | 'exclusive', aliquota: number, sig
   return `Exemplo: venda de R$ 100,00 → o cliente paga R$ 100,00, com R$ ${reais(100 - 100 / (1 + aliquota / 100))} de ${sigla} dentro.`;
 }
 
-export function BlocoImpostosPrecos({ modo, data, definir, opcoes, tipoAtual, preco, grade, gradeGravada, metodoCusto, politica }: Props) {
+export function BlocoImpostosPrecos({ modo, data, definir, opcoes, tipoAtual, preco, grade, gradeGravada, composto, metodoCusto, politica }: Props) {
   const novo = modo === 'novo';
   const semImposto = data.tax === '' || data.tax == null;
+  // ADR ARQ-0008: o imposto da nota vem de Fiscal › Tributação. Este campo só aparece no produto que já
+  // tinha imposto ao abrir, para a pessoa poder tirar; fica à vista depois de tirado, até salvar.
+  const [mostraImposto] = useState(!semImposto);
   const nomeImposto = semImposto ? '' : (opcoes.taxes?.[data.tax as number] ?? '');
   const sigla = nomeImposto.split(' ')[0] || 'imposto';
   // A alíquota vem do preço (simples) ou da grade (variável, no Novo ou no Editar); sem nenhum, sem exemplo.
   const aliquota = preco?.aliquota ?? grade?.aliquota ?? gradeGravada?.aliquota;
 
   return (
-    <SecaoCadastro titulo="Impostos e preços" nota={nomeImposto ? `imposto ${nomeImposto}` : undefined}>
+    <SecaoCadastro titulo={mostraImposto ? 'Impostos e preços' : 'Preços'} nota={nomeImposto ? `imposto ${nomeImposto}` : undefined}>
         <Grid cols={3} gap={4}>
+        {mostraImposto && (
+          <>
         <div>
           <Label htmlFor="tax">Imposto aplicável</Label>
           <Select
@@ -129,6 +137,8 @@ export function BlocoImpostosPrecos({ modo, data, definir, opcoes, tipoAtual, pr
             )}
           </div>
         )}
+          </>
+        )}
         <div>
           <Label htmlFor="type">{novo ? 'Tipo de produto *' : 'Tipo de produto'}</Label>
           {novo ? (
@@ -150,6 +160,15 @@ export function BlocoImpostosPrecos({ modo, data, definir, opcoes, tipoAtual, pr
               <p className="mt-1 text-[11px] text-muted-foreground">
                 Tipo não pode ser alterado após criação.
               </p>
+              {composto && (
+                <p className="mt-1 text-[12px] text-muted-foreground">
+                  Salvar aqui não muda os itens nem o preço da composição. Para mudar os dois, use o{' '}
+                  <a href="?classico=1" className="underline">
+                    formulário antigo
+                  </a>
+                  .
+                </p>
+              )}
             </>
           )}
           {novo && tipoSemEditor(data.type) && (
@@ -247,6 +266,7 @@ export function BlocoImpostosPrecos({ modo, data, definir, opcoes, tipoAtual, pr
             sku={data.sku}
             tipoCodigo={String(data.barcode_type ?? '')}
             erro={grade.erro}
+            cruzada={opcoes.gradeCruzada}
           />
         )}
         {gradeGravada && (

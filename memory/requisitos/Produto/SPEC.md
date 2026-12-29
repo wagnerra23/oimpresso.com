@@ -359,6 +359,23 @@ Exemplo com alíquotas ilustrativas — custo 100,00, imposto 8%, lucro 20%:
 
 **Relações:** US-PROD-030 (política de reajuste) · US-PROD-022 (preço por tabela) · US-FISCAL-030 (apuração do DAS) · US-COMM-015 (regra de comissão por produto) · US-COMM-016 (relatório de comissão pela regra). O `ImpostosController` do Financeiro poderia ler a mesma alíquota no lugar dos ≈6% — fica fora desta US.
 
+### US-PROD-033 · Decisão [W]: Fórmula do Delphi sem lista de materiais entra como Produto "a conferir"
+
+> owner: wagner · priority: p2 · estimate: 0.5h · status: done · type: story
+> blocked_by: —
+
+Pendência da decisão `memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md`, seção "Fórmula é a mesma coisa que composição".
+
+**Implementado em:** `scripts/legacy-migration/import-produto-tipos.py` — `classificar()` dá o tipo pelo modelo e grava o aviso `formula_sem_composicao`; coberto por `scripts/legacy-migration/tests/test_produto_tipos.py` (`test_um_aviso_para_cada_motivo`).
+
+**Testado em:** `scripts/legacy-migration/tests/test_produto_tipos.py` (`test_um_aviso_para_cada_motivo`).
+
+**Aceite:** Fórmula (ou Composição/Personalizado) **sem** lista de materiais entra com o tipo do modelo e o aviso `formula_sem_composicao`; **com** lista, entra sem esse aviso.
+
+- **Decidido por [W] em 2026-12-17: sim.** Sem lista de materiais → só no cadastro, como Produto, com aviso "a conferir". Resposta registrada no documento da decisão.
+- Caso medido: 36 itens "Fórmula" do cliente A, modelo `PRODUTO`, nenhum com lista, 35 já comprados. Na Fabricação seriam receitas vazias.
+- Pronto quando: [W] responde sim/não e a resposta é registrada no documento da decisão; o importador (`test_produto_tipos`) segue a resposta.
+
 ## 4. Backlog fora do batch (sem sinal ainda — ADR 0105)
 
 Viram US quando houver cliente/sinal ou drift de métrica:

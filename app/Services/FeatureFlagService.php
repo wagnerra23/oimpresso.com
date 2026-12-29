@@ -33,16 +33,10 @@ class FeatureFlagService
      * Defaults seguros — se GrowthBook estiver inacessível, estes valores
      * são retornados em vez de quebrar a aplicação.
      *
-     * Wagner 2026-05-27: useV2SellsCreate → true após cadeia de hotfixes
-     * resolverem todos bugs do rollback original (2026-05-13):
-     *   PRs #1716 boot · #1719 route:cache · #1721 SQL · #1726 script PHP
-     *   #1729 CustomerSearch · #1732 Status · #1733 AlertDialog · #1746 i18n
-     *   #1752 remover hardcode V2-off · #1753 saldo devedor · #1754 price_group
-     *   #1755 agrupar variações · #1758 barcode/lot · #1756 quick-add Sheet
-     * Wagner: "ative para todos pronto" → flip fallback default p/ TRUE.
+     * useV2SellsCreate saiu em 2026-12-17 (decisão [W], "Apagar agora"): a Blade de nova venda foi
+     * apagada e SellController/SellPosController abrem sempre a tela React, sem consultar flag.
      */
     private array $fallbackDefaults = [
-        'useV2SellsCreate' => true,
         // [F] 2026-11-27 ("Sim, pode ligar" + "Tem que ligar a tela nova em react"): Marketplace B2B do CRM
         // em React para todas as empresas (RUNBOOK-marketplace). Rollback = remover a linha; `?classico=1`
         // abre a Blade.
@@ -63,12 +57,11 @@ class FeatureFlagService
         'useV2CrmModeloProposta' => true,
         // useV2OfficeimpressoLicencas saiu em 2026-10-06: cutover da lista de Licencas, sem flag
         // nem Blade (RUNBOOK-licencas §F5). useV2OfficeimpressoEmpresas saiu em 2026-10-27, idem
-        // (RUNBOOK-empresas §F5).
+        // (RUNBOOK-empresas §F5). useV2OfficeimpressoEmpresa saiu em 2026-12-22, idem (RUNBOOK-empresa §F5).
         // D-CUTOVER-1310 ([W] 2026-10-13, "pode ligar tudo"): telas React prontas atrás de flag
         // passam a valer para todas as empresas. Mesma regra do D-CFG-LIGAR: flag conhecida OFF
         // no GrowthBook continua vencendo. useV2NotificationTemplates, da mesma decisão, é ligada
         // pelo #9175 (com charter, RUNBOOK e teste de rollback), não por este bloco.
-        'useV2OfficeimpressoEmpresa' => true,
         'useV2ConfiguracoesContas' => true,
         'useV2SistemaFuncoes' => true,
         'useV2SpreadsheetIndex' => true,
@@ -84,7 +77,10 @@ class FeatureFlagService
         // prontas atrás de flag desde os recibos 12, 13, 15 e 17 do playbook crm. Nenhuma das quatro
         // existe no GrowthBook, então este default vale para todas as empresas. Rollback = remover a
         // linha (ou criar a flag OFF no GrowthBook); `?classico=1` abre a Blade em Pedido de ordem.
-        // O Portal do contato (useV2CrmPortal*) fica de fora: decisão D3 ainda em aberto.
+        // O Portal do contato (useV2CrmPortal*) não entra neste default. As decisões dele já foram
+        // respondidas: D3, o portal entra ([W] 2026-10-01, ampliada em 2026-10-14), e D6, layout
+        // próprio do contato (2026-10-15); ver prototipo-ui/cowork/Wagner/cowork-inbox/crm/playbook/00-INDICE.md.
+        // Ligar as flags do portal é um ato à parte (GrowthBook ou este array), fora deste default.
         'useV2CrmChamadas' => true,
         'useV2CrmPedidos' => true,
         'useV2CrmConfiguracoes' => true,

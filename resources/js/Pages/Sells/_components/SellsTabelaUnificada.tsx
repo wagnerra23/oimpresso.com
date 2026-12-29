@@ -24,6 +24,7 @@ import {
   avatarPaletteFor,
 } from '../Index';
 import QuickPaymentPopover from './QuickPaymentPopover';
+import { temPrazoAMostrar } from './prazoPagamento';
 import VdSource, { type VdSourceKind } from './VdSource';
 import MercosulPlate from '@/Components/shared/MercosulPlate';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -79,6 +80,9 @@ export interface SaleRow {
   items_count: number;
   payment_method_label: string | null;
   installments: number;
+  /** UC-VLOJ-725 — o rótulo já diz todas as formas ("Dinheiro + Vale-presente"): não leva o "2×". */
+  formas_diferentes?: boolean;
+  payment_methods_count?: number;
   commission_agent_id?: number | null;
   commission_agent_name?: string | null;
   // Integração Vendas × Oficina (Onda 3 · ADR 0192) — backend devolve no payload
@@ -91,6 +95,8 @@ export interface SaleRow {
   /** Venda com devolução (existe sell_return apontando pra ela). Restaura a
    *  setinha de retorno perdida no rewrite Cowork #1032 (incidente 2026-07-03). */
   has_return?: boolean;
+  /** false = sem permissão de devolução: o menu da linha não oferece "Devolução" (UC-DVREG-28). */
+  pode_devolver?: boolean;
   /** P-031 — venda de onde esta foi duplicada. null/ausente = não duplicada. */
   duplicated_from?: { id: number; invoice_no: string } | null;
   /** P-032 — quanto já voltou de quanto saiu (acumulado por linha). null = sem devolução. */
@@ -163,7 +169,10 @@ const PILL_STYLE: Record<PillKey, { bg: string; fg: string; label: string }> = {
   // (cockpit.css: --pos/--warn/--neg + -soft), espelham gabarito-vendas c-pill.
   paga: { bg: 'var(--pos-soft)', fg: 'var(--pos)', label: 'Paga' },
   pendente: { bg: 'var(--warn-soft)', fg: 'var(--warn)', label: 'Pendente' },
-  faturada: { bg: 'var(--accent-soft)', fg: 'var(--accent)', label: 'Faturada' },
+  // Faturada = tom INFO (azul), como no protótipo (data-vendas.jsx: hue 240) e no Badge `info`
+  // do DS. Era --accent sobre --accent-soft: roxo sobre roxo (~4,4:1 no dark) e da mesma cor do
+  // botão primário, então a pílula se confundia com ação.
+  faturada: { bg: 'var(--color-info-soft)', fg: 'var(--color-info-fg)', label: 'Faturada' },
   cancelada: { bg: 'var(--neg-soft)', fg: 'var(--neg)', label: 'Cancelada' },
   rascunho: { bg: 'var(--vd-neutral-soft)', fg: 'var(--vd-neutral)', label: 'Rascunho' },
 };
@@ -387,15 +396,16 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       );
     case 'seller':
       return (
-        <td key={id} className="vd-seller-cell">
+        <td key={id}>
+          {/* O flex fica dentro: na própria célula ele tira a célula da linha (solta no alto, com a borda quebrada). */}
           {v.seller_abbr ? (
-            <>
+            <div className="vd-seller-cell">
               <span className={`vd-av vd-av-${avatarPaletteFor(v.seller_id)}`}>{v.seller_abbr}</span>
               <span className="vd-seller-info">
                 <b>{(v.seller_name ?? '').split(' ')[0]}</b>
                 <small>{v.seller_origin}</small>
               </span>
-            </>
+            </div>
           ) : (
             <span style={{ opacity: 0.5 }}>—</span>
           )}
@@ -422,10 +432,21 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       return (
         <td key={id} className="vd-pay">
           <div className="vd-pay-top">
-            <span>{v.payment_method_label ?? '—'}</span>
-            {v.installments > 1 && <span className="vd-inst">{v.installments}×</span>}
+            {/* Sem nenhum pagamento a célula diz isso por extenso (era "—" + "● —"). Paga sem forma conhecida é a que
+                entrou por uma parcela de agrupamento: o lugar de ver é o Financeiro. */}
+            {v.payment_method_label ? (
+              <span>{!v.formas_diferentes && (v.payment_methods_count ?? 0) > 1 ? `${v.payment_method_label} e mais ${(v.payment_methods_count ?? 0) - 1}` : v.payment_method_label}</span>
+            ) : v.total_paid > 0 ? (
+              <span>No Financeiro</span>
+            ) : (
+              <span className="vd-pay-none">Sem pagamento</span>
+            )}
+            {/* São pagamentos gravados, não parcelas: "2×" lia-se como compra em duas vezes. */}
+            {v.installments > 1 && !v.formas_diferentes && <span className="vd-inst">{v.installments} pagamentos</span>}
           </div>
-          <div className="vd-pay-sla"><SaleSlaPill row={v as never} compact /></div>
+          {temPrazoAMostrar(v) && (
+            <div className="vd-pay-sla"><SaleSlaPill row={v as never} compact /></div>
+          )}
         </td>
       );
     case 'location':
@@ -601,11 +622,18 @@ export function AcoesDaVenda({
             Adicionar pagamento
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem asChild>
-          <a href={`/sells/${row.id}/print`} target="_blank" rel="noopener noreferrer">
-            <Printer size={14} className="mr-2" />
-            Imprimir nota
-          </a>
+        {/* /sells/{id}/print só responde a AJAX: o link com target="_blank" abria aba em branco
+            (queixa ROTA LIVRE 2026-12-18). Mesmo caminho do ícone da linha (BotaoImprimirRecibo). */}
+        <DropdownMenuItem
+          onClick={() => {
+            printSaleReceipt({ printUrl: `/sells/${row.id}/print`, invoiceNo: row.invoice_no }).catch((err) => {
+              console.error('Falha ao imprimir venda', err);
+              window.alert(err instanceof Error ? err.message : 'Erro ao gerar o recibo.');
+            });
+          }}
+        >
+          <Printer size={14} className="mr-2" />
+          Imprimir nota
         </DropdownMenuItem>
         {/* P-031/P-035 — copia para um rascunho que guarda a origem (SellController::duplicateSell). */}
         <DropdownMenuItem asChild>
@@ -614,7 +642,7 @@ export function AcoesDaVenda({
             Duplicar
           </a>
         </DropdownMenuItem>
-        {!isDraft && (
+        {!isDraft && row.pode_devolver !== false && (
         <DropdownMenuItem asChild>
           <Link href={`/vendas/devolucoes/venda/${row.id}`}>
             <Undo2 size={14} className="mr-2" />

@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\RecurringBilling\Events\InvoicePaid;
 use Modules\RecurringBilling\Services\Centavos;
+use Modules\RecurringBilling\Services\RetencaoDaFatura;
 
 /**
  * Processa um PIX recebido (webhook Inter, US-RB-047).
@@ -97,7 +98,7 @@ class ProcessInterWebhookJob implements ShouldQueue
             if (! in_array($fatura->status, ['open', 'overdue'], true)) {
                 return ['status_nao_cobravel', $fatura];
             }
-            if ($pagoCentavos < Centavos::de((string) $fatura->valor)) {
+            if ($pagoCentavos < RetencaoDaFatura::aCobrarCentavos((string) $fatura->valor, $fatura->metadata ?? null)) {
                 return ['valor_insuficiente', $fatura];
             }
 
@@ -160,7 +161,7 @@ class ProcessInterWebhookJob implements ShouldQueue
             'type'             => 'credit',
             'sub_type'         => 'deposit',
             'note'             => 'PIX recebido Inter — '.$this->endToEndId,
-            'transaction_date' => $paidAt,
+            'operation_date'   => $paidAt,
             'created_by'       => (int) $donoDaEmpresa,
             'created_at'       => now(),
             'updated_at'       => now(),

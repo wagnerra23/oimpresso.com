@@ -26,10 +26,14 @@ use Modules\Financeiro\Models\TituloBaixa;
  * forçamos businessId no scope local também (defesa em profundidade).
  *
  * Decisões aplicadas (Wagner aprovou 2026-05-14):
- *  Q1: Saldo hoje = SUM(ContaBancaria.saldo_cached) WHERE ativo
+ *  Q1: Saldo hoje = SUM(ContaBancaria.saldo_cached) WHERE ativo; conta sem saldo do banco entra pelo
+ *      saldo do núcleo (SaldoDasContas, 2026-12-24)
  *  Q2: 35 dias fixo (parametrizável em F2 via arg $dias)
  *  Q3: Margem mínima R$ [redacted Tier 0] hardcode (configurável em F2 via business_settings)
  *  Q4: Histórico -2 dias com label "últimas 48h"
+ *
+ * Vencido e ainda aberto (2026-12-24): entra no dia de hoje, numa linha própria ("Vencidos em aberto"),
+ * um total por lado. Sem isso a conta vencida ontem sumia da projeção inteira.
  */
 class FluxoCaixaService
 {
@@ -48,6 +52,8 @@ class FluxoCaixaService
      *   pior_dia: array{saldo: float, data_label: string},
      *   margem_minima: float,
      *   conta: string,
+     *   tem_saldo: bool,
+     *   vencidos: array{receber: float, pagar: float, qtd: int},
      *   dias: array<int, array{
      *     data: string, data_label: string, is_today: bool, is_past: bool,
      *     entradas: float, saidas: float, liquido: float, saldo_acumulado: float,
@@ -72,6 +78,8 @@ class FluxoCaixaService
      *   pior_dia: array{saldo: float, data_label: string},
      *   margem_minima: float,
      *   conta: string,
+     *   tem_saldo: bool,
+     *   vencidos: array{receber: float, pagar: float, qtd: int},
      *   dias: array<int, array{
      *     data: string, data_label: string, is_today: bool, is_past: bool,
      *     entradas: float, saidas: float, liquido: float, saldo_acumulado: float,
@@ -86,13 +94,11 @@ class FluxoCaixaService
         $fimProjecao = $hoje->addDays($dias);
 
         // ─────────────────────────── Saldo hoje (Q1) ───────────────────────────
-        // SUM(saldo_cached) das contas ativas. Skip null.
-        $saldoHoje = (float) ContaBancaria::query()
-            ->where('business_id', $businessId)
-            ->whereNotNull('saldo_cached')
-            ->sum('saldo_cached');
+        $contas = (new SaldoDasContas())->hoje($businessId);
+        $saldoHoje = $contas['saldo'];
 
-        $contaPrincipal = $this->resolverContaPrincipal($businessId);
+        $contaPrincipal = $this->resolverContaPrincipal($businessId, $contas['nomes']);
+        $vencidos = $this->vencidosEmAberto($businessId, $hoje);
 
         // ─────────────────────── Títulos futuros (vencimento) ───────────────────────
         $titulosFuturos = Titulo::query()
@@ -109,7 +115,7 @@ class FluxoCaixaService
             ->where('business_id', $businessId)
             ->whereBetween('data_baixa', [$inicioHistorico->toDateString(), $hoje->subDay()->toDateString()])
             ->whereNull('estorno_de_id') // ignora estornos
-            // 2026-12-09: e a baixa que foi estornada, e a compensação (sem dinheiro) — mesma regra
+            // 2026-12-09: e a baixa que foi estornada, e a compensação/perda (sem dinheiro) — mesma regra
             // do FluxoRealizadoService.
             ->whereNotExists(function ($q) use ($businessId) {
                 $q->select(DB::raw(1))
@@ -117,10 +123,7 @@ class FluxoCaixaService
                   ->whereColumn('e.estorno_de_id', 'fin_titulo_baixas.id')
                   ->where('e.business_id', $businessId);
             })
-            ->where(function ($q) {
-                $q->whereNull('meio_pagamento')
-                  ->orWhere('meio_pagamento', '!=', FluxoRealizadoService::MEIO_SEM_CAIXA);
-            })
+            ->where(fn ($q) => TituloBaixa::somenteComCaixa($q))
             ->with(['titulo:id,tipo,cliente_descricao,categoria_id', 'titulo.categoria:id,nome'])
             ->orderBy('data_baixa')
             ->get();
@@ -176,6 +179,14 @@ class FluxoCaixaService
                     ];
                 }
             } else {
+                if ($isToday) {
+                    foreach ($vencidos['eventos'] as $evento) {
+                        $eventos[] = $evento;
+                    }
+                    $entradasDia += $vencidos['receber'];
+                    $saidasDia += $vencidos['pagar'];
+                }
+
                 // Futuro: títulos com vencimento neste dia
                 foreach ($titulosPorDia->get($dataIso, []) as $t) {
                     /** @var Titulo $t */
@@ -223,15 +234,62 @@ class FluxoCaixaService
             'pior_dia'      => $piorDia,
             'margem_minima' => self::MARGEM_MINIMA_PADRAO,
             'conta'         => $contaPrincipal,
+            'tem_saldo'     => $contas['contas'] !== [],
+            'vencidos'      => ['receber' => $vencidos['receber'], 'pagar' => $vencidos['pagar'], 'qtd' => $vencidos['qtd']],
             'dias'          => $diasArray,
         ];
     }
 
     /**
-     * Resolve nome da conta principal pro caption do KPI "Saldo hoje".
-     * Estratégia: conta ativa pra boleto + ID mais baixo; fallback primeira conta.
+     * O que já venceu e segue em aberto, um total por lado, no formato dos eventos do dia. O id é
+     * negativo porque a linha junta vários títulos e não abre nenhum.
+     *
+     * @return array{receber: float, pagar: float, qtd: int, eventos: list<array{id: int, kind: string, descricao: string, contraparte: string, categoria: string, valor: float}>}
      */
-    private function resolverContaPrincipal(int $businessId): string
+    private function vencidosEmAberto(int $businessId, CarbonImmutable $hoje): array
+    {
+        $porTipo = Titulo::query()
+            ->where('business_id', $businessId)
+            ->whereIn('status', ['aberto', 'parcial'])
+            ->where('vencimento', '<', $hoje->toDateString())
+            ->where('valor_aberto', '>', 0)
+            ->whereNull('deleted_at')
+            ->toBase()
+            ->selectRaw('tipo, COUNT(*) AS qtd, SUM(valor_aberto) AS total')
+            ->groupBy('tipo')
+            ->get()
+            ->keyBy('tipo');
+
+        $saida = ['receber' => 0.0, 'pagar' => 0.0, 'qtd' => 0, 'eventos' => []];
+        foreach (['receber' => [-1, 'receivable'], 'pagar' => [-2, 'payable']] as $tipo => [$id, $kind]) {
+            $linha = $porTipo->get($tipo);
+            if ($linha === null) {
+                continue;
+            }
+            $qtd = (int) $linha->qtd;
+            $saida[$tipo] = round((float) $linha->total, 2);
+            $saida['qtd'] += $qtd;
+            $saida['eventos'][] = [
+                'id'          => $id,
+                'kind'        => $kind,
+                'descricao'   => 'Vencidos em aberto',
+                'contraparte' => $qtd === 1 ? '1 lançamento' : "{$qtd} lançamentos",
+                'categoria'   => '—',
+                'valor'       => $saida[$tipo],
+            ];
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Resolve nome da conta principal pro caption do KPI "Saldo hoje".
+     * Estratégia: conta ativa pra boleto + ID mais baixo; fallback primeira conta; sem nenhuma
+     * configurada no Financeiro, a primeira conta do núcleo que entrou no saldo.
+     *
+     * @param  list<string>  $doNucleo  nomes das contas que entraram pelo saldo do núcleo
+     */
+    private function resolverContaPrincipal(int $businessId, array $doNucleo): string
     {
         $conta = ContaBancaria::query()
             ->where('business_id', $businessId)
@@ -248,7 +306,11 @@ class FluxoCaixaService
                 ->first();
 
         if (! $conta) {
-            return 'Sem conta cadastrada';
+            return match (count($doNucleo)) {
+                0 => 'Sem conta cadastrada',
+                1 => $doNucleo[0],
+                default => $doNucleo[0].' (+ '.(count($doNucleo) - 1).' outras)',
+            };
         }
 
         $qtdContas = ContaBancaria::query()

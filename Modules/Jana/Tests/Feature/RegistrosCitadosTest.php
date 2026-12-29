@@ -7,7 +7,6 @@ use App\Contracts\Jana\FichaAoLado;
 use App\User;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Modules\Jana\Http\Controllers\ChatController;
-use Modules\Jana\Http\Controllers\TelaUnicaController;
 use Modules\Jana\Services\Ai\RegistrosCitados;
 
 uses(Tests\TestCase::class);
@@ -122,7 +121,7 @@ it('UC-JUNICA-29: no máximo oito registros por resposta', function () {
     expect(app(RegistrosCitados::class)->conferir(rcUsuario('rc.ver'), 98, $citados))->toHaveCount(RegistrosCitados::MAXIMO);
 });
 
-it('UC-JUNICA-29: chave desligada = o fim da resposta nem leva `ligadas`; ligada, leva os conferidos', function () {
+it('UC-JUNICA-29: toda empresa leva os conferidos no fim da resposta (sem chave desde 2026-12-17)', function () {
     $ligadas = function (array $citados) {
         $c = (new ReflectionClass(ChatController::class))->newInstanceWithoutConstructor();
         $m = new ReflectionMethod(ChatController::class, 'ligadasDoTurno');
@@ -131,15 +130,6 @@ it('UC-JUNICA-29: chave desligada = o fim da resposta nem leva `ligadas`; ligada
     };
     $citados = [['tipo' => 'rc_teste', 'id' => 1]];
 
-    expect(RegistrosCitados::ligada(98))->toBeFalse()
-        ->and($ligadas($citados))->toBe([]);
-
-    // Só a chave nova, sem a tela única (onde a ficha abre): continua desligada.
-    config(['feature-flags.forced_on' => RegistrosCitados::CHAVE]);
-    expect(RegistrosCitados::ligada(98))->toBeFalse()
-        ->and($ligadas($citados))->toBe([]);
-
-    config(['feature-flags.forced_on' => RegistrosCitados::CHAVE.','.TelaUnicaController::CHAVE]);
     expect(RegistrosCitados::ligada(98))->toBeTrue()
         ->and(RegistrosCitados::ligada(0))->toBeFalse()
         ->and($ligadas($citados))->toBe(['ligadas' => [['tipo' => 'rc_teste', 'id' => 1, 'rotulo' => 'Registro 1', 'valor' => null, 'destaque' => null]]])

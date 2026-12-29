@@ -264,7 +264,7 @@ Ligar a NFC-e nessas empresas é passo de cutover da migração (US-NFE-074), n�
 - [x] Schema flexível: coluna `metadata` JSON pra CBS/IBS futuros (ARQ-0004)
 - [x] **Cascade fallback respeitado** (ARQ-0006): `MotorTributarioService::calcular` itera Nível 1→4 com cache em memória; testes Pest cobrem 10 cenários (níveis 1-4 + edge cases + multi-tenant)
 - [x] **UI fase 2 (CRUD básico)** — Index lista regras + config default; RegraForm create/edit; ConfigDefault Nível 4 com regime + alíquotas; permissão `nfe.tributacao.manage`; sidebar entry "Tributação"; tests Pest controller (7 cenários)
-- [ ] **Bridge automática** (ARQ-0005): listener `SyncFiscalRuleToTaxRate` upsert linha em `tax_rates` core (compat Connector)
+- ~~Bridge automática com `tax_rates` (ARQ-0005)~~: aposentada pela ADR ARQ-0008 em 2026-12-28
 - [ ] **Importação CSV** em massa: upload datasets Receita Federal (NCM 8d) ou CONFAZ (CEST 7d):
   - Preview antes de aplicar (10 primeiras linhas + totais)
   - Detecta duplicados existentes (skip ou update via `--update-existing` flag)
@@ -277,7 +277,7 @@ Ligar a NFC-e nessas empresas é passo de cutover da migração (US-NFE-074), n�
   - Filtro "Sem uso 90d" (candidatos a limpeza)
   - Filtro "Suspeitas" (heurísticas: ICMS=0 fora Simples, ICMS-ST sem MVA, etc.)
 - [ ] **Override por produto** opt-in via `products.fiscal_rule_override_id` (ARQ-0006 Nível 1)
-- [ ] **Evento publicado** `FiscalRuleCreated`/`Updated`/`Deleted` (consumido pelo bridge ARQ-0005)
+- [ ] **Evento publicado** `FiscalRuleCreated`/`Updated`/`Deleted` (a ponte que o consumia saiu na ARQ-0008)
 - [ ] **Audit log** Spatie em todas mutações (R-NFE-013)
 - [ ] **Multi-tenant scope** `business_id` em todas queries (R-NFE-001)
 - [ ] **Permissão Spatie** `nfe.tributacao.manage` (R-NFE-002)
@@ -285,7 +285,6 @@ Ligar a NFC-e nessas empresas é passo de cutover da migração (US-NFE-074), n�
   - Criar regra simples + duplicidade rejeitada (UNIQUE constraint)
   - Importação CSV happy path + linhas inválidas (parsial sucesso)
   - Cascade fallback Nível 2 → 3 → 4 com fixtures
-  - Bridge cria/atualiza/deleta `tax_rates` espelho
   - Preview de cálculo retorna shape correto
   - Multi-tenant isolation (business A não vê regras de B)
 
@@ -590,10 +589,10 @@ Quando o contador a edita para 18% em 07/10/2026
 Então nasce uma versão nova válida de 07/10/2026, a antiga ganha valida_ate = 06/10/2026 e nenhuma outra coluna dela muda
 E recalcular com data 06/10/2026 dá 120,00 e com 07/10/2026 dá 180,00 (item de 1.000,00)
 E o override por produto que apontava a versão antiga passa a usar a vigente
-E o tax_rate vinculado passa para a versão nova (o cadastro de impostos não ganha linha repetida)
+E nenhum imposto é criado no cadastro antigo (`tax_rates`)
 ```
 
-**Contrato:** ADR 0093 G8 (append-only) · D-OPERACAO · ADR ARQ-0005 (vínculo com `tax_rates`).
+**Contrato:** ADR 0093 G8 (append-only) · D-OPERACAO · ADR ARQ-0008 (`tax_rates` aposentada).
 **Implementação:** `Modules/NfeBrasil/Models/NfeFiscalRule.php` (`novaVersao`) · `Modules/NfeBrasil/Http/Controllers/TributacaoController.php` (`update`, `regraEditavel`) · `Modules/NfeBrasil/Services/MotorTributarioService.php` (Nível 1 segue a cadeia) · `Modules/NfeBrasil/Services/Tributacao/ImportRegrasCsvService.php` (`aplicar`: a reimportação por CSV também gera versão nova, desde 2026-11-24 · UC-NFIM-09).
 **Testado em:** `Modules/NfeBrasil/Tests/Feature/MotorTributarioServiceTest.php` · `Modules/NfeBrasil/Tests/Feature/OperacaoFiscalTenantTest.php` · `Modules/NfeBrasil/Tests/Feature/ImportRegrasCsvVersaoVigenteTest.php` (lane `nfebrasil-pest`).
 
@@ -833,6 +832,7 @@ Então o contador recebe um e-mail com um ZIP de 2 XML (a autorizada e a cancela
 E o envio fica registrado; rodar de novo no mesmo mês não manda outro e-mail
 E nota do mês sem XML no storage é contada no e-mail, não some
 E nota de outra empresa ou de outro mês não entra; empresa sem contador ou sem nota não recebe nada
+E nota de teste (homologação, tpAmb 2 no XML) não entra, e a gaveta diz quantas ficaram fora
 E o agendamento mensal (dia 5, 07:00) só roda com a chave ligada
 ```
 
@@ -952,6 +952,84 @@ Quando peço NFC-e (modelo 65) dessa venda, a emissão recusa
 **Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`emitirParaTransaction`, `ehBonificacao`, `comoBonificacao`) · `Modules/NfeBrasil/Listeners/EmitirNfceAoFinalizarVenda.php`.
 **Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeBonificacaoTest.php` (lane `nfebrasil-pest`).
 **Fora deste item:** bonificação "sem ST" do Delphi (decisão pendente); a tela que grava o `sub_type` e o Financeiro sem título.
+
+### R-NFE-048 · Venda do Simples e do MEI a não contribuinte de outra UF
+
+```gherkin
+Dado uma empresa do Simples (CRT 1) ou MEI (CRT 4) e uma venda a não contribuinte de outra UF
+Quando emito a NF-e (modelo 55)
+Então a nota sai sem o grupo ICMSUFDest e não pede a alíquota interna do destino
+E com cobra_difal_simples marcado na UF, o grupo sai com a interestadual do Senado (4, 7 ou 12) e não com 0,00
+E o CFOP da Configuração padrão sai com o par interestadual: 5101 e 5102 viram 6101 e 6102 para contribuinte
+E 6107 e 6108 para não contribuinte; os demais, os de ST e o CFOP escolhido na regra ou na operação ficam como estão
+E no MEI (CRT 4) o 5102 vira sempre 6102, para contribuinte ou não
+```
+
+**Contrato:** NT 2025.002, regra NA01-20 (rejeição 694), exceção 12: não se aplica ao emitente com CRT 1 ou 4 · STF, ADI 5.464 e ADI 5.469 (cláusula nona do Convênio ICMS 93/2015) · leiaute 4.00, `pICMSInter` só aceita 4.00, 7.00 e 12.00 · Resoluções do Senado 22/1989 e 13/2012 · MOC, rejeição 733 (CFOP iniciado em 5 com idDest diferente de 1) · Anexo II do Convênio s/nº de 1970, na redação do Ajuste SINIEF 03/24 · NT 2024.001 v1.20, regra N12a-90 (rejeição 337): com CRT 4 e CSOSN 102 só entram 5102 e 6102.
+**Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`montarItensNfe`, `cfopDaVendaParaFora`) · `Modules/NfeBrasil/Services/MotorTributarioService.php` (`simplesSemDifal`, `interestadualDoSenado`).
+**Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php` (lane `nfebrasil-pest`).
+
+### R-NFE-049 · Item isento ou não tributado para outra UF
+
+```gherkin
+Dado um item isento ou não tributado (CST 40 ou 41, CSOSN 103, 300 ou 400) sem alíquota, para não contribuinte de outra UF
+Quando emito a NF-e
+Então o item sai sem o grupo ICMSUFDest
+```
+
+**Contrato:** NT 2025.002, regra NA01-20, exceção 10.
+**Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`montarItensNfe`).
+**Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php` (lane `nfebrasil-pest`).
+
+### R-NFE-050 · A nota da cobrança recorrente para outra UF
+
+```gherkin
+Dado uma fatura recorrente paga, de cliente de outra UF
+Quando emito a NF-e da fatura
+Então o CFOP, o DIFAL e o indicador de IE saem da mesma conta da venda (R-NFE-037, 048 e 049)
+E a fatura dentro do estado, e a que já saía autorizada, ficam como estão
+```
+
+**Contrato:** MOC, rejeição 733 · NT 2025.002, regra NA01-20 (rejeição 694).
+**Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`emitirParaInvoice`, `faturaPelaContaDaVenda`).
+**Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php` (lane `nfebrasil-pest`).
+
+### R-NFE-051 · A nota da venda com kit leva o kit, não os componentes
+
+```gherkin
+Dado um kit de 100,00 com 2 A e 1 B, vendido no balcão (a venda grava também A 80,00 e B 20,00, para o estoque)
+Quando a NF-e ou a NFC-e é emitida
+Então sai 1 item (o kit), vProd 100,00, vDesc 0,00 e vNF 100,00 — antes: 3 itens, vProd 200,00, vDesc 100,00, vNF 100,00
+E na venda separada kit 100,00 + serviço 100,00 a NF-e e a NFS-e saem 100,00 cada — antes: 133,33 e 66,67
+E kit com componente decidido como serviço segue recusado, e componente com natureza a decidir segue bloqueando
+E adicional de restaurante (`modifier`) continua sendo item
+E a nota já emitida com os componentes continua abrindo (pelo XML) e devolvendo (casa com as linhas de antes)
+```
+
+**Contrato:** `final_total` da venda (REGRA MESTRE): o componente repete o dinheiro da linha do kit. Mostrar só o kit é o padrão; as peças, por escolha (R-NFE-052). Decisão do [W] em 2026-12-28.
+**Implementação:** `Modules/NfeBrasil/Services/Venda/KitNaNota.php` · `Modules/NfeBrasil/Services/NfeService.php` (`linhasDaNota`, `componentesDosKits`) · `Modules/NfeBrasil/Services/SeparacaoNotasDaVenda.php` (`separar`) · `Modules/NfeBrasil/Services/DevolucaoService.php` (`linhasDaNota`).
+**Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeKitDaVendaTest.php` (lane `nfebrasil-pest`).
+**Fora deste item:** o item sai com o NCM e a regra do kit; kit sem NCM usa o NCM padrão da empresa.
+
+### R-NFE-052 · A empresa escolhe se a nota lista só o kit ou as peças dele
+
+```gherkin
+Dado o kit de 100,00 da R-NFE-051 e a empresa que não ligou nada
+Então a nota segue com 1 item, o kit
+Dado a função `kit_em_pecas` ligada na Configuração do Fiscal
+Então saem A 80,00 e B 20,00 no lugar do kit, vProd 100,00, vDesc 0,00 e vNF 100,00, cada peça com o NCM e o imposto dela
+E o cadastro do kit (`products.kit_na_nota`) manda mais que a empresa: só o kit, as peças ou vazio (como a empresa)
+E o preço é repartido pelo peso de cada peça na venda, em centavos: 100,00 em três partes iguais, 2 A + 1 B, sai 66,67 + 33,33
+E kit com peça sem preço, ou decidido como serviço pelo contador, sai inteiro
+E na venda separada a peça que é serviço vai para a NFS-e; na nota comum ela é recusada, como todo serviço
+E a nota emitida guarda os kits em peças (`metadata.kits`): trocar a opção depois não muda a consulta, a devolução nem a Nota de Crédito
+E o ST que o caixa mostra é o da nota, também em peças
+```
+
+**Contrato:** decisão do [W] em 2026-12-28 ("os dois tipos com configuração") · REGRA MESTRE de valor.
+**Implementação:** `Modules/NfeBrasil/Services/Venda/KitNaNota.php` · `Modules/NfeBrasil/Services/Funcoes/FuncoesDoFiscal.php` · `Modules/NfeBrasil/Services/DevolucaoService.php` (`partesNaNota`) · `app/Services/Sells/IcmsStDaVenda.php` (`pecasDoKit`).
+**Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeKitDaVendaTest.php` (lane `nfebrasil-pest`) · `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` (UC-VST-07) · `tests/Feature/Produto/EditarProdutoNadaMudaTest.php` (UC-PEDIT-44).
+**Fora deste item:** o cadastro Novo e a cópia de produto não têm o campo (o kit nasce seguindo a empresa). Venda gravada com ST e ainda sem nota usa a escolha do dia da emissão: trocar a opção entre a venda e a nota pode mudar o ST dela.
 
 ### R-NFSE-004 · A NFS-e lê o certificado ativo da empresa pelo CertificadoService
 
@@ -1905,6 +1983,7 @@ Como dono da empresa, quero que o XML das notas do mês chegue ao meu contador s
 - [x] O comando monta o ZIP das autorizadas e canceladas da competência, manda ao contador e registra, uma vez por empresa × mês — R-NFE-038, UC-FNFE-37/38
 - [x] Sem contador, sem nota ou em dry-run nada sai; o agendamento mensal fica atrás de `NFEBRASIL_ENVIO_XML_CONTADOR` (desligada) — UC-FNFE-39
 - [x] Multi-tenant: nota e contador de outra empresa nunca entram (tenants 98 e 99)
+- [x] Nota de teste (homologação) fica fora do ZIP, do e-mail e da contagem da gaveta, com aviso — UC-FNFE-98
 - [ ] O drawer do cockpit mostra o histórico real (`nfe_envios_contador`) e o botão envia agora, com permissão
 - [ ] Ligar o envio automático em produção — **decisão [W]** (manda e-mail para fora)
 
@@ -2027,6 +2106,7 @@ Como empresa que compra de fornecedor, quero que a NF-e que chega pela SEFAZ e a
 - [x] Upload grava com `origem=upload`, sem NSU — UC-NFENT-02
 - [x] Nota emitida para outro CNPJ é recusada e nada é gravado (Tier 0, ADR 0093) — UC-NFENT-03
 - [x] A mesma chave não entra duas vezes na empresa — UC-NFENT-04
+- [x] A nota que a busca na SEFAZ só tinha em resumo é completada pelo XML enviado, sem virar outra nota — UC-NFENT-06
 - [x] Atrás da flag `nfebrasil.entrada_xml_enabled`, desligada por padrão — UC-NFENT-05
 - [ ] Rota e tela de envio do arquivo (fase 4, tela de conferência)
 

@@ -339,6 +339,7 @@ return [
     'download_complete_backup' => 'Download complete backup',
     'backup_doesnt_exist' => "Backup Doesn't exist",
     'backup_ultimo_nao_excluir' => 'This is the only backup on disk — create a new one before deleting it.',
+    'backup_exclusao_em_andamento' => 'Another deletion is in progress. Try again.',
     'backup_enfileirado' => 'Backup queued. You can close this screen — it runs on the server.',
     'lot_report' => 'Lot Report',
     'purchase_payment_report' => 'Purchase Payment Report',
@@ -1559,6 +1560,8 @@ return [
     'cogs' => 'COGS:',
     'cogs_help_text' => 'Cost of Goods Sold = Starting inventory(opening stock) + purchases − ending inventory(closing stock)',
     'overall_summary' => 'Overall Summary',
+    'bloquear_peca_reservada' => 'Do not sell reserved items',
+    'bloquear_peca_reservada_help' => 'When off, the sale warns and goes through. When on, a sale that takes stock reserved for another sale or job sheet is refused.',
     'bloquear_venda_preco_zero_app' => 'Block selling zero-price products in the app',
     'bloquear_venda_preco_zero_app_help' => 'Applies only to the store app quick sale. When off, the app sells products priced at 0.00 (e.g. gifts).',
     // Module list labels (ModuleUtil::availableModules).

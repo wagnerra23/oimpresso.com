@@ -1,7 +1,7 @@
-<div class="modal-dialog" role="document">
+<div class="modal-dialog modal-lg" role="document">
   <div class="modal-content">
 
-    {!! Form::open(['url' => action([\App\Http\Controllers\Restaurant\ModifierSetsController::class, 'store']), 'method' => 'post', 'id' => 'table_add_form' ]) !!}
+    {!! Form::open(['url' => action([\Modules\Restaurante\Http\Controllers\ModifierSetsController::class, 'store']), 'method' => 'post', 'id' => 'table_add_form' ]) !!}
 
     <div class="modal-header">
       <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
@@ -34,24 +34,25 @@
                   @php
                     $html = '<tr><td>
                           <div class="form-group">
-                            <input type="text" name="modifier_name[]" 
+                            <input type="text" name="modifier_name[__i__]" 
                             class="form-control" 
                             placeholder="' . __( 'lang_v1.name' ) . '" required>
                           </div>
                         </td>
                         <td>
                           <div class="form-group">
-                            <input type="text" name="modifier_price[]" class="form-control input_number" 
+                            <input type="text" name="modifier_price[__i__]" class="form-control input_number" 
                             placeholder="' . __( 'lang_v1.price' ) . '" required>
                           </div>
-                        </td>';
+                        </td>
+                        <td class="insumo-do-adicional" data-campo="modifier_insumo[__i__]"></td>';
 
                     $html_other_row = $html . '<td>
                             <button class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-error pull-right remove-modifier-row" type="button"><i class="fa fa-minus"></i></button>
                           </td>
                         </tr>';
 
-                    $html_first_row = $html . "<td>
+                    $html_first_row = str_replace('__i__', '0', $html) . "<td>
                             <button class='tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-primary pull-right add-modifier-row' type='button'
                             data-html='{{ $html_other_row }}'>
                             <i class='fa fa-plus'></i></button>
@@ -62,6 +63,7 @@
                   
                   
                 </th>
+                <th>Insumo que sai do estoque (opcional)</th>
                 <th>&nbsp;</th>
               </tr>
             </thead>

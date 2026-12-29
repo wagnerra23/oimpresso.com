@@ -1,7 +1,7 @@
 /**
  * Devolução V3.2 · onda 4 · o que a comparação com o mercado pediu — o que a TELA faz.
  *
- * @covers-us UC-DVREG-21 UC-DVREG-22 UC-DVREG-23 UC-DVOC-34 UC-DVDES-05
+ * @covers-us UC-DVREG-30 UC-DVREG-21 UC-DVREG-22 UC-DVREG-23 UC-DVOC-34 UC-DVDES-05
  *
  * O Pest (DevolucaoSetoresOnda4Test) prova o servidor: 422 fora do prazo, a OS na Oficina, as props.
  * Aqui é o que o operador vê e clica: o aviso de troca fora do prazo e o botão desligado, o
@@ -130,6 +130,27 @@ function props(over: { troca?: Record<string, unknown>; motivo?: string; setor?:
 
 const botaoConcluir = () => document.querySelector('[data-contract="concluir"]') as HTMLButtonElement;
 
+describe('UC-DVREG-30 · a desistência já diz a causa', () => {
+  it('escolher "Desistência" preenche a causa Cliente e mantém a causa que já estava escolhida', () => {
+    const p = props({ motivo: 'defeito' });
+    p.causas = [...p.causas, { valor: 'cliente', rotulo: 'Cliente' }];
+    p.rascunho.itens[0]!.causa = null as never;
+    render(<OcorrenciaRegistrar {...(p as never)} />);
+    escolher(/^Motivo de Camisa/, 'Desistência');
+    expect(screen.getByLabelText(/^Causa de Camisa/).textContent).toContain('Cliente');
+    escolher(/^Causa de Camisa/, 'Causa: Produção');
+    escolher(/^Motivo de Camisa/, 'Defeito');
+    escolher(/^Motivo de Camisa/, 'Desistência');
+    expect(screen.getByLabelText(/^Causa de Camisa/).textContent).toContain('Produção');
+  });
+});
+
+/** Escolhe no Select (Radix) pelo teclado, como o jsdom aceita. */
+function escolher(campo: RegExp, opcao: string) {
+  fireEvent.keyDown(screen.getByLabelText(campo), { key: 'Enter' });
+  fireEvent.keyDown(screen.getByRole('option', { name: opcao }), { key: 'Enter' });
+}
+
 describe('Registrar · prazo da troca (UC-DVREG-21)', () => {
   it('UC-DVREG-21 · desistência fora do prazo: avisa e desliga Concluir para quem não é administrador', () => {
     enviar.mockResolvedValue({ ok: false, mensagem: 'sem prévia' });
@@ -181,6 +202,25 @@ describe('Registrar · troca no balcão (UC-DVREG-23)', () => {
 
     fireEvent.click(botaoConcluir());
     await waitFor(() => expect(visit).toHaveBeenCalledWith('/pos/create?contact_id=4321&origem=devolucao_troca:55'));
+  });
+
+  it('UC-DVREG-23 · sem caixa aberto, a venda da troca abre em /sells/create com o cliente', async () => {
+    enviar.mockImplementation(async (url: string) =>
+      url.endsWith('/concluir')
+        ? { ok: true, mensagem: 'ok', dados: { mensagem: 'ok', ocorrencia: { id: 56, numero: 'DV-0056', estado: 'concluida', antes_imposto: 100, imposto: 0, desconto: 0, total: 100 } } }
+        : { ok: false, mensagem: 'sem prévia' },
+    );
+    render(<OcorrenciaRegistrar {...props({ troca: { vencido: false, venda_url: '/sells/create' } })} />);
+
+    fireEvent.click(botaoConcluir());
+    await waitFor(() => expect(visit).toHaveBeenCalledWith('/sells/create?contact_id=4321&origem=devolucao_troca:56'));
+  });
+
+  it('UC-DVREG-23 · quem não pode vender não recebe a opção', () => {
+    enviar.mockResolvedValue({ ok: false, mensagem: 'sem prévia' });
+    render(<OcorrenciaRegistrar {...props({ troca: { vencido: false, venda_url: null } })} />);
+
+    expect(document.querySelector('[data-contract="abrir-troca"]')).toBeNull();
   });
 
   it('UC-DVREG-23 · sem cliente identificado, a opção não aparece — controle negativo', () => {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /**
  * KbHealthSnapshotTest — régua derivada doc↔código no kb:health-check (2026-07-23).
+ * @covers-us US-KB-012
  *
  * O health-check ganhou 3 checks DERIVADOS do trilho A1–D (code_drift_flagged /
  * code_nodes / code_edges) e a flag --snapshot que persiste 1 row/(business,dia)
@@ -108,6 +109,8 @@ it('code_drift_flagged BATE com a contagem real do business + status coerente', 
     // Robusto a resíduo da lane sqlite compartilhada (mesmo processo :memory,
     // muitos arquivos): prova que o CHECK conta a verdade do banco por-business e
     // que o status segue a regra (>0 → warn, 0 → ok) — não depende de slate limpo.
+    kbSeedReguaDocCodigo(1); // KB vazia reprova o health-check: precisa haver nó
+
     $real = (int) DB::table('kb_nodes')
         ->where('business_id', 1)->whereNull('deleted_at')->whereNotNull('code_drift_state')->count();
 
@@ -137,6 +140,7 @@ it('sem --snapshot não grava história (run só reporta)', function () {
 });
 
 it('multi-tenant Tier 0: health-check biz=1 conta SÓ biz=1, ignora o cenário de biz=99', function () {
+    kbSeedReguaDocCodigo(1);  // KB vazia reprova o health-check: biz=1 tem o próprio cenário
     kbSeedReguaDocCodigo(99); // cenário (1 drift + 2 code-nodes + 1 edge) vive em biz=99
 
     // Contagens REAIS por business (robusto a resíduo da lane compartilhada).

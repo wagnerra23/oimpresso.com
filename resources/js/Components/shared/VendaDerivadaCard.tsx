@@ -37,6 +37,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 
 export interface VendaItem {
   type: 'product' | 'service';
@@ -85,8 +86,12 @@ export default function VendaDerivadaCard({ venda }: { venda: VendaDerivada }) {
     );
   };
 
+  // /sells/{id}/print só responde a AJAX: window.open abria uma aba em branco.
   const handleImprimirRecibo = () => {
-    window.open(`/sells/${venda.id}/print`, '_blank', 'noopener,noreferrer');
+    printSaleReceipt({ printUrl: `/sells/${venda.id}/print`, invoiceNo: venda.invoice_no }).catch((err) => {
+      console.error('Falha ao imprimir venda', err);
+      toast.error(err instanceof Error ? err.message : 'Erro ao gerar o recibo.');
+    });
   };
 
   // Decisão Wagner Onda 5 follow-up: Web Share API nativa (mobile/PWA share-sheet)
@@ -153,7 +158,7 @@ export default function VendaDerivadaCard({ venda }: { venda: VendaDerivada }) {
   return (
     <div className="ofc-venda-card relative mx-5 mt-4 mb-2 rounded-[10px] border border-emerald-600/70 bg-gradient-to-br from-emerald-50 to-amber-50/30 px-5 pt-5 pb-4">
       <div className="ofc-venda-flag absolute -top-2.5 left-4 rounded-full bg-emerald-600 px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-white">
-        Integração Vendas × Oficina
+        Venda desta OS
       </div>
 
       <div className="ofc-venda-head mb-3">
@@ -164,7 +169,7 @@ export default function VendaDerivadaCard({ venda }: { venda: VendaDerivada }) {
           </code>
         </div>
         <div className="mt-1 text-[11px] font-medium text-emerald-800/80">
-          Auto-criada na transição para "Pronto" (ADR 0192)
+          Criada quando o serviço foi concluído.
         </div>
       </div>
 

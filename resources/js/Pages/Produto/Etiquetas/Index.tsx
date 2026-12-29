@@ -13,6 +13,7 @@
 // abre /labels/preview com os MESMOS parâmetros que o formulário da Blade enviava.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { router } from '@inertiajs/react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
@@ -28,12 +29,16 @@ interface Linha {
   product_id: number; variation_id: number; nome: string; variacao: string | null; sku: string;
   precos: Record<string, Record<Tipo, string | null>>;
   qtd?: number; lote?: string; validade?: string;
+  /** Lote preparado numa ordem de fabricação (US-ESTOQUE-050): sai outra etiqueta, com os dados do servidor. */
+  preparo?: { ordem_id: number; lote: string; preparo: string; validade: string | null; por: string };
 }
 interface Item extends Linha { qtdTxt: string; loteTxt: string; validadeTxt: string; embalagem: string; grupo: string }
 interface Modelo { id: number; nome: string; colunas: number; por_folha: number; largura: number; altura: number; padrao: boolean }
 interface Props {
   linhas: Linha[]; grupos: { id: number; nome: string }[]; modelos: Modelo[];
   negocio: string; usa_lote: boolean; usa_validade: boolean;
+  /** Pode cadastrar modelo de etiqueta (`barcode_settings.access`). */
+  podeCriarModelo?: boolean;
 }
 interface Achado { id: number; text: string; product_id: number; variation_id: number }
 
@@ -53,14 +58,17 @@ const item = (l: Linha): Item => ({
   ...l, qtdTxt: String(l.qtd ?? 1), loteTxt: l.lote ?? '', validadeTxt: l.validade ?? '', embalagem: '', grupo: '0',
 });
 
-export default function ProdutoEtiquetasIndex({ linhas, grupos, modelos, negocio, usa_lote, usa_validade }: Props) {
+export default function ProdutoEtiquetasIndex({ linhas, grupos, modelos, negocio, usa_lote, usa_validade, podeCriarModelo = false }: Props) {
   const [itens, setItens] = useState<Item[]>(() => linhas.map(item));
   const [busca, setBusca] = useState('');
   const [achados, setAchados] = useState<Achado[]>([]);
   const [campos, setCampos] = useState(() => Object.fromEntries(CAMPOS.map((c) => [c.id,
     { on: ['name', 'variations', 'price', 'business_name'].includes(c.id), size: String(c.size) }])) as Record<CampoId, { on: boolean; size: string }>);
   const [tipo, setTipo] = useState<Tipo>('inclusive');
-  const [modeloId, setModeloId] = useState(String((modelos.find((m) => m.padrao) ?? modelos[0])?.id ?? ''));
+  const [modeloEscolhido, setModeloId] = useState('');
+  const [criando, setCriando] = useState(false);
+  // Vale a escolha da pessoa; sem ela, o padrão da empresa (também quando os modelos acabam de ser criados aqui).
+  const modeloId = modelos.some((m) => String(m.id) === modeloEscolhido) ? modeloEscolhido : String((modelos.find((m) => m.padrao) ?? modelos[0])?.id ?? '');
   const [folhaAtual, setFolhaAtual] = useState(1);
 
   const visiveis = CAMPOS.filter((c) => (c.id !== 'lot_number' || usa_lote) && (c.id !== 'exp_date' || usa_validade));
@@ -83,6 +91,9 @@ export default function ProdutoEtiquetasIndex({ linhas, grupos, modelos, negocio
     setItens((s) => [...s, ...r.linhas.filter((l) => !s.some((x) => x.variation_id === l.variation_id)).map(item)]);
   };
 
+  const soPreparo = itens.length > 0 && itens.every((it) => it.preparo);
+  const semValidade = itens.some((it) => it.preparo && !it.preparo.validade);
+
   const folha = useMemo(() => itens.flatMap((it) => Array.from({ length: Math.min(Math.max(parseInt(it.qtdTxt, 10) || 0, 0), 500) }, () => it)), [itens]);
   const folhas = Math.max(1, Math.ceil(folha.length / porFolha));
   const pagina = Math.min(folhaAtual, folhas);
@@ -96,6 +107,7 @@ export default function ProdutoEtiquetasIndex({ linhas, grupos, modelos, negocio
       q.append(`${p}[product_id]`, String(it.product_id));
       q.append(`${p}[variation_id]`, String(it.variation_id));
       q.append(`${p}[quantity]`, it.qtdTxt);
+      if (it.preparo) q.append(`${p}[ordem_id]`, String(it.preparo.ordem_id));
       if (usa_lote) q.append(`${p}[lot_number]`, it.loteTxt);
       if (usa_validade) q.append(`${p}[exp_date]`, it.validadeTxt);
       q.append(`${p}[packing_date]`, it.embalagem);
@@ -151,9 +163,9 @@ export default function ProdutoEtiquetasIndex({ linhas, grupos, modelos, negocio
                       <tr key={it.variation_id} className="border-b border-border">
                         <td className="py-2 pr-3">{it.nome}{it.variacao && <b> {it.variacao}</b>}<div className="font-mono text-xs text-muted-foreground">{it.sku}</div></td>
                         <td className="py-2 pr-3"><Input type="number" min={1} value={it.qtdTxt} aria-label="Nº de etiquetas" onChange={(e) => setItem(i, 'qtdTxt', e.target.value)} /></td>
-                        {usa_lote && <td className="py-2 pr-3"><Input value={it.loteTxt} placeholder="—" aria-label="Lote" onChange={(e) => setItem(i, 'loteTxt', e.target.value)} /></td>}
-                        {usa_validade && <td className="py-2 pr-3"><Input value={it.validadeTxt} placeholder="dd/mm/aaaa" aria-label="Validade" onChange={(e) => setItem(i, 'validadeTxt', e.target.value)} /></td>}
-                        <td className="py-2 pr-3"><Input value={it.embalagem} placeholder="dd/mm/aaaa" aria-label="Data de embalagem" onChange={(e) => setItem(i, 'embalagem', e.target.value)} /></td>
+                        {usa_lote && <td className="py-2 pr-3">{it.preparo ? it.preparo.lote : <Input value={it.loteTxt} placeholder="—" aria-label="Lote" onChange={(e) => setItem(i, 'loteTxt', e.target.value)} />}</td>}
+                        {usa_validade && <td className="py-2 pr-3">{it.preparo ? (it.preparo.validade ?? 'sem validade') : <Input value={it.validadeTxt} placeholder="dd/mm/aaaa" aria-label="Validade" onChange={(e) => setItem(i, 'validadeTxt', e.target.value)} />}</td>}
+                        <td className="py-2 pr-3">{it.preparo ? it.preparo.preparo : <Input value={it.embalagem} placeholder="dd/mm/aaaa" aria-label="Data de embalagem" onChange={(e) => setItem(i, 'embalagem', e.target.value)} />}</td>
                         <td className="py-2 pr-3">
                           <Select value={it.grupo} onValueChange={(v) => setItem(i, 'grupo', v)}>
                             <SelectTrigger aria-label="Grupo de preço"><SelectValue /></SelectTrigger>
@@ -179,9 +191,13 @@ export default function ProdutoEtiquetasIndex({ linhas, grupos, modelos, negocio
           <Stack gap={3}>
             <Inline gap={2} className="justify-between">
               <h2 className="text-sm font-medium">Informações na etiqueta</h2>
-              <span className="text-xs text-muted-foreground">{visiveis.filter((c) => campos[c.id].on).length} de {visiveis.length}</span>
+              {!soPreparo && <span className="text-xs text-muted-foreground">{visiveis.filter((c) => campos[c.id].on).length} de {visiveis.length}</span>}
             </Inline>
-            <Grid fit="sm" gap={3}>
+            {soPreparo && <p className="text-sm">A etiqueta do preparo sai com nome, lote, hora do preparo, validade e quem fez.</p>}
+            {semValidade && (
+              <p role="alert" className="rounded-md border border-border bg-muted p-3 text-sm">Este preparo está sem validade, por isso não dá para imprimir. Preencha o prazo no cadastro do produto antes do próximo preparo, ou reabra a ordem e digite a data.</p>
+            )}
+            {!soPreparo && <Grid fit="sm" gap={3}>
               {visiveis.map((c) => (
                 <Stack key={c.id} gap={1}>
                   <Inline gap={2} align="center" className="text-sm">
@@ -195,9 +211,9 @@ export default function ProdutoEtiquetasIndex({ linhas, grupos, modelos, negocio
                   </Stack>
                 </Stack>
               ))}
-            </Grid>
+            </Grid>}
             <Grid fit="md" gap={3}>
-              <Stack gap={1} className="text-sm">
+              {!soPreparo && <Stack gap={1} className="text-sm">
                 <Label htmlFor="etq-tipo">Preço a imprimir</Label>
                 <Select value={tipo} onValueChange={(v) => setTipo(v as Tipo)}>
                   <SelectTrigger id="etq-tipo"><SelectValue /></SelectTrigger>
@@ -207,7 +223,7 @@ export default function ProdutoEtiquetasIndex({ linhas, grupos, modelos, negocio
                   </SelectContent>
                 </Select>
                 <span className="text-xs text-muted-foreground">Como o preço sai na etiqueta do balcão.</span>
-              </Stack>
+              </Stack>}
               <Stack gap={1} className="text-sm">
                 <Label htmlFor="etq-modelo">Modelo de etiqueta</Label>
                 <Select value={modeloId} onValueChange={(v) => { setModeloId(v); setFolhaAtual(1); }}>
@@ -218,7 +234,26 @@ export default function ProdutoEtiquetasIndex({ linhas, grupos, modelos, negocio
                 </Select>
               </Stack>
             </Grid>
-            <div><Button disabled={!folha.length || !M} onClick={imprimir}>Imprimir {folhas} folha(s)</Button></div>
+            {modelos.length === 0 && (
+              <Stack gap={2} role="alert" align="start" className="rounded-md border border-border bg-muted p-3 text-sm">
+                <b>Sua empresa ainda não tem modelo de etiqueta, por isso não dá para imprimir.</b>
+                {podeCriarModelo ? (
+                  <>
+                    <p>O modelo diz o tamanho da etiqueta e quantas cabem na folha. Podemos criar três prontos: folha A4 com 33 etiquetas e duas bobinas de etiqueta de roupa (3 colunas e 1 coluna).</p>
+                    <Inline gap={2} wrap>
+                      <Button size="sm" disabled={criando} onClick={() => {
+                        setCriando(true);
+                        router.post('/barcodes/modelos-prontos', {}, { preserveState: true, preserveScroll: true, onFinish: () => setCriando(false) });
+                      }}>Criar modelos prontos</Button>
+                      <Button size="sm" variant="outline" asChild><a href="/barcodes">Cadastrar outro tamanho</a></Button>
+                    </Inline>
+                  </>
+                ) : (
+                  <p>Peça a quem cuida das configurações para cadastrar um em Configurações de código de barras.</p>
+                )}
+              </Stack>
+            )}
+            <div><Button disabled={!folha.length || !M || semValidade} onClick={imprimir}>Imprimir {folhas} folha(s)</Button></div>
           </Stack>
         </CardContent>
       </Card>
@@ -235,7 +270,15 @@ export default function ProdutoEtiquetasIndex({ linhas, grupos, modelos, negocio
             ) : (
               <>
                 <Grid gap={2} style={{ gridTemplateColumns: `repeat(${M?.colunas ?? 1}, minmax(0, 1fr))` }}>
-                  {naFolha.map((it, k) => (
+                  {naFolha.map((it, k) => it.preparo ? (
+                    <Stack key={`${it.variation_id}-${k}`} gap={0} className="rounded border border-border bg-white p-2 text-[11px] text-black">
+                      <b>{it.nome}{it.variacao && ` ${it.variacao}`}</b>
+                      <span>Lote: {it.preparo.lote}</span>
+                      <span>Preparo: {it.preparo.preparo}</span>
+                      <b>Validade: {it.preparo.validade ?? 'sem validade'}</b>
+                      <span>Feito por: {it.preparo.por}</span>
+                    </Stack>
+                  ) : (
                     <Stack key={`${it.variation_id}-${k}`} gap={0} align="center" className="rounded border border-border bg-white p-2 text-center text-[11px] text-black">
                       {campos.business_name.on && <b className="text-[9px] uppercase tracking-wide">{negocio}</b>}
                       {campos.name.on && it.nome.length <= 46 && <span>{it.nome}</span>}

@@ -2,10 +2,13 @@
 
 namespace Modules\Connector\Http\Controllers\Api;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Util\OtelHelper;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Modules\Connector\Services\DelphiVinculoService;
 use Modules\Officeimpresso\Entities\Licenca_Computador;
 use Modules\Connector\Http\Requests\StoreLicencaComputadorRequest;
 use App\Business;
@@ -51,7 +54,7 @@ class LicencaComputadorController extends Controller
             $dadosLicenciamento = collect($dados)->firstWhere('NOME_TABELA', 'LICENCIAMENTO');
 
             if ($dadosEmpresa && $dadosLicenciamento) {
-                return $this->processarComEmpresa($dadosEmpresa, $dadosLicenciamento);
+                return $this->processarComEmpresa($dadosEmpresa, $dadosLicenciamento, $request->user());
             }
 
             // Edge case: Delphi mandou array com LICENCIAMENTO mas SEM EMPRESA.
@@ -85,11 +88,32 @@ class LicencaComputadorController extends Controller
 
     /**
      * Fluxo completo: cria/atualiza business + equipamento.
+     *
+     * Guard Tier 0 (ADR 0093), o mesmo de saveEquipamentoRota: o CNPJ vem do corpo, então só o dono do
+     * negócio ou o usuário central do desktop grava. Vem antes do saveBusiness para não criar empresa.
      */
-    private function processarComEmpresa(array $dadosEmpresa, array $dadosLicenciamento)
+    private function processarComEmpresa(array $dadosEmpresa, array $dadosLicenciamento, ?\App\User $user)
     {
-        $businessController = new BusinessController();
-        $business = $businessController->saveBusiness(new Request($dadosEmpresa));
+        $cnpj = $dadosEmpresa['CNPJCPF'] ?? null;
+        $bizId = $cnpj ? Business::query()->where('cnpj', $cnpj)->value('id') : null;
+
+        if (! app(DelphiVinculoService::class)->permite($user, $bizId === null ? null : (int) $bizId)) {
+            Log::warning('[Connector] processa-dados-cliente negado: token sem vínculo com o negócio do CNPJ', [
+                'user_id'          => $user?->id,
+                'user_business_id' => $user?->business_id,
+                'body_business_id' => $bizId,
+            ]);
+
+            return response('N;Acesso negado para este cliente', 200);
+        }
+
+        $business = $this->empresaDoCorpo($dadosEmpresa, $bizId === null);
+
+        // Cadastro que falha não para o cliente: o desktop já recebia S; aqui, por acaso (propriedade
+        // inexistente na resposta de erro). A falha está no log de saveBusiness.
+        if (! $business instanceof Business) {
+            return response('S;Cliente e equipamento liberados', 200);
+        }
 
         if ($business->officeimpresso_bloqueado) {
             return response('N;Cliente bloqueado', 200);
@@ -97,12 +121,41 @@ class LicencaComputadorController extends Controller
 
         $equipamento = $this->saveEquipamento(new Request($dadosLicenciamento), $business->id);
 
+        // Decisão [W] 2026-12-28: a máquina que já trabalhava antes de a empresa ter cadastro entra liberada.
+        if ($equipamento instanceof Licenca_Computador && $equipamento->wasRecentlyCreated
+            && app(DelphiVinculoService::class)->jaTrabalhavaSemCadastro($user, $business, (string) $equipamento->hd)) {
+            Licenca_Computador::whereKey($equipamento->id)->where('business_id', $business->id)->update(['bloqueado' => 0]);
+            $equipamento->bloqueado = 0;
+            Log::info('[Connector] máquina entrou liberada: já trabalhava antes do cadastro da empresa', [
+                'business_id' => $business->id,
+                'licenca_id'  => $equipamento->id,
+            ]);
+        }
+
         if ($equipamento->bloqueado) {
             $motivo = ! empty($equipamento->motivo) ? $equipamento->motivo : 'Motivo não informado';
             return response('N;' . $motivo, 200);
         }
 
         return response('S;Cliente e equipamento liberados', 200);
+    }
+
+    /** Empresa do CNPJ; se for nova, uma chamada por vez, para duas máquinas juntas não criarem duas empresas. */
+    private function empresaDoCorpo(array $dadosEmpresa, bool $nova): mixed
+    {
+        $salvar = fn () => (new BusinessController())->saveBusiness(new Request($dadosEmpresa));
+
+        if (! $nova) {
+            return $salvar();
+        }
+
+        try {
+            return Cache::lock('connector:empresa-nova:'.sha1((string) $dadosEmpresa['CNPJCPF']), 30)->block(10, $salvar);
+        } catch (LockTimeoutException) {
+            Log::warning('[Connector] cadastro de empresa nova esperou demais por outra chamada do mesmo CNPJ');
+
+            return null;
+        }
     }
 
     /**
@@ -168,16 +221,13 @@ class LicencaComputadorController extends Controller
      * passa o dono do negócio OU um usuário central listado em
      * `connector.delphi_master_user_ids`; o resto recebe `N;...` (formato Delphi).
      *
-     * O caminho interno (processarComEmpresa → saveEquipamento) não passa por aqui.
+     * O caminho interno (processarComEmpresa → saveEquipamento) tem o mesmo guard, pelo CNPJ do corpo.
      */
     public function saveEquipamentoRota(Request $request, $business_id)
     {
         $user = $request->user();
         $bizId = (int) $business_id;
-        $masterIds = array_map('intval', (array) config('connector.delphi_master_user_ids', []));
-
-        $permitido = $user !== null
-            && ((int) $user->business_id === $bizId || in_array((int) $user->id, $masterIds, true));
+        $permitido = app(DelphiVinculoService::class)->permite($user, $bizId);
 
         if (! $permitido || ! Business::query()->whereKey($bizId)->exists()) {
             Log::warning('[Connector] salvar-equipamento negado: token sem vínculo com o negócio da URL', [

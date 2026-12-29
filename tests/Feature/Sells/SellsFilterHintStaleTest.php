@@ -54,6 +54,17 @@ describe('Bug fix 2026-05-18 — hint filter stale em Sells/Index', function () 
         expect($src)->toContain("Filtro de data ativo");
     });
 
+    // 2026-12-17 ([L]): a faixa larga ficou só para o filtro ANTIGO (o bug de maio); filtro
+    // normal vira o chip compacto na linha de filtros, com ✕ que limpa o filtro.
+    it('faixa só aparece com filtro antigo; filtro normal vira chip com limpar', function () {
+        $src = file_get_contents(SELLS_INDEX_PATH_ABS);
+        expect($src)->toContain('{dateFilterStale && (');
+        expect($src)->toContain('className="vd-date-filter-hint stale"');
+        expect($src)->toContain('vd-date-chip');
+        expect($src)->toContain('aria-label="Limpar filtro de data"');
+        expect(substr_count($src, 'onClick={clearDateFilter}'))->toBe(2);
+    });
+
     it('Index.tsx detecta dateTo < ontem como stale (proteção contra localStorage stuck)', function () {
         $src = file_get_contents(SELLS_INDEX_PATH_ABS);
         // Logica core: dateTo < yesterday
@@ -70,6 +81,7 @@ describe('Bug fix 2026-05-18 — CSS hint escopado', function () {
         expect($css)->toContain('.sells-cowork .vd-date-filter-hint.stale');
         expect($css)->toContain('.sells-cowork .vd-date-filter-hint-clear');
         expect($css)->toContain('.sells-cowork .vd-date-filter-hint-range');
+        expect($css)->toContain('.sells-cowork .vd-date-chip');
         // Comentário do bug pra rastreabilidade
         expect($css)->toContain('Fix bug 2026-05-18');
     });

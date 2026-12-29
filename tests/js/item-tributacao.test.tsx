@@ -2,6 +2,7 @@
  * Aba Tributação — a PONTE entre o domínio fiscal e a tela.
  *
  * @covers-us UC-V373 UC-V374
+ * @covers-us UC-V432
  *
  * Por que RENDER: `item-fiscal-dominio.test.ts` (18) e `item-fiscal-calculo.test.ts`
  * (9) provam validação e cálculo, e passariam inteiros com a aba mostrando uma
@@ -23,6 +24,7 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 import ItemDetalhe, { type LinhaDoItem } from '@/Pages/Sells/_components/v3/ItemDetalhe';
+import { UFS_DIFAL } from '@/Pages/Sells/_components/v3/item-fiscal-dominio';
 
 /** A linha da cena do controller: 12,50 m² × 68,90 = 861,25 de base. */
 const linha: LinhaDoItem = {
@@ -113,5 +115,21 @@ describe('UC-V374 · abrir um imposto revela os campos DELE', () => {
     expect(screen.getByText('Classificação tributária (cClassTrib)')).toBeTruthy();
     expect(screen.getByText('Crédito presumido')).toBeTruthy();
     expect(screen.getByText('CST / situação — IBS')).toBeTruthy();
+  });
+});
+
+describe('UC-V432 · a UF de destino do DIFAL oferece as 27 UFs', () => {
+  it('a lista tem os 27 estados, sem repetir', () => {
+    expect(UFS_DIFAL).toHaveLength(27);
+    expect(new Set(UFS_DIFAL).size).toBe(27);
+    expect(UFS_DIFAL).toEqual(expect.arrayContaining(['AC', 'AM', 'CE', 'MT', 'PA', 'RN', 'SC', 'TO']));
+  });
+
+  it('ligado, o DIFAL continua sugerindo PR como UF de destino', () => {
+    abrir();
+    fireEvent.click(screen.getByRole('button', { expanded: false, name: /ICMS/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /DIFAL/ }));
+    const campo = screen.getByText('UF de destino').closest('div')!.parentElement!;
+    expect(within(campo).getByRole('combobox').textContent).toContain('PR');
   });
 });

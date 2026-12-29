@@ -2,17 +2,25 @@
 
 namespace Modules\Fiscal\Http\Controllers;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Fiscal\Services\NotasUnifiedService;
 use Modules\NfeBrasil\Models\NfeCertificado;
 use Modules\NfeBrasil\Models\NfeDfeRecebido;
 use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Models\NfeEvento;
+use Modules\NfeBrasil\Models\NfeInutilizacao;
+use Modules\NfeBrasil\Models\NfeSefazStatus;
 use Modules\NfeBrasil\Models\NfseEmissao;
+use Modules\NfeBrasil\Services\Concerns\ResolveUfEmitente;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
+use Modules\NfeBrasil\Services\Tributacao\MudancasDeRegra;
 
 /**
  * Cockpit Fiscal (sub-página 1 do design KB-9.75).
@@ -30,6 +38,8 @@ use Modules\NfeBrasil\Models\NfseEmissao;
  */
 class CockpitController extends Controller
 {
+    use ResolveUfEmitente;
+
     /**
      * Cache key pra KPIs do cockpit por business — 60s TTL (GAP-FISCAL-002).
      * Invalidado via InvalidaCockpitCacheListener (autorização, cancelamento, inutilização,
@@ -64,7 +74,8 @@ class CockpitController extends Controller
         // visões salvas saem da MESMA fonte, pra não voltarem a divergir.
         $notas = $notasService->listar();
 
-        $kpis = Cache::remember(
+        // O número guardado é o da empresa: quem vê só a própria loja tem o dele contado na hora.
+        $kpis = NotasDaLoja::lojas() !== null ? $this->computeKpis($contexto) : Cache::remember(
             $this->kpisCacheKey($businessId),
             self::KPIS_CACHE_TTL_SECONDS,
             fn () => $this->computeKpis($contexto),
@@ -96,10 +107,10 @@ class CockpitController extends Controller
             // rebuildar assets no mesmo passo do PHP.
             'notasMock'   => $notas,
             'savedViewCounts' => $notasService->contadores($notas),
-            'sefazStatus'    => $this->mockSefazStatus(),
-            // Onda 2 — drawers do header (Eventos + Enviar p/ contabilidade)
-            'eventosMock'    => $this->mockEventos(),
-            'contabilData'   => $this->mockContabilData(),
+            'sefazStatus'    => $this->situacaoDaSefaz($businessId),
+            // Onda 2 — drawer Eventos do header. O "Enviar p/ contabilidade" busca os próprios
+            // dados ao abrir (GET /fiscal/contabilidade/resumo, UC-FNFE-94) e não passa por aqui.
+            'eventosSemana'  => $this->eventosDaSemana($this->businessIdDaSessao()),
             'procedencia'     => $this->procedencia(),
             // Atalho "Naturezas de operação" no topo (RUNBOOK-tributacao §Naturezas): a seção
             // mora na Tributação; aqui é só o caminho até ela. null = botão não aparece.
@@ -160,98 +171,67 @@ class CockpitController extends Controller
                 'explica' => 'Contadores derivados da mesma lista exibida — por construção, chip e tabela concordam.',
             ],
             'sefaz' => [
-                'origem'  => 'demonstracao',
-                'explica' => 'Situação fixa no código. Ser real depende de consumir o webservice de status da SEFAZ por UF.',
+                'origem'  => 'real',
+                'explica' => 'Última verificação da SEFAZ do estado da empresa, gravada pelo monitor da SEFAZ. Sem verificação em 24 horas, a tela diz isso.',
             ],
             'eventos' => [
-                'origem'  => 'demonstracao',
-                'explica' => 'Os 5 eventos do cabeçalho são inventados, autores inclusive. Ser real depende de consultar nfe_eventos.',
+                'origem'  => 'real',
+                'explica' => 'Eventos em nfe_eventos e faixas em nfe_inutilizacoes dos últimos 7 dias, só da empresa. Autor não é gravado.',
             ],
             'contabil' => [
-                'origem'  => 'demonstracao',
-                'explica' => 'Números do pacote e histórico de envios são fixos no código, e o envio por e-mail/SFTP ainda não existe.',
+                'origem'  => 'real',
+                'explica' => 'Pacote do mês contado em nfe_emissoes, contador de /fiscal/config e histórico de nfe_envios_contador. Baixa o ZIP e envia por e-mail de verdade.',
             ],
         ];
     }
 
     /**
-     * Mock eventos fiscais (CC-e, cancelamento, inutilização, EPEC,
-     * manifestação) pra alimentar EventosDrawer do header. Onda 2.
-     * TODO[CL]: substituir por query real em nfe_eventos (NfeBrasil).
+     * Eventos das notas da empresa nos últimos 7 dias (cancelamento, carta de correção, EPEC) e faixas
+     * inutilizadas, para a gaveta do topo. Autor não é gravado pela SEFAZ nem por nós: a coluna mostra "—".
      *
-     * @return array<int, array<string, mixed>>
+     * @return list<array<string, mixed>>
      */
-    protected function mockEventos(): array
+    protected function eventosDaSemana(int $businessId): array
     {
-        $now = now();
+        $desde = now()->subDays(7);
+        $eventos = NfeEvento::query()->with(['emissao:id,numero,modelo'])->where('business_id', $businessId)->where('created_at', '>=', $desde)
+            ->orderByDesc('id')->limit(50)->get()->map(function (NfeEvento $e): array {
+                $tipo = EventosController::TIPOS[$e->tipo] ?? ['kind' => 'manifest', 'label' => "Evento {$e->tipo}"];
+                /** @var NfeEmissao|null $nota */
+                $nota = $e->emissao;
 
-        return [
-            ['id' => 'evt-1', 'tipo' => 'Carta de Correção', 'kind' => 'cce', 'nota' => 'NFe 8424',
-             'sequencia' => 1, 'descricao' => 'Corrigir info adicional natureza operação',
-             'emit' => $now->copy()->subHours(3)->format('d/m H:i'), 'autor' => 'Eliana', 'sefaz' => 100],
-            ['id' => 'evt-2', 'tipo' => 'Cancelamento', 'kind' => 'cancel', 'nota' => 'NFe 8420',
-             'descricao' => 'Cliente desistiu da compra antes de envelopamento',
-             'emit' => $now->copy()->subHours(8)->format('d/m H:i'), 'autor' => 'Eliana', 'sefaz' => 101],
-            ['id' => 'evt-3', 'tipo' => 'Inutilização', 'kind' => 'inutilizacao', 'nota' => 'Faixa 8418-8419',
-             'descricao' => 'Inutilização de faixa numérica saltada (erro digitação)',
-             'emit' => $now->copy()->subDay()->format('d/m H:i'), 'autor' => 'Wagner', 'sefaz' => 102],
-            ['id' => 'evt-4', 'tipo' => 'Manifestação destinatário', 'kind' => 'manifest', 'nota' => 'NFe entrada 982',
-             'descricao' => 'Confirmação operação fornecedor TechSupply Ltda',
-             'emit' => $now->copy()->subDays(2)->format('d/m H:i'), 'autor' => 'Wagner', 'sefaz' => 135],
-            ['id' => 'evt-5', 'tipo' => 'Cancelamento', 'kind' => 'cancel', 'nota' => 'NFCe 9005',
-             'descricao' => 'Cliente devolveu mercadoria mesma data',
-             'emit' => $now->copy()->subDays(3)->format('d/m H:i'), 'autor' => 'Larissa', 'sefaz' => 101],
-        ];
+                return ['quando' => $e->created_at, 'id' => "evt-{$e->id}", 'tipo' => $tipo['label'], 'kind' => $tipo['kind'],
+                    'nota' => $nota === null ? null : ((string) $nota->modelo === '65' ? 'NFC-e ' : 'NF-e ') . $nota->numero,
+                    'sequencia' => data_get($e->payload_json, 'n_seq_evento'), 'descricao' => mb_substr((string) $e->justificativa, 0, 200), 'sefaz' => (int) $e->cstat_evento];
+            });
+        $faixas = NfeInutilizacao::query()->where('business_id', $businessId)->where('created_at', '>=', $desde)->orderByDesc('id')->limit(50)->get()
+            ->map(fn (NfeInutilizacao $i): array => ['quando' => $i->created_at, 'id' => "inut-{$i->id}", 'tipo' => 'Inutilização', 'kind' => EventosController::KIND_INUTILIZACAO,
+                'nota' => "Série {$i->serie}, {$i->numero_de} a {$i->numero_ate}", 'sequencia' => null, 'descricao' => mb_substr((string) $i->justificativa, 0, 200), 'sefaz' => (int) $i->cstat]);
+
+        return collect([...$eventos, ...$faixas])->sortByDesc('quando')->values()
+            ->map(fn (array $l): array => ['emit' => $l['quando']?->format('d/m H:i')] + array_diff_key($l, ['quando' => true]))->all();
     }
 
     /**
-     * Mock dados pro SendToContabilDrawer. Onda 2.
-     * TODO[CL]: substituir por ContabilSendService real (validações reais
-     * + agrega XMLs + dispara job de envio email/SFTP).
+     * Situação da SEFAZ do estado da empresa, pela última verificação gravada pelo
+     * `nfe:health` e pela retransmissão da contingência (SefazStatusRecorder). Sem verificação nas últimas 24 horas, diz isso: nunca inventa verde.
      *
-     * @return array<string, mixed>
+     * @return array{uf:string,operacional:bool,tom:string,label:string}
      */
-    protected function mockContabilData(): array
+    protected function situacaoDaSefaz(int $businessId): array
     {
-        $now = now();
+        $uf = strtoupper($this->resolverUfEmitente($businessId));
+        $s = Schema::hasTable('nfe_sefaz_status') ? NfeSefazStatus::find($uf) : null;
+        if ($s === null || $s->last_check_at === null || $s->last_check_at->lt(now()->subDay())) {
+            return ['uf' => $uf, 'operacional' => false, 'tom' => 'warn', 'label' => "SEFAZ-{$uf} sem verificação recente"];
+        }
+        [$tom, $texto] = match ($s->status) {
+            NfeSefazStatus::VERDE => ['ok', 'operacional'],
+            NfeSefazStatus::AMARELO => ['warn', 'instável'],
+            default => ['bad', 'fora do ar'],
+        };
 
-        return [
-            'periodoCorrente'    => $now->locale('pt_BR')->isoFormat('MMMM/YYYY'),
-            'contadorNome'       => 'A configurar em /fiscal/config',
-            'destinatarioPadrao' => 'contador@example.com.br',
-            'validacoes' => [
-                ['ok' => true,   'label' => '184 NF-e autorizadas no período'],
-                ['ok' => 'warn', 'label' => '3 NF-e rejeitadas — não entram no pacote', 'action' => 'Ver rejeitadas', 'goto' => '/fiscal/nfe?status=rejeitadas'],
-                ['ok' => true,   'label' => '5 DF-e manifestadas (4 confirmadas + 1 desconhecida)'],
-                ['ok' => 'warn', 'label' => 'Certificado A1 vence em 47d — renovar antes do próximo fechamento', 'action' => 'Renovar', 'goto' => '/fiscal/config'],
-                ['ok' => true,   'label' => 'SPED EFD ICMS/IPI pronto pra gerar (último: abr/2026)'],
-            ],
-            'totalsByPeriodo' => [
-                'autorizadas' => 184,
-                'nfse'        => 12,
-                'eventos'     => 5,
-            ],
-            'history' => [
-                ['id' => 'hist-1', 'periodo' => 'abril/2026', 'enviadoEm' => '03/05 09:23',
-                 'metodo' => 'email', 'destino' => 'contador@example.com.br',
-                 'pacote' => 4_320_000, 'status' => 'enviado'],
-                ['id' => 'hist-2', 'periodo' => 'março/2026', 'enviadoEm' => '02/04 10:15',
-                 'metodo' => 'email', 'destino' => 'contador@example.com.br',
-                 'pacote' => 3_980_000, 'status' => 'enviado'],
-                ['id' => 'hist-3', 'periodo' => 'fevereiro/2026', 'enviadoEm' => '04/03 11:48',
-                 'metodo' => 'download', 'destino' => 'eliana@local',
-                 'pacote' => 2_140_000, 'status' => 'enviado'],
-            ],
-        ];
-    }
-
-
-    /**
-     * Status SEFAZ-SP atual (mock — TODO[CL] consumir webservice status).
-     */
-    protected function mockSefazStatus(): array
-    {
-        return ['uf' => 'SP', 'operacional' => true, 'label' => 'SEFAZ-SP operacional'];
+        return ['uf' => $uf, 'operacional' => $tom === 'ok', 'tom' => $tom, 'label' => "SEFAZ-{$uf} {$texto}"];
     }
 
     /** Empresa ativa — a mesma chave de sessão que o ScopeByBusiness lê. 0 = sem empresa. */
@@ -345,6 +325,7 @@ class CockpitController extends Controller
             : null;
 
         return [
+            'mes'                     => $inicioMes->format('Y-m'),
             'emitidas'                => $emitidas,
             'autorizadas'             => $autorizadas,
             'autorizadasPct'          => $emitidas > 0 ? round($autorizadas * 100 / $emitidas, 1) : 0.0,
@@ -494,6 +475,19 @@ class CockpitController extends Controller
                 'sub'    => mb_strimwidth((string) $falhaCancelamento->descricao, 0, 140, '…'),
                 'action' => 'Abrir notas',
                 'goto'   => 'nfe',
+            ];
+        }
+
+        // Regra oficial que muda nos próximos 60 dias e pega produto da empresa (função ligada).
+        $biz = $this->businessIdDaSessao();
+        foreach ($biz > 0 && FuncoesDoFiscal::ligada($biz, 'mudancas_de_regra') ? MudancasDeRegra::daEmpresa($biz) : [] as $m) {
+            $alerts[] = [
+                'level'  => \Carbon\CarbonImmutable::parse($m['dia'])->diffInDays(now(), true) <= 15 ? 'warn' : 'info',
+                'icon'   => 'receipt',
+                'title'  => \Carbon\CarbonImmutable::parse($m['dia'])->format('d/m/Y') . ": {$m['titulo']}",
+                'sub'    => ($m['quantos'] === 1 ? '1 produto' : "{$m['quantos']} produtos") . ". Fonte: {$m['fonte']}",
+                'action' => 'Abrir configuração',
+                'goto'   => 'fiscal_config',
             ];
         }
 

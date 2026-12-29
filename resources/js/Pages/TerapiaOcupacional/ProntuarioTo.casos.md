@@ -5,10 +5,13 @@ irmaos: ProntuarioTo.charter.md (lei) · ProntuarioTo.tsx (tela)
 tecnica: Caso de uso = narrativa da terapeuta ocupacional da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: prontuário apagado, alterado ou sem assinatura fere a Res. COFFITO 415/2012; escore digitado à mão diverge das respostas; laudo com foto única em vez de série não comprova o que a Lei 15.176/2025 pede; TO calculando a deficiência invade a conclusão da equipe.
 owner: wagner
-last_run: "2026-12-08"
+last_run: "2026-12-21"
 last_run_ci: "2026-12-01 — lane verticais-pest (MySQL), run 46760095585: os 5 arquivos de teste do TerapiaOcupacional passaram (a única falha do run é a FisioQuestionarioTest UC-FPS-39, que já falha no main)."
 related_us: [US-TO-001, US-TO-002, US-TO-003, US-TO-011]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-TOP-09; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Prontuário de TO (`/terapia-ocupacional/planos/{id}`)
 
@@ -71,6 +74,13 @@ related_us: [US-TO-001, US-TO-002, US-TO-003, US-TO-011]
 - **Aceite:** Dado o WHODAS 12 em 3 momentos e a TO e o assistente social na equipe · Quando o assistente social inicia o laudo com a seção da TO e a TO salva o texto · Então a seção grava a evidência vinda deste módulo (referência `to_aplicacoes#…`, série 8 → 6 → 4 de locomoção, códigos d4154 e d4501, autocuidado, trabalho e o aviso de que não calcula a deficiência). Sem o pacote da TO na empresa, ou para a 99, não há dados: texto livre.
 - **Teste:** `TerapiaOcupacionalLaudoConjuntoContratoTest` — `UC-TOP-08`.
 - **Status: 🧪**
+
+## UC-TOP-09 · Depois das 21h, o instrumento é aplicado com a data de hoje `[must]`
+- **Persona:** o terapeuta que registra à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando aplico um instrumento · Então a data sugerida é 20/12.
+- **Teste:** `tests/js/saude-hoje-no-fuso-do-brasil.test.tsx` — `UC-TOP-09` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

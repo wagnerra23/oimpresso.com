@@ -91,7 +91,7 @@ class RestaurantUtil extends Util
             'contacts.name as customer_name',
             'bl.name as business_location',
             'rt.name as table_name'
-        )->with(['sell_lines'])
+        )->with(['sell_lines' => fn ($q) => $q->semInsumoDeAdicional()])
                 ->orderBy('created_at', 'desc')
                 ->get();
 
@@ -297,8 +297,9 @@ class RestaurantUtil extends Util
                 'end' => $booking->booking_end,
                 'customer_name' => $customer_name,
                 'table' => $table_name,
-                'url' => action([\App\Http\Controllers\Restaurant\BookingController::class, 'show'], [$booking->id]),
-                'event_url' => action([\App\Http\Controllers\Restaurant\BookingController::class, 'index']),
+                // URL literal: o BookingController mora no Modules/Restaurante (ADR 0503).
+                'url' => url('/bookings/'.$booking->id),
+                'event_url' => url('/bookings'),
                 // 'start_time' => $start_time,
                 // 'end_time' =>  $end_time,
                 'backgroundColor' => $backgroundColor,

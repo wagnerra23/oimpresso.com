@@ -44,6 +44,14 @@ describe('Anti-regressão sidebar — entry "Lista de compras" legacy', function
         expect($src)->toContain('function ($sub) use ($common_settings, $enabled_modules)');
     });
 
+    it('com o módulo Compras no pacote, o menu antigo de compras sai inteiro (um só "Compras")', function () use ($middleware) {
+        $src = file_get_contents($middleware);
+
+        // [W] 2026-12-21: mesma regra do módulo (pacote + compras.view), lida antes do dropdown.
+        expect($src)->toContain('ComprasLiberado::pacoteAtivo((int) session(\'user.business_id\'))');
+        expect($src)->toContain("if (! \$compras_do_modulo && in_array('purchases', \$enabled_modules)");
+    });
+
     it('marcador da remoção antiga sumiu (não pode voltar a comentar o bloco)', function () use ($middleware) {
         $src = file_get_contents($middleware);
 

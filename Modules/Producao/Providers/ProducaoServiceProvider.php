@@ -96,17 +96,27 @@ class ProducaoServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Producao\ProgramacaoDaOs::class, \Modules\Producao\Services\ProgramacaoDoRoteiro::class);
         // US-COMVIS-005: o pós-cálculo da OS da CV lê as horas e o m² impresso apontados.
         $this->app->bind(\App\Contracts\Producao\CustoRealDaOs::class, \Modules\Producao\Services\CustoRealDaOsService::class);
+        // US-COMVIS-047: a gráfica marca a manutenção da máquina e a agenda não aceita etapa naquele horário.
+        $this->app->bind(\App\Contracts\Producao\ParadaDeMaquina::class, \Modules\Producao\Services\ParadasDaMaquina::class);
         // US-FIN-070 (custeio RKW): o Financeiro lê horas e troca custo-hora só por aqui.
         $this->app->bind(\App\Contracts\Producao\HorasDosPostos::class, \Modules\Producao\Services\HorasDosPostosService::class);
         // UC-FLXT-22: o interruptor da reserva de insumo na tela Fluxos (núcleo) chega aqui pelo contrato.
         $this->app->bind(\App\Contracts\Producao\ReservaDeInsumo::class, \Modules\Producao\Services\ReservaDeInsumoDaOs::class);
+        // UC-CMP-15: a compra diz quais OS abertas usam o material comprado.
+        $this->app->bind(\App\Contracts\Producao\OrdensDoMaterial::class, \Modules\Producao\Services\OrdensDoMaterialService::class);
         // UC-FLX-07 · UC-FLX-08: a consulta de produto (núcleo) mostra o roteiro com o setor de cada etapa.
         $this->app->bind(\App\Contracts\Producao\RoteiroDoProduto::class, \Modules\Producao\Services\RoteiroDoProdutoService::class);
+        // US-COMVIS-086: quem confirma o metro real da bobina na CV divide pelas OS do arranjo aceito.
+        $this->app->bind(\App\Contracts\Producao\ArranjosDaBobina::class, \Modules\Producao\Services\ArranjosDaBobinaService::class);
         // US-SELL-083 · a gaveta da venda (núcleo) mostra as OS da venda, a prova e o material, só leitura.
         $this->app->bind(\App\Contracts\Producao\ProducaoDaVenda::class, \Modules\Producao\Services\ProducaoDaVendaService::class);
         // Onda D do gerente (US-FORJA-014): o motor da Forja lê a arte parada e o refugo por contrato do núcleo.
         // ADR 0501: a OS por item abre ao lado da conversa da Jana.
         $this->app->tag([\Modules\Producao\Services\Jana\OrdemAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        // UC-JUNICA-31: a OS por item pedida na conversa da Jana abre ao lado (pelo número, pela venda ou pelo cliente).
+        $this->app->tag([\Modules\Producao\Services\Jana\OrdemEncontradaAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
+        // UC-JUNICA-36: a Jana preenche o material gasto na OP, e quem faz a etapa baixa no Apontamento.
+        $this->app->tag([\Modules\Producao\Services\Jana\MaterialDaOpAoLado::class], \App\Contracts\Jana\PreencheAoLado::TAG);
         $this->app->tag([
             \Modules\Producao\Services\Motor\ArteEsperandoClienteSinal::class,
             \Modules\Producao\Services\Motor\RefugoAcimaDoNormalSinal::class,

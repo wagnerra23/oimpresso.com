@@ -396,3 +396,162 @@ getByText('R$ 585,00')
 toContain('R$ 50,00/m² = R$ 450,00')
 toContain('Total: R$ 541,60')
 toContain('Total: R$ 451,60')
+# Gateways de pagamento (2026-12-16): tarifa PÚBLICA de banco como string de UI (ADR 0407), não valor de cliente.
+# Fonte: páginas de preço oficiais e tabela de tarifas do Banco Central, dez/2026.
+por boleto pago (tabela de dez/2026
+por Pix recebido (tabela de dez/2026)
+nos 3 primeiros meses · depois 2,99%
+(tabelas PJ de 2026:
+por título registrado (teto declarado ao Banco Central
+teto do Banco Sicoob no Banco Central
+teto do Banco Sicredi no Banco Central
+# ── ComunicacaoVisual · desconto preenchido pela Jana (2026-12-16, #12596) ──────
+# Vetores de asserção de um orçamento FICTÍCIO montado no próprio teste (empresa 98,
+# banner 2 m × 1 m a 60/m²) e o exemplo de formato aceito no docblock do parser de
+# reais. Não é valor de cliente, faturamento nem meta.
+"50,00", "R$ 1.250,50", "1250.50"
+1 banner de 2 m × 1 m a R$ 60/m²
+* desconto, R$ 110,00. O teste confere
+['desconto' => 'R$ 10,00']
+'Desconto: R$ 0,00 → R$ 10,00'
+'O desconto não pode passar do valor do orçamento sem desconto, R$ 120,00.'
+'Desconto: R$ 0,00 → R$ 15,50'
+'de R$ 0,00 para R$ 10,00'
+'O total vai de R$ 60,00 para R$ 50,00'
+# ── Venda · quantidade preenchida pela Jana (2026-12-16) ──────────────────────
+# Venda FICTÍCIA montada no próprio teste (empresa 98): 1 linha 2 × 50, com e sem desconto de 10.
+'Total da venda: R$ 100,00 → R$ 150,00'
+'Total da venda: R$ 90,00 → R$ 140,00'
+# Peças mudadas pela Jana (2026-12-16): o mesmo orçamento fictício do teste da calculadora, 1,5 × 1 × 3 a 60/m².
+'O total vai de R$ 60,00 para R$ 270,00'
+# UC-JUNICA-36 (Salvar da venda com rascunho da Jana): vetor do teste, era 140 e agora 150 na mensagem de recusa.
+'era R$ 140,00 e agora é R$ 150,00'
+# UC-JUNICA-36 (edição da venda com a quantidade da Jana): vetor do teste de tela, venda fictícia 2 × 50 → 3 × 50.
+'O total vai de R$ 100,00 para R$ 150,00.'
+# UC-JUNICA-36 (desconto da venda pela Jana): vetores do teste, venda fictícia 2 × 50 = 100 com 10%, 15 fixo, 3 itens a 10% e 10 fixo → 20%.
+'desconto' => 'R$ 15,00'
+'Total da venda: R$ 100,00 → R$ 90,00'
+'Total da venda: R$ 100,00 → R$ 85,00'
+'Total da venda: R$ 100,00 → R$ 135,00'
+'Desconto da venda: R$ 10,00 → 20%', 'Total da venda: R$ 90,00 → R$ 80,00'
+O desconto de R$ 200,00 passa do valor dos itens da venda {$v['numero']}, que é R$ 100,00.
+'O total vai de R$ 100,00 para R$ 90,00.'
+# UC-JUNICA-36 (preço do item pela Jana): vetores do teste, venda fictícia 2 × 50 → 2 × 60, e item com 10% de desconto e 10% de imposto (49,50 → 59,40).
+'preço: R$ 50,00 → R$ 60,00'
+'Total da venda: R$ 100,00 → R$ 120,00'
+'Total da venda: R$ 99,00 → R$ 118,80'
+'para_rotulo' => 'R$ 60,00'
+de_rotulo: 'R$ 50,00', para_rotulo: 'R$ 60,00'
+preço de R$ 50,00 para R$ 60,00
+'O total vai de R$ 100,00 para R$ 120,00.'
+Total da venda: R$ 108,00 → R$ 162,00
+Total da venda: R$ 108,00 → R$ 132,00
+expect(linhas('Itens')).toEqual(['Camiseta lisaCAM-01 · 2×R$ 59,80', 'BonéBON-02 · 1,5×R$ 25,00']);
+`R$ 3,90` → 3,90 · E sem nome, sem
+'símbolo de moeda'         => ['R$ 3,90', 3.90],
+O "R$ 3,90" do dataset precosDigitados
+# UC-JUNICA-78 (2026-12-18): vetores do parser de "pode cobrar até N sem me perguntar" e o comentário
+# que descreve as formas aceitas. Números de exemplo escolhidos à mão, não valor de cliente (ADR 0407).
+("até 500", "até R$ 1.500,00", "até 2 mil")
+pode cobrar sozinha até R$ 1.500,00
+pode cobrar até R$ 1.500,00 sem me perguntar
+"Faz e me avisa" até R$ 1.500,00 por título
+# Jana · título do cartão sem o valor (PR #12775): vetores fictícios do teste do formato antigo.
+Cobrar Gráfica Alfa: R$ 9.300,60 em 6 títulos vencidos
+Cobrar Loja Beta: R$ 1.200,00 em 1 título vencido
+Revisar caixa: furo de R$ 1.000,00 previsto a partir de 20/12
+Retomar orçamento 12 de Beta: R$ 500,00 parado há 9 dias
+Cobrar <cliente>: R$ 9.300,60 em 6 títulos vencidos
+# UC-MOTOR-499 (2026-12-18): título esperado do cartão "mensalidade paga sem NFS-e" no teste da fonte; fatura e
+# valor fictícios do tenant 98, não valor de cliente (ADR 0407).
+fatura RB-1, R$ 100,00, paga há 40 horas
+# UC-PCOS-06 (2026-12-21): somas esperadas da lista geral de Ordens de Serviço no teste da tela; valores fictícios
+# do fixture (150,00 + 480,00 + 360,00), não valor de cliente (ADR 0407).
+toContain('R$ 630,00')
+getAllByText('R$ 990,00')
+# Venda V3 por m² (US-SELL-087): vetores fictícios da conta à mão nos testes, tenant 98 (ADR 0407)
+R$ 143,25
+R$ 73,32
+R$ 216,57
+R$ 131,25
+# Extrato do cliente (2026-12-22): linhas esperadas do razão no teste da tela; valores inventados do
+# fixture, não valor de cliente (ADR 0407).
+['01/12/2026', '—', 'Saldo inicial', 'Matriz', 'R$ 5.000,00'
+['02/12/2026', 'P-1', 'Pagamento', 'Matriz', '—', 'R$ 1.500,00'
+# UC-PSHOW (2026-12-22): faixa de preço e preço único esperados no teste da ficha do produto; valores
+# inventados do fixture, não valor de cliente (ADR 0407).
+getByText('R$ 1.234,50 a R$ 1.300,00')
+getByText('R$ 10,00')
+# Financeiro (ReprovadosDoAvaliadorContratoTest, US-FIN-106): valores inventados do teste, empresas fictícias 98 e 99
+toBe(['R$ 80,00', 'R$ 40,00'])
+['Maria Silva', 'R$ 100,00', 'R$ 500,00 (0%)']
+'Taxa a lançar' => 'R$ 3,30'
+['Parceiro RA (parceiro)', 'R$ 800,00', '5,00%', 'R$ 40,00', 'A lançar']
+toContain('R$ 150,00 a mais')
+# Produto (UC-PCAD-39): vetor fictício de formato "R$ na frente" no contrato do cadastro, tenant 98
+R$ 2.500,80
+# 2026-12-23 — cartão da oficina na Jana (OrcamentoOficinaEsperandoFonteTest): título esperado com a soma
+# dos itens do fixture, tenant fictício 98 e cliente inventado; não é valor de cliente (ADR 0407).
+Orçamento da OS 501 de Transportes Alfa espera resposta há 3 dias, R$ 1.200,75
+# ── Inter por arquivo (2026-12-24) ───────────────────────────────────────────
+# O mínimo do boleto é regra pública do banco (manual CNAB 400 do Inter, item 18); o total é a soma de dois
+# boletos fictícios do teste da tela. Nenhum é valor de cliente.
+boleto de menos de R$ 2,50
+2 boleto(s), R$ 762,45
+
+# ── Loja de roupa, quarto pacote (2026-12-25) ────────────────────────────────
+# Valores inventados dos testes de tela (excluir recebimento e fechamento do dia). Nenhum é valor de cliente.
+valor="R$ 40,00" forma="Dinheiro"
+Excluir o recebimento de R$ 40,00
+10 vendas, R$ 1.433,33 vendidos, R$ 913,33 recebidos.
+
+# ── Relatório do motor: recebido × estimado (2026-12-28) ─────────────────────
+# Contas inventadas dos testes MotorRelatorioTest e MotorConversaTest. Nenhum é valor de cliente.
+2 de 3 renderam (67%), R$ 1.600,00 recebido.
+1 de 2 renderam (50%), R$ 300,00 recebido.
+atribuível ao motor no mês: R$ 800,00
+estimado atribuível no mês: R$ 800,00
+trouxe R$ 700,00 a mais que o controle
+
+# ── Loja de roupa, quinto pacote (2026-12-28) ────────────────────────────────
+# Valores inventados dos testes de tela (totais do turno, mais vendidas, troco). Nenhum é valor de cliente.
+1R$ 316,50—
+['Dinheiro', 'R$ 250,00', 'R$ 0,00', 'R$ 50,00']
+['Total do turno', 'R$ 250,00', 'R$ 0,00', 'R$ 50,00']
+['Fora das vendas: vale-presente, sinal e crédito', 'R$ 30,00', '']
+Troco de R$ 10,00
+
+# ── Relatórios de venda na tela nova (2026-12-28) ────────────────────────────
+# Valores inventados dos testes (CSV e listas do vendedor). Nenhum é valor de cliente.
+->toContain('Azul royal')->toContain('R$ 10,00')
+"VPP Adesivos";15,00;6,00;"R$ 185,00"
+"VPP Marca 1";17,00;7,00;"R$ 205,00"
+total_paid: '<span data-orig-value="">R$ 0,00</span>'
+getByTestId('lista-rodape-final_total').textContent).toBe('R$ 380.00')
+getByTestId('lista-rodape-total_paid').textContent).toBe('R$ 0.00')
+
+# ── DRE por porte de empresa (2026-12-29) ────────────────────────────────────
+# Valores inventados dos testes Dre{MicroPequena,Media,Grande}ContratoTest, empresas fictícias 98 e 99.
+# Vetor de asserção (ADR 0407), a linha inteira de cada um. Nenhum é valor de cliente.
+expect($linhas)->toEqual(['Vendas RP' => ['R$ 19.500,00', 'R$ 12.000,00'], 'Material RP' => ['R$ -8.000,00', 'R$ -7.500,00'], 'Aluguel RP' => ['R$ -6.500,00', 'R$ -5.500,00']])
+->and($resumo)->toBe(['Resultado pelo vendido' => 'R$ 5.000,00', 'Resultado pelo recebido' => 'R$ -1.000,00']);
+expect($p->json('linhas'))->toBe([['03/04/2031', 'RP-1', 'Cliente A', 'Vendas RP', 'R$ 1.000,00'], ['08/04/2031', 'RP-2', 'Cliente B', 'Vendas RP', 'R$ 250,00']])
+->and($p->json('resumo'))->toBe([['Lançamentos', '2'], ['Soma', 'R$ 1.250,00'], ['Número na tela do resultado', 'R$ 1.250,00']])
+expect($resumo['Soma'])->toBe('R$ 250,00')->and($avisos)->toHaveCount(1)->and($avisos[0])->toContain('R$ 1.000,00');
+expect($ver())->toEqual(['Aluguel RP' => ['R$ 5.000,00', 'R$ 5.000,00', 'R$ 0,00'], 'Frete RP' => ['R$ 3.000,00', 'R$ 3.800,00', 'R$ 800,00 (passou)'], 'Marketing RP' => ['Sem previsão', 'R$ 1.200,00', 'R$ 1.200,00']]);
+expect($ver()['Frete RP'])->toBe(['R$ 3.000,00', 'R$ 3.900,00', 'R$ 900,00 (passou)']);
+expect($linhas)->toEqual(['Produção RP' => ['R$ 0,00', 'R$ 600,00', 'R$ -600,00'], 'Administrativo RP' => ['R$ 0,00', 'R$ 400,00', 'R$ -400,00'], 'Sem centro' => ['R$ 0,00', 'R$ 50,00', 'R$ -50,00']])
+->and($resumo['Gastos'])->toBe('R$ 1.050,00');
+['Contas a receber vencidas', '2', 'R$ 300,00'], ['Contas a pagar vencidas', '1', 'R$ 80,00'], ['Linhas do extrato sem conferir', '2', '']]);
+expect($linhas['Frete RP'])->toBe(['R$ -100,00', 'R$ -200,00', 'R$ -300,00', 'R$ -400,00', 'R$ -500,00', 'R$ -600,00', 'R$ -700,00', 'R$ -800,00', 'R$ -900,00', 'R$ -1.000,00', 'R$ -1.100,00', 'R$ -1.200,00', 'R$ -7.800,00'])
+->and($linhas['Vendas RP'])->toBe([...array_fill(0, 12, 'R$ 2.000,00'), 'R$ 24.000,00'])
+->and([$linhas['Resultado operacional'][0], $linhas['Resultado operacional'][11], $linhas['Resultado operacional'][12]])->toBe(['R$ 1.900,00', 'R$ 800,00', 'R$ 16.200,00'])
+expect($linhas)->toEqual(['Centro RP' => ['R$ 80.000,00', 'R$ 74.000,00', 'R$ 6.000,00'], 'Norte RP' => ['R$ 50.000,00', 'R$ 38.000,00', 'R$ 12.000,00'], 'Sem loja' => ['R$ 0,00', 'R$ 9.000,00', 'R$ -9.000,00']])
+->and($resumo)->toBe(['Receitas' => 'R$ 130.000,00', 'Gastos' => 'R$ 121.000,00', 'Resultado' => 'R$ 9.000,00'])
+[$nome($this->biz), 'R$ 50.000,00', 'R$ 35.000,00', 'R$ 15.000,00'], [$nome($this->viz), 'R$ 30.000,00', 'R$ 22.000,00', 'R$ 8.000,00'],
+['Tirado: o que uma cobra da outra', 'R$ -5.000,00', 'R$ -5.000,00', 'R$ 0,00']])
+->and($p->json('resumo'))->toBe([['Grupo', 'Grupo RP'], ['Receitas', 'R$ 75.000,00'], ['Gastos', 'R$ 52.000,00'], ['Resultado', 'R$ 23.000,00']])
+expect($avisos)->toHaveCount(1)->and($avisos[0])->toContain('não bate')->toContain('R$ 5.000,00')->toContain('R$ 4.000,00');
+expect($linhas)->toEqual(['Receita líquida' => ['R$ 42.000,00', 'R$ 42.000,00', 'Igual'], 'Frete RP' => ['R$ 120,00', 'R$ 100,00', 'R$ 20,00']])
+expect($p->json('linhas'))->toContain(['Resultado operacional', 'R$ 5.000,00', 'R$ 5.300,00', 'R$ 300,00'])
+->toContain(['Entrou depois de fechado: RP-TARDE Chegou depois', '', 'R$ 300,00', 'em 16/04/2031'])

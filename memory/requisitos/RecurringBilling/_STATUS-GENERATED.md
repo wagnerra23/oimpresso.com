@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 31 |
+| US no SPEC | 39 |
 | CU no SDD | 18 |
 | Telas (.tsx) | 6 |
 | Telas com `casos.md` | 6 |
-| UC declarados | 64 |
-| UC com teste que os cita | 64 |
+| UC declarados | 95 |
+| UC com teste que os cita | 95 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -74,11 +74,22 @@ authority: generated
 | US-RB-056 | `todo` | Unificar as 3 implementações de "próximo vencimento" (NoOverflow/EN vs Overflow/ |
 | US-RB-057 | `desconhecido` | Cobrança paga pelo PaymentGateway marca a fatura da assinatura como paga e dispa |
 | US-RB-058 | `desconhecido` | Fatura recorrente da empresa cliente vira título a receber no Financeiro |
+| US-RB-066 | `desconhecido` | Mensalidade recebida fora do banco (dinheiro, Pix direto) marca a fatura paga |
+| US-RB-059 | `desconhecido` | Preferência de canal de envio da cobrança no cliente |
+| US-RB-060 | `desconhecido` | Enviar a cobrança ao emitir a fatura |
+| US-RB-061 | `desconhecido` | Fallback de canal e histórico de envio da fatura |
+| US-RB-062 | `desconhecido` | Reenviar 2ª via ao cliente pelo drawer da fatura |
+| US-RB-063 | `desconhecido` | Mandar a cobrança em aberto pela conversa do WhatsApp |
+| US-RB-064 | `desconhecido` | Trocar a forma de pagamento da assinatura (boleto ↔ Pix) |
+| US-RB-065 | `desconhecido` | Lembrete antes e no dia do vencimento |
 
 ## UC por status
 
 | UC | Tela | Status |
 |---|---|---|
+| UC-ASSOC-05 | Index | 🧪 aguarda veredito da lane |
+| UC-CRREG-24 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-JUNICA-83 | Index | 🧪 aguarda veredito da lane |
 | UC-RBCC-01 | Index | 🧪 aguarda veredito da lane |
 | UC-RBCC-02 | Index | 🧪 aguarda veredito da lane |
 | UC-RBCC-03 | Index | 🧪 aguarda veredito da lane |
@@ -110,6 +121,23 @@ authority: generated
 | UC-RBFAT-11 | Faturas/Index | 🧪 aguarda veredito da lane |
 | UC-RBFAT-12 | Faturas/Index | 🧪 aguarda veredito da lane |
 | UC-RBFAT-13 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-14 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-15 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-16 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-17 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-18 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-19 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-20 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-21 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-22 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-23 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-24 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-25 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-26 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-27 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-28 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-29 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-30 | Faturas/Index | 🧪 aguarda veredito da lane |
 | UC-RBPA-01 | Index | 🧪 aguarda veredito da lane |
 | UC-RBPA-02 | Index | 🧪 aguarda veredito da lane |
 | UC-RBPA-03 | Index | 🧪 aguarda veredito da lane |
@@ -143,6 +171,17 @@ authority: generated
 | UC-RBSUB-07 | Index | 🧪 aguarda veredito da lane |
 | UC-RBSUB-08 | Index | 🧪 aguarda veredito da lane |
 | UC-RBSUB-09 | Index | 🧪 aguarda veredito da lane |
+| UC-RBSUB-10 | Index | 🧪 aguarda veredito da lane |
+| UC-RBSUB-11 | Index | 🧪 aguarda veredito da lane |
+| UC-RBSUB-12 | Index | 🧪 aguarda veredito da lane |
+| UC-RBSUB-13 | Index | 🧪 aguarda veredito da lane |
+| UC-RBSUB-14 | Index | 🧪 aguarda veredito da lane |
+| UC-RBSUB-15 | Index | 🧪 aguarda veredito da lane |
+| UC-RBSUB-16 | Index | 🧪 aguarda veredito da lane |
+| UC-RBSUB-17 | Index | 🧪 aguarda veredito da lane |
+| UC-RBSUB-18 | Index | 🧪 aguarda veredito da lane |
+| UC-RBSUB-19 | Index | 🧪 aguarda veredito da lane |
+| UC-RBSUB-20 | Index | 🧪 aguarda veredito da lane |
 
 ---
 

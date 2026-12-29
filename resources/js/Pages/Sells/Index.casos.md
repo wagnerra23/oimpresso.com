@@ -5,8 +5,60 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-29"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-29 (G-6): na gaveta, o "Receber" da venda em parcelas propõe o valor da parcela que vai receber, com ou sem a chave `crediario`, diz qual parcela é (UC-SH-30) e trava com aviso o valor acima dela (UC-SH-31).
+     Venda sem parcelas, multa e juros e a baixa do Financeiro não mudam. -->
+
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): "PIX hoje" e a coluna Pagamento contam também o que entrou só pelo Financeiro (UC-SH-25); a apresentação, a mensagem e o PDF do resumo dizem a empresa, quem vendeu e a forma pelo nome
+     (UC-SH-26); "Criar OS" só para quem trabalha com OS (UC-SH-28); "Atendido por" alinhado na linha (UC-SH-29). Faturado, a receber, filtros e o texto dos UCs anteriores não mudam. -->
+
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): o link da OS na coluna Origem abre a própria OS da oficina (UC-VSHOW-32, em `Show.casos.md`), e não mais o quadro. Lista, filtros e totais não mudam. -->
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6): a gaveta (`SaleSheet.tsx`), com a chave `cupom_de_presente` ligada, o menu Imprimir ganha "Cupom de presente" (UC-TROCP-03, em `SellReturn/Presente.casos.md`).
+     Desligada, o menu é o de antes. Nenhum UC muda de texto ou de status. -->
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6), 2ª: o link `/sells?open=ID` aceita `&aba=` e a venda abre nessa aba. Quem usa é o
+"Abrir a venda" da nota recusada, que manda emitir pela aba Fiscal. Sem `aba`, ou com aba que não existe, abre em
+Itens, como antes; pela lista também. Entra no UC-SIDX-17. Dados, filtros e valores não mudam. -->
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): "hoje" passou a ser o dia local em toda a tela. O KPI "Faturado hoje", a data
+sugerida no pagamento (linha, diálogo e gaveta), os dias de atraso da cobrança, o vencimento sugerido na cobrança nova
+e a competência da prévia da NFS-e usavam o dia em UTC, que das 21h à meia-noite de Brasília já é o seguinte. Agora
+usam `hojeLocal`, a função que a visão "Hoje" já usava. Nasce UC-SIDX-18. Endpoint, valores e filtros não mudam. -->
+
+<!-- REVALIDAÇÃO 2026-12-18 (G-6), 3ª: na aba Pagamento, o resumo e o título do Financeiro viraram um cartão só
+([L] 2026-12-18). O título não repete Total e Saldo do resumo: mostra o vencimento (ou a data em que foi recebido),
+a situação e o "Receber". O recebido e o em aberto do Financeiro só aparecem quando discordam da venda. Endpoint,
+baixa e regras não mudam; UC-SH-15 ganha a prova do cartão único e do aviso de divergência no Vitest. -->
+
+<!-- REVALIDAÇÃO 2026-12-18 (G-6), 2ª: o a receber com o "Receber" saiu de cima das abas e foi para a aba
+Pagamento, logo abaixo do resumo Total/Pago/Saldo. Recebeu pelo "Receber", a gaveta relê a venda e o resumo mostra
+o pago (antes o resumo ficava com o saldo velho até reabrir a gaveta). Endpoint e baixa do Financeiro não mudam;
+UC-SH-15 ganha a prova do lugar e da releitura no Vitest `sells-sale-sheet-abas`. -->
+
+<!-- REVALIDAÇÃO 2026-12-18 (G-6): na gaveta, o checklist "Pronto para faturar" saiu de cima das abas e foi
+para a aba Fiscal, antes das emissões ([L] 2026-12-18): ali ele empurrava as abas para baixo da dobra, e o
+protótipo não tem bloco entre a produção e as abas. O a receber com o "Receber" segue acima das abas até o PR
+seguinte levá-lo à aba Pagamento. Endpoint, dados e regras não mudam; UC-SH-10 ganha a prova do lugar no Vitest
+`sells-sale-sheet-abas`, que passa a rodar no CI. -->
+
+<!-- REVALIDAÇÃO 2026-12-18 (G-6): `Index.tsx` e `SellsTabelaUnificada.tsx` mudaram só na forma, no PR #12726.
+O filtro de data em uso virou um chip ao lado de "Filtros avançados", e a faixa larga ficou só para o filtro antigo
+que esconde vendas novas (bug de 2026-05-18; `SellsFilterHintStaleTest`). A pílula fiscal e a "Faturada" usam
+os tokens do DS. A coluna Pagamento diz "Sem pagamento" e mostra o prazo por extenso só quando há vencimento
+(Vitest `sells-index-prazo-pagamento`). Nenhum UC desta lista muda de comportamento: pílulas de status,
+filtros, totais, gaveta e permissões seguem como estavam. -->
+
+<!-- REVALIDAÇÃO 2026-12-15 (G-6), 2ª: `SaleSheet.tsx` reescrita na forma do protótipo (cabeçalho, painel Etapa,
+abas Itens/Fiscal/Pagamento/Timeline/✦ IA, itens em cartões com lápis para o Editar) e `SaleTimeline.tsx` ganhou a
+variante "linha". Dados, ações e valores não mudam: o total continua o `final_total` do backend e as ações de etapa
+seguem pelo mesmo endpoint. UC-SIDX-11 reexecutado (Vitest verde); nasce UC-SIDX-17. -->
+
+<!-- REVALIDAÇÃO 2026-12-15 (G-6): o endpoint das ações de etapa (`SaleFsmActionController::actions`) passou a
+devolver o processo e a trilha de etapas, e `FsmActionPanel.tsx` ganhou a variante "etapa" (ainda sem uso; o layout
+lista segue na gaveta e no Repair/Show). Nada muda na tela; nasce UC-SIDX-16. -->
 
 <!-- REVALIDAÇÃO 2026-12-07 (G-6): `Index.tsx` mudou só num comentário (renumeração UC-SIDX-09 → UC-SIDX-10,
 id repetido). `SellsTabelaUnificada.tsx` ganhou caption, scope e aria-busy (UC-SIDX-12) e `SaleSheet.tsx` o título
@@ -217,6 +269,7 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 - **Persona:** balcão (Larissa, ROTA LIVRE) — cliente volta pedindo a segunda via do recibo.
 - **Como usa:** acha a venda na lista e clica no ícone de impressora da linha ("Imprimir recibo (R)").
 - **Aceite:** Dado uma venda na lista · Quando a pessoa clica no ícone de imprimir da linha · Então o recibo da venda é pedido a `/sells/{id}/print` e impresso, sem abrir a venda · E quando o servidor não devolve o recibo a tela mostra a mensagem dele.
+- **Também pelo menu:** "Imprimir nota" do menu "Ações" da linha faz a mesma impressão. Até 2026-12-18 era um link com `target="_blank"` para `/sells/{id}/print`, que só responde a AJAX, e abria uma aba em branco (queixa da ROTA LIVRE, reproduzida em produção na empresa 1: a URL aberta como página devolve corpo vazio, e a mesma URL por AJAX devolve o recibo).
 - **Âncora de contrato:** teste de usabilidade por tarefa T6 (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md`, conserto 2: o botão não tinha ação) · mesma ação do Imprimir do detalhe da venda (`Show.tsx::handlePrint` → `printSaleReceipt`, `SellPosController::printInvoice`).
 - **Teste:** `tests/js/sells-index-imprimir-recibo-linha.test.tsx` — `UC-SIDX-09 …` (lane Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane Vitest (local, 2026-12-06: 2/2 verdes com o conserto e 2/2 vermelhos com o `SellsTabelaUnificada.tsx` de `origin/main`).
@@ -296,10 +349,50 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 
 ## UC-SIDX-15 · O PDF do transcript responde, e só para quem vê a venda `[T0]` `[must]`
 - **Persona:** vendedor que manda o resumo da venda ao cliente; o dono, que separa as carteiras.
-- **Como usa:** na gaveta abre o Transcript e clica em "Baixar PDF". Sem o gerador de PDF no servidor, a tela esconde o botão e fica o Imprimir.
+- **Como usa:** na gaveta abre o Resumo e clica em "Baixar PDF". Sem o gerador de PDF no servidor, a tela esconde o botão e fica o Imprimir.
 - **Aceite:** Dado a própria venda · Quando pede o PDF · Então recebe o PDF, ou 503 `browsershot_not_installed` onde o gerador não existe, nunca erro 500 · Dado quem só vê as próprias ou as de comissão · Quando pede a de outro vendedor · Então 404 · E a de outra empresa é 404 para todos · Dado `direct_sell.view` · Então qualquer venda da empresa passa.
 - **Âncora de contrato:** UC-SIDX-13 (`Transaction::scopeQueAListaMostraPara`) · US-SELL-COWORK-R4-C1 (503 no lugar do erro) · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Teste:** `tests/Feature/Sells/SellsTranscriptSoAsPropriasContratoTest.php` — os `UC-SIDX-15 …` (lane `Sells · Pest (MySQL)`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+---
+
+## UC-SIDX-16 · A gaveta sabe o processo e a ordem das etapas da venda `[must]`
+- **Persona:** vendedor ou gerente que abre a venda e quer ver em que ponto do fluxo ela está e o que vem depois.
+- **Como usa:** abre a gaveta; o painel Etapa mostra o nome do processo e a trilha das etapas, com a atual destacada.
+- **Aceite:** Dado uma venda no pipeline · Quando a gaveta pede as ações da etapa · Então recebe o nome do processo e as etapas na ordem do processo (`sort_order`, depois `id`) · E a etapa lateral de perda/cancelamento vem marcada (`is_cancelled`), para ficar fora da trilha.
+- **Âncora de contrato:** `SaleFsmActionController::actions` (campos `process`, `stages`, `current_stage.is_cancelled`) · [ADR 0143](../../../../memory/decisions/0143-fsm-pipeline-live-prod-marco-2026-05-12.md) · protótipo `fsm-etapa.jsx` (`OiEtapaPainel`).
+- **Teste:** `tests/Feature/Sells/FsmMarcarPerdidoContratoTest.php` — `UC-SIDX-16 …` (lane `Sells · Pest (MySQL)`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+---
+
+## UC-SIDX-17 · A gaveta da venda segue o protótipo: cabeçalho, Etapa e abas `[must]`
+- **Persona:** vendedor que confere a venda antes de faturar ou cobrar.
+- **Como usa:** clica na linha; vê no alto o nº, o cliente e o total; logo abaixo a etapa; e troca entre Itens, Fiscal, Pagamento, Histórico e ✦ IA sem rolar a gaveta inteira.
+- **Aceite:** Dado uma venda com 2 itens no pipeline · Quando abro a gaveta · Então o cabeçalho mostra o nº e o cliente, e a gaveta continua se chamando "Venda <nº>" · E a trilha mostra as etapas do processo na ordem, sem a lateral de perda · E as abas são Itens(2) · Fiscal · Pagamento · Histórico · ✦ IA, abrindo em Itens com os itens em cartões · E cada item tem um lápis que abre a tela Editar da venda · Quando vou em Pagamento · Então vejo o saldo e os itens saem de vista · Quando vou em Histórico · Então vejo a linha do tempo do protótipo, do evento mais antigo pro mais novo.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/vendas-page.jsx` (`VendaDetailDrawer`) + `fsm-etapa.jsx` · eixo FORMA, [ADR UI-0029](../../../../memory/requisitos/_DesignSystem/adr/ui/0029-prototipo-soberano-sobre-adr-ui.md).
+- **Pelo link:** Dado `/sells?open=ID&aba=fiscal` · Quando a tela carrega · Então a venda abre na aba Fiscal · E, fechada e reaberta, volta a abrir em Itens · E aba que não existe abre em Itens.
+- **Teste:** `tests/js/sells-sale-sheet-abas.test.tsx` — os `UC-SIDX-17 …` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR (4/4 verdes no Vitest local em 2026-12-15); veredito pendente da lane.
+
+---
+
+## UC-SIDX-21 · A gaveta da venda fala português e o botão de cobrança segue o tema `[must]`
+- **Persona:** vendedor que nunca ouviu falar em "pipeline FSM" nem em "transcript".
+- **Aceite:** Dado uma venda fora das etapas · Quando abro a gaveta · Então leio que ela "ainda não segue as etapas" e o botão é "Iniciar etapas" · E as abas e os botões do rodapé não têm palavra em inglês · E o botão de cobrança é igual aos vizinhos, com a situação no marcador e no texto, legível no claro e no escuro.
+- **Teste:** `tests/js/sells-gaveta-portugues.test.tsx` — os `UC-SIDX-21 …` (Vitest do `Frontend / Vite build`).
+- **Regressão que defende:** avaliação de gavetas em produção 2026-12-22.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+---
+
+## UC-SIDX-18 · Depois das 21h, "hoje" ainda é hoje `[V0]` `[must]`
+- **Persona:** o balcão que fecha tarde e registra o pagamento às 22h; o dono que olha o "Faturado hoje" à noite.
+- **Como usa:** registra o pagamento pela linha ou pela gaveta sem mexer na data sugerida; confere o KPI do dia; abre uma cobrança vencida.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando abro o pagamento pela linha, pelo diálogo ou pela gaveta · Então a data sugerida é 20/12, e é ela que vai no envio · E o "Faturado hoje" soma as vendas de 20/12 · E a cobrança que venceu em 19/12 está vencida há 1 dia · E a cobrança nova sugere vencimento em 27/12 · Dado o último dia do mês às 22h · Então a competência da prévia da NFS-e é a do mês corrente.
+- **Âncora de contrato:** `hojeLocal` em `_components/visaoSalva.ts`, a mesma conta da visão "Hoje" · Goal do charter "5 KPI cards … Faturado hoje" · teste de usabilidade por tarefa T6, que caía quando rodava depois da meia-noite UTC.
+- **Teste:** `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — os `UC-SIDX-18 …` (Vitest do `Frontend / Vite build`), com o relógio fixo e o fuso do processo em `America/Sao_Paulo`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
@@ -688,6 +781,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 2. **Cadência:** rodar ao fim de toda mexida em Sells/Index. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-25 · [CC] +UC-VAPI-03 e 04: pela API, o que o pedido não traz fica como está (venda e despesa). A lista não muda. `last_run` 2026-12-24 → 2026-12-25 (G-6).
 - 2026-11-26 · [W+C] Forma, sem UC novo: o menu "Visões" saiu e a lista passou a mostrar a barra de abas do módulo (`AbasVendas`, aba "Todas as vendas" ativa), a mesma das outras telas de Vendas. O subtítulo do cabeçalho passou a contar as vendas e o faturado de hoje e o estado das cobranças (estouradas, atrasando ou "tudo em dia"), como no protótipo. Decisões [W] 2026-11-25, itens 06 e 07 da conferência lista × protótipo. Teste `tests/js/sells-abas-modulo.test.tsx`.
 - 2026-11-26 · [W+C] Forma, sem UC novo: botão "Colunas (N)" na linha de controles, como no protótipo (decisão [W] 2026-11-25, item 08). A pessoa liga, desliga e reordena as colunas que a tabela já tem (item 10: sem colunas novas); cada visão guarda a própria escolha; sem escolha, a tabela é a mesma de antes. Seleção e Venda são fixas; Comissão só com comissão ligada. Testes `tests/js/sells-colunas-lista.test.ts` e `tests/js/sells-colunas-modal.test.tsx`.
 - 2026-11-26 · [W+C] Forma, sem UC novo: a visão salva "Hoje" passa a existir de verdade (vendas do dia, como no protótipo) e é com ela que a lista abre para quem nunca escolheu uma visão (decisão [W] 2026-11-25, item 08). Até aqui o id `hoje` carregava o rótulo "Pendentes pgto."; esse par virou o id `pendentes-pgto`. Quem já tinha uma visão gravada continua nela: a ROTA LIVRE pediu "Todas" em 2026-05-21 (#1311). Teste `tests/js/sells-visao-salva.test.ts`.
@@ -777,16 +871,16 @@ cruzar com os casos de outras frentes da gaveta. Faixa UC-SH-10..17 (começa 10 
 
 ## Núcleo da gráfica V3 · faturar e receber na gaveta (US-SELL-084)
 
-Bloco "Pronto para faturar" da gaveta da venda (`Sells/_components/sale-sheet/FaturarReceber.tsx`), lido de
+Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceber.tsx`): o checklist "Pronto para faturar" na aba Fiscal e o a receber na aba Pagamento, lidos de
 `GET /sells/{id}/faturar-receber`. Aparece só com a flag da venda V3 (`useV3SellsGravar`). Teste de todos:
 `tests/Feature/Sells/SellsFaturarReceberContratoTest.php` (Pest, lane `PHP / Pest (Sells · MySQL)`).
 
 ## UC-SH-10 · O checklist diz o que falta para a nota, cada linha com onde arrumar `[must]`
 - **Persona:** dona da gráfica (Wagner) ou o balcão — abre a venda entregue e quer saber se já dá para emitir a nota.
-- **Como usa:** abre a venda na lista; na gaveta, o bloco "Pronto para faturar" lista o que está certo e o que falta.
+- **Como usa:** abre a venda na lista; na gaveta, vai na aba Fiscal, onde o bloco "Pronto para faturar" lista o que está certo e o que falta, antes das emissões.
 - **Aceite:** Dado um orçamento sem entrega e a empresa sem certificado A1 · Quando abro a gaveta · Então as linhas "venda finalizada", "entregue" e "certificado" aparecem como falta, cada uma com onde arrumar, e o resumo conta as faltas · E a linha "Nota fiscal emitida manualmente: emissão automática desligada." aparece como aviso, sem contar como falta · Quando a venda está finalizada, entregue, com a natureza fiscal decidida e certificado no prazo · Então o bloco diz que está tudo certo e nenhuma linha traz onde arrumar.
 - **Âncora de contrato:** pedido do núcleo da gráfica na V3, frente F4 (2026-12-13) · porte do `ProntidaoDoFaturamento` (US-COMVIS-027).
-- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-10 …`.
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-10 …` (o checklist) · `tests/js/sells-sale-sheet-abas.test.tsx` — `UC-SH-10 …` (o lugar: só na aba Fiscal).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SH-11 · A linha da produção só aparece com OS do PCP e fica pronta com todas as OS concluídas `[must]`
@@ -816,10 +910,27 @@ Bloco "Pronto para faturar" da gaveta da venda (`Sells/_components/sale-sheet/Fa
 
 ## UC-SH-15 · A receber, vencido, recebido em parte e recebido saem do Financeiro, e "Receber" é a baixa de lá `[V0]` `[must]`
 - **Persona:** quem cobra o cliente na retirada do banner.
-- **Como usa:** ao lado do checklist vê a situação do título; com acesso ao Financeiro, informa valor e forma e clica em "Receber".
+- **Como usa:** na aba Pagamento da gaveta, no mesmo cartão do resumo Total/Pago/Saldo, vê o vencimento e a situação do título (o recebido e o em aberto do Financeiro só aparecem quando discordam da venda); com acesso ao Financeiro, informa valor e forma e clica em "Receber".
 - **Aceite:** Dado a venda de 60,00 com título aberto vencendo em 10 dias · Então "A receber", 60,00 em aberto · Com o vencimento ontem · Então "Vencido" · Quando o Financeiro baixa 25,00 · Então "A receber (recebido em parte)", 35,00 em aberto e 25,00 recebidos, conferido também pela soma das baixas gravadas · Quitado · Então "Recebido" com a data da baixa · Dado a venda paga no caixa, sem título vivo · Então "Recebido no caixa.".
 - **Âncora de contrato:** baixa do Financeiro (`UnificadoController::baixar`, baixa parcial vira título filho quitado) · porte do `RecebimentoDaOs` (US-COMVIS-027).
-- **Teste:** `SellsFaturarReceberContratoTest.php` — os dois `UC-SH-15 …` (leitura e o POST real da baixa).
+- **Teste:** `SellsFaturarReceberContratoTest.php` — os dois `UC-SH-15 …` (leitura e o POST real da baixa) · `tests/js/sells-sale-sheet-abas.test.tsx` — os três `UC-SH-15 …` (o cartão único na aba Pagamento, o aviso quando o Financeiro discorda e a gaveta relida depois do "Receber").
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-30 · O campo Valor vem com a parcela que o "Receber" vai receber `[V0]` `[must]`
+- **Persona:** quem recebe a parcela do cliente pela gaveta da venda.
+- **Como usa:** abre a venda em parcelas, aba Pagamento; vê "Parcela 1 de 3", o vencimento e o valor dela já no campo; clica em "Receber" e a próxima parcela aparece no lugar.
+- **Aceite:** Dado a venda de 80,00 em 26,67 · 26,67 · 26,66, com a chave `crediario` desligada ou ligada · Quando abro a gaveta · Então diz "1 de 3" e propõe 26,67, e não 80,00 · Quando recebo o proposto três vezes · Então propõe 26,67, 26,67 e 26,66, as baixas gravadas são essas e o aberto fica em zero · Dado 10,00 recebidos da 1ª · Então propõe 16,67 · Dado a 1ª vencida há 30 dias e a chave `juros_no_crediario` com 2% e 8% · Então propõe 29,33 (26,67 + 0,53 + 2,13) · Dado a venda sem parcelas · Então propõe o aberto inteiro e não fala em parcela.
+- **Âncora de contrato:** `RecebimentoDaVenda::aCobrar()` e `parcelaDaVez()`: o título do botão, o valor e o número da parcela saem do mesmo título, o primeiro em aberto pelo vencimento.
+- **Regressão que defende:** até 2026-12-29 a venda da V3 em parcelas, sem a chave `crediario`, propunha a soma das parcelas em aberto, e o botão recebia só a primeira.
+- **Teste:** `tests/Feature/Sells/SellsRecebeNaContaDaParcelaContratoTest.php` — os três `UC-SH-30 …` · `tests/js/sells-sale-sheet-abas.test.tsx` — os dois `UC-SH-30 …` · `tests/Feature/Domain/Loja/EstornoPeloComputadorTest.php` (a mesma proposta sem a chave da loja).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-31 · Valor acima da parcela não é registrado pela metade em silêncio `[V0]` `[must]`
+- **Persona:** quem recebeu do cliente mais que uma parcela e digita o total no campo.
+- **Aceite:** Dado a parcela de 500,00 de uma venda com 1.520,00 em aberto · Quando digito 1.520,00, ou 500,01 · Então a gaveta avisa que falta receber 500,00 desta parcela, que esse valor vem primeiro e que a próxima aparece em seguida, o "Receber" fica travado e nada é enviado · Quando volto para 500,00 ou menos · Então o aviso some e o botão recebe · Na última parcela, ou na venda sem parcelas, o aviso só pede para digitar até o que falta.
+- **Por que travar, e não só avisar:** a baixa do Financeiro corta no aberto do título o que vier a mais. Deixar clicar seria registrar menos do que entrou no caixa. A regra da baixa não muda, porque outras telas a usam.
+- **Âncora de contrato:** `BaixaManual::gravar()` (`min` do informado com o aberto) · `aReceberAgora()` em `FaturarReceber.tsx`, o mesmo número para o campo e para o limite.
+- **Teste:** `tests/js/sells-sale-sheet-abas.test.tsx` — os dois `UC-SH-31 …` (o aviso e a trava) · `tests/Feature/Sells/SellsRecebeNaContaDaParcelaContratoTest.php` — `UC-SH-31 …` (80,00 enviados numa parcela de 26,67 gravam 26,67).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SH-16 · Venda e título de outra empresa não aparecem `[T0]` `[must]`
@@ -834,6 +945,7 @@ Bloco "Pronto para faturar" da gaveta da venda (`Sells/_components/sale-sheet/Fa
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SH-18 · Orçamento abre na Venda V3 pela gaveta `[must]`
+- **Desde 2026-12-21 (UC-V442 de `CreateV3.casos.md`):** o rascunho também tem "Abrir na V3".
 - **Aceite:** Dado um orçamento gravado e quem pode alterar venda · Quando abro a venda na gaveta · Então aparece "Abrir na V3", que reabre o orçamento na V3 com as medidas de cada item (UC-V419) · E numa venda final o botão não aparece · E sem permissão de alterar venda também não.
 - **Teste:** `SellsEditV3MedidasContratoTest.php` — `UC-SH-18 …` (cobre orçamento × venda final; a permissão de alterar segue `direct_sell.update`/`so.update`, sem teste próprio).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
@@ -846,9 +958,187 @@ Bloco "Pronto para faturar" da gaveta da venda (`Sells/_components/sale-sheet/Fa
 - **Teste:** `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` — os cinco `UC-SH-19 …`; e o passo 8 do `GraficaVirtualJornadaTest.php` (UC-V421).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SH-21 · Venda recebida no Financeiro mostra o valor pago em toda tela, e sai do "a receber" `[V0]` `[T0]` `[must]`
+- **Persona:** quem recebeu pelo Financeiro e abre a venda, a lista ou a Visão geral.
+- **Aceite:** Dado a venda de 60,00 recebida no Financeiro em 25,00 · Então a lista, a gaveta e a página da venda mostram pago 25,00 e falta 35,00, e o "a receber" conta 35,00 · Quando entram os outros 35,00 · Então pago 60,00, falta 0,00, "a receber" 0,00 e a venda segue sem pagamento inventado · Dado 20,00 pagos no caixa · Então contam uma vez só · E perda e compensação não viram pago · E outra empresa não vê nada. · Dado um dia com venda à vista, parcial, recebida, com recebimento desfeito, paga metade no caixa e devolvida em parte · Então a lista (rodapé e linhas), a Caixa do dia, a Visão geral e o relatório de compras e vendas dão o mesmo "a receber", igual aos títulos abertos do Financeiro mais a devolução que abateu a parcela (a devolução tem linha própria nessas telas). · Dado a mesma venda no recibo impresso, na fatura e no link de pagamento do cliente, na mensagem pronta e na ficha · Então pago e falta são os mesmos, e o link não cobra o que já entrou · Dado as seis contas de um cliente, ou de um fornecedor (à vista, em parte, paga no Financeiro, estornada, metade em cada lado, em aberto) · Então o saldo, o extrato (com a linha de cada baixa), a ficha, o relatório de clientes e fornecedores, a lista antiga, as compras, as despesas e o painel dão a mesma falta. · E a aba Vendas da ficha e o total em aberto da lista de clientes também.
+- **Âncora de contrato:** `PagamentoDaVendaPeloFinanceiro::pagos()` (o maior entre o núcleo e o Financeiro, a mesma conta da situação do UC-SH-19) e `recebidoSoNoFinanceiro()`, usado por todo total; `pagoNaTela()` e `completarPago()` para a linha, `lancamentosSoNoFinanceiro()` para o extrato. Nenhuma tela refaz a conta.
+- **Origem:** ensaio nas telas em 2026-12-25: a venda dizia "Pago" e "Falta" o total ao mesmo tempo.
+- **Teste:** `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` — os quatro `UC-SH-21 …`; `tests/Feature/Sells/PagoNoFinanceiroEmTodasAsTelasContratoTest.php` — os `UC-SH-21 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-SH-20 · A venda abre ao lado da conversa da Jana, sem o menu e cabendo em 576px `[must]`
 - **Persona:** quem conversa com a Jana na tela única e pede para ver a venda de que ela fala.
 - **Como usa:** no registro aberto ao lado, troca "Resumo" por "Tela"; aparece esta tela, pelo link da ficha (`/sells?open={id}`) com `lado=1`, num quadro de cerca de 576px.
-- **Aceite:** Dado a chave `useJanaTelasAoLadoNaConversa` ligada na empresa · Quando a tela abre com `lado=1` a 576px · Então não há o menu do sistema (moldura `lado`, UC-SHELL-09) · E a gaveta da venda abre sozinha, inteira na largura do quadro · E não há rolagem lateral · E não há erro de JS nem falha crítica ou séria de acessibilidade. Mesma rota, mesmo controlador e mesma gravação da tela inteira (UC-JUNICA-32).
+- **Aceite:** Quando a tela abre com `lado=1` a 576px · Então não há o menu do sistema (moldura `lado`, UC-SHELL-09) · E a gaveta da venda abre sozinha, inteira na largura do quadro · E não há rolagem lateral · E não há erro de JS nem falha crítica ou séria de acessibilidade. Mesma rota, mesmo controlador e mesma gravação da tela inteira (UC-JUNICA-32).
 - **Teste:** `tests/Browser/Sells/VendaAoLadoBrowserTest.php` — os dois `UC-SH-20 …` (step "E2E de render · venda ao lado" do `visual-regression.yml`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-22 · O cliente paga a venda pela página do link `[V0]`
+- **Persona:** cliente da empresa que recebeu o link de pagamento da venda.
+- **Aceite:** Dado o link de pagamento ligado e uma venda finalizada em aberto · Quando o cliente abre a página e paga · Então o valor cobrado é o que falta, entra um pagamento só e ele volta à mesma página, com a venda paga · E, com o cartão recusado, volta à página com o aviso e nada é gravado · E sem o link da venda, com a função desligada ou com a venda não finalizada, a resposta é "não encontrado".
+- **Teste:** `tests/Feature/Sells/PagamentoPeloLinkContratoTest.php` — os três `UC-SH-22 …` (operadora de cartão simulada).
+- **Status: 🧪**
+
+## UC-SH-23 · O link cobra o cartão uma vez só, e diz a verdade quando não há o que cobrar `[V0]` `[must]`
+- **Persona:** cliente que abriu o link em duas telas, tocou duas vezes, ou cuja venda foi juntada a outra cobrança.
+- **Aceite:** Dado três envios do mesmo link no mesmo instante · Então o cartão é cobrado uma vez e entra um pagamento · E a cobrança vai em centavos inteiros, com a chave de repetição da venda com aquele cartão · Dado uma venda de 100,00 juntada com a devolução de 30,00 numa cobrança de 70,00 em aberto · Então a página mostra que faltam 70,00 e manda falar com a loja, sem botão de pagar e sem dizer que está paga · Dado o cartão cobrado e o pagamento que não gravou · Então o cliente recebe o código da cobrança e o aviso de não pagar de novo, e o registro do servidor guarda o mesmo código · Dado que a primeira gravação falhou por disputa no banco · Então grava de novo, uma vez, sem cobrar outra · Dado que a operadora demora a responder · Então venda, compra e despesa novas da empresa gravam na hora, quem recebe a mesma venda no Financeiro espera e não recebe em dobro, e cada chamada à operadora espera no máximo 20 segundos.
+- **Teste:** `tests/Feature/Sells/LinkDePagamentoJuntoTest.php` (os dois, com processos de verdade) e os `UC-SH-23 …` de `tests/Feature/Sells/PagoNoFinanceiroEmTodasAsTelasContratoTest.php`; operadora de cartão simulada.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-24 · Quem vai mexer na dívida espera o cartão do link acabar `[V0]`
+- **Persona:** quem agrupa, renegocia ou dá destino a um pagamento no Financeiro enquanto o cliente paga a mesma venda pelo link.
+- **Aceite:** Dado uma venda de 60,00 sendo paga no cartão pelo link · Quando alguém agrupa ou renegocia essa conta com outra de 30,00, ou aplica nela um pagamento sem destino · Então espera a operadora responder e é recusado, porque a conta já está paga · E entram 60,00 uma vez só, a outra conta segue com 30,00 em aberto e o pagamento sem destino segue pendente.
+- **Âncora de contrato:** `PagamentoDaVendaPeloFinanceiro::origensDosTitulos()` antes da transação e `travarConta()` dentro dela.
+- **Teste:** `tests/Feature/Sells/LinkDePagamentoJuntoTest.php` — `UC-SH-24 …` (dois processos de verdade, nas três ações); operadora de cartão simulada.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-25 · O que entrou só pelo Financeiro conta no "PIX hoje" e diz a forma na lista `[V0]` `[T0]` `[must]`
+- **Persona:** quem recebe pelo Financeiro e acompanha o dia pela lista de vendas.
+- **Aceite:** Dado três vendas de hoje: uma de 60,00 recebida em PIX pelo Financeiro, uma de 60,00 com 20,00 em dinheiro na venda e 40,00 em PIX pelo Financeiro, e uma de 30,00 paga em PIX na própria venda · Então "PIX hoje" soma 130,00 · E a coluna Pagamento diz "PIX", "Dinheiro + PIX" e "PIX" · Dado o boleto que já lançou o pagamento na venda · Então conta uma vez só · E baixa desfeita, perda, venda de ontem e venda de outra empresa não entram · E a lista lê a página inteira de uma vez, sem uma consulta por linha.
+- **Âncora de contrato:** `PagamentoDaVendaPeloFinanceiro::recebimentosForaDaVenda()`, com a mesma regra do boleto de `entradasForaDaVenda()`. Segue sendo o PIX das vendas feitas hoje, como era.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — os três `UC-SH-25 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-32 · O que se recebe pelo Financeiro aparece no Histórico da venda `[V0]` `[T0]` `[must]`
+- **Persona:** quem abre a venda para saber quando, como e com quem o cliente pagou.
+- **Aceite:** Dado uma venda de 60,00 · Quando recebo 25,00 pelo "Receber" da gaveta, ou pela tela do Financeiro · Então o Histórico da gaveta e da página da venda ganha "Recebimento" com 25,00, a forma, "Pelo Financeiro", a hora da empresa e o nome de quem recebeu · E a parcela recebida em parte também aparece · E o valor é o mesmo da aba Pagamento; multa, juros, desconto e o dia do recebimento, quando não é o do registro, vão na linha de baixo · Quando o recebimento é desfeito · Então entra "Recebimento desfeito", em vermelho, com quem desfez, e o recebimento continua na lista · Dado um pagamento feito na própria venda, corrigido depois, ou um boleto que já lançou o pagamento nela · Então aparece uma vez só, como antes · E perda e compensação não são recebimento · E baixa, título ou venda de outra empresa não aparecem, e quem não pode ver o histórico é recusado na rota.
+- **Âncora de contrato:** `PagamentoDaVendaPeloFinanceiro::historicoForaDaVenda()`, com a mesma busca de `recebimentosForaDaVenda()` (UC-SH-25), lido por `SaleHistoryController::timelineUnified()`. Só leitura.
+- **Fora:** o recebido na parcela de um agrupamento é do grupo, não da venda, como na aba Pagamento.
+- **Teste:** `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` — os quatro `UC-SH-32 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-26 · A apresentação, a mensagem e o PDF da venda dizem a empresa, quem vendeu e a forma pelo nome `[must]`
+- **Persona:** vendedor que apresenta ou manda o resumo ao cliente.
+- **Aceite:** Dado uma venda paga em duas formas · Quando abro a apresentação, o PDF ou a mensagem pronta · Então leio as formas pelo nome ("PIX + Boleto"), sem `custom_pay_1`, também a recebida pelo Financeiro · E a apresentação e o PDF dizem o nome da empresa (nunca o do sistema) · E o PDF diz quem vendeu e o valor pago de verdade, sem o troco · E o botão "Baixar PDF" tem o fundo dos vizinhos, sem o texto de trás aparecendo.
+- **Fora:** o resumo impresso na gaveta é o UC-VSHOW-42 e o UC-VSHOW-43 (`Show.casos.md`).
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` e `tests/js/sells-tela-da-venda.test.tsx` — os `UC-SH-26 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-28 · "Criar OS" só para a empresa que trabalha com ordem de serviço `[must]`
+- **Persona:** loja de roupa, clínica ou escritório, que não abre OS a partir da venda.
+- **Aceite:** Dado um plano sem oficina, produção, comunicação visual, assistência nem fabricação · Quando abro a gaveta · Então não há a seção "Ordem de Serviço" · Dado qualquer um deles no plano, uma empresa sem licença para ler, ou que já criou OS de uma venda · Então a seção aparece, com o texto em português simples.
+- **Âncora de contrato:** `App\Services\Sells\OrdemDeServicoNaVenda` (o plano da empresa, quem quer que esteja olhando).
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` e `tests/js/sells-tela-da-venda.test.tsx` — os `UC-SH-28 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-29 · Quem atendeu fica na linha da venda, mesmo com o nome do cliente em duas linhas
+- **Persona:** balconista que lê a lista na horizontal.
+- **Aceite:** Dado um cliente de nome comprido, que ocupa duas linhas · Quando olho a lista · Então "Atendido por" fica no meio da linha, alinhado com as outras colunas, e a linha que separa uma venda da outra é contínua.
+- **Teste:** `tests/js/sells-index-tabela-acessivel.test.tsx` — `UC-SH-29`; o alinhamento em si se confere na tela.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-19 · Filtro que terminou ontem não é "antigo" `[must]`
+- **Persona:** quem abre a lista com um filtro personalizado salvo.
+- **Aceite:** Dado hoje 20/12 · Quando o filtro salvo termina em 20/12 ou 19/12 · Então a faixa "Filtro antigo escondendo vendas novas" não aparece e o chip fica normal, de manhã ou à noite · Quando termina em 18/12 · Então a faixa aparece e o chip fica marcado.
+- **Revalidação 2026-12-21 (G-6):** a tela lia a data final em UTC (21h do dia anterior em Brasília) e marcava como antigo o filtro que terminou ontem. Agora compara o dia local (`hojeLocal`). Os demais UCs não mudam.
+- **Teste:** `tests/js/sells-filtro-de-data-antigo.test.tsx` — `UC-SIDX-19` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-20 · A gaveta "Emitir cobrança" dá para ler nos dois temas `[must]`
+- **Persona:** quem cobra pela gaveta da venda, no balcão, com o sistema no tema escuro.
+- **Como usa:** abre a venda, clica em "Emitir cobrança", confere pagador e valor, escolhe o tipo e o vencimento; ou reabre uma cobrança em aberto para mostrar o código ao cliente.
+- **Aceite:** Dado o tema claro ou o escuro · Quando abro a gaveta · Então a superfície e o texto seguem o tema (nada de cor fixa) · Quando aperto Esc · Então fecha só a cobrança, a venda continua aberta e o foco volta ao botão · Dado uma cobrança em aberto por qualquer gateway, mesmo um que a tela não conhece · Então ela aparece com o código para pagar.
+- **Âncora de contrato:** gaveta do DS (`@/Components/ui/sheet`) · [ADR UI-0013](../../../../memory/requisitos/_DesignSystem/adr/ui/0013-constituicao-ui-v2-camadas.md) · defeito visto em produção em 2026-12-22 (texto claro sobre fundo branco no tema escuro).
+- **Não muda:** o que é enviado ao emitir (tipo, vencimento, chave de idempotência) nem o valor.
+- **Teste:** `tests/js/sells-cobranca-gaveta-tema.test.tsx` — os `UC-SIDX-20 …` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-41 · Emitir NF-e em lote emite de verdade e diz o resultado de cada venda `[V0]` `[must]`
+- **Persona:** quem fatura no fim do dia, com várias vendas prontas.
+- **Aceite:** Dado três vendas marcadas · Quando mando emitir · Então cada uma passa pela mesma emissão da nota única, uma por vez, e a lista mostra o número da nota autorizada ou o motivo de cada recusa · Quando mando parar · Então as que faltam não são emitidas · Dado uma nota sem resposta · Então ela não conta como autorizada.
+- **Regressão que defende:** até 2026-12-24 a janela sorteava o resultado e inventava o protocolo; nenhuma nota saía.
+- **Teste:** `tests/js/sells-emitir-nota-lote.test.tsx` — os `UC-SIDX-41 …` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+> Excluir venda (UC-VEXC): a conferência fica em `app/Services/Sells/ExclusaoDaVenda.php` e vale na lista, no caixa, na API e ao reverter importação.
+
+## UC-VEXC-01 · Venda cancelada não se exclui `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda de 3 unidades cancelada, com saldo de volta em 10 · Quando mando excluir · Então a exclusão é recusada, a venda fica no histórico e o saldo segue 10.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VEXC-01`.
+- **Regressão que defende:** o estoque voltar duas vezes (10 virava 13).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VEXC-02 · Venda com nota autorizada não se exclui `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda com NF-e, NFC-e ou NFS-e válida · Quando mando excluir · Então é recusada e a mensagem manda cancelar a venda, que cancela a nota junto.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VEXC-02`.
+- **Regressão que defende:** nota valendo na Receita sem venda no sistema.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VEXC-03 · Venda recebida pelo Financeiro não se exclui `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda com o título recebido na tela do Financeiro · Quando mando excluir · Então é recusada e o título continua quitado.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VEXC-03`.
+- **Regressão que defende:** título cancelado com o dinheiro dentro.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VEXC-04 · Venda com boleto ou Pix em aberto não se exclui `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda com cobrança pendente, emitida ou vencida, ligada à venda ou ao título dela · Quando mando excluir · Então é recusada; com a cobrança cancelada, exclui e o estoque volta uma vez só (7 vira 10).
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VEXC-04`.
+- **Regressão que defende:** cliente pagar boleto de venda que não existe mais.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VEXC-05 · Pedido de venda não mexe no estoque `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado um pedido de 10 unidades e saldo 50 · Quando mudo para 4 ou excluo o pedido · Então o saldo segue 50, porque o pedido nunca baixou estoque.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VEXC-05`.
+- **Regressão que defende:** saldo inventado (56 ao editar, 60 ao excluir).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VEXC-06 · Venda com pagamento lançado não se exclui `[V0]` `[must]`
+- **Fonte:** decisão de [W] em 24/12/2026, textual: *"Fazer as quatro"*.
+- **Aceite:** Dado uma venda de 60,00 paga em dinheiro na própria venda · Quando mando excluir · Então é recusada, a venda e o pagamento ficam e o saldo segue 7; removido o pagamento, exclui e o saldo volta a 10.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VEXC-06`.
+- **Regressão que defende:** dinheiro recebido que some junto com a venda.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+> API do Connector (UC-VAPI): integrações externas lançam e editam vendas por `/connector/api/sell`.
+
+## UC-VAPI-01 · Pela API valem as permissões da tela `[T0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado um token de usuário sem permissão de venda · Quando ele cria, edita, exclui ou devolve venda pela API · Então recebe 403 e nada é gravado.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VAPI-01`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VAPI-02 · Pela API valem as travas da venda com nota `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda com nota autorizada · Quando a API manda editar ou excluir · Então nada muda: itens, valor e saldo ficam como estavam.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VAPI-02`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-SIDX-22 · Trinta dias são trinta dias `[V0]` `[must]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado uma venda em 30 dias feita às 19h04 · Quando abro a lista na mesma hora · Então a pílula diz "vence em 30d", de manhã ou à noite.
+- **Teste:** `PrazoDaVendaNaListaTest` — `UC-SIDX-22`.
+- **Regressão que defende:** a hora da venda somando um dia ao prazo (31d) depois do meio-dia.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-23 · Pagamento em duas formas não parece compra em duas vezes `[V0]` `[must]`
+- **Fonte:** avaliação da demonstração da loja de roupa, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado uma venda paga parte em dinheiro e parte no cartão · Quando abro a lista · Então leio "Cartão e mais 1" e "2 pagamentos", nunca "Cartão 2×".
+- **Teste:** `PrazoDaVendaNaListaTest` — `UC-SIDX-23`.
+- **Regressão que defende:** a lista contava pagamentos e mostrava como parcelas do cartão.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-VAPI-03 · Pela API, o que o pedido não traz fica como está `[V0]` `[must]`
+- **Fonte:** o mesmo defeito do UC-SEDIT-24, procurado na API a pedido da coordenação em 25/12/2026.
+- **Aceite:** Dado uma venda com itens, despesa extra e entrega · Quando a API manda só uma observação · Então itens, campos, total e estoque ficam iguais · E o item vendido em caixa não multiplica a quantidade que o pedido não trouxe.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-VAPI-03`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VAPI-04 · Pela API, alterar a despesa fixa não a faz parar de se repetir `[V0]` `[must]`
+- **Fonte:** a mesma procura do UC-VAPI-03.
+- **Aceite:** Dado uma despesa que se repete todo mês · Quando a API muda só a observação · Então ela continua se repetindo · E mandar que não se repete continua valendo.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-VAPI-04`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-JUROF-03 · Pagar venda em atraso
+- **Persona:** vendedora
+- **Aceite:** Dado uma venda vencida · Quando abre o pagamento rápido · Então o valor só muda com a chave ligada, e sem permissão não há dispensa
+- **Teste:** `tests/js/loja-juros-na-ficha.test.tsx`
+- **Regressão que defende:** loja sem a regra passar a cobrar
+- **Status: ⬜** (contrato nasce neste PR)
+
+- 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-724 e 725**: "Faturado hoje" inteiro até 99.999,99, e a venda paga em mais de uma forma diz todas. Os outros UCs não mudam.

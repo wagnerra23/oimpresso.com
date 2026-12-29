@@ -39,6 +39,8 @@ export type TrabalhoLongoNaTela = {
   relatorio: RelatorioDoTrabalhoLongo | null;
   cancelado: boolean;
   pode_cancelar: boolean;
+  // A última leitura, para o "ao vivo" do detalhe na tela única da Jana (null sem leitura ou feita).
+  ao_vivo?: { onde: string; linhas: [string, string][]; lendo: boolean } | null;
 };
 
 const MAX_LINHAS = 20;
@@ -112,7 +114,7 @@ export default function ResultadoDoTrabalhoLongo({ tarefa }: { tarefa: { id: num
         ) : (
           <>
             <Box p={3} rounded="md" border>
-              <p data-testid="trabalho-longo-frase" className="font-medium">
+              <p data-testid="trabalho-longo-frase" className="whitespace-pre-line font-medium">
                 {r.frase}
               </p>
             </Box>
@@ -148,7 +150,11 @@ export default function ResultadoDoTrabalhoLongo({ tarefa }: { tarefa: { id: num
                   </Stack>
                 ))}
                 <span className="text-muted-foreground">
-                  {r.redigido_por === 'ia'
+                  {r.redigido_por === 'dono'
+                    ? 'Corrigido por você; os números mudados à mão não foram conferidos de novo com os dados.'
+                    : r.redigido_por === 'conversa'
+                    ? 'Montado pela Jana na conversa, com o que ela leu ali; guardado como ela respondeu.'
+                    : r.redigido_por === 'ia'
                     ? 'Frase escrita pela IA; cada número foi conferido com os dados lidos.'
                     : r.barrado
                       ? 'A IA citou um número que não veio dos dados: ficou a frase montada pela regra.'

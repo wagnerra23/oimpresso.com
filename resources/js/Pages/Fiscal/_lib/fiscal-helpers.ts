@@ -46,11 +46,13 @@ export interface NotaForPrazo {
   emittedAtIso?: string | null;
   modelo: number;
   status: string;
+  /** Minutos que a SEFAZ do estado aceita (`NfeEmissao::prazoDeCancelamento`), mandados pelo servidor. */
+  prazoMinutos?: number | null;
 }
 
 /**
- * Janela de cancelamento SEFAZ — 24h NFC-e (65) / 168h (7d) NF-e (55).
- * CONFAZ Ajuste SINIEF 07/2005 Art. 14.
+ * Quanto falta para o prazo de cancelar acabar. O prazo é do estado e do modelo e vem do servidor; sem ele
+ * vale o menor: 30 minutos na NFC-e e 24 horas na NF-e. Nunca prometer mais do que a SEFAZ aceita.
  */
 export function prazoCancel(nota: NotaForPrazo, nowMs: number = Date.now()): CancelWindow | null {
   if (!nota?.emittedAtIso) return null;
@@ -58,8 +60,8 @@ export function prazoCancel(nota: NotaForPrazo, nowMs: number = Date.now()): Can
   if (nota.status !== 'autorizada') return null;
 
   const emitTs = new Date(nota.emittedAtIso).getTime();
-  const prazoHoras = nota.modelo === 65 ? 24 : 168;
-  const deadline = emitTs + prazoHoras * 36e5;
+  const prazo = nota.prazoMinutos ?? (nota.modelo === 65 ? 30 : 24 * 60);
+  const deadline = emitTs + prazo * 6e4;
   const msLeft = deadline - nowMs;
   if (msLeft <= 0) return null;
 
@@ -67,6 +69,12 @@ export function prazoCancel(nota: NotaForPrazo, nowMs: number = Date.now()): Can
   const m = Math.floor((msLeft % 36e5) / 6e4);
   const urgency: Urgency = h < 6 ? 'crit' : h < 12 ? 'warn' : 'ok';
   return { h, m, urgency };
+}
+
+/** "6d", "5h" ou "20min": o que cabe na pílula da lista. */
+export function restaCurto(w: CancelWindow): string {
+  if (w.h >= 48) return `${Math.floor(w.h / 24)}d`;
+  return w.h > 0 ? `${w.h}h` : `${w.m}min`;
 }
 
 /**
@@ -127,21 +135,46 @@ const TOM_DOMINIO: Record<string, SefazTone> = {
   autorizada: 'ok',
   rejeitada: 'bad',
   denegada: 'bad',
-  cancelada: 'ok',
+  // Vermelha como no protótipo (`fxTone`, fiscal-page.jsx): a nota não vale mais.
+  cancelada: 'bad',
   inutilizada: 'warn',
   erro_envio: 'bad',
 };
+
+/**
+ * Situações em que a SEFAZ não aceitou a nota e alguém precisa agir: motivo em vermelho, "ação" na
+ * lista, "Jana sugere" e Retransmitir na gaveta. O mesmo conjunto que o servidor conta em "requerem
+ * ação" (`NfeCockpitController::STATUS_REQUER_ACAO`).
+ */
+const NOTA_RECUSADA = ['rejeitada', 'denegada', 'erro_envio'];
+
+export const notaRecusada = (status: string): boolean => NOTA_RECUSADA.includes(status);
+
+/**
+ * Situações finais: o `cstat` gravado é o de antes delas e não descreve mais a nota. Cancelar só troca
+ * o `status` (o `cstat` segue 100) e inutilizar também (segue o da recusa), então pelo código a
+ * cancelada sairia "Autorizado o uso da NF-e" e a inutilizada, a recusa antiga.
+ */
+const SITUACAO_FINAL = ['cancelada', 'inutilizada'];
+
+export const situacaoFinal = (status: string): boolean => SITUACAO_FINAL.includes(status);
 
 export interface NotaParaPilula {
   cstat: number;
   status: string;
   motivo?: string | null;
+  /** Só na `inutilizada`: false = trocada por outra nota, sem inutilização registrada na SEFAZ. */
+  inutilizadaNaSefaz?: boolean | null;
 }
 
 /**
  * Resolve a pílula SEFAZ de uma nota. NUNCA devolve rótulo vazio ou genérico.
  *
- * Ordem de resolução, da mais específica para a mais geral:
+ * Nota cancelada ou inutilizada mostra a própria situação, seja qual for o `cstat` (`situacaoFinal`).
+ * O status `inutilizada` cobre dois casos: o número inutilizado na SEFAZ e a nota que só foi trocada por
+ * outra na retransmissão. O segundo aparece como "Substituída", porque o número segue em aberto lá.
+ *
+ * Nas demais, a ordem vai da mais específica para a mais geral:
  *  1. `cstat` traduzido pela tabela oficial da SEFAZ (prop `sefazCodes`, servida pelo backend);
  *  2. `cstat` presente mas fora da tabela — mostra o status de domínio e mantém o número visível,
  *     para o operador poder buscar o código sem que a tela finja saber o que ele significa;
@@ -150,7 +183,40 @@ export interface NotaParaPilula {
  * O `hint` (tooltip) prefere sempre o `motivo` gravado na própria nota: é o texto que a SEFAZ
  * respondeu para AQUELA emissão, com o item citado (ex.: "Informado NCM inexistente [nItem:1]").
  */
+/**
+ * O motivo da SEFAZ, só quando diz algo além do selo (UC-FNFE-96). "Rejeicao: NFC-e com formato de
+ * DANFE invalido" ao lado do selo "NFC-e com formato de DANFE inválido" é a mesma frase duas vezes;
+ * "Informado NCM inexistente [nItem:1]" diz qual item é, e continua.
+ */
+export function motivoAlemDoSelo(selo: string, motivo: string | null | undefined): string | null {
+  const texto = motivo?.trim();
+  if (!texto) return null;
+  const chave = (t: string) =>
+    t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/^rejeicao\s*:?\s*/, '').replace(/[\s.]+$/, '').trim();
+  return chave(texto) === chave(selo) ? null : texto;
+}
+
 export function sefazPill(nota: NotaParaPilula, mapa: SefazCodesMap): SefazCodeMeta {
+  if (situacaoFinal(nota.status)) {
+    const resposta = nota.motivo?.trim();
+    const antes = resposta ? ` Antes disso, a SEFAZ respondeu: ${resposta}` : '';
+    if (nota.status === 'inutilizada' && nota.inutilizadaNaSefaz === false) {
+      return {
+        tone: 'warn',
+        label: 'Substituída',
+        hint: `Esta nota foi trocada por outra, com número novo. O sistema não tem registro da inutilização deste número na SEFAZ: confira com o contador.${antes}`,
+      };
+    }
+    return {
+      tone: TOM_DOMINIO[nota.status] ?? 'warn',
+      label: STATUS_DOMINIO[nota.status] ?? nota.status,
+      hint: nota.status === 'cancelada'
+        ? 'Nota cancelada: não vale mais.'
+        : `Este número não será mais usado.${antes}`,
+    };
+  }
+
   const oficial = nota.cstat > 0 ? mapa[nota.cstat] : undefined;
   const hint = nota.motivo?.trim() || oficial?.hint || '';
 

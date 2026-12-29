@@ -18,7 +18,7 @@ import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
-import { fmtDataBr } from '@/Lib/datetime-br';
+import { fmtDataBr, hojeLocal } from '@/Lib/datetime-br';
 import {
   ROTULO_PAPEL,
   type DocumentoJuridico,
@@ -36,8 +36,6 @@ import {
 const CARTAO = 'rounded-lg border border-border bg-card p-4';
 const ROTULO = 'text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground';
 const OPCOES = { preserveScroll: true, preserveState: true };
-const hoje = () => new Date().toISOString().slice(0, 10);
-
 export function ErroJuridico({ msg }: { msg?: string }) {
   return msg ? <p className="text-xs text-destructive">{msg}</p> : null;
 }
@@ -186,7 +184,7 @@ function SimuladorDoCaso({ paginaUrl, vinculos, simulacao }: { paginaUrl: string
   return (
     <Stack gap={3} data-contract="simulador-lc142">
       <h3 className="text-sm font-medium">Simulador LC 142 (do Direitos) sobre este CNIS</h3>
-      <p className="text-xs text-muted-foreground">Marque os vínculos em que o associado já tinha a deficiência. O grau é definido pela avaliação do INSS: o simulador mostra os três. Só tempo, sem valor de benefício.</p>
+      <p className="text-xs text-muted-foreground">Marque os vínculos em que a pessoa já tinha a deficiência. O grau é definido pela avaliação do INSS: o simulador mostra os três. Só tempo, sem valor de benefício.</p>
       <Stack gap={3} asChild>
         <form onSubmit={simular}>
           <Stack gap={1} role="group" aria-label="Vínculos com deficiência">
@@ -321,7 +319,7 @@ export function EnviarAssinatura({ casoId, documento, papel }: { casoId: number;
 const SEM_AVISO = 'nenhum';
 
 export function NovoPrazo({ casoId, tipos, avisos = [] }: { casoId: number; tipos: TipoDePrazo[]; avisos?: Opcao[] }) {
-  const form = useForm({ tipo: tipos[0]?.valor ?? '', descricao: '', inicio: hoje(), dias: '30', aviso_associado: SEM_AVISO, levar: '' });
+  const form = useForm({ tipo: tipos[0]?.valor ?? '', descricao: '', inicio: hojeLocal(), dias: '30', aviso_associado: SEM_AVISO, levar: '' });
   const contagem = tipos.find((t) => t.valor === form.data.tipo)?.contagem;
   const comAviso = form.data.aviso_associado !== SEM_AVISO;
   const enviar = (e: FormEvent) => {

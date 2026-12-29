@@ -5,7 +5,7 @@ module: Superadmin
 tela: superadmin/Negocios/Index
 owner: W
 status: ativo
-last_validated: "2026-08-19"
+last_validated: "2026-12-22"
 related_adrs:
   - 0104-processo-mwart-canonico-unico-caminho
   - 0093-multi-tenant-isolation-tier-0
@@ -18,10 +18,17 @@ F1 do MWART (ADR 0104) para a onda **SA-O2**. A tela servia DataTables por AJAX
 (`superadmin::business.index` + `Datatables::of(...)`) e passa a `Inertia::render` com
 paginação **server-side**.
 
-- **Fonte de design:** `prototipo-ui/cowork/Wagner/superadmin-page.jsx` → `ViewNegocios()` (L860+).
+- **Fonte de design:** `prototipo-ui/cowork/Wagner/clientes-plataforma.html` ([W] 2026-12-22; antes, `superadmin-page.jsx`).
 - **Page:** `Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx` — dentro do
   módulo, como decidido em 19/08. Namespace `superadmin/Negocios/Index`.
 - **Rota:** `Route::resource('/business', BusinessController::class)` → `index()`.
+
+## 0. Office e online (2026-12-22)
+
+- Sistema: `business.is_officeimpresso`. Dono da consulta: `App\Services\Plataforma\ClientesDaPlataforma`.
+- Uso do Office: `MAX(licenca_computador.dt_ultimo_acesso)`, 30 dias. **Não use `business.dt_ultimo_acesso`:
+  nada grava nela.** Uso do online: última venda, 90 dias.
+- A empresa operadora fica fora da lista. Contrato filtra licença no Office e assinatura no online.
 
 ---
 

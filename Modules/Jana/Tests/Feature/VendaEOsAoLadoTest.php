@@ -26,12 +26,14 @@ const VOS_TABELAS = [
     'pcp_programacoes' => ['business_id', 'os_tipo', 'os_id', 'nome', 'status', 'bloco', 'trilha', 'ordem', 'junta', 'posto_id', 'user_id', 'inicio_previsto', 'fim_previsto'],
     'pcp_apontamentos' => ['business_id', 'tipo', 'os_tipo', 'os_id', 'programacao_id', 'inicio_id', 'momento'],
     'comvis_os' => ['business_id', 'orcamento_id', 'transaction_id', 'numero', 'status_etapa', 'data_inicio', 'data_prazo', 'data_conclusao', 'observacoes', 'deleted_at'],
-    'comvis_orcamentos' => ['business_id', 'numero', 'contato_id'],
+    'comvis_orcamentos' => ['business_id', 'numero', 'contato_id', 'custo_instalacao'],
     'comvis_os_itens' => ['business_id', 'os_id', 'orcamento_item_id', 'material_id', 'descricao', 'largura_m', 'altura_m', 'quantidade', 'area_m2', 'observacoes', 'ordem'],
-    'comvis_materiais' => ['business_id', 'nome'],
-    'comvis_orcamento_itens' => ['business_id', 'acabamentos_json'],
-    'comvis_apontamentos' => ['business_id', 'os_id', 'operador_id', 'maquina', 'iniciado_em', 'finalizado_em', 'duracao_segundos', 'm2_produzido', 'm2_orcado', 'observacoes'],
-    'cv_instalacoes' => ['business_id', 'os_id', 'data_agendada', 'data_fim', 'veiculo', 'status', 'deleted_at'],
+    'comvis_materiais' => ['business_id', 'nome', 'categoria', 'largura_bobina_m', 'chapa_largura_m'],
+    'comvis_orcamento_itens' => ['business_id', 'descricao', 'acabamentos_json'],
+    'comvis_apontamentos' => ['business_id', 'os_id', 'operador_id', 'maquina', 'iniciado_em', 'finalizado_em', 'duracao_segundos', 'm2_produzido', 'm2_orcado', 'm2_refugo', 'refugo_motivo', 'lote', 'orcamento_item_id', 'observacoes'],
+    'cv_instalacoes' => ['business_id', 'os_id', 'data_agendada', 'data_fim', 'veiculo', 'status', 'equipe_user_ids_json', 'parceiro_id', 'deleted_at'],
+    'comvis_parceiros' => ['business_id', 'nome'],
+    'comvis_os_mudancas' => ['business_id', 'os_id', 'instalacao_id', 'tipo', 'motivo'],
     'media' => ['business_id', 'model_type', 'model_id', 'file_name'],
 ];
 
@@ -40,6 +42,9 @@ beforeEach(function () {
         $this->markTestSkipped('Cria tabelas sintéticas: só no sqlite em memória.');
     }
     session()->flush();
+    // A venda procura o rascunho aberto em toda empresa desde 2026-12-17 (sem chave): a tabela real dos rascunhos.
+    Schema::dropIfExists('jana_rascunhos');
+    (require base_path('database/migrations/2026_12_19_100000_create_jana_rascunhos_table.php'))->up();
     foreach (VOS_TABELAS as $tabela => $colunas) {
         Schema::dropIfExists($tabela);
         Schema::create($tabela, function ($t) use ($colunas) {
@@ -99,6 +104,7 @@ afterEach(function () {
         foreach (array_keys(VOS_TABELAS) as $t) {
             Schema::dropIfExists($t);
         }
+        Schema::dropIfExists('jana_rascunhos');
     }
 });
 

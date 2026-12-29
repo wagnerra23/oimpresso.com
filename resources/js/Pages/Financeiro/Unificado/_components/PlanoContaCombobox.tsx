@@ -56,15 +56,14 @@ interface Props {
 const TIPOS_RECEBER: PlanoConta['tipo'][] = ['receita', 'ativo'];
 const TIPOS_PAGAR: PlanoConta['tipo'][] = ['despesa', 'custo', 'passivo'];
 
-// Hues semânticos por tipo (Cowork canon hue tokens, via style inline pra escapar
-// do ui:lint R1 — tokens semânticos shadcn não cobrem paleta DCASP por tipo).
-const TIPO_STYLE: Record<PlanoConta['tipo'], React.CSSProperties> = {
-  receita:    { color: 'oklch(0.45 0.13 145)', backgroundColor: 'oklch(0.96 0.04 145)' },
-  ativo:      { color: 'oklch(0.45 0.13 145)', backgroundColor: 'oklch(0.96 0.04 145)' },
-  despesa:    { color: 'oklch(0.50 0.15 25)',  backgroundColor: 'oklch(0.96 0.04 25)' },
-  custo:      { color: 'oklch(0.50 0.13 60)',  backgroundColor: 'oklch(0.96 0.04 60)' },
-  passivo:    { color: 'oklch(0.50 0.15 25)',  backgroundColor: 'oklch(0.96 0.04 25)' },
-  patrimonio: { color: 'oklch(0.45 0.15 240)', backgroundColor: 'oklch(0.96 0.04 240)' },
+// Tom por tipo de conta, pelos tokens do DS (claro e escuro).
+const TIPO_CLS: Record<PlanoConta['tipo'], string> = {
+  receita:    'bg-success-soft text-success-fg',
+  ativo:      'bg-success-soft text-success-fg',
+  despesa:    'bg-destructive-soft text-destructive-fg',
+  custo:      'bg-warning-soft text-warning-fg',
+  passivo:    'bg-destructive-soft text-destructive-fg',
+  patrimonio: 'bg-info-soft text-info-fg',
 };
 
 export function PlanoContaCombobox({ planos, value, onChange, kind, id, placeholder, disabled }: Props) {
@@ -113,8 +112,7 @@ export function PlanoContaCombobox({ planos, value, onChange, kind, id, placehol
               <span className="font-mono text-foreground text-[12px] tabular-nums">{selecionado.codigo}</span>
               <span className="truncate">{selecionado.nome}</span>
               <span
-                className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium"
-                style={TIPO_STYLE[selecionado.tipo]}
+                className={cn('shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium', TIPO_CLS[selecionado.tipo])}
               >
                 {selecionado.tipo}
               </span>
@@ -175,8 +173,7 @@ export function PlanoContaCombobox({ planos, value, onChange, kind, id, placehol
                   <span className="font-mono text-foreground text-[12px] tabular-nums shrink-0">{p.codigo}</span>
                   <span className="truncate flex-1">{p.nome}</span>
                   <span
-                    className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium"
-                    style={TIPO_STYLE[p.tipo]}
+                    className={cn('shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium', TIPO_CLS[p.tipo])}
                   >
                     {p.tipo}
                   </span>

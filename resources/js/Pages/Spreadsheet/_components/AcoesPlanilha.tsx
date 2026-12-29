@@ -29,15 +29,22 @@ import {
  * Ações da lista de planilhas (thread telas-soltas/04, ações que antes levavam à Blade).
  *
  * Cada ação usa o endpoint que a Blade `sheet/index` usa:
- * - nova pasta: `POST /spreadsheet/add-folder` (redireciona para a lista);
- * - mover: `POST /spreadsheet/move-to-folder` (redireciona para a lista);
+ * - nova pasta: `POST /spreadsheet/add-folder` (redireciona para a lista); com `folder_id`, renomeia;
+ * - mover: `POST /spreadsheet/move-to-folder` (redireciona para a lista); destino `0` é "Sem pasta";
  * - excluir: `DELETE /spreadsheet/sheets/{id}` em AJAX (responde JSON);
  * - compartilhar: `GET /spreadsheet/get-sheet/{id}/share` em JSON e `POST /spreadsheet/post-share-sheet` em AJAX.
  * As que respondem JSON vão por fetch (com X-Requested-With e o CSRF da página), não pelo router do Inertia.
  */
 
 export type Pasta = { id: number; nome: string }
-export type Alvo = { id: number; nome: string; pasta_id: number | null }
+/** Id de "Sem pasta" na tela e em `move_to_folder` (o banco guarda `folder_id` nulo). */
+export const SEM_PASTA = 0
+export type Alvo = {
+  id: number
+  nome: string
+  pasta_id: number | null
+  compartilhada?: { usuarios: number; funcoes: number; tarefas: number }
+}
 type Opcao = { id: number; nome: string }
 type Tipo = 'user' | 'role' | 'todo'
 type Compartilhar = { usuarios: Opcao[]; funcoes: Opcao[]; tarefas: Opcao[]; selecionados: Record<Tipo, number[]> }
@@ -56,24 +63,46 @@ async function json<T>(url: string, init: RequestInit = {}): Promise<T> {
 
 const recarregar = () => router.reload({ only: ['planilhas', 'pastas'] })
 
-export function NovaPasta({ aberto, onFechar }: { aberto: boolean; onFechar: () => void }) {
+/** `true` abre para pasta nova; uma pasta abre para renomeá-la; `null` fecha. */
+export type PastaAlvo = true | Pasta | null
+
+/** Nova pasta e renomear: o mesmo endpoint, que renomeia quando recebe `folder_id`. */
+export function EditarPasta({ alvo, onFechar }: { alvo: PastaAlvo; onFechar: () => void }) {
+  const pasta = alvo && alvo !== true ? alvo : null
   const [nome, setNome] = useState('')
-  useEffect(() => { if (aberto) setNome('') }, [aberto])
-  const salvar = () =>
-    router.post('/spreadsheet/add-folder', { name: nome.trim() }, { preserveScroll: true, onSuccess: onFechar })
+  const [erro, setErro] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  useEffect(() => { setNome(alvo && alvo !== true ? alvo.nome : ''); setErro(null) }, [alvo])
+  const limpo = nome.trim()
+  const pode = !!limpo && !enviando && limpo !== pasta?.nome
+  const salvar = () => {
+    if (!pode) return
+    router.post('/spreadsheet/add-folder', pasta ? { name: limpo, folder_id: pasta.id } : { name: limpo }, {
+      preserveScroll: true,
+      onStart: () => setEnviando(true),
+      onFinish: () => setEnviando(false),
+      onSuccess: onFechar,
+      onError: (e) => setErro(e.name ?? e.folder_id ?? 'Não deu para salvar a pasta.'),
+    })
+  }
 
   return (
-    <Dialog open={aberto} onOpenChange={(a) => !a && onFechar()}>
+    <Dialog open={alvo !== null} onOpenChange={(a) => !a && onFechar()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Nova pasta</DialogTitle>
-          <DialogDescription>Pastas organizam as planilhas; o compartilhamento continua por planilha.</DialogDescription>
+          <DialogTitle>{pasta ? 'Renomear pasta' : 'Nova pasta'}</DialogTitle>
+          <DialogDescription>
+            {pasta
+              ? 'O nome muda para todos que usam esta pasta. As planilhas continuam nela.'
+              : 'Pastas organizam as planilhas; o compartilhamento continua por planilha.'}
+          </DialogDescription>
         </DialogHeader>
-        <Label htmlFor="pl-nova-pasta">Nome</Label>
-        <Input id="pl-nova-pasta" value={nome} onChange={(e) => setNome(e.target.value)} autoFocus maxLength={191} />
+        <Label htmlFor="pl-nome-pasta">Nome da pasta</Label>
+        <Input id="pl-nome-pasta" value={nome} onChange={(e) => setNome(e.target.value)} autoFocus maxLength={191} />
+        {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
         <DialogFooter>
           <Button variant="outline" onClick={onFechar}>Cancelar</Button>
-          <Button onClick={salvar} disabled={!nome.trim()}>Criar pasta</Button>
+          <Button onClick={salvar} disabled={!pode}>{pasta ? 'Salvar nome' : 'Criar pasta'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -82,11 +111,21 @@ export function NovaPasta({ aberto, onFechar }: { aberto: boolean; onFechar: () 
 
 export function Mover({ alvo, pastas, onFechar }: { alvo: Alvo | null; pastas: Pasta[]; onFechar: () => void }) {
   const [destino, setDestino] = useState<number | null>(null)
-  useEffect(() => { setDestino(null) }, [alvo])
+  const [erro, setErro] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  useEffect(() => { setDestino(null); setErro(null) }, [alvo])
+  // "Sem pasta" vai como 0, por último como na árvore; a pasta atual não é destino.
+  const destinos: Pasta[] = [...pastas, { id: SEM_PASTA, nome: 'Sem pasta' }].filter((p) => p.id !== (alvo?.pasta_id ?? SEM_PASTA))
   const atual = alvo?.pasta_id ? pastas.find((p) => p.id === alvo.pasta_id)?.nome : 'Sem pasta'
   const mover = () => {
-    if (!alvo || destino === null) return
-    router.post('/spreadsheet/move-to-folder', { spreadsheet_id: alvo.id, move_to_folder: destino }, { preserveScroll: true, onSuccess: onFechar })
+    if (!alvo || destino === null || enviando) return
+    router.post('/spreadsheet/move-to-folder', { spreadsheet_id: alvo.id, move_to_folder: destino }, {
+      preserveScroll: true,
+      onStart: () => setEnviando(true),
+      onFinish: () => setEnviando(false),
+      onSuccess: onFechar,
+      onError: (e) => setErro(e.move_to_folder ?? e.spreadsheet_id ?? 'Não deu para mover a planilha.'),
+    })
   }
 
   return (
@@ -97,16 +136,17 @@ export function Mover({ alvo, pastas, onFechar }: { alvo: Alvo | null; pastas: P
           <DialogDescription>Mover <b>{alvo?.nome}</b> — hoje em {atual ?? 'Sem pasta'}.</DialogDescription>
         </DialogHeader>
         <Stack gap={1} role="radiogroup" aria-label="Pasta de destino">
-          {pastas.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma pasta criada ainda.</p>}
-          {pastas.filter((p) => p.id !== alvo?.pasta_id).map((p) => (
+          {destinos.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma pasta criada ainda.</p>}
+          {destinos.map((p) => (
             <Button key={p.id} variant={destino === p.id ? 'default' : 'outline'} role="radio" aria-checked={destino === p.id}
               className="justify-start" onClick={() => setDestino(p.id)}>{p.nome}</Button>
           ))}
         </Stack>
+        {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
         <p className="text-xs text-muted-foreground">Mover não muda quem tem acesso — o compartilhamento é por planilha, não por pasta.</p>
         <DialogFooter>
           <Button variant="outline" onClick={onFechar}>Cancelar</Button>
-          <Button onClick={mover} disabled={destino === null}>Mover</Button>
+          <Button onClick={mover} disabled={destino === null || enviando}>Mover</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -114,6 +154,8 @@ export function Mover({ alvo, pastas, onFechar }: { alvo: Alvo | null; pastas: P
 }
 
 export function Excluir({ alvo, onFechar }: { alvo: Alvo | null; onFechar: () => void }) {
+  const c = alvo?.compartilhada
+  const compartilhada = !!c && c.usuarios + c.funcoes + c.tarefas > 0
   const excluir = async () => {
     if (!alvo) return
     try {
@@ -133,8 +175,15 @@ export function Excluir({ alvo, onFechar }: { alvo: Alvo | null; onFechar: () =>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Excluir esta planilha?</AlertDialogTitle>
-          <AlertDialogDescription>“{alvo?.nome}” some para você e para quem a recebeu. Não dá para desfazer.</AlertDialogDescription>
+          <AlertDialogDescription>
+            <b>{alvo?.nome}</b> sai da lista para você e para quem recebeu o compartilhamento. Não tem lixeira.
+          </AlertDialogDescription>
         </AlertDialogHeader>
+        {compartilhada && (
+          <p className="text-sm text-muted-foreground" data-testid="excluir-aviso-compartilhada">
+            Hoje ela está compartilhada — quem depende dela perde o acesso na hora.
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction onClick={excluir}>Excluir planilha</AlertDialogAction>
@@ -204,7 +253,9 @@ export function CompartilharPlanilha({ alvo, onFechar }: { alvo: Alvo | null; on
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Compartilhar planilha</DialogTitle>
-          <DialogDescription>Quem recebe abre e edita <b>{alvo?.nome}</b>, mas não redistribui.</DialogDescription>
+          <DialogDescription>
+            Quem recebe <b>{alvo?.nome}</b> pode <b>abrir e editar</b> — o módulo não tem acesso somente-leitura.
+          </DialogDescription>
         </DialogHeader>
         {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
         {!dados && !erro && <p className="text-sm text-muted-foreground">Carregando…</p>}
@@ -214,6 +265,11 @@ export function CompartilharPlanilha({ alvo, onFechar }: { alvo: Alvo | null; on
             <Grupo titulo="Funções" opcoes={dados.funcoes} marcados={sel.role} onTroca={(ids) => setSel((s) => ({ ...s, role: ids }))} />
             <Grupo titulo="Tarefas" opcoes={dados.tarefas} marcados={sel.todo} onTroca={(ids) => setSel((s) => ({ ...s, todo: ids }))} />
           </Stack>
+        )}
+        {dados && dados.tarefas.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            Vincular a uma tarefa deixa a planilha aberta para todos os envolvidos nela — o vínculo segue a tarefa, não a pessoa.
+          </p>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onFechar}>Cancelar</Button>

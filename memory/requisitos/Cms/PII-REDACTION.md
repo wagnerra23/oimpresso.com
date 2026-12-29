@@ -33,36 +33,37 @@ PII de leads/contatos/conteúdo público Cms é redactada via `App\Support\Priva
 
 - ✅ **D7.a Pii Redaction** — `PiiRedactor` aplicado em 4 pontos de log Cms (CmsController + SettingsController + CmsPageController + NewLeadGeneratedNotification)
 - ✅ **D7.b Audit Trail** — `LogsActivity` ativo em 3 Models críticos (CmsPage + CmsSiteDetail + CmsPageMeta) escrevendo em `activity_log` (spatie append-only)
-- ✅ **D7.c Retention** — `Modules/Cms/Config/retention.php` declara janelas (leads 730d, contatos 1095d, blog comments 1825d, activity log 2555d)
+- **D7.c Retenção** — sem eliminação automática por prazo (ver seção abaixo)
 
 ## Trait LogsActivity nos Models
 
 | Model | Tabela | Atributos logados |
 |---|---|---|
-| `Modules\Cms\Entities\CmsPage` | `cms_pages` | fillable (logFillable + logOnlyDirty) |
-| `Modules\Cms\Entities\CmsSiteDetail` | `cms_site_details` | fillable (logFillable + logOnlyDirty) |
-| `Modules\Cms\Entities\CmsPageMeta` | `cms_page_metas` | fillable (logFillable + logOnlyDirty) |
+| `Modules\Cms\Entities\CmsPage` | `cms_pages` | `type`, `layout`, `is_enabled`, `priority` (antes e depois); título, conteúdo e demais só pelo nome do campo |
+| `Modules\Cms\Entities\CmsSiteDetail` | `cms_site_details` | `site_key`; o valor só pelo nome do campo |
+| `Modules\Cms\Entities\CmsPageMeta` | `cms_page_metas` | `cms_page_id`, `meta_key`; o valor só pelo nome do campo |
 
-Config canônica: `LogOptions::defaults()->logFillable()->logOnlyDirty()->dontSubmitEmptyLogs()`.
+Os nomes dos campos alterados vêm do trait `Modules\Cms\Entities\Concerns\RegistraCamposAlterados`
+(`properties.campos`). `logFillable()` não serve aqui: os modelos usam `$guarded`, a lista sai vazia e nada
+era gravado até 2026-12-24. A linha fica sem `business_id` (o site é um só), então não aparece na tela
+Auditoria das empresas.
 
-## Retention canônica
+## Retenção
 
-Arquivo: `Modules/Cms/Config/retention.php` — chaves:
-
-- `leads_days` = 730 (~24 meses, prospecção B2B típica)
-- `contacts_days` = 1095 (~36 meses, futura tabela `cms_contact_messages`)
-- `blog_comments_days` = 1825 (~5 anos, Marco Civil)
-- `activity_log_days` = 2555 (~7 anos, prescricional civil BR Art. 205)
-
-Override via `.env` (`CMS_RETENTION_LEADS_DAYS` etc).
+O Cms não elimina nada por prazo, e nenhum comando deve ser criado para isso: num ERP o controle de
+PII é por permissão de acesso (decisão [W], `memory/proibicoes.md` §5 2026-07-27). O
+`Config/retention.php` e as chaves `retention_*` do `module.json`, que anunciavam prazos sem
+executor, saíram em 2026-12-22. O contato do site sai por e-mail e, com
+`CRM_SITE_FORMULARIO_CHAVE` configurada, vira contato e negócio no Crm da empresa do formulário
+(US-CRM-096); o Cms em si não grava. O tratamento do dado gravado segue `Crm/PII-REDACTION.md`.
 
 ## Cross-ref
 
-- [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) (multi-tenant Tier 0) — PII NUNCA cruza tenant; purge sempre scopado por `business_id`
-- [ADR 0094](../../decisions/0094-constituicao-v2-7-camadas-8-principios.md) §4 — custo IA tracking (purge não toca LLM)
+- [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) (multi-tenant Tier 0) — PII NUNCA cruza tenant
+- [ADR 0094](../../decisions/0094-constituicao-v2-7-camadas-8-principios.md) §4 — custo IA tracking
 - skill `commit-discipline` (Tier A) — bloqueia PII real em commit
 - `app/Support/Privacy/PiiRedactor.php` — implementação canônica
 - `memory/requisitos/Crm/PII-REDACTION.md` — pattern espelho (Onda 9)
 
 ---
-**Última atualização:** 2026-05-16 — Wave 11 D7 push Cms 55→62 (PiiRedactor + LogsActivity 3 Models + retention.php)
+**Última atualização:** 2026-12-24 — a trilha passou a gravar, sem dado pessoal

@@ -8,17 +8,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use App\Http\Controllers\Controller;
-use App\Services\FeatureFlagService;
 use Modules\Officeimpresso\Entities\Licenca_Computador;
 use Modules\Officeimpresso\Entities\LicencaLog;
 use App\Support\Privacy\PiiRedactor;
 use Modules\Officeimpresso\Http\Requests\StoreLicencaRequest;
 use Modules\Officeimpresso\Http\Requests\RevokeLicencaRequest;
 use Modules\Officeimpresso\Services\AcessoOperador;
+use Modules\Officeimpresso\Services\LicencasContratadas;
+use Modules\Officeimpresso\Services\SituacaoPagamento;
 use Modules\Officeimpresso\Services\LicencaService;
-use App\Business;
 use Modules\Superadmin\Entities\Subscription;
-use Modules\Superadmin\Entities\Package;
 
 /**
  * Wave 16 governance D4 Architecture: Controller magro, regras de negocio
@@ -26,9 +25,6 @@ use Modules\Superadmin\Entities\Package;
  */
 class LicencaComputadorController extends Controller
 {
-    /** Tela React da ficha (`computadores` e `viewLicencas`, RUNBOOK-empresa). Ligada para todas no cutover [W] 2026-10-13; `?legacy=1` abre a Blade. */
-    private const FLAG_EMPRESA = 'useV2OfficeimpressoEmpresa';
-
     public function __construct(private LicencaService $licencaService)
     {
     }
@@ -279,19 +275,7 @@ class LicencaComputadorController extends Controller
     {
         $this->authorizeAccess();
 
-        $business_id = request()->session()->get('user.business_id');
-
-        if ($this->fichaReact((int) $business_id)) {
-            return $this->renderFicha((int) $business_id);
-        }
-
-        $active = Subscription::active_subscription($business_id);
-        $package = $active ? Package::find($active->package_id) : null;
-
-        $licencas = $this->licencaService->listarPorEmpresa($business_id);
-        $empresa = Business::where('id', $business_id)->first();
-
-        return view('officeimpresso::licenca_computador.computadores', compact('licencas', 'empresa', 'active', 'package'));
+        return $this->renderFicha((int) request()->session()->get('user.business_id'));
     }
 
     /**
@@ -301,22 +285,23 @@ class LicencaComputadorController extends Controller
     {
         $this->authorizeAccess();
 
+        // Empresa fora do suporte (config `support_excluded_business_ids`, pedido [W] 2026-12-21):
+        // a ficha mostra pacote e assinatura, então só o superadmin a abre. A operadora segue
+        // abrindo pela URL — a exclusão aqui é só a lista extra, não a operadora.
+        $acesso = app(\App\Services\Support\SupportAccessService::class);
+        abort_if(
+            (int) $id !== $acesso->operatorBusinessId()
+                && in_array((int) $id, $acesso->excludedBusinessIds(), true)
+                && ! auth()->user()->can('superadmin'),
+            404
+        );
+
         // Decisão D1 [W] 2026-10-12 (empresa-parity): a ficha de QUALQUER empresa é visível a quem
         // passa no authorizeAccess(), que já exige usuário da empresa operadora (AcessoOperador).
         // É o trabalho do suporte da WR2 — o id da URL não é filtrado pela sessão de propósito.
-        if ($this->fichaReact((int) request()->session()->get('user.business_id'))) {
-            abort_unless(DB::table('business')->where('id', (int) $id)->exists(), 404);
+        abort_unless(DB::table('business')->where('id', (int) $id)->exists(), 404);
 
-            return $this->renderFicha((int) $id);
-        }
-
-        $active = Subscription::active_subscription($id);
-        $package = $active ? Package::find($active->package_id) : null;
-
-        $licencas = $this->licencaService->listarPorEmpresa($id);
-        $empresa = Business::where('id', $id)->first();
-
-        return view('officeimpresso::licenca_computador.computadores', compact('licencas', 'empresa', 'active', 'package'));
+        return $this->renderFicha((int) $id);
     }
 
     /**
@@ -337,16 +322,6 @@ class LicencaComputadorController extends Controller
     }
 
     /**
-     * Flag ligada e sem `?legacy=1`. O `legacy=1` é a rota de fuga para a Blade até o cutover — o
-     * link "Abrir na tela antiga" da Page usa este parâmetro. As ações da ficha já estão na React.
-     */
-    private function fichaReact(int $businessIdSessao): bool
-    {
-        return ! request()->boolean('legacy')
-            && app(FeatureFlagService::class)->isOn(self::FLAG_EMPRESA, ['business_id' => $businessIdSessao]);
-    }
-
-    /**
      * Ficha da empresa em React (`Officeimpresso/Empresa/Show`), com as ações da Blade: editar a
      * configuração, bloquear a empresa e bloquear máquina (este pelo mesmo `toggle-block` da lista).
      * `permissions` é eager e só esconde botão — quem autoriza é o authorizeEmpresa()/Gerenciar().
@@ -363,6 +338,9 @@ class LicencaComputadorController extends Controller
             ],
             'computadores' => Inertia::defer(fn () => $this->buildFichaComputadores($empresaId)),
             'assinatura'   => Inertia::defer(fn () => $this->buildFichaAssinatura($empresaId)),
+            // Só a palavra (em_dia | em_atraso | sem_vinculo): nada de valor sai da empresa das
+            // mensalidades (SituacaoPagamento, decisão [W] 2026-12-21).
+            'mensalidade'  => Inertia::defer(fn () => ['situacao' => app(SituacaoPagamento::class)->paraEmpresa($empresaId)]),
         ]);
     }
 
@@ -430,20 +408,35 @@ class LicencaComputadorController extends Controller
      * (vencida há 10 dias dá -10). O empresa-parity item 14 dizia "valor absoluto" — era a semântica
      * do Carbon 2; porta-se o que a Blade mostra hoje.
      *
-     * @return array{limite_maquinas: int|null, fim: string|null, dias_restantes: int|null}
+     * `em_uso` e `bloqueadas` contam as máquinas da empresa para o cartão de licenças: em uso é a
+     * máquina liberada (a que abre o desktop); bloqueada inclui a nova que espera aprovação.
+     * `licencas_contratadas` vem da assinatura do RecurringBilling (LicencasContratadas, decisão
+     * [W] 2026-12-21), não mais do pacote do superadmin; `assinatura_rb` diz se ela existe. A API
+     * não aplica o número — o cartão só mostra a conta.
+     *
+     * @return array{licencas_contratadas: int|null, assinatura_rb: bool, fim: string|null, dias_restantes: int|null, em_uso: int, bloqueadas: int}
      */
     private function buildFichaAssinatura(int $empresaId): array
     {
+        $contagem = DB::table('licenca_computador')
+            ->where('business_id', $empresaId)
+            ->selectRaw('COALESCE(SUM(CASE WHEN bloqueado = 1 THEN 0 ELSE 1 END), 0) as em_uso,'
+                .' COALESCE(SUM(CASE WHEN bloqueado = 1 THEN 1 ELSE 0 END), 0) as bloqueadas')
+            ->first();
+
         // O docblock legado de active_subscription() devolve um tipo inexistente; o real é first().
         /** @var Subscription|null $active */
-        $active = Subscription::active_subscription($empresaId);
-        $package = $active ? Package::find($active->package_id) : null;
+        $active = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($empresaId);
+        $licencas = app(LicencasContratadas::class)->paraEmpresa($empresaId);
 
         return [
-            'limite_maquinas' => $package ? (int) $package->officeimpresso_limitemaquinas : null,
+            'licencas_contratadas' => $licencas['contratadas'],
+            'assinatura_rb'   => $licencas['assinatura'],
             'fim'             => $active ? \Carbon::createFromTimestamp(strtotime($active->end_date))
                 ->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y'))) : null,
             'dias_restantes'  => $active ? (int) round(\Carbon::today()->diffInDays($active->end_date)) : null,
+            'em_uso'          => (int) $contagem->em_uso,
+            'bloqueadas'      => (int) $contagem->bloqueadas,
         ];
     }
 
@@ -468,7 +461,7 @@ class LicencaComputadorController extends Controller
             ->select('business_id', DB::raw('MAX(dt_ultimo_acesso) as ultimo_acesso'))
             ->groupBy('business_id');
 
-        return DB::table('business as b')
+        $linhas = DB::table('business as b')
             // SUPERADMIN: lista global por design — a guarda é o authorizeAccess() (operadora).
             ->leftJoinSub($acesso, 'a', 'a.business_id', '=', 'b.id')
             ->where('b.is_officeimpresso', true)
@@ -491,6 +484,11 @@ class LicencaComputadorController extends Controller
             ])
             ->values()
             ->all();
+
+        // Uma consulta para a lista inteira; só a palavra entra no payload (SituacaoPagamento).
+        $situacao = app(SituacaoPagamento::class)->paraEmpresas(array_column($linhas, 'id'));
+
+        return array_map(fn ($l) => $l + ['mensalidade' => $situacao[$l['id']]], $linhas);
     }
 
     /**
@@ -512,26 +510,20 @@ class LicencaComputadorController extends Controller
     }
 
     /**
-     * Form criar.
+     * Não há cadastro nem edição de máquina à mão: o desktop registra a própria no primeiro acesso. O
+     * formulário antigo saiu em 2026-12-22 ([W]) — exigia uma linha da tabela `licenca`, que não
+     * existe, então nunca gravou. Os endereços levam à lista, onde se libera e bloqueia.
      */
     public function create()
     {
         $this->authorizeGerenciar();
 
-        return view('officeimpresso::licenca_computador.create');
+        return redirect()->route('licenca_computador.index');
     }
 
-    /**
-     * Form editar (scopado a business_id da sessao).
-     */
     public function edit($id)
     {
-        $this->authorizeGerenciar();
-
-        $business_id = request()->session()->get('user.business_id');
-        $licenca = $this->licencaService->buscarParaEdit((int) $id, (int) $business_id);
-
-        return view('officeimpresso::licenca_computador.create', compact('licenca'));
+        return $this->create();
     }
 
     public function store(StoreLicencaRequest $request)

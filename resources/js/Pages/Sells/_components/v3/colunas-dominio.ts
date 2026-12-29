@@ -62,7 +62,7 @@ export const COLUNAS: DefinicaoDeColuna[] = [
   { k: 'produto', label: 'Produto / serviço', grupo: 'ident', fixa: true, largura: 260 },
   { k: 'qtd', label: 'Quant.', grupo: 'valor', fixa: true, largura: 90 },
   { k: 'preco', label: 'R$ valor', grupo: 'valor', fixa: true, largura: 110 },
-  { k: 'desc', label: 'Desc. %', grupo: 'valor', padrao: true, largura: 90 },
+  { k: 'desc', label: 'Desc. %', grupo: 'valor', padrao: true, largura: 112 }, // UC-V441: cabe o botão % / R$
   { k: 'acr', label: 'Acrésc. %', grupo: 'valor', padrao: true, largura: 90 },
   { k: 'total', label: 'R$ total', grupo: 'valor', fixa: true, largura: 110 },
 

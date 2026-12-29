@@ -113,7 +113,7 @@ test('UC-RGC-02 Tier 0 — o negócio 99 não entra nas linhas, grupos nem locai
     // Sem a permissão: 403 na tela nova e na Blade.
     $this->actingAs($this->usuarioComPermissoes([], $this->business));
     $this->withHeaders($this->inertia)->get('/reports/customer-group?tela=nova')->assertForbidden();
-    $this->withHeaders([])->get('/reports/customer-group')->assertForbidden();
+    $this->flushHeaders()->get('/reports/customer-group?classico=1')->assertForbidden();
 });
 
 // ── Onda F-backend (2026-12-14): participação de cada grupo no total do período ────────────────────────
@@ -131,4 +131,17 @@ test('UC-RGC-03 valor — participação = total do grupo ÷ soma das linhas do 
     // Caminho 2: conta à mão — 750 / 830 = 90,36…% → 90,4 · 80 / 830 = 9,63…% → 9,6.
     expect((float) $linhas[$a]['participacao'])->toEqual(90.4);
     expect((float) $linhas[$b]['participacao'])->toEqual(9.6);
+});
+
+test('UC-RGC-04 cutover — o GET comum abre a Page; a Blade só com ?classico=1; o JSON do DataTable não muda', function () {
+    $this->flushHeaders()->get('/reports/customer-group')->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $p) => $p->component('Relatorios/GruposClientes/Index', false));
+
+    $blade = $this->flushHeaders()->get('/reports/customer-group?classico=1');
+    $blade->assertOk()->assertViewIs('report.customer_group');
+    expect($blade->getContent())->toMatch('/<input[^>]*name="classico"[^>]*value="1"/');
+
+    $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+        ->get('/reports/customer-group?'.http_build_query(['draw' => 1, 'start' => 0, 'length' => -1, 'start_date' => RGC_INICIO, 'end_date' => RGC_FIM]))
+        ->assertOk()->assertJsonStructure(['data']);
 });

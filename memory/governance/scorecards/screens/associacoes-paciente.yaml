@@ -11,19 +11,19 @@ screen: Associacoes/Paciente
 path: Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx
 archetype: detail
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
-nota: 79
+nota: 80
 nivel: "Advanced"
-baseline_anterior: 77   # nota antes do lote de usabilidade de 2026-12-06
+baseline_anterior: 79   # nota antes do lote de usabilidade de 2026-12-24
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06-lote-usabilidade
-graded_at: "2026-12-06"
-resumo: "Suspender mensalidade confirma no AlertDialog do DS (com o nome da pessoa); erros de gerar/2ª via/pagar/suspender/retirar autorização aparecem no cartão em vez de sumirem. Nota 77→79 sobre as mesmas dimensões avaliadas (rubrica de 12-06, leitura do código entregue); brand_confidence 70 segue preso ao gate visual [W]."
-dimensoes: { performance_perceived: 85, error_recovery: 78, a11y_wcag: 75, mobile_fit: 80, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 80, internal_consistency: 79, brand_confidence: 70, preflight_conformance: 78 }
+source: leitura-codigo-rubrica-associacoes-2026-12-24-lote-usabilidade
+graded_at: "2026-12-24"
+resumo: 'Pedido de direito e conferência do laudo mostram a recusa e travam o botão durante o envio; tabelas com cabeçalhos ligados às colunas. Nota 79→80 (rubrica por leitura do código entregue, sem render em produção); brand_confidence 70 segue preso ao gate visual [W].'
+dimensoes: { performance_perceived: 85, error_recovery: 82, a11y_wcag: 78, mobile_fit: 80, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 80, internal_consistency: 79, brand_confidence: 70, preflight_conformance: 78 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "Paciente.tsx:333,446 <Deferred>"
-  error_recovery: "Paciente.tsx CartaoMensalidade: gerar/2ª via/pagar/suspender com onError → ErroDaAcao; suspender confirma no AlertDialog do DS; Autorizações: retirar consentimento mostra o motivo da recusa"
-  a11y_wcag: "Paciente.tsx:268,468,543"
+  error_recovery: 'Paciente.tsx + PedidosEConferencia.tsx: abrir pedido, concluir etapa e gravar conferência com recusa em ErroDaAcao e botão travado no envio; carga que falha vira aviso com "Tentar de novo" (DeferredComErro) em vez de esqueleto para sempre'
+  a11y_wcag: 'Paciente.tsx: cabeçalhos da tabela com scope=col nas 2 tabelas; "Concluir etapa" com o nome do pedido'
   mobile_fit: "Paciente.tsx: 17 alvos min-h-11, 12 text-base; :203,285 grids responsivas"
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
   microcopy: "Paciente.tsx:83,85 motivo do bloqueio; :175 \"Nenhum título de mensalidade ainda.\""
@@ -32,16 +32,6 @@ evidencias:
   brand_confidence: "Paciente.charter.md: status draft — gate visual [W] não fechado"
   preflight_conformance: "charter (draft) + casos.md ao lado; 11 âncoras data-contract; Paciente.tsx:514-517 sobrescreve --color-muted-foreground por contraste (4,35:1 medido no comentário)"
 gaps:
-  - dim: "Error-recovery"
-    best_of_class: "Stripe Dashboard: o erro da ação volta inline, no lugar do botão, com o texto do servidor"
-    fix: "Confirmar em runtime se a falha do servidor aparece; se não, mostrar form.errors/onError no lugar da ação"
-    esforco: baixo
-    origin: leitura-codigo-rubrica-associacoes-2026-12-06
-  - dim: "Error-recovery"
-    best_of_class: "Gmail/Linear: ação destrutiva com desfazer ou diálogo do DS que explica a consequência"
-    fix: "Trocar window.confirm por AlertDialog do DS (Paciente.tsx:190) — o módulo já usa AlertDialog em Entidade.tsx:22"
-    esforco: baixo
-    origin: leitura-codigo-rubrica-associacoes-2026-12-06
   - dim: "Brand-confidence"
     best_of_class: "Linear: tela promovida a live só depois da aprovação visual"
     fix: "Fechar o gate visual [W] (charter draft → live, ADR 0107/0114)"

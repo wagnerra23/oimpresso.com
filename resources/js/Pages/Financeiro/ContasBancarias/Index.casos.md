@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-29"
 ---
 
 # Casos de uso — /financeiro/contas-bancarias
@@ -26,8 +26,8 @@ Quando abre a tela · Então cada conta mostra beneficiário, carteira e um badg
 Status: 🧪 (`UpsertContaBancariaRequestTest`)
 Quando salva o `ConfigurarBoletoSheet` · Então banco/agência/carteira/beneficiário são validados (CEP, UF) e o upsert grava sem emitir nada.
 
-## [BACKLOG] Credencial de gateway nunca é persistida aqui
-Status: ⬜ sem prova — nenhum teste posta campo gateway_* pra provar o descarte. Vira `UC-CTB-03` quando existir teste citando o id (G-2).
+## UC-CTB-03 — Credencial de gateway nunca é persistida aqui
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/CasosDeUsoSemProvaContratoTest.php` — o POST com `gateway_*`, `config_json` e `certificado_*` grava o banco e nenhum segredo)
 Um POST com campos de credencial ainda salva os dados bancários e **descarta** a credencial (o cofre é `payment_gateway_credentials`).
 
 ## UC-CTB-04 — Tier 0
@@ -154,6 +154,13 @@ Teste de todos: `Modules/PaymentGateway/Tests/Feature/JurosMultaCarteiraBoletoTe
 - **Origem:** smoke em produção 2026-12-14 (WR2 Sistemas): o aviso aparecia em "CAIXA 1" e "CARTÃO DE CRÉDITO MASTER", que nunca emitem boleto.
 - **Status: 🧪** — mesmo motivo do UC-CTB-16.
 
+## UC-CTB-19 · Conta criada só com o nome já recebe
+- **Persona:** dono cadastrando a primeira conta para dar baixa num título.
+- **Aceite:** Dado o painel Nova conta só com o nome, número em branco · Quando salva · Então a conta grava (sem erro 500) e já aparece em "Conta que recebeu" na baixa, sem preencher dados de boleto; a lista segue dizendo "Faltam dados" e nada passa a emitir boleto. Conta antiga ganha o mesmo ao ser salva; conta que já tem dados de boleto não muda.
+- **Teste:** `ContasNoFinanceiroContratoTest.php` — 2 casos `UC-CTB-19 …`.
+- **Origem:** ensaio em produção na empresa de demonstração, 2026-12-24: o número em branco dava erro 500 e a conta criada não aparecia na baixa ("Nenhuma conta bancária cadastrada").
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ---
 
 ## Backlog de casos (sem id)
@@ -177,6 +184,7 @@ Teste de todos: `Modules/PaymentGateway/Tests/Feature/JurosMultaCarteiraBoletoTe
   - Etiquetas: part
 
 ## Trilha do tempo
+- 2026-12-24 · [CC] `UC-CTB-19`: conta criada só com o nome grava e já aparece para receber.
 - 2026-12-14 · [CC] `UC-CTB-18`: caixa e cartão de crédito mostram "Não emite boleto" no lugar do aviso de Gateways.
 - 2026-08-17 · [CC] criado no espelho Cowork; achada a âncora podre do charter.
 - 2026-10-27 · [CL] UC-CTB-05..11: cadastro da conta do núcleo nesta tela (decisão [W], opção A).
@@ -193,3 +201,4 @@ Teste de todos: `Modules/PaymentGateway/Tests/Feature/JurosMultaCarteiraBoletoTe
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
 - 2026-12-10 · [CC] QA de tela: lista e tipos por `Inertia::defer` com esqueleto; vazio com ação; banco pelo nome; badges do DS; abaixo de 768px tipo/banco/boleto vão para sob o nome; painéis com `FieldError` ligado, foco no 1º campo com erro, "Salvando…", foco devolvido ao botão que abriu (medido: caía no `<body>`). UC-CTB-01 corrigido para os rótulos reais; UC-CTB-16/17 novos. Nada mudou no que é salvo nem na validação do servidor.
 - 2026-12-11 · [CC] UC-CTB-01: badge "Ativo" deixava achar que o boleto sairia mesmo sem banco em Gateways de pagamento — a emissão só lê a credencial de lá. Novo estado "Falta configurar em Gateways" (payload ganha `gateway_configurado`, mesma regra de ligação de `ContaBancaria::credencialGateway()`); painel "Configurar boleto" avisa onde a emissão lê e leva a `/settings/payment-gateways`. Nada muda no que é salvo.
+- 2026-12-29 · [L+C] revalidado (bump `last_run`): a mudança de 2026-12-28 na tela é só o item Gateways no menu por ramo. UC-CTB-03 sai do backlog com teste. Limite: o campo `metadata` aceita qualquer chave, e o teste não cobre segredo posto ali.

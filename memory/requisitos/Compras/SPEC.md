@@ -114,11 +114,16 @@ Como user com permission `purchase.create`, quero clicar "+ Nova compra" no cock
 
 ### US-COM-003 — Importar XML DF-e como compra (GAP NOVO)
 
-**Status:** pending (Wave 6 — maior risco)
-**Persona:** user com permission `compras.import_xml`
-**Implementado em:** _pendente_ — bridge `ImportarDfeComoCompraService` + migration `add_transaction_id_to_nfe_dfe_recebidos` + rota `importar-dfe` ainda não criados (GAP NOVO Wave 6; routes/web.php só cita no comentário)
+**Status:** done, desligada por empresa (`php artisan suprimentos:regras`, regra `compra_pela_nota`)
+**Persona:** user com permission `purchase.create`
+**Implementado em:** `Modules/Compras/Services/PreencherCompraPelaNota.php` · `Modules/Compras/Http/Controllers/CompraPelaNotaController.php` · `resources/js/Pages/Purchase/_components/NotaDoFornecedor.tsx`
+**Testado em:** `tests/Feature/Estoque/CompraPelaNotaTest.php` (UC-EST-50 a 58) · `tests/js/purchase-nota-do-fornecedor.test.tsx` (UC-PURCRE-24)
+
+Como ficou (2026-12-24, ADR `proposals/2026-10-06-entrada-xml-compra.md`): a nota preenche a tela Nova compra e quem grava é o `PurchaseController@store`; não existe um segundo caminho de gravação. Item sem produto não trava (D-20). O imposto que a empresa recupera sai do custo só onde a regra `impostos_fora_do_custo` está ligada. A entrada por XML da loja usa a mesma conta de imposto (`ImpostoNoCusto`, UC-VLOJ-813).
 
 Como user com permission `compras.import_xml`, quero abrir modal "Importar XML" e ver lista de DF-e pendentes do meu business (puxadas pela rotina SEFAZ NSU), selecionar uma e auto-criar compra com lines pré-populadas + fornecedor auto-matchado por CNPJ, pra não digitar nada.
+
+**Aceite:** o XML da própria empresa preenche fornecedor, itens, custo, lote e vencimentos; item sem produto não trava e fica para ligar; a mesma nota não entra duas vezes; o total da compra é o da nota; com a regra desligada nada muda.
 
 **Regras:**
 
@@ -245,12 +250,14 @@ Como Larissa criando compra de modelo `type='variable'` no `/purchases/create`, 
 > owner: — · priority: p0 · estimate: 2h · type: story
 > blocked_by: —
 
-**Implementado em:** _parcial_ · `Modules/Compras/Routes/web.php` · `Modules/Compras/Http/Requests/ListarComprasRequest.php` · `Modules/Compras/Tests/Feature/GapsHardeningTest.php` · verificado@176f9bc (2026-07-01) — falta Pest comportamental do 429 (61º request; GapsHardeningTest é source-grep de throttle:60,1, admite diferimento pra CI MySQL que nunca nasceu)
+**Implementado em:** `Modules/Compras/Routes/web.php` · `Modules/Compras/Http/Requests/ListarComprasRequest.php` · `Modules/Compras/Tests/Feature/ComprasThrottleComportamentoTest.php` · `Modules/Compras/Tests/Feature/GapsHardeningTest.php` · verificado@5dda7b3 (2026-12-17) — o 429 é provado por 61 requisições reais no tenant 98, na lane compras-pest; com o throttle removido o teste fica vermelho
+
+**Testado em:** `Modules/Compras/Tests/Feature/ComprasThrottleComportamentoTest.php`
 
 **Acceptance:**
-- [ ] `Route::middleware(['web', 'throttle:60,1'])` em route group `/compras`
-- [ ] FormRequest `ListarComprasRequest` com validação de filtros (period, status, supplier_id)
-- [ ] Pest cobre rate limit (61º request → 429)
+- [x] `Route::middleware(['web', 'throttle:60,1'])` em route group `/compras`
+- [x] FormRequest `ListarComprasRequest` com validação de filtros (os filtros reais da tela são q, stage, sort, dir, per_page e compra_id; period e supplier_id não existem nela)
+- [x] Pest cobre rate limit (61º request → 429)
 
 **Refs:** AUDIT-SENIOR-2026-05-25.md §3.3
 
@@ -337,10 +344,14 @@ Como time, quero um teste E2E que submete uma compra (com grade + frete + descon
 
 ### US-COM-012 · Matching automático XML→produto (EAN + xProd; fallback manual)
 
-> owner: — · priority: p0 · estimate: M · status: todo · type: story · parent_plan: programa-ondas · tags: [capterra-gap, onda-2.1] · cycle: —
+> owner: — · priority: p0 · estimate: M · status: done · type: story · parent_plan: programa-ondas · tags: [capterra-gap, onda-2.1] · cycle: —
 > blocked_by: US-COM-003
 
-**Implementado em:** _pendente_ — depende do import do XML (US-COM-003), que ainda não existe.
+**Implementado em:** `Modules/Compras/Services/PreencherCompraPelaNota.php` (código de barras e nome só sugerem; a pessoa confirma e a ligação fica lembrada por fornecedor, com a conversão). A aprovação na tela de Movimentação segue na US-ESTOQUE-005.
+
+**Testado em:** `tests/Feature/Estoque/CompraPelaNotaTest.php`
+
+**Aceite:** código do fornecedor já ligado entra sozinho; código de barras e nome igual só sugerem; o que a pessoa confirma vale para a próxima nota do mesmo fornecedor, com a conversão de unidade.
 
 Como user importando DF-e, quero que cada item do XML seja auto-matchado ao produto do catálogo por EAN (`cEAN`) e, no fallback, por similaridade de `xProd`, com resolução manual pro que não casar, pra não mapear item a item.
 
@@ -475,7 +486,7 @@ Como time, quero eliminar N+1 nas rows do cockpit garantindo eager-load das rela
 > owner: — · priority: p3 · estimate: 3h · status: todo · type: story · parent_plan: programa-ondas · tags: [capterra-gap, onda-2.1] · cycle: —
 > blocked_by: —
 
-**Implementado em:** _pendente_ — o drawer do cockpit não tem `role="dialog"` nem focus-trap (`[BACKLOG]` em `Compras/Index.casos.md`).
+**Implementado em:** _pendente_ — o drawer do cockpit não tem `role="dialog"` nem focus-trap (`[BACKLOG]` em `Compras/Index.casos.md`). O `Esc` fecha desde 2026-12-22 (UC-CMP-16).
 
 Como usuário de teclado/leitor de tela, quero o drawer acessível (WCAG 2.1 AA) — `role=dialog`, focus-trap, `aria-label` no botão fechar, handler `Esc`.
 
@@ -628,7 +639,7 @@ Como quem compra, quero que o item que caiu abaixo do mínimo no local apareça 
 
 **Implementado em:** `Modules/Compras/Services/RequisicaoEstoqueMinimoService.php` — job diário (`RequisicaoEstoqueMinimoJob` + `compras:requisicao-estoque-minimo`), ligado na tela Fluxos (`app/Http/Controllers/FluxosController.php` · `requisicaoEstoqueMinimo`, interface `app/Contracts/Compras/RequisicaoEstoqueMinimo.php`); fornecedor visível em `resources/js/Pages/PurchaseRequisition/Index.tsx`.
 
-**Testado em:** `Modules/Compras/Tests/Feature/RequisicaoEstoqueMinimoContratoTest.php` (@covers-us US-COM-027 · UC-REQMIN-01..08). A coluna Fornecedor (UC-REQC-06) e o interruptor em Fluxos (UC-FLXT-24) são provados nos testes de contrato das respectivas telas.
+**Testado em:** `Modules/Compras/Tests/Feature/RequisicaoEstoqueMinimoContratoTest.php` (@covers-us US-COM-027 · UC-REQMIN-01..13). A coluna Fornecedor (UC-REQC-06) e o interruptor em Fluxos (UC-FLXT-24) são provados nos testes de contrato das respectivas telas.
 
 **Origem:** UC-FLX-19 da tela de fluxos (`app/Domain/Fsm/Modelos/CasosDoPrototipo.php:72`, "Abaixo do mínimo → Cria a requisição com o fornecedor da última compra", fonte Mubisys, planejado). O que já existia (medido 2026-10-20):
 
@@ -643,6 +654,8 @@ Como quem compra, quero que o item que caiu abaixo do mínimo no local apareça 
 - [x] Não cria pedido de compra e não move estoque. _(UC-REQMIN-05)_
 - [x] Tier 0: job recebe `$businessId`; produto e local de outro business nunca entram. _(UC-REQMIN-06, 98 × 99)_
 - [x] A requisição sai com o fornecedor e o preço da última compra recebida do item: o fornecedor vai em `transactions.contact_id`, então há uma requisição automática por local **e fornecedor**; item nunca comprado fica numa sem fornecedor, com preço 0. A lista de requisições ganha a coluna Fornecedor. _(UC-REQMIN-07/08 · UC-REQC-06)_
+- [x] O que está em endereço bloqueado (`enderecos_do_estoque`, US-ESTOQUE-012) não conta no saldo: saldo 10, 4 bloqueadas e mínimo 8 pede 2. O que só espera conferência, inspeção ou volta de terceiro continua contando. Regra desligada: igual a antes. _(UC-REQMIN-09/10/11, 2026-12-28)_
+- [x] O que está prometido (reserva, pedido de venda) soma e o que está a caminho desconta, com ou sem a regra de endereços, na mesma conta do plano: 8 + 5 − (10 − 4) − 3 = 4. A requisição que virou pedido e ainda não chegou não nasce de novo. _(UC-REQMIN-12/13, 2026-12-28)_
 - [x] Tela para ligar/desligar a regra: card Compra da aba Fluxos da empresa (`/fluxos?aba=empresa`), com `fluxos.configurar` — a permissão das outras regras da empresa nessa tela, não uma de Compras. _(UC-FLXT-24)_
 
 ### US-COM-030 · MRP: necessidade de compra somando todas as OS, com prazo do fornecedor — **P1**
@@ -658,6 +671,7 @@ Como comprador, quero ver numa lista só quanto falta de cada insumo somando tod
 
 **Aceite:**
 - [x] Necessidade = comprometido pelas OS + mínimo − saldo − a caminho, nunca negativa, por insumo e local
+- [x] A parte do saldo em endereço bloqueado não atende a necessidade, e aparece na conta da tela _(UC-REQC-11, 2026-12-28)_
 - [x] Pedir até = data em que a OS precisa − prazo do fornecedor
 - [x] O que não precisa de compra não aparece
 - [x] Tier 0: insumo e prazo de outra empresa não entram
@@ -731,7 +745,7 @@ Como comprador, quero ver por fornecedor quantas entregas chegaram no prazo e co
 
 Como quem recebe mercadoria, quero inspecionar cada linha da compra recebida e marcar quanto foi aprovado e quanto foi reprovado, para que o reprovado não fique no estoque disponível e volte ao fornecedor como devolução.
 
-**Implementado em:** _parcial_ · `Modules/Compras/Services/InspecaoDoRecebimento.php` · `Modules/Compras/Database/Migrations/2026_10_27_400000_create_compras_inspecoes_table.php` · verificado@6016b8b (2026-11-06) — PR #9996; o `InspecaoDoRecebimentoTest` passa na lane `compras-pest` (run 42244210025 do main). Falta a tela, que vem depois do protótipo (ADR 0438).
+**Implementado em:** _parcial_ · `Modules/Compras/Services/InspecaoDoRecebimento.php` · `Modules/Compras/Database/Migrations/2026_10_27_400000_create_compras_inspecoes_table.php` · verificado@6016b8b (2026-11-06) — PR #9996; o `InspecaoDoRecebimentoTest` passa na lane `compras-pest` (run 42244210025 do main). A tela é `resources/js/Pages/Compras/Conferencia.tsx` (`ConferenciaController`), aberta por "Conferir mercadoria" no detalhe da compra, com a opção de conferência cega.
 
 **Testado em:** `Modules/Compras/Tests/Feature/InspecaoDoRecebimentoTest.php`
 
@@ -746,7 +760,22 @@ Como quem recebe mercadoria, quero inspecionar cada linha da compra recebida e m
 - [x] Tudo aprovado não mexe no estoque nem cria devolução
 - [x] Soma diferente do recebido, reprovado sem motivo e segunda inspeção da mesma linha são recusados
 - [x] Desligada, a inspeção é recusada; compra de outra empresa é recusada e nada muda
-- [ ] Tela: inspecionar no detalhe da compra recebida (depois do protótipo)
+- [x] Tela: conferir a compra recebida, com o que faltou e o que veio com defeito (UC-CONF-01 a 03)
+
+### US-COM-036 · Tela de cotação entre fornecedores, com frete e o que já foi pago: **P1**
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
+> blocked_by: US-COM-031
+
+**Implementado em:** `resources/js/Pages/Compras/Cotacoes.tsx` · `Modules/Compras/Http/Controllers/CotacoesController.php` · `Modules/Compras/Services/PainelDaCotacao.php` · `Modules/Compras/Services/PrecosPorFornecedor.php` · `Modules/Compras/Services/CotacaoDeCompra.php`
+
+**Testado em:** `tests/Feature/Estoque/CotacaoEConferenciaTest.php` · `tests/js/compras-cotacao-e-conferencia.test.tsx`
+
+A tela usa o serviço da US-COM-031. O frete respondido entra no pedido gerado (`shipping_charges` e `final_total`); sem frete, o pedido é o mesmo de antes. Desligada por empresa (`cotacao_de_compra`).
+
+**Aceite:**
+- [x] Compara preço, prazo e frete, deixa trocar o vencedor e gera um pedido por fornecedor.
+- [x] Mostra o último preço, o menor e quantas compras, por fornecedor.
 
 ### US-COM-028 · Aprovar ou recusar o preço proposto no detalhe da compra (UC-FLX-17) — **P1**
 
@@ -792,6 +821,47 @@ Como dono de uma empresa, quero que a compra feita a partir de um pedido de comp
 - [x] Pedido de outra empresa em `purchase_order_ids` = 422, pedido alheio intacto
 - [x] Linha de pedido de outra empresa = 422, `po_quantity_purchased` alheio intacto
 - [x] Pedido da própria empresa segue recebendo: 4 de 10 deixa o pedido `partial` (controle positivo)
+
+### US-COM-035 · Marca "a conferir" na compra do Delphi ligada ao produto errado — **P1**
+
+> owner: maiara · priority: p1 · estimate: 4h · status: todo · type: story
+> blocked_by: —
+
+Regra 4 da decisão aceita `memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md` (#12388).
+
+**Implementado em:** _pendente_ — US aberta: o importador de compras do Delphi (#12500) traz a nota como está, mas a tabela `compras_produto_fornecedor` ainda não tem a marca "a conferir".
+
+- A tabela `compras_produto_fornecedor` (e o item de compra importado) ganha a marca "a conferir", com quem conferiu e quando.
+- O importador de compras (`scripts/legacy-migration`, NF_ENTRADA, #12500) grava a marca quando a descrição da nota não bate com o produto ligado (604 itens no cliente A; amostra 44/45 errados).
+- O selo "a conferir" aparece no item da compra e no cadastro do produto; conferir em um lugar some do outro.
+- Trocar o produto da compra mostra antes→depois de custo e estoque e só grava com confirmação (regra mestre de valor/estoque).
+- Recarga do importador não desfaz o que alguém conferiu.
+- Teste: marca gravada no tenant 98, invisível em outra empresa; recarga preserva a conferência.
+
+### US-COM-037 · Editar a compra sem perder unidade, câmbio, lote, validade nem pedido: **P0**
+
+> owner: wagner · priority: p0 · estimate: 4h · status: done · type: story
+> blocked_by: —
+
+Como quem compra, quero abrir uma compra e salvar sem que mude nada além do que eu mexi, para não acertar uma observação e errar o estoque.
+
+**Implementado em:** `app/Services/Compras/EdicaoDaCompra.php` · `app/Http/Controllers/PurchaseController.php` · `resources/js/Pages/Purchase/Edit.tsx` · `app/Console/Commands/Compras/ConferirEdicoesCommand.php` · verificado@77e6254 (2026-12-25)
+
+**Testado em:** `tests/Feature/Purchase/EditarCompraSemPerdaTest.php` · `tests/js/purchase-editar-sem-perda.test.tsx`
+
+**Aceite:** salvar sem mexer deixa item, estoque, custo e total iguais, com caixa, câmbio, lote, validade, pedido e campos próprios (UC-PUREDT-11); campo ausente mantém e campo vazio limpa (UC-PUREDT-14); a tela já aberta salva certo (UC-PUREDT-13).
+
+**Antes → depois** (dados fictícios):
+
+| Salvar sem mexer | Antes | Depois |
+|---|---|---|
+| 10 caixas de 12, recebidas | 10 unidades; o saldo caía 110 | 120 unidades; o saldo não muda |
+| Total 257 com câmbio 5,123 | 1.316,61, e de novo a cada salvar | 257 |
+| Item com lote, validade e pedido | vínculos apagados | iguais |
+| Data | abria vazia e era redigitada | abre preenchida |
+
+- A tela existe desde 16/05/2026; até 17/10/2026 nenhum salvar por ela chegava ao banco (#9528). O defeito vale para edições de 17/10/2026 em diante.
+- `php artisan compras:conferir-edicoes` lista, por empresa, as compras com sinal do defeito. Só lê; corrigir o que está gravado é decisão à parte.
 
 ### 9.1 Seguradas (feature-wish ADR 0105 — NÃO no backlog ativo)
 

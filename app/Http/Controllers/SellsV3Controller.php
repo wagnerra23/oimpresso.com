@@ -8,6 +8,7 @@ use App\Domain\Fsm\Models\SaleProcess;
 use App\Scopes\ScopeByBusiness;
 use App\Services\Sells\AcessoEdicaoVenda;
 use App\Services\Sells\BaseEdicaoVendaV3;
+use App\Services\Sells\EnvioDoOrcamento;
 use App\Services\Sells\IniciarPipelineVendaV3;
 use App\Services\Sells\MedidasDaLinhaV3;
 use App\BusinessLocation;
@@ -22,6 +23,9 @@ use App\Utils\ContactUtil;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Modules\NfeBrasil\Exceptions\NcmObrigatorioException;
+use Modules\NfeBrasil\Exceptions\TributacaoNaoConfiguradaException;
+use Modules\NfeBrasil\Services\Tributacao\PreviaTributariaDoItem;
 
 /**
  * Tela de venda V3 — PREVIEW DE DESIGN, paralela e isolada.
@@ -81,6 +85,151 @@ class SellsV3Controller extends Controller
     }
 
     /**
+     * Categoria dos produtos que a busca da venda encontrou — coluna "Categoria" do
+     * "Consultar produto… F3" (UC-V426).
+     *
+     * Só leitura e só do business da sessão. A busca de produtos continua sendo o `/products/list`
+     * de sempre (preço, estoque e variação saem de lá, sem mudança): esta rota só completa a
+     * categoria, que o `ProductUtil::filterProduct` não seleciona. O `/products/list` não é
+     * editado porque a tela viva (`Create.tsx`) também o usa.
+     *
+     * Entrada: `ids[]` (ids de produto, no máximo 50). Saída: `{ categorias: { <id>: <nome> } }`,
+     * só com os produtos do business que têm categoria; produto de outro business não aparece.
+     */
+    public function categoriasDosProdutos()
+    {
+        $businessId = (int) request()->session()->get('user.business_id');
+
+        if (! (auth()->user()->can('superadmin') || auth()->user()->can('sell.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $ids = collect((array) request()->query('ids', []))
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn (int $id) => $id > 0)
+            ->unique()
+            ->take(50)
+            ->values()
+            ->all();
+
+        if ($businessId <= 0 || $ids === []) {
+            return response()->json(['categorias' => (object) []]);
+        }
+
+        $categorias = DB::table('products')
+            ->join('categories', function ($join) use ($businessId) {
+                $join->on('categories.id', '=', 'products.category_id')
+                    ->where('categories.business_id', '=', $businessId)
+                    ->whereNull('categories.deleted_at');
+            })
+            ->where('products.business_id', $businessId)
+            ->whereIn('products.id', $ids)
+            ->pluck('categories.name', 'products.id');
+
+        return response()->json(['categorias' => (object) $categorias->all()]);
+    }
+
+    /**
+     * Impostos do item — aba Tributação do detalhe do item, só leitura (UC-V407).
+     *
+     * Quem vende não troca a natureza fiscal do item (decisão [W] 2026-11-19, #11191), mas vê o que
+     * a nota vai destacar e o que falta no cadastro do produto. O número vem de
+     * `PreviaTributariaDoItem`, a mesma montagem do simulador do Fiscal e da emissão da NF-e: esta
+     * rota não calcula nada e não grava nada. Não muda o total da venda.
+     *
+     * Permissão de quem vende (`sell.create`), não a de quem configura a tributação: só leitura.
+     * Tier 0: o produto é do business da sessão; de outra empresa é 404.
+     *
+     * Entrada: `quantidade`, `valor_unitario`, `uf_destino` (opcional; sem ela, operação interna),
+     * `location_id` e `contact_id` (opcionais; com o cliente, a conta é a da NF-e para ele).
+     * Saída: a prévia, ou `{ bloqueio }` 422 quando a emissão recusaria o item (ex. sem NCM padrão).
+     */
+    public function impostosDoItem(int $id)
+    {
+        if (! (auth()->user()->can('superadmin') || auth()->user()->can('sell.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $dados = request()->validate([
+            'quantidade' => ['required', 'numeric', 'gt:0', 'max:999999'],
+            'valor_unitario' => ['required', 'numeric', 'gt:0', 'max:99999999'],
+            'uf_destino' => ['nullable', 'string', 'size:2'],
+            'location_id' => ['nullable', 'integer'],
+            'contact_id' => ['nullable', 'integer'],
+        ]);
+
+        $businessId = (int) request()->session()->get('user.business_id');
+        abort_if($businessId <= 0, 404);
+
+        try {
+            $previa = app(PreviaTributariaDoItem::class)->calcular(
+                $businessId,
+                $id,
+                (float) $dados['quantidade'],
+                (float) $dados['valor_unitario'],
+                isset($dados['uf_destino']) ? strtoupper((string) $dados['uf_destino']) : null,
+                isset($dados['location_id']) ? (int) $dados['location_id'] : null,
+                isset($dados['contact_id']) ? (int) $dados['contact_id'] : null,
+            );
+        } catch (NcmObrigatorioException|TributacaoNaoConfiguradaException|\RuntimeException $e) {
+            return response()->json(['bloqueio' => $e->getMessage()], 422);
+        }
+        abort_if($previa === null, 404);
+
+        return response()->json($previa);
+    }
+
+    /**
+     * Dados fiscais do cliente da venda — detalhe do destinatário da V3 (UC-V428).
+     *
+     * A busca de clientes (`/contacts/customers`, a mesma da tela viva) não traz CPF/CNPJ, IE,
+     * inscrição municipal, situação de ICMS, e-mails nem ISS retido, e a tela mostrava travessão
+     * mesmo com o cadastro preenchido. Esta rota só LÊ esses campos de um cliente do business da
+     * sessão; cliente de outra empresa, ou que não é cliente, é 404. Nada é gravado.
+     */
+    public function dadosDoCliente(int $id)
+    {
+        $businessId = (int) request()->session()->get('user.business_id');
+
+        if (! (auth()->user()->can('superadmin') || auth()->user()->can('sell.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $contato = Contact::where('business_id', $businessId)
+            ->whereIn('type', ['customer', 'both'])
+            ->where('id', $id)
+            ->first();
+        abort_if($contato === null, 404);
+
+        return response()->json(self::dadosFiscaisDoContato($contato->toArray()));
+    }
+
+    /**
+     * Campos fiscais do cadastro para a grade "Detalhes do destinatário". Vazio vira `—`, nunca
+     * inventado. `indicador_ie` segue a NF-e: 1 contribuinte, 2 isento, 9 (ou vazio) não contribuinte.
+     *
+     * @return array{doc:string, ie:string, im:string, contrib:string, email:string, emailNfe:string, issRetido:bool|null}
+     */
+    public static function dadosFiscaisDoContato(array $contato): array
+    {
+        $texto = fn ($v): string => $v === null || trim((string) $v) === '' ? '—' : trim((string) $v);
+        $indicador = (int) ($contato['indicador_ie'] ?? 0);
+        $contrib = $indicador === 1 ? 'sim' : ($indicador === 2 ? 'isento' : 'nao');
+        $iss = $contato['iss_retido'] ?? null;
+
+        return [
+            // O primeiro preenchido: `cpf_cnpj` (campo BR) ou `tax_number` (padrão do UltimatePOS).
+            'doc' => $texto(trim((string) ($contato['cpf_cnpj'] ?? '')) !== '' ? $contato['cpf_cnpj'] : ($contato['tax_number'] ?? null)),
+            'ie' => $texto($contato['inscricao_estadual'] ?? null),
+            'im' => $texto($contato['inscricao_municipal'] ?? null),
+            'contrib' => $contrib,
+            'email' => $texto($contato['email'] ?? null),
+            'emailNfe' => $texto($contato['email_nfe'] ?? null),
+            'issRetido' => $iss === null || $iss === '' ? null : ((int) $iss) === 1,
+        ];
+    }
+
+    /**
      * Reabre na V3 o orçamento gravado por ela, com as medidas de cada linha (US-SELL-081 · UC-V419).
      *
      * Só leitura, como `create`: a tela grava pelo PUT /pos/{id} (SellPosController@update, o mesmo
@@ -90,7 +239,7 @@ class SellsV3Controller extends Controller
      * Sem flag: [W] 2026-12-13 ligou o núcleo da gráfica para todas as empresas. As pré-condições são as do editor atual
      * (`AcessoEdicaoVenda`: tenant, `direct_sell.update`/`so.update`, prazo de edição, devolução).
      * O que a V3 ainda não edita vai para o editor atual: venda já finalizada, pedido de venda,
-     * subunidade, combo, modificador e desconto fixo na linha (a V3 só grava desconto em %).
+     * subunidade, combo e modificador. Desconto da linha em R$ já abre aqui (UC-V441).
      */
     public function editar(int $id)
     {
@@ -104,7 +253,12 @@ class SellsV3Controller extends Controller
             ->get();
         ['produtos' => $produtos, 'variacoes' => $variacoes] = self::cadastroDasLinhas($businessId, $linhas);
         $temFilhas = TransactionSellLine::where('transaction_id', $venda->id)->whereNotNull('parent_sell_line_id')->exists();
-        $editorAtual = redirect()->action([SellController::class, 'edit'], [$id]);
+        // Recém-gravado que a V3 não reabre vai para a lista, com o aviso de gravação (UC-V448). O aviso é
+        // deste orçamento e só enquanto for orçamento: outra venda aberta em seguida segue para o editor dela.
+        $recemSalvo = (int) session('orcamento_salvo') === (int) $venda->id;
+        $editorAtual = $recemSalvo && (string) $venda->getRawOriginal('status') === 'draft'
+            ? redirect()->action([SellController::class, 'getQuotations'])->with('status', session('status'))
+            : redirect()->action([SellController::class, 'edit'], [$id]);
         if ((string) $venda->getRawOriginal('type') !== 'sell' || (string) $venda->getRawOriginal('status') !== 'draft'
             || $temFilhas || $linhas->isEmpty()
             || $linhas->contains(fn (TransactionSellLine $l) => ! self::linhaSimples($l, $produtos[(int) $l->product_id] ?? null, $variacoes[(int) $l->variation_id] ?? null))) {
@@ -156,6 +310,9 @@ class SellsV3Controller extends Controller
                 // Virar venda é criar venda: a alçada do store (SellPosController@store).
                 'podeConverter' => (bool) ($user->can('superadmin') || $user->can('sell.create') || $user->can('direct_sell.access')),
                 'base' => $base,
+                // UC-V448: acabou de gravar, e o que vai ao cliente (o link do PDF e o texto).
+                'recemSalvo' => $recemSalvo,
+                'envio' => $base['status'] === 'quotation' ? EnvioDoOrcamento::dados($venda, $contato) : null,
                 'inicio' => [
                     'descTipo' => $venda->discount_type === 'percentage' ? 'percentual' : 'fixo',
                     'descVal' => self::decimalBR($venda->getRawOriginal('discount_amount'), 2),
@@ -163,9 +320,74 @@ class SellsV3Controller extends Controller
                     'notaVenda' => (string) ($venda->additional_notes ?? ''),
                     'notaInterna' => (string) ($venda->staff_note ?? ''),
                     'comissionadoId' => $venda->commission_agent ? (int) $venda->commission_agent : null,
+                    // O transporte gravado volta para a gaveta (UC-V429). Sem isto ela abria no
+                    // padrão, e salvar o orçamento trocava o que estava gravado pelo padrão.
+                    'transporte' => self::transporteGravado($venda->getAttributes())
+                        + self::entregadorForaDaLista($businessId, (int) $venda->delivery_person, $nomes),
                 ],
             ],
         ]);
+    }
+
+    /**
+     * Transporte da venda como a gaveta de entrega o usa (UC-V429). Pesos em número, a NF-e grava 3
+     * casas. Venda que nunca teve transporte (colunas no default) volta "sem ocorrência" (9).
+     *
+     * @param  array<string, mixed>  $v  atributos crus de `transactions`
+     * @return array<string, mixed>
+     */
+    public static function transporteGravado(array $v): array
+    {
+        $texto = fn (string $k): string => trim((string) ($v[$k] ?? ''));
+        $mod = isset($v['mod_frete']) && $v['mod_frete'] !== '' ? (int) $v['mod_frete'] : 9;
+
+        return [
+            'modFrete' => in_array($mod, [0, 1, 2, 3, 4, 9], true) ? $mod : 9,
+            'transportadoraId' => ! empty($v['transportadora_id']) ? (int) $v['transportadora_id'] : null,
+            'placa' => $texto('placa'),
+            'uf' => $texto('uf'),
+            'qtdVolumes' => (int) ($v['qtd_volumes'] ?? 0),
+            'numeracao' => $texto('numeracao_volumes'),
+            'especie' => $texto('especie'),
+            'pesoBruto' => round((float) ($v['peso_bruto'] ?? 0), 3),
+            'pesoLiquido' => round((float) ($v['peso_liquido'] ?? 0), 3),
+            'statusRemessa' => $texto('shipping_status'),
+            'rastreio' => $texto('shipping_details'),
+            'enderecoEntrega' => $texto('shipping_address'),
+            'recebedor' => $texto('delivered_to'),
+            // Complementar (UC-V430): não é da NF-e. A data volta como a tela mostra, dd/mm/aaaa.
+            'renavam' => $texto('renavam'),
+            'modalidade' => $texto('modalidade_transporte'),
+            'ufDestino' => $texto('uf_destino_transporte'),
+            'codigoColeta' => $texto('codigo_coleta'),
+            'dataColeta' => preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $texto('data_coleta'), $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : '',
+            // UC-V434: ANTT e marca são da NF-e; a previsão é a coluna padrão `delivery_date`.
+            'rntc' => $texto('rntc'),
+            'marca' => $texto('marca_volumes'),
+            'previsaoEntrega' => preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $texto('delivery_date'), $p) ? "{$p[3]}/{$p[2]}/{$p[1]}" : '',
+            // UC-V435: o usuário da empresa que leva a remessa; texto, como os ids de `funcionarios`.
+            'entregadorId' => ! empty($v['delivery_person']) ? (string) (int) $v['delivery_person'] : '',
+        ];
+    }
+
+    /**
+     * Nome do entregador gravado que não está mais na lista de usuários (excluído, por exemplo), para
+     * a gaveta mostrá-lo em vez de trocar por "—" (UC-V435). Só usuário desta empresa (ADR 0093).
+     *
+     * @param  array<int|string, string>  $nomes  id => nome da lista que a tela já recebe
+     * @return array{entregadorNome?: string}
+     */
+    private static function entregadorForaDaLista(int $businessId, int $id, array $nomes): array
+    {
+        if ($id <= 0 || isset($nomes[$id])) {
+            return [];
+        }
+        $usuario = User::withTrashed()->where('business_id', $businessId)->whereKey($id)
+            ->first(['id', 'surname', 'first_name', 'last_name']);
+
+        return $usuario === null ? [] : [
+            'entregadorNome' => implode(' ', array_filter([$usuario->surname, $usuario->first_name, $usuario->last_name])),
+        ];
     }
 
     /**
@@ -224,14 +446,32 @@ class SellsV3Controller extends Controller
         return ['produtos' => $produtos, 'variacoes' => $variacoes];
     }
 
-    /** Linha que a V3 sabe editar: produto simples ou variável, sem subunidade, desconto em %. */
+    /**
+     * Linha que a V3 sabe editar: produto simples ou variável, sem subunidade, desconto em % ou em
+     * R$ por unidade (UC-V441). Desconto sem tipo gravado é ambíguo e segue para o editor atual.
+     */
     private static function linhaSimples(TransactionSellLine $l, ?object $produto, ?object $variacao): bool
     {
-        $descontoFixo = $l->line_discount_type !== 'percentage' && (float) $l->line_discount_amount != 0.0;
-
         return $produto !== null && $variacao !== null
             && in_array($produto->type, ['single', 'variable'], true)
-            && empty($l->sub_unit_id) && ! $descontoFixo;
+            && empty($l->sub_unit_id) && self::tipoDoDescontoDaLinha($l) !== null;
+    }
+
+    /**
+     * Tipo do desconto da linha na tela: 'percentual', 'fixo' (R$ por unidade, como o
+     * TransactionUtil grava: unit_price = antes − desconto) ou null quando o tipo não está gravado
+     * e há desconto — aí não dá para saber o que o número quer dizer.
+     */
+    private static function tipoDoDescontoDaLinha(TransactionSellLine $l): ?string
+    {
+        if ($l->line_discount_type === 'fixed') {
+            return 'fixo';
+        }
+        if ($l->line_discount_type === 'percentage' || (float) $l->line_discount_amount == 0.0) {
+            return 'percentual';
+        }
+
+        return null;
     }
 
     /**
@@ -239,7 +479,7 @@ class SellsV3Controller extends Controller
      * (o DECIMAL cru vira vírgula, como no BaseEdicaoVendaV3), ids do cadastro para regravar e as
      * medidas de `sell_line_producao`.
      *
-     * @param  array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null}|null  $medida
+     * @param  array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null, composicao:array<string, mixed>|null}|null  $medida
      * @param  array<string, string>  $nomes  funcionário (id em texto) → nome
      * @return array<string, mixed>
      */
@@ -259,6 +499,7 @@ class SellsV3Controller extends Controller
             }
         }
         $funcionario = $medida['funcionario_id'] ?? null;
+        $composicao = $medida['composicao'] ?? null;
 
         return [
             'k' => (int) $l->id,
@@ -268,7 +509,9 @@ class SellsV3Controller extends Controller
             'medidas' => $resumo,
             'qtd' => self::decimalBR($l->getRawOriginal('quantity'), 0),
             'preco' => self::decimalBR($l->getRawOriginal('unit_price_before_discount') ?? $l->getRawOriginal('unit_price'), 2),
-            'desc' => self::decimalBR($l->getRawOriginal('line_discount_amount'), 0),
+            // UC-V441: em R$ o desconto é dinheiro (2 casas, como o preço); em %, como antes.
+            'desc' => self::decimalBR($l->getRawOriginal('line_discount_amount'), self::tipoDoDescontoDaLinha($l) === 'fixo' ? 2 : 0),
+            'descTipo' => self::tipoDoDescontoDaLinha($l) ?? 'percentual',
             'acr' => '0',
             'estoque' => null,
             'ids' => [
@@ -276,15 +519,22 @@ class SellsV3Controller extends Controller
                 'variationId' => (int) $l->variation_id,
                 'enableStock' => (bool) $produto->enable_stock,
                 'tipoProduto' => (string) $produto->type,
-                'precoVenda' => (float) ($variacao->default_sell_price ?? 0),
+                // Na linha da gráfica o piso é o preço por m² com que ela foi orçada, não o do produto.
+                'precoVenda' => (float) ($composicao['preco_m2'] ?? $variacao->default_sell_price ?? 0),
                 'termo' => $sku !== '' ? $sku : (string) $produto->name,
             ],
             'sellLineId' => (int) $l->id,
             'dimensoes' => $dimensoes,
+            // UC-V445: o retrato do preço da linha da gráfica; com ele a linha não se edita célula a célula.
+            'composicao' => $composicao,
             'executante' => $funcionario !== null ? ($nomes[(string) $funcionario] ?? null) : null,
             'executanteId' => $funcionario !== null ? (string) $funcionario : null,
             'local' => (string) ($medida['local_aplicacao'] ?? ''),
             'impressao' => (string) ($medida['tipo_impressao'] ?? ''),
+            // UC-V449/V450: instruções de produção e observação interna, para reabrir e regravar.
+            'instrucoes' => self::instrucoesDaLinha($medida),
+            // UC-V433: a observação do item que sai no documento do cliente, para reabrir e regravar.
+            'nota' => (string) ($l->sell_line_note ?? ''),
         ];
     }
 
@@ -374,7 +624,9 @@ class SellsV3Controller extends Controller
     private function dadosDeGravacao(int $businessId): ?array
     {
         $user = auth()->user();
-        $locationId = collect(BusinessLocation::forDropdown($businessId))->keys()->first();
+        $locais = collect(BusinessLocation::forDropdown($businessId));
+        // US-ESTOQUE-020: abre num local que vende; sem nenhum, a tela abre como antes e o servidor recusa ao salvar.
+        $locationId = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->soOsQueVendem($businessId, $locais)->keys()->first() ?? $locais->keys()->first();
         $cliente = app(ContactUtil::class)->getWalkInCustomer($businessId);
         if (empty($locationId) || empty($cliente['id'])) {
             return null;
@@ -394,6 +646,8 @@ class SellsV3Controller extends Controller
                 // Seção de pagamento: o Blade só a mostra com sell.payments (sell/create.blade.php:775).
                 'registrarPagamento' => (bool) $user->can('sell.payments'),
             ],
+            // Material da gráfica ligado ao produto (US-SELL-087); null = a linha de m² segue como era.
+            'porMedida' => app(\App\Contracts\Grafica\PrecoPorMedida::class)->catalogo($businessId),
             // Prazo do cliente padrão: o Blade preenche pay_term com o do cliente (sell/create.blade.php:181).
             'prazo' => [
                 'numero' => $cliente['pay_term_number'] ?? null,
@@ -406,7 +660,93 @@ class SellsV3Controller extends Controller
             'etapas' => self::etapasDaVenda($businessId),
             // Funcionário do serviço (UC-V417): grava na linha, em sell_line_producao.
             'funcionarios' => self::funcionarios($businessId),
+            // Aba Produção do item (UC-V449): equipamento = posto da Produção; estoque = local da empresa.
+            'postos' => self::postosDaProducao($businessId),
+            'locaisEstoque' => collect(BusinessLocation::forDropdown($businessId))
+                ->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
+            // Conta de destino das parcelas (UC-V436): as contas do Financeiro desta empresa.
+            'contas' => self::contasDoFinanceiro($businessId),
+            'icmsStNaVenda' => \App\Services\Sells\IcmsStDaVenda::podeTer($businessId),
         ];
+    }
+
+    /**
+     * Instruções de produção e observação interna gravadas na linha (UC-V449/V450), no formato da
+     * tela; null quando a linha não tem nenhuma.
+     *
+     * @return array<string, int|string|null>|null
+     */
+    private static function instrucoesDaLinha(?array $medida): ?array
+    {
+        if ($medida === null) {
+            return null;
+        }
+        $i = [
+            'acabamento' => $medida['acabamento'] ?? null,
+            'postoId' => $medida['posto_id'] ?? null,
+            'prioridade' => $medida['prioridade'] ?? null,
+            'localEstoqueId' => $medida['local_estoque_id'] ?? null,
+            // A tela mostra dd/mm/aaaa (gravacao-dominio.ts converte de volta ao gravar).
+            'prazoEquipe' => self::dataDaTela($medida['prazo_equipe'] ?? null),
+            'prazoEtapa' => self::dataDaTela($medida['prazo_etapa'] ?? null),
+            'obsProducao' => $medida['obs_producao'] ?? null,
+            'arquivoArte' => $medida['arquivo_arte'] ?? null,
+            'obsInterna' => $medida['obs_interna'] ?? null,
+        ];
+
+        return array_filter($i, fn ($v) => $v !== null) === [] ? null : $i;
+    }
+
+    /** `aaaa-mm-dd` → `dd/mm/aaaa`; o resto, null. */
+    private static function dataDaTela(?string $iso): ?string
+    {
+        return $iso !== null && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $iso, $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : null;
+    }
+
+    /**
+     * Postos da Produção (`pcp_postos`) ativos desta empresa, para o "Equipamento / setor" do item
+     * (UC-V449). Sem o módulo instalado, lista vazia e o campo não aparece. Tier 0: só desta empresa.
+     *
+     * @return list<array{id: int, nome: string}>
+     */
+    public static function postosDaProducao(int $businessId): array
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('pcp_postos')) {
+            return [];
+        }
+
+        return DB::table('pcp_postos')->where('business_id', $businessId)->where('ativo', true)
+            ->orderBy('nome')->get(['id', 'nome', 'setor'])
+            ->map(fn (object $p) => ['id' => (int) $p->id, 'nome' => trim((string) $p->nome.($p->setor ? ' · '.$p->setor : ''))])
+            ->values()->all();
+    }
+
+    /**
+     * Contas bancárias do Financeiro (`fin_contas_bancarias`) com o nome do cadastro de contas do
+     * núcleo. `id` é o que a parcela grava; `accountId` é o `accounts.id`, que vai no pagamento da
+     * parcela já recebida. Sem o módulo instalado, lista vazia. Tier 0: só desta empresa.
+     *
+     * @return list<array{id: int, accountId: int|null, nome: string}>
+     */
+    public static function contasDoFinanceiro(int $businessId): array
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('fin_contas_bancarias')) {
+            return [];
+        }
+
+        return \Illuminate\Support\Facades\DB::table('fin_contas_bancarias as f')
+            ->leftJoin('accounts as a', function ($j) use ($businessId) {
+                $j->on('a.id', '=', 'f.account_id')->where('a.business_id', '=', $businessId);
+            })
+            ->where('f.business_id', $businessId)
+            ->whereNull('f.deleted_at')
+            ->orderBy('f.id')
+            ->get(['f.id', 'f.account_id', 'a.id as conta_nucleo', 'a.name'])
+            ->map(fn ($c) => [
+                'id' => (int) $c->id,
+                'accountId' => $c->conta_nucleo === null ? null : (int) $c->conta_nucleo,
+                'nome' => (string) ($c->name ?? 'Conta ' . $c->id),
+            ])->values()->all();
     }
 
     /**

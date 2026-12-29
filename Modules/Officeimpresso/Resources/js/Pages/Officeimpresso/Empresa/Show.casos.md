@@ -5,7 +5,8 @@ irmaos: Show.charter.md (lei) · Show.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a ficha mostra o cadastro da empresa e as máquinas do desktop, cujo registro guarda senha e serial; a visão é cross-empresa para a operadora, então escopo e payload são Tier 0.
 owner: wagner
-last_run: "2026-11-19"
+last_run: "2026-12-22"
+revalidacao_2026_12_22: "A flag e a Blade saíram: UC-EMP-01 foi reescrito e o cabeçalho perdeu o link da tela antiga. Os outros casos não mudam de veredito."
 ---
 
 # Casos de Uso & Aceite — Ficha da empresa licenciada
@@ -14,17 +15,17 @@ last_run: "2026-11-19"
 > do [RUNBOOK-empresa.md](../../../../../../../memory/requisitos/Officeimpresso/RUNBOOK-empresa.md) e da
 > decisão D1 de [W] em 2026-10-12 (a operadora vê a ficha de qualquer empresa, com a regra nomeada no
 > código) — **não do `Show.tsx`**.
-> Testes: `Modules/Officeimpresso/Tests/Feature/ComputadoresEmpresaShowContratoTest.php` (leitura) e
+> Testes: `Modules/Officeimpresso/Tests/Feature/ComputadoresEmpresaShowContratoTest.php` (leitura),
+> `tests/js/officeimpresso-empresa-licencas.test.tsx` (cartão de licenças e último contato) e
 > `ComputadoresEmpresaAcoesContratoTest.php` (ações) — lane `officeimpresso-pest`, MySQL,
 > tenant 98 × 99.
 > Status: 🧪 escrito e na allowlist, veredito ainda não emitido.
 
-## UC-EMP-01 · Flag decide a tela; `?legacy=1` volta à Blade · `must`
+## UC-EMP-01 · As duas rotas abrem a ficha React, sem caminho antigo · `must`
 
-**Dado** a flag `useV2OfficeimpressoEmpresa` desligada **Quando** o suporte abre qualquer das duas rotas
-**Então** recebe a Blade `licenca_computador.computadores` **E** com a flag ligada recebe
-`Officeimpresso/Empresa/Show`, com `computadores` e `assinatura` adiadas **E** com `?legacy=1` volta à
-Blade, a rota de fuga até o cutover.
+**Dado** o suporte com acesso **Quando** abre `/officeimpresso/computadores` ou a ficha de uma empresa
+**Então** recebe `Officeimpresso/Empresa/Show`, com `computadores` e `assinatura` adiadas **E** o mesmo com
+`?legacy=1`: a Blade e a flag `useV2OfficeimpressoEmpresa` saíram em 2026-12-22 ([W], RUNBOOK-empresa §F5).
 
 Status: 🧪
 
@@ -114,6 +115,48 @@ uma máquina de outra empresa **Então** recebe 403 **E** a máquina não muda *
 
 Status: 🧪
 
+## UC-EMP-25 · Cartão de licenças conta em uso e bloqueadas · `must`
+
+**Dado** a empresa com duas máquinas liberadas e uma bloqueada **Quando** a assinatura carrega **Então**
+`em_uso` sobe 2 **E** `bloqueadas` sobe 1 (a máquina bloqueada não ocupa licença) **E** o cartão mostra
+livres = contratadas − em uso **E** "contratadas" vem da assinatura viva do RecurringBilling na empresa
+das mensalidades, ligada pelo CNPJ só com dígitos (soma quando há mais de uma) **E** assinatura sem o
+número mostra "Não informado", sem assinatura viva mostra "Sem assinatura no RB", e assinatura cancelada
+ou de outra empresa não conta.
+Origem: pedido [W] 2026-12-21 (consultar licenças livres de uma empresa) + decisão [W] 2026-12-21 (o
+número mora na assinatura do RB; o pacote do superadmin deixou de ser lido).
+Testes: `ComputadoresEmpresaShowContratoTest`, `LicencasContratadasTest`, `officeimpresso-empresa-licencas.test.tsx`.
+
+Status: 🧪
+
+## UC-EMP-26 · "Último contato" diz que a máquina bloqueada foi recusada · `should`
+
+**Dado** uma máquina bloqueada com data de contato **Quando** a tabela carrega **Então** a coluna se chama
+"Último contato" **E** a linha mostra "recusado" sob a data, porque a API grava o contato antes de
+conferir o bloqueio. Origem: pedido [W] 2026-12-21.
+
+Status: 🧪
+
+## UC-EMP-28 · Mensalidade em dia ou em atraso, sem valor · `must` `[T0]`
+
+**Dado** que as mensalidades ficam na empresa das mensalidades (247) e o atendimento na operadora
+(decisão [W] 2026-12-21) **Quando** a ficha carrega **Então** a prop adiada `mensalidade` é só
+`{ situacao }`, com `em_atraso` se o contato de mesmo CNPJ (só dígitos) naquela empresa tem fatura
+vencida e não paga (`overdue`, ou `open` com vencimento antes de hoje), `em_dia` se tem fatura e nenhuma
+em atraso, e `sem_vinculo` sem CNPJ, sem contato ou sem fatura. Cancelada e estornada não contam;
+contato de outra empresa com o mesmo CNPJ não conta.
+
+Status: 🧪
+
+## UC-EMP-27 · Empresa fora do suporte só abre para o superadmin · `must` `[T0]`
+
+**Dado** uma empresa na lista `support_excluded_business_ids` **Quando** um usuário da operadora sem
+superadmin abre a ficha dela pela URL **Então** recebe 404, na tela React e na Blade **E** a ficha da
+própria operadora segue abrindo **E** o superadmin abre a ficha excluída. Origem: pedido [W] 2026-12-21
+(empresa 247: mensalidades e dados que o time não deve ver).
+
+Status: 🧪
+
 ## Fora do teste por ora
 
-- [BACKLOG] Bloco de pacote e assinatura só quando existem; limite 0 = "Ilimitado" (parity 11–14).
+- [BACKLOG] Data final e dias restantes só quando existem (parity 11–14). O limite está no UC-EMP-25.

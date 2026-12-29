@@ -4,8 +4,11 @@ casos: Essentials · Nova tarefa · /essentials/todo/create
 irmaos: Create.charter.md (lei) · Create.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-21"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-ETDC-04; os demais UCs não mudam. -->
 
 # Casos de uso — /essentials/todo/create · Nova tarefa
 
@@ -37,6 +40,12 @@ Status: ⬜ não verificado (aguarda o run do CI)
 - **Aceite:** Dado `TodoService::criar($biz, $user, $campos)` chamado sem sessão de business · Quando grava · Então a tarefa nasce em `$biz`, com o autor como atribuído e `task_id` preenchido; a sessão vazia não muda o business.
 - **Teste:** `Modules/Essentials/Tests/Feature/TodoFormsContratoTest.php` — `UC-ETDC-03 · …`
 - **Regressão que defende:** ADR 0440 §3 — confirmar executa pelo mesmo serviço da tela, com o `business_id` do servidor.
+
+## UC-ETDC-04 · Depois das 21h, a tarefa nova nasce com a data de hoje `[must]`
+- **Persona:** quem anota uma tarefa à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando crio a tarefa sem mexer na data · Então ela é enviada com início em 20/12.
+- **Teste:** `tests/js/essentials-hoje-no-fuso-do-brasil.test.tsx` — `UC-ETDC-04` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
 

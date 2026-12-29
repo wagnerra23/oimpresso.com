@@ -11,6 +11,10 @@ Mapping mínimo viable (pra demo + linkage com transaction_sell_lines):
   - PRODUTO.VALOR → products.unit_price (preço default tabela)
   - PRODUTO.UNIDADE → products.unit_id (cada grafia como está; a que falta é criada)
   - PRODUTO.ATIVO='S' → products.not_for_selling=0
+  - PRODUTO.CODPRODUTO_TIPO → PRODUTO_TIPO.CLASSIFICACAO → products.tipo_item, já na criação
+    (o nome e o modelo do Delphi não são guardados no produto: UC-MIG-01). Na recarga o
+    tipo_item não é trocado: alguém pode ter corrigido. Os avisos "a conferir" seguem no
+    import-produto-tipos.py, que roda depois.
 
 Cria também 1 default `variation` por product (DUMMY variation_id 1 padrão UltimatePOS,
 mas precisa criar real per product pra FK do transaction_sell_lines funcionar).
@@ -44,7 +48,9 @@ except ImportError:
     pass
 
 from lib.saldo_custo import controla_estoque, ler_saldos  # noqa: E402
-from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.firebird_reader import firebird_connect, sem_controles  # noqa: E402
+from lib.usuario import UsuarioForaDaEmpresa, created_by_do_ambiente, usuario_da_empresa  # noqa: E402
+from lib.produto_tipo import campos_do_tipo, ler_tipos  # noqa: E402
 from lib.unidades import garantir_unidades, ler_unidades  # noqa: E402
 
 try:
@@ -66,6 +72,8 @@ PRODUTO_COLS = [
     "ORIGEM_MERCADORIA",
     # Sabor Brasil 2026-11-04: código de barras e CEST vão para a NF-e (UC-FNFE-61/62).
     "CODIGOEAN", "CODNF_CEST",
+    # Tipo do item já na criação (decisão [W] 2026-12-15): PRODUTO_TIPO.CLASSIFICACAO.
+    "CODPRODUTO_TIPO",
 ]
 
 
@@ -114,7 +122,7 @@ def get_existing_cols(con, table: str) -> set[str]:
 def normalize_str(raw, max_len=None) -> str | None:
     if raw is None:
         return None
-    s = str(raw).strip()
+    s = sem_controles(str(raw)).strip()
     if not s:
         return None
     if max_len and len(s) > max_len:
@@ -129,6 +137,18 @@ def normalize_decimal(raw) -> float:
         return float(raw)
     except (ValueError, TypeError):
         return 0.0
+
+
+def o_proprio(achados, codigo: str, codigos_delphi: set[str]):
+    """O produto deste código entre os que o MySQL achou, ou None.
+
+    Para o MySQL, 'AÇO', 'ACO' e 'aço' são o mesmo texto; no Delphi são três produtos. Vale o igual letra por
+    letra. Sem ele, vale o que só mudou de grafia no oimpresso, desde que não seja o código de outro produto.
+    """
+    for r in achados:
+        if str(r["sku"]) == codigo:
+            return r
+    return next((r for r in achados if str(r["sku"]).strip() not in codigos_delphi), None)
 
 
 def map_produto(prod: dict, business_id: int, unit_lookup: dict[str, int],
@@ -167,6 +187,7 @@ def map_produto(prod: dict, business_id: int, unit_lookup: dict[str, int],
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--alias", required=True)
+    parser.add_argument("--path-override", help="Caminho do .FDB quando a máquina não tem o apelido do Delphi")
     parser.add_argument("--target-business", type=int, required=True)
     parser.add_argument("--target", choices=["dry-run", "local", "prod"], default="dry-run")
     parser.add_argument("--only-ativo", action="store_true", default=True)
@@ -184,7 +205,7 @@ def main() -> int:
     parser.add_argument("--mysql-password", default=os.environ.get("MYSQL_PASSWORD", ""))
     parser.add_argument("--mysql-database", default=os.environ.get("MYSQL_DATABASE", "oimpresso"))
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
-    parser.add_argument("--created-by", type=int, default=int(os.environ.get("CREATED_BY", "1")))
+    parser.add_argument("--created-by", type=int, default=created_by_do_ambiente())
     parser.add_argument("--confirm", action="store_true")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     args = parser.parse_args()
@@ -200,9 +221,11 @@ def main() -> int:
 
     stats = {"lidos": 0, "inativos": 0, "inserts": 0, "updates": 0, "skipped": 0, "errors": 0,
              "variations_inserts": 0, "variations_existing": 0, "ean_validos": 0, "ean_aplicados": 0, "cest": 0,
-             "ncm": 0, "ncm_invalido": [], "sem_unidade": 0, "unidades_criadas": 0}
+             "ncm": 0, "ncm_invalido": [], "sem_unidade": 0, "unidades_criadas": 0,
+             "com_tipo": 0, "sem_tipo": 0}
 
-    with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
+    with firebird_connect(args.alias, password_override=args.firebird_password,
+                          path_override=args.path_override) as fb_con:
         cols_existentes = get_existing_cols(fb_con, "PRODUTO")
         cols_pedidas = [c for c in PRODUTO_COLS if c in cols_existentes]
         if len(cols_pedidas) < len(PRODUTO_COLS):
@@ -212,6 +235,8 @@ def main() -> int:
         unidades = ler_unidades(fb_con, cols_existentes, args.only_ativo)
         unit_lookup: dict[str, int] = {}
         default_unit: int | None = None
+        # Banco do oimpresso sem a migration 2026_12_17_120000 não tem as colunas do tipo.
+        tem_colunas_tipo = args.target == "dry-run"
         if args.target in ("local", "prod"):
             if pymysql is None:
                 print("[ERRO] pymysql não instalado", file=sys.stderr)
@@ -223,10 +248,23 @@ def main() -> int:
                 cursorclass=pymysql.cursors.DictCursor,
             )
             try:
+                with tmp_con.cursor() as ucur:
+                    try:
+                        args.created_by = usuario_da_empresa(ucur, args.target_business, args.created_by)
+                    except UsuarioForaDaEmpresa as e:
+                        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+                        return 2
+                    print(f"[Usuário da carga] id={args.created_by} (empresa {args.target_business})")
                 # --so-fiscal não toca unidade: só lê as que existem.
                 unit_lookup, default_unit, stats["unidades_criadas"] = garantir_unidades(
                     tmp_con, args.target_business, {} if args.so_fiscal else unidades, args.created_by)
                 tmp_con.commit()
+                with tmp_con.cursor() as pcur:
+                    try:
+                        pcur.execute("SELECT tipo_item FROM products LIMIT 0")
+                        tem_colunas_tipo = True
+                    except Exception:
+                        print("[AVISO] products sem tipo_item: rode a migration antes; o tipo não será gravado")
             finally:
                 tmp_con.close()
             if default_unit is None:
@@ -236,6 +274,16 @@ def main() -> int:
 
         # Saldo somado de PRODUTO_ESTOQUE; decide o controle de estoque mais abaixo.
         saldos = ler_saldos(fb_con, cols_existentes) or {}
+
+        # Tipo do item: PRODUTO.CODPRODUTO_TIPO → PRODUTO_TIPO.CLASSIFICACAO.
+        tipos = ler_tipos(fb_con) if "CODPRODUTO_TIPO" in cols_existentes else None
+        if tipos is None:
+            print("[AVISO] sem PRODUTO_TIPO ou sem PRODUTO.CODPRODUTO_TIPO: o tipo não será gravado")
+        gravar_tipo = tipos is not None and tem_colunas_tipo and not args.so_fiscal
+
+        cur = fb_con.cursor()
+        cur.execute("SELECT CODIGO FROM PRODUTO")
+        codigos_delphi = {str(r[0]).strip()[:191] for r in cur.fetchall() if r[0] is not None}
 
         # Query PRODUTO
         where_clause = "WHERE ATIVO = 'S'" if args.only_ativo and "ATIVO" in cols_existentes else ""
@@ -270,6 +318,9 @@ def main() -> int:
                 prod["ESTOQUE"] = controla_estoque(saldos.get(codigo, 0.0))
 
                 data, valor = map_produto(prod, args.target_business, unit_lookup, default_unit)
+                if gravar_tipo:
+                    data.update(campos_do_tipo(tipos, prod.get("CODPRODUTO_TIPO")))
+                    stats["com_tipo" if data["tipo_item"] else "sem_tipo"] += 1
                 stats["inativos"] += data["is_inactive"]
                 # O código de barras do UltimatePOS é o sub_sku da variação (é por ele que o PDV
                 # lê o leitor e que a NF-e preenche o cEAN). Sem EAN válido fica o código Delphi.
@@ -289,10 +340,10 @@ def main() -> int:
                 with con.cursor() as wcur:
                     # Idempotência: (business_id, sku)
                     wcur.execute(
-                        "SELECT id FROM products WHERE business_id=%s AND sku=%s LIMIT 1",
+                        "SELECT id, sku FROM products WHERE business_id=%s AND sku=%s ORDER BY id",
                         (args.target_business, data["sku"]),
                     )
-                    existing = wcur.fetchone()
+                    existing = o_proprio(wcur.fetchall(), data["sku"], codigos_delphi)
                     if existing:
                         product_id = int(existing["id"])
                         update_fields = {k: v for k, v in data.items()
@@ -300,6 +351,9 @@ def main() -> int:
                         if args.so_fiscal:
                             update_fields = {k: v for k, v in update_fields.items()
                                              if k in ("cest", "ncm", "origem_mercadoria")}
+                        # Tipo já gravado não é trocado na recarga: alguém pode ter corrigido.
+                        # Se estiver vazio, o import-produto-tipos.py preenche (COALESCE).
+                        update_fields.pop("tipo_item", None)
                         # Saldo zero não desliga o controle que alguém ligou no oimpresso.
                         if not update_fields.get("enable_stock"):
                             update_fields.pop("enable_stock", None)
@@ -426,6 +480,7 @@ def main() -> int:
     print(f"  Variations INSERT  : {stats['variations_inserts']}")
     print(f"  Variations existing: {stats['variations_existing']}")
     print(f"  Skipped            : {stats['skipped']}")
+    print(f"  Com tipo do item   : {stats['com_tipo']} · sem tipo: {stats['sem_tipo']}")
     print(f"  NCM válido         : {stats['ncm']}")
     print(f"  NCM inválido/vazio : {len(stats['ncm_invalido'])}"
           + (f" ({', '.join(stats['ncm_invalido'][:20])})" if stats['ncm_invalido'] else ""))

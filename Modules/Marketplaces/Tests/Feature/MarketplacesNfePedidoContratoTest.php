@@ -96,7 +96,8 @@ it('US-MKT-009 · flag ligada: a nota só pode sair com destinatário completo e
     $nfe = Mockery::mock(\Modules\NfeBrasil\Services\NfeService::class);
     $nfe->shouldReceive('emitirParaTransaction')->once()->withArgs(function (...$args) use ($tx) {
         return (int) $args[0]->id === $tx && $args[1] === '55' && $args[2] === false
-            && $args[3]['tax_number'] === '12345678909' && ($args[4] ?? null) === '6102';
+            && $args[3]['tax_number'] === '12345678909'
+            && $args[3]['intermediador'] === ['cnpj' => '03007331000141', 'id' => 'nfe-1'] && ($args[4] ?? null) === '6102';
     })->andReturn((new \Modules\NfeBrasil\Models\NfeEmissao())->forceFill(['status' => 'autorizada']));
     app()->instance(\Modules\NfeBrasil\Services\NfeService::class, $nfe);
     app()->call([new EmitirNfeDoPedidoJob($biz, $tx), 'handle']);
@@ -110,4 +111,114 @@ it('US-MKT-009 · flag ligada: a nota só pode sair com destinatário completo e
 
     // Outra empresa olhando a venda da 98: nunca "pode".
     expect(EmitirNfeDoPedidoJob::avaliar($b99, $tx))->toMatchArray(['pode' => false, 'motivo' => 'venda sem pedido de marketplace']);
+});
+
+it('US-MKT-009 · NF-e que não sai fica gravada no pedido: motivo do avaliar, nota rejeitada, exceção sem mensagem', function () {
+    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasColumn('mkt_orders', 'falha_motivo')) {
+        $this->markTestSkipped('Precisa do schema MySQL com as tabelas mkt_* (ADR 0358).');
+    }
+    config(['marketplaces.nfe.automatica' => true, 'marketplaces.nfe.cfop_mesma_uf' => '5102', 'marketplaces.nfe.cfop_outra_uf' => '6102']);
+    $biz = (int) $this->seededTenant()->id;
+    $loc = (int) DB::table('business_locations')->where('business_id', $biz)->value('id');
+    if ($loc === 0) {
+        $this->markTestSkipped('Tenant 98 sem local de venda no seed.');
+    }
+    DB::table('business_locations')->where('id', $loc)->update(['state' => 'SC']);
+    $user = (int) DB::table('users')->where('business_id', $biz)->value('id');
+    $tx = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $biz, 'location_id' => $loc, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due',
+        'transaction_date' => now(), 'total_before_tax' => 10, 'final_total' => 10, 'created_by' => $user,
+        'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $ml = Marketplace::query()->where('slug', Marketplace::MERCADO_LIVRE)->firstOrFail();
+    // SUPERADMIN: fixture da conta e do pedido da 98.
+    $conta = ContaVendedor::withoutGlobalScopes()->create(['business_id' => $biz, 'marketplace_id' => $ml->id, 'seller_id_external' => 'nfe-falha']);
+    $pedido = PedidoMarketplace::withoutGlobalScopes()->create([
+        'business_id' => $biz, 'account_id' => $conta->id, 'marketplace_id' => $ml->id, 'order_id_external' => 'NFE-F-'.uniqid(),
+        'transaction_id' => $tx, 'status_external' => 'paid', 'shipping_type' => 'me2', 'buyer_external' => ['id' => 1],
+    ]);
+    $linha = fn () => DB::table('mkt_orders')->where('business_id', $biz)->where('id', $pedido->id)->first();
+
+    // (a) destinatário incompleto: motivo do avaliar no pedido.
+    app()->call([new EmitirNfeDoPedidoJob($biz, $tx), 'handle']);
+    expect($linha()->falha_etapa)->toBe('nfe')
+        ->and($linha()->falha_motivo)->toBe('NF-e não emitida: destinatário incompleto (documento e UF vêm do billing_info do ML)');
+
+    $pedido->forceFill(['buyer_external' => ['id' => 1, 'documento' => '12345678909', 'uf' => 'SP', 'destinatario' => ['tax_number' => '12345678909', 'name' => 'Ana Teste', 'state' => 'SP', 'city' => 'Sao Paulo', 'city_code' => '3550308']]])->save();
+    $emitir = function ($resposta) {
+        $nfe = Mockery::mock(\Modules\NfeBrasil\Services\NfeService::class);
+        $resposta instanceof Throwable
+            ? $nfe->shouldReceive('emitirParaTransaction')->once()->andThrow($resposta)
+            : $nfe->shouldReceive('emitirParaTransaction')->once()->andReturn((new \Modules\NfeBrasil\Models\NfeEmissao())->forceFill(['status' => $resposta]));
+        app()->instance(\Modules\NfeBrasil\Services\NfeService::class, $nfe);
+    };
+
+    // (b) SEFAZ rejeita.
+    $emitir('rejeitada');
+    app()->call([new EmitirNfeDoPedidoJob($biz, $tx), 'handle']);
+    expect($linha()->falha_motivo)->toBe('NF-e rejeitada na SEFAZ');
+
+    // (c) exceção: grava só o nome dela, nunca a mensagem (pode trazer dado do destinatário).
+    $emitir(new RuntimeException('destinatário Ana Teste 12345678909 recusado'));
+    app()->call([new EmitirNfeDoPedidoJob($biz, $tx), 'handle']);
+    expect($linha()->falha_motivo)->toBe('falha ao emitir a NF-e: RuntimeException')
+        ->and($linha()->falha_motivo)->not->toContain('12345678909');
+
+    // (d) autorizada: a falha da etapa some.
+    $emitir('autorizada');
+    app()->call([new EmitirNfeDoPedidoJob($biz, $tx), 'handle']);
+    expect($linha()->falha_etapa)->toBeNull()->and($linha()->falha_motivo)->toBeNull();
+});
+
+it('US-MKT-009 · dois despachos da mesma venda emitem uma nota só (fila única + reserva sob lockForUpdate)', function () {
+    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasColumn('mkt_orders', 'nfe_reservada_em')) {
+        $this->markTestSkipped('Precisa do schema MySQL com as tabelas mkt_* (ADR 0358).');
+    }
+    config(['marketplaces.nfe.automatica' => true, 'marketplaces.nfe.cfop_mesma_uf' => '5102', 'marketplaces.nfe.cfop_outra_uf' => '6102']);
+    $biz = (int) $this->seededTenant()->id;
+    $b99 = (int) $this->seededSupportClientTenant()->id;
+    $loc = (int) DB::table('business_locations')->where('business_id', $biz)->value('id');
+    if ($loc === 0) {
+        $this->markTestSkipped('Tenant 98 sem local de venda no seed.');
+    }
+    DB::table('business_locations')->where('id', $loc)->update(['state' => 'SC']);
+    $user = (int) DB::table('users')->where('business_id', $biz)->value('id');
+    $tx = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $biz, 'location_id' => $loc, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due',
+        'transaction_date' => now(), 'total_before_tax' => 10, 'final_total' => 10, 'created_by' => $user,
+        'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $ml = Marketplace::query()->where('slug', Marketplace::MERCADO_LIVRE)->firstOrFail();
+    // SUPERADMIN: fixture da conta e do pedido da 98, com destinatário completo.
+    $conta = ContaVendedor::withoutGlobalScopes()->create(['business_id' => $biz, 'marketplace_id' => $ml->id, 'seller_id_external' => 'nfe-unica']);
+    $pedido = PedidoMarketplace::withoutGlobalScopes()->create([
+        'business_id' => $biz, 'account_id' => $conta->id, 'marketplace_id' => $ml->id, 'order_id_external' => 'NFE-U-'.uniqid(),
+        'transaction_id' => $tx, 'status_external' => 'paid', 'shipping_type' => 'me2',
+        'buyer_external' => ['id' => 1, 'documento' => '12345678909', 'uf' => 'SP', 'destinatario' => ['tax_number' => '12345678909', 'name' => 'Ana Teste', 'state' => 'SP', 'city' => 'Sao Paulo', 'city_code' => '3550308']],
+    ]);
+
+    // (a) Na fila: o segundo despacho da mesma venda é descartado; o de outra venda/empresa não.
+    Queue::fake();
+    EmitirNfeDoPedidoJob::dispatch($biz, $tx);
+    EmitirNfeDoPedidoJob::dispatch($biz, $tx);
+    EmitirNfeDoPedidoJob::dispatch($b99, $tx);
+    Queue::assertPushed(EmitirNfeDoPedidoJob::class, fn ($j) => $j->businessId === $biz && $j->transactionId === $tx);
+    expect(Queue::pushed(EmitirNfeDoPedidoJob::class, fn ($j) => $j->businessId === $biz && $j->transactionId === $tx))->toHaveCount(1)
+        ->and(Queue::pushed(EmitirNfeDoPedidoJob::class, fn ($j) => $j->businessId === $b99))->toHaveCount(1);
+
+    // (b) Dois jobs rodando ao mesmo tempo: o segundo entra enquanto o primeiro está na SEFAZ
+    // (simulado chamando o segundo de dentro da emissão). A reserva o barra: uma emissão só.
+    $nfe = Mockery::mock(\Modules\NfeBrasil\Services\NfeService::class);
+    $nfe->shouldReceive('emitirParaTransaction')->once()->andReturnUsing(function () use ($biz, $tx) {
+        expect(DB::table('mkt_orders')->where('business_id', $biz)->where('transaction_id', $tx)->value('nfe_reservada_em'))->not->toBeNull();
+        app()->call([new EmitirNfeDoPedidoJob($biz, $tx), 'handle']);
+
+        return (new \Modules\NfeBrasil\Models\NfeEmissao())->forceFill(['status' => 'autorizada']);
+    });
+    app()->instance(\Modules\NfeBrasil\Services\NfeService::class, $nfe);
+
+    app()->call([new EmitirNfeDoPedidoJob($biz, $tx), 'handle']);
+
+    // Terminou: a reserva é liberada (a nota gravada pelo NfeService é que impede a próxima).
+    expect(DB::table('mkt_orders')->where('id', $pedido->id)->value('nfe_reservada_em'))->toBeNull();
 });

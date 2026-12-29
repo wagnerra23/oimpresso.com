@@ -1,8 +1,8 @@
 ---
 id: requisitos-clinica-spec
 module: Clinica
-version: "0.2.0"
-last_updated: "2026-12-03"
+version: "0.4.0"
+last_updated: "2026-12-28"
 owners: [W]
 status: rascunho
 status_nota: "PR C4: US-CLIN-001 a 006 construídas; o conselho conferido usa o serviço do C3 (#11838, já no main)."
@@ -10,7 +10,7 @@ type: spec
 scope: clínica do profissional indicada pelo paciente
 pii: false
 anchor_format: "v1"
-us_count: 7
+us_count: 11
 us_list:
   - US-CLIN-001
   - US-CLIN-002
@@ -19,6 +19,10 @@ us_list:
   - US-CLIN-005
   - US-CLIN-006
   - US-CLIN-007
+  - US-CLIN-010
+  - US-CLIN-011
+  - US-CLIN-012
+  - US-CLIN-013
 related_adrs:
   - 0479-usabilidade-tres-publicos-espaco-clinica-busca-plataforma
   - 0474-clinica-do-profissional-indicada-pelo-paciente
@@ -126,7 +130,82 @@ mensagem de erro com nome técnico de campo; toda tela vazia com próximo passo;
 celular; axe sem violação séria nos dois temas. Casos: `Pacientes.casos.md` (UC-CLILIS-*), `Consultas.casos.md`
 (UC-CLICON-*), `Hoje.casos.md` (UC-CLIHOJ-05..09), `Paciente.casos.md` (UC-CLIPAC-07..08).
 
+### US-CLIN-010 · Gestão da clínica: agenda completa, cobrança, repasse, convênio, espera, material e privacidade — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-24 · type: story
+
+**Implementado em:** `Modules/Clinica/Http/Controllers/GestaoController.php` · `Modules/Clinica/Http/Controllers/GestaoAcoesController.php` · `Modules/Clinica/Services/` · `resources/js/Pages/Gestao/Painel.tsx`
+
+**Testado em:** `Modules/Clinica/Tests/Feature/GestaoDaClinicaContratoTest.php`
+
+**Objetivo:** a clínica marca, atende, cobra, paga o profissional e responde ao paciente sem planilha ao lado.
+
+**DoD:**
+- consulta atendida cobra uma vez, mesmo com clique repetido, e desfazer cancela a cobrança;
+- abertura de prontuário de qualquer profissão fica gravada em tabela só de inclusão;
+- o repasse segue o que foi recebido: estorno desconta, receber de novo não dobra;
+- o mesmo paciente aberto em duas janelas não perde o texto de nenhuma;
+- cada função nasce desligada e a empresa liga em Gestão › Funções; desligada, a rota responde 404;
+- tudo por `business_id`, provado na empresa 98 contra a 99;
+- o sistema prepara o texto e a pessoa envia: nada sai sozinho para paciente, associado ou cliente.
+
+**Casos:** `resources/js/Pages/Gestao/Painel.casos.md`.
+
+### US-CLIN-011 · Lote recolhido: bloquear o saldo e achar os pacientes — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-28 · type: story
+
+**Implementado em:** `Modules/Clinica/Services/BloqueioDeLote.php` · `Modules/Clinica/Http/Controllers/EstoqueClinicoController.php` · `Modules/Clinica/Http/Controllers/EstoqueClinicoAcoesController.php`
+
+**Testado em:** `Modules/Clinica/Tests/Feature/EstoqueClinicoContratoTest.php`
+
+**Objetivo:** com o número do lote, a clínica separa o que sobrou e sabe quem avisar.
+
+**DoD:**
+- 60 entraram, 15 consultas usaram 3 cada, 5 descartadas: 10 bloqueadas e 15 pacientes a avisar;
+- lote bloqueado não entra em uso novo, também com a função desligada depois;
+- a lista de pacientes tem permissão própria (`clinica.lote.pacientes`), conferida na rota, e cada abertura fica em `clinica_acessos`; a recepção só vê se a clínica liberar;
+- o texto pronto para copiar não fala de saúde nem do lote.
+
+### US-CLIN-012 · Medicamento controlado: livro com saldo, contagem e estorno — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-28 · type: story
+
+**Implementado em:** `Modules/Clinica/Services/LivroDeControlados.php` · `Modules/Clinica/Services/LancamentosPorLote.php` · `Modules/Clinica/Http/Controllers/EstoqueClinicoController.php` · `Modules/Clinica/Http/Controllers/EstoqueClinicoAcoesController.php`
+
+**Testado em:** `Modules/Clinica/Tests/Feature/EstoqueClinicoContratoTest.php`
+
+**Objetivo:** a clínica sabe quanto há no armário, para quem saiu e por que falta.
+
+**DoD:**
+- 20 ampolas, 12 aplicadas e 1 quebrada dão 7; contar 6 abre ocorrência, que não se apaga;
+- colunas da folha do Anexo XVIII da Portaria SVS/MS 344/1998: data, histórico, entrada, saída, perda, estoque e observações;
+- nada se edita nem se apaga (trava no banco); erro se corrige com estorno, uma vez só;
+- segunda pessoa conforme a regra da clínica: não pede (padrão), na perda, ou em tudo.
+
+**Não faz:** não envia ao SNGPC, não emite balanço, não substitui o livro aceito pela vigilância local nem o responsável técnico.
+
+### US-CLIN-013 · Vacina por paciente e temperatura da geladeira — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-28 · type: story
+
+**Implementado em:** `Modules/Clinica/Services/VacinasDaClinica.php` · `Modules/Clinica/Services/LancamentosPorLote.php` · `Modules/Clinica/Http/Controllers/EstoqueClinicoController.php` · `Modules/Clinica/Http/Controllers/EstoqueClinicoAcoesController.php`
+
+**Testado em:** `Modules/Clinica/Tests/Feature/EstoqueClinicoContratoTest.php`
+
+**Objetivo:** cada dose sai de um lote e fica no nome de um paciente; geladeira fora da faixa não passa despercebida.
+
+**DoD:**
+- 30 doses, 22 aplicadas e 2 descartadas dão 6, isoladas quando a temperatura sai da faixa;
+- só o responsável técnico libera dose isolada, e a decisão fica registrada;
+- dia sem leitura aparece como pendência;
+- a dose guarda vacina, lote, fabricante, dia, quem aplicou e próxima dose.
+
+**Não faz:** não envia ao sistema oficial de vacinação, não emite o cartão, não confere prescrição, idade nem intervalo entre doses.
+
 ## Histórico
 
 - 2026-12-03 · v0.1.0 — criada com o PR C4 (ADR 0474): US-CLIN-001 a 006.
 - 2026-12-03 · v0.2.0 — PR U2 (ADR 0479, proposta): US-CLIN-007, usabilidade da clínica.
+- 2026-12-24 · v0.3.0 — US-CLIN-010, gestão da clínica.
+- 2026-12-28 · v0.4.0 — US-CLIN-011 a 013: lote recolhido, controlados e vacinas.

@@ -6,6 +6,7 @@ related_prototype: prototipo-ui/cowork/Wagner/connector-page.jsx
 owner: wagner
 status: live
 last_validated: "2026-10-05"
+smoke: "2026-10-05 — render prod OK: screenshot em produção a 1280px aprovado por [W], depois do ajuste de espaçamento (#8677)."
 parent_module: Connector
 related_adrs: [21, 93, 155, 180, 190, 286, 300]
 tier: A
@@ -15,7 +16,7 @@ mwart_pattern_reuse:
   blueprint_screenshot_approval: "Wagner 2026-10-05 — screenshot em produção a 1280px, depois do ajuste de espaçamento (#8677)"
   derived_screens: [Api/Index (clients), Api/Docs, Api/Health, Api/Module]
   divergence_from_blueprint: "nenhuma — PT-01 lista + PT-04 confirmação; sem drawer (o client tem 4 campos)"
-related_us: [US-CONN-001, US-CONN-013]
+related_us: [US-CONN-001, US-CONN-013, US-CONN-021]
 ---
 
 # Page Charter — /connector/client
@@ -36,7 +37,8 @@ Uma tela para **quem entra na empresa por API**: emitir credencial pra um app ex
 - Criar client com **nome obrigatório** (até 191 caracteres) e aviso quando o nome repete um existente.
 - Segredo **exibido uma única vez**, na criação ([W] 2026-08-19): a lista mostra selo "guardado · não é exibível" e nenhuma tela ou rota devolve o valor depois — nem para o administrador. O valor **continua guardado e válido**: credencial em campo (Delphi/WR Comercial) não pode parar de autenticar, nunca. Perdeu? emite outra e exclui a antiga.
 - Excluir client em confirmação (PT-04) que **diz a consequência**: token já emitido continua valendo até vencer.
-- Aba **Documentação**: catálogo dos endpoints `connector/api/**` lido do arquivo de rotas (método · rota · controller · observação), o caminho do `POST /oauth/token` e as regras transversais (`auth:api`, `throttle:120,1`, `log.delphi`, `timezone`).
+- Aba **Webhooks** (US-CONN-021): destinos da empresa ativa, cadastro com a escolha do que avisa, desativar e o histórico dos avisos, com filtro dos não entregues e "Enviar de novo" em cada um (UC-CONN-50). O segredo aparece uma vez, num bloco que fica até fechar. Sem editar e sem rotacionar.
+- Aba **Documentação**: catálogo dos endpoints `connector/api/**` lido do arquivo de rotas (método · rota · controller · observação), o caminho do `POST /oauth/token` e as regras transversais (`auth:api`, `throttle:connector`, `log.delphi`, `timezone`).
 - Aba **Saúde**: os três checks do `connector:health` com limiar, origem do número e o que significa falhar.
 - Aba **Módulo**: estado, versão (`config('connector.module_version')`), migrações, instalar/atualizar/desinstalar declarando o `passport:install --force` pós-migração.
 
@@ -82,9 +84,9 @@ Uma tela para **quem entra na empresa por API**: emitir credencial pra um app ex
 | R7 | Regenerar chaves da plataforma **não é ação de tela** ([W] 2026-08-19): `regenerate()` e a rota GET saem do módulo | `ClientController::regenerate` (a remover) |
 | R8 | Em ambiente demo (`config('app.env') == 'demo'`) a tela mostra recusa e não lista nada | `index` + `Index.tsx` (`is_demo`) |
 | R9 | O menu do módulo só aparece se o módulo estiver instalado (superadmin) ou se o pacote da assinatura tiver `connector_module` | `DataController::modifyAdminMenu` |
-| R10 | Emitir/excluir credencial é `superadmin` **no código vigente**. A regra [W] 2026-08-19 que tornava isso obrigatório foi **revogada em 2026-10-01** (ver D1): delegar a funcionário do negócio operador é permitido. A permissão órfã `connector.access` segue sem verificador | `ClientController` + `DataController::user_permissions` |
+| R10 | Emitir/excluir credencial é `superadmin` **no código vigente**. A regra [W] 2026-08-19 que tornava isso obrigatório foi **revogada em 2026-10-01** (ver D1): delegar a funcionário do negócio operador é permitido. A permissão `connector.access` saiu do catálogo em 2026-10-01 (#8374) | `ClientController` + `DataController::user_permissions` |
 | R11 | Instalar o módulo roda as migrações e depois `passport:install --force` | `InstallController::postMigrationSteps` |
-| R12 | A API externa responde sob `auth:api` + `throttle:120,1` + `log.delphi`; o contrato de resposta do Delphi é string literal (`S;…`/`N;…`) e não pode mudar | `Routes/api.php` + `DelphiSyncService` |
+| R12 | A API externa responde sob `auth:api` + `throttle:connector` (120/min por usuário + IP, teto de 600 por usuário; sem login, 120 recusas/min por IP) + `log.delphi`; o contrato de resposta do Delphi é string literal (`S;…`/`N;…`) e não pode mudar | `Routes/api.php` + `LicencaComputadorController` |
 
 ## Achados de auditoria (A1–A7 — entram como pedido, não como regra a preservar)
 
@@ -114,13 +116,17 @@ Api/Index (Inertia) — PR-a, thread 04 (2026-10-01)
   clients[].tokens: Array<{ user_name: string, last_used_at: string|null, expires_at: string|null }>  // top 5
   clients[].tokens_resto: number                                          // demais acessos abertos
 // Thread 08 (2026-10-05)
+  webhooks: { destinos: Array<{ id, empresa, url, avisa: string[], ativo, criado, ultimo_aviso }>, avisos: Array<{ id, quando, aviso, url, situacao, detalhe, tentativas }> }
+  webhook_eventos: Array<{ chave, nome, vai }>             // só o que esta versão emite
+  webhook_segredo: { empresa, url, segredo } | null        // sai da sessão ao ser mostrado, uma vez
+  empresa: { id: number, nome: string }                    // a da sessão
   saude: Array<{ executado_em: string, ok: bool, tokens_active_24h: number|null,
                  licencas_recent_24h: number|null, rotas_registradas: number, issues: string[],
                  delphi: { chamadas_24h: number|null, desvios_24h: number|null, taxa_desvio: number|null } }>
         // histórico do connector:health, 14 dias, de todos os negócios (tela só de superadmin)
 ```
 
-Estado local da tela: aba (`clients|docs|saude|modulo`), busca, segredo revelado por linha, modal de criação, confirmação de exclusão, confirmação de regeneração, painel de credencial recém-criada, aviso fugaz.
+Estado local da tela: aba (`clients|webhooks|docs|saude|modulo`), busca, segredo revelado por linha, modal de criação, confirmação de exclusão, confirmação de regeneração, painel de credencial recém-criada, aviso fugaz.
 
 ## Decisões [W] 2026-08-19 (fecham as pendências)
 
@@ -143,6 +149,7 @@ Estado local da tela: aba (`clients|docs|saude|modulo`), busca, segredo revelado
 O WR Comercial (Delphi) está instalado nos clientes e **não pode ser alterado**. Disso decorre, para qualquer onda deste módulo:
 
 - Credencial já emitida **continua autenticando indefinidamente**. Nada de rotação compulsória, validade de client ou troca de grant.
+  - Regra e validade por credencial (UC-CONN-28 e 29, 2026-12-24) são escolha de quem administra, para integrações novas. O servidor recusa aplicá-las na credencial do WR Comercial, e o usuário central dele nunca passa por essa conferência.
   - ⚠️ **Errata [W] 2026-10-01:** até 2026-10-01 esta linha proibia também *"hash de `client_secret`"*. **Desatualizado** (decisão [W] 2026-10-01, *"eu descriptografo e gravo a senha nova no php"*). Hash não invalida o desktop porque o servidor não compara o valor guardado com o enviado — ele confere: o Delphi manda o segredo em texto puro, e o Passport 13 grava o hash ao salvar (`vendor/laravel/passport/src/Client.php:126-134`, `castAttributeAsHashedString`) e valida com `Hash::check` (`vendor/laravel/passport/src/Bridge/ClientRepository.php:35-40`). Prova em teste: `Modules/Officeimpresso/Tests/Feature/OauthClientIdTest.php` — client legado com secret em hash emite token no password grant.
 - O contrato de resposta da API não muda (ADR 0021): `S;…` / `N;…`, `VersaoNova;VersaoMinObrigatoria`, JSON do registrar.
 - Endurecimento de segurança aqui é **remover caminho de leitura e de escrita indevida** (quem vê, quem apaga, o que é logado) — nunca mexer no que o app em campo envia ou espera.

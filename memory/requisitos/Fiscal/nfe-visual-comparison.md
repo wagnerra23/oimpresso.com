@@ -106,7 +106,7 @@ adr: 0107
 | Drawer slide-in | `NotaDrawer` reusável (qualquer cstat) | ✅ `_components/NotaDrawer.tsx` | OK |
 | Helpers prazo | `prazoCancel`, `prazoCCe`, `brl`, `truncKey`, `formatDoc` | ✅ `_lib/fiscal-helpers.ts` | OK |
 | SEFAZ codes map | `SEFAZ_CODES` 100/110/220/539/691/778/999 | ✅ Controller `sefazCodes()` + prop pra frontend | OK |
-| Mapa "Jana sugere" | `SEFAZ_ACTIONS` receita por cstat | ✅ `NotaDrawer.SEFAZ_ACTIONS` | OK |
+| Mapa "Jana sugere" | `SEFAZ_ACTIONS` receita por cstat | ✅ `_lib/jana-sugere.ts` + `_components/JanaSugere.tsx` (2026-12-18: texto da tabela oficial da SEFAZ, só botões com ação, aviso ao cliente na denegada; UC-FNFE-95) | OK |
 
 ## Medição de runtime — 2026-11-23 · produção (oimpresso.com) × espelho · tema claro nos dois
 
@@ -158,6 +158,31 @@ adr: 0107
 
 Baixar XML e Baixar DANFE seguem desabilitados (Non-Goal do charter). Retransmitir não foi medido:
 a primeira linha da lista era autorizada, e o botão só aparece em nota rejeitada.
+
+### Seções da gaveta abaixo do destinatário — 2026-12-17 · código × protótipo
+
+> A medição de 2026-11-30 comparou a forma das partes que existiam e não listou as que faltavam. Lido no
+> `FxNotaDrawer` (`fiscal-page.jsx`) e no `NotaDrawer.tsx` do main, e conferido na gaveta de produção.
+
+| seção do protótipo | produção antes | agora |
+|---|---|---|
+| Itens | ausente | **feito** (UC-FNFE-88): XML da nota, ou linhas da venda quando não há XML |
+| Eventos SEFAZ | ausente | **feito** (UC-FNFE-88): sem autor, como na tela Eventos |
+| Auditoria | ausente | **feito** (UC-FNFE-88): registro de alterações da nota |
+| Etapa ("O que pode acontecer daqui") | ausente | **DÍVIDA A FECHAR**: a NF-e não tem etapas no sistema (ADR 0435) e o painel não existe em React |
+| Cobrança | ausente | **DÍVIDA A FECHAR**: falta buscar o título no Financeiro · **feito em 2026-12-22** (UC-FNFE-97): título, vencimento, situação e valor da venda, pelo contrato `CobrancaDasVendas` |
+| Arquivos · E-mails | ausente | **DÍVIDA A FECHAR**: não há registro de envio de e-mail por nota; download de XML/DANFE é Non-Goal do charter |
+
+Produção mostra a mais os prazos "cancelar em" e "CC-e em" ao lado do selo; o protótipo não mostra.
+
+### Paginação da lista — 2026-12-17 · código × protótipo
+
+O `FxNotasPage` do protótipo termina a lista com "N–M de T · N por página · Anterior · página / total ·
+Próxima". A produção não tinha rodapé: o servidor paginava de 50 em 50 e a tela não pedia a página
+seguinte. **Fechado** (UC-FNFE-91) com o mesmo rodapé do Cockpit, pedindo a página ao servidor. O padrão
+segue 50 por página, e não os 8 do protótipo, para não mudar o que o operador vê ao abrir a tela; 8 e 25
+ficam na caixa. O hint "J/K navega · ↵ abre · N emite" do rodapé do protótipo fica de fora: a tela já tem o
+rodapé de atalhos, e "N emite" não existe (emissão só pela venda).
 
 ## Histórico
 
@@ -317,3 +342,99 @@ na produção é o `destructive` sólido do DS.
 O protótipo mantém o primário "Emitir". A produção tira o botão (que estava desabilitado à espera de um
 EmitirSheet): NF-e e NFC-e são emitidas **só pelas vendas** (decisão do dono, a mesma da NFS-e). A linha
 D6 acima ("presente, desabilitado") é fato datado. "Inutilizar faixa" continua no topo: não emite nota.
+
+## Dívidas da lista de 2026-11-30, conferidas no código — 2026-12-17
+
+> A tabela de 2026-11-30 (D4–D8) ficou com cinco "DÍVIDA A FECHAR". Conferido no `Nfe.tsx` e no
+> `fiscal-cockpit.css` do `main` em 2026-12-17: quatro já estavam fechadas por PRs posteriores, e a quinta
+> (filtros) fecha neste PR. As linhas antigas ficam como estavam, porque registram a medição daquela data.
+
+| dim | item de 2026-11-30 | estado em 2026-12-17 |
+|---|---|---|
+| D4 | título 22px · 700 (protótipo 600) | **fechado**: `.fx-hero-l h1` com `font-weight: 600` |
+| D8 | colunas | **fechado**: seleção · Tipo · Número · Cliente / chave · Status · Prazo · Valor, como no protótipo |
+| D8 | Status sem pílula | **fechado**: `.fx-sefaz` com pílula e motivo abaixo na rejeitada |
+| D8 | ações XML/PDF por linha | **fechado**: botões XML e PDF na célula de valor |
+| D7 | filtros: conjunto e rótulos | **fechado neste PR** (UC-FNFE-90): visões salvas do protótipo (Todas · Pra resolver hoje · Janela 24h aberta · Aguardando SEFAZ · Só balcão (NFC-e)), caixa de situação com "Autorizadas", e "Filtro manual" quando nenhuma visão bate |
+
+O chip "Janela 24h" da produção levava o ícone `RefreshCw`; a visão "Janela 24h aberta" do protótipo não
+tem ícone, e ele saiu. "Só serviço (NFS-e)" fica de fora porque a NFS-e tem tela própria, como o protótipo
+faz ao filtrar as visões pelo tipo da página.
+
+**Defeito achado na conferência:** a situação "Janela 24h" não filtrava a lista no servidor
+(`buildRowsPayload` não tinha o caso `cancelaveis`): o contador respeitava a janela e a lista vinha inteira.
+Corrigido com a mesma regra do contador (UC-FNFE-89).
+
+## Busca por cliente e CNPJ — 2026-12-17 · código × protótipo
+
+O protótipo busca por "nº, cliente, CNPJ, chave" e mostra o cliente em cada linha. A produção lia o
+cliente só de `metadata` da nota, que nenhuma emissão grava: medido em produção, 21 de 21 notas com
+"Cliente / chave" em "—", 9 delas ligadas a uma venda com cliente. **Fechado** (UC-FNFE-92): a lista lê o
+cliente da venda (razão social antes do nome, como o emissor, e o CPF/CNPJ do cadastro) e a busca acha por
+nome, razão social ou dígitos do documento. Nota sem venda segue "—": não há de onde tirar o cliente sem
+ler o XML de cada linha.
+
+## Filtro pelo cliente da linha — 2026-12-18 · código × protótipo
+
+No protótipo o nome do cliente é um botão: clicar filtra a lista por ele e mostra "Filtrando por cliente:
+<nome> ×". O Cockpit já fazia isso no navegador; a lista de NF-e não fazia. **Fechado** (UC-FNFE-93), com o
+filtro no servidor (`?cliente=`), porque a lista é paginada lá. Diferença declarada: no protótipo trocar a
+situação ou a visão também limpa o cliente; aqui o filtro de cliente só sai pelo ×, para não mexer nos
+filtros do topo, que o #12680 está reescrevendo.
+
+## Botões "Eventos" e "Enviar p/ contabilidade" — 2026-12-18
+
+O topo do protótipo (`FxNotasPage`) tem, antes do "Emitir", **Eventos** com o total e **Enviar p/
+contabilidade**, que abre o `FxContabilDrawer`. A produção não tinha nenhum dos dois na lista (UC-FNFE-94).
+Entram antes de "Inutilizar faixa", na mesma ordem, e a gaveta segue a forma do protótipo: título,
+competência e destinatário; Pré-checagem do pacote; Conteúdo; Histórico de envios; rodapé com "Enviar por
+e-mail" (primário) e "Baixar pacote (ZIP)"; cada saída com a confirmação do que vai junto e o aviso.
+
+Diferenças declaradas, por o dado do protótipo não existir no pacote real:
+
+| item | protótipo | produção | por quê |
+|---|---|---|---|
+| total do botão Eventos | todos os eventos da demonstração | eventos e faixas inutilizadas dos últimos 30 dias | é o total que a tela de Eventos abre (janela padrão 30 dias) |
+| competência | fixa no cabeçalho | escolha entre o mês atual e os cinco anteriores, padrão o mês anterior | o pacote ao contador é do mês fechado, como no envio agendado |
+| pré-checagem | inclui DF-e manifestadas e SPED pronto | notas que entram, notas de teste e rejeitadas fora (as de teste desde 2026-12-23, UC-FNFE-98), certificado, contador | DF-e e SPED não vão no pacote; mostrar seria prometer o que ele não leva |
+| conteúdo | NF-e, NFS-e e eventos | NF-e, NFC-e e canceladas | o pacote (US-NFE-073) leva só XML de NF-e e NFC-e autorizadas e canceladas |
+| histórico | e-mail e download | só e-mail | o download não é registrado; o histórico é o de `nfe_envios_contador` |
+| confirmação | modal do protótipo | mesma forma do `LoteSaidaModal` (inline), com a data do envio anterior quando o mês já foi enviado | o reenvio é pedido explícito |
+
+## 2026-12-21 — medição depois do #12853: /fiscal/nfe (NF-e · NFC-e)
+
+Como foi medido: `design-diff.mjs --compare`, a mesma sonda (`--probe`) nos dois lados, escuro e
+claro, janela de 2560 px com dpr 1 (o Chrome usado não reduz a janela, então o protótipo foi medido na
+mesma largura). Produção: empresa 1, só leitura, depois do deploy do
+[#12853](https://github.com/wagnerra23/oimpresso.com/pull/12853). Protótipo: `design-diff-lote.mjs
+--lado design` com os papéis de `governance/design/targets/roles/`. A assinatura de texto do lado
+produção foi cortada no `main` sem o corpo da tabela, com sequências de 6+ dígitos mascaradas, para não
+levar dado de cliente para o arquivo de medição. As margens de 20/14 px (D7) aparecem em todas as vistas
+e são a decisão [W] registrada no `Cockpit.charter.md` §"Margem da moldura". O menu lateral (SHELL) não
+foi medido nesta rodada.
+
+| Vista / item | Veredito | Detalhe |
+|---|---|---|
+| Tipografia (D4), cor (D6), KPIs (D8) | igual | escuro e claro |
+| Filtros | igual: uma linha nos dois lados | conferido no DOM em produção, escuro, 2560: a faixa `fiscal-nfe-filters` tem 30 px de altura, e busca, as duas caixas e a densidade estão na mesma linha. O D2 `filtro linhas` deu 2 porque a sonda agrupa o topo dos controles em faixas de 6 px: as caixas começam em y=134 (faixa 132) e os botões de densidade, que são 4 px mais baixos e centrados, em y=137 (faixa 138). Os conjuntos medidos também não são os mesmos: em produção, caixas e densidade; no protótipo, os chips de situação (`.fx-chips > .fx-chip`), que a produção trocou pela caixa "Todos status" (decisão do dono, 2026-12-01) |
+| Coluna 0 da linha | igual na função, diferente no tamanho (pelo mapa de componentes) | é a caixa de seleção nos dois lados, e as duas recebem foco pelo teclado. O protótipo usa `<input type="checkbox">` nativo (13 px); a produção usa o `Checkbox` do DS (16 px, um `<button role="checkbox">`), que é a tradução declarada em `governance/design/component-registry.json` ("input type=checkbox nativo" → `Checkbox`). O D8 `alcancavel` acusou só porque a sonda conta `<button>` como clicável e não conta `<input>`. Igualar os 13 px exigiria mudar o `Checkbox` do DS, que é decisão [W] |
+| Coluna Prazo | não medida | sem nota com prazo aberto na empresa 1: as 21 notas mostram "—" na coluna, então não há pílula para comparar com a do protótipo (o `--compare` acusou mono, tamanho e pílula, mas comparando "—" com um prazo) |
+| Botão primário do cabeçalho | diferente, intencional | decisão [W] de 2026-12-02 (NFS-e) e 2026-12-03 (NF-e e NFC-e): emissão só pelas vendas, `resources/js/Pages/Fiscal/Cockpit.charter.md:42`. Não se cria o botão. Medido: o protótipo tem "Emitir" primário; em produção o cabeçalho tem só "Inutilizar faixa" (outline) |
+| Margem da moldura (D7) | diferente, intencional | decisão [W] |
+
+## 2026-12-21 — nova medição com a sonda corrigida (#12887)
+
+Como foi medido: a sonda do [#12887](https://github.com/wagnerra23/oimpresso.com/pull/12887) (já no `main`),
+nos dois lados, claro e escuro, janela de 2560 x 951 com dpr 1. Produção: empresa 1, só leitura, as 7
+vistas da moldura Fiscal. Protótipo: `design-diff-lote.mjs --lado design` na mesma janela. Uma leitura
+por lado (a ferramenta avisa que a montagem não foi conferida por segunda leitura). O menu lateral
+(SHELL) entrou nesta rodada e deu as mesmas divergências em todas as vistas; elas são da moldura, não
+desta tela, e ficam sem classificar aqui.
+
+| Item da medição anterior | Agora | Detalhe |
+|---|---|---|
+| Filtros | igual, e a sonda também diz igual | `filtro linhas` não diverge mais nos dois temas: a sonda conta linhas pela sobreposição vertical das caixas, e não por faixas de 6 px |
+| Coluna 0 da linha | a sonda não acusa mais | as duas células saem como `CHECKBOX`; segue valendo a diferença de tamanho (13 px × 16 px) registrada acima, que é do `Checkbox` do DS |
+| Coluna Prazo | ainda não medida | o `--compare` ainda acusa mono, tamanho e pílula, pelo mesmo motivo: as notas da empresa 1 mostram "—" no prazo |
+| Tipografia, cor, KPIs | igual | claro e escuro |
+| Margem da moldura (D7) | diferente, intencional | decisão [W] |

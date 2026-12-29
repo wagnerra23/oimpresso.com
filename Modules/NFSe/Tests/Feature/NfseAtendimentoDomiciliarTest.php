@@ -45,19 +45,21 @@ function ndomPayload(string $indOp): NfseEmissaoPayload
 /** Erros do XSD v1.01 versionado (mesmo ajuste do TSSerieDPS feito no NfseDpsXmlTest). */
 function ndomErrosXsd(string $xml): array
 {
-    $origem = base_path('Modules/NfeBrasil/Resources/schemas/nfse/v1.01');
+    // Valida no pacote da versão que o próprio XML declara (1.01 produção · 1.02 homologação).
+    $v = preg_match('/versao="(1\.0[12])"/', $xml, $mv) ? $mv[1] : '1.01';
+    $origem = base_path('Modules/NfeBrasil/Resources/schemas/nfse/v'.$v);
     $dir = sys_get_temp_dir().'/dps-dom-xsd-'.uniqid();
     mkdir($dir);
     foreach (glob($origem.'/*.xsd') as $f) {
         copy($f, $dir.'/'.basename($f));
     }
-    $simples = $dir.'/tiposSimples_v1.01.xsd';
+    $simples = $dir.'/tiposSimples_v'.$v.'.xsd';
     file_put_contents($simples, str_replace('value="^0{0,4}\d{1,5}$"', 'value="0{0,4}\d{1,5}"', (string) file_get_contents($simples)));
 
     $doc = new DOMDocument();
     $doc->loadXML($xml);
     libxml_use_internal_errors(true);
-    $doc->schemaValidate($dir.'/DPS_v1.01.xsd');
+    $doc->schemaValidate($dir.'/DPS_v'.$v.'.xsd');
     $erros = array_map(fn ($e) => trim($e->message), libxml_get_errors());
     libxml_clear_errors();
     array_map('unlink', glob($dir.'/*.xsd'));
@@ -79,7 +81,7 @@ it('UC-NFSEM-07 · atendimento domiciliar troca 030101 por 030102 só quando ped
         ->and(PresetsServico::INDOP_ESTABELECIMENTO)->toBe('030101');
 });
 
-it('UC-NFSEM-07 · a DPS do atendimento domiciliar leva cIndOp 030102 e é válida no XSD oficial v1.01', function () {
+it('UC-NFSEM-07 · a DPS do atendimento domiciliar leva cIndOp 030102 e é válida no XSD oficial da versão do ambiente', function () {
     $xml = DpsXml::assinar(
         DpsXml::serializar((new SnNfseAdapter())->buildDps(ndomPayload(PresetsServico::indOpDaEmissao('030101', true)))),
         ndomPfx(),
@@ -92,7 +94,7 @@ it('UC-NFSEM-07 · a DPS do atendimento domiciliar leva cIndOp 030102 e é váli
     $x = new DOMXPath($doc);
     $x->registerNamespace('n', 'http://www.sped.fazenda.gov.br/nfse');
     expect($x->evaluate('string(//n:infDPS/n:IBSCBS/n:cIndOp)'))->toBe('030102')
-        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:gIBSCBS/n:cClassTrib)'))->toBe('200029');
+        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:cClassTrib)'))->toBe('200029');
 });
 
 it('UC-NFSEM-07 · o pedido de emissão aceita o flag de atendimento domiciliar só como booleano', function () {

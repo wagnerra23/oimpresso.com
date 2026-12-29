@@ -122,6 +122,9 @@ class AdminSidebarMenu
                                 ['icon' => '', 'active' => request()->segment(1) == 'sales-commission-agents']
                             );
                         }
+                        if (app(\App\Services\Acesso\ProtecaoDeConta::class)->administra(auth()->user(), (int) auth()->user()->business_id)) {
+                            $sub->url(route('seguranca.index'), 'Segurança', ['icon' => '', 'active' => request()->segment(1) == 'seguranca']);
+                        }
                     },
                     ['icon' => '<svg aria-hidden="true" class="tw-size-5 tw-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
                     <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
@@ -274,7 +277,16 @@ class AdminSidebarMenu
             }
 
             //Purchase dropdown
-            if (in_array('purchases', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('purchase.update'))) {
+            // [W] 2026-12-21: com o módulo Compras no pacote da empresa (e compras.view), a entrada
+            // "Compras" do módulo já leva a lista, Nova compra, pedidos, requisições e devoluções
+            // (Modules/Compras DataController::abasDeCompras). O menu antigo sai inteiro para não dar
+            // dois "Compras" na sidebar. A regra é a mesma do módulo (ComprasLiberado::pacoteAtivo):
+            // `compras_module` mora no pacote, não em business.enabled_modules, por isso o gate
+            // antigo nunca escondia nada.
+            $compras_do_modulo = class_exists(\Modules\Compras\Http\Middleware\ComprasLiberado::class)
+                && \Modules\Compras\Http\Middleware\ComprasLiberado::pacoteAtivo((int) session('user.business_id'))
+                && auth()->user()->can('compras.view');
+            if (! $compras_do_modulo && in_array('purchases', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('purchase.update'))) {
                 $menu->dropdown(
                     __('purchase.purchases'),
                     function ($sub) use ($common_settings, $enabled_modules) {
@@ -339,6 +351,16 @@ class AdminSidebarMenu
             $catalogue_qr_visible = class_exists(\Modules\ProductCatalogue\Services\CatalogueQrService::class)
                 && app(\Modules\ProductCatalogue\Services\CatalogueQrService::class)
                     ->authorizeAccess((int) session('user.business_id'), auth()->user());
+            // WooCommerce: a guarda da rota /woocommerce (superadmin ou pacote woocommerce_module, pelo mesmo serviço do
+            // módulo) e ao menos uma permissão de ação do módulo. Antes o item era fixo e levava a 403 (lote 1.4,
+            // auditoria Woocommerce 2026-12-22). `can()` e não `hasAnyPermission()`: permissão não semeada não lança.
+            $woocommerce_visible = class_exists(\Modules\Woocommerce\Services\WoocommerceAuthorizationService::class)
+                && app(\Modules\Woocommerce\Services\WoocommerceAuthorizationService::class)
+                    ->podeAcessarModulo((int) session('user.business_id'))
+                && (auth()->user()->can('superadmin')
+                    || collect(['woocommerce.syc_categories', 'woocommerce.sync_products', 'woocommerce.sync_orders',
+                        'woocommerce.map_tax_rates', 'woocommerce.access_woocommerce_api_settings'])
+                        ->contains(fn ($p) => auth()->user()->can($p)));
             //Sell dropdown
             if ($is_admin || auth()->user()->hasAnyPermission(['sell.view', 'sell.create', 'direct_sell.access', 'view_own_sell_only', 'view_commission_agent_sell', 'access_shipping', 'access_own_shipping', 'access_commission_agent_shipping', 'access_sell_return', 'direct_sell.view', 'direct_sell.update', 'access_own_sell_return'])) {
                 $menu->dropdown(
@@ -437,13 +459,22 @@ class AdminSidebarMenu
                         }
 
                         // Onda 8 do roteiro Devolução V3.2: Vendas › Consignações (remessa ao revendedor e
-                        // acerto), só com a chave VENDAS_CONSIGNACAO ligada para a empresa.
+                        // acerto), só com a consignação ligada para a empresa (Regras da loja ou servidor).
                         if (auth()->user()->can('sell.view')
                             && \App\Domain\Devolucao\Services\ConsignacaoDaVenda::ligadaPara((int) request()->session()->get('user.business_id'))) {
                             $sub->url(
                                 route('vendas.consignacoes.index'),
                                 'Consignações',
                                 ['icon' => '', 'active' => request()->segment(1) == 'vendas' && request()->segment(2) == 'consignacoes']
+                            );
+                        }
+                        // Condicional da loja (UC-VLOJ-100): só com a chave `condicional` da empresa.
+                        if (auth()->user()->can('sell.view')
+                            && app(\App\Services\Loja\Condicional::class)->ligada((int) request()->session()->get('user.business_id'))) {
+                            $sub->url(
+                                route('vendas.condicionais.index'),
+                                'Condicionais',
+                                ['icon' => '', 'active' => request()->segment(1) == 'vendas' && request()->segment(2) == 'condicionais']
                             );
                         }
 
@@ -462,6 +493,10 @@ class AdminSidebarMenu
                                 __('lang_v1.discounts'),
                                 ['icon' => '', 'active' => request()->segment(1) == 'discount']
                             );
+                        }
+                        // UC-VLOJ-200 a 239 — telas da loja: só com a chave da empresa ligada e a permissão da tela.
+                        foreach (app(\App\Services\Loja\MenuDaLoja::class)->itens(auth()->user()) as $item) {
+                            $sub->url($item['url'], $item['nome'], ['icon' => '', 'active' => request()->is(ltrim($item['url'], '/').'*')]);
                         }
                         if (in_array('subscription', $enabled_modules) && auth()->user()->can('direct_sell.access')) {
                             $sub->url(
@@ -505,7 +540,9 @@ class AdminSidebarMenu
                             $catalogue_qr_visible
                                 ? ['key' => 'catalogue-qr', 'label' => 'Catálogo QR', 'href' => '/product-catalogue/catalogue-qr']
                                 : null,
-                            ['key' => 'woocommerce',  'label' => 'WooCommerce', 'href' => '/woocommerce'],
+                            $woocommerce_visible
+                                ? ['key' => 'woocommerce',  'label' => 'WooCommerce', 'href' => '/woocommerce']
+                                : null,
                         ])),
                     ]
                 )->order(30);
@@ -529,6 +566,17 @@ class AdminSidebarMenu
                                 __('lang_v1.add_stock_transfer'),
                                 ['icon' => '', 'active' => request()->segment(1) == 'stock-transfers' && request()->segment(2) == 'create']
                             );
+                            // UC-VLOJ-169 e 178: só com as chaves `remanejamento` e `minimo_maximo` da empresa.
+                            $regras_da_loja = app(\App\Services\Loja\RegrasDaLoja::class);
+                            $empresa_da_loja = (int) request()->session()->get('user.business_id');
+                            if ($regras_da_loja->ligada($empresa_da_loja, 'remanejamento')) {
+                                $sub->url('/loja/colecao?aba=remanejar', 'Remanejar entre lojas',
+                                    ['icon' => '', 'active' => request()->segment(1) == 'loja' && request()->segment(2) == 'colecao']);
+                            }
+                            if ($regras_da_loja->ligada($empresa_da_loja, 'minimo_maximo')) {
+                                $sub->url('/loja/minimo-maximo', 'Mínimo e máximo por loja',
+                                    ['icon' => '', 'active' => request()->segment(1) == 'loja' && request()->segment(2) == 'minimo-maximo']);
+                            }
                         }
                     },
                     ['icon' => '<svg aria-hidden="true" class="tw-size-5 tw-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -543,7 +591,9 @@ class AdminSidebarMenu
             }
 
             //stock adjustment dropdown
-            if (in_array('stock_adjustment', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('view_own_purchase'))) {
+            if (in_array('stock_adjustment', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('view_own_purchase')
+                // US-ESTOQUE-080: quem só fecha o mês também precisa achar a tela.
+                || (auth()->user()->canAny(['estoque.fechar_mes', 'estoque.reabrir_mes']) && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) session('user.business_id'), 'fechar_o_mes')))) {
                 $menu->dropdown(
                     __('stock_adjustment.stock_adjustment'),
                     function ($sub) {
@@ -561,6 +611,10 @@ class AdminSidebarMenu
                                 ['icon' => '', 'active' => request()->segment(1) == 'stock-adjustments' && request()->segment(2) == 'create']
                             );
                         }
+                        // US-ESTOQUE-012: cada grupo aparece com o primeiro controle que a empresa liga.
+                        foreach (app(\App\Services\Suprimentos\Painel\Catalogo::class)->menu((int) session('user.business_id'), auth()->user(), 'estoque') as $grupo => $titulo) {
+                            $sub->url('/suprimentos/'.$grupo, $titulo, ['icon' => '', 'active' => request()->segment(1) == 'suprimentos' && request()->segment(2) == $grupo]);
+                        }
                     },
                     ['icon' => '<svg aria-hidden="true" class="tw-size-5 tw-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
                     <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
@@ -570,6 +624,22 @@ class AdminSidebarMenu
                     <path d="M4 12v6a8 3 0 0 0 16 0v-6"></path>
                   </svg>']
                 )->order(40);
+            }
+
+            // Contagem de estoque (UC-VLOJ-116): só com a chave da empresa e para quem conta ou aprova.
+            if (auth()->user()->canAny(['estoque.contar', 'estoque.aprovar_contagem'])
+                && app(\App\Services\Estoque\ContagemDaLoja::class)->ligada((int) request()->session()->get('user.business_id'))) {
+                $menu->url(
+                    route('estoque.contagens.index'),
+                    'Contagem de estoque',
+                    ['icon' => '<svg aria-hidden="true" class="tw-size-5 tw-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 7v-1a2 2 0 0 1 2 -2h2"></path>
+                    <path d="M4 17v1a2 2 0 0 0 2 2h2"></path>
+                    <path d="M16 4h2a2 2 0 0 1 2 2v1"></path>
+                    <path d="M16 20h2a2 2 0 0 0 2 -2v-1"></path>
+                    <path d="M7 8v8"></path><path d="M12 8v8"></path><path d="M17 8v8"></path>
+                  </svg>', 'active' => request()->segment(1) == 'estoque' && request()->segment(2) == 'contagens']
+                )->order(41);
             }
 
             //Expense dropdown
@@ -664,6 +734,12 @@ class AdminSidebarMenu
                 $menu->dropdown(
                     __('report.reports'),
                     function ($sub) use ($enabled_modules, $is_admin) {
+                        // UC-VLOJ-163: só com a chave `colecao` da empresa.
+                        if (auth()->user()->can('stock_report.view')
+                            && app(\App\Services\Loja\ColecaoDaPeca::class)->ligada((int) request()->session()->get('user.business_id'))) {
+                            $sub->url('/loja/colecao', 'Desempenho da coleção',
+                                ['icon' => '', 'active' => request()->segment(1) == 'loja' && request()->segment(2) == 'colecao']);
+                        }
                         if (auth()->user()->can('profit_loss_report.view')) {
                             $sub->url(
                                 action([\App\Http\Controllers\ReportController::class, 'getProfitLoss']),
@@ -713,6 +789,10 @@ class AdminSidebarMenu
                             );
                         }
                         if (auth()->user()->can('stock_report.view')) {
+                            // US-ESTOQUE-011: só na empresa que ligou as consultas.
+                            if (app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) session('user.business_id'), 'consultas_de_estoque')) {
+                                $sub->url('/estoque/consultas', 'Consultas de estoque', ['icon' => '', 'active' => request()->segment(1) == 'estoque' && request()->segment(2) == 'consultas']);
+                            }
                             $sub->url(
                                 action([\App\Http\Controllers\ReportController::class, 'getStockReport']),
                                 __('report.stock_report'),
@@ -881,28 +961,8 @@ class AdminSidebarMenu
             </svg>', 'active' => request()->segment(1) == 'modulos'])->order(3); // junto com Officeimpresso (order=2), perto do Superadmin
             }
 
-            //Booking menu
-            if (in_array('booking', $enabled_modules) && (auth()->user()->can('crud_all_bookings') || auth()->user()->can('crud_own_bookings'))) {
-                $menu->url(action([\App\Http\Controllers\Restaurant\BookingController::class, 'index']), __('restaurant.bookings'), ['icon' => '<svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-calendar-check"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M11.5 21h-5.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v6" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /><path d="M15 19l2 2l4 -4" /></svg>', 'active' => request()->segment(1) == 'bookings'])->order(65);
-            }
-
-            //Kitchen menu
-            // Predicado espelha o gate de KitchenController::index() (US-GOV-059, 2026-08-07).
-            // Antes o link aparecia só com o módulo habilitado, sem permissão nenhuma —
-            // e o endpoint também não gateava. Ao fechar o endpoint, o menu tem de carregar
-            // o MESMO predicado, senão o link fica visível pra quem toma 403 (classe A).
-            // Mesma forma de Mesas (access_tables) e Reservas (crud_*_bookings).
-            if (in_array('kitchen', $enabled_modules) && auth()->user()->can('sell.view')) {
-                $menu->url(action([\App\Http\Controllers\Restaurant\KitchenController::class, 'index']), __('restaurant.kitchen'), ['icon' => '<svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-flame"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 12c2 -2.96 0 -7 -1 -8c0 3.038 -1.773 4.741 -3 6c-1.226 1.26 -2 3.24 -2 5a6 6 0 1 0 12 0c0 -1.532 -1.056 -3.94 -2 -5c-1.786 3 -2.791 3 -4 2z" /></svg>', 'active' => request()->segment(1) == 'modules' && request()->segment(2) == 'kitchen'])->order(70);
-            }
-
-            //Service Staff menu (Pedidos · restaurant module)
-            // Visibilidade per-business via $enabled_modules (package subscription).
-            // Pra esconder, desmarcar 'service_staff' no pacote da business.
-            if (in_array('service_staff', $enabled_modules)) {
-                $menu->url(action([\App\Http\Controllers\Restaurant\OrderController::class, 'index']), __('restaurant.orders'), ['icon' => 'fa fas fa-list-alt', 'active' => request()->segment(1) == 'modules' && request()->segment(2) == 'orders'])->order(75);
-            }
-
+            // Reservas, Cozinha e Pedidos moram no Modules/Restaurante (ADR 0503): o menu vem do
+            // DataController do módulo, atrás do pacote restaurante_module.
 
             //Settings Dropdown
             if (auth()->user()->can('business_settings.access') ||
@@ -970,29 +1030,7 @@ class AdminSidebarMenu
                             );
                         }
 
-                        if (auth()->user()->can('tax_rate.view') || auth()->user()->can('tax_rate.create')) {
-                            $sub->url(
-                                action([\App\Http\Controllers\TaxRateController::class, 'index']),
-                                __('tax_rate.tax_rates'),
-                                ['icon' => '', 'active' => request()->segment(1) == 'tax-rates']
-                            );
-                        }
-
-                        if (in_array('tables', $enabled_modules) && auth()->user()->can('access_tables')) {
-                            $sub->url(
-                                action([\App\Http\Controllers\Restaurant\TableController::class, 'index']),
-                                __('restaurant.tables'),
-                                ['icon' => '', 'active' => request()->segment(1) == 'modules' && request()->segment(2) == 'tables']
-                            );
-                        }
-
-                        if (in_array('modifiers', $enabled_modules) && (auth()->user()->can('product.view') || auth()->user()->can('product.create'))) {
-                            $sub->url(
-                                action([\App\Http\Controllers\Restaurant\ModifierSetsController::class, 'index']),
-                                __('restaurant.modifiers'),
-                                ['icon' => '', 'active' => request()->segment(1) == 'modules' && request()->segment(2) == 'modifiers']
-                            );
-                        }
+                        // Mesas e Modificadores: menu do Modules/Restaurante (ADR 0503).
 
                         if (in_array('types_of_service', $enabled_modules) && auth()->user()->can('access_types_of_service')) {
                             $sub->url(
@@ -1011,41 +1049,32 @@ class AdminSidebarMenu
                 )->order(85);
             }
 
-            // PR U2: hub da PLATAFORMA (Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte),
-            // só agregados. Mesmo gate da rota (`can('superadmin')`).
-            if (auth()->user()->can('superadmin')) {
-                $menu->url(url('/plataforma'), 'Plataforma', [
-                    'icon' => 'fa fa-globe',
-                    'active' => request()->segment(1) == 'plataforma',
-                    'group' => 'plataforma',
-                ])->order(89);
-            }
+            // Modo Suporte (ADR 0305/0309): [W] 2026-12-21 "não quero suporte" — o item saiu da
+            // sidebar. A tela segue em /suporte/empresas (rota `suporte.empresas`, mesmo gate
+            // SupportAccessService::isSupportAgent no controller), aberta pela ficha do cliente em
+            // /superadmin/business. O item "Plataforma" também saiu ([W] 2026-12-22): os números dele
+            // estão na Visão geral do Super Admin, e as telas, nas abas do módulo.
 
-            // Modo Suporte (ADR 0305/0309) — single-link pra empresas-cliente.
-            // Só agentes de suporte veem: operadora (biz=1, todo user) OU concessão
-            // ativa em support_agents (RF4). Gate service-direct, NÃO Gate::before
-            // (que daria true a qualquer Admin#<biz> — ADR 0309). Grupo PLATAFORMA via
-            // attribute 'group' (Sidebar.tsx findGroupKey dá precedência ao declarado).
-            // [W] 2026-11-04: "o item suporte tbm na Plataforma" (era SISTEMA).
-            // Suporte não é módulo nWidart → não tem DataController → nasce aqui no core.
-            if (app(\App\Services\Support\SupportAccessService::class)->isSupportAgent(auth()->user())) {
-                $menu->url(
-                    route('suporte.empresas'),
-                    __('Suporte'),
-                    [
-                        'icon'   => '<svg aria-hidden="true" class="tw-size-5 tw-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                    <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-                    <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"></path>
-                    <path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"></path>
-                    <path d="M5.7 5.7l3.1 3.1"></path>
-                    <path d="M15.2 15.2l3.1 3.1"></path>
-                    <path d="M18.3 5.7l-3.1 3.1"></path>
-                    <path d="M8.8 15.2l-3.1 3.1"></path>
-                  </svg>',
-                        'active' => request()->segment(1) == 'suporte',
-                        'group'  => 'plataforma',
-                    ]
-                )->order(90);
+            // Gestão — as funções que a empresa ligou (App\Services\Gestao\FuncoesDaGestao). Sem nenhuma
+            // ligada, só quem configura a empresa vê o item, para poder ligar. Cada tela confere a permissão.
+            $gestao = app(\App\Services\Gestao\FuncoesDaGestao::class)->todas((int) session('user.business_id'));
+            $abasGestao = array_values(array_filter([
+                $gestao['painel'] ? ['key' => 'painel', 'label' => 'Painel', 'href' => '/gestao/painel'] : null,
+                $gestao['metas'] ? ['key' => 'metas', 'label' => 'Metas', 'href' => '/gestao/metas'] : null,
+                $gestao['comissao'] ? ['key' => 'comissao', 'label' => 'Comissão', 'href' => '/gestao/comissao'] : null,
+                $gestao['pessoas'] ? ['key' => 'pessoas', 'label' => 'Pessoas', 'href' => '/gestao/pessoas'] : null,
+                $gestao['folha'] && auth()->user()->can('essentials.view_all_payroll') ? ['key' => 'folha', 'label' => 'Resumo para o contador', 'href' => '/gestao/folha'] : null,
+                $gestao['lucro_cliente'] && auth()->user()->can('profit_loss_report.view') ? ['key' => 'lucro', 'label' => 'Lucro por cliente', 'href' => '/gestao/lucro-por-cliente'] : null,
+                $gestao['lucro_cliente'] ? ['key' => 'horas', 'label' => 'Horas por cliente', 'href' => '/gestao/horas'] : null,
+                auth()->user()->can('business_settings.access') ? ['key' => 'funcoes', 'label' => 'Funções', 'href' => '/gestao/funcoes'] : null,
+            ]));
+            if ($abasGestao !== []) {
+                $menu->url($abasGestao[0]['href'], 'Gestão', [
+                    'icon' => 'fa fas fa-chart-line',
+                    'active' => request()->segment(1) == 'gestao',
+                    'group' => 'pessoas',
+                    'ghosts' => $abasGestao,
+                ])->order(86);
             }
 
             // Sistema › Fluxos e regras (ADR 0435) — modelos de fluxo por porte × atividade.

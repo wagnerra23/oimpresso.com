@@ -3,15 +3,19 @@
 namespace Modules\Repair\Entities;
 
 use App\Concerns\HasBusinessScope;
+use App\Contracts\Assistencia\OrdemDeAssistencia;
 use App\Domain\Fsm\Concerns\GuardsFsmTransitions;
+use App\Services\Suprimentos\PecasDaOs;
+use App\Services\Suprimentos\SeriesDaOs;
 use App\Variation;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Arquivos\Concerns\HasArquivos;
+use Modules\Repair\Services\VendaDaOs;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
-class JobSheet extends Model
+class JobSheet extends Model implements OrdemDeAssistencia
 {
     use GuardsFsmTransitions; // US-REP-FSM-003 — bloqueia UPDATE direto em current_stage_id sem ExecuteStageActionService (ADR 0129)
     use HasArquivos; // ADR 0123 — adopcao Sprint 4 (foto OS via arquivos table)
@@ -196,27 +200,40 @@ class JobSheet extends Model
         return $this->media()->get();
     }
 
+    /**
+     * Peças da OS por variação, nos dois formatos em que `parts` é gravado.
+     *
+     * @return array<int, float>
+     */
+    public function quantidadesDasPecas(): array
+    {
+        return PecasDaOs::quantidades($this->parts);
+    }
+
+    /** Uma conta só para a reserva, a baixa e a cobrança. */
+    public function contaDaVenda(): array
+    {
+        return app(VendaDaOs::class)->calcular($this);
+    }
+
     public function getPartsUsed()
     {
         $parts = [];
-        if (! empty($this->parts)) {
-            $variation_ids = [];
-            $job_sheet_parts = $this->parts;
-
-            foreach ($job_sheet_parts as $key => $value) {
-                $variation_ids[] = $key;
-            }
-
-            $variations = Variation::whereIn('id', $variation_ids)
+        $quantidades = $this->quantidadesDasPecas();
+        if ($quantidades !== []) {
+            // Tier 0 (ADR 0093): `variations` não tem business_id; o dono é o produto.
+            $variations = Variation::whereIn('id', array_keys($quantidades))
+                                ->whereIn('product_id', fn ($q) => $q->select('id')->from('products')->where('business_id', $this->business_id))
                                 ->with(['product_variation', 'product', 'product.unit'])
                                 ->get();
 
+            $numeros = app(SeriesDaOs::class)->numeros((int) $this->business_id, (int) $this->getKey()); // vazio sem a regra (US-ESTOQUE-060)
             foreach ($variations as $variation) {
                 $parts[$variation->id]['variation_id'] = $variation->id;
-                $parts[$variation->id]['variation_name'] = $variation->full_name;
+                $parts[$variation->id]['variation_name'] = $variation->full_name.(array_key_exists((int) $variation->id, $numeros) ? ' · nº de série '.implode(', ', $numeros[(int) $variation->id]) : '');
                 $parts[$variation->id]['unit'] = $variation->product->unit->short_name;
                 $parts[$variation->id]['unit_id'] = $variation->product->unit->id;
-                $parts[$variation->id]['quantity'] = $job_sheet_parts[$variation->id]['quantity'];
+                $parts[$variation->id]['quantity'] = $quantidades[$variation->id];
             }
         }
 

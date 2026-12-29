@@ -281,6 +281,15 @@ public readonly ?string $payerCpfCnpj;
 4. `Core\Listeners\MarkSalePaid` — `sale.payment_status = 'paid'` se origem='sale'
 5. `Superadmin\Listeners\RenovarLicencaTenant` — quando origem='subscription_license' (Onda 5), atualiza `business.subscription_end_date += 1 month`
 
+### `CobrancaCanceladaPaga`
+
+Sai **no lugar** do `CobrancaPaga` quando a cobrança já estava `cancelada` e o banco recebeu o pagamento
+(decisão [W] 2026-12-23). Carrega `cobrancaId`, `businessId`, `valorPagoCentavos` e `pagaEm`, e é disparado
+dentro da transação que marca a cobrança.
+
+**Listener:** `Financeiro\Listeners\OnCobrancaCanceladaPagaRegistraPendencia` — abre a pendência
+`cobranca_cancelada` (US-FIN-089). Nada é quitado sozinho.
+
 ### `CobrancaVencida`
 
 ```php
@@ -343,6 +352,10 @@ Fonte única: `Modules/PaymentGateway/Console/Commands/` (registrados em `Provid
 # Reconciliação PIX Inter por polling (fallback do webhook) — agendado a cada 10 min
 php artisan paymentgateway:inter-reconcile-pix [--business=N] [--days=7] [--limit=200] [--dry-run]
 
+# Boletos em aberto no Inter: completa linha e Pix, marca os pagos e tira os cancelados. Agendado de hora em
+# hora aos :40, só nas empresas de RB_BOLETO_AUTOMATICO_BIZ (vazia = não roda)
+php artisan paymentgateway:inter-conferir-boletos [--business=N] [--days=120] [--limit=500] [--dry-run]
+
 # Importa boletos pagos no Inter como título recebido + baixa no Financeiro (US-PG-008) — agendado diário
 php artisan paymentgateway:inter-importar-recebimentos [--business=1] [--days=60] [--conta=ID] [--dry-run] [--pendencias]
 
@@ -391,7 +404,8 @@ GET    /settings/payment-gateways/{credentialId}/history        → Settings\Pay
 GET    /settings/payment-gateways/{credentialId}/webhook-events → Settings\PaymentGatewaysController@webhookEvents
 GET    /settings/payment-gateways/{credentialId}/quota          → Settings\PaymentGatewaysController@quota
 GET    /settings/payment-gateways/{credentialId}/cnab-retorno   → Settings\PaymentGatewaysCnabRetornoController@index
-POST   /settings/payment-gateways/{credentialId}/cnab-retorno   → Settings\PaymentGatewaysCnabRetornoController@store
+POST   /settings/payment-gateways/{credentialId}/cnab-retorno   → Settings\PaymentGatewaysCnabRetornoController@store  (guarda e abre a prévia; não aplica)
+POST   /settings/payment-gateways/{credentialId}/cnab-retorno/{uploadId}/confirmar → Settings\PaymentGatewaysCnabRetornoController@confirmar
 
 # Webhooks — SEM auth (chamados pelo gateway). HMAC validado no controller.
 POST   /paymentgateway/webhooks/inter/{businessId}              → Webhooks\InterWebhookController@handle
@@ -457,6 +471,7 @@ Prefix `paymentgateway.*`:
 | `paymentgateway.cobranca.cancel` | Eliana[E], admin |
 | `paymentgateway.cobranca.refund` | admin financeiro (Tier escalado) |
 | `paymentgateway.webhook.replay` | superadmin (debug) |
+| `paymentgateway.arquivos.trocar` | quem cuida da cobrança por arquivo: gera o envio e aplica o retorno ([W] 2026-12-24; nasce sem ninguém) |
 
 ---
 

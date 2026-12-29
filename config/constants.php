@@ -33,7 +33,7 @@ return [
     'document_size_limit' => '5000000', //in Bytes,
     'image_size_limit' => '5000000', //in Bytes
 
-    'asset_version' => 602, // seguimento U2: public/js/{app,pos,purchase}.js (/check-mobile não trava o cadastro)
+    'asset_version' => 603, // acesso: public/js/{login,app}.js e lang (senha nova de 8 caracteres)
 
     'disable_purchase_in_other_currency' => true,
 
@@ -57,6 +57,11 @@ return [
     // Suporte (ADR 0305) NUNCA alcança esta empresa. Default 1; nunca chumbar `=== 1`
     // espalhado no código (prepara multi-operador no futuro).
     'operator_business_id' => (int) env('OPERATOR_BUSINESS_ID', 1),
+
+    // Empresas que o Modo Suporte (ADR 0305) também NÃO alcança, além da operadora: lista
+    // vírgula-separada. Pedido [W] 2026-12-21: a 247 guarda mensalidades e dados que o time
+    // da operadora não deve ver. Superadmin segue com acesso (não passa pelo Modo Suporte).
+    'support_excluded_business_ids' => env('SUPPORT_EXCLUDED_BUSINESS_IDS', '247'),
 
     'allow_registration' => env('ALLOW_REGISTRATION', true),
     'app_title' => env('APP_TITLE'),

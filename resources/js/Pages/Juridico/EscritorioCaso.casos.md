@@ -5,10 +5,13 @@ irmaos: EscritorioCaso.charter.md (lei) · EscritorioCaso.tsx (tela)
 tecnica: Caso de uso = narrativa do advogado do escritório + critério de aceite verificável (Dado/Quando/Então)
 por_que: caso do escritório aparecendo para outra empresa, ou o modo associação mudando de comportamento, quebra sigilo profissional e LGPD.
 owner: wagner
-last_run: "2026-12-08"
+last_run: "2026-12-25"
 last_run_ci: "pendente — lane do Juridico (MySQL) do PR do lote J2"
 related_us: [US-JURIDICO-013, US-JURIDICO-014, US-JURIDICO-021]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-ESCAS-11; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Jurídico · /juridico/escritorio/casos/{id}
 
@@ -71,6 +74,12 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014, US-JURIDICO-021]
 - **Teste:** `EncerramentoContratoTest` — `UC-ESCAS-10`.
 - **Status: 🧪**
 
+## UC-ESCAS-11 · Depois das 21h, o prazo novo conta a partir de hoje `[must]`
+- **Persona:** o advogado que lança a intimação à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando incluo um prazo · Então a data da intimação sugerida e enviada é 20/12, e o vencimento não sai um dia depois.
+- **Teste:** `tests/js/juridico-hoje-no-fuso-do-brasil.test.tsx` — `UC-ESCAS-11` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -78,8 +87,10 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014, US-JURIDICO-021]
 - **[BACKLOG]** Conteúdo das abas, uma por onda do lote J2 (US-JURIDICO-015 a 019).
 
 ## Trilha do tempo
+- 2026-12-25 · O quadro do CNIS só aparece no caso previdenciário ou quando já foi lido (UC-JURG-51, em `resources/js/Pages/Gestao/Painel.casos.md`). Testes PHP do módulo rodados neste dia; os de navegador não foram rodados. Nenhum outro UC muda.
 - 2026-12-02 · [CC] criado com a US-JURIDICO-013 (fundação do lote J2, ADR 0468). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-02 · [CC] UC-ESCAS-03 (painel da Visão geral), US-JURIDICO-014.
 - 2026-12-02 · [CC] UC-ESCAS-04 (ações do J1 no caso do escritório, sem cópia de código), US-JURIDICO-014.
 - 2026-12-02 · [CC] UC-ESCAS-05/06 (catálogo de quesitos-guia e matriz), US-JURIDICO-017.
 - 2026-12-02 · [CC] UC-ESCAS-07/08 (provas e linha do tempo), US-JURIDICO-016.
+- 2026-12-24 · [CC] botão para processo, prazos e honorários (UC-JURG-01). Casos em `resources/js/Pages/Gestao/Painel.casos.md`.

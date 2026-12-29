@@ -15,9 +15,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 >
 > **O que isto é:** o módulo `Sells` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Sells/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`transactions`, `transaction_sell_lines`, `transaction_payments`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 261 arquivos em 9 papéis.
-
-## Controllers — 6
+## Controllers
 
 - [SellAuditController.php](../../../app/Http/Controllers/SellAuditController.php)
 - [SellCommissionSplitController.php](../../../app/Http/Controllers/SellCommissionSplitController.php)
@@ -26,7 +24,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [SellReturnController.php](../../../app/Http/Controllers/SellReturnController.php)
 - [SellTranscriptPdfController.php](../../../app/Http/Controllers/SellTranscriptPdfController.php)
 
-## Motor (Utils/Domínio) — 44
+## Motor (Utils/Domínio)
 
 - [RecomendarModeloFluxoAgent.php](../../../app/Domain/Fsm/Ai/RecomendarModeloFluxoAgent.php)
 - [GuardsFsmTransitions.php](../../../app/Domain/Fsm/Concerns/GuardsFsmTransitions.php)
@@ -37,6 +35,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [ResetFsmAuthorizationFlag.php](../../../app/Domain/Fsm/Listeners/ResetFsmAuthorizationFlag.php)
 - [AplicarModelo.php](../../../app/Domain/Fsm/Modelos/AplicarModelo.php)
 - [CasosDoPrototipo.php](../../../app/Domain/Fsm/Modelos/CasosDoPrototipo.php)
+- [CasosDosRamos.php](../../../app/Domain/Fsm/Modelos/CasosDosRamos.php)
 - [CatalogoModelos.php](../../../app/Domain/Fsm/Modelos/CatalogoModelos.php)
 - [CatalogoProcessos.php](../../../app/Domain/Fsm/Modelos/CatalogoProcessos.php)
 - [ProcessosDoPrototipo.php](../../../app/Domain/Fsm/Modelos/ProcessosDoPrototipo.php)
@@ -73,16 +72,14 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [PassosDoProcesso.php](../../../app/Domain/Fsm/Support/PassosDoProcesso.php)
 - [TransactionUtil.php](../../../app/Utils/TransactionUtil.php)
 
-## Models / Entities — 3
+## Models / Entities
 
 - [Transaction.php](../../../app/Transaction.php)
 - [TransactionPayment.php](../../../app/TransactionPayment.php)
 - [TransactionSellLine.php](../../../app/TransactionSellLine.php)
 
-## Views (Blade) — 70
+## Views (Blade)
 
-- [create.blade.php](../../../resources/views/sale_pos/create.blade.php)
-- [create_old.blade.php](../../../resources/views/sale_pos/create_old.blade.php)
 - [draft.blade.php](../../../resources/views/sale_pos/draft.blade.php)
 - [edit.blade.php](../../../resources/views/sale_pos/edit.blade.php)
 - [edit_old.blade.php](../../../resources/views/sale_pos/edit_old.blade.php)
@@ -103,7 +100,6 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [payment_row_form.blade.php](../../../resources/views/sale_pos/partials/payment_row_form.blade.php)
 - [payment_type_details.blade.php](../../../resources/views/sale_pos/partials/payment_type_details.blade.php)
 - [pos_details.blade.php](../../../resources/views/sale_pos/partials/pos_details.blade.php)
-- [pos_form.blade.php](../../../resources/views/sale_pos/partials/pos_form.blade.php)
 - [pos_form_actions.blade.php](../../../resources/views/sale_pos/partials/pos_form_actions.blade.php)
 - [pos_form_edit.blade.php](../../../resources/views/sale_pos/partials/pos_form_edit.blade.php)
 - [pos_form_totals.blade.php](../../../resources/views/sale_pos/partials/pos_form_totals.blade.php)
@@ -142,7 +138,6 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [slim2.blade.php](../../../resources/views/sale_pos/receipts/slim2.blade.php)
 - [show.blade.php](../../../resources/views/sale_pos/show.blade.php)
 - [subscriptions.blade.php](../../../resources/views/sale_pos/subscriptions.blade.php)
-- [create.blade.php](../../../resources/views/sell/create.blade.php)
 - [edit.blade.php](../../../resources/views/sell/edit.blade.php)
 - [index.blade.php](../../../resources/views/sell/index.blade.php)
 - [edit_shipping.blade.php](../../../resources/views/sell/partials/edit_shipping.blade.php)
@@ -152,7 +147,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [shipments.blade.php](../../../resources/views/sell/shipments.blade.php)
 - [view_media.blade.php](../../../resources/views/sell/view_media.blade.php)
 
-## Telas (Inertia/React) — 13
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../resources/js/Pages/Sells/Caixa/Index.tsx)
 - [Acerto.tsx](../../../resources/js/Pages/Sells/Consignacao/Acerto.tsx)
@@ -168,33 +163,56 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.tsx](../../../resources/js/Pages/Sells/Show.tsx)
 - [Subscriptions.tsx](../../../resources/js/Pages/Sells/Subscriptions.tsx)
 
-## Componentes / apoio de tela — 61
+## Componentes / apoio de tela
 
+- [MovimentoDoCaixa.tsx](../../../resources/js/Pages/Sells/Caixa/_components/MovimentoDoCaixa.tsx)
+- [NotasDaCondicional.tsx](../../../resources/js/Pages/Sells/Consignacao/_components/NotasDaCondicional.tsx)
+- [RodapeDoPos.tsx](../../../resources/js/Pages/Sells/Pos/_components/RodapeDoPos.tsx)
+- [AnexosDaRemessa.tsx](../../../resources/js/Pages/Sells/Shipments/_components/AnexosDaRemessa.tsx)
 - [EditarRemessaSheet.tsx](../../../resources/js/Pages/Sells/Shipments/_components/EditarRemessaSheet.tsx)
+- [FiltroCliente.tsx](../../../resources/js/Pages/Sells/Shipments/_components/FiltroCliente.tsx)
+- [HistoricoDaRemessa.tsx](../../../resources/js/Pages/Sells/Shipments/_components/HistoricoDaRemessa.tsx)
 - [AbasVendas.tsx](../../../resources/js/Pages/Sells/_components/AbasVendas.tsx)
 - [AvisoBuscaForaDaVisao.tsx](../../../resources/js/Pages/Sells/_components/AvisoBuscaForaDaVisao.tsx)
+- [AvisoSemSaldo.tsx](../../../resources/js/Pages/Sells/_components/AvisoSemSaldo.tsx)
+- [BalcaoDePecas.tsx](../../../resources/js/Pages/Sells/_components/BalcaoDePecas.tsx)
 - [BotaoAcoesLinha.tsx](../../../resources/js/Pages/Sells/_components/BotaoAcoesLinha.tsx)
+- [CascoNaVenda.tsx](../../../resources/js/Pages/Sells/_components/CascoNaVenda.tsx)
 - [CobrancaChip.tsx](../../../resources/js/Pages/Sells/_components/CobrancaChip.tsx)
 - [CobrancaDrawer.tsx](../../../resources/js/Pages/Sells/_components/CobrancaDrawer.tsx)
 - [ColunasListaModal.tsx](../../../resources/js/Pages/Sells/_components/ColunasListaModal.tsx)
 - [CommissionSplitEditor.tsx](../../../resources/js/Pages/Sells/_components/CommissionSplitEditor.tsx)
+- [CrediarioParcelas.tsx](../../../resources/js/Pages/Sells/_components/CrediarioParcelas.tsx)
 - [CriarOsButton.tsx](../../../resources/js/Pages/Sells/_components/CriarOsButton.tsx)
 - [CustomerSearchAutocomplete.tsx](../../../resources/js/Pages/Sells/_components/CustomerSearchAutocomplete.tsx)
+- [DescontosDaLojaNaVenda.tsx](../../../resources/js/Pages/Sells/_components/DescontosDaLojaNaVenda.tsx)
+- [ExcluirPagamento.tsx](../../../resources/js/Pages/Sells/_components/ExcluirPagamento.tsx)
+- [FilaSemInternet.tsx](../../../resources/js/Pages/Sells/_components/FilaSemInternet.tsx)
+- [FiltrosDaLista.tsx](../../../resources/js/Pages/Sells/_components/FiltrosDaLista.tsx)
 - [FiscalSection.tsx](../../../resources/js/Pages/Sells/_components/FiscalSection.tsx)
+- [FolhaParaImprimir.tsx](../../../resources/js/Pages/Sells/_components/FolhaParaImprimir.tsx)
 - [FsmActionPanel.tsx](../../../resources/js/Pages/Sells/_components/FsmActionPanel.tsx)
+- [ImprimirCupomDePresente.tsx](../../../resources/js/Pages/Sells/_components/ImprimirCupomDePresente.tsx)
+- [LiberarDesconto.tsx](../../../resources/js/Pages/Sells/_components/LiberarDesconto.tsx)
+- [LinhaDoIcmsSt.tsx](../../../resources/js/Pages/Sells/_components/LinhaDoIcmsSt.tsx)
 - [ListaSimplesApoio.tsx](../../../resources/js/Pages/Sells/_components/ListaSimplesApoio.tsx)
+- [MandarAjustar.tsx](../../../resources/js/Pages/Sells/_components/MandarAjustar.tsx)
 - [NaturezaLancamentoSelect.tsx](../../../resources/js/Pages/Sells/_components/NaturezaLancamentoSelect.tsx)
 - [PadraoDesbloqueio.tsx](../../../resources/js/Pages/Sells/_components/PadraoDesbloqueio.tsx)
 - [PagarRestanteEm.tsx](../../../resources/js/Pages/Sells/_components/PagarRestanteEm.tsx)
 - [PaymentRow.tsx](../../../resources/js/Pages/Sells/_components/PaymentRow.tsx)
+- [PedidoPorGrade.tsx](../../../resources/js/Pages/Sells/_components/PedidoPorGrade.tsx)
 - [ProductLineCard.tsx](../../../resources/js/Pages/Sells/_components/ProductLineCard.tsx)
 - [ProductSearchAutocomplete.tsx](../../../resources/js/Pages/Sells/_components/ProductSearchAutocomplete.tsx)
 - [QuickAddCustomerSheet.tsx](../../../resources/js/Pages/Sells/_components/QuickAddCustomerSheet.tsx)
 - [QuickAddVehicleSheet.tsx](../../../resources/js/Pages/Sells/_components/QuickAddVehicleSheet.tsx)
 - [QuickPaymentDialog.tsx](../../../resources/js/Pages/Sells/_components/QuickPaymentDialog.tsx)
 - [QuickPaymentPopover.tsx](../../../resources/js/Pages/Sells/_components/QuickPaymentPopover.tsx)
+- [ReceberPix.tsx](../../../resources/js/Pages/Sells/_components/ReceberPix.tsx)
+- [RefazerCarne.tsx](../../../resources/js/Pages/Sells/_components/RefazerCarne.tsx)
 - [ReparoSection.tsx](../../../resources/js/Pages/Sells/_components/ReparoSection.tsx)
 - [ResgatePontos.tsx](../../../resources/js/Pages/Sells/_components/ResgatePontos.tsx)
+- [SaidaDeOutraLoja.tsx](../../../resources/js/Pages/Sells/_components/SaidaDeOutraLoja.tsx)
 - [SaleAiPanel.tsx](../../../resources/js/Pages/Sells/_components/SaleAiPanel.tsx)
 - [SaleAuditTrail.tsx](../../../resources/js/Pages/Sells/_components/SaleAuditTrail.tsx)
 - [SaleItemComments.tsx](../../../resources/js/Pages/Sells/_components/SaleItemComments.tsx)
@@ -212,11 +230,13 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [SellsTabelaUnificada.tsx](../../../resources/js/Pages/Sells/_components/SellsTabelaUnificada.tsx)
 - [SellsTabsVisao.tsx](../../../resources/js/Pages/Sells/_components/SellsTabsVisao.tsx)
 - [SellsTotalBar.tsx](../../../resources/js/Pages/Sells/_components/SellsTotalBar.tsx)
+- [ValesPresente.tsx](../../../resources/js/Pages/Sells/_components/ValesPresente.tsx)
 - [VdBulkEmitModal.tsx](../../../resources/js/Pages/Sells/_components/VdBulkEmitModal.tsx)
 - [VdNextActionPanel.tsx](../../../resources/js/Pages/Sells/_components/VdNextActionPanel.tsx)
 - [VdNfeEmitModal.tsx](../../../resources/js/Pages/Sells/_components/VdNfeEmitModal.tsx)
 - [VdNfseEmitModal.tsx](../../../resources/js/Pages/Sells/_components/VdNfseEmitModal.tsx)
 - [VdSource.tsx](../../../resources/js/Pages/Sells/_components/VdSource.tsx)
+- [VendaNoCrediario.tsx](../../../resources/js/Pages/Sells/_components/VendaNoCrediario.tsx)
 - [CartaoDoGerente.tsx](../../../resources/js/Pages/Sells/_components/sale-sheet/CartaoDoGerente.tsx)
 - [FaturarReceber.tsx](../../../resources/js/Pages/Sells/_components/sale-sheet/FaturarReceber.tsx)
 - [ProducaoDaVenda.tsx](../../../resources/js/Pages/Sells/_components/sale-sheet/ProducaoDaVenda.tsx)
@@ -224,15 +244,18 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [ComissaoDrawer.tsx](../../../resources/js/Pages/Sells/_components/v3/ComissaoDrawer.tsx)
 - [ConsultaCliente.tsx](../../../resources/js/Pages/Sells/_components/v3/ConsultaCliente.tsx)
 - [ConsultaProduto.tsx](../../../resources/js/Pages/Sells/_components/v3/ConsultaProduto.tsx)
+- [ContaDaGrafica.tsx](../../../resources/js/Pages/Sells/_components/v3/ContaDaGrafica.tsx)
 - [EntregaFrete.tsx](../../../resources/js/Pages/Sells/_components/v3/EntregaFrete.tsx)
 - [ItemDetalhe.tsx](../../../resources/js/Pages/Sells/_components/v3/ItemDetalhe.tsx)
 - [LancarItem.tsx](../../../resources/js/Pages/Sells/_components/v3/LancarItem.tsx)
+- [OrcamentoSalvo.tsx](../../../resources/js/Pages/Sells/_components/v3/OrcamentoSalvo.tsx)
 - [ParcelasDrawer.tsx](../../../resources/js/Pages/Sells/_components/v3/ParcelasDrawer.tsx)
 - [ResumoComissao.tsx](../../../resources/js/Pages/Sells/_components/v3/ResumoComissao.tsx)
 - [ResumoParcelas.tsx](../../../resources/js/Pages/Sells/_components/v3/ResumoParcelas.tsx)
+- [TributacaoDoCadastro.tsx](../../../resources/js/Pages/Sells/_components/v3/TributacaoDoCadastro.tsx)
 - [primitivos.tsx](../../../resources/js/Pages/Sells/_components/v3/primitivos.tsx)
 
-## Charters (lei da tela) — 13
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../resources/js/Pages/Sells/Caixa/Index.charter.md)
 - [Acerto.charter.md](../../../resources/js/Pages/Sells/Consignacao/Acerto.charter.md)
@@ -248,7 +271,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.charter.md](../../../resources/js/Pages/Sells/Show.charter.md)
 - [Subscriptions.charter.md](../../../resources/js/Pages/Sells/Subscriptions.charter.md)
 
-## Casos (contrato UC) — 13
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../resources/js/Pages/Sells/Caixa/Index.casos.md)
 - [Acerto.casos.md](../../../resources/js/Pages/Sells/Consignacao/Acerto.casos.md)
@@ -264,27 +287,47 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.casos.md](../../../resources/js/Pages/Sells/Show.casos.md)
 - [Subscriptions.casos.md](../../../resources/js/Pages/Sells/Subscriptions.casos.md)
 
-## Demais arquivos (manifestos, docs, assets e misc) — 38
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [consignacao.ts](../../../resources/js/Pages/Sells/Consignacao/_components/consignacao.ts)
 - [Create.design-spec.json](../../../resources/js/Pages/Sells/Create.design-spec.json)
+- [Create.review.md](../../../resources/js/Pages/Sells/Create.review.md)
 - [Index.review.md](../../../resources/js/Pages/Sells/Index.review.md)
+- [pos.ts](../../../resources/js/Pages/Sells/Pos/_components/pos.ts)
 - [PaymentRow.test-pending.md](../../../resources/js/Pages/Sells/_components/PaymentRow.test-pending.md)
 - [abasVendasDados.ts](../../../resources/js/Pages/Sells/_components/abasVendasDados.ts)
 - [adiantamentoSugerido.ts](../../../resources/js/Pages/Sells/_components/adiantamentoSugerido.ts)
 - [buscaForaDaVisao.ts](../../../resources/js/Pages/Sells/_components/buscaForaDaVisao.ts)
+- [casco.ts](../../../resources/js/Pages/Sells/_components/casco.ts)
 - [colunasLista.ts](../../../resources/js/Pages/Sells/_components/colunasLista.ts)
 - [colunasRotulos.ts](../../../resources/js/Pages/Sells/_components/colunasRotulos.ts)
+- [crediario.ts](../../../resources/js/Pages/Sells/_components/crediario.ts)
+- [descontosDaLoja.ts](../../../resources/js/Pages/Sells/_components/descontosDaLoja.ts)
 - [dropdownEntries.ts](../../../resources/js/Pages/Sells/_components/dropdownEntries.ts)
 - [edicaoVenda.ts](../../../resources/js/Pages/Sells/_components/edicaoVenda.ts)
+- [emEstoque.ts](../../../resources/js/Pages/Sells/_components/emEstoque.ts)
+- [enderecoDaOs.ts](../../../resources/js/Pages/Sells/_components/enderecoDaOs.ts)
 - [listaSimplesHooks.ts](../../../resources/js/Pages/Sells/_components/listaSimplesHooks.ts)
 - [metodosRapidos.ts](../../../resources/js/Pages/Sells/_components/metodosRapidos.ts)
 - [naturezaLancamento.ts](../../../resources/js/Pages/Sells/_components/naturezaLancamento.ts)
+- [papel-da-venda.ts](../../../resources/js/Pages/Sells/_components/papel-da-venda.ts)
+- [pecasDoBalcao.ts](../../../resources/js/Pages/Sells/_components/pecasDoBalcao.ts)
+- [pedidoAEntregar.ts](../../../resources/js/Pages/Sells/_components/pedidoAEntregar.ts)
+- [pedidoPorGrade.ts](../../../resources/js/Pages/Sells/_components/pedidoPorGrade.ts)
+- [periodoDaLista.ts](../../../resources/js/Pages/Sells/_components/periodoDaLista.ts)
+- [porOQueFalta.ts](../../../resources/js/Pages/Sells/_components/porOQueFalta.ts)
+- [prazoPagamento.ts](../../../resources/js/Pages/Sells/_components/prazoPagamento.ts)
 - [precoDaBusca.ts](../../../resources/js/Pages/Sells/_components/precoDaBusca.ts)
+- [rascunhoJanaVenda.ts](../../../resources/js/Pages/Sells/_components/rascunhoJanaVenda.ts)
 - [reparoVenda.ts](../../../resources/js/Pages/Sells/_components/reparoVenda.ts)
 - [resgate-pontos-valor.ts](../../../resources/js/Pages/Sells/_components/resgate-pontos-valor.ts)
+- [saldoVisto.ts](../../../resources/js/Pages/Sells/_components/saldoVisto.ts)
+- [abasDaVenda.ts](../../../resources/js/Pages/Sells/_components/sale-sheet/abasDaVenda.ts)
+- [semInternet.ts](../../../resources/js/Pages/Sells/_components/semInternet.ts)
 - [subtipoVenda.ts](../../../resources/js/Pages/Sells/_components/subtipoVenda.ts)
+- [tabelaPorLoja.ts](../../../resources/js/Pages/Sells/_components/tabelaPorLoja.ts)
 - [totaisDoFiltro.ts](../../../resources/js/Pages/Sells/_components/totaisDoFiltro.ts)
+- [useDevidoDaVenda.ts](../../../resources/js/Pages/Sells/_components/useDevidoDaVenda.ts)
 - [calculo-item.ts](../../../resources/js/Pages/Sells/_components/v3/calculo-item.ts)
 - [cliente-consulta-dominio.ts](../../../resources/js/Pages/Sells/_components/v3/cliente-consulta-dominio.ts)
 - [cliente-gravacao-api.ts](../../../resources/js/Pages/Sells/_components/v3/cliente-gravacao-api.ts)
@@ -296,11 +339,15 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [edicao-dominio.ts](../../../resources/js/Pages/Sells/_components/v3/edicao-dominio.ts)
 - [entrega-dominio.ts](../../../resources/js/Pages/Sells/_components/v3/entrega-dominio.ts)
 - [fechamento-dominio.ts](../../../resources/js/Pages/Sells/_components/v3/fechamento-dominio.ts)
+- [grafica-dominio.ts](../../../resources/js/Pages/Sells/_components/v3/grafica-dominio.ts)
 - [gravacao-dominio.ts](../../../resources/js/Pages/Sells/_components/v3/gravacao-dominio.ts)
 - [item-fiscal-dominio.ts](../../../resources/js/Pages/Sells/_components/v3/item-fiscal-dominio.ts)
 - [numeros.ts](../../../resources/js/Pages/Sells/_components/v3/numeros.ts)
 - [parcelas-dominio.ts](../../../resources/js/Pages/Sells/_components/v3/parcelas-dominio.ts)
 - [procurar-na-lista.ts](../../../resources/js/Pages/Sells/_components/v3/procurar-na-lista.ts)
 - [tabela-preco-dominio.ts](../../../resources/js/Pages/Sells/_components/v3/tabela-preco-dominio.ts)
+- [useContaDaLinha.ts](../../../resources/js/Pages/Sells/_components/v3/useContaDaLinha.ts)
+- [valesPresente.ts](../../../resources/js/Pages/Sells/_components/valesPresente.ts)
+- [valorDoDia.ts](../../../resources/js/Pages/Sells/_components/valorDoDia.ts)
 - [vendaPreenchida.ts](../../../resources/js/Pages/Sells/_components/vendaPreenchida.ts)
 - [visaoSalva.ts](../../../resources/js/Pages/Sells/_components/visaoSalva.ts)

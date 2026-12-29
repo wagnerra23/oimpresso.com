@@ -195,6 +195,27 @@ return [
     ],
 
     /*
+    | Franquia mensal do Jana Pro, por empresa (decisão [W] 2026-12-15, confirmada em 2026-12-16).
+    | A tela única mostra em Ajustes › Plano (UC-JUNICA-49); a tela não escreve os números à mão.
+    */
+    'pro_franquia' => [
+        'respostas'        => 1000,
+        'trabalhos_longos' => 100,
+    ],
+
+    /*
+    | Limite de IA da empresa ([W] 2026-12-24). O do Jana Pro é a franquia acima; aqui, o resto:
+    | - respostas_sem_pro: limite da empresa sem o Pro, escolhido por [W] em 2026-12-24. Nulo = função nova de IA paga não roda.
+    | - gasto_maximo_brl: teto de gasto por empresa no mês, com ou sem o Pro ([W] 2026-12-24); não aparece para o cliente. Nulo = sem teto.
+    | - para_conversa_desde: a conversa da Jana e as funções antigas só param no limite a partir desta data.
+    */
+    'limite_ia' => [
+        'respostas_sem_pro'   => 100,
+        'gasto_maximo_brl'    => 50.0,
+        'para_conversa_desde' => '2027-01-01',
+    ],
+
+    /*
     |--------------------------------------------------------------------------
     | MCP server (ADR 0053 / MEM-MCP-1)
     |--------------------------------------------------------------------------

@@ -4,6 +4,8 @@ namespace Modules\Jana\Ai\Agents;
 
 use App\Contracts\Motor\ConversaDoMotor;
 use App\Contracts\Motor\OrcamentoNaConversa;
+use App\Support\Privacy\PiiRedactor;
+use App\User;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasProviderOptions;
@@ -12,6 +14,13 @@ use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Promptable;
 use Modules\Jana\Ai\Cache\PromptCacheConfig;
+use Modules\Jana\Ai\Tools\Abrir\AbrirAoLadoTool;
+use Modules\Jana\Ai\Tools\Compra\CompraPelaConversaTool;
+use Modules\Jana\Ai\Tools\Compra\EstoqueAcabandoTool;
+use Modules\Jana\Ai\Tools\Caixa\CaixaNaConversaTool;
+use Modules\Jana\Ai\Tools\Gestao\GestaoNaConversaTool;
+use Modules\Jana\Ai\Tools\Loja\PecasDaLojaTool;
+use Modules\Jana\Ai\Tools\Mensalidades\MensalidadesNaConversaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\InadimplenciaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\NfeStatusTool;
 use Modules\Jana\Ai\Tools\BriefDiario\OportunidadesTool;
@@ -20,7 +29,9 @@ use Modules\Jana\Ai\Tools\BriefDiario\VendasPeriodoTool;
 use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
 use Modules\Jana\Ai\Tools\Orcamento\OrcamentoPelaConversaTool;
 use Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool;
+use Modules\Jana\Ai\Tools\Rua\RuaNaConversaTool;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Services\Modulos\MudouAoLado;
 use Modules\Jana\Support\ContextoNegocio;
 use Stringable;
 
@@ -115,6 +126,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $partes[] = trim($this->memoriaContexto);
         }
 
+        // UC-JUNICA-33 — o que a pessoa salvou na tela ao lado desde a última resposta.
+        if (($salvo = $this->salvoAoLado()) !== '') {
+            $partes[] = $salvo;
+        }
+
         return implode("\n\n", $partes);
     }
 
@@ -169,6 +185,8 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = new TicketsTopTool($businessId);
             $tools[] = new NfeStatusTool($businessId);
             $tools[] = new OportunidadesTool($businessId);
+            // As demais conferem a pessoa por conta própria; estas só declaram a permissão.
+            $tools = \Modules\Jana\Support\DoQuePode::consultas($tools, (int) $this->conversa->user_id, $businessId);
         }
 
         $motor = $this->toolDoMotor($businessId);
@@ -186,14 +204,54 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $rascunho;
         }
 
+        $abrir = $this->toolDeAbrir($businessId);
+        if ($abrir !== null) {
+            $tools[] = $abrir;
+        }
+
+        $compra = $this->toolDaCompra($businessId);
+        if ($compra !== null) {
+            $tools[] = $compra;
+        }
+
+        $acabando = $this->toolDoEstoqueAcabando($businessId);
+        if ($acabando !== null) {
+            $tools[] = $acabando;
+        }
+
+        $caixa = $this->toolDoCaixa($businessId);
+        if ($caixa !== null) {
+            $tools[] = $caixa;
+        }
+
+        $mensalidades = $this->toolDasMensalidades($businessId);
+        if ($mensalidades !== null) {
+            $tools[] = $mensalidades;
+        }
+
+        $gestao = $this->toolDaGestao($businessId);
+        if ($gestao !== null) {
+            $tools[] = $gestao;
+        }
+
+        $pecas = $this->toolDasPecas($businessId);
+        if ($pecas !== null) {
+            $tools[] = $pecas;
+        }
+
+        $rua = $this->toolDaRua($businessId);
+        if ($rua !== null) {
+            $tools[] = $rua;
+        }
+
         return $tools;
     }
 
     /**
-     * Etapa 7 da tela única — orçamento de gráfica pela conversa. Só para o DONO e só com a chave
-     * `useJanaOrcamentoPelaConversa` da empresa ligada (o contrato confere as duas; sem a Forja, o
-     * padrão vazio diz que ninguém pede). `businessId` e `userId` saem da conversa, nunca do LLM.
-     * O pedido só monta o cartão: o orçamento é gravado no sim do dono, e nada sai para o cliente.
+     * Etapa 7 da tela única — orçamento de gráfica pela conversa. Só para o DONO, em toda empresa com
+     * o pacote da Comunicação Visual (sem chave desde 2026-12-17; sem a Forja, o padrão vazio diz que
+     * ninguém pede). `businessId` e `userId` saem da conversa, nunca do LLM.
+     * O pedido abre a calculadora ao lado (ou, na falta dela, o cartão): nada é gravado sem a pessoa, e nada sai para o cliente.
      */
     protected function toolDoOrcamento(int $businessId): ?OrcamentoPelaConversaTool
     {
@@ -215,8 +273,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
 
     /**
      * Etapa 2 da tela única (UC-JUNICA-34) — a Jana preenche a mudança e a pessoa salva na tela ao lado.
-     * Só com a chave `useJanaRascunhoAoLado` e as telas ao lado ligadas na empresa, e com usuário na
-     * conversa. A permissão de mudar o registro é conferida pelo módulo dono, para esta pessoa.
+     * Em toda empresa (sem chave desde 2026-12-17), com usuário na conversa. A permissão de mudar o registro é conferida pelo módulo dono, para esta pessoa.
      */
     protected function toolDoRascunho(int $businessId): ?PreencherAoLadoTool
     {
@@ -226,6 +283,160 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         }
         try {
             return PreencherAoLadoTool::ligada($businessId) ? new PreencherAoLadoTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * UC-JUNICA-31 — a pessoa pede um registro e a tela dele abre ao lado. Só com as telas ao lado
+     * ligadas na empresa e usuário na conversa; quem acha e confere a permissão é o módulo dono.
+     */
+    protected function toolDeAbrir(int $businessId): ?AbrirAoLadoTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return AbrirAoLadoTool::disponivel($businessId) ? new AbrirAoLadoTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * UC-JUNICA-36 (estoque) — a compra pedida na conversa abre preenchida na tela de compra ao lado. Com as chaves
+     * da Jana que preenche ao lado e só para quem cria compra, na empresa da conversa; o serviço confere de novo.
+     */
+    protected function toolDaCompra(int $businessId): ?CompraPelaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            if (! CompraPelaConversaTool::ligada($businessId)) {
+                return null;
+            }
+            $usuario = User::query()->where('business_id', $businessId)->find($userId);
+
+            return $usuario?->can('purchase.create') ? new CompraPelaConversaTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /** UC-SUPRI-44: "o que está acabando?", na empresa que ligou o plano de compra e para quem vê compras. */
+    protected function toolDoEstoqueAcabando(int $businessId): ?EstoqueAcabandoTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        try {
+            if ($userId <= 0 || ! EstoqueAcabandoTool::ligada($businessId)) {
+                return null;
+            }
+
+            return User::query()->where('business_id', $businessId)->find($userId)?->can('purchase.view') ? new EstoqueAcabandoTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * UC-JUNICA-73 — "como está o caixa?" respondido na conversa, com os números da ficha do caixa do
+     * módulo dono (a conta de `/financeiro/fluxo`). Com as telas ao lado ligadas, usuário na conversa e
+     * um módulo que mostre o caixa; a permissão do fluxo de caixa é conferida pela ficha, para esta pessoa.
+     */
+    protected function toolDoCaixa(int $businessId): ?CaixaNaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return CaixaNaConversaTool::disponivel($businessId) ? new CaixaNaConversaTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * UC-JUNICA-81 — "como estão as mensalidades?" respondido na conversa, com a ficha `mensalidades` do
+     * RecurringBilling. Com as telas ao lado ligadas, usuário na conversa e o módulo conectado; o pacote e
+     * `recurringbilling.access` são conferidos pela ficha, para esta pessoa.
+     */
+    protected function toolDasMensalidades(int $businessId): ?MensalidadesNaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return MensalidadesNaConversaTool::disponivel($businessId) ? new MensalidadesNaConversaTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /** US-COMVIS-079: o que tem para instalar, o que atrasou e onde está o pedido. Só com a função ligada e para quem vê a OS. */
+    protected function toolDaRua(int $businessId): ?RuaNaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return app(\App\Contracts\Motor\RuaNaConversa::class)->disponivelPara($businessId, $userId) ? new RuaNaConversaTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * Lucro, o que mudou no mês, metas e ponto esquecido, com a conta das telas de Gestão. Só na empresa que
+     * ligou alguma dessas funções; a permissão de cada assunto é conferida para a pessoa da conversa.
+     */
+    protected function toolDaGestao(int $businessId): ?GestaoNaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return GestaoNaConversaTool::disponivel($businessId) ? new GestaoNaConversaTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * UC-VLOJ-577 — "o que mais vendeu no fim de semana, por tamanho?" com a conta da tela Mais vendidas. Com a chave da
+     * tela ligada na empresa e usuário na conversa; a permissão e as lojas da pessoa são conferidas a cada pergunta.
+     */
+    protected function toolDasPecas(int $businessId): ?PecasDaLojaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return PecasDaLojaTool::disponivel($businessId) ? new PecasDaLojaTool($businessId, $userId) : null;
         } catch (\Throwable $e) {
             report($e);
 
@@ -301,6 +512,13 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $temConsulta = false;
         $temOrcamento = false;
         $temRascunho = false;
+        $temAbrir = false;
+        $temCaixa = false;
+        $temCompra = false;
+        $temMensalidades = false;
+        $temGestao = false;
+        $temPecas = false;
+        $temRua = false;
         foreach ($tools as $tool) {
             if ($tool instanceof MotorPerguntarChatTool) {
                 $temMotor = true;
@@ -308,6 +526,20 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
                 $temOrcamento = true;
             } elseif ($tool instanceof PreencherAoLadoTool) {
                 $temRascunho = true;
+            } elseif ($tool instanceof AbrirAoLadoTool) {
+                $temAbrir = true;
+            } elseif ($tool instanceof CaixaNaConversaTool) {
+                $temCaixa = true;
+            } elseif ($tool instanceof CompraPelaConversaTool) {
+                $temCompra = true;
+            } elseif ($tool instanceof MensalidadesNaConversaTool) {
+                $temMensalidades = true;
+            } elseif ($tool instanceof GestaoNaConversaTool) {
+                $temGestao = true;
+            } elseif ($tool instanceof PecasDaLojaTool) {
+                $temPecas = true;
+            } elseif ($tool instanceof RuaNaConversaTool) {
+                $temRua = true;
             } else {
                 $temConsulta = true;
             }
@@ -331,7 +563,10 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             do dono e o resumo do motor, use a ferramenta do motor e repasse a resposta dele sem
             mudar números, com os links dos cartões. Quando o dono pedir para cobrar um cliente ou
             mandar um recado, repasse o pedido com as palavras dele: o motor monta o cartão. Só diga
-            que o cartão está pronto se a ferramenta devolveu o cartão. Quem aprova é o dono, no cartão:
+            que o cartão está pronto se a ferramenta devolveu o cartão. Quando o dono disser quanto o
+            motor pode fazer sozinho ("pode cobrar até 500 sem me perguntar"), repasse com as palavras
+            dele e devolva a resposta do motor sem mudar o valor; só diga que mudou se o motor disse.
+            Quem aprova é o dono, no cartão:
             NUNCA diga que você aprovou, enviou ou cobrou alguma coisa.
             PROMPT;
         }
@@ -356,6 +591,81 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             ferramenta de preencher com as palavras dela. Ela abre a tela do registro ao lado, com o antes e
             o depois marcados. NUNCA diga que mudou ou salvou: diga o que preencheu e que ela confere e toca
             em Salvar. Se a ferramenta devolver erro, repasse com as palavras dela.
+            PROMPT;
+        }
+
+        // UC-JUNICA-31 — só quando a tool de abrir foi de fato declarada (telas ao lado + usuário).
+        if ($temAbrir) {
+            $partes[] = <<<PROMPT
+            ABRIR UM REGISTRO AO LADO (só mostra, não muda nada):
+            Quando a pessoa pedir para ver, abrir ou mostrar um registro (ex.: "mostra a OS 123", "abre a venda 45", "abre o cliente João", "abre o orçamento do João"), use a
+            ferramenta de abrir com as palavras dela. Se vier um só, a tela já abriu ao lado: diga isso em uma
+            frase. Se vierem vários, pergunte qual, com a lista; nunca escolha por ela. Se não encontrar,
+            diga só que não encontrou, sem supor o motivo.
+            PROMPT;
+        }
+
+        // UC-JUNICA-73 — só quando a tool do caixa foi de fato declarada (usuário + módulo que mostra o caixa).
+        if ($temCaixa) {
+            $partes[] = <<<PROMPT
+            O CAIXA (responda na conversa):
+            Quando a pessoa perguntar como está o caixa, o saldo ou o que entra e sai (ex.: "como está o caixa da semana?"),
+            use a ferramenta do caixa e responda aqui, com os números que ela devolver: o saldo, o que entra e o que sai no
+            prazo e o dia mais apertado. Não abra a tela do caixa para isso; abra ao lado só se a pessoa pedir para abrir
+            ou mostrar o caixa. Se a ferramenta disser que não consegue ver, repasse isso, sem supor o motivo.
+            PROMPT;
+        }
+
+        // UC-PDON-11 — só quando a tool da gestão foi de fato declarada (usuário + função ligada na empresa).
+        if ($temGestao) {
+            $partes[] = <<<PROMPT
+            A GESTÃO DA EMPRESA (responda na conversa, só leitura):
+            Quando a pessoa perguntar quanto lucrou, com que cliente ganha ou perde, por que o mês está diferente do
+            anterior, como estão as vendas ou as metas, ou quem esqueceu de bater o ponto, use a ferramenta da gestão e
+            responda com os números que ela devolver, sem refazer a conta. Ao explicar o que mudou no mês, cite os
+            lançamentos que vieram; não invente motivo. No ponto esquecido, mostre a justificativa sugerida: quem pede
+            o ajuste é a pessoa e quem aprova é o gestor. Se a ferramenta disser que não consegue ver, repasse isso.
+            PROMPT;
+        }
+
+        // US-COMVIS-079 — só quando a tool da rua foi de fato declarada (função ligada e permissão de ver a OS).
+        if ($temRua) {
+            $partes[] = <<<PROMPT
+            INSTALAÇÕES, VISITAS E PEDIDOS DA COMUNICAÇÃO VISUAL (responda na conversa, só leitura):
+            Quando a pessoa perguntar o que tem para instalar ou visitar, o que atrasou ou onde está um pedido, use a
+            ferramenta da rua. Responda só com o que ela devolver. Você não marca, não remarca e não manda nada ao cliente.
+            PROMPT;
+        }
+
+        // UC-JUNICA-81 — só quando a tool das mensalidades foi de fato declarada (usuário + RecurringBilling).
+        if ($temMensalidades) {
+            $partes[] = <<<PROMPT
+            AS MENSALIDADES (responda na conversa, só leitura):
+            Quando a pessoa perguntar das mensalidades, assinaturas, faturas recorrentes ou das notas delas
+            (ex.: "como estão as mensalidades?", "quais mensalidades pagas estão sem nota?"), use a ferramenta das
+            mensalidades e responda aqui com os números que ela devolver. Ela não emite nota, não cobra e não muda
+            nada. Se a ferramenta disser que não consegue ver, repasse isso, sem supor o motivo.
+            PROMPT;
+        }
+
+        // UC-VLOJ-577 — só quando a tool das peças foi de fato declarada (chave da loja + usuário).
+        if ($temPecas) {
+            $partes[] = <<<PROMPT
+            VENDAS E ESTOQUE POR PEÇA (responda na conversa, só leitura):
+            Quando a pessoa perguntar o que mais vendeu, que tamanho, cor ou coleção vende, ou se tem uma peça em estoque
+            (ex.: "o que mais vendeu no fim de semana, por tamanho?"), use a ferramenta das peças e responda aqui com os
+            números que ela devolver, dizendo o período. Se ela disser que não consegue ver, repasse isso, sem supor o motivo.
+            PROMPT;
+        }
+
+        // UC-JUNICA-36 (estoque) — só quando a tool da compra foi de fato declarada (chaves + quem cria compra).
+        if ($temCompra) {
+            $partes[] = <<<PROMPT
+            COMPRA DE MERCADORIA (você preenche, a pessoa salva):
+            Quando a pessoa pedir para comprar ou repor um produto (ex.: "compra 2 rolos de lona da Lonas do Sul"), use a
+            ferramenta de compra com as palavras dela: o fornecedor, se disse, e cada produto com a quantidade. NUNCA
+            invente nem passe preço: o custo é o do cadastro, na tela ao lado. NUNCA diga que comprou, gravou ou enviou o
+            pedido ao fornecedor: diga o que preencheu e que ela confere e toca em Salvar compra. Se vier pergunta, repasse.
             PROMPT;
         }
 
@@ -438,6 +748,12 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
 
         $limite = $summary !== null ? 8 : 20;
 
+        // L1 auditoria Jana (P5.1, LGPD): a mensagem fica crua em jana_mensagens para o
+        // próprio usuário ver, mas o que vai ao provedor externo passa pelo mesmo redactor
+        // do turno atual (LaravelAiSdkDriver::mascararDocumentos). Sem isto, um CPF dito no
+        // turno N saía mascarado no turno N e em claro nos 20 turnos seguintes.
+        $redactor = app(PiiRedactor::class);
+
         $msgs = $this->conversa
             ->mensagens()
             ->whereIn('role', ['user', 'assistant'])
@@ -447,13 +763,14 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             ->get()
             ->reverse()
             ->values()
-            ->map(fn ($m) => new Message($m->role, $m->motor['para_ia'] ?? $m->content))
+            ->map(fn ($m) => new Message($m->role, $redactor->redact((string) ($m->motor['para_ia'] ?? $m->content))))
             ->all();
 
-        // Injeta summary como system message no início (se existir)
+        // Resumo dos turnos antigos no início (se existir). O laravel/ai só aceita user, assistant e
+        // tool_result: 'system' lança InvalidArgumentException e a conversa inteira ficaria sem resposta.
         if ($summary !== null) {
-            array_unshift($msgs, new Message('system',
-                "Resumo do histórico anterior desta conversa (turnos antigos comprimidos):\n\n{$summary}"
+            array_unshift($msgs, new Message('user',
+                "Resumo do histórico anterior desta conversa (turnos antigos comprimidos):\n\n" . $redactor->redact((string) $summary)
             ));
         }
 
@@ -555,6 +872,32 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $lastIdx = count($blocks) - 1;
         $blocks[$lastIdx]['cache_control'] = PromptCacheConfig::cacheControlMarker();
 
+        // UC-JUNICA-33 — muda a cada salvar: vai DEPOIS do marcador, fora do prefixo cacheado.
+        if (($salvo = $this->salvoAoLado()) !== '') {
+            $blocks[] = ['type' => 'text', 'text' => $salvo];
+        }
+
         return $blocks;
+    }
+
+    /**
+     * O que a pessoa salvou na tela ao lado depois da última resposta (UC-JUNICA-33), para a Jana usar o dado
+     * novo e não o de antes. Vazio quando não houve nada.
+     */
+    protected function salvoAoLado(): string
+    {
+        try {
+            $notas = MudouAoLado::desdeAUltimaResposta($this->conversa);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return '';
+        }
+        if ($notas === []) {
+            return '';
+        }
+
+        return "SALVO PELA PESSOA NA TELA AO LADO DEPOIS DA SUA ÚLTIMA RESPOSTA (já gravado pelo módulo; use estes valores, não os de antes):\n- "
+            .implode("\n- ", $notas);
     }
 }

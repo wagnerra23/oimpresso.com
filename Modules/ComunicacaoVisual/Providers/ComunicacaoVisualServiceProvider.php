@@ -41,12 +41,17 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
                 DemoSeedCommand::class,
                 ComvisHealthCommand::class,
                 PrepararFaturamentoCommand::class,
+                \Modules\ComunicacaoVisual\Console\Commands\FuncoesCommand::class,
+                \Modules\ComunicacaoVisual\Console\Commands\ManhaCommand::class,
+                \Modules\ComunicacaoVisual\Console\Commands\AvisosDoDiaCommand::class,
             ]);
         }
 
         // UC-CVHIG-03: o health-check diário, que até aqui dizia rodar em cron e não estava agendado.
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->command('comvis:health --notify')->dailyAt('06:40')->environments(['live'])->withoutOverlapping();
+            $schedule->command('comunicacao-visual:manha')->dailyAt('06:50')->environments(['live'])->withoutOverlapping(); // US-COMVIS-077
+            $schedule->command('comunicacao-visual:avisos-do-dia')->weekdays()->at('07:00')->environments(['live'])->withoutOverlapping();
         });
     }
 
@@ -54,12 +59,25 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
     {
         $this->app->register(RouteServiceProvider::class);
 
+        // US-SELL-087: a Venda V3 pergunta o preço da linha de m² ao cadastro de materiais e acabamentos.
+        $this->app->bind(\App\Contracts\Grafica\PrecoPorMedida::class, \Modules\ComunicacaoVisual\Services\Venda\PrecoPorMedidaDaGrafica::class);
+
         // Onda D do gerente (US-FORJA-014): o motor da Forja lê a instalação em risco por contrato do núcleo.
         $this->app->tag([\Modules\ComunicacaoVisual\Services\Motor\InstalacaoEmRiscoSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);
         // ADR 0501: a OS e o orçamento da gráfica abrem ao lado da conversa da Jana.
-        $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\OsAoLado::class, \Modules\ComunicacaoVisual\Services\Jana\OrcamentoAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\OsAoLado::class, \Modules\ComunicacaoVisual\Services\Jana\OrcamentoAoLado::class, \Modules\ComunicacaoVisual\Services\Jana\OrcamentoNovoAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
         // Etapa 2 da tela única: a Jana propõe a etapa da OS e a pessoa salva na ficha ao lado.
-        $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\EtapaDaOsAoLado::class], \App\Contracts\Jana\PreencheAoLado::TAG);
+        $this->app->tag([
+            \Modules\ComunicacaoVisual\Services\Jana\EtapaDaOsAoLado::class,
+            \Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado::class, // UC-JUNICA-34: prazo do orçamento
+        ], \App\Contracts\Jana\PreencheAoLado::TAG);
+        // UC-JUNICA-38: o prazo salvo do orçamento volta também pela conversa.
+        $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\DesfazPrazoDoOrcamentoAoLado::class], \App\Contracts\Jana\DesfazAoLado::TAG);
+        // US-COMVIS-079: "o que tem para instalar amanhã?" e "onde está o pedido?" na conversa da Jana.
+        $this->app->bind(\App\Contracts\Motor\AtendenteDoCliente::class, \Modules\ComunicacaoVisual\Services\Robo\AtendenteDaGrafica::class); // US-COMVIS-080
+        $this->app->bind(\App\Contracts\Motor\RuaNaConversa::class, \Modules\ComunicacaoVisual\Services\Jana\RuaNaConversaDaGrafica::class);
+        // Achar a OS e o orçamento pelo pedido na conversa da Jana, para abrir ao lado (UC-JUNICA-31).
+        $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\OsEncontradaAoLado::class, \Modules\ComunicacaoVisual\Services\Jana\OrcamentoEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
     }
 
     protected function registerConfig(): void

@@ -78,6 +78,12 @@ it('017. UpdateCmsPageRequest rejeita feature_image que não seja imagem', funct
     expect($v->fails())->toBeTrue();
 });
 
+// ---------- DeleteCmsPageRequest ----------
+
+it('025. DeleteCmsPageRequest aceita excluir sem informar type', function () {
+    expect(Validator::make([], (new DeleteCmsPageRequest)->rules())->fails())->toBeFalse();
+});
+
 // ---------- SubmitContactFormRequest ----------
 
 it('018. SubmitContactFormRequest exige nome+email+message', function () {

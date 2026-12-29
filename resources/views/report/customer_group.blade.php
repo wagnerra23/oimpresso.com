@@ -15,6 +15,8 @@
             @component('components.filters', ['title' => __('report.filters')])
 
               {!! Form::open(['url' => action([\App\Http\Controllers\ReportController::class, 'getCustomerGroup']), 'method' => 'get', 'id' => 'cg_report_filter_form' ]) !!}
+                {{-- Sem isto um submit do filtro recarregaria na tela React (padrão desde 2026-12-17). --}}
+                <input type="hidden" name="classico" value="1">
                 <div class="col-md-3">
                     <div class="form-group">
                         {!! Form::label('cg_customer_group_id', __( 'lang_v1.customer_group_name' ) . ':') !!}

@@ -122,6 +122,28 @@ on:
       - 'resources/js/Pages/Jana/_components/unica/**'
       - 'Modules/Forja/Resources/js/Pages/Forja/Motor/_components/**'
       - 'tests/js/jana-tela-unica.test.tsx'
+      # Os 19 specs abaixo existiam e não rodavam em lane nenhuma (medido em 2026-12-18 pela nota
+      # da tela, screen-grade 85): os UCs deles ficavam 🧪 sem veredito chegar ao G-7.
+      - 'tests/js/jana-tela-unica-artefatos.test.tsx'
+      - 'tests/js/jana-tela-unica-avisos.test.tsx'
+      - 'tests/js/jana-tela-unica-chips.test.tsx'
+      - 'tests/js/jana-tela-unica-comandos.test.tsx'
+      - 'tests/js/jana-tela-unica-divisa.test.tsx'
+      - 'tests/js/jana-tela-unica-faz-sozinha.test.tsx'
+      - 'tests/js/jana-tela-unica-foto-nota.test.ts'
+      - 'tests/js/jana-tela-unica-grafico.test.tsx'
+      - 'tests/js/jana-tela-unica-lado.test.ts'
+      - 'tests/js/jana-tela-unica-pedir-tarefa.test.tsx'
+      - 'tests/js/jana-tela-unica-plano.test.tsx'
+      - 'tests/js/jana-tela-unica-registro.test.tsx'
+      - 'tests/js/jana-tela-unica-selo.test.tsx'
+      - 'tests/js/jana-tela-unica-sugestoes.test.tsx'
+      - 'tests/js/jana-tela-unica-voz.test.tsx'
+      - 'tests/js/jana-chat-registros-da-resposta.test.tsx'
+      - 'tests/js/jana-desfazer-na-conversa.test.tsx'
+      - 'tests/js/jana-ficha-tela-ao-lado.test.tsx'
+      - 'tests/js/jana-rascunho-ao-sair.test.tsx'
+      - 'tests/js/jana-tarefa-orientar-assumir.test.tsx'
       - '.github/workflows/jana-conversas-gate.yml'
   push:
     branches: [main]
@@ -145,6 +167,28 @@ on:
       - 'resources/js/Pages/Jana/_components/unica/**'
       - 'Modules/Forja/Resources/js/Pages/Forja/Motor/_components/**'
       - 'tests/js/jana-tela-unica.test.tsx'
+      # Os 19 specs abaixo existiam e não rodavam em lane nenhuma (medido em 2026-12-18 pela nota
+      # da tela, screen-grade 85): os UCs deles ficavam 🧪 sem veredito chegar ao G-7.
+      - 'tests/js/jana-tela-unica-artefatos.test.tsx'
+      - 'tests/js/jana-tela-unica-avisos.test.tsx'
+      - 'tests/js/jana-tela-unica-chips.test.tsx'
+      - 'tests/js/jana-tela-unica-comandos.test.tsx'
+      - 'tests/js/jana-tela-unica-divisa.test.tsx'
+      - 'tests/js/jana-tela-unica-faz-sozinha.test.tsx'
+      - 'tests/js/jana-tela-unica-foto-nota.test.ts'
+      - 'tests/js/jana-tela-unica-grafico.test.tsx'
+      - 'tests/js/jana-tela-unica-lado.test.ts'
+      - 'tests/js/jana-tela-unica-pedir-tarefa.test.tsx'
+      - 'tests/js/jana-tela-unica-plano.test.tsx'
+      - 'tests/js/jana-tela-unica-registro.test.tsx'
+      - 'tests/js/jana-tela-unica-selo.test.tsx'
+      - 'tests/js/jana-tela-unica-sugestoes.test.tsx'
+      - 'tests/js/jana-tela-unica-voz.test.tsx'
+      - 'tests/js/jana-chat-registros-da-resposta.test.tsx'
+      - 'tests/js/jana-desfazer-na-conversa.test.tsx'
+      - 'tests/js/jana-ficha-tela-ao-lado.test.tsx'
+      - 'tests/js/jana-rascunho-ao-sair.test.tsx'
+      - 'tests/js/jana-tarefa-orientar-assumir.test.tsx'
 
 concurrency:
   group: jana-conversas-gate-${{ github.ref }}
@@ -178,7 +222,7 @@ jobs:
       # `success()` implícito nem rodaria quando o spec de cima ficasse vermelho.
       # O coletor por-UC varre TODOS os `<testcase>` do XML, então todos os vereditos
       # chegam ao G-7 pelo transporte que já existe.
-      - name: specs jsdom da Jana — conversas + Pro + Memória + composer/chips + card de meta + tela única (vitest/jsdom)
+      - name: specs jsdom da Jana — conversas + Pro + Memória + composer/chips + card de meta + tela única e suas peças (vitest/jsdom)
         run: |
           npx vitest run \
             tests/jana-chat-conversas.test.tsx \
@@ -187,6 +231,26 @@ jobs:
             tests/jana-chat-composer-chips.test.tsx \
             tests/janaMetaCardRodape.spec.tsx \
             tests/js/jana-tela-unica.test.tsx \
+            tests/js/jana-tela-unica-artefatos.test.tsx \
+            tests/js/jana-tela-unica-avisos.test.tsx \
+            tests/js/jana-tela-unica-chips.test.tsx \
+            tests/js/jana-tela-unica-comandos.test.tsx \
+            tests/js/jana-tela-unica-divisa.test.tsx \
+            tests/js/jana-tela-unica-faz-sozinha.test.tsx \
+            tests/js/jana-tela-unica-foto-nota.test.ts \
+            tests/js/jana-tela-unica-grafico.test.tsx \
+            tests/js/jana-tela-unica-lado.test.ts \
+            tests/js/jana-tela-unica-pedir-tarefa.test.tsx \
+            tests/js/jana-tela-unica-plano.test.tsx \
+            tests/js/jana-tela-unica-registro.test.tsx \
+            tests/js/jana-tela-unica-selo.test.tsx \
+            tests/js/jana-tela-unica-sugestoes.test.tsx \
+            tests/js/jana-tela-unica-voz.test.tsx \
+            tests/js/jana-chat-registros-da-resposta.test.tsx \
+            tests/js/jana-desfazer-na-conversa.test.tsx \
+            tests/js/jana-ficha-tela-ao-lado.test.tsx \
+            tests/js/jana-rascunho-ao-sair.test.tsx \
+            tests/js/jana-tarefa-orientar-assumir.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-jana-conversas-junit.xml

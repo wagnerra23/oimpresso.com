@@ -217,8 +217,8 @@ class GrowthBookAdminService
             action: 'rule_upsert',
             flagKey: $key,
             environment: $env,
-            payloadBefore: ['rules' => $beforeRules],
-            payloadAfter: ['rules' => $rulesByEnv],
+            payloadBefore: self::ruleSnapshot($beforeRules, $ruleId),
+            payloadAfter: self::ruleSnapshot($rulesByEnv, $ruleId),
             summary: "Rule {$ruleId} setada (value={$newRule['value']})"
         );
 
@@ -254,8 +254,8 @@ class GrowthBookAdminService
             action: 'rule_remove',
             flagKey: $key,
             environment: $env,
-            payloadBefore: ['rules' => $beforeRules],
-            payloadAfter: ['rules' => $filtered],
+            payloadBefore: self::ruleSnapshot($beforeRules, $ruleId),
+            payloadAfter: self::ruleSnapshot($filtered, $ruleId),
             summary: "Rule {$ruleId} removida"
         );
 
@@ -305,6 +305,51 @@ class GrowthBookAdminService
         );
 
         return $updated;
+    }
+
+    /**
+     * Muda o PADRÃO (`defaultValue`) de uma feature booleana: o valor que vale para quem NÃO
+     * tem regra por empresa — inclusive empresa criada depois. As regras `biz-{N}` e o
+     * environment não mudam. Auditado (`default_value_change`). No-op se o padrão já é esse.
+     *
+     * @return array  Feature atualizada (ou a atual, no no-op)
+     */
+    public function setDefaultValue(string $key, bool $value): array
+    {
+        $this->assertConfigured();
+        $this->assertKeyValid($key);
+
+        $feature = $this->getFeature($key);
+        if ($feature === null) {
+            throw new RuntimeException("Feature '{$key}' não existe.");
+        }
+
+        $antes = (string) ($feature['defaultValue'] ?? '');
+        $depois = $this->boolStr($value);
+        if (strtolower(trim($antes, " \"'")) === $depois) {
+            return $feature;
+        }
+
+        $response = $this->http()->post($this->apiHost . '/features/' . rawurlencode($key), [
+            'defaultValue' => $depois,
+        ]);
+
+        if (! $response->successful()) {
+            throw new RuntimeException(
+                "GrowthBook POST /features/{$key} (defaultValue) falhou: HTTP {$response->status()} — {$response->body()}"
+            );
+        }
+
+        $this->audit(
+            action: 'default_value_change',
+            flagKey: $key,
+            environment: null,
+            payloadBefore: ['defaultValue' => $antes],
+            payloadAfter: ['defaultValue' => $depois],
+            summary: "Padrão de {$key}: {$antes} → {$depois}"
+        );
+
+        return (array) $response->json('feature');
     }
 
     /**
@@ -423,6 +468,32 @@ class GrowthBookAdminService
         }
 
         return (array) $response->json('feature');
+    }
+
+    /**
+     * O que o audit guarda de uma mudança de regra: a regra `$ruleId` (ou null
+     * quando ela não existe) e quantas regras o environment tinha.
+     *
+     * Até 2026-12-22 o audit guardava a lista INTEIRA de regras antes e depois.
+     * Com uma regra `biz-{N}` por empresa, cada linha passou de ~31 KB, e ligar
+     * uma flag empresa por empresa custa O(n²): 3.140 linhas = 98 MB em dezembro,
+     * no banco da Hostinger que tem cota de 2 GB. As outras regras não mudam na
+     * operação, então não há o que auditar nelas.
+     *
+     * @param  array<int, array<string, mixed>>  $rules
+     * @return array{rule: array<string, mixed>|null, rules_count: int}
+     */
+    public static function ruleSnapshot(array $rules, string $ruleId): array
+    {
+        $rule = null;
+        foreach ($rules as $r) {
+            if (($r['id'] ?? null) === $ruleId) {
+                $rule = $r;
+                break;
+            }
+        }
+
+        return ['rule' => $rule, 'rules_count' => count($rules)];
     }
 
     /**

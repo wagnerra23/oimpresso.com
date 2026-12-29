@@ -20,6 +20,11 @@ class PaymentGatewayServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->loadMigrationsFrom(module_path($this->moduleName, 'Database/Migrations'));
 
+        // Trocar arquivos com o banco (envio e retorno): a permissão própria ou a das configurações da empresa, que
+        // já abria a tela. O nome da regra não é o de uma permissão, para o Spatie não responder por ela.
+        \Illuminate\Support\Facades\Gate::define('trocar-arquivos-com-o-banco', fn ($user): bool => $user->can('paymentgateway.arquivos.trocar')
+            || $user->can('business_settings.access'));
+
         // US-PCP-025: cobrança paga de venda vira pagamento na venda (desligado por config).
         \Illuminate\Support\Facades\Event::listen(
             \Modules\PaymentGateway\Events\CobrancaPaga::class,
@@ -39,8 +44,12 @@ class PaymentGatewayServiceProvider extends ServiceProvider
                 \Modules\PaymentGateway\Console\Commands\RetryOrphanWebhookCommand::class,
                 \Modules\PaymentGateway\Console\Commands\RewrapCredentialsCommand::class,
                 \Modules\PaymentGateway\Console\Commands\RegisterInterWebhookCommand::class,
+                \Modules\PaymentGateway\Console\Commands\RegisterC6WebhookCommand::class,
+                \Modules\PaymentGateway\Console\Commands\RegisterCoraWebhookCommand::class,
+                \Modules\PaymentGateway\Console\Commands\RegisterSicrediApiWebhookCommand::class,
                 \Modules\PaymentGateway\Console\Commands\InterReconcilePixCommand::class,
                 \Modules\PaymentGateway\Console\Commands\InterImportarRecebimentosCommand::class,
+                \Modules\PaymentGateway\Console\Commands\InterConferirBoletosCommand::class,
                 \Modules\PaymentGateway\Console\Commands\CorrigirStatusVazioCobrancasCommand::class,
             ]);
         }

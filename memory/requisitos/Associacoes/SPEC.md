@@ -2,8 +2,8 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "3.1"
-last_updated: "2026-12-04"
+version: "3.2"
+last_updated: "2026-12-28"
 lifecycle: em-construcao
 related_adrs:
   - "0451-associacoes-rede-uniafibro-area-de-membros"
@@ -674,6 +674,70 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoDescontosPorParceiroContratoTest.php` (UC-AMB-71, UC-PARAAS-10)
 
+### US-ASSOC-060 · Gestão da associação: quadro social, votação, contas, doações, eventos e voluntários — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-24 · type: story
+
+**Implementado em:** `Modules/Associacoes/Http/Controllers/GestaoAssociativaController.php` · `Modules/Associacoes/Http/Controllers/GestaoAssociativaAcoesController.php` · `Modules/Associacoes/Http/Controllers/PortasDaAssociacaoController.php` · `Modules/Associacoes/Services/`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/GestaoDaAssociacaoVidaContratoTest.php`
+
+**Objetivo:** a diretoria cuida de quem entra e sai, decide em assembleia e presta contas pelo mesmo lugar.
+
+**DoD:**
+- com a função ligada, quem se desliga deixa de ser cobrado; sem ela, a tela avisa que a cobrança segue; quem volta não paga os meses fora;
+- acordo de atrasados nunca convive com a mensalidade paga: ou entra um, ou o outro;
+- página de transparência com cada item da Lei 13.019/2014, art. 11, e o que ainda falta informar;
+- voto secreto: a associação vê que a pessoa votou, não em quem, e cada um confere o próprio recibo;
+- exclusão de associado passa por motivo, defesa e recurso (Código Civil, art. 57);
+- cada função nasce desligada e a empresa liga em Gestão › Funções; desligada, a rota responde 404;
+- tudo por `business_id`, provado na empresa 98 contra a 99;
+- o sistema prepara o texto e a pessoa envia: nada sai sozinho para paciente, associado ou cliente.
+
+**Casos:** `resources/js/Pages/Gestao/Painel.casos.md`.
+
+### US-ASSOC-061 · Alimentos doados e cestas — **P1**
+
+> owner: claude · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/AlimentosDoados.php` · `Modules/Associacoes/Http/Controllers/AlimentosDoadosController.php` · `Modules/Associacoes/Services/AvisosDaGestao.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AlimentosDoadosContratoTest.php`
+
+**Objetivo:** receber alimento doado com a validade, entregar cestas às famílias atendidas e prestar contas ao doador.
+
+**DoD:**
+- nasce desligada (Gestão › Funções › Alimentos doados e cestas); desligada, a rota responde 404;
+- sai primeiro o que vence antes; vencido não entra em cesta;
+- segunda cesta no mês para a mesma família só com permissão própria e motivo;
+- cancelar devolve aos mesmos lotes uma vez só;
+- nome e telefone da família cifrados, fora do ajuste de estoque, da trilha e do endereço; quem só recebe alimento não vê família;
+- o estoque geral continua fora do espaço da associação (ADR 0475): o saldo é o do núcleo, movido pelo `MovimentoInterno`, e a associação só vê alimento e cesta.
+
+**Antes → depois** (dados fictícios): 120 pacotes − 10 vencidos − 40 cestas × 2 = 30 no saldo da filial e na soma dos lotes. Desligada, nada muda.
+
+**Casos:** `resources/js/Pages/Gestao/Painel.casos.md`, UC-ASSOCV-45 a 50.
+
+### US-ASSOC-062 · Empréstimo de bens a associado — **P1**
+
+> owner: claude · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/EmprestimosAoAssociado.php` · `Modules/Associacoes/Http/Controllers/EmprestimosController.php` · `Modules/AssetManagement/Services/EmprestimosDoPatrimonio.php` · `app/Contracts/Patrimonio/EmprestimoDeBens.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/EmprestimoAoAssociadoContratoTest.php`
+
+**Objetivo:** emprestar cadeira de rodas e outros bens a um associado, com prazo, devolução e aviso de atraso.
+
+**DoD:**
+- nasce desligada (Gestão › Funções › Empréstimo de bens a associados); os bens são os do Patrimônio, sem segundo cadastro;
+- só associado ativo leva; nunca sai mais do que há livre;
+- na devolução separa o que vai para conserto, que só volta a ficar livre quando fica pronto;
+- véspera e atraso aparecem na tela com nome e telefone e, no Início, só a quantidade; o sistema não manda mensagem.
+
+**Antes → depois** (dados fictícios): 10 cadeiras − 7 emprestadas − 1 no conserto = 2 livres; voltam 2: 5 emprestadas e 4 livres.
+
+**Casos:** `resources/js/Pages/Gestao/Painel.casos.md`, UC-ASSOCV-51 a 54.
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -706,6 +770,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-08 · v3.3 — US-ASSOC-049: o parceiro marca o voucher como usado na página do QR, com o código de uso de 6 números do associado.
 - 2026-12-08 · v3.4 — US-ASSOC-050: a tabela de preços do parceiro colada de uma vez, com prévia de antes → depois.
 - 2026-12-08 · v3.5 — US-ASSOC-051: a lista de descontos agrupada por parceiro, para o associado e para a associação.
+- 2026-12-24 · v3.2 — US-ASSOC-060 entregue: gestão da associação, tudo desligado de nascença.
 
 ## Referências
 
@@ -719,3 +784,4 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)
 **Fica em backlog (não nesta US entregue):** horário próprio do lembrete do remédio, "PARAR" pela resposta do WhatsApp e a barra nova também na área `/associacoes/m` (hoje vale no app `/paciente`).
+- 2026-12-28 · v3.2 — US-ASSOC-061 (alimentos doados e cestas) e US-ASSOC-062 (empréstimo de bens a associado) escritas com código e testes; cada função nasce desligada.

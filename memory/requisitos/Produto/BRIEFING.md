@@ -2,7 +2,7 @@
 id: requisitos-produto-briefing
 module: Produto
 status: parcial
-updated_at: "2026-10-27"
+updated_at: "2026-12-28"
 owner: W
 related_adrs: ["0093-multi-tenant-isolation-tier-0", "0104-processo-mwart-canonico-unico-caminho", "0121-oimpresso-modular-especializado-por-vertical"]
 ---
@@ -22,7 +22,7 @@ O domínio nasceu no núcleo herdado do UltimatePOS e recebeu requisitos de pari
 | Área | Controller | Blade | React | Achado |
 |---|---|---|---|---|
 | Catálogo e consulta | `ProductController@index/show` | `product/index`, `product/show`, modais | `Produto/Index`, `Produto/Show` | 🟡 Coexistência Blade↔Inertia; a fonte de rollout é o charter, não este resumo |
-| Cadastro e manutenção | `ProductController@create/store/edit/update` | `product/create`, `product/edit` + partials | `Produto/Create`, `Produto/Edit` | 🔴 A casca React ainda não cobre toda a função de produto simples, variável e combo já disponível no Blade |
+| Cadastro e manutenção | `ProductController@create/store/edit/update` | `product/create`, `product/edit` + partials | `Produto/Create`, `Produto/Edit` | 🔴 A casca React ainda não cobre toda a função de produto simples, variável e combo já disponível no Blade. O EAN tem campo próprio por variação (`variations.ean`, 2026-12-28), separado do SKU, e vai na nota fiscal, na busca e no leitor; em branco, vale o SKU que já é um EAN |
 | Variações e formação de preço | `ProductController`, `VariationTemplateController`, `SellingPriceGroupController` | `product/partials/*`, `variation/*`, `selling_price_group/*` | `Produto/SellingPrices` | 🟡 A persistência por variação e tabela existe; o contrato regra+exceção do protótipo ainda não é a implementação React. A composição do preço (imposto do Simples, comissão, despesas e lucro tirados do preço de venda) não existe: US-PROD-032 |
 | Operações em massa e importação | `ProductController`, `ImportProductsController` | `product/bulk-edit`, `import_products/index` | `Produto/BulkEdit` | 🟡 Fluxo dual; importação permanece Blade |
 | Estoque inicial e histórico | `OpeningStockController`, `ImportOpeningStockController`, `ProductController@productStockHistory` | `opening_stock/*`, `import_opening_stock/index`, `product/stock_history*` | `Produto/StockHistory` | 🔴 A Page espera movimentos que o render não fornece; o caminho AJAX legado também reconcilia saldo durante um GET |
@@ -98,6 +98,12 @@ Cada recibo prova a varredura da sua edição; nenhum congela contagens.
 - Correção da premissa do multiplicador: [PR #4464](https://github.com/wagnerra23/oimpresso.com/pull/4464).
 - Decisão dos campos de custo, margem e valor: [PR #4471](https://github.com/wagnerra23/oimpresso.com/pull/4471).
 - Proteção de FK cross-tenant no cadastro: [PR #4554](https://github.com/wagnerra23/oimpresso.com/pull/4554).
+- Vínculo de outra empresa recusado também no Editar, no cadastro rápido, no kit e ao pôr local em vários produtos (UC-PCAD-35, UC-PEDIT-38 e UC-PIDX-59, 2026-12-22).
+- Preço negativo, sub-SKU repetido e valor que o banco cortaria recusados no Novo, no Editar e no cadastro rápido (UC-PCAD-36 e UC-PEDIT-39, 2026-12-22).
+- Vínculo de outra empresa e preço negativo recusados também na edição em massa, e unidade de item de kit de outra empresa recusada no Novo e no Editar (UC-PBULK-07, UC-PBULK-08, UC-PCAD-35 e UC-PEDIT-38, 2026-12-22).
+- Modelo de variação de outra empresa recusado ao acrescentar variação no Editar (UC-PEDIT-38, 2026-12-22).
+- Na tela React da edição em massa, só o preço mexido muda; salvar sem mexer não aumenta mais a venda (UC-PBULK-09, 2026-12-22). A tela aberta hoje ainda é a Blade.
+- Na edição em massa Blade, salvar sem mexer mantém as quatro casas do preço e não cria preço zero em tabela sem preço (UC-PBULK-10 e UC-PBULK-11, 2026-12-22).
 
 ### Backlog contratual
 

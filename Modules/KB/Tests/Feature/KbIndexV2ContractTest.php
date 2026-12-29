@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
 /**
- * Contrato da tela VIVA `/kb/v2` (+ alias `/sops`) — SOPs / KB Unificado tri-pane.
+ * Contrato da tela VIVA `/kb` — SOPs / KB Unificado tri-pane. Desde 2026-12-17 ([W]: fica a v2)
+ * `/kb` serve esta tela; `/kb/v2` e `/sops` são 302 para `/kb`.
  *
  * `uses(Tests\TestCase::class)` já aplicado globalmente em tests/Pest.php
  * (uses(TestCase::class)->in(Modules/KB/Tests/Feature)). NÃO redeclarar aqui.
@@ -24,6 +25,9 @@ use Inertia\Testing\AssertableInertia;
  *
  * Casos: resources/js/Pages/kb/Index.v2.casos.md (UC-KBV2-01..06 + UC-KBV2-13)
  *
+ * @covers-us US-KB-004
+ * @covers-us US-KB-005
+ * @covers-us US-KB-008
  * @see resources/js/Pages/kb/Index.v2.charter.md
  * @see Modules/KB/Http/routes.php — Route::get('/v2') + prefix('sops')
  * @see Modules/KB/Tests/Feature/Wave26KbSmokeTest.php — pattern smoke rota Inertia
@@ -56,8 +60,8 @@ afterEach(function () {
 });
 
 // ── UC-KBV2-01 — rota viva exige autenticação ──────────────────────────────
-it('UC-KBV2-01 · V1: GET /kb/v2 anonimo redireciona login (nunca 200 nem 500)', function () {
-    $response = $this->get('/kb/v2');
+it('UC-KBV2-01 · V1: GET /kb anonimo redireciona login (nunca 200 nem 500)', function () {
+    $response = $this->get('/kb');
 
     expect($response->status())->not->toBe(200);
     expect($response->status())->not->toBe(500);
@@ -84,22 +88,23 @@ it('V2: rotas kb.v2 e sops.index estao registradas nomeadas', function () {
 // testes autenticados concedem a permissão ao user biz=1.
 $permKb = ['jana.mcp.memory.manage'];
 
-it('UC-KBV2-02 · V2b: GET /kb/v2 autenticado renderiza Inertia kb/Index.v2', function () use ($permKb) {
+it('UC-KBV2-02 · V2b: GET /kb autenticado renderiza Inertia kb/Index.v2', function () use ($permKb) {
     kbActAsUser(bizId: 1, permissions: $permKb);
 
-    $response = $this->get('/kb/v2');
+    $response = $this->get('/kb');
 
     $response->assertOk();
     $response->assertInertia(fn (AssertableInertia $p) => $p->component('kb/Index.v2'));
 });
 
-it('UC-KBV2-02 · V2c: alias /sops renderiza o MESMO componente kb/Index.v2', function () use ($permKb) {
+// Decisão [W] 2026-12-17: fica a v2, servida em /kb. /kb/v2 e /sops viram 302 para /kb
+// e levam a query junto (filtro e link antigo continuam valendo).
+it('UC-KBV2-02 · V2c: /kb/v2 e /sops redirecionam 302 para /kb preservando a query', function () use ($permKb) {
     kbActAsUser(bizId: 1, permissions: $permKb);
 
-    $response = $this->get('/sops');
-
-    $response->assertOk();
-    $response->assertInertia(fn (AssertableInertia $p) => $p->component('kb/Index.v2'));
+    $this->get('/kb/v2')->assertStatus(302)->assertRedirect('/kb');
+    $this->get('/sops')->assertStatus(302)->assertRedirect('/kb');
+    $this->get('/kb/v2?category=fiscal&q=nfe')->assertStatus(302)->assertRedirect('/kb?category=fiscal&q=nfe');
 });
 
 // ── UC-KBV2-03 — GET é read-only (não muta estado) ─────────────────────────
@@ -109,7 +114,7 @@ it('UC-KBV2-03 · V3: GET /kb/v2 nao escreve em kb_nodes nem kb_node_versions (r
     $nodesAntes    = DB::table('kb_nodes')->count();
     $versionsAntes = DB::table('kb_node_versions')->count();
 
-    $this->get('/kb/v2')->assertOk();
+    $this->get('/kb')->assertOk();
 
     expect(DB::table('kb_nodes')->count())->toBe($nodesAntes);
     expect(DB::table('kb_node_versions')->count())->toBe($versionsAntes);
@@ -120,7 +125,7 @@ it('UC-KBV2-04 · V4: GET /kb/v2 nao enfileira nenhum Job (sem IA/email/whatsapp
     kbActAsUser(bizId: 1, permissions: $permKb);
     Queue::fake();
 
-    $this->get('/kb/v2')->assertOk();
+    $this->get('/kb')->assertOk();
 
     Queue::assertNothingPushed();
 });
@@ -153,7 +158,7 @@ it('UC-KBV2-05 · V5: payload servido a biz=1 nao contem no de biz=99 (ADR 0093)
         'updated_at'  => now(),
     ]);
 
-    $response = $this->get('/kb/v2');
+    $response = $this->get('/kb');
 
     $response->assertOk();
     // PROVA FORTE (o Controller agora SERVE nodes, então isto morde de verdade):
@@ -181,7 +186,7 @@ it('V6: GET /kb/v2 serve DADO REAL — nodes + categories + business (não mock)
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    $response = $this->get('/kb/v2');
+    $response = $this->get('/kb');
 
     $response->assertOk();
     $response->assertInertia(fn (AssertableInertia $p) =>
@@ -235,7 +240,7 @@ it('V7: payload de biz=1 carrega code_drift_state e nao vaza drift de biz=99 (UC
         'updated_at'       => now(),
     ]);
 
-    $response = $this->get('/kb/v2');
+    $response = $this->get('/kb');
 
     $response->assertOk();
     $response->assertInertia(fn (AssertableInertia $p) => $p->component('kb/Index.v2')->has('nodes.data'));
@@ -246,4 +251,116 @@ it('V7: payload de biz=1 carrega code_drift_state e nao vaza drift de biz=99 (UC
     // Tier 0: nada do drift de biz=99 (nem título nem path):
     expect($response->getContent())->not->toContain('DRIFT BIZ99 OCULTO');
     expect($response->getContent())->not->toContain('ModulesSecretoBiz99.php');
+});
+
+// ── UC-KBV2-15 — Trilhas e troubleshooter vêm da empresa, nunca de exemplo ──────
+// Lote 1 da auditoria KB (2026-12-22): a tela caía em MOCK_PATHS/MOCK_TROUBLESHOOTERS
+// em produção porque o controller não mandava `paths` nem `decision_trees`. Agora manda,
+// adiadas (Inertia::defer). Tenant 98 (o da empresa) × 99 (outra empresa), ADR 0358.
+it('UC-KBV2-15 · V8: paths e decision_trees chegam adiados, da empresa 98, sem nada da 99', function () use ($permKb) {
+    kbCreateBusinessRow(99);
+    $agora = now();
+    DB::table('kb_paths')->insert([
+        'business_id' => 99, 'slug' => 'trilha-biz99-oculta', 'title' => 'TRILHA BIZ99 OCULTA',
+        'status' => 'published', 'hue' => 240, 'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+    DB::table('kb_decision_trees')->insert([
+        'business_id' => 99, 'slug' => 'arvore-biz99-oculta', 'title' => 'ARVORE BIZ99 OCULTA',
+        'status' => 'published', 'hue' => 240, 'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+
+    kbActAsUser(bizId: 98, userId: 9801, permissions: $permKb);
+    $noId = DB::table('kb_nodes')->insertGetId([
+        'business_id' => 98, 'type' => 'article', 'slug' => 'passo-biz98', 'title' => 'Passo 98',
+        'is_editable' => true, 'body_blocks' => json_encode([]), 'status' => 'ok',
+        'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+    $trilhaId = DB::table('kb_paths')->insertGetId([
+        'business_id' => 98, 'slug' => 'trilha-biz98', 'title' => 'Trilha 98',
+        'status' => 'published', 'hue' => 145, 'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+    DB::table('kb_paths')->insert([
+        'business_id' => 98, 'slug' => 'trilha-biz98-rascunho', 'title' => 'Rascunho 98',
+        'status' => 'draft', 'hue' => 145, 'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+    DB::table('kb_path_steps')->insert([
+        'business_id' => 98, 'path_id' => $trilhaId, 'node_id' => $noId, 'position' => 1,
+        'step_type' => 'leitura', 'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+    $arvoreId = DB::table('kb_decision_trees')->insertGetId([
+        'business_id' => 98, 'slug' => 'arvore-biz98', 'title' => 'Arvore 98',
+        'status' => 'published', 'hue' => 60, 'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+    foreach ([1, 2] as $pos) {
+        DB::table('kb_decision_tree_steps')->insert([
+            'business_id' => 98, 'tree_id' => $arvoreId, 'position' => $pos,
+            'question' => "Pergunta {$pos}", 'yes_fix' => 'sim', 'no_fix' => 'nao',
+            'created_at' => $agora, 'updated_at' => $agora,
+        ]);
+    }
+
+    $props = null;
+    $response = $this->get('/kb');
+    $response->assertOk();
+    // Closure comum (não arrow fn): a arrow fn captura $props por valor.
+    $response->assertInertia(function (AssertableInertia $p) use (&$props) {
+        $p->component('kb/Index.v2')
+            ->missing('paths')            // adiadas: não vêm no 1º pedido
+            ->missing('decision_trees')
+            ->loadDeferredProps(function (AssertableInertia $r) use (&$props) {
+                $props = $r->toArray()['props'];
+            });
+    });
+    // A primeira pintura não carrega nada de trilha/árvore (nem da 99).
+    expect($response->getContent())->not->toContain('TRILHA BIZ99 OCULTA');
+
+    expect($props)->toBeArray('as props adiadas não chegaram no 2º pedido');
+    $trilhas = collect($props['paths']);
+    $arvores = collect($props['decision_trees']);
+
+    // Controle positivo: o dado da própria empresa chega, com passo e nó.
+    expect($trilhas->pluck('slug')->all())->toBe(['trilha-biz98']);
+    expect($trilhas->first()['steps'])->toHaveCount(1);
+    expect($trilhas->first()['steps'][0]['node']['slug'])->toBe('passo-biz98');
+    expect($arvores->pluck('slug')->all())->toBe(['arvore-biz98']);
+    expect(collect($arvores->first()['steps'])->pluck('question')->all())->toBe(['Pergunta 1', 'Pergunta 2']);
+
+    // Tier 0: nada da empresa 99; rascunho não aparece.
+    $json = json_encode($props);
+    expect(str_contains($json, 'TRILHA BIZ99 OCULTA'))->toBeFalse();
+    expect(str_contains($json, 'ARVORE BIZ99 OCULTA'))->toBeFalse();
+    expect(str_contains($json, 'trilha-biz98-rascunho'))->toBeFalse();
+});
+
+// ── UC-KBV2-16 — a lista alcança o acervo inteiro (US-KB-008) ───────────────────
+// O teto antigo era 2000: em 2026-12-29 a empresa tinha 2.782 documentos e os mais antigos não
+// apareciam na lista, na busca nem nas contagens. O nó mais antigo é o que o teto cortava.
+it('UC-KBV2-16 · V9: acima de 2000 nós, o mais antigo também chega, e nada da empresa 99', function () use ($permKb) {
+    kbCreateBusinessRow(99);
+    kbActAsUser(bizId: 98, userId: 9801, permissions: $permKb);
+
+    $no = fn (int $biz, string $slug, $quando) => [
+        'business_id' => $biz, 'type' => 'adr', 'slug' => $slug, 'title' => $slug,
+        'is_editable' => false, 'status' => 'ok', 'created_at' => $quando, 'updated_at' => $quando,
+    ];
+    $linhas = [$no(98, 'o-mais-antigo-98', now()->subYear()), $no(99, 'oculto-99', now())];
+    for ($i = 1; $i <= 2004; $i++) {
+        $linhas[] = $no(98, "doc-98-{$i}", now());
+    }
+    foreach (array_chunk($linhas, 500) as $bloco) {
+        DB::table('kb_nodes')->insert($bloco);
+    }
+
+    $slugs = null;
+    $total = null;
+    $this->get('/kb')->assertOk()->assertInertia(function (AssertableInertia $p) use (&$slugs, &$total) {
+        $nodes = $p->toArray()['props']['nodes'];
+        $slugs = array_column($nodes['data'], 'slug');
+        $total = $nodes['total'];
+    });
+
+    expect($slugs)->toHaveCount(2005);
+    expect($total)->toBe(2005);
+    expect(in_array('o-mais-antigo-98', $slugs, true))->toBeTrue();
+    expect(in_array('oculto-99', $slugs, true))->toBeFalse();
 });

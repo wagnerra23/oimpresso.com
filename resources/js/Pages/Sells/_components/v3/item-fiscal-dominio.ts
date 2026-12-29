@@ -64,8 +64,13 @@ export const CLASSIFICACAO_TRIBUTARIA = [
   '400001 — Isenção',
 ];
 
-/** UFs de destino oferecidas no DIFAL pela âncora. */
-export const UFS_DIFAL = ['PR', 'SP', 'RJ', 'MG', 'RS', 'BA', 'PE', 'GO', 'DF'];
+/** UFs de destino do DIFAL: as 27, em ordem alfabética (a âncora tinha 9; UC-V432). */
+export const UFS_DIFAL = [
+  'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA',
+  'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
+];
+/** UF que o DIFAL sugere ao abrir — a de antes, quando a lista começava nela. */
+export const UF_DIFAL_PADRAO = 'PR';
 
 export const MUNICIPIOS_ISSQN = ['Joinville/SC — 4209102', 'Outro município'];
 

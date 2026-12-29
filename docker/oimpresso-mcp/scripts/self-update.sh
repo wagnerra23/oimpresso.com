@@ -54,7 +54,10 @@ prune_backups() {
     done
 }
 MCP_BACKUP_KEEP="${MCP_BACKUP_KEEP:-48}"   # 48 ≈ 12h de histórico a */15min — suficiente pra rollback
-prune_backups 'dirty-*.tar.gz'  "$MCP_BACKUP_KEEP"
+# Os tar.gz têm teto próprio, menor: incidente 2026-12-18, 48 tarballs de ~600 MB cada (core dumps
+# dentro) = 28 GB. Os .list (bytes) seguem com 48 — o histórico do que estava sujo continua.
+MCP_DIRTY_TAR_KEEP="${MCP_DIRTY_TAR_KEEP:-8}"
+prune_backups 'dirty-*.tar.gz'  "$MCP_DIRTY_TAR_KEEP"
 prune_backups 'dirty-*.list'    "$MCP_BACKUP_KEEP"
 prune_backups 'rollback-*.txt'  "$MCP_BACKUP_KEEP"
 
@@ -124,6 +127,30 @@ if [ -f "$SDDSNAP_SRC" ]; then
   fi
 fi
 
+# Mesmo sync anti-drift pra cópia da guarda de disco (incidente 2026-12-18: / a 100%, CI e
+# staging fora). O cron de hora em hora roda /opt/oimpresso-infra/ct100-disk-guard.sh.
+DISKGUARD_SRC="$REPO_DIR/scripts/infra/ct100-disk-guard.sh"
+DISKGUARD_DST="${DISKGUARD_SCRIPT:-/opt/oimpresso-infra/ct100-disk-guard.sh}"
+if [ -f "$DISKGUARD_SRC" ]; then
+  mkdir -p "$(dirname "$DISKGUARD_DST")"
+  if ! cmp -s "$DISKGUARD_SRC" "$DISKGUARD_DST"; then
+    install -m 0755 "$DISKGUARD_SRC" "$DISKGUARD_DST.tmp" && mv -f "$DISKGUARD_DST.tmp" "$DISKGUARD_DST" \
+      && log "disk-guard: cópia da guarda de disco sincronizada com o canônico" \
+      || log "WARN: sync da cópia do disk-guard falhou (não-fatal)"
+  fi
+fi
+# A entrada de cron da guarda também vem do git (infra/cron/disk-guard → /etc/cron.d, 644).
+# O cron relê /etc/cron.d sozinho quando o arquivo muda; não precisa reload.
+DISKGUARD_CRON_SRC="$REPO_DIR/infra/cron/disk-guard"
+DISKGUARD_CRON_DST="${DISKGUARD_CRON:-/etc/cron.d/disk-guard}"
+if [ -f "$DISKGUARD_CRON_SRC" ] && [ -f "$DISKGUARD_DST" ] && [ -d "$(dirname "$DISKGUARD_CRON_DST")" ]; then
+  if ! cmp -s "$DISKGUARD_CRON_SRC" "$DISKGUARD_CRON_DST"; then
+    install -m 0644 "$DISKGUARD_CRON_SRC" "$DISKGUARD_CRON_DST.tmp" && mv -f "$DISKGUARD_CRON_DST.tmp" "$DISKGUARD_CRON_DST" \
+      && log "disk-guard: entrada de cron sincronizada em $DISKGUARD_CRON_DST" \
+      || log "WARN: sync do cron do disk-guard falhou (não-fatal)"
+  fi
+fi
+
 git fetch --quiet origin main || { log "FATAL: git fetch falhou"; exit 1; }
 LOCAL="$(git rev-parse HEAD)"
 REMOTE="$(git rev-parse origin/main)"
@@ -147,11 +174,22 @@ printf 'OLD_HEAD=%s\nNEW_HEAD=%s\nDEPLOYED=%s\nWHEN=%s\n' "$LOCAL" "$REMOTE" "$D
 # Sincroniza o checkout só se atrás (o git-sync pode já ter puxado). Backup dos dirty antes do reset.
 if [ "$LOCAL" != "$REMOTE" ]; then
   git status --porcelain | sed 's/^...//' > "$BK/dirty-$TS.list"
-  if [ -s "$BK/dirty-$TS.list" ]; then
-    tar czf "$BK/dirty-$TS.tar.gz" -T "$BK/dirty-$TS.list" 2>/dev/null \
+  # O tar leva só arquivo de código: fica de fora core dump e qualquer arquivo > 50 MB (o .list
+  # registra todos). Um core de 1,5 GB levava 4 min de gzip e 600 MB por deploy (2026-12-18).
+  TARLIST="$(mktemp)"
+  while IFS= read -r f; do
+    case "$f" in core|core.[0-9]*|*/core.[0-9]*) continue ;; esac
+    if [ -f "$f" ] && [ -n "$(find "$f" -maxdepth 0 -size +50M 2>/dev/null)" ]; then
+      log "backup: $f > 50 MB — fora do tar (fica só no .list)"; continue
+    fi
+    printf '%s\n' "$f" >> "$TARLIST"
+  done < "$BK/dirty-$TS.list"
+  if [ -s "$TARLIST" ]; then
+    tar czf "$BK/dirty-$TS.tar.gz" -T "$TARLIST" 2>/dev/null \
       && log "backup dos dirty files em $BK/dirty-$TS.tar.gz" \
       || log "WARN: backup parcial dos dirty files (não-fatal)"
   fi
+  unlink "$TARLIST" 2>/dev/null
   git reset --hard origin/main || { log "FATAL: reset --hard falhou"; exit 1; }
 fi
 

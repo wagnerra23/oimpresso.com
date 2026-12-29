@@ -279,7 +279,8 @@ it('UC-SAPAC-07 · só a permissão LIGADA vira módulo no card', function () {
     $pacote = pacPorNome(pacPayload(), 'Pacote fictício privado SA-O4c');
 
     expect($pacote['modulos'])->toContain('fictício_ligado_module')
-        ->and($pacote['modulos'])->not->toContain('fictício_desligado_module');
+        ->and($pacote['modulos'])->not->toContain('fictício_desligado_module')
+        ->and($pacote['modulo_chaves'])->toBe(['fictício_ligado_module']);
 
     // O `toContain` acima usa a CHAVE porque nenhum módulo real declara esta permissão
     // fictícia — e o fallback "chave sem rótulo conhecido cai no próprio nome" é deliberado:

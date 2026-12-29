@@ -7,7 +7,7 @@
 //
 // Multi-tenant Tier 0 [ADR 0093]: NUNCA injeta business_id no payload.
 // Controller deriva de auth()->user(). Payload aqui só carrega
-// { tipo, descricao, quantidade, valor_unitario, notes }.
+// { tipo, descricao, quantidade, valor_unitario, product_id, notes }.
 //
 // CRÍTICO React 19 — useCallback nos handlers, useMemo no total calculado
 // (lição PR #717 SaleSheet/FsmActionPanel: re-render loop em descendentes).
@@ -32,19 +32,31 @@ import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Label } from '@/Components/ui/label';
 import { PageHeaderPrimary } from '@/Components/PageHeader/PageHeaderPrimary';
 import type { ItemTipo, ServiceOrderItemDto } from './ServiceOrderItemRow';
+import { AVISO_NOVO_SIM } from './avisoNovoSim';
+import EscolhaRemota, { type Opcao } from '../../_components/recursos/EscolhaRemota';
 
 interface Props {
   serviceOrderId: number;
   item?: ServiceOrderItemDto | null;
+  /** Versão da OS que está na tela: com ela, o servidor recusa apagar o que outra pessoa mudou. */
+  versao?: string;
+  /** Quem está vendo não pode ver valores: o preço não aparece nem vai no pedido. */
+  semValores?: boolean;
+  /** Função `pecas`: a peça sai do saldo ao ser separada, e não só na conclusão. */
+  separaAntes?: boolean;
+  /** Quanto deste item já está separado; já não conta no saldo que a busca mostra. */
+  separado?: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: (item: ServiceOrderItemDto) => void;
 }
 
+interface PecaDoEstoque extends Opcao { preco?: number | null; saldo?: number | null }
+
 const TIPO_OPTIONS: Array<{ value: ItemTipo; label: string; icon: typeof Wrench; hint: string }> = [
-  { value: 'peca', label: 'Peça', icon: Package, hint: 'Material físico (cilindro, filtro)' },
+  { value: 'peca', label: 'Peça', icon: Package, hint: 'Pastilha, filtro, óleo' },
   { value: 'mao_obra', label: 'Mão de obra', icon: Wrench, hint: 'Hora trabalhada pelo mecânico' },
-  { value: 'servico_terceiro', label: 'Serviço terceiro', icon: UserCog, hint: 'Subcontratado externo' },
+  { value: 'servico_terceiro', label: 'Serviço de terceiro', icon: UserCog, hint: 'Feito fora da oficina' },
 ];
 
 function getCsrfToken(): string {
@@ -77,6 +89,10 @@ function formatBRL(num: number): string {
 export default function ServiceOrderItemFormSheet({
   serviceOrderId,
   item,
+  versao,
+  semValores = false,
+  separaAntes = false,
+  separado = 0,
   open,
   onOpenChange,
   onSaved,
@@ -85,6 +101,8 @@ export default function ServiceOrderItemFormSheet({
 
   const [tipo, setTipo] = useState<ItemTipo>('peca');
   const [descricao, setDescricao] = useState('');
+  /** Peça do cadastro: com ela, concluir a OS baixa o estoque. */
+  const [peca, setPeca] = useState<PecaDoEstoque | null>(null);
   // Números, não texto: a digitação pt-BR ("1.234,56") é lida pelo NumericInputPtBR do DS.
   const [quantidade, setQuantidade] = useState<number>(1);
   const [valorUnitario, setValorUnitario] = useState<number>(0);
@@ -101,15 +119,30 @@ export default function ServiceOrderItemFormSheet({
       setQuantidade(numeroDoServidor(item.quantidade));
       setValorUnitario(numeroDoServidor(item.valor_unitario));
       setNotes(item.notes ?? '');
+      setPeca(item.product_id ? { id: item.product_id, nome: item.produto_nome ?? item.descricao } : null);
     } else {
       setTipo('peca');
       setDescricao('');
       setQuantidade(1);
       setValorUnitario(0);
       setNotes('');
+      setPeca(null);
     }
     setFieldErrors({});
   }, [open, item]);
+
+  // Trocar de peça troca o que ela preencheu; o que a pessoa escreveu fica.
+  const escolherPeca = useCallback((nova: PecaDoEstoque | null) => {
+    if (nova) {
+      setDescricao((d) => (d.trim() === '' || d === peca?.nome ? nova.nome : d));
+      setValorUnitario((v) => ((v === 0 || v === peca?.preco) && nova.preco ? nova.preco : v));
+    }
+    setPeca(nova);
+  }, [peca]);
+
+  // A separação é da peça gravada no item: trocou a peça na tela, o texto não fala mais dela.
+  const separadoDe = (id: number): string | null =>
+    separado > 0 && id === item?.product_id ? `${separado.toLocaleString('pt-BR')} ${separado === 1 ? 'separada' : 'separadas'} para esta OS` : null;
 
   const totalCalculado = useMemo(() => {
     return quantidade * valorUnitario;
@@ -126,8 +159,10 @@ export default function ServiceOrderItemFormSheet({
         tipo,
         descricao: descricao.trim(),
         quantidade: arredondar(quantidade, 3),
-        valor_unitario: arredondar(valorUnitario, 2),
+        ...(semValores ? {} : { valor_unitario: arredondar(valorUnitario, 2) }),
+        product_id: tipo === 'peca' ? (peca?.id ?? null) : null,
         notes: notes.trim() || null,
+        ...(isEdit && versao ? { versao } : {}),
       };
 
       const url = isEdit
@@ -164,8 +199,9 @@ export default function ServiceOrderItemFormSheet({
           return;
         }
 
-        const json = (await res.json()) as ServiceOrderItemDto;
+        const json = (await res.json()) as ServiceOrderItemDto & { precisa_nova_aprovacao?: boolean };
         toast.success(isEdit ? 'Item atualizado.' : 'Item adicionado.');
+        if (json.precisa_nova_aprovacao) toast.info(AVISO_NOVO_SIM);
         onSaved(json);
         onOpenChange(false);
       } catch (err) {
@@ -174,7 +210,7 @@ export default function ServiceOrderItemFormSheet({
         setSaving(false);
       }
     },
-    [tipo, descricao, quantidade, valorUnitario, notes, isEdit, item, serviceOrderId, onSaved, onOpenChange],
+    [tipo, descricao, quantidade, valorUnitario, notes, peca, isEdit, item, serviceOrderId, onSaved, onOpenChange, semValores, versao],
   );
 
   return (
@@ -190,7 +226,7 @@ export default function ServiceOrderItemFormSheet({
           <SheetDescription className="text-sm text-muted-foreground">
             {isEdit
               ? 'Atualiza descrição, quantidade ou valor do item lançado.'
-              : 'Lance peça, mão-de-obra ou serviço terceiro nesta OS.'}
+              : 'Peça, mão de obra ou serviço de terceiro.'}
           </SheetDescription>
         </SheetHeader>
 
@@ -243,6 +279,32 @@ export default function ServiceOrderItemFormSheet({
               )}
             </div>
 
+            {tipo === 'peca' ? (
+              <div>
+                <Label htmlFor="item-peca" className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Peça do estoque
+                </Label>
+                <EscolhaRemota<PecaDoEstoque>
+                  id="item-peca"
+                  url={`ordens-servico/${serviceOrderId}/pecas-do-estoque`}
+                  valor={peca}
+                  opcional
+                  detalhe={(p) => {
+                    if (p.saldo == null) return null;
+                    const daOs = separadoDe(p.id);
+                    return daOs ? `${p.saldo.toLocaleString('pt-BR')} ${p.saldo === 1 ? 'livre' : 'livres'}, ${daOs}` : `${p.saldo.toLocaleString('pt-BR')} em estoque`;
+                  }}
+                  onEscolher={escolherPeca}
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {peca ? [separadoDe(peca.id), separaAntes ? 'Sai do estoque quando é separada para a OS' : 'Sai do estoque quando o serviço for concluído'].filter(Boolean).join('. ').concat('.') : 'Opcional. Sem ela, o item entra na OS e o estoque não muda.'}
+                </p>
+                {fieldErrors.product_id && (
+                  <p className="text-xs text-destructive mt-1">{fieldErrors.product_id[0]}</p>
+                )}
+              </div>
+            ) : null}
+
             {/* Descrição */}
             <div>
               <Label htmlFor="item-descricao" className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -251,12 +313,11 @@ export default function ServiceOrderItemFormSheet({
               <Input
                 id="item-descricao"
                 type="text"
-                maxLength={150}
+                maxLength={255}
                 value={descricao}
                 onChange={(e) => setDescricao(e.target.value)}
-                placeholder="Ex: Cilindro hidráulico 6.5T"
+                placeholder="Ex.: Pastilha de freio dianteira"
                 required
-                autoFocus={!isEdit}
                 className="mt-1"
               />
               {fieldErrors.descricao && (
@@ -272,7 +333,7 @@ export default function ServiceOrderItemFormSheet({
                 </Label>
                 <NumericInputPtBR
                   id="item-quantidade"
-                  precision={3}
+                  precision={Number.isInteger(quantidade) ? 0 : 3}
                   value={quantidade}
                   onChange={setQuantidade}
                   required
@@ -282,7 +343,7 @@ export default function ServiceOrderItemFormSheet({
                   <p className="text-xs text-destructive mt-1">{fieldErrors.quantidade[0]}</p>
                 )}
               </div>
-              <div>
+              {semValores ? null : <div>
                 <Label htmlFor="item-valor-unitario" className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Valor unit. (R$) *
                 </Label>
@@ -298,18 +359,18 @@ export default function ServiceOrderItemFormSheet({
                 {fieldErrors.valor_unitario && (
                   <p className="text-xs text-destructive mt-1">{fieldErrors.valor_unitario[0]}</p>
                 )}
-              </div>
+              </div>}
             </div>
 
             {/* Total calc client-side (readonly visual) */}
-            <div className="rounded-md border border-emerald-200 bg-emerald-50/60 px-3 py-2 flex items-center justify-between">
+            {semValores ? null : <div className="rounded-md border border-emerald-200 bg-emerald-50/60 px-3 py-2 flex items-center justify-between">
               <span className="text-[10.5px] font-semibold uppercase tracking-wider text-emerald-800">
                 Total
               </span>
               <span className="text-base tabular-nums font-semibold text-emerald-800">
                 {formatBRL(totalCalculado)}
               </span>
-            </div>
+            </div>}
 
             {/* Notes opcional */}
             <div>

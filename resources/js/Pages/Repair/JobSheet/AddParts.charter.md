@@ -8,12 +8,14 @@ status: draft
 last_validated: "2026-05-15"
 parent_module: Repair
 related_adrs: [104, 93]
+related_us: [US-REPA-007]
 tier: A
 mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/os-page.jsx"
   blueprint_screenshot_approval: "SYNC_LOG (pendente)"
   derived_screens: [AddParts]
   divergence_from_blueprint: "form add-peças não existe no blueprint OS (assumido fluxo POS) — reuso parcial header+stats apenas"
+related_runbook: memory/requisitos/Repair/RUNBOOK-jobsheet-add-parts.md
 ---
 
 # Page Charter — /repair/job-sheet/add-parts/{id}
@@ -27,6 +29,7 @@ Adicionar peças (variations) à OS pra cobrar do cliente. Form com lista editá
 - Tabela peças (add/remove rows)
 - Variation lookup (select async)
 - Submit POST → `saveParts`
+- Avisar que as peças entram na venda e saem do estoque quando a OS conclui
 
 ## Non-Goals
 
@@ -49,7 +52,7 @@ Adicionar peças (variations) à OS pra cobrar do cliente. Form com lista editá
 
 ## Automation Anti-hooks
 
-- ❌ NÃO consome estoque ao salvar parts (consumo via FSM action)
+- ❌ NÃO consome estoque ao salvar parts (a baixa é na conclusão da OS, `VendaDaOs`). Com a OS já aprovada no fluxo, salvar ajusta só a reserva (UC-JSP-11)
 - ❌ NÃO chama LLM
 
 ## Histórico
@@ -57,3 +60,6 @@ Adicionar peças (variations) à OS pra cobrar do cliente. Form com lista editá
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-05-15 | Agent W3-E | Inicial |
+| 2026-12-21 | [W+C] | Decisão [W]: a venda da OS soma as peças e baixa o estoque; a tela avisa |
+| 2026-12-28 | [W+C] | Salvar peças ajusta a reserva da OS já aprovada; o saldo não muda |
+| 2026-12-29 | [W+C] | O pedido de conclusão é de uma OS só (UC-JSP-13); concluída ou com venda valendo, as peças não mudam (UC-JSP-14); no celular a lista cabe na tela |

@@ -14,6 +14,7 @@ use Spatie\Permission\Models\Permission;
 uses(Tests\TestCase::class);
 
 // @covers-us US-SUPER-011
+// @covers-us US-SUPER-013
 
 /**
  * Contrato da tela `/superadmin` (visão geral) — onda SA-O1 (Blade/AdminLTE → Inertia).
@@ -235,9 +236,9 @@ it('UC-SADASH-07 · a série de tendência cobre os meses sem assinatura', funct
     }
 });
 
-// ── UC-SADASH-08 · painel e Páginas na navegação do módulo ──────────────────
+// ── UC-SADASH-08 · painel na navegação do módulo, sem Páginas do site ──────────────────
 
-it('UC-SADASH-08 · a topnav do Superadmin leva ao painel e às Páginas do site', function () {
+it('UC-SADASH-08 · a navegação do Superadmin leva ao painel e não repete o CMS com Páginas do site', function () {
     $this->actingAs(dashSuperadmin())
         ->get('/superadmin')
         ->assertOk()
@@ -246,10 +247,39 @@ it('UC-SADASH-08 · a topnav do Superadmin leva ao painel e às Páginas do site
             expect($topnav)->toBeArray();
             $hrefs = array_column($topnav['items'], 'href');
             expect($hrefs)->toContain('/superadmin');
-            expect($hrefs)->toContain('/superadmin/frontend-pages');
+            // [W] 2026-12-22: fora do menu (a tela segue no endereço direto).
+            expect($hrefs)->not->toContain('/superadmin/frontend-pages');
             // Os que já existiam continuam: a mudança soma, não troca.
             expect($hrefs)->toContain('/superadmin/usuarios');
+            // [W] 2026-12-22: leva à lista de módulos, não ao instalador do próprio Superadmin.
+            expect($hrefs)->toContain('/modulos')->not->toContain('/superadmin/install');
+            // UC-VOZ-18: Chamados tem item próprio no menu; aqui apareceria duas vezes.
+            expect($hrefs)->not->toContain('/voz-do-cliente');
             // Endpoint DataTables não é tela.
             expect($hrefs)->not->toContain('/all-subscriptions');
         });
+});
+
+it('UC-SADASH-08 · o item Super Admin publica as telas do módulo (sidebar e abas) sem Páginas do site', function () {
+    $user = dashSuperadmin();
+    $this->actingAs($user);
+    \App\Facades\Menu::create('admin-sidebar-menu', fn ($m) => $m->url('/home', 'Visão geral'));
+    app(\Modules\Superadmin\Http\Controllers\DataController::class)->modifyAdminMenu();
+    $menu = app(\App\Services\ShellMenuBuilder::class)->build(request()->setUserResolver(fn () => $user));
+
+    $item = collect($menu)->firstWhere('label', 'Super Admin');
+    expect($item)->not->toBeNull();
+    $telas = array_column($item['ghosts'] ?? [], 'href');
+    expect($telas)->toContain('/superadmin');
+    expect($telas)->toContain('/superadmin/business');
+    expect($telas)->not->toContain('/superadmin/frontend-pages');
+    expect($telas)->toContain('/modulos')->not->toContain('/superadmin/install');
+    // [W] 2026-12-22: "Visão geral" é a primeira, e Backup é aba como Módulos.
+    expect($telas[0])->toBe('/superadmin');
+    expect($telas)->toContain('/backup');
+    // UC-SB-16: cada tela diz a área (o item do sidebar que a abre), e as áreas são só estas.
+    expect(array_values(array_unique(array_column($item['ghosts'], 'area'))))
+        ->toBe(['Visão geral', 'Clientes', 'Associações e clínicas', 'Manutenção']);
+    // O hub "Plataforma" saiu do menu ([W] 2026-12-22).
+    expect(array_column($menu, 'label'))->not->toContain('Plataforma');
 });

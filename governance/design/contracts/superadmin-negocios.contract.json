@@ -1,34 +1,42 @@
 {
-  "_nota": "Copy e seções derivadas do contrato escrito por [CC] em cowork-inbox/SUPERADMIN-F1-2026-08-18.md §3, TRADUZIDAS para o schema que a máquina deste repositório consome (contract.schema.json: alvo + secoes[{id,copy,estados}]). O original usa outro formato (screen/views/copy-plana/states/forbidden) e descreve UMA tela `Superadmin/Index` com seis views; a migração F3 entregou telas SEPARADAS, então o contrato do F1 vira DOIS. Mesmo caminho que o modulos.contract.json seguiu.",
-  "_nota_invisivel": "Por que só agora: o F1 estava no projeto Cowork desde 2026-08-18 e era INVISÍVEL ao repositório — o detector de frescor do espelho só olhava .jsx/.html/.css/.js (consertado em #6019). A onda inteira foi construída de uma cópia colada no chat, e as copy abaixo bateram por acerto, não por contrato. Agora batem por contrato.",
-  "_nota_recorte": "⚠️ 4 das 7 seções que o F1 §1 pede pra view `negocios`. De fora: `bulkbar` (comunicar/exportar/desativar) e a seleção múltipla que a alimenta — produção não tem, e dependem das ações da SA-O3; e o `FormDrawer novo/editar` — o pré-flight da SA-O3 (#6011) MEDIU que `edit`/`update` são andaime quebrado (view inexistente + método de corpo vazio), ou seja não há comportamento a contratar ainda.",
+  "_nota": "Lista única de Clientes, Office e online: copy do desenho aprovado por [W] em 2026-12-22. As 4 seções do drawer vêm do F1 [CC] de 2026-08-18 (superadmin-page.jsx) e continuam.",
   "tela": "superadmin/Negocios",
-  "fonte": "prototipo-ui/cowork/Wagner/superadmin-page.jsx",
+  "fonte": "prototipo-ui/cowork/Wagner/clientes-plataforma.html",
   "_nota_fonte": "Mesma âncora que o charter declara em `related_prototype`.",
   "alvo": [
     "Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx"
   ],
   "secoes": [
     {
-      "id": "superadmin.negocios.busca-filtros",
-      "_papel": "busca com `/` + os 4 filtros combináveis do F1 (UC-SA-004)",
+      "id": "superadmin.negocios.sistemas",
+      "_papel": "abas por sistema, com contagem",
       "copy": [
-        "Assinatura",
-        "Status do negócio",
-        "Última venda"
+        "Todos",
+        "Office",
+        "Online"
+      ],
+      "estados": [
+        "carregando"
+      ]
+    },
+    {
+      "id": "superadmin.negocios.busca-filtros",
+      "_papel": "busca com `/` + uso, contrato e (no online) pacote",
+      "copy": [
+        "Uso",
+        "Contrato"
       ],
       "estados": []
     },
     {
       "id": "superadmin.negocios.tabela",
-      "_papel": "6 colunas. O F1 pede 5 + seleção; produção tem 6 sem seleção — divergência declarada, não escondida.",
+      "_papel": "5 colunas do desenho; cada sistema mostra o seu uso e o seu contrato",
       "copy": [
-        "Negócio",
-        "Dono",
-        "Pacote",
-        "Assinatura",
-        "Status",
-        "Cadastro"
+        "Cliente",
+        "Sistema",
+        "Uso",
+        "Contrato",
+        "Dono"
       ],
       "estados": [
         "vazio-filtro",
@@ -38,7 +46,7 @@
     },
     {
       "id": "superadmin.negocios.paginacao",
-      "_papel": "paginação server-side. ⚠️ F1 pede 6/página; produção usa 20 — decisão [W] em aberto.",
+      "_papel": "paginação no servidor, 20 por página, como o desenho",
       "copy": [],
       "estados": []
     },
@@ -58,6 +66,7 @@
     }
   ],
   "ordem": [
+    "superadmin.negocios.sistemas",
     "superadmin.negocios.busca-filtros",
     "superadmin.negocios.tabela",
     "superadmin.negocios.paginacao",

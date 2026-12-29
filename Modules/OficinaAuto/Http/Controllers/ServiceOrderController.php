@@ -5,15 +5,23 @@ namespace Modules\OficinaAuto\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 use App\Support\Privacy\PiiRedactor;
+use App\Contracts\Financeiro\CobrancaDasVendas;
 use Modules\OficinaAuto\Entities\OaInspectionItem;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\Vehicle;
 use Modules\OficinaAuto\Http\Requests\StoreServiceOrderRequest;
 use Modules\OficinaAuto\Http\Requests\UpdateServiceOrderRequest;
+use Modules\OficinaAuto\Services\AgendaDaOficina;
+use Modules\OficinaAuto\Services\EtapasDaOs;
+use Modules\OficinaAuto\Services\FormularioDaOs;
+use Modules\OficinaAuto\Services\ListaDeOrdens;
+use Modules\OficinaAuto\Services\SituacaoNoPatio;
+use Modules\OficinaAuto\Services\UmaPorVez;
 
 /**
  * ServiceOrderController — CRUD de Ordens de Serviço (Modules/OficinaAuto V0).
@@ -37,31 +45,45 @@ use Modules\OficinaAuto\Http\Requests\UpdateServiceOrderRequest;
  */
 class ServiceOrderController extends Controller
 {
+    use Concerns\LeTexto;
+
     /**
-     * Index dashboard de Ordens de Serviço (V0.5 — pré-reunião Martinho 13/maio).
+     * Aba Ordens de serviço: todas as OS da empresa, inclusive as entregues, em lista paginada.
+     * O trabalho em andamento fica no Pátio ({@see board()}).
      *
-     * Visão única de REPARO (ADR 0265 — locação erradicada): 3 KPIs + filtros +
-     * tabela rica. Espelha layout de Vehicles Index (Wave 5-B) e mockup
-     * memory/requisitos/OficinaAuto/demo-martinho-2026-05-13/mockup.html
+     * Query: ?situacao=abertas|atrasadas|receber|entregues|todas · ?q= · ?mecanico=
      *
-     * Schema::hasColumn fallback porque colunas Wave 5-A (order_type / number /
-     * started_at) podem não estar migradas ainda nessa branch.
-     *
-     * Filtros aceitos (locação erradicada — ADR 0265):
-     *  - ?status=manutencao_ativa | concluida_mes | atrasada | all
-     *    (atrasada = OS não-terminal com expected_completion vencida — atraso de reparo)
-     *  - ?type=manutencao | mecanica | all
-     *  - ?q=<busca em number/cliente/vehicle>
+     * @see resources/js/Pages/OficinaAuto/ServiceOrders/Index.tsx
      */
     public function index(Request $request): Response
     {
-        // Tela unificada "Oficina Auto" (pedido [W] 2026-06-11): /ordens-servico e
-        // /ordens-servico/board servem a MESMA tela (workspace com toggle Kanban·Lista·
-        // Grade·Fila in-page, KPIs/abas/toolbar compartilhados). index() delega pro
-        // board() — zero duplicação de payload ou de componentes. A antiga listagem
-        // paginada separada (componente OficinaAuto/ServiceOrders/Index) foi aposentada;
-        // as 4 views derivam do mesmo payload `columns`.
-        return $this->board($request);
+        abort_unless(
+            auth()->user()->can('superadmin')
+            || auth()->user()->can('oficinaauto.service_order.view'),
+            403
+        );
+
+        $businessId = (int) (session('user.business_id') ?? session('business.id') ?? 0);
+        $q = $this->texto($request, 'q');
+        $mecanico = $request->integer('mecanico') ?: null;
+        $situacao = $this->texto($request, 'situacao');
+        if (! in_array($situacao, ListaDeOrdens::SITUACOES, true)) {
+            $situacao = 'abertas';
+        }
+        $lista = app(ListaDeOrdens::class);
+        $usuario = auth()->user();
+
+        return Inertia::render('OficinaAuto/ServiceOrders/Index', [
+            'filters'   => ['situacao' => $situacao, 'q' => $q, 'mecanico' => $mecanico],
+            'ordens'    => Inertia::defer(fn () => app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class)->filtrar($lista->listar($businessId, $usuario, $situacao, $q, $mecanico))),
+            'contagens' => Inertia::defer(fn () => $lista->contagens($businessId, $usuario)),
+            'mecanicos' => Inertia::defer(fn () => $this->buildBoardFilterOptions(
+                static function ($todas): void {
+                },
+                $businessId,
+                Schema::hasColumn('service_orders', 'assigned_user_id'),
+            )[1]),
+        ]);
     }
 
     /**
@@ -92,12 +114,15 @@ class ServiceOrderController extends Controller
         );
 
         $businessId = (int) (session('user.business_id') ?? session('business.id') ?? 0);
-        $q = $request->string('q')->toString();
+        $q = $this->texto($request, 'q');
         // Filtros do quadro (mesmo eixo Box/Mecânico que o RichSheet mostra).
         // box_label/assigned_user_id chegaram na Wave 2.1 (US-OFICINA-027) — guard de schema.
         $hasResourceSchema = Schema::hasColumn('service_orders', 'box_label');
         $mecanico = $request->integer('mecanico') ?: null;
-        $box      = $request->string('box')->toString();
+        $box      = $this->texto($request, 'box');
+
+        // Módulo recém-ligado: o Pátio já abre com as etapas. Quem tem as suas não muda.
+        app(\Modules\OficinaAuto\Services\ServiceOrderPipelineStarter::class)->garantirEtapas($businessId);
 
         // Stages do processo real do carro, ordenados (multi-tenant via business_id).
         $stages = \App\Domain\Fsm\Models\SaleProcessStage::query()
@@ -136,27 +161,23 @@ class ServiceOrderController extends Controller
 
         $orders = ServiceOrder::query()
             ->with([
-                'vehicle:id,plate,vehicle_type,mileage_at_entry',
+                // Sem lista de colunas: a conferência da etapa lê o contact_id do veículo, e marca e
+                // modelo só existem depois da migration de peças compatíveis.
+                'vehicle',
                 'contact:id,name',
                 'assignedUser:id,first_name,last_name,surname',
                 'dviInspectionItems',
                 'dviInspectionItems.arquivos',
+                // Conferência da etapa (SituacaoNoPatio): carregados em lote, sem consulta por OS.
+                'items',
+                'arquivos',
             ])
             ->where($boardMembership)
             // Filtro por mecânico (assigned_user_id) e/ou box (texto livre) — query (canon
             // charter), não client-side. Guard de schema pra ambiente pré-Wave 2.1.
             ->when($hasResourceSchema && $mecanico !== null, fn ($qb) => $qb->where('assigned_user_id', $mecanico))
             ->when($hasResourceSchema && $box !== '', fn ($qb) => $qb->where('box_label', $box))
-            ->when($q !== '', function ($qb) use ($q) {
-                $like = '%' . $q . '%';
-                $qb->where(function ($w) use ($like, $q) {
-                    if (ctype_digit($q)) {
-                        $w->orWhere('id', (int) $q);
-                    }
-                    $w->orWhereHas('vehicle', fn ($v) => $v->where('plate', 'like', $like))
-                        ->orWhereHas('contact', fn ($c) => $c->where('name', 'like', $like));
-                });
-            })
+            ->tap(fn ($qb) => ListaDeOrdens::buscar($qb, $q))
             ->orderByDesc('id')
             ->limit(300)
             ->get();
@@ -168,6 +189,7 @@ class ServiceOrderController extends Controller
         $lastActivityByOsId = $this->buildLastActivityMap($orders->pluck('id')->all(), $businessId);
 
         // Agrupa cards por stage_key (null → coluna inicial).
+        $situacao = app(SituacaoNoPatio::class);
         $cardsByStage = [];
         foreach ($boardStages as $s) {
             $cardsByStage[$s->key] = [];
@@ -185,7 +207,7 @@ class ServiceOrderController extends Controller
                 $order,
                 $currentStageId !== null,
                 $lastActivityByOsId[$order->id] ?? null,
-            );
+            ) + $situacao->da($order, $stageKey, $currentStageId !== null, auth()->user());
         }
 
         $columns = $boardStages->map(fn ($s) => [
@@ -196,13 +218,13 @@ class ServiceOrderController extends Controller
             'count' => count($cardsByStage[$s->key] ?? []),
         ])->all();
 
-        return Inertia::render('OficinaAuto/ServiceOrders/Board', [
+        return Inertia::render('OficinaAuto/ServiceOrders/Board', app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class)->filtrar([
             'columns'      => $columns,
             'kpis'         => $this->buildBoardKpis($columns, count($boxOptions)),
             'process_seeded' => $boardStages->isNotEmpty(),
             'filters'      => ['q' => $q, 'mecanico' => $mecanico, 'box' => $box !== '' ? $box : null],
             'filterOptions' => ['boxes' => $boxOptions, 'mecanicos' => $mecanicoOptions],
-        ]);
+        ]));
     }
 
     /**
@@ -387,12 +409,14 @@ class ServiceOrderController extends Controller
             'in_pipeline'       => $inPipeline,
             'plate'             => $order->vehicle?->getAttribute('plate'),
             'vehicle_type'      => $order->vehicle?->getAttribute('vehicle_type'),
+            'veiculo'           => SituacaoNoPatio::nomeDoVeiculo($order->vehicle),
             'cliente_nome'      => $order->contact?->getAttribute('name'),
             'thumb_url'         => $thumbUrl,
             'dvi_done'          => $dviDone,
             'dvi_total'         => $dviTotal,
             'dvi_critico'       => $dviCritico,
-            'valor'             => (float) $order->total_items,
+            // Mesma soma do accessor total_items, sobre os itens já carregados (sem consulta por OS).
+            'valor'             => round((float) $order->items->sum('valor_total'), 2),
             // box + mechanic_id alimentam o re-pivot client-side do quadro (menu Visão:
             // Foco Box/Mecânico) e a capacidade "x/y boxes" — Onda 1 paridade Cowork.
             'box'               => is_string($boxLabel) && $boxLabel !== '' ? $boxLabel : null,
@@ -459,7 +483,7 @@ class ServiceOrderController extends Controller
     }
 
 
-    public function create(): Response
+    public function create(Request $request, AgendaDaOficina $agenda, FormularioDaOs $formulario): Response
     {
         abort_unless(
             auth()->user()->can('superadmin')
@@ -467,35 +491,38 @@ class ServiceOrderController extends Controller
             403
         );
 
-        $vehicles = Vehicle::query()
-            ->orderBy('plate')
-            ->limit(500)
-            ->get(['id', 'plate', 'secondary_plate', 'vehicle_type']);
-
-        // Clientes (donos dos caminhões de terceiros) pro combobox do Create — charter
-        // exige (sem cliente o gate de aprovação WhatsApp não tem destinatário). Sweep
-        // ADR 0265: Create.tsx renderiza o campo só quando a prop `contacts` chega.
-        // Multi-tenant Tier 0 (ADR 0093): business_id EXPLÍCITO + scopes Contact canon
-        // (onlyCustomers/active). Contact não tem global scope (pattern UltimatePOS).
+        // Multi-tenant Tier 0 (ADR 0093): FormularioDaOs filtra tudo pela empresa recebida.
         $businessId = (int) (session('user.business_id') ?? session('business.id') ?? 0);
-        $contacts = \App\Contact::where('contacts.business_id', $businessId)
-            ->onlyCustomers()
-            ->active()
-            ->orderBy('contacts.name')
-            ->limit(500)
-            ->get(['contacts.id', 'contacts.name']);
+
+        // "Chegou, abrir OS" da Agenda: o formulário nasce com o veículo, o cliente e o motivo.
+        $entrada = $request->integer('agendamento') > 0
+            ? $agenda->aberto($businessId, $request->integer('agendamento')) : null;
+        // As listas param em 500: o veículo e o cliente já marcados entram mesmo fora delas.
+        $veiculo = $entrada === null ? $request->integer('vehicle') : (int) $entrada->vehicle_id;
+        $cliente = $entrada?->contact_id === null ? null : (int) $entrada->contact_id;
 
         return Inertia::render('OficinaAuto/ServiceOrders/Create', [
-            'vehicles' => $vehicles,
+            // Avisos antes de abrir (dívida, garantia, recusado, km): só na empresa que ligou alguma função.
+            'avisos_ligados' => app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligados($businessId) !== [],
+            'agendamento' => $entrada === null ? null : [
+                'id'         => (int) $entrada->id,
+                'quando'     => $entrada->inicio->format('d/m') . ' às ' . $entrada->inicio->format('H:i'),
+                'vehicle_id' => (int) $entrada->vehicle_id,
+                'contact_id' => $entrada->contact_id,
+                'motivo'     => $entrada->observacao,
+            ],
+            'vehicles' => $formulario->veiculos($businessId, $veiculo > 0 ? $veiculo : null),
             'statuses' => self::statuses(),
-            'contacts' => $contacts,
-            // Cadastro rápido de veículo dentro do drawer da OS (QuickAddVehicleSheet, mesmo
+            'contacts' => $formulario->clientes($businessId, $cliente),
+            'historico' => Inertia::defer(fn () => $formulario->historico($businessId)),
+            'opcoes' => Inertia::defer(fn () => $formulario->quemEOnde($businessId)),
+            // Cadastro rápido de veículo dentro da Nova OS (QuickAddVehicleSheet, mesmo
             // endpoint JSON do quick-add da venda — ADR 0251). Lista estática, sem consulta.
             'vehicleTypes' => VehicleController::vehicleTypes(),
         ]);
     }
 
-    public function store(StoreServiceOrderRequest $request): RedirectResponse
+    public function store(StoreServiceOrderRequest $request, AgendaDaOficina $agenda): RedirectResponse
     {
         // D8 Security Wave 15: FormRequest authorize() + abort_unless defense-in-depth.
         abort_unless(
@@ -515,7 +542,18 @@ class ServiceOrderController extends Controller
         // real de reparo) quando não informado. Create.tsx já manda 'mecanica'.
         $validated['order_type'] ??= 'mecanica';
 
-        $order = ServiceOrder::create($validated);
+        $agendamentoId = isset($validated['agendamento_id']) ? (int) $validated['agendamento_id'] : null;
+        unset($validated['agendamento_id']);
+
+        // Mesma transação: a OS só existe se a entrada marcada virou `atendido`, e vice-versa.
+        $order = DB::transaction(function () use ($validated, $agendamentoId, $agenda): ServiceOrder {
+            $order = ServiceOrder::create($validated);
+            if ($agendamentoId !== null) {
+                $agenda->atender((int) $order->business_id, $agendamentoId, $order);
+            }
+
+            return $order;
+        });
 
         // UC-07/UC-11 (casos.md Produção/Oficina): a OS recém-criada é o "documento vivo"
         // do veículo no kanban. Sem este vínculo o card fica "sem OS" (bucket disponivel não
@@ -569,7 +607,7 @@ class ServiceOrderController extends Controller
             'contact:id,name,mobile',
             'transaction:id,business_id,invoice_no,final_total,transaction_date',
             // Wave 2.3 US-OFICINA-027 — drawer ServiceOrderRichSheet seção PEÇAS & MÃO DE OBRA
-            'items',
+            'items.product:id,name',
             // Wave 2.1 US-OFICINA-027 — drawer KV grid modo manutenção (Mecânico)
             'assignedUser:id,first_name,last_name,surname',
             // US-OFICINA-040 — itens DVI pra seção "Vistoria → orçamento" no Show
@@ -578,207 +616,193 @@ class ServiceOrderController extends Controller
             'arquivos',
         ]);
 
-        // Accept-aware: drawer ServiceOrderSheet faz fetch JSON via header.
-        // Hotfix Wave 7+ — drawer chamava /oficina-auto/service-orders/{id} esperando
-        // JSON mas show() só retornava Inertia HTML (HTTP 404 percebido por drawer).
-        if ($request->wantsJson()) {
-            // Etapa FSM atual pro eyebrow do drawer ("OS #103 · Em execução"). Mostra a
-            // ETAPA real do processo, não o status cru (paridade protótipo Cowork · polish
-            // [W] 2026-06-11). OS sem pipeline iniciado (current_stage_id null) cai na etapa
-            // INICIAL — espelha o $initialStageKey do board(). Mesmo guard multi-tenant do
-            // board: withoutGlobalScope no process + business_id explícito (ADR 0093).
-            $currentStage = null;
-            if (Schema::hasColumn('service_orders', 'current_stage_id')) {
-                $stageBaseQuery = \App\Domain\Fsm\Models\SaleProcessStage::query()
-                    ->whereHas('process', function ($p) use ($order) {
-                        $p->withoutGlobalScope(\App\Scopes\ScopeByBusiness::class)
-                            ->where('business_id', $order->business_id)
-                            ->where('key', 'oficina_mecanica_os');
-                    });
-                $stageId = $order->getAttribute('current_stage_id');
-                $stage = $stageId !== null
-                    ? (clone $stageBaseQuery)->whereKey($stageId)->first(['id', 'key', 'name'])
-                    : null;
-                if ($stage === null) {
-                    $stage = (clone $stageBaseQuery)->where('is_initial', true)->first(['id', 'key', 'name']);
-                }
-                if ($stage !== null) {
-                    $currentStage = ['key' => $stage->key, 'name' => $stage->name];
-                }
-            }
+        // A gaveta e a tela cheia mostram o mesmo detalhe: um payload só para as duas.
+        // Função `equipe`: preço e custo saem em branco para quem não pode ver valores.
+        $detalhe = app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class)->filtrar($this->payloadDoDetalhe($order));
 
-            // Campos de locação (delivery_address/expected_return_date/daily_rate/
-            // dias_locacao) ERRADICADOS do payload (ADR 0265) — colunas ficam no DB
-            // como dado histórico; UI/contrato não.
-            return response()->json([
-                'id'                    => $order->id,
-                'number'                => 'OS-' . str_pad((string) $order->id, 5, '0', STR_PAD_LEFT),
-                'status'                => $order->status,
-                // Etapa FSM atual (key + name PT) pro eyebrow do drawer — null se o processo
-                // oficina_mecanica_os não estiver seedado pro negócio.
-                'current_stage'         => $currentStage,
-                'order_type'            => $order->order_type,
-                'expected_completion'   => $order->expected_completion,
-                'valor_receber'         => $order->valor_receber ?? 0,
-                'is_overdue'            => $order->is_overdue ?? false,
-                'entered_at'            => $order->entered_at,
-                'started_at'            => $order->entered_at,
-                'completed_at'          => $order->completed_at,
-                'notes'                 => $order->notes,
-                // Wave 2.1 US-OFICINA-027 — drawer modo manutenção (sub-vertical 4 ADR 0194)
-                'mileage_at_service'    => $order->mileage_at_service,
-                'box_label'             => $order->box_label,
-                'assigned_user'         => $order->assignedUser ? [
-                    'id'   => $order->assignedUser->id,
-                    // UltimatePOS canon: surname + first_name + last_name (mesmo pattern User::getUserFullNameAttribute)
-                    'name' => trim(
-                        ($order->assignedUser->surname ?? '') . ' ' .
-                        ($order->assignedUser->first_name ?? '') . ' ' .
-                        ($order->assignedUser->last_name ?? '')
-                    ),
-                ] : null,
-                'vehicle' => $order->vehicle ? [
-                    'id'                => $order->vehicle->id,
-                    'plate'             => $order->vehicle->plate,
-                    'vehicle_number'    => $order->vehicle->vehicle_number ?? null,
-                    'vehicle_type'      => $order->vehicle->vehicle_type ?? null,
-                    'capacity_m3'       => $order->vehicle->capacity_m3 ?? null,
-                    'model_year'        => $order->vehicle->model_year ?? null,
-                    'manufacture_year'  => $order->vehicle->manufacture_year ?? null,
-                    'color'             => $order->vehicle->color ?? null,
-                ] : null,
-                'contact' => $order->contact ? [
-                    'id'     => $order->contact->id,
-                    'name'   => $order->contact->name,
-                    'mobile' => $order->contact->mobile,
-                ] : null,
-                // Wave 2.3 US-OFICINA-027 — items lançados na OS (peça + mão-obra + terceiro)
-                // alimentam seção "PEÇAS & MÃO DE OBRA" do drawer ServiceOrderRichSheet.
-                // Observer ::computeFinalTotal soma valor_total destes pra Transaction.final_total.
-                'items' => $order->items->map(fn ($item) => [
-                    'id'             => $item->id,
-                    'tipo'           => $item->tipo,
-                    'descricao'      => $item->descricao,
-                    'quantidade'     => (float) $item->quantidade,
-                    'valor_unitario' => (float) $item->valor_unitario,
-                    'valor_total'    => (float) $item->valor_total,
-                    'product_id'     => $item->product_id,
-                    'notes'          => $item->notes,
-                ])->values()->all(),
-                'items_total' => (float) $order->total_items,
-                // F3 OS-V2-3 — estado do gate de aprovação (none/pending/approved/declined)
-                // + timestamps. O drawer (DviInlineEditor · DviGateFoot) deriva a barra de
-                // 4 estados DESTE payload — nunca de simulação client-side. `total` espelha o
-                // total recomendado da DVI (atenção+crítico), o número que o cliente aprovou.
-                'approval' => [
-                    'state'        => $order->approval_state,
-                    'total'        => (float) $order->dvi_breakdown['total_recomendado'],
-                    'requested_at' => $order->approval_requested_at?->toIso8601String(),
-                    'decided_at'   => $order->approval_decided_at?->toIso8601String(),
-                    'decision'     => $order->approval_decision,
-                ],
-                // F3 OS-V2-2 — itens DVI (Vistoria Digital) pra o semáforo inline editável
-                // do drawer ServiceOrderRichSheet (DviInlineEditor). Mesmo shape do branch
-                // Inertia (Show), + sort_order pra ordenação estável. `budget_item_id` (em
-                // metadata) sinaliza item já convertido em linha de orçamento.
-                'dvi_items' => $order->dviInspectionItems
-                    ->sortBy([['sort_order', 'asc'], ['id', 'asc']])
-                    ->map(fn (OaInspectionItem $dvi) => [
-                        'id'                => (int) $dvi->id,
-                        'categoria'         => (string) $dvi->categoria,
-                        'descricao'         => (string) $dvi->descricao,
-                        'severity'          => (string) $dvi->severity,
-                        'recomendacao'      => $dvi->recomendacao,
-                        'valor_recomendado' => $dvi->valor_recomendado !== null ? (float) $dvi->valor_recomendado : null,
-                        'sort_order'        => (int) $dvi->sort_order,
-                        'budget_item_id'    => is_array($dvi->metadata) ? ($dvi->metadata['budget_item_id'] ?? null) : null,
-                    ])->values()->all(),
-                // F3 OS-V2-1 — fotos do laudo OS-level (Fotos & Laudo) pra o drawer.
-                // `label` = original_name (legenda editável no lightbox). display_url
-                // é signed quando bucket=sensitive (defesa em profundidade).
-                'laudo_photos' => $order->arquivos
-                    ->sortBy([['created_at', 'asc'], ['id', 'asc']])
-                    ->map(function ($a) {
-                        // closure sem tipo no param + @var: relação HasArquivos é MorphMany
-                        // sem generic (Larastan tipa Model, não Arquivo — dívida US-ARQ-TYPE).
-                        /** @var \Modules\Arquivos\Entities\Arquivo $a */
-                        return [
-                            'id'          => (int) $a->id,
-                            'label'       => (string) ($a->original_name ?? ''),
-                            'mime_type'   => (string) $a->mime_type,
-                            'size_bytes'  => (int) $a->size_bytes,
-                            'display_url' => (string) $a->display_url,
-                            'created_at'  => $a->created_at?->toIso8601String(),
-                        ];
-                    })->values()->all(),
-                // ADR 0192 · V0 core shape (Onda 5). FASE B (items_list / items_summary /
-                // fiscal NF-e) fica pra wave futura — exige join sell_lines + NfeBrasil
-                // que já existe no equivalente Modules/Repair/ProducaoOficinaController
-                // (`buildVendaDerivadaPayload`). Quando trouxer pra OficinaAuto, extrair
-                // helper compartilhado pra App\Services\VendaDerivadaPayloadService.
-                // Multi-tenant Tier 0 (ADR 0093, UC-OSH-11): App\Transaction não tem escopo
-                // global, então o load('transaction:...') devolve a venda de qualquer empresa
-                // para onde o transaction_id apontar. Venda de outra empresa vira null aqui.
-                'venda_derivada' => $order->transaction
-                    && (int) $order->transaction->getAttribute('business_id') === (int) $order->business_id
-                    ? $this->shapeVendaDerivada($order->transaction)
-                    : null,
-                'urls' => [
-                    'show' => '/oficina-auto/ordens-servico/' . $order->id,
-                    'edit' => '/oficina-auto/ordens-servico/' . $order->id . '/edit',
-                ],
-            ]);
-        }
-
-        // Wave 5 US-OFICINA-005-bis — Show.tsx seção "Itens da OS" consome
-        // `order.items[]` (peças + mão-obra + terceiros). Items já foram eager-loaded
-        // acima (linha `$order->load([..., 'items', ...])`); aqui só serializamos
-        // o shape consumido pelo frontend (mesmo formato do JSON branch).
-        $itemsPayload = $order->items->map(fn ($item) => [
-            'id'             => $item->id,
-            'tipo'           => $item->tipo,
-            'descricao'      => $item->descricao,
-            'quantidade'     => (float) $item->quantidade,
-            'valor_unitario' => (float) $item->valor_unitario,
-            'valor_total'    => (float) $item->valor_total,
-            'product_id'     => $item->product_id,
-            'notes'          => $item->notes,
-        ])->values()->all();
-
-        // US-OFICINA-040 — itens da vistoria DVI pra seção "Vistoria → orçamento".
-        // `budget_item_id` (em metadata) sinaliza item já convertido em linha de orçamento.
-        $dviPayload = $order->dviInspectionItems->map(fn (OaInspectionItem $dvi) => [
-            'id'                => (int) $dvi->id,
-            'categoria'         => (string) $dvi->categoria,
-            'descricao'         => (string) $dvi->descricao,
-            'severity'          => (string) $dvi->severity,
-            'recomendacao'      => $dvi->recomendacao,
-            'valor_recomendado' => $dvi->valor_recomendado !== null ? (float) $dvi->valor_recomendado : null,
-            'budget_item_id'    => is_array($dvi->metadata) ? ($dvi->metadata['budget_item_id'] ?? null) : null,
-        ])->values()->all();
-
-        return Inertia::render('OficinaAuto/ServiceOrders/Show', [
-            'order' => array_merge($order->toArray(), [
-                'items'     => $itemsPayload,
-                'dvi_items' => $dviPayload,
-            ]),
-        ]);
+        return $request->wantsJson()
+            ? response()->json($detalhe)
+            : Inertia::render('OficinaAuto/ServiceOrders/Show', ['order' => $detalhe]);
     }
 
-    public function edit(ServiceOrder $order): Response
+    /**
+     * O detalhe da OS, como a gaveta (JSON) e a tela cheia (Inertia) o leem.
+     *
+     * @return array<string, mixed>
+     */
+    private function payloadDoDetalhe(ServiceOrder $order): array
+    {
+        $etapas = app(EtapasDaOs::class)->de($order);
+
+        // Campos de locação (delivery_address/expected_return_date/daily_rate/
+        // dias_locacao) ERRADICADOS do payload (ADR 0265) — colunas ficam no DB
+        // como dado histórico; UI/contrato não.
+        $recursos = app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligados((int) $order->business_id);
+
+        // `recursos` só existe na empresa que ligou alguma função: sem ela, o contrato da tela é o de antes.
+        return ($recursos === [] ? [] : ['recursos' => $recursos]) + [
+            'id'                    => $order->id,
+            'number'                => 'OS-' . str_pad((string) $order->id, 5, '0', STR_PAD_LEFT),
+            'status'                => $order->status,
+            // null e lista vazia quando a empresa ainda não tem o fluxo da oficina.
+            'current_stage'         => $etapas['atual'],
+            'etapas'                => $etapas['etapas'],
+            'order_type'            => $order->order_type,
+            'expected_completion'   => $order->expected_completion,
+            'valor_receber'         => $order->valor_receber ?? 0,
+            // Mesma regra do cartão do Pátio; o accessor is_overdue do model devolve sempre false.
+            'is_overdue'            => $order->expected_completion !== null
+                && ! ($etapas['atual']['final'] ?? false)
+                && ! in_array($order->status, ['concluida', 'cancelada', 'entregue'], true)
+                && $order->expected_completion->isPast(),
+            'entered_at'            => $order->entered_at,
+            'started_at'            => $order->entered_at,
+            'completed_at'          => $order->completed_at,
+            'delivered_at'          => $order->delivered_at,
+            // Check-in de entrada (US-OFICINA-038/039)
+            'fuel_level_at_entry'   => $order->fuel_level_at_entry,
+            'entry_damages'         => $order->entry_damages ?? [],
+            'notes'                 => $order->notes,
+            // Wave 2.1 US-OFICINA-027 — drawer modo manutenção (sub-vertical 4 ADR 0194)
+            'mileage_at_service'    => $order->mileage_at_service,
+            'box_label'             => $order->box_label,
+            'assigned_user'         => $order->assignedUser ? [
+                'id'   => $order->assignedUser->id,
+                // UltimatePOS canon: surname + first_name + last_name (mesmo pattern User::getUserFullNameAttribute)
+                'name' => trim(
+                    ($order->assignedUser->surname ?? '') . ' ' .
+                    ($order->assignedUser->first_name ?? '') . ' ' .
+                    ($order->assignedUser->last_name ?? '')
+                ),
+            ] : null,
+            'vehicle' => $order->vehicle ? [
+                'id'                => $order->vehicle->id,
+                'plate'             => $order->vehicle->plate,
+                'secondary_plate'   => $order->vehicle->getAttribute('secondary_plate'),
+                'nome'              => SituacaoNoPatio::nomeDoVeiculo($order->vehicle),
+                'next_service_km'   => $order->vehicle->getAttribute('next_service_km'),
+                'vehicle_number'    => $order->vehicle->vehicle_number ?? null,
+                'vehicle_type'      => $order->vehicle->vehicle_type ?? null,
+                'capacity_m3'       => $order->vehicle->capacity_m3 ?? null,
+                'model_year'        => $order->vehicle->model_year ?? null,
+                'manufacture_year'  => $order->vehicle->manufacture_year ?? null,
+                'color'             => $order->vehicle->color ?? null,
+            ] : null,
+            'contact' => $order->contact ? [
+                'id'     => $order->contact->id,
+                'name'   => $order->contact->name,
+                'mobile' => $order->contact->mobile,
+            ] : null,
+            // Wave 2.3 US-OFICINA-027 — items lançados na OS (peça + mão-obra + terceiro)
+            // alimentam seção "PEÇAS & MÃO DE OBRA" do drawer ServiceOrderRichSheet.
+            // Observer ::computeFinalTotal soma valor_total destes pra Transaction.final_total.
+            'items' => $order->items->map(fn ($item) => [
+                'id'             => $item->id,
+                'tipo'           => $item->tipo,
+                'descricao'      => $item->descricao,
+                'quantidade'     => (float) $item->quantidade,
+                'valor_unitario' => (float) $item->valor_unitario,
+                'valor_total'    => (float) $item->valor_total,
+                'product_id'     => $item->product_id,
+                'produto_nome'   => $item->getRelationValue('product')?->getAttribute('name'),
+                'notes'          => $item->notes,
+            ])->values()->all(),
+            'items_total' => (float) $order->total_items,
+            // F3 OS-V2-3 — estado do gate de aprovação (none/pending/approved/declined)
+            // + timestamps. A aba Aprovação (ApprovalGateCard) deriva os 4 estados DESTE payload.
+            // `total` espelha o total recomendado da DVI (atenção+crítico), o número que o
+            // cliente aprovou.
+            'approval' => [
+                'state'        => $order->approval_state,
+                'total'        => (float) $order->dvi_breakdown['total_recomendado'],
+                'requested_at' => $order->approval_requested_at?->toIso8601String(),
+                'link_enviado_em' => $order->approval_link_sent_at?->toIso8601String(),
+                'link_nao_saiu' => $order->approval_state === 'pending' && $order->approval_link_sent_at === null
+                    ? \Modules\OficinaAuto\Jobs\EnviarLinkAprovacaoWhatsappJob::diagnosticar((int) $order->business_id, $order)['motivo'] : null,
+                'decided_at'   => $order->approval_decided_at?->toIso8601String(),
+                'decision'     => $order->approval_decision,
+                // UC-OBD-17: o cliente já tinha aprovado e o orçamento ganhou item ou preço.
+                'mudou'        => app(\Modules\OficinaAuto\Services\AprovacaoDosItens::class)->faltaNovoSim($order),
+            ],
+            // F3 OS-V2-2 — itens DVI (Vistoria Digital) pra o semáforo inline editável
+            // (DviInlineEditor), com sort_order pra ordenação estável. `budget_item_id` (em
+            // metadata) sinaliza item já convertido em linha de orçamento.
+            'dvi_items' => $order->dviInspectionItems
+                ->sortBy([['sort_order', 'asc'], ['id', 'asc']])
+                ->map(fn (OaInspectionItem $dvi) => [
+                    'id'                => (int) $dvi->id,
+                    'categoria'         => (string) $dvi->categoria,
+                    'descricao'         => (string) $dvi->descricao,
+                    'severity'          => (string) $dvi->severity,
+                    'recomendacao'      => $dvi->recomendacao,
+                    'valor_recomendado' => $dvi->valor_recomendado !== null ? (float) $dvi->valor_recomendado : null,
+                    'sort_order'        => (int) $dvi->sort_order,
+                    'budget_item_id'    => is_array($dvi->metadata) ? ($dvi->metadata['budget_item_id'] ?? null) : null,
+                ])->values()->all(),
+            // F3 OS-V2-1 — fotos do laudo OS-level (Fotos & Laudo) pra o drawer.
+            // `label` = original_name (legenda editável no lightbox). display_url
+            // é signed quando bucket=sensitive (defesa em profundidade).
+            'laudo_photos' => $order->arquivos
+                ->sortBy([['created_at', 'asc'], ['id', 'asc']])
+                ->map(function ($a) {
+                    // closure sem tipo no param + @var: relação HasArquivos é MorphMany
+                    // sem generic (Larastan tipa Model, não Arquivo — dívida US-ARQ-TYPE).
+                    /** @var \Modules\Arquivos\Entities\Arquivo $a */
+                    return [
+                        'id'          => (int) $a->id,
+                        'label'       => (string) ($a->original_name ?? ''),
+                        'mime_type'   => (string) $a->mime_type,
+                        'size_bytes'  => (int) $a->size_bytes,
+                        'display_url' => (string) $a->display_url,
+                        'created_at'  => $a->created_at?->toIso8601String(),
+                    ];
+                })->values()->all(),
+            // ADR 0192 · V0 core shape (Onda 5). FASE B (items_list / items_summary /
+            // fiscal NF-e) fica pra wave futura — exige join sell_lines + NfeBrasil
+            // que já existe no equivalente Modules/Repair/ProducaoOficinaController
+            // (`buildVendaDerivadaPayload`). Quando trouxer pra OficinaAuto, extrair
+            // helper compartilhado pra App\Services\VendaDerivadaPayloadService.
+            // Multi-tenant Tier 0 (ADR 0093, UC-OSH-11): App\Transaction não tem escopo
+            // global, então o load('transaction:...') devolve a venda de qualquer empresa
+            // para onde o transaction_id apontar. Venda de outra empresa vira null aqui.
+            'venda_derivada' => $order->transaction
+                && (int) $order->transaction->getAttribute('business_id') === (int) $order->business_id
+                ? $this->shapeVendaDerivada($order->transaction)
+                : null,
+            'cobranca' => $this->cobrancaDaOs($order),
+            'urls' => [
+                'show' => '/oficina-auto/ordens-servico/' . $order->id,
+                'edit' => '/oficina-auto/ordens-servico/' . $order->id . '/edit',
+            ],
+        ];
+    }
+
+    /**
+     * Cobrança que a conclusão gerou (UC-OSH-27) e o que falta para existir uma: OS fechada e com
+     * cliente (o da OS ou o dono do veículo, a mesma regra do ServiceOrderObserver).
+     *
+     * @return array<string, mixed>
+     */
+    private function cobrancaDaOs(ServiceOrder $order): array
+    {
+        return app(CobrancaDasVendas::class)->das(auth()->user(), (int) $order->business_id, [$order->transaction_id]) + [
+            'concluida' => in_array($order->status, ['concluida', 'entregue'], true),
+            'entregue' => $order->status === 'entregue',
+            'tem_cliente' => $order->clienteDaCobranca() !== null,
+        ];
+    }
+
+    public function edit(ServiceOrder $order, FormularioDaOs $formulario): Response
     {
         // D8 Security Wave 15: Policy sameTenant guard.
         $this->authorize('update', $order);
 
-        $vehicles = Vehicle::query()
-            ->orderBy('plate')
-            ->limit(500)
-            ->get(['id', 'plate', 'secondary_plate', 'vehicle_type']);
+        $businessId = (int) $order->business_id;
 
         // Wave 5 US-OFICINA-005-bis — Edit.tsx tem seção inline "Itens da OS" idêntica
         // ao Show.tsx. Eager-load items + serializa shape consumido pelo componente
         // compartilhado ServiceOrderItemRow.
-        $order->load('items');
+        $order->load('items.product:id,name');
         $itemsPayload = $order->items->map(fn ($item) => [
             'id'             => $item->id,
             'tipo'           => $item->tipo,
@@ -787,15 +811,23 @@ class ServiceOrderController extends Controller
             'valor_unitario' => (float) $item->valor_unitario,
             'valor_total'    => (float) $item->valor_total,
             'product_id'     => $item->product_id,
+            'produto_nome'   => $item->getRelationValue('product')?->getAttribute('name'),
             'notes'          => $item->notes,
         ])->values()->all();
 
         return Inertia::render('OficinaAuto/ServiceOrders/Edit', [
-            'order'    => array_merge($order->toArray(), [
+            'order'    => app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class)->filtrar(array_merge($order->toArray(), [
                 'items' => $itemsPayload,
-            ]),
-            'vehicles' => $vehicles,
+            ])),
+            'vehicles' => $formulario->veiculos($businessId, (int) $order->vehicle_id, true),
             'statuses' => self::statuses(),
+            'contacts' => $formulario->clientes($businessId, $order->contact_id === null ? null : (int) $order->contact_id),
+            'historico' => Inertia::defer(fn () => $formulario->historico($businessId, (int) $order->id)),
+            'opcoes' => Inertia::defer(fn () => $formulario->quemEOnde($businessId, $order->assigned_user_id === null ? null : (int) $order->assigned_user_id)),
+            'vehicleTypes' => VehicleController::vehicleTypes(),
+            // Função `controle`: quem salva manda a versão que abriu, para não apagar o que outro fez.
+            'versao'   => app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')
+                ? app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->versao($order) : null,
         ]);
     }
 
@@ -804,7 +836,13 @@ class ServiceOrderController extends Controller
         // D8 Security Wave 15: Policy multi-tenant + FormRequest validation.
         $this->authorize('update', $order);
 
-        $order->update($request->validated());
+        DB::transaction(function () use ($request, $order): void {
+            UmaPorVez::conferir($order); // outra pessoa pode ter concluído ou cancelado entre abrir esta requisição e gravar
+            if ($request->filled('versao') && app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')) {
+                app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->conferirVersao($order, (string) $request->input('versao'));
+            }
+            $order->update($request->validated());
+        });
 
         return redirect('/oficina-auto/ordens-servico/' . $order->id)
             ->with('status', ['success' => 1, 'msg' => 'OS atualizada.']);
@@ -823,16 +861,22 @@ class ServiceOrderController extends Controller
      *
      * Defesa em profundidade: Policy update(ServiceOrder) (sameTenant ADR 0093).
      */
-    public function enviarAprovacao(ServiceOrder $order): RedirectResponse
+    public function enviarAprovacao(Request $request, ServiceOrder $order): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $this->authorize('update', $order);
+        // A tela pede em JSON: o link para mandar na mão não pode depender do aviso da sessão, que outra leitura ao mesmo tempo apaga.
+        $responder = fn (bool $ok, string $msg, ?array $emMaos = null) => $request->wantsJson() && ! $request->header('X-Inertia')
+            ? response()->json(['ok' => $ok, 'msg' => $msg, 'em_maos' => $emMaos])
+            : back()->with('status', ['success' => (int) $ok, 'msg' => $msg]);
 
         // Estados terminais/já-aprovados não reenviam aprovação.
         if (in_array($order->status, ['aprovada', 'concluida', 'entregue', 'cancelada'], true)) {
-            return back()->with('status', [
-                'success' => 0,
-                'msg'     => 'OS já está aprovada ou finalizada.',
-            ]);
+            return $responder(false, 'OS já está aprovada ou finalizada.');
+        }
+
+        // O cliente vê as peças e a mão de obra da OS (não a vistoria): sem elas, abriria um orçamento vazio.
+        if (! $order->items()->exists()) {
+            return $responder(false, 'Lance ao menos uma peça ou mão de obra antes de pedir a aprovação.');
         }
 
         // F3 OS-V2-3 — distingue 1º envio de RE-envio ("Cobrar" / "Revisar e reenviar").
@@ -843,12 +887,16 @@ class ServiceOrderController extends Controller
 
         // Carimba o gate: pending (requested_at) + zera decisão anterior (caso reenvio
         // pós-declined → volta pra pending). status → orcamento (Observer envia WhatsApp).
-        $order->forceFill([
-            'status'                => 'orcamento',
-            'approval_requested_at' => now(),
-            'approval_decided_at'   => null,
-            'approval_decision'     => null,
-        ])->save();
+        DB::transaction(function () use ($order): void {
+            UmaPorVez::conferir($order);
+            $order->forceFill([
+                'status'                => 'orcamento',
+                'approval_requested_at' => now(),
+                'approval_link_sent_at' => null,
+                'approval_decided_at'   => null,
+                'approval_decision'     => null,
+            ])->save();
+        });
 
         if ($jaEmOrcamento) {
             \Illuminate\Support\Facades\Cache::forget("oficina:approval_dispatched:{$order->id}");
@@ -863,17 +911,19 @@ class ServiceOrderController extends Controller
         // mensagem saía mesmo quando o Job ia pular em silêncio (auditoria 2026-11-05, M1).
         // A entrega em si é assíncrona e segue com o módulo WhatsApp.
         $diag = \Modules\OficinaAuto\Jobs\EnviarLinkAprovacaoWhatsappJob::diagnosticar((int) $order->business_id, $order);
+        $cliente = $diag['motivo'] === null || ! $request->wantsJson() ? null : \App\Contact::query()->where('business_id', $order->business_id)->whereKey($order->contact_id)->first(['id', 'name', 'mobile']);
+        if ($cliente !== null) {
+            // O sistema não manda, mas a pessoa pode: o link e o código saem uma vez para a tela (UC-OSH-39).
+            $aprovacao = app(\Modules\OficinaAuto\Services\AprovacaoOsService::class)->gerarTokenAprovacao($order);
+
+            return $responder(true, 'Orçamento pronto. Mande o link ao cliente.', ['os' => (int) $order->id, 'link' => url('/aprovar-os/'.$aprovacao['token']),
+                'codigo' => $aprovacao['pin'], 'motivo' => $diag['motivo'], 'celular' => $cliente->mobile]);
+        }
         if ($diag['motivo'] !== null) {
-            return back()->with('status', [
-                'success' => 0,
-                'msg'     => "OS em orçamento, mas o link de aprovação NÃO foi enviado: {$diag['motivo']}. Avise o cliente por outro meio.",
-            ]);
+            return $responder(false, "OS #{$order->id} em orçamento, mas o link de aprovação NÃO foi enviado: {$diag['motivo']}. Avise o cliente por outro meio.");
         }
 
-        return back()->with('status', [
-            'success' => 1,
-            'msg'     => 'Link de aprovação e PIN na fila de envio do WhatsApp para o cliente.',
-        ]);
+        return $responder(true, "OS #{$order->id}: link de aprovação e PIN na fila de envio do WhatsApp para o cliente.");
     }
 
     public function destroy(ServiceOrder $order): RedirectResponse
@@ -884,6 +934,9 @@ class ServiceOrderController extends Controller
         try {
             $order->delete();
         } catch (\Throwable $e) {
+            if ($e instanceof \Modules\OficinaAuto\Exceptions\RegraDaOficina) {
+                return redirect('/oficina-auto/ordens-servico')->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
+            }
             // D7 LGPD: redaciona PII (endereço entrega/contact pode aparecer em FK errors) antes de logar.
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));
 
@@ -959,6 +1012,8 @@ class ServiceOrderController extends Controller
             || auth()->user()->can('oficinaauto.service_order.view'),
             403
         );
+        // A folha da OS é a via do cliente, com preço: quem não vê valores não imprime.
+        abort_unless(app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class)->podeVer(), 403);
 
         try {
             $order->load([
@@ -982,6 +1037,7 @@ class ServiceOrderController extends Controller
                 'location' => $location,
                 'orderNumber' => $orderNumber,
                 'generatedAt' => now(),
+                'extras' => app(\Modules\OficinaAuto\Services\Recursos\ExtrasDaImpressao::class)->da($order),
             ])->render();
 
             return response()->json([
@@ -1018,15 +1074,6 @@ class ServiceOrderController extends Controller
      */
     public static function statuses(): array
     {
-        return [
-            'aberta'       => 'Aberta',
-            'orcamento'    => 'Em Orçamento',
-            'aprovada'     => 'Aprovada',
-            'em_servico'   => 'Em Serviço',
-            'em_producao'  => 'Em Produção',
-            'concluida'    => 'Concluída',
-            'entregue'     => 'Entregue',
-            'cancelada'    => 'Cancelada',
-        ];
+        return ServiceOrder::ROTULOS_DE_STATUS;
     }
 }

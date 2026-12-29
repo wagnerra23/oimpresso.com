@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Backup\CopiaDeFora;
 use App\Jobs\RunBackupJob;
-use App\Services\FeatureFlagService;
 use App\Utils\Util;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Storage;
 
@@ -28,24 +29,6 @@ class BackUpController extends Controller
         $this->commonUtil = $commonUtil;
     }
 
-    /** Flag por empresa no GrowthBook (canario). Desconhecida no GrowthBook = desligada. */
-    private const FLAG_V2 = 'useV2BackupIndex';
-
-    private function usaTelaNova(): bool
-    {
-        if (request()->boolean('classico')) {
-            return false;
-        }
-
-        if (config('mwart.backup_index.enabled')) {
-            return true;
-        }
-
-        $business_id = (int) request()->session()->get('user.business_id');
-
-        return app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => $business_id]);
-    }
-
     /**
      * Display a listing of the resource.
      *
@@ -57,39 +40,9 @@ class BackUpController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        // Onda 3 — dual-render. A tela React vale para a empresa quando a flag do GrowthBook
-        // `useV2BackupIndex` estiver ligada para ela (canario por business_id) ou quando o .env
-        // ligar para todas (`MWART_BACKUP_INDEX`). `?classico=1` abre o Blade. Desligada: Blade.
-        if ($this->usaTelaNova()) {
-            return $this->renderInertia();
-        }
-
-        $disk = Storage::disk(config('backup.backup.destination.disks')[0]);
-
-        $files = $disk->files(config('backup.backup.name'));
-
-        $backups = [];
-        // make an array of backup files, with their filesize and creation date
-        foreach ($files as $k => $f) {
-            // only take the zip files into account
-            if (substr($f, -4) == '.zip' && $disk->exists($f)) {
-                $backups[] = [
-                    'file_path' => $f,
-                    'file_name' => str_replace(str_replace('\\', '/', config('backup.backup.name')).'/', '', $f),
-                    'file_size' => $disk->size($f),
-                    'last_modified' => $disk->lastModified($f),
-                ];
-            }
-        }
-        // reverse the backups, so the newest one would be on top
-        $backups = array_reverse($backups);
-
-        $cron_job_command = $this->commonUtil->getCronJobCommand();
-        
-        // $backup_clean_cron_job_command = $this->commonUtil->getBackupCleanCronJobCommand();
-
-        return view('backup.index')
-            ->with(compact('backups', 'cron_job_command'));
+        // Cutover (Onda 5, [W] 2026-12-22): a flag `useV2BackupIndex`, a env `MWART_BACKUP_INDEX`
+        // e o Blade `backup.index` saíram. Rollback = reverter o PR.
+        return $this->renderInertia();
     }
 
     /**
@@ -102,7 +55,9 @@ class BackUpController extends Controller
     {
         $diskName = config('backup.backup.destination.disks')[0];
         $pasta = str_replace(chr(92), '/', (string) config('backup.backup.name'));
-        $ehRemoto = ! in_array($diskName, ['local', 'public'], true);
+        $remotos = array_values(array_filter((array) config('backup.backup.destination.disks'), fn ($d) => config("filesystems.disks.{$d}.driver") !== 'local'));
+        $ehRemoto = $remotos !== [];
+        $diskName = $remotos[0] ?? $diskName;
         $podeEscrever = config('app.env') !== 'demo';
 
         return Inertia::render('Backup/Index', [
@@ -110,6 +65,7 @@ class BackUpController extends Controller
                 'disk' => $diskName,
                 'remoto' => $ehRemoto,
                 'pasta' => $ehRemoto ? $pasta : 'public/uploads/'.$pasta,
+                'fora' => CopiaDeFora::estado(),
             ],
             'retencao' => [
                 'estrategia' => class_basename((string) config('backup.cleanup.strategy')),
@@ -117,6 +73,7 @@ class BackUpController extends Controller
             ],
             'cron' => $podeEscrever ? $this->commonUtil->getCronJobCommand() : '',
             'agendado_ok' => $this->agendadoRodouNaJanela(),
+            'falhou_em' => Cache::get(RunBackupJob::CHAVE_FALHA),
             'pode' => [
                 'gerar' => $podeEscrever,
                 'baixar' => $podeEscrever,
@@ -135,7 +92,6 @@ class BackUpController extends Controller
     private function listarParaTela()
     {
         $disk = Storage::disk(config('backup.backup.destination.disks')[0]);
-        $agendado = (int) config('backup.agendado_hora', 3);
 
         $linhas = [];
         foreach ($this->arquivosZip() as $f) {
@@ -146,8 +102,7 @@ class BackUpController extends Controller
                 'file_size' => $bytes,
                 'file_size_human' => humanFilesize($bytes),
                 'last_modified' => date('c', $ts),
-                // origem inferida do ARQUIVO (nao do config): rodou na hora do schedule = agendado.
-                'origem' => (int) date('H', $ts) === $agendado ? 'agendado' : 'manual',
+                'origem' => $this->ehAgendado($f, $ts) ? 'agendado' : 'manual',
             ];
         }
 
@@ -173,12 +128,11 @@ class BackUpController extends Controller
     private function agendadoRodouNaJanela()
     {
         $disk = Storage::disk(config('backup.backup.destination.disks')[0]);
-        $agendado = (int) config('backup.agendado_hora', 3);
         $limite = time() - (27 * 3600);
 
         foreach ($this->arquivosZip() as $f) {
             $ts = $disk->lastModified($f);
-            if ($ts >= $limite && (int) date('H', $ts) === $agendado) {
+            if ($ts >= $limite && $this->ehAgendado($f, $ts)) {
                 return true;
             }
         }
@@ -187,11 +141,27 @@ class BackUpController extends Controller
     }
 
     /**
-     * Create a resource.
-     *
-     * @return \Illuminate\Http\Response
+     * O zip veio do agendamento? Vale a hora em que o backup COMEÇOU, que o spatie grava no nome
+     * (`2026-12-22-01-32-11.zip`), até 15 minutos depois do horário agendado: o cron atrasa um
+     * ou dois minutos, e um pedido manual às 01:10 ou 01:50 não é do agendamento. Nome fora do
+     * padrão: resta a data de modificação.
      */
-    public function create()
+    private function ehAgendado(string $arquivo, int $modificadoEm): bool
+    {
+        $inicio = preg_match('/^\d{4}-\d{2}-\d{2}-(\d{2})-(\d{2})-\d{2}\.zip$/', basename($arquivo), $m) === 1
+            ? (int) $m[1] * 60 + (int) $m[2]
+            : (int) date('H', $modificadoEm) * 60 + (int) date('i', $modificadoEm);
+
+        [$h, $min] = array_map('intval', explode(':', (string) config('backup.agendado_as', '01:30')));
+        $atraso = $inicio - ($h * 60 + $min);
+
+        return $atraso >= 0 && $atraso <= 15;
+    }
+
+    /**
+     * POST /backup — pede um backup. Só POST: um GET deixaria um link externo disparar o pedido.
+     */
+    public function store()
     {
         if (! auth()->user()->can('backup')) {
             abort(403, 'Unauthorized action.');
@@ -226,15 +196,6 @@ class BackUpController extends Controller
     }
 
     /**
-     * POST /backup — registrada por Route::resource(...)->only(..., 'store').
-     * O legado não implementava este método: a rota existia e estourava 500.
-     */
-    public function store()
-    {
-        return $this->create();
-    }
-
-    /**
      * Downloads a backup zip file.
      *
      * TODO: make it work no matter the flysystem driver (S3 Bucket, etc).
@@ -260,7 +221,7 @@ class BackUpController extends Controller
     }
 
     /**
-     * Deletes a backup file.
+     * DELETE /backup/{file_name}. Nunca por GET: um link externo apagaria backup.
      */
     public function delete($file_name)
     {
@@ -281,15 +242,28 @@ class BackUpController extends Controller
         // independente de quantos backups existam no disco.
         [$disk, $path] = $this->resolverArquivo($file_name);
 
-        // Nunca deixar o disco sem nenhum backup.
-        if (count($this->arquivosZip()) <= 1) {
+        // Contar e apagar num passo só: sem a trava, duas abas veem "restam 2" e apagam os 2.
+        $trava = Cache::lock('backup:excluir', 60);
+        if (! $trava->get()) {
             return back()->with('status', [
                 'success' => 0,
-                'msg' => __('lang_v1.backup_ultimo_nao_excluir'),
+                'msg' => __('lang_v1.backup_exclusao_em_andamento'),
             ]);
         }
 
-        $disk->delete($path);
+        try {
+            // Nunca deixar o disco sem nenhum backup.
+            if (count($this->arquivosZip()) <= 1) {
+                return back()->with('status', [
+                    'success' => 0,
+                    'msg' => __('lang_v1.backup_ultimo_nao_excluir'),
+                ]);
+            }
+
+            $disk->delete($path);
+        } finally {
+            $trava->release();
+        }
 
         return back()->with('status', [
             'success' => 1,

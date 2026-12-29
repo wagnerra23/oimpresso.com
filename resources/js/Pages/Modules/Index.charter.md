@@ -6,7 +6,7 @@ related_prototype: prototipo-ui/cowork/Wagner/modulos-page.jsx
 related_prototype_nota: '(herda PT-01 Lista + PT-02 Drawer — baixado do Cowork 2026-08-19)'
 owner: wagner
 status: draft
-last_validated: "2026-12-02"
+last_validated: "2026-12-22"
 parent_module: Superadmin
 related_adrs: [93, 101, 114, 286]
 related_us: [US-SUPER-006]
@@ -44,6 +44,7 @@ desativar preservando dados — sem CLI e sem AdminLTE. Escopo global, para supe
 ## Goals (faz)
 
 - Inventário de `Modules/` com estado lido de `modules_statuses.json`, ordenado ativos → área → nome
+- Cabeçalho canon com as abas do Superadmin (`SuperadminTabs`), aba Módulos marcada; entrar na tela não abre diálogo (UC-MOD-22)
 - Contagens no header (total · ativos · inativos · com erro) + 4 KPI cards
 - Filtro por área e por status (chips removíveis) + busca por nome/alias/descrição/área (debounce 300 ms)
 - Toggle inline por linha; kebab com Instalar/Reinstalar e Desativar; confirmação que diz a consequência

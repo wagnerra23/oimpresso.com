@@ -2,6 +2,18 @@
 
 Append-only. Cada PR mergeado que toca `Modules/Superadmin/` deve adicionar 1 linha na entrada do Wave/data.
 
+## 2026-12-22 — Visão geral: faixa de números e tendência em português
+
+- `superadmin/Dashboard/Index` junta os quatro números numa faixa, mostra o mês da tendência em português, tira a barra mínima do mês zerado e leva dos cadastros à lista de clientes. Só desenho: nenhuma prop, query ou cálculo mudou (UC-SADASH-09 e 10, `tests/js/superadmin-visao-geral.test.tsx`).
+
+## 2026-12-22 — Pacotes: lista agrupada no lugar dos cards
+
+- `superadmin/Pacotes/Index` separa pacotes e contratos de cliente, junta contratos iguais, busca por pacote, cliente ou módulo, compara módulos e abre o detalhe ao lado. O payload de `PackagesController::index` ganhou `modulo_chaves`; preço, limites e gravação não mudaram (UC-SAPAC-13 a 16, `tests/js/superadmin-pacotes-lista.test.tsx`).
+
+## 2026-12-22 — Configurações: ler e gravar o `.env` sem apagar valores
+
+- `SuperadminSettingsController` lê os valores do arquivo `.env` (com `config:cache`, `env()` voltava vazio e a tela aparecia em branco) e grava só as chaves que mudaram, na linha delas. Antes, um Salvar em produção apagaria o SMTP e trocaria o driver de broadcast (`SuperadminConfiguracoesContratoTest` UC-SACFG-07 a 10).
+
 ## 2026-11-18 — Decisão B5: excluir empresa só desativa
 
 - `BusinessController::destroy` deixa de apagar: antes removia as transações, o estoque por local e o registro da empresa (e deixava produtos, contatos e usuários órfãos); agora só põe `is_active = 0` e registra `negocio_desativado` (com `via: excluir`) em `activity_log`. As travas de `canDestroy` continuam. Decisão [W] 2026-11-18: num ERP não se apaga dado (`SuperadminRotasDestrutivasContratoTest` UC-SARD-05/08).

@@ -168,3 +168,8 @@ mobile/ref/design-v4/project/Oimpresso Mobile v1 (antes da sync 05-10).dc.html|5
 mobile/ref/design-v4/project/Oimpresso Mobile v1 (antes da sync 05-10).dc.html|67.890.123/0001-00
 mobile/ref/design-v4/project/Oimpresso Mobile v1 (antes da sync 05-10).dc.html|78.901.234/0001-00
 mobile/ref/design-v4/project/Oimpresso Mobile v1 (antes da sync 05-10).dc.html|89.012.345/0001-00
+
+# Dump de schema (lido pelo PHPStan e pelas lanes): DEFAULT de coluna com máscara zerada, não é documento de
+# ninguém. Entra no scan quando um PR mexe no dump (ex.: enum gateway_key, #12506).
+database/schema/mysql-schema.sql|00.000.000/0000-00
+database/schema/mysql-schema.sql|000.000.000-00

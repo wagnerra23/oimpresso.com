@@ -7,20 +7,20 @@ Padrão **Strangler Fig + Anticorruption Layer** (Evans 2003 / Fowler 2004) com
 
 ## Status
 
-🚧 **Fase 2 — POCs** (validação de pressupostos antes de investir em estrutura).
+**Em uso.** `migrar-tudo.py` roda a carga inteira (contas, empresa, clientes, produtos, vendas, financeiro, notas, estoque e compras) e `conferir-carga.py` confere o resultado. Antes dela, `simular-carga-completa.py` mostra o que entraria, mudaria e ficaria de fora, sem gravar. Fica fora da carga: materiais e preços por m² da gráfica (`comvis_materiais`).
 
-Plano completo em conversa de planejamento (sessão 2026-05-09). Visão geral:
+Plano original (sessão 2026-05-09):
 
 | Fase | Entrega | Status |
 |---|---|---|
 | 0 | ADR `dominios/` + `clientes-legacy/` segregação | ⏳ pending |
 | 1 | Estrutura de conhecimento `memory/dominios/wr-comercial/` | ⏳ pending |
-| **2** | **POCs Python (parser + conexão Firebird)** | **🚧 atual** |
+| 2 | POCs Python (parser + conexão Firebird) | ✅ |
 | 3 | Schema baseline reconstruído | ⏳ pending |
 | 4 | MAPPING.md primeiro módulo (financeiro/contas bancárias) | ⏳ pending |
-| 5 | Importer Python — primeira entidade | ⏳ pending |
+| 5 | Importer Python — primeira entidade | ✅ |
 | 6 | Smoke test no banco do Wagner (`servidor-crm:Banco` → biz=1) | ⏳ pending |
-| 7 | Generalização (próxima entidade ou cliente) | ⏳ pending |
+| 7 | Generalização (próxima entidade ou cliente) | ✅ `migrar-tudo.py` |
 
 ## Onde roda
 
@@ -89,6 +89,23 @@ Output esperado:
 2. Escrever ADR de estrutura `memory/dominios/`
 3. Wagner aprova ADR
 4. Fase 3 — schema baseline reconstruído
+
+## Banco com mais de uma empresa (`--codempresa`)
+
+Um banco do WR Comercial pode ter mais de uma empresa na tabela `EMPRESA`. Sem filtro, o importador
+leva todas para a empresa alvo. Os importadores de vendas, itens, contatos e financeiro aceitam
+`--codempresa N` e só trazem a empresa N do Delphi:
+
+| Tabela | Como a empresa é lida |
+|---|---|
+| `VENDA` | `CODEMPRESA` da venda |
+| `VENDA_PRODUTO` | a `CODEMPRESA` do item vem vazia: vale a da venda do item |
+| `FINANCEIRO` | `CODEMPRESA` do título (texto) |
+| `PESSOAS` | `CODEMPRESA` do cadastro, mais quem as vendas e os títulos da empresa usam pelo CPF/CNPJ |
+
+Com `--codempresa`, a `--separar-colisao` do financeiro roda num banco de várias empresas.
+`import-vendas` e `import-venda-itens` aceitam `--path-override` (caminho do `.FDB`), como os outros.
+Regra em `lib/codempresa.py`; testes em `tests/test_codempresa.py`.
 
 ## Por que aqui em `scripts/` e não em `Modules/`
 

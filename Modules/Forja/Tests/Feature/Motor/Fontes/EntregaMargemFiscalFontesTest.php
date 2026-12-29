@@ -8,6 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Acoes\RascunhoDeCompraAcao;
 use Modules\Forja\Services\Motor\Candidata;
 use Modules\Forja\Services\Motor\CicloDoMotor;
 use Modules\Forja\Services\Motor\ContextoDoCiclo;
@@ -32,7 +33,7 @@ uses(Tests\TestCase::class);
 const EMF_TABELAS = [
     'contacts', 'comvis_os', 'comvis_orcamentos', 'comvis_orcamento_itens', 'products', 'variations',
     'variation_location_details', 'business_locations', 'transactions', 'transaction_sell_lines',
-    'nfe_certificados', 'nfe_emissoes', 'nfse_emissoes',
+    'nfe_certificados', 'nfe_emissoes', 'nfse_emissoes', 'business', 'estoque_enderecos', 'estoque_por_endereco', 'stock_reservations', 'purchase_lines',
 ];
 
 /** @return list<object> migrations do motor, na ordem (a da fase 2 só se existir) */
@@ -370,6 +371,7 @@ it('UC-MOTOR-23 · itens abaixo do mínimo viram UMA proposta por empresa, com o
     expect($c)->toHaveCount(1);
     expect($c[0]->chave)->toBe('empresa');
     expect($c[0]->titulo)->toBe('Repor estoque: 2 itens abaixo do mínimo, R$ 900,00 em vendas em risco');
+    expect($c[0]->semControle)->toBeTrue(); // UC-MOTOR-528
     expect($c[0]->rsEmJogo)->toBe(900.0);
     expect($c[0]->urgencia)->toBe(1.5);
     expect(array_column($c[0]->explicacao['itens'], 'vld_id'))->toBe([$vTinta, $vLona]); // maior valor primeiro
@@ -388,6 +390,107 @@ it('UC-MOTOR-24 · estoque de outra empresa não entra, nem pelo local nem pelo 
     $daDois = app(EstoqueMinimoFonte::class)->candidatas(emfCtx(2));
     expect($daDois)->toHaveCount(1);
     expect(array_column($daDois[0]->explicacao['itens'], 'produto'))->toBe(['Produto da Outra']);
+});
+
+it('UC-MOTOR-540 · o que está em endereço bloqueado não conta no saldo: a proposta, o rascunho e a medição concordam', function () {
+    Schema::create('business', function ($t) {
+        $t->increments('id');
+        $t->string('name');
+        $t->text('common_settings')->nullable();
+    });
+    Schema::create('estoque_enderecos', fn ($t) => [$t->increments('id'), $t->unsignedInteger('business_id'), $t->unsignedInteger('location_id'), $t->string('situacao')]);
+    Schema::create('estoque_por_endereco', fn ($t) => [$t->increments('id'), $t->unsignedInteger('business_id'), $t->unsignedInteger('endereco_id'), $t->unsignedInteger('variation_id'), $t->decimal('quantidade', 22, 4)]);
+    DB::table('business')->insert([['id' => 98, 'name' => 'Fictícia 98'], ['id' => 99, 'name' => 'Fictícia 99']]);
+    DB::table('business_locations')->insert([['id' => 980, 'business_id' => 98, 'name' => 'Matriz 98'], ['id' => 990, 'business_id' => 99, 'name' => 'Matriz 99']]);
+    $guardar = function (int $biz, int $local, array $pv, float $qtd, string $situacao): void {
+        $e = DB::table('estoque_enderecos')->insertGetId(['business_id' => $biz, 'location_id' => $local, 'situacao' => $situacao]);
+        DB::table('estoque_por_endereco')->insert(['business_id' => $biz, 'endereco_id' => $e, 'variation_id' => $pv[1], 'quantidade' => $qtd]);
+    };
+    $lona = emfProduto(98, 'Lona 440g', 8, 20, 50);
+    $vinil = emfProduto(98, 'Vinil', 8, 20, 50);
+    $tinta = emfProduto(98, 'Tinta', 8, 20, 50);
+    $vLona = emfSaldo($lona, 980, 10);
+    emfSaldo($vinil, 980, 10);
+    emfSaldo($tinta, 980, 10);
+    $guardar(98, 980, $lona, 4, 'bloqueado');   // sobram 6: faltam 2
+    $guardar(98, 980, $vinil, 1, 'bloqueado');  // sobram 9: cobre
+    $guardar(98, 980, $tinta, 4, 'inspecao');   // só espera: conta
+    $guardar(99, 990, $tinta, 9, 'bloqueado');  // da empresa 99
+
+    $fonte = app(EstoqueMinimoFonte::class);
+    expect($fonte->candidatas(emfCtx(98)))->toBe([]); // regra de endereços desligada: 10 passa de 8
+
+    DB::table('business')->update(['common_settings' => json_encode(['regras_de_suprimentos' => ['enderecos_do_estoque' => true]])]);
+    $c = $fonte->candidatas(emfCtx(98));
+    expect($c)->toHaveCount(1);
+    expect($c[0]->rsEmJogo)->toBe(100.0); // 2 × 50
+    expect($c[0]->explicacao['itens'])->toHaveCount(1);
+    expect($c[0]->explicacao['itens'][0])->toMatchArray(['vld_id' => $vLona, 'saldo' => 10.0, 'bloqueado' => 4.0, 'falta' => 2.0]);
+
+    $t = emfTarefa(98, EstoqueMinimoFonte::ACAO, $c[0]->explicacao, 100.0);
+    $p = app(RascunhoDeCompraAcao::class)->preparar(98, $t);
+    expect($p['campos']['itens'])->toHaveCount(1);
+    expect($p['campos']['itens'][0]['quantidade'])->toBe(2);
+    expect($p['mensagem'])->toContain('- Lona 440g: 2 un. (saldo 10, bloqueado 4, mínimo 8)');
+
+    // Nada chegou: não conta como reposto. Chegaram 2 (12 − 4 = 8): conta.
+    $fim = CarbonImmutable::parse('2026-12-26');
+    expect($fonte->medir(98, $t, $fim)['sucesso'])->toBeFalse();
+    DB::table('variation_location_details')->where('id', $vLona)->update(['qty_available' => 12]);
+    expect($fonte->medir(98, $t, $fim)['sucesso'])->toBeTrue();
+    expect(app(RascunhoDeCompraAcao::class)->preparar(98, $t)['status'])->toBe('dispensada');
+});
+
+it('UC-MOTOR-541 · o reservado soma e o que está a caminho desconta: a proposta e o rascunho pedem 4, e só o que chega conta como reposto', function () {
+    DB::connection()->getPdo()->sqliteCreateFunction('GREATEST', fn (...$n) => max(...$n)); // o sqlite não tem
+    Schema::create('business', fn ($t) => [$t->increments('id'), $t->string('name'), $t->text('common_settings')->nullable()]);
+    Schema::create('estoque_enderecos', fn ($t) => [$t->increments('id'), $t->unsignedInteger('business_id'), $t->unsignedInteger('location_id'), $t->string('situacao')]);
+    Schema::create('estoque_por_endereco', fn ($t) => [$t->increments('id'), $t->unsignedInteger('business_id'), $t->unsignedInteger('endereco_id'), $t->unsignedInteger('variation_id'), $t->decimal('quantidade', 22, 4)]);
+    Schema::create('stock_reservations', fn ($t) => [$t->increments('id'), $t->unsignedInteger('business_id'), $t->unsignedInteger('transaction_id')->nullable(), $t->unsignedInteger('variation_id'), $t->unsignedInteger('location_id'), $t->decimal('qty_reserved', 22, 4), $t->string('status')]);
+    Schema::create('purchase_lines', function ($t) {
+        $t->increments('id');
+        $t->unsignedInteger('transaction_id');
+        $t->unsignedInteger('variation_id');
+        foreach (['quantity', 'quantity_returned', 'po_quantity_purchased', 'purchase_price', 'purchase_price_inc_tax', 'item_tax'] as $c) {
+            $t->decimal($c, 22, 4)->default(0);
+        }
+        $t->unsignedInteger('tax_id')->nullable();
+    });
+    Schema::table('transactions', fn ($t) => [$t->unsignedInteger('location_id')->nullable(), $t->dateTime('pedido_encerrado_em')->nullable(), $t->unsignedInteger('mfg_parent_production_purchase_id')->nullable()]);
+    Schema::table('transaction_sell_lines', fn ($t) => $t->decimal('so_quantity_invoiced', 22, 4)->default(0));
+    DB::table('business')->insert(['id' => 98, 'name' => 'Fictícia 98', 'common_settings' => json_encode(['regras_de_suprimentos' => ['enderecos_do_estoque' => true]])]);
+    DB::table('business_locations')->insert(['id' => 980, 'business_id' => 98, 'name' => 'Matriz 98']);
+    $lona = emfProduto(98, 'Lona 440g', 8, 20, 50);
+    $vinil = emfProduto(98, 'Vinil', 8, 20, 50);
+    $vLona = emfSaldo($lona, 980, 10);
+    emfSaldo($vinil, 980, 5);
+    $e = DB::table('estoque_enderecos')->insertGetId(['business_id' => 98, 'location_id' => 980, 'situacao' => 'bloqueado']);
+    DB::table('estoque_por_endereco')->insert(['business_id' => 98, 'endereco_id' => $e, 'variation_id' => $lona[1], 'quantidade' => 4]);
+    foreach ([98 => 5, 99 => 50] as $biz => $q) { // a reserva da 99 não conta
+        DB::table('stock_reservations')->insert(['business_id' => $biz, 'variation_id' => $lona[1], 'location_id' => 980, 'qty_reserved' => $q, 'status' => 'active']);
+    }
+    $pedido = DB::table('transactions')->insertGetId(['business_id' => 98, 'location_id' => 980, 'type' => 'purchase_order', 'status' => 'ordered', 'transaction_date' => '2026-12-11 08:00:00']);
+    DB::table('purchase_lines')->insert([['transaction_id' => $pedido, 'variation_id' => $lona[1], 'quantity' => 3], ['transaction_id' => $pedido, 'variation_id' => $vinil[1], 'quantity' => 3]]);
+
+    // Lona: 8 + 5 − (10 − 4) − 3 = 4. Vinil: 8 − 5 − 3 = 0, o pedido já cobre.
+    $fonte = app(EstoqueMinimoFonte::class);
+    $itens = $fonte->candidatas(emfCtx(98))[0]->explicacao['itens'];
+    expect($itens)->toHaveCount(1);
+    expect($itens[0])->toMatchArray(['vld_id' => $vLona, 'saldo' => 10.0, 'falta' => 4.0, 'bloqueado' => 4.0, 'prometido' => 5.0, 'a_caminho' => 3.0]);
+
+    $t = emfTarefa(98, EstoqueMinimoFonte::ACAO, ['itens' => $itens], 200.0);
+    $p = app(RascunhoDeCompraAcao::class)->preparar(98, $t);
+    expect($p['campos']['itens'][0]['quantidade'])->toBe(4);
+    expect($p['mensagem'])->toContain('- Lona 440g: 4 un. (saldo 10, bloqueado 4, prometido 5, a caminho 3, mínimo 8)');
+
+    // O pedido de mais 4 dispensa o rascunho, mas nada chegou: não conta como reposto.
+    $fim = CarbonImmutable::parse('2026-12-26');
+    DB::table('purchase_lines')->where('variation_id', $lona[1])->update(['quantity' => 7]);
+    expect(app(RascunhoDeCompraAcao::class)->preparar(98, $t)['status'])->toBe('dispensada');
+    expect($fonte->medir(98, $t, $fim)['sucesso'])->toBeFalse();
+    DB::table('purchase_lines')->where('variation_id', $lona[1])->update(['po_quantity_purchased' => 7]);
+    DB::table('variation_location_details')->where('id', $vLona)->update(['qty_available' => 17]); // 17 − 4 − 5 = 8
+    expect($fonte->medir(98, $t, $fim)['sucesso'])->toBeTrue();
 });
 
 // ── Margem · orçamento abaixo da mínima ──────────────────────────────────────

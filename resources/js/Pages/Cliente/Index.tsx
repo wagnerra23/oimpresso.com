@@ -10,7 +10,6 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  AlertTriangle,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
@@ -21,7 +20,6 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  Clock,
   CornerDownLeft,
   CreditCard,
   Download,
@@ -50,7 +48,8 @@ import { toast } from 'sonner';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
+import { useRecuoDoTitulo } from '@/Components/cockpit/menu-por-ramo/menu';
+import { PageHeaderPrimary } from '@/Components/PageHeader';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import {
   DropdownMenu,
@@ -68,6 +67,7 @@ import {
   SheetDescription,
 } from '@/Components/ui/sheet';
 import { Inline } from '@/Components/layout';
+import { useCampoEscondido } from '@/Lib/campo-escondido';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -127,6 +127,9 @@ interface ClienteRow {
   os_abertas: number;
   os_atrasadas: number;
   valor_aberto: number;
+  // G-17 (2026-12-16) — resumo do Extrato na gaveta: soma das vendas válidas e saldo a favor.
+  valor_total?: number;
+  credito_a_favor?: number;
   status: 'late' | 'active' | 'idle';
   last_os_at: string | null;
   // UC-CIDX-16 — data da exclusão ('AAAA-MM-DD HH:MM'); só vem no filtro "Excluídos".
@@ -145,6 +148,9 @@ interface ClienteRow {
   nascimento?: string | null;
   contato?: string | null;
   cargo?: string | null;
+  tamanho_blusa?: string | null;
+  tamanho_calca?: string | null;
+  tamanho_calcado?: string | null;
   tel?: string | null;
   tel2?: string | null;
   landline?: string | null;
@@ -275,6 +281,8 @@ export interface ClienteIndexPageProps {
     data: ClienteRow[];
     meta: ListMeta;
   };
+  /** UC-CIDX-54 — a ficha pedida no link (`?contact_id=`); null sem pedido ou sem permissão. */
+  contatoDoLink?: ClienteRow | null;
   permissions: {
     create: boolean;
     view: boolean;
@@ -297,10 +305,15 @@ export interface ClienteIndexPageProps {
   /** Wagner 2026-05-27 — gate sub-tab "Placas" do OssTab drawer. true se modulo
    *  OficinaAuto ativo no business. Default false (biz=4 Larissa vestuario). */
   oficinaauto_enabled?: boolean;
+  /** A loja usa os tamanhos da cliente (regra da loja): a ficha os mostra em qualquer tipo de pessoa (UC-VLOJ-806). */
+  tamanhosDaCliente?: boolean;
 }
 
 // 'excluidos' (UC-CIDX-16) não fica em STATUS_FILTER_VALUES: não volta pelo ?status= nem pelo
 // localStorage — só pelo ?excluidos=1 que o próprio filtro põe na URL ao recarregar do servidor.
+/** Id de tela do cadastro que ainda não existe no servidor (UC-VLOJ-805). */
+const CADASTRO_NOVO = -1;
+
 type StatusFilter = '' | 'late' | 'active' | 'idle' | 'excluidos';
 type SortKey = 'recent' | 'name' | 'total_os' | 'valor_aberto' | 'last_os_at';
 type SortDir = 'asc' | 'desc';
@@ -317,12 +330,9 @@ const STATUS_LABEL: Record<string, string> = {
 
 const STATUS_STYLE: Record<string, string> = {
   late: 'bg-destructive-soft text-destructive-fg border-destructive/20',
-  active: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300',
-  idle: 'bg-stone-50 text-stone-700 border-stone-200 dark:bg-stone-950/40 dark:text-stone-300',
+  active: 'bg-info-soft text-info-fg border-info/20',
+  idle: 'bg-muted text-muted-foreground border-border',
 };
-
-const formatBRL = (value: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
 const formatDate = (iso: string | null) => {
   if (!iso) return '—';
@@ -357,13 +367,6 @@ function readStoredStatusFilter(): StatusFilter {
 /** Nome da linha: o nome; sem ele, a fantasia; sem os dois, vazio (a célula mostra "Sem nome"). */
 function nomeDeExibicao(row: { name?: string | null; fantasia?: string | null }): string {
   return (row.name ?? '').trim() || (row.fantasia ?? '').trim();
-}
-
-function avatarInitial(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
-  return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
 }
 
 // ─── Wave G — Constantes filtros + hook useFavoritos ─────────────────────────
@@ -536,12 +539,41 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
   // ADR 0179 evolução 2026-05-25 — "Novo cliente" via drawer 760 modo 'novo'.
   // State declarado aqui; callback (que depende de activeType) está DEPOIS
   // da declaração de activeType pra evitar Temporal Dead Zone (TDZ).
-  const [creatingDraft, setCreatingDraft] = useState(false);
   // Draft placeholder otimista — alimenta ClienteSheet com row sintética pro
   // drawer renderizar tabs ANTES do router.reload trazer a row real do backend.
   // Sem isso, ClienteSheet faz rows.find(id) que retorna null pra draft recém
   // criado fora da página paginada da listagem → tabs vazias.
   const [draftContact, setDraftContact] = useState<ClienteRow | null>(null);
+
+  // UC-CIDX-56 — a ficha grava campo a campo; a lista recarrega ao fechar a gaveta, se algo foi gravado.
+  // O campo que perdeu o foco no clique em "Salvar" termina de gravar com a gaveta já fechada: aí
+  // recarrega na hora. Antes a linha ficava "Sem nome" até a pessoa recarregar a página.
+  const gavetaAberta = useRef(false);
+  gavetaAberta.current = openContactId !== null;
+  // O id aberto agora: a busca do CNPJ termina depois de o cadastro novo ganhar o id dele.
+  const idAberto = useRef(openContactId);
+  idAberto.current = openContactId;
+  const gravouNaFicha = useRef(false);
+  const recarregarLista = useCallback(() => {
+    gravouNaFicha.current = false;
+    router.reload({ only: ['customers', 'kpis', 'tab_counts'] });
+  }, []);
+  const aoGravarNaFicha = useCallback(() => {
+    if (gavetaAberta.current) gravouNaFicha.current = true;
+    else recarregarLista();
+  }, [recarregarLista]);
+
+  // UC-CIDX-54 — `/cliente/{id}` cai em `?contact_id={id}&tab=…`: abre a gaveta quando a ficha chega.
+  // Ela entra pelo mesmo `draftContact` do cadastro novo, porque pode não estar na página atual.
+  // Uma vez por id: recarregar a lista não reabre a gaveta que a pessoa fechou.
+  const contatoDoLink = props.contatoDoLink ?? null;
+  const linkAberto = useRef<number | null>(null);
+  useEffect(() => {
+    if (!contatoDoLink || linkAberto.current === contatoDoLink.id) return;
+    linkAberto.current = contatoDoLink.id;
+    setDraftContact(contatoDoLink);
+    openDrawer(contatoDoLink.id, abaDoLink());
+  }, [contatoDoLink, openDrawer]);
 
   // Wave G — 5 filtros adicionais (Status legacy já tratado em statusFilter).
   // Tipo PF/PJ · UF (27) · Tags (multi) · Sem compra há (5 ranges) · Saldo (devedor/zerado).
@@ -691,89 +723,74 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
   const activeType: ContactRoleType = props.activeType ?? 'customer';
 
   // ADR 0179 evolução 2026-05-25 — "Novo cliente" via drawer 760 modo 'novo'.
-  // POST /cliente/draft cria placeholder vazio + retorna id, drawer abre sobre ele,
+  // UC-VLOJ-805 — a gaveta abre sobre um cadastro que só existe na tela (id -1). POST /cliente/draft cria no
+  // servidor quando há nome; abrir e desistir não deixa mais um "Sem nome" na lista. Dali em diante,
   // autosave on blur preenche conforme user digita. Substitui /contacts/create Blade
   // (que tinha bugs Inertia handler + validation errors invisíveis na Blade).
   // Declarado AQUI (após activeType) pra evitar Temporal Dead Zone — hotfix TDZ.
-  const createNewContactDraft = useCallback(async () => {
-    if (creatingDraft) return;
-    setCreatingDraft(true);
+  const createNewContactDraft = useCallback(() => {
+    const placeholderContact: ClienteRow = {
+      id: CADASTRO_NOVO,
+      name: '',
+      tax_number_masked: null,
+      contact_id: null,
+      mobile: null,
+      total_os: 0,
+      os_abertas: 0,
+      os_atrasadas: 0,
+      valor_aberto: 0,
+      status: 'idle',
+      last_os_at: null,
+      avatar_hash_seed: '',
+      cidade: null,
+      uf: null,
+      saldo_devedor: 0,
+      last_purchase_at: null,
+      created_at: new Date().toISOString(),
+      // UC-CIDX-48 — o cadastro novo sem tipo abre em PF (cliente de balcão); fornecedor novo sem
+      // escolha lembrada continua abrindo em PJ.
+      tipo: tipoDoRascunho(activeType) === 'supplier' && lerTipoLembrado() === null ? 'PJ' : null,
+      fantasia: null,
+      tags: [],
+      segmento: null,
+      vip: false,
+    } as unknown as ClienteRow;
+    setDraftContact(placeholderContact);
+    setOpenTab('identificacao');
+    setOpenContactId(CADASTRO_NOVO);
+  }, [activeType]);
+
+  const criarCadastro = useCallback(async (nome: string): Promise<{ id: number } | { erro: string }> => {
     try {
-      const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
-      const draftType = tipoDoRascunho(activeType);
       const r = await fetch('/cliente/draft', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
-          'X-CSRF-TOKEN': csrf,
+          'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '',
           'X-Requested-With': 'XMLHttpRequest',
         },
-        // UC-CIDX-45 — `papel` faz o rascunho das abas Funcionários/Representantes/Outros
+        // UC-CIDX-45 — `papel` faz o cadastro das abas Funcionários/Representantes/Outros
         // nascer no papel da aba (o servidor ignora nas demais).
-        body: JSON.stringify({ type: draftType, papel: activeType }),
+        body: JSON.stringify({ type: tipoDoRascunho(activeType), papel: activeType, nome }),
       });
-      if (!r.ok) {
-         
-        console.error('[ClienteIndex] POST /cliente/draft falhou', r.status);
-        alert('Não foi possível criar novo cliente. Tente de novo ou contate suporte.');
-        return;
-      }
-      const json = await r.json();
-      const newId = Number(json?.id ?? 0);
-      if (newId > 0) {
-        // Hotfix 2026-05-25 v2 — bug Wagner reportou "endereço não traz, tab vazia".
-        // Solução: passar contact SINTÉTICO direto pro ClienteSheet via state
-        // `draftContact`. Drawer renderiza tabs IMEDIATAMENTE sem esperar reload.
-        // Quando user digitar e autosave persistir, router.reload({only:['rows']})
-        // (já dentro do IdentificacaoTab/EnderecoTab) substitui o sintético pelo real.
-        const placeholderContact: ClienteRow = {
-          id: newId,
-          name: '',
-          tax_number_masked: null,
-          contact_id: null,
-          mobile: null,
-          total_os: 0,
-          os_abertas: 0,
-          os_atrasadas: 0,
-          valor_aberto: 0,
-          status: 'idle',
-          last_os_at: null,
-          avatar_hash_seed: '',
-          cidade: null,
-          uf: null,
-          saldo_devedor: 0,
-          last_purchase_at: null,
-          created_at: new Date().toISOString(),
-          // UC-CIDX-48 — o cadastro novo sem tipo abre em PF (cliente de balcão); fornecedor novo sem
-          // escolha lembrada continua abrindo em PJ.
-          tipo: draftType === 'supplier' && lerTipoLembrado() === null ? 'PJ' : null,
-          fantasia: null,
-          tags: [],
-          segmento: null,
-          vip: false,
-        } as unknown as ClienteRow;
-        setDraftContact(placeholderContact);
-        setOpenTab('identificacao');
-        setOpenContactId(newId);
-
-        // Em paralelo: reload customers do backend pra sincronizar listagem com o
-        // novo draft (aparece "Cliente" no topo alfabético, name vazio). Não bloqueia
-        // a abertura do drawer.
-        router.reload({
-          only: ['customers'],
-          preserveScroll: true,
-          preserveState: true,
-        });
-      }
-    } catch (err) {
-       
-      console.error('[ClienteIndex] POST /cliente/draft network', err);
-      alert('Falha de rede ao criar cliente. Verifique sua conexão e tente de novo.');
-    } finally {
-      setCreatingDraft(false);
+      const j = (await r.json().catch(() => ({}))) as { id?: number; errors?: { nome?: string[] } };
+      if (r.ok && Number(j.id) > 0) return { id: Number(j.id) };
+      if (r.status === 403) return { erro: 'Você não tem permissão para criar este cadastro.' };
+      return { erro: j.errors?.nome?.[0] ?? 'Não foi possível criar o cadastro. Tente de novo.' };
+    } catch {
+      return { erro: 'Falha de rede: o cadastro ainda não foi criado. Tente de novo.' };
     }
-  }, [activeType, creatingDraft]);
+  }, [activeType]);
+
+  // O cadastro nasceu: a gaveta aberta passa a ser a dele, com o que já foi digitado. Fechada, só a lista muda.
+  const aoCriarCadastro = useCallback((id: number, campos: Record<string, unknown>) => {
+    if (gavetaAberta.current) {
+      setDraftContact((prev) => (prev && prev.id === CADASTRO_NOVO ? ({ ...prev, ...campos, id, name: String(campos.nome ?? '').trim() } as ClienteRow) : prev));
+      setOpenContactId((atual) => (atual === CADASTRO_NOVO ? id : atual));
+    }
+    aoGravarNaFicha();
+  }, [aoGravarNaFicha]);
 
   const filteredRows = useMemo(() => {
     let r = rows;
@@ -949,13 +966,6 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
   // Wave G — pills array removido (substituído por 6 FilterDropdown — ver nav acima).
   // KPIs/contadores ficam no header (subtítulo inline) + count "X de Y" ao lado dos filtros.
 
-  // PageHeader canon v3.1 (ADR 0189): primary roxo medio + 3 blocos fechados.
-  // Tokens inline (skel componente <PageHeader> ainda nao codificado em Wave 1).
-  const PRIMARY_HUE = 295;
-  const primaryDk   = `oklch(0.45 0.15 ${PRIMARY_HUE})`;
-  const primarySoft = `oklch(0.96 0.03 ${PRIMARY_HUE})`;
-  const primaryTxt  = `oklch(0.35 0.15 ${PRIMARY_HUE})`;
-
   // ADR 0189 v3.1 + LEARNINGS AP18 (2026-05-25): counter por tab vem do
   // backend via `props.tab_counts` (deferred). NUNCA via `rows.filter`
   // porque rows traz só tipo ativo (server-side filtered) → outros
@@ -972,6 +982,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
   // Barra de abas canônica (PageHeaderTabs) — faixa própria abaixo do header,
   // fiel ao protótipo cadastro (`.cli-moduletopnav`): label completo + ícone +
   // badge de contagem ([W] 2026-07-14: trazer contadores de volta).
+  const { cabecalho, recuo } = useRecuoDoTitulo<HTMLElement>();
   const contactGhosts = SLOT2_TABS.map((t) => ({
     key: t.key,
     label: t.label,
@@ -1001,9 +1012,9 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
           dark-aware (2026-07-15): `var(--border)` (light 0.90 warm → dark 0.34) substitui
           o hardcoded `oklch(0.93 0.004 90)` que ficava claro no tema dark. */}
       <header
+        ref={cabecalho}
         data-contract="header-identidade"
         className="border-b overflow-visible"
-        role="banner"
         style={{ borderBottomColor: 'var(--border)' }}
       >
         {/* Wagner 2026-05-25: BLOCO 1 header padding canon Vendas (referência /sells):
@@ -1015,7 +1026,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
             vêm logo depois. Até 2026-12-10 só existia a linha de baixo das abas ([F]). */}
         <div
           className="flex items-center gap-4 pt-6 px-6 pb-3.5 min-h-[60px] border-b"
-          style={{ borderBottomColor: 'var(--border)' }}
+          style={{ borderBottomColor: 'var(--border)', ...recuo }}
         >
           {/* ZONA L · identidade */}
           <div className="flex-1 min-w-0">
@@ -1122,7 +1133,6 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
               <PageHeaderPrimary
                 label={`Novo ${ROLE_TITLE[activeType].singular}`}
                 onClick={createNewContactDraft}
-                disabled={creatingDraft}
               />
             )}
           </div>
@@ -1132,7 +1142,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
             protótipo cadastro (`.cli-moduletopnav`): faixa própria (não inline), label
             completo + ícone roxo + badge de contagem. Vale desktop e mobile (scroll-x
             embutido). [W] 2026-07-14: "mesma posição do Clientes/protótipo em todas". */}
-        <div className="px-6" data-contract="perspectivas-fornecedor-funcionario-representante">
+        <div className={recuo ? undefined : 'px-6'} data-contract="perspectivas-fornecedor-funcionario-representante">
           <PageHeaderTabs
             ghosts={contactGhosts}
             activeGhostKey={activeType}
@@ -1355,8 +1365,8 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                     <SortableTh sortKey="total_os" current={sortKey} dir={sortDir} onSort={handleSort} align="right" className="w-14">OS</SortableTh>
                     <Th>Tags</Th>
                     <Th className="w-24 whitespace-nowrap">Última OS</Th>
-                    <Th className="w-10 text-center">&nbsp;</Th>
-                    <Th className="w-10 text-center">&nbsp;</Th>
+                    <Th className="w-10 text-center"><span className="sr-only">Favorito</span></Th>
+                    <Th className="w-10 text-center"><span className="sr-only">Ações</span></Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1397,7 +1407,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                           <td className="px-3 py-2.5">
                             {/* Thread cliente/02 — foto dentro da célula Cliente, como no protótipo
                                 (clientes-page.jsx `.cli-name`: avatar 32px + bloco, gap 10px). */}
-                            <div className="flex items-center gap-2.5 min-w-0 max-w-[260px]">
+                            <div className="flex items-center gap-2.5 min-w-0 max-w-[260px] 2xl:max-w-[460px]">
                             {/* Wave G — Avatar HSL hash determinístico (Pages/Cliente/_components/Avatar.tsx). */}
                             <ClienteAvatar
                               name={nomeDeExibicao(row)}
@@ -1515,8 +1525,8 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                               className={
                                 'inline-flex h-7 w-7 items-center justify-center rounded transition-colors ' +
                                 (isFavorito
-                                  ? 'text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40'
-                                  : 'text-muted-foreground/40 hover:text-amber-500 hover:bg-muted')
+                                  ? 'text-warning hover:bg-warning-soft'
+                                  : 'text-muted-foreground/40 hover:text-warning hover:bg-muted')
                               }
                             >
                               <Star
@@ -1589,12 +1599,17 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
         onOpenChange={(open) => {
           if (!open) setDraftContact(null);
           if (!open) setOpenContactId(null);
+          if (!open && gravouNaFicha.current) recarregarLista();
         }}
+        onGravado={aoGravarNaFicha}
+        onCriar={criarCadastro}
+        onCriado={aoCriarCadastro}
+        tamanhosSempre={props.tamanhosDaCliente ?? false}
         onContactUpdated={(patched) => {
           // Fix 2026-05-25 — atualiza draftContact com campos PATCHados (endereço,
           // contato, name, fantasia). EnderecoTab re-renderiza no próximo ciclo.
           setDraftContact((prev) => {
-            if (!prev || prev.id !== openContactId) return prev;
+            if (!prev || prev.id !== idAberto.current) return prev;
             return { ...prev, ...patched } as ClienteRow;
           });
         }}
@@ -1645,7 +1660,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
             <AlertDialogAction
               onClick={(e) => { e.preventDefault(); confirmDelete(); }}
               disabled={deleting}
-              className="bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-600"
+              variant="destructive"
             >
               {deleting ? 'Excluindo…' : 'Excluir'}
             </AlertDialogAction>
@@ -1762,7 +1777,6 @@ function FilterDropdown({ label, value, options, onChange, multi = false }: Filt
       {open && (
         <div
           className="absolute z-50 top-full mt-1 left-0 min-w-[180px] max-h-[320px] overflow-y-auto rounded-md border border-border bg-background shadow-lg p-1"
-          role="listbox"
         >
           {!multi && singleValue && (
             <button
@@ -1785,6 +1799,8 @@ function FilterDropdown({ label, value, options, onChange, multi = false }: Filt
               Limpar tudo
             </button>
           )}
+          {/* "Limpar" fica fora da lista: dentro de um listbox só cabe opção (axe aria-required-children). */}
+          <div role="listbox" aria-label={label} aria-multiselectable={multi || undefined}>
           {options.map((opt) => {
             const isOn = multi ? arrayValue.includes(opt.value) : singleValue === opt.value;
             return (
@@ -1825,69 +1841,9 @@ function FilterDropdown({ label, value, options, onChange, multi = false }: Filt
               </button>
             );
           })}
+          </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function KpiCard({
-  label,
-  value,
-  valueBRL,
-  icon: Icon,
-  danger,
-}: {
-  label: string;
-  value?: number;
-  valueBRL?: number;
-  icon: typeof Users;
-  danger?: boolean;
-}) {
-  const display = valueBRL !== undefined ? formatBRL(valueBRL) : (value ?? 0).toLocaleString('pt-BR');
-  return (
-    <div
-      className={
-        'rounded-lg border p-5 shadow-sm ' +
-        (danger
-          ? 'border-rose-200 bg-rose-50/50 dark:border-rose-900/40 dark:bg-rose-950/30'
-          : 'border-border bg-background')
-      }
-    >
-      <div
-        className={
-          'text-[11px] font-semibold uppercase tracking-widest ' +
-          (danger ? 'text-destructive' : 'text-muted-foreground')
-        }
-      >
-        {label}
-      </div>
-      <div className="flex items-end justify-between mt-3">
-        <div
-          className={
-            'text-3xl font-semibold tabular-nums ' +
-            (danger ? 'text-destructive' : 'text-foreground')
-          }
-        >
-          {display}
-        </div>
-        <Icon
-          size={24}
-          className={danger ? 'text-rose-400' : 'text-muted-foreground/60'}
-          strokeWidth={1.5}
-        />
-      </div>
-    </div>
-  );
-}
-
-function Avatar({ initial }: { initial: string }) {
-  return (
-    <div
-      className="h-8 w-8 rounded-md bg-gradient-to-br from-stone-100 to-stone-200 dark:from-stone-800 dark:to-stone-700 flex items-center justify-center text-xs font-semibold text-stone-700 dark:text-stone-200"
-      aria-hidden="true"
-    >
-      {initial}
     </div>
   );
 }
@@ -2106,6 +2062,14 @@ function ActionsMenu({
 // KB-9.75 atalhos preservados (linhas 174-280, 892+) -- ClienteSheet nao
 // toca em key handlers globais; o Sheet Radix ja faz Esc-to-close nativo.
 
+const ABAS_DO_LINK = ['identificacao', 'contato', 'endereco', 'comercial', 'classificacao', 'operacoes', 'placas', 'ia'] as const;
+
+/** A aba pedida em `?tab=`; sem pedido, ou com nome que a gaveta não tem, Identificação. */
+function abaDoLink(): DrawerTab {
+  const pedida = new URLSearchParams(window.location.search).get('tab');
+  return ABAS_DO_LINK.find((a) => a === pedida) ?? 'identificacao';
+}
+
 type DrawerTab =
   | 'identificacao'
   | 'contato'
@@ -2159,6 +2123,10 @@ function ClienteSheet({
   oficinaAutoEnabled = false,
   onOpenChange,
   onContactUpdated,
+  onGravado,
+  onCriar,
+  onCriado,
+  tamanhosSempre = false,
 }: {
   contactId: number | null;
   open: boolean;
@@ -2181,7 +2149,13 @@ function ClienteSheet({
    * sucesso pra atualizar draftContact no Index.tsx DIRETO (sem router.reload
    * que pode não popular paginação). EnderecoTab re-renderiza com campos novos. */
   onContactUpdated?: (patched: Record<string, unknown>) => void;
+  /** Um campo da ficha foi gravado no servidor (UC-CIDX-56). Chega também depois de fechar a gaveta. */
+  onGravado?: () => void;
+  onCriar?: (nome: string) => Promise<{ id: number } | { erro: string }>;
+  onCriado?: (id: number, campos: Record<string, unknown>) => void;
+  tamanhosSempre?: boolean;
 }) {
+  const limiteEscondido = useCampoEscondido('limite');
   // A gaveta é um portal do Radix e, sem `container`, monta no <body>, fora do `.cockpit` — onde
   // moram os tokens e a fonte do Design System. Medido em produção em 2026-11-21 (empresa 1, tema
   // escuro): a gaveta saía na fonte do sistema em vez da IBM Plex Sans e com 7 tokens do DS vazios.
@@ -2194,6 +2168,8 @@ function ClienteSheet({
     if (draftContact && draftContact.id === contactId) return draftContact;
     return rows.find((r) => r.id === contactId) ?? null;
   }, [rows, contactId, draftContact]);
+  /** Ainda sem nome, e por isso sem cadastro no servidor: as outras abas não têm onde gravar (UC-VLOJ-805). */
+  const semCadastro = contact?.id === CADASTRO_NOVO;
   const [activeTab, setActiveTab] = useState<DrawerTab>('identificacao');
   // Tipo do cabeçalho: o mesmo campo `contact.tipo` que a IdentificacaoTab lê (com o mesmo
   // padrão PJ quando falta). Antes era um estado fixo em 'PJ' sem nenhum `setTipo`, e a gaveta
@@ -2223,8 +2199,12 @@ function ClienteSheet({
   // Reset tab ao abrir contact diferente. Abre na aba pedida pelo chamador
   // (default "Identificação"; menu ⋮ pede "operacoes" pra Extrato). Entrar em
   // Operações já cai na sub-aba Extrato ('ledger').
+  // O cadastro novo que ganhou o id dele é o mesmo cliente: quem já foi para o endereço fica lá (UC-VLOJ-805).
+  const idAnterior = useRef<number | null>(null);
   useEffect(() => {
-    if (open && contactId) {
+    const nasceuAgora = idAnterior.current === CADASTRO_NOVO && (contactId ?? 0) > 0;
+    idAnterior.current = open ? contactId : null;
+    if (open && contactId && !nasceuAgora) {
       setActiveTab(initialTab);
       if (initialTab === 'operacoes') setOpsSubTab('ledger');
       setLiveAnexosCount(null); // novo contact → count do payload até o painel carregar
@@ -2341,7 +2321,7 @@ function ClienteSheet({
                   )}
                   {/* Z-2.1: ContactController::index payload inclui created_at. */}
                   <span className="before:mr-[7px] before:opacity-60 before:content-['·']">
-                    cadastrado {relativeDate(contact?.created_at ?? null)}
+                    {semCadastro ? 'cadastro novo' : `cadastrado ${relativeDate(contact?.created_at ?? null)}`}
                   </span>
                 </SheetDescription>
               </div>
@@ -2359,6 +2339,7 @@ function ClienteSheet({
               >
                 Imprimir ficha
               </Button>
+              {!semCadastro && (
               <Button asChild variant="cowork-primary" style={{ fontSize: 12, borderRadius: 8 }}>
                 <a
                   href={contact ? `/ia/chat?context=cliente:${contact.id}` : '#'}
@@ -2367,6 +2348,7 @@ function ClienteSheet({
                   Falar com a Jana →
                 </a>
               </Button>
+              )}
               <SheetClose
                 className="inline-flex size-[30px] items-center justify-center rounded-[8px] border border-border text-[color:var(--text-dim)] transition-colors hover:text-foreground"
                 aria-label="Fechar"
@@ -2497,8 +2479,12 @@ function ClienteSheet({
               <div hidden={activeTab !== 'identificacao'}>
                 <IdentificacaoTab
                   contact={contact}
+                  onCriar={onCriar}
+                  onCriado={onCriado}
+                  tamanhosSempre={tamanhosSempre}
                   onCnpjEnderecoPersisted={() => {
-                    router.reload({ only: ['rows'], preserveScroll: true, preserveState: true });
+                    router.reload({ only: ['customers'], preserveScroll: true, preserveState: true });
+                    onGravado?.();
                     // Força remount do EnderecoTab pra sincronizar com novos campos
                     // da BrasilAPI (CEP/logradouro/bairro/cidade/UF). Sobrescrita
                     // autorizada (user clicou "Buscar CNPJ").
@@ -2506,25 +2492,31 @@ function ClienteSheet({
                   }}
                   onContactUpdated={onContactUpdated}
                   onSaved={(field, value) => {
+                    onGravado?.();
                     if (field === 'tipo' && (value === 'PF' || value === 'PJ')) setTipo(value);
                   }}
                 />
               </div>
+              {semCadastro && activeTab !== 'identificacao' && (
+                <p className="text-sm text-muted-foreground" role="status">Preencha o nome em Identificação para abrir esta aba.</p>
+              )}
+              {!semCadastro && (<>
               <div hidden={activeTab !== 'contato'}>
-                <ContatoTab contact={contact} />
+                <ContatoTab contact={contact} onSaved={onGravado} />
               </div>
               <div hidden={activeTab !== 'endereco'}>
                 <EnderecoTab
                   key={enderecoVersion}
                   contact={contact}
                   onContactUpdated={onContactUpdated}
+                  onSaved={onGravado}
                 />
               </div>
               <div hidden={activeTab !== 'comercial'}>
-                <ComercialTab contact={contact} priceGroups={priceGroups} sellingPriceGroups={sellingPriceGroups} />
+                <ComercialTab contact={contact} priceGroups={priceGroups} sellingPriceGroups={sellingPriceGroups} limiteEscondido={limiteEscondido} onSaved={onGravado} />
               </div>
               <div hidden={activeTab !== 'classificacao'}>
-                <ClassificacaoTab contact={contact} />
+                <ClassificacaoTab contact={contact} onSaved={onGravado} />
               </div>
               {activeTab === 'operacoes' && (
                 <OssTab
@@ -2537,6 +2529,15 @@ function ClienteSheet({
                   permissions={{ upload: true, delete_document: true, edit_note: true }}
                   /* chip "📎 N anexos" reflete a contagem viva após load/upload/delete */
                   onDocumentsCountChange={setLiveAnexosCount}
+                  resumo={{
+                    totalOs: contact.total_os ?? 0,
+                    osAbertas: contact.os_abertas ?? 0,
+                    osAtrasadas: contact.os_atrasadas ?? 0,
+                    valorTotal: contact.valor_total ?? 0,
+                    saldoDevedor: contact.saldo_devedor ?? contact.valor_aberto ?? 0,
+                    creditoAFavor: contact.credito_a_favor ?? 0,
+                    lastPurchaseAt: contact.last_purchase_at ?? contact.last_os_at ?? null,
+                  }}
                 />
               )}
               {activeTab === 'placas' && oficinaAutoEnabled && (
@@ -2545,19 +2546,16 @@ function ClienteSheet({
               {activeTab === 'ia' && (
                 <IATab contact={{ id: contact.id, name: contact.name }} />
               )}
+              </>)}
             </>
           )}
         </div>
 
         {/* ─── Footer ──────────────────────────────────────────────────── */}
         <div className="border-t border-border bg-[var(--bg-2)] px-[18px] py-3 flex items-center justify-between">
-          <div className="text-xs text-muted-foreground">
-            {/* Placeholder pendencias -- Wave G calcula contagem real. */}
-            <span className="inline-flex items-center gap-1.5">
-              <AlertTriangle size={12} className="text-amber-500" />
-              1 pendência
-            </span>
-          </div>
+          {/* O protótipo (`.cd-foot-pend`) mostra "N pendência(s)"; aqui era o texto fixo "1 pendência"
+              para todo cliente, sem cálculo. Sai até existir a contagem real (decisão [W] do que conta). */}
+          <div className="text-xs text-muted-foreground" />
           <div className="flex items-center gap-2">
             <Button
               variant="cowork-ghost"
@@ -2573,6 +2571,14 @@ function ClienteSheet({
                 // Placeholder Wave B -- Wave C dispara PATCH autosave on blur.
                 // router.reload only:['contact'] refresca payload sem rerender total.
                 // TODO Wave C: substituir por toast "Salvo" + reload partial.
+                // UC-VLOJ-805: sem nome não há cadastro. Fechar aqui perderia o digitado em silêncio.
+                const campoDoNome = document.getElementById('id-nome') as HTMLInputElement | null;
+                if (semCadastro && (campoDoNome?.value.trim().length ?? 0) < 3) {
+                  setActiveTab('identificacao');
+                  toast.error('Preencha o nome para criar o cadastro.');
+                  campoDoNome?.focus();
+                  return;
+                }
                 onOpenChange(false);
               }}
             >
@@ -2582,43 +2588,6 @@ function ClienteSheet({
         </div>
       </SheetContent>
     </Sheet>
-  );
-}
-
-/**
- * Placeholder visual para tabs Wave C/D/E/F nao implementadas ainda.
- * Wave C/D/E/F substituem por componente real importado de `./_drawer/*Tab`.
- */
-function DrawerTabPlaceholder({
-  title,
-  body,
-  wave,
-}: {
-  title: string;
-  body: string;
-  wave: 'C' | 'D' | 'E' | 'F';
-}) {
-  return (
-    <div className="rounded-lg border border-dashed border-border bg-muted/20 p-6">
-      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        Wave {wave} pendente
-      </div>
-      <h3 className="text-base font-semibold text-foreground mt-1.5">{title}</h3>
-      <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{body}</p>
-    </div>
-  );
-}
-
-function SheetKpi({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
-  return (
-    <div className={'rounded-lg border p-3 ' + (danger ? 'border-rose-200 bg-rose-50/40 dark:border-rose-900/40 dark:bg-rose-950/30' : 'border-border bg-background')}>
-      <div className={'text-[10px] font-semibold uppercase tracking-widest ' + (danger ? 'text-destructive' : 'text-muted-foreground')}>
-        {label}
-      </div>
-      <div className={'text-lg font-semibold tabular-nums mt-1 ' + (danger ? 'text-destructive' : 'text-foreground')}>
-        {value}
-      </div>
-    </div>
   );
 }
 
@@ -2826,14 +2795,28 @@ function CommandPalette({
             placeholder="Buscar cliente por nome, CNPJ/CPF, telefone — ou escolha uma ação…"
             className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
             aria-label="Termo de busca"
+            // Caixa de combinação (WAI-ARIA APG): o foco fica no campo e as setas mudam a opção ativa.
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="cli-palette-lista"
+            aria-autocomplete="list"
+            aria-activedescendant={totalItems > 0 ? `cli-palette-opt-${selectedIdx}` : undefined}
           />
           <Kbd>Esc</Kbd>
         </div>
 
         <div className="max-h-[60vh] overflow-y-auto p-2">
+          {query.trim() && results.length === 0 && (
+            <div className="px-3 py-6 text-center text-xs text-muted-foreground">
+              Sem clientes pra <span className="font-medium text-foreground">"{query}"</span>.
+              Tente outro termo ou crie um novo cliente abaixo.
+            </div>
+          )}
+
+          <div id="cli-palette-lista" role="listbox" aria-label="Resultados da busca rápida">
           {results.length > 0 && (
-            <>
-              <div className="px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div role="group" aria-labelledby="cli-palette-g-clientes">
+              <div id="cli-palette-g-clientes" className="px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 Clientes {query.trim() ? `(${results.length})` : '(recentes)'}
               </div>
               {results.map((r, idx) => {
@@ -2841,7 +2824,10 @@ function CommandPalette({
                 return (
                   <button
                     key={r.id}
+                    id={`cli-palette-opt-${idx}`}
                     type="button"
+                    role="option"
+                    tabIndex={-1}
                     onClick={() => activate(idx)}
                     onMouseEnter={() => setSelectedIdx(idx)}
                     className={
@@ -2850,7 +2836,7 @@ function CommandPalette({
                     }
                     aria-selected={sel}
                   >
-                    <Avatar initial={avatarInitial(r.name)} />
+                    <ClienteAvatar name={r.name} size={32} />
                     <div className="flex-1 min-w-0">
                       <div className="text-sm text-foreground truncate">{r.name}</div>
                       <div className="text-[11px] text-muted-foreground tabular-nums truncate">
@@ -2862,18 +2848,11 @@ function CommandPalette({
                   </button>
                 );
               })}
-            </>
-          )}
-
-          {query.trim() && results.length === 0 && (
-            <div className="px-3 py-6 text-center text-xs text-muted-foreground">
-              Sem clientes pra <span className="font-medium text-foreground">"{query}"</span>.
-              Tente outro termo ou crie um novo cliente abaixo.
             </div>
           )}
 
-          <div className="mt-2 pt-2 border-t border-border">
-            <div className="px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <div role="group" aria-labelledby="cli-palette-g-acoes" className="mt-2 pt-2 border-t border-border">
+            <div id="cli-palette-g-acoes" className="px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               Ações
             </div>
             {actions.map((a, idx) => {
@@ -2885,7 +2864,7 @@ function CommandPalette({
                 (sel ? 'bg-muted text-foreground' : 'hover:bg-muted/50 text-muted-foreground');
               if (a.href) {
                 return (
-                  <a key={a.id} href={a.href} onMouseEnter={() => setSelectedIdx(absIdx)} className={cls} aria-selected={sel}>
+                  <a key={a.id} id={`cli-palette-opt-${absIdx}`} role="option" tabIndex={-1} href={a.href} onMouseEnter={() => setSelectedIdx(absIdx)} className={cls} aria-selected={sel}>
                     <Icon size={14} />
                     <span className="text-sm">{a.label}</span>
                   </a>
@@ -2894,7 +2873,10 @@ function CommandPalette({
               return (
                 <button
                   key={a.id}
+                  id={`cli-palette-opt-${absIdx}`}
                   type="button"
+                  role="option"
+                  tabIndex={-1}
                   onClick={() => activate(absIdx)}
                   onMouseEnter={() => setSelectedIdx(absIdx)}
                   className={cls}
@@ -2905,6 +2887,7 @@ function CommandPalette({
                 </button>
               );
             })}
+          </div>
           </div>
         </div>
 

@@ -14,7 +14,9 @@ import { Deferred, Head, Link, router } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { FileText, Plus, Printer, RefreshCw, Search } from 'lucide-react';
 import { toast } from 'sonner';
+import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 import { PageHeader } from '@/Components/PageHeader';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import AbasVendas from './_components/AbasVendas';
 import { Inline } from '@/Components/layout';
 import {
@@ -95,7 +97,13 @@ function formatDateTime(input: string): string {
   }).format(d);
 }
 
+/** Com o menu por ramo a aba se chama Orçamentos, e a tela fala do mesmo jeito. */
+const COTACAO = { uma: 'cotação', varias: 'cotações', nova: 'Nova cotação', nenhuma: 'Nenhuma cotação', crie: 'Crie uma cotação pra enviar formalmente pro cliente.' };
+const ORCAMENTO: typeof COTACAO = { uma: 'orçamento', varias: 'orçamentos', nova: 'Novo orçamento', nenhuma: 'Nenhum orçamento', crie: 'Crie um orçamento pra enviar formalmente pro cliente.' };
+
 export default function SellsQuotations(props: SellsQuotationsPageProps) {
+  const noMenu = useAbasNoShell(); // menu por ramo (ADR 0511): o lugar e a volta já estão nas abas
+  const fala = useAbasNoShell() ? ORCAMENTO : COTACAO;
   const { kpis, urls, permissions } = props;
   // Q3: cotação escolhida para converter (abre a confirmação) e trava contra clique duplo.
   const [converter, setConverter] = useState<QuoteRow | null>(null);
@@ -205,7 +213,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
     return () => window.removeEventListener('keydown', handler);
   }, [urls.back]);
 
-  const abrirCotacao = useCallback((id: string) => router.visit(`/sells/${id}/edit`), []);
+  const abrirCotacao = useCallback((id: string) => router.visit(`/sells/${id}/edit-v3`), []);
   useAtalhosLista({ busca: buscaRef, tabela: corpoRef, onAbrir: abrirCotacao });
 
   const filteredRows = search.trim()
@@ -235,7 +243,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
             title="Cotações"
             subtitle={
               <>
-                <span className="vd-quote-badge" aria-label="Tipo: Orçamento">Orçamento</span>{' '}
+                {!noMenu && <><span className="vd-quote-badge" aria-label="Tipo: Orçamento">Orçamento</span>{' '}</>}
                 Propostas formais — enviar pro cliente e converter em venda quando aprovado.
               </>
             }
@@ -243,7 +251,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
               <Button asChild>
                 <Link href="/sells/create?sub_status=quotation">
                   <Plus className="h-4 w-4 mr-2" />
-                  Nova cotação
+                  {fala.nova}
                 </Link>
               </Button>
             }
@@ -255,7 +263,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
 
         {/* KPI */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <KpiCard label="Total cotações" value={kpis.total} icon="file-text" tone="default" />
+          <KpiCard label={`Total ${fala.varias}`} value={kpis.total} icon="file-text" tone="default" />
         </div>
 
         {/* Search */}
@@ -283,7 +291,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
           />
         </div>
         {!loading && !erro && (
-          <ContagemLista mostrando={filteredRows.length} total={rows.length} singular="cotação" plural="cotações" />
+          <ContagemLista mostrando={filteredRows.length} total={rows.length} singular={fala.uma} plural={fala.varias} />
         )}
         <DicaAtalhos />
         </Inline>
@@ -297,11 +305,11 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
           ) : filteredRows.length === 0 ? (
             <EmptyState
               icon="file-text"
-              title={search ? 'Nenhuma cotação encontrada' : 'Nenhuma cotação'}
+              title={search ? `${fala.nenhuma} encontrad${fala.uma === 'cotação' ? 'a' : 'o'}` : fala.nenhuma}
               description={
                 search
-                  ? `Nada para "${search}". Busque pelo número da cotação ou pelo nome do cliente.`
-                  : 'Crie uma cotação pra enviar formalmente pro cliente.'
+                  ? `Nada para "${search}". Busque pelo número ou pelo nome do cliente.`
+                  : fala.crie
               }
               action={
                 search ? (
@@ -312,7 +320,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
                   <Button asChild>
                     <Link href="/sells/create?sub_status=quotation">
                       <Plus className="h-4 w-4 mr-2" />
-                      Nova cotação
+                      {fala.nova}
                     </Link>
                   </Button>
                 )
@@ -369,23 +377,26 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
                     <td className="px-5 py-3 text-right">
                       <div className="inline-flex gap-2">
                         <Button variant="outline" size="sm" asChild>
-                          <Link href={`/sells/${r.id}/edit`}>
+                          <Link href={`/sells/${r.id}/edit-v3`}>
                             <FileText className="h-3 w-3 mr-1" />
                             Editar
                           </Link>
                         </Button>
-                        <Button variant="default" size="sm" asChild>
-                          {/* Abre o PDF da cotação (print blade) numa aba nova — o botão dizia
-                              "Enviar", mas não envia nada: imprime/gera o PDF que o vendedor manda. */}
-                          <a
-                            href={`/sells/${r.id}/print?quotation=1`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`Imprimir ou gerar PDF da cotação ${r.invoice_no} (abre em nova aba)`}
-                          >
-                            <Printer className="h-3 w-3 mr-1" />
-                            Imprimir / PDF
-                          </a>
+                        {/* Imprime a cotação (o diálogo de impressão também gera o PDF que o vendedor
+                            manda). /sells/{id}/print só responde a AJAX: o link em aba nova abria em branco. */}
+                        <Button
+                          variant="default"
+                          size="sm"
+                          aria-label={`Imprimir ou gerar PDF da cotação ${r.invoice_no}`}
+                          onClick={() => {
+                            printSaleReceipt({ printUrl: `/sells/${r.id}/print?quotation=1`, invoiceNo: r.invoice_no }).catch((err) => {
+                              console.error('Falha ao imprimir cotação', err);
+                              toast.error(err instanceof Error ? err.message : 'Erro ao gerar a cotação.');
+                            });
+                          }}
+                        >
+                          <Printer className="h-3 w-3 mr-1" />
+                          Imprimir / PDF
                         </Button>
                         {permissions.convert && (
                           <Button variant="outline" size="sm" onClick={() => setConverter(r)}>

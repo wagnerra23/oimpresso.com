@@ -20,6 +20,7 @@ use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Services\Inbox\EnvioDeTextoNoCanal;
 use Modules\Whatsapp\Services\Notify\NumerosInternos;
+use Modules\Whatsapp\Services\Privacidade\DadosSensiveis;
 
 /**
  * Atendimento WhatsApp do app das lojas (tela 41, P5). Contrato:
@@ -249,6 +250,10 @@ class AppAtendimentoController extends Controller implements AtendimentoDoApp
             return response()->json(['erro' => 'sem_configuracao', 'mensagem' => 'O canal do WhatsApp está desligado.'], 503);
         }
 
+        if (app(\Modules\Whatsapp\Services\Atendimento\Aprovacao::class)->precisa($bizId, (int) $user->id)) {
+            return response()->json(['erro' => 'precisa_aprovar', 'mensagem' => 'Em treinamento, responda pelo computador: a resposta passa antes pelo supervisor.'], 422);
+        }
+
         $janelaAberta = $this->janelaAte($conversa->last_inbound_at) !== null;
         if (! $janelaAberta) {
             $consentimento = $conversa->contact_id === null ? null : DB::table('contacts')
@@ -298,7 +303,7 @@ class AppAtendimentoController extends Controller implements AtendimentoDoApp
             'sender_kind' => 'human',
             'is_internal_note' => false,
         ]);
-        $conversa->forceFill(['last_outbound_at' => now(), 'last_message_at' => now()])->save();
+        $conversa->forceFill(['last_message_at' => now()])->save(); // a resposta só conta quando sai (MessageObserver)
 
         $r = app(EnvioDeTextoNoCanal::class)->despachar($mensagem, $conversa, $canal, $texto);
         $mensagem->refresh();
@@ -425,7 +430,7 @@ class AppAtendimentoController extends Controller implements AtendimentoDoApp
                 'id' => $l->contact_id === null ? null : (int) $l->contact_id,
                 'nome' => (string) ($l->contato_nome ?? $l->contact_name ?? $l->customer_external_id),
             ],
-            'ultima' => $l->last_message_preview,
+            'ultima' => DadosSensiveis::paraTela((int) auth()->user()?->business_id, $l->last_message_preview),
             'quando' => $this->iso($l->last_message_at),
             'nao_lidas' => (int) $l->unread_count,
             'consentimento' => (int) ($l->whatsapp_consent ?? 0) === 1,
@@ -445,7 +450,7 @@ class AppAtendimentoController extends Controller implements AtendimentoDoApp
         return [
             'id' => (int) $m->id,
             'de' => $de,
-            'texto' => $m->body,
+            'texto' => DadosSensiveis::paraTela((int) $m->business_id, $m->body),
             'midia' => $midia,
             'quando' => $this->iso($m->created_at),
             'status' => $m->status,

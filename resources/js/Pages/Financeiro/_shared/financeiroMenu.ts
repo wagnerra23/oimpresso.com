@@ -43,7 +43,7 @@ export function pickFinanceiroEntry(
  * Abas do Financeiro por ASSUNTO ([W] 2026-12-10, "Reorganizar"). Antes (ADR 0313) toda tela
  * do Financeiro mostrava a mesma barra do protótipo, que misturava operar (Cobrança), analisar
  * (DRE), o banco (Conciliação) e configurar (Plano de contas). Agora:
- *   - a sidebar diz o assunto: Caixa do PDV (sem abas) · Financeiro · Banco;
+ *   - a sidebar diz o assunto: Caixa (sem abas) · Financeiro · Banco;
  *   - a barra mostra as abas do assunto da tela aberta (`abasDaBarra`);
  *   - a configuração do Financeiro sai das abas e vai para o botão "Configurar" (`configurarDaBarra`).
  * O servidor (`Modules/Financeiro/Http/Controllers/DataController.php`) manda as mesmas
@@ -89,6 +89,8 @@ export const ABAS_FINANCEIRO: PageHeaderGhost[] = [
   aba('grupo-relatorios', 'Relatórios', '/financeiro/fluxo', 'chart-column-increasing'),
   aba('impostos', 'Impostos e obrigações', '/financeiro/impostos', 'receipt'),
   aba('exportacao-contabil', 'Contabilidade', '/financeiro/exportacao-contabil'),
+  // Só vem do servidor na empresa que ligou alguma rotina (US-FIN-100).
+  aba('rotinas', 'Rotinas', '/financeiro/rotinas'),
 ];
 
 /** Banco: o que o banco diz, o casamento com os títulos e as contas. */
@@ -106,11 +108,18 @@ export const CONFIGURAR_FINANCEIRO: PageHeaderGhost[] = [
   aba('contador', 'Contador', '/financeiro/configuracoes/contador', 'user'),
 ];
 
-/** Todas as telas do Financeiro (o Caixa não tem barra: é a gaveta do PDV, sozinho na sidebar). */
+/** Caixa: a gaveta. O Fechamento do dia só vem do servidor na rede de lojas que ligou a função ([W] 2026-12-25). */
+export const ABAS_CAIXA: PageHeaderGhost[] = [
+  aba('caixa', 'Caixa do turno', '/financeiro/caixa', 'banknote'),
+  aba('fechamento', 'Fechamento do dia', '/loja/fechamento', 'receipt'),
+];
+const KEYS_CAIXA = new Set(ABAS_CAIXA.map((g) => g.key));
+
+/** Todas as telas do Financeiro. */
 export const FINANCEIRO_SUBNAV_GHOSTS: PageHeaderGhost[] = [
   ...[...ABAS_FINANCEIRO, ...CONFIGURAR_FINANCEIRO].flatMap((g) => GRUPOS[g.key] ?? [g]),
   ...ABAS_BANCO,
-  aba('caixa', 'Caixa do PDV', '/financeiro/caixa'),
+  ...ABAS_CAIXA,
 ];
 
 export type FinanceiroAssunto = 'financeiro' | 'banco' | 'caixa';
@@ -153,7 +162,7 @@ export function telasDoGrupo(menu: FinMenuEntry[] | undefined, active: string): 
 
 /** O assunto da tela aberta. Tela que não está em lista nenhuma é do Financeiro. */
 export function assuntoDe(active: string): FinanceiroAssunto {
-  if (active === 'caixa') return 'caixa';
+  if (KEYS_CAIXA.has(active)) return 'caixa';
   return KEYS_BANCO.has(active) ? 'banco' : 'financeiro';
 }
 
@@ -172,14 +181,17 @@ function keysDoServidor(menu: FinMenuEntry[] | undefined): Set<string> {
  * As abas da barra pra este menu e esta tela: as do assunto da tela aberta, só as que o servidor
  * mandou (ele tira as que dariam 403 e a de Despesas com a flag desligada). A aba aberta fica
  * sempre: quem está nela pode abri-la. Numa tela de configuração (Plano de contas…), a barra é a
- * do Financeiro e a tela aberta entra no fim, marcada. O Caixa não tem barra (lista vazia).
+ * do Financeiro e a tela aberta entra no fim, marcada. O Caixa com uma tela só não tem barra (lista vazia).
  * Uma tela de grupo (DRE, Categorias de despesa…) aparece pela aba do grupo: marque-a com
  * `abaDaTela(active)`.
  */
 export function abasDaBarra(menu: FinMenuEntry[] | undefined, active: string): PageHeaderGhost[] {
   const assunto = assuntoDe(active);
-  if (assunto === 'caixa') return [];
   const doServidor = keysDoServidor(menu);
+  if (assunto === 'caixa') {
+    const caixa = ABAS_CAIXA.filter((g) => g.key === active || doServidor.has(g.key));
+    return caixa.length > 1 ? caixa : [];
+  }
   const lista = assunto === 'banco' ? ABAS_BANCO : ABAS_FINANCEIRO;
   const abas = lista.map((g) => resolver(g, doServidor, active)).filter((g): g is PageHeaderGhost => g !== null);
   const grupoAberto = abaDaTela(active);

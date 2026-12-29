@@ -33,6 +33,7 @@ vi.mock('@/Pages/SellReturn/Ocorrencias/_components/ocorrencia', async (original
   enviar: (...a: unknown[]) => enviar(...a),
 }));
 
+import { hojeLocal } from '@/Lib/datetime-br';
 import { RmaDaGaveta, type RmaDaOcorrencia } from '@/Pages/SellReturn/Ocorrencias/_components/RmaDaGaveta';
 import RmaIndex from '@/Pages/SellReturn/Rma/Index';
 
@@ -41,7 +42,7 @@ afterEach(() => {
   enviar.mockReset();
 });
 
-const hoje = () => new Date().toISOString().slice(0, 10);
+const hoje = () => hojeLocal();
 
 /** DV-0012 devolveu 5 placas (Loja): 3 já no RMA-0001 (enviado), 2 ainda disponíveis. */
 function blocoRma(over: Partial<RmaDaOcorrencia> = {}): RmaDaOcorrencia {
@@ -267,6 +268,28 @@ describe('Lista e gaveta do RMA (UC-RMA-02..06)', () => {
         vencimento: hoje(),
       }),
     );
+  });
+
+  it.each([
+    ['150.50', 150.5],
+    ['150,50', 150.5],
+    ['1.500,50', 1500.5],
+    ['1.500', 1500],
+  ])('UC-RMA-04 [V0] · crédito digitado "%s" vai como %d, com ponto ou com vírgula', async (digitado, esperado) => {
+    enviar.mockResolvedValue(ok());
+    render(
+      <RmaIndex
+        {...propsLista(
+          rmaDetalhe({ estado: 'enviado', acoes: { enviar: false, resolver: true, substituir: true, creditar: true, cancelar: true } }),
+        )}
+      />,
+    );
+    fireEvent.click(document.querySelector('[data-contract="rma-resolver"]') as HTMLButtonElement);
+    fireEvent.click(screen.getByRole('radio', { name: 'Creditado' }));
+    fireEvent.change(screen.getByLabelText('Valor do crédito'), { target: { value: digitado } });
+    fireEvent.click(document.querySelector('[data-contract="rma-resolver-confirmar"]') as HTMLButtonElement);
+    await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
+    expect(enviar.mock.calls[0][2]).toMatchObject({ resultado: 'creditado', valor_credito: esperado });
   });
 
   it('UC-RMA-03 · com item em Perdas, "Substituído" fica desligado e o aviso explica — controle negativo', () => {

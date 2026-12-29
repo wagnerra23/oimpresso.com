@@ -476,7 +476,10 @@ class CommonResourceController extends ApiController
 
         $user_id = request()->input('user_id') ?? null;
 
-        $data = $this->transactionUtil->getProfitLossDetails($business_id, $location_id, $start_date, $end_date, $user_id);
+        $lojas = \App\Services\Acesso\LojasPermitidas::de($user);
+        abort_if($lojas !== null && $location_id !== null && ! in_array((int) $location_id, $lojas, true), 403, 'Você não acessa esta loja.');
+
+        $data = $this->transactionUtil->getProfitLossDetails($business_id, $location_id, $start_date, $end_date, $user_id, $lojas === [] ? [0] : $lojas);
 
         return [
             'data' => $data,

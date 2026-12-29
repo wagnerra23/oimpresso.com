@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 13 |
+| US no SPEC | 14 |
 | CU no SDD | 21 |
 | Telas (.tsx) | 11 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 255 |
-| UC com teste que os cita | 239 |
+| UC declarados | 309 |
+| UC com teste que os cita | 293 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -30,6 +30,7 @@ authority: generated
 | `CU-PROD-09` sem UC | caso de uso que o exercite — Código de barras + etiqueta |
 | `CU-PROD-12` sem UC | caso de uso que o exercite — Correção de valor / agregação de inventário |
 | `US-PROD-024` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — [G-03] ⚠️Tier0 · Custo médio + valor/custo em estoque — SPIK |
+| `US-PROD-033` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Decisão [W]: Fórmula do Delphi sem lista de materiais entra  |
 
 ### Backlog — NÃO é lacuna
 
@@ -84,6 +85,7 @@ authority: generated
 | UC-IMP-01 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-03 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-INSMET-10 | Create | 🧪 aguarda veredito da lane |
+| UC-MODIF-14 | Cadastros/Index | 🧪 aguarda veredito da lane |
 | UC-NFTR-24 | Index | 🧪 aguarda veredito da lane |
 | UC-NFTR-29 | Index | 🧪 aguarda veredito da lane |
 | UC-NFTR-32 | Create | 🧪 aguarda veredito da lane |
@@ -105,6 +107,18 @@ authority: generated
 | UC-PBULK-04 | BulkEdit | 🧪 aguarda veredito da lane |
 | UC-PBULK-05 | BulkEdit | 🧪 aguarda veredito da lane |
 | UC-PBULK-06 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-07 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-08 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-09 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-10 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-11 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-12 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-13 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-14 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-15 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-16 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-17 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-18 | BulkEdit | 🧪 aguarda veredito da lane |
 | UC-PCAD-01 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-02 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-03 | Create | 🧪 aguarda veredito da lane |
@@ -139,6 +153,16 @@ authority: generated
 | UC-PCAD-32 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-33 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-34 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-35 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-36 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-37 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-38 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-39 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-40 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-41 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-42 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-43 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-44 | Create | 🧪 aguarda veredito da lane |
 | UC-PCADAP-01 | Cadastros/Index | 🧪 aguarda veredito da lane |
 | UC-PCADAP-02 | Cadastros/Index | 🧪 aguarda veredito da lane |
 | UC-PCADAP-03 | Cadastros/Index | 🧪 aguarda veredito da lane |
@@ -203,6 +227,15 @@ authority: generated
 | UC-PEDIT-34 | Edit | 🧪 aguarda veredito da lane |
 | UC-PEDIT-35 | Edit | 🧪 aguarda veredito da lane |
 | UC-PEDIT-36 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-37 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-38 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-39 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-40 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-41 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-42 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-43 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-44 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-45 | Edit | 🧪 aguarda veredito da lane |
 | UC-PETQ-01 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 | UC-PETQ-02 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 | UC-PETQ-03 | Etiquetas/Index | 🧪 aguarda veredito da lane |
@@ -212,6 +245,7 @@ authority: generated
 | UC-PFIX-01 | ajuste-estoque-relatorio (blade) | 🧪 aguarda veredito da lane |
 | UC-PFIX-02 | ajuste-estoque-relatorio (blade) | 🧪 aguarda veredito da lane |
 | UC-PFIX-03 | ajuste-estoque-relatorio (blade) | 🧪 aguarda veredito da lane |
+| UC-PFIX-04 | ajuste-estoque-relatorio (blade) | 🧪 aguarda veredito da lane |
 | UC-PIDX-01 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-02 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-03 | Index | 🧪 aguarda veredito da lane |
@@ -267,6 +301,13 @@ authority: generated
 | UC-PIDX-53 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-54 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-55 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-56 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-57 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-58 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-59 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-60 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-61 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-62 | Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-01 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-02 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-03 | Importacao/Index | 🧪 aguarda veredito da lane |
@@ -277,6 +318,7 @@ authority: generated
 | UC-PIMP-08 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-09 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-10 | Importacao/Index | 🧪 aguarda veredito da lane |
+| UC-PIMP-11 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PINIC-01 | estoque-inicial (blade) | 🧪 aguarda veredito da lane |
 | UC-PINIC-02 | estoque-inicial (blade) | 🧪 aguarda veredito da lane |
 | UC-PINIC-03 | estoque-inicial (blade) | 🧪 aguarda veredito da lane |
@@ -291,25 +333,38 @@ authority: generated
 | UC-PSHOW-02 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-03 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-04 | Show | 🧪 aguarda veredito da lane |
-| UC-PSHOW-05 | Show | 🧪 stub (não executa) |
+| UC-PSHOW-05 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-06 | Show | 🧪 aguarda veredito da lane |
-| UC-PSHOW-07 | Show | 🧪 stub (não executa) |
+| UC-PSHOW-07 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-08 | Show | 🧪 aguarda veredito da lane |
+| UC-PSHOW-09 | Show | 🧪 aguarda veredito da lane |
+| UC-PSHOW-10 | Show | 🧪 aguarda veredito da lane |
+| UC-PSHOW-11 | Show | 🧪 aguarda veredito da lane |
 | UC-PSTK-01 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PSTK-02 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PSTK-03 | StockHistory | 🧪 aguarda veredito da lane |
+| UC-PSTK-04 | StockHistory | 🧪 aguarda veredito da lane |
+| UC-PSTK-05 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PTAB-01 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PTAB-02 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PTAB-03 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PTAB-04 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PTAB-05 | SellingPrices | 🧪 aguarda veredito da lane |
+| UC-PTAB-06 | SellingPrices | 🧪 aguarda veredito da lane |
+| UC-PTAB-07 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PURCRE-09 | Index | 🧪 aguarda veredito da lane |
 | UC-RLT-06 | Index | 🧪 aguarda veredito da lane |
 | UC-RLT-07 | Index | 🧪 aguarda veredito da lane |
+| UC-SUPRI-162 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 | UC-TRCRT-06 | Index | 🧪 aguarda veredito da lane |
 | UC-TRCRT-07 | Index | 🧪 aguarda veredito da lane |
 | UC-TRCRT-08 | Index | 🧪 aguarda veredito da lane |
 | UC-V413 | Index | 🧪 aguarda veredito da lane |
+| UC-V453 | Create | 🧪 aguarda veredito da lane |
+| UC-VLOJ-160 | Create | 🧪 aguarda veredito da lane |
+| UC-VLOJ-162 | Importacao/Index | 🧪 aguarda veredito da lane |
+| UC-VLOJ-710 | Create | 🧪 aguarda veredito da lane |
+| UC-VLOJ-711 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 
 ---
 

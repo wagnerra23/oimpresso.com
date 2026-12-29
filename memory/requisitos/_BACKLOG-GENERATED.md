@@ -2,41 +2,42 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1234 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1345 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
 | Módulo | Abertas | doing | review | blocked | todo/backlog |
 |---|---:|---:|---:|---:|---:|
-| [`Jana`](#jana) | 84 | 2 | 0 | 0 | 82 |
-| [`Whatsapp`](#whatsapp) | 80 | 0 | 0 | 0 | 80 |
-| [`Sells`](#sells) | 78 | 6 | 0 | 0 | 72 |
-| [`Financeiro`](#financeiro) | 62 | 6 | 1 | 0 | 55 |
+| [`Jana`](#jana) | 88 | 2 | 0 | 0 | 86 |
+| [`ComunicacaoVisual`](#comunicacaovisual) | 84 | 0 | 0 | 0 | 84 |
+| [`Whatsapp`](#whatsapp) | 84 | 0 | 0 | 0 | 84 |
+| [`Sells`](#sells) | 82 | 6 | 0 | 0 | 76 |
+| [`Financeiro`](#financeiro) | 65 | 6 | 1 | 0 | 58 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
+| [`RecurringBilling`](#recurringbilling) | 47 | 0 | 0 | 0 | 47 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
+| [`Crm`](#crm) | 42 | 0 | 0 | 0 | 42 |
 | [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
 | [`OficinaAuto`](#oficinaauto) | 37 | 0 | 0 | 0 | 36 |
-| [`RecurringBilling`](#recurringbilling) | 36 | 0 | 0 | 0 | 36 |
 | [`NfeBrasil`](#nfebrasil) | 35 | 0 | 0 | 6 | 29 |
 | [`Producao`](#producao) | 34 | 2 | 0 | 0 | 32 |
 | [`Arquivos`](#arquivos) | 32 | 0 | 0 | 0 | 32 |
 | [`Fiscal`](#fiscal) | 29 | 0 | 0 | 0 | 29 |
-| [`Crm`](#crm) | 27 | 0 | 0 | 0 | 27 |
 | [`Marketplaces`](#marketplaces) | 27 | 0 | 0 | 0 | 27 |
 | [`Inventory`](#inventory) | 25 | 0 | 0 | 0 | 25 |
-| [`Officeimpresso`](#officeimpresso) | 24 | 0 | 0 | 0 | 24 |
-| [`ComunicacaoVisual`](#comunicacaovisual) | 23 | 0 | 0 | 0 | 23 |
-| [`Connector`](#connector) | 21 | 0 | 0 | 0 | 20 |
-| [`Ponto`](#ponto) | 21 | 0 | 0 | 0 | 21 |
+| [`Officeimpresso`](#officeimpresso) | 25 | 0 | 0 | 0 | 25 |
+| [`Essentials`](#essentials) | 23 | 0 | 0 | 0 | 23 |
 | [`Compras`](#compras) | 20 | 2 | 0 | 0 | 17 |
-| [`Forja`](#forja) | 20 | 0 | 2 | 0 | 7 |
+| [`Connector`](#connector) | 20 | 0 | 0 | 0 | 14 |
+| [`Forja`](#forja) | 19 | 2 | 2 | 0 | 7 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
+| [`Ponto`](#ponto) | 19 | 0 | 4 | 0 | 15 |
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
-| [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
-| [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
+| [`KB`](#kb) | 15 | 0 | 0 | 0 | 15 |
+| [`PaymentGateway`](#paymentgateway) | 15 | 0 | 0 | 0 | 15 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
@@ -48,11 +49,10 @@
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
-| [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
+| [`VozDoCliente`](#vozdocliente) | 9 | 3 | 0 | 0 | 6 |
+| [`Woocommerce`](#woocommerce) | 9 | 0 | 0 | 0 | 9 |
 | [`LinhaCuidado`](#linhacuidado) | 8 | 0 | 0 | 0 | 8 |
 | [`Nutricao`](#nutricao) | 8 | 0 | 0 | 0 | 8 |
-| [`VozDoCliente`](#vozdocliente) | 8 | 2 | 0 | 0 | 6 |
-| [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
 | [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
@@ -66,20 +66,20 @@
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Psicologia`](#psicologia) | 5 | 0 | 0 | 0 | 5 |
 | [`Relatorios`](#relatorios) | 5 | 1 | 0 | 0 | 4 |
-| [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 5 | 0 | 0 | 0 | 5 |
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
 | [`Dashboard`](#dashboard) | 3 | 0 | 0 | 0 | 3 |
 | [`ADS`](#ads) | 2 | 0 | 0 | 0 | 2 |
-| [`AssetManagement`](#assetmanagement) | 2 | 0 | 0 | 0 | 2 |
 | [`Documentacao`](#documentacao) | 2 | 0 | 0 | 0 | 2 |
 | [`MemoriaAutonoma`](#memoriaautonoma) | 2 | 0 | 0 | 0 | 2 |
 | [`Admin`](#admin) | 1 | 0 | 0 | 0 | 1 |
+| [`AssetManagement`](#assetmanagement) | 1 | 0 | 0 | 0 | 1 |
 | [`Backup`](#backup) | 1 | 0 | 0 | 0 | 1 |
 | [`Captacao`](#captacao) | 1 | 0 | 0 | 0 | 0 |
 | [`Mcp`](#mcp) | 1 | 0 | 0 | 0 | 1 |
 | [`ProductCatalogue`](#productcatalogue) | 1 | 0 | 0 | 0 | 1 |
+| [`Restaurante`](#restaurante) | 1 | 1 | 0 | 0 | 0 |
 
 
 ## Jana
@@ -92,15 +92,19 @@
 
 ### todo
 
+- **US-COPI-154** — A chave do Claude de um cliente só enxerga a empresa dele _(`p0` · @claude)_
 - **US-COPI-132** — Langfuse traces sem tag business_id (isolamento multi-tenant observability) _(`p1`)_
 - **US-COPI-135** — Desbloquear modelo frontier + fallback na Jana (gpt-4o-mini é o mais fraco do mercado) _(`p1`)_
 - **US-COPI-139** — Badalo do ratio negócio÷governança no brief-fetch (o alarme existe e nunca dispara) _(`p1`)_
 - **US-COPI-143** — Deprecar o `jana:drift-sentinel` tautológico (o "alarme de drift" mede gt-vs-gt, não a Jana) _(`p1`)_
 - **US-COPI-145** — Desbloquear modelo frontier no chat da Jana: ANTHROPIC_API_KEY em prod OU acesso gpt-4o no projeto OpenAI _(`p1` · @wagner)_
 - **US-COPI-151** — Jana propõe ação, usuário confirma no cartão, só então grava _(`p1`)_
+- **US-COPI-155** — Conectar meu Claude: o dono liga e desliga sozinho _(`p1` · @claude)_
+- **US-COPI-156** — Conexões de IA: quem ligou o Claude, uso e corte _(`p1` · @claude)_
 - **US-COPI-146** — Migrar Jana/Dashboard pro padrão PT-04 (sair do bundle CSS paralelo .sells-cowork) _(`p2`)_
 - **US-COPI-147** — Higiene de schema da camada de IA — 2 resíduos reais, 4 falsos positivos e 1 promessa que não pode virar trigger _(`p2`)_
 - **US-COPI-148** — Fundir as telas da Jana numa tela única `/ia` com abas Painel | Conversa | Memória _(`p2` · @wagner)_
+- **US-COPI-153** — Cartão da Jana: compras do Delphi ligadas ao produto errado — **P2** _(`p2` · @maiara)_
 - **US-COPI-131** — Elevar tela Regras/Index a ≥70 (listar policies read-only + token roxo) _(`p3`)_
 - **US-COPI-001** — Iniciar conversa com a Jana
 - **US-COPI-002** — Enviar mensagem à Jana
@@ -174,6 +178,96 @@
 - **US-COPI-133** — Descongelar Jana-BI — context_recall 0,38→0,60 (régua jana:ragas-real-eval CT100)
 - **US-COPI-134** — Régua ADR 0318 órfã — schedules staging (ragas-real-eval + recall-eval) sem runner no CT100
 - **US-COPI-138** — Heartbeat langfuse_trace_uptime_24h no HealthCheckCommand
+
+## ComunicacaoVisual
+
+
+### todo
+
+- **US-COMVIS-020** — Orçamento aprovado vira OS sem redigitar (UC-FLX-01) — **P0** _(`p0` · @wagner)_
+- **US-COMVIS-021** — Salvar e reabrir o orçamento na calculadora de m² — **P0** _(`p0` · @wagner)_
+- **US-COMVIS-025** — Remarcar, cancelar e "não deu para instalar" — **P0** _(`p0`)_
+- **US-COMVIS-026** — Cancelar a OS com a produção começada — **P0** _(`p0`)_
+- **US-COMVIS-030** — Orçamento que nasce de outro: repetir, mudar, aceitar parte, perder — **P0** _(`p0`)_
+- **US-COMVIS-032** — Regras de preço da gráfica — **P0** _(`p0`)_
+- **US-COMVIS-066** — Preço de letra caixa, estrutura, luminoso e veículo — **P0** _(`p0`)_
+- **US-COMVIS-019** — Item do orçamento guarda o custo do material no dia (UC-FLX-33) — **P1** _(`p1` · @wagner)_
+- **US-COMVIS-022** — Custo e margem por peça na calculadora de m² (UC-FLX-03) — **P1** _(`p1` · @wagner)_
+- **US-COMVIS-023** — Cliente aceita o orçamento da gráfica pelo link — **P1** _(`p1`)_
+- **US-COMVIS-024** — Funções da gráfica ligadas por empresa — **P1** _(`p1`)_
+- **US-COMVIS-027** — Serviço de terceiro e equipamento alugado na OS — **P1** _(`p1`)_
+- **US-COMVIS-028** — Entrega em partes com etiqueta por volume — **P1** _(`p1`)_
+- **US-COMVIS-029** — Pendências antes de instalar — **P1** _(`p1`)_
+- **US-COMVIS-031** — Avisar o cliente que está pronto — **P1** _(`p1`)_
+- **US-COMVIS-033** — Modelo de produto composto — **P1** _(`p1`)_
+- **US-COMVIS-035** — Esperar o cliente e contar alteração de arte — **P1** _(`p1`)_
+- **US-COMVIS-037** — Peça do cliente — **P1** _(`p1`)_
+- **US-COMVIS-038** — Conferir a arte antes de imprimir — **P1** _(`p1`)_
+- **US-COMVIS-039** — Fila de impressão com urgência e prazo por peça — **P1** _(`p1`)_
+- **US-COMVIS-040** — Refugo, lote e números do mês — **P1** _(`p1`)_
+- **US-COMVIS-041** — Compra somando as OS — **P1** _(`p1`)_
+- **US-COMVIS-043** — Combinado com o cliente — **P1** _(`p1`)_
+- **US-COMVIS-044** — Duas aprovações no orçamento grande — **P1** _(`p1`)_
+- **US-COMVIS-046** — Faturar por entrega — **P1** _(`p1`)_
+- **US-COMVIS-049** — Link de andamento — **P1** _(`p1`)_
+- **US-COMVIS-062** — Visita técnica com roteiro, medidas e fotos — **P1** _(`p1`)_
+- **US-COMVIS-063** — As medidas da visita vão para o orçamento — **P1** _(`p1`)_
+- **US-COMVIS-064** — Equipe de rua: o dia, o tempo e o custo — **P1** _(`p1`)_
+- **US-COMVIS-065** — Serviço a mais no local com o sim do cliente — **P1** _(`p1`)_
+- **US-COMVIS-067** — Proposta com opções e o que fica por conta do cliente — **P1** _(`p1`)_
+- **US-COMVIS-068** — Envelopamento de veículo — **P1** _(`p1`)_
+- **US-COMVIS-069** — Chamado com prazo e garantia de cada parte — **P1** _(`p1`)_
+- **US-COMVIS-072** — Página de quem está fora da empresa — **P1** _(`p1`)_
+- **US-COMVIS-073** — Campanha em rede de lojas — **P1** _(`p1`)_
+- **US-COMVIS-076** — Terceirizado, obra com várias equipes, frota e quem mudou — **P1** _(`p1`)_
+- **US-COMVIS-077** — Atenção do dia e sugestão de agenda — **P1** _(`p1`)_
+- **US-COMVIS-081** — Sinal recebido e saldo a cobrar da OS — **P1** _(`p1`)_
+- **US-COMVIS-082** — Arte aprovada e sinal pago antes de produzir — **P1** _(`p1`)_
+- **US-COMVIS-083** — A OS tira do estoque o material que usou — **P1** _(`p1`)_
+- **US-COMVIS-084** — Venda da OS por empresa, com comissão, parcelas e cancelamento — **P1** _(`p1`)_
+- **US-COMVIS-034** — Garantia por material — **P2** _(`p2`)_
+- **US-COMVIS-036** — Retalho guardado — **P2** _(`p2`)_
+- **US-COMVIS-042** — Rota do dia — **P2** _(`p2`)_
+- **US-COMVIS-045** — Dado variável — **P2** _(`p2`)_
+- **US-COMVIS-047** — Manutenção segura a máquina — **P2** _(`p2`)_
+- **US-COMVIS-048** — Laudo de qualidade — **P2** _(`p2`)_
+- **US-COMVIS-050** — Lucro por cliente, vendedor e tipo de trabalho — **P2** _(`p2`)_
+- **US-COMVIS-051** — Meta da equipe e comissão do supervisor — **P2** _(`p2`)_
+- **US-COMVIS-052** — Empenho do governo com saldo — **P2** _(`p2`)_
+- **US-COMVIS-053** — Pedido pela internet com preço na hora — **P2** _(`p2`)_
+- **US-COMVIS-054** — Produzir em outra unidade — **P2** _(`p2`)_
+- **US-COMVIS-055** — Limite do cliente no pedido — **P2** _(`p2`)_
+- **US-COMVIS-056** — Ritmo da máquina aprendido — **P2** _(`p2`)_
+- **US-COMVIS-057** — Avisos do dia — **P2** _(`p2`)_
+- **US-COMVIS-058** — Juntar o mesmo material — **P2** _(`p2`)_
+- **US-COMVIS-059** — Preço de trabalho parecido e texto de retorno — **P2** _(`p2`)_
+- **US-COMVIS-060** — IA revisa o texto da arte — **P2** _(`p2`)_
+- **US-COMVIS-061** — IA lê o pedido do cliente — **P2** _(`p2`)_
+- **US-COMVIS-070** — Contrato com visita e serviços do mês — **P2** _(`p2`)_
+- **US-COMVIS-074** — Ondas, previsão e relatório da campanha — **P2** _(`p2`)_
+- **US-COMVIS-075** — Pontos instalados com etiqueta — **P2** _(`p2`)_
+- **US-COMVIS-078** — Leituras com IA no limite da empresa — **P2** _(`p2`)_
+- **US-COMVIS-079** — Perguntas sobre a rua na conversa da Jana — **P2** _(`p2`)_
+- **US-COMVIS-080** — Assistente virtual responde preço e andamento no WhatsApp — **P2** _(`p2`)_
+- **US-COMVIS-071** — Portfólio com autorização — **P3** _(`p3`)_
+- **US-COMVIS-001** — Cálculo automático por m² (lona, vinil, banner, fachada) — **P0**
+- **US-COMVIS-002** — Cadastro de material com preço por gramatura — **P0**
+- **US-COMVIS-003** — PCP gráfico — fluxo OS multi-etapa com responsável + prazo + custo — **P0**
+- **US-COMVIS-004** — Apontamento de máquina (Roland/Mimaki/Mutoh/HP Latex) — **P1**
+- **US-COMVIS-005** — Pós-cálculo (orçado vs realizado) — **P1**
+- **US-COMVIS-006** — Tabela tributária CNAE 1813-0/01 (CFOP/CSOSN/NCM padrão) — **P0**
+- **US-COMVIS-007** — Gestão de fachada/instalação (agenda + equipe + EPI) — **P1**
+- **US-COMVIS-008** — NFSe automática pra serviço de instalação — **P1**
+- **US-COMVIS-009** — NFe automática a partir de boleto pago — **P0** (já entregue no núcleo)
+- **US-COMVIS-010** — Provador de orçamento online (formulário web público) — **P2**
+- **US-COMVIS-011** — Comissão por OS (vendedor + instalador) — **P1**
+- **US-COMVIS-012** — DAM básico — cliente envia arquivo print-ready — **P2**
+- **US-COMVIS-013** — Bulk update preço material via Jana — **P2**
+- **US-COMVIS-014** — Dashboard "Larissa pergunta no chat às 22h" — **P2**
+- **US-COMVIS-015** — Cadastro de máquina com tinta/CMYK consumption tracking — **P2**
+- **US-COMVIS-016** — CT-e/MDF-e pra entrega — **P3**
+- **US-COMVIS-017** — Importação massiva de clientes/produtos do legacy OfficeImpresso — **P0**
+- **US-COMVIS-018** — Loja whitelabel pra catálogo público — **P3**
 
 ## Whatsapp
 
@@ -260,6 +354,10 @@
 - **US-WA-329** — Instagram Direct, Messenger e e-mail na mesma Caixa Unificada
 - **US-WA-330** — Transcrição de áudio por canal de atendimento, com uso para cobrança
 - **US-WA-331** — Saída padrão do canal, marcada na criação e na edição
+- **US-WA-332** — Conversa ligada ao cliente pelo telefone (DDD + 8 últimos dígitos)
+- **US-WA-333** — Assistente virtual no canal escolhido: quando fala, quando se cala e o que registra
+- **US-WA-334** — O dia a dia do atendimento funciona no canal em uso
+- **US-WA-335** — Atendimento e suporte completos, com cada função ligada pela empresa
 
 ## Sells
 
@@ -287,7 +385,7 @@
 - **US-SELL-006** — Pagamento + frete + descontos colapsáveis
 - **US-SELL-007** — Atalhos + auto-save draft + estados visuais
 - **US-SELL-008** — QA: audit + smoke biz=1 + canary Wagner 7d + rollback plan
-- **US-SELL-009** — Cutover ROTA LIVRE + remover Blade após 30d
+- **US-SELL-009** — Cutover da ROTA LIVRE para a Venda V3 (cadastro e edição)
 - **US-SELL-010** — Investigar State Machines existentes (Repair, Project, mcp_tasks) + propor ADR padrão FSM canônico
 - **US-SELL-011** — Modelar 4 tabelas FSM canônicas (processes + stages + actions + RBAC)
 - **US-SELL-012** — Gate de emissão NFe por venda (aplicar FSM canônica em Sale)
@@ -347,6 +445,10 @@
 - **US-SELL-082** — Venda V3 da gráfica aprovada vira uma OS da produção por item
 - **US-SELL-083** — Painel da produção na gaveta da venda e cartão do gerente (núcleo da gráfica V3, frente F3)
 - **US-SELL-084** — Pronto para faturar e receber, na gaveta da venda (núcleo da gráfica V3, frente F4)
+- **US-SELL-085** — Fila de remessas: status de envio, entregador e romaneio (`/shipments`)
+- **US-SELL-086** — Venda V3 grava o plano de parcelas: um título a receber por parcela, com forma e conta de destino
+- **US-SELL-087** — Orçamento por m² na Venda V3 pelo cadastro de materiais da gráfica
+- **US-SELL-088** — A venda mostra a peça reservada e avisa; a empresa escolhe se recusa
 
 ## Financeiro
 
@@ -385,6 +487,9 @@
 - **US-FIN-089** — Boleto pago sem título aberto vira pendência visível — **P1** _(`p1`)_
 - **US-FIN-090** — Cobrança emitida vencida há mais de 5 dias conta como vencida na tela — **P1** _(`p1`)_
 - **US-FIN-091** — Ao emitir a nota, o boleto vai junto (DANFE + XML + boleto anexados) — **P1** _(`p1`)_
+- **US-FIN-092** — Título de venda importado do sistema antigo aponta para a venda errada — **P1** _(`p1`)_
+- **US-FIN-109** — Conferir se cada venda, compra e despesa chegou à DRE — **P1** _(`p1`)_
+- **US-FIN-111** — O que falta lançar para analisar a DRE do ramo da empresa — **P1** _(`p1`)_
 - **US-FIN-018** — Boletos — Sheet Remessa/Retorno CNAB upload + processing _(`p2` · @wagner)_
 - **US-FIN-019** — Boletos — Drawer timeline cronológica rica via activity_log Spatie _(`p2` · @wagner)_
 - **US-FIN-020** — Boletos — Jobs automáticos cobrança (lembrete + ativa + protesto) _(`p2` · @wagner)_
@@ -480,6 +585,59 @@
 - **US-INFRA-052** — Exportar OIMPRESSO_MCP_TOKEN no ambiente (eliana)
 - **US-INFRA-053** — Token MCP novo (luiz) — o #22 foi revogado em 16/09
 
+## RecurringBilling
+
+
+### todo
+
+- **US-RB-040** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
+- **US-RB-042** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
+- **US-RB-050** — Inter PJ — PIX cobrança imediata (CYCLE-06 G1 wiring Martinho) _(`p0` · @wagner · sprint cycle-06)_
+- **US-RB-057** — Cobrança paga pelo PaymentGateway marca a fatura da assinatura como paga e dispara InvoicePaid _(`p0`)_
+- **US-RB-070** — Cancelar o contrato e mudar o preço do plano sem surpresa para quem já é cliente _(`p0`)_
+- **US-RB-071** — Pagou, desbloqueou: a licença bloqueada por atraso volta com o pagamento _(`p0`)_
+- **US-RB-079** — O que a avaliação independente reprovou na mensalidade _(`p0`)_
+- **US-RECURRINGBILLING-003** — Escopo 2 — Boleto impresso via Asaas _(`p0` · @wagner)_
+- **US-RECURRINGBILLING-005** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
+- **US-RECURRINGBILLING-007** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
+- **US-RB-044** — Listener InvoicePaid em NfeBrasil — emissão automática NFe55 + DANFE + e-mail _(`p1` · @wagner)_
+- **US-RB-049** — Permissions UI: plans.manage, contracts.manage, webhooks.view (US-RB-001..005) _(`p1` · sprint cycle-04)_
+- **US-RB-052** — Ativar gateway nas 109 assinaturas com gateway=NULL (cobranças dormentes) _(`p1`)_
+- **US-RB-055** — Aplicar recalibração de pricing (setup · trial · anual) — 3 ajustes _(`p1`)_
+- **US-RB-056** — Unificar as 3 implementações de "próximo vencimento" (NoOverflow/EN vs Overflow/PT) — REGRA MESTRE _(`p1`)_
+- **US-RB-058** — Fatura recorrente da empresa cliente vira título a receber no Financeiro _(`p1`)_
+- **US-RB-059** — Preferência de canal de envio da cobrança no cliente _(`p1`)_
+- **US-RB-060** — Enviar a cobrança ao emitir a fatura _(`p1`)_
+- **US-RB-061** — Fallback de canal e histórico de envio da fatura _(`p1`)_
+- **US-RB-062** — Reenviar 2ª via ao cliente pelo drawer da fatura _(`p1`)_
+- **US-RB-064** — Trocar a forma de pagamento da assinatura (boleto ↔ Pix) _(`p1`)_
+- **US-RB-066** — Mensalidade recebida fora do banco (dinheiro, Pix direto) marca a fatura paga _(`p1`)_
+- **US-RB-072** — O contrato da mensalidade: valor, acerto, prazo e acordo, cada função ligada por empresa _(`p1`)_
+- **US-RB-073** — Nova tentativa com limite no Pix Automático _(`p1`)_
+- **US-RB-074** — A página do cliente: contrato, faturas e forma de pagamento _(`p1`)_
+- **US-RB-075** — A licença do sistema: teste com os módulos e renovação pelo pagamento _(`p1`)_
+- **US-RB-078** — As seis regras da mensalidade, para o que nascer daqui em diante _(`p1`)_
+- **US-RECURRINGBILLING-004** — Escopo 3 — NFSe assíncrona ao pagar (Focus/PlugNotas adapter) _(`p1` · @wagner)_
+- **US-RB-063** — Mandar a cobrança em aberto pela conversa do WhatsApp _(`p2`)_
+- **US-RB-065** — Lembrete antes e no dia do vencimento _(`p2`)_
+- **US-RB-076** — Aviso automático de contrato e fatura para outro sistema _(`p2`)_
+- **US-RB-077** — Quem sai, quanto vale um cliente e a ajuda da IA _(`p2`)_
+- **US-RB-001** — Cadastrar plano de assinatura
+- **US-RB-002** — Criar contrato (subscription)
+- **US-RB-003** — Gerar faturas em ciclo (job)
+- **US-RB-004** — Cobrar fatura (charge attempt)
+- **US-RB-005** — Cancelar contrato
+- **US-RB-006** — Proração em upgrade/downgrade mid-cycle
+- **US-RB-010** — Cadastrar credencial de gateway
+- **US-RB-011** — Salvar cartão tokenizado de cliente
+- **US-RB-012** — Receber webhook de gateway
+- **US-RB-013** — Smart retry em soft decline
+- **US-RB-020** — Solicitar autorização Pix Automático
+- **US-RB-021** — Cobrar via Pix Automático autorizado
+- **US-RB-030** — Configurar régua de inadimplência
+- **US-RB-031** — Disparar régua quando cobrança falha
+- **US-RECURRINGBILLING-002** — Escopo 1 — Motor de cobrança recorrente (plans + contracts + invoices + job)
+
 ## Governance
 
 
@@ -536,6 +694,54 @@
 ### superseded
 
 - **US-GOV-013** — Tornar o gate visual ADR 0108 (visual-regression) REAL — sair do stub _(`p2`)_
+
+## Crm
+
+
+### todo
+
+- **US-CRM-001** — Migration estender `contacts` com colunas pipeline · **P0** · 2H
+- **US-CRM-002** — `crm_motivos_perda` catálogo + seeder padrão · **P0** · 2H
+- **US-CRM-003** — `crm_lead_interactions` timeline append-only + observers · **P0** · 4H
+- **US-CRM-004** — `crm_lead_tags` + pivot · **P1** · 2H
+- **US-CRM-010** — Listener `WhatsappMessageReceived` cria/resolve lead · **P0** · 4H
+- **US-CRM-011** — `JanaIntencaoAgent` classifica intenção mensagem entrante · **P0** · 6H
+- **US-CRM-012** — `CrmLeadFromWhatsappService.createOrUpdate` + round-robin · **P0** · 4H
+- **US-CRM-013** — Auto-resposta template WhatsApp ao criar lead · **P1** · 2H
+- **US-CRM-014** — Vincular `whatsapp_conversations.contact_id` ao Lead criado · **P0** · 2H
+- **US-CRM-020** — `ConvertLeadToSaleService` cria Transaction + inicia FSM `quote_draft` · **P0** · 6H
+- **US-CRM-021** — UI kanban "Ganho" dispara ConvertLeadToSale + redireciona SaleSheet · **P0** · 4H
+- **US-CRM-022** — UI kanban "Perdido" modal obrigatório motivo + data reabordagem · **P0** · 4H
+- **US-CRM-023** — Cron `lead:reactivate-cold` reabre leads "perdido_timing" com data atingida · **P1** · 2H
+- **US-CRM-030** — `crm_lead_scoring_log` + cron `lead:rescore` regras simples · **P1** · 6H
+- **US-CRM-031** — SLA novo lead → alerta vendedor superior se sla_responder_em vencido · **P1** · 4H
+- **US-CRM-032** — Dashboard pipeline com forecast (sum valor_estimado per stage) · **P2** · 6H
+- **US-CRM-040** — API REST pública `/api/v1/crm/leads` (token `business_uuid` + reCAPTCHA + rate-limit) · **P1** · 6H
+- **US-CRM-041** — Form embed JS oimpresso.com captura → POST API · **P2** · 4H
+- **US-CRM-050** — `lgpd_consent_at` + opt-in/opt-out + endpoint direito esquecimento · **P0** · 6H
+- **US-CRM-060** — MWART tela Lead Kanban (atual `crm::lead.index lead_view=kanban`) · **P1** · 12H
+- **US-CRM-061** — MWART tela Lead Show (drawer cockpit pattern V2 ADR 0110) · **P2** · 12H
+- **US-CRM-062** — MWART CrmDashboard com Recharts · **P2** · 10H
+- **US-CRM-077** — Pattern canon `officeimpresso_codigo` nos 3 importers de contacts (gap ADR 0200) · **P1** · 6H
+- **US-CRM-092** — Funil de vendas em kanban — negócios por etapa (ADR 0441)
+- **US-CRM-094** — Chamado de garantia com SLA — prazo por tipo, fila, responsável e alerta
+- **US-CRM-096** — Captura de lead com origem e UTM — o lead entra no funil já com a origem
+- **US-CRM-098** — Segmentação RFM — recência, frequência e valor por cliente
+- **US-CRM-099** — Funções de venda por empresa, tudo desligado por padrão
+- **US-CRM-100** — Negócio completo: página, história, tarefas, pessoas e motivo da perda
+- **US-CRM-101** — Funis e etapas da empresa
+- **US-CRM-102** — Cada um vê os seus, equipes e metas
+- **US-CRM-103** — Contato novo: sem repetir, com dono e prazo de retorno
+- **US-CRM-104** — Proposta com itens, versões e PDF
+- **US-CRM-105** — O cliente aceita ou recusa pelo link
+- **US-CRM-106** — Aprovação de desconto
+- **US-CRM-107** — Fechar com contrato, mensalidade e implantação
+- **US-CRM-108** — O que pede atenção e regras automáticas
+- **US-CRM-109** — Implantação: tarefas, prazos, horas, treinos, riscos e aceite
+- **US-CRM-110** — O cliente acompanha a implantação pelo link
+- **US-CRM-111** — Primeiros 90 dias e saúde do cliente
+- **US-CRM-112** — Fila de migração do programa instalado
+- **US-CRM-113** — Relatórios de venda, ajuda da IA e guarda de dados
 
 ## Fisio
 
@@ -629,48 +835,6 @@
 ### done (backend done)
 
 - **US-OFICINA-035** — DVI (Vistoria Digital · Digital Vehicle Inspection) schema + API — **P1** _(`p1`)_
-
-## RecurringBilling
-
-
-### todo
-
-- **US-RB-040** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
-- **US-RB-042** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
-- **US-RB-050** — Inter PJ — PIX cobrança imediata (CYCLE-06 G1 wiring Martinho) _(`p0` · @wagner · sprint cycle-06)_
-- **US-RB-057** — Cobrança paga pelo PaymentGateway marca a fatura da assinatura como paga e dispara InvoicePaid _(`p0`)_
-- **US-RECURRINGBILLING-003** — Escopo 2 — Boleto impresso via Asaas _(`p0` · @wagner)_
-- **US-RECURRINGBILLING-005** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
-- **US-RECURRINGBILLING-007** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
-- **US-RB-044** — Listener InvoicePaid em NfeBrasil — emissão automática NFe55 + DANFE + e-mail _(`p1` · @wagner)_
-- **US-RB-049** — Permissions UI: plans.manage, contracts.manage, webhooks.view (US-RB-001..005) _(`p1` · sprint cycle-04)_
-- **US-RB-052** — Ativar gateway nas 109 assinaturas com gateway=NULL (cobranças dormentes) _(`p1`)_
-- **US-RB-055** — Aplicar recalibração de pricing (setup · trial · anual) — 3 ajustes _(`p1`)_
-- **US-RB-056** — Unificar as 3 implementações de "próximo vencimento" (NoOverflow/EN vs Overflow/PT) — REGRA MESTRE _(`p1`)_
-- **US-RB-058** — Fatura recorrente da empresa cliente vira título a receber no Financeiro _(`p1`)_
-- **US-RB-059** — Preferência de canal de envio da cobrança no cliente _(`p1`)_
-- **US-RB-060** — Enviar a cobrança ao emitir a fatura _(`p1`)_
-- **US-RB-061** — Fallback de canal e histórico de envio da fatura _(`p1`)_
-- **US-RB-062** — Reenviar 2ª via ao cliente pelo drawer da fatura _(`p1`)_
-- **US-RB-064** — Trocar a forma de pagamento da assinatura (boleto ↔ Pix) _(`p1`)_
-- **US-RECURRINGBILLING-004** — Escopo 3 — NFSe assíncrona ao pagar (Focus/PlugNotas adapter) _(`p1` · @wagner)_
-- **US-RB-063** — Mandar a cobrança em aberto pela conversa do WhatsApp _(`p2`)_
-- **US-RB-065** — Lembrete antes e no dia do vencimento _(`p2`)_
-- **US-RB-001** — Cadastrar plano de assinatura
-- **US-RB-002** — Criar contrato (subscription)
-- **US-RB-003** — Gerar faturas em ciclo (job)
-- **US-RB-004** — Cobrar fatura (charge attempt)
-- **US-RB-005** — Cancelar contrato
-- **US-RB-006** — Proração em upgrade/downgrade mid-cycle
-- **US-RB-010** — Cadastrar credencial de gateway
-- **US-RB-011** — Salvar cartão tokenizado de cliente
-- **US-RB-012** — Receber webhook de gateway
-- **US-RB-013** — Smart retry em soft decline
-- **US-RB-020** — Solicitar autorização Pix Automático
-- **US-RB-021** — Cobrar via Pix Automático autorizado
-- **US-RB-030** — Configurar régua de inadimplência
-- **US-RB-031** — Disparar régua quando cobrança falha
-- **US-RECURRINGBILLING-002** — Escopo 1 — Motor de cobrança recorrente (plans + contracts + invoices + job)
 
 ## NfeBrasil
 
@@ -832,39 +996,6 @@
 - **US-FISCAL-019** — Cache Redis 60s KPIs + anti-DOS palette LIKE — ✅ Onda ESTABILIZAR
 - **US-FISCAL-020** — Integrar MotorTributarioService NfeBrasil — elimina 6 hardcodes Tier-0 SPED — ✅ Onda CONSOLIDAR
 
-## Crm
-
-
-### todo
-
-- **US-CRM-001** — Migration estender `contacts` com colunas pipeline · **P0** · 2H
-- **US-CRM-002** — `crm_motivos_perda` catálogo + seeder padrão · **P0** · 2H
-- **US-CRM-003** — `crm_lead_interactions` timeline append-only + observers · **P0** · 4H
-- **US-CRM-004** — `crm_lead_tags` + pivot · **P1** · 2H
-- **US-CRM-010** — Listener `WhatsappMessageReceived` cria/resolve lead · **P0** · 4H
-- **US-CRM-011** — `JanaIntencaoAgent` classifica intenção mensagem entrante · **P0** · 6H
-- **US-CRM-012** — `CrmLeadFromWhatsappService.createOrUpdate` + round-robin · **P0** · 4H
-- **US-CRM-013** — Auto-resposta template WhatsApp ao criar lead · **P1** · 2H
-- **US-CRM-014** — Vincular `whatsapp_conversations.contact_id` ao Lead criado · **P0** · 2H
-- **US-CRM-020** — `ConvertLeadToSaleService` cria Transaction + inicia FSM `quote_draft` · **P0** · 6H
-- **US-CRM-021** — UI kanban "Ganho" dispara ConvertLeadToSale + redireciona SaleSheet · **P0** · 4H
-- **US-CRM-022** — UI kanban "Perdido" modal obrigatório motivo + data reabordagem · **P0** · 4H
-- **US-CRM-023** — Cron `lead:reactivate-cold` reabre leads "perdido_timing" com data atingida · **P1** · 2H
-- **US-CRM-030** — `crm_lead_scoring_log` + cron `lead:rescore` regras simples · **P1** · 6H
-- **US-CRM-031** — SLA novo lead → alerta vendedor superior se sla_responder_em vencido · **P1** · 4H
-- **US-CRM-032** — Dashboard pipeline com forecast (sum valor_estimado per stage) · **P2** · 6H
-- **US-CRM-040** — API REST pública `/api/v1/crm/leads` (token `business_uuid` + reCAPTCHA + rate-limit) · **P1** · 6H
-- **US-CRM-041** — Form embed JS oimpresso.com captura → POST API · **P2** · 4H
-- **US-CRM-050** — `lgpd_consent_at` + opt-in/opt-out + endpoint direito esquecimento · **P0** · 6H
-- **US-CRM-060** — MWART tela Lead Kanban (atual `crm::lead.index lead_view=kanban`) · **P1** · 12H
-- **US-CRM-061** — MWART tela Lead Show (drawer cockpit pattern V2 ADR 0110) · **P2** · 12H
-- **US-CRM-062** — MWART CrmDashboard com Recharts · **P2** · 10H
-- **US-CRM-077** — Pattern canon `officeimpresso_codigo` nos 3 importers de contacts (gap ADR 0200) · **P1** · 6H
-- **US-CRM-092** — Funil de vendas em kanban — negócios por etapa (ADR 0441)
-- **US-CRM-094** — Chamado de garantia com SLA — prazo por tipo, fila, responsável e alerta
-- **US-CRM-096** — Captura de lead com origem e UTM — o lead entra no funil já com a origem
-- **US-CRM-098** — Segmentação RFM — recência, frequência e valor por cliente
-
 ## Marketplaces
 
 
@@ -877,7 +1008,7 @@
 - **US-MKT-005** — Importar 1 anúncio manual ML (proof of concept) — **P0** · 5h
 - **US-MKT-006** — Webhook receiver ML orders_v2 + idempotency-key — **P0** · 5h
 - **US-MKT-007** — Pedido ML → cria `mkt_orders` + transaction UltimatePOS + FSM stage initial — **P0** · 8h
-- **US-MKT-008** — UI Page `Marketplaces/Orders/Index.tsx` (Cockpit V2) — **P0** · 6h
+- **US-MKT-008** — UI Page `Marketplaces/Pedidos.tsx` (Cockpit V2) — **P0** · 6h
 - **US-MKT-009** — NFe automática ao emitir → CFOP marketplace resolver + dispatch SEFAZ — **P0** · 7h
 - **US-MKT-010** — Sync rastreamento Correios + auto-fechamento — **P0** · 6h
 - **US-MKT-011** — Sync estoque oimpresso → ML (one-way push) — **P1** · 8h
@@ -958,92 +1089,36 @@
 - **US-OI-022** — `POST /api/officeimpresso/audit` (evento opt-in do desktop)
 - **US-OI-023** — Audit do desktop redige a metadata vinda do Delphi (LGPD D7.a)
 - **US-OI-024** — `Wave28FirebirdImporterTest` alinhado ao contrato novo e ao ambiente da CI
+- **US-OI-025** — Itens de venda: medir a carga antes, sem gravar
 
-## ComunicacaoVisual
-
-
-### todo
-
-- **US-COMVIS-020** — Orçamento aprovado vira OS sem redigitar (UC-FLX-01) — **P0** _(`p0` · @wagner)_
-- **US-COMVIS-021** — Salvar e reabrir o orçamento na calculadora de m² — **P0** _(`p0` · @wagner)_
-- **US-COMVIS-019** — Item do orçamento guarda o custo do material no dia (UC-FLX-33) — **P1** _(`p1` · @wagner)_
-- **US-COMVIS-022** — Custo e margem por peça na calculadora de m² (UC-FLX-03) — **P1** _(`p1` · @wagner)_
-- **US-COMVIS-023** — Cliente aceita o orçamento da gráfica pelo link — **P1** _(`p1`)_
-- **US-COMVIS-001** — Cálculo automático por m² (lona, vinil, banner, fachada) — **P0**
-- **US-COMVIS-002** — Cadastro de material com preço por gramatura — **P0**
-- **US-COMVIS-003** — PCP gráfico — fluxo OS multi-etapa com responsável + prazo + custo — **P0**
-- **US-COMVIS-004** — Apontamento de máquina (Roland/Mimaki/Mutoh/HP Latex) — **P1**
-- **US-COMVIS-005** — Pós-cálculo (orçado vs realizado) — **P1**
-- **US-COMVIS-006** — Tabela tributária CNAE 1813-0/01 (CFOP/CSOSN/NCM padrão) — **P0**
-- **US-COMVIS-007** — Gestão de fachada/instalação (agenda + equipe + EPI) — **P1**
-- **US-COMVIS-008** — NFSe automática pra serviço de instalação — **P1**
-- **US-COMVIS-009** — NFe automática a partir de boleto pago — **P0** (já entregue no núcleo)
-- **US-COMVIS-010** — Provador de orçamento online (formulário web público) — **P2**
-- **US-COMVIS-011** — Comissão por OS (vendedor + instalador) — **P1**
-- **US-COMVIS-012** — DAM básico — cliente envia arquivo print-ready — **P2**
-- **US-COMVIS-013** — Bulk update preço material via Jana — **P2**
-- **US-COMVIS-014** — Dashboard "Larissa pergunta no chat às 22h" — **P2**
-- **US-COMVIS-015** — Cadastro de máquina com tinta/CMYK consumption tracking — **P2**
-- **US-COMVIS-016** — CT-e/MDF-e pra entrega — **P3**
-- **US-COMVIS-017** — Importação massiva de clientes/produtos do legacy OfficeImpresso — **P0**
-- **US-COMVIS-018** — Loja whitelabel pra catálogo público — **P3**
-
-## Connector
+## Essentials
 
 
 ### todo
 
-- **US-CONN-013** — Documentar a API Connector em OpenAPI 3.0 sem expor dados reais _(`p0` · @[F])_
-- **US-CONN-021** — Webhooks de saída assinados por empresa (venda, pedido, cliente, estoque) _(`p1`)_
-- **US-CONN-014** — [EPIC] Migrar a tela Conector (API) de Blade para Inertia (MWART) _(`p2` · @[W])_
-- **US-CONN-016** — F2 — Dual render + feature flag + comando artisan _(`p2` · @[F])_
-- **US-CONN-017** — F2 — Mapa de paridade campo-a-campo _(`p2` · @[F])_
-- **US-CONN-018** — F3 — Tela Pages/Connector/Index.tsx _(`p2` · @[F])_
-- **US-CONN-019** — F4 — QA hardening + smoke real _(`p2` · @[W])_
-- **US-CONN-020** — F5 — Cutover e sunset do Blade _(`p3` · @[W])_
-- **US-CONN-001** — Auth Passport `auth:api` bloqueia anônimo
-- **US-CONN-002** — Sync Delphi via `/processa-dados-cliente`
-- **US-CONN-003** — Registrar WR Comercial via `/oimpresso/registrar`
-- **US-CONN-004** — Check-update via `/check-update`
-- **US-CONN-005** — REST CRUD `/contactapi`
-- **US-CONN-006** — REST CRUD `/product`
-- **US-CONN-007** — REST CRUD `/sell` (vendas)
-- **US-CONN-008** — REST `/business-location` (filiais)
-- **US-CONN-009** — REST `/taxonomy` + `/brand`
-- **US-CONN-010** — REST `/user`
-- **US-CONN-011** — Sync `salvar-cliente` + `salvar-equipamento/{business_id}`
-- **US-CONN-012** — CRM API (`crm/follow-ups`, `crm/leads`)
-
-### in_progress
-
-- **US-CONN-015** — F2 — Pest baseline do ClientController antes de tocar _(`p2` · @[F])_
-
-## Ponto
-
-
-### todo
-
-- **US-PONTO-014** — Lane required de Ponto vira arvore-menos-quarentena (vermelha no main ha 5 runs; 27 de 38 testes fora da allowlist) _(`p0`)_
-- **US-PONTO-018** — Férias CLT: período aquisitivo, concessivo, dias de direito e alerta de férias vencidas _(`p0`)_
-- **US-PONTO-017** — Presença do dia lida por outro módulo (somente leitura) _(`p1`)_
-- **US-PONTO-019** — Exportação do ponto para folha e contabilidade: Horas Extras, Banco de Horas e Atrasos/Faltas por competência _(`p1`)_
-- **US-PONTO-020** — Ciência do espelho mensal pelo colaborador _(`p1`)_
-- **US-PONTO-021** — Turnos da escala editáveis na própria tela _(`p1`)_
-- **US-PONTO-022** — Parâmetros CLT e de banco de horas ajustáveis por empresa _(`p1`)_
-- **US-PONTO-016** — Painel de Conformidade CLT da competência (somente leitura) _(`p2`)_
-- **US-PONTO-001** — Relogio web pra registrar entrada/saida (REP-P)
-- **US-PONTO-002** — Marcacao via REP-A (importacao AFD)
-- **US-PONTO-003** — Workflow de intercorrencia (atestado/abono/falta)
-- **US-PONTO-004** — Banco de horas com saldo + creditos/debitos
-- **US-PONTO-005** — Apuracao automatica de jornada (Art. 66 + 71 CLT)
-- **US-PONTO-006** — Geracao AFD legacy pra fiscalizacao MTE (REP-A INMETRO)
-- **US-PONTO-007** — Multi-tenant isolation (Tier 0 IRREVOGAVEL)
-- **US-PONTO-008** — Imutabilidade append-only (Portaria 671/2021)
-- **US-PONTO-009** — Geracao AEJ canon Portaria 671/2021 Anexo VI (CRITICO REGULATORIO)
-- **US-PONTO-010** — Comprovante PDF QR Code (Anexo I §5.5 Portaria 671)
-- **US-PONTO-011** — Fechar o append-only do ledger de banco de horas
-- **US-PONTO-012** — Corrigir os atributos fantasma do modulo (4 instancias)
-- **US-PONTO-013** — Consertar as duas telas que nao persistem
+- **US-ESS-001** — Listar tarefas (Todo) por business
+- **US-ESS-002** — Criar tarefa Todo
+- **US-ESS-003** — Editar tarefa (status/priority)
+- **US-ESS-004** — Deletar tarefa
+- **US-ESS-005** — Solicitação de Leave (ausência)
+- **US-ESS-006** — Aprovar/Rejeitar Leave
+- **US-ESS-007** — Compartilhar documentos via DocumentShare
+- **US-ESS-008** — Calendário Reminder
+- **US-ESS-009** — Module install/uninstall por business
+- **US-ESS-010** — Isolamento multi-tenant Tier 0 IRREVOGÁVEL ([ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md))
+- **US-ESS-011** — Metas de venda por colaborador (tela Inertia)
+- **US-ESS-012** — Mural de mensagens internas por localidade
+- **US-ESS-013** — Base de conhecimento interna com busca
+- **US-ESS-014** — Configurações do módulo por business (admin)
+- **US-ESS-015** — Folha CLT: modelo de verba (rubrica, vigência, competência, item)
+- **US-ESS-016** — Gestão da empresa: comissão, metas, pessoas, resumo para o contador, lucro por cliente e painel
+- **US-ESS-017** — Vales e descontos do colaborador
+- **US-ESS-018** — Feriados da empresa e da loja
+- **US-ESS-019** — Painel do RH
+- **US-ESS-020** — Tipos de licença com limite e "conta como férias"
+- **US-ESS-021** — Calendário da empresa para outros módulos
+- **US-ESS-022** — Tarefa nova pela conversa da Jana
+- **US-ESS-023** — Folha gerencial com contracheque recalculado no servidor (Blade)
 
 ## Compras
 
@@ -1056,13 +1131,13 @@
 ### todo
 
 - **US-COM-008** — Throttle 60/1 em /compras + FormRequest ListarComprasRequest _(`p0`)_
-- **US-COM-012** — Matching automático XML→produto (EAN + xProd; fallback manual) _(`p0`)_
 - **US-COM-022** — Lane required de Compras vira árvore-menos-quarentena (vermelha no main há 5 runs) _(`p0`)_
 - **US-COM-023** — Teste de 7 dias do cockpit Compras na ROTA LIVRE (biz=4) _(`p0` · @maiara · sprint 2026-W44)_
 - **US-COM-010** — Adicionar Compras em config/governance/module_clients.yaml (Larissa biz=4 piloto reportando) _(`p1`)_
 - **US-COM-014** — FSM de estágios PERSISTIDA + auditável _(`p1`)_
 - **US-COM-015** — Teste de invariante de estoque no fluxo de entrada _(`p1`)_
 - **US-COM-016** — Cobrir fluxo `/compras`→contas a pagar (Observer Financeiro) com teste _(`p1`)_
+- **US-COM-035** — Marca "a conferir" na compra do Delphi ligada ao produto errado — **P1** _(`p1` · @maiara)_
 - **US-COM-018** — Autosave rascunho de compra (`localStorage` `{biz}.{user}` debounced) _(`p2`)_
 - **US-COM-025** — Rastreio do rolo: em que OS cada fração da mídia foi usada (UC-FLX-18) — **P2** _(`p2` · @wagner)_
 - **US-COM-020** — A11y do drawer (`role=dialog` + focus-trap + `aria-label` + `Esc`) _(`p3`)_
@@ -1077,17 +1152,51 @@
 
 - **US-COM-019** — ~~Eager-load `->with(['contact','location'])` em `listarCompras().paginate()`~~ → REFUTADA (2026-07-03) _(`p2`)_
 
-## Forja
+## Connector
 
-
-### review
-
-- **US-FORJA-016** — Motor de decisão — o gerente escreve do jeito do dono _(`p1` · @[W])_
-- **US-TR-309** — Triage — lista de tasks órfãs _(`p1` · @wagner)_
 
 ### todo
 
-- **US-TR-308** — Chips de ADRs/SPECs relacionados (memory-linked) _(`p2` · @wagner)_
+- **US-CONN-013** — Documentar a API Connector em OpenAPI 3.0 sem expor dados reais _(`p0` · @[F])_
+- **US-CONN-021** — Webhooks de saída assinados por empresa (venda, pedido, cliente, estoque) _(`p1`)_
+- **US-CONN-001** — Auth Passport `auth:api` bloqueia anônimo
+- **US-CONN-002** — Sync Delphi via `/processa-dados-cliente`
+- **US-CONN-003** — Registrar WR Comercial via `/oimpresso/registrar`
+- **US-CONN-004** — Check-update via `/check-update`
+- **US-CONN-005** — REST CRUD `/contactapi`
+- **US-CONN-006** — REST CRUD `/product`
+- **US-CONN-007** — REST CRUD `/sell` (vendas)
+- **US-CONN-008** — REST `/business-location` (filiais)
+- **US-CONN-009** — REST `/taxonomy` + `/brand`
+- **US-CONN-010** — REST `/user`
+- **US-CONN-011** — Sync `salvar-cliente` + `salvar-equipamento/{business_id}`
+- **US-CONN-012** — CRM API (`crm/follow-ups`, `crm/leads`)
+
+### superseded
+
+- **US-CONN-014** — [EPIC] Migrar a tela Conector (API) de Blade para Inertia (MWART) _(`p2` · @[W])_
+- **US-CONN-016** — F2 — Dual render + feature flag + comando artisan _(`p2` · @[F])_
+- **US-CONN-017** — F2 — Mapa de paridade campo-a-campo _(`p2` · @[F])_
+- **US-CONN-018** — F3 — Tela Pages/Connector/Index.tsx _(`p2` · @[F])_
+- **US-CONN-019** — F4 — QA hardening + smoke real _(`p2` · @[W])_
+- **US-CONN-020** — F5 — Cutover e sunset do Blade _(`p3` · @[W])_
+
+## Forja
+
+
+### doing
+
+- **US-FORJA-009** — Pôr os testes da Forja numa lane de CI (41+ nunca executam) _(`p0` · @[W])_
+- **US-FORJA-006** — Sobreposição cockpit `/forja` × telas nativas (decisão [W] + código) _(`p1` · @[W])_
+
+### review
+
+- **US-FORJA-010** — Mesa de Aprovações — a superfície do funil de admissão _(`p0` · @[W])_
+- **US-FORJA-016** — Motor de decisão — o gerente escreve do jeito do dono _(`p1` · @[W])_
+
+### todo
+
+- **US-FORJA-030** — Desenvolvimento da empresa de software, do pedido do cliente à volta para ele _(`p1` · @[W])_
 - **US-TR-304** — Inbox — lista de não-lidas
 - **US-TR-305** — Inbox — marcar lido (individual + todas)
 - **US-TR-306** — Inbox — deep-link pra task/DetailSheet
@@ -1100,12 +1209,9 @@
 - **US-FORJA-001** — Triagem em lote na tela Triage _(`p0` · @[W])_
 - **US-FORJA-002** — Política de expurgo (usar o `cancelled` que já existe) _(`p0` · @[W])_
 - **US-FORJA-005** — Rito de cycle — reativar ou aposentar (decisão [W], 0h de código) _(`p0` · @[W])_
-- **US-FORJA-009** — Pôr os testes da Forja numa lane de CI (41+ nunca executam) _(`p0` · @[W])_
-- **US-FORJA-010** — Mesa de Aprovações — a superfície do funil de admissão _(`p0` · @[W])_
 - **US-FORJA-011** — Redação de segredo na fronteira de ingest (`/api/cc/ingest`) — o daemon não volta sem ela _(`p0` · @[W])_
 - **US-FORJA-003** — Estender `mcp:tasks:unassigned` (idade + delta semanal) _(`p1` · @[W])_
 - **US-FORJA-004** — Ligar a superfície do alarme de `review` parado (o detector já existe) _(`p1` · @[W])_
-- **US-FORJA-006** — Sobreposição cockpit `/forja` × telas nativas (decisão [W] + código) _(`p1` · @[W])_
 - **US-FORJA-008** — Requisitos da Forja no formato atual — **oportunístico** _(`p1` · @[W])_
 - **US-FORJA-007** — WIP por pessoa vs máximo declarado _(`p2` · @[W])_
 
@@ -1133,6 +1239,34 @@
 - **US-MWART-019** — Onda 6a — Despesas: QA e paridade alta (F4) _(`p2`)_
 - **US-MWART-010** — Onda 7 — migrar Configurações, admin & documentos e desligar Blade _(`p3`)_
 - **US-MWART-012** — Onda 9 — migrar Acesso & onboarding e remover /login/old _(`p3`)_
+
+## Ponto
+
+
+### review
+
+- **US-PONTO-023** — A conta do dia certa: falta, noite, folga, tolerância, 12x36, banco de horas e mês fechado _(@wagner)_
+- **US-PONTO-024** — Ponto batido sem internet sobe depois e vai para o gestor _(@wagner)_
+- **US-PONTO-025** — Regra de ponto por loja _(@wagner)_
+- **US-PONTO-026** — Conta nova do dia, prazo do banco de horas e aprovação por outra pessoa _(@wagner)_
+
+### todo
+
+- **US-PONTO-014** — Lane required de Ponto vira arvore-menos-quarentena _(`p0`)_
+- **US-PONTO-016** — Painel de Conformidade CLT da competência (somente leitura) _(`p2`)_
+- **US-PONTO-001** — Relogio web pra registrar entrada/saida (REP-P)
+- **US-PONTO-002** — Marcacao via REP-A (importacao AFD)
+- **US-PONTO-003** — Workflow de intercorrencia (atestado/abono/falta)
+- **US-PONTO-004** — Banco de horas com saldo + creditos/debitos
+- **US-PONTO-005** — Apuracao automatica de jornada (Art. 66 + 71 CLT)
+- **US-PONTO-006** — Geracao AFD legacy pra fiscalizacao MTE (REP-A INMETRO)
+- **US-PONTO-007** — Multi-tenant isolation (Tier 0 IRREVOGAVEL)
+- **US-PONTO-008** — Imutabilidade append-only (Portaria 671/2021)
+- **US-PONTO-009** — Geracao AEJ canon Portaria 671/2021 Anexo VI (CRITICO REGULATORIO)
+- **US-PONTO-010** — Comprovante PDF QR Code (Anexo I §5.5 Portaria 671)
+- **US-PONTO-011** — Fechar o append-only do ledger de banco de horas
+- **US-PONTO-012** — Corrigir os atributos fantasma do modulo (4 instancias)
+- **US-PONTO-013** — Consertar as duas telas que nao persistem
 
 ## DiagnosticoFibro
 
@@ -1207,28 +1341,6 @@
 - **US-COMM-013** — Mobile self-service vendedor — **P2**
 - **US-COMM-014** — Migração legacy `users.cmmsn_percent` + `transactions.commission_agent` — **P3**
 
-## Essentials
-
-
-### todo
-
-- **US-ESS-001** — Listar tarefas (Todo) por business
-- **US-ESS-002** — Criar tarefa Todo
-- **US-ESS-003** — Editar tarefa (status/priority)
-- **US-ESS-004** — Deletar tarefa
-- **US-ESS-005** — Solicitação de Leave (ausência)
-- **US-ESS-006** — Aprovar/Rejeitar Leave
-- **US-ESS-007** — Compartilhar documentos via DocumentShare
-- **US-ESS-008** — Calendário Reminder
-- **US-ESS-009** — Module install/uninstall por business
-- **US-ESS-010** — Isolamento multi-tenant Tier 0 IRREVOGÁVEL ([ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md))
-- **US-ESS-011** — Metas de venda por colaborador (tela Inertia)
-- **US-ESS-012** — Mural de mensagens internas por localidade
-- **US-ESS-013** — Base de conhecimento interna com busca
-- **US-ESS-014** — Configurações do módulo por business (admin)
-- **US-ESS-015** — Folha CLT: modelo de verba (rubrica, vigência, competência, item)
-- **US-ESSE-001** — [TODO — título]
-
 ## Autopecas
 
 
@@ -1250,12 +1362,34 @@
 - **US-AP-014** — Cupom fiscal SAT (SP) — **P2**
 - **US-AP-015** — E-commerce mini-loja (catálogo digital + pedido online) — **P2**
 
+## KB
+
+
+### todo
+
+- **US-KB-001** — Bridge canon dos ADRs (ONDA 1, ✅ LIVE)
+- **US-KB-002** — Artigo editável (backend pronto · edição na tela `_pendente_`)
+- **US-KB-003** — Pergunta IA RAG sobre grafo (ONDA 4, ✅ LIVE)
+- **US-KB-004** — Trilha de aprendizado Larissa (na tela desde #13263)
+- **US-KB-005** — Troubleshooter Q→Sim/Não→Fix (na tela desde #13263 · checagem de ciclo `_pendente_`)
+- **US-KB-006** — Visualização-grafo (ONDA 5) — 🔴 **FACHADA: front sem backend**
+- **US-KB-007** — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou**
+- **US-KB-008** — A `/kb` alcança todos os documentos da empresa — ✅
+- **US-KB-009** — Auto-documentação do código: nós e arestas a partir do PHP (ADR 0350) — ✅
+- **US-KB-010** — Drift doc↔código: artigo que cita arquivo apagado ou movido — ✅
+- **US-KB-011** — Classificar nós sem categoria — ✅
+- **US-KB-012** — Série histórica da saúde do KB (`kb:health-check --snapshot`) — ✅
+- **US-KB-013** — Grafo de governança em `/ads/admin/graph` — ✅ (tela `draft`)
+- **US-KB-014** — Memória e fonte de meta da Jana servidas pelo KB — ✅
+- **US-KB-015** — Seis categorias e os manuais do Essenciais na `/kb` — ✅
+
 ## PaymentGateway
 
 
 ### todo
 
 - **US-PG-015** — Cadastro da credencial BB API e smoke na homologação do BB _(`p1` · @wagner)_
+- **US-PG-016** — Trocar os arquivos do Inter por um caminho guiado _(`p1` · @wagner)_
 - **US-PG-001** — [SEC P0] Encrypted cast config_json (drift ADR 0170 §G) + rewrap command + 3 Pest
 - **US-PG-002** — [SEC P0] HMAC validation 4 webhooks legacy (espelhar Pagarme/InterPix) + WebhookProcessor refactor + 8 Pest
 - **US-PG-003** — [SEC P0] Throttle 120/min webhooks + timestamp window 5min + nonce-cache
@@ -1479,19 +1613,38 @@
 - **US-TR-206** — Burndown chart _(`p2` · @wagner)_
 - **US-TR-302** — tasks-suggest-* (D2 AI-native) _(`p2` · @wagner)_
 
-## KB
+## VozDoCliente
+
+
+### doing
+
+- **US-VOZDOCLIENTE-004** — O chamado: entidade única e contrato `AbrirChamado` _(`p1`)_
+- **US-VOZDOCLIENTE-005** — Botão para todos, chamado para a nossa fila de suporte _(`p1`)_
+- **US-VOZDOCLIENTE-009** — Chamados é o módulo da equipe: aceitar, acompanhar e fechar _(`p1` · @wagner)_
+
+### todo
+
+- **US-VOZDOCLIENTE-001** — Botão "Relatar" nas telas do app (porta de entrada da caixa) _(`p1` · @maiara · sprint 2026-W42)_
+- **US-VOZDOCLIENTE-002** — Habilitar o VozDoCliente na biz=1 por 7 dias _(`p1` · @wagner · sprint 2026-W43)_
+- **US-VOZDOCLIENTE-006** — WhatsApp e formulário abrem chamado da empresa cliente _(`p1`)_
+- **US-VOZDOCLIENTE-007** — A IA responde dúvida de uso e pergunta "resolveu?" _(`p1`)_
+- **US-VOZDOCLIENTE-003** — Teste de 7 dias do VozDoCliente na ROTA LIVRE (biz=4) _(`p2` · @maiara · sprint 2026-W45)_
+- **US-VOZDOCLIENTE-008** — A IA diagnostica em só leitura e abre a tarefa de defeito _(`p2`)_
+
+## Woocommerce
 
 
 ### todo
 
-- **US-KB-001** — Bridge canon dos 143 ADRs (ONDA 1, ✅ LIVE)
-- **US-KB-002** — Artigo editável (Larissa Cowork, ONDA 3 parcial)
-- **US-KB-003** — Pergunta IA RAG sobre grafo (ONDA 4, ✅ LIVE)
-- **US-KB-004** — Trilha de aprendizado Larissa (ONDA 3+5)
-- **US-KB-005** — Troubleshooter Q→Sim/Não→Fix (ONDA 3)
-- **US-KB-006** — Visualização-grafo (ONDA 5) — 🔴 **FACHADA: front sem backend**
-- **US-KB-007** — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou**
-- **US-KB-008** — `KbController@index` pagina 2000 nós de uma vez — revisar antes de virar dor — ⬜ **não começou**
+- **US-WOO-007** — Estoque do ERP volta para a loja WooCommerce sozinho quando muda _(`p1`)_
+- **US-WOO-008** — Contrato do WooCommerce 8/9 na API REST v3 (pedido e produto) _(`p1`)_
+- **US-WOO-009** — Webhook: pedido excluído ou restaurado na Woo → venda vai para rascunho ou volta no oimpresso _(`p2`)_
+- **US-WOO-001** — Configurar credenciais API (consumer key/secret + URL)
+- **US-WOO-002** — Sync de produtos (oimpresso → WooCommerce)
+- **US-WOO-003** — Sync de categorias e tax rates
+- **US-WOO-004** — Visualizar sync log + diagnóstico
+- **US-WOO-005** — Webhook: pedido criado na Woo → venda no oimpresso
+- **US-WOO-006** — Webhook: pedido atualizado na Woo → atualizar no oimpresso
 
 ## LinhaCuidado
 
@@ -1523,37 +1676,6 @@
 - **US-NUT-010** — Importação de bioimpedância — **P2**
 - **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
 - **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
-
-## VozDoCliente
-
-
-### doing
-
-- **US-VOZDOCLIENTE-004** — O chamado: entidade única e contrato `AbrirChamado` _(`p1`)_
-- **US-VOZDOCLIENTE-005** — Botão para todos, chamado para a nossa fila de suporte _(`p1`)_
-
-### todo
-
-- **US-VOZDOCLIENTE-001** — Botão "Relatar" nas telas do app (porta de entrada da caixa) _(`p1` · @maiara · sprint 2026-W42)_
-- **US-VOZDOCLIENTE-002** — Habilitar o VozDoCliente na biz=1 por 7 dias _(`p1` · @wagner · sprint 2026-W43)_
-- **US-VOZDOCLIENTE-006** — WhatsApp e formulário abrem chamado da empresa cliente _(`p1`)_
-- **US-VOZDOCLIENTE-007** — A IA responde dúvida de uso e pergunta "resolveu?" _(`p1`)_
-- **US-VOZDOCLIENTE-003** — Teste de 7 dias do VozDoCliente na ROTA LIVRE (biz=4) _(`p2` · @maiara · sprint 2026-W45)_
-- **US-VOZDOCLIENTE-008** — A IA diagnostica em só leitura e abre a tarefa de defeito _(`p2`)_
-
-## Woocommerce
-
-
-### todo
-
-- **US-WOO-007** — Estoque do ERP volta para a loja WooCommerce sozinho quando muda _(`p1`)_
-- **US-WOO-008** — Contrato do WooCommerce 8/9 na API REST v3 (pedido e produto) _(`p1`)_
-- **US-WOO-001** — Configurar credenciais API (consumer key/secret + URL)
-- **US-WOO-002** — Sync de produtos (oimpresso → WooCommerce)
-- **US-WOO-003** — Sync de categorias e tax rates
-- **US-WOO-004** — Visualizar sync log + diagnóstico
-- **US-WOO-005** — Webhook: pedido criado na Woo → venda no oimpresso
-- **US-WOO-006** — Webhook: pedido atualizado na Woo → atualizar no oimpresso
 
 ## EducacaoFisica
 
@@ -1615,8 +1737,8 @@
 - **US-REPA-003** — Configurar os padrões da folha de OS e o que sai impresso _(`p2`)_
 - **US-REPA-005** — Manter o catálogo de status e de modelos que as OS usam _(`p2`)_
 - **US-REPA-006** — Indicadores da OS de assistência no Painel _(`p2`)_
+- **US-REPA-007** — Da folha da OS entregue à cobrança do serviço _(`p2`)_
 - **US-REPA-004** — Listar e filtrar as ordens de serviço abertas _(`p3`)_
-- **US-REPA-001** — [TODO — título]
 
 ## ServicoSocial
 
@@ -1714,17 +1836,6 @@
 - **US-REL-005** — Sobra de bobina por lote no grupo Gráfica _(`p2` · @wagner)_
 - **US-REL-006** — m² produzido vs vendido no grupo Gráfica _(`p2` · @wagner)_
 
-## Spreadsheet
-
-
-### todo
-
-- **US-SHEET-001** — Criar planilha nova
-- **US-SHEET-002** — Listar e editar planilhas do business
-- **US-SHEET-003** — Share via link (público read-only)
-- **US-SHEET-004** — Post-share (revogar / listar shares ativos)
-- **US-SHEET-005** — Embed view (iframe-friendly)
-
 ## TerapiaOcupacional
 
 
@@ -1773,14 +1884,6 @@
 - **US-ADS-001** — Audit Tier 0 — escopar os ~85 DB::table('mcp_*') crus por business_id _(`p1`)_
 - **US-ADS-002** — Elevar tela Admin/Graph a ≥70 (extrair HEX inline p/ tokens + a11y) _(`p3`)_
 
-## AssetManagement
-
-
-### todo
-
-- **US-ASSET-010** — Manutenção preventiva com próxima data por bem — **P2** _(`p2`)_
-- **US-ASSET-011** — Prazo padrão de vida útil por categoria — **P2** _(`p2`)_
-
 ## Documentacao
 
 
@@ -1803,6 +1906,13 @@
 ### todo
 
 - **US-ADM-001** — ..010
+
+## AssetManagement
+
+
+### todo
+
+- **US-ASSET-011** — Prazo padrão de vida útil por categoria — **P2** _(`p2`)_
 
 ## Backup
 
@@ -1831,3 +1941,10 @@
 ### todo
 
 - **US-PCAT-004** — Instalar, atualizar e desinstalar o módulo (padrão ADR 0011) _(@W)_
+
+## Restaurante
+
+
+### doing
+
+- **US-REST-003** — Sem Blade nas telas do restaurante — **P2** _(`p2` · @claude)_

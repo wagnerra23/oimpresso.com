@@ -11,8 +11,16 @@ import { render, screen } from '@testing-library/react'
 
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
+  Link: ({ children, href, ...p }: { children?: React.ReactNode; href: string }) => <a href={href} {...p}>{children}</a>,
   Deferred: ({ children }: { children: React.ReactNode }) => children,
   router: { post: vi.fn(), get: vi.fn() },
+  usePage: () => ({
+    url: '/backup',
+    props: { shell: { menu: [{ label: 'Super Admin', href: '/superadmin', ghosts: [
+      { key: 'visao', label: 'Visão geral', href: '/superadmin' },
+      { key: 'backup', label: 'Backup', href: '/backup' },
+    ] }] } },
+  }),
 }))
 vi.mock('@/Layouts/AppShellV2', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -66,6 +74,20 @@ describe('Backup/Index', () => {
     expect(screen.queryByText(/Backup no mesmo servidor/i)).toBeNull()
   })
 
+  it('UC-BKP-16 · com a cópia levada para fora hoje, diz quando e tira o alerta; velha, o alerta volta com a data', () => {
+    const destino = { disk: 'local', remoto: false, pasta: 'public/uploads/UltimatePOS' }
+    const fora = { quando: '2026-08-19T04:17:00-03:00', arquivo: '2026-08-19-01-30-06.zip' }
+    const { unmount } = render(<BackupIndex {...base} destino={{ ...destino, fora: { ...fora, em_dia: true } }} />)
+    expect(screen.getByText(/A última cópia já está fora deste servidor/)).not.toBeNull()
+    expect(screen.getByText('2026-08-19-01-30-06.zip')).not.toBeNull()
+    expect(screen.queryByText(/Backup no mesmo servidor/i)).toBeNull()
+    unmount()
+
+    render(<BackupIndex {...base} destino={{ ...destino, fora: { ...fora, em_dia: false } }} />)
+    expect(screen.getByText(/Backup no mesmo servidor/i)).not.toBeNull()
+    expect(screen.getByText(/A última cópia levada para fora é de 19\/08\/2026/)).not.toBeNull()
+  })
+
   // O id vai no TÍTULO, não só no docblock: UC citado apenas em comentário satisfaz o G-2 por
   // string-match mas fica INALCANÇÁVEL pelo G-7 (casos-coverage-guard.mjs:195) — nunca poderia
   // virar ✅ provado. É a forma forte da citação, e é de graça.
@@ -80,5 +102,12 @@ describe('Backup/Index', () => {
     // Nome COMPUTADO pela mesma cadeia de accname que a tecnologia assistiva usa — não o
     // atributo que escrevemos (§5 2026-07-16: medir a propriedade resolvida).
     expect(screen.getByRole('table', { name: 'Backups no disco' })).not.toBeNull()
+  })
+
+  it('UC-BKP-12 · mostra as abas do Superadmin, com Backup marcada', () => {
+    render(<BackupIndex {...base} destino={{ disk: 's3', remoto: true, pasta: 'UltimatePOS' }} />)
+
+    expect(screen.getByRole('tab', { name: 'Visão geral' }).getAttribute('aria-selected')).toBe('false')
+    expect(screen.getByRole('tab', { name: 'Backup' }).getAttribute('aria-selected')).toBe('true')
   })
 })

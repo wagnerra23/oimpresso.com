@@ -6,7 +6,7 @@ contains:
   # Chat IA core
   - "ChatController — UI chat principal"
   - "IndexController — Painel (raiz /ia): brief · KPIs · análises · ações · metas"
-  - "TelaUnicaController — tela única (/ia/unica), atrás da chave useV2JanaTelaUnica"
+  - "TelaUnicaController — tela única (/ia/unica), para toda empresa desde 2026-12-17"
   - "AcaoHitlController — prévia + aprovação HITL das ações sugeridas do Painel (/ia/acoes/*); registra em jana_acao_aprovacoes, NÃO dispara"
   # PainelController: removido 2026-08-06 [W] — onda 1 da fusão das telas da Jana.
   #   Era hub de 3 links + `buildMockPayload()`; a capacidade (brief · KPIs ·
@@ -21,6 +21,7 @@ contains:
   # Services (CustosService, MemoriaMetrica) FICARAM — mudou o dono da tela, não o do dado.
   - "Admin/JanaProController — brief diário invocável (US-COPI-203)"
   - "ProController — paywall Jana Pro (/ia/pro), tela de conversão F3 design (#2069)"
+  - "ConectarClaudeController — o dono da empresa liga o próprio Claude (/ia/conectar-claude)"
   # Admin/RoadmapController SAIU pra Modules/Forja em 2026-08-05 (ADR 0366 §D-B +
   # ADR 0367 D4): usa TaskCrudService/McpTask — é tasks, e tasks é Forja.
   # Metas / Períodos
@@ -30,6 +31,7 @@ contains:
   - "AlertasController — alerts gerenciados pela IA"
   # Núcleo (ADR 0501): os módulos se conectam à Jana e entregam as configurações
   - "ModulosController — salva configuração de módulo conectado (/ia/modulos/*); Services/Modulos/ModulosConectados confere e registra"
+  - "ConexoesIaController — conexões de IA de todas as empresas, só para o superadmin (/superadmin/conexoes-ia)"
   # Ghosts canon hub IA (stubs ADR 0182 + GUIA-SIDEBAR-V3) — os DOIS foram apagados.
   # BriefController: removido 2026-06-15 [W] (stub redundante com brief-fetch/chat).
   #   ⚠️ Ficou listado aqui por ~7 semanas depois de deixar de existir — nenhuma

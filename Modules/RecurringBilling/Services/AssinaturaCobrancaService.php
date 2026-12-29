@@ -10,9 +10,12 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
+use Modules\PaymentGateway\Services\CobrancaVivaDaDivida;
 use Modules\RecurringBilling\Events\AssinaturaAtualizada;
+use Modules\RecurringBilling\Events\FaturaCancelada;
 use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Support\CicloDaAssinatura;
 
 /**
  * Service thin de orquestração de cobrança de assinatura (US-RB-042 extraído).
@@ -60,6 +63,50 @@ class AssinaturaCobrancaService
         ]);
     }
 
+    /**
+     * UC-RBSUB-24 — as faturas em aberto de um contrato que acabou de ser cancelado.
+     *
+     * A que já venceu é dívida e nunca é mexida. A que ainda vai vencer só é cancelada se quem cancelou pediu: pelo
+     * mesmo caminho do botão Cancelar da fatura, que cancela também no banco e na conta a receber.
+     *
+     * @return list<array{id: int, numero: string, vencimento: string, valor: float, situacao: string, motivo: ?string}>
+     *         situacao: vencida | mantida | cancelada | falhou
+     */
+    public function faturasDoContratoCancelado(int $businessId, int $subscriptionId, bool $cancelarAVencer): array
+    {
+        $hoje = now()->toDateString();
+        $saida = [];
+        $abertas = Invoice::where('business_id', $businessId)->where('subscription_id', $subscriptionId)
+            ->whereIn('status', ['open', 'overdue'])->orderBy('vencimento')->orderBy('id')->get();
+        foreach ($abertas as $f) {
+            $vencimento = (string) $f->vencimento?->toDateString();
+            $situacao = $f->status === 'overdue' || $vencimento < $hoje ? 'vencida' : 'mantida';
+            $motivo = null;
+            if ($situacao === 'mantida' && $cancelarAVencer) {
+                $r = $this->cancelInvoice($businessId, (int) $f->id, 'ACERTOS');
+                $situacao = $r['ok'] ? 'cancelada' : 'falhou';
+                $motivo = $r['ok'] ? null : (string) ($r['error'] ?? 'O banco não respondeu.');
+            }
+            $saida[] = ['id' => (int) $f->id, 'numero' => (string) $f->numero_documento, 'vencimento' => $vencimento,
+                'valor' => (float) $f->valor, 'situacao' => $situacao, 'motivo' => $motivo];
+        }
+
+        return $saida;
+    }
+
+    /** @param  list<array{situacao: string}>  $faturas */
+    public static function resumoDasFaturas(array $faturas): string
+    {
+        $n = array_count_values(array_column($faturas, 'situacao'));
+        $frase = fn (string $s, string $uma, string $varias) => ($n[$s] ?? 0) === 0 ? ''
+            : ' '.$n[$s].' '.($n[$s] === 1 ? $uma : $varias);
+
+        return $frase('cancelada', 'fatura a vencer foi cancelada.', 'faturas a vencer foram canceladas.')
+            .$frase('mantida', 'fatura ainda vai vencer e segue em cobrança.', 'faturas ainda vão vencer e seguem em cobrança.')
+            .$frase('vencida', 'fatura vencida segue em aberto.', 'faturas vencidas seguem em aberto.')
+            .$frase('falhou', 'fatura não foi cancelada no banco: cancele pela tela Faturas.', 'faturas não foram canceladas no banco: cancele pela tela Faturas.');
+    }
+
     private function cancelInvoiceInternal(
         int $businessId,
         int $invoiceId,
@@ -87,19 +134,7 @@ class AssinaturaCobrancaService
             ];
         }
 
-        if (! $invoice->gateway || ! $invoice->gateway_ref) {
-            // Nunca foi tentada cobrança no gateway — só marca local
-            $invoice->update(['status' => 'canceled']);
-
-            return [
-                'ok' => true,
-                'gateway_call' => false,
-                'gateway_used' => null,
-                'invoice' => $invoice->refresh(),
-            ];
-        }
-
-        if ($invoice->gateway === 'c6') {
+        if ($invoice->gateway === 'c6' && $invoice->gateway_ref) {
             // C6: cancelamento manual no portal do banco (CNAB de baixa) — o mesmo contrato de antes,
             // sem chamar API nenhuma. Não muda com a troca de driver.
             return [
@@ -109,6 +144,40 @@ class AssinaturaCobrancaService
                 'requires_manual_action' => true,
                 'http_status' => 501,
                 'invoice' => $invoice,
+            ];
+        }
+
+        // US-FIN-103: tudo o que o cliente ainda pode pagar desta fatura cai antes dela, também o boleto que saiu pela
+        // conta no Financeiro. Se o banco não cancelar, a fatura fica como está: cancelada aqui e pagável lá, o dinheiro
+        // entraria sem dono. Uma a uma e fora de transação: a que já caiu no banco fica gravada como cancelada.
+        $caiuADaFatura = false;
+        $canceladas = 0;
+        try {
+            foreach (app(CobrancaVivaDaDivida::class)->pagaveis((int) $invoice->business_id, 'invoice', (int) $invoice->id) as $cobranca) {
+                $this->gateway->cancelarCobranca($cobranca, $motivo);
+                $caiuADaFatura = $caiuADaFatura || (string) $cobranca->getAttribute('gateway_external_id') === (string) $invoice->gateway_ref;
+                $canceladas++;
+            }
+        } catch (\Throwable $e) {
+            return [
+                'ok' => false,
+                'gateway' => $invoice->gateway,
+                'error' => $e->getMessage(),
+                'http_status' => 502,
+                'invoice' => $invoice,
+            ];
+        }
+
+        if (! $invoice->gateway || ! $invoice->gateway_ref || $caiuADaFatura) {
+            // Nada mais no gateway: ou nunca houve cobrança, ou a que havia acabou de cair.
+            $invoice->update(['status' => 'canceled']);
+            event(new FaturaCancelada((int) $invoice->business_id, (int) $invoice->id, $motivo));
+
+            return [
+                'ok' => true,
+                'gateway_call' => $canceladas > 0,
+                'gateway_used' => $canceladas > 0 ? $invoice->gateway : null,
+                'invoice' => $invoice->refresh(),
             ];
         }
 
@@ -122,6 +191,8 @@ class AssinaturaCobrancaService
                 );
                 $invoice->update(['status' => 'canceled']);
             });
+            // Depois do commit: o título do Financeiro só cai se a fatura caiu de fato.
+            event(new FaturaCancelada((int) $invoice->business_id, (int) $invoice->id, $motivo));
         } catch (\Throwable $e) {
             return [
                 'ok' => false,
@@ -149,7 +220,7 @@ class AssinaturaCobrancaService
      *  2. Idempotencia: se nada mudou efetivamente, retorna ok skipped
      *  3. Tenta refletir no gateway (Asaas / Inter) — best-effort, falha nao-fatal
      *     volta no payload com `gateway_call=false` pro caller decidir UI
-     *  4. Atualiza tabela local rb_subscriptions + recalcula next_due_date se ciclo mudou
+     *  4. Atualiza tabela local rb_subscriptions; o próximo vencimento fica onde está
      *  5. Dispara evento AssinaturaAtualizada (audit + listeners)
      *
      * Retorno:
@@ -223,15 +294,28 @@ class AssinaturaCobrancaService
 
         $metadata = $subscription->metadata ?? [];
         $valorAtual = (float) ($metadata['valor'] ?? $subscription->plan?->valor ?? 0);
-        $cicloAtual = $metadata['ciclo'] ?? $subscription->plan?->ciclo ?? null;
+        // No mesmo nome dos dois lados: o plano diz "monthly" e a tela "mensal".
+        $cicloAtual = CicloDaAssinatura::de($subscription);
         // US-RB-064: a criação grava a forma só na coluna `payment_method` (que a lista lê); a edição
         // gravava só em `metadata`. Sem a coluna aqui, uma assinatura em Pix ou cartão lia "boleto" e
         // a troca para boleto saía como "nada mudou".
         $formaAtual = $metadata['forma_pagamento'] ?? self::FORMA_DO_METODO[$subscription->payment_method ?? ''] ?? 'boleto';
 
         $mudouValor = $valor !== null && abs($valor - $valorAtual) > 0.001;
-        $mudouCiclo = $ciclo !== null && $ciclo !== $cicloAtual;
+        $mudouCiclo = $ciclo !== null && CicloDaAssinatura::daTela((string) $ciclo) !== $cicloAtual;
         $mudouForma = $formaPagamento !== null && $formaPagamento !== $formaAtual;
+
+        if ($mudouValor || $mudouCiclo) {
+            try {
+                $contratos = app(ContratoDaMensalidade::class);
+                // Cobrar o mesmo valor em mais meses também é baixar: compara no prazo novo.
+                $vezes = $mudouCiclo ? CicloDaAssinatura::meses((string) $ciclo) / CicloDaAssinatura::meses($cicloAtual) : 1;
+                $contratos->conferirBaixa($subscription, $contratos->mensalidade($subscription), (int) round(($valor ?? $valorAtual) * 100), $vezes);
+                $metadata = $subscription->metadata ?? [];
+            } catch (\DomainException $e) {
+                return ['ok' => false, 'error' => $e->getMessage(), 'http_status' => 422, 'subscription' => $subscription];
+            }
+        }
 
         if (! $mudouValor && ! $mudouCiclo && ! $mudouForma) {
             return [
@@ -273,10 +357,13 @@ class AssinaturaCobrancaService
                 $ciclo,
                 $formaPagamento,
                 $metadata,
+                $cicloAtual,
             ) {
                 $novoMetadata = $metadata;
                 if ($mudouValor) {
                     $novoMetadata['valor'] = $valor;
+                    // A fatura só usa o valor combinado quando o ciclo está gravado junto: sem ele, sairia pelo preço do plano.
+                    $novoMetadata['ciclo'] = $novoMetadata['ciclo'] ?? $cicloAtual;
                 }
                 if ($mudouCiclo) {
                     $novoMetadata['ciclo'] = $ciclo;
@@ -291,12 +378,8 @@ class AssinaturaCobrancaService
                     $update['payment_method'] = array_search($formaPagamento, self::FORMA_DO_METODO, true) ?: null;
                 }
 
-                if ($mudouCiclo) {
-                    $update['next_due_date'] = $this->recalcularProximaCobranca(
-                        $subscription->next_due_date?->toDateString() ?? now()->toDateString(),
-                        (string) $ciclo,
-                    );
-                }
+                // Trocar o ciclo não mexe no próximo vencimento: ele já é a próxima cobrança, e o ciclo
+                // novo conta a partir dela. Somar um ciclo aqui pulava essa cobrança.
 
                 $subscription->update($update);
             });
@@ -413,19 +496,6 @@ class AssinaturaCobrancaService
             'semestral' => 'SEMIANNUALLY',
             'anual' => 'YEARLY',
             default => 'MONTHLY',
-        };
-    }
-
-    private function recalcularProximaCobranca(string $proximaAtual, string $novoCiclo): string
-    {
-        $base = \Illuminate\Support\Carbon::parse($proximaAtual);
-
-        return match ($novoCiclo) {
-            'mensal' => $base->copy()->addMonth()->toDateString(),
-            'trimestral' => $base->copy()->addMonths(3)->toDateString(),
-            'semestral' => $base->copy()->addMonths(6)->toDateString(),
-            'anual' => $base->copy()->addYear()->toDateString(),
-            default => $base->toDateString(),
         };
     }
 }

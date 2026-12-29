@@ -784,7 +784,9 @@ Então NÃO cria revenue_event (sem take rate)
 > owner: wagner · priority: p0 · estimate: 8h · type: story
 > blocked_by: —
 
-**Implementado em:** _parcial_ · `Modules/PaymentGateway/Services/Drivers/AsaasDriver.php` · `Modules/RecurringBilling/Services/CobrancaNoGateway.php` · `Modules/RecurringBilling/Tests/Feature/CancelarCobrancaAsaasJobTest.php` · verificado@8e16a88 (2026-11-24) — falta: `SendBoletoEmailJob` (inexistente) + fluxo `ChargeRequested` (inexistente) + botão "Imprimir boleto" em Faturas/Index.tsx (inexistente); entregue só o driver-side (AsaasDriver gera boleto e retorna `pdfUrl`/bankSlipUrl); duplicata do range US-RB-ESC2 Em 2026-11-24 a pilha de boleto do RB (o BoletoService e os drivers Asaas, C6 e Inter da pasta Boleto, com seus testes) foi removida por não ter chamador de produção; os paths acima passaram a ser os do PaymentGateway, dono dos drivers (ADR 0456, decisão b1).
+**Implementado em:** `Modules/RecurringBilling/Services/BoletoDaFatura.php` · `Modules/RecurringBilling/Http/Controllers/InvoiceController.php` (método boleto, rota POST /financeiro/rb-invoices/{invoice}/boleto) · `resources/js/Pages/RecurringBilling/Faturas/Index.tsx` ("Gerar boleto", "Imprimir boleto", "Copiar linha") · `Modules/PaymentGateway/Services/Drivers/AsaasDriver.php` · 2026-12-18. A fatura emite pelo `PaymentGatewayContract::emitirBoleto` (qualquer banco da conta de boleto, não só Asaas), e o PDF e a linha ficam em `cobrancas` (`origem_type = invoice`), não em `pg_charge_attempts`. O e-mail ao gerar não é um `SendBoletoEmailJob`: é o `EnviarCobrancaEmitidaAoCliente` da US-RB-060, que escuta toda emissão (opção por empresa). Chave `recurringbilling.boleto_da_fatura`, desligada por padrão: ligar é decisão [W]. O `ChargeRequested` automático (gerar sem clique) é da US-RECURRINGBILLING-002.
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php` (UC-RBFAT-14..17 e 22..23: `rb:emitir-boletos`, boleto automático por empresa, desligado por padrão, 2026-12-21; UC-RBFAT-27..30, 2026-12-22: boleto recusado tenta de novo até 3 vezes, banco sem resposta é consultado antes de emitir outro, cancelado não volta) · `Modules/Forja/Tests/Feature/Motor/Fontes/BoletoDaMensalidadeFonteTest.php` (UC-MOTOR-509: o que não se resolve vira cartão do Financeiro)
 
 - No `ChargeRequested` com forma=boleto: Asaas adapter gera boleto + retorna `boleto_pdf_url` + `boleto_barcode`
 - Persiste em `pg_charge_attempts.boleto_pdf_url`
@@ -798,7 +800,7 @@ Então NÃO cria revenue_event (sem take rate)
 > owner: wagner · priority: p1 · estimate: 24h · type: story
 > blocked_by: —
 
-**Implementado em:** _parcial_ · `Modules/NFSe/Adapters/SnNfseAdapter.php` · `Modules/NFSe/Jobs/EmitirNfseJob.php` · `Modules/NFSe/Models/NfseEmissao.php` · `Modules/NFSe/Database/Migrations/2026_05_01_000003_create_nfse_emissoes_table.php` · verificado@176f9bc (2026-07-01) — existe módulo NFSe com emissão assíncrona por job + provider config (tabelas `nfse_emissoes`/`nfse_provider_configs`, adapter SnNfse); falta: o wire específico desta US — listener de `InvoicePaid` do RecurringBilling disparando `NFSeEmissionRequested` (nenhum listener de InvoicePaid em Modules/NFSe) e adapter Focus/PlugNotas
+**Implementado em:** _parcial_ · `Modules/NFSe/Listeners/EmitirNfseDaFaturaRecorrente.php` · `Modules/RecurringBilling/Services/NotaDaFatura.php` · `Modules/NFSe/Console/Commands/FaturaRecorrentePendentesCommand.php` · `Modules/NFSe/Tests/Feature/NfseDaFaturaRecorrenteContratoTest.php` · `Modules/NFSe/Jobs/EmitirNfseJob.php` · verificado@575b050 (2026-12-18) — fatura recorrente paga emite NFS-e pelo Modules/NFSe para qualquer empresa (antes só a VivaFibro): o resolvedor único `NotaDaFatura` lê `rb_subscriptions.metadata.nota` e herda do plano (`fiscal_type`/`fiscal_servico`/`descricao_curta`); sem plano e sem nota = sem nota, e a NF-e ao receber usa o mesmo resolvedor (honorário negociado sem nota não sai mais como NF-e 55). Uma nota por fatura (lock + `nfse_despachada_em`/`nfse_idempotency`), pendentes voltam pelo `nfse:fatura-recorrente-pendentes`, assinatura de origem vivafibro fica com o listener próprio. Flag por empresa `NFSE_FATURA_RECORRENTE_BIZ`, vazia por padrão — ligar é decisão [W]. Falta: adapter Focus/PlugNotas, tela de status da NF por fatura com reemitir
 
 - Sub-módulo NFSe scaffold isolado (tabelas `nfse_documents`, `nfse_credentials`)
 - Adapter Focus NFe (plugável, configurável por tenant): emitir NFSe + consultar status + cancelar
@@ -1159,6 +1161,9 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 - **A** `InvoiceGeneratorService::avancarCiclo` — enum **EN** (`monthly/quarterly/semiannual/yearly/custom`), **NoOverflow**, default = +1 mês.
 - **B** `AssinaturaService::calcularProximoVencimento` — enum **PT** (`mensal/trimestral/semestral/anual`), **Overflow**, default = **NO-OP** (retorna a base).
 - **C** `AssinaturaCobrancaService::recalcularProximaCobranca` — igual ao B (PT, Overflow, default NO-OP). O docblock do B diz "helper compartilhado com C", mas são **duplicados**.
+  *(C removida em 2026-12-24: trocar o ciclo não mexe mais no próximo vencimento. Reativar passou a usar `Support/CicloDaAssinatura`, NoOverflow e com os dois vocabulários.)*
+
+  *(B alinhada a A na US-RB-079: contrato criado em 31/01/2026 sem data informada vence em 28/02, e não em 03/03. Só alcança contrato novo criado nos dias 29, 30 e 31; nenhuma data gravada muda. Aprovado por [W] em 24/12/2026: "Sim, publicar".)*
 
 **Vocabulário SPLIT no storage:** `rb_plans.ciclo` é enum **EN**; `rb_subscriptions.metadata['ciclo']` (path de edição FIN-004) é **PT**.
 
@@ -1173,7 +1178,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 2. Tabela **antes→depois** das assinaturas/datas afetadas (dry-run sobre biz reais com anchor dia-31 / ciclo editado) apresentada ao [W].
 3. Aprovação explícita [W].
 
-**Nota de execução:** o teste #3737 já trava a divergência atual; ao unificar, o golden `divergencia_anchor_31_*` / `divergencia_vocabulario_cruzado_*` vai virar RED **conscientemente** — atualizar as asserções junto, documentando a decisão (é o sinal esperado, não regressão).
+**Nota de execução:** o teste #3737 já trava a divergência atual; ao unificar, o golden `anchor_31_*` / `divergencia_vocabulario_cruzado_*` vai virar RED **conscientemente** — atualizar as asserções junto, documentando a decisão (é o sinal esperado, não regressão).
 
 **Refs:** PR #3737 · Onda 1.4 (`memory/requisitos/_Governanca/programa-ondas/onda-1-sells/1.4-dente-calculo.md`) · ADR 0093 · ADR 0101.
 
@@ -1205,13 +1210,13 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 ### US-RB-058 · Fatura recorrente da empresa cliente vira título a receber no Financeiro
 
 > owner: — · priority: p1 · estimate: 3h · type: story
-> blocked_by: decisão [W] de ligar `RB_TITULO_NO_FINANCEIRO`
-
 > **Estado 2026-11-30 — parcial (flag desligada):** o código está pronto, mas `RB_TITULO_NO_FINANCEIRO` nasce `false` (`Modules/RecurringBilling/Config/config.php`). Ligar em produção é do [W] — ver "Depende do [W]".
 
-**Implementado em:** _parcial_ · `Modules/RecurringBilling/Services/TituloDaFatura.php` · chamada em `Modules/RecurringBilling/Services/InvoiceGeneratorService.php` (mesma transação da fatura) · porta do Financeiro `Modules/Financeiro/Contracts/CriaTituloAReceber.php` (US-FIN-085) — falta: ligar `RB_TITULO_NO_FINANCEIRO` e a baixa do título quando a fatura é paga
+> **Estado 2026-12-20 — ligada por [W]** ("Ligar sim", no E2E da empresa de cobrança): o padrão da flag passou a `true` no `Config/config.php`. Impacto medido antes do flip: só a empresa 1 tinha assinaturas (dona do SaaS, excluída no código) e nenhuma assinatura ativa fora dela, então o flip não lançou título nenhum; vale para faturas geradas daí em diante. A régua de lembretes da empresa de cobrança segue desligada (`financeiro_regua_cobranca` sem `ativo`). Falta o caminho do recebido fora do banco: US-RB-066.
 
-**Testado em:** `Modules/RecurringBilling/Tests/Feature/FaturaViraTituloContratoTest.php`
+**Implementado em:** _parcial_ · `Modules/RecurringBilling/Services/TituloDaFatura.php` · chamada em `Modules/RecurringBilling/Services/InvoiceGeneratorService.php` (mesma transação da fatura) · porta do Financeiro `Modules/Financeiro/Contracts/CriaTituloAReceber.php` (US-FIN-085) · baixa ao pagar `Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php` · cancelamento `Modules/RecurringBilling/Events/FaturaCancelada.php` → `Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php` (2026-12-17) · flag ligada por [W] em 2026-12-20
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/FaturaViraTituloContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/FaturaPagaBaixaTituloContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/FaturaCanceladaCancelaTituloContratoTest.php`
 
 **Origem:** lacunas do núcleo levantadas pelo Fisio (`memory/requisitos/Fisio/SPEC.md`, "Lacunas do núcleo", item 3): a fatura recorrente de empresa cliente não aparecia no contas a receber.
 
@@ -1222,9 +1227,38 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 - [x] Rodar o gerador de novo não duplica fatura nem título (idempotência pela origem `recurring:{fatura}`).
 - [x] Tier 0: o título nasce na empresa da fatura; o vizinho (99) não ganha nada.
 - [x] Desligado (padrão) a fatura sai como sempre e nenhum título é lançado. Na empresa dona do SaaS nunca lança: lá a cobrança paga já vira título `PG-` e o recebível contaria em dobro.
-- [ ] Baixa do título quando a fatura é paga (`InvoicePaid`) e cancelamento quando a fatura é cancelada.
+- [x] Baixa do título quando a fatura é paga (`InvoicePaid`, 2026-12-17): principal até o aberto, excedente como juros, em centavos; mesma fatura nunca baixa duas vezes; conta da fatura ou, sem ela, a conta onde a cobrança paga caiu; sem conta o título fica aberto e marcado; título cancelado ou quitado não é tocado; Tier 0 98 × 99.
+- [x] Cancelamento do título quando a fatura é cancelada (evento `FaturaCancelada`, 2026-12-17): só o status muda; título com baixa ativa não se cancela (decisão [W] 2026-12-10) e fica marcado; Tier 0 98 × 99.
 
-**Depende do [W]:** ligar `RB_TITULO_NO_FINANCEIRO` só depois da baixa automática (item aberto acima); ligado antes, a fatura paga pelo gateway deixa o título aberto no contas a receber.
+**Depende do [W]:** ~~ligar `RB_TITULO_NO_FINANCEIRO`~~ — ligada em 2026-12-20. A baixa ao pagar e o cancelamento já existem (2026-12-17).
+
+### US-RB-066 · Mensalidade recebida fora do banco (dinheiro, Pix direto) marca a fatura paga
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+
+**Implementado em:** `Modules/RecurringBilling/Listeners/MarcarFaturaPagaDoTitulo.php` · evento público do Financeiro `Modules/Financeiro/Events/TituloQuitacaoMudou.php`, que sai do `updated` de `Modules/Financeiro/Models/Titulo.php` (todo caminho de baixa e estorno que salva o model) · registro em `Modules/RecurringBilling/Providers/RecurringBillingServiceProvider.php` (2026-12-20)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/BaixaManualMarcaFaturaPagaContratoTest.php` (baixa e estorno pela rota real do app; mutações do observer, da trava de valor e da trava de laço derrubam os casos)
+
+**Origem:** E2E da usuária da empresa de cobrança, 2026-12-20. Achado lendo o código do `main`:
+- O caminho de volta só existe a partir do banco: `CobrancaPaga` → `MarcarFaturaPagaDaCobranca` (US-RB-057, flag própria) → `InvoicePaid` → baixa do título (`BaixarTituloDaFaturaRecorrente`) e NFS-e da fatura.
+- A baixa manual do título `recurring:{fatura}` no Financeiro fecha o contas a receber, mas **não** marca a `rb_invoices` como paga: a fatura segue aberta em Faturas, depois vencida, e o `InvoicePaid` não sai, então a NFS-e automática ao receber não é emitida.
+- A tela Faturas não tem ação "marcar como paga".
+
+Quem cobra cliente que paga em dinheiro ou Pix direto na conta não tem caminho registrado para fechar a fatura.
+
+⚠️ **REGRA MESTRE — VALOR** ([proibicoes.md](../../proibicoes.md)): marca dinheiro como recebido e dispara a nota.
+
+**Aceite:**
+- [x] A baixa manual do título `recurring:{fatura}` que quita o aberto marca a fatura paga (`pago_em` = data da baixa) e dispara `InvoicePaid` uma vez só; baixa parcial não marca.
+- [x] A baixa que já veio de `InvoicePaid` (`BaixarTituloDaFaturaRecorrente`) não volta a marcar a fatura nem dispara outro `InvoicePaid` (sem laço).
+- [x] Estornar a baixa manual volta a fatura para aberta; a NFS-e já emitida não é cancelada sozinha (cancelar nota é decisão da pessoa).
+- [x] Tier 0: título e fatura lidos no `business_id` do título; o vizinho (99) não é tocado.
+- [x] Valor provado por dois caminhos (título quitado × fatura paga), em centavos.
+
+> **Fica de fora (achados de 2026-12-20, cada um é trabalho à parte):** (1) a baixa parcial pelo app num título com origem devolve 500 — o "restante" copia o `origem_chave` e bate no índice único `uk_fin_titulos_origem_chave`; (2) por isso a mensalidade paga em duas vezes não chega a marcar a fatura; (3) a tela web do Financeiro não tem estorno de baixa — só o app tem.
+
+**Alternativa a decidir na implementação:** ação "Marcar como paga" na tela Faturas, que lança a baixa do título pelo Financeiro. O dono da baixa continua sendo o Financeiro; o RB só reage.
 
 ## 10. Envio da cobrança ao cliente — WhatsApp e e-mail (2026-12-11)
 
@@ -1362,6 +1396,224 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 - [ ] Dias configuráveis por empresa. É o primeiro passo da régua (US-RB-030/031), que cuida do depois do vencimento.
 - [ ] Envio agendado pelo parâmetro `$quando` do notificador (anti-ban), em horário comercial.
 
+### US-RB-070 · Cancelar o contrato e mudar o preço do plano sem surpresa para quem já é cliente
+
+> owner: — · priority: p0 · estimate: 4h · type: bug
+
+**Implementado em:** `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` (`faturasDoContratoCancelado`), `Modules/RecurringBilling/Http/Controllers/PlanController.php` (`contratosQueMudariam`), `resources/js/Pages/RecurringBilling/_components/CancelarAssinaturaDialog.tsx` (UC-RBSUB-24, UC-RBPNE-04)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/CancelarAssinaturaFaturasContratoTest.php`
+
+**Como** quem cuida das mensalidades
+**Quero** decidir, ao cancelar, o que fazer com a fatura que já saiu, e saber quem a troca de preço do plano alcança antes de gravar
+**Para** não cobrar quem saiu nem mudar a mensalidade de cliente antigo sem querer
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Contrato cancelado com fatura a vencer | A fatura segue cobrando, sem aviso | Pergunta; cancela no banco e na conta a receber, ou mantém e avisa |
+| Contrato cancelado com fatura vencida | Fica em aberto | Fica em aberto, e a resposta diz quantas |
+| Cancelar pela tela | Motivo digitado, resposta crua por cima da tela | Motivo escolhido em lista, mensagem na tela |
+| Preço do plano muda, com contratos vivos | Grava calado e muda a próxima fatura de todos | Diz quantos contratos muda e só grava com o aceite |
+
+**Aceite:**
+- [x] Fatura vencida nunca é cancelada junto com o contrato.
+- [x] Quem chama sem escolher (integração) tem o comportamento de antes e recebe a lista do que ficou.
+- [x] Contrato novo guarda o próprio valor (US-RB-078). O de antes segue o plano até a empresa ligar `valor_do_contrato`.
+
+### US-RB-071 · Pagou, desbloqueou: a licença bloqueada por atraso volta com o pagamento
+
+> owner: — · priority: p0 · estimate: 1h · type: bug
+
+**Implementado em:** `Modules/Superadmin/Services/SubscriptionLifecycleService.php` (`approve`, parâmetro `pagou`) + `Modules/Superadmin/Listeners/OnCobrancaPagaUpdateSubscription.php` (UC-SAASS-19)
+
+**Testado em:** `Modules/Superadmin/Tests/Feature/PagamentoLiberaBloqueadoContratoTest.php`
+
+**Como** cliente que atrasou e pagou
+**Quero** voltar a usar o sistema quando o pagamento cai
+**Para** não ficar parado com a conta em dia
+
+**Aceite:**
+- [x] Antes: o atraso punha a assinatura em `declined` e o pagamento era ignorado. Depois: volta a `approved` e desbloqueia.
+- [x] Cancelada não volta por pagamento; o botão Aprovar segue recusando a negada.
+
+### US-RB-072 · O contrato da mensalidade: valor, acerto, prazo e acordo, cada função ligada por empresa
+
+> owner: — · priority: p1 · estimate: 24h · type: story
+
+**Implementado em:** `Modules/RecurringBilling/Services/ContratoDaMensalidade.php`, `ValorDaFatura.php`, `FaturaEmAberto.php`, `AcordoDeDivida.php`, `BloqueioPorAtraso.php`, `NumerosDosContratos.php`, `ReajusteDosContratos.php`, `IndicesDeReajuste.php`, `RotinaDosContratos.php` · telas `resources/js/Pages/RecurringBilling/Contratos/Index.tsx` e `resources/js/Pages/RecurringBilling/_components/ContratoBloco.tsx` (UC-RBCTR-01 a 41)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/AtrasoEAcordoContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/ContratoDaMensalidadeContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/NumerosDosContratosContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/ReajusteDosContratosContratoTest.php`
+
+**Como** empresa que vive de mensalidade
+**Quero** implantação, módulo extra, desconto, troca de plano, licença, vigência, atraso e acordo dentro do contrato
+**Para** a fatura sair certa sem planilha e sem conta à mão
+
+Toda função nasce desligada (`business.common_settings['rb_funcoes']`), liga por empresa na aba Funções ou em `php artisan rb:funcoes`. Com tudo desligado, a fatura é a de sempre.
+
+| Função | Antes | Depois de ligada |
+|---|---|---|
+| `valor_do_contrato` | Mudar o plano muda todos | O contrato mantém o valor e o ciclo dele |
+| `teste_gratis` | Contrato nasce ativo e cobra | Nasce em teste e vira cobrança no fim |
+| `itens` | Fatura só com a mensalidade | Implantação, módulo, desconto e crédito em linhas |
+| `proporcional` | Troca vale na próxima fatura, sem acerto | Cobra ou credita os dias que faltam, com prévia |
+| `licencas` | Valor fixo | Licenças vezes o preço da faixa |
+| `reajuste` | Só à mão, contrato por contrato | Índice de cada contrato, com teto, prévia, segunda aprovação e desfazer até a próxima fatura |
+| `vigencia` | Contrato sem fim | Renova ou para na data; cancela no fim do período; volta com o mesmo contrato |
+| `bloqueio` | Bloqueio à mão | Passou do prazo, bloqueia; pagou, libera; confiança por poucos dias |
+| `encargos` | Atraso sem custo | Multa e juros na próxima fatura e no acordo |
+| `acordo` | Sem acordo | Vencidas viram parcelas; quebra devolve a dívida |
+| `adiar_fatura` | Só mudando o contrato | Muda uma fatura, com a conta a receber |
+| `fatura_unica` | Uma fatura por contrato | Uma na matriz, uma linha por contrato |
+| `cupom` · `segunda_aprovacao` | Não existia | Cupom com limite; desconto grande espera outra pessoa |
+| `foto_do_mes` | Relatório muda com o tempo | Mês fechado guardado |
+
+**Aceite:**
+- [x] Valor em centavos inteiros; prévia igual ao que se cobra.
+- [x] Bloqueio só na empresa que cobra a mensalidade do sistema (`officeimpresso.mensalidade_business_id`) e só desfaz o que ele mesmo bloqueou.
+- [x] Nenhuma mensagem, boleto, nota ou protesto sai daqui: o texto fica pronto para copiar.
+- [ ] Ligar em empresa com cobrança real (decisão de [W]).
+
+### US-RB-073 · Nova tentativa com limite no Pix Automático
+
+> owner: — · priority: p1 · estimate: 1h · type: story
+
+**Implementado em:** `Modules/RecurringBilling/Services/CobradorPixAutomatico.php` (UC-RBPA-16), `recurringbilling.tentativas_maximas`
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php`
+
+**Como** quem cobra
+**Quero** que a cobrança recusada pare depois de algumas tentativas
+**Para** não insistir com o banco todos os dias sem ninguém saber
+
+**Aceite:**
+- [x] Antes: tentava de novo a cada rodada, dentro da janela. Depois: para no limite e a rotina diz `limite_de_tentativas`.
+- [x] Cobrança cancelada não conta como recusa.
+
+### US-RB-074 · A página do cliente: contrato, faturas e forma de pagamento
+
+> owner: — · priority: p1 · estimate: 6h · type: story
+
+**Implementado em:** `Modules/RecurringBilling/Http/Controllers/Publico/PortalDaMensalidadeController.php`, `resources/js/Pages/RecurringBilling/Portal/Index.tsx` (UC-RBPOR-01 a 04)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php`
+
+**Como** cliente da mensalidade
+**Quero** ver minhas faturas e trocar como pago
+**Para** resolver sem ligar
+
+**Aceite:**
+- [x] Link assinado, com validade, só com a função ligada e o pacote ativo.
+- [x] O cliente vê só o que é dele; número de cartão nunca passa pela página.
+- [ ] Mandar o link na fatura (mensagem a cliente, decisão de [W]).
+
+### US-RB-075 · A licença do sistema: teste com os módulos e renovação pelo pagamento
+
+> owner: — · priority: p1 · estimate: 2h · type: story
+
+**Implementado em:** `Modules/Superadmin/Services/LicencaDaEmpresa.php` (`vigente`, `comOPeriodoDoTeste`), `Modules/Superadmin/Listeners/OnCobrancaPagaUpdateSubscription.php` (`renovar`) (UC-SAASS-20, UC-SAASS-21, UC-SAASS-23)
+
+**Testado em:** `Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php`
+
+**Como** empresa que vende o sistema por mensalidade
+**Quero** que o teste grátis abra os módulos e que cada mensalidade paga estenda a licença
+**Para** o cliente experimentar de verdade e não cair no mês seguinte com a conta paga
+
+| Antes | Licença nova | Licença de antes |
+|---|---|---|
+| Empresa em teste não vê os módulos do pacote | Usa até o fim do teste; sem pagar, perde | Igual, só com `SUPERADMIN_TESTE_COM_MODULOS` |
+| A segunda mensalidade paga não muda a vigência | Vira um período novo, a partir do fim do atual, uma vez por cobrança | Igual, só com `SUPERADMIN_RENOVAR_COM_PAGAMENTO` |
+
+**Aceite:**
+- [x] Cobrança repetida ou de valor diferente não estende.
+- [x] Nenhuma licença gravada muda: a coluna `regras_novas` nasce nula nelas.
+
+### US-RB-076 · Aviso automático de contrato e fatura para outro sistema
+
+> owner: — · priority: p2 · estimate: 2h · type: story
+
+**Implementado em:** `Modules/Connector/Listeners/MensalidadeParaWebhookSaida.php`
+
+**Testado em:** `Modules/Connector/Tests/Feature/MensalidadeWebhookSaidaContratoTest.php`
+
+**Como** empresa com outro sistema (contabilidade, painel, automação)
+**Quero** ser avisada quando nasce ou acaba um contrato e quando sai ou é paga uma fatura
+**Para** não digitar de novo
+
+**Aceite:**
+- [x] Usa os destinos assinados do Connector (US-CONN-021): só a empresa dona, um aviso por fato, sem dado pessoal. Sem destino cadastrado, nada sai.
+
+### US-RB-077 · Quem sai, quanto vale um cliente e a ajuda da IA
+
+> owner: — · priority: p2 · estimate: 6h · type: story
+
+**Implementado em:** `Modules/RecurringBilling/Services/CrescimentoDaCarteira.php`, `NumerosDosContratos.php`, `ClientesDaCarteira.php`, `ReceitaMensal.php`, `IaDaCarteira.php` (UC-RBCTR-42 a 48 e 83 a 93, UC-RBSUB-32 a 45, UC-RBPLN-04)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php`, `Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php`
+
+**Como** dono de empresa que vive de mensalidade
+**Quero** saber quem sai, por quê, quanto cada cliente vale e quanto custa trazer outro
+**Para** agir antes do cancelamento e saber se vale investir em venda
+
+**Aceite:**
+- [x] Conta por cliente; sem dado para a conta, não mostra número.
+- [x] Uma conta só de receita por mês para a tela Assinaturas e o painel da plataforma. Teste grátis abandonado não é cliente nem cancelamento; quem volta não muda o passado.
+- [x] A tela mostra a próxima fatura como ela vai sair, em teste aparece à parte, voltar durante o teste continua o teste, criar abaixo do plano segue o limite de desconto, e o cupom pode ser visto e encerrado.
+- [x] Contrato de antes mostra o preço que a fatura cobra; trocar o dia, pausar ou reativar no teste grátis respeita o fim dele; criar noutro prazo, na tela ou por planilha, compara com o plano trazido para o prazo. Voltar atrás na troca do dia desfaz o acerto.
+- [x] A IA nasce desligada (`ia`), passa pelo limite da empresa e não recebe nome, documento nem telefone.
+- [x] Nenhuma mensagem é enviada.
+
+### US-RB-078 · As seis regras da mensalidade, para o que nascer daqui em diante
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+
+**Implementado em:** `Modules/RecurringBilling/Models/Subscription.php` (`preco_proprio`), `Modules/RecurringBilling/Services/FuncoesDaMensalidade.php` (`cobraPeloContrato`), `Modules/RecurringBilling/Console/Commands/RegrasNovasCommand.php` (UC-RBCTR-49 a 51)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/RegrasNovasDaMensalidadeContratoTest.php`
+
+**Como** dono de empresa que vive de mensalidade
+**Quero** regras claras para contrato novo, sem mexer no que já está gravado
+**Para** crescer sem surpreender quem já é cliente
+
+Decisão de [W] em 24/12/2026.
+
+| Regra | Vale para | Situação |
+|---|---|---|
+| Teste grátis libera os módulos | licença nova | valendo |
+| Pagar a mensalidade estende a licença | licença nova | valendo |
+| Cada contrato guarda o próprio preço | contrato novo | valendo |
+| Bloqueio com 15 dias de atraso e 3 de confiança | empresa que ligar | desligado, espera outro sim |
+| Reajuste pelo IPCA no contrato novo; no de antes, o índice escrito nele | contrato novo nasce com o índice | desligado, espera outro sim |
+| Cancelar o contrato pergunta da fatura a vencer, com cancelar já marcado | todos | valendo (US-RB-070) |
+
+**Aceite:**
+- [x] Contrato e licença gravados antes não mudam.
+- [x] `rb:regras-novas` conta, só lendo, quantos e quais mudariam se a regra fosse levada também a eles.
+
+### US-RB-079 · O que a avaliação independente reprovou na mensalidade
+
+> owner: — · priority: p0 · estimate: 12h · type: bug
+
+**Implementado em:** `Modules/RecurringBilling/Services/ContratoDaMensalidade.php`, `RotinaDosContratos.php`, `AcordoDeDivida.php`, `BloqueioPorAtraso.php`, `ReajusteDosContratos.php`, `NumerosDosContratos.php`, `FuncoesDaMensalidade.php` · `Modules/RecurringBilling/Support/CicloDaAssinatura.php`, `DocumentoDoCliente.php` · `Modules/Connector/Http/Controllers/Api/MensalidadeController.php` · `Modules/Superadmin/Listeners/OnCobrancaPagaUpdateSubscription.php` · `Modules/RecurringBilling/Services/FaturaEncerrada.php` · `Modules/Financeiro/Services/TituloDaMensalidade.php` · `Modules/RecurringBilling/Services/ContratosParados.php` · `app/Http/Controllers/Api/App/FinanceiroRecorrenciasController.php` (UC-RBCTR-52 a 82, UC-RBFAT-40, UC-RBFAT-41, UC-RBPOR-05, UC-SAASS-22)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php` · `tests/Feature/Sells/AppFinanceiroRecorrenciasApiContratoTest.php` · `Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php`
+
+**Como** empresa que vive de mensalidade
+**Quero** que ligar uma função, reenviar um pedido ou perder o banco por um dia não cobre a mais nem bloqueie quem está em dia
+**Para** confiar na rotina da noite
+
+**Aceite:**
+- [x] Plano a cada tantos dias só muda quem já era cliente com a função `ciclo_em_dias`; `rb:regras-novas` e `rb:conferir-assinaturas` listam esses contratos.
+- [x] Ligar o teste grátis cobra do dia em diante, nunca os meses que passaram.
+- [x] Fatura que virou acordo não conta de novo nem bloqueia; o cancelamento no banco é tentado todo dia.
+- [x] O mesmo envio lança uma vez; dois pagamentos de licença juntos dão dois períodos.
+- [x] CPF ou CNPJ vale de onde estiver no cadastro; descontos somam no limite de aprovação; prazo apagado volta ao padrão; um reajuste por ano.
+- [x] Multa de fidelidade é cobrada ou dispensada por quem cancela; filial que sai não entra na fatura única; comissão vai para o vendedor de cada contrato.
+- [x] Nota, Pix Automático e volta da pausa ligam por empresa; índices entram por botão e rotina; outro sistema lê contratos e faturas pela API.
+- [x] Fatura vencida pode sair como perda sem contar como recebida, e fatura paga pode ser devolvida em crédito ou por conta a pagar (`perda`, `devolucao`, desligadas).
+- [x] Função não desliga enquanto deixaria contrato sem cobrança ou cliente bloqueado.
+- [x] Contrato de antes que parou por fatura cancelada ou apagada segue parado, entra na lista e só volta por ação de uma pessoa, do próximo vencimento em diante.
+- [x] A troca no meio do mês conta o desconto da fatura; mudar o prazo passa pelo limite de aprovação; cancelar pelo aplicativo pergunta da multa.
+
 ### Demais casos de cobrança recorrente — onde já estão
 
 | Caso | Onde |
@@ -1371,6 +1623,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 | Baixa automática pelo aviso do banco | US-RB-057; UC-COB-13 (PR #12248, em voo) |
 | NF ao pagar e envio do DANFE | US-RB-044; `Modules/Whatsapp/Listeners/EnviarDanfePorWhatsapp.php` |
 | Reajuste no aniversário | R-RB-006 |
-| Upgrade/downgrade com proração | US-RB-006 |
+| Upgrade/downgrade com proração | US-RB-006; feito na US-RB-072 (`proporcional`) |
 | Cancelar contrato (na hora ou fim do ciclo) | US-RB-005; R-RB-008 |
-| Fatura avulsa fora do ciclo · antecipar/adiar vencimento · multa e juros no boleto/Pix · suspender e reativar por atraso · pausar contrato · acordo de inadimplência · pagamento a menor ou em dobro | sem US ainda — viram US quando houver cliente pedindo (ADR 0105 vale para o agente, não para o [W]) |
+| Fatura avulsa · adiar vencimento · multa e juros na próxima fatura · bloquear e liberar por atraso · acordo | US-RB-072 |
+| Multa e juros no próprio boleto/Pix · pagamento a menor ou em dobro | sem US ainda — viram US quando houver cliente pedindo (ADR 0105 vale para o agente, não para o [W]) |

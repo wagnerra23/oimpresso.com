@@ -4,9 +4,8 @@ import { test, expect, type Page } from '@playwright/test';
 //
 // FONTE DO QUE SE ASSERTA (nesta ordem, e nenhuma outra):
 //   1. governance/design/contracts/compras-cockpit.contract.json — copy e ordem das 4 seções.
-//      O contrato deriva da TELA VIVA, não do protótipo (a `_nota_fonte` dele declara o gap:
-//      o protótipo desenha tabbar de ÁREA com 3 abas, a tela tem tabbar de FILTRO com 4).
-//      Este spec segue o contrato; declarar a copy do protótipo faria o teste nascer vermelho.
+//      Até 2026-12-29 a tela tinha 4 abas que filtravam só a página aberta; os filtros do
+//      protótipo entraram no lugar delas (UC-CMP-18).
 //   2. resources/js/Pages/Compras/Index.casos.md — os UC-CMP-* citados em cada título.
 //
 // ORÁCULO DE DOMÍNIO É O PEST, NÃO ESTE ARQUIVO: cross-tenant (UC-CMP-01..04) vive em
@@ -22,7 +21,16 @@ import { test, expect, type Page } from '@playwright/test';
 // Locators RESILIENTES: role/label/text e a âncora semântica `data-contract` (instrumentada de
 // propósito pelo contrato de tela) — nunca classe CSS de estilo (L-24).
 
-const ORDEM_CONTRATO = ['compras-cabecalho', 'compras-abas', 'compras-kpis', 'compras-tabela'];
+const ORDEM_CONTRATO = ['compras-cabecalho', 'compras-kpis', 'compras-filtros', 'compras-tabela'];
+
+/** Escolhe uma opção num dos filtros da lista. */
+async function escolherFiltro(page: Page, campo: string, opcao: string): Promise<void> {
+  await page
+    .locator('[data-contract="compras-filtros"]')
+    .getByRole('combobox', { name: campo, exact: true })
+    .click();
+  await page.getByRole('option', { name: opcao, exact: true }).click();
+}
 
 /** Âncoras `data-contract` presentes no DOM, na ordem em que o documento as declara. */
 async function ancorasNoDom(page: Page): Promise<string[]> {
@@ -49,12 +57,13 @@ test('UC-CMP-05 · /compras entrega a Page Inertia com a copy e a ordem do contr
   // o admin da lane tem todas as abilities via Gate::before, então aqui ele aparece.
   await expect(cabecalho.getByText('Nova compra')).toBeVisible();
 
-  // §compras-abas — as 4 abas de FILTRO da tela viva. Match por `hasText` e não por texto
-  // exato porque a aba `Todas` carrega o contador dentro do próprio `<a>` (`Todas <span>0</span>`):
-  // o número é DADO, não copy, e pinar "Todas 0" travaria o assert num estado de seed.
-  const abas = page.locator('[data-contract="compras-abas"]');
-  for (const rotulo of ['Todas', 'A pagar', 'Rascunhos', 'Em trânsito']) {
-    await expect(abas.locator('a').filter({ hasText: rotulo })).toHaveCount(1);
+  // §compras-filtros. `Filial` fica de fora: só aparece em empresa com mais de uma.
+  const filtros = page.locator('[data-contract="compras-filtros"]');
+  for (const campo of ['Fornecedor', 'Etapa', 'Pagamento']) {
+    await expect(filtros.getByRole('combobox', { name: campo, exact: true })).toBeVisible();
+  }
+  for (const campo of ['De', 'Até']) {
+    await expect(filtros.getByLabel(campo, { exact: true })).toBeVisible();
   }
 
   // §compras-kpis — os 4 KPIs chegam por `Inertia::defer`; o skeleton NÃO carrega a âncora,
@@ -79,7 +88,7 @@ test('UC-CMP-05 · /compras entrega a Page Inertia com a copy e a ordem do contr
   expect(indices).toEqual([...indices].sort((a, b) => a - b));
 });
 
-test('UC-CMP-06 · a busca entra na querystring e sobrevive ao reload; a aba filtra sem mexer na URL', async ({ page }) => {
+test('UC-CMP-06 · a busca e a etapa entram na querystring com o valor do servidor e sobrevivem ao reload', async ({ page }) => {
   await page.goto('/compras');
   await page.waitForLoadState('networkidle');
 
@@ -98,14 +107,18 @@ test('UC-CMP-06 · a busca entra na querystring e sobrevive ao reload; a aba fil
     'fornecedor-inexistente-e2e'
   );
 
-  // A aba é filtro LOCAL (`setLocalFilter` sobre `rows.data`), não navegação: ela NÃO pode
-  // injetar `stage` na URL. É o outro lado do UC-CMP-06 — os dois vocabulários (ids de aba
-  // `abertas/rascunhos/transito` × whitelist core `draft/ordered/pending/received`) não se
-  // encostam hoje, e este assert trava isso: aba que navegasse com o id de EXIBIÇÃO derruba
-  // a listagem em 302, que é exatamente a regressão descrita no UC.
-  await page.locator('[data-contract="compras-abas"]').getByText('Rascunhos', { exact: true }).click();
-  await expect(page).not.toHaveURL(/stage=rascunhos/);
+  // A etapa leva o valor do core (`draft`), que o Request aceita, e nunca o rótulo da tela: valor
+  // fora da whitelist derruba a listagem em 302, a regressão descrita no UC. A busca continua.
+  await escolherFiltro(page, 'Etapa', 'Rascunho');
+  await expect(page).toHaveURL(/stage=draft/, { timeout: 15_000 });
   await expect(page).toHaveURL(/q=fornecedor-inexistente-e2e/);
+
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  await expect(page).toHaveURL(/stage=draft/);
+  await expect(
+    page.locator('[data-contract="compras-filtros"]').getByRole('combobox', { name: 'Etapa', exact: true })
+  ).toContainText('Rascunho');
 });
 
 test('esconder coluna no cockpit persiste no cliente entre reloads', async ({ page }) => {
@@ -148,7 +161,8 @@ test('UC-CMP-05 · o cockpit é de LEITURA: nenhuma mutação sai para /compras 
 
   await page.goto('/compras');
   await page.waitForLoadState('networkidle');
-  await page.locator('[data-contract="compras-abas"]').getByText('A pagar', { exact: true }).click();
+  await escolherFiltro(page, 'Pagamento', 'Em aberto');
+  await expect(page).toHaveURL(/payment_status=due/, { timeout: 15_000 });
   const busca = page.getByPlaceholder('Buscar NF-e, fornecedor, ref, chave...');
   await busca.fill('x');
   await busca.press('Enter');

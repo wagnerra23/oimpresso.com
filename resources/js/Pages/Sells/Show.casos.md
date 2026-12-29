@@ -5,8 +5,27 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-11"
+last_run: "2026-12-28"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): a página lista o que entrou pelo Financeiro (UC-VSHOW-34), não oferece NF-e em venda só de serviço (UC-VSHOW-35) e junta registros repetidos do histórico (UC-VSHOW-36).
+     Nenhum UC anterior muda de texto. -->
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): os papéis da venda saíam em branco e com dados de exemplo (UC-VSHOW-42 e 43, novos). Os outros UCs não mudam de texto. -->
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): a venda recebida pelo Financeiro mostra o valor pago e, sem pagamento lançado, diz "Recebida pelo Financeiro" e quanto falta (UC-SH-21, em `Index.casos.md`).
+     UC-VSHOW-31 reexecutado e passa. Nenhum UC desta tela muda de texto. -->
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): a tela passou a listar os valores à parte da venda (UC-VSHOW-32). Os outros UCs não mudam de texto. -->
+
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): a tela juntou o crediário da loja com o prazo de cancelar da SEFAZ. Os cinco testes de contrato da tela
+     (SellsShow*ContratoTest, UC-VSHOW-01 a 08, 17, 22 a 26 e 28) foram reexecutados e passam. Nenhum UC muda de texto. -->
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário. A venda em parcelas mostra as parcelas, quem retirou e imprime carnê e promissória
+     (UC-VLOJ-133 e 137). Venda sem parcelas fica igual. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado. -->
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6): esta tela, com a chave `cupom_de_presente` ligada, o menu Imprimir ganha "Cupom de presente" (UC-TROCP-03, em `SellReturn/Presente.casos.md`).
+     Desligada, o menu é o de antes. Nenhum UC muda de texto ou de status. -->
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6), por leitura do diff do .tsx: desde 11/12 a tela ganhou só as linhas de item sem cadastro da venda importada (UC-VSHOW-28); os totais e os pagamentos seguem iguais. Nenhum UC desta tela muda
+de texto ou de status. Os casos novos do QA são do servidor e nascem com teste próprio. -->
 
 # Casos de Uso & Aceite — Detalhe da venda
 
@@ -139,6 +158,32 @@ last_run: "2026-12-11"
 - **Âncora:** decisão [W] 2026-12-15, "2A" (`memory/decisions/proposals/2026-12-14-mesmo-produto-repetido-na-venda-decisao-w.md`).
 - **Teste:** `tests/Feature/Sells/SellsShowItensTextoContratoTest.php` — `UC-VSHOW-28`.
 - **Status: 🧪** — roda na lane `sells-pest`.
+
+## UC-VSHOW-41 · Antes de emitir a NF-e, a prévia é o XML de verdade e avisa o que conferir · `must`
+
+Status: 🧪 (nasce sem run). Até 2026-12-24 o segundo passo da janela mostrava um XML inventado na tela.
+**Dado** uma venda fechada, **quando** avanço para a prévia, **então** o XML vem do mesmo código da emissão, sem gastar número
+nem enviar, e a janela avisa nota do mesmo cliente e valor nos últimos 7 dias, nota já autorizada e preço 5 vezes acima ou abaixo do cadastro.
+- **Teste:** `Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php` — `UC-VSHOW-41`.
+
+## UC-VSHOW-42 · O resumo, o recibo de 80mm e o orçamento A4 saem no papel, e só eles · `must`
+
+Status: 🧪 (nasce sem run). Até 2026-12-28 os três saíam em branco: a regra que esconde o sistema na impressão escondia também o pai da folha.
+**Dado** uma venda aberta, **quando** abro "Recibo térmico (80mm)" ou "Orçamento A4" no menu Imprimir, ou "Resumo" na gaveta, e mando imprimir,
+**então** o papel traz a folha inteira, sem menu, botões nem página em branco; o recibo usa o papel escolhido na impressora e os outros saem em A4;
+fechada a folha, imprimir qualquer outra tela não muda.
+- **Âncora:** o papel do balcão entregue ao cliente (`_components/FolhaParaImprimir.tsx`, `resources/css/sells-kb975-print.css`).
+- **Teste:** `e2e/sells-venda-impressa.spec.ts` (navegador, mídia de impressão e PDF) e `tests/js/sells-papel-da-venda.test.tsx` — `UC-VSHOW-42`.
+
+## UC-VSHOW-43 · O papel diz só o que está gravado, e a conta fecha com o total · `must`
+
+Status: 🧪 (nasce sem run). Antes, toda empresa imprimia o mesmo endereço, telefone e inscrição de exemplo, e o orçamento prometia prazo, revisão,
+imposto e validade que ninguém tinha escrito.
+**Dado** uma venda da loja, **quando** abro um dos papéis, **então** ele traz nome, CNPJ (o da loja ou, sem ele, o da empresa), inscrição, endereço e
+contato do cadastro, e o que não está cadastrado não vira linha; as condições do orçamento são a observação da venda e, sem observação, não há condição;
+itens, frete, desconto e acréscimo somam o total gravado; cada forma de pagamento sai já sem o troco. Loja de outra empresa nunca entra.
+- **Âncora:** Tier 0 multi-tenant (ADR 0093); o papel entregue ao cliente é promessa da empresa, não do sistema.
+- **Teste:** `tests/Feature/Sells/EmpresaNoPapelContratoTest.php` e `tests/js/sells-papel-da-venda.test.tsx` — `UC-VSHOW-43`.
 
 ## UC-VSHOW-08 · O orçamento aberto mostra se o custo mudou desde que foi feito
 - **Persona:** Wagner — *"o que é negociado nunca é o que é empregado"*: ao reabrir um orçamento, quer ver com que custo ele foi calculado e quanto da margem sobrou com o custo de hoje.
@@ -306,7 +351,7 @@ last_run: "2026-12-11"
 - **Status: 🧪** — roda na lane `sells-pest`.
 
 ## UC-VCAN-11 · Nota fora do prazo recusa o cancelamento e a venda fica como estava `[must]`
-- **Aceite:** Dado uma NF-e com mais de 168 horas ou NFC-e com mais de 24 horas · Quando a venda é cancelada · Então a recusa diz o prazo, a venda segue `final`, o estoque não volta e nenhum job sai.
+- **Aceite:** Dado uma NF-e ou NFC-e depois do prazo que a SEFAZ do estado aceita (24 horas e 30 minutos, salvo o estado com prazo próprio em `nfebrasil.prazo_cancelamento`) · Quando a venda é cancelada · Então a recusa diz o prazo, a venda segue `final`, o estoque não volta e nenhum job sai.
 - **Teste:** `tests/Feature/Sells/CancelamentoDaVendaContratoTest.php` — `UC-VCAN-11`.
 - **Status: 🧪** — roda na lane `sells-pest`.
 
@@ -346,6 +391,13 @@ last_run: "2026-12-11"
 - **Aceite:** Dado uma cobrança da empresa 99 apontando o mesmo id de venda · Quando a venda da 98 é cancelada · Então só as cobranças da 98 são canceladas; a da 99 segue como estava.
 - **Teste:** `tests/Feature/Sells/CancelamentoDaVendaCobrancaContratoTest.php` — `UC-VCAN-18`.
 - **Status: ⬜** — aguarda o run da lane `sells-pest`.
+
+## UC-VCAN-19 · Cancelar venda recebida pelo Financeiro pede o estorno antes `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda de 60,00 recebida na tela do Financeiro, sem pagamento lançado na venda · Quando mando cancelar · Então é recusado com a pendência do recebimento; a venda segue finalizada, o título quitado e o saldo igual. Completa a UC-VCAN-03, que só via o pagamento lançado na venda.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VCAN-19`.
+- **Regressão que defende:** venda cancelada com o dinheiro do cliente dentro e sem devolução.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
 ## Comissão por regra da venda (US-COMM-015 · lacunas [W] 2026-10-27)
 
@@ -422,6 +474,102 @@ Na venda finalizada, para quem vê custo, o detalhe traz a margem pelo custo mé
 
 - **Âncora:** Constituição UI v2 / PRE-MERGE-UI (confirmação e aviso pelos componentes do DS) · PT-01 §Estados (erro com saída). O servidor do `DELETE` não muda.
 - **Teste:** `tests/js/sells-show-confirmacoes.test.tsx` — `UC-VSHOW-27 …` (2 casos).
+
+Status: 🧪
+
+## UC-VSHOW-32 · A venda mostra tudo o que soma no total · `should`
+
+**Dado** uma venda com valores que não são produto (mão de obra e serviço de terceiro da OS, franquia, taxa)
+**Quando** abre a tela da venda
+**Então** cada valor aparece junto dos itens, com o nome gravado na venda, e a soma fecha com o total
+**E** venda sem esses valores fica igual, e a origem "OS" abre a própria ordem de serviço.
+
+- **Âncora:** segunda volta da oficina na empresa de demonstração (25/12/2026): a venda de uma OS listava só as peças do estoque, bem menos que o total.
+- **Teste:** `tests/js/sells-venda-da-oficina.test.tsx` · `tests/Unit/Services/ValoresAParteDaVendaTest.php` — `UC-VSHOW-32 …`.
+
+Status: 🧪
+
+## UC-VSHOW-29 · A venda aberta direto pelo endereço mostra o menu lateral · `must`
+
+**Dado** quem abre `/sells/{id}` por um link, pelo F5 ou vindo de outra tela com carga inteira
+**Quando** a página carrega
+**Então** o menu lateral vem montado (antes: "Menu vazio, sem itens disponíveis"). O mesmo vale para `/purchases/{id}`.
+
+- **Âncora:** ensaio de demonstração de 2026-12-24 · `app/Http/Middleware/AdminSidebarMenu.php` (é ele que monta o menu do shell).
+- **Teste:** `tests/Feature/Sells/VendaAbertaDiretoContratoTest.php` — `UC-VSHOW-29 …`.
+
+Status: 🧪
+
+## UC-VSHOW-30 · O histórico da venda fala português · `should`
+
+**Dado** uma venda com pagamento nas vagas livres de forma (a primeira é o Pix) e registro de criação
+**Quando** abre o Histórico
+**Então** lê "Pix" (ou o nome que a empresa deu) e "Venda criada", sem `custom_pay_1`, `Created` nem `sales.transaction`.
+
+- **Âncora:** ensaio de demonstração de 2026-12-24 · `App\Services\AppLojas\RegistrarVendaRapida` (custom_pay_1 = Pix).
+- **Teste:** `tests/Feature/Sells/VendaAbertaDiretoContratoTest.php` — `UC-VSHOW-30 …`.
+
+Status: 🧪
+
+## UC-VSHOW-31 · A venda diz o que foi feito e quanto falta · `should`
+
+**Dado** a venda que nasceu de uma OS, com um produto só e a nota da linha listando as peças
+**Quando** abro a venda
+**Então** leio as peças embaixo do produto, com medida e valor, e, sem pagamento, "Falta receber" com o valor no lugar de "Venda à vista zerada ou a receber".
+
+- **Âncora:** ensaio de demonstração da gráfica de 2026-12-24 · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` (grava a nota).
+- **Teste:** `tests/js/sells-show-confirmacoes.test.tsx` · `tests/Feature/Sells/VendaAbertaDiretoContratoTest.php` — `UC-VSHOW-31 …`.
+
+Status: 🧪
+
+## UC-VSHOW-34 · A venda mostra o que entrou pelo Financeiro numa lista própria · `must`
+
+**Dado** uma venda recebida, no todo ou em parte, pela tela do Financeiro
+**Quando** abro a venda (página ou gaveta)
+**Então** leio "Recebido pelo Financeiro" com data, forma e valor de cada baixa, só para leitura
+**E** ela não aparece entre os pagamentos da venda, nem repete o pagamento ou o boleto que já está lá
+**E** a baixa desfeita não aparece
+**E** o recibo de 80 mm e o resumo impressos trazem também essas formas; desconto e imposto retido na baixa não são forma de pagar no resumo.
+
+- **Âncora:** UC-SH-21 (o pago é o maior entre a venda e o Financeiro, nunca a soma) · `PagamentoDaVendaPeloFinanceiro::recebimentosForaDaVenda()`.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` · `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-34 …`.
+- **Fora:** o recebido na parcela de um agrupamento é do grupo, não da venda: segue o aviso de olhar no Financeiro.
+
+Status: 🧪
+
+## UC-VSHOW-35 · Venda só de serviço não oferece NF-e nem conta em peças · `must`
+
+**Dado** uma venda em que todos os itens são serviço (pela natureza que o contador decidiu ou, sem ela, pelo tipo do item no cadastro)
+**Quando** abro a venda ainda sem nota
+**Então** a próxima ação oferece só a NFS-e, e a quantidade do serviço sai sem unidade ("1", e não "1 Pc(s)")
+**E** com uma mercadoria na venda, ou na dúvida, nada muda: as duas notas continuam.
+
+- **Âncora:** `SeparacaoNotasDaVenda` (US-NFE-069): a natureza decidida pelo contador vale sobre o cadastro.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` · `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-35 …`.
+
+Status: 🧪
+
+## UC-VSHOW-44 · A janela da NFS-e não mostra alíquota inventada · `must`
+
+**Dado** uma venda com serviço
+**Quando** abro "Emitir NFS-e"
+**Então** o código do serviço e o ISS dizem "Da configuração", que é de onde a nota os tira, e o rascunho não traz alíquota nem valor de ISS
+**E** a tela não mostra mais 5% e 1.01 fixos.
+
+- **Âncora:** UC-NFSEM-15 (a nota usa a alíquota da empresa).
+- **Teste:** `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — `UC-VSHOW-44 …`.
+
+Status: 🧪
+
+## UC-VSHOW-36 · O histórico não repete a mesma gravação · `should`
+
+**Dado** uma gravação que deixou três registros iguais da mesma pessoa em poucos segundos
+**Quando** abro o Histórico
+**Então** leio uma linha só; os registros continuam guardados
+**E** de outra pessoa, de outro minuto ou de outro tipo, cada um tem a sua linha, e dois pagamentos iguais são sempre duas linhas.
+
+- **Âncora:** defeito visto em produção ("Venda alterada" repetida).
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-VSHOW-36 …`.
 
 Status: 🧪
 

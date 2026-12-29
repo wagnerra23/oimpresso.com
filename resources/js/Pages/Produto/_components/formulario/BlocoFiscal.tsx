@@ -6,6 +6,7 @@
 import { SecaoCadastro } from './SecaoCadastro';
 import { Grid } from '@/Components/layout';
 import { OrigemMercadoriaField } from '../OrigemMercadoriaField';
+import { KitNaNotaField, type ModoDoKit } from '../KitNaNotaField';
 import { CampoNcm } from './CampoNcm';
 import { CampoCest } from './CampoCest';
 import { NaturezaFiscal } from './NaturezaFiscal';
@@ -17,11 +18,13 @@ interface Props {
   errors: ErrosProduto;
   /** Editar: a natureza fiscal decidida pelo contador (UC-PEDIT-14). */
   naturezaFiscal?: NaturezaFiscalProduto | null;
+  /** Editar, composto: como a empresa manda o kit na nota (UC-PEDIT-44). */
+  kitNaNotaDaEmpresa?: ModoDoKit | null;
 }
 
-export function BlocoFiscal({ data, definir, errors, naturezaFiscal }: Props) {
+export function BlocoFiscal({ data, definir, errors, naturezaFiscal, kitNaNotaDaEmpresa }: Props) {
   return (
-    <SecaoCadastro titulo="Fiscal" nota="natureza · NCM · CEST · CFOP · origem">
+    <SecaoCadastro titulo="Fiscal" nota={`${naturezaFiscal ? 'natureza · ' : ''}NCM · CEST · origem`}>
       {/* Quatro colunas: NCM, CEST e a origem, que ocupa duas (OrigemMercadoriaField é col-span-2). */}
         <Grid cols={4} gap={4}>
         {naturezaFiscal && (
@@ -41,6 +44,14 @@ export function BlocoFiscal({ data, definir, errors, naturezaFiscal }: Props) {
           onChange={(v) => definir('origem_mercadoria', v)}
           error={errors.origem_mercadoria}
         />
+        {kitNaNotaDaEmpresa && data.kit_na_nota !== undefined && (
+          <KitNaNotaField
+            value={data.kit_na_nota}
+            onChange={(v) => definir('kit_na_nota', v)}
+            daEmpresa={kitNaNotaDaEmpresa}
+            error={errors.kit_na_nota}
+          />
+        )}
         </Grid>
     </SecaoCadastro>
   );

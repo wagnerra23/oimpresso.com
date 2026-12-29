@@ -20,7 +20,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 
 | UC | O quê | Status |
 |---|---|---|
-| UC-MIG-01 | Tipo do item sai do modelo do Delphi; o nome e o modelo de lá não vão para o produto | ✅ tipo pelo modelo · ❓ não guardar a origem (aguarda a Maiara) |
+| UC-MIG-01 | Tipo do item sai do modelo do Delphi; o nome e o modelo de lá não vão para o produto | ✅ |
 | UC-MIG-02 | Tipo chamado de um jeito e com modelo de outro | ✅ |
 | UC-MIG-03 | Produto sem tipo no Delphi | ✅ |
 | UC-MIG-04 | Corrigir no Delphi antes da carga, não por aviso | ✅ (é o UC-MIG-02) |
@@ -32,11 +32,11 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 | UC-MIG-10 | Estoque inicial | ❓ |
 | UC-MIG-11 | Tipo do item na linha da compra | ❓ |
 | UC-MIG-12 | Composição, Personalizado e Fórmula | 🟡 aviso fica; falta levar até a Fabricação |
+| UC-MIG-14 | IPI, ST e outras despesas da compra | ✅ |
 
 ## UC-MIG-01 · Tipo do item pelo modelo, sem guardar a origem no produto
 
-**Status:** ✅ o tipo do item sai do modelo · ❓ não guardar o nome e o modelo do Delphi (proposta deste
-PR, aguarda a decisão da Maiara).
+**Status:** ✅ o tipo do item sai do modelo · ✅ o nome e o modelo do Delphi não são guardados (opção B).
 
 ### O que são os três dados
 No Delphi, cada produto aponta para um tipo (`PRODUTO.CODPRODUTO_TIPO` → `PRODUTO_TIPO`). O tipo tem:
@@ -48,16 +48,16 @@ No Delphi, cada produto aponta para um tipo (`PRODUTO.CODPRODUTO_TIPO` → `PROD
 | — | — | `products.tipo_item` (Produto, Serviço, Matéria-prima, Uso e consumo, Patrimônio), **calculado pelo modelo** |
 
 O **Tipo do item** é o dado que o oimpresso usa. Ele é sempre gravado e não muda com este caso.
-A dúvida é só sobre as duas colunas de origem, que copiam o texto do Delphi.
+Este caso trata só das duas colunas de origem, que copiam o texto do Delphi.
 
-### Regra proposta
+### Regra
 - **Dado** um produto do Delphi com tipo "SERVIÇO" e modelo `PRODUTO` · **Quando** a carga roda ·
   **Então** o produto fica com Tipo do item = Produto, e `tipo_origem_nome`/`tipo_origem_modelo`
   ficam vazios.
 - **Dado** um tipo cujo modelo o importador não conhece (ou banco sem `CLASSIFICACAO`) · **Então** o
   Tipo do item fica vazio, e o nome e o modelo do Delphi ficam no detalhe do aviso `sem_tipo`
   ("Tipo no Delphi: X; modelo: Y"), para quem for conferir.
-- **Dado** um produto que já tem a origem gravada (por exemplo, pelo `import-produtos.py` do #12524)
+- **Dado** um produto que já tem a origem gravada (por exemplo, por uma carga anterior do `import-produtos.py`)
   · **Quando** o importador de tipos roda de novo · **Então** a origem fica como está: o importador
   não grava nem apaga essas colunas.
 
@@ -72,7 +72,7 @@ A dúvida é só sobre as duas colunas de origem, que copiam o texto do Delphi.
   172 produtos do cliente A que estavam num tipo chamado "SERVIÇO" com modelo `PRODUTO`). Para isso
   seria preciso abrir o banco do Delphi.
 
-### Opções para a Maiara decidir
+### Opções consideradas (vale a B)
 | | A · guardar e esconder | B · não guardar (este PR) |
 |---|---|---|
 | Importador | grava `tipo_origem_*`, como no main | não grava |
@@ -80,7 +80,8 @@ A dúvida é só sobre as duas colunas de origem, que copiam o texto do Delphi.
 | Banco | colunas ficam, com o texto do Delphi | colunas ficam vazias; tirá-las é migration para o [W] |
 | #12524 (produto já nasce com o tipo) | segue como está | precisa deixar de gravar a origem na criação |
 
-Escolhendo A, este PR é fechado sem merge. Escolhendo B, o #12524 tem de ser ajustado antes ou junto.
+Vale a B: o [W] mandou levar este PR até o merge em 2026-12-29. O `import-produtos.py` foi ajustado junto e também deixa de
+gravar a origem na criação (`test_o_produto_ja_nasce_com_o_tipo_do_modelo_e_sem_a_origem`).
 
 ### Testes
 `scripts/legacy-migration/tests/test_produto_tipos.py`:
@@ -152,8 +153,12 @@ Escolhendo A, este PR é fechado sem merge. Escolhendo B, o #12524 tem de ser aj
   inclusive no item sem produto cadastrado: banco 1 101 de 316, banco 4 22 de 82, banco 5 129 de
   18.307 (mais 207 sem tipo nenhum). Com produto, o tipo da compra às vezes difere do tipo do produto:
   banco 1 39 de 215 (22 comprados como matéria-prima e cadastrados como produto), banco 5 10.
-- **Em aberto:** onde guardar no oimpresso. A linha de compra exige produto, e o item sem produto vai
-  para `itens_historico_texto`, que não tem tipo.
+- **Decidido (Maiara 2026-12-17) para o item sem produto:** não precisa guardar o tipo. Os itens de
+  compra sem produto vão ser resolvidos no Delphi antes da migração, então não sobra item só texto para
+  carregar o tipo. A coluna `tipo_item` em `itens_historico_texto`, proposta no #12548, foi descartada
+  (PR fechado).
+- **Em aberto:** o item **com** produto cujo tipo na compra é diferente do tipo do cadastro (banco 1
+  39 de 215, banco 5 10). A linha de compra exige produto e não tem campo de tipo próprio.
 
 ## UC-MIG-12 · Composição, Personalizado e Fórmula
 - **No Delphi:** Composição é o produto com lista de materiais (`PRODUTO_COMPOSICAO`). Personalizado é
@@ -166,7 +171,22 @@ Escolhendo A, este PR é fechado sem merge. Escolhendo B, o #12524 tem de ser aj
 - **Em aberto:** levar o responsável do aviso até a Fabricação (ex.: botão "Criar receita" no aviso,
   abrindo a Nova receita com o produto já escolhido).
 
+## UC-MIG-14 · IPI, ST e outras despesas da compra
+- **Decidido** ([decisão de 2026-12-16](../../decisions/proposals/2026-12-16-compra-importada-impostos-no-total-decisao-w.md),
+  aceita em 2026-12-17): o importador grava o IPI e a ST da nota no imposto da compra (`tax_amount`) e as
+  outras despesas na despesa adicional 1 ("Outras despesas"). No item, imposto zero (`item_tax`) e o preço
+  sem desconto preenchido (`pp_without_discount` = `VALOR_COMPRA`).
+- **Colunas do Delphi**, medidas em 2 cópias (versões 1439 e 1468): `NF_ENTRADA.NF_IPI_VIPI`,
+  `NF_VICMSST` e `VOUTRO`. Elas explicam a diferença entre o total da nota e itens − desconto + frete sem
+  mudar nenhuma nota que já batia. `NF_VALOR_ICMS_ST`, `OUTROS` e `SEGURO` estão vazias nas duas.
+- **Teste:** `scripts/legacy-migration/tests/test_import_compras.py`, os 4 testes depois do comentário
+  "Decisão 2026-12-16". Eles refazem a conta da tela de editar com o que foi gravado.
+- **Fica de fora:** o seguro (`NF_VSEG`), preenchido em 2 notas de uma das cópias; a decisão não o cobre.
+
 ## Trilha do tempo
+- 2026-12-29 · [W+M+C] UC-MIG-01: vale não guardar a origem; `import-produtos.py` ajustado junto.
+- 2026-12-17 · [M+C] UC-MIG-14: IPI, ST e outras despesas da compra entram no importador, com teste e dry-run em 2 cópias.
+- 2026-12-17 · [M+C] UC-MIG-11: a parte do item sem produto fica resolvida (os itens são acertados no Delphi antes da migração; #12548 fechado). Segue em aberto o tipo do item com produto.
 - 2026-12-15 · [M+C] UC-MIG-01 detalhado em PR próprio: regra proposta (não guardar a origem), o que se perde, opções A e B e testes.
 - 2026-12-15 · [M+C] UC-MIG-01: guardar a origem volta a ficar em aberto e sai para um PR próprio; o importador continua gravando, como no main.
 - 2026-12-15 · [M+C] segunda revisão da Maiara: UC-MIG-02 e 03 decididos e com teste; 04 vira o 02;

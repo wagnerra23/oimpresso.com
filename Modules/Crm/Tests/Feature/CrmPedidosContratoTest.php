@@ -72,13 +72,13 @@ function pedcNumeros(array $props): array
     return array_column((array) ($props['lista']['data'] ?? []), 'numero');
 }
 
-it('UC-CRMPED-01 · com a flag a lista é Inertia; sem ela, ou com ?classico=1, é a Blade', function () {
+it('UC-CRMPED-01 · a lista é sempre Inertia (F5); ?classico=1 redireciona para ela', function () {
     $user = $this->usuarioComPermissoes(['so.view_all', 'access_all_locations'], $this->business);
 
     $this->actingAs($user)->get('/crm/order-request')->assertOk()
         ->assertInertia(fn (AssertableInertia $p) => $p->component('Crm/Pedidos/Index', false)->has('filtros'));
 
-    $this->actingAs($user)->get('/crm/order-request?classico=1')->assertOk()->assertViewIs('crm::order_request.all_list');
+    $this->actingAs($user)->get('/crm/order-request?classico=1&status=ordered')->assertRedirect(url('/crm/order-request?status=ordered'));
 
     config(['feature-flags.forced_on' => '']);
     app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
@@ -88,7 +88,8 @@ it('UC-CRMPED-01 · com a flag a lista é Inertia; sem ela, ou com ?classico=1, 
             return $flag === 'useV2CrmPedidos' ? false : parent::isOn($flag, $attrs);
         }
     });
-    $this->actingAs($user)->get('/crm/order-request')->assertOk()->assertViewIs('crm::order_request.all_list');
+    $this->actingAs($user)->get('/crm/order-request')->assertOk()
+        ->assertInertia(fn (AssertableInertia $p) => $p->component('Crm/Pedidos/Index', false));
 });
 
 it('UC-CRMPED-02 · só pedidos de cliente do meu negócio [T0]', function () {
@@ -219,4 +220,113 @@ it('UC-CRMPED-08 · sem ser Admin é 403; pedido de outro negócio ou que não �
     $this->actingAs($admin)->patchJson('/crm/order-request/'.$interno['id'].'/status', ['status' => 'completed'])->assertNotFound();
     expect(DB::table('transactions')->where('id', $vizinho['id'])->value('status'))->toBe('ordered');
     expect(DB::table('transactions')->where('id', $interno['id'])->value('status'))->toBe('ordered');
+});
+
+/*
+ * S-03 (auditoria Crm 2026-12-22) — pedido feito pelo portal do contato (`/contact/order-request`).
+ * Antes, o `store()` gravava `$request->except('_token')`: o `contact_id` e o `final_total` eram os
+ * campos ocultos do formulário, e local, tabela de preço e produtos não eram conferidos pelo negócio.
+ *
+ * Regra mestre de valor: o total gravado é provado por dois caminhos — o número conhecido das
+ * linhas montadas aqui (2 × 5,25 + 1 × 3,10 = 13,60) e a soma das linhas gravadas no banco.
+ */
+function pedcContato(int $biz, string $marca): int
+{
+    return (int) DB::table('contacts')->insertGetId([
+        'business_id' => $biz, 'type' => 'customer', 'name' => 'Pedc portal '.$marca.' '.uniqid(), 'mobile' => '0',
+        'created_by' => (int) DB::table('users')->min('id'), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+function pedcLoginPortal(int $biz, int $contato): \App\User
+{
+    $id = DB::table('users')->insertGetId([
+        'username' => 'pedc_portal_'.uniqid(), 'email' => 'pedc_portal_'.uniqid().'@test.local', 'password' => bcrypt('x'),
+        'business_id' => $biz, 'crm_contact_id' => $contato, 'first_name' => 'Contato', 'last_name' => 'Portal',
+        'user_type' => 'user_customer', 'allow_login' => 1, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    return \App\User::findOrFail($id);
+}
+
+/** Uma linha como o product_row.blade.php do portal monta, em texto pt-BR. */
+function pedcLinhaPortal(\Tests\Support\EstoqueProduto $p, string $quantidade, string $preco): array
+{
+    return [
+        'product_type' => 'single', 'product_id' => $p->productId, 'variation_id' => $p->variations[0]['variation_id'],
+        'enable_stock' => 0, 'quantity' => $quantidade, 'product_unit_id' => $p->unitId, 'sub_unit_id' => $p->unitId,
+        'base_unit_multiplier' => 1, 'unit_price' => $preco, 'line_discount_amount' => '0,00', 'line_discount_type' => 'fixed',
+        'item_tax' => '0,00', 'tax_id' => '', 'unit_price_inc_tax' => $preco,
+    ];
+}
+
+function pedcPedidosDoPortal(int $biz, int $user): \Illuminate\Support\Collection
+{
+    return DB::table('transactions')->where('business_id', $biz)->where('type', 'sales_order')
+        ->where('crm_is_order_request', 1)->where('created_by', $user)->get(['id', 'contact_id', 'final_total', 'total_before_tax', 'selling_price_group_id']);
+}
+
+it('S-03 · o pedido do portal é do contato logado e o total é a soma das linhas, não o campo do formulário [T0]', function () {
+    $biz = $this->business->id;
+    $outro = $this->seededSupportClientTenant();
+    $meuContato = pedcContato($biz, 'a');
+    $colega = pedcContato($biz, 'b');
+    $user = pedcLoginPortal($biz, $meuContato);
+    $p1 = EstoqueFixture::singleProduct($biz, false);
+    $p2 = EstoqueFixture::singleProduct($biz, false);
+    $grupoAlheio = Schema::hasTable('selling_price_groups')
+        ? (int) DB::table('selling_price_groups')->insertGetId(['business_id' => $outro->id, 'name' => 'Tabela 99 '.uniqid(), 'created_at' => now(), 'updated_at' => now()])
+        : null;
+
+    $this->actingAs($user)->post('/contact/order-request', [
+        'contact_id' => $colega, 'location_id' => $this->local, 'final_total' => '1,00', 'price_group' => $grupoAlheio,
+        'products' => [1 => pedcLinhaPortal($p1, '2,00', '5,25'), 2 => pedcLinhaPortal($p2, '1,00', '3,10')],
+    ])->assertRedirect();
+
+    $pedidos = pedcPedidosDoPortal($biz, $user->id);
+    $this->assertCount(1, $pedidos, 'pré-condição: o pedido do portal tem de ter sido gravado');
+    $pedido = $pedidos->first();
+    expect((int) $pedido->contact_id)->toBe($meuContato);
+    // Caminho 1: o número conhecido das linhas montadas acima (2 × 5,25 + 1 × 3,10).
+    expect(number_format((float) $pedido->final_total, 2, '.', ''))->toBe('13.60');
+    expect(number_format((float) $pedido->total_before_tax, 2, '.', ''))->toBe('13.60');
+    // Caminho 2: a soma das linhas gravadas no banco bate com o total do pedido.
+    $somaLinhas = DB::table('transaction_sell_lines')->where('transaction_id', $pedido->id)
+        ->selectRaw('SUM(quantity * unit_price_inc_tax) as s')->value('s');
+    expect(number_format((float) $somaLinhas, 2, '.', ''))->toBe(number_format((float) $pedido->final_total, 2, '.', ''));
+    $this->assertNull($pedido->selling_price_group_id, 'a tabela de preço de outro negócio entrou no pedido');
+});
+
+it('S-03 · pedido do portal com local ou produto de outro negócio não é gravado [T0]', function () {
+    $biz = $this->business->id;
+    $outro = $this->seededSupportClientTenant();
+    $user = pedcLoginPortal($biz, pedcContato($biz, 'a'));
+    $meu = EstoqueFixture::singleProduct($biz, false);
+    $alheio = EstoqueFixture::singleProduct($outro->id, false);
+    $localAlheio = EstoqueFixture::locationId($outro->id, '-PED17C-'.uniqid());
+
+    $this->actingAs($user)->post('/contact/order-request', [
+        'location_id' => $localAlheio, 'products' => [1 => pedcLinhaPortal($meu, '1,00', '5,25')],
+    ])->assertRedirect();
+    $this->actingAs($user)->post('/contact/order-request', [
+        'location_id' => $this->local, 'products' => [1 => pedcLinhaPortal($alheio, '1,00', '5,25')],
+    ])->assertRedirect();
+
+    $this->assertCount(0, pedcPedidosDoPortal($biz, $user->id), 'o portal gravou pedido com local ou produto de outro negócio');
+    $this->assertCount(0, pedcPedidosDoPortal($outro->id, $user->id), 'o portal gravou pedido no outro negócio');
+});
+
+it('S-11 · quem não vê pedidos não recebe a lista de clientes nem de locais nos filtros', function () {
+    $opcoes = function (array $permissoes) {
+        $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+
+        return $this->actingAs($this->usuarioComPermissoes($permissoes, $this->business))->get('/crm/order-request', [
+            'X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao,
+            'X-Inertia-Partial-Data' => 'opcoes', 'X-Inertia-Partial-Component' => 'Crm/Pedidos/Index',
+        ])->assertOk()->json('props.opcoes');
+    };
+
+    $sem = $opcoes(['access_all_locations']);
+    expect($sem['clientes'])->toBe([])->and($sem['locais'])->toBe([]);
+    expect($opcoes(['so.view_all', 'access_all_locations'])['locais'])->not->toBe([]);
 });

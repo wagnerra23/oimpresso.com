@@ -17,9 +17,11 @@ namespace App\Contracts\Motor;
  *    gravado exatamente o que o cartão mostrou (o hash do que ele viu confere de novo).
  *  - NADA SAI DA EMPRESA: não manda mensagem, link nem e-mail ao cliente. O orçamento nasce em
  *    rascunho, sem aceite.
+ *  - Com a calculadora ao lado da conversa ligada (UC-JUNICA-39), no lugar do cartão vem `abrir`: o rascunho
+ *    que abre a calculadora preenchida. O valor é o da calculadora e o orçamento só é gravado no Salvar dela.
  *  - Ambiguidade (cliente com homônimos, material que não existe, medida faltando) volta como
  *    pergunta, sem cartão.
- *  - SÓ O DONO (papel `Admin#<empresa>`), só com a chave {@see CHAVE} ligada para a empresa e só com o
+ *  - SÓ O DONO (papel `Admin#<empresa>`), em toda empresa (sem chave desde 2026-12-17, decisão [W]) e só com o
  *    pacote da Comunicação Visual ativo.
  *  - Tier 0 (ADR 0093): `businessId` e `userId` vêm da conversa autenticada, nunca do texto nem do LLM.
  *
@@ -28,17 +30,11 @@ namespace App\Contracts\Motor;
  *
  * @phpstan-type ItemFalado array{material?: string, largura_m?: mixed, altura_m?: mixed, area_m2?: mixed, quantidade?: mixed, acabamentos?: list<string>, descricao?: string}
  * @phpstan-type PedidoDeOrcamento array{cliente?: string, itens?: list<ItemFalado>}
- * @phpstan-type RespostaDoOrcamento array{resposta: string, atendida: bool, cartoes: list<int>}
+ * @phpstan-type RespostaDoOrcamento array{resposta: string, atendida: bool, cartoes: list<int>, abrir?: array{tipo: string, id: int}}
  */
 interface OrcamentoNaConversa
 {
-    /**
-     * Chave por empresa no GrowthBook (FeatureFlagService), desligada por padrão. Sem ela a Jana nem
-     * oferece a ferramenta e o pedido não monta cartão. Fora dos `fallbackDefaults` de propósito.
-     */
-    public const CHAVE = 'useJanaOrcamentoPelaConversa';
-
-    /** O usuário pode pedir orçamento pela conversa nesta empresa? (dono + chave ligada) */
+    /** O usuário pode pedir orçamento pela conversa nesta empresa? (o dono) */
     public function disponivelPara(int $businessId, int $userId): bool;
 
     /**

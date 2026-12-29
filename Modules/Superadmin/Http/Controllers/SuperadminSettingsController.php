@@ -4,6 +4,8 @@ namespace Modules\Superadmin\Http\Controllers;
 
 use App\System;
 use App\Utils\BusinessUtil;
+use Dotenv\Dotenv;
+use Dotenv\Exception\ExceptionInterface as DotenvException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
@@ -93,7 +95,8 @@ class SuperadminSettingsController extends Controller
 
     private function montarConfig(): array
     {
-        $is_demo = env('APP_ENV') == 'demo';
+        $is_demo = config('app.env') == 'demo';
+        $env = $this->lerEnv($this->conteudoEnv());
         $sistema = System::whereIn('key', self::SISTEMA)->pluck('value', 'key');
 
         $valores = [];
@@ -102,13 +105,18 @@ class SuperadminSettingsController extends Controller
         }
         $semDemo = ['APP_NAME', 'APP_TITLE', 'APP_LOCALE', 'PAYPAL_MODE', 'BACKUP_DISK'];
         foreach (self::ENV_VISIVEIS as $k) {
-            $valores[$k] = $is_demo && ! in_array($k, $semDemo, true) ? '' : (string) env($k, '');
+            $valores[$k] = $is_demo && ! in_array($k, $semDemo, true) ? '' : ($env[$k] ?? '');
+        }
+
+        // Sem a chave no arquivo, o cadastro fica LIGADO (default de `constants.allow_registration`).
+        if (! $is_demo && ! isset($env['ALLOW_REGISTRATION'])) {
+            $valores['ALLOW_REGISTRATION'] = 'true';
         }
 
         // Só o FATO de estar definido. O valor do segredo nunca sai do servidor.
         $segredos = [];
         foreach (self::SEGREDOS as $k) {
-            $segredos[$k] = ! $is_demo && (string) env($k, '') !== '';
+            $segredos[$k] = ! $is_demo && ($env[$k] ?? '') !== '';
         }
 
         $opcao = fn ($lista) => collect($lista)
@@ -129,10 +137,114 @@ class SuperadminSettingsController extends Controller
         ];
     }
 
-    /** Onde o `update()` grava. Isolado para o teste não tocar o `.env` real. */
+    /** O arquivo que a tela lê e o `update()` grava. Isolado para o teste não tocar o `.env` real. */
     protected function envPath(): string
     {
         return base_path('.env');
+    }
+
+    /** Falha alto: seguir com conteúdo vazio reescreveria o `.env` só com os campos da tela. */
+    private function conteudoEnv(): string
+    {
+        $conteudo = @file_get_contents($this->envPath());
+        if ($conteudo === false || trim($conteudo) === '') {
+            throw new \RuntimeException('Arquivo .env ausente, vazio ou sem permissão de leitura.');
+        }
+
+        return $conteudo;
+    }
+
+    /**
+     * Lê do ARQUIVO, nunca de `env()`: com `config:cache` (produção) o Laravel não carrega o
+     * `.env`, `env()` volta null, a tela mostrava tudo vazio e um Salvar apagaria SMTP e backup.
+     *
+     * @return array<string, string>
+     */
+    private function lerEnv(string $conteudo): array
+    {
+        try {
+            return array_map(fn ($v) => (string) $v, Dotenv::parse($conteudo));
+        } catch (DotenvException) {
+            // A mensagem original cita a linha do arquivo, que pode conter um segredo.
+            throw new \RuntimeException('Arquivo .env com sintaxe inválida.');
+        }
+    }
+
+    /** Quebra de linha ou aspas num valor abririam uma linha nova no `.env`. */
+    private function limparValorEnv(mixed $valor): string
+    {
+        return str_replace(["\r", "\n", '"'], '', (string) $valor);
+    }
+
+    /**
+     * Só as chaves cujo valor difere do gravado. O que não mudou não é reescrito.
+     *
+     * @param  array<string, string>  $atual
+     * @return array<string, string>
+     */
+    private function mudancasDoEnv(Request $request, array $atual): array
+    {
+        $mudancas = [];
+        foreach ($request->only([...self::ENV_VISIVEIS, ...self::SEGREDOS]) as $chave => $valor) {
+            $novo = $this->limparValorEnv($valor);
+            if ($chave === 'ALLOW_REGISTRATION') {
+                $novo = empty($valor) || $valor === 'false' ? 'false' : 'true';
+                $gravado = filter_var($atual[$chave] ?? 'true', FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false';
+            } else {
+                // Segredo em branco = "manter o atual": a tela nunca recebe o valor.
+                if ($novo === '' && in_array($chave, self::SEGREDOS, true)) {
+                    continue;
+                }
+                $gravado = $this->limparValorEnv($atual[$chave] ?? '');
+            }
+            if ($novo !== $gravado) {
+                $mudancas[$chave] = $novo;
+            }
+        }
+
+        // Preencher credencial do Pusher escolhe o Pusher; salvar outra coisa não troca o driver.
+        foreach ($mudancas as $chave => $valor) {
+            if (str_starts_with($chave, 'PUSHER_') && $valor !== '') {
+                $mudancas['BROADCAST_DRIVER'] = 'pusher';
+                break;
+            }
+        }
+
+        return $mudancas;
+    }
+
+    /**
+     * Troca só a linha DA chave (âncora no início): `MAIL_FROM_NAME="${APP_NAME}"` e
+     * `VITE_PUSHER_APP_KEY=` contêm o nome de outra chave e não podem ser sobrescritas por ela.
+     *
+     * @param  array<string, string>  $mudancas
+     */
+    private function aplicarNoEnv(string $conteudo, array $mudancas): string
+    {
+        foreach ($mudancas as $chave => $valor) {
+            // Dentro de aspas duplas o `.env` interpreta barra invertida e `$`.
+            $linha = $chave.'="'.addcslashes($valor, '\\$').'"';
+            $conteudo = preg_replace_callback(
+                '/^[ \t]*(?:export[ \t]+)?'.preg_quote($chave, '/').'[ \t]*=[^\r\n]*/m',
+                fn () => $linha,
+                $conteudo,
+                -1,
+                $trocas
+            );
+            if ($trocas === 0) {
+                $conteudo = rtrim($conteudo, "\r\n").PHP_EOL.$linha.PHP_EOL;
+            }
+        }
+
+        // Prova antes de gravar: `.env` que não relê igual derrubaria a plataforma no próximo cache.
+        $relido = $this->lerEnv($conteudo);
+        foreach ($mudancas as $chave => $valor) {
+            if (($relido[$chave] ?? null) !== $valor) {
+                throw new \RuntimeException("Valor de {$chave} não pôde ser gravado com segurança no .env.");
+            }
+        }
+
+        return $conteudo;
     }
 
     /**
@@ -158,6 +270,11 @@ class SuperadminSettingsController extends Controller
                 return back()->with('status', $output);
             }
 
+            // Monta e valida o `.env` novo ANTES de gravar qualquer coisa.
+            $env_atual = $this->conteudoEnv();
+            $mudancas = $this->mudancasDoEnv($request, $this->lerEnv($env_atual));
+            $env_novo = $mudancas === [] ? $env_atual : $this->aplicarNoEnv($env_atual, $mudancas);
+
             $system_settings = $request->only(['app_currency_id', 'invoice_business_name', 'email', 'invoice_business_landmark', 'invoice_business_zip', 'invoice_business_state', 'invoice_business_city', 'invoice_business_country', 'package_expiry_alert_days', 'superadmin_register_tc', 'welcome_email_subject', 'welcome_email_body', 'additional_js', 'additional_css', 'offline_payment_details']);
 
             //Checkboxes
@@ -174,67 +291,8 @@ class SuperadminSettingsController extends Controller
                             );
             }
 
-            $env_settings = $request->only(['APP_NAME', 'APP_TITLE',
-                'APP_LOCALE', 'MAIL_MAILER', 'MAIL_HOST', 'MAIL_PORT',
-                'MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_ENCRYPTION',
-                'MAIL_FROM_ADDRESS', 'MAIL_FROM_NAME', 'STRIPE_PUB_KEY',
-                'STRIPE_SECRET_KEY', 'PAYPAL_MODE',
-                'PAYPAL_SANDBOX_API_USERNAME',
-                'PAYPAL_SANDBOX_API_PASSWORD',
-                'PAYPAL_SANDBOX_API_SECRET', 'PAYPAL_LIVE_API_USERNAME',
-                'PAYPAL_LIVE_API_PASSWORD', 'PAYPAL_LIVE_API_SECRET',
-                'BACKUP_DISK', 'DROPBOX_ACCESS_TOKEN',
-                'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET',
-                'PESAPAL_CONSUMER_KEY', 'PESAPAL_CONSUMER_SECRET', 'PESAPAL_LIVE',
-                'PUSHER_APP_ID', 'PUSHER_APP_KEY', 'PUSHER_APP_SECRET',
-                'PUSHER_APP_CLUSTER', 'GOOGLE_MAP_API_KEY', 'PAYSTACK_SECRET_KEY',
-                'PAYSTACK_PUBLIC_KEY', 'FLUTTERWAVE_PUBLIC_KEY',
-                'FLUTTERWAVE_SECRET_KEY', 'FLUTTERWAVE_ENCRYPTION_KEY', 'MAPBOX_ACCESS_TOKEN',
-            ]);
-
-            // Segredo em branco = "manter o atual": a tela nunca recebe o valor, então campo vazio
-            // não pode apagar a senha gravada. Só regrava quando o campo chega preenchido.
-            foreach (self::SEGREDOS as $k) {
-                if (array_key_exists($k, $env_settings) && (string) $env_settings[$k] === '') {
-                    unset($env_settings[$k]);
-                }
-            }
-            // Quebra de linha ou aspas num valor abririam uma linha nova no `.env`.
-            $env_settings = array_map(fn ($v) => str_replace(["\r", "\n", '"'], '', (string) $v), $env_settings);
-
-            $env_settings['ALLOW_REGISTRATION'] = ! empty($request->input('ALLOW_REGISTRATION')) ? 'true' : 'false';
-            $env_settings['BROADCAST_DRIVER'] = 'pusher';
-
-            $found_envs = [];
             $env_path = $this->envPath();
-            $env_lines = file($env_path);
-            foreach ($env_settings as $index => $value) {
-                foreach ($env_lines as $key => $line) {
-                    //Check if present then replace it.
-                    if (strpos($line, $index) !== false) {
-                        $env_lines[$key] = $index.'="'.$value.'"'.PHP_EOL;
-
-                        $found_envs[] = $index;
-                    }
-                }
-            }
-
-            //Add the missing env settings
-            $missing_envs = array_diff(array_keys($env_settings), $found_envs);
-            if (! empty($missing_envs)) {
-                $missing_envs = array_values($missing_envs);
-                foreach ($missing_envs as $k => $key) {
-                    if ($k == 0) {
-                        $env_lines[] = PHP_EOL.$key.'="'.$env_settings[$key].'"'.PHP_EOL;
-                    } else {
-                        $env_lines[] = $key.'="'.$env_settings[$key].'"'.PHP_EOL;
-                    }
-                }
-            }
-
-            $env_content = implode('', $env_lines);
-
-            if (is_writable($env_path) && file_put_contents($env_path, $env_content)) {
+            if ($mudancas === [] || (is_writable($env_path) && file_put_contents($env_path, $env_novo, LOCK_EX))) {
                 $output = ['success' => 1,
                     'msg' => __('lang_v1.success'),
                 ];

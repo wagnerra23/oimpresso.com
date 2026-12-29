@@ -1,12 +1,25 @@
+import importlib.util
 import sys
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent))
 from falsos import PASTA, Banco, colunas_mysql, rodar  # noqa: E402
 
 BIZ = 98
 ARGS = ("--alias", "x", "--target-business", str(BIZ), "--target", "local", "--output-dir")
+
+
+def funcao(script, nome):
+    spec = importlib.util.spec_from_file_location("script_da_funcao", PASTA / script)
+    modulo = importlib.util.module_from_spec(spec)
+    leitor = types.ModuleType("lib.firebird_reader")
+    leitor.firebird_connect, leitor.sem_controles = None, None
+    with mock.patch.dict(sys.modules, {"lib.firebird_reader": leitor}), mock.patch.object(sys, "path", [str(PASTA), *sys.path]):
+        spec.loader.exec_module(modulo)
+    return getattr(modulo, nome)
 
 
 class ImportProdutos(unittest.TestCase):
@@ -55,9 +68,82 @@ class ImportProdutos(unittest.TestCase):
         self.rodar("--incluir-inativos")
         self.assertEqual([self.oi.ver(f"SELECT COUNT(*) FROM {t}") for t in ("units", "products", "variations")], antes)
 
+    def test_codigo_que_so_muda_no_acento_e_outro_produto(self):
+        # O MySQL acha 'AÇO' quando se procura 'ACO'. Aqui a escolha entre os achados, letra por letra.
+        o_proprio = funcao("import-produtos.py", "o_proprio")
+        aco, acento = {"id": 1, "sku": "ACO"}, {"id": 2, "sku": "AÇO"}
+        self.assertEqual(o_proprio([aco, acento], "AÇO", {"ACO", "AÇO"}), acento)
+        self.assertIsNone(o_proprio([aco], "AÇO", {"ACO", "AÇO"}))
+        # Quem só trocou a grafia na tela do oimpresso continua sendo o mesmo produto.
+        self.assertEqual(o_proprio([{"id": 3, "sku": "lona"}], "LONA", {"LONA"}), {"id": 3, "sku": "lona"})
+
     def test_migrar_tudo_pede_os_inativos(self):
         fonte = (PASTA / "migrar-tudo.py").read_text(encoding="utf-8")
         self.assertIn('run_script("import-produtos.py", base_args() + ["--incluir-inativos"], env)', fonte)
+
+
+class TipoNaCriacao(unittest.TestCase):
+    """PRODUTO.CODPRODUTO_TIPO → PRODUTO_TIPO.CLASSIFICACAO já no INSERT do produto."""
+
+    TIPOS = [
+        (1, "Serviço", "PRODUTO"),        # nome diz serviço, modelo manda: produto
+        (2, "Insumos", "BEMDECONSUMO"),
+        (3, "Ferramenta", "PATRIMONIO"),
+        (4, "Outros", "INVENTADO"),       # fora da lista: fica vazio, sem adivinhar
+    ]
+
+    def montar(self, com_modelo=True):
+        import tempfile
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.delphi = Banco(mysql=False)
+        self.delphi.tabela("PRODUTO_TIPO", ["CODIGO", "DESCRICAO"] + ["CLASSIFICACAO"] * com_modelo,
+                           [t if com_modelo else t[:2] for t in self.TIPOS])
+        self.delphi.tabela("PRODUTO", ["CODIGO", "DESCRICAO", "UNIDADE", "VALOR", "ATIVO", "CODPRODUTO_TIPO"], [
+            ("A1", "Instalação", "UN", 10, "S", 1),
+            ("A2", "Lixa", "UN", 1, "S", 2),
+            ("A3", "Furadeira", "UN", 1, "S", 3),
+            ("A4", "Coisa", "UN", 1, "S", 4),
+            ("A5", "Sem tipo", "UN", 1, "S", None),
+        ])
+        self.delphi.tabela("UNIDADE", ["UNIDADE", "DESCRICAO", "TEM_DECIMAL"], [("UN", "Unidade", "N")])
+        self.oi = Banco(mysql=True)
+        self.oi.tabela("products", colunas_mysql("products") + ["tipo_item", "tipo_origem_nome", "tipo_origem_modelo"])
+        for t in ("units", "product_variations", "variations"):
+            self.oi.tabela(t, colunas_mysql(t))
+        self.oi.ver("INSERT INTO units (id,business_id,actual_name,short_name,allow_decimal,created_by) "
+                    "VALUES (2,98,'Pieces','Pc(s)',0,1)")
+
+    def rodar(self):
+        codigo, saida = rodar("import-produtos.py", self.delphi, self.oi, *ARGS, self.dir.name)
+        self.assertEqual(codigo, 0, saida)
+        return saida
+
+    def test_o_produto_ja_nasce_com_o_tipo_do_modelo_e_sem_a_origem(self):
+        self.montar()
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT sku, tipo_item, tipo_origem_nome, tipo_origem_modelo "
+                                     "FROM products WHERE business_id=98 ORDER BY sku"), [
+            ("A1", "produto", None, None),
+            ("A2", "uso_consumo", None, None),
+            ("A3", "patrimonio", None, None),
+            ("A4", None, None, None),
+            ("A5", None, None, None),
+        ])
+
+    def test_recarga_nao_troca_o_tipo_que_alguem_corrigiu(self):
+        self.montar()
+        self.rodar()
+        self.oi.ver("UPDATE products SET tipo_item='servico' WHERE sku='A1'")
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT tipo_item FROM products WHERE sku='A1'"), [("servico",)])
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM products"), [(5,)])
+
+    def test_banco_sem_o_modelo_nao_adivinha_pelo_nome(self):
+        self.montar(com_modelo=False)
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT tipo_item, tipo_origem_nome FROM products WHERE sku='A1'"),
+                         [(None, None)])
 
 
 if __name__ == "__main__":

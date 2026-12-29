@@ -197,3 +197,8 @@ processada. A correção é preventiva; não há passado a corrigir.
 
 **Correção.** `SyncFiscalRuleToTaxRate::cargaEfetiva` grava em **percentual** (soma × 100). As regras
 em `nfe_fiscal_rules` continuam em decimal; só o valor derivado em `tax_rates` muda de escala.
+
+## Substituída em 2026-12-28
+
+Pela [ADR ARQ-0008](0008-motor-fiscal-unica-fonte-imposto-antigo-aposentado.md): a ponte saiu e o imposto
+antigo deixou as telas. O texto acima fica como registro.

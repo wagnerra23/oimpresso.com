@@ -6,7 +6,9 @@ namespace Modules\Forja\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,6 +19,8 @@ use Modules\Jana\Entities\Mcp\McpMemoryDocument;
 use Modules\Jana\Entities\Mcp\McpProject;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskEvent;
+use Modules\Jana\Services\TaskRegistry\EventoDaTarefa;
+use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 use Modules\Forja\Services\ForjaBacklogService;
 use Modules\Forja\Services\ForjaChangelogService;
@@ -61,7 +65,7 @@ class ForjaController extends Controller
     private const TABS = [
         'triagem'   => ['label' => 'Triagem',   'subtitle' => 'Tickets propostos aguardando o analista [AN] enriquecer e sua aprovação. Entram no backlog só depois — é o F0 do protocolo, formalizado.'],
         'backlog'   => ['label' => 'Backlog',   'subtitle' => 'Issues agrupáveis por Onda / Fase / Papel / Prioridade / Módulo.'],
-        'quadro'    => ['label' => 'Quadro',    'subtitle' => 'Fluxo do cowork loop por fase: F0 Brief → F1 Design → F1.5 Critique → F2 Screenshot → F3 Code → F3.5 A11y.'],
+        'quadro'    => ['label' => 'Quadro',    'subtitle' => 'O que está sendo feito agora, por situação ou por etapa'],
         'changelog' => ['label' => 'Changelog', 'subtitle' => 'O que shippou — PRs, ADRs, sessões e ondas.'],
         'mcp'       => ['label' => 'MCP',       'subtitle' => 'Contrato de ferramentas, tokens e auditoria — design; o enforce real é do servidor TeamMcp.'],
         // Handoffs saiu de DENTRO da aba MCP em 2026-08-08. Handoff é dado VIVO
@@ -75,13 +79,23 @@ class ForjaController extends Controller
         // Saúde — view `saude` do protótipo (PARIDADE §11 Onda 7). Até 2026-09-02 a
         // pílula apontava pro /team-mcp/scorecard; agora tem tela própria, e o
         // Scorecard vira o destino do drill "ver →" em vez do destino da aba.
-        'saude'      => ['label' => 'Saúde',      'subtitle' => 'Semáforo do loop: chamadas e devs no MCP, movimentação das tasks, WIP por fase, aging do backlog e os checks do scorecard.'],
+        'saude'      => ['label' => 'Saúde',      'subtitle' => 'O que está certo, o que falhou e o que parou no sistema e na equipe.'],
     ];
 
     public function __construct()
     {
         $this->middleware('auth');
         $this->middleware('can:jana.mcp.usage.all');
+    }
+
+    /**
+     * GET /forja — endereço antigo. Leva a Chamados quem os lê e à Equipe quem não lê (ADR 0507).
+     */
+    public function entrada(Request $request): RedirectResponse
+    {
+        $ve = $request->user()->can('superadmin') || $request->user()->can('vozdocliente.triar');
+
+        return redirect()->route($ve && Route::has('voz-do-cliente.index') ? 'voz-do-cliente.index' : 'forja.trabalho');
     }
 
     public function triagem(): Response
@@ -351,10 +365,10 @@ class ForjaController extends Controller
                 ])->values()->all()
             : [];
 
-        $atividade = McpTaskEvent::where('task_id', $task->task_id)
+        $atividade = \Modules\Jana\Services\TaskRegistry\HistoricoSemDados::ler($task->task_id, McpTaskEvent::where('task_id', $task->task_id)
             ->orderByDesc('occurred_at')
             ->limit(30)
-            ->get()
+            ->get())
             ->map(fn ($e) => [
                 'event_type'  => $e->event_type,
                 'from_value'  => $e->from_value,
@@ -466,6 +480,9 @@ class ForjaController extends Controller
         if (! $task) {
             return response()->json(['error' => 'Task não encontrada.'], 404);
         }
+        if (! EsperaDoDono::podeDecidir($task->status, $request->user())) {
+            return response()->json(['error' => EsperaDoDono::AVISO], 403);
+        }
         try {
             app(TaskCrudService::class)->update($task->task_id, ['status' => 'cancelled'], $this->resolveAuthor($request));
         } catch (\Throwable $e) {
@@ -494,6 +511,9 @@ class ForjaController extends Controller
             return response()->json(['error' => 'Não dá pra fundir uma task nela mesma.'], 422);
         }
 
+        if (! EsperaDoDono::podeDecidir($task->status, $request->user())) {
+            return response()->json(['error' => EsperaDoDono::AVISO], 403);
+        }
         $author = $this->resolveAuthor($request);
         // Cancela PRIMEIRO; só anota a fusão se o cancel passar a FSM (evita evento órfão
         // quando o source não é cancelável, ex. done→cancelled — review PR-5a).
@@ -502,7 +522,7 @@ class ForjaController extends Controller
         } catch (\Throwable $e) {
             return response()->json(['error' => $e->getMessage()], 422);
         }
-        McpTaskEvent::log(
+        EventoDaTarefa::log(
             $task->task_id,
             'field_updated',
             null,
@@ -548,12 +568,9 @@ class ForjaController extends Controller
         return McpProject::where('key', self::PROJECT_KEY)->value('id');
     }
 
+    /** Autor no histórico = quem está logado, nunca um nome enviado no pedido (UC-APROV-09). */
     protected function resolveAuthor(Request $request): string
     {
-        $explicit = trim((string) $request->input('author', ''));
-        if ($explicit !== '') {
-            return $explicit;
-        }
         $user = $request->user();
         if ($user) {
             return strtolower($user->username ?? $user->first_name ?? 'system');

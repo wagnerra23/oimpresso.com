@@ -20,12 +20,12 @@ uses(PontoTestCase::class);
  *
  * @covers-us US-PONTO-001
  *
- * Tier 0: tenant fictício 98 (ADR 0358) contra o business 2 semeado pela lane. Transação
+ * Tier 0: tenant fictício 98 (ADR 0358) contra o 99, adversário padrão do módulo e semeado pela lane. Transação
  * revertida por caso.
  */
 
 const PDC_BIZ = 98;
-const PDC_BIZ_OUTRO = 2;
+const PDC_BIZ_OUTRO = 99;
 
 function pdcUsuario(int $biz, bool $comColaborador = true): User
 {

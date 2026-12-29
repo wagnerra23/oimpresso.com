@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei) · memory/requisitos/Documentacao/ANTI-REGRESSAO-
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-10-29"
+last_run: "2026-12-29"
 ---
 
 > ℹ️ **`last_run` 2026-10-20 → 2026-10-29 (G-6): a capa ganhou o botão "Casos de uso por tela".**
@@ -49,6 +49,21 @@ last_run: "2026-10-29"
 - **Aceite:** Dado o rail com documentos das duas lentes · Quando filtra pela lente `operar` · Então os itens visíveis são numerados 1, 2, 3… **sem buracos**, porque o ordinal conta a ordem visível e não vem de `nav_order`.
 - **Teste:** `tests/Feature/DocumentacaoRouteTest.php` — `UC-INDEX-03 · o rail e derivado do frontmatter…` (lane `ci-sqlite-pest`; chama o controller direto, roda sem banco).
 - **Regressão que defende:** ordinal passar a sair de `nav_order` — aí filtrar deixa 1, 3, 7 e o leitor conclui que sumiu conteúdo (AR-DOC-012).
+- **Status: ⬜**
+
+---
+
+## UC-INDEX-04 · Só o nível Interno abre a documentação · `[T0]`
+- **Persona:** dono de uma empresa cliente que digita `/documentacao` no navegador.
+- **Aceite:** Dado alguém sem `documentacao.interno.ver`, mesmo com o papel `Admin#{empresa}` · Quando abre a capa, a busca, o programa, os casos de uso ou um documento, exista ele ou não · Então recebe 403 e nenhum título. Com a permissão, ou estando em `administrator_usernames`, abre.
+- **Teste:** `tests/Feature/Documentacao/DocumentacaoInternoContratoTest.php` — `UC-INDEX-04` (lane `acessos-pest`, MySQL).
+- **Regressão que defende:** trocar a checagem por `can()`, que o `Gate::before` libera ao dono de qualquer empresa.
+- **Status: ⬜**
+
+## UC-INDEX-05 · Quem só vê casos por tela não recebe porta fechada
+- **Persona:** Maiara — confere pedidos em "Casos de uso por tela" e não tem o nível Interno.
+- **Aceite:** Dado alguém só com `documentacao.casos_tela.ver` · Quando abre `/documentacao/casos-por-tela` · Então a tela abre, sem o botão e sem o link para a documentação que ela não alcança.
+- **Teste:** `tests/Feature/Documentacao/DocumentacaoInternoContratoTest.php` — `UC-INDEX-05`; o menu da conta em `tests/js/sidebar-configuracoes-sistema.test.tsx`.
 - **Status: ⬜**
 
 ---

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o comportamento é durável — quem-pode, o que a linha afirma e o que a ação preserva não mudam quando a tela ganhar coluna nova.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-22"
 ---
 
 > ℹ️ **`last_run` 2026-09-11 → 2026-10-13 (G-6).** O [#9270](https://github.com/wagnerra23/oimpresso.com/pull/9270) mudou só o padding do campo de busca
@@ -22,6 +22,9 @@ last_run: "2026-12-02"
 > **só aqui** (achado de produção [W] 2026-12-02 — "Reinstalar" não gravava `<key>_version` e o módulo sumia
 > do menu; o GET `/<modulo>/install` ainda era página Blade). Novo **UC-MOD-21**; UC-MOD-01 passou de 11 para
 > 14 chaves; UC-MOD-17 ganhou o "não instalado". Os UCs tocados foram reescritos junto com os testes que os citam.
+
+> ℹ️ **`last_run` 2026-12-02 → 2026-12-22 (G-6).** A tela ganhou o cabeçalho canon e as abas do Superadmin, e a
+> aba que levava ao instalador passou a abrir a lista (pedido [W]). Novo **UC-MOD-22**; os outros UCs não mudaram.
 
 # Casos de Uso & Aceite — Gerenciador de Módulos (`/modulos`)
 
@@ -78,6 +81,7 @@ last_run: "2026-12-02"
 | UC-MOD-19 | A contagem de migrations da linha é real | should | `ModuleManagerServiceTest` | 🧪 |
 | UC-MOD-20 | Módulo quebrado aparece "Com erro" em vez de silenciosamente OK | should | `ModuleManagerServiceTest` | 🧪 |
 | UC-MOD-21 | Instalar pelo /modulos grava a versão (módulo aparece no menu) — e só por aqui | must `[bug]` | `ModuleManagerServiceTest` · `ModuleManagementTest` · `InstalacaoSoPorPostTest` | 🧪 |
+| UC-MOD-22 | Entrar em Módulos pelo Superadmin mostra a lista, com as abas e sem diálogo | must `[bug]` | `modulos-abas.test.tsx` · `SuperadminDashboardContratoTest` | 🧪 |
 
 > Os ids 10 e 16 seguem **reservados** para os `[BACKLOG]` do fim deste arquivo — não reutilizar.
 > (08 e 09 saíram do backlog em 2026-08-19, com a MOD-O5.)
@@ -310,6 +314,18 @@ last_run: "2026-12-02"
 - **Teste:** `ModuleManagerServiceTest` (grava a versão · falha não grava · resolve o instalador real) ·
   `ModuleManagementTest` (403 sem `manage_modules`) · `tests/Feature/Install/InstalacaoSoPorPostTest.php`
   (GET redireciona, sem Blade).
+- **Status: 🧪**
+
+## UC-MOD-22 · Entrar em Módulos mostra a lista, com as abas do Superadmin · `must` `[bug]`
+
+- **Persona:** Wagner (superadmin).
+- **Achado [W] 2026-12-22:** a aba "Instalação" do Superadmin apontava para `/superadmin/install`, que redireciona
+  para `/modulos?instalar=Superadmin`. A tela abria com o diálogo "Reinstalar Superadmin?" e sem as abas.
+- **Aceite:**
+  - Dado o Superadmin aberto · Quando clico na aba **Módulos** · Então abre `/modulos` com a lista inteira, sem diálogo.
+  - A tela mostra as mesmas abas das irmãs, com **Módulos** marcada.
+  - `?instalar=<Nome>` continua abrindo o diálogo: é o destino do `GET /<modulo>/install` (UC-MOD-21).
+- **Teste:** `tests/modulos-abas.test.tsx` (tela) · `SuperadminDashboardContratoTest` (destino da aba no menu).
 - **Status: 🧪**
 
 ---

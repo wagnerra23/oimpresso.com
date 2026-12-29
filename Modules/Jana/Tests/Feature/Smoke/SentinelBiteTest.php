@@ -85,6 +85,16 @@ test('dbQuotaExceeded: >= warnPct acende; abaixo não', function () {
     expect(HealthCheckCommand::dbQuotaExceeded(100.0, 0, 90))->toBeFalse();      // cota desconhecida = não alarma
 });
 
+test('db_storage_quota mede contra o plano de 2 GB (incidente 2026-12-22)', function () {
+    // Com a cota antiga de 6144 MB o banco cheio (2766 MB) dava 45% e o check ficava verde.
+    expect(HealthCheckCommand::DB_QUOTA_MB_DEFAULT)->toBe(2048);
+    $q = HealthCheckCommand::DB_QUOTA_MB_DEFAULT;
+    $w = HealthCheckCommand::DB_QUOTA_WARN_PCT_DEFAULT;
+    expect(HealthCheckCommand::dbQuotaExceeded(2766.0, $q, $w))->toBeTrue();   // dia do corte
+    expect(HealthCheckCommand::dbQuotaExceeded(1745.0, $q, $w))->toBeTrue();   // ~1,7 GB acende
+    expect(HealthCheckCommand::dbQuotaExceeded(1500.0, $q, $w))->toBeFalse();  // folga
+});
+
 // ── 2. INTEGRAÇÃO: exit code == veredito (prova que NÃO é constante) ──────────
 
 /** Extrai o bloco JSON do output do comando (pode haver linhas de debug antes). */

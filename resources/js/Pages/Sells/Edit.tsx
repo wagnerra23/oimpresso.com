@@ -34,7 +34,17 @@ import {
   type LinhaEdicao,
   type LinhaGravada,
 } from '@/Pages/Sells/_components/edicaoVenda';
+import { haQuantoTempo } from '@/Lib/datetime-br';
+import RefazerCarne, { type CarneDaVenda, type PedidoDeRefazer } from '@/Pages/Sells/_components/RefazerCarne';
+import { gravarPorCima } from '@/Lib/mesma-versao';
 import ReparoSection, { type RepairPosProps } from '@/Pages/Sells/_components/ReparoSection';
+import {
+  aplicarItens,
+  descontoDoRascunho,
+  assinatura,
+  camposDoSalvar,
+  type RascunhoJanaVenda,
+} from '@/Pages/Sells/_components/rascunhoJanaVenda';
 import {
   camposDeReparoEdicao,
   itensDoChecklist,
@@ -86,6 +96,8 @@ interface EditFormPayload {
     shipping_charges: number;
     shipping_status: string | null;
     additional_notes: string | null;
+    /** UC-FNFE-144: null = a empresa não usa o pedido do cliente. */
+    pedido_do_cliente?: string | null;
     invoice_scheme_id: number | null;
     pay_term_number: number | null;
     pay_term_type: string | null;
@@ -122,14 +134,29 @@ interface EditFormPayload {
   } | null;
   /** UC-SEDIT-12 — venda de reparo: opções do PDV de reparo + o que está gravado. */
   reparo?: { opcoes: RepairPosProps; valor: ReparoForm } | null;
+  /** UC-VLOJ-598 — só vem na venda com carnê: as parcelas, para refazer quando o total mudar. */
+  carne?: CarneDaVenda;
 }
 
 export interface SellsEditPageProps {
   saleId: number;
+  /** UC-SEDIT-40 — impressão da venda como foi aberta. */
+  versao?: string;
   headline: Headline;
   form?: EditFormPayload;  // deferred
   permissions: { editPrice: boolean; editDiscount: boolean; update: boolean };
   urls: { submit: string; cancel: string; back: string; commission_split?: string };
+  /** UC-SEDIT-46 — por que o número de série não muda nesta venda (nota ou acerto); null = muda. */
+  serieTravada?: string | null;
+  /** UC-JUNICA-36 — a quantidade que a Jana preencheu na conversa (null sem rascunho). */
+  rascunhoJana?: RascunhoJanaVenda | null;
+}
+
+/** Os campos sem o anexo, que não vira texto. */
+function semArquivo<T extends { sell_document: File | null }>(campos: T): Omit<T, 'sell_document'> {
+  const { sell_document: _arquivo, ...resto } = campos;
+  void _arquivo;
+  return resto;
 }
 
 function FormSkeleton() {
@@ -145,10 +172,27 @@ function FormSkeleton() {
 
 export default function SellsEdit(props: SellsEditPageProps) {
   const { headline, urls, permissions } = props;
+  // UC-JUNICA-36 — rascunho da Jana: a assinatura da venda logo depois de aplicado (null = não aplicado).
+  const jana = props.rascunhoJana ?? null;
+  const [janaAplicada, setJanaAplicada] = useState<string | null>(null);
+  const [janaFora, setJanaFora] = useState(false);
 
   // useForm chamado SEMPRE no top-level (regra hooks React). Inicializado vazio
   // e re-populado via useEffect quando form deferred chegar.
-  const initialTx = props.form?.transaction;
+  // UC-SEDIT-49 — a recusa volta para esta página sem o `form` (ele chega depois). A tela segue com o último lido:
+  // sem isto o formulário desmontava e o que a pessoa digitou era trocado pelo que está gravado.
+  const [formLido, setFormLido] = useState(props.form);
+  if (props.form && props.form !== formLido) setFormLido(props.form);
+  const form = props.form ?? (formLido?.transaction.id === props.saleId ? formLido : undefined);
+  // A versão e o status de quando os campos foram preenchidos. A recusa traz os de agora; mandá-los esconderia que
+  // outra pessoa mudou a venda no meio (UC-SEDIT-40).
+  const lidaCom = useRef<{ versao?: string; status?: string }>({});
+  // UC-SEDIT-51 — sobe quando a pessoa descarta o rascunho: os campos são preenchidos de novo com a venda gravada.
+  const [leitura, setLeitura] = useState(0);
+  // Os campos como foram preenchidos, para só guardar rascunho de venda mexida.
+  const preenchido = useRef('');
+
+  const initialTx = form?.transaction;
   const { data, setData, processing, errors } = useForm({
     transaction_date: initialTx?.transaction_date ?? '',
     contact_id: initialTx?.contact_id ?? 0,
@@ -172,6 +216,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
     customer_secondary_address: '',
     /** Nota interna pra equipe (separada de additional_notes). Backend: TransactionUtil staff_note. */
     staff_note: '',
+    pedido_do_cliente: null as string | null,
     /** Assinatura recorrente (Blade legacy `is_recurring`). */
     is_recurring: 0 as 0 | 1,
     /** Responsável/comissionado (Blade legacy `commission_agent` select). */
@@ -184,8 +229,8 @@ export default function SellsEdit(props: SellsEditPageProps) {
 
   // Re-popula form quando deferred form chegar (initial render veio sem dados).
   useEffect(() => {
-    if (props.form?.transaction) {
-      const tx = props.form.transaction;
+    if (form?.transaction) {
+      const tx = form.transaction;
       // PR #1657 — converte sellDetails do backend pra EditProductLine[].
       // Fix 2026-06-10 (bug "venda em branco" ROTA LIVRE): ler os aliases FLAT
       // reais do join SQL — antes lia sl.product?.name / sl.quantity /
@@ -193,15 +238,19 @@ export default function SellsEdit(props: SellsEditPageProps) {
       // ('—', qtd 1, R$ 0,00). Também honra line_discount_type real.
       // UC-SEDIT-09 — preço ANTES do desconto (unit_price_before_discount), não o preço já
       // descontado: antes a tela reaplicava o desconto e salvar sem mexer mudava o valor.
-      const productsFromBackend: EditProductLine[] =
-        (props.form.sellDetails as BackendSellDetail[] | undefined)?.map(linhaDoBanco) ?? [];
-      setData({
+      const gravadas: EditProductLine[] =
+        (form.sellDetails as BackendSellDetail[] | undefined)?.map(linhaDoBanco) ?? [];
+      // UC-JUNICA-36 — com rascunho da Jana em dia, a tela já abre com as quantidades, os preços e o desconto dela.
+      const comJana = jana !== null && !jana.vencido && jana.total !== null;
+      const productsFromBackend = comJana ? aplicarItens(gravadas, jana, 'para') : gravadas;
+      const descontoJana = comJana ? descontoDoRascunho(jana, 'para') : null;
+      const inicial = {
         transaction_date: tx.transaction_date,
         contact_id: tx.contact_id,
         location_id: tx.location_id,
         status: tx.status,
-        discount_type: (tx.discount_type ?? 'percentage') as 'percentage' | 'fixed',
-        discount_amount: tx.discount_amount ?? 0,
+        discount_type: descontoJana?.discount_type ?? ((tx.discount_type ?? 'percentage') as 'percentage' | 'fixed'),
+        discount_amount: descontoJana?.discount_amount ?? tx.discount_amount ?? 0,
         tax_id: tx.tax_id ?? null,
         shipping_details: tx.shipping_details ?? '',
         shipping_address: tx.shipping_address ?? '',
@@ -215,14 +264,19 @@ export default function SellsEdit(props: SellsEditPageProps) {
         // PR parking-lot P1 — backend pre-fill quando disponível.
         customer_secondary_address: (tx as unknown as { customer_secondary_address?: string }).customer_secondary_address ?? '',
         staff_note: (tx as unknown as { staff_note?: string }).staff_note ?? '',
+        pedido_do_cliente: tx.pedido_do_cliente ?? null,
         is_recurring: ((tx as unknown as { is_recurring?: 0 | 1 }).is_recurring ?? 0) as 0 | 1,
         commission_agent: (tx as unknown as { commission_agent?: number | null }).commission_agent ?? null,
         sell_document: null,
-        reparo: props.form.reparo?.valor ?? null,
-      });
+        reparo: form.reparo?.valor ?? null,
+      };
+      setData(inicial);
+      lidaCom.current = { versao: props.versao, status: tx.status };
+      preenchido.current = JSON.stringify(semArquivo(inicial));
+      setJanaAplicada(comJana ? assinatura(inicial) : null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.form?.transaction?.id]);
+  }, [form?.transaction?.id, leitura]);
 
   // PR #1657 — handlers paridade Create.tsx pra add/update/remove produtos.
   const handleAddProduct = (p: ProductSearchResult) => {
@@ -265,10 +319,16 @@ export default function SellsEdit(props: SellsEditPageProps) {
   // UC-SEDIT-09 — formato do SellPosController@update; números em pt-BR (edicaoVenda.ts).
   const buildProductsPayload = () => data.products.map(linhaParaEnvio);
 
+  const [refazerCarne, setRefazerCarne] = useState<PedidoDeRefazer | null>(null);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    enviar(false);
+  };
+
+  const enviar = (porCima: boolean) => {
     if (!permissions.update || processing) return;
-    const reparo = props.form?.reparo;
+    const reparo = form?.reparo;
     if (reparo && data.reparo && !reparoValido(data.reparo)) return;
     // ⚠️ NUNCA setamos current_stage_id — FSM trait GuardsFsmTransitions ADR 0143 bloqueia.
     // PR #1659 — usar router.put direto pra customizar payload (Inertia useForm.put
@@ -286,10 +346,22 @@ export default function SellsEdit(props: SellsEditPageProps) {
       // UC-SEDIT-09 — o servidor calcula o final_total por diferença (a tela não calcula
       // imposto, embalagem nem despesas), e os números vão em pt-BR pro num_uf.
       calcular_total_no_servidor: 1,
+      // UC-SEDIT-25 — o status que a tela leu: sem ele, o servidor não sabe se "rascunho" foi escolhido.
+      status_lido: lidaCom.current.status,
       discount_amount: numeroParaEnvio(Number(data.discount_amount) || 0),
       shipping_charges: numeroParaEnvio(Number(data.shipping_charges) || 0),
+      // UC-JUNICA-36 — o rascunho e o total mostrado, se a venda está como a Jana deixou (descartar ou mexer
+      // muda a assinatura, e aí não vai).
+      ...camposDoSalvar(jana, janaAplicada, assinatura(data)),
+      // UC-FNFE-144 — sem a função ligada a tela não mostra o campo, e ele não vai.
+      pedido_do_cliente: data.pedido_do_cliente ?? undefined,
       // UC-SEDIT-12 — o estado aninhado não vai; vão só os campos repair_* (o hook do Repair).
       reparo: undefined,
+      // UC-VLOJ-598 — quem divide é o servidor; vai só em quantas e a partir de quando.
+      refazer_parcelas: refazerCarne ?? undefined,
+      // UC-SEDIT-40 — outra pessoa mudou a venda com esta tela aberta: o servidor avisa antes de gravar por cima.
+      ...(lidaCom.current.versao ? { _versao: lidaCom.current.versao } : {}),
+      ...(porCima ? { _por_cima: 1 } : {}),
       ...(reparo && data.reparo
         ? camposDeReparoEdicao(
             data.reparo,
@@ -301,17 +373,18 @@ export default function SellsEdit(props: SellsEditPageProps) {
           )
         : {}),
     };
+    const onError = (erros: Record<string, string>) => { if (gravarPorCima(erros)) enviar(true); };
     if (sell_document) {
       // Anexo presente — usa POST + _method=PUT pra multipart (Laravel form spoofing).
       // TransactionUtil::uploadFile($request, 'sell_document', 'documents') aceita esse nome.
       payload.sell_document = sell_document;
       payload._method = 'put';
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      router.post(urls.submit, payload as any, { preserveScroll: true, forceFormData: true });
+      router.post(urls.submit, payload as any, { preserveScroll: true, forceFormData: true, onError });
       return;
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    router.put(urls.submit, payload as any, { preserveScroll: true });
+    router.put(urls.submit, payload as any, { preserveScroll: true, onError });
   };
 
   // Atalho Cmd+Enter pra submeter — agora chama handleSubmit programaticamente
@@ -329,7 +402,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [processing, permissions.update, data]);
+  }, [processing, permissions.update, data, refazerCarne]);
 
   // PR parking-lot P2 — auto-save draft localStorage (espelha Create.tsx US-SELL-007).
   // STORAGE_KEY com business_id + user_id + sale_id pra isolar:
@@ -354,7 +427,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
   // updated_at — se backend é mais novo que draft, descarta.
   useEffect(() => {
     if (!draftKey || recoveredRef.current) return;
-    if (!props.form?.transaction) return; // aguarda deferred
+    if (!form?.transaction) return; // aguarda deferred
     recoveredRef.current = true;
     try {
       const raw = localStorage.getItem(draftKey);
@@ -365,17 +438,13 @@ export default function SellsEdit(props: SellsEditPageProps) {
         return;
       }
       // Backend updated_at vs draft.savedAt — backend > draft = venda mudou no servidor.
-      const txAny = props.form.transaction as unknown as { updated_at?: string };
+      const txAny = form.transaction as unknown as { updated_at?: string };
       const backendUpdated = txAny.updated_at ? new Date(txAny.updated_at).getTime() : 0;
       if (backendUpdated > parsed.savedAt) {
         localStorage.removeItem(draftKey);
         return;
       }
-      const time = new Date(parsed.savedAt).toLocaleTimeString('pt-BR', {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-      if (confirm(`Recuperar rascunho desta venda salvo às ${time}?`)) {
+      if (confirm(`Recuperar rascunho desta venda salvo ${haQuantoTempo(parsed.savedAt)}?`)) {
         // Restaura preservando sell_document=null (não serializável).
         setData({ ...parsed.data, sell_document: null });
         setDraftRestored(true);
@@ -390,7 +459,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftKey, props.form?.transaction?.id]);
+  }, [draftKey, form?.transaction?.id]);
 
   // Auto-save debounced 500ms quando data mudar (após mount + form chegar).
   useEffect(() => {
@@ -398,8 +467,12 @@ export default function SellsEdit(props: SellsEditPageProps) {
     const t = setTimeout(() => {
       try {
         // Não serializa File (sell_document) — localStorage só aceita string.
-        const { sell_document: _f, ...serializable } = data;
-        void _f;
+        const serializable = semArquivo(data);
+        // Nada mudou em relação à venda gravada: não há o que recuperar na próxima abertura.
+        if (JSON.stringify(serializable) === preenchido.current) {
+          localStorage.removeItem(draftKey);
+          return;
+        }
         localStorage.setItem(draftKey, JSON.stringify({ data: serializable, savedAt: Date.now() }));
       } catch {
         // localStorage quota / incognito — silencioso (Larissa não precisa saber).
@@ -411,27 +484,33 @@ export default function SellsEdit(props: SellsEditPageProps) {
   // Descartar rascunho manualmente (botão visível no header quando draft restaurado).
   const discardDraft = () => {
     if (!draftKey) return;
-    try {
-      localStorage.removeItem(draftKey);
-    } catch {
-      // ignore
-    }
-    setDraftRestored(false);
-    // Recarrega payload backend (descarta mudanças locais).
-    router.reload({ only: ['form'] });
+    // Só depois que a venda gravada chegou: se a internet cair, o que a pessoa digitou continua na tela.
+    router.reload({
+      only: ['form', 'versao'],
+      onSuccess: () => {
+        try {
+          localStorage.removeItem(draftKey);
+        } catch {
+          // ignore
+        }
+        setDraftRestored(false);
+        setRefazerCarne(null);
+        setLeitura((n) => n + 1);
+      },
+    });
   };
 
   // KB-9.75 paridade Create — KPIs derivadas do form deferred (PR #1655).
   // Pre-deferred: KPIs mostram placeholders. Post-deferred: valores reais.
-  const itensCount = props.form?.sellDetails?.length ?? 0;
-  const totalVenda = props.form?.transaction?.final_total ?? 0;
+  const itensCount = form?.sellDetails?.length ?? 0;
+  const totalVenda = form?.transaction?.final_total ?? 0;
   const totalPago = useMemo(() => {
-    if (!props.form?.paymentLines) return 0;
-    return (props.form.paymentLines as Array<{ amount?: number }>).reduce(
+    if (!form?.paymentLines) return 0;
+    return (form.paymentLines as Array<{ amount?: number }>).reduce(
       (acc, p) => acc + (Number(p.amount) || 0),
       0,
     );
-  }, [props.form?.paymentLines]);
+  }, [form?.paymentLines]);
   const totalFalta = Math.max(totalVenda - totalPago, 0);
   const pagamentoStatus: 'paid' | 'falta' | 'zero' =
     totalVenda === 0 ? 'zero' : totalFalta === 0 ? 'paid' : 'falta';
@@ -505,6 +584,16 @@ export default function SellsEdit(props: SellsEditPageProps) {
                   </div>
                 )}
               </div>
+              {jana && !janaFora && (
+                <RascunhoDaJana
+                  rascunho={jana}
+                  mexida={janaAplicada !== null && janaAplicada !== assinatura(data)}
+                  onDescartar={() => {
+                    setData({ ...data, products: aplicarItens(data.products, jana, 'de'), ...descontoDoRascunho(jana, 'de') });
+                    setJanaFora(true);
+                  }}
+                />
+              )}
               {/* PR parking-lot P2 — Descartar rascunho (visível só quando draft restaurado). */}
               {draftRestored && (
                 <Button
@@ -594,7 +683,8 @@ export default function SellsEdit(props: SellsEditPageProps) {
           </div>
 
           {/* Form deferred — sections com IDs `edit-sec-*` pra scroll de pills */}
-          <Deferred data="form" fallback={<FormSkeleton />}>
+          {/* Fora do <Deferred> depois de lido: ele desmontaria o formulário na recusa (UC-SEDIT-49). */}
+          {form ? (
             <EditFormBody
               data={data}
               setData={setData}
@@ -602,13 +692,17 @@ export default function SellsEdit(props: SellsEditPageProps) {
               processing={processing}
               permissions={permissions}
               urls={urls}
-              form={props.form}
+              form={form}
               onSubmit={handleSubmit}
               onAddProduct={handleAddProduct}
               onUpdateProduct={handleUpdateProduct}
               onRemoveProduct={handleRemoveProduct}
+              serieTravada={props.serieTravada ?? null}
+              carne={form?.carne && <RefazerCarne carne={form.carne} valor={refazerCarne} onChange={setRefazerCarne} />}
             />
-          </Deferred>
+          ) : (
+            <Deferred data="form" fallback={<FormSkeleton />}>{null}</Deferred>
+          )}
         </div>
       </div>
     </>
@@ -636,6 +730,7 @@ interface EditFormData {
   // PR parking-lot P1 — features só-no-Blade preservadas.
   customer_secondary_address: string;
   staff_note: string;
+  pedido_do_cliente: string | null;
   is_recurring: 0 | 1;
   commission_agent: number | null;
   sell_document: File | null;
@@ -655,9 +750,12 @@ interface EditFormBodyProps {
   onAddProduct: (p: ProductSearchResult) => void;
   onUpdateProduct: (idx: number, patch: Partial<EditProductLine>) => void;
   onRemoveProduct: (idx: number) => void;
+  serieTravada: string | null;
+  /** O bloco do carnê, só na venda com parcelas. */
+  carne?: ReactNode;
 }
 
-function EditFormBody({ data, setData, errors, processing, permissions, urls, form, onSubmit, onAddProduct, onUpdateProduct, onRemoveProduct }: EditFormBodyProps) {
+function EditFormBody({ data, setData, errors, processing, permissions, urls, form, onSubmit, onAddProduct, onUpdateProduct, onRemoveProduct, serieTravada, carne }: EditFormBodyProps) {
   // Anexo acima de 5 MB: aviso no próprio campo (antes era window.alert).
   const [erroAnexo, setErroAnexo] = useState<string | null>(null);
   if (!form) {
@@ -685,7 +783,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
               </p>
             )}
             <p className="text-xs text-muted-foreground mt-1">
-              Digite ≥2 caracteres pra buscar. Cliente atual já vinculado à venda.
+              Digite duas letras para trocar o cliente desta venda.
             </p>
             {errors.contact_id && (
               <p className="text-xs text-destructive mt-1" role="alert">{errors.contact_id}</p>
@@ -816,7 +914,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                   <th className="text-left px-3 py-2 font-medium">Produto</th>
                   <th className="text-right px-3 py-2 font-medium w-24">Qtd</th>
                   <th className="text-right px-3 py-2 font-medium w-32">Preço unit.</th>
-                  <th className="text-right px-3 py-2 font-medium w-28">Desconto</th>
+                  <th className="text-right px-3 py-2 font-medium w-44">Desconto</th>
                   <th className="text-right px-3 py-2 font-medium w-32">Subtotal</th>
                   <th className="w-10" />
                 </tr>
@@ -832,15 +930,19 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                         <div className="font-medium">{p.name}</div>
                         {p.sku && <div className="text-xs text-muted-foreground">{p.sku}</div>}
                         {/* PR parking-lot P1 — IMEI/serial inline opcional (paridade Blade legacy). */}
-                        <Input
-                          type="text"
+                        <Textarea
+                          rows={(p.imei_number ?? '').includes('\n') ? 3 : 1}
                           value={p.imei_number ?? ''}
                           onChange={(e) => onUpdateProduct(idx, { imei_number: e.target.value })}
                           placeholder="IMEI / nº série (opcional)"
-                          className="mt-1 h-7 text-xs"
+                          className="mt-1 min-h-[30px]! min-w-48 py-1 text-xs"
                           aria-label={`IMEI ou número de série de ${p.name}`}
-                          disabled={!permissions.update}
+                          disabled={!permissions.update || serieTravada !== null}
+                          aria-describedby={serieTravada !== null ? `serie-travada-${idx}` : undefined}
                         />
+                        {serieTravada !== null && (
+                          <p id={`serie-travada-${idx}`} className="mt-1 text-xs text-muted-foreground">O número de série não muda aqui. {serieTravada}</p>
+                        )}
                       </td>
                       <td className="px-3 py-2 text-right">
                         <Input
@@ -849,9 +951,15 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                           min="0"
                           value={p.quantity}
                           onChange={(e) => onUpdateProduct(idx, { quantity: parseFloat(e.target.value) || 0 })}
-                          className="text-right tabular-nums h-8"
-                          disabled={!permissions.update}
+                          className="text-right tabular-nums h-8 min-w-16"
+                          disabled={!permissions.update || (p.adicionais?.length ?? 0) > 0}
                         />
+                        {/* UC-SEDIT-19 — quantidade e preço estão na unidade da linha (caixa, fardo…). */}
+                        {p.unidade?.nome && <div className="mt-1 text-xs text-muted-foreground">{p.unidade.nome}</div>}
+                        {/* UC-SEDIT-20 — o adicional acompanha a quantidade do item; aqui ele volta como está. */}
+                        {(p.adicionais?.length ?? 0) > 0 && (
+                          <div className="mt-1 text-xs text-muted-foreground">Com adicional: a quantidade não muda aqui.</div>
+                        )}
                       </td>
                       <td className="px-3 py-2 text-right">
                         <Input
@@ -860,7 +968,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                           min="0"
                           value={p.unit_price}
                           onChange={(e) => onUpdateProduct(idx, { unit_price: parseFloat(e.target.value) || 0 })}
-                          className="text-right tabular-nums h-8"
+                          className="text-right tabular-nums h-8 min-w-24"
                           disabled={!permissions.editPrice}
                         />
                       </td>
@@ -873,7 +981,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                             min="0"
                             value={p.discount}
                             onChange={(e) => onUpdateProduct(idx, { discount: parseFloat(e.target.value) || 0 })}
-                            className="text-right tabular-nums h-8 w-20"
+                            className="text-right tabular-nums h-8 w-20 min-w-16"
                             disabled={!permissions.editDiscount}
                             aria-label={`Desconto de ${p.name}`}
                           />
@@ -982,6 +1090,21 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
             </div>
           </div>
 
+          {data.pedido_do_cliente !== null && (
+            <div className="md:col-span-2">
+              <Label htmlFor="pedido_do_cliente">Pedido do cliente</Label>
+              <Input
+                id="pedido_do_cliente"
+                value={data.pedido_do_cliente}
+                onChange={(e) => setData('pedido_do_cliente', e.target.value)}
+                disabled={!permissions.update}
+                maxLength={15}
+                placeholder="Número do pedido de compra dele. Vai na NF-e."
+                className="mt-1"
+              />
+            </div>
+          )}
+
           {/* PR parking-lot P1 — Notas equipe (staff_note, separado de additional_notes). */}
           <div className="md:col-span-2">
             <Label htmlFor="staff_note">Nota interna (equipe)</Label>
@@ -1037,6 +1160,8 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
           </div>
         </div>
       </section>
+
+      {carne}
 
       {/* Bloco Frete (colapsável simples) · ID scroll-target pra pill "Mais opções" */}
       <details id="edit-sec-mais-opcoes" className="rounded-lg border border-border bg-card scroll-mt-32">
@@ -1140,3 +1265,46 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
 }
 
 SellsEdit.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
+
+/** "a quantidade não volta", "o preço e o desconto não voltam"…: o que a Jana mudou. */
+function oQueMudou(r: RascunhoJanaVenda): string {
+  const partes = [r.itens.length > 0 && 'a quantidade', (r.precos?.length ?? 0) > 0 && 'o preço', r.desconto && 'o desconto']
+    .filter((p): p is string => Boolean(p));
+  const ultimo = partes.pop() ?? 'a quantidade';
+  return partes.length === 0 ? `${ultimo} não volta` : `${partes.join(', ')} e ${ultimo} não voltam`;
+}
+
+/** UC-JUNICA-36 — a faixa do que a Jana preencheu: antes → depois, o total e o aviso de que não volta. */
+function RascunhoDaJana({ rascunho, mexida, onDescartar }: { rascunho: RascunhoJanaVenda; mexida: boolean; onDescartar: () => void }) {
+  const reais = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const qtd = (v: string) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 4 });
+  if (rascunho.vencido || !rascunho.total) {
+    return (
+      <div className="mt-2 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning-fg" role="status" data-contract="rascunho-venda-jana-vencido">
+        <p className="font-medium">A venda mudou depois que a Jana preencheu</p>
+        <p>{rascunho.erro ?? 'A Jana tinha sugerido mudar a venda, mas a venda gravada já é outra. Nada foi trocado.'}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-2 rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground" role="status" data-contract="rascunho-venda-jana">
+      <ul className="list-disc pl-5">
+        {rascunho.itens.map((i) => (
+          <li key={i.linha}>A Jana preencheu: {i.rotulo} de {qtd(i.de)} para {qtd(i.para)}</li>
+        ))}
+        {rascunho.precos?.map((p) => (
+          <li key={`preco-${p.linha}`}>A Jana preencheu: {p.rotulo} de {p.de_rotulo} para {p.para_rotulo}</li>
+        ))}
+        {rascunho.desconto && (
+          <li>A Jana preencheu: desconto da venda de {rascunho.desconto.de_rotulo} para {rascunho.desconto.para_rotulo}</li>
+        )}
+      </ul>
+      <p className="mt-1 font-medium">O total vai de {reais(rascunho.total.de)} para {reais(rascunho.total.para)}.</p>
+      {mexida && <p className="mt-1">Você mudou a venda depois: o Salvar grava o que está na tela.</p>}
+      <p className="mt-1 text-muted-foreground">Depois de salvo, {oQueMudou(rascunho)} pelo Desfazer.</p>
+      <Button type="button" variant="outline" size="sm" className="mt-2" onClick={onDescartar}>
+        Descartar o que a Jana preencheu
+      </Button>
+    </div>
+  );
+}

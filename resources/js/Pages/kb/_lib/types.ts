@@ -14,7 +14,7 @@
 // Espelha kbBuildArticleText/blockRenderer do Cowork
 // ──────────────────────────────────────────────────────────────────
 
-export type KbBlockKind = 'para' | 'h2' | 'list' | 'callout' | 'image';
+export type KbBlockKind = 'para' | 'h2' | 'list' | 'callout' | 'image' | 'code' | 'table';
 
 export type KbCalloutTone = 'info' | 'ok' | 'warn' | 'bad';
 
@@ -46,12 +46,25 @@ export interface KbBlockImage {
   caption?: string;
 }
 
+export interface KbBlockCode {
+  kind: 'code';
+  t: string;
+}
+
+/** A primeira linha é o cabeçalho. */
+export interface KbBlockTable {
+  kind: 'table';
+  rows: string[][];
+}
+
 export type KbBlock =
   | KbBlockPara
   | KbBlockH2
   | KbBlockList
   | KbBlockCallout
-  | KbBlockImage;
+  | KbBlockImage
+  | KbBlockCode
+  | KbBlockTable;
 
 // ──────────────────────────────────────────────────────────────────
 // kb_nodes — núcleo do grafo
@@ -311,6 +324,8 @@ export interface KbIndexProps {
   tags_top?: Array<{ tag: string; count: number }>;
   /** Filtros aplicados */
   filters?: KbFilters;
+  /** Empresa ativa da sessão — rótulo "Buscando em" (NOVO-A); a troca vive na Sidebar */
+  business?: { id: number; name: string };
   /** Pinned nodes pro empty state do leitor */
   pinned?: KbNode[];
   /** Permissions do user atual (capabilities) */

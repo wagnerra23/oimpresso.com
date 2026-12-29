@@ -29,6 +29,7 @@ import { UserPlus, Loader2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/Components/ui/sheet';
+import { ATUALIZANDO } from '@/Lib/enviarJson';
 import type { CustomerSearchResult } from './CustomerSearchAutocomplete';
 
 interface Props {
@@ -36,6 +37,10 @@ interface Props {
   onClose: () => void;
   /** Nome pré-preenchido (vem da query do autocomplete — "Cadastrar 'X' como novo cliente"). */
   prefillName?: string;
+  /** O que se cadastra: cliente (na venda) ou fornecedor (na compra, UC-VLOJ-757). */
+  papel?: 'cliente' | 'fornecedor';
+  /** Telefone que quem chama já tem (o pedido pela internet da gráfica traz o de quem pediu). */
+  prefillMobile?: string;
   /** Callback quando o cliente é criado com sucesso — o pai seta `forcedValue` no autocomplete. */
   onCreated: (customer: CustomerSearchResult) => void;
 }
@@ -59,7 +64,8 @@ function getCsrfToken(): string {
   return meta?.content ?? '';
 }
 
-export default function QuickAddCustomerSheet({ open, onClose, prefillName = '', onCreated }: Props) {
+export default function QuickAddCustomerSheet({ open, onClose, prefillName = '', prefillMobile = '', papel = 'cliente', onCreated }: Props) {
+  const fornecedor = papel === 'fornecedor';
   const [firstName, setFirstName] = useState(prefillName);
   const [mobile, setMobile] = useState('');
   const [email, setEmail] = useState('');
@@ -72,16 +78,17 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
   useEffect(() => {
     if (open) {
       setFirstName(prefillName);
-      setMobile('');
+      setMobile(prefillMobile);
       setEmail('');
       setCity('');
       setCpfCnpj('');
       setErrors({});
     }
-  }, [open, prefillName]);
+  }, [open, prefillName, prefillMobile]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation(); // o painel é um portal, mas o evento sobe pela árvore do React até o formulário da tela
     if (saving) return;
 
     // Validação client-side mínima — name é obrigatório no banco (NOT NULL).
@@ -112,8 +119,8 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
         },
         credentials: 'same-origin',
         body: JSON.stringify({
-          type: 'customer',
-          contact_type_radio: 'customer',
+          type: fornecedor ? 'supplier' : 'customer',
+          contact_type_radio: fornecedor ? 'business' : 'customer',
           first_name: firstName.trim(),
           mobile: mobile.trim() || null,
           email: email.trim() || null,
@@ -145,6 +152,12 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
         return;
       }
 
+      if (res.status === 503) {
+        setErrors({ msg: ATUALIZANDO });
+        setSaving(false);
+        return;
+      }
+
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setErrors({ msg: data?.msg ?? data?.message ?? 'Não foi possível cadastrar. Tente novamente.' });
@@ -156,6 +169,12 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
       // Inertia-aware response retorna redirect — não cai aqui porque mandamos
       // X-Requested-With: XMLHttpRequest (sem X-Inertia → branch JSON puro).
       const data = await res.json().catch(() => ({}));
+      // O cadastro que falha no servidor responde 200 com { success: false, msg }: nada foi salvo.
+      if (data?.success === false) {
+        setErrors({ msg: data?.msg || 'Não foi possível cadastrar. Tente novamente.' });
+        setSaving(false);
+        return;
+      }
       const created = data?.data ?? data;
       const newId = Number(created?.id ?? 0);
       if (!newId) {
@@ -184,17 +203,17 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
           <SheetTitle asChild>
             <h2 className="m-0 flex items-center gap-2 text-base font-semibold">
               <UserPlus size={18} className="text-primary" />
-              Cadastrar cliente
+              {fornecedor ? 'Cadastrar fornecedor' : 'Cadastrar cliente'}
             </h2>
           </SheetTitle>
           <SheetDescription asChild>
             <p className="mt-1 text-xs text-muted-foreground">
-              Cadastro rápido. Endereço completo, IE e regime ficam em <i>/contacts</i>.
+              Cadastro rápido. Endereço, IE e regime ficam no cadastro do {papel}.
             </p>
           </SheetDescription>
         </header>
 
-        <form onSubmit={submit} className="flex-1 overflow-y-auto p-5 space-y-4 text-[13px]">
+        <form id="quickadd-cliente" noValidate onSubmit={submit} className="flex-1 overflow-y-auto p-5 space-y-4 text-[13px]">
           {errors.msg && (
             <div className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-[12px] text-destructive">
               {errors.msg}
@@ -210,7 +229,7 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
               type="text"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
-              placeholder="Ex: Maria Silva"
+              placeholder={fornecedor ? 'Ex: Confecções Silva' : 'Ex: Maria Silva'}
               autoFocus
               required
               maxLength={120}
@@ -294,11 +313,6 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
               )}
             </div>
           </div>
-
-          <p className="text-[11px] text-muted-foreground pt-2">
-            Cliente é criado com tipo <b>customer</b>. Outros campos (endereço, IE,
-            regime tributário) podem ser preenchidos depois em <i>/contacts</i>.
-          </p>
         </form>
 
         <footer className="border-t border-border px-5 py-3 flex items-center justify-end gap-2">
@@ -312,8 +326,8 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
             Cancelar
           </Button>
           <Button
-            type="button"
-            onClick={submit}
+            type="submit"
+            form="quickadd-cliente"
             disabled={saving || !firstName.trim()}
             data-testid="quickadd-submit"
           >

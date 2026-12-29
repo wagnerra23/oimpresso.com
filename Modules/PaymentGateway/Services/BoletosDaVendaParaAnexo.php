@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Modules\Financeiro\Services\CobrancaAbertaDoTitulo;
 use Modules\PaymentGateway\Models\Cobranca;
 use Throwable;
 
@@ -57,8 +58,43 @@ class BoletosDaVendaParaAnexo
                 }
             })
             ->orderBy('vencimento')->orderBy('id')
+            ->get()
+            // Boleto com o valor antigo não vai ao cliente (UC-FBT-20).
+            ->filter(fn (Cobranca $c) => app(CobrancaAbertaDoTitulo::class)->cobraOValorDe($c, $businessId, (int) $c->getAttribute('origem_id')));
+
+        return $this->paraAnexo($businessId, $cobrancas);
+    }
+
+    /**
+     * Os boletos em aberto de uma fatura da Recorrência (`origem_type = 'invoice'`, `rb_invoices.id`) —
+     * US-FIN-091 CU-BJ-04, o e-mail da NFS-e da fatura. Mesmas regras de `daVenda`.
+     *
+     * @return list<array{cobranca_id:int, nome:string, pdf:?string, linha_digitavel:?string, vencimento:?string, valor_centavos:int}>
+     */
+    public function daFatura(int $businessId, int $invoiceId): array
+    {
+        if ($businessId <= 0 || $invoiceId <= 0 || ! Schema::hasTable('cobrancas')) {
+            return [];
+        }
+
+        // SUPERADMIN: roda na fila do e-mail da nota (sem sessão); a empresa é o business_id explícito abaixo.
+        $cobrancas = Cobranca::withoutGlobalScopes()
+            ->where('business_id', $businessId)
+            ->where('tipo', 'boleto')
+            ->whereIn('status', self::PAGAVEL)
+            ->where('origem_type', 'invoice')->where('origem_id', $invoiceId)
+            ->orderBy('vencimento')->orderBy('id')
             ->get();
 
+        return $this->paraAnexo($businessId, $cobrancas);
+    }
+
+    /**
+     * @param  iterable<Cobranca>  $cobrancas
+     * @return list<array{cobranca_id:int, nome:string, pdf:?string, linha_digitavel:?string, vencimento:?string, valor_centavos:int}>
+     */
+    private function paraAnexo(int $businessId, iterable $cobrancas): array
+    {
         $boletos = [];
         foreach ($cobrancas as $c) {
             // getAttribute: a coluna aceita nulo no banco, o cast do model não diz isso ao PHPStan.

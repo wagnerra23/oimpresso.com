@@ -115,7 +115,8 @@ return [
      * [W] liga, depois de criar o app de parceiro em partners.nuvemshop.com.br. app_id e
      * client_secret vêm do ambiente (Vaultwarden → .env), nunca do git. O client_secret também é a
      * chave do HMAC que assina os webhooks da Nuvemshop. `user_agent` é exigido em toda chamada
-     * à API (sem ele a Nuvemshop devolve 400).
+     * à API (sem ele a Nuvemshop devolve 400): o NuvemshopOAuth o envia na troca do código, e todo
+     * cliente HTTP novo da Nuvemshop (fatia c: pedidos, produtos) deve enviar o mesmo cabeçalho.
      */
     'nuvemshop' => [
         'ativo' => (bool) env('MARKETPLACES_NUVEMSHOP_ATIVO', false),
@@ -211,4 +212,6 @@ return [
         'mask_strategy' => env('CLARITY_MASK_STRATEGY', 'mask-all'),
     ],
 
+    // Chave pública da base de processos do CNJ (DataJud). Sem ela, a busca no tribunal não consulta nada.
+    'datajud' => ['chave' => env('DATAJUD_CHAVE')],
 ];

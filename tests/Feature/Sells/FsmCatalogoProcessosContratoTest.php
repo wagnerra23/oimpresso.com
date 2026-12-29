@@ -71,6 +71,7 @@ const FLX_REFS = [
     'IntercorrenciaController' => \Modules\Ponto\Http\Controllers\IntercorrenciaController::class,
     'AprovacaoController' => \Modules\Ponto\Http\Controllers\AprovacaoController::class,
     'ApuracaoService' => \Modules\Ponto\Services\ApuracaoService::class,
+    'MudancaDaInstalacao' => \Modules\ComunicacaoVisual\Services\MudancaDaInstalacao::class,
     'AgendaInstalacao' => \Modules\ComunicacaoVisual\Services\AgendaInstalacao::class,
     'AplicarModelo' => \App\Domain\Fsm\Modelos\AplicarModelo::class,
     'ExecuteStageActionService' => \App\Domain\Fsm\Services\ExecuteStageActionService::class,
@@ -271,6 +272,12 @@ it('o que a cobertura afirma sobre o código continua verdadeiro', function () {
             flxCaminho('Modules/Financeiro/Console/Commands/DevolucoesAbaterCommand.php'),
             flxCaminho('Modules/Financeiro/Services/DevolucaoVendaTituloService.php'),
             flxCaminho('Modules/Financeiro/Observers/TransactionObserver.php'),
+            // Só para recusar devolução com data de mês fechado (US-FIN-100): não estorna nada.
+            flxCaminho('Modules/Financeiro/Services/Recursos/MesFechado.php'),
+            // Só para saber que o saldo usado no pagamento veio de devolução (US-FIN-104): não estorna nada.
+            flxCaminho('Modules/Financeiro/Services/CreditoDeDevolucao.php'),
+            // Só para conferir se a devolução chegou à DRE (US-FIN-109): só leitura, não estorna nada.
+            flxCaminho('Modules/Financeiro/Services/ConferenciaDaDre.php'),
         ])
         ->and(collect(flxChamadores("'sell'"))->filter(fn ($p) => str_contains($p, 'Modules/Financeiro/'))->isNotEmpty())->toBeTrue();
 
@@ -286,7 +293,10 @@ it('o que a cobertura afirma sobre o código continua verdadeiro', function () {
         // US-FIN-072 · UC-FLX-30: o Financeiro passou a lançar a retenção da NFS-e como baixa (desligado por padrão).
         ->and(class_exists(\Modules\Financeiro\Services\RetencaoNfseTituloService::class))->toBeTrue()
         ->and(collect(flxChamadores('iss_retido'))->filter(fn ($p) => str_contains($p, 'Modules/Financeiro/'))->isNotEmpty())->toBeTrue()
-        ->and(collect(flxChamadores('renegoci'))->filter(fn ($p) => str_contains($p, 'Modules/Financeiro/'))->all())->toBe([])
+        // US-FIN-100: a renegociação existe como rotina com prévia, desligada por padrão.
+        ->and(collect(flxChamadores('renegoci'))->filter(fn ($p) => str_contains($p, 'Rotinas/Renegociar.php'))->isNotEmpty())->toBeTrue()
+        // UC-VLOJ-154: o acordo de parcelas da loja (chave `crediario`, desligada) passou a existir no Financeiro.
+        ->and(class_exists(\Modules\Financeiro\Services\RenegociacaoDeTitulos::class))->toBeTrue()
         // NfseEmissaoService::cancelar só grava cancelada com a confirmação do provedor (#10987).
         ->and(str_contains($nfseService, '$confirmado = $this->provider->cancelarNoAmbiente('))->toBeTrue()
         ->and(str_contains($nfseService, "'CANCELAMENTO_NAO_CONFIRMADO'"))->toBeTrue()
@@ -299,9 +309,10 @@ it('o que a cobertura afirma sobre o código continua verdadeiro', function () {
     // contratos do Modules/Producao (ProducaoCriarOsDaVenda, SituacaoDaOrdem, ConcluirItem).
     expect(str_contains($rotas, 'PurchaseXmlController'))->toBeFalse()
         ->and(collect(flxChamadores("'past_due'"))->filter(fn ($p) => str_contains($p, 'Modules/RecurringBilling/') && preg_match('/status[\'"]?\s*=>\s*[\'"]past_due/', (string) file_get_contents($p)))->all())->toBe([])
-        // "o status de reagendamento de cv_instalacoes não é gravado por nenhum código" (Confirmar nova
-        // data = nao): só a Entity cita o valor. A agenda (UC-FLX-21) grava em cv_instalacoes, mas nunca esse status.
-        ->and(collect(flxChamadores("'aguardando_reagendamento'"))->reject(fn ($p) => str_contains($p, '/Entities/'))->all())->toBe([])
+        // "Confirmar nova data" = parcial: só a MudancaDaInstalacao (US-COMVIS-025, função desligada por padrão) grava
+        // o status de reagendamento de cv_instalacoes. Outro escritor = a cobertura escrita mudou.
+        ->and(collect(flxChamadores("'aguardando_reagendamento'"))->reject(fn ($p) => str_contains($p, '/Entities/'))->values()->all())
+        ->toBe([flxCaminho('Modules/ComunicacaoVisual/Services/MudancaDaInstalacao.php')])
         // controle positivo: a sonda acha o valor onde ele mora (senão o [] acima seria vácuo).
         ->and(collect(flxChamadores("'aguardando_reagendamento'"))->filter(fn ($p) => str_contains($p, '/Entities/Instalacao.php'))->isNotEmpty())->toBeTrue();
 });
@@ -355,13 +366,13 @@ it('devolução completa, cobertura sem órfão e resumos', function () {
         ->and(CatalogoProcessos::resumo('venda'))->toBe(['sim' => 0, 'parcial' => 6, 'nao' => 0, 'nao_verificado' => 0, 'total' => 6])
         ->and(CatalogoProcessos::resumo('nfe'))->toBe(['sim' => 2, 'parcial' => 7, 'nao' => 0, 'nao_verificado' => 0, 'total' => 9])
         ->and(CatalogoProcessos::resumo('nfse'))->toBe(['sim' => 1, 'parcial' => 4, 'nao' => 2, 'nao_verificado' => 0, 'total' => 7])
-        ->and(CatalogoProcessos::resumo('cobranca'))->toBe(['sim' => 0, 'parcial' => 5, 'nao' => 3, 'nao_verificado' => 0, 'total' => 8])
+        ->and(CatalogoProcessos::resumo('cobranca'))->toBe(['sim' => 0, 'parcial' => 6, 'nao' => 2, 'nao_verificado' => 0, 'total' => 8])
         ->and(CatalogoProcessos::resumo('pagar'))->toBe(['sim' => 0, 'parcial' => 2, 'nao' => 2, 'nao_verificado' => 0, 'total' => 4])
         ->and(CatalogoProcessos::resumo('compra'))->toBe(['sim' => 0, 'parcial' => 6, 'nao' => 1, 'nao_verificado' => 0, 'total' => 7])
         ->and(CatalogoProcessos::resumo('requisicao'))->toBe(['sim' => 0, 'parcial' => 0, 'nao' => 3, 'nao_verificado' => 0, 'total' => 3])
         ->and(CatalogoProcessos::resumo('inventario'))->toBe(['sim' => 0, 'parcial' => 1, 'nao' => 2, 'nao_verificado' => 0, 'total' => 3])
         ->and(CatalogoProcessos::resumo('producao'))->toBe(['sim' => 1, 'parcial' => 11, 'nao' => 0, 'nao_verificado' => 0, 'total' => 12])
-        ->and(CatalogoProcessos::resumo('entrega'))->toBe(['sim' => 0, 'parcial' => 5, 'nao' => 1, 'nao_verificado' => 0, 'total' => 6])
+        ->and(CatalogoProcessos::resumo('entrega'))->toBe(['sim' => 0, 'parcial' => 6, 'nao' => 0, 'nao_verificado' => 0, 'total' => 6])
         ->and(CatalogoProcessos::resumo('atendimento'))->toBe(['sim' => 0, 'parcial' => 2, 'nao' => 2, 'nao_verificado' => 0, 'total' => 4])
         ->and(CatalogoProcessos::resumo('contrato'))->toBe(['sim' => 1, 'parcial' => 3, 'nao' => 2, 'nao_verificado' => 0, 'total' => 6])
         ->and(CatalogoProcessos::resumo('ponto'))->toBe(['sim' => 2, 'parcial' => 3, 'nao' => 0, 'nao_verificado' => 0, 'total' => 5]);

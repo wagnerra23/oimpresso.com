@@ -4,7 +4,7 @@ irmaos: AppShellV2.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o shell é a moldura de TODA tela — regressão aqui aparece em 144 telas de uma vez.
 owner: wagner
-last_run: "2026-09-02"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — `AppShellV2` · largura do sidebar
@@ -84,7 +84,8 @@ last_run: "2026-09-02"
   aconteceu (obrigatório, 5+ caracteres) e, se for problema, quanto atrapalha (opcional, 1–4) · Então o envio
   manda `tipo`, `texto`, `severidade`, `url_vista` (a URL atual) e `tela` (o `data-screen-label` da tela) · E
   o servidor grava no negócio da SESSÃO, com o autor, ignorando qualquer `business_id` do corpo · E aparece o
-  toast "Recebido. Obrigado — isso vai para a fila de melhorias." · Clicar duas vezes não vira duas linhas.
+  aviso "Recebido. É o chamado <número>. A resposta aparece aqui." · Clicar duas vezes não vira duas linhas · E
+  antes de enviar a janela avisa que vão junto o primeiro nome de quem envia e a tela, sem a busca do endereço.
 - **Teste:** `ReclamarContratoTest` — `UC-SHELL-06`; `shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-06`.
 
 ## UC-SHELL-07 · O relato de uma empresa não aparece para outra · `[T0]` 🧪
@@ -95,13 +96,27 @@ last_run: "2026-09-02"
 ## UC-SHELL-08 · Portões do envio 🧪
 - **Aceite:** Sem login: não grava (302 para o login) · Logado, mesmo sem nenhuma permissão: grava (ADR 0495;
   até 2026-12-11 era 403 sem `vozdocliente.reportar`) · Tipo fora de
-  problema/sugestão/elogio, texto curto ou tela com mais de 120 caracteres: 422 e nada gravado.
-- **Teste:** `ReclamarContratoTest` — `UC-SHELL-08`.
+  problema/sugestão/elogio, texto curto ou tela com mais de 120 caracteres: 422 e nada gravado · Sessão sem
+  empresa: 403 e nada gravado, e o diálogo diz que a sessão não está ligada a uma empresa (não fala de permissão,
+  que o envio não exige).
+- **Teste:** `ReclamarContratoTest` — `UC-SHELL-08`; `shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-08`.
+- **Histórico:** até 2026-12-22 o 403 aparecia como "Seu usuário não tem permissão para enviar relatos", resto do
+  portão de permissão removido em 2026-12-11.
+
+## UC-SHELL-13 · De uma tela para outra, o menu fica no lugar 🧪
+- **Persona:** quem confere as notas no Fiscal e passa de NF-e para NFS-e, SPED e eventos.
+- **Aceite:** Dado uma tela do Fiscal aberta e rolada · Quando a pessoa vai para outra tela, por aba,
+  atalho ou link · Então o menu lateral **continua montado** e a tela nova **começa do topo**. Filtro,
+  aba interna e paginação da mesma tela mantêm a rolagem.
+- **Teste:** `tests/js/shell-layout-persistente.test.tsx` — `UC-SHELL-13`. Lista as pastas já migradas;
+  tela nova numa delas entra sozinha.
+- **Regressão que defende:** tela que monta `<AppShellV2>` dentro do próprio JSX. O menu é refeito a
+  cada troca de página e perde o que estava aberto. O certo é `Page.layout`.
 
 ## UC-SHELL-09 · A mesma tela ao lado da conversa, sem o menu 🧪
 - **Persona:** dono da empresa na tela única da Jana, pedindo "abre a venda 123" e querendo a tela
   da venda ao lado da conversa, com as mesmas funções da tela inteira.
-- **Aceite:** Dado a chave `useJanaTelasAoLadoNaConversa` ligada para a empresa da sessão · Quando a
+- **Aceite:** Quando a
   tela é aberta com `?lado=1` (e, nas navegações seguintes dentro do quadro, com o cabeçalho
   `X-Moldura: lado`) · Então é a **mesma rota e o mesmo status**, sem a barra lateral, a barra de cima,
   o painel de apps, os botões flutuantes e a busca geral. A resposta só pode ser emoldurada pelo
@@ -111,6 +126,100 @@ last_run: "2026-09-02"
   `tests/Feature/Shell/MolduraAoLadoTest.php` (chave por empresa, cabeçalho de emoldurar, pelo middleware) — `UC-SHELL-09`.
 - **Regressão que defende:** uma segunda tela "resumo" para o lado da conversa, com funções e regras
   que se separam da tela inteira; ou a tela sem menu podendo ser emoldurada por outro site.
+
+## UC-SHELL-10 · O menu troca só a página filha 🧪
+- **Persona:** quem trabalha o dia inteiro pulando de uma tela para outra.
+- **Aceite:** Quando clico num link do menu lateral, da trilha ou das abas da barra de cima, ou uso o
+  atalho `G X` · Então a tela nova abre sem recarregar o navegador: o menu e o topo continuam montados,
+  o menu da conta fecha, o grupo da tela nova abre e a tela começa do topo · E Ctrl/Cmd/Shift + clique,
+  botão do meio, `target`, `download`, `#aba`, outro domínio, Sair e "entrar como" seguem com o navegador.
+- **Teste:** `tests/js/shell-navegacao.test.tsx` — `UC-SHELL-10`.
+- **Limite:** o menu só continua montado entre telas que usam o AppShellV2 em `Page.layout`. Tela que
+  põe o AppShellV2 dentro do próprio JSX remonta o menu, ainda sem recarregar o navegador.
+
+## UC-SHELL-11 · Tela antiga abre igual a antes 🧪
+- **Aceite:** Dado um destino que responde Blade, JSON, erro ou redireciona para outro domínio · Quando
+  clico nele no menu · Então ele abre com carga completa, nunca na caixa de erro do Inertia · E, se
+  respondeu bem, o próximo clique na mesma aba do navegador vai direto · E, se a tela passa a abrir em
+  React, volta a trocar só a página filha · E no 503 do deploy a tela atual fica onde está.
+- **Teste:** `tests/js/shell-navegacao.test.tsx` — `UC-SHELL-11`.
+- **Regressão que defende:** lista fixa de rotas React no código. O mesmo controller responde Blade ou
+  React conforme a chave da empresa.
+
+## UC-SHELL-12 · O estilo de uma tela não muda a seguinte 🧪
+- **Aceite:** Ao sair de `/producao/ordens` pelo menu a carga é completa, porque o CSS dela tem classes
+  sem escopo (`.os-btn`) que ficariam na página.
+- **Teste:** `tests/js/shell-navegacao.test.tsx` — `UC-SHELL-12`.
+
+## UC-SHELL-14 · Fotos no relato 🧪
+- **Aceite:** Quando relato · Então posso juntar fotos escolhendo, colando ou arrastando · A que não serve é recusada com
+  o motivo, sem perder o texto.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-14`; servidor em `UC-VOZ-32`.
+
+## UC-SHELL-15 · Nada do que foi escrito se perde 🧪
+- **Aceite:** Quando fecho a janela no meio ou o envio falha · Então o texto continua lá quando abro de novo.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-15`.
+
+## UC-SHELL-16 · A resposta chega no botão 🧪
+- **Aceite:** Quando a equipe responde · Então o botão avisa, e "Meus chamados" abre com a novidade à frente.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-16`; servidor em `UC-VOZ-27`.
+
+## UC-SHELL-17 · Conversar e dizer que não resolveu 🧪
+- **Aceite:** Quando a equipe pergunta · Então respondo ali mesmo · Quando não resolveu · Então explico e o chamado volta.
+- **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-17`; servidor em `UC-VOZ-28` e `UC-VOZ-29`.
+
+## UC-SHELL-18 · Menu por ramo só na empresa que ligou, com o anterior a um clique 🧪
+- **Aceite:** Dado uma empresa sem a chave `menu_por_ramo` · Então nada muda: menu, abas e busca são os de sempre. Com a
+  chave · Quando clico em "Usar o menu anterior" · Então o menu de sempre volta, a escolha fica neste navegador e "Usar o
+  menu novo" desfaz.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-18`.
+
+## UC-SHELL-19 · Nenhuma tela se perde na troca de menu 🧪
+- **Aceite:** Todo endereço que o menu de hoje mostra a uma pessoa está no menu por ramo dela, uma vez só. O que a config não
+  lista entra ao lado dos irmãos.
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-19`.
+
+## UC-SHELL-20 · O menu só mostra o que a pessoa abre · `[T0]` 🧪
+- **Aceite:** Dado um perfil restrito · Quando o menu e a busca são montados · Então nenhuma tela deles responde 403 ou 404 ·
+  E tela que o menu de hoje não publica só entra com o módulo provado e a permissão da rota · E o caminho de um módulo não prova a
+  tela de outro: quem vende sem a Assistência não vê "Nova OS" dela.
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-20`.
+- **Regressão que defende:** o menu novo virar um segundo lugar que decide acesso. Quem decide é a rota.
+
+## UC-SHELL-21 · Tela antiga abre a atual 🧪
+- **Aceite:** Dado a chave ligada · Quando abro uma tela antiga ou repetida · Então vou para a atual, com a consulta do
+  endereço · E quem não tem a atual no menu, ou pede `?classico=1`, fica na antiga · E sem a chave nada redireciona · E a
+  lista de artigos do Essenciais, que saiu do menu, abre a `/kb`.
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-21`.
+
+## UC-SHELL-22 · Um lugar no lado, as telas dele no alto 🧪
+- **Aceite:** Quando abro uma tela · Então um só lugar fica marcado no lado, e a barra no alto traz até 7 abas dele, só as que
+  cabem inteiras, com o resto em "Mais" · E um clique na aba abre a tela uma vez só, sem recarregar · E o título do alto
+  fala o lugar e a aba ("Banco · Contas bancárias") e começa sempre no mesmo ponto da tela, com os blocos de baixo na mesma linha (24px; 16px no celular) · E a busca fica à vista quando o
+  menu rola · E as abas que a tela já desenhava não se repetem · E o grupo que fecho continua fechado.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-22`.
+
+## UC-SHELL-23 · Buscar tela ou ação 🧪
+- **Aceite:** Quando aperto Ctrl K e digito um nome, novo ou antigo, com ou sem acento, hífen ou plural, ou a sigla ("nfe", "OS") · Então a tela ou a ação aparece com o
+  caminho dela, e Enter abre. O nome inteiro vem primeiro, depois a palavra que a tela lista ("comissão", "troca"), depois um pedaço de nome; o relatório vem depois da tela em que se trabalha. Antes de digitar, aparecem as últimas telas que abri e as ações de criar. Tela com busca própria (Vendas, Produtos) responde ao Ctrl K com a dela, nunca com as duas. No espaço da associação e da clínica, Ctrl K segue buscando pessoas.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-23`.
+
+## UC-SHELL-24 · Quem liga o menu por ramo 🧪
+- **Aceite:** Só o superadmin vê "Ligar o menu por ramo" no menu da conta, também dentro da empresa em que entrou ·
+  E a chave vale só para aquela empresa · E outra pessoa que tente recebe 403.
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-24`.
+
+## UC-SHELL-25 · Barra fixa no celular 🧪
+- **Aceite:** Dado uma tela de até 768px · Então uma barra no alto traz o menu, o nome da empresa e a busca, no lugar do
+  botão flutuante · E a ação principal é o botão que a tela já tem, sem um segundo na barra · E os botões do
+  cabeçalho têm 44px de toque e ficam à esquerda, embaixo do título · E na gaveta fica aberto um grupo por vez.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-25`.
+
+## UC-SHELL-26 · A tela antiga abre com o menu por ramo 🧪
+- **Aceite:** Dado uma empresa com a chave ligada · Quando abro uma tela que ainda é antiga (Relatórios, Impostos) · Então o menu,
+  as abas do lugar e a busca são os mesmos das telas novas, com a empresa no alto e a pessoa no pé · E o cabeçalho antigo vira uma faixa com o título da tela e só o que o menu não tem · E "Usar o menu anterior" volta ao menu de sempre, que também aparece
+  sozinho se o menu novo não carregar ou faltar no build · E com a chave desligada a tela não muda.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-26`.
 
 ---
 

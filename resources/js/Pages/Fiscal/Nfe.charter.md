@@ -26,10 +26,10 @@ Dar à pessoa fiscal (Eliana contadora + Wagner operador) a **lista navegável d
 
 ## Goals (Definition of Done PR #1)
 
-1. **Lista paginada** de NfeEmissao (HasBusinessScope ativo — multi-tenant Tier 0) por modelo (55, 65) + filtros (Todas, Autorizadas, Rejeitadas, Janela 24h, Processando).
+1. **Lista paginada** de NfeEmissao (HasBusinessScope ativo — multi-tenant Tier 0) por modelo (55, 65) + caixas de tipo e de situação (Todos status, Autorizadas, Rejeitadas, Janela 24h, Processando) + visões salvas do protótipo (Todas, Pra resolver hoje, Dá para cancelar, Aguardando SEFAZ, Só balcão), com "Filtro manual" quando nenhuma bate (UC-FNFE-90).
 2. **SEFAZ pill** colorida por tom (ok/warn/bad) com código + label + hint hover — espelha SEFAZ_CODES do design.
 3. **Pílula temporal de cancelamento** (24h NFC-e / 168h NF-e) — visível na linha e drawer.
-4. **Drawer slide-in com detalhe** (status, destinatário, operação, mapa SEFAZ guiado "Jana sugere" quando cstat rejeitado).
+4. **Drawer slide-in com detalhe** (status, destinatário, operação, mapa SEFAZ guiado "Jana sugere" quando cstat rejeitado; itens, cobrança da venda no Financeiro, eventos SEFAZ e auditoria).
 5. **Atalhos J/K + Enter** pra navegar lista e abrir drawer.
 6. **Inertia::defer** em rows (skill `inertia-defer-default`) — tabela carrega só quando solicitada.
 7. **Pest biz=1** (ADR 0101): isolation cross-tenant + permission gate `fiscal.nfe.view`.
@@ -67,7 +67,7 @@ Dar à pessoa fiscal (Eliana contadora + Wagner operador) a **lista navegável d
 ## UX targets
 
 - **Densidade:** linhas ~48px, fonte 12.5px corpo / 13.5px número da nota (mono).
-- **Cor de status:** verde = aceito pela SEFAZ · âmbar = transitório ou SEFAZ indisponível (103/105/108/109) · vermelho = rejeição. A classificação por código deixou de ser digitada aqui e passa a ser **derivada** do campo `status` da tabela oficial — ver §Reconciliação 2026-09-04.
+- **Cor de status:** verde = aceito pela SEFAZ · âmbar = transitório ou SEFAZ indisponível (103/105/108/109) · vermelho = rejeição. A classificação por código deixou de ser digitada aqui e passa a ser **derivada** do campo `status` da tabela oficial — ver §Reconciliação 2026-09-04. **Exceção (2026-12-21):** nota cancelada ou inutilizada mostra a situação dela, não o código gravado antes: "Cancelada" em vermelho, como no protótipo, e "Inutilizada" em âmbar, as duas sem "ação".
 - **Pílula 24h:** verde >12h, âmbar 6-12h, vermelho <6h (urgência cresce).
 - **Drawer:** largura 520px desktop (`.fx-drawer` do protótipo, medido 2026-11-26; era 480px), full-width mobile, ESC fecha, click-outside fecha.
 - **Foco visual:** linha cursor (J/K) com `outline: 2px solid var(--fis)`.

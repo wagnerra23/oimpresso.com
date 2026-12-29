@@ -31,6 +31,8 @@ import {
   isNodeOutdated,
   relatedNodes,
   typeLabelPtBR,
+  semMarcas,
+  semTituloRepetido,
 } from '../_lib/helpers';
 import BlockRenderer from './BlockRenderer';
 import KbFavStar from './KbFavStar';
@@ -64,15 +66,18 @@ interface Props {
   onPrev: () => void;
   onNext: () => void;
   onToggleFav: () => void;
-  onVoteHelpful: () => void;
-  onVoteOutdated: () => void;
-  onReverify: () => void;
-  onAttachToOS: () => void;
-  onSummarizeAI: () => void;
-  onPresent: () => void;
-  onPrint: () => void;
-  onHistory: () => void;
-  onEdit: () => void;
+  /** Sem handler = sem backend: o botão não aparece (charter §6, nunca sucesso falso). */
+  onVoteHelpful?: () => void;
+  onVoteOutdated?: () => void;
+  onReverify?: () => void;
+  /** true enquanto o POST de re-verificar está em voo. */
+  reverifying?: boolean;
+  onAttachToOS?: () => void;
+  onSummarizeAI?: () => void;
+  onPresent?: () => void;
+  onPrint?: () => void;
+  onHistory?: () => void;
+  onEdit?: () => void;
   onPickRelated: (id: number) => void;
   /** chamado quando clica em "#kb-NNN" inline */
   onPickByRef: (ref: string) => void;
@@ -98,6 +103,7 @@ export default function NodeReader({
   onVoteHelpful,
   onVoteOutdated,
   onReverify,
+  reverifying,
   onAttachToOS,
   onSummarizeAI,
   onPresent,
@@ -295,7 +301,7 @@ export default function NodeReader({
         </div>
 
         <h2 className="m-0 text-[20px] font-semibold tracking-tight text-foreground leading-tight">
-          {node.title}
+          {semMarcas(node.title)}
         </h2>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-muted-foreground">
@@ -308,8 +314,14 @@ export default function NodeReader({
               <span className="font-mono">{node.read_time_min} min de leitura</span>
             </>
           )}
-          <span className="text-border">·</span>
-          <span>{node.reads_count} leituras</span>
+          {node.reads_count > 0 && (
+            <>
+              <span className="text-border">·</span>
+              <span>
+                {node.reads_count} {node.reads_count === 1 ? 'leitura' : 'leituras'}
+              </span>
+            </>
+          )}
           {node.last_verified_at && (
             <>
               <span className="text-border">·</span>
@@ -389,7 +401,7 @@ export default function NodeReader({
                     className="w-full text-left rounded-md border border-border bg-background px-3 py-2 hover:border-primary/40 hover:shadow-sm transition-all"
                   >
                     <b className="block text-[12.5px] font-semibold text-foreground line-clamp-2">
-                      {r.title}
+                      {semMarcas(r.title)}
                     </b>
                     <span className="block text-[10.5px] text-muted-foreground mt-1">
                       {r.read_time_min ? `${r.read_time_min} min` : '—'}
@@ -403,8 +415,11 @@ export default function NodeReader({
         )}
       </div>
 
-      {/* Footer actions */}
+      {/* Footer actions — some quando nenhuma ação tem handler. */}
+      {(onVoteHelpful || onVoteOutdated || onReverify || onAttachToOS || (onSummarizeAI && canAiAsk) ||
+        onHistory || onPresent || onPrint || (onEdit && canWrite)) && (
       <footer className="border-t border-border px-5 py-3 flex flex-wrap items-center gap-2 bg-muted/20">
+        {onVoteHelpful && (
         <button
           type="button"
           onClick={onVoteHelpful}
@@ -414,6 +429,8 @@ export default function NodeReader({
           <ThumbsUp size={12} /> Útil{' '}
           <span className="font-mono text-muted-foreground">{node.helpful_count}</span>
         </button>
+        )}
+        {onVoteOutdated && (
         <button
           type="button"
           onClick={onVoteOutdated}
@@ -423,9 +440,10 @@ export default function NodeReader({
           <AlertTriangle size={12} /> Desatualizado{' '}
           <span className="font-mono text-muted-foreground">{node.outdated_votes}</span>
         </button>
+        )}
 
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          {canAiAsk && (
+          {onSummarizeAI && canAiAsk && (
             <button
               type="button"
               onClick={onSummarizeAI}
@@ -435,14 +453,19 @@ export default function NodeReader({
               <Sparkles size={12} /> Resumir IA
             </button>
           )}
+          {onReverify && (
           <button
             type="button"
             onClick={onReverify}
-            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted"
+            disabled={reverifying}
+            aria-busy={reverifying || undefined}
+            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50"
             title="Confirmar que continua válido"
           >
-            <CheckCircle2 size={12} /> Re-verificar
+            <CheckCircle2 size={12} /> {reverifying ? 'Re-verificando…' : 'Re-verificar'}
           </button>
+          )}
+          {onHistory && (
           <button
             type="button"
             onClick={onHistory}
@@ -451,6 +474,8 @@ export default function NodeReader({
           >
             <History size={12} /> Histórico
           </button>
+          )}
+          {onAttachToOS && (
           <button
             type="button"
             onClick={onAttachToOS}
@@ -459,6 +484,8 @@ export default function NodeReader({
           >
             <LinkIcon size={12} /> Anexar a OS
           </button>
+          )}
+          {onPresent && (
           <button
             type="button"
             onClick={onPresent}
@@ -467,6 +494,8 @@ export default function NodeReader({
           >
             <Presentation size={12} /> Apresentar
           </button>
+          )}
+          {onPrint && (
           <button
             type="button"
             onClick={onPrint}
@@ -475,7 +504,8 @@ export default function NodeReader({
           >
             <Printer size={12} /> Imprimir SOP
           </button>
-          {canWrite && (
+          )}
+          {onEdit && canWrite && (
             <button
               type="button"
               onClick={onEdit}
@@ -487,6 +517,7 @@ export default function NodeReader({
           )}
         </div>
       </footer>
+      )}
     </section>
   );
 }
@@ -590,7 +621,7 @@ function BridgeBody({ node }: { node: KbNode }) {
                   },
                 }}
               >
-                {body.content_md}
+                {semTituloRepetido(body.content_md, node.title)}
               </ReactMarkdown>
             </article>
           ) : (

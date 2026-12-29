@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 6 |
 | Telas com `casos.md` | 6 |
-| UC declarados | 111 |
-| UC com teste que os cita | 111 |
+| UC declarados | 114 |
+| UC com teste que os cita | 114 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -117,6 +117,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-OP-22 | Index | 🧪 aguarda veredito da lane |
 | UC-OP-23 | Index | 🧪 aguarda veredito da lane |
 | UC-OP-24 | Index | 🧪 aguarda veredito da lane |
+| UC-OP-25 | Index | 🧪 aguarda veredito da lane |
 | UC-RECIPE-00 | Recipes | 🧪 aguarda veredito da lane |
 | UC-RECIPE-01 | Recipes | 🧪 aguarda veredito da lane |
 | UC-RECIPE-02 | Recipes | 🧪 aguarda veredito da lane |
@@ -153,6 +154,8 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-REPORT-06 | Report | 🧪 aguarda veredito da lane |
 | UC-REPORT-07 | Report | 🧪 aguarda veredito da lane |
 | UC-REPORT-08 | Report | 🧪 aguarda veredito da lane |
+| UC-SUPRI-160 | Index | 🧪 aguarda veredito da lane |
+| UC-V424 | Index | 🧪 aguarda veredito da lane |
 
 ---
 

@@ -339,7 +339,15 @@ class DataController extends Controller
             $taxonomia = fn (string $key, string $label, string $href): array => $taxonomiaReact
                 ? ['key' => $key, 'label' => $label, 'href' => $href]
                 : ['key' => $key, 'label' => $label, 'href' => $href, 'recarrega' => true];
-            Menu::modify('admin-sidebar-menu', function ($menu) use ($taxonomia) {
+            // Com a regra `menu_segue_permissao`, a aba só aparece para quem a tela deixa entrar.
+            // Tipos de Folga e Configurações não dependem da regra: somem sempre para quem a rota
+            // barra (auditoria Essentials 2026-12-22, D14; provado em HrmMenuRotaTest).
+            /** @var mixed $eu */
+            $eu = auth()->user();
+            $livre = ! app(\App\Services\Acesso\RegrasDaEmpresa::class)->vale('menu_segue_permissao', (int) $business_id);
+            $so = fn (bool $pode, array $aba): array => $livre || $pode ? [$aba] : [];
+            $admin = (bool) $module_util->is_admin($eu, $business_id);
+            Menu::modify('admin-sidebar-menu', function ($menu) use ($taxonomia, $eu, $so, $admin, $livre) {
                 // ADR 0180 Fase 4 Wave D FINANÇAS+PESSOAS (2026-05-21): entry HRM é
                 // principal do grupo PESSOAS — declara atalho kbd + primary action
                 // + ghosts tabs no `attributes` propagados pelo LegacyMenuAdapter
@@ -362,28 +370,27 @@ class DataController extends Controller
                             'active'   => request()->segment(1) == 'hrm',
                             'style'    => config('app.env') == 'demo' ? 'background-color: #605ca8 !important;' : '',
                             'shortcut' => 'G H',
-                            'primary'  => [
+                            'primary'  => ! $livre && ! $eu->can('user.create') ? null : [
                                 'label'    => 'Novo colaborador',
                                 'href'     => '/users/create',
                                 'shortcut' => 'N',
                             ],
                             'ghosts'   => [
                                 ['key' => 'dashboard',    'label' => 'Dashboard HRM',  'href' => '/hrm/dashboard'],
-                                ['key' => 'colaboradores','label' => 'Colaboradores',  'href' => '/users'],
-                                ['key' => 'leave',        'label' => 'Solicitações',   'href' => '/hrm/leave'],
-                                ['key' => 'leave-type',   'label' => 'Tipos de Folga', 'href' => '/hrm/leave-type'],
+                                ...$so($eu->can('user.view') || $eu->can('user.create'), ['key' => 'colaboradores','label' => 'Colaboradores',  'href' => '/users']),
+                                ...$so($eu->can('essentials.crud_all_leave') || $eu->can('essentials.crud_own_leave'), ['key' => 'leave', 'label' => 'Solicitações', 'href' => '/hrm/leave']),
+                                ...($eu->can('essentials.crud_leave_type') ? [['key' => 'leave-type', 'label' => 'Tipos de Folga', 'href' => '/hrm/leave-type']] : []),
                                 ['key' => 'holiday',      'label' => 'Feriados',       'href' => '/hrm/holiday'],
                                 // [W] 2026-11-06: tela existia (SalesTargetController, Page Essentials/Metas) sem
                                 // porta no menu. Rótulo e posição do protótipo (`data.jsx`, ghosts do HRM: hrm-metas).
-                                // Mesma audiência da tela: o controller libera quem tem `essentials_module`.
-                                ['key' => 'sales-target', 'label' => 'Metas de venda', 'href' => '/hrm/sales-target'],
+                                ...$so($eu->can('essentials.access_sales_target'), ['key' => 'sales-target', 'label' => 'Metas de venda', 'href' => '/hrm/sales-target']),
                                 // Departamentos e Cargos: a tela de cadastro (TaxonomyController, type=hrm_*) existia
                                 // sem aba. Rótulo e posição do protótipo (`hrm-page.jsx`, constante TABS). `recarrega`
                                 // enquanto a tela React não está ligada para a empresa: a rota responde Blade.
                                 $taxonomia('departments', 'Departamentos', '/taxonomies?type=hrm_department'),
                                 $taxonomia('designations', 'Cargos', '/taxonomies?type=hrm_designation'),
                                 ['key' => 'payroll',      'label' => 'Folha',          'href' => '/hrm/payroll'],
-                                ['key' => 'settings',     'label' => 'Configurações',  'href' => '/hrm/settings'],
+                                ...($admin ? [['key' => 'settings', 'label' => 'Configurações', 'href' => '/hrm/settings']] : []),
                             ],
                         ]
                     )
@@ -413,17 +420,19 @@ class DataController extends Controller
                 // Dropdown "Essentials" — Tarefas, Mensagens, Documentos, Lembretes
                 $menu->dropdown(
                     __('essentials::lang.essentials'),
-                    function ($sub) {
+                    function ($sub) use ($eu, $livre) {
                         $sub->url(
                             action([\Modules\Essentials\Http\Controllers\ToDoController::class, 'index']),
                             __('essentials::lang.todo'),
                             ['icon' => 'fa fas fa-check-circle']
                         );
-                        $sub->url(
-                            action([\Modules\Essentials\Http\Controllers\EssentialsMessageController::class, 'index']),
-                            __('essentials::lang.messages'),
-                            ['icon' => 'fa fas fa-comments']
-                        );
+                        if ($livre || $eu->can('essentials.view_message') || $eu->can('essentials.create_message')) {
+                            $sub->url(
+                                action([\Modules\Essentials\Http\Controllers\EssentialsMessageController::class, 'index']),
+                                __('essentials::lang.messages'),
+                                ['icon' => 'fa fas fa-comments']
+                            );
+                        }
                         $sub->url(
                             action([\Modules\Essentials\Http\Controllers\DocumentController::class, 'index']),
                             __('essentials::lang.document'),
@@ -517,31 +526,62 @@ class DataController extends Controller
      */
     public function afterModelSaved($data)
     {
-        if ($data['event'] = 'user_saved') {
-            $user = $data['model_instance'];
-            $user->essentials_department_id = request()->input('essentials_department_id');
-            $user->essentials_designation_id = request()->input('essentials_designation_id');
-            $user->essentials_salary = request()->input('essentials_salary');
-            $user->essentials_pay_period = request()->input('essentials_pay_period');
-            $user->essentials_pay_cycle = request()->input('essentials_pay_cycle');
-            $user->location_id = request()->input('location_id');
-            $user->save();
+        // Antes era `$data['event'] = 'user_saved'` (atribuição, sempre verdadeira) e rodava em
+        // toda empresa, com ou sem o pacote do Essentials (auditoria Essentials 2026-12-22, D5/D17).
+        if (($data['event'] ?? null) !== 'user_saved') {
+            return;
+        }
+        $user = $data['model_instance'] ?? null;
+        if (! $user instanceof User) {
+            return;
+        }
+        if (! (new ModuleUtil())->hasThePermissionInSubscription($user->business_id, 'essentials_module')) {
+            return;
+        }
 
-            $non_deleteable_pc_ids = $this->getNonDeletablePayComponents($user->business_id, $user->id);
+        $user->setAttribute('essentials_department_id', request()->input('essentials_department_id'));
+        $user->setAttribute('essentials_designation_id', request()->input('essentials_designation_id'));
+        $user->setAttribute('essentials_salary', $this->salarioParaGravar(request()->input('essentials_salary'), $user->getAttribute('essentials_salary')));
+        $user->setAttribute('essentials_pay_period', request()->input('essentials_pay_period'));
+        $user->setAttribute('essentials_pay_cycle', request()->input('essentials_pay_cycle'));
+        $user->setAttribute('location_id', request()->input('location_id'));
+        $user->save();
 
-            //delete  existing pay component
-            EssentialsUserAllowancesAndDeduction::where('user_id', $user->id)
-                    ->whereNotIn('allowance_deduction_id', $non_deleteable_pc_ids)
-                    ->delete();
+        $non_deleteable_pc_ids = $this->getNonDeletablePayComponents($user->business_id, $user->id);
 
-            //if pay component exist add to db
-            if (! empty(request()->input('pay_components'))) {
-                $pay_components = request()->input('pay_components');
-                foreach ($pay_components as $key => $pay_component) {
-                    EssentialsUserAllowancesAndDeduction::insert(['user_id' => $user->id, 'allowance_deduction_id' => $pay_component]);
-                }
+        //delete  existing pay component
+        EssentialsUserAllowancesAndDeduction::where('user_id', $user->id)
+                ->whereNotIn('allowance_deduction_id', $non_deleteable_pc_ids)
+                ->delete();
+
+        //if pay component exist add to db
+        if (! empty(request()->input('pay_components'))) {
+            $pay_components = request()->input('pay_components');
+            foreach ($pay_components as $key => $pay_component) {
+                EssentialsUserAllowancesAndDeduction::insert(['user_id' => $user->id, 'allowance_deduction_id' => $pay_component]);
             }
         }
+    }
+
+    /**
+     * Salário como o formulário manda → número para a coluna decimal(22,4).
+     *
+     * O campo do drawer aceita "1.500,00"; gravado cru, o MySQL não-estrito guardava 1.5. O parser é
+     * o `num_uf` do projeto (vírgula = decimal; ponto + 3 dígitos = milhar; ponto + 4 ou mais = decimal).
+     * Vazio → null, como antes. Se o texto é o próprio valor atual como o drawer o carrega
+     * (`(string) (float)`, ex. "1234.567"), o valor atual fica: sem isso o `num_uf` leria aquele ponto
+     * como milhar.
+     */
+    private function salarioParaGravar($valor, $atual)
+    {
+        if ($valor === null || trim((string) $valor) === '') {
+            return null;
+        }
+        if ($atual !== null && $atual !== '' && trim((string) $valor) === (string) (float) $atual) {
+            return $atual;
+        }
+
+        return (new ModuleUtil())->num_uf(trim((string) $valor));
     }
 
     public function profitLossReportData($data)

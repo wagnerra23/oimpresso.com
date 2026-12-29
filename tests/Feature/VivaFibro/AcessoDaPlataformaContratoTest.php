@@ -25,7 +25,7 @@ it('C1-10 superadmin abrindo dado de outra empresa gera registro de acesso visí
 
     $this->actingAs($super);
     session(['user.business_id' => 1, 'user' => ['business_id' => 1, 'id' => $super->id]]);
-    $this->get('/sign-in-as-user/'.$alvo->id.'?save_current=1')->assertRedirect();
+    $this->get('/sign-in-as-user/'.$alvo->id.'?save_current=1&motivo=Chamado+de+teste')->assertRedirect();
 
     $log = DB::table('support_access_logs')->orderByDesc('id')->first();
     expect(DB::table('support_access_logs')->count())->toBe($antes + 1)
@@ -89,7 +89,7 @@ it('C1-10 superadmin entrando sem guardar a conta de origem fica registrado e n�
 
     $this->actingAs($super);
     session(['user.business_id' => 1, 'user' => ['business_id' => 1, 'id' => $super->id]]);
-    $this->get('/sign-in-as-user/'.$alvo->id)->assertRedirect(); // sem save_current
+    $this->get('/sign-in-as-user/'.$alvo->id.'?motivo=Chamado+de+teste')->assertRedirect(); // sem save_current
     expect(DB::table('support_access_logs')->count())->toBe($antes + 1)
         ->and(session('acesso_plataforma_por'))->toBe((int) $super->id);
 
@@ -110,7 +110,7 @@ it('C1-10 superadmin com conta de origem guardada entrando em outra empresa tamb
     // a sessão já tem previous_user_id (ex.: entrou em si mesmo com save_current)
     $this->actingAs($super);
     session(['previous_user_id' => $super->id, 'user.business_id' => 1, 'user' => ['business_id' => 1, 'id' => $super->id]]);
-    $this->get('/sign-in-as-user/'.$alvo->id.'?save_current=1')->assertRedirect();
+    $this->get('/sign-in-as-user/'.$alvo->id.'?save_current=1&motivo=Chamado+de+teste')->assertRedirect();
 
     expect(DB::table('support_access_logs')->count())->toBe($antes + 1)
         ->and(DB::table('support_access_logs')->orderByDesc('id')->value('target_user_id'))->toBe((int) $alvo->id);
@@ -172,4 +172,28 @@ it('C1-10 superadmin trancando usuário, ativando/desativando e mexendo no plano
             expect($acao()->action)->toBe('alterou_assinatura')->and((int) $acao()->business_id)->toBe((int) $ficha->empresa_id);
         }
     }
+});
+
+it('C1-10 aberto como usuário SEM login, o superadmin consegue voltar para a conta de origem (e só para ela)', function () {
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('Exige MySQL (ADR 0358).');
+    }
+    $a = User::find((int) DB::table('business')->where('id', (int) $this->seededTenant()->id)->value('owner_id'));
+    $b = User::find((int) DB::table('business')->where('id', (int) $this->seededSupportClientTenant()->id)->value('owner_id'));
+    $super = User::where('business_id', 1)->orderBy('id')->firstOrFail();
+    config(['constants.administrator_usernames' => $super->username]);
+
+    // Usuário sem login (allow_login = 0): o CheckUserLogin barra tudo fora de /home.
+    $a->allow_login = 0;
+    $a->save();
+    $this->actingAs($a->fresh());
+    session(['previous_user_id' => $super->id, 'user.business_id' => (int) $a->business_id]);
+
+    // Terceiro segue barrado.
+    $this->get('/sign-in-as-user/'.$b->id)->assertForbidden();
+    $this->assertAuthenticatedAs($a);
+
+    // A volta para a conta de origem passa.
+    $this->get('/sign-in-as-user/'.$super->id)->assertRedirect();
+    $this->assertAuthenticatedAs($super);
 });

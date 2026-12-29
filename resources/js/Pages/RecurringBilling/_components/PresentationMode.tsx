@@ -2,7 +2,7 @@
 import { useEffect, useMemo } from 'react';
 
 interface KpisLite { mrr: number; mrr_delta: number; churn_count: number; churn_rate: number; active_count: number; total_ltv: number }
-interface SubLite { status: string; plan_id: number; next_value: number }
+interface SubLite { status: string; plan_id: number; por_mes: number }
 interface PlanLite { id: number; name: string; price: number }
 interface Props { kpis: KpisLite; subs: SubLite[]; plans: PlanLite[]; onClose: () => void }
 
@@ -27,7 +27,7 @@ export default function PresentationMode({ kpis, subs, plans, onClose }: Props) 
     const active = subs.filter((s) => s.status !== 'cancelada');
     const rows = plans.map((p) => {
       const planSubs = active.filter((s) => s.plan_id === p.id);
-      const mrr = planSubs.filter((s) => s.status === 'em_dia').reduce((acc, s) => acc + (s.next_value || p.price), 0);
+      const mrr = planSubs.reduce((acc, s) => acc + (s.por_mes || 0), 0);
       return { ...p, count: planSubs.length, mrr };
     });
     return rows.sort((a, b) => b.mrr - a.mrr);

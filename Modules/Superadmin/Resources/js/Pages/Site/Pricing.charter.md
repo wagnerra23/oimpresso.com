@@ -22,14 +22,14 @@ related_runbook: memory/requisitos/Superadmin/RUNBOOK-pricing.md
 ---
 
 ## Mission
-Expõe os planos do produto pra prospect decidir. O visitante alterna entre cobrança mensal/anual, compara tiers e é conduzido a `Começar grátis` (`/login`) ou `Falar com o time` (`/c/contact-us`). Backend já entrega `packages` (`Package::listPackages`) + `permissions`, mas os tiers hoje estão majoritariamente hardcoded em `PricingTiers.tsx` pra acelerar a entrega (PR2 planeja hidratar com DB).
+Expõe os planos do produto pra prospect decidir. O visitante compara os planos e é conduzido a `Agendar demonstração` (`/c/contact-us`). Backend já entrega `packages` (`Package::listPackages`) + `permissions`, mas os tiers hoje estão majoritariamente hardcoded em `PricingTiers.tsx` pra acelerar a entrega (PR2 planeja hidratar com DB).
 
 ---
 
 ## Goals — Features (faz)
-- Toggle de billing (mensal/anual) com selo `−20%` no anual (estado local `useState`).
-- Renderiza `PricingTiers` (recebe `billing` + `packages`) + linha de confiança (suporte humano/LGPD/cancelamento) + `PricingFaq`.
-- CTA final: `Começar grátis` → `/login` e `Falar com o time` → `/c/contact-us`.
+- Mostra o valor só quando há pacote público em Superadmin › Pacotes; sem pacote, `Sob consulta`. O valor nunca fica no código.
+- Renderiza `PricingTiers` (recebe `packages`) + linha de confiança (suporte humano/LGPD/cancelamento) + `PricingFaq`.
+- CTA final: `Agendar demonstração` e `Tirar uma dúvida` → `/c/contact-us`.
 
 ---
 
@@ -37,7 +37,6 @@ Expõe os planos do produto pra prospect decidir. O visitante alterna entre cobr
 - ❌ Não executa checkout/compra/troca de plano aqui — só apresenta e encaminha (compra é fluxo separado no superadmin/pacotes).
 - ❌ Não exige login nem escopa por `business_id` (página institucional pública).
 - ❌ Não usa AppShellV2/sidebar (é `SiteLayout` público).
-- ❌ Não persiste a escolha de billing (estado só client-side) — inferência pendente de Wagner.
 
 ---
 

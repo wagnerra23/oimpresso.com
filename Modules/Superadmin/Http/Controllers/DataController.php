@@ -5,6 +5,7 @@ namespace Modules\Superadmin\Http\Controllers;
 use App\System;
 use App\Utils\Util;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Route;
 use Menu;
 use Modules\Superadmin\Notifications\NewBusinessNotification;
 use Modules\Superadmin\Notifications\NewBusinessWelcomNotification;
@@ -134,6 +135,16 @@ class DataController extends Controller
                     'icon'   => 'fa fas fa-user-shield',
                     'active' => request()->segment(1) == 'superadmin',
                     'group'  => 'plataforma',
+                    // [W] 2026-12-21: o dropdown `moduleNav` ao lado do título saiu; a navegação do
+                    // módulo vira abas abaixo do PageHeader (`SuperadminTabs` → `ModuleTabs`), na
+                    // ordem do protótipo (`superadmin-page.jsx` → SA_ABAS). Uma lista só para o
+                    // sidebar e as abas (ADR 0180). Módulos vem depois: o
+                    // protótipo não a desenha. Aponta para a lista, não para /superadmin/install, que abria
+                    // sozinho o diálogo "Reinstalar Superadmin?" ([W] 2026-12-22). "Páginas do site" saiu do menu ([W] 2026-12-22): repetia o
+                    // CMS e estava sem nenhuma página; a tela segue em /superadmin/frontend-pages.
+                    // [W] 2026-12-22: 8 itens em PLATAFORMA, sem submenu. `area` é o item do sidebar que
+                    // junta as telas (`abrirSuperadmin`) e as abas que aparecem dentro delas (`ModuleTabs`).
+                    'ghosts' => $this->telasDaPlataforma(),
                 ]
             )->order(95);
         }
@@ -152,6 +163,51 @@ class DataController extends Controller
                 );
             });
         }
+    }
+
+    /**
+     * Telas do superadmin, na ordem do menu e das abas. As de outros módulos (Conector, Indicações,
+     * Leis e mapa, Acessos, as técnicas da Forja) só entram quando a rota existe: módulo desligado não vira
+     * link morto. A tela que pede permissão própria só entra para quem a tem: aba que responde 403 engana.
+     *
+     * @return array<int, array{area: string, key: string, label: string, href: string, icon: string}>
+     */
+    private function telasDaPlataforma(): array
+    {
+        $telas = [
+            // área, key, rótulo, endereço, ícone, rota exigida (null = sempre), permissão além de superadmin
+            ['Visão geral', 'visao', 'Visão geral', '/superadmin', 'layout-dashboard', null],
+            ['Clientes', 'negocios', 'Clientes', '/superadmin/business', 'building-2', null],
+            ['Clientes', 'assinaturas', 'Assinaturas', '/superadmin/superadmin-subscription', 'receipt-text', null],
+            ['Clientes', 'pacotes', 'Pacotes', '/superadmin/packages', 'package', null],
+            ['Clientes', 'usuarios', 'Usuário 360°', '/superadmin/usuarios', 'user-search', null],
+            ['Clientes', 'comunicador', 'Comunicador', '/superadmin/communicator', 'messages-square', null],
+            ['Associações e clínicas', 'indicacoes', 'Indicações', '/clinica-plataforma/indicacoes', 'user-plus', 'clinica.plataforma.indicacoes'],
+            ['Associações e clínicas', 'leis', 'Leis e mapa', '/associacoes/leis', 'scale', 'associacoes.leis'],
+            ['Manutenção', 'modulos', 'Módulos', '/modulos', 'wrench', null],
+            ['Manutenção', 'backup', 'Backup', '/backup', 'archive', null],
+            ['Manutenção', 'conector', 'Conector', '/connector/client', 'plug', 'connector.client.index'],
+            ['Manutenção', 'configuracoes', 'Configurações', '/superadmin/settings', 'settings', null],
+            ['Manutenção', 'conexoes-ia', 'Conexões de IA', '/superadmin/conexoes-ia', 'bot', 'jana.conexoes-ia.index'],
+            ['Manutenção', 'acessos', 'Acessos', '/suporte/log', 'file-lock-2', 'suporte.log'],
+            // A parte técnica que era da Forja (ADR 0507): o trabalho da equipe ficou em "Equipe".
+            ['Manutenção', 'saude', 'Saúde do sistema', '/forja/saude', 'activity', 'forja.saude', 'jana.mcp.usage.all'],
+            ['Manutenção', 'mcp', 'MCP', '/forja/mcp', 'server', 'forja.mcp', 'jana.mcp.usage.all'],
+            ['Manutenção', 'integrador', 'Integrador', '/forja/integrador', 'git-merge', 'forja.integrador', 'jana.mcp.usage.all'],
+            ['Manutenção', 'acesso-mcp', 'Acesso ao MCP', '/team-mcp/team', 'key-round', 'team-mcp.team.index', 'jana.mcp.usage.all'],
+            ['Manutenção', 'sessoes', 'Sessões do Claude', '/team-mcp/cc-sessions', 'terminal', 'team-mcp.cc.index', 'jana.cc.read.team'],
+        ];
+
+        $saida = [];
+        foreach ($telas as $tela) {
+            [$area, $key, $label, $href, $icon, $rota] = $tela;
+            $permissao = $tela[6] ?? null;
+            if (($rota === null || Route::has($rota)) && ($permissao === null || auth()->user()->can($permissao))) {
+                $saida[] = compact('area', 'key', 'label', 'href', 'icon');
+            }
+        }
+
+        return $saida;
     }
 
     /**

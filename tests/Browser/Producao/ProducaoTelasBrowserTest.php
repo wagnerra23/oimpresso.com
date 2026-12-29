@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Pest 4 Browser — render + axe das 7 telas Inertia de Modules/Producao.
+ * Pest 4 Browser — render + axe das 7 telas Inertia de Modules/Producao e da lista geral de Ordens de Serviço.
  *
  * ── O BURACO QUE ISTO FECHA (auditoria Produção 2026-11-05, eixo 1 §5, achado P4) ──
  * `screen-coverage-map.mjs` dava `Producao · E2E 0`: nenhuma tela do módulo abria num browser
@@ -70,7 +70,7 @@ beforeEach(function () {
 
 afterEach(function () {
     pcbLimpar();
-    // A OP ao lado liga a chave da moldura por stub; sem ele, as outras telas seguem a chave real.
+    // A OP ao lado desliga as outras chaves por stub; a moldura vale para toda empresa desde 2026-12-17.
     app()->forgetInstance(\App\Services\FeatureFlagService::class);
 });
 
@@ -167,12 +167,44 @@ it('UC-PCV-10 · UC-PCOSF-10 · o endereço antigo da Ficha abre o Quadro com o 
     $page->assertNoAccessibilityIssues(level: 0);
 });
 
+// ── Ordens de Serviço, a lista geral (`/producao/ordens`, UC-PCOS-01/06) ────────
+// A tela só existe com a flag `useV2OrdensServico` ligada para a empresa (senão 404). O stub liga só
+// ela e deixa as outras desligadas, como em `pcbOpAoLado`. O admin 98 passa no gate da fonte Produção
+// (pacote da assinatura acima + `producao.access` pelo Admin#98), então a OS do tenant entra na lista.
+// O cabeçalho aqui é o PageHeader do DS, não o `.pcv-ph` das outras telas: espera a linha da OS na lista.
+it('UC-PCOS-01 · UC-PCOS-06 · Ordens de Serviço abre em Abertas com a OS da Produção e tem 0 violações axe CRITICAL', function () {
+    $id = pcbCriarOs();
+    app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
+    {
+        public function __construct() {}
+
+        public function isOn(string $flag, array $attrs = []): bool
+        {
+            return $flag === \Modules\Producao\Http\Controllers\OrdensController::FLAG;
+        }
+    });
+
+    $page = visit('/_visreg-login/'.PCB_ADMIN.'?to='.urlencode('/producao/ordens'))->resize(1280, 800);
+    // A lista é prop deferida: espera a linha da OS chegar.
+    $js = '(() => (document.querySelector("[data-contract=lista]")?.textContent ?? "").replace(/\\s+/g, " "))()';
+    $visto = '';
+    for ($i = 0; $i < 60 && ! str_contains($visto, "OP {$id}"); $i++) {
+        $page->wait(0.25);
+        $visto = (string) $page->script($js);
+    }
+
+    expect((string) $page->script('window.location.pathname'))->toBe('/producao/ordens')
+        ->and((string) $page->script('(document.querySelector("[data-contract=cabecalho]")?.textContent ?? "")'))->toContain('Ordens de Serviço')
+        ->and($visto)->toContain("OP {$id}");
+    $page->assertNoAccessibilityIssues(level: 0);
+});
+
 // ── A ordem de produção ao lado da conversa da Jana (UC-PCOSF-12) ──────────────
 // A ficha da OP leva a `/producao/ordens/{id}`, que redireciona ao Quadro com a Ficha aberta. No
 // quadro de 576px (`lado=1`), o redirecionamento tem de manter o quadro e a Ficha tem de caber;
 // o que vazar sai pelo nome. Só tabela larga, em contêiner que rola e cabe, não conta.
 
-/** Abre a OP com `lado=1` a 576px (chave da moldura por stub) e espera a Ficha com a OP. */
+/** Abre a OP com `lado=1` a 576px (outras chaves desligadas por stub) e espera a Ficha com a OP. */
 function pcbOpAoLado(int $id)
 {
     app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
@@ -181,7 +213,7 @@ function pcbOpAoLado(int $id)
 
         public function isOn(string $flag, array $attrs = []): bool
         {
-            return $flag === \App\Support\Shell\MolduraAoLado::CHAVE;
+            return false; // As chaves da Jana saíram em 2026-12-17 (decisão [W]); as outras seguem desligadas.
         }
     });
 

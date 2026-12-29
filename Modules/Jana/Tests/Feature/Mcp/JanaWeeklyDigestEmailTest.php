@@ -55,7 +55,8 @@ afterEach(function () {
     }
 
     Schema::dropIfExists('mcp_weekly_digests');
-    foreach (glob(base_path('memory/sessions/WEEKLY-DIGEST-9999-W*.md') ?: []) as $f) {
+    // Só as semanas deste arquivo: os testes rodam em paralelo na mesma pasta.
+    foreach ((glob(base_path('memory/sessions/WEEKLY-DIGEST-9999-W1*.md')) ?: []) as $f) {
         @unlink($f);
     }
 });

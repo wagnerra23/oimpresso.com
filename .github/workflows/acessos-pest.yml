@@ -23,12 +23,15 @@ name: Acessos · Pest (MySQL)
 #     tem customer.view|view_own (achado 2026-10-01: o caminho React não checava permissão).
 #   - SuporteLogContratoTest — Modo Suporte (ADR 0305): /suporte/log lê a trilha append-only,
 #     nunca mostra a operadora e barra não-agente. Entra por ARQUIVO, não por diretório: os
-#     outros 7 testes de tests/Feature/Support/ nunca rodaram em PR, e ligá-los é outro PR.
+#     outros testes de tests/Feature/Support/ nunca rodaram em PR, e ligá-los é outro PR.
 #   - CaixaContratoTest — Voz do Cliente (modulos-faltantes/03): /voz-do-cliente em Inertia (Blade e flag
 #     removidas no F5 de 2026-10-27), 403 sem vozdocliente.triar e isolamento 98×99. O controller
 #     e a Page do módulo estão no gatilho.
 #   - ReclamarContratoTest — botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105): o POST grava
 #     tela, URL, tipo e autor no negócio da sessão; o portão `shell.voz_do_cliente`; isolamento 98×99.
+#   - MenuLinksLevamARotaContratoTest — todo link do menu (entrada, filho, aba, botão principal)
+#     casa com uma rota GET registrada (origem #10285: "Novo título" do Financeiro dava 404 em
+#     produção). Os DataControllers dos módulos estão no gatilho porque é lá que os links nascem.
 #   - RoleTenantIsolationTest — Tier 0 (ADR 0093): /roles/{id} não alcança papel de outro
 #     negócio. Traz o controle POSITIVO junto, senão um filtro largo demais passaria no
 #     negativo e o teste diria "ninguém edita nada" chamando isso de sucesso.
@@ -65,8 +68,19 @@ on:
       # cobertura (a pegadinha que o sells-pest.yml documenta no próprio paths:).
       - 'app/Http/Controllers/RoleController.php'
       - 'app/Http/Controllers/Restaurant/**'
+      - 'Modules/Restaurante/Http/**'
+      - 'Modules/Restaurante/Routes/**'
+      - 'tests/Support/RestaurantePacote.php'
       - 'app/Utils/RestaurantUtil.php'
-      - 'resources/js/Pages/Restaurante/**'
+      - 'app/Utils/TransactionUtil.php'  # UC-MODIF-08: o insumo do adicional baixa aqui
+      - 'app/TransactionSellLine.php'  # UC-MODIF-14..18
+      - 'app/Observers/InsumoDoRascunhoObserver.php'  # UC-MODIF-14..18
+      - 'app/Observers/TransactionMargemMinimaObserver.php'  # UC-MODIF-14..18
+      - 'app/Services/Loja/SeparacaoDaLoja.php'  # UC-MODIF-14..18
+      - 'app/Http/Controllers/UnitController.php'  # UC-MODIF-14..18
+      - 'app/Http/Controllers/SellPosController.php'  # UC-MODIF-14..18
+      - 'app/Http/Controllers/SellController.php'  # UC-MODIF-14..18
+      - 'Modules/Restaurante/Resources/js/Pages/Restaurante/**'
       - 'tests/Feature/Restaurante/**'
       - 'app/Http/Controllers/ContactController.php'
       - 'app/Services/Pessoas/**'
@@ -81,6 +95,22 @@ on:
       - 'app/Providers/AuthServiceProvider.php'
       - 'app/Http/Controllers/SalesCommissionAgentController.php'
       - 'app/Http/Controllers/ManageUserController.php'
+      - 'app/Services/Acesso/**'
+      - 'app/Http/Controllers/SegurancaController.php'
+      - 'app/Http/Controllers/MeuSegundoFatorController.php'
+      - 'app/Http/Controllers/Auth/*.php'
+      - 'app/Http/Controllers/Install/InstallController.php'
+      - 'app/Http/Middleware/EncerraOutrosAcessos.php'
+      - 'app/Console/Commands/AcessoLimparHistoricoCommand.php'
+      - 'database/migrations/*_create_acesso_tables.php'
+      - 'resources/js/Pages/Seguranca/**'
+      - 'app/Http/Middleware/Authenticate.php'
+      - 'app/Http/Middleware/ConfereLeitura.php'
+      - 'app/Console/Commands/AcessoConferirCommand.php'
+      - 'app/Http/Controllers/Auth/ResetPasswordController.php'
+      - 'config/acesso.php'
+      - 'Modules/Connector/Http/Controllers/Api/UserController.php'
+      - 'Modules/Connector/Routes/api.php'
       - 'app/Http/Controllers/UserController.php'
       - 'resources/views/manage_user/**'
       - 'app/Http/Controllers/ReportController.php'
@@ -89,6 +119,9 @@ on:
       - 'app/Notifications/CustomerNotification.php'
       - 'app/Notifications/SupplierNotification.php'
       - 'app/Utils/NotificationUtil.php'
+      - 'app/Console/Commands/AutoSendPaymentReminder.php'
+      - 'app/Services/Envio/**'
+      - 'config/envio_cliente.php'
       - 'app/Util/HtmlSanitizer.php'
       - 'resources/views/notification_template/**'
       - 'tests/Feature/NotificationTemplateTest.php'
@@ -102,6 +135,11 @@ on:
       - 'resources/views/role/**'
       - 'tests/Feature/Roles/**'
       - 'tests/Feature/Users/**'
+      - 'tests/Feature/Menu/**'
+      - 'Modules/*/Http/Controllers/DataController.php'
+      - 'app/Http/Middleware/AdminSidebarMenu.php'
+      - 'app/Services/ShellMenuBuilder.php'
+      - 'app/Services/LegacyMenuAdapter.php'
       - 'tests/Feature/Relatorios/**'
       # As páginas de Relatórios: os testes acima conferem a página Inertia de cada relatório; sem
       # esta linha, mudar só a página não rodava os casos de uso dela (2026-12-02, PR do DataGrid).
@@ -112,9 +150,16 @@ on:
       - 'app/Http/Middleware/EnsureSupportAccess.php'
       - 'app/SupportAccessLog.php'
       - 'tests/Feature/Support/SuporteLogContratoTest.php'
+      - 'tests/Feature/Support/SupportAcessarComoTest.php'
       - 'tests/Feature/VozDoCliente/**'
-      - 'Modules/VozDoCliente/Http/Controllers/SinalController.php'
+      - 'Modules/VozDoCliente/Http/Controllers/**'
       - 'Modules/VozDoCliente/Http/Requests/**'
+      - 'Modules/VozDoCliente/Entities/**'
+      - 'Modules/VozDoCliente/Listeners/**'
+      - 'Modules/VozDoCliente/Providers/**'
+      - 'Modules/VozDoCliente/Routes/**'
+      - 'Modules/VozDoCliente/Services/**'
+      - 'Modules/Forja/Database/Migrations/*chamados*'
       - 'Modules/VozDoCliente/Database/Migrations/**'
       - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
       - 'app/Http/Middleware/HandleInertiaRequests.php'
@@ -122,16 +167,9 @@ on:
       - 'app/Http/Controllers/PrinterController.php'
       - 'app/Http/Controllers/BarcodeController.php'
       - 'app/Http/Controllers/BusinessLocationController.php'
-      - 'Modules/Woocommerce/Http/Controllers/WoocommerceController.php'
-      - 'Modules/Woocommerce/Resources/js/Pages/Woocommerce/**'
-      - 'Modules/Woocommerce/Tests/Feature/Painel*'
-      - 'Modules/Woocommerce/Tests/Feature/Configuracao*'
-      - 'Modules/Woocommerce/Tests/Feature/Log*'
-      # US-WOO-007 — estoque do ERP volta para a Woo (job + listener + provider sob teste).
-      - 'Modules/Woocommerce/Jobs/**'
-      - 'Modules/Woocommerce/Listeners/**'
-      - 'Modules/Woocommerce/Providers/WoocommerceServiceProvider.php'
-      - 'Modules/Woocommerce/Tests/Feature/EstoqueVoltaParaWoo*'
+      # Woocommerce inteiro (lote 0.1 da auditoria 2026-12-22): webhook, Utils, Services, Console e
+      # Routes ficavam fora e davam skip-as-pass. O comando roda o diretório de testes do módulo.
+      - 'Modules/Woocommerce/**'
       - 'app/Http/Controllers/BusinessController.php'
       - 'app/Utils/ModuleUtil.php'
       - 'app/Services/FeatureFlagService.php'
@@ -143,10 +181,11 @@ on:
       - 'app/Http/Controllers/AccountController.php'
       - 'app/Services/Contas/**'
       - 'Modules/Financeiro/Http/Controllers/ContaBancariaController.php'
-      - 'app/Http/Controllers/Restaurant/TableController.php'
-      - 'app/Http/Controllers/Restaurant/ModifierSetsController.php'
+      - 'Modules/Restaurante/Http/**'
+      - 'Modules/Restaurante/Routes/**'
+      - 'tests/Support/RestaurantePacote.php'
       - 'app/Utils/RestaurantUtil.php'
-      - 'resources/js/Pages/Restaurante/**'
+      - 'Modules/Restaurante/Resources/js/Pages/Restaurante/**'
       - 'tests/Feature/Restaurante/**'
       - 'resources/views/printer/**'
       - 'tests/Feature/Configuracoes/**'
@@ -159,7 +198,10 @@ on:
       - 'scripts/casos-backlog/telas.json'
       - 'database/migrations/*_create_doc_casos_marcas_e_permissoes.php'
       - 'resources/js/Pages/Documentacao/CasosPorTela*'
-      - 'tests/Feature/Documentacao/CasosPorTela*'
+      - 'tests/Feature/Documentacao/**'
+      - 'app/Http/Controllers/DocumentacaoController.php'
+      - 'app/Console/Commands/DocumentacaoNivelInternoCommand.php'
+      - 'database/migrations/*_add_documentacao_interno_ver_permission.php'
       - 'database/schema/mysql-schema.sql'
       - 'database/factories/UserFactory.php'
       - '.github/workflows/acessos-pest.yml'
@@ -171,22 +213,10 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Acessos · MySQL)
     runs-on: ubuntu-latest
-
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
 
     steps:
       - uses: actions/checkout@v4
@@ -199,8 +229,19 @@ jobs:
             acessos:
               - 'app/Http/Controllers/RoleController.php'
               - 'app/Http/Controllers/Restaurant/**'
+              - 'Modules/Restaurante/Http/**'
+              - 'Modules/Restaurante/Routes/**'
+              - 'tests/Support/RestaurantePacote.php'
               - 'app/Utils/RestaurantUtil.php'
-              - 'resources/js/Pages/Restaurante/**'
+              - 'app/Utils/TransactionUtil.php'  # UC-MODIF-08: o insumo do adicional baixa aqui
+              - 'app/TransactionSellLine.php'  # UC-MODIF-14..18
+              - 'app/Observers/InsumoDoRascunhoObserver.php'  # UC-MODIF-14..18
+              - 'app/Observers/TransactionMargemMinimaObserver.php'  # UC-MODIF-14..18
+              - 'app/Services/Loja/SeparacaoDaLoja.php'  # UC-MODIF-14..18
+              - 'app/Http/Controllers/UnitController.php'  # UC-MODIF-14..18
+              - 'app/Http/Controllers/SellPosController.php'  # UC-MODIF-14..18
+              - 'app/Http/Controllers/SellController.php'  # UC-MODIF-14..18
+              - 'Modules/Restaurante/Resources/js/Pages/Restaurante/**'
               - 'tests/Feature/Restaurante/**'
               - 'app/Http/Controllers/ContactController.php'
               - 'app/Services/Pessoas/**'
@@ -215,6 +256,22 @@ jobs:
               - 'app/Providers/AuthServiceProvider.php'
               - 'app/Http/Controllers/SalesCommissionAgentController.php'
               - 'app/Http/Controllers/ManageUserController.php'
+              - 'app/Services/Acesso/**'
+              - 'app/Http/Controllers/SegurancaController.php'
+              - 'app/Http/Controllers/MeuSegundoFatorController.php'
+              - 'app/Http/Controllers/Auth/*.php'
+              - 'app/Http/Controllers/Install/InstallController.php'
+              - 'app/Http/Middleware/EncerraOutrosAcessos.php'
+              - 'app/Console/Commands/AcessoLimparHistoricoCommand.php'
+              - 'database/migrations/*_create_acesso_tables.php'
+              - 'resources/js/Pages/Seguranca/**'
+              - 'app/Http/Middleware/Authenticate.php'
+              - 'app/Http/Middleware/ConfereLeitura.php'
+              - 'app/Console/Commands/AcessoConferirCommand.php'
+              - 'app/Http/Controllers/Auth/ResetPasswordController.php'
+              - 'config/acesso.php'
+              - 'Modules/Connector/Http/Controllers/Api/UserController.php'
+              - 'Modules/Connector/Routes/api.php'
               - 'app/Http/Controllers/UserController.php'
               - 'resources/views/manage_user/**'
               - 'app/Http/Controllers/ReportController.php'
@@ -223,6 +280,9 @@ jobs:
               - 'app/Notifications/CustomerNotification.php'
               - 'app/Notifications/SupplierNotification.php'
               - 'app/Utils/NotificationUtil.php'
+              - 'app/Console/Commands/AutoSendPaymentReminder.php'
+              - 'app/Services/Envio/**'
+              - 'config/envio_cliente.php'
               - 'app/Util/HtmlSanitizer.php'
               - 'resources/views/notification_template/**'
               - 'tests/Feature/NotificationTemplateTest.php'
@@ -236,6 +296,11 @@ jobs:
               - 'resources/views/role/**'
               - 'tests/Feature/Roles/**'
               - 'tests/Feature/Users/**'
+              - 'tests/Feature/Menu/**'
+              - 'Modules/*/Http/Controllers/DataController.php'
+              - 'app/Http/Middleware/AdminSidebarMenu.php'
+              - 'app/Services/ShellMenuBuilder.php'
+              - 'app/Services/LegacyMenuAdapter.php'
               - 'tests/Feature/Relatorios/**'
               - 'resources/js/Pages/Relatorios/**'
               - 'tests/Feature/CutoverMenu/RelatoriosSemXInertiaTest.php'
@@ -244,9 +309,16 @@ jobs:
               - 'app/Http/Middleware/EnsureSupportAccess.php'
               - 'app/SupportAccessLog.php'
               - 'tests/Feature/Support/SuporteLogContratoTest.php'
+              - 'tests/Feature/Support/SupportAcessarComoTest.php'
               - 'tests/Feature/VozDoCliente/**'
-              - 'Modules/VozDoCliente/Http/Controllers/SinalController.php'
+              - 'Modules/VozDoCliente/Http/Controllers/**'
               - 'Modules/VozDoCliente/Http/Requests/**'
+              - 'Modules/VozDoCliente/Entities/**'
+              - 'Modules/VozDoCliente/Listeners/**'
+              - 'Modules/VozDoCliente/Providers/**'
+              - 'Modules/VozDoCliente/Routes/**'
+              - 'Modules/VozDoCliente/Services/**'
+              - 'Modules/Forja/Database/Migrations/*chamados*'
               - 'Modules/VozDoCliente/Database/Migrations/**'
               - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
               - 'app/Http/Middleware/HandleInertiaRequests.php'
@@ -254,16 +326,9 @@ jobs:
               - 'app/Http/Controllers/PrinterController.php'
               - 'app/Http/Controllers/BarcodeController.php'
               - 'app/Http/Controllers/BusinessLocationController.php'
-              - 'Modules/Woocommerce/Http/Controllers/WoocommerceController.php'
-              - 'Modules/Woocommerce/Resources/js/Pages/Woocommerce/**'
-              - 'Modules/Woocommerce/Tests/Feature/Painel*'
-              - 'Modules/Woocommerce/Tests/Feature/Configuracao*'
-              - 'Modules/Woocommerce/Tests/Feature/Log*'
-              # US-WOO-007 — estoque do ERP volta para a Woo (job + listener + provider sob teste).
-              - 'Modules/Woocommerce/Jobs/**'
-              - 'Modules/Woocommerce/Listeners/**'
-              - 'Modules/Woocommerce/Providers/WoocommerceServiceProvider.php'
-              - 'Modules/Woocommerce/Tests/Feature/EstoqueVoltaParaWoo*'
+              # Woocommerce inteiro (lote 0.1 da auditoria 2026-12-22): webhook, Utils, Services, Console e
+              # Routes ficavam fora e davam skip-as-pass. O comando roda o diretório de testes do módulo.
+              - 'Modules/Woocommerce/**'
               - 'app/Http/Controllers/BusinessController.php'
               - 'app/Utils/ModuleUtil.php'
               - 'app/Services/FeatureFlagService.php'
@@ -275,10 +340,11 @@ jobs:
               - 'app/Http/Controllers/AccountController.php'
               - 'app/Services/Contas/**'
               - 'Modules/Financeiro/Http/Controllers/ContaBancariaController.php'
-              - 'app/Http/Controllers/Restaurant/TableController.php'
-              - 'app/Http/Controllers/Restaurant/ModifierSetsController.php'
+              - 'Modules/Restaurante/Http/**'
+              - 'Modules/Restaurante/Routes/**'
+              - 'tests/Support/RestaurantePacote.php'
               - 'app/Utils/RestaurantUtil.php'
-              - 'resources/js/Pages/Restaurante/**'
+              - 'Modules/Restaurante/Resources/js/Pages/Restaurante/**'
               - 'tests/Feature/Restaurante/**'
               - 'resources/views/printer/**'
               - 'tests/Feature/Configuracoes/**'
@@ -291,7 +357,10 @@ jobs:
               - 'scripts/casos-backlog/telas.json'
               - 'database/migrations/*_create_doc_casos_marcas_e_permissoes.php'
               - 'resources/js/Pages/Documentacao/CasosPorTela*'
-              - 'tests/Feature/Documentacao/CasosPorTela*'
+              - 'tests/Feature/Documentacao/**'
+              - 'app/Http/Controllers/DocumentacaoController.php'
+              - 'app/Console/Commands/DocumentacaoNivelInternoCommand.php'
+              - 'database/migrations/*_add_documentacao_interno_ver_permission.php'
               - 'database/schema/mysql-schema.sql'
               - 'database/factories/UserFactory.php'
               - '.github/workflows/acessos-pest.yml'
@@ -332,23 +401,21 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage --colors=always tests/Feature/Relatorios/ \
             --log-junit test-results/pest-acessos-junit.xml \
-            tests/Feature/Roles/ tests/Feature/Users/ \
+            tests/Feature/Roles/ tests/Feature/Users/ tests/Feature/Menu/ \
             tests/Feature/NotificationTemplateTest.php \
             tests/Feature/NotificationTemplate/DualTest.php \
             tests/Feature/Support/SuporteLogContratoTest.php \
-            Modules/Woocommerce/Tests/Feature/PainelBaselineTest.php \
-            Modules/Woocommerce/Tests/Feature/PainelContratoTest.php \
-            Modules/Woocommerce/Tests/Feature/ConfiguracaoBaselineTest.php \
-            Modules/Woocommerce/Tests/Feature/LogBaselineTest.php \
-            Modules/Woocommerce/Tests/Feature/ConfiguracaoContratoTest.php \
-            Modules/Woocommerce/Tests/Feature/LogContratoTest.php \
-            Modules/Woocommerce/Tests/Feature/EstoqueVoltaParaWooContratoTest.php \
+            tests/Feature/Support/SupportAcessarComoTest.php \
+            Modules/Woocommerce/Tests/Feature/ \
             tests/Feature/VozDoCliente/CaixaContratoTest.php \
+            tests/Feature/VozDoCliente/ConversaContratoTest.php \
             tests/Feature/VozDoCliente/ReclamarContratoTest.php \
+            tests/Feature/VozDoCliente/HabilitarComandoTest.php \
             tests/Feature/Configuracoes/ \
             tests/Feature/Restaurante/ \
             tests/Feature/CutoverMenu/RelatoriosSemXInertiaTest.php \
-            tests/Feature/Documentacao/CasosPorTelaContratoTest.php
+            tests/Feature/Documentacao/CasosPorTelaContratoTest.php \
+            tests/Feature/Documentacao/DocumentacaoInternoContratoTest.php
 
       # A régua honesta desta lane é `assertions`, NÃO "0 failed": skip sai exit 0
       # e 18 dos 22 pulam fora do MySQL. Se o sumário mostrar muitos casos com 0

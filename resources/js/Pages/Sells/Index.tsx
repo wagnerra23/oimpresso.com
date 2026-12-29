@@ -19,10 +19,12 @@ import {
 import { usePage } from '@inertiajs/react';
 import {
   Archive,
+  Ban,
   BarChart3,
   Calendar,
   CheckCircle2,
   ChevronDown,
+  Clock,
   DollarSign,
   FileText,
   Folder,
@@ -31,9 +33,12 @@ import {
   Search,
   SlidersHorizontal,
   X,
+  XCircle,
 } from 'lucide-react';
 import SaleSheet from './_components/SaleSheet';
+import { abaDoLink, type AbaVenda } from './_components/sale-sheet/abasDaVenda';
 import AbasVendas from './_components/AbasVendas';
+import { slaShort } from './_components/prazoPagamento';
 import { AvisoBuscaForaDaVisao } from './_components/AvisoBuscaForaDaVisao';
 import { contarForaDaVisao } from './_components/buscaForaDaVisao';
 import ColunasListaModal from './_components/ColunasListaModal';
@@ -49,12 +54,14 @@ import SellsDateFilter, {
   type DateFilterPreset,
 } from './_components/SellsDateFilter';
 import SellsTabsVisao, { type SellsVisao } from './_components/SellsTabsVisao';
+import { valorDoDia } from './_components/valorDoDia';
 import SellsTabelaUnificada, {
   type ColumnId,
   type SaleRow as UnifiedSaleRow,
 } from './_components/SellsTabelaUnificada';
 import SellsTotalBar from './_components/SellsTotalBar';
 import SellsCheatSheet, { SELLS_INDEX_SHORTCUTS } from './_components/SellsCheatSheet';
+import { enderecoDaOs } from './_components/enderecoDaOs';
 // Insights Jana SAIU desta tela (Jana V2 canon). Até 2026-05 era tab embutida aqui via
 // `viewMode === 'insights'` + SellsInsightsView — componente hoje deletado. O destino foi
 // /ia/dashboard, que a onda 3 da US-COPI-148 (2026-08-07) tornou 301 → /ia.
@@ -190,11 +197,6 @@ export interface SellsIndexPageProps {
 // ──────────────────────────────────────────────────────────────
 // HELPERS — formatação + storage
 // ──────────────────────────────────────────────────────────────
-const fmt = (n: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n);
-
-const fmtShort = (n: number) =>
-  n >= 1000 ? 'R$ ' + (n / 1000).toFixed(1).replace('.', ',') + 'k' : fmt(n);
 
 const fmtDateDM = (iso: string | null) => {
   if (!iso) return '—';
@@ -253,14 +255,9 @@ function slaLabel(kind: SlaKind, days: number | null): string {
   if (kind === 'paid') return 'paga';
   if (kind === 'overdue') return `estourado · ${Math.abs(days ?? 0)}d`;
   if (kind === 'warning') return `atrasando · ${days ?? 0}d`;
-  return days != null ? `vence ${days}d` : 'fresco';
+  return days != null ? `vence ${days}d` : 'em dia';
 }
-function slaShort(kind: SlaKind, days: number | null): string {
-  if (kind === 'paid') return '✓';
-  if (days == null) return '—';
-  if (kind === 'overdue') return `-${Math.abs(days)}d`;
-  return `${days}d`;
-}
+// slaShort (rótulo curto da pílula de prazo) mora em _components/prazoPagamento.ts.
 
 // status pill labels
 const STATUS_LABEL: Record<PillKey, string> = {
@@ -299,7 +296,7 @@ export function SaleSlaPill({ row, compact = false }: { row: SaleRow; compact?: 
   const label = slaLabel(kind, days);
   return (
     <span className={`vd-sla vd-sla-${kind}`} title={label}>
-      <span className="vd-sla-ic">{SLA_ICON[kind] ?? '·'}</span>
+      {!compact && <span className="vd-sla-ic">{SLA_ICON[kind] ?? '·'}</span>}
       <span className="vd-sla-lbl">{compact ? slaShort(kind, days) : label}</span>
     </span>
   );
@@ -336,12 +333,15 @@ export function PipelineDots({ row }: { row: SaleRow }): ReactNode {
 // ──────────────────────────────────────────────────────────────
 // Fiscal badges — NF-e / NFS-e por venda
 // ──────────────────────────────────────────────────────────────
-const FBADGE_CLASS: Record<string, { cls: string; ic: string; tip: string }> = {
-  autorizada: { cls: 'ok', ic: '✓', tip: 'Autorizada SEFAZ' },
-  pendente:   { cls: 'wait', ic: '⌛', tip: 'Transmitida · aguardando SEFAZ' },
-  rejeitada:  { cls: 'bad', ic: 'Σ', tip: 'Rejeitada SEFAZ' },
-  denegada:   { cls: 'bad', ic: '✕', tip: 'Denegada SEFAZ' },
-  cancelada:  { cls: 'canc', ic: '⊘', tip: 'Cancelada' },
+// Chip no formato do Badge de status do DS (pílula, texto sans 11px, tom soft + fg) com os
+// mesmos ícones do FiscalStatusBadge. Antes: glifos de texto (a rejeitada saía com "Σ"),
+// fonte mono 10,5px em negrito e cantos de 3px — vinha do protótipo, não do DS.
+const FBADGE_CLASS: Record<string, { cls: string; Ic: typeof CheckCircle2; tip: string }> = {
+  autorizada: { cls: 'ok', Ic: CheckCircle2, tip: 'Autorizada SEFAZ' },
+  pendente:   { cls: 'wait', Ic: Clock, tip: 'Transmitida · aguardando SEFAZ' },
+  rejeitada:  { cls: 'bad', Ic: XCircle, tip: 'Rejeitada SEFAZ' },
+  denegada:   { cls: 'bad', Ic: Ban, tip: 'Denegada SEFAZ' },
+  cancelada:  { cls: 'canc', Ic: Ban, tip: 'Cancelada' },
 };
 
 export function FiscalBadgesCell({ row }: { row: SaleRow }): ReactNode {
@@ -354,14 +354,14 @@ export function FiscalBadgesCell({ row }: { row: SaleRow }): ReactNode {
       </span>
     );
   }
-  const meta = FBADGE_CLASS[row.fiscal_status] ?? { cls: 'wait', ic: '⌛', tip: 'Pendente' };
+  const meta = FBADGE_CLASS[row.fiscal_status] ?? { cls: 'wait', Ic: Clock, tip: 'Pendente' };
   const kindLabel = row.fiscal_modelo === '65' ? 'NFC-e' : 'NF-e';
   return (
     <span className="vd-fc">
-      <span className={`vd-fb vd-fb-${meta.cls}`}>
-        <span className="vd-fb-ic">{meta.ic}</span>
+      <span className={`vd-fb vd-fb-${meta.cls}`} aria-label={`${kindLabel}: ${meta.tip}`}>
+        <meta.Ic size={11} aria-hidden className="vd-fb-ic" />
         {kindLabel}
-        <span className="vd-fb-tip">{meta.tip}</span>
+        <span className="vd-fb-tip" aria-hidden>{meta.tip}</span>
       </span>
     </span>
   );
@@ -524,6 +524,8 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
   const [meta, setMeta] = useState<ListMeta | null>(null);
   const [totals, setTotals] = useState<TotalsSummary | null>(null);
   const [openSaleId, setOpenSaleId] = useState<number | null>(null);
+  // Venda e aba que vieram no link (`?open=ID&aba=fiscal`). Vale só para essa venda e até ela fechar.
+  const [doLink, setDoLink] = useState<{ id: number; aba?: AbaVenda } | null>(null);
 
   // PR follow-up Cowork — filtros legacy preservados US-SELL-018/021.
   // preset (Dia/Semana/Mês/Ano/Personalizado/all),
@@ -615,11 +617,10 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
   const dateFilterActive = datePreset !== 'all' || dateFrom !== '' || dateTo !== '';
   const dateFilterStale = useMemo(() => {
     if (!dateTo) return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const yesterday = new Date(today.getTime() - 86_400_000);
-    const toDate = new Date(dateTo);
-    return !isNaN(toDate.getTime()) && toDate < yesterday;
+    // Compara o texto YYYY-MM-DD: `new Date(dateTo)` leria a data em UTC, 21h do dia anterior em Brasília.
+    const ontem = new Date();
+    ontem.setDate(ontem.getDate() - 1);
+    return dateTo < hojeLocal(ontem);
   }, [dateTo]);
 
   const dateFilterLabel = useMemo(() => {
@@ -881,7 +882,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
   }, [rows]);
 
   // KPI hero — Faturado hoje (deriva de transaction_date === hoje + paid).
-  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const todayIso = useMemo(() => hojeLocal(), []);
   const kpiToday = useMemo(() => {
     const today = rows.filter((r) => r.transaction_date?.slice(0, 10) === todayIso);
     const total = today.reduce((s, r) => s + r.final_total, 0);
@@ -1012,6 +1013,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
   // Onda 6 (ADR 0192) — deep-link `?open=ID` cross-página.
   // Sells/Caixa/Index navega `router.visit('/sells?open=ID')` quando user clica
   // link `↗ #OS-NNNN` na seção "Por origem". Pattern padrão deep-link Inertia.
+  // `&aba=` escolhe a aba: o "Jana sugere" da nota recusada abre direto na Fiscal.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
@@ -1020,6 +1022,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
       const id = Number(openParam);
       if (Number.isFinite(id) && id > 0) {
         setOpenSaleId(id);
+        setDoLink({ id, aba: abaDoLink(params.get('aba')) });
       }
     }
   }, []);
@@ -1042,7 +1045,10 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
         if (cheatOpen) setCheatOpen(false);
         else if (palOpen) setPalOpen(false);
         else if (viewsOpen) setViewsOpen(false);
-        else if (openSaleId != null) setOpenSaleId(null);
+        else if (openSaleId != null) {
+          setOpenSaleId(null);
+          setDoLink(null);
+        }
         else if (focusIdx >= 0) setFocusIdx(-1);
         return;
       }
@@ -1136,7 +1142,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
                 <>
                   <strong>{kpiToday.count}</strong> {kpiToday.count === 1 ? 'venda' : 'vendas'} hoje
                   {' · '}
-                  <strong>{fmtShort(kpiToday.total)}</strong> faturado
+                  <strong>{valorDoDia(kpiToday.total)}</strong> faturado
                   {' · '}
                   {slaCounts.overdue > 0 ? (
                     <>
@@ -1210,7 +1216,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
                 <small className="vd-kpi-tag"> · todas origens</small>
               )}
             </span>
-            <span className="os-kpi-value">{fmtShort(kpiToday.total)}</span>
+            <span className="os-kpi-value">{valorDoDia(kpiToday.total)}</span>
             <span
               className={
                 'os-kpi-sub ' +
@@ -1234,19 +1240,19 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
                 {kpiTodayBySource.balcao > 0 && (
                   <div className="vd-kpi-b balcao">
                     <small>● Balcão</small>
-                    <b>{fmtShort(kpiTodayBySource.balcao)}</b>
+                    <b>{valorDoDia(kpiTodayBySource.balcao)}</b>
                   </div>
                 )}
                 {kpiTodayBySource.oficina > 0 && (
                   <div className="vd-kpi-b oficina">
                     <small>● Oficina</small>
-                    <b>{fmtShort(kpiTodayBySource.oficina)}</b>
+                    <b>{valorDoDia(kpiTodayBySource.oficina)}</b>
                   </div>
                 )}
                 {kpiTodayBySource.online > 0 && (
                   <div className="vd-kpi-b online">
                     <small>● Online</small>
-                    <b>{fmtShort(kpiTodayBySource.online)}</b>
+                    <b>{valorDoDia(kpiTodayBySource.online)}</b>
                   </div>
                 )}
               </div>
@@ -1259,7 +1265,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           {/* Ticket médio (delta WoW real US-SELL-COWORK-R5) */}
           <div className="os-kpi">
             <span className="os-kpi-label">Ticket médio</span>
-            <span className="os-kpi-value">{fmtShort(kpiToday.ticket)}</span>
+            <span className="os-kpi-value">{valorDoDia(kpiToday.ticket)}</span>
             <span
               className={
                 'os-kpi-sub ' +
@@ -1280,7 +1286,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           {/* A receber */}
           <div className="os-kpi">
             <span className="os-kpi-label">A receber</span>
-            <span className="os-kpi-value">{fmtShort(kpiAReceber)}</span>
+            <span className="os-kpi-value">{valorDoDia(kpiAReceber)}</span>
             <span className="os-kpi-sub vd-sla-counts">
               {slaCounts.overdue > 0 && (
                 <span className="vd-sla-mini overdue">
@@ -1297,7 +1303,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
               {slaCounts.fresh > 0 && (
                 <span className="vd-sla-mini fresh">
                   <span className="ic">●</span>
-                  {`${slaCounts.fresh} fresco${slaCounts.fresh > 1 ? 's' : ''}`}
+                  {`${slaCounts.fresh} em dia`}
                 </span>
               )}
             </span>
@@ -1324,7 +1330,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
             <div className="os-kpi">
               <span className="os-kpi-label">Pagos hoje</span>
               <span className="os-kpi-value">
-                {fmtShort(
+                {valorDoDia(
                   rows
                     .filter((r) => r.payment_status === 'paid' && r.transaction_date?.slice(0, 10) === todayIso)
                     .reduce((s, r) => s + r.total_paid, 0)
@@ -1363,7 +1369,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
               <span className="os-kpi-value">{topSeller ? topSeller.name : '—'}</span>
               <span className="os-kpi-sub">
                 {topSeller
-                  ? `${fmtShort(topSeller.total)} no mês`
+                  ? `${valorDoDia(topSeller.total)} no mês`
                   : props.coworkAggregates
                     ? 'sem commission_agent atribuído este mês'
                     : 'carregando…'}
@@ -1377,8 +1383,8 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           <div className="os-kpi" title="PIX hoje · share % do faturamento do dia">
             <span className="os-kpi-label">PIX hoje</span>
             <span className="os-kpi-value">
-              {fmtShort(pixHoje)}
-              <small> / {fmtShort(faturadoHoje)}</small>
+              {valorDoDia(pixHoje)}
+              <small> / {valorDoDia(faturadoHoje)}</small>
             </span>
             <span className="os-kpi-sub">
               {!props.coworkAggregates
@@ -1394,16 +1400,19 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           </div>
         </div>
 
-        {/* Fix bug 2026-05-18: hint visível pra filter de data ativo (proteção
-            contra localStorage stale que escondia vendas dos últimos dias). */}
-        {dateFilterActive && (
-          <div className={'vd-date-filter-hint' + (dateFilterStale ? ' stale' : '')} role="status">
-            <span className="vd-date-filter-hint-ic">{dateFilterStale ? '⚠' : <Calendar size={12} />}</span>
+        {/* Fix bug 2026-05-18: hint visível pra filter de data (proteção contra localStorage
+            stale que escondia vendas dos últimos dias). Desde 2026-12-17 a FAIXA aparece só
+            quando o filtro está antigo (é um problema); filtro normal vira o chip compacto da
+            linha de filtros (abaixo), porque uma faixa de alerta pra estado normal pesava mais
+            que os cards e repetia o período já marcado em Filtros avançados. */}
+        {dateFilterStale && (
+          <div className="vd-date-filter-hint stale" role="status">
+            <span className="vd-date-filter-hint-ic">⚠</span>
             <span className="vd-date-filter-hint-tx">
-              {dateFilterStale ? <b>Filtro antigo escondendo vendas novas:</b> : <b>Filtro de data ativo:</b>}
+              <b>Filtro antigo escondendo vendas novas:</b>
               {' '}
               <span className="vd-date-filter-hint-range">{dateFilterLabel}</span>
-              {dateFilterStale && <small> · vendas após {dateTo} ficam ocultas</small>}
+              <small> · vendas após {dateTo} ficam ocultas</small>
             </span>
             <button
               type="button"
@@ -1587,6 +1596,29 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
                 }}
               />
             </button>
+            {/* Filtro de data em uso, compacto ([L] 2026-12-17: a faixa larga era pesada). O ✕
+                limpa o filtro como o "Limpar filtro" da faixa. */}
+            {dateFilterActive && (
+              <span
+                className={'vd-date-chip' + (dateFilterStale ? ' stale' : '')}
+                role="status"
+                aria-label={`Filtro de data ativo: ${dateFilterLabel}`}
+              >
+                <Calendar size={12} aria-hidden />
+                <span className="vd-date-chip-tx">
+                  {dateFilterLabel.charAt(0).toUpperCase() + dateFilterLabel.slice(1)}
+                </span>
+                <button
+                  type="button"
+                  className="vd-date-chip-x"
+                  onClick={clearDateFilter}
+                  aria-label="Limpar filtro de data"
+                  title="Limpar filtro de data (mostra todas as vendas)"
+                >
+                  <X size={11} aria-hidden />
+                </button>
+              </span>
+            )}
             {/* Botão Colunas do protótipo (vendas-page.jsx), decisão [W] 2026-11-25. */}
             <button
               type="button"
@@ -1656,16 +1688,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           onRowClick={(id, ri) => { setFocusIdx(ri); setOpenSaleId(id); }}
           onPaySuccess={() => setRefetchToken((t) => t + 1)}
           onPickOs={(osRef) => {
-            // Cross-módulo Onda 3 + extensão ServiceOrderObserver 2026-05-25:
-            // Roteia por prefix do os_ref pra evitar levar SO-NNNN pra Repair
-            // (que só conhece JobSheet · resultaria em kanban vazio).
-            //   OS-{id}  → Modules/Repair/JobSheet         → /repair/producao-oficina
-            //   SO-{id}  → Modules/OficinaAuto/ServiceOrder → /oficina-auto/ordens-servico/board (ADR 0265)
-            const isOficinaAuto = osRef.startsWith('SO-');
-            const targetPath = isOficinaAuto
-              ? '/oficina-auto/ordens-servico/board'
-              : '/repair/producao-oficina';
-            window.location.href = `${targetPath}?os=${encodeURIComponent(osRef)}`;
+            window.location.href = enderecoDaOs(osRef);
           }}
         />
 
@@ -1876,11 +1899,13 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
         onOpenChange={(open) => {
           if (!open) {
             setOpenSaleId(null);
+            setDoLink(null);
             setAiTriggered(false);
           }
         }}
         onSaleChanged={() => setRefetchToken((t) => t + 1)}
         initialAiOpen={aiTriggered}
+        initialAba={doLink?.id === openSaleId ? doLink?.aba : undefined}
       />
 
       {/* KB-9.75 P0 #4 — Faturar em lote NF-e/NFS-e (wire-up bug-fix 2026-05-26).

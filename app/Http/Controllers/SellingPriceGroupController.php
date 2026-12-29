@@ -34,7 +34,7 @@ class SellingPriceGroupController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return mixed Inertia (tela Produto/Cadastros) · JSON do DataTables · view clássica
+     * @return mixed Inertia (tela Produto/Cadastros) · JSON do DataTables · 302 com `?classico=1`
      */
     public function index()
     {
@@ -42,13 +42,13 @@ class SellingPriceGroupController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        // Playbook Produto · thread 03: a visita abre Produto/Cadastros nesta aba. Inertia manda
-        // `X-Requested-With` junto do `X-Inertia` (§5 2026-09-08); `?classico=1` mantém a Blade e os modais.
-        if (! request()->boolean('classico') && (! request()->ajax() || request()->header('X-Inertia'))) {
-            return Inertia::render('Produto/Cadastros/Index', app(UnitController::class)->propsCadastros('grupos'));
+        // F5 (2026-12-17): a Blade saiu; `?classico=1` volta para a tela React.
+        if (request()->has('classico')) {
+            return redirect(request()->fullUrlWithoutQuery('classico'));
         }
 
-        if (request()->ajax()) {
+        // JSON do DataTables: só para quem pede AJAX sem ser visita Inertia (§5 2026-09-08).
+        if (request()->ajax() && ! request()->header('X-Inertia')) {
             $business_id = request()->session()->get('user.business_id');
 
             $price_groups = SellingPriceGroup::where('business_id', $business_id)
@@ -69,7 +69,8 @@ class SellingPriceGroupController extends Controller
                 ->make(false);
         }
 
-        return view('selling_price_group.index');
+        // Playbook Produto · thread 03: a visita abre Produto/Cadastros nesta aba.
+        return Inertia::render('Produto/Cadastros/Index', app(UnitController::class)->propsCadastros('grupos'));
     }
 
     /**
@@ -230,7 +231,7 @@ class SellingPriceGroupController extends Controller
     /**
      * Show interface to download product price excel file.
      *
-     * @return mixed Inertia (tela nova) · view clássica (?classico=1)
+     * @return mixed Inertia (tela nova) · 302 quando vem `?classico=1`
      */
     public function updateProductPrice(){
         if (! auth()->user()->can('product.update')) {
@@ -239,9 +240,9 @@ class SellingPriceGroupController extends Controller
 
         // Playbook Produto · thread 06: a tela vira Produto/AtualizarPreco/Index. Exportar e
         // importar seguem nas MESMAS rotas e no MESMO código (regra mestre de valor: esta thread
-        // troca só a tela). `?classico=1` mantém a Blade.
-        if (request()->boolean('classico')) {
-            return view('selling_price_group.update_product_price');
+        // troca só a tela). F5 (2026-12-17): a Blade saiu; `?classico=1` volta para a tela React.
+        if (request()->has('classico')) {
+            return redirect(request()->fullUrlWithoutQuery('classico'));
         }
 
         $business_id = (int) request()->session()->get('user.business_id');

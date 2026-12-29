@@ -6,6 +6,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -205,7 +206,7 @@ it('US-WA-319 · o contrato AvisaClienteWhatsapp está ligado e enfileira pelo c
 
     $r = app(\App\Contracts\Atendimento\AvisaClienteWhatsapp::class)->avisar($this->biz->id, $cliente, 'A prova da arte está pronta.');
 
-    expect($r)->toBe(['enviado' => true, 'motivo' => null]);
+    expect($r)->toBe(['enviado' => true, 'motivo' => null, 'mensagem_id' => (int) notifMensagens($this->biz->id)->last()->id]);
     expect(notifMensagens($this->biz->id)->pluck('body')->all())->toContain('A prova da arte está pronta.');
 });
 
@@ -296,4 +297,130 @@ it('E1 · ADR 0478 · eco fromMe de mensagem sigilosa nos webhooks (Baileys hist
     expect($wmeow)->not->toBeNull()
         ->and($wmeow->body)->toContain('PIN ••••')->not->toContain('5172')
         ->and((string) $wmeow->payload)->not->toContain('5172');
+});
+
+// Trava do envio automático a cliente (config/envio_cliente.php · [W] 2026-12-23).
+it('trava ligada · aviso automático a número de fora não grava mensagem, não abre conversa e não enfileira', function () {
+    config(['envio_cliente.trava_ligada' => true, 'envio_cliente.destinos_permitidos' => []]);
+    notifCanal($this->biz->id, ['handles_outbound_default' => true, 'handles_billing' => true, 'handles_repair_status' => true]);
+    $cliente = notifContato($this->biz->id, $this->criador->id, '48988887777', true);
+
+    foreach (NotificadorClienteWhatsapp::EVENTOS as $evento) {
+        expect($this->notificador->notificar($this->biz->id, $cliente, $evento, 'x'))->toBe(ResultadoNotificacao::BarradoPelaTrava);
+    }
+    expect(app(\App\Contracts\Atendimento\AvisaClienteCobrancaWhatsapp::class)->avisarCobranca($this->biz->id, $cliente, 'x'))
+        ->toBe(['enviado' => false, 'motivo' => 'trava_de_envio']);
+    expect(notifMensagens($this->biz->id))->toHaveCount(0)
+        ->and(DB::table('conversations')->where('business_id', $this->biz->id)->where('contact_id', $cliente)->count())->toBe(0);
+    Bus::assertNotDispatched(DespacharMensagemDoSistemaJob::class);
+
+    // Desligar a trava não solta o que foi barrado: não ficou nada na fila nem na conversa.
+    config(['envio_cliente.trava_ligada' => false]);
+    expect(notifMensagens($this->biz->id))->toHaveCount(0);
+    Bus::assertNotDispatched(DespacharMensagemDoSistemaJob::class);
+});
+
+it('trava ligada · só o número da lista recebe', function () {
+    config(['envio_cliente.trava_ligada' => true, 'envio_cliente.destinos_permitidos' => ['5548988887777']]);
+    notifCanal($this->biz->id, ['handles_outbound_default' => true]);
+    $nosso = notifContato($this->biz->id, $this->criador->id, '(48) 98888-7777', true);
+    $deFora = notifContato($this->biz->id, $this->criador->id, '(48) 98888-7778', true);
+
+    expect($this->notificador->notificar($this->biz->id, $deFora, 'outbound_default', 'x'))->toBe(ResultadoNotificacao::BarradoPelaTrava)
+        ->and($this->notificador->notificar($this->biz->id, $nosso, 'outbound_default', 'x'))->toBe(ResultadoNotificacao::Enviado);
+    Bus::assertDispatchedTimes(DespacharMensagemDoSistemaJob::class, 1);
+});
+
+it('trava ligada · código de acesso, aviso a dono ou funcionário e as exceções do [W] seguem saindo', function () {
+    config(['envio_cliente.trava_ligada' => true, 'envio_cliente.destinos_permitidos' => []]);
+    notifCanal($this->biz->id, ['handles_outbound_default' => true]);
+    $cliente = notifContato($this->biz->id, $this->criador->id, '(48) 98888-7003', null);
+    Bus::fake([DespacharMensagemDoSistemaJob::class, \Modules\Whatsapp\Jobs\DespacharMensagemSigilosaJob::class]);
+
+    expect($this->notificador->notificarSigiloso($this->biz->id, $cliente, 'outbound_default', 'PIN 4821', 'PIN ••••'))->toBe(ResultadoNotificacao::Enviado)
+        ->and($this->notificador->notificarNumero($this->biz->id, '48998767003', 'Dono Fictício', 'Aviso ao dono.'))->toBe(ResultadoNotificacao::Enviado);
+    // Lembrete de saúde, perícia e prazo: chega pelo contrato, dentro de foraDaTrava().
+    $r = app(\App\Services\Envio\TravaDeEnvioAoCliente::class)->foraDaTrava(
+        fn () => app(\App\Contracts\Atendimento\AvisaClienteWhatsapp::class)->avisar($this->biz->id, $cliente, 'Sua perícia é amanhã.'));
+    expect($r)->toBe(['enviado' => true, 'motivo' => null, 'mensagem_id' => (int) notifMensagens($this->biz->id)->last()->id]);
+});
+
+// ── Depois da fila: conferir de novo, enviar uma vez, contar o desfecho (auditoria 2026-12-29, JS-01 e JS-02) ──
+
+/** @return array{0: int, 1: DespacharMensagemDoSistemaJob} o id da mensagem e o job que ficou na fila */
+function notifNaFila(object $t, int $cliente, string $evento = 'outbound_default'): array
+{
+    expect($t->notificador->notificar($t->biz->id, $cliente, $evento, 'Seu título vence amanhã.'))->toBe(ResultadoNotificacao::Enviado);
+    $id = (int) $t->notificador->ultimaMensagemId;
+
+    return [$id, Bus::dispatched(DespacharMensagemDoSistemaJob::class, fn ($j) => $j->messageId === $id)->first()];
+}
+
+it('US-WA-319 · quem pediu para parar depois que a mensagem entrou na fila não recebe', function () {
+    config(['whatsapp.whatsmeow.daemon_url' => NOTIF_DAEMON]);
+    Http::fake([NOTIF_DAEMON.'/*' => Http::response(['Details' => 'Sent'])]);
+    Event::fake([\App\Events\MensagemDoSistemaResolvida::class]);
+    notifCanal($this->biz->id, ['handles_outbound_default' => true]);
+    $cliente = notifContato($this->biz->id, $this->criador->id, '48988887101', true);
+    [$id, $job] = notifNaFila($this, $cliente);
+
+    DB::table('contacts')->where('id', $cliente)->update(['whatsapp_consent' => false]);
+    unserialize(serialize($job))->handle(app(EnvioDeTextoNoCanal::class));
+
+    expect(Http::recorded())->toHaveCount(0)
+        ->and(DB::table('messages')->where('id', $id)->value('status'))->toBe('failed')
+        ->and(DB::table('messages')->where('id', $id)->value('failed_reason'))->toBe('O cliente pediu para não receber mensagens.');
+    Event::assertDispatched(\App\Events\MensagemDoSistemaResolvida::class, fn ($e) => $e->messageId === $id && $e->businessId === $this->biz->id && ! $e->saiu && $e->motivo === 'sem_consentimento');
+});
+
+it('US-WA-319 · trava ligada com a mensagem na fila barra o aviso, e não barra o lembrete que é exceção', function () {
+    config(['whatsapp.whatsmeow.daemon_url' => NOTIF_DAEMON]);
+    Http::fake([NOTIF_DAEMON.'/*' => Http::response(['Details' => 'Sent'])]);
+    notifCanal($this->biz->id, ['handles_outbound_default' => true]);
+    $cliente = notifContato($this->biz->id, $this->criador->id, '48988887102', true);
+    [$barrada, $job] = notifNaFila($this, $cliente);
+    [$livre, $excecao] = app(\App\Services\Envio\TravaDeEnvioAoCliente::class)->foraDaTrava(fn () => notifNaFila($this, $cliente));
+
+    config(['envio_cliente.trava_ligada' => true, 'envio_cliente.destinos_permitidos' => []]);
+    $job->handle(app(EnvioDeTextoNoCanal::class));
+    $excecao->handle(app(EnvioDeTextoNoCanal::class));
+
+    expect(DB::table('messages')->where('id', $barrada)->value('status'))->toBe('failed')
+        ->and(DB::table('messages')->where('id', $livre)->value('status'))->toBe('sent')
+        ->and(Http::recorded())->toHaveCount(1);
+});
+
+it('US-WA-319 · dois trabalhadores com a mesma mensagem: um envio, com id fixo no provedor', function () {
+    config(['whatsapp.whatsmeow.daemon_url' => NOTIF_DAEMON]);
+    notifCanal($this->biz->id, ['handles_outbound_default' => true]);
+    $cliente = notifContato($this->biz->id, $this->criador->id, '48988887103', true);
+    [$id, $job] = notifNaFila($this, $cliente);
+    $ids = [];
+    // O segundo trabalhador entra enquanto o primeiro ainda espera a resposta do WhatsApp.
+    Http::fake(function ($pedido) use (&$ids, $id) {
+        $ids[] = $pedido->data()['Id'];
+        if (count($ids) < 3) {
+            (new DespacharMensagemDoSistemaJob($this->biz->id, $id))->handle(app(EnvioDeTextoNoCanal::class));
+        }
+
+        return Http::response(['Details' => 'Sent']);
+    });
+    $job->handle(app(EnvioDeTextoNoCanal::class));
+
+    expect($ids)->toHaveCount(1)
+        ->and(DB::table('messages')->where('id', $id)->value('provider_message_id'))->toBe($ids[0])
+        ->and(DB::table('messages')->where('id', $id)->value('status'))->toBe('sent');
+});
+
+it('US-WA-319 · o código que a própria pessoa pediu sai mesmo com a trava ligada depois', function () {
+    config(['whatsapp.whatsmeow.daemon_url' => NOTIF_DAEMON]);
+    Http::fake([NOTIF_DAEMON.'/*' => Http::response(['Details' => 'Sent'])]);
+    Bus::fake([DespacharMensagemDoSistemaJob::class, \Modules\Whatsapp\Jobs\DespacharMensagemSigilosaJob::class]);
+    notifCanal($this->biz->id, ['handles_outbound_default' => true]);
+    $cliente = notifContato($this->biz->id, $this->criador->id, '48988887104', true);
+    $this->notificador->notificarSigiloso($this->biz->id, $cliente, 'outbound_default', 'Código 4821', 'Código ••••');
+    config(['envio_cliente.trava_ligada' => true, 'envio_cliente.destinos_permitidos' => []]);
+
+    Bus::dispatched(\Modules\Whatsapp\Jobs\DespacharMensagemSigilosaJob::class)->first()->handle(app(EnvioDeTextoNoCanal::class));
+    expect(Http::recorded())->toHaveCount(1)->and(Http::recorded()[0][0]->data()['Body'])->toBe('Código 4821');
 });

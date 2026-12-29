@@ -22,7 +22,7 @@ import Chart from '@/Components/shared/Chart';
 import PublicarNaEquipe from './_components/PublicarNaEquipe';
 import DocumentosMedicos, { type DocumentoMedico, type OpcoesDocumento } from './_components/DocumentosMedicos';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { fmtDataBr, fmtDataHoraBr } from '@/Lib/datetime-br';
+import { fmtDataBr, fmtDataHoraBr, hojeLocal } from '@/Lib/datetime-br';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -245,7 +245,7 @@ function NovoMedicamento({ planoId, onClose }: { planoId: number; onClose: () =>
 }
 
 function AplicarQuestionario({ planoId, codigo, q, onClose }: { planoId: number; codigo: string; q: Questionario; onClose: () => void }) {
-  const form = useForm({ instrumento: codigo, respostas: q.itens.map(() => -1), aplicado_em: new Date().toISOString().slice(0, 10) });
+  const form = useForm({ instrumento: codigo, respostas: q.itens.map(() => -1), aplicado_em: hojeLocal() });
   const completo = form.data.respostas.every((r) => r >= 0);
   const previa = form.data.respostas.reduce((s, r) => s + Math.max(r, 0), 0);
   const enviar = (e: FormEvent) => {

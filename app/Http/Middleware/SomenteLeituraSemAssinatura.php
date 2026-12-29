@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Contracts\Acesso\PlanoDaEmpresa;
 use App\Services\VivaFibro\SituacaoAssinatura;
 use Closure;
 use Illuminate\Http\Request;
@@ -25,12 +26,17 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SomenteLeituraSemAssinatura
 {
+    public const PLANO_VENCIDO = 'O plano da empresa venceu e o sistema está em somente leitura. Você continua vendo e exportando tudo; renove em Minha assinatura para voltar a gravar.';
+
     /**
      * Escritas que continuam liberadas (nome de rota; curinga só dentro do recurso): sair da conta, trocar a senha e o profissional que
      * atende em várias associações trocar de associação (LinhaCuidado, ADR 0472) — senão ele ficaria
      * preso na empresa sem pagamento e não chegaria ao prontuário das outras.
      */
     private const LIBERADAS = ['logout', 'user.updatePassword', 'password.update', 'password.email', 'profissional.empresas.entrar',
+        // provar que é a pessoa (código, senha vencida, senha de novo), cuidar do próprio segundo fator e trocar de empresa:
+        // sem isso ela não chega nem ao prontuário
+        'acesso.passo.*', 'acesso.senha.confirmar', 'perfil.fator.*', 'minhas-empresas.entrar',
         // proteção do paciente nunca para: a associação retira a autorização LGPD de um associado
         'associacoes.associadas.consentimentos.revogar',
         // idem no Jurídico: o associado retira a autorização dada ao advogado
@@ -46,7 +52,9 @@ class SomenteLeituraSemAssinatura
         // cálculo, simulação e prévia que usam POST e não gravam nada
         'direitos.simulador.calcular', 'associacoes.associados.importar.previa', 'comvis.api.calcular', 'producao.aproveitamento.simular',
         'vestuario.remarcacao.previa', 'sells.icms-st', 'notification-templates.previa',
-        'nfe-brasil.*naturezas.conferir', 'nfe-brasil.*import.preview'];
+        'nfe-brasil.*naturezas.conferir', 'nfe-brasil.*import.preview',
+        // bater o ponto e dar ciência no espelho são do trabalhador: a mensalidade da empresa não impede
+        'ponto.api.marcar', 'ponto.mobile.marcar', 'ponto.api.espelho.ciencia', 'ponto.mobile.espelho.ciencia'];
 
     /**
      * Escrita clínica (prontuário, evolução, registro, laudo, SOAP, adendo, plano) que NUNCA para por
@@ -93,30 +101,52 @@ class SomenteLeituraSemAssinatura
         'linha-cuidado.equipe.*',
         // Clinica: registrar e aceitar atendimento
         'clinica.atendimentos.store', 'clinica.atendimentos.aceitar',
+        // Clínica: bloquear lote recolhido, anotar dose, perda e temperatura (cadastro, entrada e contagem ficam de fora)
+        'clinica.gestao.lotes.recolher', 'clinica.gestao.controlados.usar', 'clinica.gestao.controlados.perda', 'clinica.gestao.vacinas.aplicar', 'clinica.gestao.vacinas.leitura',
         // NucleoPaciente: aceitar/recusar o que o paciente enviou ao profissional
         'nucleopaciente.recebimentos.*',
     ];
 
-    public function __construct(private readonly SituacaoAssinatura $situacao) {}
+    /** Endereços antigos que gravam por GET: ativar, duplicar, tirar anexo, marcar prato pronto. São gravação do mesmo jeito. */
+    public const GRAVAM_POR_GET = ['contacts/update-status/*', 'products/activate/*', 'delete-media/*', 'sells/duplicate/*', 'toggle-subscription/*',
+        'selling-price-group/activate-deactivate/*', 'discount/activate/*', 'account/activate/*', 'account/delete-account-transaction/*',
+        'business-location/activate-deactivate/*', 'stock-adjustments/remove-expired-stock/*', 'repair/delete-media/*', 'modules/kitchen/mark-as-cooked/*',
+        'modules/orders/mark-as-served/*', 'modules/orders/mark-line-order-as-served/*', 'sells/convert-to-draft/*', 'sells/convert-to-proforma/*',
+        'sells/copy-quotation/*', 'revert-sale-import/*', 'barcodes/set_default/*', 'invoice-schemes/set_default/*', 'account/close/*',
+        'pause-resume-service-staff-timer/*', 'mark-as-available/*', 'crm/lead/*/convert', 'crm/lead/*/post-life-stage', 'crm/*/send-campaign-notification'];
 
-    public function handle(Request $request, Closure $next): Response
+    /** No aplicativo: sair, aviso lido, agenda do paciente, preferência de menu, conta que não grava e consulta de pagamento. */
+    private const DO_APLICATIVO = ['app.sair', 'app.notificacoes.*', 'app.agendamentos.*', 'app.perfil-menu.update', 'app.orcamentos.calcular', 'app.pagamentos.consultar'];
+
+    public function __construct(private readonly SituacaoAssinatura $situacao, private readonly ?PlanoDaEmpresa $plano = null) {}
+
+    /** `$so = 'plano'`: na API vale só o plano do ERP; a situação da VivaFibro é das telas dela. */
+    public function handle(Request $request, Closure $next, string $so = ''): Response
     {
-        if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
+        if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true) && ! $request->is(...self::GRAVAM_POR_GET)) {
             return $next($request);
         }
         $user = $request->user();
-        if ($user === null || $request->routeIs(...self::LIBERADAS) || $request->routeIs(...self::CLINICAS)) {
+        if ($user === null || $request->routeIs(...self::LIBERADAS, ...self::CLINICAS, ...self::DO_APLICATIVO)) {
             return $next($request);
         }
-        if ($user->can('superadmin')) {
+        // Na API a regra vem primeiro: desligada, o pedido segue sem consultar permissão nem banco.
+        if ($so === 'plano' && ! $this->plano?->somenteLeitura((int) $user->business_id)) {
             return $next($request);
         }
-        $empresa = (int) ($request->session()->get('user.business_id') ?: $user->business_id);
-        if (! $this->situacao->somenteLeitura($empresa)) {
+        // O usuário central do programa de mesa atende todas as empresas; o plano da dele não é o de quem ele atende.
+        // E o programa instalado segue também com o usuário da empresa, como em `ModuloDoPlano`: parar no meio deixa os dois lados diferentes.
+        if ($user->can('superadmin') || $so === 'plano' && ($request->routeIs('connector.delphi.*') || in_array((int) $user->getAuthIdentifier(), array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true))) {
+            return $next($request);
+        }
+        $empresa = (int) (($request->hasSession() ? $request->session()->get('user.business_id') : null) ?: $user->business_id);
+        $daVivaFibro = $so !== 'plano' && $this->situacao->somenteLeitura($empresa);
+        // Plano do ERP vencido, com a regra ligada pela plataforma: renovar segue possível.
+        if (! $daVivaFibro && ($request->is('subscription', 'subscription/*') || ! $this->plano?->somenteLeitura($empresa))) {
             return $next($request);
         }
 
-        $aviso = $this->situacao->aviso($empresa);
+        $aviso = $daVivaFibro ? $this->situacao->aviso($empresa) : self::PLANO_VENCIDO;
         // Visita Inertia: volta para a tela com o aviso no flash de erro (o toast da casca mostra).
         if ($request->header('X-Inertia')) {
             return redirect()->back(303)->with('status', ['success' => 0, 'msg' => $aviso]);

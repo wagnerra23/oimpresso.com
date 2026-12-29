@@ -52,6 +52,9 @@ class SaleFsmActionController extends Controller
         if (! $venda) {
             return response()->json(['error' => 'Venda não encontrada'], 404);
         }
+        if (($lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa($businessId, 'etapa da venda', $venda->location_id)) !== null) { // UC-VLOJ-776
+            return response()->json(['error' => $lojaAlheia], 403);
+        }
 
         $currentStageId = $venda->current_stage_id;
 
@@ -90,6 +93,23 @@ class SaleFsmActionController extends Controller
             ];
         });
 
+        // Painel "Etapa" do drawer (protótipo fsm-etapa.jsx): a trilha mostra todas as etapas do
+        // processo da venda, na ordem. Escopo de empresa vem da própria venda (a etapa atual dela
+        // aponta o processo), então não há leitura de processo de outra empresa.
+        $etapas = $currentStage
+            ? SaleProcessStage::where('process_id', $currentStage->process_id)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (SaleProcessStage $s) => [
+                    'key' => $s->key,
+                    'name' => $s->name,
+                    'is_terminal' => (bool) $s->is_terminal,
+                    'is_cancelled' => (bool) ($s->is_cancelled ?? false),
+                ])
+                ->values()
+            : collect();
+
         return response()->json([
             'transaction_id' => $id,
             'current_stage' => [
@@ -97,7 +117,12 @@ class SaleFsmActionController extends Controller
                 'name' => $currentStage?->name,
                 'color' => $currentStage?->color,
                 'is_terminal' => (bool) $currentStage?->is_terminal,
+                'is_cancelled' => (bool) ($currentStage?->is_cancelled ?? false),
             ],
+            'process' => ($processo = $currentStage?->process) instanceof SaleProcess
+                ? ['name' => $processo->getAttribute('name')]
+                : null,
+            'stages' => $etapas,
             'actions' => $payload,
             'in_pipeline' => true,
         ]);
@@ -122,6 +147,9 @@ class SaleFsmActionController extends Controller
 
         if (! $venda) {
             return response()->json(['error' => 'Venda não encontrada'], 404);
+        }
+        if (($lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa($businessId, 'etapa da venda', $venda->location_id)) !== null) { // UC-VLOJ-776
+            return response()->json(['error' => $lojaAlheia], 403);
         }
 
         try {
@@ -188,6 +216,9 @@ class SaleFsmActionController extends Controller
 
         if (! $venda) {
             return response()->json(['error' => 'Venda não encontrada'], 404);
+        }
+        if (($lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa($businessId, 'etapa da venda', $venda->location_id)) !== null) { // UC-VLOJ-776
+            return response()->json(['error' => $lojaAlheia], 403);
         }
 
         if ($venda->current_stage_id !== null) {

@@ -23,6 +23,7 @@ use Modules\Jana\Services\ContextSnapshotService;
 use Modules\Jana\Services\SuggestionEngine;
 use Modules\Jana\Services\Telemetry\LangfuseClient;
 use Modules\Jana\Services\Telemetry\TraceContext;
+use Modules\Jana\Support\RespostaQueFalhou;
 
 /**
  * Chat é o entry-point do módulo (ver adr/arq/0002).
@@ -46,6 +47,11 @@ class ChatController extends Controller
         $businessId = $request->session()->get('user.business_id');
         $userId     = auth()->id();
 
+        // RUNBOOK-tela-unica §8 etapa 8: a conversa mora na tela única; `?classico=1` abre esta tela.
+        if (! $request->boolean('classico') && TelaUnicaController::ligada((int) $businessId)) {
+            return redirect()->route('jana.unica');
+        }
+
         return $this->renderChat($this->conversaAtiva($businessId, $userId), $businessId, $userId);
     }
 
@@ -65,7 +71,7 @@ class ChatController extends Controller
 
             // Gera briefing e insere como mensagem 0
             try {
-                $ctx      = $this->context->paraBusiness($businessId);
+                $ctx      = \Modules\Jana\Support\DoQuePode::contexto($this->context->paraBusiness($businessId), (int) $userId);
                 $briefing = $this->ai->gerarBriefing($ctx);
             } catch (\Throwable $e) {
                 $briefing = 'Olá! Sou seu Copiloto. Como posso ajudar hoje?';
@@ -81,12 +87,17 @@ class ChatController extends Controller
         return $conversa;
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
         $conversa = Conversa::findOrFail($id);
         abort_unless($conversa->user_id === auth()->id(), 403);
 
         $businessId = session('user.business_id');
+
+        // Etapa 8: a mesma conversa abre na tela única. A guarda acima vem antes: a alheia segue 403/404.
+        if (! $request->boolean('classico') && TelaUnicaController::ligada((int) $businessId)) {
+            return redirect()->route('jana.unica', ['conversa' => $conversa->id]);
+        }
 
         return $this->renderChat($conversa, $businessId, auth()->id());
     }
@@ -211,7 +222,9 @@ class ChatController extends Controller
         $conversasReais = Conversa::where('user_id', $userId)
             ->where('business_id', $businessId)
             ->orderByDesc('iniciada_em')
-            ->get(['id', 'titulo', 'status', 'iniciada_em']);
+            ->get(['id', 'titulo', 'status', 'iniciada_em'])
+            // A conversa de um assunto (UC-JUNICA-55) fica no grupo Assuntos, não nas anteriores.
+            ->reject(fn ($c) => $c->status === \Modules\Jana\Entities\Assunto::STATUS_DA_CONVERSA)->values();
 
         $ultimas = $this->ultimaMensagemPorConversa($conversasReais->pluck('id')->all());
 
@@ -402,7 +415,15 @@ class ChatController extends Controller
         $conversa = Conversa::findOrFail($id);
         abort_unless($conversa->user_id === auth()->id(), 403);
 
-        $conversa->update($request->only(['titulo', 'status']));
+        // O `status` que a pessoa pode pôr é arquivar/desarquivar. `assunto` é da
+        // máquina dos assuntos (AssuntosDaJana) e qualquer outro valor quebrava a lista
+        // (auditoria Jana 2026-12-22, P4.5).
+        $dados = $request->validate([
+            'titulo' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'status' => ['sometimes', 'string', 'in:ativa,arquivada'],
+        ]);
+
+        $conversa->update($dados);
 
         return response()->json(['ok' => true]);
     }
@@ -420,9 +441,9 @@ class ChatController extends Controller
 
         // Turno inteiro (grava pergunta, responde, grava resposta com tokens) num lugar só,
         // compartilhado com o app das lojas (POST /api/app/chat).
-        app(ChatTurnoService::class)->responder($conversa, (string) $request->input('content'));
+        $resposta = app(ChatTurnoService::class)->responder($conversa, (string) $request->input('content'));
 
-        return back();
+        return $resposta->exists ? back() : back()->with('status', ['success' => 0, 'msg' => (string) $resposta->content]);
     }
 
     /**
@@ -448,6 +469,30 @@ class ChatController extends Controller
         }
     }
 
+    /** Quem decide no motor é quem tem Artefatos (UC-JUNICA-66). Sem a Forja, ninguém. */
+    protected function donoDoMotor(Request $request): bool
+    {
+        try {
+            return app(\App\Contracts\Motor\TelaDoDono::class)->disponivelPara($request);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
+    }
+
+    /** Guardar em Artefatos é extra: falhar aqui não derruba a resposta já mostrada. */
+    private function guardarArtefato(int $businessId, int $userId, int $mensagemId, string $pedido, string $resposta): ?int
+    {
+        try {
+            return app(\App\Contracts\Motor\ArtefatoDaConversa::class)->guardar($businessId, $userId, $mensagemId, $pedido, $resposta);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
     /**
      * Variante streaming SSE do `send()`. UX token-por-token (sem freeze).
      *
@@ -456,6 +501,7 @@ class ChatController extends Controller
      *   data: {"type":"chunk","content":"Olá"}\n\n
      *   data: {"type":"chunk","content":", como"}\n\n
      *   ...
+     *   data: {"type":"grafico","graficos":[{"titulo":"…","serie":[…]}]}\n\n  (só se a ferramenta devolveu, UC-JUNICA-74)
      *   data: {"type":"end","assistant_message_id":43,"chars":120}\n\n
      *
      * Em erro:
@@ -477,8 +523,19 @@ class ChatController extends Controller
         $userId = (int) $conversa->user_id;
 
         $usuario = $request->user();
+        // Artefatos são só do dono (UC-JUNICA-66): confere aqui, com a sessão, antes do fluxo.
+        $guardaArtefato = $this->donoDoMotor($request);
 
-        $response = new StreamedResponse(function () use ($conversa, $userInput, $businessId, $userId, $usuario) {
+        // No limite de IA da empresa: diz isso e não grava o turno (UC-IALIM-04).
+        $limite = app(\App\Contracts\Ia\LimiteDeIa::class)->estado($businessId);
+        if ($limite['conversa_parada']) {
+            return new StreamedResponse(
+                fn () => $this->enviarEvento(['type' => 'error', 'message' => \App\Exceptions\LimiteDeIaAtingido::mensagem($limite)]),
+                200, ['Content-Type' => 'text/event-stream; charset=utf-8', 'Cache-Control' => 'no-cache, no-transform'],
+            );
+        }
+
+        $response = new StreamedResponse(function () use ($conversa, $userInput, $businessId, $userId, $usuario, $guardaArtefato) {
             $startedAt = microtime(true);
             $traceId = $this->langfuse->startTrace([
                 'name' => 'jana-chat-stream',
@@ -511,6 +568,8 @@ class ChatController extends Controller
                     $conversa,
                     $userInput,
                     $businessId,
+                    $userId,
+                    $guardaArtefato,
                     $usuario,
                     &$result,
                     &$path,
@@ -571,7 +630,7 @@ class ChatController extends Controller
                             'type' => 'error',
                             'message' => 'Não foi possível concluir a resposta.',
                         ]);
-                        $textoCompleto = $textoCompleto !== '' ? $textoCompleto : '_(erro)_';
+                        $textoCompleto = $textoCompleto !== '' ? $textoCompleto : RespostaQueFalhou::ERRO_NO_FLUXO;
                     }
 
                     $outcome = $path === 'brief'
@@ -591,7 +650,7 @@ class ChatController extends Controller
                     $result = $cancelled
                         ? 'cancelled'
                         : ($controllerError !== null
-                            ? ($textoCompleto !== '_(erro)_' ? 'partial_error' : 'error')
+                            ? ($textoCompleto !== RespostaQueFalhou::ERRO_NO_FLUXO ? 'partial_error' : 'error')
                             : $adapterStatus);
 
                     // Persiste a resposta parcial inclusive no abandono: o que
@@ -599,18 +658,32 @@ class ChatController extends Controller
                     $uso = $path === 'brief'
                         ? ['tokens_in' => null, 'tokens_out' => null]
                         : $this->ai->ultimoUsoTokens();
+                    // O estado vem de quem respondeu, nunca do que a resposta diz (UC-IALIM-11).
+                    $falhou = in_array($result, ['error', 'partial_error'], true)
+                        || ($path === 'brief' && RespostaQueFalhou::soAviso($textoCompleto))
+                        || ($cancelled && trim($textoCompleto) === '');
                     $msgAssistant = Mensagem::create([
                         'conversa_id' => $conversa->id,
                         'role' => 'assistant',
                         'content' => $textoCompleto,
                         'tokens_in' => $uso['tokens_in'] ?? null,
                         'tokens_out' => $uso['tokens_out'] ?? null,
-                    ]);
+                    ] + ($falhou ? ['falhou' => true] : []));
+
+                    // O que ela montou a pedido vira artefato (UC-JUNICA-66); decisão em cartão fica na conversa.
+                    $artefato = $guardaArtefato && $result === 'ok' && ! in_array($path, ['clarify', 'dry_run'], true) && ($outcome['cartoes'] ?? []) === []
+                        ? $this->guardarArtefato($businessId, $userId, (int) $msgAssistant->id, $userInput, $textoCompleto)
+                        : null;
 
                     if (! $cancelled) {
+                        // O gráfico que a ferramenta devolveu, num evento próprio antes do fim (UC-JUNICA-74).
+                        if (($outcome['graficos'] ?? []) !== []) {
+                            $write(['type' => 'grafico', 'graficos' => $outcome['graficos']]);
+                        }
                         $write([
                             'type' => 'end',
                             'assistant_message_id' => $msgAssistant->id,
+                            'artefato' => $artefato,
                             'chars' => mb_strlen($textoCompleto),
                             // Cartões que o motor montou por este pedido: a tela única os mostra na conversa.
                             'cartoes' => $outcome['cartoes'] ?? [],
@@ -690,7 +763,13 @@ class ChatController extends Controller
      */
     public function escolher(Request $request, $id)
     {
-        $sugestao = Sugestao::findOrFail($id);
+        $sugestao = $this->sugestaoDoUsuario($id);
+
+        // Escolher cria Meta + Período + Fonte: o mesmo ato que `MetasController@store`
+        // só faz com `jana.metas.manage` (UC-JPERM-03). Sem isto, `jana.chat` bastava
+        // para criar meta pelo atalho da conversa (auditoria Jana 2026-12-22, P4.1).
+        abort_unless($request->user()->can('jana.metas.manage'), 403);
+
         $payload  = $sugestao->payload_json;
 
         $meta = Meta::create([
@@ -730,9 +809,27 @@ class ChatController extends Controller
 
     public function rejeitar(Request $request, $id)
     {
-        Sugestao::findOrFail($id)->update(['rejeitada_em' => now()]);
+        $this->sugestaoDoUsuario($id)->update(['rejeitada_em' => now()]);
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * A sugestão nasce numa conversa, e a conversa tem dono. O escopo de tenant
+     * (via parent) só separa empresas; quem separa duas pessoas da MESMA empresa é o
+     * `user_id` da conversa — a mesma regra do `show`/`updateConversa` (UC-JPERM-06).
+     * Auditoria Jana 2026-12-22, P2.1.
+     */
+    private function sugestaoDoUsuario($id): Sugestao
+    {
+        $sugestao = Sugestao::with('conversa')->findOrFail($id);
+
+        abort_unless(
+            $sugestao->conversa !== null && (int) $sugestao->conversa->user_id === (int) auth()->id(),
+            403
+        );
+
+        return $sugestao;
     }
 
     // ── Cockpit REMOVIDO na onda 4 da fusão (US-COPI-148, 2026-08-07) ───────

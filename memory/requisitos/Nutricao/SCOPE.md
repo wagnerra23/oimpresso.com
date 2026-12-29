@@ -8,6 +8,7 @@ contains:
   - "Recordatório 24h e plano alimentar por porções (PlanoAlimentarController; cálculo pela TACO bloqueado até os termos de reuso)"
   - "Diário alimentar no app"
   - "Termo de telenutrição e prescrição de suplementos com ICP-Brasil (TelenutricaoController; Res. CFN 760/2023 e 656/2020)"
+  - "AlimentosController + CalculoDoPlano — tabela de alimentos que a clínica importa e soma do plano por ela — US-NUT-013"
 not_contains:
   - "Paridade com o Dietbox em receitas e cardápios prontos"
   - "Fitoterapia sem habilitação registrada"

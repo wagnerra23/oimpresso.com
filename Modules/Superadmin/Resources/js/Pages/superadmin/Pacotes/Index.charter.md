@@ -5,12 +5,12 @@ component: Modules/Superadmin/Resources/js/Pages/superadmin/Pacotes/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/superadmin-page.jsx
 owner: wagner
 status: draft
-last_validated: "2026-08-20"
+last_validated: "2026-12-22"
 related_us: [US-SUPER-002]
 parent_module: Superadmin
 related_adrs: [104, 93]
 tier: B
-charter_version: 1
+charter_version: 2
 related_runbook: memory/requisitos/Superadmin/RUNBOOK-pacotes.md
 ---
 
@@ -33,7 +33,7 @@ related_runbook: memory/requisitos/Superadmin/RUNBOOK-pacotes.md
 ## Mission
 
 Responde **uma** pergunta: *"o que estamos vendendo?"*. É a grade comercial — preço, limites,
-módulos liberados e quantos clientes cada pacote sustenta, lado a lado. Não é BI, não cobra e
+módulos liberados e quantas assinaturas cada pacote sustenta, lado a lado. Não é BI, não cobra e
 não administra assinatura de ninguém.
 
 Persona única: [W], escritório, 1440px. Admin de negócio toma 403.
@@ -44,14 +44,19 @@ Persona única: [W], escritório, 1440px. Admin de negócio toma 403.
 
 O que a tela entrega **hoje**:
 
-- Grid de **cards**, um por pacote, com o pacote inteiro visível: preço + ciclo · os 4 limites ·
-  dias de teste · módulos liberados · descrição · assinantes.
+- **Lista** em duas seções, por decisão [W] 2026-12-22 (antes era um grid de cards): **Pacotes**,
+  que servem para qualquer cliente, e **Contratos de cliente**, criados pelo registro do Office com
+  o nome `Contrato <razão social>`. Contratos iguais viram uma linha que abre a lista de clientes.
+- **Busca** por pacote, cliente ou módulo, sem acento nem caixa, e filtro Todos / Pacotes / Contratos.
+- **Comparar módulos**: uma coluna por pacote, módulos por área, com "Só diferenças".
+- **Detalhe** ao lado, com o pacote inteiro: preço e ciclo, os 4 limites, teste, assinaturas,
+  visibilidade e módulos por área. Dele se abre o formulário de edição.
 - **"0 = ilimitado"** escrito por extenso ("locais ilimitados"), nunca `0 locais` — é a
   convenção da coluna no UltimatePOS e a leitura ingênua diz o oposto do que o dado significa.
-- Tags de visibilidade: **privado** · **avulso** · **ativo/inativo**, com o card inativo
-  visualmente recuado.
-- Contagem de assinantes por pacote, resolvida em **uma** consulta agregada (nunca N+1).
-- Plural PT-BR explícito: `1 local / 2 locais`, `1 assinante / 2 assinantes`, `mês → meses`,
+- Tags de visibilidade: **privado** · **avulso** · **ativo/inativo**, com a linha inativa
+  visualmente recuada.
+- Contagem de assinaturas por pacote, vencidas inclusive, resolvida em **uma** consulta agregada (nunca N+1).
+- Plural PT-BR explícito: `1 local / 2 locais`, `1 módulo / 2 módulos`, `mês → meses`,
   `ano → anos`.
 - Catálogo **completo**, incluindo pacote inativo e privado — esta é a tela que enxerga tudo.
 
@@ -62,8 +67,8 @@ O que a tela entrega **hoje**:
 - **Não é BI** — nenhum gráfico aqui.
 - **Não faz cobrança** — o gateway é `Modules/PaymentGateway`.
 - **Não edita dado operacional do cliente**.
-- **Não pagina** — a grade comercial é curta por natureza, e paginar meia dúzia de itens
-  esconderia justamente a comparação que é o valor da tela.
+- **Não pagina** — paginar esconderia justamente a comparação que é o valor da tela. São 87
+  pacotes em produção (2026-12-22); quem resolve o volume é juntar os contratos iguais.
 
 ## Automation Anti-hooks (o que a próxima sessão NÃO pode "consertar")
 
@@ -82,9 +87,9 @@ O que a tela entrega **hoje**:
   precisa do valor pra decidir entre "ilimitado" e o plural correto. Mandar string pronta tira
   essa decisão de quem tem o vocabulário.
 - ❌ **Não paginar nem cortar a lista** ("só os ativos", "top 6"). Pacote inativo aparece porque
-  contrato antigo ainda aponta pra ele.
-- ❌ **Não escrever literal monetário** (nem em fixture, nem em teste, nem em comentário). O
-  card formata o número que vem do payload — Tier 0,
+  contrato antigo ainda aponta pra ele. Juntar contratos iguais não é corte: todos abrem dali.
+- ❌ **Não escrever literal monetário** (nem em fixture, nem em teste, nem em comentário). A
+  tela formata o número que vem do payload — Tier 0,
   [proibicoes](../../../../../../../memory/proibicoes.md).
 
 ---
@@ -101,8 +106,9 @@ seção **aponta**, não repete.
 
 | F1 pede | Produção entrega | Por quê |
 |---|---|---|
-| FormDrawer novo/editar/duplicar (UC-SA-010/011) | ausente | **SA-O4d** — escreve `price`, exige a REGRA MESTRE (2 caminhos + antes→depois) e a decisão [W] do RUNBOOK §5.1 |
-| kebab com 4 ações | ausente | todas escrevem; mesma razão |
+| Duplicar pacote (UC-SA-010/011) | ausente | escreve `price`; novo e editar já existem (#8725) |
+| kebab com 4 ações | ausente | todas escrevem; o desenho de 2026-12-22 também não tem kebab |
+| cards | lista | [W] 2026-12-22; o protótipo foi atualizado no mesmo PR |
 | aviso "migre antes de excluir" | ausente | depende do RUNBOOK §5.3, decisão [W] |
 
 ---
@@ -111,5 +117,5 @@ seção **aponta**, não repete.
 
 - Casos: [Index.casos.md](Index.casos.md)
 - RUNBOOK: [RUNBOOK-pacotes.md](../../../../../../../memory/requisitos/Superadmin/RUNBOOK-pacotes.md)
-- Protótipo: `prototipo-ui/cowork/Wagner/superadmin-page.jsx` → `ViewPacotes()` (L1176)
+- Protótipo: `prototipo-ui/cowork/Wagner/superadmin-page.jsx` → `ViewPacotes()`
 - Irmãos: [Assinaturas](../Assinaturas/Index.charter.md) · [Negócios](../Negocios/Index.charter.md)

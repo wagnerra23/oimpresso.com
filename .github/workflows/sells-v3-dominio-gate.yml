@@ -81,10 +81,23 @@ on:
       # componentes que mudaram por isso (entrega e lançamento do item).
       - 'tests/js/sells-v3-gravando-sem-cena.test.tsx'
       - 'tests/js/sells-v3-lancar-item-producao.test.tsx'
+      # UC-SRES-11 e UC-V451 (2026-12-28): peça reservada no PDV e na V3. Testes e arquivos sob teste juntos.
+      - 'tests/js/peca-reservada.test.tsx'
+      - 'tests/js/sells-v3-consulta-produto.test.tsx'
+      - 'resources/js/Components/shared/AvisoPecaReservada.tsx'
+      - 'resources/js/Components/shared/usePecasReservadas.ts'
       - 'resources/js/Pages/Sells/_components/v3/EntregaFrete.tsx'
       - 'resources/js/Pages/Sells/_components/v3/LancarItem.tsx'
+      # UC-V443..V445 (2026-12-21): linha da Venda V3 pelo cadastro de materiais.
+      - 'resources/js/Pages/Sells/_components/v3/ContaDaGrafica.tsx'
+      - 'resources/js/Pages/Sells/_components/v3/useContaDaLinha.ts'
+      - 'tests/js/sells-v3-linha-da-grafica.test.tsx'
       - 'resources/js/Pages/Sells/_components/v3/ComissaoDrawer.tsx'
       - 'resources/js/Pages/Sells/_components/v3/ParcelasDrawer.tsx'
+      # UC-V436 (2026-12-21): o plano de parcelas vai ao store (montagem do envio, Tier 0 de valor).
+      - 'tests/js/sells-v3-plano-parcelas.test.ts'
+      - 'resources/js/Pages/Sells/_components/v3/gravacao-dominio.ts'
+      - 'resources/js/Pages/Sells/_components/v3/parcelas-dominio.ts'
       # Onda VALOR (2026-09-03): 3 specs que existiam e rodavam em ZERO lanes — medido
       # contra origin/main casando o basename de cada um dos 46 specs do include do
       # vitest contra os 128 workflows E os alias npm de fato invocados por workflow:
@@ -142,10 +155,23 @@ on:
       # componentes que mudaram por isso (entrega e lançamento do item).
       - 'tests/js/sells-v3-gravando-sem-cena.test.tsx'
       - 'tests/js/sells-v3-lancar-item-producao.test.tsx'
+      # UC-SRES-11 e UC-V451 (2026-12-28): peça reservada no PDV e na V3. Testes e arquivos sob teste juntos.
+      - 'tests/js/peca-reservada.test.tsx'
+      - 'tests/js/sells-v3-consulta-produto.test.tsx'
+      - 'resources/js/Components/shared/AvisoPecaReservada.tsx'
+      - 'resources/js/Components/shared/usePecasReservadas.ts'
       - 'resources/js/Pages/Sells/_components/v3/EntregaFrete.tsx'
       - 'resources/js/Pages/Sells/_components/v3/LancarItem.tsx'
+      # UC-V443..V445 (2026-12-21): linha da Venda V3 pelo cadastro de materiais.
+      - 'resources/js/Pages/Sells/_components/v3/ContaDaGrafica.tsx'
+      - 'resources/js/Pages/Sells/_components/v3/useContaDaLinha.ts'
+      - 'tests/js/sells-v3-linha-da-grafica.test.tsx'
       - 'resources/js/Pages/Sells/_components/v3/ComissaoDrawer.tsx'
       - 'resources/js/Pages/Sells/_components/v3/ParcelasDrawer.tsx'
+      # UC-V436 (2026-12-21): o plano de parcelas vai ao store (montagem do envio, Tier 0 de valor).
+      - 'tests/js/sells-v3-plano-parcelas.test.ts'
+      - 'resources/js/Pages/Sells/_components/v3/gravacao-dominio.ts'
+      - 'resources/js/Pages/Sells/_components/v3/parcelas-dominio.ts'
       # Onda VALOR (2026-09-03): 3 specs que existiam e rodavam em ZERO lanes — medido
       # contra origin/main casando o basename de cada um dos 46 specs do include do
       # vitest contra os 128 workflows E os alias npm de fato invocados por workflow:
@@ -251,6 +277,9 @@ jobs:
             tests/js/sells-v3-fechamento-prototipo.test.tsx \
             tests/js/sells-v3-gravando-sem-cena.test.tsx \
             tests/js/sells-v3-lancar-item-producao.test.tsx \
+            tests/js/peca-reservada.test.tsx \
+            tests/js/sells-v3-consulta-produto.test.tsx \
+            tests/js/sells-v3-linha-da-grafica.test.tsx \
             tests/numberPtBR.test.ts \
             tests/br-inputs.test.tsx \
             tests/scanner-race.test.tsx \
@@ -260,10 +289,12 @@ jobs:
             tests/js/sells-reparo-venda.test.ts \
             tests/js/edicao-dominio.test.ts \
             tests/js/gravacao-dominio.test.ts \
+            tests/js/sells-v3-plano-parcelas.test.ts \
             tests/js/config-business-dominio.test.ts \
             tests/js/cliente-gravacao-dominio.test.ts \
             tests/js/tabela-preco-dominio.test.ts \
             tests/js/fechamento-dominio.test.ts \
+            tests/js/venda-v3-propriedades-dominio.test.ts \
             tests/js/medidas-linha-dominio.test.ts \
             tests/js/casas-decimais-empresa.test.ts \
             --reporter=default \

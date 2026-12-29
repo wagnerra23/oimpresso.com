@@ -2,7 +2,6 @@
 
 namespace Modules\Officeimpresso\Http\Controllers;
 
-use App\Services\FeatureFlagService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
@@ -12,24 +11,6 @@ use Yajra\DataTables\Facades\DataTables;
 
 class LicencaLogController extends Controller
 {
-    /**
-     * Flag do caminho React destas telas.
-     *
-     * Convenção de nome copiada da única em produção (`useV2SellsCreate`, em
-     * SellController/SellPosController): `useV2<Modulo><Tela>`. Enquanto o
-     * GrowthBook não conhecer a chave, o FeatureFlagService cai no
-     * `fallbackDefaults`. Até 2026-10-14 ele não a listava (default `false`,
-     * Blade servindo); nessa data [W] mandou ligar e ela entrou com `true`.
-     * Desligar é regra OFF no GrowthBook, sem deploy (UC-LOGS-16).
-     *
-     * A const entra NESTE PR, e não na F2, porque ela só faz sentido junto do
-     * `Inertia::render` — e o render só pode existir depois que a page existe
-     * (`OrphanRenderGateTest`). Ver RUNBOOK-logs §F2.
-     *
-     * @see memory/requisitos/Officeimpresso/RUNBOOK-logs.md
-     */
-    private const FLAG_V2 = 'useV2OfficeimpressoLogs';
-
     /**
      * Autoriza a leitura do log de acesso das máquinas. Aceita `superadmin`
      * (acesso histórico) OU a permissão delegável `officeimpresso.access`,
@@ -190,35 +171,22 @@ class LicencaLogController extends Controller
             'hd'           => $filter_hd,
         ];
 
-        // ── Caminho dual — a tela React desta rota ───────────────────────────
-        // Só a flag decide. NÃO condicionar também ao header `X-Inertia`: o
-        // primeiro carregamento do Inertia é um GET de HTML comum e NÃO manda
-        // esse header — exigi-lo faria a tela React nunca abrir por navegação
-        // direta. Mesmo desenho do único dual em produção
-        // (SellController::create + SellPosController::create).
+        // ── A tela é React (F5 do MWART, 2026-12-17) ─────────────────────────
+        // A Blade `licenca_log/index` saiu: a chave `useV2OfficeimpressoLogs` estava ligada
+        // nas 102 empresas desde 2026-10-14 e o [W] mandou aposentar a tela duplicada.
         //
         // As props caras vão em `Inertia::defer` (Tier 0 desde 2026-05-15): a
         // lista faz JOIN + enriquecimento por log e os KPIs são 4 count(), e
         // partial reload de filtro não deve pagar os KPIs de novo.
-        if (app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => $business_id])) {
-            return Inertia::render('Officeimpresso/Logs/Index', [
-                'filters'     => $filtros,
-                'permissions' => [
-                    'pode_ver_todas_empresas' => $this->podeVerTodasEmpresas(),
-                    'pode_bloquear'           => AcessoOperador::pode(auth()->user(), 'officeimpresso.licencas.gerenciar'),
-                ],
-                'maquinas' => Inertia::defer(fn () => $this->buildMaquinasPayload($business_id, $filtros)),
-                'kpis'     => Inertia::defer(fn () => $this->buildKpisPayload()),
-            ]);
-        }
-
-        $maquinas = $this->buildMaquinasPayload($business_id, $filtros);
-        $kpis     = $this->buildKpisPayload();
-
-        return view('officeimpresso::licenca_log.index', compact(
-            'kpis', 'filter_licenca_id', 'filter_business_id', 'filter_q',
-            'filter_estado_atual', 'filter_hd', 'maquinas'
-        ));
+        return Inertia::render('Officeimpresso/Logs/Index', [
+            'filters'     => $filtros,
+            'permissions' => [
+                'pode_ver_todas_empresas' => $this->podeVerTodasEmpresas(),
+                'pode_bloquear'           => AcessoOperador::pode(auth()->user(), 'officeimpresso.licencas.gerenciar'),
+            ],
+            'maquinas' => Inertia::defer(fn () => $this->buildMaquinasPayload($business_id, $filtros)),
+            'kpis'     => Inertia::defer(fn () => $this->buildKpisPayload()),
+        ]);
     }
 
     /**
@@ -426,22 +394,15 @@ class LicencaLogController extends Controller
             ->limit(200)
             ->get();
 
-        // Caminho dual da timeline — entra com a page dela, pela mesma razão que
-        // tirou o render da F2 (ver a const FLAG_V2 e o RUNBOOK-logs §F2).
-        if (app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => $maquina->business_id])) {
-            return Inertia::render('Officeimpresso/Logs/Timeline', [
-                // `maquina` é 1 linha já carregada pela guarda — eager, não vale defer.
-                'maquina'     => $maquina,
-                'permissions' => [
-                    'pode_bloquear' => AcessoOperador::pode(auth()->user(), 'officeimpresso.licencas.gerenciar'),
-                ],
-                'logs' => Inertia::defer($carregarLogs),
-            ]);
-        }
-
-        $logs = $carregarLogs();
-
-        return view('officeimpresso::licenca_log.timeline', compact('maquina', 'logs'));
+        // A tela é React (F5 do MWART, 2026-12-17): a Blade `licenca_log/timeline` saiu.
+        return Inertia::render('Officeimpresso/Logs/Timeline', [
+            // `maquina` é 1 linha já carregada pela guarda — eager, não vale defer.
+            'maquina'     => $maquina,
+            'permissions' => [
+                'pode_bloquear' => AcessoOperador::pode(auth()->user(), 'officeimpresso.licencas.gerenciar'),
+            ],
+            'logs' => Inertia::defer($carregarLogs),
+        ]);
     }
 
     public function show($id)

@@ -219,6 +219,12 @@ if ($bizId && ! DB::table('contacts')->where('business_id', $bizId)->where('type
     DB::table('contacts')->insert(['business_id'=>$bizId,'type'=>'customer','name'=>'Cliente CI','contact_id'=>'CO0001','created_by'=>1,'is_default'=>1,'created_at'=>now(),'updated_at'=>now()]);
     echo 'contact criado'.PHP_EOL;
 }
+// Status de OS (espelha o pest-mysql-setup): sem ele os contratos do Painel do Repair pulam.
+if ($bizId && Illuminate\Support\Facades\Schema::hasTable('repair_statuses')
+    && ! DB::table('repair_statuses')->where('business_id', $bizId)->exists()) {
+    DB::table('repair_statuses')->insert(['business_id'=>$bizId,'name'=>'Aberta CI','is_completed_status'=>0,'created_at'=>now(),'updated_at'=>now()]);
+    echo 'repair_status criado'.PHP_EOL;
+}
 PHPEOF
 dphp artisan db:seed --class="Database\\Seeders\\CurrenciesTableSeeder" --force || true
 dphp artisan db:seed --class="Database\\Seeders\\PermissionsTableSeeder" --force || true

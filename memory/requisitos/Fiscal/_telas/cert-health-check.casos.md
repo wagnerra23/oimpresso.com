@@ -5,8 +5,8 @@ irmaos: ../SPEC.md (US-FISCAL-022) · ../../../../resources/js/Pages/Fiscal/Conf
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-09-01"
-last_run_ci: "0 UC executado nesta sessão — CT 100 inacessível (tailscale 502). Veredito pendente da lane."
+last_run: "2026-12-21"
+last_run_ci: "2026-12-21 CT 100 MySQL: CertHealthCheckCommandTest + CertHealthCheckLimiarTest + CertHealthCheckAvisoEmailTest, 14 passed (55 assertions)"
 related_us: [US-FISCAL-022]
 ---
 
@@ -98,6 +98,19 @@ related_us: [US-FISCAL-022]
 
 ---
 
+## UC-FCERT-08 · O dono recebe um e-mail ao entrar em cada faixa de vencimento
+- **Aceite:** Dado `fiscal.cert_aviso_email` ligado e um certificado A1 que vence em 7 dias · Quando o
+  health-check roda duas vezes · Então sai **um** e-mail, para o dono da empresa do certificado · Quando
+  o certificado passa para a faixa de 1 dia · Então sai outro. Faixas: 30, 15, 7, 1 dia e vencido.
+  Certificado do business 99 só avisa o dono do 99. Fora das faixas (45 dias), com o aviso desligado
+  (padrão) ou em `--dry-run`, nada sai.
+- **Regressão que defende:** o alerta só aparecia para quem abria `/fiscal`; ninguém era avisado fora da
+  tela. No Delphi o aviso de "prestes a expirar" está comentado (`Controller.Venda.pas`), então é
+  capacidade nova — a checagem da migração (2026-12-21) marcou como parcial.
+- **Teste:** `Modules/Fiscal/Tests/Feature/CertHealthCheckAvisoEmailTest.php` (lane MySQL
+  `nfebrasil-pest.yml`, tenant 98 × 99, `Mail::fake`).
+- **Status: 🧪** — CT 100 MySQL 2026-12-21: 6 passed. **Ligar em produção é decisão [W]** (`FISCAL_CERT_AVISO_EMAIL`).
+
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)
 
 - **[BACKLOG · ⬜ sem teste] O agendamento de fato dispara em produção** — hoje o que se prova é a
@@ -120,6 +133,7 @@ tailscale ssh root@ct100-mcp "docker exec oimpresso-staging \
 **pulam**, e skip sai com exit 0 ([proibicoes §5](../../../proibicoes.md) 2026-07-24 · LC-13).
 
 ## Trilha do tempo
+- 2026-12-21 · [C] `UC-FCERT-08` — aviso por e-mail ao dono por faixa, atrás de `fiscal.cert_aviso_email` (nasce desligado).
 - 2026-11-05 · [C] `UC-FCERT-07` — o limiar passa a vir de `fiscal.cert_health_check_alert_days` (D13 da
   auditoria do Fiscal). Teste novo na lane sqlite; os UC-FCERT-01..06 seguem no arquivo MySQL, fora de lane.
 - 2026-09-01 · [CC] criado ao corrigir o `status` da `US-FISCAL-022` (`todo` → `done`): o comando, o

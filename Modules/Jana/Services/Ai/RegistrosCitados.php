@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Services\Ai;
 
-use App\Services\FeatureFlagService;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Modules\Jana\Http\Controllers\TelaUnicaController;
 use Modules\Jana\Services\Modulos\FichasAoLado;
@@ -30,8 +29,6 @@ use Modules\Jana\Services\Modulos\FichasAoLado;
  */
 final class RegistrosCitados
 {
-    /** Chave por empresa no GrowthBook. Sem ela, a resposta não leva `ligadas`. */
-    public const CHAVE = 'useJanaTelasAoLadoNaConversa';
 
     /** Botões por resposta, no máximo; também limita quantas fichas são conferidas. */
     public const MAXIMO = 8;
@@ -41,12 +38,10 @@ final class RegistrosCitados
 
     public function __construct(private readonly FichasAoLado $fichas) {}
 
-    /** Ligada para a empresa: esta chave e a da tela única (sem ela a ficha não abre). */
+    /** Ligada onde a tela única vale (sem ela a ficha não abre). Sem chave por empresa desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos"). */
     public static function ligada(int $businessId): bool
     {
-        return $businessId > 0
-            && TelaUnicaController::ligada($businessId)
-            && app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId]);
+        return $businessId > 0 && TelaUnicaController::ligada($businessId);
     }
 
     /**
@@ -54,8 +49,9 @@ final class RegistrosCitados
      *
      * Toda ferramenta pode declarar o que citou numa chave `registros`: `[{tipo, id}]` (é o
      * caminho para ferramentas novas). As de antes da convenção são lidas pelo formato delas.
+     * Uma chave `abrir`: `{tipo, id}` é o registro que a pessoa pediu para ver, e a tela abre sozinha.
      *
-     * @return list<array{tipo: string, id: int}>
+     * @return list<array{tipo: string, id: int, abrir?: true}>
      */
     public static function doResultado(string $ferramenta, mixed $resultado): array
     {
@@ -74,6 +70,13 @@ final class RegistrosCitados
             }
         };
         $linhas = fn (mixed $v): array => is_array($v) ? array_values(array_filter($v, 'is_array')) : [];
+
+        // `abrir`: a pessoa pediu este registro e ele é um só (UC-JUNICA-31); a tela abre sozinha.
+        $abrir = $r['abrir'] ?? null;
+        if (is_array($abrir) && is_string($abrir['tipo'] ?? null) && preg_match('/^[a-z][a-z_]{0,39}$/', $abrir['tipo']) === 1
+            && is_int($abrir['id'] ?? null) && $abrir['id'] > 0) {
+            $achados[] = ['tipo' => $abrir['tipo'], 'id' => $abrir['id'], 'abrir' => true];
+        }
 
         foreach ($linhas($r['registros'] ?? null) as $reg) {
             if (is_string($reg['tipo'] ?? null) && preg_match('/^[a-z][a-z_]{0,39}$/', $reg['tipo']) === 1) {
@@ -110,12 +113,14 @@ final class RegistrosCitados
      * Os candidatos que esta pessoa abre agora, na forma de `RegistroLigado` da tela.
      *
      * @param  list<array<string, mixed>>  $candidatos  vêm da IA ou da ferramenta: conferidos aqui
-     * @return list<array{tipo: string, id: int, rotulo: string, valor: null, destaque: null}>
+     * @return list<array{tipo: string, id: int, rotulo: string, valor: null, destaque: null, abrir?: true}>
      */
     public function conferir(Authorizable $usuario, int $businessId, array $candidatos): array
     {
         $vistos = [];
         $ligadas = [];
+        // O pedido para abrir vem antes: o mesmo registro citado por outra ferramenta não o apaga.
+        usort($candidatos, fn ($a, $b) => (($b['abrir'] ?? false) === true) <=> (($a['abrir'] ?? false) === true));
         foreach ($candidatos as $c) {
             $tipo = (string) ($c['tipo'] ?? '');
             $id = (int) ($c['id'] ?? 0);
@@ -129,7 +134,8 @@ final class RegistrosCitados
             }
             $ficha = $this->fichas->abrir($usuario, $businessId, $tipo, $id);
             if ($ficha !== null) {
-                $ligadas[] = ['tipo' => $tipo, 'id' => $id, 'rotulo' => $ficha->titulo, 'valor' => null, 'destaque' => null];
+                $ligadas[] = ['tipo' => $tipo, 'id' => $id, 'rotulo' => $ficha->titulo, 'valor' => null, 'destaque' => null]
+                    + (($c['abrir'] ?? false) === true ? ['abrir' => true] : []);
             }
         }
 

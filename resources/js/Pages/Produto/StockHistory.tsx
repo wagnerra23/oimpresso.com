@@ -150,9 +150,10 @@ function ProdutoStockHistory(props: ProdutoStockHistoryPageProps) {
     return { inQty, outQty, adjQty, net: inQty + outQty + adjQty, count: movements.length };
   }, [movements]);
 
-  // Link de fallback pro relatório legado (mantido até Wave 3 cobrir saldo corrente).
-  const legacyHref = `/products/stock-history/${product.id}${
-    locationId ? `?location_id=${locationId}` : ''
+  // Link de fallback pro relatório legado (mantido até Wave 3 cobrir saldo corrente). Desde 2026-12-17
+  // a URL sem parâmetro abre esta tela; o legado só responde com `classico=1`.
+  const legacyHref = `/products/stock-history/${product.id}?classico=1${
+    locationId ? `&location_id=${locationId}` : ''
   }`;
 
   return (

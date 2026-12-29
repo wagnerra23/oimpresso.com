@@ -247,7 +247,10 @@ export default function SellsDrafts(props: SellsDraftsPageProps) {
     }
   };
 
-  const abrirRascunho = useCallback((id: string) => router.visit(`/sells/${id}/edit`), []);
+  /* UC-V442: o rascunho abre na Venda V3, que tem desconto (inclusive em R$ por item) e recebe o
+     pagamento ao transformar em venda — a ROTA LIVRE usa o rascunho como condicional. O que a V3
+     ainda não edita (combo, subunidade, modificador) a própria rota manda para o editor atual. */
+  const abrirRascunho = useCallback((id: string) => router.visit(`/sells/${id}/edit-v3`), []);
   useAtalhosLista({ busca: buscaRef, tabela: corpoRef, onAbrir: abrirRascunho });
 
   const locais = Object.values(filters?.businessLocations ?? {}).filter(Boolean);
@@ -438,7 +441,7 @@ export default function SellsDrafts(props: SellsDraftsPageProps) {
                       <td className="px-5 py-3 text-right">
                         <div className="inline-flex items-center justify-end gap-1.5">
                           <Link
-                            href={`/sells/${r.id}/edit`}
+                            href={`/sells/${r.id}/edit-v3`}
                             className="vd-draft-continue-btn"
                             aria-label={`Continuar venda ${r.invoice_no}`}
                           >

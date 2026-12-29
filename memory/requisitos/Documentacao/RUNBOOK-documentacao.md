@@ -90,6 +90,20 @@ web · setData · auth · SetSessionData · language · timezone · AdminSidebar
 de ler a documentação. O comentário em `routes/web.php` que afirma o contrário precisa ser
 corrigido no mesmo PR — doc que contradiz o código é instrução ativa pra regressão.
 
+### Quem abre: só o nível Interno (2026-12-29)
+
+O `DocumentacaoController` recusa com 403 quem não tem `documentacao.interno.ver`, em todas as rotas
+dele. `/documentacao/casos-por-tela` tem permissão própria. A checagem é `checkPermissionTo`, nunca
+`can()`. A permissão não aparece no editor de papéis; dá-se e tira-se por pessoa:
+
+```
+php artisan documentacao:nivel-interno --usuarios=ID,ID             # simula
+php artisan documentacao:nivel-interno --usuarios=ID,ID --aplicar   # grava (produção = sim do [W])
+```
+
+A migration que criou a permissão já a deu às quatro pessoas aprovadas pelo [W] em 2026-12-29.
+Sem ninguém com a permissão, só entra quem está em `administrator_usernames`.
+
 ## 6. Corpus, fallback e os três estados de falha
 
 | Situação | Comportamento correto | Item |
@@ -153,7 +167,9 @@ condições do §6, e preencher a coluna de verificação da lista anti-regress�
 - **F2 backend baseline** — controller devolvendo props, com os estados de falha do §6 cobertos.
 - **F3 frontend** — as 4 páginas.
 - **F4 QA** — §11 + os UC dos `.casos.md`.
-- **F5 cutover** — remoção das views Blade, decisão de [W].
+- **F5 cutover** — remoção das views Blade, decisão de [W]. Preparado em 2026-12-17: Doc (onda 3),
+  Busca (onda 4) e a remoção das quatro views (`index`, `doc`, `busca`, `layout`) em PRs separados.
+  O smoke do §11 segue pendente até o deploy.
 
 ## 13. Refs
 

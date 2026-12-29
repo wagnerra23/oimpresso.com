@@ -36,7 +36,7 @@
     "screen": "Oficina/OS",
     "source": "OficinaAuto/ServiceOrders/Board",
     "component": "OficinaAuto/ServiceOrders/Board",
-    "route": "/oficina-auto/ordens-servico",
+    "route": "/oficina-auto/ordens-servico/board",
     "anchor": "Oficina Auto",
     "baseline": "it_Oficina_OS_bate_com_a_baseline_de_pixel__núcleo_6_.snap"
   },
@@ -172,7 +172,7 @@
     "screen": "Jana",
     "source": "Jana",
     "component": "Jana/Index",
-    "route": "/ia",
+    "route": "/ia?classico=1",
     "anchor": "Analista IA",
     "baseline": "it_Jana_bate_com_a_baseline_de_pixel__núcleo_6_.snap"
   },
@@ -180,7 +180,7 @@
     "screen": "Jana/Chat",
     "source": "Jana/Chat",
     "component": "Jana/Chat",
-    "route": "/ia/conversa",
+    "route": "/ia/conversa?classico=1",
     "anchor": "Arquivadas",
     "baseline": "it_Jana_Chat_bate_com_a_baseline_de_pixel__núcleo_6_.snap"
   },

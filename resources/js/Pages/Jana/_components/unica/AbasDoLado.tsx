@@ -22,6 +22,7 @@ export default function AbasDoLado({
   abas,
   ativa,
   estreito,
+  apertada = false,
   onEscolher,
   onFechar,
   onEsc,
@@ -29,6 +30,8 @@ export default function AbasDoLado({
   abas: RegistroLigado[];
   ativa: string | null;
   estreito: boolean;
+  /** Barra apertada (até 1.100 px): as abas podem ocupar até 58%, como no protótipo. */
+  apertada?: boolean;
   onEscolher: (chave: string) => void;
   onFechar: (chave: string) => void;
   /** Esc com o foco numa aba: fecha o painel (largo, as abas ficam fora dele). */
@@ -62,6 +65,10 @@ export default function AbasDoLado({
   }
 
   return (
+    <>
+    <span id="jana-aba-dica" hidden>
+      Delete fecha a aba.
+    </span>
     <Inline
       gap={1}
       align="end"
@@ -69,7 +76,7 @@ export default function AbasDoLado({
       role="tablist"
       aria-label="Abertos ao lado"
       data-contract="unica-abas"
-      className="-my-1 ml-1.5 min-w-0 max-w-[46%] shrink self-stretch overflow-hidden border-l border-border pl-1.5"
+      className={cn('-my-1 ml-1.5 min-w-0 shrink self-stretch overflow-hidden border-l border-border pl-1.5', apertada ? 'max-w-[58%]' : 'max-w-[46%]')}
       onKeyDown={(e) => {
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
         const i = abas.findIndex((r) => chaveDe(r) === ativa);
@@ -93,7 +100,8 @@ export default function AbasDoLado({
             aria-selected={on}
             aria-controls={on ? 'jana-lado-conteudo' : undefined}
             tabIndex={on || (!ativa && r === primeira) ? 0 : -1}
-            title={`${r.rotulo} (Delete fecha)`}
+            title={r.rotulo}
+            aria-describedby="jana-aba-dica"
             className={cn(
               'h-full min-w-18 max-w-44 flex-1 basis-0 gap-1 rounded-b-none border-b-2 pr-1.5',
               on ? 'border-primary bg-muted font-semibold text-foreground' : 'border-transparent font-normal text-muted-foreground',
@@ -129,5 +137,6 @@ export default function AbasDoLado({
         );
       })}
     </Inline>
+    </>
   );
 }

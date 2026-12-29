@@ -169,6 +169,8 @@ def main() -> int:
     parser.add_argument("--skip-produto-fornecedor", action="store_true")
     parser.add_argument("--skip-financeiro", action="store_true")
     parser.add_argument("--skip-notas-fiscais", action="store_true")
+    parser.add_argument("--skip-conferencia", action="store_true",
+                        help="não roda a conferência depois da carga (conferir-carga.py)")
     parser.add_argument("--skip-enrich", action="store_true", help="Pula todos os enrich-*.py")
     parser.add_argument("--skip-estoque", action="store_true")
     parser.add_argument("--skip-compras", action="store_true")
@@ -241,6 +243,15 @@ def main() -> int:
 
         def limit_arg() -> list[str]:
             return ["--limit", str(args.limit)] if args.limit > 0 else []
+
+        # 0) Antes de gravar qualquer coisa: nota de compra ABERTA com item sem produto no Delphi
+        #    para a migração inteira (decisão [W] 2026-12-15). Resolve-se no Delphi e roda de novo.
+        if not args.skip_compras:
+            rc = run_script("import-compras.py", base_args() + ["--so-conferir"], env)
+            if rc != 0:
+                print("❌ Há notas de compra abertas com item sem produto no Delphi: resolva lá e rode de novo. "
+                      "Nada foi migrado.", file=sys.stderr)
+                return rc
 
         # 1) Contas bancárias → fin_contas_bancarias + accounts_legacy_map
         if not args.skip_contas:
@@ -341,6 +352,14 @@ def main() -> int:
         if falhas:
             print(f"❌ Carga principal feita, mas faltou: {', '.join(falhas)}", file=sys.stderr)
             return 6
+
+        # 10) Conferência: a venda gravada bate com a do Delphi? (UC-MIG-POS-05). Só lê.
+        if args.target != "dry-run" and not args.skip_conferencia:
+            rc = run_script("conferir-carga.py", base_args(), env)
+            if rc != 0:
+                print(f"❌ A carga terminou, mas não confere com o Delphi (rc={rc}). Veja a lista antes de usar os dados.",
+                      file=sys.stderr)
+                return rc
 
         print(f"\n🎉 Migração concluída (target={args.target}, biz={args.target_business})")
         return 0

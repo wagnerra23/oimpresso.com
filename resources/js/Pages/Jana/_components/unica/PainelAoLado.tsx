@@ -1,4 +1,4 @@
-// O que abre ao lado da conversa: Tarefas, Metas e Ajustes. Nenhuma peça é nova: são as de
+// O que abre ao lado da conversa: Tarefas, Artefatos, Metas e Ajustes. Fora Artefatos (UC-JUNICA-54), nenhuma peça é nova: são as de
 // /forja/motor e do Painel da Jana, com as mesmas rotas; em Ajustes entram também os módulos conectados. Aprovar confere o texto que o dono viu.
 
 import { Link } from '@inertiajs/react';
@@ -7,22 +7,28 @@ import { useState } from 'react';
 import { Stack, Inline, Grid } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
-import { AvisoNoCelular, DegrausDeConfianca, EmailEAgenda, EnvioAoCliente, EnvioAPessoas, JeitoDeEscrever, MemoriaDoDono, AvisoDePausa, BotaoPausar, RegrasDoDono } from './motor';
+import { AvisoNoCelular, EmailEAgenda, EnvioAoCliente, EnvioAPessoas, JeitoDeEscrever, MemoriaDoDono, AvisoDePausa, BotaoPausar, RegrasDoDono } from './motor';
 import type { RegistroLigado } from './motor';
 import { MetaCard } from '../MetaCard';
 import JanaMetaDrawer from '../JanaMetaDrawer';
 import JanaMetaNovaDrawer from '../JanaMetaNovaDrawer';
 import type { Meta } from '../metaFormat';
+import ArtefatosDaJana from './ArtefatosDaJana';
+import { comoAba } from './abas';
 import AjustesDosModulos, { type ModuloNaJana } from './AjustesDosModulos';
+import QuemResponde from './QuemResponde';
+import FazSozinha from './FazSozinha';
 import type { Lado } from './lado';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
+import PlanoDaJana, { type UsoDaIa } from './PlanoDaJana';
+import RegistroDaJana from './RegistroDaJana';
 import { chegou, type PartesDoDono } from './partesDoDono';
 import TarefasDaJana from './TarefasDaJana';
 
 /** `id` é quantos dias à frente (CaixaAoLado, no Financeiro). */
 const CAIXA_DA_SEMANA: RegistroLigado = { tipo: 'caixa', id: 7, rotulo: 'Caixa da semana', valor: null, destaque: null };
 
-const TITULO: Record<Lado, string> = { tarefas: 'Tarefas', metas: 'Metas', ajustes: 'Ajustes' };
+const TITULO: Record<Lado, string> = { tarefas: 'Tarefas', artefatos: 'Artefatos', metas: 'Metas', ajustes: 'Ajustes' };
 
 function Metas({ metas, podeGerenciar, onAbrirCaixa }: { metas?: Meta[]; podeGerenciar: boolean; onAbrirCaixa?: () => void }) {
   const [aberta, setAberta] = useState<{ meta: Meta; periodo: string | null } | null>(null);
@@ -78,7 +84,8 @@ function AjustesDaJana({ ehDono, dono }: { ehDono: boolean; dono: Partial<Partes
         {memoria}
       </Inline>
       {dono.emPausa && <AvisoDePausa />}
-      <DegrausDeConfianca degraus={dono.degraus ?? []} propostas={dono.propostas} />
+      <FazSozinha degraus={dono.degraus ?? []} propostas={dono.propostas} />
+      {dono.responsaveis && <QuemResponde dados={dono.responsaveis} />}
       <RegrasDoDono regras={dono.regrasCliente ?? []} />
       <MemoriaDoDono />
       <JeitoDeEscrever />
@@ -98,10 +105,16 @@ export default function PainelAoLado({
   podeGerenciarMetas,
   podeVerCaixa,
   modulos,
+  usoDaIa,
   onAbrir,
   onAbrirFicha,
   onFechar,
+  onPedirTarefa,
+  focarPedido,
   focoVez,
+  porCima = false,
+  pegadas,
+  onPegar,
 }: {
   lado: Lado;
   ehDono: boolean;
@@ -111,10 +124,21 @@ export default function PainelAoLado({
   podeVerCaixa?: boolean;
   /** Módulos que esta pessoa pode configurar; `undefined` = ainda chegando. */
   modulos?: ModuloNaJana[];
+  /** Ajustes › Plano: uso do mês (UC-JUNICA-49); `undefined` = ainda chegando. */
+  usoDaIa?: UsoDaIa;
   onAbrir: (lado: Lado) => void;
   onAbrirFicha: (r: RegistroLigado) => void;
   onFechar: () => void;
+  /** Sem ela (a IA fora do ar), Tarefas não mostra o campo de pedir. */
+  onPedirTarefa?: (texto: string) => void;
+  /** Cada valor novo leva o foco ao campo de pedir tarefa (o "+" do campo, UC-JUNICA-52). */
+  focarPedido?: number;
   focoVez?: number;
+  /** Celular: cobre a conversa (UC-JUNICA-40). */
+  porCima?: boolean;
+  /** Tarefas › Com a equipe (UC-JUNICA-86): o que o dono pegou para decidir. */
+  pegadas?: ReadonlySet<number>;
+  onPegar?: (id: number) => void;
 }) {
   return (
     <MolduraDoLado
@@ -123,8 +147,10 @@ export default function PainelAoLado({
       voltarPara="Ajustes"
       onVoltar={lado === 'metas' ? () => onAbrir('ajustes') : undefined}
       onFechar={onFechar}
+      porCima={porCima}
     >
-      {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} onAbrirFicha={onAbrirFicha} /> : <Carregando />)}
+      {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} onAbrirFicha={onAbrirFicha} onPedir={onPedirTarefa} focarPedido={focarPedido} pegadas={pegadas} onPegar={onPegar} /> : <Carregando />)}
+      {lado === 'artefatos' && ehDono && (dono.artefatos ? <ArtefatosDaJana artefatos={dono.artefatos} onAbrir={(a) => onAbrirFicha(comoAba(a))} /> : <Carregando />)}
       {lado === 'metas' && (
         <Metas
           metas={metas}
@@ -138,6 +164,9 @@ export default function PainelAoLado({
             <ChartLine className="h-4 w-4" aria-hidden /> Metas
           </Button>
           <AjustesDaJana ehDono={ehDono} dono={dono} />
+          <PlanoDaJana uso={usoDaIa} />
+          {/* Só com a chave ligada o servidor manda o registro (UC-JUNICA-58). */}
+          {ehDono && dono.registro && <RegistroDaJana itens={dono.registro} />}
           {modulos ? <AjustesDosModulos modulos={modulos} /> : <Skeleton className="mt-8 h-24 w-full" />}
         </>
       )}

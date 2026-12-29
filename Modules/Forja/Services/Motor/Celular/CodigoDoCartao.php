@@ -15,9 +15,11 @@ use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\AcaoDeCobranca;
 use Modules\Forja\Services\Motor\Acoes\AprovarPagamentoAcao;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
+use Modules\Forja\Services\Motor\Acoes\OrcamentoPelaConversaAcao;
 use Modules\Forja\Services\Motor\Acoes\PedirProrrogacaoAcao;
 use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
+use Modules\Forja\Services\Motor\Orcamentos\OrcamentoPedidoPeloDono;
 use Modules\Forja\Services\Motor\RegrasDoDono;
 
 /**
@@ -128,7 +130,8 @@ final class CodigoDoCartao
     public function preparadoAgora(int $businessId, Tarefa $t): ?string
     {
         $acao = $this->executor->acao((string) $t->acao_tipo);
-        if ($acao === null || ! ($acao instanceof RascunhoDoGerente || ExecutorDeAcoes::mandaMensagem($acao))) {
+        // O orçamento pela conversa entra: o código prende o valor que o dono viu (UC-JUNICA-64).
+        if ($acao === null || ! ($acao instanceof RascunhoDoGerente || $acao instanceof OrcamentoPelaConversaAcao || ExecutorDeAcoes::mandaMensagem($acao))) {
             return null;
         }
         $p = $acao->preparar($businessId, $t);
@@ -352,12 +355,30 @@ final class CodigoDoCartao
         }
 
         $frase = 'Aprovado: '.$titulo.'.';
+        if ((string) $t->acao_tipo === OrcamentoPelaConversaAcao::ACAO) {
+            // Como o sim da tela: o orçamento é gravado na hora, em rascunho, com o valor conferido de novo.
+            $frase .= ' '.self::orcamentoGravado($businessId, $t, $userId);
+        }
         if ($t->desfazer_ate !== null) {
             $hora = $t->desfazer_ate->copy()->setTimezone(AvisoAoDonoNoCelular::fusoDaEmpresa($businessId))->format('H:i');
             $frase .= ' Se mudar de ideia, responda desfaz '.$codigo.' até '.$hora.'.';
         }
 
         return ['resultado' => 'aprovado', 'tarefa_id' => (int) $t->id, 'frase' => $frase];
+    }
+
+    /** O que aconteceu ao gravar o orçamento aprovado pelo código (sem prometer o que não gravou). */
+    private static function orcamentoGravado(int $businessId, Tarefa $t, int $userId): string
+    {
+        try {
+            $r = app(OrcamentoPedidoPeloDono::class)->gravarAposSim($businessId, $t, $userId);
+        } catch (\Throwable $e) {
+            Log::warning('forja.motor.codigo_whatsapp.orcamento_falhou', ['business_id' => $businessId, 'tarefa_id' => $t->id, 'erro' => $e->getMessage()]);
+
+            return 'Não deu para gravar o orçamento agora: ele é gravado na próxima rodada. Nada foi enviado ao cliente.';
+        }
+
+        return (string) ($r['motivo'] ?? 'Nada foi gravado.');
     }
 
     /** @return array{resultado: string, frase: string, tarefa_id?: int} */

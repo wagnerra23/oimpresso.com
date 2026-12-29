@@ -1049,8 +1049,9 @@ travar uma nota — sem impedir o cadastro de ser salvo.
   falta de NCM em produto de serviço (`UC-PEDIT-14`). Com tipo EAN-13, EAN-8 ou UPC-A, o Novo e o
   Editar avisam SKU que não vira código de barras válido (`UC-PCAD-17` e `UC-PEDIT-15`): letra, dígito
   a mais ou dígito verificador errado. Esse aviso protege a **etiqueta** (a biblioteca recusa o
-  código); a nota fiscal não usa o EAN hoje, porque o emissor do NfeBrasil manda "SEM GTIN". Falta a
-  origem vazia.
+  código). Desde 2026-12-28 o EAN tem campo próprio (`variations.ean`, `UC-PCAD-44` e `UC-PEDIT-45`):
+  o código inválido é recusado, e é ele que vai na nota fiscal; em branco, vale o SKU que já é um EAN.
+  Falta a origem vazia.
 
 #### CU-PROD-19 — Natureza fiscal (mercadoria × serviço) e campos da nota de serviço `[must]` 🟡 **parcial**
 
@@ -1557,6 +1558,9 @@ de produção ele segue, e um link para a tela de Roteiros.
 | Desde | O quê | Quem decide | Estado hoje |
 |---|---|---|---|
 | 2026-11-16 | Editores de **variação** (grade) e de **composição** (kit) no Novo e no Editar React | [F], combinado para 2026-11-17 | **Variação decidida em 2026-11-17** (abaixo), entra como `UC-PCAD-32`. **Composição espera a D2**: segue no formulário clássico |
+| 2026-12-22 | **SKU com espaço ou com maiúscula diferente** (`abc ` × `abc` × `ABC`): é o mesmo SKU? O espaço no começo e no fim é cortado antes de gravar? | [W] | Sem regra escrita. A checagem de repetido (`validarSkuDigitado`, `UC-PCAD-34`) corta o espaço só para comparar; o SKU é gravado como chegou. Se `ABC` e `abc` contam como iguais depende da collation da coluna `products.sku`, que não foi medida. Levantado na revisão de QA do cadastro (caso QA-11) |
+| 2026-12-22 | **Validade 0 ou negativa** ("Expira em" do `UC-PCAD-12`): aceitar, recusar, ou tratar 0 como "sem validade"? | [W] | Sem regra escrita. O `store()` grava o número que vier (passa pelo `num_uf`), sem limite. Levantado na revisão de QA (caso QA-42) |
+| 2026-12-22 | **Alerta de estoque negativo ou com casas decimais**: o alerta de quantidade pode ser abaixo de zero? Pode ser fracionado (ex.: 0,5 kg)? | [W] | Sem regra escrita. O `store()` grava o que vier (passa pelo `num_uf`), e a lista de estoque baixo compara `saldo <= alerta`. Decimal parece necessário para unidade fracionada; negativo não tem uso conhecido. Levantado na revisão de QA (caso QA-49) |
 
 **Decisão do [F] em 2026-11-17 — variação (grade):**
 
@@ -1586,6 +1590,7 @@ de produção ele segue, e um link para a tela de Roteiros.
 
 **Histórico:**
 
+- 2026-12-28 — **`CU-PROD-18` e `AR-PROD-010`: o EAN ganha campo próprio** (`UC-PCAD-44`, `UC-PEDIT-45`), gravado por variação e usado na nota fiscal, na busca e no "Consultar produto" da Venda V3. O EAN ganha um "Bipar" próprio, e o do SKU continua. Preço e estoque não mudam. [L+C]
 - 2026-11-18 — **`CU-PROD-21`: o recebimento da compra lê a política, atrás da chave `compraSeguePoliticaPreco`, desligada.** Nada muda até o [W] aprovar o antes e depois e a chave ser ligada. [F+C]
 - 2026-11-17 — **Decisões do [F] sobre os editores (§10.6):** variação com o modelo da empresa, uma por produto, primeiro no Novo (`UC-PCAD-32`); composição espera a D2 (`product_bom` como fonte única). [F+C]
 - 2026-11-16 — **`CU-PROD-21`: a compra segue a regra do administrador em Fluxos** (`regraEm`), sem migrar os produtos existentes; ligar ainda depende do antes e depois aprovado pelo [W]. Pendência registrada em §10.6: editores de variação e composição, a decidir pelo [F] em 2026-11-17. [F+C]

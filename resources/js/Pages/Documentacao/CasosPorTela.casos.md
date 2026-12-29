@@ -4,7 +4,7 @@ irmaos: CasosPorTela.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a página substitui um artefato publicado à mão; o contrato prova que ela não envelhece e que não vaza pro dono de empresa.
 owner: wagner
-last_run: "2026-11-05"
+last_run: "2026-12-29"
 ---
 
 > ℹ️ **`last_run` 2026-10-28 → 2026-10-29 (G-6): troca de componentes, não de comportamento.**
@@ -18,6 +18,9 @@ last_run: "2026-11-05"
 > Mesmos dados, permissões e ações. **Nenhum UC foi reexecutado** — os vereditos seguem os do
 > `CasosPorTelaContratoTest`.
 
+> ℹ️ **`last_run` 2026-12-22 → 2026-12-29 (G-6): o botão e a trilha "Documentação" só ligam para quem
+> tem o nível Interno.** O acesso a esta página não mudou. Contrato: **UC-INDEX-05** em `Index.casos.md`.
+
 # Casos de Uso & Aceite — Documentacao/CasosPorTela
 
 > **Status:** ✅ passa · 🧪 teste cita o UC e passa · ⬜ não verificado · ❌ quebrou.
@@ -29,7 +32,7 @@ last_run: "2026-11-05"
 
 ## UC-CASOSP-00 · Chego na página pela capa da documentação
 - **Persona:** Maiara — abre `/documentacao` e quer a lista de pedidos.
-- **Aceite:** Dado usuário com `documentacao.casos_tela.ver` · Quando abre `/documentacao` · Então
+- **Aceite:** Dado usuário com o nível Interno e `documentacao.casos_tela.ver` · Quando abre `/documentacao` · Então
   vê o botão "Casos de uso por tela"; sem a permissão, o botão não aparece.
 - **Regressão que defende:** a página existir e ninguém chegar nela sem digitar a URL.
 - **Status: ⬜**

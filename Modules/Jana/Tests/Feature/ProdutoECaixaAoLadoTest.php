@@ -143,7 +143,8 @@ it('UC-JUNICA-20 [T0]: a semana soma 7 dias da empresa e aponta o dia mais apert
     // À mão: 100 + 30 = 130 hoje; −120 em 17/12 = 10; +50 em 21/12 = 60. O de 22/12 fica fora.
     expect($f['titulo'])->toBe('Caixa da semana')
         ->and(pecCampos($f))->toBe(['saldo' => $reais(100), 'entra' => $reais(80), 'sai' => $reais(120),
-            'pior_dia' => '17/12, com '.$reais(10), 'fim' => $reais(60)])
+            'pior_dia' => '17/12, com '.$reais(10), 'fim' => $reais(60),
+            'a_receber' => $reais(80), 'a_pagar' => $reais(620)]) // tudo o que está em aberto, não só a semana (US-FIN-102)
         ->and(array_column($f['serie'], 'rotulo'))->toBe(['14/12', '15/12', '16/12', '17/12', '18/12', '19/12', '20/12', '21/12'])
         ->and(array_column($f['serie'], 'valor'))->toEqual([130, 130, 130, 10, 10, 10, 10, 60])
         ->and(pecAbrir('caixa', 7, pecUsuario('product.view')))->toBeNull();
@@ -158,7 +159,7 @@ it('UC-JUNICA-20: sem saldo de banco informado, não inventa saldo nem pior dia'
     DB::table('fin_contas_bancarias')->update(['saldo_cached' => null]);
     $f = pecAbrir('caixa', 7, pecUsuario('financeiro.dashboard.view'));
 
-    expect(array_keys(pecCampos($f)))->toBe(['saldo', 'entra', 'sai'])
+    expect(array_keys(pecCampos($f)))->toBe(['saldo', 'entra', 'sai', 'a_receber', 'a_pagar'])
         ->and(pecCampos($f)['saldo'])->toBe('Nenhuma conta com saldo informado')
         ->and($f['serie'])->toBe([]);
 });

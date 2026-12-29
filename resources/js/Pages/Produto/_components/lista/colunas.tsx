@@ -112,6 +112,16 @@ export function colunasDaLista({ visiveis, densa, permissions, contexto, aoEscol
               Fiscal a decidir
             </span>
           )}
+          {/* UC-PIDX-58: o produto tem aviso da migração em aberto. */}
+          {(row.original.a_conferir ?? 0) > 0 && (
+            <span
+              className="shrink-0 text-[11px] font-medium text-[var(--warn)]"
+              title={`${row.original.a_conferir} ${row.original.a_conferir === 1 ? 'aviso' : 'avisos'} a conferir. Abra o produto para ver.`}
+              data-contract="produto-lista-a-conferir"
+            >
+              A conferir
+            </span>
+          )}
           {row.original.woocommerce_sync === true && (
             <Globe
               size={12}

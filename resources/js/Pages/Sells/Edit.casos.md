@@ -5,8 +5,31 @@ irmaos: Edit.charter.md (lei) · tests/Feature/Sells/SellsEditContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-29"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-17 (UC-SEDIT-20, kit e adicional). A linha passa a guardar as peças do kit e os
+     adicionais e a mandá-los ao salvar; a quantidade do item com adicional fica travada. Linha sem kit nem
+     adicional: nada muda — UC-SEDIT-01..19 seguem com os status que tinham. UC-SEDIT-20 nasce 🧪. -->
+
+<!-- REVALIDAÇÃO 2026-12-17 (UC-SEDIT-19, item em caixa). A linha passa a guardar a unidade e a mandá-la ao
+     salvar; o desconto fixo de linha em caixa vai para a caixa. Linha na unidade do produto: nada muda no
+     que a tela mostra nem no que envia — UC-SEDIT-01..18 seguem com os status que tinham. UC-SEDIT-19 nasce 🧪. -->
+
+<!-- REVALIDAÇÃO 2026-12-17 (UC-JUNICA-36, preço preenchido pela Jana). A faixa aplica também o preço do item
+     (`rascunhoJana.precos`) e o Descartar devolve o preço gravado, com a linha mandando os valores gravados.
+     Sem rascunho da Jana, nada muda (`tests/js/sells-edicao-venda.test.ts` verde). -->
+
+<!-- REVALIDAÇÃO 2026-12-17 (UC-JUNICA-36, desconto preenchido pela Jana). A faixa do rascunho da Jana
+     passa a aplicar também o desconto da venda (`rascunhoJana.desconto`) na abertura e a devolver o
+     desconto gravado no Descartar. Sem rascunho da Jana, nada muda: UC-SEDIT-01..12 seguem
+     (`tests/js/sells-edicao-venda.test.ts` verde; `tests/js/sells-edit-rascunho-jana.test.tsx` cobre o desconto). -->
+
+<!-- REVALIDAÇÃO 2026-12-16 (UC-JUNICA-36, quantidade preenchida pela Jana). O .tsx ganha a faixa
+     do rascunho da Jana e manda `rascunho` + `total_mostrado` no salvar só quando a prop `rascunhoJana`
+     vem preenchida e a venda não mudou depois. Sem rascunho da Jana (prop null), o re-populate, o
+     payload e o salvar são os de antes: UC-SEDIT-01..12 não mudam (`tests/js/sells-edicao-venda.test.ts`
+     verde, e `tests/js/sells-edit-rascunho-jana.test.tsx` cobre o caminho novo). -->
 
 <!-- REVALIDAÇÃO 2026-10-20 (US-SELL-072, trava após nota). Este PR não muda o .tsx; a última
      mudança dele é a seção Reparo (#8578, 2026-10-03), já revalidada no comentário do UC-SEDIT-12
@@ -132,7 +155,7 @@ last_run: "2026-12-06"
 ## UC-SEDIT-08 · Editar venda abre a tela React (paliativo de 2026-10-01 removido em 2026-10-02)
 - **Persona:** Larissa corrigindo uma venda pela lista React.
 - **Por que existe:** a tela React de edição **não salva** — o "Salvar" envia `PUT /sells/{id}`, e o `SellController` não tem `update` (500; 4 ocorrências no log de prod, todas biz=4: 03/07, 28/07 ×2, 29/08). Além disso a tela lê o preço da linha **já com desconto** e reaplica o desconto: corrigida só a rota, salvar sem mexer mudaria o valor da venda. Decisão [W] 2026-10-01: até o conserto completo, a edição abre o **Blade**, que salva pelo `SellPosController@update`.
-- **Aceite (desde 2026-10-02):** Dado uma venda editável · Quando a navegação React pede `/sells/{id}/edit` · Então a resposta é **200 com o componente `Sells/Edit`**, sem `X-Inertia-Location` · E a visita de página inteira (link aberto direto) continua devolvendo a view `sell.edit`. As checagens de permissão, prazo, devolução e business (UC-SEDIT-01..04) seguem valendo nos dois caminhos.
+- **Aceite (desde 2026-10-02):** Dado uma venda editável · Quando a navegação React pede `/sells/{id}/edit` · Então a resposta é **200 com o componente `Sells/Edit`**, sem `X-Inertia-Location` · E a visita de página inteira (link aberto direto, F5) também devolve `Sells/Edit` _(desde 2026-12-17, [W], grupo D das telas duplicadas; até então caía na view `sell.edit`)_ · E `?classico=1` ainda devolve a view `sell.edit`, que grava no mesmo `SellPosController@update`. As checagens de permissão, prazo, devolução e business (UC-SEDIT-01..04) seguem valendo nos dois caminhos.
 - **Histórico:** de 2026-10-01 a 2026-10-02 a navegação React recebia **409 com `X-Inertia-Location`** (paliativo) e a tela React só abria com `?react=1`. Removido por [W] depois do conserto do UC-SEDIT-09 (a tela salva pelo `SellPosController@update` e salvar sem mexer não muda o valor).
 - **Teste:** `tests/Feature/Sells/SellsEditContratoTest.php` (UC-SEDIT-08).
 - **Status: 🧪** _(nasce sem run.)_
@@ -221,6 +244,31 @@ last_run: "2026-12-06"
 - **Aceite:** Dado uma venda de 2 × 50,00 = 100,00 sem nota nem pagamento · Quando a quantidade vai a 3 · Então o total fica 150,00 e o estoque cai de 8 para 7, como antes desta US.
 - **Status: 🧪** _(nasce sem run.)_
 
+## UC-SEDIT-19 · Item vendido em caixa continua em caixa depois de editar
+- **Persona:** Larissa corrigindo uma venda que tem item vendido em caixa, fardo ou outra unidade com multiplicador.
+- **Por que existe:** a tela React recebia a linha já convertida para a caixa (2 caixas, preço da caixa) e salvava sem dizer que era caixa. O servidor gravava **2 unidades** no lugar de 24, devolvia 22 ao estoque e tirava a unidade da linha. O total em dinheiro não mudava, então ninguém via.
+- **Regras (VALOR e ESTOQUE — REGRA MESTRE):**
+  - a linha manda de volta `sub_unit_id`, `product_unit_id` e `base_unit_multiplier`, como o form Blade (`sale_pos/product_row.blade.php`);
+  - o multiplicador vai como **número**: o servidor divide por ele sem `num_uf`;
+  - o edit converte preço e imposto para a caixa, mas não o desconto **fixo** (gravado por unidade base); a tela multiplica o desconto fixo pelo multiplicador, e o servidor divide de volta;
+  - o nome da unidade aparece embaixo da quantidade.
+- **Aceite:** Dado 24 unidades a 5,00 com 0,50 fixo/un de desconto (total 108,00), gravadas como 2 caixas de 12 · Quando o editor abre · Então a linha mostra 2 caixas a 60,00 com 6,00 de desconto · Quando salva sem mexer · Então linha, unidade, total (108,00) e estoque (76) ficam iguais · Quando muda para 3 caixas · Então a linha grava 36 unidades em caixa, o total vira 162,00 (= 108 + 54) e o estoque cai 12 (76 → 64).
+- **Teste:** `tests/js/sells-edicao-venda.test.ts` (UC-SEDIT-19) + `tests/Feature/Sells/SellsEditContratoTest.php` (UC-SEDIT-19, lane `PHP / Pest (Sells · MySQL)`).
+- **Status: 🧪** _(nasce sem run.)_
+
+## UC-SEDIT-20 · Kit e adicional continuam na venda depois de editar
+- **Persona:** Larissa corrigindo uma venda que tem um kit (combo) ou um item com adicional.
+- **Por que existe:** as peças do kit e os adicionais são linhas filhas que a tela React não mostra, e ela salvava sem elas. O servidor apagava as peças (devolvendo-as ao estoque) e os adicionais, sem mudar o total.
+- **Regras (VALOR e ESTOQUE — REGRA MESTRE):**
+  - a linha do kit manda `product_type = combo` e a lista `combo` (linha, produto, variação, quantidade de cada peça), como `sale_pos/product_row.blade.php`;
+  - kit sem mudança de quantidade devolve a quantidade gravada de cada peça; mudou, a peça vai na proporção (peças por kit × kits), com 4 casas;
+  - adicional volta como está (`modifier`, `modifier_sell_line_id`, `modifier_quantity`, `modifier_price`, `modifier_set_id`, como `add_selected_modifiers.blade.php`); a quantidade do item com adicional fica travada na tela, com o aviso "Com adicional: a quantidade não muda aqui.";
+  - as quantidades das filhas vão como número: o servidor não passa `num_uf` nelas;
+  - o total por diferença (UC-SEDIT-09) soma os adicionais gravados no lado de antes, como já soma os enviados no lado de depois. Sem isso o adicional entrava duas vezes (66,00 virava 72,00) — pego pelo Pest deste caso.
+- **Aceite:** Dado 2 kits a 30,00 (3 peças por kit, 6 gravadas) e um adicional de 2 × 3,00 (total 66,00, estoque da peça 94) · Quando o editor abre · Então a tela tem uma linha só, com o kit e as peças · Quando salva sem mexer · Então peças (6), adicional (2), total (66,00) e estoque (94) ficam iguais · Quando muda para 3 kits · Então as peças vão a 9, o total a 96,00 (= 66 + 30) e o estoque cai 3 (94 → 91) · E sem as filhas no envio (o defeito antigo) as peças somem e o estoque volta a 100.
+- **Teste:** `tests/js/sells-edicao-venda.test.ts` + `tests/js/sells-edit-rascunho-jana.test.tsx` (UC-SEDIT-20) + `tests/Feature/Sells/SellsEditContratoTest.php` (UC-SEDIT-20, lane `PHP / Pest (Sells · MySQL)`).
+- **Status: 🧪** _(nasce sem run.)_
+
 ## UC-SDUP-07 · O topo do rascunho duplicado mostra de qual venda veio
 - **Persona:** vendedor que duplicou um pedido e abre o rascunho para conferir.
 - **Aceite:** Dado a V-150 duplicada · Quando o rascunho abre na edição · Então o topo mostra "Duplicada de #V-150" com link para a origem; uma venda que não nasceu de duplicação não mostra nada. A origem vem da mesma empresa (o mesmo `origensDaDuplicacao` da lista e do drawer, UC-SDUP-04..06).
@@ -259,5 +307,153 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
   0143 (lazy)"). Contrato do charter à frente do código — pela precedência (`proibicoes.md`),
   corrigir o perdedor é ato de quem fechar esse item, não conserto silencioso aqui.
 
+## UC-SEDIT-21 · Venda cancelada não volta a valer pela edição `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda cancelada · Quando salvo a edição dela como finalizada · Então é recusado, ela segue cancelada, o título segue cancelado e o saldo não muda.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SEDIT-21`.
+- **Regressão que defende:** venda valendo de novo, com a cobrança reaberta e o estoque sem baixar.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-CARNED-01 · Refazer as parcelas
+- **Persona:** vendedora
+- **Aceite:** Dado uma venda com carnê · Quando abre a edição · Então vê as parcelas, e só pede para refazer se marcar, começando pelas que faltam
+- **Teste:** `tests/js/loja-editar-venda-com-carne.test.tsx`
+- **Regressão que defende:** carnê apagado sem ninguém pedir
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-CARNED-02 · O motivo da recusa
+- **Persona:** vendedora
+- **Aceite:** Dado a edição recusada · Então a mensagem do servidor aparece; erro de verdade segue como erro
+- **Teste:** `tests/js/loja-editar-venda-com-carne.test.tsx`
+- **Regressão que defende:** tela de erro no lugar do motivo
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SEDIT-22 · Salvar a edição de uma venda paga não apaga o pagamento `[V0]` `[must]`
+- **Persona:** quem corrige uma observação ou endereço numa venda que já foi paga.
+- **Aceite:** Dado uma venda de 60,00 paga · Quando salva a edição sem mexer no pagamento · Então o pagamento continua lá e a venda segue paga.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SEDIT-22`.
+- **Regressão que defende:** a tela não manda pagamento, e o servidor entendia que era para apagar os que existiam.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-23 · Saber quais vendas perderam pagamento pela edição `[V0]`
+- **Persona:** quem cuida do sistema, antes de decidir o que acertar.
+- **Aceite:** Dado uma venda que perdeu o pagamento ao salvar a edição e outra com o pagamento excluído pela tela · Quando roda `sells:pagamentos-apagados` · Então só a primeira aparece, com empresa, número e valor, sem cliente, e nada é gravado.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SEDIT-23`.
+- **Regressão que defende:** acertar venda no escuro, ou misturar exclusão feita de propósito.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-24 · Salvar a edição sem mexer não apaga o que a tela não mostra `[V0]` `[must]`
+- **Persona:** quem corrige uma observação numa venda que tem entrega, atendente, despesa extra ou garantia no item.
+- **Aceite:** Dado uma venda com todos os campos preenchidos, inclusive os que a tela não mostra · Quando abre e salva sem mexer · Então nenhuma coluna da venda nem do item muda, nem a garantia, o total e o estoque · E o campo mandado vazio de propósito é apagado · E vale para a tela aberta antes desta publicação.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-24` (compara a linha inteira do banco).
+- **Regressão que defende:** campo ausente no envio virava nulo ou zero: entrega, mesa, atendente, embalagem, pontos, despesa extra (com o total cobrando a despesa que sumiu), observação e atendente do item, segunda unidade e garantia.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-25 · O orçamento salvo pela edição continua orçamento `[V0]` `[must]`
+- **Persona:** vendedora que corrige um orçamento antes de o cliente aprovar.
+- **Aceite:** Dado um orçamento ou uma proforma · Quando abre e salva sem mexer · Então continua orçamento ou proforma e na lista certa · E só vira rascunho quando a pessoa escolhe Rascunho.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` + `tests/js/edicao-nao-inventa-valor.test.tsx` — `UC-SEDIT-25`.
+- **Regressão que defende:** a tela lia o orçamento como rascunho e o devolvia assim, e ele sumia da lista de orçamentos.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-26 · Saber quais empresas usam os campos que a edição apagava `[V0]`
+- **Persona:** quem cuida do sistema, antes de decidir o que recuperar.
+- **Aceite:** Quando roda `sells:campos-da-edicao` · Então vê, por empresa, quantas vendas usam cada campo e quantas foram editadas desde 02/10/2026, sem venda, cliente nem valor, e nada é gravado.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-26`.
+- **Regressão que defende:** procurar no escuro o que se perdeu.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-40 · Outra pessoa mudou a venda enquanto a tela estava aberta `[V0]`
+- **Persona:** duas pessoas do balcão com a mesma venda aberta.
+- **Aceite:** Dado que outra pessoa salvou a venda ou um item dela depois que eu abri · Quando salvo · Então sou avisado e nada é gravado · E, se eu confirmar, a minha vale · E pagamento ou etapa que andou no meio não conta · E a tela aberta antes desta publicação salva como sempre.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-40`.
+- **Regressão que defende:** quem salva por último apagava, sem saber, o que o outro mudou.
+- **Status: 🧪**
+
+## UC-SEDIT-41 · Abrir e salvar a venda não empurra a data `[V0]` `[must]`
+- **Persona:** quem corrige um item da venda de ontem à noite.
+- **Aceite:** Dado uma venda das 22h40 do dia 20 · Quando abro e salvo três vezes sem mexer na data · Então ela continua às 22h40 do dia 20 · E a tela antiga (`?classico=1`) mostra a mesma data.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-41`.
+- **Regressão que defende:** o campo vinha com 3 horas a mais e cada salvamento gravava a soma; a venda da noite ia para o dia seguinte. Listas e recibos seguem a ADR 0066.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-42 · O número de série digitado na venda fica guardado e volta na edição `[V0]` `[must]`
+- **Persona:** quem vende aparelho e digita o IMEI no item.
+- **Aceite:** Dado uma venda gravada com o número A1 no item · Quando abro para editar · Então A1 está no campo · E salvar sem mexer mantém, apagar apaga, e a tela aberta antes desta publicação não apaga a observação do item · E salvar com anexo, que troca a quebra de linha, não repete os números · E, com a regra `numero_de_serie` desligada, nada é ligado nem recusado · E o recibo, com a descrição ligada no modelo, mostra a série como texto.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` + `tests/js/sells-edicao-venda.test.ts` — `UC-SEDIT-42`.
+- **Regressão que defende:** as telas mandavam `imei_number`, nenhum código do servidor lia, e o número sumia sem aviso.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-43 · Com a regra ligada, a venda leva a peça registrada, e a mesma peça não é vendida duas vezes `[V0]` `[must]`
+- **Persona:** a loja que controla peça por peça.
+- **Aceite:** Dado A1 registrado no produto · Quando vendo com A1 · Então a peça aparece como vendida nesta venda · E outra venda com A1 é recusada dizendo em qual venda ela saiu, sem gravar venda nem mexer no saldo · E número não registrado só fica escrito · E peça de outra empresa ou de outro produto nunca é ligada · E o orçamento só liga ao virar venda, também pela API sem falar dos itens.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` — `UC-SEDIT-43`.
+- **Regressão que defende:** a ligação era feita à mão, depois, em Números de série.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-44 · Trocar o número no item troca a peça uma vez, e salvar sem mexer não troca nada `[V0]` `[must]`
+- **Persona:** quem corrige a venda.
+- **Aceite:** Dado um item com A1 e A2 · Quando troco A2 por A3 · Então A2 volta ao estoque e A3 sai · E salvar de novo não muda nada, e o saldo não anda · E mais números que peças é recusado · E peça que voltou e foi para outra venda continua na outra.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` — `UC-SEDIT-44`.
+- **Regressão que defende:** peça presa a um item que não a tem mais.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-45 · Cancelar ou excluir a venda, ou tirar o item, solta a peça uma vez `[V0]` `[must]`
+- **Persona:** quem desfaz a venda.
+- **Aceite:** Dado uma venda com A1 · Quando cancelo, excluo ou tiro o item · Então A1 volta a ficar livre · E desfazer de novo não tira A1 de quem a comprou depois.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` — `UC-SEDIT-45`.
+- **Regressão que defende:** a peça ficava como vendida numa venda que não existe mais.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-46 · Na venda com nota ou de acerto, o número de série não muda, e a tela diz por quê `[V0]` `[must]`
+- **Persona:** quem abre uma venda já faturada para corrigir o número.
+- **Aceite:** Dado uma venda com nota autorizada, ou de acerto de consignação · Quando abro para editar · Então o campo está fechado, com o motivo escrito · E o pedido que muda o número é recusado com o motivo, sem gravar nada · E sem mexer no número a observação da venda continua salvando · E vale com a regra `numero_de_serie` ligada ou desligada.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` + `tests/js/sells-edit-serie-travada.test.tsx` — `UC-SEDIT-46`.
+- **Regressão que defende:** a venda travada só grava os textos livres; o número digitado sumia e a tela dizia "salvo".
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-47 · A cópia da venda nasce sem o número da peça vendida `[V0]` `[must]`
+- **Persona:** quem copia a venda para vender de novo ao mesmo cliente.
+- **Aceite:** Dado a regra ligada e uma venda com A1 registrado e outras palavras na observação do item · Quando copio · Então a cópia fica com a observação sem A1, e a origem não muda · E número não registrado é copiado · E com a regra desligada a observação é copiada inteira.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` — `UC-SEDIT-47`.
+- **Regressão que defende:** a cópia levava o número da peça já vendida e era recusada ao virar venda.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-48 · Número que não está registrado avisa, sem impedir a venda `[V0]` `[must]`
+- **Persona:** quem digita o número e erra um dígito.
+- **Aceite:** Dado a regra ligada e um produto que pede série, ou já tem peça registrada · Quando a venda é gravada com um número que não está em Números de série · Então ela é gravada e a mensagem, em amarelo, diz qual número não foi achado · E salvar de novo sem mexer não repete o aviso · E observação sem dígito, outro produto e regra desligada não avisam.
+- **Não avisa:** venda feita sem internet, venda pela API e "salvar e imprimir", que abre o recibo no lugar da mensagem.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` — `UC-SEDIT-48`.
+- **Regressão que defende:** o número errado passava calado e a peça certa seguia em estoque.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-49 · A venda recusada mantém o que a pessoa digitou `[V0]` `[must]`
+- **Persona:** quem corrige vários itens e erra um número.
+- **Aceite:** Dado campos alterados na edição · Quando o servidor recusa e devolve a tela com o motivo · Então tudo o que foi digitado continua nos campos, e o arquivo escolhido também · E salvar de novo manda o texto digitado · E, se outra pessoa mudou a venda no meio, o aviso do UC-SEDIT-40 ainda aparece.
+- **Teste:** `tests/js/sells-edit-recusa-mantem-o-digitado.test.tsx` — `UC-SEDIT-49`.
+- **Regressão que defende:** a resposta vem sem o `form`, que chega depois; o formulário desmontava e era preenchido de novo com o que estava gravado.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane)
+
+## UC-SEDIT-50 · A venda nova pede o número quando o produto já tem peça registrada `[V0]` `[must]`
+- **Persona:** a loja que registrou as peças e não marcou "controla série" no cadastro.
+- **Aceite:** Dado a regra ligada e um produto com peça em Números de série · Quando ele entra na venda nova · Então a linha mostra o campo do número · E produto sem peça registrada, peça de outra empresa e regra desligada não mudam nada.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` + `tests/js/loja-de-roupa-demonstracao.test.tsx` — `UC-SEDIT-50`.
+- **Regressão que defende:** a venda gravava sem o número e sem aviso, e a peça seguia em estoque.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane)
+
+## UC-SEDIT-51 · Descartar o rascunho devolve a venda gravada `[V0]`
+- **Persona:** quem recuperou um rascunho antigo e desistiu dele.
+- **Aceite:** Dado um rascunho recuperado · Quando clico em "Descartar rascunho" · Então os campos voltam ao que está gravado e o rascunho some · E, se a venda gravada não chegar, o digitado continua · E abrir a venda e sair sem mexer não guarda rascunho nem pergunta na próxima vez.
+- **Teste:** `tests/js/sells-edit-descartar-rascunho.test.tsx` — `UC-SEDIT-51`.
+- **Regressão que defende:** o botão sumia e os campos seguiam com o rascunho, que era guardado de novo meio segundo depois.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane)
+
 ## Trilha do tempo
+- 2026-12-29 · [W+C] +UC-SEDIT-51: "Descartar rascunho" devolve a venda gravada, e só a venda mexida guarda rascunho.
+- 2026-12-29 · [W+C] +UC-SEDIT-49 e 50. UC-SEDIT-46 passa a valer também com a regra desligada: o texto do item se perdia do mesmo jeito. O campo do número e o do desconto ganham largura mínima; em tela estreita a tabela rola. Na tela antiga, a venda que veio de pedido mostra a observação dela, não a do pedido.
+- 2026-12-28 · [CC] +UC-SEDIT-46 a 48: número travado com nota ou acerto, cópia sem o número da peça e aviso de número não registrado, só com a regra ligada. UC-SEDIT-42 e 43 ganham o anexo e a API.
+- 2026-12-28 · [CC] +UC-SEDIT-42 a 45: o número de série do item é guardado e, com a regra ligada, acompanha a peça. O campo do item mostra a observação gravada e aceita mais de uma linha. UC-SEDIT-01 a 41 não mudam.
+- 2026-12-28 · [CC] +UC-SEDIT-41: a data da venda não muda ao salvar.
+- 2026-12-25 · [CC] +UC-SEDIT-24, 25 e 26: o servidor mantém o que o envio não traz, o orçamento continua orçamento, e a medida por empresa. `last_run` → 2026-12-25 (G-6).
+- 2026-12-24 · [CC] +UC-CARNED-01 e 02: venda com carnê pede para refazer as parcelas quando o total muda, e a recusa mostra o motivo. Servidor em UC-VLOJ-597 a 603. `last_run` 2026-12-17 → 2026-12-24 (G-6).
 - 2026-12-06 · [CL] revalidação G-6 (lote ux-vendas): o aviso de anexo acima de 5 MB saiu do `window.alert` para mensagem no próprio campo (`role="alert"` + `aria-describedby`). O limite de 5 MB e o envio não mudam — nenhum UC desta tela muda. Não toca cálculo de valor nem estoque. A pergunta "recuperar rascunho" segue no `window.confirm` de propósito: tela Tier 0, fora deste lote de baixo risco.

@@ -32,6 +32,7 @@ on:
   # se nada de Purchase mudou, pula o pesado e conclui verde (mesmo padrão do
   # sells-pest.yml / essentials-pest.yml, ADR 0271 onda 2 — required-ready sem deadlock).
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     # paths-ignore FAIL-CLOSED: PR que toca SÓ memory/, prototipo-ui/ ou o estado do
     # design-sync não sobe esta lane. O paths-filter interno já pularia tudo (veredito
@@ -52,12 +53,16 @@ on:
       - 'tests/Contract/AutosaveContractRunner.php'
       - 'tests/Contract/Fixtures/compras_create.php'
       - 'app/Http/Controllers/PurchaseController.php'
+      - 'app/Services/Compras/**'
+      - 'app/Console/Commands/Compras/**'
       # Pedidos de compra (thread compras/playbook/06): PedidosCompraBaselineTest trava o index().
       - 'app/Http/Controllers/PurchaseOrderController.php'
       # Requisições de compra (thread compras/playbook/07): RequisicoesCompraBaselineTest trava o index().
       - 'app/Http/Controllers/PurchaseRequisitionController.php'
       - 'Modules/Compras/Services/NecessidadeDeCompra.php'
       - 'Modules/Compras/Services/AlcadaDoPedido.php'
+      - 'app/Services/Jana/CompraNova*.php'
+      - 'Modules/Jana/Ai/Tools/Compra/**'
       # Devoluções de compra (thread compras/playbook/08): DevolucoesCompraBaselineTest trava o index().
       - 'app/Http/Controllers/PurchaseReturnController.php'
       - 'app/Http/Controllers/CombinedPurchaseReturnController.php'
@@ -86,22 +91,10 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Purchase · MySQL)
     runs-on: ubuntu-latest
-
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
 
     steps:
       - uses: actions/checkout@v4
@@ -119,10 +112,14 @@ jobs:
               - 'tests/Contract/AutosaveContractRunner.php'
               - 'tests/Contract/Fixtures/compras_create.php'
               - 'app/Http/Controllers/PurchaseController.php'
+              - 'app/Services/Compras/**'
+              - 'app/Console/Commands/Compras/**'
               - 'app/Http/Controllers/PurchaseOrderController.php'
               - 'app/Http/Controllers/PurchaseRequisitionController.php'
               - 'Modules/Compras/Services/NecessidadeDeCompra.php'
               - 'Modules/Compras/Services/AlcadaDoPedido.php'
+              - 'app/Services/Jana/CompraNova*.php'
+              - 'Modules/Jana/Ai/Tools/Compra/**'
               - 'app/Http/Controllers/PurchaseReturnController.php'
               - 'app/Http/Controllers/CombinedPurchaseReturnController.php'
               - 'app/Services/Purchase/DevolucaoCompraServidor.php'
@@ -241,11 +238,13 @@ jobs:
             tests/Feature/Calculo/CalculoValorComprasTest.php \
             tests/Feature/Contract/ComprasCreateAutosaveContractTest.php \
             tests/Feature/CutoverMenu/ComprasSemXInertiaTest.php \
+            tests/Feature/Purchase/CompraNovaDaJanaTest.php \
             tests/Feature/Purchase/ComprasStatusPermissaoUnidadeTest.php \
             tests/Feature/Purchase/DevolucaoAvulsaServidorTest.php \
             tests/Feature/Purchase/DevolucaoCompraStoreBaselineTest.php \
             tests/Feature/Purchase/DevolucoesCompraBaselineTest.php \
             tests/Feature/Purchase/DevolucoesCompraContratoTest.php \
+            tests/Feature/Purchase/EditarCompraSemPerdaTest.php \
             tests/Feature/Purchase/IndexPageTest.php \
             tests/Feature/Purchase/LinhaDeCompraPorTransacaoTenantTest.php \
             tests/Feature/Purchase/PedidoCompraLinhaRefTenantTest.php \
@@ -256,6 +255,7 @@ jobs:
             tests/Feature/Purchase/PurchaseDataIsoTest.php \
             tests/Feature/Purchase/PurchaseGradeMatrixTest.php \
             tests/Feature/Purchase/PurchaseIndexTenantContratoTest.php \
+            tests/Feature/Purchase/PurchaseShowItensTextoContratoTest.php \
             tests/Feature/Purchase/PurchaseShowTenantContratoTest.php \
             tests/Feature/Purchase/ReceberPedidoNaCompraTest.php \
             tests/Feature/Purchase/RequisicaoStoreTenantTest.php \

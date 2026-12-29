@@ -8,6 +8,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Deferred, router } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { PageHeader } from '@/Components/PageHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -29,6 +30,7 @@ interface Props {
   dados?: Dados | { erro: string };
   /** Deferred. `null` = tabela das marcas ausente (não medido), diferente de "nada marcado". */
   marcas?: Marcas | null;
+  podeVerDocumentacao: boolean;
   podeConferir: boolean;
   podeDecidir: boolean;
 }
@@ -70,18 +72,18 @@ function Carregando() {
   return <Grid gap={null} className="gap-2" data-contract="lista"><Skeleton className="h-16" /><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></Grid>;
 }
 
-export default function CasosPorTela({ dados, marcas, podeConferir, podeDecidir }: Props) {
+export default function CasosPorTela({ dados, marcas, podeVerDocumentacao, podeConferir, podeDecidir }: Props) {
   return (
-    <AppShellV2 title="Casos de uso por tela" breadcrumbItems={[{ label: 'Documentação', href: '/documentacao' }, { label: 'Casos de uso por tela' }]}>
+    <>
       <div data-contract="cabecalho">
         <PageHeader
           title="Casos de uso por tela"
           subtitle="Os pedidos dos clientes e o que cada tela já garante, lidos dos casos.md a cada acesso."
-          actions={
+          actions={podeVerDocumentacao ? (
             <Button asChild variant="outline" size="sm">
               <a href="/documentacao">Documentação</a>
             </Button>
-          }
+          ) : undefined}
         />
       </div>
       {/* Folga do corpo: o .main-body do shell não tem padding, e sem isto o conteúdo
@@ -99,7 +101,7 @@ export default function CasosPorTela({ dados, marcas, podeConferir, podeDecidir 
           ) : <Carregando />}
         </Deferred>
       </div>
-    </AppShellV2>
+    </>
   );
 }
 
@@ -571,3 +573,11 @@ function VisaoClientes({ dados, clientes, irParaCaso, irParaCliente }: { dados: 
     </Grid>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+CasosPorTela.layout = (page: ReactNode) => {
+  const { podeVerDocumentacao } = dadosDaTela<Props>(page);
+  return (
+    <AppShellV2 title="Casos de uso por tela" breadcrumbItems={[{ label: 'Documentação', href: podeVerDocumentacao ? '/documentacao' : undefined }, { label: 'Casos de uso por tela' }]}>{page}</AppShellV2>
+  );
+};

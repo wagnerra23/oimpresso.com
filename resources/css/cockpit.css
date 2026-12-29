@@ -25,7 +25,7 @@
   display: grid;
   grid-template-columns: 260px 1fr 320px;
   height: 100vh;
-  width: 100vw;
+  width: 100%; /* não 100vw: 100vw conta a barra de rolagem vertical e criava uma lateral de 15 px */
   overflow: hidden;
   font-family: var(--font-sans);
   font-size: 13.5px;
@@ -473,8 +473,8 @@
 .cockpit .sb-item .ic { width: 16px; height: 16px; flex: 0 0 auto; opacity: .85; }.cockpit .sb-item .label { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }.cockpit .sb-item .badge {
   font-size: 10.5px;
   font-weight: 600;
-  background: var(--accent);
-  color: #fff;
+  background: var(--sb-accent); /* [W] 2026-12-18: branco no --accent do escuro dava 2,61:1; no roxo da barra (fixo), 4,78:1 */
+  color: var(--sb-text-hi);
   border-radius: 999px;
   padding: 1px 6px;
   min-width: 18px;
@@ -553,8 +553,7 @@
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 10px;
   letter-spacing: 0;
-  color: var(--sb-text-dim);
-  opacity: .36;
+  color: color-mix(in oklch, var(--sb-text) 65%, transparent); /* 65%: o tom mais discreto que passa no AA (4,71:1 sobre o menu, medido 2026-12-18). 36% de opacidade dava 1,51:1; 80% (6,45:1) pesava demais — [W] "perdeu o modo premium" */
   transition: opacity .12s;
 }
 /* Quando o item TEM atalho, os dois dividem a mesma célula do grid: em repouso
@@ -666,7 +665,7 @@
 }
 .cockpit .sb-user-btn .who small {
   display: inline;
-  color: var(--sb-text-dim);
+  color: var(--sb-text); /* protótipo: o plano ao lado do nome com contraste de texto */
   font-size: var(--fs-2);
   font-family: var(--font-sans);
 }
@@ -1736,7 +1735,7 @@
   right: 10px;
   font-family: var(--font-mono);
   font-size: 10.5px;
-  color: var(--text-mute);
+  color: var(--text-dim); /* --text-mute dava 4,30:1 no claro (WCAG 1.4.3) */
   padding: 1px 4px;
   border-radius: 4px;
   background: var(--bg-2);
@@ -1779,7 +1778,7 @@
 .cockpit .copiloto-chat-convs .cs-tab.active {
   background: color-mix(in oklch, var(--accent) 12%, transparent);
   border-color: color-mix(in oklch, var(--accent) 45%, transparent);
-  color: var(--accent);
+  color: color-mix(in oklch, var(--accent) 80%, var(--text)); /* accent puro: 4,40/4,02:1 (WCAG 1.4.3) */
 }
 
 /* `.cs-empty` (empty state "Em breve" das 3 abas decorativas) foi removido em
@@ -1949,12 +1948,8 @@
 /* ────────────────── Sidebar single-pane (UI-0011) ────────────────── */
 /* Tarefas + Chat — hover/active arredondado (canon Cowork 2026-04-27).
    Wagner 2026-05-05: "seleção arredondada dos itens quando hover". */
-.cockpit .sb-shortcuts {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 8px;
-}
+/* Sem padding nem gap, como no protótipo (x=8, 233 px, a cada 34 px) — 2026-12-21, sidebar-v3-unificado-gap.md */
+.cockpit .sb-shortcuts { display: flex; flex-direction: column; }
 .cockpit .sb-shortcut {
   display: flex;
   align-items: center;
@@ -1986,8 +1981,8 @@
   justify-content: center;
   min-width: 22px; height: 18px;
   padding: 0 6px;
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--sb-accent); /* mesmo par do .sb-item .badge: branco sobre o roxo da barra, 4,78:1 */
+  color: var(--sb-text-hi);
   border-radius: 9px;
   font-size: 10.5px;
   font-weight: 600;
@@ -1998,6 +1993,8 @@
    Tipografia canon: font-size 10px, weight 600, letter-spacing .08em, padding 12 10 6 */
 .cockpit .sb-menu-grouped { display: flex; flex-direction: column; padding: 8px; gap: 0; }
 .cockpit .sb-group { position: relative; }
+/* = `margin: 6px 0 2px` do protótipo, que é bloco e junta margens; aqui é flex e não junta */
+.cockpit .sb-group:not(.sb-group-noheader) { margin-top: 6px; } .cockpit .sb-group:not(.sb-group-noheader):last-child { margin-bottom: 2px; }
 .cockpit .sb-group-noheader { padding: 0; }
 /* Faltava no accordion (só existia pro flyout) — o span herdava o sans 600 do
    `.sb-group-l`. 9.5px literal: o ramp começa em 10.5px e os irmãos da faixa
@@ -2007,7 +2004,7 @@
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: normal;
-  color: var(--sb-text-dim);
+  color: color-mix(in oklch, var(--sb-text) 65%, transparent); /* mesmo tom do contador de telas (.sb-ghost-count): 4,71:1 */
 }
 .cockpit .sb-group-h {
   display: flex;
@@ -2027,6 +2024,7 @@
   color: var(--sb-text); /* protótipo .sb-group-h (era --sb-text-dim) — sidebar/08 */
   text-transform: uppercase;
   text-align: left;
+  line-height: normal; /* <button>: o reset do Tailwind herdava 1.5 do corpo (27,75 px); protótipo = 26 px */
   transition: background 120ms, color 120ms;
 }
 .cockpit .sb-group-h:hover {
@@ -2044,12 +2042,8 @@
 
 /* Inline accordion body — items renderizam direto abaixo do header
    quando grupo está expandido (Wagner 2026-05-05: voltou inline). */
-.cockpit .sb-group-body {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 2px 4px 6px;
-}
+/* Sem padding nem gap, como no protótipo; o vão entre grupos é a margem do `.sb-group` (2026-12-21) */
+.cockpit .sb-group-body { display: flex; flex-direction: column; }
 @keyframes sbGroupPopoverIn {
   from { opacity: 0; transform: translateX(-6px); }
   to   { opacity: 1; transform: translateX(0); }
@@ -2364,7 +2358,8 @@
   place-items: center;
 }
 .cockpit .sb--rail .sb-cp-btn .name,
-.cockpit .sb--rail .sb-cp-btn .chev {
+.cockpit .sb--rail .sb-cp-btn .chev,
+.cockpit .sb--rail .sb-cp-btn > svg {
   display: none;
 }
 .cockpit .sb--rail .sb-cp-btn {
@@ -2532,11 +2527,9 @@
   border-radius: 50%;
   font-size: var(--fs-2);
 }
-.cockpit .sb--rail .sb-user-wrap {
-  padding: 8px;
-  display: grid;
-  place-items: center;
-}
+/* Recolhido, o anel de uso da IA fica em cima do avatar (UC-SB-24). */
+.cockpit .sb--rail .sb-user { display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; }
+.cockpit .sb--rail .sb-user-wrap { padding: 8px; display: grid; place-items: center; }
 
 /* ────────────────── Mobile: sidebar off-canvas (≤768px) ──────────────────
    Wagner 2026-06-17 (handoff Cowork "Sidebar flutuante no mobile"): no celular a
@@ -2572,9 +2565,9 @@
     z-index: 90;
     transform: translateX(-100%);
     transition: transform .24s cubic-bezier(.2, .8, .2, 1);
-    box-shadow: 4px 0 28px oklch(0 0 0 / .34);
+    box-shadow: none; /* fechado, a sombra vazava para dentro da tela */
   }
-  .cockpit[data-mobile-menu="open"] .sb { transform: translateX(0); }
+  .cockpit[data-mobile-menu="open"] .sb { transform: translateX(0); box-shadow: 4px 0 28px oklch(0 0 0 / .34); }
 
   /* alça de recolher/expandir é afordância de desktop — fora no mobile.
      Sem !important (ratchet declaration-no-important): empata em especificidade
@@ -2614,6 +2607,8 @@
   }
   .sb-mobile-toggle:hover { background: var(--bg-2); }
   .cockpit[data-mobile-menu="open"] .sb-mobile-toggle { left: calc(min(290px, 84vw) + 8px); }
+  /* Com gaveta ou janela aberta, o botão ficava por cima e cobria o começo do título. */
+  body:has([data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"]) .sb-mobile-toggle { display: none; }
 }
 
 /* ── Utilitário: scrollbar fina e VISÍVEL ──────────────────────────────────
@@ -2650,3 +2645,38 @@
    Mora no shell porque o padrão de índice é do Shell: /contacts, /products/unificado e
    as próximas listagens consomem os mesmos. Racional completo na linha 2026-08-19 do
    `resources/js/Pages/Produto/Unificado/Index.charter.md`. */
+
+/* Menu por ramo no celular (ADR 0511): no cabeçalho do alto, botão e link com 44px de toque e as ações à esquerda, embaixo do
+   título. Etiqueta redonda ("Atualizado 21:00") cresce só na área de toque. */
+@media (max-width: 767px) {
+  .cockpit [data-no-alto] :is(button, a):not(.rounded-full, p *) { min-height: 44px; }
+  .cockpit [data-no-alto] button.rounded-full { position: relative; }
+  .cockpit [data-no-alto] button.rounded-full::before { content: ""; position: absolute; inset: -12px 0; }
+  .cockpit [data-no-alto] .fx-kbd { display: none; } /* atalho de teclado: no celular não há */
+  .cockpit [data-no-alto] .ml-auto { margin-left: 0; }
+  .cockpit [data-no-alto] .justify-end { justify-content: flex-start; }
+}
+
+/* Impressão de relatório (tela com `RelatoriosAcoes`): sem menu nem barra do alto, e sem o recorte da rolagem. */
+@media print {
+  .cockpit:has([data-contract='acoes-do-relatorio']) .sb,
+  .cockpit:has([data-contract='acoes-do-relatorio']) .topbar { display: none; }
+  .cockpit:has([data-contract='acoes-do-relatorio']),
+  .cockpit:has([data-contract='acoes-do-relatorio']) .main,
+  .cockpit:has([data-contract='acoes-do-relatorio']) .main-body { display: block; height: auto; overflow: visible; }
+  .cockpit:has([data-contract='acoes-do-relatorio']),
+  .cockpit:has([data-contract='acoes-do-relatorio']) :is(.main, .main-body, .main-body *) { background: none; --text: black; color: black; box-shadow: none; }
+  .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] { overflow: visible; }
+  .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] > table :is(th, td) { min-width: 0; padding: 3px 4px; font-size: 7pt; }
+  .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] > table :is(th, td:not(.tabular-nums)) { white-space: normal; }
+  .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] > div table :is(th, td) { padding-block: 3px; }
+  /* Botão de ordenar não se repete no cabeçalho das outras folhas; como texto, sim. */
+  .cockpit:has([data-contract='acoes-do-relatorio']) thead button { display: contents; }
+  .cockpit:has([data-contract='acoes-do-relatorio']) thead button svg { display: none; }
+  .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] > table td * { font-size: inherit; }
+  /* Sem isto o navegador repete o total no pé de cada folha, antes das linhas que faltam. */
+  .cockpit:has([data-contract='acoes-do-relatorio']) tfoot { display: table-row-group; }
+  .cockpit:has([data-contract='acoes-do-relatorio']) :is(tr, [data-contract='resultado']) { break-inside: avoid; }
+  body:has([data-contract='acoes-do-relatorio']) { page: relatorio; }
+  @page relatorio { size: A4 landscape; margin: 12mm 10mm; }
+}

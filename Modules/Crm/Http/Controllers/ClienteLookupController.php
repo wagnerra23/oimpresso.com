@@ -6,6 +6,7 @@ namespace Modules\Crm\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
 use Modules\Crm\Services\BrLookupService;
 use Modules\NfeBrasil\Services\SefazConsultaCadastroService;
@@ -44,9 +45,14 @@ use Modules\NfeBrasil\Services\SefazConsultaCadastroService;
  */
 class ClienteLookupController extends Controller
 {
+    /**
+     * O serviço da SEFAZ é do NfeBrasil e NÃO entra no construtor: injetado aqui, CEP e CNPJ
+     * (que não dependem dele) quebravam junto quando o módulo não está instalado. Ele é
+     * resolvido só no cnpjSefaz(), depois do gate de módulo — auditoria Crm 2026-12-22, I-06.
+     * O `use` no topo é só alias (não carrega a classe).
+     */
     public function __construct(
         private readonly BrLookupService $lookupService,
-        private readonly SefazConsultaCadastroService $sefazService,
     ) {
     }
 
@@ -139,8 +145,17 @@ class ClienteLookupController extends Controller
             ], 403);
         }
 
+        // Gate de módulo, no padrão do ClienteVeiculosController com o OficinaAuto.
+        if (! app(ModuleUtil::class)->isModuleInstalled('NfeBrasil')) {
+            return response()->json([
+                'message' => 'IE indisponivel — preencha manualmente',
+                'reason' => 'module_off',
+                'uf' => $uf,
+            ], 404);
+        }
+
         $reason = null;
-        $result = $this->sefazService->consultar($cnpj, $uf, $businessId, $reason);
+        $result = app(SefazConsultaCadastroService::class)->consultar($cnpj, $uf, $businessId, $reason);
 
         if ($result === null) {
             // Fix Wagner 2026-05-27 — distinguir motivo real do null pra UI mostrar

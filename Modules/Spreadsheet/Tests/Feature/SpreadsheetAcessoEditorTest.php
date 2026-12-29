@@ -25,6 +25,10 @@ uses(Tests\TestCase::class);
  * MySQL-only. Tudo o que é criado aqui é apagado no afterEach.
  *
  * @covers-us US-SHEET-002
+ * @covers-us US-SHEET-004
+ * @covers-us US-SHEET-006
+ * @covers-us US-SHEET-009
+ * @covers-us US-SHEET-010
  * @see Modules\Spreadsheet\Http\Controllers\SpreadsheetController::show
  * @see Modules\Spreadsheet\Http\Controllers\SpreadsheetController::update
  */
@@ -202,13 +206,16 @@ it('UC-PLED-06 · planilha recebida abre como não-minha', function () {
     }
 });
 
-it('UC-PLED-07 · ?legacy=1 abre as Blades até o F5', function () {
+it('UC-PLED-07 · F5: ?legacy=1 redireciona para o editor React, sem o parâmetro', function () {
     $eu = edUser($this, $this->edBiz);
     $minha = edPlanilha($this, $this->edBiz, (int) $eu->id, 'ED minha');
     $this->actingAs($eu);
 
-    $this->get('/spreadsheet/sheets/'.$minha.'?legacy=1')->assertOk()->assertViewIs('spreadsheet::sheet.show');
-    $this->get('/spreadsheet/sheets/create?legacy=1')->assertOk()->assertViewIs('spreadsheet::sheet.create');
+    // As Blades `sheet.show` e `sheet.create` saíram em 2026-12-17. O link antigo não pode dar 500:
+    // cai no editor React, e os outros parâmetros (folder_id) seguem na URL.
+    $this->get('/spreadsheet/sheets/'.$minha.'?legacy=1')->assertRedirect(url('/spreadsheet/sheets/'.$minha));
+    $this->get('/spreadsheet/sheets/create?legacy=1&folder_id=7')->assertRedirect(url('/spreadsheet/sheets/create?folder_id=7'));
+    $this->get('/spreadsheet/sheets/'.$minha)->assertOk()->assertInertia(fn ($p) => $p->component('Spreadsheet/Editor'));
 });
 
 // ── Compartilhar (thread telas-soltas/04, ações da lista) — UC-PLAN-06 a 08 ───────────────
@@ -299,4 +306,110 @@ it('UC-PLAN-10 · excluir pela tela React só apaga planilha que eu criei', func
 
     expect(DB::table('sheet_spreadsheets')->where('id', $doColega)->exists())->toBeTrue();
     expect(DB::table('sheet_spreadsheets')->where('id', $minha)->exists())->toBeFalse();
+});
+
+it('UC-PLAN-26 · quem passa a receber é avisado uma vez; quem só tem outra função e gente de fora não', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $aviso = \Modules\Spreadsheet\Notifications\SpreadsheetShared::class;
+    $dono = edUser($this, $this->edBiz);
+    $colega = edUser($this, $this->edBiz);
+    $daFuncao = edUser($this, $this->edBiz);
+    $semNada = edUser($this, $this->edBiz);
+    $alheio = edUser($this, $this->edAlheio);
+    $sheet = edPlanilha($this, $this->edBiz, (int) $dono->id, 'ED do dono');
+    $this->actingAs($dono);
+    $corpo = ['sheet_id' => $sheet, 'share' => [
+        'user' => [(int) $colega->id, (int) $alheio->id],
+        'role' => [(int) $daFuncao->roles()->first()->id],
+    ]];
+
+    expect((bool) edXhr($this)->post('/spreadsheet/post-share-sheet', $corpo)->json('success'))->toBeTrue();
+    // Salvar de novo sem destinatário novo não repete o aviso.
+    expect((bool) edXhr($this)->post('/spreadsheet/post-share-sheet', $corpo)->json('success'))->toBeTrue();
+
+    \Illuminate\Support\Facades\Notification::assertSentToTimes($colega, $aviso, 1);
+    \Illuminate\Support\Facades\Notification::assertSentToTimes($daFuncao, $aviso, 1);
+    foreach ([$dono, $semNada, $alheio] as $u) {
+        \Illuminate\Support\Facades\Notification::assertNotSentTo($u, $aviso);
+    }
+    expect((new $aviso($sheet))->toArray($colega))->toBe(['sheet_id' => $sheet]);
+});
+
+// ── Duas pessoas na mesma planilha — UC-PLED-23 ─────────────────────────────
+
+/** Versão que a tela recebe ao abrir. */
+function edVersao($test, int $id): string
+{
+    return (string) $test->get('/spreadsheet/sheets/'.$id)->assertOk()->viewData('page')['props']['planilha']['versao'];
+}
+
+function edConteudo(int $id): mixed
+{
+    return json_decode((string) DB::table('sheet_spreadsheets')->where('id', $id)->value('sheet_data'), true);
+}
+
+it('UC-PLED-23 · quem abriu a versão antiga não grava por cima de quem gravou antes', function () {
+    $dono = edUser($this, $this->edBiz);
+    $colega = edUser($this, $this->edBiz);
+    $id = edPlanilha($this, $this->edBiz, (int) $dono->id, 'ED dupla');
+    edCompartilha($id, 'user', (int) $colega->id);
+    $url = '/spreadsheet/sheets/'.$id;
+
+    $this->actingAs($dono);
+    $aberta = edVersao($this, $id);
+    $this->actingAs($colega);
+    expect(edVersao($this, $id))->toBe($aberta);
+
+    // O colega grava primeiro.
+    $this->put($url, ['name' => 'ED dupla', 'sheet_data' => ['v' => 'colega'], 'versao' => $aberta])->assertSessionHasNoErrors();
+    expect(edConteudo($id))->toBe(['v' => 'colega']);
+
+    // O dono, com a versão antiga, é recusado, quantas vezes tentar.
+    $this->actingAs($dono);
+    foreach ([1, 2] as $_) {
+        $this->put($url, ['name' => 'ED do dono', 'sheet_data' => ['v' => 'dono'], 'versao' => $aberta])->assertSessionHasErrors('versao');
+        expect(edConteudo($id))->toBe(['v' => 'colega']);
+        expect(edNome($id))->toBe('ED dupla');
+    }
+
+    // Abrindo a versão atual, grava.
+    $this->put($url, ['name' => 'ED do dono', 'sheet_data' => ['v' => 'dono'], 'versao' => edVersao($this, $id)])->assertSessionHasNoErrors();
+    expect(edConteudo($id))->toBe(['v' => 'dono']);
+});
+
+it('UC-PLED-23 · gravar em sequência, clique duplo e mover de pasta não viram conflito', function () {
+    $dono = edUser($this, $this->edBiz);
+    $id = edPlanilha($this, $this->edBiz, (int) $dono->id, 'ED sequencia');
+    $url = '/spreadsheet/sheets/'.$id;
+    $this->actingAs($dono);
+    $primeira = edVersao($this, $id);
+    $corpo = ['name' => 'ED sequencia', 'sheet_data' => ['v' => 1], 'versao' => $primeira];
+
+    $this->put($url, $corpo)->assertSessionHasNoErrors();
+    // Clique duplo: o mesmo pedido de novo.
+    $this->put($url, $corpo)->assertSessionHasNoErrors();
+    // A versão devolvida depois de gravar vale para a próxima gravação.
+    $segunda = edVersao($this, $id);
+    expect($segunda)->not->toBe($primeira);
+    // Só a data muda, como ao mover de pasta.
+    DB::table('sheet_spreadsheets')->where('id', $id)->update(['updated_at' => now()->addMinute()]);
+    $this->put($url, ['sheet_data' => ['v' => 2], 'versao' => $segunda] + $corpo)->assertSessionHasNoErrors();
+    expect(edConteudo($id))->toBe(['v' => 2]);
+});
+
+it('UC-PLED-24 · falha ao gravar volta como erro, não como gravação feita', function () {
+    $dono = edUser($this, $this->edBiz);
+    $id = edPlanilha($this, $this->edBiz, (int) $dono->id, 'ED falha');
+    $this->actingAs($dono);
+    $quebrar = true;
+    Spreadsheet::updating(function () use (&$quebrar) {
+        if ($quebrar) {
+            throw new \RuntimeException('falha simulada');
+        }
+    });
+
+    $this->put('/spreadsheet/sheets/'.$id, ['name' => 'ED falha', 'sheet_data' => ['v' => 1]])->assertSessionHasErrors('gravar');
+    $quebrar = false;
+
+    expect(edConteudo($id))->toBe(['celula' => 'original']);
 });

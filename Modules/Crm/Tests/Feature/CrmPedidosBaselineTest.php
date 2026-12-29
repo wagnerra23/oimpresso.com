@@ -79,9 +79,11 @@ function pedbAjax($teste, $user): string
     return (string) json_encode($r->json('data'));
 }
 
-it('a Blade da equipe abre, e não tem gate próprio de permissão', function () {
+it('a lista da equipe abre, e não tem gate próprio de permissão', function () {
     $semNada = $this->usuarioComPermissoes([], $this->business);
-    $this->actingAs($semNada)->get('/crm/order-request')->assertOk()->assertViewIs('crm::order_request.all_list');
+    // A Blade saiu no F5 (2026-12-17); a regra (sem gate próprio) segue na tela React.
+    $this->actingAs($semNada)->get('/crm/order-request')->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $p) => $p->component('Crm/Pedidos/Index', false));
 });
 
 it('o DataTables lista só pedidos de cliente do meu negócio [T0]', function () {

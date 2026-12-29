@@ -6,12 +6,12 @@
 //   - retorno: GET /settings/payment-gateways/{credentialId}/cnab-retorno (uma por conta por arquivo)
 //   - gateways: GET /settings/payment-gateways
 // A remessa de um boleto por arquivo nasce na emissão (GET /settings/payment-gateways/cobrancas/{id}/remessa);
-// não existe "remessa do dia" em lote, então a gaveta não oferece esse botão.
+// só o Inter por arquivo junta o lote num arquivo só, e o botão fica na página do retorno dele.
 import { useEffect } from 'react';
 import { X, Upload, Settings, ArrowRight } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { DRIVERS } from '../_lib/cobranca-shared';
-import { ehPorArquivo, type CredencialGateway } from '../_lib/cobranca-textos';
+import { ehInterPorArquivo, ehPorArquivo, type CredencialGateway } from '../_lib/cobranca-textos';
 
 
 interface Props {
@@ -31,14 +31,14 @@ export default function SheetRemessaRetorno({ gateways = [], onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-30 flex justify-end" onClick={onClose} role="dialog" aria-modal="true" aria-label="Remessa e retorno">
-      <div className="absolute inset-0 bg-stone-900/30" />
-      <div className="relative w-full max-w-[560px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col" onClick={e => e.stopPropagation()}>
-        <div className="px-5 py-3 border-b border-stone-200 flex items-center gap-2">
+      <div className="absolute inset-0 bg-black/30" />
+      <div className="relative w-full max-w-[560px] bg-card h-full shadow-xl border-l border-border flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="px-5 py-3 border-b border-border flex items-center gap-2">
           <div className="flex-1">
-            <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium">Remessa e retorno</div>
+            <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">Remessa e retorno</div>
             <div className="text-[15px] font-semibold mt-0.5">Arquivos trocados com o banco</div>
           </div>
-          <button onClick={onClose} className="w-7 h-7 rounded hover:bg-stone-100 inline-grid place-items-center text-stone-500" aria-label="Fechar (Esc)">
+          <button onClick={onClose} className="w-7 h-7 rounded hover:bg-muted inline-grid place-items-center text-muted-foreground" aria-label="Fechar (Esc)">
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -53,15 +53,16 @@ export default function SheetRemessaRetorno({ gateways = [], onClose }: Props) {
             <div className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Remessa</div>
             <p>
               O arquivo de remessa de cada boleto é gerado quando o boleto é emitido. Envie esse arquivo no
-              site do banco para o boleto ficar registrado.
+              site do banco para o boleto ficar registrado. No Inter por arquivo, um arquivo só leva todos os
+              boletos: a página da conta mostra o passo de hoje, no botão abaixo.
             </p>
           </div>
 
           <div className="space-y-2">
             <div className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Retorno</div>
             <p>
-              Baixe o arquivo de retorno no site do banco e envie aqui: os boletos pagos são baixados
-              automaticamente.
+              Baixe o arquivo de retorno no site do banco e envie aqui. A tela mostra o que vai mudar e os
+              boletos pagos são baixados depois que você confirma.
             </p>
             {porArquivo.length > 0 ? (
               <ul className="space-y-2" data-contract="cob-retorno-contas">
@@ -72,7 +73,7 @@ export default function SheetRemessaRetorno({ gateways = [], onClose }: Props) {
                       <Button size="sm" variant="outline" className="w-full justify-start" asChild>
                         <a href={`/settings/payment-gateways/${g.id}/cnab-retorno`}>
                           <Upload className="h-3 w-3" />
-                          <span className="flex-1 text-left">Enviar retorno · {g.nome}{banco && banco !== g.nome ? ` (${banco})` : ''}</span>
+                          <span className="flex-1 text-left">{ehInterPorArquivo(g) ? 'Arquivos do Inter' : 'Enviar retorno'} · {g.nome}{banco && banco !== g.nome ? ` (${banco})` : ''}</span>
                           {!g.ativo && <span className="text-[11px] text-muted-foreground">desativada</span>}
                           <ArrowRight className="h-3 w-3" />
                         </a>
@@ -89,7 +90,7 @@ export default function SheetRemessaRetorno({ gateways = [], onClose }: Props) {
           </div>
         </div>
 
-        <div className="border-t border-stone-200 p-3 flex items-center gap-2 bg-stone-50/60">
+        <div className="border-t border-border p-3 flex items-center gap-2 bg-muted/60">
           <div className="flex-1" />
           <Button size="sm" variant="outline" asChild>
             <a href="/settings/payment-gateways"><Settings className="h-3 w-3" />Abrir Gateways</a>

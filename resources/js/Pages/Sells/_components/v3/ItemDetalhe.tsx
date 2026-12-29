@@ -59,6 +59,7 @@ import {
   ROTULO_DA_ABA,
   TIPOS_IMPRESSAO,
   UFS_DIFAL,
+  UF_DIFAL_PADRAO,
   VIAS_TRANSPORTE,
   aliquotaDe,
   cstDoImposto,
@@ -79,6 +80,11 @@ import {
   UNIDADES,
 } from './item-fiscal-dominio';
 import { Lbl, Pill, Sec } from './primitivos';
+import { ResumoDaConta } from './ContaDaGrafica';
+import TributacaoDoCadastro from './TributacaoDoCadastro';
+import type { Composicao } from './grafica-dominio';
+import { dataParaEnvio } from './entrega-dominio';
+import type { InstrucoesDoItem } from './gravacao-dominio';
 import { useCockpit } from './cockpit-portal';
 
 export type LinhaDoItem = {
@@ -90,8 +96,51 @@ export type LinhaDoItem = {
   qtd: string;
   preco: string;
   desc: string;
+  /** UC-V441: % (padrão) ou R$ por unidade. */
+  descTipo?: 'percentual' | 'fixo';
   acr: string;
+  /* Linha montada pelo cadastro de materiais (UC-V445). */
+  composicao?: Composicao | null;
+  /* Gravando (UC-V433): o que a linha guarda e o drawer mostra ou edita. */
+  dimensoes?: { pecas: number; altura: number | null; largura: number | null; area: number | null } | null;
+  executante?: string | null;
+  local?: string;
+  impressao?: string;
+  /** Observação do item que sai no documento do cliente; grava em `sell_line_note`. */
+  nota?: string;
+  /** Ids do cadastro (a Page guarda na linha); a aba Tributação gravando lê o produto por eles. */
+  ids?: { productId?: number } | null;
+  /** Instruções de produção e observação interna (UC-V449/V450); gravam em `sell_line_producao`. */
+  instrucoes?: InstrucoesDoItem | null;
 };
+
+/** O que o drawer devolve para a linha quando a gravação está ligada (UC-V433). */
+export type AlteracaoDoItem = { local?: string; impressao?: string; nota?: string; instrucoes?: InstrucoesDoItem };
+
+/* Prioridade da aba Produção gravando (UC-V449): rótulo da tela → valor gravado. */
+const PRIORIDADE_GRAVADA: Record<string, NonNullable<InstrucoesDoItem['prioridade']>> = {
+  Normal: 'normal',
+  Urgente: 'urgente',
+  Programada: 'programada',
+};
+const NAO_REQUISITA = 'Não requisita (serviço)';
+
+/** Prazo digitado que não é uma data dd/mm/aaaa válida: não grava, e a tela avisa. */
+const prazoInvalido = (v: string | null | undefined) => !!v && v.trim() !== '' && dataParaEnvio(v) === '';
+
+/* Gravando, as abas cujo dado a venda grava (UC-V433) e a Tributação só para conferir (UC-V407):
+   ela vem das regras do Fiscal e não se troca na venda (decisão [W] de 2026-11-19, PR 11191), mas
+   a venda mostra o que a nota vai destacar. Fluxo, preço e anexos ainda não têm onde gravar. */
+const ABAS_GRAVANDO: readonly Aba[] = ['geral', 'producao', 'tributacao', 'observacao'];
+
+/* Rótulo do "sem valor" nas listas: o Select do DS não aceita opção de valor vazio. */
+const NAO_INFORMADO = 'Não informado';
+
+/** Lista com "Não informado" na frente e o valor gravado, quando ele não está na lista. */
+function opcoesCom(lista: readonly string[], atual: string | undefined): string[] {
+  const v = (atual ?? '').trim();
+  return [NAO_INFORMADO, ...lista, ...(v && !lista.includes(v) ? [v] : [])];
+}
 
 const ETAPAS_PADRAO = [
   { etapa: 'Arte / pré-impressão', resp: 'Kamila Reis', setor: 'Criação', st: 'concluída', prev: '28/07' },
@@ -158,16 +207,19 @@ function Escolha({
   value,
   onChange,
   options,
+  nomeAcessivel,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   options: string[];
+  /** Nome do controle para leitor de tela; o `Lbl` é só visual. */
+  nomeAcessivel?: string;
 }) {
   return (
     <Campo label={label}>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="w-full">
+        <SelectTrigger className="w-full" aria-label={nomeAcessivel}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -194,6 +246,7 @@ function AreaTexto({
   rows = 4,
   placeholder,
   help,
+  nomeAcessivel,
 }: {
   label: string;
   value: string;
@@ -201,10 +254,12 @@ function AreaTexto({
   rows?: number;
   placeholder?: string;
   help?: string;
+  nomeAcessivel?: string;
 }) {
   return (
     <Campo label={label}>
       <textarea
+        aria-label={nomeAcessivel}
         rows={rows}
         value={value}
         placeholder={placeholder}
@@ -255,6 +310,12 @@ export default function ItemDetalhe({
   onNavegar,
   abaInicial = 'geral',
   gravando = false,
+  onAlterar,
+  ufDestino = null,
+  lojaId = null,
+  clienteId = null,
+  postos = [],
+  locaisEstoque = [],
 }: {
   linha: LinhaDoItem | null;
   indice: number;
@@ -262,8 +323,19 @@ export default function ItemDetalhe({
   onFechar: () => void;
   onNavegar?: (delta: number) => void;
   abaInicial?: Aba;
-  /** Gravação ligada (UC-V407): nenhuma aba abre, e o drawer diz por quê. */
+  /** Gravação ligada (UC-V407/V433): só as abas cujo dado grava, e o drawer diz por quê. */
   gravando?: boolean;
+  /** Gravando, a alteração vai direto para a linha da venda (UC-V433). */
+  onAlterar?: (alteracao: AlteracaoDoItem) => void;
+  /** UF do cliente da venda: a aba Tributação gravando estima os impostos para ela (UC-V407). */
+  ufDestino?: string | null;
+  /** Local e cliente da venda: com eles a prévia é a da NF-e para este cliente. */
+  lojaId?: number | null;
+  clienteId?: number | null;
+  /** Gravando: postos da Produção ("Equipamento / setor"); vazio = campo escondido (UC-V449). */
+  postos?: { id: number; nome: string }[];
+  /** Gravando: locais de estoque da empresa ("Requisitar do estoque") (UC-V449). */
+  locaisEstoque?: { id: number; nome: string }[];
 }) {
   const cockpit = useCockpit();
   const [aba, setAba] = useState<Aba>(abaInicial);
@@ -278,10 +350,13 @@ export default function ItemDetalhe({
     setAbertoNaAbaAntes(abertoNaAba);
     if (abertoNaAba) setAba(abertoNaAba);
   }
-  /* Gravando, nenhuma aba é desenhada: os valores fiscais delas (NCM 39199090, CFOP 5102,
-     alíquota 18) eram fixos da cena para qualquer produto, e fluxo e anexos traziam pessoas
-     e arquivos de demonstração. Nada do drawer volta para a linha nem vai na gravação. */
-  const abaVisivel: Aba | null = gravando ? null : aba;
+  /* Gravando, sem Fluxo, Preço e Anexos (UC-V433): traziam pessoas e arquivos de demonstração.
+     A Tributação gravando não usa os valores fixos da cena (NCM 39199090, CFOP 5102, alíquota 18):
+     mostra a prévia real do produto, só para leitura (UC-V407). "Impostos" abre nela. */
+  const abaVisivel: Aba = gravando && !ABAS_GRAVANDO.includes(aba) ? 'geral' : aba;
+  /* Gravando (UC-V449/V450): as instruções vão inteiras para a linha, que faz merge raso. */
+  const ins: InstrucoesDoItem = linha?.instrucoes ?? {};
+  const alterarInstrucoes = (mudanca: Partial<InstrucoesDoItem>) => onAlterar?.({ instrucoes: { ...ins, ...mudanca } });
 
   /* fiscal */
   const [ncm, setNcm] = useState('39199090');
@@ -356,6 +431,7 @@ export default function ItemDetalhe({
     parseBR(linha?.preco ?? '0'),
     parseBR(linha?.desc ?? '0'),
     parseBR(linha?.acr ?? '0'),
+    linha?.descTipo ?? 'percentual',
   );
   const totalDaLinha = totalDoItem(parseBR(linha?.qtd ?? '0'), unitLiquido);
   /* O desconto em VALOR é a diferença entre o bruto e o líquido — não um campo
@@ -424,36 +500,219 @@ export default function ItemDetalhe({
         {/* `<SubNav>` do DS, não tablist hand-rolado: é switch in-page controlado
             (value/onChange, sem URL) — o `ds/no-inline-tablist` aponta exatamente
             este caso, e usar o canon resolve junto o flex solto do `layout:check`. */}
-        {!gravando && (
-          <SubNav
-            items={ABAS.map((a) => ({
-              value: a,
-              label: ROTULO_DA_ABA[a],
-              ...(a === 'tributacao' && erros.length > 0 ? { badge: erros.length } : {}),
-              /* A âncora conta etapas e anexos no rótulo da aba — o operador vê que há
-                 conteúdo lá sem precisar abrir. */
-              ...(a === 'fluxo' && etapas.length > 0 ? { badge: etapas.length } : {}),
-              ...(a === 'anexos' ? { badge: ANEXOS.length } : {}),
-            }))}
-            value={aba}
-            onChange={(v) => setAba(v as Aba)}
-            ariaLabel="Detalhe do item"
-          />
-        )}
+        <SubNav
+          items={(gravando ? ABAS_GRAVANDO : ABAS).map((a) => ({
+            value: a,
+            label: ROTULO_DA_ABA[a],
+            /* Gravando, os erros fiscais são da cena (valores fixos), não do produto: sem selo. */
+            ...(!gravando && a === 'tributacao' && erros.length > 0 ? { badge: erros.length } : {}),
+            /* A âncora conta etapas e anexos no rótulo da aba — o operador vê que há
+               conteúdo lá sem precisar abrir. */
+            ...(a === 'fluxo' && etapas.length > 0 ? { badge: etapas.length } : {}),
+            ...(a === 'anexos' ? { badge: ANEXOS.length } : {}),
+          }))}
+          value={abaVisivel}
+          onChange={(v) => setAba(v as Aba)}
+          ariaLabel="Detalhe do item"
+        />
 
         <Stack gap={4} className="min-h-0 flex-1 overflow-auto px-5 py-4">
-          {gravando && (
+          {/* Na Tributação o aviso é o da própria aba (só para conferir), não este. */}
+          {gravando && abaVisivel !== 'tributacao' && (
             <div className="rounded-lg border border-info/30 bg-info-soft px-3 py-2">
               <b className="block text-[12.5px] leading-tight text-info-fg">
-                O detalhe do item ainda não está disponível na nova venda
+                Na nova venda, o detalhe mostra só o que é gravado
               </b>
               <span className="block text-[11.5px] leading-snug text-muted-foreground">
-                A tributação vem do cadastro do produto e não se troca na venda. Produção, fluxo, anexos e
-                observações do item ainda não são gravados.
+                A tributação vem das regras do Fiscal e aparece só para conferir. As instruções de produção e
+                a observação do item são gravadas; as etapas do fluxo, o preço e os anexos ainda não.
               </span>
             </div>
           )}
-          {abaVisivel === 'geral' && (
+          {abaVisivel === 'geral' && gravando && (
+            <Stack gap={4}>
+              {/* Gravando (UC-V433), só leitura: medida e valor mudam a quantidade e o total da linha,
+                  e isso se faz no lançamento e na tabela de itens. Espessura, tipo de preço e a
+                  comissão por item não têm onde gravar, então não aparecem. */}
+              <Sec title="Identificação e medidas">
+                <Grid gap={3} className="sm:grid-cols-2 lg:grid-cols-4">
+                  <Texto label="Código do produto" value={linha.sku} />
+                  <Texto label="Descrição na venda" value={linha.nome} />
+                  <Texto label="Unidade" value={linha.un} />
+                  {linha.dimensoes && (
+                    <>
+                      <Texto label="Peças" value={String(linha.dimensoes.pecas)} />
+                      <Texto label="Altura" value={linha.dimensoes.altura === null ? '—' : fmtBR(linha.dimensoes.altura)} />
+                      <Texto label="Largura" value={linha.dimensoes.largura === null ? '—' : fmtBR(linha.dimensoes.largura)} />
+                      <Texto label="Área" value={linha.dimensoes.area === null ? '—' : fmtQtd(linha.dimensoes.area)} />
+                    </>
+                  )}
+                </Grid>
+              </Sec>
+              <Sec title="Valores da linha">
+                <Grid gap={3} className="sm:grid-cols-2 lg:grid-cols-4">
+                  <Texto label="Quantidade" value={linha.qtd} />
+                  <Texto label="Valor unitário" value={linha.preco} />
+                  <Texto label={linha.descTipo === 'fixo' ? 'Desconto R$ por unidade' : '% desconto'} value={linha.desc} />
+                  {/* Em reais, e o resíduo de ponto flutuante (0,0000…) lido como zero. */}
+                  <Texto label="Desconto R$" value={brl(Math.abs(descontoEmValor) < 0.005 ? 0 : descontoEmValor)} />
+                  <Texto label="% acréscimo" value={linha.acr} />
+                  <Texto label="Total deste item" value={brl(totalDaLinha)} />
+                </Grid>
+              </Sec>
+              {linha.composicao && (
+                <Sec title="Conta do material e dos acabamentos">
+                  <ResumoDaConta conta={linha.composicao} />
+                </Sec>
+              )}
+              <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+                {linha.composicao
+                  ? 'O preço desta linha vem do cadastro de materiais. Para mudar medida, preço ou acabamento, remova o item e lance de novo.'
+                  : 'Medidas, quantidade e valores se trocam no lançamento e na tabela de itens.'}
+              </p>
+            </Stack>
+          )}
+
+          {abaVisivel === 'producao' && gravando && (
+            <Stack gap={4}>
+              <Sec title="Instruções de produção">
+                <Grid gap={3} className="sm:grid-cols-2 lg:grid-cols-3">
+                  <Escolha
+                    label="Tipo de impressão"
+                    nomeAcessivel="Tipo de impressão"
+                    value={linha.impressao?.trim() || NAO_INFORMADO}
+                    onChange={(v) => onAlterar?.({ impressao: v === NAO_INFORMADO ? '' : v })}
+                    options={opcoesCom(TIPOS_IMPRESSAO, linha.impressao)}
+                  />
+                  {linha.composicao ? (
+                    <Texto label="Acabamento" value="Do cadastro de materiais" />
+                  ) : (
+                    <Escolha
+                      label="Acabamento"
+                      nomeAcessivel="Acabamento"
+                      value={ins.acabamento?.trim() || NAO_INFORMADO}
+                      onChange={(v) => alterarInstrucoes({ acabamento: v === NAO_INFORMADO ? null : v })}
+                      options={opcoesCom(ACABAMENTOS, ins.acabamento ?? undefined)}
+                    />
+                  )}
+                  <Escolha
+                    label="Local de aplicação"
+                    nomeAcessivel="Local de aplicação"
+                    value={linha.local?.trim() || NAO_INFORMADO}
+                    onChange={(v) => onAlterar?.({ local: v === NAO_INFORMADO ? '' : v })}
+                    options={opcoesCom(LOCAIS_APLICACAO, linha.local)}
+                  />
+                  {postos.length > 0 && (
+                    <Escolha
+                      label="Equipamento / setor"
+                      nomeAcessivel="Equipamento / setor"
+                      value={postos.find((p) => p.id === ins.postoId)?.nome ?? NAO_INFORMADO}
+                      onChange={(v) => alterarInstrucoes({ postoId: postos.find((p) => p.nome === v)?.id ?? null })}
+                      options={[NAO_INFORMADO, ...postos.map((p) => p.nome)]}
+                    />
+                  )}
+                  <Escolha
+                    label="Prioridade"
+                    nomeAcessivel="Prioridade"
+                    value={Object.keys(PRIORIDADE_GRAVADA).find((k) => PRIORIDADE_GRAVADA[k] === ins.prioridade) ?? NAO_INFORMADO}
+                    onChange={(v) => alterarInstrucoes({ prioridade: PRIORIDADE_GRAVADA[v] ?? null })}
+                    options={[NAO_INFORMADO, ...Object.keys(PRIORIDADE_GRAVADA)]}
+                  />
+                  <Campo label="Requisitar do estoque">
+                    <Select
+                      value={locaisEstoque.find((l) => l.id === ins.localEstoqueId)?.nome ?? NAO_REQUISITA}
+                      onValueChange={(v) => alterarInstrucoes({ localEstoqueId: locaisEstoque.find((l) => l.nome === v)?.id ?? null })}
+                    >
+                      <SelectTrigger className="w-full" aria-label="Requisitar do estoque">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {[NAO_REQUISITA, ...locaisEstoque.map((l) => l.nome)].map((o) => (
+                          <SafeSelectItem key={o} value={o} className="text-[12.5px]">
+                            {o}
+                          </SafeSelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <span className="text-[11px] leading-snug text-muted-foreground">
+                      de onde a produção retira o material; não reserva nem baixa o estoque
+                    </span>
+                  </Campo>
+                  <Texto
+                    label="Prazo da equipe (produção)"
+                    value={ins.prazoEquipe ?? ''}
+                    onChange={(v) => alterarInstrucoes({ prazoEquipe: v })}
+                    placeholder="dd/mm/aaaa"
+                    erro={prazoInvalido(ins.prazoEquipe) ? 'Use dd/mm/aaaa; assim não é gravado.' : null}
+                  />
+                  <Texto
+                    label="Prazo da etapa"
+                    value={ins.prazoEtapa ?? ''}
+                    onChange={(v) => alterarInstrucoes({ prazoEtapa: v })}
+                    placeholder="dd/mm/aaaa"
+                    erro={prazoInvalido(ins.prazoEtapa) ? 'Use dd/mm/aaaa; assim não é gravado.' : null}
+                  />
+                  <Texto label="Funcionário vinculado" value={linha.executante || '—'} />
+                </Grid>
+                <div className="mt-3">
+                  <AreaTexto
+                    label="Observação de produção (não sai no documento do cliente)"
+                    nomeAcessivel="Observação de produção"
+                    rows={3}
+                    value={ins.obsProducao ?? ''}
+                    onChange={(v) => alterarInstrucoes({ obsProducao: v })}
+                    placeholder="Sangria de 5cm. Cliente aprovou arte por e-mail em 27/07."
+                  />
+                </div>
+              </Sec>
+              <Sec title="Arquivo de arte">
+                <Inline gap={3} align="center" wrap>
+                  <span className="text-[12.5px] text-muted-foreground">Caminho do arquivo na rede</span>
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      value={ins.arquivoArte ?? ''}
+                      onChange={(e) => alterarInstrucoes({ arquivoArte: e.target.value })}
+                      aria-label="Caminho do arquivo na rede"
+                      placeholder="servidor\arte\2026\07\lona-prefeitura-v3.pdf"
+                    />
+                  </div>
+                </Inline>
+              </Sec>
+              <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+                O funcionário vem do lançamento do item. Na empresa com Produção, estas instruções vão para a ordem de
+                serviço quando a venda é aprovada; anexar o arquivo de arte ainda não é possível por aqui.
+              </p>
+            </Stack>
+          )}
+
+          {abaVisivel === 'observacao' && gravando && (
+            <Sec title="Observações do produto">
+              <AreaTexto
+                label="Observação do item (sai no documento do cliente)"
+                nomeAcessivel="Observação do item"
+                rows={4}
+                value={linha.nota ?? ''}
+                onChange={(v) => onAlterar?.({ nota: v })}
+                placeholder="Lona com 5cm de sangria em cada lado, ilhós a cada 50cm."
+              />
+              <div className="mt-3">
+                <AreaTexto
+                  label="Observação interna (não sai no documento)"
+                  nomeAcessivel="Observação interna"
+                  rows={3}
+                  value={ins.obsInterna ?? ''}
+                  onChange={(v) => alterarInstrucoes({ obsInterna: v })}
+                  placeholder="Cliente reclamou da cor na última compra — conferir perfil ICC."
+                />
+              </div>
+              <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted-foreground">
+                Duas observações separadas de propósito: a do cliente vai para o documento, a interna fica só no item
+                da venda.
+              </p>
+            </Sec>
+          )}
+
+          {abaVisivel === 'geral' && !gravando && (
             <Stack gap={4}>
               {/* As 3 seções da âncora (`sells-item-detail.jsx` — DrawerSections
                   "Identificação e medidas" · "Valores da linha" · "Comissão deste
@@ -484,7 +743,7 @@ export default function ItemDetalhe({
                   <Texto label="Quantidade" value={linha.qtd} />
                   <Texto label="Valor unitário" value={linha.preco} />
                   <Escolha label="Tipo de preço" value={tipoPreco} onChange={setTipoPreco} options={TIPOS_PRECO} />
-                  <Texto label="% desconto" value={linha.desc} />
+                  <Texto label={linha.descTipo === 'fixo' ? 'Desconto R$ por unidade' : '% desconto'} value={linha.desc} />
                   <Texto label="Desconto R$" value={fmtQtd(descontoEmValor)} />
                   <Texto label="% acréscimo" value={linha.acr} />
                   <Campo label="Total deste item">
@@ -556,7 +815,7 @@ export default function ItemDetalhe({
             </Stack>
           )}
 
-          {abaVisivel === 'producao' && (
+          {abaVisivel === 'producao' && !gravando && (
             <Stack gap={4}>
               {/* As 2 seções da âncora (`sells-item-detail.jsx` — DrawerSections
                   "Instruções de produção" · "Arquivo de arte"). A onda 4 portou 3
@@ -623,14 +882,14 @@ export default function ItemDetalhe({
             <Sec title="Fluxo de produção deste item">
             <div className="overflow-x-auto rounded-lg border border-border">
               <table className="w-full text-[12.5px]">
-                <thead className="bg-muted/60 text-left text-[11px] tracking-wide text-muted-foreground uppercase">
+                <thead className="bg-muted text-left text-[10.5px] leading-none tracking-[.05em] text-muted-foreground uppercase">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Etapa</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">Etapa</th>
                     {/* responsável é PESSOA, setor é ONDE — separados de propósito */}
-                    <th className="px-3 py-2 font-medium">Responsável</th>
-                    <th className="px-3 py-2 font-medium">Setor</th>
-                    <th className="px-3 py-2 font-medium">Situação</th>
-                    <th className="px-3 py-2 font-medium">Previsão</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">Responsável</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">Setor</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">Situação</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">Previsão</th>
                     {/* 6ª coluna da âncora: remover a etapa da linha */}
                     <th className="px-3 py-2 text-center font-medium" />
                   </tr>
@@ -682,7 +941,18 @@ export default function ItemDetalhe({
             </Sec>
           )}
 
-          {abaVisivel === 'tributacao' && (
+          {abaVisivel === 'tributacao' && gravando && (
+            <TributacaoDoCadastro
+              productId={linha.ids?.productId ?? null}
+              quantidade={parseBR(linha.qtd)}
+              valorUnitario={unitLiquido}
+              ufDestino={ufDestino}
+              lojaId={lojaId}
+              clienteId={clienteId}
+            />
+          )}
+
+          {abaVisivel === 'tributacao' && !gravando && (
             <Stack gap={4}>
               <Stack gap={3}>
                 <Lbl className="mb-0">Classificação fiscal</Lbl>
@@ -929,7 +1199,7 @@ export default function ItemDetalhe({
                                     <Grid gap={3} className="sm:grid-cols-2 lg:grid-cols-4">
                                       <Escolha
                                         label="UF de destino"
-                                        value={fv('difal_uf', UFS_DIFAL[0]!)}
+                                        value={fv('difal_uf', UF_DIFAL_PADRAO)}
                                         onChange={setFv('difal_uf')}
                                         options={UFS_DIFAL}
                                       />
@@ -1042,7 +1312,7 @@ export default function ItemDetalhe({
           {abaVisivel === 'preco' && (
             <Grid gap={3} className="sm:grid-cols-2 lg:grid-cols-4">
               <Texto label="Valor unitário" value={linha.preco} />
-              <Texto label="Desconto (%)" value={linha.desc} />
+              <Texto label={linha.descTipo === 'fixo' ? 'Desconto (R$ por unidade)' : 'Desconto (%)'} value={linha.desc} />
               <Texto label="Acréscimo (%)" value={linha.acr} />
               <Texto label="Base de cálculo" value={fmtBR(baseDeCalculo)} />
             </Grid>
@@ -1060,11 +1330,11 @@ export default function ItemDetalhe({
                   Os dois anexos são cena, como as etapas do fluxo. */}
               <div className="mt-3 overflow-x-auto rounded-lg border border-border">
                 <table className="w-full text-[12.5px]">
-                  <thead className="bg-muted/60 text-left text-[11px] tracking-wide text-muted-foreground uppercase">
+                  <thead className="bg-muted text-left text-[10.5px] leading-none tracking-[.05em] text-muted-foreground uppercase">
                     <tr>
-                      <th className="px-3 py-2 font-medium">Arquivo</th>
-                      <th className="px-3 py-2 font-medium">Tipo</th>
-                      <th className="px-3 py-2 font-medium">Enviado</th>
+                      <th className="border-b border-border px-3 py-2 font-semibold">Arquivo</th>
+                      <th className="border-b border-border px-3 py-2 font-semibold">Tipo</th>
+                      <th className="border-b border-border px-3 py-2 font-semibold">Enviado</th>
                       <th className="px-3 py-2 text-center font-medium" />
                     </tr>
                   </thead>
@@ -1090,7 +1360,7 @@ export default function ItemDetalhe({
             </Sec>
           )}
 
-          {abaVisivel === 'observacao' && (
+          {abaVisivel === 'observacao' && !gravando && (
             <Sec title="Observações do produto">
               {/* DUAS observações, separadas de propósito — a âncora registra que
                   unificá-las foi o que gerou a reclamação de nota interna vazando no

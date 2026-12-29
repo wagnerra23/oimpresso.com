@@ -47,7 +47,7 @@ function nfsdDps(NfseEmissaoPayload $p): array
 {
     // nDPS: o emitir() troca o número provisório (18 dígitos) pelo id da emissão antes do
     // adapter; aqui o buildDps é chamado direto, então o teste faz a mesma troca.
-    return (new SnNfseAdapter())->buildDps(new NfseEmissaoPayload(...array_merge(get_object_vars($p), ['prestadorCnpj' => '11222333000181', 'rpsNumero' => '1'])));
+    return (new SnNfseAdapter())->buildDps(new NfseEmissaoPayload(...array_merge(get_object_vars($p), ['prestadorCnpj' => '11222333000181', 'rpsNumero' => '1', 'aliquotaSimplesNacional' => $p->aliquotaSimplesNacional ?? '6.00'])));
 }
 
 function nfsdService(): NfseEmissaoService

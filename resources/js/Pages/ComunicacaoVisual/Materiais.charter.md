@@ -14,7 +14,7 @@ alcance:
 tier: B
 charter_version: 1
 runbook: memory/requisitos/ComunicacaoVisual/RUNBOOK-materiais.md
-related_us: [US-COMVIS-002]
+related_us: [US-COMVIS-002, US-COMVIS-024, US-COMVIS-032, US-COMVIS-033, US-COMVIS-034]
 ---
 
 # Page Charter — ComunicacaoVisual/Materiais (DRAFT · PT-01 Lista)
@@ -36,15 +36,22 @@ A gráfica cadastra os materiais (preço de venda e custo por m², mínimo cobra
 
 - Lista de materiais e de acabamentos da empresa, ativos primeiro (UC-CVMAT-01, UC-CVMAT-04)
 - Criar e editar pela gaveta lateral; desativar tira do seletor da calculadora sem apagar (UC-CVMAT-03)
-- Catálogo vazio oferece "Carregar materiais padrão" — os 5 do MaterialSeeder, só na empresa da sessão (UC-CVCAT-02)
+- "Catálogo pronto": materiais, acabamentos e produtos em m² ligados, com os preços conferidos antes de gravar, só na empresa da sessão (UC-CVCAT-02, UC-CVCAT-04)
+- Ligar o material ao produto da venda, para a Venda V3 cobrar por este cadastro (UC-CVMAT-06)
 - Abas do módulo no topo, a mesma lista do sidebar (UC-CVMENU-01)
+- Dizer que o material não controla estoque, ligar o controle e abrir a janela de estoque inicial, com a permissão de produto (UC-CVMAT-07)
+- Dizer, junto da chave, o que falta na empresa para a função servir (UC-CVMAT-08)
+- Oferecer as regras de preço comuns que faltam, com o valor em branco (UC-CVREG-22)
 - PT-BR em todo label/placeholder/mensagem
+
+- Ligar e desligar as funções da gráfica da empresa, todas desligadas por padrão (UC-CVMUD-01)
+- Com "Regras de preço" ligada: cadastrar e desativar regras e modelos de produto, e a chapa, a aplicação e a garantia do material (UC-CVREG-02..13)
 
 ## Non-Goals — Features (NÃO faz)
 
-- ❌ Não calcula orçamento nem mexe na conta do m² (OrcamentoCalculator): só grava o preço de catálogo digitado
+- ❌ Não calcula orçamento nem mexe na conta do m² (OrcamentoCalculator): só grava o preço de catálogo confirmado
 - ❌ Não apaga material nem acabamento: o orçamento antigo guarda o preço do dia
-- ❌ Não escolhe acabamento na calculadora (backlog do Index.casos.md)
+- ❌ Não escolhe acabamento: isso é na calculadora (UC-CVACB-01) e no lançamento da Venda V3 (UC-V443)
 - ❌ Não importa materiais do Delphi (lacuna I4, decisão [W])
 
 ## Alcance
@@ -54,7 +61,7 @@ na permissão `comvis.material.manage`. Pacote `comunicacao_visual_module` (midd
 
 ## UX Targets
 
-- Cabe em 1280px sem scroll horizontal
+- Cabe em 1280px sem scroll horizontal; abaixo de 768px cada linha é um cartão (UC-CVMAT-09)
 - Listas deferidas (`Inertia::defer`) com skeleton
 
 ## Refs

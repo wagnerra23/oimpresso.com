@@ -173,9 +173,9 @@ class InterImportarRecebimentosCommand extends Command
             }
             if ($r['resultado'] === BaixaDeBoletoMigrado::BAIXADO) {
                 $baixados++;
-                $this->line(sprintf('  %s baixa título #%d · seuNumero=%s · juros %s · desconto %s',
+                $this->line(sprintf('  %s baixa título #%d · seuNumero=%s · juros %s · desconto %s · a mais, sem destino %s',
                     $dryRun ? '[dry-run]' : '✓', $r['titulo_id'], $seuNumero ?: '-',
-                    number_format($r['juros'], 2, ',', '.'), number_format($r['desconto'], 2, ',', '.')));
+                    number_format($r['juros'], 2, ',', '.'), number_format($r['desconto'], 2, ',', '.'), number_format($r['sobra'], 2, ',', '.')));
                 continue;
             }
             if ($r['resultado'] !== BaixaDeBoletoMigrado::NENHUM) {
@@ -299,6 +299,15 @@ class InterImportarRecebimentosCommand extends Command
     {
         if (! \Illuminate\Support\Facades\Schema::hasTable('cobrancas')) {
             return false;
+        }
+
+        // Duas empresas podem receber na mesma conta do Inter (a WR2 Sistemas e a empresa que cobra as
+        // mensalidades dela). A conta lista os boletos das duas: o emitido pelo oimpresso para OUTRA
+        // empresa já é baixado lá, e importá-lo aqui repetiria a receita.
+        // SUPERADMIN: só responde se o código existe; o `codigoSolicitacao` é único no banco, e o nosso
+        // número (que se repete entre contas) segue restrito à empresa.
+        if ($codigo !== '' && DB::table('cobrancas')->where('gateway_external_id', $codigo)->exists()) {
+            return true;
         }
 
         return DB::table('cobrancas')->where('business_id', $businessId)

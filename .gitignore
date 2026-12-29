@@ -1,4 +1,5 @@
 /node_modules
+/nul
 /public/hot
 /public/storage
 
@@ -63,6 +64,7 @@ npm-debug.log
 scripts/tokens.json
 dxt/
 storage/app/dxt/
+storage/app/cobranca/
 
 **/caddy
 frankenphp
@@ -210,3 +212,8 @@ prototipo-ui/cowork/Wagner/cowork-inbox/app-lojas/ref/oimpresso-mobile/
 # e a regra do espelho passou a cobrir só o path novo — medido 2026-09-15, worktree stale rodando o
 # hook antigo materializou 10 arquivos / 12.423 linhas aqui, visíveis como `??` num branch de main.
 prototipo-ui/cowork/_ds/
+
+# Core dump de processo que travou, gravado no cwd (core_pattern=core no CT 100). Só na raiz:
+# fora do git ele entrava no `git status` e o self-update.sh o empacotava a cada deploy (2026-12-18).
+/core
+/core.[0-9]*

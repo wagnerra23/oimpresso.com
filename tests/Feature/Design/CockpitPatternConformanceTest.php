@@ -235,11 +235,13 @@ it('CANON TARGET: Sells/Index + Create usam filter PILLS rounded-full (NÃO tabs
     }
 });
 
-it('CANON TARGET: Sells/SaleSheet usa Sheet shadcn side=right + w-xl', function () {
+it('CANON TARGET: Sells/SaleSheet usa Sheet shadcn side=right + 560px do protótipo', function () {
+    // 2026-12-15: largura do gabarito `.vd-drawer-aplus.os-drawer.wide{width:560px}` (vendas-page.jsx),
+    // eixo FORMA (ADR UI-0029) — antes `sm:max-w-xl` (576px).
     $source = readCockpitPage('resources/js/Pages/Sells/_components/SaleSheet.tsx');
     expect($source)->toContain('@/Components/ui/sheet');
     expect($source)->toContain('side="right"');
-    expect($source)->toMatch('/sm:max-w-xl/');
+    expect($source)->toContain('sm:max-w-[560px]');
 });
 
 // ─── Components shared canon (alavancagem máxima) ────────────────────────────

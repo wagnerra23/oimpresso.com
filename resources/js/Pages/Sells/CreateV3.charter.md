@@ -15,7 +15,7 @@ charter_version: 2
 
 # Page Charter — /sells/create-v3
 
-> **Status:** draft — **preview de design, não é tela de produção.** Dono: **[L] Luiz**, que assumiu o cadastro de venda em 2026-08-06.
+> **Status:** draft — grava venda onde a flag `useV3SellsGravar` está ligada (sem ela, só mostra); `/sells/{id}/edit-v3` grava sem flag. Os trechos abaixo que dizem "não grava" são de 2026-08. Dono: **[L] Luiz**, que assumiu o cadastro de venda em 2026-08-06.
 > Irmão: [`CreateV3.casos.md`](CreateV3.casos.md) (contrato) · RUNBOOK: [`RUNBOOK-create-v3.md`](../../../../memory/requisitos/Sells/RUNBOOK-create-v3.md) (F1 PLAN).
 
 ---
@@ -105,6 +105,19 @@ A tela viva é `Sells/Create.tsx` (`/pos/create`), e quem a usa é a **ROTA LIVR
   > reabre em `GET /sells/{id}/edit-v3` e grava pelo update de produção (`PUT /pos/{id}`, com
   > `origem_tela`), inclusive "Transformar em venda". A rota nova do controller é só de leitura
   > (UC-V302 segue verdadeiro); valor e estoque seguem os caminhos de produção (UC-V417..V420).
+  >
+  > **Atualização 2026-12-21 — rascunho na V3 (UC-V440..V442).** O rascunho (não só o orçamento)
+  > reabre em `/sells/{id}/edit-v3`; a linha aceita desconto em R$ por unidade (`line_discount_type`
+  > `fixed`, a conta que o servidor já faz); "Transformar em venda" grava o pagamento da tela pelo
+  > mesmo `PUT /pos/{id}` (só com `sell.payments`, como no Blade). Nenhuma rota de escrita nova.
+  >
+  > **Atualização 2026-12-21 — preço pelo cadastro da gráfica (US-SELL-087, UC-V443..V447).** Produto
+  > em m² ligado a um material usa o cadastro de `/comunicacao-visual/materiais`: a conta (mínimo,
+  > perda, emenda, acabamentos) é a do servidor, conferida de novo ao gravar. A linha montada assim
+  > trava quantidade e unitário. O orçamento salvo tem PDF (`GET /sells/{id}/orcamento.pdf`). A rota
+  > de conta só calcula; a gravação segue por `POST /pos` e `PUT /pos/{id}` (UC-V302 segue verdadeiro).
+  > Salvo, o orçamento fica aberto na V3 com o PDF, o WhatsApp do vendedor e o link público do PDF
+  > (`GET /quote/{token}/orcamento.pdf`); a tela não envia nada sozinha (UC-V448).
 - ❌ **Não substitui `/pos/create`.** Não há cutover previsto (RUNBOOK §F5).
 - _pendente [W]/[L]_ — demais Non-Goals.
 
@@ -147,6 +160,10 @@ e foi como eu li até [L] corrigir.
 **Ler** dado de outro módulo segue permitido — a aba Preço puxa o preço de tabela
 do catálogo (`porSku`, a mesma fonte do `LancarItem`) e isso é leitura, não
 ligação. **Escrever** em outro módulo, não.
+
+### Exceção pedida pelo [W] em 2026-12-28 · peça reservada (US-SELL-088)
+
+O aviso de peça reservada vale para as duas telas de venda. Por isso o mesmo pedido tocou `Create.tsx`, `SellPosController` (`store`, `update`, conversão de orçamento) e a trava de peça guardada, que é de estoque. O componente e a consulta ficam em `resources/js/Components/shared/`, e não em `_components` de nenhuma das duas, então a fronteira do UC-V303 segue de pé. A V3 só lê (UC-V451).
 
 ---
 

@@ -32,6 +32,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 vi.mock('@inertiajs/react', () => ({
+  // O FxShell lê o menu (`shell.menu`) para decidir a aba do DAS; sem menu, ela não aparece.
+  usePage: () => ({ props: {} }),
   Head: () => null,
   Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a>,
   Deferred: ({ children }: { children: React.ReactNode }) => children,

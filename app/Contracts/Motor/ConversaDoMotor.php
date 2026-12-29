@@ -14,9 +14,14 @@ namespace App\Contracts\Motor;
  *
  * O que este contrato garante:
  *  - NUNCA DECIDE NEM ENVIA: não aprova, recusa, parqueia nem manda nada, não cria a regra de não
- *    cobrar, não muda o degrau de confiança de um tipo de tarefa e não grava a troca. Pedido desses
- *    ("não cobrar o João") volta com uma frase pedindo para o dono fazer isso em "Pergunte ao
- *    motor", na tela do motor, com o link. Aprovar é só no cartão, onde o dono vê a mensagem exata.
+ *    cobrar e não grava a troca. Pedido desses ("não cobrar o João") volta com uma frase pedindo
+ *    para o dono fazer isso em "Pergunte ao motor", na tela do motor, com o link. Aprovar é só no
+ *    cartão, onde o dono vê a mensagem exata.
+ *  - EXCEÇÃO, o degrau de confiança ({@see INTENCOES_DE_AUTONOMIA}, UC-JUNICA-78): "pode cobrar até
+ *    500 sem me perguntar" ou "aprovo as cobranças em lote" mudam o quanto o motor faz sozinho, pela
+ *    mesma regra da tela do motor (`DegrausDeConfianca::pelaConversa`), e a resposta diz o que passou
+ *    a valer e como desfazer. Só o dono, só a empresa dele; o envio continua preso à chave de envio
+ *    da empresa e aos limites (ADR 0497/0498).
  *  - MONTA O CARTÃO pedido pelo dono ({@see INTENCOES_QUE_MONTAM_CARTAO}): "cobra o João" e "avisa o
  *    João da produção que..." viram proposta à espera dele, e `cartoes` diz quais são, para a tela
  *    mostrar o cartão na conversa (RUNBOOK-tela-unica, etapa 3).
@@ -54,6 +59,13 @@ interface ConversaDoMotor
      * As que a Jana atende na conversa: só montam um cartão, que espera o sim do dono. Nada sai.
      */
     public const INTENCOES_QUE_MONTAM_CARTAO = ['cobrar', 'recado'];
+
+    /**
+     * O degrau de confiança (UC-JUNICA-78), atendido pela Jana na conversa do dono: muda quanto o
+     * motor faz sozinho num tipo de tarefa, com o limite de valor quando o dono diz ("até 500"). O
+     * MCP de leitura continua recusando, porque está em {@see INTENCOES_QUE_CRIAM}.
+     */
+    public const INTENCOES_DE_AUTONOMIA = ['degrau'];
 
     /**
      * Intenções de pedido ao gerente (onda B), atendidas também pelo chat: lembrete, rotina, vigia e

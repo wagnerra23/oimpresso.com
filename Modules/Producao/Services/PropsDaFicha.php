@@ -26,7 +26,7 @@ final class PropsDaFicha
         private readonly PrevistoRealizadoDaOrdem $previsto, private readonly CustoRealService $custo) {}
 
     /**
-     * @return array{base: array{os: array<string, mixed>, etapas: list<array<string, mixed>>, pode: array<string, bool>}, abas: array<string, \Closure>}
+     * @return array{base: array{os: array<string, mixed>, etapas: list<array<string, mixed>>, pode: array<string, bool>, aponta: bool}, abas: array<string, \Closure>}
      *
      * @throws ApontamentoRecusado NAO_ENCONTRADO quando a OS não é desta empresa
      */
@@ -40,7 +40,9 @@ final class PropsDaFicha
 
         return [
             'base' => ['os' => $dados['os'], 'etapas' => $dados['etapas'],
-                'pode' => ['liberar' => $podeLiberar, 'cancelar' => $papel('vendas.gerente'), 'custo' => $verCusto]],
+                'pode' => ['liberar' => $podeLiberar, 'cancelar' => $papel('vendas.gerente'), 'custo' => $verCusto],
+                // UC-PCOSF-14: a pessoa tem etapa aberta nesta OS; a ficha leva ao Apontamento dela.
+                'aponta' => array_filter($dados['etapas'], fn (array $e) => $e['user_id'] === (int) $user->id && in_array($e['status'], ['pendente', 'iniciada'], true)) !== []],
             'abas' => [
                 // Aba Custo (lote 3.3): só leitura; sem `producao.desempenho.ver` a aba vem nula.
                 'custo' => function () use ($biz, $id, $verCusto) {

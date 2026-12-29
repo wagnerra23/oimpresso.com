@@ -123,7 +123,7 @@ class EssentialsAllowanceAndDeductionController extends Controller
             $input['amount'] = $this->moduleUtil->num_uf($input['amount']);
             $input['applicable_date'] = ! empty($input['applicable_date']) ? $this->essentialsUtil->uf_date($input['applicable_date']) : null;
             $allowance = EssentialsAllowanceAndDeduction::create($input);
-            $allowance->employees()->sync($request->input('employees'));
+            $allowance->employees()->sync($this->funcionariosDaEmpresa($request, (int) $business_id));
 
             $output = ['success' => true,
                 'msg' => __('lang_v1.added_success'),
@@ -132,7 +132,7 @@ class EssentialsAllowanceAndDeductionController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => false,
-                'msg' => 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage(),
+                'msg' => __('messages.something_went_wrong'),
             ];
         }
 
@@ -205,7 +205,7 @@ class EssentialsAllowanceAndDeductionController extends Controller
             $allowance = EssentialsAllowanceAndDeduction::findOrFail($id);
             $allowance->update($input);
 
-            $allowance->employees()->sync($request->input('employees'));
+            $allowance->employees()->sync($this->funcionariosDaEmpresa($request, (int) $business_id));
 
             $output = ['success' => true,
                 'msg' => __('lang_v1.updated_success'),
@@ -214,7 +214,7 @@ class EssentialsAllowanceAndDeductionController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => false,
-                'msg' => 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage(),
+                'msg' => __('messages.something_went_wrong'),
             ];
         }
 
@@ -253,5 +253,24 @@ class EssentialsAllowanceAndDeductionController extends Controller
 
             return $output;
         }
+    }
+
+    /**
+     * Lote 2.2 (auditoria 2026-12-22, D13): a verba só se liga a usuário da empresa da
+     * sessão. Antes o `sync` gravava no pivô qualquer id do request, de qualquer empresa.
+     * Id de fora é descartado em silêncio (o formulário só oferece os da empresa).
+     *
+     * @return array<int, int>
+     */
+    private function funcionariosDaEmpresa(Request $request, int $businessId): array
+    {
+        $ids = array_filter(array_map('intval', (array) $request->input('employees', [])));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        return User::where('business_id', $businessId)->whereIn('id', $ids)
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 }

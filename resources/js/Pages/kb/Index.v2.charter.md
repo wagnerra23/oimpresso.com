@@ -1,10 +1,11 @@
 ---
 id: resources-js-pages-kb-index-v2-charter
-page: /kb/v2
+page: /kb
 component: resources/js/Pages/kb/Index.v2.tsx
 controller: Modules\KB\Http\Controllers\KbController@indexV2
-route: kb.v2
+route: kb.index
 status: live
+smoke: "2026-12-17 — render prod OK (Chrome MCP, sessão WR2 Sistemas, https://oimpresso.com/kb/v2): HTTP 200, componente Inertia kb/Index.v2, cabeçalho 'Procedimentos Operacionais Padrão', lateral de categorias e lista de SOPs carregadas. Depois do merge do PR da decisão D2, /kb passa a servir este componente."
 owner: wagner
 parent_module: KB
 related_us: [US-KB-001]
@@ -21,6 +22,7 @@ related_adrs:
   - 0093-multi-tenant-isolation-tier-0
 related_briefing: ../../../memory/requisitos/KB/BRIEFING.md
 related_schema: ../../../memory/requisitos/KB/SCHEMA-DB-V1.md
+related_runbook: memory/requisitos/KB/RUNBOOK-kb-index-v2.md
 related_prototype: prototipo-ui/cowork/Wagner/kb-page.jsx
 mwart_pattern_reuse:
   blueprint_cowork: prototipo-ui/cowork/Wagner/kb-page.jsx
@@ -94,7 +96,8 @@ documentos no meio, documento aberto à direita — com busca instantânea e `�
 > entregue pela metade: o dado existe, ninguém enxerga.
 >
 > A tela também **encosta** em US-KB-004 (trilhas) e US-KB-005 (troubleshooter) — os diálogos existem
-> na header —, mas o contrato aqui é a **001**; as outras têm charter próprio quando saírem do mock.
+> na header —, mas o contrato aqui é a **001**; as outras têm charter próprio. Desde 2026-12-22 os dois
+> diálogos leem dado real da empresa (`paths`/`decision_trees` adiados do `indexV2`, UC-KBV2-15), sem mock.
 
 ## 1-bis. O nome muda junto (achado do encaixe no template, [W] aprovou o mockup)
 
@@ -111,6 +114,10 @@ documentos no meio, documento aberto à direita — com busca instantânea e `�
 > escopado por business) — o charter não o guarda (mesma lei da §3).
 >
 > ⚠️ **Toca o menu do ERP** (`Modules/KB/Http/Controllers/DataController.php`) — é produto, [W] confirma.
+
+> **Forma da lateral ([W] 2026-12-29):** o bloco de atalhos do protótipo fica recolhido numa linha e as
+> etiquetas mostram 8, com "Ver mais". O título vivo é "Base de Conhecimento" e o subtítulo conta artigos,
+> como no protótipo. Prova: UC-KBV2-18.
 
 ## 2. O que a tela mostra (isto é o contrato)
 
@@ -227,7 +234,13 @@ item. (biz=4 é a exceção que confirma: os 3 `article` têm `category_id` → 
 
 **Já está seeded no banco.** Não precisa inventar nem revogar seeder nenhum:
 
-**Eixo 1 — `Governança` (interno, igual pra todo business):** uma categoria, com os **tipos de
+> **Atualizado em 2026-12-29 ([W], "juntar os manuais e reclassificar"):** o Eixo 1 deixou de ser uma
+> categoria só. Decisões (adr) · Módulos (briefing, spec, runbook) · Telas (charter) · Referência
+> (reference, comparativo) · Diário de trabalho (session) · Manuais (vindos do Essenciais, uma
+> subcategoria por livro). As regras `auto_match` são as mesmas; mudou a categoria-mãe. Quem move o que
+> já existe é o `kb:organizar` (US-KB-015).
+
+**Eixo 1 — `Governança` (até 2026-12-29; interno, igual pra todo business):** uma categoria, com os **tipos de
 documento** como subcategorias, cada uma já sabendo se classificar:
 
 | Subcategoria | Regra JÁ gravada em `kb_subcategories.auto_match` |
@@ -244,7 +257,7 @@ Corte/Acabamento · Instalação) · `Equipamentos` · `Pré-impressão` · `Ate
 `Sistema` · `Pessoas`. Hoje **16 categorias / 36 subcategorias** seeded (8 por business, biz=1 e 4).
 
 > **Invariante v2.1 (substitui o da v2.0):** a lateral é a árvore `kb_categories` →
-> `kb_subcategories` **do business**, e o tipo do documento é **subcategoria de `Governança`** —
+> `kb_subcategories` **do business**, e o tipo do documento é **subcategoria** (até 2026-12-29, de `Governança`) —
 > não é a categoria raiz.
 >
 > **A v2.0 dizia "categoria = `kb_nodes.type`". DERRUBADO** — achatava tudo em 8 categorias de tipo
@@ -349,7 +362,7 @@ Corte/Acabamento · Instalação) · `Equipamentos` · `Pré-impressão` · `Ate
 | **NOVO-A** | **Indicador da empresa ativa ao lado da busca** | ✅ **DECIDIDA (v4)** — [W] 2026-07-17: *"qual KB que o cliente está filtrando? isso deveria estar ao lado do buscar"*. Confirmado por medição como **rótulo** (não seletor): governança não vaza (`adr` biz=4 = 0), a seleção de empresa vive no `CompanyPicker` da Sidebar e o KB herda via sessão. §2-bis + Goal 9 + Anti-hook. |
 | **NOVO-B** | **Categoria vazia não aparece na lateral** | ✅ **DECIDIDA (v4)** — achado da medição 2026-07-17: biz=4 tem `Governança` (id 16) seeded com **0 docs**. Regra: lateral só mostra categoria com ≥1 doc pra empresa ativa (biz=4 mostraria só producao/equipamentos/fiscal). Goal 10 + Anti-hook. |
 | **D5** | ~~"Diversos: 639" visível na lateral~~ | ⚰️ **SEM OBJETO (v2.1)** — os "639 sem tipo" eram artefato da contagem no **disco**. No banco **todo nó tem `type`**; o que não tem é `category_id` (1.412/1.415) — e isso não é uma linha da lateral, é o **bloqueador** (§3). O princípio de [W] (dívida à vista, não escondida) sobrevive **melhor**: a tela não abre até classificar. |
-| **D2** | **O `/kb` de hoje continua, ou a V2 toma o lugar?** | 🔴 **ABERTA** — o `/kb` tem **histórico de versões, soft-delete e filtro de PII** que a V2 **não tem**. Cutover sem isso **perde função**. Enquanto indefinido: **coexistem** (`/kb` legado · `/kb/v2` novo) — é o estado atual e não bloqueia o Controller. |
+| **D2** | **O `/kb` de hoje continua, ou a V2 toma o lugar?** | ✅ **DECIDIDA** — [W] 2026-12-17: *"Fica a v2"*, depois de ver a comparação das duas (a antiga lista o acervo com ver, apagar, restaurar e histórico; a v2 tem leitor, favoritos, painel de saúde e drift). `/kb` passa a servir esta tela; `/kb/v2` e `/sops` viram 302 para `/kb` com a query; saem `kb/Index.tsx`, o charter, o casos e os endpoints JSON que só ela chamava (`/kb/{slug}/show`, `history`, `restore` e o `DELETE`). **Perda aceita:** histórico por documento, apagar/restaurar documento do acervo e o filtro de PII deixam de ter tela. |
 | **D4** | As **68 cores cruas** → tokens (gate visual ADR 0114) | 🔴 **ABERTA** — mudança visual, PR separado, não bloqueia o Controller. **Mas bloqueia a baseline definitiva:** contratar a tela no visreg congela em pixel o que existir na hora (§8-bis). |
 | **D6** | **O template de categorias por vertical** | 🔴 **ABERTA (v2.1)** — as 7 categorias de cliente são de **gráfica** e estão seeded igual em biz=4, que é **vestuário**. [W] define por vertical, ou o agente propõe e [W] corta. **Não bloqueia** o eixo `Governança` — que é 100% do que a tela serve hoje. É onde o **classificador** (§3) entra: a equipe o especifica, não implementa até esta decisão. |
 | **FASE-5** | **Surfacar o drift doc↔código (5º quadrante + badge)** | ✅ **DECIDIDA (v5)** — [W] 2026-07-23: *"fazer agora, com emenda"*. Leitura pura de `code_drift_state` (já no payload), additive, sem tocar Controller, independente do bloqueador `category_id`. Goal 11 + Anti-hook + UC-KBV2-13 + teste V7. **Risco assumido:** se **D2** aposentar a Index.v2, o surface se perde junto — decisão [W] consciente. |
@@ -396,6 +409,7 @@ it('o drift de código de outro business NÃO vaza no payload')               //
 it('não escreve no banco ao abrir (GET é leitura)')
 it('não dispara Job/IA ao abrir')
 it('nenhuma ação afirma sucesso sem persistir')                   // UC-KBV2-10
+it('trilhas e troubleshooter vêm da empresa (adiados), nunca de exemplo')  // UC-KBV2-15 / V8
 it('abre em 1280px sem scroll horizontal')                        // visual/manual
 // + R1 OBRIGATÓRIO: smoke real em prod com screenshot ANTES de declarar pronto (v2.1)
 ```
@@ -425,7 +439,7 @@ it('abre em 1280px sem scroll horizontal')                        // visual/manu
 
 - Blueprint Cowork: `prototipo-ui/cowork/Wagner/kb-page.jsx`
 - Casos (contrato executável): [`Index.v2.casos.md`](Index.v2.casos.md)
-- V3 atual (docs canônicos, dado real): [`Index.charter.md`](Index.charter.md)
+- V3 (docs canônicos, dado real): `Index.charter.md`, removido em 2026-12-17 com a decisão D2 ("fica a v2")
 - Switcher de empresa (NOVO-A): `resources/js/Components/cockpit/Sidebar.tsx` (`CompanyPicker`, ~L342)
 - Isolamento (NOVO-A/NOVO-B): `Modules/KB/Entities/Concerns/BelongsToBusinessTrait.php` (global scope)
 - Bridge que popula o acervo: `Modules/KB/Jobs/KbBridgeFromMcpJob.php` (cron 15min, `app/Console/Kernel.php`)
@@ -435,6 +449,8 @@ it('abre em 1280px sem scroll horizontal')                        // visual/manu
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 2026-12-29 | [W+C] | **Seis categorias e manuais** — `Governança` se divide por assunto e os manuais do Essenciais entram na `/kb`; o leitor desenha tabela e código (UC-KBV2-17, US-KB-015). |
+| 2026-12-22 | [W+C] | **Lote 1 da auditoria KB** — Goals 9 (NOVO-A, "Buscando em") e 10 (NOVO-B, categoria vazia some) construídos; Anti-hook "nunca afirmar sucesso" cumprido: re-verificar grava de verdade (`kb.nodes.reverify`, só com `kb.write`), voto e anexar à OS escondidos até haver backend, "Perguntar ao KB"/"Novo SOP" e atalhos `a`/`n` fora até a decisão B9 de [W]. Viram UC-KBV2-10/11/12 (`tests/js/kb-index-v2-honestidade.test.tsx`). Trilhas e troubleshooter com dado real: UC-KBV2-15. |
 | 2026-07-29 | [CC] | **v6 (errata — o bloqueador `category_id` NULL está FECHADO)** — a §3 afirmava *"`auto_match` tem ZERO leitores → falta o classificador"*. **Falso desde 2026-07-17**: `KbAutoClassifierService` + `kb:classify` existem desde o [#4465](https://github.com/wagnerra23/oimpresso.com/pull/4465), com 7 testes. A frase ficou 12 dias no ar, foi copiada pro BRIEFING e mandou uma sessão construir o que já existia — classe **LC-08** (afirmar a partir da fonte errada), agora com recibo. As causas reais eram **invocação zero** (`git grep "kb:classify"` não achava chamador) + **drift de seed** (`reference`/`comparativo` tinham regra no seeder e nunca chegaram ao banco de biz=1 → 404 nós "sem casa"). Medido e resolvido em prod (CT 100 `oimpresso-mcp`, biz=1): dry-run `1224/404` → seeder idempotente 18→20 subcats → `1628/0` → `--apply` = **1628 de 1628 classificados**. Smoke: lateral `Governança 0` → **1589** (1628 − 39 `deleted`), filtro por categoria responde. Anti-decaimento no [#5017](https://github.com/wagnerra23/oimpresso.com/pull/5017) (o bridge classifica no fill, com bite-test + controle negativo). Blocos §1 e §3 reescritos com a errata **visível**, não apagada. Permanece aberto e é **outro eixo**: `KbArticleService:49` (`integer('category')` vs slug → filtra por 0 em silêncio) e `body_blocks` (invariante Tier 0 — o corpo vem do JOIN com `mcp_memory_documents`). D2/D4/D6 seguem abertas. |
 | 2026-07-23 | [CC] | **v5 (Fase #5 — surface do drift doc↔código)** — [W] escolheu *"fazer agora, com emenda"*. Adiciona **Goal 11** (5º quadrante HealthPanel *"Cita código que sumiu no git"* + badge NodeReader), **Anti-hook** (só drift datado por `checked_at`; nunca certifica "código ok" — `null` é ambíguo), **§7 FASE-5 DECIDIDA** + **§8** dois testes (payload carrega `code_drift_state` scopado; drift de outro business não vaza — Tier 0). UC-KBV2-13 no casos.md; teste V7 no `KbIndexV2ContractTest`. **Pré-flight verificado (LC-08):** o brief supunha "Controller precisa expor o campo" — **falso**, `buildListQuery` é `select *` e o campo já viaja; **nenhuma** mudança de Controller. Additive, sem side-effect, independente do bloqueador `category_id` NULL. Segue **DRAFT** — D2/D4/D6 abertas. |
 | 2026-05-16 | Wave J | Charter draft v1.0 — port Cowork, tela **mock-first** (Goal 7 = "fallback MOCK_NODES"). Nunca saiu de draft; gate visual nunca fechou. |

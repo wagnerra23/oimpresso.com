@@ -125,6 +125,58 @@ test('Tier 0 store/update — contato de outra empresa não entra nos contatos p
     expect($u->contactAccess()->pluck('contacts.id')->all())->toBe([]);
 });
 
+test('Tier 0 store/update — filial de outra empresa é recusada e nada é gravado', function () {
+    $minha = \Tests\Support\EstoqueFixture::locationId($this->business->id, '-USR');
+    $alheia = \Tests\Support\EstoqueFixture::locationId($this->outro->id, '-USR');
+    foreach ([...DB::table('business_locations')->where('business_id', $this->business->id)->pluck('id'), $alheia] as $loc) {
+        Permission::findOrCreate('location.'.$loc, 'web');
+    }
+    $papel = usrtPapel($this->business->id);
+    $dados = usrtPayload($papel->id, ['location_permissions' => ['location.'.$alheia]]);
+
+    $this->post('/users', $dados)->assertNotFound();
+    expect(\App\User::where('first_name', $dados['first_name'])->exists())->toBeFalse();
+
+    // Contraprova: com a filial própria o mesmo corpo grava.
+    $this->post('/users', ['location_permissions' => ['location.'.$minha]] + $dados)->assertSessionHas('status.success', 1);
+    $u = \App\User::where('first_name', $dados['first_name'])->firstOrFail();
+    expect($u->getDirectPermissions()->pluck('name')->all())->toBe(['location.'.$minha]);
+
+    $this->put("/users/{$u->id}", ['first_name' => 'Trocado', 'location_permissions' => ['location.'.$alheia]])->assertNotFound();
+    $u = \App\User::findOrFail($u->id);
+    expect($u->first_name)->toBe($dados['first_name']);
+    expect($u->getDirectPermissions()->pluck('name')->all())->toBe(['location.'.$minha]);
+    // Editar com outra filial da própria empresa continua gravando, e a anterior sai.
+    $segunda = \Tests\Support\EstoqueFixture::locationId($this->business->id, '-US2');
+    Permission::findOrCreate('location.'.$segunda, 'web');
+    $this->put("/users/{$u->id}", ['first_name' => 'Trocado', 'location_permissions' => ['location.'.$segunda]])
+        ->assertSessionHas('status.success', 1);
+    $u = \App\User::findOrFail($u->id);
+    expect($u->first_name)->toBe('Trocado');
+    expect($u->getDirectPermissions()->pluck('name')->all())->toBe(['location.'.$segunda]);
+});
+
+test('Tier 0 update — superadmin edita filial de usuário só na empresa da sessão', function () {
+    config(['constants.administrator_usernames' => $this->user->username]);
+    expect($this->user->can('superadmin'))->toBeTrue();
+    $alheia = \Tests\Support\EstoqueFixture::locationId($this->outro->id, '-USR');
+    foreach (DB::table('business_locations')->whereIn('business_id', [$this->business->id, $this->outro->id])->pluck('id') as $loc) {
+        Permission::findOrCreate('location.'.$loc, 'web');
+    }
+    $alheio = \App\User::factory()->create(['business_id' => $this->outro->id]);
+    $corpo = ['location_permissions' => ['location.'.$alheia]];
+    $filiais = fn () => \App\User::findOrFail($alheio->id)->getDirectPermissions()->pluck('name')->all();
+
+    // Sessão na própria empresa: o usuário da outra não é encontrado.
+    $this->put("/users/{$alheio->id}", $corpo)->assertNotFound();
+    expect($filiais())->toBe([]);
+
+    // Sessão na empresa do usuário: a filial dessa empresa é aceita.
+    session(['user.business_id' => $this->outro->id, 'business.id' => $this->outro->id]);
+    $this->put("/users/{$alheio->id}", $corpo)->assertSessionHas('status.success', 1);
+    expect($filiais())->toBe(['location.'.$alheia]);
+});
+
 test('Tier 0 show — usuário de outra empresa responde 404', function () {
     $alheio = \App\User::factory()->create(['business_id' => $this->outro->id]);
 

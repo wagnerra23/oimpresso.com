@@ -22,7 +22,7 @@
 .compras-root textarea{font:inherit}
 
 /* MAIN grid — sem sidebar interna (shell já fornece) */
-.compras-root .cmp-main{display:grid;grid-template-rows:auto auto 1fr auto;overflow:hidden;flex:1}
+.compras-root .cmp-main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;overflow:hidden;flex:1}
 
 /* HEAD sticky */
 .compras-root .hd{background:var(--cmp-paper);border-bottom:1px solid var(--cmp-line);padding:11px 20px;display:flex;align-items:center;gap:14px}
@@ -34,18 +34,14 @@
 .compras-root .hd .search input{border:none;outline:none;background:transparent;font-size:12.5px;flex:1}
 .compras-root .hd .search span{color:var(--cmp-ink-3);font-size:13px}
 
-/* TABS (sub-rotas dentro de Compras) */
-.compras-root .tbs{background:var(--cmp-paper);border-bottom:1px solid var(--cmp-line);padding:0 20px;display:flex;align-items:center;gap:2px;overflow-x:auto}
-.compras-root .tbs a{padding:9px 14px;font-size:12.5px;color:var(--cmp-ink-2);border-bottom:2px solid transparent;text-decoration:none;cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap}
-.compras-root .tbs a:hover{color:var(--cmp-ink)}
-.compras-root .tbs a.active{color:var(--cmp-accent);border-bottom-color:var(--cmp-accent);font-weight:600}
-.compras-root .tbs a .ct{font-size:10px;font-family:var(--cmp-mono);color:var(--cmp-ink-3);background:var(--cmp-line-2);padding:1px 6px;border-radius:99px}
-.compras-root .tbs a.active .ct{background:var(--cmp-accent-soft);color:var(--cmp-accent)}
-.compras-root .tbs .sp{flex:1}
-.compras-root .tbs .filters{display:flex;gap:6px;font-size:11.5px;color:var(--cmp-ink-3);align-items:center}
-.compras-root .tbs .filter-pill{padding:3px 9px;border:1px solid var(--cmp-line);background:var(--cmp-bg-2);border-radius:99px;color:var(--cmp-ink-2);cursor:pointer;font-size:11px}
-.compras-root .tbs .filter-pill:hover{border-color:var(--cmp-accent);color:var(--cmp-accent)}
-.compras-root .tbs .filter-pill.on{background:var(--cmp-accent-soft);border-color:var(--cmp-accent-soft);color:var(--cmp-accent);font-weight:600}
+/* FILTROS da lista (protótipo compras-page.css, .cmp-filtros e .cmp-chips) */
+.compras-root .cmp-filtros{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.compras-root .cmp-filtro{min-width:132px;max-width:180px;flex:1 1 140px}
+.compras-root .cmp-filtro-data{min-width:140px;max-width:160px}
+.compras-root .cmp-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-2px 0 10px}
+.compras-root .cmp-chips-l{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--cmp-ink-3)}
+.compras-root .cmp-limpar{appearance:none;border:0;background:none;cursor:pointer;font:inherit;font-size:11px;color:var(--cmp-ink-3);text-decoration:underline;text-underline-offset:2px;padding:2px 4px}
+.compras-root .cmp-limpar:hover{color:var(--cmp-accent)}
 
 /* BODY: lista + drawer */
 .compras-root .bd{display:grid;overflow:hidden;transition:grid-template-columns .2s ease;min-width:0}
@@ -76,6 +72,9 @@
 .compras-root table.purchases tr.sel td{background:var(--cmp-accent-soft);border-bottom-color:var(--cmp-accent-soft)}
 .compras-root table.purchases td.mono{font-family:var(--cmp-mono);font-size:12px}
 .compras-root table.purchases td.num{font-family:var(--cmp-mono);text-align:right;font-variant-numeric:tabular-nums}
+/* Do protótipo (compras-page.css): sem isto o valor quebrava em "R$ / 8.420,00". */
+.compras-root table.purchases td.num,.compras-root table.purchases td.mono{white-space:nowrap}
+.compras-root table.purchases td.num small,.compras-root table.purchases td.mono small{white-space:normal}
 .compras-root table.purchases td b{font-weight:600;font-size:12.5px}
 .compras-root table.purchases td small{display:block;font-size:10.5px;color:var(--cmp-ink-3);margin-top:1px}
 

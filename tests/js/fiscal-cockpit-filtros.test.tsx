@@ -17,6 +17,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('@inertiajs/react', () => ({
+  // O FxShell lê o menu (`shell.menu`) para decidir a aba do DAS; sem menu, ela não aparece.
+  usePage: () => ({ props: {} }),
   Head: () => null,
   Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a>,
   Deferred: ({ children }: { children: React.ReactNode }) => children,

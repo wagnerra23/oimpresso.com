@@ -4055,8 +4055,8 @@
   align-items: center;
   padding: 10px 14px !important;
   border-top: 1px solid var(--border, oklch(0.93 0.01 250));
-  background: white;
-  box-shadow: 0 -1px 0 0 oklch(0.96 0.005 250 / 0.5);
+  background: var(--surface);
+  box-shadow: 0 -1px 0 0 color-mix(in oklab, var(--border) 50%, transparent);
 }
 .fin-cowork .fin-foot-icon-btn {
   display: inline-flex; align-items: center; gap: 5px;
@@ -4205,12 +4205,12 @@
 .fin-cowork .fin-conferido-toggle {
   display: inline-flex; align-items: center; gap: 8px;
   padding: 6px 12px 6px 6px; border-radius: 6px;
-  border: 1.5px solid oklch(0.78 0.10 145); background: oklch(0.97 0.04 145);
+  border: 1.5px solid color-mix(in oklab, var(--color-success) 45%, var(--surface)); background: color-mix(in oklab, var(--color-success) 12%, var(--surface));
   font-family: inherit; font-size: var(--fs-3); font-weight: 600;
-  color: oklch(0.32 0.13 145);
+  color: color-mix(in oklab, var(--color-success) 35%, var(--text));
   cursor: pointer; transition: all var(--t-1) var(--ease);
 }
-.fin-cowork .fin-conferido-toggle:hover { background: oklch(0.94 0.06 145); }
+.fin-cowork .fin-conferido-toggle:hover { background: color-mix(in oklab, var(--color-success) 20%, var(--surface)); }
 .fin-cowork .fin-conferido-toggle.on {
   background: oklch(0.55 0.13 145); color: white;
   border-color: oklch(0.55 0.13 145);
@@ -4218,8 +4218,8 @@
 .fin-cowork .fin-conferido-toggle .fin-conf-check {
   display: inline-grid; place-items: center;
   width: 22px; height: 22px; border-radius: 4px;
-  background: white; color: oklch(0.55 0.13 145);
-  border: 1.5px solid oklch(0.78 0.10 145);
+  background: var(--surface); color: oklch(0.55 0.13 145);
+  border: 1.5px solid color-mix(in oklab, var(--color-success) 45%, var(--surface));
   font-size: var(--fs-3); font-weight: 700;
 }
 .fin-cowork .fin-conferido-toggle.on .fin-conf-check {
@@ -4321,7 +4321,7 @@
   gap: 8px;
   background: oklch(0.985 0.012 240);
   padding: 8px 10px; border-radius: 6px;
-  border: 1px solid oklch(0.93 0.02 240);
+  border: 1px solid var(--border);
 }
 .fin-cowork .fin-comment-av {
   display: grid; place-items: center;
@@ -4353,7 +4353,7 @@
   display: flex; flex-direction: column; gap: 6px;
   border: 1px solid oklch(0.82 0.10 240);
   border-radius: 6px; padding: 8px;
-  background: white;
+  background: var(--surface);
 }
 .fin-cowork .fin-comment-new textarea {
   width: 100%; border: none; outline: none; resize: vertical;

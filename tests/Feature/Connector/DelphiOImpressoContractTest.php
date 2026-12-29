@@ -11,8 +11,8 @@
  *   - POST /connector/api/salvar-cliente
  *   - POST /connector/api/salvar-equipamento/{business_id}
  *
- * Auth esperada: Passport auth:api (Bearer). Testes usam PassportPersonalAccess
- * token emitido pra um user existente.
+ * Auth esperada: Passport auth:api (Bearer). Os casos com token usam Tests\Support\TokenPassport
+ * (token real) com um usuário novo do tenant fictício 98; a transação desfaz tudo.
  *
  * Regras validadas:
  *   - rotas existem (nao 404)
@@ -22,7 +22,10 @@
  *     — NAO mudar pra JSON, Delphi parsa texto literal
  */
 
-use App\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\Support\TokenPassport;
+
+uses(DatabaseTransactions::class);
 
 it('rotas Delphi existem (sem Bearer = 401 Unauthenticated)', function () {
     $endpoints = [
@@ -35,25 +38,14 @@ it('rotas Delphi existem (sem Bearer = 401 Unauthenticated)', function () {
 
     foreach ($endpoints['POST'] as $url) {
         $r = $this->withHeaders(['Accept' => 'application/json'])->postJson($url, []);
-        expect($r->getStatusCode())->toBeIn([401, 422])
-            ->not->toBe(404, "Rota {$url} nao foi registrada (404)");
+        expect($r->getStatusCode())->toBe(401, "{$url} sem token");
     }
 });
 
 it('ProcessaDadosCliente rejeita JSON sem EMPRESA/LICENCIAMENTO', function () {
-    $user = User::query()->where('username', 'WR23')->first() ?? User::query()->first();
-    if (! $user) $this->markTestSkipped('Sem user no DB');
+    $token = TokenPassport::emitir($this->usuarioComPermissoes([]));
 
-    // Gera token via Passport personal access (requer client + keys)
-    $personalClient = \Laravel\Passport\Client::where('personal_access_client', true)->first();
-    if (! $personalClient) $this->markTestSkipped('Passport personal access client nao criado');
-
-    $token = $user->createToken('delphi-test')->accessToken;
-
-    $r = $this->withHeaders([
-        'Accept' => 'application/json',
-        'Authorization' => 'Bearer ' . $token,
-    ])->postJson('/connector/api/processa-dados-cliente', [
+    $r = TokenPassport::json($this, $token, 'POST', '/connector/api/processa-dados-cliente', [
         ['NOME_TABELA' => 'EMPRESA'], // falta LICENCIAMENTO
     ]);
 
@@ -416,6 +408,17 @@ it('fixture pipe extrai HD e CNPJ via posicao', function () {
     expect($fmtMethod->invoke($mw, $body))->toBe('pipe');
 });
 
+it('corpo vazio ou irreconhecível não é tomado por um dos 3 formatos do Delphi', function (string $corpo, string $esperado) {
+    $mw = new \Modules\Officeimpresso\Http\Middleware\LogDelphiAccess();
+    $formato = (new ReflectionClass($mw))->getMethod('detectBodyFormat');
+
+    expect($formato->invoke($mw, $corpo))->toBe($esperado);
+})->with([
+    'vazio' => ['', 'empty'],
+    'só espaços' => ["  \n", 'empty'],
+    'texto solto' => ['qualquer coisa', 'unknown'],
+]);
+
 it('LogDelphiAccess metadata captura body_preview + body_format + headers', function () {
     // Guarda que o middleware loga info suficiente pra debug pos-hoc.
     $source = file_get_contents(
@@ -447,14 +450,9 @@ it('processarApenasHd atualiza TODAS as licenca_computador com aquele HD', funct
 });
 
 it('ProcessaDadosCliente com HD nao cadastrado retorna N;Maquina nao cadastrada', function () {
-    $user = \App\User::first();
-    if (! $user) { expect(true)->toBeTrue(); return; }
-    $token = $user->createToken('t')->accessToken;
+    $token = TokenPassport::emitir($this->usuarioComPermissoes([]));
 
-    $r = $this->withHeaders([
-        'Accept' => 'application/json',
-        'Authorization' => 'Bearer ' . $token,
-    ])->postJson('/connector/api/processa-dados-cliente', [
+    $r = TokenPassport::json($this, $token, 'POST', '/connector/api/processa-dados-cliente', [
         'host' => 'TEST-HOST',
         'ip' => '127.0.0.1',
         'serial_hd' => 'HD-INEXISTENTE-' . uniqid(),
@@ -463,7 +461,7 @@ it('ProcessaDadosCliente com HD nao cadastrado retorna N;Maquina nao cadastrada'
     ]);
 
     expect($r->getStatusCode())->toBe(200);
-    expect($r->getContent())->toStartWith('N;');
+    expect($r->getContent())->toBe('N;Maquina nao cadastrada. Contate o suporte.');
 });
 
 // ==========================================================
@@ -480,25 +478,15 @@ it('rota check-update existe e exige auth', function () {
 it('check-update responde text/plain no formato CONTRATO Delphi', function () {
     // Contrato: "VersaoNova;VersaoMinObrigatoria" ou "N;VersaoMinObrigatoria"
     // Sem negocio cadastrado → N;
-    $user = \App\User::first();
-    if (! $user) { expect(true)->toBeTrue(); return; }
-    $token = $user->createToken('t')->accessToken;
+    $token = TokenPassport::emitir($this->usuarioComPermissoes([]));
 
-    $r = $this->call('POST', '/connector/api/check-update', [], [], [], [
-        'HTTP_AUTHORIZATION' => 'Bearer ' . $token,
-        'CONTENT_TYPE'       => 'text/plain',
-    ], 'CNPJ-INEXISTENTE-99;1.0.0');
+    $r = TokenPassport::texto($this, $token, '/connector/api/check-update', 'CNPJ-INEXISTENTE-99;1.0.0');
 
     expect($r->getStatusCode())->toBe(200);
     expect($r->headers->get('Content-Type'))->toContain('text/plain');
 
-    $body = $r->getContent();
-    expect($body)->toContain(';');
-
-    $parts = explode(';', $body);
-    expect(count($parts))->toBeGreaterThanOrEqual(2);
-    // Sem negocio → primeiro campo é 'N'
-    expect($parts[0])->toBe('N');
+    // Sem negocio: primeiro campo 'N' e versao obrigatoria vazia.
+    expect($r->getContent())->toBe('N;');
 });
 
 it('CheckUpdateController respeita campos business.versao_disponivel e versao_obrigatoria', function () {

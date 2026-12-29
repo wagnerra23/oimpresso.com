@@ -39,6 +39,10 @@ class OficinaAutoServiceProvider extends ServiceProvider
         // quando ServiceOrder.status transiciona pra 'concluida' (terminal sucesso).
         // Multi-tenant Tier 0 (ADR 0093) preservado · idempotente via (business_id, os_ref="SO-{id}").
         ServiceOrder::observe(\Modules\OficinaAuto\Observers\ServiceOrderObserver::class);
+        \Modules\OficinaAuto\Entities\ServiceOrderItem::observe(\Modules\OficinaAuto\Observers\ServiceOrderItemObserver::class);
+        Vehicle::observe(\Modules\OficinaAuto\Observers\VehicleObserver::class);
+        // Compra ligada a uma OS que deu entrada separa a peça; só age com a função `pecas` ligada.
+        \App\Transaction::observe(\Modules\OficinaAuto\Observers\CompraDaOsObserver::class);
     }
 
     /**
@@ -58,9 +62,14 @@ class OficinaAutoServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->scoped(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class);
 
         // Avançar etapa da OS pelo app (contrato do núcleo; o núcleo não importa o módulo).
+        $this->app->bind(\App\Contracts\Oficina\PecasPorVeiculo::class, \Modules\OficinaAuto\Services\CatalogoDePecas::class); // US-AP-017
         $this->app->bind(\App\Contracts\Oficina\AcoesOs::class, \Modules\OficinaAuto\Services\AcoesOsDoApp::class);
+
+        // Orçamento esperando o cliente vira cartão da Jana (só avisa).
+        $this->app->tag([\Modules\OficinaAuto\Services\Motor\OrcamentoEsperandoClienteSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);
     }
 
     /**
@@ -82,6 +91,7 @@ class OficinaAutoServiceProvider extends ServiceProvider
                 \Modules\OficinaAuto\Console\Commands\OficinaBoardDemoCommand::class,
                 \Modules\OficinaAuto\Console\Commands\OficinaEntregaAssinaturaCommand::class,
                 \Modules\OficinaAuto\Console\Commands\OficinaLembreteRevisaoCommand::class,
+                \Modules\OficinaAuto\Console\Commands\OficinaRecursosCommand::class,
             ]);
         }
     }

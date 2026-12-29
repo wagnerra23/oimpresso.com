@@ -3,6 +3,8 @@
 namespace Modules\Superadmin\Http\Controllers;
 
 use App\Business;
+use App\Services\Plataforma\ClientesDaPlataforma;
+use App\Services\Support\SupportAccessService;
 use App\User;
 use App\Util\OtelHelper;
 use App\Utils\BusinessUtil;
@@ -12,8 +14,10 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use Modules\Superadmin\Observers\BusinessAutoSubscriptionObserver;
 use Modules\Superadmin\Entities\Package;
 use Modules\Superadmin\Http\Requests\StoreBusinessRequest;
 use Modules\Superadmin\Http\Requests\UpdateBusinessPasswordRequest;
@@ -25,6 +29,9 @@ use Yajra\DataTables\Facades\DataTables;
 
 class BusinessController extends BaseController
 {
+    /** Licença do Office · assinatura do online (`FILTROS` do RotuloAssinatura) · cadastro. */
+    private const CONTRATOS = ['liberado', 'bloqueado', 'ativa', 'pendente', 'vencida', 'cancelada', 'bloqueada', 'sem', 'inativo'];
+
     protected $businessUtil;
 
     protected $moduleUtil;
@@ -63,16 +70,18 @@ class BusinessController extends BaseController
 
             $filtros = [
                 'q' => trim((string) $request->input('q', '')),
+                'sistema' => $this->opcaoValida($request->input('sistema'), ['office', 'online']),
+                'uso' => $this->opcaoValida($request->input('uso'), ['em', 'sem', 'conferir']),
+                'contrato' => $this->opcaoValida($request->input('contrato'), self::CONTRATOS),
                 'pacote' => $request->input('pacote'),
-                'assinatura' => $this->opcaoValida($request->input('assinatura'), ['vigente', 'vencida', 'sem']),
-                'status' => $this->opcaoValida($request->input('status'), ['ativo', 'inativo']),
-                'venda' => $this->opcaoValida($request->input('venda'), ['today', 'yesterday', 'this_week', 'this_month', 'last_month', 'this_year', 'last_year']),
+                'ordem' => $this->opcaoValida($request->input('ordem'), ['uso', '-uso', 'nome', '-nome']) ?? 'uso',
             ];
 
             return Inertia::render('superadmin/Negocios/Index', [
                 'filtros' => $filtros,
                 'aberto' => $aberto > 0 ? $aberto : null,
                 'pacotes' => Inertia::defer(fn () => $this->opcoesDePacote()),
+                'contagens' => Inertia::defer(fn () => app(ClientesDaPlataforma::class)->contagens()),
                 'negocios' => Inertia::defer(fn () => $this->negociosPayload($filtros)),
                 // Drawer PT-02: e um ESTADO da lista (?negocio=<id>), nao outra tela. Só
                 // consulta quando ha id — sem id, a closure nem roda.
@@ -152,7 +161,7 @@ class BusinessController extends BaseController
     }
 
     /**
-     * Página de negócios já filtrada.
+     * Página de clientes já filtrada. A empresa operadora não é cliente e fica fora.
      *
      * SUPERADMIN: leitura GLOBAL cross-tenant intencional (ADR 0093 §exceções) — esta tela
      * existe para enxergar todos os negócios da plataforma.
@@ -164,12 +173,13 @@ class BusinessController extends BaseController
         // DB::table, não Business::query(): as colunas do JOIN (`sub_status`, `pacote`,
         // `cidade`, `dono`…) não existem no model, e hidratar Eloquent pra montar uma lista
         // de leitura não paga. O PHPStan reclamava disso com razão (`property.notFound`).
-        $query = DB::table('business')
+        $clientes = app(ClientesDaPlataforma::class);
+        $query = $clientes->comUso($clientes->doSistema($clientes->consulta(), $filtros['sistema']), $filtros['uso'])
             // A assinatura MAIS RECENTE de cada negócio, uma só. Sem o MAX(id) o join
             // multiplicaria a linha por assinatura histórica e a paginação mentiria.
             ->leftJoin('subscriptions AS s', function ($join) {
                 $join->on('business.id', '=', 's.business_id')
-                    ->whereRaw('s.id = (SELECT MAX(s2.id) FROM subscriptions s2 WHERE s2.business_id = business.id)');
+                    ->whereRaw('s.id = (SELECT MAX(s2.id) FROM subscriptions s2 WHERE s2.business_id = business.id AND s2.deleted_at IS NULL)');
             })
             ->leftJoin('packages AS p', 's.package_id', '=', 'p.id')
             ->leftJoin('users AS u', 'u.id', '=', 'business.owner_id')
@@ -177,7 +187,11 @@ class BusinessController extends BaseController
                 'business.id',
                 'business.name',
                 'business.is_active',
-                'business.created_at',
+                'business.is_officeimpresso',
+                'business.officeimpresso_bloqueado',
+                'business.demonstracao',
+                'up.ultimo AS uso_programa',
+                'uv.ultimo AS uso_venda',
                 'u.email AS dono_email',
                 DB::raw("TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))) AS dono"),
                 's.status AS sub_status',
@@ -194,7 +208,9 @@ class BusinessController extends BaseController
                 $w->where('business.name', 'like', $termo)
                     ->orWhere('u.email', 'like', $termo)
                     ->orWhere('u.first_name', 'like', $termo)
-                    ->orWhere('u.last_name', 'like', $termo);
+                    ->orWhere('u.last_name', 'like', $termo)
+                    ->orWhereExists(fn ($l) => $l->from('business_locations AS lc')
+                        ->whereColumn('lc.business_id', 'business.id')->where('lc.city', 'like', $termo));
 
                 // Busca por número do negócio só quando o termo É um número — senão a
                 // comparação vira cast implícito e casa linha errada.
@@ -208,31 +224,28 @@ class BusinessController extends BaseController
             $query->where('p.id', (int) $filtros['pacote']);
         }
 
-        if ($filtros['assinatura'] === 'vigente') {
-            $query->where('s.status', 'approved')
-                ->where(function ($w) use ($hoje) {
-                    $w->whereNull('s.end_date')->orWhereDate('s.end_date', '>=', $hoje);
-                });
-        } elseif ($filtros['assinatura'] === 'vencida') {
-            $query->whereNotNull('s.id')->whereDate('s.end_date', '<', $hoje);
-        } elseif ($filtros['assinatura'] === 'sem') {
-            $query->whereNull('s.id');
-        }
-
-        if ($filtros['status'] === 'ativo') {
-            $query->where('business.is_active', 1);
-        } elseif ($filtros['status'] === 'inativo') {
+        // O contrato é o do SISTEMA do cliente, como a coluna mostra: licença no Office, assinatura no online.
+        $contrato = $filtros['contrato'];
+        if ($contrato === 'liberado' || $contrato === 'bloqueado') {
+            $clientes->doSistema($query, 'office')
+                ->whereRaw('COALESCE(business.officeimpresso_bloqueado, 0) = ?', [$contrato === 'bloqueado' ? 1 : 0]);
+        } elseif ($contrato === 'inativo') {
             $query->where('business.is_active', 0);
+        } elseif ($contrato !== null) {
+            $clientes->doSistema($query, 'online');
+            $contrato === 'sem' ? $query->whereNull('s.id') : RotuloAssinatura::filtro($query, $contrato, $hoje, 's.status', 's.end_date', 's.trial_end_date');
         }
 
-        // 4o filtro do F1 ("ultima venda"): reusa o `filterTransactionDate` que ja servia o
-        // DataTables — a subquery em `transactions` e cara, mas e a mesma que rodava antes, e
-        // reescrever mudaria o resultado sem necessidade. O operador `>` = "vendeu no periodo".
-        if ($filtros['venda'] !== null) {
-            $this->filterTransactionDate($query, $filtros['venda'], '>');
+        // `uso` = quem usou há menos tempo primeiro; quem nunca usou vai para o fim. O id desempata a paginação.
+        $sentido = str_starts_with($filtros['ordem'], '-') ? 'desc' : 'asc';
+        if (ltrim($filtros['ordem'], '-') === 'nome') {
+            $query->orderBy('business.name', $sentido);
+        } else {
+            $query->orderByRaw("GREATEST(COALESCE(up.ultimo, '1970-01-02'), COALESCE(uv.ultimo, '1970-01-02')) ".($sentido === 'asc' ? 'DESC' : 'ASC'));
         }
 
         $pagina = $query->orderByDesc('business.id')->paginate(20)->withQueryString();
+        $maquinas = $clientes->maquinas(collect($pagina->items())->pluck('id')->map(fn ($id) => (int) $id)->all());
 
         return [
             'linhas' => collect($pagina->items())->map(fn ($b) => [
@@ -244,7 +257,11 @@ class BusinessController extends BaseController
                 'pacote' => $b->pacote,
                 'ativo' => (bool) $b->is_active,
                 'assinatura' => $this->rotuloDeAssinatura($b->sub_status, $b->sub_fim),
-                'criado' => $b->created_at ? \Carbon::parse($b->created_at)->format('d/m/Y') : null,
+                'sistema' => $b->is_officeimpresso ? 'office' : 'online',
+                'bloqueado' => (bool) $b->officeimpresso_bloqueado,
+                'demonstracao' => (bool) $b->demonstracao,
+                'uso' => $clientes->uso((bool) $b->is_officeimpresso, $b->uso_programa, $b->uso_venda),
+                'maquinas' => $maquinas[(int) $b->id] ?? ['total' => 0, 'versao' => null],
             ])->all(),
             'total' => $pagina->total(),
             'pagina' => $pagina->currentPage(),
@@ -283,6 +300,8 @@ class BusinessController extends BaseController
                 'business.id',
                 'business.name',
                 'business.is_active',
+                'business.is_officeimpresso',
+                'business.officeimpresso_bloqueado',
                 'business.created_at',
                 'business.tax_label_1',
                 'business.tax_number_1',
@@ -388,6 +407,9 @@ class BusinessController extends BaseController
             ->whereIn('type', ['sell'])
             ->max('transaction_date');
 
+        $clientes = app(ClientesDaPlataforma::class);
+        $ultimoPrograma = $clientes->ultimoPrograma($negocioId);
+
         return [
             'id' => (int) $b->id,
             'nome' => (string) $b->name,
@@ -411,6 +433,14 @@ class BusinessController extends BaseController
             ],
             'locais' => $locais,
             'usuarios' => $this->usuariosDoNegocio($negocioId),
+            'regras' => RegrasDaEmpresaController::da($negocioId),
+            'sistema' => $b->is_officeimpresso ? 'office' : 'online',
+            'bloqueado' => (bool) $b->officeimpresso_bloqueado,
+            'sinal' => $clientes->uso((bool) $b->is_officeimpresso, $ultimoPrograma, $ultimaVenda),
+            'maquinas' => $clientes->maquinas([$negocioId])[$negocioId] ?? ['total' => 0, 'versao' => null],
+            'pessoas' => $clientes->pessoas($negocioId),
+            // O suporte nunca entra na operadora nem nas excluídas (ADR 0305): sem o botão, em vez de um 403.
+            'suporte' => ! in_array($negocioId, app(SupportAccessService::class)->excludedBusinessIds(), true),
             // "Adicionar assinatura" no rodapé do drawer (protótipo NegocioDrawer).
             'opcoes_assinatura' => $this->opcoesDeAssinatura(),
         ];
@@ -457,34 +487,6 @@ class BusinessController extends BaseController
         return RotuloAssinatura::de($status, $fim);
     }
 
-    private function filterTransactionDate($query, $filter, $operator)
-    {
-        if ($filter == 'today') {
-            $today = \Carbon::today()->format('Y-m-d');
-            $query->whereRaw("(SELECT COUNT(id) FROM transactions as t WHERE t.business_id = business.id AND DATE(t.transaction_date) = '$today') $operator 0");
-        } elseif ($filter == 'yesterday') {
-            $yesterday = \Carbon::yesterday()->format('Y-m-d');
-            $query->whereRaw("(SELECT COUNT(id) FROM transactions as t WHERE t.business_id = business.id AND DATE(t.transaction_date) >= '$yesterday') $operator 0");
-        } elseif ($filter == 'this_week') {
-            $this_week = \Carbon::today()->subDays(7)->format('Y-m-d');
-            $query->whereRaw("(SELECT COUNT(id) FROM transactions as t WHERE t.business_id = business.id AND DATE(t.transaction_date) >= '$this_week') $operator 0");
-        } elseif ($filter == 'this_month') {
-            $this_month = \Carbon::today()->firstOfMonth()->format('Y-m-d');
-            $query->whereRaw("(SELECT COUNT(id) FROM transactions as t WHERE t.business_id = business.id AND DATE(t.transaction_date) >= '$this_month') $operator 0");
-        } elseif ($filter == 'last_month') {
-            $last_month = \Carbon::today()->subDays(30)->firstOfMonth()->format('Y-m-d');
-            $query->whereRaw("(SELECT COUNT(id) FROM transactions as t WHERE t.business_id = business.id AND DATE(t.transaction_date) >= '$last_month') $operator 0");
-        } elseif ($filter == 'this_year') {
-            $this_year = \Carbon::today()->firstOfYear()->format('Y-m-d');
-            $query->whereRaw("(SELECT COUNT(id) FROM transactions as t WHERE t.business_id = business.id AND DATE(t.transaction_date) >= '$this_year') $operator 0");
-        } elseif ($filter == 'last_year') {
-            $last_year = \Carbon::today()->subYear()->firstOfYear()->format('Y-m-d');
-            $query->whereRaw("(SELECT COUNT(id) FROM transactions as t WHERE t.business_id = business.id AND DATE(t.transaction_date) >= '$last_year') $operator 0");
-        }
-
-        return $query;
-    }
-
     /**
      * Show the form for creating a new resource.
      *
@@ -519,16 +521,32 @@ class BusinessController extends BaseController
 
             //Create owner.
             $owner_details = $request->only(['surname', 'first_name', 'last_name', 'username', 'email', 'password']);
-            $owner_details['language'] = env('APP_LOCALE');
+            // O drawer não manda tratamento, ponto de referência, site nem telefone alternativo, e o core lê
+            // essas chaves direto: sem elas o cadastro inteiro falhava com "algo deu errado".
+            $owner_details += ['surname' => null, 'last_name' => null];
+            // O produto é em português: `env()` vem vazio com a configuração em cache e a empresa nascia em inglês.
+            $owner_details['language'] = config('app.locale') === 'en' ? 'pt' : config('app.locale');
+            // Demonstração: ninguém entra com este usuário. A senha é sorteada, guardada só como hash e não aparece em lugar nenhum.
+            $demonstracao = $request->boolean('demonstracao');
+            if ($demonstracao) {
+                $owner_details = ['password' => Str::random(64), 'email' => null] + $owner_details;
+            }
 
             $user = User::create_user($owner_details);
 
             $business_details = $request->only(['name', 'start_date', 'currency_id', 'tax_label_1', 'tax_number_1', 'tax_label_2', 'tax_number_2', 'time_zone', 'accounting_method', 'fy_start_month']);
 
             $business_location = $request->only(['name', 'country', 'state', 'city', 'zip_code', 'landmark', 'website', 'mobile', 'alternate_number']);
+            $business_location += ['landmark' => null, 'website' => null, 'mobile' => null, 'alternate_number' => null];
+
+            $documento_repetido = \Modules\Superadmin\Rules\CnpjSemEmpresa::aviso((string) $request->input('tax_number_1'));
 
             //Create the business
             $business_details['owner_id'] = $user->id;
+            if ($demonstracao) {
+                $business_details['demonstracao'] = true;
+                $business_details['name'] = Str::contains(Str::lower(Str::ascii($business_details['name'])), 'demonstracao') ? $business_details['name'] : $business_details['name'].' (demonstração)';
+            }
             if (! empty($business_details['start_date'])) {
                 $business_details['start_date'] = $this->businessUtil->uf_date($business_details['start_date']);
             }
@@ -539,17 +557,28 @@ class BusinessController extends BaseController
                 $business_details['logo'] = $logo_name;
             }
 
+            // Sem isto vale o padrão da coluna, mês/dia/ano.
+            $business_details['date_format'] = 'd/m/Y';
+
             //default enabled modules
             $business_details['enabled_modules'] = ['purchases', 'add_sale', 'pos_sale', 'stock_transfers', 'stock_adjustment', 'expenses'];
 
             //created_by
             $business_details['created_by'] = $request->session()->get('user.id');
 
-            $business = $this->businessUtil->createNewBusiness($business_details);
+            // Com o plano escolhido aqui, a assinatura é a de baixo; sem plano, vale a automática.
+            $criar = fn () => $this->businessUtil->createNewBusiness($business_details);
+            $comPlano = $request->filled('package_id') && ($demonstracao || $request->filled('paid_via'));
+            $business = $comPlano ? BusinessAutoSubscriptionObserver::semAssinaturaAutomatica($criar) : $criar();
 
             //Update user with business id
             $user->business_id = $business->id;
             $user->save();
+
+            // Office ou online: decide a aba do cliente e o sinal de uso. Sem resposta = online, como antes.
+            if ($request->input('sistema') === 'office') {
+                DB::table('business')->where('id', $business->id)->update(['is_officeimpresso' => 1]);
+            }
 
             $this->businessUtil->newBusinessDefaultResources($business->id, $user->id);
             $new_location = $this->businessUtil->addLocation($business->id, $business_location);
@@ -558,10 +587,16 @@ class BusinessController extends BaseController
             Permission::create(['name' => 'location.'.$new_location->id]);
 
             $subscription_details = $request->only(['package_id', 'paid_via', 'payment_transaction_id']);
+            if ($demonstracao) {
+                $subscription_details = ['package_id' => $request->input('package_id'), 'paid_via' => 'offline', 'payment_transaction_id' => null];
+            }
 
             //Add subscription if present
             if (! empty($subscription_details['package_id']) && ! empty($subscription_details['paid_via'])) {
-                $subscription = $this->_add_subscription($business->id, $subscription_details['package_id'], $subscription_details['paid_via'], $subscription_details['payment_transaction_id'], $request->session()->get('user.id'), true);
+                $subscription = $this->_add_subscription($business->id, $subscription_details['package_id'], $subscription_details['paid_via'], $subscription_details['payment_transaction_id'] ?? null, $request->session()->get('user.id'), true);
+                if ($demonstracao) { // o pacote só libera os módulos: preço zero e sem vencer
+                    $subscription->update(['package_price' => 0, 'end_date' => now()->addYears(10)->toDateString()]);
+                }
             }
 
             DB::commit();
@@ -572,7 +607,7 @@ class BusinessController extends BaseController
             }
 
             $output = ['success' => 1,
-                'msg' => __('business.business_created_succesfully'),
+                'msg' => trim(__('business.business_created_succesfully').' '.($documento_repetido !== null ? 'Atenção: '.$documento_repetido : '')),
             ];
 
             return redirect()
@@ -587,7 +622,8 @@ class BusinessController extends BaseController
                 'msg' => __('messages.something_went_wrong'),
             ];
 
-            return back()->with('status', $output)->withInput();
+            // A senha do dono não volta para a tela nem fica guardada na sessão.
+            return back()->with('status', $output)->withInput($request->except('password'));
         }
     }
 
@@ -750,7 +786,7 @@ class BusinessController extends BaseController
                         <a href="#" class="btn btn-xs btn-primary update_user_password" data-user_id="{{$id}}" data-user_name="{{$full_name}}"><i class="glyphicon glyphicon-edit"></i> @lang("superadmin::lang.update_password")</a>
                         &nbsp;
                         @if(!empty($username))
-                        <a href="{{route("sign-in-as-user", $id)}}?save_current=true" class="btn btn-xs btn-success"><i class="fas fa-sign-in-alt"></i> @lang("lang_v1.login_as_username", ["username" => $username])</a>
+                        <a href="{{route("sign-in-as-user", $id)}}?save_current=true" onclick="var m = prompt(\'Motivo do acesso (aparece no histórico do cliente):\'); if (!m) { return false; } this.href = this.href.split(\'&motivo=\')[0] + \'&motivo=\' + encodeURIComponent(m);" class="btn btn-xs btn-success"><i class="fas fa-sign-in-alt"></i> @lang("lang_v1.login_as_username", ["username" => $username])</a>
                         @endif
                     @endcan'
                 )
@@ -766,7 +802,7 @@ class BusinessController extends BaseController
     /**
      * Updates user password from superadmin
      *
-     * @return Response
+     * @return Response|array<string, int|string>
      */
     public function updatePassword(UpdateBusinessPasswordRequest $request)
     {
@@ -783,16 +819,23 @@ class BusinessController extends BaseController
             }
 
             $user = User::findOrFail($request->input('user_id'));
+            if ((int) $user->business_id !== (int) auth()->user()->business_id && app(\App\Services\Acesso\LiberacaoDoSuporte::class)->fechada((int) $user->business_id)) {
+                return ['success' => 0, 'msg' => 'Esta empresa autoriza cada entrada do suporte. Peça ao administrador dela que libere em Segurança, na aba Suporte.'];
+            }
+            if ($motivo = app(\App\Services\Acesso\TrocaDeSenha::class)->recusaPara($user, $request->input('password'))) {
+                return ['success' => 0, 'msg' => $motivo];
+            }
             // PR C1: troca de senha de usuário de outra empresa fica no painel de acessos (antes do save).
             app(\App\Services\Support\SupportAuditService::class)->recordAlteracaoAlheia(
                 auth()->user(), (int) $user->business_id, \App\Services\Support\SupportAuditService::ACTION_TROCOU_SENHA, (int) $user->id,
             );
             $user->password = Hash::make($request->input('password'));
             $user->save();
+            app(\App\Services\Acesso\TrocaDeSenha::class)->depois($user);
 
             //Send password update notification
             if ($this->moduleUtil->IsMailConfigured()) {
-                $user->notify(new PasswordUpdateNotification($request->input('password')));
+                $user->notify(new PasswordUpdateNotification());
             }
 
             $output = ['success' => 1,

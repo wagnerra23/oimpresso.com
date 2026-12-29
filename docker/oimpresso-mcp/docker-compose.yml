@@ -20,6 +20,11 @@
 x-mcp-runtime: &mcp-runtime
   image: oimpresso/mcp:latest
   restart: unless-stopped
+  # Sem core dump (incidente 2026-12-18): o FrankenPHP cai ao ser parado no recreate do
+  # self-update e o kernel (core_pattern=core) grava ~1,5 GB no cwd = /var/www/html, que é
+  # o checkout do host. 15 dumps + as cópias deles nos backups dirty encheram o disco.
+  ulimits:
+    core: 0
   networks:
     - docker-host_default
   volumes:

@@ -5,7 +5,9 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela) · Show.casos.md (o perfil qu
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a única busca de usuário que atravessa TODOS os negócios da plataforma — cross-tenant por desenho, o inverso do resto do ERP. Sem casos, a próxima sessão "conserta" a lista aplicando escopo de business e o superadmin deixa de achar o funcionário que está investigando.
 owner: wagner
-last_run: "2026-09-30"
+last_run: "2026-12-21"
+revalidacao_2026_12_21_abas: "O `.tsx` ganhou as abas do módulo no slot `below` do PageHeader (`SuperadminTabs` → `ModuleTabs`, lista nos `ghosts` do item Super Admin do DataController), no lugar do dropdown `moduleNav` que saiu ([W] 2026-12-21). Mudança só de navegação no cabeçalho; nenhum UC deste arquivo fala dela e nenhum muda de veredito."
+revalidacao_2026_12_21: "O `.tsx` mudou só no CABEÇALHO: shared/PageHeader com `moduleNav` vira o canon @/Components/PageHeader (`subtitle`), sem o menu do módulo ao lado do título (pedido [W] 2026-12-21). O corpo ganha `px-6` para alinhar com o header. Nenhum UC deste arquivo fala do cabeçalho; nenhum muda de veredito."
 last_run_ci: "_pendente_ — o trio nasce na thread Superadmin/01. O veredito por UC entra no manifesto quando a lane verticais-pest rodar; até lá o Status é 🧪, nunca ✅."
 ---
 

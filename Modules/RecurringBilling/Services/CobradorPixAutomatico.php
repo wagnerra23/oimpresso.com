@@ -36,6 +36,17 @@ class CobradorPixAutomatico
 
     public const JANELA_MAX_DIAS = 10;
 
+    /** Ligado para a instalação toda (variável do servidor) ou só para esta empresa (função `pix_automatico`). */
+    public static function ligado(int $businessId): bool
+    {
+        return (bool) config('recurringbilling.cobrar_pix_automatico', false) || app(FuncoesDaMensalidade::class)->ligada($businessId, 'pix_automatico');
+    }
+
+    public static function ligadoEmAlguma(): bool
+    {
+        return (bool) config('recurringbilling.cobrar_pix_automatico', false) || app(FuncoesDaMensalidade::class)->empresasCom('pix_automatico') !== [];
+    }
+
     /**
      * @return list<array{fatura_id:int, numero_documento:string, vencimento:string, valor_centavos:int, acao:string}>
      */
@@ -43,8 +54,8 @@ class CobradorPixAutomatico
     {
         $hoje = Carbon::parse($hoje ?? now()->toDateString())->startOfDay();
 
-        // O `rb:generate-invoices` agendado gera a fatura no próprio vencimento (antecedência 0):
-        // ela nunca cairia na janela de 10 a 2 dias. Só as assinaturas com recorrência aprovada
+        // O `rb:generate-invoices` agendado gera a fatura no vencimento, ou só a tempo do lembrete da régua:
+        // ela pode não cair na janela de 10 a 2 dias. Só as assinaturas com recorrência aprovada
         // têm a fatura gerada antes, aqui — as de boleto seguem no calendário de sempre.
         $comMandato = DB::table('rb_subscriptions')
             ->where('business_id', $businessId)
@@ -71,7 +82,7 @@ class CobradorPixAutomatico
             ])
             ->orderBy('i.vencimento')
             ->orderBy('i.id')
-            ->get(['i.id', 'i.numero_documento', 'i.valor', 'i.vencimento', 'i.contact_id', 's.metadata']);
+            ->get(['i.id', 'i.numero_documento', 'i.valor', 'i.vencimento', 'i.contact_id', 'i.metadata as fatura_metadata', 's.metadata']);
 
         $resultado = [];
         $credencial = null;
@@ -85,7 +96,7 @@ class CobradorPixAutomatico
                 'fatura_id' => (int) $f->id,
                 'numero_documento' => (string) $f->numero_documento,
                 'vencimento' => substr((string) $f->vencimento, 0, 10),
-                'valor_centavos' => Centavos::de((string) $f->valor),
+                'valor_centavos' => RetencaoDaFatura::aCobrarCentavos((string) $f->valor, $f->fatura_metadata), // líquido
                 'acao' => 'cobrar',
             ];
 
@@ -97,6 +108,14 @@ class CobradorPixAutomatico
                 ->pluck('status');
             if ($tentativas->contains(fn ($s) => in_array($s, ['pending', 'emitida', 'vencida', 'paga'], true))) {
                 $linha['acao'] = 'ja_cobrada';
+                $resultado[] = $linha;
+
+                continue;
+            }
+
+            // US-RB-073: depois de tantas recusas seguidas, para de tentar e deixa para a pessoa resolver.
+            if ($tentativas->filter(fn ($s) => $s === 'erro')->count() >= max(1, (int) config('recurringbilling.tentativas_maximas', 3))) {
+                $linha['acao'] = 'limite_de_tentativas';
                 $resultado[] = $linha;
 
                 continue;

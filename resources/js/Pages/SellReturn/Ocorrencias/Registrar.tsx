@@ -23,7 +23,7 @@
 // Layout do protótipo Devolução V3.2 (seções numeradas + painel lateral, "Itens e resolução").
 // Refs: Registrar.charter.md · Registrar.casos.md (UC-DVREG-*) · ADR 0465 · ADR 0093
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
 import { toast } from 'sonner';
@@ -88,8 +88,11 @@ interface Venda {
   cliente: string | null;
   local: string | null;
   location_id: number;
+    local_que_recebe?: number | null; // UC-VLOJ-405: a venda é de outra loja; a peça entra nesta
   imposto: { nome: string; percentual: number } | null;
   desconto_sugerido: { tipo: 'fixed' | 'percentage'; valor: number };
+  /** O desconto geral da venda (2026-12-23): a devolução devolve o valor pago; ilegível = número gravado fora de 0–100%. */
+  desconto_da_venda?: { tem_desconto: boolean; legivel: boolean; tipo: 'fixed' | 'percentage'; valor: number; percentual: number | null };
   linhas: Linha[];
   cliente_aceita_vale: boolean; // US-VEST-021 — falso no "Cliente padrão"
   devolucao: { id: number; numero: string; total: number; pago: number; a_pagar: number; situacao: string } | null;
@@ -125,6 +128,7 @@ interface Rascunho {
   id: number;
   numero: string;
   motivo_geral: string | null;
+  desconto_motivo: string | null;
   desconto_tipo: 'fixed' | 'percentage';
   desconto_valor: number;
   antes_imposto: number;
@@ -203,6 +207,8 @@ interface TrocaDaVenda {
   pode_fora_do_prazo: boolean;
   motivos_com_prazo: string[];
   contact_id: number | null;
+  /** Tela da venda nova: balcão com caixa aberto, senão a venda comum. Null = o usuário não pode vender. */
+  venda_url?: string | null;
 }
 
 interface OcorrenciaSalva {
@@ -258,12 +264,14 @@ function jaVoltou(l: Linha): string | null {
 const rotulo = 'text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]';
 
 export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, nfe, financeiro, abatimento, refacao, causas, troca, aprovacao, inspecao }: Props) {
-  const localDaVenda = `loc:${venda.location_id}`;
+  // UC-VLOJ-405: venda de outra loja da rede; a peça entra na loja de quem está recebendo.
+  const recebeAqui = venda.local_que_recebe ?? null;
+  const localDaVenda = `loc:${recebeAqui ?? venda.location_id}`;
   const destinoDoMotivo = (codigo: string): string => {
     const m = motivos.find((x) => x.codigo === codigo);
     if (!m) return localDaVenda;
     if (m.destino_tipo === 'perda') return PERDA;
-    return m.destino_location_id ? `loc:${m.destino_location_id}` : localDaVenda;
+    return m.destino_location_id && recebeAqui === null ? `loc:${m.destino_location_id}` : localDaVenda;
   };
 
   const parteVazia = (linha: number): ParteForm => ({
@@ -301,6 +309,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
   const [descontoTipo, setDescontoTipo] = useState<'fixed' | 'percentage'>(rascunho?.desconto_tipo ?? venda.desconto_sugerido.tipo);
   const [descontoValor, setDescontoValor] = useState<string>(txt(rascunho ? rascunho.desconto_valor : venda.desconto_sugerido.valor));
   const [motivoGeral, setMotivoGeral] = useState(rascunho?.motivo_geral ?? '');
+  const [descontoMotivo, setDescontoMotivo] = useState(rascunho?.desconto_motivo ?? '');
   const [receberAgora, setReceberAgora] = useState(true);
   // Onda 3 — o que fazer com o valor desta ocorrência (as opções e os bloqueios vêm do servidor).
   const [escolha, setEscolha] = useState<Escolha>(() => escolhaInicial(financeiro));
@@ -349,7 +358,11 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
       xs.map((x) => {
         if (x.chave !== chave) return x;
         // O motivo sugere o depósito ("motivo → depósito" da empresa); a pessoa pode trocar depois.
-        if (campo === 'motivo') return { ...x, motivo: valor, destino: valor === SEM_MOTIVO ? x.destino : destinoDoMotivo(valor) };
+        // Desistência já diz a causa: foi o cliente. Causa escolhida antes fica.
+        if (campo === 'motivo') {
+          const causa = valor === 'desistencia' && x.causa === SEM_CAUSA ? 'cliente' : x.causa;
+          return { ...x, motivo: valor, causa, destino: valor === SEM_MOTIVO ? x.destino : destinoDoMotivo(valor) };
+        }
         if (campo === 'resolucao') {
           const l = venda.linhas[x.linha]!;
           return comResolucao(x, valor as Resolucao, Math.max(0, l.saldo - ocupadoNaLinha(xs, x.linha, x.chave)));
@@ -436,6 +449,19 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     return { antes, desconto, imposto, devolucao, abatido, referenciaRefacao, total: devolucao + abatido };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [partes, abatimentos, descontoTipo, descontoValor]);
+  // 2026-12-23 (DV-0005): pelo valor pago, o desconto da venda vale para o que volta. Desconto menor
+  // devolve mais que o pago (ex.: pelo preço da peça) e pede o motivo; o servidor confere de novo.
+  const descontoDaVenda = venda.desconto_da_venda ?? { tem_desconto: false, legivel: true, tipo: 'fixed' as const, valor: 0, percentual: 0 };
+  const pctDaVenda = descontoDaVenda.legivel ? (descontoDaVenda.percentual ?? 0) : 0;
+  const descontoPeloPago = Math.round(previa.antes * pctDaVenda) / 100;
+  // Em %, compara os percentuais (o mesmo da venda nunca pede motivo); em valor, os reais com 1 centavo
+  // de folga. É a mesma regra do servidor (DescontoDaVendaNaDevolucao::conferir).
+  const devolveAMais =
+    pctDaVenda > 0 &&
+    (descontoTipo === 'percentage'
+      ? (numBR(descontoValor) || 0) + 0.00005 < pctDaVenda
+      : Math.round(previa.desconto * 100) / 100 + 0.01 < descontoPeloPago);
+  const faltaMotivoDesconto = devolveAMais && descontoMotivo.trim() === '';
   // Só refação: nada sai da venda, não há escolha financeira a fazer.
   const temValor = previa.total > 0.0049;
   // Sem item "Devolver" não há mercadoria a esperar: conclui na hora.
@@ -461,6 +487,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     desconto_tipo: descontoTipo,
     desconto_valor: numBR(descontoValor) || 0,
     motivo_geral: motivoGeral.trim() || null,
+    desconto_motivo: devolveAMais ? descontoMotivo.trim() || null : null,
     refacao_tipo: aRefazer.length ? refacaoTipo || null : null,
     refacao_motivo: aRefazer.length ? refacaoMotivo.trim() || null : null,
   });
@@ -515,9 +542,9 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     }
     return saida;
   };
-  const podeConcluir = valido && (!temValor || escolhaCompleta(escolha)) && !barradoPeloPrazo && !barradoPelaAlcada && !faltaLaudo;
+  const podeConcluir = valido && (!temValor || escolhaCompleta(escolha)) && !barradoPeloPrazo && !barradoPelaAlcada && !faltaLaudo && !faltaMotivoDesconto;
   // Troca no balcão: concluída com vale-troca, a venda nova abre com o cliente (o vale é saldo dele).
-  const podeAbrirTroca = temValor && escolha.opcao === 'vale' && !!troca?.contact_id && venda.cliente_aceita_vale;
+  const podeAbrirTroca = temValor && escolha.opcao === 'vale' && !!troca?.contact_id && troca.venda_url !== null && venda.cliente_aceita_vale;
   const [abrirTroca, setAbrirTroca] = useState(true);
 
   const totalSaldo = venda.linhas.reduce((s, l) => s + l.saldo, 0);
@@ -564,6 +591,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             forma: escolha.opcao === 'parcela' ? escolha.forma : null,
             vencimento: escolha.opcao === 'parcela' ? escolha.vencimento : null,
             autorizacao: escolha.opcao === 'estorno' ? escolha.autorizacao.trim() : null,
+            metodo: escolha.opcao === 'devolver' ? escolha.metodo : null,
             parcela_titulo_id: escolha.opcao === 'abater' ? escolha.parcela : null,
           }
         : null,
@@ -589,7 +617,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     const fila = lerFila(window.location.search);
     if (podeAbrirTroca && abrirTroca && troca?.contact_id && oc.estado !== 'aguardando_recebimento') {
       toast.info('Agora a venda da troca: o vale já é saldo do cliente.');
-      router.visit(`/pos/create?contact_id=${troca.contact_id}&origem=devolucao_troca:${oc.id}`);
+      router.visit(`${troca.venda_url ?? '/pos/create'}?contact_id=${troca.contact_id}&origem=devolucao_troca:${oc.id}`);
       return;
     }
     if (fila.length) {
@@ -604,14 +632,16 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     ...locais.map((l) => ({ valor: `loc:${l.id}`, rotulo: l.id === venda.location_id ? `${l.nome} (local da venda)` : l.nome })),
     { valor: PERDA, rotulo: 'Perdas' },
   ];
-  if (!locais.some((l) => l.id === venda.location_id)) {
+  if (recebeAqui === null && !locais.some((l) => l.id === venda.location_id)) {
     opcoesDestino.unshift({ valor: localDaVenda, rotulo: `${venda.local ?? 'Local da venda'} (local da venda)` });
   }
   const nomeDestino = (valor: string) => opcoesDestino.find((o) => o.valor === valor)?.rotulo ?? '—';
+  // UC-VLOJ-808: o laudo "Avariado" leva para Perdas qualquer que seja o depósito; a conferência diz o que vai acontecer.
+  const vaiPara = (x: (typeof aDevolver)[number]) => (inspecionando && laudos[x.l.sell_line_id]?.condicao === 'avariado' ? PERDA : x.f.destino);
   const unidadesARefazer = aRefazer.reduce((s, x) => s + (x.q || 0), 0);
 
   return (
-    <AppShellV2 title="Nova devolução de venda" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções', href: '/vendas/devolucoes' }, { label: 'Registrar' }]}>
+    <>
       <Head title="Nova devolução de venda" />
       <div data-contract="cabecalho">
         <PageHeader
@@ -625,7 +655,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
         />
       </div>
 
-      <Grid gap={4} className="mt-4 lg:grid-cols-[minmax(0,1fr)_336px]">
+      <Grid gap={4} className="mt-4 px-6 pb-8 lg:grid-cols-[minmax(0,1fr)_336px]">
         <Stack gap={3} className="min-w-0">
           <SecaoDevolucao data-contract="venda-origem" passo={1} icone={<FileText />} titulo="Origem da devolução" sub="A venda finalizada que está voltando.">
             <Grid min="sm" gap={4} className="text-sm">
@@ -642,7 +672,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
               </Stack>
               <Stack gap={0}>
                 <span className={rotulo}>Entra no estoque de</span>
-                <strong className="break-words">{venda.local ?? '—'}</strong>
+                <strong className="break-words">{(recebeAqui !== null && locais.find((l) => l.id === recebeAqui)?.nome) || (venda.local ?? '—')}</strong>
+                {recebeAqui !== null && venda.local && <span className="text-xs text-muted-foreground">A venda foi feita em {venda.local}</span>}
                 <span className="text-xs text-muted-foreground">Depois segue para o depósito de cada item</span>
               </Stack>
             </Grid>
@@ -831,7 +862,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                           {rs !== 'nao_entra' && (
                             <Stack gap={1}>
                               <Select value={f.motivo} onValueChange={(v) => mudar(f.chave, 'motivo', v)} disabled={l.saldo <= 0}>
-                                <SelectTrigger className="h-[35px] w-56" aria-label={`Motivo de ${l.produto}${sufixo}`}>
+                                <SelectTrigger className="h-[35px] w-56 whitespace-nowrap [&>span]:truncate" aria-label={`Motivo de ${l.produto}${sufixo}`}>
                                   <SelectValue placeholder="Motivo" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -844,12 +875,12 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                                 </SelectContent>
                               </Select>
                               <Select value={f.causa} onValueChange={(v) => mudar(f.chave, 'causa', v)} disabled={l.saldo <= 0}>
-                                <SelectTrigger className="h-[35px] w-56" aria-label={`Causa de ${l.produto}${sufixo}`} data-contract="causa">
+                                <SelectTrigger className="h-[35px] w-56 whitespace-nowrap [&>span]:truncate" aria-label={`Causa de ${l.produto}${sufixo}`} data-contract="causa">
                                   <SelectValue placeholder="Causa (setor)" />
                                 </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value={SEM_CAUSA} disabled>
-                                    Causa (setor responsável)
+                                    Causa
                                   </SelectItem>
                                   {causas.map((c) => (
                                     <SelectItem key={c.valor} value={c.valor}>
@@ -860,7 +891,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                               </Select>
                               {rs === 'devolver' ? (
                                 <Select value={f.destino} onValueChange={(v) => mudar(f.chave, 'destino', v)} disabled={l.saldo <= 0}>
-                                  <SelectTrigger className="h-[35px] w-56" aria-label={`Depósito de ${l.produto}${sufixo}`}>
+                                  <SelectTrigger className="h-[35px] w-56 whitespace-nowrap [&>span]:truncate" aria-label={`Depósito de ${l.produto}${sufixo}`}>
                                     <SelectValue placeholder="Depósito" />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -969,7 +1000,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                 valido && (
                   <AvisoConferencia tom="success" icone={<CircleCheck />} titulo={receberEfetivo ? 'Pronta para concluir.' : 'Pronta para confirmar.'}>
                     {[
-                      ...aDevolver.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → ${nomeDestino(x.f.destino)}`),
+                      ...aDevolver.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → ${nomeDestino(vaiPara(x))}`),
                       ...aRefazer.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → OS de retrabalho`),
                       ...aAbater.map((x) => `${fmtQtd(x.p)}% de abatimento em ${x.l.produto}`),
                     ].join('; ')}
@@ -1002,7 +1033,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                   {barradoPeloPrazo ? 'Só o administrador da empresa conclui.' : 'Você é administrador: pode concluir assim mesmo.'}
                 </AvisoConferencia>
               )}
-              {aDevolver.some((x) => x.f.destino === PERDA) && (
+              {aDevolver.some((x) => vaiPara(x) === PERDA) && (
                 <AvisoConferencia tom="info" icone={<Info />} titulo="Item vai para Perdas.">
                   Entra no estoque e sai num ajuste de perda: o estoque vendável não muda e a perda fica registrada.
                 </AvisoConferencia>
@@ -1083,6 +1114,37 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                   <Input id="desconto-valor" inputMode="decimal" className="h-[35px] text-right font-mono" value={descontoValor} onChange={(e) => setDescontoValor(e.target.value)} />
                 </Stack>
               </Grid>
+
+              {descontoDaVenda.tem_desconto && previa.antes > 0 && (
+                <div data-contract="aviso-desconto-venda">
+                  <AvisoConferencia
+                    tom={!descontoDaVenda.legivel ? 'destructive' : devolveAMais ? 'warning' : 'info'}
+                    icone={!descontoDaVenda.legivel || devolveAMais ? <TriangleAlert /> : <Info />}
+                    titulo={descontoDaVenda.legivel ? `A venda teve ${pctDaVenda.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% de desconto.` : 'O desconto gravado nesta venda está errado.'}
+                  >
+                    {descontoDaVenda.legivel
+                      ? `Pelo valor pago, o cliente recebe ${fmtBRL(previa.antes - descontoPeloPago)}; pelo preço das peças, ${fmtBRL(previa.antes)}. ${devolveAMais ? 'Você está devolvendo mais que o valor pago: informe o motivo.' : 'A devolução segue o valor pago.'}`
+                      : `O percentual gravado (${fmtQtd(descontoDaVenda.valor)}%) não pode ser um desconto. Confira na venda quanto o cliente pagou e ajuste o desconto aqui.`}
+                  </AvisoConferencia>
+                </div>
+              )}
+              {devolveAMais && (
+                <Stack gap={1}>
+                  <Label htmlFor="desconto-motivo" className={rotulo}>
+                    Motivo de devolver mais que o valor pago
+                  </Label>
+                  <Input
+                    id="desconto-motivo"
+                    className="h-[35px]"
+                    value={descontoMotivo}
+                    maxLength={255}
+                    onChange={(e) => setDescontoMotivo(e.target.value)}
+                    placeholder="Ex.: troca de tamanho pelo preço da etiqueta"
+                    aria-invalid={faltaMotivoDesconto}
+                    data-contract="desconto-motivo"
+                  />
+                </Stack>
+              )}
 
               <Stack gap={1}>
                 <Label htmlFor="motivo-geral" className={rotulo}>
@@ -1264,12 +1326,17 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             )}
             {valido && temValor && !escolhaCompleta(escolha) && (
               <span className="text-xs text-destructive" data-contract="escolha-incompleta">
-                {escolha.opcao === 'estorno' ? 'Informe a autorização do estorno.' : escolha.opcao === 'parcela' ? 'Informe o vencimento e a forma da parcela.' : 'Escolha o que fazer com o valor.'}
+                {escolha.opcao === 'estorno' ? 'Informe a autorização do estorno.' : escolha.opcao === 'devolver' ? 'Escolha como o dinheiro volta.' : escolha.opcao === 'parcela' ? 'Informe o vencimento e a forma da parcela.' : 'Escolha o que fazer com o valor.'}
               </span>
             )}
           </Stack>
         </Stack>
       </Grid>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+OcorrenciaRegistrar.layout = (page: ReactNode) => (
+  <AppShellV2 title="Nova devolução de venda" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções', href: '/vendas/devolucoes' }, { label: 'Registrar' }]}>{page}</AppShellV2>
+);

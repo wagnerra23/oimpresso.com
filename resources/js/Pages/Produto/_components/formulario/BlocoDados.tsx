@@ -22,10 +22,14 @@ import { Grid, Inline } from '@/Components/layout';
 import { CampoLocais } from './BlocoLocais';
 import { CampoSubcategoria, CampoSubUnidades } from './BlocoSubcampos';
 import { CadastroAuxiliar } from './CadastroAuxiliar';
+import { CampoColecao } from './CampoColecao';
 import { CampoMidia } from './CampoMidia';
+import { PreencherPelaFoto } from './PreencherPelaFoto';
+import { SelecaoOpcional } from './SelecaoOpcional';
 import type { Folheto } from './envioMidia';
 import type { TipoAuxiliar } from './envioCadastroAuxiliar';
-import { avisoCodigoBarras } from './ean';
+import { ehGtin } from '@/Lib/gtin';
+import { avisoCodigoBarras, avisoDoEan, eanAoTrocarSku } from './ean';
 import { skuEmUso } from './skuDuplicado';
 import type { CamposProduto, DefinirCampo, ErrosProduto, ModoFormulario, OpcoesProduto } from './tipos';
 import { opcoesDe } from './tipos';
@@ -39,17 +43,31 @@ interface Props {
   opcoes: OpcoesProduto;
   /** UC-PEDIT-29: o produto do Editar, com a imagem e o folheto gravados. */
   midia?: { produtoId: number; imagem: string | null; folheto: Folheto | null };
+  /** Editar: o produto tem saldo em algum local. */
+  temSaldo?: boolean;
+  /** Produto variável: cada valor da grade tem o próprio EAN, e o campo daqui não aparece. */
+  variavel?: boolean;
 }
 
-export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props) {
+export function BlocoDados({ modo, data, definir, errors, opcoes, midia, temSaldo, variavel }: Props) {
   const novo = modo === 'novo';
-  const avisoEan = avisoCodigoBarras(data.sku, data.barcode_type);
+  const avisoEtiqueta = avisoCodigoBarras(data.sku, data.barcode_type);
+  const avisoEan = avisoDoEan(data.ean);
   // UC-PCAD-25/26 · UC-PEDIT-25/26: o servidor manda as listas vazias quando a empresa não usa.
   const temSubcategoria = Object.keys(opcoes.subcategoriasPorCategoria ?? {}).length > 0;
   const temSubUnidades = Object.keys(opcoes.subUnidadesPorUnidade ?? {}).length > 0;
-  // UC-PCAD-28 · UC-PEDIT-28: "Bipar" põe o cursor no SKU, onde o leitor de código de barras digita.
+  // UC-PCAD-28 · UC-PEDIT-28: "Bipar" põe o cursor no campo ao lado, onde o leitor de código de barras
+  // digita. O SKU e o EAN têm cada um o seu: há loja que bipa o próprio SKU, impresso na etiqueta dela.
   const skuRef = useRef<HTMLInputElement>(null);
-  const [leitorPronto, setLeitorPronto] = useState(false);
+  const eanRef = useRef<HTMLInputElement>(null);
+  const skuAoAbrir = useRef(data.sku);
+  const [leitorPronto, setLeitorPronto] = useState<'sku' | 'ean' | null>(null);
+  const bipar = (campo: 'sku' | 'ean') => {
+    const alvo = campo === 'sku' ? skuRef.current : eanRef.current;
+    alvo?.focus();
+    alvo?.select();
+    setLeitorPronto(campo);
+  };
   // UC-PCAD-34: ao sair do SKU, a mesma conferência do Blade (`/products/check_product_sku`). É só
   // aviso; quem recusa é o servidor no salvar.
   const [skuRepetido, setSkuRepetido] = useState<string | null>(null);
@@ -101,44 +119,92 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
                 setSkuRepetido(null);
               }}
               onBlur={(e) => {
-                setLeitorPronto(false);
+                setLeitorPronto(null);
                 void conferirSku(e.target.value);
+                const antigo = variavel ? null : eanAoTrocarSku(skuAoAbrir.current, e.target.value, data.ean);
+                if (antigo) definir('ean', antigo);
+              }}
+              // Bipando, o Enter do leitor não salva o produto pela metade. Digitando, segue como era.
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && leitorPronto === 'sku') e.preventDefault();
               }}
               aria-invalid={errors.sku || skuRepetido ? true : undefined}
-              placeholder={leitorPronto ? 'Leitor pronto: bipe o produto' : 'Gerado automaticamente'}
+              placeholder={leitorPronto === 'sku' ? 'Leitor pronto: bipe o produto' : 'Gerado automaticamente'}
               className="font-mono"
             />
             <Button
               type="button"
               variant="outline"
               size="sm"
-              aria-pressed={leitorPronto}
+              aria-label="Bipar o SKU"
+              aria-pressed={leitorPronto === 'sku'}
               title="Ler código de barras (o leitor digita no campo)"
-              onClick={() => {
-                skuRef.current?.focus();
-                skuRef.current?.select();
-                setLeitorPronto(true);
-              }}
+              onClick={() => bipar('sku')}
             >
               Bipar
             </Button>
           </Inline>
-          {/* O aviso não ocupa lugar na tela: some no blur do SKU, que acontece no mousedown do
-              próximo clique, e uma linha que sumisse ali faria a tela subir antes do mouseup (o 1º
-              clique depois de bipar se perdia, medido 2026-11-16). Posição absoluta cobria o título
-              das sub-unidades e, a 768px, o rótulo Marca. Na tela o aviso fica no próprio SKU
-              (placeholder); aqui, só para leitor de tela. */}
           {errors.sku ? (
             <p className="text-[12px] text-destructive mt-1">{errors.sku}</p>
           ) : (
             skuRepetido && <p className="text-[12px] text-destructive mt-1">O SKU {skuRepetido} já existe em outro produto.</p>
           )}
-          {leitorPronto && (
+          {leitorPronto === 'sku' && (
             <p role="status" className="sr-only">
               Leitor pronto: bipe o produto e o código cai no SKU.
             </p>
           )}
         </div>
+        {!variavel && (
+          <div>
+            <Label htmlFor="ean">EAN (código de barras)</Label>
+            <Inline gap={2}>
+              <Input
+                id="ean"
+                ref={eanRef}
+                inputMode="numeric"
+                value={data.ean ?? ''}
+                onChange={(e) => definir('ean', e.target.value.trim())}
+                onBlur={() => setLeitorPronto(null)}
+                // O leitor manda Enter depois do código, e o Enter salvaria o produto pela metade.
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.preventDefault();
+                }}
+                aria-invalid={errors.ean || avisoEan ? true : undefined}
+                placeholder={leitorPronto === 'ean' ? 'Leitor pronto: bipe o produto' : 'O código que vem de fábrica'}
+                className="font-mono"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label="Bipar o EAN"
+                aria-pressed={leitorPronto === 'ean'}
+                title="Ler código de barras (o leitor digita no campo)"
+                onClick={() => bipar('ean')}
+              >
+                Bipar
+              </Button>
+            </Inline>
+            {errors.ean ? (
+              <p className="text-[12px] text-destructive mt-1">{errors.ean}</p>
+            ) : avisoEan ? (
+              <p className="text-[12px] text-warning-fg mt-1">{avisoEan}</p>
+            ) : (
+              !data.ean && ehGtin(data.sku) && <p className="text-[12px] text-muted-foreground mt-1">Em branco, vale o SKU, que já é um EAN.</p>
+            )}
+            {/* O aviso não ocupa lugar na tela: some no blur do campo, que acontece no mousedown do
+                próximo clique, e uma linha que sumisse ali faria a tela subir antes do mouseup (o 1º
+                clique depois de bipar se perdia, medido 2026-11-16). Posição absoluta cobria o título
+                das sub-unidades e, a 768px, o rótulo Marca. Na tela o aviso fica no próprio campo
+                (placeholder); aqui, só para leitor de tela. */}
+            {leitorPronto === 'ean' && (
+              <p role="status" className="sr-only">
+                Leitor pronto: bipe o produto e o código cai no EAN.
+              </p>
+            )}
+          </div>
+        )}
         <div>
           <Label htmlFor="barcode_type">Tipo de código de barras *</Label>
           <Select value={data.barcode_type ?? ''} onValueChange={(v) => definir('barcode_type', v)}>
@@ -153,9 +219,9 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
               ))}
             </SelectContent>
           </Select>
-          {avisoEan && (
+          {avisoEtiqueta && (
             <p data-testid="ean-aviso" className="text-[12px] text-warning-fg mt-1">
-              {avisoEan}
+              {avisoEtiqueta}
             </p>
           )}
         </div>
@@ -198,24 +264,21 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
         {temSubUnidades && (
           <CampoSubUnidades data={data} definir={definir} porUnidade={opcoes.subUnidadesPorUnidade ?? {}} />
         )}
+        {/* UC-PCAD-42 · UC-PEDIT-40: a segunda unidade, quando a empresa a usa. */}
+        {opcoes.segundaUnidade && (
+          <SelecaoOpcional
+            id="secondary_unit_id"
+            rotulo="Segunda unidade"
+            vazio="Nenhuma"
+            valor={data.secondary_unit_id}
+            opcoes={opcoesDe(opcoes.units)}
+            mudar={(v) => definir('secondary_unit_id', v)}
+          />
+        )}
         <div>
           <Label htmlFor="brand_id">Marca</Label>
           <Inline gap={2}>
-            <Select
-              value={String(data.brand_id ?? '')}
-              onValueChange={(v) => definir('brand_id', Number(v))}
-            >
-              <SelectTrigger id="brand_id">
-                <SelectValue placeholder="Sem marca" />
-              </SelectTrigger>
-              <SelectContent>
-                {opcoesDe(opcoes.brands).map(([k, v]) => (
-                  <SelectItem key={k} value={k}>
-                    {v}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SelecaoOpcional id="brand_id" vazio="Sem marca" valor={data.brand_id} opcoes={opcoesDe(opcoes.brands)} mudar={(v) => definir('brand_id', v)} />
             <Button
               type="button"
               variant="outline"
@@ -229,28 +292,18 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
             </Button>
           </Inline>
         </div>
-        <div>
-          <Label htmlFor="category_id">Categoria</Label>
-          <Select
-            value={String(data.category_id ?? '')}
-            onValueChange={(v) => {
-              definir('category_id', Number(v));
-              // A subcategoria é da categoria: trocar a categoria limpa a subcategoria.
-              if (temSubcategoria && Number(v) !== Number(data.category_id)) definir('sub_category_id', '');
-            }}
-          >
-            <SelectTrigger id="category_id">
-              <SelectValue placeholder="Selecione…" />
-            </SelectTrigger>
-            <SelectContent>
-              {opcoesDe(opcoes.categories).map(([k, v]) => (
-                <SelectItem key={k} value={k}>
-                  {v}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <SelecaoOpcional
+          id="category_id"
+          rotulo="Categoria"
+          vazio="Sem categoria"
+          valor={data.category_id}
+          opcoes={opcoesDe(opcoes.categories)}
+          mudar={(v) => {
+            definir('category_id', v);
+            // A subcategoria é da categoria: trocar a categoria limpa a subcategoria.
+            if (temSubcategoria && Number(v) !== Number(data.category_id)) definir('sub_category_id', '');
+          }}
+        />
         {/* UC-PEDIT-37: o tipo do item, só no formulário que traz o campo (o Editar). */}
         {data.tipo_item !== undefined && (
           <div>
@@ -277,12 +330,12 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
         {temSubcategoria && (
           <CampoSubcategoria data={data} definir={definir} porCategoria={opcoes.subcategoriasPorCategoria ?? {}} />
         )}
+        {opcoes.colecaoDaPeca && <CampoColecao data={data} definir={definir} errors={errors} opcoes={opcoes.colecaoDaPeca} />}
         {/* UC-PEDIT-34: no Editar também (o update() já sincroniza product_locations). */}
         {opcoes.businessLocations && (
           <CampoLocais data={data} definir={definir} locais={opcoes.businessLocations} />
         )}
-        {/* O formulário do Editar não envia o controle de estoque: a caixa só existe no Novo. */}
-        {novo && (
+        {data.enable_stock !== undefined && (
           <Inline gap={2} className="self-end pb-2">
           <Checkbox
             id="enable_stock"
@@ -291,7 +344,11 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
           />
           <div>
             <Label htmlFor="enable_stock" className="text-[13px] font-normal">Gerenciar estoque</Label>
-            <p className="text-[11px] text-muted-foreground">Serviços ficam sem estoque.</p>
+            <p className="text-[11px] text-muted-foreground">
+              {!temSaldo || data.enable_stock === 1
+                ? 'Serviços ficam sem estoque.'
+                : 'Este produto tem saldo. Desligado, a venda deixa de baixar dele.'}
+            </p>
           </div>
         </Inline>
         )}
@@ -300,31 +357,21 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
           <Input
             id="alert_quantity"
             type="number"
-            step="0.01"
+            step="any"
             value={String(data.alert_quantity ?? '')}
             onChange={(e) => definir('alert_quantity', e.target.value)}
             className="tabular-nums"
           />
         </div>
         {opcoes.warranties && Object.keys(opcoes.warranties).length > 0 && (
-          <div>
-            <Label htmlFor="warranty_id">Garantia</Label>
-            <Select
-              value={String(data.warranty_id ?? '')}
-              onValueChange={(v) => definir('warranty_id', Number(v))}
-            >
-              <SelectTrigger id="warranty_id">
-                <SelectValue placeholder="Sem garantia" />
-              </SelectTrigger>
-              <SelectContent>
-                {opcoesDe(opcoes.warranties).map(([k, v]) => (
-                  <SelectItem key={k} value={k}>
-                    {v}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <SelecaoOpcional
+            id="warranty_id"
+            rotulo="Garantia"
+            vazio="Sem garantia"
+            valor={data.warranty_id}
+            opcoes={opcoesDe(opcoes.warranties)}
+            mudar={(v) => definir('warranty_id', v)}
+          />
         )}
         <div className="col-span-2">
           <Label htmlFor="product_description">Descrição do produto</Label>
@@ -344,6 +391,7 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
           imagemGravada={midia?.imagem}
           folhetoGravado={midia?.folheto}
         />
+        {novo && opcoes.pecaPelaFoto && <PreencherPelaFoto data={data} definir={definir} />}
         </Grid>
         <CadastroAuxiliar tipo={auxiliar} aoFechar={() => setAuxiliar(null)} aoCriar={criado} container={cockpit} />
     </SecaoCadastro>

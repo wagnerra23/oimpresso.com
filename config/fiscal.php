@@ -42,6 +42,11 @@ return [
     // Desligado por padrão: a seção só aparece na página do link quando ligada.
     'fechamento_contador_enabled' => env('NFEBRASIL_FECHAMENTO_CONTADOR', false),
 
+    // NFC-e com série e contador próprios (`business.numero_serie_nfce` / `ultimo_numero_nfce`). Desligada, as duas
+    // usam a sequência da NF-e, como sempre. Antes de ligar: `nfe:acertar-contador-nfce --business=ID` em cada
+    // empresa que emite, com o sim de [W], porque muda a numeração fiscal.
+    'nfce_contador_proprio' => (bool) env('NFEBRASIL_NFCE_CONTADOR_PROPRIO', false),
+
     // US-NFE-073 · envio mensal automático do XML ao contador (dia 5). Desligado por padrão:
     // ligar é decisão do dono (manda e-mail para fora). O comando à mão roda sempre.
     'envio_xml_contador_enabled' => env('NFEBRASIL_ENVIO_XML_CONTADOR', false),
@@ -100,6 +105,28 @@ return [
     'devolucao_compra_business_ids' => array_values(array_filter(array_map(
         'intval',
         explode(',', (string) env('NFEBRASIL_DEVOLUCAO_COMPRA_BIZ', ''))
+    ))),
+
+    /**
+     * US-RECURRINGBILLING-004 · NFS-e da fatura recorrente paga (listener do Modules/NFSe
+     * EmitirNfseDaFaturaRecorrente): empresas em que a fatura paga emite NFS-e conforme a nota da
+     * assinatura ou do plano (NotaDaFatura). Lista VAZIA = desligada em TODAS (ao contrário das
+     * listas acima, aqui vazio não liga ninguém). Ligar é decisão [W]: emite nota fiscal de verdade
+     * no ambiente configurado da empresa. Mora aqui porque o Larastan proíbe env() no config do módulo.
+     */
+    'nfse_fatura_recorrente_business_ids' => array_values(array_filter(array_map(
+        'intval',
+        explode(',', (string) env('NFSE_FATURA_RECORRENTE_BIZ', ''))
+    ))),
+
+    /**
+     * US-RECURRINGBILLING-003 · boleto automático da mensalidade (`rb:emitir-boletos`): empresas em que
+     * a fatura em aberto recebe boleto sem ninguém clicar. Lista VAZIA = desligada em TODAS, e também
+     * exige `recurringbilling.boleto_da_fatura`. Ligar é decisão [W]: o banco cobra tarifa por boleto.
+     */
+    'boleto_fatura_recorrente_business_ids' => array_values(array_filter(array_map(
+        'intval',
+        explode(',', (string) env('RB_BOLETO_AUTOMATICO_BIZ', ''))
     ))),
 
     /*
@@ -189,6 +216,13 @@ return [
     'cert_health_check_alert_days' => env('FISCAL_CERT_HEALTH_ALERT_DAYS', 30),
 
     /*
+    | Aviso por e-mail ao dono da empresa quando o certificado A1 entra numa faixa de
+    | vencimento (30, 15, 7, 1 dia e vencido) — uma vez por faixa. Nasce DESLIGADO: é
+    | e-mail saindo do sistema; ligar é decisão [W].
+    */
+    'cert_aviso_email' => (bool) env('FISCAL_CERT_AVISO_EMAIL', false),
+
+    /*
     |---------------------------------------------------------------------------
     | Feature flag SPED simples_only (Onda ESTABILIZAR 2026-05-25)
     |---------------------------------------------------------------------------
@@ -212,4 +246,31 @@ return [
     |
     */
     'sped_simples_only_lock' => env('FISCAL_SPED_SIMPLES_ONLY_LOCK', true),
+
+    /*
+    | A saída da trava, desligada: com ela, a empresa que ligou o SPED lido das notas (`sped_das_notas`) baixa o mês em
+    | que todas as notas batem com o arquivo. A trava acima segue valendo para o gerador antigo. Ligar é decisão de [W],
+    | depois de um arquivo aceito no programa da Receita.
+    */
+    'sped_liberar_conferido' => env('FISCAL_SPED_LIBERAR_CONFERIDO', false),
+
+    /*
+    | MDF-e e CT-e com validade fiscal (ADR 0444, item 4). Desligada: mesmo na empresa que emite NF-e em produção, os dois
+    | vão para a homologação, numa série só de teste. Ligar é decisão de [W], e antes a empresa que já emitia em outro
+    | sistema precisa dizer o último número dela, porque aqui a série 1 começa no 1.
+    */
+    'transporte_producao' => env('FISCAL_TRANSPORTE_PRODUCAO', false),
+
+    /**
+     * `paymentgateway:inter-conferir-boletos` em toda empresa com boleto do Inter em aberto, e não só nas
+     * de `boleto_fatura_recorrente_business_ids`. DESLIGADA: consulta o banco e baixa o que ele diz que foi
+     * pago. Antes, rode o comando com --business=N --dry-run. Ligar é decisão [W].
+     */
+    'inter_conferir_todas' => env('PAYMENTGATEWAY_INTER_CONFERIR_TODAS', false),
+
+    /**
+     * A mensalidade usa o valor e o ciclo editados na assinatura, e não os do plano. DESLIGADA: muda quanto
+     * se cobra de quem tem os dois diferentes. Liste antes com `rb:conferir-assinaturas`. Ligar é decisão [W].
+     */
+    'fatura_usa_valor_da_assinatura' => env('RB_FATURA_USA_VALOR_DA_ASSINATURA', false),
 ];

@@ -112,6 +112,7 @@ def preco_oimpresso(base, price_type, price_inc_tax):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--alias", required=True)
+    p.add_argument("--path-override", help="caminho do .FDB quando a máquina não tem o apelido do Delphi")
     p.add_argument("--target-business", type=int, required=True)
     p.add_argument("--target", choices=["local", "prod"], default="local")
     p.add_argument("--mysql-host", default=os.environ.get("MYSQL_HOST", "127.0.0.1"))
@@ -145,7 +146,7 @@ def main():
     )
 
     try:
-        with firebird_connect(args.alias, password_override=args.firebird_password) as fb:
+        with firebird_connect(args.alias, password_override=args.firebird_password, path_override=args.path_override) as fb:
             # ===== 1. PRODUTO_TABELA → selling_price_groups + customer_groups =====
             print("\n[1/4] PRODUTO_TABELA → selling_price_groups + customer_groups")
             cur = fb.cursor()
@@ -320,7 +321,7 @@ def dry_run(args):
         print(f"  MySQL indisponível ({type(e).__name__}) — base = PRODUTO.VALOR do Delphi, "
               f"que é o que import-produtos.py grava em sell_price_inc_tax")
 
-    with firebird_connect(args.alias, password_override=args.firebird_password) as fb:
+    with firebird_connect(args.alias, password_override=args.firebird_password, path_override=args.path_override) as fb:
         cur = fb.cursor()
         cur.execute("SELECT CODIGO, DESCRICAO FROM PRODUTO_TABELA WHERE ATIVO='S' ORDER BY CODIGO")
         tabelas = {str(r[0]): (norm(r[1], 191) or f"Tabela {r[0]}") for r in cur.fetchall()}

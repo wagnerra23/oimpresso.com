@@ -35,6 +35,27 @@ final class DpsXml
     public const VERSAO = '1.01';
 
     /**
+     * Leiaute 1.02 (NT SE/CGNFS-e 009, pacote "Esquemas XSD Produção Restrita 20261208",
+     * versionado em `Resources/schemas/nfse/v1.02/`). A Produção Restrita só aceita
+     * `versao="1.02"` (`TVerNFSe` = `1\.02`); a Produção opera 1.01 e 1.02 em endpoints
+     * paralelos (gov.br/nfse, "Documentação atual", 18/12/2026).
+     */
+    public const VERSAO_1_02 = '1.02';
+
+    /**
+     * Versão do leiaute por ambiente: homologação (Produção Restrita) = 1.02; produção segue
+     * 1.01 até a decisão de migrar ([W] 2026-12-20).
+     */
+    public static function versaoDoAmbiente(string $ambiente): string
+    {
+        return $ambiente === 'producao' ? self::VERSAO : self::VERSAO_1_02;
+    }
+
+    /** Declaração exigida pela Sefin Nacional no XML enviado. */
+
+    public const DECLARACAO = '<?xml version="1.0" encoding="UTF-8"?>';
+
+    /**
      * @param array<string, mixed> $dps ['infDPS' => [...]]
      */
     public static function serializar(array $dps, string $versao = self::VERSAO): string
@@ -43,7 +64,8 @@ final class DpsXml
             throw new InvalidArgumentException('Estrutura da DPS sem o grupo infDPS.');
         }
 
-        return self::documento('DPS', 'infDPS', $dps['infDPS'], $versao);
+        // A estrutura muda com o leiaute: quem monta (SnNfseAdapter::buildDps) diz a versão.
+        return self::documento('DPS', 'infDPS', $dps['infDPS'], (string) ($dps['@versao'] ?? $versao));
     }
 
     /**
@@ -60,7 +82,7 @@ final class DpsXml
             throw new InvalidArgumentException('Pedido de registro de evento sem o grupo infPedReg.');
         }
 
-        return self::documento('pedRegEvento', 'infPedReg', $pedido['infPedReg'], $versao);
+        return self::documento('pedRegEvento', 'infPedReg', $pedido['infPedReg'], (string) ($pedido['@versao'] ?? $versao));
     }
 
     /**
@@ -103,9 +125,19 @@ final class DpsXml
         return Signer::sign($certificado, $xml, 'infDPS', 'Id', $algoritmo);
     }
 
-    /** DPS assinada → GZip → Base64, o formato que a Sefin Nacional recebe. */
+    /**
+     * DPS assinada → GZip → Base64, o formato que a Sefin Nacional recebe.
+     *
+     * A Sefin recusa o XML sem a declaração de codificação (E1229 "Xml não está utilizando
+     * codificação UTF-8"), e o `Signer::sign` da NFePHP devolve o documento com
+     * LIBXML_NOXMLDECL. A declaração entra aqui, antes de comprimir — vale para a DPS e para o
+     * pedido de evento. Visto na primeira emissão real em homologação (2026-12-20).
+     */
     public static function empacotar(string $xmlAssinado): string
     {
+        if (! str_starts_with(ltrim($xmlAssinado), '<?xml')) {
+            $xmlAssinado = self::DECLARACAO . $xmlAssinado;
+        }
         $gz = gzencode($xmlAssinado);
         if ($gz === false) {
             throw new InvalidArgumentException('Falha ao comprimir a DPS.');

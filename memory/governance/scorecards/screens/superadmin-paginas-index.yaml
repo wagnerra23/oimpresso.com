@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: superadmin/Paginas/Index
+path: Modules/Superadmin/Resources/js/Pages/superadmin/Paginas/Index.tsx
+archetype: list
+persona: wagner
+nota: 63
+nivel: "Developing"
+baseline_anterior: 63   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "CRUD das páginas públicas com exclusão em dois passos. Quem usa teclado não abre a página, e editar é HTML cru sem prévia num texto que vai para o site."
+dimensoes: { density: 68, discoverability: 58, speed_to_task: 58, error_recovery: 52, cognitive_load: 72, aesthetic_usability: 70, affordance: 46, brand_confidence: 62, mobile_fit: 60, a11y_wcag: 40, i18n_ptbr: 78, performance_perceived: 80, information_hierarchy: 70, microcopy: 56, internal_consistency: 68, preflight_conformance: 66 }
+evidencias:
+  density: "Index.tsx:76 tabela com título, endereço e situação"
+  discoverability: "Index.tsx:92 não há link para ver no site"
+  speed_to_task: "Index.tsx:136 endereço não nasce do título"
+  error_recovery: "Index.tsx:146 erro de conteúdo não aparece; fechar descarta a edição"
+  cognitive_load: "lista e gaveta"
+  aesthetic_usability: "Sheet e Badge do DS"
+  affordance: "Index.tsx:87 linha só responde ao mouse; Index.tsx:158 salvar desligado sem motivo"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:76 tabela sem rolagem própria; Index.tsx:127 gaveta cabe em 92% da tela"
+  a11y_wcag: "Index.tsx:87 linha clicável sem foco nem tecla"
+  i18n_ptbr: "textos em pt-BR"
+  performance_perceived: "Index.tsx:53 Deferred com esqueleto"
+  information_hierarchy: "título, situação e resumo"
+  microcopy: "Index.tsx:45 mostra {slug} literal; Index.tsx:146-148 pede HTML"
+  internal_consistency: "tabela à mão em vez do DataTable"
+  preflight_conformance: "charter sem protótipo próprio (herda PT-01); casos citados por teste"
+gaps:
+  - dim: "A11y-WCAG"
+    best_of_class: "GitHub: o título é o link da linha"
+    fix: "Título vira botão focável (linha 87)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "WordPress: avisa antes de descartar"
+    fix: "Mostrar erro do conteúdo e confirmar ao fechar com mudança (linha 146)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Speed-to-task"
+    best_of_class: "WordPress: endereço sugerido pelo título"
+    fix: "Gerar o endereço e deixar editar (linha 136)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "Ghost: prévia ao lado do texto"
+    fix: "Editor com prévia e \"Ver no site\" (linhas 92 e 146-148)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24

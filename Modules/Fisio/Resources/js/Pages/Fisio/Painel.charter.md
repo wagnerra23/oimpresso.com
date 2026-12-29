@@ -6,7 +6,7 @@ related_prototype: prototipo-ui/cowork/Wagner/prototipos/fisio/Main.dc.html
 related_us: [US-FISIO-010, US-FISIO-072]
 owner: wagner
 status: draft
-last_validated: "2026-12-01"
+last_validated: "2026-12-24"
 parent_module: Fisio
 related_adrs: [93, 358, 437]
 alcance:
@@ -37,6 +37,7 @@ Mostrar ao fisioterapeuta, a partir do que os pacientes registraram no portal, a
 - Padrão premium do protótipo (US-FISIO-072): variação e linha de 5 semanas em cada KPI, calculadas no servidor — UC-FPN-14; filtros Todos · Em risco · Alta próxima e colunas Questionário · Financeiro · Próxima (pacote de sessões, nunca valor) — UC-FPN-12; fila por teclado J/K/E — UC-FPN-13.
 - Fallback humano do WhatsApp (etapa 02 T-09e): lista os envios de hoje que não chegaram (falha, fila parada ou canal da clínica caído), com link `wa.me` pré-preenchido; sem consentimento vigente, sem link — UC-FPN-09.
 - Estado vazio honesto: sem check-ins, a tela diz isso; nenhum número é inventado.
+- Abaixo de 768px cada paciente ativo vira um cartão com os mesmos dados da tabela — UC-FPN-15.
 
 ## Non-Goals — Features (NÃO faz)
 

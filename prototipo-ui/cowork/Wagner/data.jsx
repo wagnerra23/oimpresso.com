@@ -15,7 +15,7 @@ const COMPANIES = [
 // Auditoria: AUDITORIA_MODULOS.md. Cada item.id casa com a chave em MIGRATION_INFO (app.jsx).
 const MENU = [
   // ── Shortcuts de topo (não-grupos) — IA · Visão geral · Atendimento (ordem do vivo) ──
-  // "Jana" = tela única (jana-tela-unica.html): junta a Jana em abas e o Gerente. [W] 2026-12-14
+  // "Jana" = tela única (jana-unica-page.jsx): junta a Jana em abas e o Gerente. [W] 2026-12-14
   { id: "jana-unica", icon: "bot", label: "Jana",        shortcut: true },
   { id: "dash-legacy", icon: "chart", label: "Visão geral", shortcut: true },
   { id: "inbox",    icon: "inbox", label: "Atendimento", shortcut: true },
@@ -26,7 +26,6 @@ const MENU = [
     { id: "produtos",      icon: "product", label: "Produtos", ghosts: [
       { id: "prod-lista",     icon: "list",    label: "Todos os produtos" },
       { id: "prod-novo",      icon: "plus",    label: "Novo produto" },
-      { id: "prod-estoque",   icon: "chart",   label: "Relatório de estoque" },
       { id: "prod-historico", icon: "clock",   label: "Histórico de estoque" },
       { id: "prod-precos",    icon: "cash",    label: "Preços por grupo" },
       { id: "prod-massa",     icon: "pencil",  label: "Edição em massa" },
@@ -34,13 +33,7 @@ const MENU = [
       { id: "prod-etiquetas", icon: "print",   label: "Imprimir etiquetas" },
       { id: "prod-atualizar-preco", icon: "cash", label: "Atualizar preço" },
       { id: "prod-importar",  icon: "upload",  label: "Importar produtos" },
-      { id: "prod-importar-estoque", icon: "archive", label: "Importar estoque inicial" },
       { id: "prod-cadastros", icon: "grid",    label: "Cadastros de apoio" },
-    ]},
-    { id: "manufacturing", icon: "factory", label: "Fabricação", ghosts: [
-      { id: "mfg-producao",  icon: "orders", label: "Ordens de produção" },
-      { id: "mfg-relatorio", icon: "chart",  label: "Relatório de produção" },
-      { id: "mfg-config",    icon: "cog",    label: "Configurações" },
     ]},
   ]},
   { group: "COMERCIAL", items: [
@@ -62,39 +55,48 @@ const MENU = [
       { id: "crm-segmentos",   icon: "users",   label: "Segmentos de clientes" },
       { id: "crm-nps",         icon: "chart",   label: "NPS e captura de lead" },
     ]},
+    // [W] 2026-12-21 revisão de usabilidade: a tarefa do balcão (PDV, ~50 por dia na ROTA LIVRE) vem
+    // primeiro; "POS" vira "PDV". Os canais de venda (catálogo QR, loja e marketplaces) ficam juntos
+    // no fim. "Portal Consulta OS" saiu: é a página pública que o cliente abre pelo link, sem login,
+    // e segue em "ver como o cliente vê" na Assistência técnica (PUBLICAS no app.jsx).
+    // "Assinaturas" daqui é a fatura recorrente do PDV (recurring_invoice), outro motor que a
+    // Cobrança Recorrente; vira "Vendas recorrentes" para não ter dois "Assinaturas".
     { id: "vendas",      icon: "cash",    label: "Vendas", ghosts: [
-      { id: "venda-pedidos",     icon: "orders", label: "Pedido de venda" },
-      { id: "venda-todas",       icon: "list",   label: "Todas as vendas" },
+      { id: "venda-pdv",         icon: "cash",   label: "PDV" },
       { id: "venda-nova",        icon: "plus",   label: "Adicionar venda" },
+      { id: "venda-todas",       icon: "list",   label: "Todas as vendas" },
+      { id: "venda-cotacoes",    icon: "quote",  label: "Orçamentos" },
+      { id: "venda-pedidos",     icon: "orders", label: "Pedido de venda" },
+      { id: "venda-pos",         icon: "cash",   label: "Vendas do PDV" },
       { id: "venda-nova-producao", icon: "plus", label: "Nova venda (produção atual)" },
-      { id: "venda-pos",         icon: "cash",   label: "lista de POS" },
-      { id: "venda-pdv",         icon: "cash",   label: "POS" },
+      { id: "venda-nova-cotacao", icon: "plus",  label: "Adicionar cotação" },
       { id: "venda-nova-rascunho", icon: "plus", label: "Adicionar rascunho" },
       { id: "venda-rascunhos",   icon: "quote",  label: "Lista de rascunhos" },
-      { id: "venda-nova-cotacao", icon: "plus",  label: "Adicionar cotação" },
-      { id: "venda-cotacoes",    icon: "quote",  label: "Orçamentos" },
-      { id: "venda-devolucoes",  icon: "list",   label: "lista de devolução" },
+      { id: "venda-devolucoes",  icon: "list",   label: "Devoluções" },
+      { id: "venda-devolver",    icon: "list",   label: "Devolver venda" },
       { id: "venda-remessas",    icon: "truck",  label: "Remessas" },
       { id: "venda-descontos",   icon: "cash",   label: "Descontos" },
-      { id: "venda-assinaturas", icon: "clock",  label: "Assinaturas" },
-      { id: "venda-devolver",    icon: "list",   label: "Devolver venda" },
-      { id: "venda-importar",    icon: "upload", label: "Importação de vendas" },
+      { id: "venda-assinaturas", icon: "clock",  label: "Vendas recorrentes" },
       { id: "venda-margem",      icon: "percent", label: "Margem da venda" },
       { id: "venda-pagamento-maquininha", icon: "cash", label: "Pagamento: maquininha e offline" },
+      { id: "venda-importar",    icon: "upload", label: "Importação de vendas" },
       { id: "catalogo-qr", icon: "grid",  label: "Catálogo QR" },
       { id: "woocommerce", icon: "plug",  label: "WooCommerce" },
       { id: "marketplaces-pedidos", icon: "orders", label: "Pedidos dos marketplaces" },
-      { id: "portalos",    icon: "globe", label: "Portal Consulta OS" },
-    ]},
-    { id: "oficinaauto", icon: "car",     label: "Oficina Auto", ghosts: [
-      { id: "oficina-os", icon: "orders", label: "Nova OS" },
     ]},
     // Vestuário (Modules/Vestuario · group 'vender' no vivo, order 35) — entry top-level, ghost Etiquetas
     { id: "vestuario",   icon: "product", label: "Vestuário", ghosts: [
       { id: "vest-etiquetas", icon: "print", label: "Etiquetas" },
       { id: "vest-remarcacao", icon: "percent", label: "Remarcação por coleção" },
     ]},
-    // Fisio (Modules/Fisio · COMERCIAL no vivo, só para a empresa com o módulo no pacote). As telas são
+  ]},
+  // SAÚDE logo após COMERCIAL (ADR 0462, [W] 2026-12-01 lote S1; Sidebar.tsx SIDEBAR_GROUPS key 'saude').
+  // No vivo o grupo só aparece com item visível: Pacientes, Linha de cuidado, Equipe clínica e as
+  // profissões dependem do pacote de cada módulo. Esta empresa de exemplo tem só a Fisio.
+  // ASSOCIAÇÃO (key 'rede') e JURÍDICO também existem no vivo, só com os pacotes de associação e
+  // de escritório; o protótipo não desenha uma empresa com eles, então não entram aqui.
+  { group: "SAÚDE", items: [
+    // Fisio (Modules/Fisio · grupo SAÚDE no vivo desde 2026-12-01, ADR 0462; só para a empresa com o módulo no pacote). As telas são
     // as do canvas Prescreve Pro (prototipos/fisio/); a ordem segue a ADR 0437 §3.3. O canvas não desenha
     // a lista de pacientes, por isso ela não entra aqui. As outras telas ficam no seletor da página.
     { id: "fisio",       icon: "users",   label: "Fisio", ghosts: [
@@ -113,17 +115,21 @@ const MENU = [
     ]},
   ]},
   { group: "FINANÇAS", items: [
-    // [W] 2026-12-10 (ADR 0494): "Caixa do PDV" — "Caixa" sozinho confundia com o Fluxo de caixa.
-    { id: "venda-caixa", icon: "cash", label: "Caixa do PDV" },
+    // [W] 2026-12-21: volta a ser só "Caixa" (revê o "Caixa do PDV" de 2026-12-10, ADR 0494):
+    // há cliente de retaguarda que também usa o caixa, como a oficina mecânica, e não tem PDV.
+    { id: "venda-caixa", icon: "cash", label: "Caixa" },
     // [W] 2026-12-10: Cobrança virou aba do Financeiro; Banco ganhou entrada própria.
     { id: "financeiro", icon: "cash",    label: "Financeiro", ghosts: [
       { id: "cobranca",    icon: "receipt", label: "Cobrança" },
+      { id: "fin-conferir", icon: "shield", label: "A conferir" },
+      { id: "fin-despesas", icon: "receipt", label: "Despesas" },
       { id: "fin-fluxo",   icon: "chart",  label: "Fluxo de caixa" },
       { id: "fin-dre",     icon: "doc",    label: "DRE" },
       { id: "fin-impostos", icon: "receipt", label: "Impostos e obrigações" },
+      // Contas a receber/pagar aqui são as telas do legado (transaction_payment). A tarefa do dia
+      // é a lente "A receber"/"A pagar" do próprio Financeiro, a 1 clique: não sobem de lugar.
       { id: "fin-receber",  icon: "cash",    label: "Contas a receber" },
       { id: "fin-pagar",    icon: "cash",    label: "Contas a pagar" },
-      { id: "fin-despesas", icon: "receipt", label: "Despesas" },
       { id: "fin-dda",       icon: "receipt", label: "Boletos DDA e pagamento" },
       { id: "fin-cc-orcado", icon: "chart",  label: "Centro de custo e orçado" },
       { id: "fin-contabil",  icon: "book",   label: "Contabilidade" },
@@ -140,6 +146,7 @@ const MENU = [
     { id: "recurring",  icon: "refresh", label: "Cobrança Recorrente", ghosts: [
       { id: "rb-planos",  icon: "folder",  label: "Planos" },
       { id: "rb-faturas", icon: "receipt", label: "Faturas" },
+      { id: "rb-reajustes", icon: "chart", label: "Reajustes" },
       { id: "rb-config",  icon: "cog",     label: "Configurações" },
     ]},
   ]},
@@ -158,7 +165,7 @@ const MENU = [
     ]},
   ]},
   // No vivo também aparecem Reservas, Cozinha e Pedidos (restaurante) aqui, só para a empresa que
-  // tem o módulo no pacote. O protótipo desenha uma empresa sem eles. (A Fisio entrou em COMERCIAL.)
+  // tem o módulo no pacote. O protótipo desenha uma empresa sem eles. (A Fisio fica em SAÚDE.)
   { group: "PRODUÇÃO", items: [
     // Produção (comunicação visual) — OS como projeto. Entra 1º: é a visão do PCP sobre as OS abaixo.
     { id: "pcv", icon: "layers", label: "Painel de produção", ghosts: [
@@ -172,12 +179,21 @@ const MENU = [
     ]},
     { id: "os",     icon: "orders", label: "Ordens de Serviço" },
     { id: "entregas", icon: "car",  label: "Entregas e instalação" },
+    // [W] 2026-12-21 revisão de usabilidade: tudo que é OS no mesmo grupo. Oficina Auto (OS de
+    // veículo) saiu de COMERCIAL; Fabricação (receita/ficha técnica e ordem de produção) saiu de CADASTRO.
+    { id: "oficinaauto", icon: "car",     label: "Oficina Auto", ghosts: [
+      { id: "ofi-ordens",     icon: "orders", label: "Ordens de serviço" },
+      { id: "ofi-aprovacoes", icon: "check",  label: "Aprovações" },
+      { id: "ofi-agenda",     icon: "clock",  label: "Agenda" },
+      { id: "ofi-veiculos",   icon: "car",    label: "Veículos" },
+      { id: "ofi-revisoes",   icon: "wrench", label: "Revisões" },
+    ]},
     // Comunicação Visual (Modules/ComunicacaoVisual · group 'producao' no vivo, order 55)
     { id: "cv",     icon: "print",  label: "Comunicação Visual" },
     // [W] 2026-11-06: sidebar e abas do topo mostram a MESMA lista. Rótulos da barra `MP.Tabs` do
     // `repair-page.jsx` ("Áreas da assistência técnica"), que é a lista do vivo (PR #10550).
     { id: "repair", icon: "wrench", label: "Assistência técnica", ghosts: [
-      { id: "rep-producao", icon: "grid",    label: "Produção" },
+      { id: "rep-producao", icon: "grid",    label: "Bancada" },
       { id: "rep-folhas",   icon: "orders",  label: "Folhas de OS" },
       { id: "rep-reparos",  icon: "cash",    label: "Reparos" },
       { id: "rep-status",   icon: "list",    label: "Status" },
@@ -185,16 +201,22 @@ const MENU = [
       { id: "rep-portal",   icon: "globe",   label: "Portal do cliente" },
       { id: "rep-config",   icon: "cog",     label: "Configurações" },
     ]},
+    { id: "manufacturing", icon: "factory", label: "Fabricação", ghosts: [
+      { id: "mfg-producao",  icon: "orders", label: "Ordens de produção" },
+      { id: "mfg-relatorio", icon: "chart",  label: "Relatório de produção" },
+      { id: "mfg-config",    icon: "cog",    label: "Configurações" },
+    ]},
   ]},
   { group: "ESTOQUE", items: [
     { id: "compras", icon: "archive", label: "Compras", ghosts: [
       { id: "cmp-pedidos",     icon: "orders", label: "Pedidos de compra" },
       { id: "cmp-requisicoes", icon: "doc",    label: "Requisições de compra" },
+      { id: "cmp-cotacoes",    icon: "scale",  label: "Cotações" },
       { id: "cmp-devolucoes",  icon: "truck",  label: "Devoluções de compra" },
       { id: "cmp-grade",       icon: "grid",   label: "Grade matrix (tam × cor)" },
       { id: "cmp-reposicao",   icon: "chart",  label: "Reposição e curva ABC" },
       { id: "cmp-entrada-xml", icon: "upload", label: "Entrada por XML" },
-      { id: "cmp-cards-novos", icon: "plus",   label: "Nova compra · cards novos" },
+      { id: "cmp-nova",        icon: "plus",   label: "Nova compra" },
     ]},
     { id: "estoque", icon: "refresh", label: "Movimentações", ghosts: [
       { id: "est-ajustes",            icon: "list",  label: "Ajustes de estoque" },
@@ -203,6 +225,7 @@ const MENU = [
       { id: "est-transferencia-nova", icon: "plus",  label: "Nova transferência" },
       { id: "est-vencimentos",        icon: "clock", label: "Vencimentos" },
       { id: "est-contagem",           icon: "check", label: "Contagem cíclica" },
+      { id: "prod-importar-estoque", icon: "archive", label: "Importar estoque inicial" },
     ]},
     { id: "assets",  icon: "archive", label: "Patrimônio", ghosts: [
       { id: "pat-bens",       icon: "grid",    label: "Bens" },
@@ -231,15 +254,26 @@ const MENU = [
       { id: "ess-config",     icon: "cog",    label: "Configurações" },
     ]},
   ]},
+  // [W] 2026-12-21 revisão de usabilidade: GESTÃO junta o que se consulta no dia a dia
+  // (relatórios, planilhas, base de conhecimento). SISTEMA fica com a administração.
+  { group: "GESTÃO", items: [
+    { id: "relatorios",  icon: "chart", label: "Relatórios", ghosts: [
+      { id: "rel-financeiro", icon: "cash",    label: "Financeiro" },
+      { id: "rel-comercial",  icon: "chart",   label: "Comercial" },
+      { id: "rel-estoque",    icon: "archive", label: "Estoque" },
+      { id: "rel-fiscal",     icon: "receipt", label: "Fiscal" },
+      { id: "relatorio-montavel", icon: "chart", label: "Montar relatório" },
+    ]},
+    { id: "kb",          icon: "book",  label: "Base de Conhecimento" },
+    { id: "planilhas",   icon: "grid",  label: "Planilhas", ghosts: [
+      { id: "planilha-nova", icon: "plus", label: "Criar planilha" },
+    ]},
+  ]},
   { group: "SISTEMA", items: [
     { id: "auditoria",   icon: "audit", label: "Auditoria" },
     { id: "fluxos",      icon: "cog",   label: "Fluxos e regras" },
-    // Voz do Cliente (Modules/VozDoCliente · entry sem group no vivo → default)
-    { id: "voz",         icon: "chat",  label: "Voz do Cliente" },
-    // Modo Suporte (ADR 0305/0309 · nasce no core, group 'sistema', order 90)
-    { id: "suporte",     icon: "shield", label: "Suporte", ghosts: [
-      { id: "suporte-visao", icon: "users", label: "Visão do cliente" },
-    ]},
+    // Chamados: item da PLATAFORMA (abaixo). Quem só tria os da própria empresa o vê aqui em SISTEMA.
+    // Modo Suporte: [W] 2026-12-21 "não quero suporte" — saiu do menu. A rota "suporte" segue no app.jsx.
     { id: "usuarios",    icon: "user",  label: "Usuários", ghosts: [
       { id: "funcoes",       icon: "shield", label: "Funções e permissões" },
       { id: "comissionados", icon: "cash",   label: "Comissionados" },
@@ -249,7 +283,7 @@ const MENU = [
     // Grupo "Configurações" — os 11 itens do AdminSidebarMenu.php, na mesma ordem (a própria
     // Configuração da empresa é o item pai). Reservas, Cozinha e Pedidos ficam nas abas de Mesas.
     // Canais de atendimento fica aqui até o protótipo ter o grupo Atendimento, onde o vivo o põe.
-    { id: "cfg-empresa", icon: "cog", label: "Configurações", ghosts: [
+    { id: "cfg-empresa", icon: "cog", label: "Configurações da empresa", ghosts: [
       { id: "cfg-locais",        icon: "globe",  label: "Locais comerciais" },
       { id: "cfg-fatura",        icon: "receipt", label: "Configurações da fatura" },
       { id: "cfg-barras",        icon: "grid",   label: "Código de barras" },
@@ -262,13 +296,8 @@ const MENU = [
       { id: "cfg-pacote",        icon: "refresh", label: "Assinatura de pacote" },
       { id: "atendimento-canais", icon: "inbox",  label: "Canais de atendimento" },
     ]},
-    { id: "relatorios",  icon: "chart", label: "Relatórios", ghosts: [
-      { id: "rel-financeiro", icon: "cash",    label: "Financeiro" },
-      { id: "rel-comercial",  icon: "chart",   label: "Comercial" },
-      { id: "rel-estoque",    icon: "archive", label: "Estoque" },
-      { id: "rel-fiscal",     icon: "receipt", label: "Fiscal" },
-      { id: "relatorio-montavel", icon: "chart", label: "Montar relatório" },
-    ]},
+    // Conectar meu Claude (US-COPI-155, [W] 2026-12-22): só o dono da empresa vê.
+    { id: "conectar-claude", icon: "bot", label: "Conectar meu Claude" },
     // Arquivos (Modules/Arquivos · DMS backbone ADR 0123). No vivo o DataController é NO-OP e a
     // UI nasce em Pages/Arquivos dentro do Admin Center (US-ARQ-013) — aqui entra como destino próprio.
     { id: "arquivos",    icon: "archive", label: "Arquivos", ghosts: [
@@ -276,13 +305,10 @@ const MENU = [
       { id: "arq-cofre",    icon: "shield", label: "Cofre" },
       { id: "arq-trilha",   icon: "audit",  label: "Trilha de acesso" },
     ]},
-    { id: "kb",          icon: "book",  label: "Base de Conhecimento" },
-    { id: "planilhas",   icon: "grid",  label: "Planilhas", ghosts: [
-      { id: "planilha-nova", icon: "plus", label: "Criar planilha" },
-    ]},
     { id: "governance", icon: "scale",     label: "Governança", ghosts: [
       { id: "gov-politicas",  icon: "shield", label: "Políticas" },
-      { id: "gov-auditoria",  icon: "audit",  label: "Auditoria" },
+      // A trilha daqui é a do MCP (mcp_audit_log), não a de cada registro da empresa (item Auditoria).
+      { id: "gov-auditoria",  icon: "audit",  label: "Registro do MCP" },
       { id: "gov-drift",      icon: "search", label: "Drift de escopo" },
     ]},
   ]},
@@ -293,7 +319,10 @@ const MENU = [
     // Governança → SISTEMA (o DataController declara group 'sistema'); Tarefas/Equipe saem da
     // nav (no vivo o group 'equipe' cai em __hidden__) mas seguem roteáveis via FORA_DA_NAV.
     // [W] 2026-08: Forja saiu de SISTEMA → PLATAFORMA (uso só p/ programação)
-    { id: "projects",   icon: "bot",       label: "Forja" },
+    // Um assunto por item (proposta [W] 2026-12-22): o que os clientes relatam · o trabalho interno · a parte técnica.
+    { id: "voz",        icon: "chat",      label: "Chamados" },
+    { id: "projects",   icon: "users",     label: "Equipe" },
+    { id: "manutencao", icon: "cog",       label: "Manutenção" },
     // [W] 2026-06-16: removidos da nav (Copiloto · MemCofre · Arquivos · Connector · Team MCP · SRS)
     // [W] 2026-08: removidos da nav também — Briefings · Frotas 360 (não serão usados)
   ]},
@@ -323,6 +352,7 @@ const SUPERADMIN_MENU = [
     { id: "sa-pacotes",     icon: "folder",  label: "Pacotes" },
     { id: "sa-comunicador", icon: "inbox",   label: "Comunicador" },
     { id: "sa-config",      icon: "cog",     label: "Configurações" },
+    { id: "sa-conexoes-ia", icon: "bot",     label: "Conexões de IA" },
     { id: "sa-usuarios",    icon: "users",   label: "Usuário 360°" },
   ]},
   { id: "modulos",        icon: "grid",    label: "Módulos" },
@@ -335,7 +365,8 @@ const SUPERADMIN_MENU = [
     { id: "cms-modulo",      icon: "plug",  label: "Módulo" },
   ]},
   { id: "connector",      icon: "plug",    label: "Conector (API)", ghosts: [
-    { id: "conn-docs",   icon: "book",   label: "Documentação da API" },
+    { id: "conn-webhooks", icon: "plug", label: "Webhooks" },
+    { id: "conn-docs",   icon: "book",   label: "Documentação" },
     { id: "conn-saude",  icon: "shield", label: "Saúde" },
     { id: "conn-modulo", icon: "cog",    label: "Módulo" },
   ]},
@@ -358,9 +389,12 @@ const FOOTER_LINKS = [
 // null = tudo. Afordância de protótipo — não vai pro F3.
 const SIDEBAR_PAPEIS = {
   "wagner (admin)": null,
-  "larissa (balcão)": ["jana-unica","inbox","dash-legacy","tarefas","clientes","produtos","venda-cotacoes","crm","vendas","oficinaauto","os","brief"],
-  "eliana (financeiro)": ["jana-unica","dash-legacy","clientes","venda-caixa","financeiro","cobranca","recurring","nfe","nfse","compras","relatorios","auditoria"],
-  "técnico (produção)": ["jana-unica","tarefas","os","repair","estoque","assets","ponto","kb"],
+  // [W] 2026-12-21 revisão de usabilidade: cada papel com as tarefas do dia da persona real
+  // (memory/clientes/*/personas). Ids só de item da sidebar; os antigos de NF-e/NFS-e viraram Fiscal.
+  "larissa (balcão)": ["jana-unica","inbox","dash-legacy","clientes","produtos","crm","vendas","vestuario","venda-caixa","financeiro"],
+  "eliana (financeiro)": ["jana-unica","dash-legacy","clientes","venda-caixa","financeiro","fin-extrato","recurring","fiscal","compras","relatorios","auditoria"],
+  "daniela (gerente da oficina)": ["jana-unica","dash-legacy","clientes","oficinaauto","os","entregas","venda-caixa","financeiro","fiscal","compras"],
+  "técnico (produção)": ["jana-unica","pcv","os","repair","estoque","assets","ponto","kb"],
 };
 
 // ─── ATALHOS — padrão "G X" do contrato do vivo. Só os hubs de uso diário levam atalho. ───
@@ -385,7 +419,7 @@ const ROUTE_STATE_LABEL = { mock: "Esqueleto — tela ainda não desenhada", stu
 const FORA_DA_NAV = [
   { id: "chat", icon: "chat", label: "Jana em abas (como está hoje)" },
   { id: "tarefas", icon: "inbox", label: "Tarefas" },
-  { id: "equipe",  icon: "users", label: "Equipe" },
+  { id: "equipe",  icon: "users", label: "Equipe · canais de conversa" },
 ];
 function flattenMenu() {
   const out = [];
@@ -644,6 +678,7 @@ const FIN_SUBNAV_RELATORIOS = [
 const FIN_SUBNAV = [
   { id: "financeiro",  icon: "cash",    label: "Lançamentos" },
   { id: "cobranca",    icon: "receipt", label: "Cobrança" },
+  { id: "fin-conferir",icon: "shield",  label: "A conferir", n: 1680 },
   { id: "fin-despesas",icon: "receipt", label: "Despesas" },
   { id: "fin-fluxo",   icon: "chart",   label: "Relatórios", grupo: FIN_SUBNAV_RELATORIOS.map((t) => t.id) },
   { id: "fin-impostos",icon: "receipt", label: "Impostos e obrigações" },
@@ -667,15 +702,45 @@ const FIN_SUBNAV_OVERFLOW = [
 // hue = SIDEBAR_GROUP_HUE do vivo (resources/js/Components/cockpit/shared.ts):
 // escala canon espaçada ≥25° no círculo cromático. PLATAFORMA é neutro (sem hue).
 const GROUP_META = {
-  "CADASTRO":  { icon:"book",    label:"Cadastro",  hue: 202,  key:"cadastro",  desc:"Clientes, produtos, catálogo, fabricação" },
-  "COMERCIAL": { icon:"cash",    label:"Comercial", hue: 55,   key:"comercial", desc:"CRM, vendas, oficina auto" },
+  "CADASTRO":  { icon:"book",    label:"Cadastro",  hue: 202,  key:"cadastro",  desc:"Clientes e produtos" },
+  "COMERCIAL": { icon:"cash",    label:"Comercial", hue: 55,   key:"comercial", desc:"CRM, vendas, vestuário" },
+  "SAÚDE":     { icon:"heartPulse", label:"Saúde", hue: 340, key:"saude",     desc:"Fisioterapia, pacientes, linha de cuidado" },
   "FINANÇAS":  { icon:"cash",    label:"Finanças",  hue: 145,  key:"financas",  desc:"Caixa, cobrança, financeiro, recorrente" },
   "FISCAL":    { icon:"receipt", label:"Fiscal",    hue: 175,  key:"fiscal",    desc:"NF-e, NFS-e, certificado" },
-  "PRODUÇÃO":  { icon:"factory", label:"Produção",  hue: 8,    key:"producao",  desc:"Painel de produção, OS, instalação, assistência técnica" },
+  "PRODUÇÃO":  { icon:"factory", label:"Produção",  hue: 8,    key:"producao",  desc:"Painel de produção, OS, entregas, oficina, assistência técnica, fabricação" },
   "ESTOQUE":   { icon:"archive", label:"Estoque",   hue: 315,  key:"estoque",   desc:"Compras, transferências, patrimônio" },
   "RH":        { icon:"users",   label:"RH",        hue: 88,   key:"pessoas",   desc:"Ponto, colaboradores" },
-  "SISTEMA":   { icon:"cog",     label:"Sistema",   hue: 245,  key:"sistema",   desc:"Auditoria, relatórios, planilhas, KB" },
-  "PLATAFORMA":{ icon:"folder",  label:"Plataforma", hue: null, key:"plataforma", desc:"Forja" },
+  // GESTÃO: hue 275 (o do grupo Equipe, que não aparece na sidebar). No vivo é token novo: decisão [W].
+  "GESTÃO":    { icon:"chart",   label:"Gestão",    hue: 275,  key:"gestao",    desc:"Relatórios, planilhas, base de conhecimento" },
+  "SISTEMA":   { icon:"cog",     label:"Sistema",   hue: 245,  key:"sistema",   desc:"Usuários, configurações, fluxos, auditoria" },
+  "PLATAFORMA":{ icon:"folder",  label:"Plataforma", hue: null, key:"plataforma", desc:"Chamados, equipe e manutenção" },
 };
 
+// Chamados separados por assunto (proposta [W] 2026-12-22): Chamados só com chamados, Equipe com o trabalho
+// interno e Manutenção com a parte técnica. Esta é a lista única: a tela Chamados e a Equipe leem daqui, por
+// isso o chamado aceito aparece na Equipe com o mesmo número, sem cadastro repetido.
+// quem = está resolvendo · espera = parado na decisão do dono, no canal Chamados da Jana · resposta = como terminou.
+window.CHAMADOS = (() => {
+  const AGORA = new Date(2026, 7, 24, 10, 40);
+  const atras = (h) => new Date(AGORA.getTime() - h * 36e5);
+  // Quem relatou lê a resposta em "Meus chamados" (chamado-relatar.jsx). Toda troca de `lista` avisa as telas abertas.
+  let lista = [
+    { id: 94, tela: "Compras", rota: "compras", sugestao: "Avisar quando a mesma nota de compra entrar duas vezes", modulo: "Compras", at: atras(0.7), empresa: "Papelaria Exemplo", autor: "Otávio Ramos", texto: "Lancei a mesma nota do fornecedor duas vezes e o sistema não avisou.", vista: "/purchases/create", sev: "média", status: "pending" },
+    { id: 93, tela: "NF-e", rota: "fiscal-nfe", modulo: "Fiscal", at: atras(1.5), empresa: "Gráfica Exemplo", autor: "Sílvia Souza", texto: "A nota recusada não diz qual campo do cadastro está faltando.", vista: "/fiscal/nfe", sev: "alta", status: "triaged", us: "CHAM-93", quem: "Claude", titulo: "Mostrar o campo que falta na nota recusada", hist: [{ t: "Claude começou", q: "Claude", at: atras(1) }, { t: "Aceito", q: "Paula", at: atras(1.2) }] },
+    { id: 92, tela: "Contagem cíclica", rota: "est-contagem", modulo: "Estoque", at: atras(4), empresa: "Vestuário Exemplo", autor: "Marcos Vinícius", texto: "A contagem de inventário perde o que digitei quando a internet cai.", vista: "/estoque/contagem", sev: "alta", status: "triaged", us: "CHAM-92", quem: "Ana", titulo: "Guardar a contagem quando a internet cai", hist: [{ t: "Ana pegou", q: "Ana", at: atras(2) }, { t: "Passou para a equipe", q: "Claude", at: atras(3) }, { t: "Aceito", q: "Paula", at: atras(3.6) }] },
+    { id: 91, tela: "Adicionar venda", rota: "venda-nova", sugestao: "Manter o total da venda ao trocar o cliente", modulo: "Vendas", at: atras(2), empresa: "Loja Exemplo", autor: "Renata Prado", texto: "O total da venda mudou depois que troquei o cliente. Precisei refazer a linha do banner.", vista: "/sells/create", sev: "alta", status: "pending" },
+    { id: 90, tela: "Financeiro", rota: "financeiro", modulo: "Financeiro", at: atras(5), empresa: "Gráfica Exemplo", autor: "Sílvia Souza", texto: "Baixa de boleto pago não aparece no extrato no mesmo dia. Fico sem saber se entrou.", vista: "/financeiro/receber", sev: "alta", status: "triaged", us: "CHAM-90", quem: "Claude", espera: true, titulo: "Mostrar o boleto pago no extrato do mesmo dia", hist: [{ t: "Correção pronta, esperando a aprovação na Jana", q: "Claude", at: atras(1) }, { t: "Aceito", q: "Paula", at: atras(4) }] },
+    { id: 89, tela: "Clientes", rota: "clientes", modulo: "Clientes", at: atras(9), empresa: "Vestuário Exemplo", autor: "Renata Prado", texto: "Na busca de cliente, digitar CNPJ com ponto não acha ninguém.", vista: "/cliente", sev: "média", status: "triaged", us: "CHAM-89", quem: "Claude", espera: true, titulo: "Achar cliente pelo CNPJ com ponto", hist: [{ t: "Correção pronta, esperando a aprovação na Jana", q: "Claude", at: atras(3) }, { t: "Aceito", q: "Paula", at: atras(8) }] },
+    { id: 88, tela: "Oficina", rota: "oficinaauto", modulo: "Oficina", at: atras(26), empresa: "Oficina Exemplo", autor: "Marcos Vinícius", texto: "No tablet da oficina o botão de iniciar execução fica atrás do teclado.", vista: "/oficina-auto/os/8815", sev: "média", status: "triaged", us: "CHAM-88", quem: "Claude", espera: true, titulo: "Botão de iniciar escondido pelo teclado no tablet", hist: [{ t: "Não consegui repetir no tablet; perguntei na Jana se passa para a equipe", q: "Claude", at: atras(6) }, { t: "Aceito", q: "Paula", at: atras(24) }] },
+    { id: 87, tela: "Etiquetas", rota: "vest-etiquetas", sugestao: "Imprimir o preço inteiro na etiqueta", modulo: "Vestuário", at: atras(31), empresa: "Loja Exemplo", autor: null, texto: "Etiqueta saiu com o preço cortado na direita.", vista: "/vestuario/etiquetas", sev: "baixa", status: "pending" },
+    { id: 86, tela: "Relatórios de estoque", rota: "rel-estoque", modulo: "Relatórios", at: atras(52), empresa: "Papelaria Exemplo", autor: "Otávio Ramos", texto: "Relatório de estoque demora uns 20 segundos com filtro de local vazio.", vista: "/reports/stock-report", sev: "baixa", status: "closed", us: "CHAM-86", quem: "Claude", fim: "Resolvido", resposta: "O relatório agora abre em 2 segundos, com ou sem filtro de local.", hist: [{ t: "Aprovado na Jana e publicado", q: "Wagner", at: atras(40) }, { t: "Aceito", q: "Paula", at: atras(50) }] },
+    { id: 85, tela: "Ordens de Serviço", rota: "os", modulo: "Produção", at: atras(74), empresa: "Loja Exemplo", autor: "Renata Prado", texto: "Não consigo imprimir a OS sem passar pelo orçamento antes.", vista: "/os/1187", sev: "média", status: "closed", fim: "Não vamos fazer", resposta: "A OS nasce do orçamento aprovado. Para um serviço rápido, use Venda no balcão e imprima dali.", hist: [{ t: "Fechado: não vamos fazer", q: "Paula", at: atras(60) }] },
+    { id: 84, tela: "Conciliação", rota: "fin-concil", modulo: "Financeiro", at: atras(96), empresa: "Gráfica Exemplo", autor: "Sílvia Souza", texto: "A conciliação some do menu quando entro pela empresa da matriz.", vista: "/financeiro/conciliacao", sev: "alta", status: "closed", us: "CHAM-84", quem: "Ana", fim: "Resolvido", resposta: "A conciliação aparece no menu da matriz e das filiais.", hist: [{ t: "Aprovado na Jana e publicado", q: "Wagner", at: atras(80) }, { t: "Aceito", q: "Paula", at: atras(94) }] },
+    { id: 83, tela: "Clientes", rota: "clientes", modulo: "Clientes", at: atras(120), empresa: "Oimpresso Matriz", autor: "Wagner Rocha", texto: "A lista de clientes volta para o começo quando eu fecho um cadastro.", vista: "/cliente", sev: "média", status: "closed", us: "CHAM-83", quem: "Claude", fim: "Resolvido", resposta: "A lista agora fica no mesmo lugar quando você fecha o cadastro.", hist: [{ t: "Aprovado na Jana e publicado", q: "Paula", at: atras(20) }, { t: "Aceito", q: "Paula", at: atras(118) }] },
+  ];
+  return { AGORA, EU: "Wagner Rocha", get lista() { return lista; }, set lista(v) {
+    // chamado repetido recebe a mesma resposta quando o original termina, venha ela de Chamados ou da Jana
+    lista = v.map((x) => { const o = x.igual && !x.juntou && v.find((y) => y.id === x.igual); return o && o.status === "closed" ? { ...x, juntou: true, fim: o.fim, resposta: o.resposta, lida: false } : x; });
+    window.dispatchEvent(new Event("oi:chamados")); } };
+})();
 window.MOCK = { COMPANIES, NFE_CERT, MENU, MENU_FLAT, USER_MENU, MENU_SHORTCUTS, SHORTCUT_TO_ROUTE, SUPERADMIN_MENU, FOOTER_LINKS, SIDEBAR_COUNTS, SIDEBAR_PAPEIS, ROUTE_STATE, ROUTE_STATE_LABEL, CONV, ROUTINES, TASKS, ORIGIN_COLORS, GROUP_META, FIN_SUBNAV, FIN_SUBNAV_BANCO, FIN_SUBNAV_OVERFLOW, FIN_SUBNAV_RELATORIOS };

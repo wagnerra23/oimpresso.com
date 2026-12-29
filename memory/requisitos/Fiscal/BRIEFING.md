@@ -2,7 +2,7 @@
 id: requisitos-fiscal-briefing
 module: Fiscal
 status: parcial
-updated_at: "2026-11-23"
+updated_at: "2026-12-17"
 distilled_at: "2026-11-23"
 distilled_by: "redestilação PARCIAL [C] — 2026-11-23: entraram em Capacidades e na Última mudança os PRs #11331, #11334, #11338, #11363 e #11392 (barra de lote, forma do protótipo no Cockpit, na NF-e e no SPED, testes dos débitos); Estado atual e Gaps seguem o retrato de 2026-11-06. Gatilho: distiller_freshness do sdd-scorecard acusou a porta >7d atrás do código (13 contra a linha de base 12). Antes — correção manual [C] — 2026-11-23: só a frase do estado da flag useV2NfeNaturezas na Última mudança, que dizia desligada para todas as empresas (medido por flag-get: ligada para biz=1 e biz=199). Antes — redestilação PARCIAL [C] — 2026-11-16: só entrou a Última mudança do PR #10942 (atalho Naturezas de operação no cockpit); Estado atual e Gaps seguem o retrato de 2026-11-06. Gatilho: distiller_freshness do sdd-scorecard acusou a porta >7d atrás do código (12 contra a linha de base 11). Antes — manual [C] — 2026-11-06 (auditoria Fiscal, lote 4): Estado atual, Capacidades e Gaps revistos contra o código do origin/main 0eb214f534 e os lotes 0 e 1 da auditoria (#10397, #10399, #10405, #10404, #10416, #10439, #10462). Antes — redestilação PARCIAL (2026-11-05): eventos no código e nos docs do módulo desde 2026-10-28 = #10117, #10133, #10153, #10160, #10178, #10196, #10201, #10268, #10314 e #10378. Só a Última mudança foi revista, pelos títulos e corpos dos PRs; Estado atual, Capacidades e Gaps seguem o retrato de 2026-10-20. Gatilho: distiller_freshness do sdd-scorecard acusou a porta >7d atrás do código depois do #10378 (main mediu 12 contra a linha de base 11). Redestilação anterior: 2026-10-28, PR #10117."
 ---
@@ -22,6 +22,7 @@ O Fiscal é a cara única do domínio fiscal: 8 telas sob `/fiscal` (Cockpit, NF
 - Eventos em timeline, com export CSV dos filtros ativos.
 - Config num lugar só: certificado A1, ambiente Homologação × Produção, contingência, séries e contador.
 - Geração do SPED EFD-ICMS/IPI com os 10 blocos obrigatórios e o COD_VER do ano, atrás da trava; "Gerar TXT" e "Ver prévia" no topo, para a competência selecionada na tabela.
+- Bloco K dos saldos: K200 do fim do mês e K280 do mês já entregue, com a função `sped_saldos` (desligada por empresa, para indústria e atacado obrigados). Sem certeza (arquivo entregue faltando no meio, volta de terceiro sem data, participante sem documento), avisa em vez de corrigir. A produção (K210 a K275) não sai.
 - Prévia da apuração do DAS pelo Anexo (só leitura, flag por empresa `useV2FiscalDas`).
 - Busca ⌘K de notas e DF-e, cada uma só para quem tem a permissão da tela dona.
 - Alerta diário de certificado A1 a vencer (`fiscal:cert-health-check`).
@@ -30,12 +31,33 @@ O Fiscal é a cara única do domínio fiscal: 8 telas sob `/fiscal` (Cockpit, NF
 
 ## Gaps
 - SPED: os 6 valores fixos do GAP-FISCAL-003 viraram fallback com motor tributário (US-FISCAL-020), mas a UF de origem ainda cai em `'SP'` e o cabeçalho do emitente está em discussão; a trava fica ligada até o PVA real. Liberar é decisão [W] (proposta `decisions/proposals/2026-09-04-sped-identificacao-do-emitente-fonte-de-verdade.md` §7).
-- Drawer "Enviar p/ contabilidade", status da SEFAZ e resumo de inadimplência do Cockpit seguem com dado de demonstração; a decisão [W] é marcar a procedência (SDD CU-FISC-16), ainda não feita.
+- Status da SEFAZ e resumo de inadimplência do Cockpit seguem com dado de demonstração (o drawer "Enviar p/ contabilidade" virou leitura real em 2026-12-18, UC-FNFE-94); a decisão [W] é marcar a procedência (SDD CU-FISC-16), ainda não feita.
 - DAS: falta lançar a pagar e a segregação de receitas (US-FISCAL-030). IBS/CBS: falta a Saúde fiscal apontar a regra do regime normal sem CST (US-FISCAL-025) e o split UF/Município (US-FISCAL-024).
 - O rollout para ROTA LIVRE (biz=4) está em pré-canary, aguardando testes manuais antes da promoção.
 - Pré-voo da NFC-e automática (2026-10-26, [W] 2026-10-26): nenhuma empresa foi ligada. A biz=4 e a biz=164 emitiam pelo Delphi (WR Comercial/OfficeImpresso), que está sendo migrado — ligar aqui duplicaria a nota; virou cutover por empresa (US-NFE-074 do NfeBrasil). A biz=1 estava ligada, mas com o certificado A1 vencido em 2026-08-06 e sem credenciamento NFC-e na SEFAZ-SC (rejeição 781).
 
 ## Última mudança
+Em 2026-12-23 (pacote do contador): nota de teste (homologação) deixou de entrar no pacote mensal de XML ao contador, no ZIP, no e-mail e na contagem. A gaveta "Enviar p/ contabilidade" avisa quantas ficaram fora (UC-FNFE-98).
+
+Em 2026-12-23 (Cobrança, correção): a gaveta de `/fiscal/nfe` deixou de mostrar título importado do sistema antigo. No smoke de produção, 2 das 4 notas com cobrança traziam o título de outro cliente, porque o importado guarda a linha do arquivo no lugar da venda (UC-FNFE-97, US-FIN-092). Vale também para a folha da OS da Oficina e do Reparo, que usa a mesma consulta.
+
+Em 2026-12-22 (Cobrança na gaveta): a gaveta da nota em `/fiscal/nfe` ganhou a seção "Cobrança" do protótipo: o título da venda no Financeiro, com link, vencimento, situação e valor (UC-FNFE-97). Quem não vê contas a receber lê só que a cobrança existe. Seguem fora da gaveta "Etapa" (a NF-e não tem etapas, ADR 0435) e "Arquivos · E-mails".
+
+Em 2026-12-22 (nota substituída): em `/fiscal/nfe`, a nota que a retransmissão trocou por outra aparece como "Substituída", com o aviso de que não há registro da inutilização do número na SEFAZ. "Inutilizada" fica só para o número em faixa autorizada (UC-FNFE-03). O topo deixou de chamar de "no mês" o total da empresa inteira.
+
+Em 2026-12-21 (situação da nota): em `/fiscal/nfe`, nota cancelada ou inutilizada mostra a própria situação, na lista e na gaveta. Antes valia o último código da SEFAZ: a inutilizada saía com a recusa antiga e a etiqueta "ação", e a cancelada como "Autorizado o uso da NF-e". "Ação" segue agora o mesmo conjunto do contador do topo (UC-FNFE-03). "Abrir a venda", no quadro "Jana sugere", abre direto na aba Fiscal. O painel `/fiscal` ainda decide pelo código.
+
+Em 2026-12-18 (topo da lista): `/fiscal/nfe` ganhou os botões **Eventos** (leva à timeline, com o total de eventos e faixas inutilizadas dos últimos 30 dias) e **Enviar p/ contabilidade** do protótipo (UC-FNFE-94). A gaveta usa o pacote mensal de XML ao contador (US-NFE-073), que só saía pelo agendamento: mostra competência, pré-checagem, conteúdo e histórico, baixa o ZIP e envia por e-mail ao contador cadastrado, com confirmação do que sai e reenvio explícito. Serve também ao Cockpit, no lugar da gaveta com números fixos.
+
+Em 2026-12-18 (Jana sugere): na gaveta da nota que a SEFAZ não aceitou, o quadro "Jana sugere" passou a seguir a tabela oficial de códigos da SEFAZ (antes contradizia o selo em 3 de 5 códigos) e só mostra botão que faz algo: abrir o produto do item recusado, retransmitir, abrir o cliente. Na nota denegada diz de quem é a pendência; quando é do cliente, abre o WhatsApp ou o e-mail com o aviso pronto para o operador conferir e enviar (UC-FNFE-95). Desde 2026-12-21 cobre também 709 e 716 (campos que o sistema preenche: só retransmitir) e 781 (empresa sem habilitação para NFC-e), e "Retransmitir" some na nota sem venda ligada.
+
+Em 2026-12-18 (cliente): clicar no nome do cliente numa linha de `/fiscal/nfe` filtra a lista por ele, com o chip "Filtrando por cliente" e o × que limpa, como no protótipo (UC-FNFE-93).
+
+Em 2026-12-17 (busca): a lista de `/fiscal/nfe` mostra o cliente da venda ligada à nota (razão social ou nome, CPF/CNPJ e UF do cadastro) e a busca acha por ele, como no protótipo. Antes a coluna saía "—" em toda nota (UC-FNFE-92).
+
+Em 2026-12-17 (filtros): a lista de `/fiscal/nfe` trocou os chips pelas **visões salvas** do protótipo (Todas, Pra resolver hoje, Janela 24h aberta, Aguardando SEFAZ, Só balcão), com caixa de situação e "Filtro manual" (UC-FNFE-90). A situação **Janela 24h** passou a filtrar a lista no servidor; antes só o contador respeitava a janela (UC-FNFE-89).
+Em 2026-12-17: a gaveta da nota em `/fiscal/nfe` ganhou as seções **Itens**, **Eventos SEFAZ** e **Auditoria** do protótipo (UC-FNFE-88), buscadas ao abrir por `GET /fiscal/nfe/{id}/detalhe`. Os itens vêm do XML da nota, ou das linhas da venda quando ainda não há XML. Seguem faltando, frente ao protótipo, Etapa, Cobrança, Arquivos e E-mails.
+Em 2026-12-17 (paginação): a lista de `/fiscal/nfe` ganhou o rodapé de paginação do protótipo (Anterior/Próxima, 8, 25 ou 50 por página, padrão 50). Antes, com mais de 50 notas no filtro, as mais antigas não apareciam (UC-FNFE-91).
 Em 2026-11-23: a barra de lote do Painel passou a funcionar (#11331, `NfeLoteController`: ZIP de XMLs, PDF único de DANFEs e reenvio por e-mail, só de nota autorizada da empresa) e foi levada à NF-e (#11392). A tabela do Painel, a da NF-e e a tela do SPED foram para a forma do protótipo, medida produção × espelho com a mesma sonda (#11363, #11392; medições em #11362 e #11382): título 600, Tipo em etiqueta, Status com borda, chave em mono e, no SPED, gerar e prévia no topo sem a coluna Export. O bloco "Débitos conhecidos" virou o `.fx-debito` do protótipo. Os débitos declarados caíram de 28 para 17 com testes de comportamento novos (SPED lido no arquivo, lista e retransmitir da NF-e, filtros da NFS-e — #11334, #11338).
 Em 2026-11-16 (PR #10942), o cockpit `/fiscal` ganhou no topo o atalho **Naturezas de operação**, que leva à seção de mesmo nome em `/nfe-brasil/tributacao` (a seção mora só lá). O botão só aparece com a flag por empresa `useV2NfeNaturezas` ligada e para quem tem `nfe.tributacao.manage` (UC-FCKP-17). Em 2026-11-23 a flag estava ligada para biz=1 e biz=199 (medido por `flag-get`); nas demais empresas a tela não muda.
 Em 2026-11-05/06 (auditoria do Fiscal, lotes 0 e 1): o ambiente da SEFAZ da manifestação, da distribuição DF-e e da inutilização passou a vir da configuração da empresa (#10405); as rotas passaram a exigir o pacote `fiscal_module` e o login liberado também na URL direta (#10404); cada item do menu checa a permissão da tela (#10416); a busca e os eventos respeitam a permissão de notas e de DF-e (#10439); e o erro técnico deixou de chegar à tela (#10462). A lane MySQL do NfeBrasil passou a rodar quando muda código do Fiscal (#10397).

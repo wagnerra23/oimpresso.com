@@ -337,6 +337,7 @@ final class ImportarAssociados
             'business_id' => $biz,
             'type' => 'customer',
             'is_customer' => 1,
+            'contact_type' => 'person',
             'name' => (string) $l['nome'],
             'mobile' => (string) $l['celular'],
             'city' => $l['cidade'] !== '' ? (string) $l['cidade'] : null,

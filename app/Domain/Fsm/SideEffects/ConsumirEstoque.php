@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Fsm\SideEffects;
 
+use App\Contracts\Assistencia\OrdemDeAssistencia;
 use App\Domain\Fsm\Contracts\SideEffectInterface;
 use App\Domain\Fsm\Models\StockReservation;
+use App\Utils\ProductUtil;
 use App\VariationLocationDetails;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -23,21 +25,34 @@ use Illuminate\Support\Facades\Schema;
  * as reservations active da transaction, o consumo cascateado por componente
  * já acontece automaticamente — single source of truth = stock_reservations.
  * Sem mudança de algoritmo necessária aqui.
+ *
+ * OS de assistência (UC-JSP-12): a baixa é a do núcleo, sem o corte em zero, como na venda da OS
+ * (UC-JSP-10). Com o corte, devolver a reserva devolveria mais do que saiu.
  */
 class ConsumirEstoque implements SideEffectInterface
 {
     public function execute(Model $subject, array $payload = []): void
     {
-        $reservations = StockReservation::query()
-            ->where('business_id', $subject->business_id)
-            ->where('transaction_id', $subject->getKey())
+        // Lote 3.1 Repair: id + tipo do sujeito — a OS N não consome a reserva da venda N.
+        $ativas = fn () => StockReservation::filtrarPorSujeito(StockReservation::query(), $subject)
             ->where('status', StockReservation::STATUS_ACTIVE)
             // US-PCP-031: reserva de insumo de OS (`pcp_ordem_id`) é baixada pelo apontamento da OS, nunca
             // aqui — consumir a quantidade reservada somaria uma 2ª baixa à real (regra mestre de estoque).
             ->when(Schema::hasColumn('stock_reservations', 'pcp_ordem_id'), fn ($q) => $q->whereNull('pcp_ordem_id'))
             ->get();
+        $reservations = $ativas();
+        if ($subject instanceof OrdemDeAssistencia && $reservations->isEmpty()) {
+            // Reserva vencida enquanto a peça não chegava, ou OS aprovada quando a reserva saía vazia.
+            app(ReservarEstoque::class)->ajustarPelaOs($subject);
+            $reservations = $ativas();
+        }
 
         $hasVld = Schema::hasTable('variation_location_details');
+        if ($subject instanceof OrdemDeAssistencia && $hasVld) {
+            // A linha da OS já está travada (ExecuteStageActionService), e a leitura acima veio depois da trava. Agora
+            // os saldos, na ordem do id, como na venda: ver TRAVA em App\Services\Sells\ReservaDaOsNaVenda.
+            app(ProductUtil::class)->travarSaldos($reservations->pluck('variation_id')->all(), $reservations->pluck('location_id')->all());
+        }
         // INV-1 (DOC-RAIZ-ESTOQUE §7): a baixa precisa ser auditável. Quando a tabela
         // activity_log existe (prod), gravamos via modelo Eloquent pra disparar o
         // LogsActivity 'inventory.stock' do VariationLocationDetails — mesma trilha do
@@ -62,9 +77,16 @@ class ConsumirEstoque implements SideEffectInterface
                 }
             }
 
+            if ($subject instanceof OrdemDeAssistencia && $r->variation_id) {
+                app(ProductUtil::class)->decreaseProductQuantity($r->product_id, $r->variation_id, $r->location_id, (float) $r->qty_reserved);
+
+                continue;
+            }
+
             if ($hasActivityLog) {
                 $vld = VariationLocationDetails::where('variation_id', $r->variation_id)
                     ->where('location_id', $r->location_id)
+                    ->lockForUpdate()
                     ->first();
 
                 if (! $vld) {

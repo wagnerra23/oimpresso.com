@@ -1,0 +1,6 @@
+# Guarda de disco do CT 100 (incidente 2026-12-18: / a 100%). Vai em /etc/cron.d/disk-guard (644).
+# Quem instala e mantém em dia: docker/oimpresso-mcp/scripts/self-update.sh (a cada 15 min), junto
+# com a cópia do script em /opt/oimpresso-infra/. Não editar no servidor: mude este arquivo.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+25 * * * * root flock -n /run/disk-guard.lock /opt/oimpresso-infra/ct100-disk-guard.sh >> /opt/oimpresso-infra/disk-guard.log 2>&1

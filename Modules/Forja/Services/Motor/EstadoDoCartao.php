@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
@@ -17,6 +18,7 @@ use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\ListaDeLigacaoAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
+use Modules\Forja\Services\Motor\Acoes\RetransmitirNfeAcao;
 
 /**
  * Em que pé está uma tarefa já decidida, em palavras simples, com o próximo passo.
@@ -41,6 +43,9 @@ use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
 class EstadoDoCartao
 {
     public const NADA_A_FAZER = 'Nada a fazer: o motor acompanha.';
+
+    /** Cartão que só avisa, depois do sim: a decisão do pedido segue na tela do módulo dono. */
+    private const DECIDA_NA_TELA = 'É com você: aprovar ou recusar o pedido é na tela do módulo.';
 
     /** @var array<string, int>|null janela de medição de cada ação, em dias (lida uma vez) */
     private ?array $janelas = null;
@@ -73,6 +78,7 @@ class EstadoDoCartao
         }
         $proximo = match (true) {
             (string) $t->acao_tipo === AprovarPagamentoAcao::ACAO => 'Aprovar, parquear ou recusar com motivo. '.AprovarPagamentoAcao::FRASE,
+            $mensagem === null && self::soAvisa($t) !== null => self::soAvisa($t),
             $mensagem === null => 'Aprovar, parquear ou recusar com motivo. Esta ação não manda mensagem ao cliente.',
             ($mensagem['status'] ?? null) === RascunhoDoGerente::NO_CARTAO => 'Aprovar para guardar o rascunho, parquear ou recusar com motivo. Nada sai da empresa: quem aplica é você.',
             ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Parquear ou recusar com motivo.',
@@ -176,7 +182,11 @@ class EstadoDoCartao
             if ($ate !== null && $ate->isFuture()) {
                 $hora = $ate->copy()->setTimezone('America/Sao_Paulo')->format('H:i');
 
-                return $e('na_janela', 'Aprovada: dá para desfazer', 'Você pode desfazer até as '.$hora.'.', 'Mudou de ideia? Toque em Desfazer até as '.$hora.'. '.($this->emPausa((int) $t->business_id) ? 'Depois disso ela espera você tirar o motor da pausa.' : 'Depois disso a ação segue sozinha.'));
+                return $e('na_janela', 'Aprovada: dá para desfazer', 'Você pode desfazer até as '.$hora.'.', 'Mudou de ideia? Toque em Desfazer até as '.$hora.'. '.match (true) {
+                    self::soAvisa($t) !== null => self::DECIDA_NA_TELA,
+                    $this->emPausa((int) $t->business_id) => 'Depois disso ela espera você tirar o motor da pausa.',
+                    default => 'Depois disso a ação segue sozinha.',
+                });
             }
         }
         if ($acao !== null && $t->getAttribute('executada_em') === null && $this->emPausa((int) $t->business_id)) {
@@ -190,7 +200,7 @@ class EstadoDoCartao
                 return $e('parado', 'Parado', 'Fora do horário comercial.', 'Sai sozinha no próximo horário comercial (seg a sex, 8h às 18h).');
             }
             if ($acao === null) {
-                return $e('feito', 'Aprovada', null, 'É com você: esta ação não manda nada sozinha.');
+                return $e('feito', 'Aprovada', null, self::soAvisa($t) !== null ? self::DECIDA_NA_TELA : 'É com você: esta ação não manda nada sozinha.');
             }
             if ($acao instanceof AprovarPagamentoAcao) {
                 return $e('na_fila', 'Aprovada', null, 'O título é aprovado no Financeiro na próxima rodada. Nada é pago nem sai do banco.');
@@ -206,6 +216,10 @@ class EstadoDoCartao
             }
 
             return $e('na_fila', 'Aprovada, na fila', trim('A mensagem sai na próxima rodada (a cada 15 minutos, em horário comercial).'.$porRegra), null);
+        }
+
+        if ($status === 'enviada' && $pago <= 0 && ($exec['entrega'] ?? null) === ExecutorDeAcoes::NA_FILA) {
+            return $e('na_fila', 'Na fila do WhatsApp', 'A mensagem está na fila e ainda não saiu.'.$porRegra, 'Nada a fazer. Se não sair, o motivo aparece aqui.');
         }
 
         return match ($status) {
@@ -226,7 +240,7 @@ class EstadoDoCartao
             'parada_regra_desligada' => $e('parado', 'Parado', $motivo, 'Nada saiu.'),
             AprovarPagamentoAcao::APROVADO => $e('feito', 'Feito', $motivo, 'O pagamento segue no Financeiro: nada foi pago.'),
             AprovarPagamentoAcao::NAO_APROVADO => $e('parado', 'Parado', $motivo, 'Aprove o título no Financeiro.'),
-            'nao_enviada', 'sem_canal' => $e('parado', 'Parado', 'Não saiu: '.($motivo ?? 'falha no envio').'.', 'Faça o contato como sempre.'),
+            'nao_enviada', 'sem_canal' => $e('parado', 'Parado', 'Não saiu: '.(FalhaDoEnvio::emPalavras($motivo) ?? 'falha no envio').'.', 'Faça o contato como sempre.'),
             default => $e('feito', 'Feito', $motivo, null),
         };
     }
@@ -244,7 +258,12 @@ class EstadoDoCartao
         $motivo = isset($exec['motivo']) ? (string) $exec['motivo'] : null;
         $tipo = (string) (ExecutorDeAcoes::json($t->getAttribute('preparado'))['destinatario']['tipo'] ?? ((array) $t->explicacao)['destinatario']['tipo'] ?? '');
         $rotulo = ChaveDeEnvio::ROTULO_DAS_PESSOAS[$tipo] ?? 'esta pessoa';
+        $retransmite = (string) $t->acao_tipo === RetransmitirNfeAcao::ACAO && RetransmitirNfeAcao::ligadaNaEmpresa((int) $t->business_id);
 
+        if ($t->getAttribute('executada_em') === null && $retransmite && $status !== 'aguardando_horario') {
+            // Etapa 5: com a chave, o sim retransmite a nota (ou, se o cadastro não mudou, vai o recado ao contador).
+            return $e('na_fila', 'Aprovada, na fila', 'Na próxima rodada a nota sai de novo pelo NfeBrasil; se a causa da recusa ainda não mudou, vai o recado ao contador.', null);
+        }
         if ($t->getAttribute('executada_em') === null) {
             if ($status === 'aguardando_horario') {
                 return $e('parado', 'Parado', 'Fora do horário comercial.', 'Sai sozinha no próximo horário comercial (seg a sex, 8h às 18h).');
@@ -256,11 +275,18 @@ class EstadoDoCartao
             return $e('na_fila', 'Aprovada, na fila', 'A mensagem sai na próxima rodada (a cada 15 minutos, em horário comercial).', null);
         }
 
+        if ($status === 'enviada' && ($exec['entrega'] ?? null) === ExecutorDeAcoes::NA_FILA) {
+            return $e('na_fila', 'Na fila do WhatsApp', 'A mensagem está na fila e ainda não saiu.', 'Nada a fazer. Se não sair, o motivo aparece aqui.');
+        }
+
         return match ($status) {
+            RetransmitirNfeAcao::NA_FILA, 'retransmitindo' => $e('na_fila', 'Retransmitindo', $motivo, 'A nota sai de novo pelo NfeBrasil em instantes.'),
+            RetransmitirNfeAcao::RETRANSMITIDA => $e('feito', 'Nota retransmitida', $motivo, 'Nada a fazer.'),
+            RetransmitirNfeAcao::RECUSADA_DE_NOVO, RetransmitirNfeAcao::NAO_RETRANSMITIDA => $e('parado', 'Parado', $motivo, 'Confira a nota no Fiscal.'),
             'enviada' => $e('feito', 'Mensagem enviada', 'Mensagem enviada'.self::quando($exec).'.', 'Nada a fazer. Se a pessoa responder, a resposta chega no WhatsApp da empresa.'),
             'preparada_sem_envio' => $e('parado', 'Parado', $motivo ?? 'O envio estava desligado.', 'Nada saiu. A mensagem ficou guardada na tarefa.'),
             ExecutorDeAcoes::AGUARDA_APROVACAO => $e('parado', 'Parado', $motivo ?? 'A mensagem mudou depois da aprovação.', 'Nada saiu. Peça de novo na conversa se ainda precisar.'),
-            'nao_enviada', 'sem_canal' => $e('parado', 'Parado', 'Não saiu: '.($motivo ?? 'falha no envio').'.', 'Faça o contato como sempre.'),
+            'nao_enviada', 'sem_canal' => $e('parado', 'Parado', 'Não saiu: '.(FalhaDoEnvio::emPalavras($motivo) ?? 'falha no envio').'.', 'Faça o contato como sempre.'),
             default => $e('parado', 'Parado', $motivo ?? 'Não havia o que mandar.', 'Nada saiu.'),
         };
     }
@@ -304,6 +330,10 @@ class EstadoDoCartao
                 ->whereNull('b.estorno_de_id')
                 ->whereNull('e.id');
         }
+        if (Schema::hasColumn('fin_titulo_baixas', 'meio_pagamento')) {
+            // A perda quita sem o cliente pagar: não conta como pagamento.
+            TituloBaixa::semPerda($q, 'b.meio_pagamento');
+        }
         $baixas = $q->get(['b.titulo_id', 'b.valor_baixa', 'b.data_baixa']);
 
         $saida = [];
@@ -323,6 +353,14 @@ class EstadoDoCartao
         }
 
         return $saida;
+    }
+
+    /** Frase do cartão que só avisa (a decisão é na tela do módulo dono), ou null. */
+    private static function soAvisa(Tarefa $t): ?string
+    {
+        $frase = ((array) $t->explicacao)['so_avisa'] ?? null;
+
+        return is_string($frase) && $frase !== '' ? $frase : null;
     }
 
     /**

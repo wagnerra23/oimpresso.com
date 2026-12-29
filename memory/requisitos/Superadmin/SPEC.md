@@ -42,7 +42,7 @@ related_adrs:
 **Implementado em:** `Modules/Superadmin/Http/Controllers/BusinessController.php` · `Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx` · `Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/_components/NovoNegocio.tsx` · `Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/_components/AdicionarAssinatura.tsx` · `Modules/Superadmin/Notifications/NewBusinessNotification.php` · verificado@580be57 (2026-11-16)
 **Testado em:** `Modules/Superadmin/Tests/Feature/SuperadminNegociosContratoTest.php`
 - Tela: `superadmin/Negocios/Index` (Inertia desde a SA-O2; era `business/index.blade.php` + DataTables). Charter + casos ao lado do `.tsx` · RUNBOOK: `RUNBOOK-negocios.md`
-**Aceite:** a rota responde Inertia e não DataTables (UC-SANEG-01); 1 negócio = 1 linha e o total da página bate com a contagem real (UC-SANEG-02); admin de negócio é barrado enquanto o superadmin passa (UC-SANEG-03); a lista enxerga TODOS os business, cross-tenant intencional por ADR 0093 §exceções (UC-SANEG-04); valor de filtro fora da lista é descartado (UC-SANEG-05); `/superadmin/business/create` leva ao drawer "Novo negócio" da lista (UC-SANEG-11, #8714, 2026-10-05); o drawer só monta o formulário com `?novo=1` (UC-SANEG-12); o store recusa usuário e e-mail repetidos sem criar nada (UC-SANEG-13); "Adicionar assinatura" grava no negócio com o preço do pacote (UC-SANEG-14, #8733, 2026-10-05).
+**Aceite:** a rota responde Inertia e não DataTables (UC-SANEG-01); 1 negócio = 1 linha e o total da página bate com a contagem real (UC-SANEG-02); admin de negócio é barrado enquanto o superadmin passa (UC-SANEG-03); a lista enxerga TODOS os business, cross-tenant intencional por ADR 0093 §exceções (UC-SANEG-04); valor de filtro fora da lista é descartado (UC-SANEG-05); `/superadmin/business/create` leva ao drawer "Novo negócio" da lista (UC-SANEG-11, #8714, 2026-10-05); o drawer só monta o formulário com `?novo=1` (UC-SANEG-12); o store recusa usuário e e-mail repetidos sem criar nada (UC-SANEG-13); "Adicionar assinatura" grava no negócio com o preço do pacote (UC-SANEG-14, #8733, 2026-10-05); desde 2026-12-22 é a lista única de Clientes, com Office e online separados (UC-SANEG-15), uso e contrato do próprio sistema (UC-SANEG-16 e 18), pessoas atendidas só em número (UC-SANEG-17) e o sistema escolhido no cadastro (UC-SANEG-19).
 - Controller: `BusinessController` métodos `index/create/store/show/edit/update`
 - Aceite: criar business novo dispara `NewBusinessNotification` + `NewBusinessWelcomNotification` ao owner; permite reset de senha via `update_password_modal`
 
@@ -102,7 +102,7 @@ related_adrs:
 - Tela: `superadmin/Configuracoes/Index` (Inertia, #8361). `superadmin_settings/edit.blade.php` foi apagada no L5 (#10967)
 - Controller: `SuperadminSettingsController`
 - Tabela: `system` (key/value)
-**Aceite:** a tela responde Inertia (UC-SACFG-01) e barra admin de negócio (UC-SACFG-02); segredo nunca sai nas props, só "definido" (UC-SACFG-03); segredo em branco mantém o gravado e preenchido é regravado (UC-SACFG-04, UC-SACFG-05); quebra de linha num valor não abre linha nova no `.env` (UC-SACFG-06).
+**Aceite:** a tela responde Inertia (UC-SACFG-01) e barra admin de negócio (UC-SACFG-02); segredo nunca sai nas props, só "definido" (UC-SACFG-03); segredo em branco mantém o gravado e preenchido é regravado (UC-SACFG-04, UC-SACFG-05); quebra de linha num valor não abre linha nova no `.env` (UC-SACFG-06); a tela mostra o que está no arquivo mesmo com a configuração em cache (UC-SACFG-07) e salvar grava só o que mudou (UC-SACFG-08 a UC-SACFG-10).
 
 ### US-SUPER-009 — Pricing público (`/pricing`)
 **Como** visitante anônimo, **quero** ver planos disponíveis com preço/limite/feature comparison, **pra** decidir contratar.
@@ -144,13 +144,13 @@ Origem: levantamento de lacunas 2026-10-25 (P2 Plataforma — onboarding guiado 
 - Some quando todos os passos estão feitos ou o usuário dispensa (por empresa).
 - Link de ajuda contextual por tela apontando para a documentação existente.
 
-### US-SUPER-013 · Hub da plataforma: 6 abas, só agregados (PR U2)
+### US-SUPER-013 · Plataforma em números na Visão geral, só agregados (PR U2)
 
 > owner: wagner · priority: p1 · status: done · type: story · ADR 0479 (proposta) · ADR 0469 · U2-01, U2-07, U2-08
 
-**Implementado em:** `app/Http/Controllers/Plataforma/PlataformaController.php` · `app/Services/Plataforma/PainelDaPlataforma.php` · `resources/js/Pages/Plataforma/Painel.tsx` · `resources/js/Pages/Plataforma/Clientes.tsx` · `resources/js/Components/shared/AbasDaPlataforma.tsx` · `app/Http/Middleware/AdminSidebarMenu.php` (item "Plataforma" no grupo PLATAFORMA) · verificado@aa90e15 (2026-12-03)
-**Testado em:** `Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php` · `e2e/u2/usabilidade-u2.spec.ts`
-**Aceite:** só o superadmin abre `/plataforma` e `/plataforma/clientes` (403 por URL para os outros) · 6 abas na ordem Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte (UC-PLAHUB-01) · o painel só conta — nenhuma coluna de pessoa, contato ou dado clínico (UC-PLAHUB-02) · Clientes mostra o nome da empresa, o tipo e QUANTAS pessoas ela cuida, nunca quem (UC-PLACLI-01) · entrar na empresa é pelo Suporte, com motivo e registro (ADR 0305) · axe sem violação séria nos dois temas (UC-PLAHUB-03). O código mora no core (`app/`), não no módulo: a plataforma junta Associações, Clínica e Suporte.
+**Implementado em:** `app/Services/Plataforma/PainelDaPlataforma.php` · `Modules/Superadmin/Http/Controllers/SuperadminController.php` · `Modules/Superadmin/Resources/js/Pages/superadmin/Dashboard/_components/NumerosDaPlataforma.tsx` · `Modules/Superadmin/Http/Controllers/DataController.php` · `resources/js/Components/shared/SuperadminTabs.tsx` · `app/Http/Controllers/Plataforma/PlataformaController.php`
+**Testado em:** `Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php` · `e2e/u2/usabilidade-u2.spec.ts` · `Modules/Superadmin/Tests/Feature/SuperadminDashboardContratoTest.php`
+**Aceite:** a Visão geral (`/superadmin`) mostra os números da plataforma, e o serviço só conta: nenhuma coluna de pessoa, contato ou dado clínico (UC-PLAHUB-01, UC-PLAHUB-02) · `/plataforma` leva à Visão geral e `/plataforma/clientes` à lista única (403 por URL para quem não é superadmin) · a operadora fica fora dos números (UC-PLAHUB-04) · as telas do antigo hub são abas de Clientes, Associações e clínicas e Manutenção (UC-SB-16) · Clientes mostra na ficha QUANTAS pessoas a empresa cuida, nunca quem (UC-SANEG-17) · entrar na empresa é pelo Suporte, aberto pela ficha, com motivo e registro (ADR 0305) · axe sem violação séria nos dois temas (UC-PLAHUB-03).
 
 ## Anti-padrões (NÃO fazer)
 
@@ -168,4 +168,5 @@ Quais desses arquivos rodam numa lane de PR é pergunta para `node scripts/gover
 ## Histórico
 
 - 2026-12-03 · v1.1 — US-SUPER-013 (PR U2, ADR 0479 proposta): hub da plataforma `/plataforma` com 6 abas (Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte), só agregados; a empresa operadora fica fora de Clientes.
+- 2026-12-22 · v1.3 — US-SUPER-013: [W] juntou o hub `/plataforma` à Visão geral e reduziu PLATAFORMA a 8 itens (7 mais Chamados, item próprio abaixo de Clientes). Emenda o item do hub na ADR 0479 (proposta): as 6 abas deixam de existir, os números seguem só agregados.
 - 2026-12-03 · v1.2 — seguimento do U2 (refutação r3): `related_adrs` passa a citar a ADR 0479, que rege a US-SUPER-013.

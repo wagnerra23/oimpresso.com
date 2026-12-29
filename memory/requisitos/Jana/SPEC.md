@@ -190,14 +190,16 @@ O payload `sugestoesPendentes` existe no render e volta vazio enquanto não houv
 - **DoD extra:** card "Esse mês" (R$, #mensagens, #tokens, #usuários ativos); tabela por usuário (nome, #conversas, #mensagens, tokens consumidos, R$ aprox); gráfico diário 90d; preço lido de `config('copiloto.ai.pricing.{modelo}.{input,output}')` em USD/1k tokens × câmbio configurável; permissão `copiloto.admin.custos.view`.
 
 #### US-COPI-071 · Definir orçamento mensal de IA
-**Implementado em:** _pendente_ — tabela `copiloto_orcamentos`/`jana_orcamentos`, controller `Admin\OrcamentoController` e rotas `/ia/admin/orcamento` não existem (grep amplo em Modules/ + Database/Migrations sem match); QuotaEnforcer atual cobre cota por token MCP (`mcp_quotas`), não orçamento R$ por business
+**Implementado em:** _pendente_ — a tela para o admin da empresa escolher o valor não existe; o limite por empresa já vale e é a franquia do plano (`copiloto.pro_franquia`) e `copiloto.limite_ia`, lidos por `Modules/Jana/Services/LimiteDeIa/LimiteDeIaDaJana.php` (UC-IALIM-01..06, 2026-12-24)
 - **Rota:** `GET /copiloto/admin/orcamento` + `POST`
 - **Controller:** `Admin\OrcamentoController@show` + `@update`
 - **Como** admin do business **quero** definir limite de R$ por mês de IA **para** nunca tomar susto na fatura.
 - **DoD extra:** tabela `copiloto_orcamentos` (id, business_id, tipo enum [`mensal_business`, `diario_user`], limite_tokens, limite_brl, acao_estouro enum [`bloquear`, `alertar`, `degradar_modelo`]); plano comercial (Essencial/Profissional/Enterprise) define teto que admin não pode ultrapassar; wizard no primeiro acesso pergunta "quanto você quer gastar com IA por mês? R$ ___" + sugestão baseada no plano; permissão `copiloto.admin.orcamento.manage`.
 
 #### US-COPI-072 · Bloquear chamada IA quando orçamento estourar
-**Implementado em:** _pendente_ — middleware `EnforceOrcamento` não existe (grep sem match em Modules/); depende de US-COPI-071 (schema de orçamento R$ por business). QuotaEnforcer bloqueia por cota de token MCP (429), conceito distinto do teto R$/mês por business
+**Implementado em:** `app/Contracts/Ia/LimiteDeIa.php` · `Modules/Jana/Services/LimiteDeIa/LimiteDeIaDaJana.php` · `Modules/Jana/Listeners/LimiteDeIa/GuardaDoLimiteDeIa.php` (UC-IALIM-02, 04 e 05, 2026-12-24) — serviço em vez de middleware, porque job e função de módulo também chamam a IA; faltam os avisos por e-mail em 80% e 100%
+**Testado em:** `Modules/Jana/Tests/Feature/LimiteDeIaTest.php`
+**Aceite:** no limite, função com IA não chama a IA, a pessoa lê por quê e quando volta (429 com `message`), e a empresa vizinha segue.
 - **Componente:** middleware `EnforceOrcamento` (cross-cutting, sem rota própria)
 - **Como** admin do business **quero** que usuários não consigam usar IA depois de estourar o limite **para** conter custo.
 - **DoD extra:** middleware aplicado em `ChatController@send` e qualquer rota futura que chame IA; resposta HTTP `402 Payment Required` (ou `429`) com mensagem clara "Cota IA esgotada esse mês — fale com o admin"; admin recebe notificação in-app + email quando atinge 80% e 100% do limite; soft-degrade opcional (troca pra modelo mais barato em vez de bloquear).
@@ -217,7 +219,9 @@ O payload `sugestoesPendentes` existe no render e volta vazio enquanto não houv
 - **DoD extra:** UI sem campo de input; ao abrir, insere mensagem `role='system'` na própria conversa com texto "Visualizada por {admin_nome} em {timestamp}" (transparência — usuário vê na próxima vez que abrir); activitylog grava a ação; permissão `copiloto.admin.conversas.view`.
 
 #### US-COPI-075 · Card "Status do orçamento" no chat
-**Implementado em:** _pendente_ — componente `OrcamentoStatusCard` não existe (grep sem match em resources/); depende de US-COPI-071/072 (schema + cota R$ por business)
+**Implementado em:** rodapé do menu, `resources/js/Components/cockpit/Sidebar.tsx` (UC-SB-24): número, limite e anel por empresa; a cota por pessoa não existe
+**Testado em:** `Modules/Jana/Tests/Feature/LimiteDeIaTest.php`
+**Aceite:** toda tela mostra no rodapé o usado e o limite da empresa, laranja a partir de 90% e vermelho no limite, também com o menu recolhido e no celular.
 - **Componente:** `OrcamentoStatusCard` (visível em todas as telas `/copiloto/*`)
 - **Como** qualquer usuário **quero** ver quanto da minha cota / cota do business já foi consumida **para** me autorregular sem precisar perguntar pro admin.
 - **DoD extra:** badge no canto superior; verde (<60%), amarelo (60-90%), vermelho (>90%); admin enxerga cota do business, usuário comum enxerga cota individual; tooltip mostra detalhe (ex.: "23.4k de 50k tokens — sobram 7 dias do mês"); polling a cada 5min ou após cada mensagem enviada.
@@ -2322,3 +2326,70 @@ Origem: pedido de [W] (2026-12-12) — usar o Claude dele como "chefe de gabinet
 - **Guia do dono:** `memory/requisitos/Jana/GUIA-DONO-CLAUDE-MCP.md` (como ligar o Claude e criar o token).
 
 **DoD:** (1) as 6 tools aparecem para o dono da empresa e só para ele (ou superadmin); (2) a empresa vem do token, nunca de argumento — `business_id` no pedido é ignorado; (3) dono da empresa 1 nunca vê dado da 2, em nenhuma das tools, e cartão de outra empresa é "não encontrado"; (4) nenhuma tool muda linha alguma, provado por retrato das tabelas antes e depois; (5) cada cartão tem link absoluto para a tela do motor; (6) guia em português para o dono ligar o Claude.
+
+### US-COPI-154 · A chave do Claude de um cliente só enxerga a empresa dele
+
+> owner: claude · priority: p0 · estimate: 4h · type: story
+
+**Implementado em:** `Modules/Jana/Services/Mcp/EquipeDaPlataforma.php` · `Modules/Jana/Mcp/OimpressoMcpServer.php` · `Modules/Jana/Http/Middleware/McpAuthMiddleware.php`
+
+**Testado em:** `Modules/Jana/Tests/Feature/Mcp/TravaDaChaveDoClienteTest.php`
+
+Origem: [W] 2026-12-22, há cliente querendo ligar o próprio Claude ao sistema. O dono de qualquer empresa já passa em `jana.mcp.use` pelo papel `Admin#<empresa>`, e as tools de leitura da equipe (tarefas, decisões, sessões) e as de liga e desliga não perguntavam mais nada. Medido no mesmo dia: só a empresa operadora tinha chave ativa, então nada chegou a vazar.
+
+- **Quem é equipe:** usuário da empresa operadora (`constants.operator_business_id`, a mesma do Modo Suporte). Na dúvida, não é.
+- **Cliente** recebe só as tools que usam `ToolDeNegocio`, sem recursos nem prompts, com instruções próprias. Tool nova nasce fechada para ele.
+- **Endereços:** a chave do cliente só abre `POST /api/mcp`. Brief, sessões do Claude Code, KB e a conferência autenticada são da equipe.
+- **Equipe:** nada muda.
+
+**DoD:** (1) cliente lista e chama só as 6 tools de negócio; (2) chamar tarefa, decisão ou chave de liga e desliga devolve "não encontrada"; (3) os outros endereços recusam a chave do cliente; (4) a equipe segue com tudo.
+
+### US-COPI-155 · Conectar meu Claude: o dono liga e desliga sozinho
+
+> owner: claude · priority: p1 · estimate: 6h · type: story
+
+**Implementado em:** `Modules/Jana/Http/Controllers/ConectarClaudeController.php` · `resources/js/Pages/Jana/ConectarClaude.tsx` · `Modules/Jana/Services/Mcp/PacoteClaudeDesktop.php`
+
+**Testado em:** `Modules/Jana/Tests/Feature/ConectarClaudeTest.php` · `tests/js/jana-conectar-claude.test.tsx` · `Modules/Jana/Tests/Feature/Mcp/PacoteClaudeDesktopTest.php`
+
+Origem: [W] 2026-12-22, há cliente querendo ligar o próprio Claude. Até aqui só a equipe gerava o arquivo, em `/team-mcp/team`. Caminho: Sistema › Conectar meu Claude.
+
+- **Quem:** o dono da empresa (`DonoDoNegocioMcp`), com a Jana no pacote. Funcionário não vê o item nem abre a tela.
+- **Conexões:** só as do próprio usuário, até 5 ligadas, cada uma com nome e validade.
+- **Chave:** vai dentro do arquivo baixado, uma vez. Não aparece na tela nem fica guardada em claro.
+- **Depende de** US-COPI-154: o que a chave alcança é decidido no servidor MCP.
+- **Limite:** tirar a Jana do pacote não desliga chave já emitida. O corte é feito em US-COPI-156.
+
+**DoD:** (1) baixar cria uma conexão do usuário logado e devolve o arquivo; (2) desligar corta só a própria; (3) conexão de outra pessoa ou empresa é "não encontrada"; (4) quem não é dono recebe 403.
+
+### US-COPI-156 · Conexões de IA: quem ligou o Claude, uso e corte
+
+> owner: claude · priority: p1 · estimate: 4h · type: story
+
+**Implementado em:** `Modules/Jana/Http/Controllers/ConexoesIaController.php` · `resources/js/Pages/Jana/ConexoesIa.tsx`
+
+**Testado em:** `Modules/Jana/Tests/Feature/ConexoesIaTest.php` · `tests/js/jana-conexoes-ia.test.tsx`
+
+Origem: [W] 2026-12-22. Com o cliente ligando o próprio Claude (US-COPI-155), quem cuida da plataforma precisa ver quem conectou e cortar. Caminho: Plataforma › Manutenção › Conexões de IA.
+
+- **Quem:** só superadmin da plataforma (middleware `superadmin`). O dono de empresa não abre.
+- **Lista:** por empresa, com a pessoa, o último uso, a validade e as consultas dos últimos 30 dias.
+- **Cortar:** uma conexão, ou todas de uma empresa cliente. As da equipe só uma a uma.
+- **Limite:** o dono pode conectar de novo. Para impedir, tira-se a Jana do pacote da empresa.
+
+**DoD:** (1) mostra todas as conexões ligadas e nenhuma chave; (2) cortar grava quem cortou e quando; (3) cortar todas de uma empresa não toca nas outras; (4) dono de empresa recebe recusa.
+
+### US-COPI-153 · Cartão da Jana: compras do Delphi ligadas ao produto errado — **P2**
+
+> owner: maiara · priority: p2 · estimate: 4h · status: todo · type: story
+> blocked_by: US-COM-035
+
+Regra 4 da decisão aceita `memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md` (#12388), seção "Onde o aviso aparece".
+
+**Implementado em:** _pendente_ — US aberta: o motor de decisões recebe avisos de outros módulos, mas nenhum trata de compra ligada ao produto errado; depende da marca da US-COM-035.
+
+- Um cartão por empresa (nunca um por item) na aba Decisões: "N itens de compra vieram ligados a um produto que parece errado. Quer conferir?".
+- Lê a mesma marca "a conferir" da compra: conferiu em um lugar, some do outro.
+- Abre a lista começando pelos produtos que ainda são comprados.
+- O cliente pode dispensar o cartão. A Jana não corrige sozinha.
+- Teste: cartão só da empresa da sessão; zero itens = sem cartão.

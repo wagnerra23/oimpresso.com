@@ -22,6 +22,7 @@ class FiscalServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->registerViews();
         $this->loadMigrationsFrom(module_path($this->moduleName, 'Database/Migrations'));
+        \Modules\Fiscal\Services\AvisoDeNota::ligar();
 
         // GAP-FISCAL-002 — invalida cache KPIs Cockpit quando NFe/NFCe autorizada
         Event::listen(NFeAutorizada::class, InvalidaCockpitCacheListener::class);
@@ -38,6 +39,7 @@ class FiscalServiceProvider extends ServiceProvider
             $this->commands([
                 HabilitarBusinessCommand::class,
                 CertHealthCheckCommand::class,
+                \Modules\Fiscal\Console\Commands\RoteiroDeTesteCommand::class,
             ]);
         }
     }
@@ -45,6 +47,8 @@ class FiscalServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(\App\Contracts\Fiscal\MesesEntregues::class, \Modules\Fiscal\Services\Sped\MesesGuardados::class);
+        $this->app->bind(\App\Contracts\Fiscal\ImpostosDasNotas::class, \Modules\Fiscal\Services\ImpostoDasNotas::class);
     }
 
     protected function registerConfig(): void

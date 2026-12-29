@@ -1,35 +1,35 @@
 // @memcofre
-//   tela: /kb/v2 (port tri-pane do Cowork [CC])
+//   tela: /kb (port tri-pane do Cowork [CC]); /kb/v2 e /sops são 302 para /kb
 //   module: KB
 //   stories: ONDA 2 KB-Unificado (BRIEFING.md, ADR 0149 proposal)
-//   charter: resources/js/Pages/kb/Index.charter.md (v1.0 — 2026-05-15)
+//   charter: resources/js/Pages/kb/Index.v2.charter.md
 //   adrs: 0039 (cockpit), 0093 (multi-tenant Tier 0), 0104 (MWART), 0114 (gate visual)
 //
 // V2 ONDA 2 — port do protótipo Cowork prototipo-ui/cowork/Wagner/kb-page.jsx
 // pra Inertia React 19 + TS estrito + AppShellV2 + tokens canon OKLCH hue 240.
 //
-// NÃO substitui Index.tsx (V3 atual) — roda em paralelo em /kb/v2 pra Wagner
-// aprovar gate visual antes do cutover (ADR 0114).
+// Desde 2026-12-17 ([W]: "Fica a v2") é a única tela do KB: a antiga (kb/Index.tsx) saiu.
 //
-// Backend (ONDA 1 — 2026-07-29): /kb/v2 servido por KbController@indexV2 (dado real) e
+// Backend (ONDA 1 — 2026-07-29): /kb servido por KbController@indexV2 (dado real) e
 // o LEITOR do corpo por GET /kb/nodes/{slug} (KbNodeController@show → JOIN
 // mcp_memory_documents.content_md), consumido pelo NodeReader via `useKbNodeBody`.
-// Ainda em mock: /kb/paths e /kb/decision-trees. Sem props, a página cai em MOCK_NODES.
+// Trilhas e árvores de decisão chegam do controller como props adiadas (paths, decision_trees).
+// Só sem props (fora do controller: storybook/dev) a página cai nos MOCK_*.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
+import { Inline } from '@/Components/layout';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import * as React from 'react';
+import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import {
-  Sparkles,
   Search,
-  Plus,
   Map as MapIcon,
   Wrench,
   HeartPulse,
-  Network,
+  BookOpen,
 } from 'lucide-react';
 
 import CategorySidebar from './_components/CategorySidebar';
@@ -55,6 +55,7 @@ import type {
   KbIndexProps,
   KbNode,
 } from './_lib/types';
+import { fromDecisionTree } from './_lib/arvoreDeDecisao';
 import { findCategoryBySlug, fuzzyMatch, numBR } from './_lib/helpers';
 import { useKbFavorites } from './_lib/useKbFavorites';
 import { useKbRecent } from './_lib/useKbRecent';
@@ -73,8 +74,13 @@ function KbIndexV2(props: KbIndexProps) {
   const usingMock = !props.nodes;
   const categories: KbCategory[] = props.categories ?? MOCK_CATEGORIES;
   const subcategories = props.subcategories ?? MOCK_SUBCATEGORIES;
-  const paths = props.paths ?? MOCK_PATHS;
-  const troubleshooters = MOCK_TROUBLESHOOTERS; // TODO[CL]: adapter pra props.decision_trees real
+  // Vindo do controller, nunca cai em exemplo: `undefined` = ainda carregando (Inertia::defer),
+  // `[]` = a empresa não tem trilha/árvore. O MOCK_* só vale fora do controller (usingMock).
+  const paths = usingMock ? MOCK_PATHS : props.paths;
+  const troubleshooters = React.useMemo(
+    () => (usingMock ? MOCK_TROUBLESHOOTERS : props.decision_trees?.map(fromDecisionTree)),
+    [usingMock, props.decision_trees],
+  );
   const baseNodes: KbNode[] = (props.nodes?.data as KbNode[]) ?? MOCK_NODES;
   const pinnedNodes = props.pinned ?? baseNodes.filter((n) => n.pinned);
   const can = props.can ?? {
@@ -89,6 +95,9 @@ function KbIndexV2(props: KbIndexProps) {
 
   // KPIs e tags top — vêm do server ou são computados
   const kpis = props.kpis ?? computeMockKpis(baseNodes);
+  // Filtro, ⌘K e contagens só enxergam o que veio. Se o servidor tem mais, a tela diz (US-KB-008).
+  const totalNoServidor = props.nodes?.total ?? baseNodes.length;
+  const listaIncompleta = totalNoServidor > baseNodes.length;
   const tagsTop = props.tags_top ?? computeMockTagsTop(baseNodes, 16);
 
   // ── Estado de UI ────────────────────────────────────────────────
@@ -115,8 +124,8 @@ function KbIndexV2(props: KbIndexProps) {
   const [pathsOpen, setPathsOpen] = React.useState(false);
   const [troubleOpen, setTroubleOpen] = React.useState(false);
   const [healthOpen, setHealthOpen] = React.useState(false);
-  const [aiOpen, setAiOpen] = React.useState(false); // TODO[CL]: ONDA 4 — AI dialog
-  const [composerOpen, setComposerOpen] = React.useState(false); // TODO[CL]: ONDA 3 — composer
+  // "Perguntar ao KB" e "Novo SOP" (composer) ficam fora até a decisão B9 de [W] sobre quais
+  // vistas do protótipo entram: o botão existia e não abria nada (charter §6, sem botão morto).
 
   // Mobile pane (cats | list | reader)
   const [mobileView, setMobileView] = React.useState<'cats' | 'list' | 'reader'>(
@@ -241,8 +250,6 @@ function KbIndexV2(props: KbIndexProps) {
     setPathsOpen(false);
     setTroubleOpen(false);
     setHealthOpen(false);
-    setAiOpen(false);
-    setComposerOpen(false);
   }, []);
 
   const pickByRef = React.useCallback(
@@ -273,14 +280,14 @@ function KbIndexV2(props: KbIndexProps) {
   useKbKeyboardNav({
     paletteOpen,
     troubleOpen,
-    aiOpen,
+    aiOpen: false,
     pathsOpen,
     healthOpen,
-    composerOpen,
+    composerOpen: false,
     onOpenPalette: () => setPaletteOpen(true),
     onFocusSearch: focusSearchInput,
     onCloseAll: () => {
-      if (paletteOpen || troubleOpen || aiOpen || pathsOpen || healthOpen || composerOpen) {
+      if (paletteOpen || troubleOpen || pathsOpen || healthOpen) {
         closeAllOverlays();
       } else if (activeNode) {
         closeNode();
@@ -301,8 +308,6 @@ function KbIndexV2(props: KbIndexProps) {
     onEnter: () => {
       if (!activeNode && filteredNodes[0]) openNode(filteredNodes[0].id);
     },
-    onNewArticle: () => setComposerOpen(true),
-    onOpenAI: () => setAiOpen(true),
     onToggleFav: () => {
       if (activeNode) {
         toggleFav(activeNode.id);
@@ -318,57 +323,50 @@ function KbIndexV2(props: KbIndexProps) {
     hasActiveNode: !!activeNode,
   });
 
-  // ── Ações com toast (V1 mock; ONDA 1 vira fetch real) ─────────
-  const voteHelpful = (id: number) => {
-    // TODO[CL]: ONDA 1 — POST /kb/nodes/{id}/vote {kind:'helpful'}
-    toast.success('Voto registrado — obrigado!');
+  // ── Ações ─────────────────────────────────────────────────────
+  // Charter §6: NUNCA afirmar sucesso de ação que não aconteceu. Voto útil/desatualizado e
+  // anexar à OS não têm backend → não são renderizados (NodeReader esconde sem o handler).
+  // Re-verificar tem rota real (kb.nodes.reverify): o sucesso só aparece depois do 2xx.
+  const [reverifying, setReverifying] = React.useState(false);
+  const reverify = async (slug: string) => {
+    if (reverifying) return;
+    setReverifying(true);
+    try {
+      const csrf =
+        (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
+      const res = await fetch(`/kb/nodes/${encodeURIComponent(slug)}/reverify`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          Accept: 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRF-TOKEN': csrf,
+        },
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      toast.success('Documento confirmado como válido hoje');
+      router.reload({ only: ['nodes'] });
+    } catch {
+      toast.error('Não foi possível re-verificar. Nada foi gravado.');
+    } finally {
+      setReverifying(false);
+    }
   };
-  const voteOutdated = (id: number) => {
-    // TODO[CL]: ONDA 1 — POST /kb/nodes/{id}/vote {kind:'outdated'}
-    toast.success('Marcado como possivelmente desatualizado');
-  };
-  const reverify = (id: number) => {
-    // TODO[CL]: ONDA 1 — POST /kb/nodes/{slug}/reverify (requer kb.write)
-    toast.success('Artigo re-verificado e marcado como fresco');
-  };
-  const attachToOS = (id: number) => {
-    // TODO[CL]: ONDA 6 — POST /kb/nodes/{slug}/attach-to-current-os
-    toast.success('Artigo anexado à OS ativa');
-  };
-  const summarizeAI = (id: number) => {
-    // TODO[CL]: ONDA 4 — POST /kb/ai/summarize/{slug}
-    toast.info('Resumo IA — em breve (ONDA 4)');
-  };
-  const onPresent = () => {
-    // TODO[CL]: ONDA 5 — KBPresenter slides
-    toast.info('Modo apresentação — em breve (ONDA 5)');
-  };
-  const onPrint = () => {
-    // TODO[CL]: ONDA 5 — KBPrintSOP modal
-    toast.info('Imprimir SOP — em breve (ONDA 5)');
-  };
-  const onHistory = () => {
-    // TODO[CL]: ONDA 3 — GET /kb/nodes/{slug}/versions + restore
-    toast.info('Histórico de versões — em breve (ONDA 3)');
-  };
-  const onEdit = () => {
-    // TODO[CL]: ONDA 3 — composer
-    setComposerOpen(true);
-    toast.info('Composer — em breve (ONDA 3)');
-  };
+  // Resumo por IA, histórico, apresentar, imprimir e editar não têm tela ainda: sem handler, o
+  // NodeReader não desenha o botão ([W] 2026-12-29). O Grafo saiu do cabeçalho pelo mesmo motivo.
 
   // ──────────────────────────────────────────────────────────────
   return (
     <div className="flex flex-col gap-3 px-4 py-3 min-h-0 h-[calc(100vh-3.5rem)]">
       <PageHeader
-        icon="book-open"
-        title="Procedimentos Operacionais Padrão"
-        description={
+        leading={<BookOpen className="size-5 text-muted-foreground" aria-hidden="true" />}
+        title="Base de Conhecimento"
+        subtitle={
           usingMock
-            ? `${numBR(baseNodes.length)} SOPs · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas · MOCK (Agent A pendente)`
-            : `${numBR(kpis.total)} SOPs · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas`
+            ? `${numBR(baseNodes.length)} artigos · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas · MOCK (Agent A pendente)`
+            : `${numBR(Math.max(kpis.total, totalNoServidor))} artigos · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas`
         }
-        action={
+        actions={
           <div className="flex items-center gap-1.5 flex-wrap">
             <Button
               variant="ghost"
@@ -379,17 +377,6 @@ function KbIndexV2(props: KbIndexProps) {
               <MapIcon size={13} className="mr-1.5" />
               Trilhas
             </Button>
-            {can.ai_ask && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 text-xs text-primary"
-                onClick={() => setAiOpen(true)}
-              >
-                <Sparkles size={13} className="mr-1.5" />
-                Perguntar ao KB
-              </Button>
-            )}
             <Button
               variant="ghost"
               size="sm"
@@ -408,20 +395,6 @@ function KbIndexV2(props: KbIndexProps) {
               <Wrench size={13} className="mr-1.5" />
               Troubleshooter
             </Button>
-            {can.graph_view && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 text-xs"
-                onClick={() => {
-                  // TODO[CL]: ONDA 5 — router.visit('/kb/graph')
-                  toast.info('Visualização-grafo — ONDA 5');
-                }}
-              >
-                <Network size={13} className="mr-1.5" />
-                Grafo
-              </Button>
-            )}
             <Button
               variant="ghost"
               size="sm"
@@ -431,17 +404,6 @@ function KbIndexV2(props: KbIndexProps) {
               <kbd className="kb-kbd mr-1.5">⌘K</kbd>
               Buscar
             </Button>
-            {can.write && (
-              <Button
-                variant="default"
-                size="sm"
-                className="h-8 text-xs"
-                onClick={() => setComposerOpen(true)}
-              >
-                <Plus size={13} className="mr-1" />
-                Novo SOP
-              </Button>
-            )}
           </div>
         }
       />
@@ -451,8 +413,10 @@ function KbIndexV2(props: KbIndexProps) {
           Mais lido + Recentemente atualizados + Precisam revisão ja sao
           cobertos pelos 4 quadrantes do HealthPanel; Pinados é menor. */}
 
-      {/* Search bar (always-on, separado do command palette ⌘K) */}
-      <div className="relative">
+      {/* Search bar (always-on, separado do command palette ⌘K) + empresa ativa (NOVO-A).
+          Rótulo de leitura: a troca de empresa vive no CompanyPicker da Sidebar. */}
+      <Inline gap={3}>
+      <div className="relative flex-1 min-w-0">
         <Search
           size={14}
           className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
@@ -460,11 +424,11 @@ function KbIndexV2(props: KbIndexProps) {
         />
         <Input
           ref={searchInputRef}
-          placeholder="Filtrar SOPs por título, etiqueta ou autor (/, debounce 350ms)..."
+          placeholder="Filtrar por título, etiqueta ou autor"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          className="h-9 pl-9 text-sm"
-          aria-label="Buscar SOPs"
+          className="h-9 !pl-9 text-sm"
+          aria-label="Buscar artigos"
         />
         {searchInput && (
           <button
@@ -478,6 +442,23 @@ function KbIndexV2(props: KbIndexProps) {
           </button>
         )}
       </div>
+      {props.business?.name ? (
+        <p
+          className="shrink-0 text-xs text-muted-foreground max-w-[40%] truncate m-0"
+          data-testid="kb-buscando-em"
+          title={`Buscando em ${props.business.name}`}
+        >
+          Buscando em <span className="font-medium text-foreground">{props.business.name}</span>
+        </p>
+      ) : null}
+      </Inline>
+
+      {listaIncompleta ? (
+        <p role="status" className="m-0 text-xs text-warning-fg" data-testid="kb-lista-incompleta">
+          Lista e busca cobrem {numBR(baseNodes.length)} de {numBR(totalNoServidor)} documentos, os
+          atualizados por último.
+        </p>
+      ) : null}
 
       {/* Tri-pane */}
       <div
@@ -536,15 +517,10 @@ function KbIndexV2(props: KbIndexProps) {
           onPrev={() => prevNode && openNode(prevNode.id)}
           onNext={() => nextNode && openNode(nextNode.id)}
           onToggleFav={() => activeNode && toggleFav(activeNode.id)}
-          onVoteHelpful={() => activeNode && voteHelpful(activeNode.id)}
-          onVoteOutdated={() => activeNode && voteOutdated(activeNode.id)}
-          onReverify={() => activeNode && reverify(activeNode.id)}
-          onAttachToOS={() => activeNode && attachToOS(activeNode.id)}
-          onSummarizeAI={() => activeNode && summarizeAI(activeNode.id)}
-          onPresent={onPresent}
-          onPrint={onPrint}
-          onHistory={onHistory}
-          onEdit={onEdit}
+          onReverify={
+            can.write && !usingMock ? () => activeNode && reverify(activeNode.slug) : undefined
+          }
+          reverifying={reverifying}
           onPickRelated={openNode}
           onPickByRef={pickByRef}
           onPickTag={onPickTag}
@@ -561,15 +537,6 @@ function KbIndexV2(props: KbIndexProps) {
         nodes={baseNodes}
         categories={categories}
         onPickNode={openNode}
-        onAskAI={
-          can.ai_ask
-            ? (q) => {
-                // TODO[CL]: ONDA 4 — passar query pra AI Dialog
-                setAiOpen(true);
-                toast.info(`Perguntando à IA: "${q}" (ONDA 4)`);
-              }
-            : undefined
-        }
       />
 
       <PathsDialog
@@ -585,7 +552,6 @@ function KbIndexV2(props: KbIndexProps) {
         onOpenChange={setTroubleOpen}
         troubleshooters={troubleshooters}
         onPickByRef={pickByRef}
-        onAskAI={can.ai_ask ? () => setAiOpen(true) : undefined}
       />
 
       <HealthPanel
@@ -595,14 +561,13 @@ function KbIndexV2(props: KbIndexProps) {
         onPickNode={openNode}
       />
 
-      {/* TODO[CL]: ONDA 4 — AI Dialog (Perguntar ao KB com citações) */}
-      {/* TODO[CL]: ONDA 3 — Composer modal */}
+      {/* Perguntar ao KB e Composer: aguardam a decisão B9 de [W] (vistas do protótipo). */}
     </div>
   );
 }
 
 KbIndexV2.layout = (page: React.ReactNode) => (
-  <AppShellV2 title="SOPs" breadcrumbItems={[{ label: 'Conhecimento' }, { label: 'SOPs' }]}>
+  <AppShellV2 title="Base de Conhecimento" breadcrumbItems={[{ label: 'Base de Conhecimento' }, { label: 'Artigos' }]}>
     {page}
   </AppShellV2>
 );

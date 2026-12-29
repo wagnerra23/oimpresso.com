@@ -91,6 +91,11 @@ final class DecisaoDoDono
         self::MOTIVO_CEDO_DEMAIS, self::MOTIVO_NAO_COBRAR, self::MOTIVO_OUTRO,
     ];
 
+    /** Quem aprovou, no recibo (`contexto.aprovador`): o dono, ou a pessoa da área (ADR 0506). */
+    public const APROVADOR_DONO = 'dono';
+
+    public const APROVADOR_RESPONSAVEL = 'responsavel';
+
     public const MENSAGEM_MUDOU = 'A mensagem mudou desde que você viu. Confira de novo.';
 
     public const LIMITE_LOTE = 50;
@@ -106,6 +111,14 @@ final class DecisaoDoDono
     /** Teto da janela de desfazer, em minutos (a configuração não passa disso). */
     public const DESFAZER_MAXIMO = 60;
 
+    /**
+     * "Mandar depois" (pedido [W] 2026-12-15, opções de postagem no app): o dono aprova agora e marca a
+     * hora de sair, até este número de dias. A hora vira o fim da janela de desfazer (`desfazer_ate`):
+     * o executor já não roda nada na janela, e o dono pode desfazer até lá. O canal e as travas são os
+     * de sempre (ADR 0497): horário comercial, chaves de envio, 1 mensagem por cliente na janela.
+     */
+    public const ENVIAR_DEPOIS_MAXIMO_DIAS = 7;
+
     /** Status do recibo de uma aprovação desfeita (o executor só aceita aprovada/executada). */
     public const RECIBO_DESFEITO = 'desfeita';
 
@@ -120,6 +133,8 @@ final class DecisaoDoDono
      * @param  string|null  $motivoTipo  motivo rápido da recusa (null = texto livre, como "outro")
      * @param  string|null  $origem  de onde veio a decisão (null = tela do computador; `celular` = tela do celular)
      * @param  string|null  $loteId  aprovação em lote (o `aprovarLote` passa; desfazer o lote volta todos)
+     * @param  string|null  $aprovador  `responsavel` quando quem decide é a pessoa que o dono escolheu para a
+     *                                  área (ADR 0506): vai no recibo e não ensina o jeito do dono
      */
     public function decidir(
         int $businessId,
@@ -132,7 +147,10 @@ final class DecisaoDoDono
         ?string $motivoTipo = null,
         ?string $origem = null,
         ?string $loteId = null,
+        ?Carbon $enviarEm = null,
+        ?string $aprovador = null,
     ): Tarefa {
+        $aprovador = $aprovador === self::APROVADOR_RESPONSAVEL ? self::APROVADOR_RESPONSAVEL : self::APROVADOR_DONO;
         if ($businessId <= 0 || $userId <= 0) {
             throw new \InvalidArgumentException('Empresa e usuário são obrigatórios.');
         }
@@ -154,7 +172,22 @@ final class DecisaoDoDono
             }
         }
 
-        return DB::transaction(function () use ($businessId, $tarefaId, $decisao, $userId, $motivo, $preparadoHash, $mensagem, $motivoTipo, $origem, $loteId): Tarefa {
+        if ($enviarEm !== null) {
+            // A coluna guarda "Y-m-d H:i:s" sem fuso, e o Eloquent a lê no fuso padrão do PHP: converte
+            // para ele antes, senão "09:00-03:00" seria gravado como 09:00 de outro fuso.
+            $enviarEm = $enviarEm->copy()->setTimezone(date_default_timezone_get());
+            if ($decisao !== self::APROVAR) {
+                throw new \InvalidArgumentException('Só uma aprovação pode ser marcada para depois.');
+            }
+            if (! $enviarEm->isFuture()) {
+                throw new \InvalidArgumentException('A hora de mandar precisa ser depois de agora.');
+            }
+            if ($enviarEm->greaterThan(Carbon::now()->addDays(self::ENVIAR_DEPOIS_MAXIMO_DIAS))) {
+                throw new \InvalidArgumentException('Marque para no máximo '.self::ENVIAR_DEPOIS_MAXIMO_DIAS.' dias.');
+            }
+        }
+
+        return DB::transaction(function () use ($businessId, $tarefaId, $decisao, $userId, $motivo, $preparadoHash, $mensagem, $motivoTipo, $origem, $loteId, $enviarEm, $aprovador): Tarefa {
             /** @var Tarefa $tarefa */
             $tarefa = Tarefa::query()
                 ->where('business_id', $businessId)
@@ -182,9 +215,14 @@ final class DecisaoDoDono
                 $dados = array_merge($dados, $this->recusa($businessId, $tarefa, $userId, $motivoTipo ?? self::MOTIVO_OUTRO, $motivo, $agora, $origem));
             }
 
+            // Antes do recibo: "mandar depois" só vale para mensagem que sai, e com a janela instalada.
+            if ($enviarEm !== null && (! self::janelaInstalada() || ! $this->temJanela($tarefa))) {
+                throw new \DomainException('Esta decisão não manda mensagem: não dá para marcar hora.');
+            }
+
             if ($decisao === self::APROVAR && Schema::hasTable('jana_acao_aprovacoes')) {
-                $aprovado = $this->oQueFoiVisto($businessId, $tarefa, $preparadoHash, $mensagem, $userId);
-                $contexto = ['tarefa_id' => $tarefa->id, 'chave' => $tarefa->chave, 'rs_em_jogo' => $tarefa->rs_em_jogo, 'aprovador' => 'dono:'.$userId];
+                $aprovado = $this->oQueFoiVisto($businessId, $tarefa, $preparadoHash, $mensagem, $userId, $aprovador === self::APROVADOR_DONO);
+                $contexto = ['tarefa_id' => $tarefa->id, 'chave' => $tarefa->chave, 'rs_em_jogo' => $tarefa->rs_em_jogo, 'aprovador' => $aprovador.':'.$userId];
                 $previa = $tarefa->titulo;
                 if ($aprovado !== null) {
                     $previa = $aprovado['previa'];
@@ -192,6 +230,9 @@ final class DecisaoDoDono
                 }
                 if ($origem !== null) {
                     $contexto['origem'] = $origem;
+                }
+                if ($enviarEm !== null) {
+                    $contexto['enviar_em'] = $enviarEm->toIso8601String();
                 }
                 $recibo = AcaoAprovacao::query()->create([
                     'business_id' => $businessId,
@@ -208,6 +249,9 @@ final class DecisaoDoDono
             if ($decisao === self::APROVAR && self::janelaInstalada()) {
                 $minutos = $this->temJanela($tarefa) ? self::minutosParaDesfazer() : 0;
                 $dados['desfazer_ate'] = $minutos > 0 ? $agora->copy()->addMinutes($minutos) : null;
+                if ($enviarEm !== null && ($dados['desfazer_ate'] === null || $enviarEm->greaterThan($dados['desfazer_ate']))) {
+                    $dados['desfazer_ate'] = $enviarEm->copy();
+                }
                 $dados['lote_id'] = $minutos > 0 ? $loteId : null;
             }
 
@@ -291,6 +335,48 @@ final class DecisaoDoDono
                 ->lockForUpdate()
                 ->firstOrFail();
             $this->voltar($businessId, $tarefa, $userId, $origem, Carbon::now());
+
+            return $tarefa->refresh();
+        });
+    }
+
+    /**
+     * "Você deixou para depois" (UC-JUNICA-43): o dono traz de volta, agora, um cartão que ele parqueou.
+     * Só cartão `parqueada` da própria empresa; ele volta a ser proposta, para decidir de novo do jeito de
+     * sempre (nada é aprovado nem enviado aqui). A volta fica anotada em `explicacao.trazidas`.
+     *
+     * @throws \DomainException cartão que não está parqueado
+     */
+    public function trazerDeVolta(int $businessId, int $tarefaId, int $userId, ?string $origem = null): Tarefa
+    {
+        $this->conferirQuem($businessId, $userId, $origem);
+
+        return DB::transaction(function () use ($businessId, $tarefaId, $userId, $origem): Tarefa {
+            /** @var Tarefa $tarefa */
+            $tarefa = Tarefa::query()
+                ->where('business_id', $businessId)
+                ->whereKey($tarefaId)
+                ->lockForUpdate()
+                ->firstOrFail();
+            if ($tarefa->status !== Tarefa::PARQUEADA) {
+                throw new \DomainException('Este cartão não está guardado para depois.');
+            }
+            $explicacao = (array) $tarefa->explicacao;
+            $trazidas = (array) ($explicacao['trazidas'] ?? []);
+            $volta = ['em' => Carbon::now()->toIso8601String(), 'por' => $userId, 'parqueada_por' => $tarefa->decidida_por, 'parqueada_em' => $tarefa->decidida_em?->toIso8601String()];
+            if ($origem !== null) {
+                $volta['origem'] = $origem;
+            }
+            $trazidas[] = $volta;
+            $explicacao['trazidas'] = $trazidas;
+            $tarefa->update([
+                'status'       => Tarefa::PROPOSTA,
+                'decidida_em'  => null,
+                'decidida_por' => null,
+                'motivo'       => null,
+                'explicacao'   => $explicacao,
+            ]);
+            Log::info('forja.motor.parqueada.trazida', ['business_id' => $businessId, 'tarefa_id' => $tarefa->id, 'user_id' => $userId]);
 
             return $tarefa->refresh();
         });
@@ -437,7 +523,7 @@ final class DecisaoDoDono
      * @throws \InvalidArgumentException texto editado inválido
      * @throws \DomainException hash diferente do que o dono viu
      */
-    private function oQueFoiVisto(int $businessId, Tarefa $tarefa, ?string $preparadoHash, ?string $mensagem, int $userId = 0): ?array
+    private function oQueFoiVisto(int $businessId, Tarefa $tarefa, ?string $preparadoHash, ?string $mensagem, int $userId = 0, bool $aprende = true): ?array
     {
         $acao = $this->executor->acao((string) $tarefa->acao_tipo);
         if ($acao instanceof RascunhoDoGerente || $acao instanceof AprovarPagamentoAcao || $acao instanceof OrcamentoPelaConversaAcao) {
@@ -487,7 +573,9 @@ final class DecisaoDoDono
         if (! $visto) {
             throw new \DomainException(self::MENSAGEM_MUDOU);
         }
-        $this->aprenderComAAprovacao($businessId, $tarefa, $base, $editada, $userId);
+        if ($aprende) {
+            $this->aprenderComAAprovacao($businessId, $tarefa, $base, $editada, $userId);
+        }
 
         $contexto = [
             'preparado_hash' => (string) $final['hash'],

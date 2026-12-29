@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { CompartilharPlanilha, Excluir, Mover, NovaPasta, type Alvo } from './_components/AcoesPlanilha'
+import { useMemo, useState, type ReactNode } from 'react'
+import { CompartilharPlanilha, EditarPasta, Excluir, Mover, SEM_PASTA, type Alvo, type Pasta, type PastaAlvo } from './_components/AcoesPlanilha'
 import { Deferred, Head } from '@inertiajs/react'
 import { ChevronRight, FileSpreadsheet, Folder, MoreVertical, Plus, Search } from 'lucide-react'
 import AppShellV2 from '@/Layouts/AppShellV2'
@@ -25,9 +25,9 @@ import {
  * `memory/requisitos/Spreadsheet/RUNBOOK-spreadsheet-index.md`. Forma:
  * `prototipo-ui/cowork/Wagner/planilhas-page.jsx`.
  *
- * Atrás da flag `useV2SpreadsheetIndex`. Nova pasta, mover, compartilhar e excluir acontecem aqui
- * (`_components/AcoesPlanilha`, mesmos endpoints da Blade). O editor (Luckysheet) segue na Blade
- * até o #10033 (thread 04b).
+ * Única tela da lista desde o F5 de 2026-12-17 (a Blade foi apagada; `?legacy=1` redireciona).
+ * Nova pasta, renomear pasta, mover, compartilhar e excluir acontecem aqui (`_components/AcoesPlanilha`, mesmos
+ * endpoints de sempre). "Abrir" e "Criar planilha" levam a `Spreadsheet/Editor` (React, thread 04b).
  */
 
 type Planilha = {
@@ -39,10 +39,8 @@ type Planilha = {
   minha: boolean
   compartilhada: { usuarios: number; funcoes: number; tarefas: number }
 }
-type Pasta = { id: number; nome: string }
 type Props = { podeCriar: boolean; planilhas?: Planilha[]; pastas?: Pasta[] }
 
-const SEM_PASTA = 0
 const abrir = (id: number) => `/spreadsheet/sheets/${id}`
 const criar = (pasta?: number) => `/spreadsheet/sheets/create${pasta ? `?folder_id=${pasta}` : ''}`
 
@@ -57,7 +55,12 @@ function editada(iso: string | null): string {
 
 const plural = (n: number, um: string, varios: string) => (n ? `${n} ${n > 1 ? varios : um}` : null)
 
-type Acoes = { compartilhar: (a: Alvo) => void; mover: (a: Alvo) => void; excluir: (a: Alvo) => void }
+type Acoes = {
+  compartilhar: (a: Alvo) => void
+  mover: (a: Alvo) => void
+  excluir: (a: Alvo) => void
+  renomearPasta: (p: Pasta) => void
+}
 
 function Linha({ s, acoes }: { s: Planilha; acoes: Acoes }) {
   const c = s.compartilhada
@@ -66,7 +69,8 @@ function Linha({ s, acoes }: { s: Planilha; acoes: Acoes }) {
     plural(c.funcoes, 'função', 'funções'),
     plural(c.tarefas, 'tarefa', 'tarefas'),
   ].filter(Boolean).join(' · ')
-  const soCriador = s.minha ? undefined : 'Só quem criou a planilha'
+  // Como no protótipo: o rótulo diz por que a ação está desabilitada (o `title` não chega ao teclado nem ao leitor de tela).
+  const rotulo = (acao: string, curto: string) => (s.minha ? acao : `${curto} — só quem criou`)
 
   return (
     <Inline asChild gap={3}><li className="border-t px-3 py-2" data-testid="planilha">
@@ -94,15 +98,15 @@ function Linha({ s, acoes }: { s: Planilha; acoes: Acoes }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem asChild><a href={abrir(s.id)}>Abrir planilha</a></DropdownMenuItem>
-          <DropdownMenuItem disabled={!s.minha} title={soCriador} onSelect={() => acoes.compartilhar(s)}>
-            Compartilhar…
+          <DropdownMenuItem disabled={!s.minha} onSelect={() => acoes.compartilhar(s)}>
+            {rotulo('Compartilhar…', 'Compartilhar')}
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={!s.minha} title={soCriador} onSelect={() => acoes.mover(s)}>
-            Mover para outra pasta…
+          <DropdownMenuItem disabled={!s.minha} onSelect={() => acoes.mover(s)}>
+            {rotulo('Mover para outra pasta…', 'Mover')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={!s.minha} title={soCriador} onSelect={() => acoes.excluir(s)}>
-            Excluir planilha
+          <DropdownMenuItem disabled={!s.minha} onSelect={() => acoes.excluir(s)}>
+            {rotulo('Excluir planilha', 'Excluir')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -112,7 +116,8 @@ function Linha({ s, acoes }: { s: Planilha; acoes: Acoes }) {
 
 function Arvore({ planilhas, pastas, podeCriar, acoes }: { planilhas: Planilha[]; pastas: Pasta[]; podeCriar: boolean; acoes: Acoes }) {
   const [busca, setBusca] = useState('')
-  const [abertas, setAbertas] = useState<Set<number>>(() => new Set())
+  // Abre com todas as pastas abertas, como o protótipo (`planilhas-page.jsx`, `abertas` inicial).
+  const [abertas, setAbertas] = useState<Set<number>>(() => new Set([...pastas.map((p) => p.id), SEM_PASTA]))
   const q = busca.trim().toLowerCase()
 
   const grupos = useMemo(() => {
@@ -137,7 +142,7 @@ function Arvore({ planilhas, pastas, podeCriar, acoes }: { planilhas: Planilha[]
         <div className="relative min-w-64 flex-1">
           <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
-            className="pl-8"
+            className="!pl-8"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar planilha por nome"
@@ -173,6 +178,10 @@ function Arvore({ planilhas, pastas, podeCriar, acoes }: { planilhas: Planilha[]
                       <a href={criar(g.id || undefined)}>Criar aqui</a>
                     </Button>
                   )}
+                  {podeCriar && g.id !== SEM_PASTA && (
+                    <Button variant="ghost" size="sm" aria-label={`Renomear a pasta ${g.nome}`}
+                      onClick={() => acoes.renomearPasta({ id: g.id, nome: g.nome })}>Renomear</Button>
+                  )}
                 </Inline>
                 {open && (
                   <ul>
@@ -194,19 +203,39 @@ function Arvore({ planilhas, pastas, podeCriar, acoes }: { planilhas: Planilha[]
   )
 }
 
+/** Esqueleto no formato da árvore (cabeçalho de pasta + linhas), enquanto `planilhas`/`pastas` chegam. */
+function CarregandoArvore() {
+  return (
+    <div className="rounded-md border" role="status" aria-label="Carregando planilhas" data-testid="arvore-carregando">
+      {[0, 1].map((g) => (
+        <section key={g} className="border-t first:border-t-0">
+          <Skeleton className="m-2 h-5 w-48" />
+          {[0, 1, 2].map((l) => (
+            <Inline key={l} gap={3} className="border-t px-3 py-2">
+              <Skeleton className="size-4" />
+              <Skeleton className="h-4 flex-1" />
+              <Skeleton className="h-8 w-16" />
+            </Inline>
+          ))}
+        </section>
+      ))}
+    </div>
+  )
+}
+
 export default function SpreadsheetIndex({ podeCriar, planilhas, pastas }: Props) {
   const lista = planilhas ?? []
-  const [novaPasta, setNovaPasta] = useState(false)
+  const [pasta, setPasta] = useState<PastaAlvo>(null)
   const [compartilhar, setCompartilhar] = useState<Alvo | null>(null)
   const [mover, setMover] = useState<Alvo | null>(null)
   const [excluir, setExcluir] = useState<Alvo | null>(null)
-  const acoes: Acoes = { compartilhar: setCompartilhar, mover: setMover, excluir: setExcluir }
+  const acoes: Acoes = { compartilhar: setCompartilhar, mover: setMover, excluir: setExcluir, renomearPasta: setPasta }
   const subtitulo = planilhas && pastas
     ? `${lista.length} planilhas em ${pastas.length} pastas · ${lista.filter((s) => s.minha).length} criadas por você`
     : undefined
 
   return (
-    <AppShellV2 title="Planilhas" breadcrumbItems={[{ label: 'Planilhas' }]}>
+    <>
       <Head title="Planilhas" />
       <div data-contract="cabecalho">
         <PageHeader
@@ -215,7 +244,7 @@ export default function SpreadsheetIndex({ podeCriar, planilhas, pastas }: Props
           actions={
             podeCriar ? (
               <>
-                <Button variant="outline" onClick={() => setNovaPasta(true)}>Nova pasta</Button>
+                <Button variant="outline" onClick={() => setPasta(true)}>Nova pasta</Button>
                 <Button asChild>
                   <a href={criar()}><Plus className="size-4" aria-hidden="true" /> Criar planilha</a>
                 </Button>
@@ -230,24 +259,31 @@ export default function SpreadsheetIndex({ podeCriar, planilhas, pastas }: Props
         />
       </div>
 
-      {!podeCriar && (
-        <p className="mb-3 rounded-md border bg-muted/40 px-3 py-2 text-sm">
-          Você só tem acesso de leitura: abre e edita o que foi compartilhado com você, mas não cria pasta nem planilha.
+      <div className="px-6 py-4">
+        {!podeCriar && (
+          <p className="mb-3 rounded-md border bg-muted/40 px-3 py-2 text-sm">
+            Você só tem acesso de leitura: abre o que foi compartilhado com você, mas não grava alterações nem cria pasta ou planilha.
+          </p>
+        )}
+
+        <Deferred data={['planilhas', 'pastas']} fallback={<CarregandoArvore />}>
+          <Arvore planilhas={lista} pastas={pastas ?? []} podeCriar={podeCriar} acoes={acoes} />
+        </Deferred>
+
+        <p className="mt-3 text-xs text-muted-foreground">
+          Compartilhar, mover e excluir aparecem só para quem criou a planilha — quem recebeu abre e edita, mas não redistribui.
         </p>
-      )}
+      </div>
 
-      <Deferred data={['planilhas', 'pastas']} fallback={<Skeleton className="h-64 w-full" />}>
-        <Arvore planilhas={lista} pastas={pastas ?? []} podeCriar={podeCriar} acoes={acoes} />
-      </Deferred>
-
-      <p className="mt-3 text-xs text-muted-foreground">
-        Compartilhar, mover e excluir aparecem só para quem criou a planilha — quem recebeu abre e edita, mas não redistribui.
-      </p>
-
-      <NovaPasta aberto={novaPasta} onFechar={() => setNovaPasta(false)} />
+      <EditarPasta alvo={pasta} onFechar={() => setPasta(null)} />
       <CompartilharPlanilha alvo={compartilhar} onFechar={() => setCompartilhar(null)} />
       <Mover alvo={mover} pastas={pastas ?? []} onFechar={() => setMover(null)} />
       <Excluir alvo={excluir} onFechar={() => setExcluir(null)} />
-    </AppShellV2>
+    </>
   )
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+SpreadsheetIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Planilhas" breadcrumbItems={[{ label: 'Planilhas' }]}>{page}</AppShellV2>
+);

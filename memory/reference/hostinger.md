@@ -40,6 +40,10 @@ done; echo
 >
 > **Quando o deploy falha mesmo com os flags canônicos:** geralmente é **queda real da rota SSH do Hostinger** (a 443 pode continuar 200 enquanto a 65002 está inalcançável). Foi o caso 2026-06-11 ~12:30→13:30 (deploys 11:25/12:06/12:16 passaram; depois a 65002 caiu ~1h). Nenhum timeout sobrevive a outage de 1h dentro de job de 30min — **esperar a rota voltar e re-disparar UMA vez**, não ficar martelando.
 
+> **A causa mais comum hoje não é queda, é a máquina do runner (medido 2026-12-22).** De 15 a 22/12, 24 dos 26 deploys que falharam vieram de máquinas do GitHub sem rota nenhuma até a Hostinger: os 5 GETs na 443 deram `000` e o SSH deu timeout. Nos 45 deploys verdes conferidos, os 5 GETs deram `200`. Em 19 de 25 casos o deploy seguinte, em outra máquina, passou. Por isso o `deploy.yml` sonda a rota no começo (`scripts/deploy/sonda-rota.sh`: só acusa quando 443 **e** SSH estão mudos) e o `deploy-reprise.yml` refaz em outra máquina, até 3 vezes. Isso não encurta o `ConnectTimeout` do SSH, que segue em 180.
+>
+> **Máquina reservada para o deploy:** a variável `DEPLOY_RUNNER` do repositório, em JSON (ex.: `["self-hosted","ct100-deploy"]`), tira o deploy da fila que ele divide com os PRs. Sem ela, vale `ubuntu-latest`. Para desligar: `gh variable delete DEPLOY_RUNNER`.
+
 ### SSH config robusto (não cortar nenhum flag)
 
 ```bash

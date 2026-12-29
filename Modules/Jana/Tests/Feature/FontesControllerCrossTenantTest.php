@@ -14,6 +14,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
  * Follow-up #4474 — gate EXPLÍCITO de tenant no FontesController::update
+ * @covers-us US-KB-014
  * (Modules/KB, rota Jana PATCH /ia/metas/{id}/fonte, grupo /ia = só auth).
  *
  * IDOR CRÍTICO provado: `MetaFonte::updateOrCreate(['meta_id' => $metaId], $data)`
@@ -119,11 +120,15 @@ afterEach(function () {
     app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 });
 
+// `driver=http` e não `sql`: desde a auditoria KB 2026-12-22 (lote 0, PR 0.3) só o
+// superadmin grava fonte SQL — esse contrato mora em Modules/KB/Tests/Feature/
+// KbFonteMetaDriverTest.php. Aqui o que se mede é o isolamento entre empresas, e o
+// gate de tenant (findOrFail) roda antes da validação por driver.
 function fontePayload(): array
 {
     return [
-        'driver' => 'sql',
-        'config_json' => ['query' => 'SELECT 1'],
+        'driver' => 'http',
+        'config_json' => ['url' => 'https://exemplo.test/numero'],
         'cadencia' => 'diaria',
     ];
 }

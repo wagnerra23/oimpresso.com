@@ -262,7 +262,9 @@ class EssentialsUtil extends Util
     }
 
     /**
-     * get total leaves of and employee for given date
+     * Dias de licença da pessoa no período, para a folha. Na empresa que ligou `folha_licenca_aprovada`,
+     * só a aprovada, com os dias que caem no período. Nas outras, como sempre: todo pedido que começa e
+     * termina dentro dele.
      *
      * @param  int  $business_id
      * @param  int  $employee_id
@@ -271,20 +273,19 @@ class EssentialsUtil extends Util
      */
     public function getTotalLeavesForGivenDateOfAnEmployee($business_id, $employee_id, $start_date, $end_date)
     {
+        $so_aprovada = app(\Modules\Essentials\Services\RegrasDaLicenca::class)->config((int) $business_id)['folha_licenca_aprovada'];
         $leaves = EssentialsLeave::where('business_id', $business_id)
                         ->where('user_id', $employee_id)
-                        ->whereDate('start_date', '>=', $start_date)
-                        ->whereDate('end_date', '<=', $end_date)
+                        ->when($so_aprovada,
+                            fn ($q) => $q->where('status', 'approved')->whereDate('start_date', '<=', $end_date)->whereDate('end_date', '>=', $start_date),
+                            fn ($q) => $q->whereDate('start_date', '>=', $start_date)->whereDate('end_date', '<=', $end_date))
                         ->get();
 
         $total_leaves = 0;
-        foreach ($leaves as $key => $leave) {
-            $start_date = \Carbon::parse($leave->start_date);
-            $end_date = \Carbon::parse($leave->end_date);
-
-            $diff = $start_date->diffInDays($end_date);
-            $diff += 1;
-            $total_leaves += $diff;
+        foreach ($leaves as $leave) {
+            $de = max(\Carbon::parse($start_date)->toDateString(), \Carbon::parse($leave->start_date)->toDateString());
+            $ate = min(\Carbon::parse($end_date)->toDateString(), \Carbon::parse($leave->end_date)->toDateString());
+            $total_leaves += (int) \Carbon::parse($de)->diffInDays(\Carbon::parse($ate)) + 1;
         }
 
         return $total_leaves;

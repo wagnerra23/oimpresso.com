@@ -52,11 +52,14 @@ test('UC-CSHW-01 · LedgerTab.tsx — resumo período + resumo geral all-time', 
 
 test('LedgerTab.tsx — export PDF + email modal', function () {
     $tsxPath = __DIR__ . '/../../../../resources/js/Pages/Cliente/_show/LedgerTab.tsx';
-    $contents = file_get_contents($tsxPath);
+    // Desde 2026-12-16 o modal de e-mail é compartilhado com a página cheia do extrato.
+    $modalPath = __DIR__ . '/../../../../resources/js/Pages/Cliente/_components/EnviarExtratoEmail.tsx';
+    $contents = file_get_contents($tsxPath) . file_get_contents($modalPath);
 
     expect($contents)
         ->toContain('data-testid="ledger-pdf-btn"')
         ->toContain('data-testid="ledger-email-btn"')
+        ->toContain('<EnviarExtratoEmail')
         ->toContain('data-testid="ledger-email-modal"')
         ->toContain("'/contacts/send-ledger'")
         ->toContain('X-CSRF-TOKEN')

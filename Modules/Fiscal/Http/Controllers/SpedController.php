@@ -7,10 +7,17 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Fiscal\Models\SpedEntregue;
+use Modules\Fiscal\Services\Sped\ArquivoEntregue;
 use Modules\Fiscal\Services\Sped\EfdIcmsIpiLeiaute;
+use Modules\Fiscal\Services\Sped\SaldosDoBlocoK;
+use Modules\Fiscal\Services\ConferenciaSpedService;
+use Modules\Fiscal\Services\SpedContribuicoesService;
+use Modules\Fiscal\Services\SpedDasNotasService;
 use Modules\Fiscal\Services\SpedIcmsIpiGeneratorService;
 use Modules\Fiscal\Services\SpedReferenciaArquivoService;
 use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 
 /**
  * SPED & Livros (sub-página 7 do design KB-9.75).
@@ -66,7 +73,7 @@ class SpedController extends Controller
                 'mesIso'        => $start->format('Y-m'),
                 'notasAutorizadas' => $count,
                 'valorAutorizado'  => $valor,
-                'status'        => $i === 0 ? 'aberto' : ($i === 1 ? 'pronto' : 'entregue'),
+                'status'        => $i === 0 ? 'aberto' : ($i === 1 ? 'pronto' : 'fechado'),
                 'prazoEntrega'  => $i === 0 ? null : $start->copy()->addMonth()->day(15)->format('d/m/Y'),
                 'checagens'     => $this->checagens(
                     $start,
@@ -79,7 +86,9 @@ class SpedController extends Controller
 
         return Inertia::render('Fiscal/Sped', [
             'periodos' => $periodos,
-            'notice'   => 'SPED Fiscal (EFD ICMS-IPI) — gerador MVP saídas v3.1.1 disponível (PR #8). PIS/COFINS + Bloco E apuração + entradas em próximas Waves.',
+            'contribuicoes' => FuncoesDoFiscal::ligada((int) session('user.business_id'), 'sped_contribuicoes'),
+            'saldos' => FuncoesDoFiscal::ligada((int) session('user.business_id'), 'sped_saldos'),
+            'notice'   => 'Gere o arquivo do mês, confira com o contador e entregue pelo programa da Receita. O sistema não registra a entrega, e o prazo é o do seu estado.',
             // Prévia do conteúdo do TXT: ausência DECLARADA, não amostra fabricada.
             // Ver Sped.charter.md §Contrato destilado (decisão [W] pendente).
             'previaTxt' => null,
@@ -179,6 +188,7 @@ class SpedController extends Controller
         $futuraOk  = ! $inicioMes->copy()->startOfMonth()->isFuture();
         $fechadaOk = $inicioMes->copy()->endOfMonth()->isPast();
         $travaOk   = ! $travaLigada || $ehSuperadmin;
+        $pelaConferencia = ! $travaOk && ! $reativadaPeloSuperadmin && $this->saidaPorConferencia();
 
         // A DATA em que a competência encerra — o último dia do próprio mês.
         // O `UC-FSF1-03` do Cowork pede que o motivo do mês aberto a mostre, e o
@@ -195,7 +205,7 @@ class SpedController extends Controller
                 'ok'     => $anoOk,
                 'rotulo' => 'Ano dentro da faixa aceita',
                 'motivo' => $anoOk
-                    ? "Ano {$ano} está na faixa aceita (2020 até " . date('Y') . ')'
+                    ? "Ano {$ano} está na faixa aceita (2020 até " . now()->year . ')'
                     : "Ano {$ano} é anterior a 2020 — fora da faixa que o gerador aceita",
             ],
             [
@@ -217,9 +227,9 @@ class SpedController extends Controller
             ],
             [
                 'id'     => 'trava',
-                'ok'     => $travaOk,
+                'ok'     => $travaOk || $pelaConferencia,
                 'rotulo' => 'Trava do gerador liberada',
-                'motivo' => $travaOk
+                'motivo' => $pelaConferencia ? 'O arquivo é lido das notas autorizadas e baixa quando todas batem com ele' : ($travaOk
                     ? ($travaLigada
                         ? 'Trava ligada, mas o seu perfil de superadmin a dispensa — o download passa '
                             . 'por cima de uma proteção fail-secure, e você pode reativá-la nesta sessão'
@@ -232,9 +242,121 @@ class SpedController extends Controller
                             . 'liberar de novo é um clique, e o seu perfil de superadmin permite'
                         : 'Trava fiscal.sped_simples_only_lock está ligada: o gerador ainda usa valores '
                             . 'de fallback (CST 102, CFOP 5102) que só valem em Simples Nacional sem crédito '
-                            . 'de ICMS — liberar depende de decisão do responsável'),
+                            . 'de ICMS — liberar depende de decisão do responsável')),
             ],
         ];
+    }
+
+    /** GET /fiscal/sped/conferir/{ano}/{mes}: as notas contra o arquivo. Mostra a diferença, não entrega o arquivo. */
+    public function conferir(ConferenciaSpedService $conferencia, int $ano, int $mes): \Illuminate\Http\JsonResponse
+    {
+        abort_unless(auth()->user()->can('superadmin') || auth()->user()->can('fiscal.sped.export'), 403, 'Sem permissão fiscal.sped.export');
+        try {
+            return response()->json($conferencia->conferir((int) session('user.business_id'), $ano, $mes));
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    /** GET /fiscal/sped/contribuicoes/{ano}/{mes}: EFD-Contribuições do Lucro Presumido. Função desligada responde 404. */
+    public function contribuicoes(\Illuminate\Http\Request $request, SpedContribuicoesService $sped, int $ano, int $mes): HttpResponse|\Illuminate\Http\JsonResponse
+    {
+        abort_unless(auth()->user()->can('superadmin') || auth()->user()->can('fiscal.sped.export'), 403, 'Sem permissão fiscal.sped.export');
+        $businessId = (int) session('user.business_id');
+        abort_unless(FuncoesDoFiscal::ligada($businessId, 'sped_contribuicoes'), 404);
+        try {
+            $conteudo = $sped->gerar($businessId, $ano, $mes);
+        } catch (\PDOException $e) {
+            throw $e;
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        if ($request->boolean('resumo')) {
+            return response()->json(array_map(fn (int $centavos): float => $centavos / 100, $sped->resumo()) + ['pendencias' => $sped->pendencias()]);
+        }
+
+        return response($conteudo, 200, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Content-Disposition' => sprintf('attachment; filename="EFD-CONTRIBUICOES-%04d-%02d.txt"', $ano, $mes),
+        ]);
+    }
+
+    /** GET /fiscal/sped/saldos/{ano}/{mes}: o que vai no Bloco K do mês, para conferir. Função desligada responde 404. */
+    public function saldos(SaldosDoBlocoK $bloco, int $ano, int $mes): \Illuminate\Http\JsonResponse
+    {
+        $businessId = $this->empresaDosSaldos();
+        abort_unless($mes >= 1 && $mes <= 12 && $ano >= 2020, 404);
+        $ini = \Carbon\CarbonImmutable::createFromDate($ano, $mes, 1)->startOfMonth();
+        if (! $ini->endOfMonth()->isPast()) {
+            return response()->json(['message' => 'O mês ainda não terminou: o saldo é o do último dia.'], 422);
+        }
+        if (SaldosDoBlocoK::dispensada($businessId)) {
+            return response()->json(['message' => 'A empresa é do Simples, que é dispensado de informar o estoque (Bloco K). O arquivo do SPED vai sem os saldos.'], 422);
+        }
+        try {
+            $r = $bloco->doMes($businessId, $ini, FuncoesDoFiscal::ajustes($businessId)['sped_atividade'] === 'industria');
+        } catch (\PDOException $e) {
+            throw $e;
+        } catch (\RuntimeException $e) { // empresa sem CNPJ, com o motivo escrito para gente
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['itens' => count($r['saldos']), 'com_terceiros' => count(array_filter($r['saldos'], fn (array $s): bool => $s['de_quem'] === '1')),
+            'de_terceiros' => count(array_filter($r['saldos'], fn (array $s): bool => $s['de_quem'] === '2')), 'correcoes' => $r['correcoes'], 'avisos' => $r['avisos'],
+            'guardado' => SpedEntregue::where('business_id', $businessId)->where('competencia', $ini->toDateString())->exists()]);
+    }
+
+    /** POST /fiscal/sped/entregue: guarda os saldos do arquivo que foi para a Receita, só do mês aberto. Trocar o já guardado pede confirmação (409). */
+    public function guardarEntregue(\Illuminate\Http\Request $request, ArquivoEntregue $entregue): \Illuminate\Http\JsonResponse
+    {
+        $businessId = $this->empresaDosSaldos();
+        $request->validate(['arquivo' => ['required', 'file', 'max:51200'], 'mes' => ['required', 'date_format:Y-m'], 'substituir' => ['sometimes', 'boolean']], [
+            'mes.required' => 'Abra o mês do arquivo antes de guardar.', 'mes.date_format' => 'Abra o mês do arquivo antes de guardar.', 'arquivo.required' => 'Escolha o arquivo.', 'arquivo.max' => 'O arquivo passa de 50 MB.']);
+        try {
+            $g = $entregue->guardar($businessId, (string) $request->file('arquivo')->get(), (int) $request->user()->id,
+                \Carbon\CarbonImmutable::parse($request->string('mes')->value() . '-01'), $request->boolean('substituir'));
+        } catch (\PDOException $e) {
+            throw $e;
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage(), 'confirmar' => true], 409);
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        activity('fiscal.sped')->causedBy($request->user())->withProperties(['business_id' => $businessId, 'competencia' => $g->competencia->format('Y-m'), 'sha256' => $g->sha256])->log('entregue.guardado');
+
+        return response()->json(['mes' => $g->competencia->format('m/Y'), 'saldos' => $g->saldos === null ? null : count($g->saldos)]);
+    }
+
+    private function empresaDosSaldos(): int
+    {
+        abort_unless(auth()->user()->can('superadmin') || auth()->user()->can('fiscal.sped.export'), 403, 'Sem permissão fiscal.sped.export');
+        $businessId = (int) session('user.business_id');
+        abort_unless(FuncoesDoFiscal::ligada($businessId, 'sped_saldos'), 404);
+
+        return $businessId;
+    }
+
+    private function saidaPorConferencia(): bool
+    {
+        return (bool) config('fiscal.sped_liberar_conferido', false) && FuncoesDoFiscal::ligada((int) session('user.business_id'), 'sped_das_notas');
+    }
+
+    /**
+     * A saída da trava, desligada (`fiscal.sped_liberar_conferido`, decisão de [W]): a empresa que usa o arquivo lido das
+     * notas baixa o mês em que todas as notas batem com ele. Qualquer diferença, ou o arquivo antigo, segue na trava.
+     */
+    private function liberadoPelaConferencia(int $ano, int $mes): bool
+    {
+        if ($this->travaReativada() || ! $this->saidaPorConferencia()) {
+            return false;
+        }
+        try {
+            $r = app(ConferenciaSpedService::class)->conferir((int) session('user.business_id'), $ano, $mes);
+        } catch (\Throwable) {
+            return false;
+        }
+
+        return $r['notas'] > 0 && $r['diferencas'] === [];
     }
 
     /**
@@ -260,7 +382,7 @@ class SpedController extends Controller
         // restringe — quem nunca a usou tem exatamente o comportamento de antes.
         $bypassSuperadmin = (bool) auth()->user()->can('superadmin') && ! $this->travaReativada();
 
-        if ((bool) config('fiscal.sped_simples_only_lock', true) && ! $bypassSuperadmin) {
+        if ((bool) config('fiscal.sped_simples_only_lock', true) && ! $bypassSuperadmin && ! $this->liberadoPelaConferencia($ano, $mes)) {
             if ($this->travaReativada()) {
                 return response(
                     "Download SPED bloqueado: você reativou a trava nesta sessão.\n\n"
@@ -269,6 +391,10 @@ class SpedController extends Controller
                     503,
                     ['Content-Type' => 'text/plain; charset=UTF-8'],
                 );
+            }
+
+            if ($this->saidaPorConferencia()) {
+                return response('Há nota deste mês que não bate com o arquivo. Use "Conferir com as notas" para ver qual.', 422, ['Content-Type' => 'text/plain; charset=UTF-8']);
             }
 
             return response(
@@ -286,6 +412,7 @@ class SpedController extends Controller
 
         $businessId = (int) session('user.business_id');
 
+        $service = ConferenciaSpedService::gerador($businessId, $service, app(SpedDasNotasService::class));
         try {
             $conteudo = $service->gerar($businessId, $ano, $mes);
 
@@ -317,6 +444,10 @@ class SpedController extends Controller
 
             // Sem o `getMessage()` na resposta: o detalhe técnico fica no log (lote 1.4).
             report($e);
+            if ($service instanceof SpedDasNotasService && $e instanceof \RuntimeException && ! $e instanceof \PDOException) {
+                // O arquivo das notas para com o motivo escrito para gente: nota sem XML ou cadastro incompleto.
+                return response($e->getMessage(), 422, ['Content-Type' => 'text/plain; charset=UTF-8']);
+            }
 
             return response(
                 'Não foi possível gerar o arquivo SPED. O erro foi registrado; tente de novo ou fale com o suporte.',

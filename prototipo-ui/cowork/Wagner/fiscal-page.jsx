@@ -30,6 +30,9 @@ const FX_TABS = [
   { id: "fiscal-config", label: "Certificado" },
   { id: "fiscal-tributacao", label: "Tributação" },
   { id: "fiscal-sped", label: "SPED e livros" },
+  // [W] 2026-12-21: "Pôr o DAS nas abas". No vivo a aba só aparece na empresa com a tela ligada
+  // (a mesma regra do item do menu, `data.jsx`); o protótipo desenha uma empresa que tem.
+  { id: "fiscal-das", label: "Apuração do DAS" },
 ];
 
 function FxSubnav({ current }) {
@@ -190,8 +193,8 @@ function FxNotasTable({ rows, selected, onToggle, onToggleAll, onOpen, openedId,
             <th style={{ width: 34 }}><input type="checkbox" checked={selected.size === rows.length && rows.length > 0} onChange={onToggleAll} aria-label="Selecionar todas" /></th>
             <th style={{ width: 88 }}>Tipo</th>
             <th style={{ width: 88 }}>Número</th>
-            <th>Cliente / chave</th>
-            <th style={{ width: 168 }}>Status</th>
+            <th style={{ width: "32%" }}>Cliente / chave</th>
+            <th>Status</th>
             <th style={{ width: 132 }}>Prazo</th>
             <th style={{ width: 190, textAlign: "right" }}>Valor</th>
           </tr>

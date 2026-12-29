@@ -2,6 +2,7 @@
   "resources/js/Components/shared/DataTable.tsx": 1,
   "resources/js/Pages/Auditoria/Index.tsx": 1,
   "resources/js/Pages/Cliente/_show/SalesTab.tsx": 1,
+  "resources/js/Pages/Documentacao/Doc.tsx": 1,
   "resources/js/Pages/Documentacao/Index.tsx": 1,
   "resources/js/Pages/Essentials/Knowledge/Index.tsx": 1,
   "resources/js/Pages/Essentials/Knowledge/Show.tsx": 1,
@@ -17,6 +18,5 @@
   "Modules/Cms/Resources/js/Pages/Site/BlogPost.tsx": 1,
   "Modules/Cms/Resources/js/Pages/Site/Page.tsx": 1,
   "resources/js/Pages/TransactionPayment/Index.tsx": 1,
-  "resources/js/Pages/kb/Index.tsx": 1,
   "Modules/Forja/Resources/js/Pages/team-mcp/CcSessions/Index.tsx": 1
 }

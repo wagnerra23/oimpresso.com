@@ -1,27 +1,30 @@
-// ServiceOrderStageGate — "Checklist de etapa" (F3 OS-V2-5).
+// ServiceOrderStageGate — o próximo passo da OS (F3 OS-V2-5 · .ofd-proximo do protótipo).
 //
-// Mostra os requisitos da PRÓXIMA transição FSM da OS e bloqueia o avanço até que os
-// requisitos BLOQUEANTES estejam satisfeitos — espelho do gate ENFORÇADO no servidor
-// (ServiceOrderFsmActionController::execute valida a MESMA regra). Porta o conceito
-// StageGate do protótipo Cowork aprovado [W] 2026-06-09 (oficina-forms.jsx).
-//
-// Fonte da verdade: GET /oficina-auto/service-orders/{id}/fsm/gate. O CTA "Avançar"
-// dispara POST /fsm/execute {action_key} — quando o gerente/superadmin tem can_override,
-// um caminho secundário permite avançar com override (registrado na trilha).
+// Diz o que falta para a PRÓXIMA etapa e a avança. A trava é do servidor
+// (ServiceOrderFsmActionController::execute valida a MESMA regra): GET /fsm/gate lista os
+// requisitos, POST /fsm/execute {action_key} avança. Quem tem can_override pode avançar sem
+// completar, e isso fica registrado na trilha.
 //
 // Requisitos:
 //   - auto   → puxados do sistema (DVI/fotos/itens/aprovação). Bloqueiam.
 //   - manual → conferência humana (checkbox persistido local). Advisory, não bloqueia.
 //   - `assinatura` (entrega, só quando a empresa exige — US-OFICINA-048) → pendente, abre o
 //     quadro de assinatura abaixo da lista; salvar recarrega o gate.
+//   - `cliente` (etapa que cobra, só quando falta) → leva a Editar OS; nem o gerente libera.
 //
 // CRÍTICO React 19 — useCallback nos handlers. Multi-tenant Tier 0 [ADR 0093]: backend escopa.
 
-import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, Check, Loader2, Lock } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Link } from '@inertiajs/react';
+import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
+import { Skeleton } from '@/Components/ui/skeleton';
+import { cn } from '@/Lib/utils';
 import { Inline } from '@/Components/layout';
+import { ConfirmarAcaoDialog } from '../../_components/ConfirmarAcaoDialog';
+import { avisoDaCobranca, rotuloDaAcao, rotuloDaConfirmacao, type PrevisaoDeCobranca } from './avisoDaCobranca';
 import ServiceOrderSignaturePad from './ServiceOrderSignaturePad';
 
 interface GateRequirement {
@@ -37,6 +40,10 @@ interface ForwardAction {
   label: string;
   is_critical: boolean;
   target_stage: { key: string; name: string; color: string | null } | null;
+  /** Preenchida quando a etapa gera a venda: o avanço pede confirmação com valor e cliente. */
+  cobranca?: PrevisaoDeCobranca | null;
+  /** false = o papel do usuário não executa esta etapa. */
+  can_execute?: boolean;
 }
 
 interface GateResponse {
@@ -56,11 +63,30 @@ interface Props {
   enabled: boolean;
   /** Chamado após avançar a etapa — drawer pai refetch (status/itens/timeline). */
   onChanged?: () => void;
-  /** Bump pra forçar refetch quando o pipeline muda FORA daqui (ex.: "Iniciar pipeline
-      FSM" no FsmActionPanel) — sem isso o checklist fica stale até reabrir o drawer
+  /** Bump pra forçar refetch quando o pipeline muda FORA daqui (ex.: "Iniciar o
+      fluxo" no FsmActionPanel) — sem isso o checklist fica stale até reabrir o drawer
       (bug pego pelo E2E UC-11, run 27276374828). */
   refreshToken?: number;
+  /** "22/12 às 14:30", para a OS já entregue. */
+  entregueEm?: string | null;
+  /** Ação da vez ao lado do botão (reenviar link, abrir o título). */
+  extra?: ReactNode;
+  /** Demais ações da etapa; recebe a chave da que já está no botão principal. */
+  outrasAcoes?: (principal: string | null) => ReactNode;
 }
+
+/** O que falta fazer, em verbo: o rótulo do botão às vezes conta o que já houve ("Peças chegaram"). */
+const VERBO: Record<string, string> = {
+  iniciar_diagnostico: 'iniciar o diagnóstico',
+  enviar_orcamento: 'enviar o orçamento para aprovação',
+  aprovar_pedir_pecas: 'pedir as peças',
+  aprovar_executar: 'começar o serviço',
+  pecas_chegaram: 'começar o serviço',
+  concluir_servico: 'concluir o serviço',
+  entregar: 'entregar ao cliente',
+};
+
+const CARTAO = 'rounded-lg border border-border bg-card p-4 text-[13px] shadow-xs';
 
 function csrfToken(): string {
   return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
@@ -78,12 +104,14 @@ function readManual(osId: number): Record<string, boolean> {
   }
 }
 
-export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChanged, refreshToken = 0 }: Props) {
+export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChanged, refreshToken = 0, entregueEm, extra, outrasAcoes }: Props) {
   const [data, setData] = useState<GateResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [executing, setExecuting] = useState(false);
   const [manual, setManual] = useState<Record<string, boolean>>({});
+  // Avanço que cobra o cliente esperando o "sim" (guarda se foi com override).
+  const [aConfirmar, setAConfirmar] = useState<{ override: boolean } | null>(null);
 
   const fetchGate = useCallback(async () => {
     setLoading(true);
@@ -94,7 +122,7 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
         credentials: 'same-origin',
       });
       if (res.status === 403) {
-        setError('Sem permissão pra ver o checklist de etapa.');
+        setError('Sem permissão para ver o próximo passo.');
         setData(null);
         return;
       }
@@ -150,7 +178,7 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
           void fetchGate();
           return;
         }
-        toast.success(override ? 'Etapa avançada (override registrado).' : 'Etapa avançada.');
+        toast.success(override ? 'A OS mudou de etapa. Ficou registrado que o responsável liberou.' : 'A OS mudou de etapa.');
         await fetchGate();
         onChanged?.();
       } catch (e) {
@@ -162,184 +190,152 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
     [serviceOrderId, fetchGate, onChanged],
   );
 
-  if (loading) {
+  if (loading && !data) return <Skeleton className="h-32 w-full rounded-lg" />;
+
+  const etapa = data?.current_stage ?? null;
+  const forward = data?.forward_action ?? null;
+
+  if (!error && data?.in_pipeline && !forward && etapa?.is_terminal) {
+    const entregue = etapa.key === 'entregue';
     return (
-      <Inline className="text-xs text-muted-foreground">
-        <Loader2 size={14} className="animate-spin" />
-        Carregando checklist…
-      </Inline>
+      <section className={cn(CARTAO, entregue && 'border-success/45')}>
+        <h3 className="text-sm font-semibold text-foreground">{entregue ? 'Veículo entregue' : etapa.name}</h3>
+        <p className="mt-1 text-muted-foreground">
+          {entregue && entregueEm ? `${entregueEm}. ` : ''}Esta OS está encerrada.
+        </p>
+      </section>
     );
   }
 
-  if (error) {
-    return <p className="text-xs text-muted-foreground italic">{error}</p>;
-  }
-
-  if (!data || !data.in_pipeline) {
-    return (
-      <p className="text-xs text-muted-foreground italic">
-        Inicie o pipeline FSM (abaixo) pra ver o checklist da próxima etapa.
-      </p>
-    );
-  }
-
-  if (!data.forward_action) {
-    return (
-      <p className="text-xs text-muted-foreground italic">
-        OS no fim do fluxo — sem checklist de avanço.
-      </p>
-    );
-  }
-
-  const forward = data.forward_action;
-  // Sem requisitos cadastrados: avanço livre (sem checklist) — mostra só o CTA.
-  const items = data.requirements.map((r) => ({
-    ...r,
-    displayOk: r.type === 'manual' ? !!manual[r.key] : r.ok,
-  }));
-  const total = items.length;
-  const doneDisplay = items.filter((i) => i.displayOk).length;
-  const pct = total > 0 ? Math.round((doneDisplay / total) * 100) : 100;
-  const ready = data.satisfied; // só requisitos BLOQUEANTES contam pro servidor
+  // A conferência manual é lembrete local; quem trava é o servidor (data.satisfied).
+  const items = (data?.requirements ?? []).map((r) => ({ ...r, feito: r.type === 'manual' ? !!manual[r.key] : r.ok }));
+  const feitos = items.filter((i) => i.feito).length;
+  const pronto = data?.satisfied ?? false;
+  const faltam = data?.blocking_unmet ?? 0;
+  const podeAvancar = forward !== null && forward.can_execute !== false;
+  const previsao = forward?.cobranca ?? null;
+  const avancar = (override: boolean) => {
+    if (!forward) return;
+    if (previsao) setAConfirmar({ override });
+    else void advance(forward.key, override);
+  };
+  const acao = VERBO[forward?.key ?? ''] ?? (forward?.label ?? '').toLocaleLowerCase('pt-BR');
+  const aConferir = items.some((i) => i.type === 'manual' && !i.feito);
+  const titulo = error
+    ? 'Próximo passo'
+    : !data?.in_pipeline
+      ? 'Esta OS ainda não entrou no fluxo'
+      : !forward
+        ? 'Sem próxima etapa'
+        : pronto
+          ? `${aConferir ? 'Confira antes de' : 'Tudo certo para'} ${acao}`
+          : `${faltam === 1 ? 'Falta 1 item' : `Faltam ${faltam} itens`} para ${acao}`;
 
   return (
-    <div
-      className={
-        'rounded-lg border p-3 ' +
-        (ready ? 'border-success/40 bg-success/5' : 'border-border bg-muted/30')
-      }
-    >
-      {/* Cabeçalho: ícone + "Gate p/ X" + done/total + pct */}
-      <Inline align="start" className="gap-2.5">
-        <span
-          className={
-            'grid h-7 w-7 shrink-0 place-items-center rounded-full ' +
-            (ready ? 'bg-success/15 text-success' : 'bg-destructive/10 text-destructive')
-          }
-          aria-hidden
-        >
-          {ready ? <Check size={14} /> : <Lock size={13} />}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="text-[12.5px] font-medium text-foreground">
-            Avançar p/ “{forward?.label}”
-          </div>
-          {total > 0 && (
-            <div className={'text-[10.5px] ' + (ready ? 'text-success' : 'text-muted-foreground')}>
-              {doneDisplay}/{total} requisitos ·{' '}
-              {ready ? 'tudo pronto, pode avançar' : 'OS bloqueada até completar a checklist'}
-            </div>
-          )}
-        </div>
-        {total > 0 && (
-          <span
-            className={
-              'shrink-0 text-[13px] font-semibold tabular-nums ' +
-              (ready ? 'text-success' : 'text-destructive')
-            }
-          >
-            {pct}%
-          </span>
-        )}
-      </Inline>
+    <section className={cn(CARTAO, forward && pronto && 'border-success/45')} aria-label="Próximo passo">
+      <h3 className="text-sm font-semibold text-foreground">{titulo}</h3>
+      {error ? <p className="mt-1 text-muted-foreground">{error}</p> : null}
 
-      {total > 0 && (
+      {items.length > 0 && (
         <>
-          {/* Barra de progresso */}
-          <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-border">
-            <div
-              className={'h-full rounded-full transition-all ' + (ready ? 'bg-success' : 'bg-destructive')}
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-
-          {/* Lista de requisitos */}
-          <ul className="mt-2.5 space-y-1">
+          <Inline gap={1} className="mt-3" aria-hidden>
+            {items.map((it, i) => (
+              <span key={it.key} className={cn('h-[3px] flex-1 rounded-sm', i < feitos ? 'bg-success' : 'bg-border')} />
+            ))}
+          </Inline>
+          <ul className="mt-2.5">
             {items.map((it) => (
-              <li
-                key={it.key}
-                className={
-                  'flex items-center gap-2 rounded-md px-2 py-1.5 text-[11.5px] ' +
-                  (it.displayOk ? 'bg-success/10 text-success' : 'bg-muted text-foreground')
-                }
-              >
-                {it.type === 'manual' ? (
-                  <Inline className="w-full">
+              <Inline asChild key={it.key} className={cn('min-h-7 pointer-coarse:min-h-11', it.feito ? 'text-muted-foreground' : 'text-foreground')}>
+                <li>
+                  {it.type === 'manual' ? (
                     <Checkbox
-                      checked={it.displayOk}
+                      id={`gate-${serviceOrderId}-${it.key}`}
+                      checked={it.feito}
                       onCheckedChange={(c) => setManualCheck(it.key, c === true)}
-                      aria-label={it.label}
-                      className="h-3.5 w-3.5 shrink-0"
+                      className="size-4 shrink-0"
                     />
-                    <span className="flex-1">{it.label}</span>
-                    <span className="text-[9.5px] italic text-muted-foreground">conferir</span>
-                  </Inline>
-                ) : (
-                  <>
+                  ) : (
                     <span
-                      className={
-                        'grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border text-[9px] ' +
-                        (it.displayOk
-                          ? 'border-success bg-success text-white'
-                          : 'border-border bg-background text-muted-foreground')
-                      }
                       aria-hidden
+                      className={cn(
+                        'grid size-4 shrink-0 place-items-center rounded-full border-[1.5px]',
+                        it.feito ? 'border-success text-success-fg' : 'border-muted-foreground/60',
+                      )}
                     >
-                      {it.displayOk ? <Check size={9} /> : '○'}
+                      {it.feito ? <Check size={10} strokeWidth={3} /> : null}
                     </span>
-                    <span className="flex-1">{it.label}</span>
-                    <span className="text-[9.5px] italic text-muted-foreground">auto</span>
-                  </>
-                )}
-              </li>
+                  )}
+                  {it.type === 'manual' ? (
+                    <label htmlFor={`gate-${serviceOrderId}-${it.key}`} className="cursor-pointer">{it.label}</label>
+                  ) : (
+                    <span>
+                      {it.label}
+                      <span className="sr-only">{it.feito ? ', feito' : ', falta'}</span>
+                    </span>
+                  )}
+                </li>
+              </Inline>
             ))}
           </ul>
-
-          {items.some((i) => i.key === 'assinatura' && !i.ok) && (
-            <ServiceOrderSignaturePad serviceOrderId={serviceOrderId} onSaved={() => void fetchGate()} />
-          )}
         </>
       )}
 
-      {/* CTA de avanço */}
-      {ready ? (
-        <button
-          type="button"
-          disabled={executing}
-          onClick={() => forward && advance(forward.key, false)}
-          className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-success text-sm font-medium text-white transition-colors hover:bg-success/90 disabled:opacity-60"
+      {items.some((i) => i.key === 'cliente' && !i.ok) && (
+        <Link
+          href={`/oficina-auto/ordens-servico/${serviceOrderId}/edit`}
+          className="mt-2 inline-block font-medium text-primary underline-offset-2 hover:underline"
         >
-          {executing ? <Loader2 size={14} className="animate-spin" /> : <ArrowRight size={14} />}
-          {forward?.label}
-        </button>
-      ) : (
-        <>
-          <button
-            type="button"
-            disabled
-            className="mt-3 inline-flex h-9 w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-md border border-dashed border-border bg-muted text-sm font-medium text-muted-foreground"
-            title={items
-              .filter((i) => i.blocking && !i.ok)
-              .map((i) => i.label)
-              .join(' · ')}
-          >
-            <Lock size={13} />
-            {data.blocking_unmet}{' '}
-            {data.blocking_unmet === 1 ? 'requisito pendente' : 'requisitos pendentes'}
-          </button>
-          {data.can_override && (
-            <button
-              type="button"
-              disabled={executing}
-              onClick={() => forward && advance(forward.key, true)}
-              className="mt-1.5 inline-flex w-full items-center justify-center gap-1 text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline disabled:opacity-60"
-            >
-              {executing ? <Loader2 size={12} className="animate-spin" /> : null}
-              Avançar mesmo assim (responsável)
-            </button>
-          )}
-        </>
+          Informar o cliente da OS
+        </Link>
       )}
-    </div>
+      {items.some((i) => i.key === 'assinatura' && !i.ok) && (
+        <ServiceOrderSignaturePad serviceOrderId={serviceOrderId} onSaved={() => void fetchGate()} />
+      )}
+
+      {forward && !podeAvancar ? (
+        <p className="mt-2 text-muted-foreground">Seu usuário não avança esta etapa.</p>
+      ) : null}
+
+      <Inline wrap className="mt-3 empty:hidden">
+        {forward && podeAvancar ? (
+          <Button
+            type="button"
+            size="sm"
+            variant={pronto ? 'default' : 'outline'}
+            disabled={!pronto || executing || loading}
+            onClick={() => avancar(false)}
+            data-testid="os-avancar-etapa"
+          >
+            {executing ? <Loader2 size={13} className="animate-spin" aria-hidden /> : null}
+            {rotuloDaAcao(forward.label)}
+          </Button>
+        ) : null}
+        {extra}
+        {forward && podeAvancar && !pronto && data?.can_override ? (
+          <Button type="button" size="sm" variant="ghost" disabled={executing} onClick={() => avancar(true)}>
+            Avançar mesmo assim (responsável)
+          </Button>
+        ) : null}
+      </Inline>
+
+      {/* A chave troca com a etapa: as ações da etapa anterior somem na hora, em vez de esperar a nova leitura. */}
+      <Fragment key={etapa?.key ?? 'fora'}>{outrasAcoes?.(forward?.key ?? null)}</Fragment>
+
+      {forward && previsao && (
+        <ConfirmarAcaoDialog
+          largo
+          aberto={aConfirmar !== null}
+          titulo={`${rotuloDaAcao(forward.label)}?`}
+          descricao={avisoDaCobranca(previsao)}
+          confirmar={rotuloDaConfirmacao(forward.label)}
+          onConfirmar={() => {
+            const override = aConfirmar?.override ?? false;
+            setAConfirmar(null);
+            void advance(forward.key, override);
+          }}
+          onFechar={() => setAConfirmar(null)}
+        />
+      )}
+    </section>
   );
 }

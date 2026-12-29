@@ -34,6 +34,10 @@ vi.mock('@/Components/shared/EmptyState', () => ({
 }));
 const toastErro = vi.fn();
 const toastOk = vi.fn();
+const imprimirCotacaoFalso = vi.fn().mockResolvedValue(undefined);
+vi.mock('@/Lib/printSaleReceipt', () => ({
+  printSaleReceipt: (...args: unknown[]) => imprimirCotacaoFalso(...args),
+}));
 vi.mock('sonner', () => ({ toast: { error: (m: string) => toastErro(m), success: (m: string) => toastOk(m) } }));
 
 import Quotations from '@/Pages/Sells/Quotations';
@@ -155,16 +159,30 @@ describe('Vendas · listas simples · PT-01', () => {
     fireEvent.keyDown(window, { key: 'j' });
     expect((document.activeElement as HTMLElement).dataset.linha).toBe('11');
     fireEvent.keyDown(window, { key: 'Enter' });
-    expect(visitas).toContain('/sells/11/edit');
+    expect(visitas).toContain('/sells/11/edit-v3');
+  });
+
+  it('UC-QUO-17 · "Editar" reabre a cotação na Venda V3, que guarda as medidas', async () => {
+    respostas = [{ ok: true, json: cotacoes }];
+    render(<Quotations {...(propsCotacoes as any)} />);
+    await screen.findByText('COT-001');
+    const destinos = screen.getAllByRole('link', { name: /Editar/ }).map((a) => a.getAttribute('href'));
+    expect(destinos.length).toBeGreaterThan(0);
+    expect(destinos.every((h) => /^\/sells\/\d+\/edit-v3$/.test(h ?? ''))).toBe(true);
   });
 
   it('UC-QUO-16 · a ação de PDF diz o que faz (imprimir), não "Enviar"', async () => {
     respostas = [{ ok: true, json: cotacoes }];
+    imprimirCotacaoFalso.mockReset().mockResolvedValue(undefined);
     render(<Quotations {...(propsCotacoes as any)} />);
     await screen.findByText('COT-002');
     expect(screen.queryByText('Enviar')).toBeNull();
-    const pdf = screen.getByRole('link', { name: /Imprimir ou gerar PDF da cotação COT-002/ });
-    expect(pdf.getAttribute('href')).toBe('/sells/11/print?quotation=1');
+    // /sells/{id}/print só responde a AJAX: o link em aba nova abria em branco (2026-12-18).
+    const pdf = screen.getByRole('button', { name: /Imprimir ou gerar PDF da cotação COT-002/ });
+    fireEvent.click(pdf);
+    await waitFor(() =>
+      expect(imprimirCotacaoFalso).toHaveBeenCalledWith({ printUrl: '/sells/11/print?quotation=1', invoiceNo: 'COT-002' }),
+    );
   });
 
   it('UC-DRAFT-08 · falha ao carregar rascunhos mostra erro com retry, e busca sem resultado oferece limpar', async () => {

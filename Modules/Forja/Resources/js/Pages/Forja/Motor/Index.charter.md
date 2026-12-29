@@ -4,12 +4,12 @@ page: /forja/motor
 component: Modules/Forja/Resources/js/Pages/Forja/Motor/Index.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-13"
+last_validated: "2026-12-22"
 parent_module: Forja
 related_adrs: [70, 93, 496, 497, 498]
 related_us: [US-FORJA-012, US-FORJA-014, US-FORJA-015, US-FORJA-016, US-FORJA-018]
 tier: B
-charter_version: 10
+charter_version: 11
 ---
 
 # Page Charter — /forja/motor (Decisões do dia)
@@ -27,9 +27,11 @@ Mostrar ao **dono da empresa** o que o motor sugere fazer hoje nos cinco objetiv
 vendas, entrega, margem, fiscal), em ordem de resultado por minuto do tempo dele, com a conta de
 cada sugestão à vista e a decisão a um toque. Quando a sugestão fala com o cliente, o cartão mostra
 a mensagem exata que sai, e o dono aprova pelo que viu (sozinha ou em lote). No topo, o resumo da
-manhã e o interruptor "Mensagens ao cliente" com a regra de envio sem perguntar. No fim, as regras
+manhã e, logo depois, os cartões a decidir ([W] 2026-12-22). Os ajustes ficam depois deles: o
+interruptor "Mensagens ao cliente" com a regra de envio sem perguntar, o degrau de confiança, o aviso
+no celular e o e-mail com a agenda. No fim, as regras
 do dono por cliente e "Pergunte ao motor": o dono pergunta em texto livre e o motor responde por
-regra, com fontes. O dono não precisa saber pedir: logo abaixo do resumo e na caixa da conversa há
+regra, com fontes. O dono não precisa saber pedir: depois dos cartões e na caixa da conversa há
 até 4 perguntas prontas montadas com os dados de hoje; a resposta que aponta para um cartão traz o
 botão para abrir o cartão; cada cartão diz o próximo passo; e o filtro "Só o que precisa de mim"
 esconde o que o motor acompanha sozinho.
@@ -61,7 +63,7 @@ muda: o motor no máximo sugere subir.
 | `desfazer` | `forja_motor_tarefas` aprovadas, não executadas, com `desfazer_ate` no futuro | `[{lote, ate, tarefas[{id, titulo, cliente}]}]`: o que ainda dá para desfazer (onda B); um lote vira um grupo só |
 | `valoresParaConfirmar` | `fin_titulo_valor_pendencias` pendentes da empresa (só para o dono) | `[{id, titulo_id, numero, cliente, tipo, valor_anterior, valor_novo, solicitado_por, solicitado_em}]`: valor de título mudado pelo financeiro esperando o dono (decisão [W] 2026-12-14, UC-MOTOR-410..412) |
 | `degraus` | `DegrausDeConfianca::paraTela` (`forja_motor_degraus` + tarefas dos últimos 30 dias) | `[{acao, rotulo, degrau (cada_um, lote, avisa), rotulo_degrau, permitidos, precisa_limites, limite_valor, min_titulos_pagos, propostas, sugestao}]` para "Quanto o motor faz sozinho"; `sugestao` = `{acao, de, para, rotulo, aprovacoes, texto}` ou null (o motor só sugere) |
-| `semana` | `ResultadoDaSemana::calcular` (`forja_motor_resultados`) | `{inicio, fim, texto, suficiente, a_mais, cartoes, sem_base}`: a semana passada em uma linha contra o grupo de controle; sem dado suficiente, `texto` diz isso e `a_mais` = null |
+| `semana` | `ResultadoDaSemana::calcular` (`forja_motor_resultados`) | `{inicio, fim, texto, suficiente, a_mais, a_mais_estimado, cartoes, cartoes_estimados, sem_base}`: a semana passada em uma linha contra o grupo de controle; sem dado suficiente, `texto` diz isso e `a_mais` = null. `a_mais` é só dinheiro recebido; valor estimado sai à parte |
 | `sugestoes` | `SugestoesDoDono::sugestoes` (regra sobre os dados da empresa) | até 4 `[{chave, rotulo (até 40 caracteres), pergunta, detalhe}]`; empresa sem dados recebe só `ajuda` ("O que você sabe responder?") |
 | `trabalhos` | `forja_motor_trabalhos` (`TrabalhosDoGerente::lista`) | tarefas do gerente: abertas e as feitas nos últimos `gerente_feito_dias` (7) `[{id, tipo, origem, titulo, pedido, estado (trabalhando, precisa_de_voce, parado, feito), motivo, resultado, proxima_acao, passos[{texto, quem (gerente, dono), estado, detalhe, resultado, motivo, cartoes}], pode_marcar_feito, pode_parar, pode_retomar, criado_em, atualizado_em}]` (US-FORJA-014, onda B) |
 | `rotinas` | `forja_motor_rotinas` (`RotinasDoDono::lista`) | lembretes, rotinas e vigias da empresa `[{id, tipo (lembrete, rotina, vigia), estado (ativa, confirmar, pausada, concluida), descricao, texto, pedido, proximo_em, ultimo_em, agora, candidatos[{id, nome}]}]`; lembrete já disparado fica 7 dias |
@@ -74,7 +76,8 @@ muda: o motor no máximo sugere subir.
 | método | rota | nome | o que faz |
 |---|---|---|---|
 | GET | `/forja/motor` | `forja.motor.index` | a tela |
-| POST | `/forja/motor/{tarefa}/decidir` | `forja.motor.decidir` | aprovar (`preparado_hash`, `mensagem` editada opcional), parquear ou recusar (`motivo_tipo` + `motivo`) (Inertia, redirect back) |
+| POST | `/forja/motor/{tarefa}/decidir` | `forja.motor.decidir` | aprovar (`preparado_hash`, `mensagem` editada opcional), parquear ou recusar (`motivo_tipo` + `motivo`) (Inertia, redirect back). O dono decide qualquer tarefa; quem responde por uma área decide só as da área dele (ADR 0506), e o recibo diz `responsavel:<id>` |
+| POST | `/forja/motor/responsaveis` | `forja.motor.responsaveis` | `area` (financeiro, fiscal, producao, compras, comercial, pessoas) + `user_id` (vazio devolve a área ao dono): só o dono escolhe, só gente da própria empresa e só com Jana Pro; erro em `errors.responsavel` (ADR 0506) |
 | POST | `/forja/motor/lote` | `forja.motor.lote` | `itens[{tarefa, preparado_hash, mensagem?}]`, até 50; cada item conferido sozinho; sucesso parcial no flash e erros em `errors.lote` |
 | POST | `/forja/motor/pausa` | `forja.motor.pausa` | `pausado` (bool): pausa o motor da empresa da sessão ou tira da pausa. O aprovado continua aprovado e segue na primeira rodada depois da pausa, com todas as conferências |
 | POST | `/forja/motor/envio` | `forja.motor.envio` | `ligado` (bool): liga ou desliga o envio ao cliente da empresa |
@@ -121,7 +124,12 @@ Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `time
 
 ## Regras
 
-- Empresa = `session('user.business_id')`; só o papel `Admin#<empresa>` ou superadmin entra.
+- Empresa = `session('user.business_id')`; só o papel `Admin#<empresa>` ou superadmin entra na tela.
+- Quem responde por uma área (ADR 0506, `ResponsaveisDoMotor`) não entra na tela do motor: vê e decide
+  os cartões da área dele no título do Financeiro, nas telas do trabalho e pelo `decidir`. Pagamento,
+  preço, margem, meta de venda, recado e orçamento pedidos na conversa ficam sempre com o dono, e o
+  lote, os degraus, as regras e a chave de envio também. Tipo de ação sem área fica com o dono.
+  Delegar é do Jana Pro: sem ele, ninguém além do dono responde por área (as escolhas ficam guardadas).
 - Casos do grupo de controle nunca aparecem.
 - Recusar pede um motivo de um toque (chips: cliente já pagou, já falei com ele, valor errado, cedo
   demais, não cobrar este cliente, outro motivo) ou um texto livre de pelo menos 3 letras. Todo motivo
@@ -174,8 +182,9 @@ O mesmo cartão aparece dentro do título a receber na Visão Unificada do finan
 (`/financeiro/unificado`, drawer de detalhe), para aprovar sem sair da tela. A ligação é só no
 front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de módulos).
 
-- `GET /forja/motor/titulo/{titulo}/cartao`, mesma checagem de dono (`empresaDoDono`): quem não é
-  dono recebe 403 e o componente não mostra nada. Título de outra empresa, apagado ou inexistente: 404.
+- `GET /forja/motor/titulo/{titulo}/cartao`: o dono, ou quem responde pelo financeiro (ADR 0506);
+  os outros recebem 403 e o componente não mostra nada. Tarefa de outra área não vira cartão para o
+  responsável. Título de outra empresa, apagado ou inexistente: 404.
 - JSON: `{titulo_id, situacao, cartao, outros_titulos, suspeito, envio_ligado, motivos_recusa}`.
   `situacao` = `cartao` (o `cartao` no mesmo formato do `CartaoProposta`, com `mensagem` e `estado`),
   `suspeito` (`suspeito = {motivos[{motivo, rotulo, explicacao}], href: /forja/motor/conferencia}`,
@@ -199,7 +208,7 @@ O dono decide o cartão sem sair da tela do trabalho, com a mesma decisão do t�
   (origens `venda`, `op`, `orcamento_grafica`, `os_grafica`): `GET /sells/{id}/cartoes-do-gerente`
   (venda e as OP dela), `GET /producao/ordens/{id}/cartoes-do-gerente` (a OP e a venda que a originou),
   `GET /comunicacao-visual/orcamentos/{id}/cartoes-do-gerente` (o orçamento da gráfica e as OS dele).
-  Quem não é dono recebe lista vazia; outra empresa, 404. Juntos por `App\Support\Motor\CartoesDoTrabalhoJuntos`
+  Quem não é dono nem responde pela área do cartão recebe lista vazia; outra empresa, 404. Juntos por `App\Support\Motor\CartoesDoTrabalhoJuntos`
   (propostas antes, no máximo 5).
 - Passo 2: `GET /forja/motor/cartoes-do-trabalho?ids[]=` devolve `{cartoes, envio_ligado, motivos_recusa}`
   com o cartão inteiro (proposta: mensagem montada agora; decidida: estado e mensagem guardada).
@@ -253,7 +262,7 @@ O dono decide o cartão sem sair da tela do trabalho, com a mesma decisão do t�
   caixa (último `furo_caixa_30d` > 0) e quanto rendeu (há resultado medido em 30 dias). Rótulo até
   40 caracteres; a pergunta é a que a conversa de sempre entende. Uma regra que falha só some da
   lista. Mesma empresa, mesmo banco: mesmas sugestões.
-- Na tela, as perguntas aparecem logo abaixo do resumo (`data-contract="perguntas-prontas"`) e na
+- Na tela, as perguntas aparecem depois dos cartões (`data-contract="perguntas-prontas"`) e na
   caixa da conversa (`data-contract="sugestoes"`); um toque manda a pergunta pela rota de sempre
   (mesmo limite de 30 por hora).
 - A resposta pode trazer `acoes`, no máximo 4, que **só levam a ações que já existem e continuam

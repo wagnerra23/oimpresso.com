@@ -46,3 +46,7 @@ Permissão `purchase_n_sell_report.view` (a da Blade). Nada de schema.
 ## 5. Falta para o cutover (F5 — decisão [W])
 
 O hub (D2), os itens do §4, aprovação do screenshot por [W], o smoke F4 e o aviso ao cliente.
+
+**2026-12-28:** a tela nova é o padrão do endereço e a Blade fica em `/reports/product-sell-report?classico=1` ([W] "Começar agora"; UC-RVC-06).
+As cinco abas da Blade têm tela, com horário, busca por produto, campos personalizados, link da venda e CSV. Só na clássica: ordenar
+clicando em qualquer coluna. Apagar a Blade pede 30 dias sem uso dela.

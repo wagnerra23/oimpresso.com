@@ -32,6 +32,7 @@ import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { primeiroErro, useConfirmar } from './_components/ConfirmarAcao';
 import { ErroDaAcao } from './_components/ErroDaAcao';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Linha {
   id: number; tipo: string; data: string; local: string; pauta: string; edital_publicado_em: string | null;
@@ -81,7 +82,7 @@ const itensDaPauta = (pauta: string) => pauta.split(/\r?\n/).map((l) => l.replac
 /** Convocar (canvas AssocConvocar): formulário em 2 passos e a prévia do edital ao lado. */
 function Convocar({ associacao, associacoes, ativas, comWhatsapp, onClose }: { associacao: Props['associacao']; associacoes: Props['associacoes']; ativas: number; comWhatsapp: number; onClose: () => void }) {
   const form = useForm({
-    tipo: 'ordinaria', data: '', local: '', pauta: '', edital_publicado_em: new Date().toISOString().slice(0, 10), associacao_id: associacao?.id ?? (null as number | null),
+    tipo: 'ordinaria', data: '', local: '', pauta: '', edital_publicado_em: hojeLocal(), associacao_id: associacao?.id ?? (null as number | null),
     // US-ASSOC-032 (canvas AssocConvocar): "3 · Edital e aviso".
     avisar_whatsapp: true, mostrar_no_portal: true,
   });
@@ -143,7 +144,7 @@ function Convocar({ associacao, associacoes, ativas, comWhatsapp, onClose }: { a
                 <Label>3 · Edital e aviso</Label>
                 <Inline justify="between" align="start" gap={3}>
                   <Stack gap={0}>
-                    <Label htmlFor="conv-zap">Avisar as associadas por WhatsApp</Label>
+                    <Label htmlFor="conv-zap">Avisar os associados por WhatsApp</Label>
                     <Text size="xs" tone="muted">Só as {comWhatsapp} que autorizaram WhatsApp. O sistema ainda não envia sozinho: depois de convocar, a mensagem fica pronta para copiar ou abrir no seu WhatsApp.</Text>
                   </Stack>
                   <Switch id="conv-zap" checked={form.data.avisar_whatsapp} onCheckedChange={(v) => form.setData('avisar_whatsapp', v)} />
@@ -187,7 +188,7 @@ function Convocar({ associacao, associacoes, ativas, comWhatsapp, onClose }: { a
 /**
  * Aviso de WhatsApp da convocação (US-ASSOC-032). O envio automático NÃO existe: a tela mostra a
  * mensagem pronta para copiar e o link wa.me para abrir no WhatsApp de quem convoca (lista de
- * transmissão ou grupo das associadas que autorizaram).
+ * transmissão ou grupo dos associados que autorizaram).
  */
 function AvisoWhatsApp({ aviso, comWhatsapp }: { aviso: NonNullable<Aberta['aviso_whatsapp']>; comWhatsapp: number }) {
   const [copiado, setCopiado] = useState(false);
@@ -206,11 +207,11 @@ function AvisoWhatsApp({ aviso, comWhatsapp }: { aviso: NonNullable<Aberta['avis
         <Inline justify="between" wrap gap={2}>
           <Stack gap={0}>
             <Text weight="semibold">Aviso por WhatsApp</Text>
-            <Text size="sm" tone="muted">Mensagem pronta · {comWhatsapp} associada{comWhatsapp === 1 ? '' : 's'} autorizaram WhatsApp</Text>
+            <Text size="sm" tone="muted">Mensagem pronta · {comWhatsapp} {comWhatsapp === 1 ? 'associado autorizou' : 'associados autorizaram'} WhatsApp</Text>
           </Stack>
           <Badge variant="warning">Envio automático ainda não existe</Badge>
         </Inline>
-        <Text size="sm" tone="muted">O sistema não manda a mensagem sozinho. Copie e envie na lista de transmissão ou no grupo das associadas que autorizaram, ou abra direto no seu WhatsApp.</Text>
+        <Text size="sm" tone="muted">O sistema não manda a mensagem sozinho. Copie e envie na lista de transmissão ou no grupo dos associados que autorizaram, ou abra direto no seu WhatsApp.</Text>
         <Textarea readOnly rows={6} aria-label="Mensagem da convocação" value={aviso.mensagem} />
         <Inline gap={2} wrap>
           <Button size="sm" variant="ghost" onClick={copiar}><Copy className="size-4" aria-hidden="true" /> {copiado ? 'Copiada' : 'Copiar mensagem'}</Button>
@@ -290,7 +291,7 @@ function ListaDePresenca({ a, podeEditar }: { a: Aberta; podeEditar: boolean }) 
           <Inline justify="between" wrap gap={2}>
             <Stack gap={0}>
               <Text weight="semibold">Lista de presença</Text>
-              <Text size="sm" tone="muted">Associadas ativas · marque quem assinou{a.confirmacoes > 0 ? ` · ${a.confirmacoes} confirmaram pelo portal` : ''}</Text>
+              <Text size="sm" tone="muted">Associados ativos · marque quem assinou{a.confirmacoes > 0 ? ` · ${a.confirmacoes} confirmaram pelo portal` : ''}</Text>
             </Stack>
             <Inline gap={2}>
               <Button variant="ghost" size="sm" onClick={() => window.print()}><Printer className="size-4" aria-hidden="true" /> Imprimir lista</Button>
@@ -300,13 +301,13 @@ function ListaDePresenca({ a, podeEditar }: { a: Aberta; podeEditar: boolean }) 
           <Inline gap={2} wrap>
             <div className="relative w-full sm:w-72">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input className="pl-8" aria-label="Buscar associada na lista" placeholder="Buscar associada" value={busca} onChange={(e) => setBusca(e.target.value)} />
+              <Input className="cw-input-icon-left" aria-label="Buscar associado na lista" placeholder="Buscar associado" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
-            {podeEditar && <Button variant="ghost" size="sm" onClick={() => setMarcadas(a.associadas.map((x) => x.contact_id))}>Marcar todas</Button>}
+            {podeEditar && <Button variant="ghost" size="sm" onClick={() => setMarcadas(a.associadas.map((x) => x.contact_id))}>Marcar todos</Button>}
             {podeEditar && <Button variant="ghost" size="sm" onClick={() => setMarcadas([])}>Limpar</Button>}
           </Inline>
           {a.associadas.length === 0 ? (
-            <Text size="sm" tone="muted">Nenhuma associada ativa.</Text>
+            <Text size="sm" tone="muted">Nenhum associado ativo.</Text>
           ) : (
             <Grid min="sm" gap={2}>
               {visiveis.map((x) => (
@@ -426,7 +427,7 @@ export default function Assembleias({ associacao, associacoes, pode_editar, resu
                     <Stack gap={0}><Text size="xs" tone="muted">Tipo</Text><Text size="sm">{ROTULO_TIPO[aberta.tipo]}</Text></Stack>
                   </Grid>
                   <Inline gap={2} wrap data-contract="chaves-convocacao">
-                    <Badge variant={aberta.mostrar_no_portal ? 'info' : 'neutral'}>{aberta.mostrar_no_portal ? 'No portal da associada' : 'Fora do portal'}</Badge>
+                    <Badge variant={aberta.mostrar_no_portal ? 'info' : 'neutral'}>{aberta.mostrar_no_portal ? 'No portal do associado' : 'Fora do portal'}</Badge>
                     <Badge variant={aberta.avisar_whatsapp ? 'info' : 'neutral'}>{aberta.avisar_whatsapp ? 'Aviso por WhatsApp' : 'Sem aviso por WhatsApp'}</Badge>
                   </Inline>
                   <Stack gap={1}>

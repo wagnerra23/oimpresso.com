@@ -21,15 +21,16 @@ related_runbook: memory/requisitos/Relatorios/RUNBOOK-impostos.md
 
 # Page Charter — /reports/tax-details (DRAFT)
 
-> Draft · thread `sistema/playbook/07` · responde em `?tela=nova` (sem ele, o JSON dos DataTables da Blade) · casos: [`Index.casos.md`](./Index.casos.md).
+> Draft · thread `sistema/playbook/07` · responde no endereço de sempre desde 2026-12-25 ([W] "Começar agora"); a Blade só com `?classico=1` (UC-RIM-07) · casos: [`Index.casos.md`](./Index.casos.md).
 
 ## Mission
 
-Mostrar quanto de cada imposto entrou (compras), saiu (vendas) e foi pago em despesas, transação por transação.
+Mostrar quanto de cada imposto está nas notas emitidas e nas notas de compra, nota por nota. O cadastro antigo de impostos fica como histórico.
 
 ## Goals
 
-- Uma aba por vez (entrada, saída, despesa), paginada no servidor (25 por página, na ordem de cada DataTable da Blade).
+- Abre nas notas emitidas; notas de compra ao lado; valores do XML autorizado (`ImpostoDasNotas`, UC-RIM-08, 2026-12-28).
+- Imposto antigo: uma aba por vez (compras, vendas, despesas), paginada no servidor (25 por página, na ordem de cada DataTable da Blade).
 - Imposto por alíquota pela MESMA conta da coluna da Blade (`impostoPorAliquota`), inclusive a quebra do imposto composto.
 - Rodapé da página como o da Blade: total e cada alíquota somados.
 

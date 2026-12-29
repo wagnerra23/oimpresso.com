@@ -189,7 +189,7 @@ class DreController extends Controller
                 $v = (float) ($l['v'] ?? 0.0);
                 $prev = (float) ($l['prev'] ?? 0.0);
                 $pct = $baseRL > 0.0 ? round(($v / $baseRL) * 100.0, 1) : 0.0;
-                $delta = $prev != 0.0 ? round((($v - $prev) / abs($prev)) * 100.0, 1) : 0.0;
+                $delta = round(DreService::variacaoPct($l) ?? 0.0, 1);
 
                 fputcsv($out, [
                     $label,
@@ -225,8 +225,8 @@ class DreController extends Controller
     /**
      * Lê query string e devolve [periodoTipo, anchorMes].
      *
-     * `periodo` aceita 'mes'|'trimestre'|'ano'|'12m'. F1 só 'mes' funcional;
-     * outros são aceitos mas Service entrega vazio (Q4 aprovado 2026-05-20).
+     * `periodo` aceita 'mes'|'trimestre'|'ano'|'12m'. A tela só oferece 'mes'; os
+     * outros, pela URL, somam o período inteiro (DreService::montar).
      *
      * `anchor` aceita 'YYYY-MM'. Default null → Service usa now().
      *

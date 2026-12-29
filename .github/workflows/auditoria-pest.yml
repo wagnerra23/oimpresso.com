@@ -60,22 +60,10 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Auditoria · MySQL)
     runs-on: ubuntu-latest
-
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
 
     steps:
       - uses: actions/checkout@v4
@@ -147,6 +135,7 @@ jobs:
             Modules/Auditoria/Tests/Feature/SmokeRoutesTest.php \
             Modules/Auditoria/Tests/Feature/Wave18SaturationTest.php \
             Modules/Auditoria/Tests/Feature/Wave27SaturationTest.php \
+            tests/Feature/Auditoria/AcaoDoSuporteTest.php \
             tests/Feature/Auditoria/ActivityLogBusinessIdTenantTest.php \
             tests/Feature/Auditoria/AuditoriaAcessoGateTest.php \
             tests/Feature/Auditoria/AuditoriaDetailDeferidoContratoTest.php \

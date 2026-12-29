@@ -42,6 +42,18 @@ class Marcacao extends Model
                 $model->{$model->getKeyName()} = (string) Str::uuid();
             }
         });
+
+        // O override de update()/delete() abaixo NÃO cobre `save()`: em registro existente,
+        // `Model::save()` chama `performUpdate()` direto. Sem isto `$m->momento = X; $m->save()`
+        // só era barrado pelo trigger MySQL — uma camada. `updating` (não `saving`) porque o
+        // INSERT é legítimo. Closure, não Observer (hotfix #639). Mesmo padrão do
+        // BancoHorasMovimento (US-PONTO-011).
+        static::updating(function () {
+            throw new RuntimeException(
+                'Marcações são append-only (Portaria 671/2021) — nem por save(). '
+                . 'Para corrigir, use Marcacao::anular($usuarioId, $motivo) e crie nova.'
+            );
+        });
     }
 
     protected $fillable = [
@@ -121,6 +133,22 @@ class Marcacao extends Model
      * Cria uma marcação de anulação apontando para esta, via MarcacaoService
      * (que cuida de hash encadeado + NSR + transação).
      */
+    /**
+     * Subconsulta com os ids das batidas anuladas do empregador — para `whereNotIn('id', …)`.
+     *
+     * A anulação não apaga nada (Portaria MTP 671/2021): grava uma linha nova
+     * `origem=ANULACAO` apontando para a original. Quem soma jornada tem de tirar as duas.
+     * `DB::table` + `business_id` explícito: vale igual na fila, sem sessão (ADR 0093).
+     */
+    public static function idsAnuladas(int $businessId): \Illuminate\Database\Query\Builder
+    {
+        return \Illuminate\Support\Facades\DB::table('ponto_marcacoes')
+            ->where('business_id', $businessId)
+            ->where('origem', self::ORIGEM_ANULACAO)
+            ->whereNotNull('marcacao_anulada_id')
+            ->select('marcacao_anulada_id');
+    }
+
     public function anular($usuarioId, $motivo)
     {
         return app(\Modules\Ponto\Services\MarcacaoService::class)

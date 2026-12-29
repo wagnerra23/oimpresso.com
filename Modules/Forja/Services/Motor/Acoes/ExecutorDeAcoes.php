@@ -57,6 +57,10 @@ use Modules\Jana\Entities\AcaoAprovacao;
  * `aprovar_pagamento` aprova o título no Financeiro (nunca paga) só com o recibo do DONO naquele
  * cartão, com o texto visto (hash) e a chave `janaSimAprovaPagamento` da empresa; recibo de degrau
  * ou regra fecha sem aprovar.
+ *
+ * `corrigir_nfe_rejeitada` com a chave `janaSimCorrigirNfe` e a causa resolvível vira "retransmitir"
+ * (RetransmitirNfeAcao): só com o sim do dono naquele cartão, pela nota vista (hash); a SEFAZ fica
+ * com um job na fila, depois do commit.
  */
 final class ExecutorDeAcoes
 {
@@ -94,7 +98,24 @@ final class ExecutorDeAcoes
     /** O dono pausou o motor: nada roda, nada é gravado, e a tarefa continua aprovada. */
     public const EM_PAUSA = 'em_pausa';
 
+    /** `execucao.entrega`: a mensagem foi aceita para envio, mas o WhatsApp ainda não disse que saiu. */
+    public const NA_FILA = 'na_fila';
+
     public function __construct(private readonly ChaveDeEnvio $chave) {}
+
+    /**
+     * O que o canal devolveu sobre a mensagem aceita. Com o id, a tarefa espera o desfecho
+     * ({@see \Modules\Forja\Listeners\AtualizarEnvioDaTarefa}); sem ele, vale o comportamento antigo.
+     *
+     * @param  array<string, mixed>  $r
+     * @return array{mensagem_id?: int, entrega?: string}
+     */
+    public static function naFila(array $r): array
+    {
+        $id = (int) ($r['mensagem_id'] ?? 0);
+
+        return $id > 0 ? ['mensagem_id' => $id, 'entrega' => self::NA_FILA] : [];
+    }
 
     /** @return list<string> */
     public static function tipos(): array
@@ -186,6 +207,19 @@ final class ExecutorDeAcoes
                 $preparado['aprovado_por'] = str_starts_with($aprovador, 'dono:') ? (int) substr($aprovador, 5) : $userId;
             }
 
+            if ($acao instanceof AvisarContadorNfeAcao && ($preparado['canal'] ?? null) === RetransmitirNfeAcao::CANAL) {
+                // Etapa 5: com a chave `janaSimCorrigirNfe`, o cartão da nota é "retransmitir" (nada vai ao
+                // contador). Só com o sim do dono NAQUELE cartão, para a nota que ele viu (hash).
+                if ($degrau !== null) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => RetransmitirNfeAcao::NAO_RETRANSMITIDA, 'motivo' => 'Retransmitir nota só com o seu sim no cartão: o "faz e me avisa" não retransmite.'], $userId);
+                }
+                $erro = $this->comOTextoAprovado($preparado, $recibo);
+                if ($erro !== null || ! hash_equals((string) ($recibo['contexto']['preparado_hash'] ?? ''), (string) $preparado['hash'])) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'A nota mudou desde a aprovação: nada foi retransmitido.'], $userId);
+                }
+                $acao = app(RetransmitirNfeAcao::class);
+            }
+
             if ($acao->chegaAoCliente()) {
                 $clienteId = (int) ($preparado['destinatario']['cliente_id'] ?? 0);
                 if (in_array((string) $tarefa->acao_tipo, RegrasDoDono::ACOES_DE_COBRANCA, true) && RegrasDoDono::naoCobrar($businessId, $clienteId)) {
@@ -241,6 +275,10 @@ final class ExecutorDeAcoes
                 }
             }
 
+            if ($acao instanceof RascunhoDeCompraAcao) {
+                // Etapa 5: o rascunho de pedido por fornecedor só com o sim do dono NAQUELE cartão; o "faz e me avisa" segue na requisição.
+                $preparado['sim_do_dono'] = $degrau === null;
+            }
             if ($acao instanceof RascunhoDoGerente || $acao instanceof OrcamentoPelaConversaAcao) {
                 // O rascunho que o cartão mostrou na aprovação: se os números mudaram, guarda o de hoje e diz.
                 // Orçamento pela conversa: com o hash diferente, a ação NÃO grava (só o valor que o dono viu).
@@ -404,8 +442,11 @@ final class ExecutorDeAcoes
             'motivo'      => isset($resultado['motivo']) ? mb_substr((string) $resultado['motivo'], 0, 300) : null,
             'canal'       => $resultado['canal'] ?? ($preparado['canal'] ?? null),
             'requisicoes' => $resultado['requisicoes'] ?? null,
+            'pedidos'     => $resultado['pedidos'] ?? null,
             'recados'     => $resultado['recados'] ?? null,
             'rascunho_id' => $resultado['rascunho_id'] ?? null,
+            'mensagem_id' => $resultado['mensagem_id'] ?? null,
+            'entrega'     => $resultado['entrega'] ?? null,
             'por'         => $userId,
             'em'          => $agora->toIso8601String(),
         ], fn ($v) => $v !== null);

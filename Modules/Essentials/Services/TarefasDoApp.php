@@ -7,6 +7,8 @@ namespace Modules\Essentials\Services;
 use App\Contracts\Tarefas\TarefasEssentials;
 use App\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\Essentials\Entities\ToDo;
 
 /**
@@ -83,6 +85,68 @@ final class TarefasDoApp implements TarefasEssentials
                 'texto' => trim(strip_tags((string) $c->comment)),
             ])->values()->all(),
         ];
+    }
+
+    public function responsaveis(User $user, int $businessId): array
+    {
+        $eu = ['id' => (int) $user->id, 'nome' => $this->nome($user) ?? 'Eu'];
+        if (! $user->can('essentials.assign_todos')) {
+            return [$eu];
+        }
+
+        return $this->pessoasDaEmpresa($businessId)
+            ->map(fn ($u) => ['id' => (int) $u->id, 'nome' => $this->nome($u) ?? (string) $u->username])
+            ->values()
+            ->all();
+    }
+
+    public function criar(User $user, int $businessId, string $titulo, ?int $responsavelId, ?string $prazo): array
+    {
+        // Tier 0 (ADR 0093): o responsável tem de ser da MESMA empresa — a validação da tela
+        // (`exists:users,id`) não confere isso, então a trava fica aqui.
+        if ($responsavelId !== null && ! $this->pessoasDaEmpresa($businessId)->contains('id', $responsavelId)) {
+            throw new \InvalidArgumentException('Responsável não encontrado nesta empresa.');
+        }
+
+        $todo = $this->todos->criar($businessId, $user, [
+            'task' => $titulo,
+            'date' => Carbon::now()->toDateTimeString(),
+            'end_date' => $prazo,
+            'users' => $responsavelId !== null ? [$responsavelId] : [],
+        ], $this->prefixo($businessId));
+
+        $prazoFinal = $todo->end_date ?? $todo->date;
+        $responsaveis = $todo->users()->get()->map(fn ($u) => $this->nome($u))->filter()->implode(', ');
+
+        return [
+            'id' => (int) $todo->id,
+            'titulo' => trim(strip_tags((string) $todo->task)),
+            'responsavel' => $responsaveis !== '' ? $responsaveis : null,
+            'prazo' => $prazo !== null && $prazoFinal ? Carbon::parse($prazoFinal)->toDateString() : null,
+        ];
+    }
+
+    /** Pessoas ativas da empresa, pelo nome. */
+    private function pessoasDaEmpresa(int $businessId): \Illuminate\Support\Collection
+    {
+        $q = User::query()->where('business_id', $businessId);
+        if (Schema::hasColumn('users', 'user_type')) {
+            $q->where('user_type', 'user');
+        }
+        if (Schema::hasColumn('users', 'status')) {
+            $q->where(fn ($w) => $w->whereNull('status')->orWhere('status', '!=', 'inactive'));
+        }
+
+        return $q->orderBy('first_name')->limit(300)->get(['id', 'first_name', 'last_name', 'username']);
+    }
+
+    /** Prefixo do número da tarefa, o mesmo que a tela usa (Configurações do Essentials). */
+    private function prefixo(int $businessId): string
+    {
+        $json = DB::table('business')->where('id', $businessId)->value('essentials_settings');
+        $cfg = is_string($json) ? (array) json_decode($json, true) : [];
+
+        return (string) ($cfg['essentials_todos_prefix'] ?? '');
     }
 
     private function rotulo(ToDo $t): string

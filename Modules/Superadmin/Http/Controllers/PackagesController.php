@@ -44,10 +44,9 @@ class PackagesController extends Controller
     /**
      * Grade comercial (`GET /superadmin/packages`) — onda SA-O4c.
      *
-     * Era `superadmin::packages.index` (Blade/AdminLTE, tabela) e passa a Inertia com GRID DE
-     * CARDS, como o F1 desenha. Não é gosto: um pacote tem 4 limites, 3 flags de visibilidade,
-     * uma lista de módulos liberados e uma contagem de assinantes — em tabela isso vira 12
-     * colunas, e o Blade resolvia escondendo metade.
+     * Era `superadmin::packages.index` (Blade/AdminLTE, tabela) e passou a Inertia. Desde
+     * 2026-12-22 é uma LISTA agrupada (pacotes e contratos de cliente) com o detalhe ao lado,
+     * por decisão [W]: em cards, os 87 pacotes da produção não cabiam na leitura.
      *
      * SUPERADMIN: `packages` é catálogo GLOBAL (a tabela não tem `business_id` e nunca terá) —
      * cross-tenant intencional, ADR 0093 §exceções.
@@ -80,7 +79,7 @@ class PackagesController extends Controller
     }
 
     /**
-     * Catálogo inteiro, um card por pacote.
+     * Catálogo inteiro, um item por pacote.
      *
      * Sem paginação de propósito: a grade comercial é curta por natureza (é o que a empresa
      * vende) e o valor da tela é comparar os pacotes LADO A LADO. Paginar um catálogo de meia
@@ -118,6 +117,7 @@ class PackagesController extends Controller
             ->get()
             ->map(function (Package $p) use ($assinantes, $rotulos) {
                 $permissoes = (array) ($p->custom_permissions ?? []);
+                $ligados = collect($permissoes)->filter(fn ($v) => ! empty($v))->keys();
 
                 return [
                     'id' => (int) $p->id,
@@ -141,12 +141,10 @@ class PackagesController extends Controller
                     'avulso' => (bool) $p->is_one_time,
                     // Só as chaves LIGADAS, já com rótulo humano. Chave sem rótulo conhecido
                     // cai no próprio nome — some da tela seria pior que aparecer feio.
-                    'modulos' => collect($permissoes)
-                        ->filter(fn ($v) => ! empty($v))
-                        ->keys()
-                        ->map(fn ($k) => (string) ($rotulos[$k] ?? $k))
-                        ->values()
-                        ->all(),
+                    'modulos' => $ligados->map(fn ($k) => (string) ($rotulos[$k] ?? $k))->values()->all(),
+                    // A chave de cada item de `modulos`, na mesma ordem: a tela separa por área e
+                    // reconhece contrato igual por ela, porque rótulo muda de texto.
+                    'modulo_chaves' => $ligados->map(fn ($k) => (string) $k)->values()->all(),
                     'assinantes' => (int) ($assinantes[$p->id] ?? 0),
                 ];
             })

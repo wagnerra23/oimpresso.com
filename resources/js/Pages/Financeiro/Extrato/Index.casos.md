@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-09"
+last_run: "2026-12-29"
 ---
 
 # Casos de uso — /financeiro/extrato/{contaId}
@@ -22,12 +22,12 @@ Tela `live`, read-only, extrato sincronizado por cron (Inter PJ Open Finance · 
 Status: 🧪 (`ExtratoControllerTest`)
 Quando abre `/financeiro/extrato/{id}` · Então vê banco + conta no header, 4 KPIs (saldo atual, crédito e débito do período, contagem) e a lista com data, valor, C/D, descrição e contraparte.
 
-## [BACKLOG] Saldo sem sync mostra "—", nunca R$ 0,00
-Status: ⬜ sem prova — saldo_atualizado_em só aparece como fixture (=> now()); nenhuma asserção do caso nulo → "—". Vira `UC-EXT-02` quando existir teste citando o id (G-2).
+## UC-EXT-02 — Saldo sem sync mostra "—", nunca R$ 0,00
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/CasosDeUsoSemProvaContratoTest.php` — o saldo chega vazio · `tests/js/financeiro-casos-de-uso-sem-prova.test.tsx` — "—" com "Sem sync"; zero que veio do banco segue zero)
 Dado `saldo_atualizado_em` nulo · Então a tela mostra "—" e o aviso "Sem sync" (nunca zero, que engana).
 
-## [BACKLOG] Filtro de período é manual e preserva a posição
-Status: ⬜ sem prova — preserveScroll/preserveState é visual, sem asserção. Vira `UC-EXT-03` quando existir teste citando o id (G-2).
+## UC-EXT-03 — Filtro de período é manual e preserva a posição
+Status: 🧪 (`tests/js/financeiro-casos-de-uso-sem-prova.test.tsx` — nenhuma busca ao mudar as datas; uma ao aplicar, com `preserveScroll`/`preserveState`)
 Mudar as datas não recarrega nada até o clique em Aplicar.
 
 ## UC-EXT-04 — Navegação legada cai no lugar certo
@@ -81,6 +81,7 @@ Status: 🧪 (`ExtratoControllerTest` — valida `business_id` do `contaId`)
   para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
   no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
+- 2026-12-29 · [L+C] revalidado (bump `last_run`): a mudança de 2026-12-28 na tela é só o nome do banco no subtítulo, com o menu por ramo. UC-EXT-02 e UC-EXT-03 saem do backlog com teste.
 
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md

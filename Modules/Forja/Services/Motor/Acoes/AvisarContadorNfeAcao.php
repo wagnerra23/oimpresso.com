@@ -17,8 +17,10 @@ use Modules\Forja\Services\Motor\Recados\ContadorDaEmpresa;
  * cadastro ({@see ContadorDaEmpresa}). O caminho da correção sai de uma tabela pequena de códigos da
  * SEFAZ ({@see self::CAMINHOS}); código fora dela recebe o caminho geral.
  *
- * NUNCA retransmite: corrigir o cadastro e emitir de novo é com a empresa, na tela da nota. O motor não
- * fala com a SEFAZ nem com governo nenhum.
+ * Esta classe NUNCA retransmite nem fala com a SEFAZ. Etapa 5 da tela única da Jana: com a chave da
+ * empresa `janaSimCorrigirNfe` ligada e a causa da recusa já resolvível (erro no envio, ou o cadastro
+ * mudou depois da rejeição), o cartão vira "retransmitir" ({@see RetransmitirNfeAcao}); senão segue
+ * este recado, com o porquê em `campos.sem_retransmissao`. O motor não corrige cadastro.
  */
 final class AvisarContadorNfeAcao extends RecadoDoGerente
 {
@@ -63,6 +65,14 @@ final class AvisarContadorNfeAcao extends RecadoDoGerente
         if ($s === null || $s['corrigida']) {
             return $this->dispensada('dispensada', 'A nota já foi autorizada (ou não está mais nesta empresa).');
         }
+        $semRetransmissao = null;
+        if (RetransmitirNfeAcao::ligadaNaEmpresa($businessId)) {
+            $re = app(RetransmitirNfeAcao::class)->preparar($businessId, $t);
+            if (($re['status'] ?? null) === 'pronto') {
+                return $re;
+            }
+            $semRetransmissao = (string) ($re['motivo'] ?? '');
+        }
         $contador = $this->contador->achar($businessId);
         if ($contador === null) {
             return $this->dispensada('sem_destinatario', AvisarContadorCertificadoAcao::SEM_CONTADOR);
@@ -92,7 +102,7 @@ final class AvisarContadorNfeAcao extends RecadoDoGerente
             'caminho'           => $caminho,
             'contador_id'       => $contador['id'],
             'outros_contadores' => $contador['outros'],
-        ], 'contador');
+        ] + ($semRetransmissao !== null ? ['sem_retransmissao' => $semRetransmissao] : []), 'contador');
     }
 
     /** O caminho da correção pelo status da emissão e o código da SEFAZ. */

@@ -34,7 +34,37 @@ export type LinhaGravada = {
   line_discount_type?: DescontoTipo | null;
   item_tax?: number | string | null;
   tax_id?: number | string | null;
+  /** observação do item: é onde o número de série digitado na venda fica (US-ESTOQUE-018) */
+  sell_line_note?: string | null;
+  /** unidade da linha (caixa, fardo…) e a do produto; o SellController@edit já converte quantidade e preços para ela */
+  sub_unit_id?: number | string | null;
+  unit_id?: number | string | null;
+  sub_unit_multiplier?: number | string | null;
+  unit_details?: Record<string, { name?: string }> | null;
+  /** 'combo' = kit: as peças são linhas filhas (combo_products), que o edit manda à parte */
+  product_type?: string | null;
+  combo_products?: LinhaFilhaGravada[] | null;
+  /** adicionais (módulo modifiers): linhas filhas com preço próprio */
+  modifiers?: LinhaFilhaGravada[] | null;
 };
+
+/** Linha filha gravada (peça do kit ou adicional), como o SellController@edit anexa à linha. */
+export type LinhaFilhaGravada = {
+  id: number;
+  product_id: number;
+  variation_id: number;
+  quantity: number | string;
+  unit_price_inc_tax?: number | string | null;
+};
+
+/** Peça do kit: a quantidade gravada e a do kit no momento da leitura, para escalar se o kit mudar. */
+export type PecaDoKit = { sell_line_id: number; product_id: number; variation_id: number; quantidade: number; kits: number };
+
+/** Adicional: volta intacto (quantidade e preço gravados); a quantidade do item fica travada na tela. */
+export type AdicionalDaLinha = { sell_line_id: number; product_id: number; variation_id: number; quantidade: number; preco: number };
+
+/** Unidade secundária da linha: o servidor multiplica a quantidade e divide os preços pelo multiplicador. */
+export type UnidadeDaLinha = { sub_unit_id: number; product_unit_id: number; multiplicador: number; nome: string };
 
 export type LinhaEdicao = {
   sell_line_id: number | null;
@@ -48,11 +78,19 @@ export type LinhaEdicao = {
   discount: number;
   discount_type: DescontoTipo;
   imei_number?: string;
+  /** a observação como estava no banco: só vai de volta quando a pessoa a muda */
+  nota_gravada?: string;
   tax_id: number | null;
   /** imposto da linha / preço com desconto — mantém a proporção se o preço mudar */
   taxa_imposto: number;
   /** valores GRAVADOS — devolvidos intactos se preço e desconto não mudarem */
   gravado: { unit_price: number; discount: number; discount_type: DescontoTipo; unit_price_inc_tax: number; item_tax: number } | null;
+  /** unidade secundária (null = unidade do produto) — vai de volta ao salvar, senão a linha vira unidade base */
+  unidade?: UnidadeDaLinha | null;
+  /** peças do kit — sem elas o servidor apaga as linhas filhas e devolve as peças ao estoque */
+  pecas?: PecaDoKit[];
+  /** adicionais — sem eles o servidor apaga as linhas dos adicionais */
+  adicionais?: AdicionalDaLinha[];
 };
 
 const num = (v: unknown): number => {
@@ -72,10 +110,20 @@ export function precoComDesconto(preco: number, desconto: number, tipo: Desconto
 }
 
 /** Linha gravada → linha da tela. Preço = ANTES do desconto (não o preço já descontado). */
+export function unidadeDaLinha(sl: LinhaGravada): UnidadeDaLinha | null {
+  const id = num(sl.sub_unit_id);
+  const multiplicador = num(sl.sub_unit_multiplier);
+  if (id <= 0 || id === num(sl.unit_id) || multiplicador <= 0) return null;
+  return { sub_unit_id: id, product_unit_id: num(sl.unit_id), multiplicador, nome: sl.unit_details?.[String(id)]?.name ?? '' };
+}
+
 export function linhaDoBanco(sl: LinhaGravada): LinhaEdicao {
   const tipo: DescontoTipo = sl.line_discount_type === 'percentage' ? 'percentage' : 'fixed';
   const preco = num(sl.unit_price_before_discount ?? sl.default_sell_price);
-  const desconto = num(sl.line_discount_amount);
+  const unidade = unidadeDaLinha(sl);
+  // O edit converte preço e imposto para a unidade da linha, mas não o desconto fixo (gravado por unidade
+  // base); o servidor divide o que recebe pelo multiplicador, então a tela trabalha com ele na unidade da linha.
+  const desconto = num(sl.line_discount_amount) * (tipo === 'fixed' && unidade ? unidade.multiplicador : 1);
   const itemTax = num(sl.item_tax);
   const comDesconto = precoComDesconto(preco, desconto, tipo);
   return {
@@ -88,7 +136,8 @@ export function linhaDoBanco(sl: LinhaGravada): LinhaEdicao {
     unit_price: preco,
     discount: desconto,
     discount_type: tipo,
-    imei_number: '',
+    imei_number: sl.sell_line_note ?? '',
+    nota_gravada: sl.sell_line_note ?? '',
     tax_id: sl.tax_id != null && sl.tax_id !== '' ? num(sl.tax_id) : null,
     taxa_imposto: comDesconto > 0 ? itemTax / comDesconto : 0,
     gravado: {
@@ -98,7 +147,24 @@ export function linhaDoBanco(sl: LinhaGravada): LinhaEdicao {
       unit_price_inc_tax: num(sl.sell_price_inc_tax),
       item_tax: itemTax,
     },
+    unidade,
+    pecas: sl.product_type === 'combo'
+      ? (sl.combo_products ?? []).map((c) => ({
+          sell_line_id: num(c.id), product_id: num(c.product_id), variation_id: num(c.variation_id),
+          quantidade: num(c.quantity), kits: num(sl.quantity_ordered),
+        }))
+      : [],
+    adicionais: (sl.modifiers ?? []).map((m) => ({
+      sell_line_id: num(m.id), product_id: num(m.product_id), variation_id: num(m.variation_id),
+      quantidade: num(m.quantity), preco: num(m.unit_price_inc_tax),
+    })),
   };
+}
+
+/** Quantidade da peça para N kits: a gravada se o kit não mudou; senão a proporção, com 4 casas. */
+export function quantidadeDaPeca(p: PecaDoKit, kits: number): number {
+  if (kits === p.kits || p.kits <= 0) return p.quantidade;
+  return Math.round((p.quantidade / p.kits) * kits * 10000) / 10000;
 }
 
 function inalterada(l: LinhaEdicao): boolean {
@@ -134,6 +200,35 @@ export function linhaParaEnvio(l: LinhaEdicao) {
     tax_id: l.tax_id,
     line_discount_amount: numeroParaEnvio(l.discount),
     line_discount_type: l.discount_type,
-    imei_number: l.imei_number ?? '',
+    // Item novo manda só o número. No gravado, mudou (ou apagou): a observação vai inteira; sem mexer, nada vai e ela fica.
+    ...(l.nota_gravada === undefined
+      ? { imei_number: l.imei_number ?? '' }
+      : (l.imei_number ?? '') !== l.nota_gravada
+        ? { imei_number: l.imei_number ?? '', sell_line_note: l.imei_number ?? '' }
+        : {}),
+    // O multiplicador vai como número: o servidor divide por ele sem num_uf ("12,0000" quebraria a conta).
+    ...(l.unidade
+      ? { sub_unit_id: l.unidade.sub_unit_id, product_unit_id: l.unidade.product_unit_id, base_unit_multiplier: l.unidade.multiplicador }
+      : {}),
+    // Peças e adicionais vão como o form Blade os manda (sale_pos/product_row.blade.php e
+    // add_selected_modifiers.blade.php). As quantidades vão como número: o servidor não passa num_uf nelas.
+    ...(l.pecas && l.pecas.length > 0
+      ? {
+          product_type: 'combo',
+          combo: l.pecas.map((p) => ({
+            transaction_sell_lines_id: p.sell_line_id, product_id: p.product_id, variation_id: p.variation_id,
+            quantity: quantidadeDaPeca(p, l.quantity),
+          })),
+        }
+      : {}),
+    ...(l.adicionais && l.adicionais.length > 0
+      ? {
+          modifier: l.adicionais.map((a) => a.variation_id),
+          modifier_sell_line_id: l.adicionais.map((a) => a.sell_line_id),
+          modifier_quantity: l.adicionais.map((a) => a.quantidade),
+          modifier_price: l.adicionais.map((a) => numeroParaEnvio(a.preco)),
+          modifier_set_id: l.adicionais.map((a) => a.product_id),
+        }
+      : {}),
   };
 }

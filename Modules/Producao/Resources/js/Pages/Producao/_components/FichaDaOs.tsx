@@ -10,6 +10,7 @@
 // Acima das ações, os cartões do gerente (onda D, UC-PCOSF-11): só o dono vê, e decide ali mesmo.
 import '../../../../../../../resources/css/cowork-producao-bundle.css';
 import { useEffect, useRef, useState } from 'react';
+import { Link } from '@inertiajs/react';
 import { Alert, AlertDescription } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -29,6 +30,9 @@ interface Etapa {
 }
 interface Os {
   id: number; numero: string; produto: string | null; cliente: string | null; venda: string | null; quantidade: string | null;
+  medidas?: string | null; acabamentos?: string | null; tipo_impressao?: string | null; local_aplicacao?: string | null;
+  equipamento?: string | null; prioridade?: string | null; requisitar_de?: string | null; prazo_equipe?: string | null;
+  prazo_etapa?: string | null; obs_producao?: string | null; arquivo_arte?: string | null;
   prazo: string | null; situacao: string | null; situacao_nome: string | null;
 }
 interface PrevReal { status: 'em_andamento' | 'realizado' | 'cancelada'; receita: string; orcado: string | null; realizado: string | null;
@@ -39,7 +43,7 @@ interface Falta { nome: string; necessario: string; disponivel: string; falta: s
 interface Arte { id: number; versao: number; arquivo: string; decisao: 'aprovada' | 'recusada' | null; comentario: string | null; enviada_em: string; decidida_em: string | null; vigente: boolean }
 interface Pessoas { pessoas: { id: number; nome: string }[]; por_posto: Record<number, number[]> }
 export type AbaNome = 'custo' | 'materiais' | 'artes' | 'pessoas';
-export interface FichaBase { os: Os; etapas: Etapa[]; pode: { liberar: boolean; cancelar: boolean; custo: boolean } }
+export interface FichaBase { os: Os; etapas: Etapa[]; pode: { liberar: boolean; cancelar: boolean; custo: boolean }; aponta?: boolean }
 export interface FichaAbas { custo?: Custo | null; materiais?: { itens: Material[]; falta: Falta[] }; artes?: Arte[]; pessoas?: Pessoas }
 interface Props { ficha: FichaBase; abas: FichaAbas; carregar: (aba: AbaNome) => void; recarregar: (abas?: AbaNome[]) => void }
 
@@ -170,12 +174,20 @@ function AbaArte({ os, artes, recarregar }: { os: Os; artes: Arte[]; recarregar:
 
 function Acoes({ p }: { p: Props }) {
   const [msg, setMsg] = useState<{ tom: 'ok' | 'recusa'; texto: string } | null>(null);
-  const { os, etapas, pode } = p.ficha;
+  const { os, etapas, pode, aponta } = p.ficha;
   const s = os.situacao;
   const feito = (texto: string) => { setMsg({ tom: 'ok', texto }); p.recarregar(); };
   const acao = async (rota: 'refazer' | 'cancelar', ok: string) => {
     if (rota === 'cancelar' && !window.confirm('Cancelar este item? As etapas abertas ficam canceladas.')) return;
     try { await json('POST', `/producao/ordens/${os.id}/${rota}`, {}); feito(ok); } catch (e) { setMsg({ tom: 'recusa', texto: e instanceof Recusa ? e.message : 'Não foi possível concluir.' }); }
+  };
+  // US-PCP-032 · UC-PCOSF-14: quem tira a OS da espera é o PCP. O servidor confere o saldo; faltando, a OS fica e a tela diz o quê.
+  const conferir = async () => {
+    try {
+      const r = await json('POST', `/producao/ordens/${os.id}/material/conferir`, {}) as { situacao: string | null; falta: Falta[] };
+      if (r.falta.length) setMsg({ tom: 'recusa', texto: 'Ainda falta: ' + r.falta.map((f) => `${f.nome} (${q(f.falta, null)})`).join(', ') + '.' });
+      else feito('Material conferido: a OS foi para Na fila.');
+    } catch (e) { setMsg({ tom: 'recusa', texto: e instanceof Recusa ? e.message : 'Não foi possível conferir.' }); }
   };
   const podeCancelar = pode.cancelar && (s === 'aguardando_liberacao' || s === 'aguardando_material');
   return (
@@ -186,11 +198,15 @@ function Acoes({ p }: { p: Props }) {
         : <p className="pcv-help">Carregando quem pode ser responsável…</p>)}
       <div className="pcv-bar">
         {s === 'retrabalho' && pode.liberar && <Button onClick={() => acao('refazer', 'A OS voltou para Em execução.')}>Refazer</Button>}
+        {s === 'aguardando_material' && pode.liberar && <Button onClick={conferir}>Conferir material</Button>}
+        {aponta && (s === 'na_fila' || s === 'em_execucao') && <Button asChild><Link href="/producao/apontamento">Apontar esta OS</Link></Button>}
         {podeCancelar && <Button variant="outline" onClick={() => acao('cancelar', 'Item cancelado.')}>Cancelar item</Button>}
       </div>
     </div>
   );
 }
+
+const PRIORIDADE: Record<string, string> = { urgente: 'Urgente', programada: 'Programada' };
 
 export default function FichaDaOs(props: Props) {
   const { ficha: { os, etapas, pode }, abas, carregar, recarregar } = props;
@@ -199,6 +215,13 @@ export default function FichaDaOs(props: Props) {
   const pct = validas.length ? Math.round((feitas / validas.length) * 100) : 0;
   const prev = validas.reduce((s, e) => s + e.previsto_h, 0), real = validas.reduce((s, e) => s + e.apontado_h, 0);
   const sub = [os.cliente, os.venda ? 'venda ' + os.venda : null, os.prazo ? 'entrega ' + d2(os.prazo) : null].filter(Boolean).join(' · ');
+  // Medidas, acabamentos e instruções copiados do item da venda (UC-PCOSF-13 · UC-PCROT-16): o que o operador
+  // precisa para produzir a peça. Prioridade "normal" não aparece: só o que pede atenção.
+  const item = [['Medidas', os.medidas], ['Acabamentos', os.acabamentos], ['Impressão', os.tipo_impressao], ['Aplicação', os.local_aplicacao],
+    ['Equipamento', os.equipamento], ['Prioridade', os.prioridade && os.prioridade !== 'normal' ? PRIORIDADE[os.prioridade] ?? os.prioridade : null],
+    ['Requisitar de', os.requisitar_de], ['Prazo da equipe', os.prazo_equipe ? d2(os.prazo_equipe) : null],
+    ['Prazo da etapa', os.prazo_etapa ? d2(os.prazo_etapa) : null], ['Arquivo de arte', os.arquivo_arte], ['Observação de produção', os.obs_producao]]
+    .filter((x): x is [string, string] => !!x[1]);
   const paralelas = etapas.some((e) => e.trilha > 0);
   const [aba, setAba] = useState('etapas');
   // Pede cada aba uma vez, quando ela é aberta e ainda não chegou (e "pessoas" quando o Liberar aparece).
@@ -212,6 +235,9 @@ export default function FichaDaOs(props: Props) {
   return (
     <div className="pcv-ficha" data-contract="ficha">
       <p className="pcv-help">{sub || 'Sem venda vinculada'} · <b>{os.situacao_nome ?? 'Sem situação'}</b></p>
+      {item.length > 0 && <div data-contract="item">
+        {item.map(([rotulo, valor]) => <p key={rotulo} className="pcv-help">{rotulo}: <b>{valor}</b></p>)}
+      </div>}
       <div className="pcv-ficha-top" data-contract="resumo">
         <div><span className="pcv-eyebrow">Progresso</span><div className="h-1.5 rounded bg-muted" role="progressbar" aria-label={`Progresso ${pct}%`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-1.5 rounded bg-primary" style={{ width: `${pct}%` }} /></div> <small>{pct}%</small></div>
         <div><span className="pcv-eyebrow">Tempo</span><b className="mono">{h1(real)} h</b> <small>de {h1(prev)} h previstas</small></div>

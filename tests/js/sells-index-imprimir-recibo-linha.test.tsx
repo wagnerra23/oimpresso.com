@@ -16,7 +16,7 @@ vi.mock('@/Lib/printSaleReceipt', () => ({
   printSaleReceipt: (...args: unknown[]) => imprimirFalso(...args),
 }));
 
-import { BotaoImprimirRecibo, type SaleRow } from '@/Pages/Sells/_components/SellsTabelaUnificada';
+import { AcoesDaVenda, BotaoImprimirRecibo, type SaleRow } from '@/Pages/Sells/_components/SellsTabelaUnificada';
 
 const VENDA = { id: 42, invoice_no: 'V-0042', status: 'final', payment_status: 'paid' } as unknown as SaleRow;
 
@@ -52,6 +52,36 @@ describe('UC-SIDX-09 · Ícone de imprimir da linha reimprime o recibo', () => {
 
     render(<BotaoImprimirRecibo row={VENDA} />);
     fireEvent.click(screen.getByRole('button', { name: 'Imprimir recibo' }));
+
+    await waitFor(() => expect(alerta).toHaveBeenCalledWith('Recibo indisponível'));
+  });
+});
+
+// Queixa ROTA LIVRE 2026-12-18: "Imprimir nota" do menu "Ações" era um link com target="_blank"
+// para /sells/{id}/print, que só responde a AJAX — abria uma aba em branco. Agora usa a mesma
+// impressão do ícone da linha.
+describe('UC-SIDX-09 · "Imprimir nota" do menu Ações imprime o recibo', () => {
+  function imprimirPeloMenu() {
+    render(<AcoesDaVenda row={VENDA} onView={() => {}} onChange={() => {}} />);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Ações da venda' }), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Imprimir nota' }));
+  }
+
+  it('UC-SIDX-09 menu Imprimir nota chama a impressão do recibo, sem link para aba nova', async () => {
+    imprimirFalso.mockResolvedValue(undefined);
+
+    imprimirPeloMenu();
+
+    await waitFor(() => expect(imprimirFalso).toHaveBeenCalledTimes(1));
+    expect(imprimirFalso).toHaveBeenCalledWith({ printUrl: '/sells/42/print', invoiceNo: 'V-0042' });
+    expect(document.querySelector('a[href="/sells/42/print"]')).toBeNull();
+    expect(alerta).not.toHaveBeenCalled();
+  });
+
+  it('UC-SIDX-09 menu Imprimir nota com recibo indisponível mostra a mensagem do servidor', async () => {
+    imprimirFalso.mockRejectedValue(new Error('Recibo indisponível'));
+
+    imprimirPeloMenu();
 
     await waitFor(() => expect(alerta).toHaveBeenCalledWith('Recibo indisponível'));
   });

@@ -269,3 +269,130 @@ it('UC-CRMPRO-09 · reenviar exige crm.access_proposal (403) e quem não é Admi
     $this->actingAs(prcUsuario('prc_envia_test', ['crm.access_proposal']))->postJson(PRC_ROTA.'/'.$doColega.'/reenviar')->assertNotFound();
     \Illuminate\Support\Facades\Notification::assertNothingSent();
 });
+
+/**
+ * S-01 (auditoria Crm 2026-12-22) — proposta com contato de outra empresa. Antes, o
+ * `StoreProposalRequest` aceitava qualquer `contact_id` inteiro: a proposta era gravada com o
+ * contato do 99 e a lista/detalhe juntavam `contacts` sem filtrar o negócio, mostrando o nome dele.
+ */
+function prcEmailDeTeste(callable $faz): void
+{
+    // A SendProposalNotification configura o e-mail da empresa no construtor: o 98 ganha um e-mail
+    // de teste (driver array, nada sai) antes da 1ª visita; volta ao que era no fim.
+    $emailAntes = DB::table('business')->where('id', PRC_BIZ)->value('email_settings');
+    DB::table('business')->where('id', PRC_BIZ)->update(['email_settings' => json_encode([
+        'mail_driver' => 'array', 'mail_host' => 'smtp.empresa98.test', 'mail_port' => '587', 'mail_username' => 'teste98',
+        'mail_password' => 'x', 'mail_encryption' => 'tls', 'mail_from_address' => 'proposta@empresa98.test', 'mail_from_name' => 'Empresa 98',
+    ])]);
+    try {
+        $faz();
+    } finally {
+        DB::table('business')->where('id', PRC_BIZ)->update(['email_settings' => $emailAntes]);
+    }
+}
+
+function prcContato(int $biz, string $nome, User $quem): int
+{
+    prcNegocio($biz);
+
+    return DB::table('contacts')->insertGetId([
+        'business_id' => $biz, 'type' => 'customer', 'name' => $nome.' '.PRC_TAG, 'mobile' => '0',
+        'created_by' => $quem->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+function prcModelo(User $quem): void
+{
+    DB::table('crm_proposal_templates')->insert([
+        'business_id' => PRC_BIZ, 'subject' => 'Modelo '.PRC_TAG, 'body' => '<p>m</p>',
+        'created_by' => $quem->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+it('S-01 · criar proposta com contato de outra empresa é recusado e nada é gravado [T0]', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $admin = prcUsuario('prc_admin_test', [], true);
+    $vizinho = prcUsuario('prc_vizinho_test', [], true, PRC_OUTRO);
+    $alheio = prcContato(PRC_OUTRO, 'Cliente vizinho', $vizinho);
+    prcModelo($admin);
+
+    prcEmailDeTeste(fn () => $this->actingAs($admin)->post(PRC_ROTA, [
+        'contact_id' => $alheio, 'subject' => 'Alheia '.PRC_TAG, 'body' => '<p>x</p>',
+    ])->assertSessionHasErrors('contact_id'));
+
+    $this->assertFalse(
+        DB::table('crm_proposals')->where('subject', 'Alheia '.PRC_TAG)->exists(),
+        'a proposta foi gravada com o contato de outra empresa'
+    );
+    \Illuminate\Support\Facades\Notification::assertNothingSent();
+});
+
+it('L3 · contato que pediu para não receber e-mail não recebe proposta nova nem reenvio', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $admin = prcUsuario('prc_admin_test', [], true);
+    $recusou = prcContato(PRC_BIZ, 'Recusou', $admin);
+    DB::table('contacts')->where('id', $recusou)->update(['email_consent' => 0]);
+    prcModelo($admin);
+    $antiga = DB::table('crm_proposals')->insertGetId([
+        'business_id' => PRC_BIZ, 'contact_id' => $recusou, 'sent_by' => $admin->id,
+        'subject' => 'Antiga '.PRC_TAG, 'body' => '<p>c</p>', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    prcEmailDeTeste(function () use ($admin, $recusou, $antiga) {
+        $this->actingAs($admin)->post(PRC_ROTA, [
+            'contact_id' => $recusou, 'subject' => 'Recusada '.PRC_TAG, 'body' => '<p>x</p>',
+        ])->assertRedirect()->assertSessionHas('status', fn ($s) => (int) $s['success'] === 0 && str_contains($s['msg'], 'não receber e-mail'));
+        $this->actingAs($admin)->postJson(PRC_ROTA.'/'.$antiga.'/reenviar')->assertStatus(422);
+    });
+
+    expect(DB::table('crm_proposals')->where('subject', 'Recusada '.PRC_TAG)->exists())->toBeFalse();
+    \Illuminate\Support\Facades\Notification::assertNothingSent();
+});
+
+it('S-01 · com contato do próprio negócio a proposta é gravada e o contato é notificado', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $admin = prcUsuario('prc_admin_test', [], true);
+    $meu = prcContato(PRC_BIZ, 'Cliente meu', $admin);
+    prcModelo($admin);
+
+    prcEmailDeTeste(fn () => $this->actingAs($admin)->post(PRC_ROTA, [
+        'contact_id' => $meu, 'subject' => 'Minha '.PRC_TAG, 'body' => '<p>x</p>',
+    ])->assertSessionHasNoErrors()->assertRedirect());
+
+    expect((int) DB::table('crm_proposals')->where('subject', 'Minha '.PRC_TAG)->value('contact_id'))->toBe($meu);
+    \Illuminate\Support\Facades\Notification::assertSentTo(
+        \Modules\Crm\Entities\CrmContact::find($meu),
+        \Modules\Crm\Notifications\SendProposalNotification::class
+    );
+});
+
+it('S-01 · proposta antiga com contato de outra empresa não expõe o nome dele na lista nem no detalhe [T0]', function () {
+    $admin = prcUsuario('prc_admin_test', [], true);
+    $vizinho = prcUsuario('prc_vizinho_test', [], true, PRC_OUTRO);
+    $meu = prcContato(PRC_BIZ, 'Cliente meu', $admin);
+    $alheio = prcContato(PRC_OUTRO, 'Cliente vizinho', $vizinho);
+    $linha = fn (int $contato, string $assunto) => DB::table('crm_proposals')->insertGetId([
+        'business_id' => PRC_BIZ, 'contact_id' => $contato, 'sent_by' => $admin->id,
+        'subject' => $assunto.' '.PRC_TAG, 'body' => '<p>c</p>', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $linha($meu, 'Legitima');
+    $suja = $linha($alheio, 'Suja');
+
+    $nomes = collect((array) (prcProps($admin, 'propostas')['propostas']['data'] ?? []))->pluck('contato')->all();
+    expect($nomes)->toContain('Cliente meu '.PRC_TAG);
+    $this->assertNotContains('Cliente vizinho '.PRC_TAG, $nomes, 'a lista mostrou o nome do contato de outra empresa');
+    $this->assertNull(prcDetalhe($admin, $suja), 'o drawer abriu a proposta com contato de outra empresa');
+
+    $blade = $this->actingAs($admin)->get(PRC_ROTA.'/'.$suja, ['X-Requested-With' => 'XMLHttpRequest']);
+    $this->assertStringNotContainsString('Cliente vizinho', (string) $blade->getContent(), 'o detalhe da Blade mostrou o nome do contato de outra empresa');
+});
+
+it('S-06 · abrir a proposta de um colega pelo endereço dá 404; quem enviou e o Admin abrem', function () {
+    $eu = prcUsuario('prc_eu_s06_test');
+    $id = prcProposta(PRC_BIZ, 'Minha', $eu);
+    $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+
+    $this->actingAs(prcUsuario('prc_colega_s06_test'))->get(PRC_ROTA.'/'.$id, $ajax)->assertNotFound();
+    $this->actingAs($eu)->get(PRC_ROTA.'/'.$id, $ajax)->assertOk();
+    $this->actingAs(prcUsuario('prc_admin_s06_test', [], true))->get(PRC_ROTA.'/'.$id, $ajax)->assertOk();
+});

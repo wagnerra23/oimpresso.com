@@ -10,19 +10,24 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   Check,
-  CircleSlash,
   Loader2,
   Lock,
-  Play,
-  Zap,
-  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Inline } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
 import { Label } from '@/Components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/Components/ui/dialog';
+import { avisoDaCobranca, rotuloDaAcao, rotuloDaConfirmacao, type PrevisaoDeCobranca } from './avisoDaCobranca';
 
 interface FsmStage {
   key: string;
@@ -50,6 +55,8 @@ interface FsmAction {
   can_execute: boolean;
   /** F3 OS-V2-5 — gate da transição (UI desabilita o botão quando não satisfeito). */
   gate?: FsmActionGate;
+  /** Preenchida quando a etapa gera a venda da OS: a confirmação diz valor e cliente. */
+  cobranca?: PrevisaoDeCobranca | null;
 }
 
 interface ActionsResponse {
@@ -64,31 +71,11 @@ interface Props {
   enabled: boolean;
   /** Callback chamado após transição bem-sucedida — drawer pai refresh sheet-data + history */
   onTransition?: () => void;
+  /** Ação que já está no botão principal do próximo passo: aqui entram só as outras. */
+  omitir?: string | null;
+  /** Bump: a etapa mudou fora daqui. */
+  refreshToken?: number;
 }
-
-const STAGE_COLOR_MAP: Record<string, string> = {
-  gray: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
-  blue: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-  cyan: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300',
-  amber: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
-  violet: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300',
-  indigo: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
-  emerald: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-  green: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
-  red: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
-  rose: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
-  slate: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-};
-
-const stageBadge = (stage: FsmStage | null) => {
-  if (!stage) return null;
-  const classes = STAGE_COLOR_MAP[stage.color ?? 'gray'] ?? STAGE_COLOR_MAP.gray;
-  return (
-    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${classes}`}>
-      {stage.name}
-    </span>
-  );
-};
 
 function getCsrfToken(): string {
   const meta = document.querySelector('meta[name="csrf-token"]');
@@ -96,18 +83,16 @@ function getCsrfToken(): string {
 }
 
 // Ação DESTRUTIVA (Cancelar OS etc) ≠ ação crítica positiva (Concluir/Aprovar).
-// Destrutiva vira outline discreto vermelho — não um sólido gigante competindo
-// com a ação primária da etapa (polish canon Board 2026-06-11).
+// Destrutiva é texto vermelho sem fundo: não compete com a ação primária da etapa.
 function isDestructiveAction(action: FsmAction): boolean {
   return /cancel/i.test(action.key) || action.target_stage?.key === 'cancelada';
 }
 
-const DESTRUCTIVE_OUTLINE_CLASS =
-  'border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive';
+const DESTRUCTIVE_CLASS = 'text-destructive hover:bg-destructive/10 hover:text-destructive';
 
 /**
  * Empty state quando OS ainda não tem current_stage_id (legada / pré-FSM).
- * Mostra botão "Iniciar pipeline FSM" que chama o endpoint backend Wave 7-A.
+ * Mostra botão "Iniciar o fluxo" que chama o endpoint backend Wave 7-A.
  */
 function StartPipelineEmptyState({
   serviceOrderId,
@@ -142,36 +127,20 @@ function StartPipelineEmptyState({
       }
       onStarted();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro ao iniciar pipeline');
+      setError(e instanceof Error ? e.message : 'Não foi possível iniciar o fluxo.');
     } finally {
       setStarting(false);
     }
   }, [serviceOrderId, onStarted]);
 
   return (
-    <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">
-        Esta OS ainda não está em pipeline FSM (Recepção → Diagnóstico → Execução → Pronto p/ retirar).
-        Inicie pra rastrear o ciclo completo via timeline auditável.
+    <div className="mt-1 space-y-3">
+      <p className="text-muted-foreground">
+        No fluxo, ela passa pelas etapas do Pátio e cada mudança fica no histórico.
       </p>
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={startPipeline}
-        disabled={starting}
-        className="text-xs"
-      >
-        {starting ? (
-          <>
-            <Loader2 size={12} className="mr-1 animate-spin" />
-            Iniciando…
-          </>
-        ) : (
-          <>
-            <Play size={12} className="mr-1" />
-            Iniciar pipeline FSM
-          </>
-        )}
+      <Button type="button" size="sm" onClick={startPipeline} disabled={starting}>
+        {starting ? <Loader2 size={13} className="animate-spin" aria-hidden /> : null}
+        Iniciar o fluxo
       </Button>
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
@@ -182,6 +151,8 @@ export default function ServiceOrderFsmActionPanel({
   serviceOrderId,
   enabled,
   onTransition,
+  omitir = null,
+  refreshToken = 0,
 }: Props) {
   const [data, setData] = useState<ActionsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -199,14 +170,14 @@ export default function ServiceOrderFsmActionPanel({
         credentials: 'same-origin',
       });
       if (res.status === 401 || res.status === 403) {
-        setError('Sem permissão pra ver transições FSM');
+        setError('Sem permissão para ver as ações desta etapa.');
         setData(null);
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setData(await res.json());
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro ao carregar transições');
+      setError(e instanceof Error ? e.message : 'Não foi possível carregar as ações da etapa.');
     } finally {
       setLoading(false);
     }
@@ -214,8 +185,8 @@ export default function ServiceOrderFsmActionPanel({
 
   useEffect(() => {
     if (!enabled || !serviceOrderId) return;
-    fetchActions();
-  }, [enabled, serviceOrderId, fetchActions]);
+    void fetchActions();
+  }, [enabled, serviceOrderId, fetchActions, refreshToken]);
 
   const closeModal = useCallback(() => {
     setConfirmAction(null);
@@ -250,7 +221,7 @@ export default function ServiceOrderFsmActionPanel({
         // Feedback de sucesso — usa label da action recém-executada
         const executedLabel =
           data?.actions.find((a) => a.key === actionKey)?.label ?? actionKey;
-        toast.success(`Transição aplicada: ${executedLabel}`);
+        toast.success(actionKey === 'cancelar_os' ? 'OS cancelada.' : `A OS mudou de etapa: ${rotuloDaAcao(executedLabel)}`);
       } catch (e) {
         // Erro de rede / parse — substitui alert() legacy
         toast.error(e instanceof Error ? e.message : 'Erro ao executar transição');
@@ -284,26 +255,21 @@ export default function ServiceOrderFsmActionPanel({
   // Memoizar listas derivadas pra estabilizar identidade entre renders
   // (evita re-render loop nos botões filhos — lição PR #717).
   const actionsExecutable = useMemo(
-    () => (data?.actions ?? []).filter((a) => a.can_execute),
-    [data],
+    () => (data?.actions ?? []).filter((a) => a.can_execute && a.key !== omitir),
+    [data, omitir],
   );
-  const hiddenCount = useMemo(
-    () => (data?.actions ?? []).filter((a) => !a.can_execute).length,
-    [data],
-  );
-
-  if (loading) {
-    return (
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Loader2 size={14} className="animate-spin" />
-        Carregando ações…
-      </div>
-    );
-  }
-
-  if (error) {
-    return <p className="text-xs text-muted-foreground italic">{error}</p>;
-  }
+  // O motivo do cadeado só aparecia no tooltip de um botão desabilitado: agora fica escrito.
+  const travadas = actionsExecutable
+    .filter((a) => a.gate && !a.gate.satisfied)
+    .map((a) => ({
+      key: a.key,
+      label: a.label,
+      falta: (a.gate?.requirements ?? []).filter((r) => r.blocking && !r.ok).map((r) => r.label).join(' · '),
+    }));
+  // Quem carrega à vista é o próximo passo, logo acima; aqui a lista só aparece quando existe.
+  // Relendo: as ações da etapa anterior não valem mais, então não ficam à mostra.
+  if (loading && !confirmAction) return null;
+  if (error) return <p className="mt-2 text-xs text-muted-foreground">{error}</p>;
 
   if (!data || !data.in_pipeline) {
     return (
@@ -319,124 +285,77 @@ export default function ServiceOrderFsmActionPanel({
     );
   }
 
-  const stage = data.current_stage;
-
   return (
-    <div className="space-y-3">
-      {stage && (
-        <div className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Estágio atual:</span>
-          {stageBadge(stage)}
-          {stage.is_terminal && (
-            <span className="text-xs italic text-muted-foreground">(terminal)</span>
-          )}
-        </div>
-      )}
-
-      {actionsExecutable.length === 0 ? (
-        <p className="text-xs text-muted-foreground italic">
-          Nenhuma transição disponível neste estágio.
-        </p>
-      ) : (
-        <div className="flex flex-wrap gap-2">
+    <div className="mt-2 space-y-2 empty:mt-0">
+      {actionsExecutable.length > 0 && (
+        <Inline wrap gap={2} role="group" aria-label="Outras ações da etapa">
           {actionsExecutable.map((action) => {
-            // F3 OS-V2-5 — gate não satisfeito desabilita o botão + tooltip do que falta.
-            // O avanço (com override quando aplicável) acontece na seção "Checklist de etapa".
+            // Gate não satisfeito desabilita o botão; o que falta fica escrito logo abaixo.
             const gateBlocked = action.gate ? !action.gate.satisfied : false;
-            const unmetLabels = action.gate
-              ? action.gate.requirements
-                  .filter((r) => r.blocking && !r.ok)
-                  .map((r) => r.label)
-                  .join(' · ')
-              : '';
             const destructive = isDestructiveAction(action);
             return (
               <Button
                 key={action.key}
+                type="button"
                 size="sm"
-                variant={destructive ? 'outline' : 'default'}
+                variant={destructive ? 'ghost' : 'outline'}
                 onClick={() => executeAction(action)}
                 disabled={executing || gateBlocked}
-                title={
-                  gateBlocked
-                    ? `Checklist de etapa pendente: ${unmetLabels}`
-                    : action.target_stage
-                      ? `Move pra: ${action.target_stage.name}`
-                      : 'Ação que não transita stage'
-                }
-                className={'text-xs' + (destructive ? ` ${DESTRUCTIVE_OUTLINE_CLASS}` : '')}
+                title={action.target_stage ? `Move para: ${action.target_stage.name}` : 'Não muda a etapa'}
+                className={destructive ? DESTRUCTIVE_CLASS : undefined}
               >
-                {gateBlocked ? (
-                  <Lock size={12} className="mr-1" />
-                ) : action.is_critical ? (
-                  <AlertTriangle size={12} className="mr-1" />
-                ) : (
-                  <Play size={12} className="mr-1" />
-                )}
-                {action.label}
-                {action.has_side_effect && <Zap size={12} className="ml-1 opacity-70" />}
+                {gateBlocked ? <Lock size={12} aria-hidden /> : null}
+                {rotuloDaAcao(action.label)}
               </Button>
             );
           })}
-        </div>
+        </Inline>
       )}
 
-      {hiddenCount > 0 && (
-        <p className="text-xs text-muted-foreground italic flex items-center gap-1">
-          <CircleSlash size={12} />
-          {hiddenCount} ação(ões) oculta(s) por falta de permissão
+      {travadas.map((t) => (
+        <p key={t.key} className="text-xs text-muted-foreground">
+          Para “{rotuloDaAcao(t.label)}” falta: {t.falta}.
         </p>
-      )}
+      ))}
 
-      {/* Modal confirmação */}
-      {confirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-background border rounded-lg shadow-lg max-w-md w-full p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-sm">Confirmar: {confirmAction.label}</h3>
-              <Button variant="ghost" size="sm" onClick={closeModal} disabled={executing}>
-                <X size={16} />
-              </Button>
-            </div>
-
-            <div className="text-xs text-muted-foreground space-y-1">
-              {confirmAction.is_critical && (
-                <p className="text-warning flex items-center gap-1">
-                  <AlertTriangle size={12} />
-                  Ação crítica — requer autorização explícita
-                </p>
-              )}
-              {confirmAction.has_side_effect && (
-                <p className="flex items-center gap-1">
-                  <Zap size={12} />
-                  Esta ação dispara efeitos colaterais (vehicle status, agendamento, notificação)
-                </p>
-              )}
-              {confirmAction.target_stage && (
-                <p>
-                  Move estágio pra: <strong>{confirmAction.target_stage.name}</strong>
-                </p>
-              )}
-            </div>
+      {/* Dialog do DS, igual ao da folha do reparo: foco preso, Esc = Cancelar, e não fecha no meio
+          da execução. Antes era um overlay à mão, que na gaveta do quadro ficava preso a ela. */}
+      <Dialog open={confirmAction !== null} onOpenChange={(aberto) => !aberto && !executing && closeModal()}>
+        {confirmAction && (
+          <DialogContent className="max-w-md space-y-3">
+            <DialogHeader>
+              <DialogTitle className="text-sm">{rotuloDaAcao(confirmAction.label)}?</DialogTitle>
+              <DialogDescription>
+                {confirmAction.cobranca
+                  ? avisoDaCobranca(confirmAction.cobranca)
+                  : 'Confirme a mudança de etapa da OS.'}
+                {confirmAction.target_stage && (
+                  <>
+                    {' '}
+                    A OS vai para <strong>{confirmAction.target_stage.name}</strong>.
+                  </>
+                )}
+              </DialogDescription>
+            </DialogHeader>
 
             <div className="space-y-1">
               <Label htmlFor="motivo-os" className="text-xs">
-                Motivo {confirmAction.is_critical ? '(recomendado)' : '(opcional)'}
+                Motivo {isDestructiveAction(confirmAction) ? '(recomendado)' : '(opcional)'}
               </Label>
               <Textarea
                 id="motivo-os"
                 value={motivo}
                 onChange={(e) => setMotivo(e.target.value)}
-                placeholder="Ex: Cliente solicitou recolher 1 dia antes do prazo"
+                placeholder="Fica registrado no histórico da OS"
                 rows={2}
                 disabled={executing}
                 className="text-xs"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-1">
+            <DialogFooter className="pt-1">
               <Button variant="outline" size="sm" onClick={closeModal} disabled={executing}>
-                Cancelar
+                Voltar
               </Button>
               <Button
                 variant={isDestructiveAction(confirmAction) ? 'destructive' : 'default'}
@@ -452,14 +371,16 @@ export default function ServiceOrderFsmActionPanel({
                 ) : (
                   <>
                     <Check size={12} className="mr-1" />
-                    Confirmar
+                    {confirmAction.cobranca
+                      ? rotuloDaConfirmacao(confirmAction.label)
+                      : 'Confirmar'}
                   </>
                 )}
               </Button>
-            </div>
-          </div>
-        </div>
-      )}
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }

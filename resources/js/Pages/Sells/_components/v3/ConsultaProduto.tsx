@@ -10,12 +10,8 @@
  * (`ProductUtil::filterProduct`) que a busca do passo 2 já usa, a partir de 2 letras; sem
  * gravar, é o catálogo da cena. Uma busca só, dois jeitos de ver o resultado.
  *
- * O que a busca do servidor NÃO devolve (medido em 2026-11-24, `filterProduct` seleciona id,
- * nome, tipo, variação, estoque, preço, `sub_sku` e unidade): EAN, código de fábrica e
- * categoria. O cadastro não tem coluna própria para EAN nem para código de fábrica (ficam em
- * campos personalizados configurados por empresa), e escolher qual campo é qual seria
- * inventar o dado. Gravando, as três colunas mostram travessão — a mesma regra das colunas
- * do grid sem dado (UC-V368). Dívida declarada no `CreateV3.casos.md` (UC-V412).
+ * Gravando, o EAN vem da busca (`variations.ean`, desde 2026-12-28) e a categoria, da rota da V3
+ * (UC-V426). O código de fábrica ainda mostra travessão: a busca não o devolve (UC-V412).
  *
  * Fica de fora o "Novo cadastro" do rodapé do protótipo: a nova venda não cadastra produto,
  * e botão que promete e não entrega é pior que botão ausente.
@@ -57,7 +53,7 @@ export default function ConsultaProduto({
 
   return (
     <Dialog open={aberta} onOpenChange={(v) => !v && onFechar()}>
-      <DialogContent container={cockpit} className="venda-v3 max-h-[80vh] sm:max-w-[880px]">
+      <DialogContent container={cockpit} showCloseButton={false} className="venda-v3 max-h-[80vh] sm:max-w-[880px]">
         <DialogHeader>
           <DialogTitle>Consulta de produtos e serviços</DialogTitle>
         </DialogHeader>
@@ -71,11 +67,11 @@ export default function ConsultaProduto({
         />
 
         <div className="min-h-0 flex-1 overflow-auto">
-          <table className="w-full text-[12.5px]">
-            <thead className="sticky top-0 bg-muted/60 text-left text-[11px] tracking-wide text-muted-foreground uppercase">
+          <table className="w-full text-[12px]">
+            <thead className="sticky top-0 bg-muted text-left text-[10px] leading-none tracking-[.05em] text-muted-foreground uppercase">
               <tr>
                 {COLUNAS.map((c) => (
-                  <th key={c} className={'px-3 py-2 font-medium' + (A_DIREITA.has(c) ? ' text-right' : '')}>
+                  <th key={c} className={'border-b border-border px-3 py-2 font-semibold' + (A_DIREITA.has(c) ? ' text-right' : '')}>
                     {c}
                   </th>
                 ))}
@@ -99,7 +95,7 @@ export default function ConsultaProduto({
                       {p.sku}
                     </button>
                   </td>
-                  <td className="px-3 py-2 font-medium">{p.nome}</td>
+                  <td className="border-b border-border px-3 py-2 font-semibold">{p.nome}</td>
                   <td className="px-3 py-2 font-mono">{p.ean || '—'}</td>
                   <td className="px-3 py-2 font-mono">{p.fabrica || '—'}</td>
                   <td className="px-3 py-2">{p.categoria ? <Pill>{p.categoria}</Pill> : '—'}</td>

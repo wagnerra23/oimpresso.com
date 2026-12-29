@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Pest 4 Browser · o cliente aberto ao lado da conversa da Jana (UC-CIDX-48).
+ * Pest 4 Browser · o cliente aberto ao lado da conversa da Jana (UC-CIDX-52; até 2026-12-20 era
+ * "UC-CIDX-48", id que colidia com o do cadastro novo em PF — cada teste creditava o outro).
  *
  * A Jana abre o cliente pelo link da ficha (`/cliente/{id}`) com `lado=1`, num quadro de cerca
  * de 576px. A rota tem dois caminhos, e os dois são medidos:
@@ -14,11 +15,10 @@ declare(strict_types=1);
  * Mede o layout resolvido: sem o menu do sistema e nada passando da largura do quadro. Na falha,
  * o teste lista pelo nome o que vazou.
  *
- * Tenant 98 (VisregEmptyTenantSeeder), chave da moldura ligada por stub; cria e apaga um cliente
+ * Tenant 98 (VisregEmptyTenantSeeder), moldura sem chave (toda empresa), outras chaves desligadas por stub; cria e apaga um cliente
  * marcado. Roda só no CI (step do visual-regression.yml).
  */
 
-use App\Support\Shell\MolduraAoLado;
 use Illuminate\Support\Facades\DB;
 
 const CAL_BIZ = 98;
@@ -42,7 +42,7 @@ beforeEach(function () {
 
         public function isOn(string $flag, array $attrs = []): bool
         {
-            return $flag === MolduraAoLado::CHAVE;
+            return false; // As chaves da Jana saíram em 2026-12-17 (decisão [W]); as outras seguem desligadas.
         }
     });
 
@@ -107,7 +107,7 @@ function calMedir($page): array
     JS), true);
 }
 
-it('UC-CIDX-48 · lista nova ligada: o redirecionamento mantém o quadro e a gaveta cabe em 576px', function () {
+it('UC-CIDX-52 · lista nova ligada: o redirecionamento mantém o quadro e a gaveta cabe em 576px', function () {
     config(['mwart.cliente_index.enabled' => true]);
     $m = calMedir(calAbrir(calCliente(), '[data-contract="drawer-de-detalhe"]'));
 
@@ -118,7 +118,7 @@ it('UC-CIDX-48 · lista nova ligada: o redirecionamento mantém o quadro e a gav
         ->and($m['rolagem'])->toBeFalse();
 });
 
-it('UC-CIDX-48 · lista nova desligada: a tela do cliente cabe em 576px, sem menu', function () {
+it('UC-CIDX-52 · lista nova desligada: a tela do cliente cabe em 576px, sem menu', function () {
     config(['mwart.cliente_index.enabled' => false]);
     $m = calMedir(calAbrir(calCliente(), '[data-moldura] main'));
 
@@ -128,7 +128,7 @@ it('UC-CIDX-48 · lista nova desligada: a tela do cliente cabe em 576px, sem men
         ->and($m['rolagem'])->toBeFalse();
 });
 
-it('UC-CIDX-48 · o cliente ao lado abre sem erro de JS e no axe', function () {
+it('UC-CIDX-52 · o cliente ao lado abre sem erro de JS e no axe', function () {
     config(['mwart.cliente_index.enabled' => true]);
     calAbrir(calCliente(), '[data-contract="drawer-de-detalhe"]')->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
 });

@@ -50,8 +50,10 @@ import {
   MODALIDADES,
   STATUS_REMESSA,
   STATUS_REMESSA_GRAVADO,
+  UF_PADRAO,
   UFS,
   codigoModFrete,
+  dataParaEnvio,
   filtrarTransportadoras,
   pesoBrutoDosItens,
   pesoLiquidoEstimado,
@@ -94,6 +96,7 @@ function Texto({
     <Campo label={label}>
       <Input
         type="text"
+        aria-label={label}
         value={value ?? ''}
         placeholder={placeholder}
         readOnly={readOnly || !onChange}
@@ -102,6 +105,8 @@ function Texto({
     </Campo>
   );
 }
+
+type Opcao = { valor: string; rotulo: string };
 
 /** `SafeSelectItem` e não `SelectItem`: opção com value vazio derruba o render inteiro
  *  do Radix (tela branca) — a lápide de 2026-06-29 está no cabeçalho do componente. */
@@ -114,18 +119,20 @@ function Escolha({
   label: string;
   value?: string;
   onChange?: (v: string) => void;
-  options: string[];
+  /** Texto simples, ou par quando o valor é um id (nomes podem repetir). */
+  options: (string | Opcao)[];
 }) {
+  const pares = options.map((o) => (typeof o === 'string' ? { valor: o, rotulo: o } : o));
   return (
     <Campo label={label}>
-      <Select value={value ?? options[0]} onValueChange={onChange} disabled={!onChange}>
-        <SelectTrigger className="w-full">
+      <Select value={value ?? pares[0]?.valor} onValueChange={onChange} disabled={!onChange}>
+        <SelectTrigger className="w-full" aria-label={label}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {options.map((o) => (
-            <SafeSelectItem key={o} value={o} className="text-[12.5px]">
-              {o}
+          {pares.map((o) => (
+            <SafeSelectItem key={o.valor} value={o.valor} className="text-[12.5px]">
+              {o.rotulo}
             </SafeSelectItem>
           ))}
         </SelectContent>
@@ -158,6 +165,70 @@ function Interruptor({
   );
 }
 
+/* ─── estado inicial ─────────────────────────────────────────────────────── */
+
+/** Primeira opção da UF de destino: o campo é opcional e o Select não aceita valor vazio. */
+const UF_NAO_INFORMADA = 'Não informada';
+
+/** Mesmo motivo, no entregador. O rótulo é o do protótipo. */
+const SEM_ENTREGADOR: Opcao = { valor: 'nenhum', rotulo: '—' };
+
+/**
+ * Estado da gaveta ao montar. Sem `inicial`, o padrão de sempre. Com `inicial` (orçamento reaberto,
+ * UC-V429), o que a venda gravou: o peso entra como digitado só quando difere da soma dos itens; o
+ * endereço gravado é um texto só (`shipping_address`), então volta inteiro no logradouro e regrava
+ * igual (`textoDoEnderecoEntrega` só junta as partes preenchidas).
+ */
+function estadoInicial(
+  inicial: TransporteDaVenda | undefined,
+  transportadoras: Transportadora[],
+  itens: ItemPesavel[],
+  gravando: boolean,
+) {
+  const statusPadrao = gravando ? (STATUS_REMESSA_GRAVADO[0]?.[0] ?? 'Pedido') : (STATUS_REMESSA[0] ?? 'Pendente');
+  if (!inicial) {
+    return {
+      porConta: FRETE_CIF, transp: null as Transportadora | null, uf: UF_PADRAO, pesoManual: false,
+      pesoBruto: '0,000', pesoLiquido: '0,000', outroEndereco: false, placa: '', qtdVolumes: '1',
+      especie: ESPECIES[0] ?? 'Caixa', numeracao: '1', statusRemessa: statusPadrao, rastreio: '',
+      endereco: { ...ENDERECO_VAZIO, uf: UF_PADRAO } as EnderecoEntrega,
+      renavam: '', modalidade: 'Rodoviário', ufDestino: '', codigoColeta: '', dataColeta: '',
+      rntc: '', marca: '', previsao: '', entregador: '',
+    };
+  }
+  const somado = pesoBrutoDosItens(gravando ? itens.map((l) => ({ ...l, peso: l.peso ?? '0' })) : itens);
+  const difere = (a: number, b: number) => Math.abs(a - b) > 0.0005;
+  const pesoManual = difere(inicial.pesoBruto, somado) || difere(inicial.pesoLiquido, pesoLiquidoEstimado(somado));
+  const comEndereco = inicial.enderecoEntrega !== '' || inicial.recebedor !== '';
+  return {
+    porConta: FRETE_POR_CONTA.find((o) => codigoModFrete(o) === inicial.modFrete) ?? FRETE_CIF,
+    transp: transportadoras.find((t) => inicial.transportadoraId !== null && t.cod === String(inicial.transportadoraId)) ?? null,
+    uf: inicial.uf || UF_PADRAO,
+    pesoManual,
+    pesoBruto: num(inicial.pesoBruto, 3),
+    pesoLiquido: num(inicial.pesoLiquido, 3),
+    outroEndereco: comEndereco,
+    placa: inicial.placa,
+    qtdVolumes: String(inicial.qtdVolumes),
+    especie: inicial.especie || (ESPECIES[0] ?? 'Caixa'),
+    numeracao: inicial.numeracao,
+    statusRemessa: STATUS_REMESSA_GRAVADO.find(([, k]) => k === inicial.statusRemessa)?.[0] ?? statusPadrao,
+    rastreio: inicial.rastreio,
+    endereco: comEndereco
+      ? { ...ENDERECO_VAZIO, logradouro: inicial.enderecoEntrega, recebedor: inicial.recebedor }
+      : ({ ...ENDERECO_VAZIO, uf: UF_PADRAO } as EnderecoEntrega),
+    renavam: inicial.renavam ?? '',
+    modalidade: inicial.modalidade || 'Rodoviário',
+    ufDestino: inicial.ufDestino ?? '',
+    codigoColeta: inicial.codigoColeta ?? '',
+    dataColeta: inicial.dataColeta ?? '',
+    rntc: inicial.rntc ?? '',
+    marca: inicial.marca ?? '',
+    previsao: inicial.previsaoEntrega ?? '',
+    entregador: inicial.entregadorId ?? '',
+  };
+}
+
 /* ─── componente ─────────────────────────────────────────────────────────── */
 
 export default function EntregaFrete({
@@ -167,8 +238,10 @@ export default function EntregaFrete({
   frete,
   onFreteChange,
   transportadoras,
+  entregadores = [],
   gravando = false,
   onTransporteChange,
+  inicial,
 }: {
   itens: ItemPesavel[];
   clienteNome: string;
@@ -176,34 +249,60 @@ export default function EntregaFrete({
   frete: string;
   onFreteChange: (v: string) => void;
   transportadoras: Transportadora[];
+  /** Usuários da empresa que podem levar a remessa (UC-V435). */
+  entregadores?: { id: string; nome: string }[];
   /** Gravação ligada: a tela mostra só o que a venda grava do transporte (UC-V409). */
   gravando?: boolean;
   /** Gravando, recebe o transporte a cada mudança, para ir no payload do `/pos` (UC-V409). */
   onTransporteChange?: (t: TransporteDaVenda) => void;
+  /** Orçamento reaberto: o transporte que ele gravou (UC-V429). Sem isto a gaveta abria no padrão
+   *  e salvar trocava o gravado pelo padrão. Lido só ao montar. */
+  inicial?: TransporteDaVenda;
 }) {
   const cockpit = useCockpit();
-  const [porConta, setPorConta] = useState(FRETE_CIF);
-  const [transp, setTransp] = useState<Transportadora | null>(null);
+  const ini = useMemo(() => estadoInicial(inicial, transportadoras, itens, gravando), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [porConta, setPorConta] = useState(ini.porConta);
+  const [transp, setTransp] = useState<Transportadora | null>(ini.transp);
   const [consultaAberta, setConsultaAberta] = useState(false);
   const [busca, setBusca] = useState('');
-  const [ufVeiculo, setUfVeiculo] = useState('SC');
-  const [modalidade, setModalidade] = useState('Rodoviário');
-  const [pesoManual, setPesoManual] = useState(false);
-  const [pesoBrutoDigitado, setPesoBrutoDigitado] = useState('0,000');
-  const [pesoLiqDigitado, setPesoLiqDigitado] = useState('0,000');
-  const [outroEndereco, setOutroEndereco] = useState(false);
-  const [placa, setPlaca] = useState('');
-  const [qtdVolumes, setQtdVolumes] = useState('1');
-  const [especie, setEspecie] = useState(ESPECIES[0] ?? 'Caixa');
-  const [numeracao, setNumeracao] = useState('1');
-  const [statusRemessa, setStatusRemessa] = useState(
-    gravando ? (STATUS_REMESSA_GRAVADO[0]?.[0] ?? 'Pedido') : (STATUS_REMESSA[0] ?? 'Pendente'),
-  );
-  const [rastreio, setRastreio] = useState('');
-  const [endereco, setEndereco] = useState<EnderecoEntrega>({ ...ENDERECO_VAZIO, uf: UFS[0] ?? 'SC' });
+  const [ufVeiculo, setUfVeiculo] = useState(ini.uf);
+  const [modalidade, setModalidade] = useState(ini.modalidade);
+  /* Complementar (UC-V430): não é da NF-e; gravando, vai na venda. */
+  const [renavam, setRenavam] = useState(ini.renavam);
+  const [ufDestino, setUfDestino] = useState(ini.ufDestino);
+  const [codigoColeta, setCodigoColeta] = useState(ini.codigoColeta);
+  const [dataColeta, setDataColeta] = useState(ini.dataColeta);
+  /* UC-V434: o cadastro de transportadoras não tem ANTT; gravando, ele se digita na venda. */
+  const [rntc, setRntc] = useState(ini.rntc);
+  const [marca, setMarca] = useState(ini.marca);
+  const [previsao, setPrevisao] = useState(ini.previsao);
+  const [entregador, setEntregador] = useState(ini.entregador);
+  const [pesoManual, setPesoManual] = useState(ini.pesoManual);
+  const [pesoBrutoDigitado, setPesoBrutoDigitado] = useState(ini.pesoBruto);
+  const [pesoLiqDigitado, setPesoLiqDigitado] = useState(ini.pesoLiquido);
+  const [outroEndereco, setOutroEndereco] = useState(ini.outroEndereco);
+  const [placa, setPlaca] = useState(ini.placa);
+  const [qtdVolumes, setQtdVolumes] = useState(ini.qtdVolumes);
+  const [especie, setEspecie] = useState(ini.especie);
+  const [numeracao, setNumeracao] = useState(ini.numeracao);
+  const [statusRemessa, setStatusRemessa] = useState(ini.statusRemessa);
+  const [rastreio, setRastreio] = useState(ini.rastreio);
+  const [endereco, setEndereco] = useState<EnderecoEntrega>(ini.endereco);
   const campoEndereco = (k: keyof EnderecoEntrega) => (v: string) => setEndereco((e) => ({ ...e, [k]: v }));
 
   const semTransporte = semOcorrenciaDeTransporte(porConta);
+
+  /* UC-V435. Sem transporte não há entregador, salvo o que outra tela gravou (Remessas): a venda que
+     já veio "sem ocorrência" fica com o dela, porque aqui o campo nem aparece para o operador. */
+  const entregadorDaVenda = !semTransporte ? entregador : inicial?.modFrete === 9 ? (inicial.entregadorId ?? '') : '';
+  const opcoesEntregador = useMemo(() => {
+    const lista = entregadores.map((e) => ({ valor: e.id, rotulo: e.nome }));
+    const gravado = inicial?.entregadorId ?? '';
+    if (gravado !== '' && !lista.some((o) => o.valor === gravado)) {
+      lista.push({ valor: gravado, rotulo: inicial?.entregadorNome || 'Usuário fora da lista' });
+    }
+    return [SEM_ENTREGADOR, ...lista];
+  }, [entregadores, inicial]);
 
   /* derivados — nunca em estado */
   /* Gravando, item sem peso cadastrado conta zero: o peso vai para a venda, e massa presumida
@@ -234,9 +333,20 @@ export default function EntregaFrete({
       rastreio: rastreio.trim(),
       enderecoEntrega: outroEndereco ? textoDoEnderecoEntrega(endereco) : '',
       recebedor: outroEndereco ? endereco.recebedor.trim() : '',
+      renavam,
+      modalidade,
+      ufDestino,
+      codigoColeta,
+      dataColeta,
+      rntc,
+      marca,
+      previsaoEntrega: previsao,
+      entregadorId: entregadorDaVenda,
     });
   }, [gravando, onTransporteChange, porConta, transp, placa, ufVeiculo, qtdVolumes, numeracao, especie,
-    pesoBruto, pesoLiquido, statusRemessa, rastreio, outroEndereco, endereco]);
+    pesoBruto, pesoLiquido, statusRemessa, rastreio, outroEndereco, endereco,
+    renavam, modalidade, ufDestino, codigoColeta, dataColeta, rntc, marca, previsao,
+    entregadorDaVenda]);
 
   const trazer = (t: Transportadora | null) => {
     setTransp(t);
@@ -244,6 +354,7 @@ export default function EntregaFrete({
       setUfVeiculo(t.uf);
       setModalidade(t.modal);
       if (t.placa) setPlaca(t.placa);
+      if (t.antt && t.antt !== '—') setRntc(t.antt);
     }
   };
 
@@ -320,14 +431,19 @@ export default function EntregaFrete({
             <Grid gap={3} className="sm:grid-cols-3 lg:grid-cols-4">
               <Texto label="Placa do veículo" value={placa} onChange={setPlaca} placeholder="ABC1D23" />
               <Escolha label="UF do veículo" value={ufVeiculo} onChange={setUfVeiculo} options={UFS} />
-              {!gravando && (
-                <>
-                  <Texto label="Renavam" placeholder="00000000000" />
-                  <Texto label="ANTT / RNTRC" value={transp?.antt ?? ''} placeholder="sem registro" readOnly />
-                  <Escolha label="Modalidade" value={modalidade} onChange={setModalidade} options={MODALIDADES} />
-                  <Escolha label="UF de destino do transporte" options={UFS} />
-                </>
+              <Texto label="Renavam" value={renavam} onChange={setRenavam} placeholder="00000000000" />
+              {gravando ? (
+                <Texto label="ANTT / RNTRC" value={rntc} onChange={setRntc} placeholder="sem registro" />
+              ) : (
+                <Texto label="ANTT / RNTRC" value={transp?.antt ?? ''} placeholder="sem registro" readOnly />
               )}
+              <Escolha label="Modalidade" value={modalidade} onChange={setModalidade} options={MODALIDADES} />
+              <Escolha
+                label="UF de destino do transporte"
+                value={ufDestino || UF_NAO_INFORMADA}
+                onChange={(v) => setUfDestino(v === UF_NAO_INFORMADA ? '' : v)}
+                options={[UF_NAO_INFORMADA, ...UFS]}
+              />
             </Grid>
 
             {/* volumes */}
@@ -347,7 +463,7 @@ export default function EntregaFrete({
               <Grid gap={3} className="sm:grid-cols-2 lg:grid-cols-4">
                 <Texto label="Quantidade de volumes" value={qtdVolumes} onChange={setQtdVolumes} />
                 <Escolha label="Espécie" value={especie} onChange={setEspecie} options={ESPECIES} />
-                {!gravando && <Texto label="Marca" placeholder="Sem marca" />}
+                <Texto label="Marca" value={marca} onChange={setMarca} placeholder="Sem marca" />
                 <Texto label="Numeração dos volumes" value={numeracao} onChange={setNumeracao} />
                 <Texto
                   label="Peso bruto (kg)"
@@ -361,29 +477,36 @@ export default function EntregaFrete({
                   onChange={pesoManual ? setPesoLiqDigitado : undefined}
                   readOnly={!pesoManual}
                 />
-                {!gravando && (
-                  <>
-                    <Texto label="Código de coleta" placeholder="—" />
-                    <Texto label="Data da coleta" placeholder="dd/mm/aaaa" />
-                  </>
-                )}
+                <Texto label="Código de coleta" value={codigoColeta} onChange={setCodigoColeta} placeholder="—" />
+                <Texto label="Data da coleta" value={dataColeta} onChange={setDataColeta} placeholder="dd/mm/aaaa" />
               </Grid>
               <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
                 {pesoManual
                   ? 'Digitado — ignora o peso cadastrado dos itens.'
                   : 'Calculado pelo peso cadastrado de cada item; item sem peso entra como zero.'}
               </p>
+              {dataColeta.trim() !== '' && dataParaEnvio(dataColeta) === '' && (
+                <p role="alert" className="mt-1 text-[11px] leading-snug text-destructive">
+                  Data da coleta inválida: use dd/mm/aaaa. Assim ela não é gravada.
+                </p>
+              )}
             </div>
 
             {/* remessa */}
-            <Grid gap={3} className="sm:grid-cols-3">
+            <Grid gap={3} className="sm:grid-cols-2 lg:grid-cols-4">
               <Escolha
                 label="Status da remessa"
                 value={statusRemessa}
                 onChange={setStatusRemessa}
                 options={gravando ? STATUS_REMESSA_GRAVADO.map(([r]) => r) : STATUS_REMESSA}
               />
-              {!gravando && <Texto label="Previsão de entrega" placeholder="dd/mm/aaaa" />}
+              <Escolha
+                label="Entregador"
+                value={entregador || SEM_ENTREGADOR.valor}
+                onChange={(v) => setEntregador(v === SEM_ENTREGADOR.valor ? '' : v)}
+                options={opcoesEntregador}
+              />
+              <Texto label="Previsão de entrega" value={previsao} onChange={setPrevisao} placeholder="dd/mm/aaaa" />
               <Texto
                 label="Rastreio / conhecimento"
                 value={rastreio}
@@ -392,11 +515,9 @@ export default function EntregaFrete({
               />
             </Grid>
 
-            {/* Gravando, só fica o que a venda grava; o resto da cena ainda não tem onde morar. */}
-            {gravando && (
-              <p className="text-[11px] leading-snug text-muted-foreground">
-                Renavam, ANTT, modalidade, UF de destino, marca, coleta e previsão de entrega ainda não são
-                gravados pela nova venda.
+            {previsao.trim() !== '' && dataParaEnvio(previsao) === '' && (
+              <p role="alert" className="text-[11px] leading-snug text-destructive">
+                Previsão de entrega inválida: use dd/mm/aaaa. Assim ela não é gravada.
               </p>
             )}
           </Stack>

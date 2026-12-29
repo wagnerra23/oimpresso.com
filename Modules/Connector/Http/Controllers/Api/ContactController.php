@@ -3,6 +3,8 @@
 namespace Modules\Connector\Http\Controllers\Api;
 
 use App\Contact;
+use App\Services\Pessoas\PessoaEscopo;
+use App\User;
 use App\Utils\ContactUtil;
 use App\Utils\TransactionUtil;
 use Illuminate\Http\Request;
@@ -10,7 +12,9 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\Connector\Http\Requests\StoreContactApiRequest;
+use Modules\Connector\Http\Requests\UpdateContactApiRequest;
 use Modules\Connector\Transformers\CommonResource;
+use Modules\Crm\Entities\CrmContact;
 
 /**
  * @group Contact management
@@ -296,7 +300,7 @@ class ContactController extends ApiController
         $business_id = $user->business_id;
         $type = request()->get('type', null);
 
-        $query = Contact::where('business_id', $business_id);
+        $query = Contact::where('business_id', $business_id)->tap(\App\Services\Acesso\ContatosVisiveis::limite($user));
 
         if ($type == 'supplier') {
             $query->onlySuppliers();
@@ -380,6 +384,7 @@ class ContactController extends ApiController
      * @bodyParam email string
      * @bodyParam shipping_address string
      * @bodyParam position string
+     * @bodyParam nao_repetir boolean devolve o contato que já existe com o mesmo telefone, e-mail ou documento, em vez de criar outro
      * @bodyParam opening_balance float Example: 0.0000
      * @bodyParam source_id integer Id of the source. Applicable only if the type is lead
      * @bodyParam life_stage_id integer Id of the Life stage. Applicable only if the type is lead
@@ -403,6 +408,8 @@ class ContactController extends ApiController
      */
     public function store(StoreContactApiRequest $request)
     {
+        $this->exigirPermissao(...$this->permissoesDoContato((string) $request->input('type'), 'create'));
+
         try {
             // Validação ocorre via FormRequest (authorize + rules + Passport guard).
             $input = $request->only(['type', 'supplier_business_name',
@@ -424,6 +431,17 @@ class ContactController extends ApiController
             $input['name'] = implode(' ', $name_array);
 
             DB::beginTransaction();
+
+            // Quem repete a chamada (queda de rede, clique duplo) manda `nao_repetir` e recebe o contato que já existe.
+            if ($request->boolean('nao_repetir')) {
+                DB::table('business')->where('id', $input['business_id'])->lockForUpdate()->value('id');
+                $ja = (new \Modules\Crm\Services\ContatoRepetido)->achar((int) $input['business_id'], $input['mobile'] ?? null, $input['email'] ?? null, $input['tax_number'] ?? null, $input['type'] === 'supplier' ? ['supplier', 'both'] : ['customer', 'both', 'lead']);
+                if ($ja !== null) {
+                    DB::commit();
+
+                    return new CommonResource($ja);
+                }
+            }
 
             if ($input['type'] == 'lead') {
                 $input['crm_source'] = $request->input('source_id') ?? null;
@@ -533,10 +551,11 @@ class ContactController extends ApiController
         $contact_ids = explode(',', $contact_ids);
 
         $query = $this->contactUtil->getContactQuery($business_id, 'both', $contact_ids);
-        $contacts = $query->get();
+        $contacts = $query->tap(\App\Services\Acesso\ContatosVisiveis::limite($user))->get();
+        $this->contactUtil->completarComOFinanceiro((int) $business_id, $contacts);
 
         foreach ($contacts as $key => $value) {
-            $contacts[$key]->purchase_due = $value->total_purchase - $value->total_purchase_paid;
+            $contacts[$key]->purchase_due = $value->total_purchase - $value->purchase_paid;
             $contacts[$key]->sell_due = $value->total_invoice - $value->invoice_received;
             $contacts[$key]->purchase_return_due = $value->total_purchase_return - $value->purchase_return_paid;
             $contacts[$key]->sell_return_due = $value->total_sell_return - $value->sell_return_paid;
@@ -546,19 +565,19 @@ class ContactController extends ApiController
     }
 
     /**
-     * Update contact
+     * Update contact. Só os campos enviados mudam.
      *
      * @urlParam contact required id of the contact to be updated Example: 17
-     * @bodyParam type string Type of contact (supplier, customer, both) Example:customer
-     * @bodyParam supplier_business_name string required* Required if type is supplier
+     * @bodyParam type string Type of contact (supplier, customer, both, lead) Example:customer
+     * @bodyParam supplier_business_name string
      * @bodyParam prefix string Prefix for the name of the contact
-     * @bodyParam first_name string required Name of the contact
+     * @bodyParam first_name string Name of the contact. Obrigatório quando vier prefix, middle_name ou last_name
      * @bodyParam middle_name string
      * @bodyParam last_name string
      * @bodyParam tax_number string Example: 488744dwd
      * @bodyParam pay_term_number float Example: 3
      * @bodyParam pay_term_type string (months ,days)  Example:months
-     * @bodyParam mobile string required Example:8795461009
+     * @bodyParam mobile string Example:8795461009
      * @bodyParam landline string  Example:65484-848-848
      * @bodyParam alternate_number string  Example:9898795220
      * @bodyParam address_line_1 string
@@ -577,7 +596,6 @@ class ContactController extends ApiController
      * @bodyParam email string
      * @bodyParam shipping_address string
      * @bodyParam position string
-     * @bodyParam opening_balance float Example:10.3
      * @bodyParam source_id integer Id of the source. Applicable only if the type is lead
      * @bodyParam life_stage_id integer Id of the Life stage. Applicable only if the type is lead
      * @bodyParam assigned_to array Ids of the users the lead is assigned to. Applicable only if the type is lead
@@ -633,56 +651,78 @@ class ContactController extends ApiController
         }
     }
      */
-    public function update(Request $request, $id)
+    public function update(UpdateContactApiRequest $request, $id)
     {
+        $user = Auth::user();
+        $business_id = (int) $user->business_id;
+        $contato = CrmContact::where('business_id', $business_id)->find($id);
+        $ehLead = $contato?->type === 'lead';
+
+        // Vale o tipo do cadastro, não o do corpo: quem só mexe em fornecedor não muda cliente dizendo que é fornecedor.
+        $this->exigirPermissao(...$this->permissoesDoContato((string) ($contato->type ?? $request->input('type')), 'update'));
+        abort_if($contato === null, 404, 'Registro não encontrado.');
+        if ($request->filled('type') && $request->input('type') !== $contato->type) {
+            $this->exigirPermissao(...$this->permissoesDoContato((string) $request->input('type'), 'update'));
+        }
+        abort_unless($ehLead ? $this->podeMexerNoLead($contato, $user) : PessoaEscopo::podeVerContato($contato, $user), 403, 'Seu usuário não tem permissão para esta ação.');
+
         try {
-            $input = $request->only(['type', 'supplier_business_name', 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'pay_term_number', 'pay_term_type', 'mobile', 'address_line_1', 'address_line_2', 'zip_code', 'dob', 'alternate_number', 'city', 'state', 'country', 'landline', 'customer_group_id', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'email', 'shipping_address', 'position']);
+            if ($request->filled('type') && $ehLead !== ($request->input('type') === 'lead')) {
+                throw new \Exception('A troca entre lead e cliente é feita pela tela do CRM.');
+            }
 
-            $business_id = Auth::user()->business_id;
+            // Só o que veio no corpo muda. O saldo inicial não passa por aqui: `ContactUtil::updateContact` o zeraria.
+            $mudar = $request->only(['type', 'supplier_business_name', 'tax_number', 'pay_term_number', 'pay_term_type', 'mobile', 'address_line_1', 'address_line_2', 'zip_code', 'dob', 'alternate_number', 'city', 'state', 'country', 'landline', 'customer_group_id', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'email', 'shipping_address', 'position']);
+            $this->exigirDaEmpresa($business_id, 'customer_groups', $mudar['customer_group_id'] ?? null, 'customer_group_id');
 
-            $updates = [];
-            foreach ($input as $key => $value) {
-                if ($request->has($key)) {
-                    $updates[$key] = $value;
+            if (array_key_exists('mobile', $mudar)) {
+                $mudar['mobile'] = (string) $mudar['mobile']; // a coluna não aceita nulo
+            }
+            // A tabela guarda o nome inteiro em `name`; não existem colunas para as partes.
+            if ($request->filled('first_name')) {
+                $mudar['name'] = implode(' ', array_filter($request->only(['prefix', 'first_name', 'middle_name', 'last_name']), fn ($parte) => filled($parte)));
+            }
+
+            $responsaveis = null;
+            if ($ehLead) {
+                foreach (['source_id' => 'crm_source', 'life_stage_id' => 'crm_life_stage'] as $campo => $coluna) {
+                    if ($request->has($campo)) {
+                        $this->exigirDaEmpresa($business_id, 'categories', $request->input($campo), $campo);
+                        $mudar[$coluna] = $request->input($campo);
+                    }
+                }
+                if ($request->has('assigned_to')) {
+                    $responsaveis = $request->input('assigned_to') ?? [];
+                    foreach ($responsaveis as $responsavel) {
+                        $this->exigirDaEmpresa($business_id, 'users', $responsavel, 'assigned_to');
+                    }
                 }
             }
 
-            if (! empty($input['prefix'])) {
-                $name_array[] = $input['prefix'];
-            }
-            $name_array[] = $input['first_name'];
-            if (! empty($input['middle_name'])) {
-                $name_array[] = $input['middle_name'];
-            }
-            if (! empty($input['last_name'])) {
-                $name_array[] = $input['last_name'];
-            }
-            $input['name'] = implode(' ', $name_array);
+            DB::transaction(function () use ($contato, $mudar, $responsaveis) {
+                $contato->update($mudar);
+                if ($responsaveis !== null) {
+                    $contato->leadUsers()->sync($responsaveis);
+                    if ($responsaveis !== []) {
+                        Contact::findOrFail($contato->id)->userHavingAccess()->sync($responsaveis);
+                    }
+                }
+            });
 
-            DB::beginTransaction();
-
-            if ($input['type'] == 'lead') {
-                $input['crm_source'] = $request->input('source_id') ?? null;
-                $input['crm_life_stage'] = $request->input('life_stage_id') ?? null;
-
-                $assigned_to = $request->input('assigned_to') ?? [];
-
-                $lead = \Modules\Crm\Entities\CrmContact::updateLead($id, $input, $assigned_to);
-
-                $output['data'] = $lead;
-            } else {
-                $output = $this->contactUtil->updateContact($updates, $id, $business_id);
-            }
-
-            DB::commit();
-
-            return new CommonResource($output['data']);
+            return new CommonResource($contato);
         } catch (\Exception $e) {
-            DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             return $this->otherExceptions($e);
         }
+    }
+
+    /** Quem só vê os próprios leads só mexe no que criou ou no que atende, como na tela do CRM. */
+    private function podeMexerNoLead(CrmContact $lead, User $user): bool
+    {
+        return $user->can('crm.access_all_leads')
+            || (int) $lead->created_by === (int) $user->id
+            || $lead->leadUsers()->where('crm_lead_users.user_id', $user->id)->exists();
     }
 
     /**
@@ -726,7 +766,14 @@ class ContactController extends ApiController
      */
     public function contactPay(Request $request)
     {
+        $this->exigirPermissao('sell.payments', 'purchase.payments');
+
+        $nivel = DB::transactionLevel();
         try {
+            // Leituras comuns antes da transação: dentro dela fixariam a foto do banco antes das travas (US-FIN-102).
+            $this->exigirDaEmpresa((int) Auth::user()->business_id, 'accounts', $request->input('account_id'), 'account_id');
+            // Entre abrir a transação e a fila do payContact nada é lido: dois envios juntos não recebem duas vezes (UC-VLOJ-623).
+            \App\Services\Sells\PagamentoDaVendaPeloFinanceiro::temTitulos();
             DB::beginTransaction();
 
             $payment = $this->transactionUtil->payContact($request, false);
@@ -735,10 +782,26 @@ class ContactController extends ApiController
 
             return new CommonResource($payment);
         } catch (\Exception $e) {
-            DB::rollBack();
+            if (DB::transactionLevel() > $nivel) { // a conta de outra empresa é recusada antes de abrir a transação
+                DB::rollBack();
+            }
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             return $this->otherExceptions($e);
         }
+    }
+
+    /** @return list<string> as permissões que a tela de contatos pede para o mesmo tipo */
+    private function permissoesDoContato(string $tipo, string $acao): array
+    {
+        $cliente = ["customer.{$acao}", 'customer.view_own'];
+        $fornecedor = ["supplier.{$acao}", 'supplier.view_own'];
+
+        return match ($tipo) {
+            'lead' => ['crm.access_all_leads', 'crm.access_own_leads'],
+            'supplier' => $fornecedor,
+            'customer' => $cliente,
+            default => [...$cliente, ...$fornecedor],
+        };
     }
 }

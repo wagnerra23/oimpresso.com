@@ -5,16 +5,12 @@ namespace Modules\NfeBrasil\Providers;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
-use Modules\NfeBrasil\Events\FiscalRuleCreated;
-use Modules\NfeBrasil\Events\FiscalRuleDeleted;
-use Modules\NfeBrasil\Events\FiscalRuleUpdated;
 use Modules\NfeBrasil\Events\NFCeAutorizada;
 use Modules\NfeBrasil\Events\NFeAutorizada;
 use Modules\NfeBrasil\Listeners\EmitirNFeAoReceberPagamento;
 use Modules\NfeBrasil\Listeners\EmitirNfceAoFinalizarVenda;
 use Modules\NfeBrasil\Listeners\EnviarDanfeNFCePorEmail;
 use Modules\NfeBrasil\Listeners\EnviarDanfePorEmail;
-use Modules\NfeBrasil\Listeners\SyncFiscalRuleToTaxRate;
 use Modules\RecurringBilling\Events\InvoicePaid;
 
 class NfeBrasilServiceProvider extends ServiceProvider
@@ -53,13 +49,6 @@ class NfeBrasilServiceProvider extends ServiceProvider
         // cliente liga via UI quando quer envio automático). Resolve email via
         // Transaction.contact (venda POS) — diferente de NFe55 que usa Invoice.contact.
         Event::listen(NFCeAutorizada::class, EnviarDanfeNFCePorEmail::class);
-
-        // ADR ARQ-0005: bridge nfe_fiscal_rules → tax_rates (core UPos compat).
-        // 1 listener handles 3 events via método explícito (não confiável p/ Laravel
-        // discovery automático — registra cada par event→method).
-        Event::listen(FiscalRuleCreated::class, [SyncFiscalRuleToTaxRate::class, 'handleCreated']);
-        Event::listen(FiscalRuleUpdated::class, [SyncFiscalRuleToTaxRate::class, 'handleUpdated']);
-        Event::listen(FiscalRuleDeleted::class, [SyncFiscalRuleToTaxRate::class, 'handleDeleted']);
     }
 
     /**
@@ -79,6 +68,17 @@ class NfeBrasilServiceProvider extends ServiceProvider
 
         // UC-FLX-31 · UC-PIDX-31 — a consulta de produto (núcleo) mostra e filtra a natureza fiscal.
         $this->app->bind(\App\Contracts\Fiscal\NaturezaDoProduto::class, \Modules\NfeBrasil\Services\Tributacao\NaturezaDoProdutoConsulta::class);
+
+        // O kit na nota (só o kit ou as peças), para o caixa e o cadastro do produto (R-NFE-052).
+        $this->app->bind(\App\Contracts\Fiscal\KitsDaNota::class, \Modules\NfeBrasil\Services\Venda\KitsDaNotaNfeBrasil::class);
+
+        // Etapa 5 da tela única da Jana: o sim do dono no cartão da nota rejeitada retransmite pelo
+        // mesmo caminho do botão Retransmitir do Fiscal (chave por empresa `janaSimCorrigirNfe`).
+        $this->app->bind(\App\Contracts\Fiscal\RetransmissaoDeNota::class, \Modules\NfeBrasil\Services\RetransmissaoNfeBrasil::class);
+
+        // UC-VLOJ-650 a 669 — a loja prepara a nota da condicional e da transferência em rascunho. Só grava: quem
+        // transmite é a pessoa, em Fiscal › Notas a transmitir.
+        $this->app->bind(\App\Contracts\Fiscal\RascunhosDeNota::class, \Modules\NfeBrasil\Services\Rascunho\RascunhosNfeBrasil::class);
 
         // Onda D do gerente (US-FORJA-014): o motor da Forja lê as notas recebidas sem manifestação
         // por contrato do núcleo. Só leitura: nada manifesta nem fala com a SEFAZ por aqui.
@@ -127,10 +127,15 @@ class NfeBrasilServiceProvider extends ServiceProvider
             \Modules\NfeBrasil\Console\Commands\MigrateCertFromBusiness::class,
             \Modules\NfeBrasil\Console\Commands\PuxarDfesRecebidosCommand::class,
             \Modules\NfeBrasil\Console\Commands\NfeHealthCommand::class,
+            \Modules\NfeBrasil\Console\Commands\FuncoesDoFiscalCommand::class,
+            \Modules\NfeBrasil\Console\Commands\ConferirCidadesCommand::class,
+            \Modules\NfeBrasil\Console\Commands\AtualizarNcmCommand::class,
             \Modules\NfeBrasil\Console\Commands\RetentarContingenciaCommand::class,
             \Modules\NfeBrasil\Console\Commands\EnviarXmlContadorCommand::class,
             \Modules\NfeBrasil\Console\Commands\ImportarRegrasCsvCommand::class,
+            \Modules\NfeBrasil\Console\Commands\ReceberCertificadoDoDelphiCommand::class,
             \Modules\NfeBrasil\Console\Commands\MoverArquivosFiscaisCommand::class,
+            \Modules\NfeBrasil\Console\Commands\AcertarContadorNfceCommand::class,
         ]);
     }
 
@@ -180,6 +185,14 @@ class NfeBrasilServiceProvider extends ServiceProvider
                 ->withoutOverlapping()
                 ->environments(['live'])
                 ->when(fn () => (bool) config('fiscal.envio_xml_contador_enabled', false));
+
+            // Tabela NCM pública do Siscomex, toda segunda, só depois que alguém carregou a primeira vez.
+            $schedule->command('fiscal:ncm-atualizar')
+                ->weeklyOn(1, '05:20')
+                ->timezone('America/Sao_Paulo')
+                ->withoutOverlapping()
+                ->environments(['live'])
+                ->when(fn () => \Modules\NfeBrasil\Services\Tributacao\NcmOficial::carregada());
         });
     }
 

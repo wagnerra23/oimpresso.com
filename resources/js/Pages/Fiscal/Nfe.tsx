@@ -3,7 +3,7 @@
 //   module: Fiscal (cockpit unificado)
 //   status: em-implementacao
 //   stories: US-FISCAL-001 (cockpit NF-e · NFC-e — sub-página 2 do design KB-9.75)
-//   rules: R-FIN-001 (multi-tenant), R-SEFAZ-001 (24h cancel NFC-e / 168h NF-e)
+//   rules: R-FIN-001 (multi-tenant), R-SEFAZ-001 (prazo de cancelar do estado e do modelo)
 //   adrs: 0093 (multi-tenant), 0104 (MWART), 0114 (cowork-loop), 0143 (FSM cancel cascade)
 //   tests: Modules/Fiscal/Tests/Feature/NfeCockpitMultiTenantTest
 //
@@ -21,21 +21,26 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { Eraser, RefreshCw, Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Archive, Eraser, RefreshCw, Search, Truck } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
 import FxShell from './_components/FxShell';
 import InutilizacaoModal from './_components/InutilizacaoModal';
 import LoteSaidaModal, { type TipoSaidaLote } from './_components/LoteSaidaModal';
 import { enviarLote } from './_lib/lote-saida';
+import NotaDeOperacaoModal, { type OperacoesDaTela } from './_components/NotaDeOperacaoModal';
 import NotaDrawer, { type NotaRow } from './_components/NotaDrawer';
-import { chipCount, chipProps } from './_lib/chip-filtro';
+import SendToContabilDrawer from './_components/SendToContabilDrawer';
+import { chipCount, chipProps, type ChipTone } from './_lib/chip-filtro';
 import {
   brl,
   formatDoc,
   juntarInfo,
+  motivoAlemDoSelo,
+  notaRecusada,
   prazoCancel,
+  restaCurto,
   sefazPill,
   truncKey,
   type SefazCodesMap,
@@ -49,6 +54,9 @@ interface Filters {
   status: 'todas' | 'autorizadas' | 'rejeitadas' | 'processando' | 'canceladas' | 'cancelaveis';
   tab: 'todos' | 'saida_nfe' | 'saida_nfce';
   focus?: string;
+  /** Cliente clicado na linha (UC-FNFE-93): só as notas desse cliente, pelo nome que a coluna mostra. */
+  cliente?: string;
+  por_pagina?: string;
 }
 
 interface Counts {
@@ -61,6 +69,18 @@ interface Counts {
   canceladas: number;
   cancelaveis: number;
 }
+
+/**
+ * Visões salvas do protótipo (`fiscal-data.jsx` FX_SAVED_VIEWS), na ordem dele. "Só serviço (NFS-e)" fica
+ * de fora: a NFS-e tem tela própria. As contagens são as da empresa inteira, como no protótipo.
+ */
+const VISOES: { id: string; label: string; tab: Filters['tab']; status: Filters['status']; tone?: ChipTone; conta: (c: Counts) => number }[] = [
+  { id: 'todas',       label: 'Todas',             tab: 'todos',      status: 'todas',       conta: (c) => c.total },
+  { id: 'resolver',    label: 'Pra resolver hoje', tab: 'todos',      status: 'rejeitadas',  tone: 'danger', conta: (c) => c.rejeitadas },
+  { id: 'janela24',    label: 'Dá para cancelar', tab: 'todos',      status: 'cancelaveis', tone: 'warn',   conta: (c) => c.cancelaveis },
+  { id: 'processando', label: 'Aguardando SEFAZ',  tab: 'todos',      status: 'processando', conta: (c) => c.processando },
+  { id: 'nfce',        label: 'Só balcão (NFC-e)', tab: 'saida_nfce', status: 'todas',       conta: (c) => c.nfce },
+];
 
 interface RowsPayload {
   data: NotaRow[];
@@ -75,14 +95,22 @@ interface NfeProps {
   // Onda E · `?nota={id}` (destino do cartão "nota rejeitada" do gerente): a linha daquela nota,
   // lida no servidor com o filtro da empresa. Null quando não existe nesta empresa.
   notaFoco?: NotaRow | null;
+  // Botão "Eventos" do topo (UC-FNFE-94): eventos e inutilizações dos últimos 30 dias (deferred).
+  eventos30d?: number;
+  // Nota que não é venda (UC-FNFE-120): null com a função desligada na empresa.
+  operacoes?: OperacoesDaTela | null;
 }
 
-export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows, notaFoco = null }: NfeProps) {
+export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows, notaFoco = null, eventos30d, operacoes = null }: NfeProps) {
   const [filters, setFilters] = useState<Filters>(initialFilters);
   // A gaveta já abre na nota pedida pelo link; fechar segue normal.
   const [opened, setOpened] = useState<NotaRow | null>(notaFoco);
   const [cursor, setCursor] = useState(0);
-  const [inutOpen, setInutOpen] = useState(false);
+  // `?inutilizar=55-1-10-12` (conferência do mês, UC-FNFE-121): abre a janela com a faixa preenchida.
+  const [faixa] = useState(() => /^(55|65)-(\d{1,3})-(\d+)-(\d+)$/.exec(new URLSearchParams(window.location.search).get('inutilizar') ?? ''));
+  const [inutOpen, setInutOpen] = useState(faixa !== null);
+  const [contabilOpen, setContabilOpen] = useState(false);
+  const [operacaoOpen, setOperacaoOpen] = useState(false);
   // Seleção e lote (backend dos UC-FCKP-22..24): o mesmo backend e a mesma confirmação do Painel.
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [saida, setSaida] = useState<TipoSaidaLote | null>(null);
@@ -107,6 +135,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
     }
   };
   const [density, setDensity] = useDensidadeFiscal();
+  const visao = VISOES.find((v) => v.tab === filters.tab && v.status === filters.status) ?? null;
 
   const dataRows: NotaRow[] = rows?.data ?? [];
 
@@ -123,6 +152,18 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
     });
   };
 
+  // Troca de página: só a lista volta do servidor, com os mesmos filtros. A página vai na URL
+  // (?page=), então um F5 ou um link reabre a mesma página. Trocar filtro (applyFilters) não
+  // manda `page`, e por isso volta para a primeira.
+  const irParaPagina = (page: number) => {
+    setCursor(0);
+    router.visit('/fiscal/nfe', {
+      data: { ...filters, page } as unknown as Record<string, string>,
+      only: ['rows'],
+      preserveState: true,
+    });
+  };
+
   // J/K navegação na lista (skill cockpit-runbook §3)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -130,6 +171,9 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
       const isTyping =
         target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
       if (isTyping) return;
+      // Tecla dentro de gaveta ou modal é da gaveta: sem isto, Enter num botão focado da gaveta
+      // "Enviar p/ contabilidade" era engolido pelo preventDefault e abria a nota do cursor.
+      if (target instanceof Element && target.closest('[role="dialog"]')) return;
 
       if (e.key === 'j' || e.key === 'ArrowDown') {
         e.preventDefault();
@@ -149,15 +193,16 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
   // Crumb dinâmico
   const crumb = useMemo(
     () =>
-      `Modelos 55 + 65 · ${counts.nfe + counts.nfce} no mês · ${counts.rejeitadas} requerem ação`,
+      // O total é o da empresa inteira, de qualquer data: não é "no mês".
+      `Modelos 55 + 65 · ${counts.total} ${counts.total === 1 ? 'nota' : 'notas'} · ${counts.rejeitadas} ${counts.rejeitadas === 1 ? 'pede' : 'pedem'} ação`,
     [counts],
   );
 
   const envTone: 'ok' | 'warn' = counts.rejeitadas > 0 ? 'warn' : 'ok';
-  const envLabel = `${counts.autorizadas} autorizadas · ${counts.processando} processando`;
+  const envLabel = `${counts.autorizadas} ${counts.autorizadas === 1 ? 'autorizada' : 'autorizadas'} · ${counts.processando} processando`;
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Fiscal · NF-e · NFC-e" />
 
       <FxShell
@@ -186,6 +231,28 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                 + utilitária de cor: `.cw-btn-*` mora unlayered e VENCE a Tailwind, que é
                 layered (armadilha documentada em cowork-fields.css:168-176). Por isso
                 aqui é `outline` + `size="cowork"` — ambos layered, então compõem. */}
+            {/* Eventos e Enviar p/ contabilidade, na ordem do protótipo (UC-FNFE-94). */}
+            <Button
+              type="button"
+              variant="cowork-ghost"
+              onClick={() => router.visit('/fiscal/eventos')}
+              title="Eventos fiscais e faixas inutilizadas dos últimos 30 dias"
+              data-acao="ir-eventos"
+            >
+              <RefreshCw size={12} aria-hidden="true"/> Eventos
+              {eventos30d !== undefined && (
+                <b style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-1)' }}>{eventos30d}</b>
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="cowork-ghost"
+              onClick={() => setContabilOpen(true)}
+              title="Pacote mensal de XML para o contador"
+              data-acao="enviar-contabilidade"
+            >
+              <Archive size={12} aria-hidden="true"/> Enviar p/ contabilidade
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -196,13 +263,18 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
             >
               <Eraser size={12} aria-hidden="true"/> Inutilizar faixa
             </Button>
-            {/* Sem "Emitir": NF-e e NFC-e são emitidas só pelas vendas (decisão do dono, 2026-12-03). */}
+            {operacoes && (
+              <Button type="button" variant="outline" size="cowork" onClick={() => setOperacaoOpen(true)} data-acao="nota-sem-venda">
+                <Truck size={12} aria-hidden="true"/> Nota sem venda
+              </Button>
+            )}
+            {/* Sem "Emitir": a nota de venda sai só pela venda (decisão do dono, 2026-12-03). A de cima é a que não tem venda. */}
           </>
         }
       >
         <>
             {/* Filtros chip-row */}
-            <Inline gap={2} align="center" wrap className="mb-3" data-contract="fiscal-nfe-filters">
+            <Inline gap={2} align="center" wrap className="mb-2" data-contract="fiscal-nfe-filters">
               {/* Busca na primitiva <Input> do DS. O espaço da lupa vem da utilitária
                   canon `.cw-input-icon-left` (cowork-fields.css), NÃO de `pl-*`: a
                   Tailwind é layered e perde pro `.cw-input` unlayered. Mesmo idioma de
@@ -217,8 +289,8 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                 <Input
                   type="search"
                   className="cw-input-icon-left"
-                  placeholder="Buscar nº, chave (últimos 6 dígitos), ou motivo SEFAZ…"
-                  aria-label="Buscar notas por número, chave ou motivo SEFAZ"
+                  placeholder="Buscar nº, cliente, CNPJ, chave…"
+                  aria-label="Buscar notas por número, cliente, CPF/CNPJ, chave ou motivo SEFAZ"
                   value={filters.search}
                   onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
                   onKeyDown={(e) => {
@@ -239,49 +311,61 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                   <SelectItem value="saida_nfce">NFC-e · {counts.nfce}</SelectItem>
                 </SelectContent>
               </Select>
-              <Button
-                type="button"
-                {...chipProps(filters.status === 'todas')}
-                aria-pressed={filters.status === 'todas'}
-                onClick={() => applyFilters({ status: 'todas' })}
-              >Todas <span className={chipCount(filters.status === 'todas')}>{counts.total}</span></Button>
-              <Button
-                type="button"
-                {...chipProps(filters.status === 'autorizadas')}
-                aria-pressed={filters.status === 'autorizadas'}
-                onClick={() => applyFilters({ status: 'autorizadas' })}
-              >Autorizadas <span className={chipCount(filters.status === 'autorizadas')}>{counts.autorizadas}</span></Button>
-              <Button
-                type="button"
-                {...chipProps(filters.status === 'rejeitadas', 'danger')}
-                aria-pressed={filters.status === 'rejeitadas'}
-                onClick={() => applyFilters({ status: 'rejeitadas' })}
-              >Rejeitadas <span className={chipCount(filters.status === 'rejeitadas')}>{counts.rejeitadas}</span></Button>
-              <Button
-                type="button"
-                {...chipProps(filters.status === 'cancelaveis', 'warn')}
-                aria-pressed={filters.status === 'cancelaveis'}
-                onClick={() => applyFilters({ status: 'cancelaveis' })}
-              >
-                <RefreshCw size={11} aria-hidden="true"/> Janela 24h <span className={chipCount(filters.status === 'cancelaveis')}>{counts.cancelaveis}</span>
-              </Button>
-              <Button
-                type="button"
-                {...chipProps(filters.status === 'processando')}
-                aria-pressed={filters.status === 'processando'}
-                onClick={() => applyFilters({ status: 'processando' })}
-              >Processando <span className={chipCount(filters.status === 'processando')}>{counts.processando}</span></Button>
+              {/* Situação numa caixa, como no protótipo ("Todos status · N"). "Autorizadas" mora aqui: o
+                  protótipo não tem chip para ela. */}
+              <Select value={filters.status} onValueChange={(v) => applyFilters({ status: v as Filters['status'] })}>
+                <SelectTrigger size="sm" className="fx-select w-auto" aria-label="Filtrar por situação">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todas">Todos status · {counts.total}</SelectItem>
+                  <SelectItem value="autorizadas">Autorizadas · {counts.autorizadas}</SelectItem>
+                  <SelectItem value="rejeitadas">Rejeitadas · {counts.rejeitadas}</SelectItem>
+                  <SelectItem value="cancelaveis">Dá para cancelar · {counts.cancelaveis}</SelectItem>
+                  <SelectItem value="processando">Processando · {counts.processando}</SelectItem>
+                </SelectContent>
+              </Select>
 
               <DensidadeToggle value={density} onChange={setDensity} />
+            </Inline>
+
+            {/* Visões salvas do protótipo (fiscal-data.jsx FX_SAVED_VIEWS, sem "Só serviço", que é da
+                NFS-e). Cada visão fixa tipo + situação e limpa a busca; a ativa é a que bate com os dois.
+                Tipo ou situação escolhidos nas caixas sem visão igual acendem "Filtro manual". */}
+            <Inline gap={2} align="center" wrap className="mb-3" role="group" aria-label="Visões salvas" data-contract="visoes-salvas">
+              {VISOES.map((v) => {
+                const ativa = visao?.id === v.id;
+                return (
+                  <Button
+                    key={v.id}
+                    type="button"
+                    {...chipProps(ativa, v.tone)}
+                    aria-pressed={ativa}
+                    onClick={() => applyFilters({ tab: v.tab, status: v.status, search: '' })}
+                  >{v.label} <span className={chipCount(ativa)}>{v.conta(counts)}</span></Button>
+                );
+              })}
+              {!visao && (
+                <Button type="button" {...chipProps(true)} aria-pressed="true">
+                  Filtro manual <span className={chipCount(true)}>{rows?.meta.total ?? '…'}</span>
+                </Button>
+              )}
             </Inline>
 
             {/* Tabela com Deferred (Inertia partial reload) */}
             <Deferred data="rows" fallback={
               <div className="fx-empty">
                 <b>Carregando notas…</b>
-                <small>Buscando emissões no banco · multi-tenant scope ativo</small>
+                <small>Buscando as notas emitidas</small>
               </div>
             }>
+              {filters.cliente && (
+                <div className="fx-active-filter" data-contract="filtro-cliente">
+                  <span>Filtrando por cliente:</span>
+                  <b>{filters.cliente}</b>
+                  <button type="button" onClick={() => applyFilters({ cliente: '' })} title="Limpar filtro" aria-label="Limpar filtro">×</button>
+                </div>
+              )}
               {dataRows.length === 0 ? (
                 <div className="fx-empty">
                   <b>Nenhuma nota encontrada</b>
@@ -320,8 +404,10 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                         </th>
                         <th style={{ width: 88 }}>Tipo</th>
                         <th style={{ width: 88 }}>Número</th>
-                        <th>Cliente / chave</th>
-                        <th style={{ width: 168 }}>Status</th>
+                        {/* Cliente e Status repartem a sobra: com 168px fixos, em tela larga o motivo quebrava
+                            em três linhas ao lado de um vão vazio (UC-FNFE-96). */}
+                        <th style={{ width: '32%' }}>Cliente / chave</th>
+                        <th>Status</th>
                         <th style={{ width: 132 }}>Prazo</th>
                         <th style={{ width: 190, textAlign: 'right' }}>Valor</th>
                       </tr>
@@ -364,7 +450,22 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                               <small>série {n.serie}</small>
                             </td>
                             <td className="cli">
-                              <b>{n.dest || '—'}</b>
+                              {n.dest && n.dest !== '—' ? (
+                                <button
+                                  type="button"
+                                  className="fx-link"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    applyFilters({ cliente: n.dest });
+                                  }}
+                                  onKeyDown={(e) => e.stopPropagation()}
+                                  aria-label={`Filtrar por ${n.dest}`}
+                                >
+                                  <b>{n.dest}</b>
+                                </button>
+                              ) : (
+                                <b>—</b>
+                              )}
                               <div>{juntarInfo(formatDoc(n.cnpj, n.cpf), n.uf ?? null)}</div>
                               <code className="fx-key" title={n.key ?? ''}>{truncKey(n.key)}</code>
                             </td>
@@ -372,14 +473,14 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                               <span className={`fx-sefaz ${sefaz.tone}`} title={sefaz.hint}>
                                 <span className="lbl">{sefaz.label}</span>
                               </span>
-                              {sefaz.tone === 'bad' && n.motivo && <div className="fx-rej">↳ {n.motivo}</div>}
+                              {notaRecusada(n.status) && motivoAlemDoSelo(sefaz.label, n.motivo) && <div className="fx-rej">↳ {n.motivo}</div>}
                             </td>
                             <td>
                               {cancel ? (
                                 <span className={`fx-timepill u-${cancel.urgency}`}>
-                                  cancelar em <b>{cancel.h}h</b>
+                                  cancelar em <b>{restaCurto(cancel)}</b>
                                 </span>
-                              ) : sefaz.tone === 'bad' ? (
+                              ) : notaRecusada(n.status) ? (
                                 <span className="fx-timepill u-crit"><b>ação</b></span>
                               ) : (
                                 <span style={{ color: 'var(--fx-text-mute)' }}>—</span>
@@ -416,6 +517,42 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                     </tbody>
                   </table>
                 </div>
+
+                {/* Rodapé de paginação na ordem e na copy do protótipo (fiscal-page.jsx §FxNotasPage,
+                    o mesmo do Cockpit): "N–M de T" → por página → Anterior → página/total → Próxima.
+                    A página vem do servidor (?page=), por isso o total é o da empresa, não o carregado.
+                    O hint de teclado do protótipo fica de fora: o rodapé de atalhos da tela já mostra. */}
+                {rows && (
+                  <div className="fx-pager mt-3" data-contract="paginacao-notas">
+                    <span>
+                      {(rows.meta.current_page - 1) * rows.meta.per_page + 1}–{Math.min(rows.meta.current_page * rows.meta.per_page, rows.meta.total)}
+                      {' de '}{rows.meta.total}
+                    </span>
+                    <Select value={String(rows.meta.per_page)} onValueChange={(v) => applyFilters({ por_pagina: v })}>
+                      <SelectTrigger size="sm" className="fx-select w-auto" aria-label="Notas por página">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="8">8 por página</SelectItem>
+                        <SelectItem value="25">25 por página</SelectItem>
+                        <SelectItem value="50">50 por página</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      type="button"
+                      variant="cowork-ghost"
+                      disabled={rows.meta.current_page <= 1}
+                      onClick={() => irParaPagina(rows.meta.current_page - 1)}
+                    >Anterior</Button>
+                    <span className="fx-pager-n">{rows.meta.current_page} / {rows.meta.last_page}</span>
+                    <Button
+                      type="button"
+                      variant="cowork-ghost"
+                      disabled={rows.meta.current_page >= rows.meta.last_page}
+                      onClick={() => irParaPagina(rows.meta.current_page + 1)}
+                    >Próxima</Button>
+                  </div>
+                )}
                 </div>
               )}
             </Deferred>
@@ -431,11 +568,19 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
         onConfirm={confirmarSaida}
         onClose={() => setSaida(null)}
       />
+      {operacoes && operacaoOpen && <NotaDeOperacaoModal operacoes={operacoes} onClose={() => setOperacaoOpen(false)} />}
       <InutilizacaoModal
         open={inutOpen}
         onClose={() => setInutOpen(false)}
-        defaultModelo={filters.tab === 'saida_nfce' ? '65' : '55'}
+        defaultModelo={faixa ? (faixa[1] as '55' | '65') : filters.tab === 'saida_nfce' ? '65' : '55'}
+        defaultSerie={faixa?.[2]}
+        defaultDe={faixa?.[3]}
+        defaultAte={faixa?.[4]}
       />
-    </AppShellV2>
+      <SendToContabilDrawer open={contabilOpen} onClose={() => setContabilOpen(false)} />
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Nfe.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

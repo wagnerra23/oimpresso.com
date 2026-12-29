@@ -2,6 +2,7 @@
 // fast refresh (react-refresh/only-export-components).
 
 import type { Escolha, ParcelaDaVenda, SituacaoFinanceira } from './EscolhaFinanceira';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 /** Parcelas a receber com saldo, na ordem do servidor (do vencimento mais próximo ao último). */
 export function parcelasEmAberto(s: SituacaoFinanceira): ParcelaDaVenda[] {
@@ -42,6 +43,7 @@ export function escolhaCompleta(e: Escolha): boolean {
   if (!e.opcao) return false;
   if (e.opcao === 'parcela') return /^\d{4}-\d{2}-\d{2}$/.test(e.vencimento) && e.forma !== '';
   if (e.opcao === 'estorno') return e.autorizacao.trim() !== '';
+  if (e.opcao === 'devolver') return e.metodo !== '';
   return true;
 }
 
@@ -52,5 +54,5 @@ export function escolhaCompleta(e: Escolha): boolean {
 export function escolhaInicial(s: SituacaoFinanceira): Escolha {
   const em7 = new Date();
   em7.setDate(em7.getDate() + 7);
-  return { opcao: s.padrao, forma: s.sem_nota ? 'acerto' : 'pix', vencimento: em7.toISOString().slice(0, 10), autorizacao: '', parcela: parcelasEmAberto(s)[0]?.titulo_id ?? null };
+  return { opcao: s.padrao, forma: s.sem_nota ? 'acerto' : 'pix', vencimento: hojeLocal(em7), autorizacao: '', metodo: s.devolver?.formas.find((f) => f.valor === 'cash')?.valor ?? '', parcela: parcelasEmAberto(s)[0]?.titulo_id ?? null };
 }

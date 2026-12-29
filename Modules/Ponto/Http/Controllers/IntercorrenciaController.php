@@ -362,6 +362,15 @@ class IntercorrenciaController extends Controller
     public function update(IntercorrenciaRequest $request, $id): RedirectResponse
     {
         $intercorrencia = Intercorrencia::findOrFail($id);
+
+        // CU-PONTO-05: só rascunho é editável. A mesma checagem do `edit()` — sem ela, um
+        // PUT direto reescrevia intercorrência já submetida ou aprovada (UC-INTEDT-04).
+        abort_unless(
+            $intercorrencia->estado === Intercorrencia::ESTADO_RASCUNHO,
+            403,
+            'Apenas rascunhos podem ser editados.'
+        );
+
         $intercorrencia->update($request->validated());
 
         return redirect()

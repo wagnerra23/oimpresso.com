@@ -107,6 +107,24 @@ it('sem motivo o motor recusa e a venda fica em Enviado; com motivo vai para Per
         ->and(json_decode((string) $hist->payload_snapshot, true)['motivo'] ?? null)->toBe('Cliente fechou com outro fornecedor');
 });
 
+it('UC-SIDX-16 a gaveta recebe o processo e a trilha de etapas na ordem, com as finais fora dos passos marcadas', function () {
+    $sessao = ['user.business_id' => $this->biz, 'business.id' => $this->biz, 'user.id' => $this->user->id];
+
+    $json = $this->actingAs($this->user)->withSession($sessao)->getJson("/api/sells/{$this->venda}/fsm-actions")->assertOk()->json();
+
+    $esperado = DB::table('sale_process_stages')->where('process_id', $this->processo)
+        ->orderBy('sort_order')->orderBy('id')->pluck('key')->all();
+    expect(array_column($json['stages'], 'key'))->toBe($esperado)
+        ->and($json['process']['name'])->toBe(DB::table('sale_processes')->where('id', $this->processo)->value('name'))
+        ->and($json['current_stage']['key'])->toBe('enviado')
+        ->and($json['current_stage']['is_cancelled'])->toBeFalse();
+
+    $porChave = collect($json['stages'])->keyBy('key');
+    expect($porChave['perdido']['is_cancelled'])->toBeTrue()
+        ->and($porChave['cancelado']['is_cancelled'])->toBeTrue()
+        ->and($porChave['enviado']['is_cancelled'])->toBeFalse();
+});
+
 it('a gaveta da venda recebe exige_motivo e o POST sem motivo volta 422', function () {
     $this->user->assignRole(Role::findByName(perdPapel($this->biz, 'vendas.enviar'), 'web'));
     $sessao = ['user.business_id' => $this->biz, 'business.id' => $this->biz, 'user.id' => $this->user->id];

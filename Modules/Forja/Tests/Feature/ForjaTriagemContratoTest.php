@@ -20,7 +20,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  *
  * Fonte dos asserts: o TEXTO dos UCs em
  * Modules/Forja/Resources/js/Pages/team-mcp/Forja/Cockpit.casos.md — não o código.
- *   - UC-FORJA-08: `/forja` projeta `mcp_tasks` project=FORJA em estado de triagem, via
+ *   - UC-FORJA-08: `/forja/triagem` projeta `mcp_tasks` project=FORJA em estado de triagem, via
  *     prop deferida `tickets`; após o `ForjaDemoTicketsSeeder` aparecem FORJA-152 (Tela),
  *     FORJA-151 (Bug) e FORJA-150 (Refino), selo [CC]; a aba mostra o badge da contagem.
  *   - UC-FORJA-09: o dossiê (`GET /forja/{id}/dossier`) carrega dados reais; Aprovar →
@@ -102,7 +102,7 @@ function forjaTriagemTask(string $taskId, array $attrs = []): McpTask
     return $task->fresh();
 }
 
-/** Props deferidas da landing /forja (partial reload — `Inertia::defer` não vem no 1º paint). */
+/** Props deferidas da Triagem (partial reload — `Inertia::defer` não vem no 1º paint). */
 function forjaTriagemPropsDeferidas(User $user, string $only): array
 {
     $response = test()->actingAs($user)->withHeaders([
@@ -111,7 +111,7 @@ function forjaTriagemPropsDeferidas(User $user, string $only): array
         'X-Inertia-Version'           => app(HandleInertiaRequests::class)->version(request()),
         'X-Inertia-Partial-Component' => 'team-mcp/Forja/Cockpit',
         'X-Inertia-Partial-Data'      => $only,
-    ])->get('/forja');
+    ])->get('/forja/triagem');
 
     $response->assertStatus(200);
     $page = json_decode($response->getContent(), true);
@@ -124,7 +124,7 @@ function forjaTriagemPropsDeferidas(User $user, string $only): array
 // UC-FORJA-08 — a Triagem lista as propostas FORJA (e só elas)
 // ---------------------------------------------------------------------------
 
-it('UC-FORJA-08 · /forja lista as 3 propostas do seeder e recusa issue triada, done e outro project', function () {
+it('UC-FORJA-08 · /forja/triagem lista as 3 propostas do seeder e recusa issue triada, done e outro project', function () {
     $user = forjaTriagemUsuario();
 
     (new ForjaDemoTicketsSeeder())->run();

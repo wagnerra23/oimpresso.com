@@ -68,8 +68,8 @@ function scaixaGet(object $test, array $query = [])
     ])->get($url);
 }
 
-/** As 4 agregações do dia são deferidas no grupo 'dia' (UC-SCAIXA-15). */
-const SCAIXA_PROPS_DIA = ['porFormaPagamento', 'porOrigem', 'totalDia', 'countDia'];
+/** As agregações do dia são deferidas no grupo 'dia' (UC-SCAIXA-15). */
+const SCAIXA_PROPS_DIA = ['porFormaPagamento', 'porOrigem', 'totalDia', 'countDia', 'aReceberDia'];
 
 /** Página do 1º load, com pré-condição anti-vácuo: a tela certa renderizou. */
 function scaixaPagina(object $test, array $query = []): array
@@ -85,7 +85,7 @@ function scaixaPagina(object $test, array $query = []): array
 
 /**
  * Props como o browser termina com elas: 1º load + o pedido das deferidas do dia,
- * que é o que o <Deferred> faz. Anti-vácuo: as 4 chaves vêm na 2ª resposta.
+ * que é o que o <Deferred> faz. Anti-vácuo: as chaves vêm na 2ª resposta.
  */
 function scaixaProps(object $test, array $query = []): array
 {
@@ -201,7 +201,8 @@ beforeEach(function () {
     // PRÉ-CONDIÇÃO: os dois papéis são empresas DISTINTAS (senão o [T0] é tautológico).
     expect($this->outroBizId)->not->toBe($this->bizId);
 
-    $this->user = scaixaUsuario($this->bizId, ['direct_sell.view']);
+    // Acesso a todas as lojas: a tela segue a loja do usuário desde UC-VLOJ-32 (o recorte está em CaixaPorLojaTest).
+    $this->user = scaixaUsuario($this->bizId, ['direct_sell.view', 'access_all_locations']);
     $uid = $this->user->id;
 
     $this->v1 = scaixaVenda($this->bizId, $uid, SCAIXA_DIA, 100.00);
@@ -304,6 +305,35 @@ it('UC-SCAIXA-05 [V0] por forma de pagamento conta vendas e soma valor sem o tro
     expect((int) $cartao['count'])->toBe(1);
     expect(round((float) $cartao['total'], 2))->toBe(40.0);
     expect($cartao['label'])->toBe('Cartão');
+});
+
+it('UC-SCAIXA-24 [V0] [T0] a venda a prazo aparece como a receber e as formas fecham com o faturado', function () {
+    // Fiado de 120,00 com 20,00 de entrada: faltam 100,00. A venda fiada da vizinha (99) não entra.
+    $fiado = scaixaVenda($this->bizId, $this->user->id, SCAIXA_DIA, 120.00);
+    scaixaPagamento($fiado, $this->bizId, $this->user->id, 20.00, 'custom_pay_1');
+    scaixaVenda($this->outroBizId, $this->user->id, SCAIXA_DIA, 900.00);
+    DB::table('business')->where('id', $this->bizId)->update(['custom_labels' => json_encode(['payments' => ['custom_pay_1' => 'Pix da loja']])]);
+
+    $p = scaixaProps($this, ['date' => SCAIXA_DIA]);
+    expect(round((float) $p['aReceberDia'], 2))->toBe(100.0)
+        ->and(round(array_sum(array_column($p['porFormaPagamento'], 'total')) + $p['aReceberDia'], 2))->toBe(round((float) $p['totalDia'], 2))
+        ->and(scaixaLinha($p['porFormaPagamento'], 'key', 'custom_pay_1')['label'])->toBe('Pix da loja');
+});
+
+it('UC-SCAIXA-25 [T0] o turno abre na própria tela, com as lojas da pessoa', function () {
+    expect(scaixaPagina($this)['props']['permissions']['open'])->toBeFalse();
+
+    $vendedora = scaixaUsuario($this->bizId, ['direct_sell.view', 'sell.create', 'access_all_locations']);
+    scaixaLogin($this, $vendedora);
+    $props = scaixaPagina($this)['props'];
+    $daEmpresa = DB::table('business_locations')->where('business_id', $this->bizId)->pluck('id')->map(fn ($i) => (int) $i)->all();
+    expect($props['permissions']['open'])->toBeTrue()
+        ->and(array_diff(array_column($props['locais'], 'id'), $daEmpresa))->toBe([]);
+
+    // Quem vê o Caixa do dia abre nele; o reparo e quem não o vê seguem na tela antiga.
+    $this->flushHeaders();
+    $this->get('/cash-register/create')->assertRedirect('/vendas/caixa');
+    $this->get('/cash-register/create?sub_type=repair')->assertOk()->assertViewIs('cash_register.create');
 });
 
 it('UC-SCAIXA-06 por origem separa balcão e oficina e entrega o id que abre a venda da OS', function () {

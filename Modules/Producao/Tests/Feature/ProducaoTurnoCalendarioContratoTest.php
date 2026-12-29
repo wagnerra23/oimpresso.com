@@ -1,5 +1,6 @@
 <?php
 // @covers-us US-PCP-028
+// @covers-us US-ESS-021
 
 declare(strict_types=1);
 // Cobre UC-PCV-22 (fim do turno que fecha o cronômetro) e UC-FLX-06 (dias úteis do calendário) com a

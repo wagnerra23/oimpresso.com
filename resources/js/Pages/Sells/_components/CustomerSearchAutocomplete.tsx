@@ -78,6 +78,8 @@ interface Props {
   disabled?: boolean;
   /** Selecionar cliente externamente (ex: via postMessage da aba de cadastro). */
   forcedValue?: CustomerSearchResult | null;
+  /** false = usuário sem permissão de cadastrar cliente: some o "Cadastrar «X»". */
+  podeCadastrar?: boolean;
 }
 
 const DEBOUNCE_MS = 250;
@@ -90,6 +92,7 @@ export default function CustomerSearchAutocomplete({
   placeholder = 'Buscar cliente por nome, CPF/CNPJ ou telefone…',
   disabled = false,
   forcedValue,
+  podeCadastrar = true,
 }: Props) {
   const [query, setQuery] = useState('');
   // Onda 4 (ADR 0211) — termo debounceado que alimenta a queryKey do useQuery.
@@ -344,7 +347,7 @@ export default function CustomerSearchAutocomplete({
           className="mt-1 text-xs font-medium text-muted-foreground"
           data-testid="customer-balance-hint"
         >
-          Crédito do cliente: {BRL.format(parseBalance(selectedCustomer.balance))} · use a forma Adiantamento no pagamento
+          Crédito do cliente: {BRL.format(parseBalance(selectedCustomer.balance))} · entra sozinho no pagamento
         </p>
       )}
 
@@ -357,6 +360,7 @@ export default function CustomerSearchAutocomplete({
               Substitui o legacy `<a target=_blank href=/contacts/create-page>`
               que abria nova aba e dependia de postMessage pra devolver. Sheet
               fica no MESMO contexto da venda (draft preservado). */}
+          {podeCadastrar && (
           <button
             type="button"
             onClick={() => {
@@ -370,6 +374,7 @@ export default function CustomerSearchAutocomplete({
             <UserPlus className="h-4 w-4" />
             Cadastrar "{query}" como novo cliente
           </button>
+          )}
         </div>
       )}
 

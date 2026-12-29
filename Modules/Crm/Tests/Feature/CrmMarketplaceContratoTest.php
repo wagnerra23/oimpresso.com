@@ -98,14 +98,14 @@ function mktConfig(int $biz, string $chave, int $usuario): void
     ]);
 }
 
-it('UC-CRMMKT-01 · Admin abre a tela React; com ?classico=1, a Blade', function () {
+it('UC-CRMMKT-01 · Admin abre a tela React; ?classico=1 redireciona para ela (F5)', function () {
     $admin = mktUsuario('crmmkt_admin_test', true);
 
     $this->actingAs($admin)->get(MKT_ROTA)->assertOk()
         ->assertInertia(fn (AssertableInertia $p) => $p->component('Crm/Marketplace/Index', false)
             ->has('config')->has('usuarios')->has('fontes'));
 
-    $this->actingAs($admin)->get(MKT_ROTA.'?classico=1')->assertOk()->assertViewIs('crm::marketplace.index');
+    $this->actingAs($admin)->get(MKT_ROTA.'?classico=1')->assertRedirect(url(MKT_ROTA));
 });
 
 it('UC-CRMMKT-02 · quem não é Admin recebe 403', function () {
@@ -228,4 +228,39 @@ it('UC-CRMMKT-07 · importar exige Admin (403) e não pode ir por fora da tela',
     mktImportadorFalso([['email' => 'x@test.local', 'name' => 'X '.MKT_TAG, 'inq_id' => 'Z9']]);
     $this->actingAs(mktUsuario('crmmkt_comum_test', false))->post('/crm/import-leads')->assertForbidden();
     expect(DB::table('contacts')->where('name', 'X '.MKT_TAG)->exists())->toBeFalse();
+});
+
+/** Chama o buscarConsultas() real (protegido) — o fake é do Http, não do método. */
+function mktBuscarDeVerdade(string $chave, string $email): array
+{
+    $marketplace = new \Modules\Crm\Entities\CrmMarketplace;
+    $marketplace->site_key = $chave;
+    $marketplace->site_id = $email;
+    $controller = app()->make(\Modules\Crm\Http\Controllers\CrmMarketplaceController::class);
+
+    return (fn () => $this->buscarConsultas($marketplace))->call($controller);
+}
+
+it('auditoria I-07 · a consulta ao Exporters India codifica chave e e-mail na query', function () {
+    \Illuminate\Support\Facades\Http::fake([
+        'my.exportersindia.com/*' => \Illuminate\Support\Facades\Http::response([['email' => 'a@test.local', 'inq_id' => 'Q1']], 200),
+    ]);
+
+    $consultas = mktBuscarDeVerdade('ch&ve+1', 'conta+loja@test.local');
+
+    expect($consultas)->toHaveCount(1);
+    \Illuminate\Support\Facades\Http::assertSent(function (\Illuminate\Http\Client\Request $r) {
+        parse_str((string) parse_url($r->url(), PHP_URL_QUERY), $q);
+
+        return str_starts_with($r->url(), 'https://my.exportersindia.com/api-inquiry-detail.php?')
+            && $q === ['k' => 'ch&ve+1', 'email' => 'conta+loja@test.local'];
+    });
+});
+
+it('auditoria I-07 · resposta de erro do marketplace vira lista vazia', function () {
+    \Illuminate\Support\Facades\Http::fake([
+        'my.exportersindia.com/*' => \Illuminate\Support\Facades\Http::response('erro', 500),
+    ]);
+
+    expect(mktBuscarDeVerdade('chave', 'conta@test.local'))->toBe([]);
 });

@@ -81,6 +81,20 @@ it('a fatura gerada vira título a receber aberto, do contato, com valor e venci
         ->and(str_contains((string) $t->cliente_descricao, (string) $fatura->numero_documento))->toBeTrue();
 });
 
+it('a descrição do título começa pelo nome do cliente, para a lista do Financeiro mostrar e achar quem deve', function () {
+    [$sub, $contato] = fvtAssinatura($this->biz);
+    $nome = (string) DB::table('contacts')->where('business_id', $this->biz)->where('id', $contato)->value('name');
+
+    fvtGerar($this->biz, $sub);
+
+    $fatura = DB::table('rb_invoices')->where('business_id', $this->biz)->where('subscription_id', $sub)->first();
+    $descricao = (string) DB::table('fin_titulos')->where('business_id', $this->biz)
+        ->where('origem_chave', 'recurring:'.$fatura->id)->value('cliente_descricao');
+
+    expect(str_starts_with($descricao, $nome.' · '))->toBeTrue()
+        ->and(str_ends_with($descricao, ' · '.$fatura->numero_documento))->toBeTrue();
+});
+
 it('rodar o gerador de novo não duplica nem a fatura nem o título', function () {
     [$sub] = fvtAssinatura($this->biz);
     fvtGerar($this->biz, $sub);

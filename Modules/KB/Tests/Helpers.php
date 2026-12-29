@@ -383,8 +383,11 @@ function kbActAsUser(int $bizId = 1, int $userId = 42, array $permissions = []):
             'name' => $perm,
             'guard_name' => 'web',
         ]);
-        $user->givePermissionTo($perm);
     }
+    // `sync`, não `give`: o usuário fica com EXATAMENTE estas permissões. As tabelas do Spatie não
+    // são limpas entre testes, então o user 42 somava as permissões dos testes anteriores e o caso
+    // "sem permissão → 403" recebia 201 (job 158261883575, 4 testes).
+    $user->syncPermissions($permissions);
 
     // BLOQUEADOR 2 (lane, phpunit.xml executionOrder="random"): as tabelas Spatie
     // (permissions/model_has_*) são CORE COMPARTILHADAS e NÃO são resetadas por

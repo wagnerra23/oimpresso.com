@@ -49,10 +49,6 @@ VIEW_COMPILED_PATH=storage/framework/views
 # DasRenderTest (2026-11-05, auditoria Fiscal lote 5).
 FEATURE_FLAGS_FORCED_ON=useV2NotificationTemplates,useV2FiscalDas
 MWART_CLIENTE_INDEX=true
-# MWART_BACKUP_INDEX=true: mesmo motivo do de cima — sem o flag, /backup serve o
-# Blade legado e a baseline nasceria da tela VELHA, que e pior que nao ter baseline.
-# Flag de ambiente pra tela poder ENTRAR no gate, nao pra mudar o que ela mostra.
-MWART_BACKUP_INDEX=true
 # MWART_CLIENTE_IMPORT/MAP: até 2026-10-27 o /contacts/import e o /contacts/map só
 # serviam React sob essas chaves. No cutover F5 de 2026-10-27 o ContactController
 # passou a servir só React, e as duas envs saíram daqui.
@@ -65,6 +61,11 @@ MWART_BACKUP_INDEX=true
 # Escopo: ambiente do runner do visreg. Não toca produção.
 MWART_REPAIR_INDEX=true
 MWART_REPAIR_JOB_SHEET_INDEX=true
+# MWART_REPAIR_DASHBOARD_INDEX=true: mesma razão, 2026-12-22 — o DashboardController só renderiza a
+# Page Inertia sob mwartEnabled('repair_dashboard_index'). Sem ela o E2E do painel
+# (tests/Browser/Repair/DashboardIndexTest.php) abriria o Blade. Nenhum teste de browser usa o
+# Blade do painel (git grep "repair/dashboard" tests/Browser = 0 antes deste PR).
+MWART_REPAIR_DASHBOARD_INDEX=true
 # VISREG_FREEZE_CLOCK: congela `new Date()`/`Date.now()` DO NAVEGADOR no mesmo
 # instante que as suítes passam pro Carbon::setTestNow (PixelBaselineTest:78 e
 # irmãs). Sem isso, tela que renderiza "agora" no browser (JanaAreaHeader.tsx:80,

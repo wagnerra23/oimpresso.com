@@ -5,7 +5,7 @@ module: Sells
 tela: Sells/CreateV3
 owner: W
 status: rascunho
-last_validated: "2026-11-24"
+last_validated: "2026-12-17"
 ---
 
 # Comparacao design x producao — `Sells/CreateV3`
@@ -198,7 +198,7 @@ Gravando, a comissão também tem duas portas: o seletor "Comissionado" do rodap
 | Comissão · gaveta | título "Comissão desta venda"; bruto, líquido e margem no topo; beneficiário por tipo em 4 botões; liberação por parcela recebida; ciclo de apuração (provisionada · aprovada · paga); nota de estorno; rodapé só com "Fechar" (a produção tem "Confirmar comissão") | DÍVIDA A FECHAR na forma; gravar o beneficiário é BACKLOG |
 | Parcelas | condição com código e nome ("18 — PIX") | FECHADO no #11402 |
 | Parcelas | "Tipo de pagamento" no gerador; valor e tipo editáveis na própria linha; "Soma das parcelas" com "Jogar o resto na última" | DÍVIDA A FECHAR |
-| Detalhe do item | 7 abas: Geral, Produção, Fluxo, Tributação, Preço, Anexos e Observação | gravando, não abre (UC-V407): o que as abas mostram ainda não é gravado |
+| Detalhe do item | 7 abas: Geral, Produção, Fluxo, Tributação, Preço, Anexos e Observação | gravando (medido em prod 2026-12-22): Geral, Produção e Observação (UC-V433) + Tributação só leitura do cadastro (UC-V407, a partir deste PR). Fluxo, Preço e Anexos: BACKLOG, sem onde gravar |
 | Situação | gravando, a produção diz só "Não gravada"; o protótipo lista as 8 etapas do fluxo | DÍVIDA A FECHAR: mostrar as etapas do modelo de fluxo da empresa |
 | Rodapé | "Descartar", "Salvar rascunho", "Tipo de documento" (Venda · Cotação · Proforma), "Bonificação", "Finalizar venda", "A venda nasce em …" e "Rascunho salvo às …"; a produção tem "Salvar como orçamento", "Comissionado" e "Gravar venda" | rótulos: DÍVIDA A FECHAR; rascunho, proforma e bonificação: BACKLOG (protótipo em #10206, #10213) |
 | Colunas do grid | o catálogo do protótipo tem 31 colunas (Seq., Cód. produto, Tipo, Qtd. peças, Comprimento, Fórmula, R$ tabela, R$ desconto, R$ outros, CEST, Em produção, Obs. da produção, Local de estoque…); a produção tem 30, com nomes e grupos diferentes, reordena por ‹ › e confirma por "Aplicar" | DÍVIDA A FECHAR |
@@ -226,3 +226,167 @@ Gravando, a comissão também tem duas portas: o seletor "Comissionado" do rodap
 - **D1** (rede): nenhuma ação desta tela foi medida por `read_network_requests`, além da busca de
   produto (`/products/list`, 200).
 - Gravar de verdade em produção: nada foi gravado nesta medição.
+
+## Medido em 2026-12-17 — CSS de tudo, temas escuro e claro
+
+**Como foi medido.** Primeira medição de CSS (D6) desta tela inteira. Mesma sonda
+(`design-diff.mjs --probe --min --partes`) nos dois lados, 1280×800, nos **dois temas** com as três
+marcas, duas leituras com 1,2 s de intervalo e repetição enquanto houvesse transição. **12 vistas ×
+2 temas = 24 pares**, todos com saúde ok (DOM estável, sem transição), cada arquivo conferido pelo
+recibo `fnv` da sonda. Protótipo servido do `main` de 2026-12-17 (`0cea005eba`); produção em
+`oimpresso.com`, empresa 1, com **1 item** lançado e parcelas e um beneficiário de comissão
+montados só na tela. **Nada foi gravado.** Papéis pareados pelo **mesmo nome** e por **rótulo**
+(campo "Largura" com "Largura"), nunca pelo primeiro elemento de cada lado.
+
+Vistas medidas: a página com item na tabela · janela **Lançar** (produto em m²) · gaveta
+**Detalhes do item** (o botão "Impostos" abre a mesma gaveta) · **Consulta de clientes** (F2) ·
+**Consulta de produtos** (F3) · **Colunas do grid** · **Financeiro da venda — parcelas** ·
+**Comissão desta venda** · **Situação** aberta · seções **Entrega e frete**, **Observações e
+produção** e **Cliente** com "Detalhes do destinatário" abertos.
+
+**D1 (rede):** busca de produto e de cliente fazem só `GET` parcial, sem recarregar. IGUAL.
+
+### Causas comuns (um conserto resolve várias vistas)
+
+| # | Causa | Produção | Protótipo | Onde aparece | Veredito |
+|---|---|---|---|---|---|
+| C1 | **Botão** (`Components/ui/button.tsx` × `design-system/components/Button`) | `sm` 32 px / 14 px / raio 6 / `0 12px`; `default` 36 px / 14 px / `8px 16px`; secundário com fundo translúcido e sombra; principal sem borda, peso 500 | `sm` 26 / 12 / raio 8 / `0 10px`; `default` 30 / 12,5 / `0 12px`; secundário com fundo `surface` sólido, sem sombra; principal com borda 1 px, peso 600 | página (F2, F3, Configurar comissão), Lançar, Detalhes do item, consultas, parcelas, comissão | DÍVIDA A FECHAR — decisão de DS (atinge o app inteiro) |
+| C2 | **Casca de janela e gaveta** | `padding 24`, `gap 16` (grid), fundo = fundo da página (`L 0.26`), sombra `shadow-lg` | `padding 20`, sem `gap` (flex), fundo `surface` (`L 0.30`), sombra `0 24px 60px -12px` | as 8 janelas/gavetas | DÍVIDA A FECHAR |
+| C3 | **Título de janela** | 15 a 18 px, sem espaçamento de letra, sem margem | 17 px, `letter-spacing -0.17px`, margem inferior 6 | as 8 janelas/gavetas | DÍVIDA A FECHAR |
+| C4 | **Campos** | raio 6; campos de medida (Lançar) e "Frete por conta" **sem borda** dentro de uma caixa, 18 px de altura | raio 8; campo com borda própria, 34 px, prefixo dentro (`padding-left 30`) | página, Lançar, entrega, observações, parcelas, cliente | DÍVIDA A FECHAR |
+| C5 | **Cor do texto secundário e de título** (tokens) | escuro: secundário `L0.74 h240`, título `L0.965 h240`; claro: secundário `L0.535 h90`, borda `L0.92` | escuro: `L0.72 h90` e `L0.94 h90`; claro: `L0.50 h80`, borda `L0.90` | quase todas as vistas | DÍVIDA A FECHAR |
+| C6 | **Cabeçalho de tabela nas janelas** | 11 px / 500 / `0.275px`, sem fundo, sem borda inferior | 10 a 10,5 px / 600 / `0.5px`, fundo `L0.23` (claro `L0.965`), borda inferior | consultas F2 e F3, parcelas | DÍVIDA A FECHAR |
+
+### Por vista
+
+| Vista | O que difere (além das causas comuns) | Veredito |
+|---|---|---|
+| Página | **Finalizar venda** com contorno (escuro e claro) × primário violeta cheio | DÍVIDA A FECHAR |
+| Página | **Colunas (6)…** link sublinhado × botão `sm` | DÍVIDA A FECHAR |
+| Página | células numéricas da tabela (Quant., R$ valor, Desc. %, Acrésc. %) alinhadas à **esquerda** × à **direita** | DÍVIDA A FECHAR |
+| Página | pílula "1 item": 20 px, mono 10,5 px/600 × texto 11,5 px/400 sem pílula | DÍVIDA A FECHAR |
+| Página | **Parcelar…**: violeta × salmão (escuro `L0.85 h31`, claro `L0.35 h25`) | A DECIDIR — o salmão vem do `color-mix(in oklch, accent, text)` do protótipo |
+| Página | "Detalhes do destinatário": link violeta sem ícone × rosado (`h354`) com ícone | DÍVIDA A FECHAR |
+| Página | busca de produto 580 × 783 px | PROTÓTIPO ATRASADO — a produção tem "Procurar na lista de produtos" (#11434) |
+| Situação | cabeçalho 45 px com borda inferior × 32 px sem borda, com ícone; etapas 12,5 × 12 px; o protótipo usa **Arial** no cabeçalho (`<button>` sem `font: inherit`) | dívida, exceto a Arial (defeito do protótipo) |
+| Lançar | protótipo tem a seção **Garantia**; campos de medida e de valor (C4) | DÍVIDA A FECHAR |
+| Detalhes do item | 2026-12-22: produção tem Geral, Produção, Tributação (só leitura, do cadastro) e Observação; protótipo tem as 7 abas e "Confirmar item". Faltam Fluxo, Preço e Anexos, e dentro das abas: espessura, tipo de preço, comissão por item, acabamento, prioridade, prazos, equipamento, requisição de estoque, observação de produção, arquivo de arte e observação interna | BACKLOG (sem onde gravar); Tributação editável fica fora por decisão [W] 2026-11-19 |
+| Consulta de clientes | a linha da produção é **uma célula** (`colspan 6`) com um botão em grade; o protótipo tem 6 células; produção só lista após 2 letras | DÍVIDA A FECHAR (forma da linha) |
+| Consulta de produtos | o protótipo tem **Novo cadastro**; pesos de coluna diferentes | DÍVIDA A FECHAR |
+| Colunas do grid | produção: barra de ordem com ‹ › e "Restaurar padrão · Aplicar · Fechar", 900 px; protótipo: lista vertical com Subir/Descer/Tirar por coluna e "Fechar" principal, 860 px | DÍVIDA A FECHAR (estrutura) |
+| Parcelas | campo com fundo `L0.19` × `L0.23`; o protótipo tem "Caixa / conta de destino" e "Tipo de pagamento" | dívida (forma); gravar os campos é BACKLOG |
+| Comissão | 1000 × 880 px; beneficiário em **cartão** × em **tabela**; botões de tipo com "+" e sem ícone × com ícone | DÍVIDA A FECHAR |
+| Entrega e frete | o protótipo tem Renavam, ANTT, Modalidade, UF de destino, Marca, Coleta, Entregador, Previsão e o bloco fiscal (natureza, numeração, nº da fatura, imposto, informações da NF-e, exportação) | BACKLOG (já registrado em 2026-11-24) |
+| Observações | "Prazo de pagamento" é botão de lista na produção × campo no protótipo; o protótipo tem "Documentos da venda" | dívida (forma); documentos é BACKLOG |
+| Cliente | o protótipo mostra mais dados no destinatário (inscrição municipal, marcadores fiscais, "Abrir cadastro completo"), local e data da venda | BACKLOG (já registrado) |
+| Cartões de seção | 825 × 809 px de largura; sombra | DÍVIDA A FECHAR |
+
+Ruído descartado pela agregação: pilha de fontes de reserva com a mesma primeira fonte; cor de
+borda de elemento sem borda; raio de pílula (`3.35e+07px` × `999px`). Estado de **foco** no campo de
+busca das consultas (a produção estava com foco) não conta como diferença.
+
+### Complemento — os cinco pontos que tinham ficado de fora
+
+Medidos no mesmo dia, com a mesma sonda, os dois temas e as duas janelas (**1280×800** e
+**1366×657**): 12 vistas × 2 temas × 2 janelas = **48 pares**, todos com saúde ok e conferidos pelo
+recibo. O botão de fechar agora é pareado por **posição** (canto superior direito × rodapé), os
+rótulos por **texto**, e a área da página é o `<main>` dos dois lados.
+
+| Ponto | Produção | Protótipo | Veredito |
+|---|---|---|---|
+| **Fechar no canto** (Item, Parcelas) | ícone de 44 px com SVG, opacidade 0,7, margem −14 | "×" de 28 px como caractere, em **Arial** (`<button>` sem `font: inherit`) | dívida no tamanho; a Arial é defeito do protótipo |
+| **Fechar no canto** (Lançar, Consultas F2/F3, Colunas, Comissão) | tem | **não tem** | DÍVIDA A FECHAR (a produção sobra) |
+| **Fechar no rodapé** (Lançar, Item, Consultas, Parcelas) | botão secundário 32–36 px, 14 px, raio 6, translúcido com sombra | 30 px, 12,5 px, raio 8, fundo sólido, sem sombra | DÍVIDA A FECHAR (causa C1) |
+| **Fechar no rodapé** (Colunas) | **não tem** (só o do canto) | botão **principal** "Fechar" | DÍVIDA A FECHAR |
+| **Fechar no rodapé** (Comissão) | botão principal, sem borda | principal com borda 1 px, peso 600 | DÍVIDA A FECHAR (C1) |
+| **Rótulo "Código"** | 11 px / 500 / `0.44px`, margem inferior 4, cor `L0.72` | 10,5 px / 600 / `0.42px`, sem margem, cor `L0.67` | DÍVIDA A FECHAR |
+| **Rótulos "Tipo de desconto", "Tabela aplicada"** | margem inferior 4, cor `L0.74 h240` | sem margem, cor `L0.67 h90` | DÍVIDA A FECHAR (C5) |
+| **Gatilho das listas** (Tabela aplicada, Tipo de desconto, Frete por conta) | botão combobox com ícone SVG, raio 6, `padding 7px 10px` | `<select>` nativo sem ícone próprio, raio 8, `padding 7px 28px 7px 10px` | DÍVIDA A FECHAR |
+| **Lista aberta** | janela própria (combobox) | lista nativa do navegador | estrutura diferente; a lista nativa é desenhada pelo sistema e não se mede por CSS |
+| **Prazo de pagamento** (Observações) | texto fixo "À vista", sem controle | campo de escolha | DÍVIDA A FECHAR |
+| **Margem da página** (D7) | título a 24 px da borda da área, **cartões a 16 px** (direita 383) | título e cartões a 24 px (direita 391) | DÍVIDA A FECHAR (título e cartões desalinhados 8 px) |
+| **1366×657** | a barra lateral alarga (área 1106 px), os cartões ficam com 707 px; o rodapé fixo com "Finalizar venda" fica visível | mesmo comportamento (área 1106, cartões 691) | as diferenças são as mesmas de 1280; nada novo aparece |
+| **Rolagem lateral** | 15 px de rolagem lateral (conteúdo 1366 em 1351 úteis) | igual | IGUAL nos dois, e é defeito dos dois |
+
+Medido também: **Comissionado** só existe na produção (combobox), sem par no protótipo.
+
+### O que ainda não cobre
+
+- **Abas do Detalhes do item**: inventário de conteúdo feito em 2026-12-22 (tabela acima); a medida
+  visual (sonda) das abas ainda não foi feita.
+- **Lista nativa aberta** do protótipo: desenhada pelo sistema operacional, fora do alcance de CSS.
+- **Outras empresas**: só a empresa 1 (a 4 é proibida em teste). **Ações que gravam**: nenhuma.
+
+## Aplicado em 2026-12-17 — o que não mexe no Design System
+
+Pedido do [L]: igualar na V3 o que se resolve dentro de `CreateV3.tsx` e `_components/v3/`, com os
+componentes e variantes que já existem, e listar o que depende do DS. Conferido num preview local
+(harness fora do git) e por 31 arquivos de teste de JS da V3, todos verdes.
+
+| O que mudou | Antes | Agora (âncora) |
+|---|---|---|
+| Finalizar venda | contorno | principal; com a gravação ligada, "Salvar como orçamento" passa a contorno (um só principal) |
+| Colunas | link sublinhado "Colunas (6)…", depois de Consultar produto | botão pequeno "Colunas (6)", antes de Consultar produto |
+| Contagem de itens | pílula "1 item" à direita | número em mono 600 11,5 px ao lado de "Itens" |
+| Margem da tela | cartões a 16 px, título a 24 px | os dois a 24 px |
+| Situação | cabeçalho 45 px com borda, selo de estado | 32 px sem borda: ponto de tom · rótulo · etapa em negrito · posição · seta; etapas em 12 px |
+| Detalhes do destinatário | seta como caractere "▾" | ícone `ChevronDown` 14 px |
+| × no canto | Lançar, consultas F2/F3 e Comissão tinham | sem × (o rodapé tem Fechar/Cancelar) |
+| Larguras | Comissão 1000 px, Colunas 900 px | 880 px e 860 px |
+| Cabeçalho das tabelas das janelas | 11 px/500, fundo translúcido, sem borda | 10 px (consultas) e 10,5 px (parcelas, detalhe do item), 600, `.05em`, fundo `muted`, borda inferior; linhas das consultas em 12 px |
+
+### Pendente por divergência com o Design System
+
+Cada item exige mudar componente compartilhado ou token, o que o charter proíbe nesta tela
+(o `Create.tsx` da ROTA LIVRE importa os mesmos componentes). Decisão de DS, não da V3.
+
+| # | Onde | Produção (DS atual) | Protótipo |
+|---|---|---|---|
+| D1 | Botão (`Components/ui/button.tsx`) | `sm` 32 px/14 px, `default` 36 px, raio 6, principal peso 500 sem borda, secundário translúcido com sombra | `sm` 26/12, `default` 30/12,5, raio 8, principal 600 com borda 1 px, secundário sólido sem sombra |
+| D2 | Casca de janela e gaveta (`dialog.tsx`, `sheet.tsx`) | `padding 24`, `gap 16`, fundo da página, `shadow-lg` | `padding 20`, sem `gap`, fundo `surface`, sombra `0 24px 60px -12px` |
+| D3 | Título de janela (`DialogTitle`) | 15 a 18 px, sem espaçamento de letra | 17 px, `-0.17px`, margem inferior 6 |
+| D4 | Campo (`Input`) | raio 6; campos compostos (medidas, "Frete por conta") sem borda própria; fundo do campo nas parcelas `L0.19` | raio 8; borda própria, 34 px; fundo `L0.23` |
+| D5 | Tokens de texto e borda | secundário `L0.74 h240`, título `L0.965 h240`; claro `L0.535`, borda `L0.92` | `L0.72 h90`, `L0.94 h90`; claro `L0.50`, borda `L0.90` |
+| D6 | Rótulo do campo do DS ("Código") | 11 px/500, `0.44px`, margem 4 | 10,5 px/600, `0.42px`, sem margem |
+| D7 | Gatilho de lista (combobox do DS) | botão com ícone SVG, raio 6 | `<select>` nativo, raio 8, espaço da seta à direita |
+| D8 | × do canto da gaveta (`Sheet`): Detalhes do item e Parcelas | ícone de 44 px, opacidade 0,7 | "×" de 28 px (em Arial no protótipo, defeito dele) |
+| D9 | Sombra do cartão | `--shadow-soft` só existe no tema claro | o tema escuro também tem |
+| D10 | Shell | 15 px de rolagem lateral em 1366 px | igual (defeito dos dois) |
+
+**A decidir (cor vinda de `color-mix` no protótipo):** "Parcelar…" salmão e "Detalhes do
+destinatário" rosado, em vez de violeta. Parecem efeito colateral da mistura de matiz, não intenção.
+
+### Não é DS, mas não entrou nesta onda
+
+| Item | Por quê |
+|---|---|
+| Colunas: lista vertical com Subir/Descer/Tirar por coluna e "Fechar" no rodapé | é troca de estrutura da janela (hoje: barra de ordem com ‹ › e lista de caixas). A escolha já vale na hora nos dois lados; o "Aplicar" da produção só fecha a janela. O × do canto fica enquanto não houver Fechar no rodapé |
+| Comissão: botões de tipo com ícone `Plus` (sem o "+" no texto) e "Remover" como botão de texto | o nome acessível muda ("+ Funcionário" → "Funcionário") e os testes UC-V411 procuram o nome antigo. A tabela "Parcela · Vencimento · Valor · Comissão · Situação" do protótipo é a comissão por parcela, fora por ser valor (REGRA MESTRE, #11431) |
+| Consulta de clientes: linha em 6 células | hoje a linha é um botão, que dá o acesso por teclado; a forma pode igualar mantendo o botão |
+| Consulta de produtos: "Novo cadastro" | funcionalidade nova |
+| Observações: "Prazo de pagamento" como campo | mexe no vencimento das parcelas (valor) |
+| Lançar: Garantia · Parcelas: conta de destino e tipo de pagamento · Detalhes do item (7 abas) · campos de entrega e do cliente | backlog já registrado acima |
+| Células numéricas da tabela | a diferença medida é só na célula; o campo dentro já está à direita, sem efeito visível |
+
+> **Errata 2026-12-17.** Na tabela "Por vista" da medição de hoje, a linha da Comissão diz
+> "beneficiário em **cartão** × em **tabela**". Está errado: no protótipo o beneficiário também é um
+> cartão (Quem · Base de cálculo · Regra · Valor). A linha de tabela que a sonda pareou é a da
+> comissão por parcela (Parcela · Vencimento · Valor · Comissão · Situação), que fica fora por ser
+> valor. A linha medida fica como estava; vale esta correção.
+
+### Aplicado — segunda leva (2026-12-17, decisão [L])
+
+| O que | Antes | Agora (âncora) |
+|---|---|---|
+| Janela Colunas | barra de ordem com ‹ › e lista de caixas; rodapé "Restaurar padrão · Aplicar"; × no canto | "Colunas do grid de itens": à esquerda as colunas no grid, na ordem, com Subir · Descer · Tirar; à direita as disponíveis por grupo, com "usar"; rodapé com a contagem, "Restaurar padrão" e "Fechar"; nota de ações e impostos; sem × |
+| Consulta de clientes | uma célula por linha, com um botão em grade de larguras fixas (não alinhava com o cabeçalho) | 6 células alinhadas ao cabeçalho, densidade do DataGrid do DS (`9px 10px`, nome 600/12,5 px, subtítulo 11 px); o código é um botão esticado sobre a linha, então clique e Tab + Enter seguem funcionando |
+| Comissão · botões de tipo | "+ Funcionário" com o "+" escrito; remover era um "×" | ícone `Plus` + nome ("Funcionário"); "Remover" como botão de texto |
+
+Prova: `tests/js/sells-v3-colunas-modal-forma.test.tsx` (novo, UC-V367) e os UC-V411 com os nomes
+novos; 32 arquivos de teste de JS da V3 verdes; conferido no preview local (a linha inteira da
+consulta cai no botão; a janela Colunas tem 860 px e nenhum × no canto).
+
+A tabela "Liberação por parcela recebida" (Parcela · Vencimento · Valor · Comissão · Situação)
+segue fora: no protótipo ela aparece na gaveta de Comissão quando o gatilho é "A cada parcela
+recebida" e a venda tem parcelas (`venda-v3.jsx`, `ComissaoGaveta`, linha ~956), e rateia a
+comissão por parcela — cálculo de valor (REGRA MESTRE).

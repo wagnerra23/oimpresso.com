@@ -18,7 +18,7 @@
 
 import '../../../css/cowork-produto-bundle.css';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { modoDeNavegar } from './_components/lista/navegacao';
+import { abrirEdicaoEmMassa, enviarFormulario, estoqueInicialDoEndereco, modoDeNavegar, semEstoqueInicial } from './_components/lista/navegacao';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Download, FileSpreadsheet, Package, Plus, Search, Tag } from 'lucide-react';
@@ -124,24 +124,6 @@ async function chamar(url: string, metodo: 'GET' | 'POST' | 'DELETE', corpo?: Re
   return j.msg ?? 'Feito.';
 }
 
-/** POST de formulário de página inteira — como os formulários da lista Blade. */
-function enviarFormulario(url: string, campos: Record<string, string>) {
-  const form = document.createElement('form');
-  form.method = 'POST';
-  form.action = url;
-  const todos: Record<string, string> = { _token: csrf(), ...campos };
-  for (const [k, v] of Object.entries(todos)) {
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = k;
-    input.value = v;
-    form.appendChild(input);
-  }
-  document.body.appendChild(form);
-  form.submit();
-}
-
-
 function lerLocal<T>(chave: string, padrao: T): T {
   try {
     const v = localStorage.getItem(chave);
@@ -171,6 +153,7 @@ function paraUrl(f: FiltrosLista): Record<string, string | number> {
   if (f.woocommerce_enabled) out.woocommerce_enabled = 1;
   if (f.abaixo_do_alerta) out.abaixo_do_alerta = 1;
   if (f.falta_ncm) out.falta_ncm = 1;
+  if (f.a_conferir) out.a_conferir = 1;
   if (f.q) out.q = f.q;
   if (f.sort && f.sort !== 'produto') out.sort = f.sort;
   if (f.dir === 'desc') out.dir = 'desc';
@@ -234,7 +217,15 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
   // UC-PIDX-43: "Informar NCM" nos selecionados.
   const [ncmModal, setNcmModal] = useState(false);
   const [rapido, setRapido] = useState(false);
-  const [inicial, setInicial] = useState<{ id: number; nome: string } | null>(null);
+  // UC-PIDX-61: o cadastro leva para cá com `?estoque_inicial={id}`, e a janela abre sozinha.
+  const [inicial, setInicial] = useState<{ id: number; nome: string } | null>(() => {
+    const id = typeof window === 'undefined' ? null : estoqueInicialDoEndereco(window.location.search);
+    return id === null ? null : { id, nome: '' };
+  });
+  useEffect(() => {
+    if (estoqueInicialDoEndereco(window.location.search) === null) return;
+    window.history.replaceState(window.history.state, '', semEstoqueInicial(window.location.pathname + window.location.search));
+  }, []);
   const [hora, setHora] = useState(hhmm);
   // Painel de detalhe: o produto aberto (a URL `?ver={id}` abre direto, e serve de link).
   const [verId, setVerId] = useState<number | null>(() => {
@@ -489,6 +480,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
       woocommerce_enabled: false,
       abaixo_do_alerta: false,
       falta_ncm: false,
+      a_conferir: false,
       uso: null,
       q: '',
     });
@@ -562,7 +554,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
             </Deferred>
           </div>
 
-          <FiltrosListaProdutos filtros={filtros} opcoes={opcoes} woocommerce={contexto.woocommerce} naturezaFiscal={contexto.natureza_fiscal === true} emiteNota={contexto.emite_nota === true} usos={contexto.usos ?? []} aplicar={ir} container={cockpit} adaptarAltura />
+          <FiltrosListaProdutos filtros={filtros} opcoes={opcoes} woocommerce={contexto.woocommerce} naturezaFiscal={contexto.natureza_fiscal === true} emiteNota={contexto.emite_nota === true} usos={contexto.usos ?? []} aConferir={contexto.a_conferir === true} aplicar={ir} container={cockpit} adaptarAltura />
 
           <section
             className="pb-widget"
@@ -655,7 +647,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
                     onRemove={() => {
                       if (c.chave === 'q') setBusca('');
                       const vazio =
-                        c.chave === 'not_for_selling' || c.chave === 'woocommerce_enabled' || c.chave === 'abaixo_do_alerta' || c.chave === 'falta_ncm'
+                        c.chave === 'not_for_selling' || c.chave === 'woocommerce_enabled' || c.chave === 'abaixo_do_alerta' || c.chave === 'falta_ncm' || c.chave === 'a_conferir'
                           ? false
                           : c.chave === 'q'
                             ? ''
@@ -779,7 +771,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
           {selecionados.length > 0 && (
             <BulkActionBar selectedCount={selecionados.length} onClear={() => setSelecionados([])} label="produto(s) selecionado(s)">
               {pode('update') && (
-                <Button variant="outline" size="sm" onClick={() => enviarFormulario('/products/bulk-edit', { selected_products: ids })}>
+                <Button variant="outline" size="sm" onClick={() => abrirEdicaoEmMassa(ids, telasReact)}>
                   Edição em massa
                 </Button>
               )}
@@ -880,7 +872,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
             <AlertDialogFooter>
               <AlertDialogCancel>Cancelar</AlertDialogCancel>
               <AlertDialogAction
-                className={confirmar.perigo ? 'bg-destructive text-white hover:bg-destructive/90' : undefined}
+                variant={confirmar.perigo ? 'destructive' : 'default'}
                 onClick={() => {
                   const c = confirmar;
                   setConfirmar(null);

@@ -8,6 +8,8 @@ use Symfony\Component\Process\Process;
 /**
  * Roda os testes Python dos importadores do Delphi (scripts/legacy-migration/tests).
  * Sem isto nenhuma checagem do PR os executaria. Não usa Firebird nem MySQL.
+ *
+ * @covers-us US-OI-025
  */
 it('os testes Python dos importadores do Delphi passam', function () {
     $python = (new ExecutableFinder)->find('python3');

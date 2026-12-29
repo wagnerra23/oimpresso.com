@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $entrega_uuid
  * @property string $evento
  * @property int|null $recurso_id
+ * @property string|null $chave_unica
  * @property array<string, mixed> $payload
  * @property string $status
  * @property int $tentativas
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $duracao_ms
  * @property string|null $ultimo_erro
  * @property \Illuminate\Support\Carbon|null $entregue_em
+ * @property \Illuminate\Support\Carbon|null $created_at
  * @property-read WebhookDestino|null $destino
  */
 class WebhookEntrega extends Model
@@ -36,7 +38,7 @@ class WebhookEntrega extends Model
     protected $table = 'connector_webhook_entregas';
 
     protected $fillable = [
-        'business_id', 'destino_id', 'entrega_uuid', 'evento', 'recurso_id', 'payload', 'status',
+        'business_id', 'destino_id', 'entrega_uuid', 'evento', 'recurso_id', 'chave_unica', 'payload', 'status',
         'tentativas', 'http_status', 'duracao_ms', 'ultimo_erro', 'entregue_em',
     ];
 

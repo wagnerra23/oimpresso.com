@@ -23,7 +23,8 @@ related_adrs:
 
 `GET /modules/tables` (`TableController::index`) responde Inertia `Restaurante/Mesas/Index` **quando a flag
 `useV2RestauranteMesas` está ligada** para o negócio. Desligada (default), ou com `?classico=1`, segue a Blade
-`restaurant.table.index`, que hospeda os modais de cadastrar, editar e excluir. A DataTable da Blade continua
+`restaurant.table.index`. Desde 2026-12-17 cadastrar, editar e excluir também existem na tela React, numa gaveta
+(`_components/EditorMesa`, UC-MESA-05..07) que chama os mesmos `store`/`update`/`destroy`; a Blade sai em PR próprio. A DataTable da Blade continua
 respondendo o `ajax()` sem `X-Inertia`.
 
 ## 1. Objetivo
@@ -48,8 +49,7 @@ mudar o que a Blade grava.
 
 ## 4–8. Tokens · estados · responsividade · atalhos · contrato
 
-Herdados do PT-01 e do `AppShellV2`. Estados: carregando (prop deferida), vazio (sem mesa — link para cadastrar na
-clássica), busca sem resultado. Atalho `/` foca a busca.
+Herdados do PT-01 e do `AppShellV2`. Estados: carregando (prop deferida), vazio (sem mesa — botão "Nova mesa"), busca sem resultado. Atalho `/` foca a busca.
 
 ## 9. DoD checklist
 
@@ -64,7 +64,9 @@ clássica), busca sem resultado. Atalho `/` foca a busca.
   ainda não `served`). Mesa ocupada = tem pedido aberto; atendente = `res_waiter_id` do pedido aberto mais recente.
 - **Pedidos hoje.** Vendas `final` do dia com mesa (`res_table_id`), do negócio. O protótipo soma "o pessoal de
   atendimento"; no ERP não existe contador por atendente fora das vendas.
-- **Editar e excluir** só aparecem para `Admin#<negócio>`, como na DataTable (`@role`). Ficam na tela clássica.
+- **Editar e excluir** só aparecem para `Admin#<negócio>`, como na DataTable (`@role`). "Nova mesa" é de quem tem
+  `access_tables`, como o botão da Blade. O `store` passou a exigir nome e um local do negócio (antes aceitava qualquer
+  `location_id`).
 - **Inertia v3 manda `X-Requested-With`** em toda visita: o ramo da DataTable exige `ajax() && ! inertia()`
   (§5 2026-09-08, molde `AccountController::index`).
 - A aba **Atendentes** do protótipo não vira link: o índice não lhe deu dono (`00-INDICE.md:238`).

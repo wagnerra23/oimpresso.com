@@ -40,6 +40,7 @@ if (! function_exists('gerenteMigrations')) {
             '2026_12_12_510000_motor_fase4_aviso_dono_celular.php',
             '2026_12_12_600000_motor_avisos_whatsapp_do_dono.php',
             '2026_12_13_200000_create_forja_motor_gerente_tables.php',
+            '2026_12_17_100000_create_forja_motor_artefato_versoes_table.php',
         ]);
     }
 

@@ -153,19 +153,19 @@ function shParcial($test): array
     return $r->json('props');
 }
 
-it('UC-PLAN-01 · flag desligada serve a Blade; ligada, a tela React; ?legacy=1 volta à Blade', function () {
+it('UC-PLAN-01 · a Blade saiu (F5): a lista é React com a chave desligada, e ?legacy=1 redireciona para ela', function () {
     $this->actingAs(shUser($this, $this->shBiz));
 
+    // F5 (2026-12-17): a chave `useV2SpreadsheetIndex` não decide mais a tela. Se um ramo Blade
+    // voltar atrás dela, a resposta deixa de ser Inertia e o teste quebra aqui.
     shFlag(false);
-    $this->get('/spreadsheet/sheets')->assertOk()->assertViewIs('spreadsheet::sheet.index');
-
-    shFlag(true);
     $this->get('/spreadsheet/sheets')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
         ->component('Spreadsheet/Index')
         ->where('podeCriar', true)
         ->missing('planilhas')
         ->missing('pastas'));
-    $this->get('/spreadsheet/sheets?legacy=1')->assertOk()->assertViewIs('spreadsheet::sheet.index');
+
+    $this->get('/spreadsheet/sheets?legacy=1')->assertRedirect(url('/spreadsheet/sheets'));
 });
 
 it('UC-PLAN-02 · [T0] planilha de outro business não aparece, nem compartilhada com meu usuário', function () {

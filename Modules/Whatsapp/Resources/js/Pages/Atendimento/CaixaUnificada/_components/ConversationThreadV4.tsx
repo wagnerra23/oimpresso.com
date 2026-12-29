@@ -11,7 +11,8 @@
 // Empty state quando thread=null (mantém UX Cockpit V2 do legacy Inbox).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, CheckCheck, ClipboardCheck, PanelRight, Star } from 'lucide-react';
+import { Check, CheckCheck, ClipboardCheck, Link as LinkIcon, PanelRight, Star } from 'lucide-react';
+import { router } from '@inertiajs/react';
 import { cn } from '@/Lib/utils';
 import { Stack } from '@/Components/layout';
 import {
@@ -20,19 +21,24 @@ import {
   type ChannelCatalogItem,
   initials,
   avatarHue,
+  rotuloDoCliente,
   dayGroupLabel,
   slaState,
   slaWaitedMin,
   slaWaitedShort,
   SLA_META,
+  telefoneDe,
 } from './helpers';
 import ComposerV4 from './ComposerV4';
 import { useInboxFavs } from './useInboxFavs';
 import CaptureFeedbackSheet, { type CaptureFeedbackInput } from '@/Pages/Whatsapp/_components/CaptureFeedbackSheet';
 import MediaFullscreenModal from '@/Pages/Whatsapp/_components/MediaFullscreenModal';
 import type { ReadyTemplate } from '@/Pages/Whatsapp/_components/helpers';
+import ContactPickerModal from '@/Pages/Whatsapp/_components/ContactPickerModal';
 import MsgComments from './MsgComments';
 import { useMsgComments } from './useMsgComments';
+import { pedir } from './pedir';
+import { toast } from 'sonner';
 
 interface Props {
   thread: CaixaUnifThread;
@@ -43,12 +49,60 @@ interface Props {
   onOpenContext?: () => void;
   /** US-WA-303 — templates ready do business (picker do composer). */
   templates?: ReadyTemplate[];
+  /** Quem mais está escrevendo nesta conversa (UC-CXU-65). */
+  digitando?: string[];
+  /** Funções ligadas na empresa (US-WA-335). */
+  ligados?: string[];
 }
 
 export default function ConversationThreadV4({
-  thread, messages, channels, onResolve, onOpenContext, templates = [],
+  thread, messages: recentes, channels, onResolve, onOpenContext, templates = [], digitando = [], ligados = [],
 }: Props) {
   const threadRef = useRef<HTMLDivElement>(null);
+
+  // UC-CXU-30: a conversa abre nas mais novas; as antigas vêm de 100 em 100, só quando a pessoa pede.
+  const [antigas, setAntigas] = useState<CaixaUnifMessage[]>([]);
+  const [temAntigas, setTemAntigas] = useState(true);
+  const [buscando, setBuscando] = useState(false);
+  const idAberto = useRef(thread.id);
+  idAberto.current = thread.id;
+  useEffect(() => { setAntigas([]); setTemAntigas(true); }, [thread.id]);
+  const messages = useMemo(() => {
+    const naTela = new Set(recentes.map(m => m.id));
+    return [...antigas.filter(m => !naTela.has(m.id)), ...recentes];
+  }, [antigas, recentes]);
+  const podeTerAntigas = temAntigas && (antigas.length > 0 || recentes.length >= 200);
+  async function buscarAntigas() {
+    const primeira = messages[0];
+    if (!primeira || buscando) return;
+    setBuscando(true);
+    const caixa = threadRef.current;
+    const alturaAntes = caixa?.scrollHeight ?? 0;
+    const conversaPedida = thread.id;
+    try {
+      const r = await pedir<{ mensagens: CaixaUnifMessage[]; tem_mais: boolean }>(`${route('atendimento.conversa.antigas', thread.id)}?antes=${primeira.id}`);
+      if (conversaPedida !== idAberto.current) return; // trocou de conversa enquanto buscava
+      setAntigas(a => [...r.mensagens, ...a]);
+      setTemAntigas(r.tem_mais);
+      requestAnimationFrame(() => { if (caixa) caixa.scrollTop = caixa.scrollHeight - alturaAntes; });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBuscando(false);
+    }
+  }
+  const [reenviando, setReenviando] = useState<number | null>(null);
+  async function reenviar(id: number) {
+    setReenviando(id);
+    try {
+      await pedir(route('atendimento.conversa.reenviar', { id: thread.id, mensagem: id }), 'POST', {});
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setReenviando(null);
+      router.reload({ only: ['messages', 'thread', 'conversations'] });
+    }
+  }
 
   // Wagner 2026-05-27 — Voice of Customer in-app capture (ADR UI-0016).
   // Botão hover-revealed em mensagens inbound abre Sheet 760px pré-preenchido.
@@ -60,9 +114,9 @@ export default function ConversationThreadV4({
       literal: m.body || '',
       source_message_id: m.id,
       conversation_id: thread.id,
-      contact_id: null,                       // tipo CaixaUnifThread não expõe contact_id (V4)
+      contact_id: thread.cliente?.contact_id ?? null,
       contact_name: thread.contact_name ?? null,
-      contact_phone: thread.customer_external_id ?? null,
+      contact_phone: telefoneDe(thread) || null,
       persona_slug: null,
       cliente_slug: null,
     });
@@ -102,9 +156,21 @@ export default function ConversationThreadV4({
     if (threadRef.current) {
       threadRef.current.scrollTop = threadRef.current.scrollHeight;
     }
-  }, [thread.id, messages.length]);
+  }, [thread.id, recentes.length]);
 
   const isPreview = thread.preview_only;
+  // Telefone real no lugar do LID (o LID não diz nada ao atendente).
+  const telefone = telefoneDe(thread);
+
+  // Vincular cliente à mão quando o telefone não casou (PATCH .../contact — o mesmo do Contexto).
+  const [vincularAberto, setVincularAberto] = useState(false);
+  function vincularCliente(contactId: number) {
+    router.patch(
+      route('atendimento.inbox.link_contact', thread.id),
+      { contact_id: contactId },
+      { preserveScroll: true, preserveState: true, only: ['thread', 'conversations'], onSuccess: () => setVincularAberto(false) },
+    );
+  }
   const isBlocked = thread.is_blocked;
 
   // Notas internas por-mensagem (port inbox-cur) — localStorage per-user, "só equipe vê".
@@ -125,7 +191,7 @@ export default function ConversationThreadV4({
       role="region"
     >
       {/* Header */}
-      <header className="flex items-center gap-3 bg-card border-b px-4 py-2.5" data-contract="atend-thread-cabecalho">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-card border-b px-4 py-2.5" data-contract="atend-thread-cabecalho">
         <div className="relative w-8 h-8 flex-shrink-0">
           <div
             className="w-8 h-8 rounded-full grid place-items-center text-white text-[10.5px] font-bold"
@@ -144,14 +210,14 @@ export default function ConversationThreadV4({
             </span>
           )}
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[12rem] flex-1" data-testid="caixa-unif-thread-identidade">
           <b
             className="block text-[13.5px] font-semibold truncate"
             data-testid="caixa-unif-thread-name"
           >
-            {thread.contact_name || thread.customer_external_id}
+            {thread.contact_name || telefone || 'Sem nome'}
           </b>
-          <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
             {channel && (
               // Cowork .om-chip — padding 1px 7px, font-weight 500, border-radius 99px (§438)
               // Luminosidade derivada dos tokens (--color-foreground/--color-border) pra
@@ -168,13 +234,47 @@ export default function ConversationThreadV4({
                 {channel.short}{thread.channel_label ? ` · ${thread.channel_label}` : ''}
               </span>
             )}
-            <span className="text-border">·</span>
-            <span className="font-mono">{thread.customer_external_id}</span>
+            {telefone && <><span className="text-border">·</span><span className="font-mono">{telefone}</span></>}
             {thread.channel_handle && (
               <>
                 <span className="text-border">·</span>
                 <span className="font-mono text-[10.5px]">{thread.channel_handle}</span>
               </>
+            )}
+          </div>
+          {/* Cliente em linha própria: na linha de cima ele disputava espaço com chip, telefone e
+              handle e encolhia a 7px em 1280 (largura da ROTA LIVRE) e a 0 em 1024 — medido em
+              produção 2026-12-21. O protótipo (inbox-page.jsx · om-thread-h) não posiciona o cliente. */}
+          <div className="mt-0.5 flex min-w-0 text-[11px]">
+            {thread.cliente ? (
+              <span
+                className="flex min-w-0 text-foreground"
+                data-testid="caixa-unif-thread-cliente"
+                title={`Cliente: ${rotuloDoCliente(thread.cliente)}`}
+              >
+                {/* Só o nome é cortado. O código do Delphi vinha no fim do mesmo texto e sumia em
+                    1024 com nome longo (236px para 319px de texto, produção 2026-12-24). */}
+                <span className="min-w-0 truncate" data-testid="caixa-unif-thread-cliente-nome">
+                  {`Cliente: ${thread.cliente.nome}`}
+                </span>
+                {thread.cliente.codigo_delphi && (
+                  <span className="shrink-0 whitespace-pre" data-testid="caixa-unif-thread-cliente-codigo">
+                    {` · Delphi ${thread.cliente.codigo_delphi}`}
+                  </span>
+                )}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setVincularAberto(true)}
+                disabled={isPreview}
+                className="font-medium text-primary hover:underline disabled:opacity-45"
+                data-testid="caixa-unif-thread-vincular-cliente"
+                title="O telefone não casou com nenhum cliente — escolher o cliente à mão"
+              >
+                <LinkIcon size={11} aria-hidden className="mr-0.5 inline align-[-1px]" />
+                Vincular cliente
+              </button>
             )}
           </div>
         </div>
@@ -238,6 +338,14 @@ export default function ConversationThreadV4({
         )}
       </header>
 
+      <ContactPickerModal
+        open={vincularAberto}
+        onOpenChange={setVincularAberto}
+        searchRouteName="atendimento.inbox.contacts.search"
+        onSelect={vincularCliente}
+        customerPhone={telefone}
+      />
+
       {/* Banner "em homologação" pra canal preview (Cowork .om-preview-banner — tokens OKLCH §467) */}
       {isPreview && channel && (
         <div
@@ -281,6 +389,11 @@ export default function ConversationThreadV4({
         data-testid="caixa-unif-messages"
         data-contract="atend-mensagens"
       >
+        {podeTerAntigas && (
+          <button type="button" onClick={buscarAntigas} disabled={buscando} className="self-center rounded-full border bg-card px-3 py-1 text-[11px] text-muted-foreground hover:text-foreground disabled:opacity-45" data-testid="caixa-unif-antigas">
+            {buscando ? 'Buscando…' : 'Mensagens anteriores'}
+          </button>
+        )}
         {messages.length === 0 ? (
           <div className="flex-1 grid place-items-center text-muted-foreground text-[13px]">
             Sem mensagens nesta conversa ainda.
@@ -416,6 +529,7 @@ export default function ConversationThreadV4({
                         )}
                       </a>
                     )}
+                    {m.subject && <b data-testid="assunto-do-email">{m.subject}</b>}
                     {/* Body texto (caption ou só texto) */}
                     {(m.body && m.body !== '[imagem]' && m.body !== '[vídeo]' && m.body !== '[áudio]' && m.body !== '[documento]') && (
                       <span>{m.body}</span>
@@ -440,12 +554,20 @@ export default function ConversationThreadV4({
                   </div>
                   </div>
                 )}
+                {m.direction === 'outbound' && m.status === 'failed' && !m.is_internal_note && (
+                  <div className="ml-auto mt-0.5 flex items-center gap-2 text-[11px] text-destructive" role="alert" data-testid={`caixa-unif-falhou-${m.id}`}>
+                    <span title={m.failed_reason ?? undefined}>Não saiu: o cliente não recebeu.</span>
+                    {m.type === 'text' && !isBlocked && !isPreview && (
+                      <button type="button" onClick={() => reenviar(m.id)} disabled={reenviando !== null} className="font-medium underline disabled:opacity-45">{reenviando === m.id ? 'Enviando…' : 'Mandar de novo'}</button>
+                    )}
+                  </div>
+                )}
                 {!m.is_internal_note && (
                   <MsgComments
                     side={m.direction}
-                    comments={msgComments.forMsg(i)}
-                    onAdd={(t) => msgComments.add(i, t)}
-                    onRemove={(idx) => msgComments.remove(i, idx)}
+                    comments={msgComments.forMsg(m.id)}
+                    onAdd={(t) => msgComments.add(m.id, t)}
+                    onRemove={(idx) => msgComments.remove(m.id, idx)}
                   />
                 )}
               </Stack>
@@ -472,6 +594,12 @@ export default function ConversationThreadV4({
         />
       )}
 
+      {digitando.length > 0 && (
+        <p className="px-4 pb-1 text-[11.5px] font-medium text-warning-fg" role="status" data-testid="caixa-unif-digitando">
+          {digitando.join(' e ')} {digitando.length === 1 ? 'está' : 'estão'} respondendo agora.
+        </p>
+      )}
+
       {/* Composer */}
       <ComposerV4
         conversationId={thread.id}
@@ -482,7 +610,8 @@ export default function ConversationThreadV4({
         channelType={thread.channel_type}
         templates={templates}
         contactName={thread.contact_name}
-        contactPhone={thread.customer_external_id}
+        contactPhone={telefone}
+        ligados={ligados}
       />
     </div>
   );

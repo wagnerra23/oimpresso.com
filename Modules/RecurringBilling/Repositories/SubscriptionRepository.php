@@ -8,7 +8,11 @@ use App\Util\OtelHelper;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
+use Modules\RecurringBilling\Services\ReceitaMensal;
+use Modules\RecurringBilling\Support\DocumentoDoCliente;
 
 /**
  * Repository — agrupa intent comum de Subscription (rb_subscriptions).
@@ -67,29 +71,26 @@ class SubscriptionRepository
     public function mrrBaselineCached(int $businessId): float
     {
         return OtelHelper::spanBiz('rb.subscription.repo.mrr', function () use ($businessId) {
-            $assinaturas = $this->base($businessId)
-                ->ativas()
-                ->with(['plan:id,valor,ciclo'])
-                ->get(['id', 'plan_id', 'metadata', 'total_revenue_cached']);
-
-            return (float) $assinaturas->sum(function ($s) {
-                $metadata = $s->metadata ?? [];
-                $valor = (float) ($metadata['valor'] ?? $s->plan?->valor ?? 0);
-                $ciclo = $metadata['ciclo'] ?? $s->plan?->ciclo ?? 'mensal';
-
-                return match ($ciclo) {
-                    'mensal'     => $valor,
-                    'trimestral' => $valor / 3,
-                    'semestral'  => $valor / 6,
-                    'anual'      => $valor / 12,
-                    default      => $valor,
-                };
-            });
+            return (float) $this->receitaPorContrato($businessId)->sum();
         }, [
             'module'      => 'RecurringBilling',
             'op'          => 'subscription.repo.mrr',
             'business_id' => $businessId,
         ]);
+    }
+
+    /**
+     * O que cada contrato ativo cobra num mês, em reais: licença, itens, descontos e o prazo trazido para um mês.
+     *
+     * @return \Illuminate\Support\Collection<int, float>
+     */
+    public function receitaPorContrato(int $businessId): \Illuminate\Support\Collection
+    {
+        return ReceitaMensal::porMes($this->base($businessId)
+            ->ativas()
+            ->where('status', '!=', 'trialing') // em teste grátis não é receita
+            ->with(['plan:id,valor,ciclo,ciclo_dias,metadata'])
+            ->get(array_merge(['id', 'business_id', 'plan_id', 'metadata', 'total_revenue_cached'], self::colunasDoContrato())));
     }
 
     /**
@@ -130,9 +131,10 @@ class SubscriptionRepository
     {
         return OtelHelper::spanBiz('rb.subscription.repo.paginatedForIndex', function () use ($businessId, $filtros, $perPage) {
             $q = $this->base($businessId)
+                ->withCount(['invoices as faturas_vencidas_count' => self::vencidas()])
                 ->with([
                     'plan',
-                    'contact:id,business_id,name,mobile,landline,email,tax_number',
+                    'contact:id,business_id,name,mobile,landline,email,'.implode(',', DocumentoDoCliente::colunas()),
                     'lastInvoice',
                     'pinnedNote',
                     // US-RB-011 — só bandeira e últimos 4; o token não é selecionado.
@@ -148,7 +150,8 @@ class SubscriptionRepository
                 $q->where(function (Builder $w) use ($statusVisuais) {
                     foreach ($statusVisuais as $sv) {
                         match ($sv) {
-                            'em_dia'     => $w->orWhereIn('status', ['active', 'trialing']),
+                            'em_dia'     => $w->orWhere(fn (Builder $x) => $x->whereIn('status', ['active', 'trialing'])->whereDoesntHave('invoices', self::vencidas())),
+                            'atrasada'   => $w->orWhere(fn (Builder $x) => $x->whereIn('status', ['active', 'trialing'])->whereHas('invoices', self::vencidas())),
                             'retentando' => $w->orWhere(fn (Builder $x) => $x->where('status', 'past_due')->whereRaw('NOT ' . self::SQL_FALHOU)),
                             'falhou'     => $w->orWhere(fn (Builder $x) => $x->where('status', 'past_due')->whereRaw(self::SQL_FALHOU)),
                             'pausada'    => $w->orWhere('status', 'paused'),
@@ -198,7 +201,7 @@ class SubscriptionRepository
                 $busca = '%' . trim((string) $filtros['busca']) . '%';
                 $q->whereHas('contact', function ($sub) use ($busca) {
                     $sub->where('name', 'like', $busca)
-                        ->orWhere('tax_number', 'like', $busca);
+                        ->orWhereRaw(DocumentoDoCliente::sql().' LIKE ?', [$busca]);
                 });
             }
 
@@ -214,6 +217,36 @@ class SubscriptionRepository
     }
 
     /**
+     * Faturas dos últimos 12 meses (pelo vencimento) das assinaturas da página, agrupadas por
+     * assinatura — UMA consulta para a página inteira (sem N+1). Só as colunas que o
+     * `SubscriptionIndexPresenter::historico12Meses` lê: nenhum valor sai daqui.
+     *
+     * Tier 0: `business_id` explícito além do escopo global (defesa em profundidade); a
+     * fatura de outra empresa não volta nem se o id da assinatura colidir.
+     *
+     * @param  list<int>  $subscriptionIds
+     * @return \Illuminate\Support\Collection<int|string, \Illuminate\Support\Collection<int, Invoice>>
+     */
+    public function faturasDosUltimos12Meses(int $businessId, array $subscriptionIds, \DateTimeInterface $hoje): \Illuminate\Support\Collection
+    {
+        if ($subscriptionIds === []) {
+            return collect();
+        }
+        $hojeData = \Illuminate\Support\Carbon::instance($hoje);
+
+        return Invoice::query()
+            ->where('business_id', $businessId)
+            ->whereIn('subscription_id', $subscriptionIds)
+            ->whereBetween('vencimento', [
+                $hojeData->copy()->startOfMonth()->subMonthsNoOverflow(11)->toDateString(),
+                $hojeData->copy()->endOfMonth()->toDateString(),
+            ])
+            ->get(['id', 'subscription_id', 'status', 'vencimento'])
+            ->toBase()
+            ->groupBy('subscription_id');
+    }
+
+    /**
      * Coleção plena (sem paginate) pra cálculo agregado de KPIs.
      * Otimizado: SELECT só colunas que SubscriptionIndexPresenter::computeKpis usa.
      *
@@ -223,17 +256,25 @@ class SubscriptionRepository
     {
         return OtelHelper::spanBiz('rb.subscription.repo.allForKpis', function () use ($businessId) {
             return $this->base($businessId)
-                ->with(['plan:id,valor,ciclo'])
-                ->get([
-                    'id', 'business_id', 'plan_id', 'status', 'next_due_date',
+                ->with(['plan:id,valor,ciclo,ciclo_dias,metadata'])
+                ->select(array_merge([
+                    'id', 'business_id', 'plan_id', 'status', 'start_date', 'next_due_date',
                     'canceled_at', 'paused_at', 'metadata',
                     'total_revenue_cached', 'failed_count_cached', 'total_paid_cached',
-                ]);
+                ], self::colunasDoContrato()))
+                ->withCount(['invoices as faturas_vencidas_count' => self::vencidas()])
+                ->get();
         }, [
             'module'      => 'RecurringBilling',
             'op'          => 'subscription.repo.allForKpis',
             'business_id' => $businessId,
         ]);
+    }
+
+    /** O que a conta da receita e a do cancelamento leem do contrato. @return list<string> */
+    private static function colunasDoContrato(): array
+    {
+        return FuncoesDaMensalidade::esquemaPronto() ? ['preco_proprio', 'licencas_contratadas', 'preco_por_licenca_centavos', 'trial_ends_at', 'cancelar_em', 'renovacao', 'vigencia_fim', 'contrato_principal_id'] : [];
     }
 
     /**
@@ -246,7 +287,7 @@ class SubscriptionRepository
     private const SQL_FALHOU = 'EXISTS (SELECT 1 FROM rb_charge_attempts ca WHERE ca.attempt_n >= 3 AND ca.invoice_id = '
         . '(SELECT MAX(i.id) FROM rb_invoices i WHERE i.subscription_id = rb_subscriptions.id))';
 
-    private const STATUS_VISUAIS = ['em_dia', 'retentando', 'falhou', 'pausada', 'cancelada'];
+    private const STATUS_VISUAIS = ['em_dia', 'atrasada', 'retentando', 'falhou', 'pausada', 'cancelada'];
 
     /**
      * Normaliza o filtro de status visual: aceita CSV ("retentando,falhou"), array ou
@@ -262,6 +303,13 @@ class SubscriptionRepository
             array_map(fn ($v) => trim((string) $v), $itens),
             fn ($v) => in_array($v, self::STATUS_VISUAIS, true),
         )));
+    }
+
+    /** US-RB-070 — condição "tem fatura vencida" da lista, do filtro e dos números. */
+    private static function vencidas(): \Closure
+    {
+        // `rb_invoices.business_id` igual ao da assinatura: fatura de outra empresa não conta (Tier 0).
+        return fn ($q) => $q->whereColumn('rb_invoices.business_id', 'rb_subscriptions.business_id')->emAtraso();
     }
 
     private function base(int $businessId): Builder
@@ -296,8 +344,10 @@ class SubscriptionRepository
         if (! empty($filtros['busca'])) {
             $busca = '%' . trim((string) $filtros['busca']) . '%';
             $q->whereHas('contact', function ($sub) use ($busca) {
-                $sub->where('name', 'like', $busca)
-                    ->orWhere('tax_number', 'like', $busca);
+                $sub->where('name', 'like', $busca);
+                foreach (DocumentoDoCliente::colunas() as $coluna) {
+                    $sub->orWhere($coluna, 'like', $busca);
+                }
             });
         }
 

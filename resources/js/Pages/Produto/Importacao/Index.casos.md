@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a importação cria produto, marca, categoria e estoque inicial em lote. Uma conferência que grava, ou uma tela nova que importa diferente da antiga, move estoque e preço sem ninguém ver.
 owner: wagner
-last_run: "2026-11-27"
+last_run: "2026-12-29"
 last_run_ci: "_pendente_ — o trio nasce na thread Produto/05. O veredito por UC entra no manifesto quando a lane estoque-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -88,8 +88,8 @@ Origem: ficha 07 ("mesma Page, dois modos") · permissão que o legado já exigi
 
 **Dado** que tenho `product.opening_stock`
 **Quando** abro `/import-opening-stock`
-**Então** recebo Inertia `Produto/Importacao/Index` com `modo = estoque`; `?classico=1` devolve a view
-`import_opening_stock.index`; sem `product.opening_stock` recebo 403.
+**Então** recebo Inertia `Produto/Importacao/Index` com `modo = estoque`; `?classico=1` devolve 302 para
+`/import-opening-stock` (a Blade `import_opening_stock.index` saiu no F5 de 2026-12-17); sem `product.opening_stock` recebo 403.
 
 Status: 🧪
 
@@ -143,3 +143,18 @@ Origem: Anti-hook do charter (Tier 0).
 **Então** a tela mostra o erro do servidor com o número da linha e nada é gravado em nenhum dos dois.
 
 Status: 🧪
+
+---
+
+## UC-PIMP-11 · Planilha que muda mês já entregue no SPED pergunta uma vez · `must` `[V0]`
+
+Origem: decisão [W] de 2026-12-29 (US-ESTOQUE-096).
+
+**Dado** o arquivo do SPED de um mês guardado e uma planilha de estoque inicial, ou de produtos com estoque, que muda o saldo dele
+**Quando** envio
+**Então** nada é gravado e a tela pergunta uma vez, com o mês; "Lançar assim mesmo" grava tudo. Conferir a planilha não pergunta.
+
+Status: ⬜
+
+> 2026-12-24 · [W+C] **UC-VLOJ-162** ([casos da loja](../../../../../memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md)): com a chave de loja `colecao`, a planilha aceita Coleção e
+> Estação em duas colunas no fim (38ª e 39ª), e a tela as lista. Desligada, a coluna a mais segue ignorada. Teste: `ColecaoDaPecaTest`.

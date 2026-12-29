@@ -144,6 +144,8 @@ on:
       - 'app/Http/Controllers/PurchaseController.php'
       # Playbook Produto · thread 08 — SOB TESTE do ProdutoMenuPermissaoContratoTest.
       - 'app/Http/Middleware/AdminSidebarMenu.php'
+      - 'app/Http/Middleware/UmPorVez.php'
+      - 'app/Console/Commands/Estoque/**'
       # Playbook Produto · thread 02 — SOB TESTE do ProdutoCadastrosContratoTest (§5 2026-08-02).
       - 'app/Http/Controllers/UnitController.php'
       # SOB TESTE do UnidadeMultiplicadorAuditoriaTest (dano gravado pelo bug do #8394).
@@ -167,6 +169,7 @@ on:
       - 'resources/js/Pages/Produto/AtualizarPreco/**'
       # Playbook Produto · thread 04 — SOB TESTE do ProdutoEtiquetasContratoTest.
       - 'app/Http/Controllers/LabelsController.php'
+      - 'resources/views/labels/**'
       - 'resources/js/Pages/Produto/Etiquetas/**'
       - 'app/Category.php'
       # 2026-08-21 — as 2 entradas do BOM, que entraram só no filtro interno em
@@ -210,20 +213,6 @@ jobs:
     name: PHP / Pest (Estoque · MySQL)
     runs-on: ubuntu-latest
 
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
-
     steps:
       - uses: actions/checkout@v4
 
@@ -243,6 +232,8 @@ jobs:
               - 'tests/Feature/Stock/**'
               # US-ESTOQUE-002 — contagem de inventário (serviço + migration SOB TESTE).
               - 'app/Services/Estoque/**'
+              - 'app/Services/Loja/SeparacaoDaLoja.php'
+              - 'app/Http/Controllers/Sells/PecasReservadasController.php'
               # US-ESTOQUE-004 — reserva da venda (arquivos SOB TESTE).
               - 'app/Domain/Fsm/SideEffects/ReservarEstoque.php'
               - 'app/Observers/ReservaDaVendaObserver.php'
@@ -261,6 +252,8 @@ jobs:
               - 'app/Http/Controllers/PurchaseController.php'
               # Playbook Produto · thread 08 — SOB TESTE do ProdutoMenuPermissaoContratoTest.
               - 'app/Http/Middleware/AdminSidebarMenu.php'
+              - 'app/Http/Middleware/UmPorVez.php'
+              - 'app/Console/Commands/Estoque/**'
               # Playbook Produto · thread 02 — SOB TESTE do ProdutoCadastrosContratoTest.
               - 'app/Http/Controllers/UnitController.php'
               # SOB TESTE do UnidadeMultiplicadorAuditoriaTest (dano gravado pelo bug do #8394).
@@ -284,6 +277,7 @@ jobs:
               - 'resources/js/Pages/Produto/AtualizarPreco/**'
               # Playbook Produto · thread 04 — SOB TESTE do ProdutoEtiquetasContratoTest.
               - 'app/Http/Controllers/LabelsController.php'
+              - 'resources/views/labels/**'
               - 'resources/js/Pages/Produto/Etiquetas/**'
               - 'app/Category.php'
               # Arquivos SOB TESTE do ProdutoBomContratoTest, que saiu da quarentena em

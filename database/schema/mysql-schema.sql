@@ -7045,7 +7045,7 @@ DROP TABLE IF EXISTS `payment_gateway_credentials`;
 CREATE TABLE `payment_gateway_credentials` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `business_id` int(10) unsigned NOT NULL,
-  `gateway_key` enum('inter','c6','asaas','bcb_pix','pesapal','pagarme','bradesco_cnab','itau_cnab','bb_cnab','santander_cnab','caixa_cnab','sicoob_cnab','ailos_cnab','sicredi_cnab','cresol_cnab','banrisul_cnab','btg_cnab','bradesco_api','itau_api','bb_api','santander_api','sicoob_api') NOT NULL,
+  `gateway_key` enum('inter','c6','asaas','bcb_pix','pesapal','pagarme','bradesco_cnab','itau_cnab','bb_cnab','santander_cnab','caixa_cnab','sicoob_cnab','ailos_cnab','sicredi_cnab','cresol_cnab','banrisul_cnab','btg_cnab','bradesco_api','itau_api','bb_api','santander_api','sicoob_api','cora','sicredi_api') NOT NULL,
   `ambiente` enum('production','sandbox') NOT NULL DEFAULT 'production',
   `ativo` tinyint(1) NOT NULL DEFAULT 1,
   `nome_display` varchar(191) DEFAULT NULL,

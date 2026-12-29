@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\KB\Entities\KbNode;
 use Modules\KB\Entities\KbNodeVersion;
+use Modules\KB\Http\Requests\KbTenantRules;
 use Modules\KB\Http\Requests\StoreKbNodeRequest;
 use Modules\KB\Services\KbArticleService;
 
@@ -56,8 +57,11 @@ class KbNodeController extends Controller
      */
     public function show(Request $request, string $slug): JsonResponse
     {
+        // UC-KB-02 [T0]: o corpo obedece à mesma regra da lista — quem não vê o documento
+        // canônico não o lê pelo slug (404, como se não existisse).
         $node = KbNode::query()
             ->where('slug', $slug)
+            ->acessivelPara($request->user())
             ->with(['sourceDoc:id,content_md,git_path,git_sha,metadata'])
             ->firstOrFail();
 
@@ -140,8 +144,8 @@ class KbNodeController extends Controller
             'title'          => 'sometimes|string|max:255',
             'excerpt'        => 'nullable|string|max:500',
             'body_blocks'    => 'nullable|array',
-            'category_id'    => 'nullable|integer|exists:kb_categories,id',
-            'subcategory_id' => 'nullable|integer|exists:kb_subcategories,id',
+            'category_id'    => ['nullable', 'integer', KbTenantRules::exists('kb_categories')],
+            'subcategory_id' => ['nullable', 'integer', KbTenantRules::exists('kb_subcategories')],
             'nivel'          => 'nullable|string|in:iniciante,intermediario,avancado',
             'equip'          => 'nullable|string|max:80',
             'tags'           => 'nullable|array',

@@ -89,6 +89,14 @@ class CyclesCreateTool extends Tool
             return Response::text("❌ Cycle '{$key}' já existe em {$projectKey}. Use cycles-active pra ver.");
         }
 
+        // Dois ativos dividiriam as tarefas e os números entre os dois, sem ninguém notar.
+        $ativo = $status === 'active' && \App\Support\Desenvolvimento\RecursosDoDesenvolvimento::ligado('um_ciclo_ativo')
+            ? McpCycle::where('project_id', $project->id)->where('status', 'active')->value('key')
+            : null;
+        if ($ativo !== null) {
+            return Response::text("❌ {$projectKey} já tem o cycle {$ativo} ativo. Feche com cycles-close antes, ou crie como planning.");
+        }
+
         $goals = [];
         if ($goalsJson = $request->get('goals_json')) {
             try {
@@ -175,7 +183,7 @@ class CyclesCreateTool extends Tool
         }
 
         $md = "## 📋 Candidatos do backlog (corte por prioridade — G18)\n\n";
-        $md .= "_Top {$candidatos->count()} de backlog do {$projectKey} sem cycle, por prioridade. **Read-only** (não atribuídos) — puxe pro cycle com `tasks-update task_id:X cycle:{$projectKey}-...`._\n\n";
+        $md .= "_Top {$candidatos->count()} de backlog do {$projectKey} sem cycle, por prioridade. **Read-only** (não atribuídos) — puxe pro cycle com `tasks-update task_id:X cycle:<key do cycle>` (ADR 0502)._\n\n";
         foreach ($candidatos as $c) {
             $prio = trim((string) ($c->priority ?? ''));
             $p = $prio !== '' ? "`{$prio}`" : '`—`';

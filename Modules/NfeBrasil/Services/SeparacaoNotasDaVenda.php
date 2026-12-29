@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Models\NfeNaturezaProduto;
 use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
+use Modules\NfeBrasil\Services\Venda\KitNaNota;
 use RuntimeException;
 
 /**
@@ -32,7 +33,8 @@ use RuntimeException;
  *   2. frete (`shipping_charges`) vai INTEIRO para a NF-e, como o `vFrete` que a NF-e já monta.
  *      Venda sem mercadoria leva o frete para a NFS-e e marca `frete_sem_mercadoria`.
  *   3. o resto — final_total − Σ bruto − frete — é desconto (negativo) ou acréscimo (positivo:
- *      imposto da venda, despesas adicionais). É rateado proporcional ao bruto de cada parte.
+ *      imposto da venda, despesas adicionais). A mão de obra e o terceiro da OS não são acréscimo: são
+ *      linha de serviço, e a peça sem cadastro é linha de mercadoria ({@see self::ROTULOS_DA_OS}, 2026-12-24). É rateado proporcional ao bruto de cada parte.
  *   4. a parte SERVIÇO é arredondada a 1 centavo (meio para cima, pelo módulo); a parte MERCADORIA
  *      recebe o que sobra. Assim a soma das duas é o final_total, centavo a centavo, por construção.
  */
@@ -44,6 +46,17 @@ class SeparacaoNotasDaVenda
 
     public const SERVICO = 'servico';
 
+    /** Rótulos que a oficina (VendaDaOsOficina) e a assistência (Repair VendaDaOs) gravam na venda da OS. */
+    public const ROTULOS_DA_OS = [
+        'Mão de obra da OS'         => self::SERVICO,
+        'Serviço de terceiro da OS' => self::SERVICO,
+        'Serviço da OS'             => self::SERVICO,
+        'Peças sem cadastro da OS'  => self::MERCADORIA,
+    ];
+
+    private const COLUNAS_ACRESCIMO = ['additional_expense_key_1', 'additional_expense_value_1', 'additional_expense_key_2', 'additional_expense_value_2',
+        'additional_expense_key_3', 'additional_expense_value_3', 'additional_expense_key_4', 'additional_expense_value_4'];
+
     /**
      * @return array{regra:string,final_total:float,mercadoria:array,servico:array,pendentes:list<int>,frete_sem_mercadoria:bool}
      */
@@ -53,7 +66,7 @@ class SeparacaoNotasDaVenda
             ->where('business_id', $businessId)
             ->where('id', $transactionId)
             ->where('type', 'sell')
-            ->first(['id', 'final_total', 'shipping_charges']);
+            ->first(['id', 'final_total', 'shipping_charges', ...self::COLUNAS_ACRESCIMO]);
         if ($tx === null) {
             throw (new ModelNotFoundException())->setModel(Transaction::class, [$transactionId]);
         }
@@ -63,7 +76,7 @@ class SeparacaoNotasDaVenda
             ->where('tsl.transaction_id', $transactionId)
             ->where('p.business_id', $businessId) // Tier 0: produto de outro tenant não entra
             ->orderBy('tsl.id')
-            ->get(['tsl.id as sell_line_id', 'tsl.product_id', 'tsl.quantity', 'tsl.unit_price_inc_tax', 'p.name']);
+            ->get(['tsl.id as sell_line_id', 'tsl.product_id', 'tsl.quantity', 'tsl.unit_price_inc_tax', 'tsl.children_type', 'p.name']);
 
         $naturezas = [];
         if (NaturezaFiscalService::disponivel() && $rows->isNotEmpty()) {
@@ -89,7 +102,46 @@ class SeparacaoNotasDaVenda
             ];
         }
 
-        return self::dividir($linhas, (float) $tx->final_total, (float) ($tx->shipping_charges ?? 0));
+        // O kit ou as peças, nunca os dois (R-NFE-051 e 052). A peça de um kit que sai inteiro não entra na conta, mas a
+        // natureza dela ainda a decidir continua bloqueando o faturamento separado.
+        $todas = $linhas;
+        $linhas = KitNaNota::daVenda($businessId, $transactionId, $todas)['linhas'];
+        $naConta = array_column($linhas, 'sell_line_id');
+        $pecas = $rows->where('children_type', 'combo')->pluck('sell_line_id')->map(fn ($id): int => (int) $id)->all();
+        $pendentesNoKit = array_column(array_filter($todas, fn (array $l): bool => $l['natureza'] === NfeNaturezaProduto::PENDENTE
+            && in_array($l['sell_line_id'], $pecas, true) && ! in_array($l['sell_line_id'], $naConta, true)), 'product_id');
+
+        $partes = self::dividir([...$linhas, ...self::linhasDaOs($tx)], (float) $tx->final_total, (float) ($tx->shipping_charges ?? 0));
+        $partes['pendentes'] = array_values(array_unique([...$partes['pendentes'], ...$pendentesNoKit]));
+
+        return $partes;
+    }
+
+    /** Quanto de serviço a venda tem nos valores à parte da OS (0 quando não tem). */
+    public static function servicoDaOs(object $tx): float
+    {
+        return round(array_sum(array_map(fn (array $l) => $l['natureza'] === self::SERVICO ? $l['valor_unitario'] : 0.0, self::linhasDaOs($tx))), 2);
+    }
+
+    /**
+     * Mão de obra, terceiro e peça sem cadastro da OS não têm produto: a venda os guarda em
+     * `additional_expense_*`, com rótulo fixo. Outro acréscimo digitado na venda segue rateado (regra 3).
+     *
+     * @return list<array{sell_line_id:null,product_id:null,descricao:string,quantidade:float,valor_unitario:float,natureza:string,codigo_servico:null}>
+     */
+    private static function linhasDaOs(object $tx): array
+    {
+        $linhas = [];
+        for ($n = 1; $n <= 4; $n++) {
+            $rotulo = (string) ($tx->{"additional_expense_key_{$n}"} ?? '');
+            $valor = round((float) ($tx->{"additional_expense_value_{$n}"} ?? 0), 2);
+            if (isset(self::ROTULOS_DA_OS[$rotulo]) && $valor > 0) {
+                $linhas[] = ['sell_line_id' => null, 'product_id' => null, 'descricao' => $rotulo, 'quantidade' => 1.0, 'valor_unitario' => $valor,
+                    'natureza' => self::ROTULOS_DA_OS[$rotulo], 'codigo_servico' => null];
+            }
+        }
+
+        return $linhas;
     }
 
     /**

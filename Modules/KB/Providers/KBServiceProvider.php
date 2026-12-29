@@ -98,6 +98,14 @@ class KBServiceProvider extends ServiceProvider
                 ->onOneServer()              // race-condition guard multi-server
                 ->withoutOverlapping(60)     // 60min lock (drift detector típico <2min)
                 ->runInBackground()
+                ->environments(['live'])     // só Hostinger prod — CT 100 staging não grava code_drift_state (ADR 0062)
+                ->onFailure(function (): void {
+                    // exit 1 = drift achado · exit 2 = git log falhou (não mediu)
+                    \Illuminate\Support\Facades\Log::channel('single')->error(
+                        'Schedule kb:drift-detector-weekly FALHOU — drift detectado (exit 1) ou git log '.
+                        'indisponível, NÃO MEDIU (exit 2). Rode kb:drift-detector --business-id=1 --detail.'
+                    );
+                })
                 ->name('kb:drift-detector-weekly')
                 ->description('KB drift detector weekly Sun 03:00 BRT (Wave 27 §G2)');
 
@@ -113,23 +121,30 @@ class KBServiceProvider extends ServiceProvider
                 ->onOneServer()
                 ->withoutOverlapping(30)     // health-check é SQL leve (<1min típico)
                 ->runInBackground()
+                ->environments(['live'])     // só Hostinger prod — CT 100 staging não grava kb_health_history (ADR 0062)
+                ->onFailure(function (): void {
+                    \Illuminate\Support\Facades\Log::channel('single')->error(
+                        'Schedule kb:health-snapshot-weekly FALHOU — algum business com check fail '.
+                        '(ver kb_health_history do dia ou rode kb:health-check --all-businesses).'
+                    );
+                })
                 ->name('kb:health-snapshot-weekly')
                 ->description('KB health snapshot weekly Sun 04:00 BRT (régua doc↔código, série kb_health_history)');
         });
     }
 
     /**
-     * Wave 23 §G4 — registra commands KB (kb:drift-detector + kb:reindex).
+     * Wave 23 §G4 — registra commands KB (kb:drift-detector).
      * Wave 25 §G saturação D9 — adiciona kb:health-check.
      */
     protected function registerCommands(): void
     {
         if ($this->app->runningInConsole()) {
             $this->commands([
-                \Modules\KB\Console\Commands\KbReindexCommand::class,
                 \Modules\KB\Console\Commands\KbDriftDetectorCommand::class, // Wave 23 §G4 — drift artigo KB vs git log
                 \Modules\KB\Console\Commands\KbHealthCommand::class,        // Wave 25 §G D9 — health-check RAG (corpus_size/bridge_freshness/retrieval_latency/editable_ratio)
                 \Modules\KB\Console\Commands\KbClassifyCommand::class,       // 2026-07-17 — classifica kb_nodes via auto_match (dry-run default; resolve category_id NULL)
+                \Modules\KB\Console\Commands\KbOrganizarCommand::class,      // 2026-12-29 — seis categorias + manuais do Essenciais (sem --apply, só mostra)
                 \Modules\KB\Console\Commands\KbCodeScanCommand::class,        // Fase B (ADR 0350) — auto-document código→KbNode via php-parser (AST)
                 \Modules\KB\Console\Commands\KbCodeGraphCommand::class,       // Fase D — kb_edges de dependência (classe usa classe) via use-imports
             ]);
@@ -155,12 +170,7 @@ class KBServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Wave 23 §G1 — KbBgeRerankerService singleton (BGE v2-m3 self-host CT 100).
-        // Factory makeDefault() resolve endpoint via config('kb.bge.endpoint') + fallback RRF.
-        $this->app->singleton(
-            \Modules\KB\Services\KbBgeRerankerService::class,
-            fn () => \Modules\KB\Services\KbBgeRerankerService::makeDefault()
-        );
+        $this->app->bind(\App\Contracts\Artigos\ArtigosDaBase::class, \Modules\KB\Services\ArtigosParaOAtendimento::class);
     }
 
     /**

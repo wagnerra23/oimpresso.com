@@ -56,6 +56,32 @@ filtro), `planos_conta: [{codigo, nome, tipo?}]` (ativos do business, na ordem n
 `emissao`, `competencia` (AAAA-MM), `venda_em`, `forma_pagamento` (rótulo), `conta_id`, `nf_numero`,
 `nosso_numero`, `plano_codigo`, `plano_nome`, `documento` (= nº do título), `excluido` e `contrato`.
 
+## Hoje (aba que abre o Financeiro no app)
+
+`GET /api/app/financeiro/hoje` → `PainelDia` do app (`src/api.ts`): o que pede ação agora. Só leitura.
+`{ hoje, pagar:{hoje:{qtd,total}, atrasado:{qtd,total}, itens, pode_baixar}, receber:{…}, clientes_em_atraso:[{parte_id,
+parte, qtd, total, desde, itens:[{id, descricao, vencimento, valor}]}], clientes_total, proximos:[{data, entra, sai}] }`
+
+- Acesso: o da lista. Lados: `Titulo::tiposVisiveisPara` (a regra da Visão Unificada); lado que a pessoa não vê vem
+  `null`, e sem o a receber `clientes_em_atraso` vem vazio. Só `financeiro.access`, sem permissão por lado = os dois.
+- Totais = soma de `valor_aberto` dos títulos aberto/parcial. `pagar.itens`: os de hoje, depois os atrasados do mais
+  recente para o mais antigo, até 10. `receber.itens`: só os de hoje, até 10. Item = o da lista.
+- `clientes_em_atraso`: até 8, maior valor primeiro, com os 5 títulos mais antigos de cada um; `clientes_total` conta todos.
+- `proximos`: de amanhã até 7 dias, só os dias com alguma conta.
+- `pode_baixar`: a permissão que o `POST .../baixar` confere.
+
+## Aprovação e comprovantes
+
+- Todo item ganha `aprovacao: pendente|aprovado|rejeitado|null` (só a pagar); o detalhe ganha `aprovacao_motivo` e
+  `meio_de_pagar: {pix_copia_cola, linha_digitavel, boleto_url}|null` (título a receber em aberto com cobrança pagável,
+  `MeioDePagarDoTitulo`). Copiar é no aparelho: nada é enviado ao cliente. Cobrança com valor antigo (título alterado
+  ou recebido em parte depois da emissão) vem `null`, e o `historico` diz que ela segue aberta no banco.
+- `POST .../{id}/pedir-aprovacao` (Idempotency-Key) → o detalhe. Só a pagar em aberto; pendente devolve como está,
+  rejeitado volta a pendente, aprovado `409 estado`. Aprovar segue na Visão Unificada e na conversa com a Jana.
+- `GET .../{id}/anexos` → `{itens, pode_enviar}` e `POST .../{id}/anexos` (multipart `arquivo`, Idempotency-Key; jpg, png
+  ou pdf até 10 MB) → `201` com o item, no formato dos [anexos da OS](tela-03-anexos.md) (`legenda` e `etapa` null). São os
+  mesmos anexos do título na web (`fin_titulo_anexos`). `url` assinada, 10 min. Apagar fica no computador.
+
 ## Recorrências (chave `RECORRENCIAS` do app)
 
 `GET /api/app/financeiro/recorrencias[?contato_id=N][&vigentes=1]` → `{ itens: Recorrencia[] }` no formato da
@@ -111,18 +137,25 @@ atualizado. Título de outro business = `404 nao_encontrado`. Estado errado = `4
 
 - `GET` → `LancamentoDetalhe`: o item da lista + `parte_id`, `observacao`, `recorrencia_id`, `parcela` ("n/m"),
   `conta_nome`, `motivo_exclusao`, `historico:[{quando, texto}]` (log `financeiro.app` do `activity_log`),
-  `restante:{id, valor, vencimento}` e `origem_id` (no restante, de onde veio).
+  `restante:{id, valor, vencimento}`, `origem_id` (no restante, de onde veio) e `valor_pedido` (valor novo à
+  espera do dono, ou `null`).
 - `PATCH` (`AlteracaoLancamento`; permissão de criar) — só lançamento em aberto, sem baixa e não excluído.
   Mesmas validações do novo. Registra no histórico cada campo com antes → depois. Lançamento gerado por
-  venda/compra/despesa/contrato não muda de valor por aqui (`422 campos.valor`).
+  venda/compra/despesa/contrato não muda de valor por aqui (`422 campos.valor`). **Valor mudado por quem não é o
+  dono** (`Admin#{business}`) espera o dono, como na Visão Unificada (decisão [W] 2026-12-14): os outros campos
+  gravam, `valor` continua o atual e `valor_pedido` traz o novo até ele confirmar.
 - `POST .../baixar` (`BaixaLancamento`; `financeiro.contas_receber.baixar` / `financeiro.contas_pagar.pagar`) —
   `valor_pago` em centavos, de um centavo até o valor em aberto; `pago_em` até hoje. Igual ao aberto: o título fica
   quitado. **Menor (parcial)**: este fica liquidado com o valor pago (`valor_total` passa a ser o baixado) e o
   restante vira um lançamento NOVO em aberto vencendo em `vencimento_restante` (obrigatório), mesma pessoa/plano,
-  descrição "X (restante)". A soma de `valor_total` não muda; `valor_aberto` cai exatamente o pago.
+  descrição "X (restante)". A soma de `valor_total` não muda; `valor_aberto` cai exatamente o pago. O restante leva
+  a aprovação de pagamento do original. Lançamento com `origem_chave` (mensalidade, agrupamento, devolução) só aceita
+  o valor inteiro (`422 campos.valor`): quem o criou não enxerga a parte separada. Título de venda: a situação
+  da venda (`payment_status`) é acertada depois da baixa e do retorno (UC-SH-19).
 - `POST .../estornar` ("Retornar") — só liquidado. Cada baixa ativa ganha a linha de estorno (ledger: valor
   negativo com `estorno_de_id`; baixa nunca é apagada). Num parcial, o restante ainda em aberto volta para este
-  (é cancelado com o motivo "Juntado de volta…" e não pode ser reativado); restante já pago → `409`. Baixa que
+  (é cancelado com o motivo "Juntado de volta…" e não pode ser reativado); restante já pago → `409`. Se o restante
+  mudou de valor ou perdeu a aprovação, o lançamento inteiro volta a esperar aprovação. Baixa que
   veio do pagamento da venda/compra (`transaction_payment_id`) não se retorna por aqui (`409`).
 - `POST .../excluir {motivo}` — só em aberto, sem baixa e de origem manual; **cancela** o título (`Titulo::delete()`
   recusa apagar) guardando o motivo e o status de antes. `valor_aberto` não muda: sai das somas pelo status.

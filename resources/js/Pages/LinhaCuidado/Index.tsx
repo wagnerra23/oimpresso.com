@@ -25,6 +25,7 @@ import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { SITUACOES_PLANO, VARIANTE_PLANO, dataBR, type LinhaPlano, type Opcao } from './_components/tipos';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Props {
   filtros: { q: string };
@@ -69,7 +70,7 @@ function Erro({ msg }: { msg?: string }) {
 
 function NovoPlano({ linha, pacientes, onClose }: { linha: Props['linha']; pacientes: Opcao[]; onClose: () => void }) {
   const [busca, setBusca] = useState('');
-  const form = useForm({ paciente_id: '' as number | '', titulo: `Plano de cuidado — ${linha.nome}`, inicio: new Date().toISOString().slice(0, 10), cuidador_nome: '' });
+  const form = useForm({ paciente_id: '' as number | '', titulo: `Plano de cuidado — ${linha.nome}`, inicio: hojeLocal(), cuidador_nome: '' });
   const buscar = (e: FormEvent) => {
     e.preventDefault();
     router.reload({ data: { busca }, only: ['pacientes'] });

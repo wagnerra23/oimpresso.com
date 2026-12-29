@@ -52,6 +52,7 @@ Editar venda existente — produtos, descontos, pagamento, frete — preservando
   - Responsável/comissionado (`commission_agent`) select
   - Anexar documento (`sell_document`) — .pdf/.csv/.zip/.doc/.docx/.jpg/.png · máx 5MB · multipart via POST+_method=put
   - Endereço cobrança ≠ entrega (`customer_secondary_address`) textarea
+- Quantidade preenchida pela Jana (UC-JUNICA-36): com `rascunhoJana` em dia, a linha abre com a quantidade dela e uma faixa mostra o antes → depois e o total recalculado pelo servidor; o Salvar leva `rascunho` + `total_mostrado` só se a venda está como a Jana deixou; vencido não troca nada
 - Multi-tenant Tier 0 backend (ADR 0093) — draft key inclui `bizId.userId.saleId`
 - FSM safety: NUNCA setar `current_stage_id` no useForm
 
@@ -124,3 +125,14 @@ Editar venda existente — produtos, descontos, pagamento, frete — preservando
 - [RUNBOOK-edit.md](../../../../memory/requisitos/Sells/RUNBOOK-edit.md)
 - [edit-visual-comparison.md](../../../../memory/requisitos/Sells/edit-visual-comparison.md)
 - Parent visual: `resources/js/Pages/Sells/Create.charter.md`
+
+## 2026-12-24 · Venda com carnê (append-only)
+
+- Com a chave `crediario` ligada, a venda com plano de parcelas mostra o carnê (`_components/RefazerCarne.tsx`). Mudar o total sem refazer as parcelas é recusado com o motivo; refazendo, as pagas ficam e o resto é repartido, com a soma igual ao total (UC-VLOJ-597 a 601). Desligada, a edição segue como antes (UC-VLOJ-614).
+- Edição recusada volta com o motivo escrito (UC-VLOJ-602), e salvar sem mexer no pagamento não o apaga (UC-VLOJ-603).
+
+## 2026-12-29 · Recusa e número de série (append-only)
+
+- A venda recusada mantém tudo o que a pessoa digitou, com o motivo na tela (UC-SEDIT-49). A versão mandada no segundo salvar é a de quando a tela abriu, para o aviso de que outra pessoa mudou a venda continuar valendo (UC-SEDIT-40).
+- Na venda com nota ou de acerto o número de série fica fechado, com o motivo, tenha a empresa a regra `numero_de_serie` ligada ou não (UC-SEDIT-46).
+- "Descartar rascunho" preenche os campos de novo com a venda gravada; só a venda mexida guarda rascunho (UC-SEDIT-51).

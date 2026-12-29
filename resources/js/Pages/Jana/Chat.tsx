@@ -8,13 +8,14 @@
 //   module: Copiloto
 
 import { Head, router } from '@inertiajs/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ChevronLeft, List, Plus, Search, Settings,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { JanaConversaHeader } from './_components/JanaConversaHeader';
 import { JanaAreaHeader } from './_components/JanaAreaHeader';
 import JanaConfigDrawer from './_components/JanaConfigDrawer';
@@ -246,13 +247,6 @@ export function PropostaCard({ sugestao }: { sugestao: Sugestao }) {
 // ── pagina ──────────────────────────────────────────────────────────────
 
 export default function Chat({
-  businessNome,
-  businesses,
-  usuarioNome,
-  usuarioNomeCurto,
-  usuarioEmail,
-  usuarioCargo,
-  usuarioIniciais,
   conversas,
   conversa,
   mensagens,
@@ -264,23 +258,6 @@ export default function Chat({
   const { config, alternarAnalise } = useJanaConfig();
   // Tier do pacote (`jana_pro_module`), não estado do cliente — ver JanaPlanoBadge.
   const pro = useJanaPro();
-
-  // Adapta mensagens só pra metadata visual da sidebar de conversas (avatar,
-  // último excerto). O Thread real é renderizado pela lib assistant-ui.
-  const mensagensCockpit = useMemo(
-    () => mensagens.map(adaptarMensagem),
-    [mensagens],
-  );
-
-  // ConversaFoco — informacional pra ThreadHeader/sidebar (não usado no Thread real)
-  const conversaFoco: ConversaFoco = useMemo(() => ({
-    id: String(conversa.id),
-    titulo: conversa.titulo,
-    tipo: 'copiloto',
-    online: true,
-    avatar: COPILOTO_AVATAR,
-    mensagens: mensagensCockpit,
-  }), [conversa, mensagensCockpit]);
 
   // Histórico recolhível (protótipo jana-merge.jsx §JmConversa). Persistido em
   // localStorage prefix `oimpresso.jana.*` — Charter §Goals (nunca sessionStorage).
@@ -315,7 +292,8 @@ export default function Chat({
     // D-14: partial reload — troca de conversa só re-busca conversa/mensagens/
     // sugestões (ref PR #3889). Shell (conversas, businesses, usuário) não
     // trafega de novo — highlight da lista é client-side via activeConvId.
-    router.get(`/ia/conversas/${id}`, {}, {
+    // `classico: 1`: aqui é a tela antiga, aberta por /ia/conversa?classico=1; sem ele a troca levaria à tela única.
+    router.get(`/ia/conversas/${id}`, { classico: 1 }, {
       preserveScroll: true,
       preserveState: true,
       only: ['conversa', 'mensagens', 'sugestoesPendentes'],
@@ -323,21 +301,7 @@ export default function Chat({
   }
 
   return (
-    <AppShellV2
-      title="Jana — Chat"
-      business={{ nome: businessNome, opcoes: businesses }}
-      user={{
-        nome: usuarioNome,
-        nomeCurto: usuarioNomeCurto,
-        email: usuarioEmail,
-        cargo: usuarioCargo,
-        iniciais: usuarioIniciais,
-      }}
-      conversas={conversas}
-      conversaFoco={conversaFoco}
-      activeConvId={String(conversa.id)}
-      onSelectConv={selectConv}
-    >
+    <>
       <Head title="Jana — Chat" />
 
       {/* JanaAreaHeader — header sticky com tabs Dashboard | Chat (Wagner
@@ -441,7 +405,7 @@ export default function Chat({
           />
         )}
       </div>
-    </AppShellV2>
+    </>
   );
 }
 
@@ -495,6 +459,7 @@ export function ConvSidePanel({
   onToggle,
   hrefNova = '/ia/conversas/nova',
   urlBusca,
+  topo,
 }: {
   fixadas: ConversaResumo[];
   recentes: ConversaResumo[];
@@ -507,6 +472,8 @@ export function ConvSidePanel({
   hrefNova?: string;
   /** Com ele, a busca procura também nas mensagens, no servidor (tela única, UC-JUNICA-21). */
   urlBusca?: string;
+  /** Acima das fixadas: na tela única, o grupo Assuntos (UC-JUNICA-55). */
+  topo?: ReactNode;
 }) {
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<ConvTab>('todas');
@@ -687,6 +654,8 @@ export function ConvSidePanel({
               ainda não definido", `Sidebar.tsx`). "Personalizar" já tem lugar
               canônico: `SUPERADMIN_LABELS`, na cascata do rodapé do avatar. */}
 
+      {topo}
+
       <div className="sb-section-h">Fixadas</div>
       {fixadasShow.length === 0 ? (
         <EmptyState
@@ -785,3 +754,34 @@ function SbConvItem({
     </button>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Chat.layout = (page: ReactNode) => {
+  const p = dadosDaTela<Props>(page);
+  // Só informa o painel de apps vinculados; as mensagens de verdade são do Thread, dentro da tela.
+  const conversaFoco: ConversaFoco = {
+    id: String(p.conversa.id),
+    titulo: p.conversa.titulo,
+    tipo: 'copiloto',
+    online: true,
+    avatar: COPILOTO_AVATAR,
+    mensagens: p.mensagens.map(adaptarMensagem),
+  };
+  return (
+    <AppShellV2
+      title="Jana — Chat"
+      business={{ nome: p.businessNome, opcoes: p.businesses }}
+      user={{
+        nome: p.usuarioNome,
+        nomeCurto: p.usuarioNomeCurto,
+        email: p.usuarioEmail,
+        cargo: p.usuarioCargo,
+        iniciais: p.usuarioIniciais,
+      }}
+      conversaFoco={conversaFoco}
+      activeConvId={conversaFoco.id}
+    >
+      {page}
+    </AppShellV2>
+  );
+};

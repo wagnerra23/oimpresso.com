@@ -22,11 +22,11 @@ owner: W
 ## 1. Estrutura
 
 - Rota `GET /comunicacao-visual/materiais` → `CatalogoController@index` → `Inertia::render('ComunicacaoVisual/Materiais')`.
-- Listas `materiais` e `acabamentos` são `Inertia::defer`; `catalogoVazio` é eager (decide o aviso do 1º paint).
+- Listas `materiais` e `acabamentos` e a `sugestao` do catálogo pronto são `Inertia::defer`.
 - Gravar: `POST/PUT /comunicacao-visual/api/materiais[/{id}]`, `POST/PUT /comunicacao-visual/api/acabamentos[/{id}]`.
   Nada se apaga: sai de uso com `ativo: false`.
-- "Carregar materiais padrão": `POST /comunicacao-visual/api/materiais/catalogo-padrao` → `CatalogoInicial::garantir`,
-  que só semeia se a empresa nunca teve material (conta desativados e apagados).
+- "Catálogo pronto": `POST /comunicacao-visual/api/materiais/catalogo-pronto` → `CatalogoPronto::aplicar`. O servidor
+  decide o que falta (`sugestao`), grava o preço confirmado e cria e liga o produto em m² (UC-CVCAT-04).
 
 ## 2. Semente por empresa (UC-CVCAT)
 

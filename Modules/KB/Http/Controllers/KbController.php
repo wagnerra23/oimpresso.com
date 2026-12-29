@@ -4,11 +4,11 @@ namespace Modules\KB\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
 use Inertia\Inertia;
 use Inertia\Response;
-use Modules\Jana\Entities\Mcp\McpMemoryDocument;
 use Modules\KB\Entities\KbCategory;
+use Modules\KB\Entities\KbDecisionTree;
+use Modules\KB\Entities\KbPath;
 use Modules\KB\Entities\KbSubcategory;
 use Modules\KB\Services\KbArticleService;
 
@@ -37,34 +37,24 @@ use Modules\KB\Services\KbArticleService;
  */
 class KbController extends Controller
 {
+    /** Teto de nós no payload da /kb. Acima dele a tela avisa que a lista está incompleta (US-KB-008). */
+    private const LISTA_MAX = 10000;
+
     public function __construct()
     {
         $this->middleware('auth');
         $this->middleware('can:jana.mcp.memory.manage');
     }
 
-    public function index(Request $request): Response
+    /**
+     * /kb/v2 e /sops: 302 para /kb, que serve a v2 desde 2026-12-17 (decisão [W]).
+     * Preserva a query string, para filtros e links antigos continuarem valendo.
+     */
+    public function redirecionarParaKb(Request $request): \Illuminate\Http\RedirectResponse
     {
-        $type = $request->get('type');
-        $module = $request->get('module');
-        $search = trim((string) $request->get('q', ''));
-        $withPii = $request->boolean('with_pii');
-        $page = (int) max(1, $request->get('page', 1));
+        $query = $request->getQueryString();
 
-        // ROLLBACK Wave L/W7 PR #963: Inertia::defer quebrava Pages (initial render undefined).
-        return Inertia::render('kb/Index', [
-            'filters' => [
-                'type'     => $type,
-                'module'   => $module,
-                'q'        => $search,
-                'with_pii' => $withPii,
-            ],
-            'github_repo' => 'wagnerra23/oimpresso.com',
-            'docs'    => $this->buildDocsPayload(
-                $request->user(), $type, $module, $search, $withPii, $page
-            ),
-            'kpis'    => $this->buildKpisPayload(),
-        ]);
+        return redirect()->to('/kb'.($query ? '?'.$query : ''), 302);
     }
 
     /**
@@ -81,11 +71,11 @@ class KbController extends Controller
      * "Buscando em: «empresa ativa»" ao lado da busca — leitura, não seletor.
      *
      * LIMITES HONESTOS (follow-ups, não bloqueiam a lista):
-     *  - Carrega TODOS os nós do business em 1 payload (a tela filtra client-side, como o
-     *    mock fazia). Leve hoje (biz=1: 543 nós, ~251 KB — corpo vive na fonte, não em
-     *    kb_nodes). NÃO escala pra 10k+ nós: aí precisa paginação+filtro server-side (exige
-     *    mudar o .tsx → gate visreg). Cap explícito de 2000 abaixo — se exceder, o
-     *    paginator.total mostra o número real e a lista fica curta (visível, não silencioso).
+     *  - Carrega TODOS os nós do business em 1 payload: filtro, ⌘K, contagens e saúde são
+     *    calculados no cliente, então nó que não vem simplesmente não existe para a tela
+     *    (com o teto antigo de 2000, 782 documentos da empresa sumiram sem aviso — US-KB-008).
+     *    O corpo não vem junto (vive na fonte). Passando de LISTA_MAX, a tela avisa que a
+     *    lista está incompleta (`nodes.total` > linhas recebidas); aí é hora de filtrar no servidor.
      *  - O LEITOR (pane direito) mostra título+excerpt mas não o corpo completo dos docs
      *    bridgeados (o `KbBridgeFromMcpJob` copia metadata, não `body_blocks`). Bridge do
      *    corpo OU fetch-on-click = próximo passo.
@@ -95,11 +85,11 @@ class KbController extends Controller
         $user = $request->user();
 
         // buildListQuery já é scopado pelo global scope + aplica os filtros da query.
-        // paginate(2000): 1 página com todos os nós do business (a tela filtra no cliente).
+        // 1 página com todos os nós do business (a tela filtra no cliente).
         $nodes = $articles->buildListQuery($request)
             ->orderByDesc('pinned')
             ->orderByDesc('updated_at')
-            ->paginate(2000)
+            ->paginate(self::LISTA_MAX)
             ->withQueryString();
 
         return Inertia::render('kb/Index.v2', [
@@ -121,6 +111,11 @@ class KbController extends Controller
             'categories'    => KbCategory::query()->orderBy('sort_order')->orderBy('label')->get(),
             'subcategories' => KbSubcategory::query()->get(),
             'nodes'         => $nodes,
+            // Trilhas e árvores de decisão da empresa (charter Index.v2 §1, US-KB-004/005).
+            // Só abrem num diálogo, então vão adiadas: a primeira pintura não espera por elas.
+            // Escopo de empresa vem do BelongsToBusinessTrait dos models (ADR 0093).
+            'paths'          => Inertia::defer(fn () => $this->buildPathsPayload()),
+            'decision_trees' => Inertia::defer(fn () => $this->buildDecisionTreesPayload()),
             'can' => [
                 'write'                => (bool) ($user?->can('kb.write') ?? false),
                 'favorite'             => true,
@@ -138,152 +133,25 @@ class KbController extends Controller
         ]);
     }
 
-    /**
-     * D-14 perf — paginator paginate(25) + withTrashed + selectRaw CHAR_LENGTH.
-     * Movido pra closure defer no `index()`.
-     */
-    protected function buildDocsPayload($user, ?string $type, ?string $module, string $search, bool $withPii, int $page)
+    /** Trilhas publicadas, com os passos em ordem e o nó de cada passo (só os campos que a lista usa). */
+    private function buildPathsPayload(): array
     {
-        $query = McpMemoryDocument::query()
-            ->acessiveisPara($user)
-            ->orderByDesc('indexed_at');
-
-        if ($type) {
-            $query->doTipo($type);
-        }
-        if ($module) {
-            $query->doModulo($module);
-        }
-        if ($search !== '') {
-            $query->buscarTexto($search);
-        }
-        if ($withPii) {
-            $query->where('pii_redactions_count', '>', 0);
-        }
-
-        return $query
-            ->select(['id', 'slug', 'type', 'module', 'title', 'scope_required',
-                     'admin_only', 'git_sha', 'git_path', 'pii_redactions_count',
-                     'indexed_at', 'updated_at', 'deleted_at'])
-            ->selectRaw('CHAR_LENGTH(content_md) as size_chars')
-            ->withTrashed()
-            ->paginate(25, ['*'], 'page', $page)
-            ->withQueryString();
+        return KbPath::query()
+            ->where('status', 'published')
+            ->with(['steps.node:id,slug,title,type,excerpt,read_time_min'])
+            ->orderBy('title')
+            ->get()
+            ->toArray();
     }
 
-    /**
-     * D-14 perf — 5 queries agregadas (count/groupBy/max). Movido pra closure defer.
-     */
-    protected function buildKpisPayload(): array
+    /** Árvores de decisão publicadas, com os passos em ordem (o diálogo monta o caminho sim/não). */
+    private function buildDecisionTreesPayload(): array
     {
-        return [
-            'total'          => McpMemoryDocument::count(),
-            'soft_deleted'   => McpMemoryDocument::onlyTrashed()->count(),
-            'com_pii'        => McpMemoryDocument::where('pii_redactions_count', '>', 0)->count(),
-            'tipos'          => McpMemoryDocument::query()
-                ->select('type')
-                ->selectRaw('COUNT(*) as c')
-                ->groupBy('type')
-                ->pluck('c', 'type')
-                ->all(),
-            'modulos'        => McpMemoryDocument::query()
-                ->whereNotNull('module')
-                ->select('module')
-                ->selectRaw('COUNT(*) as c')
-                ->groupBy('module')
-                ->orderByDesc('c')
-                ->limit(15)
-                ->pluck('c', 'module')
-                ->all(),
-            'ultimo_sync'    => McpMemoryDocument::max('indexed_at'),
-        ];
-    }
-
-    /**
-     * Retorna conteúdo completo de 1 doc (markdown + metadata).
-     * Usado pelo Sheet preview via fetch.
-     */
-    public function show(Request $request, string $slug): JsonResponse
-    {
-        $doc = McpMemoryDocument::query()
-            ->withTrashed()
-            ->where('slug', $slug)
-            ->firstOrFail();
-
-        return response()->json([
-            'id'                   => $doc->id,
-            'slug'                 => $doc->slug,
-            'type'                 => $doc->type,
-            'module'               => $doc->module,
-            'title'                => $doc->title,
-            'content_md'           => $doc->content_md,
-            'scope_required'       => $doc->scope_required,
-            'admin_only'           => (bool) $doc->admin_only,
-            'metadata'             => $doc->metadata,
-            'git_sha'              => $doc->git_sha,
-            'git_path'             => $doc->git_path,
-            'pii_redactions_count' => (int) $doc->pii_redactions_count,
-            'indexed_at'           => optional($doc->indexed_at)->toIso8601String(),
-            'updated_at'           => optional($doc->updated_at)->toIso8601String(),
-            'deleted_at'           => optional($doc->deleted_at)->toIso8601String(),
-            'history_count'        => $doc->history()->count(),
-            'github_url'           => $doc->git_path
-                ? "https://github.com/wagnerra23/oimpresso.com/blob/main/{$doc->git_path}"
-                : null,
-        ]);
-    }
-
-    /**
-     * Soft-delete LGPD ("esquecer este doc"). Mantém auditoria
-     * em mcp_audit_log e history. Pode ser restaurado via restore().
-     */
-    public function softDelete(Request $request, string $slug): JsonResponse
-    {
-        $request->validate([
-            'confirm' => 'required|in:CONFIRMO',
-        ], [
-            'confirm.in' => 'Digite CONFIRMO pra confirmar a exclusão.',
-        ]);
-
-        $doc = McpMemoryDocument::query()->where('slug', $slug)->firstOrFail();
-        $doc->delete();
-
-        return response()->json([
-            'ok'      => true,
-            'message' => "Doc '{$slug}' soft-deleted. Pode restaurar em até 30 dias.",
-        ]);
-    }
-
-    /**
-     * Restaura doc soft-deletado.
-     */
-    public function restore(Request $request, string $slug): JsonResponse
-    {
-        $doc = McpMemoryDocument::onlyTrashed()->where('slug', $slug)->firstOrFail();
-        $doc->restore();
-
-        return response()->json(['ok' => true, 'message' => "Doc '{$slug}' restaurado."]);
-    }
-
-    /**
-     * Lista revisões anteriores de 1 doc.
-     */
-    public function history(Request $request, string $slug): JsonResponse
-    {
-        $doc = McpMemoryDocument::withTrashed()->where('slug', $slug)->firstOrFail();
-        $rows = $doc->history()
-            ->orderByDesc('changed_at')
-            ->limit(50)
-            ->get(['id', 'git_sha', 'title', 'changed_at', 'changed_by_user_id', 'change_reason']);
-
-        return response()->json([
-            'slug'     => $slug,
-            'current'  => [
-                'git_sha'    => $doc->git_sha,
-                'title'      => $doc->title,
-                'updated_at' => optional($doc->updated_at)->toIso8601String(),
-            ],
-            'versions' => $rows,
-        ]);
+        return KbDecisionTree::query()
+            ->where('status', 'published')
+            ->with('steps')
+            ->orderBy('title')
+            ->get()
+            ->toArray();
     }
 }

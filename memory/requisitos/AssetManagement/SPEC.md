@@ -2,7 +2,7 @@
 id: requisitos-asset-management-spec
 module: AssetManagement
 version: "1.0"
-last_updated: "2026-11-05"
+last_updated: "2026-12-28"
 owner: wagner
 status: ativo
 anchor_format: "v1"
@@ -126,13 +126,19 @@ Como dono, quero ver quanto cada bem já perdeu de valor e quanto vale hoje, cal
 - Até esta data o painel devolvia `null` para o valor residual ("depreciação nunca é calculada", RESÍDUO 6 em `AssetController::dashboard`).
 - Regra do protótipo do Patrimônio (`prototipo-ui/cowork/Wagner/patrimonio-data.jsx`, `depreciacao()`): meses desde a compra ÷ (prazo em anos × 12), limitado a 100%; residual = valor × quantidade × (1 − fração). Mexe em valor exibido: regra mestre (dupla prova).
 
-### US-ASSET-010 · Manutenção preventiva com próxima data por bem — **P2**
+### US-ASSET-010 · Manutenção preventiva com próxima data por bem — **P2** `✅ done`
 
-> owner: — · priority: p2 · status: todo · type: story
+> owner: — · priority: p2 · status: done · type: story
 
 Como responsável pelo patrimônio, quero cadastrar a cada quantos dias um bem precisa de manutenção e ver os que estão vencendo, para não descobrir a falha só quando o bem para.
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/AssetManagement/Services/VidaDoBem.php` · `Modules/AssetManagement/Http/Controllers/VidaDoBemController.php` · `resources/js/Pages/Patrimonio/Vida.tsx` · verificado@380732c (2026-12-25)
+
+**Testado em:** `tests/Feature/Estoque/VidaDoBemTest.php`
+
+**Aceite:** dado um bem com plano por dias, horas ou quilômetros, a tela mostra a próxima data ou o que falta de uso, e o vencido aparece primeiro; registrar a manutenção recomeça a contagem; bem de outra empresa ou filial não aparece.
+
+- Desligada por empresa: regra `vida_do_bem`. O plano conta por dias, horas ou quilômetros.
 
 - Origem: lacunas de 2026-10-25 (P2 "depreciação e manutenção preventiva"). Não depende da US-ASSET-009.
 - Hoje só existe o registro de manutenção feita (US-ASSET-004) e o aviso por e-mail dela (US-ASSET-006).
@@ -148,20 +154,57 @@ Como dono, quero definir nas Configurações um prazo padrão de vida útil por 
 - Origem: a parte "prazo padrão por categoria" da decisão [W] de 2026-10-26 registrada na US-ASSET-009, que foi entregue só com a vida útil do próprio bem.
 - Mexe em valor exibido (valor residual do painel): regra mestre — dupla prova e antes→depois no PR.
 
+### US-ASSET-012 · Vida do bem: baixa, mudança de filial, custo de manutenção e conferência pela etiqueta — **P2** `✅ done`
+
+> owner: wagner · priority: p2 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
+
+Como responsável pelo patrimônio, quero dar baixa no que saiu, mudar o bem de filial, saber quanto ele custa para manter e conferir pela etiqueta quem ainda está no lugar.
+
+**Implementado em:** `Modules/AssetManagement/Services/VidaDoBem.php` · `Modules/AssetManagement/Services/PainelDaVidaDoBem.php` · `Modules/AssetManagement/Http/Controllers/VidaDoBemController.php` · `resources/js/Pages/Patrimonio/Vida.tsx` · verificado@380732c (2026-12-25)
+
+**Testado em:** `tests/Feature/Estoque/VidaDoBemTest.php` · `tests/js/patrimonio-vida.test.tsx`
+
+**Aceite:** a baixa tira a quantidade com motivo, mostra o resultado e pode ser desfeita; a mudança de filial fica no histórico; a conferência pela etiqueta diz o que está e o que falta; com a regra desligada a tela não existe.
+
+**Antes → depois**, com a regra `vida_do_bem` ligada (desligada, nada muda):
+
+| Situação (dados fictícios) | Antes | Depois |
+|---|---|---|
+| 3 de 10 unidades vendidas | editar a quantidade à mão, sem registro | ficam 7, com motivo, recebido e resultado; dá para desfazer |
+| 10 unidades de 120, vida de 10 anos, no 5º ano, 3 baixadas | residual do painel 600 | residual 420 (7 × 60) |
+
+Resultado da baixa = recebido − residual gerencial do dia. Não lança no financeiro.
+
+### US-ASSET-013 · Emprestar bem a contato, com conserto fora do saldo — **P1**
+
+> owner: claude · priority: p1 · status: done · type: story
+
+Como associação, quero emprestar um bem do Patrimônio a quem não é usuário do sistema, com prazo, e não emprestar o que está no conserto.
+
+**Implementado em:** `Modules/AssetManagement/Services/EmprestimosDoPatrimonio.php` · `app/Contracts/Patrimonio/EmprestimoDeBens.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/EmprestimoAoAssociadoContratoTest.php`
+
+**Aceite:** a alocação ganha `receiver_contact_id` e a manutenção ganha `quantidade`. Livres = quantidade − (saiu − voltou) − no conserto, na alocação a usuário, no empréstimo e na baixa. Manutenção sem quantidade não muda o saldo, como antes. Empréstimo a contato não se edita nem se apaga pelas telas do Patrimônio, e o bem emprestado não se exclui.
+
+**Antes → depois:** bem de 10, com 7 fora e 1 no conserto com quantidade: 3 livres antes, 2 depois. Sem quantidade na manutenção: 3 e 3.
+
+A tela de Alocações segue listando só usuários; o empréstimo aparece na ficha do bem como "Associado (empréstimo)", sem nome.
+
 ## Backlog (feature wish — sem sinal qualificado ADR 0105)
 
 - ~~🔒 US-ASSET-W01: Depreciação automática linear/SAC (depreciation_rate + book_value)~~ → parte linear ativa como US-ASSET-009 (decisão [W] 2026-10-26)
-- 🔒 US-ASSET-W02: Transferência entre filiais (transfer between BusinessLocations)
-- 🔒 US-ASSET-W03: Disposal/baixa contábil com motivo + data
+- ~~🔒 US-ASSET-W02: Transferência entre filiais (transfer between BusinessLocations)~~ → US-ASSET-012
+- ~~🔒 US-ASSET-W03: Disposal/baixa contábil com motivo + data~~ → baixa gerencial na US-ASSET-012; a contábil segue fora
 - 🔒 US-ASSET-W04: QR code físico no ativo + scan mobile pra check-in/out
 - ~~🔒 US-ASSET-W05: Migração Blade → Inertia/React (skill `mwart-process`)~~ → feita: as 5 telas são Inertia em `resources/js/Pages/Patrimonio/` (ADR 0394 e ADR 0414). Em 2026-11-05 restavam arquivos Blade em `Modules/AssetManagement/Resources/views/` que nenhum controller renderiza.
 
 ## Schema canônico
 
 - `assets` — `business_id`, `name`, `asset_code`, `quantity`, `unit_price`, `is_allocatable`, `purchase_type`, `location_id` (relação Eloquent → BusinessLocation, sem FK física na migration)
-- `asset_transactions` — `business_id`, `asset_id`, `receiver`, `quantity`, `transaction_type` (allocate/revoke), `transaction_datetime`
+- `asset_transactions` — `business_id`, `asset_id`, `receiver`, `receiver_contact_id`, `quantity`, `transaction_type` (allocate/revoke), `transaction_datetime`
 - `asset_warranties` — `asset_id`, `start_date`, `end_date`, `additional_cost`, `additional_note`
-- `asset_maintenances` — `business_id`, `asset_id`, `maitenance_id`, `status`, `priority`, `details`, `maintenance_note`, `created_by`, `assigned_to`
+- `asset_maintenances` — `business_id`, `asset_id`, `maitenance_id`, `status`, `priority`, `details`, `maintenance_note`, `quantidade`, `created_by`, `assigned_to`
 
 ## Refs
 

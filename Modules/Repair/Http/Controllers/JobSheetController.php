@@ -10,6 +10,7 @@ use App\Category;
 use App\Contact;
 use App\CustomerGroup;
 use App\Media;
+use App\Services\Suprimentos\PecasDaOs;
 use App\Utils\CashRegisterUtil;
 use App\Utils\ContactUtil;
 use App\Utils\ModuleUtil;
@@ -20,10 +21,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
+use App\Contracts\Financeiro\CobrancaDasVendas;
 use Modules\Repair\Concerns\LogsWithPiiRedactor;
 use Modules\Repair\Entities\DeviceModel;
 use Modules\Repair\Entities\JobSheet;
 use Modules\Repair\Entities\RepairStatus;
+use Modules\Repair\Services\VendaDaOs;
 use Modules\Repair\Http\Requests\StoreJobSheetRequest;
 use Modules\Repair\Http\Requests\UpdateJobSheetRequest;
 use Modules\Repair\Utils\RepairUtil;
@@ -304,8 +307,9 @@ class JobSheetController extends Controller
 
                     return $html;
                 })
-                ->removeColumn('id')
-                ->rawColumns(['action', 'service_type', 'delivery_date', 'repair_no', 'status', 'estimated_cost', 'created_at'])
+                // A lista React usa `id` (link da OS) e o nome puro do status; `status` é o HTML do Blade.
+                ->addColumn('status_nome', fn ($row) => $row->status)
+                ->rawColumns(['action', 'service_type', 'delivery_date', 'repair_no', 'status', 'estimated_cost', 'created_at', 'status_nome'])
                 ->make(true);
         }
 
@@ -389,18 +393,24 @@ class JobSheetController extends Controller
         // Wave 3 B6 MWART — branch Inertia (canary biz=1).
         if ($this->mwartEnabled('repair_job_sheet_create', (int) $business_id)) {
             return Inertia::render('Repair/JobSheet/Create', [
+                // Mapa id => nome. `(array)` numa Collection devolve as propriedades internas dela, não os
+                // itens: o React recebia {98: "Loja"} como filho e a tela caía (React #31, achado da T19 de
+                // usabilidade, 2026-12-21). Os estados vêm como lista de models (getRepairSatuses) e viram
+                // o mapa id => nome que a tela espera.
                 'options' => Inertia::defer(fn () => [
-                    'repair_statuses' => (array) $repair_statuses,
-                    'device_models' => (array) $device_models,
-                    'brands' => (array) $brands,
-                    'devices' => (array) $devices,
-                    'technecians' => (array) $technecians,
-                    'business_locations' => (array) $business_locations,
+                    'repair_statuses' => collect($repair_statuses)->pluck('name', 'id')->all(),
+                    'device_models' => collect($device_models)->all(),
+                    'brands' => collect($brands)->all(),
+                    'devices' => collect($devices)->all(),
+                    'technecians' => collect($technecians)->all(),
+                    'business_locations' => collect($business_locations)->all(),
                     'repair_settings' => is_array($repair_settings) ? $repair_settings : [],
                 ]),
+                // getWalkInCustomer() devolve ARRAY por padrão: ler como objeto dava 500 em toda empresa
+                // com cliente de balcão (achado da T19 de usabilidade, 2026-12-21).
                 'walk_in_customer' => $walk_in_customer ? [
-                    'id' => (int) $walk_in_customer->id,
-                    'name' => $walk_in_customer->name,
+                    'id' => (int) data_get($walk_in_customer, 'id'),
+                    'name' => (string) data_get($walk_in_customer, 'name'),
                 ] : null,
                 'default_status' => $default_status !== '' ? $default_status : '',
             ]);
@@ -582,6 +592,12 @@ class JobSheetController extends Controller
                     'delete' => (bool) auth()->user()->can('job_sheet.delete'),
                     'print' => true,
                 ],
+                // Venda que a OS gerou (JobSheetObserver) → título no Financeiro (UC-JSS-09).
+                'cobranca' => app(CobrancaDasVendas::class)->das(
+                    auth()->user(),
+                    (int) $business_id,
+                    $job_sheet->getRelationValue('invoices')->where('business_id', $business_id)->pluck('id'),
+                ) + ['concluida' => (bool) $job_sheet->getRelationValue('status')?->is_completed_status],
             ]);
         }
 
@@ -645,12 +661,16 @@ class JobSheetController extends Controller
         return collect($parts)->map(function ($p) {
             return [
                 'id' => (int) ($p->id ?? $p['id'] ?? 0),
+                // Sem a variação, reabrir a lista de peças obrigava a escolher todas de novo.
+                'variation_id' => (int) ($p->variation_id ?? $p['variation_id'] ?? 0),
                 'variation_name' => $p->variation_name ?? $p['variation_name'] ?? null,
                 'quantity' => (float) ($p->quantity ?? $p['quantity'] ?? 0),
                 'unit_price' => isset($p->unit_price) ? (float) $p->unit_price : (isset($p['unit_price']) ? (float) $p['unit_price'] : null),
                 'unit' => $p->unit ?? $p['unit'] ?? null,
             ];
-        })->toArray();
+        // values(): as peças vêm indexadas pela variação; sem isto o JSON sai objeto, não lista, e a
+        // folha de toda OS com peça ficava em branco (UC-JSS-08).
+        })->values()->toArray();
     }
 
     private function buildJobSheetActivitiesPayload($activities): array
@@ -697,7 +717,7 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $job_sheet = JobSheet::where('business_id', $business_id)
+        $job_sheet = $this->osDoUsuario($business_id)
                     ->findOrFail($id);
 
         $repair_statuses = RepairStatus::getRepairSatuses($business_id);
@@ -794,6 +814,10 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Fora do try, como em saveParts: OS de outra empresa (ou de outro técnico) é 404. Dentro
+        // dele o catch engolia o erro e respondia 302 com mensagem genérica (UC-JSE-02).
+        $job_sheet = $this->osDoUsuario($business_id)->findOrFail($id);
+
         try {
             $input = $request->only('contact_id', 'service_type', 'brand_id', 'device_id', 'device_model_id', 'security_pwd', 'security_pattern', 'serial_no', 'status_id', 'delivery_date', 'estimated_cost', 'product_configuration', 'defects', 'product_condition', 'service_staff', 'pick_up_on_site_addr', 'comment_by_ss', 'custom_field_1', 'custom_field_2', 'custom_field_3', 'custom_field_4', 'custom_field_5');
 
@@ -812,9 +836,6 @@ class JobSheetController extends Controller
             }
 
             DB::beginTransaction();
-
-            $job_sheet = JobSheet::where('business_id', $business_id)
-                            ->findOrFail($id);
 
             $oldStatusId = $job_sheet->status_id;
 
@@ -910,7 +931,7 @@ class JobSheetController extends Controller
 
         if (request()->ajax()) {
             try {
-                $job_sheet = JobSheet::where('business_id', $business_id)
+                $job_sheet = $this->osDoUsuario($business_id)
                     ->findOrFail($id);
 
                 $job_sheet->delete();
@@ -944,7 +965,7 @@ class JobSheetController extends Controller
         }
 
         if (request()->ajax()) {
-            $job_sheet = JobSheet::where('business_id', $business_id)->with(['status'])->findOrFail($id);
+            $job_sheet = $this->osDoUsuario($business_id)->with(['status'])->findOrFail($id);
 
             $status_dropdown = RepairStatus::forDropdown($business_id, true);
             $status_template_tags = $this->repairUtil->getRepairStatusTemplateTags();
@@ -956,7 +977,7 @@ class JobSheetController extends Controller
 
     private function updateJobsheetStatus($input, $jobsheet_id)
     {
-        $job_sheet = JobSheet::where('business_id', $input['business_id'])->findOrFail($jobsheet_id);
+        $job_sheet = $this->osDoUsuario((int) $input['business_id'])->findOrFail($jobsheet_id);
         $job_sheet->status_id = $input['status_id'];
         $job_sheet->save();
 
@@ -987,7 +1008,7 @@ class JobSheetController extends Controller
 
         activity()
             ->performedOn($job_sheet)
-            ->withProperties(['update_note' => $input['update_note'], 'updated_status' => $status->name])
+            ->withProperties(['update_note' => $input['update_note'] ?? null, 'updated_status' => $status->name])
             ->log('status_changed');
     }
 
@@ -1023,7 +1044,8 @@ class JobSheetController extends Controller
 
                 if ($status->is_completed_status == 1) {
                     $input['job_sheet_id'] = $id;
-                    $request->session()->put('repair_status_update_data', $input);
+                    // Um pedido por OS: guardado num lugar só, concluía a OS que abrisse a tela de peças em seguida.
+                    $request->session()->put(self::pedidoDeConclusao($id), $input);
 
                     return $output = ['success' => true];
                 }
@@ -1047,7 +1069,9 @@ class JobSheetController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && (auth()->user()->can('job_sheet.view_assigned') || auth()->user()->can('job_sheet.view_all') || auth()->user()->can('job_sheet.create'))))) {
+        // Apagar anexo é apagar parte da OS: exige job_sheet.delete (antes bastava poder VER)
+        // e a rota passou de GET para DELETE.
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && auth()->user()->can('job_sheet.delete')))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -1068,6 +1092,27 @@ class JobSheetController extends Controller
         }
     }
 
+    /**
+     * Folhas de OS que o usuário pode mexer: mesma regra do show/print/printLabel.
+     * Admin da empresa ou `job_sheet.view_all` mexe em todas; o resto só nas que estão
+     * atribuídas a ele ou que ele criou. Antes, quem tinha `view_assigned` + `job_sheet.edit`
+     * editava/fechava OS de outro técnico pelo id (auditoria 2026-12-22, M9).
+     */
+    private function osDoUsuario(int $business_id)
+    {
+        $query = JobSheet::where('repair_job_sheets.business_id', $business_id);
+
+        if (! (auth()->user()->can('superadmin') || $this->commonUtil->is_admin(auth()->user(), $business_id) || auth()->user()->can('job_sheet.view_all'))) {
+            $user_id = auth()->user()->id;
+            $query->where(function ($q) use ($user_id) {
+                $q->where('repair_job_sheets.service_staff', $user_id)
+                    ->orWhere('repair_job_sheets.created_by', $user_id);
+            });
+        }
+
+        return $query;
+    }
+
     public function addParts($id)
     {
         $business_id = request()->session()->get('user.business_id');
@@ -1076,9 +1121,15 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $status_update_data = request()->session()->get('repair_status_update_data');
+        $status_update_data = request()->session()->get(self::pedidoDeConclusao($id));
 
-        $job_sheet = JobSheet::where('business_id', $business_id)->findOrFail($id);
+        $job_sheet = $this->osDoUsuario($business_id)->findOrFail($id);
+
+        // Pedido já atendido que sobrou na sessão: destravava "Salvar peças" numa OS concluída.
+        if (! empty($status_update_data) && (int) ($status_update_data['status_id'] ?? 0) === (int) $job_sheet->status_id) {
+            request()->session()->forget(self::pedidoDeConclusao($id));
+            $status_update_data = null;
+        }
 
         $parts = $job_sheet->getPartsUsed();
 
@@ -1093,7 +1144,8 @@ class JobSheetController extends Controller
                     'job_sheet_no' => $job_sheet->job_sheet_no,
                     'contact_name' => optional($job_sheet->customer)?->name,
                 ],
-                'parts' => $this->buildJobSheetPartsPayload($parts),
+                'parts' => $this->comPreco($job_sheet, $this->buildJobSheetPartsPayload($parts)),
+                'trava_pecas' => $this->travaDasPecas($job_sheet),
                 'status_update_data' => $status_update_data,
                 // Mesmo envelope {statuses, template} da lista: a Page só lê id => nome.
                 'status_dropdown' => $status_dropdown['statuses'],
@@ -1105,6 +1157,37 @@ class JobSheetController extends Controller
             ->with(compact('job_sheet', 'parts', 'status_update_data', 'status_dropdown', 'status_template_tags'));
     }
 
+    private static function pedidoDeConclusao(mixed $os): string
+    {
+        return 'repair_status_update_data.'.(int) $os;
+    }
+
+    /** UC-JSP-14: por que as peças desta OS não mudam mais, ou null quando podem mudar. */
+    private function travaDasPecas(JobSheet $job_sheet): ?string
+    {
+        $comVenda = app(VendaDaOs::class)->valendo($job_sheet) !== null;
+        $concluida = (bool) RepairStatus::where('business_id', $job_sheet->business_id)->where('id', $job_sheet->status_id)->value('is_completed_status');
+
+        if ($concluida && ! $comVenda) {
+            return 'Esta OS já está concluída, por isso as peças não mudam mais. Para mudar, volte a OS para uma situação em aberto.';
+        }
+        if (! $comVenda) {
+            return null;
+        }
+
+        return $concluida
+            ? 'Esta OS já gerou a venda, por isso as peças não mudam mais. Para mudar, volte a OS para uma situação em aberto: a venda é cancelada e as peças voltam ao estoque.'
+            : 'Esta OS já tem uma venda valendo, por isso as peças não mudam mais. Para mudar, cancele antes a venda pela tela de vendas.';
+    }
+
+    /** O preço que a venda da OS cobraria por peça: reabrir a lista mostrava a peça sem preço e sem total. */
+    private function comPreco(JobSheet $job_sheet, array $pecas): array
+    {
+        $precos = $pecas === [] ? [] : array_column($job_sheet->contaDaVenda()['pecas'], 'preco', 'variation_id');
+
+        return array_map(fn (array $p) => ['unit_price' => $precos[$p['variation_id']] ?? $p['unit_price']] + $p, $pecas);
+    }
+
     public function saveParts(Request $request, $id)
     {
         $business_id = request()->session()->get('user.business_id');
@@ -1113,13 +1196,30 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Fora do try: OS de outra empresa (ou de outro técnico) é 404. Antes o findOrFail
+        // ficava dentro do try, o catch engolia o erro e o redirect usava $job_sheet
+        // indefinido → 500 (auditoria 2026-12-22, lote 1.4).
+        $job_sheet = $this->osDoUsuario($business_id)->findOrFail($id);
+
         try {
+            // Peças e status juntos ou nada: antes, falha na troca de status deixava as
+            // peças gravadas e a resposta dizia sucesso. Os comandos e a ordem são os mesmos.
+            DB::beginTransaction();
+
+            // Lida de novo e travada: outra tela pode ter concluído a OS enquanto esta estava aberta.
+            $job_sheet = $this->osDoUsuario($business_id)->lockForUpdate()->findOrFail($id);
+
             $parts = $request->input('parts');
-            $job_sheet = JobSheet::where('business_id', $business_id)->findOrFail($id);
+            $mudou = PecasDaOs::quantidades($parts) != $job_sheet->quantidadesDasPecas();
+            if ($mudou && ($trava = $this->travaDasPecas($job_sheet)) !== null) {
+                DB::rollBack();
+
+                return redirect()->action([self::class, 'addParts'], [$job_sheet->id])->with('status', ['success' => false, 'msg' => $trava]);
+            }
             $job_sheet->parts = ! empty($parts) ? $parts : null;
             $job_sheet->save();
 
-            if (! empty($request->session()->get('repair_status_update_data')) && ! empty($request->input('status_id'))) {
+            if (! empty($request->session()->get(self::pedidoDeConclusao($id))) && ! empty($request->input('status_id'))) {
                 $input = $request->only([
                     'status_id',
                     'update_note',
@@ -1139,20 +1239,27 @@ class JobSheetController extends Controller
 
                 $this->updateJobsheetStatus($input, $job_sheet->id);
 
-                $request->session()->forget('repair_status_update_data');
+                $request->session()->forget(self::pedidoDeConclusao($id));
             }
+
+            DB::commit();
 
             $output = ['success' => true,
                 'msg' => __('lang_v1.success'),
             ];
         } catch (\Exception $e) {
+            DB::rollBack();
             $this->logSafeEmergency('job_sheet', $e); // D7.a Wave 17 LGPD
+
+            // A resposta conta o que aconteceu: antes anunciava sucesso mesmo na falha.
+            $output = ['success' => false,
+                'msg' => __('messages.something_went_wrong'),
+            ];
         }
 
         return redirect()
                 ->action([\Modules\Repair\Http\Controllers\JobSheetController::class, 'show'], [$job_sheet->id])
-                ->with('status', ['success' => true,
-                    'msg' => __('lang_v1.success'), ]);
+                ->with('status', $output);
     }
 
     public function jobsheetPartRow(Request $request)
@@ -1317,8 +1424,7 @@ class JobSheetController extends Controller
 
         // Carrega media (legacy) + arquivos (backbone ADR 0123 §2) pro accessor `anexos`
         // escolher a fonte correta. Eager-load ambas relações para evitar N+1 na view.
-        $job_sheet = JobSheet::with(['media', 'arquivos'])
-                        ->where('business_id', $business_id)
+        $job_sheet = $this->osDoUsuario($business_id)->with(['media', 'arquivos'])
                         ->findOrFail($id);
 
         // Passa coleção unificada via accessor — view usa $anexos em vez de $job_sheet->media
@@ -1338,7 +1444,7 @@ class JobSheetController extends Controller
         try {
             $images = json_decode($request->input('images'), true);
 
-            $job_sheet = JobSheet::where('business_id', $business_id)
+            $job_sheet = $this->osDoUsuario($business_id)
                         ->findOrFail($request->input('job_sheet_id'));
 
             if (! empty($images) && ! empty($job_sheet)) {

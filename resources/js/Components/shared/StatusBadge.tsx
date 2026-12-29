@@ -206,6 +206,14 @@ const mappings: Record<string, Record<string, StatusEntry>> = {
     maquina_bloqueada:  { variant: 'danger',      label: 'Máquina bloqueada' },
     empresa_bloqueada:  { variant: 'danger',      label: 'Empresa bloqueada' },
   },
+  // Situação da mensalidade do cliente, para o time da operadora (Officeimpresso ·
+  // SituacaoPagamento). Só a palavra: o valor fica na empresa das mensalidades.
+  // `sem_vinculo` é neutro de propósito — não conferido não pode parecer "em dia".
+  mensalidade: {
+    em_dia:      { variant: 'success', label: 'Em dia' },
+    em_atraso:   { variant: 'danger',  label: 'Em atraso' },
+    sem_vinculo: { variant: 'outline', label: 'Sem mensalidade vinculada' },
+  },
   // Estado da licença NO MOMENTO do último acesso logado — eixo diferente do
   // `licenca` (que é o estado ATUAL). Tri-estado: sem log nenhum, a tela mostra
   // travessão em vez de badge; ver a pegadinha 5 do RUNBOOK.

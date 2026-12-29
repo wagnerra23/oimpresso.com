@@ -1,6 +1,6 @@
 ---
 name: migrar-modulo
-description: Use ao mover, renomear, ou extrair controller/módulo Laravel modular existente em `Modules/<X>/` — qualquer `git mv Modules/X Modules/Y`, `git mv Modules/X/Http/Controllers/A.php Modules/Y/...`, refactor de drift detectado em SCOPE.md, ou pedido explícito "renomear módulo", "mover controller", "resolver drift". Carrega contraste entre ADR 0087 (drift sem URL move) vs ADR 0088 (rename PHP-only) + matriz de 8 dimensões satélites + Cascade Review §10.4 + comando GUARDA. Substitui leitura repetida do `MODULE-DRIFT-MIGRATION-PLAN.md`.
+description: "Use ao mover, renomear, ou extrair controller/módulo Laravel modular existente em `Modules/<X>/` — qualquer `git mv Modules/X Modules/Y`, `git mv Modules/X/Http/Controllers/A.php Modules/Y/...`, refactor de drift detectado em SCOPE.md."
 trust_level: L2
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -238,3 +238,9 @@ Antes de fechar PR, audit cada camada:
 - [MODULE-DRIFT-MIGRATION-PLAN](../../memory/governance/MODULE-DRIFT-MIGRATION-PLAN.md) v1.2.0
 - [Skill criar-modulo](../criar-modulo/SKILL.md) — para criação (não migração)
 - PR exemplo: [oimpresso.com#97](https://github.com/wagnerra23/oimpresso.com/pull/97) Fase 3.7 PR-1+PR-2
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use ao mover, renomear, ou extrair controller/módulo Laravel modular existente em `Modules/<X>/` — qualquer `git mv Modules/X Modules/Y`, `git mv Modules/X/Http/Controllers/A.php Modules/Y/...`, refactor de drift detectado em SCOPE.md, ou pedido explícito "renomear módulo", "mover controller", "resolver drift". Carrega contraste entre ADR 0087 (drift sem URL move) vs ADR 0088 (rename PHP-only) + matriz de 8 dimensões satélites + Cascade Review §10.4 + comando GUARDA. Substitui leitura repetida do `MODULE-DRIFT-MIGRATION-PLAN.md`.

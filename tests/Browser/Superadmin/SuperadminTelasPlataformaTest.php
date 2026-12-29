@@ -108,14 +108,14 @@ it('UC-SADASH-01 · Dashboard monta em Inertia como superadmin, com KPIs resolvi
     $page->assertNoAccessibilityIssues(level: 0);
 });
 
-it('UC-SANEG-01 · Negócios monta em Inertia como superadmin, com a tabela resolvida e sem violação axe CRITICAL', function () {
+it('UC-SANEG-01 · Clientes monta em Inertia como superadmin, com a tabela resolvida e sem violação axe CRITICAL', function () {
     // O tenant de CI tem os businesses 1, 98 e 99: a tabela tem linha, nunca o vazio.
     $page = spPlatAbrir('/superadmin/business', [
-        'superadmin.negocios.novo-botao', 'superadmin.negocios.busca-filtros',
+        'superadmin.negocios.novo-botao', 'superadmin.negocios.sistemas', 'superadmin.negocios.busca-filtros',
         'superadmin.negocios.tabela', 'superadmin.negocios.paginacao',
     ]);
 
-    $page->assertSee('Negócios');
+    $page->assertSee('Clientes');
     $page->assertNoAccessibilityIssues(level: 0);
 });
 
@@ -153,4 +153,39 @@ it('UC-SACFG-01 · Configurações monta em Inertia como superadmin e sem viola�
 
     $page->assertSee('Configurações do superadmin');
     $page->assertNoAccessibilityIssues(level: 0);
+});
+
+it('UC-CONIA-01 · Conexões de IA com nomes longos não rola para o lado no celular, sem violação axe CRITICAL', function () {
+    // 60 letras é o máximo que o dono pode dar ao computador. Sem espaço é o pior caso: não quebra linha.
+    $nome = str_repeat('W', 60);
+    $usuario = DB::table('users')->where('id', VisregEmptyTenantSeeder::USER_EMPTY);
+    $empresa = DB::table('business')->where('id', VisregEmptyTenantSeeder::BIZ_EMPTY);
+    $antes = ['usuario' => $usuario->value('last_name'), 'empresa' => $empresa->value('name')];
+    $id = DB::table('mcp_tokens')->insertGetId([
+        'user_id' => VisregEmptyTenantSeeder::USER_EMPTY, 'name' => $nome, 'sha256_token' => hash('sha256', 'conia-nome-longo'),
+        'expires_at' => now()->addDay(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    try {
+        $usuario->update(['last_name' => $nome]);
+        $empresa->update(['name' => $nome]);
+        $page = spPlatAbrir('/superadmin/conexoes-ia', ['conexoes-ia-lista']);
+        $page->resize(375, 812);
+
+        $medida = json_decode((string) $page->script(
+            "(() => { const p = document.querySelector('[title=\"{$nome}\"]');"
+            .' return JSON.stringify({ achou: !!p, reticencias: !!p && p.scrollWidth > p.clientWidth,'
+            .' largura: document.documentElement.scrollWidth }); })()'
+        ), true);
+
+        expect($medida['achou'])->toBeTrue()
+            ->and($medida['reticencias'])->toBeTrue()
+            // Contra 375 fixo: `innerWidth` cresce junto com o conteúdo no celular e daria sempre 0 de sobra.
+            ->and($medida['largura'])->toBeLessThanOrEqual(375);
+        $page->assertNoAccessibilityIssues(level: 0);
+    } finally {
+        DB::table('mcp_tokens')->where('id', $id)->delete();
+        $usuario->update(['last_name' => $antes['usuario']]);
+        $empresa->update(['name' => $antes['empresa']]);
+    }
 });

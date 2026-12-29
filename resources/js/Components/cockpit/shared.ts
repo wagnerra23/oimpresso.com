@@ -129,7 +129,11 @@ export interface ShellMenuItem {
    * o total como contador no slot direito do item.
    * Ver ADR UI-0028 (protótipo soberano na FORMA).
    */
-  ghosts?: Array<{ key?: string; label: string; href: string; icon?: string }>;
+  ghosts?: Array<{ key?: string; label: string; href: string; icon?: string; area?: string }>;
+  /** Endereços que também marcam o item, sem linha no sidebar (as telas são abas). */
+  rotas?: string[];
+  /** Quantos esperam ação; vira o número ao lado do item (ex.: Chamados sem triagem). */
+  pendentes?: number;
   children?: ShellMenuItem[];
 }
 
@@ -234,6 +238,8 @@ export const SIDEBAR_GROUP_HUE: Record<string, number> = {
   rede: 115,         // verde-oliva — rede de associações e captação
   // ADR 0468 D3: JURÍDICO do escritório. Mesmo hue de REDE: os dois nunca aparecem na mesma empresa.
   juridico: 115,
+  // [W] 2026-12-22: RESTAURANTE. Mesmo laranja do atalho Atendimento, que não é grupo.
+  restaurante: 30,
 
   // ── Legacy v2 aliases (preservadas durante migração — removíveis na F9) ──
   vender: 55,        // → comercial
@@ -311,8 +317,11 @@ export function rotuloQuando(iso?: string | null, agora: Date = new Date()): str
 // - 2026-05-10: Wagner removeu (admin de plataforma virou grupo PLATAFORMA)
 // - 2026-05-22: Wagner reviveu (sidebar v3 — admin volta pra cascade rodapé)
 //
-// SidebarMenu.principais filter usa isSuperadminMenu() pra excluir esses
-// labels do menu principal. SidebarUserMenu renderiza cascade lateral.
+// - 2026-12-22: com o item "Super Admin" no menu, entram no grupo PLATAFORMA
+//   (ver `abrirSuperadmin`); a cascade segue só pra quem não tem esse item.
+//
+// SidebarMenu.principais exclui esses labels do menu principal, menos os que
+// `abrirSuperadmin` pôs em PLATAFORMA. SidebarUserMenu renderiza cascade lateral.
 export const SUPERADMIN_LABELS = new Set<string>([
   'Módulos', 'Modulos', 'Manage Modules',
   'Backup',
@@ -326,54 +335,59 @@ export function isSuperadminMenu(label: string): boolean {
   return SUPERADMIN_LABELS.has(label.trim());
 }
 
+/** Item de admin que o menu mostra com outro nome. */
+const ROTULO_NA_PLATAFORMA: Record<string, string> = { CMS: 'Site', Cms: 'Site' };
+
+const caminhoDe = (href?: string) => (href ? new URL(href, 'http://x').pathname.replace(/\/+$/, '') : '');
+
+/** Endereços de um item: o próprio, os filhos e as sub-telas, sem os vazios. */
+const enderecosDe = (i: ShellMenuItem): string[] =>
+  [i.href, ...(i.children ?? []).map((c) => c.href), ...(i.ghosts ?? []).map((g) => g.href)]
+    .filter((h): h is string => !!h && !/^\/?#$/.test(h));
+
+/** Linha única do sidebar para um conjunto de telas: leva à primeira e fica marcada em todas. */
+const linhaUnica = (label: string, rotas: string[]): ShellMenuItem => ({ label, href: rotas[0], group: 'plataforma', rotas });
+
+/** Equipe também é uma linha só (ADR 0507): as seções são abas na tela. As duas telas sem aba a mantêm marcada. */
+const semSubmenu = (i: ShellMenuItem): ShellMenuItem =>
+  i.group === 'plataforma' && i.label === 'Equipe'
+    ? { ...i, ghosts: undefined, rotas: [...(i.ghosts ?? []).map((g) => g.href), '/forja/triagem', '/forja/aprovacoes'] }
+    : i;
+
 /**
- * [W] 2026-11-19: "eu acho que isso tudo é Super admin". Desde 2026-11-04 havia
- * dois lugares: o item "Super Admin" no grupo PLATAFORMA (só levava a /superadmin)
- * e a cascata Superadmin do menu do avatar (Módulos, Backup, CMS, Conector, Office
- * Impresso, Personalizar). Os dois viram um: o item da PLATAFORMA ganha esses
- * itens como sub-itens, e a primeira linha leva à tela /superadmin.
+ * [W] 2026-12-22: PLATAFORMA com 8 itens e sem submenu. O item "Super Admin" some e as telas dele
+ * viram um item por ÁREA (`ghosts[].area`, declarada no DataController do Superadmin): Visão geral,
+ * Clientes, Associações e clínicas, Manutenção. Dentro da tela, as irmãs de área são abas
+ * (`SuperadminTabs`, que lê o `shell.menu` cru). Office Impresso e CMS ("Site") seguem com item
+ * próprio; o item de admin que já é tela de uma área (Módulos, Backup, Conector) não se repete.
  *
- * Só aninha quando o item "Super Admin" existe no menu (o backend publica com o
- * gate `can('superadmin')`). Sem ele, os itens seguem pra cascata do avatar, como
- * antes — nada some para quem não tem o item.
+ * Só vale quando o item "Super Admin" existe no menu (o backend publica com o gate
+ * `can('superadmin')`). Sem ele, os itens de admin seguem pra cascata do avatar —
+ * nada some para quem não tem o item.
  */
-export const SUPERADMIN_PAINEL_LABEL = 'Painel';
-
-/**
- * Sub-item da sidebar é uma linha só (sem cascata dentro de cascata). Item que é
- * dropdown no backend chega sem link próprio — o Conector publica `Menu::dropdown`
- * com um filho (Clientes) e saía com `href="/#"` (medido em produção 2026-11-19).
- * Sem link próprio: com um filho, a linha leva ao filho e mantém o rótulo do pai;
- * com vários, cada filho vira uma linha "Pai · Filho".
- */
-function linhaDeSubitem(item: ShellMenuItem): ShellMenuItem[] {
-  const temLink = !!item.href && !/^\/?#$/.test(item.href);
-  const netos = (item.children ?? []).filter((c) => c.href && !/^\/?#$/.test(c.href));
-  if (temLink || netos.length === 0) return [{ ...item, children: undefined }];
-  const [unico] = netos;
-  if (netos.length === 1 && unico) return [{ ...item, href: unico.href, children: undefined }];
-  return netos.map((c) => ({ ...c, label: `${item.label} · ${c.label}`, children: undefined }));
-}
-
-export function aninharSuperadmin(menu: ShellMenuItem[]): {
+export function abrirSuperadmin(menu: ShellMenuItem[]): {
   menu: ShellMenuItem[];
   avulsos: ShellMenuItem[];
 } {
-  const ehPai = (i: ShellMenuItem) => /^super\s?admin$/i.test(i.label.trim());
-  const pai = menu.find(ehPai);
-  const filhos = menu.filter((i) => isSuperadminMenu(i.label));
-  if (!pai || filhos.length === 0) return { menu, avulsos: filhos };
+  menu = menu.map(semSubmenu);
+  const pai = menu.find((i) => /^super\s?admin$/i.test(i.label.trim()));
+  const admin = menu.filter((i) => isSuperadminMenu(i.label));
+  if (!pai) return { menu, avulsos: admin };
 
-  const painel: ShellMenuItem[] = pai.href && pai.href !== '#'
-    ? [{ label: SUPERADMIN_PAINEL_LABEL, href: pai.href }]
-    : [];
-  const aninhado: ShellMenuItem = {
-    ...pai,
-    href: undefined,
-    children: [...painel, ...(pai.children ?? []), ...filhos.flatMap(linhaDeSubitem)],
-  };
+  const areas = new Map<string, string[]>();
+  for (const t of pai.ghosts?.length ? pai.ghosts : [{ label: 'Visão geral', href: pai.href ?? '/superadmin' }]) {
+    const area = ('area' in t && t.area) || t.label;
+    areas.set(area, [...(areas.get(area) ?? []), t.href]);
+  }
+  const naArea = new Set([...areas.values()].flat().map(caminhoDe));
+  const extras = admin
+    .map((i) => linhaUnica(ROTULO_NA_PLATAFORMA[i.label.trim()] ?? i.label, enderecosDe(i)))
+    .filter((l) => l.href && !naArea.has(caminhoDe(l.href)));
+  const linhas = [...[...areas].map(([area, rotas]) => linhaUnica(area, rotas)), ...extras];
+
   return {
-    menu: menu.filter((i) => !isSuperadminMenu(i.label)).map((i) => (i === pai ? aninhado : i)),
+    // No lugar do pai; a ordem final é a `ordem` do grupo em SIDEBAR_GROUPS.
+    menu: menu.filter((i) => !isSuperadminMenu(i.label)).flatMap((i) => (i === pai ? linhas : [i])),
     avulsos: [],
   };
 }

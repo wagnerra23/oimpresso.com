@@ -28,19 +28,25 @@ class MetasController extends Controller
 {
     public function index(Request $request)
     {
+        // RUNBOOK-tela-unica §8 etapa 8: as metas abrem ao lado na tela única; `?classico=1` abre esta lista.
+        if (! $request->boolean('classico') && TelaUnicaController::ligada((int) $request->session()->get('user.business_id'))) {
+            return redirect()->route('jana.unica', ['lado' => 'metas']);
+        }
+
         $metas = Meta::orderByDesc('ativo')->orderBy('nome')->get();
         return view('copiloto::metas.index', compact('metas'));
     }
 
     /**
      * Cutover (RUNBOOK-metas §9.4 PR-4): criar, ver, editar e a fonte da meta vivem no
-     * drawer do Painel `/ia` (`JanaMetaNovaDrawer` + `JanaMetaDrawer`). As 4 Blades saíram;
+     * drawer do Painel `/ia` (`JanaMetaNovaDrawer` + `JanaMetaDrawer`). Desde a etapa 8 da tela
+     * única o link antigo abre as Metas ao lado da conversa (`/ia/unica?lado=metas`). As 4 Blades saíram;
      * as rotas GET ficam como redirect pra quem tem link antigo. `show`/`edit` seguem com
      * `findOrFail` ANTES do redirect: meta de outro tenant continua 404 (Tier 0).
      */
     public function create()
     {
-        return redirect()->route('jana.index');
+        return redirect()->route('jana.unica', ['lado' => 'metas']);
     }
 
     /**
@@ -148,14 +154,14 @@ class MetasController extends Controller
     {
         Meta::findOrFail($id);
 
-        return redirect()->route('jana.index');
+        return redirect()->route('jana.unica', ['lado' => 'metas']);
     }
 
     public function edit($id)
     {
         Meta::findOrFail($id);
 
-        return redirect()->route('jana.index');
+        return redirect()->route('jana.unica', ['lado' => 'metas']);
     }
 
     public function update(UpdateMetaRequest $request, $id)

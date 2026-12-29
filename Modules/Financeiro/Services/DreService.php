@@ -8,7 +8,9 @@ use App\Business;
 use App\Util\OtelHelper;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Models\TituloBaixa;
 
 /**
  * DreService — Demonstração de Resultado hierárquica gerencial.
@@ -24,7 +26,7 @@ use Modules\Financeiro\Models\Titulo;
  *  Q1: mapping declarativo PHP via DRE_TEMPLATE (prefixos `fin_planos_conta.codigo`)
  *  Q2: % RL = base Receita Líquida COM SINAL preservado
  *  Q3: Δ% vs mês anterior literal (não média 3m)
- *  Q4: F1 só "mes" funcional; trim/ano/12m label "em breve" (vazio aqui)
+ *  Q4: a tela só oferece "mes"; `?periodo=trimestre|ano|12m` soma o período inteiro (2026-12-24)
  *  Q5: Resultado operacional SEMPRE highlight preto (zero OK)
  *  Q6: meta margem operacional 12% hardcode F1
  *  Q7: Top 3 categorias receita — mesma query do DRE (sem N+1)
@@ -40,6 +42,32 @@ class DreService
      * F2 vira config `business_settings.dre_margem_meta` (US-FIN-DRE-META).
      */
     private const MARGEM_META_PCT = 12.0;
+
+    /**
+     * Linha da despesa "Perdas com clientes" (decisão [W] 2026-12-18): vem das baixas `perda`, não
+     * de um plano de contas. O de-para explícito (`dre_linha = despesas`) põe a linha em Despesas
+     * operacionais sem depender de o negócio ter a conta no plano.
+     */
+    public const PERDAS_CODIGO = '5.9';
+
+    public const PERDAS_NOME = 'Perdas com clientes';
+
+    /**
+     * Linha da dedução "Descontos concedidos" (decisão [W] 2026-12-22): vem das baixas `desconto`
+     * (TituloBaixa::MEIO_DESCONTO), pelo mês da baixa, em (−) Deduções pelo de-para explícito
+     * (`dre_linha = deducoes`), sem depender de o negócio ter a conta no plano.
+     */
+    public const DESCONTOS_CODIGO = '3.1.02.9';
+
+    public const DESCONTOS_NOME = 'Descontos concedidos';
+
+    /** Linhas sintéticas de juros, multa e desconto obtido (US-FIN-104), fora do plano de contas. */
+    public const JUROS_CODIGO = 'juros-e-multa';
+
+    /** Linha sintética do ICMS-ST cobrado na venda, que abate a receita bruta (ADR 0482 D9, US-FIN-110). */
+    public const ICMS_ST_CODIGO = 'icms-st-cobrado';
+
+    public const ICMS_ST_NOME = '(−) ICMS-ST cobrado do cliente';
 
     /**
      * Template DRE hierárquico canônico — espelha `TelaDRE` linha 340-359.
@@ -166,8 +194,10 @@ class DreService
      * Monta DRE hierárquica.
      *
      * @param  int          $businessId   Tier 0 IRREVOGÁVEL (ADR 0093) — sempre via argumento
-     * @param  string       $periodoTipo  'mes' (F1 funcional); 'trimestre'|'ano'|'12m' renderizam vazios (US-FIN-DRE-PERIODOS)
+     * @param  string       $periodoTipo  'mes'|'trimestre'|'ano'|'12m', as mesmas janelas do balancete
+     *                                    (resolverPeriodo); a comparação é com o período anterior de mesmo tamanho
      * @param  string|null  $anchorMes    formato 'YYYY-MM'. Default: now()->format('Y-m')
+     * @param  bool|null    $semIcmsSt    null = a chave D9 da empresa; true/false só para a prévia do financeiro:aplicar-regra-d9
      *
      * @return array{
      *   meta: array{
@@ -180,16 +210,17 @@ class DreService
      *     business_name: string,
      *     business_id: int,
      *     aviso_sem_mapping: bool,
+     *     fora_do_resultado: array{receber: float, pagar: float, qtd: int},
      *   },
      *   linhas: array,
      *   margem_operacional: array{atual_pct: float, meta_pct: float, prev_pct: float, delta_pp: float},
      *   top_categorias_receita: array<int, array{label: string, valor: float, pct: float}>,
      * }
      */
-    public function montar(int $businessId, string $periodoTipo = 'mes', ?string $anchorMes = null): array
+    public function montar(int $businessId, string $periodoTipo = 'mes', ?string $anchorMes = null, ?bool $semIcmsSt = null): array
     {
-        return OtelHelper::spanBiz('financeiro.dre.montar', function () use ($businessId, $periodoTipo, $anchorMes): array {
-            return $this->montarInternal($businessId, $periodoTipo, $anchorMes);
+        return OtelHelper::spanBiz('financeiro.dre.montar', function () use ($businessId, $periodoTipo, $anchorMes, $semIcmsSt): array {
+            return $this->montarInternal($businessId, $periodoTipo, $anchorMes, $semIcmsSt ?? RegrasDreDaEmpresa::ativa($businessId, 'd9'));
         }, [
             'business_id' => $businessId,
             'periodo_tipo' => $periodoTipo,
@@ -198,17 +229,27 @@ class DreService
 
     /**
      * @return array{
-     *   meta: array{periodo_tipo: string, periodo_label: string, periodo_label_prev: string, anchor_mes: string, prev_mes: string, base_rl: float, business_name: string, business_id: int, aviso_sem_mapping: bool},
+     *   meta: array{periodo_tipo: string, periodo_label: string, periodo_label_prev: string, anchor_mes: string, prev_mes: string, base_rl: float, business_name: string, business_id: int, aviso_sem_mapping: bool, fora_do_resultado: array{receber: float, pagar: float, qtd: int}},
      *   linhas: array,
      *   margem_operacional: array{atual_pct: float, meta_pct: float, prev_pct: float, delta_pp: float},
      *   top_categorias_receita: array<int, array{label: string, valor: float, pct: float}>,
      * }
      */
-    private function montarInternal(int $businessId, string $periodoTipo, ?string $anchorMes): array
+    private function montarInternal(int $businessId, string $periodoTipo, ?string $anchorMes, bool $semIcmsSt): array
     {
-        // ───────── 1) Resolver período (atual + mês anterior) ─────────
-        [$anchor, $prev] = $this->resolverMeses($anchorMes);
-        $meses = [$anchor->format('Y-m'), $prev->format('Y-m')];
+        // ───────── 1) Resolver período (atual + anterior de mesmo tamanho) ─────────
+        [$inicio, $fim, $periodoLabel] = $this->resolverPeriodo($periodoTipo, $anchorMes);
+        $anchor = $this->resolverMeses($anchorMes)[0];
+        $mesesAtual = $this->mesesEntre($inicio, $fim);
+        $inicioPrev = $inicio->copy()->subMonthsNoOverflow(count($mesesAtual));
+        $prev = $fim->copy()->startOfMonth()->subMonthsNoOverflow(count($mesesAtual));
+        $mesesPrev = $this->mesesEntre($inicioPrev, $prev);
+        $periodoLabelPrev = match ($periodoTipo) {
+            'trimestre', '12m' => $this->mesLabelPtBr($inicioPrev).' a '.$this->mesLabelPtBr($prev),
+            'ano' => 'Ano '.$prev->format('Y'),
+            default => $this->mesLabelPtBr($prev),
+        };
+        $meses = array_merge($mesesPrev, $mesesAtual);
 
         // ───────── 2) Carregar todos os Titulo do período agrupados ─────────
         // 1 query: GROUP BY (competencia_mes, plano_conta_id). Cobre atual + prev.
@@ -229,6 +270,7 @@ class DreService
                 'fin_planos_conta.tipo AS plano_tipo',
                 'fin_planos_conta.dre_linha AS plano_dre_linha',
                 DB::raw('SUM(fin_titulos.valor_total) AS total'),
+                DB::raw('COUNT(*) AS qtd'),
             )
             ->groupBy(
                 'fin_titulos.competencia_mes',
@@ -241,17 +283,46 @@ class DreService
             )
             ->get();
 
-        // ───────── 3) Particionar por mês ─────────
-        $rowsAtual = $rows->where('competencia_mes', $anchor->format('Y-m'));
-        $rowsPrev = $rows->where('competencia_mes', $prev->format('Y-m'));
-
         // ───────── 4) Detectar mapping ─────────
         // Se nenhum titulo tem plano_codigo OU nenhum codigo bate com prefixos
         // do DRE_TEMPLATE, ligamos aviso_sem_mapping (frontend mostra banner).
+        // Lido só dos títulos: a linha de perdas (abaixo) é sintética e não diz nada do plano.
         $avisoSemMapping = $this->detectarSemMapping($rows);
+        $foraDoResultado = $this->foraDoResultado($rows->whereIn('competencia_mes', $mesesAtual), $rows->whereIn('competencia_mes', $mesesPrev));
+
+        // ───────── 4.5) Perdas com clientes (baixas `perda`, pelo mês da baixa) ─────────
+        $rows = $rows->toBase()->concat($this->perdasComClientes($businessId, $meses));
+
+        // ───────── 4.6) Descontos concedidos (baixas `desconto`, pelo mês da baixa) ─────────
+        $rows = $rows->concat($this->linhaPorMeioDeBaixa($businessId, $meses, TituloBaixa::MEIO_DESCONTO, [
+            'plano_codigo' => self::DESCONTOS_CODIGO, 'plano_nome' => self::DESCONTOS_NOME,
+            'plano_tipo' => 'receita', 'plano_dre_linha' => 'deducoes',
+        ]));
+
+        // ───────── 4.7) Juros e multa da baixa, na empresa que ligou a função (US-FIN-104) ─────────
+        if (app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->ligado($businessId, 'juros_no_resultado')) {
+            $rows = $rows->concat($this->acrescimosDasBaixas($businessId, $meses));
+        }
+
+        // ───────── 4.75) ICMS-ST cobrado na venda não é receita; ligado por padrão, a empresa pode desligar (ADR 0482 D9, ADR 0513) ─────────
+        if ($semIcmsSt) {
+            $rows = $rows->concat($this->icmsStNaReceita($businessId, $meses));
+        }
+
+        // ───────── 4.8) Linhas de outras áreas (US-FIN-105): vazio quando a função delas está desligada ─────────
+        foreach (app()->tagged(\App\Contracts\Financeiro\LinhasDoResultado::TAG) as $fonte) {
+            $rows = $rows->concat(collect($fonte->doPeriodo($businessId, $meses))->map(fn (array $l) => (object) ['competencia_mes' => $l['mes'], 'titulo_tipo' => 'pagar', 'plano_conta_id' => null,
+                'plano_codigo' => null, 'plano_nome' => $l['nome'], 'plano_tipo' => 'despesa', 'plano_dre_linha' => $l['linha'], 'total' => $l['centavos'] / 100]));
+        }
+
+        // ───────── 3) Particionar por período ─────────
+        $rowsAtual = $rows->whereIn('competencia_mes', $mesesAtual);
+        $rowsPrev = $rows->whereIn('competencia_mes', $mesesPrev);
 
         // ───────── 5) Materializar linhas ─────────
         [$linhas, $headerTotais] = $this->materializarLinhas($rowsAtual, $rowsPrev);
+        // Depois do resultado e fora da soma: o que a DRE não soube onde pôr aparece, em vez de sumir.
+        $linhas = array_merge($linhas, $foraDoResultado['linhas']);
 
         // ───────── 6) Receita líquida (base RL) ─────────
         $baseRL = (float) ($headerTotais['receita_liquida']['atual'] ?? 0.0);
@@ -271,9 +342,8 @@ class DreService
         // `$prev` ter sido sobrescrita pelo último iteration deste loop.
         foreach ($linhas as &$linhaRef) {
             $linhaV = (float) ($linhaRef['v'] ?? 0.0);
-            $linhaPrev = (float) ($linhaRef['prev'] ?? 0.0);
             $linhaRef['pct_rl'] = $baseRL != 0.0 ? round(($linhaV / $baseRL) * 100.0, 2) : 0.0;
-            $linhaRef['delta_pct'] = $linhaPrev != 0.0 ? round((($linhaV - $linhaPrev) / abs($linhaPrev)) * 100.0, 2) : 0.0;
+            $linhaRef['delta_pct'] = round(self::variacaoPct($linhaRef) ?? 0.0, 2);
         }
         unset($linhaRef);
 
@@ -302,19 +372,183 @@ class DreService
         return [
             'meta'                   => [
                 'periodo_tipo'        => $periodoTipo,
-                'periodo_label'       => $this->mesLabelPtBr($anchor),
-                'periodo_label_prev'  => $this->mesLabelPtBr($prev),
+                'periodo_label'       => $periodoLabel,
+                'periodo_label_prev'  => $periodoLabelPrev,
                 'anchor_mes'          => $anchor->format('Y-m'),
                 'prev_mes'            => $prev->format('Y-m'),
                 'base_rl'             => $baseRL,
                 'business_name'       => $businessName,
                 'business_id'         => $businessId,
                 'aviso_sem_mapping'   => $avisoSemMapping,
+                'fora_do_resultado'   => $foraDoResultado['resumo'],
             ],
             'linhas'                 => $linhas,
             'margem_operacional'     => $margemOperacional,
             'top_categorias_receita' => $topCategorias,
         ];
+    }
+
+    /**
+     * Despesa "Perdas com clientes" dos meses pedidos: soma das baixas `perda` (TituloBaixa::MEIO_PERDA)
+     * pelo mês de `data_baixa`, no formato das rows da DRE. A receita do título continua na
+     * competência dele (o título fica quitado, não cancelado); a perda entra como despesa no mês em
+     * que foi reconhecida. Fora: a linha de estorno, a baixa que foi estornada e título apagado.
+     *
+     * Multi-tenant Tier 0: business_id explícito na baixa, no título e no estorno.
+     *
+     * @param  list<string>  $meses  'YYYY-MM'
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function perdasComClientes(int $businessId, array $meses): \Illuminate\Support\Collection
+    {
+        return $this->linhaPorMeioDeBaixa($businessId, $meses, TituloBaixa::MEIO_PERDA, [
+            'plano_codigo' => self::PERDAS_CODIGO, 'plano_nome' => self::PERDAS_NOME,
+            'plano_tipo' => 'despesa', 'plano_dre_linha' => 'despesas',
+        ]);
+    }
+
+    /**
+     * Rows sintéticas da DRE para um meio de baixa sem dinheiro (perda, desconto concedido): soma das
+     * baixas daquele meio pelo mês de `data_baixa`. Fora: a linha de estorno, a baixa que foi
+     * estornada e título apagado. Multi-tenant Tier 0: business_id na baixa, no título e no estorno.
+     *
+     * @param  list<string>  $meses  'YYYY-MM'
+     * @param  array{plano_codigo: string, plano_nome: string, plano_tipo: string, plano_dre_linha: string}  $linha
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function linhaPorMeioDeBaixa(int $businessId, array $meses, string $meio, array $linha): \Illuminate\Support\Collection
+    {
+        if ($meses === []) {
+            return collect();
+        }
+        sort($meses);
+        $inicio = $meses[0].'-01';
+        $fim = Carbon::parse(end($meses).'-01')->endOfMonth()->toDateString();
+
+        // Soma por mês em PHP (sem DATE_FORMAT): a mesma consulta roda em MySQL e SQLite.
+        $porMes = [];
+        DB::table('fin_titulo_baixas as b')
+            ->join('fin_titulos as t', function ($j) use ($businessId) {
+                $j->on('t.id', '=', 'b.titulo_id')->where('t.business_id', '=', $businessId);
+            })
+            ->where('b.business_id', $businessId)
+            ->where('b.meio_pagamento', $meio)
+            ->whereNull('b.estorno_de_id')
+            ->whereNotExists(function ($q) use ($businessId) {
+                $q->select(DB::raw(1))->from('fin_titulo_baixas as e')
+                  ->whereColumn('e.estorno_de_id', 'b.id')->where('e.business_id', $businessId);
+            })
+            ->whereNull('t.deleted_at')
+            ->whereBetween('b.data_baixa', [$inicio, $fim])
+            ->get(['b.data_baixa', 'b.valor_baixa'])
+            ->each(function ($b) use (&$porMes, $meses) {
+                $mes = substr((string) $b->data_baixa, 0, 7);
+                if (in_array($mes, $meses, true)) {
+                    $porMes[$mes] = ($porMes[$mes] ?? 0.0) + (float) $b->valor_baixa;
+                }
+            });
+
+        /** @var list<object> $linhas */
+        $linhas = [];
+        foreach ($porMes as $mes => $total) {
+            $linhas[] = (object) ([
+                'competencia_mes' => (string) $mes,
+                'titulo_tipo'     => 'receber',
+                'plano_conta_id'  => null,
+            ] + $linha + ['total' => round($total, 2)]);
+        }
+
+        return collect($linhas);
+    }
+
+    /**
+     * US-FIN-104: juros e multa das baixas, pelo mês de `data_baixa`: o pago é despesa e o recebido abate as despesas. O
+     * desconto dado é dedução da receita, como o da baixa por desconto. Fora: estorno e o que foi estornado.
+     *
+     * @param  list<string>  $meses  'YYYY-MM'
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function acrescimosDasBaixas(int $businessId, array $meses): \Illuminate\Support\Collection
+    {
+        if ($meses === []) {
+            return collect();
+        }
+        sort($meses);
+        /** @var array<string, object> $linhas */
+        $linhas = [];
+        $somas = [];
+        TituloBaixa::semEstornadas(DB::table('fin_titulo_baixas'))
+            ->join('fin_titulos as t', fn ($j) => $j->on('t.id', '=', 'fin_titulo_baixas.titulo_id')->where('t.business_id', '=', $businessId))
+            ->where('fin_titulo_baixas.business_id', $businessId)->whereNull('t.deleted_at')->where('t.status', '!=', 'cancelado')
+            ->whereBetween('fin_titulo_baixas.data_baixa', [$meses[0].'-01', Carbon::parse(end($meses).'-01')->endOfMonth()->toDateString()])
+            ->where(fn ($q) => $q->where('fin_titulo_baixas.juros', '!=', 0)->orWhere('fin_titulo_baixas.multa', '!=', 0)->orWhere('fin_titulo_baixas.desconto', '!=', 0))
+            ->get(['fin_titulo_baixas.data_baixa', 'fin_titulo_baixas.juros', 'fin_titulo_baixas.multa', 'fin_titulo_baixas.desconto', 't.tipo'])
+            ->each(function ($b) use (&$linhas, &$somas, $meses): void {
+                $mes = substr((string) $b->data_baixa, 0, 7);
+                if (! in_array($mes, $meses, true)) {
+                    return;
+                }
+                // Lei 6.404, art. 187: despesa financeira deduzida da receita financeira, na mesma linha.
+                [$entra, $sai] = [(float) $b->juros + (float) $b->multa, (float) $b->desconto];
+                foreach ($b->tipo === 'receber'
+                    ? [[self::JUROS_CODIGO, 'Juros e multa recebidos', 'despesas', -$entra], [self::DESCONTOS_CODIGO, self::DESCONTOS_NOME, 'deducoes', $sai]]
+                    : [[self::JUROS_CODIGO, 'Juros e multa pagos', 'despesas', $entra], [self::JUROS_CODIGO, 'Descontos obtidos', 'despesas', -$sai]] as [$codigo, $nome, $linha, $valor]) {
+                    if (abs($valor) < 0.005) {
+                        continue;
+                    }
+                    $somas["{$mes}|{$nome}"] = round(($somas["{$mes}|{$nome}"] ?? 0.0) + $valor, 2);
+                    $linhas["{$mes}|{$nome}"] = (object) ['competencia_mes' => $mes, 'titulo_tipo' => $b->tipo, 'plano_conta_id' => null, 'plano_codigo' => $codigo,
+                        'plano_nome' => $nome, 'plano_tipo' => $linha === 'deducoes' ? 'receita' : 'despesa', 'plano_dre_linha' => $linha, 'total' => $somas["{$mes}|{$nome}"]];
+                }
+            });
+
+        return collect(array_values($linhas));
+    }
+
+    /**
+     * US-FIN-110 (ADR 0482 D9): o ICMS-ST das vendas que estão na receita bruta, com sinal negativo, por mês. O título
+     * continua cheio, porque o cliente paga o ST; só a DRE deixa de contá-lo como receita (CPC 47, valor de terceiros).
+     *
+     * Uma vez por venda, pelo título principal (`parcela_numero` nulo): as parcelas e as baixas em partes têm a mesma
+     * competência e a soma dos títulos vivos é o total da venda (TituloAutoService::aplicarPlanoDeParcelas), então não há
+     * rateio nem arredondamento. Fora: título cancelado ou apagado e conta que não cai em receita bruta. A receita da
+     * venda paga no caixa com a D2 desligada vem do fechamento de caixa, sem ligação com a venda: não é alcançada aqui.
+     *
+     * Multi-tenant Tier 0: business_id no título, na venda e no plano.
+     *
+     * @param  list<string>  $meses  'YYYY-MM'
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    public function icmsStNaReceita(int $businessId, array $meses): \Illuminate\Support\Collection
+    {
+        if ($meses === [] || ! Schema::hasColumn('transactions', 'icms_st_valor')) {
+            return collect();
+        }
+        /** @var array<string, int> $porMes */
+        $porMes = [];
+        DB::table('fin_titulos as t')
+            ->join('transactions as tx', fn ($j) => $j->on('tx.id', '=', 't.origem_id')->where('tx.business_id', '=', $businessId))
+            ->leftJoin('fin_planos_conta as p', fn ($j) => $j->on('p.id', '=', 't.plano_conta_id')->where('p.business_id', '=', $businessId))
+            ->where('t.business_id', $businessId)->where('t.origem', 'venda')->where('t.tipo', 'receber')->whereNull('t.parcela_numero')
+            ->whereIn('t.competencia_mes', $meses)->where('t.status', '!=', 'cancelado')->whereNull('t.deleted_at')
+            ->where('tx.type', 'sell')->where('tx.icms_st_valor', '>', 0)
+            ->get(['t.competencia_mes', 't.tipo as titulo_tipo', 'tx.icms_st_valor', 'p.codigo as plano_codigo', 'p.tipo as plano_tipo', 'p.dre_linha as plano_dre_linha'])
+            ->each(function (object $r) use (&$porMes): void {
+                if ($this->rowPertenceALinha($r, '3.1.01.', 'receita', 'receita_bruta')) {
+                    $porMes[$r->competencia_mes] = ($porMes[$r->competencia_mes] ?? 0) + (int) round((float) $r->icms_st_valor * 100);
+                }
+            });
+
+        /** @var list<object> $linhas */
+        $linhas = [];
+        foreach ($porMes as $mes => $centavos) {
+            $linhas[] = (object) [
+                'competencia_mes' => (string) $mes, 'titulo_tipo' => 'receber', 'plano_conta_id' => null, 'plano_codigo' => self::ICMS_ST_CODIGO,
+                'plano_nome' => self::ICMS_ST_NOME, 'plano_tipo' => 'receita', 'plano_dre_linha' => 'receita_bruta', 'total' => -$centavos / 100,
+            ];
+        }
+
+        return collect($linhas);
     }
 
     /**
@@ -337,7 +571,7 @@ class DreService
     {
         if ($anchorMes && preg_match('/^\d{4}-\d{2}$/', $anchorMes)) {
             try {
-                $anchor = Carbon::createFromFormat('Y-m', $anchorMes)->startOfMonth();
+                $anchor = Carbon::createFromFormat('!Y-m', $anchorMes)->startOfMonth();
             } catch (\Throwable $e) {
                 $anchor = Carbon::now()->startOfMonth();
             }
@@ -388,6 +622,108 @@ class DreService
     }
 
     /**
+     * Títulos do período que não caem em nenhuma linha da DRE: sem conta do plano, ou com uma conta que a
+     * DRE não reconhece (o balanço, por exemplo). A conta marcada `fora` no de-para não entra: foi decisão.
+     *
+     * @return array{resumo: array{receber: float, pagar: float, qtd: int}, linhas: list<array{type: string, label: string, v: float, prev: float, indent: int}>}
+     */
+    private function foraDoResultado(\Illuminate\Support\Collection $rowsAtual, \Illuminate\Support\Collection $rowsPrev): array
+    {
+        $grupos = array_filter(self::DRE_TEMPLATE, fn (array $l) => $l['type'] === 'h');
+        $soma = function (\Illuminate\Support\Collection $rows, string $tipo) use ($grupos): array {
+            $total = 0.0;
+            $qtd = 0;
+            foreach ($rows as $r) {
+                if ($r->titulo_tipo !== $tipo || ($r->plano_dre_linha ?? '') !== '') {
+                    continue;
+                }
+                foreach ($grupos as $g) {
+                    if ($this->rowPertenceALinha($r, $g['codigo_prefix'], $g['tipo'], $g['dre_linha'])) {
+                        continue 2;
+                    }
+                }
+                $total += (float) $r->total;
+                $qtd += (int) $r->qtd;
+            }
+
+            return [round($total, 2), $qtd];
+        };
+
+        $resumo = ['receber' => 0.0, 'pagar' => 0.0, 'qtd' => 0];
+        $linhas = [];
+        foreach (['receber' => ['a receber', 1], 'pagar' => ['a pagar', -1]] as $tipo => [$rotulo, $sinal]) {
+            [$total, $qtd] = $soma($rowsAtual, $tipo);
+            if ($qtd === 0) {
+                continue;
+            }
+            $resumo[$tipo] = $total;
+            $resumo['qtd'] += $qtd;
+            $linhas[] = [
+                'type'   => 'i',
+                'label'  => "Sem classificação, fora do resultado: {$qtd} ".($qtd === 1 ? 'lançamento ' : 'lançamentos ').$rotulo,
+                'v'      => round($total * $sinal, 2),
+                'prev'   => round($soma($rowsPrev, $tipo)[0] * $sinal, 2),
+                'indent' => 0,
+                'reduz'  => $sinal < 0,
+            ];
+        }
+
+        return ['resumo' => $resumo, 'linhas' => $linhas];
+    }
+
+    /**
+     * Os lançamentos que formam uma linha do resultado no mês, pela mesma regra da tela (rowPertenceALinha), com o sinal
+     * dela. Perda, desconto, juros e linhas de outras áreas não são títulos: entram pelo total, como na tela (US-FIN-105).
+     *
+     * @return list<array{data: string|null, numero: string, pessoa: string, conta: string, centavos: int}>
+     */
+    public function lancamentosDaLinha(int $businessId, string $mes, string $dreLinha, ?int $planoContaId = null): array
+    {
+        $tpl = collect(self::DRE_TEMPLATE)->firstWhere(fn (array $t) => $t['type'] === 'h' && $t['dre_linha'] === $dreLinha);
+        if ($tpl === null) {
+            return [];
+        }
+        $sinal = (int) ($tpl['sign'] ?? 1);
+        $itens = [];
+        $titulos = [];
+        DB::table('fin_titulos as t')->leftJoin('fin_planos_conta as p', 'p.id', '=', 't.plano_conta_id')
+            ->where('t.business_id', $businessId)->where('t.competencia_mes', $mes)->where('t.status', '!=', 'cancelado')->whereNull('t.deleted_at')
+            ->where(fn ($q) => $this->semParcelaDeAgrupamento($q, 't.origem_chave'))
+            ->when($planoContaId !== null, fn ($q) => $q->where('t.plano_conta_id', $planoContaId))
+            ->orderBy('t.emissao')->orderBy('t.id')
+            ->get(['t.emissao', 't.numero', 't.cliente_descricao', 't.valor_total', 't.tipo as titulo_tipo', 'p.codigo as plano_codigo', 'p.nome as plano_nome', 'p.tipo as plano_tipo', 'p.dre_linha as plano_dre_linha'])
+            ->each(function (object $r) use (&$itens, &$titulos, $tpl, $sinal): void {
+                if (! $this->rowPertenceALinha($r, $tpl['codigo_prefix'], $tpl['tipo'], $tpl['dre_linha'])) {
+                    return;
+                }
+                $centavos = (int) round((float) $r->valor_total * 100) * $sinal;
+                $conta = (string) ($r->plano_nome ?? '(sem categoria)');
+                $titulos[$conta] = ($titulos[$conta] ?? 0) + $centavos;
+                $itens[] = ['data' => (string) $r->emissao, 'numero' => (string) $r->numero, 'pessoa' => (string) $r->cliente_descricao, 'conta' => $conta, 'centavos' => $centavos];
+            });
+        if ($planoContaId !== null) {
+            return $itens;
+        }
+        $naSecao = false;
+        foreach ($this->montar($businessId, 'mes', $mes)['linhas'] as $l) {
+            if (($l['type'] ?? '') !== 'i') {
+                $naSecao = $l['label'] === $tpl['label'];
+            } elseif ($naSecao && ($sobra = (int) round($l['v'] * 100) - ($titulos[(string) $l['label']] ?? 0)) !== 0 && ! isset($titulos[(string) $l['label']])) {
+                $itens[] = ['data' => null, 'numero' => 'Total do mês', 'pessoa' => '', 'conta' => (string) $l['label'], 'centavos' => $sobra];
+            }
+        }
+
+        return $itens;
+    }
+
+    /** O total de uma conta do plano no mês, em centavos, como a tela soma (US-FIN-105). */
+    public function totalDoPlano(int $businessId, string $mes, int $planoContaId): int
+    {
+        return (int) round((float) DB::table('fin_titulos')->where('business_id', $businessId)->where('competencia_mes', $mes)->where('status', '!=', 'cancelado')->whereNull('deleted_at')
+            ->where(fn ($q) => $this->semParcelaDeAgrupamento($q, 'origem_chave'))->where('plano_conta_id', $planoContaId)->sum('valor_total') * 100);
+    }
+
+    /**
      * Resultado operacional de um conjunto de títulos agrupados, pela MESMA regra da tela (DRE_TEMPLATE +
      * rowPertenceALinha). Existe para a simulação da ADR 0482 (D-G6), que monta os títulos de cada cenário
      * e precisa da conta da DRE sem copiá-la. Cada item: plano_codigo, plano_nome, plano_tipo,
@@ -398,6 +734,41 @@ class DreService
         [, $totais] = $this->materializarLinhas($rows, collect());
 
         return round((float) ($totais['resultado_operacional']['atual'] ?? 0.0), 2);
+    }
+
+    /**
+     * Em que linha da DRE esta conta do plano cai, pela MESMA regra da tela; null = fora do resultado. Existe para a
+     * conferência da DRE (US-FIN-109) não copiar a regra. Lê plano_codigo, plano_tipo, plano_dre_linha e titulo_tipo.
+     */
+    public function linhaDaConta(object $row): ?string
+    {
+        foreach (self::DRE_TEMPLATE as $l) {
+            if ($l['type'] === 'i_group' && $this->rowPertenceALinha($row, $l['codigo_prefix'], $l['tipo'], $l['dre_linha'])) {
+                return $l['dre_linha'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Variação da linha sobre o período anterior, em %, sem arredondar; null = sem base de comparação.
+     * Dedução, custo e despesa são negativos na DRE, mas a variação fala do gasto: de 10.000 para 13.000 é +30%
+     * (UC-DRE-14). Se foi bom ou ruim, quem diz é a cor. É a única conta da variação: tela, PDF, Excel e CSV leem daqui.
+     *
+     * @param  array<string, mixed>  $linha
+     */
+    public static function variacaoPct(array $linha): ?float
+    {
+        $v = (float) ($linha['v'] ?? 0.0);
+        $prev = (float) ($linha['prev'] ?? 0.0);
+        if ($prev == 0.0) {
+            return null;
+        }
+        // O ICMS-ST do cliente mora dentro da receita bruta e também é negativo: item que reduz nos dois períodos.
+        $reduz = ($linha['reduz'] ?? false) || (($linha['type'] ?? '') === 'i' && $v <= 0.0 && $prev < 0.0);
+
+        return (($reduz ? $prev - $v : $v - $prev) / abs($prev)) * 100.0;
     }
 
     /**
@@ -427,6 +798,7 @@ class DreService
                     'kind'  => $tpl['kind'] ?? 'rec',
                     'v'     => round($valAtual, 2),
                     'prev'  => round($valPrev, 2),
+                    'reduz' => $sign < 0,
                 ];
 
                 if (! empty($tpl['key'])) {
@@ -444,6 +816,7 @@ class DreService
                         'v'      => round($it['v'], 2),
                         'prev'   => round($it['prev'], 2),
                         'indent' => $indent,
+                        'reduz'  => $sign < 0,
                     ];
                 }
             } elseif ($type === 'subtotal') {
@@ -646,7 +1019,8 @@ class DreService
     {
         $items = $this->itemsPorPrefix($rowsAtual, collect(), '3.1.01.', 'receita', 1, 'receita_bruta');
 
-        $top = array_slice($items, 0, 3);
+        // O ICMS-ST que abate a receita (D9) é linha da seção, não categoria de receita.
+        $top = array_slice(array_values(array_filter($items, fn (array $it) => $it['label'] !== self::ICMS_ST_NOME)), 0, 3);
 
         return array_map(function ($it) use ($baseRL) {
             $valor = (float) $it['v'];
@@ -724,6 +1098,7 @@ class DreService
      *  - Passivo Circulante:
      *      • Contas a Pagar            = SUM(fin_titulos.valor_aberto) WHERE tipo='pagar'   AND status IN ('aberto','parcial')
      *  - Patrimônio Líquido (derivado): PL = Ativo Total - Passivo Total
+     *  - Data passada: posição DAQUELE dia (posicaoPassada), não os saldos de hoje
      *  - Equação: Ativo = Passivo + PL (validar — equacao_ok sempre true por construção;
      *    serve pra UI checar invariante)
      *
@@ -748,7 +1123,7 @@ class DreService
      *   passivo_total: float,
      *   patrimonio_liquido: float,
      *   equacao_ok: bool,
-     *   meta: array{business_id: int, business_name: string},
+     *   meta: array{business_id: int, business_name: string, contas_sem_saldo_na_data: int},
      * }
      */
     public function montarBalanco(int $businessId, ?string $anchorData = null): array
@@ -767,12 +1142,15 @@ class DreService
      *   passivo_total: float,
      *   patrimonio_liquido: float,
      *   equacao_ok: bool,
-     *   meta: array{business_id: int, business_name: string},
+     *   meta: array{business_id: int, business_name: string, contas_sem_saldo_na_data: int},
      * }
      */
     private function montarBalancoInternal(int $businessId, ?string $anchorData): array
     {
         $data = $this->resolverDataReferencia($anchorData);
+        if ($data->lt(Carbon::now()->startOfDay())) {
+            return $this->formatarBalanco($businessId, $data, ...$this->posicaoPassada($businessId, $data));
+        }
 
         // ───────── Saldo em Contas Bancárias ─────────
         // saldo_cached = saldo sincronizado via API banco (Inter/Asaas).
@@ -799,6 +1177,75 @@ class DreService
             ->whereNull('deleted_at')
             ->sum('valor_aberto');
 
+        return $this->formatarBalanco($businessId, $data, $saldoBancos, $contasReceber, $contasPagar, 0);
+    }
+
+    /**
+     * Posição numa data que já passou: título pelo que faltava nele no dia (valor menos as baixas até a
+     * data), dos emitidos até lá; conta bancária pelo saldo de hoje menos o que o extrato registrou depois.
+     * Conta sem extrato que alcance a data não tem como ser recuada: fica fora da soma e é contada no
+     * aviso, porque o saldo de hoje num balanço antigo é número errado com cara de certo. Título
+     * cancelado depois da data fica fora (o sistema não guarda quando foi cancelado).
+     *
+     * @return array{0: float, 1: float, 2: float, 3: int} bancos, a receber, a pagar, contas sem saldo na data
+     */
+    private function posicaoPassada(int $businessId, Carbon $data): array
+    {
+        $dia = $data->toDateString();
+
+        $baixado = DB::table('fin_titulo_baixas')
+            ->where('business_id', $businessId)
+            ->groupBy('titulo_id')
+            ->selectRaw('titulo_id, SUM(CASE WHEN data_baixa <= ? THEN valor_baixa ELSE 0 END) AS baixado', [$dia]);
+        $porTipo = DB::table('fin_titulos as t')
+            ->leftJoinSub($baixado, 'b', 'b.titulo_id', '=', 't.id')
+            ->where('t.business_id', $businessId)
+            ->whereNull('t.deleted_at')
+            ->where('t.status', '!=', 'cancelado')
+            ->where('t.emissao', '<=', $dia)
+            // Quitado sem baixa registrada (importado do sistema antigo): não se sabe quando foi pago.
+            ->where(fn ($q) => $q->where('t.status', '!=', 'quitado')->orWhereNotNull('b.titulo_id'))
+            ->groupBy('t.tipo')
+            ->selectRaw('t.tipo, SUM(GREATEST(t.valor_total - COALESCE(b.baixado, 0), 0)) AS aberto')
+            ->pluck('aberto', 'tipo');
+
+        $bancos = 0.0;
+        $semSaldo = 0;
+        $contas = DB::table('fin_contas_bancarias')
+            ->where('business_id', $businessId)
+            ->whereNull('deleted_at')
+            ->whereNotNull('saldo_cached')
+            ->get(['id', 'saldo_cached']);
+        foreach ($contas as $c) {
+            $extrato = fn () => DB::table('fin_extrato_lancamentos')
+                ->where('business_id', $businessId)->where('conta_bancaria_id', $c->id);
+            if (! $extrato()->where('data', '<=', $dia)->exists()) {
+                $semSaldo++;
+
+                continue;
+            }
+            $depois = (float) $extrato()->where('data', '>', $dia)
+                ->selectRaw("COALESCE(SUM(CASE WHEN tipo = 'D' THEN -ABS(valor) ELSE ABS(valor) END), 0) AS s")->value('s');
+            $bancos += (float) $c->saldo_cached - $depois;
+        }
+
+        return [$bancos, (float) ($porTipo['receber'] ?? 0), (float) ($porTipo['pagar'] ?? 0), $semSaldo];
+    }
+
+    /**
+     * @return array{
+     *   data_referencia: string,
+     *   ativo_circulante: array{saldo_bancos: float, contas_a_receber: float, total: float},
+     *   passivo_circulante: array{contas_a_pagar: float, total: float},
+     *   ativo_total: float,
+     *   passivo_total: float,
+     *   patrimonio_liquido: float,
+     *   equacao_ok: bool,
+     *   meta: array{business_id: int, business_name: string, contas_sem_saldo_na_data: int},
+     * }
+     */
+    private function formatarBalanco(int $businessId, Carbon $data, float $saldoBancos, float $contasReceber, float $contasPagar, int $contasSemSaldo): array
+    {
         $ativoCirculanteTotal = round($saldoBancos + $contasReceber, 2);
         $passivoCirculanteTotal = round($contasPagar, 2);
 
@@ -829,6 +1276,8 @@ class DreService
             'meta' => [
                 'business_id'   => $businessId,
                 'business_name' => (string) ($this->resolverBusinessName($businessId) ?? ''),
+                // Só em data passada: contas cujo extrato não alcança o dia (ficam fora de saldo_bancos).
+                'contas_sem_saldo_na_data' => $contasSemSaldo,
             ],
         ];
     }
@@ -1131,7 +1580,7 @@ class DreService
         // Resolve âncora (mes/ano)
         if ($anchorMes && preg_match('/^\d{4}-\d{2}$/', $anchorMes)) {
             try {
-                $anchor = Carbon::createFromFormat('Y-m', $anchorMes)->startOfMonth();
+                $anchor = Carbon::createFromFormat('!Y-m', $anchorMes)->startOfMonth();
             } catch (\Throwable $e) {
                 $anchor = Carbon::now()->startOfMonth();
             }

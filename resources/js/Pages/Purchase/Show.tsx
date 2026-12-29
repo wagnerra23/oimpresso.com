@@ -16,7 +16,7 @@ import { Deferred, router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
-import { Edit, Trash2, Printer, ArrowLeft, FileText, Download, Undo2 } from 'lucide-react';
+import { Edit, Trash2, Printer, ArrowLeft, FileText, Download, PackageCheck, Undo2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -51,6 +51,17 @@ interface PurchaseLine {
   lot_number: string | null;
   mfg_date: string | null;
   exp_date: string | null;
+}
+
+/** Item da compra importada do Delphi cujo produto não existe mais (UC-PURSHW-14 · decisão [W] 2A). */
+interface ItemSoTexto {
+  id: number;
+  codigo: string | null;
+  descricao: string;
+  quantidade: number;
+  unidade: string | null;
+  valor_unitario: number | null;
+  subtotal: number;
 }
 
 interface PaymentLine {
@@ -93,6 +104,8 @@ interface PurchaseDetail {
   document_name: string | null;
   // Items + totais
   purchase_lines: PurchaseLine[];
+  itens_texto?: ItemSoTexto[];
+  itens_texto_total?: number;
   payment_lines: PaymentLine[];
   net_total: number;
   discount_type: 'fixed' | 'percentage';
@@ -100,6 +113,8 @@ interface PurchaseDetail {
   discount_value: number;
   tax_breakdown: { name: string; amount: number }[];
   shipping_charges: number;
+  /** Só as despesas adicionais com valor, já com o nome de exibição (UC-PURSHW-15). */
+  additional_expenses?: { name: string; amount: number }[];
   final_total: number;
   amount_paid: number;
   payment_due: number;
@@ -110,6 +125,8 @@ interface Permissions {
   delete: boolean;
   payments: boolean;
   aprovar_preco: boolean;
+  /** US-COM-034: a empresa ligou a conferência da mercadoria. */
+  conferir?: boolean;
   /** Onda 5 (Devolução V3.2): purchase.update, compra recebida e algum item com saldo para devolver. */
   devolver?: boolean;
 }
@@ -118,6 +135,8 @@ interface Props {
   purchase: PurchaseDetail;
   permissions: Permissions;
   precos_propostos?: PrecosPropostosPayload | null;
+  /** Markup da loja em % (chave `markup_na_compra`); null = desligada. */
+  markup_na_compra?: number | null;
 }
 
 // ---------- Helpers ----------
@@ -160,7 +179,7 @@ const PAYMENT_PILL: Record<PaymentStatus, string> = {
 
 // ---------- Página principal ----------
 
-function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
+function PurchaseShow({ purchase, permissions, precos_propostos, markup_na_compra = null }: Props) {
   // Confirmação destrutiva pelo AlertDialog do DS (foco preso, Esc cancela, tema respeitado),
   // no lugar do confirm() nativo. Mesmo padrão de Purchase/Index e das listas de Estoque.
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
@@ -194,6 +213,11 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
             <Button variant="outline" size="sm" onClick={() => window.open(`/purchases/print/${purchase.id}`, '_blank')}>
               <Printer className="h-4 w-4 mr-1" /> Imprimir
             </Button>
+            {permissions.conferir && (
+              <Button variant="outline" size="sm" onClick={() => router.visit(`/compras/${purchase.id}/conferencia`)}>
+                <PackageCheck className="h-4 w-4 mr-1" /> Conferir mercadoria
+              </Button>
+            )}
             {permissions.update && (
               <Button variant="outline" size="sm" onClick={() => router.visit(`/purchases/${purchase.id}/edit`)}>
                 <Edit className="h-4 w-4 mr-1" /> Editar
@@ -226,7 +250,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmarExclusao}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
             >
               Excluir
             </AlertDialogAction>
@@ -234,6 +258,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
         </AlertDialogContent>
       </AlertDialog>
 
+      <div className="px-6 pb-8">
       {/* 3 cards: Fornecedor / Empresa / Resumo */}
       <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
         <Card>
@@ -324,7 +349,24 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
                   <td className="pl-2 pr-4 text-right tabular-nums font-medium">{brl(line.subtotal)}</td>
                 </tr>
               ))}
-              {purchase.purchase_lines.length === 0 && (
+              {(purchase.itens_texto ?? []).map((item, idx) => (
+                <tr key={`texto-${item.id}`} className="h-11 text-[13px] border-b border-border">
+                  <td className="pl-4 pr-2 text-muted-foreground tabular-nums">{purchase.purchase_lines.length + idx + 1}</td>
+                  <td className="px-2">
+                    <div className="font-medium text-foreground">{item.descricao}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {item.codigo ? `${item.codigo} · ` : ''}produto não cadastrado
+                    </div>
+                  </td>
+                  <td className="px-2 text-muted-foreground tabular-nums text-[12px]">—</td>
+                  <td className="px-2 text-right tabular-nums">{item.quantidade} <span className="text-muted-foreground text-[11px]">{item.unidade ?? ''}</span></td>
+                  <td className="px-2 text-right tabular-nums">{item.valor_unitario === null ? '—' : brl(item.valor_unitario)}</td>
+                  <td className="px-2 text-right tabular-nums text-muted-foreground">—</td>
+                  <td className="px-2 text-right tabular-nums text-muted-foreground">—</td>
+                  <td className="pl-2 pr-4 text-right tabular-nums font-medium">{brl(item.subtotal)}</td>
+                </tr>
+              ))}
+              {purchase.purchase_lines.length === 0 && (purchase.itens_texto ?? []).length === 0 && (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-muted-foreground text-sm">
                     <FileText className="h-8 w-8 mx-auto mb-2 text-muted-foreground/50" />
@@ -339,7 +381,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
 
       {/* Preços propostos pelo recebimento (US-COM-028) — prop deferida */}
       <Deferred data="precos_propostos" fallback={null}>
-        <PrecosPropostos dados={precos_propostos ?? null} podeAprovar={permissions.aprovar_preco} />
+        <PrecosPropostos dados={precos_propostos ?? null} podeAprovar={permissions.aprovar_preco} markup={markup_na_compra === null ? null : { compra: purchase.id, padrao: Number(markup_na_compra) }} />
       </Deferred>
 
       {/* Pagamentos + Totais */}
@@ -387,6 +429,9 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
             {purchase.shipping_charges > 0 && (
               <div className="flex justify-between"><span className="text-muted-foreground">Frete</span><span className="tabular-nums">+ {brl(purchase.shipping_charges)}</span></div>
             )}
+            {(purchase.additional_expenses ?? []).map((d, i) => (
+              <div key={`despesa-${i}`} className="flex justify-between"><span className="text-muted-foreground">{d.name}</span><span className="tabular-nums">+ {brl(d.amount)}</span></div>
+            ))}
             <div className="flex justify-between border-t border-border pt-1.5 mt-1.5">
               <span className="font-semibold">Total geral</span>
               <span className="tabular-nums font-semibold text-[15px]">{brl(purchase.final_total)}</span>
@@ -413,6 +458,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
           </CardContent>
         </Card>
       )}
+      </div>
     </>
   );
 }

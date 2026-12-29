@@ -2,19 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\View as ViewFacade;
 use Illuminate\Support\Str;
-use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Modules\Jana\Entities\Mcp\McpMemoryDocument;
 
 /**
- * Documentação do sistema em /documentacao (atrás de auth).
+ * Documentação do sistema em /documentacao — só para o nível Interno (PERMISSAO_INTERNO).
  *
  * DESENHO — por que renderiza em runtime e não serve HTML gerado:
  * a doutrina do projeto é "derivado e enforçado sobrevive; escrito e lembrado
@@ -29,6 +28,31 @@ use Modules\Jana\Entities\Mcp\McpMemoryDocument;
  */
 class DocumentacaoController extends Controller
 {
+    /**
+     * Nível Interno da base de conhecimento: decisões, contratos de tela e plano da empresa que faz
+     * o sistema. Concedida por pessoa (`documentacao:nivel-interno`), nunca pelo editor de papéis.
+     */
+    public const PERMISSAO_INTERNO = 'documentacao.interno.ver';
+
+    /**
+     * A trava mora no controlador, e não em cada rota: rota nova desta classe já nasce fechada.
+     * "Casos de uso por tela" tem controlador e permissão próprios e não passa por aqui.
+     */
+    public function __construct()
+    {
+        $this->middleware(function (Request $request, \Closure $next) {
+            abort_unless(self::podeVer($request->user()), 403);
+
+            return $next($request);
+        });
+    }
+
+    /** Sem `can()`: o Gate::before daria a documentação ao dono (`Admin#{biz}`) de qualquer empresa. */
+    public static function podeVer(?User $user): bool
+    {
+        return CasosPorTelaController::pode($user, self::PERMISSAO_INTERNO);
+    }
+
     /** Documento dono da leitura guiada, relativo à raiz do repo. */
     private const FONTE = 'memory/GUIA-DO-SISTEMA.md';
 
@@ -119,19 +143,6 @@ class DocumentacaoController extends Controller
     private const LENTES = ['operar' => 'Operar', 'construir' => 'Construir'];
 
     /**
-     * Publica o escopo do acervo pra TODA view desta rota — inclusive o layout, que é
-     * quem carrega o `aria-label` da busca e não recebe payload de método nenhum.
-     *
-     * `View::share` aqui (e não em provider) porque o alcance é exatamente este
-     * controller: quem renderiza `documentacao.*` é só ele.
-     */
-    public function __construct()
-    {
-        ViewFacade::share('escopoTipos', self::TIPOS_DOC);
-        ViewFacade::share('escopoProsa', self::escopoEmProsa());
-    }
-
-    /**
      * Os tipos do acervo em prosa PT-BR: "a, b, c e d".
      *
      * Deriva de `TIPOS_DOC` — a lista de tipos é dona; este método só a veste, na ordem
@@ -170,8 +181,8 @@ class DocumentacaoController extends Controller
      * disco a cada acesso, convertido em HTML AQUI (o cliente não roda parser de markdown) e o
      * rail derivado do frontmatter. Só a camada de render mudou.
      *
-     * `escopo` substitui o `View::share` pra esta tela: Inertia não enxerga variável
-     * compartilhada de Blade. As outras rotas ainda são Blade e seguem lendo o share.
+     * `escopo` vai como prop em toda tela da superfície: Inertia não enxerga variável
+     * compartilhada de Blade, e desde o cutover da US-DOC-001 não sobrou view Blade aqui.
      */
     public function index(Request $request): InertiaResponse
     {
@@ -271,11 +282,10 @@ class DocumentacaoController extends Controller
     /**
      * Casos de uso do catálogo de fluxos (UC-FLX-NN) na documentação do sistema.
      *
-     * DERIVADO, NÃO ESCRITO: a lista sai de `CasosDoPrototipo::CASOS` em runtime — a mesma
-     * constante que a aba "Casos de uso" de /fluxos consome e que `CatalogoModelosFluxoTest`
-     * compara com o protótipo. Id, título, regra, estado e US nunca são copiados pra markdown
-     * nem pro `.tsx`: mudou o protótipo, exporta de novo, e esta página muda no próximo acesso
-     * (ADR 0256). O estado vem rotulado por `CasosDoPrototipo::ESTADOS`.
+     * DERIVADO, NÃO ESCRITO: a lista sai de `CatalogoModelos::casos()` em runtime — a mesma
+     * que a aba "Casos de uso" de /fluxos consome: os do protótipo, que `CatalogoModelosFluxoTest`
+     * compara com o .jsx, e os prontos de cada ramo, que `CasosDosRamosTest` prova. Id, título,
+     * regra, estado e US nunca são copiados pra markdown nem pro `.tsx` (ADR 0256). O estado vem rotulado por `CasosDoPrototipo::ESTADOS`.
      */
     public function casos(Request $request): InertiaResponse
     {
@@ -283,7 +293,9 @@ class DocumentacaoController extends Controller
         $processos = [];
         $casos = [];
 
-        foreach ($catalogo::CASOS as [$id, $titulo, $processo, $etapa, $regra, $fontes, $porte, $estado, $us]) {
+        foreach (\App\Domain\Fsm\Modelos\CatalogoModelos::casos() as $caso) {
+            ['id' => $id, 'titulo' => $titulo, 'processo' => $processo, 'etapa' => $etapa, 'regra' => $regra,
+                'fontes' => $fontes, 'porte' => $porte, 'estado' => $estado, 'us' => $us] = $caso;
             $processos[$processo] = true;
             [$rotuloEstado, $tom] = $catalogo::ESTADOS[$estado];
 
@@ -314,8 +326,8 @@ class DocumentacaoController extends Controller
                 )),
             'processos' => array_keys($processos),
             'estados' => array_map(static fn (array $e): array => ['rotulo' => $e[0], 'tom' => $e[1]], $catalogo::ESTADOS),
-            'fonte' => 'app/Domain/Fsm/Modelos/CasosDoPrototipo.php',
-            'blob' => self::BLOB . 'app/Domain/Fsm/Modelos/CasosDoPrototipo.php',
+            'fonte' => 'app/Domain/Fsm/Modelos/CatalogoModelos.php',
+            'blob' => self::BLOB . 'app/Domain/Fsm/Modelos/CatalogoModelos.php',
             'buscaDisponivel' => $this->corpusDisponivel(),
             'nav' => $this->navegacao($this->lenteAtiva($request)),
             'atual' => null,
@@ -535,36 +547,31 @@ class DocumentacaoController extends Controller
         }, $m);
     }
 
-    /** Busca full-text no corpus sincronizado do git. */
-    public function buscar(Request $request): View
+    /**
+     * Busca full-text no corpus sincronizado do git.
+     *
+     * Inertia desde a US-DOC-001 (onda 4). `resultados` fica EAGER, contra o default de
+     * `Inertia::defer`: a migração é regida por contrato de paridade, e deferir muda o momento em
+     * que o resultado chega — logo o que os casos observam (RUNBOOK-busca §Estados).
+     */
+    public function buscar(Request $request): InertiaResponse
     {
         $termo = trim((string) $request->query('q', ''));
+        $indisponivel = ! $this->corpusDisponivel();
+        $resultados = [];
 
-        if (! $this->corpusDisponivel()) {
-            // Não finge resultado vazio: diz que o índice não está acessível.
-            return view('documentacao.busca', [
-                'termo' => $termo,
-                'resultados' => collect(),
-                'indisponivel' => true,
-                'nav' => $this->navegacao($this->lenteAtiva($request)),
-                'atual' => null,
-            ]);
-        }
-
-        $resultados = collect();
-
-        if (Str::length($termo) >= 2) {
+        // Sem corpus a tela diz `indisponivel` com HTTP 200 — não finge resultado vazio e não dá
+        // 503 (AR-DOC-021). Termo curto não consulta o banco (AR-DOC-022).
+        if (! $indisponivel && Str::length($termo) >= 2) {
             $resultados = $this->consultaBase()
-                ->when(true, function ($q) use ($termo) {
+                ->where(function ($sub) use ($termo) {
                     // FULLTEXT ignora palavra < 4 chars (ft_min_word_len) e stopwords —
                     // por isso o LIKE no título entra como rede de segurança, não como
                     // substituto: sem ele, buscar "NFe" ou "MCP" devolveria vazio.
-                    $q->where(function ($sub) use ($termo) {
-                        $sub->whereRaw(
-                            'MATCH(title, content_md) AGAINST (? IN NATURAL LANGUAGE MODE)',
-                            [$termo]
-                        )->orWhere('title', 'like', '%' . $termo . '%');
-                    });
+                    $sub->whereRaw(
+                        'MATCH(title, content_md) AGAINST (? IN NATURAL LANGUAGE MODE)',
+                        [$termo]
+                    )->orWhere('title', 'like', '%' . $termo . '%');
                 })
                 ->orderByRaw(
                     'MATCH(title, content_md) AGAINST (? IN NATURAL LANGUAGE MODE) DESC',
@@ -579,20 +586,28 @@ class DocumentacaoController extends Controller
                     'title' => $d->title,
                     'git_path' => $d->git_path,
                     'trecho' => $this->trecho($d->content_md, $termo),
-                ]);
+                ])
+                ->all();
         }
 
-        return view('documentacao.busca', [
+        return Inertia::render('Documentacao/Busca', [
             'termo' => $termo,
             'resultados' => $resultados,
-            'indisponivel' => false,
+            'indisponivel' => $indisponivel,
             'nav' => $this->navegacao($this->lenteAtiva($request)),
             'atual' => null,
+            'escopo' => ['tipos' => self::TIPOS_DOC, 'prosa' => self::escopoEmProsa()],
         ]);
     }
 
-    /** Abre um documento do corpus com o mesmo visual da leitura guiada. */
-    public function documento(Request $request, string $slug): View
+    /**
+     * Abre um documento do corpus com o mesmo visual da leitura guiada.
+     *
+     * Inertia desde a US-DOC-001 (onda 3). `doc` é MOLDADO, não o model: em Blade o model ficava
+     * no servidor; em Inertia ele viraria JSON no cliente, levando `content_md`, `metadata`,
+     * `scope_required` e `admin_only` junto (RUNBOOK-doc §Props · AR-DOC-051).
+     */
+    public function documento(Request $request, string $slug): InertiaResponse
     {
         if (! $this->corpusDisponivel()) {
             abort(503, 'Índice de documentação indisponível no momento.');
@@ -606,14 +621,31 @@ class DocumentacaoController extends Controller
             abort(404, 'Documento não encontrado na documentação.');
         }
 
-        return view('documentacao.doc', [
-            'doc' => $doc,
+        // A base dos links é a PASTA DO PRÓPRIO documento, não `memory/`: este acervo
+        // tem doc em subpasta (`memory/reference/…`, `memory/requisitos/<Mod>/…`), e o
+        // link relativo dele foi escrito a partir de onde ele mora.
+        [$html, $sumario] = $this->comSumario(
+            $this->paraHtml((string) $doc->content_md, $this->pastaDe($doc->git_path))
+        );
+
+        return Inertia::render('Documentacao/Doc', [
+            'doc' => [
+                'slug' => $doc->slug,
+                'title' => $doc->title,
+                'type' => $doc->type,
+                'module' => $doc->module,
+                'git_path' => $doc->git_path,
+                'git_sha' => $doc->git_sha ? substr((string) $doc->git_sha, 0, 8) : null,
+                // cast 'datetime' no model: sem format() sairia o timestamp inteiro
+                'indexed_at' => $doc->indexed_at?->format('Y-m-d'),
+                'pii_redactions_count' => (int) $doc->pii_redactions_count,
+            ],
+            'html' => $html,
+            'sumario' => $sumario,
+            'blob' => self::BLOB . $doc->git_path,
             'nav' => $this->navegacao($this->lenteAtiva($request)),
             'atual' => $slug,
-            // A base dos links é a PASTA DO PRÓPRIO documento, não `memory/`: este acervo
-            // tem doc em subpasta (`memory/reference/…`, `memory/requisitos/<Mod>/…`), e o
-            // link relativo dele foi escrito a partir de onde ele mora.
-            'html' => $this->paraHtml($doc->content_md, $this->pastaDe($doc->git_path)),
+            'escopo' => ['tipos' => self::TIPOS_DOC, 'prosa' => self::escopoEmProsa()],
         ]);
     }
 

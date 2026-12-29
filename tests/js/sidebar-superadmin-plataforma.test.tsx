@@ -1,15 +1,14 @@
 /**
- * Sidebar — itens de admin de plataforma dentro do "Super Admin" da PLATAFORMA.
+ * Sidebar — PLATAFORMA com 8 itens e sem submenu (UC-SB-16).
  *
- * [W] 2026-11-19: "o super admin do submenu foi para plataforma [...] eu acho que
- * isso tudo é Super admin". Antes: "Super Admin" na PLATAFORMA (só /superadmin) e,
- * separado, a cascata Superadmin no menu do avatar (Backup, Módulos, CMS...).
- * Agora: um lugar só, sob o item da PLATAFORMA.
+ * [W] 2026-12-22: "o submenu Super admin não preciso mais? os itens podem ficar no nivel
+ * primario" + "Visão geral deve ir para primeiro item". Antes (2026-11-19) tudo abria
+ * dentro de um submenu "Super Admin".
  *
  * Rótulos escritos à mão de propósito (§5 2026-06-05).
  */
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('@inertiajs/react', () => ({
   usePage: () => ({ props: { shell: { sidebar_counts: null, shortcuts: null } } }),
@@ -17,75 +16,102 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 import { SidebarMenu } from '@/Components/cockpit/Sidebar';
-import { aninharSuperadmin, type ShellMenuItem } from '@/Components/cockpit/shared';
+import { abrirSuperadmin, type ShellMenuItem } from '@/Components/cockpit/shared';
 
+// Como o backend publica: o item traz as telas com a área de cada uma, e os itens de
+// admin chegam soltos, na ordem de registro dos módulos.
+const tela = (area: string, label: string, href: string) => ({ key: href, area, label, href });
 const MENU: ShellMenuItem[] = [
   { label: 'Visão geral', href: '/home', group: 'landing' },
-  { label: 'Forja', href: '/forja', group: 'plataforma' },
-  { label: 'Super Admin', href: '/superadmin', group: 'plataforma' },
-  { label: 'Backup', href: '/backup' },
-  { label: 'Módulos', href: '/manage-modules' },
-  { label: 'CMS', href: '/cms' },
-  { label: 'Conector', href: '/connector' },
-  { label: 'Office Impresso', href: '/officeimpresso' },
+  { label: 'Backup', href: 'https://oimpresso.com/backup' },
+  { label: 'Módulos', href: 'https://oimpresso.com/modulos' },
+  { label: 'CMS', href: '/cms/cms-page?type=page', ghosts: [
+    { key: 'p', label: 'Páginas', href: '/cms/cms-page' },
+    { key: 's', label: 'Configurações do site', href: '/cms/site-details' },
+  ] },
+  { label: 'Conector', href: '/#', children: [{ label: 'Clientes', href: '/connector/client' }] },
+  { label: 'Office Impresso', href: '/officeimpresso/computadores', ghosts: [
+    { key: 'e', label: 'Empresas', href: '/officeimpresso/businessall' },
+  ] },
+  { label: 'Chamados', href: '/voz-do-cliente', group: 'plataforma', pendentes: 3 },
+  { label: 'Equipe', href: '/forja/trabalho', group: 'plataforma', ghosts: [
+    { key: 'lista', label: 'Lista', href: '/forja/trabalho' },
+    { key: 'planejamento', label: 'Planejamento', href: '/forja/roadmap-gantt' },
+  ] },
+  { label: 'Super Admin', href: '/superadmin', group: 'plataforma', ghosts: [
+    tela('Visão geral', 'Visão geral', '/superadmin'),
+    tela('Clientes', 'Clientes', '/superadmin/business'),
+    tela('Clientes', 'Pacotes', '/superadmin/packages'),
+    tela('Associações e clínicas', 'Indicações', '/clinica-plataforma/indicacoes'),
+    tela('Manutenção', 'Módulos', '/modulos'),
+    tela('Manutenção', 'Backup', '/backup'),
+    tela('Manutenção', 'Conector', '/connector/client'),
+    tela('Manutenção', 'Saúde do sistema', '/forja/saude'),
+  ] },
 ];
+
+const ROTULOS = ['Visão geral', 'Clientes', 'Chamados', 'Equipe', 'Office Impresso', 'Site', 'Associações e clínicas', 'Manutenção'];
+
+function plataforma(menu: ShellMenuItem[]) {
+  render(<SidebarMenu items={menu} />);
+  const grupo = screen.getByText('PLATAFORMA').closest('.sb-group')!;
+  if (!grupo.querySelector('a.sb-item')) fireEvent.click(screen.getByText('PLATAFORMA'));
+  return grupo;
+}
+const itens = (g: Element) => [...g.querySelectorAll<HTMLAnchorElement>('a.sb-item')];
+const rotulo = (a: Element) => a.querySelector('.label')?.textContent;
+const marcados = (g: Element) => itens(g).filter((a) => a.getAttribute('aria-current') === 'page').map(rotulo);
 
 beforeEach(() => {
   localStorage.clear();
+  window.history.replaceState(null, '', '/');
 });
+afterEach(cleanup);
 
-describe('aninharSuperadmin', () => {
-  it('põe Painel + os itens de admin como sub-itens do Super Admin', () => {
-    const { menu, avulsos } = aninharSuperadmin(MENU);
-    const sa = menu.find((i) => i.label === 'Super Admin')!;
-    expect(sa.href).toBeUndefined();
-    expect(sa.children!.map((c) => [c.label, c.href])).toEqual([
-      ['Painel', '/superadmin'],
-      ['Backup', '/backup'],
-      ['Módulos', '/manage-modules'],
-      ['CMS', '/cms'],
-      ['Conector', '/connector'],
-      ['Office Impresso', '/officeimpresso'],
-    ]);
-    expect(menu.map((i) => i.label)).toEqual(['Visão geral', 'Forja', 'Super Admin']);
-    expect(avulsos).toEqual([]);
+describe('UC-SB-16 · PLATAFORMA com 8 itens, sem submenu', () => {
+  it('mostra os 8 itens na ordem, com Visão geral em primeiro', () => {
+    const links = itens(plataforma(abrirSuperadmin(MENU).menu));
+    expect(links.map(rotulo)).toEqual(ROTULOS);
+    expect(links[0]!.getAttribute('href')).toBe('/superadmin');
+    expect(screen.queryByText('Super Admin')).toBeNull();
   });
 
-  it('dropdown sem link próprio leva ao filho (Conector chegava como /#)', () => {
-    const menu: ShellMenuItem[] = [
-      { label: 'Super Admin', href: '/superadmin', group: 'plataforma' },
-      { label: 'Conector', href: '#', children: [{ label: 'Clientes', href: '/connector/client' }] },
-      { label: 'CMS', children: [
-        { label: 'Páginas', href: '/cms/pages' },
-        { label: 'Blog', href: '/cms/blog' },
-      ] },
-    ];
-    const sa = aninharSuperadmin(menu).menu[0];
-    expect(sa.children!.map((c) => [c.label, c.href])).toEqual([
-      ['Painel', '/superadmin'],
-      ['Conector', '/connector/client'],
-      ['CMS · Páginas', '/cms/pages'],
-      ['CMS · Blog', '/cms/blog'],
-    ]);
+  // Uma tela de cada item, inclusive as que só se alcançam por aba.
+  it.each([
+    ['/superadmin', 'Visão geral'],
+    ['/superadmin/packages', 'Clientes'],
+    ['/voz-do-cliente', 'Chamados'],
+    ['/forja/trabalho', 'Equipe'],
+    ['/forja/roadmap-gantt', 'Equipe'],
+    ['/forja/aprovacoes', 'Equipe'],
+    ['/forja/saude', 'Manutenção'],
+    ['/officeimpresso/businessall', 'Office Impresso'],
+    ['/cms/site-details', 'Site'],
+    ['/clinica-plataforma/indicacoes', 'Associações e clínicas'],
+    ['/connector/client', 'Manutenção'],
+    ['/backup', 'Manutenção'],
+  ])('em %s marca só %s e não abre linhas embaixo', (rota, esperado) => {
+    window.history.replaceState(null, '', rota);
+    const grupo = plataforma(abrirSuperadmin(MENU).menu);
+    expect(marcados(grupo)).toEqual([esperado]);
+    expect(itens(grupo)).toHaveLength(ROTULOS.length);
   });
 
-  it('sem o item Super Admin, os itens seguem para a cascata do avatar', () => {
-    const semPai = MENU.filter((i) => i.label !== 'Super Admin');
-    const { menu, avulsos } = aninharSuperadmin(semPai);
-    expect(menu).toBe(semPai);
+  it('nenhum item sobra para a cascata do avatar', () => {
+    expect(abrirSuperadmin(MENU).avulsos).toEqual([]);
+  });
+
+  it('sem o item Super Admin, os itens de admin seguem na cascata do avatar', () => {
+    const { menu, avulsos } = abrirSuperadmin(MENU.filter((i) => i.label !== 'Super Admin'));
     expect(avulsos.map((i) => i.label)).toEqual(['Backup', 'Módulos', 'CMS', 'Conector', 'Office Impresso']);
+    expect(itens(plataforma(menu)).map(rotulo)).toEqual(['Chamados', 'Equipe']);
   });
-});
 
-describe('Sidebar · Super Admin na PLATAFORMA', () => {
-  it('abre os sub-itens dentro do sidebar, no grupo PLATAFORMA', () => {
-    render(<SidebarMenu items={aninharSuperadmin(MENU).menu} />);
-    // PLATAFORMA nasce fechado: abre o grupo, depois o item.
-    fireEvent.click(screen.getByText('PLATAFORMA'));
-    fireEvent.click(screen.getByRole('button', { name: /Super Admin/ }));
-    for (const rotulo of ['Painel', 'Backup', 'Módulos', 'CMS', 'Conector', 'Office Impresso']) {
-      const link = screen.getByRole('link', { name: rotulo });
-      expect(link.closest('.sb-group')?.querySelector('.sb-group-l')?.textContent?.trim()).toBe('PLATAFORMA');
-    }
+  it('UC-VOZ-18 · só Chamados mostra número, e zero não mostra nada', () => {
+    const numeros = (g: Element) => itens(g).map((a) => a.querySelector('.badge')?.textContent).filter(Boolean);
+    expect(numeros(plataforma(abrirSuperadmin(MENU).menu))).toEqual(['3']);
+    cleanup();
+    const semPendente = MENU.map((i) => (i.label === 'Chamados' ? { ...i, pendentes: undefined } : i));
+    expect(numeros(plataforma(abrirSuperadmin(semPendente).menu))).toEqual([]);
   });
 });

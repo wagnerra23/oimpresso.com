@@ -65,6 +65,18 @@ it('CALC-P2c · correção pela tabela oficial do MPS: DIB da tabela, DIB anteri
         ->and($t->fatorCorrecao('2026-10', '2026-11')['fonte'])->toContain('Portaria MPS nº 1.624');
 });
 
+it('CALC-P2d · tabela de dezembro/2026 (Portaria MPS 1.739) e encadeamento pela primeira tabela posterior à DIB', function () {
+    $t = new Tabelas();
+    // DIB 12/2026 usa a própria tabela: 07/1994 = 12,108847 (= 12,059403 de novembro × 1,0041).
+    expect($t->fatorCorrecao('1994-07', '2026-12')['fator'])->toBe(12.108847)
+        ->and($t->fatorCorrecao('2026-11', '2026-12')['fator'])->toBe(1.0041)
+        ->and($t->fatorCorrecao('2026-11', '2026-12')['fonte'])->toContain('Portaria MPS nº 1.739')
+        // DIB 10/2026, competência 09/1994: a Portaria 1.458/2026 publica 10,755979. Encadeado pela tabela de
+        // novembro sai 10,755979; pela de dezembro (a mais recente) sairia 10,755980.
+        ->and($t->fatorCorrecao('1994-09', '2026-10')['fator'])->toBe(10.755979)
+        ->and($t->fatorCorrecao('1994-09', '2026-10')['fonte'])->toContain('Portaria MPS nº 1.624');
+});
+
 it('CALC-P3 · o cálculo completo traz memória (salários corrigidos, média, coeficiente) e aviso sem promessa', function () {
     $salarios = [];
     for ($a = 1995; $a <= 2026; $a++) {

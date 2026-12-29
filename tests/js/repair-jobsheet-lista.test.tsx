@@ -1,7 +1,7 @@
 /**
  * Repair/JobSheet/Index — achar a OS sem rolar e recuperar quando a busca falha.
  *
- * @covers-us UC-JSIDX-09 UC-JSIDX-10
+ * @covers-us UC-JSIDX-09 UC-JSIDX-10 UC-JSIDX-11
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -32,7 +32,9 @@ const linha = (id: number, no: string, customer: string, device: string) => ({
   device,
   device_model: null,
   brand: null,
-  status: 'Em reparo',
+  // O endpoint é o mesmo do Blade: `status` é HTML; a tela usa o nome puro.
+  status: '<span class="label">Em reparo</span>',
+  status_nome: 'Em reparo',
   status_color: '#336699',
   technecian: null,
   location: null,
@@ -62,6 +64,15 @@ describe('Repair/JobSheet/Index', () => {
     expect(screen.queryByText('JS0001')).toBeNull()
     expect(screen.getByText('JS0002')).toBeTruthy()
     expect(screen.getByText(/1 de 2 OS/)).toBeTruthy()
+  })
+
+  it('UC-JSIDX-11 · a linha leva à OS pelo id e mostra o status sem HTML', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [linha(7, 'JS0007', 'Ana Teste', 'Celular A')] }) }))
+    render(<JobSheetIndex {...(props as never)} />)
+    await waitFor(() => expect(screen.getByText('JS0007')).toBeTruthy())
+    expect(screen.getByText('JS0007').closest('a')?.getAttribute('href')).toBe('/repair/job-sheet/7')
+    expect(screen.getByText('Em reparo')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('<span')
   })
 
   it('UC-JSIDX-10 · falha ao carregar oferece "Tentar de novo", que refaz a busca', async () => {

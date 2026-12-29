@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 use App\Facades\Menu;
 use App\Services\Espaco\EspacoDaEmpresa;
+use App\Services\Plataforma\PainelDaPlataforma;
 use App\Services\ShellMenuBuilder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -89,6 +90,15 @@ function u2Contato(int $biz, string $nome, string $celular): int
         'mobile' => $celular, 'contact_status' => 'active', 'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
 }
 
+/**
+ * Sufixo único só com letras: a busca também compara o NOME, e os dígitos do uniqid() às vezes
+ * traziam o trecho do celular que o teste espera NÃO achar.
+ */
+function u2SufixoSemDigito(): string
+{
+    return strtr(uniqid(), '0123456789', 'ghijklmnop');
+}
+
 /** Todo id devolvido é contato da empresa dada. */
 function u2SoDaEmpresa(array $ids, int $biz): void
 {
@@ -115,7 +125,8 @@ function u2Assinatura(int $biz, array $detalhes): void
 // ─── U2-01 · cada público vê só o seu menu, no máximo 6 itens; cada nível da clínica, o menu certo ───
 
 dataset('u2_menu_por_nivel', [
-    'Responsável técnico' => ['responsavel_tecnico', ['Hoje', 'Pacientes', 'Agenda', 'Equipe']],
+    'Responsável técnico' => ['responsavel_tecnico', ['Hoje', 'Pacientes', 'Agenda', 'Equipe', 'Gestão']],
+    'Gestor' => ['gestor', ['Hoje', 'Pacientes', 'Agenda', 'Gestão']],
     'Profissional' => ['profissional', ['Hoje', 'Pacientes', 'Agenda']],
     'Supervisionado' => ['supervisionado', ['Hoje', 'Pacientes']],
     'Recepção' => ['recepcao', ['Hoje', 'Pacientes', 'Agenda']],
@@ -188,37 +199,43 @@ it('U2-01 · UC-INICIO-05 · todo espaço declara no máximo 6 itens de menu (as
     expect(array_column((array) config('espacos.associacao.menu'), 'rotulo'))->toBe(['Início', 'Associados', 'Saúde', 'Direitos', 'Captação', 'Associação']);
 });
 
-it('U2-01 · UC-PLAHUB-01 · UC-PLACLI-01 · a plataforma (superadmin) tem o hub com 6 abas, só agregados; quem não é superadmin leva 403', function () {
+it('U2-01 · UC-PLAHUB-01 · UC-SANEG-17 · a Visão geral do superadmin mostra a plataforma só em agregados; o endereço antigo leva a ela e quem não é superadmin leva 403', function () {
     $wagner = $this->usuarioComPermissoes([], $this->t98);
     config(['constants.administrator_usernames' => $wagner->username]);
     $this->actingAs($wagner);
     session(['user.business_id' => $this->b98]);
 
-    $painel = u2Props($this, '/plataforma');
-    expect($painel['resumo']['empresas']['clinicas'])->toBeGreaterThanOrEqual(1)
-        ->and(json_encode($painel['resumo']))->not->toContain('Maria Fixture U2');
-    $clientes = u2Props($this, '/plataforma/clientes?busca='.rawurlencode(DB::table('business')->where('id', $this->c['biz'])->value('name')));
-    expect($clientes['clientes'][0]['tipo'])->toBe('clinica')
-        ->and($clientes['clientes'][0]['pessoas'])->toBeInt()
-        ->and(json_encode($clientes))->not->toContain('Maria Fixture U2');
+    // Os endereços antigos do hub levam à Visão geral e à lista única, com a busca junto.
+    $this->get('/plataforma')->assertRedirect('/superadmin');
+    $this->get('/plataforma/clientes?busca=abc')->assertRedirect('/superadmin/business?q=abc');
 
-    // A empresa operadora não é cliente: fica fora da lista (o "Entrar com registro" daria 403 — ADR 0305).
+    // A ficha da clínica diz QUANTAS pessoas ela atende, nunca quem.
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $pedir = fn (string $url, string $prop, string $tela = 'superadmin/Negocios/Index') => $this->get($url, [
+        'X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao,
+        'X-Inertia-Partial-Data' => $prop, 'X-Inertia-Partial-Component' => $tela,
+    ])->assertOk()->json('props.'.$prop);
+    $resumo = $pedir('/superadmin', 'plataforma', 'superadmin/Dashboard/Index');
+    expect($resumo['empresas']['clinicas'])->toBeGreaterThanOrEqual(1)
+        ->and(json_encode($resumo))->not->toContain('Maria Fixture U2');
+    $ficha = $pedir('/superadmin/business?negocio='.$this->c['biz'], 'detalhe');
+    expect($ficha['pessoas']['tipo'])->toBe('clinica')
+        ->and($ficha['pessoas']['total'])->toBeInt()->toBeGreaterThanOrEqual(1)
+        ->and(json_encode($ficha))->not->toContain('Maria Fixture U2');
+
+    // A empresa operadora não é cliente: fica fora da lista e a ficha dela não oferece o suporte (ADR 0305).
+    $achaA98 = fn () => array_column($pedir('/superadmin/business?q='.$this->b98, 'negocios')['linhas'], 'id');
+    expect($achaA98())->toContain($this->b98);
     config(['constants.operator_business_id' => $this->b98]);
-    $nome98 = (string) DB::table('business')->where('id', $this->b98)->value('name');
-    expect(array_column(u2Props($this, '/plataforma/clientes?busca='.rawurlencode($nome98))['clientes'], 'id'))->not->toContain($this->b98)
-        ->and(array_column(u2Props($this, '/plataforma/clientes')['clientes'], 'id'))->not->toContain($this->b98);
-
-    // As abas: exatamente 6, na ordem do padrão.
-    $abas = file_get_contents(base_path('resources/js/Components/shared/AbasDaPlataforma.tsx'));
-    preg_match_all("/rotulo: '([^']+)'/", (string) $abas, $m);
-    expect($m[1])->toBe(['Painel', 'Clientes', 'Indicações', 'Leis e mapa', 'Acessos', 'Suporte']);
+    expect($achaA98())->not->toContain($this->b98)
+        ->and($pedir('/superadmin/business?negocio='.$this->b98, 'detalhe')['suporte'])->toBeFalse();
 
     F::como($this, $this->rt, $this->c['biz']);
     $this->get('/plataforma')->assertForbidden();
     $this->get('/plataforma/clientes')->assertForbidden();
 });
 
-it('U2-01 · UC-PLAHUB-01 · as abas Leis e mapa, Acessos e Suporte do hub abrem (200) para o superadmin, e o "Entrar com registro" de um cliente também', function () {
+it('U2-01 · UC-PLAHUB-01 · as abas Leis e mapa e Acessos e a tela Suporte abrem (200) para o superadmin, e o "Entrar com registro" de um cliente também', function () {
     $wagner = $this->usuarioComPermissoes([], $this->t98);
     // O superadmin mora na empresa operadora: é ela que o faz agente do Suporte (ADR 0309).
     config(['constants.administrator_usernames' => $wagner->username, 'constants.operator_business_id' => $this->b98]);
@@ -229,6 +246,46 @@ it('U2-01 · UC-PLAHUB-01 · as abas Leis e mapa, Acessos e Suporte do hub abrem
     $this->get('/suporte/log')->assertOk();
     $this->get('/suporte/empresas')->assertOk();
     $this->get('/suporte/empresas/'.$this->c['biz'])->assertOk();
+});
+
+it('U2-01 · UC-PLAHUB-04 · cadastro feito na empresa operadora não entra em nenhum número do painel; o dos clientes entra', function () {
+    $dono = (int) DB::table('business')->where('id', $this->b98)->value('owner_id');
+    $contato = (int) DB::table('assoc_associadas')->where('business_id', $this->b98)->value('contact_id');
+    // Um atendimento e uma consulta em cada empresa: a 98 (que vira a operadora) e a clínica (cliente).
+    foreach ([[$this->b98, $contato, $dono], [$this->c['biz'], $this->c['contato'], $this->rt->id]] as [$biz, $paciente, $quem]) {
+        DB::table('clinica_atendimentos')->insert(['business_id' => $biz, 'contact_id' => $paciente, 'user_id' => $quem,
+            'profissao' => 'medicina', 'atendido_em' => now()->toDateString(), 'evolucao' => 'fixture', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('clinica_consultas')->insert(['business_id' => $biz, 'contact_id' => $paciente, 'inicio' => now(),
+            'situacao' => 'marcada', 'marcada_por' => $quem, 'created_at' => now(), 'updated_at' => now()]);
+    }
+    DB::table('business')->where('id', $this->b98)->update(['created_at' => now()]);
+
+    $numeros = function (int $operadora): array {
+        config(['constants.operator_business_id' => $operadora]);
+        $r = app(PainelDaPlataforma::class)->resumo();
+
+        return ['empresas' => $r['empresas']['total'], 'associados' => $r['associados']['ativos']] + $r['clinicas']
+            + ['novas' => end($r['semanas'])['empresas_novas']];
+    };
+    $todas = $numeros(0); // nenhuma empresa tem id 0: conta todas
+    $semOperadora = $numeros($this->b98);
+
+    // O que é da 98, contado direto nas tabelas.
+    $da98 = [
+        'empresas' => 1,
+        'associados' => DB::table('assoc_associadas')->where('business_id', $this->b98)->where('situacao', 'ativa')->count(),
+        'atendimentos_30d' => DB::table('clinica_atendimentos')->where('business_id', $this->b98)->where('atendido_em', '>=', now()->subDays(30)->toDateString())->count(),
+        'consultas_30d' => DB::table('clinica_consultas')->where('business_id', $this->b98)->where('situacao', 'marcada')->where('inicio', '>=', now()->subDays(30))->count(),
+        'convites_aceitos' => DB::table('np_convites_profissional')->where('business_id', $this->b98)->whereNotNull('usado_em')->count(),
+        'novas' => 1,
+    ];
+    foreach ($da98 as $numero => $quantos) {
+        expect($quantos)->toBeGreaterThan(0, "a fixture precisa de {$numero} na 98")
+            ->and($semOperadora[$numero])->toBe($todas[$numero] - $quantos, $numero);
+    }
+    // O uso da clínica cliente continua contado.
+    expect($semOperadora['atendimentos_30d'])->toBeGreaterThan(0)
+        ->and($semOperadora['consultas_30d'])->toBeGreaterThan(0);
 });
 
 it('U2-01 · UC-PLAHUB-02 · o painel da plataforma só conta: nenhuma coluna de pessoa, contato ou dado clínico no código', function () {
@@ -388,7 +445,7 @@ it('U2-02 · UC-BUSCA-02 · /contacts/customers (todo o ERP) só para quem vê o
 it('U2-02 · UC-BUSCA-02 · /check-mobile (todo o ERP): só quem cadastra contato; só o celular completo acha; nomes só para quem vê contatos', function () {
     $xhr = ['X-Requested-With' => 'XMLHttpRequest'];
     $celular = '489'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT); // número fictício de teste # pii-allowlist
-    $nome = 'Fixture Erp Celular '.uniqid();
+    $nome = 'Fixture Erp Celular '.u2SufixoSemDigito();
     $id = u2Contato($this->b99, $nome, $celular);
     $entrar = function ($u) {
         $this->actingAs($u);
@@ -465,7 +522,7 @@ it('U2-02 · UC-BUSCA-01 · as buscas de contato da cobrança, do WhatsApp e do 
     $fixo = '483'.str_pad((string) random_int(0, 9999999), 7, '0', STR_PAD_LEFT); // # pii-allowlist
     $codigo = '111'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT); // # pii-allowlist
     $email = 'fixture.u2.'.uniqid().'@exemplo.test';
-    $nome = 'Fixture Busca Modulos '.uniqid();
+    $nome = 'Fixture Busca Modulos '.u2SufixoSemDigito();
     $id = u2Contato($this->b99, $nome, $celular);
     DB::table('contacts')->where('id', $id)->update(['tax_number' => $cpf, 'landline' => $fixo, 'email' => $email, 'contact_id' => $codigo]);
 
@@ -548,7 +605,7 @@ it('U2-02 · UC-BUSCA-01 · as buscas de contato dos cadastros (associado) compa
     session(['user.business_id' => $this->b98]);
     RateLimiter::clear(LimiteDeBusca::chave($editor));
     $celular = '489'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT); // número fictício de teste # pii-allowlist
-    $id = u2Contato($this->b98, 'Fixture Cadastro Celular '.uniqid(), $celular);
+    $id = u2Contato($this->b98, 'Fixture Cadastro Celular '.u2SufixoSemDigito(), $celular);
 
     $busca = fn (string $q) => (array) $this->getJson('/associacoes/associadas/contatos?q='.rawurlencode($q))->assertOk()->json('contatos');
     foreach ([substr($celular, -4), $celular] as $q) {

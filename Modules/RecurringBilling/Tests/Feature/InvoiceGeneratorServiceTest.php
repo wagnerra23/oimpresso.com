@@ -53,6 +53,11 @@ beforeEach(function () {
         $this->markTestSkipped('Smoke test rodado apenas em SQLite in-memory.');
     }
 
+    // Este smoke cria só as tabelas do RB (sem fin_titulos). Com a fatura virando título
+    // (US-RB-058, ligada por [W] em 2026-12-20) o título derrubaria a transação da fatura;
+    // o lançamento no Financeiro é coberto pelo FaturaViraTituloTest, não aqui.
+    config(['recurringbilling.titulo_no_financeiro' => false]);
+
     // rb_plans (espelha migrations 2026_05_06 + 2026_05_16 v975)
     Schema::dropIfExists('rb_plans');
     Schema::create('rb_plans', function ($t) {

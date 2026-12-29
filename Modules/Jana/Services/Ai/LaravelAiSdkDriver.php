@@ -11,9 +11,11 @@ use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
 use Modules\Jana\Contracts\AiAdapter;
 use Modules\Jana\Contracts\MemoriaContrato;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Exceptions\IaNaoRespondeu;
 use Modules\Jana\Jobs\ExtrairFatosDaConversaJob;
 use Modules\Jana\Services\ContextSnapshotService;
 use Modules\Jana\Support\ContextoNegocio;
+use Modules\Jana\Support\RespostaQueFalhou;
 
 /**
  * LaravelAiSdkDriver — driver canônico de IA do Copiloto.
@@ -36,7 +38,7 @@ class LaravelAiSdkDriver implements AiAdapter
      */
     protected array $ultimoUso = ['tokens_in' => null, 'tokens_out' => null];
 
-    /** @var array{path:string,status:string,cache_hit:bool,recall_count:int,jobs_dispatched:int,error_class:?string,cartoes?:list<int>,citados?:list<array{tipo:string,id:int}>} */
+    /** @var array{path:string,status:string,cache_hit:bool,recall_count:int,jobs_dispatched:int,error_class:?string,cartoes?:list<int>,citados?:list<array{tipo:string,id:int}>,graficos?:list<array<string,mixed>>} */
     protected array $ultimoResultadoStream = [
         'path' => 'idle',
         'status' => 'idle',
@@ -169,6 +171,15 @@ class LaravelAiSdkDriver implements AiAdapter
             'error_class' => null,
         ];
 
+        // UC-JUNICA-56: "lembre que…" num assunto guarda só ali e responde sem chamar a IA.
+        if (($guardado = $this->guardarCombinado($conv, $mensagem)) !== null) {
+            $this->ultimoResultadoStream['path'] = 'combinado';
+            $this->ultimoResultadoStream['status'] = 'ok';
+            yield $guardado;
+
+            return;
+        }
+
         if (config('copiloto.dry_run')) {
             $this->ultimoResultadoStream['path'] = 'dry_run';
             $this->ultimoResultadoStream['status'] = 'ok';
@@ -229,6 +240,8 @@ class LaravelAiSdkDriver implements AiAdapter
         $tokensOut = 0;
         $textoCompleto = '';
         $ferramentas = [];
+        $erroNoFluxo = null;
+        $motivoDoFim = null;
 
         try {
             // laravel/ai Agent::stream() — retorna StreamableAgentResponse iterável.
@@ -256,9 +269,20 @@ class LaravelAiSdkDriver implements AiAdapter
                         ...($this->ultimoResultadoStream['citados'] ?? []),
                         ...RegistrosCitados::doResultado($event->toolResult->name, $event->toolResult->result),
                     ];
+                    // Gráfico que a ferramenta devolveu (nunca o texto da IA): vai num evento próprio (UC-JUNICA-74).
+                    $this->ultimoResultadoStream['graficos'] = GraficosDaResposta::juntar(
+                        $this->ultimoResultadoStream['graficos'] ?? [],
+                        GraficosDaResposta::doResultado($event->toolResult->result),
+                    );
                 }
-                // Outros eventos (StreamEnd) são ignorados aqui — usage
-                // fica disponível em $stream->usage após iteração completa.
+                // A IA aceita a chamada (HTTP 200) e avisa a falha dentro do fluxo: sem isto a conversa ficava em branco.
+                if ($event instanceof \Laravel\Ai\Streaming\Events\Error && ! $event->recoverable) {
+                    $erroNoFluxo = IaNaoRespondeu::noFluxo($event->type, $event->message);
+                }
+                // O usage do StreamEnd fica disponível em $stream->usage após iteração completa.
+                if ($event instanceof \Laravel\Ai\Streaming\Events\StreamEnd) {
+                    $motivoDoFim = $event->reason;
+                }
             }
 
             // Após iteração: $stream->text + $stream->usage estão populados
@@ -271,6 +295,13 @@ class LaravelAiSdkDriver implements AiAdapter
             // caller — ANTES do controller criar a Mensagem assistant do turno.
             // Ver AiAdapter::ultimoUsoTokens(). O caller persiste.
             $this->ultimoUso = ['tokens_in' => $tokensIn, 'tokens_out' => $tokensOut];
+
+            // Sem texto, o cartão ou o gráfico já é a resposta: pedir para tentar de novo montaria outro igual.
+            $semTexto = trim($textoCompleto) === '';
+            $mostrouOutraCoisa = ($this->ultimoResultadoStream['cartoes'] ?? []) !== [] || ($this->ultimoResultadoStream['graficos'] ?? []) !== [];
+            if ($semTexto ? ! $mostrouOutraCoisa : $erroNoFluxo !== null) {
+                throw $erroNoFluxo ?? IaNaoRespondeu::vazia($motivoDoFim);
+            }
 
             Log::channel('copiloto-ai')->info('responderChatStream', [
                 'conversa_id'           => $conv->id,
@@ -312,7 +343,8 @@ class LaravelAiSdkDriver implements AiAdapter
             }
 
             // Sprint 5 — extrair fatos em background (Horizon)
-            if (config('copiloto.memoria.write_enabled', true)) {
+            // UC-JUNICA-56: o que se diz num assunto fica nele; não vira fato da pessoa.
+            if (config('copiloto.memoria.write_enabled', true) && $conv->status !== \Modules\Jana\Entities\Assunto::STATUS_DA_CONVERSA) {
                 ExtrairFatosDaConversaJob::dispatch(
                     conversaId: $conv->id,
                     businessId: (int) $conv->business_id,
@@ -330,9 +362,9 @@ class LaravelAiSdkDriver implements AiAdapter
                     Log::channel('copiloto-ai')->warning('Summarizer: falhou (não-crítico): ' . $e->getMessage());
                 }
             }
-            $this->ultimoResultadoStream['status'] = 'ok';
+            $this->ultimoResultadoStream['status'] = $erroNoFluxo === null ? 'ok' : 'partial_error';
         } catch (\Throwable $e) {
-            $this->ultimoResultadoStream['status'] = $textoCompleto !== '' ? 'partial_error' : 'error';
+            $this->ultimoResultadoStream['status'] = trim($textoCompleto) !== '' ? 'partial_error' : 'error';
             $this->ultimoResultadoStream['error_class'] = $e::class;
             // D7 LGPD (Wave 10) — redact provider exception (Anthropic/OpenAI
             // pode echo system message + user content). Output user-facing
@@ -343,7 +375,7 @@ class LaravelAiSdkDriver implements AiAdapter
             // em vez do erro técnico (incidente 10/12/2026). Defeito nosso segue mostrando o erro.
             yield \Modules\Jana\Services\IaFora\MonitorDaIa::ehFalhaDoProvedor($e)
                 ? "\n\n" . \Modules\Jana\Services\IaFora\MonitorDaIa::MENSAGEM_NA_CONVERSA
-                : "\n\n_(Erro de IA: " . mb_substr($sanitizado, 0, 100) . ")_";
+                : "\n\n" . RespostaQueFalhou::erroNosso($sanitizado);
         }
     }
 
@@ -351,6 +383,10 @@ class LaravelAiSdkDriver implements AiAdapter
     {
         // Zera — ver responderChatStream().
         $this->ultimoUso = ['tokens_in' => null, 'tokens_out' => null];
+
+        if (($guardado = $this->guardarCombinado($conv, $mensagem)) !== null) {
+            return $guardado;
+        }
 
         if (config('copiloto.dry_run')) {
             return "(dry-run) Recebi: \"{$mensagem}\". Quando a IA estiver plugada, eu respondo de verdade.";
@@ -415,6 +451,12 @@ class LaravelAiSdkDriver implements AiAdapter
                 'tokens_out' => $response->usage->completionTokens ?? null,
             ];
 
+            $mostrouOutraCoisa = fn (): bool => $response->toolResults->contains(fn ($r): bool => GraficosDaResposta::doResultado($r->result) !== []
+                || MotorPerguntarChatTool::cartoesDoResultado($r->name, $r->result) !== []);
+            if (trim($texto) === '' && ! $mostrouOutraCoisa()) {
+                throw IaNaoRespondeu::vazia();
+            }
+
             Log::channel('copiloto-ai')->info('responderChat', [
                 'conversa_id' => $conv->id,
                 'driver' => 'laravel_ai_sdk',
@@ -463,7 +505,8 @@ class LaravelAiSdkDriver implements AiAdapter
             }
 
             // Sprint 5 — após resposta, extrair fatos novos em background (Horizon).
-            if (config('copiloto.memoria.write_enabled', true)) {
+            // UC-JUNICA-56: o que se diz num assunto fica nele; não vira fato da pessoa.
+            if (config('copiloto.memoria.write_enabled', true) && $conv->status !== \Modules\Jana\Entities\Assunto::STATUS_DA_CONVERSA) {
                 ExtrairFatosDaConversaJob::dispatch(
                     conversaId: $conv->id,
                     businessId: (int) $conv->business_id,
@@ -498,7 +541,7 @@ class LaravelAiSdkDriver implements AiAdapter
 
             return \Modules\Jana\Services\IaFora\MonitorDaIa::ehFalhaDoProvedor($e)
                 ? \Modules\Jana\Services\IaFora\MonitorDaIa::MENSAGEM_NA_CONVERSA
-                : 'Estou sem conexão com IA no momento. Você quer criar a meta manualmente?';
+                : RespostaQueFalhou::SEM_CONEXAO;
         }
     }
 
@@ -651,7 +694,7 @@ class LaravelAiSdkDriver implements AiAdapter
             return ['texto' => '', 'ids' => []];
         }
 
-        $doDono = $this->memoriaDoDono($conv);
+        $doDono = $this->memoriaDoDono($conv).$this->combinadosDoAssunto($conv);
 
         try {
             /** @var MemoriaContrato $memoria */
@@ -673,7 +716,9 @@ class LaravelAiSdkDriver implements AiAdapter
 
             // UC-MEM-13: o que a IA deduziu vai marcado; o que uma pessoa corrigiu ou anotou, não.
             $linhas = collect($resultados)
-                ->map(fn ($m) => '- ' . $m->fato . ($this->foiDeduzido($m->metadata) ? ' (deduzido, pode estar errado)' : ''))
+                // L1 auditoria Jana (P5.2): fato salvo antes da redação no extrator ainda
+                // pode ter documento; o que vai ao provedor sai mascarado.
+                ->map(fn ($m) => '- ' . $this->mascararDocumentos((string) $m->fato) . ($this->foiDeduzido($m->metadata) ? ' (deduzido, pode estar errado)' : ''))
                 ->implode("\n");
 
             return [
@@ -709,6 +754,30 @@ class LaravelAiSdkDriver implements AiAdapter
         }
     }
 
+    /** UC-JUNICA-56: "lembre que…" num assunto; null quando não é isso. Falha nunca derruba a conversa. */
+    private function guardarCombinado(Conversa $conv, string $mensagem): ?string
+    {
+        try {
+            return app(\Modules\Jana\Services\CombinadosDoAssunto::class)->guardarSePedido($conv, $mensagem);
+        } catch (\Throwable $e) {
+            Log::channel('copiloto-ai')->warning('guardarCombinado falhou (segue para a IA)', ['conversa_id' => $conv->id, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /** UC-JUNICA-56: o combinado no assunto vai junto, mascarado como a memória do dono. */
+    private function combinadosDoAssunto(Conversa $conv): string
+    {
+        try {
+            return $this->mascararDocumentos(app(\Modules\Jana\Services\CombinadosDoAssunto::class)->paraConversa($conv));
+        } catch (\Throwable $e) {
+            Log::channel('copiloto-ai')->warning('combinadosDoAssunto falhou (degradação silenciosa)', ['conversa_id' => $conv->id, 'error' => $e->getMessage()]);
+
+            return '';
+        }
+    }
+
     /** Fato corrigido na tela perde os metadados e nota de atendente traz `source`: os dois são de gente. */
     private function foiDeduzido(array $metadata): bool
     {
@@ -732,7 +801,7 @@ class LaravelAiSdkDriver implements AiAdapter
             $ctx = $service->paraBusiness((int) $conv->business_id);
 
             // Sanitiza CPF/CNPJ no nome/observações antes de mandar pra LLM.
-            return $this->sanitizarContexto($ctx);
+            return \Modules\Jana\Support\DoQuePode::contexto($this->sanitizarContexto($ctx), (int) $conv->user_id);
         } catch (\Throwable $e) {
             Log::channel('copiloto-ai')->warning('snapshotContexto falhou (degradação silenciosa)', [
                 'conversa_id' => $conv->id,
@@ -837,7 +906,11 @@ class LaravelAiSdkDriver implements AiAdapter
             faturamento90d: $ctx->faturamento90d,
             clientesAtivos: $ctx->clientesAtivos,
             modulosAtivos:  $ctx->modulosAtivos,
-            metasAtivas:    $ctx->metasAtivas,
+            // L1 auditoria Jana (P5.2): o nome da meta é texto livre do usuário.
+            metasAtivas:    array_map(
+                fn (array $meta) => ['nome' => $this->mascararDocumentos($meta['nome'])] + $meta,
+                $ctx->metasAtivas,
+            ),
             observacoes:    $ctx->observacoes !== null ? $this->mascararDocumentos($ctx->observacoes) : null,
         );
     }

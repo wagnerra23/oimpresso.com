@@ -8,7 +8,7 @@
         <div class="modal-body">
             <div class="row">
                 <div class="col-sm-12">
-                    <p class="pull-right"><b>@lang('messages.date'):</b> {{ @format_date($production_purchase->transaction_date) }}</p>
+                    <p class="pull-right"><b>@lang('messages.date'):</b> {{ \App\Services\Suprimentos\DataDoDocumento::mostrar($production_purchase->transaction_date, false) }}</p>
                 </div>
             </div>
             <div class="row">
@@ -42,7 +42,7 @@
                 </div>
                 <div class="col-sm-6 invoice-col">
                     <b>@lang('purchase.ref_no'):</b> #{{ $production_purchase->ref_no }}<br/>
-                    <b>@lang('messages.date'):</b> {{ @format_date($production_purchase->transaction_date) }}<br/>
+                    <b>@lang('messages.date'):</b> {{ \App\Services\Suprimentos\DataDoDocumento::mostrar($production_purchase->transaction_date, false) }}<br/>
                     <b>@lang('purchase.purchase_status'):</b> {{ ucfirst( $production_purchase->status ) }}<br>
                     <b>@lang('purchase.payment_status'):</b> {{ ucfirst( $production_purchase->payment_status ) }}<br>
                 </div>

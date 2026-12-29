@@ -163,6 +163,13 @@ it('fio usável: criar OS → recepcao → entregue → imprimir, sem role mecan
         'vehicle_type' => 'caminhao',
     ]);
 
+    // Concluir fatura, e sem cliente a OS não conclui: o dono do veículo é o cliente.
+    $vehicle->contact_id = DB::table('contacts')->insertGetId([
+        'business_id' => BIZ_FIO, 'type' => 'customer', 'name' => 'Dono Fio ADR0265', 'mobile' => '',
+        'created_by' => $user->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $vehicle->save();
+
     // ── 1. Criar a OS via store() — nasce JÁ no pipeline (conserto 1) ────────────
     $resp = $this->post('/oficina-auto/ordens-servico', [
         '_token'     => 'fio-csrf',

@@ -25,14 +25,14 @@ export default function CheatSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-40 grid place-items-center p-6" onClick={onClose} role="dialog" aria-modal="true" aria-label="Atalhos do teclado">
-      <div className="absolute inset-0 bg-stone-900/40" />
-      <div className="relative w-full max-w-[460px] bg-white rounded-lg shadow-2xl border border-stone-200 p-5" onClick={e => e.stopPropagation()}>
-        <h3 className="text-[14px] font-semibold text-stone-900 mb-3">Atalhos · Cobrança</h3>
+      <div className="absolute inset-0 bg-black/40" />
+      <div className="relative w-full max-w-[460px] bg-card rounded-lg shadow-2xl border border-border p-5" onClick={e => e.stopPropagation()}>
+        <h3 className="text-[14px] font-semibold text-foreground mb-3">Atalhos · Cobrança</h3>
         <div className="space-y-1.5 text-[12.5px]">
           {ATALHOS.map(({ k, d }) => (
-            <div key={k} className="flex items-center justify-between py-1 border-b border-stone-100 last:border-b-0">
-              <span className="text-stone-700">{d}</span>
-              <kbd className="text-[10.5px] font-mono px-1.5 py-0.5 border border-stone-300 rounded bg-stone-50 text-stone-700">{k}</kbd>
+            <div key={k} className="flex items-center justify-between py-1 border-b border-border last:border-b-0">
+              <span className="text-foreground">{d}</span>
+              <kbd className="text-[10.5px] font-mono px-1.5 py-0.5 border border-input rounded bg-muted text-foreground">{k}</kbd>
             </div>
           ))}
         </div>

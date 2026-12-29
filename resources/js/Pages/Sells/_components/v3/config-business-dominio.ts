@@ -46,7 +46,7 @@ export function bloqueioDaConfig(config: ConfigVenda, prazo: PrazoDoCliente, com
     return 'Esta empresa exige comissionado na venda — escolha o comissionado.';
   }
   if (config.prazoObrigatorio && (!prazoPreenchido(prazo))) {
-    return 'Esta empresa exige prazo de pagamento, e o cliente da venda não tem prazo no cadastro.';
+    return 'Esta empresa exige prazo de pagamento: informe o prazo em Observações e produção.';
   }
   return null;
 }
@@ -60,12 +60,21 @@ export function prazoPreenchido(prazo: PrazoDoCliente): boolean {
   return prazo.numero !== null && String(prazo.numero).trim() !== '' && !!prazo.tipo;
 }
 
+/** Prazo em texto, como o cadastro mostra: "28 dias", "2 meses" ou "À vista" (UC-V427). */
+export function textoDoPrazo(prazo: PrazoDoCliente): string {
+  if (!prazoPreenchido(prazo)) return 'À vista';
+  const n = Number(prazo.numero);
+  return `${prazo.numero} ${prazo.tipo === 'months' ? (n === 1 ? 'mês' : 'meses') : n === 1 ? 'dia' : 'dias'}`;
+}
+
 export type LinhaLancavel = {
   variationId: number | null | undefined;
   medidas: string | null;
   qtd: string;
   preco: string;
   desc: string;
+  /** UC-V441: % ou R$ por unidade; ausente = percentual. */
+  descTipo?: 'percentual' | 'fixo';
   acr: string;
 };
 
@@ -88,6 +97,7 @@ export function linhaParaSomar(itens: LinhaLancavel[], novo: LinhaLancavel, soma
       !l.medidas &&
       parseBR(l.preco) === parseBR(novo.preco) &&
       parseBR(l.desc) === parseBR(novo.desc) &&
+      (l.descTipo ?? 'percentual') === (novo.descTipo ?? 'percentual') &&
       parseBR(l.acr) === parseBR(novo.acr),
   );
 }
@@ -116,17 +126,18 @@ export function descontoInicial(config: ConfigVenda): string {
   return config.descontoPadrao.toFixed(2).replace('.', ',');
 }
 
-export type LinhaComPrecoDeVenda = { nome: string; preco: string; precoVenda?: number | null };
+export type LinhaComPrecoDeVenda = { nome: string; preco: string; precoVenda?: number | null; precoBase?: number };
 
 /**
  * Preço mínimo (UC-V390). Com `enable_msp` o Blade valida o preço unitário da linha contra o
  * preço de venda do cadastro (row_edit_product_price_modal.blade.php:14,
  * `data-rule-min-value = pos_unit_price`); sem a regra não há piso nenhum. O desconto da
- * linha é campo à parte e não entra na comparação, como no Blade.
+ * linha é campo à parte e não entra na comparação, como no Blade. Na linha da gráfica (UC-V443) o
+ * unitário leva acabamento e perda, então o que se compara é o preço por m² (`precoBase`).
  */
 export function abaixoDoPrecoMinimo(config: ConfigVenda, itens: LinhaComPrecoDeVenda[]): string | null {
   if (!config.precoMinimo) return null;
-  const abaixo = itens.find((l) => l.precoVenda != null && centavos(parseBR(l.preco)) < centavos(l.precoVenda));
+  const abaixo = itens.find((l) => l.precoVenda != null && centavos(l.precoBase ?? parseBR(l.preco)) < centavos(l.precoVenda));
   return abaixo ? `${abaixo.nome} está abaixo do preço mínimo de venda desta empresa.` : null;
 }
 

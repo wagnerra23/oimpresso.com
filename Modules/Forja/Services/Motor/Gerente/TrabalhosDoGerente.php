@@ -9,9 +9,11 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Entities\Motor\Trabalho;
+use Modules\Forja\Jobs\Motor\MudarArtefatoJob;
 use Modules\Forja\Services\Motor\Fontes\EstoqueMinimoFonte;
 use Modules\Forja\Services\Motor\Gerente\Receitas\AvisoReceita;
 use Modules\Forja\Services\Motor\Gerente\Receitas\CobrarVencidosReceita;
+use Modules\Forja\Services\Motor\Gerente\Receitas\MudarArtefatoReceita;
 use Modules\Forja\Services\Motor\Gerente\Receitas\ReceitaDeTrabalho;
 use Modules\Forja\Services\Motor\Gerente\Receitas\ReporEstoqueReceita;
 use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
@@ -43,9 +45,9 @@ class TrabalhosDoGerente
     /** @var array<string, ReceitaDeTrabalho> */
     private array $receitas = [];
 
-    public function __construct(CobrarVencidosReceita $cobrar, ReporEstoqueReceita $repor, AvisoReceita $aviso, TrabalhoLongoReceita $longo)
+    public function __construct(CobrarVencidosReceita $cobrar, ReporEstoqueReceita $repor, AvisoReceita $aviso, TrabalhoLongoReceita $longo, MudarArtefatoReceita $mudar)
     {
-        foreach ([$cobrar, $repor, $aviso, $longo] as $r) {
+        foreach ([$cobrar, $repor, $aviso, $longo, $mudar] as $r) {
             $this->receitas[$r->tipo()] = $r;
         }
     }
@@ -84,6 +86,43 @@ class TrabalhosDoGerente
         ]);
 
         return ['status' => 'criado', 'trabalho' => $this->avancar($t, $hoje)];
+    }
+
+    /**
+     * "Pedir uma mudança" num artefato (UC-JUNICA-61): vira tarefa da Jana e vai para a fila do motor,
+     * que muda o arquivo e salva a versão nova. Já tem uma mudança aberta neste arquivo → devolve a que
+     * existe. O artefato tem de ser desta empresa (quem chama confere).
+     *
+     * @return array{status: 'criado'|'ja_existe', trabalho: Trabalho}
+     */
+    public function criarMudancaDeArtefato(int $businessId, int $userId, int $artefatoId, string $titulo, string $pedido): array
+    {
+        self::exigirEmpresa($businessId);
+        $aberta = Trabalho::query()->where('business_id', $businessId)->where('tipo', MudarArtefatoReceita::TIPO)
+            ->whereIn('estado', [Trabalho::TRABALHANDO, Trabalho::PRECISA_DE_VOCE])->orderByDesc('id')->get()
+            ->first(static fn (Trabalho $t): bool => (int) (($t->dados ?? [])['artefato_id'] ?? 0) === $artefatoId);
+        if ($aberta !== null) {
+            return ['status' => 'ja_existe', 'trabalho' => $aberta];
+        }
+
+        $t = Trabalho::query()->create([
+            'business_id'  => $businessId,
+            'user_id'      => $userId,
+            'chave'        => 'conversa:'.(string) Str::uuid(),
+            'origem'       => Trabalho::ORIGEM_CONVERSA,
+            'origem_id'    => null,
+            'tipo'         => MudarArtefatoReceita::TIPO,
+            'titulo'       => mb_substr('Mudar o arquivo: '.$titulo, 0, 200),
+            'pedido'       => mb_substr($pedido, 0, 1000),
+            'estado'       => Trabalho::TRABALHANDO,
+            'proxima_acao' => 'O gerente vai entender o pedido.',
+            'passos'       => MudarArtefatoReceita::passosIniciais(),
+            'dados'        => ['artefato_id' => $artefatoId],
+        ]);
+        MudarArtefatoJob::dispatch($businessId, (int) $t->id)
+            ->onQueue((string) config('projectmgmt.motor.trabalho_longo_fila', 'forja-motor'));
+
+        return ['status' => 'criado', 'trabalho' => $t->refresh()];
     }
 
     /**
@@ -206,7 +245,7 @@ class TrabalhosDoGerente
     /** Toca o passo atual pela receita e grava o estado que sai dos passos. */
     public function avancar(Trabalho $t, CarbonImmutable $hoje): Trabalho
     {
-        if ($t->estado === Trabalho::FEITO || self::paradoPeloDono($t)) {
+        if ($t->estado === Trabalho::FEITO || self::paradoPeloDono($t) || self::assumidoPeloDono($t)) {
             return $t;
         }
         $receita = $this->receitas[(string) $t->tipo] ?? null;
@@ -313,6 +352,85 @@ class TrabalhosDoGerente
     }
 
     /**
+     * O dono orienta a Jana numa tarefa aberta: a orientação entra nos passos, antes do que falta,
+     * como "Você orientou: …" (UC-MOTOR-470). Só registra: não envia nada e não muda o estado.
+     * Trabalho longo não aceita: o job na fila regrava os passos e a orientação se perderia.
+     *
+     * @return array{ok: bool, mensagem: string}
+     */
+    public function orientar(int $businessId, int $trabalhoId, string $texto, CarbonImmutable $agora): array
+    {
+        $t = $this->daEmpresa($businessId, $trabalhoId);
+        $texto = trim((string) preg_replace('/\s+/u', ' ', $texto));
+        if ($t === null || ! self::podeMexer($t)) {
+            return ['ok' => false, 'mensagem' => 'Esta tarefa não aceita orientação agora.'];
+        }
+        if ($texto === '') {
+            return ['ok' => false, 'mensagem' => 'Escreva a orientação.'];
+        }
+        $passos = (array) $t->passos;
+        $i = Passos::atual($passos) ?? count($passos);
+        $n = count(array_filter($passos, static fn (array $p): bool => str_starts_with((string) ($p['chave'] ?? ''), 'orientacao:'))) + 1;
+        $nota = Passos::feito([Passos::novo('orientacao:'.$n, 'Você orientou: '.mb_substr($texto, 0, 300), Passos::DONO)], 0, null, null, $agora)[0];
+        array_splice($passos, $i, 0, [$nota]);
+        $this->salvar($t, $passos, $agora);
+
+        return ['ok' => true, 'mensagem' => 'Anotado.'];
+    }
+
+    /**
+     * O dono assume a tarefa: os passos que faltam passam a ser dele e o gerente não toca mais nela
+     * até ele devolver (UC-MOTOR-471). Quem fazia cada passo fica guardado para a devolução.
+     *
+     * @return array{ok: bool, mensagem: string}
+     */
+    public function assumir(int $businessId, int $trabalhoId, int $userId, CarbonImmutable $agora): array
+    {
+        $t = $this->daEmpresa($businessId, $trabalhoId);
+        if ($t === null || ! self::podeMexer($t) || self::paradoPeloDono($t) || self::assumidoPeloDono($t)) {
+            return ['ok' => false, 'mensagem' => 'Esta tarefa não pode ser assumida agora.'];
+        }
+        $passos = (array) $t->passos;
+        foreach ($passos as $k => $p) {
+            if (($p['estado'] ?? Passos::A_FAZER) !== Passos::FEITO) {
+                $passos[$k]['quem_antes'] = (string) ($p['quem'] ?? Passos::GERENTE);
+                $passos[$k]['quem'] = Passos::DONO;
+            }
+        }
+        $dados = (array) ($t->dados ?? []);
+        $dados['assumido_pelo_dono'] = $userId;
+        $t->dados = $dados;
+        $this->salvar($t, $passos, $agora);
+
+        return ['ok' => true, 'mensagem' => 'Agora a tarefa está com você. A Jana espera.'];
+    }
+
+    /** Devolve à Jana a tarefa assumida: cada passo volta a quem fazia e o gerente segue. @return array{ok: bool, mensagem: string} */
+    public function devolver(int $businessId, int $trabalhoId, CarbonImmutable $agora): array
+    {
+        $t = $this->daEmpresa($businessId, $trabalhoId);
+        if ($t === null || ! self::assumidoPeloDono($t)) {
+            return ['ok' => false, 'mensagem' => 'Esta tarefa não está com você.'];
+        }
+        $passos = (array) $t->passos;
+        foreach ($passos as $k => $p) {
+            if (array_key_exists('quem_antes', $p)) {
+                if (($p['estado'] ?? Passos::A_FAZER) !== Passos::FEITO) {
+                    $passos[$k]['quem'] = (string) $p['quem_antes'];
+                }
+                unset($passos[$k]['quem_antes']);
+            }
+        }
+        $dados = (array) ($t->dados ?? []);
+        unset($dados['assumido_pelo_dono']);
+        $t->dados = $dados;
+        $this->salvar($t, $passos, $agora);
+        $this->avancar($t, $agora);
+
+        return ['ok' => true, 'mensagem' => 'A tarefa voltou para a Jana.'];
+    }
+
+    /**
      * Para a tela: abertas primeiro (precisa de você, trabalhando, parado) e as feitas dos últimos
      * `gerente_feito_dias`.
      *
@@ -340,6 +458,8 @@ class TrabalhosDoGerente
         $ordem = array_flip(Trabalho::ESTADOS);
 
         return Trabalho::query()->where('business_id', $businessId)
+            // O artefato montado pela conversa (UC-JUNICA-66) nasce feito: é de Artefatos, não de Tarefas.
+            ->where('tipo', '!=', ArtefatosDoDono::TIPO_CONVERSA)
             ->where(static function ($q) use ($hoje, $diasFeito): void {
                 $q->whereIn('estado', Trabalho::ABERTOS)
                     ->orWhere(static fn ($q) => $q->where('estado', Trabalho::FEITO)->where('concluido_em', '>=', $hoje->subDays($diasFeito)->startOfDay()));
@@ -385,10 +505,38 @@ class TrabalhosDoGerente
             'pode_marcar_feito' => $doDono && ! $parado && ! (in_array($t->tipo, self::TIPOS_DE_CARTAO, true) && ((array) ($passos[$i]['cartoes'] ?? [])) !== []),
             'pode_parar'        => ! $parado && ! $cancelado && $t->estado !== Trabalho::FEITO,
             'pode_retomar'      => $parado,
+            'pode_orientar'     => self::podeMexer($t),
+            'pode_assumir'      => self::podeMexer($t) && ! $parado && ! self::assumidoPeloDono($t),
+            'pode_devolver'     => self::assumidoPeloDono($t),
             'trabalho_longo'    => TrabalhosLongos::paraTela($t),
+            'artefato_id'       => self::artefatoDe($t),
             'criado_em'         => $t->created_at?->toIso8601String(),
             'atualizado_em'     => $t->updated_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * O arquivo de Artefatos que esta tarefa deixou, para o aviso "Terminei" abrir (charter da tela
+     * única, Etapa 6; UC-JUNICA-68): o próprio trabalho longo feito com resultado, ou o arquivo que o
+     * pedido de mudança mudou. `null` enquanto não terminou ou quando não deixou arquivo. O trabalho já
+     * é da empresa da sessão; quem abre confere de novo (`artefatoAberto`, 404 fora dela).
+     */
+    public static function artefatoDe(Trabalho $t): ?int
+    {
+        if ($t->estado !== Trabalho::FEITO) {
+            return null;
+        }
+        $dados = (array) ($t->dados ?? []);
+        if ($t->tipo === TrabalhoLongoReceita::TIPO) {
+            return is_array($dados['relatorio'] ?? null) ? (int) $t->id : null;
+        }
+        if ($t->tipo === MudarArtefatoReceita::TIPO) {
+            $id = (int) ($dados['artefato_id'] ?? 0);
+
+            return $id > 0 ? $id : null;
+        }
+
+        return null;
     }
 
     public function quantosPrecisamDeVoce(int $businessId): int
@@ -399,6 +547,17 @@ class TrabalhosDoGerente
     public static function paradoPeloDono(Trabalho $t): bool
     {
         return isset(((array) ($t->dados ?? []))['parado_pelo_dono']);
+    }
+
+    public static function assumidoPeloDono(Trabalho $t): bool
+    {
+        return isset(((array) ($t->dados ?? []))['assumido_pelo_dono']);
+    }
+
+    /** Aberta, não cancelada e fora do trabalho longo (o job regrava os passos). */
+    private static function podeMexer(Trabalho $t): bool
+    {
+        return $t->estado !== Trabalho::FEITO && ! TrabalhosLongos::cancelado($t) && $t->tipo !== TrabalhoLongoReceita::TIPO;
     }
 
     /**

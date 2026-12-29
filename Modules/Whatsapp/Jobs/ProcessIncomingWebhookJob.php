@@ -17,6 +17,8 @@ use Modules\Whatsapp\Entities\WhatsappBusinessPhone;
 use Modules\Whatsapp\Entities\WhatsappConversation;
 use Modules\Whatsapp\Entities\WhatsappMessage;
 use Modules\Whatsapp\Events\WhatsappMessageReceived;
+use Modules\Whatsapp\Services\Canais\RecebimentoNoCanal;
+use Modules\Whatsapp\Services\Webhook\ReciboWhatsmeow;
 
 /**
  * Processa payload de webhook (Meta/Z-API/Baileys), normaliza pra
@@ -122,6 +124,12 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             $resolvedPhoneId = $phone->id;
         }
 
+        if ($this->provider === 'whatsmeow' && ReciboWhatsmeow::ehRecibo($this->payload)) {
+            ReciboWhatsmeow::registrar($this->businessId, $this->payload);
+
+            return;
+        }
+
         $extracted = $this->extractMessages();
         if (empty($extracted)) {
             return;
@@ -152,11 +160,15 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             return;
         }
 
-        // Idempotência cross-tenant — provider_message_id UNIQUE global
+        // Idempotência cross-tenant — provider_message_id UNIQUE global. Mesmo Id com a direção
+        // oposta não é repetição: é a outra ponta da conversa, quando os dois números são canais do
+        // sistema. Essa linha entra com o Id prefixado pelo canal (abaixo, com o canal resolvido).
         $existing = \DB::table('messages')
             ->where('provider_message_id', $providerMessageId)
-            ->first();
-        if ($existing !== null) {
+            ->first(['direction']);
+        $outraPonta = $existing !== null
+            && $existing->direction !== (($msg['from_me'] ?? false) ? 'outbound' : 'inbound');
+        if ($existing !== null && ! $outraPonta) {
             return;
         }
 
@@ -188,6 +200,13 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
                 'provider_message_id' => $providerMessageId,
             ]);
             return;
+        }
+
+        if ($outraPonta) {
+            $providerMessageId = RecebimentoNoCanal::idNoBanco($channel, $providerMessageId);
+            if (\DB::table('messages')->where('provider_message_id', $providerMessageId)->exists()) {
+                return;
+            }
         }
 
         $phoneE164 = (string) ($msg['from'] ?? '');
@@ -230,6 +249,17 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             ->where('customer_external_id', $externalId)
             ->first();
 
+        // Conversa que a equipe começou pelo número: a resposta vem com o LID e é a mesma conversa.
+        if ($conversation === null && ! $this->historico) {
+            $conversation = \Modules\Whatsapp\Services\Contacts\ConversaDoNumero::adotar($this->businessId, (int) $channel->id, $phoneE164, $externalId);
+        }
+        if ($conversation !== null && ($conversation->is_blocked ?? false) && ! $fromMe) {
+            Log::info('whatsapp.webhook.whatsmeow.bloqueado', ['business_id' => $this->businessId, 'conversation_id' => $conversation->id]);
+
+            return;
+        }
+
+        $jaExistia = $conversation !== null;
         $convId = $conversation?->id;
         $now = now();
         // Hora real da mensagem no fuso do business — NÃO now() (este job roda na
@@ -267,7 +297,7 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
         // canal vem via conversation_id → conversation.channel_id.
         // M1 fix 2026-05-28: persiste media_mime/size/filename quando extractor capturou
         // (image/video/audio/document/sticker) — antes era NULL = 45.819 msgs órfãs.
-        \DB::table('messages')->insert([
+        $mensagemId = (int) \DB::table('messages')->insertGetId([
             'business_id' => $this->businessId,
             'conversation_id' => $convId,
             'direction' => $direction,
@@ -288,8 +318,32 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             'updated_at' => $sentAt,
         ]);
 
+        // Liga a conversa ao cliente pelo telefone (DDD + 8 últimos dígitos) quando ainda não
+        // tem contato. No WhatsMeow a conversa vem pelo LID e o telefone fica em phone_e164,
+        // por isso o vínculo antigo (pelo LID) nunca casava. Histórico reenviado pelo celular
+        // não liga: religar conversas antigas é o backfill, que só roda com o sim do [W].
+        if (! $this->historico) {
+            try {
+                $conversa = \Modules\Whatsapp\Entities\Conversation::query()
+                    ->withoutGlobalScope(ScopeByBusiness::class)
+                    ->where('business_id', $this->businessId)
+                    ->where('id', $convId)
+                    ->whereNull('contact_id')
+                    ->first();
+                if ($conversa !== null) {
+                    app(\Modules\Whatsapp\Services\Contacts\ConversationContactLinker::class)->vincularPeloTelefone($conversa);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('whatsapp.webhook.whatsmeow.vinculo_cliente_falhou', [
+                    'business_id' => $this->businessId,
+                    'conversation_id' => $convId,
+                    'erro' => $e->getMessage(),
+                ]);
+            }
+        }
+
         // Realtime Centrifugo — publica evento "message.received" no canal
-        // omnichannel do business pra UI Caixa Unificada V4 atualizar sem refresh.
+        // omnichannel do canal de atendimento pra UI Caixa Unificada V4 atualizar sem refresh.
         //
         // 🚨 INCIDENT 2026-05-28: canal e nome do evento ESTAVAM em MISMATCH com
         // o frontend (`Pages/Atendimento/CaixaUnificada/Index.tsx`):
@@ -303,21 +357,22 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
         $eventType = $fromMe ? 'message.sent' : 'message.received';
         // Histórico: a Caixa não recarrega a cada uma das milhares de msgs do lote.
         if (! $this->historico) {
+            $canalTempoReal = \Modules\Whatsapp\Services\Centrifugo\CanalDeTempoReal::nome($this->businessId, (int) $channel->id);
             try {
                 app(\Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher::class)->publish(
-                    "omnichannel:business:{$this->businessId}",
+                    $canalTempoReal,
                     [
                         'type' => $eventType,
                         'channel_id' => $channel->id,
                         'conversation_id' => $convId,
                         'phone_e164' => $phoneE164,
                         'contact_name' => $contactName,
-                        'body_preview' => mb_substr((string) ($msg['body'] ?? ''), 0, 200),
+                        'body_preview' => mb_substr((string) \Modules\Whatsapp\Services\Privacidade\DadosSensiveis::paraTela($this->businessId, (string) ($msg['body'] ?? '')), 0, 200),
                     ]
                 );
                 Log::info('whatsapp.centrifugo.publish.success', [
                     'business_id' => $this->businessId,
-                    'channel_centrifugo' => "omnichannel:business:{$this->businessId}",
+                    'channel_centrifugo' => $canalTempoReal,
                     'conversation_id' => $convId,
                     'event_type' => $eventType,
                 ]);
@@ -330,11 +385,15 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             }
         }
 
-        $maisAntigaQueAUltima = $conversation !== null && $conversation->last_message_at !== null
+        // A nota da pesquisa não é pedido novo: grava a nota e a conversa continua resolvida.
+        $ehNota = ! $this->historico && ! $fromMe && ($msg['type'] ?? 'text') === 'text'
+            && $this->notaDaPesquisa((int) $convId, $mensagemId, (string) ($msg['body'] ?? ''));
+
+        $maisAntigaQueAUltima = $jaExistia && $conversation->last_message_at !== null
             && $sentAt->lt(\Illuminate\Support\Carbon::parse($conversation->last_message_at, $sentAt->getTimezone()));
-        if ($conversation !== null && $this->historico && $maisAntigaQueAUltima) {
+        if ($jaExistia && $this->historico && $maisAntigaQueAUltima) {
             // histórico mais antigo que a última msg: só grava a mensagem, a conversa fica como está
-        } elseif ($conversation !== null && $this->historico) {
+        } elseif ($jaExistia && $this->historico) {
             $convUpdate = [
                 'last_message_at' => $sentAt,
                 'last_message_preview' => mb_substr((string) ($msg['body'] ?? ''), 0, 200),
@@ -343,7 +402,7 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             ];
             $convUpdate[$fromMe ? 'last_outbound_at' : 'last_inbound_at'] = $sentAt;
             \DB::table('conversations')->where('id', $convId)->update($convUpdate);
-        } elseif ($conversation !== null) {
+        } elseif ($jaExistia) {
             $convUpdate = [
                 'last_message_at' => $sentAt,
                 'last_message_preview' => mb_substr((string) ($msg['body'] ?? ''), 0, 200),
@@ -358,9 +417,20 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
                 // inbound: idêntico ao original (não introduz coluna nova).
                 $convUpdate['unread_count'] = ($conversation->unread_count ?? 0) + 1;
                 $convUpdate['last_inbound_at'] = $sentAt;
-                $convUpdate['contact_name'] = $contactName;
+                // Só dá nome a quem ainda não tem: o apelido do WhatsApp não troca o nome que a equipe pôs.
+                if (in_array((string) $conversation->contact_name, ['', $phoneE164, $externalId], true)) {
+                    $convUpdate['contact_name'] = $contactName;
+                }
+                $convUpdate['status'] = $ehNota
+                    ? $conversation->status
+                    : \Modules\Whatsapp\Entities\Conversation::statusQuandoOClienteEscreve($conversation->status ?? null, $msg['type'] ?? 'text',
+                        app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class)->reabre($this->businessId));
             }
             \DB::table('conversations')->where('id', $convId)->update($convUpdate);
+        }
+
+        if (! $this->historico) {
+            $this->depoisDeGravar($mensagemId, $fromMe, $ehNota || ($msg['type'] ?? 'text') === 'reaction', $sentAt);
         }
 
         Log::info('whatsapp.webhook.whatsmeow.message_persisted', [
@@ -369,6 +439,38 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             'conversation_id' => $convId,
             'provider_message_id' => $providerMessageId,
         ]);
+    }
+
+    /**
+     * O que o `MessageObserver` faria se a mensagem fosse gravada pelo Model (este job grava direto na
+     * tabela): baixar o arquivo na hora e avisar o resto do atendimento.
+     */
+    private function depoisDeGravar(int $mensagemId, bool $daEquipe, bool $naoEhPedido, \Illuminate\Support\Carbon $quando): void
+    {
+        // SUPERADMIN: job de webhook sem sessão; empresa explícita.
+        $mensagem = \Modules\Whatsapp\Entities\Message::query()->withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $this->businessId)->where('id', $mensagemId)->first();
+        if ($mensagem === null) {
+            return;
+        }
+        app(\Modules\Whatsapp\Observers\MessageObserver::class)->baixarArquivo($mensagem);
+        $ciclo = app(\Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento::class);
+        if ($daEquipe) {
+            $ciclo->equipeRespondeu($mensagem, $quando);
+        } elseif (! $naoEhPedido) {
+            $ciclo->clienteEscreveu($mensagem, $quando);
+        }
+    }
+
+    private function notaDaPesquisa(int $conversaId, int $mensagemId, string $texto): bool
+    {
+        try {
+            return app(\Modules\Whatsapp\Services\Csat\CsatResponseParser::class)->registrarSeForNota($this->businessId, $conversaId, $texto, $mensagemId);
+        } catch (\Throwable $e) {
+            Log::warning('whatsapp.webhook.whatsmeow.nota_falhou', ['business_id' => $this->businessId, 'conversation_id' => $conversaId, 'erro' => $e->getMessage()]);
+
+            return false;
+        }
     }
 
     /**

@@ -746,10 +746,13 @@ it('UC-MOTOR-128 · as rotas novas existem e toda ação da tela passa pela chec
     }
 
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
-    foreach (['dadosDaTela', 'decidir', 'lote', 'envio', 'salvarRegraCliente', 'removerRegraCliente', 'salvarRegraEnvio', 'conversar'] as $metodo) {
+    foreach (['dadosDaTela', 'lote', 'envio', 'salvarRegraCliente', 'removerRegraCliente', 'salvarRegraEnvio', 'conversar'] as $metodo) {
         expect(preg_match('/public function '.$metodo.'\(.*?\n    \}/s', $src, $m))->toBe(1, "método {$metodo} sumiu");
         expect($m[0])->toContain('$this->empresaDoDono($request)');
     }
+    // ADR 0506: decidir aceita o dono ou quem responde pela área da tarefa, e confere a área.
+    expect(preg_match('/public function decidir\(.*?\n    \}/s', $src, $m))->toBe(1, 'método decidir sumiu');
+    expect($m[0])->toContain('$this->empresaDeQuemDecide($request)')->toContain('$this->aprovadorDaTarefa(');
     expect($src)->toContain("Inertia::render('Forja/Motor/Index', \$this->dadosDaTela(\$request))");
     // A tela não promete "nada é enviado" quando o envio está ligado.
     expect($src)->not->toContain("'envioLigado' => false")
@@ -929,10 +932,13 @@ it('UC-MOTOR-184 · desfazer e degraus só valem na própria empresa, pelas rota
         expect(Route::has($nome))->toBeTrue("rota {$nome} sumiu");
     }
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
-    foreach (['desfazer', 'desfazerLote', 'salvarDegrau', 'dispensarSugestaoDegrau'] as $metodo) {
+    foreach (['desfazerLote', 'salvarDegrau', 'dispensarSugestaoDegrau'] as $metodo) {
         expect(preg_match('/public function '.$metodo.'\(.*?\n    \}/s', $src, $m))->toBe(1, "método {$metodo} sumiu");
         expect($m[0])->toContain('$this->empresaDoDono($request)');
     }
+    // ADR 0506: desfazer segue quem pode decidir aquela tarefa (o dono ou o responsável da área).
+    expect(preg_match('/public function desfazer\(.*?\n    \}/s', $src, $m))->toBe(1, 'método desfazer sumiu');
+    expect($m[0])->toContain('$this->empresaDeQuemDecide($request)')->toContain('$this->aprovadorDaTarefa(');
 });
 
 // ── Onda B: degraus de confiança por tipo de tarefa ────────────────────────────
@@ -1093,6 +1099,139 @@ it('UC-MOTOR-188 · o dono muda o degrau pela conversa; a Jana não muda', funct
     // Sem saber quem pede, nada muda.
     expect($conversa->responder(1, 'faz os rascunhos de compra e me avisa')['resposta'])->toContain('Só o dono muda o degrau')
         ->and($degraus->degrau(1, 'repor_estoque'))->toBe(Degrau::CADA_UM);
+});
+
+// ── UC-JUNICA-78: "pode cobrar até N sem me perguntar" pela conversa ──────────────────────────
+// Tenant fictício 98 e o adversário 99 (ADR 0358), com cadastro próprio montado aqui.
+
+function limiteMotorMontar(): void
+{
+    DB::table('business')->insert([['id' => 98, 'name' => 'Gráfica Teste'], ['id' => 99, 'name' => 'Gráfica Adversária']]);
+    DB::table('contacts')->insert([
+        ['id' => 980, 'business_id' => 98, 'name' => 'Dora Teste', 'mobile' => '48911112222', 'whatsapp_consent' => null, 'deleted_at' => null],
+        ['id' => 981, 'business_id' => 98, 'name' => 'Edu Teste', 'mobile' => '48933334444', 'whatsapp_consent' => null, 'deleted_at' => null],
+    ]);
+    DB::table('fin_titulos')->insert([
+        ['id' => 981, 'business_id' => 98, 'numero' => 'T-981', 'tipo' => 'receber', 'status' => 'aberto', 'cliente_id' => 980, 'valor_aberto' => 500.00, 'vencimento' => '2026-11-20', 'deleted_at' => null],
+        ['id' => 982, 'business_id' => 98, 'numero' => 'T-982', 'tipo' => 'receber', 'status' => 'aberto', 'cliente_id' => 981, 'valor_aberto' => 500.01, 'vencimento' => '2026-11-20', 'deleted_at' => null],
+    ]);
+}
+
+it('UC-JUNICA-78 · a frase e o valor: só "pode" + "até N" + "sozinha" vira limite, e o número é lido como no Brasil', function () {
+    $conversa = app(ConversaComDono::class);
+
+    expect($conversa->intencao('Pode cobrar até 500 sem me perguntar'))->toBe('degrau')
+        ->and($conversa->intencao('pode cobrar sozinha até R$ 1.500,00'))->toBe('degrau')
+        ->and($conversa->intencao('pode cobrar o João'))->not->toBe('degrau')
+        ->and($conversa->intencao('pode cobrar até 500 do João'))->not->toBe('degrau')
+        ->and($conversa->intencao('cobra a Ana Souza'))->toBe('cobrar');
+
+    // Primeiro caminho da regra mestre de valor: cada forma escrita, com o número esperado à mão.
+    $casos = [
+        'pode cobrar até 500 sem me perguntar'           => 500.0,
+        'pode cobrar até R$ 1.500,00 sem me perguntar'   => 1500.0,
+        'pode cobrar até 1.234,56 sozinha'               => 1234.56,
+        'pode cobrar até 2 mil sem me perguntar'         => 2000.0,
+        'pode cobrar até 1,5 mil sozinha'                => 1500.0,
+        'pode cobrar até 1500.50 sozinha'                => 1500.5,
+        'pode cobrar até 750,5 sozinha'                  => 750.5,
+        'pode cobrar até quinhentos sem me perguntar'    => null,
+        'pode cobrar até 1.5000 sem me perguntar'        => null,
+        'pode cobrar até 0 sem me perguntar'             => null,
+    ];
+    foreach ($casos as $frase => $esperado) {
+        expect(DegrausDeConfianca::valorDoLimite($frase))->toBe($esperado, $frase);
+    }
+});
+
+it('UC-JUNICA-78 · [T0] a conversa grava o mesmo limite que a tela, diz o que passou a valer e como desfazer', function () {
+    limiteMotorMontar();
+    $conversa = app(ConversaComDono::class);
+    $degraus = app(DegrausDeConfianca::class);
+
+    $r = $conversa->responder(98, 'pode cobrar até R$ 1.500,00 sem me perguntar', null, 7);
+    $linha = $degraus->linha(98, 'cobrar_cliente');
+    expect($linha->degrau)->toBe(Degrau::AVISA)
+        ->and((float) $linha->limite_valor)->toBe(1500.0)
+        ->and($linha->min_titulos_pagos)->toBe(RegraDeEnvioDoDono::minimoTitulosPagos())
+        ->and($r['resposta'])->toContain('"Faz e me avisa" até R$ 1.500,00 por título')
+        ->and($r['resposta'])->toContain(sprintf('pelo menos %d títulos pagos', RegraDeEnvioDoDono::minimoTitulosPagos()))
+        ->and($r['resposta'])->toContain('Para desfazer, escreva "quero aprovar cada cobrança"')
+        ->and($r['fontes'])->toBe([['tipo' => 'degrau', 'id' => (int) $linha->id]])
+        ->and(DegrauMudanca::query()->where('business_id', 98)->where('origem', DegrauMudanca::CONVERSA)->where('para', Degrau::AVISA)->count())->toBe(1);
+
+    // Segundo caminho: a tela ("Mandar sem me perguntar") com o número digitado grava a mesma linha.
+    $tela = app(RegraDeEnvioDoDono::class)->salvar(99, 'cobrar_cliente', 1500.0, RegraDeEnvioDoDono::minimoTitulosPagos(), true, 7);
+    expect([$tela->degrau, (float) $tela->limite_valor, $tela->min_titulos_pagos])
+        ->toBe([$linha->degrau, (float) $linha->limite_valor, $linha->min_titulos_pagos]);
+
+    // Ajustar só o valor, com os títulos pagos ditos: muda o limite, o degrau já era esse.
+    $conversa->responder(98, 'pode cobrar até 500 sem me perguntar, com 5 títulos pagos', null, 7);
+    expect((float) $degraus->linha(98, 'cobrar_cliente')->limite_valor)->toBe(500.0)
+        ->and($degraus->linha(98, 'cobrar_cliente')->min_titulos_pagos)->toBe(5);
+
+    // Desfazer pela frase da resposta: volta a "eu aprovo cada um", e a mudança fica registrada.
+    $volta = $conversa->responder(98, 'quero aprovar cada cobrança', null, 7);
+    expect($degraus->degrau(98, 'cobrar_cliente'))->toBe(Degrau::CADA_UM)
+        ->and($volta['resposta'])->toContain('"Eu aprovo cada um"')
+        ->and(DegrauMudanca::query()->where('business_id', 98)->where('para', Degrau::CADA_UM)->where('origem', DegrauMudanca::CONVERSA)->count())->toBe(1);
+
+    // Valor ilegível ou tipo que não manda mensagem: explica e nada muda.
+    expect($conversa->responder(98, 'pode cobrar até quinhentos sem me perguntar', null, 7)['resposta'])->toContain('Nada foi mudado')
+        ->and($conversa->responder(98, 'pode fazer as compras até 500 sozinha', null, 7)['resposta'])->toContain('só vale para mensagem ao cliente')
+        ->and($degraus->degrau(98, 'cobrar_cliente'))->toBe(Degrau::CADA_UM)
+        ->and($degraus->degrau(98, 'repor_estoque'))->toBe(Degrau::CADA_UM);
+});
+
+it('UC-JUNICA-78 · [T0] o motor aprova sozinho até o valor dito, e um centavo acima continua esperando o dono', function () {
+    limiteMotorMontar();
+    envioMotorLigar(98);
+    envioMotorPagos(98, 980, 3);
+    envioMotorPagos(98, 981, 3);
+    app(ConversaComDono::class)->responder(98, 'pode cobrar até 500 sem me perguntar', null, 7);
+
+    $dentro = envioMotorTarefa(98, 'cobrar_cliente', 980, [981 => 500.0]);
+    $acima = envioMotorTarefa(98, 'cobrar_cliente', 981, [982 => 500.01], ['chave' => 'cliente:981']);
+
+    expect(app(RegraDeEnvioDoDono::class)->aplicar(98)['aprovadas'])->toBe([$dentro->id])
+        ->and($dentro->refresh()->status)->toBe(Tarefa::APROVADA)
+        ->and($acima->refresh()->status)->toBe(Tarefa::PROPOSTA);
+});
+
+it('UC-JUNICA-78 · [T0] só o dono cria pela conversa, e a regra de uma empresa não vale na outra', function () {
+    limiteMotorMontar();
+    $degraus = app(DegrausDeConfianca::class);
+
+    // Pela Jana: quem não é dono recebe a recusa e nada é gravado.
+    app()->instance(\Modules\Forja\Services\Motor\Celular\DonoDaEmpresa::class, new class extends \Modules\Forja\Services\Motor\Celular\DonoDaEmpresa {
+        public function confere(int $businessId, int $userId): bool
+        {
+            return $businessId === 98 && $userId === 7;
+        }
+    });
+    \Illuminate\Support\Facades\RateLimiter::clear(ConversaComDono::chaveDoLimite(8));
+    \Illuminate\Support\Facades\RateLimiter::clear(ConversaComDono::chaveDoLimite(7));
+    $jana = new \Modules\Forja\Services\Motor\ConversaDoMotorParaJana();
+    $negado = $jana->perguntar(98, 8, 'pode cobrar até 500 sem me perguntar');
+    expect($negado['atendida'])->toBeFalse()
+        ->and(Degrau::query()->where('business_id', 98)->count())->toBe(0);
+
+    // Sem saber quem pede, a regra do motor também não muda nada.
+    expect(app(ConversaComDono::class)->responder(98, 'pode cobrar até 500 sem me perguntar')['resposta'])->toContain('Só o dono muda o degrau')
+        ->and(Degrau::query()->where('business_id', 98)->count())->toBe(0);
+
+    // O dono da 98, pela Jana: muda só a 98; a 99 segue em "eu aprovo cada um", sem linha.
+    $dono = $jana->perguntar(98, 7, 'pode cobrar até 500 sem me perguntar');
+    expect($dono['atendida'])->toBeTrue()
+        ->and($dono['resposta'])->toContain('Para desfazer')
+        ->and($degraus->degrau(98, 'cobrar_cliente'))->toBe(Degrau::AVISA)
+        ->and($degraus->degrau(99, 'cobrar_cliente'))->toBe(Degrau::CADA_UM)
+        ->and(Degrau::query()->where('business_id', 99)->count())->toBe(0);
+
+    // O dono da 98 pedindo na 99 não é dono lá: nada muda na outra empresa.
+    expect($jana->perguntar(99, 7, 'pode cobrar até 900 sem me perguntar')['atendida'])->toBeFalse()
+        ->and(Degrau::query()->where('business_id', 99)->count())->toBe(0)
+        ->and((float) $degraus->linha(98, 'cobrar_cliente')->limite_valor)->toBe(500.0);
 });
 
 // ── onda B parte 3: rascunho para qualquer pessoa (fornecedor, funcionário, parceiro) ──────────
@@ -1314,6 +1453,115 @@ it('UC-MOTOR-202 · mais de uma pessoa com o nome: o cartão mostra a escolha e 
         ->and($p['mensagem'])->toBe("Olá, João! Aqui é da Gráfica Um.\n\nAmanhã não abre.\n\nObrigado!")
         ->and($t->titulo)->toStartWith('Mensagem ao parceiro João Souza');
     expect(envioMotorDecidir(1, $t, 'aprovar', $p['hash'])->status)->toBe(Tarefa::APROVADA);
+});
+
+it('UC-MOTOR-464 · depois de escolher, o cartão pronto segue com as opções e trocar o contato muda o texto e o hash', function () {
+    recadoMontar();
+    $tela = new class extends MotorController
+    {
+        /** @return array<string, mixed>|null */
+        public function mensagem(int $biz, Tarefa $t): ?array
+        {
+            return $this->mensagemDoCartao($biz, $t);
+        }
+    };
+
+    recadoPedir(1, 'fala com o João que amanhã não abre');
+    $t = recadoTarefa(1);
+    app(RecadoPedidoPeloDono::class)->escolher(1, (int) $t->id, 'parceiro', 32);
+    $antes = $tela->mensagem(1, $t->refresh());
+    expect($antes['status'])->toBe('pronto')
+        ->and($antes['destinatario']['nome'])->toBe('João Souza')
+        ->and(array_map(fn (array $c) => $c['tipo'].':'.$c['id'], $antes['candidatos']))->toBe(['funcionario:50', 'parceiro:32']);
+
+    // Usar outro contato: a mesma rota da escolha troca a pessoa; nada é enviado, o cartão continua proposto.
+    app(RecadoPedidoPeloDono::class)->escolher(1, (int) $t->id, 'funcionario', 50);
+    $depois = $tela->mensagem(1, $t->refresh());
+    expect($t->status)->toBe(Tarefa::PROPOSTA)
+        ->and($depois['destinatario']['nome'])->toBe('João Lima')
+        ->and($depois['hash'])->not->toBe($antes['hash']);
+    // O sim com o hash de antes da troca não passa: vale o que está no cartão agora.
+    expect(fn () => envioMotorDecidir(1, $t, 'aprovar', $antes['hash']))->toThrow(DomainException::class);
+
+    // Outra empresa não troca o contato do cartão desta.
+    expect(fn () => app(RecadoPedidoPeloDono::class)->escolher(2, (int) $t->id, 'parceiro', 32))
+        ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+
+    // Recado com uma pessoa só não oferece troca.
+    recadoPedir(1, 'avisa o João da produção que a OS 123 atrasou');
+    $um = recadoTarefa(1);
+    expect($um->id)->not->toBe($t->id)
+        ->and($tela->mensagem(1, $um)['candidatos'])->toBe([]);
+});
+
+it('UC-JUNICA-79 · o recado que não saiu diz o motivo, e "Usar outro contato" volta à fila com outra pessoa sem enviar nada', function () {
+    recadoMontar();
+    recadoLigar(1, 'parceiro');
+    // O canal recusa: a pessoa não tem celular válido para o WhatsApp.
+    $canal = new class implements AvisaClienteWhatsapp {
+        public int $chamadas = 0;
+
+        public function avisar(int $businessId, int $contactId, string $texto): array
+        {
+            $this->chamadas++;
+
+            return ['enviado' => false, 'motivo' => 'sem_celular'];
+        }
+    };
+    app()->instance(AvisaClienteWhatsapp::class, $canal);
+    $tela = new class extends MotorController
+    {
+        /** @return array<string, mixed> */
+        public function cartaoDe(Tarefa $t): array
+        {
+            return $this->cartao($t);
+        }
+    };
+    $falha = app(\Modules\Forja\Services\Motor\FalhaDoEnvio::class);
+    $hoje = CarbonImmutable::parse('2026-12-14');
+
+    recadoPedir(1, 'fala com o João que amanhã não abre');
+    $t = recadoTarefa(1);
+    app(RecadoPedidoPeloDono::class)->escolher(1, (int) $t->id, 'parceiro', 32);
+    // Antes de sair, não há falha.
+    expect($falha->para(1, $t->refresh()))->toBeNull();
+    $t = envioMotorDecidir(1, $t, 'aprovar', envioMotorCartao(1, $t)['hash']);
+    expect(envioMotorRodar(1, $t)['status'])->toBe('nao_enviada');
+
+    $f = $tela->cartaoDe($t->refresh())['falha_envio'];
+    expect($f['motivo'])->toBe('a pessoa não tem celular no cadastro')
+        ->and($f['outro_contato'])->toBeTrue()
+        ->and($f['fazer'])->toBe('Escolha outro contato.');
+
+    // Outra empresa não reabre o recado desta.
+    expect(fn () => app(RecadoPedidoPeloDono::class)->outroContato(2, (int) $t->id, $hoje))
+        ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+
+    $nova = app(RecadoPedidoPeloDono::class)->outroContato(1, (int) $t->id, $hoje);
+    expect($nova->id)->not->toBe($t->id)
+        ->and($nova->status)->toBe(Tarefa::PROPOSTA)
+        ->and($nova->explicacao['destinatario'])->toBe(['tipo' => 'funcionario', 'id' => 50, 'nome' => 'João Lima'])
+        ->and($tela->cartaoDe($nova)['reabre'])->toBe((int) $t->id)
+        // A tarefa que falhou fica como está: é o registro do que aconteceu. Nada saiu de novo.
+        ->and($t->refresh()->status)->toBe(Tarefa::APROVADA)
+        ->and($canal->chamadas)->toBe(1);
+
+    // Uma vez por tarefa: depois de reaberta, a conversa diz e não oferece de novo.
+    $f = $falha->para(1, $t);
+    expect($f['reaberta'])->toBeTrue()
+        ->and($f['outro_contato'])->toBeFalse()
+        ->and(fn () => app(RecadoPedidoPeloDono::class)->outroContato(1, (int) $t->id, $hoje))->toThrow(DomainException::class);
+
+    // Recado com uma pessoa só: diz o que fazer e não tem outro contato.
+    recadoPedir(1, 'pede pra Tintas Norte enviar o boleto');
+    recadoLigar(1, 'fornecedor');
+    $um = recadoTarefa(1);
+    $um = envioMotorDecidir(1, $um, 'aprovar', envioMotorCartao(1, $um)['hash']);
+    envioMotorRodar(1, $um);
+    $f = $falha->para(1, $um->refresh());
+    expect($f['outro_contato'])->toBeFalse()
+        ->and($f['fazer'])->toBe('Faça o contato como sempre.')
+        ->and(fn () => app(RecadoPedidoPeloDono::class)->outroContato(1, (int) $um->id, $hoje))->toThrow(DomainException::class);
 });
 
 it('UC-MOTOR-203 · ninguém com o nome, gente demais ou cliente: responde e não cria cartão', function () {
@@ -1552,4 +1800,89 @@ it('UC-MOTOR-415 · só o dono pausa, só a própria empresa, e a chave de envio
 
     expect(recadoControlador(1, ['Admin#1'], 'pausa', ['pausado' => false]))->toBe(302)
         ->and(Politica::emPausa(1))->toBeFalse();
+});
+
+it('UC-MOTOR-463 · trazer de volta o cartão deixado para depois: volta a esperar o dono, a volta fica anotada, e só vale para parqueado da própria empresa', function () {
+    $decisao = app(DecisaoDoDono::class);
+    $t = envioMotorCobranca();
+    envioMotorDecidir(1, $t, DecisaoDoDono::PARQUEAR);
+    expect($t->refresh()->status)->toBe(Tarefa::PARQUEADA);
+
+    // Outra empresa não acha o cartão, e ele continua guardado.
+    expect(fn () => $decisao->trazerDeVolta(2, (int) $t->id, 7))->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class)
+        ->and($t->refresh()->status)->toBe(Tarefa::PARQUEADA);
+
+    $volta = $decisao->trazerDeVolta(1, (int) $t->id, 7);
+    expect($volta->status)->toBe(Tarefa::PROPOSTA)
+        ->and($volta->decidida_em)->toBeNull()
+        ->and($volta->decidida_por)->toBeNull()
+        ->and($volta->explicacao['trazidas'])->toHaveCount(1)
+        ->and($volta->explicacao['trazidas'][0]['por'])->toBe(7)
+        ->and($volta->explicacao['trazidas'][0]['parqueada_por'])->toBe(7)
+        ->and($this->canal->chamadas)->toBe([]);
+
+    // Já voltou: não volta de novo. Aprovado ou recusado também não "volta" por aqui.
+    expect(fn () => $decisao->trazerDeVolta(1, (int) $t->id, 7))->toThrow(DomainException::class, 'Este cartão não está guardado para depois.');
+    $outra = envioMotorCobranca(1, 11, [3 => 100.0]);
+    envioMotorDecidir(1, $outra, DecisaoDoDono::RECUSAR, motivo: 'não', tipo: DecisaoDoDono::MOTIVO_OUTRO);
+    expect(fn () => $decisao->trazerDeVolta(1, (int) $outra->id, 7))->toThrow(DomainException::class, 'Este cartão não está guardado para depois.')
+        ->and($outra->refresh()->status)->toBe(Tarefa::RECUSADA);
+});
+
+// ── Depois da fila: a tarefa sabe se a mensagem saiu (auditoria 2026-12-29, JS-01) ──────────
+
+/** Canal que devolve o id da mensagem, como o do WhatsApp. */
+function envioMotorCanalComRecibo(int $mensagemId): void
+{
+    app()->instance(AvisaClienteCobrancaWhatsapp::class, new class($mensagemId) implements AvisaClienteCobrancaWhatsapp {
+        public function __construct(private int $id) {}
+
+        public function avisarCobranca(int $businessId, int $contactId, string $texto): array
+        {
+            return ['enviado' => true, 'motivo' => null, 'mensagem_id' => $this->id];
+        }
+    });
+}
+
+function envioMotorNaFila(int $mensagemId): Tarefa
+{
+    envioMotorLigar(1);
+    envioMotorCanalComRecibo($mensagemId);
+    $t = envioMotorCobranca();
+    envioMotorDecidir(1, $t, 'aprovar', envioMotorCartao(1, $t)['hash']);
+    $r = envioMotorRodar(1, $t);
+    expect([$r['status'], $r['mensagem_id'], $r['entrega']])->toBe(['enviada', $mensagemId, 'na_fila']);
+
+    return $t->refresh();
+}
+
+it('UC-MOTOR-542 · a mensagem na fila aparece como na fila, e só vira enviada quando o WhatsApp aceita', function () {
+    $t = envioMotorNaFila(501);
+    $estado = fn () => app(EstadoDoCartao::class)->estados(1, [$t->refresh()])[$t->id];
+    expect($estado()['chave'])->toBe('na_fila')->and($estado()['rotulo'])->toBe('Na fila do WhatsApp');
+
+    // Desfecho de outra empresa ou de outra mensagem não mexe nesta tarefa.
+    event(new App\Events\MensagemDoSistemaResolvida(2, 501, true));
+    event(new App\Events\MensagemDoSistemaResolvida(1, 502, true));
+    expect($estado()['chave'])->toBe('na_fila');
+
+    event(new App\Events\MensagemDoSistemaResolvida(1, 501, true));
+    expect($estado()['chave'])->toBe('esperando')->and($t->refresh()->execucao['entrega'])->toBe('enviada');
+});
+
+it('UC-MOTOR-543 · a mensagem que falhou depois da fila volta para a tarefa com o motivo e não conta no limite do cliente', function () {
+    $t = envioMotorNaFila(601);
+    $executor = app(ExecutorDeAcoes::class);
+    expect($executor->recebeuHaPouco(1, 0, 10))->toBeTrue();
+
+    event(new App\Events\MensagemDoSistemaResolvida(1, 601, false, 'sem_consentimento'));
+    $t->refresh();
+    expect($t->execucao['status'])->toBe('nao_enviada')
+        ->and(app(EstadoDoCartao::class)->estados(1, [$t])[$t->id]['detalhe'])->toBe('Não saiu: a pessoa pediu para não receber mensagens.')
+        ->and(app(Modules\Forja\Services\Motor\FalhaDoEnvio::class)->para(1, $t)['motivo'])->toBe('a pessoa pediu para não receber mensagens')
+        ->and($executor->recebeuHaPouco(1, 0, 10))->toBeFalse();
+
+    // Desfecho repetido não reescreve o que já foi decidido.
+    event(new App\Events\MensagemDoSistemaResolvida(1, 601, true));
+    expect($t->refresh()->execucao['status'])->toBe('nao_enviada');
 });

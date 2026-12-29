@@ -5,6 +5,7 @@ namespace App\Utils;
 use App\Business;
 use App\BusinessLocation;
 use App\Discount;
+use App\Domain\Produto\CodigoDeBarras;
 use App\Media;
 use App\Product;
 use App\ProductRack;
@@ -34,9 +35,10 @@ class ProductUtil extends Util
      * @param $profit_percent
      * @param $selling_price
      * @param $combo_variations = []
+     * @param $ean = null (código de barras do fabricante; inválido fica nulo)
      * @return bool
      */
-    public function createSingleProductVariation($product, $sku, $purchase_price, $dpp_inc_tax, $profit_percent, $selling_price, $selling_price_inc_tax, $combo_variations = [])
+    public function createSingleProductVariation($product, $sku, $purchase_price, $dpp_inc_tax, $profit_percent, $selling_price, $selling_price_inc_tax, $combo_variations = [], $ean = null)
     {
         if (! is_object($product)) {
             $product = Product::find($product);
@@ -54,6 +56,7 @@ class ProductUtil extends Util
             'name' => 'DUMMY',
             'product_id' => $product->id,
             'sub_sku' => $sku,
+            'ean' => CodigoDeBarras::valido($ean),
             'default_purchase_price' => $this->num_uf($purchase_price),
             'dpp_inc_tax' => $this->num_uf($dpp_inc_tax),
             'profit_percent' => $this->num_uf($profit_percent),
@@ -80,9 +83,7 @@ class ProductUtil extends Util
         if (! is_object($product)) {
             $product = Product::find($product);
         }
-
-
-
+        $business_id ??= $product->business_id; // [T0] ADR 0093: sem empresa informada, vale a do produto
 
         //create product variations
         foreach ($input_variations as $key => $value) {
@@ -105,7 +106,7 @@ class ProductUtil extends Util
                     $variation_template_id = $variation_template->id;
                 }
             } else {
-                $variation_template = VariationTemplate::with(['values'])->find($value['variation_template_id']);
+                $variation_template = VariationTemplate::with(['values'])->where('business_id', $business_id)->findOrFail($value['variation_template_id']);
                 $variation_template_id = $variation_template->id;
                 $variation_template_name = $variation_template->name;
             }
@@ -165,6 +166,7 @@ class ProductUtil extends Util
                         'variation_value_id' => $variation_value_id,
                         'product_id' => $product->id,
                         'sub_sku' => $sub_sku,
+                        'ean' => CodigoDeBarras::valido($v['ean'] ?? null),
                         'default_purchase_price' => $this->num_uf($v['default_purchase_price']),
                         'dpp_inc_tax' => $this->num_uf($v['dpp_inc_tax']),
                         'profit_percent' => $this->num_uf($v['profit_percent']),
@@ -223,7 +225,7 @@ class ProductUtil extends Util
                     }
                     $variation = Variation::where('id', $k)
                             ->where('product_variation_id', $key)
-                            ->first();
+                            ->firstOrFail(); // variação DESTE grupo; sem ela o update inteiro volta, em vez de erro 500
 
                     $variation->update($data);
 
@@ -240,13 +242,15 @@ class ProductUtil extends Util
                                 ->where('product_id', $product->id)
                                 ->count() + 1;
                 $media = [];
+                // [T0] ADR 0093: grupo antigo pode apontar para modelo de outra empresa; aí a variação nova fica sem valor de modelo
+                $modelo_da_empresa = VariationTemplate::where('business_id', $product->business_id)->where('id', $product_variation->variation_template_id)->exists();
                 foreach ($value['variations'] as $k => $v) {
                     $sub_sku = empty($v['sub_sku']) ? $this->generateSubSku($product->sku, $c, $product->barcode_type, $v['value'] , $sku_type) : $v['sub_sku'];
 
                     $variation_value_name = ! empty($v['value']) ? $v['value'] : null;
                     $variation_value_id = null;
 
-                    if (! empty($product_variation->variation_template_id)) {
+                    if ($modelo_da_empresa) {
                         $variation_value = VariationValueTemplate::where('variation_template_id', $product_variation->variation_template_id)
                                 ->whereRaw('LOWER(name) = ?', [$v['value']])
                                 ->first();
@@ -265,6 +269,7 @@ class ProductUtil extends Util
                         'variation_value_id' => $variation_value_id,
                         'product_id' => $product->id,
                         'sub_sku' => $sub_sku,
+                        'ean' => CodigoDeBarras::valido($v['ean'] ?? null),
                         'default_purchase_price' => $this->num_uf($v['default_purchase_price']),
                         'dpp_inc_tax' => $this->num_uf($v['dpp_inc_tax']),
                         'profit_percent' => $this->num_uf($v['profit_percent']),
@@ -376,14 +381,52 @@ class ProductUtil extends Util
                 $variation_location_d->product_id = $product_id;
                 $variation_location_d->location_id = $location_id;
                 $variation_location_d->product_variation_id = $variation->product_variation_id;
-                $variation_location_d->qty_available = 0;
+                $variation_location_d->qty_available = $qty_difference;
+                $variation_location_d->save();
+            } else {
+                // UC-VLOJ-25: soma no banco, como a baixa. Somar o valor lido e gravar apagava a venda feita no meio.
+                $variation_location_d->increment('qty_available', $qty_difference);
             }
-
-            $variation_location_d->qty_available += $qty_difference;
-            $variation_location_d->save();
+            // UC-VLOJ-750: a peça chegou nesta loja; com a chave da empresa, passa a ser achada na venda de lá.
+            if ($qty_difference > 0) {
+                app(\App\Services\Loja\PecaVendeOndeChegou::class)->chegou((int) $product->business_id, (int) $product->id, (int) $location_id);
+            }
         }
 
         return true;
+    }
+
+    /**
+     * Segura as linhas de saldo que a operação vai mexer, sempre na mesma ordem (a do id): quem chega depois espera
+     * em vez de os dois se travarem (UC-VLOJ-25). Chamar dentro da transação de banco, antes da primeira baixa.
+     *
+     * @param  array<int, int|string>  $variacoes
+     * @param  array<int, int|string|null>  $lojas
+     */
+    public function travarSaldos(array $variacoes, array $lojas): void
+    {
+        // Primeiro os ids, depois a trava pela chave primária: travar pelo índice da variação seguraria também as
+        // linhas das outras lojas.
+        $ids = VariationLocationDetails::whereIn('variation_id', array_unique($variacoes))->whereIn('location_id', array_filter($lojas))
+            ->pluck('id')->sort()->values()->all();
+        if ($ids !== []) {
+            VariationLocationDetails::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->pluck('id');
+        }
+    }
+
+    /**
+     * As variações de um pedido de venda ou transferência, com as peças dos kits.
+     *
+     * @param  mixed  $produtos  linhas do pedido
+     * @return list<int>
+     */
+    public function variacoesDoPedido(mixed $produtos): array
+    {
+        $linhas = collect(is_array($produtos) ? $produtos : [])->filter(fn ($l) => is_array($l));
+
+        return $linhas->pluck('variation_id')
+            ->merge($linhas->flatMap(fn (array $l) => is_array($l['combo'] ?? null) ? array_column($l['combo'], 'variation_id') : []))
+            ->map(fn ($id) => (int) $id)->filter()->unique()->values()->all();
     }
 
     /**
@@ -826,10 +869,14 @@ class ProductUtil extends Util
      */
     public function adjustProductStockForInvoice($status_before, $transaction, $input, $uf_data = true)
     {
+        // UC-JSP-12: a venda da OS de assistência, com as linhas já gravadas, acerta o que a execução baixou.
+        if ($transaction instanceof Transaction) {
+            app(\App\Services\Sells\ReservaDaOsNaVenda::class)->encerrar($transaction);
+        }
         if ($status_before == 'final' && $transaction->status == 'draft') {
             foreach ($input['products'] as $product) {
                 if (! empty($product['transaction_sell_lines_id'])) {
-                    $this->updateProductQuantity($input['location_id'], $product['product_id'], $product['variation_id'], $product['quantity'], 0, null, false);
+                    $this->updateProductQuantity($input['location_id'], $product['product_id'], $product['variation_id'], $this->quantidadeDaLinhaNaUnidadeBase($product, $uf_data), 0, null, false);
 
                     //Adjust quantity for combo items.
                     if (isset($product['product_type']) && $product['product_type'] == 'combo') {
@@ -843,8 +890,13 @@ class ProductUtil extends Util
                 }
             }
         } elseif ($status_before == 'draft' && $transaction->status == 'final') {
+            // UC-EST-25: o que a produção já baixou pela reserva volta antes da baixa da venda, para
+            // sair uma vez só. Sem reserva consumida, não faz nada.
+            if ($transaction instanceof Transaction) {
+                app(\App\Services\Sells\ReservaConsumidaDaVenda::class)->devolver((int) $transaction->business_id, (int) $transaction->id);
+            }
             foreach ($input['products'] as $product) {
-                $uf_quantity = $uf_data ? $this->num_uf($product['quantity']) : $product['quantity'];
+                $uf_quantity = $this->quantidadeDaLinhaNaUnidadeBase($product, $uf_data);
 
                 $this->decreaseProductQuantity(
                     $product['product_id'],
@@ -863,7 +915,7 @@ class ProductUtil extends Util
         } elseif ($status_before == 'final' && $transaction->status == 'final') {
             foreach ($input['products'] as $product) {
                 if (empty($product['transaction_sell_lines_id'])) {
-                    $uf_quantity = $uf_data ? $this->num_uf($product['quantity']) : $product['quantity'];
+                    $uf_quantity = $this->quantidadeDaLinhaNaUnidadeBase($product, $uf_data);
                     $this->decreaseProductQuantity(
                         $product['product_id'],
                         $product['variation_id'],
@@ -880,6 +932,23 @@ class ProductUtil extends Util
                 }
             }
         }
+    }
+
+    /**
+     * Quantidade da linha do pedido na unidade do estoque (UC-EST-22): 2 caixas com 12 = 24.
+     * A mesma regra com que `TransactionUtil::createOrUpdateSellLines` grava a linha e casa o lote.
+     * Sem isto o lote baixava 24 e o saldo, 2.
+     *
+     * @param  array<string, mixed>  $product
+     */
+    private function quantidadeDaLinhaNaUnidadeBase(array $product, bool $uf_data): float
+    {
+        $quantidade = (float) ($uf_data ? $this->num_uf($product['quantity']) : $product['quantity']);
+        $em_sub_unidade = ! empty($product['sub_unit_id'])
+            && $product['sub_unit_id'] != ($product['product_unit_id'] ?? null)
+            && ! empty($product['base_unit_multiplier']);
+
+        return $em_sub_unidade ? $quantidade * (float) $product['base_unit_multiplier'] : $quantidade;
     }
 
     /**
@@ -1204,6 +1273,8 @@ class ProductUtil extends Util
         $updated_purchase_lines = [];
         $updated_purchase_line_ids = [0];
         $exchange_rate = ! empty($transaction->exchange_rate) ? $transaction->exchange_rate : 1;
+        $trilha = app(\App\Services\Suprimentos\TrilhaDeCompras::class);
+        $itens_antes = $trilha->antesDeMudar($transaction);
 
         foreach ($input_data as $data) {
             $multiplier = 1;
@@ -1219,7 +1290,6 @@ class ProductUtil extends Util
             }
             $new_quantity = $this->num_uf($data['quantity']) * $multiplier;
 
-            $new_quantity_f = $this->num_f($new_quantity);
             $old_qty = 0;
             //update existing purchase line
             if (isset($data['purchase_line_id'])) {
@@ -1240,7 +1310,7 @@ class ProductUtil extends Util
 
                 //Increase quantity only if status is received
                 if ($transaction->status == 'received') {
-                    $this->updateProductQuantity($transaction->location_id, $data['product_id'], $data['variation_id'], $new_quantity_f, 0, $currency_details);
+                    $this->updateProductQuantity($transaction->location_id, $data['product_id'], $data['variation_id'], $new_quantity, 0, null, false);
                 }
             }
 
@@ -1265,11 +1335,13 @@ class ProductUtil extends Util
             $updated_purchase_lines[] = $purchase_line;
 
             //Edit product price
-            if ($enable_product_editing == 1 && $transaction->type == 'purchase') {
+            // Bonificação da nota do fornecedor entra com custo zero, mas não zera o custo do cadastro (US-COM-003).
+            if ($enable_product_editing == 1 && $transaction->type == 'purchase' && empty($data['bonificacao'])) {
                 if (isset($data['default_sell_price'])) {
                     $variation_data['sell_price_inc_tax'] = ($this->num_uf($data['default_sell_price'], $currency_details)) / $multiplier;
                 }
-                $variation_data['pp_without_discount'] = ($this->num_uf($data['pp_without_discount'], $currency_details) * $exchange_rate) / $multiplier;
+                // Compra pela nota: o custo do cadastro leva o IPI e o ST do item, como o do estoque.
+                $variation_data['pp_without_discount'] = ($this->num_uf($data['custo_do_cadastro'] ?? $data['pp_without_discount'], $currency_details) * $exchange_rate) / $multiplier;
                 $variation_data['variation_id'] = $purchase_line->variation_id;
                 $variation_data['purchase_price'] = $purchase_line->purchase_price;
 
@@ -1335,6 +1407,14 @@ class ProductUtil extends Util
         if (! empty($updated_purchase_lines)) {
             $transaction->purchase_lines()->saveMany($updated_purchase_lines);
         }
+        $trilha->itensMudaram($transaction, $itens_antes);
+        // O observer do custo médio só vê o que muda no total; quantidade e preço trocados no mesmo total chegam por aqui.
+        if (app()->bound(\App\Contracts\Compras\CustoMedio::class) && $transaction->type === 'purchase' && $transaction->status === 'received') {
+            $medio = app(\App\Contracts\Compras\CustoMedio::class);
+            if ($medio->ligado((int) $transaction->business_id)) {
+                DB::afterCommit(fn () => rescue(fn () => $medio->sincronizar((int) $transaction->id, true)));
+            }
+        }
 
         return $delete_purchase_lines;
     }
@@ -1362,12 +1442,12 @@ class ProductUtil extends Util
      */
     public function updateProductStock($status_before, $transaction, $product_id, $variation_id, $new_quantity, $old_quantity, $currency_details)
     {
-        $new_quantity_f = $this->num_f($new_quantity);
-        $old_qty = $this->num_f($old_quantity);
+        // US-ESTOQUE-006: o número vai como está. Passar por num_f cortava em 2 casas: 2,125 entrava 2,13 no
+        // saldo e 2,125 no lote.
         //Update quantity for existing products
         if ($status_before == 'received' && $transaction->status == 'received') {
             //if status received update existing quantity
-            $this->updateProductQuantity($transaction->location_id, $product_id, $variation_id, $new_quantity_f, $old_qty, $currency_details);
+            $this->updateProductQuantity($transaction->location_id, $product_id, $variation_id, (float) $new_quantity, (float) $old_quantity, null, false);
         } elseif ($status_before == 'received' && $transaction->status != 'received') {
             //decrease quantity only if status changed from received to not received
             $this->decreaseProductQuantity(
@@ -1377,7 +1457,7 @@ class ProductUtil extends Util
                 $old_quantity
             );
         } elseif ($status_before != 'received' && $transaction->status == 'received') {
-            $this->updateProductQuantity($transaction->location_id, $product_id, $variation_id, $new_quantity_f, 0, $currency_details);
+            $this->updateProductQuantity($transaction->location_id, $product_id, $variation_id, (float) $new_quantity, 0, null, false);
         }
     }
 
@@ -1473,7 +1553,7 @@ class ProductUtil extends Util
      * Adjusts stock over selling with purchases, opening stocks andstock transfers
      * Also maps with respective sells
      *
-     * @param  obj  $transaction
+     * @param  mixed  $transaction  a compra (App\Transaction)
      * @return void
      */
     public function adjustStockOverSelling($transaction)
@@ -1675,6 +1755,7 @@ class ProductUtil extends Util
 
                         if (in_array('sub_sku', $search_fields)) {
                             $query->orWhere('sub_sku', 'like', '%'.$palavra.'%');
+                            $query->orWhere('variations.ean', 'like', '%'.$palavra.'%');
                         }
 
                         if (in_array('lot', $search_fields)) {
@@ -1710,6 +1791,7 @@ class ProductUtil extends Util
 
                     if (in_array('sub_sku', $search_fields)) {
                         $query->orWhere('sub_sku', $search_term);
+                        $query->orWhere('variations.ean', $search_term);
                     }
 
                     if (in_array('lot', $search_fields)) {
@@ -1733,11 +1815,13 @@ class ProductUtil extends Util
                 'products.name',
                 'products.type',
                 'products.enable_stock',
+                'products.enable_sr_no',
                 'variations.id as variation_id',
                 'variations.name as variation',
                 'VLD.qty_available',
                 'variations.sell_price_inc_tax as selling_price',
                 'variations.sub_sku',
+                'variations.ean',
                 'U.short_name as unit'
             );
 
@@ -1846,7 +1930,7 @@ class ProductUtil extends Util
                   AND TSL.variation_id=variations.id) as total_sold"),
             DB::raw("(SELECT SUM(IF(transactions.type='sell_transfer', TSL.quantity, 0) ) FROM transactions 
                   JOIN transaction_sell_lines AS TSL ON transactions.id=TSL.transaction_id
-                  WHERE transactions.status='final' AND transactions.type='sell_transfer' AND transactions.location_id=vld.location_id AND (TSL.variation_id=variations.id)) as total_transfered"),
+                  WHERE (transactions.status='final' OR transactions.sub_status='origem_baixada') AND transactions.type='sell_transfer' AND transactions.location_id=vld.location_id AND (TSL.variation_id=variations.id)) as total_transfered"),
             DB::raw("(SELECT SUM(IF(transactions.type='stock_adjustment', SAL.quantity, 0) ) FROM transactions 
                   JOIN stock_adjustment_lines AS SAL ON transactions.id=SAL.transaction_id
                   WHERE transactions.type='stock_adjustment' AND transactions.location_id=vld.location_id 
@@ -1964,7 +2048,8 @@ class ProductUtil extends Util
                     ->leftjoin('transaction_sell_lines as sl', 'sl.variation_id', '=', 'variations.id')
                     ->join('transactions as t', 'sl.transaction_id', '=', 't.id')
                     ->where('t.location_id', $location_id)
-                    ->where('t.status', 'final')
+                    ->where(fn ($q) => $q->where('t.status', 'final')->orWhere(fn ($q) => $q
+                        ->where('t.type', 'sell_transfer')->where('t.sub_status', \App\Services\Loja\EstoqueEmTransito::MARCA)))
                     ->where('p.business_id', $business_id)
                     ->where('variations.id', $variation_id)
                     ->select(
@@ -2017,6 +2102,7 @@ class ProductUtil extends Util
                                 ->leftjoin('transaction_sell_lines as rsl',
                                         'rsl.transaction_id', '=', 'return.id')
                                 ->leftjoin('contacts as c', 'transactions.contact_id', '=', 'c.id')
+                                ->where('transactions.business_id', $business_id)
                                 ->where('transactions.location_id', $location_id)
                                 ->where(function ($q) use ($variation_id) {
                                     $q->where('sl.variation_id', $variation_id)
@@ -2036,8 +2122,10 @@ class ProductUtil extends Util
                                     'al.quantity as stock_adjusted',
                                     'pl.quantity_returned as combined_purchase_return',
                                     'transactions.return_parent_id',
+                                    'return.status as situacao_da_origem',
                                     'transactions.transaction_date',
                                     'transactions.status',
+                                    'transactions.sub_status',
                                     'transactions.invoice_no',
                                     'transactions.ref_no',
                                     'transactions.additional_notes',
@@ -2118,7 +2206,8 @@ class ProductUtil extends Util
                     'stock_in_second_unit' => $this->roundQuantity($stock_in_second_unit),
                 ]);
             } elseif ($stock_line->transaction_type == 'sell_transfer') {
-                if ($stock_line->status != 'final') {
+                // UC-VLOJ-26: em trânsito com a origem já baixada também é saída.
+                if ($stock_line->status != 'final' && $stock_line->sub_status !== \App\Services\Loja\EstoqueEmTransito::MARCA) {
                     continue;
                 }
                 $quantity_change = -1 * $stock_line->sell_line_quantity;
@@ -2161,6 +2250,10 @@ class ProductUtil extends Util
                     'stock_in_second_unit' => $this->roundQuantity($stock_in_second_unit),
                 ]);
             } elseif ($stock_line->transaction_type == 'production_purchase') {
+                // Ordem de produção em rascunho ainda não produziu nada (UC-EST-26).
+                if ($stock_line->status != 'received') {
+                    continue;
+                }
                 $quantity_change = $stock_line->purchase_line_quantity;
                 $stock += $quantity_change;
                 $stock_history_array[] = array_merge($temp_array, [
@@ -2183,6 +2276,10 @@ class ProductUtil extends Util
                     'stock_in_second_unit' => $this->roundQuantity($stock_in_second_unit),
                 ]);
             } elseif ($stock_line->transaction_type == 'sell_return') {
+                // A venda cancelada não conta como saída: a devolução que ela teve antes também não entra.
+                if ($stock_line->getAttribute('situacao_da_origem') === 'cancelled') {
+                    continue;
+                }
                 $quantity_change = $stock_line->sell_return;
                 $stock += $quantity_change;
                 $stock_history_array[] = array_merge($temp_array, [
@@ -2227,7 +2324,7 @@ class ProductUtil extends Util
                     AND TSL.variation_id=variations.id) as total_sell_return"),
             DB::raw("(SELECT SUM(COALESCE(TSL.quantity,0)) FROM transactions 
                     LEFT JOIN transaction_sell_lines AS TSL ON transactions.id=TSL.transaction_id
-                    WHERE transactions.status='final' AND transactions.type='sell_transfer' AND transactions.location_id=$location_id 
+                    WHERE (transactions.status='final' OR transactions.sub_status='origem_baixada') AND transactions.type='sell_transfer' AND transactions.location_id=$location_id 
                     AND TSL.variation_id=variations.id) as total_sell_transfered"),
             DB::raw("(SELECT SUM(COALESCE(PL.quantity,0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
@@ -2387,6 +2484,7 @@ class ProductUtil extends Util
         if (! empty(request()->input('location_id'))) {
             $query->where('variation_location_details.location_id', request()->input('location_id'));
         }
+        $query->whereNotIn('variation_location_details.location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais((int) $business_id)); // US-ESTOQUE-020
 
         $products = $query->select(
             'p.name as product',

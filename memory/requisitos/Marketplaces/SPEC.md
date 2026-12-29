@@ -3,7 +3,7 @@ id: requisitos-marketplaces-spec
 module: Marketplaces
 status: ativo
 version: "1.1"
-last_updated: "2026-10-26"
+last_updated: "2026-12-28"
 lifecycle: em-construcao
 piloto: ROTA LIVRE (Modules/Vestuario — sinal natural se Larissa ativar venda ML) OU 1º OfficeImpresso saudável com venda ML ativa (Vargas/Mhundo)
 piloto_previsao: depende de (a) Larissa confirmar interesse ML/Shopee OU (b) 1º cliente OfficeImpresso reportar "vendo em ML, quero integrar"
@@ -28,17 +28,17 @@ last_review: 2026-05-12
 owner: [W]
 ---
 
-# Especificação funcional — Marketplaces (planejado — não existe) (cross-vertical)
+# Especificação funcional — Marketplaces (cross-vertical)
 
 > **2026-10-26 — ativado por decisão [W]** ([ADR 0439](../../decisions/0439-ativacao-modulo-marketplaces-mercado-livre-primeiro.md), pela [ADR 0382](../../decisions/0382-remove-trava-de-sinal-para-trabalho-dirigido-por-w.md)): Mercado Livre primeiro, ordem do §11.2. Os textos abaixo que falam em "aguarda sinal" e "não codar" são o registro de antes da ativação (2026-05-12) e valem como história, não como estado.
 
 > Convenção do ID: `US-MKT-NNN` para user stories, `R-MKT-NNN` para regras Gherkin.
-> **Modulo NÃO existe em código.** SPEC **antecipatório** — formaliza contrato de construção SE/QUANDO (a) Larissa (ROTA LIVRE biz=4 ativa) reportar venda marketplace OU (b) 1+ OfficeImpresso saudável (Vargas/Extreme/Gold/Mhundo) confirmar "vendo em ML/Shopee, preciso integrar com NFe" ([ADR 0105](../../decisions/0105-cliente-como-sinal-guiar-sem-mandar.md) gatilho).
+> **Em código desde 2026-10-27** (`Modules/Marketplaces/` — estado por US nas linhas `**Implementado em:**` abaixo). _História (2026-05-12):_ o SPEC nasceu **antecipatório** — formalizava contrato de construção SE/QUANDO (a) Larissa (ROTA LIVRE biz=4 ativa) reportar venda marketplace OU (b) 1+ OfficeImpresso saudável (Vargas/Extreme/Gold/Mhundo) confirmar "vendo em ML/Shopee, preciso integrar com NFe" ([ADR 0105](../../decisions/0105-cliente-como-sinal-guiar-sem-mandar.md) gatilho).
 > Antes de scaffoldear (caso ativado), ler [Modules/Vestuario](../../../Modules/Vestuario) (vertical live referência) + [Modules/NfeBrasil SPEC](../NfeBrasil/SPEC.md) (NFe motor) + [ADR 0143](../../decisions/0143-fsm-pipeline-live-prod-marco-2026-05-12.md) (FSM canon — integração obrigatória) + [ADR 0117](../../decisions/0117-multiplos-numeros-whatsapp-por-business.md) (padrão multi-canais per-business) e imitar ([ADR 0011](../../decisions/0011-alinhamento-padrao-jana.md)).
 
 ## 1. Visão
 
-`Marketplaces (planejado — não existe)` é o módulo **cross-vertical canônico** que permite **qualquer vertical** oimpresso (Vestuario / OficinaAuto / Autopecas / ComunicacaoVisual / futuras) vender via **marketplaces brasileiros** (Mercado Livre, Shopee, Amazon BR, Magalu Hub, Americanas, futuros) com:
+`Marketplaces` é o módulo **cross-vertical canônico** que permite **qualquer vertical** oimpresso (Vestuario / OficinaAuto / Autopecas / ComunicacaoVisual / futuras) vender via **marketplaces brasileiros** (Mercado Livre, Shopee, Amazon BR, Magalu Hub, Americanas, futuros) com:
 
 - **OAuth2 per-business** (cada `business_id` tem credenciais próprias — Tier 0 [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md))
 - **Webhooks orders → FSM canon stage `pedido_ml_recebido`** ([ADR 0143](../../decisions/0143-fsm-pipeline-live-prod-marco-2026-05-12.md))
@@ -49,9 +49,9 @@ owner: [W]
 - **Disputas/claims workflow** (Mercado Livre claims, Shopee returns)
 - **Jana IA** responde "quantos pedidos ML hoje?" / "qual SKU mais vendido ML mês?"
 
-**Tese de entrada:** Brasil tem **gap concreto** entre ERPs especializados por vertical (oimpresso modular) e hubs marketplace generalistas (Tiny/Bling/Olist). Cliente oimpresso vertical (vestuário/auto/comvisual) que também vende ML hoje **sai do oimpresso pra Tiny** pra ter integração. Marketplaces (planejado — não existe) evita perda + entrega Jana IA + multi-tenant Tier 0 que nenhum hub atual tem.
+**Tese de entrada:** Brasil tem **gap concreto** entre ERPs especializados por vertical (oimpresso modular) e hubs marketplace generalistas (Tiny/Bling/Olist). Cliente oimpresso vertical (vestuário/auto/comvisual) que também vende ML hoje **sai do oimpresso pra Tiny** pra ter integração. Marketplaces evita perda + entrega Jana IA + multi-tenant Tier 0 que nenhum hub atual tem.
 
-**Status atual:** **NÃO em construção.** Sem sinal qualificado (Larissa ou 1º OfficeImpresso saudável), **viola ADR 0105**. Tiny/Bling cobrem ~95% do que o mercado pede — só faz sentido construir se cliente oimpresso reportar dor real.
+**Status atual:** **em construção** desde a ativação por [W] em 2026-10-26 ([ADR 0439](../../decisions/0439-ativacao-modulo-marketplaces-mercado-livre-primeiro.md), Mercado Livre primeiro; Nuvemshop pela [ADR 0443](../../decisions/0443-nuvemshop-entra-no-marketplaces-como-driver.md)). O estado de cada US está na linha `**Implementado em:**` dela. _História (2026-05-12):_ "NÃO em construção — sem sinal qualificado viola a ADR 0105"; a [ADR 0382](../../decisions/0382-remove-trava-de-sinal-para-trabalho-dirigido-por-w.md) tira essa trava de trabalho dirigido por [W].
 
 ## 2. Marketplaces cobertos (Brasil)
 
@@ -187,7 +187,7 @@ marketplace_id INT NOT NULL FK,
 order_id_external VARCHAR(255) NOT NULL,  -- ML order_id, Shopee ordersn, Amazon AmazonOrderId
 transaction_id INT NULL FK transactions,  -- vinculado ao registro UltimatePOS (criado por Listener)
 status_external VARCHAR(100),  -- 'paid', 'shipped', 'delivered', 'cancelled' (varia per marketplace)
-buyer_external JSON,  -- {nickname, email_hash, phone_hash} — PII REDACTED, hash em PR/log
+buyer_external LONGTEXT,  -- {id, nickname, documento, uf, destinatario} CIFRADO em repouso (APP_KEY); a NF-e precisa do documento, por isso não é hash. Nunca em PR/log/tela
 total_amount DECIMAL(15,4),
 total_fee DECIMAL(15,4),  -- taxa marketplace
 shipping_cost DECIMAL(15,4),
@@ -198,7 +198,7 @@ date_created_external DATETIME,
 date_closed_external DATETIME NULL,
 money_release_date DATETIME NULL,  -- ML: quando vendedor recebe split
 margin_real DECIMAL(15,4) GENERATED,  -- total - fee - shipping_cost - cost_of_goods
-raw_payload JSON,  -- snapshot completo webhook (audit trail)
+raw_payload LONGTEXT,  -- pedido inteiro do marketplace, CIFRADO em repouso (traz o comprador)
 processed_at DATETIME,
 created_at, updated_at,
 UNIQUE (business_id, marketplace_id, order_id_external),
@@ -444,13 +444,17 @@ Driver pattern: classe `MarketplaceDriver` abstrata + `MercadoLivreDriver`, `Sho
 
 ### US-MKT-007 · Pedido ML → cria `mkt_orders` + transaction UltimatePOS + FSM stage initial — **P0** · 8h
 
-**Implementado em:** `Modules/Marketplaces/Services/PedidoParaVenda.php` · `Modules/Marketplaces/Jobs/VirarVendaJob.php` · `Modules/Marketplaces/Database/Migrations/2026_10_26_000003_add_location_id_to_mkt_account_credentials.php` · `Modules/Marketplaces/Database/Seeders/FsmProcessoVendaMarketplaceSeeder.php` · `Modules/Marketplaces/Services/IniciarPipelineMarketplace.php` — 2026-10-26: pedido pago vira venda final no local da conta, com baixa de estoque, e entra no estágio `pedido_recebido` do processo `venda_marketplace` (pago → enviado → entregue; cancelado nas laterais)
+**Implementado em:** `Modules/Marketplaces/Services/PedidoParaVenda.php` · `Modules/Marketplaces/Services/ComposicaoDoKit.php` · `Modules/Marketplaces/Services/CancelarVendaDoPedido.php` · `Modules/Marketplaces/Jobs/VirarVendaJob.php` · `Modules/Marketplaces/Database/Migrations/2026_10_26_000003_add_location_id_to_mkt_account_credentials.php` · `Modules/Marketplaces/Database/Seeders/FsmProcessoVendaMarketplaceSeeder.php` · `Modules/Marketplaces/Services/IniciarPipelineMarketplace.php` — 2026-10-26: pedido pago vira venda final no local da conta, com baixa de estoque, e entra no estágio `pedido_recebido` do processo `venda_marketplace` (pago → enviado → entregue; cancelado nas laterais)
 
 **Testado em:** `Modules/Marketplaces/Tests/Feature/MarketplacesPedidoViraVendaContratoTest.php` · `Modules/Marketplaces/Tests/Feature/MarketplacesPipelineFsmContratoTest.php`
 
-**DoD:** pedido pago vira venda final no local da conta com final_total igual ao total do ML e igual à soma das linhas, e o estoque baixa a quantidade vendida; repetir não cria segunda venda nem baixa de novo; total que não bate, pedido não pago ou conta sem local não criam venda nem mexem no estoque; SKU de outra empresa nunca é usado.
+**DoD:** pedido pago vira venda final no local da conta com final_total igual ao total do ML e igual à soma das linhas, e o estoque baixa a quantidade vendida; repetir não cria segunda venda nem baixa de novo; total que não bate, pedido não pago ou conta sem local não criam venda nem mexem no estoque; SKU de outra empresa nunca é usado; kit baixa os componentes (UC-PEDIDO-06); pedido cancelado no ML desfaz a venda ainda não enviada, uma vez só (UC-PEDIDO-07).
 
-> **Decisões [W] 2026-10-26 (antes do código):** o estoque baixa **quando o ML confirma pago**; a venda entra no **local escolhido ao conectar a conta** (`mkt_account_credentials.location_id`; sem local, o pedido não vira venda). Fixado na implementação: preço da linha = `unit_price` do ML com 2 casas, e o total das linhas tem de bater com o `total_amount` do ML (dupla prova; diferença > 1 centavo recusa); sem pagamento lançado — a venda nasce `due` até a conciliação do Mercado Pago (D6, US-MKT-015); cliente = consumidor final da empresa (o ML esconde o comprador); item ligado por `mkt_listings.item_id_external` e, sem anúncio, pelo `seller_sku` = `sub_sku` de produto da mesma empresa. O texto abaixo é o plano de 2026-05.
+> **Decisões [W] 2026-10-26 (antes do código):** o estoque baixa **quando o ML confirma pago**; a venda entra no **local escolhido ao conectar a conta** (`mkt_account_credentials.location_id`; sem local, o pedido não vira venda). Fixado na implementação: preço da linha = `unit_price` do ML com 2 casas, e o total das linhas tem de bater com o `total_amount` do ML (dupla prova; diferença > 1 centavo recusa); sem pagamento lançado — a venda nasce `due` até a conciliação do Mercado Pago (D6, US-MKT-015); cliente = consumidor final da empresa (o ML esconde o comprador); item ligado por `mkt_listings.item_id_external` e, sem anúncio, pelo `seller_sku` = `sub_sku` de produto da mesma empresa (desde 2026-12-28, anúncio ligado a um tamanho: vale o SKU vendido, UC-PEDIDO-09). O texto abaixo é o plano de 2026-05.
+
+> **Frete, cupom e taxa ([W] 2026-12-28):** o frete pago pelo comprador (`payments[].shipping_cost`) fica em `mkt_orders.shipping_cost`, fora da venda. Pedido com cupom fora do `unit_price` segue recusado, com o motivo dizendo isso. **Pendente:** a taxa do ML (`order_items[].sale_fee`) não é gravada e `mkt_orders.total_fee` fica vazio; volta quando houver um pedido real com 2 ou mais unidades para conferir se `sale_fee` vem por unidade ou por linha. A conferência de repasse (`/loja/repasses`) usa `total_fee` como comissão certa, então o valor errado acusaria diferença que não existe.
+
+> **Kit e cancelamento (2026-12-28):** kit (`type = combo`) grava as linhas dos componentes e baixa cada um, como a venda do balcão; sem composição, o pedido fica pendente com o motivo. Pedido `cancelled` executa a ação `cancelar_pedido` do processo (que chama o `CancelamentoDaVenda`) com o papel `marketplaces.system`, só em memória. Venda já enviada, com nota autorizada ou com dinheiro recebido não é desfeita: o motivo vai para `mkt_orders.falha_*` (etapa `cancelamento`) e aparece na tela. **Envio:** se o pedido traz `shipping.id` sem `status`, ou `ready_to_ship` sem substatus, o `CancelarVendaDoPedido` consulta `GET /shipments/{id}` com o token da conta, antes da transação. `pending`, `handling`, `cancelled` e `ready_to_ship` com `ready_to_print` ou `printed` = não saiu; `shipped`, `delivered`, `not_delivered` e `ready_to_ship` com `picked_up`, `authorized_by_carrier`, `dropped_off` ou `in_hub` = saiu; o resto, inclusive `ready_to_ship` sem substatus depois da consulta, é desconhecido e vira pendência. Consulta que falha não cancela e o job tenta de novo. Sem `shipping.id`, vale a etapa da venda. **Nota:** a NF-e da venda do Mercado Livre (`transactions.source`) leva só a linha do kit (`NfeService::linhasDaNota`); os componentes mantêm a parte deles no preço porque o lucro bruto do kit é calculado por ela. **A conferir com um pedido real:** os status e substatus do envio (documentação oficial devolveu 403 em 2026-12-28; a lista veio dos trechos indexados).
 
 - Job `ProcessMercadoLivreOrderJob` lê pedido ML completo + buyer + items + shipping
 - Cria `Transaction` UltimatePOS + `TransactionSellLines` + `Contact` (buyer com email/phone hash — PII redacted em log)
@@ -458,9 +462,9 @@ Driver pattern: classe `MarketplaceDriver` abstrata + `MercadoLivreDriver`, `Sho
 - Inicia FSM `venda_marketplace` stage `pedido_ml_recebido` (ADR 0143)
 - Pest: webhook payload sample → ordem criada com 5 linhas + tx vinculada + stage correto
 
-### US-MKT-008 · UI Page `Marketplaces/Orders/Index.tsx` (Cockpit V2) — **P0** · 6h
+### US-MKT-008 · UI Page `Marketplaces/Pedidos.tsx` (Cockpit V2) — **P0** · 6h
 
-**Implementado em:** _parcial_ · `resources/js/Pages/Marketplaces/Pedidos.tsx` · `Modules/Marketplaces/Http/Controllers/PedidosController.php` · `resources/js/Pages/Marketplaces/Pedidos.casos.md` — 2026-10-26: lista de pedidos da empresa (com a venda gerada), filtro com/sem venda, contas conectadas com o local de venda escolhido ali (decisão [W]) e botão de conectar; tela gerada do PT-01 pelo designer-agente (sem protótipo, ADR 0282/0438). Faltam o painel lateral `OrderSheet` e as ações em lote
+**Implementado em:** _parcial_ · `resources/js/Pages/Marketplaces/Pedidos.tsx` · `Modules/Marketplaces/Http/Controllers/PedidosController.php` · `resources/js/Pages/Marketplaces/Pedidos.casos.md` — 2026-10-26: lista de pedidos da empresa (com a venda gerada), filtro com/sem venda, contas conectadas com o local de venda escolhido ali (decisão [W]) e botão de conectar; tela gerada do PT-01 pelo designer-agente; desde 27/10 a fonte de design é o protótipo `prototipo-ui/cowork/Wagner/marketplaces-pedidos-page.jsx` (ADR 0438, apontado no charter em 2026-12-22). Faltam o painel lateral `OrderSheet` e as ações em lote
 
 **Testado em:** `Modules/Marketplaces/Tests/Feature/MarketplacesPedidosTelaContratoTest.php`
 
@@ -629,7 +633,7 @@ Fatia b da [ADR 0443](../../decisions/0443-nuvemshop-entra-no-marketplaces-como-
 
 ## 10. Riscos top
 
-1. **Tiny/Bling cobrem 95% do que mercado pede** — construir Marketplaces (planejado — não existe) sem sinal qualificado é desperdício. ADR 0105 enforcement crítico aqui
+1. **Tiny/Bling cobrem 95% do que mercado pede** — construir Marketplaces sem sinal qualificado é desperdício. ADR 0105 enforcement crítico aqui
 2. **API ML mudanças frequentes** — Mercado Livre faz 5-10 breaking changes/ano. Manter driver atualizado tem custo recorrente
 3. **Rate limit 1500/min mais agressivo do que parece** — bulk operations precisam queue + debounce; mass sync 5000 produtos em 1 click = bloqueio app
 4. **Mercado Pago split D+0 a D+60 cria descasamento caixa** — financeiro precisa modelar "recebível futuro garantido" sem inflar AR. Reconciliação errada gera relatório errado
@@ -662,7 +666,7 @@ Fatia b da [ADR 0443](../../decisions/0443-nuvemshop-entra-no-marketplaces-como-
 
 ### 11.3 Capacidade time
 
-WIP atual (~Q2/26): 5 pessoas com Vestuario live, ComVis em construção, OficinaAuto V0, MWART Financeiro. Marketplaces (planejado — não existe) ativa **só após** ComVis ter 1ª piloto verde + sinal Larissa/OfficeImpresso (Q4/26 estimado).
+WIP atual (~Q2/26): 5 pessoas com Vestuario live, ComVis em construção, OficinaAuto V0, MWART Financeiro. Marketplaces ativa **só após** ComVis ter 1ª piloto verde + sinal Larissa/OfficeImpresso (Q4/26 estimado).
 
 ### 11.4 ADR de ativação
 
@@ -734,4 +738,6 @@ D1-D8 detalhadas em [proposals/drafts/marketplaces-modulo-cross-vertical.md](../
 
 ---
 
-**Última atualização:** 2026-05-12 — SPEC criada **antecipatória** sem sinal qualificado confirmado. Status `feature-wish` lifecycle `aguarda-sinal-qualificado`. Não codar até gatilho §11 satisfeito. Revisar trimestralmente — se 12 meses sem sinal, considerar arquivar como `historical` ([ADR 0095](../../decisions/0095-skills-tiers-convencao-interna.md) lifecycle).
+**Última atualização:** 2026-12-22 — título, §1 e US-MKT-008 deixam de dizer que o módulo não existe e que a tela não tem protótipo; o charter de `Marketplaces/Pedidos` aponta para `marketplaces-pedidos-page.jsx`.
+
+_História:_ 2026-05-12 — SPEC criada **antecipatória** sem sinal qualificado confirmado. Status `feature-wish` lifecycle `aguarda-sinal-qualificado`. "Não codar até gatilho §11 satisfeito" (superado pela ativação de 2026-10-26, ADR 0439). Revisar trimestralmente — se 12 meses sem sinal, considerar arquivar como `historical` ([ADR 0095](../../decisions/0095-skills-tiers-convencao-interna.md) lifecycle).

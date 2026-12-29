@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\SellingPriceGroup;
-use App\Services\FeatureFlagService;
+use App\Services\Acesso\ConflitosDeFuncao;
+use App\Services\Acesso\ModelosDeFuncao;
+use App\Services\Acesso\ProtecaoDeConta;
+use App\Services\Acesso\RegistroDeAcesso;
 use App\User;
 use App\Utils\FormularioDeFuncao;
 use App\Utils\ModuleUtil;
@@ -21,16 +24,6 @@ class RoleController extends Controller
      * All Utils instance.
      */
     protected $moduleUtil;
-
-    /**
-     * Flag do caminho React (thread sistema/playbook/02, F3). Convenção `useV2<Area><Tela>`.
-     * Sem a chave no GrowthBook o FeatureFlagService cai no fallbackDefaults, que a lista com `true`
-     * desde o cutover [W] 2026-10-13: a tela React vale para todas as empresas. Desligar uma empresa
-     * é flag OFF no GrowthBook (flag:set), não deploy.
-     *
-     * @see memory/requisitos/User/RUNBOOK-funcoes.md
-     */
-    private const FLAG_V2 = 'useV2SistemaFuncoes';
 
     /**
      * Create a new controller instance.
@@ -94,23 +87,20 @@ class RoleController extends Controller
                 ->make(false);
         }
 
-        if (app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => $business_id])) {
-            $user = auth()->user();
+        // F5 (2026-12-17): a Blade `role.index` saiu; a lista é só React para todas as empresas.
+        $user = auth()->user();
 
-            return Inertia::render('Funcoes/Index', [
-                'funcoes' => Inertia::defer(fn () => $this->funcoesDoNegocio((int) $business_id)),
-                // Drawer de cadastrar/editar (F3-2): só vem no partial reload que o abre, com
-                // `?funcao=<id>` ou `?funcao=nova`. Fora dele nem é calculado.
-                'editor' => Inertia::optional(fn () => $this->editorDaFuncao((int) $business_id, (string) request('funcao', ''))),
-                'pode' => [
-                    'criar' => $user->can('roles.create'),
-                    'editar' => $user->can('roles.update'),
-                    'excluir' => $user->can('roles.delete'),
-                ],
-            ]);
-        }
-
-        return view('role.index');
+        return Inertia::render('Funcoes/Index', [
+            'funcoes' => Inertia::defer(fn () => $this->funcoesDoNegocio((int) $business_id)),
+            // Drawer de cadastrar/editar (F3-2): só vem no partial reload que o abre, com
+            // `?funcao=<id>` ou `?funcao=nova`. Fora dele nem é calculado.
+            'editor' => Inertia::optional(fn () => $this->editorDaFuncao((int) $business_id, (string) request('funcao', ''))),
+            'pode' => [
+                'criar' => $user->can('roles.create'),
+                'editar' => $user->can('roles.update'),
+                'excluir' => $user->can('roles.delete'),
+            ],
+        ]);
     }
 
     /**
@@ -161,7 +151,30 @@ class RoleController extends Controller
 
             $html = $this->create()->render();
 
-            return ['id' => null] + FormularioDeFuncao::extrair($html, 'role_add_form');
+            return ['id' => null, 'modelos' => ModelosDeFuncao::todos()] + FormularioDeFuncao::extrair($html, 'role_add_form');
+        }
+
+        // Copiar: formulário de função nova com as caixas da original marcadas. Só grava ao salvar.
+        if (preg_match('/^copia-(\d+)$/', $funcao, $m) === 1) {
+            if (! auth()->user()->can('roles.create')) {
+                abort(403, 'Unauthorized action.');
+            }
+            $original = Role::where('business_id', $business_id)->with('permissions')->findOrFail((int) $m[1]);
+            abort_if($original->name === 'Admin#'.$business_id, 403, 'A função de administrador não se copia.');
+            $editor = FormularioDeFuncao::extrair($this->create()->render(), 'role_add_form');
+            $tem = $original->permissions->pluck('name')->all();
+            foreach ($editor['grupos'] as &$grupo) {
+                foreach ($grupo['itens'] as &$item) {
+                    $item['marcado'] = $item['campo'] === 'is_service_staff'
+                        ? (bool) $original->getAttribute('is_service_staff')
+                        : in_array($item['valor'], $tem, true);
+                }
+                unset($item);
+            }
+            unset($grupo);
+            $editor['nome'] = str_replace('#'.$business_id, '', $original->name).' (cópia)';
+
+            return ['id' => null] + $editor;
         }
 
         if (! auth()->user()->can('roles.update')) {
@@ -257,13 +270,21 @@ class RoleController extends Controller
 
                 $permissions = $this->__somenteDoCatalogo($permissions);
 
-                $this->__createPermissionIfNotExists($permissions);
+                $motivo = app(ProtecaoDeConta::class)->mudarPermissoes(auth()->user(), null, $permissions, (int) $business_id)
+                    ?? app(ConflitosDeFuncao::class)->recusa((int) $business_id, $permissions);
+                if ($motivo === null) {
+                    $this->__createPermissionIfNotExists($permissions);
 
-                if (! empty($permissions)) {
-                    $role->syncPermissions($permissions);
+                    if (! empty($permissions)) {
+                        $role->syncPermissions($permissions);
+                    }
+                    $registro = app(RegistroDeAcesso::class);
+                    $registro->mudou($role, 'funcao_criada', [], $registro->daFuncao($role), (int) $business_id);
+                } else {
+                    $role->delete();
                 }
-                $output = ['success' => 1,
-                    'msg' => __('user.role_added'),
+                $output = ['success' => $motivo === null ? 1 : 0,
+                    'msg' => $motivo ?? __('user.role_added').app(ConflitosDeFuncao::class)->aviso($role),
                 ];
             } else {
                 $output = ['success' => 0,
@@ -307,7 +328,7 @@ class RoleController extends Controller
         $business_id = request()->session()->get('user.business_id');
         $role = Role::where('business_id', $business_id)
                     ->with(['permissions'])
-                    ->find($id);
+                    ->findOrFail($id);
         $role_permissions = [];
         foreach ($role->permissions as $role_perm) {
             $role_permissions[] = $role_perm->name;
@@ -355,6 +376,9 @@ class RoleController extends Controller
                 // o filtro; index/edit/destroy já filtravam. Fora do padrão, não decisão.
                 $role = Role::where('business_id', $business_id)->findOrFail($id);
 
+                $registro = app(RegistroDeAcesso::class);
+                $antes = $registro->daFuncao($role);
+
                 if (! $role->is_default || $role->name == 'Cashier#'.$business_id) {
                     if ($role->name == 'Cashier#'.$business_id) {
                         $role->is_default = 0;
@@ -386,14 +410,18 @@ class RoleController extends Controller
                     $permissions = $this->__somenteDoCatalogo($permissions);
                     $permissions = $this->__preservaNaoOfertadas($permissions, $role);
 
-                    $this->__createPermissionIfNotExists($permissions);
+                    $motivo = app(ProtecaoDeConta::class)->mudarPermissoes(auth()->user(), $role, $permissions, (int) $business_id)
+                        ?? app(ConflitosDeFuncao::class)->recusa((int) $business_id, $permissions, $role->permissions->pluck('name')->all());
+                    if ($motivo === null) {
+                        $this->__createPermissionIfNotExists($permissions);
 
-                    if (! empty($permissions)) {
+                        // Vazio também grava: desmarcar tudo tira tudo.
                         $role->syncPermissions($permissions);
+                        $registro->mudou($role, 'funcao_alterada', $antes, $registro->daFuncao($role), (int) $business_id);
                     }
 
-                    $output = ['success' => 1,
-                        'msg' => __('user.role_updated'),
+                    $output = ['success' => $motivo === null ? 1 : 0,
+                        'msg' => $motivo ?? __('user.role_updated').app(ConflitosDeFuncao::class)->aviso($role),
                     ];
                 } else {
                     $output = ['success' => 0,
@@ -465,6 +493,8 @@ class RoleController extends Controller
                 }
 
                 if (! $role->is_default || $role->name == 'Cashier#'.$business_id) {
+                    $registro = app(RegistroDeAcesso::class);
+                    $registro->mudou($role, 'funcao_excluida', $registro->daFuncao($role), [], (int) $business_id);
                     $role->delete();
                     $output = ['success' => true,
                         'msg' => __('user.role_deleted'),

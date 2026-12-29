@@ -9,7 +9,7 @@
 // assinada vira documento da associação. "Gerar relatório de atividades" abre o PDF A4 do ano (canvas
 // AssocRelatorioAtividades). Só números e nomes de atividade: nada de saúde, nenhuma lista nominal.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { FileText, Paperclip, Plus } from 'lucide-react';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
@@ -25,10 +25,12 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Textarea } from '@/Components/ui/textarea';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { VazioPrimeiraVez, VazioSemResultado } from './_components/VaziosDaGestao';
 import PresencaPeloCelular from './_components/PresencaPeloCelular';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 interface Atividade {
   id: number; data: string; titulo: string; tipo: string; local: string | null; duracao_min: number | null;
@@ -71,7 +73,7 @@ export default function Atividades(props: Props) {
 
   const relatorioUrl = `/associacoes/atividades/relatorio?ano=${ano}${props.associacao ? '' : props.associacoes[0] ? `&associacao_id=${props.associacoes[0].id}` : ''}`;
   // US-ASSOC-012: relatório do mês corrente, montado do que foi lançado (sem digitação).
-  const mesAtual = new Date().toISOString().slice(0, 7);
+  const mesAtual = hojeLocal().slice(0, 7);
   const relatorioMesUrl = `/associacoes/atividades/relatorio-do-mes?mes=${mesAtual}${props.associacao ? '' : props.associacoes[0] ? `&associacao_id=${props.associacoes[0].id}` : ''}`;
 
   return (
@@ -80,7 +82,7 @@ export default function Atividades(props: Props) {
         <AssociacaoHeader
           active="atividades"
           title="Atividades da associação"
-          subtitle={painel ? `${painel.resumo.atividades} realizadas em ${ano} · ${painel.resumo.participacoes} participações${painel.resumo.sem_lista ? ` · ${painel.resumo.sem_lista} sem lista de presença` : ''}` : `Atividades de ${ano}`}
+          subtitle={painel ? `${painel.resumo.atividades} ${painel.resumo.atividades === 1 ? 'realizada' : 'realizadas'} em ${ano} · ${painel.resumo.participacoes} ${painel.resumo.participacoes === 1 ? 'participação' : 'participações'}${painel.resumo.sem_lista ? ` · ${painel.resumo.sem_lista} sem lista de presença` : ''}` : `Atividades de ${ano}`}
           badges={{ atividades: painel?.resumo.atividades ?? null }}
           actions={
             <Inline gap={2} wrap>
@@ -91,9 +93,9 @@ export default function Atividades(props: Props) {
           }
         />
       </div>
-      <Deferred data="painel" fallback={<Stack gap={3} className="p-4"><Skeleton className="h-20 w-full" /><Skeleton className="h-64 w-full" /></Stack>}>
+      <DeferredComErro data="painel" titulo="Não foi possível carregar as atividades." className="m-4" fallback={<Stack gap={3} className="p-4"><Skeleton className="h-20 w-full" /><Skeleton className="h-64 w-full" /></Stack>}>
         <Corpo {...props} painel={painel as Painel} tipo={tipo} setTipo={setTipo} projeto={projeto} setProjeto={setProjeto} onEditar={setEditando} onAnexar={setAnexando} />
-      </Deferred>
+      </DeferredComErro>
       {editando && <FormAtividade props={props} atividade={editando === 'nova' ? null : editando} onClose={() => setEditando(null)} />}
       {anexando && <AnexarLista atividade={anexando} onClose={() => setAnexando(null)} />}
     </div>
@@ -176,9 +178,9 @@ function Corpo({ ano, anos, pode_editar, tipos, projetos, painel, tipo, setTipo,
                 <caption className="sr-only">Atividades realizadas</caption>
                 <thead className="border-b border-border text-left text-xs text-muted-foreground">
                   <tr>
-                    <th className="p-3">Data</th><th className="p-3">Atividade</th><th className="p-3">Tipo</th>
-                    <th className="p-3">Responsável</th><th className="p-3">Projeto ligado</th>
-                    <th className="p-3 text-right">Presentes</th><th className="p-3">Comprovação</th>
+                    <th scope="col" className="p-3">Data</th><th scope="col" className="p-3">Atividade</th><th scope="col" className="p-3">Tipo</th>
+                    <th scope="col" className="p-3">Responsável</th><th scope="col" className="p-3">Projeto ligado</th>
+                    <th scope="col" className="p-3 text-right">Presentes</th><th scope="col" className="p-3">Comprovação</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -187,7 +189,7 @@ function Corpo({ ano, anos, pode_editar, tipos, projetos, painel, tipo, setTipo,
                       <td className="p-3 font-mono tabular-nums">{dataCurta(a.data)}</td>
                       <td className="p-3">
                         {pode_editar
-                          ? <button type="button" className="text-left font-semibold underline-offset-4 hover:underline" onClick={() => onEditar(a)}>{a.titulo}</button>
+                          ? <Button type="button" variant="link" className="h-auto justify-start whitespace-normal p-0 text-left font-semibold text-foreground" title="Editar atividade" onClick={() => onEditar(a)}>{a.titulo}</Button>
                           : <span className="font-semibold">{a.titulo}</span>}
                         <span className="block text-xs text-muted-foreground">{[a.local, horas(a.duracao_min)].filter((x) => x && x !== '—').join(' · ')}</span>
                       </td>
@@ -239,7 +241,7 @@ function Corpo({ ano, anos, pode_editar, tipos, projetos, painel, tipo, setTipo,
 /** Registrar ou editar a atividade (canvas AssocAtividades · "Registrar atividade"). */
 function FormAtividade({ props, atividade, onClose }: { props: Props; atividade: Atividade | null; onClose: () => void }) {
   const form = useForm({
-    data: atividade?.data ?? new Date().toISOString().slice(0, 10),
+    data: atividade?.data ?? hojeLocal(),
     titulo: atividade?.titulo ?? '',
     tipo: atividade?.tipo ?? 'oficina',
     local: atividade?.local ?? '',
@@ -260,7 +262,7 @@ function FormAtividade({ props, atividade, onClose }: { props: Props; atividade:
   };
   const erro = (k: keyof typeof form.errors | string): ReactNode => {
     const m = (form.errors as Record<string, string | undefined>)[k];
-    return m ? <Text size="xs" tone="destructive">{m}</Text> : null;
+    return m ? <Text size="xs" tone="destructive" role="alert">{m}</Text> : null;
   };
   return (
     <Sheet open onOpenChange={(aberto) => !aberto && onClose()}>
@@ -323,7 +325,7 @@ function FormAtividade({ props, atividade, onClose }: { props: Props; atividade:
                 {erro('presentes')}
               </Stack>
               <Stack gap={1}>
-                <Label htmlFor="ativ-assoc">Associadas entre os presentes</Label>
+                <Label htmlFor="ativ-assoc">Associados entre os presentes</Label>
                 <Input id="ativ-assoc" type="number" min={0} value={form.data.associadas_presentes ?? ''} onChange={(e) => form.setData('associadas_presentes', e.target.value === '' ? null : Number(e.target.value))} />
                 {erro('associadas_presentes')}
               </Stack>
@@ -379,7 +381,7 @@ function AnexarLista({ atividade, onClose }: { atividade: Atividade; onClose: ()
           <Stack gap={1} className="mx-4 pb-4">
             <Label htmlFor="ativ-lista">PDF ou foto da lista assinada (até 10 MB)</Label>
             <Input id="ativ-lista" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => form.setData('arquivo', e.target.files?.[0] ?? null)} />
-            {form.errors.arquivo && <Text size="xs" tone="destructive">{form.errors.arquivo}</Text>}
+            {form.errors.arquivo && <Text size="xs" tone="destructive" role="alert">{form.errors.arquivo}</Text>}
           </Stack>
           <SheetFooter>
             <Button type="submit" disabled={form.processing || !form.data.arquivo}><Paperclip className="size-4" aria-hidden="true" /> Anexar</Button>

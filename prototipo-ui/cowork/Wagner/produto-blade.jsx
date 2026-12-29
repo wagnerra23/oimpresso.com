@@ -123,11 +123,11 @@ const irPara = (rota, ctx) => {
 window.PBIr = irPara;
 
 // ─────────── Peças ───────────
-function Widget({ titulo, nota, flush, contrato, children }) {
+function Widget({ titulo, nota, flush, contrato, acao, children }) {
   return (
     <section className="pb-widget" data-contract={contrato}>
-      {titulo && <h3>{titulo}{nota && <span className="n">{nota}</span>}</h3>}
-      <div className={"pb-widget-b" + (flush ? " flush" : "")}>{children}</div>
+      {titulo && <h3 style={children ? undefined : { borderBottom: 0 }}>{titulo}{nota && <span className="n">{nota}</span>}{acao}</h3>}
+      {children && <div className={"pb-widget-b" + (flush ? " flush" : "")}>{children}</div>}
     </section>
   );
 }
@@ -150,64 +150,70 @@ function Sel({ value, onChange, options, vazio }) {
     </select>
   );
 }
-// Ações da linha — o painel vai por PORTAL pro body com position:fixed.
-// Motivo: dentro da grade do DS o `td` tem overflow:hidden, e qualquer popover
-// ancorado na célula (inclusive o DropdownMenu do DS, que não usa portal) é
-// recortado a uns 2px. Fecha em esc, clique-fora, scroll e resize.
-function Kebab({ acoes, rotulo = "Ações do produto" }) {
-  const [pos, setPos] = useState(null);
-  const botao = useRef(null);
-  const painel = useRef(null);
-
-  const abrir = () => {
-    if (pos) return setPos(null);
-    const r = botao.current.getBoundingClientRect();
-    // Referência = o corpo rolável da tela (.pb-body), não a janela: dentro do shell
-    // a janela não descreve a área visível, e o painel acabava fora dela.
-    const cx = botao.current.closest(".pb-body");
-    const q = cx ? cx.getBoundingClientRect() : { top: 0, bottom: window.innerHeight, right: window.innerWidth };
-    const ideal = acoes.length * 32 + 16;
-    const abaixo = q.bottom - r.bottom - 10;
-    const acima = r.top - q.top - 10;
-    const paraCima = abaixo < 200 && acima > abaixo;
-    const alt = Math.max(140, Math.min(ideal, 340, paraCima ? acima : abaixo));
-    setPos({
-      left: Math.max(8, Math.min(r.left, q.right - 262)),
-      top: paraCima ? r.top - alt - 4 : r.bottom + 4,
-      alt,
-    });
-  };
-
-  useEffect(() => {
-    if (!pos) return;
-    const fora = (e) => { if (!painel.current?.contains(e.target) && !botao.current?.contains(e.target)) setPos(null); };
-    const fecha = () => setPos(null);
-    const tecla = (e) => { if (e.key === "Escape") { e.stopPropagation(); setPos(null); } };
-    document.addEventListener("mousedown", fora);
-    document.addEventListener("keydown", tecla, true);
+// Ações da linha = DropdownMenu do DS (lista, teclado, tom danger), montado por PORTAL no body.
+// Motivo: dentro da grade do DS o `td` tem overflow:hidden e a lista ancorada na célula é cortada;
+// na linha arquivada ela ainda herdaria a opacidade do `td`. Só o gatilho (Button do DS) volta pra
+// célula, por um segundo portal: na árvore do React ele segue filho do DropdownMenu, então setas,
+// Enter e Esc chegam no menu e o foco fica no botão visível.
+const VAO_MENU = 6; // marginTop da lista no DropdownMenu do DS
+function GatilhoAcoes({ casa, porta, open, onClick, rotulo }) {
+  const { Button } = DS();
+  React.useLayoutEffect(() => {
+    const b = casa.querySelector("button");
+    if (!b) return;
+    // O Button do DS não repassa aria-*.
+    b.setAttribute("aria-haspopup", "menu");
+    b.setAttribute("aria-expanded", String(open));
+    b.setAttribute("aria-label", rotulo);
+  }, [casa, open, rotulo]);
+  React.useLayoutEffect(() => {
+    const lista = open && porta.current?.querySelector('[role="menu"]');
+    if (!lista) return;
+    const r = casa.getBoundingClientRect();
+    const { offsetWidth: larg, offsetHeight: alt } = lista;
+    // Abaixo do botão; sem espaço, acima; sem espaço em nenhum, encosta na borda da janela.
+    let topo = r.bottom + VAO_MENU;
+    if (topo + alt > window.innerHeight - 8) topo = r.top - VAO_MENU - alt;
+    if (topo < 8) topo = Math.max(8, window.innerHeight - 8 - alt);
+    porta.current.style.top = topo - VAO_MENU + "px";
+    porta.current.style.left = Math.max(8, Math.min(r.left, window.innerWidth - larg - 8)) + "px";
+    let feito = false; // onClick alterna: rolagem + resize no mesmo quadro reabririam
+    const fecha = (e) => {
+      if (feito || (e.target instanceof Node && lista.contains(e.target))) return;
+      feito = true; onClick();
+    };
     window.addEventListener("resize", fecha);
     window.addEventListener("scroll", fecha, true);
-    return () => {
-      document.removeEventListener("mousedown", fora);
-      document.removeEventListener("keydown", tecla, true);
-      window.removeEventListener("resize", fecha);
-      window.removeEventListener("scroll", fecha, true);
-    };
-  }, [pos]);
-
+    return () => { window.removeEventListener("resize", fecha); window.removeEventListener("scroll", fecha, true); };
+  }, [open]);
+  // Aberto, o mousedown no gatilho não pode chegar no clique-fora do DS (fecharia e o click reabriria).
+  // O click para aqui e na porta: se subir até a linha, o onRowClick da grade abre a gaveta por cima do menu.
+  return ReactDOM.createPortal(
+    <span onMouseDown={(e) => { if (open) e.stopPropagation(); }} onClick={(e) => e.stopPropagation()}>
+      <Button variant="ghost" size="sm" onClick={onClick}>Ações <Ic name="chev" size={12} /></Button>
+    </span>, casa);
+}
+function Kebab({ acoes, rotulo = "Ações do produto" }) {
+  const { DropdownMenu, Button } = DS();
+  const [casa, setCasa] = useState(null);
+  const porta = useRef(null);
+  const itens = acoes.map((a, i) => a === "-" ? { id: "sep" + i, separator: true } :
+    { id: "a" + i, label: a.l, icon: a.ic && <Ic name={a.ic} size={14} />, tone: a.tone, onSelect: () => a.on?.() });
+  // Enter e Espaço não sobem: a linha da grade abre a gaveta neles e cancela o click do botão.
+  // Esc com o menu aberto fecha só o menu, não a gaveta que estiver por baixo.
+  const tecla = (e) => {
+    const aberto = porta.current?.querySelector('[role="menu"]');
+    if (e.key === "Enter" || e.key === " " || (e.key === "Escape" && aberto)) e.stopPropagation();
+  };
   return (
-    <div className="pb-kebab">
-      <button ref={botao} className="os-btn sm" onClick={abrir} aria-haspopup="menu" aria-expanded={!!pos} aria-label={rotulo}>
-        Ações <Ic name="chev" size={12} />
-      </button>
-      {pos && ReactDOM.createPortal(
-        <div ref={painel} className="pb-menu pb-menu-fixo" role="menu"
-          style={{ left: pos.left, top: pos.top, maxHeight: pos.alt }}>
-          {acoes.map((a, i) => a === "-" ? <hr key={i} /> :
-            <button key={i} className={a.tone || ""} role="menuitem"
-              onClick={() => { setPos(null); a.on?.(); }}>{a.ic && <Ic name={a.ic} size={13} />}{a.l}</button>)}
+    <>
+      <span className="pb-kebab" ref={setCasa} />
+      {casa && DropdownMenu && Button && ReactDOM.createPortal(
+        <div ref={porta} className="pb-menu-porta" onKeyDown={tecla} onClick={(e) => e.stopPropagation()}>
+          <DropdownMenu items={itens} width="max-content" trigger={({ open, onClick }) =>
+            <GatilhoAcoes casa={casa} porta={porta} open={open} onClick={onClick} rotulo={rotulo} />} />
         </div>, document.body)}
-    </div>
+    </>
   );
 }
 // Modal = primitivo do DS (PT-04: foco preso, esc, scrim), com a assinatura local por cima.
@@ -237,12 +243,10 @@ function Filtros({ f, setF }) {
   const [aberto, setAberto] = useState(true);
   const set = (k) => (val) => setF({ ...f, [k]: val });
   return (
-    <Widget contrato="produto-filtros" titulo={<><Ic name="search" size={13} /> Filtros</>} nota={aberto ? null : "recolhidos"}>
-      <div className="pb-filters-h" style={{ marginBottom: aberto ? 12 : 0 }}>
-        <span className="pb-help">Mesmos filtros do índice de produtos: tipo, categoria, unidade, imposto, marca, local e situação.</span>
-        <button className="os-btn sm ghost" onClick={() => setAberto((a) => !a)}>{aberto ? "Recolher" : "Expandir"}</button>
-      </div>
-      {aberto &&
+    <Widget contrato="produto-filtros" titulo={<><Ic name="search" size={13} /> Filtros</>} nota={aberto ? null : "recolhidos"}
+      acao={<button className="os-btn sm ghost" style={{ marginLeft: "auto" }} aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>{aberto ? "Recolher" : "Expandir"}</button>}>
+      {aberto && <>
+        <p className="pb-help" style={{ margin: "0 0 12px" }}>Mesmos filtros do índice de produtos: tipo, categoria, unidade, imposto, marca, local e situação.</p>
         <div className="pb-grid c4">
           <Fld label="Tipo de produto"><Sel value={f.type} onChange={set("type")} options={[{ id: "single", name: "Único" }, { id: "variable", name: "Variável" }, { id: "combo", name: "Composição" }]} vazio="Todos" /></Fld>
           <Fld label="Categoria"><Sel value={f.cat} onChange={set("cat")} options={CATEGORIES} vazio="Todas" /></Fld>
@@ -254,7 +258,7 @@ function Filtros({ f, setF }) {
           <div className="pb-fld" style={{ justifyContent: "flex-end" }}>
             <label className="pb-chk"><input type="checkbox" checked={f.nfs} onChange={(e) => setF({ ...f, nfs: e.target.checked })} /><b>Não para venda</b></label>
           </div>
-        </div>}
+        </div></>}
     </Widget>
   );
 }
@@ -1013,6 +1017,12 @@ function TelaDetalhe({ produto, onIr, perms }) {
           <button className="os-btn sm" onClick={() => onIr("historico", p)}><Ic name="clock" size={12} /> Histórico estoque</button>
           {perms.can("product.update") && <button className="os-btn sm primary" onClick={() => onIr("editar", p)}><Ic name="pencil" size={12} /> Editar</button>}
         </div>
+        {/* Estoque e preços no topo, em qualquer aba (UC-PSHOW-10, 2026-12-22). O preço some sem permissão. */}
+        <div className="pb-grid" style={{ margin: "12px 0" }}>
+          {dt("Estoque", p.stockOn ? fmtQty(p.stock) : "Não controla estoque")}
+          {venda && dt("Preço de venda (com imposto)", p.variations.length ? fmtBRL(Math.min(...p.variations.map((v) => v.dsp))) : "—")}
+          {custo && dt("Preço de compra (sem imposto)", p.variations.length ? fmtBRL(Math.min(...p.variations.map((v) => v.dpp))) : "—")}
+        </div>
         <window.CliTabs ariaLabel="Detalhe do produto" pad={0} active={aba} onChange={setAba}
           tabs={[{ key: "resumo", label: "Resumo" }, { key: "variacoes", label: "Variações" }, { key: "estoque", label: "Estoque" }]} />
         {aba === "resumo" && <>
@@ -1027,11 +1037,11 @@ function TelaDetalhe({ produto, onIr, perms }) {
         {aba === "variacoes" && (p.variations.length === 0
           ? <p className="pb-help" style={{ textAlign: "center", padding: 20 }}>Produto sem variações cadastradas.</p>
           : <table className="pb-tbl" style={{ marginTop: 10 }}>
-              <thead><tr><th>Variação</th><th>SKU</th>{custo && <th className="r">Preço compra</th>}{venda && <th className="r">Preço venda</th>}</tr></thead>
+              <thead><tr><th>Variação</th><th>SKU</th>{custo && <th className="r">Compra (sem imposto)</th>}{venda && <th className="r">Venda (com imposto)</th>}</tr></thead>
               <tbody>{p.variations.map((va) => <tr key={va.sku}><td>{va.name}</td><td className="m">{va.sku}</td>{custo && <td className="r">{fmtBRL(va.dpp)}</td>}{venda && <td className="r"><b>{fmtBRL(va.dsp)}</b></td>}</tr>)}</tbody>
             </table>)}
         {aba === "estoque" && (racks.length === 0
-          ? <p className="pb-help" style={{ textAlign: "center", padding: 20 }}>Sem prateleira/localização cadastrada.</p>
+          ? <p className="pb-help" style={{ textAlign: "center", padding: 20 }}>Nenhum saldo nem endereço cadastrado.</p>
           : <table className="pb-tbl" style={{ marginTop: 10 }}>
               <thead><tr><th>Local</th><th>Prateleira / Fileira / Posição</th><th className="r">Estoque atual</th></tr></thead>
               <tbody>{racks.map(({ l, r }) => <tr key={l.id}><td>{l.name}</td><td className="m">{[r.rack, r.row, r.pos].filter(Boolean).join(" / ") || "—"}</td><td className="r">{p.stockOn ? fmtQty(p.stock) : "—"}</td></tr>)}</tbody>

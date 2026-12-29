@@ -654,3 +654,50 @@ it('UC-CRMACO-26 · abrir chamado acha a venda pelo número só entre as do clie
         ->and($chamado->sla_vence_em)->not->toBeNull();
     expect(DB::table('crm_followup_invoices')->where('follow_up_id', $id)->value('transaction_id'))->toBe($venda);
 });
+
+// ── Lote L2 (auditoria Crm 2026-12-22): criar e consultar pedem a permissão da lista ──
+
+it('S-12 · adicionar acompanhamento exige a permissão de acompanhamento', function () {
+    $sem = acoUsuario('aco_sem_test', []);
+    $contato = acoContato(ACO_BIZ, $sem);
+
+    $this->actingAs($sem)->post(ACO_ROTA, acoCorpo('Sem permissao', $contato, $sem), ACO_AJAX)->assertForbidden();
+    expect(DB::table('crm_schedules')->where('title', 'Sem permissao '.ACO_TAG)->exists())->toBeFalse();
+
+    $proprio = acoUsuario('aco_proprio_test', ['crm.access_own_schedule']);
+    $this->actingAs($proprio)->post(ACO_ROTA, acoCorpo('Com permissao', $contato, $proprio), ACO_AJAX)
+        ->assertOk()->assertJson(['success' => true]);
+});
+
+it('S-09 · faturas e grupos do antecipado exigem a permissão, e sem ver vendas a pessoa só recebe as próprias', function () {
+    $sem = acoUsuario('aco_sem_test', []);
+    $this->actingAs($sem)->get('/crm/get-invoices', ACO_AJAX)->assertForbidden();
+    $this->actingAs($sem)->get('/crm/get-followup-groups?follow_up_by=contact_name', ACO_AJAX)->assertForbidden();
+
+    $local = \Tests\Support\EstoqueFixture::locationId(ACO_BIZ, '-ACOG-'.uniqid());
+    $eu = acoUsuario('aco_todos_test', ['crm.access_all_schedule', 'access_all_locations']);
+    $colega = acoUsuario('aco_colega_test', ['crm.access_all_schedule']);
+    $contato = acoContato(ACO_BIZ, $eu);
+    $venda = fn (string $n, User $de) => DB::table('transactions')->insertGetId([
+        'business_id' => ACO_BIZ, 'location_id' => $local, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due',
+        'contact_id' => $contato, 'invoice_no' => $n, 'transaction_date' => now(), 'created_by' => $de->id,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $minha = $venda('ACOG-MINHA', $eu);
+    $dele = $venda('ACOG-DELE', $colega);
+    $ids = fn (User $u) => collect($this->actingAs($u)->get('/crm/get-invoices', ACO_AJAX)->assertOk()->json())->pluck('id')->intersect([$minha, $dele])->values()->all();
+
+    expect($ids($eu))->toBe([$minha]);
+    expect($ids(acoUsuario('aco_todos_test', ['crm.access_all_schedule', 'access_all_locations', 'sell.view'])))->toEqualCanonicalizing([$minha, $dele]);
+});
+
+it('S-10 · os acompanhamentos do lead seguem a permissão e o "só os meus"', function () {
+    $proprio = acoUsuario('aco_proprio_test', ['crm.access_own_schedule']);
+    $colega = acoUsuario('aco_colega_test', ['crm.access_all_schedule']);
+    $id = acoAcompanhamento(ACO_BIZ, 'Do colega', $colega);
+    $rota = '/crm/lead-follow-ups?lead_id='.DB::table('crm_schedules')->where('id', $id)->value('contact_id');
+
+    $this->actingAs(acoUsuario('aco_sem_test', []))->get($rota, ACO_AJAX)->assertForbidden();
+    expect($this->actingAs($proprio)->get($rota, ACO_AJAX)->assertOk()->json('recordsTotal'))->toBe(0);
+    expect($this->actingAs($colega)->get($rota, ACO_AJAX)->assertOk()->json('recordsTotal'))->toBe(1);
+});

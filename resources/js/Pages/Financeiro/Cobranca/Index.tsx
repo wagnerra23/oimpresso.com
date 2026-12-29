@@ -18,14 +18,14 @@ import {
   useCallback, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import {
-  Search, Plus, Upload, Copy, Settings, FilterX,
+  Search, Plus, Upload, Copy, Settings, FilterX, ArrowLeftRight,
 } from 'lucide-react';
 import { CobrancaStatusBadge, GatewayTipoChip, OrigemChip } from './_components/atoms';
 import { Button } from '@/Components/ui/button';
 import { Segmented } from '@/Components/ui/segmented';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
-import { Inline } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import {
@@ -35,7 +35,9 @@ import FunnelStrip from './_components/FunnelStrip';
 import DrawerCobranca from './_components/DrawerCobranca';
 import SheetNovaCobranca from './_components/SheetNovaCobranca';
 import SheetRemessaRetorno from './_components/SheetRemessaRetorno';
-import type { CredencialGateway } from './_lib/cobranca-textos';
+import { contaUnicaDoInter, type CredencialGateway } from './_lib/cobranca-textos';
+import HojeNoInter from './_components/HojeNoInter';
+import { oQueFaltaHoje, type ArquivosInter } from './_lib/arquivos-inter-hoje';
 import CheatSheet from './_components/CheatSheet';
 import AiResumoMes from './_components/AiResumoMes';
 import PagamentosSemDestino, { type PagamentosSemDestinoProps } from './_components/PagamentosSemDestino';
@@ -56,6 +58,9 @@ interface Props {
   isSaasBusiness: boolean;
   today: string;
   pagamentosSemDestino?: PagamentosSemDestinoProps;
+  /** Quem pode trocar arquivos com o banco: a faixa do dia e o atalho direto da tela guiada. */
+  podeTrocarArquivos?: boolean;
+  arquivosInter?: ArquivosInter[];
 }
 
 const KPI_FALLBACK: CobrancaKpis = {
@@ -89,7 +94,7 @@ function mesAnoDe(iso: string): string {
   return nome ? `${nome.charAt(0).toUpperCase()}${nome.slice(1)} ${ano}` : iso;
 }
 
-function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], filtros, isSaasBusiness, today, pagamentosSemDestino }: Props) {
+function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], filtros, isSaasBusiness, today, pagamentosSemDestino, podeTrocarArquivos = false, arquivosInter }: Props) {
   // Hotfix Inertia::defer first paint: kpis/funil podem ser undefined até resolver.
   kpis = kpis ?? KPI_FALLBACK;
   funil = funil ?? FUNIL_FALLBACK;
@@ -172,9 +177,9 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
       const target = e.target as HTMLElement | null;
       const inField = !!target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
       if (e.key === 'Escape') {
-        if (drawer) { setDrawer(null); e.preventDefault(); }
-        else if (novaOpen) { setNovaOpen(false); e.preventDefault(); }
-        else if (remessaOpen) { setRemessaOpen(false); e.preventDefault(); }
+        // O detalhe e a "Nova cobrança" são Sheet do DS: o Esc é da camada de cima (lista aberta, calendário, gaveta).
+        if (e.defaultPrevented || drawer || novaOpen) return;
+        if (remessaOpen) { setRemessaOpen(false); e.preventDefault(); }
         else if (cheatOpen) { setCheatOpen(false); e.preventDefault(); }
         else if (aiOpen) { setAiOpen(false); e.preventDefault(); }
         return;
@@ -219,6 +224,9 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
     return parts.join(' · ');
   }, [gatewayFilter, tipoFilter, mesAno, businessName]);
 
+  // Só uma conta por arquivo, e é do Inter: o botão abre direto a tela guiada, sem a gaveta no meio.
+  const contaInter = podeTrocarArquivos ? contaUnicaDoInter(gateways as unknown as CredencialGateway[]) : null;
+
   // KPI #4 contextual
   const kpiContextual = useMemo(() => {
     if (tipoFilter === 'pix_recv') {
@@ -231,7 +239,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
   }, [tipoFilter, origemFilter, kpis]);
 
   return (
-    <div className="fin-cowork h-full bg-stone-50 flex flex-col font-sans pg-shell-scope">
+    <div className="fin-cowork h-full bg-background flex flex-col font-sans pg-shell-scope">
       {/* BLOCO 1 — Header canon v3.8 via <PageHeader> componente compartilhado.
           Wave 2 (2026-05-25): refactor pra usar `<PageHeader>` de @/Components/PageHeader.
           Antes era inline JSX duplicado · agora 1 componente serve 13+ telas Financeiro.
@@ -256,18 +264,34 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
               <Settings />
               <span>Gateways</span>
             </Button>
-            <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => setRemessaOpen(true)} aria-label="Remessa/Retorno">
-              <Upload />
-              <span>Remessa/Retorno</span>
-            </Button>
+            {contaInter ? (
+              <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => router.visit(`/settings/payment-gateways/${contaInter}/cnab-retorno`)}>
+                <ArrowLeftRight />
+                <span>Arquivos do Inter</span>
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => setRemessaOpen(true)} aria-label="Remessa/Retorno">
+                <Upload />
+                <span>Remessa/Retorno</span>
+              </Button>
+            )}
             <PageHeaderPrimary label="Nova cobrança" onClick={() => setNovaOpen(true)} />
           </Inline>
         </PageHeader>
       </div>
 
+      {/* UC-COB-24: o passo de hoje na troca de arquivos com o Inter — só aparece quando há o que fazer */}
+      {podeTrocarArquivos && (
+        <Deferred data="arquivosInter" fallback={null}>
+          {arquivosInter?.some(c => oQueFaltaHoje(c)) ? (
+            <Stack gap={3} className="px-4 md:px-6 pt-5"><HojeNoInter contas={arquivosInter} /></Stack>
+          ) : null}
+        </Deferred>
+      )}
+
       {/* FUNIL */}
       <div className="px-4 md:px-6 pt-5" data-contract="cob-funil">
-        <Deferred data="funil" fallback={<div className="h-[100px] bg-white border border-stone-200 rounded-md pg-skel" />}>
+        <Deferred data="funil" fallback={<div className="h-[100px] bg-card border border-border rounded-md pg-skel" />}>
           <FunnelStrip funil={funil ?? FUNIL_FALLBACK} mesAno={mesAno} />
         </Deferred>
       </div>
@@ -288,7 +312,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
           <KpiCard size="compact" tone="success" className="[&_.text-muted-foreground]:text-foreground/75" label="Pago no mês" value={brl(kpis.pago_mes.valor)}
             description={`${qtdTexto(kpis.pago_mes.qtd, 'liquidação', 'liquidações')}${kpis.pago_mes.qtd > 0 ? ` · ticket ${brl(kpis.pago_mes.valor / kpis.pago_mes.qtd)}` : ''}`}
             icon="check" />
-          <KpiCard size="compact" tone="danger" className="[&_.text-destructive]:text-destructive-fg [&_.text-muted-foreground]:text-foreground/75" label="Vencido" value={brl(kpis.vencido.valor)}
+          <KpiCard size="compact" tone="danger" className="[&_.text-destructive-fg]:text-destructive-fg [&_.text-muted-foreground]:text-foreground/75" label="Vencido" value={brl(kpis.vencido.valor)}
             description={qtdTexto(kpis.vencido.qtd, 'cobrança', 'cobranças')}
             icon="alert-circle" />
           {/* O 3º cartão só aparece quando há dado para ele. Até 2026-12-11 o padrão era
@@ -301,7 +325,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
 
       {/* FILTROS linha 1 */}
       <div className="px-4 md:px-6 pt-4 pb-2 flex items-center gap-2 flex-wrap" data-contract="cob-status">
-        <div className="inline-flex max-w-full overflow-x-auto max-sm:flex-wrap bg-stone-100/80 rounded-md p-0.5 border border-stone-200" aria-label="Filtrar por situação" role="group">
+        <div className="inline-flex max-w-full overflow-x-auto max-sm:flex-wrap bg-muted/80 rounded-md p-0.5 border border-border" aria-label="Filtrar por situação" role="group">
           {([
             { id: 'all',       label: 'Todos' },
             { id: 'emitida',   label: 'Em aberto' },
@@ -312,12 +336,12 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
           ] as const).map(t => (
             <button key={t.id} type="button" aria-pressed={tabStatus === t.id} onClick={() => setTabStatusLs(t.id)} className={cn(
               'h-7 px-3 rounded text-[12px] flex shrink-0 items-center gap-1.5 transition tabular-nums',
-              tabStatus === t.id ? 'bg-white shadow-sm font-medium text-stone-900' : 'text-stone-600 hover:text-stone-800',
+              tabStatus === t.id ? 'bg-card shadow-sm font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
             )}>
               <span>{t.label}</span>
               <span className={cn(
                 'text-[11px] tabular-nums px-1 rounded',
-                tabStatus === t.id ? 'bg-stone-200 text-stone-700' : 'text-muted-foreground',
+                tabStatus === t.id ? 'bg-accent text-accent-foreground' : 'text-muted-foreground',
               )}>
                 {statusCounts[t.id] ?? 0}
               </span>
@@ -329,9 +353,9 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground h-3.5 w-3.5" aria-hidden="true" />
           <input ref={buscaRef} value={busca} onChange={e => setBusca(e.target.value)}
             placeholder="cliente, doc, nosso nº, origem… (/ pra focar)"
-            className="h-8 sm:h-7 w-full sm:w-[340px] pl-7 pr-7 bg-white border border-stone-300 rounded-md text-[12px] focus:outline-none focus:border-stone-500 focus-visible:ring-2 focus-visible:ring-stone-400"
+            className="h-8 sm:h-7 w-full sm:w-[340px] pl-7 pr-7 bg-card border border-input rounded-md text-[12px] focus:outline-none focus:border-ring focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Buscar cobranças" />
-          <kbd className="max-sm:hidden absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-mono text-muted-foreground px-1 border border-stone-200 rounded" aria-hidden="true">/</kbd>
+          <kbd className="max-sm:hidden absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-mono text-muted-foreground px-1 border border-border rounded" aria-hidden="true">/</kbd>
         </div>
         {/* B6 "botões honestos" (2026-05-31): "Exportar" REMOVIDO — não existe
             rota de export de cobranças no CobrancaController/web.php. Reentra
@@ -350,7 +374,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
             { value: 'card',     label: 'Cartão' },
           ]} />
 
-        <div className="max-sm:hidden w-px h-5 bg-stone-200 mx-1" aria-hidden="true" />
+        <div className="max-sm:hidden w-px h-5 bg-border mx-1" aria-hidden="true" />
 
         <Select value={gatewayFilter} onValueChange={v => setGatewayFilterLs(v)}>
           <SelectTrigger variant="shadcn" size="sm" className="text-[11.5px]" aria-label="Filtrar por gateway">
@@ -362,7 +386,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
           </SelectContent>
         </Select>
 
-        <div className="max-sm:hidden w-px h-5 bg-stone-200 mx-1" aria-hidden="true" />
+        <div className="max-sm:hidden w-px h-5 bg-border mx-1" aria-hidden="true" />
 
         {/* F3b (2026-06-29 · [W]) — intervalo de vencimento (client-side, igual aos demais filtros desta tela). */}
         <div className="inline-flex items-center gap-1" role="group" aria-label="Filtrar por vencimento">
@@ -372,7 +396,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
             value={dateFrom}
             max={dateTo || undefined}
             onChange={e => setDateFrom(e.target.value)}
-            className="h-7 px-2 bg-white border border-input rounded-md text-[11.5px] text-foreground focus:outline-none focus:border-ring"
+            className="h-7 px-2 bg-card border border-input rounded-md text-[11.5px] text-foreground focus:outline-none focus:border-ring"
             aria-label="Vencimento inicial"
             title="Vencimento de (vazio = sem limite)"
           />
@@ -382,7 +406,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
             value={dateTo}
             min={dateFrom || undefined}
             onChange={e => setDateTo(e.target.value)}
-            className="h-7 px-2 bg-white border border-input rounded-md text-[11.5px] text-foreground focus:outline-none focus:border-ring"
+            className="h-7 px-2 bg-card border border-input rounded-md text-[11.5px] text-foreground focus:outline-none focus:border-ring"
             aria-label="Vencimento final"
             title="Vencimento até (vazio = sem limite)"
           />
@@ -424,12 +448,12 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
       {/* TABELA */}
       <div className="px-4 md:px-6 pb-6 flex-1 md:overflow-auto" data-contract="cob-lista">
         <Deferred data="cobrancas" fallback={<TableSkeleton />}>
-          <div className="bg-white border border-stone-200 rounded-md overflow-hidden">
+          <div className="bg-card border border-border rounded-md overflow-hidden">
             {/* Abaixo de 768px a tabela vira lista de cartões: a mesma <tr>, com as colunas reordenadas por
                 CSS — a ordem dos <td> não muda, e é dela que os testes de navegador leem. */}
             <table className="w-full text-[12.5px] tabular-nums max-md:block">
               <thead className="max-md:hidden">
-                <tr className="text-[11px] uppercase tracking-widest text-stone-500 border-b border-stone-200 bg-stone-50/60">
+                <tr className="text-[11px] uppercase tracking-widest text-muted-foreground border-b border-border bg-muted/60">
                   <th className="pl-5 pr-2 py-2 text-left font-medium w-[100px]">Vencimento</th>
                   <th className="px-2 py-2 text-left font-medium">Pagador / Origem</th>
                   <th className="px-2 py-2 text-left font-medium w-[110px] whitespace-nowrap">Tipo · Gateway</th>
@@ -456,19 +480,19 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
                     <tr key={c.id} onClick={() => setDrawer(c)} tabIndex={0}
                       onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setDrawer(c); } }}
                       className={cn(
-                      'border-b border-stone-100 hover:bg-stone-50/60 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3',
+                      'border-b border-border hover:bg-muted/60 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3',
                       isFocus && 'bg-primary/5 ring-1 ring-inset ring-primary/30',
                     )}>
-                      <td className="pl-5 pr-2 py-2.5 text-stone-700 max-md:order-3 max-md:p-0">
+                      <td className="pl-5 pr-2 py-2.5 text-foreground max-md:order-3 max-md:p-0">
                         <div className="font-medium">{fmtDate(c.vencimento)}</div>
-                        <div className={cn('text-[11px]', overdue ? 'text-destructive' : 'text-muted-foreground')}>
+                        <div className={cn('text-[11px]', overdue ? 'text-destructive-fg' : 'text-muted-foreground')}>
                           {overdue
                             ? `${Math.round((new Date(today).getTime() - new Date(c.vencimento).getTime()) / 86400000)}d atraso`
                             : fmtDateRel(c.vencimento, today)}
                         </div>
                       </td>
                       <td className="px-2 py-2.5 max-md:order-1 max-md:min-w-0 max-md:p-0">
-                        <div className="font-medium text-stone-900 truncate max-w-[300px]">{c.contato}</div>
+                        <div className="font-medium text-foreground truncate max-w-[300px]">{c.contato}</div>
                         <Inline wrap gap={1} className="mt-0.5">
                           {c.contato_doc && <span className="text-[11px] text-muted-foreground font-mono">{piiMask(c.contato_doc)}</span>}
                           {c.contato_doc && c.origem_type && ORIGENS[c.origem_type as OrigemType] && <span className="text-muted-foreground text-[11px]" aria-hidden="true">·</span>}
@@ -476,22 +500,22 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
                         </Inline>
                       </td>
                       <td className="px-2 py-2.5 max-md:order-5 max-md:p-0"><GatewayTipoChip gateway={c.gateway} tipo={c.tipo} /></td>
-                      <td className="px-2 py-2.5 text-stone-600 max-md:hidden">
+                      <td className="px-2 py-2.5 text-muted-foreground max-md:hidden">
                         <div className="text-[11.5px] truncate">{acct?.name || <span className="text-muted-foreground">—</span>}</div>
                         {acct?.banco && <div className="text-[11px] text-muted-foreground">{acct.banco}{acct.agencia ? ` · Ag ${acct.agencia}` : ''}</div>}
                       </td>
-                      <td className="px-2 py-2.5 font-mono text-[11px] text-stone-600 truncate max-md:hidden">
+                      <td className="px-2 py-2.5 font-mono text-[11px] text-muted-foreground truncate max-md:hidden">
                         {c.nosso_numero || (
-                          c.tipo === 'pix_recv' ? <span className="text-stone-400">mandato #{c.id}</span>
-                            : c.tipo?.startsWith('pix') ? <span className="text-stone-400">cob_{c.id}</span>
-                            : <span className="text-stone-400">—</span>
+                          c.tipo === 'pix_recv' ? <span className="text-muted-foreground">mandato #{c.id}</span>
+                            : c.tipo?.startsWith('pix') ? <span className="text-muted-foreground">cob_{c.id}</span>
+                            : <span className="text-muted-foreground">—</span>
                         )}
                       </td>
                       <td className="px-2 py-2.5 text-right font-semibold tabular-nums max-md:order-2 max-md:p-0">{brlNoSign(c.valor)}</td>
                       <td className="px-2 py-2.5 max-md:order-4 max-md:justify-self-end max-md:p-0">
                         <CobrancaStatusBadge status={c.status} />
                         {c.tipo === 'pix_recv' && c.status === 'emitida' && (
-                          <div className="text-[11px] text-violet-700 mt-0.5">mandato ativo</div>
+                          <div className="text-[11px] text-primary mt-0.5">mandato ativo</div>
                         )}
                       </td>
                       <td className="pl-2 pr-5 py-2.5 text-right max-md:hidden" onClick={e => e.stopPropagation()}>
@@ -539,9 +563,9 @@ function KpiSkeleton({ count = 4 }: { count?: number }) {
 
 function TableSkeleton() {
   return (
-    <div className="bg-white border border-stone-200 rounded-md overflow-hidden">
+    <div className="bg-card border border-border rounded-md overflow-hidden">
       {Array.from({ length: 8 }).map((_, i) => (
-        <div key={i} className="h-10 border-b border-stone-100 last:border-b-0 px-4 flex items-center gap-3">
+        <div key={i} className="h-10 border-b border-border last:border-b-0 px-4 flex items-center gap-3">
           <div className="w-[100px] h-3 pg-skel" />
           <div className="flex-1 h-3 pg-skel" />
           <div className="w-[80px] h-3 pg-skel" />

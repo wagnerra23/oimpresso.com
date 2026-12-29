@@ -173,7 +173,7 @@ class DataController extends Controller
                             'style'    => config('app.env') == 'demo' ? 'background-color: #8CAFD4;' : '',
                             'active'   => request()->segment(1) == 'crm' || request()->get('type') == 'life_stage' || request()->get('type') == 'source',
                             'group'    => 'crm',
-                            'shortcut' => 'G C',
+                            'shortcut' => 'G R', // R do protótipo (sidebar.jsx). Era G C, repetido com o Caixa: o atalho repetido não liga em nenhum dos dois
                             'primary'  => [
                                 'label'    => 'Novo lead',
                                 'href'     => '/crm/leads/create',
@@ -243,11 +243,18 @@ class DataController extends Controller
             : ['key' => $key, 'label' => $label, 'href' => $href, 'recarrega' => true];
 
         $chamadas = (bool) config('constants.enable_crm_call_log');
+        $recursos = app(\Modules\Crm\Services\Vendas\RecursosDeVendas::class)->daEmpresa($business_id);
+        $liga = fn (string $r): bool => $recursos[$r] ?? false;
 
         return array_values(array_filter([
             $aba('dashboard', 'Painel', '/crm/dashboard'),
             // US-CRM-092 · ADR 0441 — o funil só aparece para quem pode vê-lo.
             $user?->can('crm.funil.ver') ? $aba('funil', 'Funil', '/crm/funil') : null,
+            // US-CRM-099 a US-CRM-112 — só com a função ligada na empresa e a permissão da rota.
+            ($liga('negocio_completo') && $user?->can('crm.funil.ver')) ? $aba('vendas', 'Meu dia', '/crm/vendas') : null,
+            ($liga('implantacao') && $user?->can('crm.implantacao.ver')) ? $aba('implantacoes', 'Implantações', '/crm/implantacoes') : null,
+            ($liga('fila_de_migracao') && $user?->can('crm.implantacao.editar')) ? $aba('migracao', 'Migração', '/crm/migracao') : null,
+            $user?->can('crm.vendas.gerir') ? $aba('vendas-ajustes', 'Ajustes de venda', '/crm/vendas/ajustes') : null,
             // LeadController::index
             $pode('crm.access_all_leads', 'crm.access_own_leads') ? $aba('leads', 'Leads', '/crm/leads') : null,
             // ScheduleController::index
@@ -264,21 +271,21 @@ class DataController extends Controller
             // ReportController::index — só Admin.
             $is_admin ? $aba('reports', 'Relatórios', '/crm/reports', $nova('useV2CrmRelatorios')) : null,
             // ProposalTemplateController::index — basta o módulo (superadmin ou crm_module), que o item do menu já exige.
-            $aba('proposal-template', 'Modelo de proposta', '/crm/proposal-template', $nova('useV2CrmModeloProposta')),
+            $aba('proposal-template', 'Modelo de proposta', '/crm/proposal-template'),
             // ProposalController::index — basta o módulo, que o item do menu já exige.
             $aba('proposals', 'Propostas', '/crm/proposals', $nova('useV2CrmPropostas')),
             // CrmMarketplaceController::index — só Admin e com o marketplace B2B ligado na instalação.
             ($is_admin && config('constants.enable_b2b_marketplace'))
-                ? $aba('b2b-marketplace', 'Marketplace B2B', '/crm/b2b-marketplace', $nova('useV2CrmMarketplace')) : null,
+                ? $aba('b2b-marketplace', 'Marketplace B2B', '/crm/b2b-marketplace') : null,
             // OrderRequestController::listOrderRequests — a lista só traz linhas com so.view_all/so.view_own.
             $pode('so.view_all', 'so.view_own')
-                ? $aba('order-request', 'Pedido de ordem', '/crm/order-request', $nova('useV2CrmPedidos')) : null,
+                ? $aba('order-request', 'Pedido de ordem', '/crm/order-request') : null,
             // TaxonomyController::index (type=source) — a mesma permissão do item "Fontes"/"Estágios" do CRM.
             $pode('crm.access_sources', 'crm.access_life_stage')
                 ? $aba('taxonomies', 'Fontes e estágios', '/taxonomies?type=source', $nova('useV2Taxonomias')) : null,
             // CrmSettingsController::index — superadmin ou Admin.
             ($is_admin || $pode())
-                ? $aba('settings', 'Configurações', '/crm/settings', $nova('useV2CrmConfiguracoes')) : null,
+                ? $aba('settings', 'Configurações', '/crm/settings') : null,
         ]));
     }
 
@@ -488,6 +495,10 @@ class DataController extends Controller
         // US-CRM-092 · ADR 0441 — funil de vendas em kanban. Ninguém tem por padrão.
         $permissions[] = ['value' => 'crm.funil.ver', 'label' => 'Funil de vendas: ver', 'default' => false];
         $permissions[] = ['value' => 'crm.funil.editar', 'label' => 'Funil de vendas: criar e mover negócios', 'default' => false];
+        // US-CRM-099 — quem gerencia vendas liga funções, aprova desconto, vê todos os negócios e cria a mensalidade.
+        $permissions[] = ['value' => 'crm.vendas.gerir', 'label' => 'Vendas: gerenciar (funções, metas, descontos e mensalidade)', 'default' => false];
+        $permissions[] = ['value' => 'crm.implantacao.ver', 'label' => 'Implantação: ver', 'default' => false];
+        $permissions[] = ['value' => 'crm.implantacao.editar', 'label' => 'Implantação: conduzir', 'default' => false];
 
         return $permissions;
     }

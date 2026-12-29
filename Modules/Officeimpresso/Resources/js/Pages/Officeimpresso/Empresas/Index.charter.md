@@ -46,7 +46,7 @@ servidor, filtros de situação e versão, drawer de configuração e "Bloquear 
 
 ## Anti-hooks
 
-- ❌ Não serializa o model `Business` — a prop é DTO de 8 campos (empresas-parity item 28).
+- ❌ Não serializa o model `Business` — a prop é DTO de 9 campos (empresas-parity item 28; o 9º, `mensalidade`, é só a palavra em_dia/em_atraso/sem_vinculo — UC-EMPS-13).
 - ❌ Não lê `business.dt_ultimo_acesso` — não tem escritor; o último acesso vem de `licenca_computador`.
 - ❌ Não volta a ter caminho dual: a flag `useV2OfficeimpressoEmpresas` e o Blade `businessall` saíram no
   cutover ([W] 2026-10-27, RUNBOOK-empresas §F5). Antes disso a flag nasceu OFF e ficou ligada por default desde 2026-10-13.

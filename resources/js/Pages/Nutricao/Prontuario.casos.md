@@ -5,10 +5,13 @@ irmaos: Prontuario.charter.md (lei) · Prontuario.tsx (tela)
 tecnica: Caso de uso = narrativa do nutricionista da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: prontuário apagado ou alterado fere a Res. CFN 594/2017; prescrição por quem não tem CRN é exercício ilegal; outra profissão lendo o prontuário é quebra de sigilo; IMC digitado à mão diverge do peso.
 owner: wagner
-last_run: "2026-12-08"
+last_run: "2026-12-21"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar NutricaoProntuarioContratoTest."
 related_us: [US-NUT-001, US-NUT-002, US-NUT-003, US-NUT-005, US-NUT-006, US-LC-017, US-LC-018]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-NUTP-10; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Prontuário nutricional (`/nutricao/planos/{id}`)
 
@@ -80,6 +83,12 @@ related_us: [US-NUT-001, US-NUT-002, US-NUT-003, US-NUT-005, US-NUT-006, US-LC-0
 - **Aceite:** Dado a nutricionista com CRN 12345/SC · Quando abre o prontuário sem aceite · Então a tela mostra o termo da versão atual e "sem aceite". Registrar o aceite sem confirmar que o paciente leu, ou com forma fora de papel/eletrônica, é recusado; confirmado, o aceite vale para aquela versão, e mudar o texto do termo exige aceite novo. Quando prescreve suplemento · Então cada item exige composição, forma, dose, frequência e duração; a prescrição grava com o CRN carimbado e não se altera nem se apaga. O documento a assinar traz a Res. CFN 656/2020 e o CRN; assinada, a tela mostra a assinatura válida. A colega da equipe não baixa para assinar a prescrição de outra (403); sem CRN não prescreve nem registra o termo (403); a 99 recebe 404.
 - **Teste:** `NutricaoTelenutricaoContratoTest` — `UC-NUTP-09`.
 - **Status: 🧪**
+
+## UC-NUTP-10 · Depois das 21h, medida, plano, recordatório, termo e suplementos usam a data de hoje `[must]`
+- **Persona:** o nutricionista que registra à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando registro qualquer um deles · Então a data sugerida é 20/12, e os envios vão com ela.
+- **Teste:** `tests/js/saude-hoje-no-fuso-do-brasil.test.tsx` — `UC-NUTP-10` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
 

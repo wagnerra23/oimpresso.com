@@ -75,7 +75,7 @@ let seq = 0;
 // lateral é de quem conhece a página, não do adaptador" — e não apliquei aqui.
 // Agora: sem `pad`, NADA é escrito e a classe legada (ou o pai) paga o respiro dela.
 // Passar `pad` é declaração explícita, com o valor medido na folha daquela fileira.
-function CliTabs({ tabs = [], active, onChange, ariaLabel, pad = null, fullBleed = false, wrap = false, hidden = false, itensFull = false, size, dataContract, style, className }) {
+function CliTabs({ tabs = [], active, onChange, ariaLabel, painelId, pad = null, fullBleed = false, wrap = false, hidden = false, itensFull = false, size, dataContract, style, className }) {
   const TabBar = (window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {}).TabBar;
   const marca = useRef("clitabs-" + (++seq)).current;
   const [estreito, setEstreito] = useState(() => window.matchMedia("(max-width: 900px)").matches);
@@ -106,6 +106,10 @@ function CliTabs({ tabs = [], active, onChange, ariaLabel, pad = null, fullBleed
       b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", on ? "true" : "false");
       b.tabIndex = on ? 0 : -1;
+      // `painelId`: a tela tem UM tabpanel com o conteúdo da aba ativa. Cada aba ganha
+      // id `<painelId>-tab-<key>` e aponta pra ele (aria-controls); o painel usa
+      // aria-labelledby com o id da ativa. Sem `painelId`, nada muda.
+      if (painelId) { b.id = painelId + "-tab-" + itens[k].key; b.setAttribute("aria-controls", painelId); }
     });
     if (!btns.length) return;
     const onKey = (e) => {

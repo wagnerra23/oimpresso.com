@@ -5,9 +5,10 @@ component: resources/js/Pages/Backup/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/backup-page.jsx
 related_runbook: memory/requisitos/Backup/RUNBOOK-index.md
 parent_module: Backup
+related_us: [US-SUPER-008]
 owner: wagner
 status: draft
-last_validated: "2026-08-20"
+last_validated: "2026-12-22"
 tier: B
 charter_version: 1
 related_adrs:
@@ -60,7 +61,8 @@ arquivo do dia ou pedir um novo.
 ## Layout (Cockpit V2 · PT-01 simplificado)
 
 ```
-[PageHeader: Backup — N de 5 · último há X h · Y GB]      [Gerar backup agora]
+[PageHeader: Backup — N arquivos · último há X h · Y GB]   [Gerar backup agora]
+[Abas do Superadmin — Backup marcada (só com o item "Super Admin" no menu)]
 [KPI row: guardados · último backup · espaço · agendamento]
 [Alert: destino local  (só quando destino.remoto = false)]
 [Alert: agendado não rodou  (só quando o cron falhou na janela)]
@@ -94,7 +96,7 @@ Ordem das âncoras `data-contract`, de cima pra baixo:
 |---|---|
 | `cabecalho` | `Backup` · `Gerar backup agora` |
 | `kpis` | `Último backup` · `Backups guardados` · `Espaço ocupado` · `Agendamento diário` |
-| `alerta-destino` | `O arquivo contém os dados de todos os negócios` · `Backup no mesmo servidor não é backup` |
+| `alerta-destino` | `O arquivo contém os dados de todos os negócios` · `Backup no mesmo servidor não é backup` · `O último backup pedido falhou` |
 | `lista` | `Arquivo` · `Origem` · `Tamanho` · `Data` · `Idade` · `Ações` · `Baixar` · `Excluir` |
 | `cron` | `Backup automático` · `Copiar` · `Pasta` · `Retenção` · `Permissão` |
 
@@ -111,7 +113,9 @@ registrada em [DECISOES-ONDA-0](../../../../memory/requisitos/Backup/DECISOES-ON
 | falha ao gerar | banner com a mensagem do `\Throwable` — nunca 500 |
 | sem permissão | item some da nav; rota 403 |
 | demo | ações desabilitadas com motivo visível |
-| agendado não rodou na janela | alerta próprio — só existe backup manual recente |
+| agendado não rodou na janela | alerta próprio, também sem nenhum backup |
+| lendo o disco | `—` nos números; nenhuma afirmação sobre falta de backup |
+| pedido falhou na fila | alerta "O último backup pedido falhou", até existir backup mais novo |
 
 ## Anti-padrões
 

@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: superadmin/Comunicador/Index
+path: Modules/Superadmin/Resources/js/Pages/superadmin/Comunicador/Index.tsx
+archetype: form
+persona: wagner
+nota: 71
+nivel: "Advanced"
+baseline_anterior: 71   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Aviso em massa com prévia e confirmação que diz quantos vão receber. O perigo está no filtro: \"Selecionar todos\" marca também quem o filtro escondeu."
+dimensoes: { density: 72, discoverability: 72, speed_to_task: 72, error_recovery: 60, cognitive_load: 74, aesthetic_usability: 74, affordance: 52, brand_confidence: 66, mobile_fit: 68, a11y_wcag: 66, i18n_ptbr: 82, performance_perceived: 82, information_hierarchy: 74, microcopy: 74, internal_consistency: 76, preflight_conformance: 72 }
+evidencias:
+  density: "lista de negócios ao lado da mensagem"
+  discoverability: "Index.tsx:41-44 destinatários, mensagem e histórico na mesma página"
+  speed_to_task: "filtro e selecionar todos"
+  error_recovery: "Index.tsx:119-120 confirma em dois passos; sem aviso de sucesso depois do envio"
+  cognitive_load: "três blocos claros"
+  aesthetic_usability: "Card, PageHeader e abas do DS"
+  affordance: "Index.tsx:82 selecionar todos ignora o filtro; Index.tsx:125 enviar desligado sem dizer o que falta"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "blocos empilham em tela estreita"
+  a11y_wcag: "Index.tsx:99 e Index.tsx:102 rótulo só para leitor de tela; Index.tsx:81 filtro sem rótulo"
+  i18n_ptbr: "Index.tsx:34 data no formato brasileiro"
+  performance_perceived: "Index.tsx:41-44 Deferred com esqueleto"
+  information_hierarchy: "destinatários antes da mensagem"
+  microcopy: "orientação no campo da mensagem; Index.tsx:144 vazio explica"
+  internal_consistency: "abas e cartões do superadmin"
+  preflight_conformance: "charter com protótipo próprio (superadmin-page.jsx) e casos citados por teste"
+gaps:
+  - dim: "Affordance"
+    best_of_class: "Gmail: \"selecionar os 12 desta busca\" separado de \"todos\""
+    fix: "Selecionar todos só marca os visíveis, e o texto diz quantos (linha 82)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Mailchimp: \"enviado para N contatos\""
+    fix: "Aviso de sucesso com a contagem e limpar o formulário"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "Stripe: botão desligado explica o que falta"
+    fix: "Dizer \"escolha destinatários\" ou \"falta o assunto\" (linha 125)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "A11y-WCAG"
+    best_of_class: "GOV.UK: rótulo sempre visível"
+    fix: "Label em Assunto e Mensagem e aria-label no filtro (linhas 81 e 99-103)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

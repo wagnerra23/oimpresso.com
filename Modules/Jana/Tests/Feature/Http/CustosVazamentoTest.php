@@ -89,7 +89,7 @@ it('CONTROLE: a sonda de chave pega um custo aninhado (valor conhecido antes do 
 
 it('UC-JPERM-04 · o render inicial de /ia não tem nenhuma chave de custo/consumo de IA', function () {
     $props = [];
-    $this->get(route('jana.index'))
+    $this->get(route('jana.index', ['classico' => 1]))
         ->assertStatus(200)
         ->assertInertia(function ($page) use (&$props) {
             $props = $page->toArray()['props'];
@@ -107,10 +107,10 @@ it('UC-JPERM-04 · a prop DEFERIDA (coworkAggregates) também não carrega custo
     // A versão sai do próprio render — `Inertia::getVersion()` fora do middleware dá
     // outra e o servidor responde 409 (medido no 1º run).
     $versao = '';
-    $this->get(route('jana.index'))->assertInertia(function ($page) use (&$versao) {
+    $this->get(route('jana.index', ['classico' => 1]))->assertInertia(function ($page) use (&$versao) {
         $versao = (string) ($page->toArray()['version'] ?? '');
     });
-    $resp = $this->get(route('jana.index'), [
+    $resp = $this->get(route('jana.index', ['classico' => 1]), [
         'X-Inertia' => 'true',
         'X-Requested-With' => 'XMLHttpRequest',
         'X-Inertia-Version' => $versao,

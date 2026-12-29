@@ -25,6 +25,16 @@ charter_version: 1
 
 ## Mission
 
+> **2026-12-21 — uma lista de NFS-e só.** Com o pacote Fiscal liberado e `fiscal.nfse.view`, `/nfse`
+> **redireciona para a aba NFS-e do Fiscal** (`/fiscal/nfse`, charter `Fiscal/Nfse.charter.md`), levando
+> os filtros: status da coluna → chip (`emitida`→Autorizadas · `erro`→Rejeitadas ·
+> `rascunho`/`processando`→Processando · `cancelada`→Canceladas), competência `de` (ou `ate`) → mês,
+> `q` → busca. As duas listas liam a mesma tabela `nfse_emissoes`; a aba já tinha a barra de abas e a
+> forma do protótipo, e no protótipo a rota `nfse` abre essa mesma aba (`app.jsx`, `route === "nfse"`).
+> Esta tela fica só para quem **não** tem o Fiscal liberado (as abas do Fiscal dariam 403 a essa
+> empresa) ou não tem `fiscal.nfse.view`. Diferença que muda com o redirecionamento: a aba filtra um
+> mês só (abre no mês corrente) e pela data de criação; esta lista filtra faixa de competência.
+
 Listagem operacional das NFS-e (Notas Fiscais de Serviço) emitidas pela empresa — status de cada emissão (rascunho / processando / emitida / cancelada / erro — os 5 da coluna; *(errata 2026-11-16: dizia "processando / autorizada / erro / cancelada"; "autorizada" nunca é gravado)*), tomador, valor e competência — com filtros persistentes e atalhos de teclado, pra o operador acompanhar o ciclo de emissão sem abrir o portal da prefeitura. É a porta de entrada do módulo NFSe; emitir vive em `/nfse/emitir` e o detalhe em `/nfse/{id}`.
 
 ---

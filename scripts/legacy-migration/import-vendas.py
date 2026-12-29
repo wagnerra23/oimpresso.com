@@ -66,6 +66,7 @@ except ImportError:
 
 from lib.firebird_reader import firebird_connect, query  # noqa: E402
 from lib import sync_checkpoint as sc  # noqa: E402
+from lib.usuario import UsuarioForaDaEmpresa, created_by_do_ambiente, usuario_da_empresa  # noqa: E402
 
 try:
     import pymysql
@@ -196,11 +197,17 @@ def derive_subtype(venda_row: dict) -> str | None:
     return None
 
 
+def data_vazia(d) -> bool:
+    """Nula ou a data zero do Delphi (30/12/1899)."""
+    return d is None or (isinstance(d, str) and d.startswith("1899")) or (hasattr(d, "year") and d.year < 1990)
+
+
 def map_venda_to_transaction(
     venda: dict,
     business_id: int,
     vehicle_lookup: dict[str, int],
     contact_lookup: dict[str, int],
+    created_by: int | None = None,
 ) -> tuple[dict, dict]:
     """VENDA Delphi → linha em `transactions`.
 
@@ -262,13 +269,17 @@ def map_venda_to_transaction(
             if sem_documento else normalize_str(venda.get("OBSERVACAO"))
         ),
         "sub_type": derive_subtype(venda),
-        "created_by": 1,  # Wagner system user — sobrescrito via --created-by
+        # Usuário da empresa alvo (lib/usuario.py): o usuário 1 é da WR2.
+        "created_by": created_by,
         # NOT NULL sem default no schema UltimatePOS — fallbacks seguros:
         "essentials_duration": 0,  # decimal NOT NULL — campo HR não-usado em Sells
     }
     # transaction_date NOT NULL — fallback se Delphi tiver null/zero date 1899
-    td = data["transaction_date"]
-    if td is None or (isinstance(td, str) and td.startswith("1899")) or (hasattr(td, "year") and td.year < 1990):
+    # Sem emissão vale o faturamento. Sem os dois entra com o dia da carga, e a recarga não mexe nela.
+    sem_data = data_vazia(data["transaction_date"])
+    if sem_data and not data_vazia(venda.get("DT_FATURAMENTO")):
+        data["transaction_date"], sem_data = venda["DT_FATURAMENTO"], False
+    if sem_data:
         data["transaction_date"] = datetime.utcnow()
 
     # Audit metadata
@@ -283,6 +294,7 @@ def map_venda_to_transaction(
     audit = {
         "legacy_source": LEGACY_SOURCE,
         "legacy_id": legacy_id,
+        "sem_data": sem_data,
         "has_vehicle": has_vehicle,
         "vehicle_id_resolved": vehicle_id,
         "placa_fk_delphi": placa_fk,
@@ -323,7 +335,10 @@ def emit_insert_sql(data: dict) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--alias", required=True, help="Alias Firebird HKCU (ex MartinhoServidor)")
+    parser.add_argument("--alias", default="-", help="Alias Firebird HKCU (ex MartinhoServidor); dispensável com --path-override")
+    parser.add_argument("--path-override", help="caminho do .FDB quando a máquina não tem o alias (ex.: servidor:D:\\...\\BANCO.FDB)")
+    parser.add_argument("--codempresa", type=int, default=None,
+                        help="só as vendas desta CODEMPRESA do Delphi (banco com mais de uma empresa)")
     parser.add_argument("--target-business", type=int, required=True, help="business_id alvo")
     parser.add_argument(
         "--target",
@@ -340,7 +355,11 @@ def main() -> int:
     parser.add_argument("--mysql-password", default=os.environ.get("MYSQL_PASSWORD", ""))
     parser.add_argument("--mysql-database", default=os.environ.get("MYSQL_DATABASE", "oimpresso"))
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
-    parser.add_argument("--created-by", type=int, default=int(os.environ.get("CREATED_BY", "1")))
+    parser.add_argument("--created-by", type=int, default=created_by_do_ambiente(),
+                        help="usuário que assina a carga; tem de ser da empresa alvo (padrão: o mais antigo dela)")
+    parser.add_argument("--preservar-recebidas", action="store_true",
+                        help="venda paga (toda ou em parte) no oimpresso continua assim, mesmo em aberto no Delphi; "
+                             "para depois da virada do cliente (padrão: vale o Delphi)")
     parser.add_argument("--confirm", action="store_true", help="Obrigatório pra --target prod")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     parser.add_argument(
@@ -358,11 +377,15 @@ def main() -> int:
     if args.target == "prod" and not args.confirm:
         print("[ERRO] --target prod requer --confirm explícito (segurança)", file=sys.stderr)
         return 2
+    if args.alias == "-" and not args.path_override:
+        parser.error("informe --alias ou --path-override")
 
     print(f"== Importer Vendas v{IMPORTER_VERSION} ==")
     print(f"  Alias Firebird       : {args.alias}")
     print(f"  business_id alvo     : {args.target_business}")
     print(f"  Target MySQL         : {args.target}")
+    if args.codempresa is not None:
+        print(f"  CODEMPRESA Delphi    : {args.codempresa}")
     if args.start_date or args.end_date:
         print(f"  Filtro DT_EMISSAO    : [{args.start_date or '-inf'} .. {args.end_date or '+inf'}]")
     if args.limit:
@@ -424,7 +447,8 @@ def main() -> int:
             print("[delta] checkpoint inexistente — FULL SYNC (próxima rodada será delta)")
 
     print("\n[Firebird] Conectando...")
-    with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
+    with firebird_connect(args.alias, password_override=args.firebird_password, path_override=args.path_override) as fb_con:
+        lido_ate = sc.hora_do_delphi(fb_con) if args.delta_since_last_sync else None
         # Adapter: cols presentes nesta versão
         cols_existentes_venda = get_existing_cols(fb_con, "VENDA")
         cols_ausentes = [c for c in COLS_CANONICAS if c not in cols_existentes_venda]
@@ -458,6 +482,12 @@ def main() -> int:
             )
             try:
                 with tmp_con.cursor() as cur:
+                    try:
+                        args.created_by = usuario_da_empresa(cur, args.target_business, args.created_by)
+                    except UsuarioForaDaEmpresa as e:
+                        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+                        return 2
+                    print(f"[Usuário da carga] id={args.created_by} (empresa {args.target_business})")
                     cur.execute(
                         "SELECT id, legacy_id FROM vehicles WHERE business_id=%s AND legacy_id IS NOT NULL",
                         (args.target_business,),
@@ -511,9 +541,12 @@ def main() -> int:
         if args.end_date:
             where_parts.append("P.DT_EMISSAO <= ?")
             params.append(args.end_date + " 23:59:59")
+        if args.codempresa is not None:
+            where_parts.append("P.CODEMPRESA = ?")
+            params.append(args.codempresa)
         if delta_active and delta_since is not None:
             where_parts.append("P.DT_ALTERACAO > ?")
-            params.append(sc.format_firebird_timestamp(delta_since))
+            params.append(sc.ler_mudancas_desde(delta_since))
         where_clause = ("WHERE " + " AND ".join(where_parts)) if where_parts else ""
 
         select_clause = build_adapted_select(cols_existentes_venda, COLS_CANONICAS)
@@ -541,13 +574,33 @@ def main() -> int:
 
         try:
             batch_count = 0
-            for row in cur:
+            linhas = cur.fetchall()
+            reabririam: set[str] = set()  # pagas no oimpresso e em aberto no Delphi
+            if con:
+                with con.cursor() as rcur:
+                    rcur.execute(
+                        "SELECT ref_no FROM transactions WHERE business_id=%s AND type='sell' "
+                        "AND payment_status IN ('paid', 'partial') AND ref_no IS NOT NULL",
+                        (args.target_business,),
+                    )
+                    recebidas = {str(r["ref_no"]) for r in rcur.fetchall()}
+                for row in linhas:
+                    v = dict(zip(col_names, row))
+                    ref = str(v["CODIGO"]).strip()
+                    if ref in recebidas and derive_payment_status(v) == "due":
+                        reabririam.add(ref)
+                if reabririam:
+                    destino = "continuam recebidas" if args.preservar_recebidas else "voltam a em aberto (--preservar-recebidas evita)"
+                    print(f"[ATENÇÃO] {len(reabririam)} vendas recebidas no oimpresso e em aberto no Delphi {destino}: "
+                          f"{', '.join(sorted(reabririam)[:20])}{'...' if len(reabririam) > 20 else ''}")
+            for row in linhas:
                 stats["lidos"] += 1
                 venda = dict(zip(col_names, row))
                 data, audit = map_venda_to_transaction(
-                    venda, args.target_business, vehicle_lookup, contact_lookup
+                    venda, args.target_business, vehicle_lookup, contact_lookup, args.created_by
                 )
                 audit_records.append(audit)
+                stats["sem_data"] = stats.get("sem_data", 0) + int(audit["sem_data"])
 
                 if audit["has_vehicle"]:
                     stats["com_vehicle"] += 1
@@ -584,7 +637,9 @@ def main() -> int:
                     data_filtered = {k: v for k, v in data.items() if v is not None}
                     with con.cursor() as wcur:
                         wcur.execute(
-                            "SELECT id FROM transactions WHERE business_id=%s AND ref_no=%s LIMIT 1",
+                            # Só venda: compra (ou outro tipo) com o mesmo número não pode ser
+                            # sobrescrita pelos dados desta venda.
+                            "SELECT id FROM transactions WHERE business_id=%s AND ref_no=%s AND type='sell' LIMIT 1",
                             (args.target_business, data["ref_no"]),
                         )
                         existing = wcur.fetchone()
@@ -592,11 +647,15 @@ def main() -> int:
                             update_fields = {
                                 k: v for k, v in data_filtered.items()
                                 if k not in ("business_id", "type", "ref_no", "created_by")
+                                and not (k == "transaction_date" and audit["sem_data"])
+                                and not (k == "payment_status" and args.preservar_recebidas
+                                         and data["ref_no"] in reabririam)
                             }
                             set_clause = ", ".join(f"{k}=%s" for k in update_fields)
                             wcur.execute(
-                                f"UPDATE transactions SET {set_clause}, updated_at=NOW() WHERE id=%s",
-                                (*update_fields.values(), existing["id"]),
+                                f"UPDATE transactions SET {set_clause}, updated_at=NOW() "
+                                "WHERE id=%s AND business_id=%s AND type='sell'",
+                                (*update_fields.values(), existing["id"], args.target_business),
                             )
                             stats["updates"] += 1
                         else:
@@ -627,6 +686,8 @@ def main() -> int:
                         args.target_business,
                         args.sync_type,
                         rows_processed=stats["inserts"] + stats["updates"],
+                        lido_ate=lido_ate,
+                        completa=not args.limit and not stats["skipped_no_contact"],
                     )
                     con.commit()
                 except Exception as e:
@@ -693,6 +754,7 @@ def main() -> int:
     print(f"  placa órfã        : {stats['placa_orfa']}")
     print(f"  Inserts dry/local : {stats['inserts']}")
     print(f"  Updates           : {stats['updates']}")
+    print(f"  Sem data nenhuma  : {stats.get('sem_data', 0)}")
     print(f"  Skipped(no_contact): {stats['skipped_no_contact']}")
     print(f"  Errors            : {stats['errors']}")
     print(f"\nFinalizado (v{IMPORTER_VERSION}, target={args.target})")

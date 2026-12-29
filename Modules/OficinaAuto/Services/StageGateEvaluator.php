@@ -8,6 +8,9 @@ use Modules\Arquivos\Entities\Arquivo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\ServiceOrder;
+use Modules\OficinaAuto\Services\Recursos\EntregaDaOs;
+use Modules\OficinaAuto\Services\Recursos\RecursosDaOficina;
+use Modules\OficinaAuto\SideEffects\ConcluirOsOficina;
 
 /**
  * StageGateEvaluator — checklist de bloqueio por etapa (F3 OS-V2-5).
@@ -37,7 +40,7 @@ use Modules\OficinaAuto\Entities\ServiceOrder;
  */
 class StageGateEvaluator
 {
-    public function __construct(private AssinaturaEntrega $assinatura)
+    public function __construct(private AssinaturaEntrega $assinatura, private AprovacaoDosItens $aprovacaoDosItens)
     {
     }
 
@@ -56,9 +59,9 @@ class StageGateEvaluator
         'oficina_mecanica_os' => [
             // Diagnóstico → Aguardando aprovação: precisa da vistoria + foto + orçamento.
             'enviar_orcamento' => [
-                ['key' => 'dvi_min',   'label' => 'Vistoria DVI com ≥ 1 item',        'type' => 'auto', 'blocking' => true],
-                ['key' => 'dvi_foto',  'label' => '≥ 1 foto na vistoria/laudo',        'type' => 'auto', 'blocking' => true],
-                ['key' => 'orcamento', 'label' => 'Orçamento com ≥ 1 item (peça/MO)',  'type' => 'auto', 'blocking' => true],
+                ['key' => 'dvi_min',   'label' => 'Vistoria com pelo menos um item',        'type' => 'auto', 'blocking' => true],
+                ['key' => 'dvi_foto',  'label' => 'Pelo menos uma foto na vistoria',        'type' => 'auto', 'blocking' => true],
+                ['key' => 'orcamento', 'label' => 'Orçamento com pelo menos um item',  'type' => 'auto', 'blocking' => true],
             ],
             // Aguardando aprovação → (peças|execução): exige aprovação do cliente registrada.
             'aprovar_pedir_pecas' => [
@@ -71,7 +74,7 @@ class StageGateEvaluator
             // Sem flag de "item concluído" no schema (ADR 0105 — sem sinal) → manual/advisory.
             'concluir_servico' => [
                 ['key' => 'itens_exec', 'label' => 'Itens do serviço executados (conferir)', 'type' => 'manual', 'blocking' => false],
-                ['key' => 'tem_item',   'label' => 'Orçamento com ≥ 1 item lançado',        'type' => 'auto',   'blocking' => true],
+                ['key' => 'tem_item',   'label' => 'Orçamento com pelo menos um item',        'type' => 'auto',   'blocking' => true],
             ],
             // Pronto p/ retirar → Entregue: o veículo só sai com foto do serviço feito
             // (US-OFICINA-047 · UC-FLX-22). Fica na entrega, não no concluir_servico, porque é o
@@ -86,6 +89,24 @@ class StageGateEvaluator
             ],
         ],
     ];
+
+    /** Ações que geram a venda: sem cliente não concluem ([W] 2026-12-21). */
+    private const ACOES_QUE_COBRAM = [
+        'oficina_mecanica_os' => ['concluir_servico', 'entregar'],
+        'cacamba_manutencao'  => ['concluir'],
+    ];
+
+    /** Ações em que o carro sai da oficina. */
+    private const ACOES_DE_ENTREGA = ['entregar'];
+
+    /** Requisito que nem o gerente libera: a trava está em ConcluirOsOficina. */
+    public const SEM_LIBERACAO = 'cliente';
+
+    /** @param  array{requirements:list<array{key:string,ok:bool}>}  $gate */
+    public static function podeSerLiberado(array $gate): bool
+    {
+        return ! in_array(self::SEM_LIBERACAO, array_column($gate['requirements'], 'key'), true);
+    }
 
     /**
      * Avalia o gate de uma transição.
@@ -106,6 +127,21 @@ class StageGateEvaluator
             if (! isset($regra['ajuste']) || $this->assinatura->exigida((int) $order->business_id)) {
                 $rules[] = $regra;
             }
+        }
+
+        // Só aparece quando falta: OS com cliente segue com o checklist de sempre.
+        if (in_array($actionKey, self::ACOES_QUE_COBRAM[$processKey ?? ''] ?? [], true) && ConcluirOsOficina::faltaCliente($order)) {
+            array_unshift($rules, ['key' => self::SEM_LIBERACAO, 'label' => 'Cliente informado na OS', 'type' => 'auto', 'blocking' => true]);
+        }
+
+        // UC-OBD-17: entrou item (ou subiu preço) depois do sim do cliente. Só aparece quando falta.
+        if (in_array($actionKey, self::ACOES_QUE_COBRAM[$processKey ?? ''] ?? [], true) && $this->aprovacaoDosItens->faltaNovoSim($order)) {
+            $rules[] = ['key' => 'novo_sim', 'label' => 'Cliente aprovou o que entrou depois do sim (envie o orçamento de novo)', 'type' => 'auto', 'blocking' => true];
+        }
+
+        // Função `entrega`: a conta em aberto prende o carro. Aparece antes do clique, e só enquanto falta.
+        if (in_array($actionKey, self::ACOES_DE_ENTREGA, true) && app(RecursosDaOficina::class)->ligado((int) $order->business_id, 'entrega') && ($entrega = app(EntregaDaOs::class))->prenderia($order)) {
+            $rules[] = ['key' => 'pagamento', 'label' => 'Pagamento recebido (faltam R$ '.number_format($entrega->faltaReceber($order), 2, ',', '.').')', 'type' => 'auto', 'blocking' => true];
         }
 
         if (empty($rules)) {
@@ -236,6 +272,9 @@ class StageGateEvaluator
             'dvi_foto'   => $ctx['dvi_photos'] >= 1,
             'orcamento'  => $ctx['items_count'] >= 1,
             'tem_item'   => $ctx['items_count'] >= 1,
+            self::SEM_LIBERACAO => false, // a regra só entra na lista quando o cliente falta
+            'novo_sim'   => false, // idem: só entra quando falta o novo sim
+            'pagamento'  => false, // idem: só entra enquanto falta receber
             'aprovado'   => $ctx['approval_state'] === 'approved',
             'servico_foto' => $ctx['servico_photos'] >= 1,
             'assinatura' => $ctx['assinatura'],

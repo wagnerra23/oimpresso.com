@@ -254,33 +254,38 @@ last_updated: "2026-05-31"
 - [x] Tipografia consistente: `text-xs text-destructive mt-1`
 - [ ] Pest test (TODO US-SELL-008 incluirá)
 
-### US-SELL-009 · Cutover ROTA LIVRE + remover Blade após 30d
+### US-SELL-009 · Cutover da ROTA LIVRE para a Venda V3 (cadastro e edição)
 
-**Implementado em:** _pendente_ — cutover ROTA LIVRE + remocao Blade legacy: relogio humano 30d monitor; Blade sale_pos/create ainda presente
+**Implementado em:** _pendente_ — a V3 ainda não tem a paridade com Create/Edit (`CreateV3.casos.md` §"Paridade para substituir Create e Edit"); o cutover depende dela, do aviso à Larissa e de 7 dias de canary
 
-> owner: wagner · priority: p0 · estimate: 4h (0.5h codável + 30d monitor humano) · status: todo · type: story · origin: sessao-2026-05-08-runbook-mwart-sells
+> owner: wagner · priority: p0 · estimate: 4h codável + 7d canary humano · status: todo · type: story · origin: sessao-2026-05-08-runbook-mwart-sells (reescrita 2026-12-17)
 > blocked_by: US-SELL-008
 
-**Contexto.** Habilitar V2 pra Larissa. 30 dias monitorando. Se zero incidente → remover Blade legacy + 60 partials + parte do `pos.js`.
+**O que esta US era e o que já aconteceu.** Escrita em 2026-05-08 para "ligar a V2 para a Larissa". **Isso já aconteceu em 2026-05-27** (#1761): `useV2SellsCreate` passou a ter fallback `true`, e a ROTA LIVRE vende na V2 desde então. Medido em produção em 2026-12-17: `isOn` dá `true` para biz=1, 4 e 99, e houve 259 vendas da biz=4 nos últimos 30 dias, nenhuma pela V3. A remoção da Blade de criação (`sale_pos/create`, `create_old`, `sell/create`) e da ramificação da flag saiu no PR "apaga as Blades de nova venda", por decisão [W] 2026-12-17: *"Apagar agora"*.
 
-**Escopo:**
-- [ ] Aviso prévio pra Larissa (WhatsApp ou ligação): "Tela de venda nova — qualquer estranheza, me avisa imediato"
-- [ ] `php artisan sells:enable-v2 4 --on` (biz=4 ROTA LIVRE)
-- [ ] Monitorar `storage/logs/laravel.log` filtrando por `Sells/Create` 24h primeiro
-- [ ] Daily check 7d: contar vendas criadas vs vendas com erro/exception
-- [ ] Após 30d sem incidente:
-  - [ ] Deletar `resources/views/sale_pos/create.blade.php`
-  - [ ] Deletar `resources/views/sell/create.blade.php` (já é fallback indireto)
-  - [ ] Deletar partials não-referenciados restantes em `resources/views/sale_pos/partials/`
-  - [ ] Audit `public/js/pos.js` — remover funções não usadas pelo edit/POS
-  - [ ] Remover branch `useV2SellsCreate` do `SellPosController@create` (single response)
-  - [ ] Remover comando artisan `sells:enable-v2`
+**Decisão [W] 2026-12-17 — "A V2 vira o PDV".** O destino de cada tela, quando o cutover acontecer:
+
+| Tela | Rota | Papel depois do cutover |
+|---|---|---|
+| `Sells/Create.tsx` (V2) | `/pos/create` | **PDV de balcão** (decisão [W] 2026-10-30 de manter um POS próprio, NG-03 do `CreateV3.casos.md`). Sai de `/sells/create` |
+| `Sells/CreateV3.tsx` (V3) | `/sells/create` (hoje `/sells/create-v3`) | **cadastro de venda**, incluindo rascunho e cotação |
+| `Sells/CreateV3.tsx` (V3) | edição (hoje `/sells/{id}/edit-v3`) | **edição de venda**, substitui `Sells/Edit.tsx` ([W] 2026-10-30, *"Sim, absorve as duas"*) |
+
+Até o cutover, o item "Nova venda (V3)" do menu aparece **só na biz=1**: [W] 2026-12-17, *"Só biz=1"*. Regras `force true` da `useV3SellsGravar` removidas das outras 100 empresas, com 100 linhas em `feature_flag_audits`.
+
+**Escopo do cutover:**
+- [ ] Paridade da V3 fechada: os itens `[BACKLOG]` de "Paridade para substituir Create e Edit" no `CreateV3.casos.md` (valor e estoque com dupla prova `[V0]`, travas da edição, venda de reparo, restaurante)
+- [ ] Validação em biz=1 (a única com a V3 no menu)
+- [ ] **Aviso prévio à Larissa** (WhatsApp ou ligação): "A tela de cadastro de venda vai mudar; o PDV continua o mesmo. Qualquer estranheza, me avisa na hora"
+- [ ] `useV3SellsGravar` ligada para biz=4 (`flag:set useV3SellsGravar --biz=4 --enabled=true`, via `feature_flag_audits`)
+- [ ] `/sells/create` passa a abrir a V3; `/pos/create` continua na V2 (PDV)
+- [ ] **Canary de 7 dias** na biz=4: contagem diária de vendas criadas × vendas com erro/exceção, e nenhum relato novo da Larissa. O PR do cutover define o rollback (a V2 continua no repo até o fim do canary)
+- [ ] Depois do canary: tirar `/sells/create` e `/sells/{id}/edit` da V2 (`Sells/Create` fica só em `/pos/create`), apagar `Sells/Edit.tsx` e a Blade de edição que só ela usava, e retirar o item "Nova venda (V3)" duplicado do menu
 
 **Acceptance criteria:**
-- [ ] 30 dias zero incidente (Wagner valida via planilha)
-- [ ] Larissa não reporta nenhum problema novo
-- [ ] Linhas removidas: ~1.500 LOC Blade + ~500 LOC pos.js
-- [ ] PR de remoção tem audit modo B do `Pages/Sells/Create.tsx` ainda ≥ 80
+- [ ] 7 dias de canary sem incidente na biz=4 ([W] valida)
+- [ ] Larissa não reporta problema novo
+- [ ] Uma tela por papel: PDV = `Sells/Create` em `/pos/create`; cadastro e edição = `Sells/CreateV3`. Nenhum item de menu duplicado
 
 ## 3. Mecanismos de confiança (vão direto pro DoD do epic)
 
@@ -792,7 +797,7 @@ Discovery atravessa **5 dimensões** (não 4 como v3 dizia):
 **Escopo:**
 - [ ] Refator `NfeService::emitir()` linha 380: distinguir `cancelada` (bloqueia retry com erro instrutivo) de `rejeitada/denegada` (permite retry após inutilização)
 - [ ] NÃO usar mais `forceDelete()` — preservar registro com status `inutilizado` em vez de hard delete
-- [ ] Action FSM nova `emitir_nova_apos_cancelamento` (cria nova `transaction_id` que aponta pra transaction original — bridge)
+- [ ] Action FSM nova `emitir_nova_apos_cancelamento` (solta a nota cancelada para a MESMA venda receber outra; corrigido em 2026-12-24: criava outra venda e o valor contava duas vezes)
 - [ ] Pest 7+ testes em [`tests/Feature/Domain/Fsm/SequencialNfeAposCancelamentoTest.php`](../../../tests/Feature/Domain/Fsm/SequencialNfeAposCancelamentoTest.php) (criado failing-first)
 
 **Acceptance criteria:**
@@ -953,7 +958,7 @@ Transições laterais: cancelar_venda → cancelled (terminal),  pausar → on_h
 
 **Implementado em:** `app/Http/Controllers/SaleHistoryController.php` · `resources/js/Pages/Sells/_components/SaleTimeline.tsx` · `resources/js/Pages/Sells/_components/SaleSheet.tsx` · verificado@cd84a38 (2026-07-01)
 
-**Testado em:** `tests/Feature/Domain/Fsm/SaleHistoryControllerTest.php` (covers US-SELL-035)
+**Testado em:** `tests/Feature/Domain/Fsm/SaleHistoryControllerTest.php` · `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` (UC-SH-32) (covers US-SELL-035)
 
 > owner: — · priority: p2 · estimate: 8h frontend (sem canary) · status: done · type: story · origin: sessao-2026-05-12-discovery-pipeline
 > blocked_by: US-033 (processo canon) + visibilidade real após implementação
@@ -973,6 +978,7 @@ Transições laterais: cancelar_venda → cancelled (terminal),  pausar → on_h
 - [ ] Drawer mostra timeline vertical com 5+ transições de venda exemplo biz=1
 - [ ] Cada item: user, action label, stage from→to, timestamp, motivo (se payload), badges side-effects
 - [ ] LGPD: timeline só visível pra users com permission `sale.history.view` (default ON pra roles vendas.*, financeiro.*, gerencial)
+- [ ] O recebido pelo Financeiro, que não vira pagamento na venda, aparece no histórico com valor, forma, hora e quem recebeu; desfeito, aparecem os dois (2026-12-29, UC-SH-32 em `resources/js/Pages/Sells/Index.casos.md`)
 
 ---
 
@@ -1278,6 +1284,8 @@ Perceived performance no `Sells/Create`: skeleton inicial enquanto carrega + alv
 **Origem:** restrição de negócio declarada por **[L] Luiz** em 2026-08-06, textual: *"Tela do Guilherme e da Larissa não pode ser alterada de forma alguma, se não eles quebram contrato e perdemos dinheiro."*
 
 > **Decisão [W] 2026-10-30 — a V3 vai substituir a Create e a Edit.** Perguntado se a V3 vira a única tela de venda, absorvendo `Sells/Create.tsx` e `Sells/Edit.tsx`, [W] respondeu, textual: *"Sim, absorve as duas"*. A V3 deixa de ser só ensaio. A ordem é: protótipo primeiro (FSM real, cabeçalho, itens, fechamento e edição — PRs #10206 a #10210), depois o código, e só então a troca, que segue o MWART F5 (aviso à ROTA LIVRE e 7 dias de canary). Até a troca, o contrato de não-regressão abaixo continua valendo: nenhum PR desta US toca a tela viva.
+>
+> **Decisão [W] 2026-12-17 — "A V2 vira o PDV".** `Sells/Create.tsx` não some no cutover: fica **só em `/pos/create`, como o PDV de balcão** que a decisão de 2026-10-30 manteve como tela própria. `/sells/create` passa a abrir a V3. Até lá, o menu "Nova venda (V3)" aparece só na biz=1 (*"Só biz=1"*), e a Blade de criação já saiu (*"Apagar agora"*). Plano do cutover: US-SELL-009.
 
 **Problema:** o cadastro de venda precisa de redesenho, mas a tela viva (`Sells/Create.tsx` em `/pos/create`) é operada pela **ROTA LIVRE** (`biz=4` — Larissa dona, Guilherme retaguarda), 99% do volume. E a feature flag **não protege**: `FeatureFlagService::$fallbackDefaults['useV2SellsCreate'] = true` desde 2026-05-27 — a V2 React está ligada por padrão pra todos, então editar `Create.tsx` e deployar atinge o cliente direto. Daí **arquivo novo + rota nova**, não branch de flag.
 
@@ -1704,7 +1712,7 @@ Regra de acúmulo (2026-10-27): a promoção (`discounts`) vale por linha; o cup
 > owner: wagner · priority: p1 · estimate: 16h · status: doing · type: story · origin: coordenacao-lacunas-2026-10-26
 > blocked_by: R-NFE-043 (NfeBrasil, ST no XML)
 
-**Implementado em:** _pendente_ — em andamento: servidor feito (`App\Services\Sells\IcmsStDaVenda`, `POST /sells/icms-st`, UC-VST-01..05 em `Sells/Create.casos.md`). Falta a tela de venda mostrar o ST no total.
+**Implementado em:** _pendente_ — em andamento: servidor feito (`App\Services\Sells\IcmsStDaVenda`, `POST /sells/icms-st`, UC-VST-01..10 em `Sells/Create.casos.md`) e as telas de venda e V3 mostram o ST e somam no total. Falta a edição de venda já gravada: se as linhas mudam o ST, o servidor recusa.
 
 A NF-e passou a somar o ICMS-ST no vNF (R-NFE-043, regra do leiaute). Sem esta US, a nota valeria mais do que a venda e o título que a geraram.
 
@@ -1844,20 +1852,118 @@ A venda da gráfica acontece na Venda V3 e a OS dela é a ordem do PCP (`pcp_ord
 
 **Implementado em:** `app/Services/Sells/ProntidaoDaVendaParaFaturar.php` · `app/Services/Sells/RecebimentoDaVenda.php` · `app/Http/Controllers/Sells/FaturarReceberController.php` · `routes/web.php` · `resources/js/Pages/Sells/_components/sale-sheet/FaturarReceber.tsx`
 
-**Testado em:** `tests/Feature/Sells/SellsFaturarReceberContratoTest.php` (covers US-SELL-084, lane `PHP / Pest (Sells · MySQL)`)
+**Testado em:** `tests/Feature/Sells/SellsFaturarReceberContratoTest.php` · `tests/Feature/Sells/SellsRecebeNaContaDaParcelaContratoTest.php` (UC-SH-30 e 31) (covers US-SELL-084, lane `PHP / Pest (Sells · MySQL)`)
 
 > owner: wagner · priority: p1 · estimate: 8h · status: done · type: story · origin: nucleo-grafica-v3-2026-12-13
 > blocked_by: —
 
 Na gráfica a venda nasce na Venda V3 e segue pela produção até a entrega. Faltava, na própria venda, ver o que impede a nota e quanto falta receber: a conferência existia só na tela da OS da Comunicação Visual (`ProntidaoDoFaturamento`, US-COMVIS-027). Aqui ela é portada para a venda; saem o interruptor por empresa e a criação da venda pela OS, porque na V3 a venda já existe.
 
-**Aceite:** (UC-SH-10..17 em `resources/js/Pages/Sells/Index.casos.md`)
+**Aceite:** (UC-SH-10..17, 30 e 31 em `resources/js/Pages/Sells/Index.casos.md`)
 
 - A gaveta da venda mostra o bloco "Pronto para faturar" (`GET /sells/{id}/faturar-receber`, só leitura) com uma linha em português por requisito e onde arrumar: venda finalizada; OS do PCP prontas (só quando a venda tem OS; cancelada não conta, regra do `OsDaVenda`); entregue (entrega marcada como Entregue ou etapa `entregue` do processo); dados fiscais do cliente (CPF/CNPJ, endereço, cidade, UF, CEP e IE do contribuinte, os campos que a NF-e lê); natureza fiscal decidida em cada produto; local da venda com série; certificado A1 ativo e no prazo.
 - A linha "Nota fiscal emitida manualmente: emissão automática desligada." aparece sempre, como aviso. Nada no bloco emite nota nem liga emissão.
 - Ao lado, o a receber da venda lido de `fin_titulos` (origem `venda`): a receber, vencido, recebido em parte ou recebido, com total, em aberto, recebido e vencimento (ou data do recebimento). Venda paga no caixa, sem título vivo, aparece recebida.
 - "Receber" chama a baixa que já existe (`POST /financeiro/unificado/{id}/baixar`) com a permissão do Financeiro; o botão só aparece para quem a baixa aceitaria e com conta bancária cadastrada. Nenhum código do Financeiro ou do NfeBrasil muda.
+- Venda em parcelas: o botão recebe uma de cada vez. A gaveta diz qual ("1 de 3") e o campo propõe o valor dela, com multa e juros quando a loja cobra, em qualquer empresa (2026-12-29, UC-SH-30). Valor acima do que falta trava o botão com aviso, porque a baixa gravaria só a parcela (UC-SH-31).
 - Permissão: a mesma de abrir a gaveta (`direct_sell.view`, `view_own_sell_only`, `view_commission_agent_sell`); quem só vê as próprias vendas, ou as em que é comissionado, só lê essas.
 - O bloco segue a flag da venda V3 (`useV3SellsGravar`, desligada por padrão): sem ela a gaveta fica como era.
 - Tier 0: venda de outra empresa = 404; título, certificado e série de outra empresa não contam.
 - Fora: emitir a nota pelo bloco; mudar a regra da baixa; o painel da produção (outra frente).
+
+### US-SELL-085 · Fila de remessas: status de envio, entregador e romaneio (`/shipments`)
+
+**Implementado em:** `resources/js/Pages/Sells/Shipments/Index.tsx` · `resources/js/Pages/Sells/Shipments/_components/FiltroCliente.tsx` · `app/Http/Controllers/SellController.php` (`shipments()`, `shipmentsClientes()`, `editShipping()`, `updateShipping()`) · `resources/js/Pages/Sells/Shipments/Index.charter.md` · `memory/requisitos/Sells/RUNBOOK-shipments.md` — a tela React existe desde a thread 02 do playbook venda-menu (2026-10-01) e responde ao cliente Inertia; o GET comum segue no Blade até o cutover F5. Esta US é **retroativa**, como a US-SELL-060: registra o que existe e passa a ancorá-lo.
+
+**Testado em:** `tests/Feature/Sells/SellsShipmentsContratoTest.php` (UC-REM-01..08, lane `sells-pest.yml`, MySQL, tenant 98 × 99) · `tests/js/sells-remessas-filtro-cliente.test.tsx` (UC-REM-08, lane de comportamento React do `ci.yml`).
+
+> owner: wagner · priority: p2 · estimate: 0h · type: story
+> blocked_by: —
+
+**Origem:** lacuna acusada pelo `charter-us-lint` em 2026-12-18, quando o charter de Remessas foi tocado para descrever o filtro Cliente com busca no servidor. A tela tinha charter, casos, RUNBOOK e teste, e nenhuma US a cobria.
+
+**Problema:** quem monta o romaneio e o entregador precisam da fila de entrega: o que está pedido, embalado, enviado ou entregue, por quem e com qual documento. Status de envio e entregador pertencem à venda, não a um documento à parte.
+
+**Aceite:** (UC-REM-01..08 em `resources/js/Pages/Sells/Shipments/Index.casos.md`)
+- [x] Mudar o status salva na própria venda, pelo `PUT /sells/update-shipping/{id}` existente.
+- [x] Filtros de local, cliente, período, usuário, status de pagamento, status de envio e entregador, sobre a mesma fonte do Blade (`GET /sells?only_shipments=true`).
+- [x] O filtro Cliente busca no servidor (`GET /shipments/clientes?q=`, a partir de 2 letras, até 20, só id e nome): a tela não recebe a lista inteira de clientes, que travava o navegador.
+- [x] Romaneio imprime sem preço (`packing_slip`).
+- [x] Tier 0: remessa e cliente de outra empresa não aparecem nem mudam (ADR 0093).
+- [x] Sem `access_shipping`, `access_own_shipping` nem `access_commission_agent_shipping`, a tela, o drawer e a busca devolvem 403.
+- [ ] Documentos da remessa e histórico de atividades do modal (seguem no Blade/`Sells/Show`).
+
+- Charter: [`Shipments/Index.charter.md`](../../../resources/js/Pages/Sells/Shipments/Index.charter.md) · RUNBOOK: [RUNBOOK-shipments.md](RUNBOOK-shipments.md) · casos: [`Shipments/Index.casos.md`](../../../resources/js/Pages/Sells/Shipments/Index.casos.md)
+
+### US-SELL-087 · Orçamento por m² na Venda V3 pelo cadastro de materiais da gráfica
+
+**Implementado em:** `app/Contracts/Grafica/PrecoPorMedida.php` · `app/Contracts/Grafica/Nulo/SemPrecoPorMedida.php` · `Modules/ComunicacaoVisual/Services/Venda/PrecoPorMedidaDaGrafica.php` · `Modules/ComunicacaoVisual/Http/Controllers/PrecoDaLinhaDaVendaController.php` · `app/Services/Sells/MedidasDaLinhaV3.php` · `app/Services/Sells/OrcamentoDaVendaEmPdf.php` · `app/Http/Controllers/Sells/OrcamentoPdfController.php` · `app/Services/Sells/EnvioDoOrcamento.php` · `resources/js/Pages/Sells/_components/v3/OrcamentoSalvo.tsx` · `resources/js/Pages/Sells/_components/v3/ContaDaGrafica.tsx` · `resources/js/Pages/Sells/_components/v3/LancarItem.tsx`
+
+**Testado em:** `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (UC-V443..V448, covers US-SELL-087, lane `PHP / Pest (Sells · MySQL)`) · `tests/js/sells-v3-linha-da-grafica.test.tsx` (lane `sells-v3-dominio-gate`)
+
+> owner: wagner · priority: p1 · estimate: 8h · status: done · type: story · origin: piloto-grafica-m2-2026-12-21
+> blocked_by: —
+
+A Venda V3 já tinha medida por linha, orçamento e OS, mas o preço da linha era só peças × medida × preço do produto. O cadastro de materiais e acabamentos da Comunicação Visual (US-COMVIS-002) já guardava mínimo por peça, perda, emenda e preço dos acabamentos, e só a calculadora do módulo o usava.
+
+**Aceite:** (UC-V443..V448 em `resources/js/Pages/Sells/CreateV3.casos.md`; UC-CVMAT-06, UC-PCROT-15 e UC-PCOSF-13 nos casos das outras telas)
+
+- O material se liga a um produto da empresa; na V3 esse produto cobra pelo cadastro, com a mesma conta da calculadora (`OrcamentoCalculator`), sem segunda fórmula.
+- Ao gravar, o servidor refaz a conta e recusa a venda que não fecha; o retrato da conta fica na linha.
+- Orçamento reaberto mantém o preço do dia.
+- PDF do orçamento salvo, sem custo, perda, mínimo nem preço por m².
+- Salvo, o orçamento fica na tela com o PDF e o WhatsApp do vendedor já com o texto e o link; o sistema não envia nada (UC-V448).
+- A OS por item leva medida e acabamentos, sem preço.
+- Produto sem material, ou empresa sem o pacote, segue como antes. Tier 0: 98 × 99 isolados.
+- Fora: editar medida de linha já lançada (remove e lança de novo); material por metro linear ou unidade.
+
+### US-SELL-086 · Venda V3 grava o plano de parcelas: um título a receber por parcela, com forma e conta de destino
+
+**Implementado em:** `app/Services/Sells/PlanoDeParcelasDaVenda.php` · `database/migrations/2026_12_21_100000_create_sell_parcelas_table.php` · `Modules/Financeiro/Services/TituloAutoService.php` (`aplicarPlanoDeParcelas`, `cancelarSeExistir`) · `app/Events/PlanoDeParcelasGravado.php` · `Modules/Financeiro/Listeners/SincronizarTitulosDoPlanoDeParcelas.php` · `app/Http/Controllers/SellPosController.php` (ramo `origem_tela` do `store`) · `app/Http/Controllers/SellsV3Controller.php` (`contasDoFinanceiro`) · `resources/js/Pages/Sells/_components/v3/gravacao-dominio.ts` (`montarPlanoDeParcelas`) · `resources/js/Pages/Sells/_components/v3/ParcelasDrawer.tsx`
+
+**Testado em:** `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` · `tests/Feature/Sells/SellsRecebeNaContaDaParcelaContratoTest.php` (UC-V436, lane `sells-pest.yml`, MySQL, tenant 98) · `tests/js/sells-v3-plano-parcelas.test.ts` (UC-V436).
+
+> owner: wagner · priority: p1 · estimate: 1d · type: story
+> blocked_by: —
+
+**Origem:** pedido do [L] (21/12/2026), item 3 da fila da V3: "conta de destino e tipo de pagamento das parcelas — hoje a V3 esconde esses campos porque ainda não são gravados". Escopo "gravar o plano" escolhido pelo [W] no mesmo dia: o plano inteiro era recusado ao gravar (UC-V381) e a venda virava um título só.
+
+**Problema:** a venda a prazo em 3 vezes chegava ao Financeiro como um título com o total e um vencimento. O contas a receber não mostrava as parcelas, os vencimentos, a forma combinada nem a conta onde o dinheiro cai.
+
+**Aceite:** (UC-V436 em `resources/js/Pages/Sells/CreateV3.casos.md`)
+- [x] Parcela A RECEBER vira título a receber com valor, vencimento, forma e conta; a recebida vai como pagamento da venda.
+- [x] Servidor confere em centavos: pago + plano = total, senão a venda volta com o motivo (REGRA MESTRE de valor).
+- [x] Pagamento que chega depois da venda abate as parcelas na ordem (não desfaz o plano); parcela com baixa no Financeiro fica fixa; estorno devolve o plano.
+- [x] O recebimento pela gaveta da venda entra na conta combinada na parcela; sem conta combinada, na primeira da empresa.
+- [x] Total da venda editado depois volta ao título único (total − parcelas com baixa); parcelas sem baixa são canceladas.
+- [x] Cancelar a venda cancela as parcelas.
+- [x] Tier 0: conta só da própria empresa (ADR 0093).
+- [ ] Plano de contas por parcela (segue fora, UC-V408).
+- [ ] Plano de parcelas na reabertura de orçamento e no orçamento.
+- [ ] Parcela recebida em PIX ou Boleto (o core ainda não grava esses meios pela V3).
+
+- Charter: [`CreateV3.charter.md`](../../../resources/js/Pages/Sells/CreateV3.charter.md) · RUNBOOK: [RUNBOOK-create-v3.md](RUNBOOK-create-v3.md) · casos: [`CreateV3.casos.md`](../../../resources/js/Pages/Sells/CreateV3.casos.md)
+
+### US-SELL-088 · A venda mostra a peça reservada e avisa; a empresa escolhe se recusa
+
+**Implementado em:** `app/Services/Estoque/PecaReservada.php` · `app/Http/Controllers/Sells/PecasReservadasController.php` · `app/Services/Loja/SeparacaoDaLoja.php` (`guardadas`, `conferirGuardadas`) · `app/Http/Controllers/SellPosController.php` · `resources/js/Components/shared/AvisoPecaReservada.tsx` · `resources/js/Components/shared/usePecasReservadas.ts` · `resources/js/Pages/Configuracoes/Empresa/Index.tsx`
+
+**Testado em:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php` (UC-SRES-01..10) · `tests/js/peca-reservada.test.tsx` (UC-SRES-11) · `tests/js/sells-v3-consulta-produto.test.tsx` (UC-V451) · `tests/Feature/Configuracoes/EmpresaContratoTest.php` (UC-EMP-29)
+
+> owner: wagner · priority: p1 · estimate: 4h · status: done · type: story · origin: pedido-w-2026-12-28
+> blocked_by: —
+
+**Origem:** pedido do [W] em 2026-12-28: "mostrar e avisar no PDV, sem bloquear. Isso deve ser configurado o default deve deixar passar".
+
+**Problema:** a reserva não sai do saldo. Com 10 no estoque e 3 reservadas para uma OS, o balcão via 10 e vendia a peça de outro cliente sem saber.
+
+**Aceite:** (UC-SRES-01..11 em `resources/js/Pages/Sells/Create.casos.md`, UC-V451 e UC-EMP-29)
+- A peça com reserva de outra venda ou OS, na filial da venda, mostra o disponível e o reservado; acima do disponível, avisa. Sem reserva, a tela não muda.
+- `pos_settings.bloquear_peca_reservada`: sem a chave, deixa vender. Com ela, o servidor recusa na venda nova, na edição e no orçamento que vira venda, dentro da transação.
+- A reserva da própria venda ou da OS que está sendo faturada não conta.
+- Só reservas ativas; pedido e transferência ficam fora. "Vender sem estoque" não muda.
+- Tier 0: reserva de outra empresa ou filial não aparece (ADR 0093).
+
+**Conta (duas formas):** saldo 10, reservadas 3, disponível 7. Vender 8 no padrão deixa saldo 2 e lotes 2; com o bloqueio, saldo 10 e lotes 10; vender 7 deixa 3 e 3.
+
+**Fora:** venda do app, API do Connector e loja virtual; aviso na tela `Sells/Edit`; aviso do componente de kit (o servidor confere). Empresa com `peca_de_outra_loja` ou `pedido_do_site_na_loja` segue recusando sempre (UC-VLOJ-532).

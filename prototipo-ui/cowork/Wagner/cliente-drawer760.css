@@ -200,3 +200,9 @@
 .cd-pessoas-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--text-dim)}
 .cd-empty b{display:block;font-size:12.5px;color:var(--text)}
 .cd-empty span{font-size:11.5px}
+.cd-assin{display:flex;flex-direction:column;gap:14px}
+.cd-assin-card{display:flex;flex-direction:column;gap:6px}
+.cd-assin-hd{display:flex;align-items:center;gap:10px;font-size:11.5px}
+.cd-assin-tt{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.cd-assin-tt b{font-size:12.5px}
+.cd-assin-legado{display:flex;flex-direction:column;gap:6px;font-size:11.5px}

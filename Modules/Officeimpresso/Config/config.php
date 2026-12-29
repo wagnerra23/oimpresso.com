@@ -14,6 +14,11 @@ return [
     // Larastan barra (mesma regra do delphi_master_user_ids do Connector).
     'delphi_client_ids' => ['39'],
 
+    // Empresa onde ficam as mensalidades dos clientes (rb_invoices). Decisao [W] 2026-12-21:
+    // mensalidade na 247, atendimento na 1. A ficha mostra so "em dia / em atraso" lido
+    // dela, ligado a empresa-cliente pelo CNPJ (SituacaoPagamento). 0 = desligado.
+    'mensalidade_business_id' => 247,
+
     /*
      * Credencial do Firebird legado lida pelo `officeimpresso:import`.
      *

@@ -44,7 +44,7 @@ mudar o que a Blade grava.
 | Seletor de local (só com 2+ locais) | `BusinessLocation::forDropdown` | filtro de local |
 | "Reservas de hoje" (DataTable: cliente · início · fim · mesa · local · atendente) | `getTodaysBookings` — só `booked` de hoje | KPI e linhas "hoje" na lista |
 | Calendário (fullcalendar, mês) | `index` ajax → `RestaurantUtil::getBookingsForCalendar` | lista ordenada por início (o protótipo não tem calendário, `_saida-P1`) |
-| Modal "Nova reserva", modal de detalhe (situação · excluir · notificar) | `store` · `show` · `update` · `destroy` | ficam na clássica (`?classico=1`) até o drawer |
+| Modal "Nova reserva", modal de detalhe (situação · excluir · notificar) | `create` (JSON) · `store` · `update` · `destroy` | gavetas `_components/GavetaReserva` desde 2026-12-17 (UC-RESV-05..07); notificar segue na clássica |
 
 ## 4. Passo-a-passo
 
@@ -75,6 +75,12 @@ Herdados do PT-01 e do `AppShellV2`. Estados: carregando (prop deferida), vazio 
 - **Inertia v3 manda `X-Requested-With`** em toda visita: o ramo do calendário exige `ajax() && ! inertia()`
   (§5 2026-09-08, molde `AccountController::index`).
 - **Período.** O calendário pede um mês por vez. A React lista do primeiro dia do mês corrente em diante.
+- **Gavetas (2026-12-17, ADR 0503).** O `store` legado gravava qualquer `location_id`/`contact_id`/`res_table_id`/
+  `res_waiter_id`/`correspondent` que chegasse; agora valida cada um contra o negócio da sessão (Tier 0, UC-RESV-05).
+  A data vai por `Util::uf_datetime_input`: ISO da gaveta ou formato da empresa da Blade, mesmo valor gravado.
+  `update`/`destroy` passaram a seguir a regra de "quem vê" acima (`minhasReservas`) e devolvem `success: 0` quando a
+  reserva não é alcançável — antes respondiam sucesso sem achar nada.
+- **`booking_status` é VARCHAR** desde 2020 (o enum original não tinha `waiting`); o `update` aceita só as 4 situações.
 
 ## 11. ADR de origem
 

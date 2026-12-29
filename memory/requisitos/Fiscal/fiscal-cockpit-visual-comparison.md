@@ -683,3 +683,68 @@ A produção deixa de ter: a emissão das três notas é feita **só pelas venda
 2026-12-02 para a NFS-e, 2026-12-03 para NF-e e NFC-e). Saiu também o atalho anunciado `N emitir`, que
 nunca teve tecla tratada. As medições do botão Emitir acima (D6 e a tabela de propriedades) são fato
 datado do botão que existia; o papel `primary` desta tela deixa de ter alvo em produção.
+
+## 2026-12-21 — margem da moldura: divergência intencional (decisão [W])
+
+As linhas "Página · padding" e "Cabeçalho · padding-bottom" da medição de 2026-11-26 acima (protótipo
+22/26/44 px, cabeçalho 2 px, ✅ igual) são fato datado. Desde o
+[#12298](https://github.com/wagnerra23/oimpresso.com/pull/12298), em 2026-12-11, a moldura das 9 abas segue a
+Fabricação: página sem margem; cabeçalho `14px 20px` com linha; abas `0 20px`; conteúdo `18px 20px 24px`.
+
+Medido em 2026-12-21 com o `design-diff` (produção `/fiscal/nfse` × protótipo rota `nfse`, tema escuro,
+2560 px): `[D7] pagina.paddingEsq/Dir/respiroEsq` 20 × 26 px e `respiroTopo` 14 × 22 px.
+
+| Vista | Dimensão | Produção | Protótipo | Veredito |
+|---|---|---|---|---|
+| Moldura das 9 abas (`FxShell`) | D7 margem lateral | 20px | 26px | **diferente — intencional** |
+| Moldura das 9 abas (`FxShell`) | D7 respiro do topo | 14px | 22px | **diferente — intencional** |
+
+**Decisão:** [W] 2026-12-21, textual: *"Igual à Fabricação"*. A volta à margem do protótipo
+([#12856](https://github.com/wagnerra23/oimpresso.com/pull/12856)) foi fechada sem merge. Registro no
+charter: `Cockpit.charter.md` §"Margem da moldura". Medições futuras: essas linhas D7 não são defeito;
+qualquer outra divergência de D7 continua a classificar.
+
+## 2026-12-21 — medição depois do #12853: /fiscal (Notas fiscais)
+
+Como foi medido: `design-diff.mjs --compare`, a mesma sonda (`--probe`) nos dois lados, escuro e
+claro, janela de 2560 px com dpr 1 (o Chrome usado não reduz a janela, então o protótipo foi medido na
+mesma largura). Produção: empresa 1, só leitura, depois do deploy do
+[#12853](https://github.com/wagnerra23/oimpresso.com/pull/12853). Protótipo: `design-diff-lote.mjs
+--lado design` com os papéis de `governance/design/targets/roles/`. A assinatura de texto do lado
+produção foi cortada no `main` sem o corpo da tabela, com sequências de 6+ dígitos mascaradas, para não
+levar dado de cliente para o arquivo de medição. As margens de 20/14 px (D7) aparecem em todas as vistas
+e são a decisão [W] registrada no `Cockpit.charter.md` §"Margem da moldura". O menu lateral (SHELL) não
+foi medido nesta rodada.
+
+| Vista / item | Veredito | Detalhe |
+|---|---|---|
+| Layout (D2), tipografia (D4), cor (D6), KPIs (D8) | igual | escuro e claro |
+| Linha da tabela: tipografia e pílulas | igual | 8 linhas medidas |
+| Coluna 0 da linha | igual na função, diferente no tamanho (pelo mapa de componentes) | é a caixa de seleção nos dois lados, e as duas recebem foco pelo teclado. O protótipo usa `<input type="checkbox">` nativo (13 px); a produção usa o `Checkbox` do DS (16 px, um `<button role="checkbox">`), que é a tradução declarada em `governance/design/component-registry.json` ("input type=checkbox nativo" → `Checkbox`). O D8 `alcancavel` acusou só porque a sonda conta `<button>` como clicável e não conta `<input>`. Igualar os 13 px exigiria mudar o `Checkbox` do DS, que é decisão [W] |
+| Colunas Cliente/chave e Status | diferente (dado?) | produção 4 e 2 blocos de texto, protótipo 3 e 1; a ferramenta marca como possível render dirigido por dado |
+| Botão primário do cabeçalho | diferente, intencional | decisão [W] de 2026-12-02 (NFS-e) e 2026-12-03 (NF-e e NFC-e): emissão só pelas vendas, `resources/js/Pages/Fiscal/Cockpit.charter.md:42`. Não se cria o botão. Medido: o protótipo tem "Emitir" primário; em produção o cabeçalho só tem botões ghost (Procedência, Eventos, Naturezas de operação, Enviar p/ contabilidade). Medido por consulta direta: o `--compare` não compara primário quando só um lado tem |
+| Margem da moldura (D7) | diferente, intencional | 20/14 px contra 26/22 px, decisão [W] |
+
+**Tributação (`/nfe-brasil/tributacao`, aba da moldura sem visual-comparison próprio):** medida
+contra a rota `fiscal-tributacao` do protótipo com um script local equivalente ao lote, conferido contra
+a medição do lote na NFS-e (mesmos campos, fora `filterRows` e `shell`, que dependem dos papéis). D2, D4,
+D6 e D8 iguais nos dois temas; D7 com a margem intencional; tabela não medida (nenhum dos lados casou
+`.fx-table tbody tr`). Botão primário não comparado: no protótipo o primeiro `.fx-btn.primary` é uma ação
+do quadro de saúde fiscal ("Escolher NCM padrão"), e em produção nenhum `button[data-variant=cowork-primary]`
+casou.
+
+## 2026-12-21 — nova medição com a sonda corrigida (#12887)
+
+Como foi medido: a sonda do [#12887](https://github.com/wagnerra23/oimpresso.com/pull/12887) (já no `main`),
+nos dois lados, claro e escuro, janela de 2560 x 951 com dpr 1. Produção: empresa 1, só leitura, as 7
+vistas da moldura Fiscal. Protótipo: `design-diff-lote.mjs --lado design` na mesma janela. Uma leitura
+por lado (a ferramenta avisa que a montagem não foi conferida por segunda leitura). O menu lateral
+(SHELL) entrou nesta rodada e deu as mesmas divergências em todas as vistas; elas são da moldura, não
+desta tela, e ficam sem classificar aqui.
+
+| Item da medição anterior | Agora | Detalhe |
+|---|---|---|
+| Coluna 0 da linha | a sonda não acusa mais | as duas células saem como `CHECKBOX`; segue valendo a diferença de tamanho (13 px × 16 px) registrada acima, que é do `Checkbox` do DS |
+| Colunas Cliente/chave e Status | diferente (dado?), sem mudança | produção 4 e 2 blocos de texto, protótipo 3 e 1 |
+| Layout, tipografia, cor, KPIs, linha da tabela | igual | claro e escuro, zero DIVERGE (bug) |
+| Margem da moldura (D7) | diferente, intencional | decisão [W] |

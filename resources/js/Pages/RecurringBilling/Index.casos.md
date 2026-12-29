@@ -5,9 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o comportamento de cobrar é durável — a assinatura que fatura hoje tem que faturar depois do refactor.
 owner: wagner
-last_run: "2026-12-10"
-last_run_ci: "2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da esquerda e viraram duas linhas acima da lista; situacao multi-select e filtro por plano no servidor, cobertos pelos UC-RBSUB-10/11 novos (FiltroEmLinhaContratoTest na lane recurringbilling-pest MySQL). Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: 2026-12-03 (PR #11880, seguimento U2) — a busca de cliente da nova assinatura passa por FiltroDePessoa + LimiteDeBusca: o nome pode vir null para quem acha por CPF/CNPJ/e-mail sem ver clientes (o drawer mostra Cliente encontrado) e o 429 do limite por minuto vira aviso em vez de nenhum cliente. Lane verticais-pest MySQL run 47133924769 no head dc2068f6d1: 2486 passed, 1 falha alheia (UC-ASSOC-05, falha também na main). Nenhum UC deste arquivo asserta o texto do dropdown; Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: 2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: as abas com contador a direita do titulo sairam; a navegacao entre as 4 vistas vira a faixa RecurringBillingSubNav abaixo do titulo, derivada dos ghosts do sidebar (mesmos destinos /recurring-billing, /planos, /faturas, /configuracoes). Zero linha de controller, presenter ou query. Nenhum UC asserta as abas; os de status, tenant, drawer, cartao e Pix leem o mesmo payload. Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-11-23. 2026-10-26 (PR #9870, Pix Automatico BCB) — a tela ganhou o bloco Pix Automatico no drawer (PixAutomaticoBloco, so com o recurso ligado), coberto pelo UC-RBPA-14 deste arquivo; MandatoPixAutomaticoContratoTest rodou no CT 100 MySQL no head combinado da pilha (29 passed, 104 assertions, com os testes de webhook, cobranca e driver) e o vitest do bloco deu 6 passed. Os demais UCs nao tocam o drawer de mandato. ---- REGISTRO ANTERIOR: last_run 2026-10-13. 2026-10-13 (PR contratos de tela, recorrente thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (ancoras do contrato de tela), sem dado, handler, copy nem classe; nenhum UC afirma ancora. ---- REGISTRO ANTERIOR: last_run 2026-09-11. 2026-09-08 (PR tokenizacao da superficie) — REVALIDACAO ANALITICA, suite NAO executada. Por que: Pest so roda no CT 100 (proibicao Tier 0) e o checkout de la nao contem esta mudanca, entao rodar ali produziria recibo de OUTRO codigo. O que a mudanca E: 518 trocas de `className` (cor crua -> token do DS: bg-white->bg-card, text-stone-*->text-foreground/muted-foreground, ring/border-stone-*->ring/border-border). Zero linha de logica, controller, service ou query. MEDIDO, nao lido: (a) grep por `className|bg-white|text-stone|oklch|css|tailwind|style=` nos 14 arquivos de teste citados por estes casos.md devolveu 0 hits em TODOS, com controle positivo (8 a 33 asserts casam por arquivo, logo o grep funciona); (b) as cores de STATUS ficaram INTACTAS — o diff toca emerald/amber/rose em 2 pontos e ambos sao vizinhanca neutra (`border-stone-300`->`border-border` ao lado de um `focus:ring-rose-100` preservado, e o cinza do icone NAO-pinado ao lado de um `fill-amber-500` preservado), o que mantem o UC-RBSUB-07 ("Larissa/Wagner leem a lista por cor") valido; (c) contraste medido no runtime antes/depois: identico (425 passam AA / 27 reprovam / pior 1.00 nos dois estados). Isto NAO substitui execucao: o Status continua vindo do manifesto G-7, que a lane do PR alimenta. ---- REGISTRO ANTERIOR: 2026-08-28 (PR desta sessão) — REVALIDAÇÃO ANALÍTICA, suíte NÃO executada. Por quê: Pest só roda no CT 100 (proibição Ti..."
+last_run: "2026-12-25"
+last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO em MySQL 8 e vitest EXECUTADO, os dois fora da CI; o Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: 2026-12-20 (PR histórico real + tela estreita + 5 testes HTTP) — Pest EXECUTADO no CT 100 (oimpresso-staging, MySQL): CarteiraIndexHttpContratoTest + RecurringBillingTenantIsolationTest + FiltroEmLinhaContratoTest + Wave4PresenterIndexTest = 24 passed (184 assertions); depois da correção de tipo, CarteiraIndexHttpContratoTest 8 passed (63 assertions). vitest recurring-billing-historico-e-tela-estreita 8 passed. ---- REGISTRO ANTERIOR: 2026-12-20 (PR lista acessível + Ctrl+K, screen-qa) — vitest EXECUTADO local: tests/js/recurring-billing-index-a11y.test.tsx 11 passed (UC-RBSUB-15), também depois do ajuste do cartão MRR no tema escuro; contra a Page anterior 10 de 11 falham. Pest da lane NÃO executado neste PR (só CT 100/CI); o Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-12-10. 2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da esquerda e viraram duas linhas acima da lista; situacao multi-select e filtro por plano no servidor, cobertos pelos UC-RBSUB-10/11 novos (FiltroEmLinhaContratoTest na lane recurringbilling-pest MySQL). Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: 2026-12-03 (PR #11880, seguimento U2) — a busca de cliente da nova assinatura passa por FiltroDePessoa + LimiteDeBusca: o nome pode vir null para quem acha por CPF/CNPJ/e-mail sem ver clientes (o drawer mostra Cliente encontrado) e o 429 do limite por minuto vira aviso em vez de nenhum cliente. Lane verticais-pest MySQL run 47133924769 no head dc2068f6d1: 2486 passed, 1 falha alheia (UC-ASSOC-05, falha também na main). Nenhum UC deste arquivo asserta o texto do dropdown; Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: 2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: as abas com contador a direita do titulo sairam; a navegacao entre as 4 vistas vira a faixa RecurringBillingSubNav abaixo do titulo, derivada dos ghosts do sidebar (mesmos destinos /recurring-billing, /planos, /faturas, /configuracoes). Zero linha de controller, presenter ou query. Nenhum UC asserta as abas; os de status, tenant, drawer, cartao e Pix leem o mesmo payload. Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-11-23. 2026-10-26 (PR #9870, Pix Automatico BCB) — a tela ganhou o bloco Pix Automatico no drawer (PixAutomaticoBloco, so com o recurso ligado), coberto pelo UC-RBPA-14 deste arquivo; MandatoPixAutomaticoContratoTest rodou no CT 100 MySQL no head combinado da pilha (29 passed, 104 assertions, com os testes de webhook, cobranca e driver) e o vitest do bloco deu 6 passed. Os demais UCs nao tocam o drawer de mandato. ---- REGISTRO ANTERIOR: last_run 2026-10-13. 2026-10-13 (PR contratos de tela, recorrente thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (ancoras do contrato de tela), sem dado, handler, copy nem classe; nenhum UC afirma ancora. ---- REGISTRO ANTERIOR: last_run 2026-09-11. 2026-09-08 (PR tokenizacao da superficie) — REVALIDACAO ANALITICA, suite NAO executada. Por que: Pest so roda no CT 100 (proibicao Tier 0) e o checkout de la nao contem esta mudanca, entao rodar ali produziria recibo de OUTRO codigo. O que a mudanca E: 518 trocas de `className` (cor crua -> token do DS: bg-white->bg-card, text-stone-*->text-foreground/muted-foreground, ring/border-stone-*->ring/border-border). Zero linha de logica, controller, service ou query. MEDIDO, nao lido: (a) grep por `className|bg-white|text-stone|oklch|css|tailwind|style=` nos 14 arquivos de teste citados por estes casos.md devolveu 0 hits em TODOS, com controle positivo (8 a 33 asserts casam por arquivo, logo o grep funciona); (b) as cores de STATUS ficaram INTACTAS — o diff toca emerald/amber/rose em 2 pontos e ambos sao vizinhanca neutra (`border-stone-300`->`border-border` ao lado de um `focus:ring-rose-100` preservado, e o cinza do icone NAO-pinado ao lado de um `fill-amber-500` preservado), o que mantem o UC-RBSUB-07 ("Larissa/Wagner leem a lista por cor") valido; (c) contraste medido no runtime antes/depois: identico (425 passam AA / 27 reprovam / pior 1.00 nos dois estados). Isto NAO substitui execucao: o Status continua vindo do manifesto G-7, que a lane do PR alimenta. ---- REGISTRO ANTERIOR: 2026-08-28 (PR desta sessão) — REVALIDAÇÃO ANALÍTICA, suíte NÃO executada. Por quê: Pest só roda no CT 100 (proibição Ti..."
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-RBSUB-20; os demais UCs não mudam. -->
 
 > ℹ️ **`last_run` 2026-09-08 → 2026-09-11 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O único toque em `Index.tsx` no [#7224](https://github.com/wagnerra23/oimpresso.com/pull/7224) foi **1 linha(s) de COMENTÁRIO** —
@@ -71,6 +74,12 @@ last_run_ci: "2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da
 | UC-RBSUB-09 | Criar assinatura recusa contato de outra empresa ou excluído | must `[T0]` | `CU-RB-02` 1/2 | `Wave21NewSubscriptionTest` | 🧪 |
 | UC-RBSUB-10 | Filtro em linha: situação multi-select, Retentando × Falharam pela regra do rótulo | must | `CU-RB-14` | `FiltroEmLinhaContratoTest` | 🧪 |
 | UC-RBSUB-11 | Filtro por plano não enxerga plano de outra empresa | must `[T0]` | `CU-RB-14` | `FiltroEmLinhaContratoTest` | 🧪 |
+| UC-RBSUB-13 | Nota fiscal na própria assinatura (herdar / NFS-e / NF-e / sem nota) grava `metadata.nota` | must `[T0]` | `CU-RB-02` · `CU-RB-04` | `NotaDaAssinaturaContratoTest` · `nota-fiscal-bloco.test.tsx` | 🧪 |
+| UC-RBSUB-14 | Mensalidade que a Jana preencheu abre o drawer Nova assinatura preenchido e o Salvar fecha o rascunho | must | `CU-RB-02` | `rascunho-assinatura.test.ts` · `AssinaturaNovaDaJanaTest` (UC-JUNICA-83) | 🧪 |
+| UC-RBSUB-15 | A carteira é operável só pelo teclado e os cartões dizem o que somam | must | `CU-RB-14` | `recurring-billing-index-a11y.test.tsx` | 🧪 |
+| UC-RBSUB-16 | A rota entrega a carteira da empresa da sessão (os 5 cenários HTTP do charter) | must `[T0]` | `CU-RB-14` | `CarteiraIndexHttpContratoTest` | 🧪 |
+| UC-RBSUB-17 | O histórico de faturas dos últimos 12 meses é o real e não vaza empresa | must `[T0]` | `CU-RB-14` | `CarteiraIndexHttpContratoTest` · `recurring-billing-historico-e-tela-estreita.test.tsx` | 🧪 |
+| UC-RBSUB-18 | Abaixo de 1100px o detalhe abre por cima da lista | must | `CU-RB-14` | `recurring-billing-historico-e-tela-estreita.test.tsx` | 🧪 |
 
 > ℹ️ **`last_run` 2026-07-28 → 2026-08-25 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O único toque em `Index.tsx` foi **comentário de ponteiro de design**: a linha citava um
@@ -280,6 +289,138 @@ last_run_ci: "2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da
 
 ---
 
+## UC-RBSUB-13 · A assinatura escolhe a própria nota fiscal · `must` `[T0]`
+- **Persona:** Eliana [E] cobra a mensalidade de cada cliente pela Recorrência com NFS-e, assinatura
+  por assinatura, como no Asaas. A assinatura sem plano (valor negociado, UC-RBSUB-05) não tinha
+  onde dizer que nota sai. Pedido [E] 2026-12-18.
+- **Aceite:** Dado o drawer Nova assinatura ou Editar cobrança · Quando escolho NFS-e, informo o
+  código do serviço (LC 116, ex.: 17.14) e a descrição com `{mes}` `{ano}` `{cliente}` · Então
+  `rb_subscriptions.metadata.nota` grava `{tipo, servico, descricao}` sem mexer em `metadata.valor`
+  · E a prévia mostra a descrição com os marcadores trocados · E NFS-e sem código é recusada (422) ·
+  E "Herdar do plano" remove a chave (o tipo volta a ser o do plano; sem plano, sem nota) · E NF-e
+  e "sem nota" não gravam código do serviço · E o drawer mostra o tipo efetivo e de onde veio
+  (assinatura ou plano) · E a empresa 99 recebe 404 e a nota da 98 não muda.
+- **Teste:** [`NotaDaAssinaturaContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/NotaDaAssinaturaContratoTest.php)
+  (servidor) · [`nota-fiscal-bloco.test.tsx`](../../../../tests/nota-fiscal-bloco.test.tsx) (tela) —
+  `UC-RBSUB-13`.
+- **Contrato:** `CU-RB-02` · `CU-RB-04` + contrato `metadata.nota` do lote NFS-e por assinatura
+  ([`NotaDaAssinatura`](../../../../Modules/RecurringBilling/Services/NotaDaAssinatura.php)) +
+  [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md). Este UC só grava e
+  mostra; quem emite a nota lê a chave em outro lugar.
+- **Regressão que defende:** nota configurável só no plano; a assinatura negociada sairia sem nota
+  ou com a do plano errado.
+- **Status: 🧪**
+
+## UC-RBSUB-14 · O rascunho da Jana abre a Nova assinatura preenchida · `must`
+- **Persona:** quem pede à Jana "cria a mensalidade do cliente X de R$ Y todo dia 10 com nota de serviço
+  17.14". A Jana monta o rascunho e abre `/recurring-billing?rascunho={id}` ao lado da conversa; ela
+  nunca grava a assinatura.
+- **Aceite:** Dado a prop `rascunhoAssinatura` (UC-JUNICA-83, só o rascunho aberto desta pessoa nesta
+  empresa) · Quando a tela abre · Então o drawer Nova assinatura já vem aberto com cliente, plano, valor
+  (ponto e 2 casas), ciclo, próxima cobrança, gateway, forma, descrição e o bloco Nota fiscal
+  (UC-RBSUB-13) preenchidos · E o que não serve no formulário cai no padrão (data no passado, ciclo,
+  gateway ou forma desconhecidos) · E o cliente que saiu do cadastro abre vazio para a pessoa escolher ·
+  E o Salvar manda `rascunho_id`, e o store fecha o rascunho.
+- **Teste:** [`rascunho-assinatura.test.ts`](../../../../tests/rascunho-assinatura.test.ts) (estado
+  inicial do drawer) — `UC-RBSUB-14`; o lado do servidor (prop e fechar no store) é do
+  [`AssinaturaNovaDaJanaTest`](../../../../Modules/RecurringBilling/Tests/Feature/AssinaturaNovaDaJanaTest.php)
+  — `UC-JUNICA-83`.
+- **Contrato:** `CU-RB-02` + UC-JUNICA-83 (`resources/js/Pages/Jana/TelaUnica.casos.md`).
+- **Regressão que defende:** a Jana preenche e a tela abre vazia (a pessoa redigita tudo), ou o
+  rascunho fica aberto depois de salvo.
+- **Status: 🧪**
+
+---
+
+## UC-RBSUB-15 · A carteira é operável só pelo teclado e os cartões dizem o que somam · `must`
+- **Persona:** quem cuida da cobrança e passa a manhã na carteira, de teclado (Tab, j/k, Ctrl+K), e
+  quem usa leitor de tela.
+- **Aceite:** Dado a carteira com assinaturas · Quando a pessoa navega por Tab · Então cada linha é um
+  botão "Abrir assinatura de <cliente>" com `aria-expanded` e a estrela é outro botão "Favoritar
+  <cliente>" com `aria-pressed` (forma do `SubRow` do protótipo) · E j/k andam a seleção, e Ctrl/⌘+K
+  abre a paleta sem mexer na seleção · E o resumo "N de T" é anunciado (`role=status`) ao mudar o
+  recorte · E o 4º cartão é "Retentando ou falhou" e soma as duas situações · E o cartão MRR mostra
+  ativas e ticket médio (MRR ÷ ativas), sem gráfico que não vem de histórico · E a carteira vazia
+  oferece "Nova assinatura", e o recorte vazio oferece "Limpar filtros" · E com Pix Automático e
+  cartão recorrente desligados (props `null`, o padrão de produção) os dois blocos não aparecem.
+- **Teste:** [`recurring-billing-index-a11y.test.tsx`](../../../../tests/js/recurring-billing-index-a11y.test.tsx)
+  — `UC-RBSUB-15` (11 casos; 10 deles reprovam contra a Page de antes de 2026-12-19, medido).
+- **Contrato:** `CU-RB-14` + protótipo `prototipo-ui/cowork/Wagner/cobranca-recorrente-page.jsx`
+  (`SubRow`, `KpiStrip`, vazio da lista).
+- **Regressão que defende:** a linha volta a ser `<div onClick>` fora do Tab; o Ctrl+K volta a cair no
+  atalho "k"; o cartão volta a dizer "Retentado falhos" contando só as que falharam.
+- **Status: 🧪**
+
+---
+
+## UC-RBSUB-16 · A rota entrega a carteira da empresa da sessão · `must` `[T0]`
+- **Persona:** quem abre `/recurring-billing`; e o auditor que precisa saber que a 99 não vê a 98.
+- **Aceite (os 5 cenários que o charter prometia desde a v1):** Dado um usuário com
+  `recurringbilling.access` · Quando abre a rota · Então ela renderiza `RecurringBilling/Index` com
+  `subscriptions`, `kpis` e `plans` deferidas (não vêm na primeira visita), e o mesmo usuário sem a
+  permissão leva 403 · E a assinatura da 98 não aparece na lista da 99, e aparece na da 98 · E o reload
+  parcial `only: subscriptions` devolve só essa prop · E `status=retentando,falhou` traz só os
+  `past_due` da empresa da sessão, separados pela regra do rótulo · E a soma das situações dos KPIs é o
+  total da lista, e a assinatura nova mexe os dois juntos (a da vizinha não mexe em nada).
+- **Teste:** [`CarteiraIndexHttpContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraIndexHttpContratoTest.php)
+  — `UC-RBSUB-16 · 1..5`, pela rota com a pilha inteira de middleware, tenants 98 × 99.
+- **Contrato:** `CU-RB-14` + charter §Tests anti-regressão (a promessa "Prometido e ausente" de 07-28).
+- **Nota:** o charter escrevia o cenário 4 como `status=past_due`; a consulta da tela recebe a situação
+  visual desde o filtro em linha (UC-RBSUB-10), então o teste usa `retentando,falhou`, os dois `past_due`.
+- **Status: 🧪**
+
+---
+
+## UC-RBSUB-17 · O histórico de faturas dos últimos 12 meses é o real · `must` `[T0]`
+- **Persona:** quem cuida da cobrança e abre o detalhe para ver se o cliente costuma pagar.
+- **Aceite:** Dado as faturas da assinatura em `rb_invoices` · Quando a lista carrega · Então cada
+  assinatura traz `historico` com 12 meses pelo vencimento (o mês corrente e os 11 anteriores), e cada
+  mês conta pagas, vencidas (overdue, ou em aberto com vencimento antes de hoje), em aberto e canceladas
+  (canceled/refunded) · E a célula mostra a pior situação, e o título diz só o que foi contado
+  ("2 faturas: 1 paga, 1 vencida sem pagamento"; mês vazio = "sem fatura") · E o histórico sai de uma
+  consulta para a página inteira, sem valor · E a fatura da 99 nunca entra no histórico da 98, nem
+  apontando para a assinatura da 98.
+- **Teste:** [`CarteiraIndexHttpContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraIndexHttpContratoTest.php)
+  (conta à mão, 98 × 99, sem N+1) e [`recurring-billing-historico-e-tela-estreita.test.tsx`](../../../../tests/js/recurring-billing-historico-e-tela-estreita.test.tsx)
+  (o detalhe pinta o que veio do servidor) — `UC-RBSUB-17`.
+- **Contrato:** `CU-RB-14`; antes de 2026-12-19 as 12 células eram estimadas no front a partir de
+  pagas/falhas da vida toda.
+- **Regressão que defende:** o histórico voltar a ser desenhado a partir de contador; fatura de outra
+  empresa colorir o mês de um cliente.
+- **Status: 🧪**
+
+---
+
+## UC-RBSUB-18 · Abaixo de 1100px o detalhe abre por cima da lista · `must`
+- **Persona:** quem usa a carteira em notebook pequeno ou janela dividida.
+- **Aceite:** Dado a tela com menos de 1100px · Quando a pessoa abre uma linha · Então o detalhe abre
+  numa folha por cima da lista (`role=dialog`, como o `Drawer` do protótipo), com "Voltar para a lista",
+  e Esc fecha · E a linha diz `aria-haspopup=dialog` e `aria-expanded` só com a folha aberta · E j/k não
+  andam a lista por trás da folha · E com 1100px ou mais o detalhe segue na 3ª coluna, sem dialog.
+- **Teste:** [`recurring-billing-historico-e-tela-estreita.test.tsx`](../../../../tests/js/recurring-billing-historico-e-tela-estreita.test.tsx)
+  — `UC-RBSUB-18`.
+- **Contrato:** charter §Goals (3ª coluna em ≥1100px) + protótipo `cobranca-recorrente-page.jsx`
+  (`Drawer`), forma soberana pela ADR UI-0029.
+- **Status: 🧪**
+
+---
+
+## UC-RBSUB-19 · A assinatura guarda quantas licenças do Office Impresso o cliente contratou · `must` `[T0]`
+- **Persona:** quem atende o cliente do Office Impresso e precisa saber quantas máquinas ele pode usar.
+- **Aceite:** Dado uma assinatura ativa · Quando a pessoa abre "Editar cobrança" e informa 5 em
+  "Licenças contratadas" · Então a assinatura grava 5, sem passar pelo serviço de cobrança e sem mudar
+  `metadata.valor` · E o campo vazio grava "não informado" (null) · E 0, negativo ou fracionado é
+  recusado com 422 · E assinatura cancelada recusa com 422 · E assinatura de outra empresa dá 404 ·
+  E a linha da carteira devolve `licencas` (null quando não informado).
+- **Teste:** [`LicencasContratadasContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/LicencasContratadasContratoTest.php)
+  — `UC-RBSUB-19`.
+- **Contrato:** decisão [W] 2026-12-21 — o número de licenças mora na assinatura do RB, a cobrança
+  viva; o pacote do superadmin deixou de ser renovado (só 4 das 82 empresas com máquina tinham
+  assinatura ativa ali, medido em produção no mesmo dia).
+- **Status: 🧪**
+
+---
+
 ## Cobrança automática pelo Pix Automático do BCB (US-RB-021 · decisão [W] 2026-10-26)
 
 > Motor sem tela: o comando `rb:cobrar-pix-automatico` (06:00, só com `RB_COBRAR_PIX_AUTOMATICO=true`)
@@ -372,6 +513,12 @@ fatura guarda o `txid` da cobrança em `gateway_ref` (o mesmo `gateway_external_
 Pix do Inter com esse `txid` deixa só aquela fatura `paid` e dispara 1 `InvoicePaid` com o `numero_documento` dela.
 Status: 🧪
 
+## UC-RBPA-16 · Depois de três recusas seguidas, para de tentar · `must` `[V0]`
+Fonte: US-RB-073. Teste: `CobrarPixAutomaticoContratoTest`.
+**Dado** uma fatura recusada três vezes pelo banco **Quando** o motor roda de novo **Então** não chama o banco, não cria outra
+cobrança e devolve `limite_de_tentativas`. O limite é `recurringbilling.tentativas_maximas`.
+Status: 🧪
+
 ## Cartão recorrente — cartão salvo como token (US-RB-011 · reaberta por [W] 2026-10-27)
 
 > **Tela (2026-11-23, b5 [W] 2026-11-19 "Entra"):** o drawer ganhou o bloco *Cartão recorrente*
@@ -426,6 +573,192 @@ Status: 🧪
 - **Regressão que defende:** ADR 0093 (`business_id` em toda leitura) e ADR 0358 (98 × 99).
 - **Status: 🧪** — nasce neste PR.
 
+## UC-RBSUB-20 · Depois das 21h, a 1ª cobrança da assinatura nova parte de hoje `[V0]` `[must]`
+- **Persona:** quem cadastra a assinatura à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando abro "Nova assinatura" · Então a 1ª cobrança sugerida é 20/01, um mês depois de hoje, e o campo aceita 20/12 como mínimo.
+- **Teste:** `tests/js/assinaturas-hoje-no-fuso-do-brasil.test.tsx` — `UC-RBSUB-20` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-RBSUB-21 · Salvar a edição não pula cobrança nem troca o ciclo sozinho · `must` `[V0]`
+- **Aceite:** O plano diz "monthly" e a tela "mensal": é o mesmo ciclo, e salvar não muda a data. Trocar o ciclo de verdade mantém o
+  próximo vencimento, e o ciclo novo conta dali. A anual sem plano aparece como anual.
+- **Teste:** [`AssinaturaNegociadaSchemaRealContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/AssinaturaNegociadaSchemaRealContratoTest.php) — `UC-RBSUB-21`.
+- **Contrato:** US-RB-002 · FIN-004.
+- **Status: 🧪**
+
+---
+
+## UC-RBSUB-22 · Reativar não cobra o que venceu na pausa · `must` `[V0]`
+- **Aceite:** O próximo vencimento vai para o primeiro de hoje em diante, no mesmo dia do cliente (dia 31 continua 31). A tela avisa
+  desde quando não será cobrado. Vencimento ainda por vir não muda. Quem quer cobrar os meses parados manda
+  `cobrar_parados`.
+- **Teste:** [`AssinaturaNegociadaSchemaRealContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/AssinaturaNegociadaSchemaRealContratoTest.php) — `UC-RBSUB-22`.
+- **Contrato:** US-RB-005.
+- **Status: 🧪**
+
+---
+
+## UC-RBSUB-23 · O valor da tela e o da fatura · `must` `[V0]`
+- **Aceite:** Com valor diferente do plano, a fatura segue saindo pelo plano até ligarem `RB_FATURA_USA_VALOR_DA_ASSINATURA`
+  (desligada). `rb:conferir-assinaturas --business=N` lista, só lendo, quem mudaria e as pausadas com vencimento que já
+  passou.
+- **Teste:** [`AssinaturaNegociadaSchemaRealContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/AssinaturaNegociadaSchemaRealContratoTest.php) — `UC-RBSUB-23`.
+- **Contrato:** US-RB-003 · FIN-004.
+- **Status: 🧪**
+
+## UC-RBSUB-24 · Cancelar a assinatura decide o que fazer com a fatura que já saiu · `must` `[V0]`
+- **Aceite:** Dado um contrato com fatura em aberto, Quando cancelo, Então o diálogo pede o motivo (da lista) e pergunta
+  das faturas que ainda vão vencer: cancelar (marcado) ou manter em cobrança. Cancelar usa o mesmo caminho do botão da
+  tela Faturas (banco e conta a receber). A vencida é dívida e nunca é mexida. A resposta diz quantas saíram e quantas
+  ficaram, também para quem chama sem escolher. A resposta à tela é redirecionamento, não JSON.
+- **Teste:** [`CancelarAssinaturaFaturasContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CancelarAssinaturaFaturasContratoTest.php)
+  e `tests/js/recurring-cancelar-assinatura.test.tsx` — `UC-RBSUB-24`.
+- **Contrato:** US-RB-070 · US-RB-005.
+- **Regressão que defende:** contrato cancelado continuar cobrando o cliente sem ninguém ser avisado.
+- **Status: 🧪**
+
+## UC-RBSUB-25 · Contrato com fatura vencida não está em dia · `must` `[V0]`
+- **Aceite:** Dado uma fatura em aberto com vencimento passado, Então o contrato aparece como Em atraso na lista e no contador; fatura paga, cancelada ou a vencer não conta.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-25`.
+- **Regressão que defende:** carteira toda verde com cliente devendo.
+- **Status: 🧪**
+
+## UC-RBSUB-26 · Clique duplo não cria dois contratos · `must` `[V0]`
+- **Aceite:** Quando o mesmo formulário chega duas vezes, Então existe um contrato; outro formulário cria outro.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-26`.
+- **Regressão que defende:** cliente cobrado em dobro.
+- **Status: 🧪**
+
+## UC-RBSUB-27 · Dias grátis do plano · `must` `[V0]`
+- **Aceite:** Dado a função Teste grátis ligada na empresa, Quando crio contrato de um plano com dias grátis, Então nasce em teste e a primeira cobrança é no fim dele. Sem a função, nasce ativo, como antes.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-27`.
+- **Regressão que defende:** cobrar durante o teste prometido.
+- **Status: 🧪**
+
+## UC-RBSUB-28 · Valor combinado não gruda em plano desativado · `must` `[V0]`
+- **Aceite:** Quando o valor digitado é igual ao de um plano desativado, Então o contrato fica no valor combinado, sem plano.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-28`.
+- **Regressão que defende:** contrato preso a um plano que saiu de venda.
+- **Status: 🧪**
+
+## UC-RBSUB-29 · Receita mensal sem quem está em teste e com o prazo certo · `must` `[V0]`
+- **Aceite:** Então contrato em teste não soma, e trimestral, semestral, anual e de dias somam a parte de um mês.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-29`.
+- **Regressão que defende:** receita inflada.
+- **Status: 🧪**
+
+## UC-RBSUB-30 · Cancelamento do mês sobre quem estava ativo · `must` `[V0]`
+- **Aceite:** Então o percentual divide quem saiu no mês por quem estava ativo no começo dele, sem contar quem já tinha saído antes.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-30`.
+- **Regressão que defende:** percentual que cai sozinho com o tempo.
+- **Status: 🧪**
+
+## UC-RBSUB-31 · Criado no dia 31 · `must` `[V0]`
+- **Aceite:** Então o próximo vencimento é o último dia do mês seguinte, não o começo do outro.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-31`.
+- **Regressão que defende:** fevereiro sem fatura.
+- **Status: 🧪**
+
+## UC-RBSUB-32 · Receita do mês com licenças, itens e descontos · `must` `[V0]`
+- **Aceite:** Dado contrato com item, desconto de toda fatura, preço por licença, faixa por volume e cortesia de 100%, Quando abro a carteira, Então a receita do cartão é o que cada um cobra trazido para um mês, igual à do painel da plataforma; a cortesia não soma nem divide o ticket médio.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-32`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** cartão mostrando receita maior que a real.
+- **Status: 🧪**
+
+## UC-RBSUB-33 · Teste grátis abandonado não é cancelamento · `must` `[V0]`
+- **Aceite:** Dado testes grátis que desistiram, Quando nenhum pagante saiu, Então a perda do mês é zero. Contrato que começou neste mês não entra na divisão.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-33`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** perda de clientes que não eram clientes.
+- **Status: 🧪**
+
+## UC-RBSUB-34 · Cada linha com o que cobra · `must` `[V0]`
+- **Aceite:** Dado um contrato por licença e um anual, Quando olho a lista, Então a linha mostra o valor cobrado de verdade, a receita filtrada soma o valor por mês, e editar segue partindo do valor combinado.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-34`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** lista com valor diferente da fatura.
+- **Status: 🧪**
+
+## UC-RBSUB-35 · A próxima fatura que a tela mostra é a que sai · `must` `[V0]`
+- **Aceite:** Dado desconto que acaba, item de uma vez, valor combinado para a data e desconto esperando aprovação, Quando abro a carteira, Então o valor da próxima fatura é o mesmo que o gerador grava no dia. Pausado ou de saída antes da data não tem próxima fatura.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-35`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** lateral dizendo um valor e a fatura saindo com outro.
+- **Status: 🧪**
+
+## UC-RBSUB-36 · O cartão Próxima cobrança acha a próxima data · `must` `[V0]`
+- **Aceite:** Dado contratos vencendo daqui a dias, Quando abro a carteira, Então o cartão diz a próxima data com fatura, quanto e quantas, sem contar pausado nem quem sai antes; quem está em teste aparece à parte.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-36`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** "sem cobrança próxima" com a carteira inteira a vencer.
+- **Status: 🧪**
+
+## UC-RBSUB-37 · Criar, pausar e reativar ficam no histórico · `must`
+- **Aceite:** Dado um contrato, Quando crio, pauso ou reativo, Então o histórico guarda quem fez e a data. O formulário recebe os dias grátis do plano só com a função ligada.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-37`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** histórico vazio num contrato que já mudou, e teste grátis que aparece de surpresa.
+- **Status: 🧪**
+
+## UC-RBSUB-38 · Nascer abaixo do plano segue o limite de desconto · `must` `[V0]`
+- **Aceite:** Dado a segunda aprovação ligada, Quando crio um contrato abaixo do limite, Então ele não grava e a tela aponta o caminho do desconto. Sem a função, nada muda.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-38`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** desconto grande dado na criação, sem ninguém aprovar.
+- **Status: 🧪**
+
+## UC-RBSUB-39 · A lateral diz o que vai acontecer · `must`
+- **Aceite:** Dado um contrato pausado, de saída ou em teste, Quando abro o detalhe, Então ele não promete fatura que não sai, mostra "em teste" e deixa cancelar o pausado.
+- **Teste:** [`recurring-billing-index-a11y.test.tsx`](../../../../tests/js/recurring-billing-index-a11y.test.tsx) — `UC-RBSUB-39`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** "Próxima cobrança em 26 dias" num contrato que não cobra mais.
+- **Status: 🧪**
+
+## UC-RBSUB-40 · Desconto escondido no prazo · `must` `[V0]`
+- **Aceite:** Dado a segunda aprovação ligada, Quando crio um contrato em prazo diferente do plano, Então a tela compara com o preço do plano trazido para aquele prazo e recusa o que passa do limite, apontando um caminho que a empresa tem.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-40`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** trimestral pelo preço de um mês, sem ninguém aprovar.
+- **Status: 🧪**
+
+## UC-RBSUB-41 · Pausar no teste grátis não encurta o teste · `must` `[V0]`
+- **Aceite:** Dado um contrato em teste, Quando pauso e reativo antes do fim, Então ele continua em teste até o mesmo dia. Depois do fim, volta pagando.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-41`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** receita de quem ainda não paga.
+- **Status: 🧪**
+
+## UC-RBSUB-42 · Contrato de antes mostra o que a fatura cobra · `must` `[V0]`
+- **Aceite:** Dado um contrato antigo cujo plano mudou de preço, numa empresa que não ligou o valor do contrato, Quando abro a carteira ou Planos, Então o valor é o do plano, no prazo do plano, igual à fatura.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-42`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** tela com 100 e fatura com 120.
+- **Status: 🧪**
+
+## UC-RBSUB-43 · Fatura única e fatura coberta por desconto · `must` `[V0]`
+- **Aceite:** Dado contratos que saem numa fatura só, Quando olho o cartão e a lateral, Então conta uma cobrança com o total, e a filial diz em qual contrato sai. Fatura toda coberta por desconto não ocupa o cartão.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) e [`recurring-billing-index-a11y.test.tsx`](../../../../tests/js/recurring-billing-index-a11y.test.tsx) — `UC-RBSUB-43`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** duas cobranças anunciadas e uma feita.
+- **Status: 🧪**
+
+## UC-RBSUB-44 · Carteira grande por licença · `must`
+- **Aceite:** Dado muitos contratos por licença, Quando a receita é calculada, Então o número de consultas não cresce com a carteira.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-44`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** tela lenta com mil contratos.
+- **Status: 🧪**
+
+## UC-RBSUB-45 · Contrato de antes com prazo diferente do plano · `must` `[V0]`
+- **Aceite:** Dado um contrato com um prazo gravado e o plano com outro, Quando a fatura sai pelo plano, Então a aba Números, a previsão e a fatura única usam o prazo do plano.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-45`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** anual somado todo mês na previsão, ou cobrado de novo no mês seguinte dentro da fatura da matriz.
+- **Status: 🧪**
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = **órfão** = viola o `casos-gate` e **bloqueia o
@@ -441,8 +774,6 @@ Status: 🧪
 - **[BACKLOG]** Reenviar NFe pelo drawer (`POST /{id}/reenviar-nfe`) resolve a emissão certa por
   `(business_id, contact_id)` — a resolução é **heurística** hoje (última autorizada do business);
   precisa de contrato antes de virar UC.
-- **[BACKLOG]** `Inertia::defer` em `subscriptions`/`kpis` (`CU-RB-14` item 5) — nenhum teste hoje
-  prova que a prop **não** vem no render inicial.
 - **[BACKLOG]** Limite de crédito também no contrato (pedido de 2026-10-23) `[V0]` — Dado um cliente
   acima do limite de crédito, Quando crio uma assinatura para ele, Então com a empresa em "avisar" ela
   nasce com o aviso de quanto passou; em "bloquear" ela não nasce. É a mesma escolha da venda. Fonte:

@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 67 |
+| US no SPEC | 101 |
 | CU no SDD | 0 |
-| Telas (.tsx) | 8 |
-| Telas com `casos.md` | 8 |
-| UC declarados | 141 |
-| UC com teste que os cita | 139 |
+| Telas (.tsx) | 10 |
+| Telas com `casos.md` | 10 |
+| UC declarados | 222 |
+| UC com teste que os cita | 220 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -40,6 +40,11 @@ authority: generated
 | `US-COPI-092` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — GUARD-01 — Schema snapshot Pest test + procedure_drift healt |
 | `US-COPI-093` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — GUARD-02 — Pest audit ModuleScaffolding |
 | `US-COPI-094` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — BRIEF-A2 follow-up — Remover brief-fetch do Hostinger MCP se |
+| `US-COPI-096` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Setup Horizon — provider + auth gate superadmin + flag CT-on |
+| `US-COPI-097` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — HealthSnapshotService — agregador 4 fontes em 1 JSON estável |
+| `US-COPI-098` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — /governance Dashboard ganha "Saúde do Ecossistema" (pivot) |
+| `US-COPI-099` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — HealthNarratorService — Brain A horário do Cockpit Saúde |
+| `US-COPI-100` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — NarrarSaudeEcosistemaJob — Job hourly + schedule + escalatio |
 | `US-COPI-107` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Onda 4 R1 — Reranker BGE-v2-m3 self-host CT 100 |
 | `US-COPI-108` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Onda 4 L1 — Langfuse v3 self-host CT 100 (MULTIPLICADOR) |
 | `US-COPI-109` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Onda 4 C1 — Charters S4 ativos (charter-fetch tool + Tier A) |
@@ -70,12 +75,37 @@ authority: generated
 
 | US | status | Título |
 |---|---|---|
+| US-COPI-001 | `desconhecido` | Iniciar conversa com a Jana |
+| US-COPI-002 | `desconhecido` | Enviar mensagem à Jana |
+| US-COPI-003 | `desconhecido` | Receber propostas estruturadas |
+| US-COPI-004 | `desconhecido` | Escolher proposta |
+| US-COPI-005 | `desconhecido` | Arquivar conversa |
+| US-COPI-010 | `desconhecido` | Listar metas ativas |
+| US-COPI-011 | `desconhecido` | Ver detalhe de meta + série temporal |
+| US-COPI-012 | `desconhecido` | Criar meta manualmente (sem chat) |
+| US-COPI-013 | `desconhecido` | Editar meta |
+| US-COPI-014 | `desconhecido` | Arquivar meta (soft delete) |
+| US-COPI-020 | `desconhecido` | Adicionar período a uma meta |
+| US-COPI-021 | `desconhecido` | Editar alvo de período |
+| US-COPI-030 | `desconhecido` | Apuração automática por job |
+| US-COPI-031 | `desconhecido` | Forçar reapuração manual |
+| US-COPI-040 | `desconhecido` | Ver/editar fonte da meta |
+| US-COPI-050 | `desconhecido` | Dashboard consolidado |
+| US-COPI-060 | `desconhecido` | Listar alertas pendentes |
+| US-COPI-061 | `desconhecido` | Configurar thresholds |
+| US-COPI-070 | `desconhecido` | Dashboard de custo IA |
+| US-COPI-071 | `desconhecido` | Definir orçamento mensal de IA |
+| US-COPI-072 | `desconhecido` | Bloquear chamada IA quando orçamento estourar |
+| US-COPI-073 | `desconhecido` | Listar conversas do business (admin) |
+| US-COPI-074 | `desconhecido` | Visualizar conversa em modo read-only (admin) |
+| US-COPI-075 | `desconhecido` | Card "Status do orçamento" no chat |
 | US-COPI-077 | `superseded` | ContextForTaskService consumir tasks-current MCP em vez de ler CURRENT.md |
 | US-COPI-079 | `todo` | Demo Maiara real — Claude Code + /team-mcp + tela 360° |
 | US-COPI-080 | `todo` | Buffer fix — corrigir o que demo Maiara encontrar |
 | US-COPI-087 | `desconhecido` | Sprint 9c — Cross-encoder reranker (qwen3-reranker ou bge-reranker-v2-m3) |
 | US-COPI-090 | `todo` | BRIEF-A3 — ADR 0096 superseding parcial 0091 (model real gpt-4o-mini) |
 | US-COPI-091 | `todo` | BRIEF-A4 — Investigar baixa adoção brief-first (2 triggers em 7d) |
+| US-COPI-095 | `desconhecido` | EPIC — Cockpit Saúde do Ecossistema |
 | US-COPI-101 | `todo` | Pages/Jana/Admin/Permissions — UI dedicada CRUD roles+scopes |
 | US-COPI-102 | `todo` | Business switcher na sidebar do Chat (UI mid-conversa) |
 | US-COPI-103 | `todo` | Pest cross-tenant biz=99 hardcoded em HitTrackerServiceTest |
@@ -104,6 +134,10 @@ authority: generated
 | US-COPI-147 | `todo` | Higiene de schema da camada de IA — 2 resíduos reais, 4 falsos positivos e 1 pro |
 | US-COPI-148 | `todo` | Fundir as telas da Jana numa tela única `/ia` com abas Painel | Conversa | Memór |
 | US-COPI-151 | `todo` | Jana propõe ação, usuário confirma no cartão, só então grava |
+| US-COPI-154 | `desconhecido` | A chave do Claude de um cliente só enxerga a empresa dele |
+| US-COPI-155 | `desconhecido` | Conectar meu Claude: o dono liga e desliga sozinho |
+| US-COPI-156 | `desconhecido` | Conexões de IA: quem ligou o Claude, uso e corte |
+| US-COPI-153 | `todo` | Cartão da Jana: compras do Delphi ligadas ao produto errado — **P2** |
 
 ## UC por status
 
@@ -132,7 +166,27 @@ authority: generated
 | UC-ALERTA-02 | Alertas | 🧪 aguarda veredito da lane |
 | UC-ALERTA-03 | Alertas | 🧪 aguarda veredito da lane |
 | UC-ALERTA-04 | Alertas | 🧪 aguarda veredito da lane |
+| UC-CLAUDE-01 | ConectarClaude | 🧪 aguarda veredito da lane |
+| UC-CLAUDE-02 | ConectarClaude | 🧪 aguarda veredito da lane |
+| UC-CLAUDE-03 | ConectarClaude | 🧪 aguarda veredito da lane |
+| UC-CLAUDE-04 | ConectarClaude | 🧪 aguarda veredito da lane |
+| UC-CLAUDE-05 | ConectarClaude | 🧪 aguarda veredito da lane |
+| UC-CONIA-01 | ConexoesIa | 🧪 aguarda veredito da lane |
+| UC-CONIA-02 | ConexoesIa | 🧪 aguarda veredito da lane |
+| UC-CONIA-03 | ConexoesIa | 🧪 aguarda veredito da lane |
+| UC-CONIA-04 | ConexoesIa | 🧪 aguarda veredito da lane |
+| UC-CONIA-05 | ConexoesIa | 🧪 aguarda veredito da lane |
+| UC-CVOSF-09 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-FLX-08 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-01 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-02 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-03 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-04 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-05 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-06 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-09 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-10 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-11 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JCHAT-01 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-02 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-03 | Chat | 🧪 aguarda veredito da lane |
@@ -151,6 +205,7 @@ authority: generated
 | UC-JCHAT-16 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-17 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-18 | Chat | 🧪 aguarda veredito da lane |
+| UC-JCHAT-19 | Chat | 🧪 aguarda veredito da lane |
 | UC-JPAIN-01 | Index | 🧪 aguarda veredito da lane |
 | UC-JPAIN-02 | Index | 🧪 aguarda veredito da lane |
 | UC-JPAIN-03 | Index | 🧪 aguarda veredito da lane |
@@ -220,9 +275,60 @@ authority: generated
 | UC-JUNICA-28 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-29 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-30 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-31 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-32 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-33 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-34 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-35 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-36 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-37 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-38 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-39 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-40 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-41 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-42 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-43 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-44 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-45 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-46 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-47 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-48 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-49 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-50 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-51 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-52 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-53 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-54 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-55 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-56 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-57 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-58 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-59 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-60 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-61 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-62 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-63 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-64 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-65 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-66 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-67 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-68 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-69 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-70 | Chat | 🧪 aguarda veredito da lane |
+| UC-JUNICA-71 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-72 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-73 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-74 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-75 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-78 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-79 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-80 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-81 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-82 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-83 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-84 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-85 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-86 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-MEM-01 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-02 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-03 | Memoria | 🧪 aguarda veredito da lane |
@@ -237,6 +343,11 @@ authority: generated
 | UC-MEM-12 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-13 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-14 | Memoria | 🧪 aguarda veredito da lane |
+| UC-MOTOR-378 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-MOTOR-463 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-MOTOR-464 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-MOTOR-470 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-PCAPA-08 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-PLAT-00 | Plataforma | 🧪 aguarda veredito da lane |
 | UC-PLAT-01 | Plataforma | 🧪 aguarda veredito da lane |
 | UC-PLAT-02 | Plataforma | 🧪 aguarda veredito da lane |
@@ -249,7 +360,11 @@ authority: generated
 | UC-PRO-05 | Pro | 🧪 aguarda veredito da lane |
 | UC-PRO-06 | Pro | 🧪 aguarda veredito da lane |
 | UC-PRO-07 | Pro | 🧪 aguarda veredito da lane |
+| UC-PRO-08 | Pro | 🧪 aguarda veredito da lane |
+| UC-PURCRE-22 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-SB-24 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-SHELL-09 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-VOZ-39 | TelaUnica | 🧪 aguarda veredito da lane |
 
 ---
 

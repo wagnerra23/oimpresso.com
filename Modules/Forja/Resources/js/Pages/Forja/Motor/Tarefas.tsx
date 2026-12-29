@@ -13,7 +13,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Badge } from '@/Components/ui/badge';
@@ -145,22 +145,18 @@ export default function MotorTarefas({ secoes, precisam_de_voce, total, feito_di
   const escondidas = total - precisam_de_voce;
 
   return (
-    <AppShellV2
-      title="Tarefas do gerente"
-      breadcrumbItems={[{ label: 'Jana' }, { label: 'Decisões do dia', href: '/forja/motor' }, { label: 'Tarefas' }]}
-    >
+    <>
+      <PageHeader
+        title="Tarefas do gerente"
+        subtitle="O trabalho de vários passos que o gerente toca para você. O que precisa de você fica no topo."
+        actions={
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/forja/motor">Voltar às decisões</Link>
+          </Button>
+        }
+        below={<ModuleTabs modulo="Jana" active="decisoes" />}
+      />
       <div className="mx-auto max-w-3xl p-4">
-        <PageHeader
-          title="Tarefas do gerente"
-          subtitle="O trabalho de vários passos que o gerente toca para você. O que precisa de você fica no topo."
-          actions={
-            <Button size="sm" variant="outline" asChild>
-              <Link href="/forja/motor">Voltar às decisões</Link>
-            </Button>
-          }
-          below={<ModuleTabs modulo="Jana" active="decisoes" />}
-        />
-
         {erro && !tarefaAberta && (
           <p role="alert" className="mt-3 text-sm text-destructive">
             {erro}
@@ -205,6 +201,11 @@ export default function MotorTarefas({ secoes, precisam_de_voce, total, feito_di
       </div>
 
       <DetalheDaTarefa tarefa={tarefaAberta} erro={erro} onFechar={() => setAberta(null)} />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+MotorTarefas.layout = (page: ReactNode) => (
+  <AppShellV2 title="Tarefas do gerente" breadcrumbItems={[{ label: 'Jana' }, { label: 'Decisões do dia', href: '/forja/motor' }, { label: 'Tarefas' }]}>{page}</AppShellV2>
+);

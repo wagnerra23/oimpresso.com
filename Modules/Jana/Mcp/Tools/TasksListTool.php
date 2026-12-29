@@ -8,6 +8,7 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Tool;
+use Modules\Jana\Services\TaskRegistry\CycleRefResolver;
 use Modules\Jana\Entities\Mcp\McpTask;
 
 /**
@@ -22,7 +23,7 @@ class TasksListTool extends Tool
 
     protected string $title = 'Listar tasks (US-*) do projeto';
 
-    protected string $description = 'Lista user stories (US-*) extraídas dos SPECs canônicos do projeto. Filtra por owner (eliana/wagner/felipe/maira/luiz), módulo (NFSe/Copiloto/etc), sprint, status (todo/doing/review/done/blocked/cancelled) ou priority (p0-p3). Use pra ver "o que é meu" sem ler SPEC.md à mão.';
+    protected string $description = 'Lista user stories (US-*) extraídas dos SPECs canônicos do projeto. Filtra por owner (eliana/wagner/felipe/maira/luiz), módulo (NFSe/Copiloto/etc), sprint, status (todo/doing/review/done/blocked/cancelled) priority (p0-p3) ou cycle (key, id, current, none). Use pra ver "o que é meu" sem ler SPEC.md à mão.';
 
     public function schema(JsonSchema $schema): array
     {
@@ -37,6 +38,8 @@ class TasksListTool extends Tool
                 ->description('Status: todo|doing|review|done|blocked|cancelled. Omite pra ativos (todo+doing+review+blocked).'),
             'priority' => $schema->string()
                 ->description('Priority: p0|p1|p2|p3. Omite pra todas.'),
+            'cycle' => $schema->string()
+                ->description('Cycle: key (ex: CYCLE-2026-W52), id, "current" (o ativo) ou "none" (sem cycle). Omite pra todos.'),
             'limit' => $schema->integer()
                 ->min(1)
                 ->max(100)
@@ -52,6 +55,7 @@ class TasksListTool extends Tool
         $sprint   = $this->normalize($request->get('sprint'));
         $status   = $this->normalize($request->get('status'));
         $priority = $this->normalize($request->get('priority'));
+        $cycleRef = $this->normalize($request->get('cycle'));
         $limit    = max(1, min(100, (int) $request->get('limit', 20)));
 
         $q = McpTask::query()
@@ -59,6 +63,23 @@ class TasksListTool extends Tool
             ->module($module)
             ->sprint($sprint)
             ->priority($priority);
+
+        // ADR 0502 — filtro por cycle (as tools cycles-* já mandavam usar e ele não existia).
+        $cycleLabel = null;
+        if ($cycleRef !== null) {
+            if (strtolower($cycleRef) === 'none') {
+                $q->whereNull('cycle_id');
+                $cycleLabel = 'none';
+            } else {
+                try {
+                    $cycle = CycleRefResolver::resolver($cycleRef);
+                } catch (\RuntimeException $e) {
+                    return Response::text('❌ ' . $e->getMessage());
+                }
+                $q->cycle((int) $cycle->id);
+                $cycleLabel = $cycle->key;
+            }
+        }
 
         if ($status !== null) {
             $q->status($status);
@@ -83,6 +104,7 @@ class TasksListTool extends Tool
             $sprint ? "sprint={$sprint}" : null,
             $status ? "status={$status}" : 'status=ativas',
             $priority ? "priority={$priority}" : null,
+            $cycleLabel ? "cycle={$cycleLabel}" : null,
         ]);
         $filtroStr = implode(' · ', $filtros);
 

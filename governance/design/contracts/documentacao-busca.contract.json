@@ -1,0 +1,12 @@
+{
+  "_nota": "Documentacao/Busca (US-DOC-001 onda 4). Mesmas três seções da capa e do documento (protótipo documentacao-page.jsx: cabeçalho, faixa de lentes, corpo). No protótipo a busca é a página \"Corpus\" dentro do mesmo shell; os resultados usam o cartão doc-hit. Copy só onde protótipo e tela dizem a mesma coisa.",
+  "tela": "Documentacao/Busca",
+  "fonte": "prototipo-ui/cowork/Wagner/documentacao-page.jsx",
+  "alvo": ["resources/js/Pages/Documentacao/Busca.tsx"],
+  "secoes": [
+    { "id": "doc-cabecalho", "copy": ["Busca na documentação"] },
+    { "id": "doc-lentebar", "copy": [] },
+    { "id": "doc-corpo", "copy": [] }
+  ],
+  "ordem": ["doc-cabecalho", "doc-lentebar", "doc-corpo"]
+}

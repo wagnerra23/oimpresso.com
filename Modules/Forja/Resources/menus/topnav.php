@@ -13,19 +13,18 @@
  * arquivo era a superficie de navegacao VIVA que ainda as alcancava: o §11 listava
  * rotas, testes e SCOPE, mas nao ele.
  *
- * A lista abaixo espelha os 6 destinos que a Onda 2 fixou no header do cockpit.
- * ⚠️ FONTE CANONICA da ordem e dos rotulos = `FORJA_TABS` em
- * Modules/Forja/Resources/js/Pages/team-mcp/Forja/_components/ForjaHub.tsx.
- * Nao ha como derivar PHP de TS aqui, entao esta e uma SEGUNDA declaracao: se
- * divergir, quem manda e o ForjaHub — conferir os dois ao mexer em qualquer um.
+ * ⚠️ As abas que a tela mostra são os `ghosts` do item "Equipe"
+ * (Modules/VozDoCliente/Http/Controllers/DataController.php, ADR 0507). Esta lista é uma
+ * SEGUNDA declaração, espelho de config/core_topnavs.php: ao mexer, conferir as três.
  */
 
 return [
-    'label' => 'Forja',
+    'label' => 'Equipe',
     'icon'  => 'KanbanSquare',
     'items' => [
-        // 2026-12-12 · ADR 0496 — só o motor e a mesa (espelha config/core_topnavs.php).
-        ['label' => 'Decisoes do dia', 'href' => '/forja/motor',      'icon' => 'Target'],
-        ['label' => 'Aprovacoes',      'href' => '/forja/aprovacoes', 'icon' => 'Gavel', 'can' => 'jana.mcp.usage.all'],
+        ['label' => 'Lista', 'href' => '/forja/trabalho', 'icon' => 'ListTodo', 'can' => 'jana.mcp.usage.all'],
+        ['label' => 'Quadro', 'href' => '/forja/trabalho?visao=quadro', 'icon' => 'KanbanSquare', 'can' => 'jana.mcp.usage.all'],
+        ['label' => 'Planejamento', 'href' => '/forja/roadmap-gantt', 'icon' => 'GanttChart', 'can' => 'jana.mcp.tasks.read'],
+        ['label' => 'Entregas', 'href' => '/forja/changelog', 'icon' => 'History', 'can' => 'jana.mcp.usage.all'],
     ],
 ];

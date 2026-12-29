@@ -41,6 +41,12 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property float       $valor_total
  * @property int|null    $transaction_id             venda do core gerada ao concluir (OsViraVenda)
  * @property string|null $observacoes
+ * @property \Illuminate\Support\Carbon|null $pronta_em
+ * @property string|null $prateleira
+ * @property \Illuminate\Support\Carbon|null $parada_desde
+ * @property string|null $parada_motivo
+ * @property \Illuminate\Support\Carbon|null $arte_aprovada_em
+ * @property string|null $arte_aprovada_por
  *
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md
  */
@@ -90,6 +96,9 @@ class Os extends Model
         'responsavel_producao_id' => 'integer',
         'data_inicio'             => 'date',
         'data_prazo'              => 'date',
+        'parada_desde'            => 'date',
+        'pronta_em'               => 'datetime',
+        'arte_aprovada_em'        => 'datetime',
         'data_conclusao'          => 'date',
         'valor_total'             => 'decimal:2',
         'transaction_id'          => 'integer',
@@ -126,8 +135,21 @@ class Os extends Model
         // Falha no faturamento não desfaz a conclusão da OS (mesma postura do ServiceOrderObserver da
         // OficinaAuto): fica no log e a OS segue sem `transaction_id`, pronta para tentar de novo.
         static::updated(function (Os $os) {
-            if (! $os->wasChanged('status_etapa') || $os->status_etapa !== 'concluida'
-                || ! (bool) config('comunicacao-visual.faturamento.ligado')) {
+            // US-COMVIS-085: mudou a etapa ou a unidade, a reserva acompanha (cancelar solta, reabrir guarda de novo).
+            if ($os->status_etapa !== 'concluida' && $os->wasChanged(['status_etapa', 'producao_location_id'])) {
+                app(\Modules\ComunicacaoVisual\Services\ReservaDeMaterialDaOs::class)->acertar((int) $os->business_id, (int) $os->id);
+            }
+            if (! $os->wasChanged('status_etapa') || $os->status_etapa !== 'concluida') {
+                return;
+            }
+            // US-COMVIS-083: o material que ninguém apontou sai do estoque na entrega, pela mesma postura: falha não desfaz a conclusão.
+            try {
+                app(\Modules\ComunicacaoVisual\Services\BaixaDeMaterial::class)->daEntrega($os, auth()->id());
+                app(\Modules\ComunicacaoVisual\Services\ReservaDeMaterialDaOs::class)->acertar((int) $os->business_id, (int) $os->id, true);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('ComunicacaoVisual: material da OS não saiu do estoque', ['business_id' => $os->business_id, 'os_id' => $os->id, 'motivo' => $e->getMessage()]);
+            }
+            if (! \Modules\ComunicacaoVisual\Services\OsViraVenda::ligadoNaOs((int) $os->business_id, (int) $os->id)) {
                 return;
             }
             try {
@@ -139,6 +161,10 @@ class Os extends Model
                 ]);
             }
         });
+
+        $acertarReserva = static fn (Os $os) => app(\Modules\ComunicacaoVisual\Services\ReservaDeMaterialDaOs::class)->acertar((int) $os->business_id, (int) $os->id);
+        static::deleted($acertarReserva);
+        static::restored($acertarReserva);
     }
 
     // ------------------------------------------------------------------

@@ -2101,6 +2101,10 @@ Ligar em produção é decisão [W]. Tela para configurar o menu do canal: US se
 4. LGPD: `Contact::canReceiveWhatsappNotification()` falso bloqueia; null permite. Sem celular não envia.
 5. Os canais vivos só enviam texto: anexos (URL absoluta, `document`|`image`) viram links no fim da mensagem.
 6. Nunca lança por falta de pré-condição: devolve o motivo (`enviado`, `sem_numero_configurado`, `contato_nao_encontrado`, `recusou_whatsapp`, `sem_celular`). Anexo ou evento inválido é erro de quem chamou (exceção).
+7. A fila só recebe a mensagem depois que a transação de quem chamou é gravada; desfeita, nada sai.
+8. Na hora do envio, o job confere de novo a recusa do cliente e a trava do envio automático. Barrado: `failed` com o motivo, sem chamar o WhatsApp. Código pedido pela própria pessoa, aviso ao dono e exceções da trava continuam saindo.
+9. Dois trabalhadores com a mesma mensagem fazem um envio: o job reserva a linha antes, com id fixo no provedor.
+10. O contrato devolve `mensagem_id`, e o desfecho (saiu ou não, com motivo) sai em `App\Events\MensagemDoSistemaResolvida`. O motor da Forja usa os dois para separar na fila, enviada e falhou.
 
 ### US-WA-320 · Aviso de venda do núcleo enviado pela API do WhatsApp em vez de link (flag)
 
@@ -2260,3 +2264,90 @@ não achava por onde sair.
    permissão `whatsapp.settings.manage`).
 3. Só um canal por empresa é saída padrão: marcar um desmarca os outros da mesma empresa.
 4. Canal de outra empresa → 404, e nada muda nela (Tier 0, ADR 0093).
+
+### US-WA-332 · Conversa ligada ao cliente pelo telefone (DDD + 8 últimos dígitos)
+
+**Implementado em:** `Modules/Whatsapp/Services/Contacts/ConversationContactLinker.php` · `Modules/Whatsapp/Services/Contacts/VinculoClienteDaConversa.php` · `Modules/Whatsapp/Jobs/ProcessIncomingWebhookJob.php` · `Modules/Whatsapp/Http/Controllers/Admin/CaixaUnificadaController.php` · `Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/ConversationThreadV4.tsx` · `Modules/Whatsapp/Console/Commands/AutoLinkConversationContactsCommand.php`
+
+**Testado em:** `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` · `tests/js/caixa-unificada-cliente-no-cabecalho.test.tsx`
+
+> owner: — · priority: p1 · estimate: 4h · **status: done** (PR #12843) · type: story
+> origem: pedido [W] 2026-12-21, a partir do relatório `memory/sessions/2026-12-20-analise-suporte-whatsapp-clientes-delphi.md`
+
+No WhatsMeow a conversa nasce identificada pelo LID e o telefone fica em `phone_e164`. O vínculo da
+US-WA-064 procura pelo `customer_external_id` e o job do WhatsMeow nunca o chamava: em 2026-12-21 as 418
+conversas do business 1 estavam sem `contact_id` e nenhuma memória de cliente tinha `external_sources`.
+Os clientes do Delphi já são contatos com `officeimpresso_codigo`, então o vínculo com o Delphi sai do
+próprio contato. Casos de uso: UC-CXU-27, UC-CXU-28 e UC-CXU-29 em
+`Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/Index.casos.md`.
+
+**Critérios de aceite:**
+1. Mensagem nova (não a do histórico) e abertura da conversa ligam a conversa sem cliente ao contato da
+   empresa com o mesmo DDD e os mesmos 8 últimos dígitos; DDD diferente não liga; contato de outra
+   empresa não liga (Tier 0, ADR 0093); conversa já ligada não é trocada.
+2. O vínculo grava `contact_id` na conversa e na memória do cliente, e uma entrada `officeimpresso` em
+   `external_sources` quando o contato veio do Delphi.
+3. O cabeçalho da conversa mostra "Cliente: Nome · Delphi código" ou o botão "Vincular cliente"; o
+   vínculo à mão atualiza a memória (método `manual`).
+4. Backfill por `whatsapp:auto-link-contacts --pelo-telefone` (com `--dry-run`), idempotente; o
+   agendamento semanal não usa esse modo. Rodar em produção só com o sim do [W].
+
+### US-WA-334 · O dia a dia do atendimento funciona no canal em uso
+
+**Implementado em:** `Modules/Whatsapp/Jobs/ProcessIncomingWebhookJob.php` · `Modules/Whatsapp/Entities/Conversation.php` · `Modules/Whatsapp/Services/Macros/MacroExecutor.php` · `Modules/Whatsapp/Http/Controllers/Admin/CaixaUnificadaController.php`
+
+**Testado em:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php`
+
+> owner: — · priority: p0 · **status: done** · type: story
+> origem: revisão do atendimento de 2026-12-24
+
+Partes do atendimento só funcionavam no canal anterior (Baileys, ADR 0202) e ficaram para trás na troca para o
+WhatsMeow (ADR 0204). Casos de uso: UC-CXU-31, UC-CXU-34 e UC-CXU-35 em
+`Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/Index.casos.md`.
+
+**Critérios de aceite:**
+1. Mensagem do cliente reabre conversa resolvida ou arquivada, na empresa que ligou `reabrir_conversa` ou a distribuição (o e-mail sempre reabre); mensagem da equipe, histórico e reação não.
+2. O filtro de fila é aplicado antes da página, com a mesma regra da etiqueta de fila mostrada na conversa.
+3. Resposta pronta sai pelo canal da conversa; se não saiu, nada muda na conversa e a tela avisa.
+
+### US-WA-335 · Atendimento e suporte completos, com cada função ligada pela empresa
+
+**Implementado em:** `Modules/Whatsapp/Services/Atendimento` · `Modules/Whatsapp/Services/Recursos/RecursosDoAtendimento.php` · `Modules/Whatsapp/Http/Controllers/Admin/ConversaAtendimentoController.php` · `Modules/Whatsapp/Http/Controllers/Admin/PainelAtendimentoController.php` · `Modules/VozDoCliente/Services/ChamadoPeloAtendimento.php`
+
+**Testado em:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` · `tests/js/caixa-unificada-atendimento-completo.test.tsx` · `tests/Feature/VozDoCliente/CaixaContratoTest.php`
+
+> owner: — · priority: p1 · **status: done** · type: story
+> origem: revisão do atendimento de 2026-12-24
+
+Casos de uso: UC-CXU-30 a UC-CXU-94, em `CaixaUnificada/Index.casos.md` e `Painel/Index.casos.md`, e UC-VOZ-41.
+
+**Critérios de aceite:**
+1. Função nova nasce desligada em toda empresa e só quem administra o atendimento liga (`business.common_settings`, chave `atendimento_recursos`).
+2. Função que manda mensagem a cliente passa também pela trava de envio (`TravaDeEnvioAoCliente`): ligada na empresa, com a trava fechada, nada sai.
+3. Conversa, número, contrato, aviso e artigo são sempre de uma empresa só; canal que a pessoa não enxerga não aceita ação.
+4. IA respeita o limite da empresa (`LimiteDeIa`), não recebe dado pessoal e só cita artigo aprovado.
+5. Nenhuma migração altera dado existente; conversa antiga continua contada pela regra anterior.
+
+### US-WA-333 · Assistente virtual no canal escolhido: quando fala, quando se cala e o que registra
+
+**Implementado em:** `Modules/Whatsapp/Services/BotMenu/AssistenteVirtual.php` · `Modules/Whatsapp/Services/BotMenu/RegistrosDoAssistente.php` · `Modules/Whatsapp/Jobs/ResponderComoAssistenteJob.php` · `Modules/Whatsapp/Listeners/ResponderMenuDeAtendimento.php` · `app/Contracts/Motor/AtendenteDoCliente.php`
+
+**Testado em:** `Modules/Whatsapp/Tests/Feature/AssistenteVirtualContratoTest.php` (lane `whatsapp-pest.yml`)
+
+> owner: — · priority: p2 · estimate: 12h · type: story
+> origem: pedido [W] 2026-12-24 (construir desligado; ligar pede outro sim)
+
+Estende o menu da US-WA-324: mesmas guardas e mesmo envio. O que dizer vem do módulo do ramo, pelo contrato
+`AtendenteDoCliente`; a Comunicação Visual é a primeira (US-COMVIS-080). Passo a passo em
+`memory/requisitos/ComunicacaoVisual/RUNBOOK-robo.md`.
+
+**Critérios de aceite:**
+1. Só responde com `robo_whatsapp.enabled`, a função da empresa, o canal escolhido e a trava de envio liberada; com a
+   trava ligada a IA nem é chamada. Onde ele cuida, o menu não responde junto.
+2. A primeira resposta diz que é um assistente virtual e como chamar uma pessoa ou parar.
+3. Não fala em conversa assumida, bloqueada, com mensagem recente da equipe ou com o robô desligado para o contato.
+4. Passar para uma pessoa põe a conversa em `awaiting_human` e cala o assistente; arquivo, falha, envio que não saiu,
+   limite do dia e limite de IA também terminam assim.
+5. PARAR vale até VOLTAR.
+6. Mensagens seguidas recebem uma resposta só, e a mesma mensagem nunca é respondida duas vezes.
+7. Cada resposta fica em `whatsapp_robo_registros`; nada de outra empresa é lido (Tier 0, ADR 0093).

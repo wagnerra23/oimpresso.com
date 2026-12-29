@@ -3,7 +3,6 @@
 namespace Modules\Crm\Http\Controllers;
 
 use App\BusinessLocation;
-use App\Services\FeatureFlagService;
 use App\Contact;
 use App\TaxRate;
 use App\User;
@@ -23,15 +22,6 @@ use Yajra\DataTables\Facades\DataTables;
 
 class OrderRequestController extends Controller
 {
-    /**
-     * Flag do caminho React da lista da equipe (thread crm/playbook/17, F3). Convenção `useV2<Modulo><Tela>`.
-     * Sem a chave no GrowthBook o FeatureFlagService cai no fallbackDefaults, que não a lista:
-     * default OFF, a Blade segue servindo. Ligar é toggle (flag:set --biz=1), não deploy.
-     *
-     * @see memory/requisitos/Crm/RUNBOOK-pedidos.md
-     */
-    private const FLAG_V2 = 'useV2CrmPedidos';
-
     protected $transactionUtil;
 
     protected $businessUtil;
@@ -207,7 +197,7 @@ class OrderRequestController extends Controller
      * Store a newly created resource in storage.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)
     {
@@ -223,11 +213,29 @@ class OrderRequestController extends Controller
             $contact = Contact::where('business_id', auth()->user()->business_id)
                             ->findOrFail(auth()->user()->crm_contact_id);
 
+            // S-03: o pedido é sempre do contato logado — o `contact_id` do formulário é ignorado.
+            $input['contact_id'] = $contact->id;
+
             if (! empty($input['products'])) {
-                $business_id = $request->session()->get('user.business_id');
+                $business_id = (int) $request->session()->get('user.business_id');
+
+                $recusa = $this->conferePedidoDoPortal($business_id, $input);
+                if ($recusa !== null) {
+                    return redirect()
+                        ->action([\Modules\Crm\Http\Controllers\OrderRequestController::class, 'index'])
+                        ->with('status', ['success' => 0, 'msg' => $recusa]);
+                }
 
                 $user_id = $request->session()->get('user.id');
                 $invoice_total = $this->productUtil->calculateInvoiceTotal($input['products'], null);
+
+                // S-03: o total é o do servidor, a soma das linhas (quantidade × preço com imposto).
+                // O portal não tem desconto geral, frete nem arredondamento; o campo `final_total`
+                // do formulário era gravado como veio. Float nativo: o num_uf não reinterpreta.
+                $input['final_total'] = round((float) $invoice_total['final_total'], 2);
+                $input['discount_amount'] = 0;
+                $input['shipping_charges'] = 0;
+                $input['round_off_amount'] = 0;
 
                 DB::beginTransaction();
 
@@ -245,7 +253,10 @@ class OrderRequestController extends Controller
                 //If default price group for the location exists
                 $price_group_id = $price_group_id == 0 && $request->has('default_price_group') ? $request->input('default_price_group') : $price_group_id;
 
-                $input['selling_price_group_id'] = $price_group_id;
+                // S-03: tabela de preço de outro negócio não entra no pedido.
+                $input['selling_price_group_id'] = ! empty($price_group_id)
+                    && DB::table('selling_price_groups')->where('business_id', $business_id)->where('id', (int) $price_group_id)->exists()
+                    ? (int) $price_group_id : null;
 
                 $crm_settings = $this->crmUtil->getCrmSettings($business_id);
                 $order_request_prefix = $crm_settings['order_request_prefix'] ?? null;
@@ -275,7 +286,8 @@ class OrderRequestController extends Controller
             DB::rollBack();
             // D7 LGPD: redaciona PII em mensagens de erro antes de logar (order carrega contato + transação).
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));
-            $msg = trans('messages.something_went_wrong');
+            // US-ESTOQUE-093: a recusa da regra diz ao cliente que quantidade pedir.
+            $msg = $e instanceof \App\Exceptions\PurchaseSellMismatch ? $e->getMessage() : trans('messages.something_went_wrong');
 
             $output = ['success' => 0,
                 'msg' => $msg,
@@ -285,6 +297,42 @@ class OrderRequestController extends Controller
         return redirect()
                 ->action([\Modules\Crm\Http\Controllers\OrderRequestController::class, 'index'])
                 ->with('status', $output);
+    }
+
+    /**
+     * S-03 (auditoria Crm 2026-12-22): o que o portal manda e o servidor não pode aceitar como veio.
+     * O local e os produtos precisam ser do negócio da sessão; as linhas não podem apontar para
+     * linha de venda existente (o portal só cria pedido, nunca edita venda). Devolve a mensagem
+     * de recusa, ou null quando o pedido pode seguir. Ajusta `$input['products']` no lugar.
+     */
+    private function conferePedidoDoPortal(int $business_id, array &$input): ?string
+    {
+        $local = (int) ($input['location_id'] ?? 0);
+        if (! BusinessLocation::where('business_id', $business_id)->whereKey($local)->exists()) {
+            return 'Escolha um local de entrega da empresa.';
+        }
+        $naoVende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($business_id, $local); // US-ESTOQUE-020
+        if ($naoVende !== null) {
+            return $naoVende;
+        }
+
+        $variacoes = [];
+        foreach ($input['products'] as $chave => $linha) {
+            unset($linha['transaction_sell_lines_id'], $linha['modifier_sell_line_id'], $linha['so_line_id']);
+            $input['products'][$chave] = $linha;
+            $variacoes[] = (int) ($linha['variation_id'] ?? 0);
+        }
+        $variacoes = array_values(array_unique($variacoes));
+        $doNegocio = DB::table('variations')
+            ->join('products', 'products.id', '=', 'variations.product_id')
+            ->where('products.business_id', $business_id)
+            ->whereIn('variations.id', $variacoes)
+            ->count();
+        if ($doNegocio !== count($variacoes)) {
+            return 'Algum produto do pedido não está disponível. Monte o pedido de novo.';
+        }
+
+        return null;
     }
 
     public function getProductRow($variation_id, $location_id)
@@ -304,7 +352,7 @@ class OrderRequestController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));
 
             $output['success'] = false;
-            $output['msg'] = 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage();
+            $output['msg'] = __('messages.something_went_wrong');
         }
 
         return $output;
@@ -368,25 +416,26 @@ class OrderRequestController extends Controller
             $order_statuses[$key] = $value['label'];
         }
 
-        $business_locations = BusinessLocation::forDropdown($business_id, false);
-        $customers = Contact::customersDropdown($business_id, false);
+        // S-11: quem não vê pedido também não recebe a lista de clientes e de locais nos filtros.
+        $ve_pedidos = auth()->user()->can('so.view_all') || auth()->user()->can('so.view_own');
+        $business_locations = $ve_pedidos ? BusinessLocation::forDropdown($business_id, false) : [];
+        $customers = $ve_pedidos ? Contact::customersDropdown($business_id, false) : [];
 
-        // `?classico=1` mantém a Blade alcançável com a flag ligada (a mudança de status também existe na tela nova).
-        if (! request()->boolean('classico') && app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => (int) $business_id])) {
-            $filtros = array_filter(request()->only('location_id', 'customer_id', 'status', 'start_date', 'end_date', 'q'), fn ($v) => $v !== null && $v !== '');
-            $opcao = fn ($lista) => collect($lista)->map(fn ($label, $id) => ['value' => (string) $id, 'label' => (string) $label])->values();
-
-            return Inertia::render('Crm/Pedidos/Index', [
-                'filtros' => $filtros,
-                // Trocar o status na lista segue a mesma regra da Blade: só Admin (UC-CRMPED-07).
-                'pode_mudar_status' => (bool) $this->businessUtil->is_admin(auth()->user()),
-                'opcoes' => Inertia::defer(fn () => ['locais' => $opcao($business_locations), 'clientes' => $opcao($customers), 'status' => $opcao($order_statuses)]),
-                'pedidos' => Inertia::defer(fn () => $this->pedidosDeClientes((int) $business_id, $filtros)),
-            ]);
+        // F5 (2026-12-17): a Blade saiu; `?classico=1` volta para a tela React.
+        if (request()->has('classico')) {
+            return redirect(request()->fullUrlWithoutQuery('classico'));
         }
 
-        return view('crm::order_request.all_list')
-            ->with(compact('business_locations', 'order_statuses', 'customers'));
+        $filtros = array_filter(request()->only('location_id', 'customer_id', 'status', 'start_date', 'end_date', 'q'), fn ($v) => $v !== null && $v !== '');
+        $opcao = fn ($lista) => collect($lista)->map(fn ($label, $id) => ['value' => (string) $id, 'label' => (string) $label])->values();
+
+        return Inertia::render('Crm/Pedidos/Index', [
+            'filtros' => $filtros,
+            // Trocar o status na lista segue a mesma regra da Blade: só Admin (UC-CRMPED-07).
+            'pode_mudar_status' => (bool) $this->businessUtil->is_admin(auth()->user()),
+            'opcoes' => Inertia::defer(fn () => ['locais' => $opcao($business_locations), 'clientes' => $opcao($customers), 'status' => $opcao($order_statuses)]),
+            'pedidos' => Inertia::defer(fn () => $this->pedidosDeClientes((int) $business_id, $filtros)),
+        ]);
     }
 
     /**

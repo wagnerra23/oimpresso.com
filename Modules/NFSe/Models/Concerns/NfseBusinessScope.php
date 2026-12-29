@@ -16,7 +16,15 @@ trait NfseBusinessScope
             {
                 // Empresa vem do ContextoEmpresa (ADR 0453): no modo `aberto` (padrão) é só a
                 // sessão, como sempre foi; em `log`/`fechado` também job/API.
-                $businessId = app(ContextoEmpresa::class)->empresaDoEscopo($model::class);
+                $contexto = app(ContextoEmpresa::class);
+                $businessId = $contexto->empresaDoEscopo($model::class);
+                // 1ª requisição depois do login (ou do "lembrar de mim"): o Laravel resolve o
+                // `{nfse}` da rota ANTES do SetSessionData, a sessão ainda não tem empresa e a
+                // nota de outra empresa abria pela URL (UC-NFSD-09). Vale a do usuário logado.
+                // Sem usuário (CLI, fila) continua sem filtro.
+                if ($businessId === null && ! $contexto->emModoPlataforma()) {
+                    $businessId = ((int) (auth()->user()?->business_id ?? 0)) ?: null;
+                }
                 if ($businessId === null) {
                     return;
                 }

@@ -24,6 +24,8 @@ export type Mensagem = {
   livre?: boolean;
   redigido_por?: 'regra' | 'ia' | string;
   candidatos?: Candidato[];
+  // Quem está no cartão agora (`tipo:id`), para a escolha "Quem recebe" (UC-JUNICA-46).
+  escolhido?: string | null;
   // Onda C: o que o gerente já ajustou ao jeito de escrever do dono (vazio = texto no jeito padrão).
   jeito?: string[];
 };
@@ -62,6 +64,9 @@ export type RegistroLigado = { tipo: string; id: number; rotulo: string; valor: 
 
 export type Cartao = {
   id: number;
+  /** Com quem está, quando o dono passou a área para alguém (UC-JUNICA-86). `voltou`: um dia sem resposta. */
+  // `pegou`: o dono tirou da pessoa ("Decidir eu mesmo", gravado no servidor) e decide ele.
+  comQuem?: { nome: string; voltou: boolean; pegou?: boolean } | null;
   titulo: string;
   objetivo: string;
   acao: string;
@@ -83,6 +88,10 @@ export type Cartao = {
   conta: string | null;
   mensagem: Mensagem | null;
   estado: EstadoDoCartao | null;
+  // Envio aprovado que não saiu (UC-JUNICA-79): o motivo, o que fazer e se dá para usar outro contato.
+  falha_envio?: FalhaDoEnvio | null;
+  // Recado que voltou à fila com outro contato: o id da tarefa que não saiu.
+  reabre?: number | null;
   // Onda E: a tela do módulo dono onde o dono faz o que o cartão propõe (TelaDoCartao.php).
   tela?: { rotulo: string; href: string } | null;
   // Registros que pesaram na decisão, para abrir ao lado da conversa da Jana.
@@ -97,6 +106,8 @@ export type Cartao = {
     historico: { sucessos: number; tentativas: number } | null;
   };
 };
+
+export type FalhaDoEnvio = { motivo: string; fazer: string; outro_contato: boolean; reaberta: boolean };
 
 export type MotivoRecusa = { chave: string; rotulo: string };
 
@@ -209,8 +220,10 @@ export type ResultadoDaSemana = {
   fim: string;
   texto: string;
   suficiente: boolean;
-  a_mais: number | null;
+  a_mais: number | null; // só dinheiro recebido
+  a_mais_estimado: number | null;
   cartoes: number;
+  cartoes_estimados: number;
   sem_base: number;
 };
 
@@ -241,7 +254,13 @@ export type TrabalhoDoGerente = {
   pode_marcar_feito: boolean;
   pode_parar: boolean;
   pode_retomar: boolean;
+  // Tela única da Jana: orientar (o texto entra nos passos), assumir e devolver à Jana.
+  pode_orientar?: boolean;
+  pode_assumir?: boolean;
+  pode_devolver?: boolean;
   trabalho_longo?: TrabalhoLongoNaTela | null;
+  /** O arquivo de Artefatos que a tarefa deixou ao terminar (UC-JUNICA-68); `null` sem arquivo. */
+  artefato_id?: number | null;
   criado_em: string | null;
   atualizado_em: string | null;
 };

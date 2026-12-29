@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\KB\Services;
 
 use App\Util\OtelHelper;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Jana\Ai\Agents\KbAnswerAgent;
 use Modules\Jana\Entities\Mcp\McpMemoryDocument;
+use Modules\Jana\Services\Kb\KbAnswerService;
 use App\Support\Privacy\PiiRedactor;
 use Modules\KB\Entities\KbNode;
 use Modules\KB\Services\Dtos\MetaSuggestion;
@@ -23,7 +25,7 @@ use Modules\KB\Services\Dtos\SummaryResult;
  *
  * 3 capacidades canônicas (SCHEMA-DB-V1 §11):
  *   1. ask($query, $businessId, $userId?, $opts) → RagResult
- *      Pergunta livre sobre o KB. RAG flow: retrieve → re-rank → prompt LLM → parse → cite.
+ *      Pergunta livre sobre o KB. RAG flow: retrieve → prompt LLM → parse → cite.
  *
  *   2. summarize($nodeSlug, $businessId) → SummaryResult
  *      Resumo TL;DR de 1 node específico (ADR longo, session log denso, runbook).
@@ -33,14 +35,16 @@ use Modules\KB\Services\Dtos\SummaryResult;
  *
  * Pattern (ADR 0035 + ADR 0048):
  *   - REUSA laravel/ai SDK via KbAnswerAgent (Modules/Jana/Ai/Agents/) — NÃO criar provider novo.
- *   - Retrieval: KbCorpusBuilder → Meilisearch hybrid embedder (ADR 0036).
- *   - Re-rank: top-K → top-N por score Meilisearch + bonus de tipo (charter > ADR > session).
+ *   - Retrieval: uma busca só, a da Jana ({@see KbAnswerService::retrieve}, a mesma do `kb-answer`),
+ *     sobre `mcp_memory_documents`. A ordem devolvida por ela é a ordem das fontes.
+ *   - Artigo escrito na própria empresa (sem documento de origem) NÃO está nesse índice: a
+ *     pergunta à IA não o encontra.
  *   - Citações: numeração [1][2][3] no prompt; resposta DEVE referenciar índices.
  *
  * Multi-tenant Tier 0 (ADR 0093):
  *   - $businessId é parâmetro EXPLÍCITO em todos os métodos públicos
  *   - Nunca usa session() em código de service (ADR 0093 §4)
- *   - Re-aplicado no filtro Meilisearch + queries Eloquent
+ *   - Reaplicado na busca da Jana e na troca documento → nó (queries Eloquent)
  *
  * Custo monitorado (audit em mcp_audit_log):
  *   - Cada chamada loga tokens_in + tokens_out + cost_estimated_brl + corpus_hash
@@ -58,7 +62,12 @@ class KbRagService
     /**
      * Top-N final passado pro prompt do LLM.
      */
-    public const PROMPT_TOP_N = KbCorpusBuilder::PROMPT_TOP_N;
+    public const PROMPT_TOP_N = 6;
+
+    /**
+     * Documentos pedidos à busca, antes de trocar por nó legível e cortar no top-N.
+     */
+    public const RETRIEVE_TOP_K = 20;
 
     /**
      * TTL do cache Redis pra respostas ask().
@@ -84,9 +93,14 @@ class KbRagService
     public const PRICE_OUTPUT_PER_M_USD = 0.60;
 
     /**
-     * Razão de degradação própria deste service (as de retrieval vivem em
-     * KbCorpusBuilder::DEGRADED_*).
-     *
+     * Razões de degradação: a resposta sai (HTTP 200), mas alguma etapa falhou.
+     * Sem o sinal, "o KB não tem isso" e "a busca não funcionou" são a mesma resposta.
+     */
+    public const DEGRADED_RETRIEVAL_FAILED   = 'retrieval_failed';    // a busca lançou erro
+    public const DEGRADED_RETRIEVAL_FALLBACK = 'retrieval_fallback';  // índice semântico caiu; veio do FULLTEXT
+    public const DEGRADED_CORPUS_HASH_FAILED = 'corpus_hash_failed';  // hash de versão caiu no fallback
+
+    /**
      * Este é o caso mais enganoso dos que existem aqui: o retrieval ACHOU as fontes,
      * o LLM caiu, e a resposta devolvida é a mesma de "não encontrei isso no KB".
      * O leitor conclui que o conteúdo não existe — quando ele existe e foi achado.
@@ -109,17 +123,21 @@ class KbRagService
      *   1) Sanitize query (PII redact — usuário pode digitar CPF acidentalmente)
      *   2) Calcula corpus version hash
      *   3) Tenta cache Redis (key = hash(query + biz + corpus_hash))
-     *   4) Retrieve top-K nodes via Meilisearch (KbCorpusBuilder)
-     *   5) Re-rank: top-K → top-N por score + bonus de tipo
+     *   4) Busca da Jana → documentos → nós legíveis da empresa
+     *   5) Corta no top-N, na ordem da busca
      *   6) Monta prompt "FONTES" numerado [1][2][3]…
      *   7) Call KbAnswerAgent (laravel/ai SDK)
      *   8) Parse resposta + extract citações
      *   9) Grava cache
      *   10) Retorna RagResult
      *
+     * UC-KB-02 [T0]: as fontes passam pela mesma trava da leitura
+     * ({@see KbNode::scopeAcessivelPara}). `$user` nulo = leitor sem privilégio
+     * (só documento sem `admin_only`/`scope_required`), nunca "vê tudo".
+     *
      * @param  array{idempotency_key?:string,top_n?:int,bypass_cache?:bool}  $opts
      */
-    public function ask(string $query, int $businessId, ?int $userId = null, array $opts = []): RagResult
+    public function ask(string $query, int $businessId, ?int $userId = null, array $opts = [], ?\App\User $user = null): RagResult
     {
         $this->assertBusinessId($businessId);
 
@@ -131,8 +149,8 @@ class KbRagService
             'user_id'     => (int) ($userId ?? 0),
             'query_hash'  => substr(sha1(trim($query)), 0, 12),
             'top_n'       => (int) ($opts['top_n'] ?? self::PROMPT_TOP_N),
-        ], function () use ($query, $businessId, $userId, $opts) {
-            return $this->doAsk($query, $businessId, $userId, $opts);
+        ], function () use ($query, $businessId, $userId, $opts, $user) {
+            return $this->doAsk($query, $businessId, $userId, $opts, $user);
         });
     }
 
@@ -141,7 +159,7 @@ class KbRagService
      *
      * @param  array{idempotency_key?:string,top_n?:int,bypass_cache?:bool}  $opts
      */
-    protected function doAsk(string $query, int $businessId, ?int $userId, array $opts): RagResult
+    protected function doAsk(string $query, int $businessId, ?int $userId, array $opts, ?\App\User $user = null): RagResult
     {
         $startedAt = microtime(true);
 
@@ -154,11 +172,14 @@ class KbRagService
         $querySanitized = $this->redactPii($query);
 
         // 2) Corpus version hash
-        $corpus = new KbCorpusBuilder($businessId);
-        $corpusHash = $corpus->corpusVersionHash();
+        $degradacoes = [];
+        $corpusHash  = $this->corpusVersionHash($businessId, $degradacoes);
 
         // 3) Cache check
-        $cacheKey = $this->askCacheKey($querySanitized, $businessId, $corpusHash, $opts);
+        // A chave inclui o perfil de acesso: sem isso a resposta montada com documento
+        // restrito para um admin seria servida do cache a um usuário comum.
+        $cacheKey = $this->askCacheKey($querySanitized, $businessId, $corpusHash, $opts)
+            . ':acc:' . $this->perfilDeAcesso($user);
         $bypassCache = (bool) ($opts['bypass_cache'] ?? false);
 
         if (! $bypassCache && ($cached = Cache::get($cacheKey))) {
@@ -181,26 +202,27 @@ class KbRagService
             }
         }
 
-        // 4) Retrieve top-K
-        $topK = $corpus->retrieve($querySanitized, KbCorpusBuilder::RETRIEVE_TOP_K);
+        // 4) Retrieve top-K — e só o que este usuário pode ler (UC-KB-02).
+        $topK = $this->buscarFontes($querySanitized, $businessId, $user, $degradacoes);
         if ($topK->isEmpty()) {
             // Aqui moram DUAS situações que antes colapsavam no mesmo retorno:
-            //   (a) o retrieval falhou  → $corpus->degradations() != []
-            //   (b) a busca não achou nada → $corpus->degradations() == []
+            //   (a) o retrieval falhou  → $degradacoes != []
+            //   (b) a busca não achou nada → $degradacoes == []
             // A resposta segue 200 (disponibilidade é escolha deliberada), mas quem
             // consome agora consegue separar "a base não tem" de "a busca não funcionou".
             return RagResult::notFound(
                 $this->latencyMs($startedAt),
                 $corpusHash,
-                $corpus->degradations(),
+                $degradacoes,
             );
         }
 
-        // 5) Re-rank → top-N
-        $topN = $this->rerank($topK, $opts['top_n'] ?? self::PROMPT_TOP_N);
+        // 5) Top-N, na ordem da busca
+        $topN = $topK->take((int) ($opts['top_n'] ?? self::PROMPT_TOP_N));
 
         // 6+7+8) Prompt + LLM + parse
-        $fontesText = $this->renderFontesBlock($topN);
+        // O trecho vem do corpo do documento: redige dado pessoal antes do provedor externo.
+        $fontesText = $this->redactPii($this->renderFontesBlock($topN));
         $agent = new KbAnswerAgent(
             pergunta: $querySanitized,
             fontes: $fontesText,
@@ -227,13 +249,13 @@ class KbRagService
             return RagResult::notFound(
                 $this->latencyMs($startedAt),
                 $corpusHash,
-                array_merge($corpus->degradations(), [self::DEGRADED_LLM_FAILED]),
+                array_merge($degradacoes, [self::DEGRADED_LLM_FAILED]),
             );
         }
 
         $parsed = $this->parseAgentResponse($rawText);
 
-        // Sources finais: ordem do top-N + score do Meilisearch
+        // Sources finais: mesma ordem (e numeração) do prompt
         $sources = $topN->map(function (array $hit) {
             return [
                 'kb_node_id' => $hit['kb_node_id'],
@@ -241,7 +263,6 @@ class KbRagService
                 'type'       => $hit['type'],
                 'title'      => $hit['title'],
                 'snippet'    => $hit['snippet'],
-                'score'      => round($hit['score'], 4),
             ];
         })->values()->all();
 
@@ -259,7 +280,7 @@ class KbRagService
             cacheHit: false,
             // Pode haver degradação mesmo com resposta boa — ex: corpus_hash_failed,
             // que força cache miss em toda chamada e encarece sem sintoma visível.
-            degradations: $corpus->degradations(),
+            degradations: $degradacoes,
         );
 
         // 9) Cache write — degradado NUNCA entra no cache. A condição de sources já
@@ -295,8 +316,11 @@ class KbRagService
      *
      * Para bridges canon (ADR/session/charter/...), lê body do mcp_memory_documents.
      * Para artigos editáveis, serializa body_blocks.
+     *
+     * UC-KB-02 [T0]: nó que o usuário não pode ler é "não encontrado" (404), igual
+     * à leitura. `$user` nulo = leitor sem privilégio.
      */
-    public function summarize(string $nodeSlug, int $businessId): SummaryResult
+    public function summarize(string $nodeSlug, int $businessId, ?\App\User $user = null): SummaryResult
     {
         $this->assertBusinessId($businessId);
         $startedAt = microtime(true);
@@ -306,6 +330,7 @@ class KbRagService
             ->where('business_id', $businessId)
             ->where('slug', $nodeSlug)
             ->whereNull('deleted_at')
+            ->acessivelPara($user)
             ->with('sourceDoc')
             ->first();
 
@@ -422,7 +447,7 @@ class KbRagService
         $this->assertBusinessId($businessId);
         $startedAt = microtime(true);
 
-        // KbCorpusBuilder::serializeBlocks é protected — replicamos inline.
+        // Artigo próprio: o corpo são os blocos.
         $bodyText = $this->serializeBlocksInline($bodyBlocks);
         $bodyText = $this->redactPii($bodyText);
         $bodyText = mb_substr($bodyText, 0, 8000);
@@ -506,54 +531,126 @@ class KbRagService
     // ==================================================================
 
     /**
-     * Re-rank top-K → top-N. Critério V1:
-     *   - Score base do Meilisearch
-     *   - Bonus +0.15 se type ∈ {charter,adr,runbook}  (governança canon)
-     *   - Bonus +0.10 se type = 'article'              (operacional Larissa)
-     *   - Penalty -0.05 se snippet vazio
+     * Versão do corpus da empresa — entra na chave de cache do ask().
      *
-     * @param  Collection<int,array<string,mixed>>  $topK
-     * @return Collection<int,array<string,mixed>>
+     * sha1 dos maiores `updated_at` de kb_nodes e de mcp_memory_documents (2 agregadas SQL).
+     *
+     * @param  array<int,string>  $degradacoes  saída: ganha DEGRADED_CORPUS_HASH_FAILED se cair no fallback
      */
-    protected function rerank(Collection $topK, int $topN): Collection
+    public function corpusVersionHash(int $businessId, array &$degradacoes = []): string
     {
-        return $topK
-            ->map(function (array $hit) {
-                $score = (float) ($hit['score'] ?? 0.0);
-                $type  = (string) ($hit['type'] ?? 'reference');
+        $this->assertBusinessId($businessId);
 
-                if (in_array($type, ['charter', 'adr', 'runbook'], true)) {
-                    $score += 0.15;
-                } elseif ($type === 'article') {
-                    $score += 0.10;
-                }
+        return OtelHelper::span('kb.corpus.version_hash', [
+            'module'      => 'KB',
+            'business_id' => $businessId,
+        ], function () use ($businessId, &$degradacoes) {
+            try {
+                $maxKbNodes = KbNode::query()
+                    ->withoutGlobalScopes() // SUPERADMIN: service sem sessão — business_id explícito abaixo
+                    ->where('business_id', $businessId)
+                    ->max('updated_at');
 
-                if (trim((string) ($hit['snippet'] ?? '')) === '') {
-                    $score -= 0.05;
-                }
+                $maxMcpDocs = McpMemoryDocument::query()
+                    ->where(function (Builder $q) use ($businessId) {
+                        $q->where('business_id', $businessId)
+                          ->orWhereNull('business_id'); // docs globais também entram na busca
+                    })
+                    ->max('updated_at');
 
-                $hit['score'] = $score;
-                return $hit;
-            })
-            ->sortByDesc('score')
-            ->values()
-            ->take($topN);
+                return sha1(sprintf('biz:%d|kb:%s|mcp:%s', $businessId, $maxKbNodes ?? '0', $maxMcpDocs ?? '0'));
+            } catch (\Throwable $e) {
+                Log::channel('copiloto-ai')->warning('KbRagService::corpusVersionHash falhou', [
+                    'business_id' => $businessId,
+                    'error'       => $e->getMessage(),
+                ]);
+                // Hash sintético: o cache dá miss sempre, sem quebrar o ask(). Por isso sinaliza.
+                $degradacoes[] = self::DEGRADED_CORPUS_HASH_FAILED;
+
+                return sha1('biz:' . $businessId . '|fallback:' . microtime(true));
+            }
+        });
+    }
+
+    /**
+     * Busca da Jana → fontes que o usuário pode ler, na ordem da busca.
+     *
+     * A busca devolve documentos; a fonte do KB é o NÓ da empresa que aponta para o documento.
+     * Documento sem nó nesta empresa fica fora, e o nó passa pela mesma trava da leitura
+     * ({@see KbNode::scopeAcessivelPara}, UC-KB-02).
+     *
+     * @param  array<int,string>  $degradacoes  saída: ganha DEGRADED_RETRIEVAL_* se a busca falhar
+     * @return Collection<int,array{kb_node_id:int,slug:string,type:string,title:string,snippet:string}>
+     */
+    protected function buscarFontes(string $query, int $businessId, ?\App\User $user, array &$degradacoes = []): Collection
+    {
+        $busca = app(KbAnswerService::class);
+
+        try {
+            $status = null;
+            $docs = $busca->retrieve(
+                user: $user,
+                pergunta: $query,
+                topK: self::RETRIEVE_TOP_K,
+                status: $status,
+                businessId: $businessId,
+            );
+        } catch (\Throwable $e) {
+            Log::channel('copiloto-ai')->warning('KbRagService: busca falhou (degradação)', [
+                'business_id' => $businessId,
+                'error'       => $e->getMessage(),
+            ]);
+            $degradacoes[] = self::DEGRADED_RETRIEVAL_FAILED;
+
+            return collect();
+        }
+
+        if (KbAnswerService::degradado($status)) {
+            $degradacoes[] = self::DEGRADED_RETRIEVAL_FALLBACK;
+        }
+
+        $nos = KbNode::query()
+            ->withoutGlobalScopes() // SUPERADMIN: service sem sessão — business_id explícito abaixo
+            ->where('business_id', $businessId)
+            ->whereNull('deleted_at')
+            ->whereIn('source_doc_id', $docs->pluck('id'))
+            ->acessivelPara($user)
+            ->get(['id', 'source_doc_id', 'slug', 'type', 'title'])
+            ->keyBy('source_doc_id');
+
+        $fontes = [];
+        foreach ($docs as $doc) {
+            $no = $nos->get($doc->id);
+            if ($no === null) {
+                continue;
+            }
+
+            $fontes[] = [
+                'kb_node_id' => (int) $no->id,
+                'slug'       => (string) $no->slug,
+                'type'       => (string) $no->type,
+                'title'      => (string) $no->title,
+                'snippet'    => $busca->extrairJanela((string) $doc->content_md, $query, KbAnswerService::EXCERPT_CHARS),
+            ];
+        }
+
+        return collect($fontes);
     }
 
     /**
      * Renderiza bloco "FONTES" do prompt com numeração [1][2][3].
      *
-     * @param  Collection<int,array<string,mixed>>  $topN
+     * @param  Collection<int,array{kb_node_id:int,slug:string,type:string,title:string,snippet:string}>  $topN
      */
     protected function renderFontesBlock(Collection $topN): string
     {
         $linhas = [];
         $i = 1;
         foreach ($topN as $hit) {
-            $title = $hit['title'] ?? '(sem título)';
-            $type  = $hit['type']  ?? 'reference';
-            $slug  = $hit['slug']  ?? '';
-            $snippet = trim((string) ($hit['snippet'] ?? $hit['excerpt'] ?? ''));
+            $title = $hit['title'];
+            $type  = $hit['type'];
+            $slug  = $hit['slug'];
+            $snippet = trim($hit['snippet']);
             if ($snippet === '') {
                 $snippet = '(sem snippet)';
             }
@@ -706,7 +803,7 @@ class KbRagService
     }
 
     /**
-     * Reuso interno de serializeBlocks (KbCorpusBuilder é protected).
+     * Blocos do artigo em texto plano.
      *
      * @param  array<int,array<string,mixed>>  $blocks
      */
@@ -724,12 +821,18 @@ class KbRagService
                 case 'h3':
                 case 'para':
                 case 'callout':
-                    $out[] = (string) ($b['text'] ?? '');
+                case 'code':
+                    $out[] = (string) ($b['t'] ?? $b['text'] ?? ''); // a tela grava `t`; rascunho antigo grava `text`
                     break;
                 case 'list':
                     $items = $b['items'] ?? [];
                     if (is_array($items)) {
                         $out[] = implode(' · ', array_map('strval', $items));
+                    }
+                    break;
+                case 'table':
+                    foreach ((array) ($b['rows'] ?? []) as $linha) {
+                        $out[] = implode(' | ', array_map('strval', (array) $linha));
                     }
                     break;
                 case 'image':
@@ -754,6 +857,27 @@ class KbRagService
         }
 
         return 'kb:ai:ask:' . sha1($query . '|' . $corpusHash) . ":biz:{$businessId}";
+    }
+
+    /**
+     * Impressão digital do que o usuário pode ler (para a chave de cache).
+     * Dois usuários com o mesmo conjunto de permissões compartilham cache.
+     */
+    protected function perfilDeAcesso(?\App\User $user): string
+    {
+        if ($user === null) {
+            return 'anon';
+        }
+
+        // Mesmo critério de `McpMemoryDocument::scopeAcessiveisPara`: se um divergir do outro,
+        // quem vê menos recebe do cache a resposta de quem vê tudo.
+        if ($user->hasRole('superadmin')) {
+            return 'super';
+        }
+
+        $perms = $user->getAllPermissions()->pluck('name')->sort()->values()->all();
+
+        return substr(sha1(implode('|', $perms)), 0, 16);
     }
 
     protected function summarizeCacheKey(string $slug, int $businessId, KbNode $node): string

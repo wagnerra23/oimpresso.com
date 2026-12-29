@@ -32,7 +32,7 @@ class NovaEmpresa
 
     /**
      * @param  array{nome: string, documento?: string|null, uf?: string|null, cidade?: string|null}  $empresa
-     * @param  array{nome: string, email: string, usuario: string, senha: string}  $dono
+     * @param  array{nome: string, email: string|null, usuario: string, senha: string}  $dono
      * @param  int|null  $criadoPor  quem criou (superadmin, empresa vendedora); null = o próprio dono (cadastro pelo site)
      * @return array{business: Business, user: User}
      */

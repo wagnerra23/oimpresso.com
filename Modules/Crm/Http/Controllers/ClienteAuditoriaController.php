@@ -186,6 +186,8 @@ class ClienteAuditoriaController extends Controller
 
         $attributes = is_array($properties['attributes'] ?? null) ? $properties['attributes'] : [];
         $old = is_array($properties['old'] ?? null) ? $properties['old'] : [];
+        // UC-SEGU-38: o histórico não conta o valor que a função da pessoa não vê.
+        [$attributes, $old] = [\App\Services\Acesso\CamposSensiveis::noHistorico($attributes), \App\Services\Acesso\CamposSensiveis::noHistorico($old)];
 
         // Campo afetado: primeira chave de attributes (Spatie logOnlyDirty
         // garante so dirty fields). Em deletes attributes pode vir vazio.
@@ -357,14 +359,15 @@ class ClienteAuditoriaController extends Controller
 
         // CPF: 999.999.999-99 ou 99999999999 -> ***.***.***-XX  // pii-allowlist (placeholder de formato, não é dado real)
         // CNPJ: 99.999.999/9999-99 ou 99999999999999 -> **.***.***/****-XX  // pii-allowlist (placeholder de formato, não é dado real)
-        $val = (string) preg_replace_callback(
-            '/(\d{3})\.?(\d{3})\.?(\d{3})-?(\d{2})/',
-            fn ($m) => '***.***.***-' . $m[4],
-            $val
-        );
+        // S-20: o CNPJ vai primeiro. A regra do CPF pega 11 dos 14 dígitos e deixava os 3 finais à mostra.
         $val = (string) preg_replace_callback(
             '/(\d{2})\.?(\d{3})\.?(\d{3})\/?(\d{4})-?(\d{2})/',
             fn ($m) => '**.***.***/****-' . $m[5],
+            $val
+        );
+        $val = (string) preg_replace_callback(
+            '/(\d{3})\.?(\d{3})\.?(\d{3})-?(\d{2})/',
+            fn ($m) => '***.***.***-' . $m[4],
             $val
         );
 

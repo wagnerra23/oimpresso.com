@@ -2,13 +2,16 @@
 
 namespace Modules\Forja\Providers;
 
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Forja\Console\Commands\BriefHealthCommand;
 use Modules\Forja\Console\Commands\RotateTokenCommand;
 use Modules\Forja\Console\Commands\HandoffIngestCommand;
 use Modules\Forja\Console\Commands\CcSecretSweepCommand;
+use Modules\Forja\Console\Commands\TeamMcpRetentionPruneCommand;
 use Modules\Forja\Console\Commands\ForjaHealthCommand;
 use Modules\Forja\Console\Commands\HandoffStaleAlertCommand;
+use Modules\Forja\Console\Commands\CuidarDoDesenvolvimentoCommand;
 use Modules\Forja\Console\Commands\GenerateBriefCommand;
 use Modules\Forja\Console\Commands\SkillTierReviewCommand;
 use Modules\Forja\Console\Commands\SeedActorsCommand;
@@ -23,10 +26,12 @@ use Modules\Forja\Console\Commands\Motor\MotorRelatorioCommand;
 use Modules\Forja\Console\Commands\Motor\MotorRespostasCommand;
 use Modules\Forja\Console\Commands\Motor\MotorResumoCommand;
 use Modules\Forja\Console\Commands\Motor\MotorSaudeCommand;
+use Modules\Forja\Listeners\AplicarRegrasDaEquipe;
 use Modules\Forja\Services\DecisionLinksService;
 use Modules\Forja\Services\ProjectDecomposerService;
 use Modules\Forja\Services\ToolRegistry;
 use Modules\Forja\Services\UserScopeService;
+use Modules\Jana\Entities\Mcp\McpTask;
 
 /**
  * ServiceProvider do módulo Forja.
@@ -59,6 +64,9 @@ class ForjaServiceProvider extends ServiceProvider
         //             e `cowork_handoffs` (ausentes de database/schema/mysql-schema.sql).
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
 
+        Event::listen('eloquent.updated: ' . McpTask::class, AplicarRegrasDaEquipe::class);
+        Event::listen(\App\Events\MensagemDoSistemaResolvida::class, \Modules\Forja\Listeners\AtualizarEnvioDaTarefa::class);
+
         // Sem isto o comando existe no disco mas NUNCA chega ao Artisan — medido
         // 2026-07-28: `artisan project-mgmt:health` respondia "There are no commands
         // defined in the project-mgmt namespace" desde 2026-05-16 (Wave 17).
@@ -70,6 +78,9 @@ class ForjaServiceProvider extends ServiceProvider
                 // (paga a divida do UPDATE direto em prod de 2026-09-16 - regra
                 // Tier 0 mexeu-registra). Dry-run por padrao.
                 CcSecretSweepCommand::class,
+                // Retencao de mcp_cc_messages/mcp_cc_blobs (incidente 2026-12-22:
+                // banco passou de 2 GB no Hostinger). So conta com a flag desligada.
+                TeamMcpRetentionPruneCommand::class,
                 // Ex-Modules/Brief (ADR 0091) — absorvido em 2026-07-30. Os dois
                 // primeiros têm schedule em live (app/Console/Kernel.php):
                 // brief:generate 6x/dia e skills:tier-review trimestral. A
@@ -104,6 +115,8 @@ class ForjaServiceProvider extends ServiceProvider
                 MotorGerenteCommand::class,
                 // Onda C: lê (só lê) o e-mail e a agenda que o dono conectou, de 15 em 15 min.
                 MotorEmailAgendaCommand::class,
+                // Empresa de software (US-FORJA-030): de 10 em 10 min, só o que estiver ligado.
+                CuidarDoDesenvolvimentoCommand::class,
             ]);
         }
 
@@ -124,6 +137,14 @@ class ForjaServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(
             __DIR__ . '/../Config/brief-retention.php',
             'brief'
+        );
+
+        // Prazo de retencao do corpus MCP (retention-mcp.php). Ate 2026-12-22 o
+        // arquivo nao era carregado por ninguem: so o teste de LGPD o lia por
+        // require. Lido por team-mcp:retention-prune.
+        $this->mergeConfigFrom(
+            __DIR__ . '/../Config/retention-mcp.php',
+            'retention_mcp'
         );
 
         // Registro do ADS, recebido em 2026-07-31 JUNTO com as classes
@@ -149,6 +170,15 @@ class ForjaServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Atendimento\CanalDoUsuarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SemCanalDoUsuario::class);
         // Cartão "aprovar pagamento": sem o Financeiro, nada pendente e nada se aprova (o Financeiro faz `bind`).
         $this->app->bindIf(\App\Contracts\Financeiro\AprovacaoDePagamento::class, \App\Contracts\Financeiro\Nulo\SemAprovacaoDePagamento::class);
+        // Cartão da nota rejeitada: sem o NfeBrasil, nada se retransmite (o NfeBrasil faz `bind`).
+        $this->app->bindIf(\App\Contracts\Fiscal\RetransmissaoDeNota::class, \App\Contracts\Fiscal\Nulo\SemRetransmissaoDeNota::class);
+        // Régua de cobrança do Financeiro: cliente com a regra do dono "não cobrar" fica fora de mensagem e tarefa.
+        $this->app->bind(\App\Contracts\Tarefas\EsqueceQuemPediu::class, \Modules\Forja\Services\Desenvolvimento\LadoDoCliente::class); // a nota e o texto da tarefa também esquecem quem pediu (US-FORJA-030)
+        $this->app->bind(\App\Contracts\Tarefas\LiberacaoPorEtapas::class, \Modules\Forja\Services\Desenvolvimento\Versoes::class); // a mudança que espera a versão (US-FORJA-030)
+        $this->app->bind(\App\Contracts\Tarefas\FechaCiclo::class, \Modules\Forja\Services\Desenvolvimento\Ciclos::class); // a rotina da noite fecha o ciclo vencido levando a sobra (US-FORJA-030)
+        $this->app->bind(\App\Contracts\Tarefas\PapeisDaEquipe::class, \Modules\Forja\Services\Desenvolvimento\PessoasDaEquipe::class); // quem vê, faz, decide e publica, cobrado na gravação (US-FORJA-030)
+        $this->app->bind(\App\Contracts\Tarefas\AvisoDoSistema::class, \Modules\Forja\Services\Desenvolvimento\Novidades::class); // problema ou manutenção no alto da tela do cliente (US-FORJA-030)
+        $this->app->bind(\App\Contracts\Financeiro\ClientesSemCobranca::class, \Modules\Forja\Services\Motor\ClientesSemCobrancaDoDono::class);
         // O dono escreveu do celular dele para o número da empresa: código curto do cartão (aprova ou desfaz
         // aquele cartão; cobrança e pagamento só pelo link), resumo, pergunta ou link novo.
         $this->app->bind(\App\Contracts\Atendimento\RecebeMensagemDoDono::class, \Modules\Forja\Services\Motor\Celular\RespostaDoDonoNoWhatsapp::class);
@@ -160,6 +190,8 @@ class ForjaServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Motor\MemoriaDoDono::class, \Modules\Forja\Services\Motor\Memoria\MemoriaDoDonoParaJana::class); // uma memória só: a Jana lê a do dono e guarda palpite (UC-MEM-11)
         $this->app->bind(\App\Contracts\Motor\CartoesDoTrabalho::class, \Modules\Forja\Services\Motor\CartoesDoTrabalhoDoMotor::class); // cartão do gerente na gaveta da venda (US-SELL-083), só leitura
         $this->app->bind(\App\Contracts\Motor\TelaDoDono::class, \Modules\Forja\Services\Motor\TelaDoDonoDoMotor::class); // a parte do dono na tela única da Jana, só leitura
+        $this->app->bind(\App\Contracts\Motor\ArtefatoDaConversa::class, \Modules\Forja\Services\Motor\Gerente\ArtefatoDaConversaDoMotor::class); // o que a Jana monta pela conversa vira artefato (UC-JUNICA-66)
+        $this->app->bind(\App\Contracts\Motor\TrabalhosLongosDoMes::class, \Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhosLongosDoMesDoMotor::class); // trabalhos longos do mês no Plano da Jana (UC-JUNICA-49), só leitura
         $this->app->bind(\App\Contracts\Motor\RascunhosDoGerente::class, \Modules\Forja\Services\Motor\RascunhosDoGerenteDoMotor::class); // proposta de preço e lista de ligação para a tela dona (onda D), só leitura
     }
 

@@ -61,8 +61,18 @@ jobs:
   # o plugin pula (comentário no próprio config) — build JS-only funciona.
   build:
     name: Build Vite bundles (runner)
-    runs-on: ubuntu-latest
+    # DEPLOY_RUNNER (variável do repo, JSON) reserva uma máquina só para o deploy, ex.:
+    # ["self-hosted","ct100-deploy"]. Sem ela, ubuntu-latest, que disputa a fila com os PRs: medido
+    # de 2026-12-15 a 22, essa fila custou em média 31 min por merge (pior caso 173). A reprise
+    # (run_attempt > 1) sempre vai ao ubuntu-latest, para não insistir na mesma máquina.
+    # Desligar: apagar a variável.
+    runs-on: ${{ fromJSON(github.run_attempt == 1 && vars.DEPLOY_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 20
+    env:
+      # O limite padrão do Node é metade da memória da máquina. Na reservada dava 1,8 GB,
+      # e o build das telas precisa de pouco mais que isso: parou 2 de 4 deploys em 2026-12-25.
+      # Pico medido com 2560: 3,1 GB.
+      NODE_OPTIONS: --max-old-space-size=2560
     outputs:
       frontend_changed: ${{ steps.diff.outputs.frontend_changed }}
       # runtime_changed=false → o push NÃO tocou nada que roda em produção.
@@ -157,7 +167,7 @@ jobs:
     name: Sync leve (sem maintenance) — nada de runtime mudou
     needs: build
     if: needs.build.outputs.runtime_changed == 'false'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(github.run_attempt == 1 && vars.DEPLOY_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 10
     env:
       RDIR: /home/u906587222/domains/oimpresso.com/public_html
@@ -167,6 +177,14 @@ jobs:
         with:
           sparse-checkout: scripts/deploy
           sparse-checkout-cone-mode: true
+
+      - name: Rota até a Hostinger (máquina sem rota para aqui, com o site intacto)
+        # O nome deste passo é contrato: o scripts/deploy/reprise-deploy.mjs só refaz o deploy
+        # quando é ELE que falha.
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: bash scripts/deploy/sonda-rota.sh
 
       - name: Setup SSH
         run: |
@@ -243,6 +261,11 @@ jobs:
           echo "::error::Sync leve terminou com /login em HTTP $CODE (esperado 200 ou 302)."
           exit 1
 
+      - name: Apaga a chave SSH da máquina
+        # Em máquina reservada (DEPLOY_RUNNER) o disco sobrevive ao job.
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519 /tmp/ssh_exec.sh
+
   # ── JOB 2: DEPLOY ────────────────────────────────────────────────────────
   deploy:
     name: Deploy L13 to Hostinger oimpresso.com
@@ -250,7 +273,7 @@ jobs:
     # Só quando algo servido em produção mudou. Fail-safe: o build resolve pra
     # 'true' em qualquer dúvida, então o default continua sendo o deploy completo.
     if: needs.build.outputs.runtime_changed != 'false'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(github.run_attempt == 1 && vars.DEPLOY_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 30
     env:
       RDIR: /home/u906587222/domains/oimpresso.com/public_html
@@ -261,6 +284,37 @@ jobs:
           name: vite-build
           path: artifact
 
+      # O download-artifact pode sair verde com o download pela metade: no deploy #7338
+      # (2026-12-23) ele ficou 32s baixando, terminou "success" sem dizer que concluiu, e o
+      # `test -d artifact/...` parou o passo que publica, já com o site
+      # em manutenção e o fonte novo no servidor: ~13 min de PHP novo com JS antigo, até o
+      # deploy seguinte. Aqui confere, baixa de novo uma vez, e para antes de tocar no site.
+      - name: O artefato chegou inteiro?
+        id: artefato
+        run: |
+          if [ -s artifact/build-inertia/manifest.json ] && [ -s artifact/css/tailwind.css ]; then
+            echo "inteiro=sim" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::artefato incompleto depois do download; baixando de novo"
+            rm -rf ./artifact
+            echo "inteiro=nao" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Baixa artefato de novo (só se o primeiro veio incompleto)
+        if: steps.artefato.outputs.inteiro != 'sim'
+        uses: actions/download-artifact@v4
+        with:
+          name: vite-build
+          path: artifact
+
+      - name: Artefato inteiro, ou para aqui com o site intacto
+        run: |
+          if [ ! -s artifact/build-inertia/manifest.json ] || [ ! -s artifact/css/tailwind.css ]; then
+            echo "::error::o artefato do build não chegou inteiro em 2 tentativas. O site não foi tocado."
+            exit 1
+          fi
+          echo "artefato inteiro: $(find artifact -type f | wc -l) arquivos"
+
       # Só o `scripts/deploy/` — o smoke de bundle compara o /login com o manifest DESTE
       # build (scripts/deploy/smoke-bundle.mjs). Checkout esparso num diretório à parte:
       # o artefato continua em `artifact/`, que o resto do job usa.
@@ -269,6 +323,14 @@ jobs:
         with:
           path: _repo
           sparse-checkout: scripts/deploy
+
+      - name: Rota até a Hostinger (máquina sem rota para aqui, com o site intacto)
+        # O nome deste passo é contrato: o scripts/deploy/reprise-deploy.mjs só refaz o deploy
+        # quando é ELE que falha.
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: bash _repo/scripts/deploy/sonda-rota.sh
 
       - name: Setup SSH
         run: |
@@ -321,6 +383,14 @@ jobs:
             | sort -u > /tmp/bundle_before.txt || true
           echo "BEFORE:" && cat /tmp/bundle_before.txt || true
 
+      - name: Rotas ANTES (base da conferência e da volta automática)
+        # Fora do maintenance. Se o /login já não responde, este deploy não tem estado bom
+        # para onde voltar, e a volta automática não tenta.
+        id: antes
+        run: |
+          bash _repo/scripts/deploy/rotas.sh mede https://oimpresso.com | tee /tmp/rotas_antes.txt
+          if grep -qE '^(200|302) /login$' /tmp/rotas_antes.txt; then echo "sadio=sim"; else echo "sadio=nao"; fi >> "$GITHUB_OUTPUT"
+
       - name: Warm-up do caminho SSH (curl 5x + ssh true — Hostinger flaky, ver hostinger.md)
         # Manual §"warm-up + retry": 5 hits curl IPv4 acordam a rota runner→Hostinger
         # antes do 1º SSH. + 1 `ssh true` tolerante pra PAGAR o 1º connect lento
@@ -364,6 +434,18 @@ jobs:
           /tmp/ssh_exec.sh "cd $RDIR && rm -f .git/index.lock .git/refs/heads/main.lock 2>&1; echo OK"
           /tmp/ssh_exec.sh "cd $RDIR && php artisan up 2>&1 || rm -f storage/framework/down 2>&1; echo OK"
 
+      - name: Guarda o ponto de volta (commit, bundles e modo das chaves)
+        # Fora do maintenance. Lido pelo passo "Volta automática". Falhar aqui não para o deploy:
+        # sem ponto guardado, a volta se recusa e vale o comportamento de sempre (Failsafe).
+        id: ponto
+        run: |
+          SHA_NO_AR=$(/tmp/ssh_exec.sh "cd $RDIR && bash -s" < _repo/scripts/deploy/ponto-de-volta-remoto.sh | tail -1 | tr -d '\r\n') || true
+          if [[ "$SHA_NO_AR" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "sha=$SHA_NO_AR" >> "$GITHUB_OUTPUT"; echo "no ar agora: $SHA_NO_AR"
+          else
+            echo "::warning::não guardei o ponto de volta; se este deploy falhar, a volta é manual"
+          fi
+
       - name: Snapshot pré-deploy dos ARQUIVOS (não é backup de banco) — rotação 5
         # ⚠️ O nome anterior era "Backup (arquivos + DB)" e NÃO havia dump de banco
         # nenhum aqui — só este `tar`. Quem lesse o nome concluía que o `migrate
@@ -397,6 +479,10 @@ jobs:
         # espera até o build chegou a 34 min, com 13 deploys ocupando ~83 min de slot.
         # Também derruba o disco retido de ~17 GB (5 × 3,4) para ~2,9 GB.
         #
+        #   • `public/build-inertia/assets` (2026-12-25) — junta os assets de todos os deploys de 3
+        #     dias; o tar tinha ido a 1,4 GB e 5 a 9 min. O build os refaz, e a volta automática
+        #     não lê este arquivo: usa ~/deploy-volta (passo "Guarda o ponto de volta").
+        #
         # ⚠️ O path do spatie é literal aqui. Se `config/backup.php` `name` ou o root do
         # disco `local` mudarem, esta exclusão para de casar e o tar volta a 5 min —
         # degrada devagar, não quebra.
@@ -411,11 +497,25 @@ jobs:
               --exclude='storage/logs' \
               --exclude='.git' \
               --exclude='public/uploads/UltimatePOS' \
+              --exclude='public/build-inertia/assets' \
+              --exclude='public/.deploy_incoming' \
               . 2>&1 | tail -3 &&
             ls -lh ~/backup-predeploy-${TS}.tar.gz &&
             echo '=== rotação: removendo snapshots além dos 5 mais recentes ===' &&
             ls -t ~/backup-predeploy-*.tar.gz 2>/dev/null | tail -n +6 | xargs -r rm -v || true
           "
+
+      - name: Acrescenta os assets novos com o site aberto
+        # Os artefatos chegam prontos do job build: build-inertia/ (com manifest) e css/. tar-pipe
+        # usa só tar+ssh (sem rsync no servidor). Falhar aqui para o deploy com o site intacto:
+        # o índice no ar continua sendo o anterior. Fases e motivo: scripts/deploy/bundles-remoto.sh.
+        run: |
+          set -euo pipefail
+          test -d artifact/build-inertia
+          test -d artifact/css
+          tar -C artifact -czf - build-inertia css \
+            | /tmp/ssh_exec.sh "cd $RDIR/public && rm -rf .deploy_incoming && mkdir .deploy_incoming && tar -C .deploy_incoming -xzf - && echo UPLOAD_OK"
+          /tmp/ssh_exec.sh "cd $RDIR && bash -s -- acrescenta" < _repo/scripts/deploy/bundles-remoto.sh
 
       - name: Maintenance mode ON
         id: maint_on
@@ -454,7 +554,7 @@ jobs:
         # ⚠️ Aqui havia um reset contra o tip vivo (`origin/main`), e era a causa MEDIDA
         # de produção servir CÓDIGO NOVO com ASSETS ANTIGOS. O job `build` faz checkout
         # de ${{ github.sha }} (o commit que disparou a run) e é DESSE commit que saem os
-        # bundles publicados no passo "Publicar bundles buildados no runner". Apontar o
+        # bundles publicados nos passos "Acrescenta os assets novos" e "Troca o índice". Apontar o
         # fonte pro tip publicava um par descasado — fonte de um commit, bundle de outro.
         # Como o Inertia resolve a página pelo manifest, o browser recebia o JS antigo
         # enquanto o PHP novo já mandava as props novas.
@@ -602,6 +702,7 @@ jobs:
         run: /tmp/ssh_exec.sh "set -o pipefail && cd $RDIR && php artisan about 2>&1 | tail -40"
 
       - name: Artisan migrate (se necessário)
+        id: migrate
         if: ${{ inputs.skip_migrate != 'true' }}
         # set -o pipefail: senão migrate --force que falha tem exit mascarado pelo | tail → deploy verde com schema drift.
         run: /tmp/ssh_exec.sh "set -o pipefail && cd $RDIR && php artisan migrate --force 2>&1 | tail -20"
@@ -610,47 +711,12 @@ jobs:
         if: ${{ inputs.extra_artisan != '' }}
         run: /tmp/ssh_exec.sh "set -o pipefail && cd $RDIR && php artisan ${{ inputs.extra_artisan }} 2>&1 | tail -30"
 
-      - name: Publicar bundles buildados no runner (tar/ssh → swap atômico)
-        # Substitui o build-no-Hostinger (causa raiz dos hashes stale). Os artefatos
-        # chegam prontos do JOB build: build-inertia/ (dir Inertia com manifest) +
-        # css/ (só tailwind.css do build legado). tar-pipe usa só tar+ssh (sem
-        # dependência de rsync no servidor). css é COPIADO por cima (public/css é
-        # gitignored e só recebe build, então não há arquivo estático pra preservar).
-        #
-        # ⚠️ build-inertia MESCLA, não troca (mudado 2026-08-12). O swap de diretório
-        # (`mv build-inertia build-inertia.old`) tirava do ar TODOS os assets antigos
-        # de uma vez. As páginas são chunks lazy (`import.meta.glob('./Pages/**')` no
-        # app.tsx), então quem estava com o sistema aberto tinha o manifest ANTIGO na
-        # memória: a próxima navegação pedia um chunk cujo hash mudou → 404 →
-        # "Failed to fetch dynamically imported module" → tela morta até dar F5.
-        # Isso quebrava a sessão de quem trabalha DEPOIS da janela de maintenance —
-        # por isso não adiantava só encurtar o 503. Mesclando, o chunk antigo continua
-        # servido e a sessão aberta sobrevive ao deploy.
-        run: |
-          set -euo pipefail
-          test -d artifact/build-inertia
-          test -d artifact/css
-          tar -C artifact -czf - build-inertia css \
-            | /tmp/ssh_exec.sh "cd $RDIR/public && rm -rf .deploy_incoming && mkdir .deploy_incoming && tar -C .deploy_incoming -xzf - && echo UPLOAD_OK && ls .deploy_incoming"
-          /tmp/ssh_exec.sh "
-            cd $RDIR/public &&
-            if [ -d .deploy_incoming/build-inertia ]; then
-              mkdir -p build-inertia &&
-              { [ -f build-inertia/manifest.json ] && cp -a build-inertia/manifest.json build-inertia/manifest.anterior.json || true; } &&
-              cp -af .deploy_incoming/build-inertia/. build-inertia/ &&
-              PODADOS=\$(find build-inertia/assets -type f -mtime +3 -print -delete 2>/dev/null | wc -l) &&
-              rm -rf build-inertia.old &&
-              echo \"merged build-inertia (chunks mortos ha +3d podados: \$PODADOS)\"
-            fi &&
-            if [ -d .deploy_incoming/css ]; then
-              mkdir -p css
-              cp -af .deploy_incoming/css/. css/
-              echo 'published css'
-            fi &&
-            rm -rf .deploy_incoming &&
-            echo '=== manifest inertia ===' &&
-            head -c 200 build-inertia/manifest.json 2>/dev/null; echo
-          "
+      - name: Troca o índice dos bundles e o css (os assets já estão lá)
+        # Os assets chegaram antes do maintenance ("Acrescenta os assets novos"). Aqui só mudam os
+        # arquivos sem hash no nome. As páginas são chunks lazy, então os assets antigos continuam
+        # na pasta: quem estava com o sistema aberto ainda os pede depois do deploy. Trocar o
+        # diretório inteiro quebrava essas sessões ("Failed to fetch dynamically imported module").
+        run: /tmp/ssh_exec.sh "cd $RDIR && bash -s -- troca" < _repo/scripts/deploy/bundles-remoto.sh
 
       - name: Garante token de OPcache reset no servidor (self-heal — fora do git/webroot)
         # Endpoint _ops_opcache_reset.php lê o token deste arquivo (ADR 0269) porque script
@@ -804,6 +870,7 @@ jobs:
           esac
 
       - name: Maintenance mode OFF
+        id: maint_off
         run: /tmp/ssh_exec.sh "cd $RDIR && php artisan up"
 
       - name: Reset OPcache via HTTP (LSPHP/LiteSpeed) — OBRIGATÓRIO
@@ -866,6 +933,11 @@ jobs:
             echo "smoke_failed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          if ! bash _repo/scripts/deploy/rotas.sh compara https://oimpresso.com /tmp/rotas_antes.txt; then
+            echo "::error::Rota que respondia antes do deploy agora dá 5xx ou não responde (ver acima). Deploy FALHA."
+            echo "smoke_failed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
       - name: Chaves do Passport legíveis pelo PHP web (sondas sem credencial)
         # Pública: Bearer inválido em /api/app/inicio → 401 (o guard leu a chave e recusou).
@@ -888,6 +960,29 @@ jobs:
             echo "::warning::Sonda fora do esperado (pública $PUB, privada $PRIV) — leitura da chave não comprovada."
           fi
 
+      - name: Volta automática — código anterior no ar quando a publicação falha
+        # Qualquer falha depois do "Maintenance mode ON" cai aqui, inclusive o smoke (que só marca
+        # smoke_failed). A decisão e os limites moram em scripts/deploy/volta.sh, testados por
+        # scripts/governance/deploy-volta.test.mjs. Resumo:
+        #   - falha passageira com o site no ar e respondendo → não volta;
+        #   - migration que não é só adição já começou → não volta (o banco nunca é revertido);
+        #   - senão, volta código, vendor, bundles e caches, e confere por HTTP.
+        # O job segue vermelho. Desligar: variável do repo DEPLOY_VOLTA_AUTOMATICA=nao.
+        id: volta
+        if: always() && steps.maint_on.outcome == 'success' && (failure() || cancelled() || steps.smoke.outputs.smoke_failed == 'true')
+        env:
+          SSH_EXEC: /tmp/ssh_exec.sh
+          SITE: https://oimpresso.com
+          ANTERIOR: ${{ steps.ponto.outputs.sha }}
+          NOVO: ${{ github.sha }}
+          SADIO_ANTES: ${{ steps.antes.outputs.sadio }}
+          MIGROU: ${{ (steps.migrate.outcome == 'success' || steps.migrate.outcome == 'failure' || steps.migrate.outcome == 'cancelled') && 'sim' || 'nao' }}
+          SUBIU: ${{ steps.maint_off.outcome == 'success' && 'sim' || 'nao' }}
+          MANIFEST_NOVO: artifact/build-inertia/manifest.json
+          ROTAS_ANTES: /tmp/rotas_antes.txt
+          LIGADA: ${{ vars.DEPLOY_VOLTA_AUTOMATICA }}
+        run: bash _repo/scripts/deploy/volta.sh
+
       - name: Failsafe — site no ar SÓ se bootar; senão mantém maintenance (503 gracioso)
         # Lição 2026-06-10: um step falhou entre `down` e `up`, deixando o site preso em 503
         # até intervenção manual → invariante "nunca ficar preso em maintenance".
@@ -905,7 +1000,8 @@ jobs:
         # Lição 2026-06-23: o `php artisan about` (CLI) NÃO reproduz middleware WEB fora do
         # classmap (kernel CLI não monta pipeline HTTP) → bootaria e exporia o 500. Se o
         # gate de classmap OU o boot gate WEB falhou, NÃO dar `up` — manter 503.
-        if: always() && steps.maint_on.outcome == 'success'
+        # Depois da volta automática feita, o site já está no ar com o código anterior.
+        if: always() && steps.maint_on.outcome == 'success' && steps.volta.outputs.volta != 'feita'
         run: |
           if [ "${{ steps.classmap.outcome }}" = "failure" ] || [ "${{ steps.webgate.outcome }}" = "failure" ]; then
             # --render aqui também (#6309 consertou só o `down` inicial — esta era 1 de 3).
@@ -946,6 +1042,12 @@ jobs:
           echo "::error::Smoke test FAILED — ver step 'Tail laravel.log' acima pra causa raiz."
           exit 1
 
+      - name: Poda os assets sem uso há mais de 3 dias
+        # Fora do maintenance: varrer a pasta é o que mais demora. Falhar não reprova o deploy.
+        if: steps.smoke.outputs.smoke_failed != 'true'
+        continue-on-error: true
+        run: /tmp/ssh_exec.sh "cd $RDIR && bash -s -- poda" < _repo/scripts/deploy/bundles-remoto.sh
+
       - name: Verify Laravel version deployed
         run: /tmp/ssh_exec.sh "cd $RDIR && php artisan --version"
 
@@ -954,3 +1056,8 @@ jobs:
           echo "✅ Deploy concluído (build no runner + bundles publicados + OPcache reset confirmado)."
           echo "📦 Backups: ~/backup-predeploy-*.tar.gz (5 mais recentes)"
           echo "🌐 https://oimpresso.com"
+
+      - name: Apaga a chave SSH da máquina
+        # Em máquina reservada (DEPLOY_RUNNER) o disco sobrevive ao job.
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519 /tmp/ssh_exec.sh

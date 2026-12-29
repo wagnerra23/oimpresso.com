@@ -24,15 +24,12 @@ declare(strict_types=1);
 const ROOT_MS = __DIR__ . '/../../..';
 
 describe('Modo Suporte — item de sidebar gated (grupo PLATAFORMA)', function () {
-    it('AdminSidebarMenu publica item Suporte gated por isSupportAgent no grupo plataforma', function () {
+    it('[W] 2026-12-21: o item Suporte saiu da sidebar (a tela segue pela rota e pelo hub Plataforma)', function () {
         $src = file_get_contents(ROOT_MS . '/app/Http/Middleware/AdminSidebarMenu.php');
 
-        // Gate service-direct (NÃO Gate::before, que daria true a qualquer Admin#<biz> — ADR 0309)
-        expect($src)->toContain('SupportAccessService::class)->isSupportAgent(auth()->user())');
-        // Destino canônico via rota nomeada (não path chumbado)
-        expect($src)->toContain("route('suporte.empresas')");
-        // Grupo PLATAFORMA declarado via attribute (findGroupKey dá precedência)
-        expect($src)->toContain("'group'  => 'plataforma'");
+        // Nenhum item de menu aponta para o Modo Suporte.
+        expect($src)->not->toContain("route('suporte.empresas')");
+        expect($src)->not->toContain("__('Suporte')");
     });
 
     it('item Suporte NÃO usa hardcode de business_id (isolamento via service — Tier 0)', function () {

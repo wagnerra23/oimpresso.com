@@ -36,7 +36,8 @@ import type {
   QueueConfig,
   CustomerContext,
 } from './helpers';
-import { avatarHue, formatBRL, initials, relativeTimeBR } from './helpers';
+import { avatarHue, formatBRL, initials, relativeTimeBR, telefoneDe } from './helpers';
+import LadoDoAtendimento from './LadoDoAtendimento';
 import InboxAiDialog, { type InboxAiMode } from './InboxAiDialog';
 
 interface Props {
@@ -55,12 +56,16 @@ interface Props {
    * Default [] enquanto deferred não resolveu.
    */
   availableAssignees?: AssigneeItem[];
+  /** `whatsapp.assign` — sem ela o seletor não aparece (a rota responde 403). */
+  canAssign?: boolean;
   /** Caixa Unificada — Contexto recolhível (canon Cowork `.om-ctx`). */
   open?: boolean;
   onToggle?: () => void;
+  onAbrir?: (id: number) => void;
+  podeApagar?: boolean;
 }
 
-export default function ContextSidebarV4({ thread, customerContext, channels, queues, availableTags = [], availableAssignees = [], open = true, onToggle }: Props) {
+export default function ContextSidebarV4({ thread, customerContext, channels, queues, availableTags = [], availableAssignees = [], canAssign = false, open = true, onToggle, onAbrir, podeApagar }: Props) {
   const channel = channels.find(c => c.id === thread.channel_type);
   const queueCfg = queues[thread.queue.slug] ?? null;
   const isPreview = thread.preview_only;
@@ -116,14 +121,14 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
 
   // Wave 3 F1 — bloquear contato (PATCH /atendimento/inbox/{id}/block)
   async function toggleBlock() {
-    const nome = thread.contact_name || thread.customer_external_id;
+    const nome = thread.contact_name || telefoneDe(thread) || 'este contato';
     const ok = await confirmar(thread.is_blocked
       ? { titulo: `Desbloquear ${nome}?`, descricao: 'As mensagens deste contato voltam a entrar na caixa.', acao: 'Desbloquear' }
       : { titulo: `Bloquear ${nome}?`, descricao: 'As mensagens deste contato passam a ser descartadas. Dá para desbloquear depois.', acao: 'Bloquear', perigo: true });
     if (!ok) return;
     router.patch(
       route('atendimento.inbox.block', thread.id),
-      { is_blocked: !thread.is_blocked },
+      { block: !thread.is_blocked },
       { preserveScroll: true, preserveState: true, only: ['thread', 'conversations'] },
     );
   }
@@ -232,6 +237,8 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
           </Stack>
         )}
 
+        <LadoDoAtendimento thread={thread} equipe={canAssign ? availableAssignees : []} onAbrir={onAbrir} podeApagar={podeApagar} />
+
         {/* 1. Fila — US-WA-305: select de override manual (vence heurística tag→fila) */}
         <div className="pb-2.5 border-b border-border/50 flex flex-col gap-0.5">
           <Inline gap={0} align="center" justify="between">
@@ -321,66 +328,68 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
             <small className="text-[9.5px] uppercase tracking-[0.06em] text-muted-foreground font-semibold">
               Atribuído
             </small>
-            <Popover open={assignPopOpen} onOpenChange={setAssignPopOpen}>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
-                  title="Atribuir conversa a um operador"
-                  data-testid="caixa-unif-ctx-assignee-edit"
-                >
-                  <Plus size={11} aria-hidden /> {thread.assigned_user_id ? 'trocar' : 'atribuir'}
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-60 p-1.5">
-                <div className="text-[10px] uppercase tracking-[0.06em] text-muted-foreground font-semibold px-2 pt-1 pb-1.5">
-                  Operadores do business
-                </div>
-                {availableAssignees.length === 0 ? (
-                  <div className="px-2 py-2 text-[11px] text-muted-foreground italic">
-                    Nenhum operador com acesso ao atendimento
-                  </div>
-                ) : (
-                  <ul className="max-h-64 overflow-auto">
-                    {availableAssignees.map(a => {
-                      const active = thread.assigned_user_id === a.id;
-                      return (
-                        <li key={a.id}>
-                          <button
-                            type="button"
-                            onClick={() => assignTo(active ? null : a.id)}
-                            data-testid={`caixa-unif-ctx-assignee-pick-${a.id}`}
-                            className="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-[11.5px] hover:bg-muted rounded text-left"
-                          >
-                            <span className="inline-flex items-center gap-1.5 min-w-0">
-                              <span
-                                className="inline-grid place-items-center w-5 h-5 rounded-full text-white text-[8.5px] font-bold flex-shrink-0"
-                                style={{ background: `oklch(0.60 0.12 ${avatarHue(a.name)})` }}
-                                aria-hidden
-                              >
-                                {initials(a.name)}
-                              </span>
-                              <span className="truncate">{a.name}</span>
-                            </span>
-                            {active && <Check size={13} className="text-primary flex-shrink-0" aria-label="Atribuído" />}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                {thread.assigned_user_id !== null && (
+            {canAssign && (
+              <Popover open={assignPopOpen} onOpenChange={setAssignPopOpen}>
+                <PopoverTrigger asChild>
                   <button
                     type="button"
-                    onClick={() => assignTo(null)}
-                    data-testid="caixa-unif-ctx-assignee-remove"
-                    className="w-full mt-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[10.5px] text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded transition-colors"
+                    className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
+                    title="Atribuir conversa a um operador"
+                    data-testid="caixa-unif-ctx-assignee-edit"
                   >
-                    <UserMinus size={11} aria-hidden /> Remover atribuição
+                    <Plus size={11} aria-hidden /> {thread.assigned_user_id ? 'trocar' : 'atribuir'}
                   </button>
-                )}
-              </PopoverContent>
-            </Popover>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-60 p-1.5">
+                  <div className="text-[10px] uppercase tracking-[0.06em] text-muted-foreground font-semibold px-2 pt-1 pb-1.5">
+                    Operadores do business
+                  </div>
+                  {availableAssignees.length === 0 ? (
+                    <div className="px-2 py-2 text-[11px] text-muted-foreground italic">
+                      Nenhum operador com acesso ao atendimento
+                    </div>
+                  ) : (
+                    <ul className="max-h-64 overflow-auto">
+                      {availableAssignees.map(a => {
+                        const active = thread.assigned_user_id === a.id;
+                        return (
+                          <li key={a.id}>
+                            <button
+                              type="button"
+                              onClick={() => assignTo(active ? null : a.id)}
+                              data-testid={`caixa-unif-ctx-assignee-pick-${a.id}`}
+                              className="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-[11.5px] hover:bg-muted rounded text-left"
+                            >
+                              <span className="inline-flex items-center gap-1.5 min-w-0">
+                                <span
+                                  className="inline-grid place-items-center w-5 h-5 rounded-full text-white text-[8.5px] font-bold flex-shrink-0"
+                                  style={{ background: `oklch(0.60 0.12 ${avatarHue(a.name)})` }}
+                                  aria-hidden
+                                >
+                                  {initials(a.name)}
+                                </span>
+                                <span className="truncate">{a.name}</span>
+                              </span>
+                              {active && <Check size={13} className="text-primary flex-shrink-0" aria-label="Atribuído" />}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  {thread.assigned_user_id !== null && (
+                    <button
+                      type="button"
+                      onClick={() => assignTo(null)}
+                      data-testid="caixa-unif-ctx-assignee-remove"
+                      className="w-full mt-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[10.5px] text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded transition-colors"
+                    >
+                      <UserMinus size={11} aria-hidden /> Remover atribuição
+                    </button>
+                  )}
+                </PopoverContent>
+              </Popover>
+            )}
           </Inline>
           {thread.assigned_user_name ? (
             <b className="inline-flex items-center gap-1.5 text-[12.5px] font-medium" data-testid="caixa-unif-ctx-assignee">
@@ -591,38 +600,15 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
 
         {/* 9. Ações (3 atalhos + Bloquear) */}
         <div className="flex flex-col gap-1.5 mt-1">
-          <button
-            type="button"
-            disabled={isPreview}
-            data-testid="caixa-unif-ctx-action-billing"
-            className="text-left text-[12.5px] font-medium px-3 py-1.5 bg-card border rounded hover:bg-muted disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
-            title="Emitir cobrança (em breve)"
-          >
-            Emitir cobrança
-          </button>
-          {/* TODO US-WA-XXX: integrar Modules/Financeiro emitir Titulo + boleto Asaas */}
-
-          <button
-            type="button"
-            disabled={isPreview}
-            data-testid="caixa-unif-ctx-action-arte"
-            className="text-left text-[12.5px] font-medium px-3 py-1.5 bg-card border rounded hover:bg-muted disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
-            title="Enviar arte (em breve)"
-          >
-            Enviar arte
-          </button>
-          {/* TODO US-WA-XXX: composer media upload reusando InboxController::sendMedia */}
-
-          <button
-            type="button"
-            disabled={isPreview}
-            data-testid="caixa-unif-ctx-action-ligar"
-            className="text-left text-[12.5px] font-medium px-3 py-1.5 bg-card border rounded hover:bg-muted disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
-            title={`Ligar para ${thread.customer_external_id}`}
-          >
-            Ligar
-          </button>
-          {/* TODO US-WA-XXX: tel: link OU integração WhatsApp voice (beta Meta) */}
+          {thread.phone_e164 && (
+            <a
+              href={`tel:${thread.phone_e164}`}
+              data-testid="caixa-unif-ctx-action-ligar"
+              className="text-left text-[12.5px] font-medium px-3 py-1.5 bg-card border rounded hover:bg-muted transition-colors"
+            >
+              Ligar
+            </a>
+          )}
 
           {/* Wave 3 F1 — Bloquear contato (separado por cor de risco) */}
           <button
@@ -649,7 +635,7 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
         onOpenChange={setPickerOpen}
         searchRouteName="atendimento.inbox.contacts.search"
         onSelect={linkContact}
-        customerPhone={thread.customer_external_id}
+        customerPhone={telefoneDe(thread)}
       />
 
       {/* T1 — IA Resumir/Perguntar (movido do header da thread) */}

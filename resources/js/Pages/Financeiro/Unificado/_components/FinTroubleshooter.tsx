@@ -14,6 +14,7 @@
 // (não toca queries Eloquent, só renderiza guia).
 
 import { useState, useEffect, useMemo, useCallback, type ReactNode } from 'react';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/Components/ui/dialog';
 
 type TroubleHue = 25 | 60 | 145 | 240;
 
@@ -143,6 +144,14 @@ export const FIN_TROUBLES: TroubleTree[] = [
   },
 ];
 
+/** Tom de cada guia pelos tokens do DS, com par claro e escuro. */
+const TOM: Record<TroubleHue, string> = {
+  25: 'var(--color-destructive-fg)',
+  60: 'var(--color-warning-fg)',
+  145: 'var(--color-success-fg)',
+  240: 'var(--color-info-fg)',
+};
+
 interface FinTroubleshooterDialogProps {
   open: boolean;
   onClose: () => void;
@@ -192,18 +201,25 @@ export function FinTroubleshooterDialog({ open, onClose, suggestedId = null }: F
     setResolution(null);
   }, []);
 
-  if (!open) return null;
-
   return (
-    <>
-      <div className="fin-trouble-backdrop" onClick={onClose} aria-hidden="true" />
-      <div className="fin-trouble-dialog" role="dialog" aria-labelledby="fin-trouble-title">
+    // Dialog do DS: aberto de dentro da gaveta do título, ele assume clique, foco e leitor de tela.
+    // Como <div> solta na página, ficava atrás do véu da gaveta e nenhum clique chegava nela.
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent
+        showCloseButton={false}
+        className="fin-cowork fin-trouble-dialog"
+        // O Esc fecha só esta janela, e as teclas dela não acionam os atalhos da tela
+        // (Espaço e R abririam a baixa do título selecionado por baixo).
+        onEscapeKeyDown={(e) => e.stopImmediatePropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <div className="fin-curadoria">
         <header className="fin-trouble-h">
           <div>
-            <h2 id="fin-trouble-title">? Resolver problemas comuns</h2>
-            <small>4 guias passo a passo</small>
+            <DialogTitle asChild><h2>? Resolver problemas comuns</h2></DialogTitle>
+            <DialogDescription asChild><small>4 guias passo a passo</small></DialogDescription>
           </div>
-          <button type="button" className="fin-trouble-x" onClick={onClose} aria-label="Fechar">×</button>
+          <DialogClose className="fin-trouble-x" aria-label="Fechar">×</DialogClose>
         </header>
 
         {!active && (
@@ -213,7 +229,7 @@ export function FinTroubleshooterDialog({ open, onClose, suggestedId = null }: F
                 key={t.id}
                 type="button"
                 className="fin-trouble-card"
-                style={{ '--tr-hue': t.hue } as React.CSSProperties}
+                style={{ '--tr-tom': TOM[t.hue] } as React.CSSProperties}
                 onClick={() => { setActiveId(t.id); setStepIdx(0); setResolution(null); }}
               >
                 <div className="fin-trouble-card-h">
@@ -231,7 +247,7 @@ export function FinTroubleshooterDialog({ open, onClose, suggestedId = null }: F
           <div className="fin-trouble-flow">
             <div className="fin-trouble-flow-h">
               <button type="button" className="fin-trouble-back" onClick={handleBackToList}>← Voltar</button>
-              <h3 style={{ '--tr-hue': active.hue } as React.CSSProperties}>{active.title}</h3>
+              <h3 style={{ '--tr-tom': TOM[active.hue] } as React.CSSProperties}>{active.title}</h3>
               <small>Passo {stepIdx + 1} de {active.steps.length}</small>
             </div>
             <div className="fin-trouble-step">
@@ -248,10 +264,10 @@ export function FinTroubleshooterDialog({ open, onClose, suggestedId = null }: F
           <div className="fin-trouble-resolution">
             <div className="fin-trouble-flow-h">
               <button type="button" className="fin-trouble-back" onClick={handleBackToList}>← Lista</button>
-              <h3 style={{ '--tr-hue': active.hue } as React.CSSProperties}>{active.title}</h3>
+              <h3 style={{ '--tr-tom': TOM[active.hue] } as React.CSSProperties}>{active.title}</h3>
             </div>
             <div className="fin-trouble-fix">
-              <span className="fin-trouble-fix-ic" style={{ '--tr-hue': active.hue } as React.CSSProperties}>✓</span>
+              <span className="fin-trouble-fix-ic" style={{ '--tr-tom': TOM[active.hue] } as React.CSSProperties}>✓</span>
               <p>{resolution}</p>
             </div>
             <div className="fin-trouble-footer">
@@ -260,8 +276,9 @@ export function FinTroubleshooterDialog({ open, onClose, suggestedId = null }: F
             </div>
           </div>
         )}
-      </div>
-    </>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

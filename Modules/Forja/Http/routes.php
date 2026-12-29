@@ -66,7 +66,7 @@ Route::middleware(['web'])->prefix('project-mgmt')->group(function () {
     Route::permanentRedirect('/board', '/forja/trabalho?visao=quadro');
     Route::permanentRedirect('/backlog', '/forja/trabalho?visao=lista');
     // A triagem virou aba do hub (ADR 0367 D6 — "morre a tela, fica a aba").
-    Route::permanentRedirect('/triage', '/forja');
+    Route::permanentRedirect('/triage', '/forja/triagem');
     // Sem receptor (D5/D1): caem no ponto da area mais proximo do que faziam.
     Route::permanentRedirect('/my-work', '/forja/trabalho');
     Route::permanentRedirect('/inbox', '/forja');
@@ -263,7 +263,10 @@ Route::group(
         'namespace'  => 'Modules\Forja\Http\Controllers',
     ],
     function () {
-        Route::get('/',          'ForjaController@triagem')->name('forja.triagem');
+        // `/forja` é só a porta: leva a Chamados (ADR 0507). A Triagem, que morava aqui, tem endereço
+        // próprio. FQCN em rota nova (.claude/rules/routes.md).
+        Route::get('/', [\Modules\Forja\Http\Controllers\ForjaController::class, 'entrada'])->name('forja.entrada');
+        Route::get('/triagem', [\Modules\Forja\Http\Controllers\ForjaController::class, 'triagem'])->name('forja.triagem');
         Route::get('/backlog',   'ForjaController@backlog')->name('forja.backlog');
         Route::get('/quadro',    'ForjaController@quadro')->name('forja.quadro');
         Route::get('/changelog', 'ForjaController@changelog')->name('forja.changelog');
@@ -297,6 +300,62 @@ Route::group(
         // exige que [W] veja qual sobrevive. Os 301 vêm na onda seguinte, com smoke.
         Route::get('/trabalho', [\Modules\Forja\Http\Controllers\TrabalhoController::class, 'index'])
             ->name('forja.trabalho');
+
+        // Empresa de software (US-FORJA-030): a tarefa na tela e as abas ao lado da Lista. Tudo responde
+        // 404 com a chave desligada; quem liga é o dono, em Ajustes. Nenhum caminho casa com
+        // /{taskId}/{dossier,aprovar,rejeitar,fundir}: `desenvolvimento` e `tarefas` vêm antes, literais.
+        Route::controller(\Modules\Forja\Http\Controllers\Desenvolvimento\TarefasController::class)->prefix('tarefas')->name('forja.tarefas.')->group(function (): void {
+            Route::get('/fila', 'fila')->name('fila');
+            Route::get('/planilha', 'baixar')->name('baixar');
+            Route::post('/planilha', 'trazer')->name('trazer');
+            Route::post('/parecidos', 'parecidos')->name('parecidos');
+            Route::post('/parecidos-ia', 'parecidosPelaIa')->name('parecidos-ia');
+            Route::post('/sugerir', 'sugerir')->name('sugerir');
+            Route::post('/rascunho', 'rascunho')->name('rascunho');
+            Route::post('/varias', 'mudarVarias')->name('varias');
+            Route::post('/', 'criar')->name('criar');
+            Route::get('/{id}', 'mostrar')->where('id', '[A-Za-z0-9_\-]+')->name('mostrar');
+            Route::post('/{id}', 'mudar')->where('id', '[A-Za-z0-9_\-]+')->name('mudar');
+            foreach (['comentar', 'conferir', 'devolver', 'aprovar', 'depender'] as $acao) {
+                Route::post("/{id}/{$acao}", $acao)->where('id', '[A-Za-z0-9_\-]+')->name($acao);
+            }
+        });
+        Route::controller(\Modules\Forja\Http\Controllers\Desenvolvimento\PainelController::class)->prefix('desenvolvimento')->name('forja.desenvolvimento.')->group(function (): void {
+            Route::get('/horas/planilha', 'horasBaixar')->name('horas.baixar');
+            Route::get('/clientes/{empresa}/relatorio', 'relatorioDoCliente')->whereNumber('empresa')->name('cliente.relatorio');
+            Route::get('/{aba?}', 'index')->where('aba', '[a-z]+')->name('index');
+
+            Route::post('/defeitos/{assinatura}/tarefa', 'defeitoVirarTarefa')->where('assinatura', '[0-9a-f]{40}')->name('defeitos.tarefa');
+            Route::post('/defeitos/{assinatura}', 'defeitoAnotar')->where('assinatura', '[0-9a-f]{40}')->name('defeitos.anotar');
+            Route::post('/ciclos', 'cicloAbrir')->name('ciclos.abrir');
+            Route::post('/ciclos/{id}/tarefas', 'cicloEscolher')->whereNumber('id')->name('ciclos.escolher');
+            Route::post('/ciclos/{id}/fechar', 'cicloFechar')->whereNumber('id')->name('ciclos.fechar');
+            Route::post('/metas/ligar', 'metaLigar')->name('metas.ligar');
+            Route::post('/metas/{id}', 'metaMarcar')->whereNumber('id')->name('metas.marcar');
+            Route::post('/versoes', 'versaoPlanejar')->name('versoes.planejar');
+            Route::post('/versoes/{id}/{acao}', 'versaoAcao')->whereNumber('id')
+                ->whereIn('acao', ['incluir', 'tirar', 'conferir', 'publicar', 'liberar', 'desfazer', 'normalizou'])->name('versoes.acao');
+            Route::post('/dias', 'diasFechar')->name('dias.fechar');
+            Route::delete('/dias/{id}', 'diasAbrir')->whereNumber('id')->name('dias.abrir');
+            Route::post('/novidades', 'novidadeSalvar')->name('novidades.salvar');
+            Route::post('/novidades/reescrever', 'novidadeReescrever')->name('novidades.reescrever');
+            Route::post('/novidades/da-versao/{versao}', 'novidadeDaVersao')->whereNumber('versao')->name('novidades.versao');
+            Route::post('/novidades/{id}/{acao}', 'novidadeAcao')->whereNumber('id')->whereIn('acao', ['publicar', 'retirar', 'atualizar'])->name('novidades.acao');
+            Route::post('/horas/decidir', 'horaDecidir')->name('horas.decidir');
+            Route::post('/horas/mes/{mes}', 'mesMudar')->where('mes', '20\d\d-(0[1-9]|1[0-2])')->name('horas.mes');
+            Route::post('/horas/{id?}', 'horaSalvar')->whereNumber('id')->name('horas.salvar');
+            Route::delete('/horas/{id}', 'horaApagar')->whereNumber('id')->name('horas.apagar');
+            Route::post('/contratos/{empresa}', 'contratoSalvar')->whereNumber('empresa')->name('contratos.salvar');
+
+            Route::post('/ajustes/recursos/{recurso}', 'recursoMudar')->where('recurso', '[a-z_]+')->name('ajustes.recurso');
+            Route::post('/ajustes/numeros', 'numerosMudar')->name('ajustes.numeros');
+            Route::post('/ajustes/pessoas/{id}', 'pessoaMudar')->whereNumber('id')->name('ajustes.pessoa');
+            Route::post('/ajustes/pessoas/{id}/folga', 'folgaCriar')->whereNumber('id')->name('ajustes.folga');
+            Route::delete('/ajustes/folgas/{id}', 'folgaApagar')->whereNumber('id')->name('ajustes.folga.apagar');
+            Route::post('/ajustes/equipes/{id?}', 'equipeSalvar')->whereNumber('id')->name('ajustes.equipe');
+            Route::post('/ajustes/regras/{id?}', 'regraSalvar')->whereNumber('id')->name('ajustes.regra');
+            Route::delete('/ajustes/regras/{id}', 'regraApagar')->whereNumber('id')->name('ajustes.regra.apagar');
+        });
 
         // Handoffs — o loop de design Cowork→Code (F1→F3) como TELA, não mais como
         // seção enterrada dentro da aba MCP (2026-08-08). Handoff é dado VIVO (com
@@ -350,6 +409,16 @@ Route::group(
             ->where('taskId', '[A-Za-z0-9_\-]+')->name('forja.fundir');
     }
 );
+
+// O lado de quem usa o sistema: novidades, avisos, plano e nota. Todo usuário logado, só com a chave
+// ligada para a empresa dele (LadoDoClienteController).
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin'])
+    ->prefix('novidades')->name('novidades.')->controller(\Modules\Forja\Http\Controllers\Desenvolvimento\LadoDoClienteController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/lidas', 'lidas')->name('lidas');
+        Route::post('/plano/{item}', 'apoiar')->whereNumber('item')->name('apoiar');
+        Route::post('/nota/{tarefa}', 'avaliar')->where('tarefa', '[A-Z0-9-]+')->name('avaliar');
+    });
 
 // ===========================================================================
 // Admin do MCP — prefixo /ads (veio de Modules/ADS/Routes/web.php em 2026-07-31,
@@ -425,7 +494,7 @@ Route::group(
             ->name('ads.admin.graph.index');
 
         Route::redirect('/admin/kb', '/kb', 301);
-        Route::redirect('/admin/kb/{slug}', '/kb/{slug}/show', 301)
+        Route::redirect('/admin/kb/{slug}', '/kb', 301)
             ->where('slug', '[A-Za-z0-9\-_\.]+');
     }
 );
@@ -446,6 +515,12 @@ Route::group(
             ->name('forja.motor.index');
         Route::post('/{tarefa}/decidir', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'decidir'])
             ->whereNumber('tarefa')->name('forja.motor.decidir');
+        // "Decidir eu mesmo" (UC-JUNICA-86): o dono tira a tarefa de quem responde pela área.
+        Route::post('/{tarefa}/pegar', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'pegar'])
+            ->whereNumber('tarefa')->name('forja.motor.pegar');
+        // Quem responde por cada área (ADR 0506): só o dono escolhe; a pessoa passa a decidir as tarefas da área.
+        Route::post('/responsaveis', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'responsaveis'])
+            ->name('forja.motor.responsaveis');
         // Cartão do motor dentro do título a receber da Visão Unificada do financeiro (só leitura).
         Route::get('/titulo/{titulo}/cartao', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'cartaoDoTitulo'])
             ->whereNumber('titulo')->name('forja.motor.titulo.cartao');
@@ -471,6 +546,9 @@ Route::group(
         // Recado com mais de uma pessoa possível: o dono escolhe no cartão para quem vai, antes de aprovar.
         Route::post('/{tarefa}/destinatario', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'escolherDestinatario'])
             ->whereNumber('tarefa')->name('forja.motor.destinatario');
+        // Recado aprovado que não saiu: volta à fila para outra pessoa das opções (UC-JUNICA-79).
+        Route::post('/{tarefa}/outro-contato', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'outroContato'])
+            ->whereNumber('tarefa')->name('forja.motor.outro-contato');
         // Liga/desliga o aviso diário ao dono no celular, com o link da tela do celular (fase 4).
         Route::post('/aviso-celular', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'avisoCelular'])
             ->name('forja.motor.aviso-celular');
@@ -490,6 +568,21 @@ Route::group(
             ->whereNumber('tarefa')->name('forja.motor.desfazer');
         Route::post('/lote/{lote}/desfazer', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'desfazerLote'])
             ->whereUuid('lote')->name('forja.motor.lote.desfazer');
+        // Artefatos (tela única da Jana, UC-JUNICA-54): abrir o artefato tira o "Novo".
+        Route::post('/artefatos/{trabalho}/aberto', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'artefatoAberto'])
+            ->whereNumber('trabalho')->name('forja.motor.artefato.aberto');
+        // Corrigir (UC-JUNICA-60): a correção vira uma versão nova; a anterior fica.
+        Route::post('/artefatos/{trabalho}/corrigir', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'artefatoCorrigir'])
+            ->whereNumber('trabalho')->name('forja.motor.artefato.corrigir');
+        // Pedir uma mudança (UC-JUNICA-61): vira tarefa da Jana, que volta como versão nova.
+        Route::post('/artefatos/{trabalho}/mudanca', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'artefatoMudanca'])
+            ->whereNumber('trabalho')->name('forja.motor.artefato.mudanca');
+        // "Você deixou para depois" (tela única da Jana, UC-JUNICA-43): o cartão parqueado volta agora.
+        Route::post('/{tarefa}/trazer', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'trazerDeVolta'])
+            ->whereNumber('tarefa')->name('forja.motor.trazer');
+        // "Agora não" numa sugestão da Jana (tela única, UC-JUNICA-72): some por uma semana.
+        Route::post('/sugestoes/{chave}/agora-nao', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'agoraNaoSugestao'])
+            ->where('chave', '[a-z_]{1,40}')->name('forja.motor.sugestao.agora-nao');
         // Onda B: degrau de confiança por tipo de tarefa. Só o dono muda; o motor só sugere.
         Route::post('/degraus', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'salvarDegrau'])
             ->name('forja.motor.degraus.salvar');
@@ -505,6 +598,12 @@ Route::group(
             ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.parar');
         Route::post('/gerente/trabalhos/{trabalho}/retomar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoRetomar'])
             ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.retomar');
+        Route::post('/gerente/trabalhos/{trabalho}/orientar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoOrientar'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.orientar');
+        Route::post('/gerente/trabalhos/{trabalho}/assumir', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoAssumir'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.assumir');
+        Route::post('/gerente/trabalhos/{trabalho}/devolver', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoDevolver'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.devolver');
         Route::post('/gerente/rotinas/{rotina}/pausar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'rotinaPausar'])
             ->whereNumber('rotina')->name('forja.motor.gerente.rotina.pausar');
         Route::post('/gerente/rotinas/{rotina}/retomar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'rotinaRetomar'])

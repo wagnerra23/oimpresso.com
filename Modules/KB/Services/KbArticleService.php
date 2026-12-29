@@ -39,7 +39,8 @@ class KbArticleService
      */
     public function buildListQuery(Request $request): Builder
     {
-        $q = KbNode::query()->active();
+        // UC-KB-02 [T0]: a lista só mostra nó-ponte cujo documento o usuário pode ver.
+        $q = KbNode::query()->active()->acessivelPara($request->user());
 
         if ($type = $request->string('type')->toString()) {
             $q->ofType($type);

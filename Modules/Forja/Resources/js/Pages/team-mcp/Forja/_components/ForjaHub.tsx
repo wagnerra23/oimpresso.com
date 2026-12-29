@@ -1,66 +1,20 @@
-// ForjaHub — header ÚNICO do hub Forja, usado por TODAS as telas sob /forja/* e
-// pelas absorvidas /team-mcp/*: o mesmo header em tudo.
+// ForjaHub — topo das telas da equipe (/forja/*) e das telas técnicas (/team-mcp/*, saúde, MCP, integrador).
 //
-// ── 2026-09-02 · PARIDADE §11 Onda 2 — o header É o do protótipo ──────────────
-// Decisão [W] (ADR 0388, "réplica primeiro"): a aparência é a do `forja-page.jsx`.
-// Markup copiado do protótipo (linhas 1105-1129): `.os-page-h` com título+subtítulo à
-// esquerda e, À DIREITA NA MESMA LINHA, sino · busca ⌘K · 3 pílulas de grupo
-// (Trabalho / Esteira / Histórico) com 6 destinos · primária "Novo issue". Antes o
-// topnav era uma SEGUNDA linha inteira sob o PageHeader canon (medido em 2026-09-01:
-// 13 destinos, 1447px, não cabia a 1280; o protótipo tem 6 em 784px).
-//
-// As classes vêm do bundle `cowork-forja-bundle.css` (Onda 1); `.fj-hub` é o root
-// deste componente e o escopo das deps de render do shell (`.os-page-h*`, `.os-btn*`).
-// Ícones: lucide, no tamanho do protótipo (11). Os glifos do protótipo (✦ ⚠ …) não
-// existem neste header — só ⌘K, que já estava aqui.
-//
-// O que NÃO mudou de contrato:
-//   · `FORJA_TABS` continua exportado com `href:` literal — o `ForjaRoutesSmokeTest`
-//     (UC-FORJA-14) lê este arquivo como TEXTO e cruza com `config/core_topnavs.php`.
-//     As duas listas TÊM que bater na mesma ordem (lápide §5 2026-08-06).
-//   · `data-testid`: forja-sino · forja-busca · forja-novo-issue · forja-tabs ·
-//     forja-grupo-<key> — os mesmos de antes, pra e2e/a11y não quebrar.
-//
-// Destinos que SAÍRAM do topo na Onda 2 (as rotas seguem vivas): Triagem (vira tipo
-// Proposta em Aprovações, Onda 3), Handoffs (seção do MCP — CUMPRIDO na Onda 8,
-// 2026-09-02: o painel voltou pra dentro de /forja/mcp, e /forja/handoffs segue viva
-// renderizando o MESMO componente), Equipe (idem),
-// CC Sessions (segmento Sessões do Changelog, Onda 9). Integrador nasceu na Onda 2
-// (`/forja/integrador`, `ForjaIntegrador`).
-//
-// Onda 7 (2026-09-02): Saúde deixou de apontar pro `/team-mcp/scorecard` — a view do
-// protótipo virou tela própria em `/forja/saude` (`ForjaSaude`). O Scorecard segue vivo
-// e é o destino do drill "ver →" dos cards, não mais o destino da pílula.
+// 2026-12-22 · ADR 0507 ([W]: "acho que precisa separar melhor os assuntos"). O trabalho de dentro é a
+// Equipe; a parte técnica é da Manutenção, com as abas das outras telas da plataforma. Chamados tem tela
+// própria (/voz-do-cliente) e "Decisões do dia" é da Jana: nenhum dos dois passa por aqui.
 
 import { Link, usePage } from '@inertiajs/react';
 // O bundle do protótipo (Onda 1) vive AQUI, não no Cockpit: cada Page do hub é um chunk do Vite,
 // e só o import no componente compartilhado garante o CSS em Aprovações, Trabalho, Gantt,
-// Scorecard e CcSessions. Medido no .snap regenerado em 2026-09-02: sem isto o header de
-// /forja/aprovacoes renderizava como texto empilhado.
+// Scorecard e CcSessions.
 import '../../../../../../../../resources/css/cowork-forja-bundle.css';
-import { Bell, Gavel, Plus, Search, Target } from 'lucide-react';
-
-const COCKPIT_SUBTITLE =
-  'Cockpit do cowork loop — aprovações da equipe, backlog, pipeline de telas F0→F3.5, tarefas de todas as frentes, changelog e atores (humano vs agente).';
-
-export const FORJA_GRUPOS = [
-  { key: 'trabalho',  label: 'Trabalho' },
-  { key: 'esteira',   label: 'Esteira' },
-  { key: 'historico', label: 'Histórico' },
-] as const;
-
-// Ordem = a do protótipo (grupo a grupo). `key` é o `active` que cada Page passa.
-// 2026-12-12 · motor de decisão (ADR 0496) — [W]: "a Forja só vai servir para isso".
-// A faixa passa a ter só o motor e a mesa de aprovações. As outras 4 telas
-// (Trabalho · Saúde · MCP · Changelog/Integrador) SAÍRAM DA VISTA, não do ar:
-// rotas, controllers e testes seguem vivos e abrem pela URL. Nada foi apagado —
-// o servidor MCP, a Governança e 4 rotinas diárias ainda dependem de mcp_tasks.
-export const FORJA_TABS = [
-  { key: 'motor',      grupo: 'trabalho',  label: 'Decisões do dia', href: '/forja/motor',   icon: Target,
-    hint: 'O que o motor sugere fazer hoje, em ordem de resultado por minuto' },
-  { key: 'aprovacoes', grupo: 'trabalho',  label: 'Aprovações', href: '/forja/aprovacoes',   icon: Gavel,
-    hint: 'O que espera por uma decisão sua' },
-] as const;
+import { Bell, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { PageHeader } from '@/Components/PageHeader';
+import SubNav from '@/Components/shared/SubNav';
+import SuperadminTabs from '@/Components/shared/SuperadminTabs';
+import { Button } from '@/Components/ui/button';
+import { ABA_DA_EQUIPE, MODULO_EQUIPE, TITULO_DA_MANUTENCAO, menuDe } from '@/Lib/abas-chamados';
 
 // Abre a command palette global (dona do AppShellV2, atalho ⌘K) sintetizando o
 // keydown que o shell escuta no window.
@@ -70,90 +24,108 @@ function openCommandPalette() {
   );
 }
 
+/** O endereço da aba levando o que a pessoa filtrou; o Planejamento só recebe o que ele lê. */
+function comFiltros(href: string, url: string, soEstes?: string[]): string {
+  const [rota, fixos = ''] = href.split('?');
+  const atuais = [...new URLSearchParams(url.split('?')[1] ?? '')].filter(([k]) => k !== 'visao' && (!soEstes || soEstes.includes(k)));
+  const q = new URLSearchParams([...atuais, ...new URLSearchParams(fixos)]).toString();
+  return q ? `${rota}?${q}` : rota!;
+}
+
 export default function ForjaHub({
   active,
   triagemCount,
   pendencias,
+  novaTarefa,
+  ajustes = false,
 }: {
   active: string;
-  /** contagem viva da fila de triagem — vai pro sino (é a "minha fila" do protótipo) */
+  /** quantas tarefas ainda não têm dono — número no sino */
   triagemCount?: number;
-  /** pendências da mesa de Aprovações — badge na aba, como no protótipo (`fj-tab-badge`) */
+  /** o que espera decisão — número em "Aprovar" */
   pendencias?: number;
+  /** Abre a janela "Nova tarefa" na própria lista (US-FORJA-030); sem ela, o botão leva à triagem. */
+  novaTarefa?: () => void;
+  /** Só o dono vê a porta dos Ajustes, onde se liga cada função. */
+  ajustes?: boolean;
 }) {
-  const sino = triagemCount ?? 0;
+  // A contagem também desce como prop DA PÁGINA em todo controller do hub (Onda 1 do export, §3.1).
+  // A prop explícita VENCE: `Aprovacoes/Index` passa o número que ela mesma mostra.
+  // O hook vem ANTES do `??`: chamada condicional quebra a regra dos hooks do React.
+  const { props, url } = usePage<{ pendencias?: number; filtrosGantt?: string[] }>();
+  const naMesa = pendencias ?? props.pendencias ?? 0;
+  const semDono = triagemCount ?? 0;
 
-  // A contagem também desce como prop DA PÁGINA em todo controller do hub (Onda 1 do
-  // export, §3.1): no protótipo o badge vive no destino Aprovações em TODA view — é o
-  // que avisa que há algo esperando decisão enquanto você está em OUTRA tela. Ler daqui
-  // evita repetir a prop nas 9 Pages e faz a próxima do hub nascer com o badge.
-  // A prop explícita VENCE: `Aprovacoes/Index` já tem a fila em mãos e passa o número
-  // que ela mesma mostra, sem esperar o 2º round-trip do defer.
-  // O hook vem ANTES do `??`: `a ?? usePage()` só chamaria o hook quando `a` fosse
-  // nulo — chamada condicional, que quebra a regra dos hooks do React.
-  const daPagina = usePage<{ pendencias?: number }>().props.pendencias;
-  const naMesa = pendencias ?? daPagina;
+  if (TITULO_DA_MANUTENCAO[active]) {
+    return (
+      <div className="fj-hub" data-testid="forja-hub">
+        <PageHeader title={TITULO_DA_MANUTENCAO[active]} below={<SuperadminTabs />} />
+      </div>
+    );
+  }
+
+  const abas = menuDe(props).find((i) => i.label === MODULO_EQUIPE)?.ghosts ?? [];
+  const noTrabalho = active === 'trabalho' || active === 'quadro';
 
   return (
     <div className="fj-hub" data-testid="forja-hub">
-      <div className="os-page-h">
-        <div className="os-page-h-l">
-          <h1>Forja</h1>
-          <p>{COCKPIT_SUBTITLE}</p>
-        </div>
-        <div className="os-page-h-r">
-          <button type="button" className="fj-bell" title="Minha fila" aria-label="Minha fila" data-testid="forja-sino">
-            <Bell size={14} strokeWidth={1.7} />
-            {sino > 0 && <span className="fj-bell-badge">{sino}</span>}
-          </button>
+      <PageHeader
+        title="Equipe"
+        subtitle="O trabalho de dentro: o que está na fila, sendo feito e entregue"
+        actions={
+          <>
+            <Link href="/forja/triagem" className="fj-bell" title="Tarefas sem dono" aria-label={`Tarefas sem dono${semDono ? `: ${semDono}` : ''}`} data-testid="forja-sino">
+              <Bell size={14} strokeWidth={1.7} aria-hidden />
+              {semDono > 0 && <span className="fj-bell-badge">{semDono}</span>}
+            </Link>
 
-          <button type="button" className="fj-kbtn" onClick={openCommandPalette} title="Paleta de comandos" aria-label="Buscar (⌘K)" data-testid="forja-busca">
-            <Search size={11} />
-            Buscar
-            <kbd>⌘K</kbd>
-          </button>
+            <button type="button" className="fj-kbtn" onClick={openCommandPalette} title="Buscar em todo o sistema" aria-label="Buscar (⌘K)" data-testid="forja-busca">
+              <Search size={11} aria-hidden />
+              Buscar
+              <kbd>⌘K</kbd>
+            </button>
 
-          <div className="fj-viewtabs grouped" data-testid="forja-tabs">
-            {FORJA_GRUPOS.map((grupo) => {
-              const tabs = FORJA_TABS.filter((t) => t.grupo === grupo.key);
-              // Grupo sem aba não vira pílula vazia (2026-12-12: só o grupo Trabalho tem abas).
-              if (tabs.length === 0) return null;
-              return (
-                <div key={grupo.key} className="fj-navgroup" role="group" aria-label={grupo.label}>
-                  <span className="fj-navgroup-lbl" data-testid={`forja-grupo-${grupo.key}`}>{grupo.label}</span>
-                  {tabs.map((t) => {
-                    const Icon = t.icon;
-                    const isActive = t.key === active;
-                    const badge = t.key === 'aprovacoes' ? naMesa : undefined;
-                    // `as="button"`: o CSS do protótipo estiliza `.fj-viewtabs button` — uma âncora
-                    // ficaria sem estilo. O Inertia navega no clique igual.
-                    return (
-                      <Link
-                        key={t.key}
-                        as="button"
-                        type="button"
-                        href={t.href}
-                        title={t.hint}
-                        aria-current={isActive ? 'page' : undefined}
-                        className={isActive ? 'active' : ''}
-                      >
-                        <Icon size={11} />
-                        {t.label}
-                        {badge != null && badge > 0 && <span className="fj-tab-badge">{badge}</span>}
-                      </Link>
-                    );
-                  })}
-                </div>
-              );
-            })}
-          </div>
+            {(naMesa > 0 || active === 'aprovacoes') && (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/forja/aprovacoes" aria-current={active === 'aprovacoes' ? 'page' : undefined} data-testid="forja-aprovar">
+                  Aprovar{naMesa > 0 ? ` (${naMesa})` : ''}
+                </Link>
+              </Button>
+            )}
 
-          <Link href="/forja" className="os-btn primary" data-testid="forja-novo-issue">
-            <Plus size={11} />
-            Novo issue
-          </Link>
-        </div>
-      </div>
+            {ajustes && (
+              <Button asChild variant="ghost" size="icon">
+                <Link href="/forja/desenvolvimento/ajustes" aria-label="Ajustes da equipe" title="Ajustes da equipe" data-testid="forja-ajustes"><SlidersHorizontal aria-hidden /></Link>
+              </Button>
+            )}
+
+            {novaTarefa ? (
+              <Button size="sm" onClick={novaTarefa} data-testid="forja-nova-tarefa"><Plus aria-hidden />Nova tarefa</Button>
+            ) : (
+              <Button asChild size="sm">
+                <Link href="/forja/triagem" data-testid="forja-novo-issue">
+                  <Plus aria-hidden />
+                  Nova tarefa
+                </Link>
+              </Button>
+            )}
+          </>
+        }
+        below={abas.length > 0 && (
+          <SubNav
+            ariaLabel="Seções da Equipe"
+            value={ABA_DA_EQUIPE[active] ?? ''}
+            items={abas.map((a) => ({
+              value: a.key,
+              label: a.label,
+              inertia: true,
+              href: !noTrabalho ? a.href
+                : a.key === 'planejamento' ? comFiltros(a.href, url, props.filtrosGantt ?? [])
+                : a.key === 'entregas' ? a.href : comFiltros(a.href, url),
+            }))}
+          />
+        )}
+      />
     </div>
   );
 }

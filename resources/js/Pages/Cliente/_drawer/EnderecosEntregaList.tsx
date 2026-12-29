@@ -308,9 +308,10 @@ export default function EnderecosEntregaList({ contactId, disabled = false, prin
           produção tinha título 14px/600 e botão contornado de 32px/14px. */}
       <div>
         <div className="flex items-center justify-between gap-2">
-          <h4 className="m-0 text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--text-mute)' }}>
+          {/* h3: o título da gaveta é h2; h4 aqui pulava um nível (axe heading-order). Classes fixam a forma. */}
+          <h3 className="m-0 text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--text-mute)' }}>
             Endereços de entrega / comerciais
-          </h4>
+          </h3>
           {!disabled && editingId === null && (
             <button
               type="button"

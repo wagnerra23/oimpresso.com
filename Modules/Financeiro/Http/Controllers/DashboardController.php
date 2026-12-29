@@ -10,6 +10,7 @@ use Inertia\Response;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\Recursos\SoDinheiro;
 
 /**
  * Dashboard unificado do Financeiro (US-FIN-013).
@@ -72,7 +73,7 @@ class DashboardController extends Controller
                     ['op' => 'contas_payload']
                 )),
 
-                'saldo_total' => Inertia::defer(fn () => (float) ContaBancaria::where('business_id', $businessId)
+                'saldo_total' => Inertia::defer(fn () => (float) app(\Modules\Financeiro\Services\Recursos\ContasReservadas::class)->semReservadas(ContaBancaria::where('business_id', $businessId), $businessId, auth()->user())
                     ->whereNotNull('saldo_cached')
                     ->sum('saldo_cached')),
             ]);
@@ -84,7 +85,7 @@ class DashboardController extends Controller
      */
     private function buildContasPayload(int $businessId): \Illuminate\Support\Collection
     {
-        return ContaBancaria::where('business_id', $businessId)
+        return app(\Modules\Financeiro\Services\Recursos\ContasReservadas::class)->semReservadas(ContaBancaria::where('business_id', $businessId), $businessId, auth()->user())
             ->with('account')
             ->orderByRaw('saldo_cached IS NULL, saldo_cached DESC')
             ->get()
@@ -112,15 +113,16 @@ class DashboardController extends Controller
             ->where('tipo', 'pagar')
             ->whereIn('status', ['aberto', 'parcial']);
 
-        $recebidoMes = TituloBaixa::where('business_id', $businessId)
+        // A perda quita sem o cliente pagar: fora do recebido/pago (a compensação segue como antes).
+        $recebidoMes = SoDinheiro::recebidas(TituloBaixa::where('business_id', $businessId)
             ->whereBetween('data_baixa', [$inicioMes, $fimMes])
             ->whereHas('titulo', fn ($q) => $q->where('tipo', 'receber'))
-            ->whereNull('estorno_de_id');
+            ->whereNull('estorno_de_id'), $businessId);
 
-        $pagoMes = TituloBaixa::where('business_id', $businessId)
+        $pagoMes = SoDinheiro::recebidas(TituloBaixa::where('business_id', $businessId)
             ->whereBetween('data_baixa', [$inicioMes, $fimMes])
             ->whereHas('titulo', fn ($q) => $q->where('tipo', 'pagar'))
-            ->whereNull('estorno_de_id');
+            ->whereNull('estorno_de_id'), $businessId);
 
         return [
             'receber_aberto' => [

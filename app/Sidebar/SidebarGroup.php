@@ -40,6 +40,9 @@ enum SidebarGroup: string
     // nunca aparecem na mesma empresa (o modo associação segue em REDE).
     case Juridico = 'juridico';
 
+    // ── Restaurante ([W] 2026-12-22 · US-REST-002) ── só com o pacote `restaurante_module`.
+    case Restaurante = 'restaurante';
+
     // ── Fallback (collapse fechado por default) ─────────────────────────
     case Mais = 'mais';
 

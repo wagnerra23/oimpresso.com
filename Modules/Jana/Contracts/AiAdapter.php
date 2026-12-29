@@ -53,7 +53,8 @@ interface AiAdapter
      *   jobs_dispatched: int,
      *   error_class: class-string<\Throwable>|null,
      *   cartoes?: list<int>,
-     *   citados?: list<array{tipo: string, id: int}>
+     *   citados?: list<array{tipo: string, id: int}>,
+     *   graficos?: list<array{titulo: string, serie: list<array{rotulo: string, valor: float}>}>
      * }
      */
     public function ultimoResultadoStream(): array;

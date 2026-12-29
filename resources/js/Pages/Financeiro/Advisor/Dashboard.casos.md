@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-29"
 ---
 
 # Casos de uso — /advisor/dashboard
@@ -20,8 +20,8 @@ Charter em **draft** (Onda 31 · US-FIN-037). Portal isolado, **read-only**, gua
 Status: 🧪 (`Advisor/AdvisorRotasContratoTest`)
 Quando o contador entra · Então vê no grid apenas os businesses com grant ATIVO (`revoked_at` nulo), com data da concessão e escopo.
 
-## [BACKLOG] Falta de consentimento LGPD é inequívoca
-Status: ⬜ sem prova — consented_at só aparece como fixture em scope_json; nada assere badge nem KPI de pendência. Vira `UC-ADVD-02` quando existir teste citando o id (G-2).
+## UC-ADVD-02 — Falta de consentimento LGPD é inequívoca
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/CasosDeUsoSemProvaContratoTest.php` — `has_consent` por cliente · `tests/js/financeiro-casos-de-uso-sem-prova.test.tsx` — selo por cartão e contagem dos pendentes)
 Cliente sem consentimento aparece com badge de pendência e os KPIs de topo contam quantos estão pendentes.
 
 ## UC-ADVD-03 — Entrar no cliente é read-only forçado
@@ -32,8 +32,8 @@ O link leva a `/financeiro/{unificado,relatorios}?advisor_view=1&business_id=X` 
 Status: 🧪 (`Advisor/AdvisorRotasContratoTest`)
 Revogado no lado do cliente · Então o card sai do grid e a URL do cliente deixa de responder.
 
-## [BACKLOG] Sem números cross-client
-Status: ⬜ sem prova — Non-Goal declarado, sem asserção. Vira `UC-ADVD-05` quando existir teste citando o id (G-2).
+## UC-ADVD-05 — Sem números cross-client
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/CasosDeUsoSemProvaContratoTest.php` — com título nas duas empresas, nem os valores nem a soma chegam ao portal, e a lista de campos do cartão é fechada)
 O portal nunca soma receita/saldo de clientes diferentes num mesmo número.
 
 ## Trilha do tempo
@@ -42,3 +42,5 @@ O portal nunca soma receita/saldo de clientes diferentes num mesmo número.
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md
 - 2026-12-13 · [CC] revalidado (bump `last_run`) — onda 2 de usabilidade, só apresentação: busca por nome acima de 6 clientes, cartão sem visão liberada explica o que pedir, código de indicação visível no celular, Sair com estado. Props e links iguais.
+- 2026-12-24 · [CC] US-FIN-102: com a função `portal_do_contador` ligada na empresa, o cartão leva a `/advisor/cliente/{empresa}` (UC-ADVC-01). Desligada, a tela não muda.
+- 2026-12-29 · [L+C] revalidado (bump `last_run`): a mudança de 2026-12-25 na tela é o link "Resultado do mês", já descrito acima. UC-ADVD-02 e UC-ADVD-05 saem do backlog com teste.

@@ -74,6 +74,28 @@ class Titulo extends Model
                 (string) $titulo->tipo,
             );
         });
+
+        // US-RB-066 — avisa quem tem documento ligado pela origem quando o título entra ou sai de
+        // quitado (baixa à mão, estorno). Cancelar não é "deixar de ser quitado".
+        static::updated(function (self $titulo): void {
+            if (! $titulo->wasChanged('status') || $titulo->status === 'cancelado') {
+                return;
+            }
+            $antes = (string) $titulo->getOriginal('status');
+            $quitado = $titulo->status === 'quitado';
+            if ($quitado === ($antes === 'quitado')) {
+                return;
+            }
+
+            \Modules\Financeiro\Events\TituloQuitacaoMudou::dispatch(
+                (int) $titulo->business_id,
+                (int) $titulo->getKey(),
+                (string) $titulo->origem,
+                $titulo->origem_id !== null ? (int) $titulo->origem_id : null,
+                $titulo->origem_chave !== null ? (string) $titulo->origem_chave : null,
+                $quitado,
+            );
+        });
     }
 
     protected $fillable = [
@@ -97,6 +119,61 @@ class Titulo extends Model
         'metadata' => 'array',
         'conferido_at' => 'datetime',
     ];
+
+    /**
+     * Motivo de não aceitar baixa em PARTE, ou null. O título com `origem_chave` (mensalidade, agrupamento, devolução)
+     * é seguido por quem o criou só por ele mesmo: desfazer o agrupamento, refazer a devolução e marcar a fatura como
+     * paga não olham o pedaço que a baixa parcial separa, e o mesmo dinheiro seria cobrado ou lançado de novo.
+     */
+    public function bloqueioDeBaixaParcial(): ?string
+    {
+        // `origem_chave` nasceu em 2026-12-01: a mensalidade lançada antes é reconhecida pela origem.
+        return $this->getAttribute('origem_chave') === null && $this->getAttribute('origem') !== 'recurring' ? null
+            : 'Este lançamento veio de outro cadastro (mensalidade, agrupamento ou devolução, por exemplo) e só aceita o valor inteiro.';
+    }
+
+    /**
+     * Por que este título não pode ser pago agora, ou null. Só título a pagar: rejeitado e
+     * pendente esperam o sim (UC-FUNI-22); sem aprovação pedida (null) paga direto.
+     */
+    public function bloqueioDePagamento(): ?string
+    {
+        if ($this->tipo !== 'pagar') {
+            return null;
+        }
+
+        return match ($this->getAttribute('aprovacao_status')) {
+            'pendente' => 'Este pagamento ainda espera aprovação.',
+            'rejeitado' => 'Este pagamento foi rejeitado. Peça a aprovação de novo antes de pagar.',
+            default => null,
+        };
+    }
+
+    /**
+     * O valor do título mudou: a aprovação dada para o valor antigo cai e volta a pendente
+     * (UC-FUNI-26). Não grava — quem muda o valor salva junto. A baixa parcial não passa aqui:
+     * ela só separa o que já foi pago.
+     */
+    public function derrubarAprovacao(): void
+    {
+        if ($this->getAttribute('aprovacao_status') !== 'aprovado') {
+            return;
+        }
+        $this->pedirAprovacao(auth()->id() === null ? null : (int) auth()->id());
+    }
+
+    /** Volta a esperar aprovação e guarda quem pediu: com a alçada ligada, essa pessoa não aprova. Não grava. */
+    public function pedirAprovacao(?int $userId): self
+    {
+        // forceFill: as colunas de aprovação ficam fora do $fillable de propósito.
+        return $this->forceFill([
+            'aprovacao_status' => 'pendente',
+            'aprovado_by' => null,
+            'aprovado_at' => null,
+            'aprovacao_motivo' => null,
+            'metadata' => array_filter(['aprovacao_pedida_por' => $userId]) + (array) ($this->metadata ?? []),
+        ]);
+    }
 
     public function conferidoPor(): BelongsTo
     {

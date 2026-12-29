@@ -100,12 +100,12 @@
   vertical-align: middle;
 }
 .fin-cowork .fin-curadoria .fin-frescor-ic { font-size: var(--fs-1); line-height: 1; }
-.fin-cowork .fin-curadoria .fin-frescor-fresh { background: oklch(0.94 0.04 145); color: oklch(0.42 0.13 145); }
-.fin-cowork .fin-curadoria .fin-frescor-soon { background: oklch(0.95 0.03 145); color: oklch(0.45 0.10 145); }
-.fin-cowork .fin-curadoria .fin-frescor-warning { background: oklch(0.96 0.06 70);  color: oklch(0.42 0.13 60);  }
-.fin-cowork .fin-curadoria .fin-frescor-today { background: oklch(0.96 0.07 60);  color: oklch(0.42 0.18 60);  }
-.fin-cowork .fin-curadoria .fin-frescor-overdue { background: oklch(0.95 0.04 25);  color: oklch(0.50 0.18 25);  }
-.fin-cowork .fin-curadoria .fin-frescor-paid { background: oklch(0.94 0.005 240); color: var(--fin-text-mute); }
+.fin-cowork .fin-curadoria .fin-frescor-fresh { background: var(--color-success-soft); color: var(--color-success-fg); }
+.fin-cowork .fin-curadoria .fin-frescor-soon { background: var(--color-success-soft); color: var(--color-success-fg); }
+.fin-cowork .fin-curadoria .fin-frescor-warning { background: var(--color-warning-soft);  color: var(--color-warning-fg);  }
+.fin-cowork .fin-curadoria .fin-frescor-today { background: var(--color-warning-soft);  color: var(--color-warning-fg);  }
+.fin-cowork .fin-curadoria .fin-frescor-overdue { background: var(--color-destructive-soft);  color: var(--color-destructive-fg);  }
+.fin-cowork .fin-curadoria .fin-frescor-paid { background: var(--fin-bg-soft); color: var(--fin-text-mute); }
 /* ─────────────────────────────────────────────────────────────
  * Audit trail — lista de eventos derivados
  * ───────────────────────────────────────────────────────────── */
@@ -143,11 +143,11 @@
   flex-shrink: 0;
   background: var(--fin-bg-soft);
 }
-.fin-cowork .fin-curadoria .fin-audit-create     .fin-audit-ic { background: oklch(0.94 0.06 145); color: oklch(0.32 0.13 145); }
-.fin-cowork .fin-curadoria .fin-audit-categorize .fin-audit-ic { background: oklch(0.95 0.04 240); color: oklch(0.36 0.13 240); }
-.fin-cowork .fin-curadoria .fin-audit-edit       .fin-audit-ic { background: oklch(0.96 0.05 70);  color: oklch(0.42 0.13 60);  }
-.fin-cowork .fin-curadoria .fin-audit-concil     .fin-audit-ic { background: oklch(0.94 0.04 145); color: oklch(0.32 0.13 145); }
-.fin-cowork .fin-curadoria .fin-audit-alert      .fin-audit-ic { background: oklch(0.95 0.04 25);  color: oklch(0.50 0.18 25);  }
+.fin-cowork .fin-curadoria .fin-audit-create     .fin-audit-ic { background: var(--color-success-soft); color: var(--color-success-fg); }
+.fin-cowork .fin-curadoria .fin-audit-categorize .fin-audit-ic { background: var(--color-info-soft); color: var(--color-info-fg); }
+.fin-cowork .fin-curadoria .fin-audit-edit       .fin-audit-ic { background: var(--color-warning-soft);  color: var(--color-warning-fg);  }
+.fin-cowork .fin-curadoria .fin-audit-concil     .fin-audit-ic { background: var(--color-success-soft); color: var(--color-success-fg); }
+.fin-cowork .fin-curadoria .fin-audit-alert      .fin-audit-ic { background: var(--color-destructive-soft);  color: var(--color-destructive-fg);  }
 .fin-cowork .fin-curadoria .fin-audit-body { flex: 1; min-width: 0; }
 .fin-cowork .fin-curadoria .fin-audit-body header {
   display: flex;
@@ -179,8 +179,8 @@
 .fin-cowork .fin-curadoria .fin-audit-diff .diff-arr { color: var(--fin-text-mute); }
 .fin-cowork .fin-curadoria .fin-audit-diff .diff-from { color: var(--fin-text-mute); text-decoration: line-through; }
 .fin-cowork .fin-curadoria .fin-audit-diff .diff-to { font-weight: 600; }
-.fin-cowork .fin-curadoria .fin-audit-diff .diff-pct.pos { color: oklch(0.45 0.18 145); }
-.fin-cowork .fin-curadoria .fin-audit-diff .diff-pct.neg { color: oklch(0.50 0.18 25); }
+.fin-cowork .fin-curadoria .fin-audit-diff .diff-pct.pos { color: var(--color-success-fg); }
+.fin-cowork .fin-curadoria .fin-audit-diff .diff-pct.neg { color: var(--color-destructive-fg); }
 /* ─────────────────────────────────────────────────────────────
  * Comments — thread + new + badge silent
  * ───────────────────────────────────────────────────────────── */
@@ -214,8 +214,8 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: oklch(0.95 0.04 240);
-  color: oklch(0.36 0.13 240);
+  background: var(--color-info-soft);
+  color: var(--color-info-fg);
   font-size: var(--fs-1);
   font-weight: 700;
   flex-shrink: 0;
@@ -239,7 +239,7 @@
   font-size: var(--fs-4);
   line-height: 1;
 }
-.fin-cowork .fin-curadoria .fin-comment-x:hover { color: oklch(0.50 0.18 25); }
+.fin-cowork .fin-curadoria .fin-comment-x:hover { color: var(--color-destructive-fg); }
 .fin-cowork .fin-curadoria .fin-comment-body p {
   margin: 2px 0 0;
   font-size: var(--fs-2);
@@ -259,7 +259,7 @@
   padding: 6px 8px;
   border: 1px solid var(--fin-line);
   border-radius: 4px;
-  background: white;
+  background: var(--surface);
   color: var(--fin-text);
 }
 .fin-cowork .fin-curadoria .fin-comment-new textarea:focus {
@@ -291,8 +291,8 @@
   gap: 3px;
   padding: 1px 6px;
   border-radius: 99px;
-  background: oklch(0.95 0.04 240);
-  color: oklch(0.36 0.13 240);
+  background: var(--color-info-soft);
+  color: var(--color-info-fg);
   font-size: var(--fs-1);
   font-weight: 600;
   vertical-align: middle;

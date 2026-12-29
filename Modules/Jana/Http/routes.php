@@ -78,6 +78,14 @@ Route::group(
         Route::get('/conversa', [\Modules\Jana\Http\Controllers\ChatController::class, 'index'])
             ->name('jana.chat.index');
 
+        // ---- Conectar meu Claude (US-COPI-155) — só o dono, só as conexões dele ----
+        Route::get('/conectar-claude', [\Modules\Jana\Http\Controllers\ConectarClaudeController::class, 'index'])
+            ->name('jana.conectar-claude.index');
+        Route::post('/conectar-claude', [\Modules\Jana\Http\Controllers\ConectarClaudeController::class, 'conectar'])
+            ->middleware('throttle:10,1')->name('jana.conectar-claude.conectar');
+        Route::delete('/conectar-claude/{id}', [\Modules\Jana\Http\Controllers\ConectarClaudeController::class, 'desligar'])
+            ->whereNumber('id')->name('jana.conectar-claude.desligar');
+
         // ---- Configurações dos módulos conectados (ADR 0501) ----------------
         // A permissão é a do módulo dono, conferida em ModulosConectados.
         Route::post('/modulos/{modulo}/ajustes/{ajuste}', [\Modules\Jana\Http\Controllers\ModulosController::class, 'salvar'])
@@ -87,6 +95,12 @@ Route::group(
         // ---- Tela única (RUNBOOK-tela-unica, etapa 2) ------------------------
         // Conversa no centro; Tarefas, Metas e Ajustes ao lado. Com a chave da empresa
         // desligada (padrão) volta para o Painel. Só troca a raiz `/ia` na etapa 8.
+        //
+        // As ESCRITAS daqui (ler foto de nota com a IA, criar/apagar assunto, esquecer
+        // combinado, descartar rascunho, linha do "mudou ao lado" e o desfazer) exigem
+        // `can:jana.chat`, a mesma permissão de conversar: escrevem na conversa ou mandam
+        // conteúdo ao modelo. Leituras seguem com `jana.access`. Auditoria Jana
+        // 2026-12-22, lote L2, P4.3.
         Route::get('/unica', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'index'])
             ->name('jana.unica');
         Route::get('/unica/trabalhos', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'trabalhos'])
@@ -95,15 +109,37 @@ Route::group(
         Route::get('/unica/ficha/{tipo}/{id}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'ficha'])
             ->where(['tipo' => '[a-z_]+', 'id' => '[0-9]{1,18}'])
             ->name('jana.unica.ficha');
+        // Foto de nota (UC-JUNICA-65): a Jana lê e a conta a pagar abre preenchida ao lado. Nada é gravado aqui.
+        Route::post('/unica/nota', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'lerNota'])
+            ->middleware(['can:jana.chat', 'throttle:10,1'])->name('jana.unica.nota');
         // Descartar o rascunho que a Jana preencheu numa tela ao lado (UC-JUNICA-34). Só o da própria
         // pessoa, na própria empresa; não muda o registro.
         Route::post('/unica/rascunhos/{id}/descartar', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'descartarRascunho'])
             ->where(['id' => '[0-9]{1,18}'])
+            ->middleware('can:jana.chat')
             ->name('jana.unica.rascunho.descartar');
+        // Assuntos (UC-JUNICA-55): cada pessoa cria e apaga os dela; os de partida vêm dos módulos.
+        Route::post('/unica/assuntos', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'criarAssunto'])
+            ->middleware(['can:jana.chat', 'throttle:30,1'])->name('jana.unica.assuntos.criar');
+        Route::delete('/unica/assuntos/{id}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'apagarAssunto'])
+            ->whereNumber('id')->middleware('can:jana.chat')->name('jana.unica.assuntos.apagar');
+        // "O que combinamos aqui" (UC-JUNICA-56): esquecer um combinado do assunto.
+        Route::delete('/unica/assuntos/{id}/combinados/{indice}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'esquecerCombinado'])
+            ->whereNumber(['id', 'indice'])->middleware('can:jana.chat')->name('jana.unica.assuntos.combinado.esquecer');
+        // UC-JUNICA-34: dos registros abertos ao lado, os que têm rascunho da Jana sem salvar (pergunta antes de sair).
+        Route::post('/unica/rascunhos/abertos', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'rascunhosAbertos'])
+            ->middleware('throttle:60,1')
+            ->name('jana.unica.rascunhos.abertos');
         // Procurar conversas: título e mensagens, só as da própria pessoa (UC-JUNICA-21).
         Route::get('/unica/conversas/busca', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'buscarConversas'])
             ->middleware('throttle:60,1')
             ->name('jana.unica.conversas.busca');
+        // UC-JUNICA-33: salvou na tela ao lado, a conversa recebe a linha do que mudou.
+        Route::post('/unica/conversas/{id}/mudou-ao-lado', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'mudouAoLado'])
+            ->whereNumber('id')->middleware('can:jana.chat')->name('jana.unica.mudou-ao-lado');
+        // UC-JUNICA-38: "Desfazer" na conversa, até o tempo que o módulo dá depois do Salvar.
+        Route::post('/unica/conversas/{id}/desfazer-ao-lado', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'desfazerAoLado'])
+            ->whereNumber('id')->middleware(['can:jana.chat', 'throttle:30,1'])->name('jana.unica.desfazer-ao-lado');
 
         // ---- Cockpit — DESATIVADO na onda 3, arquivo removido na onda 4 ------
         // O `ChatController@cockpit` renderizava `Jana/Cockpit`, que responde MOCK
@@ -166,8 +202,10 @@ Route::group(
         // Tela de ativação do plano Pro. Qualquer usuário auth do business (o
         // grupo /ia já exige auth). Distinta de Admin\JanaProController (preview
         // JSON superadmin). Tradução F3 do design aprovado `Jana Pro - Paywall CC`.
-        // Billing real (Asaas) = Sprint JANA-B; esta tela hoje ativa estado mock.
+        // Billing real (Asaas) = Sprint JANA-B; a tela registra o pedido e a plataforma liga.
         Route::get('/pro',                                 'ProController@index')->name('jana.pro.index');
+        Route::post('/pro/pedido',                         'ProController@pedir')->name('jana.pro.pedir');
+        Route::delete('/pro/pedido',                       'ProController@desistir')->name('jana.pro.desistir');
 
         // ---- Metas CRUD ----------------------------------------------------
         Route::resource('/metas',                          'MetasController', ['names' => [
@@ -216,12 +254,21 @@ Route::group(
         // O DISPARO continua PR próprio — o CTA segue "Revisar".
         Route::get('/acoes',                               [\Modules\Jana\Http\Controllers\AcaoHitlController::class, 'index'])->name('jana.acoes.index');
         Route::get('/acoes/{acao}/previa',                 [\Modules\Jana\Http\Controllers\AcaoHitlController::class, 'previa'])->name('jana.acoes.previa');
-        Route::post('/acoes/{acao}/aprovar',               [\Modules\Jana\Http\Controllers\AcaoHitlController::class, 'aprovar'])->name('jana.acoes.aprovar');
+        // Aprovar tem permissão PRÓPRIA (`jana.acoes.aprovar`, auditoria Jana 2026-12-22,
+        // P4.2): hoje só registra o recibo, mas quando o disparo for ligado esta aprovação
+        // vira o gate do envio ao cliente. Ver e prever seguem com `jana.access`.
+        Route::post('/acoes/{acao}/aprovar',               [\Modules\Jana\Http\Controllers\AcaoHitlController::class, 'aprovar'])
+            ->middleware('can:jana.acoes.aprovar')
+            ->name('jana.acoes.aprovar');
 
         // ---- Alertas -------------------------------------------------------
         Route::get('/alertas',                             'AlertasController@index')->name('jana.alertas.index');
         Route::get('/alertas/config',                      'AlertasController@config')->name('jana.alertas.config');
-        Route::patch('/alertas/config',                    'AlertasController@updateConfig')->name('jana.alertas.config.update');
+        // Os alertas são de desvio de META: configurar é gerir metas (auditoria P4.4).
+        // Hoje a rota não grava nada; a permissão nasce antes da US-COPI-061 ligar a gravação.
+        Route::patch('/alertas/config',                    'AlertasController@updateConfig')
+            ->middleware('can:jana.metas.manage')
+            ->name('jana.alertas.config.update');
 
         // ---- Memória (tela "O Copiloto lembra de você", LGPD US-COPI-MEM-012) -
         // MemoriaController migrado pra Modules/KB em Fase 3.7 (drift resolution).
@@ -311,6 +358,17 @@ Route::group(
     }
 );
 
+// Conexões de IA (US-COPI-156): aba de Plataforma › Manutenção. Fora do grupo /ia de propósito: vê
+// todas as empresas, então o portão é o middleware `superadmin`, não a permissão da Jana.
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', 'superadmin', 'throttle:superadmin'])
+    ->prefix('superadmin/conexoes-ia')->name('jana.conexoes-ia.')->group(function () {
+        Route::get('/', [\Modules\Jana\Http\Controllers\ConexoesIaController::class, 'index'])->name('index');
+        Route::delete('/{id}', [\Modules\Jana\Http\Controllers\ConexoesIaController::class, 'cortar'])
+            ->whereNumber('id')->name('cortar');
+        Route::delete('/empresa/{empresa}', [\Modules\Jana\Http\Controllers\ConexoesIaController::class, 'cortarEmpresa'])
+            ->whereNumber('empresa')->name('cortar-empresa');
+    });
+
 // ===========================================================================
 // 1.b) Redirects 301 — URLs antigas após modularização (TeamMcp + KB)
 // ===========================================================================
@@ -326,9 +384,9 @@ Route::redirect('/copiloto/admin/cc-sessions',  '/team-mcp/cc-sessions',  301);
 // Split KB (2026-05-03) — clients novos devem chamar /kb diretamente:
 Route::middleware(['web'])->group(function () {
     Route::redirect('/copiloto/admin/memoria', '/kb', 301);
-    Route::redirect('/copiloto/admin/memoria/{slug}/show', '/kb/{slug}/show', 301)
+    Route::redirect('/copiloto/admin/memoria/{slug}/show', '/kb', 301)
         ->where('slug', '[A-Za-z0-9\-_]+');
-    Route::redirect('/copiloto/admin/memoria/{slug}/history', '/kb/{slug}/history', 301)
+    Route::redirect('/copiloto/admin/memoria/{slug}/history', '/kb', 301)
         ->where('slug', '[A-Za-z0-9\-_]+');
 });
 

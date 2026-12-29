@@ -1,32 +1,62 @@
-# Gerado por scripts/qa/screen-grade-seed.mjs a partir do baseline canônico
-# screen-grades-baseline-2026-05-30.json (método "SCREEN-GRADE-9.75").
-# A nota 16-dim é LLM-as-judge (agente screen-qa) — NÃO editar à mão.
-# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+# Re-nota da tela pelo agente screen-qa-specialist (2026-12-19/20), antes do merge.
+# ⚠️ NOTA DE LEITURA DE CÓDIGO + VITEST: .tsx, charter, casos.md, protótipo (`Faturas()` de
+#    cobranca-recorrente-page.jsx) e InvoiceController lidos no worktree (origin/main 3fa18ceb00 +
+#    as mudanças deste PR). Produção NÃO foi aberta: nenhuma dimensão veio de render em prod.
+#    Mobile-fit, perf e a11y além do vitest são as dimensões que só a medição em prod confirma.
+# Nota = média simples das 16 dimensões (persona eliana, peso 1× em todas).
 screen: RecurringBilling/Faturas/Index
 path: resources/js/Pages/RecurringBilling/Faturas/Index.tsx
 archetype: list
 persona: eliana
-nota: 87
+nota: 91
 nivel: "Leader"
-baseline_anterior: 85   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 87   # ratchet: nota de 2026-07-05; não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Lista de faturas estado-da-arte agora no AppShellV2 com Select do DS e re-skin stone+roxo (#1988/#2212/#2666); criação avulsa segue 'em breve' e o CancelDialog ainda sem semântica de dialog."
-dimensoes: { density: 88, discoverability: 88, speed_to_task: 82, error_recovery: 86, cognitive_load: 87, aesthetic_usability: 90, affordance: 86, brand_confidence: 88, mobile_fit: 84, a11y_wcag: 78, i18n_ptbr: 92, performance_perceived: 90, information_hierarchy: 90, microcopy: 90, internal_consistency: 88, preflight_conformance: 85 }
+source: screen-qa-2026-12-19-pre-merge
+graded_at: "2026-12-20"
+medicao: leitura-de-codigo+vitest   # prod não aberto; cobrança segue desligada em prod
+resumo: "Cancelar passou ao AlertDialog do DS (foco preso, Esc, foco volta à linha) e por fetch: antes ia por router.post a um endpoint JSON e o Inertia abria o JSON cru num modal. Recusa do servidor fica no diálogo. Dois vazios, prazo só em fatura aberta, hero no tom do protótipo sem a série inventada, nota técnica do rodapé fora, ações com nome acessível. Falta: contagem por status nos chips (servidor), título 22/700 (PageHeader do DS) e medir em prod."
+dimensoes: { density: 90, discoverability: 89, speed_to_task: 85, error_recovery: 93, cognitive_load: 92, aesthetic_usability: 92, affordance: 90, brand_confidence: 92, mobile_fit: 85, a11y_wcag: 92, i18n_ptbr: 93, performance_perceived: 90, information_hierarchy: 91, microcopy: 93, internal_consistency: 92, preflight_conformance: 92 }
+evidencia:
+  density: "8 colunas, CNPJ secundário, pílula e etiqueta de gateway (Index.tsx, tabela); chips de status sem contagem (o protótipo tem)"
+  discoverability: "Busca com atalho / e kbd; o ? agora lista só os atalhos desta tela (ATALHOS_FATURAS + CheatSheet prop atalhos); falta a contagem por status"
+  speed_to_task: "Ações por linha (cancelar, gerar/imprimir boleto, copiar linha); busca só aplica no Enter; criar avulsa e reenviar são Non-Goals do charter"
+  error_recovery: "Recusa do cancelamento (422 'use estorno', 403, sem conexão) fica escrita em role=alert dentro do diálogo, que segue aberto (handleCancel); antes, router.post num endpoint JSON (InvoiceController.php:154 devolve JsonResponse) caía no handleNonInertiaResponse do Inertia 3.0.3 e mostrava o JSON cru"
+  cognitive_load: "Saiu o rodapé com 'POST /financeiro/rb-invoices/{id}/cancelar (US-RB-042) … audit log Spatie'; vencimento de fatura paga não diz mais 'há 40d'"
+  aesthetic_usability: "Hero bg-foreground como .cr-stat-hero do protótipo; sem o sparkline de 12 pontos derivado do total (série inventada). Título segue 24/600 contra 22/700 do protótipo (PageHeader compartilhado)"
+  affordance: "Cada ação diz a fatura: 'Cancelar fatura F-…', 'Gerar boleto da fatura …', 'Imprimir boleto … (abre em nova aba)'"
+  brand_confidence: "Zero cor crua na tela (grep emerald|amber|rose|stone|white = 0); Atrasado só fica vermelho com count_overdue > 0 (protótipo tone neg)"
+  mobile_fit: "Tabela com overflow-x e grid de KPI responsivo; cabe em 1280 não foi medido nesta passagem"
+  a11y_wcag: "AlertDialog do DS (role=alertdialog, foco preso, Esc), foco volta ao botão de origem (onCloseAutoFocus, o Radix sem Trigger mandava ao body), caption sr-only + th scope=col, nav de paginação rotulada, ícones aria-hidden, vazio em role=status. CheatSheet compartilhado ainda é dialog feito à mão sem foco preso"
+  i18n_ptbr: "Copy em PT-BR; a recusa 422 vem do servidor com 'Invoice já paga' (palavra em inglês, fora desta tela)"
+  performance_perceived: "kpis e invoices em Inertia::defer com skeleton; reload parcial only:[invoices,kpis]"
+  information_hierarchy: "Hero > pendente > atrasado > total; prazo só onde decide ação (aberta/atrasada)"
+  microcopy: "Textos do protótipo no diálogo e nos dois vazios ('Nenhuma fatura gerada ainda.' × 'Nenhuma fatura encontrada.'); toast 'Fatura F-… cancelada.'"
+  internal_consistency: "Primitivos do DS (AlertDialog, Button destructive, Select) em vez de hand-roll"
+  preflight_conformance: "casos.md com UC-RBFAT-20/21 + teste que morde (6/6 vermelho na versão anterior); charter last_validated 2026-05-17 e visual_source marcado como rastro esperam decisão [W]"
 gaps:
-  - dim: "preflight_conformance"
-    best_of_class: "DS v4 — zero sky/orange cru em badges + casos.md ao lado"
-    fix: "Badges de gateway ainda com orange-50/sky-50 cru (Inter/Asaas) e status com rose/emerald/amber cru; tokenizar e criar Index.casos.md (charter já existe)"
-    esforco: baixo
-    origin: regrade-onda1-2026-07-05
-  - dim: "A11y-WCAG"
-    best_of_class: "Linear — dialog com foco-trap e botões nativos"
-    fix: "CancelDialog não tem role=dialog/aria-modal nem focus-trap (só Esc no Index não fecha o dialog); adicionar"
-    esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
+  - dim: "Discoverability"
+    best_of_class: "Linear: filtro de status mostra a contagem de cada estado, o operador vê onde está o trabalho antes de clicar"
+    fix: "Servidor manda contagem por status (prop deferida) e o chip mostra o número, como o protótipo (`{l} <span>{n}</span>`)"
+    esforco: medio
+    origin: screen-qa-2026-12-19-pre-merge
+  - dim: "Aesthetic-usability"
+    best_of_class: "Stripe: um cabeçalho de página para o app inteiro, com escala tipográfica única"
+    fix: "Título 22px/700 do protótipo vem do PageHeader compartilhado (decisão de DS, não desta tela)"
+    esforco: medio
+    origin: Faturas-Index-visual-comparison-2026-11-23
   - dim: "Speed-to-task"
-    best_of_class: "Stripe — ação 'Nova fatura' funcional + reenviar cobrança"
-    fix: "Botão 'Nova fatura' está disabled 'em breve'; habilitar criação avulsa e ação reenviar boleto/pix por linha"
-    esforco: alto
-    origin: screen-grades-baseline-2026-05-30
+    best_of_class: "Stripe Billing: busca que filtra enquanto digita, com debounce, sem tecla de confirmação"
+    fix: "Aplicar a busca com debounce (~300ms) além do Enter; muda o volume de requisições, decidir com o dono"
+    esforco: baixo
+    origin: screen-qa-2026-12-19-pre-merge
+  - dim: "A11y-WCAG"
+    best_of_class: "Radix/shadcn Dialog: foco preso e devolvido em todo overlay"
+    fix: "Passar o CheatSheet compartilhado para o Dialog do DS (afeta as outras telas da Cobrança Recorrente)"
+    esforco: baixo
+    origin: screen-qa-2026-12-19-pre-merge
+  - dim: "Mobile-fit"
+    best_of_class: "Medição em 1280 e 1440 com scrollWidth <= clientWidth por contêiner"
+    fix: "Medir em prod (biz=1, cobrança desligada) depois do deploy; sem isso a dimensão não sobe"
+    esforco: baixo
+    origin: screen-qa-2026-12-19-pre-merge

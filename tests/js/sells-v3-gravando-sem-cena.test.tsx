@@ -121,10 +121,14 @@ describe('Venda V3 gravando · sem dados de cena', () => {
     expect(screen.getByText('Rastreio / conhecimento')).toBeTruthy();
     expect(screen.getByText('Endereço de entrega')).toBeTruthy();
     expect(screen.queryByText('A venda grava só o valor do frete')).toBeNull();
-    // O que a venda ainda não grava não aparece, e a tela diz qual é.
-    expect(screen.queryByText('Renavam')).toBeNull();
-    expect(screen.queryByText('Data da coleta')).toBeNull();
-    expect(screen.getByText(/Renavam, ANTT, modalidade, UF de destino, marca, coleta e previsão/)).toBeTruthy();
+    // UC-V430 ([L] 18/12/2026): Renavam, modalidade, UF de destino e coleta passaram a ser gravados.
+    expect(screen.getByText('Renavam')).toBeTruthy();
+    expect(screen.getByText('Data da coleta')).toBeTruthy();
+    // UC-V434: ANTT, marca e previsão de entrega também passaram a ser gravados; o aviso saiu.
+    expect(screen.getByText('ANTT / RNTRC')).toBeTruthy();
+    expect(screen.getByText('Marca')).toBeTruthy();
+    expect(screen.getByText('Previsão de entrega')).toBeTruthy();
+    expect(screen.queryByText(/ainda não são gravados pela nova venda/)).toBeNull();
   });
 
   it('UC-V405 · controle: sem a gravação, o preview segue com transportadora, veículo e endereço', () => {
@@ -187,18 +191,21 @@ describe('Venda V3 gravando · sem dados de cena', () => {
     expect(screen.queryByText(/Ainda não gravada/)).toBeNull();
   });
 
-  it('UC-V407 · gravando, o detalhe do item não traz NCM, CFOP nem alíquota fixos e diz por quê', () => {
+  it('UC-V407 · gravando, o detalhe do item não traz NCM, CFOP nem alíquota fixos: a Tributação é a do cadastro, só para conferir', () => {
     render(<SellsCreateV3 businessId={1} cena={cenaGravando} gravacao={gravacao} />);
     fireEvent.click(screen.getByRole('button', { name: /Impostos/ }));
 
-    expect(screen.getByText('O detalhe do item ainda não está disponível na nova venda')).toBeTruthy();
-    // Sem a barra de abas não há caminho até a Tributação. É este assert que separa os dois
-    // modos: o NCM ausente sozinho passaria também numa aba que não fosse a Tributação.
-    expect(screen.queryByRole('tablist', { name: 'Detalhe do item' })).toBeNull();
+    // Desde 2026-12-22 a aba existe gravando, mas só lê o cadastro do produto (decisão [W]
+    // 2026-11-19, #11191: a venda avisa a natureza dos itens e leva ao atalho de correção).
+    const abas = screen.getByRole('tablist', { name: 'Detalhe do item' });
+    expect(within(abas).getByRole('tab', { name: /Tributação/ }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('Só para conferir: quem define a tributação é o Fiscal')).toBeTruthy();
+    // Os valores da cena não aparecem e nada se edita nem se confirma.
     expect(screen.queryByDisplayValue('39199090')).toBeNull();
     expect(screen.queryByDisplayValue('5102')).toBeNull();
     expect(screen.queryByText('Confirmar item')).toBeNull();
     expect(screen.queryByText(/pendência/)).toBeNull();
+    expect(within(screen.getByRole('dialog')).queryAllByRole('textbox')).toHaveLength(0);
   });
 
   it('UC-V407 · controle: sem a gravação, o detalhe do item segue com a aba Tributação da cena', () => {
@@ -210,12 +217,12 @@ describe('Venda V3 gravando · sem dados de cena', () => {
 
     expect(screen.getByDisplayValue('39199090')).toBeTruthy();
     expect(screen.getByText('Confirmar item')).toBeTruthy();
-    expect(screen.queryByText('O detalhe do item ainda não está disponível na nova venda')).toBeNull();
+    expect(screen.queryByText('Na nova venda, o detalhe mostra só o que é gravado')).toBeNull();
   });
   /* UC-V408 — comissão: o seletor "Base" abre pelo teclado (o Radix monta as opções só aberto). */
   function abrirBaseDaComissao() {
     fireEvent.click(screen.getByRole('button', { name: 'Configurar comissão' }));
-    fireEvent.click(screen.getByRole('button', { name: '+ Funcionário' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Funcionário' }));
     // "Líquido de desconto" também é rótulo da faixa de bases no topo da gaveta (UC-V411):
     // o seletor é o que está dentro de um botão.
     const trigger = screen.getAllByText('Líquido de desconto').map((e) => e.closest('button')).find(Boolean) as HTMLElement;
@@ -269,6 +276,25 @@ describe('Venda V3 gravando · sem dados de cena', () => {
     expect(screen.queryByText('Plano de contas')).toBeNull();
     const texto = document.body.textContent ?? '';
     for (const cena of ['VD-2026', 'Caixa financeiro', 'Banco Itaú', 'Banco Sicredi', 'Recebido em depósito']) {
+      expect(texto).not.toContain(cena);
+    }
+  });
+
+  it('UC-V436 · gravando com as contas do Financeiro, a conta de destino aparece só com as contas da empresa; o plano de contas segue fora', () => {
+    const contas = [{ id: 7, accountId: 31, nome: 'Conta Empresa Teste' }];
+    render(<SellsCreateV3 businessId={1} cena={cenaGravando} gravacao={{ ...gravacao, contas }} />);
+    gerarParcelas();
+
+    expect(screen.getByText('Caixa / conta de destino')).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Conta' })).toBeTruthy();
+    // Padrão: sem conta — nenhuma conta é escolhida pela tela.
+    expect(screen.getAllByText('Sem conta de destino').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Conta de destino e plano de contas ainda não são gravados pela nova venda.')).toBeNull();
+
+    editarPrimeiraParcela();
+    expect(screen.queryByText('Plano de contas')).toBeNull();
+    const texto = document.body.textContent ?? '';
+    for (const cena of ['Caixa financeiro', 'Banco Itaú', 'Banco Sicredi', 'Recebido em depósito']) {
       expect(texto).not.toContain(cena);
     }
   });

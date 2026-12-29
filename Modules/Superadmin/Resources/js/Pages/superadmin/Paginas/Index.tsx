@@ -25,6 +25,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { PageHeader } from '@/Components/PageHeader';
+import SuperadminTabs from '../_components/SuperadminTabs';
 import EmptyState from '@/Components/shared/EmptyState';
 import { plural } from '../_components/assinatura';
 
@@ -39,7 +40,7 @@ function PaginasIndex({ paginas }: Props) {
 
   return (
     <div className="pb-8">
-      <PageHeader
+      <PageHeader below={<SuperadminTabs />}
         title="Páginas do site"
         subtitle="Conteúdo institucional publicado em /page/{slug}"
         actions={

@@ -15,6 +15,7 @@ use Modules\Producao\Http\Controllers\OrdemCustoController;
 use Modules\Producao\Http\Controllers\OrdemFichaController;
 use Modules\Producao\Http\Controllers\OrdemMaterialController;
 use Modules\Producao\Http\Controllers\OrdemSituacaoController;
+use Modules\Producao\Http\Controllers\OrdensController;
 use Modules\Producao\Http\Controllers\OsDaVendaController;
 use Modules\Producao\Http\Controllers\PainelController;
 use Modules\Producao\Http\Controllers\PostoOperadoresController;
@@ -161,6 +162,8 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::post('quadro/mover', [QuadroController::class, 'mover'])->name('quadro.mover');
         // Painel (UC-PCV-01..04, 29): o que trava a produção hoje; os indicadores abrem o quadro filtrado.
         Route::get('painel', [PainelController::class, 'index'])->name('painel.index');
+        // [W] 2026-12-21: lista geral de Ordens de Serviço (os-page.jsx), atrás da flag useV2ProducaoOrdens por empresa.
+        Route::get('ordens', [OrdensController::class, 'index'])->name('ordens.index');
     });
 
 // ── Thread 07 · Linha do tempo por máquina (UC-PCV-08, 09, 30) — reprogramar é PUT etapas/{id}/reprogramar ──
@@ -202,4 +205,6 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::post('vendas/{id}/criar-os', [OsDaVendaController::class, 'criar'])->whereNumber('id')->name('vendas.criar-os');
         // Roteiro padrão da empresa: a OS do produto sem roteiro usa este (um por empresa).
         Route::put('roteiros/{id}/padrao', [RoteirosController::class, 'padrao'])->whereNumber('id')->name('roteiros.padrao');
+        // Desativar/reativar o roteiro (UC-PCROT-17): inativo não gera OS nem entra no prazo; o vínculo dos produtos fica.
+        Route::put('roteiros/{id}/ativo', [RoteirosController::class, 'ativo'])->whereNumber('id')->name('roteiros.ativo');
     });

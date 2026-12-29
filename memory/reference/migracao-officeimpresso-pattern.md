@@ -29,7 +29,9 @@ authority: canonical
 - **Fonte:** `EMPRESA WHERE ATIVO='S'` (113 cols)
 - **Alvo:** `contacts` (type=both, multi-tenant business_id) + `business.tax_number_1` se for entidade própria
 - **Importer:** `scripts/legacy-migration/import-empresas.py`
-- **NÃO migrar:** `CERTIFICADO` (PKCS#12 base64), `CERTIFICADO_SENHA`, `WEB_SERVICE_SENHA`, `NFSE_SENHA`, `NFCE_*_CSC`, `APP_SENHA`, `NFE_NUMSERIE` → registro futuro Vaultwarden
+- **Certificado A1 (decisão [W] 2026-12-28):** `CERTIFICADO` + `CERTIFICADO_SENHA` vão direto do Delphi para o cofre de produção com `scripts/legacy-migration/enviar-certificado.py` → `php artisan nfe:receber-certificado`, sem arquivo, log nem tela no meio. O `import-empresas.py` continua sem ler esses campos. Não pedir o .pfx ao cliente
+- **Tributação (decisão [W] 2026-12-28):** sai do Delphi, não do contador. NF-e por `extract-regras-fiscais.py`; se o cliente usa NFS-e, e com que serviço, ISS e município, por `extract-nfse.py`
+- **NÃO migrar:** `WEB_SERVICE_SENHA`, `NFSE_SENHA`, `NFCE_*_CSC`, `APP_SENHA`, `NFE_NUMSERIE` → registro futuro Vaultwarden
 - **Chave dedupe:** `cpf_cnpj` normalizado (digits only)
 - **Status:** ✅ validado WR2 biz=1 (4 entidades · PRs #593/#596 fix Eloquent cast)
 
@@ -188,12 +190,14 @@ ssh hostinger 'cd ... && php artisan tinker --execute="echo \DB::table(\"vehicle
 
 ## 6. Hooks LGPD obrigatórios
 
-- **`EMPRESA_SECRET_FIELDS`** em `import-empresas.py` — set hardcoded de cols a NÃO migrar (8 campos sensitivos)
+- **`EMPRESA_SECRET_FIELDS`** em `import-empresas.py` — colunas que esse importer não lê. O certificado A1 tem caminho próprio, sem passar por log nem arquivo (Fase 1)
 - **`Contact::canReceiveEmailNotification()`** — checar antes de qualquer email pós-import (LGPD opt-in)
 - **Vaultwarden** pra credenciais bancárias (`CLIENTID`, `CLIENTSECRET`, `KEYFILE`, `CERTFILE`, `APPKEY` em `CONTAS.*`)
 - **Não logar** `tax_number_1` raw — sempre `[REDACTED]` ou usar `PiiRedactor`
 
 ## 7. Refs canon
+
+- [CASOS-DE-USO.md](../../scripts/legacy-migration/CASOS-DE-USO.md) — regras de produto, compra e venda na migração, cada uma com o teste que a prova
 
 - [ADR 0093](../decisions/0093-multi-tenant-isolation-tier-0.md) — Multi-tenant Tier 0 IRREVOGÁVEL
 - [ADR 0105](../decisions/0105-cliente-como-sinal-guiar-sem-mandar.md) — Cliente como sinal qualificado

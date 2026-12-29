@@ -115,6 +115,54 @@ class TarefasController extends Controller
         ]);
     }
 
+    /**
+     * GET /api/app/tarefas/responsaveis — quem pode ser responsável de uma tarefa nova (tarefa pela
+     * conversa da Jana). Sem permissão de atribuir, só o próprio usuário.
+     */
+    public function responsaveis(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $bizId = (int) $user->business_id;
+        if (! $this->temEssentials($user, $bizId)) {
+            return response()->json(['erro' => 'sem_permissao', 'mensagem' => 'Sua empresa não tem o módulo de tarefas.'], 403);
+        }
+
+        return response()->json(['responsaveis' => $this->todos->responsaveis($user, $bizId), 'eu' => (int) $user->id]);
+    }
+
+    /**
+     * POST /api/app/tarefas — cria a ToDo pela mesma gravação da tela (ADR 0440: o usuário confirma
+     * no cartão da conversa, o sistema grava). Body: titulo, responsavel_id?, prazo? (AAAA-MM-DD).
+     */
+    public function criar(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $bizId = (int) $user->business_id;
+        if (! $this->temEssentials($user, $bizId)) {
+            return response()->json(['erro' => 'sem_permissao', 'mensagem' => 'Sua empresa não tem o módulo de tarefas.'], 403);
+        }
+        $dados = $request->validate([
+            'titulo' => ['required', 'string', 'min:3', 'max:255'],
+            'responsavel_id' => ['nullable', 'integer', 'min:1'],
+            'prazo' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        try {
+            $t = $this->todos->criar($user, $bizId, trim((string) $dados['titulo']),
+                isset($dados['responsavel_id']) ? (int) $dados['responsavel_id'] : null, $dados['prazo'] ?? null);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['erro' => 'responsavel', 'mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'id' => 'todo:' . $t['id'],
+            'titulo' => $t['titulo'],
+            'responsavel' => $t['responsavel'],
+            'prazo' => $t['prazo'],
+            'mensagem' => 'Tarefa criada: ' . $t['titulo'] . ($t['responsavel'] ? ' — para ' . $t['responsavel'] : '') . '.',
+        ], 201);
+    }
+
     /** As próximas N tarefas do usuário (ToDo + Ponto), prazo mais próximo primeiro — para o Início. */
     public function proximasPara(User $user, int $n = 3): array
     {

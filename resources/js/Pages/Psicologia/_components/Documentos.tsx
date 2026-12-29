@@ -13,6 +13,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { dataBR } from './tipos';
+import { hojeLocal } from '@/Lib/datetime-br';
 
 export interface DocumentoEmitido {
   id: number;
@@ -28,7 +29,7 @@ function p7sEmBase64(arquivo: File): Promise<string> {
 }
 
 function Emitir({ planoId, tipos }: { planoId: number; tipos: Record<string, string> }) {
-  const { data, setData, post, processing, errors, reset } = useForm({ tipo: 'declaracao', emitido_em: new Date().toISOString().slice(0, 10), finalidade: '', texto: '' });
+  const { data, setData, post, processing, errors, reset } = useForm({ tipo: 'declaracao', emitido_em: hojeLocal(), finalidade: '', texto: '' });
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     post(`/psicologia/planos/${planoId}/documentos`, { preserveScroll: true, onSuccess: () => reset('finalidade', 'texto') });

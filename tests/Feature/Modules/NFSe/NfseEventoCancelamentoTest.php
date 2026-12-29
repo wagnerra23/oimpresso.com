@@ -47,19 +47,21 @@ function evcancAssinado(string $ambiente = 'homologacao', string $motivo = EVCAN
 /** Valida contra o pedRegEvento_v1.01.xsd versionado (mesma correção do TSSerieDPS do README). */
 function evcancErrosXsd(string $xml): array
 {
-    $origem = base_path('Modules/NfeBrasil/Resources/schemas/nfse/v1.01');
+    // Valida no pacote da versão que o próprio XML declara (1.01 produção · 1.02 homologação).
+    $v = preg_match('/versao="(1\.0[12])"/', $xml, $mv) ? $mv[1] : '1.01';
+    $origem = base_path('Modules/NfeBrasil/Resources/schemas/nfse/v'.$v);
     $dir = sys_get_temp_dir() . '/evt-xsd-' . uniqid();
     mkdir($dir);
     foreach (glob($origem . '/*.xsd') as $f) {
         copy($f, $dir . '/' . basename($f));
     }
-    $simples = $dir . '/tiposSimples_v1.01.xsd';
+    $simples = $dir . '/tiposSimples_v'.$v.'.xsd';
     file_put_contents($simples, str_replace('value="^0{0,4}\d{1,5}$"', 'value="0{0,4}\d{1,5}"', (string) file_get_contents($simples)));
 
     $doc = new DOMDocument();
     $doc->loadXML($xml);
     libxml_use_internal_errors(true);
-    $doc->schemaValidate($dir . '/pedRegEvento_v1.01.xsd');
+    $doc->schemaValidate($dir . '/pedRegEvento_v'.$v.'.xsd');
     $erros = array_map(fn ($e) => trim($e->message), libxml_get_errors());
     libxml_clear_errors();
     array_map('unlink', glob($dir . '/*.xsd'));
@@ -94,13 +96,22 @@ function evcancCancelar(string $ambiente = 'homologacao', string $chave = EVCANC
     );
 }
 
-it('o pedido de cancelamento assinado é válido no pedRegEvento_v1.01.xsd oficial', function (string $ambiente) {
+it('o pedido de cancelamento assinado é válido no pedRegEvento oficial da versão do ambiente', function (string $ambiente, string $versao) {
     $xml = evcancAssinado($ambiente);
 
     expect(evcancErrosXsd($xml))->toBe([]);
     expect(Signer::isSigned($xml, 'infPedReg'))->toBeTrue();
-    expect($xml)->toContain('<pedRegEvento xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01">');
-})->with(['homologação' => ['homologacao'], 'produção' => ['producao']]);
+    expect($xml)->toContain('<pedRegEvento xmlns="http://www.sped.fazenda.gov.br/nfse" versao="'.$versao.'">');
+})->with(['homologação (1.02)' => ['homologacao', '1.02'], 'produção (1.01)' => ['producao', '1.01']]);
+
+it('chave de acesso com letras (leiaute 1.02) só passa em homologação; produção (1.01) exige 50 dígitos', function () {
+    $a = new SnNfseAdapter();
+    $alfa = substr(EVCANC_CHAVE, 0, 9).'AB'.substr(EVCANC_CHAVE, 11);
+
+    expect($a->buildPedRegEventoCancelamento($alfa, EVCANC_MOTIVO, 'homologacao', EVCANC_CNPJ)['infPedReg']['chNFSe'])->toBe($alfa);
+    expect(fn () => $a->buildPedRegEventoCancelamento($alfa, EVCANC_MOTIVO, 'producao', EVCANC_CNPJ))
+        ->toThrow(\Modules\NFSe\Exceptions\NfseException::class);
+});
 
 it('controle negativo: o validador reprova um pedido com motivo abaixo de 15 caracteres', function () {
     $ruim = str_replace('<xMotivo>' . EVCANC_MOTIVO . '</xMotivo>', '<xMotivo>curto</xMotivo>', evcancAssinado());

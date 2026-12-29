@@ -2,7 +2,7 @@
 //
 //   rotas:    /officeimpresso/computadores (empresa da sessão) e
 //             /officeimpresso/licenca_computado/licencas/{id} (qualquer empresa — decisão D1 [W] 2026-10-12),
-//             atrás da flag useV2OfficeimpressoEmpresa; flag OFF = Blade computadores, rota de fuga
+//             sem flag nem Blade desde 2026-12-22 ([W])
 //   padrão:   PT-03 Detalhe
 //   charter:  ./Show.charter.md · casos: ./Show.casos.md
 //
@@ -39,14 +39,24 @@ interface Computador {
   versao_exe: string | null; ip_interno: string | null; caminho_banco: string | null;
   dt_ultimo_acesso: string | null; bloqueado: boolean;
 }
-interface Assinatura { limite_maquinas: number | null; fim: string | null; dias_restantes: number | null }
+interface Assinatura {
+  // Da assinatura do RecurringBilling (decisão [W] 2026-12-21). null = ninguém informou.
+  licencas_contratadas: number | null; assinatura_rb: boolean;
+  fim: string | null; dias_restantes: number | null;
+  em_uso: number; bloqueadas: number;
+}
 interface Permissoes { empresa: boolean; gerenciar: boolean }
-interface Props { empresa: Empresa; permissions: Permissoes; computadores?: Computador[]; assinatura?: Assinatura }
+// Só a palavra, lida da empresa das mensalidades (SituacaoPagamento) — nenhum valor chega aqui.
+type SituacaoMensalidade = 'em_dia' | 'em_atraso' | 'sem_vinculo';
+interface Props {
+  empresa: Empresa; permissions: Permissoes; computadores?: Computador[]; assinatura?: Assinatura;
+  mensalidade?: { situacao: SituacaoMensalidade };
+}
 
 const dataHoraBr = (d: string | null) => (d ? new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 const corta = (s: string | null, n: number) => (!s ? '—' : s.length > n ? `${s.slice(0, n)}…` : s);
 
-function EmpresaShow({ empresa, permissions, computadores, assinatura }: Props) {
+function EmpresaShow({ empresa, permissions, computadores, assinatura, mensalidade }: Props) {
   const [aviso, setAviso] = useState<string | null>(null);
   // A ficha serve duas rotas: /computadores (a própria empresa) e /licenca_computado/licencas/{id}
   // (o superadmin abrindo uma empresa a partir de Empresas). A aba ativa segue de onde se veio.
@@ -54,12 +64,7 @@ function EmpresaShow({ empresa, permissions, computadores, assinatura }: Props) 
   return (
     <div className="pb-8">
       <div data-contract="header">
-        <PageHeader title="Licenças Office Impresso" subtitle="Gestão de desktops Delphi por empresa"
-          actions={
-            <Button asChild variant="ghost" size="sm">
-              <a href={`${typeof window !== 'undefined' ? window.location.pathname : ''}?legacy=1`}>Abrir na tela antiga</a>
-            </Button>
-          } />
+        <PageHeader title="Licenças Office Impresso" subtitle="Gestão de desktops Delphi por empresa" />
         <OfficeimpressoSubNav active={abaAtiva} />
       </div>
       <div className="flex flex-col gap-4 px-6 pt-4">
@@ -69,7 +74,15 @@ function EmpresaShow({ empresa, permissions, computadores, assinatura }: Props) 
               <h2 id="oi-emp-nome" className="text-lg font-semibold">{empresa.name}</h2>
               <p className="text-sm text-muted-foreground">{empresa.razao_social || '—'}</p>
             </div>
-            <StatusBadge kind="licenca" value={empresa.bloqueado ? 'empresa_bloqueada' : 'ativa'} label={empresa.bloqueado ? 'Bloqueada' : 'Ativa'} />
+            <div className="flex flex-wrap items-center gap-2">
+              <Deferred data="mensalidade" fallback={<Skeleton className="h-5 w-20" />}>
+                <span data-contract="mensalidade" className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                  Mensalidade
+                  {mensalidade && <StatusBadge kind="mensalidade" value={mensalidade.situacao} />}
+                </span>
+              </Deferred>
+              <StatusBadge kind="licenca" value={empresa.bloqueado ? 'empresa_bloqueada' : 'ativa'} label={empresa.bloqueado ? 'Bloqueada' : 'Ativa'} />
+            </div>
           </div>
           <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
             <Campo rotulo="Endereço" valor={empresa.rua} />
@@ -77,7 +90,8 @@ function EmpresaShow({ empresa, permissions, computadores, assinatura }: Props) 
             <Campo rotulo="Versão obrigatória" valor={empresa.versao_obrigatoria} mono />
             <Campo rotulo="Versão disponível" valor={empresa.versao_disponivel} mono />
             <Campo rotulo="Caminho do banco" valor={empresa.caminho_banco_servidor} mono />
-            <Campo rotulo="Último acesso" valor={empresa.ultimo_acesso ? dataHoraBr(empresa.ultimo_acesso) : null} mono />
+            <Campo rotulo="Último contato" valor={empresa.ultimo_acesso ? dataHoraBr(empresa.ultimo_acesso) : null} mono
+              dica={DICA_CONTATO} />
             <Deferred data="assinatura" fallback={<Skeleton className="h-5 w-48" />}>
               <BlocoAssinatura assinatura={assinatura} />
             </Deferred>
@@ -93,6 +107,10 @@ function EmpresaShow({ empresa, permissions, computadores, assinatura }: Props) 
             {aviso && <p role="status" className="text-sm text-muted-foreground">{aviso}</p>}
           </div>
         </section>
+
+        <Deferred data="assinatura" fallback={<Skeleton className="h-24 w-full" />}>
+          <CartaoLicencas assinatura={assinatura} />
+        </Deferred>
 
         <section data-contract="computadores" className="flex flex-col gap-2" aria-labelledby="oi-emp-maquinas">
           <div className="flex items-center justify-between">
@@ -197,26 +215,69 @@ function BloquearEmpresa({ empresa, onFeito }: { empresa: Empresa; onFeito: (m: 
   );
 }
 
-function Campo({ rotulo, valor, mono }: { rotulo: string; valor: string | null; mono?: boolean }) {
+// "Último contato", não "último acesso": a API grava a data quando a máquina procura o servidor e só
+// depois confere o bloqueio. Máquina bloqueada com contato de hoje tentou abrir e foi recusada.
+const DICA_CONTATO = 'Quando a máquina procurou o servidor. Se ela estiver bloqueada, esse contato foi recusado.';
+
+function Campo({ rotulo, valor, mono, dica }: { rotulo: string; valor: string | null; mono?: boolean; dica?: string }) {
   return (
     <div className="flex gap-2">
-      <dt className="text-muted-foreground">{rotulo}:</dt>
+      <dt className="text-muted-foreground" title={dica}>{rotulo}:</dt>
       <dd className={mono ? 'font-mono text-xs leading-5' : undefined}>{valor || '—'}</dd>
     </div>
   );
 }
 
-// Os blocos só existem se houver pacote/assinatura — o Blade os omite em vez de mostrar "—".
+// Data final e dias restantes só existem se houver assinatura — o Blade os omite em vez de mostrar "—".
+// O limite saiu daqui para o cartão de licenças.
 function BlocoAssinatura({ assinatura }: { assinatura?: Assinatura }) {
   if (!assinatura) return null;
   return (
     <>
-      {assinatura.limite_maquinas !== null && (
-        <Campo rotulo="Limite de Máquinas" valor={assinatura.limite_maquinas === 0 ? 'Ilimitado' : String(assinatura.limite_maquinas)} />
-      )}
       {assinatura.fim !== null && <Campo rotulo="Data final" valor={assinatura.fim} />}
       {assinatura.dias_restantes !== null && <Campo rotulo="Restante" valor={`${assinatura.dias_restantes} dia (s)`} />}
     </>
+  );
+}
+
+// Cartão de licenças: em uso (máquinas liberadas) contra as contratadas na assinatura do RB.
+// Sem assinatura no RB, ou sem o número informado, não há o que comparar, e o cartão diz isso em
+// vez de sumir. A API não aplica o número, então "acima do contratado" é aviso, não erro.
+function CartaoLicencas({ assinatura }: { assinatura?: Assinatura }) {
+  if (!assinatura) return null;
+  const { licencas_contratadas: contratadas, assinatura_rb: temAssinatura, em_uso: emUso, bloqueadas } = assinatura;
+  const temNumero = temAssinatura && contratadas !== null;
+  const livres = temNumero ? Math.max(0, contratadas - emUso) : null;
+  const excesso = temNumero ? Math.max(0, emUso - contratadas) : 0;
+  const contratadasTxt = !temAssinatura ? 'Sem assinatura no RB' : contratadas === null ? 'Não informado' : String(contratadas);
+  return (
+    <section data-contract="licencas" className="rounded-md border p-4" aria-labelledby="oi-emp-licencas">
+      <h3 id="oi-emp-licencas" className="font-semibold">Licenças</h3>
+      <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <Numero rotulo="Em uso" valor={String(emUso)} dica="Máquinas liberadas, que abrem o Office Impresso." />
+        <Numero rotulo="Contratadas" valor={contratadasTxt} pequeno={!temNumero} dica="Informado na assinatura da cobrança recorrente." />
+        <Numero rotulo="Livres" valor={livres === null ? '—' : String(livres)} destaque={livres !== null && livres > 0} />
+        <Numero rotulo="Bloqueadas" valor={String(bloqueadas)} dica="Inclui máquina nova esperando aprovação." />
+      </dl>
+      {excesso > 0 && (
+        <p role="status" className="mt-3 text-sm text-destructive">
+          {excesso} {excesso === 1 ? 'máquina liberada' : 'máquinas liberadas'} acima do contratado.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Numero({ rotulo, valor, dica, pequeno, destaque }: {
+  rotulo: string; valor: string; dica?: string; pequeno?: boolean; destaque?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <dt className="text-xs text-muted-foreground" title={dica}>{rotulo}</dt>
+      <dd className={pequeno ? 'text-sm font-medium leading-7' : `text-2xl font-semibold tabular-nums ${destaque ? 'text-primary' : ''}`}>
+        {valor}
+      </dd>
+    </div>
   );
 }
 
@@ -230,7 +291,7 @@ function Tabela({ computadores, podeGerenciar, onFeito }: {
       <table className="w-full text-sm">
         <thead><tr className="border-b text-left text-xs text-muted-foreground">
           <th className="py-2">#</th><th>Cadastro</th><th>Máquina</th><th>Executável</th><th>Versão</th>
-          <th>IP</th><th>Banco</th><th>Último acesso</th><th>Status</th><th><span className="sr-only">Ações</span></th>
+          <th>IP</th><th>Banco</th><th title={DICA_CONTATO}>Último contato</th><th>Status</th><th><span className="sr-only">Ações</span></th>
         </tr></thead>
         <tbody>
           {computadores.map((c) => (
@@ -242,7 +303,10 @@ function Tabela({ computadores, podeGerenciar, onFeito }: {
               <td className="font-mono text-xs">{c.versao_exe || '—'}</td>
               <td className="font-mono text-xs">{c.ip_interno || '—'}</td>
               <td className="font-mono text-xs" title={c.caminho_banco ?? undefined}>{corta(c.caminho_banco, 20)}</td>
-              <td className="font-mono text-xs">{c.dt_ultimo_acesso ?? '—'}</td>
+              <td className="font-mono text-xs">
+                {c.dt_ultimo_acesso ?? '—'}
+                {c.bloqueado && c.dt_ultimo_acesso && <span className="block font-sans text-muted-foreground">recusado</span>}
+              </td>
               <td><StatusBadge kind="licenca" value={c.bloqueado ? 'maquina_bloqueada' : 'ativa'} label={c.bloqueado ? 'Bloqueada' : 'Ativa'} /></td>
               <td className="whitespace-nowrap">
                 {podeGerenciar && (

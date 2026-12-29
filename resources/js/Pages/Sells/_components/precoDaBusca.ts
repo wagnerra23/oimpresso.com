@@ -24,3 +24,18 @@ export function precoDaBusca(linha: LinhaDeBusca, fallback = 0): number {
   }
   return Number(linha.selling_price ?? fallback);
 }
+
+/** O tamanho ou a cor para mostrar na linha. 'DUMMY' é o nome interno da variação única do produto simples. */
+export function variacaoDaBusca(variacao: string | null | undefined): string | null {
+  return variacao && variacao !== 'DUMMY' ? variacao : null;
+}
+
+/** O código da linha. A busca (`/products/list`) manda só o da variação, que no produto simples é o do próprio produto. */
+export function skuDaBusca(linha: { sku?: string; sub_sku?: string }): string {
+  return linha.sub_sku ?? linha.sku ?? '';
+}
+
+/** A linha pede o número de série? Produto que marca "controla série", ou que já tem peça registrada (UC-SEDIT-50). */
+export function pedeSerieDaBusca(p: { enable_sr_no?: number | string | null; pede_serie?: number | string | null }): boolean {
+  return Number(p.enable_sr_no ?? 0) !== 0 || Number(p.pede_serie ?? 0) !== 0;
+}

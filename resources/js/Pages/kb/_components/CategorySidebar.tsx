@@ -5,6 +5,8 @@ import type {
   KbNode,
   KbSubcategory,
 } from '../_lib/types';
+import { numBR, semMarcas } from '../_lib/helpers';
+import { Inline } from '@/Components/layout';
 import { cn } from '@/Lib/utils';
 
 /**
@@ -15,8 +17,8 @@ import { cn } from '@/Lib/utils';
  *  - Categorias (com subcats expansíveis + contador)
  *  - Meus favoritos (top 8)
  *  - Recentes
- *  - Etiquetas populares (cloud)
- *  - Atalhos hint (Larissa)
+ *  - Etiquetas populares (8, com "Ver mais")
+ *  - Atalhos do teclado (recolhido)
  *
  * Tokens canon: hue dinâmico por categoria via inline style (oklch).
  * Nenhuma cor inventada — só lê do prop `category.hue`.
@@ -41,6 +43,15 @@ interface Props {
 }
 
 const ALL_CAT_HUE = 240;
+const ETIQUETAS_A_VISTA = 8;
+
+// N (novo artigo) e A (perguntar à IA) entram quando a decisão B9 ligar essas vistas.
+const ATALHOS = [
+  { teclas: ['⌘K', '/'], acao: 'Buscar' },
+  { teclas: ['J', 'K'], acao: 'Próximo / anterior' },
+  { teclas: ['B'], acao: 'Favoritar' },
+  { teclas: ['Esc'], acao: 'Fechar' },
+];
 
 export default function CategorySidebar({
   categories,
@@ -93,6 +104,11 @@ export default function CategorySidebar({
     [recent, nodes],
   );
 
+  const [todasEtiquetas, setTodasEtiquetas] = React.useState(false);
+  const etiquetas = todasEtiquetas
+    ? tagsTop
+    : tagsTop.filter((t, i) => i < ETIQUETAS_A_VISTA || t.tag === activeTag);
+
   const renderCat = (cat: KbCategory | null) => {
     const isAll = cat === null;
     const slug = isAll ? 'all' : cat.slug;
@@ -139,7 +155,7 @@ export default function CategorySidebar({
           />
           <span className="flex-1 truncate">{label}</span>
           <span className="font-mono text-[10px] text-muted-foreground bg-muted px-1.5 py-px rounded-full">
-            {count}
+            {numBR(count)}
           </span>
         </button>
 
@@ -170,7 +186,7 @@ export default function CategorySidebar({
                   >
                     <span className="flex-1 truncate">{s.label}</span>
                     <span className="font-mono text-[10px] text-muted-foreground">
-                      {n}
+                      {numBR(n)}
                     </span>
                   </button>
                 </li>
@@ -194,7 +210,10 @@ export default function CategorySidebar({
         </h2>
         <ul className="space-y-px list-none m-0 p-0">
           {renderCat(null)}
-          {categories.map((c) => renderCat(c))}
+          {/* NOVO-B (charter §6): categoria sem documento para a empresa ativa não aparece. */}
+          {categories
+            .filter((c) => (countByCat[c.slug] ?? 0) > 0)
+            .map((c) => renderCat(c))}
         </ul>
       </section>
 
@@ -222,7 +241,7 @@ export default function CategorySidebar({
                     className="shrink-0 mt-0.5 text-warning"
                     aria-hidden
                   />
-                  <span className="truncate flex-1">{n.title}</span>
+                  <span className="truncate flex-1">{semMarcas(n.title)}</span>
                 </button>
               </li>
             ))}
@@ -249,7 +268,7 @@ export default function CategorySidebar({
                   className="w-full flex flex-col items-start gap-0.5 px-2 py-1 text-left rounded-md hover:bg-muted"
                 >
                   <span className="text-[11.5px] text-foreground/90 line-clamp-2 leading-tight">
-                    {n.title}
+                    {semMarcas(n.title)}
                   </span>
                   {n.read_time_min && (
                     <span className="text-[10px] font-mono text-muted-foreground">
@@ -268,8 +287,8 @@ export default function CategorySidebar({
         <h2 className="text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
           Etiquetas populares
         </h2>
-        <div className="flex flex-wrap gap-1">
-          {tagsTop.map(({ tag, count }) => {
+        <Inline gap={1} wrap>
+          {etiquetas.map(({ tag, count }) => {
             const isActive = activeTag === tag;
             return (
               <button
@@ -291,43 +310,38 @@ export default function CategorySidebar({
               </button>
             );
           })}
-        </div>
+          {tagsTop.length > ETIQUETAS_A_VISTA && (
+            <button
+              type="button"
+              onClick={() => setTodasEtiquetas((v) => !v)}
+              aria-expanded={todasEtiquetas}
+              className="px-1.5 py-0.5 text-[10.5px] font-medium text-primary hover:underline"
+            >
+              {todasEtiquetas ? 'Ver menos' : 'Ver mais'}
+            </button>
+          )}
+        </Inline>
       </section>
 
-      {/* Atalhos hint */}
-      <section className="px-3 mt-auto pt-3 border-t border-border/60">
-        <h2 className="text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
-          Atalhos
-        </h2>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-[11px] m-0">
-          <dt className="flex gap-1">
-            <kbd className="kb-kbd">⌘K</kbd>
-            <span className="text-muted-foreground">ou</span>
-            <kbd className="kb-kbd">/</kbd>
-          </dt>
-          <dd className="text-muted-foreground m-0">Buscar</dd>
-          <dt>
-            <kbd className="kb-kbd">Esc</kbd>
-          </dt>
-          <dd className="text-muted-foreground m-0">Fechar</dd>
-          <dt>
-            <kbd className="kb-kbd">J</kbd>/<kbd className="kb-kbd">K</kbd>
-          </dt>
-          <dd className="text-muted-foreground m-0">Navegar</dd>
-          <dt>
-            <kbd className="kb-kbd">N</kbd>
-          </dt>
-          <dd className="text-muted-foreground m-0">Novo artigo</dd>
-          <dt>
-            <kbd className="kb-kbd">A</kbd>
-          </dt>
-          <dd className="text-muted-foreground m-0">Perguntar IA</dd>
-          <dt>
-            <kbd className="kb-kbd">B</kbd>
-          </dt>
-          <dd className="text-muted-foreground m-0">Favoritar</dd>
+      {/* Atalhos: uma linha, abre ao clicar. Só lista tecla que faz algo hoje. */}
+      <details className="group px-3 mt-auto pt-2 border-t border-border/60" data-testid="kb-atalhos">
+        <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md py-1 text-[11px] text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          <ChevronRight size={12} className="shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+          Atalhos do teclado
+        </summary>
+        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-[11px] m-0">
+          {ATALHOS.map(({ teclas, acao }) => (
+            <React.Fragment key={acao}>
+              <dt className="flex gap-1">
+                {teclas.map((t) => (
+                  <kbd key={t} className="kb-kbd">{t}</kbd>
+                ))}
+              </dt>
+              <dd className="text-muted-foreground m-0">{acao}</dd>
+            </React.Fragment>
+          ))}
         </dl>
-      </section>
+      </details>
     </aside>
   );
 }

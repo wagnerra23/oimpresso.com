@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Jana\Ai\Tools\Rascunho;
 
 use App\Contracts\Jana\PreencheAoLado;
-use App\Services\FeatureFlagService;
 use App\Services\Jana\RascunhosAoLado;
 use App\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -29,19 +28,15 @@ use Stringable;
  */
 class PreencherAoLadoTool implements Tool, DeclaraPermissao
 {
-    /** Chave por empresa, além das telas ao lado ({@see RegistrosCitados::ligada}). */
-    public const CHAVE = 'useJanaRascunhoAoLado';
-
     public function __construct(
         private readonly int $businessId,
         private readonly int $userId,
     ) {}
 
-    /** Ligada para a empresa: esta chave e as telas ao lado. */
+    /** Ligada onde as telas ao lado valem. Sem chave por empresa desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos"). */
     public static function ligada(int $businessId): bool
     {
-        return RegistrosCitados::ligada($businessId)
-            && app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId]);
+        return RegistrosCitados::ligada($businessId);
     }
 
     public function description(): Stringable|string
@@ -98,7 +93,10 @@ class PreencherAoLadoTool implements Tool, DeclaraPermissao
             'rascunho' => $rascunho,
             'mudancas' => array_map(fn (array $c) => "{$c['rotulo']}: {$c['de_rotulo']} → {$c['para_rotulo']}", $proposta['campos']),
             'registros' => [['tipo' => $tipo, 'id' => $id]],
-            'lembrete' => 'Nada foi gravado. Diga o que você preencheu e que a pessoa confere e toca em Salvar na tela ao lado.',
+            // O que a tela não sabe desfazer depois de salvo (UC-JUNICA-38): a Jana avisa antes do Salvar.
+            'sem_volta' => array_values(array_filter(array_map(fn (array $c) => $c['sem_volta'] ?? null, $proposta['campos']))),
+            'lembrete' => 'Nada foi gravado. Diga o que você preencheu e que a pessoa confere e toca em Salvar na tela ao lado. '
+                .'Se houver `sem_volta`, diga isso antes: depois de salvo, não tem como desfazer.',
         ];
     }
 

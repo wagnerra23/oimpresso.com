@@ -4,7 +4,7 @@ irmaos: Drafts.charter.md (lei) · Drafts.tsx · tests/Feature/Sells/SellsDrafts
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: rascunho é a venda que a Larissa deixa pela metade quando o telefone toca — quem vê qual rascunho, e de qual empresa, não pode mudar num refactor visual.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-21"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 
@@ -57,7 +57,7 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 ## UC-DRAFT-05 · Rascunho com margem abaixo do mínimo só vira venda com aprovação `[must]`
 - **Pedido de origem:** P-051 (documento de casos de uso, pedido de 2026-10-23)
 - **Persona:** Wagner — *"o que é negociado nunca é o que é empregado"*: desconto que come a margem precisa de alguém que responda por ele.
-- **Aceite:** Dado uma empresa com margem mínima de 30% e um rascunho cuja margem pelo custo guardado é 20% (receita 100,00, custo guardado 80,00) · Quando um vendedor sem `sell.aprovar_margem_baixa` converte em venda · Então a conversão é recusada com a margem e o mínimo na mensagem e a venda segue rascunho · Quando quem tem a permissão converte · Então vira venda. E sem margem mínima configurada, com margem acima do mínimo, ou sem custo guardado nas linhas · Então converte normalmente.
+- **Aceite:** Dado uma empresa com margem mínima de 30% e um rascunho cuja margem pelo custo guardado é 20% (receita 100,00, custo guardado 80,00) · Quando um vendedor sem `sell.aprovar_margem_baixa` converte em venda · Então a conversão é recusada com a margem e o mínimo na mensagem e a venda segue rascunho · Quando quem tem a permissão converte · Então vira venda. E sem margem mínima configurada, com margem acima do mínimo, ou sem custo guardado nas linhas · Então converte normalmente. O adicional que baixa insumo entra com a venda dele junto do custo do insumo (UC-MODIF-18).
 - **Fontes:** catálogo da tela de fluxos UC-FLX-35 · decisão [W] 2026-10-19 ("bloqueia a conversão; só quem tem a permissão aprova") · SPEC Sells US-SELL-069 · custo guardado da US-SELL-067.
 - **Teste:** `SellsMargemMinimaContratoTest` — `UC-DRAFT-05 …`.
 - **Regressão que defende:** desconto abaixo do piso passando sem aprovação; ou o bloqueio travando venda de quem não configurou margem.
@@ -97,7 +97,7 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 
 - **[BACKLOG]** A **lista** (`/sells/draft-dt?is_quotation=0`) não filtra `sub_status`: pela leitura de `SellController@getDraftDatables`, o ramo `is_quotation=0` só exige `status = draft`, então cotações e proformas entrariam na lista de rascunhos — enquanto o KPI (UC-DRAFT-04) as exclui e o charter declara `sub_status=NULL`. O Blade legado usa o mesmo endpoint, logo o comportamento é herdado. **Hipótese, não medida** (não rodei teste). Decisão [W]: a lista deve seguir o charter (filtrar) ou o charter deve ser corrigido pro que o legado sempre fez? Ganha id junto da decisão.
 - **[BACKLOG]** O endpoint de dados `/sells/draft-dt?is_quotation=0` não checa `draft.view_all`/`draft.view_own` (o gate está só em `getDrafts`). O mesmo achado foi **medido** para cotações no CT 100 em 2026-10-06 (ver `Quotations.casos.md`); para rascunhos é **hipótese** pela mesma leitura. Outro business segue fora (o `[T0]` do UC-DRAFT-01 vale). Ganha id junto do conserto (gate no `getDraftDatables`).
-- **[BACKLOG]** "Continuar" leva ao editor `/sells/{id}/edit` (US-SELL-060 aceite 4). É link do front; os guards do editor são contrato da US-SELL-059 (`Edit.casos.md`). Ganha id se houver e2e.
+- **[BACKLOG]** "Continuar" leva à Venda V3 `/sells/{id}/edit-v3` desde 2026-12-21 (UC-V442 de `CreateV3.casos.md`; antes `/sells/{id}/edit`, US-SELL-060 aceite 4). É link do front; os guards do editor são contrato da US-SELL-059 (`Edit.casos.md`). Ganha id se houver e2e.
 - **[BACKLOG]** O KPI conta todos os rascunhos do business mesmo para quem tem só `draft.view_own` (a lista é recortada por autor, o KPI não). Sem fonte que diga qual dos dois é o certo — pergunta ao [W].
 **Vindos da comparação com concorrentes (2026-10-23).** Fontes: ajuda do Omie (exclusão de pedidos em lote), ajuda do Shopify (draft orders), ajuda do Lightspeed (layaway) e a página do ERP de moda da UNA (pedido condicional). Nenhum tem cliente que pediu ainda.
 

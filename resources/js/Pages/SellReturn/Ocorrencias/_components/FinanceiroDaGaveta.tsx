@@ -13,7 +13,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
+import { fmtDataBr as fmtData, hojeLocal } from '@/Lib/datetime-br';
 import { enviar, fmtBRL } from './ocorrencia';
 import type { OpcaoFinanceira, ParcelaDaVenda } from './EscolhaFinanceira';
 
@@ -31,6 +31,7 @@ export interface FinanceiroGaveta {
     forma: string | null;
     vencimento: string | null;
     autorizacao: string | null;
+    no_caixa?: boolean | null;
     credito: { valor: number; usado: number; vencido: number; vence_em: string; vencido_em: string | null; cancelado: boolean } | null;
     titulo: { id: number; numero: string; vencimento: string; valor: number; aberto: number; status: string } | null;
     /** 2026-12-09: "abater" pelo modelo novo — parcela a pagar para o Financeiro agrupar. */
@@ -44,7 +45,6 @@ export interface FinanceiroGaveta {
   contas: { id: number; nome: string }[];
 }
 
-const hojeIso = (): string => new Date().toISOString().slice(0, 10);
 const SEM_CONTA = 'nenhuma';
 
 function DetalheDaEscolha({ e }: { e: NonNullable<FinanceiroGaveta['escolha']> }) {
@@ -84,6 +84,8 @@ function DetalheDaEscolha({ e }: { e: NonNullable<FinanceiroGaveta['escolha']> }
       return <span className="text-xs text-muted-foreground">Estornado na adquirente · autorização <span className="font-mono">{e.autorizacao}</span>.</span>;
     case 'vale':
       return <span className="text-xs text-muted-foreground">Vale-troca no saldo do cliente (Adiantamento, não vence).</span>;
+    case 'devolver':
+      return <span className="text-xs text-muted-foreground">Devolvido na hora, em {e.forma}{e.no_caixa ? ', e saiu do caixa de quem recebeu' : ', com o caixa fechado: não entrou em turno nenhum'}.</span>;
     case 'cobrar':
       return <span className="text-xs text-muted-foreground">Nada mudou no contas a receber.</span>;
     default:
@@ -120,14 +122,14 @@ export function FinanceiroDaGaveta({
   const [abrirReembolso, setAbrirReembolso] = useState(false);
   const [valor, setValor] = useState('');
   const [metodo, setMetodo] = useState('');
-  const [data, setData] = useState(hojeIso());
+  const [data, setData] = useState(hojeLocal());
   const [conta, setConta] = useState(SEM_CONTA);
 
   useEffect(() => {
     setAbrirReembolso(false);
     setValor(fin.a_pagar_ao_cliente > 0 ? fin.a_pagar_ao_cliente.toFixed(2) : '');
     setMetodo(fin.formas_reembolso.find((f) => f.valor === 'cash')?.valor ?? fin.formas_reembolso[0]?.valor ?? '');
-    setData(hojeIso());
+    setData(hojeLocal());
     setConta(SEM_CONTA);
   }, [ocorrenciaId, fin.a_pagar_ao_cliente, fin.formas_reembolso]);
 
@@ -236,7 +238,7 @@ export function FinanceiroDaGaveta({
                 <Label htmlFor="reemb-data" className="text-xs">
                   Data
                 </Label>
-                <Input id="reemb-data" type="date" className="h-[35px]" max={hojeIso()} value={data} onChange={(ev) => setData(ev.target.value)} />
+                <Input id="reemb-data" type="date" className="h-[35px]" max={hojeLocal()} value={data} onChange={(ev) => setData(ev.target.value)} />
               </Stack>
             </Inline>
             <Inline gap={2} className="flex-wrap">

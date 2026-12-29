@@ -5,10 +5,12 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-08-17"
+last_run: "2026-12-22"
 ---
 
 # Casos de uso — /financeiro (Dashboard, dormente)
+
+> ℹ️ **`last_run` 2026-08-17 → 2026-12-22 (G-6): só COR.** O selo do tipo de conta (Virtual PJ, Corrente) passa a tokens do DS. A tela segue dormente; nenhum UC foi reexecutado.
 
 > **Status:** ✅ passa (prova no manifesto) · 🧪 prova existe mas o `it()` ainda **não cita o id** (G-2 — corrigir no mesmo PR) · ⬜ sem prova · ❌ quebrou.
 >

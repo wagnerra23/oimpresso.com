@@ -489,9 +489,9 @@ Job daily compara `oa_garantias.expira_em - 7d` → dispara WhatsApp template "S
 > owner: — · priority: p1 · estimate: 4h · type: story · origin: SPEC antecipatório §US-AUTO-003
 > blocked_by: US-OFICINA-006
 
-**Implementado em:** _parcial_ · `Modules/OficinaAuto/Http/Controllers/VehicleController.php` · `resources/js/Pages/OficinaAuto/Vehicles/Show.tsx` · verificado@dd3ed7c (2026-07-01) — Show carrega `serviceOrders` e renderiza a seção "Histórico de OS" (status badge por linha); falta a soma de km entre revisões + foto antes/depois por OS + export PDF "passaporte" + integração Jana
+**Implementado em:** _parcial_ · `Modules/OficinaAuto/Http/Controllers/VehicleController.php` · `Modules/OficinaAuto/Services/ListaDeVeiculos.php` · `resources/js/Pages/OficinaAuto/Vehicles/Show.tsx` · verificado@dd3ed7c (2026-07-01) — a ficha lista as OS com etapa, km e valor e a próxima revisão (2026-12-23); falta a soma de km entre revisões + foto antes/depois por OS + export PDF "passaporte" + integração Jana
 
-**Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderCrudTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)` — advisory (criada 2026-07-27)
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderCrudTest.php` · `Modules/OficinaAuto/Tests/Feature/ListaDeVeiculosTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)` — advisory (criada 2026-07-27)
 
 Page `Vehicles/Show.tsx` aba "Histórico" lista todas OS daquele veículo + foto antes/depois + soma km percorrido entre revisões. Útil Vargas (mesmo caminhão volta a cada 6m recapagem).
 
@@ -770,7 +770,7 @@ Priorização: **P0** = bloqueia 1ª piloto (mínimo viável reconhecível pelo 
 > **Área:** Catalog
 > **Rota:** `GET/POST /oficina-auto/ordens-servico/{order}/pecas-compativeis` (a rota `/oficina-auto/pecas` do rascunho não existe)
 
-**Implementado em:** _parcial_ · `Modules/OficinaAuto/Services/CatalogoDePecas.php` · `Modules/OficinaAuto/Http/Controllers/PecaCompativelController.php` · `Modules/OficinaAuto/Database/Migrations/2026_10_27_100000_create_oficina_pecas_compativeis.php` · `Modules/OficinaAuto/Tests/Feature/PecasCompativeisContratoTest.php` — parcial: backend atrás de `OFICINA_CATALOGO_PECAS_ENABLED=false`; a tela (sugestão no item da OS) vem depois do protótipo. Busca por código OEM e similares segue fora.
+**Implementado em:** _parcial_ · `Modules/OficinaAuto/Services/CatalogoDePecas.php` · `Modules/OficinaAuto/Http/Controllers/PecaCompativelController.php` · `Modules/OficinaAuto/Database/Migrations/2026_10_27_100000_create_oficina_pecas_compativeis.php` · `Modules/OficinaAuto/Tests/Feature/PecasCompativeisContratoTest.php` — parcial: backend atrás de `OFICINA_CATALOGO_PECAS_ENABLED=false`; a tela (sugestão no item da OS) vem depois do protótipo. Desde 2026-12-28 também liga por empresa, com motor, e aparece no balcão (US-AP-017); similares: US-AP-016. Busca por código OEM segue fora.
 
 **Testado em:** `Modules/OficinaAuto/Tests/Feature/PecasCompativeisContratoTest.php` — lane `PHP / Pest (Sells · MySQL)`
 
@@ -1448,7 +1448,7 @@ Delta #7 do protótipo Cowork "Nova OS" — barra de combustível no hero do ve�
 - [x] Coluna `fuel_level_at_entry` (unsignedTinyInteger nullable 0–100) em `service_orders` — migration `2026_06_02_000010`
 - [x] `ServiceOrder` fillable + cast `integer` + activitylog `logOnly`
 - [x] Requests rules (`integer` min:0 max:100)
-- [x] `EntryCheckinFields` input + barra; Show.tsx barra read-only
+- [x] `EntryCheckinFields` (desde 2026-12-24, escolha de Reserva a Cheio no lugar da barra livre); Show.tsx barra read-only
 - [x] Pest (persiste 35; valida >100 e <0 falham)
 
 ### US-OFICINA-040 · Vistoria DVI → orçamento na OS
@@ -1458,7 +1458,7 @@ Delta #7 do protótipo Cowork "Nova OS" — barra de combustível no hero do ve�
 
 Delta #4 do protótipo Cowork "Nova OS" — botão **"+ orçamento"** na inspeção. Item DVI reprovado/atenção vira `ServiceOrderItem` (mão-de-obra) com 1 clique; o valor recomendado entra como valor unitário. Backend DVI (`oa_inspection_items` + `DviInspectionService`) já existia (US-OFICINA-035) — esta US faz o **wire-up de UI** (Wave 3b pendente) no fluxo Show.
 
-**Implementado em:** `Modules/OficinaAuto/Http/Controllers/DviInspectionController.php` · `Modules/OficinaAuto/Services/ServiceOrderItemService.php` · `resources/js/Pages/OficinaAuto/ServiceOrders/_components/DviBudgetSection.tsx` · `Modules/OficinaAuto/Tests/Feature/ServiceOrderDviToOrcamentoTest.php` · verificado@dd3ed7c (2026-07-01) — rota POST dvi/{item}/to-orcamento (idempotência via metadata.budget_item_id → 409)
+**Implementado em:** `Modules/OficinaAuto/Http/Controllers/DviInspectionController.php` · `Modules/OficinaAuto/Services/ServiceOrderItemService.php` · `resources/js/Pages/OficinaAuto/ProducaoOficina/_components/DviInlineEditor.tsx` · `Modules/OficinaAuto/Tests/Feature/ServiceOrderDviToOrcamentoTest.php` · verificado@dd3ed7c (2026-07-01) — rota POST dvi/{item}/to-orcamento (idempotência via metadata.budget_item_id → 409)
 
 **Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderDviToOrcamentoTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)` — advisory (criada 2026-07-27)
 
@@ -1467,7 +1467,7 @@ Delta #4 do protótipo Cowork "Nova OS" — botão **"+ orçamento"** na inspeç
 - [x] Idempotência via `metadata.budget_item_id` (reconverter → 409)
 - [x] Rota `POST ordens-servico/{order}/dvi/{item}/to-orcamento` (throttle 60,1)
 - [x] `ServiceOrderController::show` inclui `dvi_items` no payload (com flag de já-orçado)
-- [x] `DviBudgetSection` (Show) — lista vistoria + botão "+orçamento" optimistic
+- [x] Vistoria com botão de levar ao orçamento (`DviInlineEditor` desde 2026-12-22, na gaveta e na tela da OS)
 - [x] Pest (conversão 201 + idempotência 409 + cross-OS 404)
 
 ### US-OFICINA-041 · Gate de aprovação do cliente in-screen
@@ -1486,7 +1486,8 @@ Delta #5 do protótipo Cowork "Nova OS" (card "Aprovação do cliente"). O mecâ
 - [x] Rota `POST ordens-servico/{order}/enviar-aprovacao` (throttle 30,1)
 - [x] `ApprovalGateCard` (Show) — 3 estados (pré/aguardando/aprovado), tokens semânticos success/warning
 - [x] Pest (status→orcamento + job disparado · OS aprovada não reenvia)
-- ℹ️ "Reenviar link" (job idempotência 7d) fica pra US futura
+- [x] Reenviar o link (gaveta e aba Aprovações)
+- [x] Aba Aprovações (2026-12-22): `Modules/OficinaAuto/Services/AprovacoesDaOficina.php` · `resources/js/Pages/OficinaAuto/Aprovacoes.tsx` · `Modules/OficinaAuto/Tests/Feature/AprovacoesDaOficinaTest.php`
 
 ### US-OFICINA-042 · Painel fiscal NF-e/NFS-e na OS
 
@@ -1577,6 +1578,87 @@ O quadro de assinatura aparece no checklist da entrega enquanto o requisito est�
 - [x] Tier 0: assinatura de outra empresa apontando para a OS não conta
 - [ ] Tela de configuração para o ajuste (fora deste PR)
 
+### US-OFICINA-049 · Agenda da oficina na web
+
+> owner: — · priority: p2 · estimate: 4h (IA-pair fator 10x ADR 0106) · status: done · type: story · origin: decisão [W] 2026-10-06 (agenda no app, "na web vem depois") e protótipo aprovado [W] 2026-12-22
+> blocked_by: —
+
+A agenda que já existe no app das lojas passa a ter tela na web: ver por dia, marcar, confirmar, cancelar e abrir a OS na chegada. Mesma tabela e mesmas regras do app (`memory/requisitos/AppMobile/api/oficina-agenda.md`).
+
+**Limite:** não avisa o cliente. A confirmação feita na web (`confirmado_em`) não aparece no app.
+
+**Implementado em:** `Modules/OficinaAuto/Services/AgendaDaOficina.php` · `Modules/OficinaAuto/Http/Controllers/AgendaController.php` · `Modules/OficinaAuto/Database/Migrations/2026_12_22_190000_add_confirmado_em_to_oficina_agendamentos.php` · `resources/js/Pages/OficinaAuto/Agenda.tsx`
+
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/AgendaDaOficinaTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
+
+**Casos:** UC-OAG-01..08 (`Agenda.casos.md`).
+
+**DoD:**
+- [x] Lista por dia, com quem não veio
+- [x] Marcar, confirmar e cancelar, com as permissões do app
+- [x] Chegada: OS e entrada atendida na mesma transação
+- [x] Tier 0: entrada, veículo e cliente só da própria empresa
+
+### US-OFICINA-050 · Funções da oficina por porte, ligadas por empresa
+
+> owner: — · priority: p1 · estimate: 24h (IA-pair fator 10x ADR 0106) · status: done · type: story · origin: pedido [W] 2026-12-24 (casos de uso de oficina pequena, média e grande)
+> blocked_by: —
+
+Onze funções que nascem desligadas (`RecursosDaOficina`): controle da OS, venda com peças, orçamento, peças, entrega, garantia, equipe, cobrança, frota, unidades e acompanhamento. As telas só mudam na empresa que liga.
+
+**Implementado em:** `Modules/OficinaAuto/Services/Recursos/RecursosDaOficina.php` · `Modules/OficinaAuto/Http/Controllers/Recursos/GestaoOficinaController.php` · `Modules/OficinaAuto/Http/Controllers/Recursos/OsRecursosController.php` · `resources/js/Pages/OficinaAuto/Gestao.tsx` · `resources/js/Pages/OficinaAuto/AcompanhamentoPublico.tsx` · `resources/js/Pages/OficinaAuto/FrotaPublica.tsx`
+
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php` · `Modules/OficinaAuto/Tests/Feature/Casos/SeparacaoDaPecaTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
+
+**Casos:** UC-OGE-01..08 e 14 (`Gestao.casos.md`), UC-OAC-01..02, UC-OFR-01..02, UC-OSH-33..35, UC-OSH-45..51, UC-OSH-55, UC-OAG-09, UC-OCR-10, UC-OED-21, UC-OAP-14.
+
+**DoD:**
+- [x] Empresa sem função ligada recebe o mesmo de antes, menos cancelar OS já cobrada, que passou a ser recusado (UC-OSH-55, [W] 2026-12-29)
+- [x] Cada função com teste de comportamento
+- [x] Tier 0: busca, link e lista só da própria empresa
+
+### US-OFICINA-051 · Automação e assistente com IA, ligados por empresa
+
+> owner: — · priority: p1 · estimate: 12h (IA-pair fator 10x ADR 0106) · status: done · type: story · origin: pedido [W] 2026-12-24 ("Inclua automação e ia")
+> blocked_by: —
+
+Duas funções que nascem desligadas (`RecursosDaOficina`). `automacao`, sem custo: mensagens prontas, resumo do dia, avisos, manutenção prevista, horário livre e pedido de horário pelo link. `ia`, paga e dentro do limite de IA da empresa: ditado, texto para o cliente, serviços e causas sugeridos, vistoria falada, foto, pergunta e resumo da frota. O sistema prepara; quem envia e quem grava é a pessoa.
+
+**Implementado em:** `Modules/OficinaAuto/Services/Automacao/MensagensProntas.php` · `Modules/OficinaAuto/Services/Automacao/AssistenteDaOs.php` · `Modules/OficinaAuto/Http/Controllers/Automacao/AutomacaoController.php` · `Modules/OficinaAuto/Http/Controllers/Automacao/AssistenteController.php` · `resources/js/Pages/OficinaAuto/HorarioPublico.tsx`
+
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php` · `Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
+
+**Casos:** UC-OGE-09..13 (`Gestao.casos.md`), UC-OSH-36 (`Show.casos.md`), UC-OHP-01..02 (`HorarioPublico.casos.md`).
+
+**DoD:**
+- [x] Nada é enviado ao cliente nem gravado na OS sem a pessoa
+- [x] A IA não recebe nome, placa, telefone nem documento
+- [x] Serviço sugerido só sai do cadastro da empresa, com o preço de lá
+
+### US-OFICINA-052 · Casco com o fornecedor: o que ele deve, pagou e recusou
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos de uso da oficina 2026-12-28
+> blocked_by: —
+
+Função `casco_fornecedor` (`RecursosDaOficina`), desligada por padrão; precisa de `pecas`. O casco volta em partes, o fornecedor paga em partes e o que ele recusa vira custo da OS. Cada passo só acrescenta uma linha em `oficina_casco_movimentos`.
+
+**Implementado em:** `Modules/OficinaAuto/Services/Recursos/CascoDoFornecedor.php` · `Modules/OficinaAuto/Http/Controllers/Recursos/ItemRecursosController.php` · `Modules/OficinaAuto/Database/Migrations/2026_12_29_050200_create_oficina_casco_movimentos_table.php` · `resources/js/Pages/OficinaAuto/_components/gestao/partes.tsx`
+
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/Casos/CascoDoFornecedorTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
+
+| Passo (3 cascos de 150) | Na oficina | Fornecedor deve | Pagou | Custo a mais na OS |
+|---|---|---|---|---|
+| Peças trocadas | 450 | 0 | 0 | 0 |
+| Voltaram 2 | 150 | 300 | 0 | 0 |
+| Recusou 1 | 150 | 150 | 0 | 150 |
+| Pagou 1 | 150 | 0 | 150 | 150 |
+
+**Casos:** UC-OSH-52 a UC-OSH-54 (`Show.casos.md`).
+
+**DoD:**
+- [x] Com a função desligada, "Casco devolvido" segue como antes.
+- [ ] O crédito não lança nada no Financeiro: quem recebe lança lá.
+
 ### US-OFICINA-027 · Itens da OS (peça, mão de obra, serviço) + box e responsável
 
 > owner: — · priority: p1 · estimate: 4h · status: done · type: story · origin: Wave 2.1 (2026-05-26), registrada no SPEC em 2026-11-05
@@ -1589,8 +1671,9 @@ Entrada criada na auditoria de 2026-11-05: o ID é citado em 25 arquivos de cód
 **DoD:**
 - [x] Criar, editar e remover item da OS (peça, mão de obra, serviço) por HTTP, no tenant da OS
 - [x] `box_label` e `assigned_user_id` gravados na OS e usados no filtro de box da Produção
+- [x] Mecânico e box informados na Nova OS e na edição (2026-12-24), só com gente da própria empresa
 
-**Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderItemHttpIntegrationTest.php` · `Modules/OficinaAuto/Tests/Feature/ProducaoBoxFilterTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
+**Testado em:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderItemHttpIntegrationTest.php` · `Modules/OficinaAuto/Tests/Feature/ProducaoBoxFilterTest.php` · `Modules/OficinaAuto/Tests/Feature/FormularioDaOsTest.php` — lane `PHP / Pest (OficinaAuto · MySQL)`
 
 ### US-OFICINA-037 · Imprimir OS em A4 (laudo/nota de balcão)
 

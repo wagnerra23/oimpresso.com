@@ -12,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Financeiro\Models\ContaBancaria;
@@ -21,6 +20,8 @@ use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\GatewayWebhookEvent;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\HealthCheckService;
+use Modules\PaymentGateway\Services\Webhook\EnderecoWebhook;
+use Modules\PaymentGateway\Support\PastaDoCertificado;
 use Spatie\Activitylog\Models\Activity;
 
 /**
@@ -147,14 +148,14 @@ class PaymentGatewaysController extends Controller
         }
 
         $validated = $request->validate([
-            'gateway_key'      => 'required|string|in:inter,c6,asaas,bcb_pix,pagarme,sicoob_api,bb_api',
+            'gateway_key'      => 'required|string|in:inter,c6,asaas,bcb_pix,pagarme,sicoob_api,bb_api,cora,sicredi_api,inter_cnab',
             'ambiente'         => 'required|string|in:production,sandbox',
             'nome_display'     => 'nullable|string|max:191',
             'conta_bancaria_id' => 'nullable|integer|exists:accounts,id',
             'config_json'      => 'required|array',
             'ativo'            => 'sometimes|boolean',
-            'cert_file'        => 'sometimes|file|mimes:crt,pem,cer|max:32',
-            'key_file'         => 'sometimes|file|mimes:key,pem|max:32',
+            'cert_file'        => self::regrasDoArquivo('crt,pem,cer', '/-----BEGIN CERTIFICATE-----/', 'O arquivo não é um certificado em texto (PEM). Envie o .crt que o banco mandou.'),
+            'key_file'         => self::regrasDoArquivo('key,pem', '/-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/', 'O arquivo não é uma chave privada em texto (PEM). Envie o .key que o banco mandou.'),
             'cert_password'    => 'sometimes|nullable|string|max:191',
             // US-FIN-046 (2026-05-27): pfx_file/pfx_password REMOVIDOS.
             // Sicoob API reusa NfeCertificado canon — cliente upload UMA vez
@@ -254,8 +255,8 @@ class PaymentGatewaysController extends Controller
             'config_json'       => 'sometimes|array',
             'ambiente'          => 'sometimes|string|in:production,sandbox',
             'ativo'             => 'sometimes|boolean',
-            'cert_file'         => 'sometimes|file|mimes:crt,pem,cer|max:32',
-            'key_file'          => 'sometimes|file|mimes:key,pem|max:32',
+            'cert_file'         => self::regrasDoArquivo('crt,pem,cer', '/-----BEGIN CERTIFICATE-----/', 'O arquivo não é um certificado em texto (PEM). Envie o .crt que o banco mandou.'),
+            'key_file'          => self::regrasDoArquivo('key,pem', '/-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/', 'O arquivo não é uma chave privada em texto (PEM). Envie o .key que o banco mandou.'),
             'cert_password'     => 'sometimes|nullable|string|max:191',
         ]);
 
@@ -306,6 +307,24 @@ class PaymentGatewaysController extends Controller
     }
 
     /**
+     * Regras do certificado e da chave. A extensão vem do nome e o conteúdo é lido aqui: a regra `mimes`
+     * adivinha a extensão pelo conteúdo, e um PEM é texto puro (`text/plain` → txt), então ela recusava
+     * todo certificado de verdade.
+     *
+     * @return list<string|\Closure>
+     */
+    private static function regrasDoArquivo(string $extensoes, string $marca, string $mensagem): array
+    {
+        return ['sometimes', 'file', "extensions:{$extensoes}", 'max:32',
+            static function (string $campo, mixed $arquivo, \Closure $falhar) use ($marca, $mensagem): void {
+                if (! $arquivo instanceof UploadedFile || preg_match($marca, (string) $arquivo->get()) !== 1) {
+                    $falhar($mensagem);
+                }
+            },
+        ];
+    }
+
+    /**
      * Salva cert.crt + key.key em storage privado.
      * Path: storage/app/private/payment-gateway/{biz}/{cred}/{cert,key}.{ext}
      * Permissions: 0600. Tier 0: business_id no path previne leak.
@@ -320,28 +339,11 @@ class PaymentGatewaysController extends Controller
     private function storeCertFiles(Request $request, PaymentGatewayCredential $cred, int $businessId): array
     {
         $paths = [];
-        $baseDir = 'payment-gateway/' . $businessId . '/' . $cred->id;
-
-        if ($request->hasFile('cert_file')) {
-            /** @var UploadedFile $certFile */
-            $certFile = $request->file('cert_file');
-            $certPath = $certFile->storeAs($baseDir, 'cert.' . $certFile->getClientOriginalExtension(), 'local');
-            $absPath = Storage::disk('local')->path($certPath);
-            if (is_file($absPath)) {
-                @chmod($absPath, 0600);
+        foreach (['cert_file' => ['certificado_crt', 'cert'], 'key_file' => ['certificado_key', 'key']] as $campo => [$chave, $nome]) {
+            $arquivo = $request->file($campo);
+            if ($arquivo instanceof UploadedFile && (int) $cred->business_id === $businessId) {
+                $paths[$chave] = PastaDoCertificado::guardar($cred, $arquivo, $nome);
             }
-            $paths['certificado_crt'] = $absPath;
-        }
-
-        if ($request->hasFile('key_file')) {
-            /** @var UploadedFile $keyFile */
-            $keyFile = $request->file('key_file');
-            $keyPath = $keyFile->storeAs($baseDir, 'key.' . $keyFile->getClientOriginalExtension(), 'local');
-            $absPath = Storage::disk('local')->path($keyPath);
-            if (is_file($absPath)) {
-                @chmod($absPath, 0600);
-            }
-            $paths['certificado_key'] = $absPath;
         }
 
         return $paths;
@@ -397,9 +399,8 @@ class PaymentGatewaysController extends Controller
             ]);
         }
 
-        $certDir = 'payment-gateway/' . $businessId . '/' . $cred->id;
         try {
-            Storage::disk('local')->deleteDirectory($certDir);
+            PastaDoCertificado::apagar($cred);
         } catch (\Throwable $e) {
             Log::warning('[paymentgateway.credential.destroy.storage_cleanup_failed]', [
                 'credential_id' => $cred->id,
@@ -735,6 +736,7 @@ class PaymentGatewaysController extends Controller
                 'latencia' => null,
                 'created_at' => $c->created_at?->toDateString(),
                 'warn' => $this->warnFor($c),
+                'webhook' => EnderecoWebhook::para($c),
             ])
             ->all();
     }

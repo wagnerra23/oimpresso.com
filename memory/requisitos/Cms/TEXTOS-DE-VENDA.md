@@ -67,6 +67,14 @@ execução da série; ela muda sozinha quando a tarefa é medida de novo, o text
 | Acha quem está devendo e dá baixa no recebimento em 2 cliques. [T2] | Financeiro/Unificado · UC-F02 |
 | Cadastra cliente novo com CPF e o endereço preenchido pelo CEP. [T5] | Cliente/Index (drawer "Novo cliente") |
 | Acha uma venda já feita e reimprime o recibo em 3 cliques. [T6] | Sells/Index |
+| Orçamento por m²: o preço sai pela medida, com o material e o acabamento do seu catálogo. [T8] | destaque da página inicial |
+| Aprovação pelo link: o cliente abre o link no celular e aprova, sem senha. [T7] | destaque da página inicial |
+| Ordem de serviço por etapas: da arte à instalação, um clique por etapa. [T11] | destaque da página inicial |
+| Agenda de instalação: marque o instalador e abra a instalação pela ordem de serviço. [T12] | destaque da página inicial |
+| Venda de balcão: vários itens, desconto e pagamento em dinheiro e cartão na mesma venda. [T1] | destaque da página inicial |
+| Compras: lance a compra de material já recebida, com filial e fornecedor. [T13] | destaque da página inicial |
+| Contas a receber: veja quem está devendo e dê baixa em 2 cliques. [T2] | destaque da página inicial |
+| Jana, sua funcionária virtual: ela traz as decisões do dia; você aprova ou recusa. [T18] | destaque da página inicial |
 
 As outras frases da base (nota fiscal, duas notas, WhatsApp, Jana, dados separados, permissão)
 estão na §5 até ganharem tarefa.
@@ -160,6 +168,30 @@ Fonte: [OficinaAuto/BRIEFING](../OficinaAuto/BRIEFING.md) (piloto em produção,
 etapa) tem nota abaixo do piso de 8,5: a OS não deixa cadastrar o veículo ali mesmo, o valor recusa
 vírgula e a etapa só avança voltando ao quadro ([USABILIDADE-POR-TAREFA §5](../_DesignSystem/USABILIDADE-POR-TAREFA.md)).
 O texto já escrito para a oficina está na §5 e volta para cá quando a T3 passar do piso.
+
+### 3.4 Jana, a funcionária virtual (vale para os dois ramos)
+
+Fonte: [Jana/BRIEFING](../Jana/BRIEFING.md) e as tarefas T16 (dono no celular) e T18 (dono no computador).
+Pedido do [W] em 2026-12-22. "Funcionária virtual" é como ela é apresentada; o texto não diz que ela
+substitui pessoa nem que trabalha sem supervisão. Não dizemos quantas empresas usam.
+
+**Capacidades que o texto pode citar:**
+- resumo da manhã no celular, com as decisões do dia [T16]
+- lembrete de cobrança preparado, que espera o sim do dono [T16]
+- desfazer dentro do prazo, logo depois de aprovar [T16]
+- recusar uma sugestão dizendo o motivo [T18]
+
+**Site** (página `/c/page/Jana` e seção da página inicial)
+- **Título:** A funcionária virtual que traz as decisões do dia para você.
+- **Subtítulo:** A Jana olha as contas e deixa o trabalho pronto. Quem decide é você.
+- **Benefícios:** Resumo da manhã no celular, com as decisões do dia [T16] · Lembrete de cobrança pronto, esperando o seu sim [T16] · Mudou de ideia? Dá para desfazer [T16] · Você também diz não, com o motivo [T18]
+- **Aviso:** O envio de mensagens aos seus clientes começa desligado. Você liga quando quiser.
+- **Chamada:** Quero ver a Jana trabalhando.
+
+**WhatsApp**
+> Oi, aqui é [nome], do oimpresso. Nosso sistema vem com a Jana, uma funcionária virtual: de manhã
+> ela mostra no celular as decisões do dia e deixa o lembrete de cobrança pronto. Você só diz sim
+> ou não. Posso te mostrar em 15 minutos?
 
 ## 4. Texto institucional curto (rodapé do site, assinatura de e-mail)
 
