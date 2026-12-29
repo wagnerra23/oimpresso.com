@@ -2,7 +2,7 @@
 id: requisitos-crm-briefing
 module: Crm
 status: producao
-updated_at: "2026-12-28"
+updated_at: "2026-12-29"
 distilled_at: "2026-09-06"
 distilled_by: jana:distill-module-truth
 ---
@@ -35,6 +35,8 @@ distilled_by: jana:distill-module-truth
 - Abertos no código: alerta de prazo da garantia (094 fatia 2), tela de gestão dos formulários de captura (096) e tela de distribuição RFM (098).
 
 ## Última mudança
+2026-12-29 — depois de salvar a edição, a ficha do lead abre como página inteira com a mensagem de sucesso (abria dentro de uma janela, com aviso vermelho vazio); ao criar, a mensagem de sucesso e o aviso de contato repetido passam a aparecer na lista.
+
 2026-12-28 — achado no teste em produção: lead sem celular voltou a ser salvo (o campo em branco dava "algo deu errado"), e a campanha de e-mail sai pela conta da empresa, como a proposta; empresa sem conta própria segue pela do sistema.
 
 2026-12-28 — permissões conferidas nas portas que faltavam: criar acompanhamento ou campanha pede a mesma permissão de abrir a lista; excluir a campanha de um colega pede `crm.delete_campaign`; a proposta aberta pelo endereço segue o "só as que enviei"; faturas do acompanhamento antecipado respeitam local e "só as minhas vendas"; painel, chamadas e filtros de pedidos ficaram atrás do módulo e da permissão; a máscara da auditoria cobre CNPJ sem pontuação.

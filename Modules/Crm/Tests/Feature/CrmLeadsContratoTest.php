@@ -327,7 +327,7 @@ it('UC-CRMLD-12 · salvar a edição grava o nome inteiro, só aceita fonte/est�
         'mobile' => '48999990000', 'cpf_cnpj' => '', 'tax_number' => '',
         'crm_source' => (string) $fonteVizinha, 'crm_life_stage' => (string) $estagio,
         'user_id' => [(string) $vizinho->id],
-    ], leadInertia())->assertRedirect(LEAD_ROTA.'/'.$lead);
+    ], leadInertia())->assertStatus(409)->assertHeader('X-Inertia-Location', url(LEAD_ROTA.'/'.$lead));
 
     $salvo = DB::table('contacts')->where('id', $lead)->first();
     expect($salvo->name)->toBe('Ana Souza '.LEAD_TAG);
@@ -453,6 +453,30 @@ it('UC-CRMLD-24 · lead sem celular é salvo, e apagar o celular na edição tam
     expect($lead->mobile)->toBe('')->and($lead->email)->toBe('so-email@test.local');
 
     DB::table('contacts')->where('id', $lead->id)->update(['mobile' => '48999990000']);
-    $this->actingAs($user)->put(LEAD_ROTA.'/'.$lead->id, $corpo, leadInertia())->assertRedirect(LEAD_ROTA.'/'.$lead->id);
+    $this->actingAs($user)->put(LEAD_ROTA.'/'.$lead->id, $corpo, leadInertia())
+        ->assertStatus(409)->assertHeader('X-Inertia-Location', url(LEAD_ROTA.'/'.$lead->id));
     expect(DB::table('contacts')->where('id', $lead->id)->value('mobile'))->toBe('');
+});
+
+it('UC-CRMLD-25 · salvar a edição abre a ficha como página inteira, com a mensagem de sucesso; criar também mostra a mensagem', function () {
+    $user = leadUsuario('lead_todos_test', ['crm.access_all_leads']);
+    $lead = leadContato(LEAD_BIZ, 'Lead da ficha', $user);
+    $corpo = ['first_name' => 'Lead da ficha '.LEAD_TAG, 'mobile' => '48999990000'];
+
+    // 409 + X-Inertia-Location: o navegador abre a página; um 302 traria a ficha Blade numa janela.
+    $destino = $this->actingAs($user)->put(LEAD_ROTA.'/'.$lead, $corpo, leadInertia())
+        ->assertStatus(409)->headers->get('X-Inertia-Location');
+    expect($destino)->toBe(url(LEAD_ROTA.'/'.$lead));
+
+    // A ficha aberta em seguida: aviso verde (`data-status` 1) com o texto, não o vermelho vazio.
+    $this->flushHeaders()->actingAs($user)->get($destino)->assertOk()
+        ->assertSee('data-status="1"', false)
+        ->assertSee('data-msg="'.e(__('lang_v1.success')).'"', false);
+
+    // Criar volta para a lista, que é Inertia: a mensagem chega pelo `flash`.
+    $this->actingAs($user)->post(LEAD_ROTA, ['first_name' => 'Lead criado '.LEAD_TAG, 'mobile' => '48999990025'], leadInertia())
+        ->assertRedirect(LEAD_ROTA);
+    $this->actingAs($user)->get(LEAD_ROTA, leadInertia())->assertOk()
+        ->assertJsonPath('props.flash.success', __('contact.added_success'))
+        ->assertJsonPath('props.flash.error', null);
 });
