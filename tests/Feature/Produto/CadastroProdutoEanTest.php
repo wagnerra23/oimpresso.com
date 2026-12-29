@@ -9,6 +9,7 @@ use App\Product;
 use App\User;
 use App\Utils\ProductUtil;
 use App\Variation;
+use App\VariationTemplate;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Modules\NfeBrasil\Services\NfeService;
 use Spatie\Permission\Models\Permission;
@@ -157,8 +158,10 @@ it('UC-PCAD-44 · na grade, cada valor grava o seu EAN, e o repetido é recusado
     [$p, $m] = [eanDeTeste(), eanDeTeste()];
     $linha = fn (string $valor, ?string $ean) => array_filter(['value' => $valor, 'variation_value_id' => '', 'sub_sku' => '', 'ean' => $ean,
         'default_purchase_price' => '10', 'dpp_inc_tax' => '10', 'profit_percent' => '100', 'default_sell_price' => '20', 'sell_price_inc_tax' => '20'], fn ($v) => $v !== null);
+    // O Novo recusa a grade sem modelo (UC-PCAD-32).
+    $modelo = VariationTemplate::create(['name' => 'Tamanho ' . uniqid(), 'business_id' => $this->biz]);
     $grade = fn (array $linhas) => ['type' => 'variable', 'sku_type' => 'with_out_variation',
-        'product_variation' => [['variation_template_id' => '', 'name' => 'Tamanho ' . uniqid(), 'variations' => $linhas]]];
+        'product_variation' => [['variation_template_id' => $modelo->id, 'variations' => $linhas]]];
 
     $nome = 'Camiseta UC-PCAD-44 ' . uniqid();
     $this->post('/products', eanPayloadNovo($this->biz, $nome, $grade([$linha('P', $p), $linha('M', $m), $linha('G', null)])))->assertSessionHasNoErrors();
@@ -166,12 +169,14 @@ it('UC-PCAD-44 · na grade, cada valor grava o seu EAN, e o repetido é recusado
 
     $repetido = eanDeTeste();
     $nome = 'Camiseta repetida UC-PCAD-44 ' . uniqid();
-    $this->post('/products', eanPayloadNovo($this->biz, $nome, $grade([$linha('P', $repetido), $linha('M', $repetido)])))->assertSessionHasErrors('product_variation');
+    $this->post('/products', eanPayloadNovo($this->biz, $nome, $grade([$linha('P', $repetido), $linha('M', $repetido)])))
+        ->assertSessionHasErrors(['product_variation' => "O EAN {$repetido} aparece em mais de um valor da variação."]);
     expect(Product::where('name', $nome)->exists())->toBeFalse();
 
     // O sub-SKU digitado também não pode ser o EAN de outro produto: o leitor acharia dois.
     $nome = 'Camiseta sub-SKU UC-PCAD-44 ' . uniqid();
-    $this->post('/products', eanPayloadNovo($this->biz, $nome, $grade([array_replace($linha('P', null), ['sub_sku' => $p])])))->assertSessionHasErrors('product_variation');
+    $this->post('/products', eanPayloadNovo($this->biz, $nome, $grade([array_replace($linha('P', null), ['sub_sku' => $p])])))
+        ->assertSessionHasErrors(['product_variation' => "O SKU {$p} já existe em outro produto."]);
     expect(Product::where('name', $nome)->exists())->toBeFalse();
 });
 
@@ -235,8 +240,15 @@ it('UC-PEDIT-45 · variação de outra empresa não recebe EAN pelo meu produto 
     [$minha, $alheia] = [$meu->variations[0]['variation_id'], $alheio->variations[0]['variation_id']];
     $ean = eanDeTeste();
 
-    $this->put("/products/{$meu->productId}", eanPayloadEdit(Product::findOrFail($meu->productId), ['variacoes_editadas' => [$minha => ['ean' => $ean], $alheia => ['ean' => eanDeTeste()]]]));
-    expect(eansDoProduto($meu->productId))->toBe([$ean]); // controle positivo: o envio gravou a minha
+    $enviar = fn (array $linhas) => $this->put("/products/{$meu->productId}", eanPayloadEdit(Product::findOrFail($meu->productId), ['variacoes_editadas' => $linhas]));
+
+    // Controle positivo: o mesmo envio, só com a minha, grava.
+    $enviar([$minha => ['ean' => $ean]])->assertSessionHasNoErrors();
+    expect(eansDoProduto($meu->productId))->toBe([$ean]);
+
+    // Com a de outra empresa junto, o envio inteiro volta (UC-PEDIT-32): nem a minha muda.
+    $enviar([$minha => ['ean' => eanDeTeste()], $alheia => ['ean' => eanDeTeste()]]);
+    expect(eansDoProduto($meu->productId))->toBe([$ean]);
     expect(eansDoProduto($alheio->productId))->toBe([null]);
 });
 
