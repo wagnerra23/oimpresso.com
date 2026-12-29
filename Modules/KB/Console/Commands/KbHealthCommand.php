@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\KB\Services\KbBridgeStateService;
-use Modules\KB\Services\KbCorpusBuilder;
+use Modules\KB\Services\KbRagService;
 
 /**
  * kb:health-check — Wave 25 KB §G saturação D9 — checks RAG saúde.
@@ -18,13 +18,13 @@ use Modules\KB\Services\KbCorpusBuilder;
  *
  *  1. corpus_size       — total kb_nodes ativos no business
  *  2. bridge_freshness  — last_bridge_at vs threshold (default 24h)
- *  3. retrieval_latency — corpusVersionHash ping (proxy de health Meilisearch+DB)
+ *  3. retrieval_latency — corpusVersionHash ping (proxy de health do DB)
  *  4. editable_ratio    — % nodes editáveis vs bridge canon (saúde curadoria)
  *
  * Cada check produz status `ok|warn|fail` + métrica numérica + nota.
  * Exit code agregado: 0 todos ok/warn; 1 algum fail.
  *
- * Não chama LLM (sem custo). Latency proxy via DB queries do CorpusBuilder.
+ * Não chama LLM (sem custo). Latency proxy via KbRagService::corpusVersionHash.
  *
  * Compatível com pattern `jana:health-check` (CLAUDE.md §Métricas saúde) — JSON
  * shape estável pra ingestão em dashboard Cockpit V2 / alerta cron.
@@ -44,7 +44,7 @@ use Modules\KB\Services\KbCorpusBuilder;
  *
  * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
  * @see memory/decisions/0094-constituicao-v2-7-camadas-8-principios.md §"Loop fechado por métrica"
- * @see Modules/KB/Services/KbCorpusBuilder.php
+ * @see Modules/KB/Services/KbRagService.php
  */
 class KbHealthCommand extends Command
 {
@@ -254,8 +254,7 @@ class KbHealthCommand extends Command
     {
         try {
             $start = microtime(true);
-            $corpus = new KbCorpusBuilder($bizId);
-            $corpus->corpusVersionHash(); // proxy de saúde DB+queries
+            app(KbRagService::class)->corpusVersionHash($bizId); // proxy de saúde DB+queries
             $ms = (int) round((microtime(true) - $start) * 1000);
 
             $status = match (true) {

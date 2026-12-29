@@ -48,9 +48,7 @@ module: KB
 - [SummaryResult.php](../../../Modules/KB/Services/Dtos/SummaryResult.php)
 - [KbArticleService.php](../../../Modules/KB/Services/KbArticleService.php)
 - [KbAutoClassifierService.php](../../../Modules/KB/Services/KbAutoClassifierService.php)
-- [KbBgeRerankerService.php](../../../Modules/KB/Services/KbBgeRerankerService.php)
 - [KbBridgeStateService.php](../../../Modules/KB/Services/KbBridgeStateService.php)
-- [KbCorpusBuilder.php](../../../Modules/KB/Services/KbCorpusBuilder.php)
 - [KbEdgeAutoDeriver.php](../../../Modules/KB/Services/KbEdgeAutoDeriver.php)
 - [KbRagService.php](../../../Modules/KB/Services/KbRagService.php)
 
@@ -88,7 +86,6 @@ module: KB
 - [KbCodeScanCommand.php](../../../Modules/KB/Console/Commands/KbCodeScanCommand.php)
 - [KbDriftDetectorCommand.php](../../../Modules/KB/Console/Commands/KbDriftDetectorCommand.php)
 - [KbHealthCommand.php](../../../Modules/KB/Console/Commands/KbHealthCommand.php)
-- [KbReindexCommand.php](../../../Modules/KB/Console/Commands/KbReindexCommand.php)
 
 ## Providers
 

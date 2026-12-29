@@ -7,6 +7,12 @@ id: requisitos-kb-changelog
 > Mudanças significativas no Módulo KB Unificado. Entries por Wave/PR. Wave mais recente no topo.
 > Para detalhes técnicos, ver `memory/sessions/YYYY-MM-DD-*.md` e ADRs canônicas.
 
+## 2026-12-29 — uma busca só para a pergunta à IA ([W], decisão B8 da auditoria)
+
+- `POST /kb/ai/ask` passa a usar a busca da Jana (`KbAnswerService::retrieve`). O índice próprio `kb_corpus` nunca existiu no servidor, então toda pergunta voltava "não encontrei".
+- Saem `KbCorpusBuilder`, `KbBgeRerankerService`, o comando `kb:reindex` e a configuração `kb.bge`. O campo `score` sai das fontes da resposta (nenhuma tela o lia).
+- Limite: artigo escrito na própria empresa não está no índice da Jana, e a pergunta à IA não o encontra.
+
 ## 2026-12-28 — auditoria do KB, lote 5 (documentação)
 
 - SPEC, BRIEFING, SCOPE, README, UI-CATALOG, SCHEMA-DB-V1 e charters passam a descrever a tela viva `kb/Index.v2` em `/kb`.

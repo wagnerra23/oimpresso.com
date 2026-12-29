@@ -158,7 +158,7 @@
 
 **Jobs (queue):** `KbBridgeFromMcpJob`, `KbEdgeAutoDeriverJob`
 
-**Commands (artisan):** `KbDriftDetectorCommand`, `KbHealthCommand`, `KbReindexCommand`
+**Commands (artisan):** `KbDriftDetectorCommand`, `KbHealthCommand`
 
 **Observers:** `KbDecisionTreeStepObserver`, `KbNodeObserver`, `KbNodeVersionObserver`
 
