@@ -88,10 +88,10 @@ function kbEsperar($page, string $js): bool
 it('UC-KBV2-02 · /kb pinta o tri-pane do KB com a lateral, a lista e a busca', function () {
     $page = kbAbrir();
 
-    $page->assertSee('Procedimentos Operacionais Padrão')
+    $page->assertSee('Base de Conhecimento')
         ->assertPresent('[aria-label="Filtros de categoria"]')
         ->assertPresent('[aria-label="Lista de artigos"]')
-        ->assertPresent('input[aria-label="Buscar SOPs"]');
+        ->assertPresent('input[aria-label="Buscar artigos"]');
     $page->assertNoAccessibilityIssues(level: 0);
 });
 

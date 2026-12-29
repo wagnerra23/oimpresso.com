@@ -231,7 +231,7 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\SimularRegraRecebidoCommand::class,
                 // ADR 0482 D2 — liga por empresa e regulariza (dry-run por padrão).
                 \Modules\Financeiro\Console\Commands\AplicarRegraD2Command::class,
-                // US-FIN-110 / ADR 0482 D9 — ICMS-ST fora da receita, por empresa (dry-run por padrão).
+                // US-FIN-110 / ADR 0482 D9 — ICMS-ST fora da receita: prévia, e desligar/religar numa empresa (dry-run por padrão).
                 \Modules\Financeiro\Console\Commands\AplicarRegraD9Command::class,
                 // UC-FJV-06 — baixa os pagamentos de venda/compra a receber que ficaram sem baixa (simula por padrão).
                 \Modules\Financeiro\Console\Commands\BaixarPagamentosSemBaixaCommand::class,

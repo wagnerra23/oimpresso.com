@@ -232,6 +232,13 @@ export default function JobSheetAddParts({
   // Erros por campo: chave `${idx}.variation_id` | `${idx}.quantity`.
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
 
+  // Recusado (OS concluída em outra tela): volta ao que está gravado, senão a tela travada mostra o digitado.
+  useEffect(() => {
+    if (!trava_pecas) return;
+    setParts(initialParts && initialParts.length > 0 ? initialParts : [emptyRow()]);
+    setRowErrors({});
+  }, [trava_pecas, initialParts]);
+
   // O envio é pelo router, então o `processing` do useForm nunca mudava e o clique duplo mandava dois.
   const [processing, setProcessing] = useState(false);
   const enviando = useRef(false);
@@ -390,7 +397,8 @@ export default function JobSheetAddParts({
             <p className="text-xs text-muted-foreground italic">Nenhuma peça adicionada.</p>
           ) : (
             <>
-            <table className="w-full text-sm">
+            {/* table-fixed: sem ela, nome comprido empurrava a quantidade para fora da tela no celular */}
+            <table className="w-full table-fixed text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
                   <th className="py-2 px-2">Produto</th>

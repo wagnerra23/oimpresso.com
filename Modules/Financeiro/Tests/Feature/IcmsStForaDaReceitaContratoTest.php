@@ -15,11 +15,11 @@ use Modules\Financeiro\Services\Simulacao\SimuladorRegrasDre;
 use Tests\Support\EstoqueFixture;
 
 /**
- * UC-DRE-11 · US-FIN-110 · ADR 0482 D9 — o ICMS-ST cobrado na venda não é receita, na empresa que ligou a chave.
+ * UC-DRE-11 · US-FIN-110 · ADR 0482 D9 — o ICMS-ST cobrado na venda não é receita, em toda empresa que não desligou a regra (ADR 0513).
  *
  * Conta à mão (tenant 98, mês 2099-08): venda a prazo de 1.132,00, sendo 1.000,00 de produtos e 132,00 de ST.
- *   chave desligada → receita bruta 1.132,00 (como sempre foi)
- *   chave ligada    → receita bruta 1.000,00; o título continua 1.132,00, porque o cliente paga o ST
+ *   desligada na empresa   → receita bruta 1.132,00 (como era antes da regra)
+ *   padrão, ou religada    → receita bruta 1.000,00; o título continua 1.132,00, porque o cliente paga o ST
  *
  * A venda nasce pelo Eloquent, então o título vem do observer de verdade. Tudo em transação desfeita.
  *
@@ -35,9 +35,17 @@ beforeEach(function () {
     }
     $this->biz = (int) $this->seededTenant()->id;
     $this->outra = (int) $this->seededSupportClientTenant()->id;
-    RegrasDreDaEmpresa::definir($this->biz, 'd9', false);
-    RegrasDreDaEmpresa::definir($this->outra, 'd9', false);
+    istSemEscolha($this->biz);
+    istSemEscolha($this->outra);
 });
+
+/** Empresa que nunca escolheu, como todas as antigas: sem a chave das regras no common_settings. */
+function istSemEscolha(int $biz): void
+{
+    $settings = json_decode((string) DB::table('business')->where('id', $biz)->value('common_settings'), true) ?: [];
+    unset($settings[RegrasDreDaEmpresa::CHAVE]);
+    DB::table('business')->where('id', $biz)->update(['common_settings' => $settings === [] ? null : json_encode($settings, JSON_UNESCAPED_UNICODE)]);
+}
 
 /** Venda final a prazo, com o ST já dentro do total, como o fechamento da venda grava. */
 function istVenda(int $biz, float $total, float $st): Transaction
@@ -69,8 +77,21 @@ function istLinha(array $dre, string $rotulo): ?float
     return $l === null ? null : (float) $l['v'];
 }
 
-it('UC-DRE-11 · desligada, a DRE segue igual; ligada, o ST sai da receita e o título não muda', function () {
+it('UC-DRE-11 · a empresa que nunca escolheu já tem o ST fora da receita, e a regra de venda paga segue desligada', function () {
+    istVenda($this->biz, 1132, 132);
+
+    expect(istLinha(istDre($this->biz), 'Receita operacional bruta'))->toBe(1000.0)
+        ->and(RegrasDreDaEmpresa::ativa($this->biz, 'd9'))->toBeTrue()
+        ->and(RegrasDreDaEmpresa::ativa($this->biz, 'd2'))->toBeFalse();
+
+    // Mexer na outra regra não conta como escolha nesta.
+    RegrasDreDaEmpresa::definir($this->biz, 'd2', false);
+    expect(RegrasDreDaEmpresa::ativa($this->biz, 'd9'))->toBeTrue();
+});
+
+it('UC-DRE-11 · desligada na empresa, a DRE conta o ST; ligada, o ST sai da receita e o título não muda', function () {
     $tx = istVenda($this->biz, 1132, 132);
+    RegrasDreDaEmpresa::definir($this->biz, 'd9', false);
 
     $antes = istDre($this->biz);
     expect(istLinha($antes, 'Receita operacional bruta'))->toBe(1132.0)
@@ -121,7 +142,7 @@ it('UC-DRE-11 · título cancelado ou conta fora da receita bruta não abate nad
 it('UC-DRE-11 · Tier 0: a chave e o ST de uma empresa não chegam à outra', function () {
     istVenda($this->biz, 1132, 132);
     istVenda($this->outra, 5500, 500);
-    RegrasDreDaEmpresa::definir($this->biz, 'd9', true);
+    RegrasDreDaEmpresa::definir($this->outra, 'd9', false);
 
     expect(istLinha(istDre($this->biz), 'Receita operacional bruta'))->toBe(1000.0)
         ->and(istLinha(istDre($this->outra), 'Receita operacional bruta'))->toBe(5500.0);
@@ -142,6 +163,8 @@ it('UC-DRE-11 · abrir a linha da receita soma o mesmo que a tela, e a simulaç�
 
 it('UC-DRE-11 · o comando mostra antes e depois sem gravar, liga com --apply e volta com --desligar', function () {
     istVenda($this->biz, 1132, 132);
+    RegrasDreDaEmpresa::definir($this->biz, 'd9', false);
+    RegrasDreDaEmpresa::definir($this->outra, 'd9', false);
     $rodar = fn (array $o) => Artisan::call('financeiro:aplicar-regra-d9', ['--business' => $this->biz] + $o);
 
     expect($rodar(['--de' => IST_MES]))->toBe(0);

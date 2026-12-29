@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 25 |
 | Telas com `casos.md` | 25 |
-| UC declarados | 399 |
-| UC com teste que os cita | 389 |
+| UC declarados | 400 |
+| UC com teste que os cita | 390 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -62,7 +62,7 @@ authority: generated
 | `US-FIN-107` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a quinta avaliação reprovou — **P0** |
 | `US-FIN-106` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a avaliação de 24/12/2026 reprovou — **P0** |
 | `US-FIN-105` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Resultado do mês para quem decide, desligado por empresa — * |
-| `US-FIN-110` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — ICMS-ST cobrado na venda não é receita na DRE, desligado por |
+| `US-FIN-110` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — ICMS-ST cobrado na venda não é receita na DRE, em todas as e |
 
 ### Backlog — NÃO é lacuna
 
@@ -503,6 +503,7 @@ authority: generated
 | UC-IMP-09 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-10 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-11 | Impostos/Index | 🧪 aguarda veredito da lane |
+| UC-IMP-12 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-JUNICA-65 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-140 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-410 | Unificado/Index | 🧪 aguarda veredito da lane |
