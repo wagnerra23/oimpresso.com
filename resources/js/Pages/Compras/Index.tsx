@@ -17,7 +17,8 @@ import { useAtalhoBusca } from '@/Hooks/useAtalhoBusca';
 import '../../../css/cowork-compras-bundle.css';
 import AcoesDropdown from './components/AcoesDropdown';
 import Drawer, { type CompraDetalhe } from './components/Drawer';
-import FiltrosDaLista, { filtrosNaUrl, type FiltrosDeCompras, type MudancaDeFiltro, type OpcoesDosFiltros } from './_components/FiltrosDaLista';
+import FiltrosDaLista, { type OpcoesDosFiltros } from './_components/FiltrosDaLista';
+import { filtrosNaUrl, type FiltrosDeCompras, type MudancaDeFiltro } from './_components/filtrosNaUrl';
 import VisibilidadeColunas, { type ColumnDef, useColumnVisibility } from './components/VisibilidadeColunas';
 import CartoesNoTrabalho from '../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho';
 

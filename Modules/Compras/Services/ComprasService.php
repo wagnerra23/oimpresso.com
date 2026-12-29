@@ -158,11 +158,11 @@ class ComprasService
      * mais multiplicaria as somas. A nota é achada como na devolução (ConsultaDevolucoesCompra e
      * NotaDoFornecedor): 44 dígitos são a chave, até 9 são o número da NF-e dentro dela.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder  $query
      * Todo filtro daqui olha só `transactions` (ou EXISTS). A filial escolhida soma-se ao escopo de
      * localização do usuário, não o substitui. Vencido é a regra de `/purchases` (`scopeOverDue`), e De e
      * Até valem cada um sozinho.
      *
+     * @param  \Illuminate\Database\Eloquent\Builder<Transaction>  $query
      * @param  array{q?:string, stage?:string, location_id?:int|null, supplier_id?:int|null, payment_status?:string, start_date?:string, end_date?:string}  $filters
      */
     private function aplicarFiltros($query, int $businessId, array $filters): void

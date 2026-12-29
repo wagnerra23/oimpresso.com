@@ -8,16 +8,8 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { CampoFiltro } from '@/Pages/Relatorios/_shared/CampoFiltro';
 import { ajustarIntervalo, dataCompleta } from '@/Pages/Relatorios/_shared/periodo';
+import type { FiltrosDeCompras, MudancaDeFiltro } from './filtrosNaUrl';
 
-export interface FiltrosDeCompras {
-  q: string;
-  stage: string;
-  location_id?: number | null;
-  supplier_id?: number | null;
-  payment_status?: string;
-  start_date?: string;
-  end_date?: string;
-}
 export interface Opcao {
   id: number;
   label: string;
@@ -26,7 +18,6 @@ export interface OpcoesDosFiltros {
   filiais: Opcao[];
   fornecedores: Opcao[];
 }
-export type MudancaDeFiltro = Partial<Record<keyof FiltrosDeCompras, string>>;
 
 /** Os valores são os de `transactions.status`; conferido e pago não existem nele (SDD D7). */
 const ETAPAS = [
@@ -46,13 +37,6 @@ const TODOS = 'todos';
 const SEM_FILTRO: MudancaDeFiltro = {
   q: '', stage: '', location_id: '', supplier_id: '', payment_status: '', start_date: '', end_date: '',
 };
-
-/** Só o que está ligado, para a URL. `all` é o "todas" que o servidor devolve em `stage`. */
-export function filtrosNaUrl(f: FiltrosDeCompras): Record<string, string | number> {
-  const { q, stage, location_id, supplier_id, payment_status, start_date, end_date } = f;
-  const campos = { q, stage: stage === 'all' ? '' : stage, location_id, supplier_id, payment_status, start_date, end_date };
-  return Object.fromEntries(Object.entries(campos).filter(([, v]) => v !== undefined && v !== null && v !== '')) as Record<string, string | number>;
-}
 
 const dataBR = (iso: string) => iso.split('-').reverse().join('/');
 
