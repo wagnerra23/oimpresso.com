@@ -25,6 +25,10 @@ uses(Tests\TestCase::class);
  * MySQL-only. Tudo o que é criado aqui é apagado no afterEach.
  *
  * @covers-us US-SHEET-002
+ * @covers-us US-SHEET-004
+ * @covers-us US-SHEET-006
+ * @covers-us US-SHEET-009
+ * @covers-us US-SHEET-010
  * @see Modules\Spreadsheet\Http\Controllers\SpreadsheetController::show
  * @see Modules\Spreadsheet\Http\Controllers\SpreadsheetController::update
  */
@@ -302,4 +306,31 @@ it('UC-PLAN-10 · excluir pela tela React só apaga planilha que eu criei', func
 
     expect(DB::table('sheet_spreadsheets')->where('id', $doColega)->exists())->toBeTrue();
     expect(DB::table('sheet_spreadsheets')->where('id', $minha)->exists())->toBeFalse();
+});
+
+it('UC-PLAN-26 · quem passa a receber é avisado uma vez; quem só tem outra função e gente de fora não', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $aviso = \Modules\Spreadsheet\Notifications\SpreadsheetShared::class;
+    $dono = edUser($this, $this->edBiz);
+    $colega = edUser($this, $this->edBiz);
+    $daFuncao = edUser($this, $this->edBiz);
+    $semNada = edUser($this, $this->edBiz);
+    $alheio = edUser($this, $this->edAlheio);
+    $sheet = edPlanilha($this, $this->edBiz, (int) $dono->id, 'ED do dono');
+    $this->actingAs($dono);
+    $corpo = ['sheet_id' => $sheet, 'share' => [
+        'user' => [(int) $colega->id, (int) $alheio->id],
+        'role' => [(int) $daFuncao->roles()->first()->id],
+    ]];
+
+    expect((bool) edXhr($this)->post('/spreadsheet/post-share-sheet', $corpo)->json('success'))->toBeTrue();
+    // Salvar de novo sem destinatário novo não repete o aviso.
+    expect((bool) edXhr($this)->post('/spreadsheet/post-share-sheet', $corpo)->json('success'))->toBeTrue();
+
+    \Illuminate\Support\Facades\Notification::assertSentToTimes($colega, $aviso, 1);
+    \Illuminate\Support\Facades\Notification::assertSentToTimes($daFuncao, $aviso, 1);
+    foreach ([$dono, $semNada, $alheio] as $u) {
+        \Illuminate\Support\Facades\Notification::assertNotSentTo($u, $aviso);
+    }
+    expect((new $aviso($sheet))->toArray($colega))->toBe(['sheet_id' => $sheet]);
 });

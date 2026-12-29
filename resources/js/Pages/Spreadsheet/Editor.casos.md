@@ -8,6 +8,7 @@ owner: wagner
 last_run: "2026-12-29"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-29 (G-6, lote 5): o Editor.tsx não mudou. Este PR acrescenta UC-PLED-22 (importar), que sai do backlog. Nenhum caso existente muda. -->
 <!-- REVALIDAÇÃO 2026-12-29 (G-6, lote 2): o Editor.tsx não mudou. Este PR acrescenta UC-PLED-12/13/14/15 (rota: negócio da planilha nova, conteúdo de volta, histórico, exclusão com os compartilhamentos). Nenhum caso existente muda. -->
 <!-- REVALIDAÇÃO 2026-12-29 (G-6, histórico): o Editor.tsx não mudou. Este PR acrescenta UC-PLED-16 a 21 (histórico sem conteúdo) e corrige o texto do UC-PLED-14 e do UC-PLED-15, que diziam que gravar e excluir não deixavam registro e que só a cascata apagava os compartilhamentos. -->
 
@@ -217,7 +218,16 @@ edição com campo alterado; no conteúdo, compara o JSON lido, não o texto.
 
 Status: 🧪
 
+## UC-PLED-22 · Importar .xlsx troca o conteúdo na tela e só grava quando eu mando · `must`
+
+**Dado** uma planilha que criei **Quando** escolho um `.xlsx` **Então** o conteúdo e o nome mudam na tela,
+o estado vira "alterações não salvas" e nada é gravado até eu clicar em "Atualizar" **E** um `.xls` é
+recusado com aviso **E** arquivo sem abas não apaga o que estava na tela **E** planilha recebida não
+oferece importar.
+**Teste:** `tests/js/spreadsheet-editor-importar.test.tsx` — `UC-PLED-22`.
+
+Status: 🧪
+
 ## [BACKLOG] só no navegador
 
-- [BACKLOG] Importar um `.xls` mostra "Só arquivos .xlsx".
 - [BACKLOG] Salvar grava `sheet_data` no mesmo formato da Blade (string do `getAllSheets()`).

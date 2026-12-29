@@ -46,7 +46,7 @@ expiração e embed em iframe. Não existe nada disso no código nem nas rotas (
 tem só lista, editor, compartilhar com usuário/papel/tarefa, pastas e instalação; `Routes/api.php`
 está vazio desde 2026-12-22). Os itens foram corrigidos lá.
 
-> **Estado:** 🟡 legado UltimatePOS, pouco uso, manutenção bug-fix only | **Atualizado:** 2026-08-01 (só data + nota de sweep; capacidades inalteradas desde Wave 26) | **Owner:** sem owner ativo
+> As entradas abaixo são registros datados. O estado de hoje está em "O que é" e "Capacidades hoje".
 
 ### 2026-10-13 — lista em React atrás de flag (thread telas-soltas/04)
 
@@ -83,16 +83,18 @@ Seções abaixo (O que é / Capacidades / Gaps / Testes) seguem fiéis ao códig
 
 ## O que é
 
-Planilhas web colaborativas inline dentro do oimpresso. Usuário cria planilha, edita células num grid JS, compartilha via link público read-only ou embed iframe.
+Planilhas dentro do ERP. A pessoa cria, preenche no navegador (Luckysheet) ou importa um `.xlsx`,
+organiza em pastas e compartilha com usuário, função ou tarefa do próprio negócio. Vendido por
+assinatura. Fluxo completo em [SDD-planilhas-v1.0.md](SDD-planilhas-v1.0.md); requisitos em
+[SPEC.md](SPEC.md).
 
-Herdado do scaffold UltimatePOS v6 (lib legada de spreadsheet JS). Em produção, **pouco usado** — clientes preferem Google Sheets pra colaboração externa.
+**Uso:** em 2026-12-29 a produção não tinha nenhuma planilha nem compartilhamento gravado (contagem
+só de leitura).
 
 ## Por que existe
 
-Originalmente UltimatePOS embarcou planilha pra cobrir caso de uso "exportar relatório pra Excel sem sair do ERP". Wagner mantém porque:
-- Alguns clientes legacy têm dados ali
-- Custo de migração + deprecação > custo de manutenção bug-fix
-- Compat de scaffold (`Modules/Spreadsheet/` referenciado por outros módulos via DataController side menu)
+Veio do UltimatePOS. O [W] decidiu em 2026-10-07 (D1) colocar as telas em produção na forma do
+protótipo, e em 2026-12-22 aprovou a auditoria que fechou segurança, histórico e testes.
 
 ## Capacidades hoje
 
@@ -111,20 +113,15 @@ Originalmente UltimatePOS embarcou planilha pra cobrir caso de uso "exportar rel
 
 ## Gaps reconhecidos
 
-- 🟡 Lib JS legada (não-Sheets) — sem fórmulas avançadas/charts
-- 🟡 Sem autosave colaborativo real-time (multi-user simultâneo gera conflito)
-- 🟡 Sem versionamento (overwrite total)
-- ~~🟡 Blade não migrado MWART~~ — lista e editor migrados para React, F5 em 2026-12-17
-- 🟡 Sem export Excel nativo (XLSX) — só JSON
-- ~~🟡 LGPD: tokens de share não têm rate-limit no enumeration~~ (não há token de share; correção 2026-12-29)
+- 🟡 Duas pessoas gravando a mesma planilha: vale a última gravação. Se quem recebe só vê ou também edita é decisão aberta do [W].
+- 🟡 Link público e planilha embutida não existem. Fazer ou tirar do plano é decisão aberta do [W].
+- 🟡 Importa `.xlsx`, mas não exporta.
+- 🟡 Excluir não tem lixeira, e desfazer pela auditoria não devolve o conteúdo.
 
-## Estado de testes (Wave B + Wave 18)
+## Estado de testes
 
-- `Tests/Feature/MultiTenantIsolationTest.php`
-- `Tests/Feature/ScaffoldTest.php`
-- `Tests/Feature/SmokeRoutesTest.php`
-- `Tests/Feature/ArchitectureTest.php`
-- `Tests/Feature/ObservabilityTest.php` (Wave 18 D8 — contract OTel SpreadsheetService)
+Todos pela rota, nas empresas 98 e 99, na lane `spreadsheet-pest`. A lista está no próprio workflow. Os
+testes de tela ficam em `tests/js/spreadsheet-*`.
 
 ## Wave 18 (2026-05-16) — D4 service + D8 observability
 
@@ -137,9 +134,6 @@ Originalmente UltimatePOS embarcou planilha pra cobrir caso de uso "exportar rel
 - [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) — Multi-tenant Tier 0
 - [ADR 0011](../../decisions/0011-alinhamento-padrao-jana.md) — Padrão modular
 
-## Próximo passo sugerido
+## Próximo passo
 
-**Não investir em features novas.** Quando precisar mexer:
-1. Avaliar se a feature não cabe melhor sugerir Google Sheets pro cliente
-2. Se for bug crítico de segurança (token enumeration, XSS no embed), priorizar fix
-3. Caso surja decisão de deprecar, abrir ADR + plano de migração de dados existentes
+Responder às duas decisões abertas do [W] (tabela no [SPEC](SPEC.md)) e aprovar os charters das telas.
