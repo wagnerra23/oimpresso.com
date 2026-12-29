@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
 # Casos de Uso & Aceite — Venda V3 (preview)
@@ -1992,3 +1992,4 @@ Valor: nenhum.
 - Cliente de outra empresa não entra na conta. A alíquota aparece certa: 12%, e não 1.200%.
 
 - 2026-12-28 · [W+C] o ICMS-ST entra no total da V3, depois do arredondamento da empresa: a base da NF-e é o total já arredondado (US-SELL-078, casos UC-VST-08 a 11 em `Create.casos.md`).
+- 2026-12-29 · [W+C] `last_run` 2026-12-28 → 2026-12-29 (G-6): revisão, não run novo. A data é a do merge do main nesta tela; contra o main, o `CreateV3.tsx` só acrescenta o que está descrito acima. Nenhum UC foi reexecutado à mão.
