@@ -5,8 +5,10 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-29"
 ---
+
+> ℹ️ **`last_run` 2026-12-24 → 2026-12-29 (G-6): nasce UC-COB-25.** O `Index.tsx` mudou no #13426 (UC-COB-24). Os demais UCs foram relidos, não reexecutados.
 
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6): nasce UC-COB-22.** O aviso de pagamento sem título ganha o motivo "Cobrança estava cancelada". Os demais UCs não mudam.
 
@@ -200,6 +202,12 @@ Pedido [W] 2026-12-24: a troca de arquivos fluida para quem usa ("Construir a te
 - **Teste:** `Modules/Financeiro/Tests/Feature/CobrancaArquivosDoInterContratoTest.php` (MySQL) · `tests/js/cobranca-usabilidade.test.tsx`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
 
+## UC-COB-25 · A "Nova cobrança" sai pela conta em que o banco foi ligado `[must]`
+- **Origem:** QA do C6 em 2026-12-29. A tela comparava o id de `fin_contas_bancarias` com o de `accounts`, que é o que a credencial guarda: a conta podia sumir da lista, ou outra aparecer no lugar. E a primeira conta já vinha escolhida mesmo sem banco ligado.
+- **Aceite:** Dado uma conta com banco ligado e outra sem · Quando abro a "Nova cobrança" · Então só a primeira aparece em "Conta destino" e já vem escolhida. Sem nenhuma conta com banco ligado, não dá para avançar.
+- **Teste:** `Modules/Financeiro/Tests/Feature/ContaParaBoletoContratoTest.php` (MySQL) · `tests/js/cobranca-nova-valor-ptbr.test.tsx`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.
@@ -208,6 +216,7 @@ Pedido [W] 2026-12-24: a troca de arquivos fluida para quem usa ("Construir a te
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-29 · [W+C] `UC-COB-25`: a conta destino da "Nova cobrança" segue a conta em que o banco foi ligado, e só vem escolhida se tiver banco.
 - 2026-12-24 · [W+C] `UC-COB-24`: faixa com o passo de hoje do Inter e atalho "Arquivos do Inter".
 - 2026-12-24 · [W+C] `UC-COB-23` (US-FIN-103): pagamento devolvido pelo banco vira pendência, com três saídas.
 - 2026-12-24 · [W+C] `UC-COBENV-11`: Inter por arquivo ([W]: a API do Inter está fechada por 6 meses). A gaveta Remessa/Retorno passa a dizer que nele um arquivo só leva o lote.

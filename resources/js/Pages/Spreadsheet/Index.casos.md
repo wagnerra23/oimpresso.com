@@ -8,11 +8,15 @@ owner: wagner
 last_run: "2026-12-29"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-29 (G-6, 2ª do dia): a tela ganhou "Renomear" na pasta e "Sem pasta" no Mover (UC-PLAN-24 e 25, novos). Reli os demais casos contra a tela e nenhum muda. -->
+
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): a tela não mudou desde 2026-12-23. Este PR acrescenta UC-PLAN-19 (validação do compartilhamento) e o ajuste do UC-PLAN-17 (planilha alheia dá erro de validação), que são de rota. Nenhum outro caso muda. -->
 
 <!-- REVALIDAÇÃO 2026-12-23 (G-6): a tela mudou em #13280/#13296 só onde o menu é montado (Page.layout). Reli os casos contra a tela de hoje e nenhum muda. Os UCs novos deste PR são de rota (backend), sem efeito no .tsx. -->
 
 <!-- REVALIDAÇÃO 2026-12-22 (G-6): só o comentário do topo da tela mudou. Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
+
+<!-- REVALIDAÇÃO 2026-12-29 (G-6, ajuste visual): a lupa deixou de cobrir o texto da busca e o conteúdo ganhou margem. Reli os casos e nenhum muda: nada de dado, permissão ou rota mudou. -->
 
 # Casos de Uso & Aceite — Planilhas (lista e pastas)
 
@@ -172,3 +176,29 @@ Status: 🧪
 - **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-21`.
 - **Regressão que defende:** `roles()->first()` em `planilhaAcessivel`/`planilhasVisiveis`: só o primeiro papel contava.
 - **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-22 · Mudar a planilha de pasta fica no histórico · `must`
+- **Aceite:** Dado uma planilha minha sem pasta e uma pasta de planilha do meu negócio · Quando movo a planilha · Então há um `updated` no meu negócio, em meu nome, com a pasta antiga (vazia) e a nova, `conteudo_alterado = false` e sem o conteúdo da planilha.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetHistoricoTest.php` — `UC-PLAN-22`.
+- **Regressão que defende:** `moveToFolder` gravava com `->update()` em massa, que não dispara evento do Model: a troca de pasta não deixava registro.
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-23 · Compartilhar e tirar o compartilhamento ficam no histórico do meu negócio · `must`
+- **Aceite:** Dado uma planilha minha · Quando compartilho com um colega e depois mando a lista vazia · Então há um `created` e um `deleted` desse compartilhamento, no meu negócio, em meu nome, e o `deleted` traz o colega que saiu, sem o conteúdo da planilha.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetHistoricoTest.php` — `UC-PLAN-23`.
+- **Regressão que defende:** a remoção saía por `->delete()` em massa, sem registro; e o registro do compartilhamento nascia sem `business_id` (o compartilhamento não tem a coluna), fora da tela de auditoria.
+- **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
+
+## UC-PLAN-24 · Renomeio a pasta pela lista · `must`
+- **Persona:** quem organiza as planilhas do negócio (`create.spreadsheet`).
+- **Aceite:** Dado uma pasta do meu negócio com planilhas · Quando clico em "Renomear", troco o nome e salvo · Então só o nome muda, nenhuma pasta nova é criada e as planilhas continuam nela · E a troca fica no histórico em meu nome · E "Sem pasta" não tem o botão, quem só lê não vê o botão e recebe 403 na rota · E dois cliques em "Salvar nome" mandam um pedido só.
+- **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` e `tests/js/spreadsheet-index-estados.test.tsx` — `UC-PLAN-24`.
+- **Regressão que defende:** a rota renomeava e a tela não oferecia (o protótipo oferece); a gravação em massa não deixava registro de quem renomeou.
+- **Status: ⬜** — escrito e nas lanes `spreadsheet-pest` e `ci.yml`; sem run do CI ainda.
+
+## UC-PLAN-25 · Tiro a planilha da pasta pelo "Mover" · `must`
+- **Persona:** quem criou a planilha.
+- **Aceite:** Dado uma planilha minha numa pasta · Quando abro "Mover para outra pasta…" · Então "Sem pasta" está entre os destinos e a pasta atual não · E confirmar manda `move_to_folder = 0` (a rota é o UC-PLAN-16) · E planilha que já está sem pasta não recebe "Sem pasta" como destino.
+- **Teste:** `tests/js/spreadsheet-index-estados.test.tsx` — `UC-PLAN-25`.
+- **Regressão que defende:** planilha que entrava numa pasta não tinha como sair dela pela tela.
+- **Status: ⬜** — escrito e no `ci.yml`; sem run do CI ainda.

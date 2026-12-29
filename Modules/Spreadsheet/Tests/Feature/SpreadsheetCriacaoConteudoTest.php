@@ -152,7 +152,8 @@ it('UC-PLED-14 · criar e compartilhar planilha ficam no histórico do meu negó
     $this->actingAs($eu);
     $antes = now()->subSecond();
 
-    // Só quem e quando: o QUE o histórico guarda (o conteúdo inteiro ou não) é decisão aberta do [W].
+    // Só quem e quando. Que o conteúdo não entra no histórico (decisão [W] 2026-12-29) é o
+    // SpreadsheetHistoricoTest que prova.
     $this->post('/spreadsheet/sheets', ['name' => 'CC historico', 'sheet_data' => '[]'])
         ->assertRedirect(url('/spreadsheet/sheets'));
     $id = (int) DB::table('sheet_spreadsheets')->where('business_id', $this->ccBiz)->where('name', 'CC historico')->value('id');

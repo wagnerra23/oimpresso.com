@@ -2,11 +2,30 @@
 id: requisitos-spreadsheet-briefing
 module: Spreadsheet
 status: parcial
-status_nota: "lista e editor em React desde a F5 de 2026-12-17; lote 1 da auditoria (segurança e empresa) no main em 2026-12-29"
+status_nota: "lista e editor em React desde a F5 de 2026-12-17; lote 1 da auditoria (segurança e empresa) no main em 2026-12-29; histórico registra quem e quando, sem o conteúdo"
 updated_at: "2026-12-29"
 ---
 
 # BRIEFING — Modules/Spreadsheet
+
+### 2026-12-29 — pastas: renomear e tirar da pasta pela lista
+
+A lista ganhou "Renomear" em cada pasta e "Sem pasta" entre os destinos do "Mover", como no
+protótipo. As rotas já aceitavam os dois; faltava a tela. Renomear exige `create.spreadsheet`, vale
+para o negócio inteiro e fica no histórico em nome de quem trocou. Casos UC-PLAN-24 e UC-PLAN-25.
+
+### 2026-12-29 — histórico: quem mudou e quando, sem o conteúdo
+
+Decisão do [W] em 2026-12-29: *"O histórico da planilha registra só quem mudou e quando, sem o
+conteúdo?"* → *"Sim, sem conteúdo"*. Desde este PR, o `activity_log` registra criar, editar, mudar de
+pasta, excluir, compartilhar e tirar o compartilhamento, cada um com quem fez e quando. `sheet_data`
+não entra em nenhum registro, nem o valor antigo. A edição que muda só o conteúdo fica registrada com
+`conteudo_alterado = true`; gravar sem mudar nada não cria registro. A exclusão apaga os
+compartilhamentos um a um antes da planilha, e cada um deixa o seu registro.
+
+Desfazer pela auditoria tem limite: desfazer uma edição volta nome e pasta, não o conteúdo; exclusão
+e compartilhamento não se desfazem. Registros antigos que guardaram o conteúdo ficam como estão.
+Testes em `Tests/Feature/SpreadsheetHistoricoTest.php` (UC-PLED-16 a 21, UC-PLAN-22/23).
 
 ### 2026-12-29 — lote 1 da auditoria: quem abre, grava e enxerga planilha
 
@@ -20,13 +39,13 @@ teste pela rota nas empresas 98 e 99 em `Tests/Feature/SpreadsheetSegurancaTest.
 | 1.2 pacote | #13616 | abrir, gravar e excluir exigem o módulo no pacote, não só a permissão; o `edit()` sem rota saiu |
 | 1.3 formulários | #13624 | conteúdo da planilha até 1 MB ao criar e ao gravar; pasta e planilha do formulário só do próprio negócio; compartilhar com até 100 ids por lista |
 | 1.4 empresa no model | #13634 | `Spreadsheet` filtra pela empresa da sessão sozinho (`HasBusinessScope`) e `SpreadsheetShare` pela planilha dona; os dois saíram da lista de models sem escopo |
-| 1.5 vários papéis | este PR | quem tem mais de um papel vê o que foi compartilhado com qualquer um deles; antes só o primeiro contava |
+| 1.5 vários papéis | #13649 | quem tem mais de um papel vê o que foi compartilhado com qualquer um deles; antes só o primeiro contava |
 
 Fora de uma requisição (comando, aviso no app mobile) o escopo do model não filtra; quem protege
 é o filtro por `business_id` escrito em cada consulta, que continua lá.
 
-Ficou para decisão do [W]: o que o `activity_log` grava de `sheet_data`. Os próximos lotes da
-auditoria (testes antigos, SPEC) correm em outras sessões.
+O que o `activity_log` grava de `sheet_data` foi decidido depois: nada (entrada acima). Os próximos
+lotes da auditoria (testes antigos, SPEC) correm em outras sessões.
 
 **Correção desta porta:** a lista "Capacidades hoje" abaixo citava link público com token UUID,
 expiração e embed em iframe. Não existe nada disso no código nem nas rotas (`Routes/web.php`
@@ -86,7 +105,8 @@ Originalmente UltimatePOS embarcou planilha pra cobrir caso de uso "exportar rel
 - ✅ CRUD planilhas (`sheet_spreadsheets`), lista e editor em React
 - ✅ Compartilhar com usuário, papel ou tarefa do Essentials, dentro do próprio negócio (só quem criou compartilha)
 - ✅ Notificação `SpreadsheetShared` ao convidado
-- ✅ Organização por pasta (`folder_id` opcional)
+- ✅ Organização por pasta (`folder_id` opcional): criar, renomear, mover e tirar da pasta
+- ✅ Histórico de quem criou, editou, moveu, excluiu e compartilhou, e quando, sem o conteúdo (desde 2026-12-29)
 - ✅ Multi-tenant: filtro por `business_id` em cada consulta e, desde 2026-12-29, global scope nos dois models
 - ❌ Link público, expiração e embed em iframe: não existem (correção 2026-12-29)
 

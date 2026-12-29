@@ -120,52 +120,54 @@ export default function SpreadsheetEditor({ planilha, pasta_id, pode_gravar, vol
     <>
       <Head title={planilha ? planilha.nome : 'Nova planilha'} />
 
-      <Inline wrap className="mb-3" data-contract="barra-editor">
-        <Button asChild variant="outline">
-          <a href={voltar}><ArrowLeft className="size-4" aria-hidden="true" /> Voltar</a>
-        </Button>
-        <Input
-          className="w-72"
-          value={nome}
-          onChange={(e) => { setNome(e.target.value); setSujo(true) }}
-          aria-label="Nome da planilha"
-          disabled={!pode_gravar}
-        />
-        <span className="text-sm text-muted-foreground" aria-live="polite">{estado}</span>
-        <span className="flex-1" />
-        {podeImportar && (
-          <>
-            <input ref={arquivo} type="file" accept=".xlsx" className="sr-only" onChange={importar} aria-label="Arquivo .xlsx" />
-            <Button variant="outline" onClick={() => arquivo.current?.click()} disabled={!pronto}>
-              <FileUp className="size-4" aria-hidden="true" /> Importar .xlsx
-            </Button>
-          </>
-        )}
-        <Button variant="outline" disabled title="O módulo ainda não tem rota de download.">
-          <Download className="size-4" aria-hidden="true" /> Baixar
-        </Button>
-        {pode_gravar && (
-          <Button onClick={salvar} disabled={!pronto || gravando}>
-            <Save className="size-4" aria-hidden="true" /> {planilha ? 'Atualizar' : 'Salvar'}
+      <div className="px-6 py-4">
+        <Inline wrap className="mb-3" data-contract="barra-editor">
+          <Button asChild variant="outline">
+            <a href={voltar}><ArrowLeft className="size-4" aria-hidden="true" /> Voltar</a>
           </Button>
+          <Input
+            className="!w-80"
+            value={nome}
+            onChange={(e) => { setNome(e.target.value); setSujo(true) }}
+            aria-label="Nome da planilha"
+            disabled={!pode_gravar}
+          />
+          <span className="text-sm text-muted-foreground" aria-live="polite">{estado}</span>
+          <span className="flex-1" />
+          {podeImportar && (
+            <>
+              <input ref={arquivo} type="file" accept=".xlsx" className="sr-only" onChange={importar} aria-label="Arquivo .xlsx" />
+              <Button variant="outline" onClick={() => arquivo.current?.click()} disabled={!pronto}>
+                <FileUp className="size-4" aria-hidden="true" /> Importar .xlsx
+              </Button>
+            </>
+          )}
+          <Button variant="outline" disabled title="O módulo ainda não tem rota de download.">
+            <Download className="size-4" aria-hidden="true" /> Baixar
+          </Button>
+          {pode_gravar && (
+            <Button onClick={salvar} disabled={!pronto || gravando}>
+              <Save className="size-4" aria-hidden="true" /> {planilha ? 'Atualizar' : 'Salvar'}
+            </Button>
+          )}
+        </Inline>
+
+        {!pode_gravar && (
+          <p className="mb-3 rounded-md border bg-muted/40 px-3 py-2 text-sm">
+            Você só tem acesso de leitura: pode ver e mexer na planilha, mas as alterações não são gravadas.
+          </p>
         )}
-      </Inline>
+        {!pronto && !erro && (
+          <p role="status" className="mb-3 text-sm text-muted-foreground" data-testid="editor-carregando">
+            Carregando o editor de planilhas…
+          </p>
+        )}
+        {erroGravar && <p role="alert" className="mb-3 rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">{erroGravar}</p>}
+        {erro && <p role="alert" className="mb-3 rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">{erro}</p>}
+        {aviso && <p role="status" className="mb-3 rounded-md border bg-muted/40 px-3 py-2 text-sm">{aviso}</p>}
 
-      {!pode_gravar && (
-        <p className="mb-3 rounded-md border bg-muted/40 px-3 py-2 text-sm">
-          Você só tem acesso de leitura: pode ver e mexer na planilha, mas as alterações não são gravadas.
-        </p>
-      )}
-      {!pronto && !erro && (
-        <p role="status" className="mb-3 text-sm text-muted-foreground" data-testid="editor-carregando">
-          Carregando o editor de planilhas…
-        </p>
-      )}
-      {erroGravar && <p role="alert" className="mb-3 rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">{erroGravar}</p>}
-      {erro && <p role="alert" className="mb-3 rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">{erro}</p>}
-      {aviso && <p role="status" className="mb-3 rounded-md border bg-muted/40 px-3 py-2 text-sm">{aviso}</p>}
-
-      <div id={CONTAINER} className="relative h-[calc(100vh-14rem)] min-h-[420px] w-full rounded-md border" />
+        <div id={CONTAINER} className="relative h-[calc(100vh-14rem)] min-h-[420px] w-full rounded-md border" />
+      </div>
     </>
   )
 }

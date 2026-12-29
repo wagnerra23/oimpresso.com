@@ -2,6 +2,10 @@
 
 Mudanças observáveis. Append-only por release/wave. Módulo legado UltimatePOS — manutenção bug-fix + governance only.
 
+- 2026-12-29 — Lista: botão "Renomear" na pasta e destino "Sem pasta" no "Mover"; o erro da rota aparece no diálogo e o segundo clique não manda outro pedido. Em `addFolder`, renomear passa pelo Model em vez de `update()` em massa, então fica no `activity_log` (`category`). Testes UC-PLAN-24/25.
+
+- 2026-12-29 — Histórico sem conteúdo (decisão [W] 2026-12-29): `Spreadsheet` registra com `logAll()->logExcept(['sheet_data'])->logOnlyDirty()`, sem `dontSubmitEmptyLogs`, e marca `conteudo_alterado` na edição; `SpreadsheetShare` grava no registro o `business_id` da planilha dona. `update`, `destroy`, `moveToFolder` e as remoções de compartilhamento passam pelo Model em vez de `update()`/`delete()` em massa, então editar, mover, excluir e tirar compartilhamento passam a deixar registro. A exclusão apaga os compartilhamentos um a um antes da planilha; a cascata do banco fica como rede. Filtros, permissões, transações e respostas iguais. Registros antigos não mudam. Teste `SpreadsheetHistoricoTest` (UC-PLED-16..21, UC-PLAN-22/23).
+
 - 2026-12-23 — Usuário com vários papéis vê e abre o que foi compartilhado com qualquer um deles (antes só o primeiro papel contava). Teste UC-PLAN-21.
 - 2026-12-23 — Global scope (ADR 0093): `Spreadsheet` ganha `HasBusinessScope`; `SpreadsheetShare` (sem `business_id`) ganha `BelongsToBusinessViaParent` pela relação `spreadsheet`, sem migration. Consumidores conferidos: `SpreadsheetController`, `SpreadsheetService`, `DataController` (notificação e `getSharedSpreadsheetForGivenData` do Essentials). Teste UC-PLAN-20.
 - 2026-12-23 — Requests: `sheet_data` com limite de 1 MiB no `store` e no `update` (string ou array); `store` passa a usar `StoreSpreadsheetRequest`; `ShareSpreadsheetRequest` alinhado aos campos da tela (`sheet_id`, `share.user/role/todo`, até 100 por tipo) e usado; `exists` de pasta e de planilha escopados ao negócio. Teste UC-PLED-11, UC-PLAN-19.
