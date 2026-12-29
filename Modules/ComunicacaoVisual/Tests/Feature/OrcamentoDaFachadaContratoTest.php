@@ -185,11 +185,38 @@ it('UC-CVFAC-08 três opções no mesmo link: o cliente troca, aceita uma e as o
     $this->flushHeaders()->post("/orcamento-cv/{$token}/opcao", ['opcao' => $alheio->id])->assertSessionHasErrors('decisao');
     $this->post("/orcamento-cv/{$token}/opcao", ['opcao' => $c])->assertRedirect("/orcamento-cv/{$token}");
     expect($props()['opcao_id'])->toBe($c);
-    $this->flushHeaders()->post("/orcamento-cv/{$token}/aceitar")->assertRedirect();
+    $this->flushHeaders()->post("/orcamento-cv/{$token}/aceitar", ['versao' => $props()['versao']])->assertRedirect()->assertSessionHasNoErrors();
     $st = DB::table('comvis_orcamentos')->whereIn('id', [$id, $b, $c])->pluck('status', 'id')->all();
     expect($st)->toEqual([$id => 'recusado', $b => 'recusado', $c => 'aprovado'])
         ->and(DB::table('comvis_orcamentos')->where('id', $b)->value('motivo_perda'))->toBe('outra_opcao')
         ->and((int) DB::table('comvis_os')->where('orcamento_id', $c)->count())->toBe(1)->and($props()['opcoes'])->toBe([]);
+});
+
+it('UC-CVACEP-15 [V0] duas abas do mesmo link: quem está vendo uma opção não aceita a outra, nem quando custam o mesmo', function () {
+    ($this->ligar)('proposta_com_opcoes');
+    $a = ($this->idDe)(($this->orcar)([['descricao' => 'Lona', 'material_id' => $this->mat, 'preco_automatico' => true]]));
+    $b = ($this->api)('POST', "orcamentos/{$a}/opcoes", ['nome' => 'Mesmo preço, outra peça'])->assertCreated()->json('id');
+    DB::table('comvis_orcamento_itens')->where('orcamento_id', $b)->update(['descricao' => 'Adesivo']);
+    expect(($this->total)($a))->toBe(($this->total)($b));
+    $token = basename((string) ($this->api)('POST', "orcamentos/{$a}/link")->assertSuccessful()->json('url'));
+    auth()->logout();
+    $this->flushSession();
+    $versao = fn () => $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => \Inertia\Inertia::getVersion()])->get("/orcamento-cv/{$token}")->assertOk()->json('props.orcamento.versao');
+    $decisoes = fn () => [DB::table('comvis_os')->whereIn('orcamento_id', [$a, $b])->count(), DB::table('comvis_orcamento_aceites')->whereIn('orcamento_id', [$a, $b])->whereNotNull('decisao')->count()];
+
+    $abaUm = $versao();
+    $this->flushHeaders()->post("/orcamento-cv/{$token}/opcao", ['opcao' => $b])->assertSessionHasNoErrors(); // a outra aba
+    $abaDois = $versao();
+    expect($abaUm)->not->toBe($abaDois);
+
+    $this->flushHeaders()->post("/orcamento-cv/{$token}/aceitar", ['versao' => $abaUm])->assertSessionHasErrors('decisao');
+    $this->post("/orcamento-cv/{$token}/aceitar")->assertSessionHasErrors('decisao'); // página aberta antes desta mudança
+    $this->post("/orcamento-cv/{$token}/ajuste", ['comentario' => 'Trocar a cor', 'versao' => $abaUm])->assertSessionHasErrors('decisao');
+    expect($decisoes())->toBe([0, 0]);
+
+    $this->post("/orcamento-cv/{$token}/aceitar", ['versao' => $abaDois])->assertSessionHasNoErrors();
+    $this->post("/orcamento-cv/{$token}/aceitar", ['versao' => $abaDois])->assertSessionHasErrors('decisao'); // clique duplo
+    expect($decisoes())->toBe([1, 1])->and((int) DB::table('comvis_os')->whereIn('orcamento_id', [$a, $b])->value('orcamento_id'))->toBe($b);
 });
 
 it('UC-CVFAC-09 com as regras desligadas nada disso muda a conta', function () {

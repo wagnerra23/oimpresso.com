@@ -251,6 +251,26 @@ it('UC-CVMUD-10 entrega em partes: nunca mais do que falta, a avaria volta a fal
     expect($html)->toContain('1 de 3')->toContain('2 de 3')->toContain('3 de 3')->toContain('Prateleira B2')->toContain('2 × Faixa lona')->not->toContain('4 de 3');
 });
 
+it('UC-CVMUD-19 [V0] a mesma entrega enviada de novo não conta duas vezes, nem a última; outra entrega igual conta', function () {
+    ($this->ligar)('entregas');
+    ($this->etapa)('entrega');
+    $item = (int) DB::table('comvis_os_itens')->where('os_id', $this->os->id)->value('id'); // 2 peças
+    $gravar = fn (string $chave, int $q = 1) => ($this->api)('POST', "os/{$this->os->id}/entregas", ['tipo' => 'entrega', 'itens' => [['id' => $item, 'quantidade' => $q]], 'recebido_por' => 'Portaria', 'chave' => $chave]);
+    [$um, $dois] = [(string) \Illuminate\Support\Str::uuid(), (string) \Illuminate\Support\Str::uuid()];
+
+    $id = $gravar($um)->assertCreated()->assertJsonPath('saldo.0.falta', 1)->json('id');
+    $gravar($um)->assertCreated()->assertJsonPath('id', $id)->assertJsonPath('saldo.0.falta', 1);
+    $gravar($um, 2)->assertStatus(422); // a mesma chave com outra quantidade
+    $ultima = $gravar($dois)->assertCreated()->assertJsonPath('saldo.0.falta', 0)->json('id');
+    $gravar($dois)->assertCreated()->assertJsonPath('id', $ultima)->assertJsonPath('saldo.0.falta', 0);
+    ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'concluida'])->assertOk();
+    $gravar($dois)->assertCreated()->assertJsonPath('id', $ultima); // a resposta que se perdeu, com a OS já concluída
+    $gravar('nao-e-chave')->assertStatus(422);
+
+    expect(DB::table('comvis_entregas')->where('os_id', $this->os->id)->count())->toBe(2)
+        ->and((int) DB::table('comvis_entrega_itens')->where('os_item_id', $item)->sum('quantidade'))->toBe(2);
+});
+
 it('UC-CVMUD-11 pendência do local ou documento vencido trava o agendamento; segurança e carga travam a conclusão', function () {
     ($this->ligar)('pendencias');
     $agendar = fn () => ($this->api)('POST', "os/{$this->os->id}/instalacao", ['inicio' => '2026-10-23 09:00', 'fim' => '2026-10-23 11:00', 'equipe' => [$this->instalador->id]]);
