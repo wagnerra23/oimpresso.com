@@ -12,6 +12,7 @@ id: requisitos-kb-changelog
 - `kb_nodes.nivel_acesso`: os artigos escritos na empresa entram como `equipe`; os documentos do git ficam sem nível, que conta como interno.
 - A regra só vale na empresa que ligar `kb.niveis_de_acesso`. Nenhuma ligou: nada muda na `/kb`.
 - Com ela ligada, `kb.view` ou o nível interno abre a `/kb` só para leitura, e o menu segue a mesma regra. Editar, histórico, trilhas e ligações continuam com quem gerencia.
+- `kb:niveis --business=N` mostra, por pessoa e categoria, o que muda; liga com `--ligar --apply` e volta com `--desligar --apply`.
 
 ## 2026-12-29 — a aba "Artigos do Essenciais" sai ([W])
 

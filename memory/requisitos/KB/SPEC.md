@@ -371,7 +371,7 @@ Não adicionar `->with([...])` só por causa do `perf-static-guard` (`paginate_s
 
 ### US-KB-016 — Níveis de acesso: equipe e interno — ✅ (desligado por empresa)
 
-**Implementado em:** `Modules/KB/Services/AcessoDaKb.php` · `Modules/KB/Http/Middleware/LeituraDaKb.php` · `Modules/KB/Entities/KbNode.php`
+**Implementado em:** `Modules/KB/Services/AcessoDaKb.php` · `Modules/KB/Http/Middleware/LeituraDaKb.php` · `Modules/KB/Console/Commands/KbNiveisCommand.php` · `Modules/KB/Entities/KbNode.php`
 **Como** Wagner,
 **quero** que a equipe leia os manuais sem ver os documentos internos,
 **para** abrir a `/kb` a quem trabalha na empresa.
@@ -383,7 +383,7 @@ Não adicionar `->with([...])` só por causa do `perf-static-guard` (`paginate_s
 - [x] Só vale na empresa que liga a função `kb.niveis_de_acesso`. Desligada, cada pessoa vê o mesmo de antes.
 - [x] Interno é quem tem `documentacao.interno.ver` ou gerencia a `/kb`; não depende de ser administrador.
 - [x] A regra é uma só para lista, leitura, IA e atendimento. Sem pessoa (robô, página de ajuda), só nível equipe.
-- [ ] `kb:niveis --business=N` mostra o que cada pessoa lê hoje e com os níveis. Liga ou desliga só com `--ligar`/`--desligar` e `--apply`.
+- [x] `kb:niveis --business=N` mostra o que cada pessoa lê hoje e com os níveis. Liga ou desliga só com `--ligar`/`--desligar` e `--apply`.
 - [x] Com a função ligada, `kb.view` ou o nível interno abre a `/kb` só para leitura, e o menu segue a mesma regra.
 
 ---
