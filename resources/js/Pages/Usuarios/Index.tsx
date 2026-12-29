@@ -399,7 +399,7 @@ function UsuariosIndex({ usuarios: usuariosProp, pode, abrir }: Props) {
           )}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction disabled={!liberaExclusao} className="bg-destructive text-white hover:bg-destructive/90" onClick={confirmarExclusao}>Excluir</AlertDialogAction>
+            <AlertDialogAction disabled={!liberaExclusao} variant="destructive" onClick={confirmarExclusao}>Excluir</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

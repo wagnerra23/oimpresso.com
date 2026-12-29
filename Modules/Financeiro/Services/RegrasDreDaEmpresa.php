@@ -12,12 +12,13 @@ use Illuminate\Support\Facades\DB;
  * muda de número sem simulação aprovada e sem alguém ligar a chave dela.
  *
  *   d2 — venda/compra paga no ato fica QUITADA (com baixa), não cancelada.
+ *   d9 — ICMS-ST cobrado na venda sai da receita bruta da DRE; o título a receber não muda.
  */
 class RegrasDreDaEmpresa
 {
     public const CHAVE = 'financeiro_regras_dre';
 
-    public const REGRAS = ['d2'];
+    public const REGRAS = ['d2', 'd9'];
 
     public static function ativa(int $businessId, string $regra): bool
     {

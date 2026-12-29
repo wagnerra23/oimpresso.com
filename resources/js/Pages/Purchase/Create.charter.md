@@ -10,7 +10,7 @@ tela: purchase/create
 tipo: FORM (CREATE)
 modulo: Purchase
 status: draft
-related_us: [US-COM-002, US-COM-005, US-VEST-031]
+related_us: [US-COM-002, US-COM-005, US-VEST-031, US-ESTOQUE-040]
 status_note: "F3 implementado + modo grade tam×cor (US-COM-005, aguarda smoke/canary Wagner)"
 charter_version: 2
 last_validated: "2026-11-09"
@@ -30,6 +30,7 @@ Maiara/Felipe escritório (compras pequenas/médias ~5-30 itens). **+ Larissa @ 
 
 ## Goals
 - Lançar compra manual rápida (filial, fornecedor, itens, totais).
+- Papel cadastrado em "Papel em kg" pode ser lançado pelo peso: a linha mostra as folhas e o servidor grava em folhas (regra `papel_em_kg`, US-ESTOQUE-040).
 - Cadastrar da própria busca o fornecedor que não existe, com a permissão `supplier.create` (UC-VLOJ-757).
 - **Modo grade (US-COM-005):** produto `variable` → matriz tam×cor → 1 POST único de N `purchase_lines` (1 célula = 1 `variation_id`).
 - **Receber um pedido (onda E parte 3):** `?pedido={id}` (botão "Receber" da lista de pedidos) entra com o fornecedor e a

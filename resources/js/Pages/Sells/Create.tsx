@@ -47,7 +47,9 @@ import CustomerSearchAutocomplete, {
 } from './_components/CustomerSearchAutocomplete';
 import QuickAddVehicleSheet from './_components/QuickAddVehicleSheet';
 import PaymentRow, { type Payment } from './_components/PaymentRow';
+import AvisoPecaReservada from '@/Components/shared/AvisoPecaReservada';
 import AvisoSemSaldo from './_components/AvisoSemSaldo';
+import { usePecasReservadas } from '@/Components/shared/usePecasReservadas';
 import { saldoVisto, type SaldoVisto } from './_components/saldoVisto';
 import PagarRestanteEm from './_components/PagarRestanteEm';
 import { acompanharOTotal, linhaDoQueFalta, porOQueFalta } from './_components/porOQueFalta';
@@ -84,8 +86,15 @@ import {
 import { toast } from 'sonner';
 import { CampoDoCupom, LinhasDosDescontosDaLoja } from './_components/DescontosDaLojaNaVenda';
 import PedidoPorGrade from './_components/PedidoPorGrade';
+import BalcaoDePecas from './_components/BalcaoDePecas';
+import type { BalcaoLigado } from './_components/pecasDoBalcao';
+import CascoNaVenda from './_components/CascoNaVenda';
+import { camposDoCasco, useCasco } from './_components/casco';
 import { camposDaFaixa, refazerFaixas, useGradeNaTroca, type Faixa, type LinhaDaVenda } from './_components/pedidoPorGrade';
 import { camposDosDescontosDaLoja, useDescontosDaLoja, type DescontosDaLojaProps } from './_components/descontosDaLoja';
+import { camposDoIcmsSt, useIcmsSt } from '@/Hooks/useIcmsSt';
+import { LinhaDoIcmsSt } from './_components/LinhaDoIcmsSt';
+import { camposDaLinhaDoPedido, camposDoPedido, descontoDoPedidoAoAbrir, impostoDoPedido, useDescontoDoPedido, type LinhaDoPedido } from './_components/pedidoAEntregar';
 import ValesPresente from './_components/ValesPresente';
 import LiberarDesconto from './_components/LiberarDesconto';
 import { haQuantoTempo } from '@/Lib/datetime-br';
@@ -141,11 +150,15 @@ export interface SellsCreatePageProps {
   /** Venda em parcelas com carnê (chave `crediario`); null = desligada (tela de sempre). */
   crediario?: { maxParcelas: number } | null;
   /** Chaves `leve_pague` e `cupom` (UC-VLOJ-200 a 214); null = as duas desligadas (tela de sempre). */
+  /** US-SELL-078 — a empresa pode ter ICMS-ST na venda (alíquota interna cadastrada). */
+  icmsStNaVenda?: boolean;
   descontosDaLoja?: DescontosDaLojaProps | null;
   /** Chave `pedido_por_grade` (UC-VLOJ-500): pedido digitado na grade, com preço por quantidade; null = desligada. */
   pedidoPorGrade?: { faixas: Faixa[] } | null;
   /** Chave `vale_presente` (UC-VLOJ-221): o pagamento aceita vale-presente. */
   valePresente?: boolean;
+  /** Balcão de peças (US-AP-016 a 019): similares, peça pelo carro, venda perdida e casco; null = tudo desligado. */
+  balcaoDePecas?: BalcaoLigado | null;
   /** Chave `pix_confirmado_no_caixa` (UC-VLOJ-372) com conta de cobrança ligada; null = Pix como sempre. */
   pixNoCaixa?: { podeLiberar: boolean } | null;
   /** Chave `venda_sem_internet` (UC-VLOJ-368): sem rede, a venda paga fica guardada no navegador e é enviada depois. */
@@ -267,11 +280,12 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const osOrigem = props.repairPos?.osOrigem ?? null;
   // US-SELL-080 — venda aberta por link com cliente/produto. A OS (UC-S07) tem precedência.
   const prefill = osOrigem ? null : (props.prefill ?? null);
+  const pedido = prefill?.pedido ?? null; // US-ESTOQUE-094 — pedido de venda a entregar
   const auth = useAuth();
   const business = useBusiness();
   // Defaults conservadores ROTA LIVRE: status=final, transaction_date=HOJE (robusto).
   const { data, setData, post, processing, errors, clearErrors, transform } = useForm({
-    location_id: osOrigem?.location_id ?? props.defaultLocation?.id ?? null,
+    location_id: osOrigem?.location_id ?? prefill?.location_id ?? props.defaultLocation?.id ?? null,
     contact_id: props.walkInCustomer.id,
     transaction_date: defaultTransactionDate(props.defaultDatetime),
     status: 'final' as 'final' | 'quotation' | 'draft' | 'proforma',
@@ -283,8 +297,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     // Vazio = segue o cliente/empresa (SinalDaOrdem::minimo).
     sinal_minimo_pct: '' as string,
     price_group_id: props.defaultPriceGroupId,
-    commission_agent_id: null as number | null,
-    tax_rate_id: null as number | null,
+    commission_agent_id: (pedido?.comissao ?? null) as number | null,
+    tax_rate_id: (pedido?.imposto?.id ?? null) as number | null,
     // ADR 0251 — veículo na venda direta de oficina. null = sem veículo. Só
     // relevante quando OficinaAuto habilitado; em vestuário fica sempre null.
     vehicle_id: null as number | null,
@@ -294,7 +308,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       : reparoInicial(props.repairPos?.defaultStatusId),
     // UC-S07 — peças da OS entram como se adicionadas à mão (preço do /products/list).
     // US-SELL-080 — produto do link entra com o preço que teria se adicionado à mão.
-    products: marcarPrecoDaTabela(osOrigem ? pecasParaCarrinho(osOrigem.pecas) : itensIniciais(prefill)) as Array<{
+    products: (osOrigem ? marcarPrecoDaTabela(pecasParaCarrinho(osOrigem.pecas)) : marcarPrecoDaTabela(itensIniciais(prefill))) as Array<{
       product_id: number;
       variation_id: number | null;
       name: string;
@@ -319,6 +333,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       saldo_visto?: SaldoVisto | null;
       /** Veio da grade: o preço cheio, o da promoção e a faixa (pedidoPorGrade.ts). */
       da_grade?: LinhaDaVenda['da_grade'];
+      /** Item de um pedido a entregar (pedidoAEntregar.ts). */
+      do_pedido?: LinhaDoPedido;
     }>,
     payments: [
       {
@@ -329,8 +345,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         note: '',
       },
     ] as Payment[],
-    discount_type: 'percentage' as 'percentage' | 'fixed',
-    discount_amount: 0,
+    ...descontoDoPedidoAoAbrir(pedido, prefill?.itens ?? []),
     // UC-VLOJ-209 — cupom aplicado; some do pedido com a chave desligada (ver camposDosDescontosDaLoja).
     cupom_codigo: '',
     // US-SELL-079 — pontos resgatados e o valor deles (o servidor confere os dois).
@@ -435,6 +450,9 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     return data.discount_amount;
   }, [subtotalProdutos, daLoja.levePague, data.discount_amount, data.discount_type]);
 
+  useDescontoDoPedido(pedido, data.products, data.discount_type, data.discount_amount, (v) => setData('discount_amount', v));
+  const impostoPedido = impostoDoPedido(pedido, data.products, data.tax_rate_id, subtotalProdutos - daLoja.levePague - descontoPedido);
+
   // max_discount: null/undefined = sem limite.
   const [discountError, setDiscountError] = useState<string | null>(null);
   const maxDiscount = props.permissions.maxDiscount != null ? Number(props.permissions.maxDiscount) : null;
@@ -444,14 +462,30 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     [data.additional_expenses],
   );
 
-  const totalGeral = useMemo(
+  const totalSemSt = useMemo(
     () =>
       Math.max(
-        subtotalProdutos - daLoja.levePague - descontoPedido - daLoja.cupom - Number(data.rp_redeemed_amount) + data.shipping.cost + additionalExpensesTotal,
+        subtotalProdutos - daLoja.levePague - descontoPedido - daLoja.cupom - Number(data.rp_redeemed_amount) + data.shipping.cost + additionalExpensesTotal + impostoPedido,
         0,
       ),
-    [subtotalProdutos, daLoja.levePague, daLoja.cupom, descontoPedido, data.rp_redeemed_amount, data.shipping.cost, additionalExpensesTotal],
+    [subtotalProdutos, daLoja.levePague, daLoja.cupom, descontoPedido, data.rp_redeemed_amount, data.shipping.cost, additionalExpensesTotal, impostoPedido],
   );
+
+  // US-SELL-078 — o ICMS-ST entra no total, pela conta da NF-e no servidor.
+  const consultaSt = useMemo(
+    () => ({
+      location_id: data.location_id,
+      contact_id: data.contact_id,
+      itens: data.products
+        .filter((p) => p.variation_id != null)
+        .map((p) => ({ variation_id: Number(p.variation_id), quantidade: p.quantity, valor_unitario: p.unit_price })),
+      total_sem_st: Math.round(totalSemSt * 100) / 100,
+      frete: data.shipping.cost,
+    }),
+    [data.location_id, data.contact_id, data.products, totalSemSt, data.shipping.cost],
+  );
+  const icmsSt = useIcmsSt(props.icmsStNaVenda === true, consultaSt);
+  const totalGeral = icmsSt.valor > 0 ? Math.round(totalSemSt * 100) / 100 + icmsSt.valor : totalSemSt;
 
   const formatBRL = (value: number) =>
     value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -476,6 +510,11 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const faixasDaGrade = props.pedidoPorGrade?.faixas ?? SEM_FAIXAS;
   useGradeNaTroca(!!props.pedidoPorGrade, faixasDaGrade, data.products, data.location_id, data.price_group_id, data.contact_id,
     (muda) => setData((d) => ({ ...d, products: muda(d.products) })));
+  // US-SELL-088 — peça com reserva de outra venda ou OS nesta loja. A OS e a reserva que esta venda está levando não contam.
+  const reservadas = usePecasReservadas(data.location_id, data.products.map((p) => p.variation_id), {
+    os: osOrigem?.job_sheet_id,
+    origem: prefill?.origem,
+  });
   const handleAddProduct = (p: ProductSearchResult) => {
     const incomingVariationId = p.variation_id ?? null;
     const existing = data.products.find(
@@ -560,7 +599,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     // Refetch concorrente pra cada linha. Promise.all com Settled pra não quebrar
     // tudo se 1 falhar.
     const requests = data.products.map(async (line) => {
-      if (!line.variation_id || line.da_grade) return null; // linha sem variation → skip; a da grade refaz em useGradeNaTroca
+      if (!line.variation_id || line.da_grade || line.do_pedido) return null; // linha sem variation → skip; a da grade refaz em useGradeNaTroca; a do pedido fica
       const params = new URLSearchParams({ term: line.name });
       params.set('location_id', String(data.location_id));
       if (newGroupId) params.set('price_group', String(newGroupId));
@@ -763,6 +802,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const valorCreditoAbatido = creditoAbatido(creditoCliente, totalGeral, usarCredito);
   // UC-VLOJ-221 — vale-presente: paga o que falta depois do crédito. Fora do rascunho salvo no navegador: o código vale dinheiro.
   const [vales, setVales] = useState<ValeNaVenda[]>([]);
+  const casco = useCasco(props.balcaoDePecas?.casco, data.products);
   const pagosComVale = useMemo(() => pagoComVales(vales, totalGeral - valorCreditoAbatido), [vales, totalGeral, valorCreditoAbatido]);
   const valorDosVales = pagosComVale.reduce((acc, v) => acc + v, 0);
   const totalPago = useMemo(
@@ -859,6 +899,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     data.location_id !== null &&
     !discountError &&
     !daLoja.calculando &&
+    !icmsSt.calculando &&
     // Status do reparo é obrigatório, como o <select required> do POS Blade.
     (!isReparo || reparoValido(data.reparo));
 
@@ -935,10 +976,12 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         : {}),
       // US-SELL-080 — origem da venda (ex.: fisio_pacote:12), já validada pelo servidor.
       ...camposDeOrigem(prefill),
+      ...camposDoPedido(pedido, d.products),
       cupom_codigo: undefined,
       ...(props.pecaDeOutraLoja && d.products.some((p) => p.loja_saida_id) ? { saida_modo: saidaModo } : {}),
       ...camposDosDescontosDaLoja(descontosDaLoja, daLoja.conta),
       ...camposDosVales(vales, pagosComVale),
+      ...camposDoCasco(props.balcaoDePecas?.casco, casco),
       ...(props.pixNoCaixa && pixConfirmado.current ? (pixConfirmado.current.id ? { pix_confirmado: pixConfirmado.current.id } : { pix_sem_confirmacao: 1 }) : {}),
       is_save_and_print: withPrint ? 1 : 0,
       // Rename pra Blade legacy convention. P-011: o crédito abatido vai como uma linha
@@ -989,6 +1032,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       // (ex 204.99605). Enviar arredondado a 2 casas evita float "204.99605" que o
       // num_uf pt-BR do backend interpretava como milhar e inflava p/ 20.499.605.
       final_total: Math.round(totalGeral * 100) / 100,
+      ...camposDoIcmsSt(props.icmsStNaVenda === true, icmsSt.valor),
       // Campos hidden Blade que controller espera
       default_price_group: d.price_group_id,
       // Products precisam de campos que ProductUtil acessa direto (Undefined array key
@@ -1012,6 +1056,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         // Idealmente search API retornaria isso por produto — TODO US-SELL-PRODUCT-META.
         enable_stock: 1,
         product_type: 'single',
+        ...camposDaLinhaDoPedido(p),
       })),
     });
     transform(montar);
@@ -1647,6 +1692,9 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               ])}
             />
           )}
+          {props.balcaoDePecas && (
+            <BalcaoDePecas ligado={props.balcaoDePecas} loja={data.location_id} tabela={data.price_group_id} cliente={data.contact_id || null} linhas={data.products} onAdicionar={handleAddProduct} />
+          )}
 
           {data.products.length === 0 ? (
             <EmptyState
@@ -1731,6 +1779,12 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                             <AvisoSemSaldo
                               saldo={p.saldo_visto}
                               loja={data.location_id}
+                              pedida={data.products.reduce((n, x) => (x.variation_id === p.variation_id && !x.loja_saida_id ? n + (Number(x.quantity) || 0) : n), 0)}
+                            />
+                          )}
+                          {data.status === 'final' && !p.loja_saida_id && (
+                            <AvisoPecaReservada
+                              reserva={reservadas[String(p.variation_id)]}
                               pedida={data.products.reduce((n, x) => (x.variation_id === p.variation_id && !x.loja_saida_id ? n + (Number(x.quantity) || 0) : n), 0)}
                             />
                           )}
@@ -1996,6 +2050,13 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                 <span className="tabular-nums">+ {formatBRL(additionalExpensesTotal)}</span>
               </div>
             )}
+            {impostoPedido > 0 && (
+              <Inline gap={0} justify="between" className="text-muted-foreground">
+                <span>{pedido?.imposto?.nome} do pedido {pedido?.numero}</span>
+                <span className="tabular-nums">+ {formatBRL(impostoPedido)}</span>
+              </Inline>
+            )}
+            <LinhaDoIcmsSt valor={icmsSt.valor} erro={icmsSt.erro} formatar={formatBRL} />
             <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">
               <span>Total geral</span>
               <span className="tabular-nums">{formatBRL(totalGeral)}</span>
@@ -2042,6 +2103,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
           {props.valePresente && (
             <ValesPresente vales={vales} pagos={pagosComVale} finalizada={data.status === 'final'} onChange={setVales} />
           )}
+          {props.balcaoDePecas?.casco && <CascoNaVenda casco={casco} formas={props.paymentTypes} totalDaVenda={totalGeral} finalizada={data.status === 'final'} />}
           {data.payments.map((p, idx) => (
             <PaymentRow
               key={idx}
@@ -2152,24 +2214,6 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               <FieldError message={errors.invoice_no as string | undefined} />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="tax_rate_id">Imposto do pedido</Label>
-              <Select
-                value={data.tax_rate_id ? String(data.tax_rate_id) : ''}
-                onValueChange={(v) => setData('tax_rate_id', v ? Number(v) : null)}
-              >
-                <SelectTrigger id="tax_rate_id">
-                  <SelectValue placeholder="Sem imposto" />
-                </SelectTrigger>
-                <SelectContent>
-                  {dropdownEntries(props.taxes).map(([id, name]) => (
-                    <SelectItem key={id} value={id}>
-                      {name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
 
           {/* Linha colapsável 2: prazo + comissão + price group (cada um só se aplicável) */}

@@ -2801,6 +2801,46 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Multi-tenant Tier 0: cobrança, conta e pendência só da empresa do arquivo ou da fatura.
 
 
+### US-FIN-111 · O que falta lançar para analisar a DRE do ramo da empresa — **P1**
+
+> owner: — · priority: p1 · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/DadosParaAnalisarDre.php` · `Modules/Financeiro/Console/Commands/ConferirDreCommand.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/DadosParaAnalisarDreContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nada muda. `financeiro:conferir-dre --dados` só conta registros e não grava nada.
+
+| Precisa | Quem |
+|---|---|
+| Atividade escolhida, itens vendidos com custo, salários e impostos do mês | todas |
+| OS de produção com custo | Comunicação visual, Gráfica rápida, Offset, Brindes, Têxtil, Fachadas |
+| OS concluída que virou venda, e receita de produto separada da de serviço | Comunicação visual, Fachadas, Oficina |
+
+**Aceite:**
+- [ ] A lista sai da atividade escolhida em Fluxos e regras; sem atividade, mede tudo.
+- [ ] Cada item diz pronto, em parte, falta ou nada a medir, com a contagem e o que fazer.
+- [ ] O que não havia para medir não aparece como falta.
+- [ ] Multi-tenant Tier 0: toda leitura filtra a empresa.
+
+### US-FIN-109 · Conferir se cada venda, compra e despesa chegou à DRE — **P1**
+
+> owner: — · priority: p1 · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/ConferenciaDaDre.php` · `Modules/Financeiro/Console/Commands/ConferirDreCommand.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/ConferenciaDaDreContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nada muda. O comando `financeiro:conferir-dre` só lê e mostra no terminal (ADR 0482 D-G7). O agendamento diário não faz parte desta US.
+
+**Aceite:**
+- [ ] Por empresa e mês, mostra o lançado, o que está na DRE e a diferença de vendas, compras, despesas, devoluções, folha, descontos e perdas de estoque.
+- [ ] Cada operação tem uma causa só: chegou, chegou pelo caixa, está em outro mês, valor diferente, linha errada, conta fora do resultado, paga com a conta cancelada ou sem conta.
+- [ ] Acusa o que a DRE conta a mais: operação desfeita, compra não recebida, venda contada na conta dela e no fechamento do caixa.
+- [ ] O que a conferência diz que está na DRE bate com o que a DRE mostra.
+- [ ] Conta migrada do sistema antigo é ligada à venda pelo metadata, e não aparece como venda sem conta.
+- [ ] Multi-tenant Tier 0: toda leitura filtra a empresa.
+
 ### US-FIN-108 · O que a sexta avaliação reprovou — **P0**
 
 > owner: — · priority: p0 · status: done · type: story
@@ -2947,3 +2987,26 @@ Nada desta história muda para quem não ligou função, da loja ou do Financeir
 - [x] A planilha traz as mesmas linhas e os mesmos valores da tela.
 - [x] Só abre para quem vê relatório; desligada, responde 404.
 - [x] Multi-tenant Tier 0: lançamento e provisão de outra empresa não entram.
+
+### US-FIN-110 · ICMS-ST cobrado na venda não é receita na DRE, desligado por empresa — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/DreService.php` · `Modules/Financeiro/Services/RegrasDreDaEmpresa.php` · `Modules/Financeiro/Console/Commands/AplicarRegraD9Command.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/IcmsStForaDaReceitaContratoTest.php`
+
+ADR 0482 D9. ⚠️ **REGRA MESTRE — VALOR**: nasce desligada; ligar muda a DRE de todos os meses da empresa e exige a prévia aprovada (`financeiro:aplicar-regra-d9 --business=N --de=AAAA-MM`). A aprovação de D8 a D11 na tabela da ADR ainda está em branco.
+
+| Exemplo: produtos 1.000,00 + ST 132,00 | Desligada | Ligada |
+|---|---|---|
+| Receita bruta | 1.132,00 | 1.000,00 |
+| Título a receber | 1.132,00 | 1.132,00 |
+
+**Fora desta US:** o balancete e o plano de contas seguem somando o título cheio; a base do DAS; a venda paga no caixa com a D2 desligada (a receita dela vem do fechamento de caixa); as consultas por centro, por loja, do grupo e vendido × recebido, que somam o título direto e seguem com o ST. Mês fechado: ligar muda a DRE atual dele, e a consulta "guardado e agora" mostra a diferença.
+
+**Aceite:**
+- [x] Desligada, nenhum número muda; ligada, o ST sai da receita e o título continua cheio.
+- [x] Venda em parcelas abate o ST uma vez só.
+- [x] A prévia não grava, confere a diferença por um segundo cálculo e avisa do ST que a regra não alcança.
+- [x] Multi-tenant Tier 0: a chave e o ST de uma empresa não chegam à outra.

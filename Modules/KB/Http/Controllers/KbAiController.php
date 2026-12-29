@@ -120,7 +120,7 @@ class KbAiController extends Controller
      * Response JSON:
      *   {
      *     "answer": "...",
-     *     "sources": [{ kb_node_id, slug, type, title, snippet, score }],
+     *     "sources": [{ kb_node_id, slug, type, title, snippet }],
      *     "meta": { latency_ms, tokens_in, tokens_out, cost_estimated_brl,
      *               confidence, corpus_version_hash, cache_hit }
      *   }

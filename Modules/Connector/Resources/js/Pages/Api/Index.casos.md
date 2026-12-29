@@ -5,7 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a tela que emite e corta o acesso dos apps externos (WR Comercial em campo). Segredo vazado na lista ou credencial de outro negócio visível é incidente; credencial instalada que para de autenticar quebra cliente que não pode ser atualizado.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
+revalidacao_2026_12_29: "O botão que confirma a exclusão do client passou a vermelho. Nenhum caso depende da cor."
 revalidacao_2026_12_28: "Trocar sem parar passou a perguntar na janela do sistema (UC-CONN-29); o menu de cada linha diz de qual client é. Teste de navegador novo: tests/Browser/Connector/PainelApiBrowserTest.php. Tabelas na forma do protótipo e exclusão recusada dita na tela (UC-CONN-60)."
 revalidacao_2026_12_25: "Aba Webhooks na tela: UC-CONN-36 a 38 novos. As outras abas não mudam."
 revalidacao_2026_12_23: "Aba Webhooks: UC-CONN-30 a 35 novos. Os casos das outras abas não mudam."

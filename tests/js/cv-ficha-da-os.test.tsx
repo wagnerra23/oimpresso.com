@@ -44,6 +44,14 @@ const abrir = (mud: Mudancas | undefined, x: Partial<Parameters<typeof Ordem>[0]
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); Object.assign(recarga, { segura: null, vezes: 0, espera: false }); });
 
+it('UC-CVBXA-11 a peça diz o material previsto e o motivo, com o número do servidor', () => {
+  abrir(m({ consumo: { saiu: [], pecas: [{ id: 1, m2: 5.954, motivo: '2 chapas inteiras' }], sem_estoque: [] } }));
+  expect(contrato('pecas')!.textContent).toContain('Material previsto do estoque: 5,954 m² (2 chapas inteiras)');
+  cleanup();
+  abrir(m());
+  expect(contrato('pecas')!.textContent).not.toContain('Material previsto');
+});
+
 describe('arte na ficha', () => {
   const falta = { arte: null, sinal: null, falta: ['arte'] };
 

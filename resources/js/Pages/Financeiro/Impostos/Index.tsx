@@ -56,6 +56,8 @@ interface Props {
   sem_nf: SemNf[];
   receita_recebida: number;
   das_rate: number;
+  das_anexo?: string | null; // nulo: o Fiscal ainda não tem a receita de 12 meses
+  das_acima_sublimite?: boolean;
   periodLabel: string;
   businessName: string;
 }
@@ -104,7 +106,7 @@ function CardSection({ icon: Icon, title, extra, children }: {
   );
 }
 
-function FinanceiroImpostos({ kpis, guias, calendario, sem_nf, receita_recebida, das_rate, periodLabel, businessName }: Props) {
+function FinanceiroImpostos({ kpis, guias, calendario, sem_nf, receita_recebida, das_rate, das_anexo, das_acima_sublimite, periodLabel, businessName }: Props) {
   // Só apresentação: a guia em lançamento fica desabilitada e anunciada; o POST e o payload não mudam
   // (a idempotência segue no servidor).
   const [lancando, setLancando] = useState<string | null>(null);
@@ -280,8 +282,10 @@ function FinanceiroImpostos({ kpis, guias, calendario, sem_nf, receita_recebida,
 
       {/* Disclaimer fixo — exigência do pacote F2 (anti-pattern: apresentar estimativa como apuração) */}
       <p className="px-6 mt-4 pb-6 text-[11.5px] text-muted-foreground leading-relaxed">
-        Estimativa visual (Simples Nacional · alíquota efetiva ≈ {Math.round(das_rate * 100)}% sobre {brl(receita_recebida)} recebidos no mês, regime caixa) —
+        Estimativa visual (Simples Nacional · alíquota efetiva ≈ {(das_rate * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%{das_anexo ? `, Anexo ${das_anexo} com a receita de 12 meses informada no Fiscal,` : ''} sobre {brl(receita_recebida)} recebidos no mês, regime caixa) —
         a apuração oficial, o cálculo por anexo e a emissão de guia moram no módulo <b className="font-medium">Fiscal</b>.
+        {!das_anexo && ' Informe em Fiscal, Configuração, o anexo e a receita dos últimos 12 meses para a conta usar a tabela do Simples.'}
+        {das_acima_sublimite && ' A receita passou do sublimite: ICMS e ISS são pagos fora do DAS. Confirme com o contador.'}
       </p>
     </div>
   );

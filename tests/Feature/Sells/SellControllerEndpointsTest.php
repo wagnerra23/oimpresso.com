@@ -101,7 +101,7 @@ it('SellController@inertiaList total_paid usa SUBQUERY transaction_payments (NÃ
     expect($source)->not->toContain("'transactions.total_paid'");
 });
 
-it('SellController@inertiaList pill overdue usa pay_term + DATE_ADD < CURDATE', function () {
+it('SellController@inertiaList pill overdue usa pay_term + DATE_ADD < hoje da empresa', function () {
     $source = readSellController();
     expect($source)->toMatch('/payment_status[\\s\\S]*?===\\s*[\'"]overdue[\'"]/');
     expect($source)->toContain('pay_term_number');

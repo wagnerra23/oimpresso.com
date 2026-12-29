@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /**
  * KbCodeScanTest — Fase B (ADR 0350).
+ * @covers-us US-KB-009
  *
  * kb:code-scan lê a estrutura de um arquivo PHP (AST via nikic/php-parser) e
  * gera/atualiza um KbNode type=reference idempotente. Cobre:

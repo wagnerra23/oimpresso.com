@@ -311,7 +311,7 @@
                       <span id="discount_calculated_amount" class="display_currency">0</span>
                     </td>
                   </tr>
-                  <tr>
+                  <tr class="@if(empty($purchase->tax_id)) hide @endif">
                     <td>
                       <div class="form-group">
                       {!! Form::label('tax_id', __( 'purchase.purchase_tax' ) . ':') !!}

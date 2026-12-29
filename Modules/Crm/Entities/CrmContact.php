@@ -148,6 +148,9 @@ class CrmContact extends Contact
                 $input['contact_id'] = $commonUtil->generateReferenceNumber('contacts', $ref_count, $input['business_id']);
             }
 
+            // A coluna não aceita nulo, e o campo em branco do formulário chega nulo.
+            $input['mobile'] = (string) ($input['mobile'] ?? '');
+
             $contact = CrmContact::create($input);
 
             $contact->leadUsers()->sync($assigned_to);
@@ -187,6 +190,10 @@ class CrmContact extends Contact
                 });
             }
             $contact = $query->findOrFail($id);
+
+            if (array_key_exists('mobile', $input)) {
+                $input['mobile'] = (string) $input['mobile']; // apagado na tela chega nulo; a coluna não aceita
+            }
 
             $contact->update($input);
 

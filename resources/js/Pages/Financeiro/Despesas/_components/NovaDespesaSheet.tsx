@@ -117,7 +117,6 @@ export default function NovaDespesaSheet({ aberta, fechar, opcoes, gravou }: {
             </Stack>
             <Escolha id="nd-para" rotulo="Despesa para" valor={f.expense_for} opcoes={opcoes.usuarios} muda={muda('expense_for')} />
             <Escolha id="nd-contato" rotulo="Contato" valor={f.contact_id} opcoes={opcoes.contatos} muda={muda('contact_id')} />
-            <Escolha id="nd-imposto" rotulo="Imposto" valor={f.tax_id} opcoes={opcoes.impostos} muda={muda('tax_id')} />
             <Stack gap={1}>
               <label htmlFor="nd-total">Total *</label>
               <NumericInputPtBR id="nd-total" value={total} onChange={setTotal} />

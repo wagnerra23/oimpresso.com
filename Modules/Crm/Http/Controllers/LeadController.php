@@ -428,9 +428,11 @@ class LeadController extends Controller
         // ContactController@store. O modal Blade (ajax sem X-Inertia) segue recebendo o JSON.
         if ($request->header('X-Inertia')) {
             if (! empty($output['success'])) {
+                // `status` vai como [success, msg]: só o texto não chega ao `flash`. Com contato
+                // repetido, `aviso` tira a mensagem do verde e a mostra como atenção.
                 return redirect()
                     ->action([\Modules\Crm\Http\Controllers\LeadController::class, 'index'])
-                    ->with('status', $output['msg']);
+                    ->with('status', $output + ['aviso' => $repetido !== null]);
             }
 
             return back()->withInput()->withErrors(['msg' => $output['msg']]);
@@ -547,7 +549,7 @@ class LeadController extends Controller
      *
      * @param  Request  $request
      * @param  int  $id
-     * @return array<string, mixed>|\Illuminate\Http\RedirectResponse
+     * @return array<string, mixed>|\Symfony\Component\HttpFoundation\Response
      */
     public function update(UpdateLeadRequest $request, $id)
     {
@@ -612,9 +614,11 @@ class LeadController extends Controller
         // O formulário Inertia (thread Crm/09) espera redirect, não JSON — o mesmo desvio do store.
         if ($request->header('X-Inertia')) {
             if (! empty($output['success'])) {
-                return redirect()
-                    ->action([\Modules\Crm\Http\Controllers\LeadController::class, 'show'], ['lead' => $id])
-                    ->with('status', $output['msg']);
+                // A ficha ainda é Blade: um redirect faria o Inertia abri-la dentro de uma janela.
+                // `Inertia::location` manda o navegador abrir a página inteira.
+                $request->session()->flash('status', $output);
+
+                return Inertia::location(action([\Modules\Crm\Http\Controllers\LeadController::class, 'show'], ['lead' => $id]));
             }
 
             return back()->withInput()->withErrors(['msg' => $output['msg']]);

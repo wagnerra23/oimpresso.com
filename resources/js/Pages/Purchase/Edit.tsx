@@ -148,6 +148,8 @@ function PurchaseEdit({
   versao,
 }: PurchaseEditPageProps) {
   const [busca, setBusca] = useState('');
+  // ADR ARQ-0008: imposto antigo só aparece na compra que já o tem.
+  const temImpostoAntigo = !!purchase.tax_id;
   const [erroItens, setErroItens] = useState<string | null>(null);
   const [linhas, setLinhas] = useState<PurchaseLineDraft[]>(
     purchase.purchase_lines.length > 0 ? purchase.purchase_lines : []
@@ -482,7 +484,7 @@ function PurchaseEdit({
       <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
         <Card>
           <CardHeader className="px-4">
-            <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Desconto / Impostos / Frete</h3>
+            <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">{temImpostoAntigo ? 'Desconto / Impostos / Frete' : 'Desconto / Frete'}</h3>
           </CardHeader>
           <CardContent className="px-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
@@ -513,6 +515,7 @@ function PurchaseEdit({
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
+              {temImpostoAntigo && (
               <div>
                 <Label className="text-[12px] text-stone-600">Imposto global</Label>
                 <Select
@@ -530,6 +533,7 @@ function PurchaseEdit({
                   </SelectContent>
                 </Select>
               </div>
+              )}
               <div>
                 <Label className="text-[12px] text-stone-600">Frete ({currency.symbol})</Label>
                 <Input

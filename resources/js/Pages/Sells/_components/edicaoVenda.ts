@@ -34,6 +34,8 @@ export type LinhaGravada = {
   line_discount_type?: DescontoTipo | null;
   item_tax?: number | string | null;
   tax_id?: number | string | null;
+  /** observação do item: é onde o número de série digitado na venda fica (US-ESTOQUE-018) */
+  sell_line_note?: string | null;
   /** unidade da linha (caixa, fardo…) e a do produto; o SellController@edit já converte quantidade e preços para ela */
   sub_unit_id?: number | string | null;
   unit_id?: number | string | null;
@@ -76,6 +78,8 @@ export type LinhaEdicao = {
   discount: number;
   discount_type: DescontoTipo;
   imei_number?: string;
+  /** a observação como estava no banco: só vai de volta quando a pessoa a muda */
+  nota_gravada?: string;
   tax_id: number | null;
   /** imposto da linha / preço com desconto — mantém a proporção se o preço mudar */
   taxa_imposto: number;
@@ -132,7 +136,8 @@ export function linhaDoBanco(sl: LinhaGravada): LinhaEdicao {
     unit_price: preco,
     discount: desconto,
     discount_type: tipo,
-    imei_number: '',
+    imei_number: sl.sell_line_note ?? '',
+    nota_gravada: sl.sell_line_note ?? '',
     tax_id: sl.tax_id != null && sl.tax_id !== '' ? num(sl.tax_id) : null,
     taxa_imposto: comDesconto > 0 ? itemTax / comDesconto : 0,
     gravado: {
@@ -195,7 +200,12 @@ export function linhaParaEnvio(l: LinhaEdicao) {
     tax_id: l.tax_id,
     line_discount_amount: numeroParaEnvio(l.discount),
     line_discount_type: l.discount_type,
-    imei_number: l.imei_number ?? '',
+    // Item novo manda só o número. No gravado, mudou (ou apagou): a observação vai inteira; sem mexer, nada vai e ela fica.
+    ...(l.nota_gravada === undefined
+      ? { imei_number: l.imei_number ?? '' }
+      : (l.imei_number ?? '') !== l.nota_gravada
+        ? { imei_number: l.imei_number ?? '', sell_line_note: l.imei_number ?? '' }
+        : {}),
     // O multiplicador vai como número: o servidor divide por ele sem num_uf ("12,0000" quebraria a conta).
     ...(l.unidade
       ? { sub_unit_id: l.unidade.sub_unit_id, product_unit_id: l.unidade.product_unit_id, base_unit_multiplier: l.unidade.multiplicador }

@@ -117,6 +117,10 @@ final class ConsignacaoDaVenda
         $p = ConsignacaoRemessa::palavras($tipo);
         $this->conferirQuemLeva($businessId, (int) $dados['contact_id'], $tipo, ! empty($dados['sem_cadastro']));
         $this->conferirLocal($businessId, (int) $dados['location_id']);
+        $naoVende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($businessId, (int) $dados['location_id']); // US-ESTOQUE-020
+        if ($naoVende !== null) {
+            throw new ConsignacaoRecusada($naoVende);
+        }
         $itens = $this->conferirItens($businessId, (int) $dados['location_id'], $dados['itens'], $p['documento']);
         $chave = self::texto($dados['chave'] ?? null, 64);
         $prazo = $condicional ? $this->condicional->prazo($dados['devolver_ate'] ?? null, $p['documento']) : null;

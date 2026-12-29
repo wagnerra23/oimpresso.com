@@ -283,6 +283,15 @@ class NfseController extends Controller
             ], 422);
         }
 
+        // Sem alíquota não se presume 5%: a nota sairia com o ISS errado (UC-NFSEM-15).
+        $aliquotaIss = $request->input('aliquota_iss') ?: $config->aliquota_iss;
+        if ($aliquotaIss === null) {
+            return response()->json([
+                'error'   => 'aliquota_iss_ausente',
+                'message' => 'Falta a alíquota do ISS desta empresa. Emita pela tela Emitir NFS-e e informe a alíquota que o contador passou.',
+            ], 422);
+        }
+
         // Tomador via query builder (contact_id → contacts) — evita a relação
         // dinâmica que o Larastan não enxerga no legado App\Transaction.
         $tomador   = \Illuminate\Support\Facades\DB::table('contacts')->where('id', $transaction->contact_id)->first();
@@ -313,7 +322,7 @@ class NfseController extends Controller
             'descricao'      => $request->input('descricao') ?: 'Serviços referentes à venda '.$transaction->invoice_no,
             'lc116_codigo'   => $request->input('lc116_codigo') ?: ($config->lc116_codigo_default ?? '1.01'),
             'valor_servicos' => (float) ($request->input('valor_servicos') ?: $transaction->final_total),
-            'aliquota_iss'   => (float) ($request->input('aliquota_iss') ?: ($config->aliquota_iss ?? 0.05)),
+            'aliquota_iss'   => (float) $aliquotaIss,
             'iss_retido'     => (bool) $request->input('iss_retido', false),
             'transaction_id' => $transaction->id,
             'atendimento_domiciliar' => $request->boolean('atendimento_domiciliar'),

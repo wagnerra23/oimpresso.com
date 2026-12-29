@@ -5,13 +5,12 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-29"
+last_run: "2026-12-28"
 ---
 
-> ℹ️ **`last_run` 2026-12-25 → 2026-12-29 (G-6) — menu por ramo ([#13490](https://github.com/wagnerra23/oimpresso.com/pull/13490)): o que mudou na tela foi só o LUGAR do botão.**
-> Em `Index.tsx` o item "Exportar CSV" saiu do `FinanceiroAbas` para a lista `acoesDaTela`, usada nas abas e no novo `AcoesDaTela` do cabeçalho.
-> A rota, o mês exportado e o rótulo são os mesmos; nenhum cálculo mudou e nenhum UC abaixo fala do lugar do botão.
-> **Nenhum UC foi reexecutado**: o bump registra *trio reconciliado com a tela nesta data*.
+> ℹ️ **`last_run` 2026-12-25 → 2026-12-28 (G-6) — menu por ramo ([#13490](https://github.com/wagnerra23/oimpresso.com/pull/13490)).**
+> Em `Index.tsx`, a ação "Exportar CSV" passou para a lista `acoesDaTela`, usada pelas abas e pelo `AcoesDaTela`: mesmo rótulo, mesma rota, mesmo mês.
+> Nenhum handler, prop ou cálculo mudou. **Nenhum UC foi reexecutado para este bump**: ele registra o trio conferido com a tela nesta data.
 
 > ℹ️ **`last_run` 2026-10-14 → 2026-10-21 (G-6) — aba Custeio (US-FIN-070, [#9716](https://github.com/wagnerra23/oimpresso.com/pull/9716)).**
 > Em `Index.tsx` entrou a 4ª aba (`custeio`) no `TabSwitcher`, a prop `custeio` no `only` do reload e o render de `_components/CusteioView.tsx`.
@@ -96,6 +95,10 @@ Dado o Demonstrativo de um mês · Quando a Eliana clica na seta de mês anterio
 ## UC-DRE-09 — Devolução em Deduções e parcela de agrupamento fora `[valor]`
 Status: 🧪 (`DevolucaoSetoresOnda4Test` — `tests/Feature/Domain/Devolucao/`, lane Domain · Pest)
 Dado uma venda de 1.500,00 (título no plano 3.1.01.001) e uma devolução de 250,00 com a escolha "abater" · Quando a devolução gera a parcela a pagar e o Financeiro agrupa as duas (parcela nova de 1.250,00) · Então o DRE do mês mostra Receita bruta 1.500,00, (−) Deduções −250,00 e Receita líquida 1.250,00 · A parcela nova do agrupamento (`origem_chave` agrupamento:…) não entra no DRE, no balancete nem no movimento do mês: ela só junta valores que já contaram · A parcela a pagar da devolução nasce no plano de Deduções (linha `deducoes` do de-para, senão o primeiro 3.1.02.* de receita; Lei 6.404 art. 187) — só para as parcelas criadas de 2026-12-09 em diante; nada antigo é reclassificado · Lido como a outra empresa, nada disso aparece.
+
+## UC-DRE-11 — ICMS-ST cobrado do cliente não é receita `[valor]`
+Status: 🧪 (`IcmsStForaDaReceitaContratoTest`, lane Financeiro · Pest)
+Dado uma venda de 1.132,00, sendo 132,00 de ICMS-ST, numa empresa com a regra D9 ligada (ADR 0482) · Quando a Eliana abre o DRE do mês · Então a Receita bruta é 1.000,00, com a linha "(−) ICMS-ST cobrado do cliente" de −132,00, e o título a receber continua 1.132,00 · Em parcelas, o ST sai uma vez só · Com a regra desligada (padrão), nada muda · Lido como a outra empresa, nada disso aparece.
 
 ## UC-DRE-12 — O mês deu lucro, e cada subtotal mostra o caminho `[valor]`
 Status: 🧪 (`DreMicroPequenaContratoTest` — caso 1 do documento "DRE por porte")

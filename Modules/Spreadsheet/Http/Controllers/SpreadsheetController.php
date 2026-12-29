@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\DB;
 use Modules\Spreadsheet\Entities\Spreadsheet;
 use Modules\Spreadsheet\Entities\SpreadsheetShare;
 use Modules\Spreadsheet\Http\Requests\MoveToFolderRequest;
+use Modules\Spreadsheet\Http\Requests\ShareSpreadsheetRequest;
 use Modules\Spreadsheet\Http\Requests\StoreFolderRequest;
+use Modules\Spreadsheet\Http\Requests\StoreSpreadsheetRequest;
 use Modules\Spreadsheet\Http\Requests\UpdateSpreadsheetRequest;
 use Modules\Spreadsheet\Notifications\SpreadsheetShared;
 use Modules\Spreadsheet\Services\SpreadsheetService;
@@ -102,10 +104,10 @@ class SpreadsheetController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param  Request  $request
+     * @param  StoreSpreadsheetRequest  $request  tamanho de `sheet_data` e pasta do negócio (lote 1.3)
      * @return Response
      */
-    public function store(Request $request)
+    public function store(StoreSpreadsheetRequest $request)
     {
         $business_id = request()->session()->get('user.business_id');
 
@@ -142,7 +144,8 @@ class SpreadsheetController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || auth()->user()->can('create.spreadsheet') || auth()->user()->can('access.spreadsheet'))) {
+        // O pacote vale aqui também: o menu escondia, a rota abria (auditoria Spreadsheet, lote 1.2).
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'spreadsheet_module') && (auth()->user()->can('create.spreadsheet') || auth()->user()->can('access.spreadsheet'))))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -156,17 +159,6 @@ class SpreadsheetController extends Controller
         }
 
         return Inertia::render('Spreadsheet/Editor', $this->propsDoEditor($spreadsheet));
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return Response
-     */
-    public function edit($id)
-    {
-        return view('spreadsheet::edit');
     }
 
     /**
@@ -184,9 +176,7 @@ class SpreadsheetController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || auth()->user()->can('create.spreadsheet'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigePodeCriar((int) $business_id);
 
         try {
             $validated = $request->validated();
@@ -240,9 +230,7 @@ class SpreadsheetController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || auth()->user()->can('create.spreadsheet'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigePodeCriar((int) $business_id);
 
         if (request()->ajax()) {
             try {
@@ -331,7 +319,7 @@ class SpreadsheetController extends Controller
         }
     }
 
-    public function postShareSpreadsheet(Request $request)
+    public function postShareSpreadsheet(ShareSpreadsheetRequest $request)
     {
         $business_id = request()->session()->get('user.business_id');
 

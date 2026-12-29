@@ -31,13 +31,20 @@
     "Documentacao/Index",
     "Documentacao/Programa",
     "Essentials/Documents/Index",
+    "Essentials/Holidays/Index",
+    "Essentials/Knowledge/Create",
+    "Essentials/Knowledge/Edit",
     "Essentials/Knowledge/Index",
+    "Essentials/Knowledge/Show",
     "Essentials/Messages/Index",
     "Essentials/Metas",
     "Essentials/Painel",
     "Essentials/Reminders/Index",
     "Essentials/Tipos",
+    "Essentials/Todo/Create",
+    "Essentials/Todo/Edit",
     "Essentials/Todo/Index",
+    "Essentials/Todo/Show",
     "Financeiro/Cobranca/Index",
     "Financeiro/Conciliacao/Index",
     "Financeiro/Contabilidade",
@@ -225,6 +232,26 @@
     "superadmin/Pagar/Index"
   ],
   "ciclo": [
+    {
+      "tela": "Api/Avisos",
+      "arquivo": "Modules/Connector/Resources/js/Pages/Api/Avisos.tsx",
+      "modulo": "Connector",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/connector-webhooks.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Api/Documentacao",
+      "arquivo": "Modules/Connector/Resources/js/Pages/Api/Documentacao.tsx",
+      "modulo": "Connector",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/connector-api.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
     {
       "tela": "Api/Index",
       "arquivo": "Modules/Connector/Resources/js/Pages/Api/Index.tsx",
@@ -599,6 +626,26 @@
       ]
     },
     {
+      "tela": "Relatorios/VendasPorGrupo/Index",
+      "arquivo": "resources/js/Pages/Relatorios/VendasPorGrupo/Index.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/relatorios-page.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Repair/Status/Form",
+      "arquivo": "resources/js/Pages/Repair/Status/Form.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/repair-status-form.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "SalesOrder/Index",
       "arquivo": "resources/js/Pages/SalesOrder/Index.tsx",
       "modulo": "core",
@@ -779,5 +826,5 @@
       ]
     }
   ],
-  "total": 277
+  "total": 288
 }

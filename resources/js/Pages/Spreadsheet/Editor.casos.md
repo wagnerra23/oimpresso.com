@@ -5,8 +5,12 @@ irmaos: Editor.charter.md (lei) · Editor.tsx (código)
 tecnica: Caso de uso = narrativa do usuário + critério de aceite verificável (Dado/Quando/Então)
 por_que: o editor abre e grava conteúdo de planilha compartilhada entre usuário, função e tarefa; quem abre e quem grava é Tier 0.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-29"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-29 (G-6): a tela não mudou desde 2026-12-23. Este PR acrescenta UC-PLED-11 (limite de 1 MB no conteúdo), que são de rota. Nenhum outro caso muda. -->
+
+<!-- REVALIDAÇÃO 2026-12-29 (G-6): o Editor.tsx não mudou desde 2026-12-23. Este PR só acrescenta UC-PLED-09/10 (pacote no abrir/gravar/excluir), que são de rota. Nenhum caso existente muda. -->
 
 <!-- REVALIDAÇÃO 2026-12-23 (G-6): a tela mudou em #13280/#13296 só onde o menu é montado (Page.layout). Reli os casos contra a tela de hoje e nenhum muda. Os UCs novos deste PR são de rota (backend), sem efeito no .tsx. -->
 
@@ -78,6 +82,32 @@ Status: 🧪
 **Dado** uma pasta de outro negócio **Quando** gravo planilha nova com `folder_id` dela **Então** volta
 erro em `folder_id` **E** nenhuma planilha nasce; na minha pasta, ela nasce lá.
 **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLED-08`.
+
+Status: 🧪
+
+## UC-PLED-09 · Sem o módulo no pacote, a planilha não abre nem grava · `must`
+
+**Dado** um negócio sem `spreadsheet_module` no pacote **Quando** abro, gravo ou excluo uma planilha minha
+**Então** recebo 403 **E** ela não muda. Antes `show`/`update`/`destroy` só olhavam a permissão: o menu
+escondia, a rota abria (auditoria Spreadsheet, lote 1.2).
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLED-09`.
+
+Status: 🧪
+
+## UC-PLED-10 · Com o módulo, a minha abre, grava e exclui; `/edit` não existe · `must`
+
+**Dado** o módulo no pacote **Quando** abro, gravo e excluo a minha **Então** as três passam **E**
+`/spreadsheet/sheets/{id}/edit` dá 404 (o método `edit()` apontava para Blade inexistente e saiu).
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLED-10`.
+
+Status: 🧪
+
+## UC-PLED-11 · Planilha acima de 1 MB não grava · `must`
+
+**Dado** um conteúdo acima de 1 MB (string JSON, como a tela manda, ou array) **Quando** gravo planilha
+nova ou existente **Então** volta erro em `sheet_data` **E** nada muda; abaixo do limite grava. Antes o
+`update` não tinha limite e o `store` ignorava o próprio request (auditoria Spreadsheet, lote 1.3).
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLED-11`.
 
 Status: 🧪
 

@@ -42,6 +42,10 @@ interface Props {
   versao?: string;
   /** Quem está vendo não pode ver valores: o preço não aparece nem vai no pedido. */
   semValores?: boolean;
+  /** Função `pecas`: a peça sai do saldo ao ser separada, e não só na conclusão. */
+  separaAntes?: boolean;
+  /** Quanto deste item já está separado; já não conta no saldo que a busca mostra. */
+  separado?: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: (item: ServiceOrderItemDto) => void;
@@ -87,6 +91,8 @@ export default function ServiceOrderItemFormSheet({
   item,
   versao,
   semValores = false,
+  separaAntes = false,
+  separado = 0,
   open,
   onOpenChange,
   onSaved,
@@ -133,6 +139,10 @@ export default function ServiceOrderItemFormSheet({
     }
     setPeca(nova);
   }, [peca]);
+
+  // A separação é da peça gravada no item: trocou a peça na tela, o texto não fala mais dela.
+  const separadoDe = (id: number): string | null =>
+    separado > 0 && id === item?.product_id ? `${separado.toLocaleString('pt-BR')} ${separado === 1 ? 'separada' : 'separadas'} para esta OS` : null;
 
   const totalCalculado = useMemo(() => {
     return quantidade * valorUnitario;
@@ -279,11 +289,15 @@ export default function ServiceOrderItemFormSheet({
                   url={`ordens-servico/${serviceOrderId}/pecas-do-estoque`}
                   valor={peca}
                   opcional
-                  detalhe={(p) => (p.saldo == null ? null : `${p.saldo.toLocaleString('pt-BR')} em estoque`)}
+                  detalhe={(p) => {
+                    if (p.saldo == null) return null;
+                    const daOs = separadoDe(p.id);
+                    return daOs ? `${p.saldo.toLocaleString('pt-BR')} ${p.saldo === 1 ? 'livre' : 'livres'}, ${daOs}` : `${p.saldo.toLocaleString('pt-BR')} em estoque`;
+                  }}
                   onEscolher={escolherPeca}
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {peca ? 'Sai do estoque quando o serviço for concluído.' : 'Opcional. Sem ela, o item entra na OS e o estoque não muda.'}
+                  {peca ? [separadoDe(peca.id), separaAntes ? 'Sai do estoque quando é separada para a OS' : 'Sai do estoque quando o serviço for concluído'].filter(Boolean).join('. ').concat('.') : 'Opcional. Sem ela, o item entra na OS e o estoque não muda.'}
                 </p>
                 {fieldErrors.product_id && (
                   <p className="text-xs text-destructive mt-1">{fieldErrors.product_id[0]}</p>

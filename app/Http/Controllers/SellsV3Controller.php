@@ -619,7 +619,9 @@ class SellsV3Controller extends Controller
     private function dadosDeGravacao(int $businessId): ?array
     {
         $user = auth()->user();
-        $locationId = collect(BusinessLocation::forDropdown($businessId))->keys()->first();
+        $locais = collect(BusinessLocation::forDropdown($businessId));
+        // US-ESTOQUE-020: abre num local que vende; sem nenhum, a tela abre como antes e o servidor recusa ao salvar.
+        $locationId = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->soOsQueVendem($businessId, $locais)->keys()->first() ?? $locais->keys()->first();
         $cliente = app(ContactUtil::class)->getWalkInCustomer($businessId);
         if (empty($locationId) || empty($cliente['id'])) {
             return null;
@@ -659,6 +661,7 @@ class SellsV3Controller extends Controller
                 ->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
             // Conta de destino das parcelas (UC-V436): as contas do Financeiro desta empresa.
             'contas' => self::contasDoFinanceiro($businessId),
+            'icmsStNaVenda' => \App\Services\Sells\IcmsStDaVenda::podeTer($businessId),
         ];
     }
 

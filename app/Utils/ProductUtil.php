@@ -864,6 +864,10 @@ class ProductUtil extends Util
      */
     public function adjustProductStockForInvoice($status_before, $transaction, $input, $uf_data = true)
     {
+        // UC-JSP-12: a venda da OS de assistência, com as linhas já gravadas, acerta o que a execução baixou.
+        if ($transaction instanceof Transaction) {
+            app(\App\Services\Sells\ReservaDaOsNaVenda::class)->encerrar($transaction);
+        }
         if ($status_before == 'final' && $transaction->status == 'draft') {
             foreach ($input['products'] as $product) {
                 if (! empty($product['transaction_sell_lines_id'])) {
@@ -1331,7 +1335,8 @@ class ProductUtil extends Util
                 if (isset($data['default_sell_price'])) {
                     $variation_data['sell_price_inc_tax'] = ($this->num_uf($data['default_sell_price'], $currency_details)) / $multiplier;
                 }
-                $variation_data['pp_without_discount'] = ($this->num_uf($data['pp_without_discount'], $currency_details) * $exchange_rate) / $multiplier;
+                // Compra pela nota: o custo do cadastro leva o IPI e o ST do item, como o do estoque.
+                $variation_data['pp_without_discount'] = ($this->num_uf($data['custo_do_cadastro'] ?? $data['pp_without_discount'], $currency_details) * $exchange_rate) / $multiplier;
                 $variation_data['variation_id'] = $purchase_line->variation_id;
                 $variation_data['purchase_price'] = $purchase_line->purchase_price;
 
@@ -2471,6 +2476,7 @@ class ProductUtil extends Util
         if (! empty(request()->input('location_id'))) {
             $query->where('variation_location_details.location_id', request()->input('location_id'));
         }
+        $query->whereNotIn('variation_location_details.location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais((int) $business_id)); // US-ESTOQUE-020
 
         $products = $query->select(
             'p.name as product',

@@ -7,6 +7,7 @@ namespace Modules\Woocommerce\Console\Commands;
 use App\Business;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\Woocommerce\Services\WoocommerceAuthorizationService;
 use Modules\Woocommerce\Services\WoocommerceResetService;
 use Modules\Woocommerce\Services\WoocommerceSyncService;
@@ -17,8 +18,8 @@ use Modules\Woocommerce\Services\WoocommerceSyncService;
  * Verifica saúde estrutural sem hit em API externa (zero custo):
  *  1. Tabela `woocommerce_sync_logs` acessível (schema OK)
  *  2. Container resolve 3 Services canon (DI sanity — D4 boost)
- *  3. Business `--business-id` tem credenciais cadastradas em `business.woocommerce_*`
- *     (ou warning se vazias — não bloqueia, só sinaliza)
+ *  3. Business `--business-id` tem credenciais cadastradas em `business.woocommerce_api_settings`
+ *     (url, consumer key e secret do JSON — o mesmo que o WoocommerceUtil::woo_client lê)
  *  4. Última sync registrada (alerta se >7 dias OU nunca)
  *
  * Multi-tenant Tier 0 (ADR 0093): respeita `--business-id` obrigatório.
@@ -100,10 +101,14 @@ class WoocommerceHealthCommand extends Command
             }
         }
 
-        // Check 3 — Credenciais WooCommerce no business
-        $hasCreds = $business->woocommerce_app_url
-            && $business->woocommerce_consumer_key
-            && $business->woocommerce_consumer_secret;
+        // Check 3 — Credenciais WooCommerce no business. Ficam no JSON woocommerce_api_settings,
+        // o mesmo que o woo_client lê (lote 2.3 da auditoria 2026-12-22: o check lia colunas
+        // business.woocommerce_app_url etc., que não existem, e acusava "ausentes" sempre).
+        $api = json_decode((string) $business->woocommerce_api_settings);
+        $hasCreds = is_object($api)
+            && ! empty($api->woocommerce_app_url)
+            && ! empty($api->woocommerce_consumer_key)
+            && ! empty($api->woocommerce_consumer_secret);
 
         if (! $hasCreds) {
             $this->logCheck('Credenciais Woocommerce ausentes (woocommerce_app_url/consumer_key/consumer_secret)', false, $detail);
@@ -132,6 +137,12 @@ class WoocommerceHealthCommand extends Command
         }
 
         $this->newLine();
+        // Log estruturado do resultado: é o que o cron agendado deixa (o terminal ninguém lê).
+        Log::log(empty($issues) ? 'info' : 'warning', '[woocommerce.health]', [
+            'business_id' => $bizId,
+            'status' => empty($issues) ? 'healthy' : 'degraded',
+            'issues' => $issues,
+        ]);
         if (empty($issues)) {
             $this->info('Healthy: todos os checks passaram.');
 

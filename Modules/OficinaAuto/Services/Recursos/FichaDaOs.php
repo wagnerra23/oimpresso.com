@@ -15,6 +15,29 @@ use Modules\OficinaAuto\Entities\ServiceOrderItem;
  */
 final class FichaDaOs
 {
+    /** Item sem nada separado do estoque. */
+    public const NADA_SEPARADO = ['reservado_qtd' => 0, 'reservado_local' => null, 'reservado_outros' => null];
+
+    /**
+     * De onde saiu a peça separada: o primeiro local e, se faltou nele, os outros. A soma é sempre `reservado_qtd`.
+     *
+     * @return list<array{local:int,qtd:float}>
+     */
+    public static function separado(object $ficha): array
+    {
+        $total = (float) ($ficha->reservado_qtd ?? 0);
+        if ($total <= 0) {
+            return [];
+        }
+        $outros = array_map(static fn (mixed $qtd): float => (float) $qtd, (array) json_decode((string) ($ficha->reservado_outros ?? ''), true));
+        $lista = [['local' => (int) $ficha->reservado_local, 'qtd' => round($total - array_sum($outros), 4)]];
+        foreach ($outros as $local => $qtd) {
+            $lista[] = ['local' => (int) $local, 'qtd' => $qtd];
+        }
+
+        return $lista;
+    }
+
     public function os(ServiceOrder $os): object
     {
         return DB::table('oficina_os_fichas')->where('business_id', $os->business_id)->where('service_order_id', $os->id)->first()

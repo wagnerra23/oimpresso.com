@@ -1369,6 +1369,13 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Regressão que defende:** digitar a nota inteira, ou total da compra diferente do da nota
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
+## UC-VLOJ-813 · IPI e ST da nota entram no custo da peça · `[V0]`
+- **Persona:** compradora
+- **Aceite:** Dado 4 cintos por 100,00 com IPI 8,00 e ST 4,00 na linha · Quando gera a compra · Então cada cinto custa 28,00, no estoque e no cadastro, e o total da compra continua o da nota · E, se a empresa recupera PIS, Cofins e IPI, o cinto custa 24,00 e os 16,00 a recuperar ficam no valor a pagar
+- **Teste:** `tests/Feature/Domain/Loja/EntradaXmlTest.php`
+- **Regressão que defende:** margem calculada sobre custo menor que o pago, diferente da tela Nova compra (UC-EST-50)
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
 ## UC-VLOJ-301 · a mesma nota não entra duas vezes
 - **Persona:** compradora
 - **Aceite:** Dado uma nota que já virou compra · Quando envia o arquivo de novo ou manda gerar outra vez · Então é recusada e o estoque não muda; excluindo a compra, a nota volta a esperar
@@ -4139,4 +4146,11 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Aceite:** Dado a consignação desligada no servidor · Quando a dona liga "Consignação com revendedora" · Então Vendas › Consignações abre só para a empresa dela, com saída, acerto e volta; com peça na rua a regra não desliga e diz quantas; sem peça na rua, desliga e a tela some. Empresa ligada pelo servidor segue como estava
 - **Teste:** `tests/Feature/Domain/Devolucao/ConsignacaoOnda8Test.php`
 - **Regressão que defende:** 404 para a loja que trabalha com sacoleira, sem jeito de ela mesma ligar
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-820 · O anúncio de kit recebe quantos kits o componente mais escasso permite
+- **Persona:** quem cuida do marketplace
+- **Aceite:** Dado o kit de 2 P + 1 B anunciado, com P = 5 e B = 4 · Quando o saldo é enviado · Então vão 2; vendido o componente, o anúncio do kit é agendado de novo; a margem de segurança sai de cada componente; kit sem composição vai com 0; com a chave desligada nada sai
+- **Teste:** `tests/Feature/Domain/Loja/SaldoDoCanalTest.php`
+- **Regressão que defende:** anúncio de kit sempre com zero, ou com kit que não dá para montar
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

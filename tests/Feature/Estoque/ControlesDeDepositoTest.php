@@ -229,3 +229,95 @@ it('UC-SUPRI-19 · material de terceiro fica fora do nosso saldo e não devolve 
     expect(Painel::linhas($this, 'deposito/de-terceiros')[$id]['situacao'][0])->toBe('Encerrado')->and((float) DB::table('variation_location_details')->sum('qty_available'))->toBe($antes);
     Painel::gravar($this, 'deposito/de-terceiros', ['dono' => S::fornecedor(S::VIZINHA), 'descricao' => 'x', 'local' => $this->local, 'quantidade' => 1, 'entrou' => now()->toDateString()])->assertStatus(422);
 });
+
+it('UC-SUPRI-71 · a perda sai primeiro do endereço bloqueado, e excluir o ajuste devolve ao mesmo lugar uma vez só', function (float $perda, float $saldo, float $bloqueado, float $falta) {
+    S::entrar($this, [...CD_PERMISSOES, 'purchase.delete']);
+    Painel::ligar('enderecos_do_estoque');
+    $p = S::produtoComSaldo($this->local, 10);
+    DB::table('products')->where('id', $p->productId)->update(['alert_quantity' => 8]);
+    EstoqueFixture::guardarEm(S::BIZ, $this->local, $p->variationId(), 6, 'disponivel');
+    EstoqueFixture::guardarEm(S::BIZ, $this->local, $p->variationId(), 4);
+    EstoqueFixture::guardarEm(S::VIZINHA, $this->local, $p->variationId(), 5); // dado sujo da 99: ninguém mexe
+    $noBloqueado = fn (int $biz = S::BIZ): float => (float) DB::table('estoque_por_endereco as q')->join('estoque_enderecos as e', 'e.id', '=', 'q.endereco_id')
+        ->where('q.business_id', $biz)->where('e.situacao', 'bloqueado')->where('q.variation_id', $p->variationId())->sum('q.quantidade');
+    $falta_ = fn (): float => app(App\Services\Suprimentos\PlanoDeEstoque::class)->calcular(S::BIZ, [$this->local])["{$this->local}-{$p->variationId()}"]->falta;
+    expect($falta_())->toBe(2.0); // 8 − (10 − 4)
+
+    $this->post('/stock-adjustments', S::ajuste($this->local, $p, (string) $perda));
+    expect(S::saldo($p, $this->local))->toBe($saldo)->and($noBloqueado())->toBe($bloqueado)
+        ->and($falta_())->toBe($falta)->toBe(max(0.0, 8 - ($saldo - $bloqueado))); // à mão e refeito do saldo e do endereço
+    Painel::linhas($this, 'deposito/guardar'); // o acerto da leitura tira o resto dos livres
+    expect($noBloqueado())->toBe($bloqueado);
+
+    $id = (int) DB::table('transactions')->where('business_id', S::BIZ)->where('location_id', $this->local)->where('type', 'stock_adjustment')->value('id');
+    $excluir = fn () => $this->delete("/stock-adjustments/{$id}", [], ['X-Requested-With' => 'XMLHttpRequest']);
+    $excluir()->assertOk()->assertJson(['success' => 1]);
+    $excluir()->assertNotFound();
+    expect(S::saldo($p, $this->local))->toBe(10.0)->and($noBloqueado())->toBe(4.0)->and($falta_())->toBe(2.0)
+        ->and($noBloqueado(S::VIZINHA))->toBe(5.0)
+        ->and(DB::table('estoque_baixas_por_endereco')->where('transaction_id', $id)->count())->toBe(0);
+})->with([
+    'perde as 4 bloqueadas' => [4, 6.0, 0.0, 2.0],
+    'perde 1: seguem 3 bloqueadas' => [1, 9.0, 3.0, 2.0],
+    'perde 6: 2 saem das livres' => [6, 4.0, 0.0, 4.0],
+]);
+
+it('UC-SUPRI-71 · com a regra de endereços desligada, a perda e a exclusão não mexem em endereço', function () {
+    S::entrar($this, [...CD_PERMISSOES, 'purchase.delete']);
+    $p = S::produtoComSaldo($this->local, 10);
+    EstoqueFixture::guardarEm(S::BIZ, $this->local, $p->variationId(), 4);
+    $guardado = fn (): float => (float) DB::table('estoque_por_endereco')->where('business_id', S::BIZ)->where('variation_id', $p->variationId())->sum('quantidade');
+
+    $this->post('/stock-adjustments', S::ajuste($this->local, $p, '4'));
+    $id = (int) DB::table('transactions')->where('business_id', S::BIZ)->where('location_id', $this->local)->where('type', 'stock_adjustment')->value('id');
+    expect(S::saldo($p, $this->local))->toBe(6.0)->and($guardado())->toBe(4.0)->and(DB::table('estoque_baixas_por_endereco')->where('transaction_id', $id)->count())->toBe(0);
+    $this->delete("/stock-adjustments/{$id}", [], ['X-Requested-With' => 'XMLHttpRequest'])->assertJson(['success' => 1]);
+    expect(S::saldo($p, $this->local))->toBe(10.0)->and($guardado())->toBe(4.0);
+});
+
+it('UC-SUPRI-71 · a falta aprovada na contagem também sai primeiro do endereço bloqueado, uma vez só', function (bool $ligada, float $bloqueado, float $falta) {
+    app(App\Services\Loja\RegrasDaLoja::class)->definir(S::BIZ, 'contagem_de_estoque', true);
+    if ($ligada) {
+        Painel::ligar('enderecos_do_estoque');
+    }
+    $p = S::produtoComSaldo($this->local, 10);
+    DB::table('products')->where('id', $p->productId)->update(['alert_quantity' => 8]);
+    EstoqueFixture::guardarEm(S::BIZ, $this->local, $p->variationId(), 6, 'disponivel');
+    EstoqueFixture::guardarEm(S::BIZ, $this->local, $p->variationId(), 4);
+    EstoqueFixture::guardarEm(S::VIZINHA, $this->local, $p->variationId(), 5); // dado sujo da 99: ninguém mexe
+    $noBloqueado = fn (int $biz = S::BIZ): float => (float) DB::table('estoque_por_endereco as q')->join('estoque_enderecos as e', 'e.id', '=', 'q.endereco_id')
+        ->where('q.business_id', $biz)->where('e.situacao', 'bloqueado')->where('q.variation_id', $p->variationId())->sum('q.quantidade');
+    $contagem = app(ContagemInventarioService::class);
+    $id = $contagem->abrir(S::BIZ, $this->local, (int) $this->quem->id);
+    $contagem->registrar(S::BIZ, $id, $p->variationId(), '6', (int) $this->quem->id);
+    $contagem->fechar(S::BIZ, $id, (int) $this->quem->id);
+
+    // Pela rota da tela, e por outra pessoa: quem contou não aprova.
+    S::entrar($this, [...CD_PERMISSOES, 'purchase.delete', 'estoque.aprovar_contagem']);
+    $ajuste = $this->postJson("/estoque/contagens/{$id}/aprovar")->assertOk()->json('ajuste.ajuste_transaction_id');
+    $this->postJson("/estoque/contagens/{$id}/aprovar")->assertStatus(422);
+    $plano = app(App\Services\Suprimentos\PlanoDeEstoque::class)->calcular(S::BIZ, [$this->local])["{$this->local}-{$p->variationId()}"]->falta;
+    expect(S::saldo($p, $this->local))->toBe(6.0)->and($noBloqueado())->toBe($bloqueado)
+        ->and($plano)->toBe($falta)->toBe(8 - (6.0 - ($ligada ? $bloqueado : 0.0))); // à mão e refeito do saldo e do endereço
+
+    $this->delete("/stock-adjustments/{$ajuste}", [], ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertJson(['success' => 1]);
+    expect(S::saldo($p, $this->local))->toBe(10.0)->and($noBloqueado())->toBe(4.0)->and($noBloqueado(S::VIZINHA))->toBe(5.0);
+})->with([
+    'endereços ligados: pede 2, não 6' => [true, 0.0, 2.0],
+    'endereços desligados: nada muda' => [false, 4.0, 2.0],
+]);
+
+it('UC-SUPRI-71 · descartar o lote vencido também sai primeiro do endereço bloqueado', function () {
+    S::entrar($this, [...CD_PERMISSOES, 'purchase.delete']);
+    Painel::ligar('enderecos_do_estoque');
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    S::lote($p, $this->local, 6);
+    $vencido = S::lote($p, $this->local, 4);
+    EstoqueFixture::setStock($p, 0, $this->local, 10);
+    EstoqueFixture::guardarEm(S::BIZ, $this->local, $p->variationId(), 4);
+
+    $this->get("/stock-adjustments/remove-expired-stock/{$vencido}")->assertOk()->assertJson(['success' => 1]);
+
+    expect(S::saldo($p, $this->local))->toBe(6.0)
+        ->and((float) DB::table('estoque_por_endereco')->where('business_id', S::BIZ)->where('variation_id', $p->variationId())->sum('quantidade'))->toBe(0.0);
+});

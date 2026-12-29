@@ -1,8 +1,8 @@
 {
  "_doc": "PROTO-BASELINE — fingerprint do PROTÓTIPO renderizado (a INTENÇÃO de design), matriz viewport×tema. Gerado LOCALMENTE por scripts/design/render-proto-baseline.mjs --gerar (render em CI = REJEITADO, ADR 0290); o CI só verifica este JSON commitado (--check hermético). prototipo_sha invalida quando o protótipo re-exportar (padrão do map.json). Compare prod×este via --extract + style-fingerprint --compare --tela (trava de âncora ADR 0326). Direção NÃO é uniforme: o compare reporta, humano decide (PROD_A_FRENTE nunca regride).",
  "version": 1,
- "tela": "KB/Index",
- "charter": "resources/js/Pages/kb/Index.charter.md",
+ "tela": "kb/Index.v2",
+ "charter": "resources/js/Pages/kb/Index.v2.charter.md",
  "ancora": "prototipo-ui/cowork/Wagner/kb-page.jsx",
  "prototipo_sha": "67355675269ff806db19aa60f3ca093596651c14",
  "shell": ".",
