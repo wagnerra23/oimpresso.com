@@ -13,7 +13,7 @@
  * catálogo de cena preenchido.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
@@ -156,6 +156,30 @@ describe('UC-V412 · consultar produto em tabela', () => {
     // SKU · nome · EAN · fábrica · categoria — as três do meio sem dado do servidor.
     const celulas = within(linha).getAllByRole('cell').map((c) => c.textContent);
     expect(celulas.slice(2, 5)).toEqual(['—', '—', '—']);
+  });
+
+  it('gravando, o F3 é o único botão que procura produto, e lança igual ao clique no resultado da busca', async () => {
+    vi.stubGlobal('fetch', servidor({}));
+    // O "Lançar item" aberto, como o operador o vê: texto e valores dos campos, preço junto.
+    const lancamento = () => {
+      const d = screen.getByRole('dialog', { name: 'Lançar Banner lona' });
+      return { texto: d.textContent, campos: Array.from(d.querySelectorAll('input')).map((i) => i.value) };
+    };
+
+    render(<SellsCreateV3 businessId={98} cena={cena} gravacao={gravacao} />);
+    expect(screen.queryByRole('button', { name: /Procurar na lista/ })).toBeNull();
+    fireEvent.change(screen.getByPlaceholderText(/Buscar produto por nome/), { target: { value: 'ban' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Banner lona/ }, { timeout: 2000 }));
+    const peloClique = lancamento();
+    cleanup();
+
+    render(<SellsCreateV3 businessId={98} cena={cena} gravacao={gravacao} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar produto… F3' }));
+    fireEvent.change(within(consulta()).getByRole('textbox', { name: 'Buscar produto' }), { target: { value: 'ban' } });
+    fireEvent.click(await within(consulta()).findByRole('button', { name: 'Lançar Banner lona' }, { timeout: 2000 }));
+
+    expect(lancamento()).toEqual(peloClique);
+    expect(peloClique.campos).toContain('25,00');
   });
 
   it('UC-V426 · gravando, a categoria vem do cadastro pela rota da V3; sem EAN e sem fábrica, travessão', async () => {

@@ -470,11 +470,14 @@ Até 2026-11-23 a margem da comissão era 30% fixos da base, as parcelas vinham 
 - **Então** abre "Consulta de produtos e serviços", com as colunas SKU · Produto / serviço · Cód. EAN · Cód. fábrica · Categoria · Tipo · Unid. · Tabela · Estoque. O F3 deixa de abrir a busca do navegador só quando a consulta abre.
 - **E** a lista é a mesma busca do passo 2: sem gravar, o catálogo da cena (todo, enquanto não se digita); gravando, o `/products/list` a partir de 2 letras ou de uma categoria (UC-V455), com aviso enquanto faltam.
 - **Quando** o operador clica no SKU de uma linha,
-- **Então** a consulta fecha e abre o mesmo lançamento da busca do passo 2 ("Lançar <produto>").
+- **Então** a consulta fecha e abre o mesmo lançamento da busca do passo 2 ("Lançar <produto>"), com o mesmo preço, unidade e estoque.
+- **E** o passo Itens não tem outro botão para procurar produto: é a busca ou o F3.
 
 Âncora: `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`.
 
 Gravando, o EAN (UC-V453), o código de fábrica (UC-V454) e a categoria (UC-V426) vêm do cadastro.
+
+Retirado em 2026-12-29: o botão "Procurar na lista de produtos", que abria a lista numa aba nova (pedido do [W] em 24/11/2026, #11434). Decisão do [L] em 17/12/2026: completar o F3 e depois tirar o botão. O F3 já mostra EAN, código de fábrica e categoria, e filtra por categoria (UC-V453 a V456). Na lista de produtos, o "Voltar e usar" continua (UC-PIDX-53).
 
 - **[BACKLOG]** "Novo cadastro" no rodapé da consulta, como no protótipo: a nova venda não cadastra produto.
 
@@ -525,24 +528,6 @@ Gravando, o EAN (UC-V453), o código de fábrica (UC-V454) e a categoria (UC-V42
 - **[BACKLOG]** Colunas que só o protótipo tem e não fazem conta de dinheiro: Seq., Tipo, Medidas, Fórmula, CEST, Em produção, Local da aplicação, Obs. da produção, Local de estoque.
 - **[BACKLOG]** "R$ tabela", "R$ desconto" e "R$ outros" calculam dinheiro na linha (quantidade × preço × percentual): entram com dupla prova, antes→depois e aprovação [W] (REGRA MESTRE).
 - **[BACKLOG]** Colunas que só a produção tem (Código de barras, Cód. de fábrica, Categoria, Área un., Alíquota, Origem, Acabamento, Aplicação, Saldo após, Lote, Depósito): tirá-las apagaria a escolha salva de quem as usa; é decisão de produto, não de forma.
-
-## UC-V413 · "Procurar na lista de produtos" abre a lista numa aba nova e devolve o produto para o lançamento
-
-**Status:** 🧪 — `tests/js/sells-v3-procurar-na-lista.test.tsx`, sem veredito no manifesto ainda.
-
-- **Dado** a venda gravando, aberta, e o operador sem achar o produto na busca,
-- **Quando** clica em "Procurar na lista de produtos",
-- **Então** a lista de produtos abre numa aba nova, com o aviso "Você veio de Nova venda" (UC-PIDX-53) e o termo da busca como o item procurado; a aba da venda fica como estava, porque a venda não guarda rascunho.
-- **Quando** o operador abre o painel de um produto (ou marca um só) e clica em "Voltar e usar",
-- **Então** a aba da lista confirma e se fecha, a venda volta ao foco, põe o SKU do produto na própria busca e, se sobrar uma variação dele, abre o "Lançar item" com ela — idêntico ao clique no resultado da busca: mesmo nome, SKU, preço, unidade e estoque.
-- **Quando** o produto tem mais de uma variação,
-- **Então** o lançamento não abre sozinho: as variações ficam nos resultados da busca para escolher.
-- **Quando** há duas vendas abertas, cada uma em sua aba,
-- **Então** o produto vai só para a venda que abriu aquela lista (canal próprio por venda).
-
-Valor (REGRA MESTRE): a mensagem entre abas leva só id, SKU e nome. O preço sai da busca da venda (`/products/list`, com o local e a tabela dela), pelo mesmo objeto que o clique abriria. A dupla prova está no teste: o lançamento aberto pela lista é comparado campo a campo com o aberto pelo clique no resultado (`37,50` nos dois), e nenhum cálculo novo existe. Mutações conferidas em 2026-11-24: abrir pelo primeiro resultado sem conferir o produto derruba o caso das variações, e ouvir qualquer canal derruba o caso das duas vendas.
-
-Âncora: pedido do [W] em 2026-11-24 ("Sim, em outra aba"), sobre o aviso `.pb-volta` do protótipo `cowork/Felipe/produto-blade.jsx`. Contrato entre abas em `resources/js/Lib/produto-escolhido.ts`; regra da venda em `_components/v3/procurar-na-lista.ts`.
 
 ## UC-V416 · O funcionário, o local da aplicação e o tipo de impressão do lançamento ficam na linha da venda
 
