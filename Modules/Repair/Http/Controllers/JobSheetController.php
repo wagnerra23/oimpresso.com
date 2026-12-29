@@ -1008,7 +1008,7 @@ class JobSheetController extends Controller
 
         activity()
             ->performedOn($job_sheet)
-            ->withProperties(['update_note' => $input['update_note'], 'updated_status' => $status->name])
+            ->withProperties(['update_note' => $input['update_note'] ?? null, 'updated_status' => $status->name])
             ->log('status_changed');
     }
 
