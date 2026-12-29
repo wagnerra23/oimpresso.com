@@ -135,6 +135,8 @@ final class AntesDeLigarRegra
         return array_filter([
             'cambio_na_compra' => DB::table('business')->where('id', $businessId)->value('purchase_in_diff_currency') ? null : 'Esta empresa não compra em outra moeda: ligar não muda nada.',
             'compra_dentro_da_alcada' => app()->bound(Alcada::class) && app(Alcada::class)->config($businessId)['ativo'] ? null : 'A alçada de compras desta empresa está desligada: ligar não muda nada.',
+            'validade_do_preparo' => DB::table('business')->where('id', $businessId)->value('enable_product_expiry') ? null : 'O controle de validade desta empresa está desligado: a data não será calculada.',
+            'consumo_da_receita' => $this->regras->ligada($businessId, 'contagem_de_estoque') ? null : 'O relatório compara duas contagens: ligue também a contagem de estoque.',
         ]);
     }
 

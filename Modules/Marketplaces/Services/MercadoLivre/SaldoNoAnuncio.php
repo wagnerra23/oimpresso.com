@@ -6,12 +6,14 @@ namespace Modules\Marketplaces\Services\MercadoLivre;
 
 use App\Services\Loja\RegrasDaLoja;
 use App\Services\Loja\SaldoDoCanal;
+use App\Variation;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Modules\Marketplaces\Entities\Anuncio;
 use Modules\Marketplaces\Entities\ContaVendedor;
 use Modules\Marketplaces\Entities\Marketplace;
+use Modules\Marketplaces\Services\ComposicaoDoKit;
 use Modules\Marketplaces\Services\ContasVendedor;
 use Modules\Marketplaces\Services\MarketplacesAcesso;
 use RuntimeException;
@@ -30,7 +32,7 @@ use RuntimeException;
  */
 class SaldoNoAnuncio
 {
-    public function __construct(private ContasVendedor $contas, private SaldoDoCanal $saldo, private RegrasDaLoja $regras, private MarketplacesAcesso $acesso) {}
+    public function __construct(private ContasVendedor $contas, private SaldoDoCanal $saldo, private RegrasDaLoja $regras, private MarketplacesAcesso $acesso, private ComposicaoDoKit $composicao) {}
 
     public function ligado(int $businessId): bool
     {
@@ -45,6 +47,14 @@ class SaldoNoAnuncio
     public function quantidades(Anuncio $anuncio, int $local): array
     {
         $biz = (int) $anuncio->business_id;
+        // UC-VLOJ-820: o kit não tem saldo próprio (Util::temSaldoProprio); a conta dele é a dos componentes.
+        $doKit = Variation::query()->where('product_id', $anuncio->product_id)
+            ->whereHas('product', fn ($q) => $q->where('business_id', $biz)->where('type', 'combo'))->first();
+        if ($doKit !== null) {
+            $kits = $this->kitsPossiveis($biz, $doKit, $local);
+
+            return $kits === null ? [] : [(string) $doKit->sub_sku => $kits];
+        }
         $variacoes = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $biz)->where('p.id', $anuncio->product_id)
             ->where('p.enable_stock', 1)->whereNull('v.deleted_at')->when($anuncio->variation_id, fn ($q) => $q->where('v.id', $anuncio->variation_id))->pluck('v.sub_sku', 'v.id');
         $saida = [];
@@ -55,6 +65,30 @@ class SaldoNoAnuncio
         }
 
         return $saida;
+    }
+
+    /**
+     * Quantos kits dá para montar: o componente mais escasso manda. A margem de segurança e as reservas saem de cada
+     * componente, antes da divisão. Nulo quando nenhum componente controla estoque. Kit que o pedido recusaria
+     * (sem composição) vai com zero, para o Mercado Livre não vender o que não entra.
+     */
+    private function kitsPossiveis(int $biz, Variation $kit, int $local): ?int
+    {
+        $componentes = $this->composicao->porUnidade($biz, $kit);
+        if (is_string($componentes)) {
+            return 0;
+        }
+        $menor = null;
+        // O mesmo componente em duas linhas da composição sai do mesmo saldo.
+        foreach (collect($componentes)->where('enable_stock', true)->groupBy('variation_id') as $id => $linhas) {
+            $fisico = (float) DB::table('variation_location_details')->where('variation_id', $id)->where('location_id', $local)->sum('qty_available');
+            $livre = max(0.0, $this->saldo->paraEnviar($biz, 'mercado_livre', $local, (int) $id, $fisico));
+            // round antes do piso: 0,3 ÷ 0,1 dá 2,9999… em ponto flutuante.
+            $kits = (int) floor(round($livre / (float) $linhas->sum('quantity'), 6));
+            $menor = $menor === null ? $kits : min($menor, $kits);
+        }
+
+        return $menor;
     }
 
     /** Envia. Devolve o que houve de errado, ou nulo. Exceção = falha que vale tentar de novo. */

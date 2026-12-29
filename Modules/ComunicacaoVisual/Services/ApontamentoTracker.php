@@ -200,6 +200,11 @@ class ApontamentoTracker
 
         // US-COMVIS-083: o impresso e o perdido saem do estoque junto com o apontamento, ou nada é gravado.
         \Illuminate\Support\Facades\DB::transaction(function () use ($apontamento, $finalizadoEm, $duracaoSegundos, $m2Produzido, $driftPercent, $observacoes, $perda) {
+            // A OS primeiro, como na entrega: terminar e entregar ao mesmo tempo não tira o material duas vezes.
+            \Illuminate\Support\Facades\DB::table('comvis_os')->where('business_id', $apontamento->business_id)->where('id', $apontamento->os_id)->lockForUpdate()->value('id');
+            if (Apontamento::query()->whereKey($apontamento->id)->lockForUpdate()->value('finalizado_em') !== null) {
+                throw new RuntimeException("Apontamento #{$apontamento->id} já foi finalizado.");
+            }
             $apontamento->update([
                 'finalizado_em'    => $finalizadoEm,
                 'duracao_segundos' => $duracaoSegundos,
