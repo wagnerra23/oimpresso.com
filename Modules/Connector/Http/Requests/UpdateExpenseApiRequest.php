@@ -11,7 +11,7 @@ class UpdateExpenseApiRequest extends StoreExpenseApiRequest
 {
     public function rules(): array
     {
-        $regras = collect(parent::rules())->only(['location_id', 'final_total', 'transaction_date', 'is_recurring']);
+        $regras = collect(parent::rules())->only(['location_id', 'final_total', 'transaction_date', 'is_recurring', 'recur_interval']);
 
         return $regras->map(fn (array $r) => in_array('sometimes', $r, true) ? $r : ['sometimes', ...$r])->all();
     }

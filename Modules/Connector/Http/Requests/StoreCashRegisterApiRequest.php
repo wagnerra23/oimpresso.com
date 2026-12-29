@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\Validator;
 
 /**
- * POST /connector/api/cash-register. Recusa (422) valor que não é número, abertura negativa, data inválida e caixa sem loja.
+ * POST /connector/api/cash-register. Recusa (422) valor que não é número, abertura ou fechamento negativo, situação inventada, data inválida e caixa sem loja.
  *
  * Permissão e posse da loja (Tier 0, ADR 0093) ficam no controller.
  */
@@ -24,8 +24,9 @@ class StoreCashRegisterApiRequest extends FormRequest
     {
         return [
             'location_id'    => ['required', 'integer', 'min:1'],
+            'status'         => ['sometimes', 'string', 'in:open,close'],
             'initial_amount' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999.9999'],
-            'closing_amount' => ['sometimes', 'nullable', 'numeric'],
+            'closing_amount' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999.9999'],
             'created_at'     => ['sometimes', 'nullable', StoreExpenseApiRequest::DATAS],
             'closed_at'      => ['sometimes', 'nullable', StoreExpenseApiRequest::DATAS],
         ];
@@ -51,6 +52,8 @@ class StoreCashRegisterApiRequest extends FormRequest
             'initial_amount.numeric' => $numero,
             'initial_amount.min'     => 'O valor de abertura não pode ser negativo.',
             'closing_amount.numeric' => $numero,
+            'closing_amount.min'     => 'O valor de fechamento não pode ser negativo.',
+            'status.in'              => 'A situação do caixa deve ser open ou close.',
             'created_at.date_format' => $data,
             'closed_at.date_format'  => $data,
         ];

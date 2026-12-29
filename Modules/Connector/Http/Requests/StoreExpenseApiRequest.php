@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Connector\Http\Requests;
 
+use App\Utils\Util;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
@@ -28,9 +30,11 @@ class StoreExpenseApiRequest extends FormRequest
             'final_total'      => ['required', 'numeric', 'gt:0', 'max:99999999.9999'],
             'transaction_date' => ['sometimes', self::DATAS],
             'is_recurring'     => ['sometimes', 'nullable', 'boolean'],
+            'recur_interval'   => ['sometimes', 'nullable', 'integer', 'min:0'],
             'payment'          => ['sometimes', 'nullable', 'array'],
             'payment.*'        => ['array'],
             'payment.*.amount' => ['required', 'numeric', 'min:0'],
+            'payment.*.method' => ['required', 'string', Rule::in(array_keys(app(Util::class)->payment_types(null, true)))],
         ];
     }
 
@@ -67,6 +71,9 @@ class StoreExpenseApiRequest extends FormRequest
             'payment.*.amount.required'    => 'Informe o valor do pagamento.',
             'payment.*.amount.numeric'     => 'O valor do pagamento deve vir com ponto decimal e sem separador de milhar, como 1234.56.',
             'payment.*.amount.min'         => 'O valor do pagamento não pode ser negativo.',
+            'payment.*.method.required'    => 'Informe a forma de pagamento.',
+            'payment.*.method.in'          => 'Forma de pagamento desconhecida. Use cash, card, cheque, bank_transfer, other, advance ou custom_pay_1 a custom_pay_7.',
+            'recur_interval.min'           => 'O intervalo de repetição não pode ser negativo.',
         ];
     }
 }

@@ -47,6 +47,11 @@ it('despesa certa grava o valor enviado', function (array $corpo, float $total, 
     'centavos que somam o total' => [['final_total' => 0.3, 'payment' => [['amount' => 0.1, 'method' => 'cash'], ['amount' => 0.2, 'method' => 'cash']]], 0.3, 0.3, 'paid'],
 ]);
 
+it('cada forma de pagamento da tela é aceita', function (string $forma) {
+    ($this->despesa)(['payment' => [['amount' => 40, 'method' => $forma]]])->assertSuccessful();
+    expect(DB::table('transaction_payments')->where('transaction_id', ($this->gravada)()->id)->value('method'))->toBe($forma);
+})->with(['cash', 'card', 'cheque', 'bank_transfer', 'other', 'custom_pay_1', 'custom_pay_7']);
+
 it('data certa é gravada como veio', function (string $data, string $gravada) {
     ($this->despesa)(['transaction_date' => $data])->assertSuccessful();
     expect(($this->gravada)()->transaction_date)->toBe($gravada);
@@ -70,6 +75,9 @@ it('despesa errada é recusada e nada é gravado', function (array $corpo, strin
     'pagamento negativo' => [['payment' => [['amount' => -100, 'method' => 'cash']]], 'payment.0.amount'],
     'pagamento com vírgula' => [['payment' => [['amount' => '10,00', 'method' => 'cash']]], 'payment.0.amount'],
     'pagamento maior' => [['payment' => [['amount' => 100.01, 'method' => 'cash']]], 'payment'],
+    'forma de pagamento inventada' => [['payment' => [['amount' => 100, 'method' => 'fiado_do_ze']]], 'payment.0.method'],
+    'pagamento sem forma' => [['payment' => [['amount' => 100]]], 'payment.0.method'],
+    'repetição negativa' => [['is_recurring' => 1, 'recur_interval' => -5, 'recur_interval_type' => 'months'], 'recur_interval'],
     'pagamentos que somam mais' => [['payment' => [['amount' => 60, 'method' => 'cash'], ['amount' => 60, 'method' => 'cash']]], 'payment'],
 ]);
 
@@ -83,7 +91,7 @@ it('editar: valor e data errados não mudam nada; o certo muda só o que veio', 
     $antes = ($this->gravada)();
     $editar = fn (array $corpo) => $this->putJson('/connector/api/expense/'.$antes->id, $corpo);
 
-    foreach ([['final_total' => '1.234,56'], ['final_total' => 'abc'], ['final_total' => -50], ['final_total' => 0], ['final_total' => null], ['transaction_date' => '31/12/2026'], ['location_id' => null]] as $corpo) {
+    foreach ([['final_total' => '1.234,56'], ['final_total' => 'abc'], ['final_total' => -50], ['final_total' => 0], ['final_total' => null], ['transaction_date' => '31/12/2026'], ['location_id' => null], ['recur_interval' => -5]] as $corpo) {
         $editar($corpo)->assertStatus(422)->assertJsonValidationErrors(array_key_first($corpo));
         expect(($this->gravada)())->toEqual($antes);
     }
@@ -121,6 +129,8 @@ it('caixa errado é recusado e nada é gravado', function (array $corpo, string 
     'milhar e vírgula' => [['initial_amount' => '1.234,56'], 'initial_amount'],
     'texto' => [['initial_amount' => 'abc'], 'initial_amount'],
     'negativo' => [['initial_amount' => -50], 'initial_amount'],
+    'situação inventada' => [['status' => 'aberto'], 'status'],
+    'fechamento negativo' => [['status' => 'close', 'closing_amount' => -10], 'closing_amount'],
     'fechamento em texto' => [['status' => 'close', 'closing_amount' => '10,00'], 'closing_amount'],
     'sem loja' => [['location_id' => null], 'location_id'],
     'data brasileira' => [['created_at' => '29/12/2026 08:00'], 'created_at'],

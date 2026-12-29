@@ -4,7 +4,7 @@
 
 ## 2026-12-29 — Despesa e caixa pela API recusam valor e data errados
 
-- Decisão [W] 2026-12-29. Valor com vírgula ou texto, despesa zerada ou negativa, abertura de caixa negativa, pagamento negativo ou maior que a despesa, data fora de aaaa-mm-dd, falta de loja e caixa fechado antes de abrir respondem 422, e nada é gravado. Antes `1.234,56` virava 1,23 e a data virava zeros.
+- Decisão [W] 2026-12-29. Valor com vírgula ou texto, despesa zerada ou negativa, abertura de caixa negativa, pagamento negativo ou maior que a despesa, data fora de aaaa-mm-dd, falta de loja caixa fechado antes de abrir, forma de pagamento ou situação de caixa que não existe, fechamento negativo e repetição negativa respondem 422, e nada é gravado. Antes `1.234,56` virava 1,23 e a data virava zeros.
 - `is_recurring` = 0 cria despesa que não se repete.
 - Editar despesa só alcança despesa: antes o mesmo endereço mudava o total de uma venda.
 
