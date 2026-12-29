@@ -372,6 +372,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/SpedDasNotasTest.php \
             Modules/Fiscal/Tests/Feature/SpedIcmsIpiGeneratorServiceTest.php \
             Modules/Fiscal/Tests/Feature/SpedMotorTributarioIntegrationTest.php \
+            Modules/Fiscal/Tests/Feature/SpedSaldosTest.php \
             Modules/Fiscal/Tests/Feature/TransporteControllerTest.php \
             Modules/Fiscal/Tests/Feature/TransporteTransmitirTest.php \
             Modules/Fiscal/Tests/Feature/TrocaAmbienteCerimoniaTest.php \

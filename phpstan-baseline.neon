@@ -1,5 +1,23 @@
 parameters:
 	ignoreErrors:
+		-
+			message: '#^Relation ''product'' is not found in App\\Variation model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: Modules/Marketplaces/Services/ComposicaoDoKit.php
+
+		-
+			message: '#^Access to an undefined property App\\Variation\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 3
+			path: Modules/Marketplaces/Services/ComposicaoDoKit.php
+
+		-
+			message: '#^Relation ''product'' is not found in App\\Variation model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: Modules/Marketplaces/Services/MercadoLivre/SaldoNoAnuncio.php
+
 
 
 
@@ -124,7 +142,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Variation\:\:\$product\.$#'
 			identifier: property.notFound
-			count: 1
+			count: 2
 			path: Modules/Marketplaces/Services/PedidoParaVenda.php
 
 		-
@@ -25108,12 +25126,6 @@ parameters:
 			path: app/Utils/TransactionUtil.php
 
 		-
-			message: '#^Method App\\Utils\\TransactionUtil\:\:editSellLine\(\) should return bool but returns list\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Utils/TransactionUtil.php
-
-		-
 			message: '#^Method App\\Utils\\TransactionUtil\:\:getExpenseReport\(\) has invalid return type App\\Utils\\Obj\.$#'
 			identifier: class.notFound
 			count: 1
@@ -25393,12 +25405,6 @@ parameters:
 			message: '#^Parameter \#2 \$transaction_lines of method App\\Utils\\TransactionUtil\:\:mapPurchaseSell\(\) expects array, stdClass given\.$#'
 			identifier: argument.type
 			count: 2
-			path: app/Utils/TransactionUtil.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$arrays of function array_merge expects array, bool given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Utils/TransactionUtil.php
 
 		-

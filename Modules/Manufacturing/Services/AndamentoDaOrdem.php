@@ -159,6 +159,7 @@ final class AndamentoDaOrdem
             $this->productUtil->updateProductQuantity($ordem->location_id, $pronto->product_id, $pronto->variation_id, (float) $pronto->quantity, 0, null, false);
         }
         $this->productUtil->adjustStockOverSelling($ordem);
+        app(\App\Services\Estoque\ValidadeDoPreparo::class)->aplicar($businessId, (int) $ordem->id); // US-ESTOQUE-050
 
         $consumo = $this->consumo($businessId, $ordem);
         $consumo->forceFill(['status' => 'final', 'transaction_date' => $agora])->save();

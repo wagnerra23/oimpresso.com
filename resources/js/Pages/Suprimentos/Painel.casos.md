@@ -4,7 +4,7 @@ irmaos: Painel.charter.md (lei) · Painel.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: estes controles mexem em saldo, custo e conta a pagar; a conta errada só aparece no fim do mês.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-29"
 last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 
@@ -212,7 +212,52 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Teste:** `tests/Feature/Estoque/ControlesDeCompraTest.php`
 - **Status: 🧪**
 
+## UC-SUPRI-70 · O plano, a previsão e a cessão entre filiais separam a mercadoria bloqueada da que só espera `[V0]` `[must]`
+- **Aceite:** Dado saldo 10, mínimo 8 e 4 num endereço bloqueado · Quando a empresa liga os endereços · Então o plano conta 6 livres e pede 2, o saldo mostrado continua 10 e o motivo diz quanto não pode sair. Se as 4 só esperam (inspeção, conferência ou volta do terceiro), continuam nossas: o plano conta 10 e não pede nada, mas a filial cede só sobre 6. A filial com 100, que guarda 70, cede 10 em vez de 30 se 20 não podem sair. A reserva desconta além das bloqueadas (10 − 4 − 3 = 3), a peça em inspeção e sem conferência conta uma vez, e o desconto para no saldo. O bloqueio de uma empresa não muda a outra. Com as regras desligadas, tudo é como antes.
+- **Teste:** `tests/Feature/Estoque/ControlesDePlanejamentoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-71 · A perda sai primeiro do que está bloqueado `[V0]` `[must]`
+- **Aceite:** Dado saldo 10, 4 em endereço bloqueado, mínimo 8 e a regra de endereços ligada · Quando lanço um ajuste das 4 (ou descarto o lote vencido) · Então o endereço bloqueado fica em 0, o saldo em 6, e o plano segue pedindo 2, não 6; a mensagem diz quanto saiu do bloqueado. Perder 1 deixa 3 bloqueadas; perder 6 leva as 4 e mais 2 das livres. Excluir o ajuste devolve ao mesmo endereço, uma vez só. O endereço de outra empresa não muda e, com a regra desligada, nada muda.
+- **Teste:** `tests/Feature/Estoque/ControlesDeDepositoTest.php`
+- **Status: 🧪**
+
 ## UC-SUPRI-50 · A tela desenha o que o servidor manda e devolve número puro `[must]`
 - **Aceite:** Dado um campo de quantidade, um produto e uma lista fixa · Quando gravo · Então o servidor recebe 21.375 e o número do produto, a pergunta fixa não pode ser editada e a recusa aparece na janela; no celular a linha vira um bloco.
 - **Teste:** `tests/js/suprimentos-painel.test.tsx`
+- **Status: 🧪**
+
+## UC-SUPRI-160 · A validade do preparo sai do prazo do produto, contada da hora do preparo `[must]`
+- **Aceite:** Dado o prazo de 5 dias no cadastro do molho · Quando a ordem das 14:30 é finalizada sem validade digitada · Então o lote vence 5 dias depois, às 14:30, e o lote vazio recebe o número da ordem. A data digitada vale sobre a calculada, produto sem prazo fica sem data e, com a regra desligada, nada muda.
+- **Teste:** `tests/Feature/Estoque/ValidadeDoPreparoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-161 · Reabrir a ordem tira a validade calculada, uma vez só `[must]`
+- **Aceite:** Dado um preparo com a data calculada · Quando a ordem é reaberta e finalizada de novo com outro prazo · Então a data é refeita pelo prazo novo e a hora nova; a data digitada fica.
+- **Teste:** `tests/Feature/Estoque/ValidadeDoPreparoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-162 · A etiqueta do preparo leva nome, lote, preparo, validade e quem fez `[must]`
+- **Aceite:** Dado uma ordem finalizada · Quando clico em Etiqueta · Então a tela de etiquetas abre com os cinco dados, lidos do servidor também na impressão. Sem validade não imprime e diz o que fazer; ordem de outra empresa, de outra filial ou sem a permissão é recusada na rota.
+- **Teste:** `tests/Feature/Estoque/ValidadeDoPreparoTest.php` · `tests/js/etiqueta-do-preparo.test.tsx`
+- **Status: 🧪**
+
+## UC-SUPRI-163 · O consumo real contra o da receita fecha com as contagens `[must]`
+- **Aceite:** Dado 20 contados, 30 comprados, 8 no fim, 36 pela ficha e 2 de perda · Quando abro o relatório · Então saíram 42 e faltam 4, no valor de 4 vezes o custo; com 5 de entrada, 3 usados e 1 devolvido, falta 1. O ajuste que a contagem gerou não conta como perda.
+- **Teste:** `tests/Feature/Estoque/ConsumoDaReceitaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-164 · Sem ficha, sem contagem ou com data trocada, avisa e não acusa falta `[must]`
+- **Aceite:** Dado um prato vendido sem ficha, uma contagem só ou um lançamento com data de antes da contagem · Quando abro o relatório · Então a falta fica vazia e a situação diz o que conferir. "Não leva insumo" tira a taxa ou o serviço da cobrança, uma vez só, e dá para voltar.
+- **Teste:** `tests/Feature/Estoque/ConsumoDaReceitaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-165 · O insumo do adicional entra no consumo da ficha `[must]`
+- **Aceite:** Dado um adicional que baixa o insumo · Quando ele é vendido · Então o insumo soma no "Vendido pela ficha"; o adicional que ainda não baixa nada aparece como sem ficha.
+- **Teste:** `tests/Feature/Estoque/ConsumoDaReceitaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-166 · O período escolhido manda, e só vê quem pode `[must]`
+- **Aceite:** Dado o relatório ligado · Quando escolho as datas · Então a lista e a planilha usam o período. Desligado, de outra empresa, de outra filial ou sem permissão, a rota recusa; sem ver preço de compra, o valor não aparece.
+- **Teste:** `tests/Feature/Estoque/ConsumoDaReceitaTest.php` · `tests/js/suprimentos-periodo.test.tsx`
 - **Status: 🧪**

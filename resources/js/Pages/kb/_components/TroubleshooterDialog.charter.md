@@ -3,7 +3,7 @@ id: resources-js-pages-kb-components-troubleshooter-dialog-charter
 page: /kb/decision-trees  # dialog concept — governa TroubleshooterDialog, sem .tsx de página dedicada
 component: resources/js/Pages/kb/_components/TroubleshooterDialog.tsx
 controller: 'Modules\KB\Http\Controllers\KbDecisionTreeController'
-route: kb.decision-trees.{index,show,store,update}
+route: kb.dt.{index,show,store,update}  # nomes reais em Modules/KB/Http/routes.php (a URL é /kb/decision-trees; não há rota destroy)
 status: draft
 owner: wagner
 persona_principal: Larissa / operacional gráfica (1280px balcão)
@@ -23,6 +23,14 @@ governs_controller: Modules/KB/Http/Controllers/KbDecisionTreeController.php
 ---
 
 # Charter — KB Troubleshooter (Árvore de Decisão Q→Y/N)
+
+> 🔧 **Reconciliação factual 2026-12-22** (auditoria do KB, lote 5 — só fato, intenção intocada):
+> (1) `route:` dizia `kb.decision-trees.*`, nomes que não existem — as rotas se chamam `kb.dt.*`
+> (a URL segue `/kb/decision-trees`); (2) a validação de árvore cíclica citada nos Non-Goals e nas
+> métricas **não existe** no `KbDecisionTreeController` — fica marcada `_pendente_` abaixo;
+> (3) não há rota de `destroy`, então "arquiva no destroy" também é `_pendente_`; (4) desde o #13263
+> a tela recebe as árvores publicadas pelo `indexV2` (prop adiada `decision_trees`), convertidas por
+> `_lib/arvoreDeDecisao.ts` (SPEC US-KB-005).
 
 > Troubleshooters guiados Larissa — árvore Q→Sim/Não→Q'/Fix pra diagnosticar problema operacional (ex: "Cliente reclamou de cor errada — diagnosticar"). Concept-level charter pra `TroubleshooterDialog` + endpoints JSON.
 
@@ -48,7 +56,7 @@ governs_controller: Modules/KB/Http/Controllers/KbDecisionTreeController.php
 
 - NÃO duplica `kb_paths` (Path = linear, Tree = condicional Y/N)
 - NÃO suporta múltipla escolha (apenas binária Sim/Não em V1)
-- NÃO suporta árvore com ciclos (validar `position` topological no store/update)
+- NÃO suporta árvore com ciclos (validar `position` topological no store/update) — validação **_pendente_**: o controller não confere ciclo hoje
 - NÃO permite step sem `yes_next` E sem `no_next` E sem `fix_node_id` (orphan terminal proibido)
 - NÃO faz hard-delete (apenas `status=archived`)
 - NÃO armazena percurso server-side em V1 (estado local React suficiente)
@@ -95,10 +103,10 @@ governs_controller: Modules/KB/Http/Controllers/KbDecisionTreeController.php
 it('lists trees filtered by status != archived')
 it('returns root_step_id in show response')
 it('rejects step without yes_next, no_next AND fix_node_id (orphan terminal)')
-it('detects and rejects cyclic tree on store/update')
-it('returns 404 for cross-tenant slug (biz=1 vs biz=99)')
+it('detects and rejects cyclic tree on store/update')   // _pendente_ — sem validação no controller
+it('returns 404 for cross-tenant slug (tenant fictício 98, ADR 0358)')
 it('updates tree atomically in transaction (steps rebuild)')
-it('archives tree on destroy (no hard delete)')
+it('archives tree on destroy (no hard delete)')   // _pendente_ — não há rota destroy
 it('TroubleshooterDialog renders breadcrumb on each click Sim/Não')
 it('rejects fix_node_id pointing to soft-deleted kb_node')
 ```

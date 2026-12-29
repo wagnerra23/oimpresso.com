@@ -2331,9 +2331,9 @@
       ]
     },
     {
-      "id": "api:/sops/*",
+      "id": "api:/sops",
       "type": "api",
-      "prefix": "/sops/*",
+      "prefix": "/sops",
       "providers": [
         "KB"
       ]
@@ -3203,6 +3203,20 @@
       "module": "Clinica",
       "name": "EquipeController + NiveisDaClinica + Membro",
       "desc": "equipe e nível de cada pessoa (Responsável técnico, Profissional, Supervisionado, Recepção, Leitura) — US-CLIN-004"
+    },
+    {
+      "id": "component:Clinica/EstoqueClinicoAcoesController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "EstoqueClinicoAcoesController",
+      "desc": "as gravações dessas telas: bloquear, lançar, contar, estornar, aplicar e anotar temperatura — US-CLIN-011/012/013"
+    },
+    {
+      "id": "component:Clinica/EstoqueClinicoController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "EstoqueClinicoController",
+      "desc": "telas de lote recolhido, livro de controlados, vacinas e temperatura; lista com paciente deixa registro de acesso — US-CLIN-011/012/013"
     },
     {
       "id": "component:Clinica/GestaoAcoesController",
@@ -5312,6 +5326,13 @@
       "desc": "ordem dos blocos (Guia Prático v3.2.3) e COD_VER por ano (NT 2025.001)"
     },
     {
+      "id": "component:Fiscal/Services/Sped/SaldosDoBlocoK + ArquivoEntregue",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/Sped/SaldosDoBlocoK + ArquivoEntregue",
+      "desc": "Bloco K dos saldos (K200/K280) e a guarda do arquivo entregue em fiscal_sped_entregues (função sped_saldos, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/Services/SpedContribuicoesService",
       "type": "component",
       "module": "Fiscal",
@@ -6555,7 +6576,14 @@
       "type": "component",
       "module": "KB",
       "name": "Admin/GraphController",
-      "desc": "knowledge graph ADS (relationships entre Skills/Meta-skills/Tools/Policy/Memory); URL /ads/admin/graph mantida"
+      "desc": "grafo de governança (Memory/Skills/Meta-skills/Tools/Policy) em /ads/admin/graph; a rota mora em Modules/Forja/Http/routes.php (US-KB-013)"
+    },
+    {
+      "id": "component:KB/Comandos kb:*",
+      "type": "component",
+      "module": "KB",
+      "name": "Comandos kb:*",
+      "desc": "kb:reindex · kb:health-check (--snapshot) · kb:drift-detector · kb:classify · kb:code-scan · kb:code-graph (lista viva: Modules/KB/Console/Commands)"
     },
     {
       "id": "component:KB/DataController + InstallController",
@@ -6569,7 +6597,7 @@
       "type": "component",
       "module": "KB",
       "name": "FontesController",
-      "desc": "config de data source da meta (driver sql/php/http); URL /copiloto/metas/{id}/fonte mantida"
+      "desc": "fonte de dado da meta (driver sql/php/http); rota jana.fontes.* em /ia/metas/{id}/fonte, registrada em Modules/Jana/Http/routes.php (US-KB-014)"
     },
     {
       "id": "component:KB/KbAiController",
@@ -6590,7 +6618,7 @@
       "type": "component",
       "module": "KB",
       "name": "KbController",
-      "desc": "listagem e detalhe (legacy V0 — KB browser dos docs MCP)"
+      "desc": "tela /kb (indexV2 → Inertia kb/Index.v2) + 302 de /kb/v2 e /sops (desde 2026-12-17)"
     },
     {
       "id": "component:KB/KbDecisionTreeController",
@@ -6639,7 +6667,7 @@
       "type": "component",
       "module": "KB",
       "name": "MemoriaController",
-      "desc": "tela LGPD 'O Copiloto lembra de você' (US-COPI-MEM-012); URL /copiloto/memoria mantida"
+      "desc": "tela 'o que a Jana lembra' (Inertia Jana/Memoria); rota jana.memoria.* em /ia/memoria, registrada em Modules/Jana/Http/routes.php (US-KB-014)"
     },
     {
       "id": "component:LinhaCuidado/AlcanceDaLinha",
@@ -10765,6 +10793,17 @@
       "ownership_mode": "unowned"
     },
     {
+      "id": "table:fiscal_sped_entregues",
+      "type": "table",
+      "name": "fiscal_sped_entregues",
+      "owners": [
+        "Fiscal"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:forja_motor_avisos_dono",
       "type": "table",
       "name": "forja_motor_avisos_dono",
@@ -11189,6 +11228,17 @@
       "ownership_mode": "single"
     },
     {
+      "id": "table:kb_health_history",
+      "type": "table",
+      "name": "kb_health_history",
+      "owners": [
+        "KB"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:kb_node_versions",
       "type": "table",
       "name": "kb_node_versions",
@@ -11531,26 +11581,24 @@
       "type": "table",
       "name": "mcp_memory_documents",
       "owners": [
-        "Forja",
-        "KB"
+        "Forja"
       ],
       "consumers": [
         "Governance"
       ],
       "legacy_views": [],
-      "ownership_mode": "shared-declared"
+      "ownership_mode": "single"
     },
     {
       "id": "table:mcp_memory_documents_history",
       "type": "table",
       "name": "mcp_memory_documents_history",
       "owners": [
-        "Forja",
-        "KB"
+        "Forja"
       ],
       "consumers": [],
       "legacy_views": [],
-      "ownership_mode": "shared-declared"
+      "ownership_mode": "single"
     },
     {
       "id": "table:mcp_observability_aggregates_daily",
@@ -14751,6 +14799,18 @@
     },
     {
       "from": "module:Clinica",
+      "to": "component:Clinica/EstoqueClinicoAcoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/EstoqueClinicoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
       "to": "component:Clinica/GestaoAcoesController",
       "type": "hasComponent",
       "source": "contains"
@@ -17685,6 +17745,12 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/Sped/SaldosDoBlocoK + ArquivoEntregue",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/Services/SpedContribuicoesService",
       "type": "hasComponent",
       "source": "contains"
@@ -17718,6 +17784,12 @@
       "to": "component:Fiscal/TransporteController",
       "type": "hasComponent",
       "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "table:fiscal_sped_entregues",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
     },
     {
       "from": "module:Fiscal",
@@ -19463,13 +19535,6 @@
     },
     {
       "from": "module:Governance",
-      "to": "module:KB",
-      "type": "dependsOn",
-      "source": "db_tables_consumed→db_tables_owned",
-      "note": "mcp_memory_documents"
-    },
-    {
-      "from": "module:Governance",
       "to": "adr:0079",
       "type": "governedByAdr",
       "source": "related_adrs"
@@ -20474,6 +20539,12 @@
     },
     {
       "from": "module:KB",
+      "to": "component:KB/Comandos kb:*",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:KB",
       "to": "component:KB/DataController + InstallController",
       "type": "hasComponent",
       "source": "contains"
@@ -20588,6 +20659,12 @@
     },
     {
       "from": "module:KB",
+      "to": "table:kb_health_history",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:KB",
       "to": "table:kb_node_versions",
       "type": "ownsTable",
       "source": "db_tables_owned"
@@ -20618,18 +20695,6 @@
     },
     {
       "from": "module:KB",
-      "to": "table:mcp_memory_documents_history",
-      "type": "ownsTable",
-      "source": "db_tables_owned"
-    },
-    {
-      "from": "module:KB",
-      "to": "table:mcp_memory_documents",
-      "type": "ownsTable",
-      "source": "db_tables_owned"
-    },
-    {
-      "from": "module:KB",
       "to": "api:/api/kb/ping",
       "type": "providesApi",
       "source": "url_prefixes"
@@ -20648,7 +20713,7 @@
     },
     {
       "from": "module:KB",
-      "to": "api:/sops/*",
+      "to": "api:/sops",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -25899,21 +25964,6 @@
         ]
       }
     ],
-    "tables_owned_by_multiple": [
-      {
-        "table": "mcp_memory_documents_history",
-        "owners": [
-          "Forja",
-          "KB"
-        ]
-      },
-      {
-        "table": "mcp_memory_documents",
-        "owners": [
-          "Forja",
-          "KB"
-        ]
-      }
-    ]
+    "tables_owned_by_multiple": []
   }
 }

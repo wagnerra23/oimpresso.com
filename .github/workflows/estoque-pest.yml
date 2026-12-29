@@ -169,6 +169,7 @@ on:
       - 'resources/js/Pages/Produto/AtualizarPreco/**'
       # Playbook Produto · thread 04 — SOB TESTE do ProdutoEtiquetasContratoTest.
       - 'app/Http/Controllers/LabelsController.php'
+      - 'resources/views/labels/**'
       - 'resources/js/Pages/Produto/Etiquetas/**'
       - 'app/Category.php'
       # 2026-08-21 — as 2 entradas do BOM, que entraram só no filtro interno em
@@ -274,6 +275,7 @@ jobs:
               - 'resources/js/Pages/Produto/AtualizarPreco/**'
               # Playbook Produto · thread 04 — SOB TESTE do ProdutoEtiquetasContratoTest.
               - 'app/Http/Controllers/LabelsController.php'
+              - 'resources/views/labels/**'
               - 'resources/js/Pages/Produto/Etiquetas/**'
               - 'app/Category.php'
               # Arquivos SOB TESTE do ProdutoBomContratoTest, que saiu da quarentena em

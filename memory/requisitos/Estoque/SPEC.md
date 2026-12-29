@@ -76,7 +76,7 @@ Decisões de [F] em 2026-10-15. A tela da requisição é do [W].
 
 **Implementado em:** _parcial_ · `Modules/Compras/Services/CurvaAbcReposicao.php` · `config/compras.php` — (2026-10-27): o cálculo, atrás da flag `COMPRAS_CURVA_ABC_REPOSICAO` (desligada). Falta a tela.
 
-**Testado em:** `Modules/Compras/Tests/Feature/CurvaAbcReposicaoTest.php` (lane `compras-pest.yml`, UC-ABC-01..05).
+**Testado em:** `Modules/Compras/Tests/Feature/CurvaAbcReposicaoTest.php` (lane `compras-pest.yml`, UC-ABC-01..06).
 
 Hoje existe alerta de estoque baixo e requisição por estoque mínimo (`RequisicaoEstoqueMinimoService`). Faltam a curva ABC (por faturamento e por margem, no período) e a sugestão de quanto comprar pelo giro e pelo prazo do fornecedor. Só leitura: não muda valor nem estoque.
 
@@ -85,7 +85,7 @@ Regras do cálculo (2026-10-27), na empresa inteira, período padrão de 90 dias
 - Vendido e faturamento das vendas finalizadas do período (quantidade − devolvida, preço com imposto).
 - Margem = faturamento − custo do lote da venda (o mesmo do relatório de lucro). Venda sem lote amarrado deixa a margem do item nula.
 - Curva por faturamento e, à parte, por margem: A enquanto o acumulado antes do item é menor que 80%, B até 95%, C o resto. Margem nula ou negativa é C.
-- Sugestão = giro por dia × (prazo do fornecedor da última compra + dias de cobertura) − estoque − a caminho, para cima, nunca negativa. Sem prazo cadastrado, prazo 0.
+- Sugestão = giro por dia × (prazo do fornecedor da última compra + dias de cobertura) − estoque − a caminho, para cima, nunca negativa. A parte do estoque em endereço bloqueado não conta (UC-ABC-06). Sem prazo cadastrado, prazo 0.
 - Não duplica o MRP (US-COM-030): o MRP olha reservas das OS e estoque mínimo por local; aqui é a velocidade de venda.
 
 **Aceite:**
@@ -297,7 +297,7 @@ A parte terminada vira uma ordem finalizada com o número da original e uma barr
 Só leitura, na empresa que ligou `consultas_de_estoque`. Contas:
 
 - saldo numa data = saldo de hoje menos o que se moveu depois dela; valor = saldo vezes o custo da última entrada até o dia;
-- previsto = saldo + a chegar − prometido; cobertura = saldo ÷ média diária da saída de 90 dias;
+- previsto = saldo − bloqueado (com `enderecos_do_estoque`, UC-CEST-09) + a chegar − prometido; cobertura = saldo ÷ média diária da saída de 90 dias;
 - nota do fornecedor = prazo (peso 5), devolução (3) e preço (2); sem prazo medido não há nota.
 
 **Aceite:**
@@ -310,7 +310,7 @@ Só leitura, na empresa que ligou `consultas_de_estoque`. Contas:
 > owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
 > blocked_by: —
 
-**Implementado em:** `app/Services/Suprimentos/` · `app/Http/Controllers/Suprimentos/PainelController.php` · `resources/js/Pages/Suprimentos/Painel.tsx` · `Modules/Manufacturing/Services/LiberacaoDaOrdem.php` · `Modules/Manufacturing/Services/OrdemEmRascunho.php` · `Modules/Compras/Services/CotacaoPeloLink.php` · `Modules/Jana/Ai/Tools/Compra/EstoqueAcabandoTool.php` · `database/migrations/2026_12_25_000000_create_suprimentos_controles_tables.php`
+**Implementado em:** `app/Services/Suprimentos/` · `app/Http/Controllers/Suprimentos/PainelController.php` · `resources/js/Pages/Suprimentos/Painel.tsx` · `app/Http/Controllers/StockAdjustmentController.php` · `database/migrations/2026_12_28_050000_create_estoque_baixas_por_endereco_table.php` · `Modules/Manufacturing/Services/LiberacaoDaOrdem.php` · `Modules/Manufacturing/Services/OrdemEmRascunho.php` · `Modules/Compras/Services/CotacaoPeloLink.php` · `Modules/Jana/Ai/Tools/Compra/EstoqueAcabandoTool.php` · `database/migrations/2026_12_25_000000_create_suprimentos_controles_tables.php`
 
 **Testado em:** `tests/Feature/Estoque/CompraPelaNotaTest.php` · `tests/Feature/Estoque/ControlesDeCompraTest.php` · `tests/Feature/Estoque/ControlesDeCustoEFabricacaoTest.php` · `tests/Feature/Estoque/ControlesDeDepositoTest.php` · `tests/Feature/Estoque/ControlesDePlanejamentoTest.php` · `tests/Feature/Estoque/ControlesEmEscalaTest.php` · `tests/Feature/Estoque/CotacaoEConferenciaTest.php` · `tests/Feature/Estoque/LancamentosSimultaneosTest.php` · `tests/js/suprimentos-painel.test.tsx`
 
@@ -326,6 +326,33 @@ Cada controle é um `Assunto` com regra própria, desligada por empresa: `php ar
 | Sobra de 5 a 4 numa ordem de 100 para 10 (`sobra_da_fabricacao`) | principal a 10 | principal a 8 e sobra a 4 | valor em estoque: 100 |
 | Desmontar 4 que custaram 15, com 75% de aproveitamento (`desmontar_produto`) | 60 em produto pronto | 30 em insumo e 30 de perda | o insumo nunca volta valendo mais do que o pronto custou |
 | Nota de 1.000 em três parcelas (`compra_pela_nota`) | uma conta de 1.000 no primeiro vencimento | três contas com o vencimento de cada uma | total a pagar: 1.000 |
+
+**Bloqueado não conta; o que só espera conta para comprar, mas não sai (UC-SUPRI-70).** `MercadoriaPresa` devolve as duas quantidades na mesma leitura:
+
+- **comprar, fabricar, prever e a assistente** descontam só o que está em endereço bloqueado. O que está em inspeção, por conferir ou com terceiro continua nosso e fica livre em breve: pedir de novo seria comprar em dobro;
+- **a reposição** segue a mesma regra, por `MercadoriaPresa::bloqueadas`: requisição pelo mínimo (UC-REQMIN-09 a 13, que também conta o prometido e o a caminho), necessidade de compra (UC-REQC-11), itens da requisição à mão (UC-REQC-12), sugestão pelo giro (UC-ABC-06) e o cartão e o rascunho de compra da Jana (UC-MOTOR-540 e 541);
+- **a perda** (ajuste e descarte de vencido) sai primeiro do endereço bloqueado, e excluir o ajuste devolve ao mesmo lugar (UC-SUPRI-71, `estoque_baixas_por_endereco`);
+- **ceder a outra filial** desconta tudo o que não pode sair agora: o menor entre saldo − presa e previsto, menos o que a filial guarda.
+
+Só muda na empresa que ligou `enderecos_do_estoque`, `bloquear_ate_conferir` ou `material_com_terceiro`; o saldo mostrado continua o físico.
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Saldo 10, 4 bloqueadas, mínimo 8 | previsto 10, nada a comprar | previsto 6, comprar 2 |
+| Saldo 10, 4 em inspeção, por conferir ou com terceiro, mínimo 8 | previsto 10, nada a comprar | igual |
+| O mesmo saldo, guardando 1, com outra filial precisando de 8 | cede 8 | cede 5 |
+| Filial com 100, guarda 70, 20 bloqueadas ou em inspeção | cede 30 | cede 10 |
+| Filial com 100, guarda 70, 40 bloqueadas | cede 30 e fica com 30 livres | não cede |
+| Saldo 10, 4 bloqueadas, 3 reservadas | previsto 7 | previsto 3 |
+| Saldo 10, 8 bloqueadas, 5 reservadas, sem mínimo | previsto 5, nada a comprar | previsto -3, comprar 3 |
+| Requisição pelo mínimo e cartão da Jana: saldo 10, 4 bloqueadas, mínimo 8 | não pede | pede 2 |
+| Os mesmos: saldo 10, 12 no endereço bloqueado, mínimo 8 | não pede | pede 8 |
+| Necessidade: reservado 8, mínimo 5, saldo 3 com 2 bloqueadas, 3 a caminho | 7 | 9 |
+| Requisição pelo mínimo e cartão: saldo 10, 4 bloqueadas, 5 reservadas, 3 a caminho, mínimo 8 | não pede | pede 4 |
+| Os mesmos, sem bloqueio: saldo 10, 5 reservadas, mínimo 8 | não pede | pede 3 |
+| Os mesmos, sem bloqueio: saldo 5, 3 a caminho, mínimo 8 | pede 3 todo dia até chegar | não pede |
+| Saldo 10, 4 bloqueadas, mínimo 8, perda das 4 | comprar 2 | comprar 2 (sem o desconto no endereço seriam 6) |
+| Giro: 1 por dia, 40 dias, estoque 27 com 7 bloqueadas, 5 a caminho | 8 | 15 |
 
 **Vale para todas as empresas, sem chave, porque é conserto:** a entrada soma no banco e não apaga a venda gravada no meio; dois lançamentos ao mesmo tempo não repetem o número; o pedido gerado pela cotação passa pela alçada; o PDF do pedido respeita quem só vê os próprios.
 
@@ -451,3 +478,76 @@ O valor devolvido virava um "a receber" à parte e a compra seguia a pagar intei
 - [x] Conta que sobrou já paga impede o cancelamento, com o motivo.
 - [x] Abatimento em duas ou mais parcelas fecha no centavo, na compra e na venda agrupada (UC-SUPRI-67, US-FIN-096).
 - [x] Devolução em aberto aparece "Em aberto", não "vencido".
+
+### US-ESTOQUE-018 · O número de série digitado na venda fica guardado e acompanha a peça
+
+> owner: wagner · priority: p1 · status: done · type: bug · origin: revisao-de-estoque-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/SeriesDaVenda.php` · `app/Utils/TransactionUtil.php` · `app/Observers/ReservaDaVendaObserver.php` · `resources/js/Pages/Sells/_components/edicaoVenda.ts`
+
+**Testado em:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` · `tests/js/sells-edicao-venda.test.ts` · `tests/js/sells-edit-serie-travada.test.tsx`
+
+A venda pedia o número de série e o servidor o descartava. Agora ele fica na observação do item (`sell_line_note`), onde o formulário antigo sempre o pediu e de onde sai no recibo; não há coluna nova. Com a regra `numero_de_serie` ligada, a peça registrada em Números de série é ligada ao item vendido. Um item com várias peças leva um número por linha, ou separados por vírgula.
+
+| Situação | Antes | Depois | O que não muda |
+|---|---|---|---|
+| Vender com A1, regra desligada | o número se perde | fica no item e volta na edição | nada é ligado nem recusado |
+| Vender com A1 registrado, regra ligada | A1 segue "Em estoque" | A1 vendida nesta venda | saldo: 10 → 9 |
+| Vender A1 de novo | aceita | recusada, com o número da outra venda | saldo: 9 |
+| Trocar A2 por A3 no item | nada acontece | A2 livre, A3 vendida | saldo |
+| Cancelar, excluir ou tirar o item | peça ligada à mão ficava presa | peça livre, uma vez | o estoque volta uma vez, como antes |
+| Mudar o número em venda com nota ou de acerto, regra ligada | some, e a tela diz "salvo" | campo fechado e pedido recusado, com o motivo | regra desligada |
+| Copiar a venda com A1, regra ligada | a cópia leva A1 | a cópia nasce sem A1 | o resto da observação |
+| Vender com número não registrado, regra ligada | nenhum aviso | grava e avisa | a venda não é impedida |
+
+**Aceite:** UC-SEDIT-42 a UC-SEDIT-48 em `resources/js/Pages/Sells/Edit.casos.md`.
+- [x] Com a regra desligada, nada muda além de o número ser guardado.
+- [x] Peça de outra empresa nunca é ligada nem solta.
+- [x] Salvar sem mexer não liga, não solta e não apaga.
+- [ ] Devolução da venda ainda não solta a peça sozinha: use "Voltou" em Números de série.
+
+### US-ESTOQUE-050 · Validade e etiqueta do que a cozinha preparou
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos-de-estoque-restaurante-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Estoque/ValidadeDoPreparo.php` · `Modules/Manufacturing/Http/Controllers/ProductionController.php` · `app/Http/Controllers/LabelsController.php` · `resources/views/labels/partials/preparo.blade.php` · `resources/js/Pages/Produto/Etiquetas/Index.tsx`
+
+**Testado em:** `tests/Feature/Estoque/ValidadeDoPreparoTest.php` · `tests/js/etiqueta-do-preparo.test.tsx`
+
+O preparo é a ordem de fabricação que já existia. A regra `validade_do_preparo`, por empresa e desligada, soma o prazo do cadastro do produto à hora do preparo e imprime a etiqueta pela tela que já existia. O prazo aceita fração de dia: 0,5 são 12 horas. O sistema não escolhe o prazo: quem responde pela cozinha preenche.
+
+| Situação | Antes | Depois, com a regra |
+|---|---|---|
+| Finalizar sem digitar validade, prazo de 5 dias | lote sem validade | vence 5 dias depois, na mesma hora |
+| Finalizar sem digitar lote | lote vazio | número da ordem |
+| Validade ou lote digitados | o que foi digitado | igual |
+| Produto sem prazo | sem validade | igual, e a etiqueta não sai |
+| Quantidade, saldo e custo | 8 kg a 12,50 | igual |
+
+**Aceite:** UC-SUPRI-160 a UC-SUPRI-162 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [x] Reabrir a ordem tira só a data e o lote que o sistema pôs.
+- [ ] O lote vencido sai por ajuste com o motivo "Perda": não há baixa automática.
+
+### US-ESTOQUE-051 · Para onde foi o insumo: consumo real contra o da receita
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos-de-estoque-restaurante-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Estoque/ConsumoDaReceita.php` · `app/Services/Suprimentos/Assuntos/ConsumoRealETeorico.php` · `resources/js/Pages/Suprimentos/Painel.tsx`
+
+**Testado em:** `tests/Feature/Estoque/ConsumoDaReceitaTest.php` · `tests/js/suprimentos-periodo.test.tsx`
+
+Relatório em `/suprimentos/custos/consumo`, com a regra `consumo_da_receita`, por empresa e desligada. Só lê: nenhum saldo muda. A conta vai da primeira à última contagem fechada do produto na filial, dentro do período.
+
+| Caso | Saiu de fato | Pela ficha | Perda lançada | Sem explicação |
+|---|---|---|---|---|
+| Carne: 20 + 30 − 8 | 42 | 36 | 2 | 4 |
+| Peça: 0 + 5 − 0 | 5 | 3 | 1 | 1 |
+
+"Pela ficha" é o insumo que cada venda gravou, na ficha daquele dia. O valor usa o custo de compra do cadastro, o mesmo do ajuste da contagem.
+
+**Aceite:** UC-SUPRI-163 a UC-SUPRI-166 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [x] Sem as duas contagens, com prato sem ficha ou com data trocada, avisa e não acusa falta.
+- [x] O insumo do adicional entra na conta assim que a venda passar a gravá-lo.

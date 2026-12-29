@@ -25,6 +25,11 @@ describe('NecessidadeDeCompra', () => {
     expect(container.textContent).toContain('1 já passou da data de pedir');
   });
 
+  it('UC-REQC-11 · o bloqueado aparece na conta, para ela fechar', () => {
+    const { container } = render(<NecessidadeDeCompra linhas={[{ ...lona, bloqueado: 2, necessidade: 9 }]} />);
+    expect(container.textContent).toContain('8 + 5 − 3 − 3 + 2 bloqueado');
+  });
+
   it('sem nada a comprar, a seção não aparece', () => {
     const { container } = render(<NecessidadeDeCompra linhas={[]} />);
     expect(container.querySelector('[data-contract="necessidade-compra"]')).toBeNull();
