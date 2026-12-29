@@ -33,9 +33,9 @@ class LiberarReserva implements SideEffectInterface
         $this->soltarAtivas($subject);
 
         if ($subject instanceof OrdemDeAssistencia) {
-            app(ReservaConsumidaDaVenda::class)->devolver((int) $subject->business_id, (int) $subject->getKey(), StockReservation::tipoDoSujeito($subject));
+            app(ReservaConsumidaDaVenda::class)->devolver((int) $subject->getAttribute('business_id'), (int) $subject->getKey(), StockReservation::tipoDoSujeito($subject));
             if (($payload['refazendo'] ?? false) !== true) {
-                app(SeriesDaOs::class)->soltar((int) $subject->business_id, (int) $subject->getKey()); // UC-SUPRI-181
+                app(SeriesDaOs::class)->soltar((int) $subject->getAttribute('business_id'), (int) $subject->getKey()); // UC-SUPRI-181
             }
         }
     }

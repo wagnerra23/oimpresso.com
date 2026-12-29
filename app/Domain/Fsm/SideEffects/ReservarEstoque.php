@@ -209,12 +209,12 @@ class ReservarEstoque implements SideEffectInterface
      *
      * @return list<array{product_id:int, variation_id:int, location_id:int, qty:float}>
      */
-    private function itensDaOs(OrdemDeAssistencia $os): array
+    private function itensDaOs(Model&OrdemDeAssistencia $os): array
     {
         return $this->vendasAtivas($os)->exists() ? [] : $this->pecasDaOs($os);
     }
 
-    private function vendasAtivas(OrdemDeAssistencia $os): Builder
+    private function vendasAtivas(Model&OrdemDeAssistencia $os): Builder
     {
         return DB::table('transactions as t')->where('t.business_id', $os->getAttribute('business_id'))
             ->where('t.repair_job_sheet_id', $os->getKey())->where('t.type', 'sell')->where('t.status', 'final')
@@ -222,7 +222,7 @@ class ReservarEstoque implements SideEffectInterface
     }
 
     /** @return list<array{product_id:int, variation_id:int, location_id:int, qty:float}> */
-    private function pecasDaOs(OrdemDeAssistencia $os): array
+    private function pecasDaOs(Model&OrdemDeAssistencia $os): array
     {
         $os = $os->fresh() ?? $os; // as peças podem ter mudado em outra tela
         $conta = $os->contaDaVenda();
@@ -243,7 +243,7 @@ class ReservarEstoque implements SideEffectInterface
      *
      * @return array<int, float>
      */
-    public function foraDaVenda(OrdemDeAssistencia $os): array
+    public function foraDaVenda(Model&OrdemDeAssistencia $os): array
     {
         $vendido = $this->vendasAtivas($os)->join('transaction_sell_lines as l', 'l.transaction_id', '=', 't.id')
             ->whereNull('l.parent_sell_line_id')->groupBy('l.variation_id')
@@ -273,7 +273,7 @@ class ReservarEstoque implements SideEffectInterface
      * na ação fica como está. Exceção: a OS concluída no fluxo que é reaberta (`$reaberta`) baixa de novo a
      * peça que a venda cancelada devolveu, porque ela continua no aparelho (UC-JSP-12).
      */
-    public function ajustarPelaOs(OrdemDeAssistencia $os, bool $reaberta = false): void
+    public function ajustarPelaOs(Model&OrdemDeAssistencia $os, bool $reaberta = false): void
     {
         if (empty($os->getAttribute('current_stage_id')) || ! Schema::hasTable('stock_reservations')) {
             return;
@@ -311,7 +311,7 @@ class ReservarEstoque implements SideEffectInterface
      * Só a diferença entre o que a OS usa e o que segue baixado pela execução: repetir não baixa de novo.
      * OS que nunca teve reserva (efeito desligado, ou concluída antes de a reserva existir) não é tocada.
      */
-    private function baixarDeNovo(OrdemDeAssistencia $os): void
+    private function baixarDeNovo(Model&OrdemDeAssistencia $os): void
     {
         $reservas = fn () => StockReservation::filtrarPorSujeito(DB::table('stock_reservations'), $os);
         if ($this->vendasAtivas($os)->exists() || ! $reservas()->exists()) {
