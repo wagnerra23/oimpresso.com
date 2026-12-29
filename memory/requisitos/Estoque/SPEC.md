@@ -331,7 +331,7 @@ Cada controle é um `Assunto` com regra própria, desligada por empresa: `php ar
 
 - **comprar, fabricar, prever e a assistente** descontam só o que está em endereço bloqueado. O que está em inspeção, por conferir ou com terceiro continua nosso e fica livre em breve: pedir de novo seria comprar em dobro;
 - **a reposição** segue a mesma regra, por `MercadoriaPresa::bloqueadas`: requisição pelo mínimo (UC-REQMIN-09 a 13, que também conta o prometido e o a caminho), necessidade de compra (UC-REQC-11), itens da requisição à mão (UC-REQC-12), sugestão pelo giro (UC-ABC-06) e o cartão e o rascunho de compra da Jana (UC-MOTOR-540 e 541);
-- **a perda** (ajuste e descarte de vencido) sai primeiro do endereço bloqueado, e excluir o ajuste devolve ao mesmo lugar (UC-SUPRI-71, `estoque_baixas_por_endereco`);
+- **a perda** (ajuste, descarte de vencido e falta aprovada na contagem) sai primeiro do endereço bloqueado, e excluir o ajuste devolve ao mesmo lugar (UC-SUPRI-71, `estoque_baixas_por_endereco`);
 - **ceder a outra filial** desconta tudo o que não pode sair agora: o menor entre saldo − presa e previsto, menos o que a filial guarda.
 
 Só muda na empresa que ligou `enderecos_do_estoque`, `bloquear_ate_conferir` ou `material_com_terceiro`; o saldo mostrado continua o físico.
