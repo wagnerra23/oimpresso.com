@@ -42,6 +42,12 @@ abstract class Assunto
         return [];
     }
 
+    /** Datas que escolhem o que a lista mostra; o valor escolhido chega em `Contexto::$filtros`. @return array<string, array{rotulo: string, inicial: string}> */
+    public function filtros(): array
+    {
+        return [];
+    }
+
     public function permissaoDeVer(): string
     {
         return 'purchase.view';

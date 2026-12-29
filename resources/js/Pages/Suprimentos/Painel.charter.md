@@ -3,7 +3,7 @@ id: resources-js-pages-suprimentos-painel-charter
 page: /suprimentos/{grupo}/{assunto}
 component: resources/js/Pages/Suprimentos/Painel.tsx
 related_prototype: n/a (herda PT-01 Lista; sem desenho próprio no protótipo)
-related_us: [US-ESTOQUE-012]
+related_us: [US-ESTOQUE-012, US-ESTOQUE-051]
 owner: wagner
 status: draft
 last_validated: "2026-12-24"
@@ -20,6 +20,7 @@ Um lugar só, com a mesma cara, para os controles que a empresa média e a grand
 
 ## Goals (faz)
 - Mostrar a lista do assunto, com busca, planilha e a ação de cada linha.
+- Escolher o período, no assunto que pede datas.
 - Abrir o formulário numa janela, com os campos que o servidor manda.
 - Mostrar no menu só o que a empresa ligou e a pessoa pode ver.
 - No celular, trocar a tabela por blocos.

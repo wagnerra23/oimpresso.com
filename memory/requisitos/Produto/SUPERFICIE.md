@@ -50,6 +50,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [create.blade.php](../../../resources/views/brand/create.blade.php)
 - [edit.blade.php](../../../resources/views/brand/edit.blade.php)
 - [index.blade.php](../../../resources/views/brand/index.blade.php)
+- [preparo.blade.php](../../../resources/views/labels/partials/preparo.blade.php)
 - [preview.blade.php](../../../resources/views/labels/partials/preview.blade.php)
 - [preview_2.blade.php](../../../resources/views/labels/partials/preview_2.blade.php)
 - [add-selling-prices.blade.php](../../../resources/views/product/add-selling-prices.blade.php)

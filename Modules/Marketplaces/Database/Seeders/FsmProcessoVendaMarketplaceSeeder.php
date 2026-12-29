@@ -34,7 +34,7 @@ use Spatie\Permission\Models\Role;
  * marketplaces.atendimento, marketplaces.gerente, marketplaces.system (o próprio sistema, quando a
  * notificação do ML confirma envio/entrega). Nenhum fluxo atribui esses papéis a usuário: quem
  * tem a permissão `marketplaces.access` (ou é `Admin#{biz}`) marca como enviado e confirma a
- * entrega pela `StageActionPolicy` (PROCESS_ACTION_PERMISSION). Cancelar segue só por papel.
+ * entrega pela `StageActionPolicy` (PROCESS_ACTION_PERMISSION). Cancelar pede `sell.delete`, pela mesma lista.
  *
  * Idempotente: roda quantas vezes for preciso, sem duplicar etapa, ação ou papel.
  */

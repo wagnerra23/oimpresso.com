@@ -1254,6 +1254,7 @@ jobs:
             Modules/Clinica/Tests/Feature/ClinicaConviteContratoTest.php \
             Modules/Clinica/Tests/Feature/ClinicaFluxoIndicacaoContratoTest.php \
             Modules/Clinica/Tests/Feature/ClinicaNiveisContratoTest.php \
+            Modules/Clinica/Tests/Feature/EstoqueClinicoContratoTest.php \
             Modules/Clinica/Tests/Feature/GestaoDaClinicaContratoTest.php \
             Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php \
             Modules/Cms/Tests/Feature/CmsConteudoIndexContratoTest.php \

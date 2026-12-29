@@ -177,24 +177,73 @@ class WoocommerceServiceProvider extends ServiceProvider
         }
         self::$scheduleRegistered = true;
 
-        $env = config('app.env');
-        $module_util = new ModuleUtil();
-        $is_installed = $module_util->isModuleInstalled(config('woocommerce.name'));
+        if (config('app.env') !== 'live') {
+            return;
+        }
 
-        if ($env === 'live' && $is_installed) {
-            $businesses = Business::whereNotNull('woocommerce_api_settings')->get();
+        // Lote 2.3 da auditoria 2026-12-22: a consulta das empresas só roda no comando do
+        // scheduler (schedule:run, schedule:list...). Antes ia no boot() de todo request web.
+        // Não basta esperar o Schedule ser resolvido: em `live` os providers do Crm e do
+        // Superadmin já o resolvem no boot de todo request (medido no CT 100 em 2026-12-28).
+        if (! self::noScheduler($this->app->runningInConsole(), $_SERVER['argv'] ?? [])) {
+            return;
+        }
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+            $this->agendar($schedule);
+        });
+    }
 
-            foreach ($businesses as $business) {
-                $api_settings = json_decode($business->woocommerce_api_settings);
-                if (!empty($api_settings->enable_auto_sync)) {
-                    //schedule command to auto sync orders
-                    $this->app->booted(function () use ($business) {
-                        $schedule = $this->app->make(Schedule::class);
-                        $schedule->command('pos:WoocommerceSyncProducts ' . $business->id)->twiceDaily(1, 13);
-                        $schedule->command('pos:WooCommerceSyncOrder ' . $business->id)->twiceDaily(1, 13);
-                    });
-                }
+    /**
+     * O processo é o do scheduler: console e o comando é `schedule:*` (artisan schedule:run do cron,
+     * schedule:list, schedule:work, schedule:test).
+     *
+     * @param  array<int, string>  $argv
+     */
+    public static function noScheduler(bool $console, array $argv): bool
+    {
+        return $console && str_starts_with((string) ($argv[1] ?? ''), 'schedule:');
+    }
+
+    /**
+     * Os crons do Woocommerce, por empresa com sync automático ligado. Só é chamado em `live`
+     * (o gate fica em registerScheduleCommands()); separado para o teste exercitar o agendamento.
+     *
+     * withoutOverlapping com validade curta, como os crons do app/Console/Kernel.php: o sync de
+     * uma loja lenta não começa de novo em cima do anterior, e um processo morto não trava o
+     * próximo por 24 h (o padrão do Laravel). Sem onOneServer: um único host roda o schedule:run.
+     */
+    public function agendar(Schedule $schedule): void
+    {
+        if (! app(ModuleUtil::class)->isModuleInstalled(config('woocommerce.name'))) {
+            return;
+        }
+
+        $businesses = Business::whereNotNull('woocommerce_api_settings')->get(['id', 'woocommerce_api_settings']);
+
+        foreach ($businesses as $business) {
+            $api_settings = json_decode($business->woocommerce_api_settings);
+            if (empty($api_settings->enable_auto_sync)) {
+                continue;
             }
+            $id = (int) $business->id;
+
+            $schedule->command('pos:WoocommerceSyncProducts '.$id)->twiceDaily(1, 13)
+                ->withoutOverlapping(120)
+                ->onFailure(fn () => \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule pos:WoocommerceSyncProducts FALHOU', ['business_id' => $id]));
+            $schedule->command('pos:WooCommerceSyncOrder '.$id)->twiceDaily(1, 13)
+                ->withoutOverlapping(120)
+                ->onFailure(fn () => \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule pos:WooCommerceSyncOrder FALHOU', ['business_id' => $id]));
+            // Saúde da integração uma vez por dia, depois do sync das 01:00. O próprio comando grava
+            // o resultado no log ([woocommerce.health]); sai 1 quando degradado e cai no onFailure.
+            $schedule->command('woocommerce:health --business-id='.$id)
+                ->dailyAt('06:45')
+                ->timezone('America/Sao_Paulo')
+                ->withoutOverlapping(30)
+                ->onFailure(fn () => \Illuminate\Support\Facades\Log::channel('single')->warning(
+                    'Schedule woocommerce:health com degradação — rodar `php artisan woocommerce:health --business-id='.$id.' --detail`',
+                    ['business_id' => $id]));
         }
     }
 }

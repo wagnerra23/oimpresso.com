@@ -1,5 +1,23 @@
 parameters:
 	ignoreErrors:
+		-
+			message: '#^Relation ''product'' is not found in App\\Variation model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: Modules/Marketplaces/Services/ComposicaoDoKit.php
+
+		-
+			message: '#^Access to an undefined property App\\Variation\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 3
+			path: Modules/Marketplaces/Services/ComposicaoDoKit.php
+
+		-
+			message: '#^Relation ''product'' is not found in App\\Variation model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: Modules/Marketplaces/Services/MercadoLivre/SaldoNoAnuncio.php
+
 
 
 
@@ -124,7 +142,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Variation\:\:\$product\.$#'
 			identifier: property.notFound
-			count: 1
+			count: 2
 			path: Modules/Marketplaces/Services/PedidoParaVenda.php
 
 		-

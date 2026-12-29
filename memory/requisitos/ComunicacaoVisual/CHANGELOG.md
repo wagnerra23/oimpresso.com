@@ -6,6 +6,13 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-28 — a baixa de estoque segue o orçamento
+
+### Fixed
+
+- Com `baixa_estoque` ligada, a entrega tira as chapas inteiras ou a área com a perda, e não só a área das peças; o medido continua valendo, e a sobra que virou retalho não sai duas vezes. OS já entregue não muda. US-COMVIS-083 · UC-CVBXA-04..08.
+- O m² perdido não conta como peça pronta; impressão em andamento segura a entrega, e a que termina depois dela não tira de novo; retalho que cobre parte tira só as chapas do resto, e o que cobre tudo dá custo zero; a compra usa a conta da entrega; a ficha explica o número. UC-CVBXA-06, 09..11 · UC-CVPNL-08.
+
 ## [Unreleased] - 2026-12-25 — consertos da terceira volta na empresa de demonstração
 
 ### Fixed

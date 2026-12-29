@@ -50,6 +50,7 @@ class PainelController extends Controller
             'assuntos' => collect($lista)->map(fn (Assunto $x, $k) => ['chave' => $k, 'titulo' => $x->titulo()])->values(),
             'assunto' => ['chave' => $chave, 'titulo' => $a->titulo(), 'explica' => $a->explica(), 'botao' => $a->botao()],
             'busca' => $c->busca,
+            'filtros' => collect($a->filtros())->map(fn ($f, $k) => ['chave' => $k, 'rotulo' => $f['rotulo'], 'valor' => $c->filtros[$k]])->values(),
             'colunas' => collect($colunas)->map(fn ($col, $k) => ['chave' => $k, 'rotulo' => $col[0], 'tipo' => $col[1]])->values(),
             'linhas' => $linhas->take(self::NA_TELA)->map(fn ($l) => ['id' => (string) $l['id'], 'celulas' => array_intersect_key($l, $colunas),
                 'acoes' => $mudar ? array_values($l['acoes'] ?? []) : [], 'valores' => (object) ($l['valores'] ?? [])])->all(),
@@ -87,7 +88,20 @@ class PainelController extends Controller
 
         $busca = $request->query('busca');
 
-        return [new Contexto($empresa, $usuario, FiliaisDoUsuario::lista($empresa), is_string($busca) ? mb_substr(trim($busca), 0, 100) : ''), $lista, $chave, $lista[$chave]];
+        return [new Contexto($empresa, $usuario, FiliaisDoUsuario::lista($empresa), is_string($busca) ? mb_substr(trim($busca), 0, 100) : '', $this->filtros($request, $lista[$chave])), $lista, $chave, $lista[$chave]];
+    }
+
+    /** A data escolhida na tela; a que não existe volta para a inicial. @return array<string, string> */
+    private function filtros(Request $request, Assunto $a): array
+    {
+        $saida = [];
+        foreach ($a->filtros() as $chave => $f) {
+            $v = $request->query($chave);
+            $data = is_string($v) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $v) : false;
+            $saida[$chave] = $data !== false && $data->format('Y-m-d') === $v ? $v : $f['inicial'];
+        }
+
+        return $saida;
     }
 
     /**

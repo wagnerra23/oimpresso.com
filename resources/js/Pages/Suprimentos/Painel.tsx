@@ -62,6 +62,8 @@ export interface PainelPageProps {
   assuntos: { chave: string; titulo: string }[];
   assunto: { chave: string; titulo: string; explica: string; botao: string };
   busca: string;
+  /** Datas que escolhem o que a lista mostra. */
+  filtros?: { chave: string; rotulo: string; valor: string }[];
   colunas: { chave: string; rotulo: string; tipo: TipoDeColuna }[];
   linhas: Linha[];
   total: number;
@@ -217,15 +219,21 @@ function Janela({ titulo, confirma, botao, campos, valores, url, onFechar }: {
   );
 }
 
-export function Painel({ grupo, assuntos, assunto, busca, colunas, linhas, total, numeros, campos, acoes }: PainelPageProps) {
+export function Painel({ grupo, assuntos, assunto, busca, filtros = [], colunas, linhas, total, numeros, campos, acoes }: PainelPageProps) {
   const base = `/suprimentos/${grupo.chave}/${assunto.chave}`;
   const [texto, setTexto] = useState(busca);
+  const [datas, setDatas] = useState<Record<string, string>>(() => Object.fromEntries(filtros.map((f) => [f.chave, f.valor])));
   const [nova, setNova] = useState(false);
   const [agindo, setAgindo] = useState<{ linha: Linha; nome: string } | null>(null);
   const acao = agindo ? acoes[agindo.nome] : undefined;
   const temAcoes = linhas.some((l) => l.acoes.length > 0);
   const botoes = (l: Linha) => l.acoes.map((nome) => <Button key={nome} type="button" size="sm" variant="outline" onClick={() => setAgindo({ linha: l, nome })}>{acoes[nome]?.rotulo}</Button>);
-  const planilha = `${base}?${new URLSearchParams({ ...(busca ? { busca } : {}), planilha: '1' })}`;
+  const planilha = `${base}?${new URLSearchParams({ ...(busca ? { busca } : {}), ...Object.fromEntries(filtros.map((f) => [f.chave, f.valor])), planilha: '1' })}`;
+
+  const buscar = () => {
+    const q = new URLSearchParams({ ...(texto.trim() ? { busca: texto.trim() } : {}), ...datas }).toString();
+    router.visit(q ? `${base}?${q}` : base);
+  };
 
   return (
     <div>
@@ -264,7 +272,13 @@ export function Painel({ grupo, assuntos, assunto, busca, colunas, linhas, total
         )}
 
         <Inline asChild wrap gap={2}>
-          <form onSubmit={(e) => { e.preventDefault(); router.visit(`${base}${texto.trim() ? `?${new URLSearchParams({ busca: texto.trim() })}` : ''}`); }}>
+          <form onSubmit={(e) => { e.preventDefault(); buscar(); }}>
+            {filtros.map((f) => (
+              <Inline key={f.chave} gap={2}>
+                <Label htmlFor={`filtro-${f.chave}`}>{f.rotulo}</Label>
+                <Input id={`filtro-${f.chave}`} type="date" required value={datas[f.chave] ?? ''} onChange={(e) => setDatas((d) => ({ ...d, [f.chave]: e.target.value }))} />
+              </Inline>
+            ))}
             <div className="w-64"><Input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar na lista" aria-label="Buscar na lista" /></div>
             <Button type="submit" variant="outline">Buscar</Button>
             <Button asChild variant="ghost"><a href={planilha}><Download className="mr-1 h-4 w-4" /> Planilha</a></Button>
