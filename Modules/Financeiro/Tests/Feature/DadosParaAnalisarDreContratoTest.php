@@ -121,6 +121,21 @@ it('US-FIN-111 · OS concluída sem venda é acusada', function () {
     expect(($this->medir)()['itens']['os_vira_venda'])->toBe(['situacao' => 'parcial', 'tem' => 1, 'de' => 2]);
 });
 
+it('US-FIN-111 · OS de produção pronta sem custo é acusada, só a do mês e da empresa', function () {
+    if (! Schema::hasTable('pcp_ordens')) {
+        $this->markTestSkipped('Módulo Produção ausente.');
+    }
+    ($this->atividade)('offset');
+    $linha = 990000000;
+    foreach ([[$this->biz, '-10', 50], [$this->biz, '-30', null], [$this->biz, '-30', 0], [$this->biz, null, 50], [$this->outra, '-10', 50]] as [$biz, $dia, $custo]) {
+        DB::table('pcp_ordens')->insert(['business_id' => $biz, 'transaction_id' => 1, 'transaction_sell_line_id' => $linha++, 'product_id' => 1,
+            'quantidade' => 1, 'pronta_em' => $dia === null ? '2099-05-01 00:00:00' : DAD_MES.$dia.' 10:00:00', 'custo_real' => $custo,
+            'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    expect(($this->medir)()['itens']['custo_da_os'])->toBe(['situacao' => 'parcial', 'tem' => 1, 'de' => 3]);
+});
+
 it('US-FIN-111 · Tier 0: a empresa 99 não vê nada da 98', function () {
     ($this->atividade)('roupa');
     ($this->venda)(true);

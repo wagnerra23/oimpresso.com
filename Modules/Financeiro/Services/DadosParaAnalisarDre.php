@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Services;
 
+use App\Contracts\Producao\CustoRealDaOs;
 use App\Domain\Fsm\Modelos\CatalogoModelos;
 use App\Transaction;
 use Illuminate\Support\Carbon;
@@ -168,17 +169,19 @@ final class DadosParaAnalisarDre
     }
 
     /**
+     * Pelo contrato: o Financeiro não lê `pcp_*` direto.
+     *
      * @param  array{0: string, 1: string}  $periodo
      * @return array{0: int, 1: int}
      */
     private function custoDaOs(int $biz, array $periodo): array
     {
-        if (! Schema::hasTable('pcp_ordens')) {
+        if (! app()->bound(CustoRealDaOs::class)) {
             return [0, 0];
         }
-        $os = fn () => DB::table('pcp_ordens')->where('business_id', $biz)->where('pronta_em', '>=', $periodo[0])->where('pronta_em', '<', $periodo[1]);
+        $os = app(CustoRealDaOs::class)->prontasNoPeriodo($biz, ...$periodo);
 
-        return [$os()->where('custo_real', '>', 0)->count(), $os()->count()];
+        return [$os['com_custo'], $os['total']];
     }
 
     /**
