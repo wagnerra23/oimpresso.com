@@ -1,10 +1,12 @@
 // @covers-us US-KB-001
+// @covers-us US-KB-008
 /**
  * /kb (kb/Index.v2) — a tela não mente: medido no RENDER, com as props que o controller manda.
  *
  * UC-KBV2-10 · nenhuma ação afirma sucesso sem gravar; nenhum botão que não abre nada.
  * UC-KBV2-11 · "Buscando em «empresa»" ao lado da busca, sem seletor de empresa no KB.
  * UC-KBV2-12 · categoria sem documento para a empresa não aparece na lateral.
+ * UC-KBV2-16 · a lista cobre o acervo inteiro, desenhada em blocos, e avisa se faltar algum.
  *
  * Empresa fictícia 98 (ADR 0358); nenhum dado real.
  */
@@ -91,6 +93,14 @@ describe('UC-KBV2-10 · nenhuma ação afirma sucesso sem gravar', () => {
     expect(screen.getByTitle('Confirmar que continua válido')).toBeTruthy();
   });
 
+  it('nenhum botão "em breve": resumo, histórico, apresentar, imprimir, editar e grafo não aparecem, mesmo com permissão', () => {
+    abrirNo();
+    expect(screen.getByRole('button', { name: /Trilhas/ })).toBeTruthy();
+    for (const nome of [/Resumir IA/, /Histórico/, /Apresentar/, /Imprimir/, /Editar/, /Grafo/]) {
+      expect(screen.queryByRole('button', { name: nome })).toBeNull();
+    }
+  });
+
   it('re-verificar faz POST na rota real e só diz sucesso depois do 2xx', async () => {
     abrirNo();
     fireEvent.click(screen.getByTitle('Confirmar que continua válido'));
@@ -131,5 +141,40 @@ describe('UC-KBV2-12 · categoria vazia não aparece', () => {
     expect(lateral.getByText('Decisões')).toBeTruthy();
     expect(lateral.getByText('Tudo')).toBeTruthy();
     expect(lateral.queryByText('Governança')).toBeNull();
+  });
+});
+
+describe('UC-KBV2-16 · a lista cobre o acervo inteiro', () => {
+  const muitos = Array.from({ length: 250 }, (_, i) => no(1000 + i, `doc-${i}`, `Documento número ${i}`, 1));
+  const lista = () => screen.getByRole('region', { name: 'Lista de artigos' });
+  const cartoes = () => lista().querySelectorAll('[data-node-id]').length;
+  const com = (data: typeof muitos, total: number) =>
+    render(<KbIndexV2 {...({ ...props, nodes: { data, total } } as never)} />);
+
+  it('desenha 100 por vez, conta todos e chega ao último pelo botão', () => {
+    com(muitos, 250);
+    expect(cartoes()).toBe(100);
+    expect(within(lista()).getByText('250 artigos')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar mais (150 restantes)' }));
+    expect(cartoes()).toBe(200);
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar mais (50 restantes)' }));
+    expect(cartoes()).toBe(250);
+    expect(screen.queryByRole('button', { name: /Mostrar mais/ })).toBeNull();
+  });
+
+  it('o filtro acha documento que ainda não foi desenhado', async () => {
+    com(muitos, 250);
+    expect(within(lista()).queryByText('Documento número 249')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Buscar artigos'), { target: { value: 'número 249' } });
+    await waitFor(() => expect(within(lista()).getByText('Documento número 249')).toBeTruthy());
+    expect(cartoes()).toBe(1);
+  });
+
+  it('se o servidor tem mais do que mandou, a tela avisa; se mandou tudo, não', () => {
+    com(muitos, 300);
+    expect(screen.getByTestId('kb-lista-incompleta').textContent).toContain('250 de 300 documentos');
+    cleanup();
+    com(muitos, 250);
+    expect(screen.queryByTestId('kb-lista-incompleta')).toBeNull();
   });
 });

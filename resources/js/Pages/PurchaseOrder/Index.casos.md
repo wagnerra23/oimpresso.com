@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: pedido de outro negócio, de local vetado ou com quantidade restante diferente da Blade leva o comprador a comprar errado.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
 
 > ℹ️ **`last_run` 2026-12-07 → 2026-12-14 (onda E parte 3):** a tela ganhou a entrega prometida, o selo de atraso, o KPI e o filtro "Só atrasados", o botão "Receber" e o cartão do gerente (UC-PEDC-12 a UC-PEDC-15). Os UCs novos têm teste; os antigos não mudaram de comportamento.
@@ -130,7 +130,7 @@ last_run: "2026-12-25"
 ## UC-PEDC-15 · Atraso, KPI, "Só atrasados" e "Receber" na lista
 - **Aceite:** Dado em 14/12 um pedido parcial prometido para 11/12 com 6 itens por chegar, um prometido para 20/12, um
   para hoje, um vencido mas todo recebido e um concluído · Quando a lista carrega · Então o primeiro vem com `entrega`
-  11/12/2026 e `atraso_dias` 3, os outros sem atraso · E o KPI `atrasados` conta só os atrasados da lista · E com
+  11/12/2026 e `atraso_dias` 3, os outros sem atraso · E o KPI `atrasados` conta só os atrasados da lista, e a quantidade restante não soma o pedido concluído · E com
   `atrasados=1` só o atrasado aparece · E `permissoes.receber` só é verdadeiro para quem tem `purchase.create` (o
   botão "Receber" abre `/purchases/create?pedido={id}`).
 - **Teste:** `tests/Feature/Purchase/PedidosCompraContratoTest.php`

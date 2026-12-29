@@ -67,6 +67,19 @@ it('UC-VIDA-01 · baixar 3 tira 3 e mostra o resultado sobre o residual; desfaze
     expect(vidaQtd($this->bem))->toBe(10.0);
 });
 
+it('UC-VIDA-01 · o mesmo envio repetido em seguida baixa e lança manutenção uma vez só', function () {
+    $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+    $baixa = ['quantidade' => 3, 'motivo' => 'perda'];
+    $this->postJson("/asset/vida/{$this->bem}/baixar", ['quantidade' => 999, 'motivo' => 'perda'], $ajax)->assertStatus(422);
+    $this->postJson("/asset/vida/{$this->bem}/baixar", ['quantidade' => 999, 'motivo' => 'perda'], $ajax)->assertStatus(422); // recusado não prende
+    $this->postJson("/asset/vida/{$this->bem}/baixar", $baixa, $ajax)->assertOk()->assertJsonStructure(['bem']);
+    $this->postJson("/asset/vida/{$this->bem}/baixar", $baixa, $ajax)->assertOk()->assertJsonMissingPath('bem')->assertJsonStructure(['mensagem']);
+    expect(vidaQtd($this->bem))->toBe(7.0);
+    $feito = ['valor' => 50, 'detalhe' => 'Correia'];
+    $this->postJson("/asset/vida/{$this->bem}/manutencao", $feito, $ajax)->assertOk()->assertJsonStructure(['bem']);
+    $this->postJson("/asset/vida/{$this->bem}/manutencao", $feito, $ajax)->assertOk()->assertJsonMissingPath('bem');
+});
+
 it('UC-VIDA-01 · o que está com alguém não é baixado, nem mais do que existe', function () {
     DB::table('asset_transactions')->insert(['business_id' => S::BIZ, 'asset_id' => $this->bem, 'transaction_type' => 'allocate', 'ref_no' => 'A1', 'receiver' => $this->user->id, 'quantity' => 8,
         'transaction_datetime' => now(), 'created_by' => $this->user->id]);

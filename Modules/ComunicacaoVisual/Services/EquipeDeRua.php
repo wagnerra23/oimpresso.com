@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Scopes\NotasDaLoja;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
@@ -166,7 +167,7 @@ final class EquipeDeRua
     {
         [$de, $ate] = [$dia->copy()->startOfDay(), $dia->copy()->addDay()->startOfDay()];
         $doContato = ['c.name as cliente', 'c.mobile', ...EnderecoDoCliente::colunas('c')];
-        $instalacoes = DB::table('cv_instalacoes as i')
+        $instalacoes = DB::table('cv_instalacoes as i')->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 'i.os_id', $businessId))
             ->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))
             ->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
@@ -177,7 +178,7 @@ final class EquipeDeRua
             ->map(fn ($i) => ['tipo' => $i->ida, 'id' => (int) $i->id, 'titulo' => NumeroDaOs::com($i->numero), 'inicio' => $i->data_agendada, 'fim' => $i->data_fim, 'cliente' => $i->cliente, 'telefone' => $i->mobile,
                 'endereco' => EnderecoDoCliente::semFaixa(json_decode((string) $i->endereco_json, true)['texto'] ?? null) ?: EnderecoDoCliente::linha($i), 'pessoas' => self::ids($i->equipe_user_ids_json), 'veiculo' => $i->veiculo, 'situacao' => $i->status,
                 'chegada' => $i->chegada_em, 'saida' => $i->saida_em, 'href' => "/comunicacao-visual/instalacoes/{$i->id}"]);
-        $visitas = DB::table('comvis_visitas as v')->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'v.contato_id')->on('c.business_id', '=', 'v.business_id'))
+        $visitas = DB::table('comvis_visitas as v')->tap(fn ($q) => NotasDaLoja::limitarOrcamentos($q, 'v.orcamento_id', $businessId))->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'v.contato_id')->on('c.business_id', '=', 'v.business_id'))
             ->leftJoin('comvis_chamados as k', fn ($j) => $j->on('k.visita_id', '=', 'v.id')->on('k.business_id', '=', 'v.business_id'))
             ->where('v.business_id', $businessId)->whereIn('v.status', ['agendada', 'feita'])->where('v.inicio', '<', $ate)->where('v.fim', '>', $de)
             ->when($userId !== null, fn ($q) => $q->where('v.tecnico_id', $userId))

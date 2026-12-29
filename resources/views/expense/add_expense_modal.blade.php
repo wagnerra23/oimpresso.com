@@ -43,7 +43,7 @@
                             <span class="input-group-addon">
                                 <i class="fa fa-calendar"></i>
                             </span>
-                            {!! Form::text('transaction_date', @format_datetime('now'), ['class' => 'form-control', 'readonly', 'required', 'id' => 'expense_transaction_date']); !!}
+                            {!! Form::text('transaction_date', app(\App\Utils\Util::class)->format_now_local(true), ['class' => 'form-control', 'readonly', 'required', 'id' => 'expense_transaction_date']); !!}
                         </div>
                     </div>
                 </div>
@@ -54,7 +54,7 @@
                         {!! Form::select('expense_for', $users, null, ['class' => 'form-control select2', 'placeholder' => __('messages.please_select')]); !!}
                     </div>
                 </div>                
-                <div class="col-md-6">
+                <div class="col-md-6 hide">
                     <div class="form-group">
                         {!! Form::label('expense_tax_id', __('product.applicable_tax') . ':' ) !!}
                         <div class="input-group">

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /**
  * KbCodeGraphTest — Fase D (grafo de dependências do código).
+ * @covers-us US-KB-009
  *
  * kb:code-graph lê os use-imports (AST) e materializa kb_edges
  * (references-data, generated_by=code_scan) entre os nós de código que o

@@ -12,6 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Services\DreService;
+use Modules\Financeiro\Services\RegrasDreDaEmpresa;
 use Throwable;
 
 /**
@@ -86,6 +87,14 @@ final class SimuladorRegrasDre
             if ($t->origem === 'caixa') {
                 $contagem['caixa']++;
                 $caixa[] = $comPadrao;
+            }
+        }
+
+        // Empresa com a D9 ligada (o padrão): a DRE oficial já abate o ICMS-ST, então os cenários também abatem.
+        if (RegrasDreDaEmpresa::ativa($businessId, 'd9')) {
+            foreach ($this->dre->icmsStNaReceita($businessId, [$mes]) as $st) {
+                $hoje[] = $st;
+                $d4[] = $st;
             }
         }
 

@@ -32,6 +32,10 @@ import { Segmented } from '@/Components/ui/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/Components/ui/dropdown-menu';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/Components/ui/alert-dialog';
 import CrmCabecalho from '../_components/CrmCabecalho';
 import { CRM_BOTAO, CrmBusca, CrmCartao, CrmFiltros, CrmGaveta, CrmLimparFiltros, CrmMini, CrmPilula, CrmSecao } from '../_components/CrmBlocos';
 import { frescor, moverEstagio, tomDoEstagio } from '../_components/lead';
@@ -67,6 +71,9 @@ interface Props {
   leads?: PaginatorShape<Lead>;
   kanban?: Lead[] | null;
   lead?: Lead | null;
+  // Mesma permissão do servidor (@destroy): sem ela o item "Excluir" não aparece. A recusa
+  // de verdade é na rota — isto só decide a oferta na tela.
+  podeExcluir?: boolean;
 }
 
 const ROTULOS_PADRAO: Rotulos = { campo1: 'Campo personalizado 1', campo2: 'Campo personalizado 2' };
@@ -81,12 +88,31 @@ function verLead(filtros: Filtros, id: number | null) {
   });
 }
 
-export default function LeadsIndex({ filtros, rotulos = ROTULOS_PADRAO, opcoes, leads, kanban, lead }: Props) {
+export default function LeadsIndex({ filtros, rotulos = ROTULOS_PADRAO, opcoes, leads, kanban, lead, podeExcluir = false }: Props) {
   const cockpit = useCockpit();
   const [compacta, setCompacta] = useState(false);
   const [converter, setConverter] = useState<Lead | null>(null);
+  // Lead que o diálogo de confirmação de exclusão está perguntando; e se a exclusão está em curso.
+  const [excluir, setExcluir] = useState<Lead | null>(null);
+  const [excluindo, setExcluindo] = useState(false);
   // Estágio mudado pelo arrasto, antes de a lista voltar do servidor.
   const [movidos, setMovidos] = useState<Record<number, string>>({});
+
+  // Manda o lead para a lixeira (soft delete). A rota escopa por empresa e por dono, então o id
+  // nunca alcança lead de outro negócio. A lista recarrega sozinha no redirect do servidor.
+  const confirmarExclusao = () => {
+    if (!excluir) return;
+    const alvo = excluir;
+    setExcluindo(true);
+    router.delete(`${ROTA}/${alvo.id}`, {
+      preserveScroll: true,
+      onSuccess: () => { toast.success(`"${alvo.nome}" foi excluído.`); setExcluir(null); },
+      // Erro no servidor volta como validação (onError), não como tela de erro do Inertia. O caso
+      // comum é o lead já ter sido excluído por um colega: fecha o diálogo e a lista recarrega sozinha.
+      onError: () => { toast.error(`Não foi possível excluir "${alvo.nome}". A lista foi atualizada.`); setExcluir(null); },
+      onFinish: () => setExcluindo(false),
+    });
+  };
   const vista = filtros.vista === 'kanban' ? 'kanban' : 'lista';
   const estagios = opcoes?.estagios ?? [];
 
@@ -165,7 +191,7 @@ export default function LeadsIndex({ filtros, rotulos = ROTULOS_PADRAO, opcoes, 
               <>
                 <DataTable<Lead>
                   caption="Leads"
-                  columns={colunas(rotulos, filtros, cockpit, setConverter)}
+                  columns={colunas(rotulos, filtros, cockpit, setConverter, podeExcluir ? setExcluir : null)}
                   data={leads.data}
                   pagination={leads}
                   endpoint={ROTA}
@@ -216,6 +242,28 @@ export default function LeadsIndex({ filtros, rotulos = ROTULOS_PADRAO, opcoes, 
       ) : null}
 
       {converter ? <ConverterLead lead={converter} estagios={estagios} onFechar={() => setConverter(null)} /> : null}
+
+      {/* Confirmação de exclusão (AlertDialog do DS, no lugar do confirm() nativo). Mostra o nome
+          do lead. É soft delete: o lead vai para a lixeira e os acompanhamentos/propostas ficam. */}
+      <AlertDialog open={excluir !== null} onOpenChange={(aberto) => { if (!aberto && !excluindo) setExcluir(null); }}>
+        <AlertDialogContent container={cockpit}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir lead?</AlertDialogTitle>
+            <AlertDialogDescription>
+              "{excluir?.nome}" sai da lista de leads. Os acompanhamentos e as propostas ligados a ele continuam.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={excluindo}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); confirmarExclusao(); }}
+              disabled={excluindo}
+            >
+              {excluindo ? 'Excluindo…' : 'Excluir'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       </div>
     </div>
   );
@@ -237,7 +285,12 @@ function Filtro({ rotulo: nome, campo, lista, filtros }: { rotulo: string; campo
   );
 }
 
-function colunas(rotulos: Rotulos, filtros: Filtros, cockpit: HTMLElement | null, onConverter: (l: Lead) => void): ColumnDef<Lead>[] {
+function colunas(
+  rotulos: Rotulos, filtros: Filtros, cockpit: HTMLElement | null,
+  onConverter: (l: Lead) => void,
+  // `null` quando o usuário não pode excluir: o item "Excluir" não é renderizado.
+  onExcluir: ((l: Lead) => void) | null,
+): ColumnDef<Lead>[] {
   const texto = (header: string, acc: (r: Lead) => ReactNode, width = 150, mono = false): ColumnDef<Lead> => ({
     id: header, header, cell: ({ row }) => acc(row.original) || '—', meta: { width, mono },
   });
@@ -256,6 +309,12 @@ function colunas(rotulos: Rotulos, filtros: Filtros, cockpit: HTMLElement | null
         <DropdownMenuContent container={cockpit} align="start" onClick={(e) => e.stopPropagation()}>
           <DropdownMenuItem onSelect={() => verLead(filtros, row.original.id)}>Exibir lead</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onConverter(row.original)}>Converter para cliente</DropdownMenuItem>
+          {onExcluir ? (
+            <DropdownMenuItem
+              onSelect={() => onExcluir(row.original)}
+              className="text-destructive focus:text-destructive"
+            >Excluir</DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     ),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /**
  * KbHealthSnapshotTest — régua derivada doc↔código no kb:health-check (2026-07-23).
+ * @covers-us US-KB-012
  *
  * O health-check ganhou 3 checks DERIVADOS do trilho A1–D (code_drift_flagged /
  * code_nodes / code_edges) e a flag --snapshot que persiste 1 row/(business,dia)

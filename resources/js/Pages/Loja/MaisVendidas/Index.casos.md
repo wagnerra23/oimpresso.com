@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa da operadora + critério de aceite verificável (Dado/Quando/Então)
 por_que: comprar de novo o que está encalhado é dinheiro parado.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 ---
 

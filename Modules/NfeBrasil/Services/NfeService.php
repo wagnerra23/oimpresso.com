@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services;
 
+use App\Domain\Produto\CodigoDeBarras;
+use App\Scopes\NotasDaLoja;
 use Carbon\CarbonImmutable;
 use App\Domain\Fsm\Exceptions\UnauthorizedActionException;
 use App\Support\BR\CasasDecimais;
@@ -36,6 +38,7 @@ use Modules\NfeBrasil\Services\Tributacao\TributoCalculado;
 use Modules\NfeBrasil\Services\Venda\CidadesDaNota;
 use Modules\NfeBrasil\Services\Venda\ComplementosDaNota;
 use Modules\NfeBrasil\Services\Venda\DadosDaVendaNaNota;
+use Modules\NfeBrasil\Services\Venda\KitNaNota;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use Modules\NfeBrasil\Support\NotaDeTeste;
 use Modules\RecurringBilling\Models\Invoice;
@@ -417,7 +420,8 @@ class NfeService
         // NCM do produto, e o motor chamado POR ITEM. Venda sem linha legível cai no
         // item genérico de antes (fase 2A) — mesmo XML de hoje, com log.
         $motor  = $this->motor ?? app(MotorTributarioService::class);
-        $linhas = $this->linhasDaVenda($businessId, (int) $tx->id);
+        $naNota = KitNaNota::daVenda($businessId, (int) $tx->id, $this->linhasDaVenda($businessId, (int) $tx->id));
+        $linhas = $naNota['linhas'];
         if ($linhas === []) {
             Log::warning('nfe_itens_ausentes', ['business_id' => $businessId, 'transaction_id' => $tx->id]);
             $linhas = [[
@@ -451,7 +455,7 @@ class NfeService
         }
 
         // Thread 29 · R-NFE-034: item de serviço (decidido pelo contador) não sai em NF-e/NFC-e.
-        $this->recusarItensDeServico($businessId, $linhas);
+        $this->recusarItensDeServico($businessId, [...$linhas, ...$this->componentesDosKits((int) $tx->id, $linhas)]);
 
         // R-NFE-036: NF-e (55) de venda com cliente identificado sai para ele — documento, IE,
         // endereço e UF. Sem cliente com CPF/CNPJ, e sempre na NFC-e, segue o consumidor anônimo
@@ -562,6 +566,11 @@ class NfeService
         // US-FIN-091: transaction_id aqui é transactions.id (a venda). O e-mail da nota acha o cliente
         // pela venda e anexa os boletos dela; sem a marca, cai no caminho da fatura recorrente.
         $dadosNfe['metadata'] = array_merge((array) ($dadosNfe['metadata'] ?? []), ['origem' => 'venda']);
+
+        // R-NFE-052: os kits que saíram em peças. A devolução e a consulta leem daqui, não da configuração de hoje.
+        if ($naNota['kits'] !== []) {
+            $dadosNfe['metadata']['kits'] = $naNota['kits'];
+        }
 
         return $dadosNfe;
     }
@@ -893,7 +902,7 @@ class NfeService
     }
 
     /** R-NFE-037 · interestadual a não contribuinte sem interna do destino: recusa com a saída. */
-    private function garantirInternaDoDifal(bool $temDestinatario, string $ufOrigem, string $ufDestino, ?bool $contribuinte, ?float $interna, bool $dispensado = false): void
+    public function garantirInternaDoDifal(bool $temDestinatario, string $ufOrigem, string $ufDestino, ?bool $contribuinte, ?float $interna, bool $dispensado = false): void
     {
         if (! $dispensado && $temDestinatario && $ufDestino !== $ufOrigem && $contribuinte === false && $interna === null) {
             throw AliquotaInternaNaoCadastradaException::para($ufDestino);
@@ -968,10 +977,14 @@ class NfeService
             ->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
             ->where('tsl.transaction_id', $transactionId)
             ->where('p.business_id', $businessId)
+            // O insumo que o adicional baixou (UC-MODIF-08) tem preço zero e não é item da nota; na lista, faria a
+            // devolução recusar a venda, porque as linhas não bateriam com o XML.
+            ->whereNotExists(fn ($q) => $q->from('transaction_sell_lines as adicional')
+                ->whereColumn('adicional.id', 'tsl.parent_sell_line_id')->where('adicional.children_type', 'modifier'))
             ->orderBy('tsl.id')
             ->get([
                 'tsl.id as sell_line_id', 'tsl.product_id', 'tsl.quantity', 'tsl.unit_price_inc_tax',
-                'p.name', 'p.sku', 'p.ncm', 'p.cest', 'p.origem_mercadoria', 'v.sub_sku', 'u.short_name',
+                'p.name', 'p.sku', 'p.ncm', 'p.cest', 'p.origem_mercadoria', 'v.sub_sku', 'v.ean', 'u.short_name',
             ]);
 
         $linhas = [];
@@ -986,14 +999,40 @@ class NfeService
                 'unidade'        => (string) ($r->short_name ?: 'UN'),
                 'quantidade'     => (float) $r->quantity,
                 'valor_unitario' => (float) $r->unit_price_inc_tax,
-                // CEST do produto (7 dígitos) e GTIN: o código de barras do UltimatePOS é o SKU da
-                // variação; só vai para a nota se for GTIN válido (dígito e prefixo GS1).
+                // CEST do produto (7 dígitos) e GTIN: o EAN da variação; em branco, o SKU que já é um
+                // GTIN válido (dígito e prefixo GS1), como era antes de o EAN ter campo próprio.
                 'cest'           => Tributacao\GtinCest::cest($r->cest ?? null),
-                'gtin'           => Tributacao\GtinCest::gtin($r->sub_sku ?? null) ?? Tributacao\GtinCest::gtin($r->sku ?? null),
+                'gtin'           => CodigoDeBarras::daVariacao($r->ean, $r->sub_sku, $r->sku),
             ];
         }
 
         return $linhas;
+    }
+
+    /**
+     * As linhas da venda que viram item da nota: o kit ou as peças dele, nunca os dois (R-NFE-051 e 052, {@see KitNaNota}).
+     * Adicional de restaurante (`modifier`) é cobrado à parte e continua sendo item.
+     *
+     * @param  array<int|string,string>|null $kitsEmPecas `metadata.kits` da nota já emitida ([] = saiu só o kit); null = a escolha de hoje
+     * @return list<array<string,mixed>>
+     */
+    public function linhasDaNota(Transaction $tx, ?array $kitsEmPecas = null): array
+    {
+        return KitNaNota::daVenda((int) $tx->business_id, (int) $tx->id, $this->linhasDaVenda((int) $tx->business_id, (int) $tx->id), $kitsEmPecas)['linhas'];
+    }
+
+    /**
+     * Os produtos de dentro dos kits que saem inteiros nestas linhas: não são item da nota, mas kit com serviço dentro
+     * segue recusado (R-NFE-034).
+     *
+     * @param  list<array<string,mixed>> $linhas
+     * @return list<array{product_id:int}>
+     */
+    private function componentesDosKits(int $transactionId, array $linhas): array
+    {
+        return array_values(DB::table('transaction_sell_lines')->where('transaction_id', $transactionId)->where('children_type', 'combo')
+            ->whereIn('parent_sell_line_id', array_filter(array_column($linhas, 'sell_line_id')))
+            ->pluck('product_id')->map(fn ($id) => ['product_id' => (int) $id])->all());
     }
 
     /** CFOP de venda dentro do estado → o par dele fora: [contribuinte, não contribuinte]. */
@@ -1041,9 +1080,9 @@ class NfeService
      * O motor é chamado por item sobre base_i; os totais de imposto são a soma
      * dos itens já arredondados (arredondamento por item, como a SEFAZ valida).
      *
-     * Linha de valor 0 (componente de combo) não vira `det` — NF-e não aceita item zerado.
+     * Linha de valor 0 não vira `det` — NF-e não aceita item zerado. Componente de kit nem chega aqui (`linhasDaNota`).
      *
-     * @param list<array<string,mixed>> $linhas saída de linhasDaVenda()
+     * @param list<array<string,mixed>> $linhas saída de linhasDaNota()
      * @return array{dets:list<array<string,mixed>>,total:array<string,float>,metadata:array<string,mixed>|null}
      */
     public function montarItensNfe(
@@ -1686,7 +1725,7 @@ class NfeService
         // Lock na row de business pra serializar emissões concorrentes
         DB::table('business')->where('id', $businessId)->lockForUpdate()->value('id');
 
-        $ultimo = NfeEmissao::withTrashed()->withoutGlobalScope('sem_teste')
+        $ultimo = NfeEmissao::withTrashed()->withoutGlobalScope('sem_teste')->withoutGlobalScope(NotasDaLoja::class) // o número é da empresa toda
             ->where('business_id', $businessId)
             ->where('modelo', $modelo)
             ->where('serie', $serie)
@@ -3909,7 +3948,7 @@ class NfeService
         }
         $modelo = (string) ($dadosNfe['modelo'] ?? '55');
         $serie  = (string) ($dadosNfe['serie'] ?? self::serieDoNegocio($business, $modelo));
-        $ultimo = (int) NfeEmissao::where('business_id', $businessId)
+        $ultimo = (int) NfeEmissao::withoutGlobalScope(NotasDaLoja::class)->where('business_id', $businessId)
             ->where('modelo', $modelo)
             ->where('serie', $serie)
             ->max('numero');

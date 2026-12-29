@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Compras\Services;
 
+use App\Services\Suprimentos\MercadoriaPresa;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -22,12 +23,14 @@ use Illuminate\Support\Facades\DB;
  *                  Margem nula ou negativa é C na curva de margem.
  *
  *   giro/dia     = vendido / dias do período
- *   estoque      = saldo da empresa nos seus locais (`variation_location_details`)
+ *   estoque      = saldo da empresa nos seus locais que vendem (`variation_location_details`, US-ESTOQUE-020)
  *   a caminho    = compras `ordered`/`pending` + o que falta dos pedidos de compra abertos
  *   prazo        = dias do fornecedor da última compra (`compras_prazo_fornecedor`); sem cadastro, 0
- *   cobertura    = estoque / giro (dias); sem venda, nula
- *   sugestão     = giro × (prazo + dias de cobertura desejados) − estoque − a caminho, arredondada para
- *                  cima; nunca negativa.
+ *   bloqueado    = parte do estoque em endereço bloqueado (US-ESTOQUE-012); o que só espera conferência,
+ *                  inspeção ou volta de terceiro conta como estoque
+ *   cobertura    = (estoque − bloqueado) / giro (dias); sem venda, nula
+ *   sugestão     = giro × (prazo + dias de cobertura desejados) − (estoque − bloqueado) − a caminho, arredondada
+ *                  para cima; nunca negativa.
  *
  * Diferença do MRP (NecessidadeDeCompra, US-COM-030): o MRP olha o que as OS reservaram e o estoque
  * mínimo, por local; aqui é a velocidade de venda da empresa inteira. As duas listas podem citar o
@@ -102,22 +105,26 @@ final class CurvaAbcReposicao
         $this->classificar($itens, 'faturamento', 'curva');
         $this->classificar($itens, 'margem', 'curva_margem');
 
+        $fora = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId); // US-ESTOQUE-020: o que não vende não cobre a venda
         $estoque = $this->porVariacao(DB::table('variation_location_details as vld')
             ->join('business_locations as bl', 'bl.id', '=', 'vld.location_id')
-            ->where('bl.business_id', $businessId)->whereIn('vld.variation_id', array_keys($itens) ?: [0])
+            ->where('bl.business_id', $businessId)->whereNotIn('bl.id', $fora)->whereIn('vld.variation_id', array_keys($itens) ?: [0])
             ->groupBy('vld.variation_id')->selectRaw('vld.variation_id, SUM(vld.qty_available) as q')->get());
         $compras = $this->porVariacao(DB::table('purchase_lines as pl')->join('transactions as t', 't.id', '=', 'pl.transaction_id')
-            ->where('t.business_id', $businessId)->where('t.type', 'purchase')->whereIn('t.status', ['ordered', 'pending'])
+            ->where('t.business_id', $businessId)->where('t.type', 'purchase')->whereIn('t.status', ['ordered', 'pending'])->whereNotIn('t.location_id', $fora)
             ->whereIn('pl.variation_id', array_keys($itens) ?: [0])
             ->groupBy('pl.variation_id')->selectRaw('pl.variation_id, SUM(pl.quantity - pl.quantity_returned) as q')->get());
         $pedidos = $this->porVariacao(DB::table('purchase_lines as pl')->join('transactions as t', 't.id', '=', 'pl.transaction_id')
-            ->where('t.business_id', $businessId)->where('t.type', 'purchase_order')->whereIn('t.status', ['ordered', 'partial'])
+            ->where('t.business_id', $businessId)->where('t.type', 'purchase_order')->whereIn('t.status', ['ordered', 'partial'])->whereNotIn('t.location_id', $fora)
             ->whereIn('pl.variation_id', array_keys($itens) ?: [0])->whereRaw('pl.quantity > pl.po_quantity_purchased')
             ->groupBy('pl.variation_id')->selectRaw('pl.variation_id, SUM(pl.quantity - pl.po_quantity_purchased) as q')->get());
+
+        $bloqueadas = app(MercadoriaPresa::class)->bloqueadas($businessId);
 
         foreach ($itens as $vid => &$i) {
             $giro = $i['vendido'] / $dias;
             $saldo = $estoque[$vid] ?? 0.0;
+            $util = $saldo - array_sum(array_diff_key($bloqueadas[$vid] ?? [], array_flip($fora))); // o local que não vende já saiu do saldo
             $caminho = ($compras[$vid] ?? 0.0) + ($pedidos[$vid] ?? 0.0);
             $fornecedor = $this->requisicao->ultimaCompra($businessId, $vid)?->contact_id;
             $prazo = $fornecedor === null ? null : DB::table('compras_prazo_fornecedor')
@@ -128,8 +135,8 @@ final class CurvaAbcReposicao
             $i['a_caminho'] = round($caminho, 4);
             $i['fornecedor_id'] = $fornecedor !== null ? (int) $fornecedor : null;
             $i['prazo_dias'] = $prazo !== null ? (int) $prazo : null;
-            $i['cobertura_dias'] = $giro > 0 ? round($saldo / $giro, 1) : null;
-            $i['sugestao'] = self::sugestao($giro, (int) ($prazo ?? 0), $coberturaDias, $saldo, $caminho);
+            $i['cobertura_dias'] = $giro > 0 ? round($util / $giro, 1) : null;
+            $i['sugestao'] = self::sugestao($giro, (int) ($prazo ?? 0), $coberturaDias, $util, $caminho);
         }
         unset($i);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Models;
 
 use App\Concerns\HasBusinessScope;
+use App\Scopes\NotasDaLoja;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Arquivos\Concerns\HasArquivos;
@@ -24,6 +25,11 @@ class NfeDfeRecebido extends Model
     use HasArquivos; // ADR 0123 — adopcao trait Sprint 3 US-ARQ-019
 
     protected $table = 'nfe_dfe_recebidos';
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new NotasDaLoja());
+    }
 
     protected $fillable = [
         'business_id',

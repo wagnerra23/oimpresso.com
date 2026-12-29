@@ -39,6 +39,14 @@ class AppServiceProvider extends ServiceProvider
         // ADR 0453 — job com $businessId roda com essa empresa no ContextoEmpresa (fila e síncrono).
         \Illuminate\Support\Facades\Bus::pipeThrough([\App\Tenancy\DefinirContextoEmpresaDoJob::class]);
 
+        // UC-SEGU-38 · quem não vê o documento, o limite ou o salário também não troca, por nenhum caminho.
+        \App\Contact::updating(fn (\App\Contact $c) => \App\Services\Acesso\CamposSensiveis::segurar($c));
+        \App\User::updating(fn (\App\User $u) => \App\Services\Acesso\CamposSensiveis::segurar($u));
+
+        // UC-SITU-04 · com a regra da plataforma ligada, as empresas se revezam na fila do banco; desligada, é a fila de sempre.
+        $this->callAfterResolving('queue', fn ($fila) => $fila->addConnector('database', fn () => new \App\Services\Fila\ConectorDaFila($this->app['db'])));
+        \Illuminate\Queue\Queue::createPayloadUsing(fn ($conexao, $fila, array $pacote): array => \App\Services\Fila\FilaEmRodizio::marca($pacote['data']['command'] ?? null));
+
         /*
          * VISREG — congela o relógio do PHP DO PROCESSO QUE SERVE O REQUEST.
          *
@@ -233,6 +241,7 @@ class AppServiceProvider extends ServiceProvider
         // está vazia (ex: /superadmin não passa pelo SetSessionData middleware →
         // session('business.date_format') === null → Carbon::format(null) TypeError).
         // Hotfix superadmin 500: 2026-05-21.
+        // O formato é lido ao MOSTRAR, nunca aqui fora: a view compilada fica guardada e serve a todas as empresas.
         Blade::directive('format_date', function ($date) {
             if (! empty($date)) {
                 return "\Carbon::createFromTimestamp(strtotime($date))->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')))";
@@ -243,12 +252,7 @@ class AppServiceProvider extends ServiceProvider
 
         Blade::directive('format_time', function ($date) {
             if (! empty($date)) {
-                $time_format = 'h:i A';
-                if (session('business.time_format') == 24) {
-                    $time_format = 'H:i';
-                }
-
-                return "\Carbon::createFromTimestamp(strtotime($date))->format('$time_format')";
+                return "\Carbon::createFromTimestamp(strtotime($date))->format((session('business.time_format') == 24 ? 'H:i' : 'h:i A'))";
             } else {
                 return null;
             }
@@ -256,12 +260,7 @@ class AppServiceProvider extends ServiceProvider
 
         Blade::directive('format_datetime', function ($date) {
             if (! empty($date)) {
-                $time_format = 'h:i A';
-                if (session('business.time_format') == 24) {
-                    $time_format = 'H:i';
-                }
-
-                return "\Carbon::createFromTimestamp(strtotime($date))->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')) . ' ' . '$time_format')";
+                return "\Carbon::createFromTimestamp(strtotime($date))->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')) . ' ' . (session('business.time_format') == 24 ? 'H:i' : 'h:i A'))";
             } else {
                 return null;
             }
@@ -271,12 +270,7 @@ class AppServiceProvider extends ServiceProvider
         // Use em campos pre-preenchidos com NOW (ex: paid_on no payment_row_form).
         // Ver feedback_format_now_local_e_default_datetime na auto-memoria.
         Blade::directive('format_now_local', function () {
-            $time_format = 'h:i A';
-            if (session('business.time_format') == 24) {
-                $time_format = 'H:i';
-            }
-
-            return "\Carbon::now()->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')) . ' ' . '$time_format')";
+            return "\Carbon::now()->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')) . ' ' . (session('business.time_format') == 24 ? 'H:i' : 'h:i A'))";
         });
 
         //Blade directive to format currency.
@@ -304,6 +298,9 @@ class AppServiceProvider extends ServiceProvider
             $cadastro::observe(\App\Observers\ExclusaoNaTrilhaObserver::class);
         }
 
+        // UC-MODIF-17: antes da margem mínima, que mede o insumo que vai sair.
+        \App\Transaction::observe(\App\Observers\InsumoDoRascunhoObserver::class);
+
         // UC-DRAFT-05: orçamento abaixo da margem mínima da empresa só vira venda com
         // `sell.aprovar_margem_baixa`. Sem margem configurada, não age.
         \App\Transaction::observe(\App\Observers\TransactionMargemMinimaObserver::class);
@@ -320,8 +317,12 @@ class AppServiceProvider extends ServiceProvider
         \App\Transaction::observe(\App\Observers\TrilhaDeComprasObserver::class);
         // US-ESTOQUE-014: mês fechado pela empresa não muda, seja qual for a tela, a importação ou a API.
         $this->app->scoped(\App\Services\Suprimentos\PeriodoDoEstoque::class);
+        // US-ESTOQUE-016: a regra da empresa é lida uma vez por pedido, não uma por linha da lista.
+        $this->app->scoped(\App\Services\Suprimentos\DataDoDocumento::class);
         \App\Transaction::saving(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->doDocumento($t));
         \App\Transaction::deleting(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->doDocumento($t, true));
+        // US-ESTOQUE-020: do local marcado como "não vende" não sai venda, seja qual for a tela, a importação ou a API.
+        \App\Transaction::saving(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\LocalForaDaVenda::class)->daVenda($t));
 
         // FSM (parecer juiz 2026-07-21): zera o singleton FsmAuthorizationFlag
         // ANTES de cada job — impede que uma flag não-consumida (exceção antes
@@ -408,6 +409,9 @@ class AppServiceProvider extends ServiceProvider
         // Projetos e emendas da Captação vistos pela associação (D5 · ADR 0485): a Captação registra
         // a implementação real; sem ela, a associação não mostra projeto nem emenda.
         $this->app->bindIf(\App\Contracts\Rede\ProjetosDaCaptacao::class, \App\Contracts\Rede\Nulo\SemProjetosDaCaptacao::class);
+        // Bens emprestados a associado (US-ASSOC-062): o Patrimônio registra a implementação real; sem ele,
+        // a associação não oferece empréstimo.
+        $this->app->bindIf(\App\Contracts\Patrimonio\EmprestimoDeBens::class, \App\Contracts\Patrimonio\Nulo\SemPatrimonio::class);
         // A Jana pergunta ao motor de decisão, só leitura (UC-MOTOR-179): a Forja registra a
         // implementação real; sem ela, ninguém tem o motor e a Jana nem oferece a pergunta.
         $this->app->bindIf(\App\Contracts\Motor\TelaDoDono::class, \App\Contracts\Motor\Nulo\SemTelaDoDono::class);

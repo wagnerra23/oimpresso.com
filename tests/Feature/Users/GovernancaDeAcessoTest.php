@@ -33,6 +33,7 @@ beforeEach(function () {
     }
     Cache::flush();
     $this->seededTenant();
+    $this->seededSupportClientTenant();
     DB::table('business')->where('id', 98)->update(['is_active' => 1]);
     foreach (['access_all_locations', 'user.view', 'user.create', 'user.update', 'roles.view', 'roles.create', 'roles.update', 'sell.create', 'sell.delete', 'supplier.create', 'purchase.payments', 'crm.access_all_leads'] as $p) {
         Permission::findOrCreate($p, 'web');
@@ -261,10 +262,34 @@ it('UC-SEGU-26 com a regra ligada, abrir um cadastro fica registrado uma vez, s�
         ->and(\App\Services\Acesso\LeituraSensivel::de(98)[0]['nome'])->toBe($c->name)->and(\App\Services\Acesso\LeituraSensivel::de(99))->toBe([]);
 });
 
+it('UC-SEGU-40 [T0] o suporte na conta da pessoa sai como suporte, e não some atrás da leitura dela', function () {
+    $c = \App\Contact::create(['business_id' => 98, 'type' => 'customer', 'name' => 'Cliente '.uniqid(), 'mobile' => '000', 'created_by' => $this->admin->id]);
+    app(RegrasDaEmpresa::class)->salvar(98, ['auditar_leitura' => true]);
+    $dono = trim($this->admin->first_name.' '.$this->admin->last_name);
+    $suporte = User::where('business_id', '!=', 98)->firstOrFail();
+    $quem = fn (): array => array_column(array_filter(\App\Services\Acesso\LeituraSensivel::de(98), fn (array $l): bool => $l['nome'] === $c->name), 'quem');
+
+    govEntrar($this, $this->admin);
+    $this->get('/contacts/'.$c->id)->assertOk();
+    expect($quem())->toBe([$dono]);
+
+    // Dentro dos 5 minutos, a mesma conta, agora com o suporte dentro: outra linha, uma vez só.
+    session(['acesso_plataforma_por' => $suporte->id, 'previous_user_id' => $suporte->id, 'previous_username' => 'atendente.teste', 'acesso_plataforma_desde' => now()->getTimestamp()]);
+    $this->get('/contacts/'.$c->id)->assertOk();
+    $this->get('/contacts/'.$c->id)->assertOk();
+    expect($quem())->toBe(['Suporte · atendente.teste, na conta de '.$dono, $dono]);
+
+    // A pessoa de volta na própria conta: não repete a linha dela. Linha antiga, sem a coluna preenchida, segue com o nome da pessoa.
+    session()->forget(['acesso_plataforma_por', 'previous_user_id', 'previous_username', 'acesso_plataforma_desde']);
+    $this->get('/contacts/'.$c->id)->assertOk();
+    expect($quem())->toHaveCount(2)
+        ->and(DB::table('acesso_leituras')->where('registro_id', $c->id)->whereNull('suporte_id')->count())->toBe(1);
+});
+
 it('UC-SEGU-27 mudar ou apagar linha da auditoria aparece na conferência', function () {
+    config(['acesso.testemunho_da_auditoria' => sys_get_temp_dir().'/selos-'.uniqid().'.ndjson']);
     DB::table('acesso_selos')->delete();
-    $base = (int) DB::table('activity_log')->max('id');
-    DB::table('acesso_selos')->insert(['de_id' => 1, 'ate_id' => $base ?: 1, 'linhas' => 0, 'selo' => str_repeat('a', 64), 'arquivado_em' => now(), 'created_at' => now()->subYears(3)]);
+    DB::table('activity_log')->delete();
     foreach (['um', 'dois', 'tres'] as $d) {
         DB::table('activity_log')->insert(['log_name' => 'default', 'description' => $d, 'business_id' => 98, 'properties' => '{"attributes":{"nome":"Peça"}}', 'created_at' => now()->subDays(2), 'updated_at' => now()]);
     }
@@ -277,6 +302,9 @@ it('UC-SEGU-27 mudar ou apagar linha da auditoria aparece na conferência', func
     DB::table('activity_log')->where('id', $id)->update(['description' => 'outra']);
     expect($selo->conferir()['ok'])->toBeFalse();
     $this->artisan('auditoria', ['acao' => 'conferir'])->assertFailed();
+    \Illuminate\Support\Facades\Log::spy();
+    $this->artisan('auditoria', ['acao' => 'conferir', '--avisar' => true])->assertFailed();
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('critical')->once();
     DB::table('activity_log')->where('id', $id)->update(['description' => 'dois']);
     expect($selo->conferir()['ok'])->toBeTrue();
     DB::table('activity_log')->where('id', $id)->delete();
@@ -284,9 +312,9 @@ it('UC-SEGU-27 mudar ou apagar linha da auditoria aparece na conferência', func
 });
 
 it('UC-SEGU-28 auditoria antiga vai para arquivo conferido, só com prazo definido', function () {
+    config(['acesso.testemunho_da_auditoria' => sys_get_temp_dir().'/selos-'.uniqid().'.ndjson']);
     DB::table('acesso_selos')->delete();
-    $base = (int) DB::table('activity_log')->max('id');
-    DB::table('acesso_selos')->insert(['de_id' => 1, 'ate_id' => $base ?: 1, 'linhas' => 0, 'selo' => str_repeat('b', 64), 'arquivado_em' => now(), 'created_at' => now()->subYears(4)]);
+    DB::table('activity_log')->delete();
     DB::table('activity_log')->insert(['log_name' => 'default', 'description' => 'antiga', 'business_id' => 98, 'properties' => '{}', 'created_at' => now()->subYears(3), 'updated_at' => now()]);
     $id = (int) DB::table('activity_log')->max('id');
     app(SeloDaAuditoria::class)->selar();

@@ -4,7 +4,7 @@ casos: Essentials · Arquivos e Memos · /essentials/document
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-28"
 ---
 
 # Casos de uso — /essentials/document · Arquivos e Memos
@@ -72,6 +72,20 @@ Status: 🧪 sem veredito
 - **Aceite:** Dado um memo do usuário A no tenant da sessão · Quando A envia `PUT /essentials/document-share/{id}` com um colega da mesma empresa · Então o compartilhamento é gravado. Quando o colega B (sem papel de admin) envia o mesmo pedido ou abre `GET /essentials/document-share/{id}/edit` · Então recebe 403 e nada é gravado. Quando A envia um usuário ou um papel do tenant 99 · Então recebe 422 e ninguém é notificado.
 - **Teste:** `tests/Feature/Essentials/DocumentShareDonoTest.php` — `UC-EDOC-06 · …` (3 casos)
 - **Regressão que defende:** auditoria Essentials 2026-12-22 (A4). O `update` não conferia o dono: B punha o próprio id no share de A e o `download` liberava o arquivo. O `exists` de `user.*`/`role.*` não tinha escopo de empresa e notificava usuário de outro tenant (ADR 0093). O admin da empresa (`Admin#{biz}`) segue podendo alterar.
+
+## UC-EDOC-07 · O corpo do memo só abre para o autor ou para quem recebeu o compartilhamento `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** operador — abre "Ver" num memo; o memo de um colega que não foi compartilhado com ele não pode ser lido trocando o id na URL.
+- **Aceite:** Dado um memo do usuário A compartilhado com B · Quando A ou B pedem `GET /essentials/document/{id}` · Então recebem o corpo. Quando o colega C (sem compartilhamento e sem papel de admin) pede o mesmo id · Então recebe 403 sem o corpo. Quando pede o id de um memo de outro tenant · Então recebe 404.
+- **Teste:** `tests/Feature/Essentials/DocumentoTarefaDonoTest.php` — `UC-EDOC-07 · …` (2 casos)
+- **Regressão que defende:** auditoria Essentials 2026-12-22 (D4). O `show` só filtrava `business_id` e devolvia o memo de qualquer colega; o `download` já checava autor ou share. Os dois usam agora a mesma regra (`podeAcessar`).
+
+## UC-EDOC-08 · Arquivo novo fica fora do webroot e só sai pelo download que confere o acesso `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** operador — envia RG, contrato ou CNH de funcionário; o arquivo não pode abrir por URL de `public/uploads` sem login.
+- **Aceite:** Dado um usuário do tenant 98 · Quando envia um arquivo por `POST /essentials/document` · Então ele grava em `documents/` no disco `essentials_privado` (`storage/app/essentials-privado`) e **não** no `local` (`public/uploads`); o autor baixa pelo `download` e um colega sem compartilhamento recebe 403. Dado um arquivo antigo que ficou no `local` · Quando o autor baixa · Então recebe o conteúdo (fallback).
+- **Teste:** `tests/Feature/Essentials/UploadPrivadoEssentialsTest.php` — `UC-EDOC-08 · …` (2 casos)
+- **Regressão que defende:** auditoria Essentials 2026-12-22 (A5). O `uploadFile` gravava no disco `local`, cuja raiz é `public/uploads`: a checagem de dono do `download` era contornada pela URL direta. Os arquivos já existentes **não** foram movidos (decisão do [W]).
 
 ---
 

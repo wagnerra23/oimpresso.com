@@ -10,6 +10,7 @@ use App\CustomerGroup;
 use App\Product;
 use App\PurchaseLine;
 use App\Services\Estoque\PortaDoMovimento;
+use App\Services\Suprimentos\PapelEmKg;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\TaxRate;
 use App\Transaction;
@@ -201,7 +202,7 @@ class PurchaseController extends Controller
                     'final_total',
                     '<span class="final_total" data-orig-value="{{$final_total}}">@format_currency($final_total)</span>'
                 )
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->editColumn('name', '@if(!empty($supplier_business_name)) {{$supplier_business_name}}, <br> @endif {{$name}}')
                 ->editColumn(
                     'status',
@@ -287,7 +288,8 @@ class PurchaseController extends Controller
         $purchases = $purchasesQuery->orderByDesc('transactions.transaction_date')->limit(200)->get();
         app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago((int) $business_id, $purchases, 'amount_paid');
 
-        $rows = $purchases->map(function ($p) {
+        $acertado = \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::acertado((int) $business_id, $purchases->where('return_exists')->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
+        $rows = $purchases->map(function ($p) use ($acertado) {
             $due = (float) ($p->final_total ?? 0) - (float) ($p->amount_paid ?? 0);
             return [
                 'id' => (int) $p->id,
@@ -303,7 +305,7 @@ class PurchaseController extends Controller
                 'payment_due' => $due,
                 'added_by_name' => $p->added_by_name ?? '',
                 'return_exists' => (bool) ($p->return_exists ?? false),
-                'return_due' => (float) (($p->amount_return ?? 0) - ($p->return_paid ?? 0)),
+                'return_due' => max(0.0, round((float) ($p->amount_return ?? 0) - (float) ($p->return_paid ?? 0) - ($acertado[(int) $p->id] ?? 0), 4)),
                 'document' => $p->document,
                 // Onda 5: dá para devolver ao fornecedor (recebida e com algum item com saldo).
                 'pode_devolver' => $p->status === 'received' && (int) ($p->linhas_com_saldo ?? 0) > 0,
@@ -610,6 +612,7 @@ class PurchaseController extends Controller
         $this->assertPurchaseOrderRefsBelongTo($request); // US-COM-029
         $this->assertPurchaseOrdersAprovados($request); // US-COM-032
         $negocio = (int) $request->session()->get('user.business_id');
+        $this->papelEmFolhas($negocio, $request); // US-ESTOQUE-040: antes de conferir quantidade, pedido e total
         $notaId = $request->integer('nota_id'); // US-COM-003: a compra que nasce da nota do fornecedor
 
         // Validação FORA do try: dentro dele a ValidationException era engolida pelo catch
@@ -739,6 +742,9 @@ class PurchaseController extends Controller
 
             $purchase_lines = [];
             $purchases = $request->input('purchases') ?? [];
+            if ($notaId > 0) {
+                $purchases = array_map(fn (array $l) => ['custo_do_cadastro' => $l['purchase_price_inc_tax']] + $l, $purchases);
+            }
 
             $this->productUtil->createOrUpdatePurchaseLines($transaction, $purchases, $currency_details, $enable_product_editing);
             $custoDaRegra?->aoReceber($transaction);
@@ -1255,6 +1261,7 @@ class PurchaseController extends Controller
         })->values();
 
         return Inertia::render('Purchase/Edit', [
+            'versao' => \App\Support\MesmaVersao::doLancamento($business_id, (int) $purchase->id), // UC-PUREDT-20
             // Compra em parcelas (null com a chave `parcelas_na_compra` desligada).
             'parcelas_compra' => app(\App\Services\Loja\ParcelasDaCompra::class)->props((int) $business_id, (int) $purchase->id),
             'purchase' => [
@@ -1319,6 +1326,9 @@ class PurchaseController extends Controller
         if (! auth()->user()->can('purchase.update')) {
             abort(403, 'Unauthorized action.');
         }
+
+        // UC-PUREDT-20: outra pessoa editou esta compra com a tela aberta.
+        \App\Support\MesmaVersao::conferirLancamento($request, (int) $request->session()->get('user.business_id'), (int) $id);
 
         // Tier 0 (ADR 0093) — mesmo gate do store(): variação forjada de outro negócio, e
         // `purchase_line_id` de linha que não é desta compra (createOrUpdatePurchaseLines faz
@@ -1553,6 +1563,7 @@ class PurchaseController extends Controller
                     'ref_no' => $transaction->ref_no,
                 ];
                 $this->transactionUtil->activityLog($transaction, 'purchase_deleted', $log_properities);
+                \App\Services\Acesso\LancamentosApagados::guardar($transaction); // UC-SEGU-37
 
                 // A compra que atendia um pedido devolve a quantidade a ele: o pedido volta a esperar a mercadoria.
                 foreach ($delete_purchase_lines as $purchase_line) {
@@ -1691,6 +1702,7 @@ class PurchaseController extends Controller
                     $query->where('products.name', 'like', '%'.$term.'%');
                     $query->orWhere('sku', 'like', '%'.$term.'%');
                     $query->orWhere('sub_sku', 'like', '%'.$term.'%');
+                    $query->orWhere('variations.ean', 'like', '%'.$term.'%');
                 })
                 ->active()
                 ->where('business_id', $business_id)
@@ -2010,7 +2022,23 @@ class PurchaseController extends Controller
             'product_name' => $product->name,
             'type' => $product->type,
             'unit_cost' => (float) (optional($variations->first())->default_purchase_price ?? 0),
+            // US-ESTOQUE-040: kg por folha de cada papel cadastrado; nulo sem a regra.
+            'papel' => app(PapelEmKg::class)->pesos((int) $business_id, $variations->map(fn ($v) => (int) $v->id)->all()) ?: null,
         ], $layout));
+    }
+
+    /** O item comprado em kg vira folha aqui, para dali em diante a compra ser uma compra em folhas como outra qualquer. */
+    private function papelEmFolhas(int $empresa, Request $request): void
+    {
+        $itens = $request->input('purchases');
+        if (! is_array($itens)) {
+            return;
+        }
+        try {
+            $request->merge(['purchases' => app(PapelEmKg::class)->converter($empresa, $itens)]);
+        } catch (\DomainException $e) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['purchases' => $e->getMessage()]);
+        }
     }
 
     /**
@@ -2366,7 +2394,7 @@ class PurchaseController extends Controller
                 $purchase_order_nos = implode(', ', $purchase_orders->pluck('ref_no')->toArray());
                 $order_dates = [];
                 foreach ($purchase_orders as $purchase_order) {
-                    $order_dates[] = $this->transactionUtil->format_date($purchase_order->transaction_date, true);
+                    $order_dates[] = \App\Services\Suprimentos\DataDoDocumento::mostrar($purchase_order->transaction_date);
                 }
                 $purchase_order_dates = implode(', ', $order_dates);
             }

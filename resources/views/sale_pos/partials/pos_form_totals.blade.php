@@ -40,7 +40,7 @@
 						</b> 
 					</td>
 				
-				<td class="@if($pos_settings['disable_order_tax'] != 0) hide @endif">
+				<td class="@if($pos_settings['disable_order_tax'] != 0 || (empty($business_details->default_sales_tax) && empty($transaction->tax_id))) hide @endif">
 					<span class="tw-text-base md:tw-text-lg tw-font-semibold">
 						<b class="tw-text-base md:tw-text-lg tw-font-bold">@lang('sale.order_tax')(+): @show_tooltip(__('tooltip.sale_tax'))</b>
 						<i class="fas fa-edit cursor-pointer" title="@lang('sale.edit_order_tax')" aria-hidden="true" data-toggle="modal" data-target="#posEditOrderTaxModal" id="pos-edit-tax" ></i> 

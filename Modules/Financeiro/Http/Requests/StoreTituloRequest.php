@@ -108,11 +108,7 @@ class StoreTituloRequest extends FormRequest
             return; // exists rule já tratou
         }
 
-        $permitidos = $this->input('tipo') === 'receber'
-            ? ['receita', 'ativo']
-            : ['despesa', 'custo', 'passivo'];
-
-        if (! in_array($plano->tipo, $permitidos, true)) {
+        if (! $plano->serveParaTitulo((string) $this->input('tipo'))) {
             // PR D — G12 audit log violação coerência (mesmo padrão Update).
             Log::warning('financeiro.plano_coerencia.violada', [
                 'route'        => 'store',

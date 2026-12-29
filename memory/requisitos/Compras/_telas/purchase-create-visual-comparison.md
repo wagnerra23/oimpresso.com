@@ -134,3 +134,7 @@ com a mesma função de leitura, janela de 2560 px; **1280 px não medido** (o C
 Verificação antes do PR: as classes novas foram aplicadas na página de produção e medidas nos dois
 temas; título dos cartões 11 px · linha 13,2 · 0,88 px · cor 0.555 (claro) e 0.67 (escuro), igual ao
 protótipo. Todas as classes já existiam no CSS de produção.
+
+> **2026-12-28:** a vista `cmp-cards-novos` saiu do protótipo. Os mesmos cartões estão na Nova compra em
+> tela cheia (`cmp-nova`, `compras-nova-compra.jsx`), que também desenha Dados gerais, Desconto e frete e
+> Notas, com o `data-contract` da produção. A comparação com ela ainda não foi medida.

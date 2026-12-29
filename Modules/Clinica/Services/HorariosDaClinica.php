@@ -48,7 +48,14 @@ final class HorariosDaClinica
         $cabe = $semana->contains(fn ($h) => (int) $h->dia_semana === $inicio->dayOfWeek && $h->inicio <= $de && $h->fim >= $ate
             && ($unidadeId === null || $h->unidade_id === null || (int) $h->unidade_id === $unidadeId));
 
-        return $cabe ? null : 'Este horário está fora do expediente dessa pessoa.';
+        if ($cabe) {
+            return null;
+        }
+        $doDia = $semana->filter(fn ($h) => (int) $h->dia_semana === $inicio->dayOfWeek
+            && ($unidadeId === null || $h->unidade_id === null || (int) $h->unidade_id === $unidadeId))->sortBy('inicio')
+            ->map(fn ($h) => 'das '.substr((string) $h->inicio, 0, 5).' às '.substr((string) $h->fim, 0, 5))->unique()->implode(' e ');
+
+        return 'Este horário está fora do expediente dessa pessoa. '.($doDia === '' ? 'Ela não atende neste dia da semana.' : "Neste dia ela atende {$doDia}.");
     }
 
     /** @param  list<array{dia_semana: int, inicio: string, fim: string, unidade_id?: int|null}>  $faixas */

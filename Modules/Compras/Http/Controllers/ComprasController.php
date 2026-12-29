@@ -96,6 +96,11 @@ class ComprasController extends Controller
                 fn () => $this->comprasService->calcularSummary($businessId, $filters)
             ),
 
+            // Por empresa, não muda com filtro: fica fora do `only` da tela.
+            'opcoes' => Inertia::defer(
+                fn () => $this->comprasService->opcoesDosFiltros($businessId)
+            ),
+
             'compra_detalhe' => Inertia::defer(
                 fn () => $compraId ? $this->detalheComOrdens($compraId, $businessId) : null
             ),

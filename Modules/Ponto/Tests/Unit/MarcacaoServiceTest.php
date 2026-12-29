@@ -8,7 +8,9 @@ use Tests\TestCase;
 
 /**
  * Testa a pureza do payload canônico e a estabilidade do hash SHA-256.
- * (Os testes que tocam DB ficam em Tests/Feature com RefreshDatabase.)
+ * Não toca o banco: payloadCanonico() só serializa o array. O business_id 98 é o tenant
+ * fictício de teste (ADR 0358), só como dado do payload.
+ * Os testes que gravam marcação ficam em Tests/Feature (sem RefreshDatabase, que a lane proíbe).
  */
 class MarcacaoServiceTest extends TestCase
 {
@@ -17,7 +19,7 @@ class MarcacaoServiceTest extends TestCase
         $svc = new MarcacaoService(new NsrService());
 
         $dados = [
-            'business_id'           => 1,
+            'business_id'           => 98,
             'colaborador_config_id' => 42,
             'rep_id'                => 'abc-123',
             'nsr'                   => 99,
@@ -40,7 +42,7 @@ class MarcacaoServiceTest extends TestCase
     {
         $svc = new MarcacaoService(new NsrService());
         $base = [
-            'business_id'           => 1,
+            'business_id'           => 98,
             'colaborador_config_id' => 42,
             'rep_id'                => 'abc',
             'nsr'                   => 1,

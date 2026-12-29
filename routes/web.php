@@ -602,6 +602,7 @@ Route::middleware(['setData'])->group(function () {
     // Situação do sistema: pública. Publicar e encerrar aviso é da equipe da plataforma.
     Route::middleware('throttle:60,1')->get('situacao', [\App\Http\Controllers\SituacaoController::class, 'ver'])->name('situacao');
     Route::middleware('auth')->post('situacao/avisos', [\App\Http\Controllers\SituacaoController::class, 'publicar'])->name('situacao.publicar');
+    Route::middleware('auth')->put('situacao/regras', [\App\Http\Controllers\RegrasDaPlataformaController::class, 'salvar'])->name('situacao.regras');
     Route::middleware('auth')->put('situacao/avisos/{id}', [\App\Http\Controllers\SituacaoController::class, 'resolver'])->whereNumber('id')->name('situacao.resolver');
     Route::middleware('auth')->get('confirmar-senha', [\App\Http\Controllers\Auth\ConfirmarSenhaController::class, 'ver'])->name('acesso.senha.ver');
     Route::middleware('auth')->post('confirmar-senha', [\App\Http\Controllers\Auth\ConfirmarSenhaController::class, 'confirmar'])->name('acesso.senha.confirmar');
@@ -777,6 +778,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // pra link salvo/favorito não quebrar; o name `home.legacy` segue com ele.
     // Os parágrafos acima ficam como estão: eram verdade nas datas deles.
     Route::get('/home', [HomeController::class, 'index'])->name('home');
+    Route::post('/menu-por-ramo', [\App\Http\Controllers\MenuPorRamoController::class, 'definir'])->name('menu-por-ramo.definir'); // ADR 0511
     Route::get('/dashboard-legacy', function (\Illuminate\Http\Request $request) {
         $query = $request->getQueryString();
 
@@ -816,6 +818,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::put('/pessoas/{user}', 'pessoa')->whereNumber('user')->name('pessoa');
     });
     Route::prefix('seguranca')->name('seguranca.')->controller(\App\Http\Controllers\GovernancaDeAcessoController::class)->group(function () {
+        Route::put('/pessoas/{user}/alcance', 'alcance')->whereNumber('user')->name('alcance');
         Route::put('/pessoas/{user}/substituicao', 'substituir')->whereNumber('user')->name('substituir');
         Route::post('/revisoes', 'abrirRevisao')->name('revisoes.abrir');
         Route::put('/revisoes/{id}', 'decidir')->whereNumber('id')->name('revisoes.decidir');
@@ -971,6 +974,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/cliente/{id}/dados-pessoais', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'show'])->name('cliente.dados.show')->whereNumber('id');
     Route::post('/cliente/{id}/dados-pessoais/consentimento', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'consentir'])->name('cliente.dados.consentir')->whereNumber('id');
     Route::post('/cliente/{id}/dados-pessoais/apagar', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'apagar'])->name('cliente.dados.apagar')->whereNumber('id');
+    Route::get('/cliente/{id}/dados-pessoais/copia', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'copia'])->name('cliente.dados.copia')->whereNumber('id');
 
     Route::get('taxonomies-ajax-index-page', [TaxonomyController::class, 'getTaxonomyIndexPage']);
     Route::resource('taxonomies', TaxonomyController::class);
@@ -1023,7 +1027,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('/products/check_product_sku', [ProductController::class, 'checkProductSku']);
     Route::post('/products/validate_variation_skus', [ProductController::class, 'validateVaritionSkus']); //validates multiple skus at once
     Route::get('/products/quick_add', [ProductController::class, 'quickAdd']);
-    Route::post('/products/save_quick_product', [ProductController::class, 'saveQuickProduct']);
+    Route::post('/products/save_quick_product', [ProductController::class, 'saveQuickProduct'])->middleware('aviso.mes.entregue');
     // Cadastro rápido da lista de produtos (React): monta o pedido e entrega ao saveQuickProduct.
     Route::post('/products/cadastro-rapido', [ProductController::class, 'cadastroRapido']);
     Route::get('/products/get-combo-product-entry-row', [ProductController::class, 'getComboProductEntryRow']);
@@ -1101,6 +1105,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // da sessão. A busca segue no /products/list de sempre, que a tela viva também usa.
     Route::get('/sells/create-v3/categorias-de-produtos', [\App\Http\Controllers\SellsV3Controller::class, 'categoriasDosProdutos'])
         ->name('sells.create-v3.categorias');
+    // Peça reservada na venda (US-SELL-088): só lê, para o PDV e a V3, o disponível e o reservado das peças do carrinho.
+    Route::get('/sells/pecas-reservadas', \App\Http\Controllers\Sells\PecasReservadasController::class)
+        ->name('sells.pecas-reservadas');
     // Detalhe do destinatário da V3 (UC-V428): só lê os dados fiscais de um cliente do business
     // da sessão. A busca de clientes segue no /contacts/customers de sempre.
     Route::get('/sells/create-v3/clientes/{id}/dados', [\App\Http\Controllers\SellsV3Controller::class, 'dadosDoCliente'])
@@ -1406,6 +1413,13 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
             Route::post('/{assunto}', 'store')->where('assunto', '[a-z\-]+')->middleware('envio.unico')->name('store');
             Route::post('/{assunto}/{id}/{acao}', 'agir')->where(['assunto' => '[a-z\-]+', 'id' => '[0-9A-Za-z\-]+', 'acao' => '[a-z_]+'])->middleware('envio.unico')->name('agir');
         });
+    // US-AP-016 a 019: consultas e anotações do balcão de peças dentro da venda. Cada uma com a regra da empresa; desligada: 404.
+    Route::prefix('balcao-de-pecas')->name('balcao-de-pecas.')->controller(\App\Http\Controllers\BalcaoDePecasController::class)->group(function () {
+        Route::get('/similares', 'similares')->name('similares');
+        Route::get('/pelo-carro', 'peloCarro')->name('pelo-carro');
+        Route::get('/cascos', 'cascos')->name('cascos');
+        Route::post('/venda-perdida', 'vendaPerdida')->middleware('envio.unico')->name('venda-perdida');
+    });
     // US-ESTOQUE-015: quem cuida da plataforma liga as regras por empresa. A empresa vem no endereço, não da sessão.
     Route::middleware(['superadmin', 'throttle:60,1'])->prefix('suprimentos/regras')->name('suprimentos.regras.')->controller(\App\Http\Controllers\Suprimentos\RegrasPorEmpresaController::class)->group(function () {
         Route::get('/', 'pagina')->name('pagina');
@@ -1422,7 +1436,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     //Import products
     Route::get('/import-products', [ImportProductsController::class, 'index']);
-    Route::post('/import-products/store', [ImportProductsController::class, 'store']);
+    Route::post('/import-products/store', [ImportProductsController::class, 'store'])->middleware('aviso.mes.entregue');
 
     //Sales Commission Agent
     Route::resource('sales-commission-agents', SalesCommissionAgentController::class)->except(['create', 'show', 'edit']);
@@ -1440,17 +1454,17 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('stock-transfers', StockTransferController::class)->middlewareFor('store', ['envio.unico', 'periodo.fechado'])->middlewareFor(['update', 'destroy'], ['um.por.vez', 'periodo.fechado'])->middlewareFor('index', 'filtro.simples');
 
     Route::get('/opening-stock/add/{product_id}', [OpeningStockController::class, 'add']);
-    Route::post('/opening-stock/save', [OpeningStockController::class, 'save'])->middleware('periodo.fechado');
+    Route::post('/opening-stock/save', [OpeningStockController::class, 'save'])->middleware(['periodo.fechado', 'aviso.mes.entregue']);
     // Estoque inicial em janela, na lista de produtos (React): lê os dados e entrega o pedido ao save().
     Route::get('/opening-stock/dados/{product_id}', [OpeningStockController::class, 'dadosDaJanela']);
-    Route::post('/opening-stock/salvar-da-janela', [OpeningStockController::class, 'salvarDaJanela'])->middleware('periodo.fechado');
+    Route::post('/opening-stock/salvar-da-janela', [OpeningStockController::class, 'salvarDaJanela'])->middleware(['envio.unico', 'periodo.fechado', 'aviso.mes.entregue']);
 
     //Customer Groups
     Route::resource('customer-group', CustomerGroupController::class)->except(['create', 'show', 'edit']);
 
     //Import opening stock
     Route::get('/import-opening-stock', [ImportOpeningStockController::class, 'index']);
-    Route::post('/import-opening-stock/store', [ImportOpeningStockController::class, 'store'])->middleware('periodo.fechado');
+    Route::post('/import-opening-stock/store', [ImportOpeningStockController::class, 'store'])->middleware(['periodo.fechado', 'aviso.mes.entregue']);
 
     //Sell return
     Route::get('validate-invoice-to-return/{invoice_no}', [SellReturnController::class, 'validateInvoiceToReturn']);
@@ -1458,7 +1472,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('validate-invoice-to-service-staff-replacement/{invoice_no}', [SellPosController::class, 'validateInvoiceToServiceStaffReplacement']);
     Route::put('change-service-staff/{id}', [SellPosController::class, 'change_service_staff'])->name('change_service_staff');
 
-    Route::resource('sell-return', SellReturnController::class)->middlewareFor(['store', 'update', 'destroy'], 'um.por.vez');
+    Route::resource('sell-return', SellReturnController::class)->middlewareFor(['store', 'update', 'destroy'], ['um.por.vez', 'periodo.fechado:venda']);
     Route::get('sell-return/get-product-row', [SellReturnController::class, 'getProductRow']);
     Route::get('/sell-return/print/{id}', [SellReturnController::class, 'printInvoice']);
     Route::get('/sell-return/add/{id}', [SellReturnController::class, 'add']);
@@ -2040,6 +2054,9 @@ Route::middleware(['auth'])->group(function () {
         [\App\Http\Controllers\UserPreferencesController::class, 'updateSidebarCollapsed']
     )->name('user.preferences.sidebar');
 
+    // SÓ NÍVEL INTERNO: o DocumentacaoController recusa (403) quem não tem `documentacao.interno.ver`,
+    // em todas as rotas dele. `casos-por-tela` tem permissão própria.
+    //
     // Documentação do sistema: a capa (/documentacao) migrou pra Inertia e mora no grupo de
     // stack completo logo abaixo deste. As rotas daqui também são Inertia (US-DOC-001) e levam o
     // stack de sessão na própria declaração, para não sair da ordem em relação ao {slug}.

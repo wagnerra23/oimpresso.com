@@ -68,6 +68,38 @@ export const numBR = (v: number): string =>
   new Intl.NumberFormat('pt-BR').format(v ?? 0);
 
 // ──────────────────────────────────────────────────────────────────
+// Texto do documento sem as marcas de markdown, para cartão, lateral e título do leitor.
+// O resumo dos documentos do git é o começo do próprio texto: traz "# Título" e crases.
+// ──────────────────────────────────────────────────────────────────
+
+export function semMarcas(texto: string | null | undefined): string {
+  return (texto ?? '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/`+|\*\*/g, '')
+    .replace(/^\s*>+\s?/gm, '')
+    .replace(/(^|\s)#{1,6}\s+/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Resumo do cartão, sem repetir o título que já está logo acima. */
+export function previa(node: Pick<KbNode, 'title' | 'excerpt'>): string {
+  const texto = semMarcas(node.excerpt);
+  const titulo = semMarcas(node.title);
+  const resto = texto.slice(titulo.length);
+  // "Nota" não pode comer o começo de "Notas gerais".
+  return titulo && texto.startsWith(titulo) && !/^[\p{L}\p{N}]/u.test(resto)
+    ? resto.replace(/^[\s>·:—-]+/, '')
+    : texto;
+}
+
+/** Corpo sem o "# Título" inicial quando ele repete o título do leitor. */
+export function semTituloRepetido(md: string, titulo: string): string {
+  const m = md.match(/^\s*#[ \t]+(.+?)[ \t]*(?:\r?\n|$)/);
+  return m && semMarcas(m[1]) === semMarcas(titulo) ? md.slice(m[0].length) : md;
+}
+
+// ──────────────────────────────────────────────────────────────────
 // fuzzyMatch — busca local (token AND nos hayfields)
 // Port do `kb-page.jsx::fuzzyMatch` — aplicado em title + excerpt + tags + author
 // ──────────────────────────────────────────────────────────────────
@@ -146,6 +178,10 @@ export function kbBuildArticleText(node: KbNode): string {
           return `> ${(b.tone ?? 'info').toUpperCase()}: ${b.t}`;
         case 'image':
           return b.caption ? `[imagem: ${b.caption}]` : '';
+        case 'code':
+          return b.t;
+        case 'table':
+          return b.rows.map((r) => r.join(' | ')).join('\n');
         default:
           return '';
       }

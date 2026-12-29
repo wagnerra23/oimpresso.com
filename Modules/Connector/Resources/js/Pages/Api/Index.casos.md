@@ -5,7 +5,9 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a tela que emite e corta o acesso dos apps externos (WR Comercial em campo). Segredo vazado na lista ou credencial de outro negócio visível é incidente; credencial instalada que para de autenticar quebra cliente que não pode ser atualizado.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-29"
+revalidacao_2026_12_29: "O botão que confirma a exclusão do client passou a vermelho. Nenhum caso depende da cor."
+revalidacao_2026_12_28: "Trocar sem parar passou a perguntar na janela do sistema (UC-CONN-29); o menu de cada linha diz de qual client é. Teste de navegador novo: tests/Browser/Connector/PainelApiBrowserTest.php. Tabelas na forma do protótipo e exclusão recusada dita na tela (UC-CONN-60)."
 revalidacao_2026_12_25: "Aba Webhooks na tela: UC-CONN-36 a 38 novos. As outras abas não mudam."
 revalidacao_2026_12_23: "Aba Webhooks: UC-CONN-30 a 35 novos. Os casos das outras abas não mudam."
 revalidacao_2026_12_22: "Só o cabeçalho mudou: ganhou as abas do item da PLATAFORMA (SuperadminTabs, US-SUPER-013), visíveis só para o superadmin. Nenhum caso muda de veredito."
@@ -172,8 +174,25 @@ Status: 🧪
 
 ## UC-CONN-29 · Trocar a credencial sem parar a integração · `should`
 
-**Dado** uma credencial em uso **Quando** escolho "Trocar sem parar" **Então** nasce outra com as mesmas regras e o segredo
+**Dado** uma credencial em uso **Quando** escolho "Trocar sem parar" e confirmo na janela do sistema **Então** nasce outra com as mesmas regras e o segredo
 aparece uma vez, a antiga segue valendo pelos dias pedidos e depois disso é recusada.
+
+Status: 🧪
+
+## UC-CONN-48 · A venda aberta pela API segue a regra da lista · `must` `[T0]`
+
+**Dado** um usuário com acesso à API **Quando** abre uma ou várias vendas pelo número **Então** vale a mesma
+regra da lista: as permissões, as lojas, só as próprias ou as da sua comissão (com as da equipe, quando a pessoa
+tem uma), e a situação de pagamento.
+Quem registra venda relê a que registrou. Teste: `Modules/Connector/Tests/Feature/VendaPelaApiContratoTest.php`.
+
+Status: 🧪
+
+## UC-CONN-49 · A lista de devoluções segue a regra da tela · `must` `[T0]`
+
+**Dado** devoluções de venda registradas **Quando** a API pede a lista **Então** ela exige a permissão da tela
+de devoluções, mostra só as próprias a quem só vê as próprias e responde normalmente quando há devolução.
+Teste: `Modules/Connector/Tests/Feature/VendaPelaApiContratoTest.php`.
 
 Status: 🧪
 
@@ -246,7 +265,7 @@ Status: 🧪
 
 ## UC-CONN-41 · Limite de chamadas por empresa · `must` `[T0]`
 
-**Dado** `acesso.conector_por_minuto_empresa` definido e uma empresa com várias integrações **Quando** a soma passa do limite por minuto **Então** ela
+**Dado** o limite por empresa definido nas regras do sistema inteiro e uma empresa com várias integrações **Quando** a soma passa do limite por minuto **Então** ela
 recebe 429 com quanto esperar, e as outras empresas seguem normais. O programa de mesa fica de fora.
 
 Status: 🧪
@@ -255,7 +274,8 @@ Status: 🧪
 
 **Dado** uma gravação com o cabeçalho `Idempotency-Key` **Quando** ela é repetida igual **Então** a
 resposta é a da primeira e nada é gravado de novo; com outros dados, 409; se a primeira deu erro, a
-chave volta a valer. Sem o cabeçalho, nada muda.
+chave volta a valer. Se o servidor parou no meio, depois de dez minutos a resposta diz para conferir se o
+registro existe antes de mandar com chave nova. Sem o cabeçalho, nada muda.
 
 Status: 🧪
 
@@ -278,6 +298,30 @@ Status: 🧪
 
 **Dado** uma versão mínima definida na plataforma **Quando** um aplicativo mais antigo chama a API **Então** recebe
 426 com o aviso **E** sem versão mínima, todos seguem entrando. Teste: `tests/Feature/Users/GovernancaDeAcessoTest.php`
+
+Status: 🧪
+
+## UC-CONN-44 · Contatos e leads pela API pedem a permissão da tela · `must` `[T0]`
+
+**Dado** a regra "Valores só para quem tem a permissão" ligada na empresa **Quando** alguém sem permissão de clientes,
+fornecedores ou leads pede esses cadastros pela API **Então** recebe 403 **E** quem só vê os próprios recebe os que
+cadastrou e os que foram passados a ele, um lado de cada vez **E** desligada, nada muda.
+Teste: `tests/Feature/Users/LojaELeituraContratoTest.php`
+
+Status: 🧪
+
+## UC-CONN-45 · Preço de custo pela API só para quem vê custo · `must` `[T0]`
+
+**Dado** a mesma regra ligada **Quando** quem não vê preço de compra nas telas pede produto pela API **Então** os
+campos de custo vêm vazios e o resto vem igual **E** quem vê custo recebe tudo. Teste: `tests/Feature/Users/LojaELeituraContratoTest.php`
+
+Status: 🧪
+
+## UC-CONN-60 · Exclusão recusada fica dita na tela · `should`
+
+**Dado** uma credencial na lista **Quando** confirmo a exclusão e o servidor não a confirma **Então** um aviso na tela diz qual credencial
+não foi excluída e que quem a usa segue com acesso, com "Tentar de novo" **E** copiar um valor só diz "copiado" quando o navegador confirma.
+Teste: `tests/js/connector-exclusao-recusada.test.tsx`
 
 Status: 🧪
 

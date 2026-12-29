@@ -115,7 +115,7 @@ Substituirá `/atendimento/inbox` após canary aprovado. Durante coexistência,
 - Composer fica disabled em modo cliente — nota interna continua permitida.
 
 ### Real-time defense in depth (paridade com Inbox legacy)
-- **Centrifugo WSS** subscribe em `omnichannel:business:{id}`.
+- **Centrifugo WSS** subscribe em `omnichannel:business:{id}:channel:{canal}`.
 - **Polling 5s SEMPRE** em paralelo (US-WA-066 — cliente real cancelou
   contrato por msg perdida).
 - **preserveScroll + preserveState** em todos `router.reload` (anti-flash
@@ -181,7 +181,8 @@ Substituirá `/atendimento/inbox` após canary aprovado. Durante coexistência,
    operadores do business (grant ativo OU `whatsapp.access`/`whatsapp.send`),
    avatar iniciais + hue determinístico, "remover atribuição". PATCH
    `atendimento.inbox.assign` (Tier 0 — target user do MESMO business,
-   cross-tenant = 422). Tab "Minhas" (`assigned`) ganha utilidade real.
+   cross-tenant = 422). Exige `whatsapp.assign`; sem ela o nome aparece e o
+   seletor não. Tab "Minhas" (`assigned`) ganha utilidade real.
 3. **Canal · Conta** — short label + handle mono.
 4. **Tags** — chips coloridos quando há tags aplicadas.
 5. **OS vinculada** — placeholder (TODO US-WA-XXX: linkar Repair).
@@ -291,7 +292,7 @@ Substituirá `/atendimento/inbox` após canary aprovado. Durante coexistência,
 
 ## Automation Hooks
 
-- **Centrifugo subscribe** `omnichannel:business:{id}` no `useEffect`.
+- **Centrifugo subscribe** `omnichannel:business:{id}:channel:{canal}` no `useEffect`.
 - **Polling 5s SEMPRE** com cleanup no unmount + pausa visibilityState.
 - **Send via** `route('atendimento.inbox.send', conversationId)` —
   reusa contrato legacy (US-WA-069 + ADR 0142 notas internas).

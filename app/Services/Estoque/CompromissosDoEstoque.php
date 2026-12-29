@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Estoque;
 
+use App\Domain\Fsm\Models\StockReservation;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -33,11 +34,33 @@ final class CompromissosDoEstoque
 
         return $this->somar(
             $reservas()->when($filiais !== null, fn ($q) => $q->whereIn('r.location_id', $filiais))->selectRaw('r.variation_id, r.location_id, r.qty_reserved as qtd'),
-            // Com reserva, o pedido já está na linha de cima.
+            // Com reserva, o pedido já está na linha de cima. Só reserva de venda: a OS com o mesmo id não o esconde.
             $vendas('GREATEST(l.quantity - l.so_quantity_invoiced, 0)')->where('t.type', 'sales_order')->whereIn('t.status', ['ordered', 'partial'])
-                ->whereNotIn('t.id', $reservas()->whereNotNull('r.transaction_id')->select('r.transaction_id')),
-            $vendas('l.quantity')->where(fn ($q) => $q->where(fn ($w) => $w->where('t.type', 'production_sell')->where('t.status', 'draft'))->orWhere(fn ($w) => $w->where('t.type', 'sell_transfer')->where('t.status', 'pending'))),
+                ->whereNotIn('t.id', $reservas()->whereNotNull('r.transaction_id')->when(StockReservation::temTipoDoSujeito(), fn ($q) => $q->whereNull('r.subject_type'))->select('r.transaction_id')),
+            // A ordem que guardou o insumo (`ReservaDoInsumoDaOrdem`) também já está na linha das reservas.
+            $vendas('l.quantity')->where(fn ($q) => $q->where(fn ($w) => $w->where('t.type', 'production_sell')->where('t.status', 'draft')
+                ->whereNotExists(fn ($e) => $e->selectRaw('1')->from('stock_reservations as ro')->where('ro.business_id', $empresa)->where('ro.status', 'active')->whereColumn('ro.transaction_id', 't.mfg_parent_production_purchase_id')
+                    ->whereColumn('ro.variation_id', 'l.variation_id')->when(StockReservation::temTipoDoSujeito(), fn ($s) => $s->whereNull('ro.subject_type'))))->orWhere(fn ($w) => $w->where('t.type', 'sell_transfer')->where('t.status', 'pending'))),
         );
+    }
+
+    /**
+     * As duas contas da empresa inteira, para quem decide item a item quanto comprar (requisição pelo mínimo e motor).
+     *
+     * @return array{chega: array<int, array<int, float>>, prometido: array<int, array<int, float>>} cada uma variação => [filial => quantidade]
+     */
+    public function porVariacao(int $empresa): array
+    {
+        $mapa = function (Builder $q): array {
+            $m = [];
+            foreach ($q->get() as $x) {
+                $m[(int) $x->variation_id][(int) $x->location_id] = round((float) $x->qtd, 4);
+            }
+
+            return $m;
+        };
+
+        return ['chega' => $mapa($this->aChegar($empresa)), 'prometido' => $mapa($this->prometido($empresa))];
     }
 
     /** @param list<int>|null $filiais */

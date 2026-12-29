@@ -23,6 +23,7 @@ use Modules\Jana\Services\ContextSnapshotService;
 use Modules\Jana\Services\SuggestionEngine;
 use Modules\Jana\Services\Telemetry\LangfuseClient;
 use Modules\Jana\Services\Telemetry\TraceContext;
+use Modules\Jana\Support\RespostaQueFalhou;
 
 /**
  * Chat é o entry-point do módulo (ver adr/arq/0002).
@@ -414,7 +415,15 @@ class ChatController extends Controller
         $conversa = Conversa::findOrFail($id);
         abort_unless($conversa->user_id === auth()->id(), 403);
 
-        $conversa->update($request->only(['titulo', 'status']));
+        // O `status` que a pessoa pode pôr é arquivar/desarquivar. `assunto` é da
+        // máquina dos assuntos (AssuntosDaJana) e qualquer outro valor quebrava a lista
+        // (auditoria Jana 2026-12-22, P4.5).
+        $dados = $request->validate([
+            'titulo' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'status' => ['sometimes', 'string', 'in:ativa,arquivada'],
+        ]);
+
+        $conversa->update($dados);
 
         return response()->json(['ok' => true]);
     }
@@ -621,7 +630,7 @@ class ChatController extends Controller
                             'type' => 'error',
                             'message' => 'Não foi possível concluir a resposta.',
                         ]);
-                        $textoCompleto = $textoCompleto !== '' ? $textoCompleto : '_(erro)_';
+                        $textoCompleto = $textoCompleto !== '' ? $textoCompleto : RespostaQueFalhou::ERRO_NO_FLUXO;
                     }
 
                     $outcome = $path === 'brief'
@@ -641,7 +650,7 @@ class ChatController extends Controller
                     $result = $cancelled
                         ? 'cancelled'
                         : ($controllerError !== null
-                            ? ($textoCompleto !== '_(erro)_' ? 'partial_error' : 'error')
+                            ? ($textoCompleto !== RespostaQueFalhou::ERRO_NO_FLUXO ? 'partial_error' : 'error')
                             : $adapterStatus);
 
                     // Persiste a resposta parcial inclusive no abandono: o que
@@ -649,13 +658,17 @@ class ChatController extends Controller
                     $uso = $path === 'brief'
                         ? ['tokens_in' => null, 'tokens_out' => null]
                         : $this->ai->ultimoUsoTokens();
+                    // O estado vem de quem respondeu, nunca do que a resposta diz (UC-IALIM-11).
+                    $falhou = in_array($result, ['error', 'partial_error'], true)
+                        || ($path === 'brief' && RespostaQueFalhou::soAviso($textoCompleto))
+                        || ($cancelled && trim($textoCompleto) === '');
                     $msgAssistant = Mensagem::create([
                         'conversa_id' => $conversa->id,
                         'role' => 'assistant',
                         'content' => $textoCompleto,
                         'tokens_in' => $uso['tokens_in'] ?? null,
                         'tokens_out' => $uso['tokens_out'] ?? null,
-                    ]);
+                    ] + ($falhou ? ['falhou' => true] : []));
 
                     // O que ela montou a pedido vira artefato (UC-JUNICA-66); decisão em cartão fica na conversa.
                     $artefato = $guardaArtefato && $result === 'ok' && ! in_array($path, ['clarify', 'dry_run'], true) && ($outcome['cartoes'] ?? []) === []
@@ -750,7 +763,13 @@ class ChatController extends Controller
      */
     public function escolher(Request $request, $id)
     {
-        $sugestao = Sugestao::findOrFail($id);
+        $sugestao = $this->sugestaoDoUsuario($id);
+
+        // Escolher cria Meta + Período + Fonte: o mesmo ato que `MetasController@store`
+        // só faz com `jana.metas.manage` (UC-JPERM-03). Sem isto, `jana.chat` bastava
+        // para criar meta pelo atalho da conversa (auditoria Jana 2026-12-22, P4.1).
+        abort_unless($request->user()->can('jana.metas.manage'), 403);
+
         $payload  = $sugestao->payload_json;
 
         $meta = Meta::create([
@@ -790,9 +809,27 @@ class ChatController extends Controller
 
     public function rejeitar(Request $request, $id)
     {
-        Sugestao::findOrFail($id)->update(['rejeitada_em' => now()]);
+        $this->sugestaoDoUsuario($id)->update(['rejeitada_em' => now()]);
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * A sugestão nasce numa conversa, e a conversa tem dono. O escopo de tenant
+     * (via parent) só separa empresas; quem separa duas pessoas da MESMA empresa é o
+     * `user_id` da conversa — a mesma regra do `show`/`updateConversa` (UC-JPERM-06).
+     * Auditoria Jana 2026-12-22, P2.1.
+     */
+    private function sugestaoDoUsuario($id): Sugestao
+    {
+        $sugestao = Sugestao::with('conversa')->findOrFail($id);
+
+        abort_unless(
+            $sugestao->conversa !== null && (int) $sugestao->conversa->user_id === (int) auth()->id(),
+            403
+        );
+
+        return $sugestao;
     }
 
     // ── Cockpit REMOVIDO na onda 4 da fusão (US-COPI-148, 2026-08-07) ───────

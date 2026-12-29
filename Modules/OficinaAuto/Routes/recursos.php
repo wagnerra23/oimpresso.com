@@ -57,6 +57,10 @@ Route::middleware(['SetSessionData', 'auth', 'language', 'timezone', 'AdminSideb
             Route::post('ordens-servico/{order}/items/{item}/casco', [ItemRecursosController::class, 'casco'])->name('item.casco');
             Route::post('ordens-servico/{order}/items/{item}/defeito', [ItemRecursosController::class, 'defeito'])->name('item.defeito');
         });
+        $recurso('casco_fornecedor', function () {
+            Route::post('ordens-servico/{order}/items/{item}/casco-recusado', [ItemRecursosController::class, 'cascoRecusado'])->name('item.casco.recusado');
+            Route::post('ordens-servico/{order}/items/{item}/casco-credito', [ItemRecursosController::class, 'cascoCredito'])->name('item.casco.credito');
+        });
         $recurso('entrega', function () {
             Route::get('carros-parados', [GestaoOficinaController::class, 'parados'])->name('parados');
             Route::get('residuos', [GestaoOficinaController::class, 'residuos'])->name('residuos');

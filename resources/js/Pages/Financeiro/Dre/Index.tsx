@@ -31,7 +31,9 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { BalancoView, type BalancoData } from './_components/BalancoView';
 import { BalanceteView, type BalanceteData } from './_components/BalanceteView';
 import { CusteioView, type CusteioData } from './_components/CusteioView';
+import AcoesDaTela from '@/Pages/Financeiro/_shared/AcoesDaTela';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+import type { PageHeaderOverflowItem } from '@/Components/shared/PageHeaderTabs';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 
 // ---------- Tipos das linhas (espelha DRE_LINES canon TelaDRE) ----------
@@ -269,11 +271,12 @@ function CelulaDelta({ l, padY, extra, invertida }: { l: Linha; padY: string; ex
   // Sem valor no mês anterior não há base de comparação: o backend devolve 0 nesse caso,
   // e "0%" ao lado de um valor novo dizia "não mudou". Mostra "—" e explica no title.
   const semBase = l.prev === 0;
+  // UC-DRE-14: o sinal diz se a linha subiu ou caiu (despesa maior é +); a cor diz se foi bom para o resultado.
   const cor = invertida
     ? 'text-white'
-    : semBase || l.delta_pct === 0
+    : semBase || l.v === l.prev
       ? 'text-[var(--text-dim)]'
-      : l.delta_pct > 0
+      : l.v > l.prev
         ? 'text-[var(--pos)]'
         : 'text-[var(--neg)]';
   return (
@@ -478,8 +481,8 @@ function Demonstrativo({
                     {colPrev}
                   </th>
                   <th scope="col" className="px-2 py-2 text-right font-medium w-[80px]">
-                    <span aria-hidden="true" title="Variação sobre o mês anterior">Δ</span>
-                    <span className="sr-only">Variação sobre o mês anterior</span>
+                    <span aria-hidden="true" title="Variação sobre o mês anterior. Em deduções, custos e despesas, + é gasto maior.">Δ</span>
+                    <span className="sr-only">Variação sobre o mês anterior. Em deduções, custos e despesas, mais é gasto maior.</span>
                   </th>
                   <th scope="col" className="pl-2 pr-6 py-2 w-[160px]">
                     <span className="sr-only">Participação (gráfico)</span>
@@ -682,6 +685,21 @@ function FinanceiroDre({
   custeio,
 }: Props) {
   const abaAtiva: AbaAtiva = aba ?? 'demonstrativo';
+  const acoesDaTela: PageHeaderOverflowItem[] = [
+    // B6 "botões honestos" (2026-05-31): só permanece a ação que tem
+    // capacidade real AGORA. Reentram quando a capacidade existir.
+    {
+      key: 'exportar-csv',
+      label: 'Exportar CSV',
+      icon: <Download size={13} />,
+      onClick: () => {
+        // Rota real GET /financeiro/dre/export-csv (DreController::exportCsv,
+        // StreamedResponse BOM UTF-8), do mesmo mês que está na tela.
+        window.location.href = urlExport('csv', meta?.anchor_mes);
+      },
+      title: 'Baixar DRE em CSV (Excel BR)',
+    },
+  ];
 
   return (
     <div className="fin-curadoria vendas-aplus">
@@ -705,23 +723,10 @@ function FinanceiroDre({
             <span className="text-[var(--text-dim)]">Carregando o período…</span>
           )
         }
-        below={<FinanceiroAbas active="dre" extraOverflowItems={[
-              // B6 "botões honestos" (2026-05-31): só permanece a ação que tem
-              // capacidade real AGORA. Reentram quando a capacidade existir.
-              {
-                key: 'exportar-csv',
-                label: 'Exportar CSV',
-                icon: <Download size={13} />,
-                onClick: () => {
-                  // Rota real GET /financeiro/dre/export-csv (DreController::exportCsv,
-                  // StreamedResponse BOM UTF-8), do mesmo mês que está na tela.
-                  window.location.href = urlExport('csv', meta?.anchor_mes);
-                },
-                title: 'Baixar DRE em CSV (Excel BR)',
-              },
-            ]} />}
+        below={<FinanceiroAbas active="dre" extraOverflowItems={acoesDaTela} />}
       >
         <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
+          <AcoesDaTela itens={acoesDaTela} />
           {/* FIN-1 (2026-09-23): rótulo "Novo título" = protótipo (TelaDRE / financeiro-page.jsx:224). */}
           <PageHeaderPrimary
             label="Novo título"

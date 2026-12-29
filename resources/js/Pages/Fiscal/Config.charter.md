@@ -45,7 +45,7 @@ linkando para `/nfe-brasil/tributacao`.
 5. Link "Editar" → `/nfe-brasil/configuracao/certificado` (módulo emissor canon)
 6. Permissão `fiscal.config.edit`
 7. Cadastro do contador (nome, e-mail, CRC) no card Envio de documentos — `POST /fiscal/config/contador`, mesmo gate; salvar cria o papel `Contador#{business}` se faltar (playbook Fiscal thread 15c · D-CONTADOR · `UC-FCFG-08`/`09`)
-8. Card NFS-e (`nfse_provider_configs`, `POST /nfse/configuracao`, mesmo gate): ambiente e prestador (`UC-FCFG-13`/`14`), classificação RTC do serviço padrão (`UC-FCFG-20`) e alíquota efetiva do Simples do ME/EPP, que vai na DPS como `pTotTribSN` (`UC-FCFG-22`, decisão [W] 2026-12-21 "Aprovo a opção (a)")
+8. Card NFS-e (`nfse_provider_configs`, `POST /nfse/configuracao`, mesmo gate): ambiente e prestador (`UC-FCFG-13`/`14`), classificação RTC do serviço padrão (`UC-FCFG-20`) e alíquota efetiva do Simples do ME/EPP, que vai na DPS como `pTotTribSN` (`UC-FCFG-22`, decisão [W] 2026-12-21 "Aprovo a opção (a)"). A alíquota sem a confirmação do contador é provisória e não vai para produção (`UC-FCFG-36`, decisão [W] 2026-12-28)
 
 ## Non-Goals (PR #3 · reconciliado 2026-09-02)
 

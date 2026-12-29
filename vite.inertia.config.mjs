@@ -24,7 +24,7 @@ const backendInstalled = fs.existsSync(
 export default defineConfig({
   plugins: [
     laravel({
-      input: ['resources/css/inertia.css', 'resources/js/app.tsx'],
+      input: ['resources/css/inertia.css', 'resources/js/app.tsx', 'resources/js/menu-na-tela-antiga.tsx'],
       ssr: 'resources/js/ssr.tsx',
       refresh: true,
       buildDirectory: 'build-inertia',

@@ -109,6 +109,7 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 | UC-PUREDT-13 | A tela que já estava aberta antes da publicação salva certo | must `[V0]` | US-COM-037 | `EditarCompraSemPerdaTest` | 🧪 comportamento · na lane |
 | UC-PUREDT-14 | Campo ausente mantém o gravado; campo vazio limpa | must `[V0]` | US-COM-037 | `EditarCompraSemPerdaTest` | 🧪 comportamento · na lane |
 | UC-PUREDT-15 | O comando só de leitura lista as compras com sinal do defeito | should | US-COM-037 | `EditarCompraSemPerdaTest` | 🧪 comportamento · na lane |
+| UC-PUREDT-20 | Outra pessoa mudou a compra enquanto a tela estava aberta | must `[V0]` | US-USER-004 | `EditarCompraSemPerdaTest` | 🧪 comportamento · na lane |
 
 ---
 
@@ -321,6 +322,14 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 - **Teste:** [`EditarCompraSemPerdaTest`](../../../../tests/Feature/Purchase/EditarCompraSemPerdaTest.php)
 - **Status: 🧪 comportamento · na lane**
 
+## UC-PUREDT-20 · Outra pessoa mudou a compra enquanto a tela estava aberta · `must` `[V0]`
+
+- **Persona:** duas pessoas lançando a mesma nota.
+- **Aceite:** Dado que outra pessoa salvou a compra ou um item dela depois que eu abri · Quando salvo · Então sou avisado e nada
+  é gravado · E, se eu confirmar, a minha vale · E o formulário antigo salva como sempre.
+- **Teste:** [`EditarCompraSemPerdaTest`](../../../../tests/Feature/Purchase/EditarCompraSemPerdaTest.php)
+- **Status: 🧪 comportamento · na lane**
+
 ---
 
 ## `[BACKLOG]` — achados sem contrato em 2 fontes, ou sem teste que os defenda
@@ -363,3 +372,5 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 2. **O charter está `status: draft`** e sem Non-Goals/Anti-hooks. Este `casos.md` derivou das
    §Regras invariantes (R-PUR-001/005/006/007), que existem — mas a lei da tela está incompleta até
    [W] preencher as duas seções.
+
+- 2026-12-28 · [W+C] "Imposto global" só aparece na compra que já o tem; o total gravado não muda (ADR ARQ-0008).

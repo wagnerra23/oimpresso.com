@@ -50,7 +50,7 @@ class MobileMarcacaoService
 {
     /** Accuracy GPS maxima aceita (metros). >500m sugere GPS off ou spoof. */
     /** Segundo toque do mesmo tipo dentro deste tempo é a mesma batida. */
-    private const REPETIDA_ATE_SEG = 60;
+    public const REPETIDA_ATE_SEG = 60;
 
     public const GPS_ACCURACY_MAX_METROS = 500.0;
 
@@ -159,6 +159,18 @@ class MobileMarcacaoService
                     'usuario_criador_id'    => (int) ($payload['usuario_criador_id'] ?? $funcionarioId),
                 ]);
         });
+
+        // Repetição: nada novo foi gravado, então o log de "registrada" abaixo não vale.
+        if (! $marcacao->wasRecentlyCreated) {
+            Log::info('ponto.mobile.marcacao.repetida', [
+                'business_id'    => $businessId,
+                'funcionario_id' => $funcionarioId,
+                'marcacao_id'    => (string) $marcacao->id,
+                'tipo'           => (string) $payload['tipo'],
+            ]);
+
+            return $marcacao;
+        }
 
         // Audit estruturado (sem PII — apenas IDs + hash truncado)
         Log::info('ponto.mobile.marcacao.registrada', [

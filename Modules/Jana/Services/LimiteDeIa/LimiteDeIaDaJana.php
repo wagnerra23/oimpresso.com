@@ -11,6 +11,7 @@ use App\Support\Plataforma\RegistroDeUsoDeIa;
 use Illuminate\Support\Facades\Cache;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Entities\Mensagem;
+use Modules\Jana\Support\RespostaQueFalhou;
 
 /**
  * Quanto de IA a empresa usou no mês e o limite dela (UC-IALIM-01..06).
@@ -78,13 +79,13 @@ class LimiteDeIaDaJana implements LimiteDeIa
         ]);
     }
 
-    /** Desde o dia 1º: respostas da Jana mais os usos das outras funções. */
+    /** Desde o dia 1º: respostas da Jana, menos as que falharam (UC-IALIM-10), mais os usos das outras funções. */
     public function respostasNoMes(int $businessId): int
     {
-        $daJana = Mensagem::query()
+        $daJana = RespostaQueFalhou::tirarDe(Mensagem::query()
             ->where('role', 'assistant')
             ->where('created_at', '>=', now()->startOfMonth())
-            ->whereIn('conversa_id', Conversa::query()->where('business_id', $businessId)->select('id'))
+            ->whereIn('conversa_id', Conversa::query()->where('business_id', $businessId)->select('id')))
             ->count();
 
         return $daJana + $this->registro->usosNoMes($businessId, self::CHAMADA_INTERNA);

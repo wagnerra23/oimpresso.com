@@ -34,7 +34,8 @@ use Illuminate\Support\Facades\Log;
  *      passa a `released`.
  * 3. **Status `cancelled` + `cancelled_at`.** A venda sai dos relatórios que filtram
  *    `status = 'final'`. Idempotente: venda já `cancelled` não devolve estoque de novo.
- * 4. **Título:** sem pagamento, o título do Financeiro é cancelado (`cancelarSeExistir`, sem
+ * 4. **Pedido de venda:** o que a venda faturou volta a ficar pendente no pedido (`devolverAoPedido`).
+ * 5. **Título:** sem pagamento, o título do Financeiro é cancelado (`cancelarSeExistir`, sem
  *    apagar — append-only).
  *
  * Vendas antigas já canceladas pela FSM e ainda `final` NÃO são tocadas aqui: só com dry-run
@@ -63,6 +64,12 @@ final class CancelamentoDaVenda
             [$transactionId, $businessId],
         );
         $pendencias = [];
+        // US-ESTOQUE-080: venda de mês fechado não se cancela, e a pessoa lê o motivo e a saída.
+        $venda = Transaction::where('business_id', $businessId)->whereKey($transactionId)->first();
+        $fechado = $venda === null ? null : app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->recusaDeMudar($venda);
+        if ($fechado !== null) {
+            $pendencias[] = "{$fechado} Em vez de cancelar, registre a devolução com a data de hoje.";
+        }
         if ((float) $r->recebido > 0) {
             $valor = number_format((float) $r->recebido, 2, ',', '.');
             $pendencias[] = "A venda tem R$ {$valor} recebidos ({$r->n} pagamento(s)). Devolva ou remova os pagamentos na própria venda e cancele de novo.";
@@ -131,6 +138,9 @@ final class CancelamentoDaVenda
 
         // forceFill: o Larastan tipa `status` pelo enum da migration original, sem 'cancelled'.
         $venda->forceFill(['status' => 'cancelled', 'cancelled_at' => now()])->save();
+
+        // US-ESTOQUE-092: o que esta venda faturou de um pedido volta a ficar pendente nele.
+        $this->transactionUtil->devolverAoPedido($venda);
 
         $titulo = false;
         $servico = '\\Modules\\Financeiro\\Services\\TituloAutoService';

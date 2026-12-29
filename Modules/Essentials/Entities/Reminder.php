@@ -31,7 +31,6 @@ class Reminder extends Model
      * `name` pode conter PII (nome de cliente/colaborador) — log redacted via
      * PiiRedactor antes de subir pro activity_log (responsabilidade do caller).
      *
-     * @see Modules\Essentials\Config\retention.php
      */
     public function getActivitylogOptions(): LogOptions
     {

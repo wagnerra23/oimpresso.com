@@ -55,6 +55,9 @@ class NotificadorClienteWhatsapp
 
     private const TIPOS_CANAL = [Channel::TYPE_WHATSAPP_WHATSMEOW, Channel::TYPE_WHATSAPP_BAILEYS];
 
+    /** Id da mensagem enfileirada pela última chamada; null quando nada entrou na fila. */
+    public ?int $ultimaMensagemId = null;
+
     /**
      * @param  list<array{url: string, type?: string, caption?: string|null}>  $anexos
      * @param  \DateTimeInterface|null  $quando  envio agendado (régua/anti-ban); null = assim que a fila pegar
@@ -79,6 +82,7 @@ class NotificadorClienteWhatsapp
         if (! in_array($evento, self::EVENTOS, true)) {
             throw new \InvalidArgumentException("Evento '{$evento}' inválido. Use: ".implode('|', self::EVENTOS).'.');
         }
+        $this->ultimaMensagemId = null;
         $anexos = array_map(fn ($a) => $this->validarAnexo($a), $anexos);
         $ctx = ['business_id' => $businessId, 'contact_id' => $contactId, 'evento' => $evento];
 
@@ -127,9 +131,16 @@ class NotificadorClienteWhatsapp
         ]);
         $conversa->forceFill(['last_outbound_at' => now(), 'last_message_at' => now()])->save();
 
+        $this->ultimaMensagemId = (int) $mensagem->id;
+
+        // O job confere recusa e trava de novo antes de enviar: entre a fila e o envio o cliente pode ter
+        // pedido para parar. O sigiloso não: é o código que a própria pessoa acabou de pedir.
         $job = $gravado === null
-            ? DespacharMensagemDoSistemaJob::dispatch($businessId, (int) $mensagem->id)
+            ? DespacharMensagemDoSistemaJob::dispatch($businessId, (int) $mensagem->id, $contactId, app(TravaDeEnvioAoCliente::class)->suspensa() ? null : 'whatsapp.fila.'.$evento)
             : DespacharMensagemSigilosaJob::dispatch($businessId, (int) $mensagem->id, $this->comAnexos($texto, $anexos));
+        // Quem chamou pode estar numa transação: a fila só vê a mensagem depois que ela existe, e nada sai
+        // se a transação for desfeita.
+        $job->afterCommit();
         if ($quando !== null) {
             $job->delay($quando);
         }
@@ -147,6 +158,7 @@ class NotificadorClienteWhatsapp
      */
     public function notificarNumero(int $businessId, string $celular, string $nome, string $texto, ?string $gravado = null, ?string $rotulo = null): ResultadoNotificacao
     {
+        $this->ultimaMensagemId = null;
         $ctx = ['business_id' => $businessId, 'evento' => 'convite'];
         $canal = $this->resolverCanal($businessId, 'outbound_default');
         if ($canal === null) {
@@ -189,9 +201,11 @@ class NotificadorClienteWhatsapp
         ]);
         $conversa->forceFill(['last_outbound_at' => now(), 'last_message_at' => now()])->save();
         // Com segredo (PIN): a mensagem gravada é a mascarada; o texto real só no job cifrado (E1).
-        $gravado === null
+        $this->ultimaMensagemId = (int) $mensagem->id;
+        $job = $gravado === null
             ? DespacharMensagemDoSistemaJob::dispatch($businessId, (int) $mensagem->id)
             : DespacharMensagemSigilosaJob::dispatch($businessId, (int) $mensagem->id, $texto);
+        $job->afterCommit();
 
         return ResultadoNotificacao::Enviado;
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Acesso;
 
+use App\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Passport;
@@ -19,6 +20,29 @@ final class AcessoDoAplicativo
     public static function encerrarDe(int $userId, ?string $menos = null): int
     {
         return self::encerrar(Passport::token()->newQuery()->where('user_id', $userId)->when($menos, fn ($q) => $q->whereKeyNot($menos)));
+    }
+
+    /**
+     * A empresa passou a pedir o código: quem tirou o acesso do aplicativo só com a senha entra de novo, agora com ele.
+     *
+     * @return int quantos estavam valendo
+     */
+    public static function encerrarSemCodigo(int $businessId): int
+    {
+        $fator = app(SegundoFator::class);
+        $centrais = array_map('intval', (array) config('connector.delphi_master_user_ids', []));
+        $n = 0;
+        foreach (User::query()->where('business_id', $businessId)->whereNotIn('id', $centrais)->with('roles')->lazyById(200) as $u) {
+            if (! $fator->exigido($u)) {
+                continue;
+            }
+            $desde = $fator->ligadoEm($u);
+            $n += self::encerrar(Passport::token()->newQuery()->where('user_id', $u->id)
+                ->whereIn('client_id', DB::table('oauth_clients')->where('password_client', 1)->select('id'))
+                ->when($desde !== null, fn ($q) => $q->where('created_at', '<', $desde)));
+        }
+
+        return $n;
     }
 
     /** @param  Builder<\Laravel\Passport\Token>  $acessos */

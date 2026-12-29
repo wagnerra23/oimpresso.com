@@ -1,7 +1,7 @@
 ---
 name: charter-write
 mission: "Substituir escrita manual de Page Charter por draft assistido + revisão humana."
-description: ATIVAR quando user pedir "criar charter da tela X", "escrever charter pra /caminho", "gerar charter de Index.tsx Y", "novo charter Page", "/charter-write {pagina}". Lê o `.tsx` da tela + Controller + topnav/routes pra inferir Mission/Goals/UX targets/Automation hooks; gera draft em `*.charter.md` ao lado do `.tsx`; PARA aguardando Wagner revisar Non-Goals + Anti-hooks (parte mais sensível, anti-alucinação). NUNCA marca charter como `status: live` sozinho — Wagner aprova.
+description: "ATIVAR quando user pedir 'criar charter da tela X', 'escrever charter pra /caminho', 'gerar charter de Index.tsx Y', 'novo charter Page', '/charter-write {pagina}'."
 type: process-skill
 status: active
 version: 1.0.0
@@ -162,3 +162,9 @@ ROI medido em F4 — M3 charter coverage Tier A.
 - [ADR 0101](../../../memory/decisions/0101-sistema-charter-capterra-governanca-escopo.md) — Sistema Charter-Capterra
 - [Sprint S6 F2](../../../memory/sprints/s6-charter-capterra/README.md) — esta skill nasce em F2
 - Charter exemplo: [Repair/Dashboard](../../../resources/js/Pages/Repair/Dashboard/Index.charter.md)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando user pedir "criar charter da tela X", "escrever charter pra /caminho", "gerar charter de Index.tsx Y", "novo charter Page", "/charter-write {pagina}". Lê o `.tsx` da tela + Controller + topnav/routes pra inferir Mission/Goals/UX targets/Automation hooks; gera draft em `*.charter.md` ao lado do `.tsx`; PARA aguardando Wagner revisar Non-Goals + Anti-hooks (parte mais sensível, anti-alucinação). NUNCA marca charter como `status: live` sozinho — Wagner aprova.

@@ -61,6 +61,7 @@ class RegrasDaEmpresaController extends Controller
             ['cota_na_equipe', 'A equipe da clínica conta no limite de usuários', 'Cadastrar gente na equipe para quando o limite do plano enche.'],
             ['avisar_plano', 'Avisa no menu que o plano acaba ou o limite enche', ($aviso = app(PlanoDaEmpresa::class)->aviso($businessId)) === null ? 'Hoje não há aviso para mostrar.' : 'O administrador passa a ver: '.$aviso['titulo'].'.'],
             ['troca_de_plano', 'A empresa pede a troca de plano sozinha', 'Em Minha assinatura, ela vê a conta e registra o pedido. Nada é cobrado nem avisado; espera a confirmação aqui.'],
+            ['avisos_proprios', 'A empresa cadastra os sistemas que recebem aviso dela', 'Em Segurança, o administrador dela cadastra o endereço e escolhe os avisos: venda, mensalidade ou auditoria.'],
         ]);
     }
 }

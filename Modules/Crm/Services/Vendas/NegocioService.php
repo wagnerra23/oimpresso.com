@@ -108,9 +108,42 @@ final class NegocioService
             if ($deFechar) {
                 $this->fechamento->fechar($businessId, $deal, (string) ($x['prometido'] ?? ''), $userId);
             }
+            if ($etapa['terminal']) {
+                TarefasDoNegocio::encerrar($businessId, $id, $para === Deal::STAGE_GANHO);
+            }
             $this->regras->aconteceu($businessId, $id, (int) $deal->owner_user_id, $etapa['terminal'] ? $para : 'etapa', $para);
 
             return $deal;
+        });
+    }
+
+    /**
+     * A proposta foi ao cliente: o negócio que ainda estava antes vai para a etapa Proposta, com o valor da primeira opção.
+     * Quem já passou dela não volta, e valor confirmado à mão não muda. Falta campo que a etapa exige, ou o funil não
+     * tem a etapa: fica onde está, porque a proposta já foi.
+     */
+    public function propostaMandada(int $businessId, int $id, float $valor, int $userId): void
+    {
+        DB::transaction(function () use ($businessId, $id, $valor, $userId) {
+            $deal = $this->travar($businessId, $id);
+            if (! $deal->getAttribute('valor_confirmado') && $valor > 0 && round((float) $deal->valor_estimado, 2) !== round($valor, 2)) {
+                $era = (float) $deal->valor_estimado;
+                $deal->setAttribute('valor_estimado', round($valor, 2));
+                $deal->setAttribute('versao', (int) $deal->getAttribute('versao') + 1);
+                $deal->save();
+                HistoriaDoNegocio::anotar($businessId, $id, 'edicao', 'Corrigido: valor pela proposta mandada', ['antes' => ['valor_estimado' => $era], 'depois' => ['valor_estimado' => round($valor, 2)]], $userId);
+            }
+            $ordem = array_column($this->funil->etapas($businessId, $deal->getAttribute('funil_id') !== null ? (int) $deal->getAttribute('funil_id') : null), 'id');
+            $aqui = array_search($deal->stage, $ordem, true);
+            $proposta = array_search(Deal::STAGE_PROPOSTA, $ordem, true);
+            if ($aqui === false || $proposta === false || $aqui >= $proposta) {
+                return;
+            }
+            try {
+                $this->mover($businessId, $id, Deal::STAGE_PROPOSTA, [], $userId);
+            } catch (\DomainException) {
+                // a etapa pede um campo que falta: a pessoa move quando preencher
+            }
         });
     }
 

@@ -97,6 +97,8 @@ class PedidosController extends Controller
                 'situacao_ml' => $p->status_external,
                 'total' => $p->total_amount !== null ? (float) $p->total_amount : null,
                 'venda_id' => $p->transaction_id !== null ? (int) $p->transaction_id : null,
+                // UC-PEDIDO-08: por que não virou venda, não saiu a nota ou não foi desfeita. Nulo = nada pendente.
+                'pendencia' => $p->getAttribute('falha_motivo'),
             ])->all();
     }
 }

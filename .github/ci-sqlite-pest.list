@@ -176,6 +176,8 @@ Modules/Forja/Tests/Feature/Motor/MotorConversaTest.php
 # Fase 4: envio com aprovação pelo hash, lote, recusa com motivo, regras do dono, regra de envio (ADR 0498).
 Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php
 Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php
+# Auditoria Forja 2026-12-22 (a2): a retransmissão da nota vai para a fila do motor, não para a default.
+Modules/Forja/Tests/Feature/Motor/RetransmitirNfeJobFilaTest.php
 Modules/Forja/Tests/Feature/Motor/ConferenciaTest.php
 # Simulação do financeiro (não dono) arrumando a conferência na empresa 98 e o motor cobrando depois.
 Modules/Forja/Tests/Feature/Motor/ConferenciaFinanceiroSimulacaoTest.php
@@ -229,6 +231,7 @@ Modules/Forja/Tests/Feature/Motor/ModeloDaIaDoMotorTest.php
 Modules/Forja/Tests/Feature/Motor/MotorEmailEAgendaTest.php
 tests/Feature/Form
 tests/Feature/Shell/MolduraAoLadoTest.php
+tests/Feature/Middleware/AvisoComIdentidadeTest.php
 tests/Feature/Services/FeatureFlagServiceTest.php
 tests/Feature/Services/GrowthBookCriarFeatureTest.php
 Modules/Jana/Tests/Feature/TaskRegistry/FsmTransitionGuardTest.php
@@ -409,6 +412,7 @@ tests/Feature/RouteHits/RouteHitsCommandsTest.php
 # Markup mestre a 2 casas nao reconstitui 7.000,00 (da 6.999,97) — piso e 4 casas, que e o que
 # variations.profit_percent (DECIMAL 22,4) ja guarda. DB-less: so aritmetica no App\Utils\Util. Sqlite-safe.
 tests/Feature/Produto/FormacaoPrecoParidadeLegadoTest.php
+tests/Feature/Providers/BladeDateFormatDirectivesTest.php
 # Tier 0 do canal público de feedback (US-INFRA-002 · ADR 0334): numa rota SEM auth o global
 # scope é no-op, quem isola o tenant é o HMAC da URL assinada. Trava que adulterar ?biz dá 403.
 # DB-less (o middleware `signed` decide antes do controller). Sqlite-safe.
@@ -782,6 +786,7 @@ tests/Feature/Testing/LimiteDeMemoriaResetTest.php
 # Feriado nacional calculado e mensagens de validação em português (sem banco).
 tests/Unit/FeriadosNacionaisTest.php
 tests/Unit/ValidacaoEmPortuguesTest.php
+tests/Unit/Services/ValoresAParteDaVendaTest.php
 # Trava do envio automático a cliente: arquivo novo que manda mensagem precisa estar classificado, em todo PR (sem banco).
 tests/Unit/Envio/PontosDeEnvioTest.php
 tests/Unit/Envio/TravaDeEnvioAoClienteTest.php
@@ -936,6 +941,7 @@ Modules/Financeiro/Tests/Feature/ListenersPorDispatcherContratoTest.php
 tests/Feature/Console/NfseQueueWorkerScheduleTest.php
 # Consumidor da fila juridico-ocr (2026-12-08): DB-less, lê o Schedule e a fila do LerProvaPorOcr.
 tests/Feature/Console/JuridicoOcrQueueWorkerScheduleTest.php
+tests/Feature/Console/WhatsappMidiaQueueWorkerScheduleTest.php
 # Estado "não medido" do DriftCheckResult (auditoria Governance L2, 2026-11-19): erro
 # simulado em cada checker → nao_medido, nunca clean; controle positivo → drifted. Os
 # testes de checker do Governance (Scorecard, AuditCommand) estão fora de lane, por isso
@@ -1052,3 +1058,42 @@ Modules/Jana/Tests/Feature/Chat/GraficoNoStreamTest.php
 Modules/Jana/Tests/Unit/GraficosDaRespostaTest.php
 tests/Feature/Services/GrowthBookAuditRuleSnapshotTest.php
 tests/Feature/Console/FlagAuditCompactarTest.php
+
+# ── Jana: destrutivos (dropIfExists em schema sintético), auditoria L10 (2026-12-22) ──
+# Estavam no bloco D de .github/jana-pest-quarantine.list (ou, o MensalidadesNaConversaTest,
+# em lugar nenhum): o jana-pest os barra por dropIfExists e a guarda era-sqlite os pula no
+# MySQL, então não executavam em ambiente nenhum. Aqui cada teste tem o próprio :memory:.
+# Medição: CT 100, sqlite :memory:, os 28 de uma vez, sem --filter: todos estes passam.
+Modules/Jana/Tests/Feature/Ai/Clarify/ClarifyCascadeServiceTest.php
+Modules/Jana/Tests/Feature/BriefDiarioServiceTest.php
+Modules/Jana/Tests/Feature/DsrServiceTest.php
+Modules/Jana/Tests/Feature/HealthSnapshotServiceTest.php
+Modules/Jana/Tests/Feature/HitTrackerServiceTest.php
+Modules/Jana/Tests/Feature/LgpdEsquecerTitularToolTest.php
+Modules/Jana/Tests/Feature/Mcp/AutomationRegistryMigrationTest.php
+Modules/Jana/Tests/Feature/Mcp/AutomationRegistrySyncTest.php
+Modules/Jana/Tests/Feature/Mcp/HandoffDiffToolTest.php
+Modules/Jana/Tests/Feature/Mcp/HandoffDraftToolTest.php
+Modules/Jana/Tests/Feature/Mcp/HandoffFetchSummarizedToolTest.php
+Modules/Jana/Tests/Feature/Mcp/InboxAutoCleanupJobTest.php
+Modules/Jana/Tests/Feature/Mcp/JanaWeeklyDigestCommandTest.php
+Modules/Jana/Tests/Feature/Mcp/JanaWeeklyDigestEmailTest.php
+Modules/Jana/Tests/Feature/Mcp/KbAnswerToolTest.php
+Modules/Jana/Tests/Feature/Mcp/MyInboxToolTest.php
+Modules/Jana/Tests/Feature/Mcp/TaskParserPreservaEstadoVivoTest.php
+Modules/Jana/Tests/Feature/Mcp/WeeklyDigestFetchToolTest.php
+Modules/Jana/Tests/Feature/McpMemoryHistoryWriteCapTest.php
+Modules/Jana/Tests/Feature/Memoria/Freshness/StalenessDetectorTest.php
+Modules/Jana/Tests/Feature/MensalidadesNaConversaTest.php
+Modules/Jana/Tests/Feature/ProfileDistillCommandTest.php
+Modules/Jana/Tests/Feature/Summarizer/AutoSummarizerServiceTest.php
+# ── Jana com o nome antigo (Copiloto), auditoria L10 (2026-12-22) ─────────────
+# Estavam fora de qualquer lane. Medidos no CT 100 em sqlite :memory: (arquivo inteiro,
+# sem --filter): todos passam, com assertions. Os que falharam foram para o bloco E
+# de .github/jana-pest-quarantine.list.
+tests/Feature/Modules/Copiloto/ApuracaoIdempotenciaTest.php
+tests/Feature/Modules/Copiloto/BridgeMemoriaChatTest.php
+tests/Feature/Modules/Copiloto/MeilisearchDriverPhase2Test.php
+tests/Feature/Modules/Copiloto/MetricasApuradorTest.php
+tests/Feature/Modules/Copiloto/SchedulerMetricasTest.php
+tests/Feature/Modules/Copiloto/SqlDriverSegurancaTest.php

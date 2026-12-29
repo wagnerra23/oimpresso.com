@@ -1,6 +1,6 @@
 ---
 name: audit-research-expert
-description: Auditor universal de maturidade — recebe um TEMA (ex "reranker", "knowledge-architecture", "session-handoff", "observability"), pesquisa estado-da-arte 2025-2026, compara com oimpresso, gera nota % weighted por área, top 10 gaps priorizados, e roadmap CONSOLIDAR vs EVOLUIR. Fase 1 do ciclo `/audit-and-fix`. ATIVAR via `Agent(subagent_type: "audit-research-expert")` quando user usar `/audit-and-fix` OU pedir "pesquisar, comparar com meu e dar % de gap".
+description: "Fase 1 do /audit-and-fix, ou 'pesquisar, comparar com o meu e dar % de gap': audita um tema contra o estado da arte, com nota, top 10 gaps e roadmap."
 model: opus
 tools:
   - Read
@@ -92,3 +92,9 @@ Validado 4× na sessão 2026-05-13:
 - `maturity-gap-expert` → GAP-ANALYSIS-91-100 (91% → roadmap 97-98%)
 
 Cada gerou artefato canônico 20-30KB com nota % + roadmap acionável.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Auditor universal de maturidade — recebe um TEMA (ex "reranker", "knowledge-architecture", "session-handoff", "observability"), pesquisa estado-da-arte 2025-2026, compara com oimpresso, gera nota % weighted por área, top 10 gaps priorizados, e roadmap CONSOLIDAR vs EVOLUIR. Fase 1 do ciclo `/audit-and-fix`. ATIVAR via `Agent(subagent_type: "audit-research-expert")` quando user usar `/audit-and-fix` OU pedir "pesquisar, comparar com meu e dar % de gap".

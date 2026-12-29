@@ -5,8 +5,8 @@ irmaos: Painel.charter.md (lei) · Painel.tsx (tela)
 tecnica: Caso de uso = o que a pessoa precisa conseguir + critério de aceite que o teste confere
 por_que: dinheiro cobrado duas vezes, prazo perdido ou prontuário aberto para quem não devia são prejuízo de verdade para a clínica, a associação e o escritório.
 owner: wagner
-last_run: "2026-12-25"
-related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-030, US-NUT-013]
+last_run: "2026-12-28"
+related_us: [US-ASSOC-060, US-ASSOC-061, US-ASSOC-062, US-CAPT-020, US-CLIN-010, US-CLIN-011, US-CLIN-012, US-CLIN-013, US-FISIO-120, US-JURIDICO-030, US-NUT-013]
 ---
 
 # Casos de uso e aceite: gestão da clínica, da associação e do escritório
@@ -113,7 +113,7 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Status: 🧪**
 
 ## UC-CLIGES-20 · Rascunho por IA · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então rascunho por IA: nome, CPF e telefone não saem, passa pelo limite e não grava no prontuário.
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então rascunho por IA: nome, CPF e telefone não saem, passa pelo limite e não grava no prontuário. **E:** se a IA não responder, a pessoa lê "A IA não respondeu agora" e pode tentar de novo; nada muda e o uso não conta.
 - **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-20`.
 - **Status: 🧪**
 
@@ -173,7 +173,7 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Status: 🧪**
 
 ## UC-CLIGES-32 · A IA não recebe sobrenome curto, telefone com espaço, RG, responsável nem acompanhante · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então a IA não recebe sobrenome curto, telefone com espaço, RG, responsável nem acompanhante. Endereço, nascimento, conta bancária e o nome de qualquer outra pessoa também saem, mesmo sem estar no cadastro.
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então a IA não recebe sobrenome curto, telefone com espaço, RG, responsável nem acompanhante. Endereço, nascimento, conta bancária e o nome de qualquer outra pessoa também saem, mesmo sem estar no cadastro. Num texto todo em maiúsculas sai cada nome, e não só o primeiro; a letra no meio ("Neuza M. Prates"), o nome comum em minúsculas, a rua em minúsculas com número, o CPF com barra e o e-mail com espaço também saem. "Dor Crônica" e "Lúpus Eritematoso" ficam.
 - **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-32`.
 - **Status: 🧪**
 
@@ -192,10 +192,62 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-35`.
 - **Status: 🧪**
 
+# Clínica: lote recolhido, controlados e vacinas · `/clinica/gestao/{lotes,controlados,vacinas}` · US-CLIN-011 a 013
+
+## UC-CLIGES-37 · Lote recolhido, controlados e vacinas nascem desligados · `must`
+- **Aceite:** Dado a clínica sem as funções ligadas · Quando alguém abre as telas ou tenta gravar · Então a resposta é 404, as abas não aparecem e o material comum continua igual. A clínica que já existia recebe as permissões novas uma vez só.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-37`.
+- **Status: 🧪**
+
+## UC-CLIGES-38 · Lote recolhido bloqueia o saldo e mostra quem avisar · `must`
+- **Aceite:** Dado 60 unidades, 15 consultas com 3 cada e 5 descartadas · Quando o lote é bloqueado · Então restam 10 bloqueadas e 15 pacientes a avisar. O lote é achado mesmo digitado sem traço ou espaço; consulta nova não usa; bloquear ou avisar de novo não repete; consulta reaberta tira o paciente da lista; desligar a função não solta o lote.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-38`.
+- **Status: 🧪**
+
+## UC-CLIGES-39 · Só quem pode vê os pacientes de um lote, e a abertura fica registrada · `must`
+- **Aceite:** Dado um lote usado em pacientes · Quando a recepção ou outra clínica abre a lista ou o arquivo · Então a rota recusa. A recepção só entra se a clínica liberar no ajuste. Cada abertura e cada arquivo baixado ficam no registro de acesso do paciente.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-39`.
+- **Status: 🧪**
+
+## UC-CLIGES-40 · Livro de controlado fecha a conta e não se apaga · `must`
+- **Aceite:** Dado 20 ampolas, 12 aplicadas e 1 quebrada · Quando se abre o livro · Então o saldo é 7 pelos movimentos, pelos lançamentos e pelas colunas. Perda sem motivo, uso acima do saldo e lote vencido são recusados. Dose e motivo ficam cifrados e o banco não deixa mudar nem apagar.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-40`.
+- **Status: 🧪**
+
+## UC-CLIGES-41 · Contagem diferente abre ocorrência · `must`
+- **Aceite:** Dado o livro com 7 · Quando a contagem dá 6 · Então a ocorrência fica aberta e o saldo não muda sozinho. Ela fecha com explicação, uma vez só. Se houve lançamento depois da contagem, acertar o saldo pede contagem nova.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-41`.
+- **Status: 🧪**
+
+## UC-CLIGES-42 · Controlado: repetir não grava de novo e estorno volta uma vez só · `must`
+- **Aceite:** Dado um uso gravado · Quando o mesmo envio chega de novo ou o estorno é repetido · Então o saldo muda uma vez só. Entrada que já foi usada e estorno não se estornam.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-42`.
+- **Status: 🧪**
+
+## UC-CLIGES-43 · A segunda pessoa é escolha da clínica · `must`
+- **Aceite:** Dado a regra desligada, só na perda ou em tudo · Quando alguém lança · Então a segunda pessoa é pedida conforme a regra. Ela precisa ser outra, da equipe e com acesso aos controlados, e confirma com o próprio login.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-43`.
+- **Status: 🧪**
+
+## UC-CLIGES-44 · Controlado e vacina recusam quem não pode, e não saem pela tela de material comum · `must`
+- **Aceite:** Dado quem não tem permissão ou é de outra clínica · Quando abre a tela, o arquivo ou grava · Então a rota recusa e o saldo não muda. Controlado e vacina não entram, não são descartados e não viram receita pela tela de material comum.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-44`.
+- **Status: 🧪**
+
+## UC-CLIGES-45 · Vacina sai do lote para o paciente, e temperatura fora da faixa isola o resto · `must`
+- **Aceite:** Dado 30 doses, 22 aplicadas e 2 descartadas · Quando a máxima passa da faixa · Então 6 doses ficam isoladas e não são aplicadas até o responsável liberar. A mesma vacina no mesmo dia para a mesma pessoa é recusada. Estornar devolve a dose uma vez.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-45`.
+- **Status: 🧪**
+
+## UC-CLIGES-46 · Dia sem leitura de temperatura aparece como pendência · `must`
+- **Aceite:** Dado uma geladeira cadastrada · Quando passa um dia sem anotação · Então o dia aparece como pendência até alguém anotar. Leitura no futuro, antiga demais ou que não é número é recusada. Freezer aceita temperatura negativa.
+- **Teste:** `EstoqueClinicoContratoTest`: `UC-CLIGES-46`.
+- **Status: 🧪**
+
 # Fisioterapia · `/fisio/gestao/*` · US-FISIO-120
 
 ## UC-CLIGES-36 · O mesmo pedido de série enviado de novo não marca outra leva · `must`
-- **Aceite:** Dado uma série marcada para um paciente, num dia, hora e profissional · Quando o mesmo pedido chega de novo, junto ou depois · Então nada novo é marcado e a tela diz quantas sessões já existem. Série cancelada pode ser marcada de novo; outro horário é outra série.
+- **Aceite:** Dado uma série marcada para um paciente, num dia, hora e profissional · Quando o mesmo pedido chega de novo, junto ou depois · Então nada novo é marcado e a tela diz quantas sessões já existem. Série cancelada pode ser marcada de novo; outro horário é outra série. Vale também quando a primeira sessão foi cancelada ou remarcada: o aviso diz quantas continuam marcadas e quando é a última.
 - **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-36`.
 - **Status: 🧪**
 
@@ -235,12 +287,12 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Status: 🧪**
 
 ## UC-FGES-09 · Com a cifra ligada, pré-anamnese, laudo biopsicossocial e documento emitido também ficam ilegíveis no banco · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então com a cifra ligada, pré-anamnese, laudo biopsicossocial e documento emitido também ficam ilegíveis no banco. Os objetivos da ficha também.
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então com a cifra ligada, pré-anamnese, laudo biopsicossocial e documento emitido também ficam ilegíveis no banco. Os objetivos da ficha também. O medicamento, a comorbidade escrita, as notas do exercício, a instrução de parada, o recado do check-in e o da consulta, a leitura do documento e o histórico do medicamento alterado também.
 - **Teste:** `GestaoDaFisioterapiaTest`: `UC-FGES-09`.
 - **Status: 🧪**
 
 ## UC-FGES-10 · Baixar o prontuário, abrir o preparo e gravar na ficha entram no relatório de acessos, uma linha cada · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então baixar o prontuário, abrir o preparo e gravar na ficha entram no relatório de acessos, uma linha cada. O que a mesma tela carrega depois conta na mesma abertura.
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então baixar o prontuário, abrir o preparo e gravar na ficha entram no relatório de acessos, uma linha cada. O que a mesma tela carrega depois conta na mesma abertura. Outra tela e arquivo baixado têm sempre a própria linha.
 - **Teste:** `GestaoDaFisioterapiaTest`: `UC-FGES-10`.
 - **Status: 🧪**
 
@@ -476,6 +528,56 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Teste:** `GestaoDaAssociacaoVidaContratoTest`: `UC-ASSOCV-44`.
 - **Status: 🧪**
 
+## UC-ASSOCV-45 · 120 pacotes, 10 vencidos e 40 cestas de 2 deixam 30, no saldo e nos lotes · `must`
+- **Aceite:** Dado a empresa com a função ligada e 120 pacotes doados, 10 deles com validade mais curta · Quando os 10 vencem e saem do estoque, e 40 famílias recebem uma cesta de 2 · Então restam 30 no saldo da filial e na soma dos lotes, e a prestação de contas do doador diz 120, 80, 10 e 30, sem nome de família.
+- **Teste:** `AlimentosDoadosContratoTest`: `UC-ASSOCV-45`.
+- **Status: 🧪**
+
+## UC-ASSOCV-46 · Sai primeiro o que vence antes, e vencido não entra em cesta · `must`
+- **Aceite:** Dado lotes com validades diferentes, um sem data e um vencido · Quando a cesta é entregue · Então sai do lote que vence antes, o sem data fica por último, o vencido não sai, e a cesta que só fecharia com vencido é recusada.
+- **Teste:** `AlimentosDoadosContratoTest`: `UC-ASSOCV-46`.
+- **Status: 🧪**
+
+## UC-ASSOCV-47 · A segunda cesta no mês pede autorização e motivo · `must`
+- **Aceite:** Dado uma família que já recebeu no mês · Quando alguém entrega outra · Então sem a permissão é recusada; com ela, só com o motivo escrito; no mês seguinte sai normalmente.
+- **Teste:** `AlimentosDoadosContratoTest`: `UC-ASSOCV-47`.
+- **Status: 🧪**
+
+## UC-ASSOCV-48 · Clique repetido grava uma vez, e cancelar devolve aos mesmos lotes uma vez só · `must`
+- **Aceite:** Dado uma doação e uma entrega gravadas · Quando a pessoa clica de novo ou cancela duas vezes · Então há um só registro, o saldo e cada lote voltam ao que eram uma vez, e doação que já saiu em parte não se cancela.
+- **Teste:** `AlimentosDoadosContratoTest`: `UC-ASSOCV-48`.
+- **Status: 🧪**
+
+## UC-ASSOCV-49 · Alimentos: desligada não existe, e a vizinha e quem não tem permissão são recusados na rota · `must`
+- **Aceite:** Dado as doze gravações e a tela · Quando a função está desligada, falta a permissão ou a pessoa é de outra empresa · Então a rota responde 404, 403 ou recusa, e nada muda; quem só recebe alimento não vê família nenhuma.
+- **Teste:** `AlimentosDoadosContratoTest`: `UC-ASSOCV-49`.
+- **Status: 🧪**
+
+## UC-ASSOCV-50 · Nome da família só na tela de quem atende, e o Início avisa o que vence · `must`
+- **Aceite:** Dado uma família atendida e alimento perto de vencer · Quando se olha o banco, o ajuste de estoque, a trilha e o Início · Então o nome não aparece em nenhum deles, e o Início traz só a quantidade.
+- **Teste:** `AlimentosDoadosContratoTest`: `UC-ASSOCV-50`.
+- **Status: 🧪**
+
+## UC-ASSOCV-51 · 10 cadeiras, 7 emprestadas e 1 no conserto deixam 2 livres; voltam 2 e ficam 5 e 4 · `must`
+- **Aceite:** Dado 10 cadeiras no Patrimônio · Quando 7 saem, 1 vai para conserto e depois voltam 2 · Então os livres são 2 e depois 4, com 5 emprestadas, também na conta direta das linhas; pedir ou baixar mais do que há livre é recusado.
+- **Teste:** `EmprestimoAoAssociadoContratoTest`: `UC-ASSOCV-51`.
+- **Status: 🧪**
+
+## UC-ASSOCV-52 · Véspera e atraso aparecem com nome e telefone · `must`
+- **Aceite:** Dado um empréstimo que vence amanhã · Quando chega a véspera e depois passa o prazo · Então a tela diz "Vence amanhã" e "Atrasado há 3 dias" com nome e telefone, o Início mostra só a quantidade, e nada é enviado.
+- **Teste:** `EmprestimoAoAssociadoContratoTest`: `UC-ASSOCV-52`.
+- **Status: 🧪**
+
+## UC-ASSOCV-53 · Devolução em partes separa o conserto, e só associado ativo leva · `must`
+- **Aceite:** Dado 3 bens emprestados a um associado · Quando voltam em partes, com um para conserto, ou o clique se repete · Então cada devolução conta uma vez, nunca passa do que falta, e quem não é associado ativo é recusado.
+- **Teste:** `EmprestimoAoAssociadoContratoTest`: `UC-ASSOCV-53`.
+- **Status: 🧪**
+
+## UC-ASSOCV-54 · Empréstimos: desligada não existe, e a manutenção antiga não muda o saldo · `must`
+- **Aceite:** Dado um empréstimo e uma manutenção do Patrimônio sem quantidade · Quando a função está desligada, falta a permissão ou a pessoa é de outra empresa · Então a rota recusa, nada muda, e a manutenção sem quantidade segue sem mexer nos livres.
+- **Teste:** `EmprestimoAoAssociadoContratoTest`: `UC-ASSOCV-54`.
+- **Status: 🧪**
+
 # Captação · `/captacao/gestao/*` · US-CAPT-020
 
 ## UC-CAPTX-01 · Tudo nasce desligado, quem só lê não grava e a vizinha não alcança o projeto · `must`
@@ -529,7 +631,7 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Status: 🧪**
 
 ## UC-CAPTX-11 · A IA só devolve rascunho para copiar, sem documento no pedido e dentro do limite da empresa · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então a IA só devolve rascunho para copiar, sem documento no pedido e dentro do limite da empresa. Nome, documento, telefone, endereço e conta não vão no pedido, e só provedor que não treina com o conteúdo recebe.
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então a IA só devolve rascunho para copiar, sem documento no pedido e dentro do limite da empresa. Nome, documento, telefone, endereço e conta não vão no pedido, e só provedor que não treina com o conteúdo recebe. **E:** se a IA não responder, a pessoa lê "A IA não respondeu agora" e pode tentar de novo; nada muda e o uso não conta.
 - **Teste:** `CaptacaoExecucaoContratoTest`: `UC-CAPTX-11`.
 - **Status: 🧪**
 
@@ -691,7 +793,7 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Status: 🧪**
 
 ## UC-JURG-31 · Rascunho por IA · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então rascunho por IA: com fonte, sem o nome da pessoa no pedido, avisa citação de fora e só vale depois de aceito. Nome em maiúsculas ou sem acento, parente, documento, telefone, endereço e conta não vão no pedido. Cada parte tem a sua marca e volta com o nome certo; o que não volta fica como "[completar: …]" e impede a aprovação.
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então rascunho por IA: com fonte, sem o nome da pessoa no pedido, avisa citação de fora e só vale depois de aceito. Nome em maiúsculas ou sem acento, parente, documento, telefone, endereço e conta não vão no pedido. Cada parte tem a sua marca e volta com o nome certo; o que não volta fica como "[completar: …]" e impede a aprovação. **E:** se a IA não responder, a pessoa lê "A IA não respondeu agora" e pode tentar de novo; nada muda e o uso não conta.
 - **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-31`.
 - **Status: 🧪**
 
@@ -783,6 +885,17 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 ## UC-JURG-49 · No caso do escritório, contrato e petição falam de cliente e da ação certa; o da associação não muda · `must`
 - **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então no caso do escritório, contrato e petição falam de cliente e da ação certa; o da associação não muda.
 - **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-49`.
+- **Status: 🧪**
+
+## UC-JURG-50 · O conflito vê cliente sem caso e quem espera resposta, e o aviso não sai em verde · `must`
+- **Aceite:** Dado um cliente aceito que ainda não tem caso, ou uma pessoa que pediu atendimento · Quando o escritório confere o nome ou o CPF · Então a tela diz quem é e em que situação está, num aviso de atenção que fica na tela, não numa confirmação verde; o mesmo ao incluir a parte contrária e ao aceitar um pré-cadastro. Sem nada encontrado, a mensagem é neutra. O da empresa vizinha nunca aparece. Um pré-cadastro que não abre é pulado e não derruba a conferência.
+- **Regressão que defende:** "Nada encontrado" para quem já é cliente; aviso de possível conflito com sinal de certo.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-50` · `tests/js/gestao-painel.test.tsx` · `tests/js/flash-toast.test.ts`.
+- **Status: 🧪**
+
+## UC-JURG-51 · A peça continua de onde parou e o caso só mostra o que é dele · `must`
+- **Aceite:** Dado um caso com documento gerado e peça gravada · Quando a pessoa pede nova versão · Então o texto anterior já vem escrito, e o de outra empresa não abre; procuração e contrato trazem o nome do cliente; o quadro do CNIS só aparece no caso previdenciário.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-51` · `tests/js/gestao-painel.test.tsx`.
 - **Status: 🧪**
 
 # Cliques ao mesmo tempo · `todas` · US-CLIN-010

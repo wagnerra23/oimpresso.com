@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Modules\Repair\Events\RepairStatusChanged;
 use Modules\Whatsapp\Console\Commands\AuditChannelAccessCommand;
@@ -31,6 +34,7 @@ use Modules\Whatsapp\Console\Commands\ImportHistoryCommand;
 use Modules\Whatsapp\Console\Commands\LidBackfillCommand;
 use Modules\Whatsapp\Console\Commands\FeedbackReindexCommand;
 use Modules\Whatsapp\Console\Commands\MetricsAggregateCommand;
+use Modules\Whatsapp\Console\Commands\MidiaPrivadaCommand;
 use Modules\Whatsapp\Console\Commands\RegisterWhatsappPermissionsCommand;
 use Modules\Whatsapp\Console\Commands\ReparseMediaFromPayloadCommand;
 use Modules\Whatsapp\Console\Commands\RetryRecentMediaDownloadsCommand;
@@ -102,6 +106,13 @@ class WhatsappServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__ . '/../Resources/lang', 'whatsapp');
         $this->registerMiddleware();
 
+        // Webhook do daemon whatsmeow: teto por empresa (uuid da rota), nunca por IP — o daemon é um
+        // IP só, e a empresa movimentada derrubava o recebimento das outras. A chave não usa o canal
+        // porque ele vem no corpo, antes da autenticação: variar o nome furaria o teto.
+        RateLimiter::for('whatsapp-webhook-whatsmeow', fn (Request $request) => Limit::perMinute(
+            max(1, (int) config('whatsapp.webhook.rate_limit_per_minute', 600)),
+        )->by('empresa:'.strtolower((string) $request->route('business_uuid'))));
+
         if ($this->app->runningInConsole()) {
             $this->commands([
                 DriverHealthCheckAllCommand::class,
@@ -118,6 +129,7 @@ class WhatsappServiceProvider extends ServiceProvider
                 ScanMediaDriftCommand::class,           // Camada 5 — scan drift daily
                 BackfillMediaDownloadCommand::class,    // Bonus — backfill one-shot
                 ReparseMediaFromPayloadCommand::class,  // Bonus — extrai meta de payload pré-PR #664
+                MidiaPrivadaCommand::class,             // US-WA-072 — move mídia antiga do disco público pro privado (manual)
                 RetryRecentMediaDownloadsCommand::class, // PR #882 — cron horário retry mídia recente (cron em app/Console/Kernel.php:657)
                 AutoLinkConversationContactsCommand::class, // US-WA-078 — backfill auto-link Contact CRM
                 ImportHistoryCommand::class,            // US-WA-080 — import histórico Baileys 90d
@@ -155,7 +167,7 @@ class WhatsappServiceProvider extends ServiceProvider
 
         // Observer da entidade Message (schema novo omnichannel — ADR 0135)
         // Dispara OmnichannelMessageReceived/Sent para o listener Centrifugo
-        // publicar em `omnichannel:business:{id}` (US-WA-059).
+        // publicar em `omnichannel:business:{id}:channel:{canal}` (US-WA-059).
         Message::observe(MessageObserver::class);
         // US-WA-335: situação, fila ou responsável mudou → registro do atendimento, avisos e distribuição.
         \Modules\Whatsapp\Entities\Conversation::updated(fn ($c) => app(\Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento::class)->conversaMudou($c));
@@ -227,7 +239,7 @@ class WhatsappServiceProvider extends ServiceProvider
         Event::listen(WhatsappMessageSent::class, PublishMessageSentToCentrifugo::class);
 
         // Centrifugo real-time UI omnichannel (US-WA-059 + ADR 0135) — channel
-        // `omnichannel:business:{id}` separado do canal legacy acima.
+        // `omnichannel:business:{id}:channel:{canal}` separado do canal legacy acima.
         Event::listen(OmnichannelMessageReceived::class, PublishOmnichannelToCentrifugo::class);
         // US-WA-324 — bot de menu responde antes do humano (flag whatsapp.bot_menu.enabled, menu por canal).
         Event::listen(OmnichannelMessageReceived::class, [\Modules\Whatsapp\Listeners\ResponderMenuDeAtendimento::class, 'handle']);
@@ -315,7 +327,8 @@ class WhatsappServiceProvider extends ServiceProvider
         // US-SELL-071 — pesquisa de satisfação depois da entrega pelo CSAT do WhatsApp (o núcleo não importa o módulo).
         $this->app->bind(\App\Contracts\Atendimento\EnviaPesquisaSatisfacao::class, \Modules\Whatsapp\Services\Csat\PesquisaSatisfacaoWhatsapp::class);
         // Pedido de apagar dados feito na ficha do cliente (UC-VLOJ-381).
-        $this->app->tag(\Modules\Whatsapp\Services\Contacts\ApagaConversasDaPessoa::class, \App\Contracts\Privacidade\ApagaDadosDaPessoa::ETIQUETA);
+        $this->app->tag(\Modules\Whatsapp\Services\Contacts\ApagaConversasDaPessoa::class, [\App\Contracts\Privacidade\ApagaDadosDaPessoa::ETIQUETA, \App\Contracts\Privacidade\ApagaPessoasDaEmpresa::DA_EMPRESA]);
+        $this->app->tag(\Modules\Whatsapp\Services\Contacts\MostraConversasDaPessoa::class, \App\Contracts\Privacidade\MostraDadosDaPessoa::ETIQUETA);
         // Onda D do gerente (US-FORJA-014): conversa de cliente sem resposta, contada ao motor da Forja.
         // Só leitura (quem e quando; nunca o texto das mensagens).
         $this->app->tag([\Modules\Whatsapp\Services\Motor\ConversaSemRespostaSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);

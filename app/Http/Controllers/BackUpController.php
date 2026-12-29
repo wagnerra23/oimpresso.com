@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Backup\CopiaDeFora;
 use App\Jobs\RunBackupJob;
 use App\Utils\Util;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -64,6 +65,7 @@ class BackUpController extends Controller
                 'disk' => $diskName,
                 'remoto' => $ehRemoto,
                 'pasta' => $ehRemoto ? $pasta : 'public/uploads/'.$pasta,
+                'fora' => CopiaDeFora::estado(),
             ],
             'retencao' => [
                 'estrategia' => class_basename((string) config('backup.cleanup.strategy')),

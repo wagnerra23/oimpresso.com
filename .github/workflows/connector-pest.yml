@@ -167,13 +167,17 @@ jobs:
             --log-junit test-results/pest-connector-junit.xml \
             Modules/Connector/Tests/Feature/ApiClientsPanelTest.php \
             Modules/Connector/Tests/Feature/ApiExcecaoSemVazamentoTest.php \
+            Modules/Connector/Tests/Feature/AtualizarContatoPelaApiTest.php \
             Modules/Connector/Tests/Feature/AuthApiTest.php \
             Modules/Connector/Tests/Feature/BusinessDetailsSemSegredosTest.php \
             Modules/Connector/Tests/Feature/ClientControllerBaselineTest.php \
             Modules/Connector/Tests/Feature/ConnectorOpenApiConfigContratoTest.php \
             Modules/Connector/Tests/Feature/ConnectorWebhookSaidaContratoTest.php \
             Modules/Connector/Tests/Feature/CustomerJourneyTest.php \
+            Modules/Connector/Tests/Feature/DelphiCadastroNovoTest.php \
             Modules/Connector/Tests/Feature/DelphiEquipamentoVinculoTenantTest.php \
+            Modules/Connector/Tests/Feature/DespesaECaixaPelaApiTest.php \
+            Modules/Connector/Tests/Feature/DocumentacaoDaApiContratoTest.php \
             Modules/Connector/Tests/Feature/EscritaFinanceiraIdsTenantTest.php \
             Modules/Connector/Tests/Feature/FollowUpIdsTenantTest.php \
             Modules/Connector/Tests/Feature/LicencaComputadorApiEscopoTest.php \
@@ -188,9 +192,8 @@ jobs:
             Modules/Connector/Tests/Feature/TokenPassportValidoTest.php \
             Modules/Connector/Tests/Feature/UserRegistrationFilialContatoTenantTest.php \
             Modules/Connector/Tests/Feature/UserRegistrationPapelTenantTest.php \
+            Modules/Connector/Tests/Feature/VendaPelaApiContratoTest.php \
             Modules/Connector/Tests/Feature/Wave18SaturationTest.php \
-            Modules/Connector/Tests/Feature/Wave23ConnectorSaturationTest.php \
-            Modules/Connector/Tests/Feature/Wave28PolishTest.php \
             Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php \
             tests/Feature/Connector/DelphiOImpressoContractTest.php \
             --colors=always

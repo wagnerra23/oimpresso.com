@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-MKT-008
-// Cobre UC-PEDIDO-00 a UC-PEDIDO-05 (Marketplaces/Pedidos.casos.md); UC-PEDIDO-05 aqui é só o botão e o selo — o OAuth está em MarketplacesOAuthNuvemshopContratoTest.
+// Cobre UC-PEDIDO-00 a UC-PEDIDO-05 e UC-PEDIDO-08 (Marketplaces/Pedidos.casos.md); UC-PEDIDO-05 aqui é só o botão e o selo — o OAuth está em MarketplacesOAuthNuvemshopContratoTest.
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -167,4 +167,12 @@ it('UC-PEDIDO-05 · cada conta traz o canal, para o selo Reconectar apontar para
     $contas = collect(mktTelaProp($this, $this->u98, '/marketplaces/pedidos', 'contas'));
 
     expect($contas->firstWhere('id', (int) $this->conta98->id)['canal'])->toBe(Marketplace::MERCADO_LIVRE);
+});
+
+it('UC-PEDIDO-08 · a pendência do pedido aparece com o motivo, só para a empresa dele', function () {
+    DB::table('mkt_orders')->where('id', $this->comVenda98->id)->update(['falha_etapa' => 'cancelamento', 'falha_motivo' => 'a venda já foi enviada', 'falha_em' => now()]);
+    DB::table('mkt_orders')->where('id', $this->pedido99->id)->update(['falha_etapa' => 'venda', 'falha_motivo' => 'motivo da 99', 'falha_em' => now()]);
+
+    $pedidos = collect(mktTelaProp($this, $this->u98, '/marketplaces/pedidos', 'pedidos'));
+    expect($pedidos->pluck('pendencia', 'numero')->sortKeys()->all())->toBe(['TELA-98-COM' => 'a venda já foi enviada', 'TELA-98-SEM' => null]);
 });

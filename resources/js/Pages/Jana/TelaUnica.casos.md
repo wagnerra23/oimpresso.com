@@ -4,7 +4,7 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
 
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6).** A tela mudou na main com o [#13296](https://github.com/wagnerra23/oimpresso.com/pull/13296): o menu saiu do JSX para `Page.layout`, sem mudar o que a tela mostra. Conferido em 2026-12-23: 321 testes de tela em `tests/` que citam a Jana verdes. Pest não rodou local: o veredito é o das lanes do PR. Nenhum `Status` de UC mudou.
@@ -1247,4 +1247,24 @@ Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-09 …`)
 teto em reais passa a valer também para as leituras da gráfica e da comunicação visual. Continua contando um uso só.
 
 **Regressão que defende:** as leituras gravavam o uso sem o custo, e o teto de [W] nunca parava por elas.
+
+## UC-IALIM-10 — [T0] A Jana nunca responde em branco, e resposta que falhou não gasta o limite
+Status: 🧪 (`RespostaEmBrancoTest`, `UC-IALIM-10 …`)
+
+**Aceite:** Dado que a IA aceita a pergunta e falha no meio, ou termina sem escrever nada · Quando a resposta acaba · Então a
+conversa mostra "Não consigo responder agora: a IA que eu uso não está respondendo. Tente de novo daqui a pouco.", no lugar do
+espaço vazio, na tela, no painel e no aplicativo · E o que já tinha chegado fica, com o aviso embaixo · E essa resposta não conta
+no limite do mês, nem as que já estavam gravadas em branco ou só com aviso · E nada é apagado da conversa. Se a ferramenta já
+montou um cartão ou um gráfico, ele é a resposta, e a Jana não manda tentar de novo. O gasto em reais segue contando.
+
+**Regressão que defende:** três respostas vazias seguidas, sem aviso, e as três gastando o limite da empresa (visto em 2026-12-28).
+
+## UC-IALIM-11 — [T0] O estado da resposta é gravado com ela
+Status: 🧪 (`RespostaEmBrancoTest`, `UC-IALIM-11 …`)
+
+**Aceite:** Dado uma resposta da Jana · Quando ela é gravada · Então fica anotado se respondeu ou falhou, por quem respondeu e não
+pelo que o texto diz · E o uso do mês conta por essa anotação · E resposta que é só cartão ou gráfico conta como resposta · E as
+gravadas antes da anotação seguem lidas como no UC-IALIM-10.
+
+**Regressão que defende:** o texto de uma resposta decidir se ela conta.
 

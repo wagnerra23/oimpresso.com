@@ -8,7 +8,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Todo movimento de saldo da empresa numa consulta só: variação, filial, dia, tipo e quantidade com sinal (US-ESTOQUE-011).
+ * Todo movimento de saldo da empresa numa consulta só: variação, filial, dia, hora, documento, tipo e quantidade com sinal (US-ESTOQUE-011).
  * As regras são as do extrato do produto (`ProductUtil::getVariationStockHistory`); o teste compara os dois.
  * Só lê. Tier 0 (ADR 0093): a empresa é sempre explícita.
  */
@@ -41,7 +41,7 @@ final class MovimentosDoEstoque
                 // Cancelada, a venda sai da conta inteira: a devolução que ela teve antes também.
                 ->when(array_key_exists('sell_return', $tipos), fn ($w) => $w->whereNotExists(fn ($v) => $v->from('transactions as v')->whereColumn('v.id', 't.return_parent_id')->where('v.status', 'cancelled')))
                 ->when($filiais !== null, fn ($w) => $w->whereIn('t.location_id', $filiais))
-                ->selectRaw("l.variation_id, t.location_id, DATE(t.transaction_date) as dia, t.type as tipo, $conta as qtd");
+                ->selectRaw("l.variation_id, t.location_id, DATE(t.transaction_date) as dia, t.transaction_date as quando, t.id as documento, t.type as tipo, $conta as qtd");
             $uniao = $uniao === null ? $q : $uniao->unionAll($q);
         }
 

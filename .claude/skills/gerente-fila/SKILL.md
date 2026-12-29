@@ -1,6 +1,6 @@
 ---
 name: gerente-fila
-description: ATIVAR quando Wagner pedir "gerencie o merge", "gerente da fila", "cuida da fila de PRs", "placar dos playbooks", "qual o placar", "despacha as próximas threads", "continua a gerência", "/gerente-fila", OU ao abrir sessão que sucede um handoff `gestao-fila-merges-*`. Gerente da fila de merges + despacho de threads de playbook EM LOTES, com custo de tokens mínimo — uma varredura por rodada (`npm run gerente:fila`), ação em bloco por lote, nunca PR a PR. Tier B.
+description: "ATIVAR quando Wagner pedir 'gerencie o merge', 'gerente da fila', 'cuida da fila de PRs', 'placar dos playbooks', 'qual o placar', 'despacha as próximas threads', 'continua a gerência', '/gerente-fila'."
 trust_level: L1
 owner: wagner
 tier: B
@@ -54,3 +54,9 @@ módulo em sequência dentro dela (é o que evita o conflito do item 4). Antes d
 
 Handoff `memory/handoffs/YYYY-MM-DD-HHMM-gestao-fila-merges-<slug>.md` com: placar antes→depois,
 PRs mergeados, pendências [W] (lista do lote `W`), e o que ficou em voo. Linha no topo do `08-handoff.md`.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando Wagner pedir "gerencie o merge", "gerente da fila", "cuida da fila de PRs", "placar dos playbooks", "qual o placar", "despacha as próximas threads", "continua a gerência", "/gerente-fila", OU ao abrir sessão que sucede um handoff `gestao-fila-merges-*`. Gerente da fila de merges + despacho de threads de playbook EM LOTES, com custo de tokens mínimo — uma varredura por rodada (`npm run gerente:fila`), ação em bloco por lote, nunca PR a PR. Tier B.

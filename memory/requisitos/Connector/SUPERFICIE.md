@@ -45,26 +45,22 @@ module: Connector
 - [UserController.php](../../../Modules/Connector/Http/Controllers/Api/UserController.php)
 - [ClientController.php](../../../Modules/Connector/Http/Controllers/ClientController.php)
 - [DataController.php](../../../Modules/Connector/Http/Controllers/DataController.php)
+- [DocumentacaoController.php](../../../Modules/Connector/Http/Controllers/DocumentacaoController.php)
 - [InstallController.php](../../../Modules/Connector/Http/Controllers/InstallController.php)
 - [WebhookDestinoController.php](../../../Modules/Connector/Http/Controllers/WebhookDestinoController.php)
 
 ## Requests (validação)
 
-- [AcceptDelphiTokenHandshakeRequest.php](../../../Modules/Connector/Http/Requests/AcceptDelphiTokenHandshakeRequest.php)
 - [RegisterUserRequest.php](../../../Modules/Connector/Http/Requests/RegisterUserRequest.php)
-- [StoreAttendanceApiRequest.php](../../../Modules/Connector/Http/Requests/StoreAttendanceApiRequest.php)
 - [StoreCashRegisterApiRequest.php](../../../Modules/Connector/Http/Requests/StoreCashRegisterApiRequest.php)
 - [StoreContactApiRequest.php](../../../Modules/Connector/Http/Requests/StoreContactApiRequest.php)
 - [StoreExpenseApiRequest.php](../../../Modules/Connector/Http/Requests/StoreExpenseApiRequest.php)
 - [StoreFollowUpRequest.php](../../../Modules/Connector/Http/Requests/StoreFollowUpRequest.php)
 - [StoreLicencaComputadorRequest.php](../../../Modules/Connector/Http/Requests/StoreLicencaComputadorRequest.php)
-- [StoreNotificationDeliveryRequest.php](../../../Modules/Connector/Http/Requests/StoreNotificationDeliveryRequest.php)
 - [StoreOauthClientRequest.php](../../../Modules/Connector/Http/Requests/StoreOauthClientRequest.php)
-- [StoreProductApiRequest.php](../../../Modules/Connector/Http/Requests/StoreProductApiRequest.php)
-- [StoreSellPosApiRequest.php](../../../Modules/Connector/Http/Requests/StoreSellPosApiRequest.php)
-- [StoreSyncRequest.php](../../../Modules/Connector/Http/Requests/StoreSyncRequest.php)
 - [StoreWebhookDestinoRequest.php](../../../Modules/Connector/Http/Requests/StoreWebhookDestinoRequest.php)
 - [UpdateContactApiRequest.php](../../../Modules/Connector/Http/Requests/UpdateContactApiRequest.php)
+- [UpdateExpenseApiRequest.php](../../../Modules/Connector/Http/Requests/UpdateExpenseApiRequest.php)
 - [UpdateFollowUpRequest.php](../../../Modules/Connector/Http/Requests/UpdateFollowUpRequest.php)
 
 ## Middleware
@@ -72,12 +68,12 @@ module: Connector
 - [CheckDemo.php](../../../Modules/Connector/Http/Middleware/CheckDemo.php)
 - [LimitaChamadaSemLogin.php](../../../Modules/Connector/Http/Middleware/LimitaChamadaSemLogin.php)
 - [RepeticaoSegura.php](../../../Modules/Connector/Http/Middleware/RepeticaoSegura.php)
+- [SemPrecoDeCusto.php](../../../Modules/Connector/Http/Middleware/SemPrecoDeCusto.php)
 
 ## Services
 
-- [ContactPayloadValidatorService.php](../../../Modules/Connector/Services/ContactPayloadValidatorService.php)
-- [DelphiSyncService.php](../../../Modules/Connector/Services/DelphiSyncService.php)
 - [DelphiVinculoService.php](../../../Modules/Connector/Services/DelphiVinculoService.php)
+- [DocumentacaoDaApi.php](../../../Modules/Connector/Services/DocumentacaoDaApi.php)
 - [DisparadorWebhookSaida.php](../../../Modules/Connector/Services/WebhookSaida/DisparadorWebhookSaida.php)
 - [PainelWebhooks.php](../../../Modules/Connector/Services/WebhookSaida/PainelWebhooks.php)
 - [ResolvedorDns.php](../../../Modules/Connector/Services/WebhookSaida/ResolvedorDns.php)
@@ -106,7 +102,6 @@ module: Connector
 
 ## Providers
 
-- [AuthConnectorServiceProvider.php](../../../Modules/Connector/Providers/AuthConnectorServiceProvider.php)
 - [ConnectorServiceProvider.php](../../../Modules/Connector/Providers/ConnectorServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Connector/Providers/RouteServiceProvider.php)
 
@@ -128,9 +123,12 @@ module: Connector
 ## Config
 
 - [config.php](../../../Modules/Connector/Config/config.php)
+- [documentacao.php](../../../Modules/Connector/Config/documentacao.php)
 
 ## Telas (Inertia/React)
 
+- [Avisos.tsx](../../../Modules/Connector/Resources/js/Pages/Api/Avisos.tsx)
+- [Documentacao.tsx](../../../Modules/Connector/Resources/js/Pages/Api/Documentacao.tsx)
 - [Index.tsx](../../../Modules/Connector/Resources/js/Pages/Api/Index.tsx)
 
 ## Componentes / apoio de tela
@@ -142,10 +140,14 @@ module: Connector
 
 ## Charters (lei da tela)
 
+- [Avisos.charter.md](../../../Modules/Connector/Resources/js/Pages/Api/Avisos.charter.md)
+- [Documentacao.charter.md](../../../Modules/Connector/Resources/js/Pages/Api/Documentacao.charter.md)
 - [Index.charter.md](../../../Modules/Connector/Resources/js/Pages/Api/Index.charter.md)
 
 ## Casos (contrato UC)
 
+- [Avisos.casos.md](../../../Modules/Connector/Resources/js/Pages/Api/Avisos.casos.md)
+- [Documentacao.casos.md](../../../Modules/Connector/Resources/js/Pages/Api/Documentacao.casos.md)
 - [Index.casos.md](../../../Modules/Connector/Resources/js/Pages/Api/Index.casos.md)
 
 ## Testes (Pest)
@@ -169,6 +171,7 @@ module: Connector
 - [.gitkeep](../../../Modules/Connector/Resources/assets/.gitkeep)
 - [quemUsaTexto.ts](../../../Modules/Connector/Resources/js/Pages/Api/_components/quemUsaTexto.ts)
 - [regrasTexto.ts](../../../Modules/Connector/Resources/js/Pages/Api/_components/regrasTexto.ts)
+- [tabela.ts](../../../Modules/Connector/Resources/js/Pages/Api/_components/tabela.ts)
 - [.gitkeep](../../../Modules/Connector/Resources/lang/.gitkeep)
 - [lang.php](../../../Modules/Connector/Resources/lang/ar/lang.php)
 - [lang.php](../../../Modules/Connector/Resources/lang/ce/lang.php)

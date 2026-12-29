@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-29"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário no balcão. Com a chave `crediario`, a venda a prazo é dividida em parcelas e guarda quem retirou
@@ -279,9 +279,34 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 - **Teste:** `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` — `UC-VST-06`; o lado da nota em `Modules/NfeBrasil/Tests/Feature/NfeStDentroDoEstadoTest.php`.
 - **Status: 🧪** — roda na lane `sells-pest`.
 
+## UC-VST-07 · Kit que sai em peças na nota: o caixa mostra o ST das peças `[V0]` `[must]`
+- **Aceite:** Dado um kit de 1.000,00 marcado para sair em peças, com só uma delas sujeita a ST (250,00 da parte dela) · Quando a venda fecha · Então o caixa mostra 33,00, a venda gravada confere o mesmo valor e, com o kit saindo inteiro, o ST volta a ser o do kit (0,00).
+- **Teste:** `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` — `UC-VST-07`.
+- **Status: 🧪** — roda na lane `sells-pest`.
+
 ## UC-VST-05 · Venda sem cliente identificado não tem ST `[V0]` `[must]`
 - **Aceite:** Dado venda sem cliente · Então o ST é 0.
 - **Teste:** `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` — `UC-VST-05`.
+- **Status: 🧪** — roda na lane `sells-pest`.
+
+## UC-VST-11 · A tela mostra o ICMS-ST e o soma no total `[V0]` `[must]`
+- **Aceite:** Dado itens de 1.000,00 e ST de 132,00 pela conta do servidor · Quando a pessoa monta a venda (tela atual ou V3) · Então o resumo mostra "ICMS-ST + 132,00", o total é 1.132,00 e a venda envia os dois · E mudar o carrinho segura o salvar até a conta nova chegar.
+- **Teste:** `tests/js/sells-icms-st-no-total.test.tsx` — `UC-VST-11`.
+- **Status: 🧪**
+
+## UC-VST-08 · Empresa sem alíquota interna cadastrada não vê diferença `[V0]` `[must]`
+- **Aceite:** Dado empresa sem alíquota interna na tabela por UF · Então a tela não pergunta o ST, não espera e envia o mesmo pedido de antes.
+- **Teste:** `tests/js/sells-icms-st-no-total.test.tsx` — `UC-VST-08`.
+- **Status: 🧪**
+
+## UC-VST-09 · Sem resposta do servidor, avisa e não inventa valor `[V0]` `[must]`
+- **Aceite:** Dado a consulta do ST que falha · Então a tela avisa e envia ST 0 · E, se havia ST, o servidor recusa e diz o valor (UC-VST-03).
+- **Teste:** `tests/js/sells-icms-st-no-total.test.tsx` — `UC-VST-09`.
+- **Status: 🧪**
+
+## UC-VST-10 · Só a alíquota interna da própria empresa liga o ST na tela `[T0]` `[must]`
+- **Aceite:** Dado a alíquota interna cadastrada só em outra empresa · Então a minha tela não pergunta o ST · E com a minha cadastrada, pergunta.
+- **Teste:** `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` — `UC-VST-10`.
 - **Status: 🧪** — roda na lane `sells-pest`.
 
 ---
@@ -1007,6 +1032,8 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
+- 2026-12-29 · [W+C] A linha pede o número de série também no produto que já tem peça registrada, com a regra ligada (UC-SEDIT-50 em `Edit.casos.md`).
+- 2026-12-29 · [W+C] Revalidado (G-6): só o nome de uma função do pedido a entregar mudou, porque a Venda V3 já tinha outra com o mesmo nome. Nenhum UC muda; last_run 2026-12-28 → 2026-12-29.
 - 2026-12-25 · [W+C] Revalidado (G-6): junção com a loja de roupa; de novo aqui, só a observação da proposta aceita, que entra preenchida na venda. Testes de tela da lista do CI verdes (1.353). last_run 2026-12-24 → 2026-12-25.
 - 2026-12-01 · [W+C] **UC-SPRE-01..06** (US-SELL-080, lacuna 4 do Fisio): a venda abre com cliente e produto do link, validados no business da sessão; a origem (`fisio_pacote:{id}`) fica em `transactions.origem`. O `Create.tsx` muda por isso. Testes `VendaPreenchidaContratoTest.php`, `VendaPreenchidaRegrasTest.php` e `sells-venda-preenchida.test.ts`.
 - 2026-11-04 · [F+C] D-05 decidida: a cópia sai com o preço da tabela de hoje do cliente (UC-SDUP-08..11); vale também para copiar orçamento.
@@ -1064,7 +1091,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## UC-S13 · A busca e a linha da venda falam como a loja `[should]`
 - **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
-- **Aceite:** Dado uma camiseta, que não controla número de série · Quando a vendedora busca e põe na venda · Então vê "10 Un em estoque", e a linha não pede IMEI. O campo de série aparece só no produto que controla série.
+- **Aceite:** Dado uma camiseta, que não controla número de série · Quando a vendedora busca e põe na venda · Então vê "10 Un em estoque", e a linha não pede IMEI. O campo de série aparece só no produto que controla série, ou que já tem peça registrada (UC-SEDIT-50).
 - **Teste:** `JornadaLojaDeRoupaTest` (a busca devolve `enable_sr_no`); `tests/js/loja-de-roupa-demonstracao.test.tsx`.
 - **Regressão que defende:** "est. 10.0000Un" e campo de IMEI em toda peça de roupa.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
@@ -1074,6 +1101,26 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Aceite:** Dado um pagamento em cartão · Então a tela pede final do cartão (4 dígitos), NSU e tipo, e não existe campo para número inteiro, validade ou código de segurança; número inteiro colado vira só o final. A recusa do servidor (desconto acima do limite) some do rodapé quando a venda é corrigida.
 - **Teste:** `tests/js/loja-de-roupa-demonstracao.test.tsx` — `UC-S14`.
 - **Regressão que defende:** guardar o cartão do cliente; mensagem de recusa que fica depois do acerto.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S15 · Serviço não diz "0 em estoque", e a venda não mostra nome interno
+- **Fonte:** ensaio da demonstração da empresa de software, 28/12/2026: "0 Pc(s) em estoque" num serviço e "Implantação — DUMMY" na linha da venda.
+- **Aceite:** Dado um item que não controla estoque · Quando busco e ponho na venda · Então a busca não fala de estoque e a linha traz só o nome dele; o produto com estoque zerado continua dizendo "0 em estoque", e o tamanho ou a cor continuam na linha. O código do item aparece sempre, também no produto sem tamanho nem cor.
+- **Teste:** `tests/js/sells-busca-produto-segundo-item.test.tsx` — `UC-S15`; `e2e/sells-venda-balcao.spec.ts` — `UC-S01` (a linha diz "SKU" e o código).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S16 · A venda fala português mesmo com o usuário em inglês
+- **Fonte:** avaliação das demonstrações, 28/12/2026: "Bank Transfer", "Default" e "Sale added successfully" no meio da venda.
+- **Aceite:** Dado um usuário com o idioma em inglês, como nascia a empresa criada antes de 25/12/2026 · Quando abro a venda nova, pelo menu ou pelo link direto · Então leio "Transferência bancária" e a numeração "Padrão", e o aviso de sucesso vem em português · E o nome gravado não muda · E a empresa nova nasce com "Consumidor final", numeração "Padrão" e recibo em português.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-S16`.
+- **Regressão que defende:** texto em inglês numa tela que só existe em português; recibo novo com "Invoice", "Product" e "Total Due".
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S17 · Aberta como pedido de venda, a tela grava pedido, e não venda `[V0]` `[must]`
+- **Fonte:** teste das telas de estoque no navegador, 29/12/2026: "Adicionar" na lista de pedidos de venda abria a venda comum e gravava venda.
+- **Aceite:** Dado a tela aberta por "Adicionar" em Pedidos de venda · Quando salvo · Então nasce um pedido, o estoque não baixa, não há pagamento nem conta a receber, e volto para a lista de pedidos · E a tela diz que é pedido e não mostra pagamento · E a venda comum continua igual.
+- **Teste:** `tests/Feature/Sells/PedidoDeVendaPelaTelaTest.php` · `tests/js/sells-subtipo-venda.test.ts`
+- **Regressão que defende:** pedido gravado como venda final, que baixa estoque e cobra o cliente antes da hora.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 > Descontos da loja, vale-presente e liberação da gerente. A conta e as travas são do servidor: UC-VLOJ-200 a 214, 220 a 226, 235 e 236.
@@ -1246,3 +1293,78 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Status: ⬜** (contrato nasce neste PR)
 
 - 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-712, 713, 714 e 723**: servidor lento segue o caminho normal de salvar, a venda guardada entra na hora da loja, salvar de novo não repete, e a grade mostra o saldo antes de digitar.
+
+- 2026-12-28 · [W+C] sai o campo "Imposto do pedido"; a venda nova não soma imposto antigo ao total (ADR ARQ-0008).
+
+<!-- US-SELL-088, pedido [W] 2026-12-28: "mostrar e avisar no PDV, sem bloquear. Isso deve ser configurado o default deve deixar passar". -->
+
+## UC-SRES-01 · Ver a peça reservada e vender mesmo assim (padrão)
+- **Persona:** operador de caixa
+- **Aceite:** Dado 10 no estoque da filial e 3 reservadas para outra OS · Quando a peça entra na venda · Então a linha mostra "7 disponíveis, 3 reservadas" · E ao vender 8 aparece o aviso, a venda grava e o saldo fica 2
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-02 · Empresa que não vende peça reservada
+- **Persona:** dono da loja
+- **Aceite:** Dado "Vender peça reservada" desligado e o mesmo estoque · Quando vende 8 · Então o servidor recusa dizendo o motivo, sem gravar venda nem mexer em saldo e lote · E vender 7 grava e deixa as 3 reservadas
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Regressão que defende:** trava só na tela, que a chamada direta ao servidor furaria
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-03 · Editar a venda com o bloqueio ligado
+- **Persona:** operador de caixa
+- **Aceite:** Dado uma venda de 5 já gravada, saldo 5 e 3 reservadas · Quando a edição sobe para 8 · Então é recusada e a linha segue em 5 · E salvar sem mudar, ou subir até 7, grava
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Regressão que defende:** venda antiga que não abre nem salva porque a peça foi reservada depois
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-04 · Orçamento que vira venda com o bloqueio ligado
+- **Persona:** vendedor
+- **Aceite:** Dado um orçamento de 8, saldo 10 e 3 reservadas para outra OS · Quando converte em venda · Então é recusado e continua orçamento · E, liberada a reserva, converte
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-05 · Faturar a OS que reservou a peça
+- **Persona:** atendente da assistência
+- **Aceite:** Dado a OS com 3 peças reservadas · Quando a venda dessa OS é feita · Então a reserva dela não aparece nem conta · E a reserva de outra OS continua contando
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Regressão que defende:** avisar o operador contra a própria OS
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-06 · A reserva da própria venda não conta
+- **Persona:** operador de caixa
+- **Aceite:** Dado um rascunho com reserva · Quando ele é aberto e finalizado · Então a reserva dele não conta · E a OS que tem o mesmo número da venda continua contando
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Regressão que defende:** confundir venda e OS pelo número
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-07 · O que não conta como reserva
+- **Persona:** operador de caixa
+- **Aceite:** Dado reserva de outra empresa, de outra filial ou já encerrada · Então nada aparece e a venda não é recusada
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Regressão que defende:** dado de uma empresa ou filial aparecendo em outra
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-08 · Sem reserva, tudo como antes
+- **Persona:** operador de caixa
+- **Aceite:** Dado peça sem reserva, com ou sem o bloqueio · Então a linha não mostra nada e "Vender sem estoque" segue valendo como antes
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-09 · Quem pode consultar
+- **Persona:** dono da loja
+- **Aceite:** Dado alguém sem acesso à filial, ou de outra empresa · Então a consulta volta vazia · E sem permissão de venda, 403
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-10 · Edição na tela clássica
+- **Persona:** operador de caixa
+- **Aceite:** Dado `/pos/{id}/edit` · Quando a linha tem peça reservada · Então mostra a mesma conta · E sem reserva a linha fica como antes
+- **Teste:** `tests/Feature/Estoque/VendaDePecaReservadaTest.php`
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SRES-11 · O aviso na linha
+- **Persona:** operador de caixa
+- **Aceite:** Dado a linha com reserva · Quando a soma das linhas da mesma peça passa do disponível · Então aparece o aviso; até o disponível, só a conta · E carrinho vazio não consulta, trocar de loja descarta a resposta anterior e falha de rede não mostra nada
+- **Teste:** `tests/js/peca-reservada.test.tsx`
+- **Status: ⬜** (contrato nasce neste PR)

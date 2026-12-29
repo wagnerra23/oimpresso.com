@@ -94,7 +94,7 @@ function NovaContagem({ aberta, inicial, lojas, categorias, marcas, colecoes, ro
           <SheetTitle>Nova contagem</SheetTitle>
           <SheetDescription>A loja continua vendendo enquanto você conta.</SheetDescription>
         </SheetHeader>
-        <Stack gap={4} className="mt-4">
+        <Stack gap={4} className="px-4">
           <Stack gap={1}>
             <Label>Loja</Label>
             <Select value={loja} onValueChange={setLoja}>

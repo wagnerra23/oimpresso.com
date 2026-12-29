@@ -182,14 +182,21 @@ it('UC-CLINEQ-05 · quem já tem login na empresa entra na equipe com o mesmo us
     expect(c4nEquipe($this)['pessoas'])->toContain(['chave' => (string) $u->id, 'rotulo' => 'Nina Fixture'])
         ->and(collect(c4nEquipe($this)['pessoas'])->pluck('chave')->all())->not->toContain((string) $this->rt->id);
 
+    // O registro no conselho grava de verdade aqui, para conferir o estado (a fixture usa um dublê).
+    app()->bind(\Modules\Clinica\Contracts\RegistroProfissional::class, \Modules\Clinica\Services\RegistroPeloConselho::class);
     // Nome, usuário e senha que venham junto não são lidos.
-    $r = $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'profissional', 'profissao' => 'medicina', 'nome' => 'Outro Nome', 'usuario' => 'outro.login', 'senha' => 'x'])->assertCreated();
+    // UC-CLINEQ-06 · Número sem o estado não some em silêncio: a tela pede o estado do conselho.
+    $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'profissional', 'profissao' => 'medicina', 'numero' => '0001234'])
+        ->assertStatus(422)->assertJsonValidationErrors('uf_conselho');
+    $r = $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'profissional', 'profissao' => 'medicina', 'numero' => '0001234', 'uf_conselho' => 'RS', 'nome' => 'Outro Nome', 'usuario' => 'outro.login', 'senha' => 'x'])->assertCreated();
     expect($r->json('id'))->toBe((int) $u->id)->and(collect($r->json('pessoas'))->pluck('chave')->all())->not->toContain((string) $u->id)
         ->and(collect($r->json('membros'))->firstWhere('id', $u->id))->toMatchArray(['nome' => 'Nina Fixture', 'nivel' => 'profissional', 'profissao' => 'medicina'])
         ->and((array) DB::table('users')->where('id', $u->id)->first(['username', 'email', 'password', 'first_name', 'business_id']))->toBe($antes)
         ->and(DB::table('users')->count())->toBe($logins)
         ->and(User::query()->findOrFail($u->id)->hasRole('Vendas#'.$biz))->toBeTrue()
         ->and(collect(app(AgendaDaClinica::class)->profissionais($biz))->pluck('id')->all())->toContain((int) $u->id);
+
+    expect(DB::table('lc_registros_conselho')->where('business_id', $biz)->where('user_id', $u->id)->value('uf'))->toBe('RS');
 
     // De novo: recusa, e continua uma vez só, no mesmo nível.
     $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'leitura', 'profissao' => 'medicina'])->assertStatus(422)->assertJsonPath('errors.user_id.0', 'Esta pessoa já está na equipe.');
@@ -230,6 +237,22 @@ it('UC-CLINEQ-05 · só o responsável põe pessoas; ele não troca o próprio n
     $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'supervisionado', 'profissao' => 'medicina', 'supervisor_user_id' => $u->id])->assertStatus(422)->assertJsonValidationErrors('supervisor_user_id');
     $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'recepcao'])->assertCreated();
     expect(DB::table('clinica_membros')->where('business_id', $biz)->where('user_id', $u->id)->value('profissao'))->toBeNull();
+});
+
+it('UC-CLINEQ-05 · a primeira pessoa entra na equipe também na clínica que recebeu o módulo pelo pacote', function () {
+    // Sem o cadastro pelo site: nenhum papel da clínica nem gente na equipe. Quem administra a empresa abre a tela.
+    $biz = $this->c['biz'];
+    DB::table('clinica_membros')->where('business_id', $biz)->delete();
+    Role::query()->where('name', 'like', 'clinica.%#'.$biz)->get()->each->delete();
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    $rt = User::query()->findOrFail($this->rt->id);
+    expect($rt->hasRole('Admin#'.$biz))->toBeTrue()->and($rt->can('clinica.equipe'))->toBeTrue();
+
+    F::como($this, $rt, $biz);
+    $r = $this->postJson('/clinica/equipe', ['user_id' => $rt->id, 'nivel' => 'responsavel_tecnico', 'profissao' => 'fisio'])->assertCreated();
+    expect(collect($r->json('membros'))->firstWhere('id', $rt->id))->toMatchArray(['nivel' => 'responsavel_tecnico', 'profissao' => 'fisio'])
+        ->and(Role::query()->where('name', 'like', 'clinica.%#'.$biz)->where('business_id', $biz)->count())->toBe(count(\Modules\Clinica\Services\NiveisDaClinica::niveis()))
+        ->and(User::query()->findOrFail($rt->id)->hasRole('Admin#'.$biz))->toBeTrue();
 });
 
 it('UC-CLINEQ-04 · da Equipe, só quem administra a empresa vê o caminho para a Segurança, e ele abre', function () {

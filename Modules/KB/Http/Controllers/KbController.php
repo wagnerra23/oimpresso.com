@@ -37,6 +37,9 @@ use Modules\KB\Services\KbArticleService;
  */
 class KbController extends Controller
 {
+    /** Teto de nós no payload da /kb. Acima dele a tela avisa que a lista está incompleta (US-KB-008). */
+    private const LISTA_MAX = 10000;
+
     public function __construct()
     {
         $this->middleware('auth');
@@ -68,11 +71,11 @@ class KbController extends Controller
      * "Buscando em: «empresa ativa»" ao lado da busca — leitura, não seletor.
      *
      * LIMITES HONESTOS (follow-ups, não bloqueiam a lista):
-     *  - Carrega TODOS os nós do business em 1 payload (a tela filtra client-side, como o
-     *    mock fazia). Leve hoje (biz=1: 543 nós, ~251 KB — corpo vive na fonte, não em
-     *    kb_nodes). NÃO escala pra 10k+ nós: aí precisa paginação+filtro server-side (exige
-     *    mudar o .tsx → gate visreg). Cap explícito de 2000 abaixo — se exceder, o
-     *    paginator.total mostra o número real e a lista fica curta (visível, não silencioso).
+     *  - Carrega TODOS os nós do business em 1 payload: filtro, ⌘K, contagens e saúde são
+     *    calculados no cliente, então nó que não vem simplesmente não existe para a tela
+     *    (com o teto antigo de 2000, 782 documentos da empresa sumiram sem aviso — US-KB-008).
+     *    O corpo não vem junto (vive na fonte). Passando de LISTA_MAX, a tela avisa que a
+     *    lista está incompleta (`nodes.total` > linhas recebidas); aí é hora de filtrar no servidor.
      *  - O LEITOR (pane direito) mostra título+excerpt mas não o corpo completo dos docs
      *    bridgeados (o `KbBridgeFromMcpJob` copia metadata, não `body_blocks`). Bridge do
      *    corpo OU fetch-on-click = próximo passo.
@@ -82,11 +85,11 @@ class KbController extends Controller
         $user = $request->user();
 
         // buildListQuery já é scopado pelo global scope + aplica os filtros da query.
-        // paginate(2000): 1 página com todos os nós do business (a tela filtra no cliente).
+        // 1 página com todos os nós do business (a tela filtra no cliente).
         $nodes = $articles->buildListQuery($request)
             ->orderByDesc('pinned')
             ->orderByDesc('updated_at')
-            ->paginate(2000)
+            ->paginate(self::LISTA_MAX)
             ->withQueryString();
 
         return Inertia::render('kb/Index.v2', [

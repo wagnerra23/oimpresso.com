@@ -1,6 +1,6 @@
 ---
 name: proxmox-docker-host
-description: Use ao mexer com infra Proxmox/CT 100/containers Docker do oimpresso. Carrega receitas: subir novo subdomínio Traefik, criar container compose-managed, autossh tunnel pro Hostinger MySQL, troubleshoot Portainer vs compose CLI. Substitui leitura de INFRA.md §6 + ADRs 0042-0045.
+description: "Use ao mexer com infra Proxmox/CT 100/containers Docker do oimpresso. Carrega receitas: subir novo subdomínio Traefik, criar container compose-managed, autossh tunnel pro Hostinger MySQL, troubleshoot Portainer vs compose CLI."
 trust_level: L1
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -176,3 +176,9 @@ curl -fsSL https://raw.githubusercontent.com/wagnerra23/oimpresso.com/main/docke
 ```
 
 Ou ver docs completos em `docker/oimpresso-mcp/README.md`.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use ao mexer com infra Proxmox/CT 100/containers Docker do oimpresso. Carrega receitas: subir novo subdomínio Traefik, criar container compose-managed, autossh tunnel pro Hostinger MySQL, troubleshoot Portainer vs compose CLI. Substitui leitura de INFRA.md §6 + ADRs 0042-0045.

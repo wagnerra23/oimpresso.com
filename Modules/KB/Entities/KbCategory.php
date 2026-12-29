@@ -13,7 +13,7 @@ use Modules\KB\Entities\Concerns\BelongsToBusinessTrait;
  *
  * Contrato: memory/requisitos/KB/SCHEMA-DB-V1.md §5
  *
- * Categorias seedadas em KbCategoriesSeeder (7 operacionais + governance).
+ * Categorias seedadas em KbCategoriesSeeder (7 operacionais + 6 de documentos).
  *
  * @property int    $id
  * @property int    $business_id

@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "editar não move o estágio" e "o cliente só é avisado quando o status muda" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-12-22"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Edição de OS
@@ -44,14 +44,14 @@ last_run: "2026-12-22"
 - **Aceite:** Dado uma OS de outro negócio · Quando tento abrir a edição **ou** submeter a alteração · Então **404** nas duas rotas, e o dado do outro negócio continua exatamente como estava.
 - **Por que é assim:** `JobSheet::where('business_id', $business_id)->findOrFail($id)` — [ADR 0093](../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md), Tier 0 irrevogável.
 - **Regressão que defende:** o 404 na leitura sem o mesmo filtro na escrita — por isso o aceite cobre as **duas** rotas e ainda confere o dado alheio depois.
-- **Teste:** `JobSheetEditContratoTest`, em DOIS — *"UC-JSE-02: não lê nem altera OS de outro negócio"* (o dado do
-  vizinho; verde) e *"UC-JSE-02: a tentativa de editar OS de outro negócio responde 404"* (o código de resposta;
-  vermelho).
-- **⚠️ Achado aberto (CT 100, 2026-09-05):** a escrita responde **302**, não 404 — o `update` engole a exceção do
-  `findOrFail` e cai no `redirect()->back()` com "algo deu errado". Mesma família do achado em `saveParts`, que ali
-  produz 500. O dado alheio **não** é tocado; o que quebra é o contrato da resposta — um recurso de outro negócio
-  precisa ser indistinguível de inexistente, e um 302 confirma que o id existe. A correção é decisão [W].
-- **Status: 🧪 / ❌** _PARCIAL — a metade que protege o DADO passou; a metade da RESPOSTA falhou: `302 is identical to 404`_
+- **Dado inválido não vira 404:** na OS da própria empresa, formulário recusado volta com o erro no campo (422 por JSON) e não grava.
+- **Teste:** `JobSheetEditContratoTest`, em TRÊS — *"UC-JSE-02: não lê nem altera OS de outro negócio"*,
+  *"UC-JSE-02: a tentativa de editar OS de outro negócio responde 404"* e *"UC-JSE-02: dado inválido na OS da
+  própria empresa segue como erro de validação, não 404"*. O par 98×99 com controle positivo está também no
+  `RepairTenantIsolationTest`.
+- **Histórico:** até 2026-12-28 a escrita respondia **302** (o `update` engolia a exceção do `findOrFail`), achado
+  medido no CT 100 em 2026-09-05. [W] decidiu o 404 em 2026-12-28 e a busca saiu do `try`.
+- **Status: 🧪** _aguarda veredito da lane Verticais (MySQL)_
 
 ## UC-JSE-03 · O cliente só é avisado quando a situação muda de verdade
 - **Persona:** o cliente que deixou o aparelho e recebe mensagem quando ele fica pronto — e **só** então.
@@ -91,7 +91,7 @@ last_run: "2026-12-22"
 - **Fonte:** charter §UX (*"Tabs UX: Cliente · Aparelho · Defeitos · Checklist"*). Antes eram quatro `<button>`
   soltos, sem papel de aba (gap Pre-Flight "tabs hand-roll").
 - **Teste:** `tests/js/repair-jobsheet-edit-abas.test.tsx` — *"UC-JSE-07 · as seções são abas do DS, fora do form, e trocar de aba não envia a OS"*.
-- **Status: 🧪** _vitest local verde em 2026-12-14_
+- **Status: 🧪** _vitest local verde em 2026-12-28_
 
 ## UC-JSE-08 · A recusa do servidor diz o campo e leva até ele
 - **Persona:** quem salvou e não percebeu que o erro estava numa aba fechada.
@@ -101,7 +101,7 @@ last_run: "2026-12-22"
 - **Fonte:** charter §UX Anti-patterns (*"❌ Tabs sem indicação de erro"*). Antes só 6 campos acendiam a aba e
   o erro não tinha texto fora do campo.
 - **Teste:** `tests/js/repair-jobsheet-edit-abas.test.tsx` — *"UC-JSE-08 · recusa do servidor vira resumo com link ao campo e marca a aba com erro"* + *"UC-JSE-08 · sem erro, não há resumo de recusa (controle negativo)"*.
-- **Status: 🧪** _vitest local verde em 2026-12-14_
+- **Status: 🧪** _vitest local verde em 2026-12-28_
 
 ---
 
@@ -125,13 +125,9 @@ A lane `modules-pest.yml` (matrix `Repair`) **dispara** neste PR: os `paths:` de
 `DB_CONNECTION=sqlite` `:memory:` e **sem migrate** — o schema UltimatePOS é MySQL-only.
 Nessa lane estes UCs **pulam**, e o verde dela prova só que o arquivo carrega.
 
-⚠️ **Existe uma segunda lane com MySQL real — `verticais-pest.yml` — e este arquivo está
-FORA dela de propósito** (2026-09-05, [PR #6887](https://github.com/wagnerra23/oimpresso.com/pull/6887)).
-A catraca de lá é allowlist **verde**: arquivo que avermelha fica de fora e vira dívida
-datada no comentário da lane, porque vermelho permanente em lane advisory só ensina o time
-a ignorá-la. O que segura este arquivo é o **UC-JSE-02**, `[must]` provado vermelho (302 onde
-o contrato pede 404 — o dado está protegido, diverge a forma da resposta); a correção é
-decisão [W]. O irmão `Show` entrou (5/5, 29 assertions). Até lá, a prova destes UCs é só o CT 100.
+**A prova real é a lane `verticais-pest.yml` (MySQL)**, onde este arquivo entrou em 2026-12-28. Ele estava fora
+desde 2026-09-05 ([PR #6887](https://github.com/wagnerra23/oimpresso.com/pull/6887)) só por causa do UC-JSE-02,
+resolvido na mesma data.
 
 Duas consequências que ficam ditas em vez de descobertas depois:
 
@@ -173,3 +169,11 @@ Cabeçalho no `@/Components/PageHeader` canônico, botão "Salvando…" com spin
 recusa do servidor e microcopy ("Código do cliente", "Status" sem "legacy", checklist dito como consulta).
 `put`, endpoint, campos do formulário e reenvio do checklist inteiro (UC-JSE-04) **intactos** — nenhum
 UC-JSE-01..06 mudou de comportamento; o Status deles segue o do último run no CT 100.
+
+## Revalidação — 2026-12-28 (layout persistente e 404 do UC-JSE-02)
+
+A tela mudou uma vez desde a última revalidação: o `AppShellV2` passou a layout persistente (#13279). Campos, `put`,
+abas e resumo da recusa ficaram iguais, então os oito casos continuam valendo.
+- **UC-JSE-07/08:** `repair-jobsheet-edit-abas.test.tsx` rodado nesta data, 3 passed.
+- **UC-JSE-01..06:** contrato do servidor, que o layout não toca. Só o UC-JSE-02 mudou (302 → 404). Conferidos por
+  leitura; a execução é a da lane Verticais (MySQL), onde o arquivo entrou nesta data.

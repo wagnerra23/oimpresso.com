@@ -33,7 +33,6 @@ uses(Tests\TestCase::class);
  *  - EssentialsLeaveType / Shift: lookup tables (config-like)
  *
  * @see Modules/Essentials/Entities/ToDo.php
- * @see Modules/Essentials/Config/retention.php (D7 LGPD política)
  * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
  */
 
@@ -90,30 +89,14 @@ it('ScopeByBusiness está registrado como global scope nas 5 Entities (sanity ch
     }
 });
 
-it('config/retention.php Essentials existe e expõe entities canônicas (D7)', function () {
-    $path = base_path('Modules/Essentials/Config/retention.php');
-
-    expect(file_exists($path))->toBeTrue("Modules/Essentials/Config/retention.php ausente (D7 LGPD declaração canônica)");
-
-    $config = require $path;
-
-    expect($config)->toBeArray()
-        ->and($config)->toHaveKeys(['enabled', 'entities', 'strategy', 'notice_period_days']);
-
-    expect($config['entities'])->toHaveKeys([
-        'todo',
-        'essentials_leave',
-        'reminder',
-        'document',
-        'document_share',
-        'knowledge_base',
-    ]);
-
-    // Default safe — purge job ainda não implementado (ADR 0105 sinal qualificado)
-    expect($config['enabled'])->toBeFalse();
-
-    // Strategy default anonymize (preserva agregados sem PII bruta)
-    expect($config['strategy'])->toBe('anonymize');
+// Contrato invertido em 2026-12-22 (Essentials lote 8, G4): o retention.php nunca foi carregado
+// (só config.php passa pelo mergeConfigFrom) e prometia um purge que [W] descartou: num ERP não se
+// apaga PII por TTL (proibicoes.md §5 2026-07-27, `jana:retention-purge`). O arquivo saiu, e este
+// caso impede que a promessa volte em silêncio.
+it('Essentials NÃO declara política de purge por TTL (decisão [W], §5 2026-07-27)', function () {
+    expect(file_exists(base_path('Modules/Essentials/Config/retention.php')))->toBeFalse();
+    expect(config('essentials.retention'))->toBeNull();
+    expect(array_key_exists('essentials:retention-purge', \Illuminate\Support\Facades\Artisan::all()))->toBeFalse();
 });
 
 it('LeaveAuditService + ReminderAuditService podem ser instanciados via container (DI sanity)', function () {

@@ -47,6 +47,7 @@ module: Woocommerce
 ## Console / Commands
 
 - [WoocommerceHealthCommand.php](../../../Modules/Woocommerce/Console/Commands/WoocommerceHealthCommand.php)
+- [WoocommerceSyncAutomaticoCommand.php](../../../Modules/Woocommerce/Console/Commands/WoocommerceSyncAutomaticoCommand.php)
 - [WooCommerceSyncOrder.php](../../../Modules/Woocommerce/Console/WooCommerceSyncOrder.php)
 - [WoocommerceSyncProducts.php](../../../Modules/Woocommerce/Console/WoocommerceSyncProducts.php)
 
@@ -162,6 +163,7 @@ module: Woocommerce
 - [lang.php](../../../Modules/Woocommerce/Resources/lang/tr/lang.php)
 - [.gitkeep](../../../Modules/Woocommerce/Resources/views/.gitkeep)
 - [.gitkeep](../../../Modules/Woocommerce/Tests/.gitkeep)
+- [ClienteWoo.php](../../../Modules/Woocommerce/Utils/ClienteWoo.php)
 - [WoocommerceUtil.php](../../../Modules/Woocommerce/Utils/WoocommerceUtil.php)
 - [composer.json](../../../Modules/Woocommerce/composer.json)
 - [module.json](../../../Modules/Woocommerce/module.json)

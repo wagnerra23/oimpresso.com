@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1344 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1345 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -11,8 +11,8 @@
 | [`Jana`](#jana) | 88 | 2 | 0 | 0 | 86 |
 | [`ComunicacaoVisual`](#comunicacaovisual) | 84 | 0 | 0 | 0 | 84 |
 | [`Whatsapp`](#whatsapp) | 84 | 0 | 0 | 0 | 84 |
-| [`Sells`](#sells) | 81 | 6 | 0 | 0 | 75 |
-| [`Financeiro`](#financeiro) | 63 | 6 | 1 | 0 | 56 |
+| [`Sells`](#sells) | 82 | 6 | 0 | 0 | 76 |
+| [`Financeiro`](#financeiro) | 65 | 6 | 1 | 0 | 58 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`RecurringBilling`](#recurringbilling) | 47 | 0 | 0 | 0 | 47 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
@@ -26,16 +26,17 @@
 | [`Marketplaces`](#marketplaces) | 27 | 0 | 0 | 0 | 27 |
 | [`Inventory`](#inventory) | 25 | 0 | 0 | 0 | 25 |
 | [`Officeimpresso`](#officeimpresso) | 25 | 0 | 0 | 0 | 25 |
-| [`Ponto`](#ponto) | 25 | 0 | 4 | 0 | 21 |
-| [`Connector`](#connector) | 21 | 0 | 0 | 0 | 20 |
-| [`Forja`](#forja) | 21 | 0 | 2 | 0 | 8 |
+| [`Essentials`](#essentials) | 23 | 0 | 0 | 0 | 23 |
 | [`Compras`](#compras) | 20 | 2 | 0 | 0 | 17 |
+| [`Connector`](#connector) | 20 | 0 | 0 | 0 | 14 |
+| [`Forja`](#forja) | 19 | 2 | 2 | 0 | 7 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
+| [`Ponto`](#ponto) | 19 | 0 | 4 | 0 | 15 |
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
-| [`Essentials`](#essentials) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
+| [`KB`](#kb) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 15 | 0 | 0 | 0 | 15 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
@@ -50,14 +51,13 @@
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`VozDoCliente`](#vozdocliente) | 9 | 3 | 0 | 0 | 6 |
 | [`Woocommerce`](#woocommerce) | 9 | 0 | 0 | 0 | 9 |
-| [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
 | [`LinhaCuidado`](#linhacuidado) | 8 | 0 | 0 | 0 | 8 |
 | [`Nutricao`](#nutricao) | 8 | 0 | 0 | 0 | 8 |
 | [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
-| [`Repair`](#repair) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
+| [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
 | [`Direitos`](#direitos) | 5 | 0 | 0 | 0 | 5 |
@@ -66,7 +66,6 @@
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Psicologia`](#psicologia) | 5 | 0 | 0 | 0 | 5 |
 | [`Relatorios`](#relatorios) | 5 | 1 | 0 | 0 | 4 |
-| [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 5 | 0 | 0 | 0 | 5 |
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
@@ -449,6 +448,7 @@
 - **US-SELL-085** — Fila de remessas: status de envio, entregador e romaneio (`/shipments`)
 - **US-SELL-086** — Venda V3 grava o plano de parcelas: um título a receber por parcela, com forma e conta de destino
 - **US-SELL-087** — Orçamento por m² na Venda V3 pelo cadastro de materiais da gráfica
+- **US-SELL-088** — A venda mostra a peça reservada e avisa; a empresa escolhe se recusa
 
 ## Financeiro
 
@@ -488,6 +488,8 @@
 - **US-FIN-090** — Cobrança emitida vencida há mais de 5 dias conta como vencida na tela — **P1** _(`p1`)_
 - **US-FIN-091** — Ao emitir a nota, o boleto vai junto (DANFE + XML + boleto anexados) — **P1** _(`p1`)_
 - **US-FIN-092** — Título de venda importado do sistema antigo aponta para a venda errada — **P1** _(`p1`)_
+- **US-FIN-109** — Conferir se cada venda, compra e despesa chegou à DRE — **P1** _(`p1`)_
+- **US-FIN-111** — O que falta lançar para analisar a DRE do ramo da empresa — **P1** _(`p1`)_
 - **US-FIN-018** — Boletos — Sheet Remessa/Retorno CNAB upload + processing _(`p2` · @wagner)_
 - **US-FIN-019** — Boletos — Drawer timeline cronológica rica via activity_log Spatie _(`p2` · @wagner)_
 - **US-FIN-020** — Boletos — Jobs automáticos cobrança (lembrete + ativa + protesto) _(`p2` · @wagner)_
@@ -1089,102 +1091,34 @@
 - **US-OI-024** — `Wave28FirebirdImporterTest` alinhado ao contrato novo e ao ambiente da CI
 - **US-OI-025** — Itens de venda: medir a carga antes, sem gravar
 
-## Ponto
-
-
-### review
-
-- **US-PONTO-023** — A conta do dia certa: falta, noite, folga, tolerância, 12x36, banco de horas e mês fechado _(@wagner)_
-- **US-PONTO-024** — Ponto batido sem internet sobe depois e vai para o gestor _(@wagner)_
-- **US-PONTO-025** — Regra de ponto por loja _(@wagner)_
-- **US-PONTO-026** — Conta nova do dia, prazo do banco de horas e aprovação por outra pessoa _(@wagner)_
-
-### todo
-
-- **US-PONTO-014** — Lane required de Ponto vira arvore-menos-quarentena (vermelha no main ha 5 runs; 27 de 38 testes fora da allowlist) _(`p0`)_
-- **US-PONTO-018** — Férias CLT: período aquisitivo, concessivo, dias de direito e alerta de férias vencidas _(`p0`)_
-- **US-PONTO-017** — Presença do dia lida por outro módulo (somente leitura) _(`p1`)_
-- **US-PONTO-019** — Exportação do ponto para folha e contabilidade: Horas Extras, Banco de Horas e Atrasos/Faltas por competência _(`p1`)_
-- **US-PONTO-020** — Ciência do espelho mensal pelo colaborador _(`p1`)_
-- **US-PONTO-021** — Turnos da escala editáveis na própria tela _(`p1`)_
-- **US-PONTO-022** — Parâmetros CLT e de banco de horas ajustáveis por empresa _(`p1`)_
-- **US-PONTO-016** — Painel de Conformidade CLT da competência (somente leitura) _(`p2`)_
-- **US-PONTO-001** — Relogio web pra registrar entrada/saida (REP-P)
-- **US-PONTO-002** — Marcacao via REP-A (importacao AFD)
-- **US-PONTO-003** — Workflow de intercorrencia (atestado/abono/falta)
-- **US-PONTO-004** — Banco de horas com saldo + creditos/debitos
-- **US-PONTO-005** — Apuracao automatica de jornada (Art. 66 + 71 CLT)
-- **US-PONTO-006** — Geracao AFD legacy pra fiscalizacao MTE (REP-A INMETRO)
-- **US-PONTO-007** — Multi-tenant isolation (Tier 0 IRREVOGAVEL)
-- **US-PONTO-008** — Imutabilidade append-only (Portaria 671/2021)
-- **US-PONTO-009** — Geracao AEJ canon Portaria 671/2021 Anexo VI (CRITICO REGULATORIO)
-- **US-PONTO-010** — Comprovante PDF QR Code (Anexo I §5.5 Portaria 671)
-- **US-PONTO-011** — Fechar o append-only do ledger de banco de horas
-- **US-PONTO-012** — Corrigir os atributos fantasma do modulo (4 instancias)
-- **US-PONTO-013** — Consertar as duas telas que nao persistem
-
-## Connector
+## Essentials
 
 
 ### todo
 
-- **US-CONN-013** — Documentar a API Connector em OpenAPI 3.0 sem expor dados reais _(`p0` · @[F])_
-- **US-CONN-021** — Webhooks de saída assinados por empresa (venda, pedido, cliente, estoque) _(`p1`)_
-- **US-CONN-014** — [EPIC] Migrar a tela Conector (API) de Blade para Inertia (MWART) _(`p2` · @[W])_
-- **US-CONN-016** — F2 — Dual render + feature flag + comando artisan _(`p2` · @[F])_
-- **US-CONN-017** — F2 — Mapa de paridade campo-a-campo _(`p2` · @[F])_
-- **US-CONN-018** — F3 — Tela Pages/Connector/Index.tsx _(`p2` · @[F])_
-- **US-CONN-019** — F4 — QA hardening + smoke real _(`p2` · @[W])_
-- **US-CONN-020** — F5 — Cutover e sunset do Blade _(`p3` · @[W])_
-- **US-CONN-001** — Auth Passport `auth:api` bloqueia anônimo
-- **US-CONN-002** — Sync Delphi via `/processa-dados-cliente`
-- **US-CONN-003** — Registrar WR Comercial via `/oimpresso/registrar`
-- **US-CONN-004** — Check-update via `/check-update`
-- **US-CONN-005** — REST CRUD `/contactapi`
-- **US-CONN-006** — REST CRUD `/product`
-- **US-CONN-007** — REST CRUD `/sell` (vendas)
-- **US-CONN-008** — REST `/business-location` (filiais)
-- **US-CONN-009** — REST `/taxonomy` + `/brand`
-- **US-CONN-010** — REST `/user`
-- **US-CONN-011** — Sync `salvar-cliente` + `salvar-equipamento/{business_id}`
-- **US-CONN-012** — CRM API (`crm/follow-ups`, `crm/leads`)
-
-### in_progress
-
-- **US-CONN-015** — F2 — Pest baseline do ClientController antes de tocar _(`p2` · @[F])_
-
-## Forja
-
-
-### review
-
-- **US-FORJA-016** — Motor de decisão — o gerente escreve do jeito do dono _(`p1` · @[W])_
-- **US-TR-309** — Triage — lista de tasks órfãs _(`p1` · @wagner)_
-
-### todo
-
-- **US-FORJA-030** — Desenvolvimento da empresa de software, do pedido do cliente à volta para ele _(`p1` · @[W])_
-- **US-TR-308** — Chips de ADRs/SPECs relacionados (memory-linked) _(`p2` · @wagner)_
-- **US-TR-304** — Inbox — lista de não-lidas
-- **US-TR-305** — Inbox — marcar lido (individual + todas)
-- **US-TR-306** — Inbox — deep-link pra task/DetailSheet
-- **US-TR-307** — Operador não-técnico usa sem treino
-- **US-TR-310** — Triage — atribuir owner + prioridade inline
-- **US-TR-311** — Triage — mover cycle/epic
-
-### proposto
-
-- **US-FORJA-001** — Triagem em lote na tela Triage _(`p0` · @[W])_
-- **US-FORJA-002** — Política de expurgo (usar o `cancelled` que já existe) _(`p0` · @[W])_
-- **US-FORJA-005** — Rito de cycle — reativar ou aposentar (decisão [W], 0h de código) _(`p0` · @[W])_
-- **US-FORJA-009** — Pôr os testes da Forja numa lane de CI (41+ nunca executam) _(`p0` · @[W])_
-- **US-FORJA-010** — Mesa de Aprovações — a superfície do funil de admissão _(`p0` · @[W])_
-- **US-FORJA-011** — Redação de segredo na fronteira de ingest (`/api/cc/ingest`) — o daemon não volta sem ela _(`p0` · @[W])_
-- **US-FORJA-003** — Estender `mcp:tasks:unassigned` (idade + delta semanal) _(`p1` · @[W])_
-- **US-FORJA-004** — Ligar a superfície do alarme de `review` parado (o detector já existe) _(`p1` · @[W])_
-- **US-FORJA-006** — Sobreposição cockpit `/forja` × telas nativas (decisão [W] + código) _(`p1` · @[W])_
-- **US-FORJA-008** — Requisitos da Forja no formato atual — **oportunístico** _(`p1` · @[W])_
-- **US-FORJA-007** — WIP por pessoa vs máximo declarado _(`p2` · @[W])_
+- **US-ESS-001** — Listar tarefas (Todo) por business
+- **US-ESS-002** — Criar tarefa Todo
+- **US-ESS-003** — Editar tarefa (status/priority)
+- **US-ESS-004** — Deletar tarefa
+- **US-ESS-005** — Solicitação de Leave (ausência)
+- **US-ESS-006** — Aprovar/Rejeitar Leave
+- **US-ESS-007** — Compartilhar documentos via DocumentShare
+- **US-ESS-008** — Calendário Reminder
+- **US-ESS-009** — Module install/uninstall por business
+- **US-ESS-010** — Isolamento multi-tenant Tier 0 IRREVOGÁVEL ([ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md))
+- **US-ESS-011** — Metas de venda por colaborador (tela Inertia)
+- **US-ESS-012** — Mural de mensagens internas por localidade
+- **US-ESS-013** — Base de conhecimento interna com busca
+- **US-ESS-014** — Configurações do módulo por business (admin)
+- **US-ESS-015** — Folha CLT: modelo de verba (rubrica, vigência, competência, item)
+- **US-ESS-016** — Gestão da empresa: comissão, metas, pessoas, resumo para o contador, lucro por cliente e painel
+- **US-ESS-017** — Vales e descontos do colaborador
+- **US-ESS-018** — Feriados da empresa e da loja
+- **US-ESS-019** — Painel do RH
+- **US-ESS-020** — Tipos de licença com limite e "conta como férias"
+- **US-ESS-021** — Calendário da empresa para outros módulos
+- **US-ESS-022** — Tarefa nova pela conversa da Jana
+- **US-ESS-023** — Folha gerencial com contracheque recalculado no servidor (Blade)
 
 ## Compras
 
@@ -1218,6 +1152,69 @@
 
 - **US-COM-019** — ~~Eager-load `->with(['contact','location'])` em `listarCompras().paginate()`~~ → REFUTADA (2026-07-03) _(`p2`)_
 
+## Connector
+
+
+### todo
+
+- **US-CONN-013** — Documentar a API Connector em OpenAPI 3.0 sem expor dados reais _(`p0` · @[F])_
+- **US-CONN-021** — Webhooks de saída assinados por empresa (venda, pedido, cliente, estoque) _(`p1`)_
+- **US-CONN-001** — Auth Passport `auth:api` bloqueia anônimo
+- **US-CONN-002** — Sync Delphi via `/processa-dados-cliente`
+- **US-CONN-003** — Registrar WR Comercial via `/oimpresso/registrar`
+- **US-CONN-004** — Check-update via `/check-update`
+- **US-CONN-005** — REST CRUD `/contactapi`
+- **US-CONN-006** — REST CRUD `/product`
+- **US-CONN-007** — REST CRUD `/sell` (vendas)
+- **US-CONN-008** — REST `/business-location` (filiais)
+- **US-CONN-009** — REST `/taxonomy` + `/brand`
+- **US-CONN-010** — REST `/user`
+- **US-CONN-011** — Sync `salvar-cliente` + `salvar-equipamento/{business_id}`
+- **US-CONN-012** — CRM API (`crm/follow-ups`, `crm/leads`)
+
+### superseded
+
+- **US-CONN-014** — [EPIC] Migrar a tela Conector (API) de Blade para Inertia (MWART) _(`p2` · @[W])_
+- **US-CONN-016** — F2 — Dual render + feature flag + comando artisan _(`p2` · @[F])_
+- **US-CONN-017** — F2 — Mapa de paridade campo-a-campo _(`p2` · @[F])_
+- **US-CONN-018** — F3 — Tela Pages/Connector/Index.tsx _(`p2` · @[F])_
+- **US-CONN-019** — F4 — QA hardening + smoke real _(`p2` · @[W])_
+- **US-CONN-020** — F5 — Cutover e sunset do Blade _(`p3` · @[W])_
+
+## Forja
+
+
+### doing
+
+- **US-FORJA-009** — Pôr os testes da Forja numa lane de CI (41+ nunca executam) _(`p0` · @[W])_
+- **US-FORJA-006** — Sobreposição cockpit `/forja` × telas nativas (decisão [W] + código) _(`p1` · @[W])_
+
+### review
+
+- **US-FORJA-010** — Mesa de Aprovações — a superfície do funil de admissão _(`p0` · @[W])_
+- **US-FORJA-016** — Motor de decisão — o gerente escreve do jeito do dono _(`p1` · @[W])_
+
+### todo
+
+- **US-FORJA-030** — Desenvolvimento da empresa de software, do pedido do cliente à volta para ele _(`p1` · @[W])_
+- **US-TR-304** — Inbox — lista de não-lidas
+- **US-TR-305** — Inbox — marcar lido (individual + todas)
+- **US-TR-306** — Inbox — deep-link pra task/DetailSheet
+- **US-TR-307** — Operador não-técnico usa sem treino
+- **US-TR-310** — Triage — atribuir owner + prioridade inline
+- **US-TR-311** — Triage — mover cycle/epic
+
+### proposto
+
+- **US-FORJA-001** — Triagem em lote na tela Triage _(`p0` · @[W])_
+- **US-FORJA-002** — Política de expurgo (usar o `cancelled` que já existe) _(`p0` · @[W])_
+- **US-FORJA-005** — Rito de cycle — reativar ou aposentar (decisão [W], 0h de código) _(`p0` · @[W])_
+- **US-FORJA-011** — Redação de segredo na fronteira de ingest (`/api/cc/ingest`) — o daemon não volta sem ela _(`p0` · @[W])_
+- **US-FORJA-003** — Estender `mcp:tasks:unassigned` (idade + delta semanal) _(`p1` · @[W])_
+- **US-FORJA-004** — Ligar a superfície do alarme de `review` parado (o detector já existe) _(`p1` · @[W])_
+- **US-FORJA-008** — Requisitos da Forja no formato atual — **oportunístico** _(`p1` · @[W])_
+- **US-FORJA-007** — WIP por pessoa vs máximo declarado _(`p2` · @[W])_
+
 ## Mwart
 
 
@@ -1243,6 +1240,34 @@
 - **US-MWART-010** — Onda 7 — migrar Configurações, admin & documentos e desligar Blade _(`p3`)_
 - **US-MWART-012** — Onda 9 — migrar Acesso & onboarding e remover /login/old _(`p3`)_
 
+## Ponto
+
+
+### review
+
+- **US-PONTO-023** — A conta do dia certa: falta, noite, folga, tolerância, 12x36, banco de horas e mês fechado _(@wagner)_
+- **US-PONTO-024** — Ponto batido sem internet sobe depois e vai para o gestor _(@wagner)_
+- **US-PONTO-025** — Regra de ponto por loja _(@wagner)_
+- **US-PONTO-026** — Conta nova do dia, prazo do banco de horas e aprovação por outra pessoa _(@wagner)_
+
+### todo
+
+- **US-PONTO-014** — Lane required de Ponto vira arvore-menos-quarentena _(`p0`)_
+- **US-PONTO-016** — Painel de Conformidade CLT da competência (somente leitura) _(`p2`)_
+- **US-PONTO-001** — Relogio web pra registrar entrada/saida (REP-P)
+- **US-PONTO-002** — Marcacao via REP-A (importacao AFD)
+- **US-PONTO-003** — Workflow de intercorrencia (atestado/abono/falta)
+- **US-PONTO-004** — Banco de horas com saldo + creditos/debitos
+- **US-PONTO-005** — Apuracao automatica de jornada (Art. 66 + 71 CLT)
+- **US-PONTO-006** — Geracao AFD legacy pra fiscalizacao MTE (REP-A INMETRO)
+- **US-PONTO-007** — Multi-tenant isolation (Tier 0 IRREVOGAVEL)
+- **US-PONTO-008** — Imutabilidade append-only (Portaria 671/2021)
+- **US-PONTO-009** — Geracao AEJ canon Portaria 671/2021 Anexo VI (CRITICO REGULATORIO)
+- **US-PONTO-010** — Comprovante PDF QR Code (Anexo I §5.5 Portaria 671)
+- **US-PONTO-011** — Fechar o append-only do ledger de banco de horas
+- **US-PONTO-012** — Corrigir os atributos fantasma do modulo (4 instancias)
+- **US-PONTO-013** — Consertar as duas telas que nao persistem
+
 ## DiagnosticoFibro
 
 
@@ -1265,29 +1290,6 @@
 - **US-DFIB-015** — Aviso ao paciente de que houve apoio de software — **P1**
 - **US-DFIB-016** — Ficha técnica para o comitê de IA da clínica (CFM 2.454) — **P1**
 - **US-DFIB-017** — Pré-preenchimento do laudo biopsicossocial sem pontuar IFBr-M — **P2**
-
-## Essentials
-
-
-### todo
-
-- **US-ESS-001** — Listar tarefas (Todo) por business
-- **US-ESS-002** — Criar tarefa Todo
-- **US-ESS-003** — Editar tarefa (status/priority)
-- **US-ESS-004** — Deletar tarefa
-- **US-ESS-005** — Solicitação de Leave (ausência)
-- **US-ESS-006** — Aprovar/Rejeitar Leave
-- **US-ESS-007** — Compartilhar documentos via DocumentShare
-- **US-ESS-008** — Calendário Reminder
-- **US-ESS-009** — Module install/uninstall por business
-- **US-ESS-010** — Isolamento multi-tenant Tier 0 IRREVOGÁVEL ([ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md))
-- **US-ESS-011** — Metas de venda por colaborador (tela Inertia)
-- **US-ESS-012** — Mural de mensagens internas por localidade
-- **US-ESS-013** — Base de conhecimento interna com busca
-- **US-ESS-014** — Configurações do módulo por business (admin)
-- **US-ESS-015** — Folha CLT: modelo de verba (rubrica, vigência, competência, item)
-- **US-ESS-016** — Gestão da empresa: comissão, metas, pessoas, resumo para o contador, lucro por cliente e painel
-- **US-ESSE-001** — [TODO — título]
 
 ## Accounting
 
@@ -1359,6 +1361,27 @@
 - **US-AP-013** — Diagnóstico assistido Jana IA ("qual peça pra Civic 2015 freio dianteiro?") — **P1**
 - **US-AP-014** — Cupom fiscal SAT (SP) — **P2**
 - **US-AP-015** — E-commerce mini-loja (catálogo digital + pedido online) — **P2**
+
+## KB
+
+
+### todo
+
+- **US-KB-001** — Bridge canon dos ADRs (ONDA 1, ✅ LIVE)
+- **US-KB-002** — Artigo editável (backend pronto · edição na tela `_pendente_`)
+- **US-KB-003** — Pergunta IA RAG sobre grafo (ONDA 4, ✅ LIVE)
+- **US-KB-004** — Trilha de aprendizado Larissa (na tela desde #13263)
+- **US-KB-005** — Troubleshooter Q→Sim/Não→Fix (na tela desde #13263 · checagem de ciclo `_pendente_`)
+- **US-KB-006** — Visualização-grafo (ONDA 5) — 🔴 **FACHADA: front sem backend**
+- **US-KB-007** — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou**
+- **US-KB-008** — A `/kb` alcança todos os documentos da empresa — ✅
+- **US-KB-009** — Auto-documentação do código: nós e arestas a partir do PHP (ADR 0350) — ✅
+- **US-KB-010** — Drift doc↔código: artigo que cita arquivo apagado ou movido — ✅
+- **US-KB-011** — Classificar nós sem categoria — ✅
+- **US-KB-012** — Série histórica da saúde do KB (`kb:health-check --snapshot`) — ✅
+- **US-KB-013** — Grafo de governança em `/ads/admin/graph` — ✅ (tela `draft`)
+- **US-KB-014** — Memória e fonte de meta da Jana servidas pelo KB — ✅
+- **US-KB-015** — Seis categorias e os manuais do Essenciais na `/kb` — ✅
 
 ## PaymentGateway
 
@@ -1623,20 +1646,6 @@
 - **US-WOO-005** — Webhook: pedido criado na Woo → venda no oimpresso
 - **US-WOO-006** — Webhook: pedido atualizado na Woo → atualizar no oimpresso
 
-## KB
-
-
-### todo
-
-- **US-KB-001** — Bridge canon dos 143 ADRs (ONDA 1, ✅ LIVE)
-- **US-KB-002** — Artigo editável (Larissa Cowork, ONDA 3 parcial)
-- **US-KB-003** — Pergunta IA RAG sobre grafo (ONDA 4, ✅ LIVE)
-- **US-KB-004** — Trilha de aprendizado Larissa (ONDA 3+5)
-- **US-KB-005** — Troubleshooter Q→Sim/Não→Fix (ONDA 3)
-- **US-KB-006** — Visualização-grafo (ONDA 5) — 🔴 **FACHADA: front sem backend**
-- **US-KB-007** — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou**
-- **US-KB-008** — `KbController@index` pagina 2000 nós de uma vez — revisar antes de virar dor — ⬜ **não começou**
-
 ## LinhaCuidado
 
 
@@ -1694,19 +1703,6 @@
 - **US-EVOL-006** — Tier-2 autonomia: comentar PR
 - **US-EVOL-007** — Tier-3 autonomia: PR-draft autônomo
 
-## Repair
-
-
-### todo
-
-- **US-REPA-002** — 3 testes do Wave18 quebram com `base_path()` fora do bootstrap do app _(`p2`)_
-- **US-REPA-003** — Configurar os padrões da folha de OS e o que sai impresso _(`p2`)_
-- **US-REPA-005** — Manter o catálogo de status e de modelos que as OS usam _(`p2`)_
-- **US-REPA-006** — Indicadores da OS de assistência no Painel _(`p2`)_
-- **US-REPA-007** — Da folha da OS entregue à cobrança do serviço _(`p2`)_
-- **US-REPA-004** — Listar e filtrar as ordens de serviço abertas _(`p3`)_
-- **US-REPA-001** — [TODO — título]
-
 ## TeamMcp
 
 
@@ -1731,6 +1727,18 @@
 - **US-NOTIF-004** — Edição e prévia por canal F3
 - **US-NOTIF-005** — QA F4
 - **US-NOTIF-006** — Cutover F5
+
+## Repair
+
+
+### todo
+
+- **US-REPA-002** — 3 testes do Wave18 quebram com `base_path()` fora do bootstrap do app _(`p2`)_
+- **US-REPA-003** — Configurar os padrões da folha de OS e o que sai impresso _(`p2`)_
+- **US-REPA-005** — Manter o catálogo de status e de modelos que as OS usam _(`p2`)_
+- **US-REPA-006** — Indicadores da OS de assistência no Painel _(`p2`)_
+- **US-REPA-007** — Da folha da OS entregue à cobrança do serviço _(`p2`)_
+- **US-REPA-004** — Listar e filtrar as ordens de serviço abertas _(`p3`)_
 
 ## ServicoSocial
 
@@ -1827,17 +1835,6 @@
 - **US-REL-001** — Relatório montável pelo usuário, salvo e enviado por agenda _(`p2`)_
 - **US-REL-005** — Sobra de bobina por lote no grupo Gráfica _(`p2` · @wagner)_
 - **US-REL-006** — m² produzido vs vendido no grupo Gráfica _(`p2` · @wagner)_
-
-## Spreadsheet
-
-
-### todo
-
-- **US-SHEET-001** — Criar planilha nova
-- **US-SHEET-002** — Listar e editar planilhas do business
-- **US-SHEET-003** — Share via link (público read-only)
-- **US-SHEET-004** — Post-share (revogar / listar shares ativos)
-- **US-SHEET-005** — Embed view (iframe-friendly)
 
 ## TerapiaOcupacional
 

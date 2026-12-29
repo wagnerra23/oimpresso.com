@@ -103,8 +103,8 @@ export function LimiteDeDesconto({ ajustes, equipe }: { ajustes: Ajustes; equipe
     <CrmCartao data-contract="ajustes-desconto" titulo="Desconto">
       <Stack gap={3}>
         <Grid fit="xs" gap={3} className="max-w-xl">
-          <Campo id="ds-1" rotulo="Acima de (%)" ajuda="Quem gerencia vendas aprova."><NumericInputPtBR id="ds-1" value={d.limite} onChange={(v) => setD({ ...d, limite: v })} /></Campo>
-          <Campo id="ds-2" rotulo="Acima de (%)" ajuda="Precisa também de uma das pessoas abaixo."><NumericInputPtBR id="ds-2" value={d.limite_2} onChange={(v) => setD({ ...d, limite_2: v })} /></Campo>
+          <Campo id="ds-1" rotulo="Uma aprovação acima de (%)" ajuda="Quem gerencia vendas aprova."><NumericInputPtBR id="ds-1" value={d.limite} onChange={(v) => setD({ ...d, limite: v })} /></Campo>
+          <Campo id="ds-2" rotulo="Duas aprovações acima de (%)" ajuda="Precisa também de uma das pessoas abaixo."><NumericInputPtBR id="ds-2" value={d.limite_2} onChange={(v) => setD({ ...d, limite_2: v })} /></Campo>
         </Grid>
         <Marcar rotulo="Quem dá a segunda aprovação" opcoes={equipe} valor={d.aprovadores_2.map(String)} aoMudar={(v) => setD({ ...d, aprovadores_2: v.map(Number) })} />
         <Salvar chave="desconto" valor={d} desligado={d.limite_2 < d.limite} />

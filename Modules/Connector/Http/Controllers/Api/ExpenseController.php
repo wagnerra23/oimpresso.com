@@ -9,6 +9,8 @@ use DB;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Modules\Connector\Http\Requests\StoreExpenseApiRequest;
+use Modules\Connector\Http\Requests\UpdateExpenseApiRequest;
 use Modules\Connector\Transformers\CommonResource;
 use Modules\Connector\Transformers\ExpenseResource;
 
@@ -289,13 +291,13 @@ class ExpenseController extends ApiController
         $expenses = Transaction::where('business_id', $business_id)
                             ->whereIn('type', ['expense', 'expense_refund'])
                             ->whereIn('id', $expense_ids)
-                            ->with(['transaction_for'])
-                            ->get();
+                            ->with(['transaction_for']);
 
         $permitted_locations = $user->permitted_locations($business_id);
         if ($permitted_locations != 'all') {
-            $query->whereIn('transactions.location_id', $permitted_locations);
+            $expenses->whereIn('transactions.location_id', $permitted_locations);
         }
+        $expenses = $expenses->get();
 
         return ExpenseResource::collection($expenses);
     }
@@ -364,7 +366,7 @@ class ExpenseController extends ApiController
         }
     }
      */
-    public function store(Request $request)
+    public function store(StoreExpenseApiRequest $request)
     {
         $this->exigirPermissao('expense.add');
 
@@ -441,7 +443,7 @@ class ExpenseController extends ApiController
         }
     }
      */
-    public function update(Request $request, $id)
+    public function update(UpdateExpenseApiRequest $request, $id)
     {
         $this->exigirPermissao('expense.edit');
 
@@ -453,6 +455,9 @@ class ExpenseController extends ApiController
             $this->exigirIdsDaEmpresa($request, (int) $business_id);
             $this->exigirLoja((int) $business_id, 'mudar despesa', \App\Transaction::where('business_id', $business_id)->whereKey($id)->value('location_id'));
             $this->exigirLoja((int) $business_id, 'mudar despesa', $request->input('location_id'));
+
+            // `updateExpense` acha qualquer lançamento da empresa: sem isto, quem edita despesa mudaria o total de uma venda.
+            Transaction::where('business_id', $business_id)->whereIn('type', ['expense', 'expense_refund'])->findOrFail($id);
 
             $expense = $this->transactionUtil->updateExpense($request, $id, $business_id, false);
 

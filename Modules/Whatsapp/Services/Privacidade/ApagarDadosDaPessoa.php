@@ -6,7 +6,7 @@ namespace Modules\Whatsapp\Services\Privacidade;
 
 use App\Contracts\Chamados\ChamadoDoAtendimento;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use Modules\Whatsapp\Services\Midia\MidiaDaConversa;
 
 /**
  * Pedido de exclusão (LGPD, art. 18) no atendimento: some o que identifica a pessoa e o que ela
@@ -49,8 +49,7 @@ final class ApagarDadosDaPessoa
         foreach ($midias as $url) {
             $caminho = ltrim((string) $url, '/');
             // Só a pasta de mídia desta empresa (o mesmo formato que a rota de mídia aceita).
-            if (str_starts_with($caminho, "whatsapp/{$biz}/") && ! str_contains($caminho, '..') && Storage::disk('public')->exists($caminho)) {
-                Storage::disk('public')->delete($caminho);
+            if (str_starts_with($caminho, "whatsapp/{$biz}/") && ! str_contains($caminho, '..') && MidiaDaConversa::apagar($caminho)) {
                 $arquivos++;
             }
         }

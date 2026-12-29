@@ -160,6 +160,18 @@ describe('Clientes da loja', () => {
     expect(corpo(f, 1)).toEqual({ pedido_por: 'loja', confirmar: 'APAGAR' });
   });
 
+  it('UC-DPESL-03 · quem altera a ficha baixa a cópia; quem só vê, não', async () => {
+    const dados = { ligado: true, pode_alterar: true, pode_apagar: false, whatsapp: null, email: null, respondido_em: null, respondido_por: null, apagado_em: null, impedimentos: [], formas: { loja: 'Na loja' } };
+    rede({ 'GET /cliente/5/dados-pessoais': { corpo: dados } });
+    const { unmount } = render(<DadosPessoaisDoCliente contactId={5} />);
+    expect((await screen.findByRole('link', { name: 'Baixar dados a pedido' })).getAttribute('href')).toBe('/cliente/5/dados-pessoais/copia?pedido_por=loja');
+    unmount();
+    rede({ 'GET /cliente/5/dados-pessoais': { corpo: { ...dados, pode_alterar: false } } });
+    render(<DadosPessoaisDoCliente contactId={5} />);
+    await screen.findByText('Dados pessoais');
+    expect(screen.queryByRole('link', { name: 'Baixar dados a pedido' })).toBeNull();
+  });
+
   it('UC-DPESL-02 · sem CPF, a ficha diz que as conversas da Jana não foram procuradas, antes e depois de apagar', async () => {
     const aviso = 'Conversas com a Jana: não verificadas (sem CPF no cadastro).';
     const dados = { ligado: true, pode_alterar: true, pode_apagar: true, whatsapp: null, email: null, respondido_em: null, respondido_por: null, apagado_em: null, impedimentos: [], avisos: [aviso], formas: { loja: 'Na loja' } };

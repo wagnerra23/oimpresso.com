@@ -332,12 +332,6 @@ export interface DetalheProdutoDados {
   fiscal: {
     ncm: string;
     cest: string;
-    cfop_interno: string;
-    cfop_externo: string;
-    cst_csosn: string;
-    cst_pis: string;
-    cst_cofins: string;
-    cst_ipi: string;
     /** Código da tabela A da NF-e. Hoje é o que a emissão usa para todo item (UC-PIDX-25). */
     origem: string;
     /** false enquanto o cadastro não tiver origem por produto — a tela avisa que vale pra todos. */

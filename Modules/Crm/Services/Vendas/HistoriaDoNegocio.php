@@ -46,6 +46,13 @@ final class HistoriaDoNegocio
     private const CAMPOS = ['titulo' => 'Título', 'valor_estimado' => 'Valor', 'data_fechamento_prevista' => 'Previsão', 'owner_user_id' => 'Responsável', 'contact_id' => 'Cliente', 'indicado_por_id' => 'Quem indicou', 'valor_confirmado' => 'Valor confirmado',
         'ramo' => 'Ramo', 'porte' => 'Tamanho', 'urgencia' => 'Quando quer'];
 
+    /** As respostas prontas, como a tela mostra (as mesmas de `Negocio/_components/tipos.ts`). */
+    private const RESPOSTAS = [
+        'ramo' => [],
+        'porte' => ['micro' => 'Até 5 pessoas', 'pequena' => 'De 6 a 20', 'media' => 'De 21 a 100', 'grande' => 'Mais de 100'],
+        'urgencia' => ['agora' => 'Agora', 'este_mes' => 'Este mês', 'trimestre' => 'Até três meses', 'sem_pressa' => 'Sem pressa'],
+    ];
+
     /**
      * Antes e depois de cada campo, no jeito que a pessoa lê.
      *
@@ -73,6 +80,7 @@ final class HistoriaDoNegocio
         }
         $texto = fn (string $campo, mixed $v): string => match (true) {
             $v === null || $v === '' => 'vazio',
+            isset(self::RESPOSTAS[$campo]) && is_string($v) => self::RESPOSTAS[$campo][$v] ?? (ModelosDeImplantacao::RAMOS[$v] ?? $v),
             $campo === 'valor_estimado' => 'R$ '.number_format((float) $v, 2, ',', '.'),
             $campo === 'data_fechamento_prevista' => Carbon::parse((string) $v)->format('d/m/Y'),
             $campo === 'owner_user_id' => $nomes['pessoas'][(int) $v] ?? 'pessoa de fora',

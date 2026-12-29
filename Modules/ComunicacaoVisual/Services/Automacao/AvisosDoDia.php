@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services\Automacao;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Services\EsperaDoCliente;
@@ -88,6 +89,7 @@ final class AvisosDoDia
         $gasto = $this->ritmo->gastoPorMaterial($businessId);
         $materiais = DB::table('comvis_materiais')->where('business_id', $businessId)->whereNull('deleted_at')->whereNotNull('product_id')->whereIn('id', array_keys($gasto))->orderBy('nome')->get(['id', 'nome', 'product_id']);
         $saldos = DB::table('variation_location_details as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)->whereIn('v.product_id', $materiais->pluck('product_id')->all())
+            ->whereNotIn('v.location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId)) // US-ESTOQUE-020
             ->groupBy('v.product_id')->selectRaw('v.product_id, SUM(v.qty_available) as tem')->pluck('tem', 'product_id');
 
         return $materiais->map(function ($m) use ($gasto, $saldos) {
@@ -107,7 +109,7 @@ final class AvisosDoDia
 
         return DB::table('comvis_os as o')->joinSub($ap, 'a', 'a.os_id', '=', 'o.id')->join('comvis_os_itens as i', fn ($j) => $j->on('i.os_id', '=', 'o.id')->on('i.business_id', '=', 'o.business_id'))
             ->leftJoin('comvis_materiais as m', fn ($j) => $j->on('m.id', '=', 'i.material_id')->on('m.business_id', '=', 'i.business_id'))
-            ->where('o.business_id', $businessId)->whereNull('o.deleted_at')->whereNotIn('o.status_etapa', ['concluida', 'cancelada'])->groupBy('o.id', 'o.numero', 'a.m2')->orderBy('o.id')
+            ->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os', 'o'))->where('o.business_id', $businessId)->whereNull('o.deleted_at')->whereNotIn('o.status_etapa', ['concluida', 'cancelada'])->groupBy('o.id', 'o.numero', 'a.m2')->orderBy('o.id')
             ->selectRaw('o.id, o.numero, a.m2, SUM(i.area_m2 * (1 + COALESCE(m.perda_pct, 0) / 100)) as previsto')->get()
             ->filter(fn ($o) => (float) $o->m2 > round((float) $o->previsto * self::FOLGA, 3))
             ->map(fn ($o) => self::aviso('gasto', "{$o->numero} já gastou ".self::num((float) $o->m2).' m² e devia gastar '.self::num((float) $o->previsto).' m².', (int) $o->id))->values()->all();
@@ -133,7 +135,7 @@ final class AvisosDoDia
     /** @return list<array{tipo: string, texto: string, os_id: int|null}> */
     private function parada(int $businessId): array
     {
-        return DB::table('comvis_os')->where('business_id', $businessId)->whereNull('deleted_at')->whereNotNull('parada_desde')->whereNotIn('status_etapa', ['concluida', 'cancelada'])
+        return DB::table('comvis_os')->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os'))->where('business_id', $businessId)->whereNull('deleted_at')->whereNotNull('parada_desde')->whereNotIn('status_etapa', ['concluida', 'cancelada'])
             ->where('parada_desde', '<', Carbon::today()->subDays(EsperaDoCliente::DIAS_LIMITE)->toDateString())->orderBy('parada_desde')->get(['id', 'numero', 'parada_desde'])
             ->map(fn ($o) => self::aviso('parada', "{$o->numero} espera o cliente há ".(int) Carbon::parse($o->parada_desde)->diffInDays(Carbon::today()).' dias.', (int) $o->id))->all();
     }

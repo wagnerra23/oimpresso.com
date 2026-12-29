@@ -12,6 +12,7 @@ use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
 use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
 use App\Scopes\ScopeByBusiness;
 use App\Services\Loja\Condicional;
+use App\Services\Loja\RegrasDaLoja;
 use App\Services\Sells\SituacaoPagamentoVenda;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -59,8 +60,13 @@ final class ConsignacaoDaVenda
     ) {
     }
 
-    /** A chave da onda 8 está ligada para esta empresa? Lista vazia = todas. */
+    /** Ligada pela empresa em Regras da loja (UC-VLOJ-812) ou pelo servidor (onda 8; lista vazia = todas). */
     public static function ligadaPara(int $businessId): bool
+    {
+        return self::ligadaNoServidor($businessId) || app(RegrasDaLoja::class)->ligada($businessId, 'consignacao_com_revendedora');
+    }
+
+    public static function ligadaNoServidor(int $businessId): bool
     {
         if (! config('sells.consignacao.ligada')) {
             return false;
@@ -111,6 +117,10 @@ final class ConsignacaoDaVenda
         $p = ConsignacaoRemessa::palavras($tipo);
         $this->conferirQuemLeva($businessId, (int) $dados['contact_id'], $tipo, ! empty($dados['sem_cadastro']));
         $this->conferirLocal($businessId, (int) $dados['location_id']);
+        $naoVende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($businessId, (int) $dados['location_id']); // US-ESTOQUE-020
+        if ($naoVende !== null) {
+            throw new ConsignacaoRecusada($naoVende);
+        }
         $itens = $this->conferirItens($businessId, (int) $dados['location_id'], $dados['itens'], $p['documento']);
         $chave = self::texto($dados['chave'] ?? null, 64);
         $prazo = $condicional ? $this->condicional->prazo($dados['devolver_ate'] ?? null, $p['documento']) : null;

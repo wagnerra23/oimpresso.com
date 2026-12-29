@@ -21,7 +21,7 @@
 							<span class="input-group-addon">
 								<i class="fa fa-calendar"></i>
 							</span>
-							{!! Form::text('transaction_date', @format_datetime($sell_transfer->transaction_date), ['class' => 'form-control', 'readonly', 'required']); !!}
+							{!! Form::text('transaction_date', app(\App\Utils\Util::class)->format_date_no_shift($sell_transfer->transaction_date, true), ['class' => 'form-control', 'readonly', 'required']); !!}
 						</div>
 					</div>
 				</div>

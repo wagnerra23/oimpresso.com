@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services\Operacoes;
 
+use App\Domain\Produto\CodigoDeBarras;
 use DOMDocument;
 use DOMElement;
 use Illuminate\Support\Facades\Cache;
@@ -339,15 +340,17 @@ final class NotaDeOperacao
      */
     private function linhasDosProdutos(int $businessId, array $pedidos): array
     {
+        // O EAN mora na variação: o simples e o kit têm uma só. Aqui se escolhe o produto, então o variável segue sem o EAN de um tamanho.
         $produtos = DB::table('products as p')->leftJoin('units as u', 'u.id', '=', 'p.unit_id')->where('p.business_id', $businessId) // Tier 0
-            ->whereIn('p.id', array_column($pedidos, 'product_id'))->get(['p.id', 'p.name', 'p.sku', 'p.ncm', 'p.cest', 'p.origem_mercadoria', 'u.short_name'])->keyBy('id');
+            ->leftJoin('variations as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->where('p.type', '!=', 'variable')->whereNull('v.deleted_at'))
+            ->whereIn('p.id', array_column($pedidos, 'product_id'))->get(['p.id', 'p.name', 'p.sku', 'p.ncm', 'p.cest', 'p.origem_mercadoria', 'v.ean', 'u.short_name'])->keyBy('id');
 
         return array_map(function (array $p) use ($produtos): array {
             $x = $produtos[$p['product_id']] ?? throw new RuntimeException('Produto não encontrado nesta empresa.');
 
             return ['sell_line_id' => null, 'product_id' => (int) $x->id, 'cprod' => (string) ($x->sku ?: $x->id), 'xprod' => (string) $x->name, 'ncm' => (string) ($x->ncm ?? ''),
                 'origem' => (int) ($x->origem_mercadoria ?? 0), 'unidade' => (string) ($x->short_name ?: 'UN'), 'quantidade' => $p['quantidade'], 'valor_unitario' => $p['valor'],
-                'cest' => GtinCest::cest($x->cest ?? null), 'gtin' => GtinCest::gtin($x->sku ?? null)];
+                'cest' => GtinCest::cest($x->cest ?? null), 'gtin' => CodigoDeBarras::daVariacao($x->ean, $x->sku)];
         }, $pedidos);
     }
 

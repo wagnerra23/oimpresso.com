@@ -23,6 +23,11 @@ class RepairStatusController extends Controller
      */
     protected $moduleUtil;
 
+    protected RepairUtil $repairUtil;
+
+    /** Cor sugerida para um status novo. Sai daqui, e não da tela: é dado do status, não estilo. */
+    private const COR_PADRAO = '#2563eb';
+
     /**
      * Constructor
      *
@@ -128,7 +133,7 @@ class RepairStatusController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return Response
+     * @return \Illuminate\View\View|\Inertia\Response
      */
     public function create()
     {
@@ -139,6 +144,13 @@ class RepairStatusController extends Controller
         }
 
         $status_template_tags = $this->repairUtil->getRepairStatusTemplateTags();
+
+        // O botão "Adicionar status" da tela React faz visita Inertia; antes ela recebia o
+        // fragmento de modal Blade abaixo e abria a janela de erro (auditoria 2026-12-22).
+        // O modal Blade da tela de configurações legada não manda `X-Inertia` e segue igual.
+        if (request()->header('X-Inertia')) {
+            return Inertia::render('Repair/Status/Form', $this->propsDoFormulario(null, $status_template_tags));
+        }
 
         return view('repair::status.create')
             ->with(compact('status_template_tags'));
@@ -156,6 +168,11 @@ class RepairStatusController extends Controller
 
         if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && auth()->user()->can('repair_status.access')))) {
             abort(403, 'Unauthorized action.');
+        }
+
+        $inertia = (bool) $request->header('X-Inertia');
+        if ($inertia) {
+            $request->validate($this->regrasDoFormulario());
         }
 
         try {
@@ -178,13 +195,13 @@ class RepairStatusController extends Controller
             ];
         }
 
-        return $output;
+        return $inertia ? $this->respostaInertia($output) : $output;
     }
 
     /**
      * Show the form for editing the specified resource.
      *
-     * @return Response
+     * @return \Illuminate\View\View|\Inertia\Response|void
      */
     public function edit($id)
     {
@@ -192,6 +209,17 @@ class RepairStatusController extends Controller
 
         if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && auth()->user()->can('repair_status.access')))) {
             abort(403, 'Unauthorized action.');
+        }
+
+        // `X-Inertia` primeiro: o Inertia também manda `X-Requested-With`, e o `ajax()` abaixo
+        // devolvia o fragmento de modal Blade para o botão "Editar" da tela React.
+        if (request()->header('X-Inertia')) {
+            $status = RepairStatus::where('business_id', $business_id)->findOrFail($id);
+
+            return Inertia::render('Repair/Status/Form', $this->propsDoFormulario(
+                $status,
+                $this->repairUtil->getRepairStatusTemplateTags()
+            ));
         }
 
         if (request()->ajax()) {
@@ -217,7 +245,12 @@ class RepairStatusController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        if (request()->ajax()) {
+        $inertia = (bool) $request->header('X-Inertia');
+        if ($inertia) {
+            $request->validate($this->regrasDoFormulario());
+        }
+
+        if ($inertia || request()->ajax()) {
             try {
                 $input = $request->only(['name', 'color', 'sort_order',
                     'sms_template', 'email_subject', 'email_body', ]);
@@ -237,7 +270,55 @@ class RepairStatusController extends Controller
                 ];
             }
 
-            return $output;
+            return $inertia ? $this->respostaInertia($output) : $output;
         }
+    }
+
+    /** Regras do formulário React. O modal Blade legado valida no navegador e não passa aqui. */
+    private function regrasDoFormulario(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:191'],
+            'color' => ['nullable', 'string', 'max:30'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'sms_template' => ['nullable', 'string'],
+            'email_subject' => ['nullable', 'string'],
+            'email_body' => ['nullable', 'string'],
+        ];
+    }
+
+    /** Volta para a lista com o aviso; em erro fica no formulário com o que foi digitado. */
+    private function respostaInertia(array $output)
+    {
+        $status = ['success' => $output['success'] ? 1 : 0, 'msg' => $output['msg']];
+
+        return $output['success']
+            ? redirect('/repair/status')->with('status', $status)
+            : back()->withInput()->with('status', $status);
+    }
+
+    /** Props da página `Repair/Status/Form` (novo quando `$status` é null). */
+    private function propsDoFormulario(?RepairStatus $status, array $tags): array
+    {
+        return [
+            'status' => $status === null ? null : [
+                'id' => (int) $status->id,
+                'name' => (string) $status->name,
+                'color' => $status->color,
+                'sort_order' => $status->sort_order === null ? null : (int) $status->sort_order,
+                'is_completed_status' => (int) $status->is_completed_status,
+                'whatsapp_template_aviso' => $status->whatsapp_template_aviso,
+                'sms_template' => $status->sms_template,
+                'email_subject' => $status->email_subject,
+                'email_body' => $status->email_body,
+            ],
+            // Folhas neste status agora: mudar nome ou cor muda o que elas mostram.
+            // `defer`: é um count (RUNBOOK-inertia-defer-pattern); o formulário abre sem esperar.
+            'job_sheets_count' => Inertia::defer(fn () => $status === null ? 0 : (int) JobSheet::where('business_id', $status->business_id)
+                ->where('status_id', $status->id)
+                ->count()),
+            'tags' => array_values($tags['tags'] ?? []),
+            'cor_padrao' => self::COR_PADRAO,
+        ];
     }
 }

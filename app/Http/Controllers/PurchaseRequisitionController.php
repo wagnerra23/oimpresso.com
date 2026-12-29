@@ -111,8 +111,8 @@ class PurchaseRequisitionController extends Controller
                     return $html;
                 })
                 ->removeColumn('id')
-                ->editColumn('delivery_date', '@if(!empty($delivery_date)){{@format_datetime($delivery_date)}}@endif')
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('delivery_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->delivery_date))
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->editColumn('status', function ($row) {
                     $status = '';
                     $order_statuses = $this->purchaseRequisitionStatuses;
@@ -302,6 +302,7 @@ class PurchaseRequisitionController extends Controller
             'local' => $locais[$l['location_id']] ?? '',
             'fornecedor' => $l['fornecedor_id'] !== null ? ($fornecedores[$l['fornecedor_id']] ?? null) : null,
             'saldo' => (float) $l['saldo'],
+            'bloqueado' => (float) $l['bloqueado'],
             'comprometido' => (float) $l['comprometido'],
             'minimo' => (float) $l['minimo'],
             'a_caminho' => (float) $l['a_caminho'],
@@ -326,17 +327,11 @@ class PurchaseRequisitionController extends Controller
     }
 
     /**
-     * Mesma expressão da diretiva `@format_datetime` (AppServiceProvider), com o shift de fuso preservado de
-     * propósito (ADR 0066). Vazio sai nulo, como o `@if(!empty(...))` da coluna da Blade.
+     * A mesma data da coluna da Blade: a da ADR 0066, ou a hora certa na empresa que ligou (US-ESTOQUE-016). Vazio sai nulo.
      */
     private function formatarDataComoBlade($data): ?string
     {
-        if (empty($data)) {
-            return null;
-        }
-        $hora = session('business.time_format') == 24 ? 'H:i' : 'h:i A';
-
-        return \Carbon::createFromTimestamp(strtotime($data))->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')).' '.$hora);
+        return \App\Services\Suprimentos\DataDoDocumento::mostrar($data);
     }
 
     /**
@@ -558,6 +553,9 @@ class PurchaseRequisitionController extends Controller
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
 
+            // UC-REQC-12: o que está em endereço bloqueado não conta no saldo, como em "O que comprar".
+            $bloqueadas = app(\App\Services\Suprimentos\MercadoriaPresa::class)->bloqueadas((int) $business_id);
+
             $query = VariationLocationDetails::join(
                 'product_variations as pv',
                 'variation_location_details.product_variation_id',
@@ -589,7 +587,15 @@ class PurchaseRequisitionController extends Controller
                     ->where('p.is_inactive', 0)
                     ->whereNull('v.deleted_at')
                     ->whereNotNull('p.alert_quantity')
-                    ->whereRaw('variation_location_details.qty_available <= p.alert_quantity');
+                    ->where(function ($q) use ($bloqueadas) {
+                        $q->whereRaw('variation_location_details.qty_available <= p.alert_quantity');
+                        foreach ($bloqueadas as $variacao => $porFilial) {
+                            foreach ($porFilial as $filial => $quantidade) {
+                                $q->orWhere(fn ($w) => $w->where('variation_location_details.variation_id', $variacao)->where('variation_location_details.location_id', $filial)
+                                    ->whereRaw('variation_location_details.qty_available - ? <= p.alert_quantity', [$quantidade]));
+                            }
+                        }
+                    });
 
             //Check for permitted locations of a user
             $permitted_locations = auth()->user()->permitted_locations();
@@ -600,6 +606,7 @@ class PurchaseRequisitionController extends Controller
             if (! empty(request()->input('location_id'))) {
                 $query->where('variation_location_details.location_id', request()->input('location_id'));
             }
+            $query->whereNotIn('variation_location_details.location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais((int) $business_id)); // US-ESTOQUE-020
             if (! empty(request()->input('brand_id'))) {
                 $query->whereIn('p.brand_id', request()->input('brand_id'));
             }
@@ -617,6 +624,7 @@ class PurchaseRequisitionController extends Controller
                 'v.name as variation',
                 'v.sub_sku',
                 'l.name as location',
+                'variation_location_details.location_id',
                 'variation_location_details.qty_available as stock',
                 'u.short_name as unit',
                 'v.id as variation_id',
@@ -627,7 +635,8 @@ class PurchaseRequisitionController extends Controller
 
             )
             ->groupBy('v.id')
-            ->get();
+            ->get()
+            ->each(fn ($p) => $p->setAttribute('bloqueado', $bloqueadas[$p->variation_id][$p->location_id] ?? 0.0));
 
             return view('purchase_requisition.product_list')->with(compact('products'));
         }

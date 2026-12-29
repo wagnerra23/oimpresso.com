@@ -133,7 +133,7 @@ class StockTransferController extends Controller
                     $html .= ' <a href="#" class="print-invoice tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-info" data-href="'.action([\App\Http\Controllers\StockTransferController::class, 'printInvoice'], [$row->id]).'"><i class="fa fa-print" aria-hidden="true"></i> '.__('messages.print').'</a>';
 
                     $date = \Carbon::parse($row->transaction_date)
-                        ->addDays($edit_days);
+                        ->addDays((int) $edit_days);
                     $today = today();
 
                     if ($date->gte($today) && auth()->user()->can('purchase.delete')) {
@@ -170,7 +170,7 @@ class StockTransferController extends Controller
 
                     return $status;
                 })
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->rawColumns(['final_total', 'action', 'shipping_charges', 'status'])
                 ->setRowAttr([
                     'data-href' => function ($row) {

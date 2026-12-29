@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Contracts\Ia\LimiteDeIa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
+use App\Support\Plataforma\IaSemResposta;
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -14,6 +15,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Ai\Exceptions\RateLimitedException;
 use Modules\Clinica\Ai\Agents\RascunhoDaEvolucaoAgent;
 use Modules\Clinica\Entities\Consulta;
 use Modules\Clinica\Http\Controllers\GestaoAcoesController;
@@ -79,6 +81,10 @@ it('UC-CLIGES-02 · a agenda respeita expediente, férias, feriado nacional e fe
     foreach ([['2027-03-09', '12:30'], ['2027-03-09', '11:30'], ['2027-03-13', '09:00'], ['2027-04-06', '09:00'], ['2027-04-21', '09:00'], ['2027-03-26', '09:00']] as [$d, $h]) {
         ($this->acao)('consultas', ['paciente_id' => $p, 'dia' => $d, 'hora' => $h, 'profissional_user_id' => $this->rt->id])->assertSessionHasErrors('hora');
     }
+    // A recusa diz quando a pessoa atende, para quem marca não ter de adivinhar.
+    $recusa = fn (string $d, string $h) => ($this->acao)('consultas', ['paciente_id' => $p, 'dia' => $d, 'hora' => $h, 'profissional_user_id' => $this->rt->id]);
+    $recusa('2027-03-09', '12:30')->assertSessionHasErrors(['hora' => 'Este horário está fora do expediente dessa pessoa. Neste dia ela atende das 08:00 às 12:00 e das 14:00 às 18:00.']);
+    $recusa('2027-03-13', '09:00')->assertSessionHasErrors(['hora' => 'Este horário está fora do expediente dessa pessoa. Ela não atende neste dia da semana.']);
     ($this->acao)('consultas', ['paciente_id' => $p, 'dia' => '2027-03-09', 'hora' => '11:10', 'profissional_user_id' => $this->rt->id])->assertSessionHasNoErrors();
     expect(Consulta::query()->where('business_id', $this->biz)->count())->toBe(1);
 });
@@ -178,6 +184,14 @@ it('UC-CLIGES-09 · repasse sai do que foi recebido, consulta por consulta, e s�
     ($this->acao)('repasses/pagar', $pagar)->assertSessionHasErrors();
     $csv = $this->get('/clinica/gestao/repasses.csv?de=2027-03-01&ate=2027-03-31')->assertOk()->streamedContent();
     expect($csv)->toContain('80,00')->toContain('pago');
+});
+
+it('UC-CLIGES-09 · repasse sem a conta a receber avisa que a consulta particular não entra', function () {
+    ($this->ligar)('repasse');
+    $ajuda = fn () => collect(($this->props)('/clinica/gestao/dinheiro')['blocos'])->firstWhere('id', 'repasses')['ajuda'] ?? null;
+    expect($ajuda())->toContain('Consulta atendida vira conta a receber');
+    ($this->ligar)('financeiro');
+    expect($ajuda())->toBeNull();
 });
 
 it('UC-CLIGES-10 · convênio: autorização, guia, lote TISS, glosa, recurso e conciliação até o caixa', function () {
@@ -410,6 +424,17 @@ it('UC-CLIGES-20 · rascunho por IA: nome, CPF e telefone não saem, passa pelo 
     expect(DB::table('clinica_atendimentos')->where('contact_id', $p)->count())->toBe(0);
 });
 
+it('UC-CLIGES-20 · quando a IA não responde, a pessoa lê uma frase e as anotações continuam com ela', function () {
+    config(['clinica.ia.provider' => 'anthropic']);
+    ($this->ligar)('ia_evolucao');
+    $limite = Mockery::mock(LimiteDeIa::class);
+    $limite->shouldReceive('usar')->once()->andReturnUsing(fn ($b, $f, $fn) => $fn());
+    app()->instance(LimiteDeIa::class, $limite);
+    RascunhoDaEvolucaoAgent::fake(fn () => throw RateLimitedException::forProvider('anthropic', 429));
+    $p = ($this->paciente)('Paciente Fixture');
+    $this->postJson("/clinica/pacientes/{$p}/rascunho-ia", ['anotacoes' => 'Dor lombar melhorou de 7 para 4.'])->assertStatus(422)->assertJsonPath('errors.anotacoes.0', IaSemResposta::AVISO);
+});
+
 it('UC-CLIGES-21 · importar: a prévia não grava, repetir o arquivo não duplica e linha ruim é apontada', function () {
     $csv = "Nome;Celular;Nascimento;CPF\nAna Import Fixture;(48) 99111-2222;01/02/1980;529.982.247-25\nBia Import Fixture;48 99111-3333;;\nCaio Import Fixture;;31/02/1990;\n"; // número fictício de teste # pii-allowlist
     $enviar = fn (bool $ok) => ($this->acao)('pacientes/importar', ['arquivo' => UploadedFile::fake()->createWithContent('p.csv', $csv), 'confirmar' => $ok]);
@@ -588,6 +613,10 @@ it('UC-CLIGES-36 · o mesmo pedido de série enviado de novo não marca outra le
     $com = ['paciente_id' => ($this->paciente)(), 'dia' => '2027-04-21', 'hora' => '09:00', 'profissional_user_id' => (int) $this->rt->id]; // começa num feriado
     $r = $s->marcar($this->rt, $this->biz, $com, 5);
     expect(fn () => $s->marcar($this->rt, $this->biz, $com, 5))->toThrow(DomainException::class, 'já está marcada: 5 sessões')->and($n())->toBe(5);
+    // A primeira foi cancelada: a série continua de pé, e o mesmo pedido não marca mais cinco.
+    app(\Modules\Clinica\Services\AgendaDaClinica::class)->cancelar($this->biz, (int) $r['marcadas'][0]->id, $this->rt, 'não pôde vir');
+    expect(fn () => $s->marcar($this->rt, $this->biz, $com, 5))->toThrow(DomainException::class, 'já está marcada: 4 sessões')->and($n())->toBe(4);
+    app(\Modules\Clinica\Services\AgendaDaClinica::class)->desfazer($this->biz, (int) $r['marcadas'][0]->id, $this->rt);
     // Paciente novo, só com o nome, e sem dizer quem atende.
     $sem = ['paciente_nome' => 'Série Fixture', 'dia' => '2027-04-07', 'hora' => '14:00'];
     $s->marcar($this->rt, $this->biz, $sem, 3);

@@ -13,6 +13,9 @@ interface PlanoDaEmpresa
     /** @return array{tom: string, titulo: string, detalhe: string}|null */
     public function aviso(int $businessId): ?array;
 
+    /** Tem plano, teste ou período pago valendo hoje. */
+    public function temPlano(int $businessId): bool;
+
     /** Plano vencido, com a regra ligada pela plataforma: a empresa lê tudo e não grava. */
     public function somenteLeitura(int $businessId): bool;
 }

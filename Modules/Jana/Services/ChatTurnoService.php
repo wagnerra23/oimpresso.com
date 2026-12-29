@@ -9,6 +9,7 @@ use App\Exceptions\LimiteDeIaAtingido;
 use Modules\Jana\Contracts\AiAdapter;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Entities\Mensagem;
+use Modules\Jana\Support\RespostaQueFalhou;
 
 /**
  * Um turno do chat da Jana (modo não-streaming): grava a mensagem do usuário, obtém a resposta e
@@ -70,6 +71,6 @@ class ChatTurnoService
             'content'     => $resposta,
             'tokens_in'   => $uso['tokens_in'] ?? null,
             'tokens_out'  => $uso['tokens_out'] ?? null,
-        ]);
+        ] + (RespostaQueFalhou::soAviso($resposta) ? ['falhou' => true] : []));
     }
 }

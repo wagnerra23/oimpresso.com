@@ -95,7 +95,12 @@ final class RegistrarVendaRapida
         $invoiceTotal = $this->productUtil->calculateInvoiceTotal($produtos, 0, null, false); // 0 = sem imposto da venda (o método testa !empty)
 
         $tx = $this->transactionUtil->createSellTransaction($bizId, $input, $invoiceTotal, $user->id, false);
-        $this->transactionUtil->createOrUpdateSellLines($tx, $produtos, $local->id, false, null, [], false); // @phpstan-ignore argument.type (docblock do TransactionUtil diz array; o id do local é o que o SellPosController passa)
+        try {
+            $this->transactionUtil->createOrUpdateSellLines($tx, $produtos, $local->id, false, null, [], false); // @phpstan-ignore argument.type (docblock do TransactionUtil diz array; o id do local é o que o SellPosController passa)
+        } catch (PurchaseSellMismatch $e) { // US-ESTOQUE-093: a regra recusou a quantidade, e o texto já diz qual usar
+            $da = array_keys(array_filter($resumo, fn ($r) => $r['variacao_id'] === $e->variationId));
+            throw new VendaRapidaInvalida($da === [] ? ['itens' => $e->getMessage()] : array_fill_keys(array_map(fn ($i) => "itens.{$i}.quantidade", $da), $e->getMessage()));
+        }
 
         $metodo = self::METODOS[$d['metodo']];
         $this->transactionUtil->createOrUpdatePaymentLines($tx, [[

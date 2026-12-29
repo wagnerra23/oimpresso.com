@@ -349,6 +349,12 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
                     <span className={r.payment_due > 0 ? 'text-destructive-fg font-medium' : 'text-muted-foreground'}>
                       {brl(r.payment_due)}
                     </span>
+                    {/* O valor devolvido não sai sozinho do "A pagar": sem este aviso, quem paga pela lista paga a mais. */}
+                    {r.return_due > 0.005 && r.payment_due > 0.005 && (
+                      <span className="block text-[11px] text-muted-foreground" data-contract="devolucao-a-acertar">
+                        devolução a acertar: {brl(r.return_due)}
+                      </span>
+                    )}
                   </td>
                   <td className="pl-2 pr-4 text-right">
                     <div className="inline-flex gap-1">
@@ -424,7 +430,7 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmarExclusao}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
             >
               Excluir
             </AlertDialogAction>

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra imposto por alíquota; valor diferente da Blade, ou transação de outro negócio, é incidente fiscal.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Relatório de impostos (abas)
@@ -52,10 +52,30 @@ last_run: "2026-12-14"
 ## Apresentação · onda F de usabilidade (2026-12-14)
 > Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
 
-## UC-RIM-06 · As três abas de imposto à vista · `should`
-- **Aceite:** Dado a tela de impostos · Então entrada, saída e despesa aparecem como abas, a atual marcada (`aria-selected`) · Quando clico outra aba · Então a tela pede a mesma rota com o `tipo` novo, mantendo local, contato e período, na página 1 · E sem transação o vazio diz o próximo passo.
+## UC-RIM-06 · As abas de imposto à vista · `should`
+- **Aceite:** Dado a tela de impostos · Então notas emitidas, notas de compra e as três do imposto antigo aparecem como abas, a atual marcada (`aria-selected`) · Quando clico outra aba · Então a tela pede a mesma rota com o `tipo` novo, mantendo local, contato e período, na página 1 · E sem transação o vazio diz o próximo passo.
 - **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-RIM-06`.
 - **Status: 🧪**
 
 ## Backlog
 - [BACKLOG] Abas que outros módulos injetam na página de impostos, como a Blade.
+
+## UC-RIM-08 · O imposto vem das notas · `must` `[T0]` `[valor]`
+- **Aceite:** Dado notas emitidas e notas de fornecedor que viraram compra recebida · Quando abro o relatório · Então ele abre em
+  "Notas emitidas", com ICMS, ICMS-ST, Difal, IPI, PIS e Cofins iguais aos do XML autorizado, e "Notas de compra" ao lado · E nota de
+  teste, de entrada emitida pela empresa ou sem XML aparece com aviso e não soma · E a cancelada não aparece · E quem é de uma loja só
+  vê as dela · E o CSV traz todas as linhas do período.
+- As abas do cadastro antigo de impostos viram "Imposto antigo: compras, vendas e despesas", com os números de antes (UC-RIM-01 a 05 e 07).
+- **Fora:** nota de serviço (NFS-e), IBS e CBS; o mês fechado, com IBS e CBS, está na conferência do Fiscal.
+- **Teste:** `tests/Feature/Relatorios/ImpostosDasNotasTest.php` e `tests/js/relatorios-usabilidade-onda-f.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RIM-07 · O endereço abre a tela nova, com os números da clássica · `must` `[T0]` `[valor]`
+- **Aceite:** Dado duas lojas com movimento dentro e fora do período · Quando abro `/reports/tax-report` pelo menu, por favorito com
+  filtros ou por link do sistema · Então recebo esta Page, já filtrada · E com `?classico=1`, a um clique em "Abrir a versão
+  clássica", recebo a Blade · E as duas dão os mesmos números por período, por loja e para quem só tem uma loja, que não vê a outra ·
+  E sem `tax_report.view` é 403 nas duas.
+- **Só na clássica:** ordenar clicando em qualquer coluna.
+- **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
+- **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.

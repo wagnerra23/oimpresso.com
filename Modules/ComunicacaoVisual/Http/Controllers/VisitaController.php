@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Http\Controllers;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -45,7 +46,7 @@ class VisitaController extends Controller
         $dia = is_string($pedido) && Carbon::canBeCreatedFromFormat($pedido, 'Y-m-d') ? Carbon::parse($pedido) : Carbon::today();
         $de = $dia->copy()->startOfWeek(Carbon::MONDAY)->startOfDay();
         $soDele = $this->soDele();
-        $base = fn () => DB::table('comvis_visitas as v')->join('users as u', fn ($j) => $j->on('u.id', '=', 'v.tecnico_id')->on('u.business_id', '=', 'v.business_id'))
+        $base = fn () => DB::table('comvis_visitas as v')->tap(fn ($q) => NotasDaLoja::limitarOrcamentos($q, 'v.orcamento_id', $biz))->join('users as u', fn ($j) => $j->on('u.id', '=', 'v.tecnico_id')->on('u.business_id', '=', 'v.business_id'))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'v.contato_id')->on('c.business_id', '=', 'v.business_id'))
             ->leftJoin('comvis_orcamentos as o', fn ($j) => $j->on('o.id', '=', 'v.orcamento_id')->on('o.business_id', '=', 'v.business_id'))
             ->where('v.business_id', $biz)->when($soDele !== null, fn ($q) => $q->where('v.tecnico_id', $soDele))

@@ -159,7 +159,7 @@ class PurchaseOrderController extends Controller
                     'final_total',
                     '<span class="final_total" data-orig-value="{{$final_total}}">@format_currency($final_total)</span>'
                 )
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->editColumn('po_qty_remaining', '{{@format_quantity($po_qty_remaining)}}')
                 ->editColumn('name', '@if(!empty($supplier_business_name)) {{$supplier_business_name}}, <br> @endif {{$name}}')
                 ->editColumn('status', function ($row) use ($is_admin) {
@@ -441,7 +441,8 @@ class PurchaseOrderController extends Controller
             ),
         ])->values();
 
-        $restanteTotal = (float) $pedidos->sum('restante');
+        // Pedido encerrado não chega mais: o que faltou dele não conta.
+        $restanteTotal = (float) $pedidos->where('status', '!=', 'completed')->sum('restante');
 
         return [
             'linhas' => $pedidos->all(),
@@ -477,15 +478,10 @@ class PurchaseOrderController extends Controller
         return number_format($quantidade, (int) session('business.quantity_precision', 2), session('currency')['decimal_separator'], session('currency')['thousand_separator']);
     }
 
-    /** Mesma expressão da diretiva `@format_datetime` (AppServiceProvider). */
+    /** A mesma data da coluna da Blade; a hora certa é regra da empresa (US-ESTOQUE-016). */
     private function formatarDataComoBlade($data): ?string
     {
-        if (empty($data)) {
-            return null;
-        }
-        $hora = session('business.time_format') == 24 ? 'H:i' : 'h:i A';
-
-        return \Carbon::createFromTimestamp(strtotime($data))->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')).' '.$hora);
+        return \App\Services\Suprimentos\DataDoDocumento::mostrar($data);
     }
 
     /**
@@ -830,7 +826,7 @@ class PurchaseOrderController extends Controller
         //Added check because $users is of no use if enable_contact_assign if false
         $users = config('constants.enable_contact_assign') ? User::forDropdown($business_id, false, false, false, true) : [];
 
-        $delivery_date = ! empty($purchase->delivery_date) ? $this->productUtil->format_date($purchase->delivery_date, true) : null;
+        $delivery_date = ! empty($purchase->delivery_date) ? $this->productUtil->format_date_no_shift($purchase->delivery_date, true) : null;
 
         $common_settings = ! empty(session('business.common_settings')) ? session('business.common_settings') : [];
 

@@ -459,7 +459,7 @@ class AdminSidebarMenu
                         }
 
                         // Onda 8 do roteiro Devolução V3.2: Vendas › Consignações (remessa ao revendedor e
-                        // acerto), só com a chave VENDAS_CONSIGNACAO ligada para a empresa.
+                        // acerto), só com a consignação ligada para a empresa (Regras da loja ou servidor).
                         if (auth()->user()->can('sell.view')
                             && \App\Domain\Devolucao\Services\ConsignacaoDaVenda::ligadaPara((int) request()->session()->get('user.business_id'))) {
                             $sub->url(
@@ -591,7 +591,9 @@ class AdminSidebarMenu
             }
 
             //stock adjustment dropdown
-            if (in_array('stock_adjustment', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('view_own_purchase'))) {
+            if (in_array('stock_adjustment', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('view_own_purchase')
+                // US-ESTOQUE-080: quem só fecha o mês também precisa achar a tela.
+                || (auth()->user()->canAny(['estoque.fechar_mes', 'estoque.reabrir_mes']) && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) session('user.business_id'), 'fechar_o_mes')))) {
                 $menu->dropdown(
                     __('stock_adjustment.stock_adjustment'),
                     function ($sub) {
@@ -1025,14 +1027,6 @@ class AdminSidebarMenu
                                 action([\App\Http\Controllers\PrinterController::class, 'index']),
                                 __('printer.receipt_printers'),
                                 ['icon' => '', 'active' => request()->segment(1) == 'printers']
-                            );
-                        }
-
-                        if (auth()->user()->can('tax_rate.view') || auth()->user()->can('tax_rate.create')) {
-                            $sub->url(
-                                action([\App\Http\Controllers\TaxRateController::class, 'index']),
-                                __('tax_rate.tax_rates'),
-                                ['icon' => '', 'active' => request()->segment(1) == 'tax-rates']
                             );
                         }
 

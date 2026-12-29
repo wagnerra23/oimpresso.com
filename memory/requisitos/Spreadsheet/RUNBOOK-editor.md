@@ -1,6 +1,6 @@
 ---
 owner: W
-last_validated: "2026-10-27"
+last_validated: "2026-12-29"
 slug: spreadsheet-runbook-editor
 title: "Spreadsheet — RUNBOOK Spreadsheet/Editor (criar e abrir planilha)"
 type: runbook
@@ -55,8 +55,8 @@ as duas Blades junto com a da lista). Gravar continua nos endpoints de sempre: `
 
 ## Frontend (F3)
 
-- Luckysheet, plugin e LuckyExcel carregados do mesmo CDN que a Blade usa (`layouts/app.blade.php`),
-  uma vez por página, por `<script>` injetado — mesmo padrão do `CatalogueQr.tsx`. Nenhuma dependência
+- Luckysheet, plugin e LuckyExcel vêm do CDN em versão exata e com conferência de integridade
+  (`_components/luckysheetCdn.ts`), uma vez por página, por `<script>` injetado. Nenhuma dependência
   npm nova.
 - "Voltar": para a lista quando a planilha é minha ou nova; para as tarefas (Essentials) quando recebi
   por compartilhamento — o mesmo destino da Blade.

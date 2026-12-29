@@ -187,8 +187,9 @@ final class OfertaService
             DB::table('crm_ofertas')->where('id', $id)->update(['token_hash' => self::hash($token), 'situacao' => 'enviada', 'enviada_em' => $o->enviada_em ?? now(), 'edicao' => (int) $o->edicao + 1, 'updated_at' => now()]);
             HistoriaDoNegocio::anotar($businessId, (int) $o->deal_id, 'proposta', "Link da proposta {$o->numero}, versão {$o->versao}, gerado", ['oferta_id' => $id], $userId);
             $url = url('/proposta/'.$token);
-            $nome = trim((string) DB::table('contacts')->where('business_id', $businessId)->where('id', $o->contact_id)->value('name'));
-            $texto = 'Oi'.($nome !== '' ? ', '.Str::before($nome, ' ') : '').'! Segue a proposta “'.$o->titulo.'”, válida até '.Carbon::parse($o->valida_ate)->format('d/m/Y').'. Dá para ver e responder por aqui: '.$url;
+            // Quem decide a compra é quem lê; sem ela, o cadastro da pessoa. Nome de empresa não vira “Oi, Gráfica!”.
+            $nome = ComoChamar::primeiroNome($businessId, (int) $o->deal_id, $o->contact_id !== null ? (int) $o->contact_id : null);
+            $texto = 'Oi'.($nome !== '' ? ', '.$nome : '').'! Segue a proposta “'.$o->titulo.'”, válida até '.Carbon::parse($o->valida_ate)->format('d/m/Y').'. Dá para ver e responder por aqui: '.$url;
 
             return ['url' => $url, 'texto' => $texto];
         });
@@ -258,36 +259,81 @@ final class OfertaService
             if ($s !== 'aberta') {
                 throw new \DomainException(self::AVISO[$s]);
             }
-            $doc = $this->documento($o);
-            $nome = trim((string) ($r['nome'] ?? ''));
-            $campos = ['decidida_em' => now(), 'decidida_ip' => $ip, 'decidida_navegador' => $navegador !== null ? mb_substr($navegador, 0, 255) : null, 'decidida_por' => $nome !== '' ? mb_substr($nome, 0, 120) : null, 'updated_at' => now()];
-            if ($aceita) {
-                $opcao = (int) ($r['opcao'] ?? 1);
-                $escolhida = collect($doc['opcoes'])->firstWhere('opcao', $opcao);
-                if ($escolhida === null || mb_strlen($nome) < 3) {
-                    throw new \DomainException($escolhida === null ? 'Escolha uma das opções.' : 'Escreva o seu nome para aceitar.');
-                }
-                $retrato = json_encode(['proposta' => $doc, 'opcao' => $opcao], JSON_UNESCAPED_UNICODE);
-                $campos += ['situacao' => 'aceita', 'opcao_aceita' => $opcao, 'decidida_cargo' => ($r['cargo'] ?? null) ? mb_substr((string) $r['cargo'], 0, 80) : null, 'retrato' => $retrato, 'retrato_hash' => hash('sha256', $retrato)];
-            } else {
-                $motivo = trim((string) ($r['motivo'] ?? ''));
-                if (mb_strlen($motivo) < 3) {
-                    throw new \DomainException('Conte por que a proposta não serve.');
-                }
-                $retrato = json_encode(['proposta' => $doc], JSON_UNESCAPED_UNICODE);
-                $campos += ['situacao' => 'recusada', 'motivo' => mb_substr($motivo, 0, 1000), 'retrato' => $retrato, 'retrato_hash' => hash('sha256', $retrato)];
-            }
-            DB::table('crm_ofertas')->where('id', $o->id)->update($campos);
-            if ($aceita && ($tudo = PropostasAceitas::do((int) $o->business_id, (int) $o->deal_id)) !== null) {
-                DB::table('crm_deals')->where('id', $o->deal_id)->update(['valor_estimado' => round($tudo['mensal'] + $tudo['unico'], 2), 'valor_confirmado' => true, 'versao' => DB::raw('versao + 1'), 'updated_at' => now()]);
-            }
-            HistoriaDoNegocio::anotar((int) $o->business_id, (int) $o->deal_id, 'proposta', $aceita ? "Proposta {$o->numero} aceita por {$nome}" : 'Proposta recusada: '.trim((string) $r['motivo']), ['oferta_id' => (int) $o->id]);
-            // O responsável sempre fica sabendo, com ou sem regra automática: a resposta vira a primeira tarefa dele.
-            $this->tarefas->pelaRegra((int) $o->business_id, (int) $o->deal_id, "resposta_{$o->id}", 'retorno', $aceita ? "Proposta {$o->numero} aceita por {$nome}: combinar o começo" : "Proposta {$o->numero} recusada: falar com o cliente", now()->addHours(4)->min(now()->endOfDay()), $this->dono($o));
-            $this->regras->aconteceu((int) $o->business_id, (int) $o->deal_id, $this->dono($o), $aceita ? 'proposta_aceita' : 'proposta_recusada');
 
-            return $aceita ? 'Proposta aceita. Obrigado! A equipe já foi avisada.' : 'Resposta enviada. Obrigado por contar o motivo.';
+            return $this->gravarDecisao($o, $aceita, $r, $ip, $navegador);
         });
+    }
+
+    public const COMO = ['telefone' => 'por telefone', 'whatsapp' => 'pelo WhatsApp', 'email' => 'por e-mail', 'pessoalmente' => 'pessoalmente', 'papel' => 'em papel assinado'];
+
+    /**
+     * O cliente disse sim fora do link: por telefone, WhatsApp, e-mail ou papel. Vale como aceite, com o mesmo
+     * retrato, e em todo lugar aparece quem registrou e por onde o cliente respondeu.
+     */
+    public function registrarAceite(int $businessId, int $id, int $opcao, string $nome, string $como, User $quem): void
+    {
+        if (! isset(self::COMO[$como])) {
+            throw new \DomainException('Diga por onde o cliente aceitou.');
+        }
+        if (mb_strlen(trim($nome)) < 3) {
+            throw new \DomainException('Escreva o nome de quem aceitou.');
+        }
+        DB::transaction(function () use ($businessId, $id, $opcao, $nome, $como, $quem) {
+            // Mesma ordem de quem edita e de quem aceita: primeiro o negócio, depois a proposta.
+            DB::table('crm_deals')->where('business_id', $businessId)->where('id', DB::table('crm_ofertas')->where('business_id', $businessId)->where('id', $id)->value('deal_id'))->lockForUpdate()->value('id');
+            $o = $this->linha($businessId, $id);
+            if ($o->situacao === 'aceita') {
+                return; // segundo clique, ou o cliente aceitou pelo link enquanto a tela estava aberta
+            }
+            if ($o->situacao === 'aprovacao' || ($o->situacao === 'rascunho' && (int) $o->niveis_exigidos > 0)) {
+                throw new \DomainException('O desconto passa do limite. O aceite só vale depois de aprovado.');
+            }
+            if (! in_array($o->situacao, ['rascunho', 'liberada', 'enviada'], true)) {
+                throw new \DomainException('Esta proposta não vale mais.');
+            }
+            if ($this->negocioFechado($o)) {
+                throw new \DomainException('Negócio fechado não recebe aceite. Reabra antes.');
+            }
+            if (Carbon::parse($o->valida_ate)->endOfDay()->isPast()) {
+                throw new \DomainException('A validade passou. Mude a data antes de registrar o aceite.');
+            }
+            $assina = mb_substr(trim($nome), 0, 60).' ('.self::COMO[$como].', registrado por '.mb_substr(trim((string) $quem->first_name) ?: 'alguém da equipe', 0, 25).')';
+            $this->gravarDecisao($o, true, ['opcao' => $opcao, 'nome' => $assina], null, null, (int) $quem->id);
+        });
+    }
+
+    /** Retrato, valor do negócio, história e tarefa: igual para o clique do cliente e para o aceite registrado pela equipe. */
+    private function gravarDecisao(object $o, bool $aceita, array $r, ?string $ip, ?string $navegador, ?int $userId = null): string
+    {
+        $doc = $this->documento($o);
+        $nome = trim((string) ($r['nome'] ?? ''));
+        $campos = ['decidida_em' => now(), 'decidida_ip' => $ip, 'decidida_navegador' => $navegador !== null ? mb_substr($navegador, 0, 255) : null, 'decidida_por' => $nome !== '' ? mb_substr($nome, 0, 120) : null, 'updated_at' => now()];
+        if ($aceita) {
+            $opcao = (int) ($r['opcao'] ?? 1);
+            $escolhida = collect($doc['opcoes'])->firstWhere('opcao', $opcao);
+            if ($escolhida === null || mb_strlen($nome) < 3) {
+                throw new \DomainException($escolhida === null ? 'Escolha uma das opções.' : 'Escreva o seu nome para aceitar.');
+            }
+            $retrato = json_encode(['proposta' => $doc, 'opcao' => $opcao], JSON_UNESCAPED_UNICODE);
+            $campos += ['situacao' => 'aceita', 'enviada_em' => $o->enviada_em ?? now(), 'opcao_aceita' => $opcao, 'decidida_cargo' => ($r['cargo'] ?? null) ? mb_substr((string) $r['cargo'], 0, 80) : null, 'retrato' => $retrato, 'retrato_hash' => hash('sha256', $retrato)];
+        } else {
+            $motivo = trim((string) ($r['motivo'] ?? ''));
+            if (mb_strlen($motivo) < 3) {
+                throw new \DomainException('Conte por que a proposta não serve.');
+            }
+            $retrato = json_encode(['proposta' => $doc], JSON_UNESCAPED_UNICODE);
+            $campos += ['situacao' => 'recusada', 'motivo' => mb_substr($motivo, 0, 1000), 'retrato' => $retrato, 'retrato_hash' => hash('sha256', $retrato)];
+        }
+        DB::table('crm_ofertas')->where('id', $o->id)->update($campos);
+        if ($aceita && ($tudo = PropostasAceitas::do((int) $o->business_id, (int) $o->deal_id)) !== null) {
+            DB::table('crm_deals')->where('id', $o->deal_id)->update(['valor_estimado' => round($tudo['mensal'] + $tudo['unico'], 2), 'valor_confirmado' => true, 'versao' => DB::raw('versao + 1'), 'updated_at' => now()]);
+        }
+        HistoriaDoNegocio::anotar((int) $o->business_id, (int) $o->deal_id, 'proposta', $aceita ? "Proposta {$o->numero} aceita por {$nome}" : 'Proposta recusada: '.trim((string) $r['motivo']), ['oferta_id' => (int) $o->id], $userId);
+        // O responsável sempre fica sabendo, com ou sem regra automática: a resposta vira a primeira tarefa dele.
+        $this->tarefas->pelaRegra((int) $o->business_id, (int) $o->deal_id, "resposta_{$o->id}", 'retorno', $aceita ? "Proposta {$o->numero} aceita por {$nome}: combinar o começo" : "Proposta {$o->numero} recusada: falar com o cliente", now()->addHours(4)->min(now()->endOfDay()), $this->dono($o));
+        $this->regras->aconteceu((int) $o->business_id, (int) $o->deal_id, $this->dono($o), $aceita ? 'proposta_aceita' : 'proposta_recusada');
+
+        return $aceita ? 'Proposta aceita. Obrigado! A equipe já foi avisada.' : 'Resposta enviada. Obrigado por contar o motivo.';
     }
 
     public const AVISO = ['vencida' => 'A validade desta proposta passou. Peça uma nova.', 'substituida' => 'Há uma versão mais nova desta proposta. Peça o link novo.',

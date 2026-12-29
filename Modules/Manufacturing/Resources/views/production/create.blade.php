@@ -27,7 +27,7 @@
 						<span class="input-group-addon">
 							<i class="fa fa-calendar"></i>
 						</span>
-						{!! Form::text('transaction_date', @format_datetime('now'), ['class' => 'form-control', 'readonly', 'required']); !!}
+						{!! Form::text('transaction_date', app(\App\Utils\Util::class)->format_now_local(true), ['class' => 'form-control', 'readonly', 'required']); !!}
 					</div>
 				</div>
 			</div>
@@ -104,6 +104,9 @@
 							</span>
 							{!! Form::text('exp_date', null, ['class' => 'form-control', 'readonly']); !!}
 						</div>
+						@if(app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) session('user.business_id'), \App\Services\Estoque\ValidadeDoPreparo::REGRA))
+							<p class="help-block">Vazia, a validade é calculada pelo prazo do cadastro do produto quando a ordem for finalizada.</p>
+						@endif
 					</div>
 				</div>
 			@endif

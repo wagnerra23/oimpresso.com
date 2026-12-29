@@ -63,7 +63,7 @@ final class AssembleiasDaAssociacao
     {
         $tipo = $a->tipo === 'extraordinaria' ? 'Assembleia Geral Extraordinária' : 'Assembleia Geral Ordinária';
         $linhas = [
-            trim($associacao) !== '' ? "{$associacao} convoca as associadas para a {$tipo}." : "Convocação para a {$tipo}.",
+            trim($associacao) !== '' ? "{$associacao} convoca os associados para a {$tipo}." : "Convocação para a {$tipo}.",
             'Quando: '.$a->data->format('d/m/Y').' às '.$a->data->format('H\hi').'.',
             'Onde: '.$a->local.'.',
         ];
@@ -77,7 +77,7 @@ final class AssembleiasDaAssociacao
         }
         if ($a->mostrar_no_portal) {
             $linhas[] = '';
-            $linhas[] = 'Confirme sua presença no portal da associada.';
+            $linhas[] = 'Confirme sua presença no portal do associado.';
         }
 
         return implode("\n", $linhas);
@@ -350,7 +350,7 @@ final class AssembleiasDaAssociacao
             return [
                 'contact_id' => (int) $a->contact_id,
                 'associada_id' => (int) $a->id,
-                'nome' => $visivel ? (string) $a->contato?->getAttribute('name') : 'Associada nº '.$a->id.' (nome reservado)',
+                'nome' => $visivel ? (string) $a->contato?->getAttribute('name') : 'Associado nº '.$a->id.' (nome reservado)',
                 'nome_visivel' => $visivel,
                 'presente' => in_array((int) $a->contact_id, $presentes, true),
             ];

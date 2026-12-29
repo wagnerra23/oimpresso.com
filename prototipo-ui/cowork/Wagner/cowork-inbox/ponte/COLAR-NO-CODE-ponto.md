@@ -25,7 +25,7 @@ Criar `Modules/Ponto/Tests/Feature/PontoDashboardContratoTest.php`, um teste por
 | UC | O que provar | Como |
 |---|---|---|
 | **UC-PAINEL-01** | Os 6 KPIs na ordem contratada, copy literal | assert na ordem: "Colaboradores ativos" → "Presentes agora" → "Atrasos hoje" → "Faltas hoje" → "HE do mês" → "Aprovações pendentes" |
-| **UC-PAINEL-02** `[T0]` | Nenhum dado de outro business em KPI, presença, feed ou fila | seed em 2 business · assert ausência total do segundo · **biz=1 vs fictício, nunca biz=4** (ADR 0101) |
+| **UC-PAINEL-02** `[T0]` | Nenhum dado de outro business em KPI, presença, feed ou fila | seed em 2 business · assert ausência total do segundo · **tenant fictício 98, nunca biz=4** (ADR 0358, que substituiu a 0101) |
 | **UC-PAINEL-03** | Fila vazia continua visível com "Nenhuma intercorrência aguardando decisão." | zero intercorrências pendentes · assert seção presente **e** frase presente |
 | **UC-PAINEL-04** | Read-only: nenhuma escrita parte da tela | assert que nenhuma rota POST/PUT/PATCH/DELETE é alcançável a partir do `DashboardController@index` |
 | **UC-PAINEL-05** | Polling recarrega só props de leitura e morre no unmount | assert `only: ['kpis','presenca_agora','atividade_recente','alertas','server_time']` |
@@ -219,7 +219,7 @@ last_run_ci: "0 UC executado — trio nasce neste arquivo; veredito pendente da 
 - **Contrato:** charter §Non-Goals (*"Não agrega dados de outro business"*) · ADR 0093 · LGPD Art. 7º II.
 - **Regressão que defende:** agregados com `sum()`/`join` são onde o escopo se perde — cada KPI é uma
   query, e basta uma sem `business_id`.
-- **Nota de teste:** biz=1 vs business fictício — **nunca biz=4** (ADR 0101).
+- **Nota de teste:** teste automatizado roda no tenant fictício **98**, contra um segundo business fictício para o isolamento; **nunca biz=4** (ADR 0358, que substituiu a 0101).
 - **Status: ⬜ não verificado.**
 
 ---

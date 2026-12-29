@@ -341,4 +341,6 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
 }
 
 window.ComprasExtrasPage = ComprasExtrasPage;
+// A cotação (compras-cotacoes-page.jsx) lê as requisições e põe aqui os pedidos que gera.
+window.COMPRAS_EXTRAS = { STORE, proxRef };
 })();

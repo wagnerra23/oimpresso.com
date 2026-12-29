@@ -24,6 +24,9 @@
 // Reusa endpoints backend do legacy: POST /atendimento/inbox/{id}/send,
 // PATCH /atendimento/inbox/{id}, etc — sem duplicar contrato.
 
+import { cn } from '@/Lib/utils';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, Deferred, Head } from '@inertiajs/react';
 import { Centrifuge } from 'centrifuge';
@@ -54,6 +57,7 @@ import ConversationListV4 from './_components/ConversationListV4';
 import ConversationThreadV4 from './_components/ConversationThreadV4';
 import ContextSidebarV4 from './_components/ContextSidebarV4';
 import { criarGuardaDeTroca } from './_components/trocaDeConversa';
+import { pedidoDeNovaConversaNaUrl, tirarPedidoDeNovaConversaDaUrl } from './_components/novaConversaNaUrl';
 import type {
   AccountItem,
   AssigneeItem,
@@ -92,6 +96,8 @@ interface Props {
   /** US-WA-301 (ADR 0267) — rows completas pro painel Filas (Sheet CRUD). */
   queuesAdmin?: import('./_components/helpers').QueueAdminItem[];
   canManageQueues?: boolean;
+  /** `whatsapp.assign` — sem ela o responsável aparece, mas não dá para trocar. */
+  canAssign?: boolean;
 
   businessId: number;
   /**
@@ -129,7 +135,7 @@ interface Props {
 
 export default function CaixaUnificadaIndex({
   conversations, stats, availableChannels, availableAccounts, availableTags, availableAssignees, availableTemplates,
-  queuesAdmin, canManageQueues,
+  queuesAdmin, canManageQueues, canAssign,
   businessId: _businessId,
   statusFilter, channelTypeFilter, accountFilter, queueFilter, q,
   thread, messages, customerContext, centrifugoConfig, unhealthyChannels,
@@ -138,11 +144,12 @@ export default function CaixaUnificadaIndex({
   atendimento, avisos = [], minhaPresenca = { ausente: false, motivo: null }, digitando = [],
 }: Props) {
   // US-WA-301 — painel Filas (Sheet in-place)
+  const noMenu = useAbasNoShell(); // menu por ramo (ADR 0511)
   const [filasOpen, setFilasOpen] = useState(false);
   // US-WA-304 — drawer Canais e contas (Sheet in-place, charter §5)
   const [canaisOpen, setCanaisOpen] = useState(false);
-  // US-WA-307 — dialog + Nova conversa
-  const [novaConvOpen, setNovaConvOpen] = useState(false);
+  // US-WA-307 — dialog + Nova conversa. `?new=1` (botão "Nova conversa" do menu) já abre (UC-CXU-95).
+  const [novaConvOpen, setNovaConvOpen] = useState(pedidoDeNovaConversaNaUrl);
   // US-WA-306 — broadcast fase 1 (pre-flight + draft; disparo é fase 2 ADR 0268)
   const [broadcastOpen, setBroadcastOpen] = useState(false);
   const [encerrarOpen, setEncerrarOpen] = useState(false);
@@ -168,9 +175,10 @@ export default function CaixaUnificadaIndex({
     if (!centrifugoConfig) return;
 
     const c = new Centrifuge(centrifugoConfig.wsUrl, { token: centrifugoConfig.token });
-    const sub = c.newSubscription(centrifugoConfig.channel);
 
-    sub.on('publication', (ctx: { data: Record<string, unknown> }) => {
+    // US-WA-069 — o servidor inscreve a conexão nos canais que o token lista (só os liberados
+    // para este usuário). A tela não escolhe canal: escuta o que chegar na conexão.
+    c.on('publication', (ctx: { data: Record<string, unknown> }) => {
       // UC-CXU-24 — troca de conversa em curso: a recarga voltaria com a URL antiga.
       if (!guardaTroca.podeRecarregar()) return;
       // US-WA-308 realtime — saúde de canal: o webhook publica `whatsmeow.*` em
@@ -214,14 +222,12 @@ export default function CaixaUnificadaIndex({
       }
     });
 
-    sub.subscribe();
     c.connect();
 
     return () => {
-      try { sub.unsubscribe(); } catch { /* ignore */ }
       c.disconnect();
     };
-  }, [centrifugoConfig?.token, centrifugoConfig?.channel, centrifugoConfig?.wsUrl, thread?.id]);
+  }, [centrifugoConfig?.token, centrifugoConfig?.wsUrl, thread?.id]);
 
   // Polling fallback 5s — defense in depth (US-WA-066)
   // SEMPRE roda em paralelo ao WSS; cliente real cancelou contrato por msg perdida.
@@ -391,7 +397,7 @@ export default function CaixaUnificadaIndex({
       <Head title="Atendimento" />
 
       {/* Header da página */}
-      <div className="flex flex-col gap-2 shrink-0 px-3 md:flex-row md:items-center md:justify-between md:gap-3 md:px-1" data-contract="atend-header">
+      <div data-ponta-a-ponta className={cn('flex flex-col gap-2 shrink-0 md:flex-row md:items-center md:justify-between md:gap-3', noMenu ? 'px-4 pt-4 md:px-6 md:pt-6' : 'px-3 md:px-1')} data-contract="atend-header">
         {/* Sem ícone-caixa — canon Cowork `os-page-h-l` é só título + subtítulo. */}
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <div className="min-w-0">
@@ -401,7 +407,7 @@ export default function CaixaUnificadaIndex({
                 da mesma âncora (`styles.css` `.os-page-h-l h1`). Não adota o
                 `<PageHeader>` canon: ele traz `pt-6 px-6 pb-3.5` + `min-h-[60px]` + borda,
                 o que mudaria a altura do header de uma tela de altura fixa (3 colunas). */}
-            <h1 className="font-semibold text-[length:var(--fs-7)] tracking-[-0.015em] leading-tight truncate">Atendimento</h1>
+            <h1 className="font-semibold text-[length:var(--fs-7)] tracking-[-0.015em] leading-tight truncate"><TituloDoMenu title="Atendimento" /></h1>
             <p className="text-[12.5px] text-muted-foreground truncate">
               {headerSub}
             </p>
@@ -631,7 +637,11 @@ export default function CaixaUnificadaIndex({
         {/* US-WA-307 — + Nova conversa (find-or-create + abre thread) */}
         <NewConversationDialog
           open={novaConvOpen}
-          onOpenChange={setNovaConvOpen}
+          onOpenChange={(aberto) => {
+            setNovaConvOpen(aberto);
+            // Fechou: recarregar a página não deve reabrir o diálogo.
+            if (!aberto) tirarPedidoDeNovaConversaDaUrl();
+          }}
           accounts={availableAccounts ?? []}
         />
 
@@ -670,6 +680,7 @@ export default function CaixaUnificadaIndex({
                 queues={queues}
                 availableTags={availableTags ?? []}
                 availableAssignees={availableAssignees ?? []}
+                canAssign={canAssign ?? false}
                 open={true}
                 onToggle={() => setCtxDrawerOpen(false)}
                 onAbrir={selectThread}

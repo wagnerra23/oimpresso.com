@@ -5,10 +5,12 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável
 por_que: meta, comissão e previsão são cobradas de gente. Número errado ou de outro vendedor quebra a confiança na tela.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 last_run_nota: "2026-12-24: o trio nasce com a tela. Casos de servidor verdes em MySQL local; a tela desenhada com o que o servidor manda passa em tests/js/crm-vendas-telas.test.tsx."
 related_us: [US-CRM-102, US-CRM-108, US-CRM-113]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): mudou o título da lista de parados e a sugestão depois do aceite (UC-VDPRO-25). Os testes da área (Vendas, em MySQL local, e crm-vendas-telas.test.tsx) foram reexecutados e passam; os outros casos não mudam de texto. -->
 
 # Casos de Uso & Aceite — Crm · Meu dia e números de venda (`/crm/vendas`)
 

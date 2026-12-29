@@ -28,7 +28,8 @@ import { PreencherPelaFoto } from './PreencherPelaFoto';
 import { SelecaoOpcional } from './SelecaoOpcional';
 import type { Folheto } from './envioMidia';
 import type { TipoAuxiliar } from './envioCadastroAuxiliar';
-import { avisoCodigoBarras } from './ean';
+import { ehGtin } from '@/Lib/gtin';
+import { avisoCodigoBarras, avisoDoEan, eanAoTrocarSku } from './ean';
 import { skuEmUso } from './skuDuplicado';
 import type { CamposProduto, DefinirCampo, ErrosProduto, ModoFormulario, OpcoesProduto } from './tipos';
 import { opcoesDe } from './tipos';
@@ -44,17 +45,29 @@ interface Props {
   midia?: { produtoId: number; imagem: string | null; folheto: Folheto | null };
   /** Editar: o produto tem saldo em algum local. */
   temSaldo?: boolean;
+  /** Produto variável: cada valor da grade tem o próprio EAN, e o campo daqui não aparece. */
+  variavel?: boolean;
 }
 
-export function BlocoDados({ modo, data, definir, errors, opcoes, midia, temSaldo }: Props) {
+export function BlocoDados({ modo, data, definir, errors, opcoes, midia, temSaldo, variavel }: Props) {
   const novo = modo === 'novo';
-  const avisoEan = avisoCodigoBarras(data.sku, data.barcode_type);
+  const avisoEtiqueta = avisoCodigoBarras(data.sku, data.barcode_type);
+  const avisoEan = avisoDoEan(data.ean);
   // UC-PCAD-25/26 · UC-PEDIT-25/26: o servidor manda as listas vazias quando a empresa não usa.
   const temSubcategoria = Object.keys(opcoes.subcategoriasPorCategoria ?? {}).length > 0;
   const temSubUnidades = Object.keys(opcoes.subUnidadesPorUnidade ?? {}).length > 0;
-  // UC-PCAD-28 · UC-PEDIT-28: "Bipar" põe o cursor no SKU, onde o leitor de código de barras digita.
+  // UC-PCAD-28 · UC-PEDIT-28: "Bipar" põe o cursor no campo ao lado, onde o leitor de código de barras
+  // digita. O SKU e o EAN têm cada um o seu: há loja que bipa o próprio SKU, impresso na etiqueta dela.
   const skuRef = useRef<HTMLInputElement>(null);
-  const [leitorPronto, setLeitorPronto] = useState(false);
+  const eanRef = useRef<HTMLInputElement>(null);
+  const skuAoAbrir = useRef(data.sku);
+  const [leitorPronto, setLeitorPronto] = useState<'sku' | 'ean' | null>(null);
+  const bipar = (campo: 'sku' | 'ean') => {
+    const alvo = campo === 'sku' ? skuRef.current : eanRef.current;
+    alvo?.focus();
+    alvo?.select();
+    setLeitorPronto(campo);
+  };
   // UC-PCAD-34: ao sair do SKU, a mesma conferência do Blade (`/products/check_product_sku`). É só
   // aviso; quem recusa é o servidor no salvar.
   const [skuRepetido, setSkuRepetido] = useState<string | null>(null);
@@ -106,44 +119,92 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia, temSald
                 setSkuRepetido(null);
               }}
               onBlur={(e) => {
-                setLeitorPronto(false);
+                setLeitorPronto(null);
                 void conferirSku(e.target.value);
+                const antigo = variavel ? null : eanAoTrocarSku(skuAoAbrir.current, e.target.value, data.ean);
+                if (antigo) definir('ean', antigo);
+              }}
+              // Bipando, o Enter do leitor não salva o produto pela metade. Digitando, segue como era.
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && leitorPronto === 'sku') e.preventDefault();
               }}
               aria-invalid={errors.sku || skuRepetido ? true : undefined}
-              placeholder={leitorPronto ? 'Leitor pronto: bipe o produto' : 'Gerado automaticamente'}
+              placeholder={leitorPronto === 'sku' ? 'Leitor pronto: bipe o produto' : 'Gerado automaticamente'}
               className="font-mono"
             />
             <Button
               type="button"
               variant="outline"
               size="sm"
-              aria-pressed={leitorPronto}
+              aria-label="Bipar o SKU"
+              aria-pressed={leitorPronto === 'sku'}
               title="Ler código de barras (o leitor digita no campo)"
-              onClick={() => {
-                skuRef.current?.focus();
-                skuRef.current?.select();
-                setLeitorPronto(true);
-              }}
+              onClick={() => bipar('sku')}
             >
               Bipar
             </Button>
           </Inline>
-          {/* O aviso não ocupa lugar na tela: some no blur do SKU, que acontece no mousedown do
-              próximo clique, e uma linha que sumisse ali faria a tela subir antes do mouseup (o 1º
-              clique depois de bipar se perdia, medido 2026-11-16). Posição absoluta cobria o título
-              das sub-unidades e, a 768px, o rótulo Marca. Na tela o aviso fica no próprio SKU
-              (placeholder); aqui, só para leitor de tela. */}
           {errors.sku ? (
             <p className="text-[12px] text-destructive mt-1">{errors.sku}</p>
           ) : (
             skuRepetido && <p className="text-[12px] text-destructive mt-1">O SKU {skuRepetido} já existe em outro produto.</p>
           )}
-          {leitorPronto && (
+          {leitorPronto === 'sku' && (
             <p role="status" className="sr-only">
               Leitor pronto: bipe o produto e o código cai no SKU.
             </p>
           )}
         </div>
+        {!variavel && (
+          <div>
+            <Label htmlFor="ean">EAN (código de barras)</Label>
+            <Inline gap={2}>
+              <Input
+                id="ean"
+                ref={eanRef}
+                inputMode="numeric"
+                value={data.ean ?? ''}
+                onChange={(e) => definir('ean', e.target.value.trim())}
+                onBlur={() => setLeitorPronto(null)}
+                // O leitor manda Enter depois do código, e o Enter salvaria o produto pela metade.
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.preventDefault();
+                }}
+                aria-invalid={errors.ean || avisoEan ? true : undefined}
+                placeholder={leitorPronto === 'ean' ? 'Leitor pronto: bipe o produto' : 'O código que vem de fábrica'}
+                className="font-mono"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label="Bipar o EAN"
+                aria-pressed={leitorPronto === 'ean'}
+                title="Ler código de barras (o leitor digita no campo)"
+                onClick={() => bipar('ean')}
+              >
+                Bipar
+              </Button>
+            </Inline>
+            {errors.ean ? (
+              <p className="text-[12px] text-destructive mt-1">{errors.ean}</p>
+            ) : avisoEan ? (
+              <p className="text-[12px] text-warning-fg mt-1">{avisoEan}</p>
+            ) : (
+              !data.ean && ehGtin(data.sku) && <p className="text-[12px] text-muted-foreground mt-1">Em branco, vale o SKU, que já é um EAN.</p>
+            )}
+            {/* O aviso não ocupa lugar na tela: some no blur do campo, que acontece no mousedown do
+                próximo clique, e uma linha que sumisse ali faria a tela subir antes do mouseup (o 1º
+                clique depois de bipar se perdia, medido 2026-11-16). Posição absoluta cobria o título
+                das sub-unidades e, a 768px, o rótulo Marca. Na tela o aviso fica no próprio campo
+                (placeholder); aqui, só para leitor de tela. */}
+            {leitorPronto === 'ean' && (
+              <p role="status" className="sr-only">
+                Leitor pronto: bipe o produto e o código cai no EAN.
+              </p>
+            )}
+          </div>
+        )}
         <div>
           <Label htmlFor="barcode_type">Tipo de código de barras *</Label>
           <Select value={data.barcode_type ?? ''} onValueChange={(v) => definir('barcode_type', v)}>
@@ -158,9 +219,9 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia, temSald
               ))}
             </SelectContent>
           </Select>
-          {avisoEan && (
+          {avisoEtiqueta && (
             <p data-testid="ean-aviso" className="text-[12px] text-warning-fg mt-1">
-              {avisoEan}
+              {avisoEtiqueta}
             </p>
           )}
         </div>

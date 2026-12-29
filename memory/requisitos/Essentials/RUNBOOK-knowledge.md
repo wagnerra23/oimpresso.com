@@ -19,6 +19,10 @@ owner: W
 > `data-contract` na Page: o hook `block-mwart-violation` exige RUNBOOK da tela antes de qualquer edição, e esta não
 > tinha. Charter: [`Index.charter.md`](../../../resources/js/Pages/Essentials/Knowledge/Index.charter.md) · casos: [`Index.casos.md`](../../../resources/js/Pages/Essentials/Knowledge/Index.casos.md).
 
+> ℹ️ **2026-12-29 ([W]) — fora do menu.** Os manuais moram na `/kb`. Com o menu por ramo ligado, este endereço abre a
+> `/kb` para quem a tem no menu; quem não tem fica aqui. `?classico=1` abre esta lista, e criar, ler e editar seguem nos
+> endereços próprios. Regra e teste: `UC-SHELL-21` em `AppShellV2.casos.md`. Nenhum UC desta tela mudou nem foi reexecutado.
+
 ## 1. Estrutura
 
 - Controller: `Modules/Essentials/Http/Controllers/KnowledgeBaseController.php` (`Inertia::render` no `index()`).

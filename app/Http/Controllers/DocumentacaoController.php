@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\File;
@@ -12,7 +13,7 @@ use Inertia\Response as InertiaResponse;
 use Modules\Jana\Entities\Mcp\McpMemoryDocument;
 
 /**
- * Documentação do sistema em /documentacao (atrás de auth).
+ * Documentação do sistema em /documentacao — só para o nível Interno (PERMISSAO_INTERNO).
  *
  * DESENHO — por que renderiza em runtime e não serve HTML gerado:
  * a doutrina do projeto é "derivado e enforçado sobrevive; escrito e lembrado
@@ -27,6 +28,31 @@ use Modules\Jana\Entities\Mcp\McpMemoryDocument;
  */
 class DocumentacaoController extends Controller
 {
+    /**
+     * Nível Interno da base de conhecimento: decisões, contratos de tela e plano da empresa que faz
+     * o sistema. Concedida por pessoa (`documentacao:nivel-interno`), nunca pelo editor de papéis.
+     */
+    public const PERMISSAO_INTERNO = 'documentacao.interno.ver';
+
+    /**
+     * A trava mora no controlador, e não em cada rota: rota nova desta classe já nasce fechada.
+     * "Casos de uso por tela" tem controlador e permissão próprios e não passa por aqui.
+     */
+    public function __construct()
+    {
+        $this->middleware(function (Request $request, \Closure $next) {
+            abort_unless(self::podeVer($request->user()), 403);
+
+            return $next($request);
+        });
+    }
+
+    /** Sem `can()`: o Gate::before daria a documentação ao dono (`Admin#{biz}`) de qualquer empresa. */
+    public static function podeVer(?User $user): bool
+    {
+        return CasosPorTelaController::pode($user, self::PERMISSAO_INTERNO);
+    }
+
     /** Documento dono da leitura guiada, relativo à raiz do repo. */
     private const FONTE = 'memory/GUIA-DO-SISTEMA.md';
 

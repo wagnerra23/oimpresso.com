@@ -178,7 +178,7 @@ class RelatoriosController extends Controller
             [
                 'chave' => 'associadas', 'titulo' => 'Associadas por situação', 'descricao' => 'Ativas, em dia, inadimplentes e sem mensalidade',
                 'periodo' => 'Posição de hoje', 'formato' => 'Tela', 'href' => '/associacoes/associadas', 'acao' => 'Abrir',
-                'pronto' => count($ativas) > 0, 'situacao' => count($ativas) > 0 ? 'Pronto' : 'Sem associadas',
+                'pronto' => count($ativas) > 0, 'situacao' => count($ativas) > 0 ? 'Pronto' : 'Sem associados',
             ],
             [
                 'chave' => 'inadimplencia', 'titulo' => 'Inadimplência mensal', 'descricao' => 'Quem deve e quantos meses, do Financeiro da associação',
@@ -218,7 +218,7 @@ class RelatoriosController extends Controller
             'negativas' => app(\Modules\Associacoes\Services\NegativasDosPedidos::class)->agrupadas($biz, $this->acesso->associacoesVisiveis($u)),
             // "Antes de gerar o relatório do ano": o que falta, cada item com a tela que resolve.
             'checklist' => [
-                ['titulo' => 'Associadas e mensalidades', 'detalhe' => count($ativas).' ativas · '.$emDia.' em dia', 'ok' => count($ativas) > 0, 'href' => '/associacoes/mensalidades'],
+                ['titulo' => 'Associados e mensalidades', 'detalhe' => count($ativas).' ativos · '.$emDia.' em dia', 'ok' => count($ativas) > 0, 'href' => '/associacoes/mensalidades'],
                 ['titulo' => 'Documentos da associação', 'detalhe' => $faltamDocs === [] ? 'Estatuto e ata da diretoria' : 'Falta: '.implode(' e ', array_map(static fn ($t) => $t === 'estatuto' ? 'estatuto' : 'ata da diretoria', $faltamDocs)), 'ok' => $faltamDocs === [], 'href' => '/associacoes/documentos'],
                 ['titulo' => 'Atas das assembleias', 'detalhe' => $semAta === 0 ? 'Todas as realizadas têm ata' : ($semAta === 1 ? '1 realizada sem ata' : "{$semAta} realizadas sem ata"), 'ok' => $semAta === 0, 'href' => '/associacoes/assembleias'],
                 ['titulo' => 'Listas de presença das atividades', 'detalhe' => $atividades->isEmpty() ? 'Nenhuma atividade lançada' : ($semLista === 0 ? 'Todas com lista' : ($semLista === 1 ? '1 sem lista' : "{$semLista} sem lista")), 'ok' => $atividades->isNotEmpty() && $semLista === 0, 'href' => '/associacoes/atividades'],

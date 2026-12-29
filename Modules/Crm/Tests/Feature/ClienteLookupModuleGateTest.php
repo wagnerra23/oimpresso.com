@@ -85,3 +85,12 @@ it('com o NfeBrasil instalado a consulta SEFAZ segue indo ao serviço', function
     expect($resposta->getStatusCode())->toBe(200)
         ->and($resposta->getData(true)['ie'])->toBe('ISENTO');
 });
+
+// S-20 (auditoria Crm 2026-12-22): a máscara do CPF rodava antes e deixava o fim do CNPJ à mostra.
+it('S-20 · a máscara da auditoria cobre CNPJ sem pontuação e CPF', function () {
+    $c = (new ReflectionClass(\Modules\Crm\Http\Controllers\ClienteAuditoriaController::class))->newInstanceWithoutConstructor();
+    $mascara = new ReflectionMethod($c, 'maskPiiValue');
+
+    expect($mascara->invoke($c, 'doc '.str_repeat('1', 12).'99'))->toBe('doc **.***.***/****-99');
+    expect($mascara->invoke($c, 'doc '.str_repeat('2', 9).'88'))->toBe('doc ***.***.***-88');
+});

@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /marketplaces/pedidos
 //   module: Marketplaces
-//   stories: US-MKT-008 (UC-PEDIDO-00..04) · US-MKT-026 (UC-PEDIDO-05, botão Conectar Nuvemshop)
+//   stories: US-MKT-008 (UC-PEDIDO-00..04 e 08) · US-MKT-026 (UC-PEDIDO-05, botão Conectar Nuvemshop)
 //   permissao: marketplaces.access · escolher local e conectar exige marketplaces.account.connect
 //
 // Marketplaces/Pedidos — carimbado do PT-01 Lista por criar-tela.mjs (UI-0013) e preenchido pelo
@@ -34,6 +34,7 @@ interface Pedido {
   situacao_ml: string | null;
   total: number | null;
   venda_id: number | null;
+  pendencia?: string | null;
 }
 interface Props {
   filtros: { q: string; situacao: string };
@@ -96,12 +97,16 @@ const COLUNAS: ColumnDef<Pedido, unknown>[] = [
     id: 'venda',
     accessorFn: (p) => p.venda_id ?? 0,
     header: 'Venda',
-    cell: ({ row: { original: p } }) =>
-      p.venda_id !== null ? (
-        <Link href={`/sells/${p.venda_id}`} className="font-medium hover:underline">Ver venda</Link>
-      ) : (
-        <span className="text-muted-foreground">Ainda não virou venda</span>
-      ),
+    cell: ({ row: { original: p } }) => (
+      <>
+        {p.venda_id !== null ? (
+          <Link href={`/sells/${p.venda_id}`} className="font-medium hover:underline">Ver venda</Link>
+        ) : (
+          <span className="text-muted-foreground">Ainda não virou venda</span>
+        )}
+        {p.pendencia && <span className="block max-w-xs whitespace-normal text-xs text-destructive">{p.pendencia}</span>}
+      </>
+    ),
   },
 ];
 

@@ -4,19 +4,26 @@ namespace Modules\Essentials\Tests\Feature;
 
 use App\Business;
 use App\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
  * Base para feature tests do módulo Essentials.
  *
- * Mesmo padrão do PontoTestCase: não usa RefreshDatabase (100+ migrations +
- * triggers MySQL do UltimatePOS). Roda contra o DB local `oimpresso` com
- * cleanup manual quando necessário.
+ * Não usa RefreshDatabase (100+ migrations + triggers MySQL do UltimatePOS): usa
+ * DatabaseTransactions, e o tenant é o FICTÍCIO 98 (ADR 0358). Até 2026-12-22 era
+ * `Business::first()` — a empresa 1 real — com cleanup manual.
  */
 abstract class EssentialsTestCase extends TestCase
 {
+    use DatabaseTransactions;
+
+    /** Tenant canônico de teste (ADR 0358). NUNCA 4 nem 1. */
+    protected const TENANT = 98;
+
     protected ?User $admin = null;
     protected ?Business $business = null;
 
@@ -27,23 +34,41 @@ abstract class EssentialsTestCase extends TestCase
         auth()->logout();
 
         if (!$this->business) {
-            $this->business = Business::first();
+            $this->business = Business::find(self::TENANT);
         }
         if (!$this->business) {
-            $this->markTestSkipped('Nenhum business encontrado — precisa de seeder do UltimatePOS rodado.');
+            $this->markTestSkipped('Tenant 98 ausente — o seed canônico (pest-mysql-setup) não rodou.');
         }
 
         if (!$this->admin) {
             $this->admin = User::where('business_id', $this->business->id)->first();
         }
         if (!$this->admin) {
-            $this->markTestSkipped('Nenhum user encontrado no business.');
+            $this->markTestSkipped('Nenhum user no tenant 98.');
         }
 
         $this->ensureEssentialsPermissions($this->business->id);
+        $this->admin = $this->comPapelDeAdmin($this->admin);
 
         $this->actingAs($this->admin);
         return $this->admin;
+    }
+
+    /**
+     * O usuário que o seed cria no 98 não tem papel nenhum, e o papel `Admin#98` nem existe
+     * (medido no CT 100 em 2026-12-28). Enquanto o guard de Tarefas estava invertido isso não
+     * aparecia; com pacote E permissão valendo, o "admin" destes testes levava 403.
+     */
+    private function comPapelDeAdmin(User $user): User
+    {
+        $papel = Role::firstOrCreate(
+            ['name' => 'Admin#'.$user->business_id, 'guard_name' => 'web'],
+            ['business_id' => $user->business_id]
+        );
+        $user->assignRole($papel);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        return User::findOrFail($user->id);
     }
 
     protected function ensureEssentialsPermissions(int $businessId): void

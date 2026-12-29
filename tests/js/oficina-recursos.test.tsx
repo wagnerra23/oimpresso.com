@@ -20,7 +20,7 @@ import AcaoDialog from '@/Pages/OficinaAuto/_components/recursos/AcaoDialog';
 import { acoesDaOs, acoesDoItem } from '@/Pages/OficinaAuto/_components/recursos/acoesDaOs';
 import AvisosDaAbertura from '@/Pages/OficinaAuto/_components/recursos/AvisosDaAbertura';
 import { paraEnviar } from '@/Pages/OficinaAuto/_components/recursos/campos';
-import { SecoesDaCobranca, SecoesDoServico } from '@/Pages/OficinaAuto/_components/recursos/RecursosDaOs';
+import { AcoesDasPecas, SecoesDaCobranca, SecoesDoServico } from '@/Pages/OficinaAuto/_components/recursos/RecursosDaOs';
 import { eventoEmPalavras, notasDoItem } from '@/Pages/OficinaAuto/_components/recursos/textos';
 import type { FichaDoItem, RecursosDaOs } from '@/Pages/OficinaAuto/_components/recursos/tipos';
 import { mesesAte } from '@/Pages/OficinaAuto/_components/gestao/meses';
@@ -117,6 +117,25 @@ describe('OS com as funções ligadas', () => {
     const pedida = { ...ficha, origem: 'encomenda' as const, previsto_para: '2026-12-20' };
     expect(notasDoItem(peca, pedida, x, new Date(2026, 11, 24)).alerta).toEqual(['era para 20/12']);
     expect(notasDoItem(peca, pedida, x, new Date(2026, 11, 18)).normal).toEqual(['chega em 20/12']);
+  });
+
+  it('UC-OSH-50 · a nota diz quanto está separado, a falta da encomenda que já chegou e o custo acima do orçado', () => {
+    const falta = d({ faltas: [{ item: 1, descricao: 'Pastilha', faltou: 1 }] });
+    const chegou = { ...ficha, origem: 'encomenda' as const, recebido_em: '2026-12-20 10:00:00' };
+    expect(notasDoItem(peca, { ...ficha, reservado_qtd: '2.0000' }, d()).normal).toEqual(['separada']);
+    expect(notasDoItem(peca, { ...chegou, reservado_qtd: '1.0000' }, falta)).toEqual({ alerta: ['faltam 1 no estoque'], normal: ['chegou em 20/12', '1 de 2 separadas'] });
+    expect(notasDoItem(peca, { ...chegou, recebido_em: null }, falta).alerta).toEqual([]); // ainda por chegar: a falta é esperada
+    const caro = { ...chegou, custo_previsto: '60.0000', custo: '85.5000' };
+    expect(notasDoItem(peca, caro, d()).alerta).toEqual(['custou acima do orçado']);
+    expect(notasDoItem(peca, { ...caro, custo: '60.0000' }, d()).alerta).toEqual([]);
+    expect(notasDoItem(peca, caro, d({ fechada: true })).alerta).toEqual([]);
+  });
+
+  it('UC-OSH-47 · OS cancelada pela etapa não oferece separar peças', () => {
+    const { rerender } = render(<AcoesDasPecas os={os()} d={d()} abrir={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Separar peças' })).toBeTruthy();
+    rerender(<AcoesDasPecas os={os({ current_stage: { key: 'cancelado', name: 'Cancelado', final: true } })} d={d()} abrir={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Separar peças' })).toBeNull();
   });
 
   it('UC-OSH-33 · o menu do item segue o trabalho e a função ligada', () => {

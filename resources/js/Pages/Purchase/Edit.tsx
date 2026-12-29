@@ -25,6 +25,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { gravarPorCima } from '@/Lib/mesma-versao';
 import { Plus, Trash2, Search, ShoppingCart, ArrowLeft, Save } from 'lucide-react';
 import {
   camposDespesasAdicionais,
@@ -102,6 +103,8 @@ interface PurchaseEditPayload {
 }
 
 export interface PurchaseEditPageProps {
+  /** UC-PUREDT-20 — impressão da compra como foi aberta. */
+  versao?: string;
   purchase: PurchaseEditPayload;
   business_locations: OptionMap;
   taxes: TaxRate[];
@@ -142,8 +145,11 @@ function PurchaseEdit({
   currency,
   permissions,
   parcelas_compra = null,
+  versao,
 }: PurchaseEditPageProps) {
   const [busca, setBusca] = useState('');
+  // ADR ARQ-0008: imposto antigo só aparece na compra que já o tem.
+  const temImpostoAntigo = !!purchase.tax_id;
   const [erroItens, setErroItens] = useState<string | null>(null);
   const [linhas, setLinhas] = useState<PurchaseLineDraft[]>(
     purchase.purchase_lines.length > 0 ? purchase.purchase_lines : []
@@ -237,8 +243,8 @@ function PurchaseEdit({
     );
   };
 
-  const enviar = (e: React.FormEvent) => {
-    e.preventDefault();
+  const enviar = (e?: React.FormEvent, porCima = false) => {
+    e?.preventDefault();
     if (linhas.length === 0) {
       setErroItens('A compra precisa de ao menos um item.');
       return;
@@ -267,10 +273,14 @@ function PurchaseEdit({
       ...camposDespesasAdicionais(despesas),
       ...campoDasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date),
       ...valoresDaCompraParaServidor(dados, totais, CASAS_DA_EDICAO),
+      ...(versao ? { _versao: versao } : {}),
+      ...(porCima ? { _por_cima: 1 } : {}),
     }));
     form.post(`/purchases/${purchase.id}`, {
       forceFormData: true,
       preserveScroll: true,
+      // UC-PUREDT-20 — outra pessoa mudou a compra com esta tela aberta: pergunta antes de gravar por cima.
+      onError: (erros) => { if (gravarPorCima(erros as Record<string, string>)) enviar(undefined, true); },
     });
   };
 
@@ -474,7 +484,7 @@ function PurchaseEdit({
       <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
         <Card>
           <CardHeader className="px-4">
-            <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Desconto / Impostos / Frete</h3>
+            <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">{temImpostoAntigo ? 'Desconto / Impostos / Frete' : 'Desconto / Frete'}</h3>
           </CardHeader>
           <CardContent className="px-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
@@ -505,6 +515,7 @@ function PurchaseEdit({
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
+              {temImpostoAntigo && (
               <div>
                 <Label className="text-[12px] text-stone-600">Imposto global</Label>
                 <Select
@@ -522,6 +533,7 @@ function PurchaseEdit({
                   </SelectContent>
                 </Select>
               </div>
+              )}
               <div>
                 <Label className="text-[12px] text-stone-600">Frete ({currency.symbol})</Label>
                 <Input

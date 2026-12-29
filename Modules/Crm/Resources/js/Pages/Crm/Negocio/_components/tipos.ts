@@ -18,6 +18,9 @@ export interface Contrato {
   aditivos: Array<{ id: number; mensal: number; em: string }>; aceito_por: string | null; aceito_em: string | null; inicio: string | null; prometido: string | null; assinatura_id: number | null; cobra_hoje: number | null; mensalidade_cancelada_em?: string | null; mensalidade_diferente: boolean;
   assinado: { em: string; por: Array<{ nome: string; emissor: string }> } | null;
 }
+/** O contrato que nasce se ganhar agora, ou o que falta para ganhar. */
+export interface GanhoPrevisto { falta: string | null; mensal: number; unico: number; pela_proposta: boolean }
+export const COMO_ACEITOU: Record<string, string> = { telefone: 'Por telefone', whatsapp: 'Pelo WhatsApp', email: 'Por e-mail', pessoalmente: 'Pessoalmente', papel: 'Em papel assinado' };
 export interface Ajuda { nota: { nota: number; motivos: string[] }; mensagem: string; chance: { casos: number; chance_pct: number } | null }
 export type EtapaDoNegocio = Etapa;
 /** O que mostrar e o que não prometer na demonstração do ramo (Ajustes de venda). */
