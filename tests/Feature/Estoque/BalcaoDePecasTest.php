@@ -142,6 +142,7 @@ it('UC-SUPRI-103 · casco: a venda é 400, o cliente paga 500, e os 100 voltam u
         ->and($daVenda + (float) $avulso()[0]->amount)->toBe(500.0)
         ->and($casco->devolver_ate)->toBe(now()->addDays(30)->toDateString());
 
+    session()->forget('status'); // no navegador, a tela aberta depois da venda já consumiu o aviso
     $devolver = fn () => Painel::agir($this, 'balcao/cascos', $casco->id, 'devolver', ['quantidade' => 1, 'metodo' => 'cash']);
     $devolver()->assertOk();
     $devolver()->assertStatus(422);
@@ -158,6 +159,7 @@ it('UC-SUPRI-104 · casco em partes fecha no centavo; quebrado ou fora do prazo 
     $casco = fn (int $venda) => DB::table('cascos_cobrados')->where('transaction_id', $venda)->sole();
     // 3 × 33,33 = 99,99: devolve 1,5 (49,995, arredondado) e depois 1,5 (o resto).
     $a = $casco(($this->vender)($p, 3, 50, ['metodo' => 'cash', 'total' => 99.99]));
+    session()->forget('status'); // no navegador, a tela aberta depois da venda já consumiu o aviso
     Painel::agir($this, 'balcao/cascos', $a->id, 'devolver', ['quantidade' => 1.5, 'metodo' => 'cash'])->assertOk();
     Painel::agir($this, 'balcao/cascos', $a->id, 'devolver', ['quantidade' => 2, 'metodo' => 'cash'])->assertStatus(422);
     Painel::agir($this, 'balcao/cascos', $a->id, 'devolver', ['quantidade' => 1.5, 'metodo' => 'cash'])->assertOk();
