@@ -103,4 +103,3 @@ excluir: a exclusão exige ter criado.
 | # | Dívida |
 |---|---|
 | 1 | `SpreadsheetService` tem 6 métodos sem chamador; o controller usa só `createSpreadsheet` |
-| 2 | Os charters das duas telas seguem em `draft`, à espera do [W] |

@@ -8,6 +8,12 @@ updated_at: "2026-12-29"
 
 # BRIEFING — Modules/Spreadsheet
 
+### 2026-12-29 — pastas: renomear e tirar da pasta pela lista
+
+A lista ganhou "Renomear" em cada pasta e "Sem pasta" entre os destinos do "Mover", como no
+protótipo. As rotas já aceitavam os dois; faltava a tela. Renomear exige `create.spreadsheet`, vale
+para o negócio inteiro e fica no histórico em nome de quem trocou. Casos UC-PLAN-24 e UC-PLAN-25.
+
 ### 2026-12-29 — histórico: quem mudou e quando, sem o conteúdo
 
 Decisão do [W] em 2026-12-29: *"O histórico da planilha registra só quem mudou e quando, sem o
@@ -101,7 +107,7 @@ protótipo, e em 2026-12-22 aprovou a auditoria que fechou segurança, históric
 - ✅ CRUD planilhas (`sheet_spreadsheets`), lista e editor em React
 - ✅ Compartilhar com usuário, papel ou tarefa do Essentials, dentro do próprio negócio (só quem criou compartilha)
 - ✅ Notificação `SpreadsheetShared` ao convidado
-- ✅ Organização por pasta (`folder_id` opcional)
+- ✅ Organização por pasta (`folder_id` opcional): criar, renomear, mover e tirar da pasta
 - ✅ Histórico de quem criou, editou, moveu, excluiu e compartilhou, e quando, sem o conteúdo (desde 2026-12-29)
 - ✅ Multi-tenant: filtro por `business_id` em cada consulta e, desde 2026-12-29, global scope nos dois models
 - ❌ Link público, expiração e embed em iframe: não existem (correção 2026-12-29)
@@ -136,4 +142,4 @@ testes de tela ficam em `tests/js/spreadsheet-*`.
 
 ## Próximo passo
 
-Aprovar os charters das duas telas.
+Conferir em produção o renomear pasta, o "Sem pasta" e o aviso de conflito. Charters aprovados pelo [W] em 2026-12-29.

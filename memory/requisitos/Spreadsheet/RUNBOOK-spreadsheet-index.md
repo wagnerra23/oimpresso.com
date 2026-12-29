@@ -1,6 +1,6 @@
 ---
 owner: W
-last_validated: "2026-10-13"
+last_validated: "2026-12-29"
 slug: spreadsheet-runbook-index
 title: "Spreadsheet — RUNBOOK Spreadsheet/Index (lista de planilhas + pastas)"
 type: runbook
@@ -38,6 +38,8 @@ A lista é sempre React desde o F5 de 2026-12-17: a Blade `sheet.index` e o part
 - **Ficava na Blade até 2026-10-27:** editor (`show`/`create`, Luckysheet — thread 04b), nova pasta,
   mover, compartilhar e excluir. Desde 2026-10-27 as ações moram em
   `_components/AcoesPlanilha.tsx` (o editor segue na Blade até a thread 04b), pelos endpoints da Blade (UC-PLAN-06 a 10).
+- **Desde 2026-12-29:** "Renomear" no cabeçalho da pasta (`add-folder` com `folder_id`, UC-PLAN-24) e
+  "Sem pasta" como destino do "Mover" (`move_to_folder = 0`, UC-PLAN-25).
 
 ## Backend (F2)
 

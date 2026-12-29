@@ -1,22 +1,25 @@
 ---
 page: /spreadsheet/sheets/{id}
 component: resources/js/Pages/Spreadsheet/Editor.tsx
-status: draft
+status: live
+smoke: "2026-12-29 — render prod OK biz=1 (navegador do app, sessão WR2 Sistemas, só leitura): /spreadsheet/sheets/create com a grade do Luckysheet montada e barra completa; aviso de conflito ainda não publicado."
 owner: wagner
 parent_module: Spreadsheet
-last_validated: '2026-12-22'
+last_validated: '2026-12-29'
 related_prototype: prototipo-ui/cowork/Wagner/planilhas-page.jsx
 related_runbook: memory/requisitos/Spreadsheet/RUNBOOK-editor.md
 related_us: [US-SHEET-002]
 related_adrs:
   - 0104-processo-mwart-canonico-unico-caminho
   - 0093-multi-tenant-isolation-tier-0
-charter_version: 2
+charter_version: 3
 ---
 
 # Charter — Planilhas (editor)
 
 **Rotas:** `/spreadsheet/sheets/create` (planilha nova) e `/spreadsheet/sheets/{id}` (planilha existente).
+
+**Aprovação:** [W] em 2026-12-29.
 
 **Missão.** Abrir uma planilha que a pessoa criou ou recebeu, editar no navegador e gravar.
 
