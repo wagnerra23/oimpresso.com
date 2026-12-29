@@ -46,6 +46,8 @@ interface Linha {
   valor?: number | null;
   prometido?: number;
   a_chegar?: number;
+  /** parte do saldo em endereço bloqueado, já fora do previsto */
+  bloqueado?: number;
   previsto?: number;
   cobertura?: number | null;
   dias_parado?: number | null;
@@ -183,7 +185,10 @@ function Hoje({ d, atual, verCusto, onFiltrar }: { d: Painel; atual: Situacao | 
             {d.linhas.map((l) => (
               <tr key={`${l.variation_id}-${l.location_id}`}>
                 <Produto l={l} />
-                <Num forte>{n(l.saldo)} {l.unidade}</Num>
+                <Num forte>
+                  {n(l.saldo)} {l.unidade}
+                  {l.bloqueado ? <span className="block text-xs font-normal text-muted-foreground">{n(l.bloqueado)} em endereço bloqueado</span> : null}
+                </Num>
                 <Num>{l.a_chegar ? n(l.a_chegar) : ''}</Num>
                 <Num>{l.prometido ? n(l.prometido) : ''}</Num>
                 <Num>{n(l.previsto)}</Num>

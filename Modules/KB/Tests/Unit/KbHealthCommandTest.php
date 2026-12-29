@@ -7,6 +7,7 @@ use Modules\KB\Services\KbBridgeStateService;
 
 /**
  * Wave 25 — KbHealthCommand specs (boost D9 KB §G saturação).
+ * @covers-us US-KB-012
  *
  * Cobre 4 checks: corpus_size, bridge_freshness, retrieval_latency, editable_ratio.
  *

@@ -14,6 +14,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
  * Follow-up #4474 — gate EXPLÍCITO de tenant no FontesController::update
+ * @covers-us US-KB-014
  * (Modules/KB, rota Jana PATCH /ia/metas/{id}/fonte, grupo /ia = só auth).
  *
  * IDOR CRÍTICO provado: `MetaFonte::updateOrCreate(['meta_id' => $metaId], $data)`
