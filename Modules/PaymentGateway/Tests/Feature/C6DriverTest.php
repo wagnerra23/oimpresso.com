@@ -175,6 +175,20 @@ it('cancelar faz PUT em /cancel', function () {
     Http::assertSent(fn (Request $req) => $req->method() === 'PUT' && str_ends_with($req->url(), '/v2/bank_slips/REF1/cancel'));
 });
 
+it('UC-COBJ-07 · pdf pede application/pdf e application/json: só com o primeiro o C6 responde 406', function () {
+    Http::fake(c6Auth() + [
+        '*/v2/bank_slips/REF1/pdf' => fn (Request $req) => str_contains($req->header('Accept')[0] ?? '', 'application/json')
+            ? Http::response('%PDF-1.5', 200, ['Content-Type' => 'application/pdf'])
+            : Http::response(['status' => 406], 406),
+    ]);
+
+    $pdf = (new C6Driver())->pdf((object) ['gateway_external_id' => 'REF1'], $this->cred);
+
+    expect($pdf)->toStartWith('%PDF');
+    Http::assertSent(fn (Request $req) => str_ends_with($req->url(), '/v2/bank_slips/REF1/pdf')
+        && $req->hasHeader('Accept', 'application/pdf, application/json'));
+});
+
 it('processWebhook acha a cobrança pelo external_reference_id dentro de information', function () {
     $d = new C6Driver();
     $r = $d->processWebhook([

@@ -206,7 +206,8 @@ class C6Driver implements PaymentDriverContract
         $ref = $this->referencia($cobranca);
 
         $response = HttpClientFactory::send(fn () => $this->client($cred)
-            ->accept('application/pdf')
+            // Só 'application/pdf' o C6 recusa com 406 (medido no sandbox em 2026-12-29).
+            ->accept('application/pdf, application/json')
             ->get("/v2/bank_slips/{$ref}/pdf"));
 
         if ($response->failed()) {
