@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário no balcão. Com a chave `crediario`, a venda a prazo é dividida em parcelas e guarda quem retirou
@@ -1027,6 +1027,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
+- 2026-12-29 · [W+C] Revalidado (G-6): só o nome de uma função do pedido a entregar mudou, porque a Venda V3 já tinha outra com o mesmo nome. Nenhum UC muda; last_run 2026-12-28 → 2026-12-29.
 - 2026-12-25 · [W+C] Revalidado (G-6): junção com a loja de roupa; de novo aqui, só a observação da proposta aceita, que entra preenchida na venda. Testes de tela da lista do CI verdes (1.353). last_run 2026-12-24 → 2026-12-25.
 - 2026-12-01 · [W+C] **UC-SPRE-01..06** (US-SELL-080, lacuna 4 do Fisio): a venda abre com cliente e produto do link, validados no business da sessão; a origem (`fisio_pacote:{id}`) fica em `transactions.origem`. O `Create.tsx` muda por isso. Testes `VendaPreenchidaContratoTest.php`, `VendaPreenchidaRegrasTest.php` e `sells-venda-preenchida.test.ts`.
 - 2026-11-04 · [F+C] D-05 decidida: a cópia sai com o preço da tabela de hoje do cliente (UC-SDUP-08..11); vale também para copiar orçamento.
