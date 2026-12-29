@@ -46,9 +46,9 @@
       "id": "contrato-delphi",
       "verdict": "aprovado",
       "escopo": "global",
-      "descricao": "Os três formatos de corpo que o DelphiSyncService detecta e que a aba Documentação descreve. Congelado pelo ADR 0021: mudar quebra cliente em campo.",
+      "descricao": "Os três formatos de corpo que o LogDelphiAccess detecta e que a aba Documentação descreve. Congelado pelo ADR 0021: mudar quebra cliente em campo.",
       "valores": ["array_tabelas", "json_flat", "pipe"],
-      "backend": "Modules/Connector/Services/DelphiSyncService.php",
+      "backend": "Modules/Officeimpresso/Http/Middleware/LogDelphiAccess.php",
       "frontend": ["Modules/Connector/Resources/js/Pages/Api/_components/ConnectorAbas.tsx"]
     }
   ]

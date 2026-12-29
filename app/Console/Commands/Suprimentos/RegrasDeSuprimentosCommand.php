@@ -12,18 +12,23 @@ use Illuminate\Console\Command;
 use InvalidArgumentException;
 
 /**
- * Mostra, liga e desliga as regras de compra, estoque e fabricação de UMA empresa (US-ESTOQUE-007).
+ * Mostra, liga e desliga as regras de compra, estoque e fabricação de UMA empresa (US-ESTOQUE-007). Em todas as ativas de
+ * uma vez, só as que apenas acrescentam tela ou aviso (US-ESTOQUE-095); rodar de novo não muda nada.
  *
  *   php artisan suprimentos:regras 98                                       # o que está ligado
  *   php artisan suprimentos:regras 98 --ligar=compra_paga_nao_exclui
  *   php artisan suprimentos:regras 98 --ligar=receber_ate_o_pedido --valor=5
  *   php artisan suprimentos:regras 98 --desligar=compra_paga_nao_exclui
+ *   php artisan suprimentos:regras --todas --ligar=telas --simular             # antes e depois, sem gravar
+ *   php artisan suprimentos:regras --todas --ligar=telas
  */
 final class RegrasDeSuprimentosCommand extends Command
 {
     protected $signature = 'suprimentos:regras
-        {empresa : ID da empresa}
-        {--ligar= : Regra a ligar}
+        {empresa? : ID da empresa}
+        {--todas : Todas as empresas ativas, no lugar do ID}
+        {--simular : Com --todas, mostra o que mudaria sem gravar}
+        {--ligar= : Regra a ligar; com --todas aceita várias, separadas por vírgula, ou "telas"}
         {--desligar= : Regra a desligar}
         {--valor= : Número da regra que aceita um (tolerância em %)}';
 
@@ -31,6 +36,14 @@ final class RegrasDeSuprimentosCommand extends Command
 
     public function handle(RegrasDeSuprimentos $regras, AntesDeLigarRegra $antes): int
     {
+        if ($this->option('todas')) {
+            return $this->emTodas($regras, $antes);
+        }
+        if ($this->option('simular')) {
+            $this->error('A simulação só existe com --todas.');
+
+            return self::FAILURE;
+        }
         $empresa = (int) $this->argument('empresa');
         if (! Business::whereKey($empresa)->exists()) {
             $this->error("Empresa {$empresa} não existe.");
@@ -56,5 +69,42 @@ final class RegrasDeSuprimentosCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    private function emTodas(RegrasDeSuprimentos $regras, AntesDeLigarRegra $antes): int
+    {
+        $ligar = (string) $this->option('ligar');
+        $pedidas = $ligar === 'telas' ? RegrasDeSuprimentos::SO_TELAS : array_values(array_filter(array_map('trim', explode(',', $ligar))));
+        $fora = array_diff($pedidas, RegrasDeSuprimentos::SO_TELAS);
+        if ($pedidas === [] || $fora !== [] || $this->argument('empresa') !== null || $this->option('desligar') || $this->option('valor') !== null) {
+            $this->error($fora !== [] ? 'Estas mudam venda, compra ou custo: ligue uma empresa por vez. '.implode(', ', $fora)
+                : 'Com --todas, use só --ligar=telas ou --ligar=regra,regra (e --simular).');
+
+            return self::FAILURE;
+        }
+        $simular = (bool) $this->option('simular');
+        $falhas = 0;
+        $mudou = 0;
+        // SUPERADMIN: comando da plataforma, uma empresa ativa de cada vez.
+        foreach (Business::query()->where('is_active', 1)->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id) as $empresa) {
+            $ja = array_values(array_filter($pedidas, fn (string $r) => $regras->ligada($empresa, $r)));
+            $novas = array_values(array_diff($pedidas, $ja));
+            try {
+                foreach ($simular ? [] : $novas as $regra) {
+                    $antes->mudar($empresa, $regra, true, null);
+                }
+            } catch (\Throwable $e) {
+                $falhas++;
+                $this->error("Empresa {$empresa}: ".$e->getMessage());
+
+                continue;
+            }
+            $mudou += $novas === [] ? 0 : 1;
+            $depois = $simular ? count($pedidas) : count(array_filter($pedidas, fn (string $r) => $regras->ligada($empresa, $r)));
+            $this->line(sprintf('empresa %-6d antes %2d  depois %2d%s', $empresa, count($ja), $depois, $ja === [] ? '' : '  já ligadas: '.implode(', ', $ja)));
+        }
+        $this->line(($simular ? 'Simulação, nada foi gravado. Mudaria em ' : 'Mudou em ')."{$mudou} empresa(s), com ".count($pedidas)." regra(s) cada. Falhas: {$falhas}.");
+
+        return $falhas === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

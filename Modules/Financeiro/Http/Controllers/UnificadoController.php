@@ -753,10 +753,15 @@ class UnificadoController extends Controller
 
             case 'plano_conta': {
                 $planoId = (int) ($payload['plano_conta_id'] ?? 0);
-                $ok = $planoId > 0 && PlanoConta::where('business_id', $businessId)
-                    ->where('id', $planoId)->exists();
-                if (! $ok) {
+                $plano = $planoId > 0 ? PlanoConta::where('business_id', $businessId)->find($planoId) : null;
+                if ($plano === null) {
                     throw ValidationException::withMessages(['payload.plano_conta_id' => 'Plano de contas inválido pra este business.']);
+                }
+                // UC-FUNI-43: a mesma conferência de editar uma conta. Uma que não combine recusa o lote inteiro.
+                $recusas = $titulos->map(fn (Titulo $t) => $plano->recusaPara($t))->filter();
+                if ($recusas->isNotEmpty()) {
+                    throw ValidationException::withMessages(['payload.plano_conta_id' => $recusas->first()
+                        ." Vale para {$recusas->count()} de {$titulos->count()} escolhidos. Nada foi alterado."]);
                 }
                 // Conta a conta, e não num UPDATE só: a trava do mês fechado e a trilha olham cada uma.
                 $count = DB::transaction(function () use ($businessId, $ids, $planoId, $request): int {
@@ -1073,6 +1078,10 @@ class UnificadoController extends Controller
         $plano = $request->filled('plano_conta_id')
             ? PlanoConta::where('business_id', $businessId)->find((int) $request->input('plano_conta_id'))
             : null;
+        // UC-FUNI-43: receber ou pagar não muda o lado da conta na DRE.
+        if (($recusa = $plano?->recusaPara($titulo)) !== null) {
+            throw ValidationException::withMessages(['plano_conta_id' => $recusa]);
+        }
 
         // Multa e juros da parcela vencida (chave `juros_no_crediario`); null = desligada, tudo como antes.
         $comAcrescimo = app(RecebimentoComAcrescimo::class);

@@ -27,6 +27,7 @@ use Inertia\Testing\AssertableInertia;
  *
  * @covers-us US-KB-004
  * @covers-us US-KB-005
+ * @covers-us US-KB-008
  * @see resources/js/Pages/kb/Index.v2.charter.md
  * @see Modules/KB/Http/routes.php — Route::get('/v2') + prefix('sops')
  * @see Modules/KB/Tests/Feature/Wave26KbSmokeTest.php — pattern smoke rota Inertia
@@ -329,4 +330,37 @@ it('UC-KBV2-15 · V8: paths e decision_trees chegam adiados, da empresa 98, sem 
     expect(str_contains($json, 'TRILHA BIZ99 OCULTA'))->toBeFalse();
     expect(str_contains($json, 'ARVORE BIZ99 OCULTA'))->toBeFalse();
     expect(str_contains($json, 'trilha-biz98-rascunho'))->toBeFalse();
+});
+
+// ── UC-KBV2-16 — a lista alcança o acervo inteiro (US-KB-008) ───────────────────
+// O teto antigo era 2000: em 2026-12-29 a empresa tinha 2.782 documentos e os mais antigos não
+// apareciam na lista, na busca nem nas contagens. O nó mais antigo é o que o teto cortava.
+it('UC-KBV2-16 · V9: acima de 2000 nós, o mais antigo também chega, e nada da empresa 99', function () use ($permKb) {
+    kbCreateBusinessRow(99);
+    kbActAsUser(bizId: 98, userId: 9801, permissions: $permKb);
+
+    $no = fn (int $biz, string $slug, $quando) => [
+        'business_id' => $biz, 'type' => 'adr', 'slug' => $slug, 'title' => $slug,
+        'is_editable' => false, 'status' => 'ok', 'created_at' => $quando, 'updated_at' => $quando,
+    ];
+    $linhas = [$no(98, 'o-mais-antigo-98', now()->subYear()), $no(99, 'oculto-99', now())];
+    for ($i = 1; $i <= 2004; $i++) {
+        $linhas[] = $no(98, "doc-98-{$i}", now());
+    }
+    foreach (array_chunk($linhas, 500) as $bloco) {
+        DB::table('kb_nodes')->insert($bloco);
+    }
+
+    $slugs = null;
+    $total = null;
+    $this->get('/kb')->assertOk()->assertInertia(function (AssertableInertia $p) use (&$slugs, &$total) {
+        $nodes = $p->toArray()['props']['nodes'];
+        $slugs = array_column($nodes['data'], 'slug');
+        $total = $nodes['total'];
+    });
+
+    expect($slugs)->toHaveCount(2005);
+    expect($total)->toBe(2005);
+    expect(in_array('o-mais-antigo-98', $slugs, true))->toBeTrue();
+    expect(in_array('oculto-99', $slugs, true))->toBeFalse();
 });

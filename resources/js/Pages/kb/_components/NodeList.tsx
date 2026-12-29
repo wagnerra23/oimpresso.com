@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Pin } from 'lucide-react';
 import type { KbCategory, KbNode } from '../_lib/types';
-import { findCategory, isNodeOutdated } from '../_lib/helpers';
+import { findCategory, isNodeOutdated, numBR, previa, semMarcas } from '../_lib/helpers';
 import { cn } from '@/Lib/utils';
 
 /**
@@ -15,7 +15,12 @@ import { cn } from '@/Lib/utils';
  *  - rows de artigo: pílula cat hue, nível, equip, pinned, outdated, título,
  *    excerpt, meta (autor · updated · readTime · reads · OS linked)
  *  - empty state com botão "Limpar filtros"
+ *
+ * Desenha a lista em blocos (BLOCO por vez, ao rolar ou no botão): o acervo passa de
+ * milhares de nós e desenhar todos de uma vez travava a abertura. A contagem é da lista toda.
  */
+
+const BLOCO = 100;
 
 type SortOption = 'recent' | 'popular' | 'helpful' | 'outdated';
 
@@ -54,6 +59,17 @@ export default function NodeList({
 }: Props) {
   const listRef = React.useRef<HTMLDivElement | null>(null);
 
+  // Lista nova (filtro, ordem) volta ao primeiro bloco.
+  const [blocos, setBlocos] = React.useState({ de: nodes, qtd: BLOCO });
+  const qtd = blocos.de === nodes ? blocos.qtd : BLOCO;
+  // j/k pode levar o nó ativo além do bloco: ele e o seguinte sempre estão desenhados.
+  const ativoIdx = activeNodeId ? nodes.findIndex((n) => n.id === activeNodeId) : -1;
+  const visiveis = nodes.slice(0, Math.max(qtd, ativoIdx + 2));
+  const restantes = nodes.length - visiveis.length;
+  const mostrarMais = () => {
+    if (restantes > 0) setBlocos({ de: nodes, qtd: visiveis.length + BLOCO });
+  };
+
   // Scroll do nó ativo pra visível quando muda
   React.useEffect(() => {
     if (!activeNodeId || !listRef.current) return;
@@ -71,13 +87,13 @@ export default function NodeList({
       aria-label="Lista de artigos"
     >
       {/* Header */}
-      <header className="px-4 py-2 flex items-center justify-between gap-2 border-b border-border bg-muted/30 shrink-0">
+      <header className="px-4 py-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-border bg-muted/30 shrink-0">
         <div className="flex items-baseline gap-2 min-w-0">
           <b className="text-[13px] font-semibold truncate">
             {categoryHeadingLabel}
           </b>
-          <span className="text-[10.5px] text-muted-foreground">
-            {nodes.length} {nodes.length === 1 ? 'artigo' : 'artigos'}
+          <span className="text-[10.5px] text-muted-foreground whitespace-nowrap">
+            {numBR(nodes.length)} {nodes.length === 1 ? 'artigo' : 'artigos'}
           </span>
         </div>
         <div
@@ -124,6 +140,10 @@ export default function NodeList({
       <div
         ref={listRef}
         className="kb-list-body flex-1 overflow-y-auto px-3 py-2 space-y-1.5"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (el.scrollHeight - el.scrollTop - el.clientHeight < 600) mostrarMais();
+        }}
       >
         {nodes.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 px-4 py-12 text-center">
@@ -139,7 +159,7 @@ export default function NodeList({
             </button>
           </div>
         ) : (
-          nodes.map((n) => {
+          visiveis.map((n) => {
             const cat = findCategory(categories, n.category_id);
             const outdated = isNodeOutdated(n);
             const hue = cat?.hue ?? 240;
@@ -198,11 +218,11 @@ export default function NodeList({
                   )}
                 </div>
                 <h3 className="m-0 text-[13.5px] font-semibold leading-tight text-foreground line-clamp-2">
-                  {n.title}
+                  {semMarcas(n.title)}
                 </h3>
-                {n.excerpt && (
+                {previa(n) && (
                   <p className="m-0 mt-1 text-[12px] leading-snug text-muted-foreground line-clamp-2">
-                    {n.excerpt}
+                    {previa(n)}
                   </p>
                 )}
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10.5px] text-muted-foreground">
@@ -223,10 +243,16 @@ export default function NodeList({
                       <span className="font-mono">{n.read_time_min} min</span>
                     </>
                   )}
-                  <span className="text-border" aria-hidden>
-                    ·
-                  </span>
-                  <span>{n.reads_count} leituras</span>
+                  {n.reads_count > 0 && (
+                    <>
+                      <span className="text-border" aria-hidden>
+                        ·
+                      </span>
+                      <span>
+                        {numBR(n.reads_count)} {n.reads_count === 1 ? 'leitura' : 'leituras'}
+                      </span>
+                    </>
+                  )}
                   {n.os_linked_count > 0 && (
                     <>
                       <span className="text-border" aria-hidden>
@@ -241,6 +267,15 @@ export default function NodeList({
               </article>
             );
           })
+        )}
+        {restantes > 0 && (
+          <button
+            type="button"
+            onClick={mostrarMais}
+            className="w-full rounded-md py-2 text-xs text-primary hover:underline"
+          >
+            Mostrar mais ({restantes} restantes)
+          </button>
         )}
       </div>
     </section>

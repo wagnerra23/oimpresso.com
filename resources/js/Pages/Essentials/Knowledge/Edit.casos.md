@@ -4,7 +4,7 @@ casos: Essentials · Editar livro, seção ou artigo · /essentials/knowledge-ba
 irmaos: Edit.charter.md (lei) · Edit.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
 # Casos de uso — /essentials/knowledge-base/{id}/edit · Editar livro, seção ou artigo
@@ -39,6 +39,13 @@ Status: 🧪 sem veredito
 - **Aceite:** Dado um livro `only_with` com seção e artigo, e eu fora da lista · Quando abro a edição dos três, envio `PUT` no artigo e `DELETE` na seção · Então tudo responde 403, o título não muda e os três nós seguem no banco · E um colega da lista não apaga a seção que não escreveu (403) · E o administrador apaga o artigo e o autor apaga a seção (controle) · E num livro de outra empresa abrir, editar, salvar e apagar respondem 404 e o livro segue no banco.
 - **Teste:** `Modules/Essentials/Tests/Feature/KnowledgeLivroRestritoPeloLinkTest.php` — `UC-EKBE-03 · …`
 - **Regressão que defende:** decisão [W] 2026-12-22 na B2 da auditoria do Essentials, *"Sim, barrar"*: o livro restrito barra também quem chega pelo link, com a mesma regra da lista (público, criado por mim ou eu na lista de acesso do livro de topo), mais o administrador da empresa.
+
+## UC-EKBE-04 · Salvar a edição sem mexer mantém todos os colegas da lista; tirar um barra só ele `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** dono do manual — corrige o título ou ajusta quem lê, sem perder quem já tinha acesso.
+- **Aceite:** Dado um livro restrito criado com três colegas marcados · Quando abro a edição · Então `kb.assigned_user_ids` traz os três · Quando salvo o formulário como veio · Então a lista continua com os três e cada um abre livro, seção e artigo · Quando salvo tirando um deles · Então só ele recebe 403, os outros dois seguem abrindo · E marcar junto um usuário de outra empresa recusa o pedido inteiro (erro em `user_ids.1`), sem mudar a lista nem o título.
+- **Teste:** `Modules/Essentials/Tests/Feature/KnowledgeLivroVariosUsuariosTest.php` — `UC-EKBE-04 · …`
+- **Regressão que defende:** relato de 2026-12-29 — livro liberado para a Maiara e o Felipe e só um dos dois passou. Prova que a lista sobrevive ao salvar e que a remoção atinge só quem saiu.
 
 ---
 

@@ -331,6 +331,8 @@ class SellPosController extends Controller
             'defaultPriceGroupId'  => $default_price_group_id,
             // Regras da loja `tabela_por_loja` e `promocao_no_caixa` (null com as duas desligadas).
             'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
+            // US-SELL-078: a tela pede o ICMS-ST só quando a empresa pode ter.
+            'icmsStNaVenda'        => \App\Services\Sells\IcmsStDaVenda::podeTer((int) $business_id),
             'descontosDaLoja'      => app(\App\Services\Loja\DescontosDaLoja::class)->props((int) $business_id),
             'pedidoPorGrade'       => app(\App\Services\Loja\PedidoPorGrade::class)->props((int) $business_id),
             // UC-FNFE-144: campo "Pedido do cliente", só com a função do Fiscal ligada.
@@ -1745,7 +1747,7 @@ class SellPosController extends Controller
         }
 
         // UC-SEDIT-46: daqui para baixo os itens não são gravados. Número mudado é recusado, não ignorado.
-        if (app(\App\Services\Suprimentos\SeriesDaVenda::class)->mudaNoPedido($business_id, $id, (array) $input['products'])) {
+        if (app(\App\Services\Suprimentos\SeriesDaVenda::class)->mudaNoPedido($id, (array) $input['products'])) {
             $output = ['success' => 0, 'msg' => 'Nada foi salvo: o número de série e a observação do item não mudam nesta venda. '.$estado['motivo']];
 
             return $is_direct_sale ? back()->with('status', $output) : $output;
@@ -2870,6 +2872,7 @@ class SellPosController extends Controller
                     $query->where('p.name', 'like', '%' . $term . '%');
                     $query->orWhere('sku', 'like', '%' . $term . '%');
                     $query->orWhere('sub_sku', 'like', '%' . $term . '%');
+                    $query->orWhere('variations.ean', 'like', '%' . $term . '%');
                 });
             }
 

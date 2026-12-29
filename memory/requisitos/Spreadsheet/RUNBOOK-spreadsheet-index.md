@@ -1,6 +1,6 @@
 ---
 owner: W
-last_validated: "2026-10-13"
+last_validated: "2026-12-29"
 slug: spreadsheet-runbook-index
 title: "Spreadsheet — RUNBOOK Spreadsheet/Index (lista de planilhas + pastas)"
 type: runbook
@@ -24,24 +24,22 @@ related:
 |---|---|---|---|
 | `Modules/Spreadsheet/Resources/views/sheet/index.blade.php` | `GET /spreadsheet/sheets` | `Spreadsheet/Index` | PT-01 Lista (variante árvore) |
 
-## Estado final desta onda
+## Estado atual
 
-`SpreadsheetController::index()` renderiza `Spreadsheet/Index` quando a flag `useV2SpreadsheetIndex`
-está ligada (**default OFF** — não está em `FeatureFlagService::$fallbackDefaults`). Flag OFF, ou
-`?legacy=1`, serve a Blade intacta. Ligar é cutover do [W] (F5: aviso + canary 7d).
-
-> **F5 feito em 2026-12-17.** A Blade `sheet.index` e o partial `sheet.partials.share_sheet` saíram; a
-> lista é sempre React, e `?legacy=1` devolve 302 para a mesma URL sem o parâmetro. O
-> `getShareSpreadsheet` responde só JSON. A chave `useV2SpreadsheetIndex` ficou sem efeito no código.
+A lista é sempre React desde o F5 de 2026-12-17: a Blade `sheet.index` e o partial
+`sheet.partials.share_sheet` saíram, e `?legacy=1` devolve 302 para a mesma URL sem o parâmetro. O
+`getShareSpreadsheet` responde só JSON. O código não consulta mais a flag `useV2SpreadsheetIndex`.
 
 ## Escopo
 
 - **Entra:** árvore de pastas recolhível (Sem pasta = `folder_id null`), linha por planilha (nome,
   "Editada há", autor, contagem de compartilhamento), busca por nome, expandir/recolher tudo,
-  "Abrir" e "Criar planilha" / "Criar aqui" apontando para o editor Blade.
+  "Abrir" e "Criar planilha" / "Criar aqui" levando ao editor (`Spreadsheet/Editor`).
 - **Ficava na Blade até 2026-10-27:** editor (`show`/`create`, Luckysheet — thread 04b), nova pasta,
   mover, compartilhar e excluir. Desde 2026-10-27 as ações moram em
   `_components/AcoesPlanilha.tsx` (o editor segue na Blade até a thread 04b), pelos endpoints da Blade (UC-PLAN-06 a 10).
+- **Desde 2026-12-29:** "Renomear" no cabeçalho da pasta (`add-folder` com `folder_id`, UC-PLAN-24) e
+  "Sem pasta" como destino do "Mover" (`move_to_folder = 0`, UC-PLAN-25).
 
 ## Backend (F2)
 
@@ -62,7 +60,6 @@ está ligada (**default OFF** — não está em `FeatureFlagService::$fallbackDe
 
 ## Pegadinhas
 
-- A flag é avaliada no 1º GET de HTML (sem `X-Inertia`) — só ela decide o caminho.
 - Partial reload do browser manda `X-Requested-With` junto com `X-Inertia` (§5 2026-09-08); o teste
   usa os dois.
 - `retention.spreadsheet.php`: fora do escopo (roteiro 04).

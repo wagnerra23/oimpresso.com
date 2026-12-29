@@ -74,8 +74,7 @@ class CalculoTributarioTest extends TestCase
     {
         parent::setUp();
 
-        // NfeFiscalRule::create dispara evento de sync (SyncFiscalRuleToTaxRate, ADR ARQ-0005).
-        // Isolamos o side effect — o dente mede só o cálculo, não o listener (que tem teste próprio).
+        // O dente mede só o cálculo, não quem ouve os eventos da regra (a ponte para tax_rates saiu, ADR ARQ-0008).
         Event::fake([FiscalRuleCreated::class, FiscalRuleUpdated::class, FiscalRuleDeleted::class]);
 
         $this->motor = new MotorTributarioService;

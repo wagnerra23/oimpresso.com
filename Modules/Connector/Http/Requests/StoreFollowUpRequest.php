@@ -13,8 +13,8 @@ use Illuminate\Validation\Rules\Exists;
 /**
  * D8.c Security Wave 10 — FormRequest extraido de Api\Crm\FollowUpController::store.
  *
- * authorize() confere só o usuário do token e o módulo CRM instalado. NÃO confere permissão do
- * CRM: qualquer usuário da empresa cria follow-up pela API (a edição exige permissão).
+ * authorize() confere o usuário do token, o módulo CRM instalado e a permissão de acompanhamentos
+ * (access_all_schedule OU access_own_schedule), a mesma de ver a lista, na tela e na API.
  *
  * Tier 0 (ADR 0093): contato, responsáveis e categoria têm de ser da empresa do token.
  */
@@ -31,7 +31,11 @@ class StoreFollowUpRequest extends FormRequest
         // Confere CRM module instalado pro business (chamada original em store()).
         $moduleUtil = app(ModuleUtil::class);
 
-        return $moduleUtil->isModuleInstalled('Crm');
+        if (! $moduleUtil->isModuleInstalled('Crm')) {
+            return false;
+        }
+
+        return $user->can('crm.access_all_schedule') || $user->can('crm.access_own_schedule');
     }
 
     public function rules(): array

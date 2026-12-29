@@ -198,7 +198,8 @@ class ProdutosController extends Controller
             $like = '%' . $busca . '%';
             $q->where(fn ($w) => $w->where('p.name', 'like', $like)
                 ->orWhere('p.sku', 'like', $like)
-                ->orWhere('v.sub_sku', 'like', $like));
+                ->orWhere('v.sub_sku', 'like', $like)
+                ->orWhere('v.ean', 'like', $like));
         }
 
         return $q;

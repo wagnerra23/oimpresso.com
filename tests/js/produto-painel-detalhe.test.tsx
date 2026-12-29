@@ -65,7 +65,7 @@ const detalhe = (parte: Partial<DetalheProdutoDados> = {}): DetalheProdutoDados 
   composicao_total_exc: null,
   estoque: [],
   estoque_totais: null,
-  fiscal: { ncm: '', cest: '', cfop_interno: '', cfop_externo: '', cst_csosn: '', cst_pis: '', cst_cofins: '', cst_ipi: '', origem: '0', origem_por_produto: false, link_modulo: null },
+  fiscal: { ncm: '', cest: '', origem: '0', origem_por_produto: false, link_modulo: null },
   prateleiras: { colunas: { prateleira: false, fileira: false, posicao: false }, linhas: [] },
   ...parte,
 });
@@ -184,14 +184,16 @@ describe('UC-PIDX-09 · abas', () => {
 });
 
 describe('UC-PIDX-17 · o painel abre na aba que quem abriu pediu', () => {
-  const comFiscal = () => detalhe({ fiscal: { ncm: '49019900', cest: '2806400', cfop_interno: '5102', cfop_externo: '6102', cst_csosn: '102', cst_pis: '07', cst_cofins: '07', cst_ipi: '53', origem: '0', origem_por_produto: false, link_modulo: null } });
+  const comFiscal = () => detalhe({ fiscal: { ncm: '49019900', cest: '2806400', origem: '0', origem_por_produto: false, link_modulo: null } });
 
   it('pedida a aba Fiscal, os dados fiscais já estão na tela, sem clicar em aba', () => {
     const { painel } = abrir(comFiscal(), { abaInicial: 'fiscal' });
     expect(painel.getByRole('tab', { name: 'Fiscal' }).getAttribute('aria-selected')).toBe('true');
     expect(painel.getByText('Dados fiscais')).toBeTruthy();
     expect(painel.getByText('49019900')).toBeTruthy();
-    expect(painel.getByText('5102')).toBeTruthy();
+    // CFOP e CST vêm da regra fiscal, não do cadastro do produto (UC-PIDX-25).
+    expect(painel.queryByText(/^CFOP|^CST/)).toBeNull();
+    expect(painel.getByText(/com o CFOP e o CST/)).toBeTruthy();
   });
 
   it('sem pedido, abre em Dados (o "Ver" de sempre)', () => {

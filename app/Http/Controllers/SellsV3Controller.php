@@ -140,7 +140,8 @@ class SellsV3Controller extends Controller
      * Permissão de quem vende (`sell.create`), não a de quem configura a tributação: só leitura.
      * Tier 0: o produto é do business da sessão; de outra empresa é 404.
      *
-     * Entrada: `quantidade`, `valor_unitario`, `uf_destino` (opcional; sem ela, operação interna).
+     * Entrada: `quantidade`, `valor_unitario`, `uf_destino` (opcional; sem ela, operação interna),
+     * `location_id` e `contact_id` (opcionais; com o cliente, a conta é a da NF-e para ele).
      * Saída: a prévia, ou `{ bloqueio }` 422 quando a emissão recusaria o item (ex. sem NCM padrão).
      */
     public function impostosDoItem(int $id)
@@ -153,6 +154,8 @@ class SellsV3Controller extends Controller
             'quantidade' => ['required', 'numeric', 'gt:0', 'max:999999'],
             'valor_unitario' => ['required', 'numeric', 'gt:0', 'max:99999999'],
             'uf_destino' => ['nullable', 'string', 'size:2'],
+            'location_id' => ['nullable', 'integer'],
+            'contact_id' => ['nullable', 'integer'],
         ]);
 
         $businessId = (int) request()->session()->get('user.business_id');
@@ -165,6 +168,8 @@ class SellsV3Controller extends Controller
                 (float) $dados['quantidade'],
                 (float) $dados['valor_unitario'],
                 isset($dados['uf_destino']) ? strtoupper((string) $dados['uf_destino']) : null,
+                isset($dados['location_id']) ? (int) $dados['location_id'] : null,
+                isset($dados['contact_id']) ? (int) $dados['contact_id'] : null,
             );
         } catch (NcmObrigatorioException|TributacaoNaoConfiguradaException|\RuntimeException $e) {
             return response()->json(['bloqueio' => $e->getMessage()], 422);
@@ -661,6 +666,7 @@ class SellsV3Controller extends Controller
                 ->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
             // Conta de destino das parcelas (UC-V436): as contas do Financeiro desta empresa.
             'contas' => self::contasDoFinanceiro($businessId),
+            'icmsStNaVenda' => \App\Services\Sells\IcmsStDaVenda::podeTer($businessId),
         ];
     }
 

@@ -10,7 +10,7 @@ use InvalidArgumentException;
 
 /**
  * Chaves por empresa das regras de compra, estoque e fabricação (US-ESTOQUE-007): cada uma muda um costume,
- * então nasce desligada. Guardadas em `business.common_settings.regras_de_suprimentos`; ausente = desligada.
+ * então nasce desligada, menos as de `JA_LIGADAS`. Guardadas em `business.common_settings.regras_de_suprimentos`; ausente = como nasceu.
  * Liga e desliga com `php artisan suprimentos:regras`. Tier 0: a empresa é sempre explícita.
  */
 final class RegrasDeSuprimentos
@@ -100,6 +100,22 @@ final class RegrasDeSuprimentos
         'prazo_minimo_do_cliente' => 'Cada cliente pode ter um prazo mínimo de validade: a venda usa só lote dentro do prazo dele e, se não bastar, diz quanto falta.',
         'so_caixa_fechada' => 'O produto marcado só é vendido em caixa fechada; a venda quebrada precisa da liberação da gerente.',
         'pedido_a_entregar' => 'Lista do que cada pedido de venda ainda tem para sair, com o que está livre na loja, e o botão que abre a Nova venda com o que dá para entregar agora. A venda não leva mais do que falta no pedido.',
+        'aviso_de_mes_entregue' => 'O estoque inicial que muda o saldo de um mês já entregue no SPED pede confirmação antes de gravar. Já vem ligada; só aparece para quem guardou o arquivo entregue.',
+    ];
+
+    /** As que valem para quem nunca escolheu; a empresa pode desligar (decisão [W] de 2026-12-29). */
+    public const JA_LIGADAS = ['aviso_de_mes_entregue'];
+
+    /**
+     * As que só acrescentam tela, botão ou aviso: ligadas, nada é recusado, preso nem muda de custo, preço ou data até
+     * alguém usar. São as únicas que o comando liga em todas as empresas de uma vez (US-ESTOQUE-095). `pedido_a_entregar`
+     * fica fora: além da lista, recusa a venda que passa do que falta no pedido.
+     */
+    public const SO_TELAS = [
+        'consultas_de_estoque', 'compra_pela_nota', 'cotacao_de_compra', 'cotacao_pelo_link', 'vida_do_bem', 'contagem_de_estoque', 'contagem_ciclica',
+        'prazo_do_fornecedor', 'encerrar_pedido', 'agenda_da_doca', 'trilha_de_compras', 'separacao_em_lote', 'pedido_entre_filiais', 'compra_para_filiais',
+        'plano_de_compra_e_producao', 'reposicao_entre_filiais', 'previsao_de_venda', 'plano_da_semana', 'custo_por_filial', 'custo_padrao',
+        'estoque_na_contabilidade', 'aproveitamento_da_maquina', 'consumo_da_receita', 'similares_na_venda', 'peca_pelo_carro', 'venda_perdida', 'espera_do_tamanho',
     ];
 
     public function ligada(int $businessId, string $regra): bool
@@ -111,7 +127,7 @@ final class RegrasDeSuprimentos
     public function valor(int $businessId, string $regra): bool|int|null
     {
         $this->conhecida($regra);
-        $valor = $this->todas($businessId)[$regra] ?? null;
+        $valor = $this->todas($businessId)[$regra] ?? (in_array($regra, self::JA_LIGADAS, true) ? true : null);
 
         return $valor === false ? null : (is_numeric($valor) ? (int) $valor : ($valor === null ? null : (bool) $valor));
     }
@@ -133,6 +149,9 @@ final class RegrasDeSuprimentos
         $regras = $this->todas($businessId);
         if ($valor === null || $valor === false) {
             unset($regras[$regra]);
+            if (in_array($regra, self::JA_LIGADAS, true)) {
+                $regras[$regra] = false; // ausente voltaria a valer
+            }
         } else {
             $regras[$regra] = $valor;
         }

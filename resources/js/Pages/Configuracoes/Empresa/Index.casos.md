@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o salvar é substituição total e mexe em margem e pontos; a tela nova não pode mudar valor gravado nem expor segredo.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
 # Casos de Uso & Aceite — Configuração da empresa
@@ -187,7 +187,14 @@ last_run: "2026-12-28"
 - **Teste:** `tests/Feature/Configuracoes/EmpresaContratoTest.php` — `UC-EMP-29`.
 - **Status: 🧪**
 
+## UC-EMP-30 · Depois de salvar, a sessão segue com os tipos do banco · `[dado]`
+- **Por quê:** o formulário manda número como texto, e o salvar guardava esse texto na sessão. O Carbon 3 recusa texto em `addDays()`: quem salvava as configurações recebia erro 500 ao editar uma venda, até entrar de novo (visto em 2026-12-29, na empresa fictícia 98).
+- **Aceite:** Dado uma venda no prazo · Quando salvo as configurações e, na mesma sessão, abro a edição dela · Então abre (200) · E a empresa da sessão é igual à linha do banco, valor e tipo, em todas as colunas. Dado uma sessão antiga com o prazo em texto · Então a venda no prazo abre, a vencida é recusada (422), a lista de transferências mostra "excluir" só dentro do prazo, e a validade dos pontos e a do lote (UC-EST-60) respondem como em número.
+- **Teste:** `tests/Feature/Configuracoes/SessaoDaEmpresaAposSalvarTest.php` — `UC-EMP-30`.
+- **Status: 🧪**
+
 ## Trilha do tempo
+- 2026-12-29 · [W+C] UC-EMP-30 (a sessão depois de salvar). Só servidor: este PR não muda o `Index.tsx`. `last_run` 2026-12-28 → 2026-12-29 por run novo no CT 100: `EmpresaContratoTest`, `EmpresaBaselineTest` e `SessaoDaEmpresaAposSalvarTest` verdes, com o `Index.tsx` do `main` já sem "Imposto por item" e "Imposto padrão da venda" (#13545) e com "Vender peça reservada" (UC-EMP-29). O UC-EMP-19 (`CasasDecimaisPorEmpresaTest`) não entrou nesse run: conferido pelo diff, que não toca o campo dele.
 - 2026-12-28 · [W+C] UC-EMP-20 (insumo do adicional no rascunho, aba Vendas). `last_run` 2026-12-14 → 2026-12-28 por conferência do diff, não por run: o `Index.tsx` só ganhou esse interruptor em "Regras da venda"; UC-EMP-01..19 não tocam nele.
 - 2026-10-21 · [CL] UC-EMP-16 (pesquisa depois da entrega na aba Vendas). `last_run` 2026-10-13 → 2026-10-21 por conferência, não por run novo: o `Index.tsx` só ganhou o bloco da pesquisa dentro da aba Vendas; UC-EMP-01..14 seguem batendo com a tela.
 - 2026-10-26 · [C] UC-EMP-17 (aba App das lojas, 18 de 18 abas da Blade). UC-EMP-01..16 sem mudança.
@@ -195,4 +202,5 @@ last_run: "2026-12-28"
 - 2026-12-03 · [W+C] `last_run` 2026-11-04 → 2026-12-03 por conferência do diff, não por run novo. O único commit na tela depois do `last_run` é o #10342 (merge em 05/11): troca o `PageHeader` + `ConfiguracoesSubNav` pelo `ConfiguracoesCabecalho` comum das 8 telas. Nenhum UC-EMP-01..18 descreve o cabeçalho; as "abas" dos UCs são as do corpo (rail), que não mudaram. A revalidação já tinha sido feita no PR, com a data da véspera do merge.
 - 2026-12-11 · [W+C] `last_run` 2026-12-03 → 2026-12-11 por run novo: a aba Financeiro ganhou "Também por WhatsApp" (lote 1, #12253) e "Enviar a cobrança ao emitir" (lote 2, #12255) na régua de cobrança (UC-EMP-15). UC-EMP-15 e UC-EMP-01 verdes no CT 100 em 2026-12-11 (2 passed, 24 assertions); os demais UCs não tocam essa aba.
 - 2026-12-14 · [W+C] UC-EMP-19 (casas decimais do preço unitário na aba Venda, PR #12342). `last_run` 2026-12-11 → 2026-12-14 por conferência do diff: o `Index.tsx` só ganhou esse campo, logo depois de "Casas decimais da quantidade"; UC-EMP-01..18 não tocam nele.
+- 2026-12-28 · [W+C] saem "Imposto por item" e "Imposto padrão da venda"; a aba Impostos leva a Fiscal › Tributação (ADR ARQ-0008).
 - 2026-12-28 · [W+C] UC-EMP-29 (vender ou não a peça reservada). `last_run` 2026-12-14 → 2026-12-28 por conferência do diff, não por run novo: neste PR o `Index.tsx` só ganhou esse interruptor, logo depois de "Vender sem estoque".

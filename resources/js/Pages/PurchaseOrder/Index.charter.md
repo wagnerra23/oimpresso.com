@@ -38,7 +38,7 @@ comprar e em que pé está o envio — com os mesmos números e o mesmo escopo q
   adicionou) com os filtros da Blade: local, fornecedor, status e status do envio.
 - O mesmo SQL da Blade (`PurchaseOrderController::consultaPedidos`) e a quantidade restante formatada pela mesma
   expressão do `@format_quantity`.
-- KPIs: pedidos em aberto (status diferente de concluído) e quantidade restante somada da lista.
+- KPIs: pedidos em aberto (status diferente de concluído) e quantidade restante somada da lista, sem os concluídos.
 - Ver o pedido, baixar o PDF, editar (com `purchase_order.update`) e criar (com `purchase_order.create`).
 - Onda E parte 3: entrega prometida e selo "Atrasado N dias", KPI e filtro "Só atrasados" (a régua `PedidosAtrasados`, a mesma
   do gerente), botão "Receber" (com `purchase.create`) que abre `/purchases/create?pedido={id}`, e o cartão do gerente

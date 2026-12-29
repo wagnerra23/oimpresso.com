@@ -22,7 +22,8 @@ interface AvisaClienteCobrancaWhatsapp
     /**
      * Enfileira o aviso de cobrança. `enviado` = aceito para envio.
      *
-     * @return array{enviado: bool, motivo: ?string}
+     * @return array{enviado: bool, motivo: ?string, mensagem_id?: int}
+     *   `mensagem_id` = a mensagem na fila; o desfecho chega em {@see \App\Events\MensagemDoSistemaResolvida}.
      */
     public function avisarCobranca(int $businessId, int $contactId, string $texto): array;
 }

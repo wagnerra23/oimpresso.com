@@ -197,6 +197,27 @@ it('UC-SUPRI-17 · a compra da matriz é dividida com o custo dela, não passa d
         ->and(DB::table('estoque_pedidos_filial')->where('business_id', S::BIZ)->whereNull('purchase_id')->value('status'))->toBe('atendido');
 });
 
+it('UC-SUPRI-263 · o que a tela responde é lido como português: envio repetido, mínimo e uma transferência só', function () {
+    // Dois envios iguais ao mesmo tempo: o segundo encontra a marca do primeiro. Antes, o aviso saía em branco na tela.
+    $pedido = \Illuminate\Http\Request::create('/suprimentos/deposito/series', 'POST', ['numeros' => 'X1'], [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+    $pedido->setUserResolver(fn () => auth()->user());
+    $unico = app(\App\Http\Middleware\EnvioUnico::class);
+    $segundo = null;
+    $unico->handle($pedido, function () use ($unico, $pedido, &$segundo) {
+        $segundo = $unico->handle($pedido, fn () => throw new RuntimeException('gravou de novo'));
+
+        return response()->json(['mensagem' => 'Pronto']);
+    });
+    expect($segundo->getData(true)['mensagem'])->toContain('já foi enviado');
+
+    Painel::ligar('compra_para_filiais', 'pedido_entre_filiais');
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    $loja = S::local();
+    expect(Painel::gravar($this, 'deposito/pedidos-das-filiais', ['para' => $loja, 'de' => $this->local, 'itens' => [['produto' => $p->variationId(), 'quantidade' => 0]]])->assertStatus(422)->json('message'))->toContain('a partir de 0,0001');
+    $compra = S::comprar($this, $this->local, S::fornecedor(), [S::item($p, '10', '7')], '70');
+    expect(Painel::agir($this, 'deposito/dividir', "{$compra->id}-{$p->variationId()}", 'dividir', ['partes' => [['filial' => $loja, 'quantidade' => 3]]])->assertOk()->json('mensagem'))->toBe('1 transferência criada, pendente.');
+});
+
 it('UC-SUPRI-18 · número de série liga compra, venda e garantia, sem repetir nem passar da quantidade', function () {
     Painel::ligar('numero_de_serie');
     $p = EstoqueFixture::singleProduct(S::BIZ);
@@ -207,6 +228,9 @@ it('UC-SUPRI-18 · número de série liga compra, venda e garantia, sem repetir 
     Painel::gravar($this, 'deposito/series', ['numeros' => "A1\nA2\nA3"] + $novo)->assertStatus(422);
     Painel::gravar($this, 'deposito/series', ['numeros' => "A1\r\n A2 \n\nA1"] + $novo)->assertOk();
     Painel::gravar($this, 'deposito/series', ['numeros' => 'A2'] + $novo)->assertStatus(422);
+    // Saldo 2 e já há 2 números: o terceiro, sem compra, entra com aviso e não é recusado.
+    expect(Painel::gravar($this, 'deposito/series', ['numeros' => 'A9', 'compra' => null] + $novo)->assertOk()->json('mensagem'))->toContain('são 3 números livres para 2 em estoque');
+    DB::table('estoque_series')->where('business_id', S::BIZ)->where('numero', 'A9')->delete();
     [, , $fatura] = cdVenda($p, $this->local, 1, ['transaction_date' => now()->subMonths(2)]);
     $ids = array_flip(array_map(fn ($l) => $l['numero'], Painel::linhas($this, 'deposito/series')));
     Painel::agir($this, 'deposito/series', $ids['A1'], 'vender', ['venda' => $fatura])->assertOk();
@@ -274,6 +298,38 @@ it('UC-SUPRI-71 · com a regra de endereços desligada, a perda e a exclusão n�
     $this->delete("/stock-adjustments/{$id}", [], ['X-Requested-With' => 'XMLHttpRequest'])->assertJson(['success' => 1]);
     expect(S::saldo($p, $this->local))->toBe(10.0)->and($guardado())->toBe(4.0);
 });
+
+it('UC-SUPRI-71 · a falta aprovada na contagem também sai primeiro do endereço bloqueado, uma vez só', function (bool $ligada, float $bloqueado, float $falta) {
+    app(App\Services\Loja\RegrasDaLoja::class)->definir(S::BIZ, 'contagem_de_estoque', true);
+    if ($ligada) {
+        Painel::ligar('enderecos_do_estoque');
+    }
+    $p = S::produtoComSaldo($this->local, 10);
+    DB::table('products')->where('id', $p->productId)->update(['alert_quantity' => 8]);
+    EstoqueFixture::guardarEm(S::BIZ, $this->local, $p->variationId(), 6, 'disponivel');
+    EstoqueFixture::guardarEm(S::BIZ, $this->local, $p->variationId(), 4);
+    EstoqueFixture::guardarEm(S::VIZINHA, $this->local, $p->variationId(), 5); // dado sujo da 99: ninguém mexe
+    $noBloqueado = fn (int $biz = S::BIZ): float => (float) DB::table('estoque_por_endereco as q')->join('estoque_enderecos as e', 'e.id', '=', 'q.endereco_id')
+        ->where('q.business_id', $biz)->where('e.situacao', 'bloqueado')->where('q.variation_id', $p->variationId())->sum('q.quantidade');
+    $contagem = app(ContagemInventarioService::class);
+    $id = $contagem->abrir(S::BIZ, $this->local, (int) $this->quem->id);
+    $contagem->registrar(S::BIZ, $id, $p->variationId(), '6', (int) $this->quem->id);
+    $contagem->fechar(S::BIZ, $id, (int) $this->quem->id);
+
+    // Pela rota da tela, e por outra pessoa: quem contou não aprova.
+    S::entrar($this, [...CD_PERMISSOES, 'purchase.delete', 'estoque.aprovar_contagem']);
+    $ajuste = $this->postJson("/estoque/contagens/{$id}/aprovar")->assertOk()->json('ajuste.ajuste_transaction_id');
+    $this->postJson("/estoque/contagens/{$id}/aprovar")->assertStatus(422);
+    $plano = app(App\Services\Suprimentos\PlanoDeEstoque::class)->calcular(S::BIZ, [$this->local])["{$this->local}-{$p->variationId()}"]->falta;
+    expect(S::saldo($p, $this->local))->toBe(6.0)->and($noBloqueado())->toBe($bloqueado)
+        ->and($plano)->toBe($falta)->toBe(8 - (6.0 - ($ligada ? $bloqueado : 0.0))); // à mão e refeito do saldo e do endereço
+
+    $this->delete("/stock-adjustments/{$ajuste}", [], ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertJson(['success' => 1]);
+    expect(S::saldo($p, $this->local))->toBe(10.0)->and($noBloqueado())->toBe(4.0)->and($noBloqueado(S::VIZINHA))->toBe(5.0);
+})->with([
+    'endereços ligados: pede 2, não 6' => [true, 0.0, 2.0],
+    'endereços desligados: nada muda' => [false, 4.0, 2.0],
+]);
 
 it('UC-SUPRI-71 · descartar o lote vencido também sai primeiro do endereço bloqueado', function () {
     S::entrar($this, [...CD_PERMISSOES, 'purchase.delete']);

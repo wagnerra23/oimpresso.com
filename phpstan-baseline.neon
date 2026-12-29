@@ -1814,24 +1814,6 @@ parameters:
 			path: Modules/Connector/Notifications/NewPassword.php
 
 		-
-			message: '#^Call to an undefined static method Laravel\\Passport\\Passport\:\:routes\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: Modules/Connector/Providers/AuthConnectorServiceProvider.php
-
-		-
-			message: '#^PHPDoc tag @param for parameter \$gate with type Illuminate\\Contracts\\Auth\\Access\\Gate is not subtype of native type Modules\\Connector\\Providers\\GateContract\.$#'
-			identifier: parameter.phpDocType
-			count: 1
-			path: Modules/Connector/Providers/AuthConnectorServiceProvider.php
-
-		-
-			message: '#^Parameter \$gate of method Modules\\Connector\\Providers\\AuthConnectorServiceProvider\:\:boot\(\) has invalid type Modules\\Connector\\Providers\\GateContract\.$#'
-			identifier: class.notFound
-			count: 1
-			path: Modules/Connector/Providers/AuthConnectorServiceProvider.php
-
-		-
 			message: '#^Static method Illuminate\\Support\\Facades\\Route\:\:middleware\(\) invoked with 7 parameters, 1 required\.$#'
 			identifier: arguments.count
 			count: 1
@@ -6616,72 +6598,6 @@ parameters:
 			path: Modules/KB/Jobs/KbEdgeAutoDeriverJob.php
 
 		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 1
-			path: Modules/KB/Services/KbBgeRerankerService.php
-
-		-
-			message: '#^Fallback silencioso detectado\: `if \(empty/isset\)` com atribuição sem `Log\:\:warning` no mesmo bloco\. Adicione `\\Log\:\:warning\(''\<contexto\>'', \[\.\.\.\]\);` ANTES do assignment pra rastreabilidade\. Ver ADR 0212 Camada 2 \(pattern canon\) \+ AP\-18 no LICOES_F3\.$#'
-			identifier: oimpresso.silentFallback
-			count: 1
-			path: Modules/KB/Services/KbBgeRerankerService.php
-
-		-
-			message: '#^Method Modules\\KB\\Services\\KbBgeRerankerService\:\:doRerankProd\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/KB/Services/KbBgeRerankerService.php
-
-		-
-			message: '#^Method Modules\\KB\\Services\\KbBgeRerankerService\:\:remergeFromOrderedIds\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/KB/Services/KbBgeRerankerService.php
-
-		-
-			message: '#^Offset ''id'' on array\{id\: int\|string, snippet\: string, score_rerank\: float\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: Modules/KB/Services/KbBgeRerankerService.php
-
-		-
-			message: '#^Offset ''score_rerank'' on array\{id\: int\|string, snippet\: string, score_rerank\: float\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: Modules/KB/Services/KbBgeRerankerService.php
-
-		-
-			message: '#^Access to an undefined property Modules\\KB\\Entities\\KbNode\:\:\$kb_node_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: Modules/KB/Services/KbCorpusBuilder.php
-
-		-
-			message: '#^Access to an undefined property Modules\\KB\\Entities\\KbNode\:\:\$tags_json\.$#'
-			identifier: property.notFound
-			count: 1
-			path: Modules/KB/Services/KbCorpusBuilder.php
-
-		-
-			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: Modules/KB/Services/KbCorpusBuilder.php
-
-		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 2
-			path: Modules/KB/Services/KbCorpusBuilder.php
-
-		-
-			message: '#^Method Modules\\KB\\Services\\KbCorpusBuilder\:\:retrieveViaMeilisearchClient\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<\(int\|string\), array\{kb_node_id\: int, slug\: string, type\: string, title\: string, excerpt\: string, snippet\: string, score\: float\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/KB/Services/KbCorpusBuilder.php
-
-		-
 			message: '#^Offset 1 on array\{list\<string\>, list\<numeric\-string\>\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -6696,12 +6612,6 @@ parameters:
 		-
 			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
-			count: 1
-			path: Modules/KB/Services/KbRagService.php
-
-		-
-			message: '#^Method Modules\\KB\\Services\\KbRagService\:\:rerank\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
 			count: 1
 			path: Modules/KB/Services/KbRagService.php
 

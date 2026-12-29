@@ -242,10 +242,10 @@ final class PreencherCompraPelaNota
                 'sku' => ' ', 'enable_stock' => 1, 'barcode_type' => 'C128', 'tax_type' => 'exclusive', 'ncm' => $dados['ncm'], 'created_by' => $userId,
             ]);
             $ean = (string) ($dados['ean'] ?? '');
-            $livre = $ean !== '' && ! Variation::whereIn('product_id', Product::where('business_id', $businessId)->select('id'))->where('sub_sku', $ean)->exists();
+            $livre = $ean !== '' && ! Variation::whereIn('product_id', Product::where('business_id', $businessId)->select('id'))->where(fn ($q) => $q->where('sub_sku', $ean)->orWhere('ean', $ean))->exists();
             $produto->sku = $livre ? $ean : $this->productUtil->generateProductSku((string) $produto->id);
             $produto->save();
-            $this->productUtil->createSingleProductVariation($produto->id, $produto->sku, $this->texto($custo), $this->texto($custo), '0', $this->texto($custo), $this->texto($custo));
+            $this->productUtil->createSingleProductVariation($produto->id, $produto->sku, $this->texto($custo), $this->texto($custo), '0', $this->texto($custo), $this->texto($custo), [], $livre ? $ean : null);
             $variacao = (int) Variation::where('product_id', $produto->id)->value('id');
             $this->ligar($businessId, $nota, $item, $variacao, 1.0, $userId);
 
@@ -380,7 +380,7 @@ final class PreencherCompraPelaNota
         } elseif (! ($linhas[0]['bonificacao'] ?? false) && DB::table('business')->where('id', $businessId)->value('enable_editing_product_from_purchase')) {
             foreach ($linhas as $linha) {
                 $this->productUtil->updateProductFromPurchase([
-                    'variation_id' => $linha['variation_id'], 'pp_without_discount' => $linha['pp_without_discount'], 'purchase_price' => $linha['purchase_price'],
+                    'variation_id' => $linha['variation_id'], 'pp_without_discount' => $linha['purchase_price_inc_tax'], 'purchase_price' => $linha['purchase_price'],
                 ]);
             }
         }
@@ -404,15 +404,6 @@ final class PreencherCompraPelaNota
     private function lerRegraDeImposto(int $businessId): void
     {
         $this->foraDoCusto = (int) app(RegrasDeSuprimentos::class)->valor($businessId, 'impostos_fora_do_custo');
-    }
-
-    /** O que sai do custo do item, pelo que a empresa ligou em `impostos_fora_do_custo`. @return array{total: float, ipi: float} */
-    private function recupera(array $item): array
-    {
-        $r = $item['recuperaveis'] ?? ['icms' => 0.0, 'pis_cofins' => 0.0, 'ipi' => 0.0];
-        $ipi = $this->foraDoCusto & 4 ? $r['ipi'] : 0.0;
-
-        return ['total' => ($this->foraDoCusto & 1 ? $r['icms'] : 0.0) + ($this->foraDoCusto & 2 ? $r['pis_cofins'] : 0.0) + $ipi, 'ipi' => $ipi];
     }
 
     private function ehBonificacao(string $cfop): bool
@@ -443,9 +434,9 @@ final class PreencherCompraPelaNota
         $total = $kgPorFolha === null ? (float) $item['quantidade'] * $fator : array_sum($quantidades);
         $casas = $kgPorFolha === null ? 4 : 10; // com 4, 10.000 folhas a 0,76032 não voltariam ao valor da nota
         // Imposto que a empresa recupera não é custo: sai dele, e continua no valor a pagar (`fora_dos_itens`).
-        $recupera = $pago > 0 ? $this->recupera($item) : ['total' => 0.0, 'ipi' => 0.0];
-        $custo = $total > 0 ? max(0.0, $pago - $recupera['total']) / $total : 0.0;
-        $porFora = $pago > 0 && $total > 0 ? ((float) $item['imposto_por_fora'] - $recupera['ipi']) / $total : 0.0;
+        $imposto = ImpostoNoCusto::doItem($item, $this->foraDoCusto);
+        $custo = $total > 0 && $pago > 0 ? max(0.0, $pago - $imposto['recuperado']) / $total : 0.0;
+        $porFora = $pago > 0 && $total > 0 ? $imposto['no_item'] / $total : 0.0;
 
         return array_map(fn (?array $lote, float $quantidade) => [
             'product_name' => $produto['nome'], 'product_id' => $produto['product_id'], 'variation_id' => $produto['variation_id'], 'unit_id' => null,
@@ -510,7 +501,7 @@ final class PreencherCompraPelaNota
         $ean = (string) ($item['ean'] ?? '');
         if ($ean !== '') {
             $iguais = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)
-                ->whereNull('v.deleted_at')->where(fn ($q) => $q->where('v.sub_sku', $ean)->orWhere('p.sku', $ean))->limit(3)->pluck('v.id')->all();
+                ->whereNull('v.deleted_at')->where(fn ($q) => $q->where('v.ean', $ean)->orWhere('v.sub_sku', $ean)->orWhere('p.sku', $ean))->limit(3)->pluck('v.id')->all();
             if ($iguais !== []) {
                 return array_map(fn (array $p) => $p + ['motivo' => 'mesmo código de barras'], $this->produtos($businessId, $iguais));
             }

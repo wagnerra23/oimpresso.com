@@ -742,6 +742,9 @@ class PurchaseController extends Controller
 
             $purchase_lines = [];
             $purchases = $request->input('purchases') ?? [];
+            if ($notaId > 0) {
+                $purchases = array_map(fn (array $l) => ['custo_do_cadastro' => $l['purchase_price_inc_tax']] + $l, $purchases);
+            }
 
             $this->productUtil->createOrUpdatePurchaseLines($transaction, $purchases, $currency_details, $enable_product_editing);
             $custoDaRegra?->aoReceber($transaction);
@@ -1699,6 +1702,7 @@ class PurchaseController extends Controller
                     $query->where('products.name', 'like', '%'.$term.'%');
                     $query->orWhere('sku', 'like', '%'.$term.'%');
                     $query->orWhere('sub_sku', 'like', '%'.$term.'%');
+                    $query->orWhere('variations.ean', 'like', '%'.$term.'%');
                 })
                 ->active()
                 ->where('business_id', $business_id)

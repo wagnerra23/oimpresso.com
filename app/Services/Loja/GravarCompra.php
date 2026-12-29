@@ -22,7 +22,7 @@ final class GravarCompra
 
     /**
      * @param  array<string, mixed>  $cabecalho  colunas de `transactions`
-     * @param  list<array{product_id: int, variation_id: int, quantidade: float, custo: float}>  $linhas  custo por peça
+     * @param  list<array{product_id: int, variation_id: int, quantidade: float, custo: float, imposto?: float}>  $linhas  custo por peça, já com o imposto por fora (IPI, ST)
      */
     public function gravar(int $businessId, int $userId, array $cabecalho, array $linhas): Transaction
     {
@@ -36,8 +36,8 @@ final class GravarCompra
             'ref_no' => $this->produtos->generateReferenceNumber('purchase', $this->produtos->setAndGetReferenceCount('purchase', $businessId), $businessId),
         ]);
         $this->produtos->createOrUpdatePurchaseLines($compra, array_map(fn (array $l) => [
-            'product_id' => $l['product_id'], 'variation_id' => $l['variation_id'], 'quantity' => $l['quantidade'], 'pp_without_discount' => $l['custo'],
-            'discount_percent' => 0, 'purchase_price' => $l['custo'], 'purchase_price_inc_tax' => $l['custo'], 'item_tax' => 0, 'purchase_line_tax_id' => null,
+            'product_id' => $l['product_id'], 'variation_id' => $l['variation_id'], 'quantity' => $l['quantidade'], 'pp_without_discount' => $l['custo'] - ($l['imposto'] ?? 0),
+            'discount_percent' => 0, 'purchase_price' => $l['custo'] - ($l['imposto'] ?? 0), 'purchase_price_inc_tax' => $l['custo'], 'item_tax' => $l['imposto'] ?? 0, 'custo_do_cadastro' => $l['custo'], 'purchase_line_tax_id' => null,
         ], $linhas), $this->transacoes->purchaseCurrencyDetails($businessId), $mudaCadastro); // @phpstan-ignore argument.type (a moeda vem como objeto; o docblock do Util diz array)
         $regraDeCusto?->aoReceber($compra);
         $this->transacoes->updatePaymentStatus($compra->id, $compra->final_total);

@@ -218,7 +218,7 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Status: 🧪**
 
 ## UC-SUPRI-71 · A perda sai primeiro do que está bloqueado `[V0]` `[must]`
-- **Aceite:** Dado saldo 10, 4 em endereço bloqueado, mínimo 8 e a regra de endereços ligada · Quando lanço um ajuste das 4 (ou descarto o lote vencido) · Então o endereço bloqueado fica em 0, o saldo em 6, e o plano segue pedindo 2, não 6; a mensagem diz quanto saiu do bloqueado. Perder 1 deixa 3 bloqueadas; perder 6 leva as 4 e mais 2 das livres. Excluir o ajuste devolve ao mesmo endereço, uma vez só. O endereço de outra empresa não muda e, com a regra desligada, nada muda.
+- **Aceite:** Dado saldo 10, 4 em endereço bloqueado, mínimo 8 e a regra de endereços ligada · Quando lanço um ajuste das 4 (ou descarto o lote vencido, ou aprovo a contagem que achou 6) · Então o endereço bloqueado fica em 0, o saldo em 6, e o plano segue pedindo 2, não 6; a mensagem diz quanto saiu do bloqueado. Perder 1 deixa 3 bloqueadas; perder 6 leva as 4 e mais 2 das livres. Excluir o ajuste devolve ao mesmo endereço, uma vez só. O endereço de outra empresa não muda e, com a regra desligada, nada muda.
 - **Teste:** `tests/Feature/Estoque/ControlesDeDepositoTest.php`
 - **Status: 🧪**
 
@@ -303,7 +303,7 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Status: 🧪**
 
 ## UC-SUPRI-101 · Peça pelo carro: marca, modelo, motor e ano `[V0]` `[must]`
-- **Aceite:** Dado 40 pastilhas e 3 que servem · Quando procuro pelo carro · Então vêm as 3 · E carro sem peça cadastrada mostra um aviso, e carro cadastrado sem peça para aquele ano e motor mostra outro.
+- **Aceite:** Dado 40 pastilhas e 3 que servem · Quando procuro pelo carro · Então vêm as 3 · E carro sem peça cadastrada mostra um aviso, e carro cadastrado sem peça para aquele ano e motor mostra outro · E sem o modelo a tela pede o modelo.
 - **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php` · `tests/js/balcao-de-pecas.test.tsx`
 - **Status: 🧪**
 
@@ -610,4 +610,9 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 ## UC-SUPRI-261 · Na Nova venda, o desconto do pedido acompanha a quantidade `[V0]` `[must]`
 - **Aceite:** Dado o pedido aberto na venda · Quando mudo a quantidade · Então o desconto em reais é repartido e a última parte fecha no centavo; o que a pessoa digita vale.
 - **Teste:** `tests/js/sells-pedido-a-entregar.test.tsx`
+- **Status: 🧪**
+
+## UC-SUPRI-263 · O painel responde em português e avisa o que parece engano `[should]`
+- **Aceite:** Dado dois envios iguais ao mesmo tempo · Então o segundo mostra que o lançamento já foi enviado, e não um aviso em branco · E o mínimo aparece como 0,0001, a quantidade como 1 e uma transferência no singular · E registrar mais números de série livres do que há em estoque grava, com aviso.
+- **Teste:** `tests/Feature/Estoque/ControlesDeDepositoTest.php` · `tests/js/suprimentos-painel.test.tsx`
 - **Status: 🧪**

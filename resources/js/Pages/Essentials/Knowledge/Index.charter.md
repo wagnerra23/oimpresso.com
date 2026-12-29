@@ -30,6 +30,10 @@ charter_version: 2
 > própria declarada). Fundir as duas telas é decisão de [W], não conserto — ver
 > [`knowledge-index-gap.md`](../../../../../memory/requisitos/Essentials/knowledge-index-gap.md).
 
+> ℹ️ **2026-12-29 ([W]) — fora do menu.** Os manuais moram na `/kb`. Com o menu por ramo ligado, este endereço abre a
+> `/kb` para quem a tem no menu; quem não tem fica aqui. `?classico=1` abre esta lista, e criar, ler e editar seguem nos
+> endereços próprios. Regra e teste: `UC-SHELL-21` em `AppShellV2.casos.md`. Nenhum UC desta tela mudou nem foi reexecutado.
+
 ---
 
 ## Mission
