@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -1498,6 +1498,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Aceite:** Dado a função ligada e nenhuma conta com saldo do banco · Quando recebo a conta de 100,00 · Então o Saldo previsto continua o mesmo · E com saldo do banco informado nada é somado duas vezes.
 - **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-FUNI-39`.
 - **Regressão que defende:** o cartão principal caindo a zero logo depois do recebimento.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-44 · A conta lançada depois pesa no mês a que pertence `[valor]`
+- **Aceite:** Dado a conta de luz de março, de 1.200,00, lançada em abril · Quando escolho a competência 03 no lançamento · Então a DRE de março mostra a despesa e a de abril não · E sem mexer no campo a conta fica no mês de hoje, como antes · E com março fechado o lançamento é recusado, com o motivo, e nada é gravado · E mês inexistente ou ano fora do razoável é recusado.
+- **Teste:** `Modules/Financeiro/Tests/Feature/CompetenciaNoLancamentoContratoTest.php` e `tests/js/financeiro-competencia-no-lancamento.test.tsx` — `UC-FUNI-44`.
+- **Regressão que defende:** despesa de um mês contada no outro, e o mês fechado que a Visão Unificada nunca chegava a conferir.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

@@ -24,6 +24,7 @@ use Modules\Financeiro\Models\Titulo;
  * Campos opcionais:
  *   - cliente_descricao (texto livre — quando ainda não há FK contacts.id)
  *   - observacoes
+ *   - competencia_mes (AAAA-MM; vazio = mês de hoje)
  *   - categoria_id (scope business)
  *   - plano_conta_id (scope business + ativo + aceita_lancamento + coerência tipo)
  *
@@ -52,6 +53,8 @@ class StoreTituloRequest extends FormRequest
             'tipo' => ['required', Rule::in(['receber', 'pagar'])],
             'valor_total' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
             'vencimento' => ['required', 'date'],
+            // UC-FUNI-44: o mês em que a conta pesa no resultado. Vazio = o mês de hoje, como sempre foi.
+            'competencia_mes' => ['nullable', 'date_format:Y-m', 'after_or_equal:2000-01', 'before_or_equal:'.now()->addYear()->format('Y-m')],
             'cliente_descricao' => ['nullable', 'string', 'max:255'],
             'observacoes' => ['nullable', 'string', 'max:2000'],
             'categoria_id' => [
@@ -82,6 +85,8 @@ class StoreTituloRequest extends FormRequest
             'valor_total.decimal' => ValorDigitado::MENSAGEM,
             'valor_total.min' => 'Valor deve ser positivo.',
             'vencimento.required' => 'Vencimento obrigatório.',
+            'competencia_mes.date_format' => 'Informe o mês e o ano, como 03/2026.',
+            'competencia_mes.*' => 'Confira o ano da competência.',
             'categoria_id.exists' => 'Categoria não pertence a este negócio.',
             'plano_conta_id.exists' => 'Plano de contas inválido (inexistente, inativo ou sintético).',
             'forma_pagamento.in' => 'Forma de pagamento inválida.',
