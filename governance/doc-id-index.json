@@ -1990,6 +1990,7 @@
     "2026-12-22-1338-fiscal-nfe-cobranca-gaveta-pendencias": "memory/handoffs/2026-12-22-1338-fiscal-nfe-cobranca-gaveta-pendencias.md",
     "2026-12-23-1208-financeiro-baixas-parcial-desconto-concedido": "memory/handoffs/2026-12-23-1208-financeiro-baixas-parcial-desconto-concedido.md",
     "2026-12-24-1900-gestao-fila-merges-lote-telas": "memory/handoffs/2026-12-24-1900-gestao-fila-merges-lote-telas.md",
+    "2026-12-29-0727-connector-followup-e-field-force": "memory/handoffs/2026-12-29-0727-connector-followup-e-field-force.md",
     "calculo-total-fatura": "memory/requisitos/Produto/topicos/calculo-total-fatura.md",
     "clientes-rota-livre-smoke": "memory/clientes/rota-livre/SMOKE.md",
     "clientes-wr2-sistemas-smoke": "memory/clientes/wr2-sistemas/SMOKE.md",
@@ -4960,15 +4961,15 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4954,
-    "resolved": 3318,
+    "total": 4955,
+    "resolved": 3319,
     "unstamped": 1636,
     "collisions": 0,
     "by_source": {
       "unstamped": 1636,
       "stamped": 1329,
       "derived-adr": 517,
-      "derived-handoffs": 645,
+      "derived-handoffs": 646,
       "derived-sessions": 827
     }
   }
