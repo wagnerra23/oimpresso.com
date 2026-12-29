@@ -255,7 +255,7 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
             : 'Ninguém deste negócio tem acesso aberto com esta credencial — os tokens que existirem são revogados junto.'}</p>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90"
+            <AlertDialogAction variant="destructive"
               onClick={() => excluir && router.delete(`/connector/client/${excluir.id}`, {
                 preserveScroll: true, preserveState: true,
                 onSuccess: (p) => setNaoExcluiu((p.props.flash as { error?: unknown } | undefined)?.error ? excluir : null),

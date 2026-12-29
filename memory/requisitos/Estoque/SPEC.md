@@ -919,3 +919,19 @@ A lista mostra, por item de pedido de venda, o pedido, o que já saiu, o que fal
 - Fora desta entrega: Kit não entra pela Nova venda, que não monta as peças dele.
 - Fora desta entrega: Frete e despesa do pedido viram aviso; a pessoa lança na nota em que for cobrar.
 - Fora desta entrega: Quem não pode mudar preço nem dar desconto pode ser recusado, com as regras de alçada da empresa ligadas.
+
+### US-ESTOQUE-095 · Ligar em todas as empresas as funções que só acrescentam tela
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: decisao-w-2026-12-29
+> blocked_by: —
+
+**Implementado em:** `app/Console/Commands/Suprimentos/RegrasDeSuprimentosCommand.php` · `app/Services/Suprimentos/RegrasDeSuprimentos.php`
+
+**Testado em:** `tests/Feature/Estoque/RegrasPorEmpresaTest.php`
+
+Decisão do [W] em 2026-12-29: em produção, todas as empresas ativas ficam com as funções que só acrescentam tela, botão ou aviso. `php artisan suprimentos:regras --todas --ligar=telas --simular` mostra o antes e o depois; sem `--simular`, grava. As que recusam, prendem mercadoria ou mudam custo seguem ligadas uma empresa por vez. `pedido_a_entregar` fica nesse segundo grupo: além da lista, recusa a venda acima do que falta no pedido.
+
+**Aceite:** UC-SUPRI-262.
+- [x] O que a empresa já tinha ligado, com o número dela, fica igual.
+- Fora desta entrega: Empresa criada depois nasce com tudo desligado; rodar o comando de novo a inclui.
+- Fora desta entrega: Desligar é uma empresa por vez, na tela ou no comando, para não apagar o que ela já usava.
