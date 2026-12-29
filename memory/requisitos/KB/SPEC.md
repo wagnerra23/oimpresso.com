@@ -349,6 +349,22 @@ Achado da sessão 2026-08-05, ao investigar um apontamento do `perf-static-guard
 - `MemoriaController@index` renderiza `Jana/Memoria`; o `FontesController@show` redireciona para o drawer da meta no Painel `/ia`
 - Cada leitura e escrita respeita a empresa ativa
 
+### US-KB-015 — Seis categorias e os manuais do Essenciais na `/kb` — ✅
+
+**Implementado em:** `Modules/KB/Console/Commands/KbOrganizarCommand.php` · `Modules/KB/Services/KbOrganizador.php` · `Modules/KB/Services/Manuais/HtmlParaBlocos.php` · `resources/js/Pages/kb/_components/BlockRenderer.tsx`
+**Como** Wagner,
+**quero** os documentos separados por assunto e os manuais no mesmo lugar,
+**para** achar um manual sem passar por uma categoria "Governança" que junta tudo.
+
+**Testado em:** `Modules/KB/Tests/Feature/KbOrganizarTest.php` · `tests/js/kb-blocos-manual.test.tsx`
+
+**Aceite:**
+- [x] Decisões (adr) · Módulos (briefing, spec, runbook) · Telas (charter) · Referência (reference, comparativo) · Diário de trabalho (session) · Manuais.
+- [x] `kb:organizar --business=N` só mostra; grava com `--apply`. Rodar de novo não duplica nem desfaz edição.
+- [x] O texto do manual chega inteiro; se a conversão mudar uma letra, o item não entra.
+- [x] Livro com acesso restrito não entra: quem abre a `/kb` vê a base inteira da empresa.
+- [x] Nada é apagado: `essentials_kb` só é lida e "Governança" fica vazia, fora da lateral.
+
 ---
 **Última atualização:** 2026-12-28 — auditoria do KB, lote 5: estado real de US-KB-002/004/005 depois do #13263, contratos do §4 iguais ao código, `Inertia::defer` como regra não cumprida, errata da US-KB-006 sem `Modules/ADS`, US-KB-009..014 para o código que já existia sem US.
 

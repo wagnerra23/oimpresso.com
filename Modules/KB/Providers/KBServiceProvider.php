@@ -144,6 +144,7 @@ class KBServiceProvider extends ServiceProvider
                 \Modules\KB\Console\Commands\KbDriftDetectorCommand::class, // Wave 23 §G4 — drift artigo KB vs git log
                 \Modules\KB\Console\Commands\KbHealthCommand::class,        // Wave 25 §G D9 — health-check RAG (corpus_size/bridge_freshness/retrieval_latency/editable_ratio)
                 \Modules\KB\Console\Commands\KbClassifyCommand::class,       // 2026-07-17 — classifica kb_nodes via auto_match (dry-run default; resolve category_id NULL)
+                \Modules\KB\Console\Commands\KbOrganizarCommand::class,      // 2026-12-29 — seis categorias + manuais do Essenciais (sem --apply, só mostra)
                 \Modules\KB\Console\Commands\KbCodeScanCommand::class,        // Fase B (ADR 0350) — auto-document código→KbNode via php-parser (AST)
                 \Modules\KB\Console\Commands\KbCodeGraphCommand::class,       // Fase D — kb_edges de dependência (classe usa classe) via use-imports
             ]);

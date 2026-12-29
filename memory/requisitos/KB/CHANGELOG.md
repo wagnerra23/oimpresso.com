@@ -7,6 +7,12 @@ id: requisitos-kb-changelog
 > Mudanças significativas no Módulo KB Unificado. Entries por Wave/PR. Wave mais recente no topo.
 > Para detalhes técnicos, ver `memory/sessions/YYYY-MM-DD-*.md` e ADRs canônicas.
 
+## 2026-12-29 — seis categorias e manuais do Essenciais ([W])
+
+- "Governança" se divide em Decisões, Módulos, Telas, Referência e Diário de trabalho; entra a categoria Manuais.
+- `kb:organizar --business=N [--apply]` move os documentos e traz os manuais de `essentials_kb`, sem apagar a origem.
+- O leitor ganha blocos de tabela e de código. O resumo por IA e o atendimento passam a ler o texto no campo que a tela grava (`t`).
+
 ## 2026-12-29 — uma busca só para a pergunta à IA ([W], decisão B8 da auditoria)
 
 - `POST /kb/ai/ask` passa a usar a busca da Jana (`KbAnswerService::retrieve`). O índice próprio `kb_corpus` nunca existiu no servidor, então toda pergunta voltava "não encontrei".
