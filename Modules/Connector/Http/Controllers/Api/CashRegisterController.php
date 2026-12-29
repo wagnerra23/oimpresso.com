@@ -8,6 +8,7 @@ use App\Transaction;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Modules\Connector\Http\Requests\StoreCashRegisterApiRequest;
 use Modules\Connector\Transformers\CommonResource;
 
 /**
@@ -180,7 +181,7 @@ class CashRegisterController extends ApiController
             }
         }
      */
-    public function store(Request $request)
+    public function store(StoreCashRegisterApiRequest $request)
     {
         $this->exigirPermissao(...($request->input('status') === 'close'
             ? ['close_cash_register'] : ['sell.create', 'direct_sell.access', 'view_cash_register', 'close_cash_register']));

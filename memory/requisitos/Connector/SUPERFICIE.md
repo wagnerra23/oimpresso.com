@@ -60,6 +60,7 @@ module: Connector
 - [StoreOauthClientRequest.php](../../../Modules/Connector/Http/Requests/StoreOauthClientRequest.php)
 - [StoreWebhookDestinoRequest.php](../../../Modules/Connector/Http/Requests/StoreWebhookDestinoRequest.php)
 - [UpdateContactApiRequest.php](../../../Modules/Connector/Http/Requests/UpdateContactApiRequest.php)
+- [UpdateExpenseApiRequest.php](../../../Modules/Connector/Http/Requests/UpdateExpenseApiRequest.php)
 - [UpdateFollowUpRequest.php](../../../Modules/Connector/Http/Requests/UpdateFollowUpRequest.php)
 
 ## Middleware

@@ -189,9 +189,12 @@ class SpreadsheetController extends Controller
                                 ->firstOrFail();
 
             if (! empty($spreadsheet)) {
-                Spreadsheet::where('business_id', $business_id)
-                        ->where('id', $id)
-                        ->update($input);
+                // Pelo Model, não por `->update()` em massa, para o histórico registrar a edição (decisão [W]
+                // 2026-12-29: quem e quando, sem o conteúdo). O `sheet_data` vai cru, já em JSON, como antes:
+                // pelo cast `array` um conteúdo nulo viraria NULL em vez de "null".
+                $planilha = Spreadsheet::where('business_id', $business_id)->where('id', $id)->firstOrFail();
+                $planilha->setRawAttributes(array_merge($planilha->getAttributes(), $input));
+                $planilha->save();
             }
 
             DB::commit();
@@ -236,10 +239,16 @@ class SpreadsheetController extends Controller
             try {
                 DB::beginTransaction();
 
-                Spreadsheet::where('business_id', $business_id)
+                // Pelo Model, para o histórico registrar a exclusão. Os compartilhamentos saem antes, um a um,
+                // e cada um deixa o seu registro; a cascata do banco fica como rede.
+                $planilha = Spreadsheet::where('business_id', $business_id)
                     ->where('created_by', auth()->user()->id)
                     ->where('id', $id)
-                    ->delete();
+                    ->first();
+                if ($planilha !== null) {
+                    SpreadsheetShare::where('sheet_spreadsheet_id', $planilha->id)->get()->each->delete();
+                    $planilha->delete();
+                }
 
                 DB::commit();
                 $output = [
@@ -364,10 +373,11 @@ class SpreadsheetController extends Controller
                                     $notify_to_shared_ids = array_unique(array_merge($notify_to_shared_ids, $users));
                                 }
                             }
+                            // `->get()->each->delete()`: um a um, para cada remoção ficar no histórico.
                             SpreadsheetShare::where('sheet_spreadsheet_id', $sheet_id)
                                 ->where('shared_with', $shared_with)
                                 ->whereNotIn('shared_id', $existing_shared_ids)
-                                ->delete();
+                                ->get()->each->delete();
                         }
                     }
 
@@ -375,19 +385,19 @@ class SpreadsheetController extends Controller
                 if (empty($shares['todo'])) {
                     SpreadsheetShare::where('sheet_spreadsheet_id', $sheet_id)
                             ->where('shared_with', 'todo')
-                            ->delete();
+                            ->get()->each->delete();
                 }
 
                 if (empty($shares['user'])) {
                     SpreadsheetShare::where('sheet_spreadsheet_id', $sheet_id)
                             ->where('shared_with', 'user')
-                            ->delete();
+                            ->get()->each->delete();
                 }
 
                 if (empty($shares['role'])) {
                     SpreadsheetShare::where('sheet_spreadsheet_id', $sheet_id)
                             ->where('shared_with', 'role')
-                            ->delete();
+                            ->get()->each->delete();
                 }
 
                 if (! empty($notify_to_shared_ids)) {
@@ -471,9 +481,9 @@ class SpreadsheetController extends Controller
 
         // Só quem criou move (superadmin: qualquer uma do negócio); de outro negócio ou de colega dá 404.
         $planilha = $this->planilhaDoDono($business_id, (int) $request->input('spreadsheet_id'));
-        Spreadsheet::where('business_id', $business_id)
-                ->where('id', $planilha->id)
-                ->update(['folder_id' => $destino]);
+        // Pelo Model, para o histórico registrar a troca de pasta.
+        $planilha->folder_id = $destino;
+        $planilha->save();
 
         $output = ['success' => true,
             'msg' => __('lang_v1.success'),

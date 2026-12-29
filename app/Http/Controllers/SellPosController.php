@@ -1747,7 +1747,7 @@ class SellPosController extends Controller
         }
 
         // UC-SEDIT-46: daqui para baixo os itens não são gravados. Número mudado é recusado, não ignorado.
-        if (app(\App\Services\Suprimentos\SeriesDaVenda::class)->mudaNoPedido($business_id, $id, (array) $input['products'])) {
+        if (app(\App\Services\Suprimentos\SeriesDaVenda::class)->mudaNoPedido($id, (array) $input['products'])) {
             $output = ['success' => 0, 'msg' => 'Nada foi salvo: o número de série e a observação do item não mudam nesta venda. '.$estado['motivo']];
 
             return $is_direct_sale ? back()->with('status', $output) : $output;

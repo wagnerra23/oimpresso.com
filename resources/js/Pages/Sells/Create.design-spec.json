@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "eed2e5ace4",
+  "measured_against_sha": "ffeb4c475c",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -75,6 +75,7 @@
       "linhaDoQueFalta (./_components/porOQueFalta)",
       "novoUuid (./_components/semInternet)",
       "pagoComVales (./_components/valesPresente)",
+      "pedeSerieDaBusca (./_components/precoDaBusca)",
       "porOQueFalta (./_components/porOQueFalta)",
       "precoDaBusca (./_components/precoDaBusca)",
       "refazerFaixas (./_components/pedidoPorGrade)",
@@ -115,7 +116,7 @@
   },
   "totals": {
     "canon_components": 15,
-    "local_components": 68,
+    "local_components": 69,
     "uses_layout_primitives": true,
     "structural_violations": 8
   }
