@@ -423,7 +423,9 @@ export default function Ordem({
               </p>
             ) : (
               <ul className="divide-y divide-border">
-                {itens.map((p, i) => (
+                {itens.map((p, i) => {
+                  const previsto = mudancas?.consumo?.pecas?.find((x) => x.id === p.id);
+                  return (
                   <li key={p.id} className="py-3 text-sm">
                     <Stack gap={1}>
                       <Inline wrap gap={2}>
@@ -436,6 +438,7 @@ export default function Ordem({
                         {metros(p.largura_m)} × {metros(p.altura_m)} m · {p.quantidade} {p.quantidade === 1 ? 'unidade' : 'unidades'} ·{' '}
                         {metros(p.area_m2)} m²
                       </span>
+                      {previsto && <span className="text-xs tabular-nums text-muted-foreground">Material previsto do estoque: {metros(previsto.m2)} m² ({previsto.motivo})</span>}
                       {p.acabamentos.length > 0 && (
                         <Inline wrap gap={1}>
                           {p.acabamentos.map((a, k) => (
@@ -448,7 +451,8 @@ export default function Ordem({
                       {p.observacoes && <span className="text-xs text-muted-foreground">{p.observacoes}</span>}
                     </Stack>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </CardContent>
