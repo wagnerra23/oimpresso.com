@@ -242,10 +242,10 @@ final class PreencherCompraPelaNota
                 'sku' => ' ', 'enable_stock' => 1, 'barcode_type' => 'C128', 'tax_type' => 'exclusive', 'ncm' => $dados['ncm'], 'created_by' => $userId,
             ]);
             $ean = (string) ($dados['ean'] ?? '');
-            $livre = $ean !== '' && ! Variation::whereIn('product_id', Product::where('business_id', $businessId)->select('id'))->where('sub_sku', $ean)->exists();
+            $livre = $ean !== '' && ! Variation::whereIn('product_id', Product::where('business_id', $businessId)->select('id'))->where(fn ($q) => $q->where('sub_sku', $ean)->orWhere('ean', $ean))->exists();
             $produto->sku = $livre ? $ean : $this->productUtil->generateProductSku((string) $produto->id);
             $produto->save();
-            $this->productUtil->createSingleProductVariation($produto->id, $produto->sku, $this->texto($custo), $this->texto($custo), '0', $this->texto($custo), $this->texto($custo));
+            $this->productUtil->createSingleProductVariation($produto->id, $produto->sku, $this->texto($custo), $this->texto($custo), '0', $this->texto($custo), $this->texto($custo), [], $livre ? $ean : null);
             $variacao = (int) Variation::where('product_id', $produto->id)->value('id');
             $this->ligar($businessId, $nota, $item, $variacao, 1.0, $userId);
 
@@ -501,7 +501,7 @@ final class PreencherCompraPelaNota
         $ean = (string) ($item['ean'] ?? '');
         if ($ean !== '') {
             $iguais = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)
-                ->whereNull('v.deleted_at')->where(fn ($q) => $q->where('v.sub_sku', $ean)->orWhere('p.sku', $ean))->limit(3)->pluck('v.id')->all();
+                ->whereNull('v.deleted_at')->where(fn ($q) => $q->where('v.ean', $ean)->orWhere('v.sub_sku', $ean)->orWhere('p.sku', $ean))->limit(3)->pluck('v.id')->all();
             if ($iguais !== []) {
                 return array_map(fn (array $p) => $p + ['motivo' => 'mesmo código de barras'], $this->produtos($businessId, $iguais));
             }
