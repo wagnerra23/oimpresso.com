@@ -5,8 +5,11 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-29 (G-6): na gaveta, o "Receber" da venda em parcelas propõe o valor da parcela que vai receber, com ou sem a chave `crediario`, diz qual parcela é (UC-SH-30) e trava com aviso o valor acima dela (UC-SH-31).
+     Venda sem parcelas, multa e juros e a baixa do Financeiro não mudam. -->
 
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): "PIX hoje" e a coluna Pagamento contam também o que entrou só pelo Financeiro (UC-SH-25); a apresentação, a mensagem e o PDF do resumo dizem a empresa, quem vendeu e a forma pelo nome
      (UC-SH-26); "Criar OS" só para quem trabalha com OS (UC-SH-28); "Atendido por" alinhado na linha (UC-SH-29). Faturado, a receber, filtros e o texto dos UCs anteriores não mudam. -->
@@ -911,6 +914,23 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado a venda de 60,00 com título aberto vencendo em 10 dias · Então "A receber", 60,00 em aberto · Com o vencimento ontem · Então "Vencido" · Quando o Financeiro baixa 25,00 · Então "A receber (recebido em parte)", 35,00 em aberto e 25,00 recebidos, conferido também pela soma das baixas gravadas · Quitado · Então "Recebido" com a data da baixa · Dado a venda paga no caixa, sem título vivo · Então "Recebido no caixa.".
 - **Âncora de contrato:** baixa do Financeiro (`UnificadoController::baixar`, baixa parcial vira título filho quitado) · porte do `RecebimentoDaOs` (US-COMVIS-027).
 - **Teste:** `SellsFaturarReceberContratoTest.php` — os dois `UC-SH-15 …` (leitura e o POST real da baixa) · `tests/js/sells-sale-sheet-abas.test.tsx` — os três `UC-SH-15 …` (o cartão único na aba Pagamento, o aviso quando o Financeiro discorda e a gaveta relida depois do "Receber").
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-30 · O campo Valor vem com a parcela que o "Receber" vai receber `[V0]` `[must]`
+- **Persona:** quem recebe a parcela do cliente pela gaveta da venda.
+- **Como usa:** abre a venda em parcelas, aba Pagamento; vê "Parcela 1 de 3", o vencimento e o valor dela já no campo; clica em "Receber" e a próxima parcela aparece no lugar.
+- **Aceite:** Dado a venda de 80,00 em 26,67 · 26,67 · 26,66, com a chave `crediario` desligada ou ligada · Quando abro a gaveta · Então diz "1 de 3" e propõe 26,67, e não 80,00 · Quando recebo o proposto três vezes · Então propõe 26,67, 26,67 e 26,66, as baixas gravadas são essas e o aberto fica em zero · Dado 10,00 recebidos da 1ª · Então propõe 16,67 · Dado a 1ª vencida há 30 dias e a chave `juros_no_crediario` com 2% e 8% · Então propõe 29,33 (26,67 + 0,53 + 2,13) · Dado a venda sem parcelas · Então propõe o aberto inteiro e não fala em parcela.
+- **Âncora de contrato:** `RecebimentoDaVenda::aCobrar()` e `parcelaDaVez()`: o título do botão, o valor e o número da parcela saem do mesmo título, o primeiro em aberto pelo vencimento.
+- **Regressão que defende:** até 2026-12-29 a venda da V3 em parcelas, sem a chave `crediario`, propunha a soma das parcelas em aberto, e o botão recebia só a primeira.
+- **Teste:** `tests/Feature/Sells/SellsRecebeNaContaDaParcelaContratoTest.php` — os três `UC-SH-30 …` · `tests/js/sells-sale-sheet-abas.test.tsx` — os dois `UC-SH-30 …` · `tests/Feature/Domain/Loja/EstornoPeloComputadorTest.php` (a mesma proposta sem a chave da loja).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-31 · Valor acima da parcela não é registrado pela metade em silêncio `[V0]` `[must]`
+- **Persona:** quem recebeu do cliente mais que uma parcela e digita o total no campo.
+- **Aceite:** Dado a parcela de 500,00 de uma venda com 1.520,00 em aberto · Quando digito 1.520,00, ou 500,01 · Então a gaveta avisa que falta receber 500,00 desta parcela, que esse valor vem primeiro e que a próxima aparece em seguida, o "Receber" fica travado e nada é enviado · Quando volto para 500,00 ou menos · Então o aviso some e o botão recebe · Na última parcela, ou na venda sem parcelas, o aviso só pede para digitar até o que falta.
+- **Por que travar, e não só avisar:** a baixa do Financeiro corta no aberto do título o que vier a mais. Deixar clicar seria registrar menos do que entrou no caixa. A regra da baixa não muda, porque outras telas a usam.
+- **Âncora de contrato:** `BaixaManual::gravar()` (`min` do informado com o aberto) · `aReceberAgora()` em `FaturarReceber.tsx`, o mesmo número para o campo e para o limite.
+- **Teste:** `tests/js/sells-sale-sheet-abas.test.tsx` — os dois `UC-SH-31 …` (o aviso e a trava) · `tests/Feature/Sells/SellsRecebeNaContaDaParcelaContratoTest.php` — `UC-SH-31 …` (80,00 enviados numa parcela de 26,67 gravam 26,67).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SH-16 · Venda e título de outra empresa não aparecem `[T0]` `[must]`
