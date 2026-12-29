@@ -2988,7 +2988,7 @@ Nada desta história muda para quem não ligou função, da loja ou do Financeir
 - [x] Só abre para quem vê relatório; desligada, responde 404.
 - [x] Multi-tenant Tier 0: lançamento e provisão de outra empresa não entram.
 
-### US-FIN-110 · ICMS-ST cobrado na venda não é receita na DRE, desligado por empresa — **P1**
+### US-FIN-110 · ICMS-ST cobrado na venda não é receita na DRE, em todas as empresas — **P1**
 
 > owner: — · priority: p1 · status: done · type: story
 
@@ -2996,17 +2996,18 @@ Nada desta história muda para quem não ligou função, da loja ou do Financeir
 
 **Testado em:** `Modules/Financeiro/Tests/Feature/IcmsStForaDaReceitaContratoTest.php`
 
-ADR 0482 D9. ⚠️ **REGRA MESTRE — VALOR**: nasce desligada; ligar muda a DRE de todos os meses da empresa e exige a prévia aprovada (`financeiro:aplicar-regra-d9 --business=N --de=AAAA-MM`). A aprovação de D8 a D11 na tabela da ADR ainda está em branco.
+ADR 0482 D9. ⚠️ **REGRA MESTRE — VALOR**: **ligada por padrão em todas as empresas, novas e antigas**, por decisão de [W] em 2026-12-29 ([ADR 0513](../../decisions/0513-icms-st-fora-da-receita-ligado-para-todas-emenda-0482.md)). Vale para todos os meses, porque a DRE é calculada na hora; nenhum título ou venda é alterado. `financeiro:aplicar-regra-d9 --business=N --de=AAAA-MM` mostra antes e depois; `--desligar` volta atrás numa empresa.
 
-| Exemplo: produtos 1.000,00 + ST 132,00 | Desligada | Ligada |
+| Exemplo: produtos 1.000,00 + ST 132,00 | Desligada na empresa | Padrão |
 |---|---|---|
 | Receita bruta | 1.132,00 | 1.000,00 |
 | Título a receber | 1.132,00 | 1.132,00 |
 
-**Fora desta US:** o balancete e o plano de contas seguem somando o título cheio; a base do DAS; a venda paga no caixa com a D2 desligada (a receita dela vem do fechamento de caixa); as consultas por centro, por loja, do grupo e vendido × recebido, que somam o título direto e seguem com o ST. Mês fechado: ligar muda a DRE atual dele, e a consulta "guardado e agora" mostra a diferença.
+**Fora desta US:** o balancete e o plano de contas seguem somando o título cheio; a base do DAS; a venda paga no caixa com a D2 desligada (a receita dela vem do fechamento de caixa); as consultas por centro, por loja, do grupo e vendido × recebido, que somam o título direto e seguem com o ST. Mês fechado: a regra muda a DRE atual dele, e a consulta "guardado e agora" mostra a diferença.
 
 **Aceite:**
-- [x] Desligada, nenhum número muda; ligada, o ST sai da receita e o título continua cheio.
+- [x] Empresa que nunca escolheu já tem o ST fora da receita; o título continua cheio.
+- [x] Desligada na empresa, a DRE volta a contar o ST; a regra de venda paga (D2) não muda de padrão.
 - [x] Venda em parcelas abate o ST uma vez só.
 - [x] A prévia não grava, confere a diferença por um segundo cálculo e avisa do ST que a regra não alcança.
 - [x] Multi-tenant Tier 0: a chave e o ST de uma empresa não chegam à outra.

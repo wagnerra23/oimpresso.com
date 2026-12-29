@@ -367,6 +367,7 @@ Não adicionar `->with([...])` só por causa do `perf-static-guard` (`paginate_s
 - [x] O texto do manual chega inteiro; se a conversão mudar uma letra, o item não entra.
 - [x] Livro com acesso restrito não entra: quem abre a `/kb` vê a base inteira da empresa.
 - [x] Nada é apagado: `essentials_kb` só é lida e "Governança" fica vazia, fora da lateral.
+- [x] A aba "Artigos do Essenciais" sai do menu por ramo e o endereço dela abre a `/kb`; `?classico=1` abre a lista antiga.
 
 ---
 **Última atualização:** 2026-12-28 — auditoria do KB, lote 5: estado real de US-KB-002/004/005 depois do #13263, contratos do §4 iguais ao código, `Inertia::defer` como regra não cumprida, errata da US-KB-006 sem `Modules/ADS`, US-KB-009..014 para o código que já existia sem US.

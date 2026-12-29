@@ -16,6 +16,14 @@ const RASCUNHO = "oimpresso.prod.rascunho";
 
 // Margem mínima da empresa: no sistema vem da regra de Fluxos (UC-FLX-35); aqui, o valor do exemplo do artefato.
 const MARGEM_MINIMA = 30;
+// EAN (UC-PCAD-44): 8, 12, 13 ou 14 números, e o último é a conta dos outros (regra GS1).
+function avisoDoEan(ean) {
+  if (!ean) return null;
+  if (!/^(\d{8}|\d{12,14})$/.test(ean)) return "O EAN tem 8, 12, 13 ou 14 números. Código interno vai no SKU.";
+  const soma = [...ean.slice(0, -1)].reverse().reduce((s, n, i) => s + Number(n) * (i % 2 ? 1 : 3), 0);
+  const certo = (10 - (soma % 10)) % 10;
+  return Number(ean.slice(-1)) === certo ? null : "O último número não confere com os outros (devia ser " + certo + "). Confira o código de barras.";
+}
 // Selo do que entrou na união com o artefato do cadastro (2026-11-04), para a revisão do [W].
 // Sai quando a revisão aprovar: basta trocar o corpo por `return null`.
 function Novo({ t = "novo" }) {
@@ -27,7 +35,7 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
   const { Widget, Fld, Sel } = U();
   const edit = !!produto;
   const [f, setF] = useState(() => ({
-    name: produto?.name || "", sku: produto?.sku || "", barcode: produto?.barcode || "C128",
+    name: produto?.name || "", sku: produto?.sku || "", ean: produto?.ean || "", barcode: produto?.barcode || "C128",
     unit: produto?.unit || "Un", subUnits: [], unit2: "", unit2Mult: "1", brand: produto?.brand || "Sem marca",
     cat: produto?.cat || "", sub: produto?.sub || "", locs: produto?.locs || [1],
     stockOn: produto ? produto.stockOn : true, alert: produto?.alert != null ? String(produto.alert) : "",
@@ -59,6 +67,7 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
   const { Alert } = DS();
   const [tocado, setTocado] = useState({});
   const [salvo, setSalvo] = useState(null);
+  const eanRef = useRef(null);
   const skuRef = useRef(null);
 
   // Rascunho: o cadastro é longo — recarregar a página não pode perder o trabalho.
@@ -164,13 +173,22 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
       <Widget titulo={<><Ic name="product" size={13} /> {edit ? "Editar · " + produto.name : "Novo produto"}</>} nota={edit ? produto.sku || "dados do produto" : "dados do produto"}>
         <div className="pb-grid">
           <Fld label="Nome do produto" req erro={err("name")}><input value={f.name} onChange={(e) => set("name")(e.target.value)} onBlur={() => setTocado((t) => ({ ...t, name: 1 }))} placeholder="Nome do produto" aria-invalid={!!err("name")} /></Fld>
-          <Fld label="SKU" dica="Em branco, o sistema gera. O leitor de código de barras escreve aqui." erro={err("sku")}>
+          <Fld label="SKU" dica="O código da empresa. Em branco, o sistema gera." erro={err("sku")}>
             <div className="pb-inputgroup">
               <input ref={skuRef} value={f.sku} onChange={(e) => set("sku")(e.target.value)} onBlur={() => setTocado((t) => ({ ...t, sku: 1 }))} placeholder="Gerado automaticamente" aria-invalid={!!err("sku")} />
-              <button className="os-btn sm" title="Ler código de barras (o leitor digita no campo)"
+              <button className="os-btn sm" aria-label="Bipar o SKU" title="Ler código de barras (o leitor digita no campo)"
                 onClick={() => { skuRef.current?.focus(); avisar("Leitor pronto — bipe o produto que o código cai no SKU.", "ok"); }}>Bipar</button>
             </div>
           </Fld>
+          {/* Decisão do [L] em 2026-12-28: o EAN tem campo próprio. Do [W] em 2026-12-29: o SKU mantém o "Bipar" dele. No variável, cada valor da grade tem o seu. */}
+          {f.type !== "variable" && <Fld label="EAN (código de barras)">
+            <div className="pb-inputgroup">
+              <input ref={eanRef} inputMode="numeric" value={f.ean} onChange={(e) => set("ean")(e.target.value.trim())} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} placeholder="O código que vem de fábrica" aria-invalid={!!avisoDoEan(f.ean)} />
+              <button className="os-btn sm" aria-label="Bipar o EAN" title="Ler código de barras (o leitor digita no campo)"
+                onClick={() => { eanRef.current?.focus(); avisar("Leitor pronto — bipe o produto que o código cai no EAN.", "ok"); }}>Bipar</button>
+            </div>
+            {avisoDoEan(f.ean) && <em className="pb-aviso">⚠ {avisoDoEan(f.ean)}</em>}
+          </Fld>}
           <Fld label={<>Tipo de código de barras<Novo t="aviso novo" /></>} req>
             <Sel value={f.barcode} onChange={set("barcode")} options={BARCODE_TYPES} />
             {avisos.ean && <em className="pb-aviso">⚠ {avisos.ean}</em>}
@@ -388,7 +406,7 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
           </div>
           {err("varValor") && <p className="pb-erro" style={{ margin: "0 0 8px" }}>{err("varValor")}</p>}
           <table className="pb-tbl">
-            <thead><tr><th>Valor da variação</th><th>Sub-SKU</th><th className="r">Compra sem imposto</th><th className="r">Compra com imposto</th><th className="r">% lucro</th><th className="r">Venda sem imposto</th><th className="r">Venda com imposto</th><th style={{ width: 40 }} /></tr></thead>
+            <thead><tr><th>Valor da variação</th><th>Sub-SKU</th><th>EAN</th><th className="r">Compra sem imposto</th><th className="r">Compra com imposto</th><th className="r">% lucro</th><th className="r">Venda sem imposto</th><th className="r">Venda com imposto</th><th style={{ width: 40 }} /></tr></thead>
             <tbody>
               {f.variacoes[0].valores.map((x, i) => {
                 const dpp = num(x.dpp), venda = num(x.dsp) || dpp * (1 + num(x.profit) / 100);
@@ -401,6 +419,7 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
                   <tr key={i}>
                     <td><input className="cell" value={x.v} onChange={(e) => setVal(i, "v", e.target.value)} onKeyDown={novaLinha} placeholder="Ex.: Bastão + ilhós" /></td>
                     <td className="m" style={{ color: "var(--text-dim)" }}>{subSku(i)}</td>
+                    <td><input className="cell" inputMode="numeric" value={x.ean || ""} onChange={(e) => setVal(i, "ean", e.target.value.trim())} placeholder="de fábrica" title={avisoDoEan(x.ean) || undefined} aria-label={"EAN " + (i + 1)} aria-invalid={!!avisoDoEan(x.ean)} /></td>
                     <td><input className="cell num" value={x.dpp} onChange={(e) => setVal(i, "dpp", e.target.value)} onKeyDown={novaLinha} placeholder="0,00" /></td>
                     <td className="r">{fmtBRL(dpp * (1 + rate / 100))}</td>
                     <td><input className="cell num" value={x.profit} onChange={(e) => setVal(i, "profit", e.target.value)} /></td>

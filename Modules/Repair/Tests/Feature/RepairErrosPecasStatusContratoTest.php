@@ -161,6 +161,20 @@ it('UC-JSP-14: OS concluída sem venda valendo também recusa mudar as peças, e
     expect(session('status')['success'] ?? null)->toBeTrue()->and($pecas())->toBe([$this->variacao => 5.0]);
 });
 
+it('UC-JSP-14: pedido de conclusão já atendido que sobrou na sessão é descartado; para outra situação, vale', function () {
+    $os = repOs($this);
+    repSalvarPecas($this, $os, $this->pronto)->assertRedirect();
+    $chave = "repair_status_update_data.{$os}";
+
+    session([$chave => ['status_id' => $this->pronto, 'job_sheet_id' => $os]]);
+    $this->get("/repair/job-sheet/add-parts/{$os}")->assertOk();
+    expect(session($chave))->toBeNull();
+
+    session([$chave => ['status_id' => $this->aberto, 'job_sheet_id' => $os]]);
+    $this->get("/repair/job-sheet/add-parts/{$os}")->assertOk();
+    expect(session($chave))->toBe(['status_id' => $this->aberto, 'job_sheet_id' => $os]);
+});
+
 it('falha na troca de status desfaz as peças e a resposta não anuncia sucesso', function () {
     $os = repOs($this);
     $vizinho = (int) $this->seededSupportClientTenant()->id;

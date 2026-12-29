@@ -5,6 +5,8 @@
  * e o CSS e o `luckyexcel` não tinham versão: o CDN podia trocar o código que roda dentro da tela
  * sem nenhum commit nosso. Com `integrity`, o navegador recusa um arquivo diferente do que foi
  * conferido, e a tela mostra o erro "O editor de planilhas não carregou".
+ *
+ * @covers-us US-SHEET-008
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { CSS, JS, carregarCss, carregarJs } from '@/Pages/Spreadsheet/_components/luckysheetCdn'

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Domain\Fsm\Models\SaleStageHistory;
+use App\Services\Sells\FormaDePagamento;
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\Transaction;
 use App\TransactionPayment;
 use Illuminate\Http\JsonResponse;
@@ -113,7 +115,7 @@ class SaleHistoryController extends Controller
      *
      * Agrega 5 sources num único stream cronológico reverso:
      *   1. fsm_transition (sale_stage_history)
-     *   2. payment (transaction_payments)
+     *   2. payment (transaction_payments e o que entrou só pelo Financeiro)
      *   3. activity (activity_log via Spatie/Activitylog)
      *   4. comment (sale_item_comments — se tabela existir)
      *   5. audit (audit_log — se tabela existir)
@@ -221,6 +223,11 @@ class SaleHistoryController extends Controller
                     'is_return' => (bool) ($p->is_return ?? false),
                 ],
             ]);
+        }
+
+        // O "Receber" da gaveta e a tela do Financeiro não gravam pagamento na venda. O que está nos dois lados já veio acima.
+        foreach (app(PagamentoDaVendaPeloFinanceiro::class)->historicoForaDaVenda($businessId, $id) as $baixa) {
+            $events->push($this->eventoDoFinanceiro($baixa));
         }
 
         // ── 3. Activity log (Spatie/Activitylog) ───────────────────────
@@ -360,6 +367,43 @@ class SaleHistoryController extends Controller
             'count' => $finalEvents->count(),
             'events' => $finalEvents->values(),
         ]);
+    }
+
+    /**
+     * Um recebimento feito no Financeiro, ou o desfazer dele. O valor é o que abateu da venda, igual ao da aba Pagamento;
+     * multa, juros e desconto vão na linha de baixo, e o dia também, quando não é o do registro.
+     *
+     * @param  array{id: int, desfeito: bool, quando: string, data: string, meio: string, valor: float, acrescimo: float, desconto: float, quem: int}  $baixa
+     * @return array<string, mixed>
+     */
+    private function eventoDoFinanceiro(array $baixa): array
+    {
+        $reais = fn (float $v): string => 'R$ '.number_format($v, 2, ',', '.');
+        $forma = FormaDePagamento::formaDoFinanceiro($baixa['meio']); // nulo: desconto e imposto retido, que não são dinheiro recebido
+        $dia = implode('/', array_reverse(explode('-', $baixa['data'])));
+
+        return [
+            'type' => 'payment',
+            'occurred_at' => $baixa['quando'],
+            'user_id' => $baixa['quem'],
+            'icon' => 'CreditCard',
+            'tone' => $baixa['desfeito'] ? 'red' : 'green',
+            'title' => ($forma === null ? FormaDePagamento::nomeDoMeio($baixa['meio']) : 'Recebimento')
+                .($baixa['desfeito'] ? ' desfeito ' : ' ').$reais($baixa['valor']),
+            'description' => implode(' · ', array_filter([
+                $forma,
+                'Pelo Financeiro',
+                $baixa['acrescimo'] > 0 ? 'mais '.$reais($baixa['acrescimo']).' de multa e juros' : null,
+                $baixa['desconto'] > 0 ? 'menos '.$reais($baixa['desconto']).' de desconto' : null,
+                ! $baixa['desfeito'] && $baixa['data'] !== substr($baixa['quando'], 0, 10) ? "recebido em {$dia}" : null,
+            ])),
+            'payload' => [
+                'baixa_id' => $baixa['id'],
+                'amount' => $baixa['desfeito'] ? -$baixa['valor'] : $baixa['valor'],
+                'method' => $baixa['meio'],
+                'desfeito' => $baixa['desfeito'],
+            ],
+        ];
     }
 
     /**

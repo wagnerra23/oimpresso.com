@@ -28,6 +28,8 @@ export interface ValorDaGrade {
   preco: PrecoSimples;
   /** Sub-SKU digitado. Vazio: o servidor gera pelo formato (`generateSubSku`). */
   subSku?: string;
+  /** UC-PCAD-44: o EAN deste valor (cada tamanho ou cor tem o seu). */
+  ean?: string;
   /** Fotos do valor. Não vão para o rascunho: arquivo não pode ser guardado no navegador. */
   imagens?: File[];
 }
@@ -249,6 +251,7 @@ export function camposDaGrade(grade: Grade, modelo: ModeloVariacao | undefined, 
           value: v.nome.trim(),
           variation_value_id: valorDoModelo(v.nome, modelo) ?? '',
           sub_sku: (v.subSku ?? '').trim(),
+          ...((v.ean ?? '').trim() !== '' ? { ean: (v.ean ?? '').trim() } : {}),
           default_purchase_price: texto(v.preco.compra),
           dpp_inc_tax: texto(somarPercentual(v.preco.compra, aliquota)),
           profit_percent: texto(v.preco.margem),

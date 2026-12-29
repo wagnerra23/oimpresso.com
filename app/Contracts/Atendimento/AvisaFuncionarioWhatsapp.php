@@ -25,8 +25,9 @@ interface AvisaFuncionarioWhatsapp
     /**
      * Enfileira a mensagem. Não manda na hora: `enviado` = aceito para envio.
      *
-     * @return array{enviado: bool, motivo: ?string}  `motivo` quando não saiu (ex.: `so_log`,
+     * @return array{enviado: bool, motivo: ?string, mensagem_id?: int}  `motivo` quando não saiu (ex.: `so_log`,
      *   `sem_canal`, `usuario_de_outra_empresa`, `sem_celular`).
+     *   `mensagem_id` = a mensagem na fila; o desfecho chega em {@see \App\Events\MensagemDoSistemaResolvida}.
      */
     public function avisarFuncionario(int $businessId, int $userId, string $texto): array;
 }

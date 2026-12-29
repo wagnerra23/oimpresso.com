@@ -304,7 +304,7 @@ class DreService
             $rows = $rows->concat($this->acrescimosDasBaixas($businessId, $meses));
         }
 
-        // ───────── 4.75) ICMS-ST cobrado na venda não é receita, na empresa que ligou a regra (ADR 0482 D9) ─────────
+        // ───────── 4.75) ICMS-ST cobrado na venda não é receita; ligado por padrão, a empresa pode desligar (ADR 0482 D9, ADR 0513) ─────────
         if ($semIcmsSt) {
             $rows = $rows->concat($this->icmsStNaReceita($businessId, $meses));
         }
@@ -342,9 +342,8 @@ class DreService
         // `$prev` ter sido sobrescrita pelo último iteration deste loop.
         foreach ($linhas as &$linhaRef) {
             $linhaV = (float) ($linhaRef['v'] ?? 0.0);
-            $linhaPrev = (float) ($linhaRef['prev'] ?? 0.0);
             $linhaRef['pct_rl'] = $baseRL != 0.0 ? round(($linhaV / $baseRL) * 100.0, 2) : 0.0;
-            $linhaRef['delta_pct'] = $linhaPrev != 0.0 ? round((($linhaV - $linhaPrev) / abs($linhaPrev)) * 100.0, 2) : 0.0;
+            $linhaRef['delta_pct'] = round(self::variacaoPct($linhaRef) ?? 0.0, 2);
         }
         unset($linhaRef);
 
@@ -665,6 +664,7 @@ class DreService
                 'v'      => round($total * $sinal, 2),
                 'prev'   => round($soma($rowsPrev, $tipo)[0] * $sinal, 2),
                 'indent' => 0,
+                'reduz'  => $sinal < 0,
             ];
         }
 
@@ -752,6 +752,26 @@ class DreService
     }
 
     /**
+     * Variação da linha sobre o período anterior, em %, sem arredondar; null = sem base de comparação.
+     * Dedução, custo e despesa são negativos na DRE, mas a variação fala do gasto: de 10.000 para 13.000 é +30%
+     * (UC-DRE-14). Se foi bom ou ruim, quem diz é a cor. É a única conta da variação: tela, PDF, Excel e CSV leem daqui.
+     *
+     * @param  array<string, mixed>  $linha
+     */
+    public static function variacaoPct(array $linha): ?float
+    {
+        $v = (float) ($linha['v'] ?? 0.0);
+        $prev = (float) ($linha['prev'] ?? 0.0);
+        if ($prev == 0.0) {
+            return null;
+        }
+        // O ICMS-ST do cliente mora dentro da receita bruta e também é negativo: item que reduz nos dois períodos.
+        $reduz = ($linha['reduz'] ?? false) || (($linha['type'] ?? '') === 'i' && $v <= 0.0 && $prev < 0.0);
+
+        return (($reduz ? $prev - $v : $v - $prev) / abs($prev)) * 100.0;
+    }
+
+    /**
      * Materializa o array `linhas[]` percorrendo DRE_TEMPLATE + agregando rows.
      *
      * Retorna [linhas, headerTotais] onde headerTotais é mapa key=>['atual'=>x,'prev'=>y]
@@ -778,6 +798,7 @@ class DreService
                     'kind'  => $tpl['kind'] ?? 'rec',
                     'v'     => round($valAtual, 2),
                     'prev'  => round($valPrev, 2),
+                    'reduz' => $sign < 0,
                 ];
 
                 if (! empty($tpl['key'])) {
@@ -795,6 +816,7 @@ class DreService
                         'v'      => round($it['v'], 2),
                         'prev'   => round($it['prev'], 2),
                         'indent' => $indent,
+                        'reduz'  => $sign < 0,
                     ];
                 }
             } elseif ($type === 'subtotal') {

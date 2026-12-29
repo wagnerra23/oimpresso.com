@@ -45,9 +45,9 @@
         if ($baseRL <= 0) return '0,0%';
         return number_format(($v / $baseRL) * 100.0, 1, ',', '.').'%';
     };
-    $deltaFn = function(float $v, float $prev): string {
-        if ($prev == 0.0) return '—';
-        $d = (($v - $prev) / abs($prev)) * 100.0;
+    $deltaFn = function(array $l): string {
+        $d = \Modules\Financeiro\Services\DreService::variacaoPct($l);
+        if ($d === null) return '—';
         $sign = $d > 0 ? '+' : '';
         return $sign . number_format($d, 0, ',', '.').'%';
     };
@@ -71,8 +71,8 @@
                 $prev = (float) ($l['prev'] ?? 0.0);
                 $highlight = !empty($l['highlight']);
                 $indent = (int) ($l['indent'] ?? 0);
-                $deltaVal = $prev != 0.0 ? (($v - $prev) / abs($prev)) * 100.0 : 0.0;
-                $deltaClass = $deltaVal > 0 ? 'pos' : ($deltaVal < 0 ? 'neg' : '');
+                // A cor diz se foi bom para o resultado; o sinal diz se a linha subiu ou caiu.
+                $deltaClass = $prev == 0.0 || $v == $prev ? '' : ($v > $prev ? 'pos' : 'neg');
                 $vClass = $v >= 0 ? 'pos' : 'neg';
                 $rowClass = $type . ($highlight ? ' highlight' : '');
             @endphp
@@ -81,7 +81,7 @@
                 <td class="num @if($type === 'subtotal' && !$highlight) {{ $vClass }} @endif">{{ $fmt($v) }}</td>
                 <td class="num">{{ $pctFn($v) }}</td>
                 <td class="num">{{ $fmt($prev) }}</td>
-                <td class="num @if(!$highlight) {{ $deltaClass }} @endif">{{ $deltaFn($v, $prev) }}</td>
+                <td class="num @if(!$highlight) {{ $deltaClass }} @endif">{{ $deltaFn($l) }}</td>
             </tr>
         @endforeach
     </tbody>

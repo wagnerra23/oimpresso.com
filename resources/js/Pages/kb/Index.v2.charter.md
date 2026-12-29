@@ -115,6 +115,10 @@ documentos no meio, documento aberto à direita — com busca instantânea e `�
 >
 > ⚠️ **Toca o menu do ERP** (`Modules/KB/Http/Controllers/DataController.php`) — é produto, [W] confirma.
 
+> **Forma da lateral ([W] 2026-12-29):** o bloco de atalhos do protótipo fica recolhido numa linha e as
+> etiquetas mostram 8, com "Ver mais". O título vivo é "Base de Conhecimento" e o subtítulo conta artigos,
+> como no protótipo. Prova: UC-KBV2-18.
+
 ## 2. O que a tela mostra (isto é o contrato)
 
 Os **documentos canônicos que já existem** no repositório e que um robô (`KbBridgeFromMcpJob`) copia

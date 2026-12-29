@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1351 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1346 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -66,7 +66,6 @@
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Psicologia`](#psicologia) | 5 | 0 | 0 | 0 | 5 |
 | [`Relatorios`](#relatorios) | 5 | 1 | 0 | 0 | 4 |
-| [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 5 | 0 | 0 | 0 | 5 |
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
@@ -1837,17 +1836,6 @@
 - **US-REL-001** — Relatório montável pelo usuário, salvo e enviado por agenda _(`p2`)_
 - **US-REL-005** — Sobra de bobina por lote no grupo Gráfica _(`p2` · @wagner)_
 - **US-REL-006** — m² produzido vs vendido no grupo Gráfica _(`p2` · @wagner)_
-
-## Spreadsheet
-
-
-### todo
-
-- **US-SHEET-001** — Criar planilha nova
-- **US-SHEET-002** — Listar e editar planilhas do business
-- **US-SHEET-003** — Share via link (público read-only)
-- **US-SHEET-004** — Post-share (revogar / listar shares ativos)
-- **US-SHEET-005** — Embed view (iframe-friendly)
 
 ## TerapiaOcupacional
 
