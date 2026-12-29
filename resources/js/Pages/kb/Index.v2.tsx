@@ -29,7 +29,6 @@ import {
   Map as MapIcon,
   Wrench,
   HeartPulse,
-  Network,
   BookOpen,
 } from 'lucide-react';
 
@@ -353,26 +352,8 @@ function KbIndexV2(props: KbIndexProps) {
       setReverifying(false);
     }
   };
-  const summarizeAI = (id: number) => {
-    // TODO[CL]: ONDA 4 — POST /kb/ai/summarize/{slug}
-    toast.info('Resumo IA — em breve (ONDA 4)');
-  };
-  const onPresent = () => {
-    // TODO[CL]: ONDA 5 — KBPresenter slides
-    toast.info('Modo apresentação — em breve (ONDA 5)');
-  };
-  const onPrint = () => {
-    // TODO[CL]: ONDA 5 — KBPrintSOP modal
-    toast.info('Imprimir SOP — em breve (ONDA 5)');
-  };
-  const onHistory = () => {
-    // TODO[CL]: ONDA 3 — GET /kb/nodes/{slug}/versions + restore
-    toast.info('Histórico de versões — em breve (ONDA 3)');
-  };
-  const onEdit = () => {
-    // Composer depende da decisão B9 — só avisa, não muda estado.
-    toast.info('Composer — em breve (ONDA 3)');
-  };
+  // Resumo por IA, histórico, apresentar, imprimir e editar não têm tela ainda: sem handler, o
+  // NodeReader não desenha o botão ([W] 2026-12-29). O Grafo saiu do cabeçalho pelo mesmo motivo.
 
   // ──────────────────────────────────────────────────────────────
   return (
@@ -414,20 +395,6 @@ function KbIndexV2(props: KbIndexProps) {
               <Wrench size={13} className="mr-1.5" />
               Troubleshooter
             </Button>
-            {can.graph_view && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 text-xs"
-                onClick={() => {
-                  // TODO[CL]: ONDA 5 — router.visit('/kb/graph')
-                  toast.info('Visualização-grafo — ONDA 5');
-                }}
-              >
-                <Network size={13} className="mr-1.5" />
-                Grafo
-              </Button>
-            )}
             <Button
               variant="ghost"
               size="sm"
@@ -554,11 +521,6 @@ function KbIndexV2(props: KbIndexProps) {
             can.write && !usingMock ? () => activeNode && reverify(activeNode.slug) : undefined
           }
           reverifying={reverifying}
-          onSummarizeAI={() => activeNode && summarizeAI(activeNode.id)}
-          onPresent={onPresent}
-          onPrint={onPrint}
-          onHistory={onHistory}
-          onEdit={onEdit}
           onPickRelated={openNode}
           onPickByRef={pickByRef}
           onPickTag={onPickTag}

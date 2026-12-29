@@ -93,6 +93,14 @@ describe('UC-KBV2-10 · nenhuma ação afirma sucesso sem gravar', () => {
     expect(screen.getByTitle('Confirmar que continua válido')).toBeTruthy();
   });
 
+  it('nenhum botão "em breve": resumo, histórico, apresentar, imprimir, editar e grafo não aparecem, mesmo com permissão', () => {
+    abrirNo();
+    expect(screen.getByRole('button', { name: /Trilhas/ })).toBeTruthy();
+    for (const nome of [/Resumir IA/, /Histórico/, /Apresentar/, /Imprimir/, /Editar/, /Grafo/]) {
+      expect(screen.queryByRole('button', { name: nome })).toBeNull();
+    }
+  });
+
   it('re-verificar faz POST na rota real e só diz sucesso depois do 2xx', async () => {
     abrirNo();
     fireEvent.click(screen.getByTitle('Confirmar que continua válido'));

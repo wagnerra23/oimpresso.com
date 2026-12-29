@@ -73,11 +73,11 @@ interface Props {
   /** true enquanto o POST de re-verificar está em voo. */
   reverifying?: boolean;
   onAttachToOS?: () => void;
-  onSummarizeAI: () => void;
-  onPresent: () => void;
-  onPrint: () => void;
-  onHistory: () => void;
-  onEdit: () => void;
+  onSummarizeAI?: () => void;
+  onPresent?: () => void;
+  onPrint?: () => void;
+  onHistory?: () => void;
+  onEdit?: () => void;
   onPickRelated: (id: number) => void;
   /** chamado quando clica em "#kb-NNN" inline */
   onPickByRef: (ref: string) => void;
@@ -415,7 +415,9 @@ export default function NodeReader({
         )}
       </div>
 
-      {/* Footer actions */}
+      {/* Footer actions — some quando nenhuma ação tem handler. */}
+      {(onVoteHelpful || onVoteOutdated || onReverify || onAttachToOS || (onSummarizeAI && canAiAsk) ||
+        onHistory || onPresent || onPrint || (onEdit && canWrite)) && (
       <footer className="border-t border-border px-5 py-3 flex flex-wrap items-center gap-2 bg-muted/20">
         {onVoteHelpful && (
         <button
@@ -441,7 +443,7 @@ export default function NodeReader({
         )}
 
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          {canAiAsk && (
+          {onSummarizeAI && canAiAsk && (
             <button
               type="button"
               onClick={onSummarizeAI}
@@ -463,6 +465,7 @@ export default function NodeReader({
             <CheckCircle2 size={12} /> {reverifying ? 'Re-verificando…' : 'Re-verificar'}
           </button>
           )}
+          {onHistory && (
           <button
             type="button"
             onClick={onHistory}
@@ -471,6 +474,7 @@ export default function NodeReader({
           >
             <History size={12} /> Histórico
           </button>
+          )}
           {onAttachToOS && (
           <button
             type="button"
@@ -481,6 +485,7 @@ export default function NodeReader({
             <LinkIcon size={12} /> Anexar a OS
           </button>
           )}
+          {onPresent && (
           <button
             type="button"
             onClick={onPresent}
@@ -489,6 +494,8 @@ export default function NodeReader({
           >
             <Presentation size={12} /> Apresentar
           </button>
+          )}
+          {onPrint && (
           <button
             type="button"
             onClick={onPrint}
@@ -497,7 +504,8 @@ export default function NodeReader({
           >
             <Printer size={12} /> Imprimir SOP
           </button>
-          {canWrite && (
+          )}
+          {onEdit && canWrite && (
             <button
               type="button"
               onClick={onEdit}
@@ -509,6 +517,7 @@ export default function NodeReader({
           )}
         </div>
       </footer>
+      )}
     </section>
   );
 }

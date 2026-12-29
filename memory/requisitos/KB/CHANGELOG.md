@@ -10,6 +10,7 @@ id: requisitos-kb-changelog
 ## 2026-12-29 — tela da `/kb` mais limpa ([W])
 
 - Atalhos recolhidos numa linha; 8 etiquetas à vista; cabeçalho da lista sem corte; lupa da busca fora do texto.
+- Saem os seis botões que só diziam "em breve" (Resumir IA, Histórico, Apresentar, Imprimir SOP, Editar, Grafo).
 - Título e prévia sem marcas de markdown nem título repetido. "SOPs" vira "artigos".
 
 ## 2026-12-29 — a `/kb` alcança todos os documentos (US-KB-008)
