@@ -55,6 +55,7 @@ Editar produto existente reusando estrutura Create.tsx 100% — diferença é `u
   - _Exceção datada (2026-11-25, UC-PEDIT-32): no ramo do produto variável o `update()` passou a ler `variacoes_editadas` (só as linhas mexidas, presas ao produto). O `product_variation_edit` do Blade não mudou._
   - _Exceção datada (2026-11-25, UC-PEDIT-35): com `submit_type=update_n_edit_opening_stock` vindo da tela React (cabeçalho `X-Inertia`), o `update()` devolve `Inertia::location` para o estoque inicial em vez do 302, como o `store()` já faz no Novo (UC-PCAD-21). Pelo Blade, igual._
   - _Exceção datada (2026-12-25, UC-PEDIT-40/41): `secondary_unit_id` e os campos dos módulos (`product_form_fields`) passam a preservar quando a chave não vem, como as outras; trocar o SKU do simples ou do composto troca também o `sub_sku` da variação._
+  - _Exceção datada (2026-12-28, UC-PEDIT-44): o `update()` passou a aceitar `kit_na_nota` (`kit`, `pecas` ou vazio), só no composto e gravado só quando o campo vem._
 - ❌ NÃO recriar SKU server-side no client
 
 ## Pest GUARD

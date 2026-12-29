@@ -105,6 +105,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 
 - [CadastroDrawer.tsx](../../../resources/js/Pages/Produto/Cadastros/_components/CadastroDrawer.tsx)
 - [EditarSoArmazenagem.tsx](../../../resources/js/Pages/Produto/_components/EditarSoArmazenagem.tsx)
+- [KitNaNotaField.tsx](../../../resources/js/Pages/Produto/_components/KitNaNotaField.tsx)
 - [OrigemMercadoriaField.tsx](../../../resources/js/Pages/Produto/_components/OrigemMercadoriaField.tsx)
 - [AcoesDoCadastro.tsx](../../../resources/js/Pages/Produto/_components/formulario/AcoesDoCadastro.tsx)
 - [BlocoArmazenagem.tsx](../../../resources/js/Pages/Produto/_components/formulario/BlocoArmazenagem.tsx)
