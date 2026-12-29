@@ -4,7 +4,7 @@ irmaos: Vida.charter.md (lei) · Vida.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: bem que sumiu ou parou por falta de manutenção só aparece quando faz falta; a baixa errada muda o patrimônio da empresa.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-29"
 last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 
@@ -13,7 +13,7 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 > **Fonte:** [US-ASSET-010 e US-ASSET-012](../../../../memory/requisitos/AssetManagement/SPEC.md). **Status:** ✅ passa · 🧪 com teste, sem veredito da lane · ⬜ não verificado · ❌ quebrou.
 
 ## UC-VIDA-01 · Baixar e desfazer `[V0]` `[must]`
-- **Aceite:** Dado 10 unidades com residual de 60 cada · Quando baixo 3 vendidas por 100 · Então ficam 7 e o resultado é um prejuízo de 80; desfazer volta para 10, uma vez só. O que está com alguém não é baixado. Clique duplo manda uma vez, e a resposta de envio repetido não quebra a tela.
+- **Aceite:** Dado 10 unidades com residual de 60 cada · Quando baixo 3 vendidas por 100 · Então ficam 7 e o resultado é um prejuízo de 80; desfazer volta para 10, uma vez só. O que está com alguém não é baixado. Clique duplo manda uma vez; o servidor também grava uma vez só o mesmo envio repetido em segundos, e a resposta de envio repetido não quebra a tela.
 - **Teste:** `tests/Feature/Estoque/VidaDoBemTest.php` (servidor) · `tests/js/patrimonio-vida.test.tsx` (tela)
 - **Status: 🧪**
 
