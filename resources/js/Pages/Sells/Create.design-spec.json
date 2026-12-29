@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "11b12cf88f",
+  "measured_against_sha": "1dc7189434",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -38,6 +38,7 @@
       "CrediarioParcelas (./_components/CrediarioParcelas)",
       "FilaSemInternet (./_components/FilaSemInternet)",
       "LiberarDesconto (./_components/LiberarDesconto)",
+      "LinhaDoIcmsSt (./_components/LinhaDoIcmsSt)",
       "LinhasDosDescontosDaLoja (./_components/DescontosDaLojaNaVenda)",
       "PagarRestanteEm (./_components/PagarRestanteEm)",
       "PaymentRow (./_components/PaymentRow)",
@@ -98,8 +99,10 @@
     ]
   },
   "hooks": [
+    "camposDoIcmsSt",
     "useAuth",
-    "useBusiness"
+    "useBusiness",
+    "useIcmsSt"
   ],
   "violations": {
     "raw_oklch": 0,
@@ -111,7 +114,7 @@
   },
   "totals": {
     "canon_components": 15,
-    "local_components": 66,
+    "local_components": 67,
     "uses_layout_primitives": true,
     "structural_violations": 8
   }

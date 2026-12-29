@@ -237,3 +237,35 @@ it('UC-PLED-08 · [T0] planilha nova não entra em pasta de outro negócio', fun
         ->assertRedirect(url('/spreadsheet/sheets'));
     expect((int) DB::table('sheet_spreadsheets')->where('name', 'SG nova minha')->value('folder_id'))->toBe($minhaPasta);
 });
+
+// ── 1.2 Pacote ────────────────────────────────────────────────────────────────────────────
+
+it('UC-PLED-09 · sem o módulo no pacote não abro, não gravo e não excluo planilha, mesmo a minha', function () {
+    sgPacote(false);
+    $eu = sgUser($this, $this->sgBiz);
+    $minha = sgPlanilha($this, $this->sgBiz, (int) $eu->id, 'SG minha');
+    $this->actingAs($eu);
+
+    $this->get('/spreadsheet/sheets/'.$minha)->assertForbidden();
+    $this->put('/spreadsheet/sheets/'.$minha, ['name' => 'SG sobrescrita', 'sheet_data' => ['x' => 1]])->assertForbidden();
+    $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+        ->delete('/spreadsheet/sheets/'.$minha)->assertForbidden();
+
+    expect(DB::table('sheet_spreadsheets')->where('id', $minha)->value('name'))->toBe('SG minha');
+});
+
+it('UC-PLED-10 · com o módulo no pacote a minha abre, grava e exclui; /edit não existe', function () {
+    $eu = sgUser($this, $this->sgBiz);
+    $minha = sgPlanilha($this, $this->sgBiz, (int) $eu->id, 'SG minha');
+    $this->actingAs($eu);
+
+    $this->get('/spreadsheet/sheets/'.$minha)->assertOk();
+    // A rota `edit` está fora do resource; o método morto (Blade inexistente) saiu do controller.
+    $this->get('/spreadsheet/sheets/'.$minha.'/edit')->assertNotFound();
+    $this->put('/spreadsheet/sheets/'.$minha, ['name' => 'SG gravada', 'sheet_data' => ['x' => 1]]);
+    expect(DB::table('sheet_spreadsheets')->where('id', $minha)->value('name'))->toBe('SG gravada');
+
+    $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+        ->delete('/spreadsheet/sheets/'.$minha)->assertOk();
+    expect(DB::table('sheet_spreadsheets')->where('id', $minha)->exists())->toBeFalse();
+});

@@ -129,7 +129,7 @@ const DETALHE: DetalheProdutoDados = {
   composicao: [], composicao_total_exc: null,
   estoque: [local('Matriz', 3, 12), local('Filial', 5, 0)],
   estoque_totais: null,
-  fiscal: { ncm: '', cest: '', cfop_interno: '', cfop_externo: '', cst_csosn: '', cst_pis: '', cst_cofins: '', cst_ipi: '', origem: '0', origem_por_produto: false, link_modulo: null },
+  fiscal: { ncm: '', cest: '', origem: '0', origem_por_produto: false, link_modulo: null },
   prateleiras: { colunas: { prateleira: false, fileira: false, posicao: false }, linhas: [] },
 } as DetalheProdutoDados;
 

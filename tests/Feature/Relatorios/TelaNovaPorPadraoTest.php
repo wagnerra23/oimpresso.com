@@ -177,7 +177,7 @@ function rtnDosDois($teste, string $relatorio, array $q, int $imposto): array
                 $nova[$tipo] = rtnLinhasDaNova($teste, 'tax-report', $q + ['tipo' => $tipo], fn (array $l) => [$l['total'], $l['impostos'][(string) $imposto]]);
             }
             $classica['diferenca'] = [[(float) $teste->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/reports/tax-report?'.http_build_query($q))->json('tax_diff')]];
-            $nova['diferenca'] = [[(float) rtnNova($teste, 'tax-report', $q)['resumo']['diferenca']]];
+            $nova['diferenca'] = [[(float) rtnNova($teste, 'tax-report', $q + ['tipo' => 'purchase'])['resumo']['diferenca']]];
 
             return [$classica, $nova];
         default: // profit-loss: os números do HTML do partial, na ordem em que aparecem

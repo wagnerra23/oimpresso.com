@@ -107,6 +107,7 @@ import {
   type TabelaDePreco,
 } from './_components/v3/tabela-preco-dominio';
 import type { CatalogoPorMedida, Composicao } from './_components/v3/grafica-dominio';
+import { useIcmsSt } from '@/Hooks/useIcmsSt';
 import { OrcamentoSalvo, type EnvioDoOrcamento } from './_components/v3/OrcamentoSalvo';
 import { buscarClientes, criarCliente } from './_components/v3/cliente-gravacao-api';
 import {
@@ -215,6 +216,8 @@ type Props = {
     funcionarios?: Executante[];
     /** Contas do Financeiro (UC-V436): a conta de destino da parcela. Ausente = conta escondida. */
     contas?: ContaDaParcela[];
+    /** US-SELL-078: a empresa pode ter ICMS-ST na venda. */
+    icmsStNaVenda?: boolean;
     /** Aba Produção do item (UC-V449): postos da Produção e locais de estoque da empresa. */
     postos?: { id: number; nome: string }[];
     locaisEstoque?: { id: number; nome: string }[];
@@ -485,13 +488,13 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const vImposto = gravacao ? 0 : submitSafe(baseTrib * 0.18);
   const vFrete = submitSafe(parseBR(frete));
   const vAcr = submitSafe(parseBR(acr));
-  const total = gravacao
+  const totalSemSt = gravacao
     ? totalParaGravar({ itens: itens.map(paraGravar), descTipo, descVal, frete, config: gravacao.config })
     : submitSafe(baseTrib + vImposto + vFrete + vAcr);
   /* O que o arredondamento da empresa somou ao total (UC-V392) — vira linha no resumo. */
   const arredondamento = gravacao
     ? submitSafe(
-        total -
+        totalSemSt -
           totalParaGravar({
             itens: itens.map(paraGravar),
             descTipo,
@@ -501,6 +504,21 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           }),
       )
     : 0;
+  /* US-SELL-078: o ST entra por cima do total já arredondado, que é a base que a NF-e usa. */
+  const stNaVenda = gravacao?.icmsStNaVenda === true;
+  const consultaSt = useMemo(
+    () => ({
+      location_id: gravacao?.locationId ?? null,
+      contact_id: contatoDaVenda,
+      itens: itens.flatMap((l) =>
+        l.ids?.variationId ? [{ variation_id: l.ids.variationId, quantidade: parseBR(l.qtd), valor_unitario: parseBR(l.preco) }] : []),
+      total_sem_st: totalSemSt,
+      frete: vFrete,
+    }),
+    [gravacao?.locationId, contatoDaVenda, itens, totalSemSt, vFrete],
+  );
+  const icmsSt = useIcmsSt(stNaVenda, consultaSt);
+  const total = submitSafe(totalSemSt + icmsSt.valor);
   const pago = submitSafe(pags.reduce((s, p) => s + parseBR(p.v), 0));
   const saldo = submitSafe(total - pago);
   const payStatus = pago <= 0 ? 'due' : saldo > 0.005 ? 'partial' : 'paid';
@@ -763,6 +781,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       ...(gravacao.contas ? { planoDeParcelas: parcelas, contas: gravacao.contas } : {}),
       beneficiarios: beneficiarios.length,
       creditoCliente: cliGravacao?.credito ?? 0,
+      ...(stNaVenda ? { icmsSt: icmsSt.valor } : {}),
     };
     /* Orçamento reaberto (UC-V419/V420): o mesmo update de sempre, PUT /pos/{id}. "Salvar como
        orçamento" mantém o status; "Transformar em venda" (orcamento=false) muda para final. */
@@ -1497,6 +1516,12 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
               <Res l="Imposto" v={fmtBR(vImposto)} />
               <Res l="Acréscimo" v={vAcr ? `+ ${fmtBR(vAcr)}` : fmtBR(0)} tom={vAcr ? 'warning' : undefined} />
               <Res l="Frete" v={fmtBR(vFrete)} />
+              {icmsSt.valor > 0 && <Res l="ICMS-ST" v={`+ ${fmtBR(icmsSt.valor)}`} />}
+              {icmsSt.erro && (
+                <p role="alert" className="text-warning-fg">
+                  Não deu para calcular o ICMS-ST. Se esta venda tiver, ela não grava e o sistema diz o valor.
+                </p>
+              )}
               {arredondamento !== 0 && (
                 <Res l="Arredondamento" v={`${arredondamento > 0 ? '+ ' : '− '}${fmtBR(Math.abs(arredondamento))}`} />
               )}
@@ -1749,7 +1774,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
               size="lg"
               variant={gravacao ? 'outline' : 'default'}
               className="w-full"
-              disabled={!itens.length || (!gravacao && !podeExecutar) || temInvalida || gravando || reprecificando}
+              disabled={!itens.length || (!gravacao && !podeExecutar) || temInvalida || gravando || reprecificando || icmsSt.calculando}
               onClick={executarAcao}
             >
               {gravacao ? (edicao ? (edicao.status === 'draft' ? 'Salvar rascunho' : 'Salvar orçamento') : 'Salvar como orçamento') : (atual.acao ?? 'Sem ação disponível')}
@@ -1776,7 +1801,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
             )}
             {/* Reaberto, "Finalizar venda" vira "Transformar em venda" (UC-V420), só com a alçada de criar venda. */}
             {gravacao && (!edicao || edicao.podeConverter) && (
-              <Button size="lg" className="w-full" disabled={!itens.length || temInvalida || gravando || reprecificando} onClick={() => gravar()}>
+              <Button size="lg" className="w-full" disabled={!itens.length || temInvalida || gravando || reprecificando || icmsSt.calculando} onClick={() => gravar()}>
                 {gravando ? 'Gravando…' : reprecificando ? 'Aplicando a tabela…' : edicao ? 'Transformar em venda' : 'Finalizar venda'}
               </Button>
             )}

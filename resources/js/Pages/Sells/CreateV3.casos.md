@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
 # Casos de Uso & Aceite — Venda V3 (preview)
@@ -1968,6 +1968,8 @@ Valor: nenhum. O teste confere que quantidade e preço enviados não mudam, e o 
 - **E** item sem medida e sem nada preenchido não manda linha de produção; com a observação interna, manda.
 - **E** reaberto o orçamento, a observação interna volta na linha.
 
+- 2026-12-28 · [W+C] o ICMS-ST entra no total da V3, depois do arredondamento da empresa: a base da NF-e é o total já arredondado (US-SELL-078, casos UC-VST-08 a 11 em `Create.casos.md`).
+
 ## UC-V451 · Gravando, a peça reservada para outra venda ou OS aparece no lançamento e na linha
 
 **Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (tela, verde local em 2026-12-28) e `tests/Feature/Estoque/VendaDePecaReservadaTest.php` (servidor, UC-SRES-01 a 09, lane do Estoque). NASCE SEM RUN: sem veredito no manifesto ainda.
@@ -1981,3 +1983,4 @@ Valor: nenhum. O teste confere que quantidade e preço enviados não mudam, e o 
 - **E** o orçamento reaberto não conta a reserva dele mesmo; sem reserva, ou sem a gravação, nada aparece.
 
 Valor: nenhum.
+- 2026-12-29 · [W+C] `last_run` 2026-12-28 → 2026-12-29 (G-6): revisão, não run novo. A data é a do merge do main nesta tela; contra o main, o `CreateV3.tsx` só acrescenta o que está descrito acima. Nenhum UC foi reexecutado à mão.

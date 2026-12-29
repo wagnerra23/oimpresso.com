@@ -2801,6 +2801,46 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Multi-tenant Tier 0: cobrança, conta e pendência só da empresa do arquivo ou da fatura.
 
 
+### US-FIN-111 · O que falta lançar para analisar a DRE do ramo da empresa — **P1**
+
+> owner: — · priority: p1 · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/DadosParaAnalisarDre.php` · `Modules/Financeiro/Console/Commands/ConferirDreCommand.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/DadosParaAnalisarDreContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nada muda. `financeiro:conferir-dre --dados` só conta registros e não grava nada.
+
+| Precisa | Quem |
+|---|---|
+| Atividade escolhida, itens vendidos com custo, salários e impostos do mês | todas |
+| OS de produção com custo | Comunicação visual, Gráfica rápida, Offset, Brindes, Têxtil, Fachadas |
+| OS concluída que virou venda, e receita de produto separada da de serviço | Comunicação visual, Fachadas, Oficina |
+
+**Aceite:**
+- [ ] A lista sai da atividade escolhida em Fluxos e regras; sem atividade, mede tudo.
+- [ ] Cada item diz pronto, em parte, falta ou nada a medir, com a contagem e o que fazer.
+- [ ] O que não havia para medir não aparece como falta.
+- [ ] Multi-tenant Tier 0: toda leitura filtra a empresa.
+
+### US-FIN-109 · Conferir se cada venda, compra e despesa chegou à DRE — **P1**
+
+> owner: — · priority: p1 · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/ConferenciaDaDre.php` · `Modules/Financeiro/Console/Commands/ConferirDreCommand.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/ConferenciaDaDreContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nada muda. O comando `financeiro:conferir-dre` só lê e mostra no terminal (ADR 0482 D-G7). O agendamento diário não faz parte desta US.
+
+**Aceite:**
+- [ ] Por empresa e mês, mostra o lançado, o que está na DRE e a diferença de vendas, compras, despesas, devoluções, folha, descontos e perdas de estoque.
+- [ ] Cada operação tem uma causa só: chegou, chegou pelo caixa, está em outro mês, valor diferente, linha errada, conta fora do resultado, paga com a conta cancelada ou sem conta.
+- [ ] Acusa o que a DRE conta a mais: operação desfeita, compra não recebida, venda contada na conta dela e no fechamento do caixa.
+- [ ] O que a conferência diz que está na DRE bate com o que a DRE mostra.
+- [ ] Conta migrada do sistema antigo é ligada à venda pelo metadata, e não aparece como venda sem conta.
+- [ ] Multi-tenant Tier 0: toda leitura filtra a empresa.
+
 ### US-FIN-108 · O que a sexta avaliação reprovou — **P0**
 
 > owner: — · priority: p0 · status: done · type: story
