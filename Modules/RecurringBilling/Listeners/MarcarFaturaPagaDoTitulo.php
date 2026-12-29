@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Financeiro\Events\TituloQuitacaoMudou;
 use Modules\RecurringBilling\Events\InvoicePaid;
+use Modules\RecurringBilling\Jobs\CancelarCobrancasDaFaturaPagaJob;
 use Modules\RecurringBilling\Models\Invoice;
 
 /**
@@ -18,6 +19,7 @@ use Modules\RecurringBilling\Models\Invoice;
  * automática não era emitida. Este listener escuta a porta pública do Financeiro
  * (`TituloQuitacaoMudou`) e:
  *  - título quitado → fatura `paid` + `InvoicePaid` uma vez;
+ *  - o boleto que ela ainda tem em aberto cai no banco (US-FIN-103);
  *  - título que deixou de ser quitado (estorno) → fatura paga volta a `open`
  *    (vencida é derivada do vencimento, não é status gravado).
  *
@@ -92,6 +94,10 @@ final class MarcarFaturaPagaDoTitulo
             return ['paga', $fatura];
         });
 
+        // US-FIN-103: recebida por aqui, o boleto dela não pode seguir valendo no banco.
+        if (in_array($status, ['paga', 'ja_paga'], true) && ! $event->semDinheiro()) {
+            CancelarCobrancasDaFaturaPagaJob::seHouver($biz, (int) $event->origemId);
+        }
         if ($status === 'valor_insuficiente') {
             Log::warning('recurringbilling.fatura: título quitado com menos que a fatura — não marcada paga', [
                 'business_id' => $biz, 'titulo_id' => $event->tituloId, 'fatura_id' => $event->origemId,
