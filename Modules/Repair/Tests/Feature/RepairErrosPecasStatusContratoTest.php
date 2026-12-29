@@ -61,7 +61,7 @@ function repOs(object $t): int
 function repSalvarPecas(object $t, int $os, int $statusId)
 {
     // O fluxo real: a troca de status para concluído passa pela tela de peças, que lê este dado.
-    session(['repair_status_update_data' => ['status_id' => $statusId]]);
+    session(["repair_status_update_data.{$os}" => ['status_id' => $statusId]]);
 
     return $t->post("/repair/job-sheet/save-parts/{$os}", [
         'parts' => [(string) $t->variacao => ['quantity' => 3]],
@@ -96,6 +96,69 @@ it('caminho feliz: peças + conclusão pela tela de peças geram a mesma venda e
         ->and((float) $venda->total_before_tax)->toBe(60.0);  // só as peças
     expect(EstoqueFixture::currentStock($this->peca, 0, $this->local))->toBe(7.0); // 10 − 3
     expect(session('status')['success'] ?? null)->toBeTrue();
+});
+
+it('UC-JSP-13: o pedido de concluir uma OS não conclui a outra, e cada uma guarda o seu', function () {
+    [$a, $b] = [repOs($this), repOs($this)];
+    $pedir = fn (int $os) => $this->put("/repair/job-sheet-update/{$os}/status", ['status_id' => $this->pronto], ['X-Requested-With' => 'XMLHttpRequest'])->assertJson(['success' => true]);
+    $salvar = fn (int $os) => $this->post("/repair/job-sheet/save-parts/{$os}", ['parts' => [(string) $this->variacao => ['quantity' => 1]], 'status_id' => $this->pronto]);
+    $situacao = fn (int $os) => (int) DB::table('repair_job_sheets')->where('id', $os)->value('status_id');
+    $vendas = fn (int $os) => DB::table('transactions')->where('repair_job_sheet_id', $os)->count();
+
+    $pedir($a);
+    $salvar($b)->assertRedirect(); // abriu a outra OS e salvou as peças dela
+    expect($situacao($b))->toBe($this->aberto)->and($vendas($b))->toBe(0)->and($situacao($a))->toBe($this->aberto);
+
+    $pedir($b); // dois pedidos ao mesmo tempo: um não apaga o outro
+    $salvar($a)->assertRedirect();
+    expect($situacao($a))->toBe($this->pronto)->and($vendas($a))->toBe(1)->and($situacao($b))->toBe($this->aberto)->and($vendas($b))->toBe(0);
+    $salvar($b)->assertRedirect();
+    expect($situacao($b))->toBe($this->pronto)->and($vendas($b))->toBe(1);
+    expect(EstoqueFixture::currentStock($this->peca, 0, $this->local))->toBe(8.0); // 10 − 1 − 1
+});
+
+it('UC-JSP-14: OS com venda valendo recusa mudar as peças; reabrir libera, e a conta fecha', function () {
+    $os = repOs($this);
+    repSalvarPecas($this, $os, $this->pronto)->assertRedirect();
+    $peca = (string) $this->variacao;
+    $retrato = fn (): array => [
+        JobSheet::query()->findOrFail($os)->quantidadesDasPecas(),
+        DB::table('transactions')->where('repair_job_sheet_id', $os)->whereNull('cancelled_at')->pluck('final_total')->map(fn ($v) => (float) $v)->all(),
+        EstoqueFixture::currentStock($this->peca, 0, $this->local),
+    ];
+    $antes = $retrato();
+    expect($antes)->toBe([[$this->variacao => 3.0], [210.0], 7.0]);
+
+    foreach ([[$peca => ['quantity' => 5]], [$peca => ['quantity' => 1]], []] as $outras) {
+        $this->post("/repair/job-sheet/save-parts/{$os}", ['parts' => $outras])->assertRedirect();
+        expect(session('status')['success'] ?? null)->toBeFalse()->and(session('status')['msg'])->toContain('já gerou a venda')->and($retrato())->toBe($antes);
+    }
+    // Salvar sem mudar nada continua valendo.
+    $this->post("/repair/job-sheet/save-parts/{$os}", ['parts' => [$peca => ['quantity' => 3]]])->assertRedirect();
+    expect(session('status')['success'] ?? null)->toBeTrue()->and($retrato())->toBe($antes);
+
+    JobSheet::query()->findOrFail($os)->update(['status_id' => $this->aberto]); // reabriu
+    expect($retrato())->toBe([[$this->variacao => 3.0], [], 10.0]);
+    session(["repair_status_update_data.{$os}" => ['status_id' => $this->pronto]]);
+    $this->post("/repair/job-sheet/save-parts/{$os}", ['parts' => [$peca => ['quantity' => 5]], 'status_id' => $this->pronto])->assertRedirect();
+    expect($retrato())->toBe([[$this->variacao => 5.0], [250.0], 5.0]); // 150 + 5 × 20; 10 − 5
+});
+
+it('UC-JSP-14: OS concluída sem venda valendo também recusa mudar as peças, e reabrir libera', function () {
+    $os = repOs($this);
+    repSalvarPecas($this, $os, $this->pronto)->assertRedirect();
+    DB::table('transactions')->where('repair_job_sheet_id', $os)->update(['cancelled_at' => now()]); // a venda foi cancelada, a OS segue concluída
+    $pecas = fn (): array => JobSheet::query()->findOrFail($os)->quantidadesDasPecas();
+    $salvar = fn (int $q) => $this->post("/repair/job-sheet/save-parts/{$os}", ['parts' => [(string) $this->variacao => ['quantity' => $q]]])->assertRedirect();
+
+    $salvar(5);
+    expect(session('status')['success'] ?? null)->toBeFalse()->and(session('status')['msg'])->toContain('já está concluída')->and($pecas())->toBe([$this->variacao => 3.0]);
+    $salvar(3); // sem mudar nada
+    expect(session('status')['success'] ?? null)->toBeTrue();
+
+    DB::table('repair_job_sheets')->where('id', $os)->update(['status_id' => $this->aberto]);
+    $salvar(5);
+    expect(session('status')['success'] ?? null)->toBeTrue()->and($pecas())->toBe([$this->variacao => 5.0]);
 });
 
 it('falha na troca de status desfaz as peças e a resposta não anuncia sucesso', function () {

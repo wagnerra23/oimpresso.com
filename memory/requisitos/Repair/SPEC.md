@@ -168,6 +168,7 @@ Escopo derivado do F1 PLAN em [`RUNBOOK-repair-settings.md`](RUNBOOK-repair-sett
 - [x] A folha mostra a situação da cobrança e o caminho até o título; quem não vê contas a receber não vê número nem valor.
 - [x] Outra empresa não abre a OS nem baixa o título.
 - [x] A venda da OS soma as peças e baixa o estoque: decisão [W] de 2026-12-21, entregue no [#12936](https://github.com/wagnerra23/oimpresso.com/pull/12936) (`Modules/Repair/Services/VendaDaOs.php`).
+- [x] Concluir uma OS não conclui outra, e OS concluída ou com venda valendo não muda as peças: `Modules/Repair/Tests/Feature/RepairErrosPecasStatusContratoTest.php` (UC-JSP-13, UC-JSP-14).
 - [ ] O que fazer com OS sem valor: hoje gera título zerado (regra de valor, [W]).
 - [ ] Gatilho da venda (decisão W1, [W]): o código cria a venda quando o **status legado** (`status_id`) vira concluído (`Modules/Repair/Observers/JobSheetObserver.php`); a ADR 0192 descreve o gatilho pela **etapa FSM** (`current_stage_id`). Hoje, avançar a OS até o fim pelo painel FSM não gera venda. Fica registrado como está até o [W] escolher.
 
