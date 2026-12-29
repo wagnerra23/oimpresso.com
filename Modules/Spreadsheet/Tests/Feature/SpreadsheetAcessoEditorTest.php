@@ -334,3 +334,82 @@ it('UC-PLAN-26 · quem passa a receber é avisado uma vez; quem só tem outra fu
     }
     expect((new $aviso($sheet))->toArray($colega))->toBe(['sheet_id' => $sheet]);
 });
+
+// ── Duas pessoas na mesma planilha — UC-PLED-23 ─────────────────────────────
+
+/** Versão que a tela recebe ao abrir. */
+function edVersao($test, int $id): string
+{
+    return (string) $test->get('/spreadsheet/sheets/'.$id)->assertOk()->viewData('page')['props']['planilha']['versao'];
+}
+
+function edConteudo(int $id): mixed
+{
+    return json_decode((string) DB::table('sheet_spreadsheets')->where('id', $id)->value('sheet_data'), true);
+}
+
+it('UC-PLED-23 · quem abriu a versão antiga não grava por cima de quem gravou antes', function () {
+    $dono = edUser($this, $this->edBiz);
+    $colega = edUser($this, $this->edBiz);
+    $id = edPlanilha($this, $this->edBiz, (int) $dono->id, 'ED dupla');
+    edCompartilha($id, 'user', (int) $colega->id);
+    $url = '/spreadsheet/sheets/'.$id;
+
+    $this->actingAs($dono);
+    $aberta = edVersao($this, $id);
+    $this->actingAs($colega);
+    expect(edVersao($this, $id))->toBe($aberta);
+
+    // O colega grava primeiro.
+    $this->put($url, ['name' => 'ED dupla', 'sheet_data' => ['v' => 'colega'], 'versao' => $aberta])->assertSessionHasNoErrors();
+    expect(edConteudo($id))->toBe(['v' => 'colega']);
+
+    // O dono, com a versão antiga, é recusado, quantas vezes tentar.
+    $this->actingAs($dono);
+    foreach ([1, 2] as $_) {
+        $this->put($url, ['name' => 'ED do dono', 'sheet_data' => ['v' => 'dono'], 'versao' => $aberta])->assertSessionHasErrors('versao');
+        expect(edConteudo($id))->toBe(['v' => 'colega']);
+        expect(edNome($id))->toBe('ED dupla');
+    }
+
+    // Abrindo a versão atual, grava.
+    $this->put($url, ['name' => 'ED do dono', 'sheet_data' => ['v' => 'dono'], 'versao' => edVersao($this, $id)])->assertSessionHasNoErrors();
+    expect(edConteudo($id))->toBe(['v' => 'dono']);
+});
+
+it('UC-PLED-23 · gravar em sequência, clique duplo e mover de pasta não viram conflito', function () {
+    $dono = edUser($this, $this->edBiz);
+    $id = edPlanilha($this, $this->edBiz, (int) $dono->id, 'ED sequencia');
+    $url = '/spreadsheet/sheets/'.$id;
+    $this->actingAs($dono);
+    $primeira = edVersao($this, $id);
+    $corpo = ['name' => 'ED sequencia', 'sheet_data' => ['v' => 1], 'versao' => $primeira];
+
+    $this->put($url, $corpo)->assertSessionHasNoErrors();
+    // Clique duplo: o mesmo pedido de novo.
+    $this->put($url, $corpo)->assertSessionHasNoErrors();
+    // A versão devolvida depois de gravar vale para a próxima gravação.
+    $segunda = edVersao($this, $id);
+    expect($segunda)->not->toBe($primeira);
+    // Só a data muda, como ao mover de pasta.
+    DB::table('sheet_spreadsheets')->where('id', $id)->update(['updated_at' => now()->addMinute()]);
+    $this->put($url, ['sheet_data' => ['v' => 2], 'versao' => $segunda] + $corpo)->assertSessionHasNoErrors();
+    expect(edConteudo($id))->toBe(['v' => 2]);
+});
+
+it('UC-PLED-24 · falha ao gravar volta como erro, não como gravação feita', function () {
+    $dono = edUser($this, $this->edBiz);
+    $id = edPlanilha($this, $this->edBiz, (int) $dono->id, 'ED falha');
+    $this->actingAs($dono);
+    $quebrar = true;
+    Spreadsheet::updating(function () use (&$quebrar) {
+        if ($quebrar) {
+            throw new \RuntimeException('falha simulada');
+        }
+    });
+
+    $this->put('/spreadsheet/sheets/'.$id, ['name' => 'ED falha', 'sheet_data' => ['v' => 1]])->assertSessionHasErrors('gravar');
+    $quebrar = false;
+
+    expect(edConteudo($id))->toBe(['celula' => 'original']);
+});

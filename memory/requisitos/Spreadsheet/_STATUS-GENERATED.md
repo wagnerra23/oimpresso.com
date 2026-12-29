@@ -17,25 +17,15 @@ authority: generated
 | Elo | Quantidade |
 |---|---:|
 | US no SPEC | 11 |
-| CU no SDD | 0 |
+| CU no SDD | 9 |
 | Telas (.tsx) | 2 |
 | Telas com `casos.md` | 2 |
-| UC declarados | 46 |
-| UC com teste que os cita | 46 |
+| UC declarados | 50 |
+| UC com teste que os cita | 50 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
-| Lacuna | O que falta escrever |
-|---|---|
-| `US-SHEET-001` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Criar planilha |
-| `US-SHEET-002` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Listar, abrir e editar |
-| `US-SHEET-004` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Ver e tirar compartilhamentos |
-| `US-SHEET-006` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Compartilhar dentro do negócio |
-| `US-SHEET-007` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Organizar em pastas |
-| `US-SHEET-008` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Importar .xlsx |
-| `US-SHEET-009` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Excluir |
-| `US-SHEET-010` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Avisar quem recebeu |
-| `US-SHEET-011` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — — Histórico sem o conteúdo |
+_Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **entregue** tem contrato._
 
 ### Backlog — NÃO é lacuna
 
@@ -46,8 +36,8 @@ authority: generated
 
 | US | status | Título |
 |---|---|---|
-| US-SHEET-003 | `desconhecido` | — Link público de leitura |
-| US-SHEET-005 | `desconhecido` | — Planilha embutida em outro site |
+| US-SHEET-003 | `cancelled` | — Link público de leitura |
+| US-SHEET-005 | `cancelled` | — Planilha embutida em outro site |
 
 ## UC por status
 
@@ -74,8 +64,10 @@ authority: generated
 | UC-PLAN-19 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-20 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-21 | Index | 🧪 aguarda veredito da lane |
-| UC-PLAN-22 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLAN-22 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-23 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-24 | Index | 🧪 aguarda veredito da lane |
+| UC-PLAN-25 | Index | 🧪 aguarda veredito da lane |
 | UC-PLAN-26 | Index | 🧪 aguarda veredito da lane |
 | UC-PLED-01 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-02 | Editor | 🧪 aguarda veredito da lane |
@@ -99,6 +91,8 @@ authority: generated
 | UC-PLED-20 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-21 | Editor | 🧪 aguarda veredito da lane |
 | UC-PLED-22 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-23 | Editor | 🧪 aguarda veredito da lane |
+| UC-PLED-24 | Editor | 🧪 aguarda veredito da lane |
 
 ---
 

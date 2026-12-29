@@ -21,8 +21,8 @@ related_adrs:
 
 # SDD — Planilhas
 
-> Derivado do código em `4c0b653` e dos casos `Index.casos.md` e `Editor.casos.md`. O que depende de
-> decisão do [W] está marcado como aberto, sem escolha feita aqui.
+> Derivado do código em `4c0b653` e dos casos `Index.casos.md` e `Editor.casos.md`. As decisões
+> do [W] estão na [SPEC](SPEC.md).
 
 ## §1 — Visão geral
 
@@ -66,7 +66,7 @@ excluir: a exclusão exige ter criado.
 
 1. **Criar.** Pela lista ("Criar planilha") ou dentro de uma pasta ("Criar aqui"). O negócio e o autor vêm da sessão.
 2. **Preencher.** Na grade ou importando `.xlsx`. O arquivo é lido no navegador; só o resultado vai para o servidor, ao salvar.
-3. **Gravar.** Botão "Salvar" ou "Atualizar", até 1 MB. Não há gravação automática nem controle de conflito: vale a última gravação (decisão 1 aberta).
+3. **Gravar.** Botão "Salvar" ou "Atualizar", até 1 MB. Não há gravação automática. A tela manda a versão que abriu (impressão do nome e do conteúdo); se a do banco já for outra, a rota recusa com aviso e nada é gravado (UC-PLED-23). Falha do servidor volta como erro (UC-PLED-24).
 4. **Organizar.** Criar e renomear pasta, mover a planilha para outra pasta ou para "Sem pasta". Não há excluir pasta.
 5. **Compartilhar.** Usuário, função ou tarefa do próprio negócio. Id de fora é ignorado. Salvar grava os novos e remove os desmarcados.
 6. **Avisar.** Novo usuário e quem tem a nova função recebem um aviso no sistema. Tarefa não gera aviso.
@@ -86,23 +86,53 @@ excluir: a exclusão exige ter criado.
 
 ## §6 — Casos de uso
 
-| CU | Caso | US | Contrato |
-|---|---|---|---|
-| CU-PLAN-01 | Ver as minhas e as recebidas, por pasta | US-SHEET-002 | UC-PLAN-01 a 05, 11, 20, 21 |
-| CU-PLAN-02 | Criar planilha, solta ou em pasta | US-SHEET-001 | UC-PLED-05, 08, 12 |
-| CU-PLAN-03 | Abrir, editar e gravar | US-SHEET-002 | UC-PLED-01 a 04, 06, 07, 09 a 11, 13 |
-| CU-PLAN-04 | Organizar em pastas | US-SHEET-007 | UC-PLAN-13 a 18, 24, 25 |
-| CU-PLAN-05 | Compartilhar e tirar o compartilhamento | US-SHEET-004, US-SHEET-006 | UC-PLAN-06 a 09, 12, 19 |
-| CU-PLAN-06 | Excluir a que criei | US-SHEET-009 | UC-PLAN-10, UC-PLED-15 |
-| CU-PLAN-07 | Saber quem mexeu e quando | US-SHEET-011 | UC-PLED-14, 16 a 21, UC-PLAN-22, 23 |
-| CU-PLAN-08 | Importar `.xlsx` | US-SHEET-008 | UC-PLED-22 |
-| CU-PLAN-09 | Ser avisado do que recebi | US-SHEET-010 | UC-PLAN-26 |
+#### CU-PLAN-01 — Ver as minhas e as recebidas, por pasta
+
+- **História:** US-SHEET-002
+- **Contrato:** UC-PLAN-01 a 05, 11, 20, 21
+
+#### CU-PLAN-02 — Criar planilha, solta ou em pasta
+
+- **História:** US-SHEET-001
+- **Contrato:** UC-PLED-05, 08, 12
+
+#### CU-PLAN-03 — Abrir, editar e gravar
+
+- **História:** US-SHEET-002
+- **Contrato:** UC-PLED-01 a 04, 06, 07, 09 a 11, 13, 23, 24
+
+#### CU-PLAN-04 — Organizar em pastas
+
+- **História:** US-SHEET-007
+- **Contrato:** UC-PLAN-13 a 18, 24, 25
+
+#### CU-PLAN-05 — Compartilhar e tirar o compartilhamento
+
+- **História:** US-SHEET-004, US-SHEET-006
+- **Contrato:** UC-PLAN-06 a 09, 12, 19
+
+#### CU-PLAN-06 — Excluir a que criei
+
+- **História:** US-SHEET-009
+- **Contrato:** UC-PLAN-10, UC-PLED-15
+
+#### CU-PLAN-07 — Saber quem mexeu e quando
+
+- **História:** US-SHEET-011
+- **Contrato:** UC-PLED-14, 16 a 21, UC-PLAN-22, 23
+
+#### CU-PLAN-08 — Importar .xlsx
+
+- **História:** US-SHEET-008
+- **Contrato:** UC-PLED-22
+
+#### CU-PLAN-09 — Ser avisado do que recebi
+
+- **História:** US-SHEET-010
+- **Contrato:** UC-PLAN-26
 
 ## §9 — Dívidas
 
 | # | Dívida |
 |---|---|
-| 1 | Conflito de gravação entre duas pessoas: decisão 1 do [W] |
-| 2 | Link público e planilha embutida: decisão 2 do [W] |
-| 3 | `SpreadsheetService` tem 6 métodos sem chamador; o controller usa só `createSpreadsheet` |
-| 4 | Os charters das duas telas seguem em `draft`, à espera do [W] |
+| 1 | `SpreadsheetService` tem 6 métodos sem chamador; o controller usa só `createSpreadsheet` |
