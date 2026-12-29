@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 3 |
 | Telas com `casos.md` | 4 |
-| UC declarados | 111 |
-| UC com teste que os cita | 110 |
+| UC declarados | 112 |
+| UC com teste que os cita | 111 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -74,6 +74,7 @@ authority: generated
 | UC-CEST-06 | Consultas/Index | 🧪 aguarda veredito da lane |
 | UC-CEST-07 | Consultas/Index | 🧪 aguarda veredito da lane |
 | UC-CEST-08 | Consultas/Index | 🧪 aguarda veredito da lane |
+| UC-CEST-09 | Consultas/Index | 🧪 aguarda veredito da lane |
 | UC-EST-01 | Movimentacao | 🧪 aguarda veredito da lane |
 | UC-EST-02 | Movimentacao | 🧪 aguarda veredito da lane |
 | UC-EST-02B | Movimentacao | 📝 sem_teste |

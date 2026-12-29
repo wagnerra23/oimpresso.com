@@ -76,7 +76,7 @@ Decisões de [F] em 2026-10-15. A tela da requisição é do [W].
 
 **Implementado em:** _parcial_ · `Modules/Compras/Services/CurvaAbcReposicao.php` · `config/compras.php` — (2026-10-27): o cálculo, atrás da flag `COMPRAS_CURVA_ABC_REPOSICAO` (desligada). Falta a tela.
 
-**Testado em:** `Modules/Compras/Tests/Feature/CurvaAbcReposicaoTest.php` (lane `compras-pest.yml`, UC-ABC-01..05).
+**Testado em:** `Modules/Compras/Tests/Feature/CurvaAbcReposicaoTest.php` (lane `compras-pest.yml`, UC-ABC-01..06).
 
 Hoje existe alerta de estoque baixo e requisição por estoque mínimo (`RequisicaoEstoqueMinimoService`). Faltam a curva ABC (por faturamento e por margem, no período) e a sugestão de quanto comprar pelo giro e pelo prazo do fornecedor. Só leitura: não muda valor nem estoque.
 
@@ -85,7 +85,7 @@ Regras do cálculo (2026-10-27), na empresa inteira, período padrão de 90 dias
 - Vendido e faturamento das vendas finalizadas do período (quantidade − devolvida, preço com imposto).
 - Margem = faturamento − custo do lote da venda (o mesmo do relatório de lucro). Venda sem lote amarrado deixa a margem do item nula.
 - Curva por faturamento e, à parte, por margem: A enquanto o acumulado antes do item é menor que 80%, B até 95%, C o resto. Margem nula ou negativa é C.
-- Sugestão = giro por dia × (prazo do fornecedor da última compra + dias de cobertura) − estoque − a caminho, para cima, nunca negativa. Sem prazo cadastrado, prazo 0.
+- Sugestão = giro por dia × (prazo do fornecedor da última compra + dias de cobertura) − estoque − a caminho, para cima, nunca negativa. A parte do estoque em endereço bloqueado não conta (UC-ABC-06). Sem prazo cadastrado, prazo 0.
 - Não duplica o MRP (US-COM-030): o MRP olha reservas das OS e estoque mínimo por local; aqui é a velocidade de venda.
 
 **Aceite:**
@@ -297,7 +297,7 @@ A parte terminada vira uma ordem finalizada com o número da original e uma barr
 Só leitura, na empresa que ligou `consultas_de_estoque`. Contas:
 
 - saldo numa data = saldo de hoje menos o que se moveu depois dela; valor = saldo vezes o custo da última entrada até o dia;
-- previsto = saldo + a chegar − prometido; cobertura = saldo ÷ média diária da saída de 90 dias;
+- previsto = saldo − bloqueado (com `enderecos_do_estoque`, UC-CEST-09) + a chegar − prometido; cobertura = saldo ÷ média diária da saída de 90 dias;
 - nota do fornecedor = prazo (peso 5), devolução (3) e preço (2); sem prazo medido não há nota.
 
 **Aceite:**
@@ -310,7 +310,7 @@ Só leitura, na empresa que ligou `consultas_de_estoque`. Contas:
 > owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-qualidade-2026-12-24
 > blocked_by: —
 
-**Implementado em:** `app/Services/Suprimentos/` · `app/Http/Controllers/Suprimentos/PainelController.php` · `resources/js/Pages/Suprimentos/Painel.tsx` · `Modules/Manufacturing/Services/LiberacaoDaOrdem.php` · `Modules/Manufacturing/Services/OrdemEmRascunho.php` · `Modules/Compras/Services/CotacaoPeloLink.php` · `Modules/Jana/Ai/Tools/Compra/EstoqueAcabandoTool.php` · `database/migrations/2026_12_25_000000_create_suprimentos_controles_tables.php`
+**Implementado em:** `app/Services/Suprimentos/` · `app/Http/Controllers/Suprimentos/PainelController.php` · `resources/js/Pages/Suprimentos/Painel.tsx` · `app/Http/Controllers/StockAdjustmentController.php` · `database/migrations/2026_12_28_050000_create_estoque_baixas_por_endereco_table.php` · `Modules/Manufacturing/Services/LiberacaoDaOrdem.php` · `Modules/Manufacturing/Services/OrdemEmRascunho.php` · `Modules/Compras/Services/CotacaoPeloLink.php` · `Modules/Jana/Ai/Tools/Compra/EstoqueAcabandoTool.php` · `database/migrations/2026_12_25_000000_create_suprimentos_controles_tables.php`
 
 **Testado em:** `tests/Feature/Estoque/CompraPelaNotaTest.php` · `tests/Feature/Estoque/ControlesDeCompraTest.php` · `tests/Feature/Estoque/ControlesDeCustoEFabricacaoTest.php` · `tests/Feature/Estoque/ControlesDeDepositoTest.php` · `tests/Feature/Estoque/ControlesDePlanejamentoTest.php` · `tests/Feature/Estoque/ControlesEmEscalaTest.php` · `tests/Feature/Estoque/CotacaoEConferenciaTest.php` · `tests/Feature/Estoque/LancamentosSimultaneosTest.php` · `tests/js/suprimentos-painel.test.tsx`
 
@@ -326,6 +326,33 @@ Cada controle é um `Assunto` com regra própria, desligada por empresa: `php ar
 | Sobra de 5 a 4 numa ordem de 100 para 10 (`sobra_da_fabricacao`) | principal a 10 | principal a 8 e sobra a 4 | valor em estoque: 100 |
 | Desmontar 4 que custaram 15, com 75% de aproveitamento (`desmontar_produto`) | 60 em produto pronto | 30 em insumo e 30 de perda | o insumo nunca volta valendo mais do que o pronto custou |
 | Nota de 1.000 em três parcelas (`compra_pela_nota`) | uma conta de 1.000 no primeiro vencimento | três contas com o vencimento de cada uma | total a pagar: 1.000 |
+
+**Bloqueado não conta; o que só espera conta para comprar, mas não sai (UC-SUPRI-70).** `MercadoriaPresa` devolve as duas quantidades na mesma leitura:
+
+- **comprar, fabricar, prever e a assistente** descontam só o que está em endereço bloqueado. O que está em inspeção, por conferir ou com terceiro continua nosso e fica livre em breve: pedir de novo seria comprar em dobro;
+- **a reposição** segue a mesma regra, por `MercadoriaPresa::bloqueadas`: requisição pelo mínimo (UC-REQMIN-09 a 13, que também conta o prometido e o a caminho), necessidade de compra (UC-REQC-11), itens da requisição à mão (UC-REQC-12), sugestão pelo giro (UC-ABC-06) e o cartão e o rascunho de compra da Jana (UC-MOTOR-540 e 541);
+- **a perda** (ajuste e descarte de vencido) sai primeiro do endereço bloqueado, e excluir o ajuste devolve ao mesmo lugar (UC-SUPRI-71, `estoque_baixas_por_endereco`);
+- **ceder a outra filial** desconta tudo o que não pode sair agora: o menor entre saldo − presa e previsto, menos o que a filial guarda.
+
+Só muda na empresa que ligou `enderecos_do_estoque`, `bloquear_ate_conferir` ou `material_com_terceiro`; o saldo mostrado continua o físico.
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Saldo 10, 4 bloqueadas, mínimo 8 | previsto 10, nada a comprar | previsto 6, comprar 2 |
+| Saldo 10, 4 em inspeção, por conferir ou com terceiro, mínimo 8 | previsto 10, nada a comprar | igual |
+| O mesmo saldo, guardando 1, com outra filial precisando de 8 | cede 8 | cede 5 |
+| Filial com 100, guarda 70, 20 bloqueadas ou em inspeção | cede 30 | cede 10 |
+| Filial com 100, guarda 70, 40 bloqueadas | cede 30 e fica com 30 livres | não cede |
+| Saldo 10, 4 bloqueadas, 3 reservadas | previsto 7 | previsto 3 |
+| Saldo 10, 8 bloqueadas, 5 reservadas, sem mínimo | previsto 5, nada a comprar | previsto -3, comprar 3 |
+| Requisição pelo mínimo e cartão da Jana: saldo 10, 4 bloqueadas, mínimo 8 | não pede | pede 2 |
+| Os mesmos: saldo 10, 12 no endereço bloqueado, mínimo 8 | não pede | pede 8 |
+| Necessidade: reservado 8, mínimo 5, saldo 3 com 2 bloqueadas, 3 a caminho | 7 | 9 |
+| Requisição pelo mínimo e cartão: saldo 10, 4 bloqueadas, 5 reservadas, 3 a caminho, mínimo 8 | não pede | pede 4 |
+| Os mesmos, sem bloqueio: saldo 10, 5 reservadas, mínimo 8 | não pede | pede 3 |
+| Os mesmos, sem bloqueio: saldo 5, 3 a caminho, mínimo 8 | pede 3 todo dia até chegar | não pede |
+| Saldo 10, 4 bloqueadas, mínimo 8, perda das 4 | comprar 2 | comprar 2 (sem o desconto no endereço seriam 6) |
+| Giro: 1 por dia, 40 dias, estoque 27 com 7 bloqueadas, 5 a caminho | 8 | 15 |
 
 **Vale para todas as empresas, sem chave, porque é conserto:** a entrada soma no banco e não apaga a venda gravada no meio; dois lançamentos ao mesmo tempo não repetem o número; o pedido gerado pela cotação passa pela alçada; o PDF do pedido respeita quem só vê os próprios.
 
