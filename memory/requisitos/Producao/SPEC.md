@@ -726,7 +726,9 @@ Como dono, quero que o material gasto nas OS apareça como custo no Lucro e prej
 
 **Testado em:** `Modules/Producao/Tests/Feature/ConservacaoCustoMaterialOsTest.php` (UC-CONS-PE-01..04, UC-RLP-06; lane `verticais-pest.yml`)
 
-- Origem: ADR 0482 D15 e ADR 0514; auditoria independente de 2026-12-29.
+Origem: ADR 0482 D15 e ADR 0514; auditoria independente de 2026-12-29.
+
+**Aceite:**
 - [x] O custo é o do lote que saiu, no dia da saída, com os filtros de período, loja e usuário do relatório. A saída desfeita deixa de contar.
 - [x] Fabricação e facção ficam de fora: o material delas já está no custo do produto pronto.
 - [x] Ligada por padrão; cada empresa desliga em Regras por empresa. O comando mostra antes e depois sem gravar.
