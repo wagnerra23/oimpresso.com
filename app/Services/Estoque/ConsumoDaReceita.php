@@ -46,7 +46,8 @@ final class ConsumoDaReceita
             ->selectRaw('v.id, '.Listas::produto().' as nome, un.short_name as unidade, COALESCE(v.default_purchase_price, 0) as custo')->get()->keyBy('id');
         $semFicha = $this->semFicha($empresa, $filiais, $de, $ate)->where('dispensado', false)->pluck('location_id')->unique()->all();
 
-        return $chaves->map(function (string $chave) use ($contados, $pedido, $movidos, $cadastro, $semFicha): ?array {
+        /** @var Collection<int, array<string, mixed>> $linhas */
+        $linhas = $chaves->map(function (string $chave) use ($contados, $pedido, $movidos, $cadastro, $semFicha): ?array {
             [$local, $variacao] = array_map('intval', explode('-', $chave));
             $p = $cadastro->get($variacao);
             if ($p === null) {
@@ -61,6 +62,8 @@ final class ConsumoDaReceita
 
             return self::conta($linha, $leituras->first(), $leituras->last(), $movidos->get($chave, collect())->keyBy('tipo')->all(), in_array($local, $semFicha, true));
         })->filter()->values();
+
+        return $linhas;
     }
 
     /**
