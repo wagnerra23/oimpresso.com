@@ -1,5 +1,8 @@
 ---
 id: requisitos-woocommerce-briefing
+module: Woocommerce
+status: parcial
+updated_at: "2026-12-28"
 ---
 
 # BRIEFING — Modules/Woocommerce
