@@ -23,6 +23,7 @@ use App\TransactionPayment;
 use App\TransactionSellLine;
 use App\TransactionSellLinesPurchaseLines;
 use App\Transportadora;
+use App\Unit;
 use App\User;
 use App\Variation;
 use App\VariationLocationDetails;
@@ -425,6 +426,7 @@ class TransactionUtil extends Util
         $modifiers_formatted = [];
         $combo_lines = [];
         $products_modified_combo = [];
+        $adicionais_antes = []; // id da linha do adicional => quantidade antes desta edição
         //Tier 0 (ADR 0093): linha de pedido e linha editada só valem se forem desta empresa
         $business_id = is_object($transaction) ? $transaction->business_id : Transaction::where('id', $transaction)->value('business_id');
         // US-ESTOQUE-018: os itens como estavam, para ligar e soltar só o número de série que mudou.
@@ -457,6 +459,9 @@ class TransactionUtil extends Util
                         foreach ($product['modifier'] as $key => $value) {
                             if (! empty($product['modifier_sell_line_id'][$key])) {
                                 $edit_modifier = $this->sellLineDoNegocio($product['modifier_sell_line_id'][$key], $business_id);
+                                // UC-MODIF-10: o insumo do adicional que fica também fica; a diferença sai em baixarInsumosDosAdicionais.
+                                $adicionais_antes[$edit_modifier->id] ??= (float) $edit_modifier->quantity;
+                                $edit_ids = array_merge($edit_ids, $this->insumosDoAdicional($edit_modifier)->pluck('id')->all());
                                 $edit_modifier->quantity = isset($product['modifier_quantity'][$key]) ? $product['modifier_quantity'][$key] : 1;
                                 $modifiers_formatted[] = $edit_modifier;
                                 //Dont delete modifier sell line if exists
@@ -628,6 +633,7 @@ class TransactionUtil extends Util
 
         if (! empty($modifiers_formatted)) {
             $transaction->sell_lines()->saveMany($modifiers_formatted);
+            $this->baixarInsumosDosAdicionais($transaction, $modifiers_formatted, $adicionais_antes, $products, $location_id, $status_before);
         }
 
         $fora_da_venda->naoAumentou((int) $transaction->id, $quantidades_antes);
@@ -639,6 +645,228 @@ class TransactionUtil extends Util
         }
 
         return true;
+    }
+
+    /**
+     * Linhas de insumo já gravadas para um adicional. O filtro pela venda importa: a cópia feita antes do
+     * UC-MODIF-15 guarda o `parent_sell_line_id` da venda original.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, TransactionSellLine>
+     */
+    private function insumosDoAdicional(TransactionSellLine $adicional)
+    {
+        return TransactionSellLine::where('transaction_id', $adicional->transaction_id)
+            ->where('parent_sell_line_id', $adicional->id)
+            ->where('children_type', 'combo')
+            ->get();
+    }
+
+    /**
+     * UC-MODIF-08 a UC-MODIF-12: baixa o insumo ligado a cada adicional da venda (`variations.combo_variations` da
+     * opção, o mesmo formato do kit). O insumo vira linha filha do adicional, com `children_type = combo` e preço
+     * zero: lote, cancelamento, exclusão e devolução tratam essa linha como a peça de um kit, e o total não muda.
+     *
+     * A quantidade é a do adicional × a do insumo por adicional, a mesma quantidade que o total cobra
+     * (ProductUtil::calculateInvoiceTotal). Sem insumo ligado, não grava nem baixa nada.
+     *
+     * Na edição o saldo recebe só a diferença, pela proporção com que a venda foi feita: mudar o cadastro depois não
+     * mexe na venda antiga. O adicional tirado da venda já foi apagado com o insumo e devolvido em deleteSellLines.
+     *
+     * @param  Transaction  $transaction
+     * @param  array<int, TransactionSellLine>  $adicionais  linhas de adicional já salvas
+     * @param  array<int, float>  $antes  quantidade anterior dos adicionais que já existiam
+     * @param  array<int, mixed>  $products  itens do pedido, para travar o saldo na mesma ordem da venda
+     * @param  int  $location_id
+     * @param  string|null  $status_before
+     */
+    private function baixarInsumosDosAdicionais($transaction, array $adicionais, array $antes, $products, $location_id, $status_before): void
+    {
+        if ($transaction->getRawOriginal('type') !== 'sell') {
+            return;
+        }
+
+        $adicionais = collect($adicionais)->keyBy('id');
+        $das_opcoes = $this->insumosDasOpcoes((int) $transaction->business_id, $adicionais->pluck('variation_id')->all());
+
+        $baixou_antes = $status_before !== null && $status_before !== 'draft';
+        $movimentos = [];
+        foreach ($adicionais as $adicional) {
+            $existia = array_key_exists($adicional->id, $antes);
+            $por_adicional = $das_opcoes[(int) $adicional->variation_id] ?? [];
+
+            $linhas = $existia ? $this->insumosDoAdicional($adicional) : collect();
+            foreach ($linhas as $linha) {
+                $qtd_antes = (float) $linha->quantity;
+                $do_cadastro = $por_adicional[$linha->variation_id]['quantidade'] ?? null;
+                // O cadastro só vale se for o da venda; senão, a proporção gravada nela.
+                $mesmo_cadastro = $do_cadastro !== null && round($do_cadastro * $antes[$adicional->id], 4) === round($qtd_antes, 4);
+                $por_unidade = $mesmo_cadastro ? $do_cadastro : ($antes[$adicional->id] > 0 ? $qtd_antes / $antes[$adicional->id] : 0);
+                $linha->quantity = round($por_unidade * $adicional->quantity, 4);
+                $linha->save();
+                $movimentos[] = [$linha, $qtd_antes];
+            }
+
+            // Venda que já tinha saído sem o insumo (ligado depois) continua sem ele.
+            if ($linhas->isNotEmpty() || ($existia && $baixou_antes)) {
+                continue;
+            }
+            foreach ($por_adicional as $variation_id => $insumo) {
+                $linha = $this->novaLinhaDeInsumo($adicional, $variation_id, $insumo);
+                $transaction->sell_lines()->save($linha);
+                $movimentos[] = [$linha, 0.0];
+            }
+        }
+
+        $baixa_agora = $transaction->status === 'final';
+        if ($movimentos === [] || (! $baixa_agora && ! $baixou_antes)) {
+            return;
+        }
+
+        $productUtil = new ProductUtil();
+        // Trava tudo de uma vez, com os produtos da venda, na mesma ordem que a venda trava depois (UC-VLOJ-25).
+        $productUtil->travarSaldos(array_merge($productUtil->variacoesDoPedido($products), array_map(fn ($m) => (int) $m[0]->variation_id, $movimentos)), [$location_id]);
+        foreach ($movimentos as [$linha, $qtd_antes]) {
+            $sai = $baixa_agora ? (float) $linha->quantity : 0.0;
+            $ja_saiu = $baixou_antes ? $qtd_antes : 0.0;
+            if ($sai !== $ja_saiu) {
+                $productUtil->decreaseProductQuantity($linha->product_id, $linha->variation_id, $location_id, $sai, $ja_saiu);
+            }
+        }
+    }
+
+    /**
+     * Quanto cada opção de adicional baixa de cada insumo, na unidade do estoque, pelo cadastro de agora. `quantidade`
+     * é nula quando a unidade do cadastro não existe mais, ou deixou de converter para a do produto: sem o fator, 30 g
+     * sairiam como 30 kg.
+     *
+     * @param  array<int, mixed>  $opcoes  ids das variações dos adicionais
+     * @return array<int, array<int, array{product_id: int, nome: string, quantidade: float|null}>> opção => insumo
+     */
+    private function insumosDasOpcoes(int $business_id, array $opcoes): array
+    {
+        $ligados = Variation::whereIn('id', $opcoes)->get()
+            ->mapWithKeys(fn (Variation $v) => [$v->id => is_array($v->combo_variations) ? $v->combo_variations : []]);
+        // Tier 0 (ADR 0093): só insumo desta empresa.
+        $insumos = Variation::whereIn('id', $ligados->flatten(1)->pluck('variation_id')->filter()->unique()->all())
+            ->whereHas('product', fn ($q) => $q->where('business_id', $business_id))
+            ->with('product')->get()->keyBy('id');
+
+        $saida = [];
+        foreach ($ligados as $opcao => $itens) {
+            foreach ($itens as $item) {
+                $insumo = $insumos->get($item['variation_id'] ?? 0);
+                if ($insumo === null) {
+                    continue;
+                }
+                $produto = $insumo->product;
+                $fator = $this->fatorDoInsumo($business_id, $produto->unit_id, $item['unit_id'] ?? null);
+                $saida[(int) $opcao][(int) $insumo->id] = ['product_id' => (int) $insumo->product_id, 'nome' => (string) $produto->name,
+                    'quantidade' => $fator === null ? null : (float) $item['quantity'] * $fator];
+            }
+        }
+
+        return $saida;
+    }
+
+    /** Quantas unidades do produto cabem em uma unidade do insumo; nulo se ela não existe ou não converte. */
+    private function fatorDoInsumo(int $business_id, mixed $unidade_do_produto, mixed $unidade): ?float
+    {
+        if (empty($unidade) || empty($unidade_do_produto) || (int) $unidade === (int) $unidade_do_produto) {
+            return 1.0;
+        }
+        $fator = Unit::where('business_id', $business_id)->where('id', $unidade)->where('base_unit_id', $unidade_do_produto)->value('base_unit_multiplier');
+
+        return $fator === null ? null : (float) $fator;
+    }
+
+    /**
+     * Linha do insumo, filha do adicional e com preço zero. Recusa quando não dá para saber quanto baixar.
+     *
+     * @param  array{product_id: int, nome: string, quantidade: float|null}  $insumo
+     */
+    private function novaLinhaDeInsumo(TransactionSellLine $adicional, int $variation_id, array $insumo): TransactionSellLine
+    {
+        return new TransactionSellLine([
+            'product_id' => $insumo['product_id'],
+            'variation_id' => $variation_id,
+            'quantity' => $this->quantidadeDoInsumo($adicional, $insumo),
+            'unit_price_before_discount' => 0,
+            'unit_price' => 0,
+            'line_discount_amount' => 0,
+            'item_tax' => 0,
+            'unit_price_inc_tax' => 0,
+            'parent_sell_line_id' => $adicional->id,
+            'children_type' => 'combo',
+        ]);
+    }
+
+    /** @param  array{product_id: int, nome: string, quantidade: float|null}  $insumo */
+    private function quantidadeDoInsumo(TransactionSellLine $adicional, array $insumo): float
+    {
+        if ($insumo['quantidade'] === null) {
+            throw new PurchaseSellMismatch("A unidade do insumo {$insumo['nome']}, usado em um adicional desta venda, não existe mais ou não converte para a unidade do produto. Escolha a unidade de novo em Modificadores.");
+        }
+
+        return round($insumo['quantidade'] * (float) $adicional->quantity, 4);
+    }
+
+    /**
+     * UC-MODIF-17: refaz as linhas de insumo do rascunho pelo cadastro de agora. Só para venda que ainda não baixou
+     * estoque: aqui o saldo não muda, quem baixa é a conversão, logo depois. Ver InsumoDoRascunhoObserver.
+     */
+    public function insumosPeloCadastroAtual(Transaction $rascunho): void
+    {
+        $adicionais = TransactionSellLine::where('transaction_id', $rascunho->id)->where('children_type', 'modifier')->get();
+        $das_opcoes = $this->insumosDasOpcoes((int) $rascunho->business_id, $adicionais->pluck('variation_id')->all());
+        foreach ($adicionais as $adicional) {
+            $agora = $das_opcoes[(int) $adicional->variation_id] ?? [];
+            foreach ($this->insumosDoAdicional($adicional) as $linha) {
+                $insumo = $agora[(int) $linha->variation_id] ?? null;
+                if ($insumo === null) {
+                    $linha->delete();
+
+                    continue;
+                }
+                $linha->quantity = $this->quantidadeDoInsumo($adicional, $insumo);
+                $linha->save();
+                unset($agora[(int) $linha->variation_id]);
+            }
+            foreach ($agora as $variation_id => $insumo) {
+                $rascunho->sell_lines()->save($this->novaLinhaDeInsumo($adicional, $variation_id, $insumo));
+            }
+        }
+    }
+
+    /**
+     * Variações dos insumos que os adicionais de um pedido podem baixar: os do cadastro e, na edição, os já gravados
+     * na venda. Para conferir a peça guardada para cliente (UC-MODIF-16).
+     *
+     * @param  mixed  $products  linhas do pedido
+     * @return list<int>
+     */
+    public function insumosDoPedido(int $business_id, mixed $products, ?int $venda = null): array
+    {
+        $opcoes = [];
+        foreach (is_array($products) ? $products : [] as $product) {
+            if (is_array($product) && is_array($product['modifier'] ?? null)) {
+                $opcoes = array_merge($opcoes, array_values(array_filter($product['modifier'])));
+            }
+        }
+        $ids = [];
+        foreach ($opcoes === [] ? [] : $this->insumosDasOpcoes($business_id, $opcoes) as $insumos) {
+            $ids = array_merge($ids, array_keys($insumos));
+        }
+        if ($venda !== null) {
+            $gravados = DB::table('transaction_sell_lines as insumo')
+                ->join('transaction_sell_lines as adicional', 'adicional.id', '=', 'insumo.parent_sell_line_id')
+                ->join('transactions as t', 't.id', '=', 'insumo.transaction_id')
+                ->where('t.business_id', $business_id)->where('insumo.transaction_id', $venda)
+                ->where('insumo.children_type', 'combo')->where('adicional.children_type', 'modifier')
+                ->pluck('insumo.variation_id')->all();
+            $ids = array_merge($ids, $gravados);
+        }
+
+        return array_values(array_unique(array_map('intval', $ids)));
     }
 
     /**

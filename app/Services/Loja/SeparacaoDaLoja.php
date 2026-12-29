@@ -346,14 +346,15 @@ final class SeparacaoDaLoja
      * fatura (`$os`), não conta.
      *
      * @param  list<int>  $variacoes
+     * @param  array<int, float>  $jaLidos  saldo de quem baixou antes desta chamada ({@see antesDosInsumos})
      * @return array<int, array{loja: int, antes: float, guardado: float, naFila: bool}> por variação
      */
-    public function guardadas(int $biz, int $loja, array $variacoes, int $venda, int $os = 0): array
+    public function guardadas(int $biz, int $loja, array $variacoes, int $venda, int $os = 0, array $jaLidos = []): array
     {
         if ($variacoes === [] || ! $this->seguraReservada($biz)) {
             return [];
         }
-        $antes = $this->saldosTravados($loja, $variacoes);
+        $antes = $jaLidos + $this->saldosTravados($loja, $variacoes);
         // Leitura com trava: enxerga a reserva que outro caixa confirmou depois que esta venda começou.
         $guardado = app(PecaReservada::class)->deOutros($biz, $loja, $variacoes, $venda, $os)->sharedLock()->get(['variation_id', 'qty_reserved']);
         $naFila = $this->guardaParaCliente($biz);
@@ -376,6 +377,24 @@ final class SeparacaoDaLoja
     private function guardaParaCliente(int $biz): bool
     {
         return $this->ligada($biz) || $this->regras->ligada($biz, self::CHAVE_SITE);
+    }
+
+    /**
+     * Saldo dos insumos de adicional antes de a gravação das linhas os baixar (UC-MODIF-16). Trava junto as peças do
+     * pedido, para a ordem das travas ser uma só (UC-VLOJ-25).
+     *
+     * @param  list<int>  $insumos
+     * @param  list<int>  $variacoes  as peças do pedido
+     * @return array<int, float>
+     */
+    public function antesDosInsumos(int $biz, int $loja, array $insumos, array $variacoes): array
+    {
+        if ($insumos === [] || ! $this->seguraReservada($biz)) {
+            return [];
+        }
+        $saldos = $this->saldosTravados($loja, array_values(array_unique(array_merge($variacoes, $insumos))));
+
+        return array_intersect_key($saldos, array_flip($insumos)) + array_fill_keys($insumos, 0.0);
     }
 
     /** Depois da baixa: o que sobrou na loja tem de cobrir o que está guardado. @param array<int, array{loja: int, antes: float, guardado: float, naFila: bool}> $guardadas */

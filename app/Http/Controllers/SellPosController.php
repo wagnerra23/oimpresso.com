@@ -878,6 +878,12 @@ class SellPosController extends Controller
                 Media::uploadMedia($business_id, $transaction, $request, 'shipping_documents', false, 'shipping_document');
 
                 $transaction->saidaJaFeita = (bool) $offlineUuid; // vendida sem internet já aconteceu no balcão (US-ESTOQUE-093)
+                // UC-MODIF-16: o insumo do adicional baixa já na gravação das linhas; o saldo dele é lido antes disso.
+                $separacao = app(\App\Services\Loja\SeparacaoDaLoja::class);
+                $variacoes = $this->productUtil->variacoesDoPedido($input['products']);
+                $insumos = $input['status'] == 'final' ? $this->transactionUtil->insumosDoPedido((int) $business_id, $input['products']) : [];
+                $antesDosInsumos = $separacao->antesDosInsumos((int) $business_id, (int) $input['location_id'], $insumos, $variacoes);
+
                 $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id']);
                 if ($daLoja !== null) {
                     $descontosDaLoja->registrar($transaction, $daLoja);
@@ -939,9 +945,8 @@ class SellPosController extends Controller
                     app(\App\Services\Loja\SeparacaoDaLoja::class)->naVenda($transaction, $input['products'], \App\Services\Sells\VendaPreenchida::origem($request->input('origem')),
                         $request->input('saida_modo'), fn ($v) => (float) $this->productUtil->num_uf($v ?? 0), (int) $user_id);
                     //update product stock
-                    $this->productUtil->travarSaldos($this->productUtil->variacoesDoPedido($input['products']), [$input['location_id']]); // UC-VLOJ-25
-                    $separacao = app(\App\Services\Loja\SeparacaoDaLoja::class);
-                    $guardadas = $separacao->guardadas((int) $business_id, (int) $input['location_id'], $this->productUtil->variacoesDoPedido($input['products']), (int) $transaction->id, (int) ($input['repair_job_sheet_id'] ?? 0)); // UC-VLOJ-532 · US-SELL-088
+                    $this->productUtil->travarSaldos($variacoes, [$input['location_id']]); // UC-VLOJ-25
+                    $guardadas = $separacao->guardadas((int) $business_id, (int) $input['location_id'], array_values(array_unique(array_merge($variacoes, $insumos))), (int) $transaction->id, (int) ($input['repair_job_sheet_id'] ?? 0), $antesDosInsumos); // UC-VLOJ-532 · US-SELL-088
                     foreach ($input['products'] as $product) {
                         $decrease_qty = $this->productUtil
                             ->num_uf($product['quantity']);
@@ -2148,7 +2153,8 @@ class SellPosController extends Controller
                 // UC-VLOJ-532: lido antes de as linhas mexerem no saldo.
                 $separacao = app(\App\Services\Loja\SeparacaoDaLoja::class);
                 $guardadas = $transaction->type == 'sell' && $transaction->status == 'final'
-                    ? $separacao->guardadas((int) $business_id, (int) $input['location_id'], $this->productUtil->variacoesDoPedido($input['products']), (int) $transaction->id, (int) ($input['repair_job_sheet_id'] ?? $transaction->getAttribute('repair_job_sheet_id') ?? 0)) : [];
+                    ? $separacao->guardadas((int) $business_id, (int) $input['location_id'], array_values(array_unique(array_merge($this->productUtil->variacoesDoPedido($input['products']),
+                        $this->transactionUtil->insumosDoPedido((int) $business_id, $input['products'], (int) $transaction->id)))), (int) $transaction->id, (int) ($input['repair_job_sheet_id'] ?? $transaction->getAttribute('repair_job_sheet_id') ?? 0)) : []; // UC-MODIF-16: com o insumo do adicional
 
                 //Update Sell lines
                 $itensAntes = app(\App\Services\Suprimentos\SeriesDaVenda::class)->itens((int) $transaction->id);
@@ -2335,8 +2341,7 @@ class SellPosController extends Controller
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $output = ['success' => 0,
                 // UC-DRAFT-05: a recusa por margem diz ao vendedor o que fazer.
-                'msg' => ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable || $e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException
-                    || $e instanceof \App\Exceptions\PurchaseSellMismatch) // US-ESTOQUE-020: local que não vende
+                'msg' => ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable || $e instanceof \App\Exceptions\PurchaseSellMismatch || $e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException)
                     ? $e->getMessage() : __('messages.something_went_wrong'),
             ];
         }
@@ -3753,7 +3758,9 @@ class SellPosController extends Controller
         $status_atual = Transaction::where('business_id', request()->session()->get('user.business_id'))
             ->whereKey($id)
             ->value('status');
-        if ($status_atual !== null && $status_atual !== 'draft') {
+        // De outra empresa ou inexistente: 404 aqui fora, pelo mesmo motivo.
+        abort_if($status_atual === null, 404);
+        if ($status_atual !== 'draft') {
             abort(409, 'Esta cotação já foi convertida em venda.');
         }
 
@@ -3819,6 +3826,8 @@ class SellPosController extends Controller
             $transaction->sub_status = null;
             $transaction->is_quotation = 0;
             $transaction->save();
+            // UC-MODIF-17: salvar pode ter refeito as linhas de insumo; as carregadas lá em cima são as de antes.
+            $transaction->load(['sell_lines', 'sell_lines.product', 'sell_lines.variations']);
             try {
                 app(\App\Services\Suprimentos\SeriesDaVenda::class)->acertar((int) $transaction->id); // US-ESTOQUE-018
             } catch (\App\Services\Loja\LojaException $e) {
@@ -4064,9 +4073,9 @@ class SellPosController extends Controller
 
             $quotation->sell_lines()->saveMany($new_sell_lines);
             // Medida e arte de cada item acompanham a cópia (UC-SDUP-13).
-            app(\App\Services\Sells\ProducaoNaCopiaDaVenda::class)->copiar(
-                $quotation, array_combine($sell_lines->pluck('id')->all(), array_map(fn ($l) => (int) $l->id, $new_sell_lines)),
-            );
+            $deParaLinhas = array_combine($sell_lines->pluck('id')->all(), array_map(fn ($l) => (int) $l->id, $new_sell_lines));
+            app(\App\Services\Sells\ProducaoNaCopiaDaVenda::class)->copiar($quotation, $deParaLinhas);
+            TransactionSellLine::religarFilhasDaCopia((int) $quotation->id, $deParaLinhas); // UC-MODIF-15
 
             // D-05 — mesma regra da venda duplicada: preço da tabela de hoje do cliente.
             app(\App\Services\Sells\PrecoDaTabelaNaCopia::class)->aplicar($quotation);

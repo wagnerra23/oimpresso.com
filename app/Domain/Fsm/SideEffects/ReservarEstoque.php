@@ -160,7 +160,8 @@ class ReservarEstoque implements SideEffectInterface
      * - Só venda (`type = sell`) ainda não finalizada. A venda finalizada já baixou o estoque
      *   pelo núcleo; reservar depois dela contaria a mesma quantidade duas vezes.
      * - Só linha raiz (`parent_sell_line_id` nulo): os componentes de kit/combo vêm do
-     *   BomResolver, e modificador não é estoque.
+     *   BomResolver, e modificador não é estoque. O insumo ligado ao modificador (UC-MODIF-08) não
+     *   reserva: sai quando a venda finaliza.
      * - Só produto que controla estoque, e só o que ainda está vendido (quantidade − devolvida).
      * - O local é o da venda.
      *

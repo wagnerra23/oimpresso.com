@@ -37,6 +37,7 @@ tests/js/spreadsheet-index-estados.test.tsx
 tests/js/vestuario-remarcacao-valor.test.tsx
 # Comportamento React — Restaurante, preço do modificador na gaveta sem arredondar (UC-MODIF-06)
 tests/js/restaurante-modificador-preco.test.ts
+tests/js/restaurante-modificador-insumo.test.tsx
 # Comportamento React — Venda, Adiantamento já vem com o crédito do cliente
 tests/js/sells-adiantamento-sugerido.test.ts
 # Comportamento React — Vendas, prazo de recebimento por extenso na lista

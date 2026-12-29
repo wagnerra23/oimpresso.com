@@ -298,6 +298,9 @@ class AppServiceProvider extends ServiceProvider
             $cadastro::observe(\App\Observers\ExclusaoNaTrilhaObserver::class);
         }
 
+        // UC-MODIF-17: antes da margem mínima, que mede o insumo que vai sair.
+        \App\Transaction::observe(\App\Observers\InsumoDoRascunhoObserver::class);
+
         // UC-DRAFT-05: orçamento abaixo da margem mínima da empresa só vira venda com
         // `sell.aprovar_margem_baixa`. Sem margem configurada, não age.
         \App\Transaction::observe(\App\Observers\TransactionMargemMinimaObserver::class);
