@@ -50,6 +50,8 @@ interface ProdutoEditModel {
   id: number;
   name: string;
   sku: string;
+  /** UC-PEDIT-45: o EAN do simples e do composto; o do variável vem em cada linha da grade. */
+  ean?: string | null;
   type: 'single' | 'variable' | 'combo';
   brandId: number | null;
   unitId: number | null;
@@ -193,6 +195,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
   const kitNaNotaGravado = p.kitNaNota ?? '';
   // UC-PEDIT-12: o CEST segue a mesma regra do NCM.
   const cestGravado = cestDoCadastro(p.cest);
+  const eanGravado = p.ean ?? '';
   // UC-PEDIT-33: a descrição gravada pela tela antiga vem com HTML (editor rico). A caixa mostra o
   // texto; sem mexer, o envio devolve a gravada igual.
   const descricaoInicial = textoDaDescricao(p.productDescription);
@@ -230,6 +233,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
   const { data, setData, put, transform, processing, errors } = useForm({
     name: p.name,
     sku: p.sku,
+    ean: eanGravado,
     brand_id: p.brandId ?? '',
     unit_id: p.unitId ?? '',
     category_id: p.categoryId ?? '',
@@ -278,7 +282,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
     // O botão do rodapé diz a tela seguinte (submit_type, o mesmo do Blade); sem ele, volta à lista.
     const envio = tipoDeEnvio(e);
     const preparar = (porCima: boolean) => transform((d) => {
-      const { ncm, cest, tipo_item, kit_na_nota, ...todos } = d;
+      const { ncm, cest, tipo_item, kit_na_nota, ean, ...todos } = d;
       const resto = Object.fromEntries(Object.entries(todos).filter(([campo]) => !(SO_SE_MUDAR as readonly string[]).includes(campo)));
       const mudados = soOQueMudou(d, opcionaisGravados, SO_SE_MUDAR);
       return {
@@ -291,6 +295,8 @@ function EditarCompleto(props: ProdutoEditPageProps) {
         ...(envio ? { submit_type: envio } : {}),
         ...(ncm !== ncmGravado ? { ncm } : {}),
         ...(cest !== cestGravado ? { cest } : {}),
+        // UC-PEDIT-45: só vai quando a pessoa mexeu no EAN.
+        ...(ean !== eanGravado ? { ean } : {}),
         // UC-PEDIT-37: só vai quando a pessoa mudou o tipo do item.
         ...(tipo_item !== tipoItemGravado ? { tipo_item } : {}),
         // UC-PEDIT-44: idem.

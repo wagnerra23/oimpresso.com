@@ -7,7 +7,7 @@
   },
   "dados": {
     "seletor": "main .pb-root > .pb-body > section.pb-widget:nth-of-type(1)",
-    "dado": "Widget \"Novo produto · dados do produto\": nome, SKU + Bipar, tipo de código de barras, unidade + sub-unidades, marca, categoria, subcategoria, locais, gerenciar estoque, quantidade de alerta, garantia, descrição, imagem e folheto"
+    "dado": "Widget \"Novo produto · dados do produto\": nome, SKU, EAN + Bipar, tipo de código de barras, unidade + sub-unidades, marca, categoria, subcategoria, locais, gerenciar estoque, quantidade de alerta, garantia, descrição, imagem e folheto"
   },
   "configuracoes": {
     "seletor": "main .pb-root > .pb-body > section.pb-widget:nth-of-type(2)",
