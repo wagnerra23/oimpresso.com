@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\ServiceOrderItem;
+use Modules\OficinaAuto\Services\Recursos\FichaDaOs;
 
 /**
  * ServiceOrderItemService — operações de domínio sobre itens de OS.
@@ -161,10 +162,16 @@ class ServiceOrderItemService
             if ($ficha?->origem === 'cliente') {
                 continue;
             }
-            $reservado = min((float) ($ficha->reservado_qtd ?? 0), (float) $item->quantidade);
+            $reservado = 0.0;
+            foreach ($ficha === null ? [] : FichaDaOs::separado($ficha) as $de) {
+                $usa = min($de['qtd'], round((float) $item->quantidade - $reservado, 4));
+                if ($usa > 0) {
+                    $this->movimentos[] = ['produto' => (int) $item->product_id, 'local' => $de['local'], 'qtd' => $usa];
+                    $reservado = round($reservado + $usa, 4);
+                }
+            }
             if ($reservado > 0) {
-                $this->movimentos[] = ['produto' => (int) $item->product_id, 'local' => (int) $ficha->reservado_local, 'qtd' => $reservado];
-                DB::table('oficina_os_item_fichas')->where('id', $ficha->id)->update(['reservado_qtd' => 0, 'reservado_local' => null, 'updated_at' => now()]);
+                DB::table('oficina_os_item_fichas')->where('id', $ficha->id)->update(FichaDaOs::NADA_SEPARADO + ['updated_at' => now()]);
             }
 
             // SUPERADMIN: Service sem session — resolve produto com business_id explícito

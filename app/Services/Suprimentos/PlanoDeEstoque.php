@@ -13,7 +13,9 @@ use Illuminate\Support\Facades\DB;
  * O que comprar e o que fabricar para atender os pedidos e o mínimo, em todos os níveis da receita (US-ESTOQUE-012).
  *
  * Por filial e produto:
- *   previsto = saldo + a chegar (compra, pedido e ordem em rascunho) − prometido (reserva, pedido de venda e insumo de ordem em rascunho)
+ *   previsto = saldo − bloqueada + a chegar (compra, pedido e ordem em rascunho) − prometido (reserva, pedido de venda e insumo de ordem em rascunho)
+ *   bloqueada = em endereço bloqueado, nunca além do saldo. O que só espera (inspeção, conferência, volta do terceiro) conta como
+ *   disponível para comprar e fabricar, como o que está a chegar, mas não pode ser cedido a outra filial agora (MercadoriaPresa)
  *   abaixo do ponto (ou do mínimo do cadastro), falta até o máximo (ou até o ponto, quando não há máximo)
  * Produto com receita vira ordem, e os insumos dela entram como prometido na conta do nível seguinte. Só lê.
  */
@@ -21,11 +23,11 @@ final class PlanoDeEstoque
 {
     private const NIVEIS = 10;
 
-    public function __construct(private readonly RegrasDeSuprimentos $regras, private readonly PrevisaoDeVenda $previsao, private readonly CompromissosDoEstoque $compromissos) {}
+    public function __construct(private readonly RegrasDeSuprimentos $regras, private readonly PrevisaoDeVenda $previsao, private readonly CompromissosDoEstoque $compromissos, private readonly MercadoriaPresa $presa) {}
 
     /**
      * @param  list<int>|null  $filiais
-     * @return Collection<string, \stdClass> "filial-variação" => saldo, chega, prometido, previsto, alvo, falta, fabricar (bool), nivel
+     * @return Collection<string, \stdClass> "filial-variação" => saldo (físico), presa (não sai agora), bloqueada (parte da presa), chega, prometido, previsto, alvo, falta, fabricar (bool), nivel
      */
     public function calcular(int $empresa, ?array $filiais): Collection
     {
@@ -48,7 +50,7 @@ final class PlanoDeEstoque
                 $x = $l[$chave] ?? null;
                 if ($x === null) {
                     [$filial, $variacao] = array_map('intval', explode('-', $chave));
-                    $x = (object) ['location_id' => $filial, 'variation_id' => $variacao, 'saldo' => 0.0, 'chega' => 0.0, 'prometido' => 0.0, 'minimo' => 0.0, 'ponto' => 0.0, 'maximo' => 0.0, 'nivel' => $nivel + 1];
+                    $x = (object) ['location_id' => $filial, 'variation_id' => $variacao, 'saldo' => 0.0, 'presa' => 0.0, 'bloqueada' => 0.0, 'chega' => 0.0, 'prometido' => 0.0, 'minimo' => 0.0, 'ponto' => 0.0, 'maximo' => 0.0, 'nivel' => $nivel + 1];
                     $l[$chave] = $x;
                 }
                 $x->prometido = round($x->prometido + $precisa, 4);
@@ -60,7 +62,7 @@ final class PlanoDeEstoque
             }
         }
         foreach ($l as $chave => $x) {
-            $x->previsto = round($x->saldo + $x->chega - $x->prometido, 4);
+            $x->previsto = round($x->saldo - $x->bloqueada + $x->chega - $x->prometido, 4);
             $x->falta = round($falta[$chave] ?? 0, 4);
             $x->fabricar = isset($receitas[$x->variation_id]);
         }
@@ -69,7 +71,7 @@ final class PlanoDeEstoque
     }
 
     /**
-     * O que a outra filial pode ceder: o previsto dela menos o que precisa guardar (o maior entre o máximo, o ponto e 30 dias de saída).
+     * O que a outra filial pode ceder: o previsto dela, sem passar do que está livre lá, menos o que precisa guardar (o maior entre o máximo, o ponto e 30 dias de saída).
      *
      * @return Collection<int, \stdClass> de, para, variation_id, quantidade, falta
      */
@@ -82,7 +84,7 @@ final class PlanoDeEstoque
         foreach ($l->filter(fn ($x) => $x->falta > 0)->sortByDesc('falta') as $x) {
             $precisa = $x->falta;
             $sobras = $porProduto[$x->variation_id]->where('location_id', '<>', $x->location_id)
-                ->map(fn ($o) => (object) ['o' => $o, 'sobra' => round(min($o->saldo, $o->previsto) - max($o->maximo, $o->ponto, $saida["{$o->location_id}-{$o->variation_id}"]->dias30 ?? 0) - ($o->cedido ?? 0), 4)])
+                ->map(fn ($o) => (object) ['o' => $o, 'sobra' => round(min($o->saldo - $o->presa, $o->previsto) - max($o->maximo, $o->ponto, $saida["{$o->location_id}-{$o->variation_id}"]->dias30 ?? 0) - ($o->cedido ?? 0), 4)])
                 ->filter(fn ($o) => $o->sobra > 0)->sortByDesc('sobra');
             foreach ($sobras as $s) {
                 $vai = min($precisa, $s->sobra);
@@ -100,7 +102,7 @@ final class PlanoDeEstoque
 
     private function falta(\stdClass $x): float
     {
-        $previsto = $x->saldo + $x->chega - $x->prometido;
+        $previsto = $x->saldo - $x->bloqueada + $x->chega - $x->prometido;
         // Com limite da filial, chegar ao ponto já é hora de pedir; o alerta do cadastro só vale abaixo dele.
         if ($previsto > $x->ponto - (($x->limite ?? false) ? -0.00005 : 0.00005) && $previsto > -0.00005) {
             return 0.0;
@@ -115,6 +117,7 @@ final class PlanoDeEstoque
         $porChave = fn (Builder $q): array => $q->get()->mapWithKeys(fn ($x) => ["{$x->location_id}-{$x->variation_id}" => (float) $x->qtd])->all();
         $chega = $porChave($this->compromissos->aChegar($empresa, $filiais));
         $prometido = $porChave($this->compromissos->prometido($empresa, $filiais));
+        $presas = $this->presa->porFilial($empresa, $filiais);
         $limites = $this->regras->ligada($empresa, 'limites_por_filial')
             ? DB::table('estoque_limites')->where('business_id', $empresa)->get()->keyBy(fn ($x) => "{$x->location_id}-{$x->variation_id}") : collect();
 
@@ -129,9 +132,11 @@ final class PlanoDeEstoque
             }
         }
 
-        return $chaves->map(function ($s, $k) use ($chega, $prometido, $limites): \stdClass {
+        return $chaves->map(function ($s, $k) use ($chega, $prometido, $limites, $presas): \stdClass {
             $lim = $limites[$k] ?? null;
-            $x = (object) ['location_id' => (int) $s->location_id, 'variation_id' => (int) $s->variation_id, 'saldo' => (float) $s->saldo, 'chega' => (float) ($chega[$k] ?? 0), 'prometido' => (float) ($prometido[$k] ?? 0),
+            $x = (object) ['location_id' => (int) $s->location_id, 'variation_id' => (int) $s->variation_id, 'saldo' => (float) $s->saldo,
+                // Endereço que a saída já esvaziou pode guardar mais do que o saldo: o desconto para no zero.
+                'presa' => min($presas[$k]['total'] ?? 0.0, max(0.0, (float) $s->saldo)), 'bloqueada' => min($presas[$k]['bloqueada'] ?? 0.0, max(0.0, (float) $s->saldo)), 'chega' => (float) ($chega[$k] ?? 0), 'prometido' => (float) ($prometido[$k] ?? 0),
                 'minimo' => (float) ($lim->minimo ?? $s->alert_quantity), 'ponto' => (float) ($lim === null ? $s->alert_quantity : max($lim->ponto, $lim->minimo)), 'maximo' => (float) ($lim->maximo ?? 0), 'limite' => $lim !== null, 'nivel' => 0];
             $x->falta = $this->falta($x);
 

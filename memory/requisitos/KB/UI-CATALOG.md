@@ -1,23 +1,21 @@
 # KB — UI Catalog (auto-gerado bulk W31-10)
 
-> **Ultima atualizacao:** 2026-05-17 (W31-10)
-> **Auto-regeneravel.** Manter versao; reescrever via gerador (nao editar manual em campos de auto-status).
-> Pages dir: `resources/js/Pages/kb/`
+> **Ultima atualizacao:** 2026-12-22 (auditoria do KB, lote 5 — reescrito à mão; o gerador `bash /tmp/generate_catalogs.sh` citado na v1 não existe no repo).
+> **Fonte viva dos arquivos de cada tela:** `npm run screen:files -- <tela>` (charter, casos, scorecard, e2e, RUNBOOK). Esta página é só o índice.
+> Pages dir: `resources/js/Pages/kb/` + `Modules/KB/Resources/js/Pages/ads/Admin/`
 
-## Resumo
+## Telas Inertia
 
-- Telas Inertia tsx: **3**
-- Charters `.charter.md`: **6** (cobertura: 200%)
-- Blade legacy do modulo (Modules/<X>/Resources/views): **0**
+| Tela | Rota | Quem serve | Charter |
+|---|---|---|---|
+| `kb/Index.v2.tsx` | `/kb` (e 302 de `/kb/v2` e `/sops`) | `KbController@indexV2` | `Index.v2.charter.md` |
+| `kb/Graph.tsx` | `/kb/graph` | closure sem props — fachada (US-KB-006) | `Graph.charter.md` (`draft`) |
+| `ads/Admin/Graph.tsx` (em `Modules/KB/Resources/js/Pages/`) | `/ads/admin/graph` | `Admin/GraphController@index`, rota em `Modules/Forja/Http/routes.php` | `Graph.charter.md` (`draft`) |
 
-## Telas Inertia tsx
+Componentes com charter próprio em `kb/_components/`: `NodeReader`, `PathsDialog`, `TroubleshooterDialog` (os três `draft`).
 
-| Tela | Charter | review.md | Status | Round | Smoke pendente |
-|---|:---:|:---:|---|---:|:---:|
-| `Graph.tsx` | OK | - | awaiting-smoke-browser | 1 | sim |
-| `Index.tsx` | OK | - | awaiting-smoke-browser | 1 | sim |
-| `Index.v2.tsx` | OK | - | awaiting-smoke-browser | 1 | sim |
-
+A tela `kb/Index.tsx` saiu em 2026-12-17 ([#12693](https://github.com/wagnerra23/oimpresso.com/pull/12693)).
+A tela `Jana/Memoria` é servida pelo `MemoriaController` do KB, mas o charter e a página moram na Jana.
 
 ## Blade legacy restantes
 
@@ -37,18 +35,14 @@ sem Blade legacy direto neste modulo
 - **Status pipeline:**
   - `legacy` — sem charter, sem review (precisa charter + MWART F1 design)
   - `charter-WIP` — charter aberto sem status valido
-  - `awaiting-smoke-browser` — charter `draft` aceito, falta smoke biz=1 ([ADR 0101](../../decisions/0101-tests-business-id-1-nunca-cliente.md))
+  - `awaiting-smoke-browser` — charter `draft` aceito, falta smoke manual em biz=1 (teste automatizado é no tenant 98, [ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md))
   - `review-pending` — tela em revisao por Wagner
   - `reviewed-no-charter` — review.md existe mas charter ausente (regularizar)
   - `live` — charter status `live` + smoke validado biz=1
 
 ## Como regenerar
 
-```bash
-bash /tmp/generate_catalogs.sh
-```
-
-(Em S4+ vira `php artisan ui:catalog-generate` — issue futura)
+Não há gerador. Para a lista viva de arquivos por tela use `npm run screen:files -- <tela>` e `npm run screen-coverage:report`.
 
 ---
 Gerado por W31-10 (bulk-screen-review-r1, areas isoladas, sem git ops).

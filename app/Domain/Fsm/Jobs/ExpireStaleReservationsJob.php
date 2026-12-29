@@ -21,6 +21,9 @@ use App\Scopes\ScopeByBusiness;
  * a quantidade contada no cálculo "disponível pra venda").
  *
  * Multi-tenant: usa withoutGlobalScope porque é cron sem auth (CLI).
+ * `$tipoDoSujeito` limita a um dono (`subject_type`). O agendamento diário (Kernel) passa a OS de
+ * assistência; a reserva de venda segue sem agendamento até decisão do [W].
+ *
  * Retorna count de reservas expiradas (pra log/observability).
  */
 class ExpireStaleReservationsJob implements ShouldQueue
@@ -30,12 +33,20 @@ class ExpireStaleReservationsJob implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
+    public function __construct(private readonly ?string $tipoDoSujeito = null) {}
+
     public function handle(): int
     {
+        if ($this->tipoDoSujeito !== null && ! StockReservation::temTipoDoSujeito()) {
+            return 0;
+        }
+
+        // SUPERADMIN: rotina do agendador, sem sessão; vence a reserva de todas as empresas pela data dela.
         return StockReservation::withoutGlobalScope(ScopeByBusiness::class)
             ->where('status', StockReservation::STATUS_ACTIVE)
             ->whereNotNull('expires_at')
             ->where('expires_at', '<', Carbon::now())
+            ->when($this->tipoDoSujeito !== null, fn ($q) => $q->where('subject_type', $this->tipoDoSujeito))
             ->update(['status' => StockReservation::STATUS_EXPIRED]);
     }
 }

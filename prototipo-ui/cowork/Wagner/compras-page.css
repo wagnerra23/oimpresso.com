@@ -182,7 +182,6 @@
 .compras-root .cmp-drw-id{font-family:var(--cmp-mono);font-size:11.5px;color:var(--text-mute);white-space:nowrap}
 .compras-root .cmp-drw-nav{position:sticky;top:0;z-index:2;background:var(--surface)}
 .compras-root .cmp-drw-fsm{padding:12px 18px}
-.compras-root .cmp-drw-ajuda{margin:0 0 10px;font-size:11.5px;color:var(--text-mute)}
 .compras-root .cmp-drw-obs{margin:0;font-size:12px;line-height:1.5;color:var(--text-dim)}
 /* Diálogo Registrar pagamento */
 .compras-root .cmp-rp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -202,10 +201,6 @@
 .compras-root .cmp-fin tr.pos td.num{color:var(--cmp-ok)}
 .compras-root .cmp-fin tr.warn td{color:var(--cmp-warn);font-weight:600}
 .compras-root .cmp-fin tr.warn td.num{color:var(--cmp-warn);font-weight:700}
-.compras-root .cmp-q-num{width:76px}
-.compras-root .cmp-q-num input{text-align:right}
 .compras-root .cmp-q-rodape{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
 .compras-root .cmp-q-rodape small{color:var(--text-mute)}
 .compras-root .cmp-q-dev{font-family:var(--cmp-mono);font-weight:600}
-.compras-root .cmp-q-rodape .cmp-q-erro{display:block;color:var(--cmp-err)}
-.compras-root .cmp-q-sem{color:var(--text-mute)}
