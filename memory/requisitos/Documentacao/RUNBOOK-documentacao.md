@@ -101,6 +101,7 @@ php artisan documentacao:nivel-interno --usuarios=ID,ID             # simula
 php artisan documentacao:nivel-interno --usuarios=ID,ID --aplicar   # grava (produção = sim do [W])
 ```
 
+A migration que criou a permissão já a deu às quatro pessoas aprovadas pelo [W] em 2026-12-29.
 Sem ninguém com a permissão, só entra quem está em `administrator_usernames`.
 
 ## 6. Corpus, fallback e os três estados de falha

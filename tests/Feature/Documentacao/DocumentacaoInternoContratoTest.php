@@ -129,3 +129,23 @@ it('o comando simula por padrão, grava com --aplicar, tira, e recusa pessoa de 
     $this->artisan('documentacao:nivel-interno', ['--usuarios' => (string) $daqui->id, '--retirar' => true, '--aplicar' => true])->assertSuccessful();
     expect($tem($daqui))->toBeFalse();
 });
+
+it('a migration dá o nível só às pessoas da lista, e a ninguém se um login não conferir', function () {
+    config(['constants.operator_business_id' => $this->biz]);
+    [$ana, $beto, $fora] = [docintUsuario($this->biz), docintUsuario($this->biz), docintUsuario($this->biz)];
+    $tem = fn (User $u): bool => $u->fresh()->checkPermissionTo(DocumentacaoController::PERMISSAO_INTERNO);
+    $rodar = function (array $pessoas): void {
+        $migration = require base_path('database/migrations/2026_12_29_180000_add_documentacao_interno_ver_permission.php');
+        (new ReflectionProperty($migration, 'pessoas'))->setValue($migration, $pessoas);
+        $migration->up();
+    };
+
+    $rodar([$ana->id => $ana->username, $beto->id => 'login-trocado']);
+    expect($tem($ana))->toBeFalse()->and($tem($beto))->toBeFalse();
+
+    foreach ([1, 2] as $vez) { // rodar de novo não muda nada
+        $rodar([$ana->id => $ana->username, $beto->id => $beto->username]);
+        expect($tem($ana))->toBeTrue()->and($tem($beto))->toBeTrue()->and($tem($fora))->toBeFalse();
+    }
+    expect(DB::table('model_has_permissions')->where('model_id', $ana->id)->count())->toBe(1);
+});
