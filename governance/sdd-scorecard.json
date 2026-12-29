@@ -15,28 +15,28 @@
   "metrics": {
     "anchor_coverage": {
       "status": "measured",
-      "value": 94,
+      "value": 94.2,
       "unit": "%",
       "direction": "up",
       "target": 100,
       "source": "scripts/governance/anchor-lint.mjs --json .summary.anchor_coverage_pct (fonte única — ADR 0273 §2)",
       "detail": {
-        "coverage_pct": 94,
+        "coverage_pct": 94.2,
         "specs_total": 73,
-        "us_total": 1711,
-        "anchor_coverage_pct": 94,
+        "us_total": 1758,
+        "anchor_coverage_pct": 94.2,
         "by_state": {
           "sem_campo": 80,
           "placeholder": 21,
-          "pendente": 588,
+          "pendente": 587,
           "parcial": 169,
-          "anchored_ok": 852,
+          "anchored_ok": 900,
           "anchored_dead": 1,
           "anchored_zombie": 0
         },
-        "fields_total": 1638,
+        "fields_total": 1685,
         "fields_placeholder": 21,
-        "fields_grammar_ok": 1045,
+        "fields_grammar_ok": 1044,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
@@ -45,8 +45,8 @@
         "req_teste_vermelho_total": 0,
         "req_sem_lane_total": 18,
         "behavior_known": false,
-        "servido_total": 38,
-        "nao_servido_total": 187,
+        "servido_total": 39,
+        "nao_servido_total": 190,
         "servido_ledger": true,
         "anchor_stale_on": false,
         "anchor_stale_total": null,
@@ -62,7 +62,7 @@
           "covers": 0
         },
         "v1_files": 11,
-        "v1_violations": "0[object Object][object Object][object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object][object Object],[object Object],[object Object],[object Object],[object Object],[object Object]"
+        "v1_violations": "0[object Object][object Object],[object Object],[object Object],[object Object][object Object][object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object][object Object],[object Object],[object Object],[object Object],[object Object],[object Object]"
       },
       "stream": "SA"
     },
@@ -108,13 +108,13 @@
     },
     "n_quarantine": {
       "status": "measured",
-      "value": 265,
+      "value": 264,
       "unit": "arquivos de teste",
       "direction": "down",
       "target": 0,
       "source": "convenção legacy-quarantine (@group | ->group() | skip) em tests/ + Modules/*/Tests (este script)",
       "detail": {
-        "quarantined_files": 265
+        "quarantined_files": 264
       },
       "stream": "FV"
     },
@@ -141,20 +141,20 @@
           "B": 0,
           "C": 0
         },
-        "with_manual_ddl": 351,
-        "effectively_guarded": 351
+        "with_manual_ddl": 349,
+        "effectively_guarded": 349
       },
       "stream": "FV"
     },
     "ghost_count": {
       "status": "measured",
-      "value": 10,
+      "value": 11,
       "unit": "nomes distintos",
       "direction": "down",
       "target": 0,
       "source": "scripts/governance/knowledge-drift.mjs --json (Modules/<X> citado e inexistente no disco; nomes: rodar a fonte direto)",
       "detail": {
-        "citing_modules": 25
+        "citing_modules": 26
       },
       "stream": "KL"
     },
