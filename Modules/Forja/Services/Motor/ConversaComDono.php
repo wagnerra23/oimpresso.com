@@ -491,7 +491,7 @@ class ConversaComDono
         $soma = [NaturezaDoValor::RECEBIDO => 0.0, NaturezaDoValor::ESTIMADO => 0.0];
         $casos = (clone $q)->get(['id', 'acao_chave', 'grupo', 'rs_recuperado', 'medido_em', 'dados'])->map(static fn (Resultado $r): array => [
             'acao' => (string) $r->acao_chave, 'grupo' => (string) $r->grupo, 'rs' => (float) $r->rs_recuperado,
-            'medido_em' => $r->medido_em->toDateString(), 'ciclo' => '', 'baixas' => (array) ($r->dados['baixas'] ?? []),
+            'medido_em' => $r->medido_em->toDateString(), 'ciclo' => '', 'baixas' => CasosComparaveis::baixasDe($r->dados),
         ])->all();
         foreach (CasosComparaveis::semBaixaRepetida(array_values($casos)) as $c) {
             $soma[NaturezaDoValor::de($c['acao'])] += $c['rs'];

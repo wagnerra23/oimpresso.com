@@ -58,7 +58,7 @@ final class CasosComparaveis
                     'ciclo' => $t->ciclo_data->toDateString(), 'intervalo' => $intervalo,
                     'grupo' => (string) $t->grupo, 'sucesso' => (bool) $r->sucesso,
                     'rs' => (float) $r->rs_recuperado, 'medido_em' => $r->medido_em->toDateString(),
-                    'baixas' => (array) ($r->dados['baixas'] ?? []),
+                    'baixas' => self::baixasDe($r->dados),
                 ];
             }
         }
@@ -92,6 +92,19 @@ final class CasosComparaveis
         }
 
         return $ficam;
+    }
+
+    /**
+     * As baixas guardadas com o resultado: id da baixa => quanto dela contou.
+     *
+     * @param  array<string, mixed>|null  $dados
+     * @return array<int|string, float>
+     */
+    public static function baixasDe(?array $dados): array
+    {
+        $baixas = $dados['baixas'] ?? [];
+
+        return is_array($baixas) ? array_map(static fn (mixed $v): float => is_numeric($v) ? (float) $v : 0.0, $baixas) : [];
     }
 
     /**
