@@ -46,4 +46,19 @@ class SpreadsheetShare extends Model
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }
+
+    /**
+     * O compartilhamento não tem `business_id`: o observer do activity_log não acha o negócio pelo
+     * subject e o registro ficaria fora da tela de auditoria, que filtra por empresa. O negócio vem da
+     * planilha dona, que ainda existe aqui (na exclusão, os compartilhamentos saem antes da planilha).
+     */
+    public function tapActivity(\Spatie\Activitylog\Contracts\Activity $activity, string $eventName): void
+    {
+        $planilha = $this->getRelationValue('spreadsheet');
+        $biz = $planilha instanceof Spreadsheet ? $planilha->getAttribute('business_id') : null;
+        if (! empty($biz) && $activity instanceof Model
+            && \Illuminate\Support\Facades\Schema::hasColumn('activity_log', 'business_id')) {
+            $activity->setAttribute('business_id', (int) $biz);
+        }
+    }
 }
