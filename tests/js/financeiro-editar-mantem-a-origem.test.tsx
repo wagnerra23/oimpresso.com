@@ -59,7 +59,7 @@ describe('UC-FUNI-38 · editar a conta não a desliga da venda', () => {
     expect(enviado[0]?.data.cliente_descricao).toBe(texto);
   });
 
-  it('UC-FUNI-43 · conta paga: valor, vencimento e conta ficam travados; o valor e a forma da baixa não vão', () => {
+  it('UC-FUNI-47 · conta paga: valor, vencimento e conta ficam travados; o valor e a forma da baixa não vão', () => {
     abrir({ status: 'recebido', valor_mutavel: false, forma_pagamento_realizada: true });
     for (const travado of ['Valor (travado)', 'Vencimento', 'Conta bancária']) expect(screen.getByLabelText(travado)).toHaveProperty('disabled', true);
     expect(nome().disabled).toBe(false);
@@ -68,7 +68,7 @@ describe('UC-FUNI-38 · editar a conta não a desliga da venda', () => {
       vencimento: '2031-01-20', conta_bancaria_id: 9 });
   });
 
-  it('UC-FUNI-43 · recebida em parte: o valor ainda pode mudar e vai; a forma da baixa não', () => {
+  it('UC-FUNI-47 · recebida em parte: o valor ainda pode mudar e vai; a forma da baixa não', () => {
     abrir({ status: 'vencendo', forma_pagamento_realizada: true });
     for (const livre of ['Valor (R$)', 'Vencimento', 'Conta bancária']) expect(screen.getByLabelText(livre)).toHaveProperty('disabled', false);
     salvar();

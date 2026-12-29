@@ -118,7 +118,7 @@ class FinanceiroServiceProvider extends ServiceProvider
     {
         \Modules\Financeiro\Services\Recursos\MesFechado::vigiar(); // US-FIN-100: a trava vem antes de quem grava
         \Modules\Financeiro\Services\Recursos\AlcadaDePagamento::vigiar(); // US-FIN-101
-        \Modules\Financeiro\Services\Recursos\MesDoRecebido::vigiar(); // UC-FUNI-44
+        \Modules\Financeiro\Services\Recursos\MesDoRecebido::vigiar(); // UC-FUNI-46
         \Modules\Financeiro\Services\Recursos\Trilha::vigiar();
         \Modules\Financeiro\Services\Recursos\SaldoPelaBaixa::vigiar(); // US-FIN-104
         \Modules\Financeiro\Services\RateioService::vigiar(); // US-FIN-100: a divisão acompanha o valor

@@ -11,7 +11,7 @@ use Modules\Financeiro\Services\NomesDaListaUnificada;
 use Modules\Financeiro\Services\TituloAutoService;
 
 /**
- * UC-FUNI-44: mudar o vencimento de uma conta recebida (ou paga) em parte muda o prazo do que falta, e não o mês do que já
+ * UC-FUNI-46: mudar o vencimento de uma conta recebida (ou paga) em parte muda o prazo do que falta, e não o mês do que já
  * entrou. O título guarda, para cada baixa que já tinha, o vencimento que valia. A baixa não muda: ela é append-only.
  */
 final class MesDoRecebido

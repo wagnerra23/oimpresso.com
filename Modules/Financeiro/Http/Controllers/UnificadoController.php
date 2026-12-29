@@ -1942,7 +1942,7 @@ class UnificadoController extends Controller
 
     private function kpis(int $businessId, Carbon $start, Carbon $end, string $campo = 'vencimento'): array
     {
-        // UC-FUNI-44: a parte recebida antes de o vencimento mudar conta no vencimento que valia.
+        // UC-FUNI-46: a parte recebida antes de o vencimento mudar conta no vencimento que valia.
         $mudaram = $campo === 'vencimento' ? MesDoRecebido::mudaram($businessId) : [];
         $atual = $this->kpisCore($businessId, $start, $end, $campo, $mudaram);
         foreach (['recebido' => 'receber', 'pago' => 'pagar'] as $cartao => $tipo) {

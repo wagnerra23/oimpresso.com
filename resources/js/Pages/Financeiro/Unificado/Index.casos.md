@@ -1496,15 +1496,15 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Regressão que defende:** "Mensalidade Associação · Ana · RB-7" no lugar de "Ana".
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
-## UC-FUNI-43 · Editar uma conta já paga
+## UC-FUNI-47 · Editar uma conta já paga
 - **Aceite:** Dado uma conta paga · Quando abro Editar, escrevo uma observação e salvo · Então a observação fica · E valor, vencimento e conta bancária continuam travados, também por fora da tela · E a forma prevista e o nome continuam os mesmos · E mudar o nome guarda quem aprovou; se o pagamento for desfeito, pagar ao nome novo pede outro sim.
-- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-editar-mantem-a-origem.test.tsx` — `UC-FUNI-43`.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-editar-mantem-a-origem.test.tsx` — `UC-FUNI-47`.
 - **Regressão que defende:** a gaveta mandava o valor travado, e o servidor recusava tudo; mudar o vencimento levava o recebido para outro mês.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
-## UC-FUNI-44 · Mudar o vencimento muda o prazo do que falta
+## UC-FUNI-46 · Mudar o vencimento muda o prazo do que falta
 - **Aceite:** Dado uma conta de 100,00 para abril com 40,00 recebidos · Quando passo o vencimento para maio · Então os 40,00 continuam no Recebido de abril e os 60,00 vão para o A receber de maio · E outra parte recebida depois conta em maio · E a conta a pagar faz o mesmo · E salvar a venda ou a compra não muda isso · E abril diz de que conta vêm os 40,00, que saiu da lista dele · E a entrada de uma venda ou compra em parcelas conta onde sempre contou, porque ninguém mudou o prazo.
-- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `tests/Feature/Domain/Loja/CrediarioNoBalcaoTest.php`, `tests/Feature/Domain/Loja/CompraEmParcelasTest.php` e `tests/js/financeiro-nomes-da-lista.test.tsx` — `UC-FUNI-44`.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `tests/Feature/Domain/Loja/CrediarioNoBalcaoTest.php`, `tests/Feature/Domain/Loja/CompraEmParcelasTest.php` e `tests/js/financeiro-nomes-da-lista.test.tsx` — `UC-FUNI-46`.
 - **Regressão que defende:** o Recebido de um mês já conferido mudar porque o cliente pediu mais prazo para o resto.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 

@@ -386,7 +386,7 @@ it('US-FIN-102 · UC-FUNI-42 · título de outro módulo mostra a pessoa do cada
     expect(nqbLinha($this, $id, $mes)['pessoa'])->toBeNull();
 });
 
-it('US-FIN-102 · UC-FUNI-43 · conta paga: o resto se edita, o valor não; a forma prevista fica como estava', function (bool $inteira) {
+it('US-FIN-102 · UC-FUNI-47 · conta paga: o resto se edita, o valor não; a forma prevista fica como estava', function (bool $inteira) {
     $venda = $this->transacao('sell', 100);
     $id = (int) $this->tituloDe($venda)->id;
     DB::table('fin_titulos')->where('id', $id)->update(['forma_pagamento' => 'boleto']);
@@ -410,7 +410,7 @@ it('US-FIN-102 · UC-FUNI-43 · conta paga: o resto se edita, o valor não; a fo
     }
 })->with(['paga' => true, 'recebida em parte' => false]);
 
-it('US-FIN-102 · UC-FUNI-43 · conta paga: vencimento e conta bancária não mudam, nem com o mês fechado; o recebido fica no mês dele', function () {
+it('US-FIN-102 · UC-FUNI-47 · conta paga: vencimento e conta bancária não mudam, nem com o mês fechado; o recebido fica no mês dele', function () {
     $id = rfTitulo($this, 'receber', 100, ['vencimento' => '2031-03-10', 'competencia_mes' => '2031-03', 'emissao' => '2031-03-01', 'conta_bancaria_id' => $this->conta]);
     nqbBaixar($this, $id, ['meio_pagamento' => 'pix']);
     rfLigar($this, 'fechar_mes');
@@ -438,7 +438,7 @@ it('US-FIN-102 · UC-FUNI-43 · conta paga: vencimento e conta bancária não mu
     expect($gravado())->toEqual(['cliente_descricao' => 'Outro nome'] + $antes);
 });
 
-it('US-FIN-106 · UC-FUNI-43 · conta paga: mudar o nome guarda quem aprovou; se o pagamento é desfeito, pagar ao nome novo pede outro sim', function (bool $mudaNome) {
+it('US-FIN-106 · UC-FUNI-47 · conta paga: mudar o nome guarda quem aprovou; se o pagamento é desfeito, pagar ao nome novo pede outro sim', function (bool $mudaNome) {
     rfLigar($this, 'estornar_na_tela');
     app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->definir($this->biz, 'alcada', true, $this->eu->id, ['limite' => 1000]);
     $id = (int) app(\Modules\Financeiro\Services\LancamentoDeTitulo::class)->criar(['business_id' => $this->biz, 'tipo' => 'pagar', 'valor_total' => 1500, 'cliente_descricao' => 'Fornecedor NQB', 'vencimento' => '2031-04-30', 'created_by' => $this->eu->id])->id;
@@ -457,7 +457,7 @@ it('US-FIN-106 · UC-FUNI-43 · conta paga: mudar o nome guarda quem aprovou; se
     expect(rfT($id)->status)->toBe('aberto')->and($sim()['aprovacao_status'])->toBe($mudaNome ? 'pendente' : 'aprovado');
 })->with(['mudou o nome' => true, 'só a observação' => false]);
 
-it('US-FIN-106 · UC-FUNI-43 · despesa, compra e folha aprovadas e pagas na origem: nome trocado e pagamento apagado, reabrem pendentes, e quem trocou não aprova', function (string $tipo, bool $semCadastro) {
+it('US-FIN-106 · UC-FUNI-47 · despesa, compra e folha aprovadas e pagas na origem: nome trocado e pagamento apagado, reabrem pendentes, e quem trocou não aprova', function (string $tipo, bool $semCadastro) {
     app(\App\Services\Gestao\FuncoesDaGestao::class)->mudar($this->biz, ['folha' => true]);
     app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->definir($this->biz, 'alcada', true, $this->eu->id, ['limite' => 1000]);
     $origem = $this->transacao($tipo, 1500, $semCadastro ? ['contact_id' => null] : []);
@@ -481,7 +481,7 @@ it('US-FIN-106 · UC-FUNI-43 · despesa, compra e folha aprovadas e pagas na ori
         ->and(! $semCadastro || $aprovar->aprovarComo($this->biz, $id, $dois)['aprovado'])->toBeTrue();
 })->with(['despesa' => ['expense', true], 'compra' => ['purchase', false], 'folha' => ['payroll', true]]);
 
-it('US-FIN-102 · UC-FUNI-44 · recebida ou paga em parte: mudar o vencimento muda só o prazo do que falta, e o que entrou fica no mês dele', function (string $tipo, string $cartao, string $aberto) {
+it('US-FIN-102 · UC-FUNI-46 · recebida ou paga em parte: mudar o vencimento muda só o prazo do que falta, e o que entrou fica no mês dele', function (string $tipo, string $cartao, string $aberto) {
     $origem = $this->transacao($tipo, 100, ['transaction_date' => '2031-03-11 10:00:00']);
     $id = (int) $this->tituloDe($origem)->id;
     expect(rfT($id)->venc)->toBe('2031-04-10');

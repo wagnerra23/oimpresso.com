@@ -1,4 +1,4 @@
-// UC-FUNI-44 · A conta recebida em parte que ganhou outro vencimento sai da lista do período, mas o que já entrou
+// UC-FUNI-46 · A conta recebida em parte que ganhou outro vencimento sai da lista do período, mas o que já entrou
 // continua no Recebido dele. Esta linha diz de onde vem esse valor. Só exibe.
 
 import { Stack } from '@/Components/layout';

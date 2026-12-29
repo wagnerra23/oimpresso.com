@@ -47,7 +47,7 @@ it('UC-VLOJ-130 · 100,00 com 10,00 de entrada em 4 parcelas: quatro títulos de
     expect((int) DB::table('fin_titulos')->where('business_id', $this->loja->vizinha->id)->where('origem', 'venda')->where('origem_id', $venda)->count())->toBe(0);
 });
 
-it('UC-FUNI-44 · a entrada da venda em parcelas conta onde sempre contou: ninguém mudou o prazo; mudado o prazo depois, ela fica', function () {
+it('UC-FUNI-46 · a entrada da venda em parcelas conta onde sempre contou: ninguém mudou o prazo; mudado o prazo depois, ela fica', function () {
     ($this->ligar)('crediario');
     \Spatie\Permission\Models\Permission::findOrCreate('financeiro.dashboard.view', 'web');
     $dono = $this->usuarioComPermissoes(['financeiro.dashboard.view', 'financeiro.contas_receber.view', 'financeiro.contas_receber.edit', 'access_all_locations'], \App\Business::find($this->loja->biz));

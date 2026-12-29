@@ -79,7 +79,7 @@ describe('UC-FUNI-42 · Contraparte mostra a pessoa', () => {
   });
 });
 
-describe('UC-FUNI-44 · de onde vem o recebido que não está na lista', () => {
+describe('UC-FUNI-46 · de onde vem o recebido que não está na lista', () => {
   const conta = { id: 1, nome: 'Padaria Teste · Venda 1001', vencimento: '2031-05-10', valor: 40 };
 
   it('diz o valor, a conta e o vencimento novo', () => {

@@ -214,7 +214,7 @@ it('UC-FUNI-45 · a compra que passa do limite pede para todas as parcelas; a qu
         ->and($anotados($compra)[3])->toBe([(int) $chefe->id])->and($aprovar($compra, $chefe)[3])->toBeFalse();
 });
 
-it('UC-FUNI-44 · a compra em parcelas com entrada não muda sozinha o mês do que já foi pago', function () {
+it('UC-FUNI-46 · a compra em parcelas com entrada não muda sozinha o mês do que já foi pago', function () {
     $compra = ($this->comprar)(10, ['payment' => [['amount' => '10', 'method' => 'cash', 'paid_on' => now()->format('d/m/Y H:i'), 'note' => '']],
         'parcelas_compra' => ($this->plano)([30 => '45.00', 60 => '45.00'])]);
     expect(($this->abertos)($compra))->toBe([1 => 45.0, 2 => 45.0]);
