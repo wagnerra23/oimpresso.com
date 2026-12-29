@@ -3451,6 +3451,7 @@
     "memory/decisions/proposals/2026-12-14-mesmo-produto-repetido-na-venda-decisao-w.md",
     "memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md",
     "memory/decisions/proposals/2026-12-16-compra-importada-impostos-no-total-decisao-w.md",
+    "memory/decisions/proposals/2026-12-28-das-do-financeiro-pela-tabela-do-fiscal.md",
     "memory/decisions/proposals/OIMPRESSO-INSIGHTS-1PAGER.md",
     "memory/decisions/proposals/PRODUTO-OIMPRESSO-INSIGHTS-MASTER-SPEC.md",
     "memory/decisions/proposals/api-docs-mvp-mubisys.md",
@@ -4959,12 +4960,12 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4953,
+    "total": 4954,
     "resolved": 3318,
-    "unstamped": 1635,
+    "unstamped": 1636,
     "collisions": 0,
     "by_source": {
-      "unstamped": 1635,
+      "unstamped": 1636,
       "stamped": 1329,
       "derived-adr": 517,
       "derived-handoffs": 645,
