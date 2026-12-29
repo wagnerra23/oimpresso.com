@@ -21,8 +21,8 @@ related_adrs:
 
 # SDD — Planilhas
 
-> Derivado do código em `4c0b653` e dos casos `Index.casos.md` e `Editor.casos.md`. O que depende de
-> decisão do [W] está marcado como aberto, sem escolha feita aqui.
+> Derivado do código em `4c0b653` e dos casos `Index.casos.md` e `Editor.casos.md`. As decisões
+> do [W] estão na [SPEC](SPEC.md).
 
 ## §1 — Visão geral
 
@@ -102,6 +102,5 @@ excluir: a exclusão exige ter criado.
 
 | # | Dívida |
 |---|---|
-| 1 | Link público e planilha embutida: decisão 2 do [W] |
-| 2 | `SpreadsheetService` tem 6 métodos sem chamador; o controller usa só `createSpreadsheet` |
-| 3 | Os charters das duas telas seguem em `draft`, à espera do [W] |
+| 1 | `SpreadsheetService` tem 6 métodos sem chamador; o controller usa só `createSpreadsheet` |
+| 2 | Os charters das duas telas seguem em `draft`, à espera do [W] |

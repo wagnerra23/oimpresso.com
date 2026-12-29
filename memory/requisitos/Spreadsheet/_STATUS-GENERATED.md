@@ -38,9 +38,9 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 |---|---|---|
 | US-SHEET-001 | `desconhecido` | — Criar planilha |
 | US-SHEET-002 | `desconhecido` | — Listar, abrir e editar |
-| US-SHEET-003 | `desconhecido` | — Link público de leitura |
+| US-SHEET-003 | `cancelled` | — Link público de leitura |
 | US-SHEET-004 | `desconhecido` | — Ver e tirar compartilhamentos |
-| US-SHEET-005 | `desconhecido` | — Planilha embutida em outro site |
+| US-SHEET-005 | `cancelled` | — Planilha embutida em outro site |
 | US-SHEET-006 | `desconhecido` | — Compartilhar dentro do negócio |
 | US-SHEET-007 | `desconhecido` | — Organizar em pastas |
 | US-SHEET-008 | `desconhecido` | — Importar .xlsx |

@@ -81,7 +81,7 @@ Status: 🧪
 - **Aceite:** Dado uma planilha que recebi · Quando tento compartilhá-la com um terceiro · Então recebo 404 · E nada muda.
 - **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php` — `UC-PLAN-07 · só quem criou compartilha; colega que recebeu não redistribui`.
 - **Regressão que defende:** a regra da Blade e da lista (Compartilhar só para quem criou) valer também no endpoint, não só
-  no botão (SPEC US-SHEET-003; charter "quem recebeu abre e edita, mas não redistribui").
+  no botão (SPEC US-SHEET-006; charter "quem recebeu abre e edita, mas não redistribui").
 - **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
 
 ## UC-PLAN-08 · [T0] Compartilhar só com gente do negócio · `must`
@@ -99,7 +99,7 @@ Status: 🧪
   recebo usuários, funções e tarefas do negócio, sem usuário de outro negócio · E `selecionados.user` traz o colega.
 - **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php` — `UC-PLAN-09 · a tela React recebe o compartilhamento em JSON, só com gente do negócio`.
 - **Regressão que defende:** a lista da Blade (`share_sheet`) usa os dropdowns do negócio; a tela React não pode ampliar isso
-  (SPEC US-SHEET-003; ADR 0093).
+  (SPEC US-SHEET-006; ADR 0093).
 - **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
 
 ## UC-PLAN-10 · Excluir só a planilha que criei · `must`
