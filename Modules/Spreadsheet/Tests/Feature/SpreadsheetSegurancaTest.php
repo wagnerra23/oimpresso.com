@@ -21,6 +21,8 @@ uses(Tests\TestCase::class);
  *
  * @covers-us US-SHEET-001
  * @covers-us US-SHEET-002
+ * @covers-us US-SHEET-006
+ * @covers-us US-SHEET-007
  * @see Modules\Spreadsheet\Http\Controllers\SpreadsheetController
  */
 

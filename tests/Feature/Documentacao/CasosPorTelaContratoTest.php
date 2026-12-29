@@ -19,6 +19,7 @@
  */
 
 use App\Http\Controllers\CasosPorTelaController;
+use App\Http\Controllers\DocumentacaoController;
 use App\Services\Documentacao\CasosPorTela;
 use App\User;
 use Illuminate\Support\Facades\Cache;
@@ -96,8 +97,9 @@ function casospDeferidas(User $user, int $biz): array
 it('UC-CASOSP-00: a capa mostra o botão "Casos de uso por tela" só pra quem pode abrir', function () {
     $biz = (int) $this->seededTenant()->id;
     try {
-        $com = casospUsuario($biz, [CasosPorTelaController::PERMISSAO_VER]);
-        $sem = casospUsuario($biz);
+        Permission::findOrCreate(DocumentacaoController::PERMISSAO_INTERNO, 'web');
+        $com = casospUsuario($biz, [CasosPorTelaController::PERMISSAO_VER, DocumentacaoController::PERMISSAO_INTERNO]);
+        $sem = casospUsuario($biz, [DocumentacaoController::PERMISSAO_INTERNO]);
         expect(data_get(casospGet($com, $biz, '/documentacao')->viewData('page'), 'props.podeVerCasosPorTela'))->toBeTrue();
         test()->flushHeaders();
         expect(data_get(casospGet($sem, $biz, '/documentacao')->viewData('page'), 'props.podeVerCasosPorTela'))->toBeFalse();

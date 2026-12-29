@@ -56,8 +56,8 @@ Status: 🧪 (`DreControllerTest` — shape do demonstrativo + subtotais)
 Quando Wagner abre o Demonstrativo · Então lê a hierarquia clássica (Receita bruta → Deduções → Receita líquida → Custos → Lucro bruto → Despesas → **Resultado operacional** destacado na última linha).
 **Pronto quando:** cada subtotal é a soma exata das linhas acima dele.
 
-## [BACKLOG] % RL preserva o sinal
-Status: ⬜ sem prova — o regression guard prova que pct_rl é NUMÉRICO, não que preserva o sinal. Vira `UC-DRE-02` quando existir teste citando o id (G-2).
+## UC-DRE-02 — % RL preserva o sinal
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/CasosDeUsoSemProvaContratoTest.php` — dedução, custo e despesa saem negativos do serviço · `tests/js/financeiro-casos-de-uso-sem-prova.test.tsx` — a coluna mostra `-9,3%`)
 Dado dedução/custo/despesa (valor negativo) · Quando a coluna % RL calcula · Então mostra `-9,3%` (nunca o módulo). Anti-hook literal do charter.
 
 ## UC-DRE-03 — Comparativo com o mês anterior por linha

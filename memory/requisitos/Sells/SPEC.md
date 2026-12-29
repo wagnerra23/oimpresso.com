@@ -958,7 +958,7 @@ Transições laterais: cancelar_venda → cancelled (terminal),  pausar → on_h
 
 **Implementado em:** `app/Http/Controllers/SaleHistoryController.php` · `resources/js/Pages/Sells/_components/SaleTimeline.tsx` · `resources/js/Pages/Sells/_components/SaleSheet.tsx` · verificado@cd84a38 (2026-07-01)
 
-**Testado em:** `tests/Feature/Domain/Fsm/SaleHistoryControllerTest.php` (covers US-SELL-035)
+**Testado em:** `tests/Feature/Domain/Fsm/SaleHistoryControllerTest.php` · `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` (UC-SH-32) (covers US-SELL-035)
 
 > owner: — · priority: p2 · estimate: 8h frontend (sem canary) · status: done · type: story · origin: sessao-2026-05-12-discovery-pipeline
 > blocked_by: US-033 (processo canon) + visibilidade real após implementação
@@ -978,6 +978,7 @@ Transições laterais: cancelar_venda → cancelled (terminal),  pausar → on_h
 - [ ] Drawer mostra timeline vertical com 5+ transições de venda exemplo biz=1
 - [ ] Cada item: user, action label, stage from→to, timestamp, motivo (se payload), badges side-effects
 - [ ] LGPD: timeline só visível pra users com permission `sale.history.view` (default ON pra roles vendas.*, financeiro.*, gerencial)
+- [ ] O recebido pelo Financeiro, que não vira pagamento na venda, aparece no histórico com valor, forma, hora e quem recebeu; desfeito, aparecem os dois (2026-12-29, UC-SH-32 em `resources/js/Pages/Sells/Index.casos.md`)
 
 ---
 

@@ -1,5 +1,6 @@
 # 08 — Handoff (índice)
 
+- [2026-12-29 19:46 BRT — **Planilha: lote 1 e histórico sem conteúdo**](handoffs/2026-12-29-1946-spreadsheet-lote1-e-historico.md) (#13362 #13616 #13624 #13634 #13649 #13664 #13653 no main · falta o [W] incluir a Maiara no livro de topo do item 29 da base de conhecimento · histórico não conferido em produção)
 - [2026-12-29 07:27 BRT — **Connector: follow-up por empresa e field-force removido**](handoffs/2026-12-29-0727-connector-followup-e-field-force.md) (#13351 #13414 no main e testados em produção · permissão para criar follow-up pela API decidida pelo [W], no #13626)
 - [2026-12-24 19:00 BRT — **Gestão da fila: oito aprovados + lote de telas**](handoffs/2026-12-24-1900-gestao-fila-merges-lote-telas.md) (18 PRs no main, entre eles #13356 #13406 #13408 · falta smoke em produção, depende do login do [W] · crédito da OpenAI · Oficina Revisões e cadastro de veículo por fazer)
 - [2026-12-23 12:08 BRT — **Financeiro: baixas de pagamento parcial e desconto concedido**](handoffs/2026-12-23-1208-financeiro-baixas-parcial-desconto-concedido.md) (#12904 #13299 #13241 no main · 13 vendas corrigidas · abatimento das 7 vendas espera o [W] no issue #13315 · token do MCP desta máquina rejeitado)

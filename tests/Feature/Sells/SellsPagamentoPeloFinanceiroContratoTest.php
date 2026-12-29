@@ -1,5 +1,6 @@
 <?php
 // @covers-us US-SELL-084
+// @covers-us US-SELL-035
 
 declare(strict_types=1);
 
@@ -30,6 +31,7 @@ use Tests\Support\WithSeededTenant;
  *   estorno da baixa de 25,00 (−25,00) → Σ baixas 0,00 → due
  *   20,00 pagos no núcleo (já viraram baixa) + baixa de 40,00 → paid · Σ baixas 60,00 (não 80,00) ·
  *     Σ pagamentos 20,00
+ * UC-SH-32 (o Histórico da venda) usa a mesma venda; só lê.
  * Tenants: 98 (canônico, ADR 0358) × outro business semeado. Nunca biz=4 nem biz=1.
  * Não roda local (proibicoes.md): lane sells-pest.yml (MySQL).
  */
@@ -438,4 +440,141 @@ it('UC-SH-21 · o recibo, a fatura, a mensagem e a ficha do cliente descontam o 
     $this->post("/confirm-payment/{$cheia->invoice_token}", ['gateway' => 'stripe', 'stripeToken' => 'x'])->assertRedirect()
         ->assertSessionHas('status', fn ($s) => $s['success'] === 0 && str_contains($s['msg'], 'já está paga'));
     expect(DB::table('transaction_payments')->where('transaction_id', $cheia->id)->count())->toBe($antes);
+});
+
+// ── UC-SH-32 · o Histórico da venda ──────────────────────────────────────────
+
+/** Quem abre a venda e vê o histórico dela. */
+function ppfQuemVeOHistorico(int $bizId): User
+{
+    return ppfUsuario($bizId, ['direct_sell.view', 'sell.view', 'sale.history.view', 'access_all_locations']);
+}
+
+/** O dinheiro no Histórico, pela rota que a gaveta e a página da venda usam: [título, linha de baixo, cor, quem], do mais novo ao mais antigo. */
+function ppfHistorico($t, User $quem, int $vendaId): \Illuminate\Support\Collection
+{
+    session()->forget(['user', 'business']);
+
+    return collect($t->actingAs($quem)->getJson("/api/sells/{$vendaId}/timeline-unified")->assertOk()->json('events'))
+        ->where('type', 'payment')->values();
+}
+
+function ppfLinhas(\Illuminate\Support\Collection $eventos): array
+{
+    $semCifrao = fn (?string $s): string => str_replace('R$ ', '', (string) $s);
+
+    return $eventos->map(fn (array $e) => [$semCifrao($e['title']), $semCifrao($e['description']), $e['tone'], $e['user']['name']])->all();
+}
+
+it('UC-SH-32 · o recebimento pela rota do "Receber" aparece no Histórico, e desfeito aparecem os dois', function () {
+    $ve = ppfQuemVeOHistorico($this->biz);
+    DB::table('users')->where('id', $this->financeiro->id)->update(['first_name' => 'Rita', 'last_name' => 'do Caixa']);
+    DB::table('users')->where('id', $ve->id)->update(['first_name' => 'Gil', 'last_name' => 'Gerente']);
+    expect(ppfHistorico($this, $ve, $this->venda))->toHaveCount(0);
+
+    // O relógio do banco de produção é UTC, três horas à frente da empresa: a hora da tela é a da empresa.
+    $fusoDaSessao = DB::selectOne('SELECT @@session.time_zone AS f')->f;
+    DB::statement("SET time_zone = '+00:00'");
+    try {
+        ppfBaixar($this, $this->financeiro, $this->titulo, '25.00')->assertSessionHasNoErrors()->assertRedirect(); // separa um título filho
+        $eventos = ppfHistorico($this, $ve, $this->venda);
+    } finally {
+        DB::statement('SET time_zone = ?', [$fusoDaSessao]);
+    }
+    expect(ppfLinhas($eventos))->toBe([['Recebimento 25,00', 'PIX · Pelo Financeiro', 'green', 'Rita do Caixa']]);
+    $hora = \Illuminate\Support\Carbon::parse($eventos[0]['occurred_at'], config('app.timezone'));
+    expect(abs($hora->getTimestamp() - now()->getTimestamp()))->toBeLessThan(120);
+
+    ppfBaixar($this, $this->financeiro, $this->titulo, '35.00')->assertSessionHasNoErrors()->assertRedirect();
+    $eventos = ppfHistorico($this, $ve, $this->venda);
+    // 25,00 + 35,00 = 60,00 à mão; o segundo caminho é a soma das baixas gravadas.
+    expect(array_column(ppfLinhas($eventos), 0))->toBe(['Recebimento 35,00', 'Recebimento 25,00'])
+        ->and(round($eventos->sum('payload.amount'), 2))->toBe(60.0)
+        ->and(ppfSomaBaixasDaVenda($this->biz, $this->titulo))->toBe(60.0);
+
+    $ultima = (int) $eventos[0]['payload']['baixa_id'];
+    expect(DB::transaction(fn () => app(\Modules\Financeiro\Services\BaixaManual::class)->estornar($this->biz, $ultima, (int) $ve->id, 'Estorno de teste')))->toBeTrue();
+    $eventos = ppfHistorico($this, $ve, $this->venda);
+    expect(ppfLinhas($eventos))->toBe([
+        ['Recebimento desfeito 35,00', 'PIX · Pelo Financeiro', 'red', 'Gil Gerente'],
+        ['Recebimento 35,00', 'PIX · Pelo Financeiro', 'green', 'Rita do Caixa'],
+        ['Recebimento 25,00', 'PIX · Pelo Financeiro', 'green', 'Rita do Caixa'],
+    ])
+        ->and(round($eventos->sum('payload.amount'), 2))->toBe(25.0) // 25,00 + 35,00 − 35,00
+        ->and(ppfSomaBaixasDaVenda($this->biz, $this->titulo))->toBe(25.0);
+});
+
+it('UC-SH-32 · o que já está entre os pagamentos da venda não se repete, nem o estorno dele', function () {
+    $ve = ppfQuemVeOHistorico($this->biz);
+    $pagar = fn (float $valor, ?string $numero = null): int => (int) DB::table('transaction_payments')->insertGetId([
+        'business_id' => $this->biz, 'transaction_id' => $this->venda, 'amount' => $valor, 'method' => 'cash', 'is_return' => 0,
+        'transaction_no' => $numero, 'paid_on' => now(), 'created_by' => $this->dono, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $baixa = fn (float $valor, array $mais = []): int => ppfBaixa($this->biz, $this->titulo, $this->dono, $valor, $mais);
+
+    // Pago no caixa: o Financeiro espelha numa baixa com o id do pagamento.
+    $doCaixa = $pagar(20);
+    $espelho = $baixa(20, ['transaction_payment_id' => $doCaixa]);
+    // Pagamento corrigido de 9,00 para 10,00: o espelho antigo é estornado e nasce outro.
+    $corrigido = $pagar(10);
+    $antigo = $baixa(9, ['transaction_payment_id' => $corrigido]);
+    $baixa(-9, ['transaction_payment_id' => $corrigido, 'estorno_de_id' => $antigo]);
+    $baixa(10, ['transaction_payment_id' => $corrigido]);
+    // Boleto do título: lança o pagamento na venda e a baixa no título, sem o id um do outro.
+    $pagar(12, 'PG-TIT-987655');
+    $baixa(12, ['cobranca_id' => 987655]);
+    // Quitam sem dinheiro: não são recebimento.
+    $baixa(5, ['meio_pagamento' => 'perda']);
+    $baixa(5, ['meio_pagamento' => 'compensacao']);
+    // Só no Financeiro.
+    $baixa(8);
+
+    $titulos = array_column(ppfLinhas(ppfHistorico($this, $ve, $this->venda)), 0);
+    expect($titulos)->toEqualCanonicalizing(['Pagamento 20,00', 'Pagamento 10,00', 'Pagamento 12,00', 'Recebimento 8,00']);
+
+    // O espelho desfeito pelo Financeiro nasce sem o id do pagamento: ainda assim não vira um estorno solto.
+    $baixa(-20, ['estorno_de_id' => $espelho]);
+    expect(array_column(ppfLinhas(ppfHistorico($this, $ve, $this->venda)), 0))->toEqualCanonicalizing($titulos);
+});
+
+it('UC-SH-32 · multa, juros, desconto e a data de outro dia vão na linha de baixo', function () {
+    $ve = ppfQuemVeOHistorico($this->biz);
+    $dia = now()->subDays(9);
+    $filho = ppfTitulo($this->biz, $this->venda, $this->dono, 26.67, 0, 'quitado');
+    DB::table('fin_titulos')->where('id', $filho)->update(['origem' => 'manual', 'origem_id' => null, 'titulo_pai_id' => $this->titulo]);
+    ppfBaixa($this->biz, $filho, $this->dono, 26.67, ['multa' => 0.53, 'juros' => 2.13, 'data_baixa' => $dia->toDateString()]);
+    ppfBaixa($this->biz, $this->titulo, $this->dono, 10, ['desconto' => 1, 'meio_pagamento' => 'dinheiro']);
+    ppfBaixa($this->biz, $this->titulo, $this->dono, 2, ['meio_pagamento' => 'desconto']);
+
+    $linhas = array_map(fn (array $l) => [$l[0], $l[1]], ppfLinhas(ppfHistorico($this, $ve, $this->venda)));
+    expect($linhas)->toBe([
+        ['Desconto 2,00', 'Pelo Financeiro'],
+        ['Recebimento 10,00', 'Dinheiro · Pelo Financeiro · menos 1,00 de desconto'],
+        // À mão: 0,53 + 2,13 = 2,66.
+        ['Recebimento 26,67', 'PIX · Pelo Financeiro · mais 2,66 de multa e juros · recebido em '.$dia->format('d/m/Y')],
+    ]);
+});
+
+it('UC-SH-32 [T0] · baixa, título e venda de outra empresa não aparecem, e sem a permissão a rota recusa', function () {
+    $ve = ppfQuemVeOHistorico($this->biz);
+    // Título e filho da vizinha que apontam para a venda e o título daqui, e uma baixa dela no título daqui.
+    ppfBaixa($this->outra, ppfTitulo($this->outra, $this->venda, $this->dono), $this->dono, 11);
+    $filhoDeLa = ppfTitulo($this->outra, $this->venda + 1, $this->dono);
+    DB::table('fin_titulos')->where('id', $filhoDeLa)->update(['origem' => 'manual', 'origem_id' => null, 'titulo_pai_id' => $this->titulo]);
+    ppfBaixa($this->outra, $filhoDeLa, $this->dono, 12);
+    ppfBaixa($this->outra, $this->titulo, $this->dono, 13);
+    // E um estorno dela que aponta para a baixa daqui.
+    $daqui = ppfBaixa($this->biz, $this->titulo, $this->dono, 14);
+    ppfBaixa($this->outra, $this->titulo, $this->dono, -14, ['estorno_de_id' => $daqui]);
+    expect(array_column(ppfLinhas(ppfHistorico($this, $ve, $this->venda)), 0))->toBe(['Recebimento 14,00']);
+
+    $vendaDeLa = ppfVenda($this->outra, $this->dono);
+    ppfBaixa($this->outra, ppfTitulo($this->outra, $vendaDeLa, $this->dono), $this->dono, 60);
+    expect($this->situacao->historicoForaDaVenda($this->biz, $vendaDeLa))->toBe([]);
+    session()->forget(['user', 'business']);
+    $this->actingAs($ve)->getJson("/api/sells/{$vendaDeLa}/timeline-unified")->assertNotFound();
+
+    session()->forget(['user', 'business']);
+    $this->actingAs(ppfUsuario($this->biz, ['direct_sell.view', 'sell.view', 'access_all_locations']))
+        ->getJson("/api/sells/{$this->venda}/timeline-unified")->assertForbidden();
 });
