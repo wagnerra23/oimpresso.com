@@ -111,9 +111,13 @@ final class VendaDaOsOficina
                 continue;
             }
             $item = $l['par']->item;
-            $reservado = min((float) $l['par']->ficha->reservado_qtd, (float) $item->quantidade);
-            if ($reservado > 0) {
-                $movimentos[] = ['produto' => (int) $item->product_id, 'local' => (int) $l['par']->ficha->reservado_local, 'qtd' => $reservado];
+            $reservado = 0.0;
+            foreach (FichaDaOs::separado($l['par']->ficha) as $de) {
+                $usa = min($de['qtd'], round((float) $item->quantidade - $reservado, 4));
+                if ($usa > 0) {
+                    $movimentos[] = ['produto' => (int) $item->product_id, 'local' => $de['local'], 'qtd' => $usa];
+                    $reservado = round($reservado + $usa, 4);
+                }
             }
             $falta = round((float) $item->quantidade - $reservado, 4);
             foreach ($falta > 0 ? $this->estoque->saldos((int) $os->business_id, (int) $item->product_id, $local) : [] as $saldo) {
@@ -131,7 +135,7 @@ final class VendaDaOsOficina
                 $this->estoque->mexer((int) $os->business_id, (int) $item->product_id, $local, -$falta);
                 $movimentos[] = ['produto' => (int) $item->product_id, 'local' => $local, 'qtd' => $falta, 'sem_saldo' => true];
             }
-            $this->ficha->salvarItem($item, ['reservado_qtd' => 0, 'reservado_local' => null]);
+            $this->ficha->salvarItem($item, FichaDaOs::NADA_SEPARADO);
         }
         $this->ficha->evento((int) $os->business_id, 'estoque_baixado', ['venda' => (int) $venda->id, 'movimentos' => $movimentos], (int) $os->id);
 
