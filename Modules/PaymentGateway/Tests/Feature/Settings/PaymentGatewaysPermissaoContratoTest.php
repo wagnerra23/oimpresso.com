@@ -237,3 +237,51 @@ it('UC-PGCNAB-25 a permissão de trocar arquivos nasce sem nenhum papel', functi
     expect(DB::table('role_has_permissions')->where('permission_id', $id)
         ->whereIn('role_id', DB::table('roles')->whereIn('business_id', [98, 99])->pluck('id'))->count())->toBe(0);
 });
+
+/**
+ * Arquivo real em disco: o UploadedFile::fake() devolve o tipo pelo NOME, e esconderia o defeito (a regra
+ * `mimes` lê o conteúdo). O PEM é fictício, só com as marcas do formato.
+ */
+function pgpermArquivo(string $nome, string $conteudo): UploadedFile
+{
+    $caminho = (string) tempnam(sys_get_temp_dir(), 'pgcert');
+    file_put_contents($caminho, $conteudo);
+
+    return new UploadedFile($caminho, $nome, null, null, true);
+}
+
+it('UC-PGSET-18 aceita o certificado e a chave em texto que o banco manda', function () {
+    Storage::fake('cobranca');
+    [$key, $amb] = pgpermComboLivre($this->tenant->id);
+    $nome = 'CT PGPERM cert ' . uniqid();
+
+    $this->actingAs($this->comPermissao)->withSession($this->sessao)
+        ->post('/settings/payment-gateways', [
+            'gateway_key' => $key, 'ambiente' => $amb, 'nome_display' => $nome,
+            'config_json' => ['client_id' => 'ficticio'], 'ativo' => '1',
+            'cert_file' => pgpermArquivo('c6_sandbox.crt', "-----BEGIN CERTIFICATE-----\nZmljdGljaW8=\n-----END CERTIFICATE-----\n"),
+            'key_file' => pgpermArquivo('c6_sandbox.key', '-----BEGIN RSA PRIVATE ' . "KEY-----\nZmljdGljaW8=\n-----END RSA PRIVATE " . "KEY-----\n"),
+        ])
+        ->assertSessionHasNoErrors();
+
+    // SUPERADMIN: leitura de verificação do teste, pelo nome único criado acima.
+    $config = PaymentGatewayCredential::withoutGlobalScopes()->where('nome_display', $nome)->firstOrFail()->config_json;
+    expect($config['certificado_crt'] ?? null)->toEndWith('cert.crt')
+        ->and($config['certificado_key'] ?? null)->toEndWith('key.key');
+});
+
+it('UC-PGSET-18 recusa arquivo com o nome certo e o conteúdo errado, e não cria a credencial', function () {
+    [$key, $amb] = pgpermComboLivre($this->tenant->id);
+    $nome = 'CT PGPERM cert ' . uniqid();
+
+    $this->actingAs($this->comPermissao)->withSession($this->sessao)
+        ->post('/settings/payment-gateways', [
+            'gateway_key' => $key, 'ambiente' => $amb, 'nome_display' => $nome,
+            'config_json' => ['client_id' => 'ficticio'], 'ativo' => '1',
+            'cert_file' => pgpermArquivo('c6.crt', 'isto não é certificado'),
+            'key_file' => pgpermArquivo('c6.key', 'isto não é chave'),
+        ])
+        ->assertSessionHasErrors(['cert_file', 'key_file']);
+
+    expect(DB::table('payment_gateway_credentials')->where('nome_display', $nome)->count())->toBe(0);
+});

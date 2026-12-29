@@ -1,7 +1,8 @@
 ---
 page: /spreadsheet/sheets
 component: resources/js/Pages/Spreadsheet/Index.tsx
-status: draft
+status: live
+smoke: "2026-12-29 — render prod OK biz=1 (navegador do app, sessão WR2 Sistemas, só leitura): /spreadsheet/sheets com cabeçalho, busca, 'Sem pasta' e estado vazio; Renomear pasta e mover para 'Sem pasta' ainda não publicados."
 owner: wagner
 parent_module: Spreadsheet
 last_validated: '2026-12-29'
@@ -17,6 +18,8 @@ charter_version: 3
 # Charter — Planilhas (lista e pastas)
 
 **Rota:** `/spreadsheet/sheets`.
+
+**Aprovação:** [W] em 2026-12-29.
 
 **Missão.** Mostrar as planilhas que a pessoa criou ou recebeu, agrupadas por pasta, com o caminho
 para abrir e criar.
@@ -48,6 +51,7 @@ autor, contagem de compartilhamento, "Abrir" e kebab.
   thread 04b). Nova pasta, renomear pasta, mover, compartilhar e excluir acontecem nesta tela, pelos endpoints de
   sempre.
 - ❌ Busca no conteúdo das células — só o nome.
+- ❌ Link público e planilha embutida em outro site: fora do plano (decisão do [W] em 2026-12-29).
 
 ## Anti-hooks
 
