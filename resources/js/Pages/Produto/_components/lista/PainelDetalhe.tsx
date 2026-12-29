@@ -80,7 +80,7 @@ function ProntoParaNota({ f }: { f: { ncm: string } }) {
  * Sem NCM, quem fala é a linha "Sem NCM" do topo da aba.
  */
 function ajudaFiscal(f: { cest: string }): string {
-  const base = 'O NCM escolhe a tributação da nota: primeiro a exceção do produto, depois a regra do NCM e, por fim, o padrão da empresa. Confira antes de emitir.';
+  const base = 'O NCM escolhe a tributação da nota, com o CFOP e o CST: primeiro a exceção do produto, depois a regra do NCM e, por fim, o padrão da empresa. Confira antes de emitir.';
   return f.cest
     ? `${base} CEST preenchido indica produto com substituição tributária; a nota não troca o CFOP sozinha — confira a regra do NCM.`
     : base;
@@ -946,12 +946,6 @@ export default function PainelDetalheProduto({ aberto, detalhe: d, aba, aoMudarA
                 <div className="pb-drawer-grid">
                   <Dt rotulo="NCM" valor={d.fiscal.ncm && d.fiscal.ncm !== '0' ? d.fiscal.ncm : ''} />
                   <Dt rotulo="CEST" valor={d.fiscal.cest} />
-                  <Dt rotulo="CFOP dentro do estado" valor={d.fiscal.cfop_interno} />
-                  <Dt rotulo="CFOP fora do estado" valor={d.fiscal.cfop_externo} />
-                  <Dt rotulo="CST / CSOSN" valor={d.fiscal.cst_csosn} />
-                  <Dt rotulo="CST PIS" valor={d.fiscal.cst_pis} />
-                  <Dt rotulo="CST COFINS" valor={d.fiscal.cst_cofins} />
-                  <Dt rotulo="CST IPI" valor={d.fiscal.cst_ipi} />
                   {/* Origem da mercadoria (UC-PIDX-25): a do próprio produto, a mesma que vai no `orig`
                       da nota. O imposto aplicável não se repete aqui: fica junto do preço, na aba Dados. */}
                   <Dt rotulo="Origem da mercadoria" valor={rotuloOrigem(d.fiscal.origem)} />
