@@ -41,7 +41,9 @@ Pedido do Wagner em 2026-12-24: casos de uso de oficina pequena, média e grande
 - `service_orders` e `oficina_service_order_items` não ganharam coluna: o que é novo mora em `oficina_os_fichas` e `oficina_os_item_fichas`.
 - A comissão é só controle: não lança pagamento.
 - Nenhuma mensagem sai sozinha. O aviso de pronto é no clique; a pesquisa depende do ajuste `pesquisa` e do comando com `--pesquisar`.
-- A peça que chega é separada só para OS aberta e aprovada, até o saldo livre. Vale para "Peça chegou" e para a compra ligada que dá entrada depois (UC-OSH-46).
+- A peça que chega é separada só para OS aberta e aprovada, até o saldo livre. Vale para "Peça chegou" e para a compra ligada que dá entrada depois (UC-OSH-46), também quando quem recebe a compra é de outra unidade (UC-OSH-49).
+- A separação começa pelo local da OS e completa nos outros. `reservado_qtd` é o total, `reservado_local` o primeiro local e `reservado_outros` o que veio dos demais: leia sempre por `FichaDaOs::separado()` (UC-OSH-48).
+- OS cancelada não separa, nem pelo link que o cliente já tinha (UC-OSH-47). Peça cobrada numa etapa já saiu do estoque e fica fora da separação e da falta (UC-OSH-51).
 - Item cobrado numa etapa não muda: a diferença entra como outro item.
 - Reabrir mantém o complemento da seguradora; a glosa é repetida na nova conclusão.
 - Concluir ou cancelar a OS para o relógio de quem esqueceu ligado.

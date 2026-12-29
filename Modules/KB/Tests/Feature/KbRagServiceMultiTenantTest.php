@@ -24,7 +24,7 @@ use Modules\KB\Services\KbRagService;
  *
  * @see Modules/KB/Services/KbRagService.php
  * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
- * @see memory/decisions/0101-tests-business-id-1-nunca-cliente.md
+ * @see memory/decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md
  */
 
 beforeEach(function () {

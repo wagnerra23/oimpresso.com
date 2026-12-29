@@ -25,6 +25,8 @@ use Inertia\Testing\AssertableInertia;
  *
  * Casos: resources/js/Pages/kb/Index.v2.casos.md (UC-KBV2-01..06 + UC-KBV2-13)
  *
+ * @covers-us US-KB-004
+ * @covers-us US-KB-005
  * @see resources/js/Pages/kb/Index.v2.charter.md
  * @see Modules/KB/Http/routes.php — Route::get('/v2') + prefix('sops')
  * @see Modules/KB/Tests/Feature/Wave26KbSmokeTest.php — pattern smoke rota Inertia

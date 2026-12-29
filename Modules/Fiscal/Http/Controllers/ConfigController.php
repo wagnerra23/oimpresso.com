@@ -323,6 +323,8 @@ class ConfigController extends Controller
             'aliquotaSimplesNacional' => $c?->aliquota_simples_nacional !== null
                 ? number_format((float) $c->aliquota_simples_nacional, 2, '.', '')
                 : null,
+            // Nulo = provisória: a produção do ME/EPP fica bloqueada (UC-FCFG-36).
+            'aliquotaSimplesConfirmadaEm' => $c?->aliquota_simples_confirmada_em?->format('d/m/Y'),
             // Classificação do serviço padrão no leiaute RTC (US-NFSE-024), editada em
             // POST /nfse/configuracao/classificacao.
             'classificacao' => [

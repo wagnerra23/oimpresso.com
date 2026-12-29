@@ -995,6 +995,23 @@ E a fatura dentro do estado, e a que já saía autorizada, ficam como estão
 **Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`emitirParaInvoice`, `faturaPelaContaDaVenda`).
 **Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php` (lane `nfebrasil-pest`).
 
+### R-NFE-051 · A nota da venda com kit leva o kit, não os componentes
+
+```gherkin
+Dado um kit de 100,00 com 2 A e 1 B, vendido no balcão (a venda grava também A 80,00 e B 20,00, para o estoque)
+Quando a NF-e ou a NFC-e é emitida
+Então sai 1 item (o kit), vProd 100,00, vDesc 0,00 e vNF 100,00 — antes: 3 itens, vProd 200,00, vDesc 100,00, vNF 100,00
+E na venda separada kit 100,00 + serviço 100,00 a NF-e e a NFS-e saem 100,00 cada — antes: 133,33 e 66,67
+E kit com componente decidido como serviço segue recusado, e componente com natureza a decidir segue bloqueando
+E adicional de restaurante (`modifier`) continua sendo item
+E a nota já emitida com os componentes continua abrindo (pelo XML) e devolvendo (casa com as linhas de antes)
+```
+
+**Contrato:** `final_total` da venda (REGRA MESTRE): o componente repete o dinheiro da linha do kit. A nota mostra só o kit: decisão do [W] em 2026-12-28.
+**Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`linhasDaNota`, `componentesDosKits`) · `Modules/NfeBrasil/Services/SeparacaoNotasDaVenda.php` (`separar`) · `Modules/NfeBrasil/Services/DevolucaoService.php` (`linhasDaNota`).
+**Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeKitDaVendaTest.php` (lane `nfebrasil-pest`).
+**Fora deste item:** o item sai com o NCM e a regra do kit; kit sem NCM usa o NCM padrão da empresa. Escolher, por configuração, entre mostrar só o kit ou as peças é o próximo passo previsto pelo [W] (2026-12-28), ainda sem desenho.
+
 ### R-NFSE-004 · A NFS-e lê o certificado ativo da empresa pelo CertificadoService
 
 ```gherkin

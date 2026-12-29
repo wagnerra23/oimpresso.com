@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
  * Onde está cada mercadoria dentro da filial (US-ESTOQUE-012). O saldo da filial continua sendo o único: o endereço só o
  * reparte. O que ainda não tem endereço é saldo menos o endereçado; quando a venda leva mais do que estava solto, a sobra
  * de endereço é tirada dos endereços livres na leitura (`acertar`). Endereço bloqueado ou em inspeção não é vendido.
+ * A perda lançada por ajuste é o contrário: sai primeiro do que está bloqueado (`baixarDoBloqueado`).
  */
 final class EnderecosDoEstoque
 {
@@ -57,6 +58,52 @@ final class EnderecosDoEstoque
                 DB::table('estoque_por_endereco')->where('id', $g->id)->update(['quantidade' => DB::raw("quantidade - {$sai}"), 'updated_at' => now()]);
             }
         });
+    }
+
+    /**
+     * A perda (ajuste de estoque) sai primeiro do que está em endereço bloqueado; o resto, a leitura tira dos livres. Sem isto o
+     * bloqueado continuaria descontando o que já não existe, e a reposição compraria a mais. Guarda de onde saiu, para a exclusão
+     * do ajuste devolver ao mesmo lugar. Chamar dentro da transação do ajuste. Sem a regra ligada, não faz nada.
+     *
+     * @param  iterable<\App\StockAdjustmentLine>  $linhas
+     * @return float quanto saiu do bloqueado
+     */
+    public function baixarDoBloqueado(int $empresa, int $ajuste, int $filial, iterable $linhas): float
+    {
+        if (! app(RegrasDeSuprimentos::class)->ligada($empresa, self::REGRA)) {
+            return 0.0;
+        }
+        $total = 0.0;
+        foreach ($linhas as $linha) {
+            $variacao = (int) $linha->getAttribute('variation_id');
+            $falta = round((float) $linha->getAttribute('quantity'), 4);
+            $bloqueados = DB::table('estoque_por_endereco as q')->join('estoque_enderecos as e', 'e.id', '=', 'q.endereco_id')->where('q.business_id', $empresa)->where('e.business_id', $empresa)->where('e.location_id', $filial)
+                ->where('e.situacao', 'bloqueado')->where('q.variation_id', $variacao)->where('q.quantidade', '>', 0)->orderBy('q.quantidade')->orderBy('q.id')->lockForUpdate()->get(['q.id', 'q.endereco_id', 'q.quantidade']);
+            foreach ($bloqueados as $b) {
+                $sai = round(min($falta, (float) $b->quantidade), 4);
+                if ($sai <= 0) {
+                    break;
+                }
+                DB::table('estoque_por_endereco')->where('business_id', $empresa)->where('id', $b->id)->decrement('quantidade', $sai, ['updated_at' => now()]);
+                DB::table('estoque_baixas_por_endereco')->insert(['business_id' => $empresa, 'transaction_id' => $ajuste, 'endereco_id' => $b->endereco_id, 'variation_id' => $variacao, 'quantidade' => $sai, 'created_at' => now(), 'updated_at' => now()]);
+                $falta = round($falta - $sai, 4);
+                $total = round($total + $sai, 4);
+            }
+        }
+
+        return $total;
+    }
+
+    /** O ajuste foi excluído: o que ele tirou do bloqueado volta ao mesmo endereço, uma vez só (o registro sai junto). */
+    public function devolverAoBloqueado(int $empresa, int $ajuste): void
+    {
+        foreach (DB::table('estoque_baixas_por_endereco')->where('business_id', $empresa)->where('transaction_id', $ajuste)->orderBy('id')->lockForUpdate()->get() as $b) {
+            $voltou = DB::table('estoque_por_endereco')->where('business_id', $empresa)->where('endereco_id', $b->endereco_id)->where('variation_id', $b->variation_id)->increment('quantidade', (float) $b->quantidade, ['updated_at' => now()]);
+            if ($voltou === 0) {
+                DB::table('estoque_por_endereco')->insert(['business_id' => $empresa, 'endereco_id' => $b->endereco_id, 'variation_id' => $b->variation_id, 'quantidade' => $b->quantidade, 'created_at' => now(), 'updated_at' => now()]);
+            }
+            DB::table('estoque_baixas_por_endereco')->where('business_id', $empresa)->where('id', $b->id)->delete();
+        }
     }
 
     /** Onde guardar: onde o produto já está, depois o endereço da categoria dele, depois um vazio; sempre com espaço. */
