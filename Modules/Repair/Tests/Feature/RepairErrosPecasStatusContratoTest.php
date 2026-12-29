@@ -166,13 +166,13 @@ it('UC-JSP-14: pedido de conclusão já atendido que sobrou na sessão é descar
     repSalvarPecas($this, $os, $this->pronto)->assertRedirect();
     $chave = "repair_status_update_data.{$os}";
 
-    session([$chave => ['status_id' => $this->pronto]]);
+    session([$chave => ['status_id' => $this->pronto, 'job_sheet_id' => $os]]);
     $this->get("/repair/job-sheet/add-parts/{$os}")->assertOk();
     expect(session($chave))->toBeNull();
 
-    session([$chave => ['status_id' => $this->aberto]]);
+    session([$chave => ['status_id' => $this->aberto, 'job_sheet_id' => $os]]);
     $this->get("/repair/job-sheet/add-parts/{$os}")->assertOk();
-    expect(session($chave))->toBe(['status_id' => $this->aberto]);
+    expect(session($chave))->toBe(['status_id' => $this->aberto, 'job_sheet_id' => $os]);
 });
 
 it('falha na troca de status desfaz as peças e a resposta não anuncia sucesso', function () {
