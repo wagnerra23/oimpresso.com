@@ -19,6 +19,8 @@ use Tests\Support\TelasJuntas;
  *
  * São processos de verdade, cada um com a sua conexão, então os dados precisam estar gravados: sem DatabaseTransactions, e
  * o `afterEach` apaga tudo o que o teste criou.
+ *
+ * @covers-us US-SELL-089
  */
 beforeEach(function () {
     if (! EstoqueFixture::schemaReady()) {

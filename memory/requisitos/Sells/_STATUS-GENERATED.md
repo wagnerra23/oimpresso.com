@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 82 |
+| US no SPEC | 83 |
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
@@ -57,6 +57,7 @@ authority: generated
 | `US-SELL-082` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Venda V3 da gráfica aprovada vira uma OS da produção por ite |
 | `US-SELL-083` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Painel da produção na gaveta da venda e cartão do gerente (n |
 | `US-SELL-084` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Pronto para faturar e receber, na gaveta da venda (núcleo da |
+| `US-SELL-089` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Dois caixas gravando no mesmo instante não perdem a venda |
 
 ### Backlog — NÃO é lacuna
 

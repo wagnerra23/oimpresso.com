@@ -1965,3 +1965,24 @@ A Venda V3 já tinha medida por linha, orçamento e OS, mas o preço da linha er
 **Conta (duas formas):** saldo 10, reservadas 3, disponível 7. Vender 8 no padrão deixa saldo 2 e lotes 2; com o bloqueio, saldo 10 e lotes 10; vender 7 deixa 3 e 3.
 
 **Fora:** venda do app, API do Connector e loja virtual; aviso na tela `Sells/Edit`; aviso do componente de kit (o servidor confere). Empresa com `peca_de_outra_loja` ou `pedido_do_site_na_loja` segue recusando sempre (UC-VLOJ-532).
+
+### US-SELL-089 · Dois caixas gravando no mesmo instante não perdem a venda
+
+**Implementado em:** `app/Utils/TransactionUtil.php` (`contadoresDaVenda`, `travarContadores`) · `app/Support/GravacaoSimultanea.php` · `app/Http/Controllers/SellPosController.php` · `app/Http/Controllers/Api/App/VendaRapidaController.php` · `Modules/Connector/Http/Controllers/Api/SellController.php` · `Modules/Marketplaces/Services/PedidoParaVenda.php`
+
+**Testado em:** `tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php` (UC-VNUM-01 e 03)
+
+> owner: wagner · priority: p0 · estimate: 4h · status: done · type: bug · origin: auditoria-2026-12-29
+> blocked_by: —
+
+**Origem:** auditoria de 2026-12-29 e conferência no banco. O MariaDB da produção protege a leitura (`innodb_snapshot_isolation`, ligada por padrão desde a 11.6.2); o MySQL 8 dos testes não.
+
+**Problema:** a venda lia dados antes de travar o contador do número. Se outro caixa gravava no meio, o banco recusava a trava (erro 1020), a venda era desfeita e a tela dizia só "algo deu errado".
+
+**Aceite:** (UC-VNUM-03 em `resources/js/Pages/Sells/Create.casos.md`)
+- [x] O contador é a primeira trava da gravação: o segundo caixa espera a vez.
+- [x] Vale para o balcão, a edição que finaliza, o orçamento que vira venda, o pedido, o app e a API do Connector. O pedido do marketplace repete até três vezes.
+- [x] Se o banco ainda desfizer a venda, a mensagem diz o que houve e pede para tentar de novo.
+- [x] Os testes de gravação simultânea rodam também no MariaDB 11.8.
+
+**Fora:** a proteção do banco continua ligada; desligar traria de volta a cobrança em dobro calada. Venda junto com compra do mesmo produto ainda pode pedir para tentar de novo.

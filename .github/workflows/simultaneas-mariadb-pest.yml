@@ -6,7 +6,7 @@ name: Gravações simultâneas · Pest (MariaDB 11.8)
 # liga sozinho `innodb_snapshot_isolation`: travar uma linha que mudou depois da primeira leitura da transação dá o erro 1020
 # em vez de esperar. O MySQL 8 não tem isso, então a venda que se perdia com dois caixas juntos (UC-VNUM-03) passava verde.
 #
-# Só os testes de concorrência, porque só eles mudam de resultado com o banco. Teste novo de "ao mesmo tempo" entra em ALVOS.
+# Só os testes de concorrência, porque só eles mudam de resultado com o banco. Entra sozinho o arquivo `*AoMesmoTempoTest.php` ou `*DoisCaixasTest.php`.
 # Advisory (ADR 0275): vermelho aqui é achado, não bloqueio.
 
 on:
@@ -27,6 +27,7 @@ on:
       - 'config/database.php'
       - 'tests/Feature/**/*AoMesmoTempoTest.php'
       - 'tests/Feature/**/*DoisCaixasTest.php'
+      - 'Modules/*/Tests/Feature/**/*AoMesmoTempoTest.php'
   push:
     branches: [main]
     paths:
@@ -43,6 +44,7 @@ on:
       - 'config/database.php'
       - 'tests/Feature/**/*AoMesmoTempoTest.php'
       - 'tests/Feature/**/*DoisCaixasTest.php'
+      - 'Modules/*/Tests/Feature/**/*AoMesmoTempoTest.php'
 
 concurrency:
   group: simultaneas-mariadb-pest-${{ github.ref }}
@@ -89,14 +91,10 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: root
         run: |
-          ALVOS=(
-            tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php
-            tests/Feature/Domain/Loja/UltimaPecaDoisCaixasTest.php
-            tests/Feature/Domain/Loja/CupomEValeDoisCaixasTest.php
-            tests/Feature/Domain/Loja/RecebidoEmDoisCaixasTest.php
-            tests/Feature/Domain/Loja/DuasPessoasAoMesmoTempoTest.php
-            tests/Feature/Estoque/UltimaPecaDisputadaTest.php
-          )
+          # Por nome, para o teste novo entrar sozinho.
+          mapfile -t ALVOS < <(find tests/Feature Modules/*/Tests/Feature \( -name '*AoMesmoTempoTest.php' -o -name '*DoisCaixasTest.php' -o -name 'UltimaPecaDisputadaTest.php' \) | sort)
+          printf '%s\n' "${ALVOS[@]}"
+          [ "${#ALVOS[@]}" -ge 8 ] || { echo "::error::poucos testes encontrados: o nome mudou?"; exit 1; }
           vendor/bin/pest --no-coverage --colors=always --log-junit test-results/pest-simultaneas-junit.xml "${ALVOS[@]}"
 
       - name: Suite provou algo? (--check-assertions · LC-13)
