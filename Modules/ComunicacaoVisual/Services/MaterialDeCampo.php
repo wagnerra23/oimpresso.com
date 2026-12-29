@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Services;
 
 use App\Exceptions\PurchaseSellMismatch;
-use App\PurchaseLine;
+use App\Services\Estoque\SaidaParaProducao;
 use App\Transaction;
 use App\TransactionSellLine;
 use App\Utils\ProductUtil;
@@ -114,17 +114,7 @@ final class MaterialDeCampo
             if ($os !== null && in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
                 throw new \DomainException("A ".NumeroDaOs::com($os->numero)." já foi encerrada.");
             }
-            $saida = Transaction::query()->where('business_id', $businessId)->where('type', 'production_sell')->where('status', 'final')->whereKey((int) ($dados['transaction_id'] ?? 0))->lockForUpdate()->first()
-                ?? throw new \DomainException('A saída de estoque desta baixa não foi encontrada.');
-            foreach (DB::table('transaction_sell_lines')->where('transaction_id', $saida->id)->get(['product_id', 'variation_id', 'quantity']) as $l) {
-                $this->produtos->updateProductQuantity((int) $saida->location_id, (int) $l->product_id, (int) $l->variation_id, (float) $l->quantity, 0, null, false);
-            }
-            $lotes = DB::table('transaction_sell_lines_purchase_lines as x')->join('transaction_sell_lines as l', 'l.id', '=', 'x.sell_line_id')->where('l.transaction_id', $saida->id)->lockForUpdate()->get(['x.id', 'x.purchase_line_id', 'x.quantity']);
-            foreach ($lotes as $x) {
-                PurchaseLine::query()->whereKey($x->purchase_line_id)->decrement('mfg_quantity_used', (float) $x->quantity);
-            }
-            DB::table('transaction_sell_lines_purchase_lines')->whereIn('id', $lotes->pluck('id'))->delete();
-            $saida->forceFill(['status' => 'draft'])->save();
+            app(SaidaParaProducao::class)->devolver($businessId, (int) ($dados['transaction_id'] ?? 0));
             $o->forceFill(['custo' => 0, 'dados_json' => $dados + ['desfeito_em' => now()->toIso8601String(), 'desfeito_por' => $userId, 'custo_devolvido' => (string) $o->custo]])->save();
 
             return $o;

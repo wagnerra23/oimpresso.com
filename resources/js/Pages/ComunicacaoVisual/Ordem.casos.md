@@ -5,7 +5,7 @@ irmaos: Ordem.charter.md (lei) · Ordem.tsx (código)
 tecnica: Caso de uso = narrativa de quem produz na gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista das OS dizia onde cada uma estava, mas nenhuma tela dizia o que produzir, e a API de apontamentos não tinha tela.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-29"
 last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o estoque e vira venda (UC-CVLIB, UC-CVBXA, UC-CVFEC); veredito vem do CI do PR. ---- 2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — envelopamento (UC-CVENV-01..08); os outros UCs seguem como estavam. ---- 2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
 ---
 
@@ -702,6 +702,115 @@ Status: 🧪
 
 **Então** a peça mostra o material previsto com o motivo ("2 chapas inteiras", "com 10% de perda") e, antes da entrega, a ficha diz "Vai sair na entrega: X m²". O número é o que a entrega tira, calculado no servidor.
 Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx` · `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
+## Material guardado para a OS (US-COMVIS-085, desligada)
+
+### UC-CVRES-01 · Desligada, nada é guardado · `must` `[T0]`
+
+**Então** aprovar não guarda nada e nenhuma OS é segurada. A função também não vale sem a baixa do estoque ligada.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRES-02 · Aprovou, guardou; a falta chega a quem compra · `must` `[V0]`
+
+**Dado** 40 m² de lona **Quando** a OS A (30 m²) e depois a B (15 m²) são aprovadas **Então** o saldo segue 40, ficam 10 livres, a ficha da B diz que faltam 5 e a lista de compras pede 5. Aprovar de novo não guarda duas vezes.
+Teste: `ReservaEMetroDaBobinaContratoTest` · `tests/js/cv-material-da-os.test.tsx`.
+
+Status: 🧪
+
+### UC-CVRES-03 · A outra OS não usa o que está guardado · `must` `[V0]`
+
+**Então** a B não vai para a produção nem começa a imprimir enquanto a A tem material guardado na frente, e a mensagem diz quanto falta. A impressão da A consome a reserva dela, sem tirar duas vezes. Se ninguém está na frente, a falta de saldo só avisa.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRES-04 · Cancelar solta uma vez só · `must` `[V0]`
+
+**Quando** a A é cancelada **Então** os 30 m² voltam a ficar livres uma vez e a falta da B some. Reaberta, a A guarda de novo, atrás da B. Excluir também solta.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRES-05 · Passar a vez e guardar OS antiga · `must`
+
+**Então** quem reservou depois passa na frente pelo botão; a OS aprovada antes de ligar a função guarda pelo botão, e o segundo clique não repete.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRES-06 · A entrega consome a reserva · `must` `[V0]`
+
+**Quando** a OS é entregue sem apontamento **Então** sai do saldo e do lote o que estava guardado. Reaberta, não guarda o que já saiu.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRES-07 · Recusa na rota; desligar solta · `must` `[T0]`
+
+**Então** quem só vê recebe 403, a OS da 99 é 404, com a função desligada a rota é 404, e desligar solta todas as reservas.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+## Metro real da bobina (US-COMVIS-086, desligada)
+
+### UC-CVBOB-01 · Desligada, o apontamento tira na hora · `must` `[T0]`
+
+**Então** nada muda: sai o impresso e o perdido ao terminar, e a rota do metro é 404.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVBOB-02 · Duas OS juntas na bobina · `must` `[V0]`
+
+**Dado** 4 peças de 0,75 × 0,60 de duas OS, com o arranjo aceito na bobina de 1,50 **Quando** o operador confirma 1,20 m **Então** sai 1,80 m² do saldo e do lote, e cada OS fica com 0,60 m e metade do custo. A segunda confirmação, pela outra OS, é recusada, e a entrega não tira de novo.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVBOB-03 · Previsto, real e diferença · `must` `[V0]`
+
+**Dado** previsto 4 m **Quando** saem 5 m, com 0,5 perdido **Então** a ficha mostra 1 m a mais (25%), o custo real vai para a OS e o perdido entra nos números do mês pelo motivo. Perda sem motivo, perda maior que o usado e metro que não dá as peças são recusados. O mesmo envio repetido não grava de novo. Quem não vê custo não recebe o valor.
+Teste: `ReservaEMetroDaBobinaContratoTest` · `tests/js/cv-material-da-os.test.tsx`.
+
+Status: 🧪
+
+### UC-CVBOB-04 · Desfazer uma vez só · `must` `[V0]`
+
+**Então** o material volta ao mesmo lote e ao saldo uma vez. Depois da entrega não se desfaz.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVBOB-05 · Ninguém informou o metro · `must` `[V0]`
+
+**Então** a entrega tira o impresso e o perdido apontados, como sem a função. Se o metro foi informado, vale o metro.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVBOB-06 · Imprimiu só uma parte · `must` `[V0]`
+
+**Então** o previsto passa a ser o que falta, e o resto sai na próxima confirmação ou na entrega.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVBOB-07 · A sobra do rolo · `should` `[V0]`
+
+**Dado** o lote da bobina informado **Então** a ficha compara a sobra medida com a da conta. Com retalhos ligados, a sobra pode ser guardada; ela continua no saldo, e desfazer a retira da prateleira.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVBOB-08 · Recusa na rota; consome a reserva · `must` `[T0]`
+
+**Então** quem não aponta recebe 403, a OS da 99 é 404 e só quem muda a OS desfaz. O metro confirmado consome o que estava guardado, e desfazer guarda de novo.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
 
 Status: 🧪
 

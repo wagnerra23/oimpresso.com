@@ -176,6 +176,7 @@ class OrdemController extends Controller
 
             if ($dados['etapa'] === 'producao') { // chegou o que faltava enquanto a função estava desligada: ela volta a andar aqui
                 $ordem = app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class)->acompanhar($biz, $os, (int) auth()->id());
+                app(\Modules\ComunicacaoVisual\Services\ReservaDeMaterialDaOs::class)->acertar($biz, $os); // a OS de antes da função entra na fila
             }
             if (($trava = $this->oQueSegura($biz, $ordem, $dados['etapa'])) !== null) {
                 return response()->json(['message' => $trava], 422);
@@ -240,13 +241,16 @@ class OrdemController extends Controller
     }
 
     /**
-     * Por que a OS não pode ir para `$etapa` agora; null = pode. Arte e sinal (US-COMVIS-082), parada pelo cliente
+     * Por que a OS não pode ir para `$etapa` agora; null = pode. Arte e sinal (US-COMVIS-082), material guardado para outra OS (085), parada pelo cliente
      * (UC-CVDIA-09), impressão em andamento (UC-CVBXA-09), instalação sem comprovante (UC-CVJOR-05), serviço no terceiro (US-COMVIS-027) e entrega em partes (028).
      */
     private function oQueSegura(int $biz, Os $ordem, string $etapa): ?string
     {
         $os = (int) $ordem->id;
         if ($etapa === 'producao' && ($segura = app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class)->oQueSegura($biz, $ordem)) !== null) {
+            return $segura;
+        }
+        if ($etapa === 'producao' && ($segura = app(\Modules\ComunicacaoVisual\Services\ReservaDeMaterialDaOs::class)->segura($biz, $os)) !== null) {
             return $segura;
         }
         if ($ordem->parada_desde !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'espera_cliente')) {

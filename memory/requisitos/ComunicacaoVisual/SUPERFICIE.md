@@ -35,6 +35,7 @@ module: ComunicacaoVisual
 - [InstalacaoMudancaController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/InstalacaoMudancaController.php)
 - [InstallController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/InstallController.php)
 - [ManutencaoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/ManutencaoController.php)
+- [MaterialDaOsController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/MaterialDaOsController.php)
 - [OrcamentoAceiteController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/OrcamentoAceiteController.php)
 - [OrcamentoArquivoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/OrcamentoArquivoController.php)
 - [OrcamentoController.php](../../../Modules/ComunicacaoVisual/Http/Controllers/OrcamentoController.php)
@@ -141,6 +142,7 @@ module: ComunicacaoVisual
 - [MaterialDeCampo.php](../../../Modules/ComunicacaoVisual/Services/MaterialDeCampo.php)
 - [MaterialParaComprar.php](../../../Modules/ComunicacaoVisual/Services/MaterialParaComprar.php)
 - [MetaDaEquipe.php](../../../Modules/ComunicacaoVisual/Services/MetaDaEquipe.php)
+- [MetroDaBobina.php](../../../Modules/ComunicacaoVisual/Services/MetroDaBobina.php)
 - [MontagemPorModelo.php](../../../Modules/ComunicacaoVisual/Services/MontagemPorModelo.php)
 - [InstalacaoEmRiscoSinal.php](../../../Modules/ComunicacaoVisual/Services/Motor/InstalacaoEmRiscoSinal.php)
 - [MudancaDaInstalacao.php](../../../Modules/ComunicacaoVisual/Services/MudancaDaInstalacao.php)
@@ -168,6 +170,7 @@ module: ComunicacaoVisual
 - [ProtocoloInstalacao.php](../../../Modules/ComunicacaoVisual/Services/ProtocoloInstalacao.php)
 - [RecursosDaGrafica.php](../../../Modules/ComunicacaoVisual/Services/RecursosDaGrafica.php)
 - [RegrasDePreco.php](../../../Modules/ComunicacaoVisual/Services/RegrasDePreco.php)
+- [ReservaDeMaterialDaOs.php](../../../Modules/ComunicacaoVisual/Services/ReservaDeMaterialDaOs.php)
 - [RetalhosDaGrafica.php](../../../Modules/ComunicacaoVisual/Services/RetalhosDaGrafica.php)
 - [AtendenteDaGrafica.php](../../../Modules/ComunicacaoVisual/Services/Robo/AtendenteDaGrafica.php)
 - [RotaDoDia.php](../../../Modules/ComunicacaoVisual/Services/RotaDoDia.php)
@@ -292,6 +295,7 @@ module: ComunicacaoVisual
 - [2026_12_25_040000_create_comvis_empenho_movimentos.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_25_040000_create_comvis_empenho_movimentos.php)
 - [2026_12_25_050000_add_chave_to_comvis_recebimentos.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_25_050000_add_chave_to_comvis_recebimentos.php)
 - [2026_12_25_120000_add_conferencia_da_ida_a_instalacao.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_25_120000_add_conferencia_da_ida_a_instalacao.php)
+- [2026_12_29_100000_create_comvis_bobina_usos.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_29_100000_create_comvis_bobina_usos.php)
 
 ## Seeders
 
@@ -354,6 +358,7 @@ module: ComunicacaoVisual
 - [GraficaGrande.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/GraficaGrande.tsx)
 - [LeiturasComIa.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/LeiturasComIa.tsx)
 - [ListaDeOrcamentos.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/ListaDeOrcamentos.tsx)
+- [MaterialDaOs.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/MaterialDaOs.tsx)
 - [MediaEGrandeDaOs.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/MediaEGrandeDaOs.tsx)
 - [MudancasDaOs.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/MudancasDaOs.tsx)
 - [NaOrdem.tsx](../../../resources/js/Pages/ComunicacaoVisual/_components/NaOrdem.tsx)

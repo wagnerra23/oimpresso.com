@@ -36,6 +36,7 @@ import { perguntaDeSeguir, ROTULO_ETAPA, rotuloAcao } from './_lib/etapa';
 import { ArquivosDaOs } from './_components/ArquivosDaOs';
 import { comPrefixo } from './_components/rotulos';
 import { SePrecisar, type Bloco } from './_components/SePrecisar';
+import { MaterialGuardado, MetroDaBobina } from './_components/MaterialDaOs';
 import { EsperaDoCliente, Garantia, MaterialDoEstoque, ParaProduzir, PecasDoCliente, Retalhos, VendaNaoNasceu } from './_components/DiaADiaDaOs';
 import { ConferirArte } from './_components/LeiturasComIa';
 import { GarantiaPorParte, ObraDaOs, PedirPortfolio, QuemMudou, SaldoDaOs, SugerirAgenda } from './_components/NaOrdem';
@@ -476,6 +477,8 @@ export default function Ordem({
           agir={agir}
         />
 
+        {mudancas && <MetroDaBobina {...bloco} m={mudancas} podeConfirmar={(podeAvancar || podeApontar) && !encerrada} podeDesfazer={mexe} />}
+        {mudancas && <MaterialGuardado {...bloco} m={mudancas} podeMudar={mexe} />}
         {mudancas && <MaterialDoEstoque m={mudancas} />}
         {usado('pecas-do-cliente')}
         {usado('retalhos')}
