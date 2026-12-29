@@ -252,6 +252,46 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Teste:** `tests/Feature/Estoque/LocalQueNaoVendeTest.php`
 - **Status: 🧪**
 
+## UC-SUPRI-100 · Falta a peça: a venda oferece a similar com saldo e não troca sozinha `[V0]` `[must]`
+- **Aceite:** Dado A sem saldo e B similar com 6 · Quando a venda pede A · Então mostra B com saldo e preço, e nada muda até a pessoa escolher · E vender 2 de B a 90 deixa 4 e rende 70 (180 − 110) · E o par não se repete, não se estende a uma terceira peça e guarda quem cadastrou.
+- **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php` · `tests/js/balcao-de-pecas.test.tsx`
+- **Status: 🧪**
+
+## UC-SUPRI-101 · Peça pelo carro: marca, modelo, motor e ano `[V0]` `[must]`
+- **Aceite:** Dado 40 pastilhas e 3 que servem · Quando procuro pelo carro · Então vêm as 3 · E carro sem peça cadastrada mostra um aviso, e carro cadastrado sem peça para aquele ano e motor mostra outro.
+- **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php` · `tests/js/balcao-de-pecas.test.tsx`
+- **Status: 🧪**
+
+## UC-SUPRI-102 · O catálogo por veículo liga por empresa, sem desligar quem já usa `[V0]` `[must]`
+- **Aceite:** Dado a chave do servidor desligada · Quando ligo a regra de uma empresa · Então só ela passa a ter · E com a chave do servidor ligada a OS segue como antes e a venda não ganha botão.
+- **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-103 · Casco: a venda é 400, o cliente paga 500 e os 100 voltam uma vez só `[V0]` `[must]`
+- **Aceite:** Dado casco de 100 numa peça de 400 · Quando vendo · Então o total da venda é 400 e entram 100 avulsos, fora do faturamento · E devolver duas vezes devolve uma, e pagamentos e extrato fecham em zero.
+- **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php` · `tests/js/balcao-de-pecas.test.tsx`
+- **Status: 🧪**
+
+## UC-SUPRI-104 · Casco em partes fecha no centavo; quebrado ou fora do prazo não devolve `[V0]` `[must]`
+- **Aceite:** Dado 3 cascos de 33,33 · Quando voltam em duas vezes · Então saem 99,99 · E o casco recusado ou vencido não tira dinheiro · E quem já trouxe a velha na hora não paga.
+- **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-105 · A tela e o servidor mostram o mesmo casco, e cancelar a venda devolve uma vez `[V0]` `[must]`
+- **Aceite:** Dado um casco que mudou no cadastro · Quando gravo com o valor antigo · Então a venda não grava e diz os dois valores · E orçamento não cobra · E cancelar devolve só o que ainda estava com a loja, uma vez.
+- **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-106 · Venda perdida: 8 pedidos × 35 = 280; compra 6, vende 6 e recupera 210 `[V0]` `[must]`
+- **Aceite:** Dado 8 clientes que pediram e não havia · Então o painel mostra 280 de margem perdida e a sugestão de compra pede a peça mesmo sem mínimo no cadastro · E o mesmo cliente perguntando três vezes conta uma · E depois de pedida, não sugere de novo.
+- **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php` · `tests/js/balcao-de-pecas.test.tsx`
+- **Status: 🧪**
+
+## UC-SUPRI-107 · Balcão desligado não muda nada, e a rota recusa quem não pode `[V0]` `[must]`
+- **Aceite:** Dado as regras desligadas · Então os endereços não existem, a venda não recebe nada e o casco cadastrado não é cobrado · E ligadas, a vizinha não alcança loja, peça nem casco, quem não vende é recusado e o balconista não devolve dinheiro.
+- **Teste:** `tests/Feature/Estoque/BalcaoDePecasTest.php`
+- **Status: 🧪**
+
 ## UC-SUPRI-120 · A ordem guarda o insumo, a outra só enxerga o que sobrou, e a falta chega ao comprador `[V0]` `[must]`
 - **Aceite:** Dado saldo de 100, a ordem A com 70 e a B com 50, regra `reservar_insumo_da_ordem` ligada · Quando abro as duas · Então a B enxerga 30, faltam 20, a necessidade de compra pede 20, e a B não finaliza com mais de 30.
 - **Teste:** `tests/Feature/Estoque/ReservaDoInsumoDaOrdemTest.php`

@@ -88,6 +88,10 @@ final class RegrasDeSuprimentos
         'custo_pelo_lote_consumido' => 'O custo do produto pronto usa o que foi pago nos lotes consumidos, não o custo do cadastro.',
         'validade_do_preparo' => 'A ordem finalizada sem validade digitada calcula a data pelo prazo do cadastro do produto, a partir da hora do preparo, usa o número da ordem como lote quando ele fica vazio, e imprime a etiqueta.',
         'consumo_da_receita' => 'Relatório por período do que saiu de cada insumo entre duas contagens contra o que as fichas e as ordens pediam, com a perda lançada e o que falta explicar.',
+        'similares_na_venda' => 'Peças que servem uma no lugar da outra. Quando falta saldo, a venda oferece as similares que têm, e quem vende decide.',
+        'peca_pelo_carro' => 'Achar a peça pelo carro (marca, modelo, motor e ano), na venda e na ordem de serviço.',
+        'casco_na_venda' => 'Cobrar o casco junto da venda e devolver quando o cliente traz a peça velha. Fica fora do faturamento.',
+        'venda_perdida' => 'Anotar o que o cliente pediu e não havia, ver o que se perdeu e usar isso na sugestão de compra.',
     ];
 
     public function ligada(int $businessId, string $regra): bool

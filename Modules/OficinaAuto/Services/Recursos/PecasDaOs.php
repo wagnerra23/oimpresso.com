@@ -127,9 +127,14 @@ final class PecasDaOs
             });
     }
 
-    /** Cascos que ainda têm de voltar para o fornecedor. @return Collection<int,object> */
+    /** Cascos que ainda têm de voltar para o fornecedor; com `casco_fornecedor`, também os que ele ainda deve. @return Collection<int,\stdClass> */
     public function cascos(int $businessId): Collection
     {
+        $casco = app(CascoDoFornecedor::class);
+        if ($casco->ligado($businessId)) {
+            return $casco->pendentes($businessId);
+        }
+
         return DB::table('oficina_os_item_fichas as f')->join('oficina_service_order_items as i', 'i.id', '=', 'f.item_id')
             ->leftJoin('contacts as c', 'c.id', '=', 'f.fornecedor_id')
             ->where('f.business_id', $businessId)->whereNull('i.deleted_at')->where('f.casco_valor', '>', 0)->whereNull('f.casco_devolvido_em')
@@ -186,6 +191,9 @@ final class PecasDaOs
             }
             $r[$p->item->tipo === ServiceOrderItem::TIPO_PECA ? 'pecas' : 'terceiros'] += (float) $custo * (float) $p->item->quantidade;
         }
+        $casco = app(CascoDoFornecedor::class);
+        $cascoRecusado = $casco->ligado($biz) ? $casco->recusadoNaOs($biz, (int) $os->id) : 0.0;
+        $r['pecas'] += $cascoRecusado;
         $minutos = app(TemposDaOs::class)->minutos($biz, (int) $os->id);
         $ficha = $this->ficha->os($os);
         $r['mao_de_obra'] = $minutos / 60 * (float) $ajustes['custo_hora'];
@@ -198,7 +206,8 @@ final class PecasDaOs
         $falta = ! $cobrouMaoDeObra || $r['mao_de_obra'] > 0 || $r['comissao'] > 0 ? null
             : (! $this->recursos->ligado($biz, 'equipe') ? 'equipe' : ((float) $ajustes['custo_hora'] > 0 ? 'tempo' : 'custo'));
 
-        return $r + ['margem_pct' => $r['receita'] > 0 ? round($r['lucro'] * 100 / $r['receita'], 1) : null, 'sem_custo' => $semCusto, 'falta_na_mao_de_obra' => $falta];
+        return $r + ['margem_pct' => $r['receita'] > 0 ? round($r['lucro'] * 100 / $r['receita'], 1) : null, 'sem_custo' => $semCusto, 'falta_na_mao_de_obra' => $falta]
+            + ($cascoRecusado > 0 ? ['casco_recusado' => $cascoRecusado] : []);
     }
 
     private function reais(float $valor): string

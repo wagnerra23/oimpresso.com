@@ -336,6 +336,7 @@ class SellPosController extends Controller
             // UC-FNFE-144: campo "Pedido do cliente", só com a função do Fiscal ligada.
             'pedidoDoCliente'      => \Modules\NfeBrasil\Services\Venda\PedidoDoCliente::campo((int) $business_id) !== null,
             'valePresente'         => app(\App\Services\Loja\ValePresente::class)->ligada((int) $business_id),
+            'balcaoDePecas'        => app(\App\Services\Suprimentos\Balcao\TelaDoBalcao::class)->props((int) $business_id),
             'pixNoCaixa'           => app(\App\Services\Loja\PixNoCaixa::class)->ligado((int) $business_id) ? ['podeLiberar' => auth()->user()->can('sell.delete')] : null,
             'vendaSemInternet'     => VendaOffline::pelaLoja((int) $business_id),
             'pecaDeOutraLoja'      => app(\App\Services\Loja\SeparacaoDaLoja::class)->ligada((int) $business_id),
@@ -1019,6 +1020,7 @@ class SellPosController extends Controller
                 } else {
                     // Crediário no balcão (chave `crediario`): parcelas e quem retirou. Desligada, não faz nada.
                     app(\App\Services\Loja\Crediario::class)->gravarDaVenda($transaction, $request->input('parcelas_plano'), $request->input('retirado_por'));
+                    app(\App\Services\Suprimentos\Balcao\CascoDaVenda::class)->gravarDaVenda($transaction, $request->input('casco'), (int) $user_id); // US-AP-018
                 }
 
                 $this->moduleUtil->getModuleData('after_sale_saved', ['transaction' => $transaction, 'input' => $input]);

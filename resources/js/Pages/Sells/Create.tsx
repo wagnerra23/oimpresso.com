@@ -84,6 +84,10 @@ import {
 import { toast } from 'sonner';
 import { CampoDoCupom, LinhasDosDescontosDaLoja } from './_components/DescontosDaLojaNaVenda';
 import PedidoPorGrade from './_components/PedidoPorGrade';
+import BalcaoDePecas from './_components/BalcaoDePecas';
+import type { BalcaoLigado } from './_components/pecasDoBalcao';
+import CascoNaVenda from './_components/CascoNaVenda';
+import { camposDoCasco, useCasco } from './_components/casco';
 import { camposDaFaixa, refazerFaixas, useGradeNaTroca, type Faixa, type LinhaDaVenda } from './_components/pedidoPorGrade';
 import { camposDosDescontosDaLoja, useDescontosDaLoja, type DescontosDaLojaProps } from './_components/descontosDaLoja';
 import ValesPresente from './_components/ValesPresente';
@@ -146,6 +150,8 @@ export interface SellsCreatePageProps {
   pedidoPorGrade?: { faixas: Faixa[] } | null;
   /** Chave `vale_presente` (UC-VLOJ-221): o pagamento aceita vale-presente. */
   valePresente?: boolean;
+  /** Balcão de peças (US-AP-016 a 019): similares, peça pelo carro, venda perdida e casco; null = tudo desligado. */
+  balcaoDePecas?: BalcaoLigado | null;
   /** Chave `pix_confirmado_no_caixa` (UC-VLOJ-372) com conta de cobrança ligada; null = Pix como sempre. */
   pixNoCaixa?: { podeLiberar: boolean } | null;
   /** Chave `venda_sem_internet` (UC-VLOJ-368): sem rede, a venda paga fica guardada no navegador e é enviada depois. */
@@ -763,6 +769,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const valorCreditoAbatido = creditoAbatido(creditoCliente, totalGeral, usarCredito);
   // UC-VLOJ-221 — vale-presente: paga o que falta depois do crédito. Fora do rascunho salvo no navegador: o código vale dinheiro.
   const [vales, setVales] = useState<ValeNaVenda[]>([]);
+  const casco = useCasco(props.balcaoDePecas?.casco, data.products);
   const pagosComVale = useMemo(() => pagoComVales(vales, totalGeral - valorCreditoAbatido), [vales, totalGeral, valorCreditoAbatido]);
   const valorDosVales = pagosComVale.reduce((acc, v) => acc + v, 0);
   const totalPago = useMemo(
@@ -939,6 +946,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       ...(props.pecaDeOutraLoja && d.products.some((p) => p.loja_saida_id) ? { saida_modo: saidaModo } : {}),
       ...camposDosDescontosDaLoja(descontosDaLoja, daLoja.conta),
       ...camposDosVales(vales, pagosComVale),
+      ...camposDoCasco(props.balcaoDePecas?.casco, casco),
       ...(props.pixNoCaixa && pixConfirmado.current ? (pixConfirmado.current.id ? { pix_confirmado: pixConfirmado.current.id } : { pix_sem_confirmacao: 1 }) : {}),
       is_save_and_print: withPrint ? 1 : 0,
       // Rename pra Blade legacy convention. P-011: o crédito abatido vai como uma linha
@@ -1647,6 +1655,9 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               ])}
             />
           )}
+          {props.balcaoDePecas && (
+            <BalcaoDePecas ligado={props.balcaoDePecas} loja={data.location_id} tabela={data.price_group_id} cliente={data.contact_id || null} linhas={data.products} onAdicionar={handleAddProduct} />
+          )}
 
           {data.products.length === 0 ? (
             <EmptyState
@@ -2042,6 +2053,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
           {props.valePresente && (
             <ValesPresente vales={vales} pagos={pagosComVale} finalizada={data.status === 'final'} onChange={setVales} />
           )}
+          {props.balcaoDePecas?.casco && <CascoNaVenda casco={casco} formas={props.paymentTypes} totalDaVenda={totalGeral} finalizada={data.status === 'final'} />}
           {data.payments.map((p, idx) => (
             <PaymentRow
               key={idx}

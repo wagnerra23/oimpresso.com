@@ -84,7 +84,8 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
   veículo novo entra selecionado sem sair do drawer (UC-OCR-09).
 - **Lembrete de revisão** por km estimado e por data (#9888; `oficinaauto:lembretes-revisao`,
   atrás de `OFICINA_LEMBRETE_REVISAO_ENABLED`, desligado por padrão).
-- **Catálogo de peças compatíveis** por veículo, marca e modelo em texto
+- **Casco com o fornecedor** (função `casco_fornecedor`, desligada): o que falta devolver, o que ele deve, pagou e recusou (US-OFICINA-052)
+- **Catálogo de peças compatíveis** por veículo, marca, modelo e motor em texto; liga por empresa pela regra `peca_pelo_carro` e serve também o balcão (US-AP-017)
   (`ordens-servico/{order}/pecas-compativeis`, `PecaCompativelController`, #9979), atrás de
   `OFICINA_CATALOGO_PECAS_ENABLED`, desligado por padrão. Sem busca OEM.
 - **API do app mobile**: OS, veículos, placa, garantia e agenda de revisão em

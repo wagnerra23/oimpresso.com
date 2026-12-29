@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "994240da1e",
+  "measured_against_sha": "7b3915328a",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -28,8 +28,11 @@
     ],
     "local": [
       "AvisoSemSaldo (./_components/AvisoSemSaldo)",
+      "BalcaoDePecas (./_components/BalcaoDePecas)",
+      "BalcaoLigado (./_components/pecasDoBalcao)",
       "CREDIARIO_INICIAL (./_components/crediario)",
       "CampoDoCupom (./_components/DescontosDaLojaNaVenda)",
+      "CascoNaVenda (./_components/CascoNaVenda)",
       "CrediarioParcelas (./_components/CrediarioParcelas)",
       "FilaSemInternet (./_components/FilaSemInternet)",
       "LiberarDesconto (./_components/LiberarDesconto)",
@@ -47,6 +50,7 @@
       "adiantamentoSugerido (./_components/adiantamentoSugerido)",
       "camposDaFaixa (./_components/pedidoPorGrade)",
       "camposDeSubtipo (./_components/subtipoVenda)",
+      "camposDoCasco (./_components/casco)",
       "camposDoCrediario (./_components/crediario)",
       "camposDosDescontosDaLoja (./_components/descontosDaLoja)",
       "camposDosVales (./_components/valesPresente)",
@@ -78,6 +82,7 @@
       "type RepairPosProps (./_components/ReparoSection)",
       "type SaldoVisto (./_components/saldoVisto)",
       "type ValeNaVenda (./_components/valesPresente)",
+      "useCasco (./_components/casco)",
       "useDescontosDaLoja (./_components/descontosDaLoja)",
       "useGradeNaTroca (./_components/pedidoPorGrade)",
       "variacaoDaBusca (./_components/precoDaBusca)"
@@ -97,7 +102,7 @@
   },
   "totals": {
     "canon_components": 13,
-    "local_components": 54,
+    "local_components": 59,
     "uses_layout_primitives": true,
     "structural_violations": 8
   }

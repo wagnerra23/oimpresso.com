@@ -248,13 +248,15 @@ final class RascunhoDeCompraAcao implements AcaoExecutavel
             if ($a === null || isset($abertas[$a->location_id.':'.$a->variation_id])) {
                 continue;
             }
+            // US-AP-019: o item que entrou pelo que os clientes pediram e não havia tem este mínimo, não o do cadastro.
+            $minimo = max((float) $a->alert_quantity, (float) ($i['perdida'] ?? 0));
             $bloqueado = $bloqueadas[$a->variation_id][$a->location_id] ?? 0.0;
             $reservado = $prometido[$a->variation_id][$a->location_id] ?? 0.0;
             $caminho = $chega[$a->variation_id][$a->location_id] ?? 0.0;
             $util = (float) $a->qty_available - $bloqueado - $reservado + $caminho;
             $qtd = $compras !== null
-                ? RequisicaoEstoqueMinimoService::quantidadeSugerida($a->alert_quantity, $util)
-                : (int) max(0, ceil(round((float) $a->alert_quantity - $util, 4)));
+                ? RequisicaoEstoqueMinimoService::quantidadeSugerida($minimo, $util)
+                : (int) max(0, ceil(round($minimo - $util, 4)));
             if ($qtd <= 0) {
                 continue;
             }
@@ -266,7 +268,7 @@ final class RascunhoDeCompraAcao implements AcaoExecutavel
                 'location_id'       => (int) $a->location_id,
                 'produto'           => (string) ($i['produto'] ?? 'Produto #'.$a->product_id),
                 'saldo'             => round((float) $a->qty_available, 4),
-                'minimo'            => round((float) $a->alert_quantity, 4),
+                'minimo'            => round($minimo, 4),
                 'quantidade'        => $qtd,
                 'preco'             => (float) ($ultima->purchase_price ?? 0),
                 'preco_com_imposto' => (float) ($ultima->purchase_price_inc_tax ?? 0),
