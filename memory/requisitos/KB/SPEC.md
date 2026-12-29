@@ -66,7 +66,7 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 
 ### US-KB-003 — Pergunta IA RAG sobre grafo (ONDA 4, ✅ LIVE)
 
-**Implementado em:** `Modules/KB/Services/KbRagService.php` · `Modules/KB/Services/KbBgeRerankerService.php` · `Modules/KB/Services/KbCorpusBuilder.php` · `Modules/KB/Services/Dtos/RagResult.php` · `Modules/KB/Http/Controllers/KbAiController.php` · `Modules/KB/Tests/Feature/KbRagServiceMultiTenantTest.php` · `Modules/KB/Tests/Unit/KbBgeRerankerServiceTest.php` · `Modules/KB/Tests/Unit/KbBgeRerankerServiceProdTest.php` · `Modules/KB/Tests/Feature/KbRagasEvalTest.php` · verificado@98cae0a (2026-06-18)
+**Implementado em:** `Modules/KB/Services/KbRagService.php` · `Modules/Jana/Services/Kb/KbAnswerService.php` · `Modules/KB/Services/Dtos/RagResult.php` · `Modules/KB/Http/Controllers/KbAiController.php` · `Modules/KB/Tests/Feature/KbRagServiceMultiTenantTest.php` · `Modules/KB/Tests/Feature/KbAiDocumentoRestritoTest.php` · `Modules/KB/Tests/Feature/KbRagasEvalTest.php` · verificado@98cae0a (2026-06-18)
 **Como** Wagner ou Larissa,
 **quero** perguntar "qual ADR rege multi-tenant aqui?" e receber resposta com citações,
 **para** descobrir conhecimento sem precisar memorizar slugs de ADR.
@@ -75,8 +75,9 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 
 **Critérios de aceite:**
 - `KbRagService` roteia via `Modules/Jana/Ai/` (laravel/ai SDK + MeilisearchDriver hybrid embedder)
-- Retorna `RagResult` DTO com a resposta e as citações (nó + score)
-- Reranker BGE (`KbBgeRerankerService`) ordena resultados por relevância semântica
+- Retorna `RagResult` DTO com a resposta e as citações (nó + trecho)
+- Uma busca só, a da Jana (`KbAnswerService::retrieve`, decisão [W] 2026-12-29): as fontes saem na ordem dela, trocadas pelos nós que o usuário pode ler na empresa
+- Limite conhecido: artigo escrito na própria empresa não está nesse índice, então a pergunta à IA não o encontra
 - Cache com chave que inclui o hash do corpus (contrato no §4)
 - Multi-tenant: pergunta de uma empresa nunca recupera nós de outra (teste no tenant fictício 98, [ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md))
 
@@ -248,21 +249,24 @@ Ver [BRIEFING.md §"Plano em 6 ondas"](BRIEFING.md).
 - [IA-MATURITY-FICHA.md](IA-MATURITY-FICHA.md) — Maturity IA
 
 
-### US-KB-008 — `KbController::indexV2` pagina 2000 nós de uma vez — revisar antes de virar dor — ⬜ **não começou**
+### US-KB-008 — A `/kb` alcança todos os documentos da empresa — ✅
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/KB/Http/Controllers/KbController.php` · `resources/js/Pages/kb/Index.v2.tsx` · `resources/js/Pages/kb/_components/NodeList.tsx` · `Modules/KB/Tests/Feature/KbIndexV2ContractTest.php` · `tests/js/kb-index-v2-honestidade.test.tsx`
 
-Achado da sessão 2026-08-05, ao investigar um apontamento do `perf-static-guard`.
+**Como** pessoa que consulta o KB,
+**quero** que a lista, a busca e as contagens cubram todos os documentos da minha empresa,
+**para** não concluir que um documento não existe só porque ele é antigo.
 
-`Modules/KB/Http/Controllers/KbController.php` faz `->paginate(2000)` no `indexV2` (o método `index` citado na v1 saiu com a tela antiga em 2026-12-17; a linha era a :102, hoje fica perto da :87). O comentário no próprio código explica a intenção: *"1 página com todos os nós do business (a tela filtra no cliente)"*.
+O `indexV2` mandava só os 2.000 nós atualizados por último (achado de 2026-08-05). Em 2026-12-29 a empresa 1 tinha 2.782: 782 não apareciam na lista, no `⌘K` nem nas contagens, sem aviso.
 
-**Por que registrar:** 2000 registros num único payload Inertia é o sinal forte — independente de eager loading. O acervo medido em 2026-07-17 tinha ~1.408 nós; a folga até 2000 é pequena, e quando estourar a tela degrada de uma vez, não gradualmente.
+**Decisão sobre o teto (2026-12-29, [W]: "Corrigir a lista"):** manter o filtro no cliente e mandar o acervo inteiro. A consulta leva 19 ms e o payload vai de 0,42 MB para 0,60 MB comprimido; o que pesava era desenhar todos os cartões, e a lista agora desenha em blocos de 100. Fica um teto de segurança de 10.000 (`LISTA_MAX`) com aviso na tela. Quando o aviso aparecer, é hora de levar o filtro para o servidor.
 
-**O que NÃO é:** não é pedido para adicionar `->with([...])`. O `perf-static-guard` aponta esta linha como `paginate_sem_eager`, mas o critério é heurístico (regex `paginate(` sem `->with(`/`withCount(`/`select(` numa janela de 40 linhas) e o header do script admite falsos-positivos catalogados. `KbNode` tem relações (`category`, `subcategory`, `comments`, `favorites`) mas **sem `$with` automático**, e o controller não as acessa — o N+1 não é automático. Adicionar eager loading só para calar o contador seria pessimização.
+**Aceite:**
+- [x] Com mais de 2.000 documentos, o mais antigo da empresa chega à tela, e nenhum de outra empresa (V9 do contrato).
+- [x] Filtro e contagem cobrem a lista toda, mesmo o que ainda não foi desenhado (UC-KBV2-16).
+- [x] Se o servidor tiver mais do que mandou, a tela diz quantos a lista cobre.
 
-**O que revisar:** (a) a premissa "a tela filtra no cliente" ainda se sustenta com o acervo atual? (b) há guarda para quando os 2000 estourarem? (c) se `category`/`subcategory` forem de fato consumidos no `kb/Index.v2.tsx`, aí cabe eager loading — medido, não presumido.
-
-**Aceite:** decisão registrada sobre o teto (manter com guarda, paginar de verdade, ou mover o filtro pro servidor). Refs: sessão 2026-08-05.
+Não adicionar `->with([...])` só por causa do `perf-static-guard` (`paginate_sem_eager`): a tela não usa as relações do `KbNode`.
 
 
 ### US-KB-009 — Auto-documentação do código: nós e arestas a partir do PHP (ADR 0350) — ✅
@@ -347,6 +351,23 @@ Achado da sessão 2026-08-05, ao investigar um apontamento do `perf-static-guard
 - As rotas `jana.memoria.*` e `jana.fontes.*` (prefixo `/ia`) ficam em `Modules/Jana/Http/routes.php`, mas os controllers são do KB (movidos na Fase 3.7)
 - `MemoriaController@index` renderiza `Jana/Memoria`; o `FontesController@show` redireciona para o drawer da meta no Painel `/ia`
 - Cada leitura e escrita respeita a empresa ativa
+
+### US-KB-015 — Seis categorias e os manuais do Essenciais na `/kb` — ✅
+
+**Implementado em:** `Modules/KB/Console/Commands/KbOrganizarCommand.php` · `Modules/KB/Services/KbOrganizador.php` · `Modules/KB/Services/Manuais/HtmlParaBlocos.php` · `resources/js/Pages/kb/_components/BlockRenderer.tsx`
+**Como** Wagner,
+**quero** os documentos separados por assunto e os manuais no mesmo lugar,
+**para** achar um manual sem passar por uma categoria "Governança" que junta tudo.
+
+**Testado em:** `Modules/KB/Tests/Feature/KbOrganizarTest.php` · `tests/js/kb-blocos-manual.test.tsx`
+
+**Aceite:**
+- [x] Decisões (adr) · Módulos (briefing, spec, runbook) · Telas (charter) · Referência (reference, comparativo) · Diário de trabalho (session) · Manuais.
+- [x] `kb:organizar --business=N` só mostra; grava com `--apply`. Rodar de novo não duplica nem desfaz edição.
+- [x] O texto do manual chega inteiro; se a conversão mudar uma letra, o item não entra.
+- [x] Livro com acesso restrito não entra: quem abre a `/kb` vê a base inteira da empresa.
+- [x] Nada é apagado: `essentials_kb` só é lida e "Governança" fica vazia, fora da lateral.
+- [x] A aba "Artigos do Essenciais" sai do menu por ramo e o endereço dela abre a `/kb`; `?classico=1` abre a lista antiga.
 
 ---
 **Última atualização:** 2026-12-28 — auditoria do KB, lote 5: estado real de US-KB-002/004/005 depois do #13263, contratos do §4 iguais ao código, `Inertia::defer` como regra não cumprida, errata da US-KB-006 sem `Modules/ADS`, US-KB-009..014 para o código que já existia sem US.

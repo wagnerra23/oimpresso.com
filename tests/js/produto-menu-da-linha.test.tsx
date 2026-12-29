@@ -1,4 +1,4 @@
-// Menu "Ações" da linha da lista de produtos — o item "Dados fiscais (NCM/CFOP)".
+// Menu "Ações" da linha da lista de produtos — o item "Dados fiscais (NCM/CEST)".
 //
 // Cobre UC-PIDX-17 e UC-PIDX-11 (resources/js/Pages/Produto/Index.casos.md). No protótipo
 // (produto-blade.jsx · `acoesDe`) o item abre o painel de detalhe; aqui ele avisa a tela com a ação
@@ -25,7 +25,7 @@ const TUDO: PermissoesLista = {
   create: true, update: true, delete: true, opening_stock: true, view: true, stock_report: true,
   etiquetas: true, view_purchase_price: true, access_default_selling_price: true,
 };
-const FISCAL = 'Dados fiscais (NCM/CFOP)';
+const FISCAL = 'Dados fiscais (NCM/CEST)';
 
 function abrirMenu(permissoes: PermissoesLista, linha: LinhaProduto = LINHA, emiteNota = true) {
   const aoEscolher = vi.fn();

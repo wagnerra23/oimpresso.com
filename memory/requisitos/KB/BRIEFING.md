@@ -3,7 +3,7 @@ id: requisitos-kb-briefing
 module: KB
 status: parcial
 status_nota: "backend LIVE em prod (bridge 15-em-15min + schema + CRUD, biz=1); /kb/v2 serve kb_nodes reais desde 2026-07-17; classificação por categoria RESOLVIDA em 2026-07-29 (1628/1628 de biz=1 classificados; o classificador existia desde 07-17 mas nada o invocava, e 2 subcategorias nunca chegaram ao banco) e o bridge passou a classificar no fill (#5017); LEITOR do corpo ligado em 2026-07-29 (#5018) — o corpo NUNCA esteve em kb_nodes (body_blocks=NULL e assim deve continuar, ADR 0061): vem por JOIN de mcp_memory_documents.content_md em GET /kb/nodes/{slug}, endpoint que já existia e não tinha consumidor no .tsx; SEGUE aberto: /kb/graph é fachada (closure sem props, /kb/graph/data hardcoded vazio)"
-updated_at: "2026-12-28"
+updated_at: "2026-12-29"
 distilled_by: "reconciliação MEDIDA contra prod (CT 100 oimpresso-mcp, biz=1, 2026-07-29): §Bloqueador + §Estado real + status_nota reescritos com recibo de query. Corrige a afirmação 'auto_match tem ZERO leitores em PHP', que era falsa desde 2026-07-17 e permaneceu 12 dias — ela mandou uma sessão inteira na direção errada antes de ser medida. Fundido no mesmo dia com o #5018 (leitor do corpo), que corrigiu o outro item da mesma família: 'o bridge copia metadata, não body_blocks' descrevia o mecanismo certo mas soava como dívida do bridge — o gap era o consumidor no .tsx, não o backend. O resto do BRIEFING segue com a foto de 2026-07-17."
 owner: W
 related_adrs:
@@ -111,10 +111,10 @@ Smoke em prod: a lateral saiu de `Governança 0` para `Governança 1589` (1628 �
 
 Já **seeded** no banco (não inventar, não revogar seeder). Contagens exatas no charter §3 — aqui só a forma:
 
-- **Eixo 1 — `Governança` (interno, igual pra todo business):** uma categoria cujas **subcategorias são os tipos de documento** (ADR · Session · Charter · Runbook · Briefing · Spec), cada uma com `auto_match` por `type` já gravado. É o eixo que a tela serve hoje. Não vaza pro cliente (global scope; ver charter §3 + UC-05: governança de biz=1 não aparece pra outro business).
+- **Eixo 1 — documentos da plataforma:** Decisões · Módulos · Telas · Referência · Diário de trabalho · Manuais ([W] 2026-12-29; antes tudo ficava em `Governança`). As subcategorias são os tipos de documento, com `auto_match` por `type`; em Manuais, são os livros do Essenciais. Quem move o que já existe é o `kb:organizar` (gravado na empresa 1 em 2026-12-29). A aba "Artigos do Essenciais" saiu do menu por ramo. Não vaza pro cliente (global scope).
 - **Eixo 2 — conteúdo do cliente (template POR VERTICAL):** Produção · Equipamentos · Pré-impressão · Atendimento · Fiscal · Sistema · Pessoas. Seeded **idêntico** em biz=1 e biz=4 — e todo de **gráfica**, o que é ficção pra biz=4 (vestuário). **D6 ABERTA:** [W] define as categorias por vertical (ou o agente propõe gráfica/vestuário/oficina e [W] corta). Não bloqueia o Eixo 1.
 
-**Invariante:** a lateral é a árvore `kb_categories → kb_subcategories` **do business**; o tipo do documento é subcategoria de `Governança`, não a categoria raiz. (A antiga formulação "categoria = `kb_nodes.type`" foi **derrubada** — achatava a árvore e apagava o eixo do cliente.)
+**Invariante:** a lateral é a árvore `kb_categories → kb_subcategories` **do business**; o tipo do documento é subcategoria, não a categoria raiz. (A antiga formulação "categoria = `kb_nodes.type`" foi **derrubada** — achatava a árvore e apagava o eixo do cliente.)
 
 ## Indicador da empresa ativa (NOVO-A) + categoria vazia oculta (NOVO-B)
 
@@ -125,7 +125,7 @@ Já **seeded** no banco (não inventar, não revogar seeder). Contagens exatas n
 
 - `business_id` global scope em TODAS as tabelas `kb_*` — provado que governança (biz=1) não vaza pro cliente ([ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md)).
 - `kb_nodes` bridge canônico (`is_editable=false`) NUNCA versiona local — vem só do git ([ADR 0061](../../decisions/0061-conhecimento-canonico-git-mcp-zero-automem.md)).
-- IA/RAG roteia via `Modules/Jana/Ai/` ([ADR 0035](../../decisions/0035-stack-ai-canonica-wagner-2026-04-26.md)) — não criar provider novo.
+- IA/RAG roteia via `Modules/Jana/Ai/` ([ADR 0035](../../decisions/0035-stack-ai-canonica-wagner-2026-04-26.md)) — não criar provider novo. A busca também é a da Jana (`KbAnswerService::retrieve`, [W] 2026-12-29) — não recriar índice próprio do KB. Artigo escrito na própria empresa fica fora dessa busca.
 - Teste automatizado no tenant fictício 98; **nunca biz=4** (ROTA LIVRE prod) em teste, fixture ou smoke ([ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)).
 - `Index.v2.tsx` segue MWART 5 fases ([ADR 0104](../../decisions/0104-processo-mwart-canonico-unico-caminho.md)) + gate visual screenshot [W] antes do merge ([ADR 0114](../../decisions/0114-prototipo-ui-cowork-loop-formalizado.md)).
 

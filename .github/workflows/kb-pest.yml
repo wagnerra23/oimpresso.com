@@ -269,6 +269,7 @@ jobs:
             Modules/KB/Tests/Feature/KbIsolamento98x99Test.php \
             Modules/KB/Tests/Feature/KbMigrationsRegisteredTest.php \
             Modules/KB/Tests/Feature/KbNodeBodyReaderTest.php \
+            Modules/KB/Tests/Feature/KbOrganizarTest.php \
             Modules/KB/Tests/Feature/KbRagDegradacaoSinalTest.php \
             Modules/KB/Tests/Feature/KbRagServiceMultiTenantTest.php \
             Modules/KB/Tests/Feature/KbRagasEvalTest.php \
@@ -280,8 +281,6 @@ jobs:
             Modules/KB/Tests/Feature/Wave28SaturationTest.php \
             Modules/KB/Tests/Unit/KbActAsUserTenantTest.php \
             Modules/KB/Tests/Unit/KbArticleServiceUnitTest.php \
-            Modules/KB/Tests/Unit/KbBgeRerankerServiceProdTest.php \
-            Modules/KB/Tests/Unit/KbBgeRerankerServiceTest.php \
             Modules/KB/Tests/Unit/KbBridgeFromMcpJobTest.php \
             Modules/KB/Tests/Unit/KbDecisionTreeStepTest.php \
             Modules/KB/Tests/Unit/KbEdgeTest.php \

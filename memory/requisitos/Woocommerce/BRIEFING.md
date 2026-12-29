@@ -36,6 +36,7 @@ WooCommerce é a plataforma de e-commerce mais usada pelas PMEs brasileiras que 
 - ✅ Log de sincronização com detalhe por rodada
 - ✅ **Cliente da API** (lote 2.1, #13589): verifica o SSL, espera até 30 s e faz até 3 tentativas para 429/5xx/erro de rede (POST só repete o 429, para não duplicar lote). A loja fora do ar vira erro no sync em vez de lista vazia
 - ✅ Webhook de pedido atualizado ou restaurado **sem id do pedido** devolve 200 e não consulta nem grava (antes pegava a primeira venda que não veio da loja). Lote 2.1, #13589
+- ✅ **Webhook que falha não perde o pedido** (lote 2.2, decisão [W] 2026-12-28): responde 200 (o WooCommerce não reenvia e desliga o webhook depois de 5 erros) e guarda o pedido em `woocommerce_skipped_orders`, que o próximo sync processa mesmo antes do corte e tira da lista quando dá certo. Pedido da lista que falha de novo é desfeito sozinho e não trava o sync. O log do webhook guarda só ids e tamanho do corpo
 - 🟡 Webhook de pedido criado vira venda, mas não deduplica: a reentrega da Woo cria venda e baixa estoque de novo (o cron deduplica). Conserto no lote 0
 - 🟡 Webhook de pedido atualizado ajusta venda e estoque pela troca de status. Cancelado e reembolsado **viram rascunho**: não há devolução no oimpresso e o pagamento fica `paid`
 - 🔴 Webhook de pedido excluído põe a venda em rascunho, mas **não devolve o estoque** (US-WOO-009). Conserto no lote 0

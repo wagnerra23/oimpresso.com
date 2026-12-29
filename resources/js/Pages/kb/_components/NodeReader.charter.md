@@ -89,7 +89,7 @@ CRUD de `kb_nodes` (artigos editáveis Larissa Cowork + leitura de bridges canô
 - NÃO chama Brain B no save (IA fica em ação explícita)
 - NÃO acessa node de outro `business_id` (Tier 0 — `firstOrFail()` retorna 404 cross-tenant)
 - NÃO loga PII em audit (sanitizer obrigatório no Observer)
-- NÃO indexa em Meilisearch síncrono no save — _fato 2026-12-22: não há `Observer::saved` (o `KbNodeObserver` só tem `saving` e `updating`); a reindexação é o comando `kb:reindex`_
+- NÃO indexa em Meilisearch síncrono no save — _fato 2026-12-22: não há `Observer::saved` (o `KbNodeObserver` só tem `saving` e `updating`); desde 2026-12-29 o KB não tem índice próprio_
 - NÃO permite Bypass de `is_editable` via mass-assignment (`$fillable` whitelist explícito)
 
 ## Métricas vivas (Pest GUARD pendente)

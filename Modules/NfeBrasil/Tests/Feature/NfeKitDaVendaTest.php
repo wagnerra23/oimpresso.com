@@ -14,6 +14,7 @@ use Modules\Fiscal\Services\NotaDetalheService;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Services\DevolucaoService;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\MotorTributarioService;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
@@ -35,6 +36,9 @@ use Tests\Support\EstoqueFixture;
  *   linhas gravadas: kit 100,00 · A 2 × 40,00 = 80,00 · B 1 × 20,00 = 20,00 (somam 200,00)
  *   nota certa:  vProd 100,00 · vDesc 0,00 · vNF 100,00 · 1 item · ICMS 18% = 18,00
  *   nota errada: vProd 200,00 · vDesc 100,00 · vNF 100,00 · 3 itens
+ *
+ * R-NFE-052 · por escolha da empresa ou do cadastro do kit, saem as peças no lugar do kit:
+ *   2 itens · A 80,00 + B 20,00 = vProd 100,00 · vDesc 0,00 · vNF 100,00 · ICMS 14,40 + 3,60 = 18,00
  *
  * Nada vai à SEFAZ: o NfeService espião guarda o `dadosNfe`. MySQL · empresa fictícia 98 (ADR 0358);
  * fora do MySQL pula — leia assertions, não "0 failed".
@@ -119,6 +123,21 @@ function nkvNotaEmitida(object $t, int $tx, iterable $linhas): NfeEmissao
         'numero' => random_int(1000, 999999), 'chave_44' => str_pad((string) random_int(1, PHP_INT_MAX), 44, '0', STR_PAD_LEFT),
         'status' => 'autorizada', 'xml_path' => $caminho, 'valor_total' => 100, 'emitido_em' => now()->subDay(),
     ]);
+}
+
+/** Ocorrência de devolução já recebida, com um item da venda. */
+function nkvOcorrencia(object $t, int $tx, int $linha, float $qtd, float $total, string $resolucao): int
+{
+    $id = (int) DB::table('devolucao_ocorrencias')->insertGetId([
+        'business_id' => $t->biz, 'area' => 'venda', 'sequencial' => random_int(100000, 999999), 'numero' => 'DV-' . uniqid(),
+        'origem_transaction_id' => $tx, 'estado' => 'concluida', 'efetivada_em' => now(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('devolucao_ocorrencia_itens')->insert([
+        'business_id' => $t->biz, 'ocorrencia_id' => $id, 'transaction_sell_line_id' => $linha, 'quantidade' => $qtd,
+        'total' => $total, 'resolucao' => $resolucao, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    return $id;
 }
 
 /** Devolve a venda inteira (kit e componentes, como UC-EST-21 grava) e pede o plano da NF-e de devolução. */
@@ -279,4 +298,124 @@ it('R-NFE-051 · nota ainda sem XML mostra os itens que a emissão usaria', func
     $d = app(NotaDetalheService::class)->detalhe($nota);
 
     expect($d['itensOrigem'])->toBe('venda')->and(array_column($d['itens'], 'valor'))->toEqual([100.0]);
+});
+
+// ── R-NFE-052: os dois modos ────────────────────────────────────────────────────────────────
+
+it('R-NFE-052 · com a empresa em peças, saem as peças no lugar do kit, com o mesmo total', function (string $modelo) {
+    FuncoesDoFiscal::definir($this->biz, ['kit_em_pecas']);
+    $tx = ($this->venda)([($this->linhaKit)()], 100.0);
+    $d = nkvNota($tx, $modelo);
+    $kit = nkvGravadas($tx)->first()->id;
+
+    expect(array_column($d['dets'], 'product_id'))->toBe([$this->a->productId, $this->b->productId])
+        ->and(array_column($d['dets'], 'vprod'))->toBe([80.0, 20.0])
+        ->and([$d['total']['v_prod'], $d['total']['v_desc'], $d['total']['v_icms'], $d['total']['v_nf']])->toBe([100.0, 0.0, 18.0, 100.0])
+        ->and($d['metadata']['kits'])->toBe([(int) $kit => 'pecas']);
+})->with(['NF-e' => ['55'], 'NFC-e' => ['65']]);
+
+it('R-NFE-052 · o cadastro do kit manda mais que a empresa, nos dois sentidos', function () {
+    $tx = ($this->venda)([($this->linhaKit)()], 100.0);
+    $cadastro = fn (?string $modo) => DB::table('products')->where('id', $this->kit->productId)->update(['kit_na_nota' => $modo]);
+
+    $cadastro('pecas');
+    expect(count(nkvNota($tx)['dets']))->toBe(2);
+
+    FuncoesDoFiscal::definir($this->biz, ['kit_em_pecas']);
+    $cadastro('kit');
+    $d = nkvNota($tx);
+    expect(array_column($d['dets'], 'product_id'))->toBe([$this->kit->productId])->and($d['metadata'])->not->toHaveKey('kits');
+});
+
+it('R-NFE-052 · a escolha de outra empresa não muda a nota desta', function () {
+    FuncoesDoFiscal::definir((int) $this->seededSupportClientTenant()->id, ['kit_em_pecas']);
+
+    expect(array_column(nkvNota(($this->venda)([($this->linhaKit)()], 100.0))['dets'], 'product_id'))->toBe([$this->kit->productId]);
+});
+
+it('R-NFE-052 · peça que não divide no centavo: a soma das peças é o preço do kit', function () {
+    // A e B com o mesmo peso por unidade: 100,00 em 2 + 1 → 66,67 + 33,33, sem desconto nem acréscimo inventado.
+    FuncoesDoFiscal::definir($this->biz, ['kit_em_pecas']);
+    DB::table('variations')->where('id', $this->b->variationId())->update(['sell_price_inc_tax' => 50]);
+    $d = nkvNota(($this->venda)([($this->linhaKit)()], 100.0));
+
+    expect(array_column($d['dets'], 'vprod'))->toBe([66.67, 33.33])
+        ->and([$d['total']['v_prod'], $d['total']['v_desc'], $d['total']['v_outro'] ?? 0.0, $d['total']['v_nf']])->toEqual([100.0, 0.0, 0.0, 100.0]);
+});
+
+it('R-NFE-052 · 2 kits + avulso + desconto + frete em peças fecham o mesmo total', function () {
+    // A 160,00 + B 40,00 + avulso 30,00 = 230,00; desconto 10,00; frete 15,00 → 235,00
+    FuncoesDoFiscal::definir($this->biz, ['kit_em_pecas']);
+    $d = nkvNota(($this->venda)([($this->linhaKit)(2), ($this->linha)($this->solto, 1, 30.0)], 235.0, 15.0));
+    $porProduto = array_column($d['dets'], 'vprod', 'product_id');
+
+    expect($porProduto)->toEqual([$this->a->productId => 160.0, $this->b->productId => 40.0, $this->solto->productId => 30.0])
+        ->and([$d['total']['v_prod'], $d['total']['v_desc'], $d['total']['v_frete'], $d['total']['v_nf']])->toBe([230.0, 10.0, 15.0, 235.0])
+        ->and((int) round(array_sum(array_map(fn ($i) => $i['vprod'] - $i['vdesc'] + $i['vfrete'] + $i['voutro'], $d['dets'])) * 100))->toBe(23500);
+});
+
+it('R-NFE-052 · peça sem preço no cadastro: o kit sai inteiro, para nenhuma peça sumir da nota', function () {
+    FuncoesDoFiscal::definir($this->biz, ['kit_em_pecas']);
+    DB::table('variations')->where('id', $this->b->variationId())->update(['sell_price_inc_tax' => 0]);
+    $d = nkvNota(($this->venda)([($this->linhaKit)()], 100.0));
+
+    expect(array_column($d['dets'], 'product_id'))->toBe([$this->kit->productId])->and($d['total']['v_nf'])->toBe(100.0);
+});
+
+it('R-NFE-052 · em peças, o serviço de dentro do kit vai para a NFS-e na venda separada', function () {
+    FuncoesDoFiscal::definir($this->biz, ['kit_em_pecas']);
+    nkvNatureza($this->biz, $this->b->productId, 'servico');
+    $tx = ($this->venda)([($this->linhaKit)()], 100.0);
+    $s = app(SeparacaoNotasDaVenda::class)->separar($this->biz, $tx);
+
+    expect([$s['mercadoria']['total'], $s['servico']['total']])->toBe([80.0, 20.0])
+        ->and(array_column(nkvNota($tx, '55', true)['dets'], 'product_id'))->toBe([$this->a->productId])
+        ->and(fn () => nkvNota($tx))->toThrow(RuntimeException::class, 'emita NFS-e');
+});
+
+it('R-NFE-052 · a nota guarda o modo: trocar a opção depois não muda a consulta nem a devolução', function () {
+    FuncoesDoFiscal::definir($this->biz, ['kit_em_pecas']);
+    $tx = ($this->venda)([($this->linhaKit)()], 100.0);
+    $linhas = nkvGravadas($tx);
+    $nota = nkvNotaEmitida($this, $tx, $linhas->slice(1));
+    $nota->update(['metadata' => ['kits' => nkvNota($tx)['metadata']['kits']]]);
+    FuncoesDoFiscal::definir($this->biz, []);
+    expect(nkvPlanoDaDevolucao($this, $tx))->toBe(['origem_id' => (int) $nota->id, 'itens' => [1 => 2.0, 2 => 1.0]]);
+
+    // Sem o XML, a consulta também segue a nota, não a opção de hoje.
+    $nota->update(['xml_path' => null, 'status' => 'pendente']);
+    expect(array_column(app(NotaDetalheService::class)->detalhe($nota->fresh())['itens'], 'valor'))->toEqual([80.0, 20.0]);
+
+    // E a nota que saiu só com o kit continua do kit depois que a empresa passa para peças.
+    $outra = ($this->venda)([($this->linhaKit)()], 100.0);
+    $soKit = nkvNotaEmitida($this, $outra, nkvGravadas($outra)->take(1));
+    FuncoesDoFiscal::definir($this->biz, ['kit_em_pecas']);
+    expect(nkvPlanoDaDevolucao($this, $outra))->toBe(['origem_id' => (int) $soKit->id, 'itens' => [1 => 1.0]]);
+});
+
+it('R-NFE-052 · a ocorrência do kit devolve as peças, e o abatimento é repartido no centavo', function () {
+    if (! Schema::hasTable('devolucao_ocorrencias')) {
+        $this->markTestSkipped('Tabelas da devolução ausentes.');
+    }
+    FuncoesDoFiscal::definir($this->biz, ['kit_em_pecas']);
+    $tx = ($this->venda)([($this->linhaKit)(2)], 200.0);
+    $linhas = nkvGravadas($tx);
+    $nota = nkvNotaEmitida($this, $tx, $linhas->slice(1));
+    $nota->update(['metadata' => ['kits' => [(int) $linhas[0]->id => 'pecas']]]);
+    // Voltou 1 de 2 kits: 2 A e 1 B.
+    foreach ([1, 2, 1] as $i => $voltou) {
+        DB::table('transaction_sell_lines')->where('id', $linhas[$i]->id)->update(['quantity_returned' => $voltou]);
+    }
+    $kit = (int) $linhas[0]->id;
+    $devolver = nkvOcorrencia($this, $tx, $kit, 1, 100, 'devolver');
+    expect(app(DevolucaoService::class)->planoDaOcorrencia($this->biz, $devolver)['itens'])->toEqual([1 => 2.0, 2 => 1.0]);
+
+    // Abater 10,01 num kit: 80% e 20% → 8,01 + 2,00.
+    config(['nfebrasil.devolucao_pela_venda' => true, 'nfebrasil.devolucao_pela_venda_business_ids' => [], 'fiscal.nota_credito' => true, 'fiscal.nota_credito_business_ids' => []]);
+    if (! DevolucaoService::notaCreditoLigadaPara($this->biz)) {
+        $this->fail('A Nota de Crédito precisa estar ligada para este caso.');
+    }
+    $abater = nkvOcorrencia($this, $tx, $kit, 1, 10.01, 'abater');
+    expect(app(DevolucaoService::class)->planoDaNotaDeCredito($this->biz, $abater)['itens'])
+        ->toEqual([1 => ['quantidade' => 2.0, 'valor' => 8.01], 2 => ['quantidade' => 1.0, 'valor' => 2.0]]);
 });

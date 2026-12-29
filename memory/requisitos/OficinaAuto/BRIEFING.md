@@ -5,7 +5,7 @@ status: piloto
 status_nota: "piloto LIVE em produção (Martinho, mecânica pesada)"
 updated_at: "2026-12-29"
 distilled_at: "2026-12-29"
-distilled_by: "agente (2026-12-29: re-leitura restrita ao que mudou no módulo desde 12-21, até o #13610, conferida no código de `3bf2b8146b`; `jana:distill-module-truth` não rodou, porque só roda no CT 100; antes, 2026-12-21: capacidades e gaps conferidos no código por amostragem, e re-leitura do que entrou desde 12-06 — #12028, #12049, #12169 e a cobrança da OS; antes, 2026-12-06: re-leitura das telas tocadas no lote de usabilidade #12028 — ServiceOrders Create/Edit/Show, Vehicles Create/Edit/Index/Show, AprovacaoPublica, e do drawer de item; antes, auditoria do módulo 2026-11-05, lote 5, docs)"
+distilled_by: "agente (2026-12-29: re-leitura dos PRs da oficina desde 12-21, listados pela API do GitHub; saiu a frase que dizia que as funções por empresa eram só servidor, e entrou o resumo do período; `jana:distill-module-truth` não rodou; antes, 2026-12-21: capacidades e gaps conferidos no código por amostragem, e re-leitura do que entrou desde 12-06 — #12028, #12049, #12169 e a cobrança da OS; antes, 2026-12-06: re-leitura das telas tocadas no lote de usabilidade #12028 — ServiceOrders Create/Edit/Show, Vehicles Create/Edit/Index/Show, AprovacaoPublica, e do drawer de item; antes, auditoria do módulo 2026-11-05, lote 5, docs)"
 related_adrs:
   - "0171-oficinaauto-ativacao-piloto-martinho-faseada"
   - "0194-correcao-dominio-oficinaauto-martinho-mecanica-pesada"
@@ -32,13 +32,11 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
 
 ## Capacidades
 - **Funções por empresa, todas desligadas** (`RecursosDaOficina`, comando `oficinaauto:recursos`): controle da OS,
-  venda com as peças em linha, orçamento, peças, casco com o fornecedor, entrega, garantia, equipe, cobrança dividida,
-  frota, unidades, acompanhamento, automação e IA. O que cada uma muda e como ligar: [`RUNBOOK-recursos-por-empresa.md`](RUNBOOK-recursos-por-empresa.md).
-  As telas já existem: `Gestao.tsx`, as partes da OS que cada função acrescenta e os links públicos de acompanhamento,
-  frota e pedido de horário. Quem opera a plataforma liga por empresa em `/oficina-auto/funcoes` (`Funcoes.tsx`, só
-  superadmin, #13400), que avisa antes o que ficaria preso (`Services/Recursos/AntesDeLigar.php`).
+  venda com as peças em linha, orçamento, peças, entrega, garantia, equipe, cobrança dividida, frota, unidades e
+  acompanhamento. O que cada uma muda e como ligar: [`RUNBOOK-recursos-por-empresa.md`](RUNBOOK-recursos-por-empresa.md).
+  A plataforma liga por empresa em `Funcoes.tsx` (só superadmin); a empresa usa em `Gestao.tsx`, aba que só existe com alguma função ligada.
   Com `pecas`, a encomenda que chega fica separada para a OS aprovada, e cancelar ou excluir a OS solta a peça mesmo
-  sem `controle` (UC-OSH-45, UC-OSH-46; 2026-12-28). A separação junta saldo de mais de um local e devolve cada parte
+  sem `controle` (UC-OSH-45, UC-OSH-46; 2026-12-28). Sem `controle`, OS já cobrada não cancela (UC-OSH-55; 2026-12-29). A separação junta saldo de mais de um local e devolve cada parte
   ao seu; OS cancelada e peça já cobrada numa etapa não separam de novo (UC-OSH-47 a UC-OSH-51; 2026-12-28).
 - **OS no quadro Kanban** (`ServiceOrders/Board.tsx`, processo FSM `oficina_mecanica_os`, recepção →
   … → entregue). A transição passa por `ExecuteStageActionService`; o `ServiceOrder` usa o trait
@@ -52,15 +50,7 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
   (`Services/ListaDeOrdens.php`, só leitura).
 - **Aprovações** (`Aprovacoes.tsx`, 2026-12-22): orçamentos esperando o cliente, quanto somam e há quanto
   tempo, e as OS em diagnóstico que faltam enviar; reenvia o link, envia o orçamento e segue para as peças
-  (`Services/AprovacoesDaOficina.php`, só leitura). Nesta aba não se registra a resposta pelo cliente: isso é a aprovação
-  no balcão, na OS, com a função `orcamento` ligada. A OS só diz "enviado" depois que o WhatsApp aceitou o link
-  (`MarcarLinkEnviadoJob`, #13436).
-- **Aprovação item a item** (#13378): item novo, trocado ou mais caro depois do sim do cliente derruba a aprovação, e a OS
-  só conclui com novo sim ou liberação do gerente (`Services/AprovacaoDosItens.php`).
-- **Uma mudança por vez na mesma OS** (#13431, #13454): concluir, cancelar, lançar item e separar peça travam a OS e
-  conferem de novo, então duas telas não geram duas vendas nem baixam a peça duas vezes (`Services/UmaPorVez.php`).
-- **Oficina nova nasce com as etapas** (#13436): a empresa sem nenhuma etapa ganha as da oficina na primeira OS, no Pátio
-  ou na tela Funções; quem já tem as suas fica como está (`Services/ServiceOrderPipelineStarter.php`).
+  (`Services/AprovacoesDaOficina.php`, só leitura). Registrar a resposta pelo cliente ainda não existe.
 - **Aviso na Jana** (2026-12-22): orçamento sem resposta há 3 dias vira cartão que leva à aba Aprovações
   (`Services/Motor/OrcamentoEsperandoClienteSinal.php`). O cartão só avisa.
 - **Nova OS e Editar OS** (2026-12-24): o mesmo formulário, dentro do módulo. Busca o veículo por placa, modelo
@@ -95,10 +85,9 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
 - **Lembrete de revisão** por km estimado e por data (#9888; `oficinaauto:lembretes-revisao`,
   atrás de `OFICINA_LEMBRETE_REVISAO_ENABLED`, desligado por padrão).
 - **Casco com o fornecedor** (função `casco_fornecedor`, desligada): o que falta devolver, o que ele deve, pagou e recusou (US-OFICINA-052)
-- **Catálogo de peças compatíveis** por veículo, marca, modelo e motor em texto
-  (`ordens-servico/{order}/pecas-compativeis`, `PecaCompativelController`, #9979), desligado por padrão: liga no servidor
-  inteiro por `OFICINA_CATALOGO_PECAS_ENABLED` ou por empresa pela regra `peca_pelo_carro`, que serve também o balcão
-  (US-AP-017). Sem busca OEM.
+- **Catálogo de peças compatíveis** por veículo, marca, modelo e motor em texto; liga por empresa pela regra `peca_pelo_carro` e serve também o balcão (US-AP-017)
+  (`ordens-servico/{order}/pecas-compativeis`, `PecaCompativelController`, #9979), atrás de
+  `OFICINA_CATALOGO_PECAS_ENABLED`, desligado por padrão. Sem busca OEM.
 - **API do app mobile**: OS, veículos, placa, garantia e agenda de revisão em
   `routes/api/app/oficina.php` e `routes/api/app/os-arquivos.php`. O contrato é do módulo AppMobile
   (`memory/requisitos/AppMobile/API-CONTRATO-v1.md`).
@@ -116,16 +105,16 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
 - **Resíduo de locação no schema**: `vehicles.current_status` (`disponivel|locada|…`),
   `vehicles.vehicle_type` com valores de caçamba e o processo FSM `cacamba_locacao` ainda seedado.
   Aguarda ADR própria ([W]); medição no RUNBOOK de erradicação.
-- **Apontamento multi-mecânico**: a OS tem um único `assigned_user_id` (US-AUTO-006). Mecânico e tempo por serviço só
-  existem com a função `equipe` ligada.
+- **Apontamento multi-mecânico**: cada OS tem um único `assigned_user_id` (US-AUTO-006).
 - **NF-e/NFS-e da OS** é presentacional; a venda derivada é só `Transaction` (SDD D-2).
 - **Documentação**: RUNBOOKs de tela antigos (V0) e CAPTERRA-FICHA com diferencial "dual mode
   locação" contrário à ADR 0265 — em revisão no lote 5 da auditoria.
 
 ## Última mudança
-2026-12-22 a 29: Pátio, Ordens de serviço, Aprovações, Agenda, Nova OS e Veículos na forma nova; funções por empresa com
-telas; aprovação item a item; uma mudança por vez na OS; casco com o fornecedor e peça por motor (#13610). OS cancelada não
-fala mais de cobrança, e retorno em garantia mostra zero (#13465).
+22 a 29/12/2026: Pátio, Veículos, Nova OS e Editar OS na forma aprovada (#13278, #13353, #13408); funções por empresa com tela
+para ligar (#13380, #13400); uma venda só por OS quando duas telas concluem juntas (#13431), e a venda sai numerada (#13454);
+oficina nova nasce com as etapas (#13436); OS cancelada não fala de cobrança e devolve as peças (#13465, #13562, #13591);
+casco com o fornecedor e peça pelo carro, desligados (#13610).
 
 2026-12-21: a OS mostra a cobrança que gerou (situação e caminho até o título), "Concluir serviço" pede
 confirmação com valor e cliente, e a OS sem cliente (nem na OS, nem no veículo) não conclui, nem com a
@@ -148,6 +137,5 @@ Pest MySQL (#10118–#10124).
 
 - auditoria 2026-11-05, eixo 3 (requisitos/docs/fluxo), base `46a6f44d22`
 - `git log -- Modules/OficinaAuto resources/js/Pages/OficinaAuto` (2026-08-01 → 2026-11-05)
-- `git log` dos mesmos caminhos e deste diretório (2026-12-21 → 2026-12-29), conferido em `origin/main` `3bf2b8146b`:
-  `Routes/recursos.php`, `Services/Recursos/RecursosDaOficina.php`, `Services/UmaPorVez.php`,
-  `Services/AprovacaoDosItens.php`, `Jobs/MarcarLinkEnviadoJob.php`, `Config/config.php`
+- código conferido em `origin/main` `7d997591d7`: `ServiceOrder.php:62`, `ServiceOrderObserver.php:72-75`,
+  `Config/config.php:66,72`, `Routes/web.php:130-136`

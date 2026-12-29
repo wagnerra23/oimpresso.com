@@ -56,3 +56,6 @@ last_run: "2026-12-28"
 ## Trilha do tempo
 - 2026-10-07 · [CL] criado com a F3 da thread `sistema/playbook/05`.
 - 2026-11-03 · [CL] UC-IMPOS-05: grupos editados na tela (o `GroupTaxController` já recusava sub-imposto alheio, UC-GIMP-02..05).
+
+- 2026-12-28 · [W+C] a tela sai do menu e segue no endereço `/tax-rates`, para o histórico (ADR ARQ-0008).
+- 2026-12-28 · [W+C] revalidado (bump `last_run`): `Index.tsx` não mudou; só o item do menu saiu, e nenhum UC fala do menu. Conferido por leitura; os testes rodam na lane `financeiro-pest` do CI.

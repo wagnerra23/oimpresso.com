@@ -3,6 +3,7 @@
 namespace Modules\Repair\Entities;
 
 use App\Concerns\HasBusinessScope;
+use App\Contracts\Assistencia\OrdemDeAssistencia;
 use App\Domain\Fsm\Concerns\GuardsFsmTransitions;
 use App\Services\Suprimentos\PecasDaOs;
 use App\Services\Suprimentos\SeriesDaOs;
@@ -10,10 +11,11 @@ use App\Variation;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Arquivos\Concerns\HasArquivos;
+use Modules\Repair\Services\VendaDaOs;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
-class JobSheet extends Model
+class JobSheet extends Model implements OrdemDeAssistencia
 {
     use GuardsFsmTransitions; // US-REP-FSM-003 — bloqueia UPDATE direto em current_stage_id sem ExecuteStageActionService (ADR 0129)
     use HasArquivos; // ADR 0123 — adopcao Sprint 4 (foto OS via arquivos table)
@@ -206,6 +208,12 @@ class JobSheet extends Model
     public function quantidadesDasPecas(): array
     {
         return PecasDaOs::quantidades($this->parts);
+    }
+
+    /** Uma conta só para a reserva, a baixa e a cobrança. */
+    public function contaDaVenda(): array
+    {
+        return app(VendaDaOs::class)->calcular($this);
     }
 
     public function getPartsUsed()

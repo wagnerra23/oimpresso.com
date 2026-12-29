@@ -33,7 +33,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import ProductSearchAutocomplete, {
   type ProductSearchResult,
 } from './_components/ProductSearchAutocomplete';
-import { precoDaBusca, skuDaBusca, variacaoDaBusca } from './_components/precoDaBusca';
+import { precoDaBusca, skuDaBusca, variacaoDaBusca, pedeSerieDaBusca } from './_components/precoDaBusca';
 import {
   comPrecosNovos,
   marcarPrecoDaTabela,
@@ -57,7 +57,7 @@ import CrediarioParcelas from './_components/CrediarioParcelas';
 import { camposDoCrediario, CREDIARIO_INICIAL } from './_components/crediario';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { dropdownEntries } from './_components/dropdownEntries';
-import { camposDeSubtipo } from './_components/subtipoVenda';
+import { camposDePedidoDeVenda, camposDeSubtipo, ehPedidoDeVenda } from './_components/subtipoVenda';
 import ReparoSection, { type RepairPosProps } from './_components/ReparoSection';
 import {
   camposDeReparo,
@@ -92,7 +92,9 @@ import CascoNaVenda from './_components/CascoNaVenda';
 import { camposDoCasco, useCasco } from './_components/casco';
 import { camposDaFaixa, refazerFaixas, useGradeNaTroca, type Faixa, type LinhaDaVenda } from './_components/pedidoPorGrade';
 import { camposDosDescontosDaLoja, useDescontosDaLoja, type DescontosDaLojaProps } from './_components/descontosDaLoja';
-import { camposDaLinhaDoPedido, camposDoPedido, descontoInicial, impostoDoPedido, useDescontoDoPedido, type LinhaDoPedido } from './_components/pedidoAEntregar';
+import { camposDoIcmsSt, useIcmsSt } from '@/Hooks/useIcmsSt';
+import { LinhaDoIcmsSt } from './_components/LinhaDoIcmsSt';
+import { camposDaLinhaDoPedido, camposDoPedido, descontoDoPedidoAoAbrir, impostoDoPedido, useDescontoDoPedido, type LinhaDoPedido } from './_components/pedidoAEntregar';
 import ValesPresente from './_components/ValesPresente';
 import LiberarDesconto from './_components/LiberarDesconto';
 import { haQuantoTempo } from '@/Lib/datetime-br';
@@ -148,6 +150,8 @@ export interface SellsCreatePageProps {
   /** Venda em parcelas com carnê (chave `crediario`); null = desligada (tela de sempre). */
   crediario?: { maxParcelas: number } | null;
   /** Chaves `leve_pague` e `cupom` (UC-VLOJ-200 a 214); null = as duas desligadas (tela de sempre). */
+  /** US-SELL-078 — a empresa pode ter ICMS-ST na venda (alíquota interna cadastrada). */
+  icmsStNaVenda?: boolean;
   descontosDaLoja?: DescontosDaLojaProps | null;
   /** Chave `pedido_por_grade` (UC-VLOJ-500): pedido digitado na grade, com preço por quantidade; null = desligada. */
   pedidoPorGrade?: { faixas: Faixa[] } | null;
@@ -277,6 +281,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   // US-SELL-080 — venda aberta por link com cliente/produto. A OS (UC-S07) tem precedência.
   const prefill = osOrigem ? null : (props.prefill ?? null);
   const pedido = prefill?.pedido ?? null; // US-ESTOQUE-094 — pedido de venda a entregar
+  // UC-S17 — /sells/create?sale_type=sales_order: grava pedido, que não baixa estoque nem gera conta a receber.
+  const isPedido = ehPedidoDeVenda(props.subType);
   const auth = useAuth();
   const business = useBusiness();
   // Defaults conservadores ROTA LIVRE: status=final, transaction_date=HOJE (robusto).
@@ -284,7 +290,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     location_id: osOrigem?.location_id ?? prefill?.location_id ?? props.defaultLocation?.id ?? null,
     contact_id: props.walkInCustomer.id,
     transaction_date: defaultTransactionDate(props.defaultDatetime),
-    status: 'final' as 'final' | 'quotation' | 'draft' | 'proforma',
+    status: (isPedido ? 'ordered' : 'final') as 'final' | 'quotation' | 'draft' | 'proforma' | 'ordered',
     invoice_scheme_id: props.defaultInvoiceScheme?.id ?? null,
     invoice_no: '',
     pay_term_number: '' as string | number,
@@ -304,7 +310,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       : reparoInicial(props.repairPos?.defaultStatusId),
     // UC-S07 — peças da OS entram como se adicionadas à mão (preço do /products/list).
     // US-SELL-080 — produto do link entra com o preço que teria se adicionado à mão.
-    products: marcarPrecoDaTabela(osOrigem ? pecasParaCarrinho(osOrigem.pecas) : itensIniciais(prefill)) as Array<{
+    products: (osOrigem ? marcarPrecoDaTabela(pecasParaCarrinho(osOrigem.pecas)) : marcarPrecoDaTabela(itensIniciais(prefill))) as Array<{
       product_id: number;
       variation_id: number | null;
       name: string;
@@ -341,7 +347,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         note: '',
       },
     ] as Payment[],
-    ...descontoInicial(pedido, prefill?.itens ?? []),
+    ...descontoDoPedidoAoAbrir(pedido, prefill?.itens ?? []),
     // UC-VLOJ-209 — cupom aplicado; some do pedido com a chave desligada (ver camposDosDescontosDaLoja).
     cupom_codigo: '',
     // US-SELL-079 — pontos resgatados e o valor deles (o servidor confere os dois).
@@ -458,7 +464,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     [data.additional_expenses],
   );
 
-  const totalGeral = useMemo(
+  const totalSemSt = useMemo(
     () =>
       Math.max(
         subtotalProdutos - daLoja.levePague - descontoPedido - daLoja.cupom - Number(data.rp_redeemed_amount) + data.shipping.cost + additionalExpensesTotal + impostoPedido,
@@ -466,6 +472,22 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       ),
     [subtotalProdutos, daLoja.levePague, daLoja.cupom, descontoPedido, data.rp_redeemed_amount, data.shipping.cost, additionalExpensesTotal, impostoPedido],
   );
+
+  // US-SELL-078 — o ICMS-ST entra no total, pela conta da NF-e no servidor.
+  const consultaSt = useMemo(
+    () => ({
+      location_id: data.location_id,
+      contact_id: data.contact_id,
+      itens: data.products
+        .filter((p) => p.variation_id != null)
+        .map((p) => ({ variation_id: Number(p.variation_id), quantidade: p.quantity, valor_unitario: p.unit_price })),
+      total_sem_st: Math.round(totalSemSt * 100) / 100,
+      frete: data.shipping.cost,
+    }),
+    [data.location_id, data.contact_id, data.products, totalSemSt, data.shipping.cost],
+  );
+  const icmsSt = useIcmsSt(props.icmsStNaVenda === true, consultaSt);
+  const totalGeral = icmsSt.valor > 0 ? Math.round(totalSemSt * 100) / 100 + icmsSt.valor : totalSemSt;
 
   const formatBRL = (value: number) =>
     value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -540,7 +562,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         discount: 0,
         discount_type: 'fixed' as const,
         imei_number: '',
-        pede_serie: Boolean(Number(p.enable_sr_no ?? 0)),
+        pede_serie: pedeSerieDaBusca(p),
       },
     ]);
   };
@@ -879,6 +901,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     data.location_id !== null &&
     !discountError &&
     !daLoja.calculando &&
+    !icmsSt.calculando &&
     // Status do reparo é obrigatório, como o <select required> do POS Blade.
     (!isReparo || reparoValido(data.reparo));
 
@@ -940,7 +963,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       is_direct_sale: 1,
       // Reparo é um TIPO de venda (decisão [W] 2026-10-01): aberto por ?sub_type=repair,
       // o envio carrega o tipo. Não muda valor nem estoque — ver subtipoVenda.ts.
-      ...camposDeSubtipo(props.subType, d.bonificacao),
+      ...camposDeSubtipo(props.subType, d.bonificacao && !isPedido),
       bonificacao: undefined,
       // O estado aninhado não vai pro servidor; vão só os campos repair_* (UC-S05).
       reparo: undefined,
@@ -970,6 +993,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         return credito ? [credito, ...d.payments] : d.payments;
       })(),
       ...camposDoCrediario(!!props.crediario, d.status, crediario, totalPago, totalGeral, d.transaction_date, props.crediario?.maxParcelas),
+      ...camposDePedidoDeVenda(props.subType),
       commission_agent: d.commission_agent_id,
       price_group: d.price_group_id,
       // P-026 — "50,5" → 50.5 (2 casas); vazio → null (segue cliente/empresa).
@@ -1011,6 +1035,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       // (ex 204.99605). Enviar arredondado a 2 casas evita float "204.99605" que o
       // num_uf pt-BR do backend interpretava como milhar e inflava p/ 20.499.605.
       final_total: Math.round(totalGeral * 100) / 100,
+      ...camposDoIcmsSt(props.icmsStNaVenda === true, icmsSt.valor),
       // Campos hidden Blade que controller espera
       default_price_group: d.price_group_id,
       // Products precisam de campos que ProductUtil acessa direto (Undefined array key
@@ -1199,8 +1224,10 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     if (osOrigem) return null;
     // US-SELL-080 — idem para a venda aberta por link com cliente/produto.
     if (temPrefill(prefill)) return null;
+    // UC-S17 — o rascunho é de venda: recuperado no pedido, traria pagamento e situação de venda.
+    if (isPedido) return null;
     return `oimpresso.sells.create.draft.${bizId}.${userId}`;
-  }, [auth, business, osOrigem, prefill]);
+  }, [auth, business, osOrigem, prefill, isPedido]);
 
   // Recover ao montar (apenas 1x). Pergunta antes — Larissa pode ter terminado em outro tab.
   // Wagner 2026-05-27 HOTFIX: substituído window.confirm() nativo (botões cinza do browser,
@@ -1360,10 +1387,10 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
           <div className="flex items-start gap-4">
             <div className="flex-1 min-w-0">
               <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                Adicionar venda
+                {isPedido ? 'Adicionar pedido de venda' : 'Adicionar venda'}
               </h1>
               <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                Registre uma venda completa — cliente, produtos, pagamento e frete.
+                {isPedido ? 'O pedido não baixa estoque nem gera conta a receber. Isso acontece quando ele vira venda.' : 'Registre uma venda completa — cliente, produtos, pagamento e frete.'}
               </p>
             </div>
           </div>
@@ -1380,7 +1407,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               // Desconto (card Resumo) antes do Pagamento — aplica desconto e vê o total
               // correto ANTES de lançar a parte financeira (Wagner 2026-06-18).
               { id: 'sec-resumo', label: 'Resumo', icon: Receipt, count: undefined },
-              { id: 'sec-pagamento', label: 'Pagamento', icon: CreditCard, count: undefined },
+              ...(isPedido ? [] : [{ id: 'sec-pagamento', label: 'Pagamento', icon: CreditCard, count: undefined as number | undefined }]),
               { id: 'sec-mais-opcoes', label: 'Mais opções', icon: Settings2, count: undefined },
             ].map((tab) => {
               const isActive = activeSection === tab.id;
@@ -1428,12 +1455,13 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         </div>
         <div className="rounded-lg border border-border bg-background p-6 shadow-sm">
           <div className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-            Total venda
+            {isPedido ? 'Total do pedido' : 'Total venda'}
           </div>
           <div className="text-3xl font-semibold tabular-nums text-foreground mt-3">
             {formatBRL(totalGeral)}
           </div>
         </div>
+        {!isPedido && (<>
         <div className="rounded-lg border border-border bg-background p-6 shadow-sm">
           <div className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
             Pago
@@ -1490,6 +1518,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                   : 'Confere ✓'}
           </div>
         </div>
+        </>)}
       </div>
 
       {/* Conteúdo das seções — espaçamento generoso */}
@@ -1532,11 +1561,13 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
             <Select
               value={data.status}
               onValueChange={(v) => setData('status', v as typeof data.status)}
+              disabled={isPedido}
             >
               <SelectTrigger id="status">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                {isPedido && <SelectItem value="ordered">Pedido</SelectItem>}
                 <SelectItem value="final">Final</SelectItem>
                 <SelectItem value="draft">Rascunho</SelectItem>
                 <SelectItem value="quotation">Orçamento</SelectItem>
@@ -2034,6 +2065,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                 <span className="tabular-nums">+ {formatBRL(impostoPedido)}</span>
               </Inline>
             )}
+            <LinhaDoIcmsSt valor={icmsSt.valor} erro={icmsSt.erro} formatar={formatBRL} />
             <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">
               <span>Total geral</span>
               <span className="tabular-nums">{formatBRL(totalGeral)}</span>
@@ -2043,6 +2075,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       </Card>
 
       {/* Bloco pagamentos — split de pagamento + indicador saldo (US-SELL-006) */}
+      {!isPedido && (
       <Card id="sec-pagamento" className="shadow-sm bg-background border-border scroll-mt-32">
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -2147,6 +2180,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
           )}
         </CardContent>
       </Card>
+      )}
 
       {/* Mais opções — 10 campos colapsáveis em <details> com persistência localStorage */}
       <details
@@ -2156,7 +2190,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         className="rounded-lg border border-border bg-card scroll-mt-32"
       >
         <summary className="cursor-pointer px-6 py-4 font-medium text-foreground hover:bg-muted/50 select-none">
-          Mais opções (frete, fatura, comissão, prazo, imposto)
+          Mais opções (frete, fatura, comissão, prazo)
         </summary>
         <div className="px-6 pb-6 space-y-6 border-t border-border pt-4">
           {/* Linha colapsável 1: invoice + faturamento */}
@@ -2191,24 +2225,6 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               <FieldError message={errors.invoice_no as string | undefined} />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="tax_rate_id">Imposto do pedido</Label>
-              <Select
-                value={data.tax_rate_id ? String(data.tax_rate_id) : ''}
-                onValueChange={(v) => setData('tax_rate_id', v ? Number(v) : null)}
-              >
-                <SelectTrigger id="tax_rate_id">
-                  <SelectValue placeholder="Sem imposto" />
-                </SelectTrigger>
-                <SelectContent>
-                  {dropdownEntries(props.taxes).map(([id, name]) => (
-                    <SelectItem key={id} value={id}>
-                      {name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
 
           {/* Linha colapsável 2: prazo + comissão + price group (cada um só se aplicável) */}
@@ -2339,7 +2355,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                 </p>
               </div>
             </div>
-            {!isReparo && (
+            {!isReparo && !isPedido && (
               <Inline gap={2} align="start" className="pt-7">
                 <Checkbox
                   id="bonificacao"
@@ -2490,6 +2506,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               <span>Adicione pelo menos 1 produto</span>
             ) : !canSubmit && data.location_id === null ? (
               <span>Selecione o local da venda</span>
+            ) : isPedido ? (
+              <span>Pedido de {formatBRL(totalGeral)} — sem baixa de estoque nem cobrança</span>
             ) : pagamentoStatus === 'falta' ? (
               // Info-level (não bloqueia mais — venda a prazo permitida).
               // text-warning é token semântico canon (--color-warning).
@@ -2513,7 +2531,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
             </Button>
             <Button onClick={() => handleSubmit()} disabled={!canSubmit}>
               {processing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {processing ? 'Salvando…' : 'Salvar venda'}
+              {processing ? 'Salvando…' : isPedido ? 'Salvar pedido' : 'Salvar venda'}
             </Button>
           </div>
         </div>

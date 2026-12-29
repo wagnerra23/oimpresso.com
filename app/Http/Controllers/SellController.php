@@ -195,7 +195,8 @@ class SellController extends Controller
                 $sells->whereIn('transactions.payment_status', ['due', 'partial'])
                     ->whereNotNull('transactions.pay_term_number')
                     ->whereNotNull('transactions.pay_term_type')
-                    ->whereRaw("IF(transactions.pay_term_type='days', DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY) < CURDATE(), DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH) < CURDATE())");
+                    // 'Hoje' da empresa: o CURDATE() do banco (UTC) vira o dia às 21h de Brasília.
+                    ->whereRaw("IF(transactions.pay_term_type='days', DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY) < ?, DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH) < ?)", [now()->toDateString(), now()->toDateString()]);
             }
 
             //Add condition for location,used in sales representative expense report
@@ -1244,6 +1245,8 @@ class SellController extends Controller
             'defaultPriceGroupId'  => $default_price_group_id,
             // Regras da loja `tabela_por_loja` e `promocao_no_caixa` (null com as duas desligadas).
             'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
+            // US-SELL-078: a tela pede o ICMS-ST só quando a empresa pode ter.
+            'icmsStNaVenda'        => \App\Services\Sells\IcmsStDaVenda::podeTer((int) $business_id),
             'descontosDaLoja'      => app(\App\Services\Loja\DescontosDaLoja::class)->props((int) $business_id),
             'pedidoPorGrade'       => app(\App\Services\Loja\PedidoPorGrade::class)->props((int) $business_id),
             // UC-FNFE-144: campo "Pedido do cliente", só com a função do Fiscal ligada.
@@ -1493,7 +1496,8 @@ class SellController extends Controller
             $q->whereIn('transactions.payment_status', ['due', 'partial'])
                 ->whereNotNull('transactions.pay_term_number')
                 ->whereNotNull('transactions.pay_term_type')
-                ->whereRaw("IF(transactions.pay_term_type='days', DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY) < CURDATE(), DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH) < CURDATE())");
+                // 'Hoje' da empresa: o CURDATE() do banco (UTC) vira o dia às 21h de Brasília.
+                ->whereRaw("IF(transactions.pay_term_type='days', DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY) < ?, DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH) < ?)", [now()->toDateString(), now()->toDateString()]);
         } elseif (in_array($payment_status, ['paid', 'due', 'partial'], true)) {
             $q->where('transactions.payment_status', $payment_status);
         }
@@ -3723,8 +3727,7 @@ class SellController extends Controller
                 // pode desabilitar os campos): nota, pagamento, itens_valores, cliente, motivo.
                 'trava' => $trava,
                 // UC-SEDIT-46: por que o número de série não muda nesta venda; null = muda.
-                'serieTravada' => ($trava['nota'] || $trava['acerto']) && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business_id, 'numero_de_serie')
-                    ? $trava['motivo'] : null,
+                'serieTravada' => $trava['nota'] || $trava['acerto'] ? $trava['motivo'] : null,
                 // UC-JUNICA-36: a quantidade que a Jana preencheu na conversa, recalculada agora (null sem rascunho).
                 'rascunhoJana' => app(\App\Services\Jana\ItemDaVendaAoLado::class)->paraTela(auth()->user(), (int) $business_id, (int) $id),
                 'urls' => array_filter([

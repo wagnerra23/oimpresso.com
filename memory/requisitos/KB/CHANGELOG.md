@@ -7,6 +7,34 @@ id: requisitos-kb-changelog
 > Mudanças significativas no Módulo KB Unificado. Entries por Wave/PR. Wave mais recente no topo.
 > Para detalhes técnicos, ver `memory/sessions/YYYY-MM-DD-*.md` e ADRs canônicas.
 
+## 2026-12-29 — a aba "Artigos do Essenciais" sai ([W])
+
+- O menu por ramo só mostra a `/kb`, e `/essentials/knowledge-base` abre a `/kb` para quem a tem no menu.
+- `/essentials/knowledge-base?classico=1` abre a lista antiga: é onde se cria e edita manual e onde ficaram os itens que não vieram.
+
+## 2026-12-29 — tela da `/kb` mais limpa ([W])
+
+- Atalhos recolhidos numa linha; 8 etiquetas à vista; cabeçalho da lista sem corte; lupa da busca fora do texto.
+- Saem os seis botões que só diziam "em breve" (Resumir IA, Histórico, Apresentar, Imprimir SOP, Editar, Grafo).
+- Título e prévia sem marcas de markdown nem título repetido. "SOPs" vira "artigos".
+
+## 2026-12-29 — a `/kb` alcança todos os documentos (US-KB-008)
+
+- O teto de 2.000 nós escondia os documentos mais antigos da lista, da busca e das contagens. Agora vai o acervo inteiro (teto de segurança de 10.000, com aviso na tela).
+- A lista desenha 100 cartões por vez, ao rolar ou em "Mostrar mais".
+
+## 2026-12-29 — seis categorias e manuais do Essenciais ([W])
+
+- "Governança" se divide em Decisões, Módulos, Telas, Referência e Diário de trabalho; entra a categoria Manuais.
+- `kb:organizar --business=N [--apply]` move os documentos e traz os manuais de `essentials_kb`, sem apagar a origem.
+- O leitor ganha blocos de tabela e de código. O resumo por IA e o atendimento passam a ler o texto no campo que a tela grava (`t`).
+
+## 2026-12-29 — uma busca só para a pergunta à IA ([W], decisão B8 da auditoria)
+
+- `POST /kb/ai/ask` passa a usar a busca da Jana (`KbAnswerService::retrieve`). O índice próprio `kb_corpus` nunca existiu no servidor, então toda pergunta voltava "não encontrei".
+- Saem `KbCorpusBuilder`, `KbBgeRerankerService`, o comando `kb:reindex` e a configuração `kb.bge`. O campo `score` sai das fontes da resposta (nenhuma tela o lia).
+- Limite: artigo escrito na própria empresa não está no índice da Jana, e a pergunta à IA não o encontra.
+
 ## 2026-12-28 — auditoria do KB, lote 5 (documentação)
 
 - SPEC, BRIEFING, SCOPE, README, UI-CATALOG, SCHEMA-DB-V1 e charters passam a descrever a tela viva `kb/Index.v2` em `/kb`.

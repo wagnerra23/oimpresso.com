@@ -12,7 +12,7 @@
             </div>
         </div>
 
-        <div class="col-sm-4">
+        <div class="col-sm-4 @if(empty($business->default_sales_tax)) hide @endif">
             <div class="form-group">
                 {!! Form::label('default_sales_tax', __('business.default_sales_tax') . ':') !!}
                 <div class="input-group">

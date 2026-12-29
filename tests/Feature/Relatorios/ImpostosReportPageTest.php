@@ -190,7 +190,7 @@ test('UC-RIM-05 valor — resumo "saída menos entrada" = JSON da Blade = conta 
     $blade->assertOk();
 
     // Caminho 2: a tela nova, aberta pelo endereço da página da Blade.
-    $tela = $this->withHeaders($this->inertia)->get('/reports/tax-report?'.http_build_query(['tela' => 'nova'] + $filtros));
+    $tela = $this->withHeaders($this->inertia)->get('/reports/tax-report?'.http_build_query(['tela' => 'nova', 'tipo' => 'purchase'] + $filtros));
     $tela->assertOk();
     expect($tela->json('component'))->toBe('Relatorios/Impostos/Index');
     expect((float) $tela->json('props.resumo.diferenca'))->toEqual((float) $blade->json('tax_diff'));

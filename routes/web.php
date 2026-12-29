@@ -1027,7 +1027,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('/products/check_product_sku', [ProductController::class, 'checkProductSku']);
     Route::post('/products/validate_variation_skus', [ProductController::class, 'validateVaritionSkus']); //validates multiple skus at once
     Route::get('/products/quick_add', [ProductController::class, 'quickAdd']);
-    Route::post('/products/save_quick_product', [ProductController::class, 'saveQuickProduct']);
+    Route::post('/products/save_quick_product', [ProductController::class, 'saveQuickProduct'])->middleware('aviso.mes.entregue');
     // Cadastro rápido da lista de produtos (React): monta o pedido e entrega ao saveQuickProduct.
     Route::post('/products/cadastro-rapido', [ProductController::class, 'cadastroRapido']);
     Route::get('/products/get-combo-product-entry-row', [ProductController::class, 'getComboProductEntryRow']);
@@ -1436,7 +1436,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     //Import products
     Route::get('/import-products', [ImportProductsController::class, 'index']);
-    Route::post('/import-products/store', [ImportProductsController::class, 'store']);
+    Route::post('/import-products/store', [ImportProductsController::class, 'store'])->middleware('aviso.mes.entregue');
 
     //Sales Commission Agent
     Route::resource('sales-commission-agents', SalesCommissionAgentController::class)->except(['create', 'show', 'edit']);
@@ -1454,17 +1454,17 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('stock-transfers', StockTransferController::class)->middlewareFor('store', ['envio.unico', 'periodo.fechado'])->middlewareFor(['update', 'destroy'], ['um.por.vez', 'periodo.fechado'])->middlewareFor('index', 'filtro.simples');
 
     Route::get('/opening-stock/add/{product_id}', [OpeningStockController::class, 'add']);
-    Route::post('/opening-stock/save', [OpeningStockController::class, 'save'])->middleware('periodo.fechado');
+    Route::post('/opening-stock/save', [OpeningStockController::class, 'save'])->middleware(['periodo.fechado', 'aviso.mes.entregue']);
     // Estoque inicial em janela, na lista de produtos (React): lê os dados e entrega o pedido ao save().
     Route::get('/opening-stock/dados/{product_id}', [OpeningStockController::class, 'dadosDaJanela']);
-    Route::post('/opening-stock/salvar-da-janela', [OpeningStockController::class, 'salvarDaJanela'])->middleware('periodo.fechado');
+    Route::post('/opening-stock/salvar-da-janela', [OpeningStockController::class, 'salvarDaJanela'])->middleware(['envio.unico', 'periodo.fechado', 'aviso.mes.entregue']);
 
     //Customer Groups
     Route::resource('customer-group', CustomerGroupController::class)->except(['create', 'show', 'edit']);
 
     //Import opening stock
     Route::get('/import-opening-stock', [ImportOpeningStockController::class, 'index']);
-    Route::post('/import-opening-stock/store', [ImportOpeningStockController::class, 'store'])->middleware('periodo.fechado');
+    Route::post('/import-opening-stock/store', [ImportOpeningStockController::class, 'store'])->middleware(['periodo.fechado', 'aviso.mes.entregue']);
 
     //Sell return
     Route::get('validate-invoice-to-return/{invoice_no}', [SellReturnController::class, 'validateInvoiceToReturn']);
@@ -2054,6 +2054,9 @@ Route::middleware(['auth'])->group(function () {
         [\App\Http\Controllers\UserPreferencesController::class, 'updateSidebarCollapsed']
     )->name('user.preferences.sidebar');
 
+    // SÓ NÍVEL INTERNO: o DocumentacaoController recusa (403) quem não tem `documentacao.interno.ver`,
+    // em todas as rotas dele. `casos-por-tela` tem permissão própria.
+    //
     // Documentação do sistema: a capa (/documentacao) migrou pra Inertia e mora no grupo de
     // stack completo logo abaixo deste. As rotas daqui também são Inertia (US-DOC-001) e levam o
     // stack de sessão na própria declaração, para não sair da ordem em relação ao {slug}.

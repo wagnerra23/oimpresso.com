@@ -20,6 +20,18 @@ use Modules\KB\Entities\KbSubcategory;
  */
 class KbSubcategoriesSeeder extends Seeder
 {
+    /** Tipo de documento → categoria. Antes todos ficavam em "Governança"; quem move os existentes é o `kb:organizar`. */
+    public const DESTINO_POR_TIPO = [
+        'adr' => 'decisoes',
+        'session' => 'diario',
+        'charter' => 'telas',
+        'runbook' => 'modulos',
+        'briefing' => 'modulos',
+        'spec' => 'modulos',
+        'reference' => 'referencia',
+        'comparativo' => 'referencia',
+    ];
+
     private const SUBCATEGORIES = [
         // -- producao --
         ['cat' => 'producao', 'slug' => 'plotter-impressao', 'label' => 'Plotter / Impressão grande formato',
@@ -54,25 +66,22 @@ class KbSubcategoriesSeeder extends Seeder
         ['cat' => 'fiscal', 'slug' => 'nfse',                'label' => 'NFS-e',
          'auto_match' => ['field' => 'tags', 'op' => 'regex', 'value' => '/nfse/i']],
 
-        // -- governance (Wagner — corpus canon) --
-        ['cat' => 'governance', 'slug' => 'adr',      'label' => 'ADR (Decisão Arquitetural)',
+        // -- documentos da plataforma --
+        ['cat' => 'decisoes', 'slug' => 'adr',      'label' => 'ADR (Decisão Arquitetural)',
          'auto_match' => ['field' => 'type', 'op' => '=', 'value' => 'adr']],
-        ['cat' => 'governance', 'slug' => 'session',  'label' => 'Session Log',
+        ['cat' => 'diario', 'slug' => 'session',  'label' => 'Session Log',
          'auto_match' => ['field' => 'type', 'op' => '=', 'value' => 'session']],
-        ['cat' => 'governance', 'slug' => 'charter',  'label' => 'Page Charter',
+        ['cat' => 'telas', 'slug' => 'charter',  'label' => 'Page Charter',
          'auto_match' => ['field' => 'type', 'op' => '=', 'value' => 'charter']],
-        ['cat' => 'governance', 'slug' => 'runbook',  'label' => 'Runbook operacional',
+        ['cat' => 'modulos', 'slug' => 'runbook',  'label' => 'Runbook operacional',
          'auto_match' => ['field' => 'type', 'op' => '=', 'value' => 'runbook']],
-        ['cat' => 'governance', 'slug' => 'briefing', 'label' => 'Briefing executivo',
+        ['cat' => 'modulos', 'slug' => 'briefing', 'label' => 'Briefing executivo',
          'auto_match' => ['field' => 'type', 'op' => '=', 'value' => 'briefing']],
-        ['cat' => 'governance', 'slug' => 'spec',     'label' => 'Spec / US-XXX-NNN',
+        ['cat' => 'modulos', 'slug' => 'spec',     'label' => 'Spec / US-XXX-NNN',
          'auto_match' => ['field' => 'type', 'op' => '=', 'value' => 'spec']],
-        // + reference/comparativo ([W] 2026-07-17: "todos são da empresa 1, reclassifique").
-        // São corpus interno de governança (biz=1); antes ficavam sem casa (110+10 nós) porque
-        // não tinham subcat. Agora entram sob Governança como as demais, via type-match.
-        ['cat' => 'governance', 'slug' => 'reference',   'label' => 'Referência',
+        ['cat' => 'referencia', 'slug' => 'reference',   'label' => 'Referência',
          'auto_match' => ['field' => 'type', 'op' => '=', 'value' => 'reference']],
-        ['cat' => 'governance', 'slug' => 'comparativo', 'label' => 'Comparativo (nós vs mercado)',
+        ['cat' => 'referencia', 'slug' => 'comparativo', 'label' => 'Comparativo (nós vs mercado)',
          'auto_match' => ['field' => 'type', 'op' => '=', 'value' => 'comparativo']],
     ];
 

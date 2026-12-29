@@ -1,7 +1,7 @@
 /**
  * Planilhas (lista) — estados e acessibilidade da árvore e do menu de ações.
  *
- * @covers-us UC-PLAN-11 UC-PLAN-12
+ * @covers-us UC-PLAN-11 UC-PLAN-12 UC-PLAN-24 UC-PLAN-25
  *
  * Auditoria Spreadsheet 2026-12-22, lote 4 (PR 4.4).
  */
@@ -24,6 +24,7 @@ vi.mock('@/Components/PageHeader', () => ({
   ),
 }))
 
+import { router } from '@inertiajs/react'
 import SpreadsheetIndex from '@/Pages/Spreadsheet/Index'
 
 const sem = { usuarios: 0, funcoes: 0, tarefas: 0 }
@@ -31,7 +32,7 @@ const planilha = (id: number, nome: string, pasta_id: number | null, minha: bool
   id, nome, pasta_id, atualizada_em: null, criada_por: minha ? null : 'Colega Teste', minha, compartilhada,
 })
 
-afterEach(() => cleanup())
+afterEach(() => { cleanup(); vi.mocked(router.post).mockReset() })
 
 const abrirMenu = (nome: string) => {
   const gatilho = screen.getByRole('button', { name: `Ações de ${nome}` })
@@ -48,7 +49,7 @@ describe('Spreadsheet/Index', () => {
         planilhas={[planilha(1, 'Caixa do mês', 7, true), planilha(2, 'Rascunho', null, true)]}
       />,
     )
-    expect(screen.getByRole('button', { name: /Financeiro/ }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: /^Financeiro/ }).getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('button', { name: /Sem pasta/ }).getAttribute('aria-expanded')).toBe('true')
     expect(screen.getAllByTestId('planilha')).toHaveLength(2)
   })
@@ -95,5 +96,55 @@ describe('Spreadsheet/Index', () => {
     const menu = abrirMenu('Só minha')
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Excluir planilha' }))
     expect(screen.queryByTestId('excluir-aviso-compartilhada')).toBeNull()
+  })
+
+  const financeiro = [{ id: 7, nome: 'Financeiro' }]
+  type Opcoes = { onStart?: () => void; onError?: (e: Record<string, string>) => void }
+
+  it('UC-PLAN-24 · renomear abre com o nome atual e manda folder_id; "Sem pasta" não tem o botão', () => {
+    render(<SpreadsheetIndex podeCriar pastas={financeiro} planilhas={[]} />)
+    expect(screen.queryByRole('button', { name: 'Renomear a pasta Sem pasta' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Renomear a pasta Financeiro' }))
+    const campo = screen.getByLabelText('Nome da pasta') as HTMLInputElement
+    expect(campo.value).toBe('Financeiro')
+    const salvar = screen.getByRole('button', { name: 'Salvar nome' }) as HTMLButtonElement
+    expect(salvar.disabled).toBe(true)
+    fireEvent.change(campo, { target: { value: '  Financeiro 2027 ' } })
+    // A 1ª requisição fica em andamento: o segundo clique não manda outra.
+    vi.mocked(router.post).mockImplementation((_u, _d, o) => (o as Opcoes).onStart?.())
+    fireEvent.click(salvar)
+    fireEvent.click(salvar)
+    expect(router.post).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(router.post).mock.calls[0].slice(0, 2)).toEqual(['/spreadsheet/add-folder', { name: 'Financeiro 2027', folder_id: 7 }])
+  })
+
+  it('UC-PLAN-24 · quem só lê não vê "Renomear"', () => {
+    render(<SpreadsheetIndex podeCriar={false} pastas={financeiro} planilhas={[]} />)
+    expect(screen.queryByRole('button', { name: /Renomear/ })).toBeNull()
+  })
+
+  it('UC-PLAN-24 · nova pasta não manda folder_id, e o erro da rota aparece no diálogo', () => {
+    render(<SpreadsheetIndex podeCriar pastas={financeiro} planilhas={[]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Nova pasta' }))
+    fireEvent.change(screen.getByLabelText('Nome da pasta'), { target: { value: 'Compras' } })
+    vi.mocked(router.post).mockImplementation((_u, _d, o) => (o as Opcoes).onError?.({ name: 'Nome recusado.' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Criar pasta' }))
+    expect(vi.mocked(router.post).mock.calls[0][1]).toEqual({ name: 'Compras' })
+    expect(screen.getByRole('alert').textContent).toBe('Nome recusado.')
+  })
+
+  it('UC-PLAN-25 · da pasta, "Sem pasta" é destino e vai como 0; a pasta atual não aparece', () => {
+    render(<SpreadsheetIndex podeCriar pastas={financeiro} planilhas={[planilha(1, 'Caixa do mês', 7, true)]} />)
+    fireEvent.click(within(abrirMenu('Caixa do mês')).getByRole('menuitem', { name: 'Mover para outra pasta…' }))
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Sem pasta'])
+    fireEvent.click(screen.getByRole('radio', { name: 'Sem pasta' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mover' }))
+    expect(vi.mocked(router.post).mock.calls[0].slice(0, 2)).toEqual(['/spreadsheet/move-to-folder', { spreadsheet_id: 1, move_to_folder: 0 }])
+  })
+
+  it('UC-PLAN-25 · sem pasta: "Sem pasta" não é oferecida de novo', () => {
+    render(<SpreadsheetIndex podeCriar pastas={financeiro} planilhas={[planilha(2, 'Rascunho', null, true)]} />)
+    fireEvent.click(within(abrirMenu('Rascunho')).getByRole('menuitem', { name: 'Mover para outra pasta…' }))
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Financeiro'])
   })
 })

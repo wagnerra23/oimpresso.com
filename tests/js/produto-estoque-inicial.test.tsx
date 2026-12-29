@@ -60,7 +60,7 @@ function abrir(d: DadosEstoqueInicial | { erro: string } = dados(), resposta: Re
   const aoFechar = vi.fn();
   const aoSalvar = vi.fn();
   const buscar = vi.fn(async () => d);
-  const enviar = vi.fn(async (_p: PedidoEstoqueInicial) => resposta);
+  const enviar = vi.fn(async (_p: PedidoEstoqueInicial, _sim?: boolean) => resposta);
   render(<EstoqueInicialProduto produto={{ id: 7, nome: 'Camiseta básica' }} aoFechar={aoFechar} aoSalvar={aoSalvar} buscar={buscar} enviar={enviar} />);
   return { aoFechar, aoSalvar, buscar, enviar };
 }
@@ -213,5 +213,25 @@ describe('UC-PIDX-61 · aberta pelo endereço, sem o nome do produto', () => {
   it('o título usa o nome que o servidor manda', async () => {
     render(<EstoqueInicialProduto produto={{ id: 7, nome: '' }} aoFechar={vi.fn()} aoSalvar={vi.fn()} buscar={async () => dados()} />);
     expect(await screen.findByText('Estoque inicial · Camiseta básica')).toBeTruthy();
+  });
+});
+
+describe('UC-PIDX-62 · mês já entregue no SPED', () => {
+  it('pergunta, volta ao que foi digitado e só manda o sim no segundo botão, uma vez', async () => {
+    const msg = 'Este lançamento muda o estoque de 10/2026.';
+    const { enviar, aoFechar } = abrir(dados(), { ok: false, msg, confirmar: true });
+    await screen.findByLabelText('Quantidade — Matriz'); // antes dos dados o botão já existe, mas desabilitado
+    salvar();
+    expect((await screen.findByRole('alert')).textContent).toBe(msg);
+    expect(enviar.mock.calls[0]![1]).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Mudar a data' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    const sim = await screen.findByRole('button', { name: 'Lançar assim mesmo' });
+    fireEvent.click(sim);
+    fireEvent.click(sim);
+    await waitFor(() => expect(enviar).toHaveBeenCalledTimes(3));
+    expect(enviar.mock.calls[2]![1]).toBe(true);
+    expect(aoFechar).not.toHaveBeenCalled();
   });
 });

@@ -299,7 +299,7 @@ jobs:
         #   argumento -> `app(NfeService::class)`, mesma causa do NfeServiceIdempotenciaRetry).
         #   FICAM DE FORA, com causa por arquivo no corpo do PR e na nota da auditoria:
         #     so-sqlite por desenho (pulam 100% em MySQL; a lane sqlite os cobre):
-        #       SyncFiscalRuleToTaxRate (dropa tax_rates) - NfeInutilizacaoService - EmitirNFSeJob
+        #       NfeInutilizacaoService - EmitirNFSeJob
         #       - CertificadoFallbackLegado - NfeEmissaoControllerSerializeUrls
         #     vermelhos (defeito de teste/harness a consertar por grupo): CNPJ da empresa nao
         #       configurado no harness (ManifestacaoService, DistribuicaoDfeService,

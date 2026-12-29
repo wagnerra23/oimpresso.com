@@ -549,6 +549,18 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-VSHOW-44 · A janela da NFS-e não mostra alíquota inventada · `must`
+
+**Dado** uma venda com serviço
+**Quando** abro "Emitir NFS-e"
+**Então** o código do serviço e o ISS dizem "Da configuração", que é de onde a nota os tira, e o rascunho não traz alíquota nem valor de ISS
+**E** a tela não mostra mais 5% e 1.01 fixos.
+
+- **Âncora:** UC-NFSEM-15 (a nota usa a alíquota da empresa).
+- **Teste:** `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — `UC-VSHOW-44 …`.
+
+Status: 🧪
+
 ## UC-VSHOW-36 · O histórico não repete a mesma gravação · `should`
 
 **Dado** uma gravação que deixou três registros iguais da mesma pessoa em poucos segundos

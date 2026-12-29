@@ -291,6 +291,8 @@ CSV / Excel / PDF / Imprimir chamam o **mesmo** `openExportBlade`, que ignora o 
 
 #### 5.4.2 O filtro de aba é client-side sobre a página corrente ⚙️ derivado
 
+> **Resolvido em 2026-12-29 (UC-CMP-18):** as abas saíram e os filtros do protótipo rodam no servidor. O texto abaixo é o registro de como era.
+
 `filteredRows` filtra `rows.data` — as 25 linhas da página. "A pagar" mostra as abertas **daquela página**, e o contador `{filteredRows.length} de {totalRows}` compara maçã (página filtrada) com laranja (total do servidor). O rodapé `ft` soma `filteredRows`; o `SummaryFooter` mostra `summary` (servidor, todas as páginas) — **dois totais diferentes na mesma tela**. O charter **já declara** isso como dívida consciente (*"state client-side; quando server filter for adicionado, vira query string"*), então **não é regressão** — é `[BACKLOG]`.
 
 #### 5.4.3 O drawer 5 abas existe, e o charter diz que não deveria ⚠️ divergência aberta
@@ -451,7 +453,7 @@ fluxo. Nada aqui foi decidido pelo agente.
 1. `[must]` sem `compras.view` → **403** (`ListarComprasRequest::authorize`).
 2. `[must]` o componente Inertia renderizado é `Compras/Index` — nunca Blade.
 3. `[perf]` `kpis`, `rows`, `summary` e `compra_detalhe` são **deferidos**; o primeiro response não os carrega.
-4. `[reg]` a Blade oferece **5 filtros de servidor** (local · fornecedor · status da compra · status de pagamento · intervalo de datas). O cockpit oferece `q` + `stage`; **fornecedor, local e período não existem** — some sem Non-Goal ⇒ regressão. `[BACKLOG]` até [W] decidir.
+4. `[must]` `[V0]` `[reg]` os **5 filtros de servidor** da Blade (local · fornecedor · status da compra · status de pagamento · intervalo de datas) existem no cockpit, no desenho do protótipo, e valem igual para a lista e para o rodapé. Entregue em 2026-12-29; antes só havia `q` e `stage`. → UC-CMP-18
 
 #### CU-COM-02 — Isolar as compras por business `[must]` `[T0]` 🧪
 <!-- derivado: re-rodável do fonte (ComprasController@index/@show · getListPurchases · MultiTenantTest) -->
@@ -481,6 +483,7 @@ fluxo. Nada aqui foi decidido pelo agente.
 2. `[must]` **todo** valor de `sort` que o `ComprasService::SORT_MAP` sabe ordenar tem que ser aceito pelo `ListarComprasRequest` (ou sair do `SORT_MAP`) — os dois contratos do módulo não podem divergir.
 3. `[must]` a whitelist continua **fechada** (anti-SQLi/anti-DOS): `sort`/`stage`/`per_page` arbitrários seguem rejeitados. **Alargar não é abrir.**
 4. `[should]` `dir` inválido normaliza pra `desc` (já coberto por `GapsHardeningTest`).
+5. `[must]` `[V0]` a busca e o estágio valem igual para a lista e para o rodapé (Total, Pago, A pagar, Reembolsado): o rodapé soma as compras que a lista mostra. A busca acha referência, fornecedor, chave de 44 dígitos e número da NF-e, que é o que o campo promete. → UC-CMP-17
 
 > **Duas correções são válidas** (alargar a whitelist **ou** fazer a UI emitir o valor core). O contrato é *"a UI não emite valor que o contrato rejeita"* — o teste é a instância dele hoje, e deve ser reescrito se [W] escolher corrigir pelo front.
 
@@ -653,10 +656,10 @@ fluxo. Nada aqui foi decidido pelo agente.
 | D3 | Cockpit ignora `view_own_purchase` | `[BACKLOG]` — a premissa (usuário com `compras.view` **e** `view_own_purchase` **sem** `purchase.view`) não está estabelecida em documento nenhum. Precisa de [W] antes de virar UC |
 | D4 | `permissions.update`/`delete` não chegam ao `AcoesDropdown` (defaults `true`) | `[BACKLOG]` |
 | D5 | 3 ações da Blade sem equivalente (baixar documento · ver documento · adicionar pagamento) | `[BACKLOG]` — CU-COM-06 item 1 |
-| D6 | Filtro de aba client-side sobre a página corrente; dois totais divergentes na mesma tela | `[BACKLOG]` — charter já declara |
+| D6 | Filtro de aba client-side sobre a página corrente; dois totais divergentes na mesma tela | ✅ 2026-12-29 — UC-CMP-18; a linha de baixo diz que soma a página |
 | D7 | `conferido`/`pago` inalcançáveis (FSM não-persistida) | `[BACKLOG]` → **US-COM-014** |
 | D8 | Exports perdem o filtro corrente e os 4 botões fazem a mesma coisa | `[BACKLOG]` |
-| D9 | Sem filtro de fornecedor / local / período (a Blade tem) | `[BACKLOG]` — CU-COM-01 item 4 |
+| D9 | Sem filtro de fornecedor / local / período (a Blade tem) | ✅ 2026-12-29 — UC-CMP-18 |
 | D10 | Ponte DF-e→compra ausente | **US-COM-003** (CU-COM-09 ⬜) |
 | D11 | Throttle sem teste comportamental do 429 | **US-COM-008** |
 | D12 | Drawer sem a11y | **US-COM-020** |

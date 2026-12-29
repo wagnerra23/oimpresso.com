@@ -142,13 +142,13 @@
           </div>
         </div>
         <div class="clearfix"></div>
-        <div class="col-sm-4">
+        <div class="col-sm-4 hide">
           <div class="form-group">
             {!! Form::label('tax', __('product.applicable_tax') . ':') !!}
               {!! Form::select('tax', $taxes, null, ['placeholder' => __('messages.please_select'), 'class' => 'form-control select2'], $tax_attributes); !!}
           </div>
         </div>
-        <div class="col-sm-4">
+        <div class="col-sm-4 hide">
           <div class="form-group">
             {!! Form::label('tax_type', __('product.selling_price_tax_type') . ':*') !!}
               {!! Form::select('tax_type', ['inclusive' => __('product.inclusive'), 'exclusive' => __('product.exclusive')], 'exclusive',
@@ -282,8 +282,17 @@
             method: "POST",
             url: url,
             dataType: 'json',
-            data: $(form).serialize(),
+            data: $(form).serialize() + (form.data('confirmado') ? '&confirmar_mes_entregue=1' : ''),
             success: function(data){
+                form.removeData('confirmado');
+                if (data.confirmar) {
+                    // O mês já foi entregue no SPED: nada foi gravado, a pessoa decide.
+                    form.find('button[type="submit"]').attr('disabled', false);
+                    if (window.confirm(data.msg + '\n\nOK: lançar assim mesmo. Cancelar: voltar ao cadastro.')) {
+                        form.data('confirmado', true).submit();
+                    }
+                    return;
+                }
                 $('.quick_add_product_modal').modal('hide');
                 if( data.success){
                     toastr.success(data.msg);

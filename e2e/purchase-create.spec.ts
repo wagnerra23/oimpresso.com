@@ -65,7 +65,9 @@ test('UC-PURCRE-01 · o caminho React entrega as 5 seções do contrato, na orde
 
   // §purchase-descontos / §purchase-totais / §purchase-notas.
   const descontos = page.locator('[data-contract="purchase-descontos"]');
-  await expect(descontos.getByText('Descontos / Impostos / Frete', { exact: true })).toBeVisible();
+  await expect(descontos.getByText('Descontos / Frete', { exact: true })).toBeVisible();
+  // Compra nova não usa o imposto antigo: o campo saiu (ADR ARQ-0008).
+  await expect(descontos.getByText('Imposto global')).toHaveCount(0);
 
   const totais = page.locator('[data-contract="purchase-totais"]');
   await expect(totais.getByText('Totais', { exact: true })).toBeVisible();

@@ -34,3 +34,8 @@ export function variacaoDaBusca(variacao: string | null | undefined): string | n
 export function skuDaBusca(linha: { sku?: string; sub_sku?: string }): string {
   return linha.sub_sku ?? linha.sku ?? '';
 }
+
+/** A linha pede o número de série? Produto que marca "controla série", ou que já tem peça registrada (UC-SEDIT-50). */
+export function pedeSerieDaBusca(p: { enable_sr_no?: number | string | null; pede_serie?: number | string | null }): boolean {
+  return Number(p.enable_sr_no ?? 0) !== 0 || Number(p.pede_serie ?? 0) !== 0;
+}

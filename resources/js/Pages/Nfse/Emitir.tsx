@@ -103,7 +103,7 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
     descricao:      servico ? servico.descricao ?? '' : venda ? `Serviços referentes à venda ${venda.invoice_no ?? '#' + venda.transaction_id}` : '',
     lc116_codigo:   servico?.lc116 ?? config?.lc116_codigo_default ?? '1.05',
     valor_servicos: servico ? String(servico.total ?? '') : venda ? String(venda.final_total) : '',
-    aliquota_iss:   config?.aliquota_iss != null ? String(config.aliquota_iss) : '0.05',
+    aliquota_iss:   config?.aliquota_iss != null ? String(config.aliquota_iss) : '', // sem alíquota na empresa, o operador informa
     iss_retido:     false as boolean,
     retencao_federal_sujeito: false as boolean,
     atendimento_domiciliar: false as boolean,
