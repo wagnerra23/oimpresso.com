@@ -170,12 +170,6 @@ Categoria seeded mas vazia para a empresa ativa prometia conteúdo que o escopo 
 
 **Pronto quando:** com uma categoria com documento e outra sem, a lateral mostra a primeira e "Tudo", e não mostra a vazia.
 
-
-## UC-KBV2-17 — O manual do Essenciais abre na `/kb` com tabela, código e quebra de linha
-Status: 🧪 (`tests/js/kb-blocos-manual.test.tsx` — describe UC-KBV2-17; a conversão é provada em `Modules/KB/Tests/Feature/KbOrganizarTest.php`, na lane `kb-pest`.)
-
-**Pronto quando:** a tabela tem cabeçalho e linhas, o código aparece como texto com o recuo original, e o parágrafo mantém as quebras de linha.
-
 ## UC-KBV2-16 — A lista cobre o acervo inteiro da empresa `[must]`
 Status: 🧪 (`Modules/KB/Tests/Feature/KbIndexV2ContractTest.php` — V9, 2.005 nós na empresa 98 · `tests/js/kb-index-v2-honestidade.test.tsx` — describe UC-KBV2-16. Aguarda run verde.)
 
@@ -194,7 +188,6 @@ Status: 🧪 (`tests/js/kb-tela-limpa.test.tsx` — describe UC-KBV2-18.)
 [W] 2026-12-29: *"diminuir os atalhos (ocupa muito)"*.
 
 **Pronto quando:** (a) os atalhos ocupam uma linha e abrem ao clicar, só com teclas que funcionam; (b) aparecem 8 etiquetas, o resto em "Ver mais", e a que filtra nunca some; (c) título e prévia vêm sem crase, `#` ou `**`, a prévia não repete o título e o corpo aberto não o mostra duas vezes.
-
 
 ## Rastreabilidade UC → CU (SDD §6)
 
