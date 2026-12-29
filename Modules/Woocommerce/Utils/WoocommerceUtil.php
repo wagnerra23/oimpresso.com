@@ -69,10 +69,10 @@ class WoocommerceUtil extends Util
         $id = is_object($business) ? $business->id : $business;
 
         DB::transaction(function () use ($id, $mudar) {
-            $atual = Business::query()->whereKey($id)->lockForUpdate()->firstOrFail();
-            $lista = json_decode((string) $atual->woocommerce_skipped_orders, true);
-            $atual->woocommerce_skipped_orders = json_encode(array_values($mudar(is_array($lista) ? $lista : [])));
-            $atual->save();
+            $atual = DB::table('business')->where('id', $id)->lockForUpdate()->value('woocommerce_skipped_orders');
+            $lista = json_decode((string) $atual, true);
+            DB::table('business')->where('id', $id)
+                ->update(['woocommerce_skipped_orders' => json_encode(array_values($mudar(is_array($lista) ? $lista : [])))]);
         });
     }
 
