@@ -1679,10 +1679,13 @@ class ProductUtil extends Util
     /**
      * Filters product as per the given inputs and return the details.
      *
+     * `$filtros` é só de quem pede (a consulta F3 da Venda V3, UC-V455): vazio, a busca é a de sempre.
+     *
      * @param  string  $search_type (like or exact)
+     * @param  array{categoria_id?: int, limite?: int}  $filtros
      * @return object
      */
-    public function filterProduct($business_id, $search_term, $location_id = null, $not_for_selling = null, $price_group_id = null, $product_types = [], $search_fields = [], $check_qty = false, $search_type = 'like')
+    public function filterProduct($business_id, $search_term, $location_id = null, $not_for_selling = null, $price_group_id = null, $product_types = [], $search_fields = [], $check_qty = false, $search_type = 'like', array $filtros = [])
     {
         $query = Product::join('variations', 'products.id', '=', 'variations.product_id')
                 ->active()
@@ -1757,6 +1760,11 @@ class ProductUtil extends Util
                             $query->orWhere('variations.ean', 'like', '%'.$palavra.'%');
                         }
 
+                        // Código do item no fornecedor (UC-V454), só para quem pede o campo.
+                        if (in_array('codigo_fabrica', $search_fields) && app()->bound(\App\Contracts\Compras\CodigosDeFabrica::class)) {
+                            $query->orWhereIn('variations.id', app(\App\Contracts\Compras\CodigosDeFabrica::class)->variacoesComCodigo((int) $business_id, $palavra));
+                        }
+
                         if (in_array('lot', $search_fields)) {
                             $query->orWhere('pl.lot_number', 'like', '%'.$palavra.'%');
                         }
@@ -1807,6 +1815,13 @@ class ProductUtil extends Util
 
         if (! empty($location_id)) {
             $query->ForLocation($location_id);
+        }
+
+        if (($filtros['categoria_id'] ?? 0) > 0) {
+            $query->where('products.category_id', $filtros['categoria_id']);
+        }
+        if (($filtros['limite'] ?? 0) > 0) {
+            $query->limit($filtros['limite']);
         }
 
         $query->select(

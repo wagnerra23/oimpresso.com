@@ -272,7 +272,7 @@ produção** e **Cliente** com "Detalhes do destinatário" abertos.
 | Lançar | protótipo tem a seção **Garantia**; campos de medida e de valor (C4) | DÍVIDA A FECHAR |
 | Detalhes do item | 2026-12-22: produção tem Geral, Produção, Tributação (só leitura, do cadastro) e Observação; protótipo tem as 7 abas e "Confirmar item". Faltam Fluxo, Preço e Anexos, e dentro das abas: espessura, tipo de preço, comissão por item, acabamento, prioridade, prazos, equipamento, requisição de estoque, observação de produção, arquivo de arte e observação interna | BACKLOG (sem onde gravar); Tributação editável fica fora por decisão [W] 2026-11-19 |
 | Consulta de clientes | a linha da produção é **uma célula** (`colspan 6`) com um botão em grade; o protótipo tem 6 células; produção só lista após 2 letras | DÍVIDA A FECHAR (forma da linha) |
-| Consulta de produtos | o protótipo tem **Novo cadastro**; pesos de coluna diferentes | DÍVIDA A FECHAR |
+| Consulta de produtos | o protótipo tem **Novo cadastro**; pesos de coluna diferentes | DÍVIDA A FECHAR (2026-12-29: EAN, código de fábrica e categoria vêm do cadastro, e o filtro por categoria entrou nos dois lados; UC-V453 a V456) |
 | Colunas do grid | produção: barra de ordem com ‹ › e "Restaurar padrão · Aplicar · Fechar", 900 px; protótipo: lista vertical com Subir/Descer/Tirar por coluna e "Fechar" principal, 860 px | DÍVIDA A FECHAR (estrutura) |
 | Parcelas | campo com fundo `L0.19` × `L0.23`; o protótipo tem "Caixa / conta de destino" e "Tipo de pagamento" | dívida (forma); gravar os campos é BACKLOG |
 | Comissão | 1000 × 880 px; beneficiário em **cartão** × em **tabela**; botões de tipo com "+" e sem ícone × com ícone | DÍVIDA A FECHAR |

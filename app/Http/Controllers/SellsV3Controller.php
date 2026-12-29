@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Business;
+use App\Category;
 use App\Contact;
+use App\Contracts\Compras\CodigosDeFabrica;
 use App\Domain\Fsm\Models\SaleProcess;
 use App\Scopes\ScopeByBusiness;
 use App\Services\Sells\AcessoEdicaoVenda;
@@ -85,16 +87,16 @@ class SellsV3Controller extends Controller
     }
 
     /**
-     * Categoria dos produtos que a busca da venda encontrou — coluna "Categoria" do
-     * "Consultar produto… F3" (UC-V426).
+     * Categoria e código de fábrica dos produtos que a busca da venda encontrou — colunas
+     * "Categoria" (UC-V426) e "Cód. fábrica" (UC-V454) do "Consultar produto… F3".
      *
      * Só leitura e só do business da sessão. A busca de produtos continua sendo o `/products/list`
-     * de sempre (preço, estoque e variação saem de lá, sem mudança): esta rota só completa a
-     * categoria, que o `ProductUtil::filterProduct` não seleciona. O `/products/list` não é
-     * editado porque a tela viva (`Create.tsx`) também o usa.
+     * de sempre (preço, estoque e variação saem de lá, sem mudança): esta rota só completa o que
+     * o `ProductUtil::filterProduct` não seleciona.
      *
-     * Entrada: `ids[]` (ids de produto, no máximo 50). Saída: `{ categorias: { <id>: <nome> } }`,
-     * só com os produtos do business que têm categoria; produto de outro business não aparece.
+     * Entrada: `ids[]` (produtos) e `variacoes[]`, no máximo 50 de cada. Saída: `{ categorias:
+     * { <produto>: <nome> }, fabricas: { <variação>: [<código>, …] } }`, só com o que existe no
+     * business da sessão; o código mais recente vem primeiro.
      */
     public function categoriasDosProdutos()
     {
@@ -104,16 +106,18 @@ class SellsV3Controller extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $ids = collect((array) request()->query('ids', []))
+        $doPedido = fn (string $campo): array => collect((array) request()->query($campo, []))
             ->map(fn ($id) => (int) $id)
             ->filter(fn (int $id) => $id > 0)
             ->unique()
             ->take(50)
             ->values()
             ->all();
+        $ids = $doPedido('ids');
+        $variacoes = $doPedido('variacoes');
 
-        if ($businessId <= 0 || $ids === []) {
-            return response()->json(['categorias' => (object) []]);
+        if ($businessId <= 0 || ($ids === [] && $variacoes === [])) {
+            return response()->json(['categorias' => (object) [], 'fabricas' => (object) []]);
         }
 
         $categorias = DB::table('products')
@@ -125,8 +129,9 @@ class SellsV3Controller extends Controller
             ->where('products.business_id', $businessId)
             ->whereIn('products.id', $ids)
             ->pluck('categories.name', 'products.id');
+        $fabricas = app()->bound(CodigosDeFabrica::class) ? app(CodigosDeFabrica::class)->dasVariacoes($businessId, $variacoes) : [];
 
-        return response()->json(['categorias' => (object) $categorias->all()]);
+        return response()->json(['categorias' => (object) $categorias->all(), 'fabricas' => (object) $fabricas]);
     }
 
     /**
@@ -661,6 +666,9 @@ class SellsV3Controller extends Controller
                 ->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
             // Conta de destino das parcelas (UC-V436): as contas do Financeiro desta empresa.
             'contas' => self::contasDoFinanceiro($businessId),
+            // Filtro por categoria do "Consultar produto… F3" (UC-V455): as principais, como na coluna.
+            'categorias' => Category::where('business_id', $businessId)->where('category_type', 'product')->onlyParent()->orderBy('name')->get(['id', 'name'])
+                ->map(fn (Category $c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->values()->all(),
         ];
     }
 

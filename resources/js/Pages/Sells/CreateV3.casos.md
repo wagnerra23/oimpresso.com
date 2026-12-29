@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
 # Casos de Uso & Aceite — Venda V3 (preview)
@@ -468,13 +468,14 @@ Até 2026-11-23 a margem da comissão era 30% fixos da base, as parcelas vinham 
 - **Dado** a venda aberta e não travada,
 - **Quando** o operador clica em "Consultar produto… F3" (no cabeçalho do passo Itens) ou aperta F3 sem outra janela aberta,
 - **Então** abre "Consulta de produtos e serviços", com as colunas SKU · Produto / serviço · Cód. EAN · Cód. fábrica · Categoria · Tipo · Unid. · Tabela · Estoque. O F3 deixa de abrir a busca do navegador só quando a consulta abre.
-- **E** a lista é a mesma busca do passo 2: sem gravar, o catálogo da cena (todo, enquanto não se digita); gravando, o `/products/list` a partir de 2 letras, com aviso enquanto faltam.
+- **E** a lista é a mesma busca do passo 2: sem gravar, o catálogo da cena (todo, enquanto não se digita); gravando, o `/products/list` a partir de 2 letras ou de uma categoria (UC-V455), com aviso enquanto faltam.
 - **Quando** o operador clica no SKU de uma linha,
 - **Então** a consulta fecha e abre o mesmo lançamento da busca do passo 2 ("Lançar <produto>").
 
 Âncora: `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`.
 
-- **[BACKLOG]** Gravando, o código de fábrica sai com travessão: a busca não o devolve. O EAN (UC-V453) e a categoria (UC-V426) já vêm do cadastro.
+Gravando, o EAN (UC-V453), o código de fábrica (UC-V454) e a categoria (UC-V426) vêm do cadastro.
+
 - **[BACKLOG]** "Novo cadastro" no rodapé da consulta, como no protótipo: a nova venda não cadastra produto.
 
 ## UC-V413 · Gravando, a entrega grava o transporte da venda
@@ -1662,9 +1663,9 @@ Valor: nenhum valor gravado muda. Na tela, a quantidade e o unitário passam a s
 - **Quando** a busca do `/products/list` devolve os produtos,
 - **Então** a tela pede a categoria desses produtos a `GET /sells/create-v3/categorias-de-produtos` (só leitura, só do business da sessão) e a coluna "Categoria" do F3 mostra o nome do cadastro.
 - **E** produto sem categoria, ou de outra empresa, fica com travessão; a rota não devolve nada de outro business (Tier 0).
-- **E** o código de fábrica segue com travessão, porque a busca não o devolve. O EAN é o UC-V453.
+- **E** o EAN é o UC-V453; o código de fábrica, que vem na mesma resposta, o UC-V454; o filtro, o UC-V455.
 
-Valor: nenhum. Preço, estoque e variação continuam os do `/products/list`, que não muda (a tela viva também o usa).
+Valor: nenhum. Preço, estoque e variação continuam os do `/products/list`.
 
 ## UC-V427 · O prazo de pagamento começa no do cliente e o vendedor troca só nesta venda
 
@@ -1994,3 +1995,49 @@ Valor: nenhum.
 - **E** com o EAN em branco, a coluna mostra o SKU quando ele já é um EAN, como a nota fiscal faz; SKU interno mostra travessão.
 
 Valor: nenhum. Preço e estoque continuam os que a busca já trazia.
+
+## UC-V454 · "Consultar produto… F3" mostra e acha pelo código de fábrica, gravando `[T0]`
+
+**Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (tela, verde local em 2026-12-29) e `tests/Feature/Sells/SellsCreateV3CategoriasContratoTest.php` (servidor, lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (17/12/2026) — "completar o F3 (dados reais nessas colunas e um filtro por categoria) e depois tirar o Procurar na lista"; coluna "Cód. fábrica" da `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`.
+
+- **Dado** a venda gravando e um produto que já entrou por nota de compra,
+- **Quando** o operador digita o código que o fornecedor usa, na busca do passo 2 ou no F3,
+- **Então** a busca acha o produto, só da empresa da sessão (Tier 0), e a coluna "Cód. fábrica" mostra o código.
+- **E** o produto com mais de um fornecedor mostra o código que casa com a busca (sem casar, o mais recente) e "+N"; a dica da célula lista todos.
+- **E** o código da peça inteira vale para todos os tamanhos dela; o código de um tamanho, só para ele.
+- **E** as outras telas que usam o `/products/list` não pedem este campo, e a busca delas não muda.
+
+O código é o do item no fornecedor (`compras_produto_fornecedor`), que a entrada por XML e a importação do sistema antigo gravam. O núcleo lê pelo contrato `App\Contracts\Compras\CodigosDeFabrica`. Produto que nunca entrou por nota mostra travessão: não há campo para digitar o código no cadastro.
+
+Valor: nenhum. Preço e estoque continuam os que a busca já trazia.
+
+## UC-V455 · "Consultar produto… F3" filtra por categoria `[T0]`
+
+**Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (tela, verde local em 2026-12-29), `tests/Feature/Sells/SellsCreateV3CategoriasContratoTest.php` e `tests/Feature/Sells/SellsCreateV3GravarContratoTest.php` (servidor, lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: a mesma decisão do [L] de 17/12/2026, "um filtro por categoria".
+
+- **Dado** a consulta aberta e a empresa com categorias de produto,
+- **Quando** o operador escolhe uma categoria,
+- **Então** a lista mostra os produtos dela, com ou sem texto digitado. Gravando, quem filtra é o servidor (`categoria_id`), só com as categorias principais da empresa da sessão (Tier 0); sem gravar, o catálogo da cena.
+- **E** a consulta mostra até 50 produtos e avisa quando o cadastro tem mais. A lista do passo 2 continua com 12.
+- **Quando** a consulta fecha, com ou sem produto escolhido,
+- **Então** o filtro volta para "Todas as categorias": ele não afeta a busca do passo 2.
+- **E** empresa sem categoria não vê o filtro.
+
+Valor: nenhum. O teste do servidor confere que a linha filtrada é igual à da busca sem filtro, com o mesmo preço e estoque.
+
+## UC-V456 · O botão "Fechar" do F3 fica sempre visível
+
+**Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (estrutura da janela) e medição no preview local. Sem veredito no manifesto ainda.
+
+Âncora: defeito achado no smoke em produção de 28/12/2026: com lista longa, o rodapé saía da janela e só a rolagem da página o alcançava.
+
+- **Dado** a consulta com mais produtos do que cabem na janela,
+- **Então** só a tabela rola, com o cabeçalho das colunas parado; a busca, o filtro e o rodapé com "Fechar" continuam à vista.
+
+Medido em 2026-12-29 no preview local, com 50 linhas na lista: a 1280 × 720 a janela vai de 72 a 648 px e o "Fechar" de 591 a 623 px, igual antes e depois de rolar a tabela até o fim, nos temas claro e escuro; a 375 × 700, janela de 70 a 630 px e "Fechar" de 531 a 563 px.
+
+Valor: nenhum.

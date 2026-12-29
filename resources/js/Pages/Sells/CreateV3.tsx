@@ -107,6 +107,7 @@ import {
   tabelaAposCliente,
   type TabelaDePreco,
 } from './_components/v3/tabela-preco-dominio';
+import { buscaPronta, codigoDeFabrica, LIMITE_DA_CONSULTA, parametrosDaConsulta, type OpcaoDeCategoria } from './_components/v3/consulta-produto-dominio';
 import type { CatalogoPorMedida, Composicao } from './_components/v3/grafica-dominio';
 import { OrcamentoSalvo, type EnvioDoOrcamento } from './_components/v3/OrcamentoSalvo';
 import { buscarClientes, criarCliente } from './_components/v3/cliente-gravacao-api';
@@ -216,6 +217,8 @@ type Props = {
     funcionarios?: Executante[];
     /** Contas do Financeiro (UC-V436): a conta de destino da parcela. Ausente = conta escondida. */
     contas?: ContaDaParcela[];
+    /** Filtro por categoria do "Consultar produto… F3" (UC-V455). */
+    categorias?: { id: number; nome: string }[];
     /** Aba Produção do item (UC-V449): postos da Produção e locais de estoque da empresa. */
     postos?: { id: number; nome: string }[];
     locaisEstoque?: { id: number; nome: string }[];
@@ -553,16 +556,27 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   /* Gravando, a busca é a do Create (/products/list, ProductUtil::filterProduct) e cada
      resultado guarda os ids do cadastro pelo SKU, para a linha levar ao payload. */
   const [daBusca, setDaBusca] = useState<ProdutoCatalogo[]>([]);
+  const [buscando, setBuscando] = useState(false);
+  const [temMais, setTemMais] = useState(false);
+  /* Filtro da consulta F3 (UC-V455). Some ao fechar: a busca do passo 2 não tem categoria. */
+  const [categoriaDaConsulta, setCategoriaDaConsulta] = useState('');
+  const fecharConsultaDeProduto = () => {
+    setConsultaProdAberta(false);
+    setCategoriaDaConsulta('');
+  };
   const idsPorSku = useRef(new Map<string, IdsDoCadastro>());
   useEffect(() => {
-    if (!gravacao || busca.trim().length < 2) {
+    if (!gravacao || !buscaPronta(busca, categoriaDaConsulta)) {
       setDaBusca([]);
+      setBuscando(false);
+      setTemMais(false);
       return;
     }
+    setBuscando(true);
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
       // Com tabela, a busca já traz o preço dela (Create: busca com `price_group`, precoDaBusca).
-      const q = parametrosDaBusca(busca.trim(), gravacao.locationId, tabelaId);
+      const q = parametrosDaConsulta(busca, gravacao.locationId, tabelaId, categoriaDaConsulta);
       try {
         const res = await fetch(`/products/list?${q}`, {
           headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -570,7 +584,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           signal: ctrl.signal,
         });
         const linhas = res.ok ? ((await res.json()) as LinhaDaBusca[]) : [];
-        const achados = linhas.slice(0, 12);
+        const achados = linhas.slice(0, LIMITE_DA_CONSULTA);
         const resultado: ProdutoCatalogo[] = achados.map((l) => {
             const sku = l.sub_sku || String(l.variation_id);
             /* UC-V443: o preço do m² é o do material; a tabela de preço do cliente, quando tem o produto, vence. */
@@ -598,33 +612,49 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
             };
           });
         setDaBusca(resultado);
-        /* Categoria do "Consultar produto… F3" (UC-V426): o /products/list não a seleciona, e ele
-           não muda porque a tela viva também o usa. Uma rota só de leitura da V3 completa a
-           categoria pelos ids que a busca achou, só do business da sessão. Preço e estoque
-           continuam os da busca. */
+        setTemMais(linhas.length > LIMITE_DA_CONSULTA);
+        setBuscando(false);
+        /* Categoria (UC-V426) e código de fábrica (UC-V454) do "Consultar produto… F3": o
+           /products/list não os seleciona. Uma rota só de leitura da V3 completa os dois pelos
+           ids que a busca achou, só do business da sessão. Preço e estoque continuam os da busca. */
         const ids = [...new Set(achados.map((l) => l.product_id).filter((id) => Number(id) > 0))];
         if (ids.length > 0) {
           const qs = new URLSearchParams();
           ids.forEach((id) => qs.append('ids[]', String(id)));
+          achados.forEach((l) => qs.append('variacoes[]', String(l.variation_id)));
           const rc = await fetch(`/sells/create-v3/categorias-de-produtos?${qs.toString()}`, {
             headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             credentials: 'same-origin',
             signal: ctrl.signal,
           });
           if (rc.ok) {
-            const { categorias = {} } = ((await rc.json()) ?? {}) as { categorias?: Record<string, string> };
-            setDaBusca(resultado.map((p, i) => ({ ...p, categoria: categorias[String(achados[i]?.product_id)] ?? null })));
+            const { categorias = {}, fabricas = {} } = ((await rc.json()) ?? {}) as {
+              categorias?: Record<string, string>;
+              fabricas?: Record<string, string[]>;
+            };
+            setDaBusca(
+              resultado.map((p, i) => {
+                const codigos = fabricas[String(achados[i]?.variation_id)] ?? [];
+                return {
+                  ...p,
+                  categoria: categorias[String(achados[i]?.product_id)] ?? null,
+                  fabrica: codigoDeFabrica(codigos, busca),
+                  fabricas: codigos,
+                };
+              }),
+            );
           }
         }
       } catch {
         /* busca cancelada ou rede fora: fica a lista anterior */
+        if (!ctrl.signal.aborted) setBuscando(false);
       }
     }, 250);
     return () => {
       clearTimeout(t);
       ctrl.abort();
     };
-  }, [busca, gravacao, tabelaId]);
+  }, [busca, gravacao, tabelaId, categoriaDaConsulta]);
 
   /* Trocou a tabela (no cartão ou pelo cliente): refaz a busca de cada linha com o grupo novo e
      troca o preço — o `handlePriceGroupChange` do Create (UC-V398). A primeira passada é a
@@ -729,8 +759,15 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const achados = gravacao
     ? daBusca
     : busca
-      ? catalogo.filter((p) => (p.nome + p.sku).toLowerCase().includes(busca.toLowerCase()))
+      ? catalogo.filter((p) => (p.nome + p.sku + (p.ean ?? '') + (p.fabrica ?? '')).toLowerCase().includes(busca.toLowerCase()))
       : [];
+  /* Filtro da consulta F3 (UC-V455): gravando, as categorias do cadastro; sem gravar, as da cena. */
+  const categoriasDaConsulta: OpcaoDeCategoria[] = gravacao
+    ? (gravacao.categorias ?? []).map((c) => ({ id: String(c.id), nome: c.nome }))
+    : [...new Set(catalogo.flatMap((p) => p.categoria ?? []))].sort((a, b) => a.localeCompare(b, 'pt-BR')).map((nome) => ({ id: nome, nome }));
+  const naConsulta = gravacao
+    ? achados
+    : (busca ? achados : catalogo).filter((p) => !categoriaDaConsulta || p.categoria === categoriaDaConsulta);
 
   const [gravando, setGravando] = useState(false);
   const [erroGravar, setErroGravar] = useState<string | null>(null);
@@ -1075,9 +1112,9 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                 </Button>
               )}
             </Inline>
-            {achados.length > 0 && (
+            {achados.length > 0 && !consultaProdAberta && (
               <div className="absolute inset-x-3 z-10 mt-1 overflow-hidden rounded-lg border border-border bg-popover shadow-lg">
-                {achados.map((p) => (
+                {achados.slice(0, 12).map((p) => (
                   <button
                     key={p.sku}
                     type="button"
@@ -1951,10 +1988,15 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           mostrando o cadastro que já está na venda, em vez de uma lista vazia. */}
       <ConsultaProduto
         aberta={consultaProdAberta}
-        onFechar={() => setConsultaProdAberta(false)}
+        onFechar={fecharConsultaDeProduto}
         busca={busca}
         onBuscaChange={setBusca}
-        encontrados={gravacao || busca ? achados : catalogo}
+        categorias={categoriasDaConsulta}
+        categoria={categoriaDaConsulta}
+        onCategoriaChange={setCategoriaDaConsulta}
+        encontrados={naConsulta}
+        buscando={buscando}
+        temMais={temMais}
         remoto={!!gravacao}
         onEscolher={setLancando}
       />
