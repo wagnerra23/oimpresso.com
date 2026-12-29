@@ -5,8 +5,13 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-29"
 ---
+
+> ℹ️ **`last_run` 2026-12-25 → 2026-12-29 (G-6) — menu por ramo ([#13490](https://github.com/wagnerra23/oimpresso.com/pull/13490)): o que mudou na tela foi só o LUGAR do botão.**
+> Em `Index.tsx` o item "Exportar CSV" saiu do `FinanceiroAbas` para a lista `acoesDaTela`, usada nas abas e no novo `AcoesDaTela` do cabeçalho.
+> A rota, o mês exportado e o rótulo são os mesmos; nenhum cálculo mudou e nenhum UC abaixo fala do lugar do botão.
+> **Nenhum UC foi reexecutado**: o bump registra *trio reconciliado com a tela nesta data*.
 
 > ℹ️ **`last_run` 2026-10-14 → 2026-10-21 (G-6) — aba Custeio (US-FIN-070, [#9716](https://github.com/wagnerra23/oimpresso.com/pull/9716)).**
 > Em `Index.tsx` entrou a 4ª aba (`custeio`) no `TabSwitcher`, a prop `custeio` no `only` do reload e o render de `_components/CusteioView.tsx`.
