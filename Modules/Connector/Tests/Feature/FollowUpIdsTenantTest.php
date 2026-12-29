@@ -91,6 +91,21 @@ it('editar follow-up com id de outra empresa é recusado e mantém o que estava 
     $r->assertStatus(422);
 })->with('id de outra empresa');
 
+it('criar e editar follow-up exigem a permissão de acompanhamentos do CRM', function () {
+    $sem = TokenPassport::emitir($this->usuarioComPermissoes([]));
+    TokenPassport::json($this, $sem, 'POST', '/connector/api/crm/follow-ups', corpoDoFollowUp())->assertStatus(403);
+    expect(gravado($this->titulo))->toBeNull();
+
+    // Controle: só a permissão dos próprios já basta para criar.
+    $proprios = TokenPassport::emitir($this->usuarioComPermissoes(['crm.access_own_schedule']));
+    $id = TokenPassport::json($this, $proprios, 'POST', '/connector/api/crm/follow-ups', corpoDoFollowUp())->assertSuccessful()->json('data.id');
+    $antes = gravado($this->titulo);
+    expect($antes)->not->toBeNull();
+
+    TokenPassport::json($this, $sem, 'PUT', '/connector/api/crm/follow-ups/'.$id, corpoDoFollowUp(['followup_category_id' => null]))->assertStatus(403);
+    expect(gravado($this->titulo))->toBe($antes);
+});
+
 it('ids próprios gravam ao criar e ao editar, com responsável em lista ou avulso', function () {
     $ids = $this->ids[98];
     $colega = (int) $this->usuarioComPermissoes([])->id;
