@@ -124,3 +124,39 @@ test('woocommerce:health lê as credenciais do JSON da API e grava o resultado n
         ['warning', ['business_id' => $this->b98, 'status' => 'degraded', 'issues' => ['creds']]],
     ]);
 });
+
+test('desligar a sincronização automática tira os crons da empresa e não muda mais nada', function () {
+    $api = fn (int $biz) => json_decode((string) DB::table('business')->where('id', $biz)->value('woocommerce_api_settings'), true);
+    $agendados = function (int $biz): array {
+        $schedule = new Schedule;
+        (new WoocommerceServiceProvider(app()))->agendar($schedule);
+
+        return wooAgEventos($schedule, $biz);
+    };
+    // A 99 também ligada: desligar a 98 não pode levar a outra empresa junto.
+    DB::table('business')->where('id', $this->b99)->update(['woocommerce_api_settings' => json_encode($api($this->b98))]);
+    DB::table('business')->where('id', $this->b98)->update(['woocommerce_wh_oc_secret' => 'segredo-teste']);
+    $antes = $api($this->b98);
+    expect($agendados($this->b98))->toHaveCount(3);
+
+    // Sem --desligar só mostra.
+    expect(Artisan::call('woocommerce:sync-automatico', ['empresa' => $this->b98]))->toBe(0);
+    expect(Artisan::output())->toContain('ligada');
+    expect($api($this->b98))->toBe($antes);
+
+    expect(Artisan::call('woocommerce:sync-automatico', ['empresa' => $this->b98, '--desligar' => true]))->toBe(0);
+    // De novo: já desligada, não quebra nem muda.
+    expect(Artisan::call('woocommerce:sync-automatico', ['empresa' => $this->b98, '--desligar' => true]))->toBe(0);
+
+    unset($antes['enable_auto_sync']);
+    expect($api($this->b98))->toBe($antes);
+    expect(DB::table('business')->where('id', $this->b98)->value('woocommerce_wh_oc_secret'))->toBe('segredo-teste');
+    expect($agendados($this->b98))->toBe([]);
+    expect($agendados($this->b99))->toHaveCount(3);
+});
+
+test('desligar em empresa inexistente avisa e sai com erro', function () {
+    $inexistente = (int) DB::table('business')->max('id') + 1000;
+
+    expect(Artisan::call('woocommerce:sync-automatico', ['empresa' => $inexistente, '--desligar' => true]))->toBe(1);
+});

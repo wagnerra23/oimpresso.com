@@ -275,6 +275,38 @@ it('UC-SUPRI-71 · com a regra de endereços desligada, a perda e a exclusão n�
     expect(S::saldo($p, $this->local))->toBe(10.0)->and($guardado())->toBe(4.0);
 });
 
+it('UC-SUPRI-71 · a falta aprovada na contagem também sai primeiro do endereço bloqueado, uma vez só', function (bool $ligada, float $bloqueado, float $falta) {
+    app(App\Services\Loja\RegrasDaLoja::class)->definir(S::BIZ, 'contagem_de_estoque', true);
+    if ($ligada) {
+        Painel::ligar('enderecos_do_estoque');
+    }
+    $p = S::produtoComSaldo($this->local, 10);
+    DB::table('products')->where('id', $p->productId)->update(['alert_quantity' => 8]);
+    EstoqueFixture::guardarEm(S::BIZ, $this->local, $p->variationId(), 6, 'disponivel');
+    EstoqueFixture::guardarEm(S::BIZ, $this->local, $p->variationId(), 4);
+    EstoqueFixture::guardarEm(S::VIZINHA, $this->local, $p->variationId(), 5); // dado sujo da 99: ninguém mexe
+    $noBloqueado = fn (int $biz = S::BIZ): float => (float) DB::table('estoque_por_endereco as q')->join('estoque_enderecos as e', 'e.id', '=', 'q.endereco_id')
+        ->where('q.business_id', $biz)->where('e.situacao', 'bloqueado')->where('q.variation_id', $p->variationId())->sum('q.quantidade');
+    $contagem = app(ContagemInventarioService::class);
+    $id = $contagem->abrir(S::BIZ, $this->local, (int) $this->quem->id);
+    $contagem->registrar(S::BIZ, $id, $p->variationId(), '6', (int) $this->quem->id);
+    $contagem->fechar(S::BIZ, $id, (int) $this->quem->id);
+
+    // Pela rota da tela, e por outra pessoa: quem contou não aprova.
+    S::entrar($this, [...CD_PERMISSOES, 'purchase.delete', 'estoque.aprovar_contagem']);
+    $ajuste = $this->postJson("/estoque/contagens/{$id}/aprovar")->assertOk()->json('ajuste.ajuste_transaction_id');
+    $this->postJson("/estoque/contagens/{$id}/aprovar")->assertStatus(422);
+    $plano = app(App\Services\Suprimentos\PlanoDeEstoque::class)->calcular(S::BIZ, [$this->local])["{$this->local}-{$p->variationId()}"]->falta;
+    expect(S::saldo($p, $this->local))->toBe(6.0)->and($noBloqueado())->toBe($bloqueado)
+        ->and($plano)->toBe($falta)->toBe(8 - (6.0 - ($ligada ? $bloqueado : 0.0))); // à mão e refeito do saldo e do endereço
+
+    $this->delete("/stock-adjustments/{$ajuste}", [], ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertJson(['success' => 1]);
+    expect(S::saldo($p, $this->local))->toBe(10.0)->and($noBloqueado())->toBe(4.0)->and($noBloqueado(S::VIZINHA))->toBe(5.0);
+})->with([
+    'endereços ligados: pede 2, não 6' => [true, 0.0, 2.0],
+    'endereços desligados: nada muda' => [false, 4.0, 2.0],
+]);
+
 it('UC-SUPRI-71 · descartar o lote vencido também sai primeiro do endereço bloqueado', function () {
     S::entrar($this, [...CD_PERMISSOES, 'purchase.delete']);
     Painel::ligar('enderecos_do_estoque');

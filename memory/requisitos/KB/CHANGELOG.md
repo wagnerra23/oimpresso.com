@@ -13,6 +13,11 @@ id: requisitos-kb-changelog
 - `kb:organizar --business=N [--apply]` move os documentos e traz os manuais de `essentials_kb`, sem apagar a origem.
 - O leitor ganha blocos de tabela e de código. O resumo por IA e o atendimento passam a ler o texto no campo que a tela grava (`t`).
 
+## 2026-12-29 — a `/kb` alcança todos os documentos (US-KB-008)
+
+- O teto de 2.000 nós escondia os documentos mais antigos da lista, da busca e das contagens. Agora vai o acervo inteiro (teto de segurança de 10.000, com aviso na tela).
+- A lista desenha 100 cartões por vez, ao rolar ou em "Mostrar mais".
+
 ## 2026-12-29 — uma busca só para a pergunta à IA ([W], decisão B8 da auditoria)
 
 - `POST /kb/ai/ask` passa a usar a busca da Jana (`KbAnswerService::retrieve`). O índice próprio `kb_corpus` nunca existiu no servidor, então toda pergunta voltava "não encontrei".

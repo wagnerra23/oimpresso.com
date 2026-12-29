@@ -173,6 +173,13 @@ Status: 🧪 (`tests/js/kb-blocos-manual.test.tsx` — describe UC-KBV2-17; a co
 
 **Pronto quando:** a tabela tem cabeçalho e linhas, o código aparece como texto com o recuo original, e o parágrafo mantém as quebras de linha.
 
+## UC-KBV2-16 — A lista cobre o acervo inteiro da empresa `[must]`
+Status: 🧪 (`Modules/KB/Tests/Feature/KbIndexV2ContractTest.php` — V9, 2.005 nós na empresa 98 · `tests/js/kb-index-v2-honestidade.test.tsx` — describe UC-KBV2-16. Aguarda run verde.)
+
+Até 2026-12-29 o `indexV2` mandava só os 2.000 nós atualizados por último. Como filtro, `⌘K`, contagens e painel de saúde são calculados sobre o que chegou, documento mais antigo não aparecia em lugar nenhum, sem aviso (US-KB-008).
+
+**Pronto quando:** (a) com mais de 2.000 nós, o mais antigo da empresa chega à tela, e nenhum de outra empresa; (b) a lista desenha em blocos de 100, mas conta e filtra todos; (c) se o servidor tiver mais nós do que mandou, a tela diz quantos a lista cobre.
+
 ## Rastreabilidade UC → CU (SDD §6)
 
 > Liga cada caso desta tela ao caso de uso do [SDD do módulo](../../../../memory/requisitos/KB/SDD-tela-kb-unificado-v1.0.md) (v1.1, 2026-12-28).
@@ -182,6 +189,7 @@ Status: 🧪 (`tests/js/kb-blocos-manual.test.tsx` — describe UC-KBV2-17; a co
 |---|---|---|
 | UC-KBV2-02 | CU-KB-01 | US-KB-001 |
 | UC-KBV2-12 | CU-KB-01 | US-KB-001 |
+| UC-KBV2-16 | CU-KB-01 | US-KB-008 |
 | UC-KBV2-11 | CU-KB-01 | US-KB-001 |
 | UC-KBV2-05 | CU-KB-02 | US-KB-001 |
 | UC-KB-02 | CU-KB-02 | US-KB-001 |
