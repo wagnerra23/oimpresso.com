@@ -442,9 +442,10 @@ class SpreadsheetController extends Controller
         try {
             $input = $request->only(['name']);
             if ($folder_id !== null) {
+                // Pelo Model, para o histórico registrar quem renomeou (update em massa não dispara evento).
                 Category::where('business_id', $business_id)
-                        ->where('id', $folder_id)
                         ->where('category_type', 'spreadsheet')
+                        ->findOrFail($folder_id)
                         ->update($input);
             } else {
                 $input['parent_id'] = 0;

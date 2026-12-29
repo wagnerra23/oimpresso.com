@@ -223,6 +223,37 @@ it('UC-PLAN-18 · [T0] não renomeio pasta de outro negócio', function () {
     expect(DB::table('categories')->where('id', $pastaAlheia)->value('name'))->toBe('SG pasta alheia');
 });
 
+it('UC-PLAN-24 · renomear muda só o nome da pasta, não cria outra e fica no histórico', function () {
+    $eu = sgUser($this, $this->sgBiz);
+    $leitor = sgUser($this, $this->sgBiz, ['access.spreadsheet']);
+    $pasta = sgPasta($this, $this->sgBiz, (int) $eu->id, 'SG nome antigo');
+    $minha = sgPlanilha($this, $this->sgBiz, (int) $eu->id, 'SG minha', $pasta);
+    $linha = fn () => collect((array) DB::table('categories')->where('id', $pasta)->first())->except(['name', 'updated_at'])->all();
+    $antes = $linha();
+    $total = DB::table('categories')->where('business_id', $this->sgBiz)->count();
+
+    // Quem só lê é recusado na rota, não só no botão.
+    $this->actingAs($leitor);
+    $this->post('/spreadsheet/add-folder', ['name' => 'SG do leitor', 'folder_id' => $pasta])->assertForbidden();
+    expect(DB::table('categories')->where('id', $pasta)->value('name'))->toBe('SG nome antigo');
+
+    $this->actingAs($eu);
+    $this->post('/spreadsheet/add-folder', ['name' => 'SG nome novo', 'folder_id' => $pasta])
+        ->assertRedirect(url('/spreadsheet/sheets'));
+
+    expect(DB::table('categories')->where('id', $pasta)->value('name'))->toBe('SG nome novo');
+    expect($linha())->toBe($antes);
+    expect(DB::table('categories')->where('business_id', $this->sgBiz)->count())->toBe($total);
+    expect(sgPastaDe($minha))->toBe($pasta);
+
+    $logs = DB::table('activity_log')->where('subject_type', App\Category::class)->where('subject_id', $pasta)->where('description', 'updated')->get();
+    expect($logs)->toHaveCount(1);
+    expect((int) $logs[0]->causer_id)->toBe((int) $eu->id);
+    $props = json_decode((string) $logs[0]->properties, true);
+    expect($props['old']['name'] ?? null)->toBe('SG nome antigo');
+    expect($props['attributes']['name'] ?? null)->toBe('SG nome novo');
+});
+
 it('UC-PLED-08 · [T0] planilha nova não entra em pasta de outro negócio', function () {
     $eu = sgUser($this, $this->sgBiz);
     $alheio = sgUser($this, $this->sgAlheio);
