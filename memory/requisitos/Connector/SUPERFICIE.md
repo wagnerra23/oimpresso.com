@@ -51,19 +51,13 @@ module: Connector
 
 ## Requests (validação)
 
-- [AcceptDelphiTokenHandshakeRequest.php](../../../Modules/Connector/Http/Requests/AcceptDelphiTokenHandshakeRequest.php)
 - [RegisterUserRequest.php](../../../Modules/Connector/Http/Requests/RegisterUserRequest.php)
-- [StoreAttendanceApiRequest.php](../../../Modules/Connector/Http/Requests/StoreAttendanceApiRequest.php)
 - [StoreCashRegisterApiRequest.php](../../../Modules/Connector/Http/Requests/StoreCashRegisterApiRequest.php)
 - [StoreContactApiRequest.php](../../../Modules/Connector/Http/Requests/StoreContactApiRequest.php)
 - [StoreExpenseApiRequest.php](../../../Modules/Connector/Http/Requests/StoreExpenseApiRequest.php)
 - [StoreFollowUpRequest.php](../../../Modules/Connector/Http/Requests/StoreFollowUpRequest.php)
 - [StoreLicencaComputadorRequest.php](../../../Modules/Connector/Http/Requests/StoreLicencaComputadorRequest.php)
-- [StoreNotificationDeliveryRequest.php](../../../Modules/Connector/Http/Requests/StoreNotificationDeliveryRequest.php)
 - [StoreOauthClientRequest.php](../../../Modules/Connector/Http/Requests/StoreOauthClientRequest.php)
-- [StoreProductApiRequest.php](../../../Modules/Connector/Http/Requests/StoreProductApiRequest.php)
-- [StoreSellPosApiRequest.php](../../../Modules/Connector/Http/Requests/StoreSellPosApiRequest.php)
-- [StoreSyncRequest.php](../../../Modules/Connector/Http/Requests/StoreSyncRequest.php)
 - [StoreWebhookDestinoRequest.php](../../../Modules/Connector/Http/Requests/StoreWebhookDestinoRequest.php)
 - [UpdateContactApiRequest.php](../../../Modules/Connector/Http/Requests/UpdateContactApiRequest.php)
 - [UpdateFollowUpRequest.php](../../../Modules/Connector/Http/Requests/UpdateFollowUpRequest.php)
@@ -77,8 +71,6 @@ module: Connector
 
 ## Services
 
-- [ContactPayloadValidatorService.php](../../../Modules/Connector/Services/ContactPayloadValidatorService.php)
-- [DelphiSyncService.php](../../../Modules/Connector/Services/DelphiSyncService.php)
 - [DelphiVinculoService.php](../../../Modules/Connector/Services/DelphiVinculoService.php)
 - [DocumentacaoDaApi.php](../../../Modules/Connector/Services/DocumentacaoDaApi.php)
 - [DisparadorWebhookSaida.php](../../../Modules/Connector/Services/WebhookSaida/DisparadorWebhookSaida.php)

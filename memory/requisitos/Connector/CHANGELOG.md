@@ -2,6 +2,11 @@
 
 > As entradas de agosto a dezembro de 2026 foram escritas em 2026-12-22, a partir dos PRs mergeados. As entradas "Wave" abaixo registram o que se escreveu na época; parte do que elas citam (rota de handshake, rota de sync) nunca virou endpoint.
 
+## 2026-12-29 — Código sem uso removido
+
+- Saem seis FormRequests (`AcceptDelphiTokenHandshakeRequest`, `StoreAttendanceApiRequest`, `StoreNotificationDeliveryRequest`, `StoreProductApiRequest`, `StoreSellPosApiRequest`, `StoreSyncRequest`), o `DelphiSyncService` e o `ContactPayloadValidatorService`. Nenhuma rota os chamava. Nada muda na API nem no Delphi.
+- `StoreExpenseApiRequest`, `StoreCashRegisterApiRequest` e `UpdateContactApiRequest` ficam: também não são usados, mas as rotas deles existem e não conferem o formato do que recebem. Ligar ou apagar é decisão [W].
+
 ## 2026-12-29 — Criar follow-up pela API exige permissão
 
 - Criar follow-up pela API passa a exigir a permissão de acompanhamentos do CRM (todos ou os próprios), como já era para listar e editar; sem ela, 403.
