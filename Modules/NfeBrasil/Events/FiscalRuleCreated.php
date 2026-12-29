@@ -9,8 +9,7 @@ use Illuminate\Queue\SerializesModels;
 use Modules\NfeBrasil\Models\NfeFiscalRule;
 
 /**
- * ADR ARQ-0005 — disparado quando uma FiscalRule é criada.
- * Consumido pelo Listener `SyncFiscalRuleToTaxRate` que cria a TaxRate auto.
+ * Disparado quando uma regra fiscal é criada. Desde a ADR ARQ-0008 ninguém copia a regra para `tax_rates`.
  */
 class FiscalRuleCreated
 {

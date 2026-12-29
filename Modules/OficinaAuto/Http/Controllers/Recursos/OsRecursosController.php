@@ -169,8 +169,17 @@ class OsRecursosController extends RecursoController
         $faltas = $estoque->separar($order);
         $semCadastro = $order->items()->where('tipo', ServiceOrderItem::TIPO_PECA)->whereNull('product_id')->orderBy('id')->pluck('descricao')->all();
 
-        return $this->ok('Peças separadas.', ['faltas' => $faltas, 'aviso' => $semCadastro === [] ? null
-            : 'Ficou de fora, por não estar ligada ao cadastro: '.implode(', ', $semCadastro).'. Edite o item e escolha a peça.']);
+        $avisos = [];
+        if ($faltas !== []) {
+            $avisos[] = 'Sem saldo no estoque: '.implode(', ', array_map(static fn (array $f): string => $f['descricao'].' (faltam '.rtrim(rtrim(number_format($f['faltou'], 3, ',', '.'), '0'), ',').')', $faltas)).'.';
+        }
+        if ($semCadastro !== []) {
+            $avisos[] = 'Ficou de fora, por não estar ligada ao cadastro: '.implode(', ', $semCadastro).'. Edite o item e escolha a peça.';
+        }
+        $separou = $estoque->porCobrar($order)->contains(fn ($p) => (float) $p->ficha->reservado_qtd > 0);
+
+        return $this->ok(! $separou ? 'Nenhuma peça separada.' : ($faltas === [] ? 'Peças separadas.' : 'Peças separadas em parte.'),
+            ['faltas' => $faltas, 'aviso' => $avisos === [] ? null : implode(' ', $avisos)]);
     }
 
     public function cotar(Request $r, ServiceOrder $order, PecasDaOs $pecas): JsonResponse

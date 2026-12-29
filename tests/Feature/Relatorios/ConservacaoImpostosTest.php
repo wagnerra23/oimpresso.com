@@ -17,24 +17,19 @@ declare(strict_types=1);
 //   Alíquota da regra fiscal: ICMS 18% sobre 1.000,00 → 180,00
 
 use App\Services\Sells\IcmsStDaVenda;
-use App\TaxRate;
 use App\Transaction;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Financeiro\Models\PlanoConta;
 use Modules\Financeiro\Services\DreService;
 use Modules\Financeiro\Services\RetencaoNfseTituloService;
 use Modules\Financeiro\Services\TituloAutoService;
-use Modules\NfeBrasil\Events\FiscalRuleCreated;
-use Modules\NfeBrasil\Listeners\SyncFiscalRuleToTaxRate;
 use Modules\NfeBrasil\Models\NfeEmissao;
-use Modules\NfeBrasil\Models\NfeFiscalRule;
 use Modules\NfeBrasil\Services\MotorTributarioService;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\NfeBrasil\Services\Tributacao\ProdutoFiscalContext;
@@ -428,31 +423,6 @@ test('UC-CONS-IMP-07 D9 — o título a receber de 1.132,00 só leva 1.000,00 à
     $this->assertSame(1000.0, round((float) $item['v'], 2),
         'D9: o ICMS-ST (132,00) não é receita — a DRE deveria levar 1.000,00 à receita bruta, não 1.132,00.');
 })->skip('PROVA DE PERDA ADR 0482 — D9: ICMS-ST na receita bruta da DRE — sai na onda de impostos (run 47383108298 do main)');
-
-// ════════════════════════════════════ defeito independente · escala da alíquota ════════════════════════════════════
-
-test('UC-CONS-IMP-08 (fora de regra, ADR 0482 §Fora do escopo) — a alíquota criada pela regra fiscal de 18% produz 18% de imposto', function () {
-    // Perda provada no run 47383108298 (dava 1,80): cargaEfetiva gravava 0.18 e Util::calc_percentage divide por 100.
-    // Corrigido: cargaEfetiva grava em percentual (18). Este teste é a proteção da regra.
-    cimpSkipSem('nfe_fiscal_rules');
-    cimpSkipSem('nfe_fiscal_rule_tax_rate_links');
-    $biz = (int) $this->business->id;
-    Event::fake([FiscalRuleCreated::class]); // o teste chama o listener uma vez, de forma explícita
-
-    $regra = NfeFiscalRule::create([
-        'business_id' => $biz, 'ncm' => '61091000', 'uf_origem' => 'SC', 'uf_destino' => null, 'cfop' => '5102',
-        'csosn' => null, 'cst' => '00', 'aliquota_icms' => 0.18, 'aliquota_pis' => 0, 'aliquota_cofins' => 0, 'aliquota_ipi' => 0,
-    ]);
-    (new SyncFiscalRuleToTaxRate())->handleCreated(new FiscalRuleCreated($regra));
-
-    $taxRateId = DB::table('nfe_fiscal_rule_tax_rate_links')->where('business_id', $biz)->where('fiscal_rule_id', $regra->id)->value('tax_rate_id');
-    $aliquota = TaxRate::where('business_id', $biz)->findOrFail($taxRateId);
-
-    // Caminho 1: a conta do core (a mesma do POS/produto).
-    $imposto = round((float) app(\App\Utils\Util::class)->calc_percentage(1000, $aliquota->amount), 2);
-    // Caminho 2: à mão — 18% de 1.000,00.
-    $this->assertSame(180.0, $imposto, 'A alíquota de 18% vinda da regra fiscal deveria dar 180,00 de imposto sobre 1.000,00 (hoje dá 1,80).');
-});
 
 // ════════════════════════════════════ Tier 0 · 98 × 99 ════════════════════════════════════
 

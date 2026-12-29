@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 81 |
+| US no SPEC | 82 |
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
-| UC declarados | 538 |
-| UC com teste que os cita | 531 |
+| UC declarados | 574 |
+| UC com teste que os cita | 568 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -157,7 +157,7 @@ authority: generated
 | UC-ENTR-04 | Show | 🧪 aguarda veredito da lane |
 | UC-FLX-02 | Index | 🧪 aguarda veredito da lane |
 | UC-FLX-04 | Quotations | 🧪 aguarda veredito da lane |
-| UC-FLX-05 | Create | 📝 sem_teste |
+| UC-FLX-05 | Create | 🧪 aguarda veredito da lane |
 | UC-FLX-06 | Quotations | 🧪 aguarda veredito da lane |
 | UC-FLX-14 | Drafts | 🧪 aguarda veredito da lane |
 | UC-FLX-19 | Index | 🧪 aguarda veredito da lane |
@@ -173,10 +173,12 @@ authority: generated
 | UC-JUNICA-32 | Index | 🧪 aguarda veredito da lane |
 | UC-JUNICA-36 | Edit | 🧪 aguarda veredito da lane |
 | UC-JUROF-03 | Index | 🧪 aguarda veredito da lane |
+| UC-MODIF-18 | Drafts | 🧪 aguarda veredito da lane |
 | UC-MOTOR-280 | Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-283 | Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-300 | Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-306 | Index | 🧪 aguarda veredito da lane |
+| UC-NFSEM-15 | Show | 🧪 aguarda veredito da lane |
 | UC-OAC-01 | Quotations | 🧪 aguarda veredito da lane |
 | UC-OAC-02 | Quotations | 🧪 aguarda veredito da lane |
 | UC-OAC-03 | Quotations | 🧪 aguarda veredito da lane |
@@ -247,6 +249,7 @@ authority: generated
 | UC-S14 | Create | 🧪 aguarda veredito da lane |
 | UC-S15 | Create | 🧪 aguarda veredito da lane |
 | UC-S16 | Create | 🧪 aguarda veredito da lane |
+| UC-S17 | Create | 🧪 aguarda veredito da lane |
 | UC-S1X | Index | 📝 sem_teste |
 | UC-SADI-01 | Create | 🧪 aguarda veredito da lane |
 | UC-SADI-02 | Create | 🧪 aguarda veredito da lane |
@@ -344,6 +347,16 @@ authority: generated
 | UC-SEDIT-26 | Edit | 🧪 aguarda veredito da lane |
 | UC-SEDIT-40 | Edit | 🧪 aguarda veredito da lane |
 | UC-SEDIT-41 | Edit | 🧪 aguarda veredito da lane |
+| UC-SEDIT-42 | Edit | 🧪 aguarda veredito da lane |
+| UC-SEDIT-43 | Edit | 🧪 aguarda veredito da lane |
+| UC-SEDIT-44 | Edit | 🧪 aguarda veredito da lane |
+| UC-SEDIT-45 | Edit | 🧪 aguarda veredito da lane |
+| UC-SEDIT-46 | Edit | 🧪 aguarda veredito da lane |
+| UC-SEDIT-47 | Edit | 🧪 aguarda veredito da lane |
+| UC-SEDIT-48 | Edit | 🧪 aguarda veredito da lane |
+| UC-SEDIT-49 | Edit | 🧪 aguarda veredito da lane |
+| UC-SEDIT-50 | Create | 🧪 aguarda veredito da lane |
+| UC-SEDIT-51 | Edit | 🧪 aguarda veredito da lane |
 | UC-SH-01 | Index | 🧪 aguarda veredito da lane |
 | UC-SH-02 | Index | 🧪 aguarda veredito da lane |
 | UC-SH-03 | Index | 🧪 aguarda veredito da lane |
@@ -369,6 +382,9 @@ authority: generated
 | UC-SH-26 | Index | 🧪 aguarda veredito da lane |
 | UC-SH-28 | Index | 🧪 aguarda veredito da lane |
 | UC-SH-29 | Index | 🧪 aguarda veredito da lane |
+| UC-SH-30 | Index | 🧪 aguarda veredito da lane |
+| UC-SH-31 | Index | 🧪 aguarda veredito da lane |
+| UC-SH-32 | Index | 🧪 aguarda veredito da lane |
 | UC-SHELL-09 | Index | 🧪 aguarda veredito da lane |
 | UC-SIDX-01 | Index | 🧪 aguarda veredito da lane |
 | UC-SIDX-02 | Index | 🧪 aguarda veredito da lane |
@@ -401,6 +417,17 @@ authority: generated
 | UC-SPRE-05 | Create | 🧪 aguarda veredito da lane |
 | UC-SPRE-06 | Create | 🧪 aguarda veredito da lane |
 | UC-SPRE-07 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-01 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-02 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-03 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-04 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-05 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-06 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-07 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-08 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-09 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-10 | Create | 🧪 aguarda veredito da lane |
+| UC-SRES-11 | Create | 🧪 aguarda veredito da lane |
 | UC-SRP-01 | Create | 🧪 aguarda veredito da lane |
 | UC-SRP-02 | Create | 🧪 aguarda veredito da lane |
 | UC-SRP-03 | Create | 🧪 aguarda veredito da lane |
@@ -544,6 +571,9 @@ authority: generated
 | UC-V448 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V449 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V450 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V451 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V452 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V453 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-VALC-01 | Create | 🧪 aguarda veredito da lane |
 | UC-VALC-02 | Create | 🧪 aguarda veredito da lane |
 | UC-VALC-03 | Create | 🧪 aguarda veredito da lane |
@@ -643,12 +673,18 @@ authority: generated
 | UC-VSHOW-41 | Show | 🧪 aguarda veredito da lane |
 | UC-VSHOW-42 | Index | 🧪 aguarda veredito da lane |
 | UC-VSHOW-43 | Index | 🧪 aguarda veredito da lane |
+| UC-VSHOW-44 | Show | 🧪 aguarda veredito da lane |
 | UC-VST-01 | Create | 🧪 aguarda veredito da lane |
 | UC-VST-02 | Create | 🧪 aguarda veredito da lane |
 | UC-VST-03 | Create | 🧪 aguarda veredito da lane |
 | UC-VST-04 | Create | 🧪 aguarda veredito da lane |
 | UC-VST-05 | Create | 🧪 aguarda veredito da lane |
 | UC-VST-06 | Create | 🧪 aguarda veredito da lane |
+| UC-VST-07 | Create | 🧪 aguarda veredito da lane |
+| UC-VST-08 | Create | 🧪 aguarda veredito da lane |
+| UC-VST-09 | Create | 🧪 aguarda veredito da lane |
+| UC-VST-10 | Create | 🧪 aguarda veredito da lane |
+| UC-VST-11 | Create | 🧪 aguarda veredito da lane |
 
 ---
 

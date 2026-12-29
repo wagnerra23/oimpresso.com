@@ -23,7 +23,7 @@ import { PageHeader } from '@/Components/PageHeader';
 import { Inline, Stack } from '@/Components/layout';
 import { TH, PRIMARIO, SUB } from '../Cadastros/_components/estilo';
 
-interface Msg { success?: number | boolean; msg?: string }
+interface Msg { success?: number | boolean; msg?: string; confirmar?: boolean }
 interface LinhaConferida {
   linha: number; nome: string; sku: string; tipo: string;
   estoque: string | number | null; custo: string | number | null; preco: string | number | null;
@@ -121,10 +121,12 @@ export default function ImportacaoIndex({ modo, zip, aviso, resultado, conferenc
   const ref = useRef<HTMLInputElement>(null);
   const liberado = !!arquivo && conferido === chave(arquivo);
 
-  const enviar = (conferir: boolean) => {
-    if (!arquivo) return;
+  const ocupado = useRef(false);
+  const enviar = (conferir: boolean, confirmado = false) => {
+    if (!arquivo || ocupado.current) return;
+    ocupado.current = true;
     setEnviando(true);
-    router.post(rota, { products_csv: arquivo, ...(conferir ? { conferir: 1 } : {}) }, {
+    router.post(rota, { products_csv: arquivo, ...(conferir ? { conferir: 1 } : {}), ...(confirmado ? { confirmar_mes_entregue: 1 } : {}) }, {
       forceFormData: true,
       preserveState: true,
       preserveScroll: true,
@@ -133,11 +135,11 @@ export default function ImportacaoIndex({ modo, zip, aviso, resultado, conferenc
         if (conferir) setConferido(p.conferencia?.length ? chave(arquivo) : '');
         else if (p.resultado?.success) { setArquivo(null); setConferido(''); }
       },
-      onFinish: () => setEnviando(false),
+      onFinish: () => { ocupado.current = false; setEnviando(false); },
     });
   };
 
-  const erro = aviso && !aviso.success ? aviso.msg : null;
+  const erro = aviso && !aviso.success && !aviso.confirmar ? aviso.msg : null;
 
   return (
     <Stack gap={0}>
@@ -176,6 +178,15 @@ export default function ImportacaoIndex({ modo, zip, aviso, resultado, conferenc
             </Inline>
 
             {resultado?.success ? <p role="status" className="text-sm">{resultado.msg}</p> : null}
+            {aviso?.confirmar && arquivo && (
+              <Alert>
+                <AlertTitle>Mês já entregue no SPED</AlertTitle>
+                <AlertDescription>
+                  {aviso.msg} A planilha lança com a data do início do ano da empresa; para usar outra, lance pela lista de produtos.
+                </AlertDescription>
+                <Button type="button" variant="outline" className="mt-2" disabled={enviando} onClick={() => enviar(false, true)}>Lançar assim mesmo</Button>
+              </Alert>
+            )}
             {erro && (
               <Alert variant="destructive">
                 <AlertTitle>O servidor recusou a planilha — nada foi gravado</AlertTitle>

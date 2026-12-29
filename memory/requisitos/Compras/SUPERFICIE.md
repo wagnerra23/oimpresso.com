@@ -52,6 +52,7 @@ module: Compras
 - [CustoDoInsumoService.php](../../../Modules/Compras/Services/CustoDoInsumoService.php)
 - [CustoMedioMovel.php](../../../Modules/Compras/Services/CustoMedioMovel.php)
 - [EntradaXml.php](../../../Modules/Compras/Services/EntradaXml.php)
+- [ImpostoNoCusto.php](../../../Modules/Compras/Services/ImpostoNoCusto.php)
 - [InspecaoDoRecebimento.php](../../../Modules/Compras/Services/InspecaoDoRecebimento.php)
 - [MetodoCustoDoProduto.php](../../../Modules/Compras/Services/MetodoCustoDoProduto.php)
 - [NecessidadeDeCompra.php](../../../Modules/Compras/Services/NecessidadeDeCompra.php)
@@ -173,6 +174,7 @@ module: Compras
 
 ## Componentes / apoio de tela
 
+- [FiltrosDaLista.tsx](../../../resources/js/Pages/Compras/_components/FiltrosDaLista.tsx)
 - [AcoesDropdown.tsx](../../../resources/js/Pages/Compras/components/AcoesDropdown.tsx)
 - [Drawer.tsx](../../../resources/js/Pages/Compras/components/Drawer.tsx)
 - [VisibilidadeColunas.tsx](../../../resources/js/Pages/Compras/components/VisibilidadeColunas.tsx)
@@ -333,6 +335,7 @@ module: Compras
 - [composer.json](../../../Modules/Compras/composer.json)
 - [module.json](../../../Modules/Compras/module.json)
 - [SCOPE.md](../../../memory/requisitos/Compras/SCOPE.md)
+- [filtrosNaUrl.ts](../../../resources/js/Pages/Compras/_components/filtrosNaUrl.ts)
 - [terminal.ts](../../../resources/js/Pages/Loja/Autoatendimento/_components/terminal.ts)
 - [painel.ts](../../../resources/js/Pages/Loja/AutoatendimentoPainel/_components/painel.ts)
 - [desempenho-dados.ts](../../../resources/js/Pages/Loja/Colecao/_components/desempenho-dados.ts)

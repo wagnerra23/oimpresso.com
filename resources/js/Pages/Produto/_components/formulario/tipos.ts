@@ -65,6 +65,8 @@ export function camposPersonalizadosGravados(
 export interface CamposProduto extends Record<CampoPersonalizado, string> {
   name: string;
   sku: string;
+  /** UC-PCAD-44 · UC-PEDIT-45: o código de barras do fabricante. O variável tem um por linha da grade. */
+  ean?: string;
   unit_id: number | string;
   brand_id: number | string;
   category_id: number | string;
@@ -82,6 +84,8 @@ export interface CamposProduto extends Record<CampoPersonalizado, string> {
   origem_mercadoria: number;
   /** UC-PEDIT-37: o tipo do item ('' = não informado). Só o Editar tem o campo, e só o envia quando muda. */
   tipo_item?: string;
+  /** UC-PEDIT-44: como o kit sai na nota ('' = como a empresa). Só no Editar do composto, e só vai quando muda. */
+  kit_na_nota?: string;
   /** UC-VLOJ-160: coleção e estação da peça. Só existem com a chave `colecao` da empresa ligada. */
   colecao?: string;
   estacao?: string;
@@ -131,10 +135,12 @@ export type ErrosProduto = Partial<
   Record<
     | 'name'
     | 'sku'
+    | 'ean'
     | 'product_variation'
     | 'unit_id'
     | 'origem_mercadoria'
     | 'tipo_item'
+    | 'kit_na_nota'
     | 'colecao'
     | 'estacao'
     | 'ncm'

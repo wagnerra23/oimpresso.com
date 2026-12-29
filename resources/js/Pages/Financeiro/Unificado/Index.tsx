@@ -1315,7 +1315,7 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
   const clearSelection = useCallback(() => setSelectedRows(new Set()), []);
   // US-FIN-031 — endpoint bulk genérico (ownership Tier 0 de TODOS os ids +
   // limite 500 + audit trail no backend). Todas as ações em lote passam por ele.
-  const submitBulk = useCallback((action: 'baixar' | 'categoria' | 'plano_conta' | 'cancelar' | 'agrupar', payload: Record<string, number | string | null> = {}, onDone?: () => void) => {
+  const submitBulk = useCallback((action: 'baixar' | 'categoria' | 'plano_conta' | 'cancelar' | 'agrupar', payload: Record<string, number | string | null> = {}, onDone?: () => void, onErro?: (errs: Record<string, string>) => void) => {
     if (selectedRows.size === 0) return;
     router.post('/financeiro/unificado/bulk', {
       action,
@@ -1327,6 +1327,7 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
         onDone?.();
         clearSelection();
       },
+      onError: (errs) => onErro?.(errs as Record<string, string>),
     });
   }, [selectedRows, clearSelection]);
   // 2026-12-09: confirmação do agrupamento de parcelas.
@@ -1345,12 +1346,16 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
   // US-FIN-031 — plano de contas em lote (Sheet, mesmo padrão da categoria).
   const [bulkPlanoOpen, setBulkPlanoOpen] = useState(false);
   const [bulkPlanoId, setBulkPlanoId] = useState<number | null>(null);
+  // UC-FUNI-43: a recusa do lote (conta de despesa em conta a receber) aparece na gaveta.
+  const [bulkPlanoErro, setBulkPlanoErro] = useState<string | null>(null);
+  useEffect(() => setBulkPlanoErro(null), [bulkPlanoOpen, bulkPlanoId]);
   const submitBulkPlano = useCallback(() => {
     if (!bulkPlanoId) return;
+    setBulkPlanoErro(null);
     submitBulk('plano_conta', { plano_conta_id: bulkPlanoId }, () => {
       setBulkPlanoOpen(false);
       setBulkPlanoId(null);
-    });
+    }, (errs) => setBulkPlanoErro(Object.values(errs)[0] ?? 'Não foi possível aplicar. Nada foi alterado.'));
   }, [bulkPlanoId, submitBulk]);
   // US-FIN-031 — cancelar em lote: Sheet de confirmação destrutiva com o total
   // (REGRA MESTRE valor: apresentar o impacto ANTES de aplicar).
@@ -3028,6 +3033,7 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
                 ))}
               </SelectContent>
             </Select>
+            {bulkPlanoErro && <p role="alert" className="text-sm text-destructive-fg">{bulkPlanoErro}</p>}
             <Inline gap={2} className="pt-2 border-t border-border">
               <Button
                 size="sm"

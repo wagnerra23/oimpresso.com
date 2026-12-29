@@ -81,6 +81,12 @@ final class TravaDeEnvioAoCliente
         }
     }
 
+    /** Agora, dentro de {@see foraDaTrava()}? Quem enfileira guarda isto, porque na fila a exceção já fechou. */
+    public function suspensa(): bool
+    {
+        return self::$fora > 0;
+    }
+
     private function naLista(string $destino): bool
     {
         $destino = trim($destino);

@@ -153,20 +153,28 @@ class BancoHorasService
      *
      * @return int minutos vencidos agora
      */
-    public function expirarSaldosAntigos(): int
+    /**
+     * @param  int|null  $businessId  Só esta empresa; nulo = todas.
+     * @param  bool  $ensaio  Prévia antes de a empresa ligar a regra: vence mesmo com
+     *                        `banco_horas.vence_no_prazo` desligado. Quem chama desfaz a transação
+     *                        (`ponto:vencer-banco-horas --dry-run`); a rotina agendada nunca passa true.
+     */
+    public function expirarSaldosAntigos(?int $businessId = null, bool $ensaio = false): int
     {
         // D9.a Wave 16 OTel — rotina da madrugada, uma empresa de cada vez.
         return OtelHelper::span('ponto.banco_horas.expirar_saldos', [
             'module' => 'Ponto',
-        ], function () {
+        ], function () use ($businessId, $ensaio) {
             $parametros = app(ParametrosDaEmpresa::class);
             $total = $pessoas = 0;
 
             // SUPERADMIN: rotina sem sessão; cada consulta abaixo leva o business_id do saldo.
-            $saldos = DB::table('ponto_banco_horas_saldo')->where('saldo_minutos', '>', 0)->orderBy('id')->get(['colaborador_config_id', 'business_id']);
+            $saldos = DB::table('ponto_banco_horas_saldo')->where('saldo_minutos', '>', 0)
+                ->when($businessId !== null, fn ($q) => $q->where('business_id', $businessId))
+                ->orderBy('id')->get(['colaborador_config_id', 'business_id']);
             foreach ($saldos as $s) {
                 $biz = (int) $s->business_id;
-                if (! $parametros->valor($biz, 'banco_horas.vence_no_prazo', false)) {
+                if (! $ensaio && ! $parametros->valor($biz, 'banco_horas.vence_no_prazo', false)) {
                     continue;
                 }
                 $venceu = $this->vencer($biz, (int) $s->colaborador_config_id, (int) $parametros->valor($biz, 'banco_horas.prazo_compensacao_meses', 6));
@@ -176,6 +184,8 @@ class BancoHorasService
 
             // D9.b — só números somados, sem dado de pessoa.
             \Illuminate\Support\Facades\Log::info('ponto.banco_horas.expirar_saldos.concluido', [
+                'business_id'             => $businessId,
+                'ensaio'                  => $ensaio,
                 'colaboradores_afetados'  => $pessoas,
                 'total_minutos_expirados' => $total,
             ]);

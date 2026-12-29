@@ -441,7 +441,8 @@ class PurchaseOrderController extends Controller
             ),
         ])->values();
 
-        $restanteTotal = (float) $pedidos->sum('restante');
+        // Pedido encerrado não chega mais: o que faltou dele não conta.
+        $restanteTotal = (float) $pedidos->where('status', '!=', 'completed')->sum('restante');
 
         return [
             'linhas' => $pedidos->all(),

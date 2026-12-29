@@ -65,6 +65,7 @@ class ForjaServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
 
         Event::listen('eloquent.updated: ' . McpTask::class, AplicarRegrasDaEquipe::class);
+        Event::listen(\App\Events\MensagemDoSistemaResolvida::class, \Modules\Forja\Listeners\AtualizarEnvioDaTarefa::class);
 
         // Sem isto o comando existe no disco mas NUNCA chega ao Artisan — medido
         // 2026-07-28: `artisan project-mgmt:health` respondia "There are no commands

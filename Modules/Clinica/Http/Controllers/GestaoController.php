@@ -250,10 +250,10 @@ class GestaoController extends Controller
         [$biz] = $this->exigir($r, 'agenda', 'materiais');
         $lista = $this->lista($biz, 'clinica_materiais');
 
-        return $this->tela($r, 'Material de atendimento', '/clinica/gestao/materiais', 'O uso baixa o lote que vence primeiro. Lote vencido não é usado.')
+        return $this->tela($r, 'Material de atendimento', '/clinica/gestao/materiais', 'O uso baixa o lote que vence primeiro. Lote vencido ou bloqueado não é usado.')
             ->tabela('faltando', 'Abaixo do mínimo', ['material' => 'Material', 'saldo' => ['Tem', 'numero'], 'minimo' => ['Mínimo', 'numero']], array_map(fn ($m, $i) => ['id' => $i] + $m, $f = $mat->abaixoDoMinimo($biz), array_keys($f)), 'Nada abaixo do mínimo.')
             ->tabela('lotes', 'Lotes', ['material' => 'Material', 'lote' => 'Lote', 'validade' => ['Validade', 'data'], 'saldo' => ['Saldo', 'numero'], 'medida' => 'Medida', 'aviso' => ['Aviso', 'selo']],
-                array_map(fn ($l) => ['aviso' => $l['aviso'] === null ? null : T::selo($l['aviso'], $l['aviso'] === 'vencido' ? 'danger' : 'warning'), '_acoes' => ['descartar']] + $l, $mat->lotes($biz)), 'Nenhum lote com saldo.', [
+                array_map(fn ($l) => ['aviso' => $l['aviso'] === null ? null : T::selo($l['aviso'], in_array($l['aviso'], MateriaisDaClinica::NAO_USA, true) ? 'danger' : 'warning'), '_acoes' => ['descartar']] + $l, $mat->lotes($biz)), 'Nenhum lote com saldo.', [
                     'novo' => T::fazer('entrada', 'Entrada', '/clinica/gestao/materiais/entrada', [T::campo('material_id', 'Material', 'opcao', true, T::opcoes($lista)), T::campo('lote', 'Lote', 'texto', true), T::campo('validade', 'Validade', 'data'), T::campo('quantidade', 'Quantidade', 'moeda', true)]),
                     'acoes' => [T::fazer('descartar', 'Descartar', '/clinica/gestao/materiais/lotes/{id}/descartar', [T::campo('quantidade', 'Quantidade', 'moeda', true), T::campo('motivo', 'Motivo', 'texto', true)], ['perigo' => true])]])
             ->tabela('receitas', 'O que cada serviço usa', ['servico' => 'Serviço', 'material' => 'Material', 'quantidade' => ['Quantidade', 'numero']], DB::table('clinica_servico_materiais as x')->join('clinica_servicos as s', 's.id', '=', 'x.servico_id')->join('clinica_materiais as m', 'm.id', '=', 'x.material_id')
@@ -384,7 +384,8 @@ class GestaoController extends Controller
     /** @return array<int, string> */
     private function lista(int $biz, string $tabela): array
     {
-        return DB::table($tabela)->where('business_id', $biz)->where(in_array($tabela, ['clinica_unidades', 'clinica_salas'], true) ? 'ativa' : 'ativo', true)->orderBy('nome')->pluck('nome', 'id')->all();
+        return DB::table($tabela)->where('business_id', $biz)->where(in_array($tabela, ['clinica_unidades', 'clinica_salas'], true) ? 'ativa' : 'ativo', true)
+            ->when($tabela === 'clinica_materiais', fn ($q) => $q->where('tipo', MateriaisDaClinica::COMUM))->orderBy('nome')->pluck('nome', 'id')->all();
     }
 
     /** @return array<int, string> */
@@ -415,7 +416,7 @@ class GestaoController extends Controller
     }
 
     /** @return list<array{0: string, 1: string}> só o que a pessoa pode abrir e está ligado */
-    private function abas(Request $r): array
+    public function abas(Request $r): array
     {
         $u = $r->user();
         $biz = (int) $r->session()->get('user.business_id');
@@ -429,6 +430,9 @@ class GestaoController extends Controller
             $u->can('clinica.financeiro') ? ['Dinheiro', '/clinica/gestao/dinheiro'] : null,
             $u->can('clinica.financeiro') && $on('convenios') ? ['Convênios', '/clinica/gestao/convenios'] : null,
             $u->can('clinica.agenda') && $on('materiais') ? ['Material', '/clinica/gestao/materiais'] : null,
+            $on('lote_recolhido') && ($u->can('clinica.lote.bloquear') || EstoqueClinicoController::vePacientes($u, $biz)) ? ['Lote recolhido', '/clinica/gestao/lotes'] : null,
+            $u->can('clinica.controlados') && $on('controlados') ? ['Controlados', '/clinica/gestao/controlados'] : null,
+            $u->can('clinica.vacinas') && $on('vacinas') ? ['Vacinas', '/clinica/gestao/vacinas'] : null,
             $g ? ['Cadastros', '/clinica/gestao/cadastros'] : null,
             $g ? ['Privacidade', '/clinica/gestao/privacidade'] : null,
             $g ? ['Funções', '/clinica/gestao/funcoes'] : null,

@@ -72,6 +72,14 @@ on:
       - 'Modules/Restaurante/Routes/**'
       - 'tests/Support/RestaurantePacote.php'
       - 'app/Utils/RestaurantUtil.php'
+      - 'app/Utils/TransactionUtil.php'  # UC-MODIF-08: o insumo do adicional baixa aqui
+      - 'app/TransactionSellLine.php'  # UC-MODIF-14..18
+      - 'app/Observers/InsumoDoRascunhoObserver.php'  # UC-MODIF-14..18
+      - 'app/Observers/TransactionMargemMinimaObserver.php'  # UC-MODIF-14..18
+      - 'app/Services/Loja/SeparacaoDaLoja.php'  # UC-MODIF-14..18
+      - 'app/Http/Controllers/UnitController.php'  # UC-MODIF-14..18
+      - 'app/Http/Controllers/SellPosController.php'  # UC-MODIF-14..18
+      - 'app/Http/Controllers/SellController.php'  # UC-MODIF-14..18
       - 'Modules/Restaurante/Resources/js/Pages/Restaurante/**'
       - 'tests/Feature/Restaurante/**'
       - 'app/Http/Controllers/ContactController.php'
@@ -190,7 +198,10 @@ on:
       - 'scripts/casos-backlog/telas.json'
       - 'database/migrations/*_create_doc_casos_marcas_e_permissoes.php'
       - 'resources/js/Pages/Documentacao/CasosPorTela*'
-      - 'tests/Feature/Documentacao/CasosPorTela*'
+      - 'tests/Feature/Documentacao/**'
+      - 'app/Http/Controllers/DocumentacaoController.php'
+      - 'app/Console/Commands/DocumentacaoNivelInternoCommand.php'
+      - 'database/migrations/*_add_documentacao_interno_ver_permission.php'
       - 'database/schema/mysql-schema.sql'
       - 'database/factories/UserFactory.php'
       - '.github/workflows/acessos-pest.yml'
@@ -222,6 +233,14 @@ jobs:
               - 'Modules/Restaurante/Routes/**'
               - 'tests/Support/RestaurantePacote.php'
               - 'app/Utils/RestaurantUtil.php'
+              - 'app/Utils/TransactionUtil.php'  # UC-MODIF-08: o insumo do adicional baixa aqui
+              - 'app/TransactionSellLine.php'  # UC-MODIF-14..18
+              - 'app/Observers/InsumoDoRascunhoObserver.php'  # UC-MODIF-14..18
+              - 'app/Observers/TransactionMargemMinimaObserver.php'  # UC-MODIF-14..18
+              - 'app/Services/Loja/SeparacaoDaLoja.php'  # UC-MODIF-14..18
+              - 'app/Http/Controllers/UnitController.php'  # UC-MODIF-14..18
+              - 'app/Http/Controllers/SellPosController.php'  # UC-MODIF-14..18
+              - 'app/Http/Controllers/SellController.php'  # UC-MODIF-14..18
               - 'Modules/Restaurante/Resources/js/Pages/Restaurante/**'
               - 'tests/Feature/Restaurante/**'
               - 'app/Http/Controllers/ContactController.php'
@@ -338,7 +357,10 @@ jobs:
               - 'scripts/casos-backlog/telas.json'
               - 'database/migrations/*_create_doc_casos_marcas_e_permissoes.php'
               - 'resources/js/Pages/Documentacao/CasosPorTela*'
-              - 'tests/Feature/Documentacao/CasosPorTela*'
+              - 'tests/Feature/Documentacao/**'
+              - 'app/Http/Controllers/DocumentacaoController.php'
+              - 'app/Console/Commands/DocumentacaoNivelInternoCommand.php'
+              - 'database/migrations/*_add_documentacao_interno_ver_permission.php'
               - 'database/schema/mysql-schema.sql'
               - 'database/factories/UserFactory.php'
               - '.github/workflows/acessos-pest.yml'
@@ -392,7 +414,8 @@ jobs:
             tests/Feature/Configuracoes/ \
             tests/Feature/Restaurante/ \
             tests/Feature/CutoverMenu/RelatoriosSemXInertiaTest.php \
-            tests/Feature/Documentacao/CasosPorTelaContratoTest.php
+            tests/Feature/Documentacao/CasosPorTelaContratoTest.php \
+            tests/Feature/Documentacao/DocumentacaoInternoContratoTest.php
 
       # A régua honesta desta lane é `assertions`, NÃO "0 failed": skip sai exit 0
       # e 18 dos 22 pulam fora do MySQL. Se o sumário mostrar muitos casos com 0

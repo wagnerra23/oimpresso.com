@@ -646,8 +646,9 @@ class BusinessController extends Controller
             $business->save();
             app(RegistroDeAcesso::class)->daEmpresa($business, $antes);
 
-            //update session data
-            $request->session()->put('business', $business);
+            // UC-EMP-30: a sessão guarda a linha relida do banco. O fill() deixa os números do formulário como texto, e o
+            // Carbon 3 recusa texto em addDays(). Depois do RegistroDeAcesso, que compara o que foi preenchido.
+            $request->session()->put('business', $business->refresh());
 
             //Update Currency details
             $currency = Currency::find($business->currency_id);

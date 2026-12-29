@@ -10,6 +10,7 @@ use App\CustomerGroup;
 use App\Product;
 use App\PurchaseLine;
 use App\Services\Estoque\PortaDoMovimento;
+use App\Services\Suprimentos\PapelEmKg;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\TaxRate;
 use App\Transaction;
@@ -611,6 +612,7 @@ class PurchaseController extends Controller
         $this->assertPurchaseOrderRefsBelongTo($request); // US-COM-029
         $this->assertPurchaseOrdersAprovados($request); // US-COM-032
         $negocio = (int) $request->session()->get('user.business_id');
+        $this->papelEmFolhas($negocio, $request); // US-ESTOQUE-040: antes de conferir quantidade, pedido e total
         $notaId = $request->integer('nota_id'); // US-COM-003: a compra que nasce da nota do fornecedor
 
         // Validação FORA do try: dentro dele a ValidationException era engolida pelo catch
@@ -740,6 +742,9 @@ class PurchaseController extends Controller
 
             $purchase_lines = [];
             $purchases = $request->input('purchases') ?? [];
+            if ($notaId > 0) {
+                $purchases = array_map(fn (array $l) => ['custo_do_cadastro' => $l['purchase_price_inc_tax']] + $l, $purchases);
+            }
 
             $this->productUtil->createOrUpdatePurchaseLines($transaction, $purchases, $currency_details, $enable_product_editing);
             $custoDaRegra?->aoReceber($transaction);
@@ -1698,6 +1703,7 @@ class PurchaseController extends Controller
                     $query->where('products.name', 'like', '%'.$term.'%');
                     $query->orWhere('sku', 'like', '%'.$term.'%');
                     $query->orWhere('sub_sku', 'like', '%'.$term.'%');
+                    $query->orWhere('variations.ean', 'like', '%'.$term.'%');
                 })
                 ->active()
                 ->where('business_id', $business_id)
@@ -2017,7 +2023,23 @@ class PurchaseController extends Controller
             'product_name' => $product->name,
             'type' => $product->type,
             'unit_cost' => (float) (optional($variations->first())->default_purchase_price ?? 0),
+            // US-ESTOQUE-040: kg por folha de cada papel cadastrado; nulo sem a regra.
+            'papel' => app(PapelEmKg::class)->pesos((int) $business_id, $variations->map(fn ($v) => (int) $v->id)->all()) ?: null,
         ], $layout));
+    }
+
+    /** O item comprado em kg vira folha aqui, para dali em diante a compra ser uma compra em folhas como outra qualquer. */
+    private function papelEmFolhas(int $empresa, Request $request): void
+    {
+        $itens = $request->input('purchases');
+        if (! is_array($itens)) {
+            return;
+        }
+        try {
+            $request->merge(['purchases' => app(PapelEmKg::class)->converter($empresa, $itens)]);
+        } catch (\DomainException $e) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['purchases' => $e->getMessage()]);
+        }
     }
 
     /**

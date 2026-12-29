@@ -9,10 +9,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Modules\Spreadsheet\Entities\Spreadsheet;
 use Modules\Spreadsheet\Entities\SpreadsheetShare;
 use Modules\Spreadsheet\Http\Requests\MoveToFolderRequest;
+use Modules\Spreadsheet\Http\Requests\ShareSpreadsheetRequest;
 use Modules\Spreadsheet\Http\Requests\StoreFolderRequest;
+use Modules\Spreadsheet\Http\Requests\StoreSpreadsheetRequest;
 use Modules\Spreadsheet\Http\Requests\UpdateSpreadsheetRequest;
 use Modules\Spreadsheet\Notifications\SpreadsheetShared;
 use Modules\Spreadsheet\Services\SpreadsheetService;
@@ -102,10 +105,10 @@ class SpreadsheetController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param  Request  $request
+     * @param  StoreSpreadsheetRequest  $request  tamanho de `sheet_data` e pasta do negócio (lote 1.3)
      * @return Response
      */
-    public function store(Request $request)
+    public function store(StoreSpreadsheetRequest $request)
     {
         $business_id = request()->session()->get('user.business_id');
 
@@ -142,7 +145,8 @@ class SpreadsheetController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || auth()->user()->can('create.spreadsheet') || auth()->user()->can('access.spreadsheet'))) {
+        // O pacote vale aqui também: o menu escondia, a rota abria (auditoria Spreadsheet, lote 1.2).
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'spreadsheet_module') && (auth()->user()->can('create.spreadsheet') || auth()->user()->can('access.spreadsheet'))))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -156,17 +160,6 @@ class SpreadsheetController extends Controller
         }
 
         return Inertia::render('Spreadsheet/Editor', $this->propsDoEditor($spreadsheet));
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return Response
-     */
-    public function edit($id)
-    {
-        return view('spreadsheet::edit');
     }
 
     /**
@@ -184,9 +177,7 @@ class SpreadsheetController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || auth()->user()->can('create.spreadsheet'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigePodeCriar((int) $business_id);
 
         try {
             $validated = $request->validated();
@@ -199,9 +190,23 @@ class SpreadsheetController extends Controller
                                 ->firstOrFail();
 
             if (! empty($spreadsheet)) {
-                Spreadsheet::where('business_id', $business_id)
-                        ->where('id', $id)
-                        ->update($input);
+                // Pelo Model, não por `->update()` em massa, para o histórico registrar a edição (decisão [W]
+                // 2026-12-29: quem e quando, sem o conteúdo). O `sheet_data` vai cru, já em JSON, como antes:
+                // pelo cast `array` um conteúdo nulo viraria NULL em vez de "null".
+                // A trava faz a segunda gravação simultânea esperar a primeira e comparar com o que ela deixou.
+                $planilha = Spreadsheet::where('business_id', $business_id)->where('id', $id)->lockForUpdate()->firstOrFail();
+                $atual = $this->versaoDaPlanilha($planilha);
+                $planilha->setRawAttributes(array_merge($planilha->getAttributes(), $input));
+                // Quem abriu uma versão que já não é a do banco não grava por cima. Mandar o que já está gravado
+                // (clique duplo) passa. Sem `versao`, aba aberta antes desta regra, grava como antes.
+                if (! empty($validated['versao']) && ! hash_equals($atual, $validated['versao']) && $planilha->isDirty(['name', 'sheet_data'])) {
+                    throw ValidationException::withMessages([
+                        'versao' => 'Outra gravação mudou esta planilha depois que você a abriu. Nada foi gravado, e as suas alterações continuam nesta tela.',
+                    ]);
+                }
+                $planilha->save();
+                // A tela segue com a versão que ela gravou, não com a de quem gravar logo depois.
+                session()->flash('spreadsheet_versao', ['id' => (int) $planilha->id, 'versao' => $this->versaoDaPlanilha($planilha)]);
             }
 
             DB::commit();
@@ -213,16 +218,14 @@ class SpreadsheetController extends Controller
             // `Exception` sem `use` resolvia para uma classe inexistente deste namespace: o catch nunca
             // pegava nada e a transação ficava aberta segurando lock (lane spreadsheet-pest, erro 1205).
             DB::rollBack();
-            if ($e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
-                throw $e; // planilha fora do alcance segue 404, como antes
+            if ($e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof ValidationException) {
+                throw $e; // fora do alcance segue 404; versão antiga volta com o aviso
             }
 
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
-            $output = [
-                'success' => false,
-                'msg' => __('messages.something_went_wrong'),
-            ];
+            // Como erro, não como `status`: a tela só diz "salva" quando gravou mesmo.
+            throw ValidationException::withMessages(['gravar' => __('messages.something_went_wrong')]);
         }
 
         return redirect()
@@ -240,18 +243,22 @@ class SpreadsheetController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || auth()->user()->can('create.spreadsheet'))) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->exigePodeCriar((int) $business_id);
 
         if (request()->ajax()) {
             try {
                 DB::beginTransaction();
 
-                Spreadsheet::where('business_id', $business_id)
+                // Pelo Model, para o histórico registrar a exclusão. Os compartilhamentos saem antes, um a um,
+                // e cada um deixa o seu registro; a cascata do banco fica como rede.
+                $planilha = Spreadsheet::where('business_id', $business_id)
                     ->where('created_by', auth()->user()->id)
                     ->where('id', $id)
-                    ->delete();
+                    ->first();
+                if ($planilha !== null) {
+                    SpreadsheetShare::where('sheet_spreadsheet_id', $planilha->id)->get()->each->delete();
+                    $planilha->delete();
+                }
 
                 DB::commit();
                 $output = [
@@ -331,7 +338,7 @@ class SpreadsheetController extends Controller
         }
     }
 
-    public function postShareSpreadsheet(Request $request)
+    public function postShareSpreadsheet(ShareSpreadsheetRequest $request)
     {
         $business_id = request()->session()->get('user.business_id');
 
@@ -376,10 +383,11 @@ class SpreadsheetController extends Controller
                                     $notify_to_shared_ids = array_unique(array_merge($notify_to_shared_ids, $users));
                                 }
                             }
+                            // `->get()->each->delete()`: um a um, para cada remoção ficar no histórico.
                             SpreadsheetShare::where('sheet_spreadsheet_id', $sheet_id)
                                 ->where('shared_with', $shared_with)
                                 ->whereNotIn('shared_id', $existing_shared_ids)
-                                ->delete();
+                                ->get()->each->delete();
                         }
                     }
 
@@ -387,19 +395,19 @@ class SpreadsheetController extends Controller
                 if (empty($shares['todo'])) {
                     SpreadsheetShare::where('sheet_spreadsheet_id', $sheet_id)
                             ->where('shared_with', 'todo')
-                            ->delete();
+                            ->get()->each->delete();
                 }
 
                 if (empty($shares['user'])) {
                     SpreadsheetShare::where('sheet_spreadsheet_id', $sheet_id)
                             ->where('shared_with', 'user')
-                            ->delete();
+                            ->get()->each->delete();
                 }
 
                 if (empty($shares['role'])) {
                     SpreadsheetShare::where('sheet_spreadsheet_id', $sheet_id)
                             ->where('shared_with', 'role')
-                            ->delete();
+                            ->get()->each->delete();
                 }
 
                 if (! empty($notify_to_shared_ids)) {
@@ -444,9 +452,10 @@ class SpreadsheetController extends Controller
         try {
             $input = $request->only(['name']);
             if ($folder_id !== null) {
+                // Pelo Model, para o histórico registrar quem renomeou (update em massa não dispara evento).
                 Category::where('business_id', $business_id)
-                        ->where('id', $folder_id)
                         ->where('category_type', 'spreadsheet')
+                        ->findOrFail($folder_id)
                         ->update($input);
             } else {
                 $input['parent_id'] = 0;
@@ -483,9 +492,9 @@ class SpreadsheetController extends Controller
 
         // Só quem criou move (superadmin: qualquer uma do negócio); de outro negócio ou de colega dá 404.
         $planilha = $this->planilhaDoDono($business_id, (int) $request->input('spreadsheet_id'));
-        Spreadsheet::where('business_id', $business_id)
-                ->where('id', $planilha->id)
-                ->update(['folder_id' => $destino]);
+        // Pelo Model, para o histórico registrar a troca de pasta.
+        $planilha->folder_id = $destino;
+        $planilha->save();
 
         $output = ['success' => true,
             'msg' => __('lang_v1.success'),
@@ -561,6 +570,12 @@ class SpreadsheetController extends Controller
         return $filtrado;
     }
 
+    /** Impressão do nome e do conteúdo gravados. `updated_at` não serve: tem precisão de segundo e muda ao mover de pasta. */
+    private function versaoDaPlanilha(Spreadsheet $planilha): string
+    {
+        return hash('sha256', $planilha->getRawOriginal('name')."\0".$planilha->getRawOriginal('sheet_data'));
+    }
+
     /**
      * Props do editor React. DTO explícito: nada de business_id nem created_by cru.
      *
@@ -576,6 +591,11 @@ class SpreadsheetController extends Controller
         if (is_string($dados)) {
             $dados = json_decode($dados, true);
         }
+
+        $gravada = session('spreadsheet_versao');
+        $versao = is_array($gravada) && ($gravada['id'] ?? null) === (int) $spreadsheet->id
+            ? (string) $gravada['versao']
+            : $this->versaoDaPlanilha($spreadsheet);
 
         $voltar = action([self::class, 'index']);
         if (! $minha) {
@@ -593,6 +613,7 @@ class SpreadsheetController extends Controller
                 'nome'  => (string) $spreadsheet->name,
                 'dados' => is_array($dados) ? array_values($dados) : null,
                 'minha' => $minha,
+                'versao' => $versao,
             ],
             'pasta_id'    => null,
             'pode_gravar' => auth()->user()->can('superadmin') || auth()->user()->can('create.spreadsheet'),
@@ -612,7 +633,8 @@ class SpreadsheetController extends Controller
     private function planilhaAcessivel(int $business_id, int $id)
     {
         $user_id = (int) request()->session()->get('user.id');
-        $role_id = User::find($user_id)?->roles()->first()?->id;
+        // Todos os papéis: com `->first()` quem tinha dois só via o compartilhado com o primeiro (lote 1.5).
+        $role_ids = $this->papeisDoUsuario($user_id);
         $todo_ids = $this->moduleUtil->getModuleData('getAssignedTaskForUser', $user_id)['Essentials'] ?? [];
 
         $query = Spreadsheet::where('sheet_spreadsheets.business_id', $business_id)
@@ -623,11 +645,11 @@ class SpreadsheetController extends Controller
             });
 
         if (! auth()->user()->can('superadmin')) {
-            $query->where(function ($q) use ($user_id, $role_id, $todo_ids) {
+            $query->where(function ($q) use ($user_id, $role_ids, $todo_ids) {
                 $q->where('sheet_spreadsheets.created_by', $user_id)
                     ->orWhere(fn ($q) => $q->where('SSS.shared_id', $user_id)->where('SSS.shared_with', 'user'));
-                if ($role_id !== null) {
-                    $q->orWhere(fn ($q) => $q->where('SSS.shared_id', $role_id)->where('SSS.shared_with', 'role'));
+                if (! empty($role_ids)) {
+                    $q->orWhere(fn ($q) => $q->whereIn('SSS.shared_id', $role_ids)->where('SSS.shared_with', 'role'));
                 }
                 if (! empty($todo_ids)) {
                     $q->orWhere(fn ($q) => $q->whereIn('SSS.shared_id', $todo_ids)->where('SSS.shared_with', 'todo'));
@@ -636,6 +658,12 @@ class SpreadsheetController extends Controller
         }
 
         return $query;
+    }
+
+    /** Ids de todos os papéis do usuário. */
+    private function papeisDoUsuario(int $user_id): array
+    {
+        return User::find($user_id)?->roles()->pluck('roles.id')->map(fn ($id) => (int) $id)->all() ?? [];
     }
 
     /**
@@ -649,7 +677,8 @@ class SpreadsheetController extends Controller
     private function planilhasVisiveis(int $business_id)
     {
         $user_id = (int) request()->session()->get('user.id');
-        $role_id = User::find($user_id)?->roles()->first()?->id;
+        // Todos os papéis: com `->first()` quem tinha dois só via o compartilhado com o primeiro (lote 1.5).
+        $role_ids = $this->papeisDoUsuario($user_id);
         $todo_ids = $this->moduleUtil->getModuleData('getAssignedTaskForUser', $user_id)['Essentials'] ?? [];
 
         $query = Spreadsheet::with(['createdBy', 'shares'])
@@ -657,11 +686,11 @@ class SpreadsheetController extends Controller
             ->leftJoin('sheet_spreadsheet_shares as SSS', 'sheet_spreadsheets.id', '=', 'SSS.sheet_spreadsheet_id');
 
         if (! auth()->user()->can('superadmin')) {
-            $query->where(function ($q) use ($user_id, $role_id, $todo_ids) {
+            $query->where(function ($q) use ($user_id, $role_ids, $todo_ids) {
                 $q->where('sheet_spreadsheets.created_by', $user_id)
                     ->orWhere(fn ($q) => $q->where('SSS.shared_id', $user_id)->where('SSS.shared_with', 'user'));
-                if ($role_id !== null) {
-                    $q->orWhere(fn ($q) => $q->where('SSS.shared_id', $role_id)->where('SSS.shared_with', 'role'));
+                if (! empty($role_ids)) {
+                    $q->orWhere(fn ($q) => $q->whereIn('SSS.shared_id', $role_ids)->where('SSS.shared_with', 'role'));
                 }
                 if (! empty($todo_ids)) {
                     $q->orWhere(fn ($q) => $q->whereIn('SSS.shared_id', $todo_ids)->where('SSS.shared_with', 'todo'));

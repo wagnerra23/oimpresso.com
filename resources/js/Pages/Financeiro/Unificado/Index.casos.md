@@ -5,10 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
+
+> ℹ️ **2026-12-29 (G-6): plano de contas em lote e na baixa.** A gaveta "Plano de contas em lote" mostra a recusa do servidor (UC-FUNI-43). Os demais UCs não mudam de texto nem foram reexecutados.
 
 > ℹ️ **2026-12-24 (G-6): multa e juros, desfazer recebimento e renegociar.** A gaveta de recebimento propõe multa e juros da parcela vencida (chave `juros_no_crediario`, UC-VLOJ-139 a 144); o recebimento se desfaz com motivo, para quem já tinha a permissão no celular (UC-VLOJ-150 a 153); parcelas da mesma cliente viram um acordo novo (chave `crediario`, UC-VLOJ-154 a 158). Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado.
 
@@ -1516,6 +1518,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Aceite:** Dado a função ligada e nenhuma conta com saldo do banco · Quando recebo a conta de 100,00 · Então o Saldo previsto continua o mesmo · E com saldo do banco informado nada é somado duas vezes.
 - **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-FUNI-39`.
 - **Regressão que defende:** o cartão principal caindo a zero logo depois do recebimento.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-43 · Trocar o plano em lote ou na baixa não vira a conta de lado `[valor]`
+- **Aceite:** Dado uma conta a receber de 1.000,00 e uma a pagar de 300,00 · Quando troco o plano das duas de uma vez para uma conta de despesa · Então o lote inteiro é recusado com o motivo, e a DRE não muda · E receber a conta escolhendo um plano de despesa também é recusado, sem registrar o recebimento · E a conta inativa ou de grupo é recusada · E a devolução a pagar, que já nasce em conta de dedução, continua podendo ser paga.
+- **Teste:** `Modules/Financeiro/Tests/Feature/PlanoCombinaComLancamentoContratoTest.php` e `tests/js/financeiro-unificado-usabilidade.test.tsx` — `UC-FUNI-43`.
+- **Regressão que defende:** 1.000,00 a receber movidos para despesa saíam da receita e entravam como gasto: 2.000,00 de diferença no resultado.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

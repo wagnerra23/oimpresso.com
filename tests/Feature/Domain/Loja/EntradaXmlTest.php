@@ -75,6 +75,31 @@ it('UC-VLOJ-300 · a nota vira compra: casa o cinto pelo código de barras, cria
     expect([$forn->name, $forn->type, $forn->tax_number])->toBe(['Confecções Modelo Ltda', 'supplier', Nota::CNPJ_FORNECEDOR]);
 });
 
+it('UC-VLOJ-813 · IPI e ST da linha entram no custo da peça, o que a empresa recupera fica fora, e a compra segue com o total da nota', function () {
+    DB::table('business')->where('id', $this->biz)->update(['enable_editing_product_from_purchase' => 1]);
+    // Cinto: 4 un = 100,00, com IPI 8, ST 4, PIS 2 e Cofins 6. Nota: 700 − 35 + 20 + 8 + 4 = 697.
+    $doCinto = '<ICMS><ICMSSN202><orig>0</orig><CSOSN>202</CSOSN><vICMSST>4.00</vICMSST></ICMSSN202></ICMS><IPI><IPITrib><vIPI>8.00</vIPI></IPITrib></IPI>'
+        .'<PIS><PISAliq><vPIS>2.00</vPIS></PISAliq></PIS><COFINS><COFINSAliq><vCOFINS>6.00</vCOFINS></COFINSAliq></COFINS></imposto>';
+    $gerar = function (int $numero, ?int $fora) use ($doCinto): array {
+        app(App\Services\Suprimentos\RegrasDeSuprimentos::class)->definir($this->biz, 'impostos_fora_do_custo', $fora);
+        $xml = preg_replace('#<ICMS>.*?</imposto>#s', $doCinto, Nota::xml($numero, $this->itens, ['vDesc' => 35, 'vFrete' => 20, 'vIPI' => 8, 'vST' => 4]), 1);
+        $id = ($this->gerar)(($this->enviar)($xml)->assertOk()->json('id'), [($this->existe)($this->cinto->variationId(), 4), ($this->nova)("Vestido {$numero}", $this->grade)])->assertOk()->json('compra_id');
+        $t = DB::table('transactions')->where('id', $id)->first();
+        $l = DB::table('purchase_lines')->where('transaction_id', $id)->where('variation_id', $this->cinto->variationId())->first();
+        // Segundo caminho: linhas − desconto + frete + o que ficou fora delas = total da nota.
+        $soma = DB::table('purchase_lines')->where('transaction_id', $id)->get()->sum(fn ($x) => $x->quantity * $x->purchase_price_inc_tax);
+        expect(round($soma - $t->discount_amount + $t->shipping_charges + $t->additional_expense_value_1, 2))->toBe(697.0)
+            ->and(round($soma, 2))->toBe((float) $t->total_before_tax)->and((float) $t->final_total)->toBe(697.0);
+
+        return [(float) $l->purchase_price_inc_tax, (float) $l->item_tax, (float) $t->additional_expense_value_1,
+            (float) DB::table('variations')->where('id', $this->cinto->variationId())->value('default_purchase_price')];
+    };
+    // Sem recuperar nada: (100 + 8 + 4) ÷ 4 = 28, sendo 3 de imposto; nada fica fora das linhas.
+    expect($gerar(514, null))->toBe([28.0, 3.0, 0.0, 28.0]);
+    // Recupera PIS, Cofins e IPI (2 + 4): (112 − 8 − 8) ÷ 4 = 24, sendo 1 de ST; os 16 a recuperar ficam no valor a pagar.
+    expect($gerar(515, 6))->toBe([24.0, 1.0, 16.0, 24.0]);
+});
+
 it('UC-VLOJ-301 · a mesma nota não entra duas vezes, nem pelo arquivo nem pela compra; excluir a compra solta a nota', function () {
     $xml = Nota::xml(502, [['CT-9', $this->ean, 'CINTO COURO', 4, 100.0]]);
     $nota = ($this->enviar)($xml)->assertOk()->json('id');

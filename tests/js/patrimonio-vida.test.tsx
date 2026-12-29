@@ -38,6 +38,18 @@ it('UC-VIDA-01 · desfazer a baixa usa o evento certo, e o prejuízo aparece em 
   expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
 });
 
+it('UC-VIDA-01 · clique duplo em Salvar manda uma vez, e a resposta de envio repetido não quebra a tela', async () => {
+  resposta = { status: 200, corpo: { success: 1, mensagem: 'Este lançamento já foi enviado.' } };
+  abrir({ bem: bem() });
+  fireEvent.click(screen.getByRole('button', { name: 'Lançar manutenção' }));
+  const salvar = screen.getByRole('button', { name: 'Salvar' });
+  fireEvent.click(salvar);
+  fireEvent.click(salvar);
+  expect(await screen.findByText('Este lançamento já foi enviado.')).toBeTruthy();
+  expect(enviados).toHaveLength(1);
+  expect(screen.getByRole('heading', { name: /Plotter/ })).toBeTruthy();
+});
+
 it('UC-VIDA-03 · lança a manutenção com número brasileiro e mostra o erro do servidor sem perder o que foi digitado', async () => {
   resposta = { status: 422, corpo: { message: 'Diga o que foi feito.' } };
   abrir({ bem: bem() });

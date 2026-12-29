@@ -143,11 +143,7 @@ class UpdateTituloRequest extends FormRequest
             return; // exists rule já tratou — defesa redundante
         }
 
-        $permitidos = $titulo->tipo === 'receber'
-            ? ['receita', 'ativo']
-            : ['despesa', 'custo', 'passivo'];
-
-        if (! in_array($plano->tipo, $permitidos, true)) {
+        if (! $plano->serveParaTitulo((string) $titulo->tipo)) {
             // PR D — G12 audit log violação coerência. Se taxa > 0.1% sinaliza
             // bug UI (frontend filter quebrado) OU tentativa tampering.
             Log::warning('financeiro.plano_coerencia.violada', [

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /**
  * KbDriftDetectorCommandTest — Wave 23 KB §G4 — testes do kb:drift-detector.
+ * @covers-us US-KB-010
  *
  * Cobre:
  *   - --business-id obrigatório (Tier 0 ADR 0093)

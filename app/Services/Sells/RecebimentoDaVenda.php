@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Sells;
 
 use App\Services\Loja\AcrescimoPorAtraso;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -25,7 +26,7 @@ use Illuminate\Support\Facades\Schema;
 final class RecebimentoDaVenda
 {
     /**
-     * @return array{situacao: string, texto: string, valor_total: float, valor_recebido: float, valor_aberto: float, vencimento: string|null, recebido_em: string|null, titulo_id: int|null, conta_bancaria: bool}|null
+     * @return array{situacao: string, texto: string, valor_total: float, valor_recebido: float, valor_aberto: float, vencimento: string|null, recebido_em: string|null, titulo_id: int|null, conta_bancaria: bool, valor_a_cobrar?: float, parcela?: array{numero: int, total: int, ha_outras: bool}}|null
      */
     public function recebivel(int $businessId, int $transactionId): ?array
     {
@@ -49,7 +50,7 @@ final class RecebimentoDaVenda
         $titulos = DB::table('fin_titulos')->where('business_id', $businessId)
             ->where('origem', 'venda')->where('origem_id', $transactionId)->where('tipo', 'receber')
             ->whereNull('deleted_at')->where('status', '!=', 'cancelado')
-            ->get(['id', 'status', 'valor_aberto', 'vencimento', 'metadata']);
+            ->get(['id', 'status', 'valor_aberto', 'vencimento', 'metadata', 'parcela_numero', 'parcela_total']);
         if ($titulos->isEmpty()) {
             return $venda->payment_status === 'paid'
                 ? ['situacao' => 'recebido', 'texto' => 'Recebido no caixa.', 'valor_recebido' => self::reais($total), 'valor_aberto' => 0.0] + $base
@@ -78,7 +79,7 @@ final class RecebimentoDaVenda
         ]);
 
         if ($abertos->isNotEmpty()) {
-            $dados += $this->aCobrar($businessId, $abertos->first(), $aberto);
+            $dados += $this->aCobrar($businessId, $abertos->first(), $aberto) + self::parcelaDaVez($titulos, $abertos);
         }
 
         if ($aberto === 0) {
@@ -93,8 +94,9 @@ final class RecebimentoDaVenda
     }
 
     /**
-     * O que propor no campo Valor quando não é o aberto inteiro da venda: na venda em parcelas o botão recebe a
-     * primeira em aberto (chave `crediario`), e a vencida leva a multa e os juros da loja (chave `juros_no_crediario`).
+     * O que propor no campo Valor quando não é o aberto inteiro da venda: o botão recebe um título só, a primeira
+     * parcela em aberto, e a baixa corta no aberto dele o que vier a mais. Por isso vale para toda venda em parcelas,
+     * com ou sem a chave `crediario` (UC-SH-30). A vencida leva a multa e os juros da loja (chave `juros_no_crediario`).
      *
      * @return array{valor_a_cobrar?: float}
      */
@@ -107,11 +109,29 @@ final class RecebimentoDaVenda
             $meta = (array) json_decode((string) $titulo->metadata, true);
             $d = AcrescimoPorAtraso::calcular($principal, substr((string) $titulo->vencimento, 0, 10), now()->toDateString(), $taxas, $meta[AcrescimoPorAtraso::PAGO_ATE] ?? null);
             $acrescimo = $d['multa'] + $d['juros'];
-        } elseif (! app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, 'crediario')) {
-            return [];
         }
 
         return $principal + $acrescimo === $abertoDaVenda ? [] : ['valor_a_cobrar' => self::reais($principal + $acrescimo)];
+    }
+
+    /**
+     * Qual parcela o botão recebe agora. O título da venda não leva número: é a 1ª (`TituloAutoService`), e o total
+     * vem das outras. Venda sem parcelas não tem esta chave.
+     *
+     * @param  Collection<int, \stdClass>  $titulos  os vivos da venda
+     * @param  Collection<int, \stdClass>  $abertos  os em aberto, na ordem do vencimento
+     * @return array{parcela?: array{numero: int, total: int, ha_outras: bool}}
+     */
+    private static function parcelaDaVez(Collection $titulos, Collection $abertos): array
+    {
+        // As em aberto primeiro: a parcela já recebida guarda o total do plano da época em que foi paga.
+        $total = (int) ($abertos->max('parcela_total') ?? $titulos->max('parcela_total'));
+
+        return $total < 2 ? [] : ['parcela' => [
+            'numero' => (int) ($abertos->first()->parcela_numero ?? 1),
+            'total' => $total,
+            'ha_outras' => $abertos->count() > 1,
+        ]];
     }
 
     /** Alguma emissão automática do NfeBrasil ligada (as duas nascem desligadas e assim ficam). */

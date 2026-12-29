@@ -52,7 +52,7 @@ Adicionar peças (variations) à OS pra cobrar do cliente. Form com lista editá
 
 ## Automation Anti-hooks
 
-- ❌ NÃO consome estoque ao salvar parts (a baixa é na conclusão da OS, `VendaDaOs`)
+- ❌ NÃO consome estoque ao salvar parts (a baixa é na conclusão da OS, `VendaDaOs`). Com a OS já aprovada no fluxo, salvar ajusta só a reserva (UC-JSP-11)
 - ❌ NÃO chama LLM
 
 ## Histórico
@@ -61,3 +61,5 @@ Adicionar peças (variations) à OS pra cobrar do cliente. Form com lista editá
 |---|---|---|
 | 2026-05-15 | Agent W3-E | Inicial |
 | 2026-12-21 | [W+C] | Decisão [W]: a venda da OS soma as peças e baixa o estoque; a tela avisa |
+| 2026-12-28 | [W+C] | Salvar peças ajusta a reserva da OS já aprovada; o saldo não muda |
+| 2026-12-29 | [W+C] | O pedido de conclusão é de uma OS só (UC-JSP-13); concluída ou com venda valendo, as peças não mudam (UC-JSP-14); no celular a lista cabe na tela |

@@ -388,6 +388,8 @@ it('UC-S16 · empresa nova nasce com cliente, numeração e recibo em português
 // ── Filtro "vencida" da lista ────────────────────────────────────────────────
 
 it('o filtro de vencidas traz só o que passou do prazo e ainda deve, em dias ou em meses, da própria empresa', function () {
+    // Relógio da aplicação atrás do relógio do banco: quem decide o que venceu é o "hoje" da empresa, não o CURDATE() do MySQL.
+    $this->travelTo(now()->subDays(3)->setTime(22, 0));
     $prazo = fn (string $data, int $n, string $tipo, array $mais = []): array => $mais + ['payment_status' => 'due', 'transaction_date' => $data,
         'pay_term_number' => $n, 'pay_term_type' => $tipo];
     $ha = fn (int $dias): string => now()->subDays($dias)->format('Y-m-d 10:00:00');

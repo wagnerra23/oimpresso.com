@@ -100,6 +100,8 @@ class KbAnswerService
      * exatamente a mesma resposta ao usuário ("não encontrei nada · confiança: baixa").
      *
      * @param  string|null  $status  saída por referência: RETRIEVAL_HYBRID|RETRIEVAL_FULLTEXT|RETRIEVAL_FULLTEXT_DEGRADADO
+     * @param  int|null  $businessId  empresa explícita (o KB responde pela empresa da sessão, que pode
+     *                                não ser a do cadastro do usuário); null = a empresa do usuário
      * @return Collection<int,McpMemoryDocument>
      */
     public function retrieve(
@@ -109,8 +111,9 @@ class KbAnswerService
         string $module = '',
         int $topK = 10,
         ?string &$status = null,
+        ?int $businessId = null,
     ): Collection {
-        $businessId = (int) data_get($user, 'business_id', 0);
+        $businessId ??= (int) data_get($user, 'business_id', 0);
         $status = self::RETRIEVAL_FULLTEXT;
 
         // Gap #2 (US-RET-001) — recall HYBRID atrás de flag, fallback FULLTEXT.
@@ -205,9 +208,8 @@ class KbAnswerService
      *   1200      | 0,6034        | 0,6992
      *
      * Centrar rende ~1,5-2x por token: centrada@400 (0,485) empata com head@800
-     * (0,487) pela metade do orcamento. Mesma tecnica que o irmao
-     * {@see \Modules\KB\Services\KbCorpusBuilder} ja usa via Meilisearch
-     * (`attributesToCrop`/`cropLength`/`_formatted`) — trazida pra ca, nao inventada.
+     * (0,487) pela metade do orcamento. Mesma tecnica do `attributesToCrop`/`cropLength`
+     * do Meilisearch — trazida pra ca, nao inventada.
      *
      * `$pergunta` vazia mantem o comportamento antigo (head) byte-a-byte, pra quem
      * chama sem contexto de query.

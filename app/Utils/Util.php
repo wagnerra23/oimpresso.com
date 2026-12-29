@@ -342,7 +342,7 @@ class Util
 
     /**
      * Data e hora que a edição devolveu. A tela mostra só até o minuto: se a pessoa não mudou o minuto, vale a hora
-     * já gravada, com os segundos. Antes, abrir e salvar trocava 09:41:27 por 09:41:00 (UC-SEDIT-42).
+     * já gravada, com os segundos. Antes, abrir e salvar trocava 09:41:27 por 09:41:00 (UC-SEDIT-52).
      */
     public function comOsSegundos(?string $nova, mixed $gravada): ?string
     {

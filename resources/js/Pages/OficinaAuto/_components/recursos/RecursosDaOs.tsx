@@ -8,7 +8,7 @@ import { Button } from '@/Components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/Components/ui/dropdown-menu';
 import { cn } from '@/Lib/utils';
 import Secao from '../../ServiceOrders/_components/detalhe/Secao';
-import type { DetalheOs } from '../../ServiceOrders/_components/detalhe/tipos';
+import { itensFechados, type DetalheOs } from '../../ServiceOrders/_components/detalhe/tipos';
 import type { ServiceOrderItemDto } from '../../ServiceOrders/_components/ServiceOrderItemRow';
 import type { Acao } from './campos';
 import { acoesDaOs, acoesDoItem } from './acoesDaOs';
@@ -89,7 +89,7 @@ export function MenuDoItem({ osId, item, d, abrir }: { osId: number; item: Servi
 /** Botões da seção Peças e mão de obra. */
 export function AcoesDasPecas({ os, d, abrir }: Props) {
   const [buscando, setBuscando] = useState(false);
-  if (d.fechada) return null;
+  if (d.fechada || itensFechados(os)) return null; // a cancelada pela etapa ainda vem com a situação aberta
   const a = acoesDaOs(os, d);
   const pecas = d.recursos.includes('pecas') && (os.items ?? []).some((i) => i.tipo === 'peca' && i.product_id !== null);
   const abrirServicos = async () => {
@@ -297,7 +297,7 @@ export function SecoesDaCobranca({ os, d, abrir }: Props) {
       {l && l.receita > 0 && os.status !== 'cancelada' ? (
         <Secao titulo="Lucro desta OS">
           <Fatos fatos={[
-            ['Receita', reais(l.receita)], l.pecas > 0 && ['Peças', reais(-l.pecas)], l.terceiros > 0 && ['Serviço de fora', reais(-l.terceiros)], l.mao_de_obra > 0 && ['Horas da equipe', reais(-l.mao_de_obra)],
+            ['Receita', reais(l.receita)], l.pecas > 0 && [l.casco_recusado ? `Peças, com ${reais(l.casco_recusado)} de casco recusado` : 'Peças', reais(-l.pecas)], l.terceiros > 0 && ['Serviço de fora', reais(-l.terceiros)], l.mao_de_obra > 0 && ['Horas da equipe', reais(-l.mao_de_obra)],
             l.cartao > 0 && ['Taxa do cartão', reais(-l.cartao)], l.comissao > 0 && ['Comissão', reais(-l.comissao)], l.recuperado > 0 && ['Devolvido pelo fornecedor', reais(l.recuperado)],
             // Faltando gasto, isto ainda não é o lucro: sem percentual e sem destaque.
             l.sem_custo.length > 0 || l.falta_na_mao_de_obra ? ['Sobra até aqui', reais(l.lucro)] : ['Lucro', <b key="l" className={cn('text-base font-semibold', l.lucro < 0 && 'text-destructive-fg')}>{reais(l.lucro)}{l.margem_pct === null ? '' : ` (${l.margem_pct.toLocaleString('pt-BR')}%)`}</b>],
