@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Models\NfeNaturezaProduto;
 use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
+use Modules\NfeBrasil\Services\Venda\KitNaNota;
 use RuntimeException;
 
 /**
@@ -88,17 +89,8 @@ class SeparacaoNotasDaVenda
         }
 
         $linhas = [];
-        $pendentesNoKit = [];
         foreach ($rows as $r) {
             $nat = $naturezas[(int) $r->product_id] ?? null;
-            if ($r->children_type === 'combo') {
-                // R-NFE-051: o componente repete o dinheiro da linha do kit, então não entra na conta;
-                // a natureza dele ainda a decidir continua bloqueando o faturamento separado.
-                if ($nat !== null && $nat->natureza === NfeNaturezaProduto::PENDENTE) {
-                    $pendentesNoKit[] = (int) $r->product_id;
-                }
-                continue;
-            }
             $linhas[] = [
                 'sell_line_id'   => (int) $r->sell_line_id,
                 'product_id'     => (int) $r->product_id,
@@ -109,6 +101,15 @@ class SeparacaoNotasDaVenda
                 'codigo_servico' => $nat !== null && $nat->codigo_servico !== null ? (string) $nat->codigo_servico : null,
             ];
         }
+
+        // O kit ou as peças, nunca os dois (R-NFE-051 e 052). A peça de um kit que sai inteiro não entra na conta, mas a
+        // natureza dela ainda a decidir continua bloqueando o faturamento separado.
+        $todas = $linhas;
+        $linhas = KitNaNota::daVenda($businessId, $transactionId, $todas)['linhas'];
+        $naConta = array_column($linhas, 'sell_line_id');
+        $pecas = $rows->where('children_type', 'combo')->pluck('sell_line_id')->map(fn ($id): int => (int) $id)->all();
+        $pendentesNoKit = array_column(array_filter($todas, fn (array $l): bool => $l['natureza'] === NfeNaturezaProduto::PENDENTE
+            && in_array($l['sell_line_id'], $pecas, true) && ! in_array($l['sell_line_id'], $naConta, true)), 'product_id');
 
         $partes = self::dividir([...$linhas, ...self::linhasDaOs($tx)], (float) $tx->final_total, (float) ($tx->shipping_charges ?? 0));
         $partes['pendentes'] = array_values(array_unique([...$partes['pendentes'], ...$pendentesNoKit]));
