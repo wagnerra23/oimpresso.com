@@ -44,6 +44,7 @@ not_contains:
   - "Tasks Jira-style → Modules/Forja"
   - "MCP server admin → Modules/Forja"
   - "Emissão e cancelamento de NFS-e (o Financeiro só observa a mudança de status para lançar as retenções como baixa — US-FIN-072) → Modules/NFSe"
+  - "Tabela do Simples e alíquota efetiva do DAS (o Financeiro só pergunta a alíquota e aplica sobre o recebido do mês) → Modules/NfeBrasil"
 depends_on:
   - Sells
   - Compras

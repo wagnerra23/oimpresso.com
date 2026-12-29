@@ -17198,6 +17198,13 @@
     },
     {
       "from": "module:Financeiro",
+      "to": "module:NfeBrasil",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Tabela do Simples e alíquota efetiva do DAS (o Financeiro só pergunta a alíquota e aplica sobre o recebido do mês)"
+    },
+    {
+      "from": "module:Financeiro",
       "to": "module:NFSe",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -17229,6 +17236,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Conhecimento canônico (ADRs, sessions)"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "module:NfeBrasil",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Tabela do Simples e alíquota efetiva do DAS (o Financeiro só pergunta a alíquota e aplica sobre o recebido do mês)"
     },
     {
       "from": "module:Financeiro",
