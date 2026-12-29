@@ -25,7 +25,7 @@ beforeEach(function () {
     if (! EstoqueFixture::schemaReady()) {
         $this->markTestSkipped('Schema UltimatePOS/business ausente: rode na lane MySQL (estoque-pest).');
     }
-    $this->quem = S::entrar($this, ['manufacturing.access_production', 'manufacturing.access_recipe', 'superadmin']);
+    $this->quem = S::entrar($this, ['manufacturing.access_production', 'manufacturing.access_recipe', 'view_purchase_price', 'superadmin']);
     app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'andamento_da_ordem', true);
     $this->local = S::local();
     $this->pronto = EstoqueFixture::singleProduct(S::BIZ);
