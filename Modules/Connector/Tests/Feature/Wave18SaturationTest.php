@@ -164,20 +164,7 @@ it('StoreCashRegisterApiRequest exige location_id', function () {
     expect($rules['location_id'])->toContain('required', 'integer');
 });
 
-it('StoreExpenseApiRequest exige transaction_date + total_before_tax + final_total', function () {
-    $req = new StoreExpenseApiRequest();
-    $rules = $req->rules();
-    expect($rules['transaction_date'])->toContain('required', 'date');
-    expect($rules['total_before_tax'])->toContain('required', 'numeric');
-    expect($rules['final_total'])->toContain('required', 'numeric');
-});
-
-it('StoreExpenseApiRequest aceita recur_interval_type whitelist days/months/years', function () {
-    $req = new StoreExpenseApiRequest();
-    $rules = $req->rules();
-    $recurRule = collect($rules['recur_interval_type'])->first(fn ($r) => str_starts_with((string) $r, 'in:'));
-    expect($recurRule)->toContain('days', 'months', 'years');
-});
+// As regras de despesa e caixa são provadas na rota: DespesaECaixaPelaApiTest.
 
 // ------------------------------------------------------------------
 // Wave 18 RETRY — Δ D8: 5 FormRequests novos (sync/contact/product/sell/attendance)

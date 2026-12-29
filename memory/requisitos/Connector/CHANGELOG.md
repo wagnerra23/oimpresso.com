@@ -2,6 +2,12 @@
 
 > As entradas de agosto a dezembro de 2026 foram escritas em 2026-12-22, a partir dos PRs mergeados. As entradas "Wave" abaixo registram o que se escreveu na época; parte do que elas citam (rota de handshake, rota de sync) nunca virou endpoint.
 
+## 2026-12-29 — Despesa e caixa pela API recusam valor e data errados
+
+- Decisão [W] 2026-12-29. Valor com vírgula ou texto, despesa zerada ou negativa, abertura de caixa negativa, pagamento negativo ou maior que a despesa, data fora de aaaa-mm-dd, falta de loja e caixa fechado antes de abrir respondem 422, e nada é gravado. Antes `1.234,56` virava 1,23 e a data virava zeros.
+- `is_recurring` = 0 cria despesa que não se repete.
+- Editar despesa só alcança despesa: antes o mesmo endereço mudava o total de uma venda.
+
 ## 2026-12-29 — Criar follow-up pela API exige permissão
 
 - Criar follow-up pela API passa a exigir a permissão de acompanhamentos do CRM (todos ou os próprios), como já era para listar e editar; sem ela, 403.

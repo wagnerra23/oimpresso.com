@@ -6781,7 +6781,8 @@ class TransactionUtil extends Util
             $transaction_data['tax_amount'] = $transaction_data['final_total'] - $transaction_data['total_before_tax'];
         }
 
-        if ($request->has('is_recurring')) {
+        // `is_recurring` = 0 quer dizer que não se repete; só a presença do campo não basta.
+        if ($request->boolean('is_recurring')) {
             $transaction_data['is_recurring'] = 1;
             $transaction_data['recur_interval'] = ! empty($request->input('recur_interval')) ? $request->input('recur_interval') : 1;
             $transaction_data['recur_interval_type'] = $request->input('recur_interval_type');
