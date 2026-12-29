@@ -4,7 +4,7 @@ component: resources/js/Pages/Gestao/Painel.tsx
 owner: wagner
 status: draft
 parent_module: Core
-related_us: [US-CLIN-010, US-CLIN-011, US-CLIN-012, US-CLIN-013, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-030, US-NUT-013]
+related_us: [US-ASSOC-060, US-ASSOC-061, US-ASSOC-062, US-CAPT-020, US-CLIN-010, US-CLIN-011, US-CLIN-012, US-CLIN-013, US-FISIO-120, US-JURIDICO-030, US-NUT-013]
 charter_version: 1
 tier: A
 alcance:

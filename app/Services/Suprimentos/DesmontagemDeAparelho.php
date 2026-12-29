@@ -89,7 +89,9 @@ final class DesmontagemDeAparelho
     {
         $x = $this->travar($empresa, $id, 'feita', 'Esta desmontagem já foi desfeita. Atualize a tela.');
         $this->movimento->desfazerEntrada($empresa, (int) $x->entrada_id);
-        $this->movimento->desfazerSaida($empresa, (int) $x->saida_id);
+        if (! $this->movimento->desfazerSaida($empresa, (int) $x->saida_id)) {
+            throw new DomainException('A saída do estoque já tinha sido excluída. Confira o saldo.');
+        }
         DB::table('estoque_series')->where('business_id', $empresa)->where('desmontagem_id', $id)->update(['desmontagem_id' => null, 'updated_at' => now()]);
         DB::table('assistencia_desmontagens')->where('id', $id)->update(['status' => 'desfeita', 'desfeita_por' => $usuario, 'desfeita_em' => now(), 'updated_at' => now()]);
     }

@@ -229,6 +229,11 @@ on:
       - 'Modules/Marketplaces/**'
       # US-ASSOC-001 — fundo do Associacoes (FK, escopo 98×99 e trigger de consentimento exigem MySQL).
       - 'Modules/Associacoes/**'
+      # US-ASSOC-061/062 — alimento doado e empréstimo de bem usam estes serviços do núcleo e do Patrimônio.
+      - 'app/Contracts/Patrimonio/**'
+      - 'app/Services/Suprimentos/MovimentoInterno.php'
+      - 'Modules/AssetManagement/Services/**'
+      - 'Modules/AssetManagement/Database/Migrations/**'
       # ADR 0485 D5 — a cobrança VivaFibro lê/grava rb_* pelo dono (RecurringBilling).
       - 'Modules/RecurringBilling/Services/RegistrosDaCobrancaRecorrente.php'
       # PR C1 (vivafibro) — cifra do texto clínico, só leitura sem pagamento, acesso do superadmin.
@@ -516,6 +521,11 @@ jobs:
               - 'Modules/Marketplaces/**'
               # US-ASSOC-001 — fundo do Associacoes.
               - 'Modules/Associacoes/**'
+              # US-ASSOC-061/062 — alimento doado e empréstimo de bem usam estes serviços do núcleo e do Patrimônio.
+              - 'app/Contracts/Patrimonio/**'
+              - 'app/Services/Suprimentos/MovimentoInterno.php'
+              - 'Modules/AssetManagement/Services/**'
+              - 'Modules/AssetManagement/Database/Migrations/**'
               # ADR 0485 D5 — a cobrança VivaFibro lê/grava rb_* pelo dono.
               - 'Modules/RecurringBilling/Services/RegistrosDaCobrancaRecorrente.php'
               # PR C1 (vivafibro) — cifra, só leitura sem pagamento, acesso do superadmin.
@@ -1201,6 +1211,7 @@ jobs:
             --log-junit test-results/pest-verticais-junit.xml \
             Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/JornadaAssociacaoTest.php \
+            Modules/Associacoes/Tests/Feature/AlimentosDoadosContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAcessoContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAssembleiasContratoTest.php \
@@ -1230,6 +1241,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/CadastroPeloLinkE1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/CartaoDaAssociacaoNoAppContratoTest.php \
             Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php \
+            Modules/Associacoes/Tests/Feature/EmprestimoAoAssociadoContratoTest.php \
             Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/FronteiraDaRedeD5ContratoTest.php \

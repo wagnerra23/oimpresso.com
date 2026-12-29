@@ -166,7 +166,7 @@ final class PecasComTecnico extends Assunto
     {
         $m = $this->movimentos($c, $x)->orderByDesc('id')->lockForUpdate()->first() ?? $this->recusar('Não há lançamento para desfazer. Atualize a tela.');
         if ($m->ajuste_id !== null) {
-            $this->movimento->desfazerSaida($c->empresa, (int) $m->ajuste_id);
+            $this->movimento->desfazerSaida($c->empresa, (int) $m->ajuste_id) ?: $this->recusar('A saída do estoque já tinha sido excluída. Confira o saldo.');
         }
         $this->travarSaldo((int) $x->location_id, (int) $x->variation_id);
         if ($this->presa->livre($c->empresa, (int) $x->location_id, (int) $x->variation_id) + 0.00005 < (float) $m->quantidade) {
