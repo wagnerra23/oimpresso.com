@@ -7,7 +7,10 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Fiscal\Models\SpedEntregue;
+use Modules\Fiscal\Services\Sped\ArquivoEntregue;
 use Modules\Fiscal\Services\Sped\EfdIcmsIpiLeiaute;
+use Modules\Fiscal\Services\Sped\SaldosDoBlocoK;
 use Modules\Fiscal\Services\ConferenciaSpedService;
 use Modules\Fiscal\Services\SpedContribuicoesService;
 use Modules\Fiscal\Services\SpedDasNotasService;
@@ -84,6 +87,7 @@ class SpedController extends Controller
         return Inertia::render('Fiscal/Sped', [
             'periodos' => $periodos,
             'contribuicoes' => FuncoesDoFiscal::ligada((int) session('user.business_id'), 'sped_contribuicoes'),
+            'saldos' => FuncoesDoFiscal::ligada((int) session('user.business_id'), 'sped_saldos'),
             'notice'   => 'Gere o arquivo do mês, confira com o contador e entregue pelo programa da Receita. O sistema não registra a entrega, e o prazo é o do seu estado.',
             // Prévia do conteúdo do TXT: ausência DECLARADA, não amostra fabricada.
             // Ver Sped.charter.md §Contrato destilado (decisão [W] pendente).
@@ -275,6 +279,61 @@ class SpedController extends Controller
             'Content-Type' => 'text/plain; charset=UTF-8',
             'Content-Disposition' => sprintf('attachment; filename="EFD-CONTRIBUICOES-%04d-%02d.txt"', $ano, $mes),
         ]);
+    }
+
+    /** GET /fiscal/sped/saldos/{ano}/{mes}: o que vai no Bloco K do mês, para conferir. Função desligada responde 404. */
+    public function saldos(SaldosDoBlocoK $bloco, int $ano, int $mes): \Illuminate\Http\JsonResponse
+    {
+        $businessId = $this->empresaDosSaldos();
+        abort_unless($mes >= 1 && $mes <= 12 && $ano >= 2020, 404);
+        $ini = \Carbon\CarbonImmutable::create($ano, $mes, 1)->startOfMonth();
+        if (! $ini->endOfMonth()->isPast()) {
+            return response()->json(['message' => 'O mês ainda não terminou: o saldo é o do último dia.'], 422);
+        }
+        if (SaldosDoBlocoK::dispensada($businessId)) {
+            return response()->json(['message' => 'A empresa é do Simples, que é dispensado de informar o estoque (Bloco K). O arquivo do SPED vai sem os saldos.'], 422);
+        }
+        try {
+            $r = $bloco->doMes($businessId, $ini, FuncoesDoFiscal::ajustes($businessId)['sped_atividade'] === 'industria');
+        } catch (\PDOException $e) {
+            throw $e;
+        } catch (\RuntimeException $e) { // empresa sem CNPJ, com o motivo escrito para gente
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['itens' => count($r['saldos']), 'com_terceiros' => count(array_filter($r['saldos'], fn (array $s): bool => $s['de_quem'] === '1')),
+            'de_terceiros' => count(array_filter($r['saldos'], fn (array $s): bool => $s['de_quem'] === '2')), 'correcoes' => $r['correcoes'], 'avisos' => $r['avisos'],
+            'guardado' => SpedEntregue::where('business_id', $businessId)->where('competencia', $ini->toDateString())->exists()]);
+    }
+
+    /** POST /fiscal/sped/entregue: guarda os saldos do arquivo que foi para a Receita, só do mês aberto. Trocar o já guardado pede confirmação (409). */
+    public function guardarEntregue(\Illuminate\Http\Request $request, ArquivoEntregue $entregue): \Illuminate\Http\JsonResponse
+    {
+        $businessId = $this->empresaDosSaldos();
+        $request->validate(['arquivo' => ['required', 'file', 'max:51200'], 'mes' => ['required', 'date_format:Y-m'], 'substituir' => ['sometimes', 'boolean']], [
+            'mes.required' => 'Abra o mês do arquivo antes de guardar.', 'mes.date_format' => 'Abra o mês do arquivo antes de guardar.', 'arquivo.required' => 'Escolha o arquivo.', 'arquivo.max' => 'O arquivo passa de 50 MB.']);
+        try {
+            $g = $entregue->guardar($businessId, (string) $request->file('arquivo')->get(), (int) $request->user()->id,
+                \Carbon\CarbonImmutable::parse($request->string('mes')->value() . '-01'), $request->boolean('substituir'));
+        } catch (\PDOException $e) {
+            throw $e;
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage(), 'confirmar' => true], 409);
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        activity('fiscal.sped')->causedBy($request->user())->withProperties(['business_id' => $businessId, 'competencia' => $g->competencia->format('Y-m'), 'sha256' => $g->sha256])->log('entregue.guardado');
+
+        return response()->json(['mes' => $g->competencia->format('m/Y'), 'saldos' => $g->saldos === null ? null : count($g->saldos)]);
+    }
+
+    private function empresaDosSaldos(): int
+    {
+        abort_unless(auth()->user()->can('superadmin') || auth()->user()->can('fiscal.sped.export'), 403, 'Sem permissão fiscal.sped.export');
+        $businessId = (int) session('user.business_id');
+        abort_unless(FuncoesDoFiscal::ligada($businessId, 'sped_saldos'), 404);
+
+        return $businessId;
     }
 
     private function saidaPorConferencia(): bool

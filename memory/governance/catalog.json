@@ -5347,6 +5347,13 @@
       "desc": "ordem dos blocos (Guia Prático v3.2.3) e COD_VER por ano (NT 2025.001)"
     },
     {
+      "id": "component:Fiscal/Services/Sped/SaldosDoBlocoK + ArquivoEntregue",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/Sped/SaldosDoBlocoK + ArquivoEntregue",
+      "desc": "Bloco K dos saldos (K200/K280) e a guarda do arquivo entregue em fiscal_sped_entregues (função sped_saldos, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/Services/SpedContribuicoesService",
       "type": "component",
       "module": "Fiscal",
@@ -10812,6 +10819,17 @@
       ],
       "legacy_views": [],
       "ownership_mode": "unowned"
+    },
+    {
+      "id": "table:fiscal_sped_entregues",
+      "type": "table",
+      "name": "fiscal_sped_entregues",
+      "owners": [
+        "Fiscal"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
     },
     {
       "id": "table:forja_motor_avisos_dono",
@@ -17787,6 +17805,12 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/Sped/SaldosDoBlocoK + ArquivoEntregue",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/Services/SpedContribuicoesService",
       "type": "hasComponent",
       "source": "contains"
@@ -17820,6 +17844,12 @@
       "to": "component:Fiscal/TransporteController",
       "type": "hasComponent",
       "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "table:fiscal_sped_entregues",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
     },
     {
       "from": "module:Fiscal",
