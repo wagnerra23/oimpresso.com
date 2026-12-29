@@ -36,7 +36,7 @@ Ordem de serviço da assistência técnica (aparelho + número de série), em `r
 - `repair:fsm:bulk-start` para iniciar OS legadas no FSM não existe (`US-REP-FSM-006` é ID do [SPEC-FSM-WIREUP](SPEC-FSM-WIREUP.md) §7, fora do SPEC e do `anchor-lint`).
 
 ## Última mudança
-2026-12-29 — duas correções na tela de peças da OS: o pedido de concluir vale só para a OS em que foi feito (antes podia concluir a que abrisse em seguida, UC-JSP-13), e a OS com venda valendo recusa mudar as peças até ser reaberta (UC-JSP-14).
+2026-12-29 — duas correções na tela de peças da OS: o pedido de concluir vale só para a OS em que foi feito (antes podia concluir a que abrisse em seguida, UC-JSP-13), e a OS concluída, ou com venda valendo, recusa mudar as peças até ser reaberta (UC-JSP-14).
 
 2026-12-29 — o núcleo passou a reservar e baixar as peças da OS pelo contrato `App\Contracts\Assistencia\OrdemDeAssistencia`, que `JobSheet` implementa e o `RepairServiceProvider` registra. Antes, `app/` importava o módulo. A conta é a mesma (`VendaDaOs::calcular`).
 

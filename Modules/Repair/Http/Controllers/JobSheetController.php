@@ -1159,11 +1159,15 @@ class JobSheetController extends Controller
     /** UC-JSP-14: por que as peças desta OS não mudam mais, ou null quando podem mudar. */
     private function travaDasPecas(JobSheet $job_sheet): ?string
     {
-        $venda = app(VendaDaOs::class)->valendo($job_sheet);
-        if ($venda === null) {
+        $comVenda = app(VendaDaOs::class)->valendo($job_sheet) !== null;
+        $concluida = (bool) RepairStatus::where('business_id', $job_sheet->business_id)->where('id', $job_sheet->status_id)->value('is_completed_status');
+
+        if ($concluida && ! $comVenda) {
+            return 'Esta OS já está concluída, por isso as peças não mudam mais. Para mudar, volte a OS para uma situação em aberto.';
+        }
+        if (! $comVenda) {
             return null;
         }
-        $concluida = (bool) RepairStatus::where('business_id', $job_sheet->business_id)->where('id', $job_sheet->status_id)->value('is_completed_status');
 
         return $concluida
             ? 'Esta OS já gerou a venda, por isso as peças não mudam mais. Para mudar, volte a OS para uma situação em aberto: a venda é cancelada e as peças voltam ao estoque.'

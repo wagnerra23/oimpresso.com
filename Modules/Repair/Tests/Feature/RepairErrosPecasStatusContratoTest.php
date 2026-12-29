@@ -144,6 +144,23 @@ it('UC-JSP-14: OS com venda valendo recusa mudar as peças; reabrir libera, e a 
     expect($retrato())->toBe([[$this->variacao => 5.0], [250.0], 5.0]); // 150 + 5 × 20; 10 − 5
 });
 
+it('UC-JSP-14: OS concluída sem venda valendo também recusa mudar as peças, e reabrir libera', function () {
+    $os = repOs($this);
+    repSalvarPecas($this, $os, $this->pronto)->assertRedirect();
+    DB::table('transactions')->where('repair_job_sheet_id', $os)->update(['cancelled_at' => now()]); // a venda foi cancelada, a OS segue concluída
+    $pecas = fn (): array => JobSheet::query()->findOrFail($os)->quantidadesDasPecas();
+    $salvar = fn (int $q) => $this->post("/repair/job-sheet/save-parts/{$os}", ['parts' => [(string) $this->variacao => ['quantity' => $q]]])->assertRedirect();
+
+    $salvar(5);
+    expect(session('status')['success'] ?? null)->toBeFalse()->and(session('status')['msg'])->toContain('já está concluída')->and($pecas())->toBe([$this->variacao => 3.0]);
+    $salvar(3); // sem mudar nada
+    expect(session('status')['success'] ?? null)->toBeTrue();
+
+    DB::table('repair_job_sheets')->where('id', $os)->update(['status_id' => $this->aberto]);
+    $salvar(5);
+    expect(session('status')['success'] ?? null)->toBeTrue()->and($pecas())->toBe([$this->variacao => 5.0]);
+});
+
 it('falha na troca de status desfaz as peças e a resposta não anuncia sucesso', function () {
     $os = repOs($this);
     $vizinho = (int) $this->seededSupportClientTenant()->id;
