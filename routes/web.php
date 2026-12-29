@@ -2054,6 +2054,9 @@ Route::middleware(['auth'])->group(function () {
         [\App\Http\Controllers\UserPreferencesController::class, 'updateSidebarCollapsed']
     )->name('user.preferences.sidebar');
 
+    // SÓ NÍVEL INTERNO: o DocumentacaoController recusa (403) quem não tem `documentacao.interno.ver`,
+    // em todas as rotas dele. `casos-por-tela` tem permissão própria.
+    //
     // Documentação do sistema: a capa (/documentacao) migrou pra Inertia e mora no grupo de
     // stack completo logo abaixo deste. As rotas daqui também são Inertia (US-DOC-001) e levam o
     // stack de sessão na própria declaração, para não sair da ordem em relação ao {slug}.

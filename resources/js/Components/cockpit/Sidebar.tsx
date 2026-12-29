@@ -1613,6 +1613,15 @@ function usePlanoDaJana(): UsoDoPlano | null {
   }
 }
 
+/** O que a pessoa pode abrir da documentação (`shell.documentacao`). Sem resposta do servidor, nada aparece. */
+function useDocumentacao(): { interna?: boolean; casos?: boolean } {
+  try {
+    return (usePage().props as { shell?: { documentacao?: { interna?: boolean; casos?: boolean } | null } }).shell?.documentacao ?? {};
+  } catch {
+    return {};
+  }
+}
+
 /**
  * Anel de uso da IA no rodapé (UC-SB-24): enche com o que a empresa usou de IA no mês contra o limite
  * dela (uma conta só, do servidor: conversa da Jana e as outras funções). Laranja a partir de 90%,
@@ -1744,6 +1753,7 @@ function SidebarUserMenu({
   onVibe?: (v: Vibe) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const documentacao = useDocumentacao();
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
@@ -1950,23 +1960,23 @@ function SidebarUserMenu({
           <Keyboard size={14} className="ic" />
           <span className="label">Atalhos</span>
         </a>
-        {/* ÚNICO ponto de entrada pra /documentacao. A rota existe desde o PR do guia,
-            mas NENHUM link apontava pra ela — varredura em app/**\/*.php, resources/views/
-            e resources/js/ deu 0 ocorrências, então só se chegava digitando a URL.
-            Fica no rodapé (e não em shell.menu) porque não é item de módulo: a rota é
-            `auth` puro — leitura, sem business_id/SetSessionData —, logo não tem guard
-            de módulo/permissão pra publicar via DataController (ADR 0180 contrato v2). */}
-        <a href="/documentacao" className="um-item">
-          <BookOpen size={14} className="ic" />
-          <span className="label">Documentação</span>
-        </a>
-        {/* Filho da Documentação, como no protótipo (data.jsx FOOTER_LINKS, `sub: true`):
-            recuo de 28px e prefixo "› ". [W] 2026-11-04 viu a tela e liberou o link —
-            até aqui /documentacao/casos-por-tela só abria digitando o endereço. */}
-        <a href="/documentacao/casos-por-tela" className="um-item" style={{ paddingLeft: 28 }}>
-          <BookOpen size={14} className="ic" />
-          <span className="label">› Casos de uso por tela</span>
-        </a>
+        {/* Entrada da documentação interna: só para quem tem o nível Interno, que é quem a rota deixa
+            entrar (DocumentacaoController::podeVer). Fica no rodapé porque não é item de módulo. */}
+        {documentacao.interna && (
+          <a href="/documentacao" className="um-item">
+            <BookOpen size={14} className="ic" />
+            <span className="label">Documentação</span>
+          </a>
+        )}
+        {/* Filho da Documentação, como no protótipo (data.jsx FOOTER_LINKS, `sub: true`): recuo de
+            28px e prefixo "› ". Tem permissão própria, então aparece sozinho, sem recuo, para quem
+            não abre a documentação interna. */}
+        {documentacao.casos && (
+          <a href="/documentacao/casos-por-tela" className="um-item" style={documentacao.interna ? { paddingLeft: 28 } : undefined}>
+            <BookOpen size={14} className="ic" />
+            <span className="label">{documentacao.interna ? '› ' : ''}Casos de uso por tela</span>
+          </a>
+        )}
         {/* "Central de ajuda" saiu em 2026-11-04 ([W]): levava pra mesma /documentacao do
             item acima (não há central de ajuda própria — /ajuda/ dá 404), e o protótipo
             (data.jsx FOOTER_LINKS) não tem esse item. */}

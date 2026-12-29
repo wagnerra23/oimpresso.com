@@ -154,8 +154,8 @@ class PaymentGatewaysController extends Controller
             'conta_bancaria_id' => 'nullable|integer|exists:accounts,id',
             'config_json'      => 'required|array',
             'ativo'            => 'sometimes|boolean',
-            'cert_file'        => 'sometimes|file|mimes:crt,pem,cer|max:32',
-            'key_file'         => 'sometimes|file|mimes:key,pem|max:32',
+            'cert_file'        => self::regrasDoArquivo('crt,pem,cer', '/-----BEGIN CERTIFICATE-----/', 'O arquivo não é um certificado em texto (PEM). Envie o .crt que o banco mandou.'),
+            'key_file'         => self::regrasDoArquivo('key,pem', '/-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/', 'O arquivo não é uma chave privada em texto (PEM). Envie o .key que o banco mandou.'),
             'cert_password'    => 'sometimes|nullable|string|max:191',
             // US-FIN-046 (2026-05-27): pfx_file/pfx_password REMOVIDOS.
             // Sicoob API reusa NfeCertificado canon — cliente upload UMA vez
@@ -255,8 +255,8 @@ class PaymentGatewaysController extends Controller
             'config_json'       => 'sometimes|array',
             'ambiente'          => 'sometimes|string|in:production,sandbox',
             'ativo'             => 'sometimes|boolean',
-            'cert_file'         => 'sometimes|file|mimes:crt,pem,cer|max:32',
-            'key_file'          => 'sometimes|file|mimes:key,pem|max:32',
+            'cert_file'         => self::regrasDoArquivo('crt,pem,cer', '/-----BEGIN CERTIFICATE-----/', 'O arquivo não é um certificado em texto (PEM). Envie o .crt que o banco mandou.'),
+            'key_file'          => self::regrasDoArquivo('key,pem', '/-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/', 'O arquivo não é uma chave privada em texto (PEM). Envie o .key que o banco mandou.'),
             'cert_password'     => 'sometimes|nullable|string|max:191',
         ]);
 
@@ -304,6 +304,24 @@ class PaymentGatewaysController extends Controller
             'success' => true,
             'credential_id' => $cred->id,
         ]);
+    }
+
+    /**
+     * Regras do certificado e da chave. A extensão vem do nome e o conteúdo é lido aqui: a regra `mimes`
+     * adivinha a extensão pelo conteúdo, e um PEM é texto puro (`text/plain` → txt), então ela recusava
+     * todo certificado de verdade.
+     *
+     * @return list<string|\Closure>
+     */
+    private static function regrasDoArquivo(string $extensoes, string $marca, string $mensagem): array
+    {
+        return ['sometimes', 'file', "extensions:{$extensoes}", 'max:32',
+            static function (string $campo, mixed $arquivo, \Closure $falhar) use ($marca, $mensagem): void {
+                if (! $arquivo instanceof UploadedFile || preg_match($marca, (string) $arquivo->get()) !== 1) {
+                    $falhar($mensagem);
+                }
+            },
+        ];
     }
 
     /**

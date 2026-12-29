@@ -8,6 +8,7 @@ owner: wagner
 last_run: "2026-12-29"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-29 (G-6, lote 5): o Editor.tsx não mudou. Este PR acrescenta UC-PLED-22 (importar), que sai do backlog. Nenhum caso existente muda. -->
 <!-- REVALIDAÇÃO 2026-12-29 (G-6, lote 2): o Editor.tsx não mudou. Este PR acrescenta UC-PLED-12/13/14/15 (rota: negócio da planilha nova, conteúdo de volta, histórico, exclusão com os compartilhamentos). Nenhum caso existente muda. -->
 <!-- REVALIDAÇÃO 2026-12-29 (G-6, histórico): o Editor.tsx não mudou. Este PR acrescenta UC-PLED-16 a 21 (histórico sem conteúdo) e corrige o texto do UC-PLED-14 e do UC-PLED-15, que diziam que gravar e excluir não deixavam registro e que só a cascata apagava os compartilhamentos. -->
 
@@ -18,6 +19,10 @@ last_run: "2026-12-29"
 <!-- REVALIDAÇÃO 2026-12-23 (G-6): a tela mudou em #13280/#13296 só onde o menu é montado (Page.layout). Reli os casos contra a tela de hoje e nenhum muda. Os UCs novos deste PR são de rota (backend), sem efeito no .tsx. -->
 
 <!-- REVALIDAÇÃO 2026-12-22 (G-6): o comentário do topo e a origem do Luckysheet mudaram, sem mudar o que os casos pedem. Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
+
+<!-- REVALIDAÇÃO 2026-12-29 (G-6, ajuste visual): a tela ganhou margem e o nome da planilha voltou para a mesma linha dos botões. Reli os casos e nenhum muda: nada de dado, permissão ou rota mudou. -->
+
+<!-- REVALIDAÇÃO 2026-12-29 (G-6, conflito): gravar passou a mandar a versão aberta e a mostrar a recusa (UC-PLED-23 e 24, novos). Reli os demais casos e nenhum muda. -->
 
 # Casos de Uso & Aceite — Planilhas (editor)
 
@@ -217,7 +222,66 @@ edição com campo alterado; no conteúdo, compara o JSON lido, não o texto.
 
 Status: 🧪
 
+## UC-PLED-22 · Importar .xlsx troca o conteúdo na tela e só grava quando eu mando · `must`
+
+**Dado** uma planilha que criei **Quando** escolho um `.xlsx` **Então** o conteúdo e o nome mudam na tela,
+o estado vira "alterações não salvas" e nada é gravado até eu clicar em "Atualizar" **E** um `.xls` é
+recusado com aviso **E** arquivo sem abas não apaga o que estava na tela **E** planilha recebida não
+oferece importar.
+**Teste:** `tests/js/spreadsheet-editor-importar.test.tsx` — `UC-PLED-22`.
+
+Status: 🧪
+
+## UC-PLED-23 · Quem abriu a versão antiga não grava por cima de quem gravou antes · `must`
+
+**Dado** a mesma planilha aberta por mim e por um colega **Quando** ele grava e depois eu gravo **Então** a
+minha gravação é recusada com aviso, a dele fica, e as minhas alterações continuam na tela, com um link
+para abrir a versão atual **E** tentar de novo é recusado de novo **E** gravar várias vezes seguidas, clicar
+duas vezes ou mover a planilha de pasta não vira conflito. Fonte: decisão [W] 2026-12-29.
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php` e
+`tests/js/spreadsheet-editor-conflito.test.tsx` — `UC-PLED-23`.
+
+Status: 🧪
+
+## UC-PLED-24 · Falha ao gravar não aparece como "salva" · `must`
+
+**Dado** uma falha do servidor na gravação **Quando** gravo **Então** volta um erro, o conteúdo do banco não
+muda e a tela segue em "alterações não salvas".
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetAcessoEditorTest.php` — `UC-PLED-24`.
+
+Status: 🧪
+
 ## [BACKLOG] só no navegador
 
-- [BACKLOG] Importar um `.xls` mostra "Só arquivos .xlsx".
 - [BACKLOG] Salvar grava `sheet_data` no mesmo formato da Blade (string do `getAllSheets()`).
+
+## Rastreabilidade
+
+Casos do [SDD](../../../../memory/requisitos/Spreadsheet/SDD-spreadsheet-v1.0.md) §6 e histórias da SPEC que cada UC prova.
+
+| UC | CU | US |
+|---|---|---|
+| UC-PLED-01 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-02 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-03 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-04 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-05 | CU-PLAN-02 | US-SHEET-001 |
+| UC-PLED-06 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-07 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-08 | CU-PLAN-02 | US-SHEET-001 |
+| UC-PLED-09 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-10 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-11 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-12 | CU-PLAN-02 | US-SHEET-001 |
+| UC-PLED-13 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-14 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-15 | CU-PLAN-06 | US-SHEET-009 |
+| UC-PLED-16 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-17 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-18 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-19 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-20 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-21 | CU-PLAN-07 | US-SHEET-011 |
+| UC-PLED-22 | CU-PLAN-08 | US-SHEET-008 |
+| UC-PLED-23 | CU-PLAN-03 | US-SHEET-002 |
+| UC-PLED-24 | CU-PLAN-03 | US-SHEET-002 |

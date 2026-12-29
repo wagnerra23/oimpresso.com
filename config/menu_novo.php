@@ -105,8 +105,8 @@ return [
     'grupo_do_modulo' => ['vender' => 'comercial', 'crm' => 'comercial', 'operar' => 'producao', 'office' => 'comercial', 'fin' => 'financas', 'rh' => 'pessoas', 'ia' => 'gestao'],
 
     // Tela antiga ou repetida => a atual. Só vai para a atual quem já abria a antiga e tem a atual no menu.
-    // Fora da lista: as que já redirecionam sozinhas, a abertura de caixa (/cash-register/create) e os artigos do
-    // Essenciais (/essentials/knowledge-base), que têm conteúdo próprio e seguem em Base de Conhecimento.
+    // Fora da lista: as que já redirecionam sozinhas e a abertura de caixa (/cash-register/create), que tem conteúdo próprio.
+    // Os manuais do Essenciais moram na /kb desde 2026-12-29 ([W]); criar, editar e ver o que não veio: ?classico=1.
     'antigas' => [
         '/account-types/create' => '/financeiro/contas-bancarias',
         '/account/account' => '/financeiro/contas-bancarias',
@@ -120,6 +120,7 @@ return [
         '/crm/contact-login/create' => '/crm/all-contacts-login',
         '/essentials' => '/essentials/todo',
         '/essentials/dashboard' => '/essentials/todo',
+        '/essentials/knowledge-base' => '/kb',
         '/group-taxes/create' => '/tax-rates',
         '/nfe-brasil/manifestacao' => '/fiscal/dfe',
         '/payments/v2' => '/financeiro/unificado',
@@ -582,8 +583,7 @@ return [
             ['Fiscal', '/reports/tax-report'],
         ]],
         'base_de_conhecimento' => ['nome' => 'Base de Conhecimento', 'icone' => 'book-open', 'telas' => [
-            ['Artigos', '/kb'],
-            ['Artigos do Essenciais', '/essentials/knowledge-base', 'junto' => '/essentials/todo', 'mais' => true],
+            ['Artigos', '/kb', 'busca' => ['manuais', 'artigos do Essenciais']],
         ]],
         'planilhas' => ['nome' => 'Planilhas', 'icone' => 'table', 'telas' => [
             ['Planilhas', '/spreadsheet/sheets'],

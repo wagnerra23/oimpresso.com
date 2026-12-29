@@ -10307,7 +10307,7 @@
       "id": "module:Spreadsheet",
       "type": "module",
       "module": "Spreadsheet",
-      "purpose": "Planilhas Luckysheet dentro do ERP — CRUD, pastas e compartilhamento com usuário, papel ou tarefa do próprio business. Módulo legado UltimatePOS vendido por assinatura, em manutenção bug-fix only.",
+      "purpose": "Planilhas Luckysheet dentro do ERP — CRUD, pastas e compartilhamento com usuário, papel ou tarefa do próprio negócio. Vendido por assinatura (spreadsheet_module).",
       "trust": "L4",
       "owner": "wagner",
       "permission_prefix": "spreadsheet.*",
