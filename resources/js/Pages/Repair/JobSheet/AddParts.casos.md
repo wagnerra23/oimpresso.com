@@ -127,6 +127,18 @@ last_run: "2026-12-23"
 - **Teste:** `Modules/Repair/Tests/Feature/ReservaDaOsContratoTest.php` e `ReservaDaOsAoMesmoTempoTest.php` (pedidos em processos separados), testes *"UC-JSP-12: …"*.
 - **Status: ⬜** _escrito em 2026-12-28; ainda não rodou na lane_
 
+## UC-JSP-13 · Concluir uma OS não conclui outra `[V0]`
+- **Aceite:** Dado que pedi para concluir a OS A e, antes de salvar as peças dela, abri as peças da OS B · Quando salvo as peças da B · Então a B continua aberta, sem venda, e a A continua esperando · E com pedido nas duas, cada uma conclui só com o seu.
+- **Regressão que defende:** o pedido ficava num lugar só da sessão, e a tela em React não conferia de qual OS ele era: a B saía concluída, com venda e baixa.
+- **Teste:** `Modules/Repair/Tests/Feature/RepairErrosPecasStatusContratoTest.php`
+- **Status: ⬜** _escrito em 2026-12-29_
+
+## UC-JSP-14 · OS com venda valendo não muda as peças `[V0]`
+- **Aceite:** Dado uma OS concluída com 3 peças de 20,00 e serviço de 150,00 (venda 210,00, saldo 10 → 7) · Quando mudo ou tiro peças · Então é recusado com o motivo, e peças, venda e saldo ficam iguais · E salvar sem mudar nada passa · E reabrindo a OS a venda é cancelada, o saldo volta a 10, e concluir com 5 peças gera 250,00 e saldo 5 · E a tela mostra o motivo, trava os campos e manda uma vez só no clique duplo.
+- **Regressão que defende:** a OS passava a mostrar 5 peças com a venda e o estoque de 3.
+- **Teste:** `Modules/Repair/Tests/Feature/RepairErrosPecasStatusContratoTest.php` · `tests/js/repair-jobsheet-addparts-linha-vazia.test.tsx`
+- **Status: ⬜** _escrito em 2026-12-29_
+
 ## UC-JSP-06 · Registrar peças não move o estágio da OS
 - **Persona:** quem anota peças no meio do atendimento e não deveria, com isso, mudar a situação da OS.
 - **Aceite:** Dado uma OS em qualquer estágio · Quando salvo peças (mesmo enviando um estágio junto no formulário) · Então o estágio da OS permanece o mesmo.
