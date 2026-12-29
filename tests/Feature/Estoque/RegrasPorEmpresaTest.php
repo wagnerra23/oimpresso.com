@@ -90,3 +90,38 @@ it('UC-SUPRI-60 · segurar a mercadoria até conferir só liga com a conferênci
     ($this->mudar)('conferencia_no_recebimento', false)->assertOk();
     expect($this->regras->ligada(S::BIZ, 'bloquear_ate_conferir'))->toBeFalse()->and($this->regras->ligada(S::BIZ, 'conferencia_no_recebimento'))->toBeFalse();
 });
+
+it('UC-SUPRI-262 · liga só as telas em todas as ativas, simula antes e repetir não muda nada', function () {
+    $telas = RegrasDeSuprimentos::SO_TELAS;
+    expect(array_diff($telas, array_keys(RegrasDeSuprimentos::REGRAS)))->toBe([]);
+    DB::table('business')->whereIn('id', [S::BIZ, S::VIZINHA])->update(['is_active' => 1]);
+    DB::table('business')->whereNotIn('id', [S::BIZ, S::VIZINHA])->update(['is_active' => 0]);
+    $parada = (int) DB::table('business')->where('is_active', 0)->min('id');
+    $this->regras->definir(S::VIZINHA, 'receber_ate_o_pedido', 5); // o que a empresa já tinha continua
+    $this->regras->definir(S::VIZINHA, 'venda_perdida', true);
+    $ligadas = fn (int $e): int => count(array_filter($telas, fn (string $r) => $this->regras->ligada($e, $r)));
+
+    $this->artisan('suprimentos:regras', ['--todas' => true, '--ligar' => 'telas', '--simular' => true])->expectsOutputToContain('nada foi gravado. Mudaria em 2')->assertSuccessful();
+    expect($ligadas(S::BIZ))->toBe(0)->and($ligadas(S::VIZINHA))->toBe(1);
+
+    $this->artisan('suprimentos:regras', ['--todas' => true, '--ligar' => 'telas'])->expectsOutputToContain('Mudou em 2 empresa(s)')->assertSuccessful();
+    expect($ligadas(S::BIZ))->toBe(count($telas))->and($ligadas(S::VIZINHA))->toBe(count($telas))
+        ->and($this->regras->valor(S::VIZINHA, 'receber_ate_o_pedido'))->toBe(5)
+        ->and(array_diff(array_keys($this->regras->todas(S::BIZ)), $telas))->toBe([])
+        ->and($parada === 0 ? 0 : $ligadas($parada))->toBe(0);
+    $registros = fn (): int => DB::table('activity_log')->where('log_name', 'regras_de_suprimentos')->where('business_id', S::BIZ)->count();
+    $antes = $registros();
+    $this->artisan('suprimentos:regras', ['--todas' => true, '--ligar' => 'telas'])->expectsOutputToContain('Mudou em 0 empresa(s)')->assertSuccessful();
+    expect($registros())->toBe($antes);
+});
+
+it('UC-SUPRI-262 · em todas de uma vez, recusa a regra que muda venda, compra ou custo', function (array $pedido) {
+    $this->artisan('suprimentos:regras', $pedido)->assertFailed();
+    expect($this->regras->todas(S::BIZ))->toBe([]);
+})->with([
+    'recusa a venda acima do pedido' => [['--todas' => true, '--ligar' => 'pedido_a_entregar']],
+    'uma boa e uma que muda o custo' => [['--todas' => true, '--ligar' => 'venda_perdida,custo_medio_movel']],
+    'desligar em todas' => [['--todas' => true, '--desligar' => 'venda_perdida']],
+    'sem dizer qual' => [['--todas' => true]],
+    'empresa e todas juntas' => [['empresa' => 98, '--todas' => true, '--ligar' => 'telas']],
+]);
