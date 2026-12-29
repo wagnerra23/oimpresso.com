@@ -55,6 +55,7 @@ documentos canônicos vêm do git pelo `KbBridgeFromMcpJob`, e editar aqui criar
 
 - Módulo `KB` instalado e `kb_module` no pacote da empresa (`DataController@modifyAdminMenu`).
 - Usuário com `superadmin` ou `jana.mcp.memory.manage` para ver o item de menu; `kb.write` libera re-verificar.
+- Com `kb.niveis_de_acesso` ligada na empresa, `kb.view` ou `documentacao.interno.ver` também abre, só para leitura.
 - Rotas em `Modules/KB/Http/routes.php`: `kb.index` (`GET /kb` → `KbController@indexV2`), `kb.nodes.show`
   (corpo do nó), `kb.nodes.reverify` (`POST /kb/nodes/{slug}/reverify`), `kb.paths.*`, `kb.dt.*` (árvores de decisão).
 - Tabelas: `kb_nodes`, `kb_categories`, `kb_subcategories`, `kb_paths`, `kb_decision_trees` — todas com

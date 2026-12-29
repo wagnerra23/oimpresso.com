@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\KB\Entities\KbNode;
 use Modules\KB\Entities\KbNodeVersion;
+use Modules\KB\Http\Middleware\LeituraDaKb;
 use Modules\KB\Http\Requests\KbTenantRules;
 use Modules\KB\Http\Requests\StoreKbNodeRequest;
 use Modules\KB\Services\KbArticleService;
@@ -38,7 +39,8 @@ class KbNodeController extends Controller
         $this->middleware('auth');
         // V1 reusa permission canon "jana.mcp.memory.manage" pra .view e ações.
         // TODO[CL]: rename pra `kb.view`/`kb.write`/`kb.softdelete` em PR Spatie separado.
-        $this->middleware('can:jana.mcp.memory.manage');
+        $this->middleware('can:jana.mcp.memory.manage')->except(['index', 'show']);
+        $this->middleware(LeituraDaKb::class)->only(['index', 'show']);
     }
 
     /**
