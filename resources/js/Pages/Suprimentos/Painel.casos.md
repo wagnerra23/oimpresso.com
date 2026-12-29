@@ -4,7 +4,7 @@ irmaos: Painel.charter.md (lei) · Painel.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: estes controles mexem em saldo, custo e conta a pagar; a conta errada só aparece no fim do mês.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-29"
 last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 
@@ -225,4 +225,39 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 ## UC-SUPRI-50 · A tela desenha o que o servidor manda e devolve número puro `[must]`
 - **Aceite:** Dado um campo de quantidade, um produto e uma lista fixa · Quando gravo · Então o servidor recebe 21.375 e o número do produto, a pergunta fixa não pode ser editada e a recusa aparece na janela; no celular a linha vira um bloco.
 - **Teste:** `tests/js/suprimentos-painel.test.tsx`
+- **Status: 🧪**
+
+## UC-SUPRI-160 · A validade do preparo sai do prazo do produto, contada da hora do preparo `[must]`
+- **Aceite:** Dado o prazo de 5 dias no cadastro do molho · Quando a ordem das 14:30 é finalizada sem validade digitada · Então o lote vence 5 dias depois, às 14:30, e o lote vazio recebe o número da ordem. A data digitada vale sobre a calculada, produto sem prazo fica sem data e, com a regra desligada, nada muda.
+- **Teste:** `tests/Feature/Estoque/ValidadeDoPreparoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-161 · Reabrir a ordem tira a validade calculada, uma vez só `[must]`
+- **Aceite:** Dado um preparo com a data calculada · Quando a ordem é reaberta e finalizada de novo com outro prazo · Então a data é refeita pelo prazo novo e a hora nova; a data digitada fica.
+- **Teste:** `tests/Feature/Estoque/ValidadeDoPreparoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-162 · A etiqueta do preparo leva nome, lote, preparo, validade e quem fez `[must]`
+- **Aceite:** Dado uma ordem finalizada · Quando clico em Etiqueta · Então a tela de etiquetas abre com os cinco dados, lidos do servidor também na impressão. Sem validade não imprime e diz o que fazer; ordem de outra empresa, de outra filial ou sem a permissão é recusada na rota.
+- **Teste:** `tests/Feature/Estoque/ValidadeDoPreparoTest.php` · `tests/js/etiqueta-do-preparo.test.tsx`
+- **Status: 🧪**
+
+## UC-SUPRI-163 · O consumo real contra o da receita fecha com as contagens `[must]`
+- **Aceite:** Dado 20 contados, 30 comprados, 8 no fim, 36 pela ficha e 2 de perda · Quando abro o relatório · Então saíram 42 e faltam 4, no valor de 4 vezes o custo; com 5 de entrada, 3 usados e 1 devolvido, falta 1. O ajuste que a contagem gerou não conta como perda.
+- **Teste:** `tests/Feature/Estoque/ConsumoDaReceitaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-164 · Sem ficha, sem contagem ou com data trocada, avisa e não acusa falta `[must]`
+- **Aceite:** Dado um prato vendido sem ficha, uma contagem só ou um lançamento com data de antes da contagem · Quando abro o relatório · Então a falta fica vazia e a situação diz o que conferir. "Não leva insumo" tira a taxa ou o serviço da cobrança, uma vez só, e dá para voltar.
+- **Teste:** `tests/Feature/Estoque/ConsumoDaReceitaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-165 · O insumo do adicional entra no consumo da ficha `[must]`
+- **Aceite:** Dado um adicional que baixa o insumo · Quando ele é vendido · Então o insumo soma no "Vendido pela ficha"; o adicional que ainda não baixa nada aparece como sem ficha.
+- **Teste:** `tests/Feature/Estoque/ConsumoDaReceitaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-166 · O período escolhido manda, e só vê quem pode `[must]`
+- **Aceite:** Dado o relatório ligado · Quando escolho as datas · Então a lista e a planilha usam o período. Desligado, de outra empresa, de outra filial ou sem permissão, a rota recusa; sem ver preço de compra, o valor não aparece.
+- **Teste:** `tests/Feature/Estoque/ConsumoDaReceitaTest.php` · `tests/js/suprimentos-periodo.test.tsx`
 - **Status: 🧪**
