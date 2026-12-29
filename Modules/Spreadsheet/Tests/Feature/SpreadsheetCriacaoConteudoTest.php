@@ -28,6 +28,8 @@ uses(Tests\TestCase::class);
  * afterEach; o activity_log não é apagado (é trilha append-only, no tenant fictício 98).
  *
  * @covers-us US-SHEET-002
+ * @covers-us US-SHEET-001
+ * @covers-us US-SHEET-009
  * @see Modules\Spreadsheet\Http\Controllers\SpreadsheetController::store
  * @see Modules\Spreadsheet\Http\Controllers\SpreadsheetController::update
  */
@@ -152,7 +154,8 @@ it('UC-PLED-14 · criar e compartilhar planilha ficam no histórico do meu negó
     $this->actingAs($eu);
     $antes = now()->subSecond();
 
-    // Só quem e quando: o QUE o histórico guarda (o conteúdo inteiro ou não) é decisão aberta do [W].
+    // Só quem e quando. Que o conteúdo não entra no histórico (decisão [W] 2026-12-29) é o
+    // SpreadsheetHistoricoTest que prova.
     $this->post('/spreadsheet/sheets', ['name' => 'CC historico', 'sheet_data' => '[]'])
         ->assertRedirect(url('/spreadsheet/sheets'));
     $id = (int) DB::table('sheet_spreadsheets')->where('business_id', $this->ccBiz)->where('name', 'CC historico')->value('id');
