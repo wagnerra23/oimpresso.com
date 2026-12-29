@@ -304,7 +304,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       : reparoInicial(props.repairPos?.defaultStatusId),
     // UC-S07 — peças da OS entram como se adicionadas à mão (preço do /products/list).
     // US-SELL-080 — produto do link entra com o preço que teria se adicionado à mão.
-    products: marcarPrecoDaTabela(osOrigem ? pecasParaCarrinho(osOrigem.pecas) : itensIniciais(prefill)) as Array<{
+    products: (osOrigem ? marcarPrecoDaTabela(pecasParaCarrinho(osOrigem.pecas)) : marcarPrecoDaTabela(itensIniciais(prefill))) as Array<{
       product_id: number;
       variation_id: number | null;
       name: string;
