@@ -70,6 +70,7 @@ on:
     branches: [main]
     paths:
       - 'Modules/Officeimpresso/**'
+      - 'Modules/PaymentGateway/Console/Commands/EmitTrialExpiredCobrancasCommand.php'
       - 'Modules/Connector/Http/Controllers/Api/LicencaComputadorController.php'
       - 'Modules/Connector/Routes/api.php'
       - 'Modules/Connector/Config/config.php'
@@ -103,6 +104,7 @@ jobs:
           filters: |
             officeimpresso:
               - 'Modules/Officeimpresso/**'
+              - 'Modules/PaymentGateway/Console/Commands/EmitTrialExpiredCobrancasCommand.php'
               - 'Modules/Connector/Http/Controllers/Api/LicencaComputadorController.php'
               - 'Modules/Connector/Routes/api.php'
               - 'Modules/Connector/Config/config.php'
@@ -179,6 +181,7 @@ jobs:
             Modules/Officeimpresso/Tests/Feature/ScaffoldTest.php \
             Modules/Officeimpresso/Tests/Feature/SegredosForaDosLogsTest.php \
             Modules/Officeimpresso/Tests/Feature/SituacaoPagamentoTest.php \
+            Modules/Officeimpresso/Tests/Feature/MensalidadeUmaCobrancaSoTest.php \
             Modules/Officeimpresso/Tests/Feature/SmokeRoutesTest.php \
             Modules/Officeimpresso/Tests/Feature/Wave23OfficeimpressoSaturationTest.php \
             Modules/Officeimpresso/Tests/Feature/Wave25FirebirdImporterFixturesTest.php \
