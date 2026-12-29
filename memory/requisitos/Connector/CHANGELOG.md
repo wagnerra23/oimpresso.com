@@ -8,6 +8,12 @@
 - `is_recurring` = 0 cria despesa que não se repete.
 - Editar despesa só alcança despesa: antes o mesmo endereço mudava o total de uma venda.
 
+## 2026-12-29 — Atualizar contato pela API volta a funcionar
+
+- `PUT contactapi/{id}` falhava sempre: gravava colunas de nome que a tabela não tem. Agora só o que veio no corpo muda, e mandar só o celular basta. O saldo inicial não é tocado.
+- A permissão conferida é a do tipo do cadastro, não a do tipo enviado; quem só vê os próprios contatos ou leads só muda os próprios. Grupo, origem, etapa e responsável de outra empresa são recusados.
+- Tipo, e-mail, data, documento ou código repetido respondem 422 com o motivo. A troca entre lead e cliente segue só na tela do CRM.
+
 ## 2026-12-29 — Código sem uso removido
 
 - Saem seis FormRequests (`AcceptDelphiTokenHandshakeRequest`, `StoreAttendanceApiRequest`, `StoreNotificationDeliveryRequest`, `StoreProductApiRequest`, `StoreSellPosApiRequest`, `StoreSyncRequest`), o `DelphiSyncService` e o `ContactPayloadValidatorService`. Nenhuma rota os chamava. Nada muda na API nem no Delphi.

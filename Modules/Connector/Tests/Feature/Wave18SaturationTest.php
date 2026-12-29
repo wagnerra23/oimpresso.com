@@ -16,8 +16,6 @@ uses(Tests\TestCase::class);
 /**
  * Wave 18 Connector — regras dos FormRequests.
  *
- * UpdateContact ainda não é usado por nenhuma rota.
- *
  * NÃO toca DB (light Pest CI-friendly). Cross-tenant MySQL real fica em
  * MultiTenantIsolationTest.php.
  *

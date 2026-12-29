@@ -112,9 +112,9 @@ export default function TributacaoDoCadastro({
   return (
     <Stack gap={4}>
       <div className="rounded-lg border border-info/30 bg-info-soft px-3 py-2">
-        <b className="block text-[12.5px] leading-tight text-info-fg">Só para conferir: a tributação vem do cadastro do produto</b>
+        <b className="block text-[12.5px] leading-tight text-info-fg">Só para conferir: quem define a tributação é o Fiscal</b>
         <span className="block text-[11.5px] leading-snug text-muted-foreground">
-          Na venda ela não se troca. Se algo estiver errado, corrija no cadastro do produto antes de emitir a nota.
+          CFOP, CST e alíquotas saem das regras do Fiscal, pelo NCM e pelo destino. NCM e origem se corrigem no cadastro do produto; o resto, em Fiscal → Tributação.
           Os valores são uma estimativa; o definitivo sai na emissão. Só o ICMS-ST entra no total da venda.
         </span>
       </div>

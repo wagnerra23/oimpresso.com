@@ -50,7 +50,9 @@ module: KB
 - [KbAutoClassifierService.php](../../../Modules/KB/Services/KbAutoClassifierService.php)
 - [KbBridgeStateService.php](../../../Modules/KB/Services/KbBridgeStateService.php)
 - [KbEdgeAutoDeriver.php](../../../Modules/KB/Services/KbEdgeAutoDeriver.php)
+- [KbOrganizador.php](../../../Modules/KB/Services/KbOrganizador.php)
 - [KbRagService.php](../../../Modules/KB/Services/KbRagService.php)
+- [HtmlParaBlocos.php](../../../Modules/KB/Services/Manuais/HtmlParaBlocos.php)
 
 ## Models / Entities
 
@@ -86,6 +88,7 @@ module: KB
 - [KbCodeScanCommand.php](../../../Modules/KB/Console/Commands/KbCodeScanCommand.php)
 - [KbDriftDetectorCommand.php](../../../Modules/KB/Console/Commands/KbDriftDetectorCommand.php)
 - [KbHealthCommand.php](../../../Modules/KB/Console/Commands/KbHealthCommand.php)
+- [KbOrganizarCommand.php](../../../Modules/KB/Console/Commands/KbOrganizarCommand.php)
 
 ## Providers
 

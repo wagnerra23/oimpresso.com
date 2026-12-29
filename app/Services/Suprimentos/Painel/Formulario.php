@@ -79,7 +79,7 @@ final class Formulario
             'texto', 'area' => mb_strlen($t = trim((string) $v)) <= ($f['tipo'] === 'texto' ? 191 : 5000) ? $t : $erro('é longo demais'),
             // A tela manda número puro (21.375); vírgula aqui seria outro formato, e adivinhar grava o valor errado.
             'numero', 'dinheiro' => is_numeric($v) && is_finite((float) $v) && (float) $v >= ($f['minimo'] ?? 0) && (float) $v < 1e12
-                ? round((float) $v, 4) : $erro('precisa ser um número a partir de '.($f['minimo'] ?? 0)),
+                ? round((float) $v, 4) : $erro('precisa ser um número a partir de '.Listas::br($f['minimo'] ?? 0)),
             'data' => ($d = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $v)) && $d->format('Y-m-d') === (string) $v ? (string) $v : $erro(),
             'hora' => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) $v) === 1 ? (string) $v : $erro(),
             'sim' => filter_var($v, FILTER_VALIDATE_BOOLEAN),

@@ -5,8 +5,11 @@ irmaos: Index.v2.charter.md (lei · v4) · Index.charter.md (V3, removido em 202
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
 status_tela: viva-dado-real (roteada em /kb desde 2026-12-17, antes /kb/v2 + /sops, via KbController@indexV2; serve kb_nodes reais; leitor do corpo ligado em 2026-07-29 via GET /kb/nodes/{slug} — JOIN mcp_memory_documents, read-only)
-last_run: "2026-12-23"
+last_run: "2026-12-29"
 ---
+
+> ℹ️ **`last_run` 2026-12-23 → 2026-12-29 (G-6).** A tela mudou no UC-KBV2-16. Rodados nesta data, em vitest:
+> UC-KBV2-07, 08 (parte de teclado), 10, 11, 16 e 17. Os demais dependem das lanes de Pest e de navegador do PR; os `Status:` seguem 🧪.
 
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6): a mudança na tela é a do próprio #13263, que escreveu os casos dela.**
 > O único toque em `Index.v2.tsx` depois de 2026-12-22 é o merge do [#13263](https://github.com/wagnerra23/oimpresso.com/pull/13263)
@@ -168,6 +171,18 @@ Categoria seeded mas vazia para a empresa ativa prometia conteúdo que o escopo 
 
 **Pronto quando:** com uma categoria com documento e outra sem, a lateral mostra a primeira e "Tudo", e não mostra a vazia.
 
+## UC-KBV2-17 — O manual do Essenciais abre na `/kb` com tabela, código e quebra de linha
+Status: 🧪 (`tests/js/kb-blocos-manual.test.tsx` — describe UC-KBV2-17; a conversão é provada em `Modules/KB/Tests/Feature/KbOrganizarTest.php`, na lane `kb-pest`.)
+
+**Pronto quando:** a tabela tem cabeçalho e linhas, o código aparece como texto com o recuo original, e o parágrafo mantém as quebras de linha.
+
+## UC-KBV2-16 — A lista cobre o acervo inteiro da empresa `[must]`
+Status: 🧪 (`Modules/KB/Tests/Feature/KbIndexV2ContractTest.php` — V9, 2.005 nós na empresa 98 · `tests/js/kb-index-v2-honestidade.test.tsx` — describe UC-KBV2-16. Aguarda run verde.)
+
+Até 2026-12-29 o `indexV2` mandava só os 2.000 nós atualizados por último. Como filtro, `⌘K`, contagens e painel de saúde são calculados sobre o que chegou, documento mais antigo não aparecia em lugar nenhum, sem aviso (US-KB-008).
+
+**Pronto quando:** (a) com mais de 2.000 nós, o mais antigo da empresa chega à tela, e nenhum de outra empresa; (b) a lista desenha em blocos de 100, mas conta e filtra todos; (c) se o servidor tiver mais nós do que mandou, a tela diz quantos a lista cobre.
+
 ## Rastreabilidade UC → CU (SDD §6)
 
 > Liga cada caso desta tela ao caso de uso do [SDD do módulo](../../../../memory/requisitos/KB/SDD-tela-kb-unificado-v1.0.md) (v1.1, 2026-12-28).
@@ -177,10 +192,12 @@ Categoria seeded mas vazia para a empresa ativa prometia conteúdo que o escopo 
 |---|---|---|
 | UC-KBV2-02 | CU-KB-01 | US-KB-001 |
 | UC-KBV2-12 | CU-KB-01 | US-KB-001 |
+| UC-KBV2-16 | CU-KB-01 | US-KB-008 |
 | UC-KBV2-11 | CU-KB-01 | US-KB-001 |
 | UC-KBV2-05 | CU-KB-02 | US-KB-001 |
 | UC-KB-02 | CU-KB-02 | US-KB-001 |
 | UC-KBV2-14 | CU-KB-03 | US-KB-001 |
+| UC-KBV2-17 | CU-KB-03 | US-KB-015 |
 | UC-KBV2-01 | CU-KB-08 | US-KB-001 |
 | UC-KBV2-03 | CU-KB-08 | US-KB-001 |
 | UC-KBV2-04 | CU-KB-08 | US-KB-001 |

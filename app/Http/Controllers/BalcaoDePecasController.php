@@ -49,6 +49,7 @@ class BalcaoDePecasController extends Controller
         return response()->json(['pecas' => $lista, 'aviso' => match (true) {
             $lista !== [] => null,
             $r['cadastrado'] => 'Há peças cadastradas para este carro, mas nenhuma para este ano e motor. Confira os dados ou procure pelo nome da peça.',
+            trim((string) ($d['modelo'] ?? '')) === '' => 'Informe também o modelo. Sem ele não dá para dizer que peça serve.',
             default => 'Este carro ainda não tem peça cadastrada. Não quer dizer que a loja não tem: procure pelo nome da peça.',
         }]);
     }

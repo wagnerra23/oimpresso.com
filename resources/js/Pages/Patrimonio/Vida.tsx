@@ -23,7 +23,7 @@ import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 import { pedir } from '@/Lib/pedir';
 import { router } from '@inertiajs/react';
 import { ArrowLeft, Printer } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import PatrimonioSubNav from './_shared/PatrimonioSubNav';
 
 interface BemDaLista {
@@ -198,13 +198,20 @@ function Bem({ inicial, filiais, motivos, podeMudar, verValor }: { inicial: BemA
   const [erro, setErro] = useState<string | null>(null);
   const [leitura, setLeitura] = useState<Record<number, string>>({});
 
+  const indo = useRef(false); // o segundo clique chega antes de a tela redesenhar
+
   const enviar = async (caminho: string, corpo: Record<string, unknown> = {}) => {
+    if (indo.current) return;
+    indo.current = true;
     setErro(null);
     try {
-      setBem((await pedir<{ bem: BemAberto }>(`/asset/vida/${bem.id}/${caminho}`, corpo)).bem);
-      setAcao(null);
+      const r = await pedir<{ bem?: BemAberto; mensagem?: string }>(`/asset/vida/${bem.id}/${caminho}`, corpo);
+      // Envio repetido (outra aba, por exemplo) responde sem o bem: mostra o aviso e fica como está.
+      if (r.bem) { setBem(r.bem); setAcao(null); } else setErro(r.mensagem ?? 'Abra o bem de novo para ver como ficou.');
     } catch (e) {
       setErro((e as Error).message);
+    } finally {
+      indo.current = false;
     }
   };
 

@@ -23,6 +23,7 @@ import { Switch } from '@/Components/ui/switch';
 import { Textarea } from '@/Components/ui/textarea';
 import SupplierCombobox from '@/Pages/Purchase/_components/SupplierCombobox';
 import EscolherClienteDoCadastro from './_components/EscolherClienteDoCadastro';
+import { casasDe } from '@/Lib/numberPtBR';
 import { pedir } from '@/Lib/pedir';
 import { linkWhatsApp } from '@/Lib/whatsapp';
 import { router } from '@inertiajs/react';
@@ -111,7 +112,7 @@ function EntradaDoCampo({ campo, id, valor, onChange }: { campo: Campo; id: stri
   switch (campo.tipo) {
     case 'numero':
     case 'dinheiro':
-      return <NumericInputPtBR id={id} value={Number(valor ?? 0)} precision={campo.tipo === 'dinheiro' ? 2 : 4} onChange={onChange} />;
+      return <NumericInputPtBR id={id} value={Number(valor ?? 0)} precision={campo.tipo === 'dinheiro' ? 2 : casasDe(Number(valor ?? 0))} onChange={onChange} />;
     case 'escolha':
     case 'local':
       return (

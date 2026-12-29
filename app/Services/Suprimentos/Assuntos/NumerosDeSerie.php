@@ -95,7 +95,17 @@ final class NumerosDeSerie extends Assunto
         DB::table('estoque_series')->insert(array_map(fn ($n) => ['business_id' => $c->empresa, 'variation_id' => $d['produto'], 'numero' => mb_substr($n, 0, 120), 'purchase_line_id' => $linha?->id, 'location_id' => $d['local'],
             'garantia_ate' => $d['garantia'], 'created_by' => $c->usuario->id, 'created_at' => now(), 'updated_at' => now()], $numeros));
 
-        return count($numeros).(count($numeros) === 1 ? ' número registrado.' : ' números registrados.');
+        return count($numeros).(count($numeros) === 1 ? ' número registrado.' : ' números registrados.').$this->alemDoSaldo($c->empresa, (int) $d['produto'], (int) $d['local']);
+    }
+
+    /** Mais números livres do que peças no estoque é erro de digitação ou entrada que falta lançar: avisa, não impede. */
+    private function alemDoSaldo(int $empresa, int $variacao, int $local): string
+    {
+        $livres = DB::table('estoque_series')->where('business_id', $empresa)->where('variation_id', $variacao)->where('location_id', $local)->whereNull('sell_line_id')->whereNull('desmontagem_id')->count();
+        $saldo = (float) DB::table('variation_location_details as v')->join('business_locations as f', 'f.id', '=', 'v.location_id')->where('f.business_id', $empresa)
+            ->where('v.variation_id', $variacao)->where('v.location_id', $local)->sum('v.qty_available');
+
+        return $livres <= $saldo ? '' : " Atenção: são {$livres} números livres para ".Listas::br($saldo).' em estoque nesta filial. Confira.';
     }
 
     public function agir(Contexto $c, string $id, string $acao, array $d): string
