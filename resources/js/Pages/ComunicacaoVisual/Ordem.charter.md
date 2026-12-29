@@ -47,7 +47,7 @@ apontamentos (US-COMVIS-004) não tinha tela ("Apontamentos — em breve" no hub
 - Com a função ligada na empresa: remarcar, cancelar e "não deu" na instalação; terceiros; entrega em partes com etiqueta por volume; pendências antes de instalar; mudar o pedido (nova versão do orçamento) e cancelar a OS com o gasto à vista; e o histórico do que mudou (UC-CVMUD-01..15). Nasce tudo desligado
 - Com a função ligada: parar esperando o cliente e voltar com o prazo ajustado, alteração de arte contada, retalho que serve, peça do cliente com estado e devolução, garantia e o aviso da conferência da arte (UC-CVDIA-01..08)
 - Valor a cobrar aparece só para quem vê orçamento, e custo de terceiro só para quem cuida do custo
-- Com as funções ligadas: mostra o que falta para produzir (arte e sinal), registra quem aprovou, e o que saiu do estoque por esta OS
+- Com as funções ligadas: mostra o que falta para produzir (arte e sinal), registra quem aprovou, o que saiu do estoque por esta OS, o que ainda sai na entrega e por que a peça gasta mais que a área dela (UC-CVBXA-11)
 
 ## Non-Goals — Features (NÃO faz)
 

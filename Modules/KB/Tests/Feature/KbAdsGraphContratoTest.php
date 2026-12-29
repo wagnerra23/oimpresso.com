@@ -8,6 +8,7 @@ use Inertia\Testing\AssertableInertia;
 
 /**
  * Contrato da tela `/ads/admin/graph` — Knowledge Graph (Cognitive Control Panel #3).
+ * @covers-us US-KB-013
  *
  * Casos: Modules/KB/Resources/js/Pages/ads/Admin/Graph.casos.md (UC-KBGR-01..04)
  * Lei:   Modules/KB/Resources/js/Pages/ads/Admin/Graph.charter.md

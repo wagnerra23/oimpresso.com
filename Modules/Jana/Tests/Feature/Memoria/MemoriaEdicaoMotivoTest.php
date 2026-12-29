@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Business;
-use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 
@@ -38,24 +36,17 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 function memoriaMotivoBootstrap(): array
 {
     try {
-        $business = Business::first();
+        $business = test()->seededTenant(); // empresa 98, fictícia (ADR 0358)
     } catch (\Throwable $e) {
         test()->markTestSkipped('Tabela business indisponível: '.$e->getMessage());
     }
-    if (! $business) {
-        test()->markTestSkipped('Sem business no banco — rode o seeder UPos antes.');
-    }
 
-    // O grupo /ia exige `can:jana.access` (JanaAccessGateTest). O Gate::before de
-    // AuthServiceProvider libera qualquer ability pra quem tem Admin#{biz} — então o
-    // admin é o caminho mais curto e estável pra exercitar a rota.
-    $user = User::where('business_id', $business->id)
-        ->get()
-        ->first(fn (User $u) => $u->hasRole('Admin#'.$business->id));
-
-    if (! $user) {
-        test()->markTestSkipped("Sem usuário Admin#{$business->id} — não dá pra exercitar /ia/memoria.");
-    }
+    // O grupo /ia exige `can:jana.access` (JanaAccessGateTest) e PATCH/DELETE de
+    // /ia/memoria não pedem mais nada. Usuário NOVO com exatamente essa permissão.
+    // Antes (até 2026-12-22) o teste procurava um usuário com `Admin#{biz}`, papel que o
+    // seed do CI não cria: os 5 casos pulavam em toda run do jana-pest (JUnit do run
+    // 51046845657), e a trilha LGPD da edição não era provada em lugar nenhum.
+    $user = test()->usuarioComPermissoes(['jana.access'], $business);
 
     return [$business, $user];
 }

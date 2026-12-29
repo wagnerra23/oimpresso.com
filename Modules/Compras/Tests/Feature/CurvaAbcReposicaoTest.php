@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\Suprimentos\RegrasDeSuprimentos;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -159,4 +160,21 @@ it('UC-ABC-05 · só lê: nada muda em estoque, custo ou preço', function () {
     ($this->resultado)();
 
     expect([DB::table('variation_location_details')->sum('qty_available'), DB::table('variations')->sum('dpp_inc_tax')])->toBe($antes);
+});
+
+it('UC-ABC-06 · o que está em endereço bloqueado não cobre a venda; o desconto é por filial e não passa do saldo dela', function () {
+    $filial = EstoqueFixture::locationId($this->biz, '-ABC2');
+    EstoqueFixture::setStock($this->lona, 0, $filial, 2);
+    $vid = $this->lona->variationId();
+    EstoqueFixture::guardarEm($this->biz, $this->loc, $vid, 5);
+    EstoqueFixture::guardarEm($this->biz, $filial, $vid, 7); // o saldo ali é 2: desconta 2, não 7
+    EstoqueFixture::guardarEm($this->biz, $this->loc, $vid, 3, 'inspecao'); // só espera: conta
+
+    // Regra desligada: 1 × (10 + 30) − 27 − 5 = 8.
+    expect(($this->item)(($this->resultado)(), $this->lona))->toMatchArray(['estoque' => 27.0, 'cobertura_dias' => 27.0, 'sugestao' => 8.0]);
+
+    app(RegrasDeSuprimentos::class)->definir($this->biz, 'enderecos_do_estoque', true);
+    // Sobram 27 − 5 − 2 = 20: 1 × 40 − 20 − 5 = 15.
+    expect(($this->item)(($this->resultado)(), $this->lona))->toMatchArray(['estoque' => 27.0, 'cobertura_dias' => 20.0, 'sugestao' => 15.0])
+        ->and(CurvaAbcReposicao::sugestao(1.0, 10, 30, 20, 5))->toBe(15.0);
 });

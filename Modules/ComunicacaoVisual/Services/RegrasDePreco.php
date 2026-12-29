@@ -265,14 +265,21 @@ final class RegrasDePreco
     /** Quantas chapas inteiras as peças gastam, sem girar umas e outras na mesma chapa. Peça maior que a chapa usa várias. */
     public static function chapas(float $largura, float $altura, int $qtd, float $chapaL, float $chapaA): int
     {
-        $cabe = fn (float $l, float $a) => (int) floor(round($chapaL / $l, 6)) * (int) floor(round($chapaA / $a, 6));
-        $porChapa = max($cabe($largura, $altura), $cabe($altura, $largura));
+        $porChapa = self::cabem($largura, $altura, $chapaL, $chapaA);
         if ($porChapa > 0) {
             return (int) ceil($qtd / $porChapa);
         }
         $pede = fn (float $l, float $a) => (int) ceil(round($l / $chapaL, 6)) * (int) ceil(round($a / $chapaA, 6));
 
         return $qtd * min($pede($largura, $altura), $pede($altura, $largura));
+    }
+
+    /** Quantas peças iguais saem de uma chapa ou de um retalho, todas no mesmo sentido (o melhor dos dois). */
+    public static function cabem(float $largura, float $altura, float $chapaL, float $chapaA): int
+    {
+        $cabe = fn (float $l, float $a) => (int) floor(round($chapaL / $l, 6)) * (int) floor(round($chapaA / $a, 6));
+
+        return max($cabe($largura, $altura), $cabe($altura, $largura));
     }
 
     /** @return array<string, mixed> mesma forma de um acabamento, sem `acabamento_id` (como a emenda) */
