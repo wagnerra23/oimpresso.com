@@ -363,6 +363,7 @@ Só muda na empresa que ligou `enderecos_do_estoque`, `bloquear_ate_conferir` ou
 - [x] Filial ou produto de outra empresa é recusado, mesmo para quem vê todas as filiais.
 - [x] Toda conta acima tem prova por dois caminhos no teste.
 - [x] Nenhuma tela faz uma consulta por produto.
+- [x] Mensagem em português, envio repetido explicado e aviso de número de série além do saldo (UC-SUPRI-263).
 
 ### US-ESTOQUE-013 · Duas pessoas no mesmo documento não mexem no estoque duas vezes
 

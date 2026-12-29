@@ -107,6 +107,8 @@ it('UC-SUPRI-101 · peça pelo carro: marca, modelo, motor e ano; carro sem cada
         // Outro modelo e carro nunca cadastrado: aviso, não lista vazia muda.
         ->and($buscar('marca=Marca+Teste&modelo=Modelo+Z'))->toMatchArray(['pecas' => []])
         ->and($buscar('marca=Marca+Teste&modelo=Modelo+Z')['aviso'])->toContain('ainda não tem peça cadastrada')
+        // Sem o modelo, a tela pede o modelo: dizer que o carro não tem peça seria falso.
+        ->and($buscar('marca=Marca+Teste&ano=2018')['aviso'])->toContain('Informe também o modelo')
         ->and($buscar('marca=Marca+Teste&modelo=Modelo+B&motor=3.0')['aviso'])->toContain('nenhuma para este ano e motor');
     // O mesmo catálogo aparece no painel, e tirar por lá tira da venda.
     $linhas = Painel::linhas($this, 'balcao/por-carro');

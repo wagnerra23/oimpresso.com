@@ -97,6 +97,6 @@ final class DividirCompra extends Assunto
             }
         }
 
-        return count($d['partes']).' transferências criadas, pendentes.';
+        return count($d['partes']) === 1 ? '1 transferência criada, pendente.' : count($d['partes']).' transferências criadas, pendentes.';
     }
 }

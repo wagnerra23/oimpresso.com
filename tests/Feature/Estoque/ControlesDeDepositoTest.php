@@ -197,6 +197,27 @@ it('UC-SUPRI-17 · a compra da matriz é dividida com o custo dela, não passa d
         ->and(DB::table('estoque_pedidos_filial')->where('business_id', S::BIZ)->whereNull('purchase_id')->value('status'))->toBe('atendido');
 });
 
+it('UC-SUPRI-263 · o que a tela responde é lido como português: envio repetido, mínimo e uma transferência só', function () {
+    // Dois envios iguais ao mesmo tempo: o segundo encontra a marca do primeiro. Antes, o aviso saía em branco na tela.
+    $pedido = \Illuminate\Http\Request::create('/suprimentos/deposito/series', 'POST', ['numeros' => 'X1'], [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+    $pedido->setUserResolver(fn () => auth()->user());
+    $unico = app(\App\Http\Middleware\EnvioUnico::class);
+    $segundo = null;
+    $unico->handle($pedido, function () use ($unico, $pedido, &$segundo) {
+        $segundo = $unico->handle($pedido, fn () => throw new RuntimeException('gravou de novo'));
+
+        return response()->json(['mensagem' => 'Pronto']);
+    });
+    expect($segundo->getData(true)['mensagem'])->toContain('já foi enviado');
+
+    Painel::ligar('compra_para_filiais', 'pedido_entre_filiais');
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    $loja = S::local();
+    expect(Painel::gravar($this, 'deposito/pedidos-das-filiais', ['para' => $loja, 'de' => $this->local, 'itens' => [['produto' => $p->variationId(), 'quantidade' => 0]]])->assertStatus(422)->json('message'))->toContain('a partir de 0,0001');
+    $compra = S::comprar($this, $this->local, S::fornecedor(), [S::item($p, '10', '7')], '70');
+    expect(Painel::agir($this, 'deposito/dividir', "{$compra->id}-{$p->variationId()}", 'dividir', ['partes' => [['filial' => $loja, 'quantidade' => 3]]])->assertOk()->json('mensagem'))->toBe('1 transferência criada, pendente.');
+});
+
 it('UC-SUPRI-18 · número de série liga compra, venda e garantia, sem repetir nem passar da quantidade', function () {
     Painel::ligar('numero_de_serie');
     $p = EstoqueFixture::singleProduct(S::BIZ);
@@ -207,6 +228,9 @@ it('UC-SUPRI-18 · número de série liga compra, venda e garantia, sem repetir 
     Painel::gravar($this, 'deposito/series', ['numeros' => "A1\nA2\nA3"] + $novo)->assertStatus(422);
     Painel::gravar($this, 'deposito/series', ['numeros' => "A1\r\n A2 \n\nA1"] + $novo)->assertOk();
     Painel::gravar($this, 'deposito/series', ['numeros' => 'A2'] + $novo)->assertStatus(422);
+    // Saldo 2 e já há 2 números: o terceiro, sem compra, entra com aviso e não é recusado.
+    expect(Painel::gravar($this, 'deposito/series', ['numeros' => 'A9', 'compra' => null] + $novo)->assertOk()->json('mensagem'))->toContain('são 3 números livres para 2 em estoque');
+    DB::table('estoque_series')->where('business_id', S::BIZ)->where('numero', 'A9')->delete();
     [, , $fatura] = cdVenda($p, $this->local, 1, ['transaction_date' => now()->subMonths(2)]);
     $ids = array_flip(array_map(fn ($l) => $l['numero'], Painel::linhas($this, 'deposito/series')));
     Painel::agir($this, 'deposito/series', $ids['A1'], 'vender', ['venda' => $fatura])->assertOk();

@@ -29,7 +29,8 @@ final class EnvioUnico
 
         $chave = 'envio-unico:'.$request->user()->id.':'.sha1($request->path().'|'.json_encode($this->corpo($request->except(['_token']))));
         if (! Cache::add($chave, 1, self::SEGUNDOS)) {
-            $aviso = ['success' => 1, 'msg' => 'Este lançamento já foi enviado. O clique repetido não gravou de novo.'];
+            $texto = 'Este lançamento já foi enviado. O clique repetido não gravou de novo.';
+            $aviso = ['success' => 1, 'msg' => $texto, 'mensagem' => $texto]; // 'mensagem' é a chave que os controles de /suprimentos mostram
 
             return $request->ajax() && ! $request->header('X-Inertia')
                 ? response()->json($aviso)
