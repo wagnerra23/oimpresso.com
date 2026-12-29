@@ -640,17 +640,17 @@ class KbRagService
     /**
      * Renderiza bloco "FONTES" do prompt com numeração [1][2][3].
      *
-     * @param  Collection<int,array<string,mixed>>  $topN
+     * @param  Collection<int,array{kb_node_id:int,slug:string,type:string,title:string,snippet:string}>  $topN
      */
     protected function renderFontesBlock(Collection $topN): string
     {
         $linhas = [];
         $i = 1;
         foreach ($topN as $hit) {
-            $title = $hit['title'] ?? '(sem título)';
-            $type  = $hit['type']  ?? 'reference';
-            $slug  = $hit['slug']  ?? '';
-            $snippet = trim((string) ($hit['snippet'] ?? $hit['excerpt'] ?? ''));
+            $title = $hit['title'];
+            $type  = $hit['type'];
+            $slug  = $hit['slug'];
+            $snippet = trim($hit['snippet']);
             if ($snippet === '') {
                 $snippet = '(sem snippet)';
             }
