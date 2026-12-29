@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  *
  *  - em endereço bloqueado ou de inspeção (regra `enderecos_do_estoque`);
  *  - recebido e ainda não conferido, nas compras a partir da data da regra `bloquear_ate_conferir`;
- *  - fora, com terceiro (regra `material_com_terceiro`).
+ *  - fora, com terceiro (regra `material_com_terceiro`) ou com o técnico externo (`peca_com_tecnico`).
  *
  * O não conferido costuma estar guardado no endereço de inspeção: dos dois vale o maior, para não prender duas vezes.
  * Nada disso sai agora. Para comprar é diferente: o que só espera (inspeção, conferência, volta do terceiro) continua nosso e fica
@@ -27,6 +27,8 @@ final class MercadoriaPresa
     public const CONFERIR = 'bloquear_ate_conferir';
 
     public const FORA = 'material_com_terceiro';
+
+    public const COM_TECNICO = 'peca_com_tecnico';
 
     public function __construct(private readonly RegrasDeSuprimentos $regras) {}
 
@@ -108,7 +110,8 @@ final class MercadoriaPresa
             ->groupBy($filial, $variacao)->selectRaw("{$filial} as filial, {$variacao} as variacao, SUM({$conta}) as q, SUM({$bloqueada}) as b")->get()->keyBy(fn ($x) => "{$x->filial}-{$x->variacao}")->all();
         $noEndereco = ! $this->regras->ligada($empresa, self::ENDERECOS) ? [] : $somar(DB::table('estoque_por_endereco as q')->join('estoque_enderecos as e', 'e.id', '=', 'q.endereco_id')
             ->where('q.business_id', $empresa)->where('e.situacao', '<>', 'disponivel'), 'e.location_id', 'q.variation_id', 'q.quantidade', "CASE WHEN e.situacao = 'bloqueado' THEN q.quantidade ELSE 0 END");
-        $fora = ! $this->regras->ligada($empresa, self::FORA) ? [] : $somar(DB::table('estoque_com_terceiros')
+        $todoFora = $this->regras->ligada($empresa, self::FORA);
+        $fora = ! $todoFora && ! $this->regras->ligada($empresa, self::COM_TECNICO) ? [] : $somar(DB::table('estoque_com_terceiros')->when(! $todoFora, fn ($q) => $q->where('tecnico', 1))
             ->where('business_id', $empresa)->whereColumn('quantidade', '>', 'voltou'), 'location_id', 'variation_id', 'quantidade - voltou');
         $desde = $this->regras->valor($empresa, self::CONFERIR);
         $semConferir = ! is_int($desde) ? [] : $somar(DB::table('purchase_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->leftJoin('compras_inspecoes as i', 'i.purchase_line_id', '=', 'l.id')

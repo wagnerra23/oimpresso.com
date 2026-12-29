@@ -27,6 +27,7 @@ final class AntesDeLigarRegra
         'recontar_acima_de' => ['rotulo' => 'Limite em % do saldo', 'tipo' => 'numero', 'obrigatorio' => true],
         'bloquear_ate_conferir' => ['rotulo' => 'Compras a partir de', 'tipo' => 'data', 'obrigatorio' => true],
         'periodo_fechado_ate' => ['rotulo' => 'Fechado até', 'tipo' => 'data', 'obrigatorio' => true],
+        'desmontar_aparelho' => ['rotulo' => '1 = quem pede também aprova', 'tipo' => 'numero', 'obrigatorio' => false],
         'impostos_fora_do_custo' => ['rotulo' => 'Soma: 1 ICMS, 2 PIS e Cofins, 4 IPI', 'tipo' => 'numero', 'obrigatorio' => true],
         'papel_em_kg' => ['rotulo' => 'Diferença aceita na balança, em % (vazio = 4)', 'tipo' => 'numero', 'obrigatorio' => false],
         'casco_na_venda' => ['rotulo' => 'Dias para trazer a peça velha (0 = sem prazo; vazio = 30)', 'tipo' => 'numero', 'obrigatorio' => false],
@@ -139,6 +140,7 @@ final class AntesDeLigarRegra
             'compra_dentro_da_alcada' => app()->bound(Alcada::class) && app(Alcada::class)->config($businessId)['ativo'] ? null : 'A alçada de compras desta empresa está desligada: ligar não muda nada.',
             'validade_do_preparo' => DB::table('business')->where('id', $businessId)->value('enable_product_expiry') ? null : 'O controle de validade desta empresa está desligado: a data não será calculada.',
             'consumo_da_receita' => $this->regras->ligada($businessId, 'contagem_de_estoque') ? null : 'O relatório compara duas contagens: ligue também a contagem de estoque.',
+            SeriesDaOs::REGRA => $this->regras->ligada($businessId, 'numero_de_serie') ? null : 'Ligue também o número de série: sem ele, ligar não muda nada.',
         ]);
     }
 

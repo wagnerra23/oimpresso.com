@@ -301,7 +301,7 @@ class ReservarEstoque implements SideEffectInterface
                 return;
             }
 
-            app(LiberarReserva::class)->execute($os);
+            app(LiberarReserva::class)->execute($os, ['refazendo' => true]); // a OS segue valendo: a peça com número fica nela
             $config = json_decode((string) $ultima->side_effect_payload, true);
             $this->execute($os, is_array($config) ? array_diff_key($config, ['items' => 1]) : []);
         });

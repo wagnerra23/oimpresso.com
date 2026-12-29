@@ -62,7 +62,7 @@ final class ComTerceiros extends Assunto
             ->selectRaw("x.*, f.name as filial, COALESCE(NULLIF(k.supplier_business_name, ''), k.name) as com, ".Listas::produto().' as produto')->get()->map(function ($x) {
                 $resta = round($x->quantidade - $x->voltou, 4);
 
-                return ['id' => $x->id, 'com' => $x->com, 'produto' => $x->produto, 'filial' => $x->filial, 'motivo' => (string) $x->motivo, 'saiu' => $x->saiu_em, 'quantidade' => (float) $x->quantidade, 'voltou' => (float) $x->voltou, 'resta' => $resta,
+                return ['id' => $x->id, 'com' => $x->com, 'produto' => $x->produto, 'filial' => $x->filial, 'motivo' => (string) $x->motivo, 'saiu' => $x->saiu_em, 'quantidade' => (float) $x->quantidade, 'voltou' => round($x->voltou - $x->aplicada - $x->perdida, 4), 'resta' => $resta,
                     'situacao' => $resta <= 0 ? ['Voltou', 'neutral'] : ($x->volta_ate !== null && $x->volta_ate < now()->toDateString() ? ['Volta atrasada', 'destructive'] : ['Fora', 'warning']),
                     'acoes' => $resta > 0 ? ['voltou'] : [], 'valores' => ['voltou' => ['quantidade' => $resta]]];
             });

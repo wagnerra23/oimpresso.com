@@ -69,6 +69,8 @@ on:
       - 'app/Observers/ReservaDaVendaObserver.php'
       - 'app/Services/Sells/ReservaConsumidaDaVenda.php'
       - 'app/Services/Sells/ReservaDaOsNaVenda.php'
+      - 'app/Services/Suprimentos/PecasDaOs.php'  # a leitura das peças da OS, usada pelo JobSheet
+      - 'app/Services/Suprimentos/SeriesDaOs.php'  # US-ESTOQUE-060: a peça com número na OS
       # UC-COS-31/32 — o aviso de OS do Repair mora no módulo Whatsapp; sem o listener no
       # trigger, mexer nele não rodaria o contrato que o cobre.
       - 'Modules/Whatsapp/Listeners/NotifyRepairCustomer.php'
@@ -354,6 +356,8 @@ jobs:
               - 'app/Observers/ReservaDaVendaObserver.php'
               - 'app/Services/Sells/ReservaConsumidaDaVenda.php'
               - 'app/Services/Sells/ReservaDaOsNaVenda.php'
+              - 'app/Services/Suprimentos/PecasDaOs.php'  # a leitura das peças da OS, usada pelo JobSheet
+              - 'app/Services/Suprimentos/SeriesDaOs.php'  # US-ESTOQUE-060: a peça com número na OS
               - 'Modules/Whatsapp/Listeners/NotifyRepairCustomer.php'
               # UC-COS-12 (MySQL real do RepairConsultaOsRepository) — mesmo motivo do trigger `push`.
               - 'Modules/ConsultaOs/**'
