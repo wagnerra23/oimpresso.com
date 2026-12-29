@@ -68,6 +68,7 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
   const [tocado, setTocado] = useState({});
   const [salvo, setSalvo] = useState(null);
   const eanRef = useRef(null);
+  const skuRef = useRef(null);
 
   // Rascunho: o cadastro é longo — recarregar a página não pode perder o trabalho.
   useEffect(() => {
@@ -173,13 +174,17 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
         <div className="pb-grid">
           <Fld label="Nome do produto" req erro={err("name")}><input value={f.name} onChange={(e) => set("name")(e.target.value)} onBlur={() => setTocado((t) => ({ ...t, name: 1 }))} placeholder="Nome do produto" aria-invalid={!!err("name")} /></Fld>
           <Fld label="SKU" dica="O código da empresa. Em branco, o sistema gera." erro={err("sku")}>
-            <input value={f.sku} onChange={(e) => set("sku")(e.target.value)} onBlur={() => setTocado((t) => ({ ...t, sku: 1 }))} placeholder="Gerado automaticamente" aria-invalid={!!err("sku")} />
+            <div className="pb-inputgroup">
+              <input ref={skuRef} value={f.sku} onChange={(e) => set("sku")(e.target.value)} onBlur={() => setTocado((t) => ({ ...t, sku: 1 }))} placeholder="Gerado automaticamente" aria-invalid={!!err("sku")} />
+              <button className="os-btn sm" aria-label="Bipar o SKU" title="Ler código de barras (o leitor digita no campo)"
+                onClick={() => { skuRef.current?.focus(); avisar("Leitor pronto — bipe o produto que o código cai no SKU.", "ok"); }}>Bipar</button>
+            </div>
           </Fld>
-          {/* Decisão do [L] em 2026-12-28: o EAN tem campo próprio, e o leitor escreve nele. No variável, cada valor da grade tem o seu. */}
+          {/* Decisão do [L] em 2026-12-28: o EAN tem campo próprio. Do [W] em 2026-12-29: o SKU mantém o "Bipar" dele. No variável, cada valor da grade tem o seu. */}
           {f.type !== "variable" && <Fld label="EAN (código de barras)">
             <div className="pb-inputgroup">
               <input ref={eanRef} inputMode="numeric" value={f.ean} onChange={(e) => set("ean")(e.target.value.trim())} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} placeholder="O código que vem de fábrica" aria-invalid={!!avisoDoEan(f.ean)} />
-              <button className="os-btn sm" title="Ler código de barras (o leitor digita no campo)"
+              <button className="os-btn sm" aria-label="Bipar o EAN" title="Ler código de barras (o leitor digita no campo)"
                 onClick={() => { eanRef.current?.focus(); avisar("Leitor pronto — bipe o produto que o código cai no EAN.", "ok"); }}>Bipar</button>
             </div>
             {avisoDoEan(f.ean) && <em className="pb-aviso">⚠ {avisoDoEan(f.ean)}</em>}

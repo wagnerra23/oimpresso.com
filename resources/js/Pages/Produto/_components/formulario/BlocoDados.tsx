@@ -56,10 +56,18 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia, temSald
   // UC-PCAD-25/26 · UC-PEDIT-25/26: o servidor manda as listas vazias quando a empresa não usa.
   const temSubcategoria = Object.keys(opcoes.subcategoriasPorCategoria ?? {}).length > 0;
   const temSubUnidades = Object.keys(opcoes.subUnidadesPorUnidade ?? {}).length > 0;
-  // UC-PCAD-28 · UC-PEDIT-28: "Bipar" põe o cursor no EAN, onde o leitor de código de barras digita.
+  // UC-PCAD-28 · UC-PEDIT-28: "Bipar" põe o cursor no campo ao lado, onde o leitor de código de barras
+  // digita. O SKU e o EAN têm cada um o seu: há loja que bipa o próprio SKU, impresso na etiqueta dela.
+  const skuRef = useRef<HTMLInputElement>(null);
   const eanRef = useRef<HTMLInputElement>(null);
   const skuAoAbrir = useRef(data.sku);
-  const [leitorPronto, setLeitorPronto] = useState(false);
+  const [leitorPronto, setLeitorPronto] = useState<'sku' | 'ean' | null>(null);
+  const bipar = (campo: 'sku' | 'ean') => {
+    const alvo = campo === 'sku' ? skuRef.current : eanRef.current;
+    alvo?.focus();
+    alvo?.select();
+    setLeitorPronto(campo);
+  };
   // UC-PCAD-34: ao sair do SKU, a mesma conferência do Blade (`/products/check_product_sku`). É só
   // aviso; quem recusa é o servidor no salvar.
   const [skuRepetido, setSkuRepetido] = useState<string | null>(null);
@@ -101,26 +109,50 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia, temSald
         </div>
         <div>
           <Label htmlFor="sku">SKU</Label>
-          <Input
-            id="sku"
-            value={data.sku}
-            onChange={(e) => {
-              definir('sku', e.target.value);
-              setSkuRepetido(null);
-            }}
-            onBlur={(e) => {
-              void conferirSku(e.target.value);
-              const antigo = variavel ? null : eanAoTrocarSku(skuAoAbrir.current, e.target.value, data.ean);
-              if (antigo) definir('ean', antigo);
-            }}
-            aria-invalid={errors.sku || skuRepetido ? true : undefined}
-            placeholder="Gerado automaticamente"
-            className="font-mono"
-          />
+          <Inline gap={2}>
+            <Input
+              id="sku"
+              ref={skuRef}
+              value={data.sku}
+              onChange={(e) => {
+                definir('sku', e.target.value);
+                setSkuRepetido(null);
+              }}
+              onBlur={(e) => {
+                setLeitorPronto(null);
+                void conferirSku(e.target.value);
+                const antigo = variavel ? null : eanAoTrocarSku(skuAoAbrir.current, e.target.value, data.ean);
+                if (antigo) definir('ean', antigo);
+              }}
+              // Bipando, o Enter do leitor não salva o produto pela metade. Digitando, segue como era.
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && leitorPronto === 'sku') e.preventDefault();
+              }}
+              aria-invalid={errors.sku || skuRepetido ? true : undefined}
+              placeholder={leitorPronto === 'sku' ? 'Leitor pronto: bipe o produto' : 'Gerado automaticamente'}
+              className="font-mono"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label="Bipar o SKU"
+              aria-pressed={leitorPronto === 'sku'}
+              title="Ler código de barras (o leitor digita no campo)"
+              onClick={() => bipar('sku')}
+            >
+              Bipar
+            </Button>
+          </Inline>
           {errors.sku ? (
             <p className="text-[12px] text-destructive mt-1">{errors.sku}</p>
           ) : (
             skuRepetido && <p className="text-[12px] text-destructive mt-1">O SKU {skuRepetido} já existe em outro produto.</p>
+          )}
+          {leitorPronto === 'sku' && (
+            <p role="status" className="sr-only">
+              Leitor pronto: bipe o produto e o código cai no SKU.
+            </p>
           )}
         </div>
         {!variavel && (
@@ -133,26 +165,23 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia, temSald
                 inputMode="numeric"
                 value={data.ean ?? ''}
                 onChange={(e) => definir('ean', e.target.value.trim())}
-                onBlur={() => setLeitorPronto(false)}
+                onBlur={() => setLeitorPronto(null)}
                 // O leitor manda Enter depois do código, e o Enter salvaria o produto pela metade.
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') e.preventDefault();
                 }}
                 aria-invalid={errors.ean || avisoEan ? true : undefined}
-                placeholder={leitorPronto ? 'Leitor pronto: bipe o produto' : 'O código que vem de fábrica'}
+                placeholder={leitorPronto === 'ean' ? 'Leitor pronto: bipe o produto' : 'O código que vem de fábrica'}
                 className="font-mono"
               />
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                aria-pressed={leitorPronto}
+                aria-label="Bipar o EAN"
+                aria-pressed={leitorPronto === 'ean'}
                 title="Ler código de barras (o leitor digita no campo)"
-                onClick={() => {
-                  eanRef.current?.focus();
-                  eanRef.current?.select();
-                  setLeitorPronto(true);
-                }}
+                onClick={() => bipar('ean')}
               >
                 Bipar
               </Button>
@@ -169,7 +198,7 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia, temSald
                 clique depois de bipar se perdia, medido 2026-11-16). Posição absoluta cobria o título
                 das sub-unidades e, a 768px, o rótulo Marca. Na tela o aviso fica no próprio campo
                 (placeholder); aqui, só para leitor de tela. */}
-            {leitorPronto && (
+            {leitorPronto === 'ean' && (
               <p role="status" className="sr-only">
                 Leitor pronto: bipe o produto e o código cai no EAN.
               </p>

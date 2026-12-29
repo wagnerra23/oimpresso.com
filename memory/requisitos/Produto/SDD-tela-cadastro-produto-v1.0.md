@@ -1590,7 +1590,7 @@ de produção ele segue, e um link para a tela de Roteiros.
 
 **Histórico:**
 
-- 2026-12-28 — **`CU-PROD-18` e `AR-PROD-010`: o EAN ganha campo próprio** (`UC-PCAD-44`, `UC-PEDIT-45`), gravado por variação e usado na nota fiscal, na busca e no "Consultar produto" da Venda V3. O "Bipar" passa do SKU para o EAN. Preço e estoque não mudam. [L+C]
+- 2026-12-28 — **`CU-PROD-18` e `AR-PROD-010`: o EAN ganha campo próprio** (`UC-PCAD-44`, `UC-PEDIT-45`), gravado por variação e usado na nota fiscal, na busca e no "Consultar produto" da Venda V3. O EAN ganha um "Bipar" próprio, e o do SKU continua. Preço e estoque não mudam. [L+C]
 - 2026-11-18 — **`CU-PROD-21`: o recebimento da compra lê a política, atrás da chave `compraSeguePoliticaPreco`, desligada.** Nada muda até o [W] aprovar o antes e depois e a chave ser ligada. [F+C]
 - 2026-11-17 — **Decisões do [F] sobre os editores (§10.6):** variação com o modelo da empresa, uma por produto, primeiro no Novo (`UC-PCAD-32`); composição espera a D2 (`product_bom` como fonte única). [F+C]
 - 2026-11-16 — **`CU-PROD-21`: a compra segue a regra do administrador em Fluxos** (`regraEm`), sem migrar os produtos existentes; ligar ainda depende do antes e depois aprovado pelo [W]. Pendência registrada em §10.6: editores de variação e composição, a decidir pelo [F] em 2026-11-17. [F+C]
