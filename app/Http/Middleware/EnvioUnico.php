@@ -16,12 +16,15 @@ use Illuminate\Support\Facades\Cache;
  * lançamento. A primeira requisição marca o envio (`Cache::add` é atômico, então vale também para as duas
  * ao mesmo tempo); a repetida volta para a lista com o aviso e não chega ao controller. Se a primeira não
  * gravou (validação, erro), a marca sai e o usuário pode tentar de novo na hora.
+ *
+ * `envio.unico:json` é para a rota que responde JSON: a resposta 2xx é que diz que gravou. Só onde repetir igual em seguida
+ * não é uso normal (baixa de um bem); bipar duas vezes a mesma peça é, e fica no modo comum.
  */
 final class EnvioUnico
 {
     public const SEGUNDOS = 20;
 
-    public function handle(Request $request, Closure $next): mixed
+    public function handle(Request $request, Closure $next, string $modo = ''): mixed
     {
         if (! $request->isMethod('POST') || $request->user() === null) {
             return $next($request);
@@ -29,7 +32,8 @@ final class EnvioUnico
 
         $chave = 'envio-unico:'.$request->user()->id.':'.sha1($request->path().'|'.json_encode($this->corpo($request->except(['_token']))));
         if (! Cache::add($chave, 1, self::SEGUNDOS)) {
-            $aviso = ['success' => 1, 'msg' => 'Este lançamento já foi enviado. O clique repetido não gravou de novo.'];
+            $texto = 'Este lançamento já foi enviado. O clique repetido não gravou de novo.';
+            $aviso = ['success' => 1, 'msg' => $texto, 'mensagem' => $texto]; // 'mensagem' é a chave que os controles de /suprimentos mostram
 
             return $request->ajax() && ! $request->header('X-Inertia')
                 ? response()->json($aviso)
@@ -42,7 +46,8 @@ final class EnvioUnico
             Cache::forget($chave);
             throw $e;
         }
-        if ((int) (session('status')['success'] ?? 0) !== 1) {
+        $gravou = $modo === 'json' ? $resposta->isSuccessful() : (int) (session('status')['success'] ?? 0) === 1;
+        if (! $gravou) {
             Cache::forget($chave);
         }
 
