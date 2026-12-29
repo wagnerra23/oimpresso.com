@@ -98,7 +98,24 @@ final class ExecutorDeAcoes
     /** O dono pausou o motor: nada roda, nada é gravado, e a tarefa continua aprovada. */
     public const EM_PAUSA = 'em_pausa';
 
+    /** `execucao.entrega`: a mensagem foi aceita para envio, mas o WhatsApp ainda não disse que saiu. */
+    public const NA_FILA = 'na_fila';
+
     public function __construct(private readonly ChaveDeEnvio $chave) {}
+
+    /**
+     * O que o canal devolveu sobre a mensagem aceita. Com o id, a tarefa espera o desfecho
+     * ({@see \Modules\Forja\Listeners\AtualizarEnvioDaTarefa}); sem ele, vale o comportamento antigo.
+     *
+     * @param  array<string, mixed>  $r
+     * @return array{mensagem_id?: int, entrega?: string}
+     */
+    public static function naFila(array $r): array
+    {
+        $id = (int) ($r['mensagem_id'] ?? 0);
+
+        return $id > 0 ? ['mensagem_id' => $id, 'entrega' => self::NA_FILA] : [];
+    }
 
     /** @return list<string> */
     public static function tipos(): array
@@ -428,6 +445,8 @@ final class ExecutorDeAcoes
             'pedidos'     => $resultado['pedidos'] ?? null,
             'recados'     => $resultado['recados'] ?? null,
             'rascunho_id' => $resultado['rascunho_id'] ?? null,
+            'mensagem_id' => $resultado['mensagem_id'] ?? null,
+            'entrega'     => $resultado['entrega'] ?? null,
             'por'         => $userId,
             'em'          => $agora->toIso8601String(),
         ], fn ($v) => $v !== null);
