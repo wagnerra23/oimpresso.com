@@ -2748,7 +2748,6 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 | `so_dinheiro` | agrupar 60,00 e 40,00 e receber os 100,00 soma 200,00 no Recebido e na base do DAS; a despesa de 300,00 paga em Despesas não aparece no Pago | Recebido 100,00; base do DAS 100,00; Pago 300,00 |
 | `so_dinheiro`, venda de 100,00 trocada por compra de 30,00 | Recebido 170,00 | Recebido 70,00; base do DAS 100,00, porque os 30,00 trocados também são receita recebida |
 | `saldo_da_conta` | receber 250,00 no Financeiro não muda o saldo da conta | soma 250,00; pagar 40,00 tira 40,00; desfazer devolve |
-| `saldo_da_conta`, mensalidade de 100,00 paga com 2,00 de juros no arquivo de retorno do banco | o saldo da conta não muda | soma 102,00, uma vez |
 | `gaveta_completa` | caixa com 50,00, venda de ontem recebida em 100,00 e despesa de 30,00: esperado 50,00 | esperado 120,00 |
 | `saldo_previsto_do_periodo`, nenhuma conta com saldo do banco | conta de 100,00 no mês: Saldo previsto 100,00; depois de receber, 0,00 | 100,00 antes e depois de receber |
 | `juros_no_resultado` | 50,00 de juros e 8,00 de desconto na baixa ficam fora do resultado | resultado 42,00 maior no mês da baixa |
