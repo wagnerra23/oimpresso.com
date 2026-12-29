@@ -365,12 +365,12 @@ it('UC-EST-59 · com a regra, a baixa usa primeiro o lote que vence antes; sem v
     }
 });
 
-it('UC-EST-60 · com a empresa parando a venda do vencido, a baixa da venda pula o lote vencido', function () {
-    S::entrar($this, ['purchase.view'], null, ['enable_product_expiry' => 1, 'on_product_expiry' => 'stop_selling', 'stop_selling_before' => 0]);
+it('UC-EST-60 · com a empresa parando a venda do vencido, a baixa da venda pula o lote vencido', function (int|string $diasAntes, int $venceEm) {
+    S::entrar($this, ['purchase.view'], null, ['enable_product_expiry' => 1, 'on_product_expiry' => 'stop_selling', 'stop_selling_before' => $diasAntes]);
     request()->setLaravelSession(app('session.store'));
     $local = S::local();
     $p = EstoqueFixture::singleProduct(S::BIZ);
-    [$vencido, $bom] = regraLotes($p, $local, [[-3, 30], [30, 5]]);
+    [$vencido, $bom] = regraLotes($p, $local, [[$venceEm, 30], [30, 5]]);
     $venda = DB::table('transactions')->insertGetId(['business_id' => S::BIZ, 'location_id' => $local, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due',
         'transaction_date' => now(), 'total_before_tax' => 10, 'final_total' => 10, 'created_by' => EstoqueFixture::userId(S::BIZ), 'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now()]);
     $linha = DB::table('transaction_sell_lines')->insertGetId(['transaction_id' => $venda, 'product_id' => $p->productId, 'variation_id' => $p->variationId(), 'quantity' => 4,
@@ -379,7 +379,11 @@ it('UC-EST-60 · com a empresa parando a venda do vencido, a baixa da venda pula
         \App\TransactionSellLine::whereKey($linha)->get(), 'purchase');
     expect((float) DB::table('purchase_lines')->where('id', $vencido)->value('quantity_sold'))->toBe(0.0)
         ->and((float) DB::table('purchase_lines')->where('id', $bom)->value('quantity_sold'))->toBe(4.0);
-});
+})->with([
+    'vencido há 3 dias' => [0, -3],
+    'vence em 3 dias, parando 5 antes' => [5, 3],
+    'o mesmo, com o prazo em texto na sessão (UC-EMP-30)' => ['5', 3],
+]);
 
 it('UC-EST-61 · em período fechado nada de compra ou ajuste é lançado, mudado nem excluído; fora dele, segue normal', function () {
     S::entrar($this, REGRAS_COMPRA);
