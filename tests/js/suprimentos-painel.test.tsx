@@ -67,6 +67,21 @@ it('UC-SUPRI-50 · 21,375 digitado chega como 21.375, e a recusa fica na janela'
   expect(screen.getByRole('dialog')).toBeTruthy();
 });
 
+it('UC-SUPRI-263 · quantidade aparece sem zero sobrando: 1, e não 1,0000', () => {
+  render(<Painel {...base} campos={[{ chave: 'quantidade', rotulo: 'Quantidade', tipo: 'numero', inicial: 1 }, { chave: 'peso', rotulo: 'Peso', tipo: 'numero', inicial: 21.375 }, { chave: 'preco', rotulo: 'Preço', tipo: 'dinheiro', inicial: 10.5 }]} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Nova' }));
+  expect((screen.getByLabelText(/Quantidade/) as HTMLInputElement).value).toBe('1');
+  expect((screen.getByLabelText(/Peso/) as HTMLInputElement).value).toBe('21,375');
+  const preco = screen.getByLabelText(/Preço/) as HTMLInputElement;
+  expect(preco.value).toBe('10,50');
+  // Digitar mais casas não arredonda o que foi digitado.
+  const campo = screen.getByLabelText(/Quantidade/) as HTMLInputElement;
+  fireEvent.focus(campo);
+  fireEvent.change(campo, { target: { value: '0,0812' } });
+  fireEvent.blur(campo);
+  expect(campo.value).toBe('0,0812');
+});
+
 it('UC-SUPRI-256 · escolhe o cliente pelo nome e manda só o número dele', async () => {
   render(<Painel {...base} campos={[{ chave: 'cliente', rotulo: 'Cliente', tipo: 'cliente' }]} />);
   const gravar = fetch;

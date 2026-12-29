@@ -35,6 +35,8 @@ distilled_by: jana:distill-module-truth
 - Abertos no código: alerta de prazo da garantia (094 fatia 2), tela de gestão dos formulários de captura (096) e tela de distribuição RFM (098).
 
 ## Última mudança
+2026-12-29 — textos do CRM em português: "Lead" e "Leads" no lugar de "Conduzir" e "Conduz"; categoria de acompanhamento, comissões, documentos e notas e quadro kanban deixaram de sair em inglês.
+
 2026-12-29 — depois de salvar a edição, a ficha do lead abre como página inteira com a mensagem de sucesso (abria dentro de uma janela, com aviso vermelho vazio); ao criar, a mensagem de sucesso e o aviso de contato repetido passam a aparecer na lista.
 
 2026-12-28 — achado no teste em produção: lead sem celular voltou a ser salvo (o campo em branco dava "algo deu errado"), e a campanha de e-mail sai pela conta da empresa, como a proposta; empresa sem conta própria segue pela do sistema.
