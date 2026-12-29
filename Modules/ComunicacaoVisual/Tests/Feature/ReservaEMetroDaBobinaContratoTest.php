@@ -34,7 +34,7 @@ beforeEach(function () {
     $this->user->givePermissionTo(Spatie\Permission\Models\Permission::findOrCreate('comvis.apontamento.create', 'web'));
     $this->lona = $this->material('Lona T '.uniqid(), 50);
     DB::table('comvis_materiais')->where('id', $this->lona)->update(['preco_custo_m2' => 20]);
-    /** Um lote só, a R$ 20 o m². */
+    /** Um lote só, a 20,00 o m². */
     $this->comprar = function (float $m2) {
         $p = EstoqueFixture::singleProduct($this->biz->id);
         EstoqueFixture::setStock($p, 0, $this->local, $m2);
@@ -200,7 +200,7 @@ it('UC-CVBOB-01 [T0] desligada, o apontamento tira na hora como sempre e a rota 
     expect(($this->saldo)())->toBe(93.0)->and(app(MetroDaBobina::class)->daOs($this->biz->id, $os->id, true))->toBeNull();
 });
 
-it('UC-CVBOB-02 [V0] quatro peças de duas OS juntas na bobina: 1,20 m, 1,80 m² e R$ 36, divididos entre elas', function () {
+it('UC-CVBOB-02 [V0] quatro peças de duas OS juntas na bobina: 1,20 m, 1,80 m² e 36,00, divididos entre elas', function () {
     ($this->comprar)(100);
     ($this->bobina)(1.5);
     $this->ligar('baixa_estoque', 'metro_da_bobina');
@@ -218,7 +218,7 @@ it('UC-CVBOB-02 [V0] quatro peças de duas OS juntas na bobina: 1,20 m, 1,80 m²
     expect(app(MetroDaBobina::class)->daOs($this->biz->id, $a->id, true)['confirmar'][0])->toMatchArray(['previsto_m' => 1.2, 'previsto_so_esta_m' => 0.6]);
 
     ($this->metro)($a, 1.2)->assertCreated();
-    // Conta à mão: 1,20 × 1,50 = 1,80 m² × R$ 20 = R$ 36, metade para cada OS (uma a uma seriam 3,60 m² e R$ 72).
+    // Conta à mão: 1,20 × 1,50 = 1,80 m² × 20,00 = 36,00, metade para cada OS (uma a uma seriam 3,60 m² e 72,00).
     foreach ([$a, $b] as $os) {
         expect(($this->uso)($os))->toMatchArray(['previsto_m' => 0.6, 'real_m' => 0.6, 'diferenca_m' => 0.0, 'm2' => 0.9, 'custo' => 18.0, 'juntas' => 2]);
     }

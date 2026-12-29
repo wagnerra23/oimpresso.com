@@ -138,7 +138,7 @@ final class DesmontagemDeAparelho
     }
 
     /**
-     * O valor da peça por unidade, com as 4 casas do lote. Não dividindo certo (R$ 40,00 em 3), uma parte das unidades leva
+     * O valor da peça por unidade, com as 4 casas do lote. Não dividindo certo (40,00 em 3), uma parte das unidades leva
      * 0,0001 a mais: a soma do lote é o valor, sem sobrar nem faltar.
      *
      * @return list<array{quantidade: float, custo: float}>

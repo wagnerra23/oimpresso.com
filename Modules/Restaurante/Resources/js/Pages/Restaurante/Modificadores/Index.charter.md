@@ -7,6 +7,7 @@ owner: wagner
 status: draft
 last_validated: "2026-10-13"
 parent_module: Restaurante
+related_us: [US-REST-002, US-REST-003, US-REST-004]
 related_adrs: [93, 104, 358]
 tier: A
 charter_version: 1

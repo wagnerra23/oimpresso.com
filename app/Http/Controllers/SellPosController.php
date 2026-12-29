@@ -3936,7 +3936,7 @@ class SellPosController extends Controller
 
             $output = $this->comAvisoDaSerie(['success' => 1, 'msg' => __('lang_v1.converted_to_invoice_successfully', ['invoice_no' => $transaction->invoice_no])],
                 app(\App\Services\Suprimentos\SeriesDaVenda::class)->aviso((int) $transaction->id));
-        } catch (\App\Exceptions\PurchaseSellMismatch|Exception $e) { // a recusa volta com o motivo, em vez de erro 500
+        } catch (\Exception $e) { // a recusa volta com o motivo, em vez de erro 500
             DB::rollBack();
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $msg = trans('messages.something_went_wrong');

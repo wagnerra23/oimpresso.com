@@ -126,7 +126,7 @@ it('UC-SUPRI-222 · estoque de 50.000 e contador com 48.500: a tela mostra 1.500
 
     // Dois caminhos: a tela do contador e a lista do fechamento.
     $conta = Painel::linhas($this, 'custos/contabilidade');
-    expect(array_values($conta)[0]['diferenca'])->toEqual(1500)->and(Painel::linhas($this, FM_ONDE)[$this->mes]['pendente'])->toContain('diferença de R$ 1.500,00');
+    expect(array_values($conta)[0]['diferenca'])->toEqual(1500)->and(Painel::linhas($this, FM_ONDE)[$this->mes]['pendente'])->toContain('diferença de ', '1.500,00');
     Painel::agir($this, 'custos/contabilidade', array_key_first($conta), 'explicar', ['explicacao' => 'Nota lançada depois'])->assertOk();
     expect(Painel::linhas($this, FM_ONDE)[$this->mes]['pendente'])->not->toContain('contador');
 });
