@@ -110,8 +110,8 @@
         {
             "id": "CI-04",
             "category": "code_internals",
-            "question": "Qual o nome do Service que faz BGE rerank?",
-            "ground_truth": "Modules\\KB\\Services\\KbBgeRerankerService — BAAI/bge-reranker-v2-m3 self-host CT 100. Improve nDCG@10 +6-15pp vs RRF/score. Graceful degradation: HTTP fail delega RrfReranker; driver vazio devolve top-N por score legacy.",
+            "question": "Qual Service faz a busca da pergunta à IA do KB?",
+            "ground_truth": "Modules\\Jana\\Services\\Kb\\KbAnswerService::retrieve, chamado por KbRagService::buscarFontes. Índice semântico quando o pipeline está ligado, FULLTEXT do MySQL como reserva. O KB não reordena: usa a ordem da busca e corta no top-N.",
             "tags": ["kb", "code", "ia-stack"]
         },
         {
@@ -174,7 +174,7 @@
             "id": "WH-03",
             "category": "wave_history",
             "question": "O que a Wave 23 entregou para o KB?",
-            "ground_truth": "Wave 23 KB §G1-G4: KbBgeRerankerService (BGE rerank self-host) + KbRagasEvalTest (20 gold questions) + KbDriftDetectorCommand (drift artigo vs git log) + KbReindexCommand reativado.",
+            "ground_truth": "Wave 23 KB §G1-G4: KbBgeRerankerService (BGE rerank self-host) + KbRagasEvalTest (20 gold questions) + KbDriftDetectorCommand (drift artigo vs git log) + KbReindexCommand reativado. O reranker e o reindex saíram em 2026-12-29 (busca única da Jana).",
             "tags": ["kb", "wave-history"]
         },
         {
@@ -258,7 +258,7 @@
             "id": "MT-05",
             "category": "multi_tenant",
             "question": "Quando usar withoutGlobalScopes?",
-            "ground_truth": "APENAS com comentário inline // SUPERADMIN: <razão>. Casos legítimos: jobs reindex global (KbReindexCommand), health-check cross-tenant (jana:health-check), bridge MCP global. Sem comment é violação Tier 0.",
+            "ground_truth": "APENAS com comentário inline // SUPERADMIN: <razão>. Casos legítimos: job da ponte (KbBridgeFromMcpJob), health-check cross-tenant (jana:health-check), bridge MCP global. Sem comment é violação Tier 0.",
             "tags": ["kb", "multi-tenant"]
         },
         {

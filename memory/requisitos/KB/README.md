@@ -11,7 +11,7 @@ Biblioteca compartilhada de ADRs, sessions, runbooks, comparativos. Split do Cop
 - ✅ Entities e migrations em `Modules/KB/Entities` e `Modules/KB/Database/Migrations` (13 tabelas `kb_*` em 2026-12-22 — ver [SCHEMA-DB-V1](SCHEMA-DB-V1.md) §1)
 - ✅ Multi-tenant Tier 0 IRREVOGÁVEL — `BelongsToBusinessTrait` + global scope (Wave 11)
 - ✅ Pest cross-tenant, na lane required `PHP / Pest (KB · MySQL)`
-- ✅ Services: `KbArticleService`, `KbRagService`, `KbCorpusBuilder`, `KbEdgeAutoDeriver`, `KbBridgeStateService` (Wave 17)
+- ✅ Services: `KbArticleService`, `KbRagService` (busca da Jana), `KbEdgeAutoDeriver`, `KbBridgeStateService` (Wave 17)
 - ✅ LGPD: audit trail Spatie. Retenção é declarada e **não executada** (sem purge — [SCHEMA-DB-V1](SCHEMA-DB-V1.md) §12-bis)
 - ✅ FSM N/A declarado (Wave 18 RETRY) — KB é read-mostly, sem ciclo transacional
 
