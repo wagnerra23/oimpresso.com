@@ -26,6 +26,8 @@ uses(Tests\TestCase::class);
  * o activity_log não é apagado (trilha append-only, no tenant fictício 98).
  *
  * @covers-us US-SHEET-002
+ * @covers-us US-SHEET-004
+ * @covers-us US-SHEET-011
  * @see Modules\Spreadsheet\Entities\Spreadsheet::getActivitylogOptions
  * @see Modules\Spreadsheet\Http\Controllers\SpreadsheetController
  */

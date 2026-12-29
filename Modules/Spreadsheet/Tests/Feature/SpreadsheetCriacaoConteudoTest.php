@@ -28,6 +28,8 @@ uses(Tests\TestCase::class);
  * afterEach; o activity_log não é apagado (é trilha append-only, no tenant fictício 98).
  *
  * @covers-us US-SHEET-002
+ * @covers-us US-SHEET-001
+ * @covers-us US-SHEET-009
  * @see Modules\Spreadsheet\Http\Controllers\SpreadsheetController::store
  * @see Modules\Spreadsheet\Http\Controllers\SpreadsheetController::update
  */

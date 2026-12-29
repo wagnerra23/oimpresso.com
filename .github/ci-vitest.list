@@ -33,6 +33,7 @@ tests/js/purchase-sugerir-curva.test.tsx
 tests/js/spreadsheet-luckysheet-sri.test.ts
 # Comportamento React — Planilhas, árvore aberta, esqueleto e menu de quem recebeu (UC-PLAN-11/12)
 tests/js/spreadsheet-index-estados.test.tsx
+tests/js/spreadsheet-editor-importar.test.tsx
 # Comportamento React — Vestuário, valor digitado na remarcação
 tests/js/vestuario-remarcacao-valor.test.tsx
 # Comportamento React — Restaurante, preço do modificador na gaveta sem arredondar (UC-MODIF-06)
