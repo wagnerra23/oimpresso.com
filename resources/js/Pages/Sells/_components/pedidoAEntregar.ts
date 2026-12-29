@@ -58,7 +58,7 @@ export function descontoDestaParte(pedido: PedidoDaVenda, linhas: Linha[]): numb
 }
 
 /** Com que desconto a venda abre. */
-export function descontoInicial(pedido: PedidoDaVenda | null, linhas: Linha[]): { discount_type: 'fixed' | 'percentage'; discount_amount: number } {
+export function descontoDoPedidoAoAbrir(pedido: PedidoDaVenda | null, linhas: Linha[]): { discount_type: 'fixed' | 'percentage'; discount_amount: number } {
   if (!pedido || pedido.desconto <= 0) return { discount_type: 'percentage', discount_amount: 0 };
   return pedido.desconto_tipo === 'percentage'
     ? { discount_type: 'percentage', discount_amount: pedido.desconto }
