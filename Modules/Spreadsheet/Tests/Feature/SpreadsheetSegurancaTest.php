@@ -350,7 +350,7 @@ it('UC-PLAN-20 · [T0] com sessão, consulta sem filtro não acha planilha nem c
 
 // ── 1.5 Vários papéis ─────────────────────────────────────────────────────────────────────
 
-it('UC-PLAN-21 · com dois papéis, vejo e abro o compartilhado com cada um deles', function () {
+it('UC-PLAN-21 · com dois papéis, vejo e abro o compartilhado com cada um; com papel que não tenho, não', function () {
     $eu = sgUser($this, $this->sgBiz);
     $dono = sgUser($this, $this->sgBiz);
     $papel1 = $eu->roles()->first();
@@ -361,7 +361,11 @@ it('UC-PLAN-21 · com dois papéis, vejo e abro o compartilhado com cada um dele
 
     $pelo1 = sgPlanilha($this, $this->sgBiz, (int) $dono->id, 'SG pelo papel 1');
     $pelo2 = sgPlanilha($this, $this->sgBiz, (int) $dono->id, 'SG pelo papel 2');
-    foreach ([[$pelo1, $papel1->id], [$pelo2, $papel2->id]] as [$sheet, $papel]) {
+    // Papel do mesmo negócio que eu NÃO tenho: o compartilhado com ele segue fora do meu alcance.
+    $papelAlheio = Role::create(['name' => 'sg-seg-3-'.uniqid().'#'.$this->sgBiz, 'guard_name' => 'web', 'business_id' => $this->sgBiz]);
+    $this->sgRoles[] = $papelAlheio;
+    $outroPapel = sgPlanilha($this, $this->sgBiz, (int) $dono->id, 'SG papel que não tenho');
+    foreach ([[$pelo1, $papel1->id], [$pelo2, $papel2->id], [$outroPapel, $papelAlheio->id]] as [$sheet, $papel]) {
         DB::table('sheet_spreadsheet_shares')->insert([
             'sheet_spreadsheet_id' => $sheet, 'shared_with' => 'role', 'shared_id' => (int) $papel,
             'created_at' => now(), 'updated_at' => now(),
@@ -379,5 +383,6 @@ it('UC-PLAN-21 · com dois papéis, vejo e abro o compartilhado com cada um dele
         'X-Inertia-Partial-Data'      => 'planilhas',
     ])->get('/spreadsheet/sheets')->assertOk()->json('props');
     $ids = collect($props['planilhas'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->all();
-    expect($ids)->toContain($pelo1)->toContain($pelo2);
+    expect($ids)->toContain($pelo1)->toContain($pelo2)->not->toContain($outroPapel);
+    $this->get('/spreadsheet/sheets/'.$outroPapel)->assertNotFound();
 });

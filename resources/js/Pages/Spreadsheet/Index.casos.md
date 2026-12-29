@@ -168,7 +168,7 @@ Status: 🧪
 - **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
 
 ## UC-PLAN-21 · Com dois papéis, vejo o compartilhado com cada um · `must`
-- **Aceite:** Dado um usuário com dois papéis e uma planilha compartilhada com cada papel · Quando abro a lista e cada planilha · Então as duas aparecem e abrem.
+- **Aceite:** Dado um usuário com dois papéis e uma planilha compartilhada com cada papel · Quando abro a lista e cada planilha · Então as duas aparecem e abrem · E a planilha compartilhada com um papel do negócio que eu não tenho não aparece e dá 404.
 - **Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLAN-21`.
 - **Regressão que defende:** `roles()->first()` em `planilhaAcessivel`/`planilhasVisiveis`: só o primeiro papel contava.
 - **Status: ⬜** — escrito e na lane `spreadsheet-pest`; sem run do CI ainda.
