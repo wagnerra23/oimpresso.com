@@ -37,7 +37,8 @@ class PainelDoDono
             ->where('status', Tarefa::PROPOSTA)
             ->where('grupo', Tarefa::GRUPO_TRATADO)
             ->groupBy('objetivo')
-            ->selectRaw('objetivo, COUNT(*) as total, SUM(rs_em_jogo) as rs')
+            // "Para hoje" é o que o motor marcou para avisar agora ou no resumo: acende a bolinha da barra da Jana.
+            ->selectRaw("objetivo, COUNT(*) as total, SUM(rs_em_jogo) as rs, SUM(CASE WHEN aviso IN ('imediato', 'resumo') THEN 1 ELSE 0 END) as hoje")
             ->get()
             ->keyBy('objetivo');
 
@@ -48,6 +49,7 @@ class PainelDoDono
                 'chave'      => $chave,
                 'rotulo'     => self::ROTULOS[$chave],
                 'total'      => (int) ($linha?->getAttribute('total') ?? 0),
+                'hoje'       => (int) ($linha?->getAttribute('hoje') ?? 0),
                 'rs_em_jogo' => round((float) ($linha?->getAttribute('rs') ?? 0), 2),
             ];
         }
