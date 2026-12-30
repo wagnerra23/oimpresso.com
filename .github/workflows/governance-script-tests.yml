@@ -168,6 +168,11 @@ jobs:
       - name: 'aguardar-deploy bite-test (cancelado nao e veredito · falha aparece · commit anterior nao conta)'
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/deploy/aguardar-deploy.mjs --selftest
+      # smoke do diff misto: até 2026-12-30 uma tela sem rota impedia abrir as que tinham rota.
+      # Executa o smoke.mjs com o navegador trocado por um falso; zero deps, sem rede.
+      - name: 'smoke diff misto bite-test (tela com rota é aberta · tela sem rota segue reprovando)'
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/screen-smoke/select-routes.test.mjs && node scripts/screen-smoke/smoke-diff-misto.test.mjs
       # smoke-bundle: o gate de bundle do deploy.yml compara o /login com o manifest DESTE build.
       # Nasceu de 2026-09-30: o predicado antigo ("arquivo de front mudou e hash não mudou")
       # reprovava build idêntico (#8297, só comentário) e travava todo deploy seguinte. O
@@ -175,11 +180,6 @@ jobs:
       - name: 'smoke-bundle bite-test (build idêntico passa · hash velho morde · sem medida = exit 2)'
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/deploy/smoke-bundle.mjs --selftest
-      # smoke do diff misto: até 2026-12-30 uma tela sem rota impedia abrir as que tinham rota.
-      # Executa o smoke.mjs com o navegador trocado por um falso; zero deps, sem rede.
-      - name: 'smoke diff misto bite-test (tela com rota é aberta · tela sem rota segue reprovando)'
-        if: always() && steps.setup.outcome == 'success'
-        run: node scripts/screen-smoke/select-routes.test.mjs && node scripts/screen-smoke/smoke-diff-misto.test.mjs
       # aguardar-bundle-live: a sonda de bundle do screen-smoke-after-merge e o passo que a chama.
       # Nasceu de 2026-12-30: o passo acusava "bundle antigo" com produção já num deploy MAIS NOVO
       # (26 de 26 falhas em três dias), e o ramo de erro do `case` nunca rodava sob `bash -e`. O

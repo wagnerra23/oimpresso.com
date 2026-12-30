@@ -86,7 +86,7 @@ O vermelho por tela sem rota é proposital (fail-closed do #7648). Até 30/12/20
 **Antes de incluir uma rota, confira duas coisas:**
 
 1. Ela existe em produção: `php artisan route:list --method=GET --json` (só leitura).
-2. A conta da empresa 99 consegue abri-la. Rota existir não basta: no run 52805404333, 16 das 42 rotas da lista deram QUEBRADO porque responderam 403 (15) ou 404 (1) a essa conta. Uma rota assim troca um NÃO MEDIDO honesto por uma acusação falsa de tela quebrada.
+2. A conta do smoke consegue abri-la (depende do pacote e da permissão da empresa de teste dela). Rota existir não basta: no run 52805404333, 16 das 42 rotas da lista deram QUEBRADO porque responderam 403 (15) ou 404 (1) a essa conta. Uma rota assim troca um NÃO MEDIDO honesto por uma acusação falsa de tela quebrada.
 
 O job `smoke` tem teto de 20 minutos. As 42 rotas levaram cerca de 8 min 30 s em 30/12/2026.
 
