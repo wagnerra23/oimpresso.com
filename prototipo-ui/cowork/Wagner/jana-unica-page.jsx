@@ -541,7 +541,7 @@ const ASS=[
  /* lista como caixa de entrada ([W] 2026-12-30, "faz a versão"): up = prévia da última mensagem · nl = ainda não vista (nome em negrito) · canal sem ult não teve movimento e fica em Outros módulos */
  /* ult/uh = última mensagem recebida no canal: a lista vem ordenada por ela, a mais recente em cima ([W] 2026-12-30: "quero ordenado pela última mensagem recebida") */
  /* canais = módulos do sistema, com os nomes do menu ([W] 2026-12-30: "cada módulo do sistema pode ser um canal") */
- {k:'cob',up:'3 boletos pagos',nl:0,ult:680,uh:'11h20',n:'Finanças',d:[0,3],mem:['Primeiro lembrete só 2 dias depois de vencer','Cliente com mais de 2 anos recebe mensagem, não ligação','Conta de consumo paga no dia do vencimento'],u:3,q:['Quem está devendo?','Como está o caixa da semana?']},
+ {k:'cob',up:'3 boletos pagos',nl:0,ult:680,uh:'11h20',n:'Finanças',d:[0,3],mem:['Primeiro lembrete só 2 dias depois de vencer','Cliente com mais de 2 anos recebe mensagem, não ligação','Conta de consumo paga no dia do vencimento'],u:3,q:[]},
  {k:'ven',up:'Loja sem erro',nl:0,ult:840,uh:'14h',n:'Comercial',d:[4,6,7],mem:['Orçamento parado volta no 5º dia','Sincronização da loja virtual que deu certo não precisa de aviso'],u:1,q:['Faça um relatório das vendas do mês']},
  {k:'prod',up:'Aviso de atraso',nl:0,ult:360,uh:'6h',n:'Produção',d:[1],mem:['Adesivo de porta leva 1 dia a mais no calor','Avisar o cliente assim que o prazo mudar'],u:4,q:['O que pode atrasar?']},
  {k:'est',up:'Diferença em 2 itens',nl:0,ult:485,uh:'8h05',n:'Estoque',d:[2,12],mem:['Lona 440 g: pedir quando faltar menos de 15 metros'],q:['O que deu diferença na conferência de estoque?']},
