@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectSmokeRoutes, clientesDa, alertasPorCliente } from './select-routes.mjs';
-import { vereditoDaRota, segundosDeEspera, ehRecusaEsperada, motivoDaVisao } from './veredito.mjs';
+import { vereditoDaRota, segundosDeEspera, ehRecusaEsperada, motivoDaVisao, ehManutencao } from './veredito.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(fs.readFileSync(path.join(HERE, 'routes.json'), 'utf8'));
@@ -40,17 +40,45 @@ const MODO_CLIENTES = SCREENS === '__CLIENTES__';
 // no documento, espera `Retry-After` (ou backoff 20/40/80 s, teto 120 s) e tenta de novo.
 const INTERVALO_MS = Number(process.env.SMOKE_INTERVALO_MS || 5000);
 const TENTATIVAS_429 = Math.max(1, Number(process.env.SMOKE_TENTATIVAS_429 || 3));
+// Deploy que entra em manutenção com o smoke em andamento (run 52834099837: 16 de 47 rotas saíram
+// QUEBRADO): espera acabar e reabre. O teto é do RUN inteiro, não por rota: cobre a maior manutenção
+// medida (213 s em 149 deploys) e cabe nos 20 min do job. RUNBOOK-screen-smoke-ativacao.md §4f.
+const TETO_MANUTENCAO_MS = Number(process.env.SMOKE_TETO_MANUTENCAO_MS || 240000);
+const PAUSA_MANUTENCAO_MS = Number(process.env.SMOKE_PAUSA_MANUTENCAO_MS || 10000);
+let esperaRestanteMs = TETO_MANUTENCAO_MS;
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * page.goto com retry só para 429. Loga quem respondeu (header `server`) e o `Retry-After`,
- * para a próxima leitura dizer se o limite é do LiteSpeed/Hostinger ou do Laravel.
+ * page.goto que espera a manutenção de um deploy acabar e reabre. Sem saldo de espera, devolve a
+ * resposta de manutenção como está: quem chama trata como não medido.
+ */
+async function abrirForaDaManutencao(page, url, opts, antesDeTentar) {
+  const emManutencao = (r) => !!r && ehManutencao(r.status(), r.headers());
+  antesDeTentar();
+  let resp = await page.goto(url, opts);
+  if (!emManutencao(resp)) return resp;
+  log(`  · produção em manutenção ao abrir ${url} — espera até ${Math.round(esperaRestanteMs / 1000)} s`);
+  while (emManutencao(resp) && esperaRestanteMs > 0) {
+    const inicio = Date.now();
+    // A página de manutenção se recarrega sozinha e atropelaria o próximo goto.
+    await page.goto('about:blank');
+    await dormir(Math.min(PAUSA_MANUTENCAO_MS, esperaRestanteMs));
+    antesDeTentar();
+    resp = await page.goto(url, opts);
+    esperaRestanteMs -= Date.now() - inicio;
+  }
+  log(emManutencao(resp) ? '  · a manutenção não acabou no teto de espera' : '  · manutenção acabou — rota reaberta');
+  return resp;
+}
+
+/**
+ * Abre a página com retry para 429 (a manutenção é tratada em abrirForaDaManutencao). Loga quem
+ * respondeu (header `server`) e o `Retry-After`, para a próxima leitura dizer se o limite é do LiteSpeed/Hostinger ou do Laravel.
  */
 async function abrirComRetry(page, url, opts, antesDeTentar = () => {}) {
   let resp = null;
   for (let t = 1; t <= TENTATIVAS_429; t++) {
-    antesDeTentar(t);
-    resp = await page.goto(url, opts);
+    resp = await abrirForaDaManutencao(page, url, opts, antesDeTentar);
     if (!resp || resp.status() !== 429) return { resp, tentativas: t };
     const h = resp.headers();
     const ra = h['retry-after'];
@@ -78,11 +106,24 @@ function erroNaoMedido(unmatched) {
   console.error(`[smoke] ::error::NAO MEDIDO: ${unmatched.length} arquivo(s) alterado(s) sem rota exata. O fallback nav_critical não prova essas telas: ${unmatched.join(', ')}`);
 }
 
+// true quando a última tentativa de login esbarrou na manutenção de um deploy.
+let loginEmManutencao = false;
+
 async function login(context) {
   if (!USER || !PASS) return false;
+  if (await tentarLogin(context)) return true;
+  // O formulário pode ter sido enviado já em manutenção: uma segunda tentativa, que espera acabar.
+  return loginEmManutencao && esperaRestanteMs > 0 ? tentarLogin(context) : false;
+}
+
+async function tentarLogin(context) {
+  loginEmManutencao = false;
   const page = await context.newPage();
+  page.on('response', (r) => { if (ehManutencao(r.status(), r.headers())) loginEmManutencao = true; });
   try {
     const { resp: respLogin } = await abrirComRetry(page, `${BASE}/login`, { waitUntil: 'networkidle', timeout: 45000 });
+    loginEmManutencao = !!respLogin && ehManutencao(respLogin.status(), respLogin.headers());
+    if (loginEmManutencao) return false;
     if (respLogin && respLogin.status() === 429) log('login: /login segue 429 depois das tentativas — limite de taxa, não credencial');
     const userField = page.getByLabel(/usu[aá]rio|username|e-?mail/i)
       .or(page.locator('input[name="username"], input[name="email"]')).first();
@@ -263,6 +304,8 @@ async function run() {
     const consoleErros = [];
     escritasDaRota = [];
     const page = await context.newPage();
+    let recursosEmManutencao = [];
+    page.on('response', (r) => { if (ehManutencao(r.status(), r.headers())) recursosEmManutencao.push(r.url()); });
     // Guarda o TEXTO e a ORIGEM de cada erro: o log da run passa a dizer qual foi, em vez de
     // só "console=1" (run 47835523992: 14 telas QUEBRADO sem nenhuma pista do erro).
     page.on('console', (m) => {
@@ -273,12 +316,14 @@ async function run() {
     page.on('requestfailed', (r) => log(`  · request falhou: ${r.method()} ${r.url().slice(0, 200)} — ${r.failure()?.errorText || '?'}`));
 
     let det = null; const shots = {};
-    let loadErr = null; let httpStatus = null; let finalUrl = null; let renderizou = false; let tentativas = 1;
-    try {
+    let loadErr = null; let httpStatus = null; let finalUrl = null; let renderizou = false; let tentativas = 1; let docEmManutencao = false;
+    const medir = async () => {
       // Erros de console de uma tentativa recusada não são da tela medida: zera a cada tentativa.
-      const aberta = await abrirComRetry(page, `${BASE}${route.path}`, { waitUntil: 'domcontentloaded', timeout: 60000 }, () => { consoleErros.length = 0; });
+      const aberta = await abrirComRetry(page, `${BASE}${route.path}`, { waitUntil: 'domcontentloaded', timeout: 60000 }, () => { consoleErros.length = 0; recursosEmManutencao = []; });
       const resp = aberta.resp; tentativas = aberta.tentativas;
       httpStatus = resp ? resp.status() : null;
+      docEmManutencao = !!resp && ehManutencao(httpStatus, resp.headers());
+      if (docEmManutencao) return;
       // Rede ociosa com teto: deferred props e chunks lazy chegam aqui. WebSocket não conta.
       await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => log('  · networkidle não veio em 20 s — segue para a espera de render'));
       // Render REAL da Page: o root do Inertia (#app) com filhos e texto visível. Página Blade
@@ -299,6 +344,14 @@ async function run() {
         shots[vp.tag] = p;
       }
       det = await deterministicSignals(page);
+    };
+    try {
+      await medir();
+      // A manutenção começou com a tela já aberta: algum recurso dela levou o 503. Mede de novo, uma vez.
+      if (!docEmManutencao && recursosEmManutencao.length) {
+        log(`  · ${route.label}: recurso da tela respondeu manutenção — abre de novo`);
+        await medir();
+      }
     } catch (e) {
       loadErr = e.message;
       try { finalUrl = finalUrl || page.url(); } catch { /* página já fechada */ }
@@ -309,18 +362,19 @@ async function run() {
     // 429 ou recusa por falta de pacote: não gasta o juiz visual fotografando a página de recusa.
     const semPacote = route.sem_pacote;
     const recusaEsperada = ehRecusaEsperada({ semPacote, httpStatus, finalUrl, rotaPath: route.path });
-    const vision = httpStatus === 429 ? { ok: null, severidade: 'nao-medido', problemas: [], resumo: 'HTTP 429 — limite de taxa, tela não medida' }
+    const vision = docEmManutencao ? { ok: null, severidade: 'nao-medido', problemas: [], resumo: 'produção em manutenção, tela não medida' }
+      : httpStatus === 429 ? { ok: null, severidade: 'nao-medido', problemas: [], resumo: 'HTTP 429 — limite de taxa, tela não medida' }
       : recusaEsperada ? { ok: null, severidade: 'nao-medido', problemas: [], resumo: `HTTP ${httpStatus} — empresa do smoke sem o pacote, tela não medida` }
       : shots['1440'] ? await visionJudge(shots['1440'], route.label) : { ok: null, severidade: 'quebrado', problemas: [loadErr || 'sem screenshot'], resumo: 'falha ao carregar' };
 
     if (escritasDaRota.length) consoleErros.push({ texto: `escrita barrada no smoke só-leitura: ${escritasDaRota.join(' · ')}`.slice(0, 400), origem: 'smoke' });
-    const v = vereditoDaRota({ rotaPath: route.path, auth: !!route.auth, finalUrl, httpStatus, loadErr, renderizou, det, consoleErros, vision, tentativas, semPacote });
+    const v = vereditoDaRota({ rotaPath: route.path, auth: !!route.auth, finalUrl, httpStatus, loadErr, renderizou, det, consoleErros, vision, tentativas, semPacote, docEmManutencao, recursosEmManutencao });
     const verdict = v.verdict;
     const consoleErrors = v.reais.map((e) => `${e.texto}${e.origem ? ` [${e.origem}]` : ''}`);
 
     const res = { ...route, pathUrl: route.path, det, consoleErrors, vision, verdict, loadErr, motivos: v.motivos, finalUrl, httpStatus };
-    // SEM-PACOTE não abre round de review: não há foto da tela para o [W] decidir.
-    if (route.source && !MODO_CLIENTES && verdict !== 'SEM-PACOTE') res.reviewPath = appendReview(route.source, route.label, res);
+    // Tela não medida não abre round de review: não há foto dela para o [W] decidir.
+    if (route.source && !MODO_CLIENTES && !['SEM-PACOTE', 'MANUTENCAO'].includes(verdict)) res.reviewPath = appendReview(route.source, route.label, res);
     results.push(res);
     limitadasSeguidas = verdict === 'LIMITADO' ? limitadasSeguidas + 1 : 0;
     log(`${route.label}: ${verdict}${loadErr ? ' (' + loadErr + ')' : ''} · console=${consoleErrors.length}${v.ignorados ? ` (+${v.ignorados} ruído conhecido)` : ''} · openai=${vision.severidade} · http=${httpStatus ?? '?'} · render=${renderizou ? 'sim' : 'não'} · url=${finalUrl ?? '?'}`);
@@ -334,10 +388,12 @@ async function run() {
   // smoke-log consolidado
   const worst = results.some((r) => r.verdict === 'QUEBRADO') ? 'QUEBRADO'
     : results.some((r) => r.verdict === 'SEM-SESSAO') ? 'SEM-SESSAO'
+    : results.some((r) => r.verdict === 'MANUTENCAO') ? 'MANUTENCAO'
     : results.some((r) => r.verdict === 'LIMITADO') ? 'LIMITADO'
     : results.some((r) => r.verdict === 'SEM-PACOTE') ? 'SEM-PACOTE'
     : results.some((r) => r.verdict === 'AVISO') ? 'AVISO' : 'OK';
   const limitadas = results.filter((r) => r.verdict === 'LIMITADO');
+  const emManutencao = results.filter((r) => r.verdict === 'MANUTENCAO');
   const semPacotes = results.filter((r) => r.verdict === 'SEM-PACOTE');
   const vencidas = results.filter((r) => r.sem_pacote && ['OK', 'AVISO'].includes(r.verdict));
   const semJuizo = results.filter((r) => r.vision?.naoMedido);
@@ -357,6 +413,7 @@ async function run() {
     `- **base:** ${BASE} · **login:** ${loggedIn ? 'ok' : 'não'} · **modelo:** ${MODEL}`,
     `- **veredito geral:** ${worst === 'LIMITADO' ? '🟡 LIMITADO' : worst}${skipped.length ? ` · ⚠️ ${skipped.length} rota(s) NAO exercida(s) — canario` : ''}${selection.unmatched.length ? ` · NÃO MEDIDO: ${selection.unmatched.length} arquivo(s) sem rota` : ''}`,
     ...(limitadas.length ? [`- **🟡 LIMITADO (HTTP 429, não medidas — não são telas quebradas):** ${limitadas.length} de ${results.length}: ${limitadas.map((r) => r.label).join(', ')}`] : []),
+    ...(emManutencao.length ? [`- **NÃO MEDIDO por manutenção de deploy (não são telas quebradas):** ${emManutencao.length} de ${results.length}: ${emManutencao.map((r) => r.label).join(', ')}`] : []),
     ...(semPacotes.length ? [`- **🟡 SEM-PACOTE (não medidas, isto não é verde):** ${semPacotes.length} de ${results.length}: ${semPacotes.map((r) => `${r.label} (${r.sem_pacote.pacotes.join(' + ')})`).join(', ')}`] : []),
     ...(semJuizo.length ? [`- **🟡 juízo visual NÃO MEDIDO:** ${semJuizo.length} de ${results.length} tela(s) · erro=${codigosJuizo}`] : []),
     ``,
@@ -401,6 +458,11 @@ async function run() {
   // Antes de qualquer saída: o que ficou sem rota aparece sempre, haja ou não tela quebrada.
   if (selection.unmatched.length) erroNaoMedido(selection.unmatched);
 
+  // Vem antes dos exits: um QUEBRADO não pode esconder o que a manutenção deixou sem medir.
+  if (emManutencao.length) {
+    console.error(`[smoke] ::error title=NÃO MEDIDO (manutenção)::${emManutencao.length} de ${results.length} rota(s) não medidas: um deploy pôs produção em manutenção e ela não acabou no teto de ${TETO_MANUTENCAO_MS / 1000} s de espera do run. Não é tela quebrada, e também não é verde. Rotas: ${emManutencao.map((r) => r.label).join(', ')}`);
+  }
+
   // SEM-SESSAO não é tela quebrada: é a medição que não aconteceu. Falha igual (verde vazio é
   // proibido), mas com a mensagem certa para ninguém ir caçar defeito na tela.
   if (worst === 'SEM-SESSAO') {
@@ -417,12 +479,15 @@ async function run() {
   // Fail-closed: cobertura prometida e nao entregue = falha, nao verde.
   // (Vem ANTES do LIMITADO: rota pulada por falta de login segue vermelha.)
   if (skipped.length) {
-    const motivo = credsConfigured
+    const motivo = loginEmManutencao ? 'produção em manutenção na hora do login; não é credencial'
+      : credsConfigured
       ? 'login FALHOU com SMOKE_PROD_USER/PASS configurados (segredo ou conta invalidos)'
       : 'SMOKE_PROD_USER/PASS ausentes';
     console.error(`[smoke] ::error::CANARIO: ${skipped.length} rota(s) auth NAO foram exercidas (${motivo}). O verde seria vazio. Rotas: ${skipped.map((r) => r.label).join(', ')}`);
     process.exit(1);
   }
+
+  if (emManutencao.length) process.exit(1);
 
   // LIMITADO: amarelo. Nenhuma tela quebrada medida, mas parte (ou todas) não foi medida por 429.
   // Fica no annotation e no resumo; não acusa tela quebrada e não some.

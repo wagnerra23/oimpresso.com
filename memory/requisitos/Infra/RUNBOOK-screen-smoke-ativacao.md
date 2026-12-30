@@ -205,6 +205,27 @@ A última resposta boa foi em 2026-12-23 às 18:00:22Z e o primeiro 429 veio 14 
 
 Teste: `node scripts/screen-smoke/veredito.test.mjs`.
 
+## 4f. Deploy em manutenção com o smoke em andamento
+
+A espera da §4a vale só antes do smoke. Se outro deploy põe produção em manutenção no meio, o `smoke.mjs` espera acabar e reabre a rota. Vale para o login, para as telas e para o modo `__CLIENTES__`.
+
+| O que a rota respondeu | O que acontece |
+|---|---|
+| manutenção que acaba no teto | a rota é reaberta e medida como as outras |
+| manutenção que não acaba no teto | `MANUTENCAO`: NÃO MEDIDO, sem acusar a tela, sem round de review, job **vermelho** |
+| tela aberta, mas um recurso dela pegou a manutenção | a rota é medida de novo, uma vez |
+| 503 que não é manutenção | QUEBRADO na hora, sem espera |
+
+**Como distinguir.** Manutenção é o 503 com os cabeçalhos `Refresh` e `Retry-After` juntos, que vêm do `artisan down --retry=60 --refresh=15` do `deploy.yml`. Medido em produção em 2026-08-26: `Retry-After: 60` e `Refresh: 15`. A página não serve de prova, porque `abort(503)` da aplicação mostra a mesma `errors/503.blade.php`. O teste reprova se algum `artisan down` do `deploy.yml` perder um dos dois parâmetros.
+
+**Teto: 240 s, do run inteiro.** Cobre a maior manutenção medida (213 s em 149 deploys). Gasto o teto, cada rota seguinte é aberta uma vez, sem espera, e é medida se produção já tiver voltado. As 47 rotas levam cerca de 9 minutos; com o teto inteiro, cerca de 13, dentro dos 20 do job. Se as esperas anteriores ao smoke (§4a e §4c) também chegarem perto do limite, o job pode estourar os 20 minutos: sai cancelado, não verde. Ajuste por `SMOKE_TETO_MANUTENCAO_MS` e `SMOKE_PAUSA_MANUTENCAO_MS`.
+
+**Ao ver `MANUTENCAO`:** confira se o deploy em curso terminou e refaça os jobs que falharam (`gh run rerun <id> --failed`), com o cuidado da fila (§4d).
+
+Medição que motivou (run 52834099837, 30/12/2026): 16 das 47 rotas saíram QUEBRADO com HTTP 503 entre 20:54:31Z e 20:56:15Z, durante a manutenção do deploy 52837102490. As abertas depois responderam 200, fora as recusas de pacote (§4e).
+
+Teste: `node scripts/screen-smoke/manutencao.test.mjs`.
+
 ## 4d. A fila: quais deploys ficam sem smoke
 
 Roda um smoke por vez e o GitHub guarda um só pendente; o run novo toma o lugar do pendente, que termina `cancelled` sem job. Para o smoke dos clientes vivos isso é aceitável: ele mede produção como está na hora, e o do deploy mais novo abre as mesmas telas.

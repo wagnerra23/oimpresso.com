@@ -43,6 +43,7 @@ lifecycle: ativo
 |---|---|---|
 | `ALERT smoke-clientes cliente=rota-livre … <rota>=QUEBRADO` | log do job, job vermelho | tela não renderizou depois do deploy: regressão |
 | `… <rota>=NAO-EXERCIDA` | idem | o smoke não abriu a tela (login falhou). Falta de medição, não regressão |
+| `… <rota>=MANUTENCAO` | idem | um deploy pôs produção em manutenção durante o smoke e ela não acabou no teto de espera. Falta de medição, não regressão |
 | `ALERT cliente=rota-livre: biz=4 zero vendas em 5 dias` | `storage/logs`, comando FAILURE | a loja parou de vender pelo sistema: pode ser regressão (venda quebrada) ou a loja fechada |
 
 Sem canal externo por decisão do [W] (2026-11-15).
