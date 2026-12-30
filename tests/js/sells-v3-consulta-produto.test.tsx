@@ -223,7 +223,7 @@ describe('UC-V412 · consultar produto em tabela', () => {
     const celula = await within(consulta()).findByTitle('NOVO-9 · FL-440 · ANT-1');
     expect(celula.textContent).toBe('FL-440 +2');
     const urls = fetchFalso.mock.calls.map((c) => String(c[0]));
-    expect(new URL(urls.find((u) => u.includes('/products/list?'))!, 'http://x').searchParams.getAll('search_fields[]')).toEqual(['name', 'sku', 'codigo_fabrica']);
+    expect(new URL(urls.find((u) => u.includes('/products/list?'))!, 'http://x').searchParams.getAll('search_fields[]')).toEqual(['name', 'sku', 'ean', 'lot', 'codigo_fabrica']);
     expect(urls.find((u) => u.includes('categorias-de-produtos'))).toContain('variacoes%5B%5D=70');
   });
 
@@ -281,8 +281,8 @@ describe('UC-V412 · consultar produto em tabela', () => {
 
 describe('UC-V454 e UC-V455 · o que a consulta pede e mostra', () => {
   it('sem categoria, o parâmetro não vai; com ela, vai junto do limite de um a mais', () => {
-    expect(parametrosDaConsulta(' ban ', 1, null, '').get('categoria_id')).toBeNull();
-    const q = parametrosDaConsulta('', 1, 5, '31');
+    expect(parametrosDaConsulta(' ban ', 1, null, '', ['name']).get('categoria_id')).toBeNull();
+    const q = parametrosDaConsulta('', 1, 5, '31', ['name']);
     expect([q.get('term'), q.get('location_id'), q.get('price_group'), q.get('categoria_id'), q.get('limite')]).toEqual(['', '1', '5', '31', '51']);
   });
 

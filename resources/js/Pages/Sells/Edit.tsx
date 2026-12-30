@@ -150,6 +150,8 @@ export interface SellsEditPageProps {
   serieTravada?: string | null;
   /** UC-JUNICA-36 — a quantidade que a Jana preencheu na conversa (null sem rascunho). */
   rascunhoJana?: RascunhoJanaVenda | null;
+  /** Nomes que a empresa deu aos campos personalizados do produto, para a busca (UC-V459). */
+  nomesDosCampos?: Record<string, string>;
 }
 
 /** Os campos sem o anexo, que não vira texto. */
@@ -686,6 +688,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
           {/* Fora do <Deferred> depois de lido: ele desmontaria o formulário na recusa (UC-SEDIT-49). */}
           {form ? (
             <EditFormBody
+              nomesDosCampos={props.nomesDosCampos}
               data={data}
               setData={setData}
               errors={errors}
@@ -751,11 +754,12 @@ interface EditFormBodyProps {
   onUpdateProduct: (idx: number, patch: Partial<EditProductLine>) => void;
   onRemoveProduct: (idx: number) => void;
   serieTravada: string | null;
+  nomesDosCampos?: Record<string, string>;
   /** O bloco do carnê, só na venda com parcelas. */
   carne?: ReactNode;
 }
 
-function EditFormBody({ data, setData, errors, processing, permissions, urls, form, onSubmit, onAddProduct, onUpdateProduct, onRemoveProduct, serieTravada, carne }: EditFormBodyProps) {
+function EditFormBody({ data, setData, errors, processing, permissions, urls, form, onSubmit, onAddProduct, onUpdateProduct, onRemoveProduct, serieTravada, nomesDosCampos, carne }: EditFormBodyProps) {
   // Anexo acima de 5 MB: aviso no próprio campo (antes era window.alert).
   const [erroAnexo, setErroAnexo] = useState<string | null>(null);
   if (!form) {
@@ -896,6 +900,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
         <ProductSearchAutocomplete
           locationId={data.location_id || null}
           onSelect={onAddProduct}
+          nomesDosCampos={nomesDosCampos}
           disabled={!permissions.editPrice && !permissions.update}
           placeholder="Buscar produto por nome, SKU ou código de barras…"
         />

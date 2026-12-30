@@ -18,7 +18,7 @@ lifecycle: ativo
 > - Hooks → `.claude/hooks/_HOOKS-INDEX.md` · Skills → `.claude/skills/_SKILLS-INDEX.md`
 > - Gates/Workflows → `scripts/governance/gates-registry.json` · Required → `governance/required-checks-baseline.json`
 
-## 1. Workflows / Gates de CI — 186 (48 contexts required)
+## 1. Workflows / Gates de CI — 187 (48 contexts required)
 
 > `Invocador` = gatilho `on:` do YAML · `Documento` = doc canônico de maior precedência que o cita.
 > **Evidência não é derivável aqui** (medido: 0 de 123): o `gate-selftest` prova que o SCRIPT morde,
@@ -202,6 +202,7 @@ lifecycle: ativo
 | `stylelint-gate.yml` | pr+push+manual | `memory/requisitos/Infra/SPEC.md` +5 | Stylelint CSS anti-drift (G5 · ADR 0209) |
 | `system-map.yml` | pr+cron+manual | `memory/decisions/0492-proibicoes-boot-sem-limites-das-lapides.md` +24 | system-map (automação) — regenera memory/reference/PAINEL-SISTEMA.md, memory/requisitos/Jana/ARCHITECTURE.md e ONBOARDING-AGENTE-GERADO.md das fontes canônicas. Painel de… |
 | `telas-a-pedido.yml` | pr | — | Telas a pedido — a etiqueta `testar-telas` roda as suítes de tela inteiras no envio atual do PR (visual-regression.yml e e2e-gate.yml por workflow_call) |
+| `testes-que-avisam.yml` | pr+cron+manual | — | Testes que avisam (MySQL + tela): salvar sem mexer não muda nada; quem não pode é recusado em cada rota que grava; a mesma ação em quatro telas grava uma vez |
 | `textos-de-venda-promessas.yml` | pr+manual | — | Textos de venda · promessas provadas — roda usabilidade-historico.mjs --promessas no memory/requisitos/Cms/TEXTOS-DE-VENDA.md contra governance/usabilidade-historico.json… |
 | `tier0-guards-advisory.yml` | pr+push | `memory/decisions/0314-poda-gates-onda-2-lei-fusoes.md` +3 | Tier-0 guards (WithoutGlobalScopes + BusinessId) |
 | `typecheck-gate.yml` | pr+push+manual | — | TypeScript (ratchet vs baseline) — catraca de erros do `tsc --noEmit` por par arquivo\|codigoTS vs config/typecheck-baseline.json. Congela o debito atual e reprova so REGR… |

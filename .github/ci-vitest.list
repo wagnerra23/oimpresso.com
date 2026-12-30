@@ -313,6 +313,11 @@ tests/js/sells-venda-da-oficina.test.tsx
 tests/js/sells-tela-da-venda.test.tsx
 tests/js/sells-papel-da-venda.test.tsx
 tests/js/seguranca-tabelas.test.tsx
+
+# Loja de roupa: regras da loja e venda sem internet (UC-VLOJ-*, UC-V2OFF-*)
+tests/js/loja-*.test.ts*
+tests/js/venda-abre-sem-internet.test.ts
+tests/js/venda-sem-internet.test.tsx
 # Orçamento da tela antiga reaberto na venda nova — embalagem, despesa, imposto e arredondamento ficam (UC-V457)
 tests/js/sells-v3-valores-gravados.test.tsx
 # Histórico da venda — o tempo relativo conta pela hora da empresa (UC-VSHOW-38)
@@ -328,3 +333,5 @@ tests/js/balcao-de-pecas.test.tsx
 tests/js/sells-edit-recusa-mantem-o-digitado.test.tsx
 tests/js/sells-edit-descartar-rascunho.test.tsx
 tests/js/sells-edit-serie-travada.test.tsx
+# Comportamento React — Venda V3, campos em que a busca de produto procura (UC-V459)
+tests/js/campos-da-busca.test.tsx

@@ -46,6 +46,7 @@ export function DocumentosDaOcorrencia({
   refazer,
   abater,
   totalDevolucao,
+  paraOnde,
   totalAbatimento,
   refacao,
   notaDaVenda,
@@ -56,6 +57,7 @@ export function DocumentosDaOcorrencia({
   refazer: LinhaDoDocumento[];
   abater: LinhaDoDocumento[];
   totalDevolucao: string;
+  paraOnde: string;
   totalAbatimento: string;
   refacao: { tipo: string; motivo: string; vendaNova: string | null };
   notaDaVenda: string | null;
@@ -71,7 +73,7 @@ export function DocumentosDaOcorrencia({
           sub={`Devolve a mercadoria e o imposto${ref}`}
           selo={`${devolver.length} ${devolver.length === 1 ? 'item' : 'itens'}`}
           linhas={devolver}
-          rodape={<span>Total {totalDevolucao} · volta ao estoque</span>}
+          rodape={<span>Total {totalDevolucao} · {paraOnde}</span>}
           vazio="Nenhum item volta."
         />
         <CartaoDocumento

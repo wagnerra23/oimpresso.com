@@ -316,7 +316,7 @@ class SellPosController extends Controller
             'businessLocations'    => $business_locations,
             'blAttributes'         => $bl_attributes,
             'defaultLocation'      => $default_location,
-            'walkInCustomer'       => $walk_in_customer,
+            'walkInCustomer'       => \App\Services\Loja\ArquivosDaTela::clienteDaTela($walk_in_customer),
             'paymentTypes'         => app(\App\Services\Sells\FormaDePagamento::class)->nomesParaEscolher($payment_types, (int) $business_id),
             'invoiceSchemes'       => $invoice_schemes,
             'defaultInvoiceScheme' => $default_invoice_schemes,
@@ -331,6 +331,8 @@ class SellPosController extends Controller
             'defaultPriceGroupId'  => $default_price_group_id,
             // Regras da loja `tabela_por_loja` e `promocao_no_caixa` (null com as duas desligadas).
             'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
+            // UC-V459: a busca mostra o nome que a empresa deu ao campo personalizado.
+            'nomesDosCampos'       => \App\Domain\Produto\NomesDosCampos::daBusca(),
             // US-SELL-078: a tela pede o ICMS-ST só quando a empresa pode ter.
             'icmsStNaVenda'        => \App\Services\Sells\IcmsStDaVenda::podeTer((int) $business_id),
             'descontosDaLoja'      => app(\App\Services\Loja\DescontosDaLoja::class)->props((int) $business_id),
@@ -547,7 +549,7 @@ class SellPosController extends Controller
                 return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 1, 'msg' => trans('sale.pos_sale_added')]);
             }
 
-            $input = $request->except('_token', 'offline_uuid', 'offline_vendida_em', 'offline_ha_segundos', 'envio_uuid');
+            $input = $request->except('_token', 'offline_uuid', 'offline_vendida_em', 'offline_ha_segundos', 'envio_uuid', 'data_automatica');
 
             // sub_type é TIPO de venda, nunca texto livre: o TransactionUtil grava o que vier.
             // Aceitos: reparo (UC-S03) e bonificação (P-154, UC-SBON-01). Outro valor vira
@@ -763,7 +765,7 @@ class SellPosController extends Controller
                     $input['transaction_date'] = $parsedDate;
                 }
                 // UC-VLOJ-713: a venda guardada sem internet entra na hora em que foi feita, pelo relógio do servidor.
-                $input['transaction_date'] = ($offlineUuid ? VendaOffline::feitaEm($request) : null) ?? $input['transaction_date'];
+                $input['transaction_date'] = ($offlineUuid ? VendaOffline::feitaEm($request) : VendaOffline::horaDaTelaGuardada($request, $offlineBiz)) ?? $input['transaction_date'];
                 if ($is_direct_sale) {
                     $input['is_direct_sale'] = 1;
                 }

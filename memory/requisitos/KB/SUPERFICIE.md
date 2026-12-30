@@ -93,6 +93,7 @@ module: KB
 - [KbCodeScanCommand.php](../../../Modules/KB/Console/Commands/KbCodeScanCommand.php)
 - [KbDriftDetectorCommand.php](../../../Modules/KB/Console/Commands/KbDriftDetectorCommand.php)
 - [KbHealthCommand.php](../../../Modules/KB/Console/Commands/KbHealthCommand.php)
+- [KbNiveisCommand.php](../../../Modules/KB/Console/Commands/KbNiveisCommand.php)
 - [KbOrganizarCommand.php](../../../Modules/KB/Console/Commands/KbOrganizarCommand.php)
 
 ## Providers

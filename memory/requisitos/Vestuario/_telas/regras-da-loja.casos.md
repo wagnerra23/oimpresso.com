@@ -5,7 +5,7 @@ irmaos: ../SPEC.md
 tecnica: Caso de uso = narrativa de quem usa a loja + critério de aceite verificável (Dado/Quando/Então)
 por_que: os casos da loja de roupa mexem em dinheiro e em estoque; cada um tem de estar provado e o que muda o dia a dia só vale para a empresa que ligou.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 last_run_ci: "0 UC executado na lane: nasce neste PR"
 related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 ---
@@ -4147,6 +4147,20 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Teste:** `tests/Feature/Domain/Devolucao/ConsignacaoOnda8Test.php`
 - **Regressão que defende:** 404 para a loja que trabalha com sacoleira, sem jeito de ela mesma ligar
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-821 · a tela da venda abre de novo com a internet fora, e a venda guardada entra uma vez só
+- **Persona:** vendedora no balcão
+- **Aceite:** Dado "Vender sem internet" ligada e a tela aberta uma vez com internet nas últimas 24 horas · Quando a internet cai, a venda de 80,00 é salva, o navegador é fechado e aberto de novo ainda sem rede · Então a tela abre e diz "1 venda esperando para enviar"; quando a rede volta, a venda entra com a hora em que foi feita; enviar a mesma de novo não repete: uma venda, estoque de 10 para 9 e caixa de 100,00 para 180,00. A cópia da tela é da pessoa e da empresa: some quando ela sai, quando outra entra, quando troca de empresa, quando perde o acesso à venda e quando a regra é desligada, e não leva CPF, custo nem ficha de cliente; com internet vale sempre a do servidor. Dada a tela aberta da cópia do dia anterior e a rede de volta · Quando vende com internet sem mexer na data · Então a venda entra com a hora do servidor, e não com a da cópia; a data escolhida fica. Dadas vendas da Ana esperando e a Bia na sessão do mesmo navegador · Então elas não saem no nome da Bia, a tela diz que é preciso entrar com o usuário de quem vendeu, e com a Ana de volta saem sozinhas
+- **Teste:** `e2e/venda-sem-internet.spec.ts`, `tests/js/venda-abre-sem-internet.test.ts` e `tests/Feature/Domain/Loja/VendaSemInternetTest.php`
+- **Regressão que defende:** navegador fechado sem querer durante a queda: a tela não abria e a loja parava de vender até a internet voltar; e quem entra direto na venda, com a sessão nova, ficar sem a empresa: nada era guardado e a venda ia para uma fila que ninguém envia
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente das lanes e2e e domain-pest)
+
+## UC-VLOJ-814 · peça com defeito vai para Perdas, e a tela não diz que ela volta ao estoque
+- **Persona:** quem recebe a devolução
+- **Aceite:** Dado uma peça devolvida com destino Perdas (pelo motivo, pela escolha ou pelo laudo "Avariado") · Quando confere · Então a linha diz "Vai para Perdas · NF-e de devolução" e o cartão do total diz "vai para Perdas"; se parte volta e parte se perde, o cartão diz as duas; com destino no estoque, o texto é o de antes
+- **Teste:** `tests/js/devolucao-desconto-da-venda.test.tsx`
+- **Regressão que defende:** a mesma tela dizendo "Item vai para Perdas" e "volta ao estoque"
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane vitest)
 
 ## UC-VLOJ-820 · O anúncio de kit recebe quantos kits o componente mais escasso permite
 - **Persona:** quem cuida do marketplace
