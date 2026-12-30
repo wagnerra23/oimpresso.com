@@ -115,7 +115,7 @@ class AssuntosDaJana
                 'meu'         => (bool) $a->criado_pela_pessoa,
                 'decisoes'    => $a->criado_pela_pessoa ? [] : (self::DECISOES[(string) $a->nome] ?? []),
                 'ultima_em'   => $iso($ultimas[$a->conversa_id] ?? null),
-                'criado_em'   => $iso($a->created_at),
+                'criado_em'   => $iso($a->getAttribute('created_at')),
             ])->values()->all();
     }
 
