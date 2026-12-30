@@ -106,6 +106,12 @@ h1{font-size:var(--t3);font-weight:600}
 .hs{flex:none;width:var(--lw,248px);border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;gap:8px;padding:8px;overflow:hidden}
 .hs .cp{min-height:34px}
 .hl{flex:1;overflow-y:auto;scrollbar-width:thin;display:grid;align-content:start;gap:1px}
+/* barra de rolagem fina, sem setas e sem trilho, no vão da borda; discreta parada, mais forte com o mouse nela ([W] 2026-12-30: "melhorar a barra de rolagem"). Fora do Chrome fica a fina do navegador */
+@media(hover:hover) and (pointer:fine){@supports selector(::-webkit-scrollbar){.hl,.thread,.fp,.lc{scrollbar-width:auto!important;scrollbar-color:auto!important}
+.hl::-webkit-scrollbar,.thread::-webkit-scrollbar,.fp::-webkit-scrollbar,.lc::-webkit-scrollbar{width:8px}.hl::-webkit-scrollbar-button,.thread::-webkit-scrollbar-button,.fp::-webkit-scrollbar-button,.lc::-webkit-scrollbar-button{display:none}.hl::-webkit-scrollbar-track,.thread::-webkit-scrollbar-track,.fp::-webkit-scrollbar-track,.lc::-webkit-scrollbar-track{background:transparent}
+.hl::-webkit-scrollbar-thumb,.thread::-webkit-scrollbar-thumb,.fp::-webkit-scrollbar-thumb,.lc::-webkit-scrollbar-thumb{min-height:40px;border:2px solid transparent;border-radius:99px;background:color-mix(in oklab,var(--text-dim) 32%,transparent) content-box}
+.hl::-webkit-scrollbar-thumb:hover,.thread::-webkit-scrollbar-thumb:hover,.fp::-webkit-scrollbar-thumb:hover,.lc::-webkit-scrollbar-thumb:hover{background-color:var(--text-dim)}}
+.hl{margin-right:-8px;scrollbar-gutter:stable}}
 .hl .gh{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 3px;font-size:var(--t1);font-weight:500;color:var(--text-dim)}
 .hs .hi{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 8px;border:0;border-radius:8px;background:none;text-align:left}
 .hs .hi span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -204,6 +210,7 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
 .campo button.ir:hover{background:var(--accent-hi)}
 .campo button.on{color:var(--neg)}
 .campo svg{width:18px;height:18px}
+.campo input{min-width:0;text-overflow:ellipsis}.campo button.dt{width:auto;height:24px;padding:0 8px;margin-right:4px;border:1px solid var(--border);border-radius:6px;font-size:var(--t1)}.campo input:not(:placeholder-shown)~.dt{display:none}.tq{display:none}@media(pointer:coarse),(max-width:600px){.tc{display:none}.tq{display:inline}}
 .pe{text-align:center;font-size:var(--t1);color:var(--text-dim)}
 .faz{position:absolute;bottom:calc(100% + 4px);left:0;right:0;margin:0 auto;width:min(100% - 32px,760px);background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 34px -14px rgb(0 0 0/.45);padding:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;z-index:2}
 .faz button{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;text-align:left;border:0;background:none;border-radius:8px;padding:9px 10px;line-height:1.35}
@@ -369,7 +376,7 @@ th{color:var(--text-dim);font-weight:500}
 .card .bt .btn.p{flex:1 1 100%}.card .bt .btn:not(.p){flex:1 1 auto;padding-inline:6px;white-space:nowrap}
 .lc{padding-inline:12px}.lt{padding-left:12px}.campo input,.lado .campo input,.cp,.row select{font-size:16px}}
 /* toque: alvo de dedo em qualquer largura; com mouse fica compacto */
-@media(pointer:coarse),(max-width:600px){.card .bt .btn,.abre button,.lt button{min-height:44px}.hs .hi,.hs .cp,.btn.m1,.gx .btn,.fo{min-height:40px}.pb{height:44px}.pb input{font-size:16px}.fb{height:40px;min-width:40px}.lb>.fb{height:44px;min-width:44px}.fp{top:48px}.hl .gh button{width:40px;height:40px}.lk{min-height:30px}.campo button{width:42px;height:42px}.t{padding-block:10px}}
+@media(pointer:coarse),(max-width:600px){.card .bt .btn,.abre button,.lt button{min-height:44px}.hs .hi,.hs .cp,.btn.m1,.gx .btn,.fo{min-height:40px}.pb{height:44px}.pb input{font-size:16px}.fb{height:40px;min-width:40px}.lb>.fb{height:44px;min-width:44px}.fp{top:48px}.hl .gh button{width:40px;height:40px}.lk{min-height:30px}.campo button{width:42px;height:42px}.campo button.dt{height:40px;padding:0 10px}.t{padding-block:10px}}
 /* tela baixa (celular deitado): a altura vai para a conversa */
 @media(max-height:500px){.top,.lt{min-height:40px}.abre button,.lt button{min-height:38px}.pe:not(.voz){display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -538,15 +545,15 @@ const ASS=[
  /* ult/uh = última mensagem recebida no canal: a lista vem ordenada por ela, a mais recente em cima ([W] 2026-12-30: "quero ordenado pela última mensagem recebida") */
  /* canais = módulos do sistema, com os nomes do menu ([W] 2026-12-30: "cada módulo do sistema pode ser um canal") */
  {k:'cob',up:'3 boletos pagos',nl:0,ult:680,uh:'11h20',n:'Finanças',d:[0,3],mem:['Primeiro lembrete só 2 dias depois de vencer','Cliente com mais de 2 anos recebe mensagem, não ligação','Conta de consumo paga no dia do vencimento'],u:3},
- {k:'ven',up:'Loja sem erro',nl:0,ult:840,uh:'14h',n:'Comercial',d:[4,6,7],mem:['Orçamento parado volta no 5º dia','Sincronização da loja virtual que deu certo não precisa de aviso'],u:1},
- {k:'prod',up:'Aviso de atraso',nl:0,ult:360,uh:'6h',n:'Produção',d:[1],mem:['Adesivo de porta leva 1 dia a mais no calor','Avisar o cliente assim que o prazo mudar'],u:4},
- {k:'est',up:'Diferença em 2 itens',nl:0,ult:485,uh:'8h05',n:'Estoque',d:[2,12],mem:['Lona 440 g: pedir quando faltar menos de 15 metros']},
+ {k:'ven',up:'Loja sem erro',nl:0,ult:840,uh:'14h',n:'Comercial',d:[4,6,7],mem:['Orçamento parado volta no 5º dia','Sincronização da loja virtual que deu certo não precisa de aviso'],u:1,dica:'Faça um relatório das vendas do mês'},
+ {k:'prod',up:'Aviso de atraso',nl:0,ult:360,uh:'6h',n:'Produção',d:[1],mem:['Adesivo de porta leva 1 dia a mais no calor','Avisar o cliente assim que o prazo mudar'],u:4,dica:'O que pode atrasar?'},
+ {k:'est',up:'Diferença em 2 itens',nl:0,ult:485,uh:'8h05',n:'Estoque',d:[2,12],mem:['Lona 440 g: pedir quando faltar menos de 15 metros'],dica:'O que deu diferença na conferência de estoque?'},
  {k:'fis',dia:'Ontem',up:'Nota recusada',nl:0,ult:-420,uh:'ontem',n:'Fiscal',d:[5],mem:['Nota fiscal sempre passa por você']},
- {k:'sis',up:'WhatsApp fora do ar',nl:0,ult:580,uh:'9h40',n:'Atendimento',d:[11],mem:['O WhatsApp do Suporte é o número dos clientes']},
+ {k:'sis',up:'WhatsApp fora do ar',nl:0,ult:580,uh:'9h40',n:'Atendimento',d:[11],mem:['O WhatsApp do Suporte é o número dos clientes'],dica:'O WhatsApp está no ar?'},
  {k:'cad',n:'Cadastro',mem:[]},
  {k:'rh',n:'RH',mem:[]},
  {k:'cfg',n:'Sistema',mem:[]},
- {k:'cham',dia:'Ontem',up:'3 chamados esperam',nl:0,ult:-600,uh:'ontem',n:'Chamados',d:[8,9,10],mem:['O Claude tenta primeiro. Se não conseguir, a equipe pega']}];
+ {k:'cham',dia:'Ontem',up:'3 chamados esperam',nl:0,ult:-600,uh:'ontem',n:'Chamados',d:[8,9,10],mem:['O Claude tenta primeiro. Se não conseguir, a equipe pega'],dica:'Quais chamados ainda ninguém pegou?'}];
 /* cada conversa anterior abre inteira e continua de onde parou; "h" separa conversa de assunto */
 HIST.forEach((h,i)=>ASS.push({k:'h'+i,n:h[1],h:1,dia:h[0]}));
 const REV='M4 5v5h5M4.6 10a8 8 0 1 1-.4 4M12 8v4l3 2',LAP='M4 20h4L19 9l-4-4L4 16zM13 7l4 4';
@@ -667,10 +674,13 @@ const sobre=A=>{if(A.av)return avisosVista();if(A.h)return A.nova?'<div class="m
  \${u?\`<p class="dim">Última conversa, \${u[0].toLowerCase()}: “\${u[1]}” \${u[2]} <button class="lk" data-as="h\${A.u}">Abrir conversa</button></p>\`:''}<p class="dim">Para guardar algo neste canal, diga "lembre que…".</p></div>\`;};
 const trocar=k=>{as=assunto(k)?k:'tudo';chamadoLido(assunto(as));assunto(as).nl=0;AVS.forEach(x=>{if(x.as===as)x.l=1;});novoAs=false;modo='';{const x=AB().find(y=>y.ch===ON_DE[as]);if(x){pn=x.pn;sub=x.sub;}else if(/^(dec|tela|doc)/.test(sub||''))sub=null;}praConversa();tudo();const b=$('#hs [aria-current]');(hAb&&b?b:$('#q')).focus({preventScroll:true});b?.scrollIntoView({block:'nearest'});const t=$('#th');t.scrollTop=0;};
 const FAZ=[['Mandar foto de nota','Ela lê e prepara o lançamento','M4 7h4l2-3h4l2 3h4v12H4zM12 16a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7','foto'],['Fazer um orçamento','Banner, adesivo, cartão','M6 3h9l4 4v14H6zM9 12h7M9 16h7','q:Faça um orçamento de banner 3 x 1 m'],['Fazer um relatório','Vendas, caixa, atrasos','M4 4v16h16M9 16v-4M13 16V9M17 16V6','q:Faça um relatório das vendas do mês'],['Criar um lembrete','Uma vez ou todo mês',REL,'t:Me lembre de '],['Criar uma regra','O que ela faz sem perguntar','M5 12l5 5 9-10','t:Pode cobrar até 500 sem me perguntar'],['Pedir uma tarefa','Levantar, comparar, preparar','M4 6h16M4 12h16M4 18h10','tarefa']];
+/* dica dentro do campo ([W] 2026-12-30: "as dicas pode ficar aqui no tab, como no claude"): uma por vez, em texto apagado; Tab ou o botão Tab preenche sem enviar. Só até a pessoa falar naquele assunto. Finanças fica sem dica, a pedido dele */
+const dica=()=>{const A=assunto(as);if(FORA||CHAT.some(c=>c.eu&&(c.vis||0)===VIS&&(as==='tudo'?!assunto(c.as)?.h:c.as===as)))return '';return VIS&&as==='tudo'?'Quem está devendo?':as==='tudo'||A.nova?'Como está o caixa da semana?':A.dica||'';};
+const usaDica=()=>{const q=$('#q'),x=dica();if(!x||q.value)return false;q.value=rasc=x;q.focus({preventScroll:true});q.setSelectionRange(x.length,x.length);return true;};
 const conversa=(foco,resp)=>{const n=fila().length,y=$('#th')?.scrollTop||0,ms=CHAT.filter(c=>(c.vis||0)===VIS&&(as==='tudo'?!assunto(c.as)?.h&&!assunto(c.as)?.av:c.as===as)),A=assunto(as);
  $('#chat').innerHTML=\`<div class="thread\${n?' com-cartao':''}" id="th"><div class="in">\${as==='tudo'?manha():sobre(A)}\${pausa?\`<div class="feito">\${NADA}<span>Estou em pausa: respondo, mas não faço nada sozinha.</span><button class="lk" data-a="acordar">Voltar a trabalhar</button></div>\`:''}\${ms.map(bolha).join('')}\${A.h?'':cartao()}\${CHEGOU.filter(c=>(c.vis||0)===VIS&&(as==='tudo'?!assunto(c.as)?.h&&!assunto(c.as)?.av:c.as===as)).map(bolha).join('')}</div></div>
  <div class="comp">\${CHEGOU.length&&aviso?\`<button class="btn m1 chegou" data-a="chegou">Terminei uma tarefa. Ver</button>\`:''}\${menu?\`<div class="faz" id="faz" role="group" aria-label="O que você quer fazer?">\${FAZ.map(([a,b,i,k])=>\`<button data-faz="\${k}">\${ic(i)}<strong>\${a}</strong><small>\${b}</small></button>\`).join('')}</div>\`:''}<div class="in">
- <form id="f" class="campo"><button type="button" data-a="mais" aria-label="O que você quer fazer?" aria-expanded="\${menu}">\${ic(MAIS)}</button><input type="text" id="q" autocomplete="off" aria-label="Escreva para a Jana" placeholder="\${FORA?'A Jana não está respondendo agora':'Pergunte ou peça algo'}" value="\${esc(rasc)}"\${FORA?' disabled':''}>\${DIT?\`<button type="button" data-a="ouvir" class="\${ouv==='idle'?'':'on'}" aria-label="\${ouv==='idle'?'Falar':'Parar de ouvir'}" title="Falar com a Jana">\${ic('M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3M6 11a6 6 0 0 0 12 0M12 17v4')}</button>\`:''}<button class="ir" aria-label="Enviar"\${FORA?' disabled':''}>\${ic(SOBE)}</button></form><p class="pe\${avisoVoz||ouv!=='idle'?' voz':''}" role="status">\${ouv==='starting'?'Abrindo o microfone…':ouv!=='idle'?'Ouvindo. Quando você parar de falar, eu respondo.':avisoVoz||'A Jana é uma IA e pode errar. Confira antes de aprovar.'}</p></div></div>\`;
+ <form id="f" class="campo"><button type="button" data-a="mais" aria-label="O que você quer fazer?" aria-expanded="\${menu}">\${ic(MAIS)}</button><input type="text" id="q" autocomplete="off" aria-label="Escreva para a Jana" placeholder="\${FORA?'A Jana não está respondendo agora':esc(dica())||'Pergunte ou peça algo'}" value="\${esc(rasc)}"\${FORA?' disabled':''}\${dica()?' aria-describedby="dq"':''}>\${dica()?\`<button type="button" class="dt" data-a="dica" tabindex="-1" aria-label="Usar a sugestão: \${esc(dica())}" title="Usar a sugestão"><span class="tc">Tab</span><span class="tq">Usar</span></button><span class="so-leitor" id="dq">Sugestão: \${esc(dica())} Aperte Tab para usar.</span>\`:''}\${DIT?\`<button type="button" data-a="ouvir" class="\${ouv==='idle'?'':'on'}" aria-label="\${ouv==='idle'?'Falar':'Parar de ouvir'}" title="Falar com a Jana">\${ic('M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3M6 11a6 6 0 0 0 12 0M12 17v4')}</button>\`:''}<button class="ir" aria-label="Enviar"\${FORA?' disabled':''}>\${ic(SOBE)}</button></form><p class="pe\${avisoVoz||ouv!=='idle'?' voz':''}" role="status">\${ouv==='starting'?'Abrindo o microfone…':ouv!=='idle'?'Ouvindo. Quando você parar de falar, eu respondo.':avisoVoz||'A Jana é uma IA e pode errar. Confira antes de aprovar.'}</p></div></div>\`;
  const th=$('#th');if(!foco){th.scrollTop=y;return;}
  const c=$('.card')?.parentNode||th.querySelector('.in').lastElementChild,e=$$('.m.eu').pop();
  if(resp){const u=e||$$('.m').pop();th.scrollTop=u?u.offsetTop-12:0;}
@@ -888,6 +898,7 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  else if(s.asm){assunto(as).mem.splice(+s.asm,1);conversa();$('#q').focus({preventScroll:true});}
  else if(a==='novoas'){FAB=false;novoAs=true;lista();$('#fa-t').focus();}
  else if(a==='hist')abreHist(!hAb);
+ else if(a==='dica')usaDica();
  else if(a==='novac'){FAB=false;let n=ASS.find(x=>x.nova);if(!n)ASS.push(n={k:'c'+(++seq),n:'Nova conversa',h:1,dia:'Hoje',nova:1});trocar(n.k);$('#q').focus({preventScroll:true});}
  else if(a==='tiraas'){const k=as;ASS.splice(ASS.findIndex(x=>x.k===k),1);CHAT.forEach(c=>{if(c.as===k)c.as='tudo';});trocar('tudo');diz('Canal apagado.');}
 });
@@ -920,6 +931,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,g=n=>
 /* o popup do filtro fecha ao clicar fora dele */
 document.addEventListener('click',e=>{if(FAB&&!e.composedPath().some(n=>n.classList?.contains('lb'))){FAB=false;lista();}});
 document.addEventListener('keydown',e=>{const x=e.target;
+ if(e.key==='Tab'&&x.id==='q'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing&&usaDica()){e.preventDefault();return;}
  if(e.key==='Escape'){if(FAB){const v=FAB==='n'?'novo':'filab';FAB=false;lista();$('[data-a='+v+']')?.focus();}else if(novoAs){novoAs=false;lista();$('[data-a=novo]').focus();}else if(hAb&&cobre())abreHist(false);else if(menu){menu=false;conversa();$('[data-a=mais]').focus();}else if(sub)$('[data-a=sobe]').click();else if(pn)$('[data-a=fecha]').click();return;}
  /* atalhos: só com Alt+Shift, para não roubar a digitação; Tarefas só para o dono */
  if(e.altKey&&e.shiftKey){const k={KeyT:'tarefas',KeyA:'ajustes',KeyC:'conv'}[e.code];if(k){e.preventDefault();if(k==='conv')abreHist(!hAb);else if(pn===k&&!sub)$('[data-a=fecha]').click();else abrir(k);return;}}
