@@ -6,6 +6,7 @@ namespace Modules\Financeiro\Services;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Listeners\BaixarTituloDaFaturaRecorrente;
 use Modules\Financeiro\Models\TituloBaixa;
 
 /**
@@ -353,8 +354,9 @@ final class ConferenciaDoDinheiro
 
         return $this->linhas(
             DB::table('cobrancas as c')
-                // Fatura recorrente fica de fora: a baixa dela não guarda o id da cobrança.
-                ->where('c.business_id', $biz)->where('c.status', 'paga')->whereIn('c.origem_type', ['fin_titulo', 'sale'])
+                ->where('c.business_id', $biz)->where('c.status', 'paga')
+                ->where(fn ($q) => $q->whereIn('c.origem_type', ['fin_titulo', 'sale'])
+                    ->orWhere(fn ($m) => $m->where('c.origem_type', 'invoice')->whereExists(fn ($e) => $this->mensalidadeSemEsteDinheiro($e, $biz))))
                 ->whereNotExists(fn ($e) => $e->selectRaw('1')->from('fin_titulo_baixas as b')
                     ->whereColumn('b.cobranca_id', 'c.id')->where('b.business_id', $biz))
                 ->when(Schema::hasTable('fin_pagamentos_sem_destino'), fn ($q) => $q->whereNotExists(
@@ -368,6 +370,21 @@ final class ConferenciaDoDinheiro
                 ->selectRaw("'cobranca' AS tipo, c.id, COALESCE(c.valor_pago_centavos, c.valor_centavos) / 100 AS esperado, 0 AS encontrado")
                 ->orderBy('c.id')->get()
         );
+    }
+
+    /**
+     * A conta da mensalidade cuja cobrança `c` foi paga e segue em aberto, ou foi quitada por outro dinheiro: quem marca a
+     * fatura paga pelo banco guarda nela qual cobrança pagou. A baixa antiga não guardava o id da cobrança, e essa não acusa.
+     */
+    private function mensalidadeSemEsteDinheiro(\Illuminate\Database\Query\Builder $q, int $biz): void
+    {
+        $q->selectRaw('1')->from('fin_titulos as t')->whereColumn('t.origem_id', 'c.origem_id')->where('t.business_id', $biz)
+            ->where('t.origem', 'recurring')->whereNotNull('t.origem_chave')->whereNull('t.deleted_at')
+            ->where(fn ($w) => $w->whereIn('t.status', ['aberto', 'parcial'])->orWhereNotExists(fn ($f) => $f->selectRaw('1')->from('rb_invoices as f')
+                ->whereColumn('f.id', 'c.origem_id')->where('f.business_id', $biz)
+                ->whereRaw("CAST(JSON_UNQUOTE(JSON_EXTRACT(f.metadata, '$.paga_pela_cobranca')) AS UNSIGNED) = c.id")))
+            ->whereNotExists(fn ($a) => $a->selectRaw('1')->from('fin_titulo_baixas as v')->whereColumn('v.titulo_id', 't.id')
+                ->where('v.business_id', $biz)->whereNull('v.cobranca_id')->where('v.observacoes', 'like', BaixarTituloDaFaturaRecorrente::OBSERVACAO.'%'));
     }
 
     /**

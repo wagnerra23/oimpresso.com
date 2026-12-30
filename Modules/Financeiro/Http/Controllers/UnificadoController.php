@@ -533,7 +533,8 @@ class UnificadoController extends Controller
                 'moeda'             => 'BRL',
                 'emissao'           => now()->toDateString(),
                 'vencimento'        => $request->date('vencimento')->toDateString(),
-                'competencia_mes'   => now()->format('Y-m'),
+                // UC-FUNI-44: a trava do mês fechado olha este mês ao gravar.
+                'competencia_mes'   => $request->input('competencia_mes') ?: now()->format('Y-m'),
                 'origem'            => 'manual',
                 'origem_id'         => null,
                 'categoria_id'      => $request->input('categoria_id') ?: null,

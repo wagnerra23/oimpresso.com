@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 15 |
+| US no SPEC | 16 |
 | CU no SDD | 11 |
 | Telas (.tsx) | 2 |
 | Telas com `casos.md` | 2 |
@@ -46,6 +46,7 @@ authority: generated
 | US-KB-012 | `desconhecido` | — Série histórica da saúde do KB (`kb:health-check --snapshot`) — ✅ |
 | US-KB-013 | `desconhecido` | — Grafo de governança em `/ads/admin/graph` — ✅ (tela `draft`) |
 | US-KB-014 | `desconhecido` | — Memória e fonte de meta da Jana servidas pelo KB — ✅ |
+| US-KB-016 | `desconhecido` | — Níveis de acesso: equipe e interno (regra pronta · leitura na tela `_pendente_ |
 
 ## UC por status
 
