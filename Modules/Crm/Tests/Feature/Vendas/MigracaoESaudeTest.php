@@ -68,6 +68,19 @@ it('UC-VDMIG-02 · quem usa o programa instalado entra na fila uma vez, em ordem
     expect($s->fila(98)[0]['empresa_id'])->toBe(99);
 });
 
+it('UC-VDMIG-09 · a fila diz quem é o responsável pelo número, e salvar sem mudar nada mantém o registro inteiro', function () {
+    [$ana, $outra] = [vdPessoa('ana'), vdPessoa('ana2')];
+    foreach ([$ana, $outra] as $u) {
+        DB::table('users')->where('id', $u->id)->update(['first_name' => 'Ana Clara']);
+    }
+    $id = vdMigracao(['onda' => 2, 'prioridade' => 5, 'responsavel_id' => $outra->id]);
+    $antes = (array) DB::table('crm_migracoes')->find($id);
+    $l = collect(vdProp(vdOperador(), '/crm/migracao', 'Crm/Migracao/Index', 'fila'))->firstWhere('id', $id);
+    expect($l['responsavel_id'])->toBe((string) $outra->id)->and($l['responsavel'])->toBe('Ana Clara');
+    $this->actingAs(vdOperador())->patch("/crm/migracao/{$id}", ['onda' => $l['onda'], 'prioridade' => $l['prioridade'], 'responsavel_id' => (int) $l['responsavel_id']])->assertSessionHasNoErrors();
+    expect(array_diff_key((array) DB::table('crm_migracoes')->find($id), ['updated_at' => 1]))->toEqual(array_diff_key($antes, ['updated_at' => 1]));
+});
+
 it('UC-VDMIG-03 · simulada só com os totais batendo, e não dá para pular passo', function () {
     $id = vdMigracao(['situacao' => 'preparando']);
     vdMuda($id, ['para' => 'marcada', 'virada_em' => today()->addDays(3)->toDateString()])->assertSessionHasErrors('geral');
