@@ -44,7 +44,7 @@ import GraficoNaConversa from './_components/unica/GraficoNaConversa';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
 import ListaDeAssuntos from './_components/unica/ListaDeAssuntos';
-import { guardarAberta, lerAbertas, linhasDaLista, type Linha } from './_components/unica/linhasDaLista';
+import { guardarAberta, lerAbertas, linhasDaLista, SEM_FILTRO, type Filtro, type Linha } from './_components/unica/linhasDaLista';
 import { guardarVista, vistas } from './_components/unica/terminadas';
 import DivisaDoLado from './_components/unica/DivisaDoLado';
 import { useDivisa } from './_components/unica/useDivisa';
@@ -337,6 +337,7 @@ export default function TelaUnica(daTela: Props) {
   // A lista de assuntos (UC-JUNICA-89). O que já foi aberto fica neste navegador.
   const [abertas, setAbertas] = useState<ReadonlySet<string>>(lerAbertas);
   const [jaVistas, setJaVistas] = useState(vistas);
+  const [filtro, setFiltro] = useState<Filtro>(SEM_FILTRO);
   const [escolhida, setEscolhida] = useState<{ id: number; vez: number } | null>(null);
   const linhas = linhasDaLista({
     dono: ehDono && chegou(props) ? props : null,
@@ -735,7 +736,23 @@ export default function TelaUnica(daTela: Props) {
           {!cabe && painel && <div className="absolute inset-0 z-10">{painel}</div>}
           {historico && (
             <Inline ref={historicoRef} gap={0} align="stretch" data-contract="unica-historico" className="absolute inset-y-0 left-0 z-20 w-[min(300px,86%)] bg-background shadow-lg">
-              <ListaDeAssuntos linhas={linhas} conversaAtual={conversa.id} onAbrir={abrirLinha} comAssuntos={Boolean(props.assuntosLigados)} />
+              <ListaDeAssuntos
+                linhas={linhas}
+                conversaAtual={conversa.id}
+                onAbrir={abrirLinha}
+                comAssuntos={Boolean(props.assuntosLigados)}
+                filtro={filtro}
+                onFiltro={setFiltro}
+                // A conferência é tarefa da Jana, que nasce pela conversa, como "Peça uma tarefa" (UC-JUNICA-44): só o dono pede.
+                onConferir={
+                  ehDono && !semResposta
+                    ? (texto) => {
+                        abrirHistorico(false);
+                        pedirNaConversa(`Confira para mim e traga os dados: ${texto}`);
+                      }
+                    : undefined
+                }
+              />
             </Inline>
           )}
         </div>

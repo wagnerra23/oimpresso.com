@@ -24,7 +24,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 22
+charter_version: 23
 permissao: jana.access
 ---
 
@@ -112,7 +112,8 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 **Assuntos** ("conversas por assunto")
 - O ícone de conversas abre a **lista de assuntos**: decisões, tarefas, avisos e conversas da pessoa, por ordem de
   chegada e por dia, cada linha com módulo, título inteiro, importância e estado (UC-JUNICA-89 e 90). Urgente não sobe
-  e concluída não desce. O **+** cria conversa ou assunto (nome curto, até 24 letras).
+  e concluída não desce. O **+** cria conversa ou assunto (nome curto, até 24 letras) e
+  pede uma conferência à Jana (UC-JUNICA-92). O funil filtra por estado e módulo (UC-JUNICA-91).
 - Os assuntos de partida vêm dos módulos que a empresa tem (Cobrança, Produção, Vendas, Contas e notas). Cada
   decisão cai no assunto do módulo dela.
 - Dentro de um assunto: só as mensagens e as decisões dele, quantas decisões esperam ali, a última conversa e as

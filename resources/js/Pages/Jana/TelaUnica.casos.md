@@ -1246,11 +1246,27 @@ Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-90 …`, 
 **Aceite:** A linha tem o ícone do módulo, o título inteiro (o que não cabe some em degradê, sem reticências), a
 importância e o estado, com cor e forma, e o mesmo em texto para leitor de tela. Tocar numa decisão abre a conversa do
 assunto dela com ela à frente; sem assunto, na conversa de hoje. Adiada, concluída e aviso abrem Tarefas; tarefa com
-arquivo abre o arquivo. A busca acha também decisão e tarefa pelo título, sem ligar para acento. As arquivadas ficam a
-um toque, em "Ver arquivadas". Quem não é o dono vê só as conversas dele. Fonte: protótipo
+arquivo abre o arquivo. A busca acha também decisão e tarefa pelo título, sem ligar para acento. As arquivadas
+ficam no filtro (UC-JUNICA-91). Quem não é o dono vê só as conversas dele. Fonte: protótipo
 `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`.hs`).
 
 **Regressão que defende:** título cortado, sem dar para saber qual cliente é, e tocar na decisão sem ela aparecer.
+
+## UC-JUNICA-91 — Filtrar a lista por estado e por módulo
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-91 …`)
+
+**Aceite:** O funil fica dentro da busca e abre um menu com os sete estados, que serve de legenda, e os módulos presentes
+na lista, cada um com a contagem. Escolhe-se um estado e um módulo, e os dois se somam. Com filtro, o botão e o campo
+dizem qual é, e "Mostrar tudo" limpa. As conversas arquivadas só aparecem no filtro Arquivadas. O filtro continua ao
+fechar e reabrir a lista. O módulo que deixou de existir na lista não filtra mais nada.
+
+**Regressão que defende:** a lista filtrada parecer vazia sem dizer por quê, e as arquivadas ficarem sem caminho.
+
+## UC-JUNICA-92 — Pedir uma conferência
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, o `UC-JUNICA-92 …`)
+
+**Aceite:** No +, "Pedir uma conferência" abre um campo (até 80 letras) e entrega o pedido à conversa, que é por onde a
+tarefa da Jana nasce (UC-JUNICA-44). Pedido vazio não vai. Só o dono pede, e só com a Jana respondendo.
 
 ## Limite de IA da empresa
 

@@ -110,7 +110,8 @@ export function linhasDaLista({ dono, pegadas, doResponsavel = [], assuntos, rec
   for (const a of assuntos) {
     linhas.push({
       chave: `s:${a.id}`,
-      modulo: { chave: `assunto-${a.nome}`, nome: 'Assunto' },
+      // O de partida filtra junto com as decisões dele; os que a pessoa criou ficam num módulo só, Assuntos.
+      modulo: { chave: a.meu ? 'assunto' : `assunto-${a.nome}`, nome: 'Assunto' },
       titulo: a.nome,
       estado: 'concluida',
       importancia: null,
@@ -130,6 +131,19 @@ export function linhasDaLista({ dono, pegadas, doResponsavel = [], assuntos, rec
 
   // Sem hora de chegada fica por último. Empate: a ordem em que veio.
   return linhas.sort((x, y) => (y.chegou ?? -1) - (x.chegou ?? -1));
+}
+
+/** O filtro da lista (UC-JUNICA-91): um estado, ou as arquivadas, e um módulo. */
+export type Filtro = { estado: Estado | 'arquivadas' | null; modulo: string | null };
+export const SEM_FILTRO: Filtro = { estado: null, modulo: null };
+
+export const nomeNoFiltro = (chave: string, nome: string) => (chave === 'assunto' ? 'Assuntos' : chave === 'conversa' ? 'Conversas' : chave.replace(/^assunto-/, '') === chave ? nome : chave.slice('assunto-'.length));
+
+/** Os módulos presentes, na ordem em que aparecem, com Conversas por último. */
+export function modulosDe(linhas: Linha[]): { chave: string; nome: string; total: number }[] {
+  const m = new Map<string, { chave: string; nome: string; total: number }>();
+  for (const { modulo: x } of linhas) m.set(x.chave, { chave: x.chave, nome: nomeNoFiltro(x.chave, x.nome), total: (m.get(x.chave)?.total ?? 0) + 1 });
+  return [...m.values()].sort((a, b) => Number(a.chave === 'conversa') - Number(b.chave === 'conversa'));
 }
 
 const meiaNoite = (t: number) => new Date(t).setHours(0, 0, 0, 0);
