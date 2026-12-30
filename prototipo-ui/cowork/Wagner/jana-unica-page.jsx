@@ -116,9 +116,15 @@ h1{font-size:var(--t3);font-weight:600}
 .hs .hi[aria-current]{background:var(--accent-soft);color:var(--accent-tx);font-weight:500}
 .hs .hi b{font-size:var(--t1);font-weight:500;color:var(--warn)}
 .hs .hi svg{width:17px;height:17px;flex:none}
-.hl .gh button,.ht button{border:0;background:none;border-radius:6px;width:28px;height:28px;display:grid;place-items:center;color:var(--text-dim);margin:-4px -4px -4px 0}.hl .gh svg,.ht svg{width:15px;height:15px}
-.ht{padding:2px 4px 0 8px;font-size:var(--t1);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim)}
-.hs .ht button{width:24px;height:24px;margin:0;background:var(--accent);color:var(--accent-fg)}.hs .ht button:hover{background:var(--accent-hi);color:var(--accent-fg)}.hs .ht svg{width:14px;height:14px}
+/* árvore de canais, como a barra de sessões do Claude: nome, setinha ao lado, filhos recuados, número à direita.
+   Dentro do canal: tarefas (ponto vermelho = urgente, amarelo = hoje) e avisos (em cinza, sem ponto) */
+.hn{display:flex;align-items:center;gap:2px;border-radius:8px;padding-right:8px}.hn:hover{background:var(--bg-2)}.hn[data-on]{background:var(--accent-soft)}
+.hs .hn .hi{flex:0 1 auto;width:auto;background:none}.hs .hn .hi span{flex:0 1 auto}
+.hn>b{margin-left:auto;font-size:var(--t1);font-weight:500;color:var(--warn)}
+.sx{flex:none;width:22px;height:24px;border:0;background:none;padding:0;display:grid;place-items:center;color:var(--text-dim);border-radius:6px}.sx:hover{color:var(--text)}
+.sx .seta{width:13px;height:13px;transition:transform .2s var(--ease)}.sx[aria-expanded=true] .seta{transform:rotate(90deg)}
+.hs .hi.fi{padding-left:26px;min-height:28px}.hs .hi.fi.so{color:var(--text-dim)}
+.hs .hi.fi i{flex:none;width:7px;height:7px;border-radius:50%}.hs .hi.fi i.u{background:var(--neg)}.hs .hi.fi i.h{background:var(--warn)}.hs .hi.fi i.s{background:var(--border)}
 .mt{display:flex;align-items:baseline;gap:14px}.mt .hora{margin-left:auto}
 .lk.de{display:block;font-size:var(--t1)}
 .pe.voz{display:block!important;color:var(--accent-tx)}
@@ -440,9 +446,9 @@ const RES={venc:'R$ 7.960',cli:6,normal:'Dentro do normal',media:'R$ 6.900',rend
 /* avisos do sistema ([W] 2026-12-30: "avisos pode ser um assunto? decisões são tarefas?"): o que pede a pessoa é TAREFA (entra em DEC, com u:1 se for urgente) e conta no assunto dela;
    o que é só para saber mora na linha Avisos da lista de conversas, sem número. Não há sino na barra. h = quando · pg = pergunta pronta · reg/rq = regra que dá para criar */
 const AVS=[
- {as:'sis',h:'14h',t:'A loja virtual sincronizou 12 vezes hoje, sem erro',pg:'O que a loja virtual sincronizou hoje?',reg:'Loja virtual avisa só quando der erro',rq:'Quer que eu pare de avisar cada sincronização da loja virtual e avise só quando der erro?'},
+ {as:'ven',h:'14h',t:'A loja virtual sincronizou 12 vezes hoje, sem erro',pg:'O que a loja virtual sincronizou hoje?',reg:'Loja virtual avisa só quando der erro',rq:'Quer que eu pare de avisar cada sincronização da loja virtual e avise só quando der erro?'},
  {as:'cob',h:'11h20',t:'3 boletos foram pagos e já estão baixados',pg:'Quem pagou hoje?'},
- {as:'prod',h:'8h05',t:'A conferência de estoque de ontem terminou',pg:'O que deu diferença na conferência de estoque?'}];
+ {as:'est',h:'8h05',t:'A conferência de estoque de ontem terminou',pg:'O que deu diferença na conferência de estoque?'}];
 const avisosVista=()=>'<div class="manha"><h2>Avisos</h2><p class="dim">Só para saber. Nada aqui espera você: o que precisa de você está em Tarefas.</p></div><div>'+AVS.map(x=>'<button class="t so" data-q="'+esc(x.pg)+'"><strong>'+x.t+'</strong><span class="dim">'+x.h+'</span><small>'+assunto(x.as).n+' · toque para perguntar</small></button>').join('')+'</div>'+(AVS.some(x=>x.reg&&!x.rg)?'<p><button class="btn m1" data-a="avregra">Não avisar o que deu certo</button></p>':'');
 const ROT=[{t:'Resumo da manhã',p:'Todo dia às 6h'},{t:'Lista de quem está devendo',p:'Todo dia 5'}];
 const SUG=[{t:'Preparar as agendas de fim de ano',p:'12 clientes compraram no ano passado. Separo a lista e escrevo as mensagens.',d:['Separar os 12 clientes','Escrever as mensagens']},{t:'Juntar as entregas do centro numa viagem',p:'São 4 entregas em dois dias. Dá para fazer todas na quarta.',d:['Conferir os endereços','Montar a rota']},{t:'Pedir avaliação a quem recebeu na semana',p:'9 clientes receberam e não reclamaram de nada.',d:['Separar os 9 clientes','Escrever o pedido']}];
@@ -463,8 +469,8 @@ const CX=[['hoje',18.4],['ter',21.1],['qua',15.6],['qui',6.2],['sex',17.9],['sá
 const RESP=[
  /* quem responde por uma área não vê metas, caixa, margem nem preço (ficam com o dono) */
  [/whats.*(caiu|fora|no ar)/i,'O WhatsApp do Suporte saiu do ar hoje às 9h40: o aparelho foi desconectado. As 3 conversas abertas nesse número estão paradas. Para voltar, alguém precisa ler o código de novo em Atendimento › Canais.','','','sis'],
- [/loja virtual|sincroniz/i,'A loja virtual mandou 12 avisos hoje, todos de sincronização que deu certo: entraram 9 pedidos novos e o estoque de 31 produtos foi atualizado. Nenhum erro. Se quiser, passo a avisar só quando der erro.','','','sis'],
- [/confer.ncia de estoque|deu diferen/i,'A conferência de ontem achou diferença em 2 itens: lona 440 g (faltam 4 metros) e vinil branco (sobram 2 rolos). Nada muda no estoque até você aprovar o ajuste.','','','prod'],
+ [/loja virtual|sincroniz/i,'A loja virtual mandou 12 avisos hoje, todos de sincronização que deu certo: entraram 9 pedidos novos e o estoque de 31 produtos foi atualizado. Nenhum erro. Se quiser, passo a avisar só quando der erro.','','','ven'],
+ [/confer.ncia de estoque|deu diferen/i,'A conferência de ontem achou diferença em 2 itens: lona 440 g (faltam 4 metros) e vinil branco (sobram 2 rolos). Nada muda no estoque até você aprovar o ajuste.','','','est'],
  [/quem pagou/i,'Três boletos foram pagos hoje: Bar do Zé, Studio Fit e Escola Aprender. Já estão baixados no Financeiro.','','','cob'],
  [{test:q=>!!VIS&&/\\bmetas?\\b|margem|pre[çc]o|caixa/i.test(q)},()=>\`Isso fica com o dono da empresa. Com você estão \${juntar(areasDe(VIS)).toLowerCase()}.\`],
  [/\\bmetas?\\b/i,()=>\`Das \${M.length} metas de dezembro:<ul>\${M.map(m=>\`<li>\${esc(m.n)}: <b>\${val(m.at,m.u)}</b> de \${val(m.al,m.u)}</li>\`).join('')}</ul>\`,'metas','Abrir as metas'],
@@ -472,7 +478,7 @@ const RESP=[
  [/quem (responde|cuida)|equipe|passar (para|a [aá]rea)/i,()=>VIS?\`Você responde por \${juntar(areasDe(VIS)).toLowerCase()}. O resto fica com o dono da empresa.\`:\`\${QR.some(Boolean)&&PLANO==='pro'?\`Hoje \${juntar([...new Set(QR.filter(Boolean))].map(q=>\`\${EQ[q]} responde por \${juntar(areasDe(q)).toLowerCase()}\`))}. O resto vem para você.\`:'Hoje todas as tarefas vêm para você.'} Pagamento, preço e margem ficam sempre com você.\`,'qrs','Ver quem responde'],
  [/chamado|ningu[ée]m pegou/i,()=>\`<b>3 chamados</b> chegaram e ainda não têm ninguém: um de Compras, um de Vendas e um de Vestuário. O mais antigo é de ontem.\`,'','','cham'],
  [/noite|madrugada/i,()=>\`Enquanto você descansava:<ul>\${FIZ.map(([h,t])=>\`<li>\${h}: \${t}</li>\`).join('')}</ul>\`],
- [/caixa|semana/i,()=>'O caixa está em <b>R$ 18.420</b>. Até domingo entram R$ 31.250 e saem R$ 24.900. O dia mais apertado é quinta-feira, quando ele chega a R$ 6.200.'+grafico(),'','','con'],
+ [/caixa|semana/i,()=>'O caixa está em <b>R$ 18.420</b>. Até domingo entram R$ 31.250 e saem R$ 24.900. O dia mais apertado é quinta-feira, quando ele chega a R$ 6.200.'+grafico(),'','','cob'],
  [/dev|cobr|receb/i,'Há <b>R$ 7.960</b> vencidos, de 6 clientes. A maior é a Padaria Central, com R$ 1.840. Outras cobranças estão paradas em Financeiro › A conferir até alguém olhar.','conferir','Abrir A conferir','cob'],
  [/atras|produ|entreg/i,'<b>2 pedidos</b> podem atrasar: o adesivo da Clínica Sorriso, hoje, e a lona do Mercado Central, amanhã. Já escrevi o aviso para a clínica.','','','prod']];
 const HIST=[['Ontem','Por que a margem do cartão de visita caiu?','O papel subiu 11% em duas altas, em agosto e outubro, e o preço de venda ficou parado.'],['Ontem','Separe os clientes de fachada do ano','São 23 clientes. Os cinco maiores somam 61% do valor.'],['Sexta','Quanto falta para a meta do mês?','Faltavam R$ 36.400 na sexta-feira, com 12 dias úteis pela frente.'],['Sexta','O Bar do Zé pagou?','Ainda não. O celular do cadastro é de outra pessoa, por isso parei a cobrança.'],['Quinta','Quantos metros de lona usamos em novembro?','46 metros, 8 a mais que em outubro.']];
@@ -507,11 +513,13 @@ const REG=[['Cobrança','Cobrar o Bar do Zé','Eliana','pelo título no Financei
 const ASS=[
  {k:'tudo',n:'Tudo'},
  {k:'avi',n:'Avisos',av:1,mem:[]},
- {k:'cob',n:'Cobrança',d:[0],mem:['Primeiro lembrete só 2 dias depois de vencer','Cliente com mais de 2 anos recebe mensagem, não ligação'],u:3,q:['Quem está devendo?','O Bar do Zé pagou?']},
- {k:'prod',n:'Produção',d:[1,2,12],mem:['Adesivo de porta leva 1 dia a mais no calor','Avisar o cliente assim que o prazo mudar'],u:4,q:['O que pode atrasar?']},
- {k:'ven',n:'Vendas',d:[4,6,7],mem:['Orçamento parado volta no 5º dia'],u:1,q:['Faça um relatório das vendas do mês']},
- {k:'con',n:'Contas e notas',d:[3,5],mem:['Conta de consumo paga no dia do vencimento'],u:0,q:['Como está o caixa da semana?']},
- {k:'sis',n:'Sistema e conexões',d:[11],mem:['Sincronização que deu certo não precisa de aviso'],q:['O WhatsApp está no ar?']},
+ /* canais = módulos do sistema, com os nomes do menu ([W] 2026-12-30: "cada módulo do sistema pode ser um canal") */
+ {k:'cob',n:'Finanças',d:[0,3],mem:['Primeiro lembrete só 2 dias depois de vencer','Cliente com mais de 2 anos recebe mensagem, não ligação','Conta de consumo paga no dia do vencimento'],u:3,q:['Quem está devendo?','Como está o caixa da semana?']},
+ {k:'ven',n:'Comercial',d:[4,6,7],mem:['Orçamento parado volta no 5º dia','Sincronização da loja virtual que deu certo não precisa de aviso'],u:1,q:['Faça um relatório das vendas do mês']},
+ {k:'prod',n:'Produção',d:[1],mem:['Adesivo de porta leva 1 dia a mais no calor','Avisar o cliente assim que o prazo mudar'],u:4,q:['O que pode atrasar?']},
+ {k:'est',n:'Estoque',d:[2,12],mem:['Lona 440 g: pedir quando faltar menos de 15 metros'],q:['O que deu diferença na conferência de estoque?']},
+ {k:'fis',n:'Fiscal',d:[5],mem:['Nota fiscal sempre passa por você'],q:[]},
+ {k:'sis',n:'Atendimento',d:[11],mem:['O WhatsApp do Suporte é o número dos clientes'],q:['O WhatsApp está no ar?']},
  {k:'cham',n:'Chamados',d:[8,9,10],mem:['O Claude tenta primeiro. Se não conseguir, a equipe pega'],q:['Quais chamados ainda ninguém pegou?']}];
 /* cada conversa anterior abre inteira e continua de onde parou; "h" separa conversa de assunto */
 HIST.forEach((h,i)=>ASS.push({k:'h'+i,n:h[1],h:1,dia:h[0]}));
@@ -519,6 +527,8 @@ const REV='M4 5v5h5M4.6 10a8 8 0 1 1-.4 4M12 8v4l3 2',LAP='M4 20h4L19 9l-4-4L4 1
 /* cada conversa guarda as próprias abas, como cada sessão no Claude Code */
 const AB=()=>ABAS_DE[as]||(ABAS_DE[as]=[]);
 let as='tudo',novoAs=false,hAb=false,bus='';
+/* assuntos em árvore ([W] 2026-12-30: "o assunto deve ser um treelist"): cada assunto abre e mostra as tarefas e os avisos dele */
+const RAMO=new Set(ASS.filter(a=>a.d?.some(i=>DEC[i].u)).map(a=>a.k));
 const assunto=k=>ASS.find(a=>a.k===k),dono=i=>ASS.find(a=>a.d?.includes(+i))?.k,aqui=i=>as==='tudo'||dono(i)===as;
 const CHAT=HIST.flatMap((h,i)=>[{eu:h[1],as:'h'+i},{j:h[2],as:'h'+i}]),CHEGOU=[],ABER=new Set(['faz','pla']);let PLANO='basica',PROCMP=0;
 const LADO=[['tarefas','Tarefas','M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M12 6h8M12 13h8M4 19h16'],['prontos','Artefatos','M7 3h8l4 4v14H7zM11 12h5M11 16h5'],['ajustes','Ajustes','M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0']],IM='M4 4v16h16M8 15l4-5 3 3 5-7';
@@ -540,10 +550,13 @@ const sobrepoe=()=>larg()<1000;
 const lista=()=>{const e=$('#hs');e.hidden=!hAb;$('#abh').setAttribute('aria-expanded',hAb);$('.corpo').style.setProperty('--hs',hAb&&!sobrepoe()?'248px':'0px');if(!hAb)return;
  if(!$('#hl'))e.innerHTML=\`<p class="ht">Conversas<button data-a="novac" aria-label="Nova conversa" title="Nova conversa">\${ic(MAIS)}</button></p><input type="search" class="cp" id="bh" placeholder="Procurar conversas" aria-label="Procurar conversas"><div class="hl" id="hl"></div>\`;
  const q=bus.trim().toLowerCase(),tem=a=>!q||(a.n+' '+CHAT.filter(c=>c.as===a.k).map(c=>(c.eu||'')+' '+(c.j||'')).join(' ')).toLowerCase().includes(q);
- const it=a=>{const n=a.d?abertas().filter(d=>a.d.includes(d.id)).length:0;return \`<button class="hi" data-as="\${a.k}" title="\${esc(a.n)}"\${a.k===as?' aria-current="true"':''}><span>\${esc(a.k==='tudo'?'Conversa de hoje':a.n)}</span>\${n?\`<b aria-label="\${pl(n,'decisão espera','decisões esperam')} você">\${n}</b>\`:''}</button>\`;};
+ const it=a=>{const n=a.d?abertas().filter(d=>a.d.includes(d.id)).length:0;return \`<button class="hi" data-as="\${a.k}" title="\${esc(a.n)}"\${a.k===as?' aria-current="true"':''}><span>\${esc(a.k==='tudo'?'Conversa de hoje':a.n)}</span>\${n?\`<b aria-label="\${pl(n,'tarefa espera','tarefas esperam')} você">\${n}</b>\`:''}</button>\`;};
  const l=ASS.filter(a=>!a.nova&&tem(a)&&(!VIS||a.k==='tudo'||a.d?.some(i=>vejo(DEC[i])))),g={Hoje:l.filter(a=>a.k==='tudo'||a.av||a.dia==='Hoje')};l.filter(a=>a.h&&a.dia!=='Hoje').forEach(a=>(g[a.dia]??=[]).push(a));
+ const ramo=a=>{const f=a.d?abertas().filter(d=>a.d.includes(d.id)):[],v=AVS.filter(x=>x.as===a.k),ab=RAMO.has(a.k)||!!q,n=f.length;
+  return '<div class="hn"'+(a.k===as?' data-on':'')+'><button class="hi" data-as="'+a.k+'" title="'+esc(a.n)+'"'+(a.k===as?' aria-current="true"':'')+'><span>'+esc(a.n)+'</span></button>'+(n+v.length?'<button class="sx" data-a="ramo" data-k="'+a.k+'" aria-expanded="'+ab+'" aria-label="'+(ab?'Recolher ':'Abrir ')+esc(a.n)+'">'+SETA+'</button>':'')+(n?'<b aria-label="'+pl(n,'tarefa espera','tarefas esperam')+' você">'+n+'</b>':'')+'</div>'
+  +(ab?f.map(d=>'<button class="hi fi" data-tr="'+a.k+'|'+d.id+'"'+(as===a.k&&d.id===atual?' aria-current="true"':'')+' title="'+esc(d.t)+'"><span>'+d.t+'</span><i class="'+(d.u?'u':d.h?'h':'s')+'" title="'+(d.u?'Urgente':d.h?'Para hoje':'Esta semana')+'"></i></button>').join('')+v.map(x=>'<button class="hi fi so" data-q="'+esc(x.pg)+'" title="Aviso: '+esc(x.t)+'"><span>'+x.t+'</span></button>').join(''):'');};
  const at=l.filter(a=>!a.h&&!a.av&&a.k!=='tudo'),{Hoje,...ant}=g,gr=(t,x)=>x.length?\`<p class="gh">\${t}</p>\${x.map(it).join('')}\`:'';
- $('#hl').innerHTML=(gr('Hoje',Hoje)+(at.length||!q?\`<p class="gh">Assuntos<button data-a="novoas" aria-label="Novo assunto" title="Novo assunto">\${ic(MAIS)}</button></p>\${at.map(it).join('')}\${novoAs?'<form id="fa"><input class="cp" id="fa-t" maxlength="24" autocomplete="off" aria-label="Nome do assunto" placeholder="Nome do assunto"></form>':''}\`:'')+Object.entries(ant).map(([t,x])=>gr(t,x)).join(''))||'<p class="gh">Nada encontrado com essas palavras.</p>';};
+ $('#hl').innerHTML=(gr('Hoje',Hoje)+(at.length||!q?\`<p class="gh">Canais<button data-a="novoas" aria-label="Novo canal" title="Novo canal">\${ic(MAIS)}</button></p>\${at.map(ramo).join('')}\${novoAs?'<form id="fa"><input class="cp" id="fa-t" maxlength="24" autocomplete="off" aria-label="Nome do canal" placeholder="Nome do canal"></form>':''}\`:'')+Object.entries(ant).map(([t,x])=>gr(t,x)).join(''))||'<p class="gh">Nada encontrado com essas palavras.</p>';};
 const abreHist=v=>{hAb=v;novoAs=false;if(v&&pn&&cobre()){pn='';sub=null;painel();}topo();try{if(!sobrepoe())localStorage.setItem('jana.conversas',v?'1':'')}catch{}v?$('#bh').focus({preventScroll:true}):volteFoco('menu');};
 
 /* ---- conversa ---- */
@@ -556,7 +569,7 @@ const num=n=>['Nada','Uma','Duas','Três','Quatro','Cinco','Seis'][n]||n,H0=aber
 const comoVe=()=>VIS?\`<div class="feito espera"><span>Você está vendo a Jana como \${EQ[VIS]} vê.</span><button class="lk" data-vis="0">Voltar para a sua</button></div>\`:'';
 const manha=()=>{const h=new Date().getHours(),h0=VIS||PLANO==='pro'?abertas().filter(d=>d.h).length:H0,oi=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+(VIS?', '+EQ[VIS]:'')+'!';return \`\${comoVe()}<p class="hora">Hoje às 6h</p><div class="m"><span class="av" aria-hidden="true">J</span><div><p>\${oi} \${h0>1?\`\${num(h0)} coisas precisam de você hoje. Trago uma de cada vez.\`:h0?'Uma coisa precisa de você hoje.':'Nada precisa de você hoje.'}</p>\${VIS?\`<p class="dim">Você responde por \${juntar(areasDe(VIS)).toLowerCase()}. Avisei no seu WhatsApp às 6h.</p>\`:''}<details class="resumo"\${VIS?' hidden':''}><summary>Resumo da manhã</summary><p>Ontem: 3 orçamentos aprovados e 2 cobranças pagas. Hoje: o adesivo da Clínica Sorriso atrasa para amanhã, e a instalação na Prefeitura e a entrega no Studio Fit usam o mesmo carro às 14h.</p></details>\${TTS?\`<button class="lk" data-a="ler">\${falando?'Parar':'Ouvir'}</button>\`:''}</div></div>\`;};
 const diz1=(t,b='',c='')=>\`<div class="m \${c}"><span class="av" aria-hidden="true">J</span><div><p>\${t}</p>\${b?\`<div class="bt">\${b}</div>\`:''}</div></div>\`;
-const cartao=()=>{const l=fila(),hj=l.filter(d=>d.h).length;if(assunto(as)?.av)return '';if(!l.length)return \`<div class="feito">\${CHECK}<span>\${as==='tudo'?'Tudo decidido. Aviso quando surgir algo.':'Nada esperando você neste assunto.'}</span></div>\`;
+const cartao=()=>{const l=fila(),hj=l.filter(d=>d.h).length;if(assunto(as)?.av)return '';if(!l.length)return \`<div class="feito">\${CHECK}<span>\${as==='tudo'?'Tudo decidido. Aviso quando surgir algo.':'Nada esperando você neste canal.'}</span></div>\`;
  if(as==='tudo'&&!hj&&!segue){const ch=AG.findIndex(a=>a[3]);return ch>=0?diz1('Só falta o carro das 14h: a instalação na Prefeitura e a entrega no Studio Fit usam o mesmo.',\`<button class="btn p" data-ag="\${ch}">Passar a entrega para 16h</button>\`):diz1(\`O que era para hoje está resolvido. \${l.length>1?\`Tenho mais \${l.length} decisões desta semana\`:'Tenho mais uma decisão desta semana'}, sem pressa.\`,'<button class="btn" data-a="segue">Ver agora</button>');}
  if(!l.includes(DEC[atual])){atual=l[0].id;modo='';}
  const d=DEC[atual],novo=visto!==atual,falta=(hj||l.length)-1;
@@ -574,10 +587,10 @@ const registro=c=>{const t=c.ids.length>1?c.ids.length+' mensagens':DEC[c.ids[0]
  const [i,x,b]=c.aj?[RELOGIO,\`Pedi ajuste: \${t}. Volta aqui quando ficar pronto\`,1]:c.x?[NADA,'Não vou fazer: '+t,1]:c.dp?[RELOGIO,\`\${t}: volta \${c.dp[0].toLowerCase()+c.dp.slice(1)}\`,1]:c.s==='indo'?[RELOGIO,\`\${t}: sai em alguns segundos\`,1]:c.s==='erro'?[ALERTA,\`\${t}: este número não tem WhatsApp\`,2]:[CHECK,c.ids.length>1?\`\${t} enviadas às \${c.h}\`:\`\${t}: \${FEITO[k]} às \${c.h}\`,k==='preco'?1:0];
  return \`<div class="feito" data-log="\${c.n}">\${i}<span>\${x}</span>\${b===2?\`<button class="lk" data-outro="\${c.n}">Usar outro contato</button>\`:b?\`<button class="lk" data-desfaz="\${c.n}">Desfazer</button>\`:'<span></span>'}</div>\`;};
 const bolha=c=>c.ids?registro(c):c.eu?\`<div class="m eu"><div>\${as==='tudo'&&c.as!=='tudo'?\`<button class="lk de" data-as="\${c.as}">\${esc(assunto(c.as)?.n||'')}</button>\`:''}\${c.foto?NOTA:''}\${esc(c.eu)}</div></div>\`:\`<div class="m"><span class="av" aria-hidden="true">J</span><div><div class="fl">\${c.j}</div>\${c.op?\`<div class="bt">\${c.op.map(([l,k],i)=>\`<button class="btn\${i?' q':''} m1" data-op="\${k}">\${l}</button>\`).join('')}</div>\`:''}\${/* aviso Terminei: Abrir o arquivo leva a Artefatos numa aba (UC-JUNICA-68, produção #12663) */c.doc!==undefined?(c.fim?\`<div class="bt"><button class="btn m1" data-doc="\${c.doc}" aria-label="Abrir \${esc(DOCS[c.doc].t)} em Artefatos">Abrir o arquivo</button></div>\`:arq(c.doc)):''}\${c.ir?\`<button class="lk" data-pn="\${c.ir}" data-fica="1">\${c.il}</button>\`:''}</div></div>\`;
-const sobre=A=>{if(A.av)return avisosVista();if(A.h)return A.nova?'<div class="manha"><h2>O que vamos resolver?</h2><p class="dim">Esta conversa começa do zero. O que você já combinou comigo continua valendo.</p></div>':\`<p class="hora">\${A.dia}</p>\`;const n=fila().length,u=HIST[A.u];return \`<div class="manha"><div class="mt"><h2>\${esc(A.n)}</h2>\${A.meu?\`<button class="lk" data-a="tiraas">Apagar assunto</button>\`:''}</div>
- <p>\${n?\`\${pl(n,'decisão espera','decisões esperam')} você neste assunto.\`:A.meu&&!A.mem.length?'Assunto novo. O que você disser aqui fica guardado só aqui.':'Nada esperando você neste assunto.'}</p>
+const sobre=A=>{if(A.av)return avisosVista();if(A.h)return A.nova?'<div class="manha"><h2>O que vamos resolver?</h2><p class="dim">Esta conversa começa do zero. O que você já combinou comigo continua valendo.</p></div>':\`<p class="hora">\${A.dia}</p>\`;const n=fila().length,u=HIST[A.u];return \`<div class="manha"><div class="mt"><h2>\${esc(A.n)}</h2>\${A.meu?\`<button class="lk" data-a="tiraas">Apagar canal</button>\`:''}</div>
+ <p>\${n?\`\${pl(n,'tarefa espera','tarefas esperam')} você neste canal.\`:A.meu&&!A.mem.length?'Canal novo. O que você disser aqui fica guardado só aqui.':'Nada esperando você neste canal.'}</p>
  \${A.mem.length?\`<div><p class="gp">O que combinamos aqui</p>\${A.mem.map((m,i)=>\`<div class="row"><span>\${esc(m)}</span><button class="lk" data-asm="\${i}" aria-label="Esquecer: \${esc(m)}">Esquecer</button></div>\`).join('')}</div>\`:''}
- \${u?\`<p class="dim">Última conversa, \${u[0].toLowerCase()}: “\${u[1]}” \${u[2]} <button class="lk" data-as="h\${A.u}">Abrir conversa</button></p>\`:''}<p class="dim">Para guardar algo neste assunto, diga "lembre que…".</p></div>\`;};
+ \${u?\`<p class="dim">Última conversa, \${u[0].toLowerCase()}: “\${u[1]}” \${u[2]} <button class="lk" data-as="h\${A.u}">Abrir conversa</button></p>\`:''}<p class="dim">Para guardar algo neste canal, diga "lembre que…".</p></div>\`;};
 const trocar=k=>{as=assunto(k)?k:'tudo';novoAs=false;modo='';{const x=AB().find(y=>y.ch===ON_DE[as]);if(x){pn=x.pn;sub=x.sub;}else if(/^(dec|tela|doc)/.test(sub||''))sub=null;}if(sobrepoe())hAb=false;praConversa();tudo();const b=$('#hs [aria-current]');(hAb&&b?b:$('#q')).focus({preventScroll:true});b?.scrollIntoView({block:'nearest'});const t=$('#th');t.scrollTop=0;};
 const FAZ=[['Mandar foto de nota','Ela lê e prepara o lançamento','M4 7h4l2-3h4l2 3h4v12H4zM12 16a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7','foto'],['Fazer um orçamento','Banner, adesivo, cartão','M6 3h9l4 4v14H6zM9 12h7M9 16h7','q:Faça um orçamento de banner 3 x 1 m'],['Fazer um relatório','Vendas, caixa, atrasos','M4 4v16h16M9 16v-4M13 16V9M17 16V6','q:Faça um relatório das vendas do mês'],['Criar um lembrete','Uma vez ou todo mês',REL,'t:Me lembre de '],['Criar uma regra','O que ela faz sem perguntar','M5 12l5 5 9-10','t:Pode cobrar até 500 sem me perguntar'],['Pedir uma tarefa','Levantar, comparar, preparar','M4 6h16M4 12h16M4 18h10','tarefa']];
 const conversa=(foco,resp)=>{const n=fila().length,y=$('#th')?.scrollTop||0,ms=CHAT.filter(c=>(c.vis||0)===VIS&&(as==='tudo'?!assunto(c.as)?.h&&!assunto(c.as)?.av:c.as===as)),falou=ms.some(c=>c.eu),A=assunto(as);
@@ -601,7 +614,7 @@ const cmp=()=>{const L=[['Conversa com os dados do seu negócio',1],['Resumo da 
   <div class="bt"><button class="btn q m1" data-a="procmp">Agora não</button></div>\`;};
 const P={
  /* celular: tudo o que no computador fica na barra */
- menu(){const n=abertas().length,nv=conta('prontos'),it=(p,t,q,a)=>\`<button class="t" \${a}>\${ic(p,'an a')}<strong>\${t}</strong><span></span><small>\${q}</small></button>\`;return ['Jana',\`<p class="dim">\${$('#st').textContent}</p><div>\${LADO.map(([k,t,i])=>it(i,t,k==='tarefas'?(n?pl(n,'decisão espera','decisões esperam')+' você':'Nada esperando você'):k==='prontos'?(nv?pl(nv,'arquivo novo','arquivos novos'):pl(DOCS.length,'arquivo','arquivos')):'O que ela pode fazer sozinha',\`data-pn="\${k}"\`)).join('')}\${it(IM,'Metas','Vendas, recebimento e entregas','data-pn="metas"')}\${it(REV,'Conversas','Anteriores e por assunto','data-a="hist"')}</div>\`];},
+ menu(){const n=abertas().length,nv=conta('prontos'),it=(p,t,q,a)=>\`<button class="t" \${a}>\${ic(p,'an a')}<strong>\${t}</strong><span></span><small>\${q}</small></button>\`;return ['Jana',\`<p class="dim">\${$('#st').textContent}</p><div>\${LADO.map(([k,t,i])=>it(i,t,k==='tarefas'?(n?pl(n,'tarefa espera','tarefas esperam')+' você':'Nada esperando você'):k==='prontos'?(nv?pl(nv,'arquivo novo','arquivos novos'):pl(DOCS.length,'arquivo','arquivos')):'O que ela pode fazer sozinha',\`data-pn="\${k}"\`)).join('')}\${it(IM,'Metas','Vendas, recebimento e entregas','data-pn="metas"')}\${it(REV,'Conversas','Anteriores e por assunto','data-a="hist"')}</div>\`];},
  tarefas(){const l=abertas(),hj=l.filter(d=>d.h),se=l.filter(d=>!d.h),eq=VIS?[]:DEC.filter(d=>d.s==='aberta'&&comQuem(d)&&!vejo(d)),cf=CONF.filter(c=>!c.r),dp=DEC.filter(d=>d.s==='depois'),ch=AG.findIndex(a=>a[3]);
   if(VIS)return ['Tarefas',\`\${comoVe()}<div><p class="gp">Com você</p>\${l.map(dec).join('')||'<p class="dim">Nada esperando você.</p>'}</div><p class="dim">Aqui ficam só as tarefas de \${juntar(areasDe(VIS)).toLowerCase()}. O resto fica com o dono da empresa.</p>\`];
   const meu=TAR.filter(x=>x.meu),dela=TAR.filter(x=>!x.meu),linha=x=>\`<button class="t" data-sub="tarefa|\${TAR.indexOf(x)}">\${anel(x.meu?'w':x.off?'dim':'a',pct(x))}<strong>\${x.t}</strong><span></span><small><b class="\${x.off?'':'a'}">\${x.meu?'Você assumiu':x.off?'Parada':'Trabalhando'}</b> · \${x.p}</small></button>\`;
@@ -753,6 +766,8 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  else if(a==='sobe'){abrir(pn,sub?.startsWith('tela')?volta:null);conversa();}
  else if(s.ir!==undefined){atual=+s.ir;segue=true;if(!aqui(atual))as='tudo';modo='';if(cobre())praConversa();else if(pn){pn='tarefas';sub='dec|'+atual;}tudo(true);}
  else if(s.det!==undefined){const k='dec|'+s.det;if(pn==='tarefas'&&sub===k){sub=null;painel();}else abrir('tarefas',k);conversa();}
+ else if(a==='ramo'){RAMO[RAMO.has(s.k)?'delete':'add'](s.k);lista();$('[data-a=ramo][data-k="'+s.k+'"]')?.focus();}
+ else if(s.tr){const [k,i]=s.tr.split('|');atual=+i;segue=true;recolhe=false;if(as!==k)trocar(k);else{modo='';tudo(true);}lista();}
  else if(s.q)perguntar(s.q);
  else if(a==='avregra'){const i=AVS.findIndex(x=>x.reg&&!x.rg);fala({j:AVS[i].rq,as:'avi',op:[['Sim, só quando der erro','av1|'+i],['Deixar como está','av0|'+i]]});tudo(true,true);}
  else if(s.faz)fazer(s.faz);
@@ -794,7 +809,7 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  else if(a==='novoas'){novoAs=true;lista();$('#fa-t').focus();}
  else if(a==='hist')abreHist(!hAb);
  else if(a==='novac'){let n=ASS.find(x=>x.nova);if(!n)ASS.push(n={k:'c'+(++seq),n:'Nova conversa',h:1,dia:'Hoje',nova:1});trocar(n.k);$('#q').focus({preventScroll:true});}
- else if(a==='tiraas'){const k=as;ASS.splice(ASS.findIndex(x=>x.k===k),1);CHAT.forEach(c=>{if(c.as===k)c.as='tudo';});trocar('tudo');diz('Assunto apagado.');}
+ else if(a==='tiraas'){const k=as;ASS.splice(ASS.findIndex(x=>x.k===k),1);CHAT.forEach(c=>{if(c.as===k)c.as='tudo';});trocar('tudo');diz('Canal apagado.');}
 });
 document.addEventListener('input',e=>{if(e.target.id==='q')rasc=e.target.value;if(e.target.id==='bh'){bus=e.target.value;lista();}});
 document.addEventListener('change',e=>{const x=e.target,s=x.dataset;
