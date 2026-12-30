@@ -399,6 +399,7 @@ module: Jana
 - [SugestoesDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/SugestoesDaJana.tsx)
 - [TarefaAoVivo.tsx](../../../resources/js/Pages/Jana/_components/unica/TarefaAoVivo.tsx)
 - [TarefasDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/TarefasDaJana.tsx)
+- [TitulosAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/TitulosAoLado.tsx)
 - [VozEMaisDoCampo.tsx](../../../resources/js/Pages/Jana/_components/unica/VozEMaisDoCampo.tsx)
 - [JanaSubNav.tsx](../../../resources/js/Pages/Jana/_shared/JanaSubNav.tsx)
 

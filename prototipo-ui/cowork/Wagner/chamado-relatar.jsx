@@ -165,7 +165,8 @@ function RelatarChamado({ route, estado }) {
             </div>}
       </div>
     </div>}
-    {!aba && chegou.length > 0 && <div className="vdc-toast fj-aviso rlt-aviso" role="status" data-contract="resposta-nova">
+    {/* na Jana a resposta é um assunto da lista, não aviso ([W] 2026-12-30) */}
+    {!aba && route !== "jana-unica" && chegou.length > 0 && <div className="vdc-toast fj-aviso rlt-aviso" role="status" data-contract="resposta-nova">
       <span>{chegou[0].aguardando && chegou[0].status !== "closed" ? `A equipe tem uma pergunta sobre o chamado ${chegou[0].id}.` : chegou.length === 1 ? `Seu chamado ${chegou[0].id} foi respondido.` : `${chegou.length} chamados seus foram respondidos.`}</span>
       <button className="os-btn ghost" onClick={() => { jaVi(); window.dispatchEvent(new CustomEvent("oi:relatar", { detail: "meus" })); }}>{chegou[0].aguardando && chegou[0].status !== "closed" ? "Responder" : "Ver resposta"}</button>
       <button className="icon-btn" aria-label="Fechar aviso" onClick={jaVi}><I.x size={13} /></button>
