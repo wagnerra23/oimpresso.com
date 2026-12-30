@@ -175,6 +175,14 @@ jobs:
       - name: 'smoke-bundle bite-test (build idêntico passa · hash velho morde · sem medida = exit 2)'
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/deploy/smoke-bundle.mjs --selftest
+      # veredito + select-routes: até 2026-12-30 só rodavam DEPOIS do merge, dentro do próprio smoke.
+      # Travam: recusa por falta de pacote declarada não é tela quebrada, e nenhum outro erro passa
+      # por ela; lista de códigos "sem crédito" igual à do HealthCheckCommand. Zero deps.
+      - name: 'screen-smoke veredito + select-routes (SEM-PACOTE só na recusa declarada · 500 e 403 não declarado mordem)'
+        if: always() && steps.setup.outcome == 'success'
+        run: |
+          node scripts/screen-smoke/veredito.test.mjs
+          node scripts/screen-smoke/select-routes.test.mjs
       # aguardar-bundle-live: a sonda de bundle do screen-smoke-after-merge e o passo que a chama.
       # Nasceu de 2026-12-30: o passo acusava "bundle antigo" com produção já num deploy MAIS NOVO
       # (26 de 26 falhas em três dias), e o ramo de erro do `case` nunca rodava sob `bash -e`. O
