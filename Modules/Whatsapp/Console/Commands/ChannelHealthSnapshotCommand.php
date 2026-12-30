@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use App\Scopes\ScopeByBusiness;
 use Modules\Whatsapp\Entities\Channel;
+use Modules\Whatsapp\Services\Centrifugo\CanalDeTempoReal;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher;
 
 /**
@@ -178,13 +179,16 @@ class ChannelHealthSnapshotCommand extends Command
      */
     private function publishAlert(Channel $ch, string $health, float $downMinutes, int $threshold): void
     {
-        $this->centrifugo->publish("whatsapp:business:{$ch->business_id}", [
+        $aviso = [
             'event' => 'whatsmeow.channel_alert',
             'channel_id' => $ch->id,
             'channel_health' => $health,
             'down_minutes' => $downMinutes,
             'threshold_minutes' => $threshold,
-        ]);
+        ];
+        $this->centrifugo->publish("whatsapp:business:{$ch->business_id}", $aviso);
+        // O canal acima não tem mais ouvinte (era da tela antiga). A Caixa escuta o canal do próprio canal de atendimento.
+        $this->centrifugo->publish(CanalDeTempoReal::nome((int) $ch->business_id, (int) $ch->id), $aviso);
     }
 
     /**
