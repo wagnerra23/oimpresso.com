@@ -17,10 +17,16 @@
  *     DOIS jobs e executado com `bash -e <arquivo>`. Só o intervalo entre tentativas é trocado.
  * Sem js-yaml: a lane governance-script-tests não instala dependência (parsing por indentação).
  *
- * NUNCA SAI DA MÁQUINA: a camada A passa --url; a B depende de SMOKE_BASE_URL, porque o passo
- * não passa --url, e por isso não executa contra uma sonda que não lê a variável. Em 2026-12-30
- * rodei este teste contra a sonda anterior ao conserto (URL de produção fixa no código) e ela
- * leu https://oimpresso.com/login em vez do servidor local.
+ * NUNCA SAI DA MÁQUINA. Em 2026-12-30 rodei este teste contra a sonda anterior ao conserto (URL
+ * de produção fixa no código) e ela leu https://oimpresso.com/login em vez do servidor local.
+ * Três defesas, da mais forte para a mais fraca:
+ *  1. guarda de rede: todo processo filho carrega um módulo (NODE_OPTIONS --import) que recusa
+ *     e registra qualquer fetch para fora da máquina. Um pedido de controle prova que ela
+ *     morde, e o teste falha no fim se algum outro pedido tentou sair;
+ *  2. a camada A passa --url; a B depende de SMOKE_BASE_URL, porque o passo não passa --url, e
+ *     por isso não executa contra uma sonda cujo fonte não lê a variável;
+ *  3. depois da primeira execução do passo, o servidor local tem de ter recebido pedido.
+ * A guarda só enxerga fetch(): sonda que fale HTTP por outro caminho escapa dela (não da 3).
  *
  * Uso: node scripts/screen-smoke/aguardar-bundle-live.test.mjs
  */
@@ -30,7 +36,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SONDA = join(ROOT, 'scripts', 'screen-smoke', 'aguardar-bundle-live.mjs');
@@ -126,13 +132,29 @@ writeFileSync(join(sandbox, '_deploy_build', 'public', 'build-inertia', 'manifes
 const RESUMO = join(sandbox, 'resumo.md');
 const SAIDAS = join(sandbox, 'saidas.txt');
 
+// Guarda de rede dos processos filhos. Sem barra invertida no fonte gerado, de propósito.
+const GUARDA = join(sandbox, 'guarda.mjs');
+const RECUSADOS = join(sandbox, 'recusados.txt');
+writeFileSync(RECUSADOS, '');
+writeFileSync(GUARDA, `import { appendFileSync } from 'node:fs';
+const real = globalThis.fetch;
+globalThis.fetch = function (alvo, opcoes) {
+  let host = '(url ilegível)';
+  try { host = new URL(typeof alvo === 'string' ? alvo : alvo.url).hostname; } catch {}
+  if (host === '127.0.0.1' || host === 'localhost') return real.call(this, alvo, opcoes);
+  appendFileSync(process.env.TESTE_RECUSADOS, host + String.fromCharCode(10));
+  return Promise.reject(new Error('guarda do teste: pedido a ' + host + ' recusado'));
+};
+`);
+const NODE_OPTIONS = `${process.env.NODE_OPTIONS || ''} --import=${pathToFileURL(GUARDA).href}`.trim();
+
 function executar(cmd, argv, env) {
   writeFileSync(RESUMO, '');
   writeFileSync(SAIDAS, '');
   return new Promise((resolve) => {
     const p = spawn(cmd, argv, {
       cwd: sandbox,
-      env: { ...process.env, GH_TOKEN: 'token-de-teste', GITHUB_TOKEN: '', GITHUB_REPOSITORY: REPO, GITHUB_API_URL: `${ORIGEM}/api`, SMOKE_BASE_URL: ORIGEM, GITHUB_STEP_SUMMARY: RESUMO, GITHUB_OUTPUT: SAIDAS, ...env },
+      env: { ...process.env, GH_TOKEN: 'token-de-teste', GITHUB_TOKEN: '', GITHUB_REPOSITORY: REPO, GITHUB_API_URL: `${ORIGEM}/api`, SMOKE_BASE_URL: ORIGEM, GITHUB_STEP_SUMMARY: RESUMO, GITHUB_OUTPUT: SAIDAS, NODE_OPTIONS, TESTE_RECUSADOS: RECUSADOS, ...env },
     });
     let saida = '';
     p.stdout.on('data', (d) => { saida += d; });
@@ -149,9 +171,18 @@ const sonda = (cen, extra = DEPLOY) => {
 };
 const comNovo = (over = {}) => cenario({ novos: [run(N + 1, C1)], commits: [C1], ...over });
 
+// ── Guarda de rede: o controle ───────────────────────────────────────────────
+// Sem um pedido que ela recuse, "nenhum recusado" no fim não separaria "nada tentou sair" de
+// "a guarda não carregou". O host .invalid não resolve (RFC 2606), com ou sem guarda.
+console.log('Guarda de rede');
+const CONTROLE = "fetch('https://fora.invalid/login').then(() => process.exit(0), (e) => { console.log(e.message); process.exit(7); })";
+let r = await executar(process.execPath, ['-e', CONTROLE], {});
+const lerRecusados = () => readFileSync(RECUSADOS, 'utf8').split(/\r?\n/).filter(Boolean);
+ok(r.rc === 7 && r.saida.includes('guarda do teste') && lerRecusados().join() === 'fora.invalid', 'a guarda morde: pedido de controle a host de fora é recusado e registrado');
+
 // ── A. O CLI ─────────────────────────────────────────────────────────────────
 console.log('A. sonda (CLI)');
-let r = await sonda(cenario({ servido: () => MEU }));
+r = await sonda(cenario({ servido: () => MEU }));
 ok(r.rc === 0 && c.pedidos.api.length === 0 && r.resumo === '', 'bundle deste deploy no ar: sai 0 sem consultar deploys');
 
 r = await sonda(comNovo());
@@ -159,7 +190,7 @@ ok(r.rc === 3, `deploy mais novo concluído com sucesso: sai 3, não 1 (saiu ${r
 ok(c.pedidos.login === 1 && c.pedidos.api.length === 1, 'substituído: decide na 1ª tentativa, com uma chamada à API');
 ok(abre(r.saida, '::warning title=Smoke NÃO MEDIDO') && !r.saida.includes('::error'), 'substituído: aviso no início da linha, nenhum ::error::');
 ok(r.resumo.includes('NÃO MEDIDO') && r.resumo.includes('Isto não é verde') && r.resumo.includes(`#${N + 1}`), 'substituído: o resumo diz NÃO MEDIDO, "Isto não é verde" e qual deploy substituiu');
-ok(r.resumo.includes('Não conferido aqui') && r.resumo.includes('nem se ele publicou bundle') && !/à frente|deixou de ser/.test(r.resumo), 'substituído: o resumo declara o que não conferiu (bundle no ar, deploy leve) e não afirma o que a sonda não mede');
+ok(r.resumo.includes('Não conferido aqui') && r.resumo.includes('se ele publicou bundle') && r.resumo.includes('nem se o smoke do deploy mais novo rodou') && !/à frente|deixou de ser|quem mede produção/.test(r.resumo), 'substituído: o resumo declara o que não conferiu (bundle no ar, deploy leve, smoke do mais novo) e não afirma o que a sonda não mede');
 
 // O outro sentido: sem deploy mais novo, bundle antigo continua vermelho. O ruído são runs de
 // outro workflow com número maior e success; o #N-1 é deploy antigo com success. Nenhum conta.
@@ -283,6 +314,10 @@ for (const job of ['smoke', 'smoke-clientes']) {
   r = await passo(semRamo, comNovo());
   ok(semRamo !== corpo && r.rc !== 0, `mutante sem o ramo 3) do case: passo vermelho (rc ${r.rc})`);
 }
+
+console.log('Guarda de rede, no fim');
+const fora = lerRecusados().slice(1);
+ok(fora.length === 0, `nenhum pedido do teste tentou sair da máquina (recusados além do controle: ${fora.join(', ') || 'nenhum'})`);
 
 servidor.close();
 rmSync(sandbox, { recursive: true, force: true });
