@@ -195,6 +195,8 @@ class ReportController extends Controller
                 ['rotulo' => 'Descontos nas vendas', 'valor' => $n($d['total_sell_discount'])],
                 ['rotulo' => 'Pontos de recompensa', 'valor' => $n($d['total_reward_amount'])],
                 ['rotulo' => 'Devoluções de venda', 'valor' => $n($d['total_sell_return'])],
+                // US-PCP-035: só para quem tem; já está descontado do lucro bruto.
+                ...($n($d['custo_material_os'] ?? 0) != 0.0 ? [['rotulo' => 'Material usado nas OS', 'valor' => $n($d['custo_material_os'])]] : []),
             ],
             'esquerda_modulos' => $modulos($d['left_side_module_data'] ?? []),
             'direita' => [

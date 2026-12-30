@@ -1,6 +1,6 @@
 # CHANGELOG — Modules/Spreadsheet
 
-Mudanças observáveis. Append-only por release/wave. Módulo legado UltimatePOS — manutenção bug-fix + governance only.
+Mudanças observáveis. Append-only por release/wave. Desde a D1 [W] 2026-10-07 o módulo saiu do "bug-fix only": lista e editor em React, sem Blade desde 2026-12-17.
 
 - 2026-12-29 — Link público (US-SHEET-003) e planilha embutida (US-SHEET-005) saem do plano (decisão [W] 2026-12-29). Nada muda no código.
 - 2026-12-29 — Duas pessoas na mesma planilha (decisão [W] 2026-12-29): `update` recebe `versao`, trava a linha e recusa a gravação de quem abriu a versão antiga; falha do servidor volta como erro, não como "salva". UC-PLED-23 e 24.

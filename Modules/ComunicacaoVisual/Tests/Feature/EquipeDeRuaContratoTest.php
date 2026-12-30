@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Modules\ComunicacaoVisual\Services\CustoDeCampo;
 use Modules\ComunicacaoVisual\Services\EquipeDeRua;
+use Modules\ComunicacaoVisual\Services\ExtrasNoLocal;
 use Modules\ComunicacaoVisual\Services\OsViraVenda;
 use Modules\ComunicacaoVisual\Services\PendenciasDaOs;
 use Modules\ComunicacaoVisual\Services\PosCalculoDaOs;
@@ -21,6 +22,7 @@ use Tests\Support\WithSeededTenant;
 /**
  * Equipe de rua: o dia, chegada e saída, ocorrência, material gasto, treinamento, custo e serviço a mais.
  * Contrato: `resources/js/Pages/ComunicacaoVisual/Dia.casos.md` UC-CVRUA-01..12.
+ * O link público do serviço a mais com a função desligada: `ExtraPublico.casos.md` UC-CVRUA-35.
  * Tudo pela rota de verdade. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class, WithSeededTenant::class);
@@ -533,4 +535,35 @@ it('UC-CVRUA-33 trabalho em altura pede a análise de risco do dia, mesmo sem ni
     ($this->api)('POST', "instalacoes/{$this->inst}/chegar")->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'análise de risco'));
     ($this->api)('POST', "instalacoes/{$this->inst}/ocorrencias", ['tipo' => 'risco', 'descricao' => 'Análise', 'dados' => ['itens' => ['Área isolada'], 'assinado_por' => 'Responsável T']])->assertCreated();
     ($this->api)('POST', "instalacoes/{$this->inst}/chegar")->assertOk();
+});
+
+it('UC-CVRUA-35 [T0] função desligada: o link do serviço a mais responde 404 e não aceita o sim; ligada de novo, o mesmo link volta a valer', function () {
+    ($this->ligar)('extras_no_local');
+    $token = basename((string) ($this->api)('POST', "instalacoes/{$this->inst}/extras", ['descricao' => 'Trocar disjuntor', 'valor' => 120])->assertCreated()->json('link'));
+    $linhas = fn () => (new ReflectionMethod(OsViraVenda::class, 'visitasACobrar'))->invoke(app(OsViraVenda::class), $this->biz->id, $this->os);
+    $chave = fn (int $biz, bool $ligada) => app(RecursosDaGrafica::class)->definir($biz, 'extras_no_local', $ligada, null);
+    auth()->logout();
+    $this->flushSession();
+
+    // Ligada, nada muda: o link abre. A chave da empresa vizinha não conta.
+    $chave($this->outra->id, false);
+    $this->get("/extra-cv/{$token}")->assertOk();
+
+    // Desligada na empresa do pedido: o link não abre nem aceita resposta, mesmo com a vizinha ligada. Nada é gravado nem cobrado.
+    $chave($this->biz->id, false);
+    $chave($this->outra->id, true);
+    $this->get("/extra-cv/{$token}")->assertNotFound();
+    $this->post("/extra-cv/{$token}", ['aceita' => 1, 'nome' => 'Cliente T'])->assertNotFound();
+    expect(fn () => app(ExtrasNoLocal::class)->decidir($token, true, 'Cliente T', null))->toThrow(\DomainException::class, 'Este link não existe.');
+    expect(DB::table('comvis_extras')->where('os_id', $this->os)->value('situacao'))->toBe('esperando')->and($linhas())->toBe([]);
+
+    // Ligada de novo, dentro das 48 horas: o mesmo link volta a valer e o sim entra na cobrança uma vez.
+    $chave($this->biz->id, true);
+    $this->post("/extra-cv/{$token}", ['aceita' => 1, 'nome' => 'Cliente T'])->assertRedirect("/extra-cv/{$token}");
+    expect(array_column($linhas(), 'valor'))->toBe(['120.00']);
+
+    // Desligar depois do sim tira só o link: o que o cliente aceitou continua na cobrança da OS.
+    $chave($this->biz->id, false);
+    $this->get("/extra-cv/{$token}")->assertNotFound();
+    expect(array_column($linhas(), 'valor'))->toBe(['120.00']);
 });

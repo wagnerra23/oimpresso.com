@@ -104,7 +104,7 @@ export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tab
     <>
       <Head title="Painel do atendimento" />
       <PageHeader
-        title="Painel do atendimento"
+        title="Painel"
         subtitle="Quem espera agora, como foi o período e o que está ligado."
         actions={(
           <form className="flex flex-wrap items-center gap-2" data-contract="painel-periodo" onSubmit={e => { e.preventDefault(); ver({}); }}>
@@ -113,7 +113,6 @@ export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tab
             <div className="w-36"><Input type="date" value={periodo.ate} min={periodo.de} onChange={e => setPeriodo({ ...periodo, ate: e.target.value })} aria-label="Até" /></div>
             <Button type="submit" variant="outline">Ver</Button>
             <Button asChild variant="outline"><a href={route('atendimento.painel.exportar', { de, ate })}>Exportar</a></Button>
-            <Button asChild variant="ghost"><a href={route('atendimento.caixa-unificada.index')}>Voltar às conversas</a></Button>
           </form>
         )}
       />
@@ -226,4 +225,4 @@ export default function PainelDoAtendimento({ de, ate, por, aoVivo, numeros, tab
   );
 }
 
-PainelDoAtendimento.layout = (page: ReactNode) => <AppShellV2 title="Painel do atendimento">{page}</AppShellV2>;
+PainelDoAtendimento.layout = (page: ReactNode) => <AppShellV2 title="Painel">{page}</AppShellV2>;

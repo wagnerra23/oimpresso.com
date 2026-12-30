@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Estoque;
 
 use App\PurchaseLine;
+use App\Services\Relatorios\MaterialGastoNaOs;
 use App\Transaction;
 use App\TransactionSellLine;
 use App\Utils\ProductUtil;
@@ -39,7 +40,7 @@ final class SaidaParaProducao
     public function tirar(int $businessId, int $localId, int $productId, int $variationId, string $quantidade, string $ref, int $userId, CarbonInterface $momento, ?int $loteId = null, ?bool $vendeSemEstoque = null): array
     {
         $saida = Transaction::create([
-            'business_id' => $businessId, 'location_id' => $localId, 'type' => 'production_sell', 'status' => 'final',
+            'business_id' => $businessId, 'location_id' => $localId, 'type' => 'production_sell', 'sub_type' => MaterialGastoNaOs::SUB_TIPO, 'status' => 'final',
             'payment_status' => 'due', 'transaction_date' => $momento, 'ref_no' => $ref,
             'created_by' => $userId, 'final_total' => 0, 'total_before_tax' => 0, 'essentials_duration' => 0,
         ]);

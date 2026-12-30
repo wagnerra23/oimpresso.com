@@ -101,10 +101,11 @@ final class RegrasDeSuprimentos
         'so_caixa_fechada' => 'O produto marcado só é vendido em caixa fechada; a venda quebrada precisa da liberação da gerente.',
         'pedido_a_entregar' => 'Lista do que cada pedido de venda ainda tem para sair, com o que está livre na loja, e o botão que abre a Nova venda com o que dá para entregar agora. A venda não leva mais do que falta no pedido.',
         'aviso_de_mes_entregue' => 'O estoque inicial que muda o saldo de um mês já entregue no SPED pede confirmação antes de gravar. Já vem ligada; só aparece para quem guardou o arquivo entregue.',
+        'material_da_os_no_lucro' => 'O material gasto nas OS entra como custo no Lucro e prejuízo, no dia em que saiu do estoque. Já vem ligada; desligada, o lucro bruto ignora esse custo, como antes.',
     ];
 
     /** As que valem para quem nunca escolheu; a empresa pode desligar (decisão [W] de 2026-12-29). */
-    public const JA_LIGADAS = ['aviso_de_mes_entregue'];
+    public const JA_LIGADAS = ['aviso_de_mes_entregue', 'material_da_os_no_lucro'];
 
     /**
      * As que só acrescentam tela, botão ou aviso: ligadas, nada é recusado, preso nem muda de custo, preço ou data até

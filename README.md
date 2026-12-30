@@ -154,7 +154,7 @@ Linhagem completa e datada em [`HISTORIA-LINHAGEM.md`](memory/HISTORIA-LINHAGEM.
 ## Stack canônica
 
 - **Laravel 13.6** + PHP 8.4 · **Inertia v3** + React 19 + Tailwind 4 (SPA sobre Blade)
-- **MySQL 8** (produção) / **MariaDB 11** (staging) — multi-tenant por `business_id` global scope ([ADR 0093](memory/decisions/0093-multi-tenant-isolation-tier-0.md))
+- **MariaDB 11.8** (produção; o staging também é MariaDB 11; no CI, só a lane de gravações simultâneas, o resto é MySQL 8) — multi-tenant por `business_id` global scope ([ADR 0093](memory/decisions/0093-multi-tenant-isolation-tier-0.md))
 - **nWidart Modules** — arquitetura modular `Modules/<Nome>/`
 - **Pest v4** + PHPUnit v12 — testes **só no CT 100**
 - **`laravel/ai`** + agents próprios + `MemoriaContrato`/Meilisearch — stack de IA canônica ([ADR 0035](memory/decisions/0035-stack-ai-canonica-wagner-2026-04-26.md))

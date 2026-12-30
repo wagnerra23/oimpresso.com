@@ -4,7 +4,7 @@ module: Estoque
 title: "SPEC — Estoque (cross-cutting: saldo, reserva, movimentação)"
 status: ativo
 version: "1.0"
-last_updated: "2026-12-28"
+last_updated: "2026-12-30"
 owner: wagner
 owners: [W]
 related_adrs:
@@ -953,3 +953,24 @@ Decisão do [W] em 2026-12-29: avisar na tela, já ligado, e cada empresa pode d
 **Aceite:** UC-PIDX-62, UC-PIMP-11.
 - [x] Vale na janela, na tela antiga, no cadastro rápido e nas duas importações.
 - Fora desta entrega: Compra, ajuste e transferência com data antiga não avisam.
+
+### US-ESTOQUE-097 · As conferências de estoque rodam todo dia e avisam a equipe quando acham algo
+
+> owner: wagner · priority: p1 · estimate: 4h · status: done · type: story · origin: auditoria-2026-12-30
+> blocked_by: —
+
+**Implementado em:** `app/Services/Estoque/AvisoDaConferencia.php` · `app/Console/Commands/Estoque/ConferirDobroCommand.php` · `app/Console/Commands/Estoque/ConferirFiliaisCommand.php` · `app/Console/Kernel.php` · `config/estoque.php`
+
+**Testado em:** `tests/Feature/Estoque/ConferenciasDoEstoqueAvisamTest.php`
+
+`estoque:conferir-filiais` às 4h45 e `estoque:conferir-dobro` às 4h50, com `--avisar`. O aviso segue os canais da conferência do dinheiro: a lista interna, sem empresa dona, e o sino da equipe da plataforma. Nasce desligado; ligar em produção é decisão do [W], com `ESTOQUE_CONFERENCIA_DIARIA_ENABLED=true`. Nada é gravado no estoque e nenhuma conta muda.
+
+**Aceite:** (cada item tem um caso no teste)
+- [x] Sem nada errado, as duas saem com 0 e não avisam.
+- [x] Documento em dobro vira um aviso com o número dele, e rodar de novo no mesmo dia não repete, nem na lista nem no sino.
+- [x] O caso de antes da janela de dois dias não entra no aviso.
+- [x] Registro em filial de outra empresa também avisa.
+- [x] O aviso de uma empresa não traz documento de outra, e pessoa de empresa cliente não recebe.
+- [x] As duas estão agendadas, com a chave desligada de fábrica, e só rodam com ela ligada.
+- [x] Sem `--avisar`, a saída segue a de antes e nada é gravado.
+- Fora desta entrega: A conferência de filiais não tem janela; o que não for corrigido avisa de novo no dia seguinte.

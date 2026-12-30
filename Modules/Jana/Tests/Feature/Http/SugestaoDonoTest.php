@@ -157,3 +157,38 @@ it('anti-vácuo · o dono com jana.metas.manage escolhe e a meta nasce; rejeitar
     $this->post(route('jana.sugestoes.rejeitar', $outra))->assertStatus(200)->assertJson(['ok' => true]);
     expect(DB::table('jana_sugestoes')->where('id', $outra)->value('rejeitada_em'))->not->toBeNull();
 })->group('tier0');
+
+it('UC-JMETA-01 · SQL que venha na sugestão é ignorado: a fonte da meta é um nome do catálogo', function () {
+    $fonteDe = function (array $fonte): array {
+        $slug = 'sugdono_'.uniqid();
+        $sug = sugDonoSugestao(sugDonoConversa((int) $this->user->id), $slug);
+        $payload = json_decode((string) DB::table('jana_sugestoes')->where('id', $sug)->value('payload_json'), true);
+        DB::table('jana_sugestoes')->where('id', $sug)->update(['payload_json' => json_encode(['fonte' => $fonte] + $payload)]);
+        $this->post(route('jana.sugestoes.escolher', $sug))->assertRedirect();
+        $meta = DB::table('jana_metas')->where('business_id', SUGDONO_BIZ)->where('slug', $slug)->value('id');
+
+        return (array) json_decode((string) DB::table('jana_meta_fontes')->where('meta_id', $meta)->value('config_json'), true);
+    };
+
+    expect($fonteDe(['query' => 'SELECT SUM(final_total), :business_id FROM transactions'])['query'])->toBeNull()
+        ->and($fonteDe(['consulta' => 'faturamento'])['query'])->toBe(\Modules\Jana\Drivers\Sql\CatalogoDeConsultas::sql('faturamento'))
+        ->and($fonteDe(['consulta' => 'não existe'])['query'])->toBeNull();
+})->group('tier0');
+
+it('UC-JMETA-02 · clique duplo cria uma meta, e a primeira decisão vale', function () {
+    $slug = 'sugdono_'.uniqid();
+    $sug = sugDonoSugestao(sugDonoConversa((int) $this->user->id), $slug);
+    $primeira = $this->post(route('jana.sugestoes.escolher', $sug))->assertRedirect()->headers->get('Location');
+    $segunda = $this->post(route('jana.sugestoes.escolher', $sug))->assertRedirect()->headers->get('Location');
+
+    expect($segunda)->toBe($primeira)->and(sugDonoMetas($slug))->toBe(1);
+    Bus::assertDispatchedTimes(ApurarMetaJob::class, 1);
+    $this->postJson(route('jana.sugestoes.rejeitar', $sug))->assertStatus(409);
+    expect(DB::table('jana_sugestoes')->where('id', $sug)->value('rejeitada_em'))->toBeNull();
+
+    $slug2 = 'sugdono_'.uniqid();
+    $outra = sugDonoSugestao(sugDonoConversa((int) $this->user->id), $slug2);
+    $this->postJson(route('jana.sugestoes.rejeitar', $outra))->assertOk();
+    $this->postJson(route('jana.sugestoes.escolher', $outra))->assertStatus(409);
+    expect(sugDonoMetas($slug2))->toBe(0);
+});

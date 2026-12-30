@@ -2,13 +2,16 @@
 
 namespace Modules\Jana\Http\Controllers;
 
+use App\Exceptions\LimiteDeIaAtingido;
 use App\Http\Controllers\Controller;
 use App\Util\OtelHelper;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Modules\Jana\Contracts\AiAdapter;
 use Modules\Jana\Http\Requests\SendChatMessageRequest;
+use Modules\Jana\Drivers\Sql\CatalogoDeConsultas;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Entities\Mensagem;
 use Modules\Jana\Entities\Meta;
@@ -20,6 +23,7 @@ use Modules\Jana\Services\Ai\RegistrosCitados;
 use Modules\Jana\Services\BriefDiarioChatTrigger;
 use Modules\Jana\Services\ChatTurnoService;
 use Modules\Jana\Services\ContextSnapshotService;
+use Modules\Jana\Services\LimiteDeIa\LimiteDeIaDaJana;
 use Modules\Jana\Services\SuggestionEngine;
 use Modules\Jana\Services\Telemetry\LangfuseClient;
 use Modules\Jana\Services\Telemetry\TraceContext;
@@ -527,7 +531,8 @@ class ChatController extends Controller
         $guardaArtefato = $this->donoDoMotor($request);
 
         // No limite de IA da empresa: diz isso e não grava o turno (UC-IALIM-04).
-        $limite = app(\App\Contracts\Ia\LimiteDeIa::class)->estado($businessId);
+        $franquia = app(LimiteDeIaDaJana::class);
+        $limite = $franquia->estado($businessId);
         if ($limite['conversa_parada']) {
             return new StreamedResponse(
                 fn () => $this->enviarEvento(['type' => 'error', 'message' => \App\Exceptions\LimiteDeIaAtingido::mensagem($limite)]),
@@ -535,7 +540,7 @@ class ChatController extends Controller
             );
         }
 
-        $response = new StreamedResponse(function () use ($conversa, $userInput, $businessId, $userId, $usuario, $guardaArtefato) {
+        $turno = function () use ($conversa, $userInput, $businessId, $userId, $usuario, $guardaArtefato): void {
             $startedAt = microtime(true);
             $traceId = $this->langfuse->startTrace([
                 'name' => 'jana-chat-stream',
@@ -726,6 +731,15 @@ class ChatController extends Controller
                 TraceContext::restore($previousTraceId);
                 ignore_user_abort($previousIgnoreUserAbort !== 0);
             }
+        };
+
+        // A vaga da franquia é guardada antes de chamar a IA: duas abas na última resposta do mês não passam juntas.
+        $response = new StreamedResponse(function () use ($franquia, $businessId, $userId, $turno): void {
+            try {
+                $franquia->conversa($businessId, $turno, $userId);
+            } catch (LimiteDeIaAtingido $e) {
+                $this->enviarEvento(['type' => 'error', 'message' => $e->getMessage()]);
+            }
         });
 
         $response->headers->set('Content-Type', 'text/event-stream; charset=utf-8');
@@ -770,10 +784,47 @@ class ChatController extends Controller
         // para criar meta pelo atalho da conversa (auditoria Jana 2026-12-22, P4.1).
         abort_unless($request->user()->can('jana.metas.manage'), 403);
 
-        $payload  = $sugestao->payload_json;
+        // Decidir trava a sugestão: clique duplo, ou escolher numa aba e rejeitar na outra, fica com a primeira decisão.
+        [$metaId, $nova] = DB::transaction(function () use ($sugestao): array {
+            $atual = Sugestao::query()->whereKey($sugestao->id)->lockForUpdate()->firstOrFail();
+            if ($atual->escolhida_em !== null && $atual->meta_id !== null) {
+                return [(int) $atual->meta_id, false];
+            }
+            abort_if($atual->rejeitada_em !== null, 409, 'Esta sugestão já foi rejeitada.');
+            $meta = $this->metaDaSugestao($atual, (int) $sugestao->conversa->business_id);
+            $atual->update(['meta_id' => $meta->id, 'escolhida_em' => now()]);
 
+            return [(int) $meta->id, true];
+        }, 3);
+
+        // Agenda apuração imediata, depois de tudo gravado
+        if ($nova) {
+            ApurarMetaJob::dispatch(Meta::findOrFail($metaId), now());
+        }
+
+        return redirect()->route('jana.metas.show', $metaId);
+    }
+
+    public function rejeitar(Request $request, $id)
+    {
+        $sugestao = $this->sugestaoDoUsuario($id);
+        DB::transaction(function () use ($sugestao): void {
+            $atual = Sugestao::query()->whereKey($sugestao->id)->lockForUpdate()->firstOrFail();
+            abort_if($atual->escolhida_em !== null, 409, 'Esta sugestão já virou meta.');
+            if ($atual->rejeitada_em === null) {
+                $atual->update(['rejeitada_em' => now()]);
+            }
+        }, 3);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Meta, período e fonte nascem juntos. A fonte é um nome do catálogo: SQL que venha na sugestão é ignorado. */
+    private function metaDaSugestao(Sugestao $sugestao, int $businessId): Meta
+    {
+        $payload = $sugestao->payload_json;
         $meta = Meta::create([
-            'business_id'        => $sugestao->conversa->business_id,
+            'business_id'        => $businessId,
             'slug'               => data_get($payload, 'slug', 'custom'),
             'nome'               => data_get($payload, 'nome', 'Meta'),
             'unidade'            => data_get($payload, 'unidade', 'R$'),
@@ -782,7 +833,6 @@ class ChatController extends Controller
             'criada_por_user_id' => auth()->id(),
             'origem'             => 'chat_ia',
         ]);
-
         MetaPeriodo::create([
             'meta_id'      => $meta->id,
             'tipo_periodo' => data_get($payload, 'periodo_tipo', 'ano'),
@@ -791,27 +841,15 @@ class ChatController extends Controller
             'valor_alvo'   => data_get($payload, 'valor_alvo'),
             'trajetoria'   => 'linear',
         ]);
-
+        $consulta = data_get($payload, 'fonte.consulta');
         MetaFonte::create([
             'meta_id'     => $meta->id,
             'driver'      => 'sql',
-            'config_json' => data_get($payload, 'fonte', ['query' => null]),
+            'config_json' => ['query' => CatalogoDeConsultas::sql(is_string($consulta) ? $consulta : null), 'binds_extra' => []],
             'cadencia'    => 'diaria',
         ]);
 
-        $sugestao->update(['meta_id' => $meta->id, 'escolhida_em' => now()]);
-
-        // Agenda apuração imediata
-        ApurarMetaJob::dispatch($meta, now());
-
-        return redirect()->route('jana.metas.show', $meta->id);
-    }
-
-    public function rejeitar(Request $request, $id)
-    {
-        $this->sugestaoDoUsuario($id)->update(['rejeitada_em' => now()]);
-
-        return response()->json(['ok' => true]);
+        return $meta;
     }
 
     /**

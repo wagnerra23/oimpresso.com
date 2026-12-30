@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · tests/Feature/Sells/SellsEditContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-29"
+last_run: "2026-12-30"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): o alerta do cliente diz "Dívida total do cliente" no lugar de "Cliente vencido" (UC-SEDIT-10, texto ampliado). O valor e o envio não mudam. -->
@@ -468,6 +468,7 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Status: 🧪**
 
 ## Trilha do tempo
+- 2026-12-30 (UTC) · [W+C] revalidação G-6: #13526 passou à busca de produto o nome dos campos da empresa (UC-V459); nenhum UC da edição muda. Prova: lane sells-pest do #13662.
 - 2026-12-28 · [CC] +UC-SEDIT-52: os segundos da data e o par do prazo ficam ao salvar.
 - 2026-12-29 · [W+C] +UC-SEDIT-51: "Descartar rascunho" devolve a venda gravada, e só a venda mexida guarda rascunho.
 - 2026-12-29 · [W+C] +UC-SEDIT-49 e 50. UC-SEDIT-46 passa a valer também com a regra desligada: o texto do item se perdia do mesmo jeito. O campo do número e o do desconto ganham largura mínima; em tela estreita a tabela rola. Na tela antiga, a venda que veio de pedido mostra a observação dela, não a do pedido.

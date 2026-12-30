@@ -1614,6 +1614,22 @@ Decisão de [W] em 24/12/2026.
 - [x] Contrato de antes que parou por fatura cancelada ou apagada segue parado, entra na lista e só volta por ação de uma pessoa, do próximo vencimento em diante.
 - [x] A troca no meio do mês conta o desconto da fatura; mudar o prazo passa pelo limite de aprovação; cancelar pelo aplicativo pergunta da multa.
 
+### US-RB-086 · O mesmo cliente não é cobrado pelo contrato e pelo fim do teste
+
+> owner: — · priority: p0 · estimate: 2h · type: bug
+
+**Implementado em:** `Modules/PaymentGateway/Console/Commands/EmitTrialExpiredCobrancasCommand.php` · `Modules/Officeimpresso/Services/SituacaoPagamento.php`
+
+**Testado em:** `Modules/Officeimpresso/Tests/Feature/MensalidadeUmaCobrancaSoTest.php`
+
+**Como** empresa que vende o sistema
+**Quero** que o cliente com contrato de mensalidade não receba outra cobrança quando o teste do cadastro vence
+**Para** ele não pagar duas vezes o mesmo mês
+
+**Aceite:**
+- [x] Com contrato ativo, pausado ou em atraso na empresa das mensalidades ou na operadora, achado pelo CNPJ, o comando do fim do teste pula o cliente e diz por quê. UC-EMP-29 e UC-EMP-31.
+- [x] Sem contrato, com contrato cancelado ou de outro CNPJ, nada muda. UC-EMP-30.
+
 ### Demais casos de cobrança recorrente — onde já estão
 
 | Caso | Onde |

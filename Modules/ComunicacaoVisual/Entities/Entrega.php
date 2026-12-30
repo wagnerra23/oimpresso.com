@@ -19,6 +19,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
  * @property string|null $recebido_por
  * @property int $volumes
  * @property string|null $observacoes
+ * @property string|null $chave envio da tela que criou a linha
  */
 class Entrega extends Model
 {
@@ -26,7 +27,7 @@ class Entrega extends Model
 
     protected $table = 'comvis_entregas';
 
-    protected $fillable = ['business_id', 'os_id', 'tipo', 'recebido_por', 'volumes', 'observacoes', 'user_id', 'transportadora', 'rastreio'];
+    protected $fillable = ['business_id', 'os_id', 'tipo', 'recebido_por', 'volumes', 'observacoes', 'user_id', 'transportadora', 'rastreio', 'chave'];
 
     protected $casts = ['business_id' => 'integer', 'os_id' => 'integer', 'volumes' => 'integer'];
 

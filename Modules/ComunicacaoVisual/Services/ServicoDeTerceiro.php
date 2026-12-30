@@ -12,7 +12,8 @@ use Modules\ComunicacaoVisual\Entities\Terceiro;
 /**
  * Serviço que sai para um terceiro (laser, letra caixa) e equipamento alugado (munck, andaime) numa OS
  * (US-COMVIS-027). O custo entra no custo real da OS (pós-cálculo); não muda o preço do cliente e não cria conta a
- * pagar. Serviço ainda fora, ou devolvido com defeito sem refazer, segura a OS antes da entrega.
+ * pagar. Serviço ainda fora, ou devolvido com defeito sem refazer, segura a OS antes da entrega, enquanto a função
+ * está ligada na empresa (UC-CVMUD-24).
  *
  *   enviado → recebido | com_defeito | cancelado      com_defeito → refazer (novo envio ligado ao primeiro)
  *
@@ -88,7 +89,7 @@ final class ServicoDeTerceiro
             ->where('situacao', '!=', 'cancelado')->get(['custo'])->sum(fn ($t) => (int) round(((float) $t->custo) * 100));
     }
 
-    /** O que segura a OS: serviço fora, ou com defeito que ninguém reenviou. @return list<string> */
+    /** O que segura a OS com a função ligada: serviço fora, ou com defeito que ninguém reenviou. @return list<string> */
     public function pendentes(int $businessId, int $osId): array
     {
         return DB::table('comvis_terceiros as t')->where('t.business_id', $businessId)->where('t.os_id', $osId)->where('t.tipo', 'servico')

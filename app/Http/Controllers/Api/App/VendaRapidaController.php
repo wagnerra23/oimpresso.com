@@ -174,8 +174,13 @@ class VendaRapidaController extends Controller
             return $this->repetida($ja, $hash);
         }
 
-        DB::beginTransaction();
+        $contadores = app(\App\Utils\TransactionUtil::class)->contadoresDaVenda($bizId, $local->id, 'final'); // UC-VNUM-03
+        $saldos = app(\App\Utils\ProductUtil::class)->saldosDoPedido(array_column($d['itens'], 'variacao_id'), [$local->id]);
         try {
+            \App\Support\GravacaoSimultanea::abrir(function () use ($contadores, $saldos) {
+                app(\App\Utils\TransactionUtil::class)->travarContadores($contadores);
+                app(\App\Utils\ProductUtil::class)->travarSaldosLidos($saldos);
+            });
             try {
                 $reservaId = DB::table('app_idempotencia')->insertGetId([
                     'business_id' => $bizId, 'user_id' => (int) $user->id, 'rota' => 'vendas', 'chave' => $chave,
@@ -204,7 +209,7 @@ class VendaRapidaController extends Controller
             DB::rollBack();
             \Log::error('API app vendas.store: ' . $e->getMessage(), ['business_id' => $bizId]);
 
-            return response()->json(['erro' => 'falha', 'mensagem' => 'Não foi possível registrar a venda.'], 500);
+            return response()->json(['erro' => 'falha', 'mensagem' => \App\Support\GravacaoSimultanea::mensagemDe($e) ?? 'Não foi possível registrar a venda.'], 500);
         }
 
         SellCreatedOrModified::dispatch($r['transaction']);

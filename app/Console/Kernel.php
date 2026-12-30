@@ -165,6 +165,13 @@ class Kernel extends ConsoleKernel
         // UC-VLOJ-462: aviso da manhã no sino (como foi ontem e tamanhos acabando), só para quem trabalha na loja.
         $schedule->command('loja:avisos')->dailyAt('07:10')->withoutOverlapping(30)->environments(['live']);
 
+        // US-ESTOQUE-097: conferências do estoque, só leitura, antes da do dinheiro (05:40) e do expediente. Acharam algo,
+        // avisam a equipe da plataforma. Desligadas até ESTOQUE_CONFERENCIA_DIARIA_ENABLED=true.
+        foreach (['04:45' => 'estoque:conferir-filiais --avisar', '04:50' => 'estoque:conferir-dobro --avisar'] as $hora => $conferencia) {
+            $schedule->command($conferencia)->dailyAt($hora)->environments(['live'])
+                ->when(fn () => (bool) config('estoque.conferencia_diaria.enabled', false))->withoutOverlapping(60);
+        }
+
         // PaymentGateway — polling de reconciliação PIX Inter (fallback do webhook).
         // O Inter não empurra confirmação sozinho; este cron PERGUNTA ao Inter
         // quais cobranças PIX emitidas já foram pagas e reconcilia (marca paga +
