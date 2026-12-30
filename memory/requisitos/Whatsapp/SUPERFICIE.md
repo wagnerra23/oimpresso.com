@@ -469,6 +469,7 @@ module: Whatsapp
 
 - [.env.canary.example](../../../Modules/Whatsapp/.env.canary.example)
 - [InboxAssistAgent.php](../../../Modules/Whatsapp/Ai/Agents/InboxAssistAgent.php)
+- [filasNaUrl.ts](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/filasNaUrl.ts)
 - [helpers.ts](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/helpers.ts)
 - [imprimir.ts](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/imprimir.ts)
 - [novaConversaNaUrl.ts](../../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/novaConversaNaUrl.ts)
