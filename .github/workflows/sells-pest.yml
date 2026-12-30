@@ -651,6 +651,8 @@ jobs:
         # 2026-12-21 — + SellsEditV3RascunhoCondicionalTest (UC-V440..V442): rascunho reaberto na V3 com desconto em R$
         # por unidade e transformado em venda com o pagamento (paid/partial/due, 270,00 conta à mão); salvar sem
         # transformar não grava pagamento; rascunho de PDV volta por redirect. Tenant 98. NASCE SEM RUN.
+        # 2026-12-28 — + SellsEditV3ValoresGravadosTest (UC-V457, UC-V458): o orçamento da tela antiga reaberto na V3 e salvo
+        # sem mexer não muda nenhuma coluna; a consulta do que já perdeu valor só lê. Verde local. Tenant 98.
         # 2026-12-13 — + SellsPagamentoPeloFinanceiroContratoTest (UC-SH-19): a baixa do Financeiro (POST
         # /financeiro/unificado/{id}/baixar) marca a venda paid/partial no núcleo sem criar transaction_payments;
         # recalcular no núcleo não desfaz nem infla o título; estorno volta a due; tenant 98 × 2º business; o pago
@@ -771,6 +773,7 @@ jobs:
             tests/Feature/Sells/SellsEditV3TransporteContratoTest.php \
             tests/Feature/Sells/SellsEditV3ConverterAprovaContratoTest.php \
             tests/Feature/Sells/SellsEditV3RascunhoCondicionalTest.php \
+            tests/Feature/Sells/SellsEditV3ValoresGravadosTest.php \
             tests/Feature/Sells/SellsKitEstoqueContratoTest.php \
             tests/Feature/Sells/SellsCreateV3PipelineContratoTest.php \
             tests/Feature/Sells/Wave1ShowBaselineTest.php \

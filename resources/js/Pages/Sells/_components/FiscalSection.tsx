@@ -26,6 +26,10 @@ import { NATUREZA_PADRAO, operacaoIdDaEscolha, useNaturezasLancamento } from './
 interface Props {
   saleId: number;
   enabled?: boolean;
+  /** Todos os itens são serviço (`ServicoNaVenda`): a nota é a NFS-e, e NF-e e NFC-e saem da frente (UC-VSHOW-35). */
+  soServico?: boolean;
+  notaEmitida?: boolean;
+  total?: number;
 }
 
 // US-NFE-069 · UC-FLX-27 — as duas partes da venda, calculadas pelo servidor (SeparacaoNotasDaVenda).
@@ -52,7 +56,7 @@ function csrf(): string {
   return (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ?? '';
 }
 
-export default function FiscalSection({ saleId, enabled = true }: Props) {
+export default function FiscalSection({ saleId, enabled = true, soServico = false, notaEmitida = false, total = 0 }: Props) {
   const { emissoes, loading, error, isPolling, refetch } = useEmissoesPorTransaction(saleId, { enabled });
   const [emitting, setEmitting] = useState<'55' | '65' | 'duas' | null>(null);
   const [separacao, setSeparacao] = useState<Separacao | null>(null);
@@ -231,7 +235,7 @@ export default function FiscalSection({ saleId, enabled = true }: Props) {
       )}
 
       {/* Botões emitir manual — só mostra se ainda não tem emissão autorizada do modelo */}
-      {!loading && !hasNfe && (
+      {!loading && !hasNfe && !soServico && (
         <div className="mb-2">
           <NaturezaLancamentoSelect
             naturezas={naturezas}
@@ -242,7 +246,9 @@ export default function FiscalSection({ saleId, enabled = true }: Props) {
         </div>
       )}
 
-      {!loading && (
+      {soServico && <NotaDeServico saleId={saleId} total={total} emitida={notaEmitida} />}
+
+      {!loading && !soServico && (
         <div className="flex flex-wrap gap-2">
           {!hasNfce && (
             <Button
@@ -322,12 +328,80 @@ export default function FiscalSection({ saleId, enabled = true }: Props) {
         </div>
       )}
 
-      {emissoes.length === 0 && !loading && (
+      {emissoes.length === 0 && !loading && !soServico && (
         <p className="text-xs text-muted-foreground mt-2">
           Nenhuma emissão fiscal nessa venda. Clique em <strong className="text-foreground">Emitir NFC-e</strong> ou <strong className="text-foreground">NFe</strong> acima.
         </p>
       )}
     </section>
+  );
+}
+
+// ─── Subcomponente — a nota da venda só de serviço ───────────────────────────
+// O mesmo envio do "Emitir NFS-e" da página da venda: o valor, o código do serviço e o ISS são do servidor.
+
+function NotaDeServico({ saleId, total, emitida }: { saleId: number; total: number; emitida: boolean }) {
+  const [confirmar, setConfirmar] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
+
+  if (emitida) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        A nota desta venda já foi emitida.{' '}
+        <a href="/fiscal/nfse" className="text-primary underline-offset-4 hover:underline">Ver as NFS-e</a>
+      </p>
+    );
+  }
+
+  async function emitir() {
+    setEnviando(true);
+    setMsg(null);
+    try {
+      const res = await fetch(`/nfse/transactions/${saleId}/emitir`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf() },
+        credentials: 'same-origin',
+        body: JSON.stringify({}),
+      });
+      const corpo = await res.json().catch(() => null);
+      setMsg(res.ok
+        ? { ok: true, texto: 'NFS-e enviada para a prefeitura. O resultado aparece em Fiscal, NFS-e.' }
+        : { ok: false, texto: res.status === 403 ? 'Você não tem permissão para emitir NFS-e.' : corpo?.message || 'Não foi possível emitir a NFS-e.' });
+      if (res.ok) setConfirmar(false);
+    } catch {
+      // Sem resposta, a nota pode ter saído: o servidor recusa a segunda, então conferir antes é o conselho certo.
+      setMsg({ ok: false, texto: 'A resposta não chegou. Confira em Fiscal, NFS-e, antes de emitir de novo.' });
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div className="text-xs" data-contract="fiscal-nota-de-servico">
+      {msg && <p role="status" className={'mb-2 ' + (msg.ok ? 'text-success-fg' : 'text-destructive-fg')}>{msg.texto}</p>}
+      {!msg?.ok && !confirmar && (
+        <>
+          <Button variant="outline" size="sm" onClick={() => setConfirmar(true)}>
+            <FileText size={13} className="mr-1.5" />
+            Emitir NFS-e
+          </Button>
+          <p className="mt-2 text-muted-foreground">Esta venda só tem serviço: a nota é a NFS-e.</p>
+        </>
+      )}
+      {confirmar && (
+        <div className="rounded-md border border-border bg-background p-3">
+          <p className="text-foreground">A NFS-e sai com o total da venda, <strong className="tabular-nums">{brl(total)}</strong>.</p>
+          <Inline gap={2} className="mt-3">
+            <Button size="sm" onClick={emitir} disabled={enviando}>
+              {enviando && <Loader2 size={13} className="mr-1.5 animate-spin" />}
+              Confirmar e emitir
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setConfirmar(false)} disabled={enviando}>Cancelar</Button>
+          </Inline>
+        </div>
+      )}
+    </div>
   );
 }
 

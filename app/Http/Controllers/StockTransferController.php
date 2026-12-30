@@ -1261,7 +1261,8 @@ class StockTransferController extends Controller
 
             // Como no `store()`: a tela React manda ISO, a Blade o formato da empresa.
             // `uf_datetime_input` aceita os dois. Não mexe em valor nem em estoque.
-            $input_data['transaction_date'] = $this->productUtil->uf_datetime_input($input_data['transaction_date']);
+            $input_data['transaction_date'] = $this->productUtil->comOsSegundos(
+                $this->productUtil->uf_datetime_input($input_data['transaction_date']), $sell_transfer->getRawOriginal('transaction_date'));
             $input_data['shipping_charges'] = $this->productUtil->num_uf($input_data['shipping_charges']);
             $input_data['status'] = $status == 'completed' ? 'final' : $status;
 

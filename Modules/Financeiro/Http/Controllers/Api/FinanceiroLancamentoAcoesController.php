@@ -442,7 +442,9 @@ class FinanceiroLancamentoAcoesController extends Controller
         $meta = (array) ($t->metadata ?? []);
         foreach (['descricao' => trim((string) $d['descricao']), 'documento' => $txt($d['documento'] ?? null),
             'nfe_numero' => $txt($d['nf_numero'] ?? null), 'contrato' => $txt($d['contrato'] ?? null)] as $k => $val) {
-            if ($val === null) {
+            // O que a tela completou ("Título R-00005", o número no lugar do documento) e voltou igual não foi digitado: não se grava.
+            $completado = ! isset($meta[$k]) && $val === ($antes[['nfe_numero' => 'nf_numero'][$k] ?? $k] ?? null);
+            if ($val === null || $completado) {
                 unset($meta[$k]);
             } else {
                 $meta[$k] = $val;
@@ -463,8 +465,7 @@ class FinanceiroLancamentoAcoesController extends Controller
         }
         $t->fill([
             'cliente_id' => $contato?->id,
-            // Sem pessoa no corpo: mantém o nome digitado de título sem cadastro; se tinha cadastro, a pessoa sai.
-            'cliente_descricao' => $contato !== null ? $parte : ($t->cliente_id === null ? $t->cliente_descricao : null),
+            'cliente_descricao' => $this->textoComAPessoa($t, $contato === null ? null : (int) $contato->id, (string) $parte),
             'valor_total' => $valor,
             'valor_aberto' => $valor,
             'vencimento' => $d['vencimento'],
@@ -492,6 +493,35 @@ class FinanceiroLancamentoAcoesController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * O texto gravado depois de escolher a pessoa. Ele pode trazer mais do que o nome: a venda ("Fulana · #V-12") ou a descrição que
+     * outro módulo mandou ("Fulana · Sistema Básico · RB-7"). A mesma pessoa não muda nada; outra troca só o nome; sem pessoa, sai só o nome.
+     */
+    private function textoComAPessoa(Titulo $t, ?int $contatoId, string $nome): ?string
+    {
+        $gravado = (string) $t->cliente_descricao;
+        $anterior = $t->cliente_id === null ? null : (int) $t->cliente_id;
+        if ($contatoId === $anterior && ($contatoId === null || trim($gravado) !== '')) {
+            return $t->cliente_descricao;
+        }
+        $era = $anterior === null ? null : DB::table('contacts')->where('business_id', $t->business_id)->where('id', $anterior)->first(['name', 'supplier_business_name']);
+        $nomes = array_filter([trim((string) $era?->name), trim((string) $era?->supplier_business_name)]);
+        $partes = array_values(array_filter(array_map(trim(...), explode(' · ', $gravado)), fn ($p) => $p !== ''));
+        $onde = array_key_first(array_intersect($partes, $nomes));
+        if ($onde === null && $partes !== [] && ! empty($t->metadata['origem_tipo'])) {
+            return $gravado; // descrição de outro módulo que não diz o nome: nada a trocar
+        }
+        if ($onde === null) {
+            // Nome escrito à mão ou já trocado no cadastro: sai, e fica só a marca da venda, que é do sistema.
+            $partes = ['', ...preg_grep('/^#[A-Z]+-' . (int) $t->origem_id . '$/', $t->origem_id === null ? [] : $partes)];
+            $onde = 0;
+        }
+        $partes[$onde] = '';
+        $partes[$onde] = mb_substr($nome, 0, max(1, 252 - mb_strlen(implode(' · ', $partes)))); // a coluna guarda 255
+
+        return implode(' · ', array_filter($partes, fn ($p) => $p !== '')) ?: null;
     }
 
     /** @param array<string, mixed> $c */

@@ -5,8 +5,8 @@ irmaos: Edit.charter.md (lei) · tests/Feature/TransactionPayment/TransactionPay
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-10-14"
-last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
+last_run: "2026-12-28"
+last_run_ci: "PR de 2026-12-28 (salvar sem mudar nada não refaz a baixa, UC-TPEDT-09): local, os testes do TransactionPaymentEditContratoTest passaram, os dois do UC-TPEDT-09 vermelhos antes da correção; os outros UCs não mudaram de texto. O CI deste PR é a prova que vale. Antes: 0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 ---
 
 # Casos de Uso & Aceite — Editar pagamento
@@ -122,6 +122,13 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **Teste:** `tests/js/transaction-payment-edit.test.tsx`.
 - **Regressão que defende:** o Radix `Select` recusa item com valor vazio e derruba a tela inteira. Medido em produção em 2026-10-14 (biz=1, `/payments/v2/16482/edit`): tela em branco, console com *"A <Select.Item /> must have a value prop that is not an empty string"*.
 - **Status: 🧪 sem veredito** — o veredito vem da lane do Vitest.
+
+## UC-TPEDT-09 · Salvar o pagamento sem mudar nada não refaz a baixa `[V0]` `[must]`
+- **Persona:** quem abre o pagamento para conferir ou corrigir a observação.
+- **Aceite:** Dado um pagamento com baixa no Financeiro · Quando salvo sem mudar valor, forma, conta nem dia, pela tela, pela janela antiga ou pela edição da venda · Então nenhuma baixa nem movimento novo aparece no Financeiro, e a hora do pagamento fica com os segundos · E mudar o valor estorna a baixa e lança a nova, como antes.
+- **Teste:** `tests/Feature/TransactionPayment/TransactionPaymentEditContratoTest.php` — `UC-TPEDT-09`.
+- **Regressão que defende:** "30,25" da tela e "30.2500" do banco contavam como valores diferentes, e cada salvamento lançava um estorno e uma baixa iguais.
+- **Status: 🧪**
 
 ---
 

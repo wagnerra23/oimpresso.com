@@ -8,6 +8,10 @@ owner: wagner
 last_run: "2026-12-29"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): a edição oferece as formas livres com o nome da lista (UC-S16, em `Create.casos.md`); o que volta gravado não muda (UC-SEDIT-31, novo). Os outros UCs não mudam de texto. -->
+
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): salvar mantém os segundos da data e o par do prazo (UC-SEDIT-52, novo). Os outros UCs não mudam de texto. -->
+
 <!-- REVALIDAÇÃO 2026-12-17 (UC-SEDIT-20, kit e adicional). A linha passa a guardar as peças do kit e os
      adicionais e a mandá-los ao salvar; a quantidade do item com adicional fica travada. Linha sem kit nem
      adicional: nada muda — UC-SEDIT-01..19 seguem com os status que tinham. UC-SEDIT-20 nasce 🧪. -->
@@ -363,6 +367,13 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** procurar no escuro o que se perdeu.
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
 
+## UC-SEDIT-31 · Abrir e salvar sem mexer, com o usuário em inglês, não muda a venda `[V0]`
+- **Persona:** empresa antiga, com o idioma do usuário em inglês e a tela em português.
+- **Aceite:** Dado uma venda com observações e pagamento que alguém escreveu · Quando abro a edição · Então os dados para gravar são os mesmos nos dois idiomas, sem traduzir o que foi escrito · E salvar sem mexer deixa a venda, os itens e os pagamentos iguais, campo a campo.
+- **Teste:** `tests/Feature/Sells/SellsEditContratoTest.php` — `UC-SEDIT-31`.
+- **Regressão que defende:** o texto mostrado na tela voltar no formulário e ser gravado no lugar do original.
+- **Status: 🧪**
+
 ## UC-SEDIT-40 · Outra pessoa mudou a venda enquanto a tela estava aberta `[V0]`
 - **Persona:** duas pessoas do balcão com a mesma venda aberta.
 - **Aceite:** Dado que outra pessoa salvou a venda ou um item dela depois que eu abri · Quando salvo · Então sou avisado e nada é gravado · E, se eu confirmar, a minha vale · E pagamento ou etapa que andou no meio não conta · E a tela aberta antes desta publicação salva como sempre.
@@ -448,7 +459,15 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** o botão sumia e os campos seguiam com o rascunho, que era guardado de novo meio segundo depois.
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane)
 
+## UC-SEDIT-52 · Salvar sem trocar a data mantém os segundos, e meio prazo não vira o do cadastro `[must]`
+- **Persona:** quem corrige uma observação e salva.
+- **Aceite:** Dado uma venda gravada às 09:41:27 · Quando abro e salvo sem trocar a data · Então ela continua às 09:41:27 · E trocar a data grava a que escolhi · E o mesmo vale para a compra, o pedido de compra, a transferência e o pagamento · E, se o envio trouxer só o número ou só o tipo do prazo, o outro é o já gravado, não o do cadastro do cliente.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-52`.
+- **Regressão que defende:** cada salvamento zerava os segundos e contava como mudança de data.
+- **Status: 🧪**
+
 ## Trilha do tempo
+- 2026-12-28 · [CC] +UC-SEDIT-52: os segundos da data e o par do prazo ficam ao salvar.
 - 2026-12-29 · [W+C] +UC-SEDIT-51: "Descartar rascunho" devolve a venda gravada, e só a venda mexida guarda rascunho.
 - 2026-12-29 · [W+C] +UC-SEDIT-49 e 50. UC-SEDIT-46 passa a valer também com a regra desligada: o texto do item se perdia do mesmo jeito. O campo do número e o do desconto ganham largura mínima; em tela estreita a tabela rola. Na tela antiga, a venda que veio de pedido mostra a observação dela, não a do pedido.
 - 2026-12-28 · [CC] +UC-SEDIT-46 a 48: número travado com nota ou acerto, cópia sem o número da peça e aviso de número não registrado, só com a regra ligada. UC-SEDIT-42 e 43 ganham o anexo e a API.
