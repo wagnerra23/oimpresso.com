@@ -205,3 +205,22 @@ test('POST /backup responde sem estourar (store existe)', function () {
 
     expect($r->status())->toBeLessThan(500);
 });
+
+it('a cópia diária leva todo disco local, menos segredo e cópia temporária', function () {
+    // De fora de propósito: certificados e chaves (moram no Vaultwarden) e a cópia pedida pela empresa.
+    $deFora = ['nfe_certs', 'cobranca', 'copias_da_empresa'];
+    $inclui = (array) config('backup.backup.source.files.include');
+
+    $semCopia = [];
+    foreach ((array) config('filesystems.disks') as $nome => $disco) {
+        if (($disco['driver'] ?? '') === 'local' && ! in_array($nome, $deFora, true) && ! in_array($disco['root'], $inclui, true)) {
+            $semCopia[] = $nome;
+        }
+    }
+
+    expect($semCopia)->toBe([]);
+    expect($inclui)->toContain((string) config('filesystems.disks.whatsapp_midia.root'));
+    foreach ($deFora as $nome) {
+        expect(in_array(config("filesystems.disks.{$nome}.root"), $inclui, true))->toBeFalse();
+    }
+});
