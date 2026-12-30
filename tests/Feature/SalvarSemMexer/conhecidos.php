@@ -1,9 +1,9 @@
 <?php
 
-// O que a edição já muda sozinha hoje, medido em 28/12/2026 e revisto em 30/12/2026, com a mudança exata: outra mudança na mesma coluna fica
+// O que a edição já muda sozinha hoje, medido em 30/12/2026, com a mudança exata: outra mudança na mesma coluna fica
 // vermelha. Consertou um destes? O teste fica vermelho e pede para tirar a linha daqui.
 //
-// `salvar`: o que muda quando a pessoa abre e salva sem mexer, e a regra que diz se é essa mudança mesmo.
+// `salvar`: o que muda quando a pessoa abre e salva sem mexer, e a regra que diz se é essa mudança mesmo. Hoje, nada.
 // `sem_o_campo`: campo do envio que, quando não vem, é apagado em vez de ficar como estava, e como cada coluna fica.
 // As telas de hoje mandam todos esses campos: a perda aparece se uma tela, ou outro sistema, deixar de mandar um.
 
@@ -18,10 +18,6 @@ return [
     'lançamento de compra' => $lancamento,
     'lançamento de despesa' => $lancamento,
     'lançamento de manual' => $lancamento,
-    'venda' => ['sem_o_campo' => [
-        'pay_term_number' => ['transactions.pay_term_number' => 'vazio', 'transactions.pay_term_type' => 'vazio', 'fin_titulos.vencimento' => 'data', 'fin_titulos.metadata' => 'outro json'],
-        'pay_term_type' => ['transactions.pay_term_number' => 'vazio', 'transactions.pay_term_type' => 'vazio', 'fin_titulos.vencimento' => 'data', 'fin_titulos.metadata' => 'outro json'],
-    ]],
     'pedido de compra' => ['sem_o_campo' => [
         'additional_expense_key_1' => ['transactions.additional_expense_key_1' => 'vazio'], 'delivery_date' => ['transactions.delivery_date' => 'vazio'],
         'shipping_custom_field_1' => ['transactions.shipping_custom_field_1' => 'vazio'], 'shipping_custom_field_5' => ['transactions.shipping_custom_field_5' => 'vazio'],
@@ -32,12 +28,14 @@ return [
         'custom_field_1' => ['transactions.custom_field_1' => 'vazio'], 'custom_field_4' => ['transactions.custom_field_4' => 'vazio'],
         'delivered_to' => ['transactions.delivered_to' => 'vazio'], 'delivery_person' => ['transactions.delivery_person' => 'vazio'],
         'export_custom_fields_info' => ['transactions.export_custom_fields_info' => 'vazio'],
-        'is_export' => ['transactions.is_export' => '0', 'transactions.export_custom_fields_info' => 'vazio'], 'order_addresses' => ['transactions.order_addresses' => 'vazio'],
+        'is_export' => ['transactions.is_export' => '0', 'transactions.export_custom_fields_info' => 'vazio'], 'is_kitchen_order' => ['transactions.is_kitchen_order' => '0'],
+        'order_addresses' => ['transactions.order_addresses' => 'vazio'],
         'packing_charge' => ['transactions.packing_charge' => '0.0000'], 'packing_charge_type' => ['transactions.packing_charge_type' => 'vazio'],
         'pay_term_number' => ['transactions.pay_term_number' => 'vazio', 'transactions.pay_term_type' => 'vazio'],
         'pay_term_type' => ['transactions.pay_term_number' => 'vazio', 'transactions.pay_term_type' => 'vazio'],
         'prefer_payment_method' => ['transactions.prefer_payment_method' => 'vazio'], 'res_table_id' => ['transactions.res_table_id' => 'vazio'],
-        'res_waiter_id' => ['transactions.res_waiter_id' => 'vazio'], 'service_custom_field_1' => ['transactions.service_custom_field_1' => 'vazio'],
+        'res_waiter_id' => ['transactions.res_waiter_id' => 'vazio'], 'round_off_amount' => ['transactions.round_off_amount' => '0.0000'],
+        'service_custom_field_1' => ['transactions.service_custom_field_1' => 'vazio'],
         'shipping_address' => ['transactions.shipping_address' => 'vazio'], 'shipping_charges' => ['transactions.shipping_charges' => '0.0000'],
         'shipping_custom_field_1' => ['transactions.shipping_custom_field_1' => 'vazio'], 'shipping_custom_field_5' => ['transactions.shipping_custom_field_5' => 'vazio'],
         'shipping_details' => ['transactions.shipping_details' => 'vazio'], 'shipping_status' => ['transactions.shipping_status' => 'vazio'],
