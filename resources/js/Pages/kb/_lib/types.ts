@@ -336,6 +336,8 @@ export interface KbIndexProps {
     ai_ask?: boolean;
     graph_view?: boolean;
     favorite?: boolean;
+    /** Trilhas e diagnóstico guiado: só para quem gerencia a base */
+    paths?: boolean;
     comment?: boolean;
   };
   /** Repo GitHub pra montar links */
