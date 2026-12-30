@@ -131,7 +131,9 @@ h1{font-size:var(--t3);font-weight:600}
 .sx .seta,.om .seta{width:13px;height:13px;transition:transform .2s var(--ease)}.sx[aria-expanded=true] .seta,.om[aria-expanded=true] .seta{transform:rotate(90deg)}
 .hs .hi.fi{padding-left:32px;min-height:28px;gap:5px}.hs .hi.fi>span:first-child{flex:1}
 .hs .hi .mi,.hs .hi .pi,.hs .hi .bo{flex:none}.hs .hi.ln{gap:6px}.hs .hi.ln .nm{flex:1 1 0;min-width:0}.hs .hi.ln .mi{margin-right:2px}
-.fl{display:flex;flex-wrap:wrap;gap:2px;padding:2px 4px 6px}.fb{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--text-dim);padding:0}.fb svg{width:16px;height:16px}.fb:hover{background:var(--bg-2);color:var(--text)}.fb[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
+.fl{position:relative;display:flex;gap:4px;padding:2px 0 6px}.fb{height:28px;min-width:28px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:8px;background:none;color:var(--text-dim);padding:0 6px;font-size:var(--t1)}.fb svg{flex:none;width:15px;height:15px}.fb .seta{width:12px;height:12px;transform:rotate(90deg)}.fb:hover,.fb[aria-expanded=true]{background:var(--bg-2);color:var(--text)}.fb.on{color:var(--accent)}.fb[data-a=novoas]{margin-left:auto}
+.fp{position:absolute;z-index:5;top:32px;left:0;right:0;display:grid;gap:1px;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.fo{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 8px;border:0;border-radius:6px;background:none;color:var(--text);text-align:left}.fo svg{flex:none;width:15px;height:15px;color:var(--text-dim)}.fo span{flex:1}.fo small{color:var(--text-dim)}.fo:hover{background:var(--bg-2)}.fo[aria-checked=true]{background:var(--accent-soft)}.fo[aria-checked=true] svg{color:var(--accent)}
 .hs .hi.om{color:var(--text-dim)}.hs .hi.om span{flex:0 1 auto}.hs .hi.om small{flex:1}.omf .hi{padding-left:8px;color:var(--text-dim)}
 .mt{display:flex;align-items:baseline;gap:14px}.mt .hora{margin-left:auto}
 .lk.de{display:block;font-size:var(--t1)}
@@ -548,7 +550,7 @@ const REV='M4 5v5h5M4.6 10a8 8 0 1 1-.4 4M12 8v4l3 2',LAP='M4 20h4L19 9l-4-4L4 1
 const AB=()=>ABAS_DE[as]||(ABAS_DE[as]=[]);
 let as='tudo',novoAs=false,hAb=false,bus='';
 /* assuntos em árvore ([W] 2026-12-30: "o assunto deve ser um treelist"): cada assunto abre e mostra as tarefas e os avisos dele */
-let FIL='';
+let FIL='',FAB=false;
 const RAMO=new Set(ASS.filter(a=>a.d?.some(i=>DEC[i].u)).map(a=>a.k));
 const assunto=k=>ASS.find(a=>a.k===k),dono=i=>ASS.find(a=>a.d?.includes(+i))?.k,aqui=i=>as==='tudo'||dono(i)===as;
 const CHAT=HIST.flatMap((h,i)=>[{eu:h[1],as:'h'+i},{j:h[2],as:'h'+i}]),CHEGOU=[],ABER=new Set(['faz','pla']);let PLANO='basica',PROCMP=0;
@@ -588,7 +590,10 @@ const lista=()=>{const e=$('#hs');e.hidden=!hAb;$('#abh').setAttribute('aria-exp
   AVS.filter(x=>x.as===a.k).forEach(x=>R.push({...b,dia:'Hoje',o:o+.5,c:x.c||curto(x.t,20),tit:x.t,nl:!x.l,at:'data-as="'+a.k+'"',on:false}));
   if(a.nv)R.push({...b,o:o+1,c:a.up||a.n,tit:a.up||a.n,nl:a.nl,at:'data-as="'+a.k+'"',on:a.k===as});});
  const mods=[...new Map(R.filter(x=>x.k!=='conv').map(x=>[x.k,x])).values()];if(FIL&&!R.some(x=>x.k===FIL))FIL='';
- const filtros='<div class="fl" role="group" aria-label="Filtrar por módulo">'+mods.map(x=>'<button class="fb" data-a="fil" data-k="'+x.k+'" aria-pressed="'+(FIL===x.k)+'" aria-label="'+esc(x.mod)+'" title="'+esc(x.mod)+'">'+ic(x.ico)+'</button>').join('')+'<button class="fb" data-a="fil" data-k="conv" aria-pressed="'+(FIL==='conv')+'" aria-label="Conversas" title="Conversas">'+ic(BAL)+'</button><button class="fb" data-a="novoas" aria-label="Novo canal" title="Novo canal">'+ic(MAIS)+'</button></div>'+(novoAs?'<form id="fa"><input class="cp" id="fa-t" maxlength="24" autocomplete="off" aria-label="Nome do canal" placeholder="Nome do canal"></form>':'');
+ /* filtro dentro de um popup, com o ícone de cada módulo ([W] 2026-12-30). Fechado, o botão mostra o módulo escolhido */
+ const FUNIL='M4 5h16l-6 7v6l-4 2v-8z',fa=FIL==='conv'?{mod:'Conversas',ico:BAL}:mods.find(x=>x.k===FIL),op=(k,mod,ico,n)=>'<button class="fo" role="menuitemradio" aria-checked="'+(FIL===k)+'" data-a="fil" data-k="'+k+'">'+ic(ico)+'<span>'+esc(mod)+'</span><small>'+n+'</small></button>';
+ const filtros='<div class="fl"><button class="fb'+(fa?' on':'')+'" data-a="filab" aria-haspopup="menu" aria-expanded="'+FAB+'" title="Filtrar por módulo">'+ic(fa?fa.ico:FUNIL)+'<span>'+(fa?esc(fa.mod):'Todos os módulos')+'</span>'+SETA+'</button><button class="fb" data-a="novoas" aria-label="Novo canal" title="Novo canal">'+ic(MAIS)+'</button>'
+  +(FAB?'<div class="fp" role="menu" aria-label="Filtrar por módulo">'+(FIL?'<button class="fo" role="menuitemradio" aria-checked="false" data-a="fil" data-k="'+FIL+'">'+ic(X)+'<span>Todos os módulos</span><small>'+R.length+'</small></button>':'')+mods.map(x=>op(x.k,x.mod,x.ico,R.filter(y=>y.k===x.k).length)).join('')+op('conv','Conversas',BAL,R.filter(y=>y.k==='conv').length)+'</div>':'')+'</div>'+(novoAs?'<form id="fa"><input class="cp" id="fa-t" maxlength="24" autocomplete="off" aria-label="Nome do canal" placeholder="Nome do canal"></form>':'');
  const V=R.filter(x=>(!FIL||x.k===FIL)&&(!q||(x.mod+' '+x.tit+' '+x.c).toLowerCase().includes(q)||x.k==='conv')),dias={};
  ['Hoje','Ontem'].forEach(d=>dias[d]=[]);V.forEach(x=>(dias[x.dia]??=[]).push(x));
  const corpo=Object.entries(dias).filter(([d,x])=>x.length).map(([d,x])=>'<p class="gh">'+d+'</p>'+x.sort((a,b)=>b.o-a.o).map(linha).join('')).join('');
@@ -802,7 +807,8 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  else if(a==='sobe'){abrir(pn,sub?.startsWith('tela')?volta:null);conversa();}
  else if(s.ir!==undefined){atual=+s.ir;segue=true;if(!aqui(atual))as='tudo';modo='';if(cobre())praConversa();else if(pn){pn='tarefas';sub='dec|'+atual;}tudo(true);}
  else if(s.det!==undefined){const k='dec|'+s.det;if(pn==='tarefas'&&sub===k){sub=null;painel();}else abrir('tarefas',k);conversa();}
- else if(a==='fil'){FIL=FIL===s.k?'':s.k;lista();$('[data-a=fil][data-k="'+s.k+'"]')?.focus();}
+ else if(a==='filab'){FAB=!FAB;lista();$(FAB?'.fp button':'[data-a=filab]')?.focus();}
+ else if(a==='fil'){FIL=FIL===s.k?'':s.k;FAB=false;lista();$('[data-a=filab]')?.focus();}
  else if(a==='ramo'){RAMO[RAMO.has(s.k)?'delete':'add'](s.k);lista();$('[data-a=ramo][data-k="'+s.k+'"]')?.focus();}
  else if(s.tr){const [k,i]=s.tr.split('|');atual=+i;segue=true;recolhe=false;if(as!==k)trocar(k);else{modo='';tudo(true);}lista();}
  else if(s.q){if(s.avl!==undefined)AVS[+s.avl].l=1;perguntar(s.q);}
@@ -867,8 +873,10 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,g=n=>
  else if(f.id==='fc'){CLI.push([g('c'),g('r')]);painel();$('#fc .cp').focus();}
  else if(f.dataset.fmem){MEM[f.dataset.fmem]=g('m');memEd=-1;painel(true);}
  else if(f.dataset.fm){const al=parseInt(g('al').replace(/\\D/g,''),10);if(!al)return f.elements.al.focus();const m=M[f.dataset.fm];if(m)Object.assign(m,{n:g('n'),u:g('u'),al});else M.push({n:g('n'),u:g('u'),al,at:0});mEd=-1;painel(true);}});
+/* o popup do filtro fecha ao clicar fora dele */
+document.addEventListener('click',e=>{if(FAB&&!e.composedPath().some(n=>n.classList?.contains('fl'))){FAB=false;lista();}});
 document.addEventListener('keydown',e=>{const x=e.target;
- if(e.key==='Escape'){if(novoAs){novoAs=false;lista();$('[data-a=novoas]').focus();}else if(hAb&&(sobrepoe()||x.closest?.('#hs')))abreHist(false);else if(menu){menu=false;conversa();$('[data-a=mais]').focus();}else if(sub)$('[data-a=sobe]').click();else if(pn)$('[data-a=fecha]').click();return;}
+ if(e.key==='Escape'){if(FAB){FAB=false;lista();$('[data-a=filab]')?.focus();}else if(novoAs){novoAs=false;lista();$('[data-a=novoas]').focus();}else if(hAb&&(sobrepoe()||x.closest?.('#hs')))abreHist(false);else if(menu){menu=false;conversa();$('[data-a=mais]').focus();}else if(sub)$('[data-a=sobe]').click();else if(pn)$('[data-a=fecha]').click();return;}
  /* atalhos: só com Alt+Shift, para não roubar a digitação; Tarefas só para o dono */
  if(e.altKey&&e.shiftKey){const k={KeyT:'tarefas',KeyA:'ajustes',KeyC:'conv'}[e.code];if(k){e.preventDefault();if(k==='conv')abreHist(!hAb);else if(pn===k&&!sub)$('[data-a=fecha]').click();else abrir(k);return;}}
  if(x.closest?.('#lado,#hs'))return;
