@@ -163,9 +163,9 @@ final class AtrasoPrevistoFonte implements FonteDeTarefas
             // A perda não é "o cliente pagou": não rende.
             TituloBaixa::semPerda($q, 'b.meio_pagamento');
         }
-        $baixas = $q->orderBy('b.id')->get(['b.titulo_id', 'b.valor_baixa', 'b.data_baixa']);
+        $baixas = $q->orderBy('b.id')->get(['b.id', 'b.titulo_id', 'b.valor_baixa', 'b.data_baixa']);
 
-        /** @var array<int, float> $emDia */
+        /** @var list<object> $emDia */
         $emDia = [];
         foreach ($baixas as $b) {
             $id = (int) $b->titulo_id;
@@ -173,18 +173,15 @@ final class AtrasoPrevistoFonte implements FonteDeTarefas
             if ($venc === null || CarbonImmutable::parse((string) $b->data_baixa)->toDateString() > $venc) {
                 continue;
             }
-            $emDia[$id] = ($emDia[$id] ?? 0.0) + (float) $b->valor_baixa;
+            $emDia[] = $b;
         }
-        $recebido = 0.0;
-        foreach ($titulos as $id => $valor) {
-            $recebido += min((float) $valor, $emDia[(int) $id] ?? 0.0);
-        }
-        $recebido = round($recebido, 2);
+        $conta = \Modules\Forja\Services\Motor\Coletores\TitulosVencidosColetor::ateOAberto($emDia, $titulos);
+        $recebido = round(array_sum($conta), 2);
 
         return [
             'sucesso'       => $recebido >= (float) config('projectmgmt.motor.sucesso_min_percent', 0.5) * $original,
             'rs_recuperado' => $recebido,
-            'dados'         => ['aberto_na_proposta' => $original, 'recebido_ate_vencimento' => $recebido],
+            'dados'         => ['aberto_na_proposta' => $original, 'recebido_ate_vencimento' => $recebido, 'baixas' => $conta],
         ];
     }
 

@@ -8,6 +8,7 @@ use App\Contracts\Ia\LimiteDeIa;
 use App\Exceptions\LimiteDeIaAtingido;
 use App\Support\Plataforma\PlanoDaJana;
 use App\Support\Plataforma\RegistroDeUsoDeIa;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Entities\Mensagem;
@@ -29,12 +30,15 @@ class LimiteDeIaDaJana implements LimiteDeIa
     /** @var list<int> a empresa de cada `usar()` em andamento: o agente que não diz de quem é a chamada herda a de quem o chamou */
     private static array $emUso = [];
 
+    /** @var array<int, int> empresa => vagas reservadas por este processo: a chamada de dentro não é barrada pela própria vaga */
+    private static array $minhasReservas = [];
+
     public function __construct(private readonly PlanoDaJana $plano, private readonly RegistroDeUsoDeIa $registro) {}
 
     public function estado(int $businessId): array
     {
         $franquia = $this->franquia($businessId);
-        $respostas = $this->respostasNoMes($businessId);
+        $respostas = max(0, $this->respostasNoMes($businessId) - (self::$minhasReservas[$businessId] ?? 0));
         $acabou = $franquia !== null && ($respostas >= $franquia || $this->gastoEstourou($businessId));
 
         return [
@@ -48,20 +52,85 @@ class LimiteDeIaDaJana implements LimiteDeIa
 
     public function usar(int $businessId, string $funcao, callable $chamada, ?int $userId = null): mixed
     {
-        $estado = $this->estado($businessId);
-        if ($estado['parada']) {
-            throw new LimiteDeIaAtingido($estado);
-        }
-        self::$emUso[] = $businessId;
+        $reserva = $this->admitir($businessId, 'parada', $funcao, $userId);
+        $deuCerto = false;
         try {
-            $resposta = $chamada();
+            $resposta = $this->comVaga($businessId, $reserva, $chamada);
+            $deuCerto = true;
         } finally {
-            array_pop(self::$emUso);
+            if ($reserva !== null) {
+                $deuCerto ? $this->registro->confirmar($businessId, $reserva) : $this->registro->liberar($businessId, $reserva);
+            }
         }
-        $this->registrar($businessId, $funcao, 'uso', userId: $userId);
+        if ($reserva === null) {
+            $this->registrar($businessId, $funcao, 'uso', userId: $userId);
+        }
         Cache::forget(self::chaveDoRodape($businessId));
 
         return $resposta;
+    }
+
+    /**
+     * Um turno da conversa: guarda a vaga, responde e devolve a vaga, porque a resposta gravada já conta sozinha.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $turno  responde e grava a mensagem
+     * @return T
+     *
+     * @throws LimiteDeIaAtingido antes de responder, sem gravar nada
+     */
+    public function conversa(int $businessId, callable $turno, ?int $userId = null): mixed
+    {
+        $reserva = $this->admitir($businessId, 'conversa_parada', 'jana.conversa', $userId);
+        try {
+            return $this->comVaga($businessId, $reserva, $turno);
+        } finally {
+            if ($reserva !== null) {
+                $this->registro->liberar($businessId, $reserva);
+            }
+        }
+    }
+
+    /**
+     * Confere o limite e guarda a vaga num passo só: duas chamadas na última unidade não passam juntas.
+     *
+     * @param  'parada'|'conversa_parada'  $qual
+     */
+    private function admitir(int $businessId, string $qual, string $funcao, ?int $userId): ?int
+    {
+        $conferir = function () use ($businessId, $qual, $funcao, $userId): ?int {
+            $estado = $this->estado($businessId);
+            if ($estado[$qual]) {
+                throw new LimiteDeIaAtingido($estado);
+            }
+
+            return $this->registro->reservar($businessId, $funcao, 'uso', $userId);
+        };
+        try {
+            return Cache::lock("jana:ia:vaga:{$businessId}", 10)->block(5, $conferir);
+        } catch (LockTimeoutException) {
+            return $conferir(); // a trava não veio: atender sem ela é melhor do que recusar quem ainda tem limite
+        }
+    }
+
+    /**
+     * @template T
+     *
+     * @param  callable(): T  $chamada
+     * @return T
+     */
+    private function comVaga(int $businessId, ?int $reserva, callable $chamada): mixed
+    {
+        $vaga = $reserva === null ? 0 : 1;
+        self::$emUso[] = $businessId;
+        self::$minhasReservas[$businessId] = (self::$minhasReservas[$businessId] ?? 0) + $vaga;
+        try {
+            return $chamada();
+        } finally {
+            array_pop(self::$emUso);
+            self::$minhasReservas[$businessId] -= $vaga;
+        }
     }
 
     public static function empresaEmUso(): ?int

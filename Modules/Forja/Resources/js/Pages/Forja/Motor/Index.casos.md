@@ -110,6 +110,10 @@ Status: 🧪 (`MotorEnvioTest.php`)
 O cartão diz "Não saiu" com o motivo em palavras, e a mensagem deixa de contar no limite de uma por cliente. Desfecho repetido não reescreve o primeiro.
 Status: 🧪 (`MotorEnvioTest.php`)
 
+## UC-MOTOR-544 · O mesmo pagamento em duas ações conta uma vez
+Cliente lembrado antes do vencimento e cobrado depois pagou uma vez: o valor fica no primeiro caso medido, e o que as ações somam não passa do que entrou no caixa. O grupo de controle não muda. Resultado medido antes de guardar as baixas fica como estava.
+Status: 🧪 (`MotorRelatorioTest.php`)
+
 ## UC-MOTOR-24 · Estoque de outra empresa não entra
 Saldo de produto de outra empresa, ou saldo num local de outra empresa, não aparece na proposta de reposição.
 Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)

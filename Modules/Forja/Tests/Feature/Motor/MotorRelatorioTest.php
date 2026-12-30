@@ -361,3 +361,41 @@ it('UC-MOTOR-537 · na semana, a parte estimada sai em frase própria', function
         ->and($s['texto'])->toContain('ainda sem dinheiro recebido para comparar')
         ->and($s['texto'])->toContain('Em valor estimado, que não é dinheiro em caixa, trouxe R$ 700,00 a mais que o controle, em 2 casos.');
 });
+
+it('UC-MOTOR-544 · o mesmo pagamento em duas ações conta uma vez, e o controle não perde nada', function () {
+    $c = fn (string $acao, string $medido, array $baixas, string $grupo = Tarefa::GRUPO_TRATADO) => [
+        'acao' => $acao, 'grupo' => $grupo, 'ciclo' => '2026-11-01', 'medido_em' => $medido, 'rs' => (float) array_sum($baixas), 'baixas' => $baixas,
+    ];
+    $casos = CasosComparaveis::semBaixaRepetida([
+        $c('cobrar_cliente', '2026-11-20', [7 => 100.0, 8 => 50.0]),      // a 7 já contou no lembrete
+        $c('lembrar_titulo_grande', '2026-11-10', [7 => 100.0]),
+        $c('cobrar_cliente', '2026-11-25', [7 => 100.0], Tarefa::GRUPO_CONTROLE),
+        ['acao' => 'cobrar_cliente', 'grupo' => Tarefa::GRUPO_TRATADO, 'ciclo' => '2026-11-01', 'medido_em' => '2026-11-26', 'rs' => 30.0], // medido antes desta regra
+    ]);
+
+    expect(array_map(fn (array $x) => [$x['acao'], $x['rs']], $casos))->toBe([
+        ['lembrar_titulo_grande', 100.0], ['cobrar_cliente', 50.0], ['cobrar_cliente', 100.0], ['cobrar_cliente', 30.0],
+    ]);
+    // O motor soma 150 dos dois pagamentos (100 + 50), e não 250.
+    $motor = array_filter(array_slice($casos, 0, 3), fn (array $x) => $x['grupo'] === Tarefa::GRUPO_TRATADO);
+    expect(array_sum(array_column($motor, 'rs')))->toBe(150.0);
+});
+
+it('UC-MOTOR-544 · no relatório do mês, dez pagamentos vistos por duas ações somam dez, e não vinte', function () {
+    foreach (['cobrar_cliente', 'lembrar_titulo_grande'] as $acao) {
+        relatorioMotorCasos(1, $acao, Tarefa::GRUPO_TRATADO, 10, 10, 100.0);
+        relatorioMotorCasos(1, $acao, Tarefa::GRUPO_CONTROLE, 10, 0, 0.0);
+        $ids = DB::table('forja_motor_resultados')->where('acao_chave', $acao.':x')->where('grupo', Tarefa::GRUPO_TRATADO)->orderBy('id')->pluck('id');
+        foreach ($ids as $i => $id) {
+            DB::table('forja_motor_resultados')->where('id', $id)->update(['dados' => json_encode(['baixas' => [$i + 1 => 100.0]])]);
+        }
+    }
+
+    expect(relatorioMotorGerar(1)->dados['total_atribuivel'])->toEqual(1000.0);
+});
+
+it('UC-MOTOR-544 · cada baixa vale até completar o que o título tinha em aberto', function () {
+    $b = fn (int $id, int $titulo, float $valor) => (object) ['id' => $id, 'titulo_id' => $titulo, 'valor_baixa' => $valor];
+    expect(Modules\Forja\Services\Motor\Coletores\TitulosVencidosColetor::ateOAberto([$b(1, 5, 60.0), $b(2, 5, 60.0), $b(3, 5, 10.0), $b(4, 6, 20.0), $b(5, 9, 99.0)], [5 => 100.0, 6 => 30.0]))
+        ->toBe([1 => 60.0, 2 => 40.0, 4 => 20.0]);
+});

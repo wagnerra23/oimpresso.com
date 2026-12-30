@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 10 |
 | Telas com `casos.md` | 10 |
-| UC declarados | 222 |
-| UC com teste que os cita | 220 |
+| UC declarados | 225 |
+| UC com teste que os cita | 223 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -187,6 +187,7 @@ authority: generated
 | UC-IALIM-09 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-IALIM-10 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-IALIM-11 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-12 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JCHAT-01 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-02 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-03 | Chat | 🧪 aguarda veredito da lane |
@@ -206,6 +207,8 @@ authority: generated
 | UC-JCHAT-17 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-18 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-19 | Chat | 🧪 aguarda veredito da lane |
+| UC-JMETA-01 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JMETA-02 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JPAIN-01 | Index | 🧪 aguarda veredito da lane |
 | UC-JPAIN-02 | Index | 🧪 aguarda veredito da lane |
 | UC-JPAIN-03 | Index | 🧪 aguarda veredito da lane |
