@@ -46,7 +46,7 @@ contains:
   - "MaterialDaOsController + Services/ReservaDeMaterialDaOs, MetroDaBobina (material guardado para a OS e metro real da bobina — /comunicacao-visual/api/os/{os}/reservar-material|passar-a-vez|metro-da-bobina, US-COMVIS-085 e 086 · UC-CVRES-01..07, UC-CVBOB-01..08)"
   - "VisitaController + Services/VisitaTecnica, RoteiroDaVisita, VisitaViraOrcamento, FotosDeCampo (visita técnica — /comunicacao-visual/visitas, US-COMVIS-062 e 063 · UC-CVVIS-01..17)"
   - "EquipeDeRuaController + Services/EquipeDeRua, CustoDeCampo, MaterialDeCampo, TreinamentosDaEquipe, CampoDaInstalacao (o dia e o trabalho no local — /comunicacao-visual/dia, US-COMVIS-064 · UC-CVRUA-01..16)"
-  - "ExtraPublicoController (Http/Controllers/Public) + Services/ExtrasNoLocal (serviço a mais aceito pelo cliente — /extra-cv/{token}, US-COMVIS-065 · UC-CVRUA-11 e 17)"
+  - "ExtraPublicoController (Http/Controllers/Public) + Services/ExtrasNoLocal (serviço a mais aceito pelo cliente — /extra-cv/{token}, US-COMVIS-065 · UC-CVRUA-11, 17 e 35)"
   - "Services/EstruturaEmBarras, OpcoesDaProposta (letra caixa, luminoso, estrutura e opções na proposta — US-COMVIS-066 e 067 · UC-CVFAC-01..12)"
   - "EnvelopamentoController + Services/Envelopamento (vistoria, vaga, painéis e histórico do veículo — US-COMVIS-068 · UC-CVENV-01..08)"
   - "ManutencaoController + Services/Manutencao, GarantiaPorParte, ContratosDeManutencao, Portfolio, OrcamentoAvulso (depois da entrega — /comunicacao-visual/manutencao, US-COMVIS-069 a 071 · UC-CVMAN-01..12)"

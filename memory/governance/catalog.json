@@ -3699,7 +3699,7 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "ExtraPublicoController",
-      "desc": "/extra-cv/{token}, US-COMVIS-065 · UC-CVRUA-11 e 17)"
+      "desc": "/extra-cv/{token}, US-COMVIS-065 · UC-CVRUA-11, 17 e 35)"
     },
     {
       "id": "component:ComunicacaoVisual/FsmProcessoComunicacaoVisualSeeder",
