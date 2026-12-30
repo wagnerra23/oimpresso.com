@@ -7,6 +7,12 @@ id: requisitos-kb-changelog
 > Mudanças significativas no Módulo KB Unificado. Entries por Wave/PR. Wave mais recente no topo.
 > Para detalhes técnicos, ver `memory/sessions/YYYY-MM-DD-*.md` e ADRs canônicas.
 
+## 2026-12-30 — documento com `:`, `/` ou `.` no nome abre (US-KB-001 · UC-KBV2-14)
+
+- `GET /kb/nodes/{slug}` e `POST /kb/nodes/{slug}/reverify` aceitam o nome que o git dá (`charter:Jana/Painel`). Antes davam 404: 521 dos 2.605 documentos apareciam na lista da WR2 e não abriam (416 de Telas, 101 resumos de módulo e mais 4).
+- A tela manda a `/` do nome como barra, não como `%2F`. Criar e editar seguem no formato curto.
+- Níveis de acesso (US-KB-016) ligados na empresa 1 em 2026-12-30.
+
 ## 2026-12-29 — níveis de acesso, ainda desligados (US-KB-016)
 
 - `kb_nodes.nivel_acesso`: os artigos escritos na empresa entram como `equipe`; os documentos do git ficam sem nível, que conta como interno.

@@ -23,7 +23,7 @@ use Illuminate\Validation\Rules\Unique;
  */
 final class KbTenantRules
 {
-    /** Mesmo padrão do `->where('slug', ...)` das rotas do KB. */
+    /** Formato do slug criado na tela. Só ler e re-verificar aceitam também `:`, `/` e `.` (documento do git). */
     public const SLUG_REGEX = '/^[A-Za-z0-9\-_]+$/';
 
     public static function businessId(): int

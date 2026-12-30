@@ -60,6 +60,7 @@ import { findCategoryBySlug, fuzzyMatch, numBR } from './_lib/helpers';
 import { useKbFavorites } from './_lib/useKbFavorites';
 import { useKbRecent } from './_lib/useKbRecent';
 import { useKbKeyboardNav } from './_lib/useKbKeyboardNav';
+import { kbNodeBodyUrl } from './_lib/useKbNodeBody';
 
 import '../../../css/kb.css';
 
@@ -334,7 +335,7 @@ function KbIndexV2(props: KbIndexProps) {
     try {
       const csrf =
         (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
-      const res = await fetch(`/kb/nodes/${encodeURIComponent(slug)}/reverify`, {
+      const res = await fetch(`${kbNodeBodyUrl(slug)}/reverify`, {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
