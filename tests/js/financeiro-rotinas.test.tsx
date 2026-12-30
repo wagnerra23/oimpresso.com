@@ -8,7 +8,7 @@
 // Comando local: npx vitest run tests/js/financeiro-rotinas.test.tsx
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({ router: { get, post }, usePage: () => ({ props: {} }), Head: () => null, Link: ({ children }: any) => <a>{children}</a> }));
@@ -50,6 +50,24 @@ describe('Rotinas do Financeiro', () => {
     fireEvent.click(screen.getByText('Ver a prévia'));
     fireEvent.click(await screen.findByText('Confirmar e gravar'));
     expect(post).toHaveBeenCalledWith('/financeiro/rotinas/protesto', expect.objectContaining({ dados: { motivo: 'b' }, marca: previa.marca, idempotency_key: expect.any(String) }), expect.anything());
+  });
+
+  it('UC-FROT-22 · depois de gravar, os campos mostram a regra que ficou, não a de quando a tela abriu', async () => {
+    const campo = (padrao: string) => [{ nome: 'motivo', rotulo: 'Motivo', tipo: 'texto' as const, padrao }];
+    render(<Rotinas segredo={null} rotinas={lista} aberta={aberta({ campos: campo('antes') })} />);
+    fireEvent.click(screen.getByText('Ver a prévia'));
+    fireEvent.click(await screen.findByText('Confirmar e gravar'));
+    act(() => post.mock.calls[0]![2].onSuccess({ props: { aberta: aberta({ campos: campo('gravado') }) } }));
+    expect((screen.getByLabelText(/Motivo/) as HTMLInputElement).value).toBe('gravado');
+  });
+
+  it('UC-FROT-23 · percentual por centro: a tela soma e diz se fecha em 100', () => {
+    const campos = [{ nome: 'centros', rotulo: 'Percentual', tipo: 'pares' as const, sufixo: '%', opcoes: [{ id: 1, texto: 'Vendas' }, { id: 2, texto: 'Produção' }] }];
+    render(<Rotinas segredo={null} rotinas={lista} aberta={aberta({ campos })} />);
+    fireEvent.change(screen.getByLabelText('Vendas'), { target: { value: '60' } });
+    expect(screen.getByRole('status').textContent).toBe('Soma: 60%. Precisa fechar em 100%.');
+    fireEvent.change(screen.getByLabelText('Produção'), { target: { value: '40' } });
+    expect(screen.getByRole('status').textContent).toBe('Soma: 100%.');
   });
 
   it('recusa do servidor aparece com a frase dele', async () => {

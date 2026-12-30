@@ -104,6 +104,76 @@ final class TurnoDoCaixa
         }
     }
 
+    /**
+     * US-FIN-117, com `gaveta_completa`: a conta recebida ou paga em dinheiro no Financeiro também passou pela gaveta de quem
+     * recebeu. A linha não leva a venda, porque ela não ganhou pagamento e o `acertar` a tiraria do turno, nem vira receita no
+     * fechamento: a receita é da própria conta. Com caixa por loja, vai para o da loja da venda, se a pessoa tiver um aberto lá.
+     *
+     * @return 'entrou'|'sem_caixa'|'outro_dia'|null nulo = função desligada na empresa, ou esta baixa já entrou
+     */
+    public function daBaixa(int $businessId, int $userId, int $baixaId, bool $entra, float $valor, string $dia, ?int $loja): ?string
+    {
+        if (! self::gavetaCompleta($businessId) || $valor <= self::EPS || $this->linhaDaBaixa($baixaId) !== null) {
+            return null;
+        }
+        $turno = ($loja === null ? null : $this->daLoja($businessId, $userId, $loja)) ?? $this->aberto($businessId, $userId);
+        // Travado e relido: quem fecha o caixa neste instante não fica com uma linha depois do fechamento.
+        $turno = $turno === null ? null : CashRegister::whereKey($turno->id)->where('status', 'open')->lockForUpdate()->first();
+        if ($turno === null) {
+            return 'sem_caixa';
+        }
+        if ($this->antesDoTurno($turno, $dia) || $dia > Carbon::today()->toDateString()) {
+            return 'outro_dia';
+        }
+        $linha = $this->lancar($turno, null, 'cash', $entra ? 'credit' : 'debit', $entra ? 'sell' : 'expense', round($valor, 2), true);
+        DB::table('cash_register_transactions')->where('id', $linha)->update(['fin_baixa_id' => $baixaId]);
+
+        return 'entrou';
+    }
+
+    /** Desfeita no Financeiro: sai do caixa em que entrou; se ele já fechou, do caixa aberto de quem desfez. O que não entrou não sai. */
+    public function baixaDesfeita(int $businessId, int $userId, int $baixaId): void
+    {
+        $linha = $this->linhaDaBaixa($baixaId);
+        if ($linha === null || DB::table('cash_register_transactions')->where('desfaz_linha_id', $linha->getKey())->exists()) {
+            return;
+        }
+        $this->desfazerLinha($linha, $businessId, $userId, 'expense');
+    }
+
+    /**
+     * O sinal que já estava no caixa virou este pagamento da venda. O caixa não muda; o pagamento só guarda a linha, para o
+     * dinheiro sair se ele for apagado na venda.
+     */
+    public function veioDoSinal(TransactionPayment $pagamento, string $origemChave): void
+    {
+        $linha = ! Schema::hasColumn('cash_register_transactions', 'fin_baixa_id') ? null
+            : DB::table('cash_register_transactions as m')->join('fin_titulo_baixas as b', 'b.id', '=', 'm.fin_baixa_id')->join('fin_titulos as t', 't.id', '=', 'b.titulo_id')
+                ->where('t.business_id', $pagamento->business_id)->where('t.origem_chave', $origemChave)->where('m.type', 'credit')->min('m.id');
+        if ($linha !== null) {
+            $this->guardarLinha((int) $pagamento->id, (int) $linha);
+        }
+    }
+
+    private function linhaDaBaixa(int $baixaId): ?CashRegisterTransaction
+    {
+        return CashRegisterTransaction::where('fin_baixa_id', $baixaId)->first();
+    }
+
+    /** O dinheiro da linha sai do turno em que entrou, ou do aberto de quem mexeu. Entrada desfeita sai; saída desfeita volta. */
+    private function desfazerLinha(CashRegisterTransaction $linha, int $businessId, int $userId, string $saidaVolta = 'refund', ?float $valor = null): void
+    {
+        $turno = CashRegister::where('business_id', $businessId)->where('status', 'open')->find($linha->getAttribute('cash_register_id')) ?? $this->aberto($businessId, $userId);
+        if ($turno === null) {
+            return;
+        }
+        // Negativo quando era saída, como no reembolso; a conta paga no Financeiro volta na coluna de despesas, de onde saiu.
+        $sinal = $linha->getAttribute('type') === 'credit' ? 1 : -1;
+        $volta = $this->lancar($turno, null, (string) $linha->getAttribute('pay_method'), 'debit', $sinal === 1 ? 'refund' : $saidaVolta, $sinal * ($valor ?? (float) $linha->getAttribute('amount')), ! empty($linha->getAttribute('sem_receita')));
+        // Recebido num caixa e devolvido em outro: o acerto entre lojas precisa das duas pontas (UC-VLOJ-774).
+        DB::table('cash_register_transactions')->where('id', $volta)->update(['desfaz_linha_id' => $linha->getKey()]);
+    }
+
     /** O pagamento sem venda guarda a linha do turno dele: é por ela que se sabe em que caixa o dinheiro entrou. */
     private function guardarLinha(int $pagamentoId, int $linha): void
     {
@@ -343,16 +413,14 @@ final class TurnoDoCaixa
         $linha = empty($pagamento->transaction_id) && ! empty($pagamento->turno_linha_id)
             ? CashRegisterTransaction::find($pagamento->turno_linha_id) : null;
         if ($linha !== null) {
-            // O dinheiro da sobra sai do turno em que entrou, ou do aberto de quem mexeu.
-            $biz = (int) $pagamento->business_id;
-            $turno = CashRegister::where('business_id', $biz)->where('status', 'open')->find($linha->getAttribute('cash_register_id')) ?? $this->aberto($biz, $userId);
-            if ($turno !== null) {
-                // Entrada desfeita sai; saída desfeita volta (negativo no mesmo tipo, como no reembolso).
-                $sinal = $linha->getAttribute('type') === 'credit' ? 1 : -1;
-                $volta = $this->lancar($turno, null, (string) $linha->getAttribute('pay_method'), 'debit', 'refund', $sinal * (float) $linha->getAttribute('amount'), ! empty($linha->getAttribute('sem_receita')));
-                // Recebido num caixa e devolvido em outro: o acerto entre lojas precisa das duas pontas (UC-VLOJ-774).
-                DB::table('cash_register_transactions')->where('id', $volta)->update(['desfaz_linha_id' => $linha->getKey()]);
-            }
+            $this->desfazerLinha($linha, (int) $pagamento->business_id, $userId);
+
+            return;
+        }
+        // O sinal da OS que pagou a venda: sai só a parte dele que estava nesta venda.
+        $doSinal = empty($pagamento->turno_linha_id) ? null : CashRegisterTransaction::whereNotNull('fin_baixa_id')->find($pagamento->turno_linha_id);
+        if ($doSinal !== null) {
+            $this->desfazerLinha($doSinal, (int) $pagamento->business_id, $userId, valor: (float) $pagamento->amount);
 
             return;
         }

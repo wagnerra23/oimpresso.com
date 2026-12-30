@@ -170,7 +170,7 @@ it('UC-VLOJ-716 · resumo do turno: vendas 780,00, a crédito 0,00, vale-present
             // Segundo caminho: a soma das linhas é o total das vendas.
             ->and(round((float) $d['product_details']->sum('total_amount'), 2))->toBe(780.0);
         $texto = preg_replace('/\s+/', ' ', strip_tags((string) $r->getContent()));
-        expect($texto)->toContain('Vale-presente, sinal e crédito (não é venda): 50')->toMatch('/'.preg_quote(__('lang_v1.credit_sales'), '/').': 0 /');
+        expect($texto)->toContain('Vale-presente, sinal, crédito e recebido no Financeiro (não é venda): 50')->toMatch('/'.preg_quote(__('lang_v1.credit_sales'), '/').': 0 /');
     }
     // A tela Caixa (React) diz o mesmo.
     $caixa = $this->flushHeaders()->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Partial-Data' => 'turno', 'X-Inertia-Partial-Component' => 'Sells/Caixa/Index',

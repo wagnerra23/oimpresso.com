@@ -273,6 +273,11 @@ Pedido [W] 2026-12-24: a troca de arquivos fluida para quem usa ("Construir a te
 - **Teste:** `Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest.php` (MySQL) · `tests/js/cobranca-no-banco.test.tsx`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
 
+## UC-COB-37 · Pix do Inter se cancela como Pix
+- **Aceite:** Dado uma cobrança Pix em aberto no Inter · Quando é cancelada · Então o pedido vai à API Pix, no endereço em que ela nasceu · E o boleto segue pelo dele.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/InterDriverConsultarPixCobTest.php`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.
