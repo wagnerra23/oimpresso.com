@@ -2853,7 +2853,13 @@ class TransactionUtil extends Util
     {
         if ($status == 'final') {
             if (DB::transactionLevel() === 0) {
-                return DB::transaction(fn () => $this->getInvoiceNumber($business_id, $status, $location_id, $invoice_scheme_id, $sale_type));
+                $contadores = $this->contadoresDaVenda((int) $business_id, $location_id, $status, $invoice_scheme_id, $sale_type); // UC-VNUM-03
+
+                return DB::transaction(function () use ($contadores, $business_id, $status, $location_id, $invoice_scheme_id, $sale_type) {
+                    $this->travarContadores($contadores);
+
+                    return $this->getInvoiceNumber($business_id, $status, $location_id, $invoice_scheme_id, $sale_type);
+                });
             }
             if (empty($invoice_scheme_id)) {
                 $scheme = $this->getInvoiceScheme($business_id, $location_id);
@@ -2901,6 +2907,46 @@ class TransactionUtil extends Util
             return $invoice_no;
         } else {
             return Str::random(5);
+        }
+    }
+
+    /**
+     * UC-VNUM-03: os contadores que a venda vai usar. Chame ANTES de abrir a gravação e passe o resultado a
+     * `travarContadores()` logo depois de abrir.
+     *
+     * Por que em dois passos: a primeira leitura comum dentro da gravação fixa o que ela enxerga. Se outro caixa grava
+     * depois disso, o MariaDB (11.6.2 em diante) recusa a trava do contador com o erro 1020 e a venda se perde. Com a
+     * trava na frente, o segundo caixa espera a vez e lê o que o primeiro deixou.
+     *
+     * @return array{esquema: int|null, referencias: list<int>}
+     */
+    public function contadoresDaVenda(int $business_id, mixed $location_id, ?string $status, mixed $invoice_scheme_id = null, ?string $sale_type = null): array
+    {
+        $esquema = null;
+        if ($status === 'final') {
+            $daEmpresa = fn () => InvoiceScheme::where('business_id', $business_id);
+            $pedido = $invoice_scheme_id ?: BusinessLocation::where('business_id', $business_id)->where('id', $location_id)->value('invoice_scheme_id');
+            $esquema = ($pedido ? $daEmpresa()->whereKey($pedido)->value('id') : null) ?? $daEmpresa()->where('is_default', 1)->value('id');
+        }
+        $tipo = match (true) {
+            $status === 'final' => 'sell_payment',
+            $status === 'draft' => 'draft',
+            $sale_type === 'sales_order' => 'sales_order',
+            default => null,
+        };
+        $referencias = $tipo === null ? [] : \App\ReferenceCount::where('business_id', $business_id)->where('ref_type', $tipo)->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        return ['esquema' => $esquema === null ? null : (int) $esquema, 'referencias' => array_values($referencias)];
+    }
+
+    /** @param array{esquema: int|null, referencias: list<int>} $contadores de `contadoresDaVenda()`, sempre nesta ordem para não haver impasse */
+    public function travarContadores(array $contadores): void
+    {
+        if ($contadores['esquema'] !== null) {
+            InvoiceScheme::whereKey($contadores['esquema'])->lockForUpdate()->value('id');
+        }
+        foreach ($contadores['referencias'] as $id) {
+            \App\ReferenceCount::whereKey($id)->lockForUpdate()->value('id');
         }
     }
 
@@ -5445,7 +5491,10 @@ class TransactionUtil extends Util
 
         //KNOWS ISSUE: If products are returned then also the discount gets applied for it.
 
-        return $gross_profit;
+        // US-PCP-035 (ADR 0482 D15): o material gasto nas OS é custo das vendas, na empresa que não desligou a regra.
+        $material_da_os = app(\App\Services\Relatorios\MaterialGastoNaOs::class)->noLucro((int) $business_id, $start_date, $end_date, $location_id, $user_id, $permitted_locations);
+
+        return $material_da_os == 0.0 ? $gross_profit : $gross_profit - $material_da_os;
     }
 
     /**
@@ -6697,6 +6746,7 @@ class TransactionUtil extends Util
         }
 
         $data['gross_profit'] = $gross_profit;
+        $data['custo_material_os'] = app(\App\Services\Relatorios\MaterialGastoNaOs::class)->noLucro((int) $business_id, $start_date, $end_date, $location_id, $user_id, $permitted_locations);
 
         //get sub type for total sales
         $sales_by_subtype = Transaction::where('business_id', $business_id)

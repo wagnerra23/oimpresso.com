@@ -156,7 +156,7 @@ final class OsViraVenda
             $os->forceFill(['transaction_id' => (int) $venda->id])->save();
 
             return [(int) $venda->id, true];
-        });
+        }, 3);
     }
 
     /**
@@ -171,11 +171,14 @@ final class OsViraVenda
         if (! self::ligado($businessId)) {
             throw new \DomainException('Faturamento da Comunicação Visual desligado.');
         }
+        // UC-CVFPE-05: a OS da entrega sai antes de abrir a gravação, para a trava ser a primeira leitura lá dentro. Com a
+        // entrega lida antes da trava, a segunda cobrança esperava a vez mas enxergava o banco de antes da primeira, e as
+        // duas entregas cobravam o mesmo saldo.
+        $osId = (int) (DB::table('comvis_entregas')->where('business_id', $businessId)->where('id', $entregaId)->where('tipo', 'entrega')->value('os_id')
+            ?? throw (new \Illuminate\Database\Eloquent\ModelNotFoundException)->setModel(Os::class, [$entregaId]));
 
-        return DB::transaction(function () use ($businessId, $entregaId, $userId) {
-            $entrega = DB::table('comvis_entregas')->where('business_id', $businessId)->where('id', $entregaId)->where('tipo', 'entrega')->first()
-                ?? throw (new \Illuminate\Database\Eloquent\ModelNotFoundException)->setModel(Os::class, [$entregaId]);
-            $os = Os::query()->where('business_id', $businessId)->whereKey($entrega->os_id)->lockForUpdate()->firstOrFail();
+        return DB::transaction(function () use ($businessId, $entregaId, $osId, $userId) {
+            $os = Os::query()->where('business_id', $businessId)->whereKey($osId)->lockForUpdate()->firstOrFail();
             $ja = DB::table('comvis_faturas_parciais')->where('business_id', $businessId)->where('entrega_id', $entregaId)->first();
             if ($ja !== null) {
                 return [(int) $ja->transaction_id, (float) $ja->valor, false];
@@ -210,7 +213,7 @@ final class OsViraVenda
                 'itens_json' => json_encode($agora), 'valor' => $valor, 'created_at' => now(), 'updated_at' => now()]);
 
             return [(int) $venda->id, $valor, true];
-        });
+        }, 3); // o número da venda é disputado com o caixa: se o banco desfizer, repete
     }
 
     /**
