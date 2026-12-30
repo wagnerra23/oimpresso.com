@@ -21,6 +21,11 @@ final class ComissaoDoMes extends Rotina
         return 'comissao_do_mes';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.lancamentos.create', 'financeiro.contas_pagar.create'];
+    }
+
     public function campos(int $biz): array
     {
         return [

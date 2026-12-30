@@ -17,6 +17,11 @@ final class CentrosDeCusto extends Rotina
         return 'centros_de_custo';
     }
 
+    public function paraFazer(): array
+    {
+        return ['business_settings.access'];
+    }
+
     public function nome(): string
     {
         return 'Centros de custo';

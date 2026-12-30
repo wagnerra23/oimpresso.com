@@ -20,6 +20,11 @@ final class LoteDePagamentos extends Rotina
         return 'lote_pagamentos';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.contas_pagar.pagar_banco'];
+    }
+
     public function permissoes(): array
     {
         return ['financeiro.titulo.aprovar'];

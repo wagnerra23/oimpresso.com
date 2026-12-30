@@ -20,6 +20,11 @@ final class Protesto extends Rotina
         return 'protesto';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.contas_receber.baixar', 'financeiro.contas_receber.create', 'financeiro.titulo.aprovar'];
+    }
+
     public function campos(int $biz): array
     {
         return [

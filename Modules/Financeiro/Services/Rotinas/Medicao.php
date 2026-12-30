@@ -19,6 +19,11 @@ final class Medicao extends Rotina
         return 'contratos';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.lancamentos.create'];
+    }
+
     public function nome(): string
     {
         return 'Medição de contrato';

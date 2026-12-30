@@ -6,10 +6,12 @@ namespace Modules\Financeiro\Services\Conciliacao;
 
 use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Services\BaixaManual;
 use Modules\Financeiro\Services\ContaAClassificar;
 use Modules\Financeiro\Services\LancamentoDeTitulo;
@@ -193,6 +195,46 @@ final class ConciliacaoComBaixa
         return $feitas;
     }
 
+    /**
+     * O dinheiro desta linha já está lançado? Conta em aberto do mesmo valor perto da data, ou recebimento e pagamento desse
+     * valor feito à mão e ainda sem linha do extrato. Lançar de novo contaria duas vezes: quem decide é a pessoa, na Conciliação.
+     */
+    public function jaLancada(int $businessId, string $lado, float $valor, string $dia, ?int $conta): bool
+    {
+        $janela = max(0, (int) config('financeiro.conciliacao.janela_dias', 5));
+        $data = CarbonImmutable::parse(substr($dia, 0, 10));
+        if ($this->algumSemLinha($businessId, $this->regras->titulosPossiveis($businessId, $lado === 'pagar' ? -abs($valor) : abs($valor), $data, $janela)->pluck('id'))) {
+            return true;
+        }
+        $dias = [$data->subDays($janela)->toDateString(), $data->addDays($janela)->toDateString()];
+        $feitas = DB::table('fin_titulo_baixas as b')->join('fin_titulos as t', 't.id', '=', 'b.titulo_id')->where('b.business_id', $businessId)->where('t.business_id', $businessId)
+            ->where('t.tipo', $lado)->whereBetween('b.data_baixa', $dias)->whereRaw('ABS(b.valor_baixa + b.juros + b.multa - b.desconto - ?) < 0.005', [abs($valor)])
+            ->where(fn ($q) => $q->whereNull('b.conta_bancaria_id')->orWhere('b.conta_bancaria_id', $conta))
+            ->where(fn ($q) => $q->whereNull('b.meio_pagamento')->orWhereNotIn('b.meio_pagamento', [...TituloBaixa::MEIOS_FORA_DO_CAIXA, 'dinheiro']))
+            ->whereNull('b.estorno_de_id')->whereNotExists(fn ($e) => $e->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))
+            ->whereNotExists(fn ($p) => $p->from('fin_conciliacao_partes as p')->whereColumn('p.baixa_id', 'b.id')->whereNull('p.desfeita_em'))->distinct()->pluck('t.id');
+        if ($this->algumSemLinha($businessId, $feitas)) {
+            return true;
+        }
+        if ($lado !== 'pagar') {
+            return false;
+        }
+
+        // A despesa paga em Despesas não vira baixa: o pagamento dela é que conta.
+        $despesas = DB::table('transaction_payments as p')->join('transactions as t', 't.id', '=', 'p.transaction_id')->where('t.business_id', $businessId)->where('t.type', 'expense')
+            ->where('p.method', '!=', 'cash')->whereBetween(DB::raw('DATE(p.paid_on)'), $dias)->whereRaw('ABS(p.amount - ?) < 0.005', [abs($valor)])
+            ->whereNotExists(fn ($b) => $b->from('fin_titulo_baixas as b')->whereColumn('b.transaction_payment_id', 'p.id'))->distinct()->pluck('t.id');
+        $titulos = $despesas->isEmpty() ? collect() : DB::table('fin_titulos')->where('business_id', $businessId)->where('origem', 'despesa')->whereIn('origem_id', $despesas)->pluck('origem_id', 'id');
+
+        return $despesas->diff($titulos->only(array_keys($this->conciliados($businessId, $titulos->keys())))->values())->isNotEmpty();
+    }
+
+    /** @param Collection<int, mixed> $titulos @return bool se algum deles ainda não está ligado a uma linha do extrato */
+    private function algumSemLinha(int $businessId, Collection $titulos): bool
+    {
+        return $titulos->isNotEmpty() && $titulos->diff(array_keys($this->conciliados($businessId, $titulos)))->isNotEmpty();
+    }
+
     /** @return list<array{origem: string, id: int, dia: string, valor: float}> linhas sem dono, com conta e valor com sinal */
     private function pendentes(int $businessId): array
     {
@@ -209,11 +251,16 @@ final class ConciliacaoComBaixa
         return $ofx->values()->all();
     }
 
-    /** @return array<int, true> títulos já ligados a uma linha conciliada */
-    private function conciliados(int $businessId): array
+    /**
+     * @param  Collection<int, mixed>|null  $so  só estes títulos: a empresa pode ter dezenas de milhares de linhas conciliadas
+     * @return array<int, true> títulos já ligados a uma linha conciliada
+     */
+    private function conciliados(int $businessId, ?Collection $so = null): array
     {
-        $ids = collect(self::TABELAS)->filter(fn (string $t) => Schema::hasColumn($t, 'status'))
-            ->flatMap(fn (string $t) => DB::table($t)->where('business_id', $businessId)->where('status', 'conciliado')->whereNotNull('titulo_id')->pluck('titulo_id'));
+        $partes = $so === null ? [null] : $so->chunk(1000)->all();
+        $ids = collect(self::TABELAS)->filter(fn (string $t) => Schema::hasColumn($t, 'status'))->crossJoin($partes)
+            ->flatMap(fn (array $x) => DB::table($x[0])->where('business_id', $businessId)->where('status', 'conciliado')->whereNotNull('titulo_id')
+                ->when($x[1], fn ($q, $parte) => $q->whereIn('titulo_id', $parte->values()))->pluck('titulo_id'));
 
         return array_fill_keys($ids->map(fn ($id) => (int) $id)->all(), true);
     }

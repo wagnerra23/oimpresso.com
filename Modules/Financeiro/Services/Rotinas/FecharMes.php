@@ -16,6 +16,11 @@ final class FecharMes extends Rotina
         return 'fechar_mes';
     }
 
+    public function paraFazer(): array
+    {
+        return ['business_settings.access'];
+    }
+
     public function campos(int $biz): array
     {
         return [['nome' => 'mes', 'rotulo' => 'Fechar até o mês', 'tipo' => 'mes', 'obrigatorio' => true, 'padrao' => now()->subMonthNoOverflow()->format('Y-m'), 'dica' => 'Os meses anteriores também ficam fechados.']];

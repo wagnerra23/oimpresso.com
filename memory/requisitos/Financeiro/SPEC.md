@@ -2992,6 +2992,49 @@ Nada desta história muda para quem não ligou função, da loja ou do Financeir
 - [x] Só abre para quem vê relatório; desligada, responde 404.
 - [x] Multi-tenant Tier 0: lançamento e provisão de outra empresa não entram.
 
+### US-FIN-112 · Cada rotina do Financeiro pede a permissão da ação que faz — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/Rotinas/Rotina.php` · `Modules/Financeiro/Services/Rotinas/RotinasDoFinanceiro.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/RotinasPedemPermissaoContratoTest.php`
+
+Além da permissão para abrir, a rotina que grava pede a da ação: lançar, receber, pagar, conciliar, aprovar ou configurar a empresa. A que só mostra pede só a de abrir. A regra vale no mesmo lugar para o menu, a tela, a prévia e o envio, e uma rotina nova não funciona sem dizer a dela.
+
+**Vale para todas as empresas:** a rotina aparece para quem tem a permissão da ação dela. O administrador tem todas.
+
+**Aceite:**
+- [x] Quem só vê o painel não acha rotina que grava, na tela nem na rota.
+- [x] Com a permissão da ação a rotina aparece; com todas as outras, e sem ela, não.
+- [x] As consultas e a planilha de exportação pedem só a permissão de abrir.
+
+### US-FIN-113 · A regra do extrato não lança de novo o que já está lançado — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/Conciliacao/ConciliacaoComBaixa.php` · `Modules/Financeiro/Services/Rotinas/RegraDoExtrato.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/DinheiroLancadoUmaVezContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor já gravado muda.
+
+| Situação | Resultado |
+|---|---|
+| Aluguel de 1.500,00 já lançado; chega a linha do banco e há regra para o texto | uma despesa, 1.500,00; a linha espera na Conciliação |
+| Aluguel de 1.500,00 já pago à mão, com ou sem multa e juros no total | uma despesa, 1.500,00; a linha espera na Conciliação |
+| Duas tarifas de 12,50 no mesmo dia, que ninguém lançou | duas despesas, 25,00 |
+
+**Vale para todas as empresas** que usam a regra do extrato.
+
+**Fica de fora:** conta paga por valor diferente do que saiu no banco não é reconhecida, porque o valor é o que liga uma à outra.
+
+**Aceite:**
+- [x] A linha do mesmo valor, até cinco dias da conta, não entra sozinha, e a prévia diz quantas ficaram.
+- [x] Conta de outro valor, outro lado, longe da data, paga em dinheiro, cancelada ou de outra empresa não segura a linha.
+- [x] Com dezenas de milhares de linhas conciliadas a regra continua, e a linha que chega agora não perde a vez para as que esperam.
+- [x] Multi-tenant Tier 0: conta de outra empresa não conta.
+
 ### US-FIN-110 · ICMS-ST cobrado na venda não é receita na DRE, em todas as empresas — **P1**
 
 > owner: — · priority: p1 · status: done · type: story
