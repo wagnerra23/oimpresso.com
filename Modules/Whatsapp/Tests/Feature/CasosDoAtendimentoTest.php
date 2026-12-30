@@ -476,6 +476,9 @@ it('UC-CXU-50 · mensagem agendada sai na hora, uma vez, e avisa quem agendou se
 });
 
 it('UC-CXU-52 · os números contam por atendimento e nunca os da outra empresa', function () {
+    // Relógio parado: cada `now()` abaixo é uma leitura; quando o segundo virava entre duas delas,
+    // os 10 minutos saíam com 601 s e o teste falhava por acaso (visto no CI em 2026-12-30).
+    $this->travelTo(now()->startOfSecond());
     $base = ['aberto_em' => now()->subHours(3), 'fila' => 'fiscal', 'created_at' => now(), 'updated_at' => now()];
     $c = ($this->conversa)();
     DB::table('whatsapp_atendimentos')->insert([
