@@ -120,7 +120,7 @@ h1{font-size:var(--t3);font-weight:600}
    Dentro do canal: tarefas (ponto vermelho = urgente, amarelo = hoje) e avisos (em cinza, sem ponto) */
 .hn{display:flex;align-items:center;gap:2px;border-radius:8px;padding-right:8px}.hn:hover{background:var(--bg-2)}.hn[data-on]{background:var(--accent-soft)}
 .hs .hn .hi{flex:0 1 auto;width:auto;background:none}.hs .hn .hi span{flex:0 1 auto}
-.hn>b{margin-left:auto;font-size:var(--t1);font-weight:500;color:var(--warn)}
+.hn>small{margin-left:auto;flex:none;font-size:11.5px}.hn>b{flex:none;min-width:14px;text-align:right;font-size:var(--t1);font-weight:500;color:var(--warn)}
 .sx{flex:none;width:22px;height:24px;border:0;background:none;padding:0;display:grid;place-items:center;color:var(--text-dim);border-radius:6px}.sx:hover{color:var(--text)}
 .sx .seta{width:13px;height:13px;transition:transform .2s var(--ease)}.sx[aria-expanded=true] .seta{transform:rotate(90deg)}
 .hs .hi.fi{padding-left:26px;min-height:28px}.hs .hi.fi.so{color:var(--text-dim)}
@@ -513,14 +513,15 @@ const REG=[['Cobrança','Cobrar o Bar do Zé','Eliana','pelo título no Financei
 const ASS=[
  {k:'tudo',n:'Tudo'},
  {k:'avi',n:'Avisos',av:1,mem:[]},
+ /* ult/uh = última mensagem recebida no canal: a lista vem ordenada por ela, a mais recente em cima ([W] 2026-12-30: "quero ordenado pela última mensagem recebida") */
  /* canais = módulos do sistema, com os nomes do menu ([W] 2026-12-30: "cada módulo do sistema pode ser um canal") */
- {k:'cob',n:'Finanças',d:[0,3],mem:['Primeiro lembrete só 2 dias depois de vencer','Cliente com mais de 2 anos recebe mensagem, não ligação','Conta de consumo paga no dia do vencimento'],u:3,q:['Quem está devendo?','Como está o caixa da semana?']},
- {k:'ven',n:'Comercial',d:[4,6,7],mem:['Orçamento parado volta no 5º dia','Sincronização da loja virtual que deu certo não precisa de aviso'],u:1,q:['Faça um relatório das vendas do mês']},
- {k:'prod',n:'Produção',d:[1],mem:['Adesivo de porta leva 1 dia a mais no calor','Avisar o cliente assim que o prazo mudar'],u:4,q:['O que pode atrasar?']},
- {k:'est',n:'Estoque',d:[2,12],mem:['Lona 440 g: pedir quando faltar menos de 15 metros'],q:['O que deu diferença na conferência de estoque?']},
- {k:'fis',n:'Fiscal',d:[5],mem:['Nota fiscal sempre passa por você'],q:[]},
- {k:'sis',n:'Atendimento',d:[11],mem:['O WhatsApp do Suporte é o número dos clientes'],q:['O WhatsApp está no ar?']},
- {k:'cham',n:'Chamados',d:[8,9,10],mem:['O Claude tenta primeiro. Se não conseguir, a equipe pega'],q:['Quais chamados ainda ninguém pegou?']}];
+ {k:'cob',ult:680,uh:'11h20',n:'Finanças',d:[0,3],mem:['Primeiro lembrete só 2 dias depois de vencer','Cliente com mais de 2 anos recebe mensagem, não ligação','Conta de consumo paga no dia do vencimento'],u:3,q:['Quem está devendo?','Como está o caixa da semana?']},
+ {k:'ven',ult:840,uh:'14h',n:'Comercial',d:[4,6,7],mem:['Orçamento parado volta no 5º dia','Sincronização da loja virtual que deu certo não precisa de aviso'],u:1,q:['Faça um relatório das vendas do mês']},
+ {k:'prod',ult:360,uh:'6h',n:'Produção',d:[1],mem:['Adesivo de porta leva 1 dia a mais no calor','Avisar o cliente assim que o prazo mudar'],u:4,q:['O que pode atrasar?']},
+ {k:'est',ult:485,uh:'8h05',n:'Estoque',d:[2,12],mem:['Lona 440 g: pedir quando faltar menos de 15 metros'],q:['O que deu diferença na conferência de estoque?']},
+ {k:'fis',ult:-420,uh:'ontem',n:'Fiscal',d:[5],mem:['Nota fiscal sempre passa por você'],q:[]},
+ {k:'sis',ult:580,uh:'9h40',n:'Atendimento',d:[11],mem:['O WhatsApp do Suporte é o número dos clientes'],q:['O WhatsApp está no ar?']},
+ {k:'cham',ult:-600,uh:'ontem',n:'Chamados',d:[8,9,10],mem:['O Claude tenta primeiro. Se não conseguir, a equipe pega'],q:['Quais chamados ainda ninguém pegou?']}];
 /* cada conversa anterior abre inteira e continua de onde parou; "h" separa conversa de assunto */
 HIST.forEach((h,i)=>ASS.push({k:'h'+i,n:h[1],h:1,dia:h[0]}));
 const REV='M4 5v5h5M4.6 10a8 8 0 1 1-.4 4M12 8v4l3 2',LAP='M4 20h4L19 9l-4-4L4 16zM13 7l4 4';
@@ -535,7 +536,7 @@ const LADO=[['tarefas','Tarefas','M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M12 6h8M12 1
 const abertas=()=>DEC.filter(d=>d.s==='aberta'&&vejo(d)).sort((a,b)=>(b.u||0)-(a.u||0)||b.h-a.h||a.id-b.id);
 const fila=()=>abertas().filter(d=>aqui(d.id));
 /* a mensagem entra no assunto da decisão; sem decisão, no assunto aberto */
-const fala=(...m)=>{CHAT.push(...CHEGOU.splice(0));aviso=false;m.forEach(c=>{c.vis=VIS;c.as=c.as||dono(c.ap??(c.ids?.length===1?c.ids[0]:-1))||as;});CHAT.push(...m);const A=assunto(as),u=m.find(c=>c.eu&&c.as===as);if(A.nova&&u){A.n=u.eu;A.nova=0;}};
+const fala=(...m)=>{CHAT.push(...CHEGOU.splice(0));aviso=false;m.forEach(c=>{c.vis=VIS;c.as=c.as||dono(c.ap??(c.ids?.length===1?c.ids[0]:-1))||as;const B=assunto(c.as);if(B&&B.ult!==undefined){B.ult=1e6+CHAT.length+m.indexOf(c);B.uh=agora().replace(':','h');}});CHAT.push(...m);const A=assunto(as),u=m.find(c=>c.eu&&c.as===as);if(A.nova&&u){A.n=u.eu;A.nova=0;}};
 const diz=t=>{$('#live').textContent=t;};
 const emReg=()=>!!pn&&/^(tela|doc)/.test(sub||'');
 const topo=()=>{const n=abertas().length,an=TAR.filter(x=>!x.off).length;$('#nsb').textContent=n;$('#nsb').hidden=!n;$('#cam').textContent=as==='tudo'?'':assunto(as).n;lista();
@@ -553,9 +554,9 @@ const lista=()=>{const e=$('#hs');e.hidden=!hAb;$('#abh').setAttribute('aria-exp
  const it=a=>{const n=a.d?abertas().filter(d=>a.d.includes(d.id)).length:0;return \`<button class="hi" data-as="\${a.k}" title="\${esc(a.n)}"\${a.k===as?' aria-current="true"':''}><span>\${esc(a.k==='tudo'?'Conversa de hoje':a.n)}</span>\${n?\`<b aria-label="\${pl(n,'tarefa espera','tarefas esperam')} você">\${n}</b>\`:''}</button>\`;};
  const l=ASS.filter(a=>!a.nova&&tem(a)&&(!VIS||a.k==='tudo'||a.d?.some(i=>vejo(DEC[i])))),g={Hoje:l.filter(a=>a.k==='tudo'||a.av||a.dia==='Hoje')};l.filter(a=>a.h&&a.dia!=='Hoje').forEach(a=>(g[a.dia]??=[]).push(a));
  const ramo=a=>{const f=a.d?abertas().filter(d=>a.d.includes(d.id)):[],v=AVS.filter(x=>x.as===a.k),ab=RAMO.has(a.k)||!!q,n=f.length;
-  return '<div class="hn"'+(a.k===as?' data-on':'')+'><button class="hi" data-as="'+a.k+'" title="'+esc(a.n)+'"'+(a.k===as?' aria-current="true"':'')+'><span>'+esc(a.n)+'</span></button>'+(n+v.length?'<button class="sx" data-a="ramo" data-k="'+a.k+'" aria-expanded="'+ab+'" aria-label="'+(ab?'Recolher ':'Abrir ')+esc(a.n)+'">'+SETA+'</button>':'')+(n?'<b aria-label="'+pl(n,'tarefa espera','tarefas esperam')+' você">'+n+'</b>':'')+'</div>'
+  return '<div class="hn"'+(a.k===as?' data-on':'')+'><button class="hi" data-as="'+a.k+'" title="'+esc(a.n)+'"'+(a.k===as?' aria-current="true"':'')+'><span>'+esc(a.n)+'</span></button>'+(n+v.length?'<button class="sx" data-a="ramo" data-k="'+a.k+'" aria-expanded="'+ab+'" aria-label="'+(ab?'Recolher ':'Abrir ')+esc(a.n)+'">'+SETA+'</button>':'')+'<small title="Última mensagem">'+(a.uh||'')+'</small>'+(n?'<b aria-label="'+pl(n,'tarefa espera','tarefas esperam')+' você">'+n+'</b>':'')+'</div>'
   +(ab?f.map(d=>'<button class="hi fi" data-tr="'+a.k+'|'+d.id+'"'+(as===a.k&&d.id===atual?' aria-current="true"':'')+' title="'+esc(d.t)+'"><span>'+d.t+'</span><i class="'+(d.u?'u':d.h?'h':'s')+'" title="'+(d.u?'Urgente':d.h?'Para hoje':'Esta semana')+'"></i></button>').join('')+v.map(x=>'<button class="hi fi so" data-q="'+esc(x.pg)+'" title="Aviso: '+esc(x.t)+'"><span>'+x.t+'</span></button>').join(''):'');};
- const at=l.filter(a=>!a.h&&!a.av&&a.k!=='tudo'),{Hoje,...ant}=g,gr=(t,x)=>x.length?\`<p class="gh">\${t}</p>\${x.map(it).join('')}\`:'';
+ const at=l.filter(a=>!a.h&&!a.av&&a.k!=='tudo').sort((a,b)=>(b.ult||0)-(a.ult||0)),{Hoje,...ant}=g,gr=(t,x)=>x.length?\`<p class="gh">\${t}</p>\${x.map(it).join('')}\`:'';
  $('#hl').innerHTML=(gr('Hoje',Hoje)+(at.length||!q?\`<p class="gh">Canais<button data-a="novoas" aria-label="Novo canal" title="Novo canal">\${ic(MAIS)}</button></p>\${at.map(ramo).join('')}\${novoAs?'<form id="fa"><input class="cp" id="fa-t" maxlength="24" autocomplete="off" aria-label="Nome do canal" placeholder="Nome do canal"></form>':''}\`:'')+Object.entries(ant).map(([t,x])=>gr(t,x)).join(''))||'<p class="gh">Nada encontrado com essas palavras.</p>';};
 const abreHist=v=>{hAb=v;novoAs=false;if(v&&pn&&cobre()){pn='';sub=null;painel();}topo();try{if(!sobrepoe())localStorage.setItem('jana.conversas',v?'1':'')}catch{}v?$('#bh').focus({preventScroll:true}):volteFoco('menu');};
 
@@ -822,7 +823,7 @@ document.addEventListener('change',e=>{const x=e.target,s=x.dataset;
  if(s.lt!==undefined){const n=$$('[data-lt]:checked').length,b=$('[data-a=lotesim]');b.textContent=n?'Aprovar '+pl(n,'mensagem','mensagens'):'Escolha ao menos uma';b.disabled=!n;}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,g=n=>f.elements[n].value.trim(),t=$(\`#\${f.id}-t\`)?.value.trim();
  if(f.id==='f'){const q=$('#q').value.trim();if(q){perguntar(q);$('#q').focus({preventScroll:true});}}
- else if(f.id==='fa'){if(t){const k='n'+(++seq);ASS.push({k,n:t,mem:[],meu:1,q:[]});trocar(k);$('#q').focus({preventScroll:true});}}
+ else if(f.id==='fa'){if(t){const k='n'+(++seq);ASS.push({k,n:t,mem:[],meu:1,q:[],ult:1e6+CHAT.length,uh:agora().replace(':','h')});trocar(k);$('#q').focus({preventScroll:true});}}
  else if(f.id==='ft'&&t){nova(t,'Comecei agora',['Entender o pedido','Ler os dados da empresa','Trazer o resultado']);topo();painel();$('#ft-t').focus();diz('Comecei.');}
  else if(f.id==='fo'&&t){const x=TAR[sub.split('|')[1]],i=x.d.findIndex(p=>p[0]!==1);x.d.splice(i<0?x.d.length:i,0,[1,'Você orientou: '+t]);painel();$('#fo-t').focus();diz('Anotado.');}
  else if(f.id==='fr'&&t){const i=+sub.split('|')[1];DEC[i].n.push(t);fala({eu:t},{j:\`Anotei em "\${DEC[i].t}". Nada sai sem o seu sim.\`});tudo();$('#th').scrollTop=$$('.m.eu').pop().offsetTop-12;$('#fr-t').focus();diz('Anotado na tarefa.');}
