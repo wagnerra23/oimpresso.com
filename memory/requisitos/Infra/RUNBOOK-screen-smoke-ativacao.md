@@ -78,6 +78,28 @@ Esperado: `detect` (should_smoke+infra_ready true) → `smoke` (screenshots + re
 
 ---
 
+## 4a. O passo "Health gate" falhou
+
+O passo chama [`sonda-producao.sh`](../../../scripts/screen-smoke/sonda-producao.sh). **Falha dele não prova produção fora do ar.**
+
+| O que a sonda viu | Saída | O que fazer |
+|---|---|---|
+| 200 ou 302 | 0 | nada, o smoke segue |
+| 503 | espera até 300 s; se não acabar, 1 | conferir se um deploy deixou o site em manutenção |
+| nenhuma resposta HTTP (000) | 2, "NÃO MEDIDO" | refazer os jobs que falharam (`gh run rerun <id> --failed`), para cair em outra máquina |
+| outra resposta (403, 500...) | 1 | ler os cabeçalhos no log e conferir se outra máquina recebe 200 |
+
+As saídas 1 e 2 deixam o job vermelho. O refazer entra na fila `screen-smoke` e pode tomar o lugar de um smoke pendente: confira antes se há um mais novo esperando.
+
+**Medição (26 a 30/12/2026, 113 execuções do passo, 20 falhas):**
+
+- **503, 7 falhas. Causa medida:** as 7 caíram inteiras entre o `artisan down` e o `artisan up` de outro deploy (7748, 7756, 7757, 7769, 7770, 7774 e 7784). O passo desistia em 1 minuto. Em 149 deploys, a manutenção teve mediana de 125 s, p90 de 153 s e máximo de 213 s.
+- **000, 12 falhas. Medido:** as 72 tentativas esgotaram os 20 s de limite. 11 das 12 máquinas eram da AWS (campo `Cloud` do log), que fez só 24 das 113 execuções; na Azure foi 1 em 89. Em 4 runs (7038, 7046, 7152 e 7181) outra máquina recebeu 200 durante as tentativas, e em 3 (7203, 7211 e 7212) até 1 minuto antes. Nesses casos produção estava no ar.
+- **000, não medido:** nos outros 5 runs ninguém sondou produção no mesmo minuto. Também não se sabe em que fase a conexão para (o `-s` escondia o erro) nem quem a descarta: bloqueio de IP pela CDN segue hipótese. No minuto do run 7030, o `envio-teste-numero-do-dono-biz1.yml` (run 117), também na AWS, levou 000 no HTTPS e timeout no SSH.
+- **403, 1 falha (7047, AWS). Causa não medida:** a resposta veio em menos de 1 s, sem deploy em curso, e 1 minuto antes outra máquina passou no mesmo run. O log não guardou quem respondeu; agora guarda `server` e `x-hcdn-*`.
+
+Teste: `node scripts/screen-smoke/sonda-producao.test.mjs`.
+
 ## 4b. Login do smoke falhando ("login FALHOU (ainda em /login)") — PR C1
 
 Medido em 2026-12-02: das 200 últimas execuções do Screen Smoke After Merge (desde 2026-11-29)
