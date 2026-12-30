@@ -88,7 +88,8 @@ git grep -n "adjustProductStock\|adjust-product-stock" -- routes/ resources/
 | UC-PFIX-03 | Reconciliar um local não mexe no saldo dos outros | US-PROD-028 | must `[V0]` | DOC-RAIZ §7 INV-6 + `AR-PROD-051/052` | `AjusteEstoqueRelatorioContratoTest` | 🧪 (verde esperado) |
 | UC-PFIX-04 | O Fix grava o saldo recalculado no servidor, com três casas | US-PROD-028 | must `[V0]` | REGRA MESTRE + DOC-RAIZ §10 | `QaEstoqueCasosTest` | 🧪 (verde esperado) |
 | UC-PFIX-05 | A conferência lê o local como número e soma só os movimentos dele | US-PROD-028 | must `[T0]` | critério C6 do scorecard de funções + [ADR 0093](../../../decisions/0093-multi-tenant-isolation-tier-0.md) | `QaEstoqueCasosTest` | 🧪 (verde esperado) |
-| **Σ US-PROD-028** | — | — | — | 5 UC, 0 órfão | 3 arquivos, todos em lane | 🧪 pendente da lane |
+| UC-PFIX-06 | A conferência e o Fix só atendem local que o usuário pode ver | US-PROD-028 | must | `User::permitted_locations()` (a mesma regra da lista de locais da tela) | `QaEstoqueCasosTest` | 🧪 (verde esperado) |
+| **Σ US-PROD-028** | — | — | — | 6 UC, 0 órfão | 3 arquivos, todos em lane | 🧪 pendente da lane |
 
 > 🧪 **e não ✅**: eu não rodo teste (CT 100 · [ADR 0062](../../../decisions/0062-separacao-runtime-hostinger-ct100.md)).
 > O `UC-PFIX-01` tem histórico de execução (era RED antes do fix, recibo no docblock do teste:
@@ -202,6 +203,24 @@ git grep -n "adjustProductStock\|adjust-product-stock" -- routes/ resources/
   nas 11 subconsultas como parâmetro. Se o valor recebido voltar a compor o texto da consulta, o
   caso do texto colado acusa. Local que não é da empresa não chega a ser calculado.
 - **Status: 🧪** — verde esperado; nasceu vermelho no caso do texto colado (recibo no PR do conserto).
+
+---
+
+## UC-PFIX-06 · A conferência e o Fix só atendem local que o usuário pode ver · `must`
+
+- **Persona:** quem trabalha em um local só da empresa e tem acesso à conferência de estoque.
+- **Aceite:** *Dado* um usuário com permissão em um único local e um produto com divergência nesse
+  local e em outro da mesma empresa · *Quando* ele abre a conferência do outro local · *Então* a tela
+  abre como sem local escolhido, sem linha. *Quando* ele pede o Fix do outro local · *Então* a rota
+  recusa (403) e o saldo não muda. No local permitido, as duas rotas seguem funcionando. Quem tem
+  `access_all_locations` não percebe diferença (UC-PFIX-04 e UC-PFIX-05).
+- **Teste:** [`QaEstoqueCasosTest`](../../../../tests/Feature/Estoque/QaEstoqueCasosTest.php)
+  — os dois casos `UC-PFIX-06 · …` (a conferência e o ajuste, pela rota).
+- **Contrato:** permissão por local do usuário (`User::permitted_locations()`), a mesma regra que
+  monta a lista de locais da tela (`BusinessLocation::forDropdown`): o que a lista não oferece, a rota
+  não atende. É regra **dentro** da empresa; o isolamento entre empresas é UC-PFIX-02 e UC-PFIX-05.
+- **Regressão que defende:** a permissão por local valer só na lista da tela, e não na rota.
+- **Status: 🧪** — verde esperado.
 
 ---
 
