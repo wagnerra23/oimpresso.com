@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // pacote-auditoria.test.mjs — bite-test do pacote de auditoria: o que não foi medido não vira zero nem vira pacote
+// @covers-us US-GOV-064
 // Uso: node scripts/governance/pacote-auditoria.test.mjs   (exit 1 se algum caso falhar)
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
