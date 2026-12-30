@@ -83,8 +83,13 @@ on:
         default: ''
         type: string
 
+# Um smoke por vez (os dois jobs logam no mesmo host). O GitHub guarda UM pendente e o run novo
+# toma o lugar dele. Por isso o run de deploy sem sucesso, que não mede nada, fica num grupo só
+# dele: na fila `screen-smoke` só um deploy bom mais novo (ou um disparo manual) troca o pendente,
+# e o último deploy bom continua com smoke na fila. Medição e limites: RUNBOOK §4d.
+# Teste: scripts/screen-smoke/fila-do-smoke.test.mjs.
 concurrency:
-  group: screen-smoke
+  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && format('screen-smoke-sem-deploy-{0}', github.run_id) || 'screen-smoke' }}
   cancel-in-progress: false
 
 permissions:

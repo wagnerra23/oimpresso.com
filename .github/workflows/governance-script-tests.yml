@@ -184,6 +184,11 @@ jobs:
       - name: 'aguardar-bundle-live bite-test (deploy mais novo = NÃO MEDIDO sem vermelho · bundle antigo morde · mutantes voltam ao vermelho)'
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/screen-smoke/aguardar-bundle-live.test.mjs
+      # fila-do-smoke: avalia a expressão real de `concurrency.group` do screen-smoke-after-merge e
+      # simula a fila do GitHub (um rodando, um pendente). Zero deps.
+      - name: 'fila-do-smoke bite-test (deploy sem sucesso não tira da fila o smoke do último deploy bom)'
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/screen-smoke/fila-do-smoke.test.mjs
       # Fixtures do falso-positivo REAL de 2026-08-04: main parado a noite toda + rajada de
       # 2 commits -> a formula antiga (head - served) devolvia 14.4h e alarmava com o servidor
       # 3min atras. A fixture "a formula ANTIGA teria alarmado" impede a regressao voltar.
