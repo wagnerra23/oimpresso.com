@@ -162,7 +162,7 @@ it('UC-CVMUD-23 cada função está numa lista só, só de tela ou das que agem 
         return $chaves[1];
     };
     expect([...$telas, ...array_keys($sozinhas)])->toEqualCanonicalizing(array_keys(RecursosDaGrafica::CATALOGO))
-        ->and(array_values(array_diff(RecursosDaGrafica::SO_ADMINISTRADOR, array_keys($sozinhas))))->toBe([]) // a venda da OS é das que agem sozinhas
+        ->and(array_values(array_intersect($telas, [...RecursosDaGrafica::SO_ADMINISTRADOR, 'aviso_pronto'])))->toBe([]) // a venda da OS e a mensagem ao cliente são das que agem sozinhas
         ->and(array_keys(array_filter($sozinhas, fn (string $motivo) => mb_strlen($motivo) < 30)))->toBe([]) // cada uma diz o que muda
         ->and($publicada('2026_12_30_100000_ligar_as_funcoes_so_de_tela.php'))->toEqualCanonicalizing($telas)
         ->and($publicada('2026_12_30_110000_ligar_as_funcoes_que_agem_sozinhas.php'))->toEqualCanonicalizing(array_keys($sozinhas));

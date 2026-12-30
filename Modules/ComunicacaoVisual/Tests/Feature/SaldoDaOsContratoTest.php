@@ -177,7 +177,7 @@ it('UC-CVSDO-12 [V0] [T0] só a empresa que ligou "OS concluída vira venda" fat
     };
     $antes = $novaOsAprovada();
     $antes->update(['status_etapa' => 'concluida']);
-    expect($antes->fresh()->transaction_id)->toBeNull(); // nasce desligada
+    expect($antes->fresh()->transaction_id)->toBeNull(); // sem a função ligada na empresa, a OS entregue não vira venda
 
     app(RecursosDaGrafica::class)->definir($this->biz->id, 'faturar_os', true, null);
     expect(OsViraVenda::ligado($this->biz->id))->toBeTrue()->and(OsViraVenda::ligado($this->outra->id))->toBeFalse();

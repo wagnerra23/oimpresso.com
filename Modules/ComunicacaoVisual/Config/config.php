@@ -33,6 +33,8 @@ return [
     /*
      * B1 da auditoria de uso (2026-12-06): a OS concluída vira UMA venda do core (Services/OsViraVenda).
      * Nasce DESLIGADA; ligar é decisão do [W] depois de ver a tabela antes→depois (regra mestre de valor).
+     * Esta chave vale para o servidor inteiro e segue desligada. Por empresa quem liga é a função `faturar_os`
+     * (`comvis_recursos`), que nasce ligada em quem tem o pacote desde 2026-12-30 (US-COMVIS-088, decisão [W]).
      *
      * A venda usa dois produtos que a empresa cadastra no core, achados pelo SKU:
      *  - sku_material: as peças do orçamento (material + acabamentos) e os adicionais → NF-e (ICMS);

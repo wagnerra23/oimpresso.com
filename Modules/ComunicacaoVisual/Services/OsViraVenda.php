@@ -246,9 +246,10 @@ final class OsViraVenda
     }
 
     /**
-     * A OS foi entregue com a função já ligada nesta empresa? No dia em que a função ligou só conta a OS mexida depois de
-     * ligar: a entregue mais cedo nesse dia não virou venda sozinha. Nulo quando a venda está ligada só pela configuração,
-     * que não tem dia de ligar.
+     * A OS foi entregue com a função já ligada nesta empresa? A entregue antes não virou venda sozinha. No dia em que a
+     * função ligou vale a hora em que a etapa foi gravada como entregue, lida da trilha da OS (a mesma do histórico da
+     * ficha); sem trilha, a última gravação da OS. Nulo quando a venda está ligada só pela configuração, que não tem dia
+     * de ligar.
      */
     private function entregueComAFuncao(int $businessId, Os $os): ?bool
     {
@@ -257,8 +258,16 @@ final class OsViraVenda
             return null;
         }
         [$desde, $dia] = [\Illuminate\Support\Carbon::parse($desde), \Illuminate\Support\Carbon::parse($os->data_conclusao)];
+        if (! $dia->isSameDay($desde)) {
+            return $dia->gt($desde);
+        }
+        // Tier 0 (ADR 0093): a trilha não guarda a empresa; o filtro é a própria OS, que quem chama já leu com a empresa.
+        $entregue = (int) $os->business_id !== $businessId ? null : DB::table('activity_log')->where('subject_type', Os::class)->where('subject_id', $os->id)->where('event', 'updated')
+            ->orderByDesc('id')->limit(50)->get(['properties', 'created_at'])
+            ->first(fn ($a) => ((json_decode((string) $a->properties, true) ?: [])['attributes']['status_etapa'] ?? null) === 'concluida')?->created_at;
+        $quando = $entregue !== null ? \Illuminate\Support\Carbon::parse($entregue) : $os->updated_at;
 
-        return $dia->gt($desde) || ($dia->isSameDay($desde) && $os->updated_at !== null && $os->updated_at->gte($desde));
+        return $quando !== null && $quando->gte($desde);
     }
 
     /**

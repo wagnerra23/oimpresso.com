@@ -803,7 +803,7 @@ it('UC-CVFEC-08 [V0] quem nunca escolheu recebe tudo ligado: a OS entregue tira 
     expect([$dois->transaction_id, $saldo(), app(BaixaDeMaterial::class)->daOs($this->biz->id, $dois->id)['saiu'], $produtos()->count()])->toBe([null, 42.0, [], 2]);
 });
 
-it('UC-CVFEC-09 [V0] a OS entregue antes de a venda ligar fica como está: a ficha não promete venda nem deixa criar, nem a entregue mais cedo no mesmo dia', function () {
+it('UC-CVFEC-09 [V0] a OS entregue antes de a venda ligar fica como está: a ficha não promete venda nem deixa criar, nem a entregue mais cedo no mesmo dia e mexida depois', function () {
     $entregue = function (string $quando) {
         Carbon::setTestNow($quando);
 
@@ -811,8 +811,11 @@ it('UC-CVFEC-09 [V0] a OS entregue antes de a venda ligar fica como está: a fic
     };
     $ontem = $entregue('2026-10-19 17:00:00');
     $cedo = $entregue('2026-10-20 08:00:00');
+    Carbon::setTestNow('2026-10-20 09:00:00');
+    $pelaTela = (int) ($this->entregar)(($this->os)())->id; // entregue pela tela às 9h: a trilha da OS guarda a hora
     Carbon::setTestNow('2026-10-20 10:00:00');
     app(RecursosDaGrafica::class)->ligarPorPadrao($this->biz->id); // a venda da OS liga às 10h
+    DB::table('comvis_os')->where('id', $pelaTela)->update(['updated_at' => '2026-10-20 11:30:00']); // alguém grava a OS de novo depois de ligar
     $depois = $entregue('2026-10-20 11:00:00');
     $amanha = $entregue('2026-10-21 09:00:00');
     $aberta = $this->novaOs('entrega');
@@ -820,13 +823,13 @@ it('UC-CVFEC-09 [V0] a OS entregue antes de a venda ligar fica como está: a fic
     /** [a ficha promete a venda, a ficha avisa que a venda não nasceu] */
     $ficha = fn (int $os) => [$venda->prometeVenda($this->biz->id, $os), $venda->faltouNascer($this->biz->id, Os::query()->where('comvis_os.business_id', $this->biz->id)->whereKey($os)->firstOrFail())];
 
-    expect([$ficha($ontem), $ficha($cedo), $ficha($depois), $ficha($amanha), $ficha($aberta)])->toBe([[false, false], [false, false], [true, true], [true, true], [true, false]]);
-    foreach ([$ontem, $cedo] as $antiga) { // pode ter sido lançada à mão: o botão não cria outra
+    expect([$ficha($ontem), $ficha($cedo), $ficha($pelaTela), $ficha($depois), $ficha($amanha), $ficha($aberta)])->toBe([[false, false], [false, false], [false, false], [true, true], [true, true], [true, false]]);
+    foreach ([$ontem, $cedo, $pelaTela] as $antiga) { // pode ter sido lançada à mão: o botão não cria outra
         $this->api('POST', "os/{$antiga}/venda")->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'lance a venda à mão'));
     }
-    expect(DB::table('comvis_os')->whereIn('id', [$ontem, $cedo])->whereNotNull('transaction_id')->count())->toBe(0);
+    expect(DB::table('comvis_os')->whereIn('id', [$ontem, $cedo, $pelaTela])->whereNotNull('transaction_id')->count())->toBe(0);
     $naFicha = fn (int $os) => $this->como($this->user, 'GET', "ordens/{$os}")->assertOk()->viewData('page')['props']['viraVenda']; // o que a tela recebe
-    expect([$naFicha($cedo), $naFicha($depois)])->toBe([false, true]);
+    expect([$naFicha($cedo), $naFicha($pelaTela), $naFicha($depois)])->toBe([false, false, true]);
 
     // Desligada na empresa, a ficha não promete venda de nenhuma.
     $this->desligar('faturar_os');
