@@ -9,9 +9,13 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use App\Notifications\AvisoDaLojaNotification;
 use App\Scopes\ScopeByBusiness;
+use App\Services\Support\SupportAccessService;
+use App\User;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher;
+use Ramsey\Uuid\Uuid;
 
 /**
  * whatsapp:channel-health-snapshot — observabilidade de saúde de canal (ADR 0288).
@@ -28,6 +32,9 @@ use Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher;
  * realtime no canal do business → surfacea na Caixa, (3) `mcp_alertas_eventos` →
  * a notificação que CHEGA no humano. Tira o alerta de "vive só no log do Hostinger"
  * pra "avisa de verdade + verificável sem SSH".
+ *
+ * LC-37 (2026-12-30): os três sinks acima não chegam a uma pessoa (`mcp_alertas_eventos` não tem entregador).
+ * Quarto sink: o sino da equipe da plataforma, repetido a cada dia enquanto o canal seguir caído.
  *
  * Fecha o pilar de observabilidade (dossiê 2026-06-18: 20% → o maior salto): a
  * queda passa a avisar sem ninguém olhar a tela. Decisão de alerta **PURA** em
@@ -117,6 +124,12 @@ class ChannelHealthSnapshotCommand extends Command
                 // não é null aqui (shouldAlert==true). Ambos best-effort.
                 $this->publishAlert($ch, $health, (float) $downMinNow, $threshold);
                 $this->persistAlert($ch, $health, (float) $downMinNow, $threshold, $now);
+            }
+
+            // Sino da equipe (LC-37): fora do `shouldAlert` de propósito. Aquele dispara uma vez por queda;
+            // este repete a cada dia enquanto o canal seguir caído, e a chave por dia impede o segundo aviso.
+            if (! $dryRun && $downMinNow !== null && $downMinNow >= $threshold) {
+                $this->avisarNoSino($ch, $health, (float) $downMinNow, $now);
             }
 
             $rows[] = [
@@ -236,6 +249,46 @@ class ChannelHealthSnapshotCommand extends Command
             ]);
         } catch (\Throwable $e) {
             Log::channel('single')->warning('whatsapp:channel-health-snapshot — falha ao persistir mcp_alertas_eventos: '.$e->getMessage());
+        }
+    }
+
+    /**
+     * Aviso no sino da equipe da plataforma: um por canal, por pessoa e por dia, enquanto o canal estiver caído.
+     * Existe porque `mcp_alertas_eventos` não tem entregador: em 21/12/2026 o alerta foi gravado em 8 minutos e
+     * ninguém soube por 9 dias (LC-37). Mesmo caminho do aviso das conferências (`AvisoDaConferencia`).
+     * Leva número do canal, empresa e tempo fora; sem telefone nem nome de contato. Nunca derruba a rotina.
+     */
+    private function avisarNoSino(Channel $ch, string $health, float $downMinutes, Carbon $now): void
+    {
+        if (! config('whatsapp.whatsmeow.health_alert_bell_enabled', true)) {
+            return;
+        }
+        try {
+            // `downStreak` olha só os 500 registros mais recentes (cerca de 41 h); numa queda de dias o tempo ficaria
+            // parado nisso. Aqui o início vem do banco: o primeiro registro caído depois do último registro bom.
+            $ultimoBom = DB::table('channel_health_snapshots')->where('channel_id', $ch->id)
+                ->whereNotIn('channel_health', self::DOWN_HEALTHS)->max('recorded_at');
+            $desde = DB::table('channel_health_snapshots')->where('channel_id', $ch->id)
+                ->whereIn('channel_health', self::DOWN_HEALTHS)
+                ->when($ultimoBom !== null, fn ($q) => $q->where('recorded_at', '>', $ultimoBom))->min('recorded_at');
+            if ($desde !== null) {
+                $downMinutes = max($downMinutes, (float) Carbon::parse($desde)->diffInMinutes($now));
+            }
+            $horas = (int) floor($downMinutes / 60);
+            $tempo = $horas >= 48 ? intdiv($horas, 24).' dias' : ($horas >= 1 ? "{$horas} h" : ((int) round($downMinutes)).' min');
+            $texto = "WhatsApp fora do ar: canal #{$ch->id} da empresa {$ch->business_id} está sem conexão há {$tempo} ({$health}). "
+                .'Mensagens de clientes não estão entrando por ele.';
+            $aviso = new AvisoDaLojaNotification($texto, '/atendimento/canais', "whatsapp_canal_caido:{$ch->id}:".$now->format('Y-m-d'));
+            foreach (app(SupportAccessService::class)->equipeDaPlataforma() as $pessoa) {
+                DB::table('notifications')->insertOrIgnore([
+                    'id' => Uuid::uuid5(Uuid::NAMESPACE_OID, "{$aviso->dia}:{$pessoa->id}")->toString(),
+                    'type' => AvisoDaLojaNotification::class, 'notifiable_type' => User::class, 'notifiable_id' => $pessoa->id,
+                    'data' => json_encode($aviso->toDatabase($pessoa), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    'read_at' => null, 'created_at' => $now, 'updated_at' => $now,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::channel('single')->warning('whatsapp:channel-health-snapshot: falha ao avisar no sino: '.$e->getMessage());
         }
     }
 
