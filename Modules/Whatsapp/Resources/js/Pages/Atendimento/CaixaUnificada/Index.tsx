@@ -190,6 +190,7 @@ export default function CaixaUnificadaIndex({
       if (
         healthEvent === 'whatsmeow.disconnected' ||
         healthEvent === 'whatsmeow.ban_detected' ||
+        healthEvent === 'whatsmeow.channel_alert' ||
         healthEvent === 'whatsmeow.paired'
       ) {
         router.reload({

@@ -220,7 +220,7 @@ git grep -n "adjustProductStock\|adjust-product-stock" -- routes/ resources/
   monta a lista de locais da tela (`BusinessLocation::forDropdown`): o que a lista não oferece, a rota
   não atende. É regra **dentro** da empresa; o isolamento entre empresas é UC-PFIX-02 e UC-PFIX-05.
 - **Regressão que defende:** a permissão por local valer só na lista da tela, e não na rota.
-- **Status: 🧪** — verde esperado.
+- **Status: 🧪** — verde esperado; nasceu vermelho nos dois casos (recibo no PR do conserto).
 
 ---
 
