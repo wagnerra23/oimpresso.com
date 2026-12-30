@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 88 |
+| US no SPEC | 87 |
 | CU no SDD | 10 |
 | Telas (.tsx) | 23 |
 | Telas com `casos.md` | 23 |
@@ -29,7 +29,6 @@ authority: generated
 |---|---|
 | `US-COMVIS-085` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Guardar o material para a OS aprovada — **P1** |
 | `US-COMVIS-086` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Metro real da bobina, dividido entre as OS — **P1** |
-| `US-COMVIS-088` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Uma empresa não vê nem altera orçamento, OS e produção de ou |
 
 ### Backlog — NÃO é lacuna
 
