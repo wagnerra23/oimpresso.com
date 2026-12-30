@@ -173,7 +173,9 @@ it('UC-VDNEG-09 · vendedor vê só os seus, gerente de equipe vê a equipe, que
     expect($ids($ana))->toBe([$a])->and($ids($lia))->toBe([$a])->and($ids(vdGerente()))->toBe([$a, $b]);
     $this->actingAs($ana)->get("/crm/negocios/{$b}")->assertNotFound();
     $this->actingAs($ana)->patch("/crm/funil/{$b}/etapa", ['etapa' => 'proposta'])->assertNotFound();
-    expect($this->actingAs($ana)->get('/crm/funil/exportar')->streamedContent())->not->toContain((string) $b.';');
+    // pela coluna Número: no texto solto, "26;" também casa com o ano de "Criado em"
+    $linhas = array_slice(explode("\n", trim($this->actingAs($ana)->get('/crm/funil/exportar')->assertOk()->streamedContent())), 1);
+    expect(array_map(fn ($l) => (int) str_getcsv($l, ';', '"', '')[0], $linhas))->toBe([$a]);
     $this->actingAs($ana)->post('/crm/negocios/em-massa', ['ids' => [$a, $b], 'etapa' => 'proposta']);
     expect(vdD($a)->stage)->toBe('proposta')->and(vdD($b)->stage)->toBe('lead');
     $this->actingAs($ana)->patch("/crm/negocios/{$a}", ['versao' => vdD($a)->versao, 'owner_user_id' => $beto->id])->assertSessionHasErrors('geral');
