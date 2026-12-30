@@ -8,6 +8,7 @@ owner: wagner
 last_run: "2026-12-30"
 ---
 
+> ℹ️ **`last_run` segue 2026-12-30 (G-6): nascem UC-COB-32..36 (C6 no detalhe e conta certa).** No `Index.tsx` muda só a permissão de cancelar, que passa para o detalhe. Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` 2026-12-29 → 2026-12-30 (G-6): nascem UC-COB-27..31 (cancelar).** O `Index.tsx` não muda; a regra é do servidor e vale também para o aplicativo. Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` 2026-12-24 → 2026-12-29 (G-6): nasce UC-COB-25.** O `Index.tsx` mudou no #13426 (UC-COB-24). Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` 2026-12-24 → 2026-12-29 (G-6): nasce UC-COBJ-08.** O `Index.tsx` mudou no #13426 (atalho e faixa dos arquivos do Inter, já no UC-COB-24); este PR não mexe na tela. Os demais UCs foram relidos, não reexecutados.
@@ -244,6 +245,34 @@ Pedido [W] 2026-12-24: a troca de arquivos fluida para quem usa ("Construir a te
 - **Teste:** `Modules/PaymentGateway/Tests/Feature/CancelarCobrancaJaPagaContratoTest.php` (MySQL).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
 
+## UC-COB-32 · A 2ª via do boleto do C6 sai pelo detalhe `[must]`
+- **Origem:** Eliana [E], 2026-12-30: *"termina o sistema então"*. O C6 não devolve endereço do PDF; o detalhe não tinha o botão.
+- **Aceite:** Dado um boleto do C6 em aberto ou pago · Quando clico em "Baixar PDF / 2ª via" · Então o sistema pede o PDF ao banco e ele abre em outra aba. Boleto cancelado não tem 2ª via. Banco fora do ar: a aba diz para tentar de novo. De outra empresa, 404 sem chamar o banco.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest.php` (MySQL) · `tests/js/cobranca-drawer-boleto-pdf.test.tsx`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
+## UC-COB-33 · Consultar o boleto no banco, pelo detalhe `[V0]` `[must]`
+- **Aceite:** Dado um boleto do C6 em aberto de 100,00, pago no banco por 103,50 · Quando clico em "Consultar" · Então a cobrança fica paga com 103,50 e a data do banco, e a conta é quitada uma vez. Em aberto lá, nada muda. Cancelado lá, fica cancelado aqui e a conta segue aberta. **Pago lá sem o valor informado: nada é baixado**, e a tela manda conferir no extrato. Sem resposta do banco, nada muda.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest.php` (MySQL) · `tests/js/cobranca-no-banco.test.tsx`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
+## UC-COB-34 · Cancelar o boleto no banco, pelo detalhe `[T0]` `[must]`
+- **Aceite:** Dado quem tem `financeiro.cobranca.cancelar` · Quando cancela com motivo · Então o banco cancela, a conta segue aberta e o log guarda quem, por quê e que foi pela tela. Sem a permissão, o botão não aparece e a rota responde 403; sem motivo, 422; nos dois o banco não é chamado. Recusado pelo banco: a cobrança continua valendo e, se foi emitida hoje, a tela sugere tentar amanhã. Já paga no banco: 409. Pergunta ao banco antes, como o UC-COB-27.
+- **Medido no sandbox do C6:** o boleto recusado no dia da emissão (29/12) foi cancelado no dia seguinte (204).
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest.php` (MySQL) · `tests/js/cobranca-no-banco.test.tsx`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
+## UC-COB-35 · O C6 é conferido sozinho, se a empresa ligar `[V0]` `[T0]`
+- **Aceite:** Dado boletos do C6 em aberto · Quando `paymentgateway:c6-conferir-boletos` roda · Então o pago vira pago uma vez, com o valor e a data do banco; o cancelado vira cancelado; o pago sem valor não é baixado e sai no resumo. `--dry-run` não grava. Uma empresa nunca toca a outra. Sem empresa indicada, a credencial de testes do banco fica de fora. **Nasce desligada** (`PAYMENTGATEWAY_C6_CONFERIR_BOLETOS`): dá baixa sozinha, então ligar é decisão [W].
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest.php` (MySQL).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
+## UC-COB-36 · A lista e o detalhe mostram a conta destino certa `[must]`
+- **Origem:** QA do C6 em 2026-12-29. A lista mandava o id de `accounts` e a tela procurava em `fin_contas_bancarias`: a conta sumia ou aparecia outra, e o filtro por conta errava junto.
+- **Aceite:** Dado um boleto emitido por uma conta · Quando abro a Cobrança · Então a lista e o detalhe mostram essa conta, e o filtro por ela traz esse boleto. No "Revisar" da "Nova cobrança", o selo é o do banco da conta escolhida.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest.php` (MySQL) · `tests/js/cobranca-no-banco.test.tsx`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.
@@ -252,6 +281,7 @@ Pedido [W] 2026-12-24: a troca de arquivos fluida para quem usa ("Construir a te
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-30 · [E+C] `UC-COB-32..36`: 2ª via, consultar e cancelar do C6 no detalhe; conferência automática do C6, desligada; conta destino certa na lista.
 - 2026-12-30 · [W+C] `UC-COB-27..31` (US-FIN-116): cancelar pergunta ao banco antes e nunca grava por cima de cobrança paga; o pagamento que chega depois da venda cancelada vira pendência.
 - 2026-12-29 · [W+C] `UC-COB-25`: a conta destino da "Nova cobrança" segue a conta em que o banco foi ligado, e só vem escolhida se tiver banco.
 - 2026-12-24 · [W+C] `UC-COB-24`: faixa com o passo de hoje do Inter e atalho "Arquivos do Inter".

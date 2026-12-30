@@ -29,4 +29,13 @@ return [
     | importa: se o retorno chegar antes do lançamento manual, o manual vira o duplicado).
     */
     'lancar_pagamento_na_venda' => env('PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Conferência automática dos boletos do C6 (UC-COB-35) — paymentgateway:c6-conferir-boletos
+    |--------------------------------------------------------------------------
+    | Default OFF: consulta o banco e dá baixa sozinha no que ele diz que foi pago. Antes de ligar, rodar com
+    | --business=N --dry-run. Ligar é decisão [W].
+    */
+    'c6_conferir_boletos' => env('PAYMENTGATEWAY_C6_CONFERIR_BOLETOS', false),
 ];
