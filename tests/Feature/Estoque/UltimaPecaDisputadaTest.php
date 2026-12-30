@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Support\GravacaoSimultanea;
+use Illuminate\Database\QueryException;
 use App\Exceptions\PurchaseSellMismatch;
 use App\TransactionSellLine;
 use App\Utils\TransactionUtil;
@@ -35,6 +37,8 @@ beforeEach(function () {
         return TransactionSellLine::findOrFail(DB::table('transaction_sell_lines')->insertGetId(['transaction_id' => $venda, 'product_id' => $this->peca->productId,
             'variation_id' => $this->peca->variationId(), 'quantity' => $qtd, 'unit_price' => 1, 'unit_price_inc_tax' => 1, 'item_tax' => 0]));
     };
+    // MariaDB de produção (11.6.2 em diante); o MySQL 8 não tem esta proteção.
+    $this->protegido = fn (): bool => (DB::select("SHOW VARIABLES LIKE 'innodb_snapshot_isolation'")[0]->Value ?? 'OFF') === 'ON';
     $this->casar = fn (TransactionSellLine $l, array $pos = []) => app(TransactionUtil::class)
         ->mapPurchaseSell(['id' => S::BIZ, 'accounting_method' => 'fifo', 'location_id' => $this->local, 'pos_settings' => $pos], [$l], 'purchase');
 });
@@ -65,8 +69,16 @@ it('UC-EST-66 · quem chega depois não leva a última peça que o outro acabou 
     // Controle: a leitura comum da minha transação ainda enxerga a peça, que é o que enganava a venda.
     expect((float) DB::table('purchase_lines')->where('id', $this->lote)->value('quantity_sold'))->toBe(0.0);
 
-    expect(fn () => ($this->casar)($minha))->toThrow(PurchaseSellMismatch::class);
+    try {
+        ($this->casar)($minha);
+        $recusa = null;
+    } catch (PurchaseSellMismatch|QueryException $e) {
+        $recusa = $e;
+    }
     DB::rollBack();
+    // O MariaDB da produção recusa a leitura velha antes da conta; o MySQL deixa a conta ver que não há peça.
+    expect($recusa)->not->toBeNull();
+    ($this->protegido)() ? expect(GravacaoSimultanea::mensagemDe($recusa))->toBe(GravacaoSimultanea::MENSAGEM) : expect($recusa)->toBeInstanceOf(PurchaseSellMismatch::class);
     expect((float) DB::table('purchase_lines')->where('id', $this->lote)->value('quantity_sold'))->toBe(1.0);
 });
 
@@ -76,6 +88,11 @@ it('UC-EST-66 · na empresa que aceita vender sem saldo, a segunda venda passa s
     DB::table('purchase_lines')->where('id', $this->lote)->value('quantity_sold');
     DB::connection('outra')->table('purchase_lines')->where('id', $this->lote)->increment('quantity_sold', 1);
 
+    if (($this->protegido)()) {
+        expect(fn () => ($this->casar)($minha, ['allow_overselling' => 1]))->toThrow(QueryException::class);
+        DB::rollBack();
+        DB::beginTransaction(); // a pessoa grava de novo, e agora a leitura já vê o que o outro deixou
+    }
     ($this->casar)($minha, ['allow_overselling' => 1]);
     DB::commit();
     expect((float) DB::table('purchase_lines')->where('id', $this->lote)->value('quantity_sold'))->toBe(1.0)
