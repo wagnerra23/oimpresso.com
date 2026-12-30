@@ -77,10 +77,6 @@ small{font-size:var(--t1);color:var(--text-dim)}
 .fora strong{font-weight:500}.fora span{color:var(--text-dim)}
 .av{width:26px;height:26px;border-radius:8px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-weight:600;flex:none}
 h1{font-size:var(--t3);font-weight:600}
-.st{display:flex;align-items:center;gap:7px;font-size:var(--t1);color:var(--text-dim);white-space:nowrap}
-.st::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pos)}
-.st.off::before{background:var(--text-dim)}
-.ex{font-size:var(--t1);color:var(--text-dim);border:1px solid var(--border);border-radius:99px;padding:0 9px;white-space:nowrap}
 .abre{display:flex;gap:4px;margin-left:auto}
 .abre button{display:flex;align-items:center;gap:7px;border:0;background:none;border-radius:8px;min-height:36px;padding:4px 11px;color:var(--text-dim);font-weight:500;white-space:nowrap}
 .abre button:hover{background:var(--bg-2);color:var(--text)}
@@ -110,7 +106,13 @@ h1{font-size:var(--t3);font-weight:600}
 .hs{flex:none;width:var(--lw,248px);border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;gap:8px;padding:8px;overflow:hidden}
 .hs .cp{min-height:34px}
 .hl{flex:1;overflow-y:auto;scrollbar-width:thin;display:grid;align-content:start;gap:1px}
-.hl .gh,.ht{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 3px;font-size:var(--t1);font-weight:500;color:var(--text-dim)}
+/* barra de rolagem fina, sem setas e sem trilho, no vão da borda; discreta parada, mais forte com o mouse nela ([W] 2026-12-30: "melhorar a barra de rolagem"). Fora do Chrome fica a fina do navegador */
+@media(hover:hover) and (pointer:fine){@supports selector(::-webkit-scrollbar){.hl,.thread,.fp,.lc{scrollbar-width:auto!important;scrollbar-color:auto!important}
+.hl::-webkit-scrollbar,.thread::-webkit-scrollbar,.fp::-webkit-scrollbar,.lc::-webkit-scrollbar{width:8px}.hl::-webkit-scrollbar-button,.thread::-webkit-scrollbar-button,.fp::-webkit-scrollbar-button,.lc::-webkit-scrollbar-button{display:none}.hl::-webkit-scrollbar-track,.thread::-webkit-scrollbar-track,.fp::-webkit-scrollbar-track,.lc::-webkit-scrollbar-track{background:transparent}
+.hl::-webkit-scrollbar-thumb,.thread::-webkit-scrollbar-thumb,.fp::-webkit-scrollbar-thumb,.lc::-webkit-scrollbar-thumb{min-height:40px;border:2px solid transparent;border-radius:99px;background:color-mix(in oklab,var(--text-dim) 32%,transparent) content-box}
+.hl::-webkit-scrollbar-thumb:hover,.thread::-webkit-scrollbar-thumb:hover,.fp::-webkit-scrollbar-thumb:hover,.lc::-webkit-scrollbar-thumb:hover{background-color:var(--text-dim)}}
+.hl{margin-right:-8px;scrollbar-gutter:stable}}
+.hl .gh{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 3px;font-size:var(--t1);font-weight:500;color:var(--text-dim)}
 .hs .hi{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 8px;border:0;border-radius:8px;background:none;text-align:left}
 .hs .hi span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hs .hi:hover{background:var(--bg-2)}
@@ -139,8 +141,11 @@ h1{font-size:var(--t3);font-weight:600}
 .hs .hi.e-nova .nm{font-weight:600;color:var(--text)}.hs .hi.e-conc .nm,.hs .hi.e-adi .nm{color:var(--text-dim)}.hs .hi.e-conc .mi{opacity:.6}
 .pq{display:block;min-width:0}.pq p{margin:0 0 6px}.pq ul{margin:0;padding-left:18px}.pq li{margin:0 0 6px}
 .fh{margin:6px 8px 2px;font-size:11.5px;color:var(--text-dim)}.fo .es{flex:none;width:15px}.fo .es svg{color:inherit}.fo span:not(.es){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hs .hi.ln{gap:6px}.hs .hi.ln .nm{flex:1 1 0;min-width:0;text-overflow:clip}.hs .hi.ln .nm.dg{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}.hs .hi.ln .mi{margin-right:2px}
-.fl{position:relative;display:flex;gap:4px;padding:2px 0 6px}.fb{height:28px;min-width:28px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:8px;background:none;color:var(--text-dim);padding:0 6px;font-size:var(--t1)}.fb svg{flex:none;width:15px;height:15px}.fb .seta{width:12px;height:12px;transform:rotate(90deg)}.fb:hover,.fb[aria-expanded=true]{background:var(--bg-2);color:var(--text)}.fb.on{color:var(--accent)}.fb[data-a=novoas]{margin-left:auto}
-.fp{position:absolute;z-index:5;top:32px;left:0;right:0;display:grid;gap:1px;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.28)}
+/* topo da lista numa linha só ([W] 2026-12-30: "tudo em uma linha, procura, filtro e o novo"): o filtro mora dentro da procura e o + reúne os dois "novo" */
+.lb{position:relative;flex:none;display:flex;align-items:center;gap:4px}.pb{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:34px;padding:0 3px 0 9px;border:1px solid var(--border);border-radius:8px}.pb:focus-within{border-color:var(--accent)}.pb>svg{flex:none;width:14px;height:14px;color:var(--text-dim)}
+.pb input{flex:1;min-width:0;height:100%;border:0;padding:0;background:none;color:var(--text);font:inherit;font-size:var(--t2);text-overflow:ellipsis}.pb input:focus{outline:0}.pb input::-webkit-search-cancel-button{display:none}#hf{flex:none;display:flex}#hn:empty{display:none}
+.fb{height:28px;min-width:28px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:8px;background:none;color:var(--text-dim);padding:0 6px;font-size:var(--t1)}.fb svg{flex:none;width:15px;height:15px}.fb:hover,.fb[aria-expanded=true]{background:var(--bg-2);color:var(--text)}.fb.on{background:var(--accent-soft);color:var(--accent)}.lb>.fb{height:34px;min-width:34px}.lb>.fb svg{width:17px;height:17px}
+.fp{position:absolute;z-index:5;top:38px;left:0;right:0;max-height:calc(100vh - 124px);overflow-y:auto;scrollbar-width:thin;display:grid;gap:1px;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.28)}
 .fo{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 8px;border:0;border-radius:6px;background:none;color:var(--text);text-align:left}.fo svg{flex:none;width:15px;height:15px;color:var(--text-dim)}.fo span{flex:1}.fo small{color:var(--text-dim)}.fo:hover{background:var(--bg-2)}.fo[aria-checked=true]{background:var(--accent-soft)}.fo[aria-checked=true] svg{color:var(--accent)}
 .hs .hi.om{color:var(--text-dim)}.hs .hi.om span{flex:0 1 auto}.hs .hi.om small{flex:1}.omf .hi{padding-left:8px;color:var(--text-dim)}
 .mt{display:flex;align-items:baseline;gap:14px}.mt .hora{margin-left:auto}
@@ -196,9 +201,6 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
 .comp .in{gap:6px}
 /* ela terminou algo e a mensagem ficou fora da vista */
 .chegou{display:block;margin:0 auto 6px;border-radius:99px;color:var(--accent-tx)}
-.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-.chips button{flex:none;border:1px solid var(--border);background:none;border-radius:99px;padding:3px 12px;min-height:30px;font-size:var(--t2);white-space:nowrap;color:var(--text-dim)}
-.chips button:hover{color:var(--text);background:var(--bg-2)}
 .campo{display:flex;align-items:center;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px}
 .campo:focus-within{border-color:var(--accent)}
 .campo input{flex:1;border:0;background:none;padding:6px 8px;min-height:36px;outline:0;font-size:var(--t3)}
@@ -208,6 +210,7 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
 .campo button.ir:hover{background:var(--accent-hi)}
 .campo button.on{color:var(--neg)}
 .campo svg{width:18px;height:18px}
+.campo input{min-width:0;text-overflow:ellipsis}.campo button.dt{width:auto;height:24px;padding:0 8px;margin-right:4px;border:1px solid var(--border);border-radius:6px;font-size:var(--t1)}.campo input:not(:placeholder-shown)~.dt{display:none}.tq{display:none}@media(pointer:coarse),(max-width:600px){.tc{display:none}.tq{display:inline}}
 .pe{text-align:center;font-size:var(--t1);color:var(--text-dim)}
 .faz{position:absolute;bottom:calc(100% + 4px);left:0;right:0;margin:0 auto;width:min(100% - 32px,760px);background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 34px -14px rgb(0 0 0/.45);padding:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;z-index:2}
 .faz button{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;text-align:left;border:0;background:none;border-radius:8px;padding:9px 10px;line-height:1.35}
@@ -340,13 +343,13 @@ th{color:var(--text-dim);font-weight:500}
 .num3 b{display:block;font-size:var(--t3);font-weight:600;white-space:nowrap}
 
 /* falta espaço no topo: some o estado, depois o nome dos botões (fica no título e para leitor de tela) */
-@container jana (max-width:859px){.st{display:none}}
+
 /* [W] 2026-12-18 (nota 85, barra a 1280 px): com abas abertas e pouco espaço, o estado vira só o ponto
    (o texto fica no título e para leitor de tela) e as abas ganham a largura, para o nome não cortar em 12 letras */
-@container jana (max-width:1100px){.top:has(#abt:not([hidden])) .st{font-size:0;gap:0}.top:has(#abt:not([hidden])) .abas{max-width:58%}}
+@container jana (max-width:1100px){.top:has(#abt:not([hidden])) .abas{max-width:58%}}
 /* celular: só a conversa, o campo e um ícone. O resto mora atrás dele */
 @container jana (max-width:679px){.hb,.abre button:not(#ab-menu):not(#ab-tela){display:none!important}.abre #ab-tela{display:flex}.abre #ab-menu{display:flex;position:relative}.abre #ab-menu b{position:absolute;top:1px;right:0}}
-@container jana (max-width:639px){.abre button{width:44px;min-height:44px;padding:0;justify-content:center}.abre button span,.ex span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.abre svg{width:20px;height:20px}}
+@container jana (max-width:639px){.abre button{width:44px;min-height:44px;padding:0;justify-content:center}.abre button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.abre svg{width:20px;height:20px}}
 .telas{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:4px}
 .ficha{border:1px solid var(--border);border-radius:8px;overflow:hidden}
 .seg-vt{display:inline-flex;justify-self:start;border:1px solid var(--border);border-radius:8px;overflow:hidden}.seg-vt button{min-height:32px;padding:0 12px;background:none;border:0;color:inherit;font:inherit;cursor:pointer}.seg-vt button[aria-pressed=true]{background:var(--border);font-weight:600}
@@ -362,20 +365,20 @@ th{color:var(--text-dim);font-weight:500}
 @media(max-width:600px){.abas{display:none}.abas-m{display:block}.lt.reg{display:flex}.app{grid-template-columns:minmax(0,1fr)}.sb{display:none}}
 /* sem espaço para os dois: o painel cobre a conversa */
 @container jana (max-width:679px){.lado,.lado.larga{position:absolute;inset:0;width:100%;border:0;z-index:3}.divisa{display:none}}
-@container jana (max-width:999px){.hs{position:absolute;inset:0 auto 0 0;width:min(320px,100%);z-index:4;box-shadow:18px 0 40px -18px rgb(0 0 0/.5)}}
-@container jana (max-width:679px){.hs{width:100%;border:0;box-shadow:none}.cam{max-width:16ch}.cam:not(:empty)+.st+.ex{display:none}}
+@container jana (max-width:999px){.hs.sob{position:absolute;inset:0 auto 0 0;width:min(320px,100%);z-index:4;box-shadow:18px 0 40px -18px rgb(0 0 0/.5)}}
+@container jana (max-width:679px){.hs.sob{width:100%;border:0;box-shadow:none}.cam{max-width:16ch}}
 /* conversa estreita ao lado do painel: o botão principal ocupa a linha e os outros dividem a de baixo */
 @container chat (max-width:520px){.card .bt .btn.p{flex:1 1 100%}.card .bt .btn:not(.p){flex:1 1 auto;padding-inline:6px;white-space:nowrap}}
 @container jana (max-width:600px){.top,.corpo{--t1:var(--fs-4);--t2:var(--fs-5);font-size:var(--t2)}
 .top{gap:8px;padding:2px 6px 2px 12px;min-height:56px}.abre{gap:0}.abre button{width:40px}
-.thread{padding:4px 12px 10px}.comp{padding-inline:12px}.com-cartao+.comp .chips,.pe{display:none}.faz{width:calc(100% - 24px)}
+.thread{padding:4px 12px 10px}.comp{padding-inline:12px}.pe{display:none}.faz{width:calc(100% - 24px)}
 .manha{padding:12px}.manha h2{font-size:var(--t4)}
 .card .bt .btn.p{flex:1 1 100%}.card .bt .btn:not(.p){flex:1 1 auto;padding-inline:6px;white-space:nowrap}
 .lc{padding-inline:12px}.lt{padding-left:12px}.campo input,.lado .campo input,.cp,.row select{font-size:16px}}
 /* toque: alvo de dedo em qualquer largura; com mouse fica compacto */
-@media(pointer:coarse),(max-width:600px){.card .bt .btn,.abre button,.lt button{min-height:44px}.hs .hi,.hs .cp,.btn.m1,.gx .btn,.fo{min-height:40px}.fb{height:40px;min-width:40px}.fp{top:44px}.hl .gh button,.ht button{width:40px;height:40px}.lk{min-height:30px}.campo button{width:42px;height:42px}.t{padding-block:10px}}
+@media(pointer:coarse),(max-width:600px){.card .bt .btn,.abre button,.lt button{min-height:44px}.hs .hi,.hs .cp,.btn.m1,.gx .btn,.fo{min-height:40px}.pb{height:44px}.pb input{font-size:16px}.fb{height:40px;min-width:40px}.lb>.fb{height:44px;min-width:44px}.fp{top:48px}.hl .gh button{width:40px;height:40px}.lk{min-height:30px}.campo button{width:42px;height:42px}.campo button.dt{height:40px;padding:0 10px}.t{padding-block:10px}}
 /* tela baixa (celular deitado): a altura vai para a conversa */
-@media(max-height:500px){.top,.lt{min-height:40px}.abre button,.lt button{min-height:38px}.comp .chips,.pe:not(.voz){display:none}}
+@media(max-height:500px){.top,.lt{min-height:40px}.abre button,.lt button{min-height:38px}.pe:not(.voz){display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* resumo da manhã recolhido, como na tela viva */
 .resumo{margin-top:4px;font-size:var(--fs-3)}.resumo summary{cursor:pointer;color:var(--accent-tx);width:max-content;display:list-item;list-style:disclosure-closed;min-height:0;border-top:0}.resumo[open] summary{list-style:disclosure-open}.resumo p{margin-top:4px;white-space:pre-line}
@@ -391,7 +394,7 @@ th{color:var(--text-dim);font-weight:500}
   <div class="g">Cadastro <span>›</span></div><div class="g">Comercial <span>›</span></div><div class="g">Finanças <span>›</span></div><div class="g">Fiscal <span>›</span></div><div class="g">Produção <span>›</span></div><div class="g">Estoque <span>›</span></div><div class="g">RH <span>›</span></div><div class="g">Sistema <span>›</span></div>
 </nav>
 <div class="main">
-  <header class="top"><div class="hb"><button id="abh" data-a="hist" aria-controls="hs" aria-expanded="false" aria-label="Conversas" title="Conversas (Alt+Shift+C)" aria-keyshortcuts="Alt+Shift+C"></button></div><span class="av" aria-hidden="true">J</span><h1><button class="h1b" data-as="tudo" title="Voltar à conversa de hoje">Jana</button></h1><span class="cam" id="cam"></span><span class="st" id="st"></span><span class="ex"><span>Dados de </span>exemplo</span><div class="abre" id="abre"></div><div class="abas" id="abt" role="group" aria-label="Abertos ao lado" hidden></div></header>
+  <header class="top"><div class="hb"><button id="abh" data-a="hist" aria-controls="hs" aria-expanded="false" aria-label="Conversas" title="Conversas (Alt+Shift+C)" aria-keyshortcuts="Alt+Shift+C"></button></div><span class="av" aria-hidden="true">J</span><h1><button class="h1b" data-as="tudo" title="Voltar à conversa de hoje">Jana</button></h1><span class="cam" id="cam"></span><div class="abre" id="abre"></div><div class="abas" id="abt" role="group" aria-label="Abertos ao lado" hidden></div></header>
   <div class="fora" id="fora" role="alert" hidden><strong>A Jana não consegue responder agora</strong><span>A IA que ela usa parou de responder hoje às 14:05, por falta de crédito na conta da IA. Quando ela voltar, a Jana responde de novo.</span></div>
   <div class="corpo"><nav class="hs" id="hs" aria-label="Conversas" hidden></nav><div class="sp" id="sp" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="hs" aria-label="Largura da lista" title="Arraste para mudar a largura da lista. Duplo clique volta ao padrão." hidden></div><section class="chat" id="chat" aria-label="Conversa com a Jana"></section><div class="divisa" id="divisa" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="lado" aria-label="Largura do painel" title="Arraste para dividir. Dois cliques voltam ao padrão."></div><aside class="lado" id="lado" hidden></aside></div>
 </div>
@@ -541,16 +544,16 @@ const ASS=[
  /* lista como caixa de entrada ([W] 2026-12-30, "faz a versão"): up = prévia da última mensagem · nl = ainda não vista (nome em negrito) · canal sem ult não teve movimento e fica em Outros módulos */
  /* ult/uh = última mensagem recebida no canal: a lista vem ordenada por ela, a mais recente em cima ([W] 2026-12-30: "quero ordenado pela última mensagem recebida") */
  /* canais = módulos do sistema, com os nomes do menu ([W] 2026-12-30: "cada módulo do sistema pode ser um canal") */
- {k:'cob',up:'3 boletos pagos',nl:0,ult:680,uh:'11h20',n:'Finanças',d:[0,3],mem:['Primeiro lembrete só 2 dias depois de vencer','Cliente com mais de 2 anos recebe mensagem, não ligação','Conta de consumo paga no dia do vencimento'],u:3,q:['Quem está devendo?','Como está o caixa da semana?']},
- {k:'ven',up:'Loja sem erro',nl:0,ult:840,uh:'14h',n:'Comercial',d:[4,6,7],mem:['Orçamento parado volta no 5º dia','Sincronização da loja virtual que deu certo não precisa de aviso'],u:1,q:['Faça um relatório das vendas do mês']},
- {k:'prod',up:'Aviso de atraso',nl:0,ult:360,uh:'6h',n:'Produção',d:[1],mem:['Adesivo de porta leva 1 dia a mais no calor','Avisar o cliente assim que o prazo mudar'],u:4,q:['O que pode atrasar?']},
- {k:'est',up:'Diferença em 2 itens',nl:0,ult:485,uh:'8h05',n:'Estoque',d:[2,12],mem:['Lona 440 g: pedir quando faltar menos de 15 metros'],q:['O que deu diferença na conferência de estoque?']},
- {k:'fis',dia:'Ontem',up:'Nota recusada',nl:0,ult:-420,uh:'ontem',n:'Fiscal',d:[5],mem:['Nota fiscal sempre passa por você'],q:[]},
- {k:'sis',up:'WhatsApp fora do ar',nl:0,ult:580,uh:'9h40',n:'Atendimento',d:[11],mem:['O WhatsApp do Suporte é o número dos clientes'],q:['O WhatsApp está no ar?']},
- {k:'cad',n:'Cadastro',mem:[],q:[]},
- {k:'rh',n:'RH',mem:[],q:[]},
- {k:'cfg',n:'Sistema',mem:[],q:[]},
- {k:'cham',dia:'Ontem',up:'3 chamados esperam',nl:0,ult:-600,uh:'ontem',n:'Chamados',d:[8,9,10],mem:['O Claude tenta primeiro. Se não conseguir, a equipe pega'],q:['Quais chamados ainda ninguém pegou?']}];
+ {k:'cob',up:'3 boletos pagos',nl:0,ult:680,uh:'11h20',n:'Finanças',d:[0,3],mem:['Primeiro lembrete só 2 dias depois de vencer','Cliente com mais de 2 anos recebe mensagem, não ligação','Conta de consumo paga no dia do vencimento'],u:3},
+ {k:'ven',up:'Loja sem erro',nl:0,ult:840,uh:'14h',n:'Comercial',d:[4,6,7],mem:['Orçamento parado volta no 5º dia','Sincronização da loja virtual que deu certo não precisa de aviso'],u:1,dica:'Faça um relatório das vendas do mês'},
+ {k:'prod',up:'Aviso de atraso',nl:0,ult:360,uh:'6h',n:'Produção',d:[1],mem:['Adesivo de porta leva 1 dia a mais no calor','Avisar o cliente assim que o prazo mudar'],u:4,dica:'O que pode atrasar?'},
+ {k:'est',up:'Diferença em 2 itens',nl:0,ult:485,uh:'8h05',n:'Estoque',d:[2,12],mem:['Lona 440 g: pedir quando faltar menos de 15 metros'],dica:'O que deu diferença na conferência de estoque?'},
+ {k:'fis',dia:'Ontem',up:'Nota recusada',nl:0,ult:-420,uh:'ontem',n:'Fiscal',d:[5],mem:['Nota fiscal sempre passa por você']},
+ {k:'sis',up:'WhatsApp fora do ar',nl:0,ult:580,uh:'9h40',n:'Atendimento',d:[11],mem:['O WhatsApp do Suporte é o número dos clientes'],dica:'O WhatsApp está no ar?'},
+ {k:'cad',n:'Cadastro',mem:[]},
+ {k:'rh',n:'RH',mem:[]},
+ {k:'cfg',n:'Sistema',mem:[]},
+ {k:'cham',dia:'Ontem',up:'3 chamados esperam',nl:0,ult:-600,uh:'ontem',n:'Chamados',d:[8,9,10],mem:['O Claude tenta primeiro. Se não conseguir, a equipe pega'],dica:'Quais chamados ainda ninguém pegou?'}];
 /* cada conversa anterior abre inteira e continua de onde parou; "h" separa conversa de assunto */
 HIST.forEach((h,i)=>ASS.push({k:'h'+i,n:h[1],h:1,dia:h[0]}));
 const REV='M4 5v5h5M4.6 10a8 8 0 1 1-.4 4M12 8v4l3 2',LAP='M4 20h4L19 9l-4-4L4 16zM13 7l4 4';
@@ -568,6 +571,10 @@ const EST={nova:['Nova',PONTO],esp:['Esperando você',PONTO],trab:['A Jana está
 const est=d=>d.s==='sim'||d.s==='nao'?'conc':d.s==='depois'?'adi':d.eq?'trav':d.k==='cham'?'pronta':d.novo?'nova':'esp';
 /* conferência pedida pela pessoa: ela abre uma tarefa, a Jana pesquisa e traz os dados ([W]: "se ele quiser auditar algo abre uma tarefa e a ia pesquisa") */
 const PED=[];
+/* ordem da lista = chegada ([W] 2026-12-30: "é por ordem de chegada os assuntos tudo igual"): o último que chegou em cima; urgente não sobe, concluída não desce e decidir não muda ninguém de lugar.
+   Hora em minutos do dia, negativa = ontem; o que nasce durante o uso recebe a vez seguinte. Decisão sem hora própria chegou no resumo das 6h */
+let vez=1e6;const CHEGA={11:580,12:486,5:-420,8:-600,9:-601,10:-602},chega=d=>CHEGA[d.id]??360-d.id/100,minutos=h=>{const [a,b]=h.split('h');return a*60+ +(b||0);},naVez=x=>x.o??=++vez;
+TAR.forEach((x,i)=>x.o=420-i);ASS.filter(a=>a.h).forEach((a,i)=>a.o=-700-i);
 const semAc=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
 /* a pesquisa é de verdade, sobre os dados que o protótipo tem: procura as palavras do pedido nas tarefas, nos avisos, no que a Jana notou e no que foi combinado em cada módulo, e traz cada achado com a origem */
 const pesquisa=p=>{const pal=[...new Set(semAc(p).split(/[^a-z0-9%]+/).filter(w=>w.length>3&&!/^(confira|conferir|quero|quais|sobre|deste|desta|esse|essa|para|como|todos|todas|acima|abaixo|mais|menos|veja|audite|auditar)$/.test(w)))],bate=x=>pal.filter(w=>semAc(x).includes(w)).length;
@@ -582,23 +589,29 @@ const abertas=()=>DEC.filter(d=>d.s==='aberta'&&vejo(d)).sort((a,b)=>(b.u||0)-(a
 const fila=()=>abertas().filter(d=>aqui(d.id));
 /* a mensagem entra no assunto da decisão; sem decisão, no assunto aberto */
 const txt=h=>new DOMParser().parseFromString(String(h||''),'text/html').body.textContent.trim();
+/* resposta de chamado é um assunto da lista, não um aviso flutuante ([W] 2026-12-30). Lê window.CHAMADOS, a mesma lista do botão Reclamar ou sugerir; abrir o assunto marca como lida nos dois */
+const chamadoDe=a=>window.CHAMADOS?.lista.find(x=>x.id===a.ch);
+let a0=0;const chamados=()=>{const C=window.CHAMADOS;if(!C)return;C.lista.filter(x=>x.autor===C.EU&&(x.status==='closed'?x.resposta&&!x.lida:x.aguardando)).forEach(x=>{const k='ch'+x.id,perg=x.status!=='closed',r=perg?x.conversa?.filter(c=>c.eq).pop()?.t||'A equipe precisa de uma informação sua.':x.resposta;let a=ASS.find(y=>y.k===k);if(a&&a.r===r)return;
+ if(!a){ASS.push(a={k,ch:x.id,h:1,dia:'Hoje',o:a0?++vez:700});CHAT.push({eu:x.texto,as:k});}a.r=r;a.n=perg?'A equipe tem uma pergunta sobre o chamado '+x.id:'Seu chamado '+x.id+' foi respondido';
+ CHAT.filter(c=>c.as===k).forEach(c=>delete c.op);CHAT.push({j:'<p><b>'+(perg?'Pergunta':'Resposta')+' da equipe:</b> '+esc(r)+'</p>',as:k,op:[[perg?'Responder':'Ainda não resolveu','rel|'+x.id]]});});};
+const chamadoLido=a=>{const x=a.ch&&chamadoDe(a);if(x&&x.status==='closed'&&!x.lida)window.CHAMADOS.lista=window.CHAMADOS.lista.map(y=>y.id===x.id?{...y,lida:true}:y);};
 const fala=(...m)=>{CHAT.push(...CHEGOU.splice(0));aviso=false;m.forEach(c=>{c.vis=VIS;c.as=c.as||dono(c.ap??(c.ids?.length===1?c.ids[0]:-1))||as;const B=assunto(c.as);if(B&&!B.h&&!B.av&&B.k!=='tudo'){B.ult=1e6+CHAT.length+m.indexOf(c);B.dia='Hoje';B.nv=1;B.up=curto(c.eu||(c.ids?DEC[c.ids[0]].c:txt(c.j)),19);B.nl=c.as!==as&&!c.eu?1:0;}});CHAT.push(...m);const A=assunto(as),u=m.find(c=>c.eu&&c.as===as);if(A.nova&&u){A.n=u.eu;A.nova=0;}};
 const diz=t=>{$('#live').textContent=t;};
 const emReg=()=>!!pn&&/^(tela|doc)/.test(sub||'');
-const topo=()=>{const n=abertas().length,an=TAR.filter(x=>!x.off).length;$('#nsb').textContent=n;$('#nsb').hidden=!n;$('#cam').textContent=as==='tudo'?'':assunto(as).n;lista();
- $('#st').title=$('#st').textContent=pausa?'Em pausa':an?'Trabalhando em '+pl(an,'tarefa','tarefas'):'Sem tarefas agora';$('#st').classList.toggle('off',pausa||!an);
+const topo=()=>{const n=abertas().length;$('#nsb').textContent=n;$('#nsb').hidden=!n;$('#cam').textContent=as==='tudo'?'':assunto(as).n;lista();
  $('#abre').innerHTML=LADO.map(([k,l,i])=>\`<button id="ab-\${k}" data-pn="\${k}" aria-expanded="\${pn===k&&!emReg()}" aria-controls="lado" aria-label="\${l}\${conta(k)?', '+conta(k)+(k==='tarefas'?' esperando você':' para ver'):''}" title="\${l}\${AT[k]?' ('+AT[k]+')':''}"\${AT[k]?\` aria-keyshortcuts="\${AT[k]}"\`:''}>\${ic(i)}<span>\${l}</span>\${conta(k)?\`<b aria-hidden="true">\${conta(k)}</b>\`:''}</button>\`).join('')+\`<button id="ab-menu" data-pn="menu" aria-expanded="\${!!pn}" aria-controls="lado" aria-label="Abrir o resto\${n?\`, \${n} esperando você\`:''}" title="Mais">\${ic('M4 7h16M4 12h16M4 17h16')}\${n?\`<b aria-hidden="true">\${n}</b>\`:''}</button>\`+(AB().length&&!pn?\`<button id="ab-tela" data-a="tela" aria-controls="lado" aria-label="Voltar à tela. Abertas: \${AB().length}" title="Tela">\${ic('M4 5h16v14H4zM4 9h16')}<span>Tela</span></button>\`:'');};
 const AT={tarefas:'Alt+Shift+T',ajustes:'Alt+Shift+A'};
 const conta=k=>k==='tarefas'?abertas().length:k==='prontos'?DOCS.filter(d=>d.nv).length:0;
 const volteFoco=k=>[$('#ab-'+k),$('#ab-menu'),$('#q')].find(x=>x?.offsetParent)?.focus({preventScroll:true});
 
 /* ---- conversas: nova, busca, assuntos e anteriores ---- */
-const sobrepoe=()=>larg()<1000;
-const lista=()=>{const e=$('#hs');e.hidden=!hAb;$('#abh').setAttribute('aria-expanded',hAb);$('.corpo').style.setProperty('--hs',hAb&&!sobrepoe()?LW+'px':'0px');if(sobrepoe())e.style.removeProperty('--lw');else e.style.setProperty('--lw',LW+'px');$('#sp').hidden=!hAb||sobrepoe();if(!hAb)return;
- if(!$('#hl'))e.innerHTML=\`<p class="ht">Conversas<button data-a="novac" aria-label="Nova conversa" title="Nova conversa">\${ic(MAIS)}</button></p><input type="search" class="cp" id="bh" placeholder="Procurar conversas" aria-label="Procurar conversas"><div class="hl" id="hl"></div>\`;
+/* a lista só fecha no botão ([W] 2026-12-30: "pode manter aberto, só fecha se clicar no botão de novo"). Fica ao lado da conversa; só passa por cima quando há painel aberto e não cabem os três. No celular ela toma a tela, então escolher um assunto mostra a conversa */
+const sobrepoe=()=>larg()<(pn?1000:680),largLista=()=>Math.max(200,Math.min(LW,larg()-420));
+const lista=()=>{const e=$('#hs');e.hidden=!hAb;e.classList.toggle('sob',sobrepoe());$('#abh').setAttribute('aria-expanded',hAb);$('.corpo').style.setProperty('--hs',hAb&&!sobrepoe()?largLista()+'px':'0px');if(sobrepoe())e.style.removeProperty('--lw');else e.style.setProperty('--lw',largLista()+'px');$('#sp').hidden=!hAb||sobrepoe();if(!hAb)return;
+ if(!$('#hl'))e.innerHTML=\`<div class="lb"><div class="pb">\${ic('M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M20 20l-4-4')}<input type="search" id="bh" autocomplete="off"><span id="hf"></span></div><button class="fb" data-a="novo" aria-haspopup="menu" aria-label="Novo" title="Novo">\${ic(MAIS)}</button><div id="hm"></div></div><div id="hn"></div><div class="hl" id="hl"></div>\`;
  const q=bus.trim().toLowerCase(),tem=a=>!q||(a.n+' '+CHAT.filter(c=>c.as===a.k).map(c=>(c.eu||'')+' '+(c.j||'')).join(' ')).toLowerCase().includes(q);
  const it=a=>{const n=a.av?AVS.filter(x=>!x.l).length:a.d?abertas().filter(d=>a.d.includes(d.id)).length:0;return \`<button class="hi" data-as="\${a.k}" title="\${esc(a.n)}"\${a.k===as?' aria-current="true"':''}><span class="mi">\${ic(a.h?BAL:MI[a.k]||MI._)}</span><span>\${esc(a.h?curto(a.n,24):a.n)}</span>\${n?\`<b\${a.av?' class="nv"':''} aria-label="\${a.av?pl(n,'mensagem não lida','mensagens não lidas'):pl(n,'tarefa espera','tarefas esperam')+' você'}">\${n}</b>\`:''}</button>\`;};
- const l=ASS.filter(a=>!a.nova&&tem(a)&&(!VIS||a.k==='tudo'||a.d?.some(i=>vejo(DEC[i]))));
+ const l=ASS.filter(a=>!a.nova&&(!a.h||tem(a))&&(!VIS||a.k==='tudo'||a.d?.some(i=>vejo(DEC[i]))));
  /* prioridade por ícone: triângulo vermelho = urgente · relógio amarelo = precisa de você hoje · nada = só para saber */
  const pri=(u,h)=>u?'<span class="pi u" title="Urgente">'+ic('M12 4l9 16H3zM12 10v4M12 17v.1')+'</span>':h?'<span class="pi h" title="Precisa de você hoje">'+ic(REL)+'</span>':'<span class="pi"></span>';
  /* lista de assuntos ([W] 2026-12-30): uma linha por assunto — ícone do módulo · assunto em uma linha · importância · estado (cor e forma).
@@ -606,26 +619,30 @@ const lista=()=>{const e=$('#hs');e.hidden=!hAb;$('#abh').setAttribute('aria-exp
  const marca=e=>'<span class="es '+e+'" title="'+EST[e][0]+'">'+ic(EST[e][1])+'</span>';
  const linha=x=>'<button class="hi ln e-'+x.e+'" '+x.at+(x.on?' aria-current="true"':'')+' title="'+esc(x.mod+': '+x.tit)+' · '+EST[x.e][0]+'"><span class="mi">'+ic(x.ico)+'</span><span class="nm"><span class="so-leitor">'+esc(x.mod)+': </span>'+esc(x.lg||x.tit)+'<span class="so-leitor">'+(x.u?', urgente':x.h?', precisa de você hoje':'')+', '+EST[x.e][0]+'</span></span>'+(x.e==='conc'||x.e==='adi'?'<span class="pi"></span>':pri(x.u,x.h))+marca(x.e)+'</button>';
  const R=[],LUPA='M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M20 20l-4-4';
- PED.forEach((x,i)=>R.push({dia:'Hoje',o:2e9-i,k:'ped',mod:'Conferência',ico:LUPA,c:curto(x.t,20),tit:x.t,e:x.es,at:'data-ped="'+i+'"'}));
- TAR.forEach((x,i)=>R.push({dia:'Hoje',o:1e9-i,k:'jana',mod:'Tarefa da Jana',ico:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z',c:x.c||curto(x.t,20),lg:x.t,tit:x.t+' · '+x.p,e:x.meu?'esp':x.off||pausa?'adi':'trab',at:'data-sub="tarefa|'+i+'"'}));
+ PED.forEach((x,i)=>R.push({dia:'Hoje',o:naVez(x),k:'ped',mod:'Conferência',ico:LUPA,c:curto(x.t,20),tit:x.t,e:x.es,at:'data-ped="'+i+'"'}));
+ TAR.forEach((x,i)=>R.push({dia:'Hoje',o:naVez(x),k:'jana',mod:'Tarefa da Jana',ico:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z',c:x.c||curto(x.t,20),lg:x.t,tit:x.t+' · '+x.p,e:x.meu?'esp':x.off||pausa?'adi':'trab',at:'data-sub="tarefa|'+i+'"'}));
  l.forEach(a=>{if(a.k==='tudo'||a.av)return;
-  if(a.h){R.push({dia:a.dia,o:-1e9,k:'conv',mod:'Conversa',ico:BAL,c:curto(a.n,20),tit:a.n,e:'conc',at:'data-as="'+a.k+'"',on:a.k===as});return;}
+  if(a.ch){const x=chamadoDe(a);R.push({dia:a.dia,o:a.o,k:'cham',cv:1,mod:'Chamados',ico:MI.cham,c:curto(a.n,20),tit:a.n,e:x&&x.status!=='closed'&&x.aguardando?'esp':x&&!x.lida&&x.status==='closed'?'nova':'conc',at:'data-as="'+a.k+'"',on:a.k===as});return;}
+  if(a.h){R.push({dia:a.dia,o:naVez(a),k:'conv',mod:'Conversa',ico:BAL,c:curto(a.n,20),tit:a.n,e:'conc',at:'data-as="'+a.k+'"',on:a.k===as});return;}
   const b={dia:a.dia||'Hoje',k:a.k,mod:a.n,ico:MI[a.k]||MI._},o=a.ult??0;
-  DEC.filter(d=>a.d?.includes(d.id)&&vejo(d)).sort((x,y)=>(y.u||0)-(x.u||0)||y.h-x.h||x.id-y.id).forEach((d,i)=>R.push({...b,o:o-i/100,c:d.c||curto(d.t,20),tit:d.t,u:d.u,h:d.h,e:est(d),at:'data-tr="'+a.k+'|'+d.id+'"',on:as===a.k&&d.id===atual}));
-  AVS.filter(x=>x.as===a.k).forEach(x=>R.push({...b,dia:'Hoje',o:o+.5,c:x.c||curto(x.t,20),tit:x.t,e:x.l?'conc':'nova',at:'data-as="'+a.k+'"'}));
+  DEC.filter(d=>a.d?.includes(d.id)&&vejo(d)).forEach(d=>R.push({...b,dia:chega(d)<0?'Ontem':'Hoje',o:chega(d),c:d.c||curto(d.t,20),tit:d.t,u:d.u,h:d.h,e:est(d),at:'data-tr="'+a.k+'|'+d.id+'"',on:as===a.k&&d.id===atual}));
+  AVS.filter(x=>x.as===a.k).forEach(x=>R.push({...b,dia:'Hoje',o:minutos(x.h),c:x.c||curto(x.t,20),tit:x.t,e:x.l?'conc':'nova',at:'data-as="'+a.k+'"'}));
   if(a.nv&&!a.d?.length)R.push({...b,o:o+1,c:a.up||a.n,tit:a.up||a.n,e:a.nl?'nova':'conc',at:'data-as="'+a.k+'"',on:a.k===as});});
  const mods=[...new Map(R.filter(x=>x.k!=='conv').map(x=>[x.k,x])).values()];if(FIL&&!R.some(x=>x.k===FIL))FIL='';
  const FUNIL='M4 5h16l-6 7v6l-4 2v-8z',fa=FIL==='conv'?{mod:'Conversas',ico:BAL}:mods.find(x=>x.k===FIL),rot=[FES&&EST[FES][0],fa&&fa.mod].filter(Boolean).join(' · ')||'Tudo';
  const op=(k,mod,ico,n)=>'<button class="fo" role="menuitemradio" aria-checked="'+(FIL===k)+'" data-a="fil" data-k="'+k+'">'+ic(ico)+'<span>'+esc(mod)+'</span><small>'+n+'</small></button>';
- const filtros='<div class="fl"><button class="fb'+(fa||FES?' on':'')+'" data-a="filab" aria-haspopup="menu" aria-expanded="'+FAB+'" title="Filtrar por estado ou módulo">'+(FES?marca(FES):ic(fa?fa.ico:FUNIL))+'<span>'+esc(rot)+'</span>'+SETA+'</button><button class="fb" data-a="novoas" aria-label="Pedir uma conferência à Jana" title="Pedir uma conferência à Jana">'+ic(MAIS)+'</button>'
-  +(FAB?'<div class="fp" role="menu" aria-label="Filtrar">'+(FIL||FES?'<button class="fo" data-a="limpa">'+ic(X)+'<span>Mostrar tudo</span><small>'+R.length+'</small></button>':'')+'<p class="fh">Estado</p>'+Object.keys(EST).map(e=>'<button class="fo" role="menuitemradio" aria-checked="'+(FES===e)+'" data-a="fes" data-k="'+e+'">'+marca(e)+'<span>'+EST[e][0]+'</span><small>'+R.filter(y=>y.e===e).length+'</small></button>').join('')+'<p class="fh">Módulo</p>'+mods.map(x=>op(x.k,x.mod,x.ico,R.filter(y=>y.k===x.k).length)).join('')+op('conv','Conversas',BAL,R.filter(y=>y.k==='conv').length)+'</div>':'')+'</div>'+(novoAs?'<form id="fa"><input class="cp" id="fa-t" maxlength="80" autocomplete="off" aria-label="O que a Jana deve conferir?" placeholder="O que a Jana deve conferir?"></form>':'');
- const V=R.filter(x=>(!FIL||x.k===FIL)&&(!FES||x.e===FES)&&(!q||(x.mod+' '+x.tit+' '+x.c).toLowerCase().includes(q))),dias={};
+ const qual=fa||FES?rot:'';$('#bh').placeholder=qual?'Procurar em '+qual:'Procurar';$('#bh').setAttribute('aria-label',qual?'Procurar em '+qual:'Procurar conversas');
+ $('#hf').innerHTML='<button class="fb'+(qual?' on':'')+'" data-a="filab" aria-haspopup="menu" aria-expanded="'+(FAB==='f')+'" aria-label="Filtrar'+(qual?': '+esc(qual):'')+'" title="'+(qual?'Filtro: '+esc(qual):'Filtrar por estado ou módulo')+'">'+(FES?marca(FES):ic(fa?fa.ico:FUNIL))+'</button>';
+ $('[data-a=novo]').setAttribute('aria-expanded',FAB==='n');
+ $('#hm').innerHTML=FAB==='n'?'<div class="fp" role="menu" aria-label="Novo"><button class="fo" role="menuitem" data-a="novac">'+ic(BAL)+'<span>Nova conversa</span></button><button class="fo" role="menuitem" data-a="novoas">'+ic(LUPA)+'<span>Pedir uma conferência</span></button></div>':FAB==='f'?'<div class="fp" role="menu" aria-label="Filtrar">'+(FIL||FES?'<button class="fo" data-a="limpa">'+ic(X)+'<span>Mostrar tudo</span><small>'+R.length+'</small></button>':'')+'<p class="fh">Estado</p>'+Object.keys(EST).map(e=>'<button class="fo" role="menuitemradio" aria-checked="'+(FES===e)+'" data-a="fes" data-k="'+e+'">'+marca(e)+'<span>'+EST[e][0]+'</span><small>'+R.filter(y=>y.e===e).length+'</small></button>').join('')+'<p class="fh">Módulo</p>'+mods.map(x=>op(x.k,x.mod,x.ico,R.filter(y=>y.k===x.k).length)).join('')+op('conv','Conversas',BAL,R.filter(y=>y.k==='conv').length)+'</div>':'';
+ const pede=novoAs?'<form id="fa"><input class="cp" id="fa-t" maxlength="80" autocomplete="off" aria-label="O que a Jana deve conferir?" placeholder="O que a Jana deve conferir?"></form>':'';if(!novoAs!==!$('#fa'))$('#hn').innerHTML=pede;
+ const V=R.filter(x=>(!FIL||x.k===FIL)&&(!FES||x.e===FES)&&(!q||x.k==='conv'||x.cv||(x.mod+' '+x.tit+' '+x.c).toLowerCase().includes(q))),dias={};
  ['Hoje','Ontem'].forEach(d=>dias[d]=[]);V.forEach(x=>(dias[x.dia]??=[]).push(x));
- const corpo=Object.entries(dias).filter(([d,x])=>x.length).map(([d,x])=>'<p class="gh">'+d+'</p>'+x.sort((a,b)=>(a.e==='conc')-(b.e==='conc')||b.o-a.o).map(linha).join('')).join('');
- $('#hl').innerHTML=filtros+(corpo||'<p class="gh">Nada encontrado.</p>');
+ const corpo=Object.entries(dias).filter(([d,x])=>x.length).map(([d,x])=>'<p class="gh">'+d+'</p>'+x.sort((a,b)=>b.o-a.o).map(linha).join('')).join('');
+ $('#hl').innerHTML=(corpo||'<p class="gh">Nada encontrado.</p>');
  /* título inteiro na linha; o que não cabe some em degradê na borda, como na barra de sessões do Code ([W] 2026-12-30: "degrade"). Alargar a lista pelo divisor mostra mais texto */
  $$('#hl .ln .nm').forEach(n=>n.classList.toggle('dg',n.scrollWidth>n.clientWidth+1));};
-const abreHist=v=>{hAb=v;novoAs=false;if(v&&pn&&cobre()){pn='';sub=null;painel();}topo();try{if(!sobrepoe())localStorage.setItem('jana.conversas',v?'1':'')}catch{}v?$('#bh').focus({preventScroll:true}):volteFoco('menu');};
+const abreHist=v=>{hAb=v;novoAs=false;if(v&&pn&&cobre()){pn='';sub=null;painel();}topo();try{if(!cobre())localStorage.setItem('jana.conversas',v?'1':'')}catch{}v?$('#bh').focus({preventScroll:true}):volteFoco('menu');};
 
 /* ---- conversa ---- */
 const mini=d=>\`<svg viewBox="0 0 96 54" aria-hidden="true"><rect width="96" height="54" fill="var(--bg-2)"/><rect x="18" y="8" width="60" height="60" fill="var(--surface)" stroke="var(--border)"/><path d="M25 17h26" stroke="var(--accent)" stroke-width="4"/>\${d.l?'<path d="M25 27h46M25 36h46M25 45h46M41 27v30M56 27v30" stroke="var(--border)" stroke-width="1.6"/>':'<path d="M25 27h46M25 34h42M25 41h46M25 48h30" stroke="var(--border)" stroke-width="2.6"/>'}</svg>\`;
@@ -659,12 +676,15 @@ const sobre=A=>{if(A.av)return avisosVista();if(A.h)return A.nova?'<div class="m
  <p>\${n?\`\${pl(n,'tarefa espera','tarefas esperam')} você neste canal.\`:A.meu&&!A.mem.length?'Canal novo. O que você disser aqui fica guardado só aqui.':'Nada esperando você neste canal.'}</p>
  \${A.mem.length?\`<div><p class="gp">O que combinamos aqui</p>\${A.mem.map((m,i)=>\`<div class="row"><span>\${esc(m)}</span><button class="lk" data-asm="\${i}" aria-label="Esquecer: \${esc(m)}">Esquecer</button></div>\`).join('')}</div>\`:''}
  \${u?\`<p class="dim">Última conversa, \${u[0].toLowerCase()}: “\${u[1]}” \${u[2]} <button class="lk" data-as="h\${A.u}">Abrir conversa</button></p>\`:''}<p class="dim">Para guardar algo neste canal, diga "lembre que…".</p></div>\`;};
-const trocar=k=>{as=assunto(k)?k:'tudo';assunto(as).nl=0;AVS.forEach(x=>{if(x.as===as)x.l=1;});novoAs=false;modo='';{const x=AB().find(y=>y.ch===ON_DE[as]);if(x){pn=x.pn;sub=x.sub;}else if(/^(dec|tela|doc)/.test(sub||''))sub=null;}if(sobrepoe())hAb=false;praConversa();tudo();const b=$('#hs [aria-current]');(hAb&&b?b:$('#q')).focus({preventScroll:true});b?.scrollIntoView({block:'nearest'});const t=$('#th');t.scrollTop=0;};
+const trocar=k=>{as=assunto(k)?k:'tudo';chamadoLido(assunto(as));assunto(as).nl=0;AVS.forEach(x=>{if(x.as===as)x.l=1;});novoAs=false;modo='';{const x=AB().find(y=>y.ch===ON_DE[as]);if(x){pn=x.pn;sub=x.sub;}else if(/^(dec|tela|doc)/.test(sub||''))sub=null;}praConversa();tudo();const b=$('#hs [aria-current]');(hAb&&b?b:$('#q')).focus({preventScroll:true});b?.scrollIntoView({block:'nearest'});const t=$('#th');t.scrollTop=0;};
 const FAZ=[['Mandar foto de nota','Ela lê e prepara o lançamento','M4 7h4l2-3h4l2 3h4v12H4zM12 16a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7','foto'],['Fazer um orçamento','Banner, adesivo, cartão','M6 3h9l4 4v14H6zM9 12h7M9 16h7','q:Faça um orçamento de banner 3 x 1 m'],['Fazer um relatório','Vendas, caixa, atrasos','M4 4v16h16M9 16v-4M13 16V9M17 16V6','q:Faça um relatório das vendas do mês'],['Criar um lembrete','Uma vez ou todo mês',REL,'t:Me lembre de '],['Criar uma regra','O que ela faz sem perguntar','M5 12l5 5 9-10','t:Pode cobrar até 500 sem me perguntar'],['Pedir uma tarefa','Levantar, comparar, preparar','M4 6h16M4 12h16M4 18h10','tarefa']];
-const conversa=(foco,resp)=>{const n=fila().length,y=$('#th')?.scrollTop||0,ms=CHAT.filter(c=>(c.vis||0)===VIS&&(as==='tudo'?!assunto(c.as)?.h&&!assunto(c.as)?.av:c.as===as)),falou=ms.some(c=>c.eu),A=assunto(as);
+/* dica dentro do campo ([W] 2026-12-30: "as dicas pode ficar aqui no tab, como no claude"): uma por vez, em texto apagado; Tab ou o botão Tab preenche sem enviar. Só até a pessoa falar naquele assunto. Finanças fica sem dica, a pedido dele */
+const dica=()=>{const A=assunto(as);if(FORA||CHAT.some(c=>c.eu&&(c.vis||0)===VIS&&(as==='tudo'?!assunto(c.as)?.h:c.as===as)))return '';return VIS&&as==='tudo'?'Quem está devendo?':as==='tudo'||A.nova?'Como está o caixa da semana?':A.dica||'';};
+const usaDica=()=>{const q=$('#q'),x=dica();if(!x||q.value)return false;q.value=rasc=x;q.focus({preventScroll:true});q.setSelectionRange(x.length,x.length);return true;};
+const conversa=(foco,resp)=>{const n=fila().length,y=$('#th')?.scrollTop||0,ms=CHAT.filter(c=>(c.vis||0)===VIS&&(as==='tudo'?!assunto(c.as)?.h&&!assunto(c.as)?.av:c.as===as)),A=assunto(as);
  $('#chat').innerHTML=\`<div class="thread\${n?' com-cartao':''}" id="th"><div class="in">\${as==='tudo'?manha():sobre(A)}\${pausa?\`<div class="feito">\${NADA}<span>Estou em pausa: respondo, mas não faço nada sozinha.</span><button class="lk" data-a="acordar">Voltar a trabalhar</button></div>\`:''}\${ms.map(bolha).join('')}\${A.h?'':cartao()}\${CHEGOU.filter(c=>(c.vis||0)===VIS&&(as==='tudo'?!assunto(c.as)?.h&&!assunto(c.as)?.av:c.as===as)).map(bolha).join('')}</div></div>
- <div class="comp">\${CHEGOU.length&&aviso?\`<button class="btn m1 chegou" data-a="chegou">Terminei uma tarefa. Ver</button>\`:''}\${menu?\`<div class="faz" id="faz" role="group" aria-label="O que você quer fazer?">\${FAZ.map(([a,b,i,k])=>\`<button data-faz="\${k}">\${ic(i)}<strong>\${a}</strong><small>\${b}</small></button>\`).join('')}</div>\`:''}<div class="in">\${falou||FORA?'':\`<div class="chips">\${(VIS&&as==='tudo'?['Quem está devendo?','Quem responde por cada área?']:A.q||(as==='tudo'||A.h?['Como está o caixa da semana?','Qual é a agenda de hoje?','Como estão as metas?','O que você fez à noite?']:[])).map(x=>\`<button data-q="\${x}">\${x}</button>\`).join('')}</div>\`}
- <form id="f" class="campo"><button type="button" data-a="mais" aria-label="O que você quer fazer?" aria-expanded="\${menu}">\${ic(MAIS)}</button><input type="text" id="q" autocomplete="off" aria-label="Escreva para a Jana" placeholder="\${FORA?'A Jana não está respondendo agora':'Pergunte ou peça algo'}" value="\${esc(rasc)}"\${FORA?' disabled':''}>\${DIT?\`<button type="button" data-a="ouvir" class="\${ouv==='idle'?'':'on'}" aria-label="\${ouv==='idle'?'Falar':'Parar de ouvir'}" title="Falar com a Jana">\${ic('M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3M6 11a6 6 0 0 0 12 0M12 17v4')}</button>\`:''}<button class="ir" aria-label="Enviar"\${FORA?' disabled':''}>\${ic(SOBE)}</button></form><p class="pe\${avisoVoz||ouv!=='idle'?' voz':''}" role="status">\${ouv==='starting'?'Abrindo o microfone…':ouv!=='idle'?'Ouvindo. Quando você parar de falar, eu respondo.':avisoVoz||'A Jana é uma IA e pode errar. Confira antes de aprovar.'}</p></div></div>\`;
+ <div class="comp">\${CHEGOU.length&&aviso?\`<button class="btn m1 chegou" data-a="chegou">Terminei uma tarefa. Ver</button>\`:''}\${menu?\`<div class="faz" id="faz" role="group" aria-label="O que você quer fazer?">\${FAZ.map(([a,b,i,k])=>\`<button data-faz="\${k}">\${ic(i)}<strong>\${a}</strong><small>\${b}</small></button>\`).join('')}</div>\`:''}<div class="in">
+ <form id="f" class="campo"><button type="button" data-a="mais" aria-label="O que você quer fazer?" aria-expanded="\${menu}">\${ic(MAIS)}</button><input type="text" id="q" autocomplete="off" aria-label="Escreva para a Jana" placeholder="\${FORA?'A Jana não está respondendo agora':esc(dica())||'Pergunte ou peça algo'}" value="\${esc(rasc)}"\${FORA?' disabled':''}\${dica()?' aria-describedby="dq"':''}>\${dica()?\`<button type="button" class="dt" data-a="dica" tabindex="-1" aria-label="Usar a sugestão: \${esc(dica())}" title="Usar a sugestão"><span class="tc">Tab</span><span class="tq">Usar</span></button><span class="so-leitor" id="dq">Sugestão: \${esc(dica())} Aperte Tab para usar.</span>\`:''}\${DIT?\`<button type="button" data-a="ouvir" class="\${ouv==='idle'?'':'on'}" aria-label="\${ouv==='idle'?'Falar':'Parar de ouvir'}" title="Falar com a Jana">\${ic('M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3M6 11a6 6 0 0 0 12 0M12 17v4')}</button>\`:''}<button class="ir" aria-label="Enviar"\${FORA?' disabled':''}>\${ic(SOBE)}</button></form><p class="pe\${avisoVoz||ouv!=='idle'?' voz':''}" role="status">\${ouv==='starting'?'Abrindo o microfone…':ouv!=='idle'?'Ouvindo. Quando você parar de falar, eu respondo.':avisoVoz||'A Jana é uma IA e pode errar. Confira antes de aprovar.'}</p></div></div>\`;
  const th=$('#th');if(!foco){th.scrollTop=y;return;}
  const c=$('.card')?.parentNode||th.querySelector('.in').lastElementChild,e=$$('.m.eu').pop();
  if(resp){const u=e||$$('.m').pop();th.scrollTop=u?u.offsetTop-12:0;}
@@ -682,7 +702,7 @@ const cmp=()=>{const L=[['Conversa com os dados do seu negócio',1],['Resumo da 
   <div class="bt"><button class="btn q m1" data-a="procmp">Agora não</button></div>\`;};
 const P={
  /* celular: tudo o que no computador fica na barra */
- menu(){const n=abertas().length,nv=conta('prontos'),it=(p,t,q,a)=>\`<button class="t" \${a}>\${ic(p,'an a')}<strong>\${t}</strong><span></span><small>\${q}</small></button>\`;return ['Jana',\`<p class="dim">\${$('#st').textContent}</p><div>\${LADO.map(([k,t,i])=>it(i,t,k==='tarefas'?(n?pl(n,'tarefa espera','tarefas esperam')+' você':'Nada esperando você'):k==='prontos'?(nv?pl(nv,'arquivo novo','arquivos novos'):pl(DOCS.length,'arquivo','arquivos')):'O que ela pode fazer sozinha',\`data-pn="\${k}"\`)).join('')}\${it(IM,'Metas','Vendas, recebimento e entregas','data-pn="metas"')}\${it(REV,'Conversas','Anteriores e por assunto','data-a="hist"')}</div>\`];},
+ menu(){const n=abertas().length,nv=conta('prontos'),it=(p,t,q,a)=>\`<button class="t" \${a}>\${ic(p,'an a')}<strong>\${t}</strong><span></span><small>\${q}</small></button>\`;return ['Jana',\`<div>\${LADO.map(([k,t,i])=>it(i,t,k==='tarefas'?(n?pl(n,'tarefa espera','tarefas esperam')+' você':'Nada esperando você'):k==='prontos'?(nv?pl(nv,'arquivo novo','arquivos novos'):pl(DOCS.length,'arquivo','arquivos')):'O que ela pode fazer sozinha',\`data-pn="\${k}"\`)).join('')}\${it(IM,'Metas','Vendas, recebimento e entregas','data-pn="metas"')}\${it(REV,'Conversas','Anteriores e por assunto','data-a="hist"')}</div>\`];},
  tarefas(){const l=abertas(),hj=l.filter(d=>d.h),se=l.filter(d=>!d.h),eq=VIS?[]:DEC.filter(d=>d.s==='aberta'&&comQuem(d)&&!vejo(d)),cf=CONF.filter(c=>!c.r),dp=DEC.filter(d=>d.s==='depois'),ch=AG.findIndex(a=>a[3]);
   if(VIS)return ['Tarefas',\`\${comoVe()}<div><p class="gp">Com você</p>\${l.map(dec).join('')||'<p class="dim">Nada esperando você.</p>'}</div><p class="dim">Aqui ficam só as tarefas de \${juntar(areasDe(VIS)).toLowerCase()}. O resto fica com o dono da empresa.</p>\`];
   const meu=TAR.filter(x=>x.meu),dela=TAR.filter(x=>!x.meu),linha=x=>\`<button class="t" data-sub="tarefa|\${TAR.indexOf(x)}">\${anel(x.meu?'w':x.off?'dim':'a',pct(x))}<strong>\${x.t}</strong><span></span><small><b class="\${x.off?'':'a'}">\${x.meu?'Você assumiu':x.off?'Parada':'Trabalhando'}</b> · \${x.p}</small></button>\`;
@@ -748,7 +768,7 @@ const painel=foco=>{const e=$('#lado'),era=e.dataset.k,k=pn+(sub||'')+(/^tela/.t
  abasTopo();const tw=e.querySelector('.tlw');if(tw)roTela.observe(tw);try{aplicaDiv()}catch{}if(era===k)e.querySelector('.lc').scrollTop=y;if(foco)(emReg()&&getComputedStyle($('#abt')).display!=='none'&&$('#abt [aria-current]')||$('#lh')).focus({preventScroll:true});};
 /* as abas ficam na barra de cima; a ativa é o registro que o painel mostra agora */
 const abasTopo=()=>{const e=$('#abt'),on=emReg()?ON_DE[as]:null;e.hidden=!AB().length;e.innerHTML=AB().map((x,n)=>\`<div class="aba\${x.ch===on?' on':''}"><button data-aba="\${n}" aria-controls="lado"\${x.ch===on?' aria-current="true"':''} title="\${esc(x.ch)}">\${x.t}</button><button data-abax="\${n}" aria-label="Fechar \${esc(x.ch)}" title="Fechar">\${ic(X)}</button></div>\`).join('')+(on?\`<button class="esconde" data-a="fecha" aria-label="Esconder o painel" title="Esconder o painel (Esc)">\${ic('M4 5h16v14H4zM15 5v14')}</button>\`:'');};
-const abrir=(k,s=null)=>{pn=k;sub=s;docEd=false;verDoc=-1;mEd=memEd=-1;topo();painel(true);};
+const abrir=(k,s=null)=>{if(cobre())hAb=false;pn=k;sub=s;docEd=false;verDoc=-1;mEd=memEd=-1;topo();painel(true);};
 const tudo=(f,r)=>{topo();conversa(f,r);painel();};
 /* no celular o painel cobre a conversa: voltar a ela fecha o painel */
 /* ---- voz: a pessoa fala, a pausa envia, a Jana responde falando. O texto fica sempre na tela.
@@ -767,7 +787,7 @@ const ligarVoz=async()=>{const usa=window.claude?.use;if(!usa)return;
  d.onState(({state})=>{ouv=state;if(state==='idle'){clearTimeout(pausaVoz);const q=base.trim();base='';if(enviarVoz&&q){enviarVoz=false;perguntar(q,true);return;}enviarVoz=false;}conversa();});
  conversa();};
 const larg=()=>$('.main').clientWidth||innerWidth,cobre=()=>larg()<680;
-const praConversa=()=>{if(cobre()&&pn){pn='';sub=null;}};
+const praConversa=()=>{if(!cobre())return;hAb=false;if(pn){pn='';sub=null;}};
 
 /* ---- ações ---- */
 const enviar=c=>{c.s='indo';c.tm=setTimeout(()=>{c.h=agora();c.s=c.ids.length===1&&c.ids[0]===7&&!DEC[7].dx?'erro':'ok';const e=$(\`[data-log="\${c.n}"]\`);if(e)e.outerHTML=registro(c);diz(c.s==='erro'?'Não consegui enviar. Escolha outro contato.':'Feito.');},7000);};
@@ -813,7 +833,6 @@ const termina=(x,ms)=>setTimeout(()=>{const i=TAR.indexOf(x);if(i<0)return;if(pa
  if(id&&!a.isConnected){const e=$('#'+id);e?.focus({preventScroll:true});if(p!=null)e?.setSelectionRange?.(p,p);}diz(x.fim[0]);},ms);
 
 document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.parentNode;if(dt?.dataset.aj)ABER[dt.open?'delete':'add'](dt.dataset.aj);
- if(hAb&&sobrepoe()&&!e.target.closest('#hs,.hb')){hAb=false;novoAs=false;lista();}
  const b=e.target.closest('button');if(menu&&!e.target.closest('#faz')&&b?.dataset.a!=='mais'){menu=false;conversa();if(!b)return;}if(!b)return;const s=b.dataset,d=DEC[atual],a=s.a;
  if(s.rota)window.__go(s.rota);
  else if(s.vt){vtela=s.vt;if(vtela!=='tela')amplia(false);painel(true);}
@@ -835,15 +854,17 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  else if(s.ir!==undefined){atual=+s.ir;segue=true;if(!aqui(atual))as='tudo';modo='';if(cobre())praConversa();else if(pn){pn='tarefas';sub='dec|'+atual;}tudo(true);}
  else if(s.det!==undefined){const k='dec|'+s.det;if(pn==='tarefas'&&sub===k){sub=null;painel();}else abrir('tarefas',k);conversa();}
  else if(a==='limpa'){FIL=FES='';FAB=false;lista();$('[data-a=filab]')?.focus();}
- else if(a==='filab'){FAB=!FAB;lista();$(FAB?'.fp button':'[data-a=filab]')?.focus();}
+ else if(a==='filab'){FAB=FAB==='f'?false:'f';lista();$(FAB?'.fp button':'[data-a=filab]')?.focus();}
+ else if(a==='novo'){FAB=FAB==='n'?false:'n';lista();$(FAB?'.fp button':'[data-a=novo]')?.focus();}
  else if(a==='fil'){FIL=FIL===s.k?'':s.k;FAB=false;lista();$('[data-a=filab]')?.focus();}
  else if(a==='ramo'){RAMO[RAMO.has(s.k)?'delete':'add'](s.k);lista();$('[data-a=ramo][data-k="'+s.k+'"]')?.focus();}
  else if(s.ped!==undefined){const x=PED[+s.ped];if(x.es==='trab'){diz('A Jana ainda está pesquisando.');return;}x.es='conc';rasc='';menu=false;praConversa();if(!x.dito){x.dito=1;fala({eu:x.t,as:'tudo'},{j:x.res,as:'tudo'});}as='tudo';tudo(true,true);}
  else if(a==='fes'){FES=FES===s.k?'':s.k;FAB=false;lista();$('[data-a=filab]')?.focus();}
- else if(s.tr){const [k,i]=s.tr.split('|');DEC[+i].novo=0;atual=+i;segue=true;recolhe=false;if(as!==k)trocar(k);else{modo='';tudo(true);}lista();}
+ else if(s.tr){const [k,i]=s.tr.split('|');DEC[+i].novo=0;atual=+i;segue=true;recolhe=false;if(as!==k)trocar(k);else{modo='';praConversa();tudo(true);}lista();}
  else if(s.q){if(s.avl!==undefined)AVS[+s.avl].l=1;perguntar(s.q);}
  else if(a==='avregra'){const i=AVS.findIndex(x=>x.reg&&!x.rg);fala({j:AVS[i].rq,as:'avi',op:[['Sim, só quando der erro','av1|'+i],['Deixar como está','av0|'+i]]});tudo(true,true);}
  else if(s.faz)fazer(s.faz);
+ else if(s.op?.startsWith('rel|'))window.dispatchEvent(new CustomEvent('oi:relatar',{detail:'meus'}));
  else if(s.op)responde(s.op);
  else if(s.nao){d.s='nao';noChamado(d,'nao');fala({ids:[d.id],x:1,n:++seq});decidida('Não vou fazer.');}
  else if(s.dp){d.s='depois';d.dp=s.dp;fala({ids:[d.id],dp:s.dp,n:++seq});decidida('Trago de volta: '+s.dp.toLowerCase()+'.');}
@@ -879,9 +900,10 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  else if(a==='ler'){if(falando)TTS.stop();else{const l=abertas().filter(d=>d.h);ler(\`\${l.length?\`\${l.length===1?'Uma coisa precisa':l.length+' coisas precisam'} de você hoje. \${l.map(d=>d.t+'. '+d.q+'.').join(' ')}\`:'O que era para hoje já está resolvido.'}\`);}}
  else if(s.as)trocar(s.as);
  else if(s.asm){assunto(as).mem.splice(+s.asm,1);conversa();$('#q').focus({preventScroll:true});}
- else if(a==='novoas'){novoAs=true;lista();$('#fa-t').focus();}
+ else if(a==='novoas'){FAB=false;novoAs=true;lista();$('#fa-t').focus();}
  else if(a==='hist')abreHist(!hAb);
- else if(a==='novac'){let n=ASS.find(x=>x.nova);if(!n)ASS.push(n={k:'c'+(++seq),n:'Nova conversa',h:1,dia:'Hoje',nova:1});trocar(n.k);$('#q').focus({preventScroll:true});}
+ else if(a==='dica')usaDica();
+ else if(a==='novac'){FAB=false;let n=ASS.find(x=>x.nova);if(!n)ASS.push(n={k:'c'+(++seq),n:'Nova conversa',h:1,dia:'Hoje',nova:1});trocar(n.k);$('#q').focus({preventScroll:true});}
  else if(a==='tiraas'){const k=as;ASS.splice(ASS.findIndex(x=>x.k===k),1);CHAT.forEach(c=>{if(c.as===k)c.as='tudo';});trocar('tudo');diz('Canal apagado.');}
 });
 document.addEventListener('input',e=>{if(e.target.id==='q')rasc=e.target.value;if(e.target.id==='bh'){bus=e.target.value;lista();}});
@@ -911,9 +933,10 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,g=n=>
  sp.addEventListener('dblclick',()=>poe(248));
  sp.addEventListener('keydown',e=>{const p={ArrowLeft:-16,ArrowRight:16}[e.key];if(p){e.preventDefault();e.stopPropagation();poe(LW+p);}else if(e.key==='Home'){e.preventDefault();poe(200);}else if(e.key==='End'){e.preventDefault();poe(480);}});}
 /* o popup do filtro fecha ao clicar fora dele */
-document.addEventListener('click',e=>{if(FAB&&!e.composedPath().some(n=>n.classList?.contains('fl'))){FAB=false;lista();}});
+document.addEventListener('click',e=>{if(FAB&&!e.composedPath().some(n=>n.classList?.contains('lb'))){FAB=false;lista();}});
 document.addEventListener('keydown',e=>{const x=e.target;
- if(e.key==='Escape'){if(FAB){FAB=false;lista();$('[data-a=filab]')?.focus();}else if(novoAs){novoAs=false;lista();$('[data-a=novoas]').focus();}else if(hAb&&(sobrepoe()||x.closest?.('#hs')))abreHist(false);else if(menu){menu=false;conversa();$('[data-a=mais]').focus();}else if(sub)$('[data-a=sobe]').click();else if(pn)$('[data-a=fecha]').click();return;}
+ if(e.key==='Tab'&&x.id==='q'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing&&usaDica()){e.preventDefault();return;}
+ if(e.key==='Escape'){if(FAB){const v=FAB==='n'?'novo':'filab';FAB=false;lista();$('[data-a='+v+']')?.focus();}else if(novoAs){novoAs=false;lista();$('[data-a=novo]').focus();}else if(hAb&&cobre())abreHist(false);else if(menu){menu=false;conversa();$('[data-a=mais]').focus();}else if(sub)$('[data-a=sobe]').click();else if(pn)$('[data-a=fecha]').click();return;}
  /* atalhos: só com Alt+Shift, para não roubar a digitação; Tarefas só para o dono */
  if(e.altKey&&e.shiftKey){const k={KeyT:'tarefas',KeyA:'ajustes',KeyC:'conv'}[e.code];if(k){e.preventDefault();if(k==='conv')abreHist(!hAb);else if(pn===k&&!sub)$('[data-a=fecha]').click();else abrir(k);return;}}
  if(x.closest?.('#lado,#hs'))return;
@@ -922,8 +945,8 @@ const rota=()=>{const k=location.hash.slice(1);pn=k==='metas'||LADO.some(l=>l[0]
 window.addEventListener('hashchange',rota);
 /* a lista que estava ao lado não tapa a conversa quando a tela encolhe; ela volta quando cabe de novo */
 let cobria=cobre(),guardado=false;
-let sobre0=sobrepoe();
-new ResizeObserver(()=>{if(!$('.main').clientWidth)return;const o=sobrepoe();if(o!==sobre0){sobre0=o;if(o)hAb=false;lista();}const c=cobre();if(c===cobria)return;cobria=c;
+const listaGuardada=()=>{try{return !!localStorage.getItem('jana.conversas')}catch{return false}};
+new ResizeObserver(()=>{if(!$('.main').clientWidth)return;const c=cobre();if(c!==cobria)hAb=!c&&listaGuardada();lista();if(c===cobria)return;cobria=c;
  if(c&&pn==='tarefas'&&!sub&&!$('#lado').contains(document.activeElement)){guardado=true;pn='';topo();painel();}
  else if(!c&&guardado){guardado=false;if(!pn){pn='tarefas';topo();painel();}}}).observe($('.main'));
 /* ---- divisa ajustável: parte do painel na largura da tela, guardada neste navegador ---- */
@@ -940,7 +963,7 @@ dv.addEventListener('lostpointercapture',()=>{corpo.classList.remove('puxa');if(
 dv.addEventListener('dblclick',()=>divide(0,1));
 dv.addEventListener('keydown',e=>{const p={ArrowLeft:.02,ArrowRight:-.02}[e.key];if(p){e.preventDefault();e.stopPropagation();corpo.classList.add('puxa');divide(parte()+p,1);parte();corpo.classList.remove('puxa');}else if(e.key==='Home'){e.preventDefault();divide(0,1);}});
 aplicaDiv();
-$('#abh').innerHTML=ic(REV);try{hAb=!sobrepoe()&&!!localStorage.getItem('jana.conversas')}catch{}
+$('#abh').innerHTML=ic(REV);hAb=!cobre()&&listaGuardada();
 /* Plano: nesta prévia o clique só troca o estado mostrado (sem Pro / com Pro) */
 /* trocar de visão (protótipo) e pegar de volta uma tarefa da equipe */
 document.addEventListener('click',e=>{const v=e.target.closest('[data-vis]'),t=e.target.closest('[data-meu]');if(!v&&!t)return;e.stopPropagation();recolhe=false;modo='';if(v){VIS=+v.dataset.vis;as='tudo';pn='';sub=null;tudo(true);return;}const d=DEC[+t.dataset.meu];d.meu=1;atual=d.id;praConversa();tudo(true);},true);
@@ -952,6 +975,7 @@ rota();
 window.addEventListener('oi:jana-canal',e=>trocar(e.detail));
 if(window.__janaCanal){trocar(window.__janaCanal);window.__janaCanal=null;}
 DEC[2].s='depois';DEC[2].dp='Daqui a uma semana';CHAT.push({ids:[2],dp:'Daqui a uma semana',n:++seq,vis:VIS,as:'est'});
+chamados();a0=1;window.addEventListener('oi:chamados',()=>{chamados();lista();if(assunto(as)?.ch)conversa();});
 atual=abertas()[0].id;conversa();topo();
 termina(TAR[1],25000);
 ligarVoz().catch(()=>{});
