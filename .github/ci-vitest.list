@@ -27,6 +27,7 @@ tests/js/recurring-*.test.tsx
 tests/js/superadmin-visao-geral.test.tsx
 # Comportamento React — KB, a tela /kb não diz sucesso sem gravar (UC-KBV2-10 a 12)
 tests/js/kb-index-v2-honestidade.test.tsx
+tests/js/kb-node-body-url.test.ts
 # Comportamento React — Nova compra, Sugerir pela curva
 tests/js/purchase-sugerir-curva.test.tsx
 # Comportamento React — Planilhas, Luckysheet com versão exata e SRI (auditoria Spreadsheet lote 4)
