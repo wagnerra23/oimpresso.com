@@ -16,7 +16,7 @@ import { Medidor } from './medidor';
 // - Ordem: T1 cria a venda que a T6 reimprime (o CI roda com 1 worker, na ordem do arquivo).
 // - T8 em diante: UMA SEMANA DE UMA GRÁFICA PEQUENA (comunicação visual) no mesmo tenant 98 — vendedor,
 //   produção, financeiro a 1280 px e o dono no celular (390×844) com o gerente (motor da Forja).
-//   Encadeadas: a T8 cria a OS que a T11 libera (aprovação da arte) e leva pelas etapas e a T12 agenda; a T9 aprova a arte que
+//   Encadeadas: a T8 cria a OS que a T11 libera (aprovação da arte, na ficha) e leva pelas etapas e a T12 agenda; a T9 aprova a arte que
 //   libera a Impressão da T10. Nota fiscal só até a prévia (o botão de emitir NUNCA é clicado);
 //   cobrança só até o botão (nada é emitido nem enviado). O último teste prova que o tenant 99 não
 //   vê os dados "UX98". Fontes das metas: tabela T8+ do USABILIDADE-POR-TAREFA.md.
@@ -674,6 +674,8 @@ test('T11 · Gráfica · PCP · levar a OS da arte até a instalação (Comunica
   // US-COMVIS-082 e 088: com "Só produzir com arte e sinal" ligada (o padrão de quem tem o pacote), a OS nova fica parada
   // até alguém registrar quem do cliente aprovou a arte. A lista diz o motivo e leva à ficha (UC-CVFIC-14); o registro é
   // lá (UC-CVLIB-01). OS que já pode produzir (função desligada na empresa, ou arte aprovada numa tentativa anterior) pula o passo.
+  // Quem registrou a aprovação segue pela própria ficha, que tem os mesmos botões de etapa: voltar à lista seria um clique a mais.
+  let naFicha = false;
   await m.passo('registrar a aprovação da arte', async () => {
     const linha = linhaDaOs(page);
     await expect(linha, 'OS da T8 não está na lista de Ordens em aberto').toBeVisible({ timeout: 20_000 });
@@ -693,9 +695,11 @@ test('T11 · Gráfica · PCP · levar a OS da arte até a instalação (Comunica
     }
     await m.clicar(registrar);
     await expect(cartao.getByText('Aprovada', { exact: true }).first(), 'a ficha não mostrou a arte como aprovada').toBeVisible({ timeout: 20_000 });
-    await m.clicar(page.getByRole('link', { name: /Voltar para as OS/ }));
-    await expect(page.locator('[data-contract="lista"] table')).toBeVisible({ timeout: 20_000 });
+    naFicha = true;
   });
+
+  /** Onde estão os botões de etapa da OS agora: no bloco da ficha ou na linha dela na lista. */
+  const botoesDeEtapa = (): Locator => (naFicha ? page.locator('[data-contract="avancar"]') : linhaDaOs(page));
 
   const etapas: Array<[string, string]> = [
     ['Mandar para Produção', 'Mandar para Acabamento'],
@@ -705,11 +709,21 @@ test('T11 · Gráfica · PCP · levar a OS da arte até a instalação (Comunica
   ];
   for (const [botao, proximo] of etapas) {
     await m.passo(botao, async () => {
-      const linha = linhaDaOs(page);
-      await expect(linha, 'OS da T8 não está na lista de Ordens em aberto').toBeVisible({ timeout: 20_000 });
-      if (!osT8) osT8 = ((await linha.getByRole('link').first().innerText().catch(() => '')).trim() || null);
-      await m.clicar(linha.getByRole('button', { name: botao, exact: true }));
-      const depois = linhaDaOs(page).getByRole('button', { name: proximo, exact: true });
+      const alvo = botoesDeEtapa().getByRole('button', { name: botao, exact: true });
+      if (naFicha) {
+        // Na ficha a etapa que seria recusada fica travada com o motivo escrito embaixo: o erro diz o motivo, não só "não clicou".
+        const livre = await expect(alvo).toBeEnabled({ timeout: 20_000 }).then(() => true, () => false);
+        if (!livre) {
+          const motivo = (await page.locator('[data-contract="avancar"] p').allInnerTexts().catch(() => [])).join(' | ');
+          throw new Error(`a ficha não liberou "${botao}"${motivo ? ` — a tela disse: ${motivo}` : ' (o botão não apareceu ou ficou travado sem motivo)'}`);
+        }
+      } else {
+        const linha = linhaDaOs(page);
+        await expect(linha, 'OS da T8 não está na lista de Ordens em aberto').toBeVisible({ timeout: 20_000 });
+        if (!osT8) osT8 = ((await linha.getByRole('link').first().innerText().catch(() => '')).trim() || null);
+      }
+      await m.clicar(alvo);
+      const depois = botoesDeEtapa().getByRole('button', { name: proximo, exact: true });
       if (!(await apareceu(depois, 20_000))) {
         const alerta = (await page.getByRole('alert').allInnerTexts().catch(() => [])).join(' | ');
         throw new Error(`a OS não andou depois de "${botao}"${alerta ? ` — a tela disse: ${alerta}` : ''}`);
