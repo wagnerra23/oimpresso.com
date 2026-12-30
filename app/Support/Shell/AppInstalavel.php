@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support\Shell;
 
 use App\Support\Uniafibro\Marca;
-use Modules\NucleoPaciente\Services\Portal\MarcaDoApp;
 
 /**
  * O sistema inteiro como app instalável ([W] 2026-12-30: "prefiro um app para desktop; só janela
@@ -36,10 +35,8 @@ final class AppInstalavel
             return false;
         }
 
-        if (MarcaDoApp::tokenDaPagina($caminho) !== null) {
-            return false;
-        }
-
-        return preg_match('#^/?fisio/p/#', $caminho) !== 1;
+        // Os prefixos são escritos aqui, sem importar a classe do módulo: o núcleo não depende de
+        // Modules/ (DependencyDirectionTest). Quem liga o manifesto de cada um continua sendo o módulo.
+        return preg_match('#^/?(?:paciente|associacoes/m|fisio/p)/#', $caminho) !== 1;
     }
 }
