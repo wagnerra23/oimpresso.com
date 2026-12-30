@@ -982,7 +982,7 @@ O título fica sozinho na linha dele, com a identidade do tenant em mono embaixo
 **Critério de aceite (o que o teste mede, no DOM renderizado):**
 
 1. a `[role=tablist]` é descendente do `<header>` mas **não** da linha título/ações, e vem depois do `h1`;
-2. as 6 abas da âncora, na ordem `Painel · Conversa · Alertas · Ações · Memória · Plataforma`, cada uma com `svg`;
+2. as 5 abas da área, na ordem `Painel · Conversa · Alertas · Ações · Memória` (a sexta, Plataforma, foi excluída por [W] em 2026-12-30), cada uma com `svg`;
 3. fora da tablist, nenhum `a`/`button` do header se chama "Conversar";
 4. o botão `Atualizado HH:MM` está no mesmo container das ações e antes delas; o subtítulo não o contém.
 
