@@ -520,6 +520,7 @@
     "0511-menu-por-ramo-atras-de-chave-por-empresa": "memory/decisions/0511-menu-por-ramo-atras-de-chave-por-empresa.md",
     "0512-abertura-so-com-o-que-vale-para-toda-tarefa": "memory/decisions/0512-abertura-so-com-o-que-vale-para-toda-tarefa.md",
     "0513-icms-st-fora-da-receita-ligado-para-todas-emenda-0482": "memory/decisions/0513-icms-st-fora-da-receita-ligado-para-todas-emenda-0482.md",
+    "0514-material-da-os-no-lucro-ligado-por-padrao-emenda-0482": "memory/decisions/0514-material-da-os-no-lucro-ligado-por-padrao-emenda-0482.md",
     "2026-04-18-session-01": "memory/sessions/2026-04-18-session-01.md",
     "2026-04-18-session-02": "memory/sessions/2026-04-18-session-02.md",
     "2026-04-19-session-03": "memory/sessions/2026-04-19-session-03.md",
@@ -4965,14 +4966,14 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4959,
-    "resolved": 3323,
+    "total": 4960,
+    "resolved": 3324,
     "unstamped": 1636,
     "collisions": 0,
     "by_source": {
       "unstamped": 1636,
       "stamped": 1331,
-      "derived-adr": 518,
+      "derived-adr": 519,
       "derived-handoffs": 647,
       "derived-sessions": 827
     }
