@@ -342,3 +342,12 @@ it('UC-CVSDO-15 [V0] venda paga em parte ou inteira pelo sinal: o recebido no Fi
     $aberto = (float) DB::table('fin_titulos')->where('business_id', $this->biz->id)->where('id', '>', $this->titulosAntes)->whereNotIn('status', ['cancelado', 'quitado'])->sum('valor_aberto');
     expect(round($aberto, 2))->toBe(round(1550 - $sinal, 2));
 })->with([775.0, 1550.0]);
+
+it('US-FIN-102 · conserto do filtro por loja', function (string $tipo) {
+    ($this->pagar)(300)->assertCreated();
+    $u = Tests\Support\PessoaLimitada::limitar($this->usuarioComPermissoes(['comvis.os.update_status', 'comvis.os.view', 'comvis.orcamento.create', 'comvis.orcamento.view', 'comvis.material.manage'], $this->biz), $tipo);
+    // A OS aberta por outra pessoa: ela vê o saldo desta OS e recebe o que falta.
+    expect($this->como($u, 'GET', "api/os/{$this->os}/saldo")->assertOk()->json('data.saldo'))->toBe('700.00');
+    $this->como($u, 'POST', "api/os/{$this->os}/recebimentos", ['valor' => 700, 'forma' => 'cash'])->assertCreated();
+    expect(($this->saldo)()['saldo'])->toBe('0.00');
+})->with(Tests\Support\PessoaLimitada::TIPOS);

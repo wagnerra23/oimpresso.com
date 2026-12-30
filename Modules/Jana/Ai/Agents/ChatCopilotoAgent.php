@@ -181,7 +181,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
 
         if ((bool) config('copiloto.chat_tools.enabled', false)) {
             $tools[] = new VendasPeriodoTool($businessId);
-            $tools[] = new InadimplenciaTool($businessId);
+            $tools[] = new InadimplenciaTool($businessId, (int) $this->conversa->user_id);
             $tools[] = new TicketsTopTool($businessId);
             $tools[] = new NfeStatusTool($businessId);
             $tools[] = new OportunidadesTool($businessId);

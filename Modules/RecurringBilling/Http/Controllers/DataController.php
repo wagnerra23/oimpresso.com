@@ -2,6 +2,7 @@
 
 namespace Modules\RecurringBilling\Http\Controllers;
 
+use App\Services\Acesso\ContasDaPessoa;
 use App\Utils\ModuleUtil;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Route;
@@ -115,14 +116,15 @@ class DataController extends Controller
                             'href'     => '/recurring-billing?new=1',
                             'shortcut' => 'N',
                         ],
-                        'ghosts'  => [
+                        // Faturas e Contratos somam a empresa: quem só vê parte das contas não entra (US-FIN-102).
+                        'ghosts'  => array_values(array_filter([
                             ['key' => 'recurring-billing', 'label' => 'Assinaturas',    'href' => '/recurring-billing'],
                             // Wagner 2026-05-22 P1: +3 ghosts pra zerar órfãs RecurringBilling.
                             ['key' => 'planos',            'label' => 'Planos',         'href' => '/recurring-billing/planos'],
                             ['key' => 'faturas',           'label' => 'Faturas',        'href' => '/recurring-billing/faturas'],
                             ['key' => 'contratos',         'label' => 'Contratos',      'href' => '/recurring-billing/contratos'],
                             ['key' => 'configuracoes',     'label' => 'Configurações',  'href' => '/recurring-billing/configuracoes'],
-                        ],
+                        ], fn (array $g) => ! in_array($g['key'], ['faturas', 'contratos'], true) || ! ContasDaPessoa::limitada((int) session('user.business_id')))),
                     ]
                 )->order(86);
             }

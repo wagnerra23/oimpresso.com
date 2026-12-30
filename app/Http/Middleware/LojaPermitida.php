@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Scopes\NotasDaLoja;
+use App\Services\Acesso\LojasPermitidas;
 use App\Services\Acesso\RegrasDaEmpresa;
 use App\User;
 use Closure;
@@ -122,10 +123,9 @@ final class LojaPermitida
         if ($tabela === null) {
             [$tabela, $corpo] = $this->doEndereco($request);
         }
-        if (! $u instanceof User || $this->regras->vale('conferir_loja', (int) $u->business_id) === false || ($lojas = $u->permitted_locations((int) $u->business_id)) === 'all') {
+        if (! $u instanceof User || $this->regras->vale('conferir_loja', (int) $u->business_id) === false || ($lojas = LojasPermitidas::daPessoa($u, (int) $u->business_id)) === null) {
             return $next($request);
         }
-        $lojas = array_map(intval(...), (array) $lojas);
         if ($request->isMethodSafe()) {
             $request->attributes->set(NotasDaLoja::PEDIDO, $lojas);
         }

@@ -133,9 +133,9 @@ interface SubRow {
   por_mes: number;
   os: string | null;
   is_pinned: boolean;
-  paid: number;
-  missed: number;
-  ltv: number;
+  paid: number | null;
+  missed: number | null;
+  ltv: number | null;
   // Licenças do Office Impresso contratadas (decisão [W] 2026-12-21). null = não informado.
   licencas?: number | null;
   contact: { name: string; phone: string; email: string | null };
@@ -158,7 +158,7 @@ interface SubRow {
   paused_until: string | null;
   canceled_at: string | null;
   // UC-RBSUB-17 — faturas reais dos últimos 12 meses (pelo vencimento); sem valor.
-  historico?: HistoricoMes[];
+  historico?: HistoricoMes[] | null;
 }
 
 interface SubsPaginated {
@@ -181,7 +181,8 @@ interface PlanRow {
 interface PageProps {
   filters: Filters;
   tab: Tab;
-  kpis?: Kpis;
+  /** `null`: a pessoa só vê parte das contas, e o total é da empresa inteira. */
+  kpis?: Kpis | null;
   subscriptions?: SubsPaginated;
   plans?: PlanRow[];
   openCreate?: boolean;
@@ -600,7 +601,7 @@ export default function RecurringBillingIndex(props: PageProps) {
                     {kpis.active_count - kpis.trialing_count} ATIVAS{kpis.trialing_count > 0 ? ` · ${kpis.trialing_count} EM TESTE` : ''} · MRR {BRL(kpis.mrr)} · CHURN {kpis.churn_rate}%
                   </>
                 ) : (
-                  'carregando…'
+                  kpis === undefined && 'carregando…'
                 )}
               </div>
             </div>
@@ -1010,7 +1011,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
     sub.status === 'retentando' || sub.status === 'falhou'
       ? sub.method === 'card'
         ? 'cartao-expirado'
-        : sub.missed >= 3
+        : (sub.missed ?? 0) >= 3
           ? 'suspensao'
           : 'boleto-recusado'
       : null;
@@ -1102,14 +1103,18 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
         <dd className="text-foreground">{sub.plan_cycle}</dd>
         <dt className="text-muted-foreground">Cliente desde</dt>
         <dd className="text-foreground">{daysAgoLabel(sub.since) || '—'}</dd>
-        <dt className="text-muted-foreground">Cobranças pagas</dt>
-        <dd className="font-mono tabular-nums text-foreground">{sub.paid}</dd>
-        <dt className="text-muted-foreground">Falhas</dt>
-        <dd className={`font-mono tabular-nums ${sub.missed > 0 ? 'text-destructive font-semibold' : 'text-foreground'}`}>
-          {sub.missed}
-        </dd>
-        <dt className="text-muted-foreground">Já pagou, no total</dt>
-        <dd className="font-mono tabular-nums text-foreground">{BRL(sub.ltv)}</dd>
+        {sub.ltv !== null && (
+          <>
+            <dt className="text-muted-foreground">Cobranças pagas</dt>
+            <dd className="font-mono tabular-nums text-foreground">{sub.paid}</dd>
+            <dt className="text-muted-foreground">Falhas</dt>
+            <dd className={`font-mono tabular-nums ${(sub.missed ?? 0) > 0 ? 'text-destructive font-semibold' : 'text-foreground'}`}>
+              {sub.missed}
+            </dd>
+            <dt className="text-muted-foreground">Já pagou, no total</dt>
+            <dd className="font-mono tabular-nums text-foreground">{BRL(sub.ltv)}</dd>
+          </>
+        )}
         <dt className="text-muted-foreground">Contato</dt>
         <dd className="truncate text-foreground">
           {sub.contact.name}{sub.contact.phone && sub.contact.phone !== '—' && <> · <span className="font-mono">{sub.contact.phone}</span></>}
@@ -1180,7 +1185,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
       )}
 
       {/* UC-RBSUB-17 — faturas reais dos últimos 12 meses (era estimativa no front até 2026-12-19). */}
-      <HistoricoPagamentos historico={sub.historico} />
+      {sub.historico !== null && <HistoricoPagamentos historico={sub.historico} />}
 
       {/* Onda 16/19 v9,75 — Timeline append-only + input nota persistente. */}
       <SubscriptionTimeline subId={sub.id} subStatus={sub.status} mudancas={mudancas} />

@@ -24,7 +24,7 @@ import PesquisasEParcerias, { type Parceria, type PesquisaResultado } from './_c
 
 interface Relatorio { chave: string; titulo: string; descricao: string; periodo: string; formato: string; href: string; acao: string; pronto: boolean; situacao: string }
 interface Painel {
-  stats: { associadas: number; em_dia: number; atrasadas: number; assembleias: number; atividades: number };
+  stats: { associadas: number; em_dia: number | null; atrasadas: number | null; assembleias: number; atividades: number };
   relatorios: Relatorio[];
   checklist: { titulo: string; detalhe: string; ok: boolean; href: string }[];
   /** US-ASSOC-014: onde os pedidos travaram, agrupado por órgão e etapa. Só números. */
@@ -82,7 +82,7 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
     <Stack gap={4} className="p-3 sm:p-4">
       <Grid fit="sm" gap={3} data-contract="kpis" role="region" aria-label="Números do ano">
         <KpiCard label="Associados" value={String(painel.stats.associadas)} description="ativos" />
-        <KpiCard label="Em dia" value={String(painel.stats.em_dia)} description={painel.stats.atrasadas ? `${painel.stats.atrasadas} em atraso` : undefined} tone="success" />
+        {painel.stats.em_dia !== null && <KpiCard label="Em dia" value={String(painel.stats.em_dia)} description={painel.stats.atrasadas ? `${painel.stats.atrasadas} em atraso` : undefined} tone="success" />}
         <KpiCard label="Assembleias" value={String(painel.stats.assembleias)} description={`em ${ano}`} />
         <KpiCard label="Atividades" value={String(painel.stats.atividades)} description={`em ${ano}`} />
       </Grid>

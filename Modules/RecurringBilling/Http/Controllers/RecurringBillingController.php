@@ -87,7 +87,7 @@ class RecurringBillingController extends Controller
                 ? app(AssinaturaNovaDaJana::class)->paraTela($businessId, (int) $request->user()?->getAuthIdentifier(), $request->integer('rascunho'))
                 : null,
 
-            'kpis' => Inertia::defer(function () use ($businessId) {
+            'kpis' => \App\Services\Acesso\ContasDaPessoa::limitada($businessId) ? null : Inertia::defer(function () use ($businessId) {
                 return SubscriptionIndexPresenter::computeKpis(
                     $this->subscriptions->allForKpis($businessId)
                 );
@@ -110,9 +110,13 @@ class RecurringBillingController extends Controller
                 [$porPeriodo, $porMes, $proxima] = [ReceitaMensal::porPeriodo($itens), ReceitaMensal::porMes($itens), ReceitaMensal::proximaFatura($itens)];
                 $junto = ReceitaMensal::faturaUnica($itens, $proxima);
 
+                // O que o cliente já pagou ou deixou de pagar é da tela Faturas: só de quem vê todas as contas (US-FIN-102).
+                $parte = \App\Services\Acesso\ContasDaPessoa::limitada($businessId);
+                $semPago = $parte ? ['paid' => null, 'missed' => null, 'ltv' => null] : [];
+
                 return [
                     'data' => $itens
-                        ->map(fn ($sub, $k) => SubscriptionIndexPresenter::toDrawerPayload($sub) + [
+                        ->map(fn ($sub, $k) => $semPago + SubscriptionIndexPresenter::toDrawerPayload($sub) + [
                             // O que o contrato cobra com licenças, itens e descontos; `next_value` é só o valor combinado, que se edita.
                             'cobra' => $porPeriodo[$k] / 100,
                             // O que a próxima fatura deve cobrar, com o que está lançado para ela; nulo quando não sai fatura.
@@ -122,7 +126,7 @@ class RecurringBillingController extends Controller
                             'teste_ate' => $sub->status === 'trialing' ? $sub->trial_ends_at?->toDateString() ?? $sub->next_due_date?->toDateString() : null,
                             // O que entra na receita do mês: pausado, cancelado e em teste não trazem nada.
                             'por_mes' => in_array($sub->status, ['active', 'past_due'], true) ? round($porMes[$k], 2) : 0.0,
-                            'historico' => SubscriptionIndexPresenter::historico12Meses($faturas->get($sub->id, collect()), $hoje),
+                            'historico' => $parte ? null : SubscriptionIndexPresenter::historico12Meses($faturas->get($sub->id, collect()), $hoje),
                         ])
                         ->values()
                         ->toArray(),

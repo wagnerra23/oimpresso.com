@@ -137,7 +137,8 @@ class DossieController extends Controller
         $mensal = app(MensalidadesDaAssociada::class);
         $ativas = Associada::query()->where('business_id', $biz)->where('associacao_id', (int) $a->id)
             ->where('situacao', 'ativa')->pluck('contact_id')->map('intval')->values()->all();
-        $titulos = $mensal->titulosDeMensalidade($biz, $ativas);
+        $parte = \App\Services\Acesso\ContasDaPessoa::limitada($biz);
+        $titulos = $parte ? collect() : $mensal->titulosDeMensalidade($biz, $ativas);
         $mes = now()->format('Y-m');
         $hoje = now()->toDateString();
         $doMes = $titulos->filter(fn ($t) => (string) $t->competencia_mes === $mes || substr((string) $t->vencimento, 0, 7) === $mes);
@@ -154,7 +155,7 @@ class DossieController extends Controller
             'ativas' => count($ativas),
             'diretoria' => is_array($a->diretoria) ? $a->diretoria : [],
             'diretoria_atualizada_em' => $a->diretoria_atualizada_em?->toDateString(),
-            'financas' => [
+            'financas' => $parte ? null : [
                 'mes' => $mes,
                 'previsto' => round((float) $doMes->sum('valor_total'), 2),
                 'recebido' => round((float) $doMes->where('status', 'quitado')->sum('valor_total'), 2),

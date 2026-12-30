@@ -1063,3 +1063,34 @@ it('UC-JURG-51 · procuração e contrato vêm com o nome do cliente, e o CNIS s
     expect($p['caso']['previdenciario'])->toBeFalse()->and($m['procuracao']['sugestao']['outorgante_nome'])->toBe('Dora Fixture')->and($m['contrato_honorarios']['sugestao']['outorgante_nome'])->toBe('Dora Fixture');
     expect($props(($this->caso)(['area' => 'previdenciario']))['caso']['previdenciario'])->toBeTrue();
 });
+
+it('US-FIN-102 · conserto do filtro por loja', function (string $tipo) {
+    ($this->ligar)('honorarios');
+    $c = ($this->caso)([], 'Cliente Fixture');
+    $h = app(HonorariosDoCaso::class);
+    $h->contratar($c, ['tipo' => 'fixo', 'valor' => 900, 'parcelas' => 3, 'inicio' => Carbon::parse('2027-01-10')], $this->u);
+    $u = "casos/{$c->id}/gestao";
+    $numeros = fn (string $url) => collect(($this->tela)($url)['blocos'])->where('tipo', 'numeros')->flatMap(fn ($b) => array_column($b['itens'], 'valor', 'rotulo'))->all();
+    $abas = fn () => json_encode(($this->tela)('gestao')['abas'] ?? ($this->tela)('gestao'), JSON_UNESCAPED_UNICODE);
+    $antes = [($this->linhas)('gestao/dinheiro', 'vencidas')->pluck('valor')->all(), $numeros($u.'?parte=dinheiro')['A receber'], ($this->linhas)($u.'?parte=dinheiro', 'cobrancas')->count()];
+    expect($antes)->toEqual([[300, 300], 900, 3])->and($abas())->toContain('Dinheiro');
+
+    $p = Tests\Support\PessoaLimitada::limitar($this->usuarioComPermissoes([JUR::PERMISSAO, EquipeDoEscritorio::GESTOR], $this->t98), $tipo);
+    J::como($this, $p);
+    $this->get('/juridico/escritorio/gestao/dinheiro')->assertForbidden();
+    ($this->acao)('gestao/dinheiro/mes', ['mes' => '2027-03-01'])->assertForbidden();
+    // O caso é a tela de trabalho: as cobranças dele aparecem e são recebidas ali. Os totais e a tela Dinheiro, não.
+    $acoes = fn () => ($this->linhas)($u.'?parte=dinheiro', 'cobrancas')->pluck('_acoes')->all();
+    expect($numeros($u.'?parte=dinheiro'))->not->toHaveKey('A receber')->and($acoes())->toBe([[], [], []])->and($abas())->not->toContain('Dinheiro');
+    $id = (int) DB::table('jr_cobrancas')->where('caso_id', $c->id)->orderBy('vence_em')->value('id');
+    $receber = fn (int $qual, float $v = 100) => ($this->acao)($u.'/cobranca-receber/'.$qual, ['valor' => $v, 'meio' => 'pix']);
+    $receber($id)->assertForbidden(); // sem a permissão de receber do Financeiro
+    $p->givePermissionTo(Spatie\Permission\Models\Permission::findOrCreate('financeiro.contas_receber.baixar', 'web'));
+    J::como($this, App\User::findOrFail($p->id));
+    expect($acoes())->toBe(array_fill(0, 3, ['cobranca-receber']));
+    $receber($id)->assertSessionHasNoErrors();
+    $receber(DB::table('jr_cobrancas')->max('id') + 1)->assertSessionHasErrors();
+    expect(($this->titulos)()->pluck('valor_aberto')->map(fn ($v) => (float) $v)->sort()->values()->all())->toBe([200.0, 300.0, 300.0]);
+    $receber($id, 200)->assertSessionHasNoErrors();
+    expect($acoes())->toBe([[], ['cobranca-receber'], ['cobranca-receber']]);
+})->with(Tests\Support\PessoaLimitada::TIPOS);

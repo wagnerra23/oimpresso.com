@@ -5,7 +5,8 @@ import { askJana } from './useJanaAsk';
 
 interface SubLite {
   id: number; client: string; status: string; method: string;
-  paid: number; missed: number; ltv: number; since: string | null; plan_name: string;
+  /** `null`: a pessoa só vê parte das contas, e o que o cliente já pagou não vem. */
+  paid: number | null; missed: number | null; ltv: number | null; since: string | null; plan_name: string;
 }
 interface Props { sub: SubLite }
 
@@ -15,7 +16,7 @@ const BRL = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', curren
 
 function clientDiagnostic(sub: SubLite): string {
   if (sub.status === 'falhou') {
-    return `Assinatura ${sub.client} com ${sub.missed} falhas consecutivas (método ${sub.method}). Recomendado: contato manual + considerar suspensão se inadimplência confirmada.`;
+    return `Assinatura ${sub.client} ${sub.missed === null ? 'com falhas' : `com ${sub.missed} falhas consecutivas`} (método ${sub.method}). Recomendado: contato manual + considerar suspensão se inadimplência confirmada.`;
   }
   if (sub.status === 'retentando') {
     return `Retentativa em andamento. Verificar canal (boleto/${sub.method}) + confirmar com cliente se recebeu link de pagamento. Se 3ª falha → abrir troubleshooter.`;
@@ -24,9 +25,9 @@ function clientDiagnostic(sub: SubLite): string {
 }
 
 function clientSummary(sub: SubLite): string {
-  const months = sub.paid > 0 ? `${sub.paid} cobranças pagas` : 'sem pagamentos ainda';
+  const months = (sub.paid ?? 0) > 0 ? `${sub.paid} cobranças pagas` : 'sem pagamentos ainda';
   const since = sub.since ? sub.since.slice(0, 10).split('-').reverse().join('/') : '—';
-  return `${sub.client} · plano ${sub.plan_name}\nJá pagou ${BRL(sub.ltv)} · ${months} · ${sub.missed} falhas\nAtivo desde ${since}.`;
+  return `${sub.client} · plano ${sub.plan_name}${sub.ltv === null ? '' : `\nJá pagou ${BRL(sub.ltv)} · ${months} · ${sub.missed} falhas`}\nAtivo desde ${since}.`;
 }
 
 export default function JanaPanel({ sub }: Props) {

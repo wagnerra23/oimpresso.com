@@ -6,6 +6,7 @@ namespace App\Services\Loja;
 
 use App\Domain\Devolucao\Exceptions\ConsignacaoRecusada;
 use App\Domain\Devolucao\Models\ConsignacaoRemessa;
+use App\Services\Acesso\ContasDaPessoa;
 use App\Services\Sells\AlcadaDaVenda;
 use App\User;
 use App\Utils\TransactionUtil;
@@ -144,7 +145,7 @@ final class Condicional
         $limite = $this->util->isCustomerCreditLimitExeeded(['status' => 'final', 'contact_id' => $contactId, 'final_total' => $valor + $fora], null, false);
         if ($limite !== false) {
             throw new ConsignacaoRecusada("{$recusada}: passa do limite de crédito do cliente. Limite ".self::brl((float) $limite)
-                .', já deve '.self::brl($this->divida->total($businessId, $contactId)).', está com '.self::brl($fora).' em condicional e agora seriam mais '.self::brl($valor).'.');
+                .(ContasDaPessoa::limitada($businessId) ? '' : ', já deve '.self::brl($this->divida->total($businessId, $contactId))).', está com '.self::brl($fora).' em condicional e agora seriam mais '.self::brl($valor).'.');
         }
         $atraso = $this->atraso->recusa($businessId, ['status' => 'final', 'contact_id' => $contactId, 'final_total' => $valor], false, $recusada);
         if ($atraso !== null) {

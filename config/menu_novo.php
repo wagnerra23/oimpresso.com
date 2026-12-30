@@ -25,7 +25,7 @@
 |          não ganha outra aba (a busca acha o nome dele aqui)
 |   pede   permissão a mais, para tela sem `prova` e para a que o menu de hoje mostra a quem a rota barra.
 |          Lista em E; `a|b` = uma das duas permissões; `funcao:area.chave` = função ligada na empresa;
-|          `chave:nome` = feature flag ligada para a empresa; `administrador` = administrador da empresa
+|          `chave:nome` = feature flag ligada para a empresa; `contas:todas` = vê todas as contas do Financeiro (US-FIN-102); `administrador` = administrador da empresa
 | Grupo com `ramo` só aparece com esse número de telas que são só dele, e fica com as telas que divide com outro.
 */
 
@@ -333,7 +333,7 @@ return [
             ['Quadro', '/juridico/escritorio/gestao/quadro', 'junto' => '/juridico/escritorio/gestao'],
             ['Publicações', '/juridico/escritorio/gestao/publicacoes', 'junto' => '/juridico/escritorio/gestao'],
             ['Pré-cadastros', '/juridico/escritorio/gestao/pre-cadastros', 'junto' => '/juridico/escritorio/gestao', 'pede' => ['funcao:juridico.pre_cadastro']],
-            ['Dinheiro', '/juridico/escritorio/gestao/dinheiro', 'junto' => '/juridico/escritorio/gestao', 'pede' => ['juridico.gestor', 'funcao:juridico.honorarios']],
+            ['Dinheiro', '/juridico/escritorio/gestao/dinheiro', 'junto' => '/juridico/escritorio/gestao', 'pede' => ['juridico.gestor', 'funcao:juridico.honorarios', 'contas:todas']],
             ['Equipe', '/juridico/escritorio/gestao/equipe', 'junto' => '/juridico/escritorio/gestao', 'pede' => ['juridico.gestor']],
             ['Cadastros', '/juridico/escritorio/gestao/cadastros', 'junto' => '/juridico/escritorio/gestao', 'pede' => ['juridico.gestor'], 'mais' => true],
             ['Equipe e acessos', '/juridico/escritorio/equipe', 'mais' => true],
@@ -647,7 +647,7 @@ return [
             ['Números', '/clinica/gestao'],
             ['Dia', '/clinica/gestao/dia', 'junto' => '/clinica', 'pede' => ['clinica.agenda']],
             ['Fila e retorno', '/clinica/gestao/fila', 'junto' => '/clinica', 'pede' => ['clinica.agenda']],
-            ['Dinheiro', '/clinica/gestao/dinheiro', 'junto' => '/clinica', 'pede' => ['clinica.financeiro']],
+            ['Dinheiro', '/clinica/gestao/dinheiro', 'junto' => '/clinica', 'pede' => ['clinica.financeiro', 'contas:todas']],
             ['Convênios', '/clinica/gestao/convenios', 'junto' => '/clinica', 'pede' => ['clinica.financeiro', 'funcao:clinica.convenios']],
             ['Fisioterapia', null, 'dentro' => [
                 ['Painel', '/fisio'],

@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->biz = (int) $this->seededTenant()->id;
     $this->vizinha = (int) $this->seededSupportClientTenant()->id;
     $this->autor = (int) DB::table('users')->where('business_id', $this->biz)->value('id');
-    $this->ler = fn (): array => json_decode((string) (new InadimplenciaTool($this->biz))->handle(new Request([])), true);
+    $this->ler = fn (): array => json_decode((string) (new InadimplenciaTool($this->biz, null))->handle(new Request([])), true);
 });
 
 function iltContato(object $t, string $nome): int

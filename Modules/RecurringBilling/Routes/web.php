@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SoComTodasAsContas;
 use Illuminate\Support\Facades\Route;
 use Modules\RecurringBilling\Http\Controllers\ConfiguracoesController;
 use Modules\RecurringBilling\Http\Controllers\ContratosController;
@@ -92,12 +93,12 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
             ->whereNumber('subscriptionId')
             ->name('recurring-billing.reenviar-nfe');
 
-        Route::get('/faturas', [InvoiceController::class, 'index'])
+        Route::get('/faturas', [InvoiceController::class, 'index'])->middleware(SoComTodasAsContas::class)
             ->name('recurring-billing.faturas.index');
 
         // Onda 8 v9,75 — Page Configurações (gateways · régua dunning · NFe auto · webhooks).
         // US-RB-072 — o contrato da mensalidade. Cada ação confere a função ligada na empresa.
-        Route::prefix('contratos')->group(function () {
+        Route::prefix('contratos')->middleware(SoComTodasAsContas::class)->group(function () {
             Route::get('/', [ContratosController::class, 'index'])->name('recurring-billing.contratos.index');
             Route::post('/funcoes', [ContratosController::class, 'funcoes'])->name('recurring-billing.contratos.funcoes');
             Route::get('/exportar/{o}', [ContratosController::class, 'exportar'])->whereIn('o', ['contratos', 'faturas'])->name('recurring-billing.contratos.exportar');

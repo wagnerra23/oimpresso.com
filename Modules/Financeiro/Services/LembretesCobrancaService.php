@@ -6,6 +6,7 @@ namespace Modules\Financeiro\Services;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Services\Recursos\ContasDaLoja;
 
 /**
  * Lembretes da régua de cobrança (US-FIN-071 · UC-FLX-29), mais recentes primeiro, e o estado
@@ -17,7 +18,7 @@ class LembretesCobrancaService
     /**
      * @return array{regua: array{ativo: bool, dias: list<int>, dias_antes: list<int>}, itens: list<array<string, mixed>>}
      */
-    public function doBusiness(int $businessId): array
+    public function doBusiness(int $businessId, ?\App\User $quem = null): array
     {
         $regua = app(ReguaCobrancaConfig::class)->de($businessId);
         if (! Schema::hasTable('fin_titulo_lembretes')) {
@@ -30,6 +31,7 @@ class LembretesCobrancaService
                 $j->on('t.id', '=', 'l.titulo_id')->where('t.business_id', '=', $businessId);
             })
             ->where('l.business_id', $businessId)
+            ->when(app(ContasDaLoja::class)->restricao($businessId, $quem, 't'), fn ($q, string $so) => $q->whereRaw("({$so})")) // US-FIN-102
             ->orderByDesc('l.created_at')
             ->orderByDesc('l.id')
             ->limit(100)

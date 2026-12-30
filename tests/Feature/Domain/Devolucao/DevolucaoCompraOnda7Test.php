@@ -1233,3 +1233,28 @@ it('UC-DEVC-21 · [V0] crédito: o saldo do fornecedor sobe na autorização, de
 
     expect(dc7Vitima($this))->toBe($this->vitima);
 });
+
+it('US-FIN-102 · conserto do filtro por loja', function (string $tipo) {
+    if (! \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::temFinanceiro()) {
+        $this->markTestSkipped('Módulo Financeiro ausente — roda na lane MySQL com as migrations.');
+    }
+    $parcela = dc7ParcelaDaCompra($this, 1000.0);
+    $u = Tests\Support\PessoaLimitada::limitar(dc7Usuario($this->bizId, ['purchase.view', 'purchase.update', 'purchase.delete']), $tipo);
+    $ve = function (User $quem): array {
+        dc7Como($this, $quem);
+        $f = $this->withHeaders(dc7Inertia())->get("/purchase-return/compra/{$this->c['compra']}")->assertOk()->json('props.expedicao.financeiro');
+
+        return [array_column($f['parcelas'], 'titulo_id'), (float) $f['em_aberto']];
+    };
+    expect($ve($this->usuario))->toBe([[$parcela], 1000.0]);
+    if ($tipo === 'loja') { // a compra de outra loja nem abre
+        dc7Como($this, $u);
+        $this->withHeaders(dc7Inertia())->get("/purchase-return/compra/{$this->c['compra']}")->assertForbidden();
+    } else {
+        expect($ve($u))->toBe([[], 0.0]);
+    }
+    // A que é dela aparece.
+    DB::table('fin_titulos')->where('id', $parcela)->update(['created_by' => $u->id]);
+    $tipo === 'loja' && DB::table('transactions')->where('id', $this->c['compra'])->update(['location_id' => $u->permitted_locations($this->bizId)[0]]);
+    expect($ve($u))->toBe([[$parcela], 1000.0]);
+})->with(Tests\Support\PessoaLimitada::TIPOS);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Services\Fiscal;
 
+use App\Services\Acesso\ContasDaPessoa;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -45,7 +46,7 @@ final class RecebidosPeloFinanceiro
 
     private function base(int $businessId): Builder
     {
-        return DB::table('fin_titulo_baixas as b')
+        return ContasDaPessoa::limitar(DB::table('fin_titulo_baixas as b')
             ->join('fin_titulos as t', 't.id', '=', 'b.titulo_id')
             // Recebimento em partes: o Financeiro abre um título filho, e a origem está no pai.
             ->leftJoin('fin_titulos as pai', fn ($j) => $j->on('pai.id', '=', 't.titulo_pai_id')->where('pai.business_id', $businessId))
@@ -57,6 +58,6 @@ final class RecebidosPeloFinanceiro
             ->whereNotIn('b.meio_pagamento', self::SEM_DINHEIRO)
             ->whereNotExists(fn ($q) => $q->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))
             // Espelho antigo, sem o vínculo gravado: o mesmo valor no mesmo dia já está na venda.
-            ->whereNotExists(fn ($q) => $q->from('transaction_payments as tp')->whereColumn('tp.transaction_id', 'v.id')->whereColumn('tp.amount', 'b.valor_baixa')->whereRaw('DATE(tp.paid_on) = b.data_baixa'));
+            ->whereNotExists(fn ($q) => $q->from('transaction_payments as tp')->whereColumn('tp.transaction_id', 'v.id')->whereColumn('tp.amount', 'b.valor_baixa')->whereRaw('DATE(tp.paid_on) = b.data_baixa')), $businessId, 't');
     }
 }

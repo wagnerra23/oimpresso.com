@@ -58,7 +58,7 @@ class FaturarReceberController extends Controller
                 }
             });
         }
-        $venda = $consulta->first(['id', 'invoice_no', 'final_total', 'status']) ?? abort(404, 'Venda não encontrada.');
+        $venda = $consulta->first(['id', 'type', 'location_id', 'invoice_no', 'final_total', 'status']) ?? abort(404, 'Venda não encontrada.');
 
         return response()->json(['data' => [
             'ligado' => app(FeatureFlagService::class)->isOn(SellsV3Controller::FLAG_GRAVAR, ['business_id' => $biz]),
@@ -69,7 +69,7 @@ class FaturarReceberController extends Controller
                 'status' => (string) $venda->status,
             ],
             'prontidao' => $this->prontidao->daVenda($biz, (int) $venda->id),
-            'recebivel' => $this->recebimento->recebivel($biz, (int) $venda->id),
+            'recebivel' => \App\Services\Pessoas\LojasDaPessoa::deOutra($venda) ? null : $this->recebimento->recebivel($biz, (int) $venda->id), // US-FIN-102
             'pode' => ['receber' => $this->podeReceber($request)],
         ]]);
     }

@@ -2354,6 +2354,9 @@ class SellController extends Controller
         if (! $sale) {
             return response()->json(['error' => 'Venda não encontrada'], 404);
         }
+        if (\App\Services\Pessoas\LojasDaPessoa::deOutra($sale)) { // US-FIN-102
+            return response()->json(['error' => 'Esta conta é de outra loja.'], 403);
+        }
 
         $validated = $request->validate([
             'tipo' => 'required|string|in:boleto,pix_cob,pix_cobv,card',
@@ -2780,7 +2783,8 @@ class SellController extends Controller
         if (! $sale) {
             return response()->json(['success' => false, 'msg' => 'Venda não encontrada.'], 404);
         }
-        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'receber pagamento', $sale->location_id); // UC-VLOJ-640
+        $lojaAlheia = \App\Services\Pessoas\LojasDaPessoa::deOutra($sale) ? 'Esta conta é de outra loja.' // US-FIN-102, igual a /payments
+            : app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'receber pagamento', $sale->location_id); // UC-VLOJ-640
         if ($lojaAlheia !== null) {
             return response()->json(['success' => false, 'msg' => $lojaAlheia], 403);
         }

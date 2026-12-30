@@ -352,6 +352,14 @@ final class HonorariosDoCaso
             })->all();
     }
 
+    /** O recebimento de uma cobrança do caso, para quem não vê a conta no Financeiro (US-FIN-102). Devolve o que falta. */
+    public function receber(Caso $c, int $cobrancaId, float $valor, string $meio, Authenticatable $quem, ?string $chave = null): float
+    {
+        DB::table('jr_cobrancas')->where('caso_id', $c->id)->where('id', $cobrancaId)->exists() || throw new DomainException('Esta conta não é deste caso.');
+
+        return app(RecebeTituloDaOrigem::class)->receberDaOrigem((int) $c->business_id, self::ORIGEM, $cobrancaId, round($valor, 2), $meio, (int) $quem->getAuthIdentifier(), $chave ?? 'caso:'.Str::uuid(), null, null, 'Recebido no caso')['aberto'];
+    }
+
     private function titulos(int $businessId, ?array $casos)
     {
         return DB::table('jr_cobrancas as k')->join('fin_titulos as t', fn ($j) => $j->on('t.business_id', '=', 'k.business_id')->whereRaw("t.origem_chave LIKE CONCAT('".self::ORIGEM.":', k.id, '%') AND SUBSTRING_INDEX(SUBSTRING_INDEX(t.origem_chave, ':', 2), ':', -1) = k.id"))

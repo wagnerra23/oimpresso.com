@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SoComTodasAsContas;
 use Illuminate\Support\Facades\Route;
 use Modules\Clinica\Http\Controllers\CadastroProfissionalController;
 use Modules\Clinica\Http\Controllers\ClinicaController;
@@ -75,18 +76,18 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::prefix('gestao')->name('gestao.')->group(function () {
             Route::get('/', [GestaoController::class, 'painel'])->name('painel');
             foreach (['dia', 'dinheiro', 'convenios', 'fila', 'materiais', 'cadastros', 'privacidade', 'funcoes'] as $tela) {
-                Route::get($tela, [GestaoController::class, $tela])->name($tela);
+                Route::get($tela, [GestaoController::class, $tela])->middleware($tela === 'dinheiro' ? [SoComTodasAsContas::class] : [])->name($tela);
             }
             Route::get('pacientes.json', [GestaoController::class, 'pacientes'])->name('pacientes');
-            Route::get('repasses.csv', [GestaoAcoesController::class, 'repassesCsv'])->name('repasses.csv');
+            Route::get('repasses.csv', [GestaoAcoesController::class, 'repassesCsv'])->middleware(SoComTodasAsContas::class)->name('repasses.csv');
             Route::get('convenios/lotes/{id}/arquivo', [GestaoAcoesController::class, 'arquivoDoLote'])->whereNumber('id')->name('lote.arquivo');
             Route::post('funcoes/{funcao}', [GestaoAcoesController::class, 'funcao'])->where('funcao', '[a-z_]+')->name('funcoes.definir');
             Route::post('consultas', [GestaoAcoesController::class, 'marcar'])->name('consultas.marcar');
             Route::post('consultas/{id}/{acao}', [GestaoAcoesController::class, 'consulta'])->whereNumber('id')
                 ->whereIn('acao', ['atender', 'faltar', 'desfazer', 'receber', 'guia', 'autorizar', 'video', 'pesquisa', 'oferecer', 'cancelar-serie', 'remarcar', 'cancelar'])->name('consultas.acao');
-            Route::post('repasses/{id}/conferir', [GestaoAcoesController::class, 'conferirRepasse'])->whereNumber('id')->name('repasses.conferir');
-            Route::post('repasses/pagar', [GestaoAcoesController::class, 'pagarRepasse'])->name('repasses.pagar');
-            Route::post('repasses/regras', [GestaoAcoesController::class, 'regraDeRepasse'])->name('repasses.regras');
+            Route::post('repasses/{id}/conferir', [GestaoAcoesController::class, 'conferirRepasse'])->whereNumber('id')->middleware(SoComTodasAsContas::class)->name('repasses.conferir');
+            Route::post('repasses/pagar', [GestaoAcoesController::class, 'pagarRepasse'])->middleware(SoComTodasAsContas::class)->name('repasses.pagar');
+            Route::post('repasses/regras', [GestaoAcoesController::class, 'regraDeRepasse'])->middleware(SoComTodasAsContas::class)->name('repasses.regras');
             Route::post('convenios', [GestaoAcoesController::class, 'convenio'])->name('convenios.store');
             Route::post('convenios/{id}/precos', [GestaoAcoesController::class, 'preco'])->whereNumber('id')->name('convenios.precos');
             Route::post('convenios/lotes', [GestaoAcoesController::class, 'fecharLote'])->name('lotes.fechar');

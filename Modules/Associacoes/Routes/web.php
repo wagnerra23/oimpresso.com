@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SoComTodasAsContas;
 use Illuminate\Support\Facades\Route;
 use Modules\Associacoes\Http\Controllers\AssembleiasController;
 use Modules\Associacoes\Http\Controllers\GestaoDaAssociacaoController;
@@ -187,10 +188,10 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
     ->name('associacoes.')
     ->group(function () {
         // Telas da associação (canvas aprovado, ADR 0470 D6): mensalidades, lembretes, documentos e dossiê.
-        Route::get('mensalidades', [MensalidadesController::class, 'index'])->name('mensalidades');
-        Route::post('mensalidades/gerar', [MensalidadesController::class, 'gerarMes'])->name('mensalidades.gerar');
+        Route::get('mensalidades', [MensalidadesController::class, 'index'])->middleware(SoComTodasAsContas::class)->name('mensalidades');
+        Route::post('mensalidades/gerar', [MensalidadesController::class, 'gerarMes'])->middleware(SoComTodasAsContas::class)->name('mensalidades.gerar');
         Route::post('mensalidades/lote', [MensalidadesController::class, 'lote'])->name('mensalidades.lote');
-        Route::get('mensalidades/exportar', [MensalidadesController::class, 'exportar'])->name('mensalidades.exportar');
+        Route::get('mensalidades/exportar', [MensalidadesController::class, 'exportar'])->middleware(SoComTodasAsContas::class)->name('mensalidades.exportar');
         Route::get('mensalidades/lembretes', [GestaoDaAssociacaoController::class, 'lembretes'])->name('mensalidades.lembretes');
         Route::post('mensalidades/lembretes/{chave}', [GestaoDaAssociacaoController::class, 'salvarLembrete'])->where('chave', '[a-z0-9_]{1,30}')->name('mensalidades.lembretes.salvar');
         Route::get('documentos', [GestaoDaAssociacaoController::class, 'documentos'])->name('documentos');
@@ -415,7 +416,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::get('/', [$ler, 'painel'])->name('painel');
         Route::get('associados', [$ler, 'associadosTela'])->name('associados');
         Route::get('associados.csv', [$ler, 'associadosCsv'])->name('associados.csv');
-        Route::get('contas', [$ler, 'contas'])->name('contas');
+        Route::get('contas', [$ler, 'contas'])->middleware(SoComTodasAsContas::class)->name('contas');
         Route::get('assembleias', [$ler, 'assembleias'])->name('assembleias');
         Route::get('assembleias/{id}/aptos.csv', [$ler, 'aptosCsv'])->whereNumber('id')->name('aptos.csv');
         Route::get('eventos', [$ler, 'eventos'])->name('eventos');
@@ -433,11 +434,11 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('dependentes/{id}/encerrar', [$faz, 'dependente'])->whereNumber('id')->name('dependente');
         Route::post('exclusoes/{id}/{etapa}', [$faz, 'exclusao'])->whereNumber('id')->whereIn('etapa', ['defesa', 'decidir', 'recurso', 'concluir'])->name('exclusao');
         Route::post('categorias/{id?}', [$faz, 'categoria'])->whereNumber('id')->name('categoria');
-        Route::post('atrasados/mensagens', [$faz, 'mensagens'])->name('mensagens');
-        Route::post('acordos/{id}/desfazer', [$faz, 'desfazerAcordo'])->whereNumber('id')->name('acordo.desfazer');
-        Route::post('pareceres', [$faz, 'parecer'])->name('parecer');
-        Route::post('pareceres/{id}/concordar', [$faz, 'parecer'])->whereNumber('id')->name('parecer.concordar');
-        Route::post('contribuicoes', [$faz, 'contribuicao'])->name('contribuicao');
+        Route::post('atrasados/mensagens', [$faz, 'mensagens'])->middleware(SoComTodasAsContas::class)->name('mensagens');
+        Route::post('acordos/{id}/desfazer', [$faz, 'desfazerAcordo'])->whereNumber('id')->middleware(SoComTodasAsContas::class)->name('acordo.desfazer');
+        Route::post('pareceres', [$faz, 'parecer'])->middleware(SoComTodasAsContas::class)->name('parecer');
+        Route::post('pareceres/{id}/concordar', [$faz, 'parecer'])->whereNumber('id')->middleware(SoComTodasAsContas::class)->name('parecer.concordar');
+        Route::post('contribuicoes', [$faz, 'contribuicao'])->middleware(SoComTodasAsContas::class)->name('contribuicao');
         Route::post('transparencia', [$faz, 'transparencia'])->name('transparencia');
         Route::post('assembleias/{id}/instalar', [$faz, 'instalar'])->whereNumber('id')->name('instalar');
         Route::post('votacoes', [$faz, 'votacao'])->name('votacao');

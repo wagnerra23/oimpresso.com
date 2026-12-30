@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Associacoes\Http\Controllers;
 
+use App\Http\Middleware\SoComTodasAsContas;
+use App\Services\Acesso\ContasDaPessoa;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -141,6 +143,8 @@ class MensalidadesController extends Controller
             'adiantar' => ['nullable', 'array', 'max:1000'],
             'adiantar.*' => ['integer'],
         ], ['associadas.required' => 'Selecione ao menos um associado.']);
+        // Quem só vê parte das contas recebe pela ficha, um associado por vez; a seleção em lote é da lista, que soma a empresa (US-FIN-102).
+        abort_if(count(array_unique($dados['associadas'])) > 1 && ContasDaPessoa::limitada($this->empresa($request)), 403, SoComTodasAsContas::AVISO);
         $alvo = $this->associadasAtivas($request)->whereIn('id', array_map('intval', $dados['associadas']));
         if ($alvo->isEmpty()) {
             abort(404);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Associacoes\Http\Controllers;
 
+use App\Services\Acesso\ContasDaPessoa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
 use App\Contact;
 use App\Support\Busca\FiltroDePessoa;
@@ -72,7 +73,7 @@ class AssociadasController extends Controller
             'total_no_filtro' => Inertia::defer(fn () => $this->acesso->restringir(Associada::query()->where('assoc_associadas.business_id', $this->businessId($request)), $request->user())
                 ->when($associacaoId !== null, fn ($q) => $q->where('associacao_id', $associacaoId))->when($situacao !== '', fn ($q) => $q->where('situacao', $situacao))->count()),
             // ADR 0470: os 4 KPIs da tela contam a lista sem o filtro de mensalidade.
-            'contagem_mensalidade' => Inertia::defer(function () use ($request, $associacaoId, $situacao) {
+            'contagem_mensalidade' => ContasDaPessoa::limitada($this->businessId($request)) ? null : Inertia::defer(function () use ($request, $associacaoId, $situacao) {
                 $todas = collect($this->listar($request, $associacaoId, $situacao));
 
                 return [
@@ -402,16 +403,18 @@ class AssociadasController extends Controller
             || in_array((int) $a->associacao_id, $representadas, true))->values();
 
         // ADR 0470: situação da mensalidade, poucas consultas para a página inteira.
-        $mensal = app(MensalidadesDaAssociada::class)->situacoes(
+        // Quem só vê parte das contas não sabe quem está em dia: a lista vem sem a mensalidade.
+        $parte = ContasDaPessoa::limitada($this->businessId($request));
+        $mensal = $parte ? [] : app(MensalidadesDaAssociada::class)->situacoes(
             $this->businessId($request),
             $linhas->pluck('contact_id')->map(static fn ($v) => (int) $v)->values()->all()
         );
-        if ($mensalidade !== '') {
+        if ($mensalidade !== '' && ! $parte) {
             $quer = $mensalidade === 'inadimplentes' ? 'atrasada' : $mensalidade;
             $linhas = $linhas->filter(fn ($a) => ($mensal[(int) $a->contact_id]['situacao'] ?? 'sem_mensalidade') === $quer)->values();
         }
 
-        return $linhas->map(function ($a) use ($vigentes, $areaAte, $carteirinhas, $argus, $mensal) {
+        return $linhas->map(function ($a) use ($vigentes, $areaAte, $carteirinhas, $argus, $mensal, $parte) {
             /** @var Associada $a */
             $contato = $a->contato;
 
@@ -429,7 +432,7 @@ class AssociadasController extends Controller
                 'area_ate' => isset($areaAte[(int) $a->contact_id]) ? substr($areaAte[(int) $a->contact_id], 0, 10) : null,
                 'carteirinha' => $carteirinhas[(int) $a->id] ?? null,
                 'argus_em' => $argus[(int) $a->id] ?? null,
-                'mensalidade' => $mensal[(int) $a->contact_id] ?? ['situacao' => 'sem_mensalidade', 'meses' => 0],
+                'mensalidade' => $parte ? null : $mensal[(int) $a->contact_id] ?? ['situacao' => 'sem_mensalidade', 'meses' => 0],
             ];
         })->all();
     }

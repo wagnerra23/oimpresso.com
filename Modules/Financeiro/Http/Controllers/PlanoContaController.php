@@ -69,7 +69,7 @@ class PlanoContaController extends Controller
             // FIN-6b — "Lanç. mês" e "Saldo mês" (protótipo TelaPContas). Deferido: é
             // agregado sobre fin_titulos, e a lista não deve esperar por ele. Mesma base
             // de competência do DRE/balancete (DreService::movimentoMesPorConta).
-            'movimento' => Inertia::defer(fn () => app(DreService::class)->movimentoMesPorConta($businessId)),
+            'movimento' => Inertia::defer(fn () => app(DreService::class)->movimentoMesPorConta($businessId, null, $request->user())),
         ]);
     }
 

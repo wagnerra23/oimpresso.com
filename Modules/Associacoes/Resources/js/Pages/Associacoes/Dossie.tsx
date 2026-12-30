@@ -67,7 +67,7 @@ interface Props {
     ativas: number;
     diretoria: { cargo: string; nome: string }[];
     diretoria_atualizada_em: string | null;
-    financas: { mes: string; previsto: number; recebido: number; em_aberto: number; inadimplentes: number; regra_valor: number | null; conta: string | null };
+    financas: { mes: string; previsto: number; recebido: number; em_aberto: number; inadimplentes: number; regra_valor: number | null; conta: string | null } | null;
     assembleias: { id: number; tipo: string; data: string; situacao: string; edital_publicado_em: string | null }[];
     assembleias_no_ano: number;
     proxima_assembleia: string | null;
@@ -426,8 +426,8 @@ function linhasDoRetrato(p: Props, irPara: (aba: string) => void) {
     ...p.emendas.map((x) => ({ titulo: `Emenda ${x.titulo}`, sub: `${x.situacao} · ${real(x.valor)}`, selo: 'emenda', variante: 'info' as const })),
   ].slice(0, 4);
 
-  const pct = f.previsto > 0 ? Math.round((f.recebido / f.previsto) * 100) : null;
-  const fin: LinhaDossie[] = [
+  const pct = f && f.previsto > 0 ? Math.round((f.recebido / f.previsto) * 100) : null;
+  const fin: LinhaDossie[] = f === null ? [] : [
     f.regra_valor === null
       ? { titulo: 'Mensalidades', sub: 'Sem valor definido no Painel', selo: 'definir', variante: 'warning' }
       : { titulo: 'Mensalidades recebidas', sub: `${real(f.recebido)} de ${real(f.previsto)} previstos`, selo: pct === null ? 'sem títulos' : `${pct}%`, variante: pct === null ? 'neutral' : pct >= 80 ? 'success' : 'warning' },
@@ -471,7 +471,7 @@ function Retrato({ p, irPara }: { p: Props; irPara: (aba: string) => void }) {
         <DossieCartao id="dossie-documentos" titulo="Documentos e diretoria" origem="Documentos e diretoria" meta={g.diretoria_atualizada_em ? `diretoria de ${dataBR(g.diretoria_atualizada_em)}` : undefined} linhas={l.docs} />
         <DossieCartao id="dossie-captacao" titulo="Projetos e emendas" origem="Captação" meta={l.proj.length ? `${real(somaProjetos)} em projetos · ${real(somaEmendas)} em emendas` : undefined} linhas={l.proj}
           vazio="Nenhum projeto nem emenda com o CNPJ ou o nome desta associação. Comece pela ideia, na Captação." />
-        <DossieCartao id="dossie-financas" titulo="Finanças da associação" origem="Financeiro · mensalidades" meta={rotuloMes(g.financas.mes)} linhas={l.fin} />
+        {g.financas && <DossieCartao id="dossie-financas" titulo="Finanças da associação" origem="Financeiro · mensalidades" meta={rotuloMes(g.financas.mes)} linhas={l.fin} />}
         <DossieCartao id="dossie-assembleias" titulo="Assembleias" origem="Assembleias" meta={assMeta} linhas={l.ass}
           vazio="Nenhuma assembleia registrada. Convoque a primeira em Assembleias: o edital sai dos campos." />
         <DossieCartao id="dossie-leis" titulo="Leis que se aplicam" origem="Biblioteca de leis" meta={`${l.totalLeis} lei${l.totalLeis === 1 ? '' : 's'} · ${p.associacao.cidade} e ${p.associacao.uf}`} linhas={l.leis}

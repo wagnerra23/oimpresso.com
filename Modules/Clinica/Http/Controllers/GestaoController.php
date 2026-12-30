@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Clinica\Http\Controllers;
 
+use App\Services\Acesso\ContasDaPessoa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
 use App\Support\Telas\TelaDeGestao as T;
 use App\User;
@@ -427,7 +428,7 @@ class GestaoController extends Controller
             $g ? ['Números', '/clinica/gestao'] : null,
             $u->can('clinica.agenda') ? ['Dia', '/clinica/gestao/dia'] : null,
             $u->can('clinica.agenda') ? ['Fila e retorno', '/clinica/gestao/fila'] : null,
-            $u->can('clinica.financeiro') ? ['Dinheiro', '/clinica/gestao/dinheiro'] : null,
+            $u->can('clinica.financeiro') && ! ContasDaPessoa::limitada($biz) ? ['Dinheiro', '/clinica/gestao/dinheiro'] : null,
             $u->can('clinica.financeiro') && $on('convenios') ? ['Convênios', '/clinica/gestao/convenios'] : null,
             $u->can('clinica.agenda') && $on('materiais') ? ['Material', '/clinica/gestao/materiais'] : null,
             $on('lote_recolhido') && ($u->can('clinica.lote.bloquear') || EstoqueClinicoController::vePacientes($u, $biz)) ? ['Lote recolhido', '/clinica/gestao/lotes'] : null,
