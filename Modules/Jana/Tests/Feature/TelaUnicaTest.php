@@ -380,7 +380,7 @@ it('UC-JUNICA-55 · [T0] os assuntos de partida vêm dos módulos da empresa, de
     expect(fn () => tuProps(tuReq(tuUsuario(false), ['conversa' => $daOutra])))->toThrow(ModelNotFoundException::class);
 });
 
-it('UC-JUNICA-87 · [T0] a conversa sem nome aparece com a primeira pergunta da pessoa; o gravado e as de outra pessoa ou empresa ficam como estão', function () {
+it('UC-JUNICA-95 · [T0] a conversa sem nome aparece com a primeira pergunta da pessoa; o gravado e as de outra pessoa ou empresa ficam como estão', function () {
     $msg = fn (int $conversa, string $role, string $texto) => DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => $role, 'content' => $texto, 'created_at' => now(), 'updated_at' => now()]);
     foreach ([[21, 98, 10, 'Nova conversa'], [22, 98, 10, 'Nova conversa'], [23, 98, 10, 'Fechamento'], [24, 98, 10, null], [25, 98, 11, 'Nova conversa'], [26, 99, 10, 'Nova conversa']] as [$id, $biz, $user, $titulo]) {
         DB::table('jana_conversas')->insert(['id' => $id, 'business_id' => $biz, 'user_id' => $user, 'titulo' => $titulo, 'status' => 'ativa', 'iniciada_em' => now()]);

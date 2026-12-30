@@ -9,7 +9,7 @@
 export interface ConversaResumo {
   id: string;
   titulo: string;
-  /** A pessoa já perguntou algo nesta conversa. Falso = conversa vazia (UC-JUNICA-87). */
+  /** A pessoa já perguntou algo nesta conversa. Falso = conversa vazia (UC-JUNICA-95). */
   tem_pergunta?: boolean;
   unread?: number;
   origem?: string | null;

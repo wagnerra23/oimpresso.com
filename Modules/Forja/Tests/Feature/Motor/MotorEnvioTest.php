@@ -1829,7 +1829,7 @@ it('UC-MOTOR-463 · trazer de volta o cartão deixado para depois: volta a esper
         ->and($outra->refresh()->status)->toBe(Tarefa::RECUSADA);
 });
 
-it('UC-JUNICA-88 · [T0] a decisão adiada continua na lista mesmo depois de muitas decididas, e cada cartão diz quando chegou', function () {
+it('UC-JUNICA-96 · [T0] a decisão adiada continua na lista mesmo depois de muitas decididas, e cada cartão diz quando chegou', function () {
     $decidida = function (int $biz, int $n, string $status, Carbon $em): Tarefa {
         $t = envioMotorTarefa($biz, 'cobrar_cliente', $n, [$n => 100.0], ['status' => $status]);
         $t->forceFill(['decidida_em' => $em])->save();

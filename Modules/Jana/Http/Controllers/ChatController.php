@@ -241,7 +241,7 @@ class ChatController extends Controller
         // jana.conversas.update, que já aceita o campo).
         $recentes = collect($conversasReais)->map(fn ($c) => [
             'id'     => (string) $c->id,
-            // Sem nome dado, a conversa se chama pela primeira pergunta (UC-JUNICA-87). Só na lista: o gravado não muda.
+            // Sem nome dado, a conversa se chama pela primeira pergunta (UC-JUNICA-95). Só na lista: o gravado não muda.
             'titulo' => in_array(trim((string) $c->titulo), ['', Conversa::SEM_TITULO], true)
                 ? ($perguntas[$c->id] ?? Conversa::SEM_TITULO)
                 : $c->titulo,
