@@ -31,15 +31,15 @@ const props = {
   defaultDatetime: '25/12/2026 12:24', commissionAgents: {}, customerGroups: {}, accounts: {}, typesOfService: {}, users: [], permissions: { editDiscount: true, editPrice: true }, posSettings: {}, subType: null,
 } as unknown as SellsCreatePageProps;
 const guardado = () => JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as { data: { products: unknown[]; payments: { amount: number }[] } } | null;
-const guardar = (minutos: number, products: unknown[]) => {
+const guardar = (minutos: number, products: unknown[], mais: Record<string, unknown> = {}) => {
   const base = { ...rascunhoVazio, products };
-  localStorage.setItem(CHAVE, JSON.stringify({ savedAt: Date.now() - minutos * 60_000, data: base }));
+  localStorage.setItem(CHAVE, JSON.stringify({ savedAt: Date.now() - minutos * 60_000, data: base, ...mais }));
 };
 const rascunhoVazio = {
   location_id: 1, contact_id: 3, transaction_date: '25/12/2026 12:24', status: 'final', payments: [{ amount: 0, method: 'cash', paid_on: '', account_id: null, note: '' }], discount_type: 'percentage', discount_amount: 0,
   rp_redeemed: 0, rp_redeemed_amount: '0.00', notes: '', shipping: { details: '', address: '', cost: 0, status: '', deliver_to: '' }, additional_expenses: [1, 2, 3, 4].map(() => ({ key: '', value: 0 })), price_group_id: null, reparo: undefined,
 };
-const abrir = () => render(<QueryClientProvider client={new QueryClient()}><SellsCreate {...props} /></QueryClientProvider>);
+const abrir = (mais: Partial<SellsCreatePageProps> = {}) => render(<QueryClientProvider client={new QueryClient()}><SellsCreate {...props} {...mais} /></QueryClientProvider>);
 const texto = () => (document.body.textContent ?? '').replace(/\s/g, ' ');
 const recuperar = (products: unknown[]) => { guardar(12, products); abrir(); fireEvent.click(screen.getByRole('button', { name: 'Recuperar' })); };
 
@@ -95,6 +95,17 @@ describe('rascunho da venda', () => {
   });
 });
 
+it('UC-S18 · o rodapé só fala em saldo devedor quando a venda é de verdade', () => {
+  for (const [status, diz, naoDiz] of [['draft', 'Ainda não é venda: nada a receber por enquanto.', 'saldo devedor'], ['quotation', 'Ainda não é venda: nada a receber por enquanto.', 'saldo devedor'], ['final', 'saldo devedor R$ 50,00', 'Ainda não é venda']] as const) {
+    localStorage.setItem(CHAVE, JSON.stringify({ savedAt: Date.now(), data: { ...rascunhoVazio, status, products: [peca(1, 'Blusa', 50)] } }));
+    abrir();
+    fireEvent.click(screen.getByRole('button', { name: 'Recuperar' }));
+    expect(texto()).toContain(diz);
+    expect(texto()).not.toContain(naoDiz);
+    cleanup();
+  }
+});
+
 describe('UC-VLOJ-804 · pagamento pelo atalho acompanha o total', () => {
   const pagos = () => { act(() => { vi.advanceTimersByTime(600); }); return guardado()!.data.payments.map((p) => p.amount); };
   const tirarPrimeira = () => fireEvent.click(screen.getAllByRole('button', { name: 'Remover Blusa' })[0]!);
@@ -118,5 +129,46 @@ describe('UC-VLOJ-804 · pagamento pelo atalho acompanha o total', () => {
     tirarPrimeira();
     expect(pagos()).toEqual([100]);
     expect(texto()).toContain('Troco de R$ 10,00');
+  });
+});
+
+describe('UC-VLOJ-821 · venda com internet numa tela que ficou para trás', () => {
+  const ping = (mais: Record<string, unknown>) => vi.stubGlobal('fetch', vi.fn((u: string) => Promise.resolve({ ok: true, status: 200, redirected: false, text: () => Promise.resolve(''),
+    json: () => Promise.resolve(u.startsWith('/loja/venda-sem-internet') ? { token: 't', empresa: 98, pessoa: 7, ...mais } : []) })));
+  const vender = async (rascunho: Record<string, unknown>, mais: Partial<SellsCreatePageProps>) => {
+    guardar(12, [peca(1, 'Blusa', 50)], rascunho);
+    abrir(mais);
+    fireEvent.click(screen.getByRole('button', { name: 'Recuperar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    return envio.feitos.map((f) => f.corpo);
+  };
+  afterEach(() => { document.head.querySelector('meta[name="oimpresso-copia"]')?.remove(); });
+
+  it('a cópia de ontem aberta e a rede de volta: a tela mostra hoje e a venda pede a hora do servidor', async () => {
+    ping({});
+    const marca = document.createElement('meta'); marca.name = 'oimpresso-copia'; document.head.append(marca);
+    const [corpo] = await vender({ dataAutomatica: true }, { vendaSemInternet: true, defaultDatetime: '24/12/2026 12:24' });
+    expect(corpo).toMatchObject({ data_automatica: true });
+    expect(corpo!.transaction_date).toMatch(/^25\/12\/2026 /);
+    expect(corpo!.envio_uuid).toBeTruthy();
+  });
+
+  it('a data que a pessoa escolheu vai como está; sem a regra, o envio é o de sempre', async () => {
+    ping({});
+    const [escolhida] = await vender({}, { vendaSemInternet: true, defaultDatetime: '26/12/2026 09:05' });
+    expect(escolhida).toMatchObject({ data_automatica: false, transaction_date: '25/12/2026 12:24' });
+    cleanup(); envio.feitos = [];
+    const [semRegra] = await vender({ dataAutomatica: true }, { defaultDatetime: '26/12/2026 09:05' });
+    expect(semRegra).not.toHaveProperty('data_automatica');
+    expect(semRegra!.transaction_date).toBe('25/12/2026 12:24');
+  });
+
+  it('[T0] outra pessoa, ou outra empresa, entrou em outra aba: a venda desta tela não sai no nome dela', async () => {
+    ping({ pessoa: 8 });
+    expect(await vender({}, { vendaSemInternet: true })).toHaveLength(0);
+    cleanup();
+    ping({ empresa: 99 });
+    expect(await vender({}, { vendaSemInternet: true })).toHaveLength(0);
   });
 });

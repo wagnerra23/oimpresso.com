@@ -35,6 +35,7 @@ distilled_by: jana:distill-module-truth
 - Abertos no código: alerta de prazo da garantia (094 fatia 2), tela de gestão dos formulários de captura (096) e tela de distribuição RFM (098).
 
 ## Última mudança
+2026-12-29 — a lista nova de leads (`/crm/leads`) ganhou "Excluir" na coluna Ação, com diálogo que mostra o nome do lead. É exclusão para a lixeira (soft delete, recuperável), sem apagar os acompanhamentos e propostas ligados; usa a mesma rota (`leads.destroy`) e o mesmo escopo que a lista clássica já tinha — quem não pode excluir não vê a opção e é recusado na rota (403), e o id não alcança lead de outra empresa (404). Guarda: UC-CRMLD-27.
 2026-12-29 — textos do CRM em português: "Lead" e "Leads" no lugar de "Conduzir" e "Conduz"; categoria de acompanhamento, comissões, documentos e notas e quadro kanban deixaram de sair em inglês.
 
 2026-12-29 — depois de salvar a edição, a ficha do lead abre como página inteira com a mensagem de sucesso (abria dentro de uma janela, com aviso vermelho vazio); ao criar, a mensagem de sucesso e o aviso de contato repetido passam a aparecer na lista.

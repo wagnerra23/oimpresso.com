@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 25 |
 | Telas com `casos.md` | 25 |
-| UC declarados | 400 |
-| UC com teste que os cita | 390 |
+| UC declarados | 421 |
+| UC com teste que os cita | 419 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -136,10 +136,10 @@ authority: generated
 | UC-ADVC-01 | Advisor/Cliente | 🧪 aguarda veredito da lane |
 | UC-ADVC-02 | Advisor/Cliente | 🧪 aguarda veredito da lane |
 | UC-ADVD-01 | Advisor/Dashboard | 🧪 aguarda veredito da lane |
-| UC-ADVD-02 | Advisor/Dashboard | 📝 sem_teste |
+| UC-ADVD-02 | Advisor/Dashboard | 🧪 aguarda veredito da lane |
 | UC-ADVD-03 | Advisor/Dashboard | 🧪 aguarda veredito da lane |
 | UC-ADVD-04 | Advisor/Dashboard | 🧪 aguarda veredito da lane |
-| UC-ADVD-05 | Advisor/Dashboard | 📝 sem_teste |
+| UC-ADVD-05 | Advisor/Dashboard | 🧪 aguarda veredito da lane |
 | UC-ADVL-01 | Advisor/Login | 🧪 aguarda veredito da lane |
 | UC-ADVL-02 | Advisor/Login | 🧪 aguarda veredito da lane |
 | UC-ADVL-03 | Advisor/Login | 🧪 aguarda veredito da lane |
@@ -191,6 +191,7 @@ authority: generated
 | UC-COB-22 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COB-23 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COB-24 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-25 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-01 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-02 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-03 | Cobranca/Index | 🧪 aguarda veredito da lane |
@@ -208,6 +209,7 @@ authority: generated
 | UC-COBJ-04 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBJ-05 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBJ-06 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COBJ-08 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-CONTAB-00 | Contabilidade | 🧪 stub (não executa) |
 | UC-CONTAB-01 | Contabilidade | 🧪 stub (não executa) |
 | UC-CRAB-01 | Unificado/Index | 🧪 aguarda veredito da lane |
@@ -251,7 +253,7 @@ authority: generated
 | UC-CRREG-26 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-CTB-01 | ContasBancarias/Index | 🧪 aguarda veredito da lane |
 | UC-CTB-02 | ContasBancarias/Index | 🧪 aguarda veredito da lane |
-| UC-CTB-03 | ContasBancarias/Index | 📝 sem_teste |
+| UC-CTB-03 | ContasBancarias/Index | 🧪 aguarda veredito da lane |
 | UC-CTB-04 | ContasBancarias/Index | 🧪 aguarda veredito da lane |
 | UC-CTB-05 | ContasBancarias/Index | 🧪 aguarda veredito da lane |
 | UC-CTB-06 | ContasBancarias/Index | 🧪 aguarda veredito da lane |
@@ -292,8 +294,9 @@ authority: generated
 | UC-DESPES-07 | Despesas/Index | 🧪 aguarda veredito da lane |
 | UC-DESPES-08 | Despesas/Index | 🧪 aguarda veredito da lane |
 | UC-DESPES-09 | Despesas/Index | 🧪 aguarda veredito da lane |
+| UC-DESPES-10 | Despesas/Index | 🧪 aguarda veredito da lane |
 | UC-DRE-01 | Dre/Index | 🧪 aguarda veredito da lane |
-| UC-DRE-02 | Dre/Index | 📝 sem_teste |
+| UC-DRE-02 | Dre/Index | 🧪 aguarda veredito da lane |
 | UC-DRE-03 | Dre/Index | 🧪 aguarda veredito da lane |
 | UC-DRE-04 | Dre/Index | 🧪 aguarda veredito da lane |
 | UC-DRE-05 | Dre/Index | 🧪 aguarda veredito da lane |
@@ -303,6 +306,9 @@ authority: generated
 | UC-DRE-09 | Dre/Index | 🧪 aguarda veredito da lane |
 | UC-DRE-10 | Dre/Index | 🧪 aguarda veredito da lane |
 | UC-DRE-11 | Dre/Index | 🧪 aguarda veredito da lane |
+| UC-DRE-12 | Dre/Index | 🧪 aguarda veredito da lane |
+| UC-DRE-13 | Dre/Index | 🧪 aguarda veredito da lane |
+| UC-DRE-14 | Dre/Index | 🧪 aguarda veredito da lane |
 | UC-EMP-15 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-EXPC-01 | Contabilidade | 🧪 aguarda veredito da lane |
 | UC-EXPC-06 | Contabilidade | 🧪 aguarda veredito da lane |
@@ -310,8 +316,8 @@ authority: generated
 | UC-EXPC-08 | Contabilidade | 🧪 aguarda veredito da lane |
 | UC-EXPC-09 | Contabilidade | 🧪 aguarda veredito da lane |
 | UC-EXT-01 | Extrato/Index | 🧪 aguarda veredito da lane |
-| UC-EXT-02 | Extrato/Index | 📝 sem_teste |
-| UC-EXT-03 | Extrato/Index | 📝 sem_teste |
+| UC-EXT-02 | Extrato/Index | 🧪 aguarda veredito da lane |
+| UC-EXT-03 | Extrato/Index | 🧪 aguarda veredito da lane |
 | UC-EXT-04 | Extrato/Index | 🧪 aguarda veredito da lane |
 | UC-EXT-05 | Extrato/Index | 🧪 aguarda veredito da lane |
 | UC-EXT-06 | Extrato/Index | 🧪 aguarda veredito da lane |
@@ -423,7 +429,7 @@ authority: generated
 | UC-FLX-02 | Fluxo/Index | 🧪 aguarda veredito da lane |
 | UC-FLX-03 | Fluxo/Index | 🧪 aguarda veredito da lane |
 | UC-FLX-04 | Fluxo/Index | 🧪 aguarda veredito da lane |
-| UC-FLX-05 | Fluxo/Index | 📝 sem_teste |
+| UC-FLX-05 | Fluxo/Index | 🧪 aguarda veredito da lane |
 | UC-FLX-06 | Fluxo/Index | 🧪 aguarda veredito da lane |
 | UC-FLX-07 | Fluxo/Index | 🧪 aguarda veredito da lane |
 | UC-FLX-08 | Fluxo/Index | 🧪 aguarda veredito da lane |
@@ -447,6 +453,16 @@ authority: generated
 | UC-FROT-06 | Rotinas/Index | 🧪 aguarda veredito da lane |
 | UC-FROT-07 | Rotinas/Index | 🧪 aguarda veredito da lane |
 | UC-FROT-08 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-09 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-10 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-11 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-12 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-13 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-14 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-15 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-16 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-17 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-18 | Rotinas/Index | 🧪 aguarda veredito da lane |
 | UC-FSELO-01 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FSELO-02 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FSELO-03 | Unificado/Index | 🧪 aguarda veredito da lane |
@@ -492,6 +508,11 @@ authority: generated
 | UC-FUNI-40 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-41 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-42 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-43 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-44 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-45 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-46 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-47 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-01 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-02 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-03 | Impostos/Index | 🧪 aguarda veredito da lane |
@@ -525,7 +546,7 @@ authority: generated
 | UC-REL-01 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-REL-02 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-REL-03 | Relatorios/Index | 🧪 aguarda veredito da lane |
-| UC-REL-04 | Relatorios/Index | 📝 sem_teste |
+| UC-REL-04 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-REL-05 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-REL-06 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-REL-07 | Relatorios/Index | 🧪 aguarda veredito da lane |

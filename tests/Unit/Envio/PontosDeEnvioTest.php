@@ -31,7 +31,7 @@ const PONTOS_DE_ENVIO = [
     'app/Utils/NotificationUtil.php' => PONTO_TRAVA,
 
     // ── A trava está um passo antes ou depois ──
-    'Modules/Whatsapp/Jobs/DespacharMensagemDoSistemaJob.php' => 'a trava está em NotificadorClienteWhatsapp, que enfileira',
+    'Modules/Whatsapp/Jobs/DespacharMensagemDoSistemaJob.php' => PONTO_TRAVA,
     'Modules/Crm/Console/SendScheduleNotification.php' => 'a trava está em ScheduleNotification::via (login de cliente)',
     'Modules/Superadmin/Console/SubscriptionExpiryAlert.php' => 'a trava está em SendSubscriptionExpiryAlert::via',
 

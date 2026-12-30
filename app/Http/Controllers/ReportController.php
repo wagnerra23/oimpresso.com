@@ -30,7 +30,7 @@ use Datatables;
 use DB;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Modules\Fiscal\Services\ImpostoDasNotas;
+use App\Contracts\Fiscal\ImpostosDasNotas;
 use Spatie\Activitylog\Models\Activity;
 
 class ReportController extends Controller
@@ -1522,8 +1522,8 @@ class ReportController extends Controller
         $formato = (string) $request->session()->get('business.date_format', config('constants.default_date_format', 'd/m/Y'))
             .' '.($request->session()->get('business.time_format') == 24 ? 'H:i' : 'h:i A');
         $data = fn (array $l): string => \Carbon\Carbon::createFromTimestamp(strtotime($l['quando']))->format($formato);
-        $notas = app(ImpostoDasNotas::class);
-        $colunas = ImpostoDasNotas::colunas();
+        $notas = app(ImpostosDasNotas::class);
+        $colunas = $notas->colunas();
 
         if ($this->pediuCsv($request)) {
             return $this->csvDoRelatorio($entrada ? 'impostos-notas-de-compra' : 'impostos-notas-emitidas',

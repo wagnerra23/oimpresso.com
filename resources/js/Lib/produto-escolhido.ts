@@ -1,7 +1,7 @@
-// Produto escolhido na lista de produtos, entregue a OUTRA ABA (UC-PIDX-53 · UC-V413).
+// Produto escolhido na lista de produtos, entregue a OUTRA ABA (UC-PIDX-53).
 //
-// Quem está montando um documento que não guarda rascunho (a Nova venda V3) não pode trocar de
-// página: perderia o que montou. Ele abre a lista de produtos numa aba nova com
+// Quem está montando um documento que não guarda rascunho não pode trocar de página: perderia o
+// que montou. Ele abre a lista de produtos numa aba nova com
 // `?de=…&de_rotulo=…&para=…&canal=<id>`, e o "Voltar e usar" da lista manda o produto por este
 // canal e fecha a aba. A aba de origem nunca recarrega.
 //
@@ -9,7 +9,10 @@
 // busca o produto pelo caminho de sempre, com as regras dele (tabela de preço, local).
 //
 // `BroadcastChannel` só alcança abas do mesmo site (mesma origem), e o `canal` aleatório separa
-// duas vendas abertas ao mesmo tempo.
+// dois documentos abertos ao mesmo tempo.
+//
+// Desde 2026-12-29 nenhuma tela abre a lista assim: a Nova venda V3, a primeira, passou a usar só o
+// "Consultar produto… F3". Orçamento da Comunicação Visual e OS da Produção seguem previstos.
 
 export const NOME_DO_CANAL = 'oi-produto-escolhido';
 

@@ -3359,6 +3359,13 @@
       "desc": "falha da agenda ou do job de Compras vira task bloqueada no mcp_tasks, pelo HitlEscalationService do Jana"
     },
     {
+      "id": "component:Compras/CodigosDeFabrica",
+      "type": "component",
+      "module": "Compras",
+      "name": "CodigosDeFabrica",
+      "desc": "código do item no fornecedor por variação, lido de compras_produto_fornecedor; o núcleo lê pela interface CodigosDeFabrica (app/Contracts/Compras) no Consultar produto F3 da venda (UC-V454)"
+    },
+    {
       "id": "component:Compras/CompraPelaNotaController + PreencherCompraPelaNota",
       "type": "component",
       "module": "Compras",
@@ -10300,7 +10307,7 @@
       "id": "module:Spreadsheet",
       "type": "module",
       "module": "Spreadsheet",
-      "purpose": "Planilhas Luckysheet dentro do ERP — CRUD, pastas e compartilhamento com usuário, papel ou tarefa do próprio business. Módulo legado UltimatePOS vendido por assinatura, em manutenção bug-fix only.",
+      "purpose": "Planilhas Luckysheet dentro do ERP — CRUD, pastas e compartilhamento com usuário, papel ou tarefa do próprio negócio. Vendido por assinatura (spreadsheet_module).",
       "trust": "L4",
       "owner": "wagner",
       "permission_prefix": "spreadsheet.*",
@@ -15156,6 +15163,12 @@
     {
       "from": "module:Compras",
       "to": "component:Compras/AvisoDeFalhaDaAgenda",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
+      "to": "component:Compras/CodigosDeFabrica",
       "type": "hasComponent",
       "source": "contains"
     },

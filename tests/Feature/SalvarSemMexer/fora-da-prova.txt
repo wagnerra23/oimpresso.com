@@ -1,0 +1,370 @@
+# Rotas de edição (PUT, PATCH e o POST que edita) que ainda não têm a prova de "salvar sem mexer". Medido em 28/12/2026.
+# Rota nova não entra aqui sem motivo: escreva o caso. Primeiro as de dinheiro, estoque e nota.
+POST _ignition/update-config
+POST account/update-account-transaction/{id}
+POST acesso/confirmar/configurar
+POST acesso/convite/{user}
+POST asset/settings
+POST associacoes/associadas/{id}/carteirinha
+POST associacoes/leis
+POST associacoes/mensalidades/lembretes/{chave}
+POST associacoes/para-o-associado/parceiros
+POST associacoes/{id}/cadastro-pelo-link/trocar
+POST atendimento/painel/configurar
+POST business-location/{location_id}/settings
+POST business/update
+POST captacao/editais
+POST comunicacao-visual/api/ia/edital
+POST comunicacao-visual/api/os/{os}/mudar-pedido
+POST comunicacao-visual/api/terceirizados/servicos/{id}/remarcar
+POST connector/api/check-update
+POST connector/api/crm/migracao/{id}/situacao
+POST connector/api/crm/negocios/{id}/proposta/{oferta?}
+POST connector/api/salvar-cliente
+POST connector/api/salvar-equipamento/{business_id}
+POST connector/api/update-password
+POST connector/api/update-shipping-status
+POST connector/client/{client}/trocar
+POST contact/contact-password-update
+POST contact/contact-profile-update
+POST contacts/update-status/{id}
+POST crm/migracao/{id}/situacao
+POST crm/negocios/{id}/proposta/{oferta?}
+POST crm/update-proposal-template
+POST crm/update-settings
+POST descontos/loja/campanhas
+POST descontos/loja/cupons
+POST educacao-fisica/planos/{id}/ajustes
+POST financeiro/unificado/bulk-update-categoria
+POST fiscal/config/contador
+POST fiscal/config/emitente
+POST fiscal/config/envio
+POST fiscal/config/funcoes
+POST fiscal/rascunhos/{id}/credito
+POST fisio/documentos-clinica/modelos/{tipo}/nomeados
+POST fisio/documentos/transcricao-ia
+POST fisio/programas/{id}/salvar-como-protocolo
+POST forja/desenvolvimento/ajustes/equipes/{id?}
+POST forja/desenvolvimento/ajustes/numeros
+POST forja/desenvolvimento/ajustes/pessoas/{id}
+POST forja/desenvolvimento/ajustes/recursos/{recurso}
+POST forja/desenvolvimento/ajustes/regras/{id?}
+POST forja/desenvolvimento/contratos/{empresa}
+POST forja/desenvolvimento/horas/mes/{mes}
+POST forja/desenvolvimento/horas/{id?}
+POST forja/desenvolvimento/novidades
+POST forja/motor/degraus
+POST forja/motor/regras-cliente
+POST forja/motor/regras-envio
+POST forja/tarefas/varias
+POST forja/tarefas/{id}
+POST gestao/comissao/ajustes
+POST gestao/comissao/regras
+POST gestao/funcoes
+POST gestao/metas
+POST hrm/settings
+POST hrm/update-payroll-group
+POST ia/modulos/{modulo}/ajustes/{ajuste}
+POST loja/ajustes
+POST loja/alcada-da-compra
+POST loja/autoatendimento/painel/terminais/{terminal}
+POST loja/campanhas
+POST loja/canais/{canal}
+POST loja/compra-da-funcionaria/regras
+POST loja/fidelidade
+POST loja/foto-da-peca/{produto}
+POST loja/franquias
+POST loja/franquias/{franqueado}
+POST loja/grupos
+POST loja/grupos/{id}
+POST loja/ia/texto/salvar
+POST loja/metas
+POST loja/orcamento
+POST loja/preco-por-quantidade
+POST loja/regras
+POST manufacturing/production/{id}/trocar-insumo
+POST manufacturing/settings
+POST manufacturing/update-product-prices
+POST menu-por-ramo
+POST modules/product-modifiers/{id}/update
+POST nfe-brasil/configuracao/certificado/ambiente
+POST nfse/configuracao
+POST officeimpresso/licenca_computador/businessupdate/{id}
+POST oficina-auto/ordens-servico/{order}/items/{item}/casco-credito
+POST oficina-auto/servicos
+POST oficina-auto/veiculos/{veiculo}/planos
+POST opening-stock/salvar-da-janela
+POST perfil/update
+POST ponto/banco-horas/{colaborador}/ajuste
+POST producao/ordens/{id}/arte/trocar
+POST products/bulk-edit
+POST products/bulk-update
+POST products/bulk-update-location
+POST products/bulk-update-ncm
+POST products/{id}/midia
+POST purchase-return/compra/{compra}/rascunho
+POST purchase-return/update
+POST purchases/update-status
+POST repair/repair-settings
+POST repair/update-repair-jobsheet-settings
+POST repair/update-repair-status
+POST reports/sales-representative-regras
+POST reports/stock-expiry-update
+POST seguranca/dono
+POST servico-social/encaminhamentos/{id}/situacao
+POST stock-transfers/update-status/{id}
+POST superadmin/update-password
+POST superadmin/update-subscription
+POST suprimentos/regras/{empresa}
+POST team-mcp/team/{user}/quota
+POST terapia-ocupacional/planos/{id}/pacing/cota
+POST user/preferences/presence
+POST user/preferences/sidebar
+POST user/preferences/theme
+POST user/update
+POST user/update-password
+POST vendas/devolucoes/venda/{venda}/rascunho
+POST vendas/troca-de-presente/{venda}
+POST vendas/troca-de-presente/{venda}/credito
+POST webhook/order-updated/{business_id}
+POST woocommerce/update-api-settings
+api/app/financeiro/lancamentos/{id}
+api/app/perfil-menu
+api/app/pessoas/{id}
+api/app/veiculos/{id}
+asset/allocation/{allocation}
+asset/asset-maintenance/{asset_maintenance}
+asset/assets/{asset}
+associacoes/atividades/{atividade}
+associacoes/leis/{id}
+associacoes/m/{token}/profissionais/{id}
+associacoes/mapa/{id}
+associacoes/para-o-associado/parceiros/{parceiro}
+associacoes/{id}
+atendimento/canais/jana-templates
+atendimento/canais/regua-relacionamento
+atendimento/canais/{id}/menu-bot
+atendimento/canais/{id}/saida-padrao
+atendimento/canais/{id}/transcricao
+atendimento/feedback/{id}/status
+atendimento/filas/{id}
+atendimento/inbox/{id}
+atendimento/inbox/{id}/assign
+atendimento/inbox/{id}/block
+atendimento/inbox/{id}/contact
+atendimento/inbox/{id}/queue
+atendimento/inbox/{id}/tags
+atendimento/macros/{id}
+atendimento/macros/{macro}/variants/{variant}
+barcodes/{barcode}
+bookings/{booking}
+business-location/{business_location}
+captacao/editais/paginas/{id}
+captacao/editais/{id}
+captacao/emendas/{id}
+captacao/fontes/{id}
+captacao/projetos/{id}
+captacao/projetos/{id}/etapas/{etapa}
+captacao/projetos/{id}/exigencias/{exigencia}
+change-service-staff/{id}
+cliente/{id}/classificacao
+cliente/{id}/comercial
+cliente/{id}/contato
+cliente/{id}/endereco
+cliente/{id}/enderecos/{addressId}
+cliente/{id}/enderecos/{addressId}/padrao
+cliente/{id}/identificacao
+cliente/{id}/papeis
+clinica/equipe/{userId}/nivel
+clinica/pacientes/{contactId}/rascunho
+cms/cms-page/{cms_page}
+compras/insumos/{variation}/metodo-custo
+comunicacao-visual/api/acabamentos/{id}
+comunicacao-visual/api/campanha-lojas/{id}
+comunicacao-visual/api/campanhas/{id}
+comunicacao-visual/api/combinado/{qual}/{id}
+comunicacao-visual/api/contratos/{id}
+comunicacao-visual/api/empenhos/{id}
+comunicacao-visual/api/equipes/{id}
+comunicacao-visual/api/fotos/{id}
+comunicacao-visual/api/instalacoes/{id}/filial
+comunicacao-visual/api/instalacoes/{id}/pendencias/{pendencia}
+comunicacao-visual/api/locais/{id}
+comunicacao-visual/api/materiais/{id}
+comunicacao-visual/api/modelos/{id}
+comunicacao-visual/api/orcamentos/{id}
+comunicacao-visual/api/orcamentos/{id}/combinado
+comunicacao-visual/api/orcamentos/{id}/empenho
+comunicacao-visual/api/os/{os}/obra
+comunicacao-visual/api/os/{os}/prateleira
+comunicacao-visual/api/os/{os}/unidade
+comunicacao-visual/api/os/{os}/urgente
+comunicacao-visual/api/pecas/{id}/prazo
+comunicacao-visual/api/pedido-internet
+comunicacao-visual/api/pendencias/{id}
+comunicacao-visual/api/pontos/{id}
+comunicacao-visual/api/recursos/{recurso}
+comunicacao-visual/api/recursos/{recurso}/ajustes
+comunicacao-visual/api/regras-de-preco/{id}
+comunicacao-visual/api/robo
+comunicacao-visual/api/roteiro-padrao
+comunicacao-visual/api/terceirizados/{id}
+comunicacao-visual/api/tipos-instalacao/{id}
+comunicacao-visual/api/treinamentos
+comunicacao-visual/api/veiculos/{id}
+comunicacao-visual/api/visitas/{id}/respostas
+connector/api/contactapi/{contactapi}
+connector/api/crm/ajustes/valor/{chave}
+connector/api/crm/follow-ups/{follow_up}
+connector/api/crm/migracao/{id}
+connector/api/crm/negocios/{id}
+connector/api/crm/negocios/{id}/mensalidade
+connector/api/crm/negocios/{id}/pessoas
+connector/api/crm/negocios/{id}/tarefas/{tarefa}
+connector/api/sell/{sell}
+connector/client/{client}
+contact/bookings/{booking}
+contact/contact-dashboard/{contact_dashboard}
+crm/campaigns/{campaign}
+crm/contact-login/{contact_login}
+crm/contact-login/{id}/dados
+crm/follow-up-log/{follow_up_log}
+crm/follow-ups/{follow_up}
+crm/funil/{id}/etapa
+crm/leads/{lead}
+crm/migracao/{id}
+crm/negocios/{id}
+crm/negocios/{id}/mensalidade
+crm/negocios/{id}/pessoas
+crm/negocios/{id}/tarefas/{tarefa}
+crm/order-request/{id}/status
+crm/proposal-template/dados
+crm/vendas/ajustes/valor/{chave}
+dashboard-configurator/{dashboard_configurator}
+essentials/allowance-deduction/{allowance_deduction}
+essentials/document-share/{document_share}
+essentials/knowledge-base/{knowledge_base}
+essentials/reminder/{reminder}
+essentials/todo/{todo}
+estoque/contagens/{contagem}/itens/{variacao}
+financeiro/assinaturas/{assinatura}
+financeiro/exportacao-contabil/de-para
+financeiro/plano-contas/{id}/classe-custo
+fisio/biblioteca/exercicios/{id}
+fisio/configuracoes/agendamento
+fisio/configuracoes/whatsapp
+fisio/documentos-clinica/modelos/{tipo}
+fisio/documentos-clinica/modelos/{tipo}/nomeados/{modelo}
+fisio/laudos-bps/{laudo}
+fisio/medicamentos/{medicamento}
+fisio/onboarding/{passo}
+fisio/pacientes/{id}
+fisio/pacientes/{id}/dados-sociais
+fisio/pacientes/{id}/registros/{registro}
+fisio/programas/{id}
+fisio/programas/{id}/itens/ordem
+fisio/programas/{id}/itens/{item}
+fisio/protocolos/{id}
+fisio/questionarios/ativos
+fisio/questionarios/{codigo}/texto
+fluxos/aguarda-material
+fluxos/compra
+fluxos/margem
+fluxos/regra
+fluxos/requisicao-estoque-minimo
+fluxos/reserva
+fluxos/sinal
+forja/motor/memoria/{item}
+forja/roadmap-gantt/tasks/{taskId}/schedule
+gestao/metas/{id}
+gestao/pessoas/setores/{id}
+hrm/holiday/{holiday}
+hrm/leave-type/{leave_type}
+hrm/leave/{leave}
+hrm/payroll/{payroll}
+ia/alertas/config
+ia/conversas/{id}
+ia/memoria/{id}
+ia/metas/{id}/fonte
+ia/metas/{meta}
+ia/metas/{meta}/periodos/{periodo}
+kb/decision-trees/{slug}
+kb/nodes/{slug}
+kb/paths/{slug}
+ledger-discount/{ledger_discount}
+linha-cuidado/planos/{id}
+linha-cuidado/planos/{id}/metas/{meta}
+manufacturing/production/{production}
+marketplaces/contas/{conta}/local
+medicina/planos/{id}/alergias/{alergia}
+medicina/planos/{id}/medicamentos/{medicamento}
+modules/modifiers/{modifier}
+modules/tables/{table}
+nfe-brasil/tributacao/naturezas/{id}
+note-documents/{note_document}
+officeimpresso/client/{client}
+officeimpresso/licenca_computador/{licenca_computador}
+oficina-auto/escala/{usuario}
+oficina-auto/frotas/{contato}
+oficina-auto/funcoes/{empresa}
+oficina-auto/ordens-servico/{order}
+oficina-auto/ordens-servico/{order}/dvi/{item}
+oficina-auto/ordens-servico/{order}/ficha
+oficina-auto/ordens-servico/{order}/fotos/{arquivo}
+oficina-auto/ordens-servico/{order}/items/{item}
+oficina-auto/ordens-servico/{order}/items/{item}/ficha
+oficina-auto/recursos/ajustes
+oficina-auto/servicos/{servico}
+oficina-auto/veiculos/{vehicle}
+paciente/{token}/autorizacoes/{origem}/{finalidade}
+paciente/{token}/lembretes/{tipo}
+ponto/colaboradores/{id}
+ponto/configuracoes
+ponto/escalas/{escala}
+ponto/escalas/{id}/turnos
+ponto/intercorrencias/{intercorrencia}
+printers/{printer}
+producao/bobinas/{material}
+producao/colaboradores/{userId}/custo-hora
+producao/etapas/{id}/alocacao
+producao/etapas/{id}/reprogramar
+producao/ferramentas/{id}
+producao/postos/{id}
+producao/postos/{id}/motivos
+producao/postos/{id}/operadores
+producao/roteiros/{id}
+producao/roteiros/{id}/ativo
+producao/roteiros/{id}/padrao
+producao/roteiros/{id}/produtos
+products/{id}/armazenagem
+repair/device-models/{device_model}
+repair/job-sheet-update/{id}/status
+repair/job-sheet/{job_sheet}
+repair/status/{status}
+roles/{role}
+sales-commission-agents/{sales_commission_agent}
+seguranca/pessoas/{user}
+seguranca/pessoas/{user}/alcance
+seguranca/pessoas/{user}/substituicao
+seguranca/regras
+seguranca/revisoes/{id}
+sells/{id}/commission-split
+servico-social/documentos/{id}
+servico-social/laudos/{id}/conclusao
+servico-social/laudos/{id}/secoes/{secao}
+settings/payment-gateways/{credentialId}
+situacao/avisos/{id}
+situacao/regras
+spreadsheet/sheets/{sheet}
+stock-adjustments/{stock_adjustment}
+superadmin/business/{business}/regras
+superadmin/frontend-pages/{frontend_page}
+superadmin/packages/{package}
+superadmin/settings
+superadmin/superadmin-subscription/{superadmin_subscription}
+team-mcp/tasks/{taskId}/status
+update-purchase-orders/{id}/status
+update-sales-orders/{id}/status
+users/{user}
+vendas/devolucoes/configuracao
+whatsapp/settings

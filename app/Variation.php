@@ -25,7 +25,7 @@ class Variation extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'default_purchase_price', 'default_sell_price', 'sub_sku'])
+            ->logOnly(['name', 'default_purchase_price', 'default_sell_price', 'sub_sku', 'ean'])
             ->logOnlyDirty()
             ->useLogName('variation');
     }

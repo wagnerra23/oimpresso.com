@@ -18,6 +18,7 @@ vi.mock('@inertiajs/react', () => ({
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 
 import Show from '@/Pages/Sells/Show';
+import FiscalSection from '@/Pages/Sells/_components/FiscalSection';
 import SalePresentationMode from '@/Pages/Sells/_components/SalePresentationMode';
 import SaleSheet from '@/Pages/Sells/_components/SaleSheet';
 import VdNextActionPanel from '@/Pages/Sells/_components/VdNextActionPanel';
@@ -104,6 +105,68 @@ describe('UC-VSHOW-35 · venda só de serviço não oferece NF-e de mercadoria',
   });
 });
 
+describe('UC-VSHOW-35 · a aba Fiscal da gaveta segue o que a venda tem', () => {
+  const post = vi.fn();
+  const abrir = (props: object, resposta: () => Response = () => new Response('{}')) => {
+    post.mockReset();
+    vi.stubGlobal('fetch', vi.fn(async (url: string, opcoes?: RequestInit) => {
+      if (opcoes?.method !== 'POST') return new Response(JSON.stringify({ data: [], emissoes: [] }));
+      post(url, opcoes.body);
+      return resposta();
+    }));
+    render(<FiscalSection saleId={7} total={60} {...props} />);
+  };
+  const emitir = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Emitir NFS-e' }));
+    expect(post).not.toHaveBeenCalled(); // o primeiro clique só pergunta
+    expect(texto().replace(/\s/g, ' ')).toContain('total da venda, R$ 60,00');
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar e emitir' }));
+  };
+
+  it('só serviço: pergunta, manda uma NFS-e sem valor da tela e não oferece outra', async () => {
+    abrir({ soServico: true });
+    await emitir();
+    expect(await screen.findByText(/enviada para a prefeitura/)).toBeTruthy();
+    expect(post.mock.calls).toEqual([['/nfse/transactions/7/emitir', '{}']]);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(texto()).not.toMatch(/NFC-e|NFe\b|NF-e\b/);
+  });
+
+  it.each([
+    ['sem permissão', () => new Response('{}', { status: 403 }), 'Você não tem permissão para emitir NFS-e.'],
+    ['recusa do servidor', () => new Response(JSON.stringify({ message: 'Configure o provedor NFS-e antes de emitir.' }), { status: 422 }), 'Configure o provedor NFS-e antes de emitir.'],
+    ['sem resposta', () => { throw new TypeError('rede'); }, 'A resposta não chegou. Confira em Fiscal, NFS-e, antes de emitir de novo.'],
+  ])('%s: diz o motivo', async (_nome, resposta, motivo) => {
+    abrir({ soServico: true }, resposta);
+    await emitir();
+    expect((await screen.findByRole('status')).textContent).toBe(motivo);
+  });
+
+  it('já emitida: diz onde está e não oferece outra', () => {
+    abrir({ soServico: true, notaEmitida: true });
+    expect(texto()).toContain('já foi emitida');
+    expect(screen.getByRole('link', { name: 'Ver as NFS-e' }).getAttribute('href')).toBe('/fiscal/nfse');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('com mercadoria, a aba fica como era', async () => {
+    abrir({ soServico: false });
+    expect(await screen.findByRole('button', { name: /Emitir NFC-e/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Emitir NFe/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /NFS-e/ })).toBeNull();
+  });
+
+  it('a gaveta passa adiante o que o servidor diz da venda', async () => {
+    const venda = { id: 7, invoice_no: '7', transaction_date: '2026-12-25T08:50:00', final_total: 60, total_paid: 0, tax_amount: 0, discount_amount: 0, discount_type: 'fixed', shipping_charges: 0,
+      payment_status: 'due', shipping_status: null, status: 'final', additional_notes: null, customer: null, location: null, lines: [linha], payments: [], urls: { edit: '/x', print: '/x' },
+      cobranca: null, fiscal_liberado: true, so_servico: true, nota_emitida: false };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes('sheet-data') ? venda : {}))));
+    render(<SaleSheet saleId={7} open onOpenChange={() => {}} initialAba="fiscal" />);
+    expect(await screen.findByRole('button', { name: 'Emitir NFS-e' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Emitir NFC-e|Emitir NFe/ })).toBeNull();
+  });
+});
+
 describe('UC-SH-26 · a apresentação e a mensagem dizem a empresa e a forma pelo nome', () => {
   const VENDA = {
     id: 42, invoice_no: '42', transaction_date: '2026-12-25T08:50:00', final_total: 60, total_paid: 60, tax_amount: 0, discount_amount: 0,
@@ -125,6 +188,18 @@ describe('UC-SH-26 · a apresentação e a mensagem dizem a empresa e a forma pe
     const folha = await waitFor(() => { const f = document.querySelector('.vd-folha .vd-transcript-page'); expect(f).not.toBeNull(); return f as HTMLElement; });
     expect(within(folha).getByText('Pix da loja + Boleto')).toBeTruthy();
     expect(folha.textContent).not.toMatch(/custom_pay|Desconto/);
+  });
+
+  it('UC-VSHOW-34 · a aba Pagamento conta também o que entrou pelo Financeiro, e venda paga não oferece cobrança nova', async () => {
+    const semCobranca = { kind: 'none' };
+    await abrir({ cobranca: semCobranca }, 'pagamento');
+    expect(texto()).toContain('Pagamentos (2)');
+    expect(texto()).not.toMatch(/Emitir cobrança/i);
+    expect(document.querySelector('.vd-msg-bubble')?.textContent).toMatch(/Situação: \S/);
+    cleanup();
+    await abrir({ cobranca: semCobranca, payment_status: 'due', payments: [], recebimentos_financeiro: [], total_paid: 0 }, 'pagamento');
+    expect(texto()).toContain('Pagamentos (0)');
+    expect(texto()).toMatch(/Emitir cobrança/i);
   });
 
   it('na apresentação, e nada de código da forma na mensagem ao cliente', async () => {

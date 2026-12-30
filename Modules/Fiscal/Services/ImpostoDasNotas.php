@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Fiscal\Services;
 
+use App\Contracts\Fiscal\ImpostosDasNotas;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -19,7 +20,7 @@ use Modules\NfeBrasil\Support\ArquivoFiscal;
  * Imposto do relatório lido das notas (US-REL-002): o que foi para a SEFAZ, nunca uma conta nova. Saída = notas que a
  * empresa emitiu e a SEFAZ autorizou; entrada = nota do fornecedor que virou compra recebida, como no SPED.
  */
-final class ImpostoDasNotas
+final class ImpostoDasNotas implements ImpostosDasNotas
 {
     /** Coluna do relatório => campos do total da nota somados nela. */
     private const IMPOSTOS = [

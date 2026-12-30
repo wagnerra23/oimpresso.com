@@ -63,7 +63,10 @@ export function guardarVenda(chave: string, v: Omit<VendaGuardada, 'erro'>): boo
 export const tirarDaFila = (chave: string, uuid: string) => gravarFila(chave, lerFila(chave).filter((v) => v.uuid !== uuid));
 const marcarErro = (chave: string, uuid: string, erro: string) => gravarFila(chave, lerFila(chave).map((v) => (v.uuid === uuid ? { ...v, erro } : v)));
 
-export interface Rede { ok: boolean; token: string; /** Há internet, mas o servidor passou do tempo. */ lento: boolean }
+export interface Rede { ok: boolean; token: string; /** Há internet, mas o servidor passou do tempo. */ lento: boolean; /** A chave da fila de quem está na sessão; vazia = o servidor não disse. */ dono?: string }
+
+/** A sessão é de outra pessoa ou de outra empresa (entrou em outra aba): o que está aqui não pode sair no nome dela. */
+export const sessaoDeOutro = (rede: Rede, chave: string) => !!rede.dono && rede.dono !== chave;
 
 /**
  * Internet de verdade: o navegador diz "online" com o wi-fi ligado e sem rede. Devolve o token novo da sessão.
@@ -76,8 +79,8 @@ export async function temInternet(espera = 4000): Promise<Rede> {
   try {
     const r = await fetch(URL_DO_PING, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store', signal: corta.signal });
     // Respondeu, mesmo que "entre de novo": há internet.
-    const j = (await r.json().catch(() => null)) as { token?: string } | null;
-    return { ok: true, token: j?.token ?? '', lento: false };
+    const j = (await r.json().catch(() => null)) as { token?: string; empresa?: number; pessoa?: number } | null;
+    return { ok: true, token: j?.token ?? '', lento: false, dono: j?.empresa && j.pessoa ? chaveDaFila(j.empresa, j.pessoa) : '' };
   } catch { return { ok: corta.signal.aborted, token: '', lento: corta.signal.aborted }; } finally { clearTimeout(t); }
 }
 
@@ -87,12 +90,14 @@ export interface Envio { uuid: string; retrato: string }
 export const chaveDoEnvio = (ultimo: Envio | null, retrato: string): Envio => (ultimo?.retrato === retrato ? ultimo : { uuid: novoUuid(), retrato });
 
 /** Reenvia uma a uma. Gravada (agora ou antes) sai da fila; recusada fica, com o motivo; sem rede, para e espera. */
-export async function enviarFila(chave: string, soEsta?: string): Promise<{ enviadas: number; falharam: number }> {
+export async function enviarFila(chave: string, soEsta?: string): Promise<{ enviadas: number; falharam: number; deOutro?: boolean }> {
   const conta = { enviadas: 0, falharam: 0 };
   const pendentes = lerFila(chave).filter((v) => (soEsta ? v.uuid === soEsta : v.erro === null));
   if (pendentes.length === 0) return conta;
   const rede = await temInternet(20000);
   if (!rede.ok || rede.lento) return conta;
+  // Sem marcar erro: quando a pessoa certa entrar, a fila sai sozinha.
+  if (sessaoDeOutro(rede, chave)) return { ...conta, deOutro: true };
   if (rede.token === '') { pendentes.forEach((v) => marcarErro(chave, v.uuid, 'Sua sessão terminou. Entre de novo no sistema e envie outra vez.')); return { enviadas: 0, falharam: pendentes.length }; }
   for (const v of pendentes) {
     try {

@@ -29,7 +29,7 @@ final class ArtigosParaOAtendimento implements ArtigosDaBase
     public function paraRever(int $businessId, int $meses, int $limite = 100): array
     {
         // SUPERADMIN: contrato com empresa explícita; pode rodar na agenda, sem sessão.
-        return KbNode::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('business_id', $businessId)->where('type', 'article')->where('status', 'ok')->whereNull('source_doc_id')
+        return KbNode::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('business_id', $businessId)->where('type', 'article')->where('status', 'ok')->whereNull('source_doc_id')->acessivelPara(null)
             ->whereRaw('COALESCE(last_verified_at, created_at) < ?', [now()->subMonths($meses)])->orderByRaw('COALESCE(last_verified_at, created_at)')->limit($limite)->get()
             ->map(fn (KbNode $n) => ['id' => (int) $n->id, 'titulo' => (string) $n->title, 'desde' => (string) ($n->last_verified_at ?? $n->created_at), 'autor_id' => $n->author_user_id !== null ? (int) $n->author_user_id : null])->values()->all();
     }
@@ -47,7 +47,7 @@ final class ArtigosParaOAtendimento implements ArtigosDaBase
         if ($para !== null) {
             $q->acessivelPara($para);
         } else {
-            $q->whereNull('source_doc_id'); // sem pessoa, só o que a própria empresa escreveu
+            $q->whereNull('source_doc_id')->acessivelPara(null); // sem pessoa, só o que a própria empresa escreveu para a equipe
         }
         if ($soPublicos) {
             $q->whereJsonContains('tags', self::PUBLICO);
@@ -69,14 +69,14 @@ final class ArtigosParaOAtendimento implements ArtigosDaBase
     public function conferir(int $businessId, int $id): bool
     {
         // SUPERADMIN: contrato com empresa explícita.
-        return KbNode::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('business_id', $businessId)->where('id', $id)->where('type', 'article')->update(['last_verified_at' => now()]) > 0;
+        return KbNode::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('business_id', $businessId)->where('id', $id)->where('type', 'article')->acessivelPara(null)->update(['last_verified_at' => now()]) > 0;
     }
 
     public function publico(int $businessId, int $id): ?array
     {
         // SUPERADMIN: empresa explícita na consulta; também roda na agenda ou pelo link do cliente, sem sessão.
         $n = KbNode::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('business_id', $businessId)->where('id', $id)
-            ->where('type', 'article')->where('status', 'ok')->whereNull('source_doc_id')->whereJsonContains('tags', self::PUBLICO)->first();
+            ->where('type', 'article')->where('status', 'ok')->whereNull('source_doc_id')->whereJsonContains('tags', self::PUBLICO)->acessivelPara(null)->first();
 
         return $n === null ? null : $this->ver($n);
     }

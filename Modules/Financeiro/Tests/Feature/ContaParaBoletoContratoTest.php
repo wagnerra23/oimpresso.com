@@ -6,6 +6,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Http\Controllers\CobrancaController;
 use Modules\Financeiro\Models\ContaBancaria;
 use Tests\Support\WithSeededTenant;
 
@@ -88,4 +89,26 @@ it('UC-FBT-03 [T0] US-FIN-087 · a conta com credencial de outra empresa nunca �
 
     $propria = ($this->conta)($this->biz, '001', null);
     expect(ContaBancaria::paraBoleto($this->biz)?->id)->toBe($propria);
+});
+
+it('UC-COB-25 · a "Nova cobrança" mostra o banco na conta em que a credencial foi ligada', function () {
+    // Os ids de `accounts` e `fin_contas_bancarias` precisam divergir para o teste valer.
+    do {
+        // A credencial é uma por empresa, banco e ambiente: na segunda volta, a da primeira sai antes.
+        DB::table('payment_gateway_credentials')->where('business_id', $this->biz)->where('gateway_key', 'c6')->delete();
+        $c6 = ($this->conta)($this->biz, '336', 'c6');
+        $account = (int) DB::table('fin_contas_bancarias')->where('id', $c6)->value('account_id');
+        if ($account === $c6) {
+            DB::table('accounts')->insert(['business_id' => $this->biz, 'name' => 'Desloca o id', 'account_number' => '0', 'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now()]);
+        }
+    } while ($account === $c6);
+    $semBanco = ($this->conta)($this->biz, '000', null);
+    $this->actingAs($this->user);
+    session(['user.business_id' => $this->biz, 'business.id' => $this->biz]);
+
+    $contas = collect((new ReflectionMethod(CobrancaController::class, 'listarContasDestino'))
+        ->invoke(app(CobrancaController::class), $this->biz))->keyBy('id');
+
+    expect($contas->get($c6)['driver'])->toBe('c6')
+        ->and($contas->get($semBanco)['driver'])->toBeNull();
 });

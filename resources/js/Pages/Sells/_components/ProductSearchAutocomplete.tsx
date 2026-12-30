@@ -22,9 +22,6 @@
 //
 // Não vira shared ainda — extrair pra @/Components/shared só quando 2ª tela usar.
 // Princípio R-DS-001 (reutilização sob demanda, não especulativa).
-//
-// TODO V3: modal "Configurar busca" (paridade configure_search_modal.blade.php)
-// pra usuário marcar/desmarcar product_custom_field1..4 + persistir em localStorage.
 
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -35,7 +32,9 @@ import {
   PopoverTrigger,
   PopoverContent,
 } from '@/Components/ui/popover';
-import { Checkbox } from '@/Components/ui/checkbox';
+import CamposDaBusca from '@/Components/shared/CamposDaBusca';
+import { useCamposDaBusca } from '@/Hooks/useCamposDaBusca';
+import { juntarCamposDaBusca, type NomesDosCampos } from '@/Lib/campos-da-busca';
 import { emEstoque } from './emEstoque';
 import { buscarNoNavegador } from './semInternet';
 
@@ -79,6 +78,8 @@ interface Props {
   onSelect: (product: ProductSearchResult) => void;
   placeholder?: string;
   disabled?: boolean;
+  /** Nomes que a empresa deu aos campos personalizados do produto. */
+  nomesDosCampos?: NomesDosCampos | null;
 }
 
 const DEBOUNCE_MS = 250;
@@ -91,51 +92,6 @@ const MIN_QUERY_LENGTH = 2;
 // Larissa via dropdown "fantasma" e clicava no item → duplicação.
 // Solução: marcar lastSelectedAtRef e ignorar setOpen tardio nesta janela.
 const POST_SELECT_GRACE_MS = 500;
-
-// Paridade Blade legacy (pos.js:3076 — set_search_fields default):
-// `['name', 'sku', 'lot']`. Backend (ProductUtil@filterProduct) auto-adiciona
-// `sub_sku` quando `sku` está presente (ProductController@getProducts:1522).
-const DEFAULT_SEARCH_FIELDS = ['name', 'sku', 'lot'] as const;
-
-// R10 (2026-05-28) — configure-search popover (paridade Blade
-// configure_search_modal.blade.php). Larissa @ Rota Livre quer buscar por
-// product_custom_field3 (referência interna fornecedor). Persistido localStorage
-// com prefixo canon `oimpresso.` (auto-mem GOTCHAS preference).
-const ALL_SEARCH_FIELDS = [
-  { key: 'name', label: 'Nome do produto' },
-  { key: 'sku', label: 'SKU' },
-  { key: 'lot', label: 'Lote' },
-  { key: 'product_custom_field1', label: 'Campo personalizado 1' },
-  { key: 'product_custom_field2', label: 'Campo personalizado 2' },
-  { key: 'product_custom_field3', label: 'Campo personalizado 3' },
-  { key: 'product_custom_field4', label: 'Campo personalizado 4' },
-] as const;
-const SEARCH_FIELDS_STORAGE_KEY = 'oimpresso.sells.product_search_fields';
-
-function loadSearchFields(): string[] {
-  if (typeof window === 'undefined') return [...DEFAULT_SEARCH_FIELDS];
-  try {
-    const raw = window.localStorage.getItem(SEARCH_FIELDS_STORAGE_KEY);
-    if (!raw) return [...DEFAULT_SEARCH_FIELDS];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [...DEFAULT_SEARCH_FIELDS];
-    const validKeys = new Set(ALL_SEARCH_FIELDS.map((f) => f.key));
-    const filtered = parsed.filter((k): k is string => typeof k === 'string' && validKeys.has(k as never));
-    // Failsafe — array vazio cairia em fallback backend (só nome). Mantém ao menos `name`.
-    return filtered.length > 0 ? filtered : [...DEFAULT_SEARCH_FIELDS];
-  } catch {
-    return [...DEFAULT_SEARCH_FIELDS];
-  }
-}
-
-function saveSearchFields(fields: string[]) {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(SEARCH_FIELDS_STORAGE_KEY, JSON.stringify(fields));
-  } catch {
-    // localStorage quota / private mode — silencioso
-  }
-}
 
 // Agrupamento dropdown: 1 entrada por product_id. Quando >1 variação,
 // abre Popover com lista. Quando 1 só, render direto com `-{variation}`
@@ -182,6 +138,7 @@ export default function ProductSearchAutocomplete({
   onSelect,
   placeholder = 'Buscar por nome, SKU, código de barras ou lote…',
   disabled = false,
+  nomesDosCampos = null,
 }: Props) {
   const [query, setQuery] = useState('');
   // Onda 4 (ADR 0211) — `debouncedQuery` é o termo já-debounceado que alimenta a
@@ -208,19 +165,8 @@ export default function ProductSearchAutocomplete({
   // R7 anti-race — timestamp da última seleção. Bloqueia fetches em flight do
   // useEffect debounce de reabrirem o dropdown logo após handleSelectVariation.
   const lastSelectedAtRef = useRef(0);
-  // R10 configure-search — fields persistidos em localStorage.
-  const [searchFields, setSearchFields] = useState<string[]>(() => loadSearchFields());
-  const [configureOpen, setConfigureOpen] = useState(false);
-
-  const toggleSearchField = (key: string) => {
-    setSearchFields((prev) => {
-      const next = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key];
-      // Failsafe — não permite array vazio (sem isso busca cai em fallback backend).
-      const safe = next.length > 0 ? next : ['name'];
-      saveSearchFields(safe);
-      return safe;
-    });
-  };
+  // Campos escolhidos pelo operador (UC-V459), os mesmos da Venda V3.
+  const [searchFields, toggleSearchField] = useCamposDaBusca();
 
   const groups = useMemo(() => groupResults(results).slice(0, 10), [results]);
 
@@ -236,8 +182,7 @@ export default function ProductSearchAutocomplete({
     params.set('location_id', String(locationId));
     if (priceGroupId) params.set('price_group', String(priceGroupId));
     if (contactId) params.set('contact_id', String(contactId));
-    // R10 — searchFields configurável via popover, persistido em localStorage
-    searchFields.forEach((f) => params.append('search_fields[]', f));
+    juntarCamposDaBusca(params, searchFields);
     let res: Response;
     try {
       res = await fetch(`/products/list?${params.toString()}`, {
@@ -614,7 +559,8 @@ export default function ProductSearchAutocomplete({
           // padding hardcoded `0 8px` no .cw-input que sobrepõe utilities Tailwind
           // — ícone Search fica em cima do texto. ADR UI-0015 default cowork 2026-05-27.
           variant="shadcn"
-          className="pl-9 pr-16"
+          // O "x" do navegador fica escondido: a tela já tem o "Limpar busca".
+          className="pl-9 pr-16 [&::-webkit-search-cancel-button]:hidden"
           aria-label="Buscar produto"
           aria-expanded={open}
           aria-haspopup="listbox"
@@ -636,51 +582,16 @@ export default function ProductSearchAutocomplete({
         {/* R10 (2026-05-28) — configure-search popover. Paridade Blade
             configure_search_modal.blade.php. Sempre visível (não depende de
             query) — Larissa pode pré-configurar antes de digitar. */}
-        <Popover open={configureOpen} onOpenChange={setConfigureOpen}>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              aria-label="Configurar campos de busca"
-              className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground hover:text-foreground focus:outline-none"
-              data-testid="configure-search-trigger"
-            >
-              <SlidersHorizontal className="h-4 w-4" />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent
-            side="bottom"
-            align="end"
-            sideOffset={8}
-            className="w-72 p-0"
+        <CamposDaBusca campos={searchFields} onAlternar={toggleSearchField} nomes={nomesDosCampos}>
+          <button
+            type="button"
+            aria-label="Configurar campos de busca"
+            className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground hover:text-foreground focus:outline-none"
+            data-testid="configure-search-trigger"
           >
-            <div className="border-b border-border px-3 py-2">
-              <p className="text-xs font-medium text-foreground">
-                Buscar produto por:
-              </p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">
-                Persistido neste navegador
-              </p>
-            </div>
-            <ul className="py-1" role="group" aria-label="Campos de busca">
-              {ALL_SEARCH_FIELDS.map((field) => {
-                const checked = searchFields.includes(field.key);
-                return (
-                  <li key={field.key}>
-                    <label htmlFor={`search-field-${field.key}`} className="flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground">
-                      <Checkbox
-                        id={`search-field-${field.key}`}
-                        checked={checked}
-                        onCheckedChange={() => toggleSearchField(field.key)}
-                        data-testid={`search-field-${field.key}`}
-                      />
-                      <span className="select-none">{field.label}</span>
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          </PopoverContent>
-        </Popover>
+            <SlidersHorizontal className="h-4 w-4" />
+          </button>
+        </CamposDaBusca>
       </div>
 
       {!locationId && (

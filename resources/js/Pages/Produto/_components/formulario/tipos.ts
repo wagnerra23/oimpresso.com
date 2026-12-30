@@ -65,6 +65,8 @@ export function camposPersonalizadosGravados(
 export interface CamposProduto extends Record<CampoPersonalizado, string> {
   name: string;
   sku: string;
+  /** UC-PCAD-44 · UC-PEDIT-45: o código de barras do fabricante. O variável tem um por linha da grade. */
+  ean?: string;
   unit_id: number | string;
   brand_id: number | string;
   category_id: number | string;
@@ -133,6 +135,7 @@ export type ErrosProduto = Partial<
   Record<
     | 'name'
     | 'sku'
+    | 'ean'
     | 'product_variation'
     | 'unit_id'
     | 'origem_mercadoria'

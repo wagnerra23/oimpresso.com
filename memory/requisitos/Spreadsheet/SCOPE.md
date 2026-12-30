@@ -1,7 +1,7 @@
 ---
 module: Spreadsheet
-purpose: "Planilhas Luckysheet dentro do ERP — CRUD, pastas e compartilhamento com usuário, papel ou tarefa do próprio business. Módulo legado UltimatePOS vendido por assinatura, em manutenção bug-fix only."
-migracao_ui: "liberado — D1 [W] 2026-10-07 (telas-soltas): Index em React atras da flag useV2SpreadsheetIndex (OFF); editor show/create segue Blade (thread 04b)"
+purpose: "Planilhas Luckysheet dentro do ERP — CRUD, pastas e compartilhamento com usuário, papel ou tarefa do próprio negócio. Vendido por assinatura (spreadsheet_module)."
+migracao_ui: "concluida — lista e editor em React; as Blades sairam no F5 de 2026-12-17"
 contains:
   - "DataController"
   - "InstallController"
@@ -26,7 +26,8 @@ drift_alerts: []
 
 ## Missão
 
-Planilhas internas — uso interno do time.
+Planilhas dentro do ERP para o time de cada negócio que tem o módulo no pacote: criar, editar,
+organizar em pastas e compartilhar com gente do próprio negócio.
 
 ## Trust level
 

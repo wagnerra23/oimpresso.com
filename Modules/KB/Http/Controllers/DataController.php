@@ -5,6 +5,7 @@ namespace Modules\KB\Http\Controllers;
 use App\Utils\ModuleUtil;
 use Illuminate\Routing\Controller;
 use Menu;
+use Modules\KB\Services\AcessoDaKb;
 
 /**
  * DataController do módulo KB (Knowledge Base).
@@ -70,7 +71,7 @@ class DataController extends Controller
      */
     public function modifyAdminMenu()
     {
-        $module_util = new ModuleUtil();
+        $module_util = app(ModuleUtil::class);
 
         if (auth()->user()->can('superadmin')) {
             $is_enabled = $module_util->isModuleInstalled('KB');
@@ -87,9 +88,9 @@ class DataController extends Controller
             return;
         }
 
-        // Visibilidade: superadmin OU permission Spatie atual `jana.mcp.memory.manage`.
+        // Visibilidade: superadmin OU quem a rota deixa ler (a mesma regra do middleware LeituraDaKb).
         $usuario_pode_ver = auth()->user()->can('superadmin')
-            || auth()->user()->can('jana.mcp.memory.manage');
+            || app(AcessoDaKb::class)->podeLer(auth()->user(), (int) session()->get('user.business_id'));
 
         if (! $usuario_pode_ver) {
             return;

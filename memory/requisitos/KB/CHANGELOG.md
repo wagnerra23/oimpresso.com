@@ -7,6 +7,18 @@ id: requisitos-kb-changelog
 > Mudanças significativas no Módulo KB Unificado. Entries por Wave/PR. Wave mais recente no topo.
 > Para detalhes técnicos, ver `memory/sessions/YYYY-MM-DD-*.md` e ADRs canônicas.
 
+## 2026-12-29 — níveis de acesso, ainda desligados (US-KB-016)
+
+- `kb_nodes.nivel_acesso`: os artigos escritos na empresa entram como `equipe`; os documentos do git ficam sem nível, que conta como interno.
+- A regra só vale na empresa que ligar `kb.niveis_de_acesso`. Nenhuma ligou: nada muda na `/kb`.
+- Com ela ligada, `kb.view` ou o nível interno abre a `/kb` só para leitura, e o menu segue a mesma regra. Editar, histórico, trilhas e ligações continuam com quem gerencia.
+- `kb:niveis --business=N` mostra, por pessoa e categoria, o que muda; liga com `--ligar --apply` e volta com `--desligar --apply`.
+
+## 2026-12-29 — a aba "Artigos do Essenciais" sai ([W])
+
+- O menu por ramo só mostra a `/kb`, e `/essentials/knowledge-base` abre a `/kb` para quem a tem no menu.
+- `/essentials/knowledge-base?classico=1` abre a lista antiga: é onde se cria e edita manual e onde ficaram os itens que não vieram.
+
 ## 2026-12-29 — tela da `/kb` mais limpa ([W])
 
 - Atalhos recolhidos numa linha; 8 etiquetas à vista; cabeçalho da lista sem corte; lupa da busca fora do texto.

@@ -630,8 +630,11 @@ class LeadController extends Controller
     /**
      * Remove the specified resource from storage.
      *
+     * A lista nova (Inertia) recebe redirect; o modal da tela clássica (ajax), o JSON; fora
+     * de ajax/Inertia, null (como antes).
+     *
      * @param  int  $id
-     * @return Response
+     * @return \Illuminate\Http\RedirectResponse|array<string, mixed>|null
      */
     public function destroy($id)
     {
@@ -641,6 +644,35 @@ class LeadController extends Controller
 
         if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'crm_module')) || ! ($can_access_all_leads || $can_access_own_leads)) {
             abort(403, 'Unauthorized action.');
+        }
+
+        // A lista nova (Inertia) e o modal da tela clássica (ajax sem X-Inertia) batem nesta mesma
+        // rota: a nova espera um redirect, a clássica o JSON. Fora de ajax/Inertia segue sem corpo,
+        // como antes (só respondia a request()->ajax()). Mesmo desvio do @store (thread Crm/06).
+        if (request()->header('X-Inertia')) {
+            try {
+                // leadQuery escopa por business_id e, para quem só vê os próprios, por dono: lead de
+                // outro negócio ou que não vejo não é alcançado (findOrFail). Contact usa SoftDeletes
+                // → vai para a lixeira; os follow-ups e as propostas ligados NÃO caem junto.
+                $contact = $this->leadQuery($business_id)->findOrFail($id);
+
+                $contact->delete();
+
+                // Volta para a lista (no navegador o Referer preserva os filtros); o toast de
+                // sucesso é disparado no cliente pelo router.delete, não pelo flash.
+                return back()->with('status', ['success' => 1, 'msg' => __('lang_v1.success')]);
+            } catch (\Exception $e) {
+                // Inclui o lead que um colega já excluiu (ModelNotFoundException) e qualquer falha:
+                // volta com erro de validação, que é o que o `onError` do Inertia escuta — o cliente
+                // mostra o toast e a lista recarrega (o lead some). Um `abort(404)` abriria a tela
+                // de erro do Inertia no lugar do toast. Caso real: duas pessoas excluindo o mesmo lead.
+                if (! $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
+                    // D7 LGPD: redaciona PII em mensagens de erro antes de logar (CPF/email/telefone em queries).
+                    \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));
+                }
+
+                return back()->withErrors(['msg' => __('messages.something_went_wrong')]);
+            }
         }
 
         if (request()->ajax()) {
@@ -665,6 +697,9 @@ class LeadController extends Controller
 
             return $output;
         }
+
+        // Nem Inertia nem ajax (ex.: acesso direto): sem corpo, como a rota sempre respondeu.
+        return null;
     }
 
     public function convertToCustomer($id)
@@ -819,7 +854,14 @@ class LeadController extends Controller
         $leadId = (int) request()->input('lead');
         $rotulosDoNegocio = (array) (json_decode((string) session('business.custom_labels'), true)['contact'] ?? []);
 
+        // Mesmo gate do @destroy: quem chega aqui já passou (o @index exige o módulo + ver leads),
+        // então na prática é sempre true — mas a prop é a fonte única de "a tela mostra Excluir?"
+        // e o botão não aparece nem é oferecido sem ela. A recusa de verdade é na rota (@destroy).
+        $podeExcluir = (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'crm_module'))
+            && (auth()->user()->can('crm.access_all_leads') || auth()->user()->can('crm.access_own_leads'));
+
         return Inertia::render('Crm/Leads/Index', [
+            'podeExcluir' => $podeExcluir,
             'filtros' => request()->only(['source', 'life_stage', 'user_id', 'q', 'vista']),
             'rotulos' => [
                 'campo1' => $rotulosDoNegocio['custom_field_1'] ?? __('lang_v1.contact_custom_field1'),

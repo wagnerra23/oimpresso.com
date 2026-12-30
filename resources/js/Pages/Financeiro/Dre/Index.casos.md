@@ -5,8 +5,12 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
+
+> ℹ️ **`last_run` 2026-12-28 → 2026-12-29 (G-6) — sinal da variação (UC-DRE-14).**
+> Em deduções, custos e despesas, o Δ passa a dizer se o gasto subiu (+) ou caiu (−); a cor continua dizendo se foi bom ou ruim para o resultado. Nenhum valor em reais muda.
+> Só o UC-DRE-14 muda de texto; os demais não foram reexecutados.
 
 > ℹ️ **`last_run` 2026-12-25 → 2026-12-28 (G-6) — menu por ramo ([#13490](https://github.com/wagnerra23/oimpresso.com/pull/13490)).**
 > Em `Index.tsx`, a ação "Exportar CSV" passou para a lista `acoesDaTela`, usada pelas abas e pelo `AcoesDaTela`: mesmo rótulo, mesma rota, mesmo mês.
@@ -56,8 +60,8 @@ Status: 🧪 (`DreControllerTest` — shape do demonstrativo + subtotais)
 Quando Wagner abre o Demonstrativo · Então lê a hierarquia clássica (Receita bruta → Deduções → Receita líquida → Custos → Lucro bruto → Despesas → **Resultado operacional** destacado na última linha).
 **Pronto quando:** cada subtotal é a soma exata das linhas acima dele.
 
-## [BACKLOG] % RL preserva o sinal
-Status: ⬜ sem prova — o regression guard prova que pct_rl é NUMÉRICO, não que preserva o sinal. Vira `UC-DRE-02` quando existir teste citando o id (G-2).
+## UC-DRE-02 — % RL preserva o sinal
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/CasosDeUsoSemProvaContratoTest.php` — dedução, custo e despesa saem negativos do serviço · `tests/js/financeiro-casos-de-uso-sem-prova.test.tsx` — a coluna mostra `-9,3%`)
 Dado dedução/custo/despesa (valor negativo) · Quando a coluna % RL calcula · Então mostra `-9,3%` (nunca o módulo). Anti-hook literal do charter.
 
 ## UC-DRE-03 — Comparativo com o mês anterior por linha
@@ -110,7 +114,7 @@ Dado 8.000,00 de compra em "Despesas (a classificar)" · Quando troca o plano de
 
 ## UC-DRE-14 — A variação aponta a despesa, e o arquivo traz o mês da tela `[valor]`
 Status: 🧪 (`DreMicroPequenaContratoTest` — caso 4)
-Dado receita líquida de 40.000,00 para 42.000,00 e despesas de 10.000,00 para 13.000,00 · Quando compara com o mês anterior · Então a receita varia 5% e a despesa 30% (com sinal negativo, porque piora o resultado) · PDF, Excel e CSV trazem o mês da tela, mesmo que o mês corrente seja outro.
+Dado receita líquida de 40.000,00 para 42.000,00 e despesas de 10.000,00 para 13.000,00 · Quando compara com o mês anterior · Então a receita varia 5% e a despesa +30%, em vermelho, porque piora o resultado · E a despesa que cai de 13.000,00 para 10.000,00 sai com sinal negativo, em verde · E a tela, o PDF, o Excel e o CSV trazem o mesmo sinal · PDF, Excel e CSV trazem o mês da tela, mesmo que o mês corrente seja outro.
 
 ## Trilha do tempo
 - 2026-08-17 · [CC] criado no espelho Cowork (leva 1). A tela é `canon_source` do protótipo, tem 2 arquivos de teste e **não tinha `casos.md`**.

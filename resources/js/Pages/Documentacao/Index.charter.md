@@ -38,6 +38,7 @@ próprio acervo e sumário da página.
 - Rail derivado do frontmatter dos documentos, com lentes `operar` / `construir` e ordinal contínuo na lente ativa
 - Falha honesta quando a fonte falta: 503 nomeando o arquivo ausente
 - Oferece a busca apenas quando o corpus está acessível
+- Abre só para o nível Interno (`documentacao.interno.ver`) ou `administrator_usernames`; vale para todas as rotas do `DocumentacaoController`
 - PT-BR em todo label, placeholder e mensagem
 
 ## Non-Goals — Features (NÃO faz)

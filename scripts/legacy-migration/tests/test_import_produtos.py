@@ -119,15 +119,15 @@ class TipoNaCriacao(unittest.TestCase):
         self.assertEqual(codigo, 0, saida)
         return saida
 
-    def test_o_produto_ja_nasce_com_o_tipo_do_modelo_e_a_origem(self):
+    def test_o_produto_ja_nasce_com_o_tipo_do_modelo_e_sem_a_origem(self):
         self.montar()
         self.rodar()
         self.assertEqual(self.oi.ver("SELECT sku, tipo_item, tipo_origem_nome, tipo_origem_modelo "
                                      "FROM products WHERE business_id=98 ORDER BY sku"), [
-            ("A1", "produto", "Serviço", "PRODUTO"),
-            ("A2", "uso_consumo", "Insumos", "BEMDECONSUMO"),
-            ("A3", "patrimonio", "Ferramenta", "PATRIMONIO"),
-            ("A4", None, "Outros", "INVENTADO"),
+            ("A1", "produto", None, None),
+            ("A2", "uso_consumo", None, None),
+            ("A3", "patrimonio", None, None),
+            ("A4", None, None, None),
             ("A5", None, None, None),
         ])
 
@@ -143,7 +143,7 @@ class TipoNaCriacao(unittest.TestCase):
         self.montar(com_modelo=False)
         self.rodar()
         self.assertEqual(self.oi.ver("SELECT tipo_item, tipo_origem_nome FROM products WHERE sku='A1'"),
-                         [(None, "Serviço")])
+                         [(None, None)])
 
 
 if __name__ == "__main__":

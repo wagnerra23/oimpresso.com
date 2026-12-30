@@ -5,9 +5,13 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-29 (G-6), por leitura do diff do .tsx: a tela deixou de mandar código de serviço e ISS fixos para a janela da NFS-e, que é o UC-VSHOW-44. Os outros UCs não mudam de texto nem foram reexecutados. -->
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): o tempo relativo do histórico conta pela hora da empresa (UC-VSHOW-38, novo). Os outros UCs não mudam de texto. -->
+<!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: a aba Fiscal da gaveta segue a mesma regra da página na venda só de serviço (UC-VSHOW-35, texto ampliado); a contagem de Pagamentos soma o que entrou
+     pelo Financeiro e venda paga não oferece cobrança nova (UC-VSHOW-34, texto ampliado); a hora do histórico é a da empresa (UC-VSHOW-37, novo). Os outros UCs não mudam de texto. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): a página lista o que entrou pelo Financeiro (UC-VSHOW-34), não oferece NF-e em venda só de serviço (UC-VSHOW-35) e junta registros repetidos do histórico (UC-VSHOW-36).
      Nenhum UC anterior muda de texto. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): os papéis da venda saíam em branco e com dados de exemplo (UC-VSHOW-42 e 43, novos). Os outros UCs não mudam de texto. -->
@@ -529,7 +533,8 @@ Status: 🧪
 **Então** leio "Recebido pelo Financeiro" com data, forma e valor de cada baixa, só para leitura
 **E** ela não aparece entre os pagamentos da venda, nem repete o pagamento ou o boleto que já está lá
 **E** a baixa desfeita não aparece
-**E** o recibo de 80 mm e o resumo impressos trazem também essas formas; desconto e imposto retido na baixa não são forma de pagar no resumo.
+**E** o recibo de 80 mm e o resumo impressos trazem também essas formas; desconto e imposto retido na baixa não são forma de pagar no resumo
+**E** a aba Pagamento da gaveta conta os dois, e a venda já paga não oferece "Emitir cobrança".
 
 - **Âncora:** UC-SH-21 (o pago é o maior entre a venda e o Financeiro, nunca a soma) · `PagamentoDaVendaPeloFinanceiro::recebimentosForaDaVenda()`.
 - **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` · `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-34 …`.
@@ -542,6 +547,7 @@ Status: 🧪
 **Dado** uma venda em que todos os itens são serviço (pela natureza que o contador decidiu ou, sem ela, pelo tipo do item no cadastro)
 **Quando** abro a venda ainda sem nota
 **Então** a próxima ação oferece só a NFS-e, e a quantidade do serviço sai sem unidade ("1", e não "1 Pc(s)")
+**E** a aba Fiscal da gaveta oferece só "Emitir NFS-e", pergunta antes de mandar e, com a nota já emitida, diz onde ela está
 **E** com uma mercadoria na venda, ou na dúvida, nada muda: as duas notas continuam.
 
 - **Âncora:** `SeparacaoNotasDaVenda` (US-NFE-069): a natureza decidida pelo contador vale sobre o cadastro.
@@ -570,6 +576,29 @@ Status: 🧪
 
 - **Âncora:** defeito visto em produção ("Venda alterada" repetida).
 - **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-VSHOW-36 …`.
+
+Status: 🧪
+
+## UC-VSHOW-37 · O histórico diz a hora da empresa · `must`
+
+**Dado** uma venda feita às 8h, alterada às 9h10 e paga às 15h30, no relógio da empresa
+**Quando** abro o Histórico, num computador em qualquer fuso
+**Então** leio essas mesmas horas, na ordem em que aconteceram.
+
+- **Âncora:** a mesma hora que o resto da venda mostra. Antes a hora ia com o fuso e a tela a convertia para o do computador; e o pagamento, em outro formato, caía antes do que aconteceu mais cedo no dia.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-VSHOW-37 …`.
+- **Fora:** as listas antigas que somam 3 horas são a ADR 0066, outra regra, e não mudam aqui.
+
+Status: 🧪
+
+## UC-VSHOW-38 · "Há 2h" não depende do relógio do computador · `must`
+
+**Dado** um pagamento feito há duas horas, no relógio da empresa
+**Quando** abro o Histórico num computador com o relógio adiantado ou em outro fuso
+**Então** leio "há 2h".
+
+- **Âncora:** a conta usa a hora que o servidor manda junto (`agora`), não a do computador.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` e `tests/js/sells-historico-relogio.test.tsx` — `UC-VSHOW-38`.
 
 Status: 🧪
 
