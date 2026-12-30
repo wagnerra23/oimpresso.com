@@ -139,11 +139,11 @@ it('UC-CVMUD-22 a empresa que recebe o pacote depois abre o módulo com as só d
 
     // Desligou em Materiais: abrir de novo, pelo orçamento ou por Materiais, não religa.
     $this->actingAs($tudo)->withSession(['user.business_id' => $this->biz->id, 'business.id' => $this->biz->id, 'user.id' => $tudo->id])
-        ->putJson('/comunicacao-visual/api/recursos/terceiros', ['ligado' => false])->assertOk();
+        ->putJson('/comunicacao-visual/api/recursos/terceirizados', ['ligado' => false])->assertOk();
     $abrir($tudo, $this->biz)->assertOk();
     $abrir($tudo, $this->biz, '/materiais')->assertOk();
     $abrir($tudo, $this->biz, '/terceirizados')->assertNotFound();
-    expect(($this->ligadas)($this->biz->id))->toHaveCount(count(RecursosDaGrafica::SO_TELAS) - 1)->not->toContain('terceiros')
+    expect(($this->ligadas)($this->biz->id))->toHaveCount(count(RecursosDaGrafica::SO_TELAS) - 1)->not->toContain('terceirizados')
         ->and($funcoes->ligarAsDeTela($this->biz->id))->toBe(0);
 
     // A tela Materiais também liga, na empresa que ainda não tinha escolhido nada.
