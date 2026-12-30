@@ -46,7 +46,7 @@ export default function BarraDoLugar({ onde, numeros = {}, aoAbrir = navegarNoSh
     const faixa = ativa?.parentElement;
     if (ativa && faixa) faixa.scrollLeft = ativa.offsetLeft - faixa.offsetLeft - (faixa.clientWidth - ativa.offsetWidth) / 2;
   }, [aba?.href, filha?.href]);
-  if (lugar.telas.length < 2 && segunda.length === 0) return null;
+  if (ordem.length < 2 && segunda.length === 0) return null;
   const { larguras, espaco } = medida;
   const cabem = larguras.length === ordem.length && espaco > 0
     ? quantasCabem(larguras, ordem.findIndex((t) => t.href === aba?.href), aVista, espaco, LARGURA_DO_MAIS)
@@ -69,7 +69,7 @@ export default function BarraDoLugar({ onde, numeros = {}, aoAbrir = navegarNoSh
         <div ref={regua} aria-hidden="true" className="pointer-events-none invisible absolute h-0 overflow-hidden whitespace-nowrap text-[13px] font-semibold">
           {ordem.map((t) => <span key={t.href} className={cn('inline-block px-[15px]', numeros[t.href] != null && 'pr-[45px]')}>{t.nome}</span>)}
         </div>
-        {lugar.telas.length > 1 && (
+        {ordem.length > 1 && (
           <AbasDoShell.Provider value={SEM_ABAS_NO_SHELL}>
             <PageHeaderTabs
               className="flex-nowrap max-md:[&_[role=tab]]:h-11 max-md:[&_[aria-haspopup]]:h-11"
