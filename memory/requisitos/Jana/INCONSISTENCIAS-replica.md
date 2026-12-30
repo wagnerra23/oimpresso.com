@@ -6,7 +6,7 @@
 > **Gerado por máquina** — não edite contagem; mude só `status`/`nota` no JSON em
 > `governance/replica-inconsistencias/jana.json` e regenere.
 >
-> Gerado em 2026-11-04 · comando: `node scripts/governance/replica-inconsistencias.mjs --modulo Jana --prototipo …` · **42 aberta(s)** de 42.
+> Gerado em 2026-11-04 · comando: `node scripts/governance/replica-inconsistencias.mjs --modulo Jana --prototipo …` · **40 aberta(s)** de 40.
 > `origem = aplicado` mede o que está no repo; `origem = prototipo` mede o que VAI entrar quando a onda copiar o JSX.
 
 | status | regra | arquivo | contagem | exemplo | dono da regra | origem |
@@ -22,8 +22,6 @@
 | 🔴 aberta | `FLEX-CRU` | `resources/js/Pages/Jana/Index.tsx` | 5 |  | layout-primitives-guard.mjs | aplicado |
 | 🔴 aberta | `R1` | `resources/js/Pages/Jana/Memoria.tsx` | 1 | #5401 | UiLintCommand.php R1 · conformance-gate | aplicado |
 | 🔴 aberta | `R3` | `resources/js/Pages/Jana/Memoria.tsx` | 6 | → ⚠ | UiLintCommand.php R3 | aplicado |
-| 🔴 aberta | `R1` | `resources/js/Pages/Jana/Plataforma.tsx` | 1 | #6421 | UiLintCommand.php R1 · conformance-gate | aplicado |
-| 🔴 aberta | `R3` | `resources/js/Pages/Jana/Plataforma.tsx` | 1 | → | UiLintCommand.php R3 | aplicado |
 | 🔴 aberta | `R3` | `resources/js/Pages/Jana/Pro.tsx` | 13 | → | UiLintCommand.php R3 | aplicado |
 | 🔴 aberta | `FLEX-CRU` | `resources/js/Pages/Jana/Pro.tsx` | 20 |  | layout-primitives-guard.mjs | aplicado |
 | 🔴 aberta | `R3` | `resources/js/Pages/Jana/_components/AssistantUiChat.tsx` | 1 | → | UiLintCommand.php R3 | aplicado |

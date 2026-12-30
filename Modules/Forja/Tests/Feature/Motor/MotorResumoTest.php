@@ -348,6 +348,20 @@ it('UC-MOTOR-46 · as contagens por objetivo trazem os 5, só propostas tratadas
 });
 
 
+it('UC-JUNICA-87 · [T0] cada objetivo diz quantas são para hoje, só da própria empresa', function () {
+    resumoMotorTarefa(98, 'cliente:1', 'Cobrar Ana', 9.0, 1000.0, ['aviso' => 'imediato']);
+    resumoMotorTarefa(98, 'cliente:2', 'Cobrar Bia', 8.0, 900.0, ['aviso' => 'resumo']);
+    resumoMotorTarefa(98, 'cliente:3', 'Cobrar Cris', 4.0, 700.0, ['aviso' => 'lista']);
+    resumoMotorTarefa(98, 'cliente:4', 'Cobrar Duda', 4.0, 600.0, ['aviso' => 'resumo', 'status' => Tarefa::APROVADA]);
+    resumoMotorTarefa(99, 'cliente:9', 'Cobrar Zé', 9.0, 5000.0, ['aviso' => 'imediato']);
+
+    $objetivos = collect(app(PainelDoDono::class)->objetivos(98))->keyBy('chave');
+
+    expect($objetivos['caixa']['total'])->toBe(3)
+        ->and($objetivos['caixa']['hoje'])->toBe(2)
+        ->and($objetivos['vendas']['hoje'])->toBe(0);
+});
+
 /** Vendas sintéticas (só o que o coletor de vendas lê). */
 function resumoMotorTabelaVendas(): void
 {

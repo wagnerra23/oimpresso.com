@@ -1246,15 +1246,12 @@ class CaixaUnificadaController extends Controller
     /** @return list<string> um canal de tempo real por canal de atendimento liberado, mais o da própria pessoa */
     protected function canaisDeTempoReal(int $businessId, int $userId): array
     {
-        $canais = Channel::query()->where('business_id', $businessId)->orderBy('id');
-        if (! $this->canSeeAllChannels()) {
-            $canais->whereIn('id', $this->allowedChannelIdsSubquery($businessId, $userId));
-        }
-
-        $nomes = $canais->pluck('id')->map(fn ($id) => CanalDeTempoReal::nome($businessId, (int) $id));
+        // A regra de quais canais a pessoa enxerga é a mesma da conexão do layout: mora num lugar só.
+        $nomes = app(\Modules\Whatsapp\Services\Centrifugo\TempoRealDoLayout::class)
+            ->liberados($businessId, $userId, $this->canSeeAllChannels());
 
         // Os avisos da equipe (atribuída, citado, prazo) chegam no canal da própria pessoa.
-        return $nomes->isEmpty() ? [] : $nomes->push(CanalDeTempoReal::daPessoa($businessId, $userId))->values()->all();
+        return $nomes === [] ? [] : [...$nomes, CanalDeTempoReal::daPessoa($businessId, $userId)];
     }
 
     protected function allowedChannelIdsSubquery(int $businessId, int $userId)

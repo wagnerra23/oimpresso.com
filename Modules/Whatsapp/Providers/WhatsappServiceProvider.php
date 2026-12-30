@@ -98,6 +98,37 @@ use Modules\Whatsapp\Services\Notes\SlashCommandRegistry;
  */
 class WhatsappServiceProvider extends ServiceProvider
 {
+    /**
+     * Conexão única de tempo real do layout: toda tela recebe em `tempo_real` o endereço e o token com os
+     * canais da pessoa, e cada notificação gravada no sino avisa o canal dela.
+     */
+    private function ligarTempoRealDoLayout(): void
+    {
+        \Inertia\Inertia::share('tempo_real', function () {
+            try {
+                $pessoa = auth()->user();
+
+                return $pessoa instanceof \App\User
+                    ? app(\Modules\Whatsapp\Services\Centrifugo\TempoRealDoLayout::class)
+                        ->paraATela($pessoa, (int) session('user.business_id'))
+                    : null;
+            } catch (\Throwable $e) {
+                return null; // sem tempo real a tela segue conferindo sozinha
+            }
+        });
+
+        \Illuminate\Support\Facades\Event::listen(
+            \Illuminate\Notifications\Events\NotificationSent::class,
+            function (\Illuminate\Notifications\Events\NotificationSent $evento): void {
+                $pessoa = $evento->notifiable;
+                if ($evento->channel === 'database' && $pessoa instanceof \App\User) {
+                    app(\Modules\Whatsapp\Services\Centrifugo\TempoRealDoLayout::class)
+                        ->avisarSino((int) $pessoa->business_id, (int) $pessoa->id);
+                }
+            },
+        );
+    }
+
     public function boot(): void
     {
         $this->registerConfig();
@@ -105,6 +136,7 @@ class WhatsappServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/../Resources/views', 'whatsapp');
         $this->loadTranslationsFrom(__DIR__ . '/../Resources/lang', 'whatsapp');
         $this->registerMiddleware();
+        $this->ligarTempoRealDoLayout();
 
         // Webhook do daemon whatsmeow: teto por empresa (uuid da rota), nunca por IP — o daemon é um
         // IP só, e a empresa movimentada derrubava o recebimento das outras. A chave não usa o canal
