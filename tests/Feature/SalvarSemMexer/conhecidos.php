@@ -75,6 +75,9 @@ return [
     'despesa' => ['sem_o_campo' => [
         'recur_interval' => ['transactions.recur_interval' => '0'],
     ]],
+    'despesa de contato inativo' => ['sem_o_campo' => [
+        'recur_interval' => ['transactions.recur_interval' => '0'],
+    ]],
     'produto' => ['sem_o_campo' => [
         'expiry_period' => ['products.expiry_period' => 'vazio', 'products.expiry_period_type' => 'vazio'],
         'expiry_period_type' => ['products.expiry_period' => 'vazio', 'products.expiry_period_type' => 'vazio'],

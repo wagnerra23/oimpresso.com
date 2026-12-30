@@ -51,6 +51,32 @@ const salvar = (container: HTMLElement) => {
 };
 
 beforeEach(() => postado.mockClear());
+
+it('UC-PUREDT-21 · o fornecedor aparece pelo nome; salvar sem mexer manda o mesmo, e a busca troca', async () => {
+  const p = props(1);
+  p.purchase.contact_name = 'Papelaria Fictícia';
+  const { container } = render(<PurchaseEdit {...p} />);
+  expect(screen.getByTestId('fornecedor-escolhido').textContent).toBe('Papelaria Fictícia');
+  expect(screen.queryByText(/Fornecedor \(ID\)/)).toBeNull();
+  expect(screen.queryByDisplayValue('5')).toBeNull();
+  expect(salvar(container).contact_id).toBe('5');
+
+  // Sem fornecedor não salva, e a tela diz por quê.
+  postado.mockClear();
+  fireEvent.click(screen.getByLabelText('Trocar fornecedor'));
+  fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+  expect(postado).not.toHaveBeenCalled();
+  expect(screen.getByText('Escolha o fornecedor.')).toBeTruthy();
+
+  const busca = vi.fn(async (_url: string) => ({ ok: true, json: async () => [{ id: 77, text: 'Gráfica Fictícia', business_name: null, contact_id: 'F77' }] }));
+  vi.stubGlobal('fetch', busca);
+  fireEvent.change(screen.getByLabelText('Fornecedor'), { target: { value: 'graf' } });
+  fireEvent.click(await screen.findByText('Gráfica Fictícia'));
+  vi.unstubAllGlobals();
+  expect(String(busca.mock.calls[0]?.[0])).toBe('/purchases/get_suppliers?q=graf');
+  expect(screen.getByTestId('fornecedor-escolhido').textContent).toBe('Gráfica Fictícia');
+  expect(salvar(container).contact_id).toBe('77');
+});
 afterEach(cleanup);
 
 it.each([1, CAMBIO])('UC-PUREDT-11 · salvar sem mexer devolve unidade, data, valores e total como vieram (câmbio %s)', (cambio) => {

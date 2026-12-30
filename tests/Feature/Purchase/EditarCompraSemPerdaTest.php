@@ -262,6 +262,47 @@ it('UC-PUREDT-15 · o comando lista a compra que ficou com sinal do defeito e n�
     expect(Artisan::call('compras:conferir-edicoes', ['--business' => S::BIZ, '--desde' => now()->addDay()->toDateString()]))->toBe(0);
 });
 
+it('UC-PUREDT-21 · a tela abre com o nome do fornecedor, salvar sem mexer o mantém, e trocar grava o escolhido', function () {
+    S::entrar($this, ['purchase.view', 'purchase.create', 'purchase.update', 'view_purchase_price', 'edit_purchase_price']);
+    [$compra] = semPerdaCompra(1);
+    $gravado = (int) DB::table('transactions')->where('id', $compra)->value('contact_id');
+    $doBanco = fn (): int => (int) DB::table('transactions')->where('id', $compra)->value('contact_id');
+    DB::table('contacts')->where('id', $gravado)->update(['name' => 'Papelaria Fictícia']);
+    $c = semPerdaAbrir($this, $compra);
+    expect($c['contact_id'])->toBe($gravado)->and($c['contact_name'])->toBe('Papelaria Fictícia');
+    semPerdaSalvar($this, $compra, semPerdaPedido($c));
+    expect($doBanco())->toBe($gravado);
+
+    // Cadastro só com a razão social, e já inativo: continua aparecendo e continua gravado.
+    DB::table('contacts')->where('id', $gravado)->update(['name' => '', 'supplier_business_name' => 'Fictícia Papéis Ltda', 'contact_status' => 'inactive']);
+    $c = semPerdaAbrir($this, $compra);
+    expect($c['contact_name'])->toBe('Fictícia Papéis Ltda');
+    semPerdaSalvar($this, $compra, semPerdaPedido($c));
+    expect($doBanco())->toBe($gravado);
+
+    // Vazio e fornecedor de outra empresa são recusados, sem tocar no gravado.
+    foreach (['', (string) S::fornecedor(99)] as $ruim) {
+        $this->postJson("/purchases/{$compra}", semPerdaPedido($c, fn (array $p) => ['contact_id' => $ruim] + $p))->assertStatus(422)->assertJsonValidationErrors('contact_id');
+    }
+    expect($doBanco())->toBe($gravado);
+
+    $outro = S::fornecedor();
+    semPerdaSalvar($this, $compra, semPerdaPedido(semPerdaAbrir($this, $compra), fn (array $p) => ['contact_id' => (string) $outro] + $p));
+    expect($doBanco())->toBe($outro);
+});
+
+it('UC-PUREDT-21 · pedido de compra e devolução abrem com o nome do fornecedor, também o cadastrado só pela razão social', function () {
+    S::entrar($this, ['purchase.view', 'purchase.update', 'purchase_order.view_all', 'purchase_order.update', 'view_purchase_price']);
+    [$compra] = semPerdaCompra(1);
+    $f = (int) DB::table('transactions')->where('id', $compra)->value('contact_id');
+    DB::table('contacts')->where('id', $f)->update(['name' => '', 'supplier_business_name' => 'Fictícia Papéis Ltda']);
+    foreach (['purchase_order' => '/purchase-order/%d/edit', 'purchase_return' => '/purchase-return/edit/%d'] as $tipo => $url) {
+        DB::table('transactions')->where('id', $compra)->update(['type' => $tipo, 'status' => $tipo === 'purchase_order' ? 'ordered' : 'final']);
+        $html = html_entity_decode((string) $this->flushHeaders()->get(sprintf($url, $compra))->assertOk()->getContent());
+        expect(preg_match('#<option[^>]*value="'.$f.'"[^>]*selected[^>]*>\s*Fictícia Papéis Ltda\s*</option>#u', $html))->toBe(1, $tipo);
+    }
+});
+
 it('UC-PUREDT-20 · outra pessoa mudou a compra com a tela aberta: avisa, não grava, e grava quando a pessoa confirma', function () {
     [$compra] = semPerdaCompra(1.0);
     $m = public_path('build-inertia/manifest.json');

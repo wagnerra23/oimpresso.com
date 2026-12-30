@@ -1302,7 +1302,8 @@ class PurchaseController extends Controller
                 'ref_no' => $purchase->ref_no ?? '',
                 'status' => $purchase->status,
                 'contact_id' => $purchase->contact_id,
-                'contact_name' => $purchase->contact?->name ?? '',
+                // Como na busca: cadastro só com a razão social aparece por ela (UC-PUREDT-21).
+                'contact_name' => trim((string) $purchase->contact?->name) ?: trim((string) $purchase->contact?->supplier_business_name),
                 // A data vem do banco como texto: `optional(...)->format()` devolvia nulo e o campo abria vazio.
                 'transaction_date' => (string) $purchase->getRawOriginal('transaction_date'),
                 'location_id' => $purchase->location_id,
@@ -1343,6 +1344,7 @@ class PurchaseController extends Controller
                 // Barrar de verdade exige gate no servidor (decisão de desenho separada, US-GOV-059).
                 'edit_price' => $user->can('edit_purchase_price'),
                 'view_purchase_price' => $user->can('view_purchase_price'),
+                'create_supplier' => $user->can('supplier.create'),
             ],
         ]);
     }
