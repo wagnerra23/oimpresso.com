@@ -29,7 +29,7 @@ class PainelController extends GestaoController
             'disponiveis' => array_map(fn ($c) => ['chave' => $c, 'nome' => PainelDoDono::CARTOES[$c][0], 'area' => PainelDoDono::CARTOES[$c][1]], $painel->permitidos($u)),
             'loja' => $loja,
             'lojas' => DB::table('business_locations')->where('business_id', $this->biz())->whereNull('deleted_at')->when($dela !== 'all', fn ($q) => $q->whereIn('id', (array) $dela))->orderBy('name')->get(['id', 'name as nome']),
-            'resumos' => $u->can('profit_loss_report.view') ? $painel->resumos($this->biz()) : [],
+            'resumos' => $u->can('profit_loss_report.view') && ! app(\App\Contracts\Financeiro\TitulosDaPessoa::class)->limitada($this->biz(), $u) ? $painel->resumos($this->biz()) : [],
         ]);
     }
 

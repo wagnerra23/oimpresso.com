@@ -17,6 +17,11 @@ final class BoletosEmLote extends Rotina
         return 'boletos_em_lote';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.contas_receber.create', 'financeiro.lancamentos.create'];
+    }
+
     public function campos(int $biz): array
     {
         $prontas = DB::table('fin_contas_bancarias')->where('business_id', $biz)->where('ativo_para_boleto', true)->whereNull('deleted_at')->pluck('id')->flip();

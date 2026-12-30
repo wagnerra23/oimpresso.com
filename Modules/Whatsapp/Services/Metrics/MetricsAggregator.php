@@ -185,7 +185,7 @@ class MetricsAggregator
         Carbon $end,
         ?int $channelId,
     ): ?int {
-        $deltas = $this->atendimentos($businessId, 'aberto_em', $start, $end, $channelId)->whereNotNull('primeira_resposta_em')->get(['aberto_em', 'primeira_resposta_em'])
+        $deltas = $this->atendimentos($businessId, 'aberto_em', $start, $end, $channelId)->whereColumn('primeira_resposta_em', '>=', 'aberto_em')->get(['aberto_em', 'primeira_resposta_em'])
             ->map(fn (object $a) => (int) Carbon::parse($a->primeira_resposta_em)->diffInSeconds(Carbon::parse($a->aberto_em), true))->all();
 
         $convQuery = $this->semRegistro(DB::table('conversations as c'), 'c')

@@ -73,7 +73,7 @@ final class RecursosDoFinanceiro
         'dividir_recebimento' => ['Dividir o recebimento com parceiro', 'Uma parte de cada cobrança pelo Asaas vai direto para a conta do parceiro.'],
         'exportar_arquivo' => ['Relatório grande em arquivo', 'Monta a planilha das contas em segundo plano e avisa quando estiver pronta.'],
         'chave_de_integracao' => ['Cobrança por outro sistema', 'Uma chave própria para outro sistema criar e consultar cobrança. Dá para revogar.'],
-        'por_loja' => ['Contas só da própria loja', 'Quem não tem acesso a todas as lojas vê só as contas das lojas dele.'],
+        'por_loja' => ['Contas só da própria loja', 'Quem não tem acesso a todas as lojas vê só as contas das lojas dele. Empresa de uma loja só não limita ninguém. Loja desativada que já teve movimento conta, e fica para quem a tem marcada.'],
         'portal_do_contador' => ['Portal do contador', 'Cria a senha do contador, que vê o resultado e baixa os lançamentos, sem gravar nada.'],
         'aviso_do_dia' => ['Aviso da manhã', 'O que vence hoje e o que atrasou, no sino da pessoa escolhida.'],
         'trilha' => ['Trilha do financeiro', 'Registro encadeado do que foi feito: apagar ou mudar uma linha aparece.'],

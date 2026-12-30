@@ -6,7 +6,9 @@ namespace App\Services\Loja;
 
 use App\Contact;
 use App\Contracts\Privacidade\MostraDadosDaPessoa;
+use App\Services\Acesso\ContasDaPessoa;
 use App\Services\Acesso\LojasPermitidas;
+use App\Services\Pessoas\LojasDaPessoa;
 use App\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -72,7 +74,7 @@ final class CopiaDosDadosDoCliente
         }
         $tabela = fn (string $t, array $colunas, callable $q) => ['colunas' => array_values($colunas), 'linhas' => Schema::hasTable($t)
             ? $q(DB::table($t)->where($t.'.business_id', $biz))->select(array_keys($colunas))->cursor()->map(fn ($l) => array_values((array) $l)) : []];
-        $vendas = fn ($q) => $q->where('transactions.contact_id', $id)->whereIn('transactions.type', ['sell', 'sell_return'])->tap(LojasPermitidas::limite('transactions.location_id'));
+        $vendas = fn ($q) => $q->where('transactions.contact_id', $id)->whereIn('transactions.type', ['sell', 'sell_return'])->tap(LojasPermitidas::limite('transactions.location_id'))->whereRaw(LojasDaPessoa::sql());
 
         $saida = [
             'Cadastro' => ['colunas' => ['Dado', 'Valor'], 'linhas' => $cadastro],
@@ -85,7 +87,7 @@ final class CopiaDosDadosDoCliente
             'Pagamentos' => $tabela('transactions', ['tp.paid_on' => 'Data', 'transactions.invoice_no' => 'Venda', 'tp.method' => 'Forma', 'tp.amount' => 'Valor'],
                 fn ($q) => $vendas($q)->join('transaction_payments as tp', 'tp.transaction_id', '=', 'transactions.id')->orderBy('tp.id')),
             'Contas' => $tabela('fin_titulos', ['numero' => 'Número', 'tipo' => 'Tipo', 'emissao' => 'Emissão', 'vencimento' => 'Vencimento', 'valor_total' => 'Valor', 'valor_aberto' => 'Em aberto', 'status' => 'Situação'],
-                fn ($q) => $q->where('cliente_id', $id)->whereNull('deleted_at')->orderBy('id')),
+                fn ($q) => ContasDaPessoa::limitar($q->where('cliente_id', $id)->whereNull('deleted_at')->orderBy('id'), $biz)),
             'Anotações' => $tabela('document_and_notes', ['created_at' => 'Quando', 'heading' => 'Título', 'description' => 'Texto'],
                 fn ($q) => $q->where('notable_type', Contact::class)->where('notable_id', $id)->where('is_private', 0)->orderBy('id')),
             'Pedidos e autorizações' => $tabela('loja_pedidos_de_dados', ['created_at' => 'Quando', 'tipo' => 'O quê', 'pedido_por' => 'Por onde', 'whatsapp' => 'Aceitou WhatsApp', 'email' => 'Aceitou e-mail'],
@@ -132,11 +134,17 @@ final class CopiaDosDadosDoCliente
         $empresa = (string) DB::table('business')->where('id', $c->business_id)->value('name');
         [$biz, $id] = [(int) $c->business_id, (int) $c->id];
         $faltam = app(CopiaDosModulos::class)->faltam($biz, $id, $quem);
-        if (! CopiaDosModulos::pode($quem, CopiaDosModulos::VENDAS) && DB::table('transactions')->where('business_id', $biz)->where('contact_id', $id)->whereIn('type', ['sell', 'sell_return'])->exists()) {
+        $vendas = fn () => DB::table('transactions')->where('business_id', $biz)->where('contact_id', $id)->whereIn('type', ['sell', 'sell_return']);
+        if (! CopiaDosModulos::pode($quem, CopiaDosModulos::VENDAS) && $vendas()->exists()) {
             $faltam[] = 'vendas e pagamentos';
+        } elseif (LojasDaPessoa::limitada() && $vendas()->whereRaw(LojasDaPessoa::sql())->count() < $vendas()->count()) {
+            $faltam[] = 'outras vendas e pagamentos';
         }
-        if (! CopiaDosModulos::pode($quem, CopiaDosModulos::CONTAS) && DB::table('fin_titulos')->where('business_id', $biz)->where('cliente_id', $id)->whereNull('deleted_at')->exists()) {
+        $contas = fn () => DB::table('fin_titulos')->where('business_id', $biz)->where('cliente_id', $id)->whereNull('deleted_at');
+        if (! CopiaDosModulos::pode($quem, CopiaDosModulos::CONTAS) && $contas()->exists()) {
             $faltam[] = 'contas';
+        } elseif (ContasDaPessoa::limitada($biz) && ContasDaPessoa::limitar($contas(), $biz)->count() < $contas()->count()) {
+            $faltam[] = 'outras contas';
         }
         foreach (app()->tagged(MostraDadosDaPessoa::ETIQUETA) as $modulo) {
             foreach (CopiaDosModulos::pode($quem, $modulo->quemVe()) ? [] : $modulo->mostrar($biz, $id) as $assunto => ['linhas' => $linhas]) {

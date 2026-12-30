@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Http\Controllers;
 
+use App\Services\Acesso\ContasDaPessoa;
+use App\Services\Pessoas\LojasDaPessoa;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -33,6 +35,7 @@ class FiscalController extends Controller
         return Inertia::render('Fisio/Fiscal/Index', [
             'dia' => $dia,
             'pode_editar' => (bool) $request->user()?->can('fisio.editar'),
+            'so_parte' => LojasDaPessoa::limitada() || ContasDaPessoa::limitada($biz), // a tela diz que não são todos (US-FIN-102)
             'notas' => Inertia::defer(fn () => $this->fila->notas($biz, $dia)),
             'recibos' => Inertia::defer(fn () => $this->fila->recibos($biz, $dia)),
             // NFS-e de fisioterapia classificada para o leiaute RTC (cTribNac, NBS, IBS/CBS).

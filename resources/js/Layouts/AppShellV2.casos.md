@@ -256,6 +256,21 @@ last_run: "2026-12-25"
 - **Então** aparece "Não foi possível carregar. Tente de novo." e o número fica como estava.
 - **Teste:** `tests/js/shell-sino.test.tsx` — `UC-SHELL-31`.
 
+## UC-SHELL-32 · Uma conexão de tempo real por aba · `[T0]` 🧪
+- **Dado** que entrei no sistema, em qualquer tela,
+- **Então** o layout abre uma única conexão de tempo real e a mantém ao trocar de tela; o token lista o meu canal pessoal e só os canais de atendimento liberados para mim, nunca os de outra empresa. Sem sessão, sem empresa ou com o tempo real desligado não há token, e as telas seguem conferindo sozinhas.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/TempoRealDoLayoutTest.php` e `tests/js/tempo-real.test.tsx` — `UC-SHELL-32`.
+
+## UC-SHELL-33 · O sino fica sabendo na hora 🧪
+- **Quando** o sistema grava uma notificação para mim,
+- **Então** o meu sino confere o número na hora, sem esperar o minuto; o aviso não leva o texto e só chega no meu canal. Se o tempo real falhar, a notificação é gravada do mesmo jeito.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/TempoRealDoLayoutTest.php` e `tests/js/tempo-real.test.tsx` — `UC-SHELL-33`.
+
+## UC-SHELL-34 · A contagem de não lidas do menu se atualiza fora da Caixa 🧪
+- **Dado** que estou em outra tela, com a aba visível, e chega ou sai mensagem num canal que eu atendo,
+- **Então** a contagem do Atendimento no menu se atualiza com um único pedido, mesmo com várias mensagens seguidas. Na Caixa o layout não repete o pedido que ela já faz.
+- **Teste:** `tests/js/tempo-real.test.tsx` — `UC-SHELL-34`.
+
 ## UC-SHELL-35 · O sino fica no topo da barra lateral 🧪
 - **Então** o sino é um ícone com o número, ao lado do nome da empresa; na barra recolhida fica logo abaixo dele, e no celular com o menu por ramo vai para a barra fixa do alto, ao lado da busca. Não há mais sino no pé da barra.
 - **Por quê:** no pé ele virava só um ícone no fim da tela em monitor de até 1280px; decisão [W] 2026-12-30 depois de pesquisa (Notion e Attio põem no topo da barra lateral).

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o recibo do Receita Saúde é obrigatório para o profissional pessoa física desde 2025 (IN RFB 2.240/2024) e é emitido no dia do pagamento; pagamento sem recibo é risco fiscal do profissional.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-30"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL do Fisio rodar FisioFiscalFilaTest e FisioLoteReceitaSaudeTest. 2026-12-01: UC-FFI-08 nasce com o lote do Receita Saúde; a parte sem banco (FisioLoteReceitaSaudeLayoutTest) passou local. UC-FFI-01..07 relidos: o botão desligado virou o formulário do lote, nenhum aceite deles muda."
 related_us: [US-FISIO-023, US-FISIO-024]
 ---

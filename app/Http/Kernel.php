@@ -73,6 +73,8 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\ModuloDoPlano::class,
             // Lançamento de outra loja não abre pelo endereço; só com a regra ligada pela empresa.
             \App\Http\Middleware\LojaPermitida::class,
+            // Tela de preço de compra não abre para quem não o vê; só com a regra ligada na empresa.
+            \App\Http\Middleware\PrecoDeCompraSoParaQuemVe::class,
             // Tela sensível pede a senha de novo; só com a regra ligada pela empresa.
             \App\Http\Middleware\SenhaDeNovo::class,
             // Depois da resposta: em que dia a pessoa usou cada área e, com a regra ligada, quem abriu cadastro.

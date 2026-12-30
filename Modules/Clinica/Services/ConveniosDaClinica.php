@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Clinica\Services;
 
+use App\Services\Acesso\ContasDaPessoa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
 use App\User;
 use DomainException;
@@ -245,12 +246,14 @@ final class ConveniosDaClinica
         $guias = DB::table('clinica_guias')->where('business_id', $businessId)->whereIn('lote_id', $lotes->pluck('id'))->groupBy('lote_id')
             ->get(['lote_id', DB::raw('COUNT(*) as n'), DB::raw('SUM(COALESCE(valor_glosado,0)) as glosado'), DB::raw('SUM(COALESCE(valor_recuperado,0)) as recuperado')])->keyBy('lote_id');
 
-        return $lotes->map(function ($l) use ($titulos, $guias) {
+        $parte = ContasDaPessoa::limitada($businessId); // sabe se o lote já caiu, para receber, mas não quanto
+
+        return $lotes->map(function ($l) use ($titulos, $guias, $parte) {
             $t = $titulos->get(NovoTituloAReceber::chave(self::ORIGEM_LOTE, (int) $l->id));
 
             return ['id' => (int) $l->id, 'convenio' => (string) $l->nome, 'numero' => (int) $l->numero, 'enviado_em' => Carbon::parse($l->created_at)->toDateString(), 'guias' => (int) $guias[$l->id]->n,
                 'enviado' => (float) $l->valor, 'liberado' => $l->retorno_em !== null ? (float) $l->valor_pago : null, 'glosado' => (float) $guias[$l->id]->glosado, 'recuperado' => (float) $guias[$l->id]->recuperado,
-                'no_caixa' => $t !== null ? round((float) $t->valor_total - (float) $t->valor_aberto, 2) : 0.0,
+                'no_caixa' => $parte ? null : ($t !== null ? round((float) $t->valor_total - (float) $t->valor_aberto, 2) : 0.0),
                 'situacao' => $l->retorno_em === null ? 'esperando retorno' : ($t !== null && (float) $t->valor_aberto > 0 ? 'liberado, falta cair' : 'conciliado')];
         })->values()->all();
     }

@@ -6,6 +6,7 @@ namespace App\Services\Loja;
 
 use App\Contact;
 use App\Domain\Devolucao\Services\PrazoDaTroca;
+use App\Services\Acesso\ContasDaPessoa;
 use App\Utils\TransactionUtil;
 use Illuminate\Support\Carbon;
 
@@ -54,8 +55,10 @@ final class BloqueioPorAtraso
         }
         $dias = (int) Carbon::parse($vencido['desde'])->diffInDays($hoje);
 
-        return $recusada.': este cliente tem R$ '.number_format($vencido['valor'] / 100, 2, ',', '.')
-            ." vencido, a parcela mais antiga há {$dias} dias. A loja aceita até {$tolerancia} ".($tolerancia === 1 ? 'dia' : 'dias')
+        // A regra olha a dívida inteira; o valor só aparece para quem vê todas as contas.
+        $quanto = ContasDaPessoa::limitada($businessId) ? 'conta vencida, a' : 'R$ '.number_format($vencido['valor'] / 100, 2, ',', '.').' vencido, a parcela';
+
+        return $recusada.": este cliente tem {$quanto} mais antiga há {$dias} dias. A loja aceita até {$tolerancia} ".($tolerancia === 1 ? 'dia' : 'dias')
             .' de atraso. Receba o que está vencido, venda à vista ou peça a liberação ao administrador da empresa.';
     }
 }

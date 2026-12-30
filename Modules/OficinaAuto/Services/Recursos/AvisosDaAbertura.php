@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\OficinaAuto\Services\Recursos;
 
 use App\Domain\Oficina\PlacaVeiculo;
+use App\Services\Acesso\ContasDaPessoa;
 use Illuminate\Support\Facades\DB;
 
 /** O que o atendente precisa saber antes de abrir a OS. Cada aviso só aparece se a função dele estiver ligada. */
@@ -56,8 +57,8 @@ final class AvisosDaAbertura
     /** @return array{aberto:float,vencido:float,limite:?float} */
     public function divida(int $businessId, int $contactId): array
     {
-        $titulos = DB::table('fin_titulos')->where('business_id', $businessId)->where('tipo', 'receber')->where('cliente_id', $contactId)
-            ->whereIn('status', ['aberto', 'parcial'])->whereNull('deleted_at');
+        $titulos = ContasDaPessoa::limitar(DB::table('fin_titulos')->where('business_id', $businessId)->where('tipo', 'receber')->where('cliente_id', $contactId)
+            ->whereIn('status', ['aberto', 'parcial'])->whereNull('deleted_at'), $businessId);
         $limite = DB::table('contacts')->where('business_id', $businessId)->where('id', $contactId)->value('credit_limit');
 
         return ['aberto' => round((float) (clone $titulos)->sum('valor_aberto'), 2),

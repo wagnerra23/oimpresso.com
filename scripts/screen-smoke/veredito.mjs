@@ -8,6 +8,8 @@
 //                  console que NÃO está na lista de ruído, ou o juiz visual disse "quebrado".
 //   • LIMITADO   — o servidor respondeu 429 (limite de taxa) mesmo depois das tentativas. A tela
 //                  não foi medida; não é tela quebrada. Sai em amarelo (warning), visível no resumo.
+//   • SEM-PACOTE — a rota declara em routes.json que a empresa do smoke não tem o pacote do módulo, e
+//                  respondeu exatamente a recusa declarada. A trava funcionou; a tela não foi medida.
 //   • AVISO / OK — renderizou.
 //
 // Ruído de console: SÓ entra aqui o que foi medido e explicado, com o motivo ao lado. Padrão
@@ -43,6 +45,32 @@ export function segundosDeEspera(retryAfter, tentativa, { base = 20, max = 120, 
   return Math.min(s, max);
 }
 
+/**
+ * true se a rota declarou `sem_pacote` e o documento respondeu exatamente a recusa declarada, no
+ * próprio endereço. Outro status (500, 404 no lugar de 403…) não é a recusa esperada.
+ */
+export function ehRecusaEsperada({ semPacote, httpStatus, finalUrl, rotaPath }) {
+  if (!semPacote || httpStatus == null || httpStatus !== semPacote.http) return false;
+  try { return new URL(finalUrl).pathname === new URL(rotaPath, finalUrl).pathname; } catch { return false; }
+}
+
+/**
+ * Códigos com que a OpenAI diz "conta sem crédito". Esperar e tentar de novo não resolve. A lista
+ * canônica é HealthCheckCommand::QUOTA_CODIGOS_SEM_CREDITO; veredito.test.mjs reprova se divergir.
+ */
+export const CODIGOS_SEM_CREDITO = ['insufficient_quota', 'credit_balance_exhausted'];
+
+/**
+ * Lê o motivo de uma resposta de erro da OpenAI. Só devolve o CÓDIGO (enum): a mensagem livre pode
+ * ecoar pedaço da chave e este texto vai para log, resumo e review.md.
+ */
+export function motivoDaVisao(status, corpo) {
+  let erro = null;
+  try { erro = JSON.parse(corpo)?.error; } catch { /* corpo não é JSON */ }
+  const codigo = [erro?.code, erro?.type].find((c) => /^[a-z][a-z_]{2,60}$/.test(String(c ?? ''))) || null;
+  return { texto: `OpenAI HTTP ${status} erro=${codigo || 'sem-codigo'}`, codigo, semCredito: CODIGOS_SEM_CREDITO.includes(codigo) };
+}
+
 /** true se o erro de console está na lista explícita de ruído. */
 export function ehRuido(erro, lista = RUIDO_CONSOLE) {
   const texto = String(erro?.texto ?? '');
@@ -61,6 +89,7 @@ export function ehRuido(erro, lista = RUIDO_CONSOLE) {
  * @param {{titulo:boolean,conteudo:boolean}|null} m.det
  * @param {{texto:string,origem:string}[]} m.consoleErros
  * @param {{severidade:string}} m.vision
+ * @param {{pacotes:string[],http:number}} [m.semPacote] recusa esperada, declarada em routes.json
  * @param {number} [m.tentativas] quantas vezes a navegação foi tentada (429 → retry)
  */
 export function vereditoDaRota(m) {
@@ -94,6 +123,16 @@ export function vereditoDaRota(m) {
     const telaOk = m.httpStatus !== 429 && m.renderizou && m.det?.conteudo && m.det?.titulo && m.vision?.severidade !== 'quebrado';
     if (telaOk) return { verdict: 'AVISO', motivos: [limite], reais: reaisSemLimite, ignorados, limitados: errosLimite.length };
     return { verdict: 'LIMITADO', motivos: [limite, 'tela não medida — não é tela quebrada'], reais: reaisSemLimite, ignorados, limitados: errosLimite.length };
+  }
+
+  // Recusa por falta de pacote, declarada na lista. O único erro de console aceito é o do próprio
+  // documento recusado; qualquer outro problema segue para QUEBRADO.
+  if (ehRecusaEsperada(m) && !m.loadErr) {
+    const daRecusa = (e) => e.origem === m.finalUrl && e.texto.includes(`status of ${m.httpStatus} `);
+    const outros = reais.filter((e) => !daRecusa(e));
+    if (!outros.length) {
+      return { verdict: 'SEM-PACOTE', motivos: [`HTTP ${m.httpStatus} esperado: a empresa do smoke não tem ${m.semPacote.pacotes.join(' + ')}`, 'tela não medida — não é tela quebrada'], reais: [], ignorados };
+    }
   }
 
   if (m.loadErr) motivos.push(`navegação falhou: ${m.loadErr}`);

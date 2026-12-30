@@ -372,3 +372,72 @@ it('UC-EST-87 · câmbio zero ou negativo não grava compra', function (string $
     $this->postJson('/purchases', S::compra($local, S::fornecedor(), [S::item($p, '2', '10')], '20', ['exchange_rate' => $cambio]))->assertUnprocessable()->assertJsonValidationErrors('exchange_rate');
     expect(DB::table('transactions')->where('business_id', S::BIZ)->count())->toBe($antes)->and(S::saldo($p, $local))->toBe(0.0);
 })->with(['0', '-1']);
+
+it('UC-EST-88 · o custo que a transferência, o ajuste e a devolução sugerem é o da última compra recebida, não o de um pedido nem de uma compra que não chegou', function (string $tipo, string $situacao) {
+    $permissoes = ['purchase.view', 'purchase.create', 'stock_adjustment.create'];
+    S::entrar($this, [...$permissoes, 'view_purchase_price']);
+    [$origem, $destino] = [S::local(), S::local()];
+    $p = S::produtoComSaldo($origem, 10, 269.5);
+    $espera = S::lote($p, $origem, 5, 10);
+    DB::table('transactions')->where('id', DB::table('purchase_lines')->where('id', $espera)->value('transaction_id'))->update(['type' => $tipo, 'status' => $situacao]);
+    $linha = "/stock-transfers/produto-linha?variation_id={$p->variationId()}&location_id={$origem}";
+    $antiga = fn (string $uri): string => $this->post($uri, ['row_index' => 0, 'variation_id' => $p->variationId(), 'location_id' => $origem, 'type' => 'stock_transfer'], ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent();
+    expect((float) $this->getJson($linha)->assertOk()->json('custo'))->toBe(269.5)
+        ->and($antiga('/stock-adjustments/get_product_row'))->toMatch('/269[.,]50/')
+        ->and($antiga('/purchase-return/get_product_row'))->toMatch('/269[.,]50/');
+
+    // Quem não vê o custo grava o mesmo valor, preenchido pelo servidor.
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'custo_so_para_quem_ve', true);
+    S::entrar($this, $permissoes);
+    $saida = clfTransferir($this, $origem, $destino, $p, '2', '0');
+    $ajuste = S::ajuste($origem, $p, '1');
+    $ajuste['products'][0]['unit_price'] = '0';
+    $this->post('/stock-adjustments', $ajuste)->assertRedirect();
+    expect((float) $saida->final_total)->toBe(539.0)
+        ->and((float) DB::table('purchase_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->where('t.transfer_parent_id', $saida->id)->value('l.purchase_price'))->toBe(269.5)
+        ->and((float) Transaction::where('business_id', S::BIZ)->where('type', 'stock_adjustment')->latest('id')->value('final_total'))->toBe(269.5);
+})->with(['compra pendente' => ['purchase', 'pending'], 'compra pedida' => ['purchase', 'ordered'], 'pedido de compra' => ['purchase_order', 'ordered'], 'requisição' => ['purchase_requisition', 'ordered'], 'transferência a caminho' => ['purchase_transfer', 'in_transit']]);
+
+it('UC-EST-88 · sem nenhuma compra recebida, vale o custo do cadastro, não o da compra que não chegou', function () {
+    S::entrar($this, ['purchase.view', 'purchase.create', 'view_purchase_price']);
+    $local = S::local();
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    EstoqueFixture::setStock($p, 0, $local, 3);
+    DB::table('variations')->where('id', $p->variationId())->update(['default_purchase_price' => 42, 'dpp_inc_tax' => 42]);
+    $custo = fn (): float => (float) $this->getJson("/stock-transfers/produto-linha?variation_id={$p->variationId()}&location_id={$local}")->assertOk()->json('custo');
+    expect($custo())->toBe(42.0);
+    DB::table('transactions')->where('id', DB::table('purchase_lines')->where('id', S::lote($p, $local, 5, 10))->value('transaction_id'))->update(['status' => 'pending']);
+    expect($custo())->toBe(42.0);
+});
+
+it('UC-EST-89 · compra que não chegou não troca o custo do cadastro, que vai para a ordem e a perda; ao ser recebida, troca', function (string $porta) {
+    S::entrar($this, ['purchase.view', 'purchase.create', 'purchase.update', 'view_purchase_price'], null, ['enable_editing_product_from_purchase' => 1]);
+    $local = S::local();
+    $fornecedor = S::fornecedor();
+    $p = S::produtoComSaldo($local, 10, 269.5);
+    DB::table('variations')->where('id', $p->variationId())->update(['default_purchase_price' => 269.5, 'dpp_inc_tax' => 269.5, 'default_sell_price' => 400, 'sell_price_inc_tax' => 400, 'profit_percent' => 48.42]);
+    $cadastro = fn (): array => array_map(fn ($v) => round((float) $v, 2), (array) DB::table('variations')->where('id', $p->variationId())->first(['default_purchase_price', 'dpp_inc_tax', 'sell_price_inc_tax']));
+
+    $compra = S::comprar($this, $local, $fornecedor, [S::item($p, '5', '10', ['default_sell_price' => '450'])], '50', ['status' => 'pending']);
+    // O preço de venda digitado vale já; o custo espera a mercadoria.
+    expect($cadastro())->toBe(['default_purchase_price' => 269.5, 'dpp_inc_tax' => 269.5, 'sell_price_inc_tax' => 450.0]);
+
+    if ($porta === 'situação') {
+        $this->postJson('/purchases/update-status', ['purchase_id' => $compra->id, 'status' => 'received'])->assertOk()->assertJson(['success' => 1]);
+    } else {
+        $linha = (int) DB::table('purchase_lines')->where('transaction_id', $compra->id)->value('id');
+        $this->put("/purchases/{$compra->id}", S::compra($local, $fornecedor, [S::item($p, '5', '10', ['purchase_line_id' => $linha])], '50', ['ref_no' => $compra->ref_no]));
+    }
+    expect(DB::table('transactions')->where('id', $compra->id)->value('status'))->toBe('received')
+        ->and($cadastro())->toBe(['default_purchase_price' => 10.0, 'dpp_inc_tax' => 10.0, 'sell_price_inc_tax' => 450.0]);
+})->with(['situação', 'editar']);
+
+it('UC-EST-89 · sem "Editar produto direto na compra", receber não mexe no cadastro', function () {
+    S::entrar($this, ['purchase.view', 'purchase.create', 'purchase.update', 'view_purchase_price'], null, ['enable_editing_product_from_purchase' => 0]);
+    $local = S::local();
+    $p = S::produtoComSaldo($local, 10, 269.5);
+    DB::table('variations')->where('id', $p->variationId())->update(['default_purchase_price' => 269.5, 'dpp_inc_tax' => 269.5]);
+    $compra = S::comprar($this, $local, S::fornecedor(), [S::item($p, '5', '10')], '50', ['status' => 'pending']);
+    $this->postJson('/purchases/update-status', ['purchase_id' => $compra->id, 'status' => 'received'])->assertOk()->assertJson(['success' => 1]);
+    expect(round((float) DB::table('variations')->where('id', $p->variationId())->value('dpp_inc_tax'), 2))->toBe(269.5);
+});

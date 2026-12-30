@@ -222,3 +222,13 @@ it('UC-VLOJ-604 · seis cliques com a mesma chave vendem um vale só; outra vend
     $this->postJson('/loja/vales-presente', $corpo)->assertStatus(422)->assertJsonPath('message', 'Esta tela está desatualizada. Recarregue a página e tente de novo.');
     expect($contar())->toBe([$n + 2, $soma + 100.0]);
 });
+
+it('UC-S19 · o vale-presente não oferece a vaga 3 sem nome; a página aberta antes ainda grava com ela', function () {
+    DB::table('business')->where('id', $this->biz)->update(['custom_labels' => null]);
+    $oferecidas = fn (): array => array_keys($this->get('/loja/vales-presente')->assertOk()->viewData('page')['props']['formas']);
+    expect($oferecidas())->toContain('cash', 'custom_pay_4')->not->toContain('custom_pay_3');
+    expect(($this->vale)(['metodo' => 'custom_pay_3']))->toBeArray();
+    $this->flushHeaders();
+    DB::table('business')->where('id', $this->biz)->update(['custom_labels' => json_encode(['payments' => ['custom_pay_3' => 'Permuta']])]);
+    expect($oferecidas())->toContain('custom_pay_3');
+});

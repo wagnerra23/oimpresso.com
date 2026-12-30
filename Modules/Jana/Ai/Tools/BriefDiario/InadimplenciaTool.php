@@ -26,6 +26,7 @@ class InadimplenciaTool implements Tool, DeclaraPermissao
 {
     public function __construct(
         private readonly int $businessId,
+        private readonly ?int $userId, // a pessoa da conversa; null só no resumo do sistema, sem ninguém lendo
     ) {}
 
     public function description(): Stringable|string
@@ -38,7 +39,7 @@ class InadimplenciaTool implements Tool, DeclaraPermissao
 
     public function handle(Request $request): Stringable|string
     {
-        $service = new BriefDiarioService($this->businessId);
+        $service = new BriefDiarioService($this->businessId, $this->userId);
         $data = $service->inadimplenciaBuckets();
 
         // L1 auditoria Jana (P5.4): a saída da tool vai ao provedor externo; a tela

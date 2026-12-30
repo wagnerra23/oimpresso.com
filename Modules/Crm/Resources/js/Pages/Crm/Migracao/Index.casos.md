@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável
 por_que: uma virada errada para a loja do cliente. A tela existe para ninguém pular a conferência.
 owner: wagner
-last_run: "2026-12-25"
-last_run_nota: "2026-12-24: o trio nasce com a tela. Casos de servidor verdes em MySQL local; a tela desenhada com o que o servidor manda passa em tests/js/crm-vendas-telas.test.tsx."
+last_run: "2026-12-30"
+last_run_nota: "2026-12-30: o responsável passa a vir pelo número (UC-VDMIG-09); os outros casos foram relidos contra o diff e não mudam. 2026-12-24: o trio nasce com a tela. Casos de servidor verdes em MySQL local; a tela desenhada com o que o servidor manda passa em tests/js/crm-vendas-telas.test.tsx."
 related_us: [US-CRM-112]
 ---
 
@@ -95,3 +95,16 @@ Enquanto os dois rodam juntos a venda do antigo é aceita; depois do prazo ela �
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDMIG-08 · enquanto os dois rodam juntos a venda do antigo é aceita; depois do prazo ela é apontada, e antes dele não se confirma`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDMIG-09 · Organizar a fila não troca nem apaga o responsável · `must`
+
+**Dado** um cliente da fila com responsável de nome composto, com o primeiro nome igual ao de outra pessoa, ou que já saiu da equipe
+**Quando** mudo só a onda ou a prioridade e salvo
+**Então** o responsável continua o mesmo; quem saiu da equipe aparece como "(fora da equipe)".
+
+- **Teste (servidor):** `Modules/Crm/Tests/Feature/Vendas/MigracaoESaudeTest.php` — `UC-VDMIG-09 · a fila diz quem é o responsável pelo número, e salvar sem mudar nada mantém o registro inteiro`.
+- **Teste (tela):** `tests/js/crm-vendas-telas.test.tsx` — `salvar a onda não troca nem apaga o responsável`.
+
+Status: 🧪 — o veredito do CI entra no manifesto quando a lane rodar no PR.

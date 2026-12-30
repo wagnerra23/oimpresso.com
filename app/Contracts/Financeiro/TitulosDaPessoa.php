@@ -15,6 +15,12 @@ interface TitulosDaPessoa
     /** A pessoa só enxerga parte das lojas ou dos centros: o que soma a empresa inteira não é dela. */
     public function limitada(int $businessId, ?User $quem): bool;
 
+    /** As lojas a que a função `por_loja` limita a pessoa, ou null quando não limita. @return list<int>|null */
+    public function lojas(int $businessId, ?User $quem): ?array;
+
+    /** Condição SQL sobre `transactions` para quem tem centro de custo marcado: as vendas, compras e despesas cujas contas a pessoa vê, e as que ela lançou. Null = sem centro. */
+    public function vendasDoCentro(int $businessId, ?User $quem, string $apelido = 'transactions'): ?string;
+
     /**
      * As lojas de que a pessoa vê e recebe a dívida de clientes e fornecedores, ou null quando não há limite.
      *

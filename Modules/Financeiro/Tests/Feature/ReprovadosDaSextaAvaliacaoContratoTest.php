@@ -289,7 +289,7 @@ it('US-FIN-108 · M28 · aprovar em Protesto pede a permissão de aprovar, e pra
     rfLigar($this, 'protesto');
     $t = rfTitulo($this, 'receber', 50, ['vencimento' => '2031-03-01']);
     rfFazer($this, 'protesto', ['acao' => 'separar', 'dias' => 30, 'titulos' => [$t]])->assertSessionHas('success');
-    $so = $this->usuarioComPermissoes(['financeiro.dashboard.view'], $this->seededTenant());
+    $so = $this->usuarioComPermissoes(['financeiro.dashboard.view', 'financeiro.contas_receber.baixar'], $this->seededTenant());
     $aprova = $this->usuarioComPermissoes(['financeiro.dashboard.view', 'financeiro.titulo.aprovar'], $this->seededTenant());
     rfPrevia($this, 'protesto', ['acao' => 'aprovar', 'titulos' => [$t]], $so)->assertStatus(422);
     rfPrevia($this, 'protesto', ['acao' => 'aprovar', 'prazo' => 'dez', 'titulos' => [$t]], $aprova)->assertStatus(422);

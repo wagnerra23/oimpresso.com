@@ -12,7 +12,7 @@ lente: [construir]
 
 # 🗺️ PAINEL-SISTEMA — estado do oimpresso
 
-> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-29**. NÃO edite à mão — a próxima geração sobrescreve.
+> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-30**. NÃO edite à mão — a próxima geração sobrescreve.
 > Regenerar: `node scripts/governance/system-map.mjs`. Este é um **índice que aponta pros donos canônicos**, não uma cópia deles.
 > Views humanas (mapa 🗺️ / guia 🧭 em claude.ai) derivam DESTES dados.
 
@@ -29,15 +29,15 @@ lente: [construir]
 | Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-25 |
 | Clinica | [BRIEFING](../requisitos/Clinica/BRIEFING.md) | 2026-12-29 |
 | Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-12-28 |
-| Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-12-28 |
-| ComunicacaoVisual | [BRIEFING](../requisitos/ComunicacaoVisual/BRIEFING.md) | 2026-12-29 |
+| Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-12-30 |
+| ComunicacaoVisual | [BRIEFING](../requisitos/ComunicacaoVisual/BRIEFING.md) | 2026-12-30 |
 | Connector | [BRIEFING](../requisitos/Connector/BRIEFING.md) | 2026-12-23 |
 | ConsultaOs | [BRIEFING](../requisitos/ConsultaOs/BRIEFING.md) | 2026-11-18 |
 | Crm | [BRIEFING](../requisitos/Crm/BRIEFING.md) | 2026-12-29 |
 | DiagnosticoFibro | [BRIEFING](../requisitos/DiagnosticoFibro/BRIEFING.md) | 2026-11-29 |
 | Direitos | [BRIEFING](../requisitos/Direitos/BRIEFING.md) | 2026-12-01 |
 | EducacaoFisica | [BRIEFING](../requisitos/EducacaoFisica/BRIEFING.md) | 2026-12-03 |
-| Essentials | [BRIEFING](../requisitos/Essentials/BRIEFING.md) | 2026-12-28 |
+| Essentials | [BRIEFING](../requisitos/Essentials/BRIEFING.md) | 2026-12-29 |
 | Financeiro | [BRIEFING](../requisitos/Financeiro/BRIEFING.md) | 2026-12-24 |
 | Fiscal | [BRIEFING](../requisitos/Fiscal/BRIEFING.md) | 2026-12-29 |
 | Fisio | [BRIEFING](../requisitos/Fisio/BRIEFING.md) | 2026-12-25 |
@@ -45,7 +45,7 @@ lente: [construir]
 | Governance | [BRIEFING](../requisitos/Governance/BRIEFING.md) | 2026-12-23 |
 | Jana | [BRIEFING](../requisitos/Jana/BRIEFING.md) | 2026-12-23 |
 | Juridico | [BRIEFING](../requisitos/Juridico/BRIEFING.md) | 2026-12-25 |
-| KB | [BRIEFING](../requisitos/KB/BRIEFING.md) | 2026-12-29 |
+| KB | [BRIEFING](../requisitos/KB/BRIEFING.md) | 2026-12-30 |
 | LinhaCuidado | [BRIEFING](../requisitos/LinhaCuidado/BRIEFING.md) | 2026-12-08 |
 | Manufacturing | [BRIEFING](../requisitos/Manufacturing/BRIEFING.md) | 2026-12-29 |
 | Marketplaces | [BRIEFING](../requisitos/Marketplaces/BRIEFING.md) | 2026-12-29 |
@@ -56,21 +56,21 @@ lente: [construir]
 | Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-25 |
 | Officeimpresso | [BRIEFING](../requisitos/Officeimpresso/BRIEFING.md) | 2026-12-22 |
 | OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-12-29 |
-| PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-12-25 |
+| PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-12-30 |
 | Ponto | [BRIEFING](../requisitos/Ponto/BRIEFING.md) | 2026-12-23 |
 | Producao | [BRIEFING](../requisitos/Producao/BRIEFING.md) | 2026-12-22 |
 | ProductCatalogue | [BRIEFING](../requisitos/ProductCatalogue/BRIEFING.md) | 2026-11-12 |
 | Psicologia | [BRIEFING](../requisitos/Psicologia/BRIEFING.md) | 2026-12-08 |
-| RecurringBilling | [BRIEFING](../requisitos/RecurringBilling/BRIEFING.md) | 2026-12-25 |
+| RecurringBilling | [BRIEFING](../requisitos/RecurringBilling/BRIEFING.md) | 2026-12-29 |
 | Repair | [BRIEFING](../requisitos/Repair/BRIEFING.md) | 2026-12-29 |
 | Restaurante | [BRIEFING](../requisitos/Restaurante/BRIEFING.md) | 2026-12-29 |
 | ServicoSocial | [BRIEFING](../requisitos/ServicoSocial/BRIEFING.md) | 2026-12-03 |
 | Spreadsheet | [BRIEFING](../requisitos/Spreadsheet/BRIEFING.md) | 2026-12-29 |
 | Superadmin | [BRIEFING](../requisitos/Superadmin/BRIEFING.md) | 2026-12-25 |
 | TerapiaOcupacional | [BRIEFING](../requisitos/TerapiaOcupacional/BRIEFING.md) | 2026-12-03 |
-| Vestuario | [BRIEFING](../requisitos/Vestuario/BRIEFING.md) | 2026-11-12 |
+| Vestuario | [BRIEFING](../requisitos/Vestuario/BRIEFING.md) | 2026-12-30 |
 | VozDoCliente | [BRIEFING](../requisitos/VozDoCliente/BRIEFING.md) | 2026-12-23 |
-| Whatsapp | [BRIEFING](../requisitos/Whatsapp/BRIEFING.md) | 2026-12-25 |
+| Whatsapp | [BRIEFING](../requisitos/Whatsapp/BRIEFING.md) | 2026-12-30 |
 | Woocommerce | [BRIEFING](../requisitos/Woocommerce/BRIEFING.md) | 2026-12-29 |
 
 ## Camada de IA
@@ -150,28 +150,28 @@ lente: [construir]
 - Contratos de tela (fidelidade + intenção)
 - Governance Gate (índice + memory-health + meta-teste)
 
-### Censo — 185 workflows por classe
+### Censo — 186 workflows por classe
 
 > Lista completa + propósito de cada um: [`gates-registry.json`](../../scripts/governance/gates-registry.json) (o dono). Aqui: contagem + exemplos.
 
 | Classe | Qtd | Exemplos |
 |---|---|---|
-| gate (bloqueia/valida PR) | 126 | a11y-axe-gate, a11y-gate, acessos-pest, adr-index-gate, … |
+| gate (bloqueia/valida PR) | 128 | a11y-axe-gate, a11y-gate, acessos-pest, adr-index-gate, … |
 | meta (testa os gates) | 7 | block-brl-values-selftest, devcontainer-firewall, gate-selftest, guards-meta-gate, … |
-| automacao (cron/dispatch) | 48 | affects-clientes-label, agenda-vigia, agent-cost-per-pr, agent-pr-outcomes, … |
+| automacao (cron/dispatch) | 47 | affects-clientes-label, agenda-vigia, agent-cost-per-pr, agent-pr-outcomes, … |
 | deploy (entrega) | 2 | deploy, quick-sync |
 | governanca | 1 | required-always-run |
 | qualidade | 1 | brl-scan |
 
 ## Decisões (ADRs)
 
-- **518** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
-- Por status: aceito: 434 · proposto: 42 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
+- **519** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
+- Por status: aceito: 435 · proposto: 42 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
 - **6** reversões de rota (ADR com `supersedes:`).
 
 ## Ideias avaliadas e ABANDONADAS (§5 — não re-propor)
 
-> Dono canônico: [`memory/proibicoes.md §5`](../proibicoes.md). 263 entradas.
+> Dono canônico: [`memory/proibicoes.md §5`](../proibicoes.md). 265 entradas.
 
 <!-- transcrito-de: memory/proibicoes.md §5 -->
 - ~~2026-06-05 — Roadmap/plano de evolução PARALELO a canon existente~~
@@ -437,6 +437,8 @@ lente: [construir]
 - ~~2026-10-14 — Cor por classe utilitária numa célula que o bundle da tela pinta fora de `@layer`: o lucro verde nunca apareceu, e o teste checava a classe (4ª vez do mecanismo, a 1ª no ledger)~~
 - ~~2026-10-19 — EMENDA da lápide 2026-07-10 (redeclaração de token em portal): "re-aplicar o wrapper" faz o seletor casar, mas não entrega token~~
 - ~~2026-10-28 — Limpeza de teste em `it(...)->afterEach(fn)`: no Pest 4 ela nunca roda, e 237 sites ficaram verdes assim~~
+- ~~2026-12-30 — EMENDA da lápide 2026-09-15 (não medição que vira acusação): "produção serve outro bundle" tem duas leituras opostas, e o smoke pós-deploy só conhecia "ficou para trás"~~
+- ~~2026-12-30 (2ª) — EMENDA da lápide 2026-12-30 do deploy substituído (a de "produção serve outro bundle"): o resumo da saída 3 e o registro afirmavam o que a sonda não mede, e a correção ficou fora do merge~~
 <!-- /transcrito-de -->
 
 ## Tier 0 gaps (esperam decisão/desbloqueio)
@@ -447,14 +449,14 @@ lente: [construir]
 
 ## Rastro
 
-- **651** handoffs · **855** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **652** handoffs · **856** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
+  - `2026-12-30-whatsapp-client-outdated-9-dias`
   - `2026-12-21-onda1-migracao-delphi-oimpresso`
   - `2026-12-20-analise-suporte-whatsapp-clientes-delphi`
   - `2026-12-18-rb-nfse-retencoes`
   - `2026-12-18-arte-catalogo-editais-captacao`
   - `2026-12-17-triagem-backlog`
-  - `2026-12-17-telas-duplicadas`
 
 ---
-_Gerado por `scripts/governance/system-map.mjs` · 2026-12-29 · deriva das fontes canônicas, não as substitui._
+_Gerado por `scripts/governance/system-map.mjs` · 2026-12-30 · deriva das fontes canônicas, não as substitui._

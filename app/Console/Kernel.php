@@ -203,6 +203,19 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // PaymentGateway — boletos do C6 em aberto: marca os pagos e os cancelados no banco, para quando o aviso
+        // do C6 não chega (UC-COB-35). DESLIGADA por padrão, porque dá baixa sozinha: ligar é decisão [W].
+        $schedule->command('paymentgateway:c6-conferir-boletos')
+            ->hourlyAt(50)
+            ->when(fn () => (bool) config('fiscal.c6_conferir_boletos', false))
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule paymentgateway:c6-conferir-boletos FALHOU — boleto pago pode seguir em aberto'
+                );
+            });
+
         // PaymentGateway — import diário de recebimentos Inter pro Financeiro
         // (US-PG-008). WR2 (biz=1) emite boletos no legado mas recebe no Inter;
         // este cron puxa os boletos pagos no Inter (GET /cobranca/v3/cobrancas

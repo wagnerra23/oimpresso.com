@@ -16,6 +16,7 @@ use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Services\CobrancaNoFinanceiro;
 use Modules\Financeiro\Services\TituloAutoService;
 use Modules\PaymentGateway\Events\CobrancaPaga;
+use Modules\PaymentGateway\Jobs\CancelarCobrancasDaVendaJob;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Services\DescontoPontualidade;
 
@@ -36,6 +37,7 @@ use Modules\PaymentGateway\Services\DescontoPontualidade;
  *   dinheiro duas vezes.
  * - Desconto de pontualidade do boleto, pago no prazo: o pagamento entra pelo que o cliente pagou e o
  *   desconto baixa o resto da conta da venda, sem entrar como dinheiro.
+ * - Venda cancelada não recebe pagamento: o dinheiro vira pendência, com alerta para a empresa (US-FIN-116).
  * - Idempotente: `transaction_no = PG-COB-<id>` sob trava da venda; retorno repetido não duplica.
  * - Ligado por padrão desde 2026-12-11 (`paymentgateway.lancar_pagamento_na_venda`, decisão [W]).
  *   Desligar: `PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA=false` no .env.
@@ -122,7 +124,7 @@ final class LancarPagamentoDaCobrancaNaVenda
 
     /**
      * @param bool $depoisDaBaixa o boleto do título só é lançado pelo caminho depoisDaBaixaDoTitulo
-     * @return string o que aconteceu: lancado | ja_lancado | sem_saldo | ignorado
+     * @return string o que aconteceu: lancado | ja_lancado | sem_saldo | venda_cancelada | ignorado
      */
     public function lancar(CobrancaPaga $event, bool $depoisDaBaixa = false): string
     {
@@ -162,7 +164,7 @@ final class LancarPagamentoDaCobrancaNaVenda
 
         $resultado = DB::transaction(function () use ($biz, $cob, $pago, $centavos, $valor, $marca, $event, $vendaId) {
             $venda = DB::table('transactions')->where('id', $vendaId)->where('business_id', $biz)
-                ->where('type', 'sell')->lockForUpdate()->first(['id', 'final_total', 'contact_id', 'created_by']);
+                ->where('type', 'sell')->lockForUpdate()->first(['id', 'final_total', 'contact_id', 'created_by', 'status', 'cancelled_at', 'invoice_no']);
             if ($venda === null) {
                 return ['ignorado', null];
             }
@@ -170,6 +172,15 @@ final class LancarPagamentoDaCobrancaNaVenda
                 ->where('transaction_id', $venda->id)->where('transaction_no', $marca)->exists();
             if ($jaLancado) {
                 return ['ja_lancado', null];
+            }
+            // UC-COB-31: a venda foi cancelada antes de o aviso chegar. O dinheiro entrou, mas não é dela: espera alguém decidir.
+            // No boleto da conta quem registra a pendência é o Financeiro, que já a encontra cancelada.
+            if ($venda->status === 'cancelled' || $venda->cancelled_at !== null) {
+                if ($cob->origem_type === 'sale') {
+                    $this->semDestino($cob, $event, $pago, null, PagamentoSemDestino::MOTIVO_VENDA_CANCELADA);
+                }
+
+                return ['venda_cancelada', $venda];
             }
             // UC-FBT-18: o Financeiro sabe de um abatimento que a venda não mostra (parte recebida, devolução,
             // agrupamento). Entra só o que falta; a sobra é do cliente e vai para "Pagamentos sem destino".
@@ -234,6 +245,9 @@ final class LancarPagamentoDaCobrancaNaVenda
             return ['lancado', $venda];
         });
 
+        if ($resultado[0] === 'venda_cancelada') {
+            CancelarCobrancasDaVendaJob::avisarPagamento($cob);
+        }
         if ($resultado[0] === 'sem_saldo') {
             Log::warning('paymentgateway.venda: cobrança paga maior que o saldo da venda — não lançada, conferir à mão', [
                 'cobranca_id' => $cob->id, 'business_id' => $biz, 'transaction_id' => $resultado[1]->id, 'valor' => $valor,
@@ -297,11 +311,11 @@ final class LancarPagamentoDaCobrancaNaVenda
     }
 
     /** Dinheiro que entrou e não coube na venda. Idempotente por (empresa, cobrança), como no boleto do título. */
-    private function semDestino(Cobranca $cob, CobrancaPaga $event, int $pago, ?int $sobra): void
+    private function semDestino(Cobranca $cob, CobrancaPaga $event, int $pago, ?int $sobra, string $motivo = PagamentoSemDestino::MOTIVO_PAGO_A_MAIS): void
     {
         // SUPERADMIN: webhook sem sessão; o business_id vem explícito do evento.
         PagamentoSemDestino::withoutGlobalScopes()->firstOrCreate(['business_id' => $event->businessId, 'cobranca_id' => $cob->id], [
-            'motivo' => PagamentoSemDestino::MOTIVO_PAGO_A_MAIS,
+            'motivo' => $motivo,
             'valor_pago' => $pago / 100,
             'valor_restante' => $sobra === null ? null : $sobra / 100,
             'paga_em' => $event->pagaEm->format('Y-m-d'),

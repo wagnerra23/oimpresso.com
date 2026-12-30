@@ -31,6 +31,7 @@ return [
     'assets' => 'Assets',
     'supplier_due' => 'Supplier Due',
     'customer_due' => 'Customer Due',
+    'customer_total_due' => 'Customer total due',
     'account_balances' => 'Account Balances',
     'total_assets' => 'Total Assets',
     'total_liability' => 'Total Liability',

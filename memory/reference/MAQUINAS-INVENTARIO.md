@@ -18,7 +18,7 @@ lifecycle: ativo
 > - Hooks → `.claude/hooks/_HOOKS-INDEX.md` · Skills → `.claude/skills/_SKILLS-INDEX.md`
 > - Gates/Workflows → `scripts/governance/gates-registry.json` · Required → `governance/required-checks-baseline.json`
 
-## 1. Workflows / Gates de CI — 187 (48 contexts required)
+## 1. Workflows / Gates de CI — 186 (48 contexts required)
 
 > `Invocador` = gatilho `on:` do YAML · `Documento` = doc canônico de maior precedência que o cita.
 > **Evidência não é derivável aqui** (medido: 0 de 123): o `gate-selftest` prova que o SCRIPT morde,
@@ -68,7 +68,7 @@ lifecycle: ativo
 | `datatable-nome-acessivel-gate.yml` | pr+push+manual | — | DataTable Nome Acessível — a tabela do DS não volta a ser anônima (caption sr-only + scope col) |
 | `deadlink-gate.yml` | pr | `memory/decisions/0347-deadlink-gate-required-emenda-0314.md` +44 | deadlink-gate (ratchet · integridade referencial) — catraca de integridade referencial doc↔doc: links markdown internos mortos no corpo VIVO (memory/** menos história app… |
 | `deploy-reprise.yml` | — | `memory/reference/hostinger.md` | Deploy — reprise em outra máquina (refaz o deploy que parou na sonda de rota, antes de tocar o site) |
-| `deploy.yml` | push+manual | `memory/decisions/0425-webhook-sync-memory-so-memory-codigo-so-pelo-deploy.md` +85 | Deploy to Hostinger |
+| `deploy.yml` | push+manual | `memory/decisions/0425-webhook-sync-memory-so-memory-codigo-so-pelo-deploy.md` +86 | Deploy to Hostinger |
 | `design-coverage.yml` | pr+manual | `memory/decisions/0336-gates-design-promocao-por-mordida-provada-emenda-0314.md` +15 | ds-design-coverage (advisory) — catraca da cobertura de DESIGN por tela: quantas telas DECLARAM a fonte de design (protótipo via related_prototype ou 'segue DS' explícito… |
 | `design-identity-gate.yml` | pr+manual | `memory/requisitos/Jana/AUDITORIA-design-as-code-token-driven-2026-06-22.md` +4 | Design Identity Gate (soft) |
 | `design-memory-gate.yml` | pr+manual | `memory/decisions/0327-anchor-content-required-emenda-0314.md` +30 | Design-memory gate (advisory · FUNDIDO ADR 0314 F2 de 3 workflows: registry-check ex-component-registry O2 + gates ex-design-memory-gates §8/§15 + prove ex-dtcg-equivalen… |
@@ -86,7 +86,6 @@ lifecycle: ativo
 | `ds-tokens-build-sync.yml` | pr+manual | `memory/decisions/0336-gates-design-promocao-por-mordida-provada-emenda-0314.md` +8 | ds-tokens-build-sync — ANCORA a premissa do loop diff-first (git = fonte verdadeira): `scripts/design-sync/ds-tokens-build-sync.mjs --check` builda os *.tokens.json num t… |
 | `dup-detector-gate.yml` | pr+manual | `memory/decisions/0331-anti-duplicacao-work-claim-gate.md` +2 | Dup detector (advisory · L3 anti-duplicação de trabalho entre sessões paralelas · arquivo hot-path em PR aberto sem Dedup-ack · proposta anti-duplicacao-work-claim-gate) |
 | `e2e-gate.yml` | pr+push+cron+manual+chamado | `memory/decisions/0339-promocao-soberana-3-gates-ratchet-ds-required-emenda-0336.md` +10 | E2E Playwright (UCs críticos) — G-3 · + job advisory `Usabilidade por tarefa · catraca (advisory)`: compara a nota das 6 tarefas (e2e/usabilidade-tarefas) com o último va… |
-| `envio-teste-numero-do-dono-biz1.yml` | push+cron | — | Envio — com a trava do envio a cliente ligada, prova que outro número é barrado e manda uma mensagem de teste de cada tipo só ao WhatsApp do Wagner; nunca a cliente, sem … |
 | `eslint-gate.yml` | pr+push+manual | `memory/decisions/0338-ds-lint-eixo-valor-token-fecha-por-forma.md` +10 | ESLint 9 (ADR 0209) |
 | `essentials-pest.yml` | pr+push+manual | `memory/requisitos/Essentials/SPEC.md` +8 | Essentials · Pest (MySQL) |
 | `estoque-pest.yml` | pr+push+manual | `memory/decisions/0369-tres-lanes-pest-valor-estoque-lei-required-emenda-0314.md` +15 | Estoque · Pest (MySQL) — movimentação de saldo (venda/compra/devolução) roda no MySQL real; skip no sqlite = verde mente |
@@ -112,19 +111,19 @@ lifecycle: ativo
 | `governance-gate.yml` | pr | `memory/decisions/0147-cascade-review-defesa-drift-time-mcp.md` +59 | Governance Gate (pre-merge) |
 | `governance-pest.yml` | pr+push+manual | `memory/requisitos/Governance/BRIEFING.md` +1 | Governance · Pest (MySQL) |
 | `governance-script-tests.yml` | pr+manual | `memory/decisions/0315-design-sync-claude-design-vs-cowork-charter.md` +66 | Governance script tests (advisory · scripts/governance/*.test.mjs — Onda 1) |
-| `grafica-funcoes.yml` | manual | `memory/requisitos/ComunicacaoVisual/SCOPE.md` | Gráfica — mostra, liga e desliga as funções da Comunicação Visual por empresa: roda comunicacao-visual:funcoes no Hostinger via SSH, só sob demanda; sem ligar/desligar só… |
+| `grafica-funcoes.yml` | manual | `memory/requisitos/ComunicacaoVisual/RUNBOOK-ordens.md` +1 | Gráfica — mostra, liga e desliga as funções da Comunicação Visual por empresa: roda comunicacao-visual:funcoes no Hostinger via SSH, só sob demanda; sem ligar/desligar só… |
 | `guards-meta-gate.yml` | pr+push+manual | `memory/reference/FLUXO-DESIGN.md` +1 | Guards meta-gate (vitest · casos + domínio · funde casos-meta + dominio-meta) |
 | `handoff-integrity.yml` | pr+push+manual | `memory/decisions/0400-handoff-integrity-required-emenda-0314.md` +10 | Handoff Integrity (advisory · fila ↔ prompts) |
 | `handoff-scope-guard.yml` | pr+manual | `memory/requisitos/_DesignSystem/SPEC.md` +5 | Handoff Scope Guard (files_json · escopo duro do handoff de design, ADR 0283 Fase 0) |
 | `handoff-sign-submit.yml` | pr+push+manual | `memory/decisions/0285-handoff-publisher-cowork-to-repo.md` +6 | Handoff Sign & Submit (on-push · assina HMAC + POST handoff-submit → pending; advisory · PR-6b ADR 0283) |
 | `ia-uso-medida.yml` | push+manual | — | IA — conta em produção (só leitura) quantas empresas passam do limite de IA por mês, via scripts/deploy/ia-uso-medida.php no Hostinger, quando o script ou o workflow cheg… |
 | `infra-contract-required.yml` | pr | `memory/decisions/0224-hooks-block-vs-advisory-claude-4.8-aware.md` +13 | Infra Contract Required |
-| `jana-aviso-dono-liga-biz1.yml` | push | — | Jana — liga os avisos no WhatsApp do dono só na empresa 1 pelo mesmo caminho do botão (resumo_whatsapp + reserva do celular do cadastro) quando o arquivo chega ao main; n… |
+| `jana-aviso-dono-liga-biz1.yml` | manual | — | Jana — liga os avisos no WhatsApp do dono só na empresa 1 pelo mesmo caminho do botão (resumo_whatsapp + reserva do celular do cadastro), só por disparo manual; não grava… |
 | `jana-aviso-dono-teste-biz1.yml` | push | — | Jana — lê de onde sai o celular do dono e o canal de WhatsApp da empresa 1 (4 últimos dígitos) e manda um único aviso de teste ao dono, só se ele é reconhecido; nunca a c… |
 | `jana-conversas-gate.yml` | pr+push+manual | `memory/licoes-rejeitadas.md` +3 | Jana Conversas — histórico do chat (filtro real · J/K · ⌘⇧H · aria-live) |
 | `jana-dono-confere-biz1.yml` | push | — | Jana — confere só lendo quem é o dono da empresa 1 para a Jana (business.owner_id, ativo, login liberado, papel Admin#1) quando o arquivo chega ao main; não grava nada |
-| `jana-dono-troca-biz1.yml` | push | — | Jana — troca business.owner_id da empresa 1 de 1 para 635 (Wagner-01), confere que a Jana reconhece o dono e manda um único aviso de teste ao celular dele; nunca a client… |
-| `jana-envio-cliente-liga-biz1.yml` | push | — | Jana — liga o envio ao cliente (forja_motor_politicas.envio_cliente) só na empresa 1 pelo mesmo caminho do botão da tela Decisões do dia quando o arquivo chega ao main; c… |
+| `jana-dono-troca-biz1.yml` | manual | — | Jana — troca business.owner_id da empresa 1 de 1 para 635 (Wagner-01), confere que a Jana reconhece o dono e manda um único aviso de teste ao celular dele; nunca a client… |
+| `jana-envio-cliente-liga-biz1.yml` | manual | — | Jana — liga o envio ao cliente (forja_motor_politicas.envio_cliente) só na empresa 1 pelo mesmo caminho do botão da tela Decisões do dia, só por disparo manual; conta só … |
 | `jana-logica-pura-pest.yml` | pr+manual | `memory/requisitos/Jana/AUDIT-GAPS-2026-08-10.md` +5 | Jana lógica pura Pest (event-time + histórico + audit-chain · funde 3 lanes Unit · ADR 0294/0295) |
 | `jana-modelo-smoke.yml` | push+manual | — | Jana — modelo em produção: roda scripts/deploy/jana-modelo-smoke.php (só leitura) no Hostinger via SSH quando o script ou o workflow chegam ao main e sob demanda; publica… |
 | `jana-pest.yml` | pr+push+manual | `memory/requisitos/Jana/AUDIT-GAPS-2026-08-10.md` +30 | Jana · Pest (MySQL) |
@@ -187,7 +186,7 @@ lifecycle: ativo
 | `scope-guard.yml` | pr+push+manual | `memory/decisions/0283-handoff-loop-zero-paste.md` +18 | Scope Guard (anti-drift) |
 | `screen-coverage-gate.yml` | pr | `memory/decisions/0343-promove-adr-gate-required-emenda-0341.md` +16 | Screen Coverage Gate (catraca de cobertura) |
 | `screen-grades-ratchet.yml` | pr | `memory/decisions/0373-screen-grades-ratchet-required-emenda-0314.md` +11 | Screen grades ratchet (nota 16-dim de tela não desce vs origin/main · cobre 2 vetores: baixar o valor e apagar o item) |
-| `screen-smoke-after-merge.yml` | manual | `memory/decisions/0164-screen-review-pdca-tela-smoke-pos-merge.md` +18 | Screen Smoke After Merge (fase C do PDCA MWART — smoke visual REAL pós-deploy via Playwright headless + OpenAI vision, runner ubuntu; dispara por workflow_run após deploy… |
+| `screen-smoke-after-merge.yml` | manual | `memory/decisions/0164-screen-review-pdca-tela-smoke-pos-merge.md` +20 | Screen Smoke After Merge (fase C do PDCA MWART — smoke visual REAL pós-deploy via Playwright headless + OpenAI vision, runner ubuntu; dispara por workflow_run após deploy… |
 | `sdd-scorecard-publish.yml` | cron+manual | `memory/requisitos/_Governanca/roadmap/P01-reconectar-read-side-floor.md` +16 | SDD floor commit-back — publica o floor vivo (branch órfã governance/nightly-floor) em governance/sdd-scorecard.json no main (P01/Gap-1a · ADR 0279) |
 | `sdd-scorecard-ratchet.yml` | pr+manual | `memory/requisitos/_Governanca/roadmap/P14-catraca-floor-morde-no-required.md` +7 | SDD Scorecard Ratchet (2º dente SDD · GT-G3 — métrica armada não regride; hard, candidato a required; ADR 0275 §3) |
 | `sdd-scorecard.yml` | pr+cron+manual | `memory/decisions/0331-anti-duplicacao-work-claim-gate.md` +33 | SDD Scorecard meta-catraca (advisory · determinismo + staleness + ratchet vs baseline — GT-G3, ADR 0275) |
@@ -576,7 +575,7 @@ lifecycle: ativo
 | `recortar-regiao.mjs` | ci, script | 🔴 disco | — | `memory/requisitos/Financeiro/RUNBOOK-paridade-ondas.md` +1 | W2 do processo região-a-região: recorta o screenshot da tela pela |
 | `render-proto-baseline.mjs` | agente, ci, script | 🔴 disco | — | `memory/decisions/0325-import-prototipo-designsync-pull-direto.md` +20 | o DESIGN vira BASELINE versionado (roubo #7 da pesquisa de mercado, |
 | `style-fingerprint.mjs` | agente, ci, script | 🟢 só lê | — | `memory/decisions/0326-trava-ancora-compare-fingerprint.md` +22 | comparador EXAUSTIVO de estilo protótipo × produção, como MECANISMO. |
-| `tema-escuro-probe.mjs` | ci | 🔴 disco | test | — | superfície CLARA no tema escuro, em todas as rotas do espelho. |
+| `tema-escuro-probe.mjs` | ci, script | 🔴 disco | test | — | superfície CLARA no tema escuro, em todas as rotas do espelho. |
 
 ### 5.10 `scripts/design-sync/` — 14
 
@@ -810,7 +809,7 @@ lifecycle: ativo
 | Script | Invocador | Escreve? | Evidência | Documento | Descrição (cabeçalho) |
 |---|---|---|---|---|---|
 | `affects-clientes.mjs` | ci | 🟢 só lê | — | — | quais clientes vivos um PR afeta? |
-| `aguardar-bundle-live.mjs` | ci | 🟢 só lê | — | — | fecha o residual #7 do screen-smoke-after-merge: |
+| `aguardar-bundle-live.mjs` | ci | 🔴 disco | test | `memory/requisitos/Infra/RUNBOOK-screen-smoke-ativacao.md` +2 | fecha o residual #7 do screen-smoke-after-merge: |
 | `select-routes.mjs` | script | 🟢 só lê | test | (só sessão/handoff · 1) | Seleciona as rotas do smoke pós-deploy e mantém explícito o que não foi medido. |
 | `smoke.mjs` | agente, ci, script | 🔴 disco | — | `memory/requisitos/Infra/RUNBOOK-screen-smoke-ativacao.md` +4 | ───────────────────────────────────────────────────────────────────────────── |
 | `veredito.mjs` | script | 🟢 só lê | test | — | ───────────────────────────────────────────────────────────────────────────── |

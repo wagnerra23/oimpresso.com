@@ -17,6 +17,11 @@ final class DividirEntreCentros extends Rotina
         return 'centros_de_custo';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.lancamentos.create'];
+    }
+
     public function campos(int $biz): array
     {
         return [

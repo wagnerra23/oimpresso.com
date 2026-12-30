@@ -21,6 +21,11 @@ final class Reajuste extends Rotina
         return 'reajuste';
     }
 
+    public function paraFazer(): array
+    {
+        return ['recurringbilling.subscriptions.manage'];
+    }
+
     public function campos(int $biz): array
     {
         return [

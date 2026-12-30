@@ -1300,14 +1300,17 @@ class DreService
      *
      * @return array{mes: string, mes_label: string, contas: array<int, array{lancamentos: int, saldo: float}>}
      *         `contas` indexado pelo id da conta; conta sem movimento fica FORA do mapa.
+     *
+     * @param  \App\User|null  $quem  quem vai ler: soma só as contas que essa pessoa vê (US-FIN-102); null = todas
      */
-    public function movimentoMesPorConta(int $businessId, ?string $anchorMes = null): array
+    public function movimentoMesPorConta(int $businessId, ?string $anchorMes = null, ?\App\User $quem = null): array
     {
         [$inicio, , $label] = $this->resolverPeriodo('mes', $anchorMes);
         $mes = $inicio->format('Y-m');
 
         $diretos = DB::table('fin_titulos')
             ->where('business_id', $businessId)
+            ->when(app(\Modules\Financeiro\Services\Recursos\ContasDaLoja::class)->restricao($businessId, $quem), fn ($q, string $so) => $q->whereRaw("({$so})"))
             ->whereNull('deleted_at')
             ->where('status', '!=', 'cancelado')
             ->where('competencia_mes', $mes)

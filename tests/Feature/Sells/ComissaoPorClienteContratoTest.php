@@ -115,3 +115,28 @@ it('UC-SBCOM-04 a rota exige sales_representative.view; outra empresa não entra
     expect(count($resp->json('representantes.0.parcelas')))->toBe(3);
     $this->actingAs($this->rep)->withSession($sessao)->getJson($url . '&representante_id=' . $repFora->id)->assertNotFound();
 });
+
+it('US-FIN-102 · conserto do filtro por loja', function (string $tipo) {
+    $this->travelTo($this->hoje);
+    $outra = ($this->venda)($this->biz, $this->rep->id, 10.0);
+    ($this->parcela)($this->biz, $outra, 1, 3000.0, '2031-05-10', 'quitado');
+    DB::table('transactions')->where('id', $outra)->update(['location_id' => EstoqueFixture::locationId($this->biz, '-SBC-'.uniqid())]);
+    $tudo = $this->usuarioComPermissoes(['sales_representative.view', 'access_all_locations'], $this->negocio);
+    $ve = function ($quem) {
+        $this->actingAs($quem)->withSession(['user.business_id' => $this->biz, 'business.id' => $this->biz]);
+        $r = $this->getJson('/reports/comissao-por-cliente?inicio=2031-05-01&fim=2031-05-31')->assertOk()->json('representantes');
+
+        return array_map(fn ($x) => [(float) $x['liberada'], (float) $x['vencida'], (float) $x['aberta'], count($x['parcelas'])], $r);
+    };
+    expect($ve($tudo))->toBe([[420.0, 90.0, 90.0, 4]]);
+    $u = Tests\Support\PessoaLimitada::limitar($this->usuarioComPermissoes(['sales_representative.view'], $this->negocio), $tipo);
+    expect($ve($u))->toBe([])->and($ve($tudo))->toBe([[420.0, 90.0, 90.0, 4]]);
+    if ($tipo === 'loja') {
+        $u->givePermissionTo(Spatie\Permission\Models\Permission::findOrCreate("location.{$this->loc}", 'web'));
+        expect($ve(App\User::findOrFail($u->id)))->toBe([[120.0, 90.0, 90.0, 3]]);
+    } else {
+        // Só a primeira parcela é do centro dela: a conta é a mesma, com uma linha.
+        DB::table('fin_titulos')->where('origem_id', $this->vendaId)->where('business_id', $this->biz)->where('parcela_numero', 1)->update(['created_by' => $u->id]);
+        expect($ve($u))->toBe([[120.0, 0.0, 0.0, 1]]);
+    }
+})->with(Tests\Support\PessoaLimitada::TIPOS);

@@ -50,6 +50,7 @@ class PaymentGatewayServiceProvider extends ServiceProvider
                 \Modules\PaymentGateway\Console\Commands\InterReconcilePixCommand::class,
                 \Modules\PaymentGateway\Console\Commands\InterImportarRecebimentosCommand::class,
                 \Modules\PaymentGateway\Console\Commands\InterConferirBoletosCommand::class,
+                \Modules\PaymentGateway\Console\Commands\C6ConferirBoletosCommand::class,
                 \Modules\PaymentGateway\Console\Commands\CorrigirStatusVazioCobrancasCommand::class,
             ]);
         }

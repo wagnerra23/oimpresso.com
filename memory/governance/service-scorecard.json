@@ -15,7 +15,7 @@
     },
     "vital_signs": {
       "path": "memory/governance/vital-signs.json",
-      "generated_at": "2026-12-29"
+      "generated_at": "2026-12-30"
     }
   },
   "stats": {
@@ -84,7 +84,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 0,
@@ -385,7 +385,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 97
+          "idade_max_dias": 98
         },
         "graph": {
           "depends_on": 1,
@@ -487,7 +487,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 97
+          "idade_max_dias": 98
         },
         "graph": {
           "depends_on": 3,
@@ -589,7 +589,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 23
+          "idade_max_dias": 24
         },
         "graph": {
           "depends_on": 13,
@@ -691,7 +691,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 4,
@@ -793,7 +793,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 5
+          "idade_max_dias": 6
         },
         "graph": {
           "depends_on": 4,
@@ -895,7 +895,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 0,
@@ -997,7 +997,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 17
+          "idade_max_dias": 18
         },
         "graph": {
           "depends_on": 4,
@@ -1201,7 +1201,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 4,
@@ -1211,13 +1211,13 @@
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 3,
-          "components": 30,
+          "components": 31,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-28",
+          "last_commit": "2026-12-30",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -1303,7 +1303,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 48
+          "idade_max_dias": 49
         },
         "graph": {
           "depends_on": 5,
@@ -1319,7 +1319,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-29",
+          "last_commit": "2026-12-30",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -1405,7 +1405,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 1
+          "idade_max_dias": 2
         },
         "graph": {
           "depends_on": 9,
@@ -1507,7 +1507,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 23
+          "idade_max_dias": 24
         },
         "graph": {
           "depends_on": 5,
@@ -1609,7 +1609,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 15
+          "idade_max_dias": 16
         },
         "graph": {
           "depends_on": 3,
@@ -1813,7 +1813,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 5
+          "idade_max_dias": 6
         },
         "graph": {
           "depends_on": 3,
@@ -2017,7 +2017,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 17
+          "idade_max_dias": 18
         },
         "graph": {
           "depends_on": 2,
@@ -2033,7 +2033,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-28",
+          "last_commit": "2026-12-29",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -2119,7 +2119,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 5,
@@ -2221,7 +2221,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 7,
@@ -2323,7 +2323,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 16
+          "idade_max_dias": 17
         },
         "graph": {
           "depends_on": 12,
@@ -2813,7 +2813,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 6,
@@ -2915,7 +2915,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 5,
@@ -3017,7 +3017,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 8,
@@ -3119,7 +3119,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 17
+          "idade_max_dias": 18
         },
         "graph": {
           "depends_on": 4,
@@ -3221,7 +3221,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 7,
@@ -3237,7 +3237,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-29",
+          "last_commit": "2026-12-30",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -3323,7 +3323,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 5
+          "idade_max_dias": 6
         },
         "graph": {
           "depends_on": 3,
@@ -3425,7 +3425,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 4,
@@ -3731,7 +3731,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 9,
@@ -3833,7 +3833,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 6,
@@ -3935,7 +3935,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 17
+          "idade_max_dias": 18
         },
         "graph": {
           "depends_on": 2,
@@ -4236,7 +4236,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 97
+          "idade_max_dias": 98
         },
         "graph": {
           "depends_on": 6,
@@ -4338,7 +4338,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 179
+          "idade_max_dias": 180
         },
         "graph": {
           "depends_on": 5,
@@ -4440,7 +4440,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 179
+          "idade_max_dias": 180
         },
         "graph": {
           "depends_on": 7,
@@ -4542,7 +4542,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 23
+          "idade_max_dias": 24
         },
         "graph": {
           "depends_on": 4,
@@ -4644,7 +4644,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 5
+          "idade_max_dias": 6
         },
         "graph": {
           "depends_on": 2,
@@ -4746,7 +4746,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 47
+          "idade_max_dias": 48
         },
         "graph": {
           "depends_on": 0,
@@ -4848,7 +4848,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 0,
@@ -4864,7 +4864,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-23",
+          "last_commit": "2026-12-29",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -5052,7 +5052,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 9,
@@ -5068,7 +5068,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-25",
+          "last_commit": "2026-12-29",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -5154,7 +5154,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 5,
@@ -5256,7 +5256,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 5
+          "idade_max_dias": 6
         },
         "graph": {
           "depends_on": 0,
@@ -5358,7 +5358,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 0,
@@ -5374,7 +5374,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-29",
+          "last_commit": "2026-12-30",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -5644,7 +5644,7 @@
       "permission_prefix": "spreadsheet.*",
       "charter_adr": "0080",
       "scope": "memory/requisitos/Spreadsheet/SCOPE.md",
-      "purpose": "Planilhas Luckysheet dentro do ERP — CRUD, pastas e compartilhamento com usuário, papel ou tarefa do próprio business. Módulo legado UltimatePOS vendido por assinatura, em manutenção bug-fix only.",
+      "purpose": "Planilhas Luckysheet dentro do ERP — CRUD, pastas e compartilhamento com usuário, papel ou tarefa do próprio negócio. Vendido por assinatura (spreadsheet_module).",
       "signals": {
         "grade": null,
         "screens": {
@@ -5858,7 +5858,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 97
+          "idade_max_dias": 98
         },
         "graph": {
           "depends_on": 7,
@@ -6062,7 +6062,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 7
+          "idade_max_dias": 8
         },
         "graph": {
           "depends_on": 3,
@@ -6078,7 +6078,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-11-12",
+          "last_commit": "2026-12-30",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -6266,7 +6266,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 177
+          "idade_max_dias": 178
         },
         "graph": {
           "depends_on": 8,
@@ -6282,7 +6282,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-25",
+          "last_commit": "2026-12-30",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {

@@ -16,10 +16,11 @@
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { selectSmokeRoutes, clientesDa, alertasPorCliente } from './select-routes.mjs';
-import { vereditoDaRota, segundosDeEspera } from './veredito.mjs';
+import { vereditoDaRota, segundosDeEspera, ehRecusaEsperada, motivoDaVisao } from './veredito.mjs';
 
-const HERE = path.dirname(new URL(import.meta.url).pathname);
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(fs.readFileSync(path.join(HERE, 'routes.json'), 'utf8'));
 
 const BASE = process.env.SMOKE_BASE_URL || cfg.base_url || 'https://oimpresso.com';
@@ -70,6 +71,12 @@ const log = (...a) => console.log('[smoke]', ...a);
 // __MANUAL__ → todas · __NAV__ → só nav_critical · lista de .tsx → nav_critical + as
 // rotas cujo `source` está na lista. Page sem rota declarada é NÃO MEDIDO e falha; abrir
 // só as nav_critical não prova a tela que disparou o workflow.
+// Diff misto (parte com rota, parte sem): as que têm rota SÃO abertas e o job segue vermelho
+// pelas outras. Até 2026-12-30 uma tela sem rota impedia a medição de todas.
+
+function erroNaoMedido(unmatched) {
+  console.error(`[smoke] ::error::NAO MEDIDO: ${unmatched.length} arquivo(s) alterado(s) sem rota exata. O fallback nav_critical não prova essas telas: ${unmatched.join(', ')}`);
+}
 
 async function login(context) {
   if (!USER || !PASS) return false;
@@ -118,7 +125,11 @@ async function deterministicSignals(page) {
   });
 }
 
+// Conta sem crédito: a 1ª recusa já responde por todas. Guarda o código e não chama mais neste run.
+let visaoSemCredito = null;
+
 async function visionJudge(imgPath, label) {
+  if (visaoSemCredito) return { ok: null, naoMedido: visaoSemCredito, severidade: 'aviso', problemas: [`não chamada: conta OpenAI sem crédito (erro=${visaoSemCredito})`], resumo: 'juízo visual indisponível' };
   if (!OPENAI_KEY) return { ok: null, severidade: 'aviso', problemas: ['OPENAI_API_KEY ausente'], resumo: 'sem juízo visual' };
   const b64 = fs.readFileSync(imgPath).toString('base64');
   const body = {
@@ -139,7 +150,11 @@ async function visionJudge(imgPath, label) {
       headers: { Authorization: `Bearer ${OPENAI_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    if (!r.ok) return { ok: null, severidade: 'aviso', problemas: [`OpenAI HTTP ${r.status}`], resumo: 'juízo visual indisponível' };
+    if (!r.ok) {
+      const m = motivoDaVisao(r.status, await r.text().catch(() => ''));
+      if (m.semCredito) visaoSemCredito = m.codigo;
+      return { ok: null, naoMedido: m.codigo || `http-${r.status}`, severidade: 'aviso', problemas: [m.texto], resumo: 'juízo visual indisponível' };
+    }
     const j = await r.json();
     let txt = (j.choices?.[0]?.message?.content || '').trim();
     txt = txt.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
@@ -186,7 +201,7 @@ async function run() {
   log(`SCREENS=${SCREENS} → ${routes.length} rota(s):`, routes.map((r) => r.label).join(', '));
   fs.mkdirSync(OUT, { recursive: true });
 
-  if (selection.unmatched.length) {
+  if (selection.unmatched.length && !selection.doDiff) {
     const summaryPath = path.join(OUT, `smoke-${RUN_ID}.md`);
     const lines = [
       `# Smoke visual pós-deploy — run ${RUN_ID}`,
@@ -199,9 +214,10 @@ async function run() {
     ];
     fs.writeFileSync(summaryPath, lines.join('\n'));
     if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n'));
-    console.error(`[smoke] ::error::NAO MEDIDO: ${selection.unmatched.length} arquivo(s) alterado(s) sem rota exata. O fallback nav_critical não prova essas telas: ${selection.unmatched.join(', ')}`);
+    erroNaoMedido(selection.unmatched);
     process.exit(1);
   }
+  if (selection.unmatched.length) log(`diff misto: ${selection.doDiff} rota(s) do diff serão medidas; ${selection.unmatched.length} arquivo(s) sem rota ficam NÃO MEDIDOS e reprovam o job no fim`);
 
   const browser = await chromium.launch();
   const context = await browser.newContext({ locale: 'pt-BR', ignoreHTTPSErrors: false });
@@ -290,22 +306,26 @@ async function run() {
       await page.close();
     }
 
-    // 429 no documento: não gasta o juiz visual fotografando a página de recusa.
+    // 429 ou recusa por falta de pacote: não gasta o juiz visual fotografando a página de recusa.
+    const semPacote = route.sem_pacote;
+    const recusaEsperada = ehRecusaEsperada({ semPacote, httpStatus, finalUrl, rotaPath: route.path });
     const vision = httpStatus === 429 ? { ok: null, severidade: 'nao-medido', problemas: [], resumo: 'HTTP 429 — limite de taxa, tela não medida' }
+      : recusaEsperada ? { ok: null, severidade: 'nao-medido', problemas: [], resumo: `HTTP ${httpStatus} — empresa do smoke sem o pacote, tela não medida` }
       : shots['1440'] ? await visionJudge(shots['1440'], route.label) : { ok: null, severidade: 'quebrado', problemas: [loadErr || 'sem screenshot'], resumo: 'falha ao carregar' };
 
     if (escritasDaRota.length) consoleErros.push({ texto: `escrita barrada no smoke só-leitura: ${escritasDaRota.join(' · ')}`.slice(0, 400), origem: 'smoke' });
-    const v = vereditoDaRota({ rotaPath: route.path, auth: !!route.auth, finalUrl, httpStatus, loadErr, renderizou, det, consoleErros, vision, tentativas });
+    const v = vereditoDaRota({ rotaPath: route.path, auth: !!route.auth, finalUrl, httpStatus, loadErr, renderizou, det, consoleErros, vision, tentativas, semPacote });
     const verdict = v.verdict;
     const consoleErrors = v.reais.map((e) => `${e.texto}${e.origem ? ` [${e.origem}]` : ''}`);
 
     const res = { ...route, pathUrl: route.path, det, consoleErrors, vision, verdict, loadErr, motivos: v.motivos, finalUrl, httpStatus };
-    if (route.source && !MODO_CLIENTES) res.reviewPath = appendReview(route.source, route.label, res);
+    // SEM-PACOTE não abre round de review: não há foto da tela para o [W] decidir.
+    if (route.source && !MODO_CLIENTES && verdict !== 'SEM-PACOTE') res.reviewPath = appendReview(route.source, route.label, res);
     results.push(res);
     limitadasSeguidas = verdict === 'LIMITADO' ? limitadasSeguidas + 1 : 0;
     log(`${route.label}: ${verdict}${loadErr ? ' (' + loadErr + ')' : ''} · console=${consoleErrors.length}${v.ignorados ? ` (+${v.ignorados} ruído conhecido)` : ''} · openai=${vision.severidade} · http=${httpStatus ?? '?'} · render=${renderizou ? 'sim' : 'não'} · url=${finalUrl ?? '?'}`);
     for (const motivo of v.motivos) log(`  · motivo: ${motivo}`);
-    for (const e of consoleErros) log(`  · console${v.reais.includes(e) ? '' : ' (ruído conhecido)'}: ${e.texto}${e.origem ? ` [origem ${e.origem}]` : ''}`);
+    for (const e of consoleErros) log(`  · console${v.reais.includes(e) ? '' : verdict === 'SEM-PACOTE' ? ' (recusa esperada)' : ' (ruído conhecido)'}: ${e.texto}${e.origem ? ` [origem ${e.origem}]` : ''}`);
     if (verdict !== 'OK') log(`  · openai: ${vision.resumo}${vision.problemas.length ? ' · ' + vision.problemas.join('; ') : ''}`);
   }
 
@@ -315,8 +335,13 @@ async function run() {
   const worst = results.some((r) => r.verdict === 'QUEBRADO') ? 'QUEBRADO'
     : results.some((r) => r.verdict === 'SEM-SESSAO') ? 'SEM-SESSAO'
     : results.some((r) => r.verdict === 'LIMITADO') ? 'LIMITADO'
+    : results.some((r) => r.verdict === 'SEM-PACOTE') ? 'SEM-PACOTE'
     : results.some((r) => r.verdict === 'AVISO') ? 'AVISO' : 'OK';
   const limitadas = results.filter((r) => r.verdict === 'LIMITADO');
+  const semPacotes = results.filter((r) => r.verdict === 'SEM-PACOTE');
+  const vencidas = results.filter((r) => r.sem_pacote && ['OK', 'AVISO'].includes(r.verdict));
+  const semJuizo = results.filter((r) => r.vision?.naoMedido);
+  const codigosJuizo = [...new Set(semJuizo.map((r) => r.vision.naoMedido))].join(', ');
 
   // CANARIO ANTI-"VERDE VAZIO": rota SELECIONADA que nao foi exercida nao pode sair verde.
   // Rota pulada e {...route, skipped:true} — sem `verdict` — entao nao entrava em nenhum
@@ -330,8 +355,10 @@ async function run() {
     ``,
     `- **quando:** ${TS}`,
     `- **base:** ${BASE} · **login:** ${loggedIn ? 'ok' : 'não'} · **modelo:** ${MODEL}`,
-    `- **veredito geral:** ${worst === 'LIMITADO' ? '🟡 LIMITADO' : worst}${skipped.length ? ` · ⚠️ ${skipped.length} rota(s) NAO exercida(s) — canario` : ''}`,
+    `- **veredito geral:** ${worst === 'LIMITADO' ? '🟡 LIMITADO' : worst}${skipped.length ? ` · ⚠️ ${skipped.length} rota(s) NAO exercida(s) — canario` : ''}${selection.unmatched.length ? ` · NÃO MEDIDO: ${selection.unmatched.length} arquivo(s) sem rota` : ''}`,
     ...(limitadas.length ? [`- **🟡 LIMITADO (HTTP 429, não medidas — não são telas quebradas):** ${limitadas.length} de ${results.length}: ${limitadas.map((r) => r.label).join(', ')}`] : []),
+    ...(semPacotes.length ? [`- **🟡 SEM-PACOTE (não medidas, isto não é verde):** ${semPacotes.length} de ${results.length}: ${semPacotes.map((r) => `${r.label} (${r.sem_pacote.pacotes.join(' + ')})`).join(', ')}`] : []),
+    ...(semJuizo.length ? [`- **🟡 juízo visual NÃO MEDIDO:** ${semJuizo.length} de ${results.length} tela(s) · erro=${codigosJuizo}`] : []),
     ``,
     `| rota | cliente | veredito | console | openai | resumo |`,
     `|---|---|---|---:|---|---|`,
@@ -341,6 +368,12 @@ async function run() {
     ``,
     `_Screenshots 1440+1280 no artifact \`screen-smoke-${RUN_ID}\`. review.md por tela (append round) ao lado do .tsx._`,
     ``,
+    ...(selection.unmatched.length ? [
+      `**NÃO MEDIDO** — alterados neste deploy, sem rota exata em \`scripts/screen-smoke/routes.json\`:`,
+      ``,
+      ...selection.unmatched.map((source) => `- \`${source}\``),
+      ``,
+    ] : []),
   ];
   fs.writeFileSync(summaryPath, lines.join('\n'));
   log(`resumo → ${summaryPath} · geral=${worst}`);
@@ -348,11 +381,25 @@ async function run() {
   // GitHub step summary (aparece no run)
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n'));
 
+  // Avisos do que não foi medido. Saem antes dos exits: um QUEBRADO não pode escondê-los.
+  if (semPacotes.length) {
+    console.log(`::warning title=Smoke SEM-PACOTE (tela não medida)::${semPacotes.length} de ${results.length} rota(s) recusadas porque a empresa do smoke não tem o pacote do módulo. Não é tela quebrada, e também não é verde. Rotas: ${semPacotes.map((r) => r.label).join(', ')}`);
+  }
+  if (vencidas.length) {
+    console.log(`::warning title=Declaração sem_pacote vencida::a rota já abre para a empresa do smoke; apague o campo sem_pacote em scripts/screen-smoke/routes.json: ${vencidas.map((r) => r.label).join(', ')}`);
+  }
+  if (semJuizo.length) {
+    console.log(`::warning title=Juízo visual NÃO MEDIDO::${semJuizo.length} de ${results.length} tela(s) sem juízo da OpenAI (erro=${codigosJuizo}).${visaoSemCredito ? ' A conta está sem crédito: só recarga resolve, esperar não.' : ''}`);
+  }
+
   // ALERT por cliente (decisão [W] 2026-11-15: ALERT no log + job vermelho; sem canal externo
   // até a sessão de monitoramento propor um). Uma linha por cliente afetado, grep-ável.
   if (MODO_CLIENTES) {
     for (const linha of alertasPorCliente(results, RUN_ID)) console.error(linha);
   }
+
+  // Antes de qualquer saída: o que ficou sem rota aparece sempre, haja ou não tela quebrada.
+  if (selection.unmatched.length) erroNaoMedido(selection.unmatched);
 
   // SEM-SESSAO não é tela quebrada: é a medição que não aconteceu. Falha igual (verde vazio é
   // proibido), mas com a mensagem certa para ninguém ir caçar defeito na tela.
@@ -382,6 +429,9 @@ async function run() {
   if (limitadas.length) {
     console.log(`::warning title=Smoke LIMITADO (HTTP 429)::${limitadas.length} de ${results.length} tela(s) não medidas: produção respondeu 429 depois de ${TENTATIVAS_429} tentativa(s). Não é tela quebrada. Telas: ${limitadas.map((r) => r.label).join(', ')}`);
   }
+
+  // Fail-closed do #7648: medir as telas com rota não torna verde o diff que tem tela sem rota.
+  if (selection.unmatched.length) process.exit(1);
 }
 
 run().catch((e) => { console.error('[smoke] fatal:', e); process.exit(1); });

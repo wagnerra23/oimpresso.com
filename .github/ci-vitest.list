@@ -330,11 +330,14 @@ tests/js/connector-*.test.tsx
 # Etiqueta do preparo e relatório com período (UC-SUPRI-162 e 166)
 tests/js/etiqueta-do-preparo.test.tsx
 tests/js/suprimentos-periodo.test.tsx
+tests/js/custo-escondido.test.tsx
+tests/js/purchase-editar-sem-perda.test.tsx
 # Comportamento React — Balcão de peças na venda: similar, carro, casco e venda perdida (UC-SUPRI-100 a 106)
 tests/js/balcao-de-pecas.test.tsx
 # Editar venda: a recusa mantém o digitado e o número travado mostra o motivo (UC-SEDIT-46, 49 e 51)
 tests/js/sells-edit-recusa-mantem-o-digitado.test.tsx
 tests/js/sells-edit-descartar-rascunho.test.tsx
+tests/js/sells-edit-divida-total.test.tsx
 tests/js/sells-edit-serie-travada.test.tsx
 # Comportamento React — Venda V3, campos em que a busca de produto procura (UC-V459)
 tests/js/campos-da-busca.test.tsx

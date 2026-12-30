@@ -484,6 +484,7 @@ class EscritorioAcoesController extends Controller
             'contrato-encerrar' => ['fim' => $dia], 'exito' => ['recebido' => $valor, 'sucumbencia' => ['nullable', 'numeric', 'min:0'], 'dia' => $dia], 'hora' => ['dia' => $dia, 'minutos' => ['required', 'integer', 'min:1', 'max:1440'], 'o_que' => ['required', 'string', 'max:191']],
             'fechar-horas' => ['ate' => $dia, 'vence' => $dia], 'despesa' => ['descricao' => ['required', 'string', 'max:191'], 'valor' => $valor, 'dia' => $dia], 'cobrar-despesas' => ['vence' => $dia],
             'custodia' => ['tipo' => ['required', 'string'], 'valor' => $valor, 'dia' => $dia, 'descricao' => ['required', 'string', 'max:191'], 'cobranca_id' => ['nullable', 'integer']],
+            'cobranca-receber' => ['valor' => $valor, 'meio' => ['required', 'in:'.implode(',', array_keys(EscritorioPainelController::MEIOS))]],
             'hora-tirar', 'despesa-tirar', 'custodia-estornar' => ['motivo' => ['required', 'string', 'min:5', 'max:191']], default => [],
         });
         $f = fn ($v) => number_format((float) $v, 2, ',', '.');
@@ -513,6 +514,11 @@ class EscritorioAcoesController extends Controller
                 case 'despesa-tirar': $s->tirar($c, $acao === 'hora-tirar' ? 'jr_horas' : 'jr_despesas', (int) $x, $d['motivo'], $u);
 
                     return 'Tirado da conta. Continua na lista, com o motivo.';
+                case 'cobranca-receber':
+                    abort_unless($r->user()?->can('financeiro.contas_receber.baixar') === true, 403);
+                    $falta = $s->receber($c, (int) $x, (float) $d['valor'], $d['meio'], $u, $r->filled('_chave') ? 'caso:'.substr(sha1($r->string('_chave')->toString()), 0, 24) : null);
+
+                    return $falta > 0 ? 'Recebido em parte. Falta '.$f($falta).'.' : 'Recebido.';
                 case 'custodia-estornar': return 'Estornado. Guardado do cliente: '.$f($s->estornarCustodia($c, (int) $x, $d['motivo'], $u)).'.';
                 case 'cobrar-despesas': return 'Conta de '.$f($s->cobrarDespesas($c, Carbon::parse($d['vence']), $u)).' lançada no Financeiro.';
                 case 'custodia': return 'Lançado. Guardado do cliente: '.$f($s->custodia($c, $d['tipo'], (float) $d['valor'], Carbon::parse($d['dia']), $d['descricao'], $u, isset($d['cobranca_id']) ? (int) $d['cobranca_id'] : null)).'.';

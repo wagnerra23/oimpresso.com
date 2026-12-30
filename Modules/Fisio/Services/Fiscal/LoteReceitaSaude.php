@@ -60,7 +60,7 @@ final class LoteReceitaSaude
             ->join('contacts as c', 'c.id', '=', 't.contact_id')
             ->where('tp.business_id', $businessId)->where('t.business_id', $businessId)
             ->where('t.type', 'sell')->where('tp.is_return', 0)->where('tp.amount', '>', 0)
-            ->whereDate('tp.paid_on', $dia)
+            ->whereDate('tp.paid_on', $dia)->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql('t'))
             ->whereNotExists(fn ($q) => $q->from('fisio_health_receipts as r')
                 ->whereColumn('r.payment_id', 'tp.id')->where('r.business_id', $businessId))
             ->orderBy('tp.paid_on')->orderBy('tp.id')

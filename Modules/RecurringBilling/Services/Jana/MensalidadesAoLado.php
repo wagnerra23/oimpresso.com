@@ -6,6 +6,7 @@ namespace Modules\RecurringBilling\Services\Jana;
 
 use App\Contracts\Jana\Ficha;
 use App\Contracts\Jana\FichaAoLado;
+use App\Services\Acesso\ContasDaPessoa;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Modules\RecurringBilling\Http\Middleware\RecurringBillingLiberado;
@@ -41,6 +42,7 @@ final class MensalidadesAoLado implements FichaAoLado
         $mes = self::mes($id) ?? $hoje->startOfMonth();
         $r = $this->painel->retrato($businessId, $mes, $hoje);
         $f = $r['faturas'];
+        $parte = ContasDaPessoa::limitada($businessId, $usuario); // a tela Faturas também é só de quem vê todas as contas (US-FIN-102)
         $grupo = fn (array $g): string => $g['quantidade'].' · '.Ficha::reais($g['valor']);
 
         return new Ficha(
@@ -48,12 +50,14 @@ final class MensalidadesAoLado implements FichaAoLado
             titulo: 'Mensalidades de '.self::MESES[$mes->month].' de '.$mes->year,
             campos: Ficha::campos([
                 ['ativas', 'Assinaturas ativas', (string) $r['assinaturas_ativas']],
+                ...($parte ? [] : [
                 ['pagas', 'Faturas pagas', $grupo($f['pagas'])],
                 ['em_aberto', 'Faturas em aberto', $grupo($f['em_aberto'])],
                 ['vencidas', 'Faturas vencidas', $grupo($f['vencidas'])],
                 ['sem_nfse', 'Pagas sem NFS-e', self::lista(array_map(
                     fn (array $p) => 'fatura '.$p['numero'].' ('.$p['cliente'].')', $r['pagas_sem_nfse'],
                 ))],
+                ]),
                 ['sem_nota', 'Assinaturas sem nota configurada', self::lista(array_column($r['sem_nota_configurada'], 'cliente'))],
             ]),
             href: '/recurring-billing',

@@ -48,6 +48,7 @@ class BriefDiarioAgent implements Agent, HasTools
 
     public function __construct(
         public readonly int $businessId,
+        public readonly ?int $userId, // quem pediu, na conversa; null = o sistema
         public readonly ?string $businessName = null,
     ) {}
 
@@ -205,7 +206,7 @@ class BriefDiarioAgent implements Agent, HasTools
     {
         return [
             new VendasPeriodoTool($this->businessId),
-            new InadimplenciaTool($this->businessId),
+            new InadimplenciaTool($this->businessId, $this->userId),
             new TicketsTopTool($this->businessId),
             new NfeStatusTool($this->businessId),
             new OportunidadesTool($this->businessId),

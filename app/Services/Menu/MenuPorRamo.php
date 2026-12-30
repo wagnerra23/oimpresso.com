@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Menu;
 
+use App\Services\Acesso\ContasDaPessoa;
 use App\Services\Espaco\EspacoDaEmpresa;
 use App\Services\FeatureFlagService;
 use App\Services\Funcoes\FuncoesDaEmpresa;
@@ -201,6 +202,7 @@ final class MenuPorRamo
                 $p === 'administrador' => $this->pessoa->hasRole('Admin#'.$this->empresa),
                 str_starts_with($p, 'funcao:') => $this->funcaoLigada(substr($p, 7)),
                 str_starts_with($p, 'chave:') => $this->flags->isOn(substr($p, 6), ['business_id' => $this->empresa]),
+                $p === 'contas:todas' => ! ContasDaPessoa::limitada($this->empresa, $this->pessoa),
                 default => $this->pessoa->canAny(explode('|', $p)),
             };
             if (! $ok) {

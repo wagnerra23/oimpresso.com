@@ -168,6 +168,11 @@ jobs:
       - name: 'aguardar-deploy bite-test (cancelado nao e veredito · falha aparece · commit anterior nao conta)'
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/deploy/aguardar-deploy.mjs --selftest
+      # smoke do diff misto: até 2026-12-30 uma tela sem rota impedia abrir as que tinham rota.
+      # Executa o smoke.mjs com o navegador trocado por um falso; zero deps, sem rede.
+      - name: 'smoke diff misto bite-test (tela com rota é aberta · tela sem rota segue reprovando)'
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/screen-smoke/select-routes.test.mjs && node scripts/screen-smoke/smoke-diff-misto.test.mjs
       # smoke-bundle: o gate de bundle do deploy.yml compara o /login com o manifest DESTE build.
       # Nasceu de 2026-09-30: o predicado antigo ("arquivo de front mudou e hash não mudou")
       # reprovava build idêntico (#8297, só comentário) e travava todo deploy seguinte. O
@@ -175,6 +180,28 @@ jobs:
       - name: 'smoke-bundle bite-test (build idêntico passa · hash velho morde · sem medida = exit 2)'
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/deploy/smoke-bundle.mjs --selftest
+      # veredito + select-routes: até 2026-12-30 só rodavam DEPOIS do merge, dentro do próprio smoke.
+      # Travam: recusa por falta de pacote declarada não é tela quebrada, e nenhum outro erro passa
+      # por ela; lista de códigos "sem crédito" igual à do HealthCheckCommand. Zero deps.
+      - name: 'screen-smoke veredito + select-routes (SEM-PACOTE só na recusa declarada · 500 e 403 não declarado mordem)'
+        if: always() && steps.setup.outcome == 'success'
+        run: |
+          node scripts/screen-smoke/veredito.test.mjs
+          node scripts/screen-smoke/select-routes.test.mjs
+      # aguardar-bundle-live: a sonda de bundle do screen-smoke-after-merge e o passo que a chama.
+      # Nasceu de 2026-12-30: o passo acusava "bundle antigo" com produção já num deploy MAIS NOVO
+      # (26 de 26 falhas em três dias), e o ramo de erro do `case` nunca rodava sob `bash -e`. O
+      # teste roda o CLI e o `run:` do passo (tirado do YAML dos dois jobs, com `bash -e`) contra
+      # um servidor em 127.0.0.1: com deploy mais novo o passo não reprova e diz NÃO MEDIDO; sem
+      # deploy mais novo, reprova. Dois mutantes desfazem o conserto. Zero deps.
+      - name: 'aguardar-bundle-live bite-test (deploy mais novo = NÃO MEDIDO sem vermelho · bundle antigo morde · mutantes voltam ao vermelho)'
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/screen-smoke/aguardar-bundle-live.test.mjs
+      # fila-do-smoke: avalia a expressão real de `concurrency.group` do screen-smoke-after-merge e
+      # simula a fila do GitHub (um rodando, um pendente). Zero deps.
+      - name: 'fila-do-smoke bite-test (deploy sem sucesso não tira da fila o smoke do último deploy bom)'
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/screen-smoke/fila-do-smoke.test.mjs
       # Fixtures do falso-positivo REAL de 2026-08-04: main parado a noite toda + rajada de
       # 2 commits -> a formula antiga (head - served) devolvia 14.4h e alarmava com o servidor
       # 3min atras. A fixture "a formula ANTIGA teria alarmado" impede a regressao voltar.
@@ -309,6 +336,11 @@ jobs:
       - name: Deploy — sonda de rota, reprise em outra máquina e máquina reservada (rede real · mordidas)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/deploy-reprise.test.mjs
+      # O "Health gate" do smoke pós-deploy: roda o `run:` dos dois jobs contra 127.0.0.1. Nasceu de
+      # 2026-12-30: 7 falhas eram manutenção de outro deploy e 12 eram máquina sem resposta HTTP.
+      - name: Smoke pós-deploy — sonda de produção (503 espera, sem resposta é NÃO MEDIDO · mordidas)
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/screen-smoke/sonda-producao.test.mjs
       - name: Revisão dos fluxos (paths executáveis existem · sem baseline)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/revisar-fluxos.mjs --check
@@ -1282,6 +1314,9 @@ jobs:
       # redirect (`> f 2>&1`) e `a || b` têm controle-negativo próprio nas fixtures (o step
       # "Ratchet" do sdd-scorecard usa redirect e está CORRETO, não pode ser acusado).
       # Bite conferido contra a versão pré-fix: detecta o ofensor na linha 62.
+      # Desde 2026-12-30 cobre também a captura que `bash -e` nunca deixa rodar (`cmd` e depois
+      # `rc=$?`): 27 capturas no corpus, 6 acusadas, 6 verdadeiras, 0 falso-positivo. Extrai os
+      # passos consertados do YAML e os executa com `bash -e` contra comando falso.
       - name: rc mascarado por pipe em workflow (§5 2026-08-13 · fixtures boa/ruim + corpus)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/workflow-pipe-rc.test.mjs

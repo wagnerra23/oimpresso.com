@@ -54,6 +54,10 @@ name: Screen Smoke After Merge
 #     servir o app-*.js que o build DESTE deploy gerou (manifest do artefato vite-build),
 #     via scripts/screen-smoke/aguardar-bundle-live.mjs. Não mede o PHP: bundle no ar
 #     não prova que o opcache recarregou (§5 2026-09-18). Isso segue residual.
+#     Emenda 2026-12-30: outro bundle no ar só é "bundle antigo" se nenhum deploy mais novo
+#     concluiu com sucesso. Se concluiu, o passo sai sem vermelho, o smoke NÃO roda e o
+#     resumo do job diz NÃO MEDIDO (saída `medir` do passo `bundle`). Com runner em fila o
+#     job chega a rodar 1 a 2 h depois do deploy; em 28-30/12 as 26 falhas eram esse caso.
 #   • tsx→rota não é 1:1 → smokamos um conjunto CURADO (routes.json), priorizando as
 #     rotas cujo `source` mudou. Expandir routes.json conforme telas críticas.
 #
@@ -79,8 +83,13 @@ on:
         default: ''
         type: string
 
+# Um smoke por vez (os dois jobs logam no mesmo host). O GitHub guarda UM pendente e o run novo
+# toma o lugar dele. Por isso o run de deploy sem sucesso, que não mede nada, fica num grupo só
+# dele: na fila `screen-smoke` só um deploy bom mais novo (ou um disparo manual) troca o pendente,
+# e o último deploy bom continua com smoke na fila. Medição e limites: RUNBOOK §4d.
+# Teste: scripts/screen-smoke/fila-do-smoke.test.mjs.
 concurrency:
-  group: screen-smoke
+  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && format('screen-smoke-sem-deploy-{0}', github.run_id) || 'screen-smoke' }}
   cancel-in-progress: false
 
 permissions:
@@ -224,17 +233,8 @@ jobs:
           fetch-depth: 2
 
       - name: Health gate — prod respondendo antes do smoke
-        run: |
-          set -uo pipefail
-          OK=""
-          for i in 1 2 3 4 5 6; do
-            CODE="$(curl -4 -sL -o /dev/null -w '%{http_code}' --max-time 20 https://oimpresso.com/login || echo 000)"
-            echo "tentativa $i: HTTP $CODE"
-            if [ "$CODE" = "200" ] || [ "$CODE" = "302" ]; then OK=1; break; fi
-            sleep 10
-          done
-          [ -z "$OK" ] && { echo "::error::prod não respondeu 200/302 em /login."; exit 1; }
-          echo "→ prod alcançável. (curl NÃO é smoke — o render real vem a seguir.)"
+        # Espera manutenção de outro deploy e separa as causas: RUNBOOK-screen-smoke-ativacao.md §4a.
+        run: bash scripts/screen-smoke/sonda-producao.sh
 
       - name: Self-test — sonda de bundle no ar
         run: node scripts/screen-smoke/aguardar-bundle-live.mjs --selftest
@@ -253,35 +253,51 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: Aguardar produção servir o build deste deploy
+        id: bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -uo pipefail
           if [ "$GITHUB_EVENT_NAME" != "workflow_run" ]; then
             echo "→ dispatch manual: não há deploy associado, sem espera de bundle."
+            echo "medir=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          node scripts/screen-smoke/aguardar-bundle-live.mjs --manifest-dir _deploy_build --tentativas 20 --intervalo 15
-          RC=$?
+          # `|| RC=$?` é obrigatório: o runner roda este bloco com `bash -e`, e sem ele o node
+          # saindo com erro aborta aqui, antes do `case` (foi assim até 2026-12-30: em 26
+          # falhas o ramo de erro nunca rodou). A sonda emite a anotação e o resumo do job.
+          RC=0
+          node scripts/screen-smoke/aguardar-bundle-live.mjs --manifest-dir _deploy_build --tentativas 20 --intervalo 15 --deploy-run-number "$DEPLOY_RUN_NUMBER" --deploy-sha "$DEPLOY_SHA" || RC=$?
           case "$RC" in
-            0) ;;
-            1) echo "::error title=Bundle antigo em produção::após ~5 min produção ainda serve outro app-*.js. O smoke fotografaria a tela anterior ao deploy, então não roda."; exit 1 ;;
-            *) echo "::error title=NÃO MEDIDO::não foi possível confirmar qual bundle produção serve (artefato vite-build ausente ou produção sem resposta). Isto não é verde nem regressão."; exit 1 ;;
+            0) echo "medir=true" >> "$GITHUB_OUTPUT" ;;
+            # 3 = um deploy mais novo já concluiu com sucesso: NÃO MEDIDO. Sem vermelho e sem smoke.
+            3) echo "medir=false" >> "$GITHUB_OUTPUT"
+               echo "- Telas alteradas neste deploy: ficam SEM smoke visual. O smoke do deploy mais novo cobre só o diff dele (a base é o último deploy bom, que é este). Para medir à mão: Actions, Screen Smoke After Merge, Run workflow com a rota vazia (todas as rotas da lista)." >> "$GITHUB_STEP_SUMMARY" ;;
+            1|2) exit 1 ;;
+            *) echo "::error title=NÃO MEDIDO::a sonda de bundle saiu com código inesperado ($RC). Isto não é verde nem regressão."; exit 1 ;;
           esac
 
       - name: Setup Node
+        if: steps.bundle.outputs.medir == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
 
       - name: Instalar deps + Chromium do Playwright
+        if: steps.bundle.outputs.medir == 'true'
         run: |
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
 
       - name: Self-test — Page sem rota não vira verde pelo fallback
+        if: steps.bundle.outputs.medir == 'true'
         run: node scripts/screen-smoke/select-routes.test.mjs
 
       - name: Smoke visual (Playwright + OpenAI vision)
+        if: steps.bundle.outputs.medir == 'true'
         env:
           SMOKE_BASE_URL: https://oimpresso.com
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -317,6 +333,8 @@ jobs:
   # HTTP 429 (limite de taxa) não é tela quebrada: o smoke espaça as telas, reusa a sessão,
   # tenta de novo lendo Retry-After e, se o 429 persistir, marca LIMITADO — ::warning:: e linha
   # própria no resumo, sem derrubar o job (run 47897395977: login OK e toda tela http=429).
+  # Deploy substituído por um mais novo antes de o job rodar também não é tela quebrada: o
+  # passo `bundle` sai sem vermelho, o smoke não roda e o resumo diz NÃO MEDIDO (2026-12-30).
   # Dispatch manual: rodar com rota=__CLIENTES__.
   smoke-clientes:
     name: Smoke clientes vivos (ROTA LIVRE + WR2)
@@ -343,22 +361,9 @@ jobs:
           fetch-depth: 2
 
       - name: Health gate — prod respondendo antes do smoke
-        run: |
-          set -uo pipefail
-          OK=""
-          for i in 1 2 3 4 5 6; do
-            CODE="$(curl -4 -sL -o /dev/null -w '%{http_code}' --max-time 20 https://oimpresso.com/login || echo 000)"
-            echo "tentativa $i: HTTP $CODE"
-            if [ "$CODE" = "200" ] || [ "$CODE" = "302" ]; then OK=1; break; fi
-            sleep 10
-          done
-          # `if` e não `[ -z ] && {…}`: como última linha, o `&&` devolve 1 quando OK=1 e
-          # reprovava o passo com produção respondendo 200 (pego no dispatch run 43777006880).
-          if [ -z "$OK" ]; then
-            echo "::error::ALERT smoke-clientes cliente=todos prod não respondeu 200/302 em /login."
-            exit 1
-          fi
-          echo "→ prod alcançável."
+        env:
+          SONDA_ALERTA: 'ALERT smoke-clientes cliente=todos '
+        run: bash scripts/screen-smoke/sonda-producao.sh
 
       - name: Baixar o build deste deploy (manifest)
         if: github.event_name == 'workflow_run'
@@ -371,37 +376,53 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: Aguardar produção servir o build deste deploy
+        id: bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -uo pipefail
           if [ "$GITHUB_EVENT_NAME" != "workflow_run" ]; then
             echo "→ dispatch manual: não há deploy associado, sem espera de bundle."
+            echo "medir=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          node scripts/screen-smoke/aguardar-bundle-live.mjs --manifest-dir _deploy_build --tentativas 20 --intervalo 15
-          RC=$?
+          # `|| RC=$?` é obrigatório: o runner roda este bloco com `bash -e`, e sem ele o node
+          # saindo com erro aborta aqui, antes do `case` (foi assim até 2026-12-30: em 26
+          # falhas o ramo de erro nunca rodou). A sonda emite a anotação e o resumo do job.
+          RC=0
+          node scripts/screen-smoke/aguardar-bundle-live.mjs --manifest-dir _deploy_build --tentativas 20 --intervalo 15 --deploy-run-number "$DEPLOY_RUN_NUMBER" --deploy-sha "$DEPLOY_SHA" || RC=$?
           case "$RC" in
-            0) ;;
-            1) echo "::error title=Bundle antigo em produção::após ~5 min produção ainda serve outro app-*.js. O smoke fotografaria a tela anterior ao deploy, então não roda."; exit 1 ;;
-            *) echo "::error title=NÃO MEDIDO::não foi possível confirmar qual bundle produção serve. Isto não é verde nem regressão."; exit 1 ;;
+            0) echo "medir=true" >> "$GITHUB_OUTPUT" ;;
+            # 3 = um deploy mais novo já concluiu com sucesso: NÃO MEDIDO. Sem vermelho e sem smoke.
+            3) echo "medir=false" >> "$GITHUB_OUTPUT"
+               echo "- Telas dos clientes vivos: a medição fica com o smoke do deploy mais novo, que abre o mesmo conjunto de telas." >> "$GITHUB_STEP_SUMMARY" ;;
+            1|2) exit 1 ;;
+            *) echo "::error title=NÃO MEDIDO::a sonda de bundle saiu com código inesperado ($RC). Isto não é verde nem regressão."; exit 1 ;;
           esac
 
       - name: Setup Node
+        if: steps.bundle.outputs.medir == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
 
       - name: Instalar deps + Chromium do Playwright
+        if: steps.bundle.outputs.medir == 'true'
         run: |
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
 
       - name: Self-test — seleção e ALERT por cliente
+        if: steps.bundle.outputs.medir == 'true'
         run: |
           node scripts/screen-smoke/select-routes.test.mjs
           node scripts/screen-smoke/veredito.test.mjs
 
       - name: Smoke das telas dos clientes vivos
+        if: steps.bundle.outputs.medir == 'true'
         env:
           SMOKE_BASE_URL: https://oimpresso.com
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

@@ -10,6 +10,7 @@ import { usePage } from '@inertiajs/react';
 import { Bell } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Inline } from '@/Components/layout';
+import { SINO_ATUALIZAR } from '@/Lib/tempo-real';
 import { Popover, PopoverContent, PopoverTrigger } from '@/Components/ui/popover';
 
 interface PropsCompartilhadas {
@@ -32,8 +33,7 @@ interface Resposta {
   tem_mais?: boolean;
 }
 
-/** Nome do evento que manda o sino conferir o número agora. */
-export const SINO_ATUALIZAR = 'sino:atualizar';
+export { SINO_ATUALIZAR };
 const INTERVALO_MS = 60_000;
 
 const csrfDaPagina = () => (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';

@@ -381,8 +381,10 @@ jobs:
             cat /tmp/lote-serve.log
             exit 1
           fi
-          node scripts/design/design-diff-lote.mjs --base-url http://127.0.0.1:8000 --user-id "$VISREG_UID" 2>&1 | tee /tmp/lote.log
-          RC=${PIPESTATUS[0]}
+          # `|| RC=$?` na linha do comando: com `bash -e` e pipefail, uma captura na linha de baixo
+          # nunca roda quando o lote falha, e o aviso de serve caído some (workflow-pipe-rc.test.mjs).
+          RC=0
+          node scripts/design/design-diff-lote.mjs --base-url http://127.0.0.1:8000 --user-id "$VISREG_UID" 2>&1 | tee /tmp/lote.log || RC=$?
           kill -0 "$SERVE_PID" 2>/dev/null || {
             echo "::error title=Lote de paridade::o serve caiu DURANTE a medicao — os ERRO sao de conexao, nao de fidelidade"
             cat /tmp/lote-serve.log; exit 1

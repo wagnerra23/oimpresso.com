@@ -1,6 +1,7 @@
 // Bite-test do veredito por rota (scripts/screen-smoke/veredito.mjs). Roda no job smoke-clientes.
 import assert from 'node:assert/strict';
-import { vereditoDaRota, ehRuido, RUIDO_CONSOLE, ehErro429, segundosDeEspera } from './veredito.mjs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { vereditoDaRota, ehRuido, RUIDO_CONSOLE, ehErro429, segundosDeEspera, motivoDaVisao, CODIGOS_SEM_CREDITO } from './veredito.mjs';
 import { alertasPorCliente } from './select-routes.mjs';
 
 const base = {
@@ -96,5 +97,60 @@ assert.deepEqual(
   ['[smoke] ::error::ALERT smoke-clientes cliente=wr2 run=9 ponto=QUEBRADO',
    '[smoke] ::warning::ALERT smoke-clientes cliente=rota-livre run=9 venda=LIMITADO'],
 );
+
+// ── SEM-PACOTE (run 52805404333: 16 rotas recusadas saíam QUEBRADO) ──────────────────────
+const urlJur = 'https://oimpresso.com/juridico';
+const recusa403 = { texto: 'Failed to load resource: the server responded with a status of 403 ()', origem: urlJur };
+const recusada = { ...base, rotaPath: '/juridico', finalUrl: urlJur, httpStatus: 403, consoleErros: [recusa403], vision: { severidade: 'nao-medido' }, semPacote: { pacotes: ['juridico_module'], http: 403 } };
+v = vereditoDaRota(recusada);
+assert.equal(v.verdict, 'SEM-PACOTE');
+assert.ok(v.motivos.some((m) => /juridico_module/.test(m)));
+// A recusa do Laravel é curta e não "renderiza" (texto < 40): continua sendo a recusa esperada.
+assert.equal(vereditoDaRota({ ...recusada, renderizou: false, det: { titulo: true, conteudo: false } }).verdict, 'SEM-PACOTE');
+// CONTROLES: sem declaração, o mesmo 403 é QUEBRADO; status diferente do declarado também.
+assert.equal(vereditoDaRota({ ...recusada, semPacote: undefined }).verdict, 'QUEBRADO');
+assert.equal(vereditoDaRota({ ...recusada, semPacote: { pacotes: ['x_module'], http: 404 } }).verdict, 'QUEBRADO');
+assert.equal(vereditoDaRota({ ...recusada, httpStatus: 500 }).verdict, 'QUEBRADO');
+// A recusa não esconde outro erro, nem vale para outro endereço, nem para sessão perdida.
+assert.equal(vereditoDaRota({ ...recusada, consoleErros: [recusa403, erroReal] }).verdict, 'QUEBRADO');
+assert.equal(vereditoDaRota({ ...recusada, consoleErros: [{ ...recusa403, origem: 'https://oimpresso.com/api/x' }] }).verdict, 'QUEBRADO');
+assert.equal(vereditoDaRota({ ...recusada, loadErr: 'net::ERR_ABORTED' }).verdict, 'QUEBRADO');
+assert.equal(vereditoDaRota({ ...recusada, finalUrl: 'https://oimpresso.com/outra' }).verdict, 'QUEBRADO');
+assert.equal(vereditoDaRota({ ...recusada, finalUrl: 'https://oimpresso.com/login' }).verdict, 'SEM-SESSAO');
+// Pacote liberado: a rota abre e volta a ser medida como qualquer outra, com a declaração esquecida.
+const aberta = { ...recusada, httpStatus: 200, consoleErros: [], vision: { severidade: 'ok' } };
+assert.equal(vereditoDaRota(aberta).verdict, 'OK');
+assert.equal(vereditoDaRota({ ...aberta, renderizou: false }).verdict, 'QUEBRADO');
+
+// routes.json real: declaração bem formada, nunca em rota de cliente vivo, e pacote que existe no código.
+const raiz = new URL('../../', import.meta.url);
+const rotas = JSON.parse(readFileSync(new URL('./routes.json', import.meta.url), 'utf8')).routes;
+// A chave do pacote mora no DataController ou na constante PACOTE do Services/*Acesso.php.
+const donos = readdirSync(new URL('Modules/', raiz)).flatMap((m) => {
+  const servicos = new URL(`Modules/${m}/Services/`, raiz);
+  const acesso = existsSync(servicos) ? readdirSync(servicos).filter((a) => a.endsWith('Acesso.php')).map((a) => new URL(a, servicos)) : [];
+  return [new URL(`Modules/${m}/Http/Controllers/DataController.php`, raiz), ...acesso].filter((u) => existsSync(u));
+});
+assert.ok(donos.length > 10, 'donos dos pacotes não encontrados — a checagem ficaria vazia');
+const codigo = donos.map((u) => readFileSync(u, 'utf8')).join('\n');
+for (const r of rotas.filter((x) => 'sem_pacote' in x)) {
+  assert.ok(r.auth === true && !r.clientes && !r.nav_critical, `${r.label}: sem_pacote não cabe em rota pública, de cliente ou de navegação`);
+  assert.ok([403, 404].includes(r.sem_pacote.http), `${r.label}: http deve ser 403 ou 404`);
+  assert.ok(Array.isArray(r.sem_pacote.pacotes) && r.sem_pacote.pacotes.length, `${r.label}: pacotes vazio`);
+  for (const p of r.sem_pacote.pacotes) assert.ok(codigo.includes(`'${p}'`), `${r.label}: pacote ${p} não existe em nenhum módulo`);
+}
+
+// ── Visão: o código do erro separa conta sem crédito de limite de taxa ───────────────────
+const corpo = (code, message = 'x') => JSON.stringify({ error: { code, type: 'erro', message } });
+assert.deepEqual(motivoDaVisao(429, corpo('credit_balance_exhausted')), { texto: 'OpenAI HTTP 429 erro=credit_balance_exhausted', codigo: 'credit_balance_exhausted', semCredito: true });
+assert.equal(motivoDaVisao(429, corpo('insufficient_quota')).semCredito, true);
+assert.equal(motivoDaVisao(429, corpo('rate_limit_exceeded')).semCredito, false);
+assert.equal(motivoDaVisao(502, '<html>').texto, 'OpenAI HTTP 502 erro=sem-codigo');
+// A mensagem livre pode ecoar pedaço da chave: nunca vai para o log.
+assert.ok(!motivoDaVisao(401, corpo('invalid_api_key', 'Incorrect API key provided: sk-FALSA')).texto.includes('sk-'));
+// Paridade com a lista canônica do PHP.
+const php = readFileSync(new URL('Modules/Jana/Console/Commands/HealthCheckCommand.php', raiz), 'utf8').match(/QUOTA_CODIGOS_SEM_CREDITO = \[([^\]]+)\]/);
+assert.ok(php, 'lista canônica não encontrada em HealthCheckCommand');
+assert.deepEqual([...CODIGOS_SEM_CREDITO].sort(), [...php[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort());
 
 console.log('veredito.test.mjs: OK');

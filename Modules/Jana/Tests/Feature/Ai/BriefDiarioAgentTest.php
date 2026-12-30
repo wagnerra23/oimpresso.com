@@ -51,7 +51,7 @@ function briefDiarioTools(int $businessId): array
 {
     return [
         'vendas' => new VendasPeriodoTool($businessId),
-        'inadimplencia' => new InadimplenciaTool($businessId),
+        'inadimplencia' => new InadimplenciaTool($businessId, null),
         'tickets' => new TicketsTopTool($businessId),
         'nfe' => new NfeStatusTool($businessId),
         'oportunidades' => new OportunidadesTool($businessId),
@@ -339,7 +339,7 @@ it('R-COPI-202-003 — Tier 0 cross-tenant: 5 Tools(biz=98) NUNCA expoem dados d
 });
 
 it('R-COPI-202-004 — Agent declara 5 tools + instructions contém business_id literal', function () {
-    $agent = new BriefDiarioAgent(businessId: 42, businessName: 'Empresa Teste LTDA');
+    $agent = new BriefDiarioAgent(businessId: 42, userId: null, businessName: 'Empresa Teste LTDA');
 
     $tools = iterator_to_array($agent->tools(), false);
 
@@ -384,7 +384,7 @@ it('R-COPI-202-004 — Agent declara 5 tools + instructions contém business_id 
  * presença apenas pinam o conserto e são deliberadamente secundários.
  */
 it('R-COPI-202-006 — instructions não prometem cadência e mandam omitir seção sem dado', function () {
-    $instructions = (string) (new BriefDiarioAgent(businessId: 42))->instructions();
+    $instructions = (string) (new BriefDiarioAgent(businessId: 42, userId: null))->instructions();
 
     // (1) A promessa exata que foi entregue ao cliente não pode voltar.
     expect($instructions)->not->toContain('próximo brief: amanhã');
@@ -406,7 +406,7 @@ it('R-COPI-202-005 — Agent com fakeAgent retorna response controlada (loop fec
         '## ☀️ Bom dia!'.PHP_EOL.PHP_EOL.'### 📊 Vendas'.PHP_EOL.'Brief gerado em modo fake.',
     ]);
 
-    $agent = new BriefDiarioAgent(businessId: BRIEF_DIARIO_BIZ);
+    $agent = new BriefDiarioAgent(businessId: BRIEF_DIARIO_BIZ, userId: null);
     $response = $agent->prompt('Gere o brief diário de hoje.');
 
     expect((string) $response)->toContain('Bom dia')

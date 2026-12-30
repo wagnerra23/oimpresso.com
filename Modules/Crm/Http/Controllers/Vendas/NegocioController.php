@@ -258,7 +258,8 @@ class NegocioController extends VendasController
         $funilId = ctype_digit($this->texto($request, 'funil')) ? (int) $this->texto($request, 'funil') : null;
         $rotulos = array_column($this->funil->etapas($biz, $funilId), 'rotulo', 'id');
         $q = $this->funil->negocios($biz, $funilId, $donos)->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'crm_deals.contact_id')->where('c.business_id', $biz))->leftJoin('users as u', 'u.id', '=', 'crm_deals.owner_user_id')
-            ->when($this->texto($request, 'responsavel') !== '', fn ($x) => $x->where('crm_deals.owner_user_id', (int) $this->texto($request, 'responsavel')))
+            ->when($this->texto($request, 'q') !== '', fn ($x) => $this->funil->buscar($x, $this->texto($request, 'q'), 'crm_deals'))
+            ->when(ctype_digit($this->texto($request, 'responsavel')), fn ($x) => $x->where('crm_deals.owner_user_id', (int) $this->texto($request, 'responsavel')))
             ->select(['crm_deals.*', 'c.name as contato', 'c.supplier_business_name as empresa', 'u.first_name', 'u.last_name'])->orderBy('crm_deals.id');
         $seguro = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : (string) $v;
 

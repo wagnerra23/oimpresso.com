@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Associacoes\Http\Controllers;
 
+use App\Services\Acesso\ContasDaPessoa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
 use App\Support\Telas\ComTelaDeGestao;
 use App\Support\Telas\TelaDeGestao as T;
@@ -54,7 +55,7 @@ class GestaoAssociativaController extends Controller
             ['rotulo' => 'Associados ativos', 'valor' => (int) $n->ativos, 'formato' => 'numero'], ['rotulo' => 'Entraram no mês', 'valor' => (int) $n->entraram, 'formato' => 'numero'],
             ['rotulo' => 'Saíram no mês', 'valor' => (int) $n->sairam, 'formato' => 'numero'], ['rotulo' => 'Aguardando aprovação', 'valor' => (int) $n->aguardando, 'formato' => 'numero', 'tom' => $n->aguardando > 0 ? 'warning' : 'neutral'],
         ]);
-        if ($this->tudo($r) && $this->podeTesouraria($r)) {
+        if ($this->tudo($r) && $this->podeTesouraria($r) && ! ContasDaPessoa::limitada($biz)) {
             $p = $contas->previsao($biz);
             $t->numeros([['rotulo' => 'Previsto no mês', 'valor' => $p['previsto'], 'formato' => 'moeda'], ['rotulo' => 'Recebido', 'valor' => $p['recebido'], 'formato' => 'moeda'],
                 ['rotulo' => 'Em aberto', 'valor' => $p['em_aberto'], 'formato' => 'moeda'], ['rotulo' => 'Inadimplência', 'valor' => $p['inadimplencia'], 'formato' => 'percentual', 'dica' => 'vencido e não pago, sobre o que já venceu no mês']], 'Mensalidade de '.now()->format('m/Y'))
@@ -441,7 +442,7 @@ class GestaoAssociativaController extends Controller
     {
         $on = fn (string $f) => $this->ligada($r, $f);
         $tudo = $this->tudo($r);
-        $l = array_filter([['Números', self::U], ['Associados', self::U.'/associados'], $tudo ? ['Contas', self::U.'/contas'] : null, ['Assembleia', self::U.'/assembleias'], $on('eventos') ? ['Eventos', self::U.'/eventos'] : null,
+        $l = array_filter([['Números', self::U], ['Associados', self::U.'/associados'], $tudo && ! ContasDaPessoa::limitada($this->empresa($r)) ? ['Contas', self::U.'/contas'] : null, ['Assembleia', self::U.'/assembleias'], $on('eventos') ? ['Eventos', self::U.'/eventos'] : null,
             $tudo && $on('doacoes') ? ['Doações', self::U.'/doacoes'] : null, $on('voluntarios') ? ['Voluntários', self::U.'/voluntarios'] : null,
             $tudo && $on('alimentos') && ($this->pessoa($r)->can(AlimentosDoados::PERMISSAO) || $this->pessoa($r)->can(AlimentosDoados::PERMISSAO_FAMILIAS)) ? ['Alimentos', self::U.'/alimentos'] : null,
             $tudo && $on('emprestimos') && $this->edita($r) ? ['Empréstimos', self::U.'/emprestimos'] : null, $tudo && $this->edita($r) ? ['Histórico', self::U.'/historico'] : null, $tudo && $this->edita($r) ? ['Funções', self::U.'/funcoes'] : null]);

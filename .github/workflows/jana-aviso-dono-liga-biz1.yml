@@ -7,14 +7,13 @@ name: Jana — liga os avisos no WhatsApp do dono na empresa 1
 #
 # O número é o que já está no cadastro do dono. Sem ele (ou igual ao número do canal) o script
 # não grava nada e o job falha dizendo o motivo. O número não aparece no log.
-# Travado: a empresa está escrita no script, sem input. Roda uma vez quando este arquivo chega ao main.
+# Travado: a empresa está escrita no script, sem input. Rodou quando este arquivo chegou ao main.
 # Rollback: o dono desliga em Ajustes ("Avisos no meu WhatsApp").
 
+# Disparo só à mão desde 2026-12-30: este arquivo já rodou ao chegar ao main, e com `push`
+# qualquer edição nele repetiria a gravação na empresa 1 em produção.
 on:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/jana-aviso-dono-liga-biz1.yml
+  workflow_dispatch:
 
 concurrency:
   group: jana-aviso-dono-liga-biz1
@@ -78,8 +77,10 @@ jobs:
       - name: Liga na empresa 1 e confere
         run: |
           set -uo pipefail
-          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php scripts/deploy/jana-aviso-dono.php ligar" > "$RUNNER_TEMP/raw.txt" 2>&1
-          rc=$?
+          # `|| rc=$?` na linha do comando: o runner roda este bloco com `bash -e`, e um `rc=$?`
+          # depois dele nunca roda quando o comando falha (workflow-pipe-rc.test.mjs, UC-9).
+          rc=0
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php scripts/deploy/jana-aviso-dono.php ligar" > "$RUNNER_TEMP/raw.txt" 2>&1 || rc=$?
           node - "$RUNNER_TEMP/raw.txt" "$rc" <<'JS'
           const fs = require('fs');
           const raw = fs.readFileSync(process.argv[2], 'utf8');

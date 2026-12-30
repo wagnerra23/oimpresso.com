@@ -13,6 +13,7 @@ use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\Titulo;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
+use Modules\PaymentGateway\Exceptions\CobrancaJaPagaException;
 use Modules\PaymentGateway\Exceptions\DividaJaCobradaException;
 use Modules\PaymentGateway\Models\Cobranca;
 
@@ -189,6 +190,8 @@ final class LinkDePagamentoDoTitulo
         if ($velha !== null) {
             try {
                 $this->gateway->for($account)->cancelar($velha, 'Valor atualizado com a multa e os juros do dia');
+            } catch (CobrancaJaPagaException) {
+                throw new \DomainException('Este pagamento já foi feito. Assim que o banco avisar, a confirmação aparece aqui.');
             } catch (\Throwable $e) { // com a antiga ainda pagável no banco, emitir outra cobraria duas vezes
                 report($e);
                 throw new \DomainException('Não deu para atualizar o valor agora. Tente de novo em alguns minutos.');

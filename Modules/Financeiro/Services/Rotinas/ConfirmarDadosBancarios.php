@@ -15,6 +15,11 @@ final class ConfirmarDadosBancarios extends Rotina
         return 'dados_bancarios';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.titulo.aprovar', 'financeiro.contas_pagar.pagar'];
+    }
+
     public function nome(): string
     {
         return 'Conferir dados bancários';

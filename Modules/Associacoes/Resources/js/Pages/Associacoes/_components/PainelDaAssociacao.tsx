@@ -28,7 +28,8 @@ export interface FichaPainel {
   regra: { valor: number | null; dia: number | null; conta_id: number | null; auto: boolean };
   /** Contas bancárias do Financeiro desta empresa (US-ASSOC-032 · "Conta que recebe"). */
   contas: { id: number; nome: string }[];
-  kpis: { ativas: number; recebido_mes: number; previsto_mes: number; em_aberto: number; inadimplentes: number; proxima_assembleia: { data: string; tipo: string } | null };
+  /** Dinheiro em `null`: a pessoa só vê parte das contas. */
+  kpis: { ativas: number; recebido_mes: number | null; previsto_mes: number | null; em_aberto: number | null; inadimplentes: number | null; proxima_assembleia: { data: string; tipo: string } | null };
   documentos: { id: number; tipo: string; descricao: string | null; validade: string | null; vencido: boolean; url: string }[];
   atalhos: { assembleias: { nome: string; situacao: string; href: string }[]; projetos: { nome: string; situacao: string; href: string }[] };
 }
@@ -136,7 +137,7 @@ export default function PainelDaAssociacao({ ficha, podeEditar, prontidao, docum
         <AssociacaoHeader
           active="painel"
           title={ficha?.nome ?? 'Painel da associação'}
-          subtitle={ficha ? `${ficha.cidade}${ficha.uf ? ` · ${ficha.uf}` : ''} · ${k?.ativas ?? 0} ${k?.ativas === 1 ? 'associado ativo' : 'associados ativos'} · ${k?.inadimplentes ?? 0} ${k?.inadimplentes === 1 ? 'inadimplente' : 'inadimplentes'}` : 'Números da sua associação'}
+          subtitle={ficha ? `${ficha.cidade}${ficha.uf ? ` · ${ficha.uf}` : ''} · ${k?.ativas ?? 0} ${k?.ativas === 1 ? 'associado ativo' : 'associados ativos'}${k?.inadimplentes == null ? '' : ` · ${k.inadimplentes} ${k.inadimplentes === 1 ? 'inadimplente' : 'inadimplentes'}`}` : 'Números da sua associação'}
           badges={{ mensalidades: k?.inadimplentes ?? null }}
           actions={ficha ? (
             <Inline gap={2}>
@@ -189,8 +190,8 @@ export default function PainelDaAssociacao({ ficha, podeEditar, prontidao, docum
             <Stack gap={4} className="col-span-3 lg:col-span-2">
               <Grid cols={2} gap={3} data-contract="kpis">
                 <KpiCard label="Associados ativos" value={k?.ativas ?? 0} icon="users" />
-                <KpiCard label="Recebido no mês" value={moedaBR(k?.recebido_mes ?? 0)} icon="wallet" tone="success" description={`de ${moedaBR(k?.previsto_mes ?? 0)} previstos`} />
-                <KpiCard label="Em aberto" value={moedaBR(k?.em_aberto ?? 0)} icon="alert-circle" tone={(k?.em_aberto ?? 0) > 0 ? 'danger' : 'default'} description={`${k?.inadimplentes ?? 0} ${k?.inadimplentes === 1 ? 'associado' : 'associados'}`} onClick={() => window.location.assign('/associacoes/mensalidades?situacao=inadimplentes')} />
+                {k?.recebido_mes !== null && <KpiCard label="Recebido no mês" value={moedaBR(k?.recebido_mes ?? 0)} icon="wallet" tone="success" description={`de ${moedaBR(k?.previsto_mes ?? 0)} previstos`} />}
+                {k?.em_aberto !== null && <KpiCard label="Em aberto" value={moedaBR(k?.em_aberto ?? 0)} icon="alert-circle" tone={(k?.em_aberto ?? 0) > 0 ? 'danger' : 'default'} description={`${k?.inadimplentes ?? 0} ${k?.inadimplentes === 1 ? 'associado' : 'associados'}`} onClick={() => window.location.assign('/associacoes/mensalidades?situacao=inadimplentes')} />}
                 <KpiCard label="Próxima assembleia" value={proxima ? proxima.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '—'} icon="calendar" description={proxima ? `${k?.proxima_assembleia?.tipo === 'extraordinaria' ? 'AGE' : 'AGO'} · convocada` : 'nenhuma convocada'} />
               </Grid>
               <Card className="p-0" data-contract="prontidao">

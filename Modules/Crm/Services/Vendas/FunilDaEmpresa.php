@@ -151,6 +151,16 @@ final class FunilDaEmpresa
             ->when($donos !== null, fn ($q) => $q->whereIn('crm_deals.owner_user_id', $donos ?: [0]));
     }
 
+    /** A busca do funil, por título ou cliente: a mesma no quadro e na planilha. `c` é a junção com contacts. */
+    public function buscar(Builder $q, string $termo, string $negocio): Builder
+    {
+        $como = '%'.$termo.'%';
+
+        return $q->where(fn ($w) => $w->where("{$negocio}.titulo", 'like', $como)
+            ->orWhere('c.name', 'like', $como)
+            ->orWhere('c.supplier_business_name', 'like', $como));
+    }
+
     /** @return list<array<string, mixed>> */
     private function padrao(): array
     {

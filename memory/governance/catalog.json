@@ -3587,7 +3587,7 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "AtencaoController + Services/AtencaoDoDia, SugestaoDeAgenda, ObraComVariasEquipes",
-      "desc": "/comunicacao-visual/atencao e /frota, US-COMVIS-076 e 077 · UC-CVATE-01..11)"
+      "desc": "/comunicacao-visual/atencao e /frota, US-COMVIS-076 e 077 · UC-CVATE-01..17)"
     },
     {
       "id": "component:ComunicacaoVisual/AutomacaoController + Services/Automacao/{RitmoDaMaquina, AvisosDoDia, MenosTrocas, PrecoParecido, TextoDeRetorno, LeituraComIa} + Ai/{RevisorDeArteAgent, LeitorDePedidoAgent}",
@@ -3699,7 +3699,7 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "ExtraPublicoController",
-      "desc": "/extra-cv/{token}, US-COMVIS-065 · UC-CVRUA-11 e 17)"
+      "desc": "/extra-cv/{token}, US-COMVIS-065 · UC-CVRUA-11, 17 e 35)"
     },
     {
       "id": "component:ComunicacaoVisual/FsmProcessoComunicacaoVisualSeeder",
@@ -3895,7 +3895,7 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "RecursosController + Services/RecursosDaGrafica",
-      "desc": "PUT /comunicacao-visual/api/recursos/{recurso}, US-COMVIS-024 · UC-CVMUD-01)"
+      "desc": "PUT /comunicacao-visual/api/recursos/{recurso}, US-COMVIS-024 e 089 · UC-CVMUD-01, 21..23 e 27)"
     },
     {
       "id": "component:ComunicacaoVisual/RedeController + Services/CampanhaEmRede, PlanilhaDaRede",
@@ -4974,6 +4974,13 @@
       "module": "Financeiro",
       "name": "CobrancaController",
       "desc": "F3 PaymentGateway UI Tela 1 (substitui /financeiro/boletos com escopo expandido boleto+pix+pix_recv+card; ADR 0144 + 0170)"
+    },
+    {
+      "id": "component:Financeiro/CobrancaNoBancoController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "CobrancaNoBancoController",
+      "desc": "UC-COB-32..34 detalhe da Cobrança direto no banco: 2ª via, consultar e cancelar o boleto do C6"
     },
     {
       "id": "component:Financeiro/ConciliacaoController",
@@ -17345,6 +17352,12 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/CobrancaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/CobrancaNoBancoController",
       "type": "hasComponent",
       "source": "contains"
     },

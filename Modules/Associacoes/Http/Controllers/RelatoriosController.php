@@ -152,7 +152,8 @@ class RelatoriosController extends Controller
         $ativas = $this->acesso->restringir(Associada::query(), $u)
             ->where('assoc_associadas.business_id', $biz)->where('situacao', 'ativa')
             ->pluck('contact_id')->map(fn ($v) => (int) $v)->values()->all();
-        $situacoes = $ativas === [] ? [] : app(MensalidadesDaAssociada::class)->situacoes($biz, $ativas);
+        $parte = \App\Services\Acesso\ContasDaPessoa::limitada($biz);
+        $situacoes = $ativas === [] || $parte ? [] : app(MensalidadesDaAssociada::class)->situacoes($biz, $ativas);
         $emDia = count(array_filter($situacoes, static fn (array $s) => $s['situacao'] === 'em_dia'));
         $atrasadas = count(array_filter($situacoes, static fn (array $s) => $s['situacao'] === 'atrasada'));
 
@@ -197,6 +198,7 @@ class RelatoriosController extends Controller
                 'pronto' => $semAta === 0, 'situacao' => $semAta === 0 ? 'Pronto' : ($semAta === 1 ? '1 sem ata' : "{$semAta} sem ata"),
             ],
         ];
+        $relatorios = $parte ? array_values(array_filter($relatorios, fn ($x) => $x['chave'] !== 'inadimplencia')) : $relatorios;
         if ($temCaptacao) {
             $relatorios[] = [
                 'chave' => 'prestacao', 'titulo' => 'Prestação de contas dos projetos', 'descricao' => 'Relatórios do objeto e financeiro, por projeto, na Captação',
@@ -208,8 +210,8 @@ class RelatoriosController extends Controller
         return [
             'stats' => [
                 'associadas' => count($ativas),
-                'em_dia' => $emDia,
-                'atrasadas' => $atrasadas,
+                'em_dia' => $parte ? null : $emDia,
+                'atrasadas' => $parte ? null : $atrasadas,
                 'assembleias' => $assembleias->count(),
                 'atividades' => $atividades->count(),
             ],
@@ -218,7 +220,7 @@ class RelatoriosController extends Controller
             'negativas' => app(\Modules\Associacoes\Services\NegativasDosPedidos::class)->agrupadas($biz, $this->acesso->associacoesVisiveis($u)),
             // "Antes de gerar o relatório do ano": o que falta, cada item com a tela que resolve.
             'checklist' => [
-                ['titulo' => 'Associados e mensalidades', 'detalhe' => count($ativas).' ativos · '.$emDia.' em dia', 'ok' => count($ativas) > 0, 'href' => '/associacoes/mensalidades'],
+                ['titulo' => 'Associados e mensalidades', 'detalhe' => count($ativas).' ativos'.($parte ? '' : ' · '.$emDia.' em dia'), 'ok' => count($ativas) > 0, 'href' => '/associacoes/mensalidades'],
                 ['titulo' => 'Documentos da associação', 'detalhe' => $faltamDocs === [] ? 'Estatuto e ata da diretoria' : 'Falta: '.implode(' e ', array_map(static fn ($t) => $t === 'estatuto' ? 'estatuto' : 'ata da diretoria', $faltamDocs)), 'ok' => $faltamDocs === [], 'href' => '/associacoes/documentos'],
                 ['titulo' => 'Atas das assembleias', 'detalhe' => $semAta === 0 ? 'Todas as realizadas têm ata' : ($semAta === 1 ? '1 realizada sem ata' : "{$semAta} realizadas sem ata"), 'ok' => $semAta === 0, 'href' => '/associacoes/assembleias'],
                 ['titulo' => 'Listas de presença das atividades', 'detalhe' => $atividades->isEmpty() ? 'Nenhuma atividade lançada' : ($semLista === 0 ? 'Todas com lista' : ($semLista === 1 ? '1 sem lista' : "{$semLista} sem lista")), 'ok' => $atividades->isNotEmpty() && $semLista === 0, 'href' => '/associacoes/atividades'],

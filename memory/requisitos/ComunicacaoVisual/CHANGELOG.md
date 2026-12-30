@@ -6,6 +6,30 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-30 — funções da gráfica ligadas em quem tem o pacote
+
+### Changed
+
+- As funções que só acrescentam tela, botão ou aviso interno ficam ligadas nas empresas com o pacote que nunca escolheram: na publicação, e na primeira abertura do orçamento ou de Materiais para quem recebe o pacote depois. Cada empresa desliga em Materiais. US-COMVIS-089 · UC-CVMUD-21, 22.
+- As 17 que mexem em preço, custo, estoque, etapa ou venda, travam o trabalho ou falam com o cliente também nascem ligadas (pedido [W] de 2026-12-30: "pode ligar as 17 também"), cada uma com o que muda escrito em `RecursosDaGrafica::AGEM_SOZINHAS`. Nada gravado é recalculado; muda o que acontece daqui em diante. A venda da OS e a cobrança por loja, só o administrador desliga na tela. UC-CVMUD-23 e 27 · UC-CVFEC-08.
+- Os dois produtos da venda da OS nascem na primeira venda da empresa, e não mais só quando o administrador liga a função na tela. Duas primeiras vendas no mesmo instante criam um par só; a que esperou ouve "Crie a venda de novo". UC-CVFEC-10.
+- A OS entregue antes de a venda ligar na empresa fica como está: não vira venda sozinha, a ficha segue mandando lançar a venda e o botão de criar recusa. No dia em que a função liga vale a hora em que a entrega foi gravada na trilha da OS; antes, toda OS entregue nesse dia contava. UC-CVFEC-09.
+- Limite do cliente: na venda com parcelas combinadas só conta como vencida a parcela que já venceu e a entrada que ficou sem pagar. Antes, a venda da OS sem prazo no cadastro do cliente contava inteira como vencida no dia seguinte, mesmo com as parcelas em dia. US-COMVIS-055 · UC-CVPNL-25.
+- Desligar a liberação da produção devolve ao trabalho a OS parada por arte ou sinal na etapa Arte, mesmo com a espera do cliente ligada, e o prazo dela anda os dias parados. Antes só voltava com as duas funções desligadas. US-COMVIS-082 · UC-CVLIB-07.
+
+### Fixed
+
+- O aviso de pronto que falha (canal fora do ar, erro no envio) não devolve mais erro a quem avançou a OS: a etapa já está gravada e a falha fica no log. US-COMVIS-031 · UC-CVMUD-28.
+- Com as regras de preço ligadas, "Salvar orçamento" clicado logo depois de mudar um campo grava. Antes a conferência automática passava na frente da conferência do Salvar e o orçamento não era gravado, sem aviso na tela; apareceu no teste de navegador (tarefa T4) com a função ligada por padrão. US-COMVIS-032 · UC-CVREG-23.
+
+## [Unreleased] - 2026-12-30 — função desligada não avisa na atenção do dia
+
+### Fixed
+
+- O terceiro atrasado e o terceiro que ameaça a instalação só aparecem na atenção do dia com a função "Serviço de terceiro" ligada. Antes, desligar com um serviço fora deixava o aviso no painel e no sino até a OS ser encerrada, porque a tela de dar baixa respondia 404. O registro fica, e ligar de novo traz o aviso de volta. US-COMVIS-077 e 027 · UC-CVATE-14 e 15.
+- O serviço a mais sem resposta do cliente só aparece com a função "Serviço a mais no local" ligada, além da "Equipe de rua", que já era pedida. US-COMVIS-077 e 065 · UC-CVATE-16.
+- A sugestão de dia e equipe só espera a volta do terceiro com a função "Serviço de terceiro" ligada. US-COMVIS-077 · UC-CVATE-17.
+
 ## [Unreleased] - 2026-12-30 — função desligada não prende a OS
 
 ### Fixed

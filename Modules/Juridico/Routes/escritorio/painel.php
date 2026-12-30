@@ -5,6 +5,7 @@
  * gestão de cada caso. Mesmo grupo do casos.php. O que é do gestor e o que está desligado é barrado no controller.
  */
 
+use App\Http\Middleware\SoComTodasAsContas;
 use Illuminate\Support\Facades\Route;
 use Modules\Juridico\Http\Controllers\EscritorioAcoesController as A;
 use Modules\Juridico\Http\Controllers\EscritorioPainelController as P;
@@ -15,7 +16,7 @@ Route::prefix('gestao')->name('painel.')->group(function () {
     Route::get('/', [P::class, 'painel'])->name('index');
     Route::get('quadro', [P::class, 'quadro'])->name('quadro');
     Route::get('publicacoes', [P::class, 'publicacoes'])->name('publicacoes');
-    Route::get('dinheiro', [P::class, 'dinheiro'])->name('dinheiro');
+    Route::get('dinheiro', [P::class, 'dinheiro'])->middleware(SoComTodasAsContas::class)->name('dinheiro');
     Route::get('equipe', [P::class, 'equipe'])->name('equipe');
     Route::get('cadastros', [P::class, 'cadastros'])->name('cadastros');
     Route::get('pre-cadastros', [P::class, 'precadastros'])->name('precadastros');
@@ -43,7 +44,7 @@ Route::prefix('gestao')->name('painel.')->group(function () {
     Route::post('cadastros/passos', [A::class, 'passo'])->name('passos');
     Route::post('cadastros/{tabela}/{id}/tirar', [A::class, 'tirar'])->whereNumber('id')->whereIn('tabela', ['feriados', 'passos'])->name('tirar');
     Route::post('cadastros/importar', [A::class, 'importar'])->name('importar');
-    Route::post('dinheiro/mes', [A::class, 'mes'])->name('dinheiro.mes');
+    Route::post('dinheiro/mes', [A::class, 'mes'])->middleware(SoComTodasAsContas::class)->name('dinheiro.mes');
     Route::post('pre-cadastros/link', [A::class, 'linkDoCadastro'])->name('precadastros.link');
     Route::post('pre-cadastros/{id}/{acao}', [A::class, 'decidirCadastro'])->whereNumber('id')->whereIn('acao', ['aceitar', 'recusar'])->name('precadastros.decidir');
     Route::post('funcoes/{funcao}', [A::class, 'funcao'])->name('funcoes.definir');
@@ -62,6 +63,6 @@ Route::prefix('casos/{id}/gestao')->whereNumber(['id', 'x', 'd', 'prazo'])->name
     Route::post('diligencia-aceitar/{x}', [A::class, 'aceitarDiligencia'])->name('diligencia.aceitar');
     Route::post('peca', [A::class, 'peca'])->defaults('acao', 'nova')->name('peca');
     Route::post('peca-{acao}/{x}', [A::class, 'peca'])->whereIn('acao', ['ver', 'versao', 'ia', 'pedir', 'aprovar', 'devolver', 'protocolar'])->name('peca.acao');
-    Route::post('{acao}/{x}', [A::class, 'financeiro'])->whereNumber('x')->whereIn('acao', ['contrato-encerrar', 'hora-tirar', 'despesa-tirar', 'custodia-estornar'])->name('contrato.encerrar');
+    Route::post('{acao}/{x}', [A::class, 'financeiro'])->whereNumber('x')->whereIn('acao', ['contrato-encerrar', 'hora-tirar', 'despesa-tirar', 'custodia-estornar', 'cobranca-receber'])->name('contrato.encerrar');
     Route::post('{acao}', [A::class, 'financeiro'])->whereIn('acao', ['contrato', 'exito', 'hora', 'fechar-horas', 'despesa', 'cobrar-despesas', 'custodia', 'prestacao'])->name('financeiro');
 });

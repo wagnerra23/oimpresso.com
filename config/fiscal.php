@@ -269,6 +269,13 @@ return [
     'inter_conferir_todas' => env('PAYMENTGATEWAY_INTER_CONFERIR_TODAS', false),
 
     /**
+     * Boleto do C6 pago no banco vira baixa pela conferência (UC-COB-33 e 35): a rotina
+     * `paymentgateway:c6-conferir-boletos` de hora em hora e o botão "Consultar" do detalhe da Cobrança. DESLIGADA:
+     * a rotina não roda, e o botão só diz que foi pago. Antes, rode o comando com --business=N --dry-run. Ligar é decisão [W].
+     */
+    'c6_conferir_boletos' => env('PAYMENTGATEWAY_C6_CONFERIR_BOLETOS', false),
+
+    /**
      * A mensalidade usa o valor e o ciclo editados na assinatura, e não os do plano. DESLIGADA: muda quanto
      * se cobra de quem tem os dois diferentes. Liste antes com `rb:conferir-assinaturas`. Ligar é decisão [W].
      */

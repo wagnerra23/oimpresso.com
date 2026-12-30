@@ -6,10 +6,12 @@ namespace Modules\Financeiro\Services\Jana;
 
 use App\Contracts\Jana\Ficha;
 use App\Contracts\Jana\FichaAoLado;
+use App\User;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Support\Carbon;
 use Modules\Financeiro\Services\ContasDoDia;
 use Modules\Financeiro\Services\FluxoCaixaService;
+use Modules\Financeiro\Services\Recursos\ContasDaLoja;
 
 /**
  * O caixa previsto ao lado da conversa da Jana, com a conta e a permissão de `/financeiro/fluxo`.
@@ -27,7 +29,8 @@ final class CaixaAoLado implements FichaAoLado
 
     public function ficha(Authorizable $usuario, int $businessId, int $id): ?Ficha
     {
-        if (! $usuario->can('financeiro.dashboard.view')) {
+        // O caixa soma a empresa inteira, como a tela do Fluxo: quem só vê a própria loja não o recebe (US-FIN-102).
+        if (! $usuario->can('financeiro.dashboard.view') || ($usuario instanceof User && app(ContasDaLoja::class)->limitada($businessId, $usuario))) {
             return null;
         }
         $n = max(7, min(30, $id));
@@ -40,7 +43,7 @@ final class CaixaAoLado implements FichaAoLado
         $temSaldo = $projecao['tem_saldo'];
 
         // US-FIN-102: "quanto tenho a receber e a pagar?" é tudo o que está em aberto, não só o que vence no prazo.
-        $aberto = $this->contas->ver($businessId, now()->toDateString());
+        $aberto = $this->contas->ver($businessId, now()->toDateString(), $usuario instanceof User ? $usuario : null);
         $dizer = fn (array $a): string => Ficha::reais($a['total']).($a['atrasado'] > 0 ? ', sendo '.Ficha::reais($a['atrasado']).' em atraso' : '');
 
         return new Ficha(

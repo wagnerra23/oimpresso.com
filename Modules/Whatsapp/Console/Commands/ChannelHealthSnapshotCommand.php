@@ -284,12 +284,16 @@ class ChannelHealthSnapshotCommand extends Command
                 .'Mensagens de clientes não estão entrando por ele.';
             $aviso = new AvisoDaLojaNotification($texto, '/atendimento/canais', "whatsapp_canal_caido:{$ch->id}:".$now->format('Y-m-d'));
             foreach (app(SupportAccessService::class)->equipeDaPlataforma() as $pessoa) {
-                DB::table('notifications')->insertOrIgnore([
+                $novo = DB::table('notifications')->insertOrIgnore([
                     'id' => Uuid::uuid5(Uuid::NAMESPACE_OID, "{$aviso->dia}:{$pessoa->id}")->toString(),
                     'type' => AvisoDaLojaNotification::class, 'notifiable_type' => User::class, 'notifiable_id' => $pessoa->id,
                     'data' => json_encode($aviso->toDatabase($pessoa), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                     'read_at' => null, 'created_at' => $now, 'updated_at' => $now,
                 ]);
+                if ($novo > 0) {
+                    app(\Modules\Whatsapp\Services\Centrifugo\TempoRealDoLayout::class)
+                        ->avisarSino((int) ($pessoa->business_id ?? 0), (int) $pessoa->id);
+                }
             }
         } catch (\Throwable $e) {
             Log::channel('single')->warning('whatsapp:channel-health-snapshot: falha ao avisar no sino: '.$e->getMessage());

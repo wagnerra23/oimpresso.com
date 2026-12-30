@@ -81,6 +81,8 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             // (antes iam para a empresa do superadmin que instalava). Nunca para o superadmin navegando.
             if ($businessId !== null) {
                 app(\Modules\ComunicacaoVisual\Services\CatalogoInicial::class)->garantirAoAbrir((int) $businessId);
+                // UC-CVMUD-22: a empresa que recebeu o pacote depois também abre com as funções ligadas.
+                app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligarPorPadraoAoAbrir((int) $businessId);
             }
             $materiais = $businessId === null
                 ? collect()
@@ -287,7 +289,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('os/{os}/etapa', [OrdemController::class, 'avancar'])
             ->whereNumber('os')->name('comvis.api.os.etapa');
         // US-COMVIS-007 · UC-PCV-25: tipos de instalação e os itens que o instalador marca no celular
-        // Funções que nascem desligadas (US-COMVIS-024): com a chave da empresa desligada, 404.
+        // Funções ligadas por empresa (US-COMVIS-024): com a chave da empresa desligada, 404.
         Route::put('recursos/{recurso}', [RecursosController::class, 'update'])->where('recurso', '[a-z_]+')->name('comvis.api.recursos.update');
         Route::post('instalacoes/{id}/remarcar', [InstalacaoMudancaController::class, 'remarcar'])->whereNumber('id')->name('comvis.api.instalacoes.remarcar');
         Route::post('instalacoes/{id}/cancelar', [InstalacaoMudancaController::class, 'cancelar'])->whereNumber('id')->name('comvis.api.instalacoes.cancelar');

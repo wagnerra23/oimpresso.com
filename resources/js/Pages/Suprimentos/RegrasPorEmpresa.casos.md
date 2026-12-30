@@ -18,7 +18,7 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Status: 🧪**
 
 ## UC-SUPRI-58 · Ninguém deixa de ver o custo de surpresa `[must]`
-- **Aceite:** Dado alguém que lançou transferência, ajuste ou cotação nos últimos 90 dias sem a permissão de ver preço de compra · Então a regra que esconde o custo não liga, nem pelo comando, e diz quem é · Quando a pessoa recebe a permissão · Então a regra liga.
+- **Aceite:** Dado alguém que lançou compra, pedido, devolução, estoque inicial, transferência, ajuste ou cotação nos últimos 90 dias sem a permissão de ver preço de compra · Então a regra que esconde o custo não liga, nem pelo comando, e diz quem é · Quando a pessoa recebe a permissão · Então a regra liga.
 - **Teste:** `tests/Feature/Estoque/RegrasPorEmpresaTest.php`
 - **Status: 🧪**
 

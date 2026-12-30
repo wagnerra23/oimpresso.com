@@ -17,9 +17,10 @@ export interface VariacaoDoLote {
   name: string;
   subSku: string;
   /** Compra sem imposto. */
-  defaultPurchasePrice: number;
-  purchasePriceIncTax: number;
-  profitPercent: number;
+  /** Custo e % de lucro vêm nulos para quem não vê o custo (UC-EST-92). */
+  defaultPurchasePrice: number | null;
+  purchasePriceIncTax: number | null;
+  profitPercent: number | null;
   /** Venda com imposto. */
   defaultSellPrice: number;
   /** Venda sem imposto. */
@@ -36,7 +37,7 @@ const quatroCasas = (n: number) => Math.round((n + Number.EPSILON) * 10_000) / 1
 const semImposto = (n: number, aliquota: number) => quatroCasas((n * 100) / (100 + aliquota));
 
 export function precosDaLinha(v: VariacaoDoLote, m: PrecosMexidos, aliquota: number, impostoMudou: boolean): Record<CampoDePreco, number> {
-  const compra = m.dpp_inc_tax !== undefined ? semImposto(m.dpp_inc_tax, aliquota) : (m.default_purchase_price ?? v.defaultPurchasePrice);
+  const compra = m.dpp_inc_tax !== undefined ? semImposto(m.dpp_inc_tax, aliquota) : (m.default_purchase_price ?? v.defaultPurchasePrice ?? 0);
   const compraMudou = DA_COMPRA.some((c) => m[c] !== undefined);
   const venda =
     m.sell_price_inc_tax !== undefined ? semImposto(m.sell_price_inc_tax, aliquota)
@@ -46,8 +47,8 @@ export function precosDaLinha(v: VariacaoDoLote, m: PrecosMexidos, aliquota: num
   const vendaMudou = DA_VENDA.some((c) => m[c] !== undefined);
   return {
     default_purchase_price: arredondar(compra),
-    dpp_inc_tax: arredondar(m.dpp_inc_tax ?? (compraMudou || impostoMudou ? somarPercentual(compra, aliquota) : v.purchasePriceIncTax)),
-    profit_percent: arredondar(m.profit_percent ?? (compraMudou || vendaMudou ? margemDe(compra, venda) : v.profitPercent)),
+    dpp_inc_tax: arredondar(m.dpp_inc_tax ?? (compraMudou || impostoMudou ? somarPercentual(compra, aliquota) : (v.purchasePriceIncTax ?? 0))),
+    profit_percent: arredondar(m.profit_percent ?? (compraMudou || vendaMudou ? margemDe(compra, venda) : (v.profitPercent ?? 0))),
     default_sell_price: arredondar(venda),
     sell_price_inc_tax: arredondar(m.sell_price_inc_tax ?? (vendaMudou || impostoMudou ? somarPercentual(venda, aliquota) : v.defaultSellPrice)),
   };

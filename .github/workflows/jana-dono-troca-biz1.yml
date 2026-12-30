@@ -5,13 +5,12 @@ name: Jana — troca o dono da empresa 1 para o Wagner-01 e manda um aviso de te
 # (scripts/deploy/jana-dono-troca-biz1.php, idempotente, com WHERE owner_id=1).
 # Depois lê de novo, confirma que a Jana reconhece o dono e manda UM aviso de teste só ao celular dele
 # (scripts/deploy/jana-aviso-dono-teste.php, 4 últimos dígitos). Nunca a cliente.
-# Rollback: o mesmo UPDATE de volta para 1. Roda uma vez quando este arquivo chega ao main.
+# Rollback: o mesmo UPDATE de volta para 1. Rodou uma vez quando este arquivo chegou ao main.
 
+# Disparo só à mão desde 2026-12-30: este arquivo já rodou ao chegar ao main, e com `push`
+# qualquer edição nele repetiria a gravação na empresa 1 em produção.
 on:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/jana-dono-troca-biz1.yml
+  workflow_dispatch:
 
 concurrency:
   group: jana-dono-troca-biz1
@@ -102,8 +101,11 @@ jobs:
       - name: Troca o owner_id da empresa 1 (1 → 635) e confere
         run: |
           set -uo pipefail
-          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php scripts/deploy/jana-dono-troca-biz1.php" | tee "$RUNNER_TEMP/troca.txt"
-          rc=${PIPESTATUS[0]}
+          # `|| rc=$?` na linha do comando: o runner roda este bloco com `bash -e`, e com pipefail
+          # um `rc=${PIPESTATUS[0]}` na linha de baixo nunca roda quando o comando falha
+          # (workflow-pipe-rc.test.mjs, UC-9).
+          rc=0
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php scripts/deploy/jana-dono-troca-biz1.php" | tee "$RUNNER_TEMP/troca.txt" || rc=$?
           { echo '## Troca do dono da empresa 1'; echo; echo '```json'; cat "$RUNNER_TEMP/troca.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $rc
 

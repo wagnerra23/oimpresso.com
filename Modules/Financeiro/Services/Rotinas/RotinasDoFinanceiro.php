@@ -37,19 +37,25 @@ final class RotinasDoFinanceiro
     {
     }
 
-    /** @return array<string, Rotina> nome curto da classe => rotina ligada na empresa e permitida à pessoa */
+    /** @return array<string, Rotina> nome curto da classe => rotina ligada na empresa, que a pessoa pode abrir e pode fazer */
     public function para(int $biz, User $quem): array
     {
         $ligadas = $this->recursos->daEmpresa($biz);
         $saida = [];
         foreach ($this->lojas->limitada($biz, $quem) ? self::DA_LOJA : self::TODAS as $classe) {
             $r = app($classe);
-            if (($ligadas[$r->chave()] ?? false) && collect($r->permissoes())->contains(fn (string $p) => $quem->can($p))) {
+            if (($ligadas[$r->chave()] ?? false) && self::tem($quem, $r->permissoes()) && ($r->paraFazer() === [] || self::tem($quem, $r->paraFazer()))) {
                 $saida[self::nomeCurto($classe)] = $r;
             }
         }
 
         return $saida;
+    }
+
+    /** @param list<string> $permissoes basta uma */
+    private static function tem(User $quem, array $permissoes): bool
+    {
+        return collect($permissoes)->contains(fn (string $p) => $quem->can($p));
     }
 
     /** @param class-string $classe */

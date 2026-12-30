@@ -29,11 +29,15 @@ use Throwable;
  */
 class ProximaPerguntaService
 {
+    /** Quem vai ler o bloco; null = o sistema. */
+    private ?int $userId = null;
+
     /**
      * Gera o bloco markdown das perguntas proativas, ou null (desligado / vazio / erro).
      */
-    public function gerarBloco(int $businessId, ?string $businessName = null): ?string
+    public function gerarBloco(int $businessId, ?string $businessName = null, ?int $userId = null): ?string
     {
+        $this->userId = $userId;
         if (! (bool) config('copiloto.advisor_questions.enabled', false)) {
             return null;
         }
@@ -137,7 +141,7 @@ class ProximaPerguntaService
      */
     protected function snapshot(int $businessId): array
     {
-        return (new BriefDiarioService($businessId))->snapshot();
+        return (new BriefDiarioService($businessId, $this->userId))->snapshot();
     }
 
     /**

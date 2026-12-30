@@ -51,12 +51,12 @@ interface PurchaseRow {
   supplier_business_name: string | null;
   status: PurchaseStatus;
   payment_status: PaymentStatus;
-  final_total: number;
-  amount_paid: number;
-  payment_due: number;
+  final_total: number | null;
+  amount_paid: number | null;
+  payment_due: number | null;
   added_by_name: string;
   return_exists: boolean;
-  return_due: number;
+  return_due: number | null;
   document: string | null;
   /** Onda 5 (Devolução V3.2): recebida e com algum item com saldo para devolver ao fornecedor. */
   pode_devolver?: boolean;
@@ -78,6 +78,8 @@ interface Option {
 
 interface Permissions {
   view: boolean;
+  /** A impressão traz os preços: some para quem não os vê. */
+  print?: boolean;
   create: boolean;
   update: boolean;
   delete: boolean;
@@ -98,8 +100,9 @@ interface Props {
 
 // ---------- Helpers ----------
 
-const brl = (v: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v ?? 0);
+/** Nulo = o servidor não manda o valor a quem não vê preço de compra (UC-EST-91). */
+const brl = (v: number | null) =>
+  v === null ? '—' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v ?? 0);
 
 const inteiro = (v: number) => v.toLocaleString('pt-BR');
 
@@ -354,11 +357,11 @@ function PurchaseIndex({ rows, total, filters, business_locations, suppliers, or
                   <td className="px-2"><PaymentPill s={r.payment_status} /></td>
                   <td className="px-2 text-right tabular-nums font-medium">{brl(r.final_total)}</td>
                   <td className="px-2 text-right tabular-nums">
-                    <span className={r.payment_due > 0 ? 'text-destructive-fg font-medium' : 'text-muted-foreground'}>
+                    <span className={(r.payment_due ?? 0) > 0 ? 'text-destructive-fg font-medium' : 'text-muted-foreground'}>
                       {brl(r.payment_due)}
                     </span>
                     {/* O valor devolvido não sai sozinho do "A pagar": sem este aviso, quem paga pela lista paga a mais. */}
-                    {r.return_due > 0.005 && r.payment_due > 0.005 && (
+                    {(r.return_due ?? 0) > 0.005 && (r.payment_due ?? 0) > 0.005 && (
                       <span className="block text-[11px] text-muted-foreground" data-contract="devolucao-a-acertar">
                         devolução a acertar: {brl(r.return_due)}
                       </span>
@@ -371,7 +374,7 @@ function PurchaseIndex({ rows, total, filters, business_locations, suppliers, or
                           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                       )}
-                      {permissions.view && (
+                      {permissions.view && permissions.print !== false && (
                         <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => window.open(`/purchases/print/${r.id}`, '_blank')} title="Imprimir" aria-label={`Imprimir compra ${r.ref_no}`}>
                           <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>

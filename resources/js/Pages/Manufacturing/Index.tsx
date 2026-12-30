@@ -38,7 +38,7 @@ interface Production {
   transaction_date: string | null;
   location_name: string | null;
   /** `transactions.final_total` — valor GRAVADO na criação, não recalculado. */
-  final_total: number;
+  final_total: number | null;
   mfg_is_final: number;
   // US-MANU-004 (§4.5) — as 3 colunas novas + o que a coluna Produto mostra na 2ª linha.
   produto: string;
@@ -50,14 +50,14 @@ interface Production {
   /** `mfg_wasted_units` — perdidas na produção, fora de `quantidade`. */
   perdidas: number;
   /** `final_total / quantidade`, com guard de divisão por zero no Service. */
-  custo_unitario: number;
+  custo_unitario: number | null;
 }
 
 interface Summary {
   total_count: number;
   final_count: number;
   pending_count: number;
-  total_value: number;
+  total_value: number | null;
 }
 
 interface FiltersState {
@@ -116,11 +116,13 @@ function applyFilter(current: FiltersState, patch: Partial<FiltersState>) {
   });
 }
 
-function formatCurrency(value: number): string {
+/** O servidor manda nulo a quem não vê o custo: aparece "—", nunca zero (UC-OP-26). */
+function formatCurrency(value: number | null | undefined): string {
+  if (value === null || value === undefined) return '—';
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL',
-  }).format(value ?? 0);
+  }).format(value);
 }
 
 /** Quantidade produzida com 2 casas — §4.5 mostra `num(op.qtd, 2)`. */
@@ -392,7 +394,7 @@ function Index({ productions = [], paginacao, custo_da_lista, summary, kpis, bus
         <KpiCard
           className={KPI_LEITURA}
           label="Valor total"
-          value={formatCurrency(indicadores?.total_value ?? 0)}
+          value={formatCurrency(indicadores ? indicadores.total_value : 0)}
           description={recorteDosIndicadores ? 'ordens no filtro de local e data' : 'todas as ordens cadastradas'}
         />
       </div>

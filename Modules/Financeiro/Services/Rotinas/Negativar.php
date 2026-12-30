@@ -30,6 +30,11 @@ final class Negativar extends Rotina
         return 'negativacao';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.titulo.aprovar'];
+    }
+
     public function permissoes(): array
     {
         return ['financeiro.titulo.aprovar'];

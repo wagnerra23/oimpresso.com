@@ -115,3 +115,17 @@ it('UC-VLOJ-811 · recebimento de venda com o dinheiro já devolvido não se exc
     $excluir($id('custom_pay_1'))->assertJson(['success' => true]);
     expect($this->getJson("/sells/{$venda}/sheet-data")->json('excluir_pagamentos'))->toBe([]);
 });
+
+it('UC-S19 · devolver na hora não oferece a vaga 3 sem nome; a página aberta antes ainda grava com ela', function () {
+    app(RegrasDaLoja::class)->definir($this->biz, 'devolver_na_hora', true);
+    $formas = array_fill_keys(['cash', 'custom_pay_3', 'custom_pay_4'], ['is_enabled' => 1]);
+    DB::table('business_locations')->where('id', $this->loja->loc)->update(['default_payment_accounts' => json_encode($formas)]);
+    DB::table('business')->where('id', $this->biz)->update(['custom_labels' => null]);
+    $venda = ($this->vender)(['cash' => 100]);
+    $oferecidas = fn (): array => array_column(($this->naTela)($venda)['financeiro']['devolver']['formas'], 'valor');
+    expect($oferecidas())->toBe(['cash', 'custom_pay_4']);
+    ($this->devolver)($venda, 1, ['opcao' => 'devolver', 'metodo' => 'custom_pay_3'])->assertOk();
+
+    DB::table('business')->where('id', $this->biz)->update(['custom_labels' => json_encode(['payments' => ['custom_pay_3' => 'Permuta']])]);
+    expect($oferecidas())->toBe(['cash', 'custom_pay_3', 'custom_pay_4']);
+});
