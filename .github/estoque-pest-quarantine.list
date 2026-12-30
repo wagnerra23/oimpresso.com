@@ -119,6 +119,11 @@
 #   ProdutoBomContratoTest — UC-PBOM-02 CORRIGIDO (variação amarrada ao produto-dono no
 #     ProductBomController). Irmãos já verdes (UC-PBOM-01/03/04 = pass).
 
+# 2026-12-30 — editar a compra da nota troca o custo do cadastro (UC-EST-53/89). Medido no #13765, job
+# 163569344489: 4 failed (0 no lugar de 7; 20 no lugar de 22) e o controle pela Situação verde. É eixo VALOR:
+# o conserto é decisão [W]. Sai daqui no PR do conserto.
+tests/Feature/Estoque/EditarCompraDaNotaCustoTest.php  # FAILING-FIRST: Purchase/Edit não manda bonificacao nem custo_do_cadastro
+
 # ─────────────────────────────────────────────────────────────────────────────
 # (B) ESVAZIADO em 2026-09-18 — os 14 `Wave2*` foram PROVADOS e entraram no run-set.
 #

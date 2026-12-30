@@ -23,6 +23,9 @@ use Tests\Support\SuprimentosFixture as S;
  * Situação ou por Editar) e US-COM-003 (o custo leva o IPI e o ST do item). O caso por Situação é o controle: se ele
  * também falhar, o defeito é do preparo, não do código.
  *
+ * Confirmada em 2026-12-30 (lane Estoque, job 163569344489): os 4 casos por Editar falham e o controle passa. Por
+ * isso o arquivo está em `.github/estoque-pest-quarantine.list`, de onde sai no PR do conserto.
+ *
  * Eixo VALOR (Tier 0): o teste prova, e o conserto é decisão [W]. Empresa 98; CNPJ, chave e nomes são fictícios.
  *
  * @covers-us US-COM-003
