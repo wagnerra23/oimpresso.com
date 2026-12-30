@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 11 |
 | Telas (.tsx) | 2 |
 | Telas com `casos.md` | 2 |
-| UC declarados | 29 |
-| UC com teste que os cita | 28 |
+| UC declarados | 30 |
+| UC com teste que os cita | 29 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -46,7 +46,6 @@ authority: generated
 | US-KB-012 | `desconhecido` | — Série histórica da saúde do KB (`kb:health-check --snapshot`) — ✅ |
 | US-KB-013 | `desconhecido` | — Grafo de governança em `/ads/admin/graph` — ✅ (tela `draft`) |
 | US-KB-014 | `desconhecido` | — Memória e fonte de meta da Jana servidas pelo KB — ✅ |
-| US-KB-016 | `desconhecido` | — Níveis de acesso: equipe e interno (regra pronta · leitura na tela `_pendente_ |
 
 ## UC por status
 
@@ -81,6 +80,7 @@ authority: generated
 | UC-KBV2-16 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-17 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-18 | Index.v2 | 🧪 aguarda veredito da lane |
+| UC-KBV2-19 | Index.v2 | 🧪 aguarda veredito da lane |
 
 ---
 

@@ -1361,7 +1361,7 @@
 - **US-KB-013** — Grafo de governança em `/ads/admin/graph` — ✅ (tela `draft`)
 - **US-KB-014** — Memória e fonte de meta da Jana servidas pelo KB — ✅
 - **US-KB-015** — Seis categorias e os manuais do Essenciais na `/kb` — ✅
-- **US-KB-016** — Níveis de acesso: equipe e interno (regra pronta · leitura na tela `_pendente_`)
+- **US-KB-016** — Níveis de acesso: equipe e interno — ✅ (desligado por empresa)
 
 ## Autopecas
 

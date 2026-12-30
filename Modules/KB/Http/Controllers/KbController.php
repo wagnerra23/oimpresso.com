@@ -10,6 +10,8 @@ use Modules\KB\Entities\KbCategory;
 use Modules\KB\Entities\KbDecisionTree;
 use Modules\KB\Entities\KbPath;
 use Modules\KB\Entities\KbSubcategory;
+use Modules\KB\Http\Middleware\LeituraDaKb;
+use Modules\KB\Services\AcessoDaKb;
 use Modules\KB\Services\KbArticleService;
 
 /**
@@ -27,6 +29,8 @@ use Modules\KB\Services\KbArticleService;
  *   - /copiloto/memoria (runtime facts, LGPD opt-out usuário-final, fica no Copiloto)
  *   - /memcofre/memoria (Cofre de Memórias / DocVault — workflow ingest→inbox)
  *
+ * Abre a quem gerencia e, na empresa com os níveis ligados, a quem só lê ({@see LeituraDaKb}).
+ *
  * Permissão Spatie atual: `jana.mcp.memory.manage` (mantida pra evitar
  * migration de rename — dívida técnica registrada pra rename em PR separado
  * pra `kb.manage` ou `kb.softdelete`).
@@ -43,7 +47,7 @@ class KbController extends Controller
     public function __construct()
     {
         $this->middleware('auth');
-        $this->middleware('can:jana.mcp.memory.manage');
+        $this->middleware(LeituraDaKb::class);
     }
 
     /**
@@ -83,6 +87,8 @@ class KbController extends Controller
     public function indexV2(Request $request, KbArticleService $articles): Response
     {
         $user = $request->user();
+        // Quem só lê não recebe trilha, árvore nem botão que a rota recusaria.
+        $gere = app(AcessoDaKb::class)->gere($user);
 
         // buildListQuery já é scopado pelo global scope + aplica os filtros da query.
         // 1 página com todos os nós do business (a tela filtra no cliente).
@@ -114,12 +120,13 @@ class KbController extends Controller
             // Trilhas e árvores de decisão da empresa (charter Index.v2 §1, US-KB-004/005).
             // Só abrem num diálogo, então vão adiadas: a primeira pintura não espera por elas.
             // Escopo de empresa vem do BelongsToBusinessTrait dos models (ADR 0093).
-            'paths'          => Inertia::defer(fn () => $this->buildPathsPayload()),
-            'decision_trees' => Inertia::defer(fn () => $this->buildDecisionTreesPayload()),
+            'paths'          => Inertia::defer(fn () => $gere ? $this->buildPathsPayload() : []),
+            'decision_trees' => Inertia::defer(fn () => $gere ? $this->buildDecisionTreesPayload() : []),
             'can' => [
-                'write'                => (bool) ($user?->can('kb.write') ?? false),
-                'favorite'             => true,
-                'comment'              => (bool) ($user?->can('kb.comment') ?? false),
+                'write'                => $gere && (bool) $user?->can('kb.write'),
+                'favorite'             => $gere,
+                'paths'                => $gere,
+                'comment'              => $gere && (bool) $user?->can('kb.comment'),
                 // `kb.ai.ask` — o nome DECLARADO no registry (Resources/permissions.php)
                 // e o mesmo que o endpoint exige (`KbAiController`: can:kb.ai.ask|jana.mcp.memory.manage).
                 // Era `kb.ai`, que não existe em lugar nenhum: o flag caía sempre em false
@@ -127,8 +134,8 @@ class KbController extends Controller
                 // teria liberado. Achado pelo permission-drift (US-GOV-059).
                 'ai_ask'               => (bool) ($user?->can('kb.ai.ask') ?? false),
                 'graph_view'           => true,
-                'publish_path'         => (bool) ($user?->can('kb.write') ?? false),
-                'publish_troubleshoot' => (bool) ($user?->can('kb.write') ?? false),
+                'publish_path'         => $gere && (bool) $user?->can('kb.write'),
+                'publish_troubleshoot' => $gere && (bool) $user?->can('kb.write'),
             ],
         ]);
     }

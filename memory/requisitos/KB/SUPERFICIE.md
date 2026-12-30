@@ -40,6 +40,10 @@ module: KB
 - [StoreKbNodeRequest.php](../../../Modules/KB/Http/Requests/StoreKbNodeRequest.php)
 - [StoreKbPathRequest.php](../../../Modules/KB/Http/Requests/StoreKbPathRequest.php)
 
+## Middleware
+
+- [LeituraDaKb.php](../../../Modules/KB/Http/Middleware/LeituraDaKb.php)
+
 ## Services
 
 - [AcessoDaKb.php](../../../Modules/KB/Services/AcessoDaKb.php)
