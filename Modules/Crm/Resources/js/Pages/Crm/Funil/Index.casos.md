@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do vendedor + critério de aceite verificável (Dado/Quando/Então)
 por_que: o funil mostra valores de negócio e clientes. Errar o escopo vaza negócio de outra empresa; errar a etapa final deixa um ganho voltar a aberto e distorce a previsão.
 owner: wagner
-last_run: "2026-12-28"
-last_run_nota: "2026-12-24: soma e quantidade da coluna vêm do banco; o casco do sistema (menu) faltava e entrou; com funções ligadas, funis próprios, motivo da perda, vários de uma vez, planilha e WhatsApp. UCs 01 a 06 relidos contra o diff; o 06 passa a somar a etapa inteira, não só os cartões à mostra. 2026-12-14 onda F-backend: busca e filtro por responsável no servidor; KPIs seguem do funil inteiro (UC-CRMFN-06). 2026-12-14 onda F de usabilidade (só apresentação): mover recusado avisa e recarrega o quadro, erros do Novo negócio ligados ao campo, \"Criar negócio\" desativado diz o que falta, carga adiada com \"Tentar de novo\". Valor e conta não mudaram; UCs relidos contra o diff, nenhum muda. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
+last_run: "2026-12-30"
+last_run_nota: "2026-12-30: a planilha segue a busca e o responsável da tela (UC-VDNEG-21); os outros casos foram relidos contra o diff e não mudam. 2026-12-24: soma e quantidade da coluna vêm do banco; o casco do sistema (menu) faltava e entrou; com funções ligadas, funis próprios, motivo da perda, vários de uma vez, planilha e WhatsApp. UCs 01 a 06 relidos contra o diff; o 06 passa a somar a etapa inteira, não só os cartões à mostra. 2026-12-14 onda F-backend: busca e filtro por responsável no servidor; KPIs seguem do funil inteiro (UC-CRMFN-06). 2026-12-14 onda F de usabilidade (só apresentação): mover recusado avisa e recarrega o quadro, erros do Novo negócio ligados ao campo, \"Criar negócio\" desativado diz o que falta, carga adiada com \"Tentar de novo\". Valor e conta não mudaram; UCs relidos contra o diff, nenhum muda. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
 ---
 
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): mudou margens da ficha, nomes de etapa por extenso e leitura do cartão fechado (UC-VDNEG-17 a 19). Os testes da área (Vendas, em MySQL local, e crm-vendas-telas.test.tsx) foram reexecutados e passam; os outros casos não mudam de texto. -->
@@ -219,3 +219,16 @@ Chamada repetida com nao_repetir devolve o contato e o negócio que já existem.
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php` — `UC-VDINT-07 · chamada repetida com nao_repetir devolve o contato e o negócio que já existem`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-21 · A planilha segue a busca e o responsável da tela · `must` [T0]
+
+**Dado** o quadro com uma busca, um responsável ou os dois
+**Quando** clico em "Baixar planilha"
+**Então** o arquivo traz os mesmos negócios que o quadro, só desta empresa · sem filtro, traz todos · responsável inválido é ignorado nos dois.
+
+- **Teste (servidor):** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` — `UC-VDNEG-21 · a planilha traz os mesmos negócios que o quadro com a busca e o responsável da tela [T0]`.
+- **Teste (tela):** `tests/js/crm-vendas-telas.test.tsx` — `a planilha leva a busca, o responsável e o funil que estão na tela`.
+
+Status: 🧪 — o veredito do CI entra no manifesto quando a lane rodar no PR.

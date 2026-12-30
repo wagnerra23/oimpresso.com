@@ -212,6 +212,29 @@ it('UC-VDNEG-12 · exporta o funil em planilha, com acento, e texto perigoso nã
     expect($csv)->toContain('Previsão')->toContain("'=2+2")->toContain('1234,50')->not->toContain('Da vizinha');
 });
 
+it('UC-VDNEG-21 · a planilha traz os mesmos negócios que o quadro com a busca e o responsável da tela [T0]', function (string $filtro, array $esperados) {
+    vdLigar('negocio_completo');
+    [$ana, $beto] = [vdPessoa('ana'), vdPessoa('beto')];
+    $n = [
+        'titulo' => vdNegocio($ana, ['titulo' => 'Placa Xisto da frente']),
+        'cliente' => vdNegocio($beto, ['contact_id' => vdContato(['name' => 'Xisto Lima'])]),
+        'empresa' => vdNegocio($ana, ['contact_id' => vdContato(['supplier_business_name' => 'Gráfica Xisto'])]),
+        'outro' => vdNegocio($ana, ['titulo' => 'Sem relação']),
+    ];
+    vdNegocio(vdPessoa('eva', biz: 99), ['titulo' => 'Xisto da vizinha'], 99);
+    $filtro = str_replace('{ana}', (string) $ana->id, $filtro);
+    $quadro = array_column(vdProp($ana, "/crm/funil?{$filtro}", 'Crm/Funil/Index', 'negocios'), 'id');
+    $linhas = array_slice(explode("\n", trim($this->actingAs($ana)->get("/crm/funil/exportar?{$filtro}")->assertOk()->streamedContent())), 1);
+    $planilha = array_map(fn ($l) => (int) str_getcsv($l, ';', '"', '')[0], $linhas);
+    expect($planilha)->toEqualCanonicalizing(array_map(fn ($k) => $n[$k], $esperados))->toEqualCanonicalizing($quadro);
+})->with([
+    'busca' => ['q=Xisto', ['titulo', 'cliente', 'empresa']],
+    'busca e responsável' => ['q=Xisto&responsavel={ana}', ['titulo', 'empresa']],
+    'busca sem resultado' => ['q=NadaComEsteNome', []],
+    'responsável inválido é ignorado, como na tela' => ['q=Xisto&responsavel=abc', ['titulo', 'cliente', 'empresa']],
+    'sem filtro' => ['', ['titulo', 'cliente', 'empresa', 'outro']],
+]);
+
 it('UC-CRMFN-07 · com mais de 100 negócios na etapa, a soma da coluna vem do banco e bate com o topo', function () {
     $u = vdPessoa('ana');
     $c = vdContato();
