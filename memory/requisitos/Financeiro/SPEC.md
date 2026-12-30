@@ -3035,6 +3035,42 @@ Além da permissão para abrir, a rotina que grava pede a da ação: lançar, re
 - [x] Com dezenas de milhares de linhas conciliadas a regra continua, e a linha que chega agora não perde a vez para as que esperam.
 - [x] Multi-tenant Tier 0: conta de outra empresa não conta.
 
+### US-FIN-116 · Cobrança que o cliente já pagou não é cancelada — **P0**
+
+> owner: — · priority: p0 · status: done · type: story
+
+**Implementado em:** `Modules/PaymentGateway/Services/PaymentGatewayService.php` · `Modules/PaymentGateway/Exceptions/CobrancaJaPagaException.php` · `Modules/PaymentGateway/Services/CobrancaDoAppGateway.php` · `Modules/PaymentGateway/Listeners/LancarPagamentoDaCobrancaNaVenda.php` · `Modules/PaymentGateway/Jobs/CancelarCobrancasDaVendaJob.php`
+
+**Testado em:** `Modules/PaymentGateway/Tests/Feature/CancelarCobrancaJaPagaContratoTest.php`
+
+O aviso de pagamento pode chegar depois do pagamento. Antes de cancelar, o sistema pergunta ao banco. Vale em todas as empresas e em toda porta que cancela: aplicativo, Pix no caixa, venda cancelada, mensalidade, boleto reemitido e link de pagamento. Nenhum valor gravado muda.
+
+| Situação no banco | Resultado |
+|---|---|
+| Em aberto | cancela no banco e aqui |
+| Paga | recusa e nada muda; devolver o dinheiro é o estorno |
+| Sem resposta | não cancela; dá para tentar de novo |
+| Já cancelada | só grava aqui |
+| Banco por arquivo | entra no próximo arquivo |
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor já gravado muda. Exemplo: venda de 100,00 cancelada, com a cobrança já paga no banco e o aviso chegando depois.
+
+| O aviso chega | Resultado |
+|---|---|
+| Pagamentos da venda cancelada | nenhum |
+| Situação da venda | cancelada, sem pagamento |
+| Pagamentos sem destino, na Cobrança | 100,00, motivo "Venda cancelada" |
+| Alerta da empresa | "Venda cancelada recebeu pagamento", um por venda |
+| Venda que segue viva | 100,00, paga |
+
+**Aceite:**
+- [x] Paga no banco: nenhum pedido de cancelamento sai.
+- [x] O aviso que entra durante o pedido vale: a cobrança continua paga.
+- [x] Paga, recusada e sem resposta têm textos diferentes no aplicativo.
+- [x] Na venda cancelada, a cobrança paga vira alerta e a outra é cancelada.
+- [x] O pagamento que chega depois da venda cancelada vira pendência e alerta, uma vez só, também no boleto da conta e na cobrança já cancelada.
+- [x] Dar como perda a mensalidade que o cliente já pagou é recusado com esse motivo.
+
 ### US-FIN-110 · ICMS-ST cobrado na venda não é receita na DRE, em todas as empresas — **P1**
 
 > owner: — · priority: p1 · status: done · type: story

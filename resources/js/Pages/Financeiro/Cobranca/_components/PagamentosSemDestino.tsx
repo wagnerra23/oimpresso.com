@@ -61,6 +61,7 @@ const MOTIVO: Record<string, string> = {
   titulo_nao_encontrado: 'Título não encontrado',
   sem_conta: 'Sem conta bancária',
   cobranca_cancelada: 'Cobrança estava cancelada',
+  venda_cancelada: 'Venda cancelada',
   pago_a_mais: 'Pago a mais que o que faltava',
   devolvido_pelo_banco: 'O banco devolveu ao cliente',
 };

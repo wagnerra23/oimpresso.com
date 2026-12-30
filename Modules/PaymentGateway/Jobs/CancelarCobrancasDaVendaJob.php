@@ -111,25 +111,48 @@ class CancelarCobrancasDaVendaJob implements ShouldQueue
      */
     public function failed(\Throwable $exception): void
     {
+        self::alertar($this->businessId, $this->transactionId, 'Venda cancelada com cobrança não cancelada no banco', "Venda #{$this->transactionId}: {$exception->getMessage()}");
+    }
+
+    /** O cliente pagou a cobrança de uma venda já cancelada, e o dinheiro virou pendência. Cobrança de outra coisa, ou de venda viva: nada. */
+    public static function avisarPagamento(Cobranca $cobranca): void
+    {
+        $biz = (int) $cobranca->getAttribute('business_id');
+        $origem = (int) $cobranca->getAttribute('origem_id');
+        $venda = match ($cobranca->getAttribute('origem_type')) {
+            'sale' => $origem,
+            'fin_titulo' => (int) DB::table('fin_titulos')->where('business_id', $biz)->where('id', $origem)->where('origem', 'venda')->value('origem_id'),
+            default => 0,
+        };
+        $numero = $venda === 0 ? null : DB::table('transactions')->where('business_id', $biz)->where('id', $venda)->where('type', 'sell')->where('status', 'cancelled')->value('invoice_no');
+        if ($numero !== null) {
+            self::alertar($biz, $venda, 'Venda cancelada recebeu pagamento',
+                "Venda {$numero}: o cliente pagou a cobrança #{$cobranca->getKey()}. O dinheiro está em Financeiro, Cobrança, esperando decisão.");
+        }
+    }
+
+    /** Um alerta por venda cancelada: o mais novo toma o lugar. Falha ao gravar não derruba quem chamou. */
+    private static function alertar(int $businessId, int $transactionId, string $titulo, string $descricao): void
+    {
         try {
             $agora = now();
-            $chave = sprintf('%s:%d:%d', self::TIPO_ALERTA, $this->businessId, $this->transactionId);
+            $chave = sprintf('%s:%d:%d', self::TIPO_ALERTA, $businessId, $transactionId);
             $dados = [
                 'severidade' => 'high',
-                'titulo' => 'Venda cancelada com cobrança ainda aberta no banco',
-                'descricao' => mb_substr("Venda #{$this->transactionId}: {$exception->getMessage()}", 0, 1000),
-                'metadata' => json_encode(['origem' => self::class, 'transaction_id' => $this->transactionId], JSON_UNESCAPED_UNICODE),
+                'titulo' => $titulo,
+                'descricao' => mb_substr($descricao, 0, 1000),
+                'metadata' => json_encode(['origem' => self::class, 'transaction_id' => $transactionId], JSON_UNESCAPED_UNICODE),
                 'updated_at' => $agora,
             ];
             DB::table('mcp_alertas_eventos')->where('chave_idempotencia', $chave)->exists()
                 ? DB::table('mcp_alertas_eventos')->where('chave_idempotencia', $chave)->update($dados)
                 : DB::table('mcp_alertas_eventos')->insert($dados + [
-                    'business_id' => $this->businessId, 'tipo' => self::TIPO_ALERTA,
+                    'business_id' => $businessId, 'tipo' => self::TIPO_ALERTA,
                     'chave_idempotencia' => $chave, 'status' => 'aberto',
                     'criado_em' => $agora, 'created_at' => $agora,
                 ]);
         } catch (\Throwable $t) {
-            Log::error('CancelarCobrancasDaVendaJob: alerta não gravado', ['business_id' => $this->businessId, 'erro' => $t->getMessage()]);
+            Log::error('CancelarCobrancasDaVendaJob: alerta não gravado', ['business_id' => $businessId, 'erro' => $t->getMessage()]);
         }
     }
 }

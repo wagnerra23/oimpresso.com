@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Modules\PaymentGateway\Exceptions\CobrancaJaPagaException;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Services\CobrancaVivaDaDivida;
 use Modules\RecurringBilling\Events\AssinaturaAtualizada;
@@ -42,7 +43,7 @@ class AssinaturaCobrancaService
      *
      * Retorno:
      *   ['ok' => true,  'gateway_call' => bool, 'skipped' => 'already_canceled'?]
-     *   ['ok' => false, 'error' => string, 'http_status' => int]
+     *   ['ok' => false, 'error' => string, 'http_status' => int, 'ja_paga' => ?bool] ja_paga: o cliente pagou e o aviso não chegou
      *
      * Idempotência: se já canceled, retorna ok sem repetir.
      * Guard: invoice paga retorna 422 (use estorno em vez de cancelamento).
@@ -163,7 +164,8 @@ class AssinaturaCobrancaService
                 'ok' => false,
                 'gateway' => $invoice->gateway,
                 'error' => $e->getMessage(),
-                'http_status' => 502,
+                'ja_paga' => $e instanceof CobrancaJaPagaException,
+                'http_status' => $e instanceof CobrancaJaPagaException ? 422 : 502,
                 'invoice' => $invoice,
             ];
         }
@@ -198,7 +200,8 @@ class AssinaturaCobrancaService
                 'ok' => false,
                 'gateway' => $invoice->gateway,
                 'error' => $e->getMessage(),
-                'http_status' => 502,
+                'ja_paga' => $e instanceof CobrancaJaPagaException,
+                'http_status' => $e instanceof CobrancaJaPagaException ? 422 : 502,
                 'invoice' => $invoice,
             ];
         }

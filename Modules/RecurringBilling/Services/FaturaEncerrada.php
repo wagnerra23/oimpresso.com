@@ -47,17 +47,19 @@ final class FaturaEncerrada
             return [$f, $centavos];
         });
         try {
-            $ok = (bool) ($this->cobrancas->cancelInvoice($businessId, $faturaId, 'ACERTOS')['ok'] ?? false);
+            $r = $this->cobrancas->cancelInvoice($businessId, $faturaId, 'ACERTOS');
         } catch (\Throwable $e) {
             report($e);
-            $ok = false;
+            $r = [];
         }
-        if (! $ok) {
+        if (! ($r['ok'] ?? false)) {
             DB::transaction(function () use ($businessId, $faturaId): void {
                 $f = $this->travar($businessId, $faturaId);
                 $f->update(['metadata' => array_diff_key((array) $f->metadata, ['perda' => 1])]);
             });
-            throw new DomainException('O banco não cancelou a cobrança desta fatura, e o cliente ainda poderia pagar. Cancele no banco e tente de novo.');
+            throw new DomainException(($r['ja_paga'] ?? false)
+                ? 'O cliente já pagou esta fatura, então ela não é perda. Assim que o aviso do banco chegar, ela aparece como paga.'
+                : 'O banco não cancelou a cobrança desta fatura, e o cliente ainda poderia pagar. Cancele no banco e tente de novo.');
         }
         $this->registrar($f, sprintf('Fatura %s dada como perda, %s: %s.', $f->numero_documento, ContratoDaMensalidade::reais($centavos), $motivo), $usuario);
 

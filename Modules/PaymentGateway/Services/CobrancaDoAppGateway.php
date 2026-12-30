@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
+use Modules\PaymentGateway\Exceptions\CobrancaJaPagaException;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\DriverNotSupportedException;
 use Modules\PaymentGateway\Exceptions\EmissaoSemRespostaException;
@@ -145,8 +146,12 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
         }
         try {
             $this->gateway->cancelar($cobranca, $motivo);
+        } catch (CobrancaJaPagaException $e) {
+            throw new FalhaCobranca('nao_cancelavel', 'Cobrança já paga não pode ser cancelada.', $e);
         } catch (PaymentGatewayException $e) {
-            throw new FalhaCobranca('provedor_indisponivel', 'O banco não respondeu. Tente de novo em instantes.', $e);
+            throw new FalhaCobranca('provedor_indisponivel', $e instanceof GatewayUnavailableException && $e->recusado()
+                ? 'O banco recusou o cancelamento. A cobrança continua valendo.'
+                : 'O banco não respondeu. Tente de novo em instantes.', $e);
         }
 
         // Quem cancelou e por quê (UC-COB-15). O motivo é texto do usuário: fica no log da

@@ -5,9 +5,10 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-29"
+last_run: "2026-12-30"
 ---
 
+> ℹ️ **`last_run` 2026-12-29 → 2026-12-30 (G-6): nascem UC-COB-27..31 (cancelar).** O `Index.tsx` não muda; a regra é do servidor e vale também para o aplicativo. Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` 2026-12-24 → 2026-12-29 (G-6): nasce UC-COB-25.** O `Index.tsx` mudou no #13426 (UC-COB-24). Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` 2026-12-24 → 2026-12-29 (G-6): nasce UC-COBJ-08.** O `Index.tsx` mudou no #13426 (atalho e faixa dos arquivos do Inter, já no UC-COB-24); este PR não mexe na tela. Os demais UCs foram relidos, não reexecutados.
 
@@ -217,6 +218,32 @@ Pedido [W] 2026-12-24: a troca de arquivos fluida para quem usa ("Construir a te
 - **Teste:** `Modules/Financeiro/Tests/Feature/ContaParaBoletoContratoTest.php` (MySQL) · `tests/js/cobranca-nova-valor-ptbr.test.tsx`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
 
+## UC-COB-27 · Cobrança que o cliente já pagou não é cancelada `[must]`
+- **Origem:** US-FIN-116. O aviso do banco pode chegar depois do pagamento, e até lá a cobrança aparece em aberto aqui.
+- **Aceite:** Dado uma cobrança em aberto aqui e paga no banco · Quando alguém ou uma rotina a cancela, por qualquer porta · Então o sistema pergunta ao banco antes, recusa e nada muda. Em aberto lá também, cancela.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/CancelarCobrancaJaPagaContratoTest.php` (MySQL).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
+## UC-COB-28 · Sem resposta do banco, não cancela `[must]`
+- **Aceite:** Dado o banco fora do ar · Quando cancelo · Então nada é pedido nem gravado, e posso tentar de novo. Já cancelada no banco, só grava aqui. O banco por arquivo não responde na hora: o pedido entra no próximo arquivo.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/CancelarCobrancaJaPagaContratoTest.php` (MySQL).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
+## UC-COB-29 · O aviso de pagamento que chega durante o cancelamento vale `[must]`
+- **Aceite:** Dado o pedido de cancelamento em curso · Quando o aviso de pagamento entra antes de gravar · Então a cobrança continua paga, com o valor recebido.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/CancelarCobrancaJaPagaContratoTest.php` (MySQL).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
+## UC-COB-30 · O aplicativo diz por que não cancelou `[must]`
+- **Aceite:** Paga: "Cobrança já paga não pode ser cancelada." Recusada: "O banco recusou o cancelamento. A cobrança continua valendo." Sem resposta: "O banco não respondeu. Tente de novo em instantes."
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/CancelarCobrancaJaPagaContratoTest.php` (MySQL).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
+## UC-COB-31 · Venda cancelada com cobrança já paga avisa a empresa `[must]`
+- **Aceite:** Dado uma venda cancelada com uma cobrança paga e outra em aberto · Quando a rotina cancela as duas · Então a em aberto cai, a paga fica como está, e o alerta diz que o cliente já pagou. · Quando o aviso do banco chega · Então nada entra na venda cancelada: o valor aparece em "boletos pagos sem título" com o motivo "Venda cancelada", e a empresa recebe um alerta.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/CancelarCobrancaJaPagaContratoTest.php` (MySQL).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.
@@ -225,6 +252,7 @@ Pedido [W] 2026-12-24: a troca de arquivos fluida para quem usa ("Construir a te
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-30 · [W+C] `UC-COB-27..31` (US-FIN-116): cancelar pergunta ao banco antes e nunca grava por cima de cobrança paga; o pagamento que chega depois da venda cancelada vira pendência.
 - 2026-12-29 · [W+C] `UC-COB-25`: a conta destino da "Nova cobrança" segue a conta em que o banco foi ligado, e só vem escolhida se tiver banco.
 - 2026-12-24 · [W+C] `UC-COB-24`: faixa com o passo de hoje do Inter e atalho "Arquivos do Inter".
 - 2026-12-24 · [W+C] `UC-COB-23` (US-FIN-103): pagamento devolvido pelo banco vira pendência, com três saídas.
