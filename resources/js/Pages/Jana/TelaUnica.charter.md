@@ -24,7 +24,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 21
+charter_version: 22
 permissao: jana.access
 ---
 
@@ -49,7 +49,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Em Tarefas, a agenda de hoje do dono (Google ou Outlook conectados) aparece antes das rotinas, com o choque de horário marcado.
 - Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code), também depois de recarregar ou de uma visita inteira, na aba do navegador (UC-JUNICA-67). Com abas, Tarefas, Artefatos e Ajustes ficam só com o ícone; sem abas, com o nome. Tocar na aba à vista leva ao painel; esconder é o botão "Esconder o painel", ao lado das abas enquanto um registro está aberto. Até 1.100 px, com abas, o estado da Jana fica só na bolinha (UC-JUNICA-23).
 - O painel ao lado funciona pelo teclado: o foco vai a ele ao abrir, e Esc fecha e devolve o foco a quem abriu. O mesmo vale para as conversas.
-- O registro em que a decisão se apoia fica à vista na conversa, sem abrir "Ver detalhes".
+- O registro em que a decisão se apoia fica à vista na conversa, sem abrir "Ver detalhes". Vários títulos ficam num botão só, "Ver os N títulos", que abre ao lado a lista com número, vencimento e valor (UC-JUNICA-97).
 - Atalhos com Alt+Shift: T para Tarefas, A para Ajustes, C para as conversas.
 - Ctrl+Enter aprova a decisão à vista, fora de campos e do painel ao lado (UC-JUNICA-42).
 - No campo, o dono escreve "pare" e "volte" para pausar e tirar da pausa; "aprova" escrito não aprova, manda tocar no Sim (UC-JUNICA-50).
@@ -138,7 +138,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 - Nunca abrir conversa de outra pessoa ou de outra empresa por `?conversa=`.
 - Nunca achar na busca conversa de outra pessoa ou de outra empresa, nem mensagem de sistema.
 - Nunca mudar a agenda do dono pela tela única: a agenda é só leitura.
-- Nunca abrir a decisão como aba: ela já está na conversa. Aba é só registro, e um registro tem uma aba só.
+- Nunca abrir a decisão como aba: ela já está na conversa. Aba é registro, arquivo de Artefatos ou a lista de títulos de uma decisão (UC-JUNICA-97), e cada um tem uma aba só.
 
 ## UX Targets
 
