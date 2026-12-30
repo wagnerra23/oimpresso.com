@@ -1299,6 +1299,9 @@ jobs:
       # redirect (`> f 2>&1`) e `a || b` têm controle-negativo próprio nas fixtures (o step
       # "Ratchet" do sdd-scorecard usa redirect e está CORRETO, não pode ser acusado).
       # Bite conferido contra a versão pré-fix: detecta o ofensor na linha 62.
+      # Desde 2026-12-30 cobre também a captura que `bash -e` nunca deixa rodar (`cmd` e depois
+      # `rc=$?`): 27 capturas no corpus, 6 acusadas, 6 verdadeiras, 0 falso-positivo. Extrai os
+      # passos consertados do YAML e os executa com `bash -e` contra comando falso.
       - name: rc mascarado por pipe em workflow (§5 2026-08-13 · fixtures boa/ruim + corpus)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/workflow-pipe-rc.test.mjs

@@ -1741,8 +1741,11 @@ jobs:
         if: steps.toca.outputs.run == 'true'
         run: |
           set -uo pipefail
-          ./vendor/bin/pest tests/Browser/TemaEscuro/TemaEscuroProducaoTest.php; pest_rc=$?
-          node scripts/design/tema-escuro-probe.mjs --producao storage/tema-escuro --catraca --json storage/tema-escuro-veredito.json | tee /tmp/tema-escuro-producao.txt; sonda_rc=${PIPESTATUS[0]}
+          # `|| x_rc=$?` na linha do comando: o runner roda este bloco com `bash -e`, e uma captura
+          # depois dele nunca roda quando o comando falha (workflow-pipe-rc.test.mjs, UC-9).
+          pest_rc=0; sonda_rc=0
+          ./vendor/bin/pest tests/Browser/TemaEscuro/TemaEscuroProducaoTest.php || pest_rc=$?
+          node scripts/design/tema-escuro-probe.mjs --producao storage/tema-escuro --catraca --json storage/tema-escuro-veredito.json | tee /tmp/tema-escuro-producao.txt || sonda_rc=$?
           {
             echo "## Tema escuro — Pages de produção vs baseline (pest_rc=$pest_rc · sonda_rc=$sonda_rc)"
             echo ""
