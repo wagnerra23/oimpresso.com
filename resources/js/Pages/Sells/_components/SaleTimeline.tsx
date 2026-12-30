@@ -86,6 +86,8 @@ interface UnifiedResponse {
   transaction_id: number;
   count: number;
   events: UnifiedEvent[];
+  /** Hora da empresa quando o servidor respondeu, no formato de `occurred_at`. Servidor antigo não manda. */
+  agora?: string;
 }
 
 // ─── Props ─────────────────────────────────────────────────────────────
@@ -171,12 +173,13 @@ const formatDate = (iso: string | null) => {
   }
 };
 
-// Relativo: "há 3h", "há 2d", "agora", abs no title pra hover.
-const formatRelative = (iso: string | null): string => {
+// Relativo: "há 3h", "há 2d", "agora", abs no title pra hover. As duas horas são da empresa e lidas do mesmo jeito,
+// então a diferença não depende do relógio nem do fuso do computador (UC-VSHOW-38).
+const formatRelative = (iso: string | null, agora: string | null): string => {
   if (!iso) return '—';
   try {
     const then = new Date(iso).getTime();
-    const now = Date.now();
+    const now = agora ? new Date(agora).getTime() : Date.now();
     const diff = Math.max(0, now - then);
     const sec = Math.floor(diff / 1000);
     if (sec < 60) return 'agora';
@@ -206,6 +209,7 @@ const avatarColor = (name: string | null): string => {
 export default function SaleTimeline({ saleId, enabled, mode = 'fsm', refreshKey = 0, variante = 'cartao' }: Props) {
   const [items, setItems] = useState<TimelineItem[]>([]);
   const [events, setEvents] = useState<UnifiedEvent[]>([]);
+  const [agora, setAgora] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
@@ -244,6 +248,7 @@ export default function SaleTimeline({ saleId, enabled, mode = 'fsm', refreshKey
         if (mode === 'unified') {
           const r = data as UnifiedResponse;
           setEvents(r.events ?? []);
+          setAgora(r.agora ?? null);
         } else {
           const r = data as TimelineResponse;
           setItems(r.items ?? []);
@@ -379,7 +384,7 @@ export default function SaleTimeline({ saleId, enabled, mode = 'fsm', refreshKey
                     className="text-[11px] text-muted-foreground whitespace-nowrap"
                     title={absDate}
                   >
-                    {formatRelative(ev.occurred_at)}
+                    {formatRelative(ev.occurred_at, agora)}
                   </span>
                 </div>
                 {ev.description && (

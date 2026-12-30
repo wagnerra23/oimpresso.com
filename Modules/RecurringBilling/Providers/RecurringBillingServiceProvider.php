@@ -31,6 +31,12 @@ class RecurringBillingServiceProvider extends ServiceProvider
             [\Modules\RecurringBilling\Listeners\MarcarFaturaPagaDaCobranca::class, 'handle'],
         );
 
+        // US-FIN-103: o banco registrou o boleto de uma mensalidade que já foi recebida em dinheiro ou Pix → ele cai.
+        \Illuminate\Support\Facades\Event::listen(
+            \Modules\PaymentGateway\Events\CobrancaEmitida::class,
+            [\Modules\RecurringBilling\Listeners\CancelarBoletoDeFaturaPaga::class, 'handle'],
+        );
+
         // US-RB-011: fatura paga no cartão → token do cartão salvo na assinatura (desligado por config).
         \Illuminate\Support\Facades\Event::listen(
             \Modules\PaymentGateway\Events\CobrancaPaga::class,

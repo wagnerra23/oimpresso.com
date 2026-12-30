@@ -94,6 +94,8 @@ it('UC-FBT-03 [T0] US-FIN-087 · a conta com credencial de outra empresa nunca �
 it('UC-COB-25 · a "Nova cobrança" mostra o banco na conta em que a credencial foi ligada', function () {
     // Os ids de `accounts` e `fin_contas_bancarias` precisam divergir para o teste valer.
     do {
+        // A credencial é uma por empresa, banco e ambiente: na segunda volta, a da primeira sai antes.
+        DB::table('payment_gateway_credentials')->where('business_id', $this->biz)->where('gateway_key', 'c6')->delete();
         $c6 = ($this->conta)($this->biz, '336', 'c6');
         $account = (int) DB::table('fin_contas_bancarias')->where('id', $c6)->value('account_id');
         if ($account === $c6) {

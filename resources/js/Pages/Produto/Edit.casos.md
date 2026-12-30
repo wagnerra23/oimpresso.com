@@ -354,6 +354,12 @@ Nenhuma das vias altera linha existente: o efeito é só sobre edições futuras
 - **Teste:** `tests/Feature/Users/PlataformaDeOperacaoTest.php`
 - **Status: 🧪**
 
+## UC-PEDIT-46 · Garantia desligada na empresa não apaga a do produto · `must`
+- **Persona:** loja que usou garantia, desligou a função e segue editando produtos na tela antiga.
+- **Aceite:** Dado um produto com garantia e a empresa com a garantia desligada · Quando salvo pela tela antiga, que não mostra o campo · Então a garantia do produto continua gravada · E escolher "nenhuma" onde o campo aparece tira a garantia.
+- **Teste:** `tests/Feature/Produto/EditarProdutoNadaMudaTest.php` — `UC-PEDIT-46`.
+- **Status: 🧪**
+
 ## UC-PEDIT-45 · Editar o EAN do produto · `must` `[T0]`
 - **Persona:** quem completa o código de barras de um produto já cadastrado, ou separa o código interno do de fábrica.
 - **Aceite:** Dado um produto gravado · Quando abro o Editar · Então vejo o EAN dele, e no variável o de cada valor na grade · Quando salvo sem mexer · Então o EAN não vai no envio e fica como estava · Quando troco ou apago · Então grava o novo ou tira · E valem as recusas do `UC-PCAD-44`, só no que mudou; trocar o EAN de duas linhas da grade passa · E a tela antiga, que não manda o campo, não apaga nada · E variação de outra empresa não recebe EAN [T0].

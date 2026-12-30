@@ -369,6 +369,23 @@ Não adicionar `->with([...])` só por causa do `perf-static-guard` (`paginate_s
 - [x] Nada é apagado: `essentials_kb` só é lida e "Governança" fica vazia, fora da lateral.
 - [x] A aba "Artigos do Essenciais" sai do menu por ramo e o endereço dela abre a `/kb`; `?classico=1` abre a lista antiga.
 
+### US-KB-016 — Níveis de acesso: equipe e interno (regra pronta · leitura na tela `_pendente_`)
+
+**Implementado em:** _pendente_ — regra e carga prontas (`KbNode::scopeAcessivelPara`, `AcessoDaKb`); falta a leitura com `kb.view` e o menu
+**Como** Wagner,
+**quero** que a equipe leia os manuais sem ver os documentos internos,
+**para** abrir a `/kb` a quem trabalha na empresa.
+
+**Testado em:** `Modules/KB/Tests/Feature/KbNiveisDeAcessoTest.php`
+
+**Aceite:**
+- [x] `kb_nodes.nivel_acesso` é `equipe` ou `interno`; vazio conta como interno. Artigo da empresa entrou como equipe.
+- [x] Só vale na empresa que liga a função `kb.niveis_de_acesso`. Desligada, cada pessoa vê o mesmo de antes.
+- [x] Interno é quem tem `documentacao.interno.ver` ou gerencia a `/kb`; não depende de ser administrador.
+- [x] A regra é uma só para lista, leitura, IA e atendimento. Sem pessoa (robô, página de ajuda), só nível equipe.
+- [ ] `kb:niveis --business=N` mostra o que cada pessoa lê hoje e com os níveis, sem gravar.
+- [ ] Com a função ligada, `kb.view` ou o nível interno abre a `/kb` só para leitura, e o menu segue a mesma regra.
+
 ---
 **Última atualização:** 2026-12-28 — auditoria do KB, lote 5: estado real de US-KB-002/004/005 depois do #13263, contratos do §4 iguais ao código, `Inertia::defer` como regra não cumprida, errata da US-KB-006 sem `Modules/ADS`, US-KB-009..014 para o código que já existia sem US.
 

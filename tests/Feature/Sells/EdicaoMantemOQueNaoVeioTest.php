@@ -1,6 +1,6 @@
 <?php
 
-// Cobre UC-SEDIT-24, UC-SEDIT-25, UC-SEDIT-26 e UC-VAPI-03 (resources/js/Pages/Sells/Edit.casos.md e Index.casos.md).
+// Cobre UC-SEDIT-24, UC-SEDIT-25, UC-SEDIT-26, UC-SEDIT-52 e UC-VAPI-03 (resources/js/Pages/Sells/Edit.casos.md e Index.casos.md).
 
 declare(strict_types=1);
 
@@ -303,6 +303,32 @@ it('UC-SEDIT-41 · abrir e salvar a venda não empurra a data: a tela nova e a a
     }
     $html = (string) $this->flushHeaders()->get("/sells/{$v['id']}/edit?classico=1")->assertOk()->getContent();
     expect(preg_match('/<input[^>]*name="transaction_date"[^>]*>/', $html, $campo))->toBe(1)->and($campo[0])->toContain('value="20/12/2026 22:40"');
+});
+
+it('UC-SEDIT-52 · salvar sem trocar a data mantém os segundos; trocar a data ou só metade do prazo grava o que veio', function () {
+    $v = emvVenda($this, ['transaction_date' => '2026-12-20 09:41:27']);
+    $gravada = fn (): array => array_values((array) DB::table('transactions')->where('id', $v['id'])->first(['transaction_date', 'pay_term_number', 'pay_term_type']));
+    $salva = function (array $x, array $sem = []) use ($v): void {
+        $this->put("/pos/{$v['id']}", array_diff_key(emvDaTela($v, $x), array_flip($sem)))->assertSessionHasNoErrors();
+        emvSalvou();
+    };
+
+    $salva(['transaction_date' => '20/12/2026 09:41']); // é o que as telas mostram
+    expect($gravada())->toBe(['2026-12-20 09:41:27', 30, 'days']);
+
+    $salva(['transaction_date' => '20/12/2026 09:41', 'pay_term_number' => 15], ['pay_term_type']);
+    expect($gravada())->toBe(['2026-12-20 09:41:27', 15, 'days']);
+
+    $salva(['transaction_date' => '20/12/2026 09:42']);
+    expect($gravada()[0])->toBe('2026-12-20 09:42:00');
+
+    // A mesma regra serve à compra, ao pedido de compra, à transferência e ao pagamento.
+    $util = app(App\Utils\Util::class);
+    expect($util->comOsSegundos('2026-12-20 09:41:00', '2026-12-20 09:41:27'))->toBe('2026-12-20 09:41:27')
+        ->and($util->comOsSegundos('2026-12-20 09:41:05', '2026-12-20 09:41:27'))->toBe('2026-12-20 09:41:05') // segundos escolhidos valem
+        ->and($util->comOsSegundos('2026-12-21 09:41:00', '2026-12-20 09:41:27'))->toBe('2026-12-21 09:41:00')
+        ->and($util->comOsSegundos('2026-12-20 09:41:00', null))->toBe('2026-12-20 09:41:00')
+        ->and($util->comOsSegundos(null, '2026-12-20 09:41:27'))->toBeNull();
 });
 
 it('UC-SEDIT-40 · outra pessoa mudou a venda com a tela aberta: avisa, não grava, e grava quando a pessoa confirma', function () {

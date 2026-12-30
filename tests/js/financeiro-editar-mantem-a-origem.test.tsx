@@ -17,7 +17,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const doServidor = {
   id: 42, kind: 'receivable' as const, descricao: 'Padaria Teste · #V-5', contraparte: 'Padaria Teste · #V-5', numero: 'R000003', parcela: null,
-  referencias: { '#V-5': 'Venda 1001' } as Record<string, string> | null, categoria: 'Vendas', categoria_id: 3, plano_conta_id: 7, plano_conta_codigo: null, plano_conta_nome: null,
+  referencias: { '#V-5': 'Venda 1001' } as Record<string, string> | null, pessoa: null as string | null, categoria: 'Vendas', categoria_id: 3, plano_conta_id: 7, plano_conta_codigo: null, plano_conta_nome: null,
   vencimento: '2031-01-20', valor: 100.5, observacao: 'Entregar cedo', valor_mutavel: true, status: 'aberto',
   forma_pagamento: 'pix', forma_pagamento_realizada: false, conta_bancaria_id: 9,
 };
@@ -49,6 +49,31 @@ describe('UC-FUNI-38 · editar a conta não a desliga da venda', () => {
     abrir({ contraparte: gravado, referencias });
     salvar();
     expect(enviado[0]?.data.cliente_descricao).toBe(gravado);
+  });
+
+  it('UC-FUNI-42 · a mensalidade mostra a pessoa na lista, e a gaveta edita e grava a descrição', () => {
+    const texto = 'Ana Teste · Sistema Básico · RB-7-2031-01';
+    abrir({ contraparte: texto, referencias: null, pessoa: 'Ana Teste' });
+    expect(nome().value).toBe(texto);
+    salvar();
+    expect(enviado[0]?.data.cliente_descricao).toBe(texto);
+  });
+
+  it('UC-FUNI-47 · conta paga: valor, vencimento e conta ficam travados; o valor e a forma da baixa não vão', () => {
+    abrir({ status: 'recebido', valor_mutavel: false, forma_pagamento_realizada: true });
+    for (const travado of ['Valor (travado)', 'Vencimento', 'Conta bancária']) expect(screen.getByLabelText(travado)).toHaveProperty('disabled', true);
+    expect(nome().disabled).toBe(false);
+    salvar();
+    expect(enviado[0]?.data).toEqual({ cliente_descricao: 'Padaria Teste · #V-5', observacoes: 'Entregar cedo', categoria_id: 3, plano_conta_id: 7,
+      vencimento: '2031-01-20', conta_bancaria_id: 9 });
+  });
+
+  it('UC-FUNI-47 · recebida em parte: o valor ainda pode mudar e vai; a forma da baixa não', () => {
+    abrir({ status: 'vencendo', forma_pagamento_realizada: true });
+    for (const livre of ['Valor (R$)', 'Vencimento', 'Conta bancária']) expect(screen.getByLabelText(livre)).toHaveProperty('disabled', false);
+    salvar();
+    expect(enviado[0]?.data).toMatchObject({ valor_total: 100.5 });
+    expect(enviado[0]?.data).not.toHaveProperty('forma_pagamento');
   });
 
   it('trocar o nome troca só o nome; a marca fica', () => {
