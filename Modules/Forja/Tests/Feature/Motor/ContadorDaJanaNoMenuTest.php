@@ -24,13 +24,10 @@ beforeEach(function () {
         $t->unsignedInteger('business_id');
         $t->string('status');
         $t->string('grupo');
-        $t->string('aviso', 10)->nullable();
     });
-    $linha = fn (int $biz, string $status, string $grupo = 'tratado', ?string $aviso = 'resumo') => ['business_id' => $biz, 'status' => $status, 'grupo' => $grupo, 'aviso' => $aviso];
+    $linha = fn (int $biz, string $status, string $grupo = 'tratado') => ['business_id' => $biz, 'status' => $status, 'grupo' => $grupo];
     DB::table('forja_motor_tarefas')->insert([
-        $linha(98, 'proposta'), $linha(98, 'proposta', 'tratado', 'imediato'),
-        // Pode esperar: fica dentro de Tarefas, fora do número do menu.
-        $linha(98, 'proposta', 'tratado', 'lista'), $linha(98, 'proposta', 'tratado', null),
+        $linha(98, 'proposta'), $linha(98, 'proposta'),
         $linha(98, 'proposta', 'controle'), $linha(98, 'aprovada'), $linha(98, 'recusada'),
         $linha(99, 'proposta'), $linha(99, 'proposta'), $linha(99, 'proposta'),
     ]);
@@ -68,7 +65,7 @@ function cjmNoMenu(Request $req): int
     return (new ReflectionMethod(HandleInertiaRequests::class, 'decisoesEsperando'))->invoke(app(HandleInertiaRequests::class), $req);
 }
 
-it('UC-SB-23 · [T0] conta só as decisões para hoje da empresa da sessão, e só para o dono dela', function (int $empresa, ?int $adminDe, int $esperado) {
+it('UC-SB-23 · [T0] conta só as decisões da empresa da sessão, e só para o dono dela', function (int $empresa, ?int $adminDe, int $esperado) {
     expect(cjmNoMenu(cjmPedido($empresa, $adminDe)))->toBe($esperado);
 })->with([
     'dono da 98' => [98, 98, 2],

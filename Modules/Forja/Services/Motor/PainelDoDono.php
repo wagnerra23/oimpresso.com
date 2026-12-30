@@ -37,7 +37,7 @@ class PainelDoDono
             ->where('status', Tarefa::PROPOSTA)
             ->where('grupo', Tarefa::GRUPO_TRATADO)
             ->groupBy('objetivo')
-            // "Para hoje" é o que o motor marcou para avisar agora ou no resumo: o número da barra da Jana.
+            // "Para hoje" é o que o motor marcou para avisar agora ou no resumo: acende a bolinha da barra da Jana.
             ->selectRaw("objetivo, COUNT(*) as total, SUM(rs_em_jogo) as rs, SUM(CASE WHEN aviso IN ('imediato', 'resumo') THEN 1 ELSE 0 END) as hoje")
             ->get()
             ->keyBy('objetivo');

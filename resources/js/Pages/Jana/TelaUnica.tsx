@@ -51,7 +51,7 @@ import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import type { AcaoDoMais } from './_components/unica/VozEMaisDoCampo';
 import { comandoDoCampo } from './_components/unica/comandosDoCampo';
 import { lerNota, LINHAS_DA_NOTA } from './_components/unica/fotoDeNota';
-import { artefatosNovos, chegou, estadoDaJana, paraODono, soDoAssunto, totalParaHoje, type PartesDoDono } from './_components/unica/partesDoDono';
+import { artefatosNovos, chegou, estadoDaJana, paraODono, soDoAssunto, totalParaDecidir, totalParaHoje, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
   businessNome: string;
@@ -204,8 +204,10 @@ export default function TelaUnica(daTela: Props) {
   const corpoRef = useRef<HTMLDivElement>(null);
   const ladoRef = useRef<HTMLDivElement>(null);
   const divisa = useDivisa(corpoRef, ladoRef, ficha ? 'registro' : 'lista', Boolean(cabe && (lado || ficha)));
-  // A barra diz o que é para hoje; o total da fila fica dentro de Tarefas.
-  const esperando = totalParaHoje(props);
+  // O número conta as tarefas em aberto; a bolinha aparece quando alguma delas é para hoje ([W] 2026-12-30).
+  const esperando = totalParaDecidir(props);
+  const paraHoje = totalParaHoje(props);
+  const bolinha = <span data-contract="unica-para-hoje" aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />;
   const estado = estadoDaJana(props);
 
   const lembrarDeOnde = () => {
@@ -397,7 +399,7 @@ export default function TelaUnica(daTela: Props) {
   const novos = artefatosNovos(props);
   const contagem = (l: Lado) => (l === 'tarefas' ? esperando : l === 'artefatos' ? novos : 0);
   const nome = (l: Lado, rotulo: string) => {
-    if (l === 'tarefas' && esperando > 0) return `${rotulo}, ${esperando} para hoje`;
+    if (l === 'tarefas' && esperando > 0) return `${rotulo}, ${esperando} em aberto${paraHoje > 0 ? `, ${paraHoje} para hoje` : ''}`;
     if (l === 'artefatos' && novos > 0) return `${rotulo}, ${novos === 1 ? '1 novo' : `${novos} novos`}`;
     return rotulo;
   };
@@ -481,6 +483,7 @@ export default function TelaUnica(daTela: Props) {
                           {contagem(l)}
                         </Badge>
                       )}
+                      {l === 'tarefas' && paraHoje > 0 && bolinha}
                     </Button>
                   );
                 })}
@@ -511,6 +514,7 @@ export default function TelaUnica(daTela: Props) {
                     <Button variant="ghost" size="sm" className="min-h-11 min-w-11" aria-label={ehDono ? nome('tarefas', 'Abrir') : 'Abrir'}>
                       <Menu className="h-5 w-5" aria-hidden />
                       {ehDono && esperando > 0 && <Badge variant="warning">{esperando}</Badge>}
+                      {ehDono && paraHoje > 0 && bolinha}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">

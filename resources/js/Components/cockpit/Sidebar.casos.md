@@ -223,8 +223,8 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/
 - **Teste:** `tests/js/sidebar-jana-decisoes.test.tsx` (lane `cockpit-sidebar-jsdom-gate`).
 
 ### UC-SB-23 · [T0] A Jana mostra quantas decisões esperam o dono 🧪
-- **Aceite:** Dado o dono com 3 decisões para hoje · Então o atalho Jana mostra 3 no menu aberto e uma
-  bolinha no recolhido. É a mesma conta do botão Tarefas da Jana (UC-JUNICA-87): o que pode esperar não conta. Quem não é dono, ou está na sessão de
+- **Aceite:** Dado o dono com 3 decisões esperando · Então o atalho Jana mostra 3 no menu aberto e uma
+  bolinha no recolhido. É a mesma conta de "Para decidir" na tela. Quem não é dono, ou está na sessão de
   outra empresa, não vê número. Sem o motor, ou com erro na conta, o menu abre sem número.
 - **Muda:** antes o número da Jana contava avisos internos da equipe, que ela não mostra.
 - **Teste:** `tests/js/sidebar-jana-decisoes.test.tsx` e
