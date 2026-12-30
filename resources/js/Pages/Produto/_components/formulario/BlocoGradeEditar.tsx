@@ -7,6 +7,7 @@ import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Input } from '@/Components/ui/input';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { CASAS_PRECO, arredondar, mudarCompra, mudarMargem, mudarVenda, somarPercentual } from './precos';
+import { AVISO_SEM_CUSTO } from './CamposPreco';
 import { avisoDoEan, eanAoTrocarSku, enterNoEan } from './ean';
 import type { GradeGravada, LinhaGradeEditada } from './gradeEditar';
 
@@ -19,6 +20,8 @@ interface Props {
 
 export function BlocoGradeEditar({ gravada, linhas, mudar, aliquota }: Props) {
   const exibir = (n: number) => formatDecimalPtBR(arredondar(n), CASAS_PRECO);
+  // UC-EST-92: quem não vê o custo só tem as colunas de venda.
+  const semCusto = linhas.some((l) => l.preco.semCusto);
   const trocar = (i: number, l: LinhaGradeEditada) => mudar(linhas.map((x, j) => (j === i ? l : x)));
 
   return (
@@ -34,9 +37,13 @@ export function BlocoGradeEditar({ gravada, linhas, mudar, aliquota }: Props) {
               <th>Valor</th>
               <th>Sub-SKU</th>
               <th>EAN</th>
-              <th className="r">Compra sem imposto</th>
-              <th className="r">Compra com imposto</th>
-              <th className="r">% de lucro</th>
+              {!semCusto && (
+                <>
+                  <th className="r">Compra sem imposto</th>
+                  <th className="r">Compra com imposto</th>
+                  <th className="r">% de lucro</th>
+                </>
+              )}
               <th className="r">Venda sem imposto</th>
               <th className="r">Venda com imposto</th>
             </tr>
@@ -72,6 +79,7 @@ export function BlocoGradeEditar({ gravada, linhas, mudar, aliquota }: Props) {
                       aria-invalid={avisoDoEan(l.ean) ? true : undefined}
                     />
                   </td>
+                  {!semCusto && (<>
                   <td className="py-1 pr-2">
                     <NumericInputPtBR
                       aria-label={`Compra sem imposto ${n}`}
@@ -91,6 +99,7 @@ export function BlocoGradeEditar({ gravada, linhas, mudar, aliquota }: Props) {
                       className="text-right"
                     />
                   </td>
+                  </>)}
                   <td className="py-1 pr-2">
                     <NumericInputPtBR
                       aria-label={`Venda sem imposto ${n}`}
@@ -109,8 +118,12 @@ export function BlocoGradeEditar({ gravada, linhas, mudar, aliquota }: Props) {
       </div>
       {linhas.map((l, i) => avisoDoEan(l.ean) && <p key={l.variacaoId} className="mt-1 text-[12px] text-warning-fg">EAN {i + 1}: {avisoDoEan(l.ean)}</p>)}
       <p className="mt-2 text-[12px] text-muted-foreground">
-        Só as linhas que você mudar são gravadas. Para acrescentar, tirar ou renomear um valor, ou trocar a foto de um deles, use a tela
-        antiga (<a href="?classico=1" className="underline">abrir</a>).
+        Só as linhas que você mudar são gravadas.{' '}
+        {semCusto ? AVISO_SEM_CUSTO : (
+          <>
+            Para acrescentar, tirar ou renomear um valor, ou trocar a foto de um deles, use a tela antiga (<a href="?classico=1" className="underline">abrir</a>).
+          </>
+        )}
       </p>
     </div>
   );

@@ -9,7 +9,7 @@
 // linha que não vem fica como está e nenhuma variação é apagada. Não é o `product_variation_edit` do
 // Blade, que reescreve a grade inteira e apaga a variação que falta.
 import { paraNumUf } from '@/Lib/numberPtBR';
-import { CASAS_PRECO, arredondar, somarPercentual } from './precos';
+import { CASAS_PRECO, arredondar, precoRecebido, somarPercentual } from './precos';
 import type { PrecoSimples } from './precos';
 
 /** Uma variação gravada, como o `ProductController::gradeDoProdutoVariavel` manda. */
@@ -18,8 +18,9 @@ export interface LinhaGradeGravada {
   valor: string;
   subSku: string;
   ean?: string;
-  compra: number;
-  margem: number;
+  /** Nulos para quem não vê o custo (UC-EST-92). */
+  compra: number | null;
+  margem: number | null;
   venda: number;
 }
 
@@ -50,22 +51,27 @@ export function gradeEditadaInicial(gravada: GradeGravada): LinhaGradeEditada[] 
     variacaoId: l.variacaoId,
     subSku: l.subSku,
     ean: l.ean ?? '',
-    preco: { compra: l.compra, margem: l.margem, venda: l.venda },
+    preco: precoRecebido(l),
   }));
 }
 
 function precoMudou(g: LinhaGradeGravada, a: LinhaGradeEditada): boolean {
-  return a.preco.compra !== g.compra || a.preco.margem !== g.margem || a.preco.venda !== g.venda;
+  const antes = precoRecebido(g);
+  return a.preco.compra !== antes.compra || a.preco.margem !== antes.margem || a.preco.venda !== antes.venda;
 }
 
-/** Os cinco preços da linha como o servidor lê: vírgula decimal e sem milhar (`paraNumUf`). */
-function precosDaLinha(p: PrecoSimples, aliquota: number): CamposDaLinhaServidor {
+/** Os preços da linha como o servidor lê: vírgula decimal e sem milhar (`paraNumUf`). Quem não vê o custo só manda a venda. */
+function precosDaLinha(p: PrecoSimples, aliquota: number): Partial<CamposDaLinhaServidor> {
+  const venda = {
+    dsp: paraNumUf(arredondar(p.venda), CASAS_PRECO),
+    dsp_inc_tax: paraNumUf(arredondar(somarPercentual(p.venda, aliquota)), CASAS_PRECO),
+  };
+  if (p.semCusto) return venda;
   return {
     dpp: paraNumUf(arredondar(p.compra), CASAS_PRECO),
     dpp_inc_tax: paraNumUf(arredondar(somarPercentual(p.compra, aliquota)), CASAS_PRECO),
     profit_percent: paraNumUf(arredondar(p.margem), CASAS_PRECO),
-    dsp: paraNumUf(arredondar(p.venda), CASAS_PRECO),
-    dsp_inc_tax: paraNumUf(arredondar(somarPercentual(p.venda, aliquota)), CASAS_PRECO),
+    ...venda,
   };
 }
 

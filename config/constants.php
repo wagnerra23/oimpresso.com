@@ -33,7 +33,7 @@ return [
     'document_size_limit' => '5000000', //in Bytes,
     'image_size_limit' => '5000000', //in Bytes
 
-    'asset_version' => 603, // acesso: public/js/{login,app}.js e lang (senha nova de 8 caracteres)
+    'asset_version' => 604, // estoque: public/js/report.js (relatório de ajustes sem o custo)
 
     'disable_purchase_in_other_currency' => true,
 

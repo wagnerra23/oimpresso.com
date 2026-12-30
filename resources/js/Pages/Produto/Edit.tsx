@@ -29,8 +29,8 @@ import type { EnderecoNoEstoque, SaldoPorLocal } from './_components/formulario/
 import { camposDaPolitica, politicaInicial } from './_components/formulario/politicaPreco';
 import { semArquivos, useAvisoAoSair } from './_components/formulario/rascunho';
 import { descricaoParaEnvio, textoDaDescricao } from './_components/formulario/descricao';
-import { aliquotaDoImposto, camposDoPrecoEditado } from './_components/formulario/precos';
-import type { PrecoSimples } from './_components/formulario/precos';
+import { aliquotaDoImposto, camposDoPrecoEditado, precoRecebido } from './_components/formulario/precos';
+import type { PrecoRecebido, PrecoSimples } from './_components/formulario/precos';
 import { camposDaGradeEditada, gradeEditadaInicial } from './_components/formulario/gradeEditar';
 import type { GradeGravada } from './_components/formulario/gradeEditar';
 import type { Folheto } from './_components/formulario/envioMidia';
@@ -108,7 +108,7 @@ interface ProdutoEditModel {
   /** `months` · `days` · null (não aplicável). */
   expiryPeriodType: string | null;
   /** UC-PEDIT-16: preço gravado do produto simples (sem imposto). Variável e composto: null. */
-  precoSimples?: { variacaoId: number; compra: number; margem: number; venda: number } | null;
+  precoSimples?: (PrecoRecebido & { variacaoId: number }) | null;
   /** UC-PEDIT-32: as variações gravadas do produto variável. Simples e composto: null. */
   gradeVariavel?: GradeGravada | null;
 }
@@ -201,10 +201,10 @@ function EditarCompleto(props: ProdutoEditPageProps) {
   const descricaoInicial = textoDaDescricao(p.productDescription);
   // UC-PEDIT-16: o preço do produto simples. Só vai no envio se a pessoa mexeu: devolver o gravado
   // arredondado a 2 casas reescreveria custo/venda de 4 casas sem ninguém pedir (REGRA MESTRE de valor).
-  const precoGravado = p.precoSimples ?? null;
+  const precoGravado = p.precoSimples ? { variacaoId: p.precoSimples.variacaoId, ...precoRecebido(p.precoSimples) } : null;
   const impostoGravado = p.tax ?? '';
   const [preco, setPreco] = useState<PrecoSimples | null>(() =>
-    precoGravado ? { compra: precoGravado.compra, margem: precoGravado.margem, venda: precoGravado.venda } : null,
+    p.precoSimples ? precoRecebido(p.precoSimples) : null,
   );
   // UC-PEDIT-32: a grade do variável. Só as linhas mexidas vão no envio (a mesma regra do preço acima).
   const gradeGravada = p.gradeVariavel ?? null;

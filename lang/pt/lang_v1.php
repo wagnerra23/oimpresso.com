@@ -32,7 +32,7 @@ return [
     'location_from' => 'Do local',
     'location_to' => 'Até o local',
     'shipping_charges' => 'Custos de envio',
-    'stock_transfer_added_successfully' => 'Transferência de estoque adicionado com sucesso',
+    'stock_transfer_added_successfully' => 'Transferência de estoque adicionada com sucesso',
     'stock_transfer_delete_success' => 'Transferência de estoque excluída com sucesso',
     'stock_transfer_cannot_be_deleted' => 'Esta transferência de estoque não pode ser excluída, pois alguns dos produtos já foram vendidos',
     'stock_transfer_already_completed' => 'Esta transferência já está concluída. O estoque já foi movimentado e o status não pode mais ser alterado.',

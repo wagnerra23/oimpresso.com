@@ -401,9 +401,9 @@ Excluir, devolver, finalizar ou mudar a situação lê o documento e depois mexe
 > owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-qualidade-2026-12-25
 > blocked_by: —
 
-**Implementado em:** `app/Services/Estoque/CustoDaTransferencia.php` · `app/Services/Suprimentos/PeriodoDoEstoque.php` · `app/Services/Suprimentos/MercadoriaPresa.php` · `app/Services/Suprimentos/Assuntos/ComTerceiros.php` · `app/Services/Suprimentos/Assuntos/PrazoDoFornecedor.php` · `app/Services/Suprimentos/Assuntos/CustoMedioDaEmpresa.php` · `Modules/Compras/Services/CustoMedioMovel.php`
+**Implementado em:** `app/Services/Estoque/CustoDaTransferencia.php` · `app/Services/Estoque/ProdutoSemCusto.php` · `app/Http/Middleware/PrecoDeCompraSoParaQuemVe.php` · `app/Utils/ProductUtil.php` · `app/Console/Commands/Estoque/CustoAntesDeChegarCommand.php` · `app/Services/Suprimentos/PeriodoDoEstoque.php` · `app/Services/Suprimentos/MercadoriaPresa.php` · `app/Services/Suprimentos/Assuntos/ComTerceiros.php` · `app/Services/Suprimentos/Assuntos/PrazoDoFornecedor.php` · `app/Services/Suprimentos/Assuntos/CustoMedioDaEmpresa.php` · `Modules/Compras/Services/CustoMedioMovel.php`
 
-**Testado em:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`
+**Testado em:** `tests/Feature/Estoque/CustoLoteEFilialTest.php` · `tests/Feature/Estoque/CustoEscondidoTest.php` · `tests/Feature/Estoque/ConferirFiliaisCommandTest.php` · `tests/js/custo-escondido.test.tsx`
 
 O avaliador achou caminhos em que o valor ou a regra se perdiam ao passar de um documento para outro. O que muda conta ou recusa trabalho nasce desligado, por empresa, em `php artisan suprimentos:regras`:
 
@@ -415,11 +415,13 @@ O avaliador achou caminhos em que o valor ou a regra se perdiam ao passar de um 
 | `material_com_terceiro` | o que está no conserto pode ser vendido | segue no saldo e no valor, mas não sai |
 | `prazo_do_fornecedor` | o prazo só era lido | tem tela, com o que o fornecedor cumpriu |
 | `custo_medio_movel` | só pela configuração da instalação inteira | liga em uma empresa |
-| `custo_so_para_quem_ve` | quem não vê preço de compra recebe o custo na transferência, no ajuste e no histórico da cotação | não recebe, e o servidor grava o certo |
+| `custo_so_para_quem_ve` | o custo segue a permissão de cada tela | quem não vê preço de compra não o recebe na transferência, no ajuste, na compra, no Editar produto, no relatório de ajustes e no histórico da cotação, e o servidor grava o certo; lançar e editar compra, pedido, devolução e estoque inicial fica com quem vê o preço (UC-EST-91 a UC-EST-93) |
 | `cambio_na_compra` | a compra nova em outra moeda grava com câmbio 1 | pede o câmbio e mostra o total em reais |
 | `periodo_fechado_ate` | já existia, mas venda, devolução avulsa, estoque inicial, sobra e reabertura passavam | nenhuma porta passa |
 
 Vale para todas: o custo médio, onde está ligado, conta a devolução ao fornecedor e a correção de preço.
+
+Vale para todas: só a mercadoria que chegou dá preço. O custo sugerido na transferência, no ajuste e na devolução é o da última entrada recebida, e a compra só troca o custo do cadastro quando é recebida. `php artisan estoque:custo-antes-de-chegar` conta, por empresa, o que está gravado com outro preço; corrigir é decisão à parte (UC-EST-88 a UC-EST-90).
 
 **Aceite:**
 - [x] Transferir, devolver e corrigir não criam nem somem valor.
@@ -435,7 +437,7 @@ Vale para todas: o custo médio, onde está ligado, conta a devolução ao forne
 
 **Testado em:** `tests/Feature/Estoque/RegrasPorEmpresaTest.php` · `tests/js/suprimentos-regras.test.tsx`
 
-As regras só ligavam por comando no servidor, sem dizer quem perderia algo. A tela `/suprimentos/regras`, só para `superadmin`, liga uma regra por vez em uma empresa e guarda quem mudou e o que era antes. A regra que esconde o custo confere quem lançou transferência, ajuste ou cotação nos últimos 90 dias sem a permissão de ver preço de compra: enquanto houver alguém, ela não liga, nem pelo comando.
+As regras só ligavam por comando no servidor, sem dizer quem perderia algo. A tela `/suprimentos/regras`, só para `superadmin`, liga uma regra por vez em uma empresa e guarda quem mudou e o que era antes. A regra que esconde o custo confere quem lançou compra, pedido, devolução, estoque inicial, transferência, ajuste ou cotação nos últimos 90 dias sem a permissão de ver preço de compra: enquanto houver alguém, ela não liga, nem pelo comando.
 
 **Aceite:**
 - [x] Só quem cuida da plataforma abre a tela e muda.

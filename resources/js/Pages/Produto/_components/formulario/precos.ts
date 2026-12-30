@@ -26,6 +26,8 @@ export interface PrecoSimples {
   compra: number;
   margem: number;
   venda: number;
+  /** Quem abriu a tela não vê o custo (UC-EST-92): nem ele nem a % de lucro aparecem ou vão no envio. */
+  semCusto?: boolean;
 }
 
 /** O que `ProductController@store` lê para criar a variação do produto simples. */
@@ -132,7 +134,7 @@ export function mudarMargem(p: PrecoSimples, margem: number): PrecoSimples {
 }
 
 export function mudarVenda(p: PrecoSimples, venda: number): PrecoSimples {
-  return { ...p, venda, margem: margemDe(p.compra, venda) };
+  return { ...p, venda, margem: p.semCusto ? p.margem : margemDe(p.compra, venda) };
 }
 
 /** Alíquota do imposto escolhido, de `taxAttributes` (`{ [id]: { 'data-rate': n } }`). Sem imposto → 0. */
@@ -155,9 +157,27 @@ export function camposDePreco(p: PrecoSimples, aliquota: number): CamposPrecoSer
     single_dpp: paraNumUf(arredondar(p.compra), CASAS_PRECO),
     single_dpp_inc_tax: paraNumUf(arredondar(somarPercentual(p.compra, aliquota)), CASAS_PRECO),
     profit_percent: paraNumUf(arredondar(p.margem), CASAS_PRECO),
+    ...camposDaVenda(p, aliquota),
+  };
+}
+
+/** Só a venda: o que vai de quem não vê o custo (UC-EST-92). O servidor refaz a % de lucro com o custo que tem. */
+function camposDaVenda(p: PrecoSimples, aliquota: number): Pick<CamposPrecoServidor, 'single_dsp' | 'single_dsp_inc_tax'> {
+  return {
     single_dsp: paraNumUf(arredondar(p.venda), CASAS_PRECO),
     single_dsp_inc_tax: paraNumUf(arredondar(somarPercentual(p.venda, aliquota)), CASAS_PRECO),
   };
+}
+
+/** O preço como o servidor manda: custo e % de lucro nulos para quem não vê o custo (UC-EST-92). */
+export interface PrecoRecebido {
+  compra: number | null;
+  margem: number | null;
+  venda: number;
+}
+
+export function precoRecebido(p: PrecoRecebido): PrecoSimples {
+  return p.compra === null ? { compra: 0, margem: 0, venda: p.venda, semCusto: true } : { compra: p.compra, margem: p.margem ?? 0, venda: p.venda };
 }
 
 /** Preço gravado do produto simples, como a tela Editar recebe (UC-PEDIT-16). */
@@ -180,7 +200,7 @@ export function camposDoPrecoEditado(
   if (!gravado || !atual) return {};
   const mexeu = atual.compra !== gravado.compra || atual.margem !== gravado.margem || atual.venda !== gravado.venda;
   if (!mexeu && !impostoMudou) return {};
-  return { single_variation_id: gravado.variacaoId, ...camposDePreco(atual, aliquota) };
+  return { single_variation_id: gravado.variacaoId, ...(atual.semCusto ? camposDaVenda(atual, aliquota) : camposDePreco(atual, aliquota)) };
 }
 
 /**

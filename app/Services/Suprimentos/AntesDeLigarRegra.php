@@ -78,8 +78,8 @@ final class AntesDeLigarRegra
         }
         $nomes = implode(', ', array_slice($sem, 0, 5)).(count($sem) > 5 ? ' e mais '.(count($sem) - 5) : '');
 
-        return $motivos + ['custo_so_para_quem_ve' => (count($sem) === 1 ? "{$nomes} lançou" : "{$nomes} lançaram").' transferência, ajuste ou cotação nos últimos '.self::DIAS
-            .' dias sem a permissão de ver preço de compra, e a regra esconderia o custo. Dê antes a permissão a quem precisa dele.'];
+        return $motivos + ['custo_so_para_quem_ve' => (count($sem) === 1 ? "{$nomes} lançou" : "{$nomes} lançaram").' compra, pedido, devolução, estoque inicial, transferência, ajuste ou cotação nos últimos '.self::DIAS
+            .' dias sem a permissão de ver preço de compra, e a regra esconderia o custo ou fecharia a tela. Dê antes a permissão a quem precisa dele.'];
     }
 
     /**
@@ -146,11 +146,14 @@ final class AntesDeLigarRegra
         ]);
     }
 
-    /** Quem lançou transferência, ajuste ou cotação há pouco e não tem a permissão de ver preço de compra. @return list<string> */
+    /** Quem lançou há pouco algo com custo e não tem a permissão de ver preço de compra. @return list<string> */
     private function usamOCustoSemPermissao(int $businessId): array
     {
         $desde = now()->subDays(self::DIAS);
-        $quem = DB::table('transactions')->where('business_id', $businessId)->whereIn('type', ['sell_transfer', 'stock_adjustment'])->where('created_at', '>=', $desde)->distinct()->pluck('created_by')
+        $quem = DB::table('transactions')->where('business_id', $businessId)->where('created_at', '>=', $desde)
+            // `opening_stock` sem produto é movimento interno (sobra, contagem), que não pede custo a ninguém.
+            ->where(fn ($q) => $q->whereIn('type', ['sell_transfer', 'stock_adjustment', 'purchase', 'purchase_order', 'purchase_return'])->orWhere(fn ($i) => $i->where('type', 'opening_stock')->whereNotNull('opening_stock_product_id')))
+            ->distinct()->pluck('created_by')
             ->merge(DB::table('compras_cotacoes')->where('business_id', $businessId)->where('created_at', '>=', $desde)->distinct()->pluck('created_by'))->unique();
 
         return array_values(User::query()->where('business_id', $businessId)->whereIn('id', $quem)->where('allow_login', 1)->where('status', 'active')->with(['roles.permissions', 'permissions'])->get()

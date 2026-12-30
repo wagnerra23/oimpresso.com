@@ -1789,6 +1789,14 @@ class ReportController extends Controller
                 DB::raw("SUM(IF(adjustment_type = 'normal', final_total, 0)) as total_normal"),
                 DB::raw("SUM(IF(adjustment_type = 'abnormal', final_total, 0)) as total_abnormal")
             )->first();
+            // `custo_so_para_quem_ve` (UC-EST-93): a quantidade fica, o valor não sai para quem não vê o custo.
+            if (! app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id)) {
+                foreach (['total_amount', 'total_recovered', 'total_normal', 'total_abnormal'] as $campo) {
+                    $stock_adjustment_details->setAttribute($campo, null);
+                }
+                $stock_adjustment_details->setAttribute('sem_custo', true);
+                $por_motivo = array_map(fn (array $m) => ['total' => null] + $m, collect($por_motivo)->sortByDesc('ajustes')->values()->all());
+            }
             $stock_adjustment_details->setAttribute('por_motivo', $por_motivo);
 
             return $stock_adjustment_details;
