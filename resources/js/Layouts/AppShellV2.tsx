@@ -94,6 +94,7 @@ import PwaInstallBanner from '@/Components/shared/PwaInstallBanner';
 import ConsentBanner from '@/Components/shared/ConsentBanner';
 import { AvisoNoAlto, type Aviso } from '@/Components/shared/NovidadesDoSistema';
 import ReclamarOuSugerir from '@/Components/shared/ReclamarOuSugerir';
+import Sino from '@/Components/shared/Sino';
 import RelatarChamado from '@/Components/shared/RelatarChamado';
 import PainelDoAssistente from '@/Components/shared/PainelDoAssistente';
 
@@ -734,6 +735,10 @@ export default function AppShellV2({
             </nav>
             {/* "Reclamar ou sugerir" fixo no pé da barra (ADR 0105, UC-SHELL-05): o flutuante
                 no canto inferior direito cobria as opções da venda (ROTA LIVRE, 2026-12-11). */}
+            {/* Sino (UC-SHELL-27): notificações do Laravel da pessoa, no pé da barra, acima do "Reclamar ou sugerir". */}
+            <div style={{ padding: '4px 8px 0' }} data-contract="sb-sino">
+              <Sino compacto={renderSidebarMode === 'rail'} />
+            </div>
             <div style={{ padding: '4px 8px' }} data-contract="sb-reclamar">
               <ReclamarOuSugerir variante="sidebar" compacto={renderSidebarMode === 'rail'} />
             </div>
