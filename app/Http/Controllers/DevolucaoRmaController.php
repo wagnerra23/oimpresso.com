@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Contracts\Financeiro\TitulosDaPessoa;
 use App\Domain\Devolucao\Models\DevolucaoRma;
 use App\Domain\Devolucao\Services\RmaDaDevolucao;
 use App\Exceptions\SellReturnExceedsSold;
+use App\Services\Acesso\ContasDaPessoa;
+use App\Services\Acesso\LojasPermitidas;
+use App\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -144,21 +148,27 @@ class DevolucaoRmaController extends Controller
 
     private function base(int $businessId): Builder
     {
+        $quem = auth()->user();
+        // Um RMA é de um local só: o da prateleira ou, nas perdas, o da venda. Limita quem só vê a própria loja (US-FIN-102 ou `conferir_loja`).
+        $lojas = $quem instanceof User ? (app()->bound(TitulosDaPessoa::class) ? app(TitulosDaPessoa::class)->lojas($businessId, $quem) : null) ?? LojasPermitidas::de($quem) : null;
+
         return DB::table('devolucao_rmas as r')
             ->leftJoin('contacts as c', function ($j) use ($businessId) {
                 $j->on('c.id', '=', 'r.contact_id')->where('c.business_id', '=', $businessId);
             })
-            ->where('r.business_id', $businessId);
+            ->where('r.business_id', $businessId)
+            ->when($lojas !== null, fn ($q) => $q->where(fn ($w) => $w->where('r.created_by', (int) $quem->id)->orWhereExists(fn ($e) => $e->selectRaw('1')->from('devolucao_rma_itens as li')
+                ->join('devolucao_ocorrencia_itens as lo', 'lo.id', '=', 'li.ocorrencia_item_id')->join('devolucao_ocorrencias as oc', 'oc.id', '=', 'lo.ocorrencia_id')->join('transactions as lv', 'lv.id', '=', 'oc.origem_transaction_id')
+                ->whereColumn('li.rma_id', 'r.id')->where('li.business_id', $businessId)->whereIn(DB::raw('COALESCE(li.location_id, lv.location_id)'), $lojas))));
     }
 
     /** @return list<array{estado:string, rotulo:string, n:int}> */
     private function abas(int $businessId): array
     {
-        $contagem = DB::table('devolucao_rmas')
-            ->where('business_id', $businessId)
-            ->groupBy('estado')
-            ->select('estado', DB::raw('COUNT(*) as n'))
-            ->pluck('n', 'estado');
+        $contagem = $this->base($businessId)
+            ->groupBy('r.estado')
+            ->select('r.estado', DB::raw('COUNT(*) as n'))
+            ->pluck('n', 'r.estado');
 
         $abas = [];
         foreach (DevolucaoRma::ESTADOS as $codigo => $rotulo) {
@@ -178,6 +188,7 @@ class DevolucaoRmaController extends Controller
             'r.enviado_em',
             'r.resolvido_em',
             'r.valor_credito',
+            'r.titulo_id',
             'c.name as fornecedor_nome',
             'c.supplier_business_name as fornecedor_empresa',
             DB::raw('(SELECT COUNT(*) FROM devolucao_rma_itens ri WHERE ri.rma_id = r.id AND ri.business_id = r.business_id) as n_itens'),
@@ -195,10 +206,10 @@ class DevolucaoRmaController extends Controller
             });
         }
 
-        return $query->orderByDesc('r.id')
-            ->paginate(self::POR_PAGINA)
-            ->withQueryString()
-            ->through(fn ($r) => [
+        $pagina = $query->orderByDesc('r.id')->paginate(self::POR_PAGINA)->withQueryString();
+        $fora = $this->contasDeFora($businessId, collect($pagina->items())->pluck('titulo_id')->filter()->all());
+
+        return $pagina->through(fn ($r) => [
                 'id' => (int) $r->id,
                 'numero' => (string) $r->numero,
                 'estado' => (string) $r->estado,
@@ -208,8 +219,22 @@ class DevolucaoRmaController extends Controller
                 'fornecedor' => $r->fornecedor_empresa ?: $r->fornecedor_nome,
                 'itens' => (int) $r->n_itens,
                 'custo' => round((float) $r->custo_total, 2),
-                'valor_credito' => $r->valor_credito === null ? null : round((float) $r->valor_credito, 2),
+                'valor_credito' => $r->valor_credito === null || in_array((int) $r->titulo_id, $fora, true) ? null : round((float) $r->valor_credito, 2),
             ]);
+    }
+
+    /**
+     * Dos títulos, os que a pessoa não vê no Financeiro.
+     *
+     * @param  array<int, mixed>  $ids
+     * @return list<int>
+     */
+    private function contasDeFora(int $businessId, array $ids): array
+    {
+        $ids = array_values(array_map('intval', $ids));
+
+        return $ids === [] || ! ContasDaPessoa::limitada($businessId) ? []
+            : array_values(array_diff($ids, ContasDaPessoa::limitar(DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('id', $ids), $businessId)->pluck('id')->map(fn ($i) => (int) $i)->all()));
     }
 
     /** Gaveta: o RMA, os itens com a ocorrência de onde vieram e as ações do estado. */
@@ -258,7 +283,7 @@ class DevolucaoRmaController extends Controller
 
         $titulo = null;
         if ($r->titulo_id !== null && Schema::hasTable('fin_titulos')) {
-            $t = DB::table('fin_titulos')->where('business_id', $businessId)->where('id', $r->titulo_id)->first(['id', 'numero', 'vencimento', 'valor_total', 'valor_aberto', 'status']);
+            $t = ContasDaPessoa::limitar(DB::table('fin_titulos')->where('business_id', $businessId)->where('id', $r->titulo_id), $businessId)->first(['id', 'numero', 'vencimento', 'valor_total', 'valor_aberto', 'status']);
             $titulo = $t === null ? null : [
                 'id' => (int) $t->id,
                 'numero' => (string) $t->numero,
@@ -287,7 +312,7 @@ class DevolucaoRmaController extends Controller
             'enviado_em' => $r->enviado_em === null ? null : (string) $r->enviado_em,
             'resolvido_em' => $r->resolvido_em === null ? null : (string) $r->resolvido_em,
             'motivo_cancelamento' => $r->motivo_cancelamento,
-            'valor_credito' => $r->valor_credito === null ? null : round((float) $r->valor_credito, 2),
+            'valor_credito' => $r->valor_credito === null || ($r->titulo_id !== null && $this->contasDeFora($businessId, [$r->titulo_id]) !== []) ? null : round((float) $r->valor_credito, 2),
             'custo' => round(array_sum(array_map(fn (array $i) => $i['quantidade'] * $i['custo'], $itens)), 2),
             'itens' => $itens,
             'ajuste' => $ajuste === null ? null : ['id' => (int) $ajuste->id, 'numero' => (string) $ajuste->ref_no],
@@ -366,7 +391,7 @@ class DevolucaoRmaController extends Controller
     private function rmaDaEmpresa(int $businessId, int $id): void
     {
         $this->exigirTabela();
-        if (! DB::table('devolucao_rmas')->where('business_id', $businessId)->where('id', $id)->exists()) {
+        if (! $this->base($businessId)->where('r.id', $id)->exists()) {
             abort(404);
         }
         // UC-VLOJ-776: um RMA é de um local só, e mexe no estoque dele.

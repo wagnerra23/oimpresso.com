@@ -26,6 +26,7 @@ use Modules\Financeiro\Services\CobrancaAbertaDoTitulo;
 use Modules\Financeiro\Services\EstornoDeBaixa;
 use Modules\Financeiro\Services\MeioDePagarDoTitulo;
 use Modules\Financeiro\Services\RecebimentoComAcrescimo;
+use Modules\Financeiro\Services\Recursos\ContasDaLoja;
 use Modules\Financeiro\Services\Recursos\ContasReservadas;
 use Modules\Financeiro\Services\Recursos\MesFechado;
 use Modules\Financeiro\Services\ValorDoTituloPeloDono;
@@ -314,7 +315,8 @@ class FinanceiroLancamentoAcoesController extends Controller
             // A venda e as contas dela primeiro, na ordem de quem recebe na venda: um espera o outro, sem impasse.
             array_map(fn (int $venda) => $nome === 'baixar' ? $trava->travarConta($bizId, $venda) : $trava->travar($bizId, $venda), $origens);
             $t = Titulo::withTrashed()->where('business_id', $bizId)->whereKey($id)
-                ->when($this->financeiro->soDaLoja($bizId, 'fin_titulos'), fn ($q, string $so) => $q->whereRaw("({$so})"))->lockForUpdate()->first();
+                ->when($nome === 'baixar', fn ($q) => app(ContasDaLoja::class)->limitarAoReceber($q, $bizId, $user),
+                    fn ($q) => app(ContasDaLoja::class)->limitar($q, $bizId, $user))->lockForUpdate()->first();
             if ($t === null) {
                 DB::rollBack();
 

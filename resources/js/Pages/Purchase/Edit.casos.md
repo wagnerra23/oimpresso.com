@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · Edit.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: os três gates de escrita (tenant, janela temporal, devolução existente) são duráveis — não mudam quando o formulário ganhar campo novo.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-30"
 last_run_ci: "✅ 2026-09-05: os 10 arquivos de tests/Feature/Purchase/ entraram na allowlist do purchase-pest.yml (#6824/#6827/#6841). Medido em origin/main b863647741: 0 orfaos no diretorio e uc-lane-coverage --check EXIT=0. Os 7 UC desta tela tem lane; 1 com defesa de COMPORTAMENTO (UpdateCrossTenantIdorTest - o IDOR de escrita cross-tenant em dinheiro; nao esta em quarantine.list nenhuma, e o markTestSkipped que sobrou so protege sqlite) e 6 ESTRUTURAL (Wave2Edit*, presence-gate LC-11). Nao restatear a mao: rode scripts/qa/uc-lane-coverage.mjs. ⚠ O TEXTO A SEGUIR ESTA SUPERADO e fica como fato datado - os dois numeros dele ja nasciam falsos: 🔴 NENHUM teste de tests/Feature/Purchase/ roda em lane alguma — 8 arquivos órfãos de CI; o do IDOR soma quarentena por cima. Ver §Dívida de prova."
 ---
 
@@ -110,6 +110,7 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 | UC-PUREDT-14 | Campo ausente mantém o gravado; campo vazio limpa | must `[V0]` | US-COM-037 | `EditarCompraSemPerdaTest` | 🧪 comportamento · na lane |
 | UC-PUREDT-15 | O comando só de leitura lista as compras com sinal do defeito | should | US-COM-037 | `EditarCompraSemPerdaTest` | 🧪 comportamento · na lane |
 | UC-PUREDT-20 | Outra pessoa mudou a compra enquanto a tela estava aberta | must `[V0]` | US-USER-004 | `EditarCompraSemPerdaTest` | 🧪 comportamento · na lane |
+| UC-PUREDT-21 | O fornecedor aparece pelo nome, com busca; salvar sem mexer o mantém | must `[V0]` | US-COM-037 | `EditarCompraSemPerdaTest` · `purchase-editar-sem-perda.test.tsx` · `VendaCompraEstoqueTest` | 🧪 comportamento · na lane |
 
 ---
 
@@ -328,6 +329,18 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 - **Aceite:** Dado que outra pessoa salvou a compra ou um item dela depois que eu abri · Quando salvo · Então sou avisado e nada
   é gravado · E, se eu confirmar, a minha vale · E o formulário antigo salva como sempre.
 - **Teste:** [`EditarCompraSemPerdaTest`](../../../../tests/Feature/Purchase/EditarCompraSemPerdaTest.php)
+- **Status: 🧪 comportamento · na lane**
+
+## UC-PUREDT-21 · O fornecedor aparece pelo nome, com busca; salvar sem mexer o mantém · `must` `[V0]`
+
+- **Persona:** quem corrige a compra e não sabe o número interno do contato.
+- **Aceite:** Dada uma compra gravada · Quando abro a edição · Então vejo o nome do fornecedor (a razão social, se o cadastro só tem
+  ela), também quando ele está inativo, e nenhum campo pede número · E salvar sem mexer grava o mesmo fornecedor · E posso tirá-lo e
+  buscar outro pelo nome, como na Nova compra · E sem fornecedor, ou com um de outra empresa, não salva e a tela diz por quê.
+  Pedido de compra e devolução abrem com o mesmo nome. A despesa de contato inativo abre com ele, e salvar não o apaga.
+- **Teste:** [`EditarCompraSemPerdaTest`](../../../../tests/Feature/Purchase/EditarCompraSemPerdaTest.php) ·
+  [`purchase-editar-sem-perda.test.tsx`](../../../../tests/js/purchase-editar-sem-perda.test.tsx) ·
+  [`VendaCompraEstoqueTest`](../../../../tests/Feature/SalvarSemMexer/VendaCompraEstoqueTest.php) (a tela aberta e salva de verdade)
 - **Status: 🧪 comportamento · na lane**
 
 ---

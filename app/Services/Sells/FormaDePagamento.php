@@ -68,19 +68,37 @@ final class FormaDePagamento
      * As formas que a tela da venda oferece: a vaga livre 1 ou 2 que a empresa não nomeou é "PIX" ou "Boleto", como a lista
      * mostra depois, e não "Pagamento personalizado 1". O código gravado é o mesmo.
      *
-     * A vaga 3 fica com o nome de sempre: oferecer "Crediário" ali gravaria como paga a venda que o cliente ainda deve. E, se a
-     * empresa já tem um PIX ou um boleto em outra vaga, a livre também não muda, para não haver dois com o mesmo nome.
+     * Se a empresa já tem um PIX ou um boleto em outra vaga, a livre não muda, para não haver dois com o mesmo nome.
      *
      * @param  array<string, string>  $tipos  de `Util::payment_types()`
+     * @param  list<string|null>  $emUso  as formas que esta venda já tem gravadas
      * @return array<string, string>
      */
-    public function nomesParaEscolher(array $tipos, int $businessId): array
+    public function nomesParaEscolher(array $tipos, int $businessId, array $emUso = []): array
     {
+        $tipos = $this->semVagaTresSemNome($tipos, $businessId, $emUso);
         $daEmpresa = $this->nomesDaEmpresa($businessId);
         foreach (['custom_pay_1' => 'PIX', 'custom_pay_2' => 'Boleto'] as $vaga => $nome) {
             if (isset($tipos[$vaga]) && trim($daEmpresa[$vaga] ?? '') === '' && preg_grep('/\b'.$nome.'\b/iu', $daEmpresa) === []) {
                 $tipos[$vaga] = $nome;
             }
+        }
+
+        return $tipos;
+    }
+
+    /**
+     * Tira a vaga 3 que a empresa não nomeou: ela grava a venda como paga, e a lista a chama de "Crediário", que é a prazo.
+     * Fica quando a empresa deu nome a ela ou quando a venda já a usa: sem a opção, a tela antiga trocaria a forma ao salvar.
+     *
+     * @param  array<string, string>  $tipos  de `Util::payment_types()`
+     * @param  list<string|null>  $emUso  as formas que esta venda já tem gravadas
+     * @return array<string, string>
+     */
+    public function semVagaTresSemNome(array $tipos, int $businessId, array $emUso = []): array
+    {
+        if (! in_array('custom_pay_3', $emUso, true) && trim($this->nomesDaEmpresa($businessId)['custom_pay_3'] ?? '') === '') {
+            unset($tipos['custom_pay_3']);
         }
 
         return $tipos;

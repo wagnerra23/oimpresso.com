@@ -16,6 +16,7 @@ import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR, parseDecimalPtBR } from '@/Lib/numberPtBR';
 import { CampoLocais } from './_components/formulario/BlocoLocais';
+import { AVISO_SEM_CUSTO } from './_components/formulario/CamposPreco';
 import { SelecaoOpcional } from './_components/formulario/SelecaoOpcional';
 import { aliquotaDoImposto, arredondar } from './_components/formulario/precos';
 import { opcoesDe } from './_components/formulario/tipos';
@@ -63,6 +64,9 @@ const PRECOS: Array<[CampoDePreco, string, string]> = [
   ['default_sell_price', 'Venda sem imposto', 'Preço de venda sem imposto'],
   ['sell_price_inc_tax', 'Venda com imposto', 'Preço de venda com imposto'],
 ];
+
+/** UC-EST-92: os que ficam para quem não vê o custo. */
+const PRECOS_DE_VENDA: CampoDePreco[] = ['default_sell_price', 'sell_price_inc_tax'];
 
 const linhaDe = (p: ProdutoBulkRow): LinhaDoLote => ({
   category_id: p.categoryId,
@@ -112,6 +116,7 @@ function ProdutoBulkEdit(props: ProdutoBulkEditPageProps) {
     products: Object.fromEntries(props.products.map((p) => [p.id, linhaDe(p)])),
   });
 
+  const semCusto = produtos.some((p) => p.variations.some((v) => v.defaultPurchasePrice === null));
   const recusa = props.recusa ?? null;
   useEffect(() => {
     if (!recusa) return;
@@ -197,9 +202,11 @@ function ProdutoBulkEdit(props: ProdutoBulkEditPageProps) {
 
         <Inline gap={2} wrap>
           <AcrescentarProduto<ProdutoBulkRow> jaNaLista={produtos.map((p) => p.id)} onAcrescentar={acrescentar} />
-          <Button type="button" variant="ghost" onClick={() => enviarFormulario('/products/bulk-edit?classico=1', { selected_products: produtos.map((p) => p.id).join(',') })}>
-            Abrir na tela antiga
-          </Button>
+          {semCusto ? <p className="text-[12px] text-muted-foreground">{AVISO_SEM_CUSTO}</p> : (
+            <Button type="button" variant="ghost" onClick={() => enviarFormulario('/products/bulk-edit?classico=1', { selected_products: produtos.map((p) => p.id).join(',') })}>
+              Abrir na tela antiga
+            </Button>
+          )}
         </Inline>
 
         <form id="bulk-edit-form" onSubmit={handleSubmit} className="space-y-4">
@@ -245,7 +252,7 @@ function ProdutoBulkEdit(props: ProdutoBulkEditPageProps) {
                         <p className="mb-2 text-xs font-medium">{v.name} <span className="font-mono text-muted-foreground">{v.subSku}</span></p>
                       )}
                       <Grid fit="xs" gap={3} className="items-end">
-                        {PRECOS.map(([campo, curto, longo]) => (
+                        {(semCusto ? PRECOS.filter(([campo]) => PRECOS_DE_VENDA.includes(campo)) : PRECOS).map(([campo, curto, longo]) => (
                           <Stack key={campo} gap={1}>
                             <label htmlFor={`${campo}-${v.id}`} className="text-xs text-muted-foreground">{curto}</label>
                             <NumericInputPtBR id={`${campo}-${v.id}`} aria-label={`${longo} ${v.name}`} value={precos[campo]} className="text-right tabular-nums"

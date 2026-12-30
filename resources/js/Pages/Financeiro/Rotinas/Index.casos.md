@@ -5,12 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-30"
 ---
 
 # Casos de Uso & Aceite — Rotinas do Financeiro
 
-> **Âncora:** US-FIN-100 e US-FIN-101 do [SPEC do Financeiro](../../../../../memory/requisitos/Financeiro/SPEC.md).
+> **Âncora:** US-FIN-100, US-FIN-101, US-FIN-112 e US-FIN-113 do [SPEC do Financeiro](../../../../../memory/requisitos/Financeiro/SPEC.md).
 >
 > **Status:** ✅ passa (prova no manifesto) · 🧪 em teste/prova parcial · ⬜ não verificado · ❌ quebrou.
 
@@ -120,4 +120,16 @@ last_run: "2026-12-25"
 - **Persona:** Controladora.
 - **Aceite:** Dado o mês guardado em 5.000,00 · Quando entra um lançamento de 300,00 depois do fechamento · Então vê 5.000,00, 5.300,00, a diferença e o lançamento com a data; mês sem números guardados é recusado.
 - **Teste:** DreGrandeContratoTest (caso 14 do documento "DRE por porte").
+- **Status: 🧪**
+
+## UC-FROT-19 · Só faz quem pode fazer `[must]`
+- **Persona:** Wagner [W].
+- **Aceite:** Dado uma pessoa que só vê o painel · Quando abre as Rotinas ou chama uma pelo endereço · Então as que gravam não aparecem e respondem 404; com a permissão da ação, aparecem.
+- **Teste:** RotinasPedemPermissaoContratoTest.
+- **Status: 🧪**
+
+## UC-FROT-20 · A despesa que já está lançada não entra de novo `[must]`
+- **Persona:** Eliana [E].
+- **Aceite:** Dado uma conta de 1.500,00 lançada ou paga à mão e uma regra do extrato · Quando a linha de 1.500,00 chega do banco · Então ela espera na Conciliação e a prévia diz isso; a que ninguém lançou entra sozinha, uma vez.
+- **Teste:** DinheiroLancadoUmaVezContratoTest ("a linha que é de uma conta já lançada").
 - **Status: 🧪**

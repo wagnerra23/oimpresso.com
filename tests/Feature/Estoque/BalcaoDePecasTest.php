@@ -298,3 +298,11 @@ it('UC-SUPRI-107 · desligado nada muda, a vizinha não enxerga e quem não pode
     Painel::gravar($this, 'balcao/similares', ['peca' => $p->variationId(), 'similar' => $p->variationId()])->assertStatus(422);
     expect((float) DB::table('cascos_cobrados')->where('id', $casco)->value('valor_devolvido'))->toBe(0.0);
 });
+
+it('UC-S19 · o casco não oferece a vaga 3 sem nome, mas a venda feita sem internet com ela ainda é gravada', function () {
+    DB::table('business')->where('id', $this->biz)->update(['custom_labels' => null]);
+    $p = ($this->comCasco)(400, 100);
+    expect(array_keys(app(\App\Services\Suprimentos\Balcao\CascoDaVenda::class)->formas($this->biz)))->toContain('cash', 'custom_pay_4')->not->toContain('custom_pay_3');
+    $venda = ($this->vender)($p, 1, 400, ['metodo' => 'custom_pay_3', 'total' => 100]);
+    expect($venda)->toBeGreaterThan(0, CaixaDaLoja::recusa());
+});

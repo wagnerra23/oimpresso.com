@@ -90,6 +90,7 @@ class BriefDiarioChatTrigger
             // pelas tools de BriefDiario, que já devolvem redigido.
             $agent = new BriefDiarioAgent(
                 businessId: $conversa->business_id,
+                userId: (int) $conversa->getAttribute('user_id') ?: null,
                 businessName: $businessName !== null ? app(\App\Support\Privacy\PiiRedactor::class)->redact($businessName) : null,
             );
 
@@ -118,7 +119,7 @@ class BriefDiarioChatTrigger
             // ("próxima-melhor-pergunta"). Flag-gated: retorna null quando OFF/vazio/erro,
             // então o brief sai idêntico. Estende o brief, não o recria.
             $perguntas = app(\Modules\Jana\Services\Advisor\ProximaPerguntaService::class)
-                ->gerarBloco((int) $conversa->getAttribute('business_id'), $businessName);
+                ->gerarBloco((int) $conversa->getAttribute('business_id'), $businessName, (int) $conversa->getAttribute('user_id') ?: null);
             if ($perguntas !== null) {
                 $markdown .= "\n\n---\n\n" . $perguntas;
             }

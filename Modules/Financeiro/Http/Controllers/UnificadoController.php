@@ -42,6 +42,7 @@ use Modules\Financeiro\Services\Recursos\DividaPerdida;
 use Modules\Financeiro\Services\Recursos\DesfazerBaixa;
 use Modules\Financeiro\Services\Recursos\MesFechado;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
+use Modules\Financeiro\Services\Recursos\ContasDaLoja;
 use Modules\Financeiro\Services\Recursos\MesDoRecebido;
 use Modules\Financeiro\Services\Recursos\SoDinheiro;
 use Modules\Financeiro\Services\LinhaDigitavelValidator;
@@ -112,13 +113,14 @@ class UnificadoController extends Controller
      */
     private function titulos(int $businessId): \Illuminate\Database\Eloquent\Builder
     {
-        return app(\Modules\Financeiro\Services\Recursos\ContasDaLoja::class)->limitar(Titulo::where('business_id', $businessId), $businessId, auth()->user());
+        return app(ContasDaLoja::class)->limitar(Titulo::where('business_id', $businessId), $businessId, auth()->user());
     }
 
-    /** 403 quando o título é de um tipo que a pessoa não pode ver. */
+    /** 404 quando a conta não está na lista da pessoa e 403 quando é de um tipo que ela não pode ver. */
     private function autorizarTitulo(Request $request, ?Titulo $titulo): void
     {
-        if ($titulo && ! in_array((string) $titulo->tipo, $this->tiposVisiveis($request), true)) {
+        abort_if($titulo === null, 404);
+        if (! in_array((string) $titulo->tipo, $this->tiposVisiveis($request), true)) {
             abort(403);
         }
     }
@@ -428,7 +430,7 @@ class UnificadoController extends Controller
             // US-FIN-071 — lembretes da régua de cobrança: só calcula quando o painel abre
             // (reload com only: ['lembretes']) e só pra quem vê contas a receber.
             'lembretes' => Inertia::optional(fn () => in_array('receber', $tipos, true)
-                ? app(LembretesCobrancaService::class)->doBusiness((int) $businessId)
+                ? app(LembretesCobrancaService::class)->doBusiness((int) $businessId, $request->user())
                 : null),
             // Multa e juros no recebimento (chave `juros_no_crediario`); null = desligada, gaveta de sempre.
             'acrescimoPorAtraso' => ($taxas = app(\App\Services\Loja\AcrescimoPorAtraso::class)->taxas((int) $businessId)) === null ? null
@@ -485,7 +487,7 @@ class UnificadoController extends Controller
         // US-FIN-099: a conta igual que já existe aparece antes de gravar; quem quer lançar mesmo assim confirma.
         if (! $request->boolean('repetido_ok') && app(RecursosDoFinanceiro::class)->ligado($businessId, 'avisar_repetido')
             && ($igual = app(AjudaNoLancamento::class)->repetido($businessId, (string) $request->input('tipo'), (string) $request->input('cliente_descricao'),
-                (float) $request->input('valor_total'), (string) $request->input('vencimento'))) !== null) {
+                (float) $request->input('valor_total'), (string) $request->input('vencimento'), $request->user())) !== null) {
             throw ValidationException::withMessages(['repetido' => "Já existe a conta {$igual['numero']} desta pessoa, com o mesmo valor e vencimento em "
                 .implode('/', array_reverse(explode('-', $igual['vencimento']))).'.']);
         }
@@ -999,7 +1001,7 @@ class UnificadoController extends Controller
     {
         $businessId = (int) session('user.business_id');
 
-        $titulo = $this->titulos($businessId)->findOrFail($id);
+        $titulo = app(ContasDaLoja::class)->limitarAoReceber(Titulo::where('business_id', $businessId), $businessId, $request->user())->findOrFail($id);
         $this->autorizarTitulo($request, $titulo);
         // Quem não tem o painel precisa da permissão de baixa do tipo (a mesma que as
         // telas antigas de Contas a Receber/Pagar pediam).
@@ -1116,7 +1118,7 @@ class UnificadoController extends Controller
             array_map(fn (int $venda) => $trava->travarConta($businessId, $venda), $origens); // a venda primeiro: ver o motivo lá
             // Relê com trava: dois envios ao mesmo tempo entram em fila, e o segundo vê o que o
             // primeiro gravou (chave, situação, aprovação e valor em aberto).
-            $titulo = $this->titulos($businessId)->lockForUpdate()->findOrFail($titulo->id);
+            $titulo = Titulo::where('business_id', $businessId)->lockForUpdate()->findOrFail($titulo->id); // o alcance da pessoa foi conferido acima
             if ($chave !== '' && ($repetida = $this->respostaDeBaixaRepetida($businessId, $titulo, $chave)) !== null) {
                 return $repetida;
             }
@@ -1354,10 +1356,10 @@ class UnificadoController extends Controller
         // (defesa-em-profundidade contra IDOR — BusinessScope já filtra, mas
         // sem o título a UI nem deveria estar mostrando o drawer).
         $titulo = $this->titulos($businessId)->find($tituloId);
-        $this->autorizarTitulo($request, $titulo);
         if (! $titulo) {
             return response()->json(['comments' => [], 'total' => 0], 404);
         }
+        $this->autorizarTitulo($request, $titulo);
 
         $rows = TituloComment::query()
             ->where('business_id', $businessId)
@@ -1454,10 +1456,10 @@ class UnificadoController extends Controller
         $businessId = (int) session('user.business_id');
 
         $titulo = $this->titulos($businessId)->find($tituloId);
-        $this->autorizarTitulo($request, $titulo);
         if (! $titulo) {
             return response()->json(['entries' => [], 'total' => 0], 404);
         }
+        $this->autorizarTitulo($request, $titulo);
 
         $rows = Activity::query()
             ->where('subject_type', Titulo::class)
@@ -1545,7 +1547,7 @@ class UnificadoController extends Controller
         }
         // US-FIN-099: a categoria do histórico, na empresa que ligou a função.
         $categoria = app(RecursosDoFinanceiro::class)->ligado($businessId, 'sugerir_categoria')
-            ? ['categoria' => app(AjudaNoLancamento::class)->categoria($businessId, $tipo, $contraparte)] : [];
+            ? ['categoria' => app(AjudaNoLancamento::class)->categoria($businessId, $tipo, $contraparte, $request->user())] : [];
 
         // Match permissivo: like %contraparte% (case insensitive via collation default)
         $base = $this->titulos($businessId)
@@ -2020,6 +2022,7 @@ class UnificadoController extends Controller
         // recebimento/pagamento válido (pareia com a lista, que esconde cancelado).
         // 2026-12-18: a perda quita sem dinheiro — fora (a compensação segue como antes).
         $aplicarBaixa = function ($q, string $tipo) use ($campo, $sd, $ed, $businessId, $mudaram) {
+            $q->whereHas('titulo', fn ($t) => app(ContasDaLoja::class)->limitar($t, $businessId, auth()->user())); // US-FIN-102
             TituloBaixa::semEstornadas($q); // UC-FUNI-25: recebimento desfeito não é recebido
             SoDinheiro::recebidas($q, $businessId); // US-FIN-104: com a função ligada, a compensação também sai
             if ($campo === 'pagamento') {
@@ -2036,7 +2039,9 @@ class UnificadoController extends Controller
         $recebido = $aplicarBaixa(TituloBaixa::where('business_id', $businessId), 'receber');
         $pago = $aplicarBaixa(TituloBaixa::where('business_id', $businessId), 'pagar');
 
-        $saldoAtual = (float) ContaBancaria::where('business_id', $businessId)->sum('saldo_cached');
+        // O saldo das contas é da empresa inteira: entra só para quem vê a empresa inteira (US-FIN-102).
+        $limitada = app(ContasDaLoja::class)->limitada($businessId, auth()->user());
+        $saldoAtual = $limitada ? 0.0 : (float) ContaBancaria::where('business_id', $businessId)->sum('saldo_cached');
         $saldoPrevisto = $saldoAtual
             + (float) (clone $aReceber)->sum('valor_aberto')
             - (float) (clone $aPagar)->sum('valor_aberto');
@@ -2057,7 +2062,7 @@ class UnificadoController extends Controller
         // Nenhuma conta com saldo informado: o previsto é o que andou no período mais o que falta andar. Sem isso,
         // receber derruba o cartão a zero. Só na empresa que ligou a função.
         if (app(RecursosDoFinanceiro::class)->ligado($businessId, 'saldo_previsto_do_periodo')
-            && ! ContaBancaria::where('business_id', $businessId)->whereNotNull('saldo_cached')->exists()) {
+            && ($limitada || ! ContaBancaria::where('business_id', $businessId)->whereNotNull('saldo_cached')->exists())) {
             $saldoPrevisto += (float) ($recebidoAgg->total ?? 0) - (float) ($pagoAgg->total ?? 0) - $emDespesas['valor'];
         }
 
@@ -2132,7 +2137,7 @@ class UnificadoController extends Controller
         abort_if($desconto > 0 && ! $request->user()->can(RecebimentoComAcrescimo::PERMISSAO_DISPENSAR), 403, 'Seu usuário não pode dar desconto na renegociação.');
         $titulos = $this->titulos($businessId)->whereIn('id', $d['ids'])->get();
         // Só na loja da pessoa: conta de outra loja não entra no acordo (US-FIN-102).
-        abort_if($titulos->count() < Titulo::where('business_id', $businessId)->whereIn('id', $d['ids'])->count(), 404);
+        $this->soDaPessoa($businessId, $d['ids']);
         $titulos->each(fn (Titulo $t) => $this->autorizarTitulo($request, $t));
         // UC-VLOJ-782: o acordo sem a multa e os juros devidos também é dispensar.
         $prazo = app(RecebimentoComAcrescimo::class)->recusaDeNovoPrazo($titulos, $d['primeiro'], $request->user(), 'Este acordo', RecebimentoComAcrescimo::centavos($d['acrescimo'] ?? 0));
@@ -2159,11 +2164,24 @@ class UnificadoController extends Controller
     {
         $businessId = (int) session('user.business_id');
         abort_unless(in_array('receber', $this->tiposVisiveis($request), true), 403);
+        $this->soDaPessoa($businessId, $this->titulosDoAgrupamento($businessId, $id));
         $acordo = app(RegrasDaLoja::class)->ligada($businessId, Crediario::REGRA) ? $renegociacao->paraImprimir($businessId, $id) : null;
         abort_if($acordo === null, 404);
         $dados = app(CarneImpresso::class)->montar($businessId, $acordo['cliente_id'], 'Acordo '.$acordo['numero'], $acordo['emissao'], $acordo['parcelas']);
 
         return view("crediario.{$papel}", $dados + ['bobina' => $request->query('papel') === '80']);
+    }
+
+    /** @return list<int> as contas que o agrupamento ou acordo trocou */
+    private function titulosDoAgrupamento(int $businessId, int $id): array
+    {
+        return DB::table('fin_titulo_agrupamento_itens')->where('business_id', $businessId)->where('agrupamento_id', $id)->distinct()->pluck('titulo_id')->map(fn ($v) => (int) $v)->values()->all();
+    }
+
+    /** 404 se alguma destas contas da empresa não aparece na lista da pessoa (US-FIN-102). @param list<int|string> $ids */
+    private function soDaPessoa(int $businessId, array $ids): void
+    {
+        abort_if($this->titulos($businessId)->whereIn('id', $ids)->count() < Titulo::where('business_id', $businessId)->whereIn('id', $ids)->count(), 404);
     }
 
     /**
@@ -2176,7 +2194,8 @@ class UnificadoController extends Controller
         abort_unless($this->podeAgrupar($request), 403, 'Sem permissão para desfazer agrupamento.');
         $businessId = (int) session('user.business_id');
         $validated = $request->validate(['motivo' => 'required|string|min:3|max:255']);
-        $trocadas = DB::table('fin_titulo_agrupamento_itens')->where('business_id', $businessId)->where('agrupamento_id', $id)->distinct()->pluck('titulo_id')->map(fn ($v) => (int) $v)->all();
+        $trocadas = $this->titulosDoAgrupamento($businessId, $id);
+        $this->soDaPessoa($businessId, $trocadas);
         try {
             app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
                 ->desfazer($businessId, $id, (int) $request->user()->id, (string) $validated['motivo']);

@@ -409,3 +409,32 @@ it('UC-SHELL-24 · só o superadmin liga a chave, e ela vale para a empresa aber
     $this->post('/menu-por-ramo', ['ligar' => false])->assertRedirect();
     expect($ligada($biz))->toBeFalse();
 });
+
+it('US-FIN-102 · conserto do filtro por loja · o menu não leva a tela fechada', function (string $tipo) {
+    $permissoes = Permission::query()->where('guard_name', 'web')->where('name', 'not like', 'location.%')->where('name', '!=', 'superadmin')->pluck('name')->merge(['access_all_locations', 'recurringbilling.access', 'recurringbilling.invoices.view', 'recurringbilling.contracts.view', 'associacoes.access', 'clinica.financeiro'])->unique()->values()->all();
+    $fechadas = ['/recurring-billing/faturas', '/recurring-billing/contratos', '/associacoes/mensalidades'];
+    $clinica = function (User $x): bool {
+        $geral = config('menu_novo.geral');
+        config(['menu_novo.geral' => config('menu_novo.espacos.clinica')]); // o desenho de quem trabalha na clínica
+        $menu = ramoEnderecosDoNovo(ramoMontar($this, $x, [['label' => 'Hoje', 'href' => '/clinica', 'group' => 'espaco_clinica']]));
+        config(['menu_novo.geral' => $geral]);
+
+        return isset($menu['/clinica/gestao/dinheiro']);
+    };
+    ramoLigar($this);
+    DB::table('subscriptions')->insert(['business_id' => $this->biz->id, 'package_id' => 1, 'start_date' => now()->subDay(), 'end_date' => now()->addMonth(), 'package_price' => 0, 'package_details' => json_encode(['recurringbilling_module' => 1]),
+        'created_id' => $this->biz->owner_id, 'status' => 'approved', 'created_at' => now(), 'updated_at' => now()]);
+    $pacote = Mockery::mock(\App\Utils\ModuleUtil::class)->makePartial();
+    $pacote->shouldReceive('isSubscribed', 'hasThePermissionInSubscription')->andReturn(true);
+    app()->instance(\App\Utils\ModuleUtil::class, $pacote);
+    $achou = function () use ($fechadas): array {
+        $menu = json_encode(ramoShell(), JSON_UNESCAPED_SLASHES);
+
+        return array_values(array_filter($fechadas, fn (string $x) => str_contains($menu, $x.'"')));
+    };
+    $u = ramoEntrar($this, $permissoes);
+    expect($achou())->toBe($fechadas)->and($clinica($u))->toBeTrue();
+    $da = Tests\Support\PessoaLimitada::limitar($u, $tipo);
+    test()->actingAs($da);
+    expect($achou())->toBe([])->and($clinica($da))->toBeFalse();
+})->with(Tests\Support\PessoaLimitada::TIPOS);

@@ -19,7 +19,8 @@ class BusinessLocationResource extends JsonResource
         $default_payment_accounts = ! empty($array['default_payment_accounts']) ? json_decode($array['default_payment_accounts'], true) : [];
         //Add label of each payment methods from business custom labels.
         $util = new Util();
-        $all_payment_methods = $util->payment_types($array['id']);
+        // UC-S19: esta lista é a que o aplicativo oferece ao receber.
+        $all_payment_methods = app(\App\Services\Sells\FormaDePagamento::class)->semVagaTresSemNome($util->payment_types($array['id']), (int) $array['business_id']);
         $payment_methods = [];
         foreach ($default_payment_accounts as $key => $value) {
             if (isset($all_payment_methods[$key]) && $value['is_enabled'] == 1) {

@@ -279,7 +279,8 @@ class InterDriver implements LocalizaBoletoDriver, PaymentDriverContract
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Inter cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Inter cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
     }

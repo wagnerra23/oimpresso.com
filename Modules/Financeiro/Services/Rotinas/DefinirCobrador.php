@@ -15,6 +15,11 @@ final class DefinirCobrador extends Rotina
         return 'cobradores';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.contas_receber.baixar', 'financeiro.contas_receber.create'];
+    }
+
     public function campos(int $biz): array
     {
         return [

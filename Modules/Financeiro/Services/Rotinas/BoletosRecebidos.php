@@ -16,6 +16,11 @@ final class BoletosRecebidos extends Rotina
         return 'boletos_recebidos';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.lancamentos.create', 'financeiro.contas_pagar.create'];
+    }
+
     public function campos(int $biz): array
     {
         return [

@@ -5,7 +5,7 @@ irmaos: StockHistory.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — a movimentação que o Kardex audita não muda quando a tela vira aba.
 owner: wagner
-last_run: "2026-12-11"
+last_run: "2026-12-30"
 ---
 
 # Casos de Uso & Aceite — Histórico de estoque (Kardex)
@@ -100,7 +100,7 @@ last_run: "2026-12-11"
 - **Persona:** operador que abre o histórico de estoque por um link, numa aba nova ou colando a URL.
 - **Aceite:** Dado `/products/stock-history/{id}` · Quando faço o GET de página inteira (sem `X-Inertia`) ·
   Então recebo a tela React `Produto/StockHistory` · E com `?classico=1` recebo a Blade `product.stock_history`,
-  que é o link "Abrir relatório completo no sistema legado" enquanto o React não cobre o saldo corrente.
+  que é o link "Abrir o histórico na tela antiga" enquanto o React não cobre o saldo corrente.
 - **Teste:** `tests/Feature/Produto/StockHistoryContratoTest.php` — `UC-PSTK-05 · GET de página inteira abre o React; a Blade só com ?classico=1`.
 - **Origem:** Pedido do [W] em 2026-12-17 (grupo D das telas duplicadas): reproduzido em produção na biz=1 — o link aberto numa aba nova caía na Blade (`Histórico de estoque do produto`, AdminLTE). Só a visita Inertia abria o React.
 - **Status: ⬜** — o teste cita o UC; vira 🧪 com o run da lane Estoque · MySQL.

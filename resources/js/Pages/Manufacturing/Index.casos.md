@@ -6,7 +6,7 @@ por_que: comportamento é durável — o contrato de teste nasce junto com a tel
 fonte: handoff "PROTÓTIPO OFICIAL - FABRICAÇÃO V1" §4.5 + §15.1 — os UC abaixo DERIVAM dele
 related_us: [US-MANU-004, US-MANU-008, US-MANU-009]
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-30"
 ---
 
 > ℹ️ **`last_run` 2026-11-25 → 2026-12-14 (G-6): a tela mudou em 2026-11-26 só na forma (#11490).**
@@ -438,6 +438,12 @@ last_run: "2026-12-28"
 - **Aceite:** Dado 60 ordens no filtro · Quando abro a lista · Então vêm 25, com a paginação dizendo "1–25 de 60 ordens" · E nenhuma ordem repete ou some entre as páginas · E o rodapé conta 60 e soma o custo das 60, em qualquer página · E com uma página só não há paginação · E quem não pode ver custo lê só a contagem.
 - **Teste:** `Modules/Manufacturing/Tests/Feature/ListaDeOrdensPaginadaTest.php` + `tests/js/manufacturing-index-datas.test.tsx` — `UC-OP-25`.
 - **Regressão que defende:** a lista parava nas 25 mais novas sem avisar, e "custo do período" somava só essas 25. O valor é o `final_total` gravado: nada é recalculado nem regravado.
+- **Status: 🧪**
+
+## UC-OP-26 · Custo que a pessoa não pode ver aparece como "—", nunca zero
+- **Aceite:** Dado um usuário sem a permissão de ver preço de compra · Quando abre a lista de ordens · Então o total, o custo unitário e o custo do período aparecem como "—" · E quem pode ver custo lê o valor gravado.
+- **Teste:** `tests/js/custo-escondido.test.tsx` (`UC-OP-26`); o servidor já mandava nulo (`Modules/Manufacturing/Tests/Feature/CustoPorPermissaoTest.php`).
+- **Regressão que defende:** nulo na tela virar zero, que se lê como ordem sem custo.
 - **Status: 🧪**
 
 ---

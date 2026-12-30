@@ -96,7 +96,7 @@ class CancelarCobrancasDaFaturaPagaJob implements ShouldQueue
             $chave = sprintf('%s:fatura:%d:%d', self::TIPO_ALERTA, $this->businessId, $this->faturaId);
             DB::table('mcp_alertas_eventos')->updateOrInsert(['chave_idempotencia' => $chave], [
                 'business_id' => $this->businessId, 'tipo' => self::TIPO_ALERTA, 'severidade' => 'high', 'status' => 'aberto',
-                'titulo' => 'Mensalidade recebida com cobrança ainda aberta no banco',
+                'titulo' => 'Mensalidade recebida com cobrança não cancelada no banco',
                 'descricao' => mb_substr("Fatura #{$this->faturaId}: {$exception->getMessage()}", 0, 1000),
                 'metadata' => json_encode(['origem' => self::class, 'fatura_id' => $this->faturaId], JSON_UNESCAPED_UNICODE),
                 'criado_em' => $agora, 'created_at' => $agora, 'updated_at' => $agora,

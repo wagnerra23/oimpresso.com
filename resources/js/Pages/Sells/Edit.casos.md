@@ -8,6 +8,7 @@ owner: wagner
 last_run: "2026-12-30"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-29 (G-6): o alerta do cliente diz "Dívida total do cliente" no lugar de "Cliente vencido" (UC-SEDIT-10, texto ampliado). O valor e o envio não mudam. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): a edição oferece as formas livres com o nome da lista (UC-S16, em `Create.casos.md`); o que volta gravado não muda (UC-SEDIT-31, novo). Os outros UCs não mudam de texto. -->
 
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): salvar mantém os segundos da data e o par do prazo (UC-SEDIT-52, novo). Os outros UCs não mudam de texto. -->
@@ -182,12 +183,12 @@ last_run: "2026-12-30"
 
 ---
 
-## UC-SEDIT-10 · O alerta "Cliente vencido" mostra a dívida no valor certo
+## UC-SEDIT-10 · O alerta de dívida do cliente mostra o valor certo e não a chama de vencida
 - **Persona:** Larissa abrindo uma venda pra corrigir — o aviso de que o cliente deve dinheiro tem que trazer o mesmo valor que o Blade e o extrato mostram. Um aviso 100× maior faz ela cobrar errado ou desconfiar da tela.
 - **Por que existe:** smoke em produção 2026-10-02 (biz=1): a tela React mostrava 100× a dívida que o Blade mostrava na mesma venda. O payload re-parseava o texto já formatado em pt-BR, e a vírgula decimal sumia.
-- **Aceite:** Dado um cliente cuja única venda está em aberto · Quando o payload `form` chega · Então `customer.dues_total` é igual à dívida calculada por `Util::getContactDue` (a mesma conta do Blade), nos casos **500,00**, **1.234,56** (com separador de milhar) e **0** (venda quitada — sem alerta).
+- **Aceite:** Dado um cliente cuja única venda está em aberto · Quando o payload `form` chega · Então `customer.dues_total` é igual à dívida calculada por `Util::getContactDue` (a mesma conta do Blade), nos casos **500,00**, **1.234,56** (com separador de milhar) e **0** (venda quitada — sem alerta) · E o alerta diz "Dívida total do cliente", na tela nova e na antiga, porque soma também o que vence hoje ou depois.
 - **Âncora:** REGRA MESTRE valor ([`proibicoes.md`](../../../../memory/proibicoes.md) — parsing de número pt-BR, separador de milhar tem 3 dígitos) + `SDD-tela-venda-v1.0.md` §3.2 (incidente `num_uf`) + paridade com o Blade `sell.edit` (`customerDue`).
-- **Teste:** `tests/Feature/Sells/SellsEditContratoTest.php` (UC-SEDIT-10, dataset com os 3 casos) — contato próprio criado no teste, dívida conferida antes pela mesma função do Blade.
+- **Teste:** `tests/Feature/Sells/SellsEditContratoTest.php` (UC-SEDIT-10, dataset com os 3 casos) — contato próprio criado no teste, dívida conferida antes pela mesma função do Blade. · o texto: `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` e `tests/js/sells-edit-divida-total.test.tsx`.
 - **Status: 🧪** _(nasce sem run.)_
 
 ---

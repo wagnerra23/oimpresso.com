@@ -2,6 +2,7 @@
 
 namespace Modules\Associacoes\Http\Controllers;
 
+use App\Services\Acesso\ContasDaPessoa;
 use Illuminate\Routing\Controller;
 use Menu;
 use Modules\Associacoes\Services\AlimentosDoados;
@@ -85,6 +86,10 @@ class DataController extends Controller
                 // US-ASSOC-060: contas, assembleia, votação, eventos, doações, voluntários, histórico e funções.
                 ['key' => 'gestao',       'label' => 'Gestão',                 'href' => '/associacoes/gestao',       'icon' => 'landmark'],
             ];
+            // A lista de Mensalidades soma a empresa: quem só vê parte das contas recebe pela ficha do associado (US-FIN-102).
+            if (ContasDaPessoa::limitada((int) session('user.business_id'))) {
+                $abas = array_values(array_filter($abas, fn (array $x) => $x['key'] !== 'mensalidades'));
+            }
             // Plataforma ([W] 2026-12-02 · ADR 0469): só o superadmin fora da empresa de uma
             // associação — painel agregado, lista das fichas, leis, mapeamento e empresas.
             if ($plataforma) {

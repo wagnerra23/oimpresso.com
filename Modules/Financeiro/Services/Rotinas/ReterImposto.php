@@ -19,6 +19,11 @@ final class ReterImposto extends Rotina
         return 'reter_imposto';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.contas_pagar.pagar'];
+    }
+
     public function campos(int $biz): array
     {
         return [

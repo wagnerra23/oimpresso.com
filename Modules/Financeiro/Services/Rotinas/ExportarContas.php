@@ -16,6 +16,12 @@ final class ExportarContas extends Rotina
         return 'exportar_arquivo';
     }
 
+    /** Só lê: monta a planilha do que a tela já mostra. */
+    public function paraFazer(): array
+    {
+        return [];
+    }
+
     public function campos(int $biz): array
     {
         return [['nome' => 'de', 'rotulo' => 'Vencimento de', 'tipo' => 'data', 'obrigatorio' => true, 'padrao' => now()->startOfYear()->toDateString()], ['nome' => 'ate', 'rotulo' => 'Até', 'tipo' => 'data', 'obrigatorio' => true, 'padrao' => now()->toDateString()]];

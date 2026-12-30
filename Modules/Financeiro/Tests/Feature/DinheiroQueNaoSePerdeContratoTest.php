@@ -252,7 +252,7 @@ it('US-FIN-103 · cancelar a fatura cancela no banco todo boleto dela, também o
     $r = app(AssinaturaCobrancaService::class)->cancelInvoice($this->biz, $f);
 
     expect($r['ok'])->toBeTrue()->and($r['gateway_call'])->toBeTrue()
-        ->and($pedidos)->toHaveCount(2)
+        ->and(collect($pedidos)->filter(fn (string $url) => str_ends_with($url, '/cancelar')))->toHaveCount(2) // cada um pergunta ao banco antes
         ->and([$daFatura->fresh()->status, $doTitulo->fresh()->status, $outra->fresh()->status])->toBe(['cancelada', 'cancelada', 'emitida'])
         ->and(DB::table('rb_invoices')->where('id', $f)->value('status'))->toBe('canceled')
         ->and(DB::table('fin_titulos')->where('id', $t)->value('status'))->toBe('cancelado');

@@ -445,7 +445,7 @@ class ExpenseController extends Controller
 
         $payment_line = $this->dummyPaymentLine;
 
-        $payment_types = $this->transactionUtil->payment_types(null, false, $business_id);
+        $payment_types = app(\App\Services\Sells\FormaDePagamento::class)->semVagaTresSemNome($this->transactionUtil->payment_types(null, false, $business_id), (int) $business_id);
 
         $contacts = Contact::contactDropdown($business_id, false, false);
 
@@ -608,6 +608,12 @@ class ExpenseController extends Controller
         $taxes = TaxRate::forBusinessDropdown($business_id, true, true);
 
         $contacts = Contact::contactDropdown($business_id, false, false);
+        // A lista só traz contato ativo: o gravado entra nela para aparecer e continuar na despesa (UC-PUREDT-21).
+        $contacts = collect($contacts);
+        $gravado = empty($expense?->contact_id) || $contacts->has($expense->contact_id) ? null : Contact::where('business_id', $business_id)->find($expense->contact_id);
+        if ($gravado !== null) {
+            $contacts->put($gravado->id, $gravado->name ?: $gravado->supplier_business_name);
+        }
 
         //Sub-category
         $sub_categories = [];

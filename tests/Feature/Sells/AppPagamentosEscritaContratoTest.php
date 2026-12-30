@@ -353,3 +353,23 @@ it('troco devolvido sai do recebido, e a compensação do agrupamento sai do que
     $baixa(230, 'compensacao'); // o resto foi para um agrupamento
     expect($falta())->toBe([0, 0]);
 });
+
+it('US-FIN-102 · conserto do filtro por loja', function (string $tipo) {
+    $box = new stdClass();
+    appPgeGateway($box);
+    $u = Tests\Support\PessoaLimitada::limitar(appPgeUsuario($this->biz, ['financeiro.access', 'direct_sell.view']), $tipo);
+    DB::table('transactions')->where('id', $this->venda)->update(['location_id' => Tests\Support\EstoqueFixture::locationId($this->biz, '-AP-'.uniqid())]);
+    $cobrar = function () use ($u) {
+        Passport::actingAs($u, [], 'api');
+
+        return $this->postJson('/api/app/pagamentos', ['referencia' => ['tipo' => 'pedido', 'id' => $this->venda], 'metodo' => 'pix', 'vencimento_dias' => 3]);
+    };
+    if ($tipo === 'loja') {
+        $cobrar()->assertNotFound(); // o pedido de outra loja nem aparece no aplicativo
+        expect(isset($box->input))->toBeFalse();
+        DB::table('transactions')->where('id', $this->venda)->update(['location_id' => $u->permitted_locations($this->biz)[0]]);
+    }
+    // O pedido de um colega, na loja dela: ela gera a cobrança.
+    $cobrar()->assertCreated();
+    expect($box->input->valorCentavos)->toBe(35000);
+})->with(Tests\Support\PessoaLimitada::TIPOS);

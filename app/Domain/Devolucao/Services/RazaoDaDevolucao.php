@@ -7,6 +7,7 @@ namespace App\Domain\Devolucao\Services;
 use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
 use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
 use App\Scopes\ScopeByBusiness;
+use App\Services\Acesso\ContasDaPessoa;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -653,13 +654,13 @@ final class RazaoDaDevolucao
             return [];
         }
 
-        return DB::table('fin_titulo_baixas as b')
+        return ContasDaPessoa::limitar(DB::table('fin_titulo_baixas as b')
             ->join('fin_titulos as t', function ($j) use ($businessId) {
                 $j->on('t.id', '=', 'b.titulo_id')->where('t.business_id', '=', $businessId);
             })
             ->where('b.business_id', $businessId)
             ->where('b.devolucao_ocorrencia_id', $ocorrenciaId)
-            ->orderBy('b.id')
+            ->orderBy('b.id'), $businessId, 't')
             ->get(['b.valor_baixa', 'b.estorno_de_id', 'b.data_baixa', 't.numero', 't.parcela_numero', 't.parcela_total', 't.vencimento'])
             ->map(fn ($b) => [
                 'titulo' => (string) $b->numero,

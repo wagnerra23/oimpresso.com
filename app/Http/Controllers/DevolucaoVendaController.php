@@ -18,6 +18,7 @@ use App\Domain\Devolucao\Services\RazaoDaDevolucao;
 use App\Domain\Devolucao\Services\RefacaoDaDevolucao;
 use App\Domain\Devolucao\Services\RmaDaDevolucao;
 use App\Exceptions\SellReturnExceedsSold;
+use App\Services\Acesso\ContasDaPessoa;
 use App\Services\Sells\PreviaFinanceiraDevolucao;
 use App\Services\Sells\ValeTrocaException;
 use App\Services\Sells\ValeTrocaService;
@@ -562,7 +563,7 @@ class DevolucaoVendaController extends Controller
         $formas = [];
         $contas = [];
         if ($efetivada && $sr !== null && $aPagar > 0) {
-            foreach ($this->transactionUtil->payment_types($sr->location_id, false, $businessId) as $valor => $rotulo) {
+            foreach (app(\App\Services\Sells\FormaDePagamento::class)->semVagaTresSemNome($this->transactionUtil->payment_types($sr->location_id, false, $businessId), $businessId) as $valor => $rotulo) {
                 $formas[] = ['valor' => (string) $valor, 'rotulo' => (string) $rotulo];
             }
             $contas = DB::table('accounts')->where('business_id', $businessId)->where('is_closed', 0)
@@ -570,9 +571,14 @@ class DevolucaoVendaController extends Controller
                 ->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->all();
         }
 
+        $escolha = $this->financeiro->resumo($businessId, $o);
+        if (isset($escolha['titulo']) && ContasDaPessoa::soAsDela($businessId, [['titulo_id' => (int) $escolha['titulo']['id']]]) === []) {
+            $escolha = array_merge($escolha, ['titulo' => null, 'agrupamento' => null]);
+        }
+
         return [
-            'escolha' => $this->financeiro->resumo($businessId, $o),
-            'parcelas' => $venda === null ? [] : $this->financeiro->parcelas($businessId, $venda),
+            'escolha' => $escolha,
+            'parcelas' => $venda === null ? [] : ContasDaPessoa::soAsDela($businessId, $this->financeiro->parcelas($businessId, $venda)),
             'a_pagar_ao_cliente' => $aPagar,
             'formas_reembolso' => $formas,
             'contas' => $contas,
@@ -599,7 +605,7 @@ class DevolucaoVendaController extends Controller
             'locais' => $this->locaisPermitidos($businessId),
             'rascunho' => $rascunho,
             // Onda 3: o que fazer com o valor (opções, parcelas da venda, "caixa", cartão, nota).
-            'financeiro' => $this->financeiro->situacao($businessId, $origem),
+            'financeiro' => $this->situacaoParaAPessoa($businessId, $origem),
             // Onda 2: a venda pode ter NF-e de devolução ao concluir? Null = flag desligada ou sem
             // permissão fiscal (a opção nem aparece).
             'nfe' => $this->nfeLigadaParaUsuario($businessId)
@@ -1124,12 +1130,26 @@ class DevolucaoVendaController extends Controller
             ->where('return_parent_id', $origem->id)->value('final_total') ?? 0), 2);
         $depois = round($antes + (float) $totais['total'], 2);
 
+        $previa = app(PreviaFinanceiraDevolucao::class)->paraTotal($businessId, (int) $origem->id, $depois);
+        if (count(ContasDaPessoa::soAsDela($businessId, $previa['financeiro']['parcelas'] ?? [])) < count($previa['financeiro']['parcelas'] ?? [])) {
+            $previa['financeiro'] = null; // a soma da venda inclui conta que ela não vê
+        }
+
         return response()->json([
             'ocorrencia_total' => round((float) $totais['total'], 2),
             // Onda 4: a parte do total que é abatimento (o resto é devolução).
             'ocorrencia_abatimento' => round((float) $totais['abatimento_total'], 2),
             'acumulado_antes' => $antes,
-        ] + app(PreviaFinanceiraDevolucao::class)->paraTotal($businessId, (int) $origem->id, $depois));
+        ] + $previa);
+    }
+
+    /** @return array<string, mixed> */
+    private function situacaoParaAPessoa(int $businessId, Transaction $venda): array
+    {
+        $s = $this->financeiro->situacao($businessId, $venda);
+        $parcelas = ContasDaPessoa::soAsDela($businessId, $s['parcelas']);
+
+        return count($parcelas) === count($s['parcelas']) ? $s : ['parcelas' => $parcelas, 'em_aberto' => round(array_sum(array_column($parcelas, 'aberto')), 2)] + $s;
     }
 
     /** Vale-troca pela gaveta: o que falta pagar da devolução da venda vira saldo do cliente. */
@@ -1444,7 +1464,7 @@ class DevolucaoVendaController extends Controller
         }
         $o = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->findOrFail($ocorrencia);
         $venda = Transaction::where('business_id', $businessId)->where('type', 'sell')->findOrFail($o->origem_transaction_id);
-        $daVenda = array_column($this->financeiro->parcelas($businessId, $venda), 'titulo_id');
+        $daVenda = array_column(ContasDaPessoa::soAsDela($businessId, $this->financeiro->parcelas($businessId, $venda)), 'titulo_id');
         if (! in_array($titulo, $daVenda, true)) {
             abort(404);
         }

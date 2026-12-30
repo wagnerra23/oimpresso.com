@@ -377,7 +377,7 @@ final class PreencherCompraPelaNota
         $regra = app()->bound(CustoDoRecebimento::class) ? app(CustoDoRecebimento::class) : null;
         if ($regra?->assume($businessId)) {
             $regra->aoReceber($compra);
-        } elseif (! ($linhas[0]['bonificacao'] ?? false) && DB::table('business')->where('id', $businessId)->value('enable_editing_product_from_purchase')) {
+        } elseif ($compra->status === 'received' && ! ($linhas[0]['bonificacao'] ?? false) && DB::table('business')->where('id', $businessId)->value('enable_editing_product_from_purchase')) {
             foreach ($linhas as $linha) {
                 $this->productUtil->updateProductFromPurchase([
                     'variation_id' => $linha['variation_id'], 'pp_without_discount' => $linha['purchase_price_inc_tax'], 'purchase_price' => $linha['purchase_price'],

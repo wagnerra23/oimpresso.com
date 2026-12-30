@@ -6,8 +6,10 @@ namespace Modules\Financeiro\Services\Jana;
 
 use App\Contracts\Jana\Ficha;
 use App\Contracts\Jana\FichaAoLado;
+use App\User;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Services\Recursos\ContasDaLoja;
 
 /** O título a receber ou a pagar ao lado da conversa da Jana, com a permissão da Visão Unificada. */
 final class TituloAoLado implements FichaAoLado
@@ -20,8 +22,7 @@ final class TituloAoLado implements FichaAoLado
     public function ficha(Authorizable $usuario, int $businessId, int $id): ?Ficha
     {
         // `business_id` explícito: o escopo do model não vale para superadmin.
-        $t = Titulo::query()
-            ->where('business_id', $businessId)
+        $t = app(ContasDaLoja::class)->limitar(Titulo::query()->where('business_id', $businessId), $businessId, $usuario instanceof User ? $usuario : null) // US-FIN-102
             ->whereIn('tipo', Titulo::tiposVisiveisPara($usuario))
             ->find($id);
         if ($t === null) {

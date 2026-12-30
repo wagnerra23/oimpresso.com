@@ -4,6 +4,7 @@ declare(strict_types=1);
 // Cobre UC-VLOJ-379 a UC-VLOJ-382 (consentimento do cliente e pedido de apagar os dados, guardando a venda).
 
 use App\Contact;
+use App\Services\Loja\CopiaDosModulos;
 use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -263,3 +264,29 @@ it('UC-DPESL-03 · [T0] a cópia a pedido traz só os dados desta pessoa, em pla
     $this->regras->definir($this->biz, 'dados_do_cliente', false);
     $this->get("/cliente/{$this->cliente}/dados-pessoais/copia?pedido_por=email")->assertNotFound();
 });
+
+it('US-FIN-102 · conserto do filtro por loja', function (string $tipo) {
+    $conta = fn (string $numero, int $quem) => DB::table('fin_titulos')->insert(['business_id' => $this->biz, 'numero' => $numero, 'tipo' => 'receber', 'status' => 'aberto', 'cliente_id' => $this->cliente, 'valor_total' => 50, 'valor_aberto' => 50, 'moeda' => 'BRL',
+        'emissao' => today(), 'vencimento' => today(), 'competencia_mes' => today()->format('Y-m'), 'origem' => 'manual', 'created_by' => $quem, 'created_at' => now(), 'updated_at' => now()]);
+    $copia = function (): array {
+        $zip = new ZipArchive();
+        $zip->open($arquivo = $this->get("/cliente/{$this->cliente}/dados-pessoais/copia?pedido_por=email")->assertOk()->baseResponse->getFile()->getPathname());
+        $r = [(string) $zip->getFromName('Contas.csv').$zip->getFromName('Vendas.csv').$zip->getFromName('Itens das vendas.csv').$zip->getFromName('Pagamentos.csv'), (string) $zip->getFromName('LEIA-ME.txt')];
+        $zip->close();
+        @unlink($arquivo);
+
+        return $r;
+    };
+    $permissoes = [...array_diff(CaixaDaLoja::VENDEDORA, ['access_all_locations']), 'customer.view', 'customer.update', 'customer.delete', ...CopiaDosModulos::CONTAS];
+    $tudo = $this->usuarioComPermissoes([...$permissoes, 'access_all_locations'], $this->seededTenant());
+    $u = Tests\Support\PessoaLimitada::limitar($this->usuarioComPermissoes($permissoes, $this->seededTenant()), $tipo);
+    $conta('PL-DELA', (int) $u->id);
+    $conta('PL-OUTRA', (int) $tudo->id);
+    CaixaDaLoja::entrar($this, $tudo);
+    DB::table('transactions')->where('id', ($this->comprar)(100.0))->update(['invoice_no' => 'PL-VENDA']);
+    [$contas, $leia] = $copia();
+    expect(substr_count($contas, 'PL-VENDA'))->toBe(3)->and($contas)->toContain('PL-DELA', 'PL-OUTRA')->and($leia)->not->toContain('outras');
+    CaixaDaLoja::entrar($this, $u);
+    [$contas, $leia] = $copia();
+    expect($contas)->toContain('PL-DELA')->not->toContain('PL-OUTRA', 'PL-VENDA')->and($leia)->toContain('outras contas', 'outras vendas e pagamentos');
+})->with(Tests\Support\PessoaLimitada::TIPOS);

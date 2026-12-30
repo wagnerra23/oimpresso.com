@@ -238,3 +238,30 @@ it('UC-FFI-09 · o recebido na tela do Financeiro entra na fila uma vez, em part
     F::como($this, $this->u99);
     $this->post($url)->assertNotFound();
 });
+
+it('US-FIN-102 · conserto do filtro por loja', function (string $tipo) {
+    if (! Illuminate\Support\Facades\Schema::hasTable('fisio_health_receipts_baixas')) {
+        $this->markTestSkipped('Exige as migrations do Fisio (ADR 0358).');
+    }
+    $pac = F::paciente($this->b98, $this->u98->id);
+    DB::table('contacts')->where('id', $pac->contact_id)->update(['cpf_cnpj' => str_pad('9', 11, '1', STR_PAD_LEFT)]);
+    $this->u98->givePermissionTo(Spatie\Permission\Models\Permission::findOrCreate('access_all_locations', 'web'));
+    $da = Tests\Support\PessoaLimitada::limitar($this->usuarioComPermissoes([F::PERM_ACESSO, F::PERM_EDITAR], $this->seededTenant()), $tipo);
+    $loja = $tipo === 'loja' ? (int) $da->permitted_locations($this->b98)[0] : Tests\Support\EstoqueFixture::locationId($this->b98, '-FFI-');
+    $outra = Tests\Support\EstoqueFixture::locationId($this->b98, '-FFO-'.uniqid());
+    $baixas = [fffBaixa($this->b98, $pac->contact_id, $this->u98->id, '200.00'), fffBaixa($this->b98, $pac->contact_id, $this->u98->id, '777.00')];
+    $pagos = [fffPagamento($this->b98, $pac->contact_id, $this->u98->id, '20.00'), fffPagamento($this->b98, $pac->contact_id, $this->u98->id, '77.00')];
+    $vendaDo = fn (int $pago) => (int) DB::table('transaction_payments')->where('id', $pago)->value('transaction_id');
+    DB::table('transactions')->whereIn('id', [$baixas[0]['venda'], $vendaDo($pagos[0])])->update(['location_id' => $loja] + ($tipo === 'centro' ? ['created_by' => $da->id] : []));
+    DB::table('transactions')->whereIn('id', [$baixas[1]['venda'], $vendaDo($pagos[1])])->update(['location_id' => $outra]);
+    $tipo === 'centro' && DB::table('fin_titulos')->where('id', $baixas[0]['titulo'])->update(['created_by' => $da->id]);
+
+    $valores = fn ($quem) => collect(fffRecibos($this, $quem))->pluck('valor')->map(fn ($v) => (float) $v)->sort()->values()->all();
+    $lote = fn () => collect(app(Modules\Fisio\Services\Fiscal\LoteReceitaSaude::class)->pagamentos($this->b98, today()->toDateString()))->pluck('valor')->map(fn ($v) => (float) $v)->sort()->values()->all();
+    expect($valores($this->u98))->toBe([20.0, 77.0, 200.0, 777.0])->and($lote())->toBe([20.0, 77.0, 200.0, 777.0])
+        ->and($valores($da))->toBe([20.0, 200.0])->and($lote())->toBe([20.0, 200.0]);
+    $aviso = fn ($quem) => F::props($this, $quem, '/fisio/fiscal', 'Fisio/Fiscal/Index', 'so_parte');
+    expect([$aviso($this->u98), $aviso($da)])->toBe([[false], [true]]);
+    $marcar = fn (string $url) => $this->post("/fisio/fiscal/recibos/{$url}/enviado", ['receipt_number' => 'RS-9'])->status();
+    expect([$marcar('baixa/'.$baixas[1]['baixa']), $marcar((string) $pagos[1])])->toBe([404, 404])->and([$marcar('baixa/'.$baixas[0]['baixa']), $marcar((string) $pagos[0])])->toBe([302, 302]);
+})->with(Tests\Support\PessoaLimitada::TIPOS);

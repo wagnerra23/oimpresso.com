@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Clinica\Services;
 
+use App\Services\Acesso\ContasDaPessoa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -93,8 +94,8 @@ final class PainelDaClinica
                 });
         }
         if ($this->funcoes->ligada($businessId, 'clinica', 'financeiro')) {
-            DB::table('fin_titulos')->where('business_id', $businessId)->where('tipo', 'receber')->whereIn('cliente_id', $contactIds)->whereNull('deleted_at')
-                ->whereIn('status', ['aberto', 'parcial'])->whereDate('vencimento', '<', now()->toDateString())->where('origem_chave', 'like', DesfechoDaConsulta::ORIGEM.':%')
+            ContasDaPessoa::limitar(DB::table('fin_titulos')->where('business_id', $businessId)->where('tipo', 'receber')->whereIn('cliente_id', $contactIds)->whereNull('deleted_at')
+                ->whereIn('status', ['aberto', 'parcial'])->whereDate('vencimento', '<', now()->toDateString())->where('origem_chave', 'like', DesfechoDaConsulta::ORIGEM.':%'), $businessId)
                 ->groupBy('cliente_id')->pluck(DB::raw('SUM(valor_aberto)'), 'cliente_id')
                 ->each(function ($v, $id) use (&$out) {
                     $out[(int) $id] = ['faltas' => $out[(int) $id]['faltas'] ?? 0, 'deve' => round((float) $v, 2)];

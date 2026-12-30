@@ -56,7 +56,7 @@ it('UC-JANA-L1-09 — a saída da tool %s passa pelo PiiRedactor', function (str
     };
     app()->instance(PiiRedactor::class, $espiao);
 
-    $json = (string) (new $classe(98))->handle(new ToolRequest([]));
+    $json = (string) (new $classe(98, null))->handle(new ToolRequest([]));
 
     expect($espiao->chamadas)->toBe(1);
     expect(json_decode($json, true))->toBe(['saiu_do_redator' => true]);

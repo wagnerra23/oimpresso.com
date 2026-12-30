@@ -89,7 +89,8 @@ class PainelController extends Controller
         $mensal = app(\Modules\Associacoes\Services\MensalidadesDaAssociada::class);
         $ativas = \Modules\Associacoes\Entities\Associada::query()->where('business_id', $biz)
             ->where('associacao_id', (int) $a->id)->where('situacao', 'ativa')->pluck('contact_id')->map('intval')->values()->all();
-        $titulos = $mensal->titulosDeMensalidade($biz, $ativas);
+        $parte = \App\Services\Acesso\ContasDaPessoa::limitada($biz);
+        $titulos = $parte ? collect() : $mensal->titulosDeMensalidade($biz, $ativas);
         $mes = now()->format('Y-m');
         $hoje = now()->toDateString();
         $doMes = $titulos->filter(fn ($t) => substr((string) $t->vencimento, 0, 7) === $mes);
@@ -127,10 +128,10 @@ class PainelController extends Controller
             'contas' => $mensal->contasDoFinanceiro($biz),
             'kpis' => [
                 'ativas' => count($ativas),
-                'recebido_mes' => round((float) $doMes->where('status', 'quitado')->sum('valor_total'), 2),
-                'previsto_mes' => round((float) $doMes->sum('valor_total'), 2),
-                'em_aberto' => round((float) $vencidos->sum('valor_aberto'), 2),
-                'inadimplentes' => $vencidos->pluck('cliente_id')->unique()->count(),
+                'recebido_mes' => $parte ? null : round((float) $doMes->where('status', 'quitado')->sum('valor_total'), 2),
+                'previsto_mes' => $parte ? null : round((float) $doMes->sum('valor_total'), 2),
+                'em_aberto' => $parte ? null : round((float) $vencidos->sum('valor_aberto'), 2),
+                'inadimplentes' => $parte ? null : $vencidos->pluck('cliente_id')->unique()->count(),
                 'proxima_assembleia' => $proxima === null ? null : ['data' => $proxima->data->format('Y-m-d\TH:i'), 'tipo' => $proxima->tipo],
             ],
             'documentos' => app(\Modules\Associacoes\Services\DocumentosDaAssociacao::class)->daFicha($a),

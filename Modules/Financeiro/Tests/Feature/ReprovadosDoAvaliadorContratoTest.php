@@ -493,6 +493,74 @@ it('US-FIN-106 · G24 · por loja: o app, a conciliação e as telas que somam a
     raApp($this, 'GET', "/lancamentos/{$deLa}", [], $toda)->assertOk();
 });
 
+it('US-FIN-102 · G24 · conserto do filtro por loja', function (string $limite) {
+    $la = Tests\Support\EstoqueFixture::locationId($this->biz, '-RL-'.uniqid());
+    Spatie\Permission\Models\Permission::findOrCreate("location.{$this->local}", 'web');
+    $da = $this->usuarioComPermissoes(['financeiro.access', 'financeiro.dashboard.view', 'financeiro.contas_receber.view', 'financeiro.contas_pagar.view', ...($limite === 'centro' ? ['access_all_locations'] : [])], $this->seededTenant());
+    $limite === 'loja' && $da->givePermissionTo("location.{$this->local}");
+    $toda = raPessoa($this, ['financeiro.access', 'financeiro.contas_receber.view', 'financeiro.contas_pagar.view']);
+    DB::table('fin_contas_bancarias')->where('id', $this->conta)->update(['saldo_cached' => 5000]);
+    rfLigar($this, 'so_dinheiro');
+
+    /** [recebido, pago, saldo previsto] na tela, nos dois filtros, e [recebido, pago] no aplicativo. */
+    $ver = function (User $quem): array {
+        $tela = function (string $campo) use ($quem): array {
+            $v = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+            $k = $this->como($quem)->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $v])->get("/financeiro/unificado?data_campo={$campo}&data_inicio=2031-04-01&data_fim=2031-05-31")->assertOk()->json('props.kpis');
+            $this->flushHeaders();
+
+            return array_map(fn ($x) => round((float) $x, 2), [$k['recebido']['valor'], $k['pago']['valor'], $k['saldo_previsto']]);
+        };
+        $app = raApp($this, 'GET', '?situacao=a_receber', [], $quem)->assertOk()->json('resumo');
+
+        return ['pagamento' => $tela('pagamento'), 'vencimento' => $tela('vencimento'), 'app' => [round((float) $app['recebido'], 2), round((float) $app['pago'], 2)]];
+    };
+    $menos = fn (array $a, array $b) => array_map(fn ($x, $y) => array_map(fn ($i, $j) => round($i - $j, 2), $x, $y), array_values($a), array_values($b));
+    [$antesDela, $antesDeTodos] = [$ver($da), $ver($toda)];
+
+    $lancar = function (array $extra): array {
+        [$venda, $compra, $despesa] = [$this->transacao('sell', 100, $extra), $this->transacao('purchase', 60, $extra), $this->transacao('expense', 30, $extra)];
+        $this->pagarNaOrigem($venda, '10,00');
+        $this->pagarNaOrigem($compra, '20,00');
+        $this->pagarNaOrigem($despesa, '5,00');
+
+        return array_map(fn ($t) => (int) $this->tituloDe($t)->id, [$venda, $compra, $despesa]);
+    };
+    $daqui = $lancar([]);
+    $deLa = $lancar(['location_id' => $la]);
+    if ($limite === 'loja') {
+        expect($menos($ver($da), $antesDela)[0][0])->toBe(20.0); // função desligada: como sempre foi
+        rfLigar($this, 'por_loja');
+    } else {
+        $centro = (int) DB::table('fin_centros_custo')->insertGetId(['business_id' => $this->biz, 'codigo' => 'RL', 'nome' => 'Centro RL', 'ativo' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        foreach ($daqui as $id) {
+            DB::table('fin_titulo_rateios')->insert(['business_id' => $this->biz, 'titulo_id' => $id, 'centro_custo_id' => $centro, 'valor' => 1, 'percentual' => 100, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        app(\App\Services\Acesso\Alcance::class)->salvar($da, [], [$centro]);
+    }
+
+    // Só o que é dela: 10 da venda, 20 da compra e 5 da despesa; falta receber 90 e pagar 40 + 25, sem o saldo do banco.
+    // No filtro por pagamento a despesa em aberto não entra no que falta, para ninguém: ela não tem baixa.
+    expect($ver($da))->toBe(['pagamento' => [10.0, 25.0, 50.0], 'vencimento' => [10.0, 25.0, 25.0], 'app' => [10.0, 25.0]]);
+    $deTodos = $menos($ver($toda), $antesDeTodos); // quem vê tudo segue vendo tudo
+    expect($deTodos)->toBe([[20.0, 50.0, 100.0], [20.0, 50.0, 50.0], [20.0, 50.0]]);
+
+    foreach ([$daqui[0], $deLa[0]] as $id) {
+        DB::table('fin_titulo_lembretes')->insert(['business_id' => $this->biz, 'titulo_id' => $id, 'etapa_dias' => 3, 'canal' => 'email', 'status' => 'enviado', 'created_at' => now(), 'updated_at' => now()]);
+    }
+    // O saldo das contas e o caixa somam a empresa: no aplicativo e na conversa da Jana, só para quem vê tudo.
+    $saldos = fn (User $quem) => array_filter(array_column(raApp($this, 'GET', '?situacao=a_receber', [], $quem)->assertOk()->json('contas'), 'saldo'), fn ($s) => $s !== null);
+    expect($saldos($da))->toBe([])->and($saldos($toda))->not->toBe([]);
+    $abrir = fn (User $quem, string $ficha, int $id) => app("Modules\\Financeiro\\Services\\Jana\\{$ficha}")->ficha($quem->fresh(), $this->biz, $id) !== null;
+    expect([$abrir($da, 'CaixaAoLado', 7), $abrir($toda, 'CaixaAoLado', 7)])->toBe([false, true])
+        ->and([$abrir($da, 'TituloAoLado', $daqui[0]), $abrir($da, 'TituloAoLado', $deLa[0]), $abrir($toda, 'TituloAoLado', $deLa[0])])->toBe([true, false, true]);
+    $achar = fn (User $quem, int $id) => app(\Modules\Financeiro\Services\Jana\TituloEncontradoAoLado::class)->encontrar($quem->fresh(), $this->biz, (string) DB::table('fin_titulos')->where('id', $id)->value('numero'), 5);
+    expect([$achar($da, $daqui[0]), $achar($da, $deLa[0]), $achar($toda, $deLa[0])])->toBe([[$daqui[0]], [], [$deLa[0]]]);
+
+    $lembrados = fn (User $quem) => array_column(app(\Modules\Financeiro\Services\LembretesCobrancaService::class)->doBusiness($this->biz, $quem)['itens'], 'titulo_id');
+    expect($lembrados($da->fresh()))->toContain($daqui[0])->not->toContain($deLa[0])->and($lembrados($toda))->toContain($daqui[0], $deLa[0]);
+})->with(['loja', 'centro']);
+
 it('US-FIN-106 · G25 · trilha: um lançamento novo não apaga a falta de um registro', function (string $como) {
     $dono = raPessoa($this);
     rfLigar($this, 'trilha');

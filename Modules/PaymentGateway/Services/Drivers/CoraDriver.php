@@ -138,7 +138,7 @@ class CoraDriver implements PaymentDriverContract
                 ? 'a Cora não cancela boleto pago, em pagamento ou já cancelado'
                 : substr($response->body(), 0, 300);
 
-            throw new GatewayUnavailableException("Cora cancelar falhou ({$response->status()}): {$msg}");
+            throw new GatewayUnavailableException("Cora cancelar falhou ({$response->status()}): {$msg}", $response->status());
         }
     }
 

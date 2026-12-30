@@ -9,6 +9,8 @@ last_run: "2026-12-28"
 last_run_ci: "PR de 2026-12-28 (salvar sem mudar nada não refaz a baixa, UC-TPEDT-09): local, os testes do TransactionPaymentEditContratoTest passaram, os dois do UC-TPEDT-09 vermelhos antes da correção; os outros UCs não mudaram de texto. O CI deste PR é a prova que vale. Antes: 0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-29: a lista de formas segue o UC-S16 e o UC-S19 da venda nova (`../Sells/Create.casos.md`). Nenhum UC daqui muda. -->
+
 # Casos de Uso & Aceite — Editar pagamento
 
 > A tela **altera o valor de um pagamento já lançado** e, por tabela, a situação da venda ou da

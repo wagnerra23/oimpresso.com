@@ -221,6 +221,7 @@ module: PaymentGateway
 - [EmitirCobrancaInput.php](../../../Modules/PaymentGateway/Dto/EmitirCobrancaInput.php)
 - [TefRespostaTerminal.php](../../../Modules/PaymentGateway/Dto/TefRespostaTerminal.php)
 - [CardDeclinedException.php](../../../Modules/PaymentGateway/Exceptions/CardDeclinedException.php)
+- [CobrancaJaPagaException.php](../../../Modules/PaymentGateway/Exceptions/CobrancaJaPagaException.php)
 - [CredentialMisconfiguredException.php](../../../Modules/PaymentGateway/Exceptions/CredentialMisconfiguredException.php)
 - [DividaJaCobradaException.php](../../../Modules/PaymentGateway/Exceptions/DividaJaCobradaException.php)
 - [DriverNotSupportedException.php](../../../Modules/PaymentGateway/Exceptions/DriverNotSupportedException.php)

@@ -2,7 +2,7 @@
 // @covers-us US-SELL-084
 
 declare(strict_types=1);
-// Cobre UC-SH-25, UC-SH-26, UC-SH-28 (Index.casos.md) e UC-VSHOW-34 a UC-VSHOW-38 (Show.casos.md).
+// Cobre UC-SH-25, UC-SH-26, UC-SH-28 (Index.casos.md) e UC-VSHOW-34 a UC-VSHOW-38 (Show.casos.md), UC-S16 e UC-S19 (Create.casos.md).
 
 use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\Services\Sells\SellsCockpitAggregator;
@@ -358,7 +358,178 @@ it('UC-S16 · a vaga livre 1 é PIX, a 2 é Boleto, e o nome dado pela empresa v
 // Escolher "Crediário" ali gravava a venda como paga: a dívida do cliente sumia.
 it('UC-S16 · "Crediário" não é oferecido como forma de pagar', function () {
     foreach (formasOferecidas($this, null) as $tela => $formas) {
-        expect($formas)->toHaveKey('custom_pay_3')->and(implode('|', $formas))->not->toMatch('/credi[aá]rio/iu', $tela);
+        expect(implode('|', $formas))->not->toMatch('/credi[aá]rio/iu', $tela);
+    }
+});
+
+// ── UC-S19 · a vaga 3 sem nome não é oferecida ───────────────────────────────
+
+/** As opções do campo de forma de pagamento num pedaço de tela antiga, e a que está marcada. @return array{0: list<string>, 1: ?string} */
+function opcoesDaForma(string $html, string $campo): array
+{
+    $dom = new DOMDocument();
+    @$dom->loadHTML('<?xml encoding="utf-8"?>'.$html);
+    $opcoes = $marcada = [];
+    foreach ((new DOMXPath($dom))->query("//select[@name='{$campo}']/option") as $o) {
+        $opcoes[] = $o->getAttribute('value');
+        if ($o->hasAttribute('selected')) {
+            $marcada[] = $o->getAttribute('value');
+        }
+    }
+    expect($opcoes)->toContain('cash', 'custom_pay_4'); // anti-vácuo: a lista está na tela, com outra vaga sem nome
+
+    return [$opcoes, $marcada[0] ?? null];
+}
+
+/** Uma venda de 60,00 com 25,00 pagos na forma dada, a loja com todas as formas ligadas e o caixa aberto. @return array{int, int} venda e pagamento */
+function vendaParaEditar(object $t, string $forma, ?array $nomes = null): array
+{
+    $dona = $t->usuarioComPermissoes(['sell.view', 'sell.create', 'sell.update', 'direct_sell.access', 'direct_sell.update', 'sell.payments', 'edit_sell_payment', 'edit_pos_payment', 'access_all_locations'], $t->seededTenant());
+    DB::table('business')->where('id', $t->biz)->update(['custom_labels' => $nomes === null ? null : json_encode(['payments' => $nomes])]);
+    \Tests\Support\CaixaDaLoja::entrar($t, $dona);
+    $venda = ($t->venda)(60, ['payment_status' => 'partial', 'contact_id' => DB::table('contacts')->where('business_id', $t->biz)->value('id')]);
+    ($t->linha)($venda, EstoqueFixture::singleProduct($t->biz));
+    $loja = DB::table('transactions')->where('id', $venda)->value('location_id');
+    DB::table('cash_registers')->insert(['business_id' => $t->biz, 'location_id' => $loja, 'user_id' => $dona->id, 'status' => 'open', 'created_at' => now(), 'updated_at' => now()]);
+    $ligadas = array_fill_keys(['cash', ...array_map(fn (int $n): string => "custom_pay_{$n}", range(1, 7))], ['is_enabled' => 1]);
+    DB::table('business_locations')->where('id', $loja)->update(['default_payment_accounts' => json_encode($ligadas)]);
+
+    return [$venda, ($t->pagamento)($venda, 25, $forma)];
+}
+
+/** A forma em cada tela que edita ou completa a venda. @return array<string, array{0: list<string>, 1: ?string}> */
+function formasNasEdicoes(object $t, int $venda, int $pagamento): array
+{
+    $janela = ['X-Requested-With' => 'XMLHttpRequest'];
+    $pagina = (array) $t->get("/payments/v2/{$pagamento}/edit")->assertOk()->viewData('page')['props'];
+    $loja = DB::table('transactions')->where('id', $venda)->value('location_id');
+
+    return [
+        'edição no PDV' => opcoesDaForma((string) $t->get("/pos/{$venda}/edit")->assertOk()->getContent(), 'payment[0][method]'),
+        'janela do pagamento' => opcoesDaForma((string) $t->get("/payments/{$pagamento}/edit", $janela)->assertOk()->getContent(), 'method'),
+        'tela do pagamento' => [array_keys((array) $pagina['payment_types']), $pagina['payment_line']['method']],
+        'outra linha no PDV' => opcoesDaForma((string) $t->post('/sells/pos/get_payment_row', ['row_index' => 1, 'location_id' => $loja], $janela)->assertOk()->getContent(), 'payment[1][method]'),
+        'receber na venda' => opcoesDaForma((string) json_decode((string) $t->get("/payments/add_payment/{$venda}", $janela)->assertOk()->getContent(), true)['view'], 'method'),
+    ];
+}
+
+it('UC-S19 · a vaga 3 sem nome não é oferecida na venda nova, no PDV nem na edição; com nome, sim', function () {
+    foreach ([null, ['custom_pay_3' => '  ']] as $nomes) {
+        foreach (formasOferecidas($this, $nomes) as $tela => $formas) {
+            expect($formas)->not->toHaveKey('custom_pay_3', message: $tela)->toHaveKey('custom_pay_4');
+        }
+    }
+    foreach (formasOferecidas($this, ['custom_pay_3' => 'Permuta']) as $tela => $formas) {
+        expect($formas['custom_pay_3'] ?? null)->toBe('Permuta', $tela);
+    }
+});
+
+it('UC-S19 · editar uma venda paga de outra forma não oferece a vaga 3 sem nome; com nome, sim', function () {
+    foreach (formasNasEdicoes($this, ...vendaParaEditar($this, 'cash')) as $tela => [$opcoes, $marcada]) {
+        expect(in_array('custom_pay_3', $opcoes, true))->toBeFalse($tela)->and($marcada)->toBe('cash', $tela);
+    }
+    foreach (formasNasEdicoes($this, ...vendaParaEditar($this, 'cash', ['custom_pay_3' => 'Permuta'])) as $tela => [$opcoes]) {
+        expect(in_array('custom_pay_3', $opcoes, true))->toBeTrue($tela);
+    }
+});
+
+it('UC-S19 · a venda antiga na vaga 3 abre com ela marcada e salva igual: forma, valor e situação', function () {
+    [$venda, $pagamento] = vendaParaEditar($this, 'custom_pay_3');
+    $telas = formasNasEdicoes($this, $venda, $pagamento);
+    foreach (['edição no PDV', 'janela do pagamento', 'tela do pagamento'] as $tela) {
+        expect(in_array('custom_pay_3', $telas[$tela][0], true))->toBeTrue($tela)->and($telas[$tela][1])->toBe('custom_pay_3', $tela);
+    }
+    // Um pagamento a mais na mesma venda é escolha nova.
+    expect($telas['outra linha no PDV'][0])->not->toContain('custom_pay_3')->and($telas['receber na venda'][0])->not->toContain('custom_pay_3');
+
+    $foto = fn (): array => [DB::table('transaction_payments')->where('transaction_id', $venda)->get(['id', 'method', 'amount', 'is_return'])->map(fn ($p) => (array) $p)->all(),
+        (array) DB::table('transactions')->where('id', $venda)->first(['payment_status', 'final_total'])];
+    $antes = $foto();
+    // O que a janela manda é a opção marcada nela.
+    $this->put("/payments/{$pagamento}", ['method' => $telas['janela do pagamento'][1], 'amount' => '25,00', 'paid_on' => now()->format('d/m/Y H:i')])->assertSessionHasNoErrors();
+    expect($foto())->toBe($antes)->and($antes[1]['payment_status'])->toBe('partial');
+});
+
+/** As formas nas outras telas em que se registra dinheiro: compra, despesa, ficha do contato, aplicativo e casco. @return array<string, list<string>> */
+function formasForaDaVenda(object $t, int $compra, int $pagamento): array
+{
+    $janela = ['X-Requested-With' => 'XMLHttpRequest'];
+    $compraNova = (array) $t->get('/purchases/create')->assertOk()->viewData('page')['props'];
+    $t->flushHeaders();
+    $contato = (int) DB::table('transactions')->where('id', $compra)->value('contact_id');
+    $loja = \App\BusinessLocation::findOrFail(DB::table('transactions')->where('id', $compra)->value('location_id'));
+
+    return [
+        'compra nova' => array_keys($compraNova['payment_types']),
+        'despesa nova' => opcoesDaForma((string) $t->get('/expenses/create', $janela)->assertOk()->getContent(), 'payment[0][method]')[0],
+        'pagamento da compra' => opcoesDaForma((string) $t->get("/payments/{$pagamento}/edit", $janela)->assertOk()->getContent(), 'method')[0],
+        'pagar o fornecedor' => opcoesDaForma((string) $t->get("/payments/pay-contact-due/{$contato}?type=purchase", $janela)->assertOk()->getContent(), 'method')[0],
+        'Pagar na ficha, janela antiga' => opcoesDaForma((string) $t->get("/payments/pay-contact-due/{$contato}?type=sell", $janela)->assertOk()->getContent(), 'method')[0],
+        'Pagar na ficha' => array_keys($t->getJson("/payments/pay-contact-due/{$contato}")->assertOk()->json('formas')),
+        'aplicativo' => array_column((new \Modules\Connector\Transformers\BusinessLocationResource($loja))->toArray(request())['payment_methods'], 'name'),
+        'casco' => array_keys(app(\App\Services\Suprimentos\Balcao\CascoDaVenda::class)->formas($t->biz)),
+    ];
+}
+
+it('UC-S19 · compra, despesa, ficha do contato, aplicativo e casco também não oferecem a vaga 3 sem nome; com nome, sim', function () {
+    foreach ([[null, false], [['custom_pay_3' => 'Permuta'], true]] as [$nomes, $oferece]) {
+        [$compra, $pagamento] = vendaParaEditar($this, 'cash', $nomes);
+        DB::table('transactions')->where('id', $compra)->update(['type' => 'purchase', 'status' => 'received']);
+        foreach (['edit_purchase_payment', 'purchase.create', 'purchase.payments', 'expense.add'] as $permissao) {
+            auth()->user()->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate($permissao, 'web'));
+        }
+        foreach (formasForaDaVenda($this, $compra, $pagamento) as $tela => $formas) {
+            expect(in_array('cash', $formas, true))->toBeTrue($tela)->and(in_array('custom_pay_3', $formas, true))->toBe($oferece, $tela);
+        }
+    }
+});
+
+it('UC-S19 · o pagamento da compra que já usa a vaga 3 abre com ela marcada', function () {
+    [$compra, $pagamento] = vendaParaEditar($this, 'custom_pay_3');
+    DB::table('transactions')->where('id', $compra)->update(['type' => 'purchase', 'status' => 'received']);
+    $html = (string) $this->get("/payments/{$pagamento}/edit", ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent();
+    expect(opcoesDaForma($html, 'method')[1])->toBe('custom_pay_3');
+});
+
+it('UC-S16 · as janelas de editar e receber o pagamento da venda dizem PIX e Boleto, ou o nome que a empresa deu', function () {
+    foreach ([[null, 'PIX', 'Boleto'], [['custom_pay_1' => 'Vale da casa'], 'Vale da casa', 'Boleto']] as [$nomes, $um, $dois]) {
+        [$venda, $pagamento] = vendaParaEditar($this, 'custom_pay_1', $nomes);
+        $contato = DB::table('transactions')->where('id', $venda)->value('contact_id');
+        $janela = ['X-Requested-With' => 'XMLHttpRequest'];
+        $telas = [
+            'editar' => (string) $this->get("/payments/{$pagamento}/edit", $janela)->assertOk()->getContent(),
+            'receber' => (string) json_decode((string) $this->get("/payments/add_payment/{$venda}", $janela)->assertOk()->getContent(), true)['view'],
+            'Pagar na ficha' => (string) $this->get("/payments/pay-contact-due/{$contato}?type=sell", $janela)->assertOk()->getContent(),
+        ];
+        foreach ($telas as $tela => $html) {
+            preg_match_all('/<option value="custom_pay_([12])"[^>]*>([^<]*)</', $html, $m);
+            expect(array_combine($m[1], $m[2]))->toBe([1 => $um, 2 => $dois], $tela);
+        }
+        $this->flushHeaders();
+        $pagina = $this->get("/payments/v2/{$pagamento}/edit")->assertOk()->viewData('page')['props']['payment_types'];
+        expect([$pagina['custom_pay_1'], $pagina['custom_pay_2']])->toBe([$um, $dois]);
+    }
+});
+
+it('UC-S20 · a edição antiga do PDV abre na empresa que nunca salvou as configurações do PDV, ou salvou pela metade', function () {
+    foreach ([null, json_encode(['allow_overselling' => 1])] as $gravada) {
+        [$venda] = vendaParaEditar($this, 'cash');
+        DB::table('business')->where('id', $this->biz)->update(['pos_settings' => $gravada]);
+        \Tests\Support\CaixaDaLoja::entrar($this, auth()->user());
+        $loja = DB::table('transactions')->where('id', $venda)->value('location_id');
+        expect(opcoesDaForma((string) $this->get("/pos/{$venda}/edit")->assertOk()->getContent(), 'payment[0][method]')[1])->toBe('cash');
+        $linha = $this->post('/sells/pos/get_payment_row', ['row_index' => 1, 'location_id' => $loja], ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent();
+        expect(opcoesDaForma((string) $linha, 'payment[1][method]')[1])->toBe('cash');
+    }
+});
+
+it('UC-SEDIT-10 · a tela antiga chama de dívida total, e não de vencida, a conta que vence hoje', function () {
+    [$venda] = vendaParaEditar($this, 'cash');
+    DB::table('transactions')->where('id', $venda)->update(['transaction_date' => now(), 'pay_term_number' => 0, 'pay_term_type' => 'days']);
+    session(['user.language' => 'pt']);
+    foreach (["/sells/{$venda}/edit?classico=1", "/pos/{$venda}/edit"] as $rota) {
+        $html = (string) $this->get($rota)->assertOk()->getContent();
+        expect($html)->toContain('Dívida total do cliente')->not->toContain('Cliente vencido');
     }
 });
 

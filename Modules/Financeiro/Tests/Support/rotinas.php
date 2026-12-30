@@ -2,16 +2,33 @@
 
 declare(strict_types=1);
 
+use App\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
+use Modules\Financeiro\Services\Rotinas\RotinasDoFinanceiro;
+use Spatie\Permission\Models\Permission;
 
 /** Apoio dos testes das rotinas do Financeiro (US-FIN-100 e US-FIN-101). `$t` é o teste, com o CenarioDoDinheiro. */
 function rfLigar(object $t, string ...$r): void
 {
     foreach ($r as $x) {
         app(RecursosDoFinanceiro::class)->definir($t->biz, $x, true, $t->eu->id);
+    }
+    rfPode($t->eu, ...$r);
+}
+
+/** Dá à pessoa a permissão da ação das rotinas dessas funções que ela já podia abrir (US-FIN-112). A que ela nem abre segue fechada. */
+function rfPode(User $quem, string ...$funcoes): void
+{
+    foreach (RotinasDoFinanceiro::TODAS as $classe) {
+        $rotina = app($classe);
+        $pede = $rotina->paraFazer();
+        $tem = fn (array $permissoes) => collect($permissoes)->contains(fn (string $p) => $quem->can($p));
+        if (in_array($rotina->chave(), $funcoes, true) && $pede !== [] && $tem($rotina->permissoes()) && ! $tem($pede)) {
+            $quem->givePermissionTo(Permission::findOrCreate($pede[0], 'web'));
+        }
     }
 }
 

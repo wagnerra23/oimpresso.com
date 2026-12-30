@@ -635,6 +635,50 @@ last_run: "2026-07-02"
 - **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
 - **Status: 🧪**
 
+## UC-EST-88 · O custo sugerido vem da última entrada que chegou `[V0]`
+- **Fluxo:** Estoque › Transferências e Ajustes, item novo; Compras › devolução sem compra. O servidor usa o mesmo valor quando preenche por quem não vê o custo.
+- **Aceite:** Dado 10 peças recebidas a 269,50 e, depois, uma compra pendente, um pedido, uma requisição ou uma transferência a caminho da mesma peça a 10,00 · Quando coloco a peça na transferência, no ajuste ou na devolução · Então o custo sugerido e o gravado são 269,50. Sem nenhuma entrada recebida, vale o custo do cadastro.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-89 · Compra que não chegou não troca o custo do cadastro `[V0]`
+- **Fluxo:** Compras › Nova, na empresa com "Editar produto direto na compra". O custo do cadastro é o que a ordem de fabricação, a perda e a receita usam.
+- **Aceite:** Dado a peça com custo 269,50 no cadastro · Quando lanço uma compra pendente a 10,00 com novo preço de venda · Então o preço de venda muda na hora e o custo segue 269,50. Quando a compra é recebida, por Situação ou por Editar · Então o custo do cadastro passa a 10,00. Item de bonificação não zera o custo, e com a opção desligada nada muda no cadastro.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-90 · A conferência conta o que foi gravado com preço de compra que não tinha chegado
+- **Fluxo:** `php artisan estoque:custo-antes-de-chegar`. Só lê; sai a empresa e contagens.
+- **Aceite:** Dado uma peça recebida a 269,50 e uma compra pendente a 10,00 · Quando há transferências a 10,00, a 269,50 e a 77,00 digitado · Então conta só a primeira. Compra recebida só depois da transferência também conta; recebida antes, não. Nada é alterado.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/ConferirFiliaisCommandTest.php`.
+- **Status: 🧪**
+
+## UC-EST-91 · Quem não vê preço de compra não o recebe nas compras nem lança às cegas `[V0]`
+- **Fluxo:** Compras › Compras (lista, detalhe e a lista antiga), na empresa com `custo_so_para_quem_ve`.
+- **Aceite:** Dado uma compra de 3 peças a 13,57 · Quando quem não tem a permissão de ver preço de compra abre a lista ou o detalhe · Então vê o fornecedor, a situação e a quantidade, e "—" no lugar do valor; o anexo e a impressão somem. Quem paga ao fornecedor ou tem o relatório de compras vê o total, não o custo do item.
+- **Gravar:** Lançar e editar compra, pedido, devolução ao fornecedor, entrada pelo XML e estoque inicial não abrem nem gravam para essa pessoa, com o motivo. A mercadoria ela recebe pelo botão "Marcar como recebida", e o preço gravado fica como está.
+- **Antes de ligar:** a regra não liga enquanto alguém lançou compra, pedido, devolução ou estoque inicial nos últimos 90 dias sem a permissão, e diz quem é.
+- **Contrato:** US-ESTOQUE-014 · US-ESTOQUE-015.
+- **Teste:** `tests/Feature/Estoque/CustoEscondidoTest.php` · `tests/js/custo-escondido.test.tsx`.
+- **Status: 🧪**
+
+## UC-EST-92 · Editar produto sem ver o custo mantém o custo `[V0]`
+- **Fluxo:** Produtos › Editar e Edição em massa, na empresa com `custo_so_para_quem_ve`.
+- **Aceite:** Dado um produto com custo 13,57 e venda 27,14 · Quando quem não vê o custo abre o Editar · Então não recebe o custo nem a % de lucro, que o revela, e a tela antiga também abre a nova. Quando muda a venda para 20,355, ou tenta mandar custo zero · Então o custo segue 13,57 e a % de lucro é refeita em 50%. Trocar o imposto refaz o custo com imposto. Salvar sem mexer em preço não muda nenhum preço. Copiar um produto, que levaria o custo, é recusado com o motivo.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoEscondidoTest.php` · `tests/js/custo-escondido.test.tsx`.
+- **Status: 🧪**
+
+## UC-EST-93 · O relatório de ajustes conta as peças, não o valor, para quem não vê o custo
+- **Fluxo:** Relatórios › Ajuste de estoque, na empresa com `custo_so_para_quem_ve`.
+- **Aceite:** Dado um ajuste de 3 peças que soma 40,71 · Quando quem não vê o custo abre o relatório · Então os quatro totais e o total por motivo vêm vazios e a tela mostra "—"; a quantidade de ajustes e de peças continua.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoEscondidoTest.php`.
+- **Status: 🧪**
+
 ---
 
 ## UC-INV-02 · INV-2: rascunho/cotação NÃO movimenta

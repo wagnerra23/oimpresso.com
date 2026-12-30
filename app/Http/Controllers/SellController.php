@@ -2354,6 +2354,9 @@ class SellController extends Controller
         if (! $sale) {
             return response()->json(['error' => 'Venda não encontrada'], 404);
         }
+        if (\App\Services\Pessoas\LojasDaPessoa::deOutra($sale)) { // US-FIN-102
+            return response()->json(['error' => 'Esta conta é de outra loja.'], 403);
+        }
 
         $validated = $request->validate([
             'tipo' => 'required|string|in:boleto,pix_cob,pix_cobv,card',
@@ -2780,7 +2783,8 @@ class SellController extends Controller
         if (! $sale) {
             return response()->json(['success' => false, 'msg' => 'Venda não encontrada.'], 404);
         }
-        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'receber pagamento', $sale->location_id); // UC-VLOJ-640
+        $lojaAlheia = \App\Services\Pessoas\LojasDaPessoa::deOutra($sale) ? 'Esta conta é de outra loja.' // US-FIN-102, igual a /payments
+            : app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'receber pagamento', $sale->location_id); // UC-VLOJ-640
         if ($lojaAlheia !== null) {
             return response()->json(['success' => false, 'msg' => $lojaAlheia], 403);
         }
@@ -3585,6 +3589,8 @@ class SellController extends Controller
         $payment_types = $this->transactionUtil->payment_types($transaction->location_id, false, $business_id);
 
         $payment_lines = $this->transactionUtil->getPaymentDetails($id);
+        $formasEmUso = [...array_column($payment_lines, 'method'), $transaction->getAttribute('prefer_payment_method')];
+        $payment_types = app(\App\Services\Sells\FormaDePagamento::class)->semVagaTresSemNome($payment_types, (int) $business_id, $formasEmUso);
         //If no payment lines found then add dummy payment line.
         if (empty($payment_lines)) {
             $payment_lines[] = $this->dummyPaymentLine;
@@ -3625,7 +3631,7 @@ class SellController extends Controller
                 'precos_da_tabela' => $this->precosQueMudaramNaCopia((int) $business_id, (int) $transaction->id),
             ];
 
-            $formPayload = function () use ($transaction, $business_details, $taxes, $sell_details, $commission_agent, $types, $customer_groups, $pos_settings, $waiters, $invoice_schemes, $default_invoice_schemes, $redeem_details, $edit_discount, $edit_price, $shipping_statuses, $warranties, $statuses, $sales_orders, $payment_types, $accounts, $payment_lines, $change_return, $is_order_request_enabled, $customer_due, $customer_due_raw, $users) {
+            $formPayload = function () use ($transaction, $business_details, $taxes, $sell_details, $commission_agent, $types, $customer_groups, $pos_settings, $waiters, $invoice_schemes, $default_invoice_schemes, $redeem_details, $edit_discount, $edit_price, $shipping_statuses, $warranties, $statuses, $sales_orders, $payment_types, $formasEmUso, $accounts, $payment_lines, $change_return, $is_order_request_enabled, $customer_due, $customer_due_raw, $users) {
                 return [
                     'transaction' => [
                         'id' => (int) $transaction->id,
@@ -3685,7 +3691,7 @@ class SellController extends Controller
                     'warranties' => $warranties,
                     'statuses' => $statuses,
                     'salesOrders' => $sales_orders,
-                    'paymentTypes' => app(\App\Services\Sells\FormaDePagamento::class)->nomesParaEscolher($payment_types, (int) $transaction->business_id),
+                    'paymentTypes' => app(\App\Services\Sells\FormaDePagamento::class)->nomesParaEscolher($payment_types, (int) $transaction->business_id, $formasEmUso),
                     'accounts' => $accounts,
                     'paymentLines' => $payment_lines,
                     'isOrderRequestEnabled' => (bool) $is_order_request_enabled,

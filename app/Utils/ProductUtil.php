@@ -600,8 +600,10 @@ class ProductUtil extends Util
             'units.allow_decimal as unit_allow_decimal',
             'u.short_name as second_unit',
             'brands.name as brand',
-            DB::raw('(SELECT purchase_price_inc_tax FROM purchase_lines WHERE 
-                        variation_id=variations.id ORDER BY id DESC LIMIT 1) as last_purchased_price')
+            // Só a mercadoria que chegou dá preço: pedido, cotação ou compra pendente ainda não custou nada (UC-EST-88).
+            // Sem nenhuma entrada recebida, vale o custo do cadastro.
+            DB::raw("COALESCE((SELECT pl.purchase_price_inc_tax FROM purchase_lines AS pl JOIN transactions AS pt ON pt.id=pl.transaction_id
+                        WHERE pl.variation_id=variations.id AND pt.status='received' ORDER BY pl.id DESC LIMIT 1), variations.dpp_inc_tax) as last_purchased_price")
         )
         ->firstOrFail();
 
@@ -990,14 +992,19 @@ class ProductUtil extends Util
             $variation_data['sell_price_inc_tax'] = $variation_details->sell_price_inc_tax;
         }
 
-        if (($variation_details->default_purchase_price != $variation_data['pp_without_discount']) ||
+        // Sem custo no pedido, o do cadastro fica como está (compra que ainda não chegou).
+        $custo = $variation_data['pp_without_discount'] ?? null;
+
+        if (($custo !== null && $variation_details->default_purchase_price != $custo) ||
             ($variation_details->sell_price_inc_tax != $variation_data['sell_price_inc_tax'])
             ) {
-            //Set default purchase price exc. tax
-            $variation_details->default_purchase_price = $variation_data['pp_without_discount'];
+            if ($custo !== null) {
+                //Set default purchase price exc. tax
+                $variation_details->default_purchase_price = $custo;
 
-            //Set default purchase price inc. tax
-            $variation_details->dpp_inc_tax = $this->calc_percentage($variation_details->default_purchase_price, $tax_rate, $variation_details->default_purchase_price);
+                //Set default purchase price inc. tax
+                $variation_details->dpp_inc_tax = $this->calc_percentage($variation_details->default_purchase_price, $tax_rate, $variation_details->default_purchase_price);
+            }
 
             //Set default sell price inc. tax
             $variation_details->sell_price_inc_tax = $variation_data['sell_price_inc_tax'];
@@ -1006,9 +1013,25 @@ class ProductUtil extends Util
             $variation_details->default_sell_price = $this->calc_percentage_base($variation_details->sell_price_inc_tax, $tax_rate);
 
             //set profit margin
-            $variation_details->profit_percent = $this->get_percent($variation_details->default_purchase_price, $variation_details->default_sell_price);
+            $variation_details->profit_percent = $this->get_percent($custo ?? $variation_details->default_purchase_price, $variation_details->default_sell_price);
 
             $variation_details->save();
+        }
+    }
+
+    /**
+     * A compra que esperava a mercadoria chegou: agora o custo dela vai para o cadastro, como na compra que já nasce
+     * recebida (UC-EST-89). Item com custo zero, a bonificação, não zera o cadastro.
+     */
+    public function custoDoCadastroAoReceber(Transaction $compra): void
+    {
+        // Compra pela nota do fornecedor: o custo do cadastro leva o IPI e o ST do item (US-COM-003).
+        $pela_nota = DB::table('nfe_dfe_recebidos')->where('business_id', $compra->business_id)->where('transaction_id', $compra->id)->exists();
+        foreach (PurchaseLine::where('transaction_id', $compra->id)->orderBy('id')->get() as $linha) {
+            $custo = (float) ($pela_nota ? $linha->purchase_price_inc_tax : $linha->pp_without_discount);
+            if ($custo > 0) {
+                $this->updateProductFromPurchase(['variation_id' => $linha->variation_id, 'pp_without_discount' => $custo, 'purchase_price' => $linha->purchase_price]);
+            }
         }
     }
 
@@ -1356,11 +1379,15 @@ class ProductUtil extends Util
             //Edit product price
             // Bonificação da nota do fornecedor entra com custo zero, mas não zera o custo do cadastro (US-COM-003).
             if ($enable_product_editing == 1 && $transaction->type == 'purchase' && empty($data['bonificacao'])) {
+                $variation_data = [];
                 if (isset($data['default_sell_price'])) {
                     $variation_data['sell_price_inc_tax'] = ($this->num_uf($data['default_sell_price'], $currency_details)) / $multiplier;
                 }
                 // Compra pela nota: o custo do cadastro leva o IPI e o ST do item, como o do estoque.
-                $variation_data['pp_without_discount'] = ($this->num_uf($data['custo_do_cadastro'] ?? $data['pp_without_discount'], $currency_details) * $exchange_rate) / $multiplier;
+                // Enquanto a mercadoria não chega, só o preço de venda muda; o custo entra ao receber (UC-EST-89).
+                if ($transaction->status === 'received') {
+                    $variation_data['pp_without_discount'] = ($this->num_uf($data['custo_do_cadastro'] ?? $data['pp_without_discount'], $currency_details) * $exchange_rate) / $multiplier;
+                }
                 $variation_data['variation_id'] = $purchase_line->variation_id;
                 $variation_data['purchase_price'] = $purchase_line->purchase_price;
 

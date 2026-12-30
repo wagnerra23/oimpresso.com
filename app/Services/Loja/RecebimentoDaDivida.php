@@ -91,7 +91,7 @@ final class RecebimentoDaDivida
      */
     private function parcelas(int $businessId, int $contactId, string $em): array
     {
-        return array_values(array_filter($this->atraso->parcelas($businessId, $contactId, $em), fn (array $p) => $p['venda'] === null ? ! LojasDaPessoa::limitada() : ! LojasDaPessoa::deOutra($p['venda'])));
+        return array_values(array_filter($this->atraso->parcelas($businessId, $contactId, $em), fn (array $p) => $p['venda'] === null ? ! LojasDaPessoa::limitada() : ! LojasDaPessoa::foraDaDivida($p['venda'])));
     }
 
     /**

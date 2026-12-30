@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Financeiro\Models\PagamentoSemDestino;
 use Modules\Financeiro\Models\Titulo;
 use Modules\PaymentGateway\Events\CobrancaCanceladaPaga;
+use Modules\PaymentGateway\Jobs\CancelarCobrancasDaVendaJob;
 use Modules\PaymentGateway\Models\Cobranca;
 
 /**
@@ -43,6 +44,7 @@ final class OnCobrancaCanceladaPagaRegistraPendencia
                 'status'     => PagamentoSemDestino::STATUS_PENDENTE,
             ],
         );
+        CancelarCobrancasDaVendaJob::avisarPagamento($cobranca); // US-FIN-116: só se é de venda cancelada
         Log::warning('[financeiro] cobrança cancelada recebeu pagamento: pendência registrada', [
             'cobranca_id' => $event->cobrancaId,
             'business_id' => $biz,

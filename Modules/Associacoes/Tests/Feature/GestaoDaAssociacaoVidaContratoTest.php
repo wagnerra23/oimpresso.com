@@ -808,3 +808,57 @@ it('UC-ASSOCV-44 · evento fora do ar com a função desligada, e pedido torto n
     $this->get($url)->assertDontSee('Encontro Fixture');
     $this->post($url, ['nome' => 'Pessoa Fixture', 'celular' => '48999990000'])->assertStatus(409); // número fictício de teste # pii-allowlist
 });
+
+it('US-FIN-102 · conserto do filtro por loja', function (string $tipo) {
+    ($this->ligar)('acordos');
+    $this->a->forceFill(['plano' => 'premium'])->save();
+    $x = ($this->assoc)([], ['name' => 'Deve Fixture']);
+    ($this->atrasar)($x, 2);
+    $aba = fn () => array_column(($this->tela)('/associacoes/gestao')['abas'] ?? [], 0) ?: json_encode(($this->tela)('/associacoes/gestao'), JSON_UNESCAPED_UNICODE);
+    $v = (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $props = function (string $url, string $componente, string $prop) use ($v) {
+        $r = $this->get($url, ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => $v, 'X-Inertia-Partial-Component' => $componente, 'X-Inertia-Partial-Data' => $prop])->assertOk()->json('props.'.$prop);
+        $this->flushHeaders();
+
+        return $r;
+    };
+    $telas = fn () => ['lista' => collect($props('/associacoes/associadas', 'Associacoes/Associadas', 'associadas'))->firstWhere('id', $x->id)['mensalidade'], 'contagem' => $props('/associacoes/associadas', 'Associacoes/Associadas', 'contagem_mensalidade'),
+        'ficha' => $props("/associacoes/associadas/{$x->id}/dossie", 'Associacoes/Paciente', 'mensalidade'), 'painel' => $props('/associacoes', 'Associacoes/Painel', 'ficha')['kpis']['em_aberto'], 'retrato' => $props("/associacoes/{$this->a->id}/dossie", 'Associacoes/Dossie', 'gestao')['financas'],
+        'relatorio' => $props('/associacoes/relatorios', 'Associacoes/Relatorios', 'painel')['stats']['atrasadas'], 'dossie' => $this->get("/associacoes/associadas/{$x->id}/mensalidade")->status()];
+    $fechadas = ['/associacoes/gestao/contas', '/associacoes/mensalidades', '/associacoes/mensalidades/exportar'];
+
+    // Quem vê tudo: igual a antes.
+    $antes = $telas();
+    expect($antes['lista'])->toBe(['situacao' => 'atrasada', 'meses' => 2])->and($antes['contagem']['atrasada'])->toBe(1)->and($antes['ficha']['meses'])->toBe(2)->and((float) $antes['painel'])->toBe(60.0)->and((float) $antes['retrato']['em_aberto'])->toBe(60.0)
+        ->and($antes['relatorio'])->toBe(1)->and($antes['dossie'])->toBe(200)->and(json_encode($aba()))->toContain('Contas');
+    foreach ($fechadas as $url) {
+        $this->get($url)->assertOk();
+    }
+    expect(json_encode(($this->tela)('/associacoes/gestao')))->toContain('Mensalidade de 03');
+
+    // Quem só vê parte das contas: nada que some a empresa, e nenhum "em dia" que ela não tem como saber.
+    ($this->entrar)(Tests\Support\PessoaLimitada::limitar($this->usuarioComPermissoes($this->perms, $this->t98), $tipo));
+    foreach ($fechadas as $url) {
+        $this->get($url)->assertForbidden();
+    }
+    foreach (['atrasados/mensagens', 'pareceres', 'contribuicoes', 'acordos/1/desfazer'] as $url) {
+        ($this->acao)($url, ['parcelas' => 2, 'primeira' => '2027-04-10'])->assertForbidden();
+    }
+    $y = ($this->assoc)([], ['name' => 'Outra Fixture']);
+    ($this->atrasar)($y, 1);
+    $z = ($this->assoc)([], ['name' => 'Acordo Fixture']);
+    ($this->atrasar)($z, 3);
+    $aberto = fn ($a) => (float) DB::table('fin_titulos')->where('business_id', $this->b)->where('cliente_id', $a->contact_id)->whereNull('deleted_at')->whereIn('status', ['aberto', 'parcial'])->sum('valor_aberto');
+    $pagar = fn (array $quem) => $this->post('/associacoes/mensalidades/lote', ['acao' => 'pagar', 'associadas' => $quem]);
+    $pagar([$x->id, $y->id])->assertForbidden();
+    $antes = [$aberto($x), $aberto($y), $aberto($z)];
+    expect($antes)->toBe([90.0, 60.0, 120.0]);
+    // A ficha é a tela de trabalho: ela vê a mensalidade daquele associado, recebe e faz o acordo dele.
+    $agora = $telas();
+    expect($agora['ficha']['meses'])->toBe(2);
+    $pagar([$x->id])->assertRedirect()->assertSessionHasNoErrors();
+    ($this->acao)("associados/{$z->id}/acordo", ['parcelas' => 2, 'primeira' => '2027-04-10'])->assertSessionHasNoErrors();
+    expect([$aberto($x), $aberto($y), $aberto($z), DB::table('assoc_acordos')->where('associada_id', $z->id)->count()])->toBe([0.0, $antes[1], $antes[2], 1]);
+    expect(Illuminate\Support\Arr::except($agora, 'ficha'))->toBe(['lista' => null, 'contagem' => null, 'painel' => null, 'retrato' => null, 'relatorio' => null, 'dossie' => 200])
+        ->and(json_encode(($this->tela)('/associacoes/gestao')))->not->toContain('Mensalidade de 03')->and(json_encode($aba()))->not->toContain('Contas');
+})->with(Tests\Support\PessoaLimitada::TIPOS);

@@ -780,10 +780,10 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
               placeholder="Buscar cliente por nome, CPF/CNPJ ou telefone…"
               disabled={!permissions.update}
             />
-            {/* PR 1663 — Cliente vencido alerta inline (paridade Blade legacy) */}
+            {/* PR 1663 — a dívida toda do cliente, vencida ou não (UC-SEDIT-10); a tela antiga diz o mesmo */}
             {form.customer && form.customer.dues_total > 0 && (
               <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 font-medium">
-                ⚠ Cliente vencido: {form.customer.dues_total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                ⚠ Dívida total do cliente: {form.customer.dues_total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
               </p>
             )}
             <p className="text-xs text-muted-foreground mt-1">

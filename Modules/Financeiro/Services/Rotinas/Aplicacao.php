@@ -21,6 +21,11 @@ final class Aplicacao extends Rotina
         return 'aplicacoes';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.contas_bancarias.manage'];
+    }
+
     public function campos(int $biz): array
     {
         return [

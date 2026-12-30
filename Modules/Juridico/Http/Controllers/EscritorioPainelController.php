@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Juridico\Http\Controllers;
 
+use App\Services\Acesso\ContasDaPessoa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
 use App\Support\Telas\ComTelaDeGestao;
 use App\Support\Telas\TelaDeGestao as T;
@@ -37,6 +38,8 @@ class EscritorioPainelController extends Controller
     use ComTelaDeGestao;
 
     public const U = '/juridico/escritorio/gestao';
+
+    public const MEIOS = ['pix' => 'Pix', 'dinheiro' => 'Dinheiro', 'transferencia' => 'Transferência', 'cartao_debito' => 'Cartão de débito', 'cartao_credito' => 'Cartão de crédito'];
 
     public const RISCOS = ['' => 'Sem classificação', 'provavel' => 'Provável', 'possivel' => 'Possível', 'remoto' => 'Remoto'];
 
@@ -339,15 +342,19 @@ class EscritorioPainelController extends Controller
     private function parteDinheiro(Request $r, T $t, Caso $c, string $u, HonorariosDoCaso $h): void
     {
         $cob = DB::table('jr_cobrancas')->where('caso_id', $c->id)->orderBy('vence_em')->get();
+        $parte = ContasDaPessoa::limitada((int) $c->business_id);
+        // Quem só vê parte das contas não acha esta no Financeiro: recebe aqui, com a mesma permissão de lá. Os totais ficam fora (US-FIN-102).
+        $recebe = $parte && $r->user()?->can('financeiro.contas_receber.baixar');
         if ($this->ligada($r, 'honorarios')) {
             $res = $h->resultados((int) $c->business_id, [(int) $c->id])[(int) $c->id];
             $tit = fn ($k) => DB::table('fin_titulos')->where('business_id', $c->business_id)->whereNull('deleted_at')->where('origem_chave', 'like', HonorariosDoCaso::ORIGEM.':'.$k.'%')->orderBy('id')->first(['status', 'valor_aberto']);
-            $t->numeros([['rotulo' => 'Honorário recebido', 'valor' => $res['recebido'], 'formato' => 'moeda'], ['rotulo' => 'A receber', 'valor' => $res['a_receber'], 'formato' => 'moeda'], ['rotulo' => 'Despesas do escritório', 'valor' => $res['despesas'], 'formato' => 'moeda'], ['rotulo' => 'Resultado', 'valor' => $res['resultado'], 'formato' => 'moeda', 'tom' => $res['resultado'] < 0 ? 'danger' : 'neutral']])
+            $t->numeros($parte ? [] : [['rotulo' => 'Honorário recebido', 'valor' => $res['recebido'], 'formato' => 'moeda'], ['rotulo' => 'A receber', 'valor' => $res['a_receber'], 'formato' => 'moeda'], ['rotulo' => 'Despesas do escritório', 'valor' => $res['despesas'], 'formato' => 'moeda'], ['rotulo' => 'Resultado', 'valor' => $res['resultado'], 'formato' => 'moeda', 'tom' => $res['resultado'] < 0 ? 'danger' : 'neutral']])
                 ->tabela('contratos', 'Contratos de honorário', ['tipo' => 'Tipo', 'valor' => ['Valor', 'moeda'], 'regra' => 'Regra', 'inicio' => ['Desde', 'data']], DB::table('jr_contratos')->where('caso_id', $c->id)->orderBy('id')->get()->map(fn ($k) => ['id' => $k->id, 'tipo' => HonorariosDoCaso::TIPOS[$k->tipo], 'valor' => $k->valor !== null ? (float) $k->valor : null, 'inicio' => $k->inicio, 'regra' => (match ($k->tipo) {
                     'fixo' => $k->parcelas.' parcelas', 'mensal' => 'todo dia '.$k->dia, 'exito' => rtrim(rtrim(number_format((float) $k->percentual, 2, ',', ''), '0'), ',').'% do que o cliente receber'.($k->teto !== null ? ', até '.number_format((float) $k->teto, 2, ',', '.') : ''), default => 'por hora trabalhada',
                 }).($k->fim !== null ? ' · até '.Carbon::parse($k->fim)->format('d/m/Y') : ''), '_acoes' => $k->fim === null ? array_merge(['encerrar'], ['exito' => ['exito'], 'hora' => ['horas']][$k->tipo] ?? []) : []])->all(), 'Nenhum contrato.', ['novo' => T::fazer('contrato', 'Novo contrato', $u.'/contrato', [T::campo('tipo', 'Como cobra', 'opcao', true, T::opcoes(HonorariosDoCaso::TIPOS)), T::campo('valor', 'Valor total, do mês ou da hora', 'moeda'), T::campo('parcelas', 'Parcelas, no fixo', 'inteiro'), T::campo('dia', 'Dia do vencimento, no mensal', 'inteiro'), T::campo('percentual', 'Porcentagem, no êxito', 'percentual'), T::campo('teto', 'Limite em dinheiro, no êxito', 'moeda'), T::campo('inicio', 'Primeiro vencimento ou início', 'data', true)]),
                     'acoes' => [T::fazer('exito', 'Cliente recebeu', $u.'/exito', [T::campo('recebido', 'Quanto o cliente recebeu', 'moeda', true), T::campo('sucumbencia', 'Sucumbência recebida', 'moeda'), T::campo('dia', 'Dia', 'data', true, ['padrao' => today()->toDateString()])]), T::fazer('horas', 'Cobrar as horas', $u.'/fechar-horas', [T::campo('ate', 'Horas até', 'data', true, ['padrao' => today()->toDateString()]), T::campo('vence', 'Vencimento', 'data', true)]), T::fazer('encerrar', 'Encerrar contrato', $u.'/contrato-encerrar/{id}', [T::campo('fim', 'Último dia', 'data', true, ['padrao' => today()->toDateString()])], ['confirmar' => 'As contas já lançadas continuam a receber.'])]])
-                ->tabela('cobrancas', 'Contas a receber', ['descricao' => 'O quê', 'valor' => ['Valor', 'moeda'], 'vence_em' => ['Vence', 'data'], 'situacao' => 'Situação'], $cob->map(fn ($x) => ['valor' => (float) $x->valor, 'situacao' => ['aberto' => 'Em aberto', 'parcial' => 'Paga em parte', 'quitado' => 'Paga', 'cancelado' => 'Cancelada'][$tit($x->id)?->status ?? ''] ?? '—'] + (array) $x)->all(), 'Nenhuma conta.', ['ajuda' => 'O recebimento é marcado no Financeiro.'])
+                ->tabela('cobrancas', 'Contas a receber', ['descricao' => 'O quê', 'valor' => ['Valor', 'moeda'], 'vence_em' => ['Vence', 'data'], 'situacao' => 'Situação'], $cob->map(fn ($x) => ['valor' => (float) $x->valor, 'situacao' => ['aberto' => 'Em aberto', 'parcial' => 'Paga em parte', 'quitado' => 'Paga', 'cancelado' => 'Cancelada'][$st = $tit($x->id)?->status ?? ''] ?? '—', '_acoes' => $recebe && in_array($st, ['aberto', 'parcial'], true) ? ['cobranca-receber'] : []] + (array) $x)->all(), 'Nenhuma conta.', $recebe
+                    ? ['acoes' => [T::fazer('cobranca-receber', 'Receber', $u.'/cobranca-receber/{id}', [T::campo('valor', 'Quanto entrou', 'moeda', true), T::campo('meio', 'Forma de pagamento', 'opcao', true, ['padrao' => 'pix'] + T::opcoes(self::MEIOS))])]] : ['ajuda' => 'O recebimento é marcado no Financeiro.'])
                 ->tabela('horas', 'Horas', ['dia' => ['Dia', 'data'], 'tempo' => 'Tempo', 'o_que' => 'O que foi feito', 'situacao' => 'Cobrança'], DB::table('jr_horas')->where('caso_id', $c->id)->orderByDesc('dia')->limit(200)->get()->map(fn ($x) => ['id' => $x->id, 'dia' => $x->dia, 'tempo' => intdiv($x->minutos, 60).'h'.str_pad((string) ($x->minutos % 60), 2, '0', STR_PAD_LEFT), 'o_que' => $x->o_que, 'situacao' => $x->tirada_em !== null ? 'Tirada: '.$x->tirada_motivo : (! $x->cobravel ? 'Não cobra' : ($x->cobranca_id !== null ? 'Cobrada' : 'A cobrar')), '_acoes' => $x->tirada_em === null && $x->cobranca_id === null ? ['hora-tirar'] : []])->all(), 'Nenhuma hora.', ['acoes' => [T::fazer('hora-tirar', 'Tirar', $u.'/hora-tirar/{id}', [T::campo('motivo', 'Por quê', 'texto', true)], ['perigo' => true, 'confirmar' => 'Sai das contas e fica na lista, com o motivo.'])], 'novo' => T::fazer('hora', 'Lançar horas', $u.'/hora', [T::campo('dia', 'Dia', 'data', true, ['padrao' => today()->toDateString()]), T::campo('minutos', 'Minutos', 'inteiro', true), T::campo('o_que', 'O que foi feito', 'texto', true), T::campo('cobravel', 'Cobrar do cliente', 'sim_nao', false, ['padrao' => true])])])
                 ->tabela('despesas', 'Despesas do caso', ['dia' => ['Dia', 'data'], 'descricao' => 'O quê', 'valor' => ['Valor', 'moeda'], 'situacao' => 'Quem paga'], DB::table('jr_despesas')->where('caso_id', $c->id)->orderByDesc('dia')->get()->map(fn ($x) => ['valor' => (float) $x->valor, 'situacao' => $x->tirada_em !== null ? 'Tirada: '.$x->tirada_motivo : (! $x->reembolsavel ? 'Escritório' : ($x->cobranca_id !== null ? 'Cliente, já cobrada' : 'Cliente, a cobrar')), '_acoes' => $x->tirada_em === null && $x->cobranca_id === null ? ['despesa-tirar'] : []] + (array) $x)->all(), 'Nenhuma despesa.', ['acoes' => [T::fazer('despesa-tirar', 'Tirar', $u.'/despesa-tirar/{id}', [T::campo('motivo', 'Por quê', 'texto', true)], ['perigo' => true, 'confirmar' => 'Sai das contas e fica na lista, com o motivo.'])], 'novo' => T::fazer('despesa', 'Nova despesa', $u.'/despesa', [T::campo('descricao', 'O quê', 'texto', true), T::campo('valor', 'Valor', 'moeda', true), T::campo('dia', 'Dia', 'data', true, ['padrao' => today()->toDateString()]), T::campo('reembolsavel', 'O cliente reembolsa', 'sim_nao', false, ['padrao' => true])])])
                 ->formulario('Cobrar as despesas', T::fazer('cobrar-despesas', 'Cobrar', $u.'/cobrar-despesas', [T::campo('vence', 'Vencimento', 'data', true)], ['confirmar' => 'Junta as despesas a reembolsar em uma conta só.']));
@@ -380,7 +387,7 @@ class EscritorioPainelController extends Controller
     /** @param  array<int, string>  $g */
     private function parteEquipe(Request $r, T $t, Caso $c, string $u, array $g, HonorariosDoCaso $h): void
     {
-        $div = $this->ligada($r, 'honorarios') ? $h->divisao($c) : null;
+        $div = $this->ligada($r, 'honorarios') && ! ContasDaPessoa::limitada((int) $c->business_id) ? $h->divisao($c) : null;
         $v = $div !== null ? array_column($div['partes'], 'valor', 'user_id') : [];
         $t->tabela('equipe', 'Quem trabalha no caso', ['nome' => 'Nome', 'papel' => 'Papel', 'percentual' => ['Parte do honorário', 'percentual'], 'valor' => ['Já recebido', 'moeda']], DB::table('jr_equipes')->where('caso_id', $c->id)->orderBy('id')->get()->map(fn ($x) => ['id' => $x->id, 'nome' => $g[$x->user_id] ?? 'Pessoa '.$x->user_id, 'papel' => ['responsavel' => 'Responsável', 'advogado' => 'Advogado', 'estagiario' => 'Estagiário'][$x->papel], 'percentual' => $x->percentual !== null ? (float) $x->percentual : null, 'valor' => $v[(int) $x->user_id] ?? null])->all(), 'Só quem abriu o caso.', [
             'novo' => T::fazer('pessoa', 'Incluir ou mudar', $u.'/equipe', [T::campo('user_id', 'Pessoa', 'opcao', true, T::opcoes($g)), T::campo('papel', 'Papel', 'opcao', true, ['padrao' => 'advogado'] + T::opcoes(['responsavel' => 'Responsável', 'advogado' => 'Advogado', 'estagiario' => 'Estagiário'])), T::campo('percentual', 'Parte do honorário, em %', 'percentual')])])
@@ -462,6 +469,6 @@ class EscritorioPainelController extends Controller
         $g = $this->equipe->gestor($this->pessoa($r));
 
         return array_values(array_filter([['Painel', self::U], ['Quadro', self::U.'/quadro'], ['Publicações', self::U.'/publicacoes'], ['Prazos', '/juridico/escritorio/prazos'], $this->ligada($r, 'pre_cadastro') ? ['Pré-cadastros', self::U.'/pre-cadastros'] : null,
-            $g && $this->ligada($r, 'honorarios') ? ['Dinheiro', self::U.'/dinheiro'] : null, $g ? ['Equipe', self::U.'/equipe'] : null, $g ? ['Cadastros', self::U.'/cadastros'] : null, $g ? ['Funções', self::U.'/funcoes'] : null]));
+            $g && $this->ligada($r, 'honorarios') && ! ContasDaPessoa::limitada($this->empresa($r)) ? ['Dinheiro', self::U.'/dinheiro'] : null, $g ? ['Equipe', self::U.'/equipe'] : null, $g ? ['Cadastros', self::U.'/cadastros'] : null, $g ? ['Funções', self::U.'/funcoes'] : null]));
     }
 }

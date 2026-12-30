@@ -16,6 +16,11 @@ final class ChaveDeIntegracao extends Rotina
         return 'chave_de_integracao';
     }
 
+    public function paraFazer(): array
+    {
+        return ['business_settings.access'];
+    }
+
     public function permissoes(): array
     {
         return ['business_settings.access'];

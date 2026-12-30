@@ -42,8 +42,8 @@ final class QuemMudaria
             if ($perde !== []) {
                 $saida['conferir_leituras'][] = ['pessoa' => $nome, 'muda' => 'deixa de ler '.implode(', ', $perde)];
             }
-            $lojas = $u->permitted_locations($businessId);
-            if ($lojas !== 'all') {
+            $lojas = LojasPermitidas::daPessoa($u, $businessId);
+            if ($lojas !== null) {
                 $fora = DB::table('transactions')->where('business_id', $businessId)->where('created_by', $u->id)->whereNotIn('location_id', $lojas)
                     ->where('created_at', '>=', now()->subDays(30))->count();
                 if ($u->canAny(self::FECHAMENTO_FISCAL)) {
