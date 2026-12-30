@@ -1061,7 +1061,7 @@ o funcionário com `jana.access` e o superadmin, em qualquer empresa. O dropdown
 (`/ia/conversa`) nem "Painel" (`/ia`): a versão em abas fica fora do menu, como no protótipo
 (`prototipo-ui/cowork/Wagner/data.jsx`, item "Jana" e `FORA_DA_NAV`). Nas abas das telas antigas, "Painel" abre
 `/ia?classico=1` e "Conversa" segue em `/ia/conversa`; as `key` das abas não mudam e "Decisões" segue só para o dono e
-o superadmin. A mesa da equipe não é aba da Jana: é a aba "Aprovar" de Chamados (ADR 0507). Decisão [W] 2026-12-17 sobre a
+o superadmin. A mesa da equipe não é aba da Jana, nem para quem a abre: a porta é o botão "Aprovar" da Equipe (ADR 0509). Decisão [W] 2026-12-17 sobre a
 tabela item → destino.
 
 **Regressão que defende:** o menu levar à conversa antiga ou chamar de "Painel" um link que abre a tela única, a aba
@@ -1267,6 +1267,16 @@ um toque, em "Ver arquivadas". Quem não é o dono vê só as conversas dele. Fo
 `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`.hs`).
 
 **Regressão que defende:** título cortado, sem dar para saber qual cliente é, e tocar na decisão sem ela aparecer.
+
+## UC-JUNICA-88 — Configuração da Jana fica em Ajustes, não na faixa do alto
+Status: 🧪 (`tests/js/jana-tela-unica-conectar-claude.test.tsx`, `UC-JUNICA-88 …`; a faixa em `UC-SHELL-38`)
+
+**Aceite:** Em Ajustes, "Metas", "O que a Jana lembra", "Conectar meu Claude" e o Plano (com o Jana Pro) · E "Conectar meu
+Claude" só aparece para quem abre aquela tela · E com o menu por ramo ligado, Memória, Metas, Conectar meu Claude, Jana Pro e
+Decisões não são abas nem estão em "Mais" · E cada tela segue abrindo pelo endereço e pela busca.
+Decisão [W] 2026-12-30: "isso não deve ser abas, isso é configuração"; "decisões é tarefas".
+
+**Regressão que defende:** a faixa voltar a misturar configuração com o trabalho do dia, ou uma tela ficar sem porta ao sair dela.
 
 ## Limite de IA da empresa
 

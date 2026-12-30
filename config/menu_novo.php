@@ -13,6 +13,7 @@
 | O que o menu de hoje publica e não está listado aqui entra sozinho no mesmo lugar, em "Mais".
 |
 | Tela: ['Nome', '/endereco' ou null, ...]
+|   fora   não é aba nem vai em Mais: a porta é dentro da própria tela do lugar. A busca acha, e o lugar fica marcado
 |   mais   vai no botão Mais              dentro  segunda linha de abas (endereço null = abre a primeira)
 |   antes  outros nomes para a busca (os do menu de hoje entram sozinhos)
 |   busca  palavras que a pessoa digita e não estão no nome, da mais própria para a menos
@@ -145,12 +146,12 @@ return [
             ['Painel', '/ia?classico=1', 'pede' => ['jana.access']],
             ['Alertas', '/ia/alertas', 'pede' => ['jana.access']],
             ['Ações', '/ia/acoes', 'pede' => ['jana.access']],
-            ['Aprovações', '/forja/aprovacoes'],
-            ['Decisões', '/forja/motor'],
-            ['Memória', '/ia/memoria', 'pede' => ['jana.access'], 'mais' => true],
-            ['Metas', '/ia/metas', 'abre' => '/ia/unica?lado=metas', 'pede' => ['jana.access'], 'mais' => true],
-            ['Conectar meu Claude', '/ia/conectar-claude', 'pede' => ['jana.access'], 'mais' => true],
-            ['Jana Pro', '/ia/pro', 'junto' => '/ia/unica', 'pede' => ['jana.access'], 'mais' => true],
+            // [W] 2026-12-30: decisão é tarefa, e o resto é configuração. A porta é Tarefas e Ajustes, na Conversa.
+            ['Decisões', '/forja/motor', 'fora' => true],
+            ['Memória', '/ia/memoria', 'pede' => ['jana.access'], 'fora' => true],
+            ['Metas', '/ia/metas', 'abre' => '/ia/unica?lado=metas', 'pede' => ['jana.access'], 'fora' => true],
+            ['Conectar meu Claude', '/ia/conectar-claude', 'pede' => ['jana.access'], 'fora' => true],
+            ['Jana Pro', '/ia/pro', 'junto' => '/ia/unica', 'pede' => ['jana.access'], 'fora' => true],
         ]],
         'visao_geral' => ['nome' => 'Visão geral', 'icone' => 'home', 'telas' => [
             ['Visão geral', '/home'],
@@ -355,6 +356,8 @@ return [
             ['Quadro', '/forja/trabalho?visao=quadro'],
             ['Planejamento', '/forja/roadmap-gantt'],
             ['Entregas', '/forja/changelog'],
+            // A mesa da equipe (ADR 0509): a porta é o botão "Aprovar" no alto das telas da Equipe.
+            ['Aprovar', '/forja/aprovacoes', 'junto' => '/forja/trabalho', 'pede' => ['jana.mcp.usage.all'], 'fora' => true, 'antes' => ['Aprovações']],
         ]],
         'orcamento' => ['nome' => 'Orçamento por m²', 'icone' => 'calculator', 'telas' => [
             ['Orçamento por m²', '/comunicacao-visual', 'busca' => ['calcular preço', 'banner', 'adesivo']],
