@@ -100,7 +100,22 @@ beforeEach(function () {
         });
     }
 
-    config(['whatsapp.whatsmeow.health_alert_after_minutes' => 10]);
+    // Sino da equipe (LC-37): tabela `notifications` do Laravel e a equipe da plataforma trocada por duas pessoas fixas.
+    Schema::dropIfExists('notifications');
+    Schema::create('notifications', function ($table) {
+        $table->uuid('id')->primary();
+        $table->string('type');
+        $table->string('notifiable_type');
+        $table->unsignedBigInteger('notifiable_id');
+        $table->text('data');
+        $table->timestamp('read_at')->nullable();
+        $table->timestamps();
+    });
+    $equipe = Mockery::mock(App\Services\Support\SupportAccessService::class);
+    $equipe->shouldReceive('equipeDaPlataforma')->andReturn(collect([(object) ['id' => 501], (object) ['id' => 502]]));
+    app()->instance(App\Services\Support\SupportAccessService::class, $equipe);
+
+    config(['whatsapp.whatsmeow.health_alert_after_minutes' => 10, 'whatsapp.whatsmeow.health_alert_bell_enabled' => true]);
 });
 
 afterEach(function () {
@@ -240,4 +255,89 @@ it('Tier 0: cada snapshot e cada alerta levam a empresa do próprio canal', func
     expect($alertas)->toHaveCount(1)
         ->and((int) $alertas[0]->business_id)->toBe(99)
         ->and(json_decode($alertas[0]->metadata, true)['channel_id'])->toBe((int) $deles->id);
+});
+
+// ── LC-37: o aviso chega no sino da equipe e repete por dia ─────────────
+function canalCaidoHa(int $biz, int $minutos): Channel
+{
+    $ch = makeSnapChannel($biz, 'disconnected');
+    DB::table('channel_health_snapshots')->insert([
+        'business_id' => $biz, 'channel_id' => $ch->id, 'channel_health' => 'disconnected', 'recorded_at' => now()->subMinutes($minutos),
+    ]);
+
+    return $ch;
+}
+
+it('canal caído além do limiar avisa cada pessoa da equipe no sino, uma vez no dia', function () {
+    Carbon::setTestNow('2026-12-21 19:40:00');
+    $ch = canalCaidoHa(98, 12);
+
+    foreach ([1, 2, 3] as $_) {
+        \Artisan::call('whatsapp:channel-health-snapshot');
+    }
+
+    $sino = DB::table('notifications')->get();
+    expect($sino)->toHaveCount(2)
+        ->and($sino->pluck('notifiable_id')->sort()->values()->all())->toBe([501, 502])
+        ->and($sino[0]->type)->toBe(App\Notifications\AvisoDaLojaNotification::class)
+        ->and(json_decode($sino[0]->data, true)['mensagem'])->toContain("canal #{$ch->id} da empresa 98")->toContain('12 min')
+        ->and(json_decode($sino[0]->data, true)['url'])->toBe('/atendimento/canais');
+});
+
+it('no dia seguinte, com o canal ainda caído, avisa de novo (o alerta antigo não repetia)', function () {
+    Carbon::setTestNow('2026-12-21 19:40:00');
+    canalCaidoHa(98, 12);
+    \Artisan::call('whatsapp:channel-health-snapshot');
+
+    Carbon::setTestNow('2026-12-23 20:00:00');
+    \Artisan::call('whatsapp:channel-health-snapshot');
+
+    expect(DB::table('notifications')->where('notifiable_id', 501)->count())->toBe(2)
+        ->and(DB::table('mcp_alertas_eventos')->where('tipo', 'whatsapp_channel_down')->count())->toBe(1)
+        ->and(json_decode(DB::table('notifications')->where('notifiable_id', 501)->orderByDesc('created_at')->value('data'), true)['mensagem'])->toContain('2 dias');
+});
+
+it('canal saudável, queda abaixo do limiar, --dry-run e chave desligada não avisam no sino', function () {
+    makeSnapChannel(98, 'healthy');
+    canalCaidoHa(99, 5);
+    \Artisan::call('whatsapp:channel-health-snapshot');
+    expect(DB::table('notifications')->count())->toBe(0);
+
+    $ch = canalCaidoHa(98, 30);
+    \Artisan::call('whatsapp:channel-health-snapshot', ['--dry-run' => true]);
+    expect(DB::table('notifications')->count())->toBe(0);
+
+    config(['whatsapp.whatsmeow.health_alert_bell_enabled' => false]);
+    \Artisan::call('whatsapp:channel-health-snapshot');
+    expect(DB::table('notifications')->count())->toBe(0)
+        ->and(DB::table('mcp_alertas_eventos')->where('tipo', 'whatsapp_channel_down')->count())->toBeGreaterThan(0);
+
+    config(['whatsapp.whatsmeow.health_alert_bell_enabled' => true]);
+    \Artisan::call('whatsapp:channel-health-snapshot');
+    expect(DB::table('notifications')->count())->toBe(2);
+});
+
+it('falha ao gravar no sino não derruba a rotina nem os outros avisos', function () {
+    Schema::dropIfExists('notifications');
+    canalCaidoHa(98, 12);
+
+    expect(\Artisan::call('whatsapp:channel-health-snapshot'))->toBe(0)
+        ->and(DB::table('mcp_alertas_eventos')->where('tipo', 'whatsapp_channel_down')->count())->toBe(1);
+});
+
+it('queda de vários dias mostra o tempo real, não o teto dos 500 registros mais recentes', function () {
+    Carbon::setTestNow('2026-12-30 08:00:00');
+    $ch = makeSnapChannel(98, 'disconnected');
+    DB::table('channel_health_snapshots')->insert(['business_id' => 98, 'channel_id' => $ch->id, 'channel_health' => 'healthy', 'recorded_at' => now()->subDays(9)->subMinutes(5)]);
+    $linhas = [];
+    for ($i = 0; $i < 600; $i++) { // 600 registros caídos: do início da queda até 5 min atrás
+        $linhas[] = ['business_id' => 98, 'channel_id' => $ch->id, 'channel_health' => 'disconnected', 'recorded_at' => now()->subDays(9)->addSeconds((int) ($i * 9 * 86400 / 600))];
+    }
+    foreach (array_chunk($linhas, 100) as $lote) {
+        DB::table('channel_health_snapshots')->insert($lote);
+    }
+
+    \Artisan::call('whatsapp:channel-health-snapshot');
+
+    expect(json_decode(DB::table('notifications')->where('notifiable_id', 501)->value('data'), true)['mensagem'])->toContain('9 dias');
 });

@@ -25,6 +25,8 @@ Módulo de atendimento multicanal (inbox omnichannel) com WhatsApp como canal pr
 
 - Transcrição de áudio por canal de atendimento (US-WA-330, 2026-12-11): o canal liga e desliga em Configuração, nasce desligado e cada áudio transcrito grava uso (empresa, canal, segundos) para cobrança. Substitui a trava por empresa de saúde, que tirou a transcrição da WR2 por ela ter o Fisio para teste.
 
+- Canal caído avisa a equipe (2026-12-30, ligado): canal `active` fora do ar além do limiar (10 min) grava um aviso no sino da equipe da plataforma, um por canal, por pessoa e por dia, e repete a cada dia enquanto durar, com o tempo real de queda (`whatsapp:channel-health-snapshot`). Antes o alerta só ia para `mcp_alertas_eventos`, que ninguém recebe, e disparava uma vez por queda. Chave `whatsapp.whatsmeow.health_alert_bell_enabled`, ligada no código (sem variável de ambiente). Motivo em `LICOES_CODE.md` LC-37.
+
 ## Gaps
 - Bot de atendimento com menu (opção → fila, pergunta de nome, depois humano): motor pronto atrás de `WHATSAPP_BOT_MENU_ENABLED` (US-WA-324, desligado); menu configurado na aba "Menu do bot" do canal (US-WA-327).
 - Campanha por WhatsApp: motor de disparo real com anti-ban (intervalo aleatório, horário comercial, limite diário com aquecimento) e rechecagem de opt-in pronto atrás de `WHATSAPP_BROADCAST_DISPARO_ENABLED` (US-WA-322, desligado); botão "Salvar e disparar" e cancelar na Caixa Unificada (US-WA-323). Desde 2026-12-30 o botão "Envio em massa" do cabeçalho da Caixa só aparece com essa chave ligada.
