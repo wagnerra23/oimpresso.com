@@ -156,6 +156,7 @@ ok(r.rc === 3, `deploy mais novo concluído com sucesso: sai 3, não 1 (saiu ${r
 ok(c.pedidos.login === 1 && c.pedidos.api.length === 1, 'substituído: decide na 1ª tentativa, com uma chamada à API');
 ok(abre(r.saida, '::warning title=Smoke NÃO MEDIDO') && !r.saida.includes('::error'), 'substituído: aviso no início da linha, nenhum ::error::');
 ok(r.resumo.includes('NÃO MEDIDO') && r.resumo.includes('Isto não é verde') && r.resumo.includes(`#${N + 1}`), 'substituído: o resumo diz NÃO MEDIDO, "Isto não é verde" e qual deploy substituiu');
+ok(r.resumo.includes('Não conferido aqui') && !/à frente/.test(r.resumo), 'substituído: o resumo declara o que não conferiu e não afirma que produção está à frente');
 
 // O outro sentido: sem deploy mais novo, bundle antigo continua vermelho. O ruído são runs de
 // outro workflow com número maior e success; o #N-1 é deploy antigo com success. Nenhum conta.

@@ -276,7 +276,7 @@ jobs:
           node scripts/screen-smoke/aguardar-bundle-live.mjs --manifest-dir _deploy_build --tentativas 20 --intervalo 15 --deploy-run-number "$DEPLOY_RUN_NUMBER" --deploy-sha "$DEPLOY_SHA" || RC=$?
           case "$RC" in
             0) echo "medir=true" >> "$GITHUB_OUTPUT" ;;
-            # 3 = produção já serve um deploy mais novo: NÃO MEDIDO. Sem vermelho e sem smoke.
+            # 3 = um deploy mais novo já concluiu com sucesso: NÃO MEDIDO. Sem vermelho e sem smoke.
             3) echo "medir=false" >> "$GITHUB_OUTPUT"
                echo "- Telas alteradas neste deploy: ficam SEM smoke visual. O smoke do deploy mais novo cobre só o diff dele (a base é o último deploy bom, que é este). Para medir à mão: Actions, Screen Smoke After Merge, Run workflow com a rota vazia (todas as rotas da lista)." >> "$GITHUB_STEP_SUMMARY" ;;
             1|2) exit 1 ;;
@@ -412,7 +412,7 @@ jobs:
           node scripts/screen-smoke/aguardar-bundle-live.mjs --manifest-dir _deploy_build --tentativas 20 --intervalo 15 --deploy-run-number "$DEPLOY_RUN_NUMBER" --deploy-sha "$DEPLOY_SHA" || RC=$?
           case "$RC" in
             0) echo "medir=true" >> "$GITHUB_OUTPUT" ;;
-            # 3 = produção já serve um deploy mais novo: NÃO MEDIDO. Sem vermelho e sem smoke.
+            # 3 = um deploy mais novo já concluiu com sucesso: NÃO MEDIDO. Sem vermelho e sem smoke.
             3) echo "medir=false" >> "$GITHUB_OUTPUT"
                echo "- Telas dos clientes vivos: a medição fica com o smoke do deploy mais novo, que abre o mesmo conjunto de telas." >> "$GITHUB_STEP_SUMMARY" ;;
             1|2) exit 1 ;;

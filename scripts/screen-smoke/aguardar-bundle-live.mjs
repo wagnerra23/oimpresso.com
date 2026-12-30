@@ -20,8 +20,8 @@
 // DEPLOY MAIS NOVO (2026-12-30). Produção servir OUTRO bundle tem duas leituras opostas:
 // ficou para trás (cache, publicação que não pegou) ou já foi adiante (um deploy mais novo
 // concluiu enquanto este run esperava runner). Medido nos runs de 28 a 30/12: 26 falhas
-// deste passo, as 26 com deploy mais novo concluído antes de o passo terminar (25 antes da
-// primeira tentativa); nenhuma era bundle antigo. Por isso,
+// deste passo, e nas 26 o bundle no ar era o de um deploy de número maior (linha ESPERADO do
+// log de cada deploy); em 25 havia um já concluído antes da primeira tentativa. Por isso,
 // antes de acusar, o script pergunta ao GitHub se existe run de deploy.yml com número maior
 // que o deste deploy e `success`. Pergunta na primeira resposta com outro bundle (sai na
 // hora se já foi substituído) e de novo quando as tentativas acabam. Página SEM bundle
@@ -32,9 +32,11 @@
 // actions/runs?head_sha=, paginada). Retrato atrasado só erra para menos, então deploy mais
 // novo visto por QUALQUER via vale. "Nenhum" só vale com as DUAS vias completas, e cada uma
 // prova que está em dia mostrando o próprio deploy deste run (âncora).
-// Não refeito aqui: que o bundle no ar é mesmo o do deploy mais novo. Quem prova é o gate
-// do próprio deploy (scripts/deploy/smoke-bundle.mjs, ESPERADO × SERVIDO); sem ele o deploy
-// não termina `success`.
+// Não conferido aqui: que o bundle no ar é o do deploy mais novo. O deploy completo confere o
+// dele ao publicar (scripts/deploy/smoke-bundle.mjs, ESPERADO × SERVIDO), mas o sync leve
+// termina `success` sem publicar bundle. Por isso a saída 3 diz NÃO MEDIDO, e não "produção
+// está à frente": se produção estiver mesmo para trás, quem acusa é o smoke do deploy mais
+// novo, que não tem sucessor e cai na saída 1.
 //
 // Saídas: 0 = bundle do deploy está no ar · 1 = esgotou as tentativas servindo outro bundle
 // E nenhum deploy mais novo concluiu com sucesso ("bundle antigo") · 2 = não consegui medir
@@ -227,11 +229,12 @@ function substituido({ d, conf, file, servido, quando }) {
   resumo([
     '### ⚠️ Smoke NÃO MEDIDO: deploy substituído por um mais novo',
     '',
-    '**Isto não é verde.** Nenhuma tela foi medida. Também não é regressão: produção está à frente deste deploy, não atrás.',
+    '**Isto não é verde.** Nenhuma tela foi medida. Também não é acusação de regressão: um deploy mais novo concluiu com sucesso depois deste, e o bundle deste deploy deixou de ser o que produção deve servir.',
     '',
     `- Deploy deste run: #${conf.numero} (${cod(conf.sha.slice(0, 8))}), bundle ${cod(file)}`,
     `- Produção serve: ${cod(servido)}`,
     `- Deploy mais novo concluído com sucesso: ${d.run.html_url ? `[${rotulo(d.run)}](${d.run.html_url})` : rotulo(d.run)}, visto pela ${d.via} (${quando})`,
+    '- Não conferido aqui: se o bundle no ar é o desse deploy mais novo. Quem confere é o smoke dele.',
     '',
   ]);
   return 3;
