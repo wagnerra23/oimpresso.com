@@ -175,6 +175,15 @@ jobs:
       - name: 'smoke-bundle bite-test (build idêntico passa · hash velho morde · sem medida = exit 2)'
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/deploy/smoke-bundle.mjs --selftest
+      # aguardar-bundle-live: a sonda de bundle do screen-smoke-after-merge e o passo que a chama.
+      # Nasceu de 2026-12-30: o passo acusava "bundle antigo" com produção já num deploy MAIS NOVO
+      # (26 de 26 falhas em três dias), e o ramo de erro do `case` nunca rodava sob `bash -e`. O
+      # teste roda o CLI e o `run:` do passo (tirado do YAML dos dois jobs, com `bash -e`) contra
+      # um servidor em 127.0.0.1: com deploy mais novo o passo não reprova e diz NÃO MEDIDO; sem
+      # deploy mais novo, reprova. Dois mutantes desfazem o conserto. Zero deps.
+      - name: 'aguardar-bundle-live bite-test (deploy mais novo = NÃO MEDIDO sem vermelho · bundle antigo morde · mutantes voltam ao vermelho)'
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/screen-smoke/aguardar-bundle-live.test.mjs
       # Fixtures do falso-positivo REAL de 2026-08-04: main parado a noite toda + rajada de
       # 2 commits -> a formula antiga (head - served) devolvia 14.4h e alarmava com o servidor
       # 3min atras. A fixture "a formula ANTIGA teria alarmado" impede a regressao voltar.

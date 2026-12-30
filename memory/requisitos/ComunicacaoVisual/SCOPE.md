@@ -55,7 +55,7 @@ contains:
   - "PontoController + Services/PontosInstalados (placas numeradas com QR — /comunicacao-visual/pontos, US-COMVIS-075 · UC-CVPTO-01..07)"
   - "TerceirizadoController + Services/Terceirizados, HistoricoDaOs (instalador terceirizado e quem mudou o quê — /comunicacao-visual/terceirizados, US-COMVIS-076 · UC-CVTER-01..06)"
   - "LinkPublicoController (Http/Controllers/Public) + Services/LinksDoCliente (cliente, loja e terceirizado sem login — /cv/{token} e /ponto-cv/{codigo}, US-COMVIS-072)"
-  - "AtencaoController + Services/AtencaoDoDia, SugestaoDeAgenda, ObraComVariasEquipes (a manhã, a sugestão de equipe, a obra e a frota — /comunicacao-visual/atencao e /frota, US-COMVIS-076 e 077 · UC-CVATE-01..11)"
+  - "AtencaoController + Services/AtencaoDoDia, SugestaoDeAgenda, ObraComVariasEquipes (a manhã, a sugestão de equipe, a obra e a frota — /comunicacao-visual/atencao e /frota, US-COMVIS-076 e 077 · UC-CVATE-01..17)"
   - "IaDaRuaController + Services/Ia (leituras com IA no limite da empresa, US-COMVIS-078 · UC-CVIA-01..11)"
   - "RoboController + Services/Robo/AtendenteDaGrafica, Ai/AtendenteDoClienteAgent (contrato App/Contracts/Motor/AtendenteDoCliente: o que o assistente virtual responde no WhatsApp — /comunicacao-visual/robo, US-COMVIS-080 · UC-CVROB-01..12)"
   - "Services/Jana/RuaNaConversaDaGrafica (contrato App/Contracts/Motor/RuaNaConversa: perguntas na conversa da Jana, US-COMVIS-079 · UC-CVATE-10)"

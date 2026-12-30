@@ -35,13 +35,13 @@ const botao = () => screen.getByRole('button', { name: /^Notificações/ });
 describe('Sino do layout', () => {
   it('UC-SHELL-27 · mostra o número das não lidas e, ao abrir, a lista com texto, quando e link', async () => {
     render(<Sino />);
-    expect(botao()).toHaveAccessibleName('Notificações, 2 não lidas');
+    expect(botao().getAttribute('aria-label')).toBe('Notificações, 2 não lidas');
     expect(pedidos).toHaveLength(0); // o número veio com a tela, sem pedido extra
 
     fireEvent.click(botao());
 
-    expect(await screen.findByText('Aviso a')).toBeInTheDocument();
-    expect(screen.getByText('Aviso a').closest('a')).toHaveAttribute('href', '/destino/a');
+    expect(await screen.findByText('Aviso a')).toBeTruthy();
+    expect(screen.getByText('Aviso a').closest('a')?.getAttribute('href')).toBe('/destino/a');
     expect(screen.getByText('Aviso c').closest('a')).toBeNull(); // sem link não vira link
     expect(screen.getAllByText(/não lida$/)).toHaveLength(2);
     expect(pedidos.map((p) => p.url)).toEqual(['/sino']);
@@ -50,13 +50,13 @@ describe('Sino do layout', () => {
   it('UC-SHELL-27 · sem nenhuma não lida não mostra número; com uma, o nome fica no singular; sem a prop não aparece', () => {
     props.shell = { sino: 0 };
     const { unmount } = render(<Sino />);
-    expect(botao()).toHaveAccessibleName('Notificações');
+    expect(botao().getAttribute('aria-label')).toBe('Notificações');
     expect(document.querySelector('[data-contract="shell-sino-numero"]')).toBeNull();
     unmount();
 
     props.shell = { sino: 1 };
     const um = render(<Sino />);
-    expect(botao()).toHaveAccessibleName('Notificações, 1 não lida');
+    expect(botao().getAttribute('aria-label')).toBe('Notificações, 1 não lida');
     um.unmount();
 
     props.shell = {};
@@ -67,7 +67,7 @@ describe('Sino do layout', () => {
   it('UC-SHELL-27 · com a barra recolhida fica só o ícone, com o número', () => {
     render(<Sino compacto />);
     expect(screen.queryByText('Notificações')).toBeNull();
-    expect(document.querySelector('[data-contract="shell-sino-numero"]')).toHaveTextContent('2');
+    expect(document.querySelector('[data-contract="shell-sino-numero"]')?.textContent).toBe('2');
   });
 
   it('UC-SHELL-28 · "Marcar todas como lidas" envia um POST com o token, zera o número e marca a lista', async () => {
@@ -77,12 +77,12 @@ describe('Sino do layout', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Marcar todas como lidas' }));
 
-    await waitFor(() => expect(botao()).toHaveAccessibleName('Notificações'));
+    await waitFor(() => expect(botao().getAttribute('aria-label')).toBe('Notificações'));
     const envio = pedidos.find((p) => p.init.method === 'POST');
     expect(envio?.url).toBe('/sino/lidas');
     expect((envio?.init.headers as Record<string, string>)['X-CSRF-TOKEN']).toBe('tok');
     expect(screen.queryByText(/não lida$/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Marcar todas como lidas' })).toBeDisabled();
+    expect((screen.getByRole('button', { name: 'Marcar todas como lidas' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('UC-SHELL-30 · confere o número a cada minuto com a aba visível, não confere em segundo plano, e na hora pelo evento', async () => {
@@ -95,7 +95,7 @@ describe('Sino do layout', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(60_000);
     });
-    expect(botao()).toHaveAccessibleName('Notificações, 5 não lidas');
+    expect(botao().getAttribute('aria-label')).toBe('Notificações, 5 não lidas');
     expect(pedidos.map((p) => p.url)).toEqual(['/sino?resumo=1']);
 
     visibilidade.mockReturnValue('hidden');
@@ -104,13 +104,13 @@ describe('Sino do layout', () => {
       await vi.advanceTimersByTimeAsync(180_000);
     });
     expect(pedidos).toHaveLength(1);
-    expect(botao()).toHaveAccessibleName('Notificações, 5 não lidas');
+    expect(botao().getAttribute('aria-label')).toBe('Notificações, 5 não lidas');
 
     await act(async () => {
       window.dispatchEvent(new Event(SINO_ATUALIZAR));
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(botao()).toHaveAccessibleName('Notificações, 9 não lidas');
+    expect(botao().getAttribute('aria-label')).toBe('Notificações, 9 não lidas');
     visibilidade.mockRestore();
   });
 
@@ -119,7 +119,7 @@ describe('Sino do layout', () => {
     render(<Sino />);
     fireEvent.click(botao());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar. Tente de novo.');
-    expect(botao()).toHaveAccessibleName('Notificações, 2 não lidas');
+    expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível carregar. Tente de novo.');
+    expect(botao().getAttribute('aria-label')).toBe('Notificações, 2 não lidas');
   });
 });

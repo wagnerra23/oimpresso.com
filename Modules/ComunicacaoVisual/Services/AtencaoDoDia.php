@@ -49,7 +49,9 @@ final class AtencaoDoDia
             ->where('i.data_agendada', '<', $hoje->copy()->addDays(8))->orderBy('i.data_agendada')
             ->get(['i.id', 'i.os_id', 'i.ida', 'i.status', 'i.data_agendada', 'i.data_fim', 'i.exige_json', 'i.equipe_user_ids_json', 'o.numero', 'o.status_etapa', 'o.parada_desde']);
         $os = $linhas->pluck('os_id')->all();
-        $terceiros = DB::table('comvis_terceiros')->where('business_id', $businessId)->whereIn('os_id', $os)->whereIn('situacao', ['enviado', 'com_defeito'])->get(['id', 'os_id', 'descricao', 'situacao', 'prometido_para', 'refaz_id'])->groupBy('os_id');
+        // Função desligada não ameaça: sem ela não há rota para dar baixa no serviço de terceiro.
+        $terceiros = $this->recursos->ligado($businessId, 'terceiros')
+            ? DB::table('comvis_terceiros')->where('business_id', $businessId)->whereIn('os_id', $os)->whereIn('situacao', ['enviado', 'com_defeito'])->get(['id', 'os_id', 'descricao', 'situacao', 'prometido_para', 'refaz_id'])->groupBy('os_id') : collect();
         $pendencias = $this->recursos->ligado($businessId, 'pendencias')
             ? DB::table('comvis_os_pendencias')->where('business_id', $businessId)->whereIn('os_id', $os)->whereNull('resolvida_em')->whereIn('tipo', ['local', 'documento'])->get(['os_id', 'descricao'])->groupBy('os_id') : collect();
         $faltou = DB::table('comvis_os_mudancas')->where('business_id', $businessId)->whereIn('instalacao_id', $linhas->pluck('id'))->whereIn('tipo', ['instalacao_incompleta', 'visita_improdutiva'])->orderBy('id')->get(['instalacao_id', 'tipo', 'motivo'])->keyBy('instalacao_id');
@@ -102,10 +104,10 @@ final class AtencaoDoDia
         return $saida;
     }
 
-    /** Terceiro que não devolveu no prazo, com o texto de cobrança pronto. @return list<array<string, mixed>> */
+    /** Terceiro que não devolveu no prazo, com o texto de cobrança pronto. Só com a função `terceiros` ligada (US-COMVIS-027). @return list<array<string, mixed>> */
     public function terceirosAtrasados(int $businessId, Carbon $hoje): array
     {
-        return DB::table('comvis_terceiros as t')->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 't.os_id', $businessId))->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 't.os_id')->on('o.business_id', '=', 't.business_id'))
+        return ! $this->recursos->ligado($businessId, 'terceiros') ? [] : DB::table('comvis_terceiros as t')->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 't.os_id', $businessId))->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 't.os_id')->on('o.business_id', '=', 't.business_id'))
             ->leftJoin('contacts as f', fn ($j) => $j->on('f.id', '=', 't.fornecedor_id')->on('f.business_id', '=', 't.business_id'))
             ->where('t.business_id', $businessId)->where('t.situacao', 'enviado')->whereNotNull('t.prometido_para')->where('t.prometido_para', '<', $hoje->toDateString())->whereNull('o.deleted_at')->whereNotIn('o.status_etapa', ['concluida', 'cancelada'])
             ->orderBy('t.prometido_para')->get(['t.descricao', 't.prometido_para', 't.os_id', 'o.numero', 'f.name', 'f.mobile'])
@@ -220,10 +222,15 @@ final class AtencaoDoDia
         return $partes === [] ? null : 'Comunicação visual: '.implode(', ', $partes).'.';
     }
 
-    /** Serviço a mais que o cliente ainda não respondeu: a equipe espera por ele (US-COMVIS-065). @return list<array<string, mixed>> */
+    /**
+     * Serviço a mais que o cliente ainda não respondeu: a equipe espera por ele (US-COMVIS-065). Só com `equipe_de_rua` e
+     * `extras_no_local` ligadas: sem a segunda não há rota para pedir outro link nem para cancelar o pedido.
+     *
+     * @return list<array<string, mixed>>
+     */
     private function extrasEsperando(int $businessId): array
     {
-        return ! $this->recursos->ligado($businessId, 'equipe_de_rua') ? [] : DB::table('comvis_extras as e')->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 'e.os_id', $businessId))->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'e.os_id')->on('o.business_id', '=', 'e.business_id'))
+        return ! $this->recursos->ligado($businessId, 'equipe_de_rua') || ! $this->recursos->ligado($businessId, 'extras_no_local') ? [] : DB::table('comvis_extras as e')->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 'e.os_id', $businessId))->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'e.os_id')->on('o.business_id', '=', 'e.business_id'))
             ->where('e.business_id', $businessId)->where('e.situacao', 'esperando')->whereNull('o.deleted_at')->whereNotIn('o.status_etapa', ['concluida', 'cancelada'])->orderBy('e.id')->limit(50)->get(['e.descricao', 'e.expira_em', 'e.instalacao_id', 'o.id', 'o.numero'])
             ->map(function ($e) {
                 $venceu = Carbon::parse($e->expira_em)->isPast();

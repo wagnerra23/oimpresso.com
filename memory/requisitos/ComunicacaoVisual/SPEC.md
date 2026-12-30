@@ -2142,9 +2142,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/AtencaoDoDiaContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVATE-01..07 e 11.
+> Contrato: UC-CVATE-01..07, 11 e 14..17.
 
-**Aceite:** Só o que está gravado, com o que fazer; o texto do lembrete vem pronto e a pessoa manda.
+**Aceite:** Só o que está gravado, com o que fazer; o texto do lembrete vem pronto e a pessoa manda. O terceiro (aviso de atraso, ameaça à instalação e espera na sugestão de dia) e o serviço a mais sem resposta só aparecem com a função deles ligada (US-COMVIS-027 e 065). Desligada, o aviso some e o registro fica.
 
 ---
 
@@ -2298,7 +2298,32 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 64 de dezembro = 102 US)
+### US-COMVIS-088 · Uma empresa não vê nem altera orçamento, OS e produção de outra: os casos de isolamento rodam de verdade
+
+> owner: wagner · priority: p1 · estimate: 4h · status: done · type: story · origin: auditoria-2026-12-30
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Tests/Feature/ComunicacaoVisualTenantIsolationTest.php`, `Modules/ComunicacaoVisual/Http/Controllers/OrcamentoController.php` (`regraMaterial`)
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ComunicacaoVisualTenantIsolationTest.php`, `Modules/ComunicacaoVisual/Tests/Feature/OrcamentoControllerTest.php`
+
+**Aceite:** (cada item tem um caso no teste)
+- [x] A lista e a busca de orçamentos trazem só os da própria empresa.
+- [x] A tela Ordens e a agenda de instalação mostram só as da própria empresa.
+- [x] A tela Materiais mostra só os materiais e acabamentos da própria empresa.
+- [x] Abrir orçamento, OS ou instalação de outra empresa pelo número dá não encontrado.
+- [x] Salvar por cima ou aprovar o orçamento de outra empresa não muda nada nele nem cria OS.
+- [x] Orçamento novo não aceita cliente de outra empresa, nem busca o preço em material dela.
+- [x] Mudar a etapa da OS ou apagar pendência de outra empresa não altera nada nela.
+- [x] Mudar o preço de material ou acabamento de outra empresa dá não encontrado, e o preço dela fica.
+- [x] A produção de outra empresa não aparece na lista, não termina, não se cancela e não começa daqui.
+- [x] Agendar instalação não aceita a OS nem a equipe de outra empresa.
+- [x] Calcular, gravar e salvar por cima recusam material de outra empresa mesmo com o preço digitado, e o orçamento gravado fica igual. Era o furo que os casos acharam: o servidor só conferia o dono do material quando ia buscar o preço.
+- [x] Orçamento cujo material saiu do cadastro depois continua salvando.
+
+---
+
+## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 65 de dezembro = 103 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |
 |---|---|--:|

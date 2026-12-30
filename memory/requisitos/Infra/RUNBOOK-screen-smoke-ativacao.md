@@ -106,11 +106,38 @@ gh workflow run screen-smoke-after-merge.yml -f rota=__CLIENTES__ --repo wagnerr
 Verde = log com `login OK` e as rotas dos clientes EXERCIDAS. Se ainda falhar, o log agora diz o
 motivo da tela (ex.: "empresa inativa", "login não permitido").
 
+## 4c. O passo de bundle passou e o smoke não rodou (NÃO MEDIDO)
+
+O job espera runner de minutos a horas. Quando chega ao passo "Aguardar produção servir o build deste deploy", produção pode já estar num deploy mais novo. A sonda separa os casos:
+
+| O que a sonda viu | Saída | Passo | Smoke |
+|---|---|---|---|
+| `/login` serve o bundle deste deploy | 0 | verde | roda |
+| outro bundle, e um deploy mais novo concluiu com sucesso | 3 | sem vermelho, com aviso | **não roda: NÃO MEDIDO** |
+| outro bundle, e nenhum deploy mais novo concluiu com sucesso | 1 | vermelho, "Bundle antigo em produção" | não roda |
+| não deu para saber (artefato `vite-build` ausente, produção ou API do GitHub sem resposta, deploy mais novo ainda em andamento) | 2 | vermelho, "NÃO MEDIDO" | não roda |
+
+**Job verde com o aviso "Smoke NÃO MEDIDO" não é smoke verde.** O resumo do job diz qual deploy substituiu este e qual bundle estava no ar.
+
+- **Telas dos clientes vivos:** quem mede é o smoke do deploy mais novo, que abre o mesmo conjunto.
+- **Smoke visual:** as telas alteradas no deploy substituído ficam sem medição, porque o smoke seguinte cobre só o diff dele. Para medir à mão, o disparo da §3 sem `-f rota=...` abre todas as rotas da lista.
+
+"Deploy mais novo" = run de `deploy.yml` com número maior que o do deploy que disparou o smoke, `completed` e `success`. A pergunta vai ao GitHub por duas vias (listagem do workflow e consulta por commit); o vermelho de "bundle antigo" só sai com as duas completas e sem nenhum deploy mais novo.
+
+A sonda não confere se o bundle no ar é o do deploy mais novo. O deploy completo confere o dele ao publicar (linhas ESPERADO e SERVIDO do log), mas o sync leve termina `success` sem publicar bundle. Por isso a saída 3 é NÃO MEDIDO, e não "produção está à frente". Se produção estiver mesmo para trás, quem acusa é o smoke do deploy mais novo: ele não tem sucessor e cai na saída 1.
+
+A sonda sai com 3 na primeira resposta que traz outro bundle. Página de manutenção (HTTP 503, sem bundle) não conta como outro bundle: ela segue esperando, porque deploys seguidos que não mexem no front têm o mesmo bundle e o deste deploy pode voltar ao ar. Se voltar, o smoke roda.
+
+Medição que motivou (28 a 30/12/2026): 184 runs do workflow, 26 falhas deste passo. Nas 26 o bundle no ar era o de um deploy de número maior (linha ESPERADO do log de cada deploy), e em 25 já havia um concluído com sucesso antes da primeira tentativa. Teste: `node scripts/screen-smoke/aguardar-bundle-live.test.mjs`.
+
+---
+
 ## 5. Pegadinhas
 
 - ⛔ **Credencial biz=1/biz=4** em SMOKE_PROD_USER/PASS → vazamento BRL/PII Tier 0 (artifact + OpenAI). Só **biz=99 fake**.
 - 🟠 **tsx→rota não é 1:1** → o smoke cobre um conjunto CURADO (routes.json), priorizando rotas cujo `source` mudou. Expandir routes.json conforme telas críticas.
-- 🟠 **#7 race** — o health gate confirma prod de pé, não que o `DEPLOY_SHA` já está LIVE (LSCache/OPcache). Pode fotografar o build anterior por alguns segundos.
+- 🟢 **#7 race, eixo bundle** (fechado em 2026-09-29, emendado em 2026-12-30): antes do smoke, o passo "Aguardar produção servir o build deste deploy" confere que o `/login` serve o `app-*.js` do build deste deploy ([`aguardar-bundle-live.mjs`](../../../scripts/screen-smoke/aguardar-bundle-live.mjs)). Como ler o resultado: §4c.
+- 🟠 **#7 race, eixo PHP** (aberto): bundle no ar não prova que o OPcache recarregou o PHP. O smoke é de render, e render sai do bundle.
 - ⚠️ Ao validar de verdade, atualizar `last_validated` + `status: ativo` e registrar o que funcionou.
 
 ---
@@ -119,5 +146,5 @@ motivo da tela (ex.: "empresa inativa", "login não permitido").
 
 - [ADR 0164](../../decisions/0164-screen-review-pdca-tela-smoke-pos-merge.md) — PDCA fase C (§3 browser-MCP-CT100 superseded por este mecanismo; emenda append-only é follow-up)
 - [`.github/workflows/screen-smoke-after-merge.yml`](../../../.github/workflows/screen-smoke-after-merge.yml)
-- [`scripts/screen-smoke/smoke.mjs`](../../../scripts/screen-smoke/smoke.mjs) · [`routes.json`](../../../scripts/screen-smoke/routes.json)
+- [`scripts/screen-smoke/smoke.mjs`](../../../scripts/screen-smoke/smoke.mjs) · [`routes.json`](../../../scripts/screen-smoke/routes.json) · [`aguardar-bundle-live.mjs`](../../../scripts/screen-smoke/aguardar-bundle-live.mjs)
 - [feedback-deploy-smoke-browser-obrigatorio §6](../../reference/feedback-deploy-smoke-browser-obrigatorio.md)

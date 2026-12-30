@@ -4700,6 +4700,10 @@ class ReportController extends Controller
 
         $location = null;
         $stock_details = [];
+        // UC-PFIX-06: local fora dos permitidos do usuário segue como local nenhum, igual à lista da tela.
+        if (! empty($location_id) && ! auth()->user()->can_access_this_location($location_id, $business_id)) {
+            $location_id = 0;
+        }
 
         if ($location_id > 0) {
             $location = BusinessLocation::where('business_id', $business_id)
@@ -4757,6 +4761,10 @@ class ReportController extends Controller
             // de máquina ("12.125") e o num_uf o lia como milhar: 12,125 virava 12.125.
             $variation_id = (int) request()->input('variation_id');
             $location_id = (int) request()->input('location_id');
+            // UC-PFIX-06: o ajuste só grava em local que o usuário pode ver, o mesmo que a lista da tela oferece.
+            if (! auth()->user()->can_access_this_location($location_id, $business_id)) {
+                abort(403, 'Unauthorized action.');
+            }
             $calculado = $this->productUtil->getVariationStockMisMatch($business_id, $variation_id, $location_id)->first();
             if ($calculado !== null) {
                 $this->productUtil->fixVariationStockMisMatch($business_id, $variation_id, $location_id, (float) $calculado->total_stock_calculated);
