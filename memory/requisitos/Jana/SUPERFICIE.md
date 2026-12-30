@@ -29,7 +29,6 @@ module: Jana
 - [ModulosController.php](../../../Modules/Jana/Http/Controllers/ModulosController.php)
 - [PeriodosController.php](../../../Modules/Jana/Http/Controllers/PeriodosController.php)
 - [ProController.php](../../../Modules/Jana/Http/Controllers/ProController.php)
-- [SuperadminController.php](../../../Modules/Jana/Http/Controllers/SuperadminController.php)
 - [TelaUnicaController.php](../../../Modules/Jana/Http/Controllers/TelaUnicaController.php)
 
 ## Requests (validação)
@@ -354,7 +353,6 @@ module: Jana
 - [ConexoesIa.tsx](../../../resources/js/Pages/Jana/ConexoesIa.tsx)
 - [Index.tsx](../../../resources/js/Pages/Jana/Index.tsx)
 - [Memoria.tsx](../../../resources/js/Pages/Jana/Memoria.tsx)
-- [Plataforma.tsx](../../../resources/js/Pages/Jana/Plataforma.tsx)
 - [Pro.tsx](../../../resources/js/Pages/Jana/Pro.tsx)
 - [TelaUnica.tsx](../../../resources/js/Pages/Jana/TelaUnica.tsx)
 
@@ -414,7 +412,6 @@ module: Jana
 - [ConexoesIa.charter.md](../../../resources/js/Pages/Jana/ConexoesIa.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Jana/Index.charter.md)
 - [Memoria.charter.md](../../../resources/js/Pages/Jana/Memoria.charter.md)
-- [Plataforma.charter.md](../../../resources/js/Pages/Jana/Plataforma.charter.md)
 - [Pro.charter.md](../../../resources/js/Pages/Jana/Pro.charter.md)
 - [TelaUnica.charter.md](../../../resources/js/Pages/Jana/TelaUnica.charter.md)
 
@@ -427,7 +424,6 @@ module: Jana
 - [ConexoesIa.casos.md](../../../resources/js/Pages/Jana/ConexoesIa.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Jana/Index.casos.md)
 - [Memoria.casos.md](../../../resources/js/Pages/Jana/Memoria.casos.md)
-- [Plataforma.casos.md](../../../resources/js/Pages/Jana/Plataforma.casos.md)
 - [Pro.casos.md](../../../resources/js/Pages/Jana/Pro.casos.md)
 - [TelaUnica.casos.md](../../../resources/js/Pages/Jana/TelaUnica.casos.md)
 

@@ -65,6 +65,11 @@ export function totalParaDecidir(p: Partial<PartesDoDono>): number {
   return (p.objetivos ?? []).reduce((soma, o) => soma + o.total, 0);
 }
 
+/** O que o motor marcou para hoje: acende a bolinha ao lado do número da barra, que conta tudo que está em aberto. */
+export function totalParaHoje(p: Partial<PartesDoDono>): number {
+  return (p.objetivos ?? []).reduce((soma, o) => soma + (o.hoje ?? 0), 0);
+}
+
 export function artefatosNovos(p: Partial<PartesDoDono>): number {
   return (p.artefatos ?? []).filter((a) => a.novo).length;
 }

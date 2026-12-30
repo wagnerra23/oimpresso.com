@@ -65,7 +65,7 @@ Status: 🧪 (`TelaUnicaTest`)
 ## UC-JUNICA-06 — O painel abre ao lado, e a conversa não sai do lugar
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
-**Aceite:** A tela começa só com a conversa, e o botão Tarefas diz quantas decisões esperam. Metas não tem
+**Aceite:** A tela começa só com a conversa, e o botão Tarefas diz quantas decisões estão em aberto, com uma bolinha quando alguma é para hoje (UC-JUNICA-87). Metas não tem
 botão na barra: abre pela conversa e por Ajustes, e volta para Ajustes. Fechar o painel não remonta a conversa.
 A escolha fica guardada para a próxima visita.
 
@@ -1182,6 +1182,19 @@ responde por nada e qualquer pessoa de empresa sem o Jana Pro não recebem essa 
 
 **Regressão que defende:** quem responde por uma área ver cartão de outra área ou de outra empresa, ou abrir a Jana
 e não achar nada para decidir.
+
+## UC-JUNICA-87 — O número conta as tarefas em aberto, e a bolinha avisa do que é para hoje
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `Modules/Forja/Tests/Feature/Motor/MotorResumoTest.php`)
+
+**Aceite:** Dado o dono com 142 decisões em aberto, 4 delas marcadas pelo motor para avisar agora ou no resumo do dia · Então o
+botão Tarefas mostra 142 e uma bolinha ao lado, e o leitor de tela ouve "Tarefas, 142 em aberto, 4 para hoje" · E sem nada
+para hoje o número fica e a bolinha some · E quem não é dono não vê número nem bolinha · E a conta é só da empresa da sessão.
+
+**Regressão que defende:** a barra mostrava só a fila inteira (142) ao lado da frase "4 coisas precisam de você hoje", sem
+dizer que havia algo para hoje ([W] 2026-12-30: "número conta as tarefas abertas, e o ícone aparece se tem coisa nova").
+
+**Limite conhecido:** a bolinha segue o que o motor marcou para hoje, não o que a pessoa já abriu; "não lida" de verdade
+depende de guardar o que foi aberto, que entra com a lista de assuntos. O item Jana do menu segue só com o número.
 
 ## UC-JUNICA-86 — O dono vê o que está com a equipe, e o que fica parado volta para ele
 Status: 🧪 (`tests/js/jana-tela-unica-com-a-equipe.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php` e, no navegador, `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`, os `UC-JUNICA-86 …`)

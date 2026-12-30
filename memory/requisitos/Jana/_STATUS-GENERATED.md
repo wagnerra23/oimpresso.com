@@ -18,10 +18,10 @@ authority: generated
 |---|---:|
 | US no SPEC | 101 |
 | CU no SDD | 0 |
-| Telas (.tsx) | 10 |
-| Telas com `casos.md` | 10 |
-| UC declarados | 225 |
-| UC com teste que os cita | 223 |
+| Telas (.tsx) | 9 |
+| Telas com `casos.md` | 9 |
+| UC declarados | 220 |
+| UC com teste que os cita | 218 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -351,11 +351,6 @@ authority: generated
 | UC-MOTOR-464 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-MOTOR-470 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-PCAPA-08 | TelaUnica | 🧪 aguarda veredito da lane |
-| UC-PLAT-00 | Plataforma | 🧪 aguarda veredito da lane |
-| UC-PLAT-01 | Plataforma | 🧪 aguarda veredito da lane |
-| UC-PLAT-02 | Plataforma | 🧪 aguarda veredito da lane |
-| UC-PLAT-03 | Plataforma | 🧪 aguarda veredito da lane |
-| UC-PLAT-04 | Plataforma | 🧪 aguarda veredito da lane |
 | UC-PRO-01 | Pro | 🧪 aguarda veredito da lane |
 | UC-PRO-02 | Pro | 🧪 aguarda veredito da lane |
 | UC-PRO-03 | Pro | 🧪 aguarda veredito da lane |

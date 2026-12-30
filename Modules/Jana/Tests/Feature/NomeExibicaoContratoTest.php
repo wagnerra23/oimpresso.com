@@ -44,7 +44,6 @@ const AREA_JANA_CONTROLLERS = [
     'Modules/Jana/Http/Controllers/ChatController.php',
     'Modules/Jana/Http/Controllers/AcaoHitlController.php',
     'Modules/Jana/Http/Controllers/AlertasController.php',
-    'Modules/Jana/Http/Controllers/SuperadminController.php',
     'Modules/KB/Http/Controllers/MemoriaController.php',
 ];
 
