@@ -38,7 +38,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 | 17 | Pausa: faixa e "pare" na conversa (499, 546, 620) | `PainelAoLado`, `PausaNaConversa` | feito: a pausa aparece na conversa com "Voltar a trabalhar" (#12595, UC-JUNICA-53; conferido no código em 2026-12-18) | 07, 08 |
 | 18 | Tarefas: Com você, Com a Jana, agenda, rotinas (520-531) | `TarefasDaJana` | feito ("Você deixou para depois" no #12580; pedir tarefa no painel no #12581; Avisos da Jana no #12586; Sugestões da Jana no #12594) | 13, 22, 43, 44, 45, 52 |
 | 19 | Detalhe da tarefa: ao vivo, Orientar, Assumir (532) | `TarefasDaJana`, `TarefaAoVivo`, `OrientarEAssumir` | feito: ao vivo só no trabalho longo (único que lê dados); Orientar e Assumir fora dele | 48 |
-| 20 | Detalhe da decisão ao lado (533-537) | `<details>` na conversa, `TelasLigadas` | diferente de propósito (charter proíbe a decisão como aba) | 26 |
+| 20 | Detalhe da decisão ao lado (533-537) | `<details>` na conversa, `TelasLigadas` | diferente de propósito (charter proíbe a decisão como aba); desde 2026-12-30, vários títulos ficam num botão "Ver os N títulos" com a lista ao lado. O protótipo não põe botão de título no cartão: diferença mostrada ao [W], que mandou fazer (UC-JUNICA-97) | 26 |
 | 21 | Tela ligada / ficha (538) | `FichaAoLado`, `MolduraDoLado` | feito | 16-20, 30, 32 |
 | 22 | Aprovar várias (540) | `DecisoesDoDia` | feito | 13 |
 | 23 | Prontos e arquivos (541-542, 471) | `ArtefatosDaJana` | feito: lista com "Novo", Corrigir e versões, Pedir uma mudança, arquivo vira aba, o que a Jana monta na conversa entra ali, e o aviso "Terminei" abre o arquivo (#12635, #12639, #12641, #12672, #12663) | 54, 60, 61, 62, 66, 68 |

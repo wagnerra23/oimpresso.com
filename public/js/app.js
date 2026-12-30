@@ -2403,17 +2403,31 @@ $(document).on('click', 'a.load_notifications', function(e) {
         $('li.load_more_li').addClass('hide');
         var this_link = $(this);
         var href = '/load-more-notifications?page=1';
-        $('span.notifications_count').html(__fa_awesome());
+        // Abrir a lista não zera o número: ele só muda em "Marcar todas como lidas".
         $.ajax({
             url: href,
             dataType: 'html',
             success: function(result) {
                 $('li.notification-li').remove();
                 $('ul#notifications_list').prepend(result);
-                $('span.notifications_count').text('');
                 $('li.load_more_li').removeClass('hide');
             },
         });
+});
+
+$(document).on('click', 'a.marcar_notificacoes_lidas', function(e) {
+    e.preventDefault();
+    $.ajax({
+        method: 'POST',
+        url: '/sino/lidas',
+        headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+        dataType: 'json',
+        success: function() {
+            $('span.notifications_count').text('');
+            $('li.notification-li.unread').removeClass('unread');
+        },
+    });
+    return false;
 });
 
 $(document).on('click', 'a.delete_purchase_return', function(e) {

@@ -710,8 +710,13 @@ export default function AppShellV2({
              página filha (UC-SHELL-10). */
           // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegação: quem recebe o clique (e o Enter) é o link
           <aside className={`sb${renderSidebarMode === 'rail' ? ' sb--rail' : ''}`} data-contract="sb-modos" onClick={aoClicarNoShell}>
-            <div className="sb-top" data-contract="sb-topo">
-              <CompanyPicker businesses={business.opcoes} fallbackNome={business.nome} />
+            {/* Sino (UC-SHELL-35) ao lado do nome da empresa; na barra recolhida, logo abaixo dele.
+                No celular com o menu por ramo ele fica na barra fixa do alto, não aqui. */}
+            <div className="sb-top" data-contract="sb-topo" style={renderSidebarMode === 'rail' ? { gap: 6 } : { display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{ flex: '1 1 auto', minWidth: 0 }}>
+                <CompanyPicker businesses={business.opcoes} fallbackNome={business.nome} />
+              </div>
+              {!(isMobile && menuNovo) && <Sino />}
             </div>
             {/* Alerta cert NFe vencendo/vencido (US-NFE-001 último item) — só renderiza
                 em estados críticos via shared prop shell.nfe_cert_status. Silencioso
@@ -739,10 +744,6 @@ export default function AppShellV2({
             </nav>
             {/* "Reclamar ou sugerir" fixo no pé da barra (ADR 0105, UC-SHELL-05): o flutuante
                 no canto inferior direito cobria as opções da venda (ROTA LIVRE, 2026-12-11). */}
-            {/* Sino (UC-SHELL-27): notificações do Laravel da pessoa, no pé da barra, acima do "Reclamar ou sugerir". */}
-            <div style={{ padding: '4px 8px 0' }} data-contract="sb-sino">
-              <Sino compacto={renderSidebarMode === 'rail'} />
-            </div>
             <div style={{ padding: '4px 8px' }} data-contract="sb-reclamar">
               <ReclamarOuSugerir variante="sidebar" compacto={renderSidebarMode === 'rail'} />
             </div>
@@ -804,7 +805,7 @@ export default function AppShellV2({
           {menuNovo && (
             <div className="shrink-0" data-clarity-unmask="True">
               {isMobile && (
-                <BarraDoCelular empresa={business.nome} menuAberto={mobileMenuOpen} onMenu={() => setMobileMenuOpen((v) => !v)} onBuscar={buscarTela} />
+                <BarraDoCelular empresa={business.nome} menuAberto={mobileMenuOpen} onMenu={() => setMobileMenuOpen((v) => !v)} onBuscar={buscarTela} acoes={<Sino onde="celular" />} />
               )}
               {onde && <BarraDoLugar onde={onde} numeros={numerosDasAbas.tela === page.component ? numerosDasAbas.numeros : undefined} />}
             </div>

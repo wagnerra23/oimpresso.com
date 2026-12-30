@@ -32,7 +32,7 @@ import AbasDoLado from './_components/unica/AbasDoLado';
 import ChamadoNaConversa from './_components/unica/ChamadoNaConversa';
 import ChamadosNaConversa from './_components/unica/ChamadosNaConversa';
 import { TopoDoAssunto, type AssuntoDaJana, type UltimaDoAssunto } from './_components/unica/AssuntosNaLista';
-import { abrirAba, ativaDe, comoAba, esconder, fecharAba, guardarAbas, lerAbasGuardadas, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
+import { abrirAba, ativaDe, comoAba, esconder, fecharAba, guardarAbas, lerAbasGuardadas, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, TIPO_TITULOS, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
 import { Artefato, GuardadoNaConversa } from './_components/unica/ArtefatosDaJana';
 import { Carregando, MolduraDoLado } from './_components/unica/MolduraDoLado';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
@@ -43,6 +43,7 @@ import FaixaIaFora, { FaixaLimiteDaIa, type IaFora } from './_components/unica/F
 import FichaAoLado, { TelasLigadas } from './_components/unica/FichaAoLado';
 import GraficoNaConversa from './_components/unica/GraficoNaConversa';
 import PainelAoLado from './_components/unica/PainelAoLado';
+import TitulosAoLado from './_components/unica/TitulosAoLado';
 import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
 import ListaDeAssuntos from './_components/unica/ListaDeAssuntos';
 import { guardarAberta, lerAbertas, linhasDaLista, SEM_FILTRO, type Filtro, type Linha } from './_components/unica/linhasDaLista';
@@ -442,6 +443,18 @@ export default function TelaUnica(daTela: Props) {
         <Carregando />
       )}
     </MolduraDoLado>
+  ) : ficha?.tipo === TIPO_TITULOS ? (
+    <TitulosAoLado
+      registro={ficha}
+      focoVez={focoVez}
+      releitura={releitura}
+      onAbrir={setFicha}
+      onVoltar={lado ? () => mudarAbas(esconder) : undefined}
+      onFechar={() => abrir(null)}
+      semCabecalho={cabe}
+      porCima={!cabe}
+      abas={abasEstreitas}
+    />
   ) : ficha ? (
     <FichaAoLado
       registro={ficha}
