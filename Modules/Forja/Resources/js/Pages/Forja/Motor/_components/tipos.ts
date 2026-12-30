@@ -81,7 +81,7 @@ export type Cartao = {
   status: string;
   motivo: string | null;
   ciclo_data: string | null;
-  /** Quando o cartão chegou (ISO 8601): a ordem da lista de assuntos da Jana (UC-JUNICA-87). */
+  /** Quando o cartão chegou (ISO 8601): a ordem da lista de assuntos da Jana (UC-JUNICA-95). */
   chegou_em?: string | null;
   decidida_em: string | null;
   // Onda B: até quando o dono pode desfazer a aprovação (null = fora da janela ou sem janela).
