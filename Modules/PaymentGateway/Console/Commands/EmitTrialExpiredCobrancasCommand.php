@@ -122,6 +122,14 @@ class EmitTrialExpiredCobrancasCommand extends Command
                 continue;
             }
 
+            // US-RB-086: cliente com contrato de mensalidade já é cobrado pela Recorrência. A `waiting` nasceu sozinha no
+            // cadastro da empresa e cobrar por ela seria a segunda cobrança do mesmo mês.
+            if (app(\Modules\Officeimpresso\Services\SituacaoPagamento::class)->temContrato((int) $subscription->business_id)) {
+                $this->line(sprintf('  Sub #%d biz=%d: já paga a mensalidade por contrato — skip', $subscription->id, $subscription->business_id));
+                $skipped++;
+                continue;
+            }
+
             if ($dryRun) {
                 $this->line(sprintf('  Sub #%d biz=%d: WOULD emit cobrança PIX Automático', $subscription->id, $subscription->business_id));
                 $emitted++;

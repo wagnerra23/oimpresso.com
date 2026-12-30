@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1347 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1348 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -14,7 +14,7 @@
 | [`Sells`](#sells) | 83 | 6 | 0 | 0 | 77 |
 | [`Financeiro`](#financeiro) | 65 | 6 | 1 | 0 | 58 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
-| [`RecurringBilling`](#recurringbilling) | 47 | 0 | 0 | 0 | 47 |
+| [`RecurringBilling`](#recurringbilling) | 48 | 0 | 0 | 0 | 48 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
 | [`Crm`](#crm) | 42 | 0 | 0 | 0 | 42 |
 | [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
@@ -598,6 +598,7 @@
 - **US-RB-070** — Cancelar o contrato e mudar o preço do plano sem surpresa para quem já é cliente _(`p0`)_
 - **US-RB-071** — Pagou, desbloqueou: a licença bloqueada por atraso volta com o pagamento _(`p0`)_
 - **US-RB-079** — O que a avaliação independente reprovou na mensalidade _(`p0`)_
+- **US-RB-086** — O mesmo cliente não é cobrado pelo contrato e pelo fim do teste _(`p0`)_
 - **US-RECURRINGBILLING-003** — Escopo 2 — Boleto impresso via Asaas _(`p0` · @wagner)_
 - **US-RECURRINGBILLING-005** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
 - **US-RECURRINGBILLING-007** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_

@@ -10,6 +10,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ### Dezembro 2026 — contrato da mensalidade
 
+- Cliente com contrato de mensalidade não recebe outra cobrança quando o teste do cadastro vence (US-RB-086).
 - Cancelar decide a fatura que já saiu; mudar o preço do plano diz quantos contratos muda (US-RB-070). Pagou, desbloqueou (US-RB-071).
 - Contrato da mensalidade: itens, troca com acerto, licença por faixa, vigência, cancelamento no fim, volta, cupom, bloqueio por atraso, encargos, acordo, fatura única, números e conferência. Tudo desligado, por empresa (US-RB-072).
 - Reajuste pelo índice do contrato, com teto, segunda aprovação e desfazer (US-RB-072). Teste grátis com os módulos e renovação da licença pelo pagamento, por chave (US-RB-075). Aviso de contrato e fatura para outro sistema (US-RB-076).
