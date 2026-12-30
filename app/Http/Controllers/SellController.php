@@ -3719,6 +3719,8 @@ class SellController extends Controller
                 // UC-SEDIT-40: volta ao salvar, para avisar quando outra pessoa mudou a venda no meio.
                 'versao' => \App\Support\MesmaVersao::doLancamento((int) $business_id, (int) $id),
                 'headline' => $headline,
+                // UC-V459: a busca mostra o nome que a empresa deu ao campo personalizado.
+                'nomesDosCampos' => \App\Domain\Produto\NomesDosCampos::daBusca(),
                 'form' => Inertia::defer($formPayload),
                 'permissions' => [
                     'editPrice' => (bool) $edit_price,

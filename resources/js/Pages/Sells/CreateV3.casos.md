@@ -2070,3 +2070,18 @@ Conta à mão: 3 × 20,00 + 5,00 + 12,50 + 0,01 = 77,51. Com 10% de desconto, 10
 - **E** "confirmada" é a que o histórico mostra caindo exatamente nesse valor; o resto é "a conferir", porque pode ter nascido assim.
 - **E** `--detalhe` lista número e diferença, sem o cliente; nada é gravado e não há modo de correção.
 - **Limite:** não acha o imposto por item, que a venda nova zerava na própria linha.
+
+## UC-V459 · O operador escolhe em quais campos a busca de produto procura `[must]`
+
+**Status:** 🧪 — `tests/js/campos-da-busca.test.tsx` (tela, verde local em 2026-12-29) e `tests/Feature/Produto/CadastroProdutoEanTest.php` (servidor, lane `PHP / Pest (Estoque · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: pedido do [W] em 29/12/2026 — *"na versão antiga eu podia escolher quais campos eu queria consultar na venda"*; modal "Configurar busca" do Blade (`resources/views/sale_pos/partials/configure_search_modal.blade.php`).
+
+- **Dado** a venda gravando,
+- **Quando** o operador abre "Configurar campos de busca", ao lado da busca,
+- **Então** marca ou desmarca nome, SKU, EAN, lote e os quatro campos personalizados, com o nome que a empresa deu a cada um, e a busca seguinte procura só nos marcados, mais o código de fábrica (UC-V454), que entra sempre.
+- **E** a escolha fica guardada naquele navegador e vale também na busca das outras telas de venda. Desmarcar o último campo volta para o nome.
+- **E** quem já tinha escolhido campos antes de o EAN ser uma opção à parte continua achando pelo EAN, se procurava pelo SKU.
+- **E** trocar a tabela de preço não depende da escolha: procura nos campos de sempre.
+
+Valor: nenhum. Preço e estoque continuam os que a busca já trazia; a troca de tabela não usa a escolha.

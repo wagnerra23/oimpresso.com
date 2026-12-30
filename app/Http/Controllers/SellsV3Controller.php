@@ -680,6 +680,8 @@ class SellsV3Controller extends Controller
             'categorias' => Category::where('business_id', $businessId)->where('category_type', 'product')->onlyParent()->orderBy('name')->get(['id', 'name'])
                 ->map(fn (Category $c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->values()->all(),
             'icmsStNaVenda' => \App\Services\Sells\IcmsStDaVenda::podeTer($businessId),
+            // UC-V459: a busca mostra o nome que a empresa deu ao campo personalizado.
+            'nomesDosCampos' => \App\Domain\Produto\NomesDosCampos::daBusca(),
         ];
     }
 

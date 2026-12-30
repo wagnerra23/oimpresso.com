@@ -31,12 +31,16 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
-import { ChevronDown, Search, Settings } from 'lucide-react';
+import { ChevronDown, Search, Settings, SlidersHorizontal } from 'lucide-react';
 import { router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { ehGtin } from '@/Lib/gtin';
+import type { NomesDosCampos } from '@/Lib/campos-da-busca';
+import { useCamposDaBusca } from '@/Hooks/useCamposDaBusca';
+import { useCockpit } from '@/Hooks/useCockpit';
+import CamposDaBusca from '@/Components/shared/CamposDaBusca';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
@@ -219,6 +223,8 @@ type Props = {
     funcionarios?: Executante[];
     /** Contas do Financeiro (UC-V436): a conta de destino da parcela. Ausente = conta escondida. */
     contas?: ContaDaParcela[];
+    /** Nomes que a empresa deu aos campos personalizados do produto (UC-V459). Opcional: servidor antigo não manda. */
+    nomesDosCampos?: NomesDosCampos;
     /** Filtro por categoria do "Consultar produto… F3" (UC-V455). */
     categorias?: { id: number; nome: string }[];
     /** US-SELL-078: a empresa pode ter ICMS-ST na venda. */
@@ -590,6 +596,9 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
     setCategoriaDaConsulta('');
   };
   const idsPorSku = useRef(new Map<string, IdsDoCadastro>());
+  /* Campos em que a busca procura, escolhidos pelo operador (UC-V459). */
+  const [camposDaBusca, alternarCampoDaBusca] = useCamposDaBusca();
+  const cockpit = useCockpit();
   useEffect(() => {
     if (!gravacao || !buscaPronta(busca, categoriaDaConsulta)) {
       setDaBusca([]);
@@ -601,7 +610,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
       // Com tabela, a busca já traz o preço dela (Create: busca com `price_group`, precoDaBusca).
-      const q = parametrosDaConsulta(busca, gravacao.locationId, tabelaId, categoriaDaConsulta);
+      const q = parametrosDaConsulta(busca, gravacao.locationId, tabelaId, categoriaDaConsulta, camposDaBusca);
       try {
         const res = await fetch(`/products/list?${q}`, {
           headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -679,7 +688,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       clearTimeout(t);
       ctrl.abort();
     };
-  }, [busca, gravacao, tabelaId, categoriaDaConsulta]);
+  }, [busca, gravacao, tabelaId, categoriaDaConsulta, camposDaBusca]);
 
   /* Trocou a tabela (no cartão ou pelo cliente): refaz a busca de cada linha com o grupo novo e
      troca o preço — o `handlePriceGroupChange` do Create (UC-V398). A primeira passada é a
@@ -1087,11 +1096,20 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       >
         {!travada && !cancelada && (
           <div className="relative border-b border-border bg-muted/40 p-3">
-            <Input
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar produto por nome, SKU, lote ou código de barras…"
-            />
+            <Inline gap={2} align="center">
+              <Input
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar produto por nome, SKU, lote ou código de barras…"
+              />
+              {gravacao && (
+                <CamposDaBusca campos={camposDaBusca} onAlternar={alternarCampoDaBusca} nomes={gravacao.nomesDosCampos} container={cockpit}>
+                  <Button type="button" variant="outline" size="sm" className="shrink-0" aria-label="Configurar campos de busca" title="Configurar campos de busca">
+                    <SlidersHorizontal className="h-4 w-4" />
+                  </Button>
+                </CamposDaBusca>
+              )}
+            </Inline>
             {achados.length > 0 && !consultaProdAberta && (
               <div className="absolute inset-x-3 z-10 mt-1 overflow-hidden rounded-lg border border-border bg-popover shadow-lg">
                 {achados.slice(0, 12).map((p) => (

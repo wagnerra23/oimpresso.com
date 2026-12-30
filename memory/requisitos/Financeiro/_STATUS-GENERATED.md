@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 25 |
 | Telas com `casos.md` | 25 |
-| UC declarados | 420 |
-| UC com teste que os cita | 418 |
+| UC declarados | 421 |
+| UC com teste que os cita | 419 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -509,6 +509,7 @@ authority: generated
 | UC-FUNI-41 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-42 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-43 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-44 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-45 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-46 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-47 | Unificado/Index | 🧪 aguarda veredito da lane |
