@@ -195,7 +195,7 @@ export default function FunilIndex({
               <Button variant="outline" size="sm" onClick={() => setEscolhidos(new Set())}><ListChecks aria-hidden /> Escolher vários</Button>
             )}
             <Button asChild variant="outline" size="sm">
-              <a href={`${ROTA}/exportar?${new URLSearchParams(Object.entries({ funil: filtros.funil, responsavel: filtros.responsavel }).filter((x): x is [string, string] => !!x[1]))}`}><Download aria-hidden /> Baixar planilha</a>
+              <a href={`${ROTA}/exportar?${new URLSearchParams(Object.entries({ q: filtros.q, funil: filtros.funil, responsavel: filtros.responsavel }).filter((x): x is [string, string] => !!x[1]))}`}><Download aria-hidden /> Baixar planilha</a>
             </Button>
           </Inline>
         )}

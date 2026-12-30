@@ -82,6 +82,14 @@ describe('funil', () => {
     expect(within(lead).getByText(/de 340/)).toBeTruthy();
   });
 
+  // UC-VDNEG-21
+  it('a planilha leva a busca, o responsável e o funil que estão na tela', () => {
+    abrir('funil', { filtros: { q: 'placa & cia', responsavel: '7', funil: '3' } });
+    const url = new URL(screen.getByRole('link', { name: /Baixar planilha/ }).getAttribute('href')!, 'https://teste.local');
+    expect(url.pathname).toBe('/crm/funil/exportar');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ q: 'placa & cia', responsavel: '7', funil: '3' });
+  });
+
   it('cartão de negócio fechado abre, e não é lido como botão desativado', () => {
     const [n] = retrato.funil.props.negocios;
     abrir('funil', { negocios: [{ ...n, etapa: 'ganho' }] });
