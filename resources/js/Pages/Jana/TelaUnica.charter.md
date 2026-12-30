@@ -24,7 +24,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 20
+charter_version: 21
 permissao: jana.access
 ---
 
@@ -53,7 +53,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - No campo, o dono escreve "pare" e "volte" para pausar e tirar da pausa; "aprova" escrito não aprova, manda tocar no Sim (UC-JUNICA-50).
 - No campo, um microfone quando o navegador tem ditado: a pausa na fala envia e a resposta é lida em voz alta. O "+" mostra só o que a Jana atende para a pessoa: orçamento (com a ferramenta dele) e lembrete (dono) (UC-JUNICA-51).
 - Acima do campo, quatro perguntas prontas até a pessoa falar; abaixo, o aviso de que a IA pode errar (UC-JUNICA-41).
-- A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões esperam.
+- A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões são para hoje; o total da fila fica dentro de Tarefas (UC-JUNICA-87).
 - No celular, a barra tem um ícone só, que abre Tarefas, Artefatos (quando há), Ajustes e Conversas.
 - No celular, o que abre ao lado cobre a conversa; o fechar é "Voltar à conversa" (o texto digitado fica) e "Tela" na barra volta à última tela vista (UC-JUNICA-40).
 - Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.

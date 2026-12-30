@@ -51,7 +51,7 @@ import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import type { AcaoDoMais } from './_components/unica/VozEMaisDoCampo';
 import { comandoDoCampo } from './_components/unica/comandosDoCampo';
 import { lerNota, LINHAS_DA_NOTA } from './_components/unica/fotoDeNota';
-import { artefatosNovos, chegou, estadoDaJana, paraODono, soDoAssunto, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
+import { artefatosNovos, chegou, estadoDaJana, paraODono, soDoAssunto, totalParaHoje, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
   businessNome: string;
@@ -204,7 +204,8 @@ export default function TelaUnica(daTela: Props) {
   const corpoRef = useRef<HTMLDivElement>(null);
   const ladoRef = useRef<HTMLDivElement>(null);
   const divisa = useDivisa(corpoRef, ladoRef, ficha ? 'registro' : 'lista', Boolean(cabe && (lado || ficha)));
-  const esperando = totalParaDecidir(props);
+  // A barra diz o que é para hoje; o total da fila fica dentro de Tarefas.
+  const esperando = totalParaHoje(props);
   const estado = estadoDaJana(props);
 
   const lembrarDeOnde = () => {
@@ -396,7 +397,7 @@ export default function TelaUnica(daTela: Props) {
   const novos = artefatosNovos(props);
   const contagem = (l: Lado) => (l === 'tarefas' ? esperando : l === 'artefatos' ? novos : 0);
   const nome = (l: Lado, rotulo: string) => {
-    if (l === 'tarefas' && esperando > 0) return `${rotulo}, ${esperando} para decidir`;
+    if (l === 'tarefas' && esperando > 0) return `${rotulo}, ${esperando} para hoje`;
     if (l === 'artefatos' && novos > 0) return `${rotulo}, ${novos === 1 ? '1 novo' : `${novos} novos`}`;
     return rotulo;
   };

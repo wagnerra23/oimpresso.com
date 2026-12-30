@@ -65,6 +65,11 @@ export function totalParaDecidir(p: Partial<PartesDoDono>): number {
   return (p.objetivos ?? []).reduce((soma, o) => soma + o.total, 0);
 }
 
+/** O número da barra: o que o motor marcou para hoje. O total, com o que pode esperar, fica dentro de Tarefas. */
+export function totalParaHoje(p: Partial<PartesDoDono>): number {
+  return (p.objetivos ?? []).reduce((soma, o) => soma + (o.hoje ?? 0), 0);
+}
+
 export function artefatosNovos(p: Partial<PartesDoDono>): number {
   return (p.artefatos ?? []).filter((a) => a.novo).length;
 }

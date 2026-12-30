@@ -27,7 +27,10 @@ final class TelaDoDonoDoMotor implements TelaDoDono
         return $this->motor->podeDecidir($request);
     }
 
-    /** Mesma conta do número "Para decidir" da tela: proposta do grupo que pede decisão. */
+    /**
+     * Mesma conta do número da barra da Jana: proposta do grupo que pede decisão e que o motor marcou
+     * para hoje (avisar agora ou no resumo). O total, com o que pode esperar, fica dentro de Tarefas.
+     */
     public function esperando(Request $request): int
     {
         if (! $this->disponivelPara($request)) {
@@ -38,6 +41,7 @@ final class TelaDoDonoDoMotor implements TelaDoDono
             ->where('business_id', (int) $request->session()->get('user.business_id'))
             ->where('status', Tarefa::PROPOSTA)
             ->where('grupo', Tarefa::GRUPO_TRATADO)
+            ->whereIn('aviso', ['imediato', 'resumo'])
             ->count();
     }
 
