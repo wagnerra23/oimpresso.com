@@ -116,19 +116,19 @@ h1{font-size:var(--t3);font-weight:600}
 .hs .hi[aria-current]{background:var(--accent-soft);color:var(--accent-tx);font-weight:500}
 .hs .hi b{font-size:var(--t1);font-weight:500;color:var(--warn)}
 .hs .hi svg{width:17px;height:17px;flex:none}
-/* canais como caixa de entrada: nome e prévia da última mensagem; à direita hora, setinha das tarefas e número.
-   Negrito = mensagem não vista. Urgente fica fixo no topo, com ponto vermelho. Módulo sem movimento vai para Outros módulos */
-.hn{display:flex;align-items:center;gap:4px;border-radius:8px;padding-right:8px}.hn:hover{background:var(--bg-2)}.hn[data-on]{background:var(--accent-soft)}
-.hs .hn .hi{flex:1 1 auto;width:auto;background:none;flex-direction:column;align-items:stretch;gap:0;padding-block:5px}
+/* lista por dia: ícone de prioridade, nome e prévia da última mensagem; à direita a setinha das tarefas e o número.
+   Negrito = mensagem não lida. Módulo sem movimento vai para Outros módulos */
+.hn{display:flex;align-items:center;gap:4px;border-radius:8px;padding:0 8px 0 6px}.hn:hover{background:var(--bg-2)}.hn[data-on]{background:var(--accent-soft)}
+.pi{flex:none;width:16px;height:16px;display:grid;place-items:center}.hs .pi svg{width:15px;height:15px}.pi.u{color:var(--neg)}.pi.h{color:var(--warn)}.hs .hi .pi{flex:none}
+.hs .hn .hi{flex:1 1 auto;width:auto;background:none;flex-direction:column;align-items:stretch;gap:0;padding:5px 4px}
 .hs .hi .nm{display:block;flex:none;font-weight:400}.hs .hi .nm.nl{font-weight:600;color:var(--text)}
 .hs .hi .pv{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:var(--text-dim);font-weight:400}
-.rd{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px}.rd>small{font-size:11.5px}.r2{display:flex;align-items:center;gap:1px;min-height:18px}
-.rd b{min-width:12px;text-align:right;font-size:var(--t1);font-weight:500;color:var(--warn)}
-.sx{flex:none;width:20px;height:18px;border:0;background:none;padding:0;display:grid;place-items:center;color:var(--text-dim);border-radius:6px}.sx:hover{color:var(--text)}
+.r2{flex:none;display:flex;align-items:center;gap:1px}.r2 b{min-width:12px;text-align:right;font-size:var(--t1);font-weight:500;color:var(--warn)}
+.hs .hi b.nv{color:var(--text-dim)}
+.sx{flex:none;width:20px;height:22px;border:0;background:none;padding:0;display:grid;place-items:center;color:var(--text-dim);border-radius:6px}.sx:hover{color:var(--text)}
 .sx .seta,.om .seta{width:13px;height:13px;transition:transform .2s var(--ease)}.sx[aria-expanded=true] .seta,.om[aria-expanded=true] .seta{transform:rotate(90deg)}
-.hs .hi.fi{padding-left:22px;min-height:28px}
-.hs .hi.fx{padding-block:5px}.hs .hi.fx i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--neg)}.hs .hi.fx .cx{display:block;white-space:normal}.hs .hi.fx .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hs .hi.om{color:var(--text-dim)}.hs .hi.om span{flex:0 1 auto}.hs .hi.om small{flex:1}.omf .hi{padding-left:22px;color:var(--text-dim)}
+.hs .hi.fi{padding-left:26px;min-height:28px;gap:6px}.dh .hi{padding-left:30px}
+.hs .hi.om{color:var(--text-dim)}.hs .hi.om span{flex:0 1 auto}.hs .hi.om small{flex:1}.omf .hi{padding-left:30px;color:var(--text-dim)}
 .mt{display:flex;align-items:baseline;gap:14px}.mt .hora{margin-left:auto}
 .lk.de{display:block;font-size:var(--t1)}
 .pe.voz{display:block!important;color:var(--accent-tx)}
@@ -453,7 +453,8 @@ const AVS=[
  {as:'ven',h:'14h',t:'A loja virtual sincronizou 12 vezes hoje, sem erro',pg:'O que a loja virtual sincronizou hoje?',reg:'Loja virtual avisa só quando der erro',rq:'Quer que eu pare de avisar cada sincronização da loja virtual e avise só quando der erro?'},
  {as:'cob',h:'11h20',t:'3 boletos foram pagos e já estão baixados',pg:'Quem pagou hoje?'},
  {as:'est',h:'8h05',t:'A conferência de estoque de ontem terminou',pg:'O que deu diferença na conferência de estoque?'}];
-const avisosVista=()=>'<div class="manha"><h2>Avisos</h2><p class="dim">Só para saber. Nada aqui espera você: o que precisa de você está em Tarefas.</p></div><div>'+AVS.map(x=>'<button class="t so" data-q="'+esc(x.pg)+'"><strong>'+x.t+'</strong><span class="dim">'+x.h+'</span><small>'+assunto(x.as).n+' · toque para perguntar</small></button>').join('')+'</div>'+(AVS.some(x=>x.reg&&!x.rg)?'<p><button class="btn m1" data-a="avregra">Não avisar o que deu certo</button></p>':'');
+/* aviso = mensagem não lida que não pede nada ([W] 2026-12-30: "avisos são mensagens de assuntos não lidos?"). Abrir o canal ou tocar nela tira daqui; o que pede a pessoa é tarefa e não entra */
+const avisosVista=()=>{const n=AVS.filter(x=>!x.l);return '<div class="manha"><h2>Avisos</h2><p class="dim">Mensagens que você ainda não viu e que não pedem nada. Depois de abertas, ficam só na conversa do canal.</p></div>'+(n.length?'<div>'+n.map(x=>'<button class="t so" data-q="'+esc(x.pg)+'" data-avl="'+AVS.indexOf(x)+'"><strong>'+x.t+'</strong><span class="dim">'+x.h+'</span><small>'+assunto(x.as).n+' · toque para perguntar</small></button>').join('')+'</div>':'<div class="feito">'+CHECK+'<span>Nenhuma mensagem não lida.</span></div>')+(AVS.some(x=>x.reg&&!x.rg)?'<p><button class="btn m1" data-a="avregra">Não avisar o que deu certo</button></p>':'');};
 const ROT=[{t:'Resumo da manhã',p:'Todo dia às 6h'},{t:'Lista de quem está devendo',p:'Todo dia 5'}];
 const SUG=[{t:'Preparar as agendas de fim de ano',p:'12 clientes compraram no ano passado. Separo a lista e escrevo as mensagens.',d:['Separar os 12 clientes','Escrever as mensagens']},{t:'Juntar as entregas do centro numa viagem',p:'São 4 entregas em dois dias. Dá para fazer todas na quarta.',d:['Conferir os endereços','Montar a rota']},{t:'Pedir avaliação a quem recebeu na semana',p:'9 clientes receberam e não reclamaram de nada.',d:['Separar os 9 clientes','Escrever o pedido']}];
 const CONF=[['Ótica Visão','R$ 410','Caiu um Pix de mesmo valor no dia 9'],['Bar do Zé','R$ 275','O celular do cadastro é de outra pessoa'],['Studio Fit','R$ 890','O boleto está R$ 90 acima do pedido']].map(([n,v,m])=>({n,v,m,r:''}));
@@ -520,16 +521,16 @@ const ASS=[
  /* lista como caixa de entrada ([W] 2026-12-30, "faz a versão"): up = prévia da última mensagem · nl = ainda não vista (nome em negrito) · canal sem ult não teve movimento e fica em Outros módulos */
  /* ult/uh = última mensagem recebida no canal: a lista vem ordenada por ela, a mais recente em cima ([W] 2026-12-30: "quero ordenado pela última mensagem recebida") */
  /* canais = módulos do sistema, com os nomes do menu ([W] 2026-12-30: "cada módulo do sistema pode ser um canal") */
- {k:'cob',up:'3 boletos foram pagos e já estão baixados',nl:1,ult:680,uh:'11h20',n:'Finanças',d:[0,3],mem:['Primeiro lembrete só 2 dias depois de vencer','Cliente com mais de 2 anos recebe mensagem, não ligação','Conta de consumo paga no dia do vencimento'],u:3,q:['Quem está devendo?','Como está o caixa da semana?']},
- {k:'ven',up:'A loja virtual sincronizou 12 vezes, sem erro',nl:1,ult:840,uh:'14h',n:'Comercial',d:[4,6,7],mem:['Orçamento parado volta no 5º dia','Sincronização da loja virtual que deu certo não precisa de aviso'],u:1,q:['Faça um relatório das vendas do mês']},
+ {k:'cob',up:'3 boletos foram pagos e já estão baixados',nl:0,ult:680,uh:'11h20',n:'Finanças',d:[0,3],mem:['Primeiro lembrete só 2 dias depois de vencer','Cliente com mais de 2 anos recebe mensagem, não ligação','Conta de consumo paga no dia do vencimento'],u:3,q:['Quem está devendo?','Como está o caixa da semana?']},
+ {k:'ven',up:'A loja virtual sincronizou 12 vezes, sem erro',nl:0,ult:840,uh:'14h',n:'Comercial',d:[4,6,7],mem:['Orçamento parado volta no 5º dia','Sincronização da loja virtual que deu certo não precisa de aviso'],u:1,q:['Faça um relatório das vendas do mês']},
  {k:'prod',up:'Escrevi o aviso de atraso para a Clínica Sorriso',nl:0,ult:360,uh:'6h',n:'Produção',d:[1],mem:['Adesivo de porta leva 1 dia a mais no calor','Avisar o cliente assim que o prazo mudar'],u:4,q:['O que pode atrasar?']},
- {k:'est',up:'A conferência de ontem achou diferença em 2 itens',nl:1,ult:485,uh:'8h05',n:'Estoque',d:[2,12],mem:['Lona 440 g: pedir quando faltar menos de 15 metros'],q:['O que deu diferença na conferência de estoque?']},
- {k:'fis',up:'A nota da Auto Peças Lima foi recusada',nl:0,ult:-420,uh:'ontem',n:'Fiscal',d:[5],mem:['Nota fiscal sempre passa por você'],q:[]},
- {k:'sis',up:'O WhatsApp do Suporte está fora do ar',nl:1,ult:580,uh:'9h40',n:'Atendimento',d:[11],mem:['O WhatsApp do Suporte é o número dos clientes'],q:['O WhatsApp está no ar?']},
+ {k:'est',up:'A conferência de ontem achou diferença em 2 itens',nl:0,ult:485,uh:'8h05',n:'Estoque',d:[2,12],mem:['Lona 440 g: pedir quando faltar menos de 15 metros'],q:['O que deu diferença na conferência de estoque?']},
+ {k:'fis',dia:'Ontem',up:'A nota da Auto Peças Lima foi recusada',nl:0,ult:-420,uh:'ontem',n:'Fiscal',d:[5],mem:['Nota fiscal sempre passa por você'],q:[]},
+ {k:'sis',up:'O WhatsApp do Suporte está fora do ar',nl:0,ult:580,uh:'9h40',n:'Atendimento',d:[11],mem:['O WhatsApp do Suporte é o número dos clientes'],q:['O WhatsApp está no ar?']},
  {k:'cad',n:'Cadastro',mem:[],q:[]},
  {k:'rh',n:'RH',mem:[],q:[]},
  {k:'cfg',n:'Sistema',mem:[],q:[]},
- {k:'cham',up:'3 chamados esperam a sua decisão',nl:0,ult:-600,uh:'ontem',n:'Chamados',d:[8,9,10],mem:['O Claude tenta primeiro. Se não conseguir, a equipe pega'],q:['Quais chamados ainda ninguém pegou?']}];
+ {k:'cham',dia:'Ontem',up:'3 chamados esperam a sua decisão',nl:0,ult:-600,uh:'ontem',n:'Chamados',d:[8,9,10],mem:['O Claude tenta primeiro. Se não conseguir, a equipe pega'],q:['Quais chamados ainda ninguém pegou?']}];
 /* cada conversa anterior abre inteira e continua de onde parou; "h" separa conversa de assunto */
 HIST.forEach((h,i)=>ASS.push({k:'h'+i,n:h[1],h:1,dia:h[0]}));
 const REV='M4 5v5h5M4.6 10a8 8 0 1 1-.4 4M12 8v4l3 2',LAP='M4 20h4L19 9l-4-4L4 16zM13 7l4 4';
@@ -545,7 +546,7 @@ const abertas=()=>DEC.filter(d=>d.s==='aberta'&&vejo(d)).sort((a,b)=>(b.u||0)-(a
 const fila=()=>abertas().filter(d=>aqui(d.id));
 /* a mensagem entra no assunto da decisão; sem decisão, no assunto aberto */
 const txt=h=>new DOMParser().parseFromString(String(h||''),'text/html').body.textContent.trim();
-const fala=(...m)=>{CHAT.push(...CHEGOU.splice(0));aviso=false;m.forEach(c=>{c.vis=VIS;c.as=c.as||dono(c.ap??(c.ids?.length===1?c.ids[0]:-1))||as;const B=assunto(c.as);if(B&&!B.h&&!B.av&&B.k!=='tudo'){B.ult=1e6+CHAT.length+m.indexOf(c);B.uh=agora().replace(':','h');B.up=c.eu||(c.ids?DEC[c.ids[0]].t:txt(c.j));B.nl=c.as!==as&&!c.eu?1:0;}});CHAT.push(...m);const A=assunto(as),u=m.find(c=>c.eu&&c.as===as);if(A.nova&&u){A.n=u.eu;A.nova=0;}};
+const fala=(...m)=>{CHAT.push(...CHEGOU.splice(0));aviso=false;m.forEach(c=>{c.vis=VIS;c.as=c.as||dono(c.ap??(c.ids?.length===1?c.ids[0]:-1))||as;const B=assunto(c.as);if(B&&!B.h&&!B.av&&B.k!=='tudo'){B.ult=1e6+CHAT.length+m.indexOf(c);B.dia='Hoje';B.up=c.eu||(c.ids?DEC[c.ids[0]].t:txt(c.j));B.nl=c.as!==as&&!c.eu?1:0;}});CHAT.push(...m);const A=assunto(as),u=m.find(c=>c.eu&&c.as===as);if(A.nova&&u){A.n=u.eu;A.nova=0;}};
 const diz=t=>{$('#live').textContent=t;};
 const emReg=()=>!!pn&&/^(tela|doc)/.test(sub||'');
 const topo=()=>{const n=abertas().length,an=TAR.filter(x=>!x.off).length;$('#nsb').textContent=n;$('#nsb').hidden=!n;$('#cam').textContent=as==='tudo'?'':assunto(as).n;lista();
@@ -560,18 +561,22 @@ const sobrepoe=()=>larg()<1000;
 const lista=()=>{const e=$('#hs');e.hidden=!hAb;$('#abh').setAttribute('aria-expanded',hAb);$('.corpo').style.setProperty('--hs',hAb&&!sobrepoe()?'248px':'0px');if(!hAb)return;
  if(!$('#hl'))e.innerHTML=\`<p class="ht">Conversas<button data-a="novac" aria-label="Nova conversa" title="Nova conversa">\${ic(MAIS)}</button></p><input type="search" class="cp" id="bh" placeholder="Procurar conversas" aria-label="Procurar conversas"><div class="hl" id="hl"></div>\`;
  const q=bus.trim().toLowerCase(),tem=a=>!q||(a.n+' '+CHAT.filter(c=>c.as===a.k).map(c=>(c.eu||'')+' '+(c.j||'')).join(' ')).toLowerCase().includes(q);
- const it=a=>{const n=a.d?abertas().filter(d=>a.d.includes(d.id)).length:0;return \`<button class="hi" data-as="\${a.k}" title="\${esc(a.n)}"\${a.k===as?' aria-current="true"':''}><span>\${esc(a.k==='tudo'?'Conversa de hoje':a.n)}</span>\${n?\`<b aria-label="\${pl(n,'tarefa espera','tarefas esperam')} você">\${n}</b>\`:''}</button>\`;};
- const l=ASS.filter(a=>!a.nova&&tem(a)&&(!VIS||a.k==='tudo'||a.d?.some(i=>vejo(DEC[i])))),g={Hoje:l.filter(a=>a.k==='tudo'||a.av||a.dia==='Hoje')};l.filter(a=>a.h&&a.dia!=='Hoje').forEach(a=>(g[a.dia]??=[]).push(a));
- /* linha de canal: nome (negrito se há mensagem não vista) e a prévia embaixo; à direita a hora e, se houver tarefa, a setinha e o número */
- const ramo=a=>{const f=a.d?abertas().filter(d=>a.d.includes(d.id)):[],ab=RAMO.has(a.k)||!!q,n=f.length;
-  return '<div class="hn"'+(a.k===as?' data-on':'')+'><button class="hi" data-as="'+a.k+'" title="'+esc(a.n)+'"'+(a.k===as?' aria-current="true"':'')+'><span class="nm'+(a.nl?' nl':'')+'">'+esc(a.n)+(a.nl?'<span class="so-leitor">, mensagem nova</span>':'')+'</span><small class="pv">'+esc(a.up||'')+'</small></button><span class="rd"><small title="Última mensagem">'+(a.uh||'')+'</small><span class="r2">'+(n?'<button class="sx" data-a="ramo" data-k="'+a.k+'" aria-expanded="'+ab+'" aria-label="'+(ab?'Recolher as tarefas de ':'Ver as tarefas de ')+esc(a.n)+'">'+SETA+'</button><b aria-label="'+pl(n,'tarefa espera','tarefas esperam')+' você">'+n+'</b>':'')+'</span></span></div>'
-  +(ab?f.map(d=>'<button class="hi fi" data-tr="'+a.k+'|'+d.id+'"'+(as===a.k&&d.id===atual?' aria-current="true"':'')+' title="'+esc(d.t)+'"><span>'+d.t+'</span></button>').join(''):'');};
- /* urgente fica fixo no topo, fora da ordem por hora */
- const fixo=()=>{const u=q?[]:abertas().filter(d=>d.u);return u.length?'<p class="gh">Precisa de você agora</p>'+u.map(d=>'<button class="hi fx" data-tr="'+dono(d.id)+'|'+d.id+'" title="'+esc(d.t)+'"><i></i><span class="cx"><span class="nm">'+d.t+'</span><small class="pv">'+esc(assunto(dono(d.id)).n)+' · '+d.q+'</small></span></button>').join(''):'';};
+ const it=a=>{const n=a.av?AVS.filter(x=>!x.l).length:a.d?abertas().filter(d=>a.d.includes(d.id)).length:0;return \`<button class="hi" data-as="\${a.k}" title="\${esc(a.n)}"\${a.k===as?' aria-current="true"':''}><span>\${esc(a.k==='tudo'?'Conversa de hoje':a.n)}</span>\${n?\`<b\${a.av?' class="nv"':''} aria-label="\${a.av?pl(n,'mensagem não lida','mensagens não lidas'):pl(n,'tarefa espera','tarefas esperam')+' você'}">\${n}</b>\`:''}</button>\`;};
+ const l=ASS.filter(a=>!a.nova&&tem(a)&&(!VIS||a.k==='tudo'||a.d?.some(i=>vejo(DEC[i]))));
+ /* prioridade por ícone: triângulo vermelho = urgente · relógio amarelo = precisa de você hoje · nada = só para saber */
+ const pri=(u,h)=>u?'<span class="pi u" title="Urgente">'+ic('M12 4l9 16H3zM12 10v4M12 17v.1')+'</span>':h?'<span class="pi h" title="Precisa de você hoje">'+ic(REL)+'</span>':'<span class="pi"></span>';
+ /* linha de canal: ícone, nome (negrito se há mensagem não vista) e a prévia embaixo; à direita a setinha das tarefas e o número. Sem hora: o dia e a ordem já dizem */
+ const ramo=a=>{const f=a.d?abertas().filter(d=>a.d.includes(d.id)):[],ab=RAMO.has(a.k)||!!q,n=f.length,nl=a.nl||AVS.some(x=>x.as===a.k&&!x.l),u=f.some(d=>d.u),h=f.some(d=>d.h);
+  return '<div class="hn"'+(a.k===as?' data-on':'')+'>'+pri(u,h)+'<button class="hi" data-as="'+a.k+'" title="'+esc(a.n)+'"'+(a.k===as?' aria-current="true"':'')+'><span class="nm'+(nl?' nl':'')+'">'+esc(a.n)+'<span class="so-leitor">'+(u?', urgente':h?', precisa de você hoje':'')+(nl?', mensagem não lida':'')+'</span></span><small class="pv">'+esc(a.up||'')+'</small></button>'+(n?'<span class="r2"><button class="sx" data-a="ramo" data-k="'+a.k+'" aria-expanded="'+ab+'" aria-label="'+(ab?'Recolher as tarefas de ':'Ver as tarefas de ')+esc(a.n)+'">'+SETA+'</button><b aria-label="'+pl(n,'tarefa espera','tarefas esperam')+' você">'+n+'</b></span>':'')+'</div>'
+  +(ab?f.map(d=>'<button class="hi fi" data-tr="'+a.k+'|'+d.id+'"'+(as===a.k&&d.id===atual?' aria-current="true"':'')+' title="'+esc(d.t)+'">'+pri(d.u,d.h)+'<span>'+d.t+'</span></button>').join(''):'');};
  /* módulos sem movimento: recolhidos no fim, para a lista mostrar só onde aconteceu algo */
  const outros=x=>{if(!x.length)return '';const ab=RAMO.has('outros')||!!q;return '<button class="hi om" data-a="ramo" data-k="outros" aria-expanded="'+ab+'"><span>Outros módulos</span><small>'+x.length+'</small>'+SETA+'</button>'+(ab?'<div class="omf">'+x.map(it).join('')+'</div>':'');};
- const at=l.filter(a=>!a.h&&!a.av&&a.k!=='tudo').sort((a,b)=>(b.ult||0)-(a.ult||0)),{Hoje,...ant}=g,gr=(t,x)=>x.length?\`<p class="gh">\${t}</p>\${x.map(it).join('')}\`:'';
- $('#hl').innerHTML=(fixo()+gr('Hoje',Hoje)+(at.length||!q?\`<p class="gh">Canais<button data-a="novoas" aria-label="Novo canal" title="Novo canal">\${ic(MAIS)}</button></p>\${at.filter(a=>a.ult!==undefined).map(ramo).join('')}\${outros(at.filter(a=>a.ult===undefined))}\${novoAs?'<form id="fa"><input class="cp" id="fa-t" maxlength="24" autocomplete="off" aria-label="Nome do canal" placeholder="Nome do canal"></form>':''}\`:'')+Object.entries(ant).map(([t,x])=>gr(t,x)).join(''))||'<p class="gh">Nada encontrado com essas palavras.</p>';};
+ /* uma linha do tempo só: canais e conversas antigas juntos, por dia; dentro do dia, a última mensagem em cima */
+ const cima=l.filter(a=>a.k==='tudo'||a.av),resto=l.filter(a=>a.k!=='tudo'&&!a.av),vivos=resto.filter(a=>a.h||a.ult!==undefined),dias={};
+ ['Hoje','Ontem'].forEach(d=>dias[d]=[]);vivos.forEach(a=>(dias[a.dia||'Hoje']??=[]).push(a));
+ const mais1='<button data-a="novoas" aria-label="Novo canal" title="Novo canal">'+ic(MAIS)+'</button>',form=novoAs?'<form id="fa"><input class="cp" id="fa-t" maxlength="24" autocomplete="off" aria-label="Nome do canal" placeholder="Nome do canal"></form>':'';
+ const corpo=Object.entries(dias).filter(([d,x])=>x.length||(d==='Hoje'&&!q)).map(([d,x],i)=>'<p class="gh">'+d+(d==='Hoje'&&!q?mais1:'')+'</p>'+(d==='Hoje'?form:'')+x.sort((a,b)=>(b.ult??-1e9)-(a.ult??-1e9)).map(a=>a.h?'<div class="dh">'+it(a)+'</div>':ramo(a)).join('')).join('');
+ $('#hl').innerHTML=(cima.map(it).join('')+corpo+outros(resto.filter(a=>!a.h&&a.ult===undefined)))||'<p class="gh">Nada encontrado com essas palavras.</p>';};
 const abreHist=v=>{hAb=v;novoAs=false;if(v&&pn&&cobre()){pn='';sub=null;painel();}topo();try{if(!sobrepoe())localStorage.setItem('jana.conversas',v?'1':'')}catch{}v?$('#bh').focus({preventScroll:true}):volteFoco('menu');};
 
 /* ---- conversa ---- */
@@ -606,7 +611,7 @@ const sobre=A=>{if(A.av)return avisosVista();if(A.h)return A.nova?'<div class="m
  <p>\${n?\`\${pl(n,'tarefa espera','tarefas esperam')} você neste canal.\`:A.meu&&!A.mem.length?'Canal novo. O que você disser aqui fica guardado só aqui.':'Nada esperando você neste canal.'}</p>
  \${A.mem.length?\`<div><p class="gp">O que combinamos aqui</p>\${A.mem.map((m,i)=>\`<div class="row"><span>\${esc(m)}</span><button class="lk" data-asm="\${i}" aria-label="Esquecer: \${esc(m)}">Esquecer</button></div>\`).join('')}</div>\`:''}
  \${u?\`<p class="dim">Última conversa, \${u[0].toLowerCase()}: “\${u[1]}” \${u[2]} <button class="lk" data-as="h\${A.u}">Abrir conversa</button></p>\`:''}<p class="dim">Para guardar algo neste canal, diga "lembre que…".</p></div>\`;};
-const trocar=k=>{as=assunto(k)?k:'tudo';assunto(as).nl=0;novoAs=false;modo='';{const x=AB().find(y=>y.ch===ON_DE[as]);if(x){pn=x.pn;sub=x.sub;}else if(/^(dec|tela|doc)/.test(sub||''))sub=null;}if(sobrepoe())hAb=false;praConversa();tudo();const b=$('#hs [aria-current]');(hAb&&b?b:$('#q')).focus({preventScroll:true});b?.scrollIntoView({block:'nearest'});const t=$('#th');t.scrollTop=0;};
+const trocar=k=>{as=assunto(k)?k:'tudo';assunto(as).nl=0;AVS.forEach(x=>{if(x.as===as)x.l=1;});novoAs=false;modo='';{const x=AB().find(y=>y.ch===ON_DE[as]);if(x){pn=x.pn;sub=x.sub;}else if(/^(dec|tela|doc)/.test(sub||''))sub=null;}if(sobrepoe())hAb=false;praConversa();tudo();const b=$('#hs [aria-current]');(hAb&&b?b:$('#q')).focus({preventScroll:true});b?.scrollIntoView({block:'nearest'});const t=$('#th');t.scrollTop=0;};
 const FAZ=[['Mandar foto de nota','Ela lê e prepara o lançamento','M4 7h4l2-3h4l2 3h4v12H4zM12 16a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7','foto'],['Fazer um orçamento','Banner, adesivo, cartão','M6 3h9l4 4v14H6zM9 12h7M9 16h7','q:Faça um orçamento de banner 3 x 1 m'],['Fazer um relatório','Vendas, caixa, atrasos','M4 4v16h16M9 16v-4M13 16V9M17 16V6','q:Faça um relatório das vendas do mês'],['Criar um lembrete','Uma vez ou todo mês',REL,'t:Me lembre de '],['Criar uma regra','O que ela faz sem perguntar','M5 12l5 5 9-10','t:Pode cobrar até 500 sem me perguntar'],['Pedir uma tarefa','Levantar, comparar, preparar','M4 6h16M4 12h16M4 18h10','tarefa']];
 const conversa=(foco,resp)=>{const n=fila().length,y=$('#th')?.scrollTop||0,ms=CHAT.filter(c=>(c.vis||0)===VIS&&(as==='tudo'?!assunto(c.as)?.h&&!assunto(c.as)?.av:c.as===as)),falou=ms.some(c=>c.eu),A=assunto(as);
  $('#chat').innerHTML=\`<div class="thread\${n?' com-cartao':''}" id="th"><div class="in">\${as==='tudo'?manha():sobre(A)}\${pausa?\`<div class="feito">\${NADA}<span>Estou em pausa: respondo, mas não faço nada sozinha.</span><button class="lk" data-a="acordar">Voltar a trabalhar</button></div>\`:''}\${ms.map(bolha).join('')}\${A.h?'':cartao()}\${CHEGOU.filter(c=>(c.vis||0)===VIS&&(as==='tudo'?!assunto(c.as)?.h&&!assunto(c.as)?.av:c.as===as)).map(bolha).join('')}</div></div>
@@ -783,7 +788,7 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  else if(s.det!==undefined){const k='dec|'+s.det;if(pn==='tarefas'&&sub===k){sub=null;painel();}else abrir('tarefas',k);conversa();}
  else if(a==='ramo'){RAMO[RAMO.has(s.k)?'delete':'add'](s.k);lista();$('[data-a=ramo][data-k="'+s.k+'"]')?.focus();}
  else if(s.tr){const [k,i]=s.tr.split('|');atual=+i;segue=true;recolhe=false;if(as!==k)trocar(k);else{modo='';tudo(true);}lista();}
- else if(s.q)perguntar(s.q);
+ else if(s.q){if(s.avl!==undefined)AVS[+s.avl].l=1;perguntar(s.q);}
  else if(a==='avregra'){const i=AVS.findIndex(x=>x.reg&&!x.rg);fala({j:AVS[i].rq,as:'avi',op:[['Sim, só quando der erro','av1|'+i],['Deixar como está','av0|'+i]]});tudo(true,true);}
  else if(s.faz)fazer(s.faz);
  else if(s.op)responde(s.op);
