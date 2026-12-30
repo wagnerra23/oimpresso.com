@@ -83,8 +83,9 @@ return [
         // (ADR 0288, observabilidade). Alerta dispara 1× por streak (no cruzamento).
         'health_alert_after_minutes' => (int) env('WHATSMEOW_HEALTH_ALERT_AFTER_MINUTES', 10),
         // Canal caído além do limiar também avisa no sino da equipe da plataforma, uma vez por dia
-        // enquanto durar (LC-37). Desligar: WHATSMEOW_HEALTH_ALERT_BELL_ENABLED=false.
-        'health_alert_bell_enabled' => (bool) env('WHATSMEOW_HEALTH_ALERT_BELL_ENABLED', true),
+        // enquanto durar (LC-37). Fixo no código de propósito: é aviso interno de queda, e desligar por
+        // variável de ambiente é o tipo de silêncio que deixou a queda de 21/12 nove dias sem dono.
+        'health_alert_bell_enabled' => true,
     ],
 
     /*
