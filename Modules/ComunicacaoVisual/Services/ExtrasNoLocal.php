@@ -18,6 +18,9 @@ use Modules\ComunicacaoVisual\Entities\Os;
  *
  * Só o sha256 do token fica no banco, e a empresa vem dele. Vale 48 horas. Link perdido se gera de novo, e o antigo deixa de
  * valer; pedido que não vai mais acontecer se cancela, com o nome de quem cancelou. Tier 0 (ADR 0093).
+ *
+ * Com a função `extras_no_local` desligada na empresa do token, o link responde como se não existisse, para abrir e para
+ * responder (UC-CVRUA-35). O que o cliente já aceitou continua na cobrança da OS, e ligar de novo devolve o link dentro do prazo.
  */
 final class ExtrasNoLocal
 {
@@ -89,7 +92,7 @@ final class ExtrasNoLocal
         }
     }
 
-    /** O que o cliente vê. Nulo = token que não existe. @return array{empresa: string, os: string, descricao: string, valor: float, situacao: string}|null */
+    /** O que o cliente vê. Nulo = token que não existe, ou função desligada na empresa dele. @return array{empresa: string, os: string, descricao: string, valor: float, situacao: string}|null */
     public function paraCliente(string $token): ?array
     {
         $e = $this->doToken($token);
@@ -135,11 +138,13 @@ final class ExtrasNoLocal
                 'situacao' => $e->situacao === 'esperando' && $e->expira_em->isPast() ? 'vencido' : $e->situacao])->all();
     }
 
+    /** O pedido do token, só enquanto a empresa dele tem a função ligada: é por aqui que a página pública abre e responde. */
     private function doToken(string $token, bool $travar = false): ?ExtraNoLocal
     {
         // SUPERADMIN: withoutGlobalScopes pois a página é pública e a empresa vem do próprio token.
         $q = ExtraNoLocal::query()->withoutGlobalScopes()->where('token_hash', hash('sha256', $token));
+        $e = ($travar ? $q->lockForUpdate() : $q)->first();
 
-        return ($travar ? $q->lockForUpdate() : $q)->first();
+        return $e !== null && app(RecursosDaGrafica::class)->ligado((int) $e->business_id, 'extras_no_local') ? $e : null;
     }
 }
