@@ -165,6 +165,7 @@ module: _Geral
 - [home.blade.php](../../../resources/views/layouts/home.blade.php)
 - [inertia.blade.php](../../../resources/views/layouts/inertia.blade.php)
 - [install.blade.php](../../../resources/views/layouts/install.blade.php)
+- [app-instalavel.blade.php](../../../resources/views/layouts/partials/app-instalavel.blade.php)
 - [calculator.blade.php](../../../resources/views/layouts/partials/calculator.blade.php)
 - [clarity.blade.php](../../../resources/views/layouts/partials/clarity.blade.php)
 - [consent-banner.blade.php](../../../resources/views/layouts/partials/consent-banner.blade.php)
