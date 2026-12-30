@@ -56,7 +56,7 @@ lente: [construir]
 | Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-25 |
 | Officeimpresso | [BRIEFING](../requisitos/Officeimpresso/BRIEFING.md) | 2026-12-22 |
 | OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-12-29 |
-| PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-12-25 |
+| PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-12-30 |
 | Ponto | [BRIEFING](../requisitos/Ponto/BRIEFING.md) | 2026-12-23 |
 | Producao | [BRIEFING](../requisitos/Producao/BRIEFING.md) | 2026-12-22 |
 | ProductCatalogue | [BRIEFING](../requisitos/ProductCatalogue/BRIEFING.md) | 2026-11-12 |
@@ -150,7 +150,7 @@ lente: [construir]
 - Contratos de tela (fidelidade + intenção)
 - Governance Gate (índice + memory-health + meta-teste)
 
-### Censo — 187 workflows por classe
+### Censo — 186 workflows por classe
 
 > Lista completa + propósito de cada um: [`gates-registry.json`](../../scripts/governance/gates-registry.json) (o dono). Aqui: contagem + exemplos.
 
@@ -158,7 +158,7 @@ lente: [construir]
 |---|---|---|
 | gate (bloqueia/valida PR) | 128 | a11y-axe-gate, a11y-gate, acessos-pest, adr-index-gate, … |
 | meta (testa os gates) | 7 | block-brl-values-selftest, devcontainer-firewall, gate-selftest, guards-meta-gate, … |
-| automacao (cron/dispatch) | 48 | affects-clientes-label, agenda-vigia, agent-cost-per-pr, agent-pr-outcomes, … |
+| automacao (cron/dispatch) | 47 | affects-clientes-label, agenda-vigia, agent-cost-per-pr, agent-pr-outcomes, … |
 | deploy (entrega) | 2 | deploy, quick-sync |
 | governanca | 1 | required-always-run |
 | qualidade | 1 | brl-scan |
@@ -171,7 +171,7 @@ lente: [construir]
 
 ## Ideias avaliadas e ABANDONADAS (§5 — não re-propor)
 
-> Dono canônico: [`memory/proibicoes.md §5`](../proibicoes.md). 264 entradas.
+> Dono canônico: [`memory/proibicoes.md §5`](../proibicoes.md). 265 entradas.
 
 <!-- transcrito-de: memory/proibicoes.md §5 -->
 - ~~2026-06-05 — Roadmap/plano de evolução PARALELO a canon existente~~
@@ -438,6 +438,7 @@ lente: [construir]
 - ~~2026-10-19 — EMENDA da lápide 2026-07-10 (redeclaração de token em portal): "re-aplicar o wrapper" faz o seletor casar, mas não entrega token~~
 - ~~2026-10-28 — Limpeza de teste em `it(...)->afterEach(fn)`: no Pest 4 ela nunca roda, e 237 sites ficaram verdes assim~~
 - ~~2026-12-30 — EMENDA da lápide 2026-09-15 (não medição que vira acusação): "produção serve outro bundle" tem duas leituras opostas, e o smoke pós-deploy só conhecia "ficou para trás"~~
+- ~~2026-12-30 (2ª) — EMENDA da lápide 2026-12-30 do deploy substituído (a de "produção serve outro bundle"): o resumo da saída 3 e o registro afirmavam o que a sonda não mede, e a correção ficou fora do merge~~
 <!-- /transcrito-de -->
 
 ## Tier 0 gaps (esperam decisão/desbloqueio)
