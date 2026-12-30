@@ -18,7 +18,7 @@ Orçamento (cálculo m², salvar, arquivos)
                        └─ Pós-cálculo: custo orçado × real
 ```
 
-**Faturamento existe e é por empresa:** `Services/OsViraVenda` transforma a OS concluída em venda do core. A configuração do servidor (`comunicacao-visual.faturamento.ligado`) segue `false`; a função `faturar_os` nasce ligada em quem tem o pacote desde 2026-12-30 (US-COMVIS-088, decisão [W]). As respostas do contador seguem pendentes ([BRIEFING](BRIEFING.md), "Antes de ligar o faturamento"): a venda nasce sem campo fiscal e nada é emitido por ela. O fluxo passo a passo, com os serviços e os casos de cada etapa, está no [SDD §5.5](SDD-tela-orcamento-m2-v1.0.md).
+**Faturamento existe e é por empresa:** `Services/OsViraVenda` transforma a OS concluída em venda do core. A configuração do servidor (`comunicacao-visual.faturamento.ligado`) segue `false`; a função `faturar_os` nasce ligada em quem tem o pacote desde 2026-12-30 (US-COMVIS-089, decisão [W]). As respostas do contador seguem pendentes ([BRIEFING](BRIEFING.md), "Antes de ligar o faturamento"): a venda nasce sem campo fiscal e nada é emitido por ela. O fluxo passo a passo, com os serviços e os casos de cada etapa, está no [SDD §5.5](SDD-tela-orcamento-m2-v1.0.md).
 
 ## 2. Arquitetura
 
@@ -64,7 +64,7 @@ Fora do módulo: telas em `resources/js/Pages/ComunicacaoVisual/` (Index, Agenda
 9. O operador aponta cada etapa e informa o m² impresso; o pós-cálculo compara com o orçado e mostra o **drift** de m² e a margem real (JSON, flag `COMVIS_POS_CALCULO_ENABLED`)
 
 ### 3.3 Faturamento + entrega
-10. **Faturamento:** a OS concluída vira venda do core (US-COMVIS-008); por empresa, ligado por padrão desde 2026-12-30 (US-COMVIS-088). A emissão da NFS-e ao concluir a instalação (US-COMVIS-009) não existe
+10. **Faturamento:** a OS concluída vira venda do core (US-COMVIS-008); por empresa, ligado por padrão desde 2026-12-30 (US-COMVIS-089). A emissão da NFS-e ao concluir a instalação (US-COMVIS-009) não existe
 11. **Entrega e instalação:** `/comunicacao-visual/agenda` agenda equipe e veículo na OS, bloqueia conflito de janela e avisa o cliente por WhatsApp com OS, dia e hora
 
 ### 3.4 Visibilidade Wagner / Dono

@@ -23,7 +23,7 @@ owner: W
 
 Chaves `visitas`, `equipe_de_rua`, `extras_no_local` e `treinamentos`, em Materiais ou pelo comando
 `comunicacao-visual:funcoes`. Desde 2026-12-30 as quatro vêm ligadas em quem tem o pacote e nunca escolheu
-(US-COMVIS-088). Desligada, a rota responde 404 e nada muda no que já existia. **Com `equipe_de_rua` ligada**, a OS
+(US-COMVIS-089). Desligada, a rota responde 404 e nada muda no que já existia. **Com `equipe_de_rua` ligada**, a OS
 fora das etapas Entrega ou Instalação não registra chegada nem conclui a instalação, inclusive a agendada antes de a
 função ligar: na gráfica cujas OS não chegam a essas etapas, desligue a função em Materiais. "Material gasto" no
 celular do instalador tira do estoque de verdade, mesmo com `baixa_estoque` desligada.

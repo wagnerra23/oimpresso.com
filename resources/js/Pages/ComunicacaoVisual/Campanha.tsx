@@ -35,7 +35,7 @@ export interface DadosDaCampanha {
   id: number; nome: string; cliente: string | null; prazo: string | null; arte_versao: number; piloto_id: number | null; piloto_aprovado_por: string | null; modelos: Record<string, Item[]>; resumo: Record<string, number>;
   previsao: { termina: string | null; por_dia: number; atrasa: boolean }; lojas: Loja[];
 }
-interface Props { campanha: DadosDaCampanha; podeMudar: boolean; podeOrcar: boolean; /** UC-CVRED-12: cobrar por loja é função da empresa: nasce ligada (US-COMVIS-088) e só o administrador desliga. */ cobraPorLoja?: boolean; campos: Record<string, string>; tipos: Record<string, string>; materiais: Opcao[]; equipe: Opcao[]; ia?: boolean; padrao?: { id: number; url: string }[]; /** Arquivo da arte que está valendo. */ arte?: { url: string; nome: string } | null }
+interface Props { campanha: DadosDaCampanha; podeMudar: boolean; podeOrcar: boolean; /** UC-CVRED-12: cobrar por loja é função da empresa: nasce ligada (US-COMVIS-089) e só o administrador desliga. */ cobraPorLoja?: boolean; campos: Record<string, string>; tipos: Record<string, string>; materiais: Opcao[]; equipe: Opcao[]; ia?: boolean; padrao?: { id: number; url: string }[]; /** Arquivo da arte que está valendo. */ arte?: { url: string; nome: string } | null }
 
 const ETAPAS: Record<string, [string, 'neutral' | 'info' | 'warning' | 'success' | 'destructive']> = {
   aberta: ['Sem medida', 'neutral'], a_liberar: ['Falta liberar', 'info'], a_medir: ['Visita marcada', 'info'], medida: ['Medida', 'info'], liberada: ['Na fila', 'info'], em_producao: ['Em produção', 'warning'], pronta: ['Pronta', 'success'], instalada: ['Instalada', 'success'],

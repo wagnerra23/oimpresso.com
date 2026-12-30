@@ -2,7 +2,7 @@
 // @covers-us US-COMVIS-082
 // @covers-us US-COMVIS-083
 // @covers-us US-COMVIS-084
-// @covers-us US-COMVIS-088
+// @covers-us US-COMVIS-089
 
 declare(strict_types=1);
 
@@ -270,7 +270,7 @@ it('UC-CVLIB-04 Tier 0, quem não mexe na OS, função desligada e o que ficou p
 });
 
 it('UC-CVLIB-07 desligar a liberação solta a OS que ela parou, mesmo com a espera do cliente ligada; a parada por outro motivo fica', function () {
-    $this->ligar('liberar_producao', 'espera_cliente'); // as duas juntas: é como a empresa que nunca escolheu fica (US-COMVIS-088)
+    $this->ligar('liberar_producao', 'espera_cliente'); // as duas juntas: é como a empresa que nunca escolheu fica (US-COMVIS-089)
     $porArte = ($this->os)();
     $porMaterial = ($this->os)();
     $this->api('POST', "os/{$porMaterial->id}/arte-aprovada", ['quem' => 'Cliente T', 'fora' => 'Aprovou no balcão'])->assertOk()->assertJsonPath('falta', []);

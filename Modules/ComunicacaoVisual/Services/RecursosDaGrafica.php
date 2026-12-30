@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
  * Chaves por empresa das funções da gráfica (US-COMVIS-024). Sem linha em `comvis_recursos`, ou com `ligado` = 0, a função
  * está DESLIGADA: a empresa trabalha como antes e a rota da função responde 404.
  *
- * Todas ficam ligadas em quem tem o pacote e nunca escolheu (US-COMVIS-088): as de `SO_TELAS`, que só acrescentam tela, e
+ * Todas ficam ligadas em quem tem o pacote e nunca escolheu (US-COMVIS-089): as de `SO_TELAS`, que só acrescentam tela, e
  * as de `AGEM_SOZINHAS`. Quem liga e desliga é quem cuida do cadastro (`comvis.material.manage`), na tela Materiais.
  * Tier 0 (ADR 0093): o `$businessId` é sempre recebido e filtrado.
  */
@@ -86,7 +86,7 @@ final class RecursosDaGrafica
     /**
      * As que só acrescentam tela, botão ou aviso interno: ligadas, nada é recusado, parado nem muda de preço, custo, estoque,
      * etapa ou data até alguém usar, e nada vai sozinho ao cliente. Ficam ligadas em quem tem o pacote e nunca escolheu, e a
-     * empresa desliga em Materiais (US-COMVIS-088; pedido [W] de 2026-12-30: "pode ligar tudo que foi feito para comunicação
+     * empresa desliga em Materiais (US-COMVIS-089; pedido [W] de 2026-12-30: "pode ligar tudo que foi feito para comunicação
      * visual"). O corte é o de `RegrasDeSuprimentos::SO_TELAS` (decisão [W] de 2026-12-29).
      */
     public const SO_TELAS = [
@@ -100,7 +100,7 @@ final class RecursosDaGrafica
 
     /**
      * As que agem sozinhas no dia em que ligam, e o que cada uma muda. Também ficam ligadas em quem tem o pacote e nunca
-     * escolheu (US-COMVIS-088; pedido [W] de 2026-12-30: "pode ligar as 17 também"), e a empresa desliga em Materiais. As
+     * escolheu (US-COMVIS-089; pedido [W] de 2026-12-30: "pode ligar as 17 também"), e a empresa desliga em Materiais. As
      * de `SO_ADMINISTRADOR`, só o administrador desliga.
      */
     public const AGEM_SOZINHAS = [

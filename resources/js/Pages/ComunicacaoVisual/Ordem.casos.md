@@ -45,9 +45,9 @@ last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o est
 | UC-CVMUD-18 | OS cancelada ainda fecha terceiro e peça do cliente | must | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-19 | A mesma entrega enviada de novo não conta duas vezes | must `[V0]` | `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx` | 🧪 |
 | UC-CVMUD-20 | As três funções consertadas nascem ligadas, e cada empresa desliga | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
-| UC-CVMUD-21 | As funções só de tela nascem ligadas em quem tem o pacote, e cada empresa desliga · US-COMVIS-088 | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
-| UC-CVMUD-22 | A empresa que recebe o pacote depois abre o módulo com elas ligadas · US-COMVIS-088 | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
-| UC-CVMUD-23 | Cada função é só de tela ou das que agem sozinhas · US-COMVIS-088 | must | `FuncoesCommandContratoTest` | 🧪 |
+| UC-CVMUD-21 | As funções só de tela nascem ligadas em quem tem o pacote, e cada empresa desliga · US-COMVIS-089 | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
+| UC-CVMUD-22 | A empresa que recebe o pacote depois abre o módulo com elas ligadas · US-COMVIS-089 | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
+| UC-CVMUD-23 | Cada função é só de tela ou das que agem sozinhas · US-COMVIS-089 | must | `FuncoesCommandContratoTest` | 🧪 |
 | UC-CVDIA-01 | Parar esperando o cliente | must | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-02 | Parada há mais de 30 dias | should | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-03 | Alteração de arte além do combinado | must `[V0]` | `DiaADiaDaOsContratoTest` | 🧪 |
@@ -61,7 +61,7 @@ last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o est
 | UC-CVMUD-24 | Serviço no terceiro com a função desligada não prende a OS | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-25 | Entrega em partes com a função desligada não prende a OS | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-26 | Peça do cliente com a função desligada não prende a OS | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
-| UC-CVMUD-27 | As funções que agem sozinhas nascem ligadas em quem tem o pacote, e cada empresa desliga · US-COMVIS-088 | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
+| UC-CVMUD-27 | As funções que agem sozinhas nascem ligadas em quem tem o pacote, e cada empresa desliga · US-COMVIS-089 | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
 | UC-CVMUD-28 | O aviso de pronto que falha não desfaz a etapa · US-COMVIS-031 | must | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMGR-01 | Só quem o cliente autorizou aprova | must | `CombinadoMediaEGrandeContratoTest` | 🧪 |
 | UC-CVMGR-02 | Padrão de cor com prova | should | `CombinadoMediaEGrandeContratoTest` | 🧪 |
@@ -1160,7 +1160,7 @@ Teste: `MudancasDoCombinadoContratoTest`.
 
 Status: 🧪
 
-## Funções que agem sozinhas ligadas em quem tem o pacote (US-COMVIS-088)
+## Funções que agem sozinhas ligadas em quem tem o pacote (US-COMVIS-089)
 
 > Origem: pedido do [W] em 2026-12-30, "pode ligar as 17 também", depois de ler a recomendação de ligar uma a uma por empresa. As 17 que mexem em preço, custo, estoque, etapa ou venda, travam o trabalho ou falam com o cliente passam a nascer ligadas como as só de tela. Nada gravado é recalculado: muda o que acontece daqui em diante, e cada empresa desliga em Materiais. O que cada uma faz com números está nos casos dela (UC-CVLIB, UC-CVBXA, UC-CVRES, UC-CVBOB, UC-CVFEC, UC-CVPNL-16 e 25).
 

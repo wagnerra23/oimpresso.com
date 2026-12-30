@@ -10,7 +10,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 
 ### Changed
 
-- As funções que só acrescentam tela, botão ou aviso interno ficam ligadas nas empresas com o pacote que nunca escolheram: na publicação, e na primeira abertura do orçamento ou de Materiais para quem recebe o pacote depois. Cada empresa desliga em Materiais. US-COMVIS-088 · UC-CVMUD-21, 22.
+- As funções que só acrescentam tela, botão ou aviso interno ficam ligadas nas empresas com o pacote que nunca escolheram: na publicação, e na primeira abertura do orçamento ou de Materiais para quem recebe o pacote depois. Cada empresa desliga em Materiais. US-COMVIS-089 · UC-CVMUD-21, 22.
 - As 17 que mexem em preço, custo, estoque, etapa ou venda, travam o trabalho ou falam com o cliente também nascem ligadas (pedido [W] de 2026-12-30: "pode ligar as 17 também"), cada uma com o que muda escrito em `RecursosDaGrafica::AGEM_SOZINHAS`. Nada gravado é recalculado; muda o que acontece daqui em diante. A venda da OS e a cobrança por loja, só o administrador desliga na tela. UC-CVMUD-23 e 27 · UC-CVFEC-08.
 - Os dois produtos da venda da OS nascem na primeira venda da empresa, e não mais só quando o administrador liga a função na tela. Duas primeiras vendas no mesmo instante criam um par só; a que esperou ouve "Crie a venda de novo". UC-CVFEC-10.
 - A OS entregue antes de a venda ligar na empresa fica como está: não vira venda sozinha, a ficha segue mandando lançar a venda e o botão de criar recusa. No dia em que a função liga vale a hora em que a entrega foi gravada na trilha da OS; antes, toda OS entregue nesse dia contava. UC-CVFEC-09.

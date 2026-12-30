@@ -1,6 +1,6 @@
 <?php
 // @covers-us US-COMVIS-024
-// @covers-us US-COMVIS-088
+// @covers-us US-COMVIS-089
 
 declare(strict_types=1);
 
@@ -78,7 +78,7 @@ it('UC-CVMUD-20 a publicação liga as três funções em quem tem o pacote e nu
     expect($ligadas($this->biz->id))->toBe([])->and(DB::table('comvis_recursos')->where('business_id', $this->biz->id)->where('recurso', 'entregas')->value('ligado'))->toEqual(0);
 });
 
-// @covers-us US-COMVIS-088
+// @covers-us US-COMVIS-089
 it('UC-CVMUD-21 a publicação liga as funções só de tela em quem tem o pacote e nunca escolheu, e respeita quem escolheu', function () {
     DB::table('comvis_recursos')->whereIn('business_id', [$this->biz->id, $this->outra->id])->delete();
     $funcoes = app(RecursosDaGrafica::class);
@@ -108,7 +108,7 @@ it('UC-CVMUD-21 a publicação liga as funções só de tela em quem tem o pacot
         ->and(DB::table('comvis_recursos')->where('business_id', $this->biz->id)->whereIn('recurso', ['terceiros', 'visitas'])->where('ligado', false)->count())->toBe(2);
 });
 
-// @covers-us US-COMVIS-088
+// @covers-us US-COMVIS-089
 it('UC-CVMUD-22 a empresa que recebe o pacote depois abre o módulo com as funções ligadas, e as telas abrem com todas juntas', function () {
     DB::table('comvis_recursos')->whereIn('business_id', [$this->biz->id, $this->outra->id])->delete();
     config(['inertia.ssr.enabled' => false]);
@@ -152,7 +152,7 @@ it('UC-CVMUD-22 a empresa que recebe o pacote depois abre o módulo com as funç
     expect(($this->ligadas)($this->outra->id))->toEqualCanonicalizing($todas);
 });
 
-// @covers-us US-COMVIS-088
+// @covers-us US-COMVIS-089
 it('UC-CVMUD-23 cada função está numa lista só, só de tela ou das que agem sozinhas, e cada publicação liga a sua', function () {
     [$telas, $sozinhas] = [RecursosDaGrafica::SO_TELAS, RecursosDaGrafica::AGEM_SOZINHAS];
     $publicada = function (string $arquivo): array {
@@ -168,7 +168,7 @@ it('UC-CVMUD-23 cada função está numa lista só, só de tela ou das que agem 
         ->and($publicada('2026_12_30_110000_ligar_as_funcoes_que_agem_sozinhas.php'))->toEqualCanonicalizing(array_keys($sozinhas));
 });
 
-// @covers-us US-COMVIS-088
+// @covers-us US-COMVIS-089
 it('UC-CVMUD-27 a publicação liga as funções que agem sozinhas em quem tem o pacote e nunca escolheu, respeita quem escolheu e se desfaz', function () {
     DB::table('comvis_recursos')->whereIn('business_id', [$this->biz->id, $this->outra->id])->delete();
     $funcoes = app(RecursosDaGrafica::class);

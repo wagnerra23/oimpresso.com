@@ -9,7 +9,7 @@ use Modules\ComunicacaoVisual\Http\Middleware\ComunicacaoVisualLiberado;
 use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 
 /**
- * Liga as funções da gráfica que agem sozinhas (US-COMVIS-088; pedido [W] de 2026-12-30: "pode ligar as 17 também"). A
+ * Liga as funções da gráfica que agem sozinhas (US-COMVIS-089; pedido [W] de 2026-12-30: "pode ligar as 17 também"). A
  * lista é a de `RecursosDaGrafica::AGEM_SOZINHAS` neste dia, copiada aqui para a migration não mudar quando o código mudar.
  *
  * Só nas empresas com o pacote da Comunicação Visual, e só a função que a empresa nunca escolheu: quem já ligou ou
@@ -24,7 +24,7 @@ return new class extends Migration
         'equipe_de_rua', 'saldo_da_os', 'treinamentos',
     ];
 
-    private const ORIGEM = ['ligada_por' => 'US-COMVIS-088:agem-sozinhas'];
+    private const ORIGEM = ['ligada_por' => 'US-COMVIS-089:agem-sozinhas'];
 
     public function up(): void
     {

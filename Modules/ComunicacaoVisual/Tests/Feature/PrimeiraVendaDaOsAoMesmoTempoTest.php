@@ -1,5 +1,5 @@
 <?php
-// @covers-us US-COMVIS-088
+// @covers-us US-COMVIS-089
 
 declare(strict_types=1);
 
@@ -15,7 +15,7 @@ use Tests\Support\TelasJuntas;
 use Tests\Support\WithSeededTenant;
 
 /**
- * UC-CVFEC-10: a venda da OS nasce ligada (US-COMVIS-088), então os dois produtos dela são criados na primeira venda.
+ * UC-CVFEC-10: a venda da OS nasce ligada (US-COMVIS-089), então os dois produtos dela são criados na primeira venda.
  * Duas primeiras vendas no mesmo instante criam um par de produtos só, e nenhuma venda sai em dobro.
  *
  * ⚠️ Eixo VALOR (regra mestre). Conta à mão, tenant 98: banner 3 × 1,5 = 4,5 m² a 60 = 270 + instalação 200 = 470 ·

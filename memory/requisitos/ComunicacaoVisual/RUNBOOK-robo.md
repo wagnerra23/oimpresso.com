@@ -16,7 +16,7 @@ owner: W
 
 > Tela `/comunicacao-visual/robo` · US-COMVIS-080 (o que ele diz) e US-WA-333 (quando ele pode falar).
 > **Não fala com cliente enquanto os quatro itens abaixo não valerem. Ligar para clientes é decisão [W].**
-> A função da empresa (item 2) já vem ligada em quem tem o pacote (US-COMVIS-088): sozinha, só abre a aba e a conversa de teste.
+> A função da empresa (item 2) já vem ligada em quem tem o pacote (US-COMVIS-089): sozinha, só abre a aba e a conversa de teste.
 
 ## 1. O que precisa estar ligado
 

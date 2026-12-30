@@ -503,7 +503,7 @@ final class OsViraVenda
     }
 
     /**
-     * US-COMVIS-088: a função "faturar_os" nasce ligada, então a empresa que nunca a ligou na tela ainda não tem os dois
+     * US-COMVIS-089: a função "faturar_os" nasce ligada, então a empresa que nunca a ligou na tela ainda não tem os dois
      * produtos, e eles nascem na primeira venda. Uma venda de cada vez: a linha da função fica travada até a gravação
      * fechar, e a conferência depois da trava lê o banco de agora, não o retrato do começo da gravação (UC-CVFEC-10).
      * Sem a função ligada na empresa nada muda: produto que falta segue recusando a venda.

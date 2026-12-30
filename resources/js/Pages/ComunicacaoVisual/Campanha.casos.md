@@ -93,7 +93,7 @@ Status: 🧪
 
 ### UC-CVRED-12 · Faturar as concluídas · `must` `[V0]`
 
-**Dado** só a venda da OS ligada **Então** nada cobra por loja: nem o botão, nem concluir ou cancelar a OS da loja. Com a chave própria ligada, só as concluídas viram venda; as outras dizem por quê. Desde 2026-12-30 a chave própria nasce ligada em quem tem o pacote (US-COMVIS-088); só o administrador liga ou desliga.
+**Dado** só a venda da OS ligada **Então** nada cobra por loja: nem o botão, nem concluir ou cancelar a OS da loja. Com a chave própria ligada, só as concluídas viram venda; as outras dizem por quê. Desde 2026-12-30 a chave própria nasce ligada em quem tem o pacote (US-COMVIS-089); só o administrador liga ou desliga.
 Teste: `RedeDeLojasContratoTest`.
 
 Status: 🧪

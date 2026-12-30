@@ -68,7 +68,7 @@ Garantia automática: `Modules/ComunicacaoVisual/Tests/Feature/AuditTrailIntegri
 - Quem envia é o `Modules/Whatsapp` (`NotifyInstalacaoCvCustomer`), ouvindo `InstalacaoAgendada`. O evento carrega só `businessId` e `instalacaoId`.
 - A mensagem leva o primeiro nome do cliente, o número da OS, o dia e a hora; não leva quem instala nem o veículo. O log da falta de pré-condição leva só ids.
 - **Consentimento, como está:** vale o opt-out por contato. `Contact::canReceiveWhatsappNotification()` trata `null` como permitido e bloqueia só o opt-out explícito. O charter do módulo promete opt-in por OS; qual dos dois vale é decisão [W] aberta.
-- **Aviso de pronto (US-COMVIS-031):** usa o mesmo notificador e a mesma regra de consentimento. Desde 2026-12-30 a função `aviso_pronto` nasce ligada por empresa (US-COMVIS-088); o envio passa pela trava geral de envio a cliente (`ENVIO_CLIENTE_TRAVA`, ligada por padrão desde a decisão [W] de 2026-12-23), e o que ela barra não volta a sair quando for desligada.
+- **Aviso de pronto (US-COMVIS-031):** usa o mesmo notificador e a mesma regra de consentimento. Desde 2026-12-30 a função `aviso_pronto` nasce ligada por empresa (US-COMVIS-089); o envio passa pela trava geral de envio a cliente (`ENVIO_CLIENTE_TRAVA`, ligada por padrão desde a decisão [W] de 2026-12-23), e o que ela barra não volta a sair quando for desligada.
 
 ### 4.4 API de apontamento (spool)
 

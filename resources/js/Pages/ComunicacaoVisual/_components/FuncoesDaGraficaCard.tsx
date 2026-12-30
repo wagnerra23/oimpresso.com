@@ -1,4 +1,4 @@
-// Funções da gráfica (US-COMVIS-024): nascem ligadas em quem tem o pacote (US-COMVIS-088) e quem cuida do cadastro liga e desliga uma a uma.
+// Funções da gráfica (US-COMVIS-024): nascem ligadas em quem tem o pacote (US-COMVIS-089) e quem cuida do cadastro liga e desliga uma a uma.
 // A lista vem com a página (CatalogoController::index); ligar é PUT /comunicacao-visual/api/recursos/{recurso}.
 import { useEffect, useState } from 'react';
 import { ToggleRight } from 'lucide-react';

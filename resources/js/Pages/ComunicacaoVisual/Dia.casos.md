@@ -11,7 +11,7 @@ last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest Co
 
 # Casos de Uso & Aceite — Dia da equipe (`/comunicacao-visual/dia`)
 
-> **Âncora:** SPEC US-COMVIS-064. Só com a função "equipe_de_rua" ligada; desde 2026-12-30 ela nasce ligada em quem tem o pacote (US-COMVIS-088).
+> **Âncora:** SPEC US-COMVIS-064. Só com a função "equipe_de_rua" ligada; desde 2026-12-30 ela nasce ligada em quem tem o pacote (US-COMVIS-089).
 
 | UC | Caso | Prioridade | Origem | Teste | Status |
 |---|---|---|---|---|---|

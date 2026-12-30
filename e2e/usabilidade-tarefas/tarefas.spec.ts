@@ -671,7 +671,7 @@ test('T11 · Gráfica · PCP · levar a OS da arte até a instalação (Comunica
 
   if (!osT8) m.achado('T11: a T8 não deixou o número da OS — usada a primeira OS que pode ir para a Produção.');
 
-  // US-COMVIS-082 e 088: com "Só produzir com arte e sinal" ligada (o padrão de quem tem o pacote), a OS nova fica parada
+  // US-COMVIS-082 e 089: com "Só produzir com arte e sinal" ligada (o padrão de quem tem o pacote), a OS nova fica parada
   // até alguém registrar quem do cliente aprovou a arte. A lista diz o motivo e leva à ficha (UC-CVFIC-14); o registro é
   // lá (UC-CVLIB-01). OS que já pode produzir (função desligada na empresa, ou arte aprovada numa tentativa anterior) pula o passo.
   // Quem registrou a aprovação segue pela própria ficha, que tem os mesmos botões de etapa: voltar à lista seria um clique a mais.

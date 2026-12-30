@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\ComunicacaoVisual\Http\Middleware\ComunicacaoVisualLiberado;
 
 /**
- * Liga as funções da gráfica que só acrescentam tela, botão ou aviso interno (US-COMVIS-088; pedido [W] de 2026-12-30:
+ * Liga as funções da gráfica que só acrescentam tela, botão ou aviso interno (US-COMVIS-089; pedido [W] de 2026-12-30:
  * "pode ligar tudo que foi feito para comunicação visual"). A lista é a de `RecursosDaGrafica::SO_TELAS` neste dia,
  * copiada aqui para a migration não mudar quando o código mudar.
  *
@@ -27,7 +27,7 @@ return new class extends Migration
         'ia_da_rua', 'robo_whatsapp',
     ];
 
-    private const ORIGEM = ['ligada_por' => 'US-COMVIS-088'];
+    private const ORIGEM = ['ligada_por' => 'US-COMVIS-089'];
 
     public function up(): void
     {

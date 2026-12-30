@@ -1363,7 +1363,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 > Contrato: UC-CVMUD-01, 13, 15.
 
-**Aceite:** Sem linha em `comvis_recursos`, ou com `ligado` = 0, a função está desligada: a rota responde 404 e as telas ficam como antes. Quais ficam ligadas em quem tem o pacote e nunca escolheu: US-COMVIS-088.
+**Aceite:** Sem linha em `comvis_recursos`, ou com `ligado` = 0, a função está desligada: a rota responde 404 e as telas ficam como antes. Quais ficam ligadas em quem tem o pacote e nunca escolheu: US-COMVIS-089.
 
 ### US-COMVIS-025 · Remarcar, cancelar e "não deu para instalar" — **P0**
 
@@ -1812,7 +1812,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/GraficaGrandeContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVPNL-16 e 25. Por empresa em `comvis_recursos`; nasce ligada (US-COMVIS-088).
+> Contrato: UC-CVPNL-16 e 25. Por empresa em `comvis_recursos`; nasce ligada (US-COMVIS-089).
 
 **Aceite:** Conta vencida ou acima do limite do cadastro não vira OS; pelo link o cliente não lê o que deve. Vencida é a venda cuja data mais o prazo já passou; na venda com parcelas combinadas (`sell_parcelas`, como a venda da OS), só a parcela que já venceu e a entrada que ficou sem pagar. Se o total da venda mudou depois do plano, vale a data mais o prazo.
 
@@ -2249,7 +2249,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 > Contrato: UC-CVFEC-01..07.
 
-**Aceite:** Só o administrador liga. A OS entregue vira uma venda que fecha no centavo; a cancelada, só o combinado. Nota e boleto não saem daqui. Desde 2026-12-30 a função nasce ligada em quem tem o pacote (US-COMVIS-088); na tela, ligar e desligar seguem só do administrador.
+**Aceite:** Só o administrador liga. A OS entregue vira uma venda que fecha no centavo; a cancelada, só o combinado. Nota e boleto não saem daqui. Desde 2026-12-30 a função nasce ligada em quem tem o pacote (US-COMVIS-089); na tela, ligar e desligar seguem só do administrador.
 
 ---
 
@@ -2296,7 +2296,34 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Aceite:** O cliente só aceita a opção que está vendo. A mesma entrega enviada de novo vale uma vez. Duas entregas faturadas juntas somam o valor do que saiu. As três funções ficam ligadas em quem nunca escolheu, e cada empresa desliga.
 
-### US-COMVIS-088 · Funções da gráfica ligadas em quem tem o pacote — **P1**
+---
+
+### US-COMVIS-088 · Uma empresa não vê nem altera orçamento, OS e produção de outra: os casos de isolamento rodam de verdade
+
+> owner: wagner · priority: p1 · estimate: 4h · status: done · type: story · origin: auditoria-2026-12-30
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Tests/Feature/ComunicacaoVisualTenantIsolationTest.php`, `Modules/ComunicacaoVisual/Http/Controllers/OrcamentoController.php` (`regraMaterial`)
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ComunicacaoVisualTenantIsolationTest.php`, `Modules/ComunicacaoVisual/Tests/Feature/OrcamentoControllerTest.php`
+
+**Aceite:** (cada item tem um caso no teste)
+- [x] A lista e a busca de orçamentos trazem só os da própria empresa.
+- [x] A tela Ordens e a agenda de instalação mostram só as da própria empresa.
+- [x] A tela Materiais mostra só os materiais e acabamentos da própria empresa.
+- [x] Abrir orçamento, OS ou instalação de outra empresa pelo número dá não encontrado.
+- [x] Salvar por cima ou aprovar o orçamento de outra empresa não muda nada nele nem cria OS.
+- [x] Orçamento novo não aceita cliente de outra empresa, nem busca o preço em material dela.
+- [x] Mudar a etapa da OS ou apagar pendência de outra empresa não altera nada nela.
+- [x] Mudar o preço de material ou acabamento de outra empresa dá não encontrado, e o preço dela fica.
+- [x] A produção de outra empresa não aparece na lista, não termina, não se cancela e não começa daqui.
+- [x] Agendar instalação não aceita a OS nem a equipe de outra empresa.
+- [x] Calcular, gravar e salvar por cima recusam material de outra empresa mesmo com o preço digitado, e o orçamento gravado fica igual. Era o furo que os casos acharam: o servidor só conferia o dono do material quando ia buscar o preço.
+- [x] Orçamento cujo material saiu do cadastro depois continua salvando.
+
+---
+
+### US-COMVIS-089 · Funções da gráfica ligadas em quem tem o pacote — **P1**
 
 > owner: — · priority: p1 · status: done · estimate: 4h · type: story
 > blocked_by: —
@@ -2312,7 +2339,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 65 de dezembro = 103 US)
+## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 66 de dezembro = 104 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |
 |---|---|--:|
@@ -2320,9 +2347,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 | **P1** | COMVIS-004, 005, 007, 008, 011 + NEW-002, NEW-004, NEW-007, NEW-008, NEW-010, NEW-013 | ~95h |
 | **P2** | COMVIS-010, 012, 013, 014, 015 + NEW-005 | ~50h |
 | **P3** | COMVIS-016, 018 | ~22h |
-| **Total** | **33 US estimadas** (das 103) | **~277h IA-pair** |
+| **Total** | **33 US estimadas** (das 104) | **~277h IA-pair** |
 
-As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 65 de dezembro (024 a 088) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
+As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 66 de dezembro (024 a 089) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
 
 Recalibrado ADR 0106 fator 10x — tarefas codáveis. Tarefas humano-limitadas (treinamento, canary, monitor) mantém wallclock (ver ROADMAP.md).
 
