@@ -45,6 +45,17 @@
       }
     },
     {
+      "screen": "Spreadsheet",
+      "note": "4 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "yes"
+      }
+    },
+    {
       "screen": "Arquivos",
       "note": "3 arquivo(s)",
       "cells": {
@@ -255,7 +266,7 @@
     },
     {
       "screen": "Financeiro",
-      "note": "107 arquivo(s)",
+      "note": "108 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -661,17 +672,6 @@
       }
     },
     {
-      "screen": "Spreadsheet",
-      "note": "4 arquivo(s)",
-      "cells": {
-        "tokens": "yes",
-        "primitivos": "yes",
-        "probe": "na",
-        "dark": "na",
-        "approved": "no"
-      }
-    },
-    {
       "screen": "Suporte",
       "note": "3 arquivo(s)",
       "cells": {
@@ -827,7 +827,7 @@
     },
     {
       "screen": "Purchase",
-      "note": "22 arquivo(s)",
+      "note": "23 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -838,7 +838,7 @@
     },
     {
       "screen": "Sells",
-      "note": "160 arquivo(s)",
+      "note": "161 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -893,7 +893,7 @@
     },
     {
       "screen": "Whatsapp",
-      "note": "66 arquivo(s)",
+      "note": "67 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -904,7 +904,7 @@
     },
     {
       "screen": "Compras",
-      "note": "6 arquivo(s)",
+      "note": "8 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -917,8 +917,8 @@
   "progressPct": 75,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "f56cb67559",
-  "generatedAt": "2026-12-29T17:56:35.099Z",
+  "measuredAgainstSha": "df801e6a1c",
+  "generatedAt": "2026-12-30T17:34:20.205Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
