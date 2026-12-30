@@ -704,8 +704,14 @@ class SellPosController extends Controller
                     $input['staff_note'] = trim(($input['staff_note'] ?? '')."\n".$avisoDoPix);
                 }
 
-                DB::beginTransaction();
-                app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, $input['repair_job_sheet_id'] ?? null); // UC-JSP-12: a OS antes do saldo
+                $contadores = $this->transactionUtil->contadoresDaVenda((int) $business_id, $input['location_id'] ?? null, $input['status'], $request->input('invoice_scheme_id'), $input['type'] ?? null); // UC-VNUM-03
+                $saldos = $input['status'] !== 'final' ? [] : $this->productUtil->saldosDoPedido(array_merge($this->productUtil->variacoesDoPedido($input['products']),
+                    $this->transactionUtil->insumosDoPedido((int) $business_id, $input['products'])), [$input['location_id'] ?? null]);
+                \App\Support\GravacaoSimultanea::abrir(function () use ($business_id, $input, $contadores, $saldos) {
+                    app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, $input['repair_job_sheet_id'] ?? null); // UC-JSP-12: a OS antes do saldo
+                    $this->transactionUtil->travarContadores($contadores);
+                    $this->productUtil->travarSaldosLidos($saldos);
+                });
 
                 // R9 (2026-05-28) — diagnóstico drift +2h47 Larissa session log
                 // 2026-05-27. Quando transaction_date chega vazio, fallback
@@ -1092,7 +1098,7 @@ class SellPosController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
-            $msg = trans('messages.something_went_wrong');
+            $msg = \App\Support\GravacaoSimultanea::mensagemDe($e) ?? trans('messages.something_went_wrong');
             $itemVariationId = null;
 
             if ($e instanceof \App\Exceptions\PurchaseSellMismatch) {
@@ -2101,9 +2107,18 @@ class SellPosController extends Controller
 
                 $osDaVenda = app(\App\Services\Sells\ReservaDaOsNaVenda::class)->osDaEdicao($transaction_before, $input['repair_job_sheet_id'] ?? null); // UC-JSP-12
 
+                $contadores = $transaction_before->status === $input['status'] ? null
+                    : $this->transactionUtil->contadoresDaVenda((int) $business_id, $transaction_before->location_id, $input['status'], $input['invoice_scheme_id'] ?? null); // UC-VNUM-03
+                $saldos = $transaction_before->status !== 'final' && $input['status'] !== 'final' ? [] : $this->productUtil->saldosDoPedido(array_merge(
+                    $this->productUtil->variacoesDoPedido($input['products']), $this->transactionUtil->insumosDoPedido((int) $business_id, $input['products']),
+                    DB::table('transaction_sell_lines')->where('transaction_id', $transaction_before->id)->pluck('variation_id')->all()), [$transaction_before->location_id, $input['location_id'] ?? null]);
                 //Begin transaction
-                DB::beginTransaction();
-                app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, ...$osDaVenda); // a OS antes do saldo
+                \App\Support\GravacaoSimultanea::abrir(function () use ($business_id, $osDaVenda, $contadores, $transaction_before, $saldos) {
+                    app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, ...$osDaVenda); // a OS antes do saldo
+                    $contadores === null || $this->transactionUtil->travarContadores($contadores);
+                    \App\Support\GravacaoSimultanea::travarLido($transaction_before); // a venda antes do saldo, como na devolução (UC-VNUM-04)
+                    $this->productUtil->travarSaldosLidos($saldos);
+                });
 
                 $atrasoDaVenda = app(\App\Services\Loja\CobrancaDoAtraso::class); // UC-VLOJ-781
                 $prazoAntes = $atrasoDaVenda->antesDaEdicao($transaction_before);
@@ -2349,8 +2364,8 @@ class SellPosController extends Controller
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $output = ['success' => 0,
                 // UC-DRAFT-05: a recusa por margem diz ao vendedor o que fazer.
-                'msg' => ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable || $e instanceof \App\Exceptions\PurchaseSellMismatch || $e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException)
-                    ? $e->getMessage() : __('messages.something_went_wrong'),
+                'msg' => ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable || $e instanceof \App\Exceptions\PurchaseSellMismatch || $e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException || $e instanceof \App\Exceptions\VendaMudou)
+                    ? $e->getMessage() : (\App\Support\GravacaoSimultanea::mensagemDe($e) ?? __('messages.something_went_wrong')),
             ];
         }
 
@@ -3571,7 +3586,12 @@ class SellPosController extends Controller
                 'tax' => 0,
             ];
 
-            DB::beginTransaction();
+            $contadores = $this->transactionUtil->contadoresDaVenda((int) $business_id, $order_data['location_id'], $order_data['status']); // UC-VNUM-03
+            $saldos = $this->productUtil->saldosDoPedido($this->productUtil->variacoesDoPedido($order_data['products']), [$order_data['location_id']]);
+            \App\Support\GravacaoSimultanea::abrir(function () use ($contadores, $saldos) {
+                $this->transactionUtil->travarContadores($contadores);
+                $this->productUtil->travarSaldosLidos($saldos);
+            });
 
             $transaction = $this->transactionUtil->createSellTransaction($business_id, $order_data, $invoice_total, $user_id, false);
 
@@ -3820,8 +3840,14 @@ class SellPosController extends Controller
                 return redirect()->back()->with('status', ['success' => 0, 'msg' => $atraso]);
             }
 
-            DB::beginTransaction();
-            app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, $transaction->getAttribute('repair_job_sheet_id')); // UC-JSP-12: a OS antes do saldo
+            $contadores = $this->transactionUtil->contadoresDaVenda((int) $business_id, $transaction->location_id, 'final'); // UC-VNUM-03
+            $saldos = $this->productUtil->saldosDoPedido($this->variacoesDaVenda($transaction), [$transaction->location_id]);
+            \App\Support\GravacaoSimultanea::abrir(function () use ($business_id, $transaction, $contadores, $saldos) {
+                app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, $transaction->getAttribute('repair_job_sheet_id')); // UC-JSP-12: a OS antes do saldo
+                $this->transactionUtil->travarContadores($contadores);
+                \App\Support\GravacaoSimultanea::travarLido($transaction); // a venda antes do saldo, e só se ainda é a que foi lida (UC-VNUM-04)
+                $this->productUtil->travarSaldosLidos($saldos);
+            });
             //Check if there is a open register, if no then redirect to Create Register screen.
             if (!$is_direct_sale && $this->cashRegisterUtil->countOpenedRegister() == 0) {
                 return redirect()->action([\App\Http\Controllers\CashRegisterController::class, 'create']);
@@ -3945,6 +3971,9 @@ class SellPosController extends Controller
 
             $output = $this->comAvisoDaSerie(['success' => 1, 'msg' => __('lang_v1.converted_to_invoice_successfully', ['invoice_no' => $transaction->invoice_no])],
                 app(\App\Services\Suprimentos\SeriesDaVenda::class)->aviso((int) $transaction->id));
+        } catch (\App\Exceptions\VendaMudou $e) { // duas pessoas converteram juntas: a mesma resposta da 2ª conversão (UC-QUO-04)
+            DB::rollBack();
+            abort(409, $e->getMessage());
         } catch (\Exception $e) { // a recusa volta com o motivo, em vez de erro 500
             DB::rollBack();
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
@@ -3959,7 +3988,7 @@ class SellPosController extends Controller
             }
 
             // UC-DRAFT-05: recusa por margem abaixo do mínimo da empresa.
-            $msg = \App\Exceptions\MargemAbaixoDoMinimo::mensagemDe($e) ?? $msg;
+            $msg = \App\Exceptions\MargemAbaixoDoMinimo::mensagemDe($e) ?? \App\Support\GravacaoSimultanea::mensagemDe($e) ?? $msg;
 
             $output = ['success' => 0,
                 'msg' => $msg,

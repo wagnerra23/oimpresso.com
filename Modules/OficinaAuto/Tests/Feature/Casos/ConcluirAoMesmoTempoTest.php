@@ -153,6 +153,11 @@ function umaLogoDepoisDaOutra(Closure $primeira, Closure $segunda): array
                     $resposta = DB::transaction(function () use ($tela, $pasta): string {
                         $r = (string) $tela();
                         touch("{$pasta}/segurando");
+                        // Só solta depois que a segunda leu a OS: com tempo fixo, em máquina lenta ela lia a OS já gravada e o teste
+                        // media outra coisa. Quem só lê a OS com a trava não avisa; para esses vale o limite.
+                        for ($i = 0; ! file_exists("{$pasta}/leu") && $i < 3000; $i++) {
+                            usleep(1000);
+                        }
                         usleep(600000);
 
                         return $r;
@@ -161,6 +166,7 @@ function umaLogoDepoisDaOutra(Closure $primeira, Closure $segunda): array
                     for ($i = 0; ! file_exists("{$pasta}/segurando") && $i < 10000; $i++) {
                         usleep(1000);
                     }
+                    ServiceOrder::retrieved(fn () => touch("{$pasta}/leu"));
                     $resposta = (string) $tela();
                 }
             } catch (Throwable $e) {

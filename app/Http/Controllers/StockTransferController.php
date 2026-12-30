@@ -551,7 +551,13 @@ class StockTransferController extends Controller
                 return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\StockTransferController::class, 'index']));
             }
 
-            DB::beginTransaction();
+            // UC-VNUM-03: contador e saldo são as primeiras travas da gravação, para esperar a venda do outro caixa em vez de falhar.
+            $contador = \App\ReferenceCount::where('business_id', $business_id)->where('ref_type', 'stock_transfer')->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $saldos = $this->productUtil->saldosDoPedido($this->productUtil->variacoesDoPedido($request->input('products')), [$request->input('location_id'), $request->input('transfer_location_id')]);
+            \App\Support\GravacaoSimultanea::abrir(function () use ($contador, $saldos) {
+                $this->transactionUtil->travarContadores(['esquema' => null, 'referencias' => array_values($contador)]);
+                $this->productUtil->travarSaldosLidos($saldos);
+            });
 
             $input_data = $request->only(['location_id', 'ref_no', 'transaction_date', 'additional_notes', 'shipping_charges', 'final_total']);
             $status = $request->input('status');
@@ -716,7 +722,7 @@ class StockTransferController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => \App\Support\GravacaoSimultanea::mensagemDe($e) ?? $e->getMessage(),
             ];
         }
         // UC-VLOJ-166: a tela de remanejamento grava várias, uma por par de lojas, e precisa saber de cada uma.
@@ -1244,7 +1250,12 @@ class StockTransferController extends Controller
 
             $status = $request->input('status');
 
-            DB::beginTransaction();
+            $saldos = $this->productUtil->saldosDoPedido(array_merge($this->productUtil->variacoesDoPedido($request->input('products')),
+                DB::table('transaction_sell_lines')->where('transaction_id', $sell_transfer->id)->pluck('variation_id')->all()), [$sell_transfer->location_id, $purchase_transfer?->location_id]);
+            \App\Support\GravacaoSimultanea::abrir(function () use ($business_id, $sell_transfer, $saldos) {
+                DB::table('transactions')->where('business_id', $business_id)->where('id', $sell_transfer->id)->lockForUpdate()->value('id');
+                $this->productUtil->travarSaldosLidos($saldos); // UC-VNUM-03: a transferência e depois o saldo
+            });
 
             // UC-VLOJ-27: a edição pode mudar item e quantidade. O que já saiu volta à origem e sai de novo, no fim,
             // pelo que ficou gravado; assim nada baixa duas vezes.
@@ -1426,7 +1437,7 @@ class StockTransferController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => \App\Support\GravacaoSimultanea::mensagemDe($e) ?? $e->getMessage(),
             ];
         }
 
@@ -1455,7 +1466,13 @@ class StockTransferController extends Controller
         try {
             $business_id = request()->session()->get('user.business_id');
 
-            DB::beginTransaction();
+            // UC-VNUM-03: a transferência e depois o saldo, travados antes da primeira leitura comum.
+            $saldos = $this->productUtil->saldosDoPedido(DB::table('transaction_sell_lines')->where('transaction_id', (int) $id)->pluck('variation_id')->all(),
+                DB::table('transactions')->where('business_id', $business_id)->where(fn ($q) => $q->where('id', (int) $id)->orWhere('transfer_parent_id', (int) $id))->pluck('location_id')->all());
+            \App\Support\GravacaoSimultanea::abrir(function () use ($business_id, $id, $saldos) {
+                DB::table('transactions')->where('business_id', $business_id)->where('type', 'sell_transfer')->where('id', (int) $id)->lockForUpdate()->value('id');
+                $this->productUtil->travarSaldosLidos($saldos);
+            });
             // Lida com trava: dois cliques em "concluir" liam os dois "pendente" e o saldo andava duas vezes.
             $sell_transfer = Transaction::where('business_id', $business_id)
                     ->where('type', 'sell_transfer')
@@ -1591,7 +1608,7 @@ class StockTransferController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => $e instanceof \App\Exceptions\PurchaseSellMismatch ? $e->getMessage() : __('messages.something_went_wrong'),
+                'msg' => $e instanceof \App\Exceptions\PurchaseSellMismatch ? $e->getMessage() : (\App\Support\GravacaoSimultanea::mensagemDe($e) ?? __('messages.something_went_wrong')),
             ];
         }
 
