@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Estoque;
 
+use App\Services\Estoque\AvisoDaConferencia;
 use Illuminate\Console\Command;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -14,11 +15,12 @@ use Illuminate\Support\Facades\DB;
  *
  * Só lê. Mostra o código da empresa e quantidades, sem nome, documento nem valor. Percorre todas as empresas
  * de propósito (é conferência da plataforma, rodada no servidor), por isso não há `business_id` de sessão.
- * Sai com 0 quando não há nada fora do lugar e com 1 quando há.
+ * Sai com 0 quando não há nada fora do lugar e com 1 quando há. Com `--avisar` (US-ESTOQUE-097), avisa a equipe da
+ * plataforma e sai com 0 nos dois casos: para o agendador, sair com 1 é rotina que falhou.
  */
 final class ConferirFiliaisCommand extends Command
 {
-    protected $signature = 'estoque:conferir-filiais {--business= : confere uma empresa só}';
+    protected $signature = 'estoque:conferir-filiais {--business= : confere uma empresa só} {--avisar : avisa a equipe da plataforma}';
 
     protected $description = 'Conta, por empresa, saldo e documentos gravados em filial, contato ou produto de outra empresa (só leitura)';
 
@@ -28,13 +30,18 @@ final class ConferirFiliaisCommand extends Command
         'sell_transfer', 'purchase_transfer', 'production_purchase', 'production_sell',
     ];
 
-    public function handle(): int
+    public function handle(AvisoDaConferencia $aviso): int
     {
-        $linhas = [];
+        $linhas = $paraAvisar = [];
         foreach ($this->conferencias() as $nome => $consulta) {
             foreach ($consulta->get() as $r) {
                 $linhas[] = [(int) $r->empresa, $nome, (string) ($r->tipo ?? '-'), (int) $r->quantos];
+                $paraAvisar[(int) $r->empresa][$nome.(isset($r->tipo) ? " ({$r->tipo})" : '')] = ['total' => (int) $r->quantos];
             }
+        }
+        if ($this->option('avisar')) {
+            // Dado de uma empresa apontando para outra: mesma gravidade que a conferência do dinheiro dá.
+            $aviso->avisar('filiais', 'registro de outra empresa', 'estoque:conferir-filiais', $paraAvisar, 'critical');
         }
         if ($linhas === []) {
             $this->info('Nada fora do lugar: todo saldo e documento está em filial, contato e produto da própria empresa.');
@@ -45,7 +52,7 @@ final class ConferirFiliaisCommand extends Command
         $this->table(['Empresa', 'O que', 'Tipo', 'Quantos'], $linhas);
         $this->warn(count(array_unique(array_column($linhas, 0))).' empresa(s) com registro fora do lugar. Nada foi alterado.');
 
-        return self::FAILURE;
+        return $this->option('avisar') ? self::SUCCESS : self::FAILURE;
     }
 
     /** @return array<string, Builder> cada consulta devolve empresa, tipo e quantos */

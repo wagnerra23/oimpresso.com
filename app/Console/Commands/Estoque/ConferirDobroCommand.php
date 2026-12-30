@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Estoque;
 
+use App\Services\Estoque\AvisoDaConferencia;
 use App\Services\Estoque\MovimentosDoEstoque;
 use App\Services\Loja\EstoqueEmTransito;
 use App\Transaction;
@@ -18,17 +19,20 @@ use Illuminate\Support\Facades\DB;
  *
  * Só lê: corrigir saldo gravado é outra decisão. Percorre todas as empresas de propósito e mostra só código, quantidade e
  * datas; com `--business` mostra também os números dos documentos, para conferir um a um.
+ *
+ * Com `--avisar` (US-ESTOQUE-097) olha só os últimos dias, avisa a equipe da plataforma e sai com 0 mesmo quando acha algo:
+ * para o agendador, sair com 1 é rotina que falhou.
  */
 final class ConferirDobroCommand extends Command
 {
-    protected $signature = 'estoque:conferir-dobro {--business= : confere uma empresa só, com os documentos} {--desde= : só a partir desta data (AAAA-MM-DD)}';
+    protected $signature = 'estoque:conferir-dobro {--business= : confere uma empresa só, com os documentos} {--desde= : só a partir desta data (AAAA-MM-DD)} {--avisar : avisa a equipe da plataforma; sem --desde, olha os últimos dias (estoque.conferencia_diaria.dias)}';
 
     protected $description = 'Conta documentos que podem ter mexido no estoque duas vezes (só leitura)';
 
     /** Dois registros iguais a até este tanto de segundos um do outro são o mesmo gesto. */
     private const SEGUNDOS = 120;
 
-    public function __construct(private readonly MovimentosDoEstoque $movimentos)
+    public function __construct(private readonly MovimentosDoEstoque $movimentos, private readonly AvisoDaConferencia $aviso)
     {
         parent::__construct();
     }
@@ -36,20 +40,26 @@ final class ConferirDobroCommand extends Command
     public function handle(): int
     {
         $empresa = $this->option('business') === null ? null : (int) $this->option('business');
-        $desde = $this->option('desde');
-        $achados = [];
+        $avisar = (bool) $this->option('avisar');
+        $desde = $this->option('desde') ?? ($avisar ? now()->subDays((int) config('estoque.conferencia_diaria.dias', 2))->toDateString() : null);
+        $achados = $paraAvisar = [];
         foreach ($this->sinais() as $sinal => [$consulta, $quando]) {
             $consulta->when($empresa !== null, fn ($q) => $q->where('empresa.id', $empresa))->when($desde !== null, fn ($q) => $q->where($quando, '>=', (string) $desde));
             $casos = DB::query()->fromSub($consulta, 'c')->orderBy('empresa')->orderBy('documento')->get();
             foreach ($casos->groupBy('empresa') as $codigo => $doGrupo) {
+                $paraAvisar[(int) $codigo][$sinal] = ['total' => $doGrupo->count(), 'registros' => $doGrupo->pluck('documento')->take(-5)->values()->all()];
                 $achados[] = [$codigo, $sinal, $doGrupo->count(), substr((string) $doGrupo->min('quando'), 0, 10), substr((string) $doGrupo->max('quando'), 0, 10),
                     ...($empresa === null ? [] : [$doGrupo->pluck('documento')->implode(', ')])];
             }
         }
         // Devolução ou ordem gravada em dobro pode não deixar marca no documento: só o saldo do produto conta (UC-EST-71).
         foreach ($this->saldos($empresa, $desde) as $codigo => $doGrupo) {
+            $paraAvisar[$codigo]['Produto com saldo diferente dos documentos'] = ['total' => $doGrupo->count(), 'registros' => $doGrupo->pluck('sub_sku')->take(-5)->values()->all()];
             $achados[] = [$codigo, 'Produto com saldo diferente dos documentos', $doGrupo->count(), substr((string) $doGrupo->min('ultimo'), 0, 10), substr((string) $doGrupo->max('ultimo'), 0, 10),
                 ...($empresa === null ? [] : [$doGrupo->map(fn ($s) => "{$s->sub_sku} ({$s->filial}): ".(float) $s->saldo.' no saldo, '.(float) $s->pelos_documentos.' pelos documentos')->implode('; ')])];
+        }
+        if ($avisar) {
+            $this->aviso->avisar('dobro', 'movimento em dobro', 'estoque:conferir-dobro', $paraAvisar);
         }
         if ($achados === []) {
             $this->info('Nenhum documento com sinal de estoque em dobro, e o saldo de cada produto bate com os documentos.');
@@ -61,7 +71,7 @@ final class ConferirDobroCommand extends Command
         $this->warn('Nada foi alterado. É sinal, não prova: confira o saldo do produto antes de corrigir.');
         $this->line('Saldo diferente dos documentos também aparece onde o saldo foi acertado à mão ou veio de importação.');
 
-        return self::FAILURE;
+        return $avisar ? self::SUCCESS : self::FAILURE;
     }
 
     /**
