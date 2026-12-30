@@ -2116,7 +2116,7 @@ class SellPosController extends Controller
                 \App\Support\GravacaoSimultanea::abrir(function () use ($business_id, $osDaVenda, $contadores, $transaction_before, $saldos) {
                     app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, ...$osDaVenda); // a OS antes do saldo
                     $contadores === null || $this->transactionUtil->travarContadores($contadores);
-                    DB::table('transactions')->where('business_id', $business_id)->where('id', $transaction_before->id)->lockForUpdate()->value('id'); // a venda antes do saldo, como na devolução
+                    \App\Support\GravacaoSimultanea::travarLido($transaction_before); // a venda antes do saldo, como na devolução (UC-VNUM-04)
                     $this->productUtil->travarSaldosLidos($saldos);
                 });
 
@@ -2364,7 +2364,7 @@ class SellPosController extends Controller
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $output = ['success' => 0,
                 // UC-DRAFT-05: a recusa por margem diz ao vendedor o que fazer.
-                'msg' => ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable || $e instanceof \App\Exceptions\PurchaseSellMismatch || $e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException)
+                'msg' => ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable || $e instanceof \App\Exceptions\PurchaseSellMismatch || $e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException || $e instanceof \App\Exceptions\VendaMudou)
                     ? $e->getMessage() : (\App\Support\GravacaoSimultanea::mensagemDe($e) ?? __('messages.something_went_wrong')),
             ];
         }
@@ -3845,7 +3845,7 @@ class SellPosController extends Controller
             \App\Support\GravacaoSimultanea::abrir(function () use ($business_id, $transaction, $contadores, $saldos) {
                 app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, $transaction->getAttribute('repair_job_sheet_id')); // UC-JSP-12: a OS antes do saldo
                 $this->transactionUtil->travarContadores($contadores);
-                DB::table('transactions')->where('business_id', $business_id)->where('id', $transaction->id)->lockForUpdate()->value('id'); // a venda antes do saldo
+                \App\Support\GravacaoSimultanea::travarLido($transaction); // a venda antes do saldo, e só se ainda é a que foi lida (UC-VNUM-04)
                 $this->productUtil->travarSaldosLidos($saldos);
             });
             //Check if there is a open register, if no then redirect to Create Register screen.
@@ -3971,6 +3971,9 @@ class SellPosController extends Controller
 
             $output = $this->comAvisoDaSerie(['success' => 1, 'msg' => __('lang_v1.converted_to_invoice_successfully', ['invoice_no' => $transaction->invoice_no])],
                 app(\App\Services\Suprimentos\SeriesDaVenda::class)->aviso((int) $transaction->id));
+        } catch (\App\Exceptions\VendaMudou $e) { // duas pessoas converteram juntas: a mesma resposta da 2ª conversão (UC-QUO-04)
+            DB::rollBack();
+            abort(409, $e->getMessage());
         } catch (\Exception $e) { // a recusa volta com o motivo, em vez de erro 500
             DB::rollBack();
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());

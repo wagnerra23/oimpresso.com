@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Exceptions\VendaMudou;
 use App\Support\GravacaoSimultanea;
 use App\Transaction;
 use App\Utils\ProductUtil;
@@ -16,7 +17,7 @@ use Tests\Support\EstoqueFixture;
 use Tests\Support\TelasJuntas;
 
 /**
- * UC-VNUM-01 a 03: vendas fechadas no mesmo instante saem com números diferentes, em sequência e sem buraco, e nenhuma se perde.
+ * UC-VNUM-01 a 04: vendas fechadas no mesmo instante saem com números diferentes, em sequência e sem buraco, e nenhuma se perde.
  *
  * São processos de verdade, cada um com a sua conexão, então os dados precisam estar gravados: sem DatabaseTransactions, e
  * o `afterEach` apaga tudo o que o teste criou.
@@ -125,6 +126,36 @@ it('UC-VNUM-03 · três caixas gravam pela tela no mesmo instante: as três vend
         ->and((float) DB::table('transaction_payments')->whereIn('transaction_id', $vendas)->where('is_return', 0)->sum('amount'))->toBe(60.0, '3 × 20')
         ->and(DB::table('transaction_payments')->whereIn('transaction_id', $vendas)->where('is_return', 0)->distinct()->count('payment_ref_no'))->toBe(3);
 });
+
+it('UC-VNUM-04 · o mesmo orçamento convertido por duas pessoas juntas vira uma venda só', function (string $segunda) use ($sequencia) {
+    $empresa = $this->seededTenant();
+    $caixa = $this->usuarioComPermissoes(['access_all_locations', 'sell.create', 'sell.update', 'direct_sell.access'], $empresa);
+    $peca = EstoqueFixture::variableProduct($this->biz, 2);
+    Lojas::abastecer($peca, 0, $this->local, 10);
+    Lojas::entrar($this, $caixa);
+    $this->post('/pos', Lojas::venda($peca, 0, $this->local, $this->cliente, 3, ['status' => 'quotation', 'payment' => []]));
+    $orcamento = DB::table('transactions')->where('location_id', $this->local)->where('type', 'sell')->first(['id', 'status']);
+    expect($orcamento?->status)->toBe('draft')->and(EstoqueFixture::currentStock($peca, 0, $this->local))->toBe(10.0);
+    $linha = (int) DB::table('transaction_sell_lines')->where('transaction_id', $orcamento->id)->value('id');
+    $converter = ["/sells/convert-to-draft/{$orcamento->id}", [], [], [], 'GET'];
+    $editar = Lojas::venda($peca, 0, $this->local, $this->cliente, 3);
+    $editar['products'][0]['transaction_sell_lines_id'] = $linha;
+    $corrida = new CorridaDeCaixas();
+
+    // As duas já leram o orçamento em aberto quando a venda é solta; a segunda espera a primeira.
+    $deu = $corrida->juntos((int) $caixa->id, [$converter, $segunda === 'converter' ? $converter : ["/pos/{$orcamento->id}", $editar, [], [], 'PUT']],
+        "SELECT id FROM transactions WHERE id = {$orcamento->id}", emOrdem: true);
+
+    $vendido = (float) DB::table('transaction_sell_lines')->where('transaction_id', $orcamento->id)->sum('quantity');
+    expect((int) ($deu[0]['status']['success'] ?? -1))->toBe(1, implode(' | ', $corrida->respostas))
+        ->and($vendido)->toBe(3.0)
+        ->and(EstoqueFixture::currentStock($peca, 0, $this->local))->toBe(7.0, '10 − 3, uma vez só: '.implode(' | ', $corrida->respostas))
+        ->and((float) DB::table('purchase_lines')->where('variation_id', $peca->variations[0]['variation_id'])->sum('quantity_sold'))->toBe(3.0, 'pelos lotes')
+        ->and(($this->numeros)())->toBe($sequencia(1))
+        ->and((int) DB::table('invoice_schemes')->where('id', $this->scheme)->value('invoice_count'))->toBe(1);
+    $segunda === 'converter' ? expect($deu[1]['http'])->toBe(409, $corrida->respostas[1])
+        : expect((int) ($deu[1]['status']['success'] ?? -1))->toBe(0, $corrida->respostas[1])->and($deu[1]['status']['msg'])->toBe((new VendaMudou())->getMessage());
+})->with(['as duas pelo botão Converter' => ['converter'], 'uma pelo botão, outra fechando pela edição' => ['editar']]);
 
 it('UC-VNUM-03 · quem trava na ordem inversa causa impasse: a venda ainda não gravou nada, tenta de novo e entra', function () use ($sequencia) {
     $peca = EstoqueFixture::variableProduct($this->biz, 2);

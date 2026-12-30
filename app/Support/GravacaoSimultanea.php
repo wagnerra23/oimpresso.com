@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Exceptions\VendaMudou;
+use App\Transaction;
 use Illuminate\Database\ConcurrencyErrorDetector;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -43,6 +45,18 @@ final class GravacaoSimultanea
                     throw $e;
                 }
             }
+        }
+    }
+
+    /**
+     * Trava a venda que já foi lida e recusa se outra pessoa a gravou nesse meio-tempo (UC-VNUM-04). A
+     * trava sozinha não basta: quem esperou a vez segue com a situação de antes, e o mesmo orçamento viraria venda duas vezes.
+     */
+    public static function travarLido(Transaction $lido): void
+    {
+        $agora = DB::table('transactions')->where('business_id', $lido->getRawOriginal('business_id'))->where('id', $lido->getKey())->lockForUpdate()->first(['status', 'updated_at']);
+        if ($agora === null || $agora->status !== $lido->getRawOriginal('status') || (string) $agora->updated_at !== (string) $lido->getRawOriginal('updated_at')) {
+            throw new VendaMudou();
         }
     }
 
