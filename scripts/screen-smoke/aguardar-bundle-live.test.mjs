@@ -17,6 +17,11 @@
  *     DOIS jobs e executado com `bash -e <arquivo>`. Só o intervalo entre tentativas é trocado.
  * Sem js-yaml: a lane governance-script-tests não instala dependência (parsing por indentação).
  *
+ * NUNCA SAI DA MÁQUINA: a camada A passa --url; a B depende de SMOKE_BASE_URL, porque o passo
+ * não passa --url, e por isso não executa contra uma sonda que não lê a variável. Em 2026-12-30
+ * rodei este teste contra a sonda anterior ao conserto (URL de produção fixa no código) e ela
+ * leu https://oimpresso.com/login em vez do servidor local.
+ *
  * Uso: node scripts/screen-smoke/aguardar-bundle-live.test.mjs
  */
 
@@ -135,7 +140,7 @@ function executar(cmd, argv, env) {
 const DEPLOY = ['--deploy-run-number', String(N), '--deploy-sha', SHA];
 const sonda = (cen, extra = DEPLOY) => {
   c = cen;
-  return executar(process.execPath, [SONDA, '--manifest-dir', '_deploy_build', '--tentativas', '3', '--intervalo', '0', ...extra], {});
+  return executar(process.execPath, [SONDA, '--manifest-dir', '_deploy_build', '--url', `${ORIGEM}/login`, '--tentativas', '3', '--intervalo', '0', ...extra], {});
 };
 const comNovo = (over = {}) => cenario({ novos: [run(N + 1, C1)], commits: [C1], ...over });
 
@@ -215,6 +220,7 @@ const passo = (corpo, cen, evento = 'workflow_run') => {
 };
 
 const yaml = readFileSync(WF, 'utf8');
+const sondaFicaLocal = /process\.env\.SMOKE_BASE_URL/.test(readFileSync(SONDA, 'utf8'));
 for (const job of ['smoke', 'smoke-clientes']) {
   console.log(`B. passo do workflow, job ${job} (bash -e)`);
   const passos = passosDoJob(yaml, job);
@@ -225,8 +231,12 @@ for (const job of ['smoke', 'smoke-clientes']) {
   const corpo = p.run.replace(/--intervalo [0-9]+/, '--intervalo 0');
   ok(corpo !== p.run, 'o passo passa --intervalo à sonda (o teste troca só esse valor)');
   ok(p.id === 'bundle' && p.env.includes('github.event.workflow_run.run_number') && p.env.includes('github.event.workflow_run.head_sha') && p.env.includes('GH_TOKEN'), 'id: bundle, e o env entrega número e commit do deploy e o token');
+  ok(sondaFicaLocal, 'a sonda lê SMOKE_BASE_URL (sem isso o passo consultaria a produção real: não executo)');
+  if (!sondaFicaLocal) continue;
 
   r = await passo(corpo, comNovo());
+  ok(c.pedidos.login > 0, 'o passo consultou o servidor local, não a produção');
+  if (c.pedidos.login === 0) continue;
   ok(r.rc === 0, `com deploy mais novo: o passo NÃO fica vermelho (rc ${r.rc})`);
   ok(/^medir=false$/m.test(r.saidas) && !r.saida.includes('::error'), 'com deploy mais novo: medir=false, sem ::error::');
   ok(r.resumo.includes('NÃO MEDIDO') && r.resumo.includes('Isto não é verde') && /^- Telas /m.test(r.resumo), 'com deploy mais novo: resumo diz NÃO MEDIDO, "Isto não é verde" e quem mede as telas');
