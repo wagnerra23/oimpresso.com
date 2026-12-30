@@ -35,11 +35,10 @@ final class RegistroDeAtendimento
     /** O cliente escreveu: abre o atendimento, se não houver, e a equipe passa a dever resposta. @return array{id: int, novo: bool} */
     public function clienteEscreveu(int $biz, int $conversaId, Carbon $quando): array
     {
-        $quando = $this->horario->noFuso($biz, $quando);
-
         return DB::transaction(function () use ($biz, $conversaId, $quando) {
             // Conversa travada: duas mensagens juntas abrem um atendimento só.
             $c = DB::table('conversations')->where('business_id', $biz)->where('id', $conversaId)->lockForUpdate()->first(['channel_id', 'contact_id', 'assigned_user_id', 'queue_override']);
+            $quando = $this->horario->noFuso($biz, $quando); // depois da trava, que tem de ser a primeira leitura
             $a = $this->aberto($biz, $conversaId);
             $novo = $a === null;
             if ($novo) {
