@@ -22,9 +22,11 @@ related_adrs: [0476-vivafibro-cobranca-teste-gratis-e-somente-leitura, 0473-camp
 ## 1. O que roda todo dia (código, `app/Console/Kernel.php`)
 
 - `backup:clean` 01:00 e `backup:run` 01:30 (spatie/laravel-backup, `config/backup.php`):
-  zip com o dump do banco + os anexos (uploads, disks `arquivos`, `vault`, `nfe_fiscal` e `public`) no
-  disk `BACKUP_DISK`. Ficam de fora, de propósito, o `.env` e os certificados A1 (`nfe_certs`): segredo
-  mora no Vaultwarden.
+  zip com o dump do banco + os anexos (uploads, disks `arquivos`, `vault`, `nfe_fiscal`, `public`,
+  `whatsapp_midia` e `essentials_privado`) no disk `BACKUP_DISK`. Ficam de fora, de propósito, o `.env`, os
+  certificados A1 (`nfe_certs`) e os do banco (`cobranca`): segredo mora no Vaultwarden. Também fica fora
+  `copias_da_empresa`, que é cópia temporária. O `BackupSegurancaTest` reprova disco local novo que não esteja na cópia nem
+  nessa lista. Os zips de 2026-12-29 até a correção entrar no ar não têm a mídia do Whatsapp.
 - `backup:monitor` avisa por e-mail (`BACKUP_NOTIFICATION_MAIL_TO`) quando o backup envelhece.
 
 ## 2. O que mudou com a ADR 0473 (cifra do texto clínico)
