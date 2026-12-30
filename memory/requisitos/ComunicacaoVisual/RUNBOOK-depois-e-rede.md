@@ -26,7 +26,8 @@ owner: W
 ## 1. Ligar e desligar
 
 Chaves `manutencao`, `rede_de_lojas`, `pontos_instalados`, `terceirizados`, `portfolio`, `atencao_do_dia`,
-`simular_arte` e `ia_da_rua`, em Materiais ou pelo comando `comunicacao-visual:funcoes`. Desligada, tudo responde 404,
+`simular_arte` e `ia_da_rua`, em Materiais ou pelo comando `comunicacao-visual:funcoes`. Já vêm ligadas em quem tem o
+pacote e nunca escolheu (US-COMVIS-089). Desligada, tudo responde 404,
 inclusive o link que já foi mandado. A garantia por parte só é fixada nas entregas feitas depois de ligar.
 
 Na atenção do dia, cada aviso segue também a chave da função dele. O terceiro atrasado, o terceiro que ameaça a

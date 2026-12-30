@@ -111,7 +111,7 @@ lifecycle: ativo
 | `governance-gate.yml` | pr | `memory/decisions/0147-cascade-review-defesa-drift-time-mcp.md` +59 | Governance Gate (pre-merge) |
 | `governance-pest.yml` | pr+push+manual | `memory/requisitos/Governance/BRIEFING.md` +1 | Governance · Pest (MySQL) |
 | `governance-script-tests.yml` | pr+manual | `memory/decisions/0315-design-sync-claude-design-vs-cowork-charter.md` +66 | Governance script tests (advisory · scripts/governance/*.test.mjs — Onda 1) |
-| `grafica-funcoes.yml` | manual | `memory/requisitos/ComunicacaoVisual/SCOPE.md` | Gráfica — mostra, liga e desliga as funções da Comunicação Visual por empresa: roda comunicacao-visual:funcoes no Hostinger via SSH, só sob demanda; sem ligar/desligar só… |
+| `grafica-funcoes.yml` | manual | `memory/requisitos/ComunicacaoVisual/RUNBOOK-ordens.md` +1 | Gráfica — mostra, liga e desliga as funções da Comunicação Visual por empresa: roda comunicacao-visual:funcoes no Hostinger via SSH, só sob demanda; sem ligar/desligar só… |
 | `guards-meta-gate.yml` | pr+push+manual | `memory/reference/FLUXO-DESIGN.md` +1 | Guards meta-gate (vitest · casos + domínio · funde casos-meta + dominio-meta) |
 | `handoff-integrity.yml` | pr+push+manual | `memory/decisions/0400-handoff-integrity-required-emenda-0314.md` +10 | Handoff Integrity (advisory · fila ↔ prompts) |
 | `handoff-scope-guard.yml` | pr+manual | `memory/requisitos/_DesignSystem/SPEC.md` +5 | Handoff Scope Guard (files_json · escopo duro do handoff de design, ADR 0283 Fase 0) |

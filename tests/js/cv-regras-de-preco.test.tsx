@@ -2,6 +2,7 @@
  * Regras de preço na calculadora e o dia a dia da OS, nas telas da gráfica pequena.
  *   UC-CVREG-01 · função desligada: nada novo na tela e o pedido ao servidor é o de sempre;
  *   UC-CVREG-14 · ligada: a tela confere sozinha e mostra a conta do servidor, sem refazer a regra aqui;
+ *   UC-CVREG-23 · ligada: "Salvar orçamento" clicado antes da conferência automática grava, numa conferência só;
  *   UC-CVFAC-13 · letra caixa sem preço por m²: calcula pela altura e deixa conferir;
  *   UC-CVDIA-01, 05, 07 · os blocos da ficha aparecem só com a função ligada.
  * O que NÃO prova: a conta (Pest RegrasDePrecoContratoTest) e a regra da OS (DiaADiaDaOsContratoTest).
@@ -73,6 +74,25 @@ describe('calculadora', () => {
     fireEvent.change(screen.getByLabelText('Preço por metro quadrado'), { target: { value: '60' } });
     await waitFor(() => expect(f).toHaveBeenCalledTimes(2), { timeout: 2000 });
     expect(JSON.parse(f.mock.calls[1]![1].body).itens[0]).toMatchObject({ preco_automatico: false, preco_unitario_m2: 60 });
+  });
+
+  it('UC-CVREG-23 · ligada: salvar logo depois de mudar grava, com uma conferência só', async () => {
+    // O servidor leva mais que o meio segundo da conferência automática: era quando ela passava na frente da conferência
+    // do "Salvar", a resposta do Salvar era jogada fora e o orçamento não era gravado, sem aviso na tela.
+    const conta = { subtotal: 45, acabamentos: 0, total: 45, itens: [{ area_m2: 1, subtotal: 45, preco_unitario_m2: 45 }], avisos: [] };
+    const responde = (status: number, corpo: unknown, ms: number) => new Promise((ok) => setTimeout(() => ok({ ok: true, status, json: () => Promise.resolve(corpo) }), ms));
+    const f = vi.fn((url: string) => (String(url).endsWith('/calcular') ? responde(200, conta, 700) : responde(201, { id: 7, numero: 'ORC-7', status: 'rascunho' }, 0)));
+    vi.stubGlobal('fetch', f);
+    render(<Index podeCriar materiais={MATERIAIS} recentes={[]} regrasDePreco={REGRAS} />);
+    fireEvent.change(screen.getByLabelText('Material'), { target: { value: '9' } });
+    fireEvent.click(screen.getByRole('button', { name: /Salvar orçamento/ })); // antes do meio segundo
+    const para = (fim: string) => f.mock.calls.filter(([url]) => String(url).endsWith(fim));
+    await waitFor(() => expect(para('/orcamentos')).toHaveLength(1), { timeout: 3000 });
+    expect(para('/calcular')).toHaveLength(1);
+    expect(JSON.parse((para('/orcamentos')[0]![1] as { body: string }).body)).toEqual(JSON.parse((para('/calcular')[0]![1] as { body: string }).body));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Aprovar e criar OS/ })).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 700));
+    expect(para('/calcular')).toHaveLength(1); // gravado e igual à tela: não confere de novo
   });
 
   it('UC-CVFAC-13 · letra caixa: sem preço por m², a tela calcula pela altura e deixa conferir', async () => {

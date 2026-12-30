@@ -18,6 +18,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
 use Modules\ComunicacaoVisual\Services\CatalogoInicial;
 use Modules\ComunicacaoVisual\Services\CatalogoPronto;
 use Modules\ComunicacaoVisual\Services\MaterialComEstoque;
+use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 
 /**
  * US-COMVIS-002 — catálogo de materiais e acabamentos da empresa (auditoria de uso 2026-12-06, lacuna B2).
@@ -55,6 +56,7 @@ class CatalogoController extends Controller
     {
         $biz = $this->empresa();
         $this->catalogoInicial->garantirAoAbrir($biz);
+        app(RecursosDaGrafica::class)->ligarPorPadraoAoAbrir($biz); // UC-CVMUD-22
 
         return Inertia::render('ComunicacaoVisual/Materiais', [
             'bizName' => session('business.name', 'oimpresso'),
@@ -73,7 +75,7 @@ class CatalogoController extends Controller
                 ->get()->map(fn (Acabamento $a) => $this->formatoAcabamento($a))->values()),
             'podeEstoque' => ['controlar' => $this->pode(['product.update']), 'lancar' => $this->pode(['product.opening_stock'])],
             'regrasDePreco' => RegraDePrecoController::paraTela($biz, false),
-            'funcoes' => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->paraTela($biz),
+            'funcoes' => app(RecursosDaGrafica::class)->paraTela($biz),
             'sugestao' => Inertia::defer(fn () => $this->catalogoPronto->sugestao($biz) + ['podeCriarProduto' => $this->podeCriarProduto()]),
         ]);
     }

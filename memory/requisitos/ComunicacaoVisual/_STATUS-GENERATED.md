@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 87 |
+| US no SPEC | 89 |
 | CU no SDD | 10 |
 | Telas (.tsx) | 23 |
 | Telas com `casos.md` | 23 |
-| UC declarados | 615 |
-| UC com teste que os cita | 615 |
+| UC declarados | 626 |
+| UC com teste que os cita | 626 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -29,6 +29,7 @@ authority: generated
 |---|---|
 | `US-COMVIS-085` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Guardar o material para a OS aprovada — **P1** |
 | `US-COMVIS-086` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Metro real da bobina, dividido entre as OS — **P1** |
+| `US-COMVIS-088` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Uma empresa não vê nem altera orçamento, OS e produção de ou |
 
 ### Backlog — NÃO é lacuna
 
@@ -56,7 +57,6 @@ authority: generated
 | US-COMVIS-026 | `desconhecido` | Cancelar a OS com a produção começada — **P0** |
 | US-COMVIS-028 | `desconhecido` | Entrega em partes com etiqueta por volume — **P1** |
 | US-COMVIS-029 | `desconhecido` | Pendências antes de instalar — **P1** |
-| US-COMVIS-031 | `desconhecido` | Avisar o cliente que está pronto — **P1** |
 | US-COMVIS-032 | `desconhecido` | Regras de preço da gráfica — **P0** |
 | US-COMVIS-033 | `desconhecido` | Modelo de produto composto — **P1** |
 | US-COMVIS-034 | `desconhecido` | Garantia por material — **P2** |
@@ -288,7 +288,10 @@ authority: generated
 | UC-CVFEC-04 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVFEC-05 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVFEC-06 | Ordem | 🧪 aguarda veredito da lane |
-| UC-CVFEC-07 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVFEC-07 | Materiais | 🧪 aguarda veredito da lane |
+| UC-CVFEC-08 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVFEC-09 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVFEC-10 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVFIC-01 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVFIC-02 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVFIC-03 | Ordem | 🧪 aguarda veredito da lane |
@@ -363,6 +366,7 @@ authority: generated
 | UC-CVLIB-04 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVLIB-05 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVLIB-06 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVLIB-07 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMAN-01 | Manutencao | 🧪 aguarda veredito da lane |
 | UC-CVMAN-02 | Manutencao | 🧪 aguarda veredito da lane |
 | UC-CVMAN-03 | Manutencao | 🧪 aguarda veredito da lane |
@@ -429,9 +433,14 @@ authority: generated
 | UC-CVMUD-18 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMUD-19 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMUD-20 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-21 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-22 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-23 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMUD-24 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMUD-25 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMUD-26 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-27 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-28 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVNUM-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVNUM-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVOS-01 | Index | 🧪 aguarda veredito da lane |
@@ -498,6 +507,7 @@ authority: generated
 | UC-CVPNL-22 | Painel | 🧪 aguarda veredito da lane |
 | UC-CVPNL-23 | Painel | 🧪 aguarda veredito da lane |
 | UC-CVPNL-24 | Painel | 🧪 aguarda veredito da lane |
+| UC-CVPNL-25 | Painel | 🧪 aguarda veredito da lane |
 | UC-CVPOS-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVPOS-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVPOS-03 | Index | 🧪 aguarda veredito da lane |
@@ -563,6 +573,7 @@ authority: generated
 | UC-CVREG-17 | Index | 🧪 aguarda veredito da lane |
 | UC-CVREG-21 | Materiais | 🧪 aguarda veredito da lane |
 | UC-CVREG-22 | Materiais | 🧪 aguarda veredito da lane |
+| UC-CVREG-23 | Index | 🧪 aguarda veredito da lane |
 | UC-CVRES-01 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVRES-02 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVRES-03 | Ordem | 🧪 aguarda veredito da lane |
