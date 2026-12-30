@@ -124,6 +124,8 @@ O job espera runner de minutos a horas. Quando chega ao passo "Aguardar produç�
 
 "Deploy mais novo" = run de `deploy.yml` com número maior que o do deploy que disparou o smoke, `completed` e `success`. A pergunta vai ao GitHub por duas vias (listagem do workflow e consulta por commit); o vermelho de "bundle antigo" só sai com as duas completas e sem nenhum deploy mais novo.
 
+A sonda sai com 3 na primeira resposta que traz outro bundle. Página de manutenção (HTTP 503, sem bundle) não conta como outro bundle: ela segue esperando, porque deploys seguidos que não mexem no front têm o mesmo bundle e o deste deploy pode voltar ao ar. Se voltar, o smoke roda.
+
 Medição que motivou (28 a 30/12/2026): 184 runs do workflow, 26 falhas deste passo, as 26 com deploy mais novo concluído antes de o passo terminar. Teste: `node scripts/screen-smoke/aguardar-bundle-live.test.mjs`.
 
 ---

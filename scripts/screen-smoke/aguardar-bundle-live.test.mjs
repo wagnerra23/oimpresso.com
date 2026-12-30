@@ -59,7 +59,7 @@ const run = (numero, sha, extra = {}) => ({
 
 /**
  * Um cenário = o que "produção" serve a cada pedido e o que a "API" sabe.
- *   servido(n)  bundle no n-ésimo pedido a /login
+ *   servido(n)  bundle no n-ésimo pedido a /login; null = página de manutenção (503, sem bundle)
  *   novos       runs de deploy além do #N e do #N-1 (lista, ou função dos pedidos já feitos)
  *   commits     commits do main depois do deploy deste run (antigo → novo)
  *   listagem    'em-dia' · 'sem-os-novos' (retrato de antes deles) · 'antiga' (de antes do #N)
@@ -85,7 +85,9 @@ const servidor = createServer((req, res) => {
   };
   if (u.pathname === '/login') {
     c.pedidos.login++;
-    return envia(200, `<script type="module" src="/build-inertia/${c.servido(c.pedidos.login)}"></script>`, 'text/html');
+    const bundle = c.servido(c.pedidos.login);
+    if (!bundle) return envia(503, '<html><body>Atualizando o sistema</body></html>', 'text/html');
+    return envia(200, `<script type="module" src="/build-inertia/${bundle}"></script>`, 'text/html');
   }
   c.pedidos.api.push(u.pathname + u.search);
   if (c.api === 'fora') return envia(500, { message: 'erro' });
@@ -185,6 +187,15 @@ r = await sonda(cenario({ novos: (p) => [run(N + 1, C1, p.login < 3 ? andando : 
 ok(r.rc === 3 && c.pedidos.login === 3, 'em andamento na 1ª consulta e success no fim: sai 3 na conferência final');
 r = await sonda(cenario({ servido: (n) => (n < 3 ? OUTRO : MEU) }));
 ok(r.rc === 0 && c.pedidos.api.length > 0, 'cache alcança na 3ª tentativa: a espera continua valendo, sai 0');
+
+// Página de manutenção (503, sem bundle) não é "outro bundle": com deploy mais novo já
+// concluído a sonda segue esperando, porque o bundle deste deploy pode voltar e ser medido.
+r = await sonda(comNovo({ servido: (n) => (n < 3 ? null : MEU) }));
+ok(r.rc === 0 && c.pedidos.api.length === 0, `manutenção e depois o bundle deste deploy, com deploy mais novo: mede, sai 0 (saiu ${r.rc})`);
+r = await sonda(comNovo({ servido: () => null }));
+ok(r.rc === 3 && c.pedidos.login === 3, `manutenção até o fim, com deploy mais novo: sai 3 só na conferência final (saiu ${r.rc})`);
+r = await sonda(comNovo({ servido: (n) => (n < 2 ? null : OUTRO) }));
+ok(r.rc === 3 && c.pedidos.login === 2, `manutenção e depois outro bundle, com deploy mais novo: sai 3 nessa tentativa (saiu ${r.rc})`);
 
 // ── B. O passo do workflow, como o runner roda ───────────────────────────────
 function passosDoJob(texto, job) {

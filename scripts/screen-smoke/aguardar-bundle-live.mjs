@@ -24,7 +24,9 @@
 // primeira tentativa); nenhuma era bundle antigo. Por isso,
 // antes de acusar, o script pergunta ao GitHub se existe run de deploy.yml com número maior
 // que o deste deploy e `success`. Pergunta na primeira resposta com outro bundle (sai na
-// hora se já foi substituído) e de novo quando as tentativas acabam.
+// hora se já foi substituído) e de novo quando as tentativas acabam. Página SEM bundle
+// (503 de manutenção de outro deploy) não adianta a pergunta: deploys seguidos que não mexem
+// no front têm o mesmo bundle, e o deste deploy pode voltar ao ar e ser medido.
 // A pergunta vai por DUAS vias, porque a API de Actions serve retrato atrasado (§5
 // 2026-08-13 e 2026-10-01): a listagem do workflow e a consulta por commit (compare +
 // actions/runs?head_sha=, paginada). Retrato atrasado só erra para menos, então deploy mais
@@ -296,8 +298,9 @@ async function main() {
       const html = await r.text();
       respondeu = true;
       if (htmlServe(html, file)) { console.log(`tentativa ${i}: produção serve ${file} — código do deploy no ar.`); return 0; }
-      servido = entradasNoHtml(html).join(', ') || '(nenhuma entrada app-*.js)';
-      outro = true;
+      const vistos = entradasNoHtml(html);
+      servido = vistos.join(', ') || '(nenhuma entrada app-*.js)';
+      outro = vistos.length > 0;
       console.log(`tentativa ${i}: HTTP ${r.status}, produção serve ${servido}`);
     } catch (e) {
       console.log(`tentativa ${i}: sem resposta (${e.message})`);
