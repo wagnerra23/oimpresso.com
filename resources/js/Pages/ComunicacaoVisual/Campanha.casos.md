@@ -5,7 +5,7 @@ irmaos: Campanha.charter.md (lei) · Campanha.tsx (código)
 tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Dado/Quando/Então)
 por_que: loja que falhou calada só aparece no dia da inauguração.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-30"
 last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
@@ -93,7 +93,7 @@ Status: 🧪
 
 ### UC-CVRED-12 · Faturar as concluídas · `must` `[V0]`
 
-**Dado** só a venda da OS ligada **Então** nada cobra por loja: nem o botão, nem concluir ou cancelar a OS da loja. Com a chave própria ligada pelo administrador, só as concluídas viram venda; as outras dizem por quê.
+**Dado** só a venda da OS ligada **Então** nada cobra por loja: nem o botão, nem concluir ou cancelar a OS da loja. Com a chave própria ligada, só as concluídas viram venda; as outras dizem por quê. Desde 2026-12-30 a chave própria nasce ligada em quem tem o pacote (US-COMVIS-088); só o administrador liga ou desliga.
 Teste: `RedeDeLojasContratoTest`.
 
 Status: 🧪

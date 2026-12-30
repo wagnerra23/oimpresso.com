@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 10 |
 | Telas (.tsx) | 23 |
 | Telas com `casos.md` | 23 |
-| UC declarados | 614 |
-| UC com teste que os cita | 614 |
+| UC declarados | 621 |
+| UC com teste que os cita | 621 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -57,7 +57,6 @@ authority: generated
 | US-COMVIS-027 | `desconhecido` | Serviço de terceiro e equipamento alugado na OS — **P1** |
 | US-COMVIS-028 | `desconhecido` | Entrega em partes com etiqueta por volume — **P1** |
 | US-COMVIS-029 | `desconhecido` | Pendências antes de instalar — **P1** |
-| US-COMVIS-031 | `desconhecido` | Avisar o cliente que está pronto — **P1** |
 | US-COMVIS-032 | `desconhecido` | Regras de preço da gráfica — **P0** |
 | US-COMVIS-033 | `desconhecido` | Modelo de produto composto — **P1** |
 | US-COMVIS-034 | `desconhecido` | Garantia por material — **P2** |
@@ -285,7 +284,10 @@ authority: generated
 | UC-CVFEC-04 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVFEC-05 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVFEC-06 | Ordem | 🧪 aguarda veredito da lane |
-| UC-CVFEC-07 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVFEC-07 | Materiais | 🧪 aguarda veredito da lane |
+| UC-CVFEC-08 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVFEC-09 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVFEC-10 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVFIC-01 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVFIC-02 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVFIC-03 | Ordem | 🧪 aguarda veredito da lane |
@@ -360,6 +362,7 @@ authority: generated
 | UC-CVLIB-04 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVLIB-05 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVLIB-06 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVLIB-07 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMAN-01 | Manutencao | 🧪 aguarda veredito da lane |
 | UC-CVMAN-02 | Manutencao | 🧪 aguarda veredito da lane |
 | UC-CVMAN-03 | Manutencao | 🧪 aguarda veredito da lane |
@@ -432,6 +435,8 @@ authority: generated
 | UC-CVMUD-24 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMUD-25 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMUD-26 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-27 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-28 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVNUM-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVNUM-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVOS-01 | Index | 🧪 aguarda veredito da lane |
@@ -498,6 +503,7 @@ authority: generated
 | UC-CVPNL-22 | Painel | 🧪 aguarda veredito da lane |
 | UC-CVPNL-23 | Painel | 🧪 aguarda veredito da lane |
 | UC-CVPNL-24 | Painel | 🧪 aguarda veredito da lane |
+| UC-CVPNL-25 | Painel | 🧪 aguarda veredito da lane |
 | UC-CVPOS-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVPOS-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVPOS-03 | Index | 🧪 aguarda veredito da lane |

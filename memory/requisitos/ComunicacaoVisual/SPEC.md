@@ -1452,9 +1452,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVMUD-12.
+> Contrato: UC-CVMUD-12 e 28.
 
-**Aceite:** Evento ao chegar à etapa Entrega, uma vez, só com a função ligada e com o opt-in do cliente.
+**Aceite:** Evento ao chegar à etapa Entrega, uma vez, só com a função ligada. O aviso sai para o cliente com celular que não recusou WhatsApp (recusa gravada bloqueia; cadastro sem resposta permite), pelo canal de saída padrão da empresa, e passa pela trava geral de envio a cliente (`ENVIO_CLIENTE_TRAVA`, ligada por padrão). Exigir aceite prévio do cliente segue em aberto em [PII-LGPD](PII-LGPD.md). Falha no aviso vira registro no log e não desfaz a etapa.
 
 ---
 
@@ -1812,9 +1812,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/GraficaGrandeContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVPNL-16. Desligada por empresa em `comvis_recursos`.
+> Contrato: UC-CVPNL-16 e 25. Por empresa em `comvis_recursos`; nasce ligada (US-COMVIS-088).
 
-**Aceite:** Conta vencida ou acima do limite do cadastro não vira OS; pelo link o cliente não lê o que deve.
+**Aceite:** Conta vencida ou acima do limite do cadastro não vira OS; pelo link o cliente não lê o que deve. Vencida é a venda cuja data mais o prazo já passou; na venda com parcelas combinadas (`sell_parcelas`, como a venda da OS), só a parcela que já venceu e a entrada que ficou sem pagar. Se o total da venda mudou depois do plano, vale a data mais o prazo.
 
 ---
 
@@ -2217,9 +2217,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVLIB-01..05.
+> Contrato: UC-CVLIB-01..07.
 
-**Aceite:** A OS da calculadora fica parada até a arte e o sinal; quando chegam, volta sozinha e o prazo anda junto.
+**Aceite:** A OS da calculadora fica parada até a arte e o sinal; quando chegam, volta sozinha e o prazo anda junto. Desligar a função devolve ao trabalho a OS que estava parada por arte ou sinal na etapa Arte, com o prazo andando os dias parados, mesmo com a espera do cliente ligada; a parada por outro motivo fica.
 
 ---
 
@@ -2247,9 +2247,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVFEC-01..06.
+> Contrato: UC-CVFEC-01..07.
 
-**Aceite:** Só o administrador liga. A OS entregue vira uma venda que fecha no centavo; a cancelada, só o combinado. Nota e boleto não saem daqui.
+**Aceite:** Só o administrador liga. A OS entregue vira uma venda que fecha no centavo; a cancelada, só o combinado. Nota e boleto não saem daqui. Desde 2026-12-30 a função nasce ligada em quem tem o pacote (US-COMVIS-088); na tela, ligar e desligar seguem só do administrador.
 
 ---
 
@@ -2296,18 +2296,19 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Aceite:** O cliente só aceita a opção que está vendo. A mesma entrega enviada de novo vale uma vez. Duas entregas faturadas juntas somam o valor do que saiu. As três funções ficam ligadas em quem nunca escolheu, e cada empresa desliga.
 
-### US-COMVIS-088 · Funções só de tela ligadas em quem tem o pacote — **P1**
+### US-COMVIS-088 · Funções da gráfica ligadas em quem tem o pacote — **P1**
 
 > owner: — · priority: p1 · status: done · estimate: 4h · type: story
 > blocked_by: —
 
-**Implementado em:** `Modules/ComunicacaoVisual/Services/RecursosDaGrafica.php` · `Modules/ComunicacaoVisual/Database/Migrations/2026_12_30_100000_ligar_as_funcoes_so_de_tela.php` · `Modules/ComunicacaoVisual/Routes/web.php` · `Modules/ComunicacaoVisual/Http/Controllers/CatalogoController.php`
+**Implementado em:** `Modules/ComunicacaoVisual/Services/RecursosDaGrafica.php` · `Modules/ComunicacaoVisual/Database/Migrations/2026_12_30_100000_ligar_as_funcoes_so_de_tela.php` · `Modules/ComunicacaoVisual/Database/Migrations/2026_12_30_110000_ligar_as_funcoes_que_agem_sozinhas.php` · `Modules/ComunicacaoVisual/Routes/web.php` · `Modules/ComunicacaoVisual/Http/Controllers/CatalogoController.php` · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` · `Modules/ComunicacaoVisual/Http/Controllers/OrdemController.php`
 
-**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/FuncoesCommandContratoTest.php` (lane `verticais-pest.yml`).
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/FuncoesCommandContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/PrimeiraVendaDaOsAoMesmoTempoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVMUD-21, UC-CVMUD-22 e UC-CVMUD-23.
+> Contrato: UC-CVMUD-21, 22, 23, 27 e 28; UC-CVFEC-08, 09 e 10.
+> Decisão [W] de 2026-12-30: "pode ligar tudo que foi feito para comunicação visual" e, depois de ler a recomendação de ligar uma a uma por empresa as que agem sozinhas, "pode ligar as 17 também".
 
-**Aceite:** As funções que só acrescentam tela, botão ou aviso interno (`RecursosDaGrafica::SO_TELAS`) ficam ligadas em quem tem o pacote e nunca escolheu: na publicação, e na primeira abertura do orçamento ou de Materiais para a empresa que recebe o pacote depois. Quem já ligou ou desligou fica como está, e cada empresa troca em Materiais. As que mexem em preço, custo, estoque, etapa ou venda, travam o trabalho ou falam com o cliente (`ESCOLHA_DA_GRAFICA`, com o que cada uma muda) seguem desligadas até a gráfica ligar. Toda função está em uma das duas listas.
+**Aceite:** Toda função da gráfica fica ligada em quem tem o pacote e nunca escolheu: na publicação, e na primeira abertura do orçamento ou de Materiais para a empresa que recebe o pacote depois. Vale para as que só acrescentam tela, botão ou aviso interno (`RecursosDaGrafica::SO_TELAS`) e para as que mexem em preço, custo, estoque, etapa ou venda, travam o trabalho ou falam com o cliente (`AGEM_SOZINHAS`, com o que cada uma muda). Quem já ligou ou desligou fica como está, e cada empresa troca em Materiais; a venda da OS e a cobrança por loja, só o administrador. Nada do que já está gravado é recalculado. Os dois produtos da venda da OS nascem na primeira venda da empresa, um par só mesmo com duas vendas no mesmo instante. A OS entregue antes de a venda ligar na empresa fica como está: não vira venda sozinha e a ficha segue mandando lançar. O aviso de pronto que falha não desfaz a etapa gravada. Toda função está em uma das duas listas.
 
 ---
 

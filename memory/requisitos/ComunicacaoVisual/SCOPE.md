@@ -36,7 +36,7 @@ contains:
   - "Console/PrepararFaturamentoCommand + Services/ProdutosDoFaturamento (comunicacao-visual:preparar-faturamento {business}: produtos CV-MATERIAL e CV-SERVICO sem estoque, NCM/CFOP vazios e natureza pendente do contador — US-COMVIS-008 · UC-CVFATP-01..03)"
   - "OsPosCalculoController + Services/PosCalculoDaOs (custo orçado × real e margem da OS, flag COMVIS_POS_CALCULO_ENABLED — US-COMVIS-005)"
   - "CartoesDoOrcamentoController — cartões do gerente (motor da Forja) sobre o orçamento salvo e as OS dele, pelo contrato CartoesDoTrabalho (UC-CVGER-01 · UC-MOTOR-300..310)"
-  - "RecursosController + Services/RecursosDaGrafica (funções da gráfica ligadas por empresa; as só de tela nascem ligadas em quem tem o pacote, as que agem sozinhas nascem desligadas — PUT /comunicacao-visual/api/recursos/{recurso}, US-COMVIS-024 e 088 · UC-CVMUD-01, 21..23)"
+  - "RecursosController + Services/RecursosDaGrafica (funções da gráfica ligadas por empresa; todas nascem ligadas em quem tem o pacote e nunca escolheu, as só de tela e as que agem sozinhas — PUT /comunicacao-visual/api/recursos/{recurso}, US-COMVIS-024 e 088 · UC-CVMUD-01, 21..23 e 27)"
   - "Console/FuncoesCommand + .github/workflows/grafica-funcoes.yml (comunicacao-visual:funcoes: mostra, liga e desliga funções por empresa — US-COMVIS-024 · UC-CVMUD-16)"
   - "InstalacaoMudancaController + Services/MudancaDaInstalacao (remarcar, cancelar e não deu para instalar, com motivo e causa — US-COMVIS-025 · UC-CVMUD-02..06)"
   - "OsMudancaController + Services/CancelarOs, ServicoDeTerceiro, EntregasDaOs, PendenciasDaOs, MudancasDaFicha (o que muda na OS depois do aceite — US-COMVIS-026..029 · UC-CVMUD-07..15)"

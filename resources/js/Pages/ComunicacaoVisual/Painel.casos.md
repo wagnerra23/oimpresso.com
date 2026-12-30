@@ -5,7 +5,7 @@ irmaos: Painel.charter.md (lei) · Painel.tsx (código)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 por_que: com muitas OS abertas, quem coordena precisa saber o que imprimir primeiro, o que comprar e aonde ir sem abrir uma por uma.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-30"
 last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na máquina de desenvolvimento, o veredito vem do CI do PR."
 ---
 
@@ -39,6 +39,7 @@ last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na
 | UC-CVPNL-22 | O lucro do mês se lê sem confusão | should | `tests/js/cv-grafica-grande.test.tsx` | 🧪 |
 | UC-CVPNL-23 | Quem espera o cliente não tem data na fila | must | `PainelDaGraficaContratoTest` | 🧪 |
 | UC-CVPNL-24 | O empenho se escolhe onde se aprova, e a correção abre no lugar | should | `tests/js/cv-aprovar-e-lista.test.tsx` · `tests/js/cv-grafica-grande.test.tsx` | 🧪 |
+| UC-CVPNL-25 | Parcela em dia não é conta vencida | must `[V0]` | `GraficaGrandeContratoTest` | 🧪 |
 | UC-CVAUT-01 | Ritmo que a máquina mostra | must `[V0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
 | UC-CVAUT-02 | O que pede atenção | must | `AutomacaoDaGraficaContratoTest` | 🧪 |
 | UC-CVAUT-03 | Aviso no sino | should `[T0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
@@ -153,7 +154,7 @@ Status: 🧪
 
 ## UC-CVPNL-16 · Cliente sem limite · `must` `[V0]`
 
-**Dado** um cliente com limite de 1.000, 400 em aberto e 600 em produção **Quando** aprovo mais um pedido **Então** ele não vira OS; com conta vencida também não. Pelo link o cliente lê só "Fale com a gráfica".
+**Dado** um cliente com limite de 1.000, 400 em aberto e 600 em produção **Quando** aprovo mais um pedido **Então** ele não vira OS; com conta vencida também não. Pelo link o cliente lê só "Fale com a gráfica". O que conta como vencido na venda parcelada está no UC-CVPNL-25.
 Teste: `GraficaGrandeContratoTest`.
 
 Status: 🧪
@@ -211,6 +212,13 @@ Status: 🧪
 
 **Dado** um cliente com empenho **Quando** vou aprovar sem ter escolhido **Então** a tela avisa ali mesmo e deixa escolher; quem não tem empenho não vê nada. **Quando** corrijo um empenho no painel **Então** o formulário abre embaixo dele, não no fim da lista.
 Teste: `tests/js/cv-aprovar-e-lista.test.tsx` · `tests/js/cv-grafica-grande.test.tsx`.
+
+Status: 🧪
+
+## UC-CVPNL-25 · Parcela em dia não é conta vencida · `must` `[V0]`
+
+**Dado** uma venda de 900 de um cliente sem prazo no cadastro, com entrada de 200 paga e o resto em três parcelas (233,33 · 233,33 · 233,34) **Quando** ele pede outro trabalho no dia seguinte **Então** nada conta como vencido e o pedido vira OS. Vencida a primeira parcela sem pagamento, contam 233,33 e o pedido é recusado com esse valor; paga, volta a passar. Se o total da venda mudou depois do plano (950 com 433,33 pagos: 516,67), ou a parcela está gravada em outra empresa (466,67), vale a data da venda mais o prazo. A entrada que ninguém pagou conta a partir do dia seguinte ao da venda (venda de 300 com uma parcela de 200: 100).
+Teste: `GraficaGrandeContratoTest`.
 
 Status: 🧪
 

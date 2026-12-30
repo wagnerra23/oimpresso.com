@@ -1871,7 +1871,7 @@ Status: 🧪
 
 ### UC-CVACB-07 · Ilhós sem número · `must` `[V0]`
 
-**Dada** a função "Ilhós a cada 50 cm" ligada e o ilhós escolhido sem digitar a quantidade **Então** a tela põe 1 a cada 50 cm na volta da peça, diz isso ao lado e manda esse número ao servidor. **Dada** a função desligada, que é como toda empresa começa **Então** segue um ilhós por peça.
+**Dada** a função "Ilhós a cada 50 cm" ligada e o ilhós escolhido sem digitar a quantidade **Então** a tela põe 1 a cada 50 cm na volta da peça, diz isso ao lado e manda esse número ao servidor. **Dada** a função desligada **Então** segue um ilhós por peça. Desde 2026-12-30 a função nasce ligada em quem tem o pacote e nunca escolheu (US-COMVIS-088).
 Teste: `tests/js/cv-acabamentos-orcamento.test.tsx` · `VisitaTecnicaContratoTest`.
 
 Status: 🧪
