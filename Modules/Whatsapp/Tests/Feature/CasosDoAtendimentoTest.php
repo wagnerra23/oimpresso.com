@@ -495,6 +495,53 @@ it('UC-CXU-52 · os números contam por atendimento e nunca os da outra empresa'
         ->and($n->por($this->biz->id, 'fila', now()->subDay(), now())[0]['abertos'])->toBe(2);
 });
 
+it('UC-CXU-52 · mensagem de antes da abertura, que chegou atrasada, não conta como resposta nem para o prazo', function () {
+    ($this->ligar)('prazos');
+    ($this->fila)('comercial', ['sla_minutes' => 60]);
+    $c = ($this->conversa)();
+    $registro = app(\Modules\Whatsapp\Services\Atendimento\RegistroDeAtendimento::class);
+    $abriu = \Illuminate\Support\Carbon::parse('2027-02-01 09:33:50', 'America/Sao_Paulo');
+    $registro->clienteEscreveu($this->biz->id, $c, $abriu);
+    $prazo = ($this->atendimento)($c)->responder_ate;
+
+    $registro->equipeRespondeu($this->biz->id, $c, null, $abriu->copy()->subSeconds(407));
+    $a = ($this->atendimento)($c);
+    expect($prazo)->not->toBeNull()->and($a->primeira_resposta_em)->toBeNull()->and($a->responder_ate)->toBe($prazo)->and($a->cumpriu_prazo)->toBeNull();
+
+    $registro->equipeRespondeu($this->biz->id, $c, null, $abriu->copy()->addMinutes(5)); // a resposta de verdade
+    $a = ($this->atendimento)($c);
+    expect($a->primeira_resposta_em)->toBe('2027-02-01 09:38:50')->and($a->responder_ate)->toBeNull()->and((int) $a->cumpriu_prazo)->toBe(1);
+});
+
+it('UC-CXU-52 · abertura e resposta usam o relógio da empresa, venha a hora em que fuso vier', function () {
+    DB::table('business')->where('id', $this->biz->id)->update(['time_zone' => 'America/Manaus']);
+    $c = ($this->conversa)();
+    $registro = app()->make(\Modules\Whatsapp\Services\Atendimento\RegistroDeAtendimento::class);
+
+    $registro->clienteEscreveu($this->biz->id, $c, \Illuminate\Support\Carbon::parse('2027-02-01 10:00', 'America/Sao_Paulo'));
+    $registro->equipeRespondeu($this->biz->id, $c, null, \Illuminate\Support\Carbon::parse('2027-02-01 09:05', 'America/Manaus'));
+
+    expect(($this->atendimento)($c)->aberto_em)->toBe('2027-02-01 09:00:00')
+        ->and(($this->atendimento)($c)->primeira_resposta_em)->toBe('2027-02-01 09:05:00');
+});
+
+it('UC-CXU-52 · registro antigo com resposta antes da abertura fica fora do tempo de resposta', function () {
+    $this->travelTo(now()->startOfSecond());
+    $c = ($this->conversa)();
+    $abriu = now()->subHours(3);
+    // Os tempos vistos em produção em 2026-12-30: a média saía -288 s e a tela mostrava "-5 min".
+    foreach ([315, 2201, -407, 43, -3966, 88, null] as $s) {
+        DB::table('whatsapp_atendimentos')->insert(['business_id' => $this->biz->id, 'conversation_id' => $c, 'fila' => 'fiscal', 'aberto_em' => $abriu,
+            'primeira_resposta_em' => $s === null ? null : $abriu->copy()->addSeconds($s), 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $n = app(\Modules\Whatsapp\Services\Atendimento\NumerosDoAtendimento::class);
+    $linha = $n->por($this->biz->id, 'fila', now()->subDay(), now())[0];
+
+    // (315 + 2201 + 43 + 88) / 4 = 661,75 · mediana de 43, 88, 315, 2201 = 201,5
+    expect($linha['abertos'])->toBe(7)->and($linha['resposta_s'])->toBe(661)
+        ->and($n->resumo($this->biz->id, now()->subDay(), now())['primeira_resposta_s'])->toBe(202);
+});
+
 
 // ---- O que se faz na conversa além de responder (US-WA-335) ----
 
