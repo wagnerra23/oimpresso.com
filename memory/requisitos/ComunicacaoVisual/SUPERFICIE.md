@@ -298,6 +298,7 @@ module: ComunicacaoVisual
 - [2026_12_29_100000_create_comvis_bobina_usos.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_29_100000_create_comvis_bobina_usos.php)
 - [2026_12_29_140000_add_chave_to_comvis_entregas.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_29_140000_add_chave_to_comvis_entregas.php)
 - [2026_12_29_140100_ligar_opcoes_e_entrega_em_partes.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_29_140100_ligar_opcoes_e_entrega_em_partes.php)
+- [2026_12_30_100000_ligar_as_funcoes_so_de_tela.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_30_100000_ligar_as_funcoes_so_de_tela.php)
 
 ## Seeders
 

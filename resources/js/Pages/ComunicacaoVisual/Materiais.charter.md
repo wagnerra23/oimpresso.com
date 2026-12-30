@@ -44,7 +44,7 @@ A gráfica cadastra os materiais (preço de venda e custo por m², mínimo cobra
 - Oferecer as regras de preço comuns que faltam, com o valor em branco (UC-CVREG-22)
 - PT-BR em todo label/placeholder/mensagem
 
-- Ligar e desligar as funções da gráfica da empresa, todas desligadas por padrão (UC-CVMUD-01)
+- Ligar e desligar as funções da gráfica da empresa: as que só acrescentam tela já vêm ligadas em quem tem o pacote, as que agem sozinhas vêm desligadas (UC-CVMUD-01)
 - Com "Regras de preço" ligada: cadastrar e desativar regras e modelos de produto, e a chapa, a aplicação e a garantia do material (UC-CVREG-02..13)
 
 ## Non-Goals — Features (NÃO faz)

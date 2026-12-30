@@ -6,6 +6,13 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-30 — funções só de tela ligadas
+
+### Changed
+
+- As funções que só acrescentam tela, botão ou aviso interno ficam ligadas nas empresas com o pacote que nunca escolheram: na publicação, e na primeira abertura do orçamento ou de Materiais para quem recebe o pacote depois. Cada empresa desliga em Materiais. US-COMVIS-088 · UC-CVMUD-21, 22.
+- As que mexem em preço, custo, estoque, etapa ou venda, travam o trabalho ou falam com o cliente seguem desligadas até a gráfica ligar, cada uma com o que muda escrito em `RecursosDaGrafica::ESCOLHA_DA_GRAFICA`. UC-CVMUD-23.
+
 ## [Unreleased] - 2026-12-29 — duas telas ao mesmo tempo
 
 ### Fixed

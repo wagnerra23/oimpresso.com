@@ -74,7 +74,7 @@ beforeEach(function () {
 
 afterEach(fn () => Carbon::setTestNow());
 
-it('UC-CVMUD-01 toda função nasce desligada: a rota responde 404 e nada muda; só quem cuida do cadastro liga', function () {
+it('UC-CVMUD-01 função desligada: a rota responde 404 e nada muda; só quem cuida do cadastro liga', function () {
     $i = ($this->instalar)($this->biz->id, $this->os->id, '2026-10-21 09:00:00', '2026-10-21 11:00:00');
     expect(array_filter(app(RecursosDaGrafica::class)->daEmpresa($this->biz->id)))->toBe([]);
 

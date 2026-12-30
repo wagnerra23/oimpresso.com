@@ -1363,7 +1363,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 > Contrato: UC-CVMUD-01, 13, 15.
 
-**Aceite:** Toda função nova nasce desligada em `comvis_recursos`; desligada, a rota responde 404 e as telas ficam como antes.
+**Aceite:** Sem linha em `comvis_recursos`, ou com `ligado` = 0, a função está desligada: a rota responde 404 e as telas ficam como antes. Quais ficam ligadas em quem tem o pacote e nunca escolheu: US-COMVIS-088.
 
 ### US-COMVIS-025 · Remarcar, cancelar e "não deu para instalar" — **P0**
 
@@ -2296,9 +2296,22 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Aceite:** O cliente só aceita a opção que está vendo. A mesma entrega enviada de novo vale uma vez. Duas entregas faturadas juntas somam o valor do que saiu. As três funções ficam ligadas em quem nunca escolheu, e cada empresa desliga.
 
+### US-COMVIS-088 · Funções só de tela ligadas em quem tem o pacote — **P1**
+
+> owner: — · priority: p1 · status: done · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/RecursosDaGrafica.php` · `Modules/ComunicacaoVisual/Database/Migrations/2026_12_30_100000_ligar_as_funcoes_so_de_tela.php` · `Modules/ComunicacaoVisual/Routes/web.php` · `Modules/ComunicacaoVisual/Http/Controllers/CatalogoController.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/FuncoesCommandContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMUD-21, UC-CVMUD-22 e UC-CVMUD-23.
+
+**Aceite:** As funções que só acrescentam tela, botão ou aviso interno (`RecursosDaGrafica::SO_TELAS`) ficam ligadas em quem tem o pacote e nunca escolheu: na publicação, e na primeira abertura do orçamento ou de Materiais para a empresa que recebe o pacote depois. Quem já ligou ou desligou fica como está, e cada empresa troca em Materiais. As que mexem em preço, custo, estoque, etapa ou venda, travam o trabalho ou falam com o cliente (`ESCOLHA_DA_GRAFICA`, com o que cada uma muda) seguem desligadas até a gráfica ligar. Toda função está em uma das duas listas.
+
 ---
 
-## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 64 de dezembro = 102 US)
+## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 65 de dezembro = 103 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |
 |---|---|--:|
@@ -2306,9 +2319,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 | **P1** | COMVIS-004, 005, 007, 008, 011 + NEW-002, NEW-004, NEW-007, NEW-008, NEW-010, NEW-013 | ~95h |
 | **P2** | COMVIS-010, 012, 013, 014, 015 + NEW-005 | ~50h |
 | **P3** | COMVIS-016, 018 | ~22h |
-| **Total** | **33 US estimadas** (das 101) | **~277h IA-pair** |
+| **Total** | **33 US estimadas** (das 103) | **~277h IA-pair** |
 
-As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 63 de dezembro (024 a 086) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
+As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 65 de dezembro (024 a 088) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
 
 Recalibrado ADR 0106 fator 10x — tarefas codáveis. Tarefas humano-limitadas (treinamento, canary, monitor) mantém wallclock (ver ROADMAP.md).
 

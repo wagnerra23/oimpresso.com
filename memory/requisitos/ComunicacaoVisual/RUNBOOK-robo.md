@@ -7,7 +7,7 @@ module: ComunicacaoVisual
 page: /comunicacao-visual/robo
 component: resources/js/Pages/ComunicacaoVisual/Robo.tsx
 status: rascunho
-updated_at: 2026-12-24
+updated_at: 2026-12-30
 version: 0.1
 owner: W
 ---
@@ -15,7 +15,8 @@ owner: W
 # Runbook — assistente virtual no WhatsApp
 
 > Tela `/comunicacao-visual/robo` · US-COMVIS-080 (o que ele diz) e US-WA-333 (quando ele pode falar).
-> **Nasce desligado. Ligar para clientes é decisão [W].**
+> **Não fala com cliente enquanto os quatro itens abaixo não valerem. Ligar para clientes é decisão [W].**
+> A função da empresa (item 2) já vem ligada em quem tem o pacote (US-COMVIS-088): sozinha, só abre a aba e a conversa de teste.
 
 ## 1. O que precisa estar ligado
 

@@ -5,7 +5,7 @@ irmaos: Ordem.charter.md (lei) · Ordem.tsx (código)
 tecnica: Caso de uso = narrativa de quem produz na gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista das OS dizia onde cada uma estava, mas nenhuma tela dizia o que produzir, e a API de apontamentos não tinha tela.
 owner: wagner
-last_run: "2026-12-29"
+last_run: "2026-12-30"
 last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o estoque e vira venda (UC-CVLIB, UC-CVBXA, UC-CVFEC); veredito vem do CI do PR. ---- 2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — envelopamento (UC-CVENV-01..08); os outros UCs seguem como estavam. ---- 2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
 ---
 
@@ -26,7 +26,7 @@ last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o est
 | UC-CVOSF-05 | A Agenda aberta pela ficha já vem com a OS escolhida; OS da 99 é ignorada | should `[T0]` | `OsFichaContratoTest` | 🧪 |
 | UC-CVOSF-06 | A tela do instalador sabe a OS da instalação, para abrir a ficha | should `[T0]` | `OsFichaContratoTest` | 🧪 |
 | UC-CVOSF-07 | OS faturada mostra a venda gerada, só se a venda for desta empresa | should `[T0]` | `OsFichaContratoTest` | 🧪 |
-| UC-CVMUD-01 | Toda função nova nasce desligada | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-01 | Função desligada responde 404 e nada muda | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-02 | Remarcar guarda o motivo e respeita a agenda | must | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-03 | Cancelar a instalação libera a equipe | must | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-04 | A equipe foi e não instalou | must | `MudancasDoCombinadoContratoTest` | 🧪 |
@@ -45,6 +45,9 @@ last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o est
 | UC-CVMUD-18 | OS cancelada ainda fecha terceiro e peça do cliente | must | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-19 | A mesma entrega enviada de novo não conta duas vezes | must `[V0]` | `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx` | 🧪 |
 | UC-CVMUD-20 | As três funções consertadas nascem ligadas, e cada empresa desliga | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
+| UC-CVMUD-21 | As funções só de tela nascem ligadas em quem tem o pacote, e cada empresa desliga · US-COMVIS-088 | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
+| UC-CVMUD-22 | A empresa que recebe o pacote depois abre o módulo com elas ligadas · US-COMVIS-088 | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
+| UC-CVMUD-23 | Cada função é só de tela ou escolha da gráfica · US-COMVIS-088 | must | `FuncoesCommandContratoTest` | 🧪 |
 | UC-CVDIA-01 | Parar esperando o cliente | must | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-02 | Parada há mais de 30 dias | should | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-03 | Alteração de arte além do combinado | must `[V0]` | `DiaADiaDaOsContratoTest` | 🧪 |
@@ -160,9 +163,9 @@ Status: 🧪
 
 > Origem: lista de casos da gráfica por porte pedida pelo [W]. Cada bloco só aparece com a função ligada na empresa.
 
-### UC-CVMUD-01 · Toda função nova nasce desligada · `must` `[T0]`
+### UC-CVMUD-01 · Função desligada responde 404 e nada muda · `must` `[T0]`
 
-**Dado** uma empresa que não ligou nada **Quando** alguém chama remarcar, cancelar, terceiro, entrega, pendência, mudar ou repetir **Então** a rota responde 404 e nada muda; a ficha não mostra nenhum bloco novo. Só quem cuida do cadastro (`comvis.material.manage`) liga, e só na própria empresa.
+**Dado** uma empresa com as funções desligadas **Quando** alguém chama remarcar, cancelar, terceiro, entrega, pendência, mudar ou repetir **Então** a rota responde 404 e nada muda; a ficha não mostra nenhum bloco novo. Só quem cuida do cadastro (`comvis.material.manage`) liga, e só na própria empresa.
 Teste: `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
 
 Status: 🧪
@@ -301,6 +304,27 @@ Teste: `FuncoesCommandContratoTest`.
 
 Status: 🧪
 
+### UC-CVMUD-21 · As funções só de tela nascem ligadas em quem tem o pacote, e cada empresa desliga · `must` `[T0]`
+
+**Dado** uma empresa com o pacote da Comunicação Visual **Quando** esta versão é publicada **Então** ficam ligadas nela as funções que só acrescentam tela, botão ou aviso interno e que ela nunca escolheu. A que ela já tinha desligado continua desligada, e a que ela ligou por conta própria continua ligada. Empresa sem o pacote não recebe nada. Desfazer a publicação tira só o que ela ligou e ninguém mexeu depois.
+Teste: `FuncoesCommandContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-22 · A empresa que recebe o pacote depois abre o módulo com elas ligadas · `must` `[T0]`
+
+**Dado** uma empresa que recebeu o pacote depois da publicação **Quando** alguém dela abre o orçamento ou Materiais **Então** as funções só de tela que ela nunca escolheu ficam ligadas, e as telas do módulo abrem com todas juntas. O administrador do sistema navegando não liga nada, a empresa sem o pacote não abre, e a empresa vizinha fica como estava. O que foi desligado em Materiais não volta a ligar.
+Teste: `FuncoesCommandContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-23 · Cada função é só de tela ou escolha da gráfica · `must`
+
+**Dado** a lista de funções da gráfica **Quando** uma função é criada **Então** ela entra em uma lista só: a das que só acrescentam tela, ou a das que agem sozinhas, com a frase do que ela muda. A venda no financeiro e a mensagem ao cliente nunca entram na primeira.
+Teste: `FuncoesCommandContratoTest`.
+
+Status: 🧪
+
 ### UC-CVDIA-09 · OS parada não muda de etapa · `must`
 
 **Dado** uma OS parada esperando o cliente **Quando** alguém (ou a Jana) tenta mudar a etapa **Então** a tela recusa, diz o motivo e pede "Voltar a produzir". Com a função desligada, a OS não fica presa.
@@ -387,6 +411,7 @@ Status: 🧪
 - 2026-12-24 · [CC] UC-CVMUD-17, 18, UC-CVDIA-09, 10: consertos do primeiro uso numa empresa de demonstração.
 - 2026-12-24 · [CC] UC-CVMUD-01..15: remarcar, cancelar, terceiro, entrega em partes, pendências e aviso de pronto, desligados por empresa.
 - 2026-12-24 · [CC] UC-CVOSF-02: a ficha passa a dizer quantos ilhós e quantos metros de bainha; antes só o nome chegava à produção (ensaio na empresa de demonstração).
+- 2026-12-30 · [CC] UC-CVMUD-21..23: as funções só de tela ficam ligadas em quem tem o pacote e nunca escolheu; UC-CVMUD-01 passa a falar da função desligada.
 
 ### UC-CVRUA-18 · Licença, ART e autorização com os dados que o fiscal pede · `must`
 

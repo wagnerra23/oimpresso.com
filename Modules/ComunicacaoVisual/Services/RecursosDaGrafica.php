@@ -7,10 +7,11 @@ namespace Modules\ComunicacaoVisual\Services;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Chaves por empresa das funções novas da gráfica (US-COMVIS-024). Toda função nasce DESLIGADA: sem linha em
- * `comvis_recursos`, ou com `ligado` = 0, a empresa trabalha como antes e a rota da função responde 404.
+ * Chaves por empresa das funções da gráfica (US-COMVIS-024). Sem linha em `comvis_recursos`, ou com `ligado` = 0, a função
+ * está DESLIGADA: a empresa trabalha como antes e a rota da função responde 404.
  *
- * Quem liga é quem cuida do cadastro da gráfica (`comvis.material.manage`), na tela Materiais.
+ * As de `SO_TELAS` ficam ligadas em quem tem o pacote e nunca escolheu (US-COMVIS-088); as de `ESCOLHA_DA_GRAFICA` só
+ * entram quando a gráfica liga. Quem liga e desliga é quem cuida do cadastro (`comvis.material.manage`), na tela Materiais.
  * Tier 0 (ADR 0093): o `$businessId` é sempre recebido e filtrado.
  */
 final class RecursosDaGrafica
@@ -81,6 +82,45 @@ final class RecursosDaGrafica
 
     /** Só o administrador do sistema liga: a venda entra no financeiro e no fiscal da empresa. */
     public const SO_ADMINISTRADOR = ['faturar_os', 'faturar_por_loja'];
+
+    /**
+     * As que só acrescentam tela, botão ou aviso interno: ligadas, nada é recusado, parado nem muda de preço, custo, estoque,
+     * etapa ou data até alguém usar, e nada vai sozinho ao cliente. Ficam ligadas em quem tem o pacote e nunca escolheu, e a
+     * empresa desliga em Materiais (US-COMVIS-088; pedido [W] de 2026-12-30: "pode ligar tudo que foi feito para comunicação
+     * visual"). O corte é o de `RegrasDeSuprimentos::SO_TELAS` (decisão [W] de 2026-12-29).
+     */
+    public const SO_TELAS = [
+        'mudar_instalacao', 'cancelar_os', 'mudar_aceito', 'repetir_orcamento', 'perder_orcamento', 'terceiros', 'entregas', 'espera_cliente',
+        'alteracao_arte', 'retalhos', 'pecas_do_cliente', 'conferir_arquivo', 'garantia', 'painel_producao', 'compra_das_os', 'rota_do_dia',
+        'andamento_link', 'combinado_cliente', 'aprovacao_dupla', 'laudo', 'dado_variavel', 'manutencao_maquina', 'faturar_partes', 'meta_equipe',
+        'empenho', 'outra_unidade', 'pedido_internet', 'automacao', 'ia_arte', 'ia_pedido', 'proposta_com_opcoes', 'envelopamento', 'visitas',
+        'extras_no_local', 'manutencao', 'rede_de_lojas', 'pontos_instalados', 'terceirizados', 'portfolio', 'atencao_do_dia', 'simular_arte',
+        'ia_da_rua', 'robo_whatsapp',
+    ];
+
+    /** As que agem sozinhas no dia em que ligam, e o que cada uma muda. Ficam com a escolha de cada gráfica, uma empresa por vez. */
+    public const ESCOLHA_DA_GRAFICA = [
+        'aceite_parcial' => 'O link de aceite, até o que já foi enviado, deixa o cliente ficar só com parte do orçamento.',
+        'pendencias' => 'O que o orçamento deixa por conta do cliente vira pendência, e a instalação não é agendada até alguém dar baixa.',
+        'regras_preco' => 'As regras cadastradas passam a valer no preço de todo orçamento novo, em todos os canais.',
+        'custo_com_perda' => 'O custo previsto e a margem de todo orçamento novo mudam.',
+        'limite_cliente' => 'Orçamento de cliente com venda vencida ou acima do limite deixa de virar OS.',
+        'liberar_producao' => 'Toda OS nova nasce parada até a arte ser aprovada.',
+        'comecar_avanca' => 'Começar a impressão muda a etapa da OS sem ninguém clicar na etapa.',
+        'ilhos_automatico' => 'A quantidade e o valor do ilhós mudam em toda peça nova.',
+        'baixa_estoque' => 'O material sai do estoque ao terminar a impressão e na entrega.',
+        'reserva_material' => 'O material fica guardado para a OS, e outra OS não começa com ele.',
+        'metro_da_bobina' => 'O material de bobina sai do estoque pelo metro que a pessoa informa.',
+        'faturar_os' => 'Toda OS entregue vira venda e conta a receber.',
+        'faturar_por_loja' => 'A OS de cada loja da campanha vira uma venda.',
+        'aviso_pronto' => 'O cliente recebe WhatsApp quando a OS chega à Entrega.',
+        'equipe_de_rua' => 'O instalador só conclui a instalação com a OS em Entrega ou Instalação.',
+        'saldo_da_os' => 'Toda entrega de OS com saldo pede confirmação, e o sinal conta para liberar a produção.',
+        'treinamentos' => 'Depende da Equipe de rua: o cadastro dos treinamentos fica na tela Dia da equipe.',
+    ];
+
+    /** Marca de quem ligou sem ninguém escolher: some quando a empresa ajusta a função. */
+    private const ORIGEM_PADRAO = ['ligada_por' => 'so_telas'];
 
     /** O número que a função deixa escolher: chave no `config_json`, rótulo na tela, unidade e limite de cima. */
     public const AJUSTES = [
@@ -162,6 +202,39 @@ final class RecursosDaGrafica
         }
 
         return null;
+    }
+
+    /**
+     * Liga na empresa as funções de `SO_TELAS` que ela nunca escolheu (sem linha em `comvis_recursos`). A que ela desligou tem
+     * linha e fica como está. Duas chamadas ao mesmo tempo gravam uma vez só: a chave única é empresa + função.
+     *
+     * @return int quantas foram ligadas agora
+     */
+    public function ligarAsDeTela(int $businessId): int
+    {
+        if ($businessId <= 0) {
+            return 0;
+        }
+        $tem = DB::table('comvis_recursos')->where('business_id', $businessId)->whereIn('recurso', self::SO_TELAS)->pluck('recurso')->all();
+        $faltam = array_values(array_diff(self::SO_TELAS, $tem));
+
+        return $faltam === [] ? 0 : DB::table('comvis_recursos')->insertOrIgnore(array_map(fn (string $recurso) => [
+            'business_id' => $businessId, 'recurso' => $recurso, 'ligado' => true, 'config_json' => json_encode(self::ORIGEM_PADRAO), 'created_at' => now(), 'updated_at' => now(),
+        ], $faltam));
+    }
+
+    /**
+     * Na abertura do módulo (orçamento ou Materiais), para a empresa que recebeu o pacote depois da publicação. Só para
+     * usuário da própria empresa: o administrador do sistema passa no pacote de qualquer uma e ligaria na que não tem.
+     */
+    public function ligarAsDeTelaAoAbrir(int $businessId): int
+    {
+        $user = auth()->user();
+        if ($user === null || $user->can('superadmin') || (int) $user->business_id !== $businessId) {
+            return 0;
+        }
+
+        return $this->ligarAsDeTela($businessId);
     }
 
     public function definir(int $businessId, string $recurso, bool $ligado, ?int $userId): void

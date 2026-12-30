@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 87 |
+| US no SPEC | 88 |
 | CU no SDD | 10 |
 | Telas (.tsx) | 23 |
 | Telas com `casos.md` | 23 |
-| UC declarados | 607 |
-| UC com teste que os cita | 607 |
+| UC declarados | 610 |
+| UC com teste que os cita | 610 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -426,6 +426,9 @@ authority: generated
 | UC-CVMUD-18 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMUD-19 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMUD-20 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-21 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-22 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-23 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVNUM-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVNUM-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVOS-01 | Index | 🧪 aguarda veredito da lane |
