@@ -1555,3 +1555,29 @@ Ou seja: a frase original *"regenerar trocaria o ✅ deles por n/d"* **não se c
 **Impacto se não fizer:** baixo e silencioso — nenhum gate cobre `memory/modulos/`. O custo aparece na próxima pessoa que rodar `module:specs` "pra conferir" e receber um diff grande sem saber o que é drift real e o que é este PR.
 
 Refs: [#5680](https://github.com/wagnerra23/oimpresso.com/pull/5680) · [handoff 2026-08-12 17:24](../../handoffs/2026-08-12-1724-build-por-modulo-morto-e-o-teto-do-gt-g5.md) · [handoff 2026-08-12 19:15](../../handoffs/2026-08-12-1915-ciclo-das-maquinas-e-o-teste-que-faltava.md) · guard em `app/Console/Commands/GenerateModuleSpecsCommand.php:98-112`
+
+### US-GOV-064 · Pacote de auditoria diário gerado pelo CI, para o auditor de fora não depender do relatório de quem desenvolve
+
+> owner: wagner · priority: p2 · estimate: 3h · status: done · type: story · origin: auditoria-2026-12-30
+> blocked_by: —
+
+**Implementado em:** `scripts/governance/pacote-auditoria.mjs` · `.github/workflows/casos-results-publish.yml` (os dois passos do fim do job)
+
+**Testado em:** `scripts/governance/pacote-auditoria.test.mjs`
+
+**Como** dono do sistema **quero** que o CI monte todo dia um pacote com a origem de cada resultado de teste **para** o auditor de fora conferir os números no GitHub, sem depender do relatório do agente que desenvolveu.
+
+O workflow que já colhe o JUnit das frentes monta e publica o artifact `pacote-auditoria`, com 90 dias de retenção.
+
+**Aceite:** (cada item tem um caso no teste)
+- [x] O pacote diz, para cada frente, de qual execução e de qual commit veio o resultado, e o digest do artifact dela.
+- [x] Os totais de cada frente são os do `junit-summary`, o dono do parse.
+- [x] Frente que não foi colhida aparece como não colhida. XML vazio vira resumo ilegível, e não zero testes.
+- [x] Colheita vazia, listagem incompleta da API ou artifact que a API não lista: nada é gravado e o run mostra o aviso.
+- [x] Verificação do commit ainda em andamento não conta como sucesso.
+- [x] A lista de critérios cobre casos, testes, regras do CI, tolerâncias e a própria régua, com o identificador de conteúdo do git.
+- [x] Nenhum arquivo do pacote leva XML ou mensagem de falha.
+
+**Conferência depois do merge:** a primeira execução agendada publica o artifact `pacote-auditoria`. Até o PR, o passo novo só rodou fora do GitHub Actions.
+
+**Fora desta história, decisão [W]:** assinar o pacote com a Artifact Attestations do GitHub (dependência nova, pede ADR), repositório de auditoria separado e quais frentes de teste passam a travar merge.
