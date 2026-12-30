@@ -36,6 +36,7 @@ class CobrancaNoBancoController extends Controller
     private const RESPOSTAS = [
         'aberta' => 'O boleto continua em aberto no banco.',
         'paga' => 'O banco confirmou o pagamento e a baixa foi feita.',
+        'paga_sem_baixa' => 'O banco diz que o boleto foi pago. A baixa pela consulta está desligada: confira no extrato e dê a baixa no Financeiro.',
         'sem_valor' => 'O banco diz que o boleto foi pago, mas não informou o valor. Nada foi baixado: confira no extrato do banco.',
         'cancelada' => 'O boleto está cancelado no banco. A cobrança foi atualizada aqui.',
         'sem_mudanca' => 'Esta cobrança já tinha sido atualizada.',
@@ -76,7 +77,8 @@ class CobrancaNoBancoController extends Controller
             return $this->foraDoAberto();
         }
         try {
-            $resultado = $banco->conferir($cobranca);
+            // Dar baixa pela consulta mexe em dinheiro: só com a chave que o [W] liga.
+            $resultado = $banco->conferir($cobranca, baixar: (bool) config('fiscal.c6_conferir_boletos', false));
         } catch (PaymentGatewayException | ConnectionException $e) {
             report($e);
 

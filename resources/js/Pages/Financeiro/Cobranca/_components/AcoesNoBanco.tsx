@@ -38,7 +38,7 @@ export default function AcoesNoBanco({ id, podeCancelar, onMudou }: Props) {
         toast.error(j?.message ?? `Não foi possível falar com o banco (erro ${r.status}).`);
         return;
       }
-      if (j.resultado === 'sem_valor') toast.warning(j.message);
+      if (['sem_valor', 'paga_sem_baixa'].includes(j.resultado)) toast.warning(j.message);
       else toast.success(j.message);
       if (acao === 'cancelar' || j.mudou) {
         router.reload({ only: ['cobrancas', 'kpis', 'funil', 'pagamentosSemDestino'] });

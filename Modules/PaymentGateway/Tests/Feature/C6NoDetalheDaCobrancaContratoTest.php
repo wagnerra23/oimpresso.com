@@ -101,7 +101,18 @@ it('UC-COB-32 banco fora do ar ou sem PDF: a aba diz para tentar de novo, sem p�
     ($this->segundaVia)($this->boleto)->assertStatus(502)->assertSee('O banco não entregou o PDF agora');
 })->with(['fora do ar' => [503, ''], 'respondeu outra coisa' => [200, '{"message":"x"}']]);
 
-it('UC-COB-33 [V0] pago no banco com juros: consultar baixa uma vez, com o valor e a data do banco', function () {
+it('UC-COB-33 [V0] com a chave desligada, consultar diz que foi pago e não baixa nada', function () {
+    ($this->pagoComJuros)();
+
+    ($this->pedir)('consultar')->assertOk()->assertJsonPath('resultado', 'paga_sem_baixa')->assertJsonPath('mudou', false);
+
+    expect($this->boleto->fresh()->status)->toBe('emitida')
+        ->and($this->f->conta($this->conta)->status)->toBe('aberto')
+        ->and($this->f->recebido([$this->conta]))->toBe(0.0);
+});
+
+it('UC-COB-33 [V0] com a chave ligada, consultar baixa uma vez, com o valor e a data do banco', function () {
+    config(['fiscal.c6_conferir_boletos' => true]);
     ($this->pagoComJuros)();
 
     ($this->pedir)('consultar')->assertOk()->assertJsonPath('resultado', 'paga')->assertJsonPath('mudou', true);
@@ -197,7 +208,7 @@ it('UC-COB-33 só o banco medido ganha os botões: o boleto do Inter não', func
 });
 
 it('UC-COB-35 a conferência automática nasce desligada', function () {
-    expect(config('paymentgateway.c6_conferir_boletos'))->toBeFalse();
+    expect(config('fiscal.c6_conferir_boletos'))->toBeFalse();
 });
 
 it('UC-COB-35 [V0] a rotina simula sem gravar, baixa uma vez com o valor do banco e não toca a vizinha', function () {

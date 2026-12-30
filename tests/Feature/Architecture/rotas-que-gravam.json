@@ -395,6 +395,14 @@
         "arquivo": "Modules/Financeiro/Tests/Feature/DinheiroQueNaoSePerdeContratoTest.php",
         "teste": "it US-FIN-103 · UC-COB-23 · o banco devolve um pagamento já baixado: uma pendência, e quem decide registra a saída e cobra de novo"
     },
+    "POST financeiro/cobranca/{id}/cancelar-no-banco": {
+        "arquivo": "Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest.php",
+        "teste": "it UC-COB-34 com permissão e motivo: cancela no banco, a conta segue aberta e fica registrado quem cancelou"
+    },
+    "POST financeiro/cobranca/{id}/consultar-no-banco": {
+        "arquivo": "Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest.php",
+        "teste": "it UC-COB-33 em aberto não muda nada; cancelado no banco fica cancelado aqui e a conta segue aberta"
+    },
     "POST financeiro/cobranca/{id}/enviar": {
         "arquivo": "Modules/Financeiro/Tests/Feature/CobrancaEmitidaAoClienteContratoTest.php",
         "teste": "it trava ligada · a cobrança emitida não vai por e-mail, fica registrada e não sai depois; a 2ª via pedida na tela sai"

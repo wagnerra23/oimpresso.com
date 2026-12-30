@@ -61,17 +61,21 @@ final class BoletoNoBanco
     }
 
     /**
-     * Pergunta ao banco e aplica a resposta. Com $simular, só diz o que mudaria.
+     * Pergunta ao banco e aplica a resposta. Com $simular, só diz o que mudaria. Sem $baixar, o pago no banco é
+     * só informado (`paga_sem_baixa`), e o resto vale.
      *
-     * @return 'aberta'|'paga'|'sem_valor'|'cancelada'|'sem_mudanca'
+     * @return 'aberta'|'paga'|'paga_sem_baixa'|'sem_valor'|'cancelada'|'sem_mudanca'
      */
-    public function conferir(Cobranca $boleto, bool $simular = false): string
+    public function conferir(Cobranca $boleto, bool $simular = false, bool $baixar = true): string
     {
         $noBanco = $this->c6->consultar($boleto, $this->credencial($boleto));
 
         if ($noBanco->status === 'paga') {
             if ((int) $noBanco->valorPagoCentavos <= 0) {
                 return 'sem_valor';
+            }
+            if (! $baixar) {
+                return 'paga_sem_baixa';
             }
             $marcou = $simular || $this->reconciliar->marcarPaga(
                 cobranca: $boleto,

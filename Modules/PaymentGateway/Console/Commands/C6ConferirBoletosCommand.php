@@ -21,7 +21,7 @@ use Modules\PaymentGateway\Services\BoletoNoBanco;
  * alguém conferir no extrato. Não emite nem cancela no banco.
  *
  * Sem `--business`, as credenciais de produção de todas as empresas. No Kernel fica desligada
- * (`paymentgateway.c6_conferir_boletos`) até a decisão [W], porque dá baixa sozinha.
+ * (`fiscal.c6_conferir_boletos`) até a decisão [W], porque dá baixa sozinha.
  *
  * Tier 0 (ADR 0093): CLI sem sessão; toda consulta filtra a empresa e a credencial explicitamente.
  */

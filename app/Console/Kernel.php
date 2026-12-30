@@ -207,7 +207,7 @@ class Kernel extends ConsoleKernel
         // do C6 não chega (UC-COB-35). DESLIGADA por padrão, porque dá baixa sozinha: ligar é decisão [W].
         $schedule->command('paymentgateway:c6-conferir-boletos')
             ->hourlyAt(50)
-            ->when(fn () => (bool) config('paymentgateway.c6_conferir_boletos', false))
+            ->when(fn () => (bool) config('fiscal.c6_conferir_boletos', false))
             ->withoutOverlapping()
             ->environments(['live'])
             ->onFailure(function () {

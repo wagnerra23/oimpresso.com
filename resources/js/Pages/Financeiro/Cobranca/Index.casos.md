@@ -252,7 +252,7 @@ Pedido [W] 2026-12-24: a troca de arquivos fluida para quem usa ("Construir a te
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
 
 ## UC-COB-33 · Consultar o boleto no banco, pelo detalhe `[V0]` `[must]`
-- **Aceite:** Dado um boleto do C6 em aberto de 100,00, pago no banco por 103,50 · Quando clico em "Consultar" · Então a cobrança fica paga com 103,50 e a data do banco, e a conta é quitada uma vez. Em aberto lá, nada muda. Cancelado lá, fica cancelado aqui e a conta segue aberta. **Pago lá sem o valor informado: nada é baixado**, e a tela manda conferir no extrato. Sem resposta do banco, nada muda.
+- **Aceite:** Dado um boleto do C6 em aberto de 100,00, pago no banco por 103,50 · Quando clico em "Consultar" · Então a tela diz que foi pago. **Com `PAYMENTGATEWAY_C6_CONFERIR_BOLETOS` desligada (padrão), nada é baixado**; ligada pelo [W], a cobrança fica paga com 103,50 e a data do banco, e a conta é quitada uma vez. Em aberto lá, nada muda. Cancelado lá, fica cancelado aqui e a conta segue aberta. **Pago lá sem o valor informado: nada é baixado**, e a tela manda conferir no extrato. Sem resposta do banco, nada muda.
 - **Teste:** `Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest.php` (MySQL) · `tests/js/cobranca-no-banco.test.tsx`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
 

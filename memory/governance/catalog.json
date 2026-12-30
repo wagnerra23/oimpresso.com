@@ -4976,6 +4976,13 @@
       "desc": "F3 PaymentGateway UI Tela 1 (substitui /financeiro/boletos com escopo expandido boleto+pix+pix_recv+card; ADR 0144 + 0170)"
     },
     {
+      "id": "component:Financeiro/CobrancaNoBancoController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "CobrancaNoBancoController",
+      "desc": "UC-COB-32..34 detalhe da Cobrança direto no banco: 2ª via, consultar e cancelar o boleto do C6"
+    },
+    {
       "id": "component:Financeiro/ConciliacaoController",
       "type": "component",
       "module": "Financeiro",
@@ -17345,6 +17352,12 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/CobrancaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/CobrancaNoBancoController",
       "type": "hasComponent",
       "source": "contains"
     },

@@ -37,6 +37,7 @@ module: PaymentGateway
 ## Services
 
 - [BaixaDeBoletoMigrado.php](../../../Modules/PaymentGateway/Services/BaixaDeBoletoMigrado.php)
+- [BoletoNoBanco.php](../../../Modules/PaymentGateway/Services/BoletoNoBanco.php)
 - [BoletosDaVendaParaAnexo.php](../../../Modules/PaymentGateway/Services/BoletosDaVendaParaAnexo.php)
 - [CnabBoletoAdapter.php](../../../Modules/PaymentGateway/Services/Cnab/CnabBoletoAdapter.php)
 - [CnabRetornoLeitura.php](../../../Modules/PaymentGateway/Services/Cnab/CnabRetornoLeitura.php)
@@ -120,6 +121,7 @@ module: PaymentGateway
 
 ## Console / Commands
 
+- [C6ConferirBoletosCommand.php](../../../Modules/PaymentGateway/Console/Commands/C6ConferirBoletosCommand.php)
 - [CorrigirStatusVazioCobrancasCommand.php](../../../Modules/PaymentGateway/Console/Commands/CorrigirStatusVazioCobrancasCommand.php)
 - [EmitTrialExpiredCobrancasCommand.php](../../../Modules/PaymentGateway/Console/Commands/EmitTrialExpiredCobrancasCommand.php)
 - [InterConferirBoletosCommand.php](../../../Modules/PaymentGateway/Console/Commands/InterConferirBoletosCommand.php)
