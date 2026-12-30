@@ -4,7 +4,7 @@ irmaos: AppShellV2.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o shell é a moldura de TODA tela — regressão aqui aparece em 144 telas de uma vez.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-30"
 ---
 
 # Casos de Uso & Aceite — `AppShellV2` · largura do sidebar
@@ -255,3 +255,9 @@ last_run: "2026-12-25"
 - **Quando** a lista não carrega,
 - **Então** aparece "Não foi possível carregar. Tente de novo." e o número fica como estava.
 - **Teste:** `tests/js/shell-sino.test.tsx` — `UC-SHELL-31`.
+
+## UC-SHELL-33 · Configuração não é aba do lugar 🧪
+- **Aceite:** Dado uma tela marcada `fora` em `config/menu_novo.php` · Então ela não é aba nem está em "Mais" · E a busca a acha, o
+  lugar dela fica marcado no lado e o endereço abre como antes · E a faixa some quando sobra uma aba só. Na Jana ficam Conversa,
+  Painel, Alertas e Ações; a mesa da equipe fica na Equipe, só para quem a rota deixa entrar.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-33`.

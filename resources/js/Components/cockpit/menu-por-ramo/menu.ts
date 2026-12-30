@@ -11,6 +11,8 @@ export interface TelaDoMenu {
   abre?: string;
   /** Fica no botão Mais, a não ser que seja a tela aberta. */
   mais?: boolean;
+  /** Não é aba nem vai em Mais: a porta é dentro da própria tela do lugar. A busca acha. */
+  fora?: boolean;
   /** Nomes que a tela tinha no menu anterior: a busca acha por eles. */
   antes?: string[];
   /** Palavras que a pessoa digita e não estão no nome ("boleto" acha Cobrança). */
@@ -57,7 +59,7 @@ export interface OndeEstou {
 }
 
 /** O endereço do lugar no menu: a primeira tela que não está em Mais. */
-export const enderecoDo = (l: LugarDoMenu): string => (l.telas.find((t) => !t.mais) ?? l.telas[0])?.href ?? '#';
+export const enderecoDo = (l: LugarDoMenu): string => (l.telas.find((t) => !t.mais && !t.fora) ?? l.telas[0])?.href ?? '#';
 
 const BASE = 'http://x';
 const limparBarra = (p: string) => p.replace(/\/+$/, '') || '/';
@@ -140,9 +142,10 @@ export function quantasCabem(larguras: number[], aberta: number, teto: number, e
 
 /** Abas da primeira linha: até `teto`, e o resto em Mais. Sobrando espaço, quem era de Mais fica à vista. */
 export function repartir(lugar: LugarDoMenu, teto = 7): { ordem: TelaDoMenu[]; aVista: number } {
-  if (lugar.telas.length <= teto) return { ordem: lugar.telas, aVista: lugar.telas.length };
-  const frente = lugar.telas.filter((t) => !t.mais);
-  return { ordem: [...frente, ...lugar.telas.filter((t) => t.mais)], aVista: Math.min(teto, frente.length || teto) };
+  const telas = lugar.telas.filter((t) => !t.fora);
+  if (telas.length <= teto) return { ordem: telas, aVista: telas.length };
+  const frente = telas.filter((t) => !t.mais);
+  return { ordem: [...frente, ...telas.filter((t) => t.mais)], aVista: Math.min(teto, frente.length || teto) };
 }
 
 // ── busca ──────────────────────────────────────────────────────────────

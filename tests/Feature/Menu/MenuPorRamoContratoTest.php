@@ -210,6 +210,31 @@ it('UC-SHELL-20 · o que o menu de hoje mostra a quem a rota barra não entra no
     ['job_sheet.view_all', '/pos/create?sub_type=repair', 'repair.create'],
 ]);
 
+it('UC-SHELL-33 · na faixa da Jana não há configuração nem decisão, e a busca ainda acha essas telas', function () {
+    $pessoa = ramoEntrar($this);
+    ramoLigar($this);
+    $lugares = collect(ramoShell()['menu_novo']['topo'])->keyBy('chave');
+    $telas = collect($lugares['jana']['telas']);
+    $aba = $telas->reject(fn (array $t) => $t['fora'] ?? false)->pluck('nome')->all();
+
+    // "Plataforma" não entra nesta lista: a tela sai em PR próprio.
+    expect(array_values(array_diff($aba, ['Plataforma'])))->toBe(['Conversa', 'Painel', 'Alertas', 'Ações'])
+        ->and($telas->where('fora', true)->pluck('nome')->all())->toContain('Memória', 'Metas', 'Jana Pro')
+        ->and($telas->pluck('href')->all())->not->toContain('/forja/aprovacoes');
+});
+
+it('UC-SHELL-33 · a mesa da equipe fica na Equipe, fora das abas, só para quem a rota deixa entrar', function () {
+    $hoje = [['label' => 'Equipe', 'href' => '/forja/trabalho', 'group' => 'plataforma']];
+    $mesa = function (array $permissoes) use ($hoje) {
+        $menu = ramoMontar($this, ramoEntrar($this, $permissoes), $hoje);
+        $lugares = [...$menu['topo'], ...array_merge(...array_column($menu['grupos'], 'lugares'))];
+
+        return collect($lugares)->flatMap(fn (array $l) => array_map(fn ($t) => $t + ['lugar' => $l['chave']], $l['telas']))->firstWhere('href', '/forja/aprovacoes');
+    };
+    expect($mesa([]))->toBeNull();
+    expect($mesa(['jana.mcp.usage.all']))->toMatchArray(['lugar' => 'equipe', 'nome' => 'Aprovar', 'fora' => true]);
+});
+
 it('UC-CXU-97 · o Atendimento tem três abas: Conversas, Relatórios e Configurar', function () {
     ramoEntrar($this);
     ramoLigar($this);

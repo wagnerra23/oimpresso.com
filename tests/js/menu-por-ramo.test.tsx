@@ -88,6 +88,26 @@ describe('onde a página fica no menu', () => {
     expect(repartir(vendas)).toMatchObject({ aVista: 6 });
     expect(repartir({ ...vendas, telas: vendas.telas.slice(3) }).aVista).toBe(6);
   });
+  it('UC-SHELL-33 · a tela fora da faixa não é aba nem vai em Mais, mas o lugar fica marcado e a busca acha', () => {
+    const novo = structuredClone(MENU);
+    novo.topo.push({ chave: 'jana', nome: 'Jana', icone: 'sparkles', acoes: [], telas: [t('Memória', '/ia/memoria', { fora: true }), t('Conversa', '/ia/unica'), t('Alertas', '/ia/alertas')] });
+    const jana = novo.topo[1]!;
+    expect(repartir(jana).ordem.map((x) => x.nome)).toEqual(['Conversa', 'Alertas']);
+    expect(ondeEstou(novo, '/ia/memoria')?.lugar.chave).toBe('jana');
+    expect(procurar(novo, 'memória')[0]?.tela.href).toBe('/ia/memoria');
+
+    montar('/ia/memoria', { novo });
+    const faixa = screen.getByRole('navigation', { name: 'Telas de Jana' });
+    expect(within(faixa).queryByText('Memória')).toBeNull();
+    expect(within(faixa).queryByText('Mais')).toBeNull();
+    expect(within(lado()).getByRole('link', { name: 'Jana' }).getAttribute('href')).toBe('/ia/unica');
+    cleanup();
+
+    // Sobrando uma aba só, a faixa some.
+    jana.telas = jana.telas.slice(0, 2);
+    montar('/ia/unica', { novo });
+    expect(screen.queryByRole('navigation', { name: 'Telas de Jana' })).toBeNull();
+  });
 });
 
 describe('abas que cabem', () => {

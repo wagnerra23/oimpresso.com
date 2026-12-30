@@ -69,19 +69,26 @@ function Metas({ metas, podeGerenciar, onAbrirCaixa }: { metas?: Meta[]; podeGer
   );
 }
 
-function AjustesDaJana({ ehDono, dono }: { ehDono: boolean; dono: Partial<PartesDoDono> }) {
-  const memoria = (
-    <Button size="sm" variant="outline" asChild>
-      <Link href="/ia/memoria">O que a Jana lembra</Link>
-    </Button>
+function AjustesDaJana({ ehDono, dono, podeConectarClaude }: { ehDono: boolean; dono: Partial<PartesDoDono>; podeConectarClaude?: boolean }) {
+  const portas = (
+    <>
+      <Button size="sm" variant="outline" asChild>
+        <Link href="/ia/memoria">O que a Jana lembra</Link>
+      </Button>
+      {podeConectarClaude && (
+        <Button size="sm" variant="outline" asChild>
+          <Link href="/ia/conectar-claude">Conectar meu Claude</Link>
+        </Button>
+      )}
+    </>
   );
-  if (!ehDono) return memoria;
+  if (!ehDono) return <Inline gap={2} wrap>{portas}</Inline>;
   if (!chegou(dono)) return <Carregando />;
   return (
     <>
       <Inline gap={2} wrap>
         {!dono.emPausa && <BotaoPausar />}
-        {memoria}
+        {portas}
       </Inline>
       {dono.emPausa && <AvisoDePausa />}
       <FazSozinha degraus={dono.degraus ?? []} propostas={dono.propostas} />
@@ -104,6 +111,7 @@ export default function PainelAoLado({
   metas,
   podeGerenciarMetas,
   podeVerCaixa,
+  podeConectarClaude,
   modulos,
   usoDaIa,
   onAbrir,
@@ -122,6 +130,8 @@ export default function PainelAoLado({
   metas?: Meta[];
   podeGerenciarMetas: boolean;
   podeVerCaixa?: boolean;
+  /** Só quem abre a tela de conexões vê o botão (UC-JUNICA-88). */
+  podeConectarClaude?: boolean;
   /** Módulos que esta pessoa pode configurar; `undefined` = ainda chegando. */
   modulos?: ModuloNaJana[];
   /** Ajustes › Plano: uso do mês (UC-JUNICA-49); `undefined` = ainda chegando. */
@@ -163,7 +173,7 @@ export default function PainelAoLado({
           <Button size="sm" variant="outline" className="mb-2" onClick={() => onAbrir('metas')}>
             <ChartLine className="h-4 w-4" aria-hidden /> Metas
           </Button>
-          <AjustesDaJana ehDono={ehDono} dono={dono} />
+          <AjustesDaJana ehDono={ehDono} dono={dono} podeConectarClaude={podeConectarClaude} />
           <PlanoDaJana uso={usoDaIa} />
           {/* Só com a chave ligada o servidor manda o registro (UC-JUNICA-58). */}
           {ehDono && dono.registro && <RegistroDaJana itens={dono.registro} />}
