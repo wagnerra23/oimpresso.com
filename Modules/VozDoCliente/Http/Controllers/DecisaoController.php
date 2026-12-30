@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use Modules\Jana\Entities\Mcp\McpTask;
+use Modules\Jana\Entities\Mcp\McpTaskEvent;
 use Modules\VozDoCliente\Entities\Sinal;
 use Modules\VozDoCliente\Services\TriarChamado;
 
@@ -40,7 +41,11 @@ class DecisaoController extends Controller
             ->orderByDesc('voz_sinais.severidade')->orderBy('voz_sinais.id')->limit(30)
             ->get(['voz_sinais.*', 'business.name as empresa_nome']);
 
-        return response()->json(['decisoes' => $chamados->map(function (Sinal $s) use ($tarefas): array {
+        // Quando passou a esperar o dono: a lista de assuntos da Jana é por ordem de chegada (UC-JUNICA-94).
+        $desde = McpTaskEvent::query()->whereIn('task_id', $chamados->pluck('triado_para_us'))
+            ->whereIn('to_value', ['review', McpTask::AWAITING_HUMAN])->orderBy('id')->pluck('created_at', 'task_id');
+
+        return response()->json(['decisoes' => $chamados->map(function (Sinal $s) use ($tarefas, $desde): array {
             /** @var McpTask $tarefa */
             $tarefa = $tarefas->get($s->triado_para_us);
             $campos = $tarefa->custom_fields;
@@ -50,6 +55,7 @@ class DecisaoController extends Controller
                 'id'       => $s->id,
                 'etapa'    => $tarefa->status === McpTask::AWAITING_HUMAN ? 'comecar' : 'entrega',
                 'titulo'   => $tarefa->title,
+                'chegou_em' => ($desde->get($s->triado_para_us) ?? $s->created_at)?->toIso8601String(),
                 'modulo'   => $s->modulo_sugerido,
                 'empresa'  => $s->getAttribute('empresa_nome'),
                 'autor'    => $s->autor_nome,

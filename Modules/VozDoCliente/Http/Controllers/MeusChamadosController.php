@@ -72,10 +72,13 @@ class MeusChamadosController extends Controller
     }
 
     /** A pessoa leu as respostas. A pergunta sem resposta continua avisando. */
-    public function lidos(): JsonResponse
+    public function lidos(Request $request): JsonResponse
     {
+        // Com `id`, só aquele: na lista de assuntos da Jana abre-se um chamado por vez (UC-JUNICA-94).
+        $so = $request->validate(['id' => ['nullable', 'integer']])['id'] ?? null;
+
         // O prazo novo chega com o chamado aberto: lido, também para de avisar.
-        $this->meus()->where('tem_novidade', true)
+        $this->meus()->where('tem_novidade', true)->when($so !== null, fn ($q) => $q->where('voz_sinais.id', $so))
             ->where(fn ($q) => $q->where('status', Sinal::STATUS_FECHADO)->orWhereNull('vez')->orWhere('vez', '!=', TriarChamado::VEZ_DA_PESSOA))
             ->update(['tem_novidade' => false]);
 
@@ -169,6 +172,8 @@ class MeusChamadosController extends Controller
             'tipo'     => $s->getAttribute('tipo') ?? 'problema',
             'tela'     => $s->getAttribute('tela'),
             'quando'   => $s->getAttribute('created_at')?->toIso8601String(),
+            // Quando a equipe falou por último: a lista de assuntos da Jana é por ordem de chegada.
+            'respondido_em' => $movimentos->whereIn('acao', [SinalMovimento::PERGUNTOU, SinalMovimento::FECHADO, SinalMovimento::CONCLUIDO])->last()?->created_at?->toIso8601String(),
             'situacao' => match (true) {
                 $fechado => 'fim',
                 $s->getAttribute('vez') === TriarChamado::VEZ_DA_PESSOA => 'pergunta',

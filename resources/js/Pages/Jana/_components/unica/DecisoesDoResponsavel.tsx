@@ -6,6 +6,7 @@ import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Decisao, Fala } from './DecisaoNaConversa';
 import type { RegistroLigado } from './motor';
+import { tituloSemValor } from './tituloDoCartao';
 import { aberturaDoResponsavel, juntarAreas, type ParteDoResponsavel } from './parteDoResponsavel';
 
 export default function DecisoesDoResponsavel({
@@ -28,6 +29,8 @@ export default function DecisoesDoResponsavel({
   const [inicio] = useState(() => aberturaDoResponsavel(nome, total));
   const atual = dados.propostas.find((c) => c.id === escolhida?.id) ?? dados.propostas[0];
   const faltam = total - 1;
+  // Tocada na lista, a que ela já decidiu aparece só para ler: trazer de volta é do dono.
+  const passada = dados.decididas?.find((c) => c.id === escolhida?.id);
 
   return (
     <div data-contract="jana-fala-do-responsavel">
@@ -37,6 +40,17 @@ export default function DecisoesDoResponsavel({
           <p className="-mt-1 text-[length:var(--fs-3)] text-muted-foreground">
             Você responde por {juntarAreas(dados.areas)}. O resto fica com o dono da empresa.
           </p>
+        </Fala>
+      )}
+      {passada && (
+        <Fala>
+          <div data-contract="jana-decisao-passada">
+            <h2 className="text-lg font-semibold">{tituloSemValor(passada.titulo)}</h2>
+            <p className="text-[length:var(--fs-4)] text-muted-foreground">
+              {passada.status === 'parqueada' ? 'Você deixou para depois.' : passada.status === 'recusada' ? 'Você disse não.' : ['Você aprovou.', passada.estado?.detalhe].filter(Boolean).join(' ')}
+            </p>
+            {passada.mensagem?.texto && <p className="whitespace-pre-line break-words">{passada.mensagem.texto}</p>}
+          </div>
         </Fala>
       )}
       {atual && (

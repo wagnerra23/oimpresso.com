@@ -11,6 +11,8 @@ export interface MeuChamado {
   tipo: string;
   tela: string | null;
   quando: string | null;
+  /** Quando a equipe perguntou ou respondeu por último. */
+  respondido_em?: string | null;
   situacao: 'recebido' | 'resolvendo' | 'pergunta' | 'fim';
   /** Como terminou, já com o nome que a pessoa lê. */
   fim: string | null;
