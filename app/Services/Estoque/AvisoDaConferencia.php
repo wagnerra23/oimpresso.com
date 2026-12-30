@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Estoque;
 
 use App\Notifications\AvisoDaLojaNotification;
+use App\Services\Support\SupportAccessService;
 use App\User;
 use Illuminate\Support\Facades\DB;
-use Modules\Financeiro\Console\Commands\ConferirDinheiroCommand;
 use Ramsey\Uuid\Uuid;
 
 /**
@@ -44,7 +44,7 @@ final class AvisoDaConferencia
             .(count($lista) > 10 ? ' e mais '.(count($lista) - 10) : '').'.';
         // O `dia` leva o nome da conferência: só com a data, o aviso da manhã da loja acharia que já avisou esta pessoa hoje.
         $aviso = new AvisoDaLojaNotification($texto, '/home', "conferencia_estoque:{$chave}:".$agora->format('Y-m-d'));
-        foreach (ConferirDinheiroCommand::equipe() as $pessoa) {
+        foreach (app(SupportAccessService::class)->equipeDaPlataforma() as $pessoa) {
             DB::table('notifications')->insertOrIgnore([
                 'id' => Uuid::uuid5(Uuid::NAMESPACE_OID, "{$aviso->dia}:{$pessoa->id}")->toString(),
                 'type' => AvisoDaLojaNotification::class, 'notifiable_type' => User::class, 'notifiable_id' => $pessoa->id,
