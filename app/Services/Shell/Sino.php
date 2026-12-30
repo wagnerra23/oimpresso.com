@@ -53,7 +53,14 @@ final class Sino
     public function itens(User $pessoa, int $pagina = 1): array
     {
         $pagina = max(1, $pagina);
-        $linhas = $pessoa->notifications()->reorder()->orderByDesc('created_at')->orderByDesc('id')
+        // Tipo sem tradução sai já na consulta, para não ocupar lugar na página.
+        $semTexto = [];
+        foreach ($pessoa->notifications()->reorder()->distinct()->pluck('type') as $tipo) {
+            if (! $this->tipoTemTexto($pessoa, (string) $tipo)) {
+                $semTexto[] = (string) $tipo;
+            }
+        }
+        $linhas = $pessoa->notifications()->reorder()->whereNotIn('type', $semTexto)->orderByDesc('created_at')->orderByDesc('id')
             ->skip(($pagina - 1) * self::POR_PAGINA)->take(self::POR_PAGINA + 1)->get();
         $temMais = $linhas->count() > self::POR_PAGINA;
 
@@ -61,7 +68,7 @@ final class Sino
         foreach ($linhas->take(self::POR_PAGINA) as $notificacao) {
             [$texto, $traduzida] = $this->traduzir($notificacao);
             if ($texto === '') {
-                continue; // tipo que nenhum módulo sabe traduzir: fica fora da lista e do número
+                continue; // aviso avulso que o tradutor devolveu vazio
             }
             $itens[] = [
                 'id' => (string) $notificacao->id,
