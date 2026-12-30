@@ -1305,7 +1305,16 @@ async function selftest() {
   const capturado = [];
   const logOriginal = console.log;
   console.log = (...a) => { capturado.push(a.join(' ')); };
-  try { await listAll(fxList, true); } finally { console.log = logOriginal; }
+  // O JSON do `listAll` sai por `process.stdout.write` desde 2026-12-24 (espera o pipe esvaziar);
+  // capturar so o console.log deixava `capturado` vazio e o JSON.parse quebrava o autoteste inteiro.
+  const writeOriginal = process.stdout.write;
+  process.stdout.write = (pedaco, ...resto) => {
+    capturado.push(String(pedaco));
+    const aviso = resto.find((r) => typeof r === 'function');
+    if (aviso) aviso();
+    return true;
+  };
+  try { await listAll(fxList, true); } finally { console.log = logOriginal; process.stdout.write = writeOriginal; }
   const linhasFx = JSON.parse(capturado.join('\n'));
   const linhaFx = (p) => linhasFx.find((l) => l.page === p);
   const lQuebrado = linhaFx('/fx/quebrado');
