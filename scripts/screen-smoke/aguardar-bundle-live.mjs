@@ -19,14 +19,14 @@
 //
 // DEPLOY MAIS NOVO (2026-12-30). Produção servir OUTRO bundle tem duas leituras opostas:
 // ficou para trás (cache, publicação que não pegou) ou já foi adiante (um deploy mais novo
-// concluiu enquanto este run esperava runner). Medido nos runs de 28 a 30/12: 26 falhas
-// deste passo, e nas 26 o bundle no ar era o de um deploy de número maior (linha ESPERADO do
-// log de cada deploy); em 25 havia um já concluído antes da primeira tentativa. Por isso,
-// antes de acusar, o script pergunta ao GitHub se existe run de deploy.yml com número maior
-// que o deste deploy e `success`. Pergunta na primeira resposta com outro bundle (sai na
-// hora se já foi substituído) e de novo quando as tentativas acabam. Página SEM bundle
-// (503 de manutenção de outro deploy) não adianta a pergunta: deploys seguidos que não mexem
-// no front têm o mesmo bundle, e o deste deploy pode voltar ao ar e ser medido.
+// concluiu enquanto este run esperava runner). Medido nos runs de 28 a 30/12: o passo falhou
+// 26 vezes, em 19 runs, e nas 26 o bundle no ar era o de um deploy de número maior (linha
+// ESPERADO do log de cada deploy); em 25 havia um já concluído antes da primeira tentativa.
+// Por isso, antes de acusar, o script pergunta ao GitHub se existe run de deploy.yml com
+// número maior que o deste deploy e `success`. Pergunta na primeira resposta com outro
+// bundle (sai na hora se já foi substituído) e de novo quando as tentativas acabam. Página
+// SEM bundle (503 de manutenção de outro deploy) não adianta a pergunta: deploys seguidos
+// que não mexem no front têm o mesmo bundle, e o deste deploy pode voltar ao ar e ser medido.
 // A pergunta vai por DUAS vias, porque a API de Actions serve retrato atrasado (§5
 // 2026-08-13 e 2026-10-01): a listagem do workflow e a consulta por commit (compare +
 // actions/runs?head_sha=, paginada). Retrato atrasado só erra para menos, então deploy mais
@@ -34,9 +34,15 @@
 // prova que está em dia mostrando o próprio deploy deste run (âncora).
 // Não conferido aqui: que o bundle no ar é o do deploy mais novo. O deploy completo confere o
 // dele ao publicar (scripts/deploy/smoke-bundle.mjs, ESPERADO × SERVIDO), mas o sync leve
-// termina `success` sem publicar bundle. Por isso a saída 3 diz NÃO MEDIDO, e não "produção
-// está à frente": se produção estiver mesmo para trás, quem acusa é o smoke do deploy mais
-// novo, que não tem sucessor e cai na saída 1.
+// termina `success` sem publicar bundle, e a sonda não separa um do outro. Por isso a saída 3
+// diz NÃO MEDIDO, e não "produção está à frente". Também não conferido: que o smoke do deploy
+// mais novo roda. A fila do workflow (`concurrency: screen-smoke`) troca o run pendente pelo
+// seguinte: de 28 a 30/12, 115 dos 184 runs foram cancelados assim, sem job nenhum. Por isso o
+// resumo diz que a medição FICA PARA o smoke do deploy mais novo, e não que ele mede. Se
+// produção estiver mesmo para trás, quem pode acusar é o smoke do último deploy da fila, que
+// não tem sucessor e cai na saída 1. E o resumo manda conferir no run mais recente EM QUE O
+// PASSO DE SMOKE EXECUTOU: o run mais recente do workflow pode ser um cancelado sem job ou um
+// pulado (disparado por deploy que não concluiu), e nenhum dos dois mediu.
 //
 // Saídas: 0 = bundle do deploy está no ar · 1 = esgotou as tentativas servindo outro bundle
 // E nenhum deploy mais novo concluiu com sucesso ("bundle antigo") · 2 = não consegui medir
@@ -229,12 +235,12 @@ function substituido({ d, conf, file, servido, quando }) {
   resumo([
     '### ⚠️ Smoke NÃO MEDIDO: deploy substituído por um mais novo',
     '',
-    '**Isto não é verde.** Nenhuma tela foi medida. Também não é acusação de regressão: um deploy mais novo concluiu com sucesso depois deste, e o bundle deste deploy deixou de ser o que produção deve servir.',
+    '**Isto não é verde.** Nenhuma tela foi medida. Também não é acusação de regressão: produção não serve o bundle deste deploy e um deploy mais novo concluiu com sucesso depois deste. A medição de produção fica para o smoke do deploy mais novo.',
     '',
     `- Deploy deste run: #${conf.numero} (${cod(conf.sha.slice(0, 8))}), bundle ${cod(file)}`,
     `- Produção serve: ${cod(servido)}`,
     `- Deploy mais novo concluído com sucesso: ${d.run.html_url ? `[${rotulo(d.run)}](${d.run.html_url})` : rotulo(d.run)}, visto pela ${d.via} (${quando})`,
-    '- Não conferido aqui: se o bundle no ar é o desse deploy mais novo. Quem confere é o smoke dele.',
+    '- Não conferido aqui: se o bundle no ar é o desse deploy mais novo, se ele publicou bundle (o deploy leve conclui com sucesso sem publicar), nem se o smoke do deploy mais novo rodou (a fila do workflow troca o run pendente pelo seguinte). Confira no run mais recente deste workflow em que o passo de smoke executou: run cancelado ou pulado não mediu.',
     '',
   ]);
   return 3;
@@ -372,6 +378,14 @@ async function selftest() {
   ok((await procurarDeployMaisNovo(a.ctx)).estado === 'nao-medido', 'listagem sem o próprio deploy (retrato atrasado): não medido');
   a = api([lista([run(10)])]);
   ok((await procurarDeployMaisNovo(a.ctx)).estado === 'nao-medido', 'consulta por commit fora do ar: não medido');
+  // A consulta por commit também tem âncora e também pode vir cortada: nos dois casos a
+  // listagem está em dia e não mostra deploy mais novo, e mesmo assim "nenhum" não pode sair.
+  a = api([lista([run(10)]), compare([]), porCommit({ c10: [] })]);
+  d = await procurarDeployMaisNovo(a.ctx);
+  ok(d.estado === 'nao-medido' && /consulta por commit: não mostrou o próprio deploy/.test(d.motivo || ''), 'consulta por commit sem o próprio deploy (retrato atrasado): não medido');
+  a = api([lista([run(10)]), [/\/compare\//, () => ({ total_commits: 300, commits: [{ sha: 'c11' }] })], porCommit({ c11: [], c10: [run(10)] })]);
+  d = await procurarDeployMaisNovo(a.ctx);
+  ok(d.estado === 'nao-medido' && /300 commits depois deste deploy/.test(d.motivo || ''), 'compare cortado (300 commits, 1 lido): não medido');
   return falhas ? 1 : 0;
 }
 

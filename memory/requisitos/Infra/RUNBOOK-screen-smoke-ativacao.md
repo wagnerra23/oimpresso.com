@@ -124,11 +124,11 @@ O job espera runner de minutos a horas. Quando chega ao passo "Aguardar produç�
 
 "Deploy mais novo" = run de `deploy.yml` com número maior que o do deploy que disparou o smoke, `completed` e `success`. A pergunta vai ao GitHub por duas vias (listagem do workflow e consulta por commit); o vermelho de "bundle antigo" só sai com as duas completas e sem nenhum deploy mais novo.
 
-A sonda não confere se o bundle no ar é o do deploy mais novo. O deploy completo confere o dele ao publicar (linhas ESPERADO e SERVIDO do log), mas o sync leve termina `success` sem publicar bundle. Por isso a saída 3 é NÃO MEDIDO, e não "produção está à frente". Se produção estiver mesmo para trás, quem acusa é o smoke do deploy mais novo: ele não tem sucessor e cai na saída 1.
+A sonda não confere se o bundle no ar é o do deploy mais novo. O deploy completo confere o dele ao publicar (linhas ESPERADO e SERVIDO do log), mas o sync leve termina `success` sem publicar bundle, e a sonda não separa um do outro. Por isso a saída 3 é NÃO MEDIDO, e não "produção está à frente". Se produção estiver mesmo para trás, quem pode acusar é o smoke do último deploy da fila: ele não tem sucessor e cai na saída 1. A sonda também não confere se esse smoke rodou. A fila do workflow (`concurrency: screen-smoke`) troca o run pendente pelo seguinte: de 28 a 30/12, 115 dos 184 runs foram cancelados assim, sem job nenhum. Por isso o resumo diz que a medição fica para o smoke do deploy mais novo, e não que ele mede. A conferência é no run mais recente em que o passo de smoke executou: o run mais recente do workflow pode ser um cancelado sem job ou um pulado (disparado por deploy que não concluiu), e nenhum dos dois mediu.
 
 A sonda sai com 3 na primeira resposta que traz outro bundle. Página de manutenção (HTTP 503, sem bundle) não conta como outro bundle: ela segue esperando, porque deploys seguidos que não mexem no front têm o mesmo bundle e o deste deploy pode voltar ao ar. Se voltar, o smoke roda.
 
-Medição que motivou (28 a 30/12/2026): 184 runs do workflow, 26 falhas deste passo. Nas 26 o bundle no ar era o de um deploy de número maior (linha ESPERADO do log de cada deploy), e em 25 já havia um concluído com sucesso antes da primeira tentativa. Teste: `node scripts/screen-smoke/aguardar-bundle-live.test.mjs`.
+Medição que motivou (28 a 30/12/2026): este passo executou 81 vezes em 54 runs e falhou 26 vezes, em 19. Nas 26 o bundle no ar era o de um deploy de número maior (linha ESPERADO do log de cada deploy), e em 25 já havia um concluído com sucesso antes da primeira tentativa. Teste: `node scripts/screen-smoke/aguardar-bundle-live.test.mjs`.
 
 ---
 
