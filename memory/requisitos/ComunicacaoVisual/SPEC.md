@@ -2142,9 +2142,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/AtencaoDoDiaContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVATE-01..07 e 11.
+> Contrato: UC-CVATE-01..07, 11 e 14..17.
 
-**Aceite:** Só o que está gravado, com o que fazer; o texto do lembrete vem pronto e a pessoa manda.
+**Aceite:** Só o que está gravado, com o que fazer; o texto do lembrete vem pronto e a pessoa manda. O terceiro (aviso de atraso, ameaça à instalação e espera na sugestão de dia) e o serviço a mais sem resposta só aparecem com a função deles ligada (US-COMVIS-027 e 065). Desligada, o aviso some e o registro fica.
 
 ---
 

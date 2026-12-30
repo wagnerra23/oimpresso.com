@@ -1,0 +1,281 @@
+#!/usr/bin/env node
+/**
+ * aguardar-bundle-live.test — bite-test da sonda de bundle e do passo do workflow que a chama.
+ *
+ * O QUE DEFENDE (medido em 2026-12-30, nos logs do Actions):
+ *  1. Produção servindo OUTRO bundle porque um deploy mais novo já concluiu não é "bundle
+ *     antigo". Nos runs de 28 a 30/12 o passo falhou 26 vezes e nas 26 era esse o caso.
+ *  2. `run:` sem `shell:` roda em `bash -e`. O passo fazia `node ...; RC=$?; case "$RC"`: com
+ *     o node saindo com erro o bash abortava antes do `case`, e a anotação "Bundle antigo em
+ *     produção" nunca foi emitida (0 em 26 logs). Só acrescentar um ramo ao `case` seria
+ *     conserto inerte, então a camada B roda o passo como o runner roda.
+ *
+ * DUAS CAMADAS, as duas pela porta de fora, contra um servidor HTTP local que faz de produção
+ * (/login) e de API do GitHub (listagem do workflow, compare, runs por commit):
+ *  A. o CLI de verdade (`node aguardar-bundle-live.mjs ...`);
+ *  B. o `run:` do passo "Aguardar produção servir o build deste deploy", extraído do YAML dos
+ *     DOIS jobs e executado com `bash -e <arquivo>`. Só o intervalo entre tentativas é trocado.
+ * Sem js-yaml: a lane governance-script-tests não instala dependência (parsing por indentação).
+ *
+ * NUNCA SAI DA MÁQUINA: a camada A passa --url; a B depende de SMOKE_BASE_URL, porque o passo
+ * não passa --url, e por isso não executa contra uma sonda que não lê a variável. Em 2026-12-30
+ * rodei este teste contra a sonda anterior ao conserto (URL de produção fixa no código) e ela
+ * leu https://oimpresso.com/login em vez do servidor local.
+ *
+ * Uso: node scripts/screen-smoke/aguardar-bundle-live.test.mjs
+ */
+
+import { spawn } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const SONDA = join(ROOT, 'scripts', 'screen-smoke', 'aguardar-bundle-live.mjs');
+const WF = join(ROOT, '.github', 'workflows', 'screen-smoke-after-merge.yml');
+const PASSO = 'Aguardar produção servir o build deste deploy';
+const COND = "steps.bundle.outputs.medir == 'true'";
+
+const REPO = 'dono/repo';
+const N = 100; // número do deploy que disparou o smoke
+const SHA = 'a'.repeat(40); // commit desse deploy
+const C1 = 'c'.repeat(40); // commit mais novo no main
+const MEU = 'assets/app-MEU00000.js'; // bundle do deploy deste run
+const OUTRO = 'assets/app-OUTRO000.js';
+
+let falhas = 0;
+const ok = (cond, msg) => {
+  console.log(`${cond ? '  ok  ' : '  FALHA'} ${msg}`);
+  if (!cond) falhas++;
+};
+const abre = (texto, prefixo) => texto.split(/\r?\n/).some((l) => l.startsWith(prefixo));
+
+const run = (numero, sha, extra = {}) => ({
+  id: 9000 + numero, run_number: numero, head_sha: sha, path: '.github/workflows/deploy.yml',
+  status: 'completed', conclusion: 'success', html_url: `https://example.test/runs/${9000 + numero}`, ...extra,
+});
+
+/**
+ * Um cenário = o que "produção" serve a cada pedido e o que a "API" sabe.
+ *   servido(n)  bundle no n-ésimo pedido a /login; null = página de manutenção (503, sem bundle)
+ *   novos       runs de deploy além do #N e do #N-1 (lista, ou função dos pedidos já feitos)
+ *   commits     commits do main depois do deploy deste run (antigo → novo)
+ *   listagem    'em-dia' · 'sem-os-novos' (retrato de antes deles) · 'antiga' (de antes do #N)
+ *   ruido       runs de OUTRO workflow por commit, na frente do de deploy, com número maior
+ */
+const cenario = (over = {}) => ({
+  servido: () => OUTRO, novos: [], commits: [], listagem: 'em-dia', api: 'ok', ruido: 0,
+  pedidos: { login: 0, api: [] }, ...over,
+});
+let c = cenario();
+
+const servidor = createServer((req, res) => {
+  const u = new URL(req.url, 'http://local');
+  const q = u.searchParams;
+  const envia = (status, corpo, tipo = 'application/json') => {
+    res.writeHead(status, { 'content-type': tipo, connection: 'close' });
+    res.end(typeof corpo === 'string' ? corpo : JSON.stringify(corpo));
+  };
+  const pagina = (itens) => {
+    const pp = Number(q.get('per_page') || 30);
+    const p = Number(q.get('page') || 1);
+    return itens.slice((p - 1) * pp, p * pp);
+  };
+  if (u.pathname === '/login') {
+    c.pedidos.login++;
+    const bundle = c.servido(c.pedidos.login);
+    if (!bundle) return envia(503, '<html><body>Atualizando o sistema</body></html>', 'text/html');
+    return envia(200, `<script type="module" src="/build-inertia/${bundle}"></script>`, 'text/html');
+  }
+  c.pedidos.api.push(u.pathname + u.search);
+  if (c.api === 'fora') return envia(500, { message: 'erro' });
+  const novos = typeof c.novos === 'function' ? c.novos(c.pedidos) : c.novos;
+  const deploys = [...novos, run(N, SHA), run(N - 1, 'b'.repeat(40))].sort((a, b) => b.run_number - a.run_number);
+  const base = `/api/repos/${REPO}`;
+  if (u.pathname === `${base}/actions/workflows/deploy.yml/runs`) {
+    const teto = c.listagem === 'antiga' ? N - 1 : c.listagem === 'sem-os-novos' ? N : Infinity;
+    const vis = deploys.filter((r) => r.run_number <= teto);
+    return envia(200, { total_count: vis.length, workflow_runs: pagina(vis) });
+  }
+  if (u.pathname.startsWith(`${base}/compare/`)) {
+    return envia(200, { status: 'ahead', ahead_by: c.commits.length, total_commits: c.commits.length, commits: c.commits.map((sha) => ({ sha })) });
+  }
+  if (u.pathname === `${base}/actions/runs`) {
+    const sha = q.get('head_sha');
+    const ruido = Array.from({ length: c.ruido }, (_, i) => ({ id: `${sha}-${i}`, run_number: 5000 + i, head_sha: sha, path: '.github/workflows/ci.yml', status: 'completed', conclusion: 'success' }));
+    const doCommit = [...ruido, ...deploys.filter((r) => r.head_sha === sha)];
+    return envia(200, { total_count: doCommit.length, workflow_runs: pagina(doCommit) });
+  }
+  return envia(404, { message: 'Not Found' });
+});
+await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
+const ORIGEM = `http://127.0.0.1:${servidor.address().port}`;
+
+// Sandbox com a forma do checkout do runner: a sonda no caminho relativo que o passo usa e o
+// manifest do artefato vite-build em _deploy_build.
+const sandbox = mkdtempSync(join(tmpdir(), 'bundle-live-'));
+mkdirSync(join(sandbox, 'scripts', 'screen-smoke'), { recursive: true });
+copyFileSync(SONDA, join(sandbox, 'scripts', 'screen-smoke', 'aguardar-bundle-live.mjs'));
+mkdirSync(join(sandbox, '_deploy_build', 'public', 'build-inertia'), { recursive: true });
+writeFileSync(join(sandbox, '_deploy_build', 'public', 'build-inertia', 'manifest.json'), JSON.stringify({ 'resources/js/app.tsx': { file: MEU, isEntry: true } }));
+const RESUMO = join(sandbox, 'resumo.md');
+const SAIDAS = join(sandbox, 'saidas.txt');
+
+function executar(cmd, argv, env) {
+  writeFileSync(RESUMO, '');
+  writeFileSync(SAIDAS, '');
+  return new Promise((resolve) => {
+    const p = spawn(cmd, argv, {
+      cwd: sandbox,
+      env: { ...process.env, GH_TOKEN: 'token-de-teste', GITHUB_TOKEN: '', GITHUB_REPOSITORY: REPO, GITHUB_API_URL: `${ORIGEM}/api`, SMOKE_BASE_URL: ORIGEM, GITHUB_STEP_SUMMARY: RESUMO, GITHUB_OUTPUT: SAIDAS, ...env },
+    });
+    let saida = '';
+    p.stdout.on('data', (d) => { saida += d; });
+    p.stderr.on('data', (d) => { saida += d; });
+    const relogio = setTimeout(() => p.kill('SIGKILL'), 60000);
+    p.on('close', (rc) => { clearTimeout(relogio); resolve({ rc, saida, resumo: readFileSync(RESUMO, 'utf8'), saidas: readFileSync(SAIDAS, 'utf8') }); });
+  });
+}
+
+const DEPLOY = ['--deploy-run-number', String(N), '--deploy-sha', SHA];
+const sonda = (cen, extra = DEPLOY) => {
+  c = cen;
+  return executar(process.execPath, [SONDA, '--manifest-dir', '_deploy_build', '--url', `${ORIGEM}/login`, '--tentativas', '3', '--intervalo', '0', ...extra], {});
+};
+const comNovo = (over = {}) => cenario({ novos: [run(N + 1, C1)], commits: [C1], ...over });
+
+// ── A. O CLI ─────────────────────────────────────────────────────────────────
+console.log('A. sonda (CLI)');
+let r = await sonda(cenario({ servido: () => MEU }));
+ok(r.rc === 0 && c.pedidos.api.length === 0 && r.resumo === '', 'bundle deste deploy no ar: sai 0 sem consultar deploys');
+
+r = await sonda(comNovo());
+ok(r.rc === 3, `deploy mais novo concluído com sucesso: sai 3, não 1 (saiu ${r.rc})`);
+ok(c.pedidos.login === 1 && c.pedidos.api.length === 1, 'substituído: decide na 1ª tentativa, com uma chamada à API');
+ok(abre(r.saida, '::warning title=Smoke NÃO MEDIDO') && !r.saida.includes('::error'), 'substituído: aviso no início da linha, nenhum ::error::');
+ok(r.resumo.includes('NÃO MEDIDO') && r.resumo.includes('Isto não é verde') && r.resumo.includes(`#${N + 1}`), 'substituído: o resumo diz NÃO MEDIDO, "Isto não é verde" e qual deploy substituiu');
+ok(r.resumo.includes('Não conferido aqui') && !/à frente/.test(r.resumo), 'substituído: o resumo declara o que não conferiu e não afirma que produção está à frente');
+
+// O outro sentido: sem deploy mais novo, bundle antigo continua vermelho. O ruído são runs de
+// outro workflow com número maior e success; o #N-1 é deploy antigo com success. Nenhum conta.
+r = await sonda(cenario({ ruido: 3 }));
+ok(r.rc === 1, `sem deploy mais novo: sai 1, bundle antigo (saiu ${r.rc})`);
+ok(c.pedidos.login === 3 && abre(r.saida, '::error title=Bundle antigo em produção'), 'bundle antigo: esgota as tentativas e emite o ::error:: no início da linha');
+ok(r.resumo.includes('Bundle antigo') && !r.resumo.includes('NÃO MEDIDO'), 'bundle antigo: resumo acusa, sem falar em não medido');
+
+r = await sonda(cenario({ novos: [run(N + 1, C1, { conclusion: 'failure' }), run(N + 2, C1, { conclusion: 'cancelled' })], commits: [C1] }));
+ok(r.rc === 1 && r.saida.includes(`#${N + 1} failure`), 'deploy mais novo que falhou ou foi cancelado não substitui: sai 1 e diz quais');
+
+r = await sonda(comNovo({ listagem: 'sem-os-novos' }));
+ok(r.rc === 3 && r.resumo.includes('consulta por commit'), 'listagem atrasada: a consulta por commit acha o deploy mais novo, sai 3');
+r = await sonda(comNovo({ listagem: 'sem-os-novos', ruido: 60 }));
+ok(r.rc === 3, 'run de deploy na 2ª página dos runs do commit: paginação acha, sai 3');
+
+// Controles: não saber não vira acusação (1) nem substituição (3).
+r = await sonda(cenario({ listagem: 'antiga' }));
+ok(r.rc === 2 && abre(r.saida, '::error title=NÃO MEDIDO'), `listagem sem o próprio deploy: não acusa, sai 2 (saiu ${r.rc})`);
+r = await sonda(cenario({ api: 'fora' }));
+ok(r.rc === 2 && r.resumo.includes('Isto não é verde nem regressão'), `API do GitHub fora: sai 2 (saiu ${r.rc})`);
+r = await sonda(cenario(), []);
+ok(r.rc === 2 && r.saida.includes('DESLIGADA'), `sem --deploy-run-number/--deploy-sha: não acusa sem conferir, sai 2 (saiu ${r.rc})`);
+const andando = { status: 'in_progress', conclusion: null };
+r = await sonda(cenario({ novos: [run(N + 1, C1, andando)], commits: [C1] }));
+ok(r.rc === 2 && r.saida.includes('em andamento'), `deploy mais novo ainda em andamento no fim: sai 2 (saiu ${r.rc})`);
+
+r = await sonda(cenario({ novos: (p) => [run(N + 1, C1, p.login < 3 ? andando : {})], commits: [C1] }));
+ok(r.rc === 3 && c.pedidos.login === 3, 'em andamento na 1ª consulta e success no fim: sai 3 na conferência final');
+r = await sonda(cenario({ servido: (n) => (n < 3 ? OUTRO : MEU) }));
+ok(r.rc === 0 && c.pedidos.api.length > 0, 'cache alcança na 3ª tentativa: a espera continua valendo, sai 0');
+
+// Página de manutenção (503, sem bundle) não é "outro bundle": com deploy mais novo já
+// concluído a sonda segue esperando, porque o bundle deste deploy pode voltar e ser medido.
+r = await sonda(comNovo({ servido: (n) => (n < 3 ? null : MEU) }));
+ok(r.rc === 0 && c.pedidos.api.length === 0, `manutenção e depois o bundle deste deploy, com deploy mais novo: mede, sai 0 (saiu ${r.rc})`);
+r = await sonda(comNovo({ servido: () => null }));
+ok(r.rc === 3 && c.pedidos.login === 3, `manutenção até o fim, com deploy mais novo: sai 3 só na conferência final (saiu ${r.rc})`);
+r = await sonda(comNovo({ servido: (n) => (n < 2 ? null : OUTRO) }));
+ok(r.rc === 3 && c.pedidos.login === 2, `manutenção e depois outro bundle, com deploy mais novo: sai 3 nessa tentativa (saiu ${r.rc})`);
+
+// ── B. O passo do workflow, como o runner roda ───────────────────────────────
+function passosDoJob(texto, job) {
+  const linhas = texto.split(/\r?\n/);
+  const ini = linhas.indexOf(`  ${job}:`);
+  if (ini < 0) return [];
+  let fim = linhas.findIndex((l, i) => i > ini && /^ {2}[A-Za-z0-9_-]+:\s*$/.test(l));
+  if (fim < 0) fim = linhas.length;
+  const passos = [];
+  for (const l of linhas.slice(ini, fim)) {
+    if (l.startsWith('      - name: ')) passos.push({ nome: l.slice(14).trim(), linhas: [] });
+    else if (passos.length) passos[passos.length - 1].linhas.push(l);
+  }
+  const campo = (ls, k) => (ls.find((x) => x.startsWith(`        ${k}: `)) || '').slice(10 + k.length).trim();
+  const bloco = (ls, k) => {
+    const i = ls.findIndex((x) => x === `        ${k}:` || x === `        ${k}: |`);
+    const corpo = [];
+    for (let j = i + 1; i >= 0 && j < ls.length; j++) {
+      if (ls[j].trim() !== '' && !ls[j].startsWith('          ')) break;
+      corpo.push(ls[j].slice(10));
+    }
+    return corpo.join('\n');
+  };
+  // `run:` pode ser bloco (`run: |`) ou uma linha só (`run: node ...`).
+  return passos.map((p) => ({ nome: p.nome, id: campo(p.linhas, 'id'), se: campo(p.linhas, 'if'), env: bloco(p.linhas, 'env'), run: bloco(p.linhas, 'run') || campo(p.linhas, 'run') }));
+}
+
+const arquivoDoPasso = join(sandbox, 'passo.sh');
+const passo = (corpo, cen, evento = 'workflow_run') => {
+  c = cen;
+  writeFileSync(arquivoDoPasso, corpo);
+  return executar('bash', ['-e', arquivoDoPasso], { GITHUB_EVENT_NAME: evento, DEPLOY_RUN_NUMBER: String(N), DEPLOY_SHA: SHA });
+};
+
+const yaml = readFileSync(WF, 'utf8');
+const sondaFicaLocal = /process\.env\.SMOKE_BASE_URL/.test(readFileSync(SONDA, 'utf8'));
+for (const job of ['smoke', 'smoke-clientes']) {
+  console.log(`B. passo do workflow, job ${job} (bash -e)`);
+  const passos = passosDoJob(yaml, job);
+  const i = passos.findIndex((p) => p.nome === PASSO);
+  ok(i >= 0 && passos[i].run.includes('aguardar-bundle-live.mjs'), `achei o passo "${PASSO}" com o run: dele`);
+  if (i < 0) continue;
+  const p = passos[i];
+  const corpo = p.run.replace(/--intervalo [0-9]+/, '--intervalo 0');
+  ok(corpo !== p.run, 'o passo passa --intervalo à sonda (o teste troca só esse valor)');
+  ok(p.id === 'bundle' && p.env.includes('github.event.workflow_run.run_number') && p.env.includes('github.event.workflow_run.head_sha') && p.env.includes('GH_TOKEN'), 'id: bundle, e o env entrega número e commit do deploy e o token');
+  ok(sondaFicaLocal, 'a sonda lê SMOKE_BASE_URL (sem isso o passo consultaria a produção real: não executo)');
+  if (!sondaFicaLocal) continue;
+
+  r = await passo(corpo, comNovo());
+  ok(c.pedidos.login > 0, 'o passo consultou o servidor local, não a produção');
+  if (c.pedidos.login === 0) continue;
+  ok(r.rc === 0, `com deploy mais novo: o passo NÃO fica vermelho (rc ${r.rc})`);
+  ok(/^medir=false$/m.test(r.saidas) && !r.saida.includes('::error'), 'com deploy mais novo: medir=false, sem ::error::');
+  ok(r.resumo.includes('NÃO MEDIDO') && r.resumo.includes('Isto não é verde') && /^- Telas /m.test(r.resumo), 'com deploy mais novo: resumo diz NÃO MEDIDO, "Isto não é verde" e quem mede as telas');
+
+  r = await passo(corpo, cenario());
+  ok(r.rc === 1 && abre(r.saida, '::error title=Bundle antigo em produção'), `sem deploy mais novo e com bundle antigo: o passo fica vermelho com a anotação (rc ${r.rc})`);
+  ok(!r.saidas.includes('medir='), 'bundle antigo: nenhuma saída medir');
+
+  r = await passo(corpo, cenario({ servido: () => MEU }));
+  ok(r.rc === 0 && /^medir=true$/m.test(r.saidas), 'bundle deste deploy no ar: medir=true, o smoke roda');
+  r = await passo(corpo, cenario(), 'workflow_dispatch');
+  ok(r.rc === 0 && /^medir=true$/m.test(r.saidas) && c.pedidos.login === 0 && c.pedidos.api.length === 0, 'dispatch manual: medir=true, sem espera de bundle');
+
+  const depois = passos.slice(i + 1);
+  ok(depois.length > 0 && depois.every((x) => x.se === COND || x.se === 'always()'), `todo passo depois do bundle depende de medir (ou é always()): ${depois.filter((x) => x.se !== COND && x.se !== 'always()').map((x) => x.nome).join(', ') || 'ok'}`);
+  ok(depois.some((x) => x.run.includes('smoke.mjs') && x.se === COND), 'o passo que roda o smoke.mjs só roda com medir=true');
+
+  // Mutantes: desfazem o conserto e o passo volta a ficar vermelho com deploy mais novo.
+  const semCaptura = corpo.replace(' || RC=$?', '\nRC=$?');
+  r = await passo(semCaptura, comNovo());
+  ok(semCaptura !== corpo && r.rc !== 0, `mutante sem "|| RC=$?" (forma antiga): bash -e aborta antes do case, passo vermelho (rc ${r.rc})`);
+  const semRamo = corpo.replace('3) echo "medir=false"', '33) echo "medir=false"');
+  r = await passo(semRamo, comNovo());
+  ok(semRamo !== corpo && r.rc !== 0, `mutante sem o ramo 3) do case: passo vermelho (rc ${r.rc})`);
+}
+
+servidor.close();
+rmSync(sandbox, { recursive: true, force: true });
+console.log(falhas ? `aguardar-bundle-live.test.mjs: ${falhas} FALHA(S)` : 'aguardar-bundle-live.test.mjs: OK');
+process.exitCode = falhas ? 1 : 0;

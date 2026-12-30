@@ -1,8 +1,8 @@
 <?php
 
 // @covers-us US-ESTOQUE-004
-// Cobre UC-EST-20 a UC-EST-28 (resources/js/Pages/Estoque/Movimentacao.casos.md) e UC-PFIX-04 e
-// UC-PFIX-05 (memory/requisitos/Produto/_telas/ajuste-estoque-relatorio.casos.md).
+// Cobre UC-EST-20 a UC-EST-28 (resources/js/Pages/Estoque/Movimentacao.casos.md) e UC-PFIX-04 a
+// UC-PFIX-06 (memory/requisitos/Produto/_telas/ajuste-estoque-relatorio.casos.md).
 
 declare(strict_types=1);
 
@@ -38,11 +38,17 @@ use Tests\Support\EstoqueProduto;
  */
 uses(DatabaseTransactions::class);
 
-/** Usuário novo da empresa, com as permissões pedidas e a sessão pt-BR que o SetSessionData montaria. */
-function qaestEntrar(object $test, array $permissoes): User
+/**
+ * Usuário novo da empresa, com as permissões pedidas e a sessão pt-BR que o SetSessionData montaria.
+ * Sem `$locais` ele vê todos os locais; com `$locais`, só os listados (`location.<id>` de cada um).
+ *
+ * @param  array<int, int>|null  $locais
+ */
+function qaestEntrar(object $test, array $permissoes, ?array $locais = null): User
 {
     $user = User::factory()->create(['business_id' => $test->biz]);
-    foreach (array_merge($permissoes, ['access_all_locations']) as $p) {
+    $deLocal = $locais === null ? ['access_all_locations'] : array_map(fn (int $local) => 'location.' . $local, $locais);
+    foreach (array_merge($permissoes, $deLocal) as $p) {
         Permission::findOrCreate($p, 'web');
         $user->givePermissionTo($p);
     }
@@ -559,4 +565,85 @@ it('UC-EST-25 · a reserva consumida volta ao saldo uma única vez', function ()
     app(ReservaConsumidaDaVenda::class)->devolver($this->biz, $r->v['transaction_id']);
 
     expect(EstoqueFixture::currentStock($r->p, 0, $this->loc))->toBe(10.0);
+});
+
+// ── Conferência de estoque: só os locais que o usuário pode ver ─────────────────────────────
+// UC-PFIX-06 (memory/requisitos/Produto/_telas/ajuste-estoque-relatorio.casos.md).
+
+/** O mesmo produto em cada local, com saldo gravado 20 e compra de 12,125: a conta do local dá 12,125. */
+function qaestDivergente(object $test, int ...$locais): EstoqueProduto
+{
+    $p = EstoqueFixture::singleProduct($test->biz);
+    foreach ($locais as $local) {
+        EstoqueFixture::setStock($p, 0, $local, 20);
+        qaestLote($p, $local, 12.125);
+    }
+
+    return $p;
+}
+
+/** Endereço da conferência (a leitura do relatório) para a variação e o local. */
+function qaestConferencia(EstoqueProduto $p, int $local): string
+{
+    return '/reports/product-stock-details?variation_id=' . $p->variationId() . '&location_id=' . $local;
+}
+
+/** Endereço do ajuste (a gravação do relatório) para a variação e o local. */
+function qaestAjuste(EstoqueProduto $p, int $local): string
+{
+    return '/reports/adjust-product-stock?variation_id=' . $p->variationId() . '&location_id=' . $local . '&stock=12.125';
+}
+
+/** @return array{0:float,1:float}|null a conta e o saldo gravado da linha da variação na tela; null quando não há linha */
+function qaestLinhaDaConferencia(\Illuminate\Testing\TestResponse $tela, EstoqueProduto $p): ?array
+{
+    $linha = collect($tela->viewData('stock_details'))->firstWhere('variation_id', $p->variationId());
+
+    return $linha === null ? null : [(float) $linha->total_stock_calculated, (float) $linha->stock];
+}
+
+it('UC-PFIX-06 · a conferência de estoque só abre local que o usuário pode ver', function () {
+    $outro = EstoqueFixture::locationId($this->biz, '-QAEST-OUTRO-' . uniqid());
+    $user = qaestEntrar($this, ['report.stock_details'], [$this->loc]);
+    expect($user->permitted_locations())->toBe([$this->loc]);
+    $p = qaestDivergente($this, $this->loc, $outro);
+
+    // O local permitido abre com a linha dele: conta 12,125 e saldo gravado 20.
+    $tela = $this->get(qaestConferencia($p, $this->loc))->assertOk();
+    expect((int) $tela->viewData('location')->id)->toBe($this->loc);
+    expect(qaestLinhaDaConferencia($tela, $p))->toBe([12.125, 20.0]);
+
+    // O outro local da mesma empresa abre como local nenhum: sem local escolhido e sem linha.
+    $tela = $this->get(qaestConferencia($p, $outro))->assertOk();
+    expect($tela->viewData('location'))->toBeNull('a conferência abriu um local que o usuário não pode ver');
+    expect(collect($tela->viewData('stock_details'))->all())->toBe([]);
+});
+
+it('UC-PFIX-06 · o ajuste do relatório só grava em local que o usuário pode ver', function () {
+    $outro = EstoqueFixture::locationId($this->biz, '-QAEST-OUTRO-' . uniqid());
+    $user = qaestEntrar($this, ['stock.adjust_mismatch', 'report.stock_details'], [$this->loc]);
+    expect($user->permitted_locations())->toBe([$this->loc]);
+    $p = qaestDivergente($this, $this->loc, $outro);
+
+    // No outro local da mesma empresa o pedido é recusado e o saldo fica como estava: 20.
+    $resposta = $this->get(qaestAjuste($p, $outro));
+    expect(EstoqueFixture::currentStock($p, 0, $outro))->toBe(20.0, 'o ajuste gravou num local que o usuário não pode ver');
+    $resposta->assertForbidden();
+
+    // No local permitido o mesmo pedido grava a conta: 20 vira 12,125.
+    $this->get(qaestAjuste($p, $this->loc))->assertRedirect();
+    expect(EstoqueFixture::currentStock($p, 0, $this->loc))->toBe(12.125);
+});
+
+it('UC-PFIX-06 · quem vê todos os locais segue conferindo e ajustando qualquer local da empresa', function () {
+    $outro = EstoqueFixture::locationId($this->biz, '-QAEST-OUTRO-' . uniqid());
+    qaestEntrar($this, ['stock.adjust_mismatch', 'report.stock_details']);
+    $p = qaestDivergente($this, $outro);
+
+    $tela = $this->get(qaestConferencia($p, $outro))->assertOk();
+    expect((int) $tela->viewData('location')->id)->toBe($outro);
+    expect(qaestLinhaDaConferencia($tela, $p))->toBe([12.125, 20.0]);
+
+    $this->get(qaestAjuste($p, $outro))->assertRedirect();
+    expect(EstoqueFixture::currentStock($p, 0, $outro))->toBe(12.125);
 });

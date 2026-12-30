@@ -22,6 +22,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 - O aviso de pronto que falha (canal fora do ar, erro no envio) não devolve mais erro a quem avançou a OS: a etapa já está gravada e a falha fica no log. US-COMVIS-031 · UC-CVMUD-28.
 - Com as regras de preço ligadas, "Salvar orçamento" clicado logo depois de mudar um campo grava. Antes a conferência automática passava na frente da conferência do Salvar e o orçamento não era gravado, sem aviso na tela; apareceu no teste de navegador (tarefa T4) com a função ligada por padrão. US-COMVIS-032 · UC-CVREG-23.
 
+## [Unreleased] - 2026-12-30 — função desligada não avisa na atenção do dia
+
+### Fixed
+
+- O terceiro atrasado e o terceiro que ameaça a instalação só aparecem na atenção do dia com a função "Serviço de terceiro" ligada. Antes, desligar com um serviço fora deixava o aviso no painel e no sino até a OS ser encerrada, porque a tela de dar baixa respondia 404. O registro fica, e ligar de novo traz o aviso de volta. US-COMVIS-077 e 027 · UC-CVATE-14 e 15.
+- O serviço a mais sem resposta do cliente só aparece com a função "Serviço a mais no local" ligada, além da "Equipe de rua", que já era pedida. US-COMVIS-077 e 065 · UC-CVATE-16.
+- A sugestão de dia e equipe só espera a volta do terceiro com a função "Serviço de terceiro" ligada. US-COMVIS-077 · UC-CVATE-17.
+
 ## [Unreleased] - 2026-12-30 — função desligada não prende a OS
 
 ### Fixed

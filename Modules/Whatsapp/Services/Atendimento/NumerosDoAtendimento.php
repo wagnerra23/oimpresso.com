@@ -20,7 +20,8 @@ final class NumerosDoAtendimento
     {
         $abertos = $this->base($biz, $filtro)->whereBetween('aberto_em', [$de, $ate]);
         $resolvidos = $this->base($biz, $filtro)->whereBetween('resolvido_em', [$de, $ate]);
-        $resposta = (clone $abertos)->whereNotNull('primeira_resposta_em')->selectRaw('TIMESTAMPDIFF(SECOND, aberto_em, primeira_resposta_em) as s')->pluck('s');
+        // Há registro antigo com resposta de antes da abertura: não é tempo de resposta e fica fora da conta.
+        $resposta = (clone $abertos)->whereColumn('primeira_resposta_em', '>=', 'aberto_em')->selectRaw('TIMESTAMPDIFF(SECOND, aberto_em, primeira_resposta_em) as s')->pluck('s');
         $resolver = (clone $resolvidos)->selectRaw('TIMESTAMPDIFF(SECOND, aberto_em, resolvido_em) - segundos_esperando_cliente as s')->pluck('s');
         $prazo = (clone $abertos)->whereNotNull('cumpriu_prazo')->selectRaw('COUNT(*) as n, SUM(cumpriu_prazo) as sim')->first();
         $notas = DB::table('whatsapp_csat_responses as r')->where('r.business_id', $biz)->whereNotNull('r.score')->whereBetween('r.responded_at', [$de, $ate])
@@ -47,7 +48,7 @@ final class NumerosDoAtendimento
     {
         abort_unless(in_array($por, ['fila', 'assunto', 'responsavel_id', 'contact_id'], true), 422);
         $linhas = $this->base($biz, [])->whereBetween('aberto_em', [$de, $ate])->groupBy($por)
-            ->selectRaw("{$por} as chave, COUNT(*) as abertos, SUM(resolvido_em IS NOT NULL) as resolvidos, AVG(TIMESTAMPDIFF(SECOND, aberto_em, primeira_resposta_em)) as resposta_s, SUM(cumpriu_prazo IS NOT NULL) as medidos, SUM(cumpriu_prazo) as cumpridos")
+            ->selectRaw("{$por} as chave, COUNT(*) as abertos, SUM(resolvido_em IS NOT NULL) as resolvidos, AVG(CASE WHEN primeira_resposta_em >= aberto_em THEN TIMESTAMPDIFF(SECOND, aberto_em, primeira_resposta_em) END) as resposta_s, SUM(cumpriu_prazo IS NOT NULL) as medidos, SUM(cumpriu_prazo) as cumpridos")
             ->orderByDesc('abertos')->limit($limite)->get();
         $nomes = $this->nomes($biz, $por, $linhas->pluck('chave')->filter());
 

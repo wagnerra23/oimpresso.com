@@ -70,6 +70,8 @@ on:
       - 'tests/js/voz-chamados-titulo.test.tsx'
       - 'tests/js/voz-caixa-fila.test.tsx'
       - 'tests/js/shell-reclamar-ou-sugerir.test.tsx'
+      - 'tests/js/shell-sino.test.tsx'
+      - 'resources/js/Components/shared/Sino.tsx'
       - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
       - 'resources/js/Pages/VozDoCliente/Caixa.tsx'
       - 'resources/js/Pages/VozDoCliente/_components/**'
@@ -113,6 +115,8 @@ on:
       - 'tests/js/voz-chamados-titulo.test.tsx'
       - 'tests/js/voz-caixa-fila.test.tsx'
       - 'tests/js/shell-reclamar-ou-sugerir.test.tsx'
+      - 'tests/js/shell-sino.test.tsx'
+      - 'resources/js/Components/shared/Sino.tsx'
       - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
       - 'resources/js/Pages/VozDoCliente/Caixa.tsx'
       - 'resources/js/Pages/VozDoCliente/_components/**'
@@ -185,6 +189,7 @@ jobs:
             tests/js/voz-chamados-titulo.test.tsx \
             tests/js/voz-caixa-fila.test.tsx \
             tests/js/shell-reclamar-ou-sugerir.test.tsx \
+            tests/js/shell-sino.test.tsx \
             tests/js/forja-um-topo-so.test.tsx \
             --reporter=default \
             --reporter=junit \

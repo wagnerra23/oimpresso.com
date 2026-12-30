@@ -73,9 +73,11 @@ git grep -n "adjustProductStock\|adjust-product-stock" -- routes/ resources/
 > afetados**). Enquanto as propriedades 1-3 seguirem de pé, tornar a mutação concedível é
 > decisão [W], não efeito colateral de marcar um checkbox.
 
-⚖️ **Força do veredito destes UC — `advisory`.** Lane `PHP / Pest (Estoque · MySQL)`, fora do
-[`required-checks-baseline.json`](../../../../governance/required-checks-baseline.json):
-**reprovação é visível e não bloqueia merge.**
+⚖️ **Força do veredito destes UC.** Lane `PHP / Pest (Estoque · MySQL)`. Em 2026-07-27 ela estava
+fora do [`required-checks-baseline.json`](../../../../governance/required-checks-baseline.json)
+(`advisory`); desde 2026-08-05 consta na lista de obrigatórios desse arquivo
+([ADR 0369](../../../decisions/0369-tres-lanes-pest-valor-estoque-lei-required-emenda-0314.md)).
+A fonte é o arquivo, não este parágrafo.
 
 ---
 
@@ -88,7 +90,8 @@ git grep -n "adjustProductStock\|adjust-product-stock" -- routes/ resources/
 | UC-PFIX-03 | Reconciliar um local não mexe no saldo dos outros | US-PROD-028 | must `[V0]` | DOC-RAIZ §7 INV-6 + `AR-PROD-051/052` | `AjusteEstoqueRelatorioContratoTest` | 🧪 (verde esperado) |
 | UC-PFIX-04 | O Fix grava o saldo recalculado no servidor, com três casas | US-PROD-028 | must `[V0]` | REGRA MESTRE + DOC-RAIZ §10 | `QaEstoqueCasosTest` | 🧪 (verde esperado) |
 | UC-PFIX-05 | A conferência lê o local como número e soma só os movimentos dele | US-PROD-028 | must `[T0]` | critério C6 do scorecard de funções + [ADR 0093](../../../decisions/0093-multi-tenant-isolation-tier-0.md) | `QaEstoqueCasosTest` | 🧪 (verde esperado) |
-| **Σ US-PROD-028** | — | — | — | 5 UC, 0 órfão | 3 arquivos, todos em lane | 🧪 pendente da lane |
+| UC-PFIX-06 | A conferência e o Fix só atendem local que o usuário pode ver | US-PROD-028 | must `[V0]` | locais permitidos do usuário (a regra da lista da tela) + REGRA MESTRE | `QaEstoqueCasosTest` | 🧪 (verde esperado) |
+| **Σ US-PROD-028** | — | — | — | 6 UC, 0 órfão | 3 arquivos, todos em lane | 🧪 pendente da lane |
 
 > 🧪 **e não ✅**: eu não rodo teste (CT 100 · [ADR 0062](../../../decisions/0062-separacao-runtime-hostinger-ct100.md)).
 > O `UC-PFIX-01` tem histórico de execução (era RED antes do fix, recibo no docblock do teste:
@@ -205,6 +208,34 @@ git grep -n "adjustProductStock\|adjust-product-stock" -- routes/ resources/
 
 ---
 
+## UC-PFIX-06 · A conferência e o Fix só atendem local que o usuário pode ver · `must` `[V0]`
+
+- **Persona:** quem trabalha em um local só (ou em alguns) e tem a permissão do relatório. A lista
+  de locais da tela já mostra só os locais dele, e as duas rotas da tela respondem pela mesma
+  regra: `GET /reports/product-stock-details` (a conferência, gate `report.stock_details`) e
+  `GET /reports/adjust-product-stock` (o "Fix", gate `stock.adjust_mismatch`).
+- **Aceite:** *Dado* um usuário que só vê o local A, e o mesmo produto com saldo gravado 20 e
+  compra de 12,125 nos locais A e B da empresa · *Quando* ele pede a conferência de B · *Então* a
+  tela abre como local nenhum: sem local escolhido e sem linha. *Quando* ele pede o Fix de B ·
+  *Então* o pedido é recusado (403) e o saldo de B continua 20. *E* no local A as duas rotas
+  seguem como antes: a conferência mostra conta 12,125 e saldo 20, e o Fix grava 12,125. *E* quem
+  vê todos os locais segue conferindo e ajustando qualquer local da empresa.
+- **Teste:** [`QaEstoqueCasosTest`](../../../../tests/Feature/Estoque/QaEstoqueCasosTest.php)
+  — os três casos `UC-PFIX-06 · …` (a conferência, o Fix e quem vê todos os locais).
+- **Contrato:** os locais permitidos do usuário (`User::permitted_locations()`), a mesma regra que
+  monta a lista de locais desta tela (`BusinessLocation::forDropdown`) e que filtra os outros
+  relatórios do mesmo controller + REGRA MESTRE (o Fix grava saldo) + a regra do
+  [CLAUDE.md](../../../../CLAUDE.md) §4 para tela que grava: usuário sem permissão é recusado
+  **na rota**, não só no botão.
+- **Regressão que defende:** a lista de locais da tela e as duas rotas têm de responder pela mesma
+  regra. O local pedido é conferido contra os permitidos antes de qualquer consulta ou gravação:
+  na conferência, local fora dos permitidos tem o mesmo desfecho de local que não é da empresa; no
+  Fix, a resposta é a mesma de quem não tem a permissão do ajuste. Se essa checagem sair de uma
+  das rotas, o caso dela acusa.
+- **Status: 🧪** — verde esperado; a conferência e o Fix nasceram vermelhos (recibo no PR do conserto).
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > ⚠️ Este diretório **não** é varrido pelo `casos-coverage-guard` (que vê só `Pages/**`), então o
@@ -261,4 +292,5 @@ git grep -n "adjustProductStock\|adjust-product-stock" -- routes/ resources/
   (`fixVariationStockMisMatch` C2 — o parecer que gerou a US; `getVariationStockMisMatch` C6 — o
   parecer que gerou o UC-PFIX-05)
 - Painel da cadeia: [`_STATUS-GENERATED.md`](../_STATUS-GENERATED.md)
-- Lane: `PHP / Pest (Estoque · MySQL)` (**advisory** — fora do `required-checks-baseline.json`)
+- Lane: `PHP / Pest (Estoque · MySQL)` (na lista de obrigatórios do `required-checks-baseline.json`
+  desde 2026-08-05, ADR 0369)
