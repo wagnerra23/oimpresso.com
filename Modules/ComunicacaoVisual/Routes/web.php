@@ -81,8 +81,8 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             // (antes iam para a empresa do superadmin que instalava). Nunca para o superadmin navegando.
             if ($businessId !== null) {
                 app(\Modules\ComunicacaoVisual\Services\CatalogoInicial::class)->garantirAoAbrir((int) $businessId);
-                // UC-CVMUD-22: a empresa que recebeu o pacote depois também abre com as funções só de tela ligadas.
-                app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligarAsDeTelaAoAbrir((int) $businessId);
+                // UC-CVMUD-22: a empresa que recebeu o pacote depois também abre com as funções ligadas.
+                app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligarPorPadraoAoAbrir((int) $businessId);
             }
             $materiais = $businessId === null
                 ? collect()

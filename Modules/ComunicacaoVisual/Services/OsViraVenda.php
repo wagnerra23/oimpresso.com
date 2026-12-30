@@ -31,6 +31,8 @@ use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
  *   - `desconto` (e `extras` negativo) vira o desconto fixo da venda.
  * Quem separa a venda em NF-e + NFS-e é o NfeBrasil (SeparacaoNotasDaVenda); quem cria o título a
  * receber é o Financeiro (TransactionObserver). Nada disso é reimplementado aqui.
+ * Com a função "faturar_os" ligada na empresa, os dois produtos que faltarem nascem na primeira venda, sem
+ * estoque, sem preço e com o fiscal pendente do contador (`ProdutosDoFaturamento`).
  *
  * REGRA MESTRE de valor (proibicoes.md): NENHUM preço é recalculado. As linhas copiam os valores já
  * gravados no orçamento aceito; o `final_total` da venda É o `total` do orçamento, lido do banco. A
@@ -225,9 +227,38 @@ final class OsViraVenda
         if ($os->status_etapa !== 'concluida' || $os->transaction_id !== null || $os->orcamento_id === null || $os->data_conclusao === null || ! self::ligadoNaOs($businessId, (int) $os->id)) {
             return false;
         }
-        $desde = DB::table('comvis_recursos')->where('business_id', $businessId)->where('recurso', 'faturar_os')->where('ligado', true)->value('updated_at');
 
-        return $desde !== null && \Illuminate\Support\Carbon::parse($os->data_conclusao)->gte(\Illuminate\Support\Carbon::parse($desde)->startOfDay());
+        return $this->entregueComAFuncao($businessId, $os) === true;
+    }
+
+    /**
+     * A ficha pode prometer a venda desta OS? Com a função desligada, não. E não para a OS entregue antes de a função ligar
+     * na empresa: essa não vira venda sozinha e pode ter sido lançada à mão, então a ficha segue mandando lançar.
+     */
+    public function prometeVenda(int $businessId, int $osId): bool
+    {
+        if (! self::ligadoNaOs($businessId, $osId)) {
+            return false;
+        }
+        $os = Os::query()->where('business_id', $businessId)->whereKey($osId)->first();
+
+        return $os === null || $os->status_etapa !== 'concluida' || $os->transaction_id !== null || $this->entregueComAFuncao($businessId, $os) !== false;
+    }
+
+    /**
+     * A OS foi entregue com a função já ligada nesta empresa? No dia em que a função ligou só conta a OS mexida depois de
+     * ligar: a entregue mais cedo nesse dia não virou venda sozinha. Nulo quando a venda está ligada só pela configuração,
+     * que não tem dia de ligar.
+     */
+    private function entregueComAFuncao(int $businessId, Os $os): ?bool
+    {
+        $desde = DB::table('comvis_recursos')->where('business_id', $businessId)->where('recurso', 'faturar_os')->where('ligado', true)->value('updated_at');
+        if ($desde === null || $os->data_conclusao === null) {
+            return null;
+        }
+        [$desde, $dia] = [\Illuminate\Support\Carbon::parse($desde), \Illuminate\Support\Carbon::parse($os->data_conclusao)];
+
+        return $dia->gt($desde) || ($dia->isSameDay($desde) && $os->updated_at !== null && $os->updated_at->gte($desde));
     }
 
     /**
@@ -285,8 +316,10 @@ final class OsViraVenda
     /** @param array<string, mixed> $plano saída de `montar` */
     private function gravarVenda(int $businessId, Os $os, Orcamento $orc, array $plano, ?int $userId, string $nota): \App\Transaction
     {
-        $material = $this->produto($businessId, (string) config('comunicacao-visual.faturamento.sku_material'));
-        $servico = $this->produto($businessId, (string) config('comunicacao-visual.faturamento.sku_servico'));
+        $skus = [(string) config('comunicacao-visual.faturamento.sku_material'), (string) config('comunicacao-visual.faturamento.sku_servico')];
+        $this->produtosDaPrimeiraVenda($businessId, $skus);
+        $material = $this->produto($businessId, $skus[0]);
+        $servico = $this->produto($businessId, $skus[1]);
 
         $local = $this->localQueNumera($businessId);
         $cliente = $this->cliente($businessId, $orc->contato_id);
@@ -458,6 +491,31 @@ final class OsViraVenda
     private static function num(mixed $v, int $casas): string
     {
         return number_format((float) $v, $casas, ',', '.');
+    }
+
+    /**
+     * US-COMVIS-088: a função "faturar_os" nasce ligada, então a empresa que nunca a ligou na tela ainda não tem os dois
+     * produtos, e eles nascem na primeira venda. Uma venda de cada vez: a linha da função fica travada até a gravação
+     * fechar, e a conferência depois da trava lê o banco de agora, não o retrato do começo da gravação (UC-CVFPE-05).
+     * Sem a função ligada na empresa nada muda: produto que falta segue recusando a venda.
+     *
+     * @param  list<string>  $skus
+     *
+     * @throws \DomainException outra venda criou os produtos enquanto esta esperava, e esta gravação ainda não os enxerga
+     */
+    private function produtosDaPrimeiraVenda(int $businessId, array $skus): void
+    {
+        $tem = fn (bool $agora): int => ($agora ? Product::query()->lockForUpdate() : Product::query())->where('business_id', $businessId)->whereIn('sku', $skus)->count();
+        $funcao = fn () => DB::table('comvis_recursos')->where('business_id', $businessId)->where('recurso', 'faturar_os')->where('ligado', true);
+        if ($tem(false) >= 2 || ! $funcao()->exists()) {
+            return;
+        }
+        $funcao()->lockForUpdate()->value('id');
+        if ($tem(true) < 2) {
+            app(ProdutosDoFaturamento::class)->garantir($businessId);
+        } elseif ($tem(false) < 2) {
+            throw new \DomainException('Outra venda acabou de criar os produtos da venda da OS. Crie a venda de novo.');
+        }
     }
 
     /** @return array{product_id:int, variation_id:int} */

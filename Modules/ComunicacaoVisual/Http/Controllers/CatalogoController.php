@@ -56,7 +56,7 @@ class CatalogoController extends Controller
     {
         $biz = $this->empresa();
         $this->catalogoInicial->garantirAoAbrir($biz);
-        app(RecursosDaGrafica::class)->ligarAsDeTelaAoAbrir($biz); // UC-CVMUD-22
+        app(RecursosDaGrafica::class)->ligarPorPadraoAoAbrir($biz); // UC-CVMUD-22
 
         return Inertia::render('ComunicacaoVisual/Materiais', [
             'bizName' => session('business.name', 'oimpresso'),

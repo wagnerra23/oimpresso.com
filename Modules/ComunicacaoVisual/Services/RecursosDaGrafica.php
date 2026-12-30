@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\DB;
  * Chaves por empresa das funções da gráfica (US-COMVIS-024). Sem linha em `comvis_recursos`, ou com `ligado` = 0, a função
  * está DESLIGADA: a empresa trabalha como antes e a rota da função responde 404.
  *
- * As de `SO_TELAS` ficam ligadas em quem tem o pacote e nunca escolheu (US-COMVIS-088); as de `ESCOLHA_DA_GRAFICA` só
- * entram quando a gráfica liga. Quem liga e desliga é quem cuida do cadastro (`comvis.material.manage`), na tela Materiais.
+ * Todas ficam ligadas em quem tem o pacote e nunca escolheu (US-COMVIS-088): as de `SO_TELAS`, que só acrescentam tela, e
+ * as de `AGEM_SOZINHAS`. Quem liga e desliga é quem cuida do cadastro (`comvis.material.manage`), na tela Materiais.
  * Tier 0 (ADR 0093): o `$businessId` é sempre recebido e filtrado.
  */
 final class RecursosDaGrafica
@@ -98,8 +98,12 @@ final class RecursosDaGrafica
         'ia_da_rua', 'robo_whatsapp',
     ];
 
-    /** As que agem sozinhas no dia em que ligam, e o que cada uma muda. Ficam com a escolha de cada gráfica, uma empresa por vez. */
-    public const ESCOLHA_DA_GRAFICA = [
+    /**
+     * As que agem sozinhas no dia em que ligam, e o que cada uma muda. Também ficam ligadas em quem tem o pacote e nunca
+     * escolheu (US-COMVIS-088; pedido [W] de 2026-12-30: "pode ligar as 17 também"), e a empresa desliga em Materiais. As
+     * de `SO_ADMINISTRADOR`, só o administrador desliga.
+     */
+    public const AGEM_SOZINHAS = [
         'aceite_parcial' => 'O link de aceite, até o que já foi enviado, deixa o cliente ficar só com parte do orçamento.',
         'pendencias' => 'O que o orçamento deixa por conta do cliente vira pendência, e a instalação não é agendada até alguém dar baixa.',
         'regras_preco' => 'As regras cadastradas passam a valer no preço de todo orçamento novo, em todos os canais.',
@@ -120,7 +124,7 @@ final class RecursosDaGrafica
     ];
 
     /** Marca de quem ligou sem ninguém escolher: some quando a empresa ajusta a função. */
-    private const ORIGEM_PADRAO = ['ligada_por' => 'so_telas'];
+    private const ORIGEM_PADRAO = ['ligada_por' => 'padrao'];
 
     /** O número que a função deixa escolher: chave no `config_json`, rótulo na tela, unidade e limite de cima. */
     public const AJUSTES = [
@@ -205,18 +209,20 @@ final class RecursosDaGrafica
     }
 
     /**
-     * Liga na empresa as funções de `SO_TELAS` que ela nunca escolheu (sem linha em `comvis_recursos`). A que ela desligou tem
-     * linha e fica como está. Duas chamadas ao mesmo tempo gravam uma vez só: a chave única é empresa + função.
+     * Liga na empresa as funções que ela nunca escolheu (sem linha em `comvis_recursos`): as de `SO_TELAS` e as de
+     * `AGEM_SOZINHAS`. A que ela desligou tem linha e fica como está. Duas chamadas ao mesmo tempo gravam uma vez só: a
+     * chave única é empresa + função. Os dois produtos da venda da OS nascem na primeira venda (`OsViraVenda`).
      *
      * @return int quantas foram ligadas agora
      */
-    public function ligarAsDeTela(int $businessId): int
+    public function ligarPorPadrao(int $businessId): int
     {
         if ($businessId <= 0) {
             return 0;
         }
-        $tem = DB::table('comvis_recursos')->where('business_id', $businessId)->whereIn('recurso', self::SO_TELAS)->pluck('recurso')->all();
-        $faltam = array_values(array_diff(self::SO_TELAS, $tem));
+        $todas = array_keys(self::CATALOGO);
+        $tem = DB::table('comvis_recursos')->where('business_id', $businessId)->whereIn('recurso', $todas)->pluck('recurso')->all();
+        $faltam = array_values(array_diff($todas, $tem));
 
         return $faltam === [] ? 0 : DB::table('comvis_recursos')->insertOrIgnore(array_map(fn (string $recurso) => [
             'business_id' => $businessId, 'recurso' => $recurso, 'ligado' => true, 'config_json' => json_encode(self::ORIGEM_PADRAO), 'created_at' => now(), 'updated_at' => now(),
@@ -227,14 +233,14 @@ final class RecursosDaGrafica
      * Na abertura do módulo (orçamento ou Materiais), para a empresa que recebeu o pacote depois da publicação. Só para
      * usuário da própria empresa: o administrador do sistema passa no pacote de qualquer uma e ligaria na que não tem.
      */
-    public function ligarAsDeTelaAoAbrir(int $businessId): int
+    public function ligarPorPadraoAoAbrir(int $businessId): int
     {
         $user = auth()->user();
         if ($user === null || $user->can('superadmin') || (int) $user->business_id !== $businessId) {
             return 0;
         }
 
-        return $this->ligarAsDeTela($businessId);
+        return $this->ligarPorPadrao($businessId);
     }
 
     public function definir(int $businessId, string $recurso, bool $ligado, ?int $userId): void

@@ -106,8 +106,8 @@ class OrdemController extends Controller
             // Máquinas do cadastro da produção: a pessoa escolhe em vez de digitar "plotter1" e "Plotter 1".
             'maquinas' => self::maquinas($this->biz()),
             'podeMudarPedido' => $super || $user->can('comvis.orcamento.create'),
-            // Com o faturamento da OS desligado, a ficha manda lançar a venda em vez de prometer uma que não vem.
-            'viraVenda' => \Modules\ComunicacaoVisual\Services\OsViraVenda::ligadoNaOs($this->biz(), $id),
+            // Com o faturamento da OS desligado, ou a OS entregue antes de ele ligar, a ficha manda lançar a venda em vez de prometer uma que não vem.
+            'viraVenda' => app(\Modules\ComunicacaoVisual\Services\OsViraVenda::class)->prometeVenda($this->biz(), $id),
             // UC-CVOSF-10: da OS entregue à prévia da NFS-e da venda dela (quem emite é a tela do NFSe).
             'podeEmitirNfse' => Route::has('nfse.create') && ($super || $user->can('nfse.emit')),
             // Etapa 2 da tela única (UC-JUNICA-34): a etapa que a Jana preencheu para esta pessoa, à espera
@@ -211,8 +211,13 @@ class OrdemController extends Controller
             return response()->json(['os' => $this->formato($ordem->refresh())]);
         });
         // Depois do commit, uma vez só: o aviso ao cliente (US-COMVIS-031) nunca sai de uma etapa que não gravou.
+        // A etapa já está gravada: falha no aviso vira log, nunca erro para quem avançou a OS (como na instalação concluída).
         if ($avisar !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'aviso_pronto')) {
-            \Modules\ComunicacaoVisual\Events\OsPronta::dispatch($biz, $avisar);
+            try {
+                \Modules\ComunicacaoVisual\Events\OsPronta::dispatch($biz, $avisar);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[comvis.os_pronta] aviso ao cliente não saiu', ['business_id' => $biz, 'os_id' => $avisar, 'erro' => $e::class]);
+            }
         }
 
         return $resposta;
