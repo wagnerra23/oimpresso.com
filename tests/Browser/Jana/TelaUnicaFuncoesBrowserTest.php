@@ -149,7 +149,7 @@ it('UC-JUNICA-54 · Artefatos abre ao lado para o dono, no axe, e Esc devolve o 
         ->and(jtfFoco($page))->toStartWith('BUTTON|Artefatos');
 });
 
-it('UC-JUNICA-90 · Conversas abre a lista por dia, com o estado em cada linha; Esc fecha e volta a Conversas', function () {
+it('UC-JUNICA-90 · Conversas abre a lista por dia, com o estado em cada linha (e UC-JUNICA-93: ao lado, com divisa; fecha no botão)', function () {
     $page = jtfAbrir();
     $page->click('header button[aria-label="Conversas"]');
     jtfEsperar($page, '[data-contract="jana-lista"] [data-linha]', 'A lista de assuntos não apareceu.');
@@ -160,11 +160,17 @@ it('UC-JUNICA-90 · Conversas abre a lista por dia, com o estado em cada linha; 
         ->and($page->script('document.querySelector(\'[data-contract="unica-historico"]\')?.contains(document.activeElement)'))->toBeTrue();
     $page->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
 
+    $page->keys('[data-contract="unica-divisa-da-lista"]', 'ArrowRight');
     $page->keys('*:focus', 'Escape');
     $page->wait(0.2);
 
-    expect($page->script('!!document.querySelector(\'[data-contract="unica-historico"]\')'))->toBeFalse()
-        ->and(jtfFoco($page))->toBe('BUTTON|Conversas');
+    expect($page->script('document.querySelector(\'[data-contract="unica-historico"]\')?.getBoundingClientRect().width'))->toEqual(264)
+        ->and($page->script('document.querySelector(\'[data-contract="unica-historico"]\')?.dataset.porCima'))->toBe('false');
+
+    $page->click('header button[aria-label="Conversas"]');
+    $page->wait(0.2);
+
+    expect($page->script('!!document.querySelector(\'[data-contract="unica-historico"]\')'))->toBeFalse();
 });
 
 it('UC-JUNICA-27 · Alt+Shift+A abre Ajustes e Alt+Shift+C abre as conversas, pelo teclado do navegador', function () {
