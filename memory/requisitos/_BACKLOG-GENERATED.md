@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1347 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1348 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -15,7 +15,7 @@
 | [`Financeiro`](#financeiro) | 65 | 6 | 1 | 0 | 58 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`RecurringBilling`](#recurringbilling) | 47 | 0 | 0 | 0 | 47 |
-| [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
+| [`Governance`](#governance) | 46 | 0 | 0 | 2 | 43 |
 | [`Crm`](#crm) | 42 | 0 | 0 | 0 | 42 |
 | [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
 | [`OficinaAuto`](#oficinaauto) | 37 | 0 | 0 | 0 | 36 |
@@ -691,6 +691,7 @@
 - **US-GOV-008** — CLI `php artisan module:grade` (machine-readable JSON) ✅ DONE
 - **US-GOV-009** — Cron daily snapshot histórico 90d ⚰️ CANCELADA (ADR 0399)
 - **US-GOV-010** — Integração ADS Brain B disparar agents auto ❌ BACKLOG
+- **US-GOV-064** — Pacote de auditoria diário gerado pelo CI, para o auditor de fora não depender do relatório de quem desenvolve
 
 ### superseded
 

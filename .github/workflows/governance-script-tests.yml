@@ -1392,6 +1392,9 @@ jobs:
       - name: ci-steps-falhos — bite-test (lista os falhos do job certo, NAO MEDIDO quando nao le)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/ci-steps-falhos.mjs --selftest
+      - name: pacote-auditoria — bite-test (colheita vazia nao grava, paginacao incompleta e XML vazio nao viram zero)
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/governance/pacote-auditoria.test.mjs
       # ULTIMO step, de proposito: 216 dos steps acima rodam com always(), entao um vermelho nao
       # pula os outros — mas o check aparece como um vermelho unico. Este step escreve no summary
       # QUAIS falharam. Sai 0 sempre (o veredito ja foi dado); sem API/token diz NAO MEDIDO.
