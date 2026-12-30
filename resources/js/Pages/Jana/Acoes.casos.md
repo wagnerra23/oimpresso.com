@@ -4,7 +4,7 @@ casos: Jana Ações · fila HITL · prévia e recibo do servidor · aba da área
 irmaos: Acoes.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-acoes.md (runbook) · governance/design/contracts/jana-acoes.contract.json (contrato visual)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-09-02"
+last_run: "2026-12-30"
 ---
 
 # Casos de uso — /ia/acoes (aba Ações da Jana)
@@ -20,7 +20,8 @@ Status: 🧪 (`AcoesContratoTest` — aguarda run verde na lane MySQL)
 
 **Aceite:** Dado usuário com `jana.access` · Quando abre `/ia/acoes` · Então o ghost
 `{key: acoes, label: Ações, href: /ia/acoes}` está na 4ª posição (Painel · Conversa · Alertas ·
-**Ações** · Memória) e a página responde 200 com `Jana/Acoes`.
+**Ações** · Memória) e a página responde 200 com `Jana/Acoes`. Para quem abre as Decisões do dia, essa
+aba entra logo depois do Painel, e a ordem das outras não muda.
 
 ## UC-ACAO-01 — A fila traz as 5 ações do serviço, com CTA byte-idêntico e prévia do SERVIDOR
 Status: 🧪 (`AcoesContratoTest`)
@@ -53,4 +54,5 @@ pinada está presente, e a ordem das âncoras respeita `ordem`.
 - **[BACKLOG]** Recusar/desfazer aprovação (`status=recusada`) — sem rota hoje.
 
 ## Trilha do tempo
+- 2026-12-30 · casos relidos contra a tela: a posição da aba para quem tem Decisões, e a prévia de quem vê só uma parte.
 - 2026-09-02 · trio nascido junto (charter + casos + Pest + e2e stub + contrato). Refs: UI-0013 · ADR 0264 G-1/G-2.

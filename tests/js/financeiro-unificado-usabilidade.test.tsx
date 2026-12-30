@@ -1,3 +1,4 @@
+// @covers-us US-FIN-118
 // UC-FUNI-12..16 · Financeiro/Unificado — a gaveta do título só mostra o que é verdade, e dar
 // baixa sempre passa por uma confirmação.
 //

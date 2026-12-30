@@ -1012,7 +1012,9 @@ class SellController extends Controller
             ->where(fn ($w) => $w->whereColumn('o.id', 'crt.id')->orWhereColumn('o.id', 'crt.desfaz_linha_id'))->selectRaw('1');
         $recebidoNoFinanceiro = $m2(\DB::table('cash_register_transactions as crt')->where('crt.cash_register_id', $reg->id)->whereExists($doFinanceiro)
             ->whereIn('crt.transaction_type', ['sell', 'refund'])->selectRaw("SUM(IF(crt.transaction_type = 'sell', crt.amount, -1 * crt.amount)) as v")->value('v'));
-        $nomeFinanceiro = ['sell' => 'Recebido no Financeiro', 'expense' => 'Pago no Financeiro', 'refund' => 'Recebimento desfeito no Financeiro'];
+        // [nome, nome quando o valor é negativo]: o pagamento desfeito volta com o sinal trocado.
+        $nomeFinanceiro = ['sell' => ['Recebido no Financeiro', 'Recebido no Financeiro'], 'expense' => ['Pago no Financeiro', 'Pagamento desfeito no Financeiro'],
+            'refund' => ['Recebimento desfeito no Financeiro', 'Recebimento desfeito no Financeiro']];
 
         $tipos = ['initial' => 'Abertura', 'sell' => 'Venda', 'expense' => 'Despesa', 'refund' => 'Devolução', 'sangria' => 'Sangria', 'suprimento' => 'Suprimento'];
         $movimentos = \DB::table('cash_register_transactions as crt')
@@ -1032,7 +1034,7 @@ class SellController extends Controller
                 'hora' => $r->created_at ? \Carbon::parse($r->created_at)->format('H:i') : '',
                 'tipo' => (string) $r->transaction_type,
                 'tipoLabel' => $r->do_financeiro
-                    ? ($r->transaction_type === 'expense' && $r->amount < 0 ? 'Pagamento desfeito no Financeiro' : $nomeFinanceiro[$r->transaction_type])
+                    ? $nomeFinanceiro[$r->transaction_type][$r->amount < 0 ? 1 : 0]
                     : ($r->transaction_id === null && in_array($r->transaction_type, ['sell', 'refund'], true)
                     ? ($r->transaction_type === 'sell' ? 'Vale, sinal ou crédito' : 'Devolução de vale, sinal ou crédito')
                     : ($tipos[$r->transaction_type] ?? (string) $r->transaction_type)),

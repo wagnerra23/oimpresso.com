@@ -1,6 +1,7 @@
 // @covers-us US-FIN-100
 // @covers-us US-FIN-101
 // @covers-us US-FIN-107
+// @covers-us US-FIN-118
 // US-FIN-100 e US-FIN-101 — tela das Rotinas do Financeiro.
 //
 // O que prova: só se confirma o que a prévia mostrou, mudar um campo apaga a prévia, a consulta não oferece confirmar, e a
