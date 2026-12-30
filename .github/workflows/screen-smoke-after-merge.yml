@@ -78,7 +78,7 @@ on:
   workflow_dispatch:
     inputs:
       rota:
-        description: 'Rota/tela pra smoke manual (só [A-Za-z0-9/_.-], ex: Sells/Create). Vazio = telas do último deploy.'
+        description: 'Rota/tela pra smoke manual (só [A-Za-z0-9/_.-], ex: resources/js/Pages/Sells/Create.tsx). Vazio = todas as rotas de routes.json.'
         required: false
         default: ''
         type: string
@@ -129,13 +129,16 @@ jobs:
           set -uo pipefail
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             ROTA="$ROTA_INPUT"
-            if ! printf '%s' "$ROTA" | grep -qE '^[A-Za-z0-9/_.-]*$'; then
-              echo "::error::input 'rota' inválido — permitido só [A-Za-z0-9/_.-]."
-              exit 1
-            fi
+            # `case` olha o valor inteiro. O grep lia por linha: recusava o vazio (nenhuma linha) e
+            # aceitava quebra de linha. Teste: scripts/screen-smoke/rota-do-disparo.test.mjs.
+            case "$ROTA" in
+              *[!A-Za-z0-9/_.-]*)
+                echo "::error::input 'rota' inválido — permitido só [A-Za-z0-9/_.-]."
+                exit 1 ;;
+            esac
             echo "should_smoke=true" >> "$GITHUB_OUTPUT"
             echo "screens=${ROTA:-__MANUAL__}" >> "$GITHUB_OUTPUT"
-            echo "→ dispatch manual · rota='${ROTA:-(último deploy)}'"
+            echo "→ dispatch manual · rota='${ROTA:-(todas)}'"
             exit 0
           fi
 

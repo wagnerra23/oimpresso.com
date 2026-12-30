@@ -70,7 +70,7 @@ export default function JanaSubNav({ active, extraOverflowItems, hidePrimary }: 
       ghosts={ghosts}
       activeGhostKey={active}
       group="ia"
-      // 6 desde 2026-09-02: a área tem 6 abas com Plataforma (só superadmin), e a âncora
+      // 6 desde 2026-09-02: a área tinha 6 abas com Plataforma (excluída em 2026-12-30), e a âncora
       // (`jana-merge.jsx` §JmTabs) mostra todas inline — nada cai no "⋯ Mais".
       // 7 desde 2026-12-14, com "Decisões" (só o dono da empresa).
       maxVisible={7}

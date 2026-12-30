@@ -148,32 +148,6 @@
       "aberta_em": "2026-09-03"
     },
     {
-      "id": "R1:resources/js/Pages/Jana/Plataforma.tsx",
-      "regra": "R1",
-      "nome": "cor crua em Page/CSS",
-      "dono": "UiLintCommand.php R1 · conformance-gate",
-      "arquivo": "resources/js/Pages/Jana/Plataforma.tsx",
-      "contagem": 1,
-      "exemplo": "#6421",
-      "origem": "aplicado",
-      "status": "aberta",
-      "nota": "",
-      "aberta_em": "2026-09-03"
-    },
-    {
-      "id": "R3:resources/js/Pages/Jana/Plataforma.tsx",
-      "regra": "R3",
-      "nome": "glifo/emoji em UI de produto",
-      "dono": "UiLintCommand.php R3",
-      "arquivo": "resources/js/Pages/Jana/Plataforma.tsx",
-      "contagem": 1,
-      "exemplo": "→",
-      "origem": "aplicado",
-      "status": "aberta",
-      "nota": "",
-      "aberta_em": "2026-09-03"
-    },
-    {
       "id": "R3:resources/js/Pages/Jana/Pro.tsx",
       "regra": "R3",
       "nome": "glifo/emoji em UI de produto",
