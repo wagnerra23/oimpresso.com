@@ -54,7 +54,7 @@ class ValePresenteController extends Controller
             'recebidoHoje' => $this->recebidoHoje($biz),
             // Vendido sem turno aberto: não está no fechamento, e quem conta a gaveta soma à parte (UC-VLOJ-600).
             'foraDoTurno' => $this->recebidoHoje($biz, true),
-            'formas' => $this->formas($biz),
+            'formas' => app(\App\Services\Sells\FormaDePagamento::class)->semVagaTresSemNome($this->formas($biz), $biz), // UC-S19
             'lojas' => $lojas->lojas($biz),
             'contas' => $modulos->isModuleEnabled('account') ? Account::forDropdown($biz, false, false, true) : null,
             'podeCancelar' => (bool) $request->user()?->can('sell.delete'),

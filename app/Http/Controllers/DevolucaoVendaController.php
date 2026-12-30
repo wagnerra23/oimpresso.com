@@ -563,7 +563,7 @@ class DevolucaoVendaController extends Controller
         $formas = [];
         $contas = [];
         if ($efetivada && $sr !== null && $aPagar > 0) {
-            foreach ($this->transactionUtil->payment_types($sr->location_id, false, $businessId) as $valor => $rotulo) {
+            foreach (app(\App\Services\Sells\FormaDePagamento::class)->semVagaTresSemNome($this->transactionUtil->payment_types($sr->location_id, false, $businessId), $businessId) as $valor => $rotulo) {
                 $formas[] = ['valor' => (string) $valor, 'rotulo' => (string) $rotulo];
             }
             $contas = DB::table('accounts')->where('business_id', $businessId)->where('is_closed', 0)

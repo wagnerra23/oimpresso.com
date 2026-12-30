@@ -3589,6 +3589,8 @@ class SellController extends Controller
         $payment_types = $this->transactionUtil->payment_types($transaction->location_id, false, $business_id);
 
         $payment_lines = $this->transactionUtil->getPaymentDetails($id);
+        $formasEmUso = [...array_column($payment_lines, 'method'), $transaction->getAttribute('prefer_payment_method')];
+        $payment_types = app(\App\Services\Sells\FormaDePagamento::class)->semVagaTresSemNome($payment_types, (int) $business_id, $formasEmUso);
         //If no payment lines found then add dummy payment line.
         if (empty($payment_lines)) {
             $payment_lines[] = $this->dummyPaymentLine;
@@ -3629,7 +3631,7 @@ class SellController extends Controller
                 'precos_da_tabela' => $this->precosQueMudaramNaCopia((int) $business_id, (int) $transaction->id),
             ];
 
-            $formPayload = function () use ($transaction, $business_details, $taxes, $sell_details, $commission_agent, $types, $customer_groups, $pos_settings, $waiters, $invoice_schemes, $default_invoice_schemes, $redeem_details, $edit_discount, $edit_price, $shipping_statuses, $warranties, $statuses, $sales_orders, $payment_types, $accounts, $payment_lines, $change_return, $is_order_request_enabled, $customer_due, $customer_due_raw, $users) {
+            $formPayload = function () use ($transaction, $business_details, $taxes, $sell_details, $commission_agent, $types, $customer_groups, $pos_settings, $waiters, $invoice_schemes, $default_invoice_schemes, $redeem_details, $edit_discount, $edit_price, $shipping_statuses, $warranties, $statuses, $sales_orders, $payment_types, $formasEmUso, $accounts, $payment_lines, $change_return, $is_order_request_enabled, $customer_due, $customer_due_raw, $users) {
                 return [
                     'transaction' => [
                         'id' => (int) $transaction->id,
@@ -3689,7 +3691,7 @@ class SellController extends Controller
                     'warranties' => $warranties,
                     'statuses' => $statuses,
                     'salesOrders' => $sales_orders,
-                    'paymentTypes' => app(\App\Services\Sells\FormaDePagamento::class)->nomesParaEscolher($payment_types, (int) $transaction->business_id),
+                    'paymentTypes' => app(\App\Services\Sells\FormaDePagamento::class)->nomesParaEscolher($payment_types, (int) $transaction->business_id, $formasEmUso),
                     'accounts' => $accounts,
                     'paymentLines' => $payment_lines,
                     'isOrderRequestEnabled' => (bool) $is_order_request_enabled,

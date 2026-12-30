@@ -8,6 +8,7 @@ owner: wagner
 last_run: "2026-12-30"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-29 (G-6): a forma livre 3 sem nome sai da lista (UC-S19, novo); a edição antiga do PDV sem configuração (UC-S20, novo); PIX e Boleto nas janelas de pagamento (UC-S16, texto ampliado). Só o servidor muda; a Create.tsx não mudou. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: o desconto já dado e o limite de quem reabre (UC-VALC-05, novo). A tela só muda na V3; a Create.tsx não mudou. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): o rodapé do rascunho (UC-S18, novo) e o nome das formas livres (UC-S16, texto ampliado). Com PIX como nome da primeira vaga livre, o atalho do UC-S09 também a oferece. O envio não muda. -->
 
@@ -1125,9 +1126,23 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## UC-S16 · A venda fala português mesmo com o usuário em inglês
 - **Fonte:** avaliação das demonstrações, 28/12/2026: "Bank Transfer", "Default" e "Sale added successfully" no meio da venda.
-- **Aceite:** Dado um usuário com o idioma em inglês, como nascia a empresa criada antes de 25/12/2026 · Quando abro a venda nova, pelo menu ou pelo link direto · Então leio "Transferência bancária" e a numeração "Padrão", e o aviso de sucesso vem em português · E o nome gravado não muda · E a empresa nova nasce com "Consumidor final", numeração "Padrão" e recibo em português · E as formas livres 1 e 2 sem nome se chamam PIX e Boleto, como na lista, na venda nova, no PDV e na edição · E o nome que a empresa deu vale mais e não se repete · E "Crediário" não é oferecido como forma de pagar, porque a venda sairia paga; a venda antiga com ela continua com o nome.
+- **Aceite:** Dado um usuário com o idioma em inglês, como nascia a empresa criada antes de 25/12/2026 · Quando abro a venda nova, pelo menu ou pelo link direto · Então leio "Transferência bancária" e a numeração "Padrão", e o aviso de sucesso vem em português · E o nome gravado não muda · E a empresa nova nasce com "Consumidor final", numeração "Padrão" e recibo em português · E as formas livres 1 e 2 sem nome se chamam PIX e Boleto, como na lista, na venda nova, no PDV, na edição e nas janelas de editar e receber o pagamento da venda · E o nome que a empresa deu vale mais e não se repete · E "Crediário" não é oferecido como forma de pagar, porque a venda sairia paga; a venda antiga com ela continua com o nome (a vaga 3 sem nome: UC-S19).
 - **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-S16`.
 - **Regressão que defende:** texto em inglês numa tela que só existe em português; recibo novo com "Invoice", "Product" e "Total Due".
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S19 · "Pagamento personalizado 3" sem nome não é oferecido `[V0]` `[must]`
+- **Fonte:** decisão do dono, 29/12/2026: forma de pagamento sem nome não é oferecida; na lista ela aparece como "Crediário", que é a prazo.
+- **Aceite:** Dado uma empresa que não deu nome à forma livre 3, mesmo que a loja a tenha ligada · Quando registro ou edito dinheiro (venda nova, PDV, edição da venda, edição do pagamento, "Adicionar pagamento", "Pagar" na ficha do cliente e do fornecedor, compra, despesa, folha, devolução na hora, reembolso, vale-presente, casco e a lista de formas da loja no aplicativo) · Então a forma 3 não está na lista, e as outras continuam · E, se a empresa deu nome a ela, nada muda · E a venda ou o pagamento que já usa a forma 3 abre com ela marcada, e salvar sem mexer mantém forma, valor e situação · E o que chega de uma página aberta antes, ou da venda feita sem internet, ainda é gravado.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php`, `tests/Feature/Domain/Loja/DevolverNaHoraTest.php`, `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php`, `tests/Feature/Domain/Loja/ValePresenteTest.php`, `tests/Feature/Estoque/BalcaoDePecasTest.php`, `Modules/Essentials/Tests/Feature/PayrollPermissaoFolhaTest.php` — `UC-S19`.
+- **Regressão que defende:** venda a prazo gravada como paga; ou, ao tirar a opção também de quem já a usa, a tela antiga marcar outra forma e gravar por cima.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S20 · A edição antiga do PDV abre em empresa sem configuração de PDV salva `[must]`
+- **Fonte:** teste do UC-S19, 30/12/2026.
+- **Aceite:** Dado uma empresa que nunca salvou as configurações do PDV, ou salvou só parte delas · Quando abro a edição antiga do PDV ou peço mais uma linha de pagamento nela · Então a tela abre, com os valores de fábrica no que falta.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-S20`.
+- **Regressão que defende:** ler uma configuração que nunca foi gravada e derrubar a tela.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-S18 · Rascunho e orçamento não falam em saldo devedor

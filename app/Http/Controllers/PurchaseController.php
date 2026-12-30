@@ -426,7 +426,7 @@ class PurchaseController extends Controller
         $shortcuts = json_decode($business_details->keyboard_shortcuts, true);
 
         $payment_line = $this->dummyPaymentLine;
-        $payment_types = $this->productUtil->payment_types(null, true, $business_id);
+        $payment_types = app(\App\Services\Sells\FormaDePagamento::class)->semVagaTresSemNome($this->productUtil->payment_types(null, true, $business_id), (int) $business_id);
 
         //Accounts
         $accounts = $this->moduleUtil->accountsDropdown($business_id, true);

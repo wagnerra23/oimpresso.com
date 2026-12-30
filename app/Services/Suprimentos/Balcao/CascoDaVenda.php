@@ -52,8 +52,14 @@ final class CascoDaVenda
             ->pluck('valor', 'variation_id')->map(fn ($v) => round((float) $v, 2))->all();
     }
 
-    /** @return array<string, string> formas em que o casco entra e sai */
+    /** @return array<string, string> formas oferecidas para o casco entrar e sair, sem a vaga 3 sem nome (UC-S19) */
     public function formas(int $empresa): array
+    {
+        return app(\App\Services\Sells\FormaDePagamento::class)->semVagaTresSemNome($this->aceitas($empresa), $empresa);
+    }
+
+    /** @return array<string, string> inclui a vaga 3 sem nome: a venda feita sem internet ou numa página aberta antes ainda chega com ela */
+    private function aceitas(int $empresa): array
     {
         return array_diff_key(array_filter($this->util->payment_types(null, false, $empresa)), ['advance' => true]);
     }
@@ -91,7 +97,7 @@ final class CascoDaVenda
             return;
         }
         $metodo = is_string($pedido['metodo'] ?? null) ? $pedido['metodo'] : '';
-        if (! array_key_exists($metodo, $this->formas($empresa))) {
+        if (! array_key_exists($metodo, $this->aceitas($empresa))) {
             throw new LojaException('Diga como o cliente pagou o casco.');
         }
         $prazo = $this->regras->valor($empresa, self::REGRA);
@@ -121,7 +127,7 @@ final class CascoDaVenda
         if ($casco->devolver_ate !== null && $casco->devolver_ate < now()->toDateString()) {
             throw new DomainException('O prazo para trazer a peça velha terminou em '.date('d/m/Y', (int) strtotime((string) $casco->devolver_ate)).'. O casco não é devolvido.');
         }
-        if (! array_key_exists($metodo, $this->formas($empresa))) {
+        if (! array_key_exists($metodo, $this->aceitas($empresa))) {
             throw new DomainException('Diga como o dinheiro foi devolvido.');
         }
 

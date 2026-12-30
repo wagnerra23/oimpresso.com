@@ -1524,6 +1524,8 @@ class SellPosController extends Controller
         $featured_products = $business_location->getFeaturedProducts();
 
         $payment_lines = $this->transactionUtil->getPaymentDetails($id);
+        $payment_types = app(\App\Services\Sells\FormaDePagamento::class)
+            ->semVagaTresSemNome($payment_types, (int) $business_id, [...array_column($payment_lines, 'method'), $transaction->getAttribute('prefer_payment_method')]);
         //If no payment lines found then add dummy payment line.
         if (empty($payment_lines)) {
             $payment_lines[] = $this->dummyPaymentLine;
@@ -1531,7 +1533,7 @@ class SellPosController extends Controller
 
         $shortcuts = json_decode($business_details->keyboard_shortcuts, true);
 
-        $pos_settings = empty($business_details->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business_details->pos_settings, true);
+        $pos_settings = (array) json_decode((string) $business_details->pos_settings, true) + $this->businessUtil->defaultPosSettings(); // configuração salva pela metade não derruba a tela
 
         $commsn_agnt_setting = $business_details->sales_cmsn_agnt;
         $commission_agent = [];
@@ -2704,7 +2706,8 @@ class SellPosController extends Controller
         $row_index = $request->input('row_index');
         $location_id = $request->input('location_id');
         $removable = true;
-        $payment_types = $this->productUtil->payment_types($location_id, true);
+        $payment_types = app(\App\Services\Sells\FormaDePagamento::class)
+            ->semVagaTresSemNome($this->productUtil->payment_types($location_id, true), (int) $business_id);
 
         $payment_line = $this->dummyPaymentLine;
 
