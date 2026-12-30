@@ -66,7 +66,7 @@ const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', curren
 
 /** Campos com lugar na gaveta, na ordem da tela — o foco vai ao primeiro com erro. */
 const CAMPOS_CRIAR: Array<[string, string]> = [
-  ['cliente_descricao', 'cr-desc'], ['valor_total', 'cr-valor'], ['vencimento', 'cr-venc'],
+  ['cliente_descricao', 'cr-desc'], ['valor_total', 'cr-valor'], ['vencimento', 'cr-venc'], ['competencia_mes', 'cr-comp'],
   ['categoria_id', 'cr-cat'], ['forma_pagamento', 'cr-forma'], ['plano_conta_id', 'cr-plano'],
   ['observacoes', 'cr-obs'],
 ];
@@ -83,6 +83,7 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos, ras
     categoria_id: '' as number | '',
     plano_conta_id: null as number | null,
     vencimento: hojeLocal(),
+    competencia_mes: hojeLocal().slice(0, 7),
     valor_total: 0,
     forma_pagamento: '' as string,
   });
@@ -102,6 +103,7 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos, ras
       categoria_id: '' as number | '',
       plano_conta_id: null as number | null,
       vencimento: rascunho?.vencimento ?? hojeLocal(),
+      competencia_mes: hojeLocal().slice(0, 7),
       valor_total: rascunho?.valor_total ?? 0,
       forma_pagamento: '' as string,
     });
@@ -116,6 +118,7 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos, ras
       categoria_id: form.data.categoria_id === '' ? null : form.data.categoria_id,
       plano_conta_id: form.data.plano_conta_id ?? null,
       vencimento: form.data.vencimento,
+      competencia_mes: form.data.competencia_mes || null,
       valor_total: form.data.valor_total,
       forma_pagamento: form.data.forma_pagamento || null,
       ...(rascunho ? { rascunho: rascunho.id } : {}),
@@ -259,6 +262,20 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos, ras
                   />
                 </FinCampo>
               </Grid>
+
+              <FinCampo
+                id="cr-comp"
+                label="Competência"
+                error={errors.competencia_mes}
+                hint="O mês em que a conta entra no resultado. A conta de luz de março, lançada em abril, é de março."
+              >
+                <Input
+                  id="cr-comp"
+                  type="month"
+                  value={form.data.competencia_mes}
+                  onChange={(e) => form.setData('competencia_mes', e.target.value)}
+                />
+              </FinCampo>
 
               <FinCampo id="cr-cat" label="Categoria" error={errors.categoria_id}>
                 <Select

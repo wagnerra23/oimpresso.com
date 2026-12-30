@@ -35,6 +35,9 @@ class PurchaseController extends Controller
     /** Valores do item que nunca são negativos (US-ESTOQUE-006). */
     private const CUSTOS_DO_ITEM = ['pp_without_discount', 'purchase_price', 'purchase_price_inc_tax', 'item_tax'];
 
+    /** Quantas compras a lista de `/purchases` mostra; ela não tem páginas (charter, Non-Goals). */
+    private const LIMITE_DA_LISTA = 200;
+
     /**
      * All Utils instance.
      */
@@ -277,15 +280,24 @@ class PurchaseController extends Controller
         if (! empty(request()->status)) {
             $purchasesQuery->where('transactions.status', request()->status);
         }
-        if (! empty(request()->start_date) && ! empty(request()->end_date)) {
-            $purchasesQuery->whereDate('transactions.transaction_date', '>=', request()->start_date)
-                           ->whereDate('transactions.transaction_date', '<=', request()->end_date);
+        // De e Até valem cada um sozinho (UC-PURIDX-10).
+        if (! empty(request()->start_date)) {
+            $purchasesQuery->whereDate('transactions.transaction_date', '>=', request()->start_date);
+        }
+        if (! empty(request()->end_date)) {
+            $purchasesQuery->whereDate('transactions.transaction_date', '<=', request()->end_date);
         }
         if (! auth()->user()->can('purchase.view') && auth()->user()->can('view_own_purchase')) {
             $purchasesQuery->where('transactions.created_by', request()->session()->get('user.id'));
         }
 
-        $purchases = $purchasesQuery->orderByDesc('transactions.transaction_date')->limit(200)->get();
+        // A 201ª diz se há mais; só então conta o total, com os mesmos filtros (UC-PURIDX-11).
+        $purchases = $purchasesQuery->orderByDesc('transactions.transaction_date')->limit(self::LIMITE_DA_LISTA + 1)->get();
+        $total = $purchases->count();
+        if ($total > self::LIMITE_DA_LISTA) {
+            $total = $purchasesQuery->toBase()->getCountForPagination();
+            $purchases = $purchases->take(self::LIMITE_DA_LISTA);
+        }
         app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago((int) $business_id, $purchases, 'amount_paid');
 
         $acertado = \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::acertado((int) $business_id, $purchases->where('return_exists')->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
@@ -334,6 +346,7 @@ class PurchaseController extends Controller
         $user = auth()->user();
         return Inertia::render('Purchase/Index', [
             'rows' => $rows,
+            'total' => $total,
             'filters' => [
                 'location_id' => (string) (request()->location_id ?? ''),
                 'supplier_id' => (string) (request()->supplier_id ?? ''),
@@ -1395,7 +1408,8 @@ class PurchaseController extends Controller
             //Reverse exchage rate and save
             //$update_data['exchange_rate'] = number_format(1 / $update_data['exchange_rate'], 2);
 
-            $update_data['transaction_date'] = $this->productUtil->uf_datetime_input($update_data['transaction_date']);
+            $update_data['transaction_date'] = $this->productUtil->comOsSegundos(
+                $this->productUtil->uf_datetime_input($update_data['transaction_date']), $transaction->getRawOriginal('transaction_date'));
 
             //unformat input values
             $update_data['total_before_tax'] = $this->productUtil->num_uf($update_data['total_before_tax'], $currency_details) * $exchange_rate;
@@ -1702,6 +1716,7 @@ class PurchaseController extends Controller
                     $query->where('products.name', 'like', '%'.$term.'%');
                     $query->orWhere('sku', 'like', '%'.$term.'%');
                     $query->orWhere('sub_sku', 'like', '%'.$term.'%');
+                    $query->orWhere('variations.ean', 'like', '%'.$term.'%');
                 })
                 ->active()
                 ->where('business_id', $business_id)

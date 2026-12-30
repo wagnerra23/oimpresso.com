@@ -42,6 +42,7 @@ use Modules\Financeiro\Services\Recursos\DividaPerdida;
 use Modules\Financeiro\Services\Recursos\DesfazerBaixa;
 use Modules\Financeiro\Services\Recursos\MesFechado;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
+use Modules\Financeiro\Services\Recursos\MesDoRecebido;
 use Modules\Financeiro\Services\Recursos\SoDinheiro;
 use Modules\Financeiro\Services\LinhaDigitavelValidator;
 use Modules\Financeiro\Services\EstornoDeBaixa;
@@ -532,7 +533,8 @@ class UnificadoController extends Controller
                 'moeda'             => 'BRL',
                 'emissao'           => now()->toDateString(),
                 'vencimento'        => $request->date('vencimento')->toDateString(),
-                'competencia_mes'   => now()->format('Y-m'),
+                // UC-FUNI-44: a trava do mês fechado olha este mês ao gravar.
+                'competencia_mes'   => $request->input('competencia_mes') ?: now()->format('Y-m'),
                 'origem'            => 'manual',
                 'origem_id'         => null,
                 'categoria_id'      => $request->input('categoria_id') ?: null,
@@ -558,6 +560,7 @@ class UnificadoController extends Controller
         $titulo = $this->titulos($businessId)->findOrFail($id);
         $this->autorizarTitulo($request, $titulo);
         $request->assertValorMutavel($titulo);
+        $request->assertPrazoEContaMutaveis($titulo);
         $request->assertPlanoCoerente($titulo);
         $prazo = app(RecebimentoComAcrescimo::class)->recusaDeNovoPrazo([$titulo], $request->date('vencimento')->toDateString(), $request->user(), 'Mudar o vencimento'); // UC-VLOJ-782
         if ($prazo !== null) {
@@ -569,11 +572,17 @@ class UnificadoController extends Controller
             'observacoes' => $request->input('observacoes'),
             'categoria_id' => $request->input('categoria_id') ?: null,
             'plano_conta_id' => $request->input('plano_conta_id') ?: null,
-            'forma_pagamento' => $request->input('forma_pagamento') ?: null,
-            'conta_bancaria_id' => $request->input('conta_bancaria_id') ?: null,
             'vencimento' => $request->date('vencimento')->toDateString(),
             'updated_by' => $request->user()->id,
         ];
+        // Conta paga e sem o campo: fica a conta que está. Em aberto, campo ausente segue limpando, como sempre.
+        if (! in_array($titulo->status, ['quitado', 'cancelado'], true)) {
+            $payload['conta_bancaria_id'] = $request->input('conta_bancaria_id') ?: null;
+        }
+        // Conta com baixa não manda a forma (vem do pagamento): a prevista fica como estava.
+        if ($request->has('forma_pagamento')) {
+            $payload['forma_pagamento'] = $request->input('forma_pagamento') ?: null;
+        }
 
         // Decisão [W] 2026-12-14: valor mudado por quem não é o dono espera o dono confirmar no
         // celular. O título fica com o valor antigo (e o motor cobra o antigo) até a confirmação.
@@ -753,10 +762,15 @@ class UnificadoController extends Controller
 
             case 'plano_conta': {
                 $planoId = (int) ($payload['plano_conta_id'] ?? 0);
-                $ok = $planoId > 0 && PlanoConta::where('business_id', $businessId)
-                    ->where('id', $planoId)->exists();
-                if (! $ok) {
+                $plano = $planoId > 0 ? PlanoConta::where('business_id', $businessId)->find($planoId) : null;
+                if ($plano === null) {
                     throw ValidationException::withMessages(['payload.plano_conta_id' => 'Plano de contas inválido pra este business.']);
+                }
+                // UC-FUNI-43: a mesma conferência de editar uma conta. Uma que não combine recusa o lote inteiro.
+                $recusas = $titulos->map(fn (Titulo $t) => $plano->recusaPara($t))->filter();
+                if ($recusas->isNotEmpty()) {
+                    throw ValidationException::withMessages(['payload.plano_conta_id' => $recusas->first()
+                        ." Vale para {$recusas->count()} de {$titulos->count()} escolhidos. Nada foi alterado."]);
                 }
                 // Conta a conta, e não num UPDATE só: a trava do mês fechado e a trilha olham cada uma.
                 $count = DB::transaction(function () use ($businessId, $ids, $planoId, $request): int {
@@ -1073,6 +1087,10 @@ class UnificadoController extends Controller
         $plano = $request->filled('plano_conta_id')
             ? PlanoConta::where('business_id', $businessId)->find((int) $request->input('plano_conta_id'))
             : null;
+        // UC-FUNI-43: receber ou pagar não muda o lado da conta na DRE.
+        if (($recusa = $plano?->recusaPara($titulo)) !== null) {
+            throw ValidationException::withMessages(['plano_conta_id' => $recusa]);
+        }
 
         // Multa e juros da parcela vencida (chave `juros_no_crediario`); null = desligada, tudo como antes.
         $comAcrescimo = app(RecebimentoComAcrescimo::class);
@@ -1925,7 +1943,15 @@ class UnificadoController extends Controller
 
     private function kpis(int $businessId, Carbon $start, Carbon $end, string $campo = 'vencimento'): array
     {
-        $atual = $this->kpisCore($businessId, $start, $end, $campo);
+        // UC-FUNI-46: a parte recebida antes de o vencimento mudar conta no vencimento que valia.
+        $mudaram = $campo === 'vencimento' ? MesDoRecebido::mudaram($businessId) : [];
+        $atual = $this->kpisCore($businessId, $start, $end, $campo, $mudaram);
+        foreach (['recebido' => 'receber', 'pago' => 'pagar'] as $cartao => $tipo) {
+            $deFora = MesDoRecebido::deFora($businessId, $this->titulos($businessId), $tipo, $mudaram, $start->toDateString(), $end->toDateString());
+            if ($deFora !== null) {
+                $atual[$cartao]['de_fora'] = $deFora;
+            }
+        }
 
         // PR H (2026-05-25) US-FIN-023 — delta_pct vs mês anterior.
         // Calcula KPIs do período equivalente do mês anterior pra comparativo
@@ -1937,7 +1963,7 @@ class UnificadoController extends Controller
         if ($end->isSameDay((clone $end)->endOfMonth())) {
             $endPrior = $endPrior->endOfMonth();
         }
-        $anterior = $this->kpisCore($businessId, $startPrior, $endPrior, $campo);
+        $anterior = $this->kpisCore($businessId, $startPrior, $endPrior, $campo, $mudaram);
 
         // "Quem me deve" (2026-12-11, UC-FUNI-17): o cartão A receber segue o período (bate
         // com a lista sem filtro e com o delta vs mês anterior). O atrasado de meses
@@ -1966,8 +1992,10 @@ class UnificadoController extends Controller
     /**
      * PR H (2026-05-25) — core dos KPIs (sem delta_pct).
      * Extraído pra reuso: `kpis()` chama 2x (atual + anterior) pra delta_pct.
+     *
+     * @param  array<int, string>  $mudaram  baixas que contam num vencimento que não é o de hoje da conta
      */
-    private function kpisCore(int $businessId, Carbon $start, Carbon $end, string $campo = 'vencimento'): array
+    private function kpisCore(int $businessId, Carbon $start, Carbon $end, string $campo = 'vencimento', array $mudaram = []): array
     {
         $sd = $start->toDateString();
         $ed = $end->toDateString();
@@ -1991,17 +2019,15 @@ class UnificadoController extends Controller
         // NÃO podem somar em RECEBIDO/PAGO — um título cancelado não é um
         // recebimento/pagamento válido (pareia com a lista, que esconde cancelado).
         // 2026-12-18: a perda quita sem dinheiro — fora (a compensação segue como antes).
-        $aplicarBaixa = function ($q, string $tipo) use ($campo, $sd, $ed, $businessId) {
+        $aplicarBaixa = function ($q, string $tipo) use ($campo, $sd, $ed, $businessId, $mudaram) {
             TituloBaixa::semEstornadas($q); // UC-FUNI-25: recebimento desfeito não é recebido
             SoDinheiro::recebidas($q, $businessId); // US-FIN-104: com a função ligada, a compensação também sai
             if ($campo === 'pagamento') {
                 $q->whereBetween('data_baixa', [$sd, $ed])
                   ->whereHas('titulo', fn ($t) => $t->where('tipo', $tipo)->where('status', '!=', 'cancelado'));
             } else {
-                $q->whereHas('titulo', function ($t) use ($tipo, $campo, $sd, $ed) {
-                    $t->where('tipo', $tipo)->where('status', '!=', 'cancelado');
-                    $this->aplicarFiltroData($t, $campo, $sd, $ed);
-                });
+                $q->whereHas('titulo', fn ($t) => $t->where('tipo', $tipo)->where('status', '!=', 'cancelado'));
+                MesDoRecebido::filtrar($q, $mudaram, $sd, $ed, fn ($t) => $this->aplicarFiltroData($t, $campo, $sd, $ed));
             }
 
             return $q;

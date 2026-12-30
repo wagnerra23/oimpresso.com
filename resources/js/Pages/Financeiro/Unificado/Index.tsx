@@ -94,6 +94,7 @@ import { FinAnexosPanel } from './_components/FinAnexosPanel';
 // US-FIN-029 (Onda 23) — Sheet OCR boleto (OpenAI Vision API extrai linha digitavel + valor + vencimento).
 import { FinOcrBoletoSheet } from './_components/FinOcrBoletoSheet';
 // 2026-06-03 — forma de pagamento (rótulo + ícone) compartilhada.
+import { FinDeFora, type DeFora } from './_components/FinDeFora';
 import { comNomeDaOrigem, comoAPessoaLe, faltaDaParcial, quemE, titulos } from './_lib/nomes';
 import { formaPagamentoLabel, formaPagamentoIcon, type MeioPagamento } from './_lib/forma-pagamento';
 import { botaoBoleto, mostraRecibo } from './_lib/botoes-titulo';
@@ -192,11 +193,11 @@ interface Lancamento {
 
 interface Kpi {
   saldo_previsto: number;
-  recebido: { valor: number; qtd: number };
+  recebido: { valor: number; qtd: number; de_fora?: DeFora };
   a_receber: { valor: number; qtd: number };
   /** Em aberto vencido antes de hoje, de todos os períodos (UC-FUNI-17). Ausente em payload antigo. */
   receber_em_atraso?: { valor: number; qtd: number };
-  pago: { valor: number; qtd: number };
+  pago: { valor: number; qtd: number; de_fora?: DeFora };
   a_pagar: { valor: number; qtd: number };
   // PR H (2026-05-25) US-FIN-023 — delta_pct vs mês anterior (null se anterior=0)
   delta_pct?: {
@@ -861,7 +862,7 @@ function FinVinculosChips({ descricao, nfeNumero, nomes }: { descricao: string; 
 // Radix Select não aceita SelectItem value="" (reservado p/ limpar) — sentinela p/ "(Sem categoria)".
 const CATEGORIA_NONE = '__none__';
 
-function FinKVCategoriaInline({ selected, categorias }: { selected: Lancamento; categorias: { id: number; nome: string }[] }) {
+export function FinKVCategoriaInline({ selected, categorias }: { selected: Lancamento; categorias: { id: number; nome: string }[] }) {
   const onValueChange = (value: string) => {
     const categoriaId = value === CATEGORIA_NONE ? null : Number(value);
     if (categoriaId === (selected.categoria_id ?? null)) return;
@@ -1144,7 +1145,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
         <Checkbox
           checked={bulkSelected}
           onCheckedChange={onToggleBulk}
-          aria-label={`Selecionar lançamento ${row.descricao}`}
+          aria-label={`Selecionar lançamento ${comNomeDaOrigem(row.descricao, row.referencias)}`}
           className="cursor-pointer"
         />
       </td>
@@ -1314,7 +1315,7 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
   const clearSelection = useCallback(() => setSelectedRows(new Set()), []);
   // US-FIN-031 — endpoint bulk genérico (ownership Tier 0 de TODOS os ids +
   // limite 500 + audit trail no backend). Todas as ações em lote passam por ele.
-  const submitBulk = useCallback((action: 'baixar' | 'categoria' | 'plano_conta' | 'cancelar' | 'agrupar', payload: Record<string, number | string | null> = {}, onDone?: () => void) => {
+  const submitBulk = useCallback((action: 'baixar' | 'categoria' | 'plano_conta' | 'cancelar' | 'agrupar', payload: Record<string, number | string | null> = {}, onDone?: () => void, onErro?: (errs: Record<string, string>) => void) => {
     if (selectedRows.size === 0) return;
     router.post('/financeiro/unificado/bulk', {
       action,
@@ -1326,6 +1327,7 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
         onDone?.();
         clearSelection();
       },
+      onError: (errs) => onErro?.(errs as Record<string, string>),
     });
   }, [selectedRows, clearSelection]);
   // 2026-12-09: confirmação do agrupamento de parcelas.
@@ -1344,12 +1346,16 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
   // US-FIN-031 — plano de contas em lote (Sheet, mesmo padrão da categoria).
   const [bulkPlanoOpen, setBulkPlanoOpen] = useState(false);
   const [bulkPlanoId, setBulkPlanoId] = useState<number | null>(null);
+  // UC-FUNI-43: a recusa do lote (conta de despesa em conta a receber) aparece na gaveta.
+  const [bulkPlanoErro, setBulkPlanoErro] = useState<string | null>(null);
+  useEffect(() => setBulkPlanoErro(null), [bulkPlanoOpen, bulkPlanoId]);
   const submitBulkPlano = useCallback(() => {
     if (!bulkPlanoId) return;
+    setBulkPlanoErro(null);
     submitBulk('plano_conta', { plano_conta_id: bulkPlanoId }, () => {
       setBulkPlanoOpen(false);
       setBulkPlanoId(null);
-    });
+    }, (errs) => setBulkPlanoErro(Object.values(errs)[0] ?? 'Não foi possível aplicar. Nada foi alterado.'));
   }, [bulkPlanoId, submitBulk]);
   // US-FIN-031 — cancelar em lote: Sheet de confirmação destrutiva com o total
   // (REGRA MESTRE valor: apresentar o impacto ANTES de aplicar).
@@ -1713,6 +1719,7 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
       <FinanceiroAbas active="unificado" extraOverflowItems={acoesDaTela} />
 
       <KpiBar kpis={kpis} lancamentos={lancamentos} onKpiSelect={(l, lifecycle) => applyLente(l, lifecycle)} periodLabel={periodLabel} lenteAtiva={lente} permitidas={lentesVisiveis} />
+      <FinDeFora recebido={kpis.recebido.de_fora} pago={kpis.pago.de_fora} />
 
       {/* Onda 12 (2026-05-19) — FinMonthDigest REMOVIDO (não-canon).
           Wagner pediu paridade 100% com canon REAL (/cowork-preview/Oimpresso ERP - Chat.html),
@@ -3026,6 +3033,7 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
                 ))}
               </SelectContent>
             </Select>
+            {bulkPlanoErro && <p role="alert" className="text-sm text-destructive-fg">{bulkPlanoErro}</p>}
             <Inline gap={2} className="pt-2 border-t border-border">
               <Button
                 size="sm"

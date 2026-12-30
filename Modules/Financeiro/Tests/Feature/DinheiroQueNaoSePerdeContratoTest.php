@@ -478,3 +478,153 @@ it('US-FIN-103 · Pix da mensalidade avisado pelo Inter: a fatura fica paga e o 
     expect($r)->toBe('paga')->and(DB::table('rb_invoices')->where('id', $fatura)->value('status'))->toBe('paid')
         ->and((float) DB::table('account_transactions')->where('account_id', $conta)->where('note', 'like', '%E2E-DNP%')->sum('amount'))->toBe(100.0);
 });
+
+/** Boleto registrado no Inter por arquivo de uma mensalidade de 100,00. @return array{0: PaymentGatewayCredential, 1: int, 2: int, 3: Cobranca} */
+function dnpMensalidadeComBoleto(object $t, string $controle, string $situacao = BoletoInterPorArquivo::REGISTRADO, string $status = 'emitida'): array
+{
+    $cred = dnpCredencial($t, 'inter_cnab');
+    [$f, $titulo] = dnpFatura($t);
+
+    return [$cred, $f, $titulo, dnpCobranca($t, (int) $cred->id, 'invoice', $f, ['gateway_external_id' => $controle, 'status' => $status,
+        'payload_gateway' => json_encode(['arquivo_situacao' => $situacao])])];
+}
+
+/** "Recebi" na Visão Unificada: a conta inteira, em dinheiro. */
+function dnpReceber(object $t, int $titulo): int
+{
+    $conta = (int) DB::table('fin_contas_bancarias')->where('business_id', $t->biz)->orderByDesc('id')->value('id');
+
+    return (int) DB::transaction(fn () => app(\Modules\Financeiro\Services\BaixaManual::class)->gravar(
+        \Modules\Financeiro\Models\Titulo::withoutGlobalScopes()->lockForUpdate()->findOrFail($titulo), $conta, null, 'dinheiro', '2031-06-14', $t->autor)['baixa']->id);
+}
+
+it('US-FIN-103 · mensalidade recebida em dinheiro e boleto pago também: o segundo dinheiro vira uma pendência, e o primeiro fica como está', function (bool $boletoVivo) {
+    [$cred, $f, $titulo, $c] = dnpMensalidadeComBoleto($this, 'DNPDOBRO1');
+    dnpReceber($this, $titulo);
+    if ($boletoVivo) { // recebida antes deste conserto: o boleto seguiu valendo
+        DB::table('cobrancas')->where('id', $c->id)->update(['status' => 'emitida', 'payload_gateway' => json_encode(['arquivo_situacao' => BoletoInterPorArquivo::REGISTRADO])]);
+    }
+    $vizinha = DB::table('fin_pagamentos_sem_destino')->where('business_id', $this->viz)->count();
+
+    $up = dnpImportar($cred, dnpInter('DNPDOBRO1', 10000));
+    dnpImportar($cred, dnpInter('DNPDOBRO1', 10000));
+
+    $p = DB::table('fin_pagamentos_sem_destino')->where('cobranca_id', $c->id)->get();
+    expect($p)->toHaveCount(1)
+        ->and([$p[0]->motivo, $p[0]->status, (float) $p[0]->valor_pago, (int) $p[0]->business_id])
+        ->toBe([$boletoVivo ? 'titulo_quitado' : 'cobranca_cancelada', 'pendente', 100.0, $this->biz])
+        ->and($up->errosArray())->toBe([])
+        // Dois caminhos: o que entrou no banco (100 + 100) é a baixa em dinheiro mais a pendência.
+        ->and((float) DB::table('fin_titulo_baixas')->where('titulo_id', $titulo)->sum('valor_baixa') + (float) $p[0]->valor_pago)->toBe(200.0)
+        ->and(DB::table('rb_invoices')->where('id', $f)->value('status'))->toBe('paid')
+        ->and(DB::table('fin_pagamentos_sem_destino')->where('business_id', $this->viz)->count())->toBe($vizinha);
+})->with(['boleto ainda valendo' => [true], 'boleto já cancelado aqui' => [false]]);
+
+it('US-FIN-103 · pago uma vez só pelo boleto, o aviso repetido não vira pendência', function () {
+    [$cred, , $titulo, $c] = dnpMensalidadeComBoleto($this, 'DNPUMAVEZ');
+    dnpImportar($cred, dnpInter('DNPUMAVEZ', 10000));
+    $evento = new \Modules\PaymentGateway\Events\CobrancaPaga((int) $c->id, $this->biz, 10000, new DateTimeImmutable('2031-06-15'), 'boleto', new DateTimeImmutable(), null, 'invoice', null);
+
+    expect(app(\Modules\RecurringBilling\Listeners\MarcarFaturaPagaDaCobranca::class)->marcar($evento))->toBe('ja_paga')
+        ->and(dnpPendencias((int) $c->id))->toBe([])
+        ->and((float) DB::table('fin_titulo_baixas')->where('titulo_id', $titulo)->sum('valor_baixa'))->toBe(100.0);
+});
+
+it('US-FIN-103 · recebida em dinheiro, o boleto da mensalidade cai: vai para o arquivo de baixa, ou nem chega a ser enviado', function (string $situacao, string $status, string $depois) {
+    [, , $titulo, $c] = dnpMensalidadeComBoleto($this, 'DNPCAI', $situacao, $status);
+    $outra = dnpCobranca($this, (int) $c->payment_gateway_credential_id, 'fin_titulo', dnpTitulo($this), ['payload_gateway' => json_encode(['arquivo_situacao' => BoletoInterPorArquivo::REGISTRADO])]);
+
+    dnpReceber($this, $titulo);
+
+    expect($c->fresh()->status)->toBe('cancelada')
+        ->and(BoletoInterPorArquivo::situacao($c->fresh()))->toBe($depois)
+        ->and($outra->fresh()->status)->toBe('emitida');
+})->with([
+    'registrado no banco' => [BoletoInterPorArquivo::REGISTRADO, 'emitida', BoletoInterPorArquivo::BAIXA_A_ENVIAR],
+    'esperando o envio' => [BoletoInterPorArquivo::A_ENVIAR, 'pending', BoletoInterPorArquivo::NAO_ENVIAR],
+]);
+
+it('US-FIN-103 · o boleto que já foi no arquivo cai quando o banco o registra; com a baixa estornada, segue valendo', function (bool $estorna) {
+    [, $f, $titulo, $c] = dnpMensalidadeComBoleto($this, 'DNPTRANSITO', BoletoInterPorArquivo::NO_ARQUIVO);
+    $baixa = dnpReceber($this, $titulo);
+    expect($c->fresh()->status)->toBe('emitida');
+    if ($estorna) {
+        DB::transaction(fn () => app(\Modules\Financeiro\Services\BaixaManual::class)->estornar($this->biz, $baixa, $this->autor, 'engano'));
+    }
+
+    $c->fresh()->update(['status' => 'emitida', 'payload_gateway' => ['arquivo_situacao' => BoletoInterPorArquivo::REGISTRADO]]);
+    event(new \Modules\PaymentGateway\Events\CobrancaEmitida((int) $c->id, $this->biz, 'boleto', 10000, new DateTimeImmutable('2031-06-15'), new DateTimeImmutable(), 'invoice', $f));
+
+    expect($c->fresh()->status)->toBe($estorna ? 'emitida' : 'cancelada');
+})->with(['recebida' => [false], 'recebimento desfeito' => [true]]);
+
+it('US-FIN-103 · mensalidade: a baixa falha por um instante, nada fica pela metade, ninguém é lembrado, e ler de novo completa', function (string $modelo, string $momento) {
+    [$cred, $f, $titulo, $c] = dnpMensalidadeComBoleto($this, 'DNPFALHA');
+    DB::table('fin_titulos')->where('id', $titulo)->update(['vencimento' => '2031-06-10']);
+    $falhar = true;
+    $modelo::{$momento}(function () use (&$falhar): void {
+        throw_if($falhar, new RuntimeException('Falha simulada na mensalidade'));
+    });
+
+    $up = dnpImportar($cred, dnpInter('DNPFALHA', 10000));
+    dnpRegua($this, '2031-06-15');
+    expect($c->fresh()->status)->toBe('emitida')
+        ->and(DB::table('rb_invoices')->where('id', $f)->value('status'))->toBe('open')
+        ->and((float) DB::table('fin_titulos')->where('id', $titulo)->value('valor_aberto'))->toBe(100.0)
+        ->and($up->errosArray()[0] ?? '')->toContain('pagamento não aplicado')->toContain('Falha simulada na mensalidade')
+        ->and(dnpLembretes($titulo, 'enviado'))->toBe(0);
+
+    $falhar = false;
+    dnpImportar($cred, dnpInter('DNPFALHA', 10000));
+    dnpImportar($cred, dnpInter('DNPFALHA', 10000));
+    dnpRegua($this, '2031-06-15');
+    expect($c->fresh()->status)->toBe('paga')
+        ->and(DB::table('rb_invoices')->where('id', $f)->value('status'))->toBe('paid')
+        ->and(DB::table('fin_titulos')->where('id', $titulo)->value('status'))->toBe('quitado')
+        ->and((float) DB::table('fin_titulo_baixas')->where('titulo_id', $titulo)->sum('valor_baixa'))->toBe(100.0)
+        ->and(dnpPendencias((int) $c->id))->toBe([])
+        ->and(dnpLembretes($titulo, 'enviado'))->toBe(0);
+})->with([
+    'ao marcar a fatura' => [\Modules\RecurringBilling\Models\Invoice::class, 'updating'],
+    'ao gravar a baixa' => [TituloBaixa::class, 'creating'],
+]);
+
+it('US-FIN-103 · o mesmo boleto pago de novo, em outro dia, aparece nos avisos do arquivo', function () {
+    [$cred, , $titulo, $c] = dnpMensalidadeComBoleto($this, 'DNPOUTRODIA');
+    dnpImportar($cred, dnpInter('DNPOUTRODIA', 10000));
+    DB::table('cobrancas')->where('id', $c->id)->update(['paga_em' => '2031-06-12']);
+
+    $up = dnpImportar($cred, dnpInter('DNPOUTRODIA', 10000));
+    expect($up->errosArray())->toHaveCount(1)->and($up->errosArray()[0])->toContain('outro pagamento')
+        ->and((float) DB::table('fin_titulo_baixas')->where('titulo_id', $titulo)->sum('valor_baixa'))->toBe(100.0);
+});
+
+it('US-FIN-103 · a conferência do dinheiro acusa a mensalidade paga no banco que não baixou nem virou pendência', function () {
+    [, , , $c] = dnpMensalidadeComBoleto($this, 'DNPCONFERE');
+    $acusa = fn (int $biz) => collect(app(\Modules\Financeiro\Services\ConferenciaDoDinheiro::class)->divergencias($biz, null, 500)['cobranca_paga_sem_baixa']['exemplos'] ?? [])->pluck('id')->contains((int) $c->id);
+    expect($acusa($this->biz))->toBeFalse();
+
+    DB::table('cobrancas')->where('id', $c->id)->update(['status' => 'paga', 'valor_pago_centavos' => 10000, 'paga_em' => '2031-06-15']);
+    expect($acusa($this->biz))->toBeTrue()->and($acusa($this->viz))->toBeFalse();
+
+    DB::table('fin_pagamentos_sem_destino')->insert(['business_id' => $this->biz, 'cobranca_id' => $c->id, 'motivo' => 'titulo_quitado', 'valor_pago' => 100,
+        'paga_em' => '2031-06-15', 'status' => 'pendente', 'created_at' => now(), 'updated_at' => now()]);
+    expect($acusa($this->biz))->toBeFalse();
+});
+
+it('US-FIN-103 · boleto lido com a baixa automática desligada e recebido à mão depois: é o mesmo dinheiro, não um segundo', function () {
+    [$cred, $f, $titulo, $c] = dnpMensalidadeComBoleto($this, 'DNPDESLIGADA');
+    $divergencias = fn () => collect(app(\Modules\Financeiro\Services\ConferenciaDoDinheiro::class)->divergencias($this->biz, null, 500)['cobranca_paga_sem_baixa']['exemplos'] ?? [])->pluck('id')->contains((int) $c->id);
+    config(['recurringbilling.marcar_fatura_paga_por_cobranca' => false]);
+    dnpImportar($cred, dnpInter('DNPDESLIGADA', 10000));
+    expect($c->fresh()->status)->toBe('paga')->and(DB::table('rb_invoices')->where('id', $f)->value('status'))->toBe('open')->and($divergencias())->toBeTrue();
+
+    dnpReceber($this, $titulo);
+    config(['recurringbilling.marcar_fatura_paga_por_cobranca' => true]);
+    dnpImportar($cred, dnpInter('DNPDESLIGADA', 10000));
+
+    expect(DB::table('rb_invoices')->where('id', $f)->value('status'))->toBe('paid')
+        ->and((float) DB::table('fin_titulo_baixas')->where('titulo_id', $titulo)->sum('valor_baixa'))->toBe(100.0)
+        ->and(dnpPendencias((int) $c->id))->toBe([])
+        ->and($divergencias())->toBeFalse();
+});

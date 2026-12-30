@@ -155,7 +155,7 @@ final class MensagemAPessoaAcao implements AcaoAPessoa
         }
 
         if ($r['enviado']) {
-            return ['status' => 'enviada', 'motivo' => null, 'canal' => self::CANAL];
+            return ['status' => 'enviada', 'motivo' => null, 'canal' => self::CANAL] + ExecutorDeAcoes::naFila($r);
         }
         $motivo = (string) ($r['motivo'] ?? '');
 

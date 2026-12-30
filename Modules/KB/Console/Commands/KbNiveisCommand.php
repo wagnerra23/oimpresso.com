@@ -6,6 +6,7 @@ namespace Modules\KB\Console\Commands;
 
 use App\Services\Funcoes\FuncoesDaEmpresa;
 use App\User;
+use App\Utils\ModuleUtil;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Modules\KB\Entities\KbNode;
@@ -26,7 +27,7 @@ class KbNiveisCommand extends Command
 
     protected $description = 'Mostra o que cada pessoa lê na /kb hoje e com os níveis de acesso; liga ou desliga com --apply.';
 
-    public function handle(AcessoDaKb $acesso, FuncoesDaEmpresa $funcoes): int
+    public function handle(AcessoDaKb $acesso, FuncoesDaEmpresa $funcoes, ModuleUtil $modulos): int
     {
         $businessId = (int) $this->option('business');
         if ($businessId <= 0) {
@@ -62,6 +63,12 @@ class KbNiveisCommand extends Command
 
         if ($this->option('ligar') || $this->option('desligar')) {
             $ligar = (bool) $this->option('ligar');
+            // Fora do pacote o item não aparece no menu. Desligar não depende do pacote.
+            if ($ligar && ! $modulos->hasThePermissionInSubscription($businessId, 'kb_module', 'superadmin_package')) {
+                $this->error("A empresa {$businessId} não tem a Base de Conhecimento (kb_module) no pacote. Inclua no Superadmin antes de ligar. Nada foi gravado.");
+
+                return self::FAILURE;
+            }
             if (! $this->option('apply')) {
                 $this->comment('Nada foi gravado. Rode com --apply para '.($ligar ? 'ligar.' : 'desligar.'));
 

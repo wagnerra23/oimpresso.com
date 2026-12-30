@@ -81,6 +81,7 @@ class VendaRapidaController extends Controller
                 ->orWhere('v.name', 'like', $like)
                 ->orWhere('p.sku', 'like', $like)
                 ->orWhere('v.sub_sku', 'like', $like)
+                ->orWhere('v.ean', 'like', $like)
                 ->orWhere('c.name', 'like', $like));
         }
 

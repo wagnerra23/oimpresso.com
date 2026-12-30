@@ -173,7 +173,22 @@ it('o item do menu aparece para quem a rota deixa entrar', function (bool $ligad
     'ligada, fora do pacote' => [true, false, KB_LEITOR, false],
 ]);
 
+it('kb:niveis não liga empresa sem a Base de Conhecimento no pacote, mas desliga', function () {
+    $this->mock(ModuleUtil::class, fn ($m) => $m->shouldReceive('hasThePermissionInSubscription')->with(98, 'kb_module', 'superadmin_package')->andReturn(false));
+    $ligado = fn () => app(AcessoDaKb::class)->ligado(98);
+
+    expect(Artisan::call('kb:niveis', ['--business' => 98, '--ligar' => true, '--apply' => true]))->toBe(1)
+        ->and(Artisan::output())->toContain('kb_module')
+        ->and($ligado())->toBeFalse()
+        ->and(Artisan::call('kb:niveis', ['--business' => 98]))->toBe(0);
+
+    kbLeituraLiga();
+    expect(Artisan::call('kb:niveis', ['--business' => 98, '--desligar' => true, '--apply' => true]))->toBe(0)
+        ->and($ligado())->toBeFalse();
+});
+
 it('kb:niveis mostra hoje e depois; só liga e desliga com --apply', function () {
+    $this->mock(ModuleUtil::class, fn ($m) => $m->shouldReceive('hasThePermissionInSubscription')->andReturn(true));
     kbActAsUser(98, 981611, KB_LEITOR);
     kbActAsUser(98, 981612, ['jana.mcp.memory.manage']);
     DB::table('users')->whereIn('id', [981611, 981612])->update(['status' => 'active', 'allow_login' => 1, 'user_type' => 'user']);

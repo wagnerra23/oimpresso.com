@@ -40,6 +40,31 @@ class PlanoConta extends Model
      */
     public const DRE_LINHAS = ['receita_bruta', 'deducoes', 'custos', 'despesas', 'fora'];
 
+    /** Tipos de conta que servem a cada lado do título. Patrimônio fica de fora: é encerramento, não título corrente. */
+    public const TIPOS_POR_LADO = ['receber' => ['receita', 'ativo'], 'pagar' => ['despesa', 'custo', 'passivo']];
+
+    public function serveParaTitulo(string $lado): bool
+    {
+        return in_array($this->tipo, self::TIPOS_POR_LADO[$lado] ?? [], true);
+    }
+
+    /**
+     * Por que esta conta não pode entrar no título; null = pode. A conta que o título já tem passa: a devolução a pagar
+     * nasce numa conta de dedução, que é de receita, e continua podendo ser paga.
+     */
+    public function recusaPara(Titulo $titulo): ?string
+    {
+        if ((int) $titulo->plano_conta_id === (int) $this->id) {
+            return null;
+        }
+        if (! $this->ativo || ! $this->aceita_lancamento) {
+            return "A conta \"{$this->codigo} {$this->nome}\" está inativa ou é um grupo, e não recebe lançamento.";
+        }
+
+        return $this->serveParaTitulo((string) $titulo->tipo) ? null
+            : "A conta \"{$this->codigo} {$this->nome}\" é de {$this->tipo} e não serve para lançamento a {$titulo->tipo}.";
+    }
+
     protected $casts = [
         'aceita_lancamento' => 'boolean',
         'protegido' => 'boolean',

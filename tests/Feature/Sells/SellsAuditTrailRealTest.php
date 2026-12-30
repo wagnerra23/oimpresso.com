@@ -97,7 +97,7 @@ it('SellAuditController retorna formato flat amigável { id, when, from_stage, t
     $source = onda35Read(ONDA35_CTRL_PATH);
     expect($source)
         ->toContain("'id' => \$h->id")
-        ->toContain("'when' => \$h->executed_at?->toIso8601String()")
+        ->toContain("'when' => SaleHistoryController::hora(\$h->executed_at)")
         ->toContain("'from_stage' => \$h->fromStage?->name")
         ->toContain("'to_stage' => \$h->toStage?->name ?? '—'")
         ->toContain("'action' => \$h->action?->label ?? 'Pipeline iniciado'")

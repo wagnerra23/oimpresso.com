@@ -383,7 +383,7 @@ Não adicionar `->with([...])` só por causa do `perf-static-guard` (`paginate_s
 - [x] Só vale na empresa que liga a função `kb.niveis_de_acesso`. Desligada, cada pessoa vê o mesmo de antes.
 - [x] Interno é quem tem `documentacao.interno.ver` ou gerencia a `/kb`; não depende de ser administrador.
 - [x] A regra é uma só para lista, leitura, IA e atendimento. Sem pessoa (robô, página de ajuda), só nível equipe.
-- [x] `kb:niveis --business=N` mostra o que cada pessoa lê hoje e com os níveis. Liga ou desliga só com `--ligar`/`--desligar` e `--apply`.
+- [x] `kb:niveis --business=N` mostra o que cada pessoa lê hoje e com os níveis. Liga ou desliga só com `--ligar`/`--desligar` e `--apply`, e não liga empresa sem `kb_module` no pacote.
 - [x] Com a função ligada, `kb.view` ou o nível interno abre a `/kb` só para leitura, e o menu segue a mesma regra.
 
 ---
