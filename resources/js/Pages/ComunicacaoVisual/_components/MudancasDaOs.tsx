@@ -5,7 +5,7 @@
  * Cada bloco só existe com a função ligada na empresa (`mudancas.ligado`). A tela não decide nada: quem confere
  * permissão, saldo e regra é a API; a recusa dela aparece no alerta "Não gravado" da ficha.
  */
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { router } from '@inertiajs/react';
 import { AlertTriangle, History, PackageCheck, Printer, Truck, Wrench } from 'lucide-react';
 
@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { chamar } from '../_lib/campo';
+import { novaChaveDeEnvio } from '@/Lib/chave-de-envio';
 import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 
 const API = '/comunicacao-visual/api';
@@ -283,9 +284,11 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFatura
   const [obs, setObs] = useState('');
   const [frete, setFrete] = useState({ transportadora: '', rastreio: '' });
   const [lugar, setLugar] = useState(m.prateleira ?? '');
+  const chave = useRef(''); // UC-CVMUD-19: uma por formulário aberto; gravar de novo o mesmo não repete a entrega
   const falta = m.saldo.reduce((s, p) => s + p.falta, 0);
 
   function abrir(novo: 'entrega' | 'avaria') {
+    chave.current = novaChaveDeEnvio();
     setQtd(Object.fromEntries(m.saldo.map((p) => [p.id, novo === 'entrega' && p.falta > 0 ? String(p.falta) : ''])));
     setObs('');
     setRecebeu('');
@@ -299,6 +302,7 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFatura
       await enviar(`${API}/os/${osId}/entregas`, {
         tipo: modo, itens: m.saldo.map((p) => ({ id: p.id, quantidade: Number(qtd[p.id] || 0) })).filter((i) => i.quantidade > 0),
         recebido_por: recebeu || null, volumes: Number(volumes) || 1, observacoes: obs || null, transportadora: frete.transportadora || null, rastreio: frete.rastreio || null,
+        chave: chave.current,
       });
       setModo(null);
     });

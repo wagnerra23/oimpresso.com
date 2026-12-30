@@ -43,6 +43,8 @@ last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o est
 | UC-CVMUD-16 | Ligar por empresa, em grupos | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
 | UC-CVMUD-17 | A entrega diz o que saiu, e mudar o pedido pede confirmação | must | `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx` | 🧪 |
 | UC-CVMUD-18 | OS cancelada ainda fecha terceiro e peça do cliente | must | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-19 | A mesma entrega enviada de novo não conta duas vezes | must `[V0]` | `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx` | 🧪 |
+| UC-CVMUD-20 | As três funções consertadas nascem ligadas, e cada empresa desliga | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
 | UC-CVDIA-01 | Parar esperando o cliente | must | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-02 | Parada há mais de 30 dias | should | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-03 | Alteração de arte além do combinado | must `[V0]` | `DiaADiaDaOsContratoTest` | 🧪 |
@@ -64,6 +66,7 @@ last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o est
 | UC-CVFPE-02 | Centavo que não divide | must `[V0]` | `FaturaPorEntregaContratoTest` | 🧪 |
 | UC-CVFPE-03 | O que não pode ser cobrado | must | `FaturaPorEntregaContratoTest` | 🧪 |
 | UC-CVFPE-04 | Quem não usa segue igual | must `[T0] | `FaturaPorEntregaContratoTest` | 🧪 |
+| UC-CVFPE-05 | Duas entregas faturadas juntas não cobram em dobro | must `[V0]` | `FaturaPorEntregaAoMesmoTempoTest` | 🧪 |
 | UC-CVAUT-07 | A IA revisa o texto da arte | should `[T0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
 
 ## UC-CVOSF-01 · A ficha abre a OS desta empresa com peças, arquivo e instalação; a OS da 99 é 404 · `must` `[T0]`
@@ -281,6 +284,20 @@ A OS entregue de uma vez, sem registro de entrega, aparece completa; a etiqueta 
 
 **Dado** uma OS cancelada com serviço no terceiro e uma peça do cliente **Quando** registro a volta ou o cancelamento e devolvo a peça **Então** os dois fecham; nada novo entra na OS.
 Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-19 · A mesma entrega enviada de novo não conta duas vezes · `must` `[V0]`
+
+**Dado** uma entrega gravada cuja resposta se perdeu **Quando** a pessoa grava de novo o mesmo formulário, mesmo na última entrega ou com a OS já concluída **Então** vale a que já entrou e o que falta não muda; com outra quantidade, recusa. Uma segunda entrega igual, em outro formulário, conta.
+Teste: `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMUD-20 · As três funções consertadas nascem ligadas, e cada empresa desliga · `must` `[T0]`
+
+**Dado** uma empresa com o pacote da Comunicação Visual que nunca escolheu **Quando** esta versão é publicada **Então** a proposta com opções, a entrega em partes e o faturar por entrega ficam ligados nela; quem já tinha desligado continua sem, e qualquer uma desliga na tela Materiais. Faturar por entrega só aparece onde a venda da OS está ligada.
+Teste: `FuncoesCommandContratoTest`.
 
 Status: 🧪
 
@@ -512,6 +529,13 @@ Status: 🧪
 
 **Dado** uma OS sem entrega cobrada **Quando** ela é concluída **Então** sai uma venda só, como sempre; e outra empresa não cobra esta entrega.
 Teste: `FaturaPorEntregaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFPE-05 · Duas entregas faturadas juntas não cobram em dobro · `must` `[V0]`
+
+**Dado** duas entregas da mesma OS **Quando** duas pessoas faturam uma cada no mesmo instante **Então** a soma cobrada é o valor do que saiu, e a segunda responde que não há valor novo. A mesma entrega faturada duas vezes vira uma venda só.
+Teste: `FaturaPorEntregaAoMesmoTempoTest`.
 
 Status: 🧪
 
