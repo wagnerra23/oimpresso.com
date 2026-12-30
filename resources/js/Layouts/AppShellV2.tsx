@@ -95,6 +95,7 @@ import ConsentBanner from '@/Components/shared/ConsentBanner';
 import { AvisoNoAlto, type Aviso } from '@/Components/shared/NovidadesDoSistema';
 import ReclamarOuSugerir from '@/Components/shared/ReclamarOuSugerir';
 import Sino from '@/Components/shared/Sino';
+import { useTempoRealDoLayout, type ConfigDoTempoReal } from '@/Lib/tempo-real';
 import RelatarChamado from '@/Components/shared/RelatarChamado';
 import PainelDoAssistente from '@/Components/shared/PainelDoAssistente';
 
@@ -299,6 +300,9 @@ export default function AppShellV2({
   // e botões flutuantes, para caber no painel ao lado da conversa da Jana. O servidor só manda `lado`
   // quando a chave está ligada para a empresa.
   const aoLado = shellProps?.moldura === 'lado';
+  // Conexão única de tempo real (UC-SHELL-32): alimenta o sino, a contagem do menu e a Caixa.
+  // No painel ao lado a tela de fora já tem a dela.
+  useTempoRealDoLayout(aoLado ? null : (page.props as { tempo_real?: ConfigDoTempoReal | null }).tempo_real, page.component);
   // Nas navegações dentro do quadro a URL perde o `?lado=1`: o cabeçalho mantém a moldura.
   useEffect(() => {
     if (!aoLado) return undefined;
