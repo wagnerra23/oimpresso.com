@@ -196,6 +196,8 @@ class HandleInertiaRequests extends Middleware
                 'voz_do_cliente' => fn () => $user && $businessId ? $this->vozDoClienteAtivo((int) $businessId, $user) : false,
                 // Respostas e perguntas da equipe que a pessoa ainda não leu em "Meus chamados".
                 'voz_novidades' => fn () => $user && $businessId ? $this->vozNovidades((int) $businessId, (int) $user->id) : 0,
+                // Sino do layout: notificações do Laravel que a pessoa ainda não leu.
+                'sino' => fn () => $user instanceof \App\User ? $this->sinoNaoLidas($user) : 0,
                 // O que a empresa de software conta ao cliente (US-FORJA-030): nulo com as chaves desligadas e para quem entra por outra porta, como o contador.
                 'do_sistema' => fn () => $user instanceof \App\User && $businessId ? $this->doSistema((int) $businessId, $user) : null,
                 // ADR 0475 (U1): espaço da empresa (ex.: `associacao`) ou null. Com espaço, o sidebar
@@ -751,6 +753,15 @@ class HandleInertiaRequests extends Middleware
     }
 
     /** Consulta curta no índice (business_id, user_id, tem_novidade); falha vira zero, não erro de tela. */
+    private function sinoNaoLidas(\App\User $user): int
+    {
+        try {
+            return app(\App\Services\Shell\Sino::class)->naoLidas($user);
+        } catch (\Throwable $e) {
+            return 0; // sem a tabela, o layout abre sem o número
+        }
+    }
+
     private function vozNovidades(int $businessId, int $userId): int
     {
         try {
