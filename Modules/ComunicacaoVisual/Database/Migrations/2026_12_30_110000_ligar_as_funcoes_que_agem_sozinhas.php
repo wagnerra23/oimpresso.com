@@ -43,7 +43,8 @@ return new class extends Migration
 
     /**
      * Tira só o que esta migration ligou e ninguém mexeu depois. Desliga pelo caminho da tela antes de tirar a linha: é ele
-     * que solta o material guardado e devolve ao trabalho a OS que ficou esperando arte ou sinal.
+     * que solta o material guardado e devolve ao trabalho a OS que ficou esperando arte ou sinal (o prazo dela anda os dias
+     * parados). Venda já criada, material que já saiu e aviso já enviado ficam como estão.
      */
     public function down(): void
     {

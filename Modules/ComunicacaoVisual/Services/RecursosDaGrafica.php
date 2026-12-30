@@ -255,6 +255,7 @@ final class RecursosDaGrafica
                 }
             }
         }
+        $estava = $this->ligado($businessId, $recurso);
         DB::table('comvis_recursos')->upsert(
             [['business_id' => $businessId, 'recurso' => $recurso, 'ligado' => $ligado, 'user_id' => $userId, 'created_at' => now(), 'updated_at' => now()]],
             ['business_id', 'recurso'],
@@ -263,8 +264,10 @@ final class RecursosDaGrafica
         if (! $ligado && in_array($recurso, ['reserva_material', 'baixa_estoque'], true)) { // ninguém mais consumiria a reserva
             app(ReservaDeMaterialDaOs::class)->soltarTodas($businessId);
         }
-        // Desligou as duas funções que param a OS: a que ficou esperando arte ou sinal volta, senão não haveria botão para isso.
-        if (! $ligado && in_array($recurso, ['liberar_producao', 'espera_cliente'], true) && ! $this->ligado($businessId, 'liberar_producao') && ! $this->ligado($businessId, 'espera_cliente')) {
+        // Desligou a função que para a OS por arte ou sinal: a que ela parou volta, mesmo com a espera do cliente ligada (seria um
+        // toque em cada OS, e o cliente seguiria lendo "pedido parado" no link). Sem nenhuma das duas não haveria nem o botão.
+        $semAsDuas = ! $this->ligado($businessId, 'liberar_producao') && ! $this->ligado($businessId, 'espera_cliente');
+        if (! $ligado && (($recurso === 'liberar_producao' && $estava) || (in_array($recurso, ['liberar_producao', 'espera_cliente'], true) && $semAsDuas))) {
             foreach (DB::table('comvis_os')->where('business_id', $businessId)->whereNull('deleted_at')->where('status_etapa', 'arte')->whereNotNull('parada_desde')->whereIn('parada_motivo', ['arte', 'sinal'])->pluck('id') as $os) {
                 app(EsperaDoCliente::class)->retomar($businessId, (int) $os, $userId);
             }

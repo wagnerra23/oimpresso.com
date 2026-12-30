@@ -28,7 +28,7 @@ use Tests\Support\WithSeededTenant;
 
 /**
  * Quando o combinado muda na OS da gráfica: remarcar, cancelar, visita perdida, terceiro, entrega em partes,
- * pendências e aviso de pronto. Contrato: `resources/js/Pages/ComunicacaoVisual/Ordem.casos.md` UC-CVMUD-01..15 e, para a
+ * pendências e aviso de pronto. Contrato: `resources/js/Pages/ComunicacaoVisual/Ordem.casos.md` UC-CVMUD-01..15 e 28 e, para a
  * função desligada com algo em aberto, UC-CVMUD-24..26.
  *
  * Âncora: casos da lista de referência da gráfica (2026-12-24, pedido do [W]) — não o código. Tudo pela rota de
@@ -306,6 +306,20 @@ it('UC-CVMUD-12 chegou à etapa Entrega: grava desde quando está pronta e só a
     DB::table('comvis_os')->where('id', $this->os->id)->update(['status_etapa' => 'finalizando', 'pronta_em' => null]);
     ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'entrega'])->assertOk();
     Event::assertDispatchedTimes(OsPronta::class, 1);
+});
+
+it('UC-CVMUD-28 o aviso de pronto que falha não derruba a etapa que já gravou', function () {
+    ($this->ligar)('aviso_pronto');
+    $tentou = 0;
+    Event::forget(OsPronta::class); // só o ouvinte deste teste: o que manda o WhatsApp é de outro módulo
+    Event::listen(OsPronta::class, function () use (&$tentou) {
+        $tentou++;
+        throw new RuntimeException('canal de saída fora do ar');
+    });
+    ($this->etapa)('finalizando');
+    ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'entrega'])->assertOk();
+    expect([$tentou, DB::table('comvis_os')->where('id', $this->os->id)->value('status_etapa'), (string) DB::table('comvis_os')->where('id', $this->os->id)->value('pronta_em')])
+        ->toBe([1, 'entrega', '2026-10-20 08:00:00']);
 });
 
 it('UC-CVMUD-13 [T0] OS, instalação, terceiro e pendência de outra empresa são 404 e ficam como estavam', function () {

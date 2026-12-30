@@ -14,7 +14,7 @@ use Modules\ComunicacaoVisual\Http\Middleware\ComunicacaoVisualLiberado;
  *
  * Só nas empresas com o pacote da Comunicação Visual, e só a função que a empresa nunca escolheu: quem já ligou ou
  * desligou fica como está, e cada uma troca quando quiser na tela Materiais. As que mexem em preço, custo, estoque,
- * etapa ou venda, ou falam com o cliente, não entram: seguem com a escolha de cada gráfica.
+ * etapa ou venda, ou falam com o cliente, são ligadas pela migration seguinte (`…110000_ligar_as_funcoes_que_agem_sozinhas`).
  */
 return new class extends Migration
 {
