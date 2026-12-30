@@ -2298,7 +2298,30 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 64 de dezembro = 102 US)
+### US-COMVIS-088 · Uma empresa não vê nem altera orçamento, OS e produção de outra: os casos de isolamento rodam de verdade
+
+> owner: wagner · priority: p1 · estimate: 4h · status: done · type: story · origin: auditoria-2026-12-30
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Tests/Feature/ComunicacaoVisualTenantIsolationTest.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ComunicacaoVisualTenantIsolationTest.php`
+
+**Aceite:** (cada item tem um caso no teste)
+- [x] A lista e a busca de orçamentos trazem só os da própria empresa.
+- [x] A tela Ordens e a agenda de instalação mostram só as da própria empresa.
+- [x] A tela Materiais mostra só os materiais e acabamentos da própria empresa.
+- [x] Abrir orçamento, OS ou instalação de outra empresa pelo número dá não encontrado.
+- [x] Salvar por cima ou aprovar o orçamento de outra empresa não muda nada nele nem cria OS.
+- [x] Orçamento novo não aceita cliente de outra empresa, nem busca o preço em material dela.
+- [x] Mudar a etapa da OS ou apagar pendência de outra empresa não altera nada nela.
+- [x] Mudar o preço de material ou acabamento de outra empresa dá não encontrado, e o preço dela fica.
+- [x] A produção de outra empresa não aparece na lista, não termina, não se cancela e não começa daqui.
+- [x] Agendar instalação não aceita a OS nem a equipe de outra empresa.
+
+---
+
+## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 65 de dezembro = 103 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |
 |---|---|--:|
