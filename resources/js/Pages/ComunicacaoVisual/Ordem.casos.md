@@ -5,7 +5,7 @@ irmaos: Ordem.charter.md (lei) · Ordem.tsx (código)
 tecnica: Caso de uso = narrativa de quem produz na gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista das OS dizia onde cada uma estava, mas nenhuma tela dizia o que produzir, e a API de apontamentos não tinha tela.
 owner: wagner
-last_run: "2026-12-29"
+last_run: "2026-12-30"
 last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o estoque e vira venda (UC-CVLIB, UC-CVBXA, UC-CVFEC); veredito vem do CI do PR. ---- 2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — envelopamento (UC-CVENV-01..08); os outros UCs seguem como estavam. ---- 2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
 ---
 
@@ -55,6 +55,9 @@ last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o est
 | UC-CVDIA-08 | Nada de outra empresa | must `[T0]` | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-09 | OS parada não muda de etapa | must | `DiaADiaDaOsContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx` | 🧪 |
 | UC-CVDIA-10 | Desfazer o uso do retalho | should `[T0]` | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVMUD-24 | Serviço no terceiro com a função desligada não prende a OS | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-25 | Entrega em partes com a função desligada não prende a OS | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-26 | Peça do cliente com a função desligada não prende a OS | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMGR-01 | Só quem o cliente autorizou aprova | must | `CombinadoMediaEGrandeContratoTest` | 🧪 |
 | UC-CVMGR-02 | Padrão de cor com prova | should | `CombinadoMediaEGrandeContratoTest` | 🧪 |
 | UC-CVMGR-03 | Multa por atraso do contrato | must `[V0]` | `CombinadoMediaEGrandeContratoTest` | 🧪 |
@@ -218,7 +221,7 @@ Status: 🧪
 
 ### UC-CVMUD-09 · Serviço de terceiro · `must` `[V0]`
 
-**Dado** um corte a laser enviado com custo 120,50 **Quando** tento mandar a OS para a entrega **Então** é recusado até ele voltar; voltou com defeito, tem de ser refeito. O custo entra no custo real da OS e não muda o preço. Equipamento alugado custa e não segura a saída. Fornecedor de outra empresa é recusado.
+**Dado** um corte a laser enviado com custo 120,50 **Quando** tento mandar a OS para a entrega **Então** é recusado até ele voltar; voltou com defeito, tem de ser refeito. O custo entra no custo real da OS e não muda o preço. Equipamento alugado custa e não segura a saída. Fornecedor de outra empresa é recusado. Com a função desligada, o serviço que ficou fora não segura a OS (UC-CVMUD-24).
 Teste: `MudancasDoCombinadoContratoTest`.
 
 Status: 🧪
@@ -227,7 +230,7 @@ Na tela, o custo digitado com ponto (`150.50`) vale o mesmo que com vírgula: `c
 
 ### UC-CVMUD-10 · Entrega em partes · `must`
 
-**Dado** 2 faixas **Quando** entrego 1 **Então** falta 1 e a OS não conclui; não dá para entregar mais do que falta; a peça que voltou com avaria volta a faltar; as etiquetas saem numeradas "1 de 3".
+**Dado** 2 faixas **Quando** entrego 1 **Então** falta 1 e a OS não conclui; não dá para entregar mais do que falta; a peça que voltou com avaria volta a faltar; as etiquetas saem numeradas "1 de 3". Com a função desligada, o que falta entregar não segura a OS (UC-CVMUD-25).
 Teste: `MudancasDoCombinadoContratoTest`.
 
 Status: 🧪
@@ -345,7 +348,7 @@ Status: 🧪
 
 ### UC-CVDIA-05 · Peça do cliente · `must`
 
-**Dado** um veículo deixado para envelopar **Quando** registro o estado, um dano e tento entregar a OS **Então** a OS só conclui depois da devolução.
+**Dado** um veículo deixado para envelopar **Quando** registro o estado, um dano e tento entregar a OS **Então** a OS só conclui depois da devolução. Com a função desligada, a peça que ficou na gráfica não segura a OS (UC-CVMUD-26).
 Teste: `DiaADiaDaOsContratoTest` · `tests/js/cv-regras-de-preco.test.tsx`.
 
 Status: 🧪
@@ -387,6 +390,7 @@ Status: 🧪
 - 2026-12-24 · [CC] UC-CVMUD-17, 18, UC-CVDIA-09, 10: consertos do primeiro uso numa empresa de demonstração.
 - 2026-12-24 · [CC] UC-CVMUD-01..15: remarcar, cancelar, terceiro, entrega em partes, pendências e aviso de pronto, desligados por empresa.
 - 2026-12-24 · [CC] UC-CVOSF-02: a ficha passa a dizer quantos ilhós e quantos metros de bainha; antes só o nome chegava à produção (ensaio na empresa de demonstração).
+- 2026-12-30 · [CC] UC-CVMUD-24..26: serviço no terceiro, entrega em partes e peça do cliente só seguram a OS com a função ligada; desligar com algo em aberto não prende mais.
 
 ### UC-CVRUA-18 · Licença, ART e autorização com os dados que o fiscal pede · `must`
 
@@ -1072,5 +1076,30 @@ Status: 🧪
 
 **Dado** o veículo recebido e a vistoria ainda sem assinatura **Quando** olho "Começar o trabalho" **Então** a tela avisa qual veículo falta.
 Teste: `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
+## Função desligada não prende a OS (US-COMVIS-027, 028 e 037)
+
+> Origem: pedido do [W] em 2026-12-30. A gráfica liga a função, usa e desliga com algo em aberto. A rota que daria baixa responde 404 com a função desligada, e a trava lia a pendência no banco: a OS ficava sem saída. Agora cada uma das três travas só vale com a função dela ligada. O registro fica, e ligar de novo traz a trava de volta. Nenhum valor nem estoque muda: só quando a OS pode mudar de etapa.
+
+### UC-CVMUD-24 · Serviço no terceiro com a função desligada não prende a OS · `must` `[T0]`
+
+**Dado** um corte a laser que ainda não voltou e a função "Serviço de terceiro" desligada depois disso **Quando** mando a OS para a entrega **Então** ela segue, e a ficha libera o botão da etapa, sem o motivo embaixo; registrar a volta responde 404 e o serviço continua como enviado. Ligada de novo, o mesmo serviço volta a segurar até a volta ser registrada. Com a função ligada nada muda, e a chave de outra empresa não conta.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-25 · Entrega em partes com a função desligada não prende a OS · `must` `[T0]`
+
+**Dado** 2 faixas, 1 entregue, e a função "Entrega em partes" desligada depois disso **Quando** marco a OS como entregue **Então** ela conclui; registrar o resto responde 404, a entrega feita continua registrada e o valor da OS não muda. Com a função ligada nada muda: falta 1 e a OS não conclui.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-26 · Peça do cliente com a função desligada não prende a OS · `must` `[T0]`
+
+**Dado** uma placa do cliente guardada na gráfica e a função "Peça do cliente" desligada depois disso **Quando** marco a OS como entregue **Então** ela conclui; devolver responde 404 e a peça continua registrada como não devolvida. Ligada de novo, a devolução ainda se registra. Com a função ligada nada muda: a OS só conclui depois da devolução.
+Teste: `MudancasDoCombinadoContratoTest`.
 
 Status: 🧪

@@ -7,7 +7,7 @@ module: ComunicacaoVisual
 page: /comunicacao-visual/ordens
 component: resources/js/Pages/ComunicacaoVisual/Ordens.tsx
 status: rascunho
-updated_at: 2026-12-06
+updated_at: 2026-12-30
 version: 0.1
 owner: W
 ---
@@ -43,6 +43,7 @@ Avançar a etapa não muda `valor_total`. Funções por empresa, desligadas até
 - `metro_da_bobina` (exige `baixa_estoque`): vale para material com largura da bobina, sem chapa e com produto que controla estoque. O apontamento deixa de baixar esse material na hora: sai quando alguém confirma os metros na ficha ou, se ninguém confirmar, na entrega. Com arranjo aceito no PCP, o metro se divide entre as OS abertas dele. Digitou errado: "Desfazer" antes da entrega. Conferir: `comvis_bobina_usos` e `comvis_bobina_usos_os`.
 - `faturar_os`: só superadmin. Ligar cria os produtos CV-MATERIAL e CV-SERVICO. Vale da próxima entrega em diante; nada é cobrado para trás.
 - `faturar_por_loja`: só superadmin, espera a regra do contador (em nome de quem cobrar). Sem ela, a OS da loja de uma campanha nunca vira venda, mesmo com `faturar_os` ligada.
+- `terceiros`, `pecas_do_cliente` e `entregas`: cada uma segura a etapa só enquanto está ligada. Serviço que ainda está com o terceiro segura a entrega, a instalação e a conclusão; peça do cliente na gráfica e entrega faltando seguram a conclusão. Desligou com algo em aberto: a OS segue, porque a tela de dar baixa some junto, e o registro fica; ligando de novo, a trava volta pelo mesmo registro (UC-CVMUD-24..26). Conferir o que ficou: `select * from comvis_terceiros where os_id = ?`, e o mesmo em `comvis_pecas_do_cliente` e `comvis_entregas`.
 
 Desligar qualquer uma volta ao comportamento de antes, sem apagar dado.
 

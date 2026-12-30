@@ -14,6 +14,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 - O serviço a mais sem resposta do cliente só aparece com a função "Serviço a mais no local" ligada, além da "Equipe de rua", que já era pedida. US-COMVIS-077 e 065 · UC-CVATE-16.
 - A sugestão de dia e equipe só espera a volta do terceiro com a função "Serviço de terceiro" ligada. US-COMVIS-077 · UC-CVATE-17.
 
+## [Unreleased] - 2026-12-30 — função desligada não prende a OS
+
+### Fixed
+
+- Serviço no terceiro, peça do cliente e entrega em partes só seguram a OS com a função ligada. Antes, desligar com algo em aberto deixava a OS presa: a etapa era recusada e a tela de dar baixa respondia 404. O registro fica, e ligar de novo traz a trava de volta. US-COMVIS-027, 028 e 037 · UC-CVMUD-24..26.
+- O link do serviço a mais responde 404 com a função desligada, para abrir e para responder, como os outros links públicos do módulo. O que o cliente já aceitou continua na venda da OS. US-COMVIS-065 · UC-CVRUA-35.
+
 ## [Unreleased] - 2026-12-29 — duas telas ao mesmo tempo
 
 ### Fixed
