@@ -116,7 +116,9 @@ it('lançar conta a pagar, recebimento ou despesa com clique repetido: grava um'
     $novos = array_map(fn ($d, $a) => $d - $a, $depois, $antes);
     expect($novos)->toBe(match ($oque) {
         'despesa' => [1, 1, 0], 'conta a pagar' => [0, 1, 0], default => [0, 0, 1],
-    }, 'despesas, contas e recebimentos novos: '.json_encode($novos).' '.$r);
+    }, 'despesas, contas e recebimentos novos: '.json_encode($novos).' '.$r)
+        // Quem clicou de novo recebe a que já foi gravada, não um erro: sem a fila do envio, três dos quatro caem.
+        ->and(preg_match('/"success":(0|false)/', implode($this->corrida->respostas)))->toBe(0, $r);
 })->with(['despesa', 'conta a pagar', 'recebimento na venda']);
 
 /** @return array{0: \Tests\Support\EstoqueProduto, 1: int, 2: int} peça, loja e outra loja, com a pessoa do estoque já dentro */

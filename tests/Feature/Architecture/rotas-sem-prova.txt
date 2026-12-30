@@ -91,7 +91,6 @@ POST fiscal/install
 POST fiscal/rascunhos/{id}/credito
 POST fiscal/rascunhos/{id}/descartar
 POST fiscal/rascunhos/{id}/transmitir
-POST fiscal/sped/entregue
 POST fiscal/sped/trava
 POST fiscal/transporte/frete/buscar
 POST get-expense-sub-categories
@@ -246,8 +245,6 @@ POST oficina-auto/agenda/{agendamento}/cancelar
 POST oficina-auto/agenda/{agendamento}/confirmar
 POST oficina-auto/frotas/{contato}/link-de-leituras
 POST oficina-auto/install
-POST oficina-auto/ordens-servico/{order}/items/{item}/casco-credito
-POST oficina-auto/ordens-servico/{order}/items/{item}/casco-recusado
 POST oficina-auto/ordens-servico/{order}/items/{item}/estornar-comissao
 POST oficina-auto/ordens-servico/{order}/items/{item}/parar
 POST oficina-auto/ordens-servico/{order}/pecas-compativeis
