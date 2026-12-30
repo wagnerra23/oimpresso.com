@@ -90,6 +90,7 @@ POST modules/product-modifiers/{id}/update
 POST nfe-brasil/configuracao/certificado/ambiente
 POST nfse/configuracao
 POST officeimpresso/licenca_computador/businessupdate/{id}
+POST oficina-auto/ordens-servico/{order}/items/{item}/casco-credito
 POST oficina-auto/servicos
 POST oficina-auto/veiculos/{veiculo}/planos
 POST opening-stock/salvar-da-janela

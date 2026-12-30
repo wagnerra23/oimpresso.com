@@ -97,7 +97,7 @@ it('desfazer o recebimento em quatro telas: volta uma vez', function () {
         ->and($this->saldoDoContato())->toBe(0.0);
 });
 
-it('lançar conta a pagar, recebimento ou despesa com clique repetido: grava um (a despesa ainda não)', function (string $oque) {
+it('lançar conta a pagar, recebimento ou despesa com clique repetido: grava um', function (string $oque) {
     $venda = $this->transacao('sell', 100);
     $conta = DB::table('fin_titulos')->where('business_id', 98);
     $antes = [DB::table('transactions')->where('business_id', 98)->where('type', 'expense')->count(), (clone $conta)->count(), 0];
@@ -115,9 +115,7 @@ it('lançar conta a pagar, recebimento ou despesa com clique repetido: grava um 
     $depois = [DB::table('transactions')->where('business_id', 98)->where('type', 'expense')->count(), (clone $conta)->count(), DB::table('transaction_payments')->where('transaction_id', $venda->id)->count()];
     $novos = array_map(fn ($d, $a) => $d - $a, $depois, $antes);
     expect($novos)->toBe(match ($oque) {
-        // DEFEITO CONHECIDO: a despesa não reconhece o envio repetido e grava as cinco (em empresa sem
-        // o plano de contas padrão, as quatro disputam criá-lo e nem toda despesa ganha a conta no Financeiro: por isso ela não é conferida). Consertou? Aqui volta a ser [1, 1, 0].
-        'despesa' => [5, $novos[1], 0], 'conta a pagar' => [0, 1, 0], default => [0, 0, 1],
+        'despesa' => [1, 1, 0], 'conta a pagar' => [0, 1, 0], default => [0, 0, 1],
     }, 'despesas, contas e recebimentos novos: '.json_encode($novos).' '.$r);
 })->with(['despesa', 'conta a pagar', 'recebimento na venda']);
 
