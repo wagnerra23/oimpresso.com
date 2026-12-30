@@ -152,6 +152,9 @@ on:
       - 'tests/Feature/Support/SuporteLogContratoTest.php'
       - 'tests/Feature/Support/SupportAcessarComoTest.php'
       - 'tests/Feature/VozDoCliente/**'
+      - 'tests/Feature/Shell/SinoContratoTest.php'
+      - 'app/Services/Shell/**'
+      - 'app/Http/Controllers/SinoController.php'
       - 'Modules/VozDoCliente/Http/Controllers/**'
       - 'Modules/VozDoCliente/Http/Requests/**'
       - 'Modules/VozDoCliente/Entities/**'
@@ -204,6 +207,13 @@ on:
       - 'database/migrations/*_add_documentacao_interno_ver_permission.php'
       - 'database/schema/mysql-schema.sql'
       - 'database/factories/UserFactory.php'
+      # App instalável do sistema inteiro: sem estes caminhos o teste nasceria mudo.
+      - 'app/Support/Shell/AppInstalavel.php'
+      - 'public/app.webmanifest'
+      - 'resources/views/layouts/partials/app-instalavel.blade.php'
+      - 'resources/views/layouts/inertia.blade.php'
+      - 'resources/views/layouts/app.blade.php'
+      - 'tests/Feature/AppInstalavelSistemaTest.php'
       - '.github/workflows/acessos-pest.yml'
       - '.github/actions/pest-mysql-setup/**'
 
@@ -311,6 +321,9 @@ jobs:
               - 'tests/Feature/Support/SuporteLogContratoTest.php'
               - 'tests/Feature/Support/SupportAcessarComoTest.php'
               - 'tests/Feature/VozDoCliente/**'
+              - 'tests/Feature/Shell/SinoContratoTest.php'
+              - 'app/Services/Shell/**'
+              - 'app/Http/Controllers/SinoController.php'
               - 'Modules/VozDoCliente/Http/Controllers/**'
               - 'Modules/VozDoCliente/Http/Requests/**'
               - 'Modules/VozDoCliente/Entities/**'
@@ -363,6 +376,13 @@ jobs:
               - 'database/migrations/*_add_documentacao_interno_ver_permission.php'
               - 'database/schema/mysql-schema.sql'
               - 'database/factories/UserFactory.php'
+              # App instalável do sistema inteiro: sem estes caminhos o teste nasceria mudo.
+              - 'app/Support/Shell/AppInstalavel.php'
+              - 'public/app.webmanifest'
+              - 'resources/views/layouts/partials/app-instalavel.blade.php'
+              - 'resources/views/layouts/inertia.blade.php'
+              - 'resources/views/layouts/app.blade.php'
+              - 'tests/Feature/AppInstalavelSistemaTest.php'
               - '.github/workflows/acessos-pest.yml'
               - '.github/actions/pest-mysql-setup/**'
 
@@ -410,12 +430,14 @@ jobs:
             tests/Feature/VozDoCliente/CaixaContratoTest.php \
             tests/Feature/VozDoCliente/ConversaContratoTest.php \
             tests/Feature/VozDoCliente/ReclamarContratoTest.php \
+            tests/Feature/Shell/SinoContratoTest.php \
             tests/Feature/VozDoCliente/HabilitarComandoTest.php \
             tests/Feature/Configuracoes/ \
             tests/Feature/Restaurante/ \
             tests/Feature/CutoverMenu/RelatoriosSemXInertiaTest.php \
             tests/Feature/Documentacao/CasosPorTelaContratoTest.php \
-            tests/Feature/Documentacao/DocumentacaoInternoContratoTest.php
+            tests/Feature/Documentacao/DocumentacaoInternoContratoTest.php \
+            tests/Feature/AppInstalavelSistemaTest.php
 
       # A régua honesta desta lane é `assertions`, NÃO "0 failed": skip sai exit 0
       # e 18 dos 22 pulam fora do MySQL. Se o sumário mostrar muitos casos com 0

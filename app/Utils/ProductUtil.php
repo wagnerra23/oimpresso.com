@@ -2374,6 +2374,9 @@ class ProductUtil extends Util
      */
     public function getVariationStockMisMatch($business_id, $variation_id, $location_id)
     {
+        // UC-PFIX-05: o local é sempre número, e cada subconsulta abaixo o recebe por parâmetro.
+        $location_id = (int) $location_id;
+
         $query = Variation::leftjoin('products as p', 'p.id', '=', 'variations.product_id')
                     ->leftjoin('units', 'p.unit_id', '=', 'units.id')
                     ->leftjoin('variation_location_details as vld', 'variations.id', '=', 'vld.variation_id')
@@ -2385,66 +2388,67 @@ class ProductUtil extends Util
             $query->where('variations.id', $variation_id);
         }
 
-        $stock_details = $query->select(
-            DB::raw("(SELECT SUM(COALESCE(TSL.quantity, 0)) FROM transactions 
+        $stock_details = $query
+            ->selectRaw("(SELECT SUM(COALESCE(TSL.quantity, 0)) FROM transactions 
                     LEFT JOIN transaction_sell_lines AS TSL ON transactions.id=TSL.transaction_id
-                    WHERE transactions.status='final' AND transactions.type='sell' AND transactions.location_id=$location_id 
-                    AND TSL.variation_id=variations.id) as total_sold"),
-            DB::raw("(SELECT SUM(COALESCE(TSL.quantity_returned, 0)) FROM transactions 
+                    WHERE transactions.status='final' AND transactions.type='sell' AND transactions.location_id=? 
+                    AND TSL.variation_id=variations.id) as total_sold", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(TSL.quantity_returned, 0)) FROM transactions 
                     LEFT JOIN transaction_sell_lines AS TSL ON transactions.id=TSL.transaction_id
-                    WHERE transactions.status='final' AND transactions.type='sell' AND transactions.location_id=$location_id 
-                    AND TSL.variation_id=variations.id) as total_sell_return"),
-            DB::raw("(SELECT SUM(COALESCE(TSL.quantity,0)) FROM transactions 
+                    WHERE transactions.status='final' AND transactions.type='sell' AND transactions.location_id=? 
+                    AND TSL.variation_id=variations.id) as total_sell_return", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(TSL.quantity,0)) FROM transactions 
                     LEFT JOIN transaction_sell_lines AS TSL ON transactions.id=TSL.transaction_id
-                    WHERE (transactions.status='final' OR transactions.sub_status='origem_baixada') AND transactions.type='sell_transfer' AND transactions.location_id=$location_id 
-                    AND TSL.variation_id=variations.id) as total_sell_transfered"),
-            DB::raw("(SELECT SUM(COALESCE(PL.quantity,0)) FROM transactions 
+                    WHERE (transactions.status='final' OR transactions.sub_status='origem_baixada') AND transactions.type='sell_transfer' AND transactions.location_id=? 
+                    AND TSL.variation_id=variations.id) as total_sell_transfered", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(PL.quantity,0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
-                    WHERE transactions.status='received' AND transactions.type='purchase_transfer' AND transactions.location_id=$location_id 
-                    AND PL.variation_id=variations.id) as total_purchase_transfered"),
-            DB::raw("(SELECT SUM(COALESCE(SAL.quantity, 0)) FROM transactions 
+                    WHERE transactions.status='received' AND transactions.type='purchase_transfer' AND transactions.location_id=? 
+                    AND PL.variation_id=variations.id) as total_purchase_transfered", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(SAL.quantity, 0)) FROM transactions 
                     LEFT JOIN stock_adjustment_lines AS SAL ON transactions.id=SAL.transaction_id
-                    WHERE transactions.type='stock_adjustment' AND transactions.location_id=$location_id 
-                    AND SAL.variation_id=variations.id) as total_adjusted"),
-            DB::raw("(SELECT SUM(COALESCE(PL.quantity, 0)) FROM transactions 
+                    WHERE transactions.type='stock_adjustment' AND transactions.location_id=? 
+                    AND SAL.variation_id=variations.id) as total_adjusted", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(PL.quantity, 0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
-                    WHERE transactions.status='received' AND transactions.type='purchase' AND transactions.location_id=$location_id
-                    AND PL.variation_id=variations.id) as total_purchased"),
-            DB::raw("(SELECT SUM(COALESCE(PL.quantity_returned, 0)) FROM transactions 
+                    WHERE transactions.status='received' AND transactions.type='purchase' AND transactions.location_id=?
+                    AND PL.variation_id=variations.id) as total_purchased", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(PL.quantity_returned, 0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
-                    WHERE transactions.status='received' AND transactions.type='purchase' AND transactions.location_id=$location_id
-                    AND PL.variation_id=variations.id) as total_purchase_return"),
-            DB::raw("(SELECT SUM(COALESCE(PL.quantity_returned, 0)) FROM transactions 
+                    WHERE transactions.status='received' AND transactions.type='purchase' AND transactions.location_id=?
+                    AND PL.variation_id=variations.id) as total_purchase_return", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(PL.quantity_returned, 0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
-                    WHERE transactions.type='purchase_return' AND transactions.location_id=$location_id
-                    AND PL.variation_id=variations.id) as total_combined_purchase_return"),
-            DB::raw("(SELECT SUM(COALESCE(PL.quantity, 0)) FROM transactions 
+                    WHERE transactions.type='purchase_return' AND transactions.location_id=?
+                    AND PL.variation_id=variations.id) as total_combined_purchase_return", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(PL.quantity, 0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
-                    WHERE transactions.type='opening_stock' AND transactions.status='received' AND transactions.location_id=$location_id
-                    AND PL.variation_id=variations.id) as total_opening_stock"),
-            DB::raw("(SELECT SUM(COALESCE(PL.quantity, 0)) FROM transactions 
+                    WHERE transactions.type='opening_stock' AND transactions.status='received' AND transactions.location_id=?
+                    AND PL.variation_id=variations.id) as total_opening_stock", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(PL.quantity, 0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
-                    WHERE transactions.status='received' AND transactions.type='production_purchase' AND transactions.location_id=$location_id
-                    AND PL.variation_id=variations.id) as total_manufactured"),
-            DB::raw("(SELECT SUM(COALESCE(TSL.quantity, 0)) FROM transactions 
+                    WHERE transactions.status='received' AND transactions.type='production_purchase' AND transactions.location_id=?
+                    AND PL.variation_id=variations.id) as total_manufactured", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(TSL.quantity, 0)) FROM transactions 
                     LEFT JOIN transaction_sell_lines AS TSL ON transactions.id=TSL.transaction_id
-                    WHERE transactions.status='final' AND transactions.type='production_sell' AND transactions.location_id=$location_id 
-                    AND TSL.variation_id=variations.id) as total_ingredients_used"),
-            DB::raw('SUM(vld.qty_available) as stock'),
-            'variations.sub_sku as sub_sku',
-            'p.name as product',
-            'p.id as product_id',
-            'p.type',
-            'p.sku as sku',
-            'units.short_name as unit',
-            'p.enable_stock as enable_stock',
-            'variations.sell_price_inc_tax as unit_price',
-            'pv.name as product_variation',
-            'variations.name as variation_name',
-            'variations.id as variation_id'
-        )
-        ->groupBy('variations.id')
-        ->get();
+                    WHERE transactions.status='final' AND transactions.type='production_sell' AND transactions.location_id=? 
+                    AND TSL.variation_id=variations.id) as total_ingredients_used", [$location_id])
+            ->addSelect(
+                DB::raw('SUM(vld.qty_available) as stock'),
+                'variations.sub_sku as sub_sku',
+                'p.name as product',
+                'p.id as product_id',
+                'p.type',
+                'p.sku as sku',
+                'units.short_name as unit',
+                'p.enable_stock as enable_stock',
+                'variations.sell_price_inc_tax as unit_price',
+                'pv.name as product_variation',
+                'variations.name as variation_name',
+                'variations.id as variation_id'
+            )
+            ->groupBy('variations.id')
+            ->get();
 
         foreach ($stock_details as $index => $row) {
             $total_sold = $row->total_sold ?: 0;

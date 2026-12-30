@@ -26,6 +26,7 @@ nota_esperada_v3: "~80-85/100 pós-PR3 na_justified declarado"
 - **GrowthBook self-hosted** (US-INFRA-001, p0) — feature flag system scoped por business no CT 100
 - **Client Signal canônico** (US-INFRA-002, p1) — entidade `mcp_client_signals` + URL `/feedback?biz=X&token=Y` formaliza ADR 0105
 - **APM full-stack** (US-INFRA-003) — captura "lento aqui" automaticamente
+- **App instalável do sistema inteiro** (2026-12-30, decisão [W]: "só janela e ícone") — `public/app.webmanifest` com escopo `/` abre em `/home`; ligado pelo partial `layouts/partials/app-instalavel.blade.php` nos layouts `inertia` e `app`. Instala pelo ícone na barra de endereço do Chrome/Edge. **Sem service worker de propósito**: nada fica guardado na máquina, nada funciona sem internet e cada deploy vale na hora. Não aparece onde já há outro app (paciente/associado, portal do Fisio, sites das associações) — regra em `App\Support\Shell\AppInstalavel`, teste em `tests/Feature/AppInstalavelSistemaTest.php` (lane `acessos-pest`). O manifest do Financeiro (US-FIN-036) segue sem ligação em página
 - **Separação runtime Tier 0** — Hostinger ≠ CT 100 ([ADR 0062](../../decisions/0062-separacao-runtime-hostinger-ct100.md)) IRREVOGÁVEL
 
 ## Cliente piloto

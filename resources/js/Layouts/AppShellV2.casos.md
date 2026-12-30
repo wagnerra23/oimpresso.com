@@ -231,3 +231,27 @@ last_run: "2026-12-25"
   numa tela estreita, e falta caso para o clique na alça de reabrir.
 - Mobile (≤768px): o drawer abre sempre expandido. Não há caso escrito para a transição
   1280 → 768 → 1280.
+
+## UC-SHELL-27 · O sino mostra o que a pessoa ainda não leu 🧪
+- **Dado** que as rotinas do sistema gravaram notificações para mim (tabela `notifications` do Laravel),
+- **Então** toda tela mostra o sino no pé da barra lateral com o número das não lidas, e a lista abre da mais nova para a mais antiga, com texto, quando e link; só as minhas, nunca as de um colega ou de outra empresa.
+- **Teste:** `tests/Feature/Shell/SinoContratoTest.php` e `tests/js/shell-sino.test.tsx` — `UC-SHELL-27`.
+
+## UC-SHELL-28 · Marcar todas como lidas 🧪
+- **Quando** eu clico em "Marcar todas como lidas",
+- **Então** o número zera e só as minhas notificações mudam; as que já estavam lidas mantêm a data, e clicar de novo não muda nada.
+- **Teste:** `tests/Feature/Shell/SinoContratoTest.php` e `tests/js/shell-sino.test.tsx` — `UC-SHELL-28`.
+
+## UC-SHELL-29 · Quem não entrou não lê o sino · `[T0]` 🧪
+- **Então** as rotas `/sino` e `/sino/lidas` recusam o pedido sem sessão, e nada é marcado.
+- **Teste:** `tests/Feature/Shell/SinoContratoTest.php` — `UC-SHELL-29`.
+
+## UC-SHELL-30 · O número se atualiza sem recarregar a tela 🧪
+- **Dado** a aba visível,
+- **Então** o sino confere o número a cada minuto e na hora em que o layout dispara `sino:atualizar`; com a aba em segundo plano ele não pede nada.
+- **Teste:** `tests/js/shell-sino.test.tsx` — `UC-SHELL-30`.
+
+## UC-SHELL-31 · Sem conexão o sino não some nem inventa 🧪
+- **Quando** a lista não carrega,
+- **Então** aparece "Não foi possível carregar. Tente de novo." e o número fica como estava.
+- **Teste:** `tests/js/shell-sino.test.tsx` — `UC-SHELL-31`.

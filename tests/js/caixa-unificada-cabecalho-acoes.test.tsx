@@ -18,10 +18,13 @@ vi.mock('@inertiajs/react', () => ({
 vi.mock('centrifuge', () => ({ Centrifuge: vi.fn() }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: (p: { children: React.ReactNode }) => <>{p.children}</> }));
 
-const aberta = (nome: string) => ({
-  default: (p: { open: boolean; onOpenChange: (o: boolean) => void }) =>
-    p.open ? <button type="button" data-testid={`aberta-${nome}`} onClick={() => p.onOpenChange(false)}>fechar</button> : null,
-});
+// vi.mock sobe para o topo do arquivo: o que a fábrica usa precisa subir junto (vi.hoisted).
+const { aberta } = vi.hoisted(() => ({
+  aberta: (nome: string) => ({
+    default: (p: { open: boolean; onOpenChange: (o: boolean) => void }) =>
+      p.open ? <button type="button" data-testid={`aberta-${nome}`} onClick={() => p.onOpenChange(false)}>fechar</button> : null,
+  }),
+}));
 vi.mock('../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/BroadcastSheet', () => aberta('envio'));
 vi.mock('../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/QueuesSheet', () => aberta('filas'));
 vi.mock('../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/ChannelsDrawer', () => aberta('canais'));

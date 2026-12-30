@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 36 |
+| US no SPEC | 39 |
 | CU no SDD | 0 |
 | Telas (.tsx) | 3 |
 | Telas com `casos.md` | 4 |
@@ -59,6 +59,9 @@ authority: generated
 | `US-ESTOQUE-092` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O pedido de venda faturado em partes fecha a conta |
 | `US-ESTOQUE-093` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Produto que só sai em caixa fechada |
 | `US-ESTOQUE-094` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Pedidos a entregar, com a Nova venda já preenchida |
+| `US-ESTOQUE-095` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Ligar em todas as empresas as funções que só acrescentam tel |
+| `US-ESTOQUE-096` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Avisar quando o estoque inicial muda um mês já entregue no S |
+| `US-ESTOQUE-097` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — As conferências de estoque rodam todo dia e avisam a equipe  |
 
 ### Backlog — NÃO é lacuna
 
