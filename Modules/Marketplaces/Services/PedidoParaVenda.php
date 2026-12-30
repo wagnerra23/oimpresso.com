@@ -267,7 +267,7 @@ class PedidoParaVenda
                 $travado->forceFill(['transaction_id' => (int) $venda->id])->save();
 
                 return self::OK;
-            });
+            }, 3); // UC-VNUM-03: um caixa vendeu no mesmo instante e o banco desfez esta: repete (nada saiu para fora)
         } catch (\App\Exceptions\PurchaseSellMismatch $e) {
             return 'falha ao criar a venda: '.mb_substr($e->getMessage(), 0, 200); // falta de saldo ou recusa da regra: o texto já é para a pessoa
         } catch (Throwable $e) {

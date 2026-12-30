@@ -53,9 +53,9 @@ class OrcamentoAceitePublicoController extends Controller
     public function aceitar(Request $request, string $token): RedirectResponse
     {
         $dados = $request->validate(['itens' => ['nullable', 'array', 'min:1'], 'itens.*' => ['integer', 'min:1'],
-            'quem' => ['nullable', 'string', 'max:120'], 'total_visto' => ['required_with:itens', 'nullable', 'numeric']], ['itens.min' => 'Escolha ao menos uma peça.']);
+            'quem' => ['nullable', 'string', 'max:120'], 'versao' => ['nullable', 'string', 'size:64'], 'total_visto' => ['required_with:itens', 'nullable', 'numeric']], ['itens.min' => 'Escolha ao menos uma peça.']);
 
-        return $this->decidir($token, 'aceito', null, 'Orçamento aceito. Obrigado! A gráfica já recebeu o pedido.', $request, $dados['itens'] ?? null, $dados['total_visto'] ?? null, $dados['quem'] ?? null);
+        return $this->decidir($token, 'aceito', null, 'Orçamento aceito. Obrigado! A gráfica já recebeu o pedido.', $request, $dados['itens'] ?? null, $dados['total_visto'] ?? null, $dados['quem'] ?? null, $dados['versao'] ?? null);
     }
 
     /** US-COMVIS-067: ver outra opção da mesma proposta, no mesmo link. */
@@ -74,19 +74,19 @@ class OrcamentoAceitePublicoController extends Controller
 
     public function ajuste(Request $request, string $token): RedirectResponse
     {
-        $comentario = (string) $request->validate(
-            ['comentario' => ['required', 'string', 'max:2000']],
+        $dados = $request->validate(
+            ['comentario' => ['required', 'string', 'max:2000'], 'versao' => ['nullable', 'string', 'size:64']],
             ['comentario.required' => 'Conte o que precisa mudar no orçamento.']
-        )['comentario'];
+        );
 
-        return $this->decidir($token, 'ajuste', $comentario, 'Pedido de ajuste enviado. A gráfica vai revisar e mandar um novo orçamento.');
+        return $this->decidir($token, 'ajuste', (string) $dados['comentario'], 'Pedido de ajuste enviado. A gráfica vai revisar e mandar um novo orçamento.', versao: $dados['versao'] ?? null);
     }
 
-    private function decidir(string $token, string $decisao, ?string $comentario, string $feito, ?Request $request = null, ?array $itens = null, string|int|float|null $totalVisto = null, ?string $quem = null): RedirectResponse
+    private function decidir(string $token, string $decisao, ?string $comentario, string $feito, ?Request $request = null, ?array $itens = null, string|int|float|null $totalVisto = null, ?string $quem = null, ?string $versao = null): RedirectResponse
     {
         abort_if($this->aceite->paraCliente($token) === null, 404);
         try {
-            $this->aceite->decidir($token, $decisao, $comentario, $request?->ip(), $request?->userAgent(), $itens, $totalVisto === null ? null : (string) $totalVisto, $quem);
+            $this->aceite->decidir($token, $decisao, $comentario, $request?->ip(), $request?->userAgent(), $itens, $totalVisto === null ? null : (string) $totalVisto, $quem, $versao);
         } catch (\DomainException $e) {
             // redirect explícito, não back(): com `no-referrer` o navegador não manda o Referer.
             return redirect("/orcamento-cv/{$token}")->withErrors(['decisao' => $e->getMessage()]);

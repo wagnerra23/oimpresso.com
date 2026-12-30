@@ -28,7 +28,7 @@ vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children?: Re
 import AceitePublico from '@/Pages/ComunicacaoVisual/AceitePublico';
 import Ordem from '@/Pages/ComunicacaoVisual/Ordem';
 import { AcoesDoOrcamento } from '@/Pages/ComunicacaoVisual/_components/AcoesDoOrcamento';
-import { Terceiros, type Mudancas } from '@/Pages/ComunicacaoVisual/_components/MudancasDaOs';
+import { Entregas, Terceiros, type Mudancas } from '@/Pages/ComunicacaoVisual/_components/MudancasDaOs';
 import { totaisDaParte } from '@/Pages/ComunicacaoVisual/_components/parteDoOrcamento';
 
 afterEach(() => { cleanup(); postar.mockClear(); vi.unstubAllGlobals(); });
@@ -111,6 +111,28 @@ describe('ficha da OS', () => {
     await waitFor(() => expect(fetch.mock.calls[0]![0]).toBe('/comunicacao-visual/api/os/7/mudar-pedido'));
   });
 
+  it('UC-CVMUD-19 · a resposta se perdeu: gravar de novo leva a mesma chave, e outra entrega leva outra', async () => {
+    const enviar = vi.fn().mockRejectedValueOnce(new Error('a internet caiu')).mockResolvedValue({});
+    render(<Entregas osId={7} m={mudancas({ saldo: [{ id: 9, descricao: 'Caixa', quantidade: 3, entregue: 0, falta: 3 }] })} podeMudar ocupado={false} agir={(f) => { void f().catch(() => {}); }} enviar={enviar} />);
+    const corpo = (n: number) => enviar.mock.calls[n]![1] as { chave: string; itens: unknown };
+    const preencher = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Registrar entrega' }));
+      fireEvent.change(screen.getByLabelText('Caixa'), { target: { value: '1' } });
+      fireEvent.change(screen.getByLabelText('Quem recebeu'), { target: { value: 'Portaria' } });
+    };
+    preencher();
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar' }));
+    await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Gravar' })).toBeNull());
+    expect(corpo(1)).toEqual(corpo(0));
+    expect(corpo(0).chave).toMatch(/^[0-9a-f-]{36}$/);
+    preencher();
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar' }));
+    await waitFor(() => expect(enviar).toHaveBeenCalledTimes(3));
+    expect(corpo(2).chave).not.toBe(corpo(0).chave);
+  });
+
   it('UC-CVMUD-04 · só oferece cobrar a visita quando a causa foi do cliente', () => {
     render(ficha(mudancas({ ligado: { ...DESLIGADO, mudar_instalacao: true } })));
     fireEvent.click(screen.getByRole('button', { name: 'Não deu' }));
@@ -163,6 +185,14 @@ describe('cliente aceita parte', () => {
     fireEvent.change(screen.getByLabelText('Seu nome completo'), { target: { value: 'Ana' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar o aceite' }));
     expect(postar).toHaveBeenCalledWith('/orcamento-cv/t/aceitar', { itens: [11], total_visto: 297.5, quem: 'Ana' });
+  });
+
+  it('UC-CVACEP-15 · o aceite leva a versão que a página está mostrando', () => {
+    render(<AceitePublico token="t" orcamento={{ ...orcamento, aceita_parte: false, versao: 'a'.repeat(64) }} feito={null} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Aceitar orçamento' }));
+    fireEvent.change(screen.getByLabelText('Seu nome completo'), { target: { value: 'Ana' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar o aceite' }));
+    expect(postar).toHaveBeenCalledWith('/orcamento-cv/t/aceitar', { quem: 'Ana', versao: 'a'.repeat(64) });
   });
 
   it('UC-CVACEP-10 · sem a função, a página é a de sempre e o aceite vai sem peças', () => {

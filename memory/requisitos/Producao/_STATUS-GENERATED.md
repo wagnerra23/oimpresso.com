@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 34 |
+| US no SPEC | 35 |
 | CU no SDD | 0 |
 | Telas (.tsx) | 8 |
 | Telas com `casos.md` | 9 |
@@ -39,6 +39,7 @@ authority: generated
 | `US-PCP-017` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Dashboard PCP Inertia (4 cards KPI + Kanban embed + heatmap) |
 | `US-PCP-028` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Prazo de entrega calculado pela fila (UC-FLX-06) — **P2** |
 | `US-PCP-034` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Custo do fabricado numa conta só, para Fabricação e Produção |
+| `US-PCP-035` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O material da OS é custo no Lucro e prejuízo, configurável p |
 
 ### Backlog — NÃO é lacuna
 

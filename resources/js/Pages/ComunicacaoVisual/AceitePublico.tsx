@@ -50,6 +50,8 @@ interface Orcamento {
   por_conta_cliente?: string | null;
   opcoes?: { id: number; nome: string; total: number }[];
   opcao_id?: number | null;
+  /** UC-CVACEP-15: o que esta página está mostrando; volta com a resposta e o servidor confere. */
+  versao?: string;
   /** US-COMVIS-043: a empresa do cliente cadastrou quem pode aprovar. */
   pede_nome?: boolean;
   entregar_a?: string | null;
@@ -99,7 +101,7 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
   const total = parte?.total ?? orcamento.total;
 
   function aceitar() {
-    aceite.transform(() => ({ ...(parte ? { itens: [...escolhidas], total_visto: parte.total } : {}), quem: quem.trim() }));
+    aceite.transform(() => ({ ...(parte ? { itens: [...escolhidas], total_visto: parte.total } : {}), quem: quem.trim(), versao: orcamento.versao }));
     aceite.post(`/orcamento-cv/${token}/aceitar`, { preserveScroll: true });
   }
 
@@ -286,6 +288,7 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
             data-contract="ajuste"
             onSubmit={(e) => {
               e.preventDefault();
+              ajuste.transform((d) => ({ ...d, versao: orcamento.versao }));
               ajuste.post(`/orcamento-cv/${token}/ajuste`, { preserveScroll: true });
             }}
           >

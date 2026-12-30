@@ -2283,7 +2283,22 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 ---
 
-## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 63 de dezembro = 101 US)
+### US-COMVIS-087 · Duas telas ao mesmo tempo não aceitam errado, não repetem entrega e não cobram em dobro — **P0**
+
+> owner: — · priority: p0 · status: done · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/AceiteDoOrcamento.php` · `Modules/ComunicacaoVisual/Services/EntregasDaOs.php` · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` · `resources/js/Pages/ComunicacaoVisual/_components/MudancasDaOs.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/FaturaPorEntregaAoMesmoTempoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/OrcamentoDaFachadaContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVACEP-15, UC-CVMUD-19, UC-CVMUD-20 e UC-CVFPE-05.
+
+**Aceite:** O cliente só aceita a opção que está vendo. A mesma entrega enviada de novo vale uma vez. Duas entregas faturadas juntas somam o valor do que saiu. As três funções ficam ligadas em quem nunca escolheu, e cada empresa desliga.
+
+---
+
+## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 64 de dezembro = 102 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |
 |---|---|--:|
