@@ -2,7 +2,7 @@
 id: requisitos-jana-briefing
 module: Jana
 status: producao
-updated_at: "2026-12-22"
+updated_at: "2026-12-30"
 distilled_at: "2026-10-14"
 distilled_by: jana:distill-module-truth
 ---
@@ -32,6 +32,8 @@ O módulo Jana opera como a camada de inteligência artificial do Oimpresso, pro
 Desde a destilação anterior (2026-10-02): o chat da Jana chegou ao app (tela 25, #8596), e as telas 39 e 25 passaram a falar com a Jana por contrato do núcleo (#8614); a Jana passou a sugerir tributação no NfeBrasil (#8997), com a catraca de acoplamento NfeBrasil/Jana fechada (#9052); o SPEC das sessões CC fixou que `cc.read.team` vê só as próprias sessões (#9091); e o `FonteApuraRecorteCorretoTest` deixou de depender do dia do mês (#8613). Os contratos Pest das telas de governança Custos e QualidadeIa, que testam `CustosService` e `MemoriaMetrica`, passaram a morar em `Modules/Jana/Tests/Feature/Governance/` e rodam na lane `jana-pest` (#9368).
 
 Atualização manual em 2026-12-16 (o destilador não rodou desde 2026-10-14): a tela única ganhou perguntas prontas, o aviso de que a IA pode errar e Ctrl+Enter no Sim (#12577), o "Desfazer" do prazo também na conversa (#12574), "Você deixou para depois" em Tarefas (#12580), "Peça uma tarefa" em Com a Jana (#12581), "Avisos da Jana" em Tarefas (#12586), "Sugestões da Jana" em Tarefas (#12594) e, no detalhe da tarefa, ao vivo, orientar e assumir (#12590).
+
+Atualização manual em 2026-12-30: na tela única, o número do botão Tarefas e do item Jana do menu passou a contar só o que o motor marcou para hoje; o total da fila fica dentro de Tarefas (UC-JUNICA-87).
 
 ## Proveniência (destilado de)
 
