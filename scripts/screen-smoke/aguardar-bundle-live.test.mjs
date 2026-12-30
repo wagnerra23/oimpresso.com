@@ -9,6 +9,12 @@
  *     o node saindo com erro o bash abortava antes do `case`, e a anotação "Bundle antigo em
  *     produção" nunca foi emitida (0 em 26 logs). Só acrescentar um ramo ao `case` seria
  *     conserto inerte, então a camada B roda o passo como o runner roda.
+ *  3. Deploy mais novo que estava em andamento na primeira pergunta e conclui durante a espera
+ *     é visto na tentativa seguinte à conclusão, e não só no fim. No run 52823598714 ele
+ *     concluiu 1 min 11 s depois da primeira pergunta e a sonda seguiu até a tentativa 20: o
+ *     job levou 5 min 29 s, segurando a fila do smoke. O outro sentido também é caso: reler
+ *     não pode tirar o vermelho de "bundle antigo" nem dar por concluído o que está em
+ *     andamento.
  *
  * DUAS CAMADAS, as duas pela porta de fora, contra um servidor HTTP local que faz de produção
  * (/login) e de API do GitHub (listagem do workflow, compare, runs por commit):
@@ -75,6 +81,7 @@ const run = (numero, sha, extra = {}) => ({
  *   novos       runs de deploy além do #N e do #N-1 (lista, ou função dos pedidos já feitos)
  *   commits     commits do main depois do deploy deste run (antigo → novo)
  *   listagem    'em-dia' · 'sem-os-novos' (retrato de antes deles) · 'antiga' (de antes do #N)
+ *   api         'ok' · 'fora' (500 em toda chamada), ou função dos pedidos já feitos
  *   ruido       runs de OUTRO workflow por commit, na frente do de deploy, com número maior
  *   porCommit   'em-dia' · 'sem-o-proprio' (os runs do commit ainda não mostram o deploy #N)
  *   totalCommits  quantos commits o compare DIZ haver depois do deploy (padrão: os que lista)
@@ -110,7 +117,7 @@ const servidor = createServer((req, res) => {
     return envia(200, `<script type="module" src="/build-inertia/${bundle}"></script>`, 'text/html');
   }
   c.pedidos.api.push(u.pathname + u.search);
-  if (c.api === 'fora') return envia(500, { message: 'erro' });
+  if ((typeof c.api === 'function' ? c.api(c.pedidos) : c.api) === 'fora') return envia(500, { message: 'erro' });
   const novos = typeof c.novos === 'function' ? c.novos(c.pedidos) : c.novos;
   const deploys = [...novos, run(N, SHA), run(N - 1, 'b'.repeat(40))].sort((a, b) => b.run_number - a.run_number);
   const base = `/api/repos/${REPO}`;
@@ -261,6 +268,7 @@ ok(r.rc === 1 && r.saida.includes(`#${N + 1} failure`), 'deploy mais novo que fa
 
 r = await sonda(comNovo({ listagem: 'sem-os-novos' }));
 ok(r.rc === 3 && r.resumo.includes('consulta por commit'), 'listagem atrasada: a consulta por commit acha o deploy mais novo, sai 3');
+ok(c.pedidos.login === 1, `listagem atrasada: a primeira pergunta é a completa, com as duas vias, e decide na 1ª tentativa (decidiu na ${c.pedidos.login}ª)`);
 r = await sonda(comNovo({ listagem: 'sem-os-novos', ruido: 60 }));
 ok(r.rc === 3, 'run de deploy na 2ª página dos runs do commit: paginação acha, sai 3');
 
@@ -286,6 +294,46 @@ ok(r.rc === 3 && c.pedidos.login === 3, 'em andamento na 1ª consulta e success 
 r = await sonda(cenario({ servido: (n) => (n < 3 ? OUTRO : MEU) }));
 ok(r.rc === 0 && c.pedidos.api.length > 0, 'cache alcança na 3ª tentativa: a espera continua valendo, sai 0');
 
+// Entre as tentativas a sonda relê a listagem do workflow e sai assim que um deploy mais novo
+// conclui. `p.login` é a tentativa em curso: a API é consultada depois do pedido a /login.
+const SEIS = [...DEPLOY, '--tentativas', '6'];
+const C2 = 'd'.repeat(40);
+const LISTAGEM = '/actions/workflows/deploy.yml/runs';
+const pedidosDe = (trecho) => c.pedidos.api.filter((x) => x.includes(trecho)).length;
+r = await sonda(cenario({ novos: (p) => [run(N + 1, C1, p.login < 3 ? andando : {})], commits: [C1] }), SEIS);
+ok(r.rc === 3 && c.pedidos.login === 3, `em andamento na 1ª pergunta e concluído na 3ª tentativa: sai 3 nela, sem esperar as 6 (saiu ${r.rc} na ${c.pedidos.login}ª)`);
+ok(abre(r.saida, '::warning title=Smoke NÃO MEDIDO') && !r.saida.includes('::error') && r.resumo.includes('listagem do workflow (tentativa 3)'), 'saída antecipada: o mesmo aviso, sem ::error::, e o resumo diz em que tentativa viu');
+ok(pedidosDe(LISTAGEM) === 3 && pedidosDe('/compare/') === 1, `a releitura é só a listagem: 3 listagens e 1 compare (${pedidosDe(LISTAGEM)} e ${pedidosDe('/compare/')})`);
+r = await sonda(cenario({
+  novos: (p) => (p.login < 2 ? [run(N + 1, C1, andando)] : [run(N + 1, C1, { conclusion: 'cancelled' }), run(N + 2, C2, p.login < 4 ? andando : {})]),
+  commits: [C1, C2],
+}), SEIS);
+ok(r.rc === 3 && c.pedidos.login === 4 && r.resumo.includes(`#${N + 2}`), `o deploy em andamento é cancelado e outro mais novo conclui na 4ª tentativa: sai 3 nela (saiu ${r.rc} na ${c.pedidos.login}ª)`);
+ok(r.saida.includes(`#${N + 2} (${C2.slice(0, 8)}) em andamento`), 'o log avisa quando muda o deploy que está em andamento');
+
+// O outro sentido: reler não tira o vermelho, não dá por concluído o que está em andamento e
+// custa uma chamada por tentativa do meio. A pergunta completa segue só na 1ª e no fim.
+r = await sonda(cenario(), SEIS);
+ok(r.rc === 1 && c.pedidos.login === 6 && abre(r.saida, '::error title=Bundle antigo em produção'), `sem deploy mais novo, relendo nas 6 tentativas: segue vermelho, bundle antigo (saiu ${r.rc})`);
+ok(pedidosDe(LISTAGEM) === 6 && pedidosDe('/compare/') === 2, `custo da releitura: 6 listagens (1ª pergunta, 4 do meio e a final) e 2 compare (${pedidosDe(LISTAGEM)} e ${pedidosDe('/compare/')})`);
+r = await sonda(cenario({ novos: [run(N + 1, C1, andando)], commits: [C1] }), SEIS);
+ok(r.rc === 2 && c.pedidos.login === 6 && r.saida.includes('em andamento'), `deploy mais novo em andamento do começo ao fim: a releitura não o dá por concluído, sai 2 (saiu ${r.rc})`);
+ok(r.saida.split('Sigo esperando o bundle deste deploy').length - 1 === 1, `nada mudou entre as releituras: o log diz "sigo esperando" uma vez só (${r.saida.split('Sigo esperando o bundle deste deploy').length - 1})`);
+// Página cheia: 50 deploys mais novos, todos em andamento, e o próprio deploy só na 2ª página.
+// A pergunta completa lê as duas páginas (na 1ª tentativa e no fim); cada releitura lê só a 1ª.
+r = await sonda(cenario({ novos: Array.from({ length: 50 }, (_, i) => run(N + 1 + i, C1, andando)), commits: [C1] }), SEIS);
+ok(r.rc === 2 && pedidosDe(LISTAGEM) === 8, `página cheia sem o próprio deploy: a releitura não pagina, 8 listagens = 2 + 4 + 2 (saiu ${r.rc}, ${pedidosDe(LISTAGEM)} listagens)`);
+r = await sonda(cenario({ servido: (n) => (n < 3 ? OUTRO : MEU), novos: [run(N + 1, C1, andando)], commits: [C1] }), SEIS);
+ok(r.rc === 0 && c.pedidos.login === 3, `bundle deste deploy chega na 3ª tentativa, com deploy mais novo em andamento: mede, sai 0 (saiu ${r.rc})`);
+// Releitura que falha não derruba a sonda nem decide: ela para de reler e a conferência do
+// fim decide, como era antes. Aqui o deploy mais novo conclui na 3ª e só é visto na final.
+r = await sonda(cenario({ novos: (p) => [run(N + 1, C1, p.login < 3 ? andando : {})], commits: [C1], api: (p) => (p.login === 2 ? 'fora' : 'ok') }), SEIS);
+ok(r.rc === 3 && c.pedidos.login === 6 && r.resumo.includes('fim das 6 tentativas'), `API fora numa releitura: não cai nem decide, sai 3 na conferência final (saiu ${r.rc} na ${c.pedidos.login}ª)`);
+ok(pedidosDe(LISTAGEM) === 3, `depois da releitura que falhou a sonda não relê mais: 3 listagens, a da 1ª pergunta, a que falhou e a final (${pedidosDe(LISTAGEM)})`);
+// A primeira pergunta que falha não desliga a releitura: API que volta é lida na tentativa seguinte.
+r = await sonda(comNovo({ api: (p) => (p.login === 1 ? 'fora' : 'ok') }), SEIS);
+ok(r.rc === 3 && c.pedidos.login === 2 && r.saida.includes('não consegui consultar'), `API fora só na 1ª pergunta, com deploy mais novo concluído: a releitura acha, sai 3 na 2ª tentativa (saiu ${r.rc} na ${c.pedidos.login}ª)`);
+
 // Página de manutenção (503, sem bundle) não é "outro bundle": com deploy mais novo já
 // concluído a sonda segue esperando, porque o bundle deste deploy pode voltar e ser medido.
 r = await sonda(comNovo({ servido: (n) => (n < 3 ? null : MEU) }));
@@ -294,6 +342,10 @@ r = await sonda(comNovo({ servido: () => null }));
 ok(r.rc === 3 && c.pedidos.login === 3, `manutenção até o fim, com deploy mais novo: sai 3 só na conferência final (saiu ${r.rc})`);
 r = await sonda(comNovo({ servido: (n) => (n < 2 ? null : OUTRO) }));
 ok(r.rc === 3 && c.pedidos.login === 2, `manutenção e depois outro bundle, com deploy mais novo: sai 3 nessa tentativa (saiu ${r.rc})`);
+// O mesmo vale no meio da espera: em página sem bundle a sonda não relê nem decide, mesmo com
+// o deploy mais novo já concluído.
+r = await sonda(cenario({ servido: (n) => (n === 2 ? null : OUTRO), novos: (p) => [run(N + 1, C1, p.login < 2 ? andando : {})], commits: [C1] }), SEIS);
+ok(r.rc === 3 && c.pedidos.login === 3 && pedidosDe(LISTAGEM) === 2, `manutenção na 2ª tentativa, com o deploy mais novo já concluído: não relê nela, sai 3 na 3ª (saiu ${r.rc} na ${c.pedidos.login}ª, ${pedidosDe(LISTAGEM)} listagens)`);
 
 // ── B. O passo do workflow, como o runner roda ───────────────────────────────
 function passosDoJob(texto, job) {
@@ -353,6 +405,9 @@ for (const job of ['smoke', 'smoke-clientes']) {
   r = await passo(corpo, cenario());
   ok(r.rc === 1 && abre(r.saida, '::error title=Bundle antigo em produção'), `sem deploy mais novo e com bundle antigo: o passo fica vermelho com a anotação (rc ${r.rc})`);
   ok(!r.saidas.includes('medir='), 'bundle antigo: nenhuma saída medir');
+
+  r = await passo(corpo, cenario({ novos: (p) => [run(N + 1, C1, p.login < 4 ? andando : {})], commits: [C1] }));
+  ok(r.rc === 0 && /^medir=false$/m.test(r.saidas) && c.pedidos.login === 4, `deploy mais novo conclui na 4ª tentativa: o passo sai nela, sem vermelho e sem esperar as do comando (rc ${r.rc}, ${c.pedidos.login} tentativas)`);
 
   r = await passo(corpo, cenario({ servido: () => MEU }));
   ok(r.rc === 0 && /^medir=true$/m.test(r.saidas), 'bundle deste deploy no ar: medir=true, o smoke roda');

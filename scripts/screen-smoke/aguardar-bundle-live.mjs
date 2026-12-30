@@ -24,7 +24,9 @@
 // ESPERADO do log de cada deploy); em 25 havia um já concluído antes da primeira tentativa.
 // Por isso, antes de acusar, o script pergunta ao GitHub se existe run de deploy.yml com
 // número maior que o deste deploy e `success`. Pergunta na primeira resposta com outro
-// bundle (sai na hora se já foi substituído) e de novo quando as tentativas acabam. Página
+// bundle (sai na hora se já foi substituído) e de novo quando as tentativas acabam. Entre
+// uma e outra, relê a listagem do workflow a cada tentativa com outro bundle no ar e sai
+// assim que um deploy mais novo aparece concluído (ENTRE AS TENTATIVAS, abaixo). Página
 // SEM bundle (503 de manutenção de outro deploy) não adianta a pergunta: deploys seguidos
 // que não mexem no front têm o mesmo bundle, e o deste deploy pode voltar ao ar e ser medido.
 // A pergunta vai por DUAS vias, porque a API de Actions serve retrato atrasado (§5
@@ -43,6 +45,22 @@
 // não tem sucessor e cai na saída 1. E o resumo manda conferir no run mais recente EM QUE O
 // PASSO DE SMOKE EXECUTOU: o run mais recente do workflow pode ser um cancelado sem job ou um
 // pulado (disparado por deploy que não concluiu), e nenhum dos dois mediu.
+//
+// ENTRE AS TENTATIVAS (2026-12-30). Com a pergunta só nas duas pontas, um deploy mais novo
+// que estava em andamento na primeira e concluía logo depois só era visto no fim. No run
+// 52823598714 (log do job e API): a primeira pergunta, às 19:39:26Z, viu o deploy seguinte em
+// andamento; ele concluiu às 19:40:37Z e o passo seguiu até a tentativa 20, saindo com 3 às
+// 19:44:29Z. A tentativa 6, de 19:40:46Z, já era posterior à conclusão: 3 min 42 s de espera
+// sem pergunta, com o job segurando a fila do smoke.
+// A leitura do meio é só a 1ª página da listagem do workflow: uma chamada por tentativa, no
+// máximo tentativas - 2 por execução. Basta para ver o deploy concluir, e retrato atrasado só
+// erra para menos (a sonda espera mais, nunca sai antes da hora). Ela só adianta a saída 3:
+// "nenhum", "em andamento" e a acusação continuam saindo da conferência final, com as duas
+// vias. Leitura do meio que falha encerra as leituras do meio e a decisão fica para o fim,
+// como era antes: com a API fora do ar, a espera cresce no máximo o limite de uma chamada
+// (20 s). A que responde soma à espera o tempo da própria chamada.
+// A regra da saída é a mesma da primeira pergunta: outro bundle no ar E deploy mais novo
+// concluído com sucesso. O que muda é só quando ela é conferida.
 //
 // Saídas: 0 = bundle do deploy está no ar · 1 = esgotou as tentativas servindo outro bundle
 // E nenhum deploy mais novo concluiu com sucesso ("bundle antigo") · 2 = não consegui medir
@@ -129,9 +147,9 @@ export function classificarMaisNovos(runs, numero) {
 }
 
 /** Via 1: a listagem do workflow, do mais novo para trás, até passar pelo deploy #numero. */
-async function viaListagem({ getJson, repo, numero }) {
+async function viaListagem({ getJson, repo, numero }, paginas = MAX_PAGINAS) {
   const runs = [];
-  for (let p = 1; p <= MAX_PAGINAS; p++) {
+  for (let p = 1; p <= paginas; p++) {
     const j = await getJson(`/repos/${repo}/actions/workflows/${WORKFLOW_DEPLOY}/runs?per_page=${POR_PAGINA}&page=${p}`);
     if (!j || !Array.isArray(j.workflow_runs)) throw new Error('resposta sem workflow_runs');
     runs.push(...j.workflow_runs);
@@ -196,6 +214,22 @@ export async function procurarDeployMaisNovo(ctx) {
   if (c.andamento.length) return { estado: 'em-andamento', runs: c.andamento };
   if (faltas.length) return { estado: 'nao-medido', motivo: faltas.join(' · ') };
   return { estado: 'nenhum', semSucesso: c.semSucesso };
+}
+
+/**
+ * Leitura entre as tentativas: só a 1ª página da listagem do workflow, UMA chamada. Serve
+ * para ver um deploy mais novo concluir sem esperar o fim das tentativas. Não decide "nenhum"
+ * nem "em andamento" e não exige a âncora: isso segue pedindo as duas vias completas
+ * (procurarDeployMaisNovo). Um deploy mais novo concluído com sucesso é achado, não ausência,
+ * então vale mesmo com a página cortada.
+ * estado: 'substituido' · 'em-andamento' · 'sem-novidade' · 'nao-medido' (a leitura falhou).
+ */
+export async function espiarDeployMaisNovo(ctx) {
+  let runs;
+  try { ({ runs } = await viaListagem(ctx, 1)); } catch (e) { return { estado: 'nao-medido', motivo: `listagem do workflow: ${e.message}` }; }
+  const c = classificarMaisNovos(runs, ctx.numero);
+  if (c.sucesso) return { estado: 'substituido', run: c.sucesso, via: 'listagem do workflow' };
+  return c.andamento.length ? { estado: 'em-andamento', runs: c.andamento } : { estado: 'sem-novidade' };
 }
 
 function getJsonHttp(api, token) {
@@ -299,6 +333,8 @@ async function main() {
   let respondeu = false;
   let servido = '';
   let perguntou = false;
+  let relendo = true;
+  let emAndamento = '';
   for (let i = 1; i <= o.tentativas; i++) {
     const u = `${o.url}${o.url.includes('?') ? '&' : '?'}_smoke_live=${Date.now()}`;
     let outro = false;
@@ -314,15 +350,27 @@ async function main() {
     } catch (e) {
       console.log(`tentativa ${i}: sem resposta (${e.message})`);
     }
-    // Primeira resposta com outro bundle: antes de esperar, este deploy já foi substituído?
-    if (outro && conf && !perguntou) {
-      perguntou = true;
-      const d = await procurarDeployMaisNovo(conf);
+    // Outro bundle no ar: este deploy já foi substituído? A primeira pergunta é a completa e
+    // sai na hora se já foi. Nas tentativas seguintes a sonda relê só a listagem, para sair
+    // assim que um deploy mais novo concluir. Na última não relê: a conferência final,
+    // completa, vem logo depois do laço.
+    if (outro && conf && (!perguntou || (relendo && i < o.tentativas))) {
+      const d = perguntou ? await espiarDeployMaisNovo(conf) : await procurarDeployMaisNovo(conf);
       if (d.estado === 'substituido') return substituido({ d, conf, file, servido, quando: `tentativa ${i}` });
-      const visto = d.estado === 'nenhum' ? 'nenhum concluído com sucesso'
-        : d.estado === 'em-andamento' ? `${d.runs.map(rotulo).join(', ')} em andamento`
-          : `não consegui consultar (${d.motivo})`;
-      console.log(`deploy mais novo: ${visto}. Sigo esperando o bundle deste deploy.`);
+      const andando = d.estado === 'em-andamento' ? d.runs.map(rotulo).join(', ') : '';
+      if (!perguntou) {
+        const visto = d.estado === 'nenhum' ? 'nenhum concluído com sucesso'
+          : andando ? `${andando} em andamento`
+            : `não consegui consultar (${d.motivo})`;
+        console.log(`deploy mais novo: ${visto}. Sigo esperando o bundle deste deploy.`);
+      } else if (d.estado === 'nao-medido') {
+        relendo = false;
+        console.log(`deploy mais novo: a releitura falhou (${d.motivo}). Não releio mais: a conferência do fim das tentativas decide.`);
+      } else if (andando !== emAndamento) {
+        console.log(`deploy mais novo: ${andando ? `${andando} em andamento` : 'nenhum em andamento na listagem'}. Sigo esperando o bundle deste deploy.`);
+      }
+      if (d.estado !== 'nao-medido') emAndamento = andando;
+      perguntou = true;
     }
     if (i < o.tentativas) await new Promise((r) => setTimeout(r, o.intervalo * 1000));
   }
@@ -386,6 +434,24 @@ async function selftest() {
   a = api([lista([run(10)]), [/\/compare\//, () => ({ total_commits: 300, commits: [{ sha: 'c11' }] })], porCommit({ c11: [], c10: [run(10)] })]);
   d = await procurarDeployMaisNovo(a.ctx);
   ok(d.estado === 'nao-medido' && /300 commits depois deste deploy/.test(d.motivo || ''), 'compare cortado (300 commits, 1 lido): não medido');
+
+  // Leitura entre as tentativas: só a listagem, e só adianta o "substituído".
+  const andando = { status: 'in_progress', conclusion: null };
+  a = api([lista([run(11, andando), run(10)])]);
+  d = await espiarDeployMaisNovo(a.ctx);
+  ok(d.estado === 'em-andamento' && a.pedidos.length === 1, 'releitura: deploy mais novo em andamento, com uma chamada só');
+  a = api([lista([run(11), run(10)])]);
+  ok((await espiarDeployMaisNovo(a.ctx)).estado === 'substituido', 'releitura: deploy mais novo concluído com sucesso = substituído');
+  a = api([lista([run(11, { conclusion: 'cancelled' }), run(10)])]);
+  ok((await espiarDeployMaisNovo(a.ctx)).estado === 'sem-novidade', 'releitura: o mais novo terminou sem sucesso = sem novidade (não decide "nenhum")');
+  a = api([]);
+  d = await espiarDeployMaisNovo(a.ctx);
+  ok(d.estado === 'nao-medido' && /listagem do workflow/.test(d.motivo || ''), 'releitura: listagem fora do ar = não medido, sem exceção');
+  // Página cheia de deploys mais novos e nenhum concluído: a via completa segue para a
+  // página seguinte atrás do próprio deploy; a releitura fica na primeira.
+  a = api([lista(Array.from({ length: POR_PAGINA }, (_, i) => run(10 + POR_PAGINA - i, andando)))]);
+  d = await espiarDeployMaisNovo(a.ctx);
+  ok(d.estado === 'em-andamento' && a.pedidos.length === 1, 'releitura: página cheia sem o próprio deploy = uma chamada, não pagina');
   return falhas ? 1 : 0;
 }
 
