@@ -323,6 +323,13 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 - **Teste:** [`EditarCompraSemPerdaTest`](../../../../tests/Feature/Purchase/EditarCompraSemPerdaTest.php)
 - **Status: 🧪 comportamento · na lane**
 
+## UC-PUREDT-22 · Editar a compra da nota não perde o custo do cadastro · `must` `[V0]`
+- **Fluxo:** Compras › Editar, na empresa com "Editar produto direto na compra" e sem a regra de custo do recebimento.
+- **Aceite:** Dado uma compra que nasceu da nota do fornecedor, com um item com IPI e um de bonificação · Quando abro em Editar e salvo como recebida, sem mexer · Então o cadastro fica com o custo do item com o IPI e o ST, e o da bonificação não muda, igual a receber pela Situação. Preço trocado na edição vai ao cadastro. Compra digitada à mão segue como era, mesmo com a nota ligada depois.
+- **Contrato:** US-COM-003 e US-COM-037.
+- **Teste:** `tests/Feature/Estoque/EditarCompraDaNotaCustoTest.php`.
+- **Status: 🧪**
+
 ## UC-PUREDT-20 · Outra pessoa mudou a compra enquanto a tela estava aberta · `must` `[V0]`
 
 - **Persona:** duas pessoas lançando a mesma nota.

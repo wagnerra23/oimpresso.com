@@ -1490,7 +1490,7 @@ class PurchaseController extends Controller
             // Parcelas da compra: sem parcela paga, refaz; com parcela paga, recusa mudar (chave `parcelas_na_compra`).
             app(\App\Services\Loja\ParcelasDaCompra::class)->naEdicao($transaction, $request->has('parcelas_compra'), $request->input('parcelas_compra'));
 
-            $purchases = $request->input('purchases');
+            $purchases = app(\Modules\Compras\Services\PreencherCompraPelaNota::class)->itensDaEdicao($business_id, $transaction, (array) $request->input('purchases')); // UC-PUREDT-22
 
             $delete_purchase_lines = $this->productUtil->createOrUpdatePurchaseLines($transaction, $purchases, $currency_details, $enable_product_editing, $before_status);
             if ($before_status !== 'received') {
