@@ -24,8 +24,27 @@ final class EnvioUnico
 {
     public const CABECALHO = 'X-Chave-De-Envio';
 
-    /** @param  callable(): JsonResponse  $gravar */
+    /**
+     * Se o banco desfizer porque outra pessoa gravou no mesmo instante (UC-VNUM-03), roda de novo: a segunda vez já lê o que a
+     * primeira deixou, e responde pela regra da tela em vez de "algo deu errado". Dentro de outra transação não repete.
+     *
+     * @param  callable(): JsonResponse  $gravar
+     */
     public function rodar(Request $request, string $rota, callable $gravar): JsonResponse
+    {
+        for ($vez = 1; ; $vez++) {
+            try {
+                return $this->umaVez($request, $rota, $gravar);
+            } catch (\Throwable $e) {
+                if ($vez >= 3 || DB::transactionLevel() > 0 || \App\Support\GravacaoSimultanea::mensagemDe($e) === null) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    /** @param  callable(): JsonResponse  $gravar */
+    private function umaVez(Request $request, string $rota, callable $gravar): JsonResponse
     {
         $chave = trim((string) $request->header(self::CABECALHO));
         if (preg_match('/^[A-Za-z0-9._-]{8,100}$/', $chave) !== 1) {

@@ -8,6 +8,7 @@ owner: wagner
 last_run: "2026-12-30"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-30 (G-6, data UTC): o número da venda e o saldo com dois caixas juntos (UC-VNUM-03 e 04, novos), já com as mudanças de #13648 e #13572 na tela. Prova: lanes sells-pest e simultaneas-mariadb-pest do #13662. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: o desconto já dado e o limite de quem reabre (UC-VALC-05, novo). A tela só muda na V3; a Create.tsx não mudou. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): o rodapé do rascunho (UC-S18, novo) e o nome das formas livres (UC-S16, texto ampliado). Com PIX como nome da primeira vaga livre, o atalho do UC-S09 também a oferece. O envio não muda. -->
 
@@ -1304,6 +1305,20 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Persona:** dono da plataforma
 - **Aceite:** Dado vendas já gravadas · Quando roda `php artisan sells:numeros-repetidos` · Então vê, por empresa, quantos números e quantas vendas se repetem, quantas nasceram com até um minuto uma da outra, a última e alguns exemplos · E não aparece nome de cliente nem valor, e nada é gravado
 - **Teste:** `tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php`
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-VNUM-03 · Dois caixas gravam no mesmo instante e nenhuma venda se perde
+- **Persona:** operador de caixa
+- **Aceite:** Dado três caixas da mesma empresa · Quando gravam no mesmo instante · Então as três vendas entram, com número próprio, estoque e pagamento certos · E se o banco ainda assim desfizer uma, a tela diz que outra pessoa gravou ao mesmo tempo e pede para tentar de novo, no lugar de "algo deu errado"
+- **Teste:** `tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php` (lanes `sells-pest` e `simultaneas-mariadb-pest`, esta no banco da produção)
+- **Regressão que defende:** no MariaDB 11.8, travar o contador depois da primeira leitura dá o erro 1020 e a venda do segundo caixa não grava; o MySQL dos testes não mostrava
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-VNUM-04 · O mesmo orçamento convertido por duas pessoas juntas vira uma venda só
+- **Persona:** vendedora
+- **Aceite:** Dado um orçamento em aberto em dois computadores · Quando os dois o transformam em venda no mesmo instante, pelo botão Converter ou fechando pela edição · Então uma venda entra, o estoque baixa uma vez e sai um número só · E a segunda pessoa lê que outra acabou de gravar esta venda
+- **Teste:** `tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php` (lanes `sells-pest` e `simultaneas-mariadb-pest`, esta no banco da produção)
+- **Regressão que defende:** esperar a vez sem reler a situação: a segunda gravação seguia com o orçamento em aberto que tinha lido antes e baixava o estoque de novo
 - **Status: ⬜** (contrato nasce neste PR)
 
 ## UC-SALDO-03 · Na Venda V3

@@ -940,7 +940,12 @@ class SellController extends ApiController
 
             foreach ($sells as $sell_data) {
                 try {
-                    DB::beginTransaction();
+                    $contadores = $this->transactionUtil->contadoresDaVenda((int) $business_id, $sell_data['location_id'] ?? null, $sell_data['status'] ?? 'final', $sell_data['invoice_scheme_id'] ?? null); // UC-VNUM-03
+                    $saldos = $this->productUtil->saldosDoPedido($this->productUtil->variacoesDoPedido($sell_data['products'] ?? []), [$sell_data['location_id'] ?? null]);
+                    \App\Support\GravacaoSimultanea::abrir(function () use ($contadores, $saldos) {
+                        $this->transactionUtil->travarContadores($contadores);
+                        $this->productUtil->travarSaldosLidos($saldos);
+                    });
                     $sell_data['business_id'] = $user->business_id;
                     $input = $this->__formatSellData($sell_data);
 
