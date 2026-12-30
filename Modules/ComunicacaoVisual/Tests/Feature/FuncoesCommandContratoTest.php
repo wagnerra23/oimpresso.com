@@ -55,3 +55,23 @@ it('UC-CVMUD-16 recusa sem gravar: função que fala com o cliente, desconhecida
     expect(Artisan::call('comunicacao-visual:funcoes', ['empresas' => $empresas, '--ligar' => $ligar]))->toBe(1)
         ->and(($this->ligadas)($this->biz->id))->toBe([])->and(($this->ligadas)($this->outra->id))->toBe([]);
 })->with([['aviso_pronto,terceiros', true], ['inventada', true], ['terceiros', false]]);
+
+// @covers-us US-COMVIS-087
+it('UC-CVMUD-20 a publicação liga as três funções em quem tem o pacote e nunca escolheu, e respeita quem desligou', function () {
+    $tres = ['entregas', 'faturar_partes', 'proposta_com_opcoes'];
+    $ligadas = fn (int $biz) => array_values(array_intersect($tres, ($this->ligadas)($biz)));
+    DB::table('comvis_recursos')->whereIn('business_id', [$this->biz->id, $this->outra->id])->whereIn('recurso', $tres)->delete();
+    app(RecursosDaGrafica::class)->definir($this->biz->id, 'entregas', false, null); // escolheu ficar sem
+    $migration = require base_path('Modules/ComunicacaoVisual/Database/Migrations/2026_12_29_140100_ligar_opcoes_e_entrega_em_partes.php');
+
+    $this->comPacote = [$this->biz->id];
+    $migration->up();
+    $migration->up(); // rodar de novo não muda nada
+    expect($ligadas($this->biz->id))->toBe(['faturar_partes', 'proposta_com_opcoes'])->and($ligadas($this->outra->id))->toBe([]); // sem o pacote
+
+    app(RecursosDaGrafica::class)->definir($this->biz->id, 'proposta_com_opcoes', false, null); // a empresa desliga na tela
+    $migration->up();
+    expect($ligadas($this->biz->id))->toBe(['faturar_partes']);
+    $migration->down();
+    expect($ligadas($this->biz->id))->toBe([])->and(DB::table('comvis_recursos')->where('business_id', $this->biz->id)->where('recurso', 'entregas')->value('ligado'))->toEqual(0);
+});

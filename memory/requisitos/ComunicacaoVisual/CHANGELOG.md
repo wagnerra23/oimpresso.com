@@ -6,6 +6,18 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-29 — duas telas ao mesmo tempo
+
+### Fixed
+
+- Proposta com opções: quem está vendo uma opção não aceita mais a outra, trocada em outra aba do mesmo link. US-COMVIS-087 · UC-CVACEP-15.
+- A mesma entrega enviada de novo, porque a resposta se perdeu, vale uma vez só. UC-CVMUD-19.
+- Duas entregas da mesma OS faturadas no mesmo instante somam o valor do que saiu, e não o dobro. UC-CVFPE-05.
+
+### Changed
+
+- Proposta com opções, entrega em partes e faturar por entrega nascem ligadas nas empresas com o pacote que nunca escolheram; cada uma desliga na tela Materiais. UC-CVMUD-20.
+
 ## [Unreleased] - 2026-12-29 — material guardado e metro real da bobina (desligados por empresa)
 
 ### Added
