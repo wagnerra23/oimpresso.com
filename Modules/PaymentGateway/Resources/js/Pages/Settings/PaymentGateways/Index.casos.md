@@ -189,6 +189,13 @@ last_run: "2026-12-24"
 - **Regressão que defende:** QA do C6 em 2026-12-29. A regra adivinhava o tipo pelo conteúdo, via texto puro e recusava certificado de verdade.
 - **Status: ⬜** contrato nasce neste PR; veredito pendente da lane.
 
+## UC-PGSET-19 · O cadastro do C6 não trava nem recebe a senha do oimpresso
+- **Persona:** dono da empresa ligando o C6.
+- **Aceite:** Dado o cadastro do C6 no último passo · Quando o site está em atualização ou a conexão cai · Então o botão volta de "Criando…" para "Criar gateway" e dá para tentar de novo. O Client Secret é marcado como segredo novo, para o navegador não o preencher com a senha do oimpresso.
+- **Teste:** `tests/js/paymentgateway-c6-credencial.test.tsx` — `UC-PGSET-19 …`.
+- **Regressão que defende:** cadastro da Eliana em 2026-12-29, preso em "Criando…" durante uma publicação.
+- **Status: ⬜** contrato nasce neste PR; veredito pendente da lane.
+
 ---
 
 ## Backlog de casos (sem id — entram quando um teste citar o UC-id)

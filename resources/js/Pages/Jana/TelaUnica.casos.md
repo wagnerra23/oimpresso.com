@@ -1195,7 +1195,7 @@ ADR 0506. O prazo de um dia é escolha do protótipo, aberta a mudar.
 a equipe sumir da vista do dono.
 
 ## UC-JUNICA-88 — Configuração da Jana fica em Ajustes, não na faixa do alto
-Status: 🧪 (`tests/js/jana-tela-unica-conectar-claude.test.tsx`, `UC-JUNICA-88 …`; a faixa em `UC-SHELL-33`)
+Status: 🧪 (`tests/js/jana-tela-unica-conectar-claude.test.tsx`, `UC-JUNICA-88 …`; a faixa em `UC-SHELL-35`)
 
 **Aceite:** Em Ajustes, "Metas", "O que a Jana lembra", "Conectar meu Claude" e o Plano (com o Jana Pro) · E "Conectar meu
 Claude" só aparece para quem abre aquela tela · E com o menu por ramo ligado, Memória, Metas, Conectar meu Claude, Jana Pro e

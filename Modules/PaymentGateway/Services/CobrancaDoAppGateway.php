@@ -135,7 +135,8 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
         }
     }
 
-    public function cancelar(int $businessId, int $cobrancaId, string $motivo = 'Cancelada pelo app', ?int $userId = null): void
+    /** @param string $canal por onde pediram o cancelamento (`app` ou `tela`): fica no log da cobrança */
+    public function cancelar(int $businessId, int $cobrancaId, string $motivo = 'Cancelada pelo app', ?int $userId = null, string $canal = 'app'): void
     {
         $cobranca = $this->cobranca($businessId, $cobrancaId);
         if ($cobranca->getAttribute('status') === 'paga') {
@@ -159,7 +160,7 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
         activity('paymentgateway.cobranca')
             ->performedOn($cobranca)
             ->causedBy($userId !== null ? \App\User::query()->find($userId) : null)
-            ->withProperties(['motivo' => $motivo, 'canal' => 'app'])
+            ->withProperties(['motivo' => $motivo, 'canal' => $canal])
             ->log('cancelada'); // a empresa vem da cobrança (ActivityCauserKindObserver)
     }
 

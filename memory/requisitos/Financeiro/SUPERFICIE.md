@@ -27,6 +27,7 @@ module: Financeiro
 - [CaixaController.php](../../../Modules/Financeiro/Http/Controllers/CaixaController.php)
 - [CategoriaController.php](../../../Modules/Financeiro/Http/Controllers/CategoriaController.php)
 - [CobrancaController.php](../../../Modules/Financeiro/Http/Controllers/CobrancaController.php)
+- [CobrancaNoBancoController.php](../../../Modules/Financeiro/Http/Controllers/CobrancaNoBancoController.php)
 - [ConciliacaoController.php](../../../Modules/Financeiro/Http/Controllers/ConciliacaoController.php)
 - [ContaBancariaController.php](../../../Modules/Financeiro/Http/Controllers/ContaBancariaController.php)
 - [CoworkSidebarController.php](../../../Modules/Financeiro/Http/Controllers/CoworkSidebarController.php)
@@ -460,6 +461,7 @@ module: Financeiro
 ## Componentes / apoio de tela
 
 - [CategoriaSheet.tsx](../../../resources/js/Pages/Financeiro/Categorias/components/CategoriaSheet.tsx)
+- [AcoesNoBanco.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/AcoesNoBanco.tsx)
 - [AiResumoMes.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/AiResumoMes.tsx)
 - [CheatSheet.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/CheatSheet.tsx)
 - [DrawerCobranca.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/DrawerCobranca.tsx)
