@@ -19,9 +19,9 @@ last_run: "2026-12-30"
 
 ## UC-CXU-52 · Os números contam por atendimento e só da empresa · `[T0]`
 - **Persona:** gestor.
-- **Aceite:** Dado atendimentos da 98 e da 99 · Então abertos, resolvidos, primeira resposta e prazo são só da 98.
+- **Aceite:** Dado atendimentos da 98 e da 99 · Então abertos, resolvidos, primeira resposta e prazo são só da 98 · Mensagem da equipe de antes da abertura, que chegou atrasada, não conta como resposta nem para o prazo, e o tempo de resposta nunca é negativo.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-52 · …`.
-- **Regressão que defende:** isolamento por empresa (ADR 0093).
+- **Regressão que defende:** isolamento por empresa (ADR 0093); fila com primeira resposta de "-5 min" (2026-12-30).
 - **Status: 🧪** — MySQL local 2026-12-24.
 
 ## UC-CXU-59 · Contrato de suporte dá prazo e horas
