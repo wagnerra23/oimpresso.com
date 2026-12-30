@@ -130,11 +130,43 @@ A sonda sai com 3 na primeira resposta que traz outro bundle. Página de manuten
 
 Medição que motivou (28 a 30/12/2026): 184 runs do workflow, 26 falhas deste passo. Nas 26 o bundle no ar era o de um deploy de número maior (linha ESPERADO do log de cada deploy), e em 25 já havia um concluído com sucesso antes da primeira tentativa. Teste: `node scripts/screen-smoke/aguardar-bundle-live.test.mjs`.
 
+## 4e. SEM-PACOTE e juízo visual NÃO MEDIDO
+
+**A conta do smoke.** Conferido em produção em 2026-12-30, só com leitura: o login do run é o usuário `smoke_bot_99`, com o papel `Admin#225`, na empresa **225 "SMOKE TESTE"**, que é só do smoke e não tem dado de cliente. O "99" do nome não é o número da empresa: em produção não existe empresa 99, e por isso o `smoke:usuario-teste` (§4b) não enxerga essa conta. A licença da 225 tem `arquivos`, `auditoria`, `brief`, `consultaos` e `financeiro`.
+
+**SEM-PACOTE.** A rota existe e a tela está inteira, mas a empresa do smoke não tem o pacote do módulo e a trava recusa. Em `routes.json` a rota declara a recusa que se espera:
+
+```json
+"sem_pacote": { "pacotes": ["medicina_module", "linhacuidado_module"], "http": 403 }
+```
+
+| O que a rota respondeu | Veredito |
+|---|---|
+| exatamente o `http` declarado, no próprio endereço, sem outro erro | SEM-PACOTE: aviso, sem vermelho, sem round de review |
+| qualquer outro erro (500, 404 no lugar de 403, erro de JavaScript) | QUEBRADO |
+| 200 | mede como as outras e avisa "Declaração sem_pacote vencida" |
+| 403 ou 404 em rota **sem** a declaração | QUEBRADO |
+
+SEM-PACOTE é tela **não medida**, não é verde. Para medir, um superadmin libera o pacote para a empresa 225 (decisão do [W]) e o campo sai do `routes.json`. Rota de cliente vivo não pode declarar `sem_pacote`.
+
+As 16 rotas declaradas em 2026-12-30 deram a mesma recusa nas duas vezes em que foram abertas nos runs de 07 a 30/12 (dias 09 e 30): nunca abriram para esta conta, então não houve regressão.
+
+**Juízo visual NÃO MEDIDO.** O log traz o código do erro da OpenAI:
+
+| `erro=` | O que é | Quem resolve |
+|---|---|---|
+| `credit_balance_exhausted`, `insufficient_quota` | conta sem crédito; o smoke para de chamar na primeira recusa | [W], recarga na OpenAI |
+| `rate_limit_exceeded` | limite de taxa | o próprio smoke (hoje chama uma tela por vez, sem retry) |
+
+A última resposta boa foi em 2026-12-23 às 18:00:22Z e o primeiro 429 veio 14 segundos depois, no mesmo run. Desde então, nenhuma tela teve juízo. O canário do RAGAS (`jana-ragas-canary.yml`) registra `credit_balance_exhausted` todos os dias no mesmo período.
+
+Teste: `node scripts/screen-smoke/veredito.test.mjs`.
+
 ---
 
 ## 5. Pegadinhas
 
-- ⛔ **Credencial biz=1/biz=4** em SMOKE_PROD_USER/PASS → vazamento BRL/PII Tier 0 (artifact + OpenAI). Só **biz=99 fake**.
+- ⛔ **Credencial biz=1/biz=4** em SMOKE_PROD_USER/PASS → vazamento BRL/PII Tier 0 (artifact + OpenAI). Só a empresa de teste do smoke (em produção, a 225; ver §4e).
 - 🟠 **tsx→rota não é 1:1** → o smoke cobre um conjunto CURADO (routes.json), priorizando rotas cujo `source` mudou. Expandir routes.json conforme telas críticas.
 - 🟢 **#7 race, eixo bundle** (fechado em 2026-09-29, emendado em 2026-12-30): antes do smoke, o passo "Aguardar produção servir o build deste deploy" confere que o `/login` serve o `app-*.js` do build deste deploy ([`aguardar-bundle-live.mjs`](../../../scripts/screen-smoke/aguardar-bundle-live.mjs)). Como ler o resultado: §4c.
 - 🟠 **#7 race, eixo PHP** (aberto): bundle no ar não prova que o OPcache recarregou o PHP. O smoke é de render, e render sai do bundle.
