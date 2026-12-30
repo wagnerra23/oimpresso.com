@@ -9,6 +9,8 @@
 export interface ConversaResumo {
   id: string;
   titulo: string;
+  /** A pessoa já perguntou algo nesta conversa. Falso = conversa vazia (UC-JUNICA-87). */
+  tem_pergunta?: boolean;
   unread?: number;
   origem?: string | null;
   /** 'ativa' | 'arquivada' — filtro Todas|Arquivadas do Chat da Jana. */

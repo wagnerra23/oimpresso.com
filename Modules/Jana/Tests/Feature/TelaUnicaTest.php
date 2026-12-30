@@ -380,6 +380,38 @@ it('UC-JUNICA-55 · [T0] os assuntos de partida vêm dos módulos da empresa, de
     expect(fn () => tuProps(tuReq(tuUsuario(false), ['conversa' => $daOutra])))->toThrow(ModelNotFoundException::class);
 });
 
+it('UC-JUNICA-87 · [T0] a conversa sem nome aparece com a primeira pergunta da pessoa; o gravado e as de outra pessoa ou empresa ficam como estão', function () {
+    $msg = fn (int $conversa, string $role, string $texto) => DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => $role, 'content' => $texto, 'created_at' => now(), 'updated_at' => now()]);
+    foreach ([[21, 98, 10, 'Nova conversa'], [22, 98, 10, 'Nova conversa'], [23, 98, 10, 'Fechamento'], [24, 98, 10, null], [25, 98, 11, 'Nova conversa'], [26, 99, 10, 'Nova conversa']] as [$id, $biz, $user, $titulo]) {
+        DB::table('jana_conversas')->insert(['id' => $id, 'business_id' => $biz, 'user_id' => $user, 'titulo' => $titulo, 'status' => 'ativa', 'iniciada_em' => now()]);
+    }
+    $msg(21, 'assistant', 'Bom dia.');
+    $msg(21, 'user', "Quem está\n devendo?");
+    $msg(21, 'user', 'E o que vence amanhã?');
+    $msg(22, 'assistant', 'Bom dia.');
+    $msg(23, 'user', 'Fecha o mês para mim');
+    $msg(24, 'user', str_repeat('a', 200));
+    $msg(25, 'user', 'pergunta de outra pessoa');
+    $msg(26, 'user', 'pergunta de outra empresa');
+
+    tuReq(tuUsuario(false));
+    $lista = (new ReflectionMethod(TelaUnicaController::class, 'buildConversasListPayload'))->invoke(app(TelaUnicaController::class), 98, 10, null)['recentes'];
+    $por = array_column($lista, null, 'id');
+
+    expect($por['21']['titulo'])->toBe('Quem está devendo?')
+        ->and($por['21']['tem_pergunta'])->toBeTrue()
+        // Só a Jana falou: segue sem nome, e a lista sabe que ninguém perguntou nada.
+        ->and($por['22']['titulo'])->toBe('Nova conversa')
+        ->and($por['22']['tem_pergunta'])->toBeFalse()
+        // O nome que já existe não é trocado.
+        ->and($por['23']['titulo'])->toBe('Fechamento')
+        ->and($por['23']['tem_pergunta'])->toBeTrue()
+        ->and(mb_strlen($por['24']['titulo']))->toBe(90)
+        ->and($por)->not->toHaveKey('25')
+        ->and($por)->not->toHaveKey('26')
+        ->and(DB::table('jana_conversas')->where('id', 21)->value('titulo'))->toBe('Nova conversa');
+});
+
 it('UC-JUNICA-55 · criar dá nome de 1 a 24 letras sem repetir; só o criado se apaga, e as mensagens voltam para Tudo', function () {
     $ass = app(AssuntosDaJana::class);
     $conversa = $ass->criar(98, 10, '  Instalações  ');

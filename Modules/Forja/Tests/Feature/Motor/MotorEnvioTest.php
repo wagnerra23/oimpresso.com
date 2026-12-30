@@ -1829,6 +1829,38 @@ it('UC-MOTOR-463 · trazer de volta o cartão deixado para depois: volta a esper
         ->and($outra->refresh()->status)->toBe(Tarefa::RECUSADA);
 });
 
+it('UC-JUNICA-88 · [T0] a decisão adiada continua na lista mesmo depois de muitas decididas, e cada cartão diz quando chegou', function () {
+    $decidida = function (int $biz, int $n, string $status, Carbon $em): Tarefa {
+        $t = envioMotorTarefa($biz, 'cobrar_cliente', $n, [$n => 100.0], ['status' => $status]);
+        $t->forceFill(['decidida_em' => $em])->save();
+
+        return $t;
+    };
+    $adiada = $decidida(98, 500, Tarefa::PARQUEADA, now()->subDays(3));
+    $antiga = $decidida(98, 501, Tarefa::PARQUEADA, now()->subDays(8));
+    $alheia = $decidida(99, 502, Tarefa::PARQUEADA, now()->subHour());
+    foreach (range(1, 25) as $n) {
+        $decidida(98, 600 + $n, $n % 2 ? Tarefa::APROVADA : Tarefa::RECUSADA, now()->subMinutes($n));
+    }
+
+    $lista = (new ReflectionMethod(MotorController::class, 'decididasDaSemana'))->invoke(null, 98);
+    $em = $lista->map(fn (Tarefa $t) => $t->decidida_em->getTimestamp())->all();
+    $ordenado = $em;
+    rsort($ordenado);
+
+    expect($lista->pluck('id')->all())->toContain($adiada->id)
+        ->not->toContain($antiga->id)
+        ->not->toContain($alheia->id)
+        // As aprovadas e recusadas seguem com o limite de 20, e a última decidida continua em cima.
+        ->and($lista)->toHaveCount(21)
+        ->and($em)->toBe($ordenado)
+        ->and($lista->last()->id)->toBe($adiada->id);
+
+    $adiada->forceFill(['created_at' => '2026-12-10 09:15:00'])->save();
+    $cartao = (new ReflectionMethod(MotorController::class, 'cartao'))->invoke(app(MotorController::class), $adiada->refresh());
+    expect(Carbon::parse($cartao['chegou_em'])->equalTo(Carbon::parse('2026-12-10 09:15:00')))->toBeTrue();
+});
+
 // ── Depois da fila: a tarefa sabe se a mensagem saiu (auditoria 2026-12-29, JS-01) ──────────
 
 /** Canal que devolve o id da mensagem, como o do WhatsApp. */
