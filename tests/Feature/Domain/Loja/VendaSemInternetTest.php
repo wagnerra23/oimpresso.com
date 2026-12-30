@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-VLOJ-368 a UC-VLOJ-371 (vender sem internet e enviar depois, sem duplicar).
+// Cobre UC-VLOJ-368 a UC-VLOJ-371 e UC-VLOJ-821 (vender sem internet e enviar depois, sem duplicar).
 
 use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -103,4 +103,85 @@ it('UC-VLOJ-549 · empresa que só tem a venda sem internet do servidor segue co
     // A chave do envio com internet é da tela nova: não fica anotada.
     $this->post('/pos', ($this->corpo)(1, 0, ['envio_uuid' => (string) Str::uuid()]))->assertRedirect();
     expect(($this->vendas)())->toBe(2)->and(DB::table('vendas_offline_recebidas')->where('business_id', $this->biz)->count())->toBe(1);
+});
+
+it('UC-VLOJ-821 · a tela recebe a lista do que guardar para abrir sem internet: tudo o que ela carrega, e nada pela metade', function () {
+    $m = tempnam(sys_get_temp_dir(), 'manifesto');
+    $partes = ['resources/css/inertia.css' => ['file' => 'assets/i.css'], 'resources/js/app.tsx' => ['file' => 'assets/app.js', 'imports' => ['_comum'], 'assets' => ['assets/l.woff', 'assets/l.woff2'], 'dynamicImports' => ['outra']],
+        'resources/js/Pages/Sells/Create.tsx' => ['file' => 'assets/venda.js', 'imports' => ['_comum', '_botao'], 'css' => ['assets/venda.css']],
+        '_comum' => ['file' => 'assets/comum.js', 'imports' => ['resources/js/app.tsx']], '_botao' => ['file' => 'assets/botao.js'], 'outra' => ['file' => 'assets/outra.js']];
+    file_put_contents($m, json_encode($partes));
+    $lista = app(App\Services\Loja\ArquivosDaTela::class)->daVenda($m);
+    sort($lista);
+    expect($lista)->toBe(array_map(fn ($a) => '/build-inertia/assets/'.$a, ['app.js', 'botao.js', 'comum.js', 'i.css', 'l.woff2', 'venda.css', 'venda.js']));
+    unset($partes['resources/js/Pages/Sells/Create.tsx']);
+    file_put_contents($m, json_encode($partes));
+    expect(app(App\Services\Loja\ArquivosDaTela::class)->daVenda($m))->toBe([])->and(app(App\Services\Loja\ArquivosDaTela::class)->daVenda('/nao/existe'))->toBe([]);
+    unlink($m);
+
+    // A conferência de sempre continua leve: a lista só vem quando a tela pede. Desligada, 404 nas duas.
+    expect($this->getJson('/loja/venda-sem-internet')->assertOk()->json())->not->toHaveKey('arquivos')
+        ->and($this->getJson('/loja/venda-sem-internet?arquivos=1')->assertOk()->json('arquivos'))->toBeArray();
+    $this->regras->definir($this->biz, 'venda_sem_internet', false);
+    $this->getJson('/loja/venda-sem-internet?arquivos=1')->assertNotFound();
+});
+
+it('UC-VLOJ-821 · a cópia guardada não leva CPF, custo nem ficha de cliente; quem não vende mais é avisado e não abre a tela', function () {
+    // Dados inventados. O cliente padrão com a ficha cheia é o pior caso: a página de sempre recebe a linha inteira dele.
+    $ficha = ['tax_number' => 'doc-ficticio-813', 'cpf_cnpj' => 'doc-ficticio-813', 'mobile' => '(00) 90000-1234', 'email' => 'ficha-vloj@example.test', 'address_line_1' => 'Rua Inventada VLOJ 77', 'credit_limit' => 4321.98];
+    $ficha = array_intersect_key($ficha, array_flip(Illuminate\Support\Facades\Schema::getColumnListing('contacts')));
+    DB::table('contacts')->where('id', $this->cliente)->update(['name' => 'Cliente Comum VLOJ']);
+    DB::table('contacts')->where('business_id', $this->biz)->update(['is_default' => 0]);
+    CaixaDaLoja::cliente($this->biz);
+    $padrao = (int) DB::table('contacts')->where('business_id', $this->biz)->max('id');
+    DB::table('contacts')->where('id', $padrao)->update(['mobile' => '(00) 95555-0001'] + $ficha + ['name' => 'Consumidor VLOJ', 'is_default' => 1]);
+    DB::table('variations')->where('id', $this->peca->variations[0]['variation_id'])->update(['default_purchase_price' => 37.77, 'dpp_inc_tax' => 37.77]);
+    $abrir = fn (array $cabecalho) => (string) $this->flushHeaders()->withHeaders($cabecalho)->get('/sells/create')->assertOk()->getContent();
+
+    expect($abrir([]))->toContain('doc-ficticio-813'); // a página de sempre traz: é o que a cópia não pode guardar
+    $copia = $abrir(['X-Copia-Da-Tela' => '1']);
+    expect($copia)->toContain('Consumidor VLOJ')->not->toContain('Cliente Comum VLOJ')->not->toContain('37.77')->not->toContain('95555-0001');
+    foreach ($ficha as $campo => $valor) {
+        expect(str_contains($copia, str_replace('/', '\\/', (string) $valor)))->toBeFalse("a cópia leva {$campo}");
+    }
+    // As peças guardadas são as da busca do caixa: preço de venda e saldo, nunca o custo.
+    $pecas = (string) $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/products/list?location_id='.$this->loja)->assertOk()->getContent();
+    expect($pecas)->toContain($this->peca->sku ?? 'ESTFIXV')->not->toContain('37.77')->not->toContain('purchase_price')->not->toContain('dpp');
+
+    expect($this->flushHeaders()->getJson('/loja/venda-sem-internet')->json('vende'))->toBeTrue();
+    CaixaDaLoja::entrar($this, $this->usuarioComPermissoes(['sell.view'], $this->seededTenant()));
+    expect($this->getJson('/loja/venda-sem-internet')->assertOk()->json('vende'))->toBeFalse();
+    $this->get('/sells/create')->assertForbidden();
+});
+
+it('UC-VLOJ-821 · venda com internet na tela que abriu da cópia de ontem entra com a hora do servidor; a data escolhida fica', function () {
+    $this->travelTo(now()->setTime(9, 5));
+    $ontem = now()->subDay()->setTime(12, 24)->format('d/m/Y H:i');
+    $datas = fn () => DB::table('transactions')->where('contact_id', $this->cliente)->where('type', 'sell')->orderBy('id')->pluck('transaction_date')->all();
+    $vender = fn (array $mais) => $this->post('/pos', ($this->corpo)(1, 0, $mais + ['transaction_date' => $ontem]))->assertRedirect();
+    $vender(['envio_uuid' => (string) Str::uuid(), 'data_automatica' => true]);
+    $vender(['envio_uuid' => (string) Str::uuid(), 'data_automatica' => false]);
+    $this->regras->definir($this->biz, 'venda_sem_internet', false);
+    $vender(['envio_uuid' => (string) Str::uuid(), 'data_automatica' => true]); // sem a regra, a data da tela vale como sempre
+    $daTela = now()->subDay()->setTime(12, 24)->format('Y-m-d H:i:00');
+    expect($datas())->toBe([now()->format('Y-m-d H:i:s'), $daTela, $daTela]);
+});
+
+it('UC-VLOJ-821 · [T0] a conferência diz de quem é a sessão: a fila de uma pessoa não sai na sessão de outra', function () {
+    $quem = fn () => $this->getJson('/loja/venda-sem-internet')->assertOk()->json();
+    expect($quem())->toMatchArray(['empresa' => $this->biz, 'pessoa' => (int) $this->vendedora->id]);
+    $outra = $this->usuarioComPermissoes([...CaixaDaLoja::VENDEDORA, 'direct_sell.access'], $this->seededTenant());
+    CaixaDaLoja::entrar($this, $outra);
+    expect($quem())->toMatchArray(['empresa' => $this->biz, 'pessoa' => (int) $outra->id]);
+});
+
+it('UC-VLOJ-821 · na primeira página de uma sessão nova a tela já sabe a empresa: sem isso nada fica guardado e a fila iria para "empresa 0"', function () {
+    // "Lembrar de mim" ou endereço salvo: a pessoa entra direto na venda, com a sessão ainda vazia.
+    $this->flushSession();
+    $this->actingAs($this->vendedora);
+    $versao = file_exists(public_path('build-inertia/manifest.json')) ? md5_file(public_path('build-inertia/manifest.json')) : '1';
+    $pagina = $this->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => $versao])->get('/sells/create')->assertOk();
+    expect($pagina->json('props.business.id'))->toBe($this->biz)
+        ->and($pagina->json('props.business.name'))->toBe(DB::table('business')->where('id', $this->biz)->value('name'))
+        ->and($pagina->json('props.auth.user.id'))->toBe((int) $this->vendedora->id);
 });

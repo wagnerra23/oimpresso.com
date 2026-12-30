@@ -18,8 +18,9 @@ import { router, useForm } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import ReceberPix from './_components/ReceberPix';
+import { abriuDaCopia, esquecerATela, guardarATela } from '@/Lib/telaSemInternet';
 import FilaSemInternet from './_components/FilaSemInternet';
-import { chaveDaFila, chaveDoEnvio, guardarPecas, guardarVenda, impedimento, novoUuid, temInternet, type Envio } from './_components/semInternet';
+import { chaveDaFila, chaveDoEnvio, guardarPecas, guardarVenda, impedimento, novoUuid, sessaoDeOutro, temInternet, type Envio } from './_components/semInternet';
 import { useAuth, useBusiness } from '@/Hooks/usePageProps';
 import { AlertTriangle, CreditCard, FileText, Loader2, Package, Plus, Printer, Receipt, Search, Settings2, Trash2, Truck, Wrench } from 'lucide-react';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -147,6 +148,8 @@ export interface SellsCreatePageProps {
   defaultPriceGroupId: number | null;
   /** Regras da loja `tabela_por_loja` e `promocao_no_caixa`; null = desligadas (tela de sempre). */
   precoDaLoja?: PrecoDaLojaProps | null;
+  /** Nomes que a empresa deu aos campos personalizados do produto, para a busca (UC-V459). */
+  nomesDosCampos?: Record<string, string>;
   /** Venda em parcelas com carnê (chave `crediario`); null = desligada (tela de sempre). */
   crediario?: { maxParcelas: number } | null;
   /** Chaves `leve_pague` e `cupom` (UC-VLOJ-200 a 214); null = as duas desligadas (tela de sempre). */
@@ -272,7 +275,10 @@ function defaultTransactionDate(backendDefault: string): string {
 /** Venda guardada sem internet: a tela recomeça limpa sem depender do servidor (que não responde). */
 export default function SellsCreate(props: SellsCreatePageProps) {
   const [versao, setVersao] = useState(0);
-  return <TelaDaVenda key={versao} {...props} prefill={versao > 0 ? null : props.prefill} versao={versao} onGuardada={() => setVersao((n) => n + 1)} />;
+  // UC-VLOJ-821: a tela que abriu da cópia guardada traz a hora do dia em que foi guardada; aqui ela começa com a de agora.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- cada venda nova (versao) olha o relógio de novo
+  const defaultDatetime = useMemo(() => (abriuDaCopia() ? fromDatetimeLocal(nowLocalIso()) : props.defaultDatetime), [versao, props.defaultDatetime]);
+  return <TelaDaVenda key={versao} {...props} defaultDatetime={defaultDatetime} prefill={versao > 0 ? null : props.prefill} versao={versao} onGuardada={() => setVersao((n) => n + 1)} />;
 }
 
 function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada: () => void }) {
@@ -913,6 +919,11 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     if (props.vendaSemInternet && business?.id && data.location_id) void guardarPecas(business.id, data.location_id, data.price_group_id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.vendaSemInternet, data.location_id, data.price_group_id]);
+  // UC-VLOJ-821 — a tela abre mesmo com a internet fora; desligada a regra, a cópia some deste computador.
+  useEffect(() => {
+    void (props.vendaSemInternet && business?.id && auth?.user?.id ? guardarATela(business.id, auth.user.id) : esquecerATela());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.vendaSemInternet]);
   // UC-VLOJ-372 — Pix que o banco confirmou para esta venda, e a janela que espera por ele.
   const pixConfirmado = useRef<{ id: number | null; centavos: number } | null>(null);
   const [recebendoPix, setRecebendoPix] = useState(false);
@@ -1131,9 +1142,15 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     if (!uuid) { enviar(); return; }
     if (conferindoRede.current) return;
     conferindoRede.current = true;
-    transform((d) => ({ ...montar(d), envio_uuid: uuid }));
-    void temInternet().then(({ ok, lento }) => {
+    // Data que a pessoa não mexeu vai com a hora de agora, pelo relógio do servidor (UC-VLOJ-821); a escolhida fica.
+    transform((d) => { const v = montar(d); return { ...v, envio_uuid: uuid, data_automatica: v.transaction_date === props.defaultDatetime }; });
+    void temInternet().then((rede) => {
+      const { ok, lento } = rede;
       conferindoRede.current = false;
+      if (sessaoDeOutro(rede, chaveDaFila(business?.id ?? 0, auth?.user?.id ?? 0))) {
+        toast.error('Outra pessoa entrou no sistema neste computador. Esta venda não foi salva: entre com o seu usuário, ou atualize a página para vender com o dela.', { duration: 10000 });
+        return;
+      }
       if (!ok) { guardar(); return; }
       if (lento) toast.info('O servidor está demorando. A venda está sendo salva: espere a confirmação.', { duration: 8000 });
       enviar();
@@ -1234,7 +1251,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   // destoa do resto da UI) por AlertDialog shadcn estilizado. Smoke prod 2026-05-27 (Larissa
   // achou estranho — UI inconsistente). Mantém mesma semântica: OK→recupera, Cancelar→descarta.
   const recoveredRef = useRef(false);
-  const [draftRecover, setDraftRecover] = useState<{ data: typeof data; savedAt: number } | null>(null);
+  const [draftRecover, setDraftRecover] = useState<{ data: typeof data; savedAt: number; dataAutomatica?: boolean } | null>(null);
   // 2026-06-04 (Wagner) — Cancelar com confirmação: se há venda montada
   // (produtos ou notas), pede confirmação antes de sair pra não perder tudo
   // num clique acidental. Carrinho vazio sai direto (sem fricção).
@@ -1245,12 +1262,12 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     try {
       const raw = localStorage.getItem(draftKey);
       if (!raw) return;
-      const parsed = JSON.parse(raw) as { data: typeof data; savedAt: number };
+      const parsed = JSON.parse(raw) as { data: typeof data; savedAt: number; dataAutomatica?: boolean };
       if (!parsed?.savedAt || Date.now() - parsed.savedAt > DRAFT_TTL_MS) {
         localStorage.removeItem(draftKey);
         return;
       }
-      setDraftRecover({ data: parsed.data, savedAt: parsed.savedAt });
+      setDraftRecover({ data: parsed.data, savedAt: parsed.savedAt, dataAutomatica: parsed.dataAutomatica });
     } catch {
       // Draft corrompido — descartar silenciosamente.
       try {
@@ -1269,6 +1286,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     if (draftRecover) {
       setData({
         ...draftRecover.data,
+        // A data que ninguém escolheu não é a do dia do rascunho (UC-VLOJ-821).
+        ...(props.vendaSemInternet && draftRecover.dataAutomatica ? { transaction_date: props.defaultDatetime } : {}),
         // Spread sobre o inicial: rascunho da onda 2 não tem checklist/senha/padrão (UC-S06).
         reparo: { ...reparoInicial(props.repairPos?.defaultStatusId), ...(draftRecover.data.reparo ?? {}) },
         sell_document: null,
@@ -1298,7 +1317,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     try {
       // File (sell_document) não serializa em JSON — exclui do draft.
       const { sell_document: _file, ...draftData } = data;
-      localStorage.setItem(draftKey, JSON.stringify({ data: draftData, savedAt: Date.now() }));
+      localStorage.setItem(draftKey, JSON.stringify({ data: draftData, savedAt: Date.now(), dataAutomatica: data.transaction_date === props.defaultDatetime }));
     } catch {
       // localStorage quota / incognito — silencioso.
     }
@@ -1685,6 +1704,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               priceGroupId={data.price_group_id}
               contactId={precoDaLoja?.promocaoNoCaixa ? data.contact_id : null}
               onSelect={handleAddProduct}
+              nomesDosCampos={props.nomesDosCampos}
             />
           </div>
           {props.pedidoPorGrade && (
@@ -2508,6 +2528,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               <span>Selecione o local da venda</span>
             ) : isPedido ? (
               <span>Pedido de {formatBRL(totalGeral)} — sem baixa de estoque nem cobrança</span>
+            ) : pagamentoStatus === 'falta' && data.status !== 'final' ? (
+              <span>Ainda não é venda: nada a receber por enquanto.</span>
             ) : pagamentoStatus === 'falta' ? (
               // Info-level (não bloqueia mais — venda a prazo permitida).
               // text-warning é token semântico canon (--color-warning).

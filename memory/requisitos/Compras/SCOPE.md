@@ -14,6 +14,7 @@ contains:
   - "MetodoCustoDoProduto + DataController::product_form_part/after_product_saved — campo Método de custo no formulário Blade de novo e de editar produto, aplicado a todas as variações; só roda com o módulo instalado (system.compras_version)"
   - "InsumoMetodoCusto — entidade da tabela-ponte compras_insumo_metodo_custo (business_id, variation_id) com o método próprio do insumo (medio | ultimo), lida quando a regra é por_insumo; variations do core não ganha coluna"
   - "PropostasPrecoController + PropostasDePreco — fila de preços propostos no detalhe da compra: lista, aprova (troca o preço de venda da variação) e recusa (US-COM-028 · UC-FLX-17); núcleo lê pela interface PropostasDePreco (app/Contracts/Compras)"
+  - "CodigosDeFabrica — código do item no fornecedor por variação, lido de compras_produto_fornecedor; o núcleo lê pela interface CodigosDeFabrica (app/Contracts/Compras) no Consultar produto F3 da venda (UC-V454)"
   - "ComprasLiberado — middleware das rotas operacionais de /compras: pacote compras_module da empresa e, onde pedido, a permissão (compras.view)"
   - "NecessidadeDeCompra — MRP: necessidade por insumo e local somando as reservas das OS e das vendas e o estoque mínimo, com data para pedir pelo prazo do fornecedor; só lê estoque (US-COM-030)"
   - "CotacaoDeCompra — cotação entre fornecedores: convida, registra respostas, compara e fecha em pedido de compra; sem tela ainda (US-COM-031)"

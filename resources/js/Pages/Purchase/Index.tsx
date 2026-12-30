@@ -33,6 +33,9 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { useAtalhoBusca } from '@/Hooks/useAtalhoBusca';
+import { Alert, AlertDescription } from '@/Components/ui/alert';
+import { ajustarIntervalo } from '@/Pages/Relatorios/_shared/periodo';
+import DataDoFiltro from './_components/DataDoFiltro';
 
 // ---------- Tipos ----------
 
@@ -84,6 +87,8 @@ interface Permissions {
 
 interface Props {
   rows: PurchaseRow[];
+  /** Quantas compras atendem aos filtros; passa de `rows` quando a lista chega ao limite. */
+  total: number;
   filters: Filters;
   business_locations: Option[];
   suppliers: Option[];
@@ -95,6 +100,8 @@ interface Props {
 
 const brl = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v ?? 0);
+
+const inteiro = (v: number) => v.toLocaleString('pt-BR');
 
 const formatDateTime = (v: string) => {
   if (!v) return '—';
@@ -149,7 +156,7 @@ function PaymentPill({ s }: { s: PaymentStatus }) {
 
 // ---------- Página principal ----------
 
-function PurchaseIndex({ rows, filters, business_locations, suppliers, order_statuses, permissions }: Props) {
+function PurchaseIndex({ rows, total, filters, business_locations, suppliers, order_statuses, permissions }: Props) {
   const [busca, setBusca] = useState('');
   const buscaRef = useRef<HTMLInputElement>(null);
   useAtalhoBusca(buscaRef);
@@ -160,9 +167,15 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
     // (por business) — nem rodam query no partial reload.
     router.get('/purchases', { ...filters, ...patch }, {
       preserveState: true, preserveScroll: true, replace: true,
-      only: ['rows', 'filters'],
+      only: ['rows', 'total', 'filters'],
     });
   };
+  const mudarData = (lado: 'inicio' | 'fim', v: string) => {
+    const r = ajustarIntervalo(lado === 'inicio' ? v : filters.start_date, lado === 'fim' ? v : filters.end_date, lado);
+    aplicar({ start_date: r.inicio, end_date: r.fim });
+  };
+  // UC-PURIDX-11: a lista tem limite; sem dizer, quem não acha a compra conclui que ela não existe.
+  const faltam = total > rows.length;
 
   const rowsFiltradas = useMemo(() => {
     if (!busca) return rows;
@@ -208,7 +221,9 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
       <PageHeader
         leading={<Icon name="shopping-cart" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
         title="Compras"
-        subtitle={`${rowsFiltradas.length} ${rowsFiltradas.length === 1 ? 'compra' : 'compras'}`}
+        subtitle={faltam && !busca
+          ? `${inteiro(rows.length)} de ${inteiro(total)} compras`
+          : `${rowsFiltradas.length} ${rowsFiltradas.length === 1 ? 'compra' : 'compras'}`}
         actions={permissions.create && (
           <Button size="sm" onClick={() => router.visit('/purchases/create')}>
             <Plus className="h-4 w-4 mr-1" /> Nova compra
@@ -267,24 +282,8 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
             </SelectContent>
           </Select>
 
-          <Input
-            type="date"
-            value={filters.start_date}
-            onChange={(e) => aplicar({ start_date: e.target.value })}
-            className="h-8 text-[12.5px]"
-            style={{ width: 140 }}
-            aria-label="Data inicial"
-            title="Data inicial"
-          />
-          <Input
-            type="date"
-            value={filters.end_date}
-            onChange={(e) => aplicar({ end_date: e.target.value })}
-            className="h-8 text-[12.5px]"
-            style={{ width: 140 }}
-            aria-label="Data final"
-            title="Data final"
-          />
+          <DataDoFiltro rotulo="Data inicial" valor={filters.start_date} onMudar={(v) => mudarData('inicio', v)} />
+          <DataDoFiltro rotulo="Data final" valor={filters.end_date} onMudar={(v) => mudarData('fim', v)} />
 
           {temFiltro && (
             <Button size="sm" variant="ghost" className="h-8 text-[12.5px]" onClick={limparFiltros}>
@@ -310,6 +309,15 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
           </div>
         </CardContent>
       </Card>
+
+      {faltam && (
+        <Alert role="status" className="mt-3" data-contract="limite-da-lista">
+          <AlertDescription>
+            Mostrando as {inteiro(rows.length)} compras mais recentes de {inteiro(total)}. Para ver as outras, filtre por
+            data, fornecedor ou filial. A busca procura só entre as {inteiro(rows.length)} mostradas.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Tabela */}
       <Card className="mt-3 py-0 overflow-hidden">

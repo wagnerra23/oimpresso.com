@@ -47,6 +47,36 @@ it('UC-VLOJ-130 · 100,00 com 10,00 de entrada em 4 parcelas: quatro títulos de
     expect((int) DB::table('fin_titulos')->where('business_id', $this->loja->vizinha->id)->where('origem', 'venda')->where('origem_id', $venda)->count())->toBe(0);
 });
 
+it('UC-FUNI-46 · a entrada da venda em parcelas conta onde sempre contou: ninguém mudou o prazo; mudado o prazo depois, ela fica', function () {
+    ($this->ligar)('crediario');
+    \Spatie\Permission\Models\Permission::findOrCreate('financeiro.dashboard.view', 'web');
+    $dono = $this->usuarioComPermissoes(['financeiro.dashboard.view', 'financeiro.contas_receber.view', 'financeiro.contas_receber.edit', 'access_all_locations'], \App\Business::find($this->loja->biz));
+    /** Recebido do dia de vencimento `$dia`, e o que a tela diz que veio de fora. */
+    $recebido = function (string $dia) use ($dono): array {
+        $this->loja->como($dono);
+        $k = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])
+            ->get("/financeiro/unificado?data_inicio={$dia}&data_fim={$dia}")->assertOk()->json('props.kpis.recebido');
+        $this->flushHeaders();
+
+        return [round((float) $k['valor'], 2), $k['de_fora']['valor'] ?? null];
+    };
+    $primeira = now()->addMonthsNoOverflow(1)->toDateString();
+    $hoje = now()->toDateString();
+    [$antesPrimeira, $antesHoje] = [$recebido($primeira)[0], $recebido($hoje)[0]];
+
+    $this->loja->como($this->loja->vendedora);
+    $venda = $this->loja->vender($this->cliente, 100, ['cash' => 10], ['parcelas_plano' => ($this->plano)(22.5, 22.5, 22.5, 22.5)]);
+    $titulo = fn () => DB::table('fin_titulos')->where('origem', 'venda')->where('origem_id', $venda)->whereNull('parcela_numero')->first();
+    expect($recebido($primeira))->toBe([round($antesPrimeira + 10, 2), null])->and($recebido($hoje))->toBe([$antesHoje, null])
+        ->and((string) $titulo()->metadata)->not->toContain('recebido_vencia');
+
+    // Agora sim alguém dá mais prazo para a 1ª parcela: a entrada não sai do lugar, e a tela diz de onde ela vem.
+    $novo = now()->addMonthsNoOverflow(6)->toDateString();
+    $this->loja->como($dono);
+    $this->put("/financeiro/unificado/{$titulo()->id}", ['cliente_descricao' => (string) $titulo()->cliente_descricao, 'vencimento' => $novo])->assertSessionHas('success');
+    expect($recebido($primeira))->toBe([round($antesPrimeira + 10, 2), 10])->and($recebido($novo)[1])->toBeNull();
+});
+
 it('UC-VLOJ-131 · 100,00 em 3 fecha o centavo na última; plano que não fecha recusa a venda inteira', function () {
     ($this->ligar)('crediario');
     $venda = $this->loja->vender($this->cliente, 100, [], ['parcelas_plano' => ($this->plano)(33.33, 33.33, 33.34)]);

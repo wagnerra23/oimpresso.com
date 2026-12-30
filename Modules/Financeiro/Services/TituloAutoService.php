@@ -58,7 +58,7 @@ class TituloAutoService implements RecebeParcelaDoAcordo
     private const VENCIMENTO_DA_ORIGEM = 'vencimento_da_origem';
 
     /** O mesmo, para o título que segue o plano de parcelas da venda. */
-    private const VENCIMENTO_DO_PLANO = 'vencimento_do_plano';
+    public const VENCIMENTO_DO_PLANO = 'vencimento_do_plano';
 
     private const CAMPOS_DO_PRAZO = ['due_date', 'pay_term_number', 'pay_term_type', 'transaction_date'];
 
@@ -74,7 +74,9 @@ class TituloAutoService implements RecebeParcelaDoAcordo
     public function sincronizarDeTransacao(Transaction $tx): ?Titulo
     {
         return OtelHelper::spanBiz('financeiro.titulo_auto.sincronizar', function () use ($tx): ?Titulo {
-            return $this->sincronizarDeTransacaoInternal($tx);
+            return $tx->type === 'purchase' && $this->temParcelasDaCompra($tx)
+                ? app(\Modules\Financeiro\Services\Recursos\AlcadaDePagamento::class)->refazendoPlano((int) $tx->business_id, (int) $tx->id, fn () => $this->sincronizarDeTransacaoInternal($tx))
+                : $this->sincronizarDeTransacaoInternal($tx);
         }, [
             'transaction_id' => $tx->id,
             'transaction_type' => $tx->type,

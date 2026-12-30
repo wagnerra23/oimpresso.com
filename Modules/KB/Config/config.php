@@ -105,6 +105,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Funções que cada empresa liga (tabela empresa_funcoes). Nascem desligadas.
+    |--------------------------------------------------------------------------
+    */
+    'funcoes' => [
+        'niveis_de_acesso' => [
+            'rotulo' => 'Níveis de acesso na Base de Conhecimento',
+            'ajuda' => 'A equipe lê os artigos marcados como equipe. Documento interno só aparece para quem tem o nível interno.',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Wave 23 — Estimate custo LLM (USD → BRL)
     |--------------------------------------------------------------------------
     | Fallback se config não definir. KbRagService::estimateCostBrl usa.

@@ -35,8 +35,8 @@
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
+| [`KB`](#kb) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
-| [`KB`](#kb) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 15 | 0 | 0 | 0 | 15 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
@@ -1342,27 +1342,6 @@
 - **US-COMM-013** — Mobile self-service vendedor — **P2**
 - **US-COMM-014** — Migração legacy `users.cmmsn_percent` + `transactions.commission_agent` — **P3**
 
-## Autopecas
-
-
-### todo
-
-- **US-AP-001** — Catálogo SKU + tabela aplicação por veículo (chassis/ano/modelo/montadora) — **P0**
-- **US-AP-002** — Venda balcão rápida (p95<1500ms, 1 tela 1 atalho) — **P0**
-- **US-AP-003** — Tabela preço por categoria/montadora (markup configurável) — **P0**
-- **US-AP-004** — Controle estoque mínimo + alertas reposição — **P0**
-- **US-AP-005** — Devolução com motivo + impacto em estoque — **P0**
-- **US-AP-006** — Garantia loja vs fabricante (registro + lookup + RMA) — **P0**
-- **US-AP-007** — NFC-e ágil (modelo 65) + NFe-de-boleto-pago automática — **P1**
-- **US-AP-008** — Cotação fornecedores (RFQ multi-fornecedor) — **P1**
-- **US-AP-009** — Multi-depósito (loja matriz + filial + estoque consignado) — **P1**
-- **US-AP-010** — Crediário interno (limite cliente + parcelamento + boleto) — **P1**
-- **US-AP-011** — WhatsApp consulta peça (Jana bot consulta catálogo) — **P1**
-- **US-AP-012** — App balconista mobile (PWA — busca peça + reserva) — **P1**
-- **US-AP-013** — Diagnóstico assistido Jana IA ("qual peça pra Civic 2015 freio dianteiro?") — **P1**
-- **US-AP-014** — Cupom fiscal SAT (SP) — **P2**
-- **US-AP-015** — E-commerce mini-loja (catálogo digital + pedido online) — **P2**
-
 ## KB
 
 
@@ -1383,6 +1362,28 @@
 - **US-KB-013** — Grafo de governança em `/ads/admin/graph` — ✅ (tela `draft`)
 - **US-KB-014** — Memória e fonte de meta da Jana servidas pelo KB — ✅
 - **US-KB-015** — Seis categorias e os manuais do Essenciais na `/kb` — ✅
+- **US-KB-016** — Níveis de acesso: equipe e interno — ✅ (desligado por empresa)
+
+## Autopecas
+
+
+### todo
+
+- **US-AP-001** — Catálogo SKU + tabela aplicação por veículo (chassis/ano/modelo/montadora) — **P0**
+- **US-AP-002** — Venda balcão rápida (p95<1500ms, 1 tela 1 atalho) — **P0**
+- **US-AP-003** — Tabela preço por categoria/montadora (markup configurável) — **P0**
+- **US-AP-004** — Controle estoque mínimo + alertas reposição — **P0**
+- **US-AP-005** — Devolução com motivo + impacto em estoque — **P0**
+- **US-AP-006** — Garantia loja vs fabricante (registro + lookup + RMA) — **P0**
+- **US-AP-007** — NFC-e ágil (modelo 65) + NFe-de-boleto-pago automática — **P1**
+- **US-AP-008** — Cotação fornecedores (RFQ multi-fornecedor) — **P1**
+- **US-AP-009** — Multi-depósito (loja matriz + filial + estoque consignado) — **P1**
+- **US-AP-010** — Crediário interno (limite cliente + parcelamento + boleto) — **P1**
+- **US-AP-011** — WhatsApp consulta peça (Jana bot consulta catálogo) — **P1**
+- **US-AP-012** — App balconista mobile (PWA — busca peça + reserva) — **P1**
+- **US-AP-013** — Diagnóstico assistido Jana IA ("qual peça pra Civic 2015 freio dianteiro?") — **P1**
+- **US-AP-014** — Cupom fiscal SAT (SP) — **P2**
+- **US-AP-015** — E-commerce mini-loja (catálogo digital + pedido online) — **P2**
 
 ## PaymentGateway
 

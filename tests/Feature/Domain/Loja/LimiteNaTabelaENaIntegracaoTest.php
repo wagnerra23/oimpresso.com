@@ -139,3 +139,28 @@ it('UC-VLOJ-780 · a venda pela integração respeita o limite de desconto e a t
     [$livre] = ($this->naApi)(50);
     expect(($this->total)($livre))->toBe(50.0);
 });
+
+it('UC-VALC-05 · pela integração, o desconto do total já dado não cresce sozinho: em reais com menos peças, em % com mais', function (bool $regraDaLoja) {
+    $this->regras->definir($this->biz, 'desconto_do_item_no_limite', $regraDaLoja);
+    $orcamento = ['status' => 'draft', 'payments' => []];
+    $edita = fn (int $venda, array $corpo) => (string) json_encode(($this->api)('PUT', "sell/{$venda}", $corpo)->json(), JSON_UNESCAPED_UNICODE);
+    $item = fn (int $venda, float $qtd): array => ['products' => [['sell_line_id' => (int) DB::table('transaction_sell_lines')->where('transaction_id', $venda)->value('id'), 'quantity' => $qtd]]];
+
+    // 100 × 100,00 = 10.000,00 − 1.000,00 = 10%, o limite dela.
+    [$emReais] = ($this->naApi)(100, $orcamento + ['discount_type' => 'fixed', 'discount_amount' => 1000], ['quantity' => 100]);
+    expect(($this->total)($emReais))->toBe(9000.0);
+    expect($edita($emReais, $item($emReais, 20)))->toContain('limite de 10%')->and(($this->total)($emReais))->toBe(9000.0);
+    $edita($emReais, $item($emReais, 100) + ['staff_note' => 'igual']);
+    expect(DB::table('transactions')->where('id', $emReais)->value('staff_note'))->toBe('igual')->and(($this->total)($emReais))->toBe(9000.0);
+    $edita($emReais, $item($emReais, 110));
+    expect(($this->total)($emReais))->toBe(10000.0);
+    $edita($emReais, $item($emReais, 20) + ['discount_amount' => 200]);
+    expect(($this->total)($emReais))->toBe(1800.0);
+
+    // 30% dados por quem não tem limite: 3 × 100,00 − 90,00 = 210,00.
+    [$emPct] = ($this->naApi)(100, $orcamento + ['discount_type' => 'percentage', 'discount_amount' => 30], ['quantity' => 3], ($this->pessoa)([], null));
+    expect(($this->total)($emPct))->toBe(210.0);
+    expect($edita($emPct, $item($emPct, 30)))->toContain('limite de 10%')->and(($this->total)($emPct))->toBe(210.0);
+    $edita($emPct, $item($emPct, 2));
+    expect(($this->total)($emPct))->toBe(140.0);
+})->with(['sem a regra da loja' => [false], 'com a regra da loja' => [true]]);

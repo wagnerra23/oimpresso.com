@@ -1680,10 +1680,13 @@ class ProductUtil extends Util
     /**
      * Filters product as per the given inputs and return the details.
      *
+     * `$filtros` é só de quem pede (a consulta F3 da Venda V3, UC-V455): vazio, a busca é a de sempre.
+     *
      * @param  string  $search_type (like or exact)
+     * @param  array{categoria_id?: int, limite?: int}  $filtros
      * @return object
      */
-    public function filterProduct($business_id, $search_term, $location_id = null, $not_for_selling = null, $price_group_id = null, $product_types = [], $search_fields = [], $check_qty = false, $search_type = 'like')
+    public function filterProduct($business_id, $search_term, $location_id = null, $not_for_selling = null, $price_group_id = null, $product_types = [], $search_fields = [], $check_qty = false, $search_type = 'like', array $filtros = [])
     {
         $query = Product::join('variations', 'products.id', '=', 'variations.product_id')
                 ->active()
@@ -1731,6 +1734,11 @@ class ProductUtil extends Util
             $query->leftjoin('purchase_lines as pl', 'variations.id', '=', 'pl.variation_id');
         }
 
+        // O SKU leva o EAN junto (quem manda só `sku` já achava pelos dois), a não ser que o operador
+        // tenha desmarcado o EAN na busca da venda (UC-V459); `ean` sozinho também vale.
+        $procura_ean = in_array('ean', $search_fields)
+            || (in_array('sub_sku', $search_fields) && ! in_array('sem_ean', $search_fields));
+
         //Include search
         if (! empty($search_term)) {
 
@@ -1744,7 +1752,7 @@ class ProductUtil extends Util
                 // Texto só de espaços não vira "sem filtro" (devolveria tudo): segue como veio.
                 $palavras = preg_split('/[\s\p{Z}]+/u', trim((string) $search_term), -1, PREG_SPLIT_NO_EMPTY) ?: [(string) $search_term];
                 foreach ($palavras as $palavra) {
-                    $query->where(function ($query) use ($palavra, $search_fields) {
+                    $query->where(function ($query) use ($palavra, $search_fields, $procura_ean, $business_id) {
                         if (in_array('name', $search_fields)) {
                             $query->where('products.name', 'like', '%'.$palavra.'%');
                         }
@@ -1755,7 +1763,15 @@ class ProductUtil extends Util
 
                         if (in_array('sub_sku', $search_fields)) {
                             $query->orWhere('sub_sku', 'like', '%'.$palavra.'%');
+                        }
+
+                        if ($procura_ean) {
                             $query->orWhere('variations.ean', 'like', '%'.$palavra.'%');
+                        }
+
+                        // Código do item no fornecedor (UC-V454), só para quem pede o campo.
+                        if (in_array('codigo_fabrica', $search_fields) && app()->bound(\App\Contracts\Compras\CodigosDeFabrica::class)) {
+                            $query->orWhereIn('variations.id', app(\App\Contracts\Compras\CodigosDeFabrica::class)->variacoesComCodigo((int) $business_id, $palavra));
                         }
 
                         if (in_array('lot', $search_fields)) {
@@ -1780,7 +1796,7 @@ class ProductUtil extends Util
 
             //Search with exact condition
             if ($search_type == 'exact') {
-                $query->where(function ($query) use ($search_term, $search_fields) {
+                $query->where(function ($query) use ($search_term, $search_fields, $procura_ean) {
                     if (in_array('name', $search_fields)) {
                         $query->where('products.name', $search_term);
                     }
@@ -1791,6 +1807,9 @@ class ProductUtil extends Util
 
                     if (in_array('sub_sku', $search_fields)) {
                         $query->orWhere('sub_sku', $search_term);
+                    }
+
+                    if ($procura_ean) {
                         $query->orWhere('variations.ean', $search_term);
                     }
 
@@ -1808,6 +1827,13 @@ class ProductUtil extends Util
 
         if (! empty($location_id)) {
             $query->ForLocation($location_id);
+        }
+
+        if (($filtros['categoria_id'] ?? 0) > 0) {
+            $query->where('products.category_id', $filtros['categoria_id']);
+        }
+        if (($filtros['limite'] ?? 0) > 0) {
+            $query->limit($filtros['limite']);
         }
 
         $query->select(

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // Cobre UC-TPEDT-01, UC-TPEDT-02, UC-TPEDT-03, UC-TPEDT-04, UC-TPEDT-05, UC-TPEDT-06,
-// UC-TPEDT-07 (resources/js/Pages/TransactionPayment/Edit.casos.md) — G-2 rastreabilidade caso↔teste.
+// UC-TPEDT-07, UC-TPEDT-09 (resources/js/Pages/TransactionPayment/Edit.casos.md) — G-2 rastreabilidade caso↔teste.
 
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -386,3 +386,33 @@ it('UC-TPEDT-05 · salvar pela tela React grava o valor digitado', function () {
     // Caminho 2 — o lado da venda.
     expect(DB::table('transactions')->where('id', $meu['tx_id'])->value('payment_status'))->toBe('partial');
 });
+
+// UC-TPEDT-09 — Financeiro guarda a baixa por acréscimo: estornar e lançar outra igual suja o extrato e o histórico.
+//   Achado do teste "salvar sem mexer" (28/12/2026), nas três formas de editar o pagamento.
+it('UC-TPEDT-09 · salvar o pagamento sem mudar nada não gera baixa nem movimento no Financeiro; mudar o valor, sim', function (string $como) {
+    $meu = tpEdtVendaPaga($this->bizId);
+    DB::table('transaction_payments')->where('id', $meu['payment_id'])->delete();
+    DB::table('transactions')->where('id', $meu['tx_id'])->update(['payment_status' => 'due']);
+    app(\Modules\Financeiro\Services\TituloAutoService::class)->sincronizarDeVenda(\App\Transaction::findOrFail($meu['tx_id']));
+    $pagamento = \App\TransactionPayment::create(['business_id' => $this->bizId, 'transaction_id' => $meu['tx_id'], 'amount' => 30.25, 'method' => 'cash',
+        'paid_on' => '2026-10-01 08:00:27', 'created_by' => $this->user->id, 'payment_ref_no' => 'TPEDT-PAY-'.uniqid()]);
+    $financeiro = fn (): array => [
+        DB::table('fin_titulo_baixas')->where('transaction_payment_id', $pagamento->id)->orderBy('id')->pluck('valor_baixa')->map(fn ($x) => (float) $x)->all(),
+        DB::table('fin_caixa_movimentos')->where('business_id', $this->bizId)->count(),
+    ];
+    $antes = $financeiro();
+    expect($antes[0])->toBe([30.25]); // ANTI-VÁCUO: o Financeiro tem a baixa.
+
+    $salva = fn (string $valor) => match ($como) {
+        'pela tela do pagamento' => $this->withHeaders(tpEdtInertiaHeaders())->put("/payments/{$pagamento->id}", ['amount' => $valor, 'method' => 'cash', 'paid_on' => '01/10/2026 08:00'])->assertSessionHasNoErrors(),
+        'pela edição da venda' => app(\App\Utils\TransactionUtil::class)->editPaymentLine(['payment_id' => $pagamento->id, 'amount' => $valor, 'method' => 'cash', 'paid_on' => '01/10/2026 08:00'], \App\Transaction::findOrFail($meu['tx_id'])),
+    };
+
+    foreach ([1, 2] as $_) {
+        $salva('30,25');
+        expect($financeiro())->toBe($antes)->and((string) tpEdtPagamento($pagamento->id)->paid_on)->toBe('2026-10-01 08:00:27');
+    }
+
+    $salva('40,00');
+    expect($financeiro()[0])->toBe([30.25, -30.25, 40.0]);
+})->with(['pela tela do pagamento', 'pela edição da venda']);

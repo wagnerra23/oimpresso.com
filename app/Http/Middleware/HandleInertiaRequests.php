@@ -64,17 +64,6 @@ class HandleInertiaRequests extends Middleware
 
         $menus = app(ShellMenuBuilder::class);
 
-        $businessPayload = null;
-        if ($businessId) {
-            $businessRaw = $session->get('business');
-            $businessPayload = [
-                'id'                 => (int) $businessId,
-                'name'               => $businessRaw['name']               ?? $session->get('business.name'),
-                'currency_symbol'    => $businessRaw['currency_symbol']    ?? $session->get('business.currency_symbol'),
-                'default_sales_tax'  => $businessRaw['default_sales_tax']  ?? null,
-            ];
-        }
-
         return array_merge(parent::share($request), [
             // Marca da pele (US-ASSOC-017): 'vivafibro' depois da entrada VivaFibro; senão a do sistema.
             // Preguiçosa: a entrada VivaFibro grava a marca na sessão no próprio controller. Em
@@ -104,7 +93,9 @@ class HandleInertiaRequests extends Middleware
                     'username' => (string) $session->get('previous_username'),
                 ] : null,
             ],
-            'business' => $businessPayload,
+            // Lida na hora de responder: na primeira página de uma sessão nova ("lembrar de mim", endereço salvo) quem
+            // preenche a empresa é o SetSessionData, que roda depois deste middleware (UC-VLOJ-821).
+            'business' => fn () => $this->empresaDaSessao($session),
             // Flags de IA do Ponto expostas ao React (hook `useAiFlags()`).
             // Fonte: Modules/Ponto/Config/config.php (namespace `pontowr2`).
             // Eram `env()` aqui, fora de config/ — e em produção o `config:cache`
@@ -843,6 +834,23 @@ class HandleInertiaRequests extends Middleware
             // Coluna ausente / DB indisponível — fallback seguro.
             return 'lista';
         }
+    }
+
+    /** @return array{id: int, name: mixed, currency_symbol: mixed, default_sales_tax: mixed}|null */
+    private function empresaDaSessao(\Illuminate\Contracts\Session\Session $session): ?array
+    {
+        $id = $session->get('user.business_id');
+        if (! $id) {
+            return null;
+        }
+        $empresa = $session->get('business');
+
+        return [
+            'id'                 => (int) $id,
+            'name'               => $empresa['name']               ?? $session->get('business.name'),
+            'currency_symbol'    => $empresa['currency_symbol']    ?? $session->get('business.currency_symbol'),
+            'default_sales_tax'  => $empresa['default_sales_tax']  ?? null,
+        ];
     }
 
     /** Esta resposta leva alguma mensagem para a pessoa? As mesmas chaves que o `flash` lê. */

@@ -139,6 +139,9 @@ interface SaleDetail {
   recebimentos_financeiro?: RecebimentoDoFinanceiro[];
   /** false = o plano da empresa não tem oficina nem produção: sem "Criar OS". */
   os_liberada?: boolean;
+  /** Todos os itens são serviço: a nota é a NFS-e, e NF-e e NFC-e não são oferecidas. */
+  so_servico?: boolean;
+  nota_emitida?: boolean;
   /** Os que a pessoa pode excluir: o do banco, o do extrato, o da folha e o troco ficam de fora. */
   excluir_pagamentos?: number[];
   urls: {
@@ -689,7 +692,7 @@ export default function SaleSheet({
                     {/* Fiscal — emissões NFC-e/NFe + ações (US-NFE-MANUAL). Só com o pacote fiscal_module:
                         sem ele as rotas /nfe-brasil/* respondem 403 (lote 3.3). */}
                     {data.fiscal_liberado !== false ? (
-                      <FiscalSection saleId={data.id} enabled={open} />
+                      <FiscalSection saleId={data.id} enabled={open} soServico={data.so_servico} notaEmitida={data.nota_emitida} total={data.final_total} />
                     ) : (
                       <p className="text-xs text-muted-foreground">
                         Emissão de nota não está liberada para esta empresa.
@@ -746,7 +749,7 @@ export default function SaleSheet({
                       <div className="flex items-center justify-between mb-2">
                         <h3 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
                           <CreditCard size={11} />
-                          Pagamentos ({data.payments.length})
+                          Pagamentos ({data.payments.length + recebimentos.length})
                         </h3>
                         {data.payment_status !== 'paid' && data.status !== 'draft' && !showAddPayment && (
                           <Button
@@ -979,7 +982,8 @@ export default function SaleSheet({
             {/* Footer ações sticky — Editar subiu para o cabeçalho, como no protótipo */}
             <div className="border-t border-border px-6 py-3 bg-background flex items-center justify-end gap-2 flex-wrap">
               {/* F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + 0170). */}
-              {data.cobranca && (
+              {/* Venda paga não oferece cobrança nova; a que já existe continua à vista. */}
+              {data.cobranca && !(data.cobranca.kind === 'none' && data.payment_status === 'paid') && (
                 <CobrancaChip
                   venda={{
                     id: data.id,
