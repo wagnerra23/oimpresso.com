@@ -2303,9 +2303,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 > owner: wagner · priority: p1 · estimate: 4h · status: done · type: story · origin: auditoria-2026-12-30
 > blocked_by: —
 
-**Implementado em:** `Modules/ComunicacaoVisual/Tests/Feature/ComunicacaoVisualTenantIsolationTest.php`
+**Implementado em:** `Modules/ComunicacaoVisual/Tests/Feature/ComunicacaoVisualTenantIsolationTest.php`, `Modules/ComunicacaoVisual/Http/Controllers/OrcamentoController.php` (`regraMaterial`)
 
-**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ComunicacaoVisualTenantIsolationTest.php`
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ComunicacaoVisualTenantIsolationTest.php`, `Modules/ComunicacaoVisual/Tests/Feature/OrcamentoControllerTest.php`
 
 **Aceite:** (cada item tem um caso no teste)
 - [x] A lista e a busca de orçamentos trazem só os da própria empresa.
@@ -2318,6 +2318,8 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 - [x] Mudar o preço de material ou acabamento de outra empresa dá não encontrado, e o preço dela fica.
 - [x] A produção de outra empresa não aparece na lista, não termina, não se cancela e não começa daqui.
 - [x] Agendar instalação não aceita a OS nem a equipe de outra empresa.
+- [x] Calcular, gravar e salvar por cima recusam material de outra empresa mesmo com o preço digitado, e o orçamento gravado fica igual. Era o furo que os casos acharam: o servidor só conferia o dono do material quando ia buscar o preço.
+- [x] Orçamento cujo material saiu do cadastro depois continua salvando.
 
 ---
 

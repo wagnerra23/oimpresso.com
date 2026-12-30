@@ -49,6 +49,7 @@ beforeEach(function () {
  * ⚠️ Pula em SQLite (beforeEach): roda na lane MySQL `verticais-pest.yml`.
  *
  * @covers-us US-COMVIS-001
+ * @covers-us US-COMVIS-088
  *
  * @see Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController
  * @see memory/requisitos/ComunicacaoVisual/SDD-tela-orcamento-m2-v1.0.md §6 CU-CV-02/CU-CV-04/CU-CV-05
