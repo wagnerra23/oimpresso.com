@@ -23,14 +23,14 @@ import type { BusinessOpt, ConversaResumo, Rotina } from '@/Components/cockpit/s
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { cn } from '@/Lib/utils';
-import { ConvSidePanel, PropostaCard, type MensagemBackend, type Sugestao } from './Chat';
+import { PropostaCard, type MensagemBackend, type Sugestao } from './Chat';
 import { JanaAssistantUiChat } from './_components/AssistantUiChat';
 import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
 import type { UsoDaIa } from './_components/unica/PlanoDaJana';
 import AbasDoLado from './_components/unica/AbasDoLado';
 import ChamadosNaConversa from './_components/unica/ChamadosNaConversa';
-import AssuntosNaLista, { TopoDoAssunto, type AssuntoDaJana, type UltimaDoAssunto } from './_components/unica/AssuntosNaLista';
+import { TopoDoAssunto, type AssuntoDaJana, type UltimaDoAssunto } from './_components/unica/AssuntosNaLista';
 import { abrirAba, ativaDe, comoAba, esconder, fecharAba, guardarAbas, lerAbasGuardadas, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
 import { Artefato, GuardadoNaConversa } from './_components/unica/ArtefatosDaJana';
 import { Carregando, MolduraDoLado } from './_components/unica/MolduraDoLado';
@@ -43,6 +43,9 @@ import FichaAoLado, { TelasLigadas } from './_components/unica/FichaAoLado';
 import GraficoNaConversa from './_components/unica/GraficoNaConversa';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
+import ListaDeAssuntos from './_components/unica/ListaDeAssuntos';
+import { guardarAberta, lerAbertas, linhasDaLista, type Linha } from './_components/unica/linhasDaLista';
+import { guardarVista, vistas } from './_components/unica/terminadas';
 import DivisaDoLado from './_components/unica/DivisaDoLado';
 import { useDivisa } from './_components/unica/useDivisa';
 import { guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
@@ -323,6 +326,46 @@ export default function TelaUnica(daTela: Props) {
       preserveState: true,
       only: ['conversa', 'mensagens', 'sugestoesPendentes', 'assunto', 'ultimaDoAssunto'],
     });
+
+  const verTudo = () =>
+    router.get('/ia/unica', {}, {
+      preserveScroll: true,
+      preserveState: true,
+      only: ['conversa', 'mensagens', 'sugestoesPendentes', 'assunto', 'ultimaDoAssunto'],
+    });
+
+  // A lista de assuntos (UC-JUNICA-89). O que já foi aberto fica neste navegador.
+  const [abertas, setAbertas] = useState<ReadonlySet<string>>(lerAbertas);
+  const [jaVistas, setJaVistas] = useState(vistas);
+  const [escolhida, setEscolhida] = useState<{ id: number; vez: number } | null>(null);
+  const linhas = linhasDaLista({
+    dono: ehDono && chegou(props) ? props : null,
+    pegadas,
+    doResponsavel: ehDono ? [] : props.responsavel?.propostas,
+    assuntos: props.assuntosLigados ? (props.assuntos ?? []) : [],
+    recentes: conversas.recentes,
+    abertas,
+    vistas: jaVistas,
+  });
+  const abrirLinha = ({ chave, alvo }: Linha) => {
+    if (alvo.tipo === 'conversa') escolherConversa(alvo.id);
+    else {
+      setAbertas(guardarAberta(chave));
+      if (alvo.tipo === 'decisao') {
+        setEscolhida((e) => ({ id: alvo.id, vez: (e?.vez ?? 0) + 1 }));
+        // O dono vê a decisão no assunto dela (UC-JUNICA-59); quem responde por área, só em Tudo.
+        const destino = ehDono ? alvo.conversa : null;
+        if (destino !== null && destino !== conversa.id) escolherConversa(String(destino));
+        if (destino === null && props.assunto) verTudo();
+      } else {
+        const trabalho = alvo.tipo === 'trabalho' ? alvo.trabalho : null;
+        if (trabalho) setJaVistas(guardarVista(trabalho));
+        if (trabalho?.artefato_id && comArtefatos) abrirArtefato(trabalho.artefato_id, trabalho.titulo);
+        else abrir('tarefas');
+      }
+    }
+    abrirHistorico(false);
+  };
 
   // Estreito, com duas ou mais abas, elas ocupam a linha do título do painel.
   const abasEstreitas =
@@ -644,13 +687,13 @@ export default function TelaUnica(daTela: Props) {
                       {/* Em Tudo, todas as decisões; num assunto, só as dele (UC-JUNICA-59), sem a abertura do dia. */}
                       {donoAqui && (
                         <>
-                          <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} />
+                          <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} escolhida={escolhida} />
                           {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} onAbrirArtefato={comArtefatos ? abrirArtefato : undefined} />}
                         </>
                       )}
                       {noCanalChamados && <ChamadosNaConversa onQuantas={setChamadosEsperando} />}
                       {!ehDono && !props.assunto && props.responsavel && (
-                        <DecisoesDoResponsavel dados={props.responsavel} enviadas={enviadas} onAbrirFicha={setFicha} />
+                        <DecisoesDoResponsavel dados={props.responsavel} enviadas={enviadas} onAbrirFicha={setFicha} escolhida={escolhida} />
                       )}
                       {guardadoAqui && <GuardadoNaConversa a={guardadoAqui} onAbrir={(a) => setFicha(comoAba(a))} />}
                       <DesfazerNaConversa
@@ -691,32 +734,8 @@ export default function TelaUnica(daTela: Props) {
           </Inline>
           {!cabe && painel && <div className="absolute inset-0 z-10">{painel}</div>}
           {historico && (
-            <Inline ref={historicoRef} gap={0} align="stretch" data-contract="unica-historico" className="absolute inset-y-0 left-0 z-20 w-[min(300px,86%)] bg-background shadow-lg [&>aside]:w-full">
-              <ConvSidePanel
-                fixadas={conversas.fixadas}
-                recentes={conversas.recentes}
-                activeConvId={String(conversa.id)}
-                onSelectConv={escolherConversa}
-                aberto
-                estreito
-                onToggle={() => abrirHistorico(false)}
-                hrefNova="/ia/conversas/nova?volta=unica"
-                urlBusca="/ia/unica/conversas/busca"
-                topo={
-                  props.assuntosLigados && (
-                  <AssuntosNaLista
-                    assuntos={props.assuntos}
-                    conversaAtual={conversa.id}
-                    emAssunto={Boolean(props.assunto)}
-                    onAbrir={(id) => {
-                      if (id === null) router.get('/ia/unica', {}, { preserveScroll: true, preserveState: true, only: ['conversa', 'mensagens', 'sugestoesPendentes', 'assunto', 'ultimaDoAssunto'] });
-                      else escolherConversa(String(id));
-                      if (!cabe) abrirHistorico(false);
-                    }}
-                  />
-                  )
-                }
-              />
+            <Inline ref={historicoRef} gap={0} align="stretch" data-contract="unica-historico" className="absolute inset-y-0 left-0 z-20 w-[min(300px,86%)] bg-background shadow-lg">
+              <ListaDeAssuntos linhas={linhas} conversaAtual={conversa.id} onAbrir={abrirLinha} comAssuntos={Boolean(props.assuntosLigados)} />
             </Inline>
           )}
         </div>

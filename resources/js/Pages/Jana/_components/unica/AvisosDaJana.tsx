@@ -5,6 +5,7 @@
 import { Inline } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { formatValue } from '../metaFormat';
+import { tituloDoAviso } from './tituloDoAviso';
 
 export type AvisoDaJana = {
   id: number;
@@ -16,15 +17,10 @@ export type AvisoDaJana = {
   data_ref: string;
 };
 
-const pct = (n: number) => `${Math.abs(n).toFixed(0)}%`;
 const dia = (iso: string) => {
   const [a, m, d] = iso.slice(0, 10).split('-');
   return d && m && a ? `${d}/${m}` : iso;
 };
-
-function tituloDoAviso(a: AvisoDaJana): string {
-  return `${a.meta} está ${pct(a.desvio_pct)} ${a.desvio_pct < 0 ? 'abaixo' : 'acima'} do previsto`;
-}
 
 export default function AvisosDaJana({ avisos, onPerguntar }: { avisos: AvisoDaJana[]; onPerguntar?: (texto: string) => void }) {
   return (

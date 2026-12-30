@@ -133,6 +133,7 @@ on:
       - 'tests/js/jana-tela-unica-foto-nota.test.ts'
       - 'tests/js/jana-tela-unica-grafico.test.tsx'
       - 'tests/js/jana-tela-unica-lado.test.ts'
+      - 'tests/js/jana-tela-unica-lista.test.tsx'
       - 'tests/js/jana-tela-unica-pedir-tarefa.test.tsx'
       - 'tests/js/jana-tela-unica-plano.test.tsx'
       - 'tests/js/jana-tela-unica-registro.test.tsx'
@@ -178,6 +179,7 @@ on:
       - 'tests/js/jana-tela-unica-foto-nota.test.ts'
       - 'tests/js/jana-tela-unica-grafico.test.tsx'
       - 'tests/js/jana-tela-unica-lado.test.ts'
+      - 'tests/js/jana-tela-unica-lista.test.tsx'
       - 'tests/js/jana-tela-unica-pedir-tarefa.test.tsx'
       - 'tests/js/jana-tela-unica-plano.test.tsx'
       - 'tests/js/jana-tela-unica-registro.test.tsx'
@@ -240,6 +242,7 @@ jobs:
             tests/js/jana-tela-unica-foto-nota.test.ts \
             tests/js/jana-tela-unica-grafico.test.tsx \
             tests/js/jana-tela-unica-lado.test.ts \
+            tests/js/jana-tela-unica-lista.test.tsx \
             tests/js/jana-tela-unica-pedir-tarefa.test.tsx \
             tests/js/jana-tela-unica-plano.test.tsx \
             tests/js/jana-tela-unica-registro.test.tsx \

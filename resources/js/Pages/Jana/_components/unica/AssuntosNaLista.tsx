@@ -1,10 +1,8 @@
-// Assuntos (UC-JUNICA-55): no topo das conversas, Tudo primeiro e depois os assuntos da pessoa, com
-// o + para criar (até 24 letras). Cada assunto é uma conversa própria; abrir é trocar de conversa.
-// Dentro de um assunto, o nome dele no topo e, só no que a pessoa criou, Apagar assunto (com confirmação).
+// O topo da conversa de um assunto (UC-JUNICA-55): o nome dele e, só no que a pessoa criou, Apagar assunto
+// (com confirmação). Quem lista e cria assuntos é a lista de assuntos (ListaDeAssuntos.tsx, UC-JUNICA-89).
 
 import { router } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import {
   AlertDialog,
@@ -17,79 +15,18 @@ import {
   AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
 import { Button } from '@/Components/ui/button';
-import { Input } from '@/Components/ui/input';
-import { cn } from '@/Lib/utils';
 
-export type AssuntoDaJana = { id: number; nome: string; conversa_id: number; meu: boolean };
-
-const MAX_NOME_DO_ASSUNTO = 24;
-
-export default function AssuntosNaLista({
-  assuntos,
-  conversaAtual,
-  emAssunto,
-  onAbrir,
-}: {
-  /** `undefined` = ainda chegando. */
-  assuntos?: AssuntoDaJana[];
-  conversaAtual: number;
-  /** A conversa aberta é de um assunto (senão é Tudo). */
-  emAssunto: boolean;
-  onAbrir: (conversaId: number | null) => void;
-}) {
-  const [criando, setCriando] = useState(false);
-  const [nome, setNome] = useState('');
-
-  const criar = (e: FormEvent) => {
-    e.preventDefault();
-    const n = nome.trim();
-    if (!n) return;
-    router.post('/ia/unica/assuntos', { nome: n }, { onSuccess: () => { setCriando(false); setNome(''); } });
-  };
-
-  const item = (rotulo: string, ativo: boolean, abrir: () => void, chave: string) => (
-    <li key={chave}>
-      <button
-        type="button"
-        aria-current={ativo ? 'true' : undefined}
-        className={cn('w-full truncate rounded-md px-3 py-1.5 text-left text-sm hover:bg-muted', ativo && 'bg-primary/10 font-medium text-primary')}
-        onClick={abrir}
-      >
-        {rotulo}
-      </button>
-    </li>
-  );
-
-  return (
-    <Stack gap={1} data-contract="jana-assuntos" className="px-1 pb-2">
-      <Inline justify="between" gap={2} className="sb-section-h">
-        <span>Assuntos</span>
-        <Button variant="ghost" size="icon" className="size-6" aria-label="Novo assunto" title="Novo assunto" aria-expanded={criando} onClick={() => setCriando((v) => !v)}>
-          <Plus className="size-3.5" aria-hidden />
-        </Button>
-      </Inline>
-      <ul aria-label="Assuntos">
-        {item('Tudo', !emAssunto, () => onAbrir(null), 'tudo')}
-        {(assuntos ?? []).map((a) => item(a.nome, emAssunto && a.conversa_id === conversaAtual, () => onAbrir(a.conversa_id), String(a.id)))}
-      </ul>
-      {criando && (
-        <form onSubmit={criar} className="px-1">
-          <Input
-            autoFocus
-            value={nome}
-            maxLength={MAX_NOME_DO_ASSUNTO}
-            aria-label="Nome do assunto"
-            placeholder="Nome do assunto"
-            onChange={(e) => setNome(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') setCriando(false);
-            }}
-          />
-        </form>
-      )}
-    </Stack>
-  );
-}
+export type AssuntoDaJana = {
+  id: number;
+  nome: string;
+  conversa_id: number;
+  meu: boolean;
+  /** Os tipos de decisão que entram neste assunto (UC-JUNICA-59): ligam a linha da lista à conversa dele. */
+  decisoes?: string[];
+  /** A última mensagem dita ali; `null` sem nenhuma. */
+  ultima_em?: string | null;
+  criado_em?: string | null;
+};
 
 /** A última conversa do assunto, de um dia anterior a hoje (UC-JUNICA-75). */
 export type UltimaDoAssunto = { mensagem_id: number; quando: string; pergunta: string; resposta: string | null };

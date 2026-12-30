@@ -903,7 +903,8 @@ describe('tela única da Jana', () => {
     expect(barra.querySelector('[aria-label="Nova conversa"]')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
     const historico = document.querySelector('[data-contract="unica-historico"]')!;
-    expect(historico.querySelector('[aria-label="Nova conversa"]')?.getAttribute('href')).toBe('/ia/conversas/nova?volta=unica');
+    fireEvent.keyDown(within(historico as HTMLElement).getByRole('button', { name: 'Novo' }), { key: 'Enter' });
+    expect(screen.getByRole('menuitem', { name: 'Nova conversa' }).getAttribute('href')).toBe('/ia/conversas/nova?volta=unica');
   });
 
   describe('UC-JUNICA-21: procurar conversas', () => {
@@ -1275,28 +1276,31 @@ describe('UC-JUNICA-55: Assuntos', () => {
     mensagem: { status: 'pronto', texto: 'Olá', hash: 'h1', canal: 'WhatsApp', destinatario: { nome: 'Ana', celular: null }, na_lista: true },
   };
 
-  it('UC-JUNICA-55: nas conversas, o grupo Assuntos com Tudo primeiro; escolher um assunto abre a conversa dele', () => {
+  it('UC-JUNICA-55: cada assunto com conversa é uma linha da lista; escolher um abre a conversa dele', () => {
     montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: null });
     fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
-    const lista = screen.getByRole('list', { name: 'Assuntos' });
-    const nomes = Array.from(lista.querySelectorAll('button')).map((b) => b.textContent);
-    expect(nomes).toEqual(['Tudo', 'Cobrança', 'Vendas', 'Instalações']);
-    expect(lista.querySelector('[aria-current="true"]')?.textContent).toBe('Tudo');
-    fireEvent.click(screen.getByRole('button', { name: 'Cobrança' }));
+    // Os de partida sem conversa nenhuma só aparecem para quem procura; o criado pela pessoa, sempre.
+    const nomes = () => Array.from(document.querySelectorAll('[data-linha^="s:"]')).map((b) => b.getAttribute('data-linha'));
+    expect(nomes()).toEqual(['s:3']);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar conversas' }), { target: { value: 'cobranca' } });
+    expect(nomes()).toEqual(['s:1']);
+    fireEvent.click(document.querySelector('[data-linha="s:1"]')!);
     expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '21' }, expect.objectContaining({ only: expect.arrayContaining(['assunto']) }));
   });
 
   it('UC-JUNICA-55: sem Assuntos vindos do servidor, as conversas não mostram Assuntos', () => {
     montar({ ehDono: false, assuntosLigados: false, assuntos, assunto: null });
     fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
-    expect(screen.queryByRole('list', { name: 'Assuntos' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Novo assunto' })).toBeNull();
+    expect(document.querySelector('[data-linha^="s:"]')).toBeNull();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Novo' }), { key: 'Enter' });
+    expect(screen.queryByRole('menuitem', { name: 'Novo assunto' })).toBeNull();
   });
 
   it('UC-JUNICA-55: o + abre o nome do assunto (até 24 letras) e cria pelo servidor', () => {
     montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: null });
     fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Novo assunto' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Novo' }), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Novo assunto' }));
     const campo = screen.getByRole('textbox', { name: 'Nome do assunto' }) as HTMLInputElement;
     expect(campo.maxLength).toBe(24);
     fireEvent.change(campo, { target: { value: '  Brindes  ' } });
