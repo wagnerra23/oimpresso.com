@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-SHELL-27, UC-SHELL-28 e UC-SHELL-29 (resources/js/Layouts/AppShellV2.casos.md).
+// Cobre UC-SHELL-27, UC-SHELL-28, UC-SHELL-29, UC-SHELL-36 e UC-SHELL-37 (resources/js/Layouts/AppShellV2.casos.md).
 
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Notifications\AvisoDaLojaNotification;
@@ -102,4 +102,53 @@ test('UC-SHELL-29 sem entrar no sistema o sino é recusado na rota', function ()
     expect($this->getJson('/sino')->status())->toBeIn([401, 302, 419])
         ->and($this->postJson('/sino/lidas')->status())->toBeIn([401, 302, 419])
         ->and(DB::table('notifications')->where('id', $id)->value('read_at'))->toBeNull();
+});
+
+test('UC-SHELL-36 clicar num aviso marca só aquele, e só se for da própria pessoa', function () {
+    $eu = ($this->entrar)();
+    $colega = $this->usuarioComPermissoes([], $this->business);
+    $a = ($this->aviso)($eu, 'Primeiro');
+    $b = ($this->aviso)($eu, 'Segundo');
+    $doColega = ($this->aviso)($colega, 'Do colega');
+    $lidaEm = fn (string $id) => DB::table('notifications')->where('id', $id)->value('read_at');
+
+    $this->postJson('/sino/lidas', ['id' => $a])->assertOk()->assertExactJson(['nao_lidas' => 1]);
+    expect($lidaEm($a))->not->toBeNull()->and($lidaEm($b))->toBeNull();
+
+    // O id de outra pessoa não marca nada, nem o dela nem os meus.
+    $this->postJson('/sino/lidas', ['id' => $doColega])->assertOk()->assertExactJson(['nao_lidas' => 1]);
+    expect($lidaEm($doColega))->toBeNull()->and($lidaEm($b))->toBeNull();
+});
+
+test('UC-SHELL-37 o número conta só o que a lista mostra, e a lista continua em páginas', function () {
+    $eu = ($this->entrar)();
+    // Tipo que nenhum módulo sabe traduzir: não aparece na lista, então não entra no número.
+    DB::table('notifications')->insert([
+        'id' => Uuid::uuid4()->toString(), 'type' => 'App\\Notifications\\TipoQueNinguemTraduz', 'notifiable_type' => User::class,
+        'notifiable_id' => $eu->id, 'data' => '{}', 'read_at' => null, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    foreach (range(1, 23) as $i) {
+        ($this->aviso)($eu, "Aviso {$i}", '/home', null, $i);
+    }
+
+    $primeira = $this->getJson('/sino')->assertOk()->json();
+    expect($primeira['nao_lidas'])->toBe(23)
+        ->and($primeira['itens'])->toHaveCount(20)
+        ->and($primeira['itens'][0]['texto'])->toBe('Aviso 1')
+        ->and($primeira['tem_mais'])->toBeTrue()
+        ->and($this->getJson('/sino?resumo=1')->json('nao_lidas'))->toBe(23);
+
+    $segunda = $this->getJson('/sino?pagina=2')->assertOk()->json();
+    expect(array_column($segunda['itens'], 'texto'))->toBe(['Aviso 21', 'Aviso 22', 'Aviso 23'])
+        ->and($segunda['tem_mais'])->toBeFalse();
+});
+
+test('UC-SHELL-37 abrir o sino das telas antigas não marca nada como lido', function () {
+    $eu = ($this->entrar)();
+    $id = ($this->aviso)($eu, 'Ainda não li');
+
+    $this->get('/load-more-notifications?page=1')->assertOk()->assertSee('Ainda não li');
+
+    expect(DB::table('notifications')->where('id', $id)->value('read_at'))->toBeNull()
+        ->and($this->getJson('/sino?resumo=1')->json('nao_lidas'))->toBe(1);
 });
