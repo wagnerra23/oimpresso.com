@@ -370,7 +370,7 @@ th{color:var(--text-dim);font-weight:500}
 .card .bt .btn.p{flex:1 1 100%}.card .bt .btn:not(.p){flex:1 1 auto;padding-inline:6px;white-space:nowrap}
 .lc{padding-inline:12px}.lt{padding-left:12px}.campo input,.lado .campo input,.cp,.row select{font-size:16px}}
 /* toque: alvo de dedo em qualquer largura; com mouse fica compacto */
-@media(pointer:coarse),(max-width:600px){.card .bt .btn,.abre button,.lt button{min-height:44px}.hs .hi,.hs .cp,.btn.m1,.gx .btn{min-height:40px}.hl .gh button,.ht button{width:40px;height:40px}.lk{min-height:30px}.campo button{width:42px;height:42px}.t{padding-block:10px}}
+@media(pointer:coarse),(max-width:600px){.card .bt .btn,.abre button,.lt button{min-height:44px}.hs .hi,.hs .cp,.btn.m1,.gx .btn,.fo{min-height:40px}.fb{height:40px;min-width:40px}.fp{top:44px}.hl .gh button,.ht button{width:40px;height:40px}.lk{min-height:30px}.campo button{width:42px;height:42px}.t{padding-block:10px}}
 /* tela baixa (celular deitado): a altura vai para a conversa */
 @media(max-height:500px){.top,.lt{min-height:40px}.abre button,.lt button{min-height:38px}.comp .chips,.pe:not(.voz){display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -593,7 +593,7 @@ const lista=()=>{const e=$('#hs');e.hidden=!hAb;$('#abh').setAttribute('aria-exp
  /* lista de assuntos ([W] 2026-12-30): uma linha por assunto — ícone do módulo · assunto em uma linha · importância · estado (cor e forma).
     Para agrupar, o filtro em popup, que também serve de legenda dos estados */
  const marca=e=>'<span class="es '+e+'" title="'+EST[e][0]+'">'+ic(EST[e][1])+'</span>';
- const linha=x=>'<button class="hi ln e-'+x.e+'" '+x.at+(x.on?' aria-current="true"':'')+' title="'+esc(x.mod+': '+x.tit)+' · '+EST[x.e][0]+'"><span class="mi">'+ic(x.ico)+'</span><span class="nm"><span class="so-leitor">'+esc(x.mod)+': </span>'+esc(x.c)+'<span class="so-leitor">'+(x.u?', urgente':x.h?', precisa de você hoje':'')+', '+EST[x.e][0]+'</span></span>'+(x.e==='conc'?'<span class="pi"></span>':pri(x.u,x.h))+marca(x.e)+'</button>';
+ const linha=x=>'<button class="hi ln e-'+x.e+'" '+x.at+(x.on?' aria-current="true"':'')+' title="'+esc(x.mod+': '+x.tit)+' · '+EST[x.e][0]+'"><span class="mi">'+ic(x.ico)+'</span><span class="nm"><span class="so-leitor">'+esc(x.mod)+': </span>'+esc(x.c)+'<span class="so-leitor">'+(x.u?', urgente':x.h?', precisa de você hoje':'')+', '+EST[x.e][0]+'</span></span>'+(x.e==='conc'||x.e==='adi'?'<span class="pi"></span>':pri(x.u,x.h))+marca(x.e)+'</button>';
  const R=[],LUPA='M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M20 20l-4-4';
  PED.forEach((x,i)=>R.push({dia:'Hoje',o:2e9-i,k:'ped',mod:'Conferência',ico:LUPA,c:curto(x.t,20),tit:x.t,e:x.es,at:'data-ped="'+i+'"'}));
  l.forEach(a=>{if(a.k==='tudo'||a.av)return;
