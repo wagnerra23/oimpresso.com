@@ -198,7 +198,7 @@ mesmas versões, sem tabela nova (UC-JUNICA-66). Orçamento fica de fora: é ras
 com `?classico=1` de saída (UC-JUNICA-70): `/ia/conversa` e `/ia/conversas/{id}` (a mesma conversa), `/ia/metas` e
 ver/editar/criar meta (Metas ao lado, `?lado=metas`). Ficam, porque a tela única só tem o link para elas: Alertas
 (`/ia/alertas` e a configuração), Ações (`/ia/acoes`, a fila de aprovação), Memória (`/ia/memoria`, o que a Jana
-lembra). Ficam pela tabela acima: Jana Pro e Plataforma (`/ia/superadmin/metas`). Falta: Decisões do dia e Tarefas
+lembra). Ficam pela tabela acima: Jana Pro (a tela Plataforma foi excluída por [W] em 2026-12-30). Falta: Decisões do dia e Tarefas
 (`/forja/motor`, rotas da Forja) e trazer Alertas, Ações e Memória para dentro da tela única antes de levá-las.
 
 **Estado em 2026-12-17, etapa 5.** O lembrete de orçamento parado (`lembrar_orcamento`) passa a sair com o sim

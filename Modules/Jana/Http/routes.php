@@ -289,9 +289,6 @@ Route::group(
         // jana_*). O controller lia ZERO tabela e só apontava pra /ia/admin/governanca.
         // Rota + RegrasController + Page + charter + scorecard apagados.
 
-        // ---- Superadmin (metas da plataforma, ver adr/arq/0001) ------------
-        Route::get('/superadmin/metas',                    'SuperadminController@metas')->name('jana.superadmin.metas');
-
         // ---- Custos de IA MOVIDO pra Modules/Governance (ADR 0366 §D-B) ------
         // US-COPI-070 saiu daqui em 2026-08-05: o `Chat.charter.md` já mandava
         // "custo vai pra /governance — Wagner-only", e a 0366 §D-B ratificou.

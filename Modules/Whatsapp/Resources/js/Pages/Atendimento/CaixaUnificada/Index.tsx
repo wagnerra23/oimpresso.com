@@ -29,7 +29,7 @@ import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, Deferred, Head } from '@inertiajs/react';
-import { Centrifuge } from 'centrifuge';
+import { TEMPO_REAL_PUBLICACAO } from '@/Lib/tempo-real';
 import { CircleHelp, Loader2, Plug } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -131,7 +131,7 @@ export default function CaixaUnificadaIndex({
   queuesAdmin, canManageQueues, canAssign,
   businessId: _businessId,
   statusFilter, channelTypeFilter, accountFilter, queueFilter, q,
-  thread, messages, customerContext, centrifugoConfig, unhealthyChannels,
+  thread, messages, customerContext, unhealthyChannels,
   queues, defaultQueue: _defaultQueue,
   within24h, unlinked, mediaInbound24h, inboundAging, orderBy, activeTagIds, broadcastDisparoHabilitado = false,
   atendimento, avisos = [], minhaPresenca = { ausente: false, motivo: null }, digitando = [],
@@ -173,13 +173,11 @@ export default function CaixaUnificadaIndex({
 
   // Centrifugo real-time (US-WA-068 anti-flash com preserveScroll + preserveState)
   useEffect(() => {
-    if (!centrifugoConfig) return;
-
-    const c = new Centrifuge(centrifugoConfig.wsUrl, { token: centrifugoConfig.token });
-
+    // A conexão é a do layout (UC-SHELL-32), uma só por aba: a Caixa escuta o que ela repassa.
     // US-WA-069 — o servidor inscreve a conexão nos canais que o token lista (só os liberados
     // para este usuário). A tela não escolhe canal: escuta o que chegar na conexão.
-    c.on('publication', (ctx: { data: Record<string, unknown> }) => {
+    const aoReceber = (evento: Event) => {
+      const ctx = { data: (evento as CustomEvent<Record<string, unknown>>).detail ?? {} };
       // UC-CXU-24 — troca de conversa em curso: a recarga voltaria com a URL antiga.
       if (!guardaTroca.podeRecarregar()) return;
       // US-WA-308 realtime — saúde de canal: o webhook publica `whatsmeow.*` em
@@ -222,14 +220,14 @@ export default function CaixaUnificadaIndex({
           preserveState: true,
         });
       }
-    });
+    };
 
-    c.connect();
+    window.addEventListener(TEMPO_REAL_PUBLICACAO, aoReceber);
 
     return () => {
-      c.disconnect();
+      window.removeEventListener(TEMPO_REAL_PUBLICACAO, aoReceber);
     };
-  }, [centrifugoConfig?.token, centrifugoConfig?.wsUrl, thread?.id]);
+  }, [thread?.id]);
 
   // Polling fallback 5s — defense in depth (US-WA-066)
   // SEMPRE roda em paralelo ao WSS; cliente real cancelou contrato por msg perdida.

@@ -45,6 +45,5 @@ return [
         // useAutoModuleNav (este topnav vem antes da Forja no Object.values),
         // fazendo as telas absorvidas mostrarem o nav do Copiloto em vez do hub
         // Forja. Agora o hub Forja (core_topnavs['Forja']) é dono de /team-mcp/*.
-        ['label' => 'copiloto::copiloto.menu.plataforma', 'href' => '/ia/superadmin/metas', 'icon' => 'Building2',       'can' => 'jana.superadmin'],
     ],
 ];

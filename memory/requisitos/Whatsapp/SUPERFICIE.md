@@ -98,6 +98,7 @@ module: Whatsapp
 - [CanalDeTempoReal.php](../../../Modules/Whatsapp/Services/Centrifugo/CanalDeTempoReal.php)
 - [CentrifugoPublisher.php](../../../Modules/Whatsapp/Services/Centrifugo/CentrifugoPublisher.php)
 - [CentrifugoTokenIssuer.php](../../../Modules/Whatsapp/Services/Centrifugo/CentrifugoTokenIssuer.php)
+- [TempoRealDoLayout.php](../../../Modules/Whatsapp/Services/Centrifugo/TempoRealDoLayout.php)
 - [ApagaConversasDaPessoa.php](../../../Modules/Whatsapp/Services/Contacts/ApagaConversasDaPessoa.php)
 - [ConversaDoNumero.php](../../../Modules/Whatsapp/Services/Contacts/ConversaDoNumero.php)
 - [ConversationContactLinker.php](../../../Modules/Whatsapp/Services/Contacts/ConversationContactLinker.php)
