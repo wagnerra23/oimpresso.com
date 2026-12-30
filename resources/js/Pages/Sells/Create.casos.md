@@ -5,9 +5,10 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-29"
+last_run: "2026-12-30"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-30 (G-6, data UTC): o número da venda e o saldo com dois caixas juntos (UC-VNUM-03, novo), já com as mudanças de #13648 e #13572 na tela. Prova: lanes sells-pest e simultaneas-mariadb-pest do #13662. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: o desconto já dado e o limite de quem reabre (UC-VALC-05, novo). A tela só muda na V3; a Create.tsx não mudou. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): o rodapé do rascunho (UC-S18, novo) e o nome das formas livres (UC-S16, texto ampliado). Com PIX como nome da primeira vaga livre, o atalho do UC-S09 também a oferece. O envio não muda. -->
 
