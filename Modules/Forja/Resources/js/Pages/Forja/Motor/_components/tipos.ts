@@ -322,4 +322,5 @@ export const ROTULO_TIPO_ROTINA: Record<RotinaDoDono['tipo'], string> = {
 };
 
 // Contagem de propostas por objetivo (Caixa, Vendas, Entrega...).
-export type Objetivo = { chave: string; rotulo: string; total: number; rs_em_jogo: number };
+/** `hoje`: quantas das `total` o motor marcou para avisar agora ou no resumo do dia. */
+export type Objetivo = { chave: string; rotulo: string; total: number; hoje?: number; rs_em_jogo: number };

@@ -33,6 +33,8 @@ Desde a destilação anterior (2026-10-02): o chat da Jana chegou ao app (tela 2
 
 Atualização manual em 2026-12-16 (o destilador não rodou desde 2026-10-14): a tela única ganhou perguntas prontas, o aviso de que a IA pode errar e Ctrl+Enter no Sim (#12577), o "Desfazer" do prazo também na conversa (#12574), "Você deixou para depois" em Tarefas (#12580), "Peça uma tarefa" em Com a Jana (#12581), "Avisos da Jana" em Tarefas (#12586), "Sugestões da Jana" em Tarefas (#12594) e, no detalhe da tarefa, ao vivo, orientar e assumir (#12590).
 
+Atualização manual em 2026-12-30: na tela única, o botão Tarefas segue contando as decisões em aberto e ganhou uma bolinha quando o motor marcou alguma para hoje (UC-JUNICA-87).
+
 Atualização manual em 2026-12-30 (faixa do alto): com o menu por ramo, Memória, Metas, Conectar meu Claude e Jana Pro deixaram de ser abas e ficam em Ajustes da tela única; Decisões fica em Tarefas, e a mesa da equipe, no botão "Aprovar" da Equipe. As telas seguem abrindo pelo endereço e pela busca.
 
 ## Proveniência (destilado de)
