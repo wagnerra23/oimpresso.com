@@ -20,7 +20,9 @@
         <span class="label label-warning notifications_count">@if (!empty($total_unread)){{$total_unread}}@endif</span>
     </a>
     <ul class="dropdown-menu !tw-p-2 !tw-w-80 tw-absolute !tw-right-0 !tw-z-10 !tw-mt-2 !tw-origin-top-right !tw-bg-white !tw-rounded-lg !tw-shadow-lg !tw-ring-1 !tw-ring-gray-200 !focus:tw-outline-none" style="left: auto !important ; height:90vh; overflow-y: scroll;">
-        <!-- <li class="header">You have 10 unread notifications</li> -->
+        <li class="tw-flex tw-justify-end tw-px-2 tw-pb-1">
+            <a href="#" class="marcar_notificacoes_lidas tw-text-sm">Marcar todas como lidas</a>
+        </li>
         <li>
             <!-- inner menu: contains the actual data -->
 

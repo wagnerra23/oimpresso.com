@@ -11,6 +11,8 @@ last_run: "2026-12-30"
 
 > ℹ️ **`last_run` 2026-12-28 → 2026-12-30 (G-6).** Entram o UC-JUNICA-95 e o UC-JUNICA-96 (dados da lista de assuntos, sem mudar a forma da tela). Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
 
+> ℹ️ **`last_run` 2026-12-28 → 2026-12-30 (G-6).** Entra o UC-JUNICA-97 (vários títulos num botão só), com spec próprio; os UC-JUNICA-16, 23 e 26 foram ajustados e os testes deles rodaram verdes. Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
+
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6).** A tela mudou na main com o [#13296](https://github.com/wagnerra23/oimpresso.com/pull/13296): o menu saiu do JSX para `Page.layout`, sem mudar o que a tela mostra. Conferido em 2026-12-23: 321 testes de tela em `tests/` que citam a Jana verdes. Pest não rodou local: o veredito é o das lanes do PR. Nenhum `Status` de UC mudou.
 
 > ℹ️ **`last_run` 2026-12-18 → 2026-12-21 (G-6).** A tela mudou na main com o [#12889](https://github.com/wagnerra23/oimpresso.com/pull/12889) (a conversa de quem responde por uma área, UC-JUNICA-85). Conferido contra a tela de hoje: este PR acrescenta o UC-JUNICA-86 (Com a equipe), com casos novos no `jana-tela-unica.test.tsx` e no `jana-tela-unica-com-a-equipe.test.tsx`, verdes. Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
@@ -136,7 +138,7 @@ cartão abrir vem do motor, nunca do texto da IA; quem não é dono não monta n
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `FichaAoLadoTest`)
 
 **Aceite:** Em "Ver detalhes" da decisão, cada título que pesou abre ao lado, com o dado usado em destaque e o
-link para a tela do Financeiro. A conversa continua no lugar; "Voltar" traz o painel que estava aberto. Só
+link para a tela do Financeiro. Com vários títulos, eles abrem pela lista (UC-JUNICA-97). A conversa continua no lugar; "Voltar" traz o painel que estava aberto. Só
 mostra o que a pessoa já podia ver na Visão Unificada, na empresa da sessão; fora disso a resposta é uma só.
 
 **Regressão que defende:** mostrar título de outra empresa ou a quem só pode ver o outro tipo de conta.
@@ -232,7 +234,8 @@ saber por quê.
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
 **Aceite:** Na decisão dentro da conversa, os registros em que ela se apoia (título, cliente, venda, OS) aparecem
-como botões à vista, sem abrir "Ver detalhes". Tocar num deles abre o registro ao lado, numa aba.
+como botões à vista, sem abrir "Ver detalhes". Tocar num deles abre o registro ao lado, numa aba. Vários títulos
+ficam num botão só (UC-JUNICA-97).
 
 ## UC-JUNICA-27 — Atalhos de teclado
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
@@ -1362,3 +1365,17 @@ Status: 🧪 (`SugestaoDonoTest`, `UC-JMETA-02 …`)
 **Aceite:** Dois cliques em escolher abrem a mesma meta e criam uma só · E sugestão rejeitada não vira meta depois, nem a
 escolhida pode ser rejeitada · E meta, período e fonte são gravados juntos ou nenhum é.
 
+## UC-JUNICA-97 — [T0] Vários títulos da decisão num botão só, com a lista ao lado
+Status: 🧪 (`tests/js/jana-tela-unica-titulos.test.tsx`, os `UC-JUNICA-97 …`)
+
+**Aceite:** Com um título, o botão abre o título (UC-JUNICA-16). Com dois ou mais de mesmo nome, há um botão só,
+"Ver os N títulos", que abre ao lado uma aba com uma linha por título: número, "Vencimento" ou "Venceu em" com a data,
+a parcela quando há, e o valor. Tocar numa linha abre aquele título na aba dele; a lista continua na dela. Cada linha é
+lida pela porta da ficha (`/ia/unica/ficha/titulo/{id}`), que confere empresa e permissão: o que a pessoa não pode ver
+não mostra número, data nem valor, e a lista só diz quantos não aparecem, com a resposta única das fichas. Lê dez por
+vez. O que falhou avisa e deixa tentar de novo. A aba volta com as outras (UC-JUNICA-67) guardando os ids, nunca valor,
+e fica fora da conferência de rascunho ao sair. Cliente, venda, produto e título que já vem com número (na resposta da
+conversa) seguem com o botão deles. Vale na conversa e em Tarefas. Fonte: pedido do [W] em 2026-12-30.
+
+**Regressão que defende:** a cobrança com sete parcelas iguais mostrar quatro botões "Título de R$ …" idênticos e
+"Mais 3", sem dizer qual é qual; ou a lista mostrar título a quem não pode vê-lo.

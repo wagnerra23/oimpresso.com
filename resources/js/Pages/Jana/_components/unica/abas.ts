@@ -7,7 +7,11 @@ import type { RegistroLigado } from './motor';
 export const MAX_ABAS = 3;
 
 /** O registro numa aba. `naTela`: a pessoa pediu este registro na conversa, e ele abre direto na tela (UC-JUNICA-31). */
-export type RegistroAberto = RegistroLigado & { naTela?: true };
+export type RegistroAberto = RegistroLigado & {
+  naTela?: true;
+  /** Só na aba da lista de títulos (UC-JUNICA-97): os ids, na ordem da decisão. */
+  itens?: number[];
+};
 
 /** `ultima`: a aba que estava à vista antes de esconder, para o celular voltar a ela (UC-JUNICA-40). */
 export type AbasDaConversa = { abas: RegistroAberto[]; ativa: string | null; ultima?: string | null };
@@ -18,12 +22,12 @@ export const chaveDe = (r: RegistroLigado) => `${r.tipo}-${r.id}`;
 
 /**
  * Abre o registro: se já tem aba, vai para ela; senão entra no fim e a mais antiga sai. Pedido na conversa
- * (`naTela`), a aba que já existia passa a abrir na tela.
+ * (`naTela`), a aba que já existia passa a abrir na tela; a lista de títulos passa a ser a de agora.
  */
 export function abrirAba(e: AbasDaConversa, r: RegistroAberto): AbasDaConversa {
   const k = chaveDe(r);
   const ja = e.abas.some((a) => chaveDe(a) === k);
-  const abas = !ja ? [...e.abas, r].slice(-MAX_ABAS) : r.naTela ? e.abas.map((a) => (chaveDe(a) === k ? { ...a, naTela: true as const } : a)) : e.abas;
+  const abas = !ja ? [...e.abas, r].slice(-MAX_ABAS) : r.itens ? e.abas.map((a) => (chaveDe(a) === k ? r : a)) : r.naTela ? e.abas.map((a) => (chaveDe(a) === k ? { ...a, naTela: true as const } : a)) : e.abas;
   return { abas, ativa: k };
 }
 
@@ -53,8 +57,16 @@ export const TIPO_ARTEFATO = 'artefato';
 
 export const comoAba = (a: ArtefatoDaJana): RegistroLigado => ({ tipo: TIPO_ARTEFATO, id: a.id, rotulo: a.titulo, valor: null, destaque: null });
 
+/** A aba com os títulos de uma decisão (UC-JUNICA-97). É uma lista, não um registro: cada título abre na aba dele. */
+export const TIPO_TITULOS = 'titulos';
+
+export const comoTitulos = (titulos: RegistroLigado[]): RegistroAberto | null => {
+  const itens = [...new Set(titulos.map((t) => t.id))];
+  return itens[0] === undefined ? null : { tipo: TIPO_TITULOS, id: itens[0], rotulo: `${itens.length} títulos`, valor: null, destaque: null, itens };
+};
+
 /** Os registros de módulo entre as abas: o que pode ter ficha ou rascunho no servidor. */
-export const soRegistros = (abas: RegistroAberto[]) => abas.filter((a) => a.tipo !== TIPO_ARTEFATO);
+export const soRegistros = (abas: RegistroAberto[]) => abas.filter((a) => a.tipo !== TIPO_ARTEFATO && a.tipo !== TIPO_TITULOS);
 
 // Abas guardadas no navegador, por conversa (UC-JUNICA-67): trocar de conversa por uma visita inteira
 // (Nova conversa, recarregar, chegar de outra tela) desmonta a página, e o estado da tela some com ela.
@@ -63,7 +75,7 @@ export const soRegistros = (abas: RegistroAberto[]) => abas.filter((a) => a.tipo
 const CHAVE_ABAS = 'oimpresso.jana.abas';
 const MAX_CONVERSAS = 20;
 
-type Guardada = { abas: { tipo: string; id: number; rotulo: string; naTela?: true }[]; ultima: string | null };
+type Guardada = { abas: { tipo: string; id: number; rotulo: string; naTela?: true; itens?: number[] }[]; ultima: string | null };
 
 function guarda(): Storage | null {
   try {
@@ -75,7 +87,9 @@ function guarda(): Storage | null {
 
 const ehAba = (a: unknown): a is Guardada['abas'][number] => {
   const r = a as Record<string, unknown> | null;
-  return !!r && typeof r.tipo === 'string' && Number.isInteger(r.id) && typeof r.rotulo === 'string';
+  if (!r || typeof r.tipo !== 'string' || !Number.isInteger(r.id) || typeof r.rotulo !== 'string') return false;
+  // A lista de títulos só volta com os ids dela.
+  return r.tipo !== TIPO_TITULOS || (Array.isArray(r.itens) && r.itens.length > 0 && r.itens.every(Number.isInteger));
 };
 
 /** Volta escondidas: a pessoa vê as abas e escolhe; no celular, "Tela" volta à última vista (UC-JUNICA-40). */
@@ -92,7 +106,7 @@ export function lerAbasGuardadas(): Record<number, AbasDaConversa> {
     const abas = Array.isArray(g?.abas) ? g.abas.filter(ehAba).slice(-MAX_ABAS) : [];
     if (!/^\d+$/.test(conversa) || abas.length === 0) continue;
     saida[Number(conversa)] = {
-      abas: abas.map((a) => ({ tipo: a.tipo, id: a.id, rotulo: a.rotulo, valor: null, destaque: null, ...(a.naTela ? { naTela: true as const } : {}) })),
+      abas: abas.map((a) => ({ tipo: a.tipo, id: a.id, rotulo: a.rotulo, valor: null, destaque: null, ...(a.naTela ? { naTela: true as const } : {}), ...(a.tipo === TIPO_TITULOS ? { itens: a.itens } : {}) })),
       ativa: null,
       ultima: typeof g.ultima === 'string' ? g.ultima : null,
     };
@@ -108,7 +122,7 @@ export function guardarAbas(por: Record<number, AbasDaConversa>) {
   const saida: Record<string, Guardada> = {};
   for (const [conversa, e] of cheias) {
     saida[conversa] = {
-      abas: e.abas.map((a) => ({ tipo: a.tipo, id: a.id, rotulo: a.rotulo, ...(a.naTela ? { naTela: true as const } : {}) })),
+      abas: e.abas.map((a) => ({ tipo: a.tipo, id: a.id, rotulo: a.rotulo, ...(a.naTela ? { naTela: true as const } : {}), ...(a.itens ? { itens: a.itens } : {}) })),
       ultima: e.ativa ?? e.ultima ?? null,
     };
   }

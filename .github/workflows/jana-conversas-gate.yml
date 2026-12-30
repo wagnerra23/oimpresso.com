@@ -139,6 +139,7 @@ on:
       - 'tests/js/jana-tela-unica-registro.test.tsx'
       - 'tests/js/jana-tela-unica-selo.test.tsx'
       - 'tests/js/jana-tela-unica-sugestoes.test.tsx'
+      - 'tests/js/jana-tela-unica-titulos.test.tsx'
       - 'tests/js/jana-tela-unica-voz.test.tsx'
       - 'tests/js/jana-chat-registros-da-resposta.test.tsx'
       - 'tests/js/jana-desfazer-na-conversa.test.tsx'
@@ -185,6 +186,7 @@ on:
       - 'tests/js/jana-tela-unica-registro.test.tsx'
       - 'tests/js/jana-tela-unica-selo.test.tsx'
       - 'tests/js/jana-tela-unica-sugestoes.test.tsx'
+      - 'tests/js/jana-tela-unica-titulos.test.tsx'
       - 'tests/js/jana-tela-unica-voz.test.tsx'
       - 'tests/js/jana-chat-registros-da-resposta.test.tsx'
       - 'tests/js/jana-desfazer-na-conversa.test.tsx'
@@ -248,6 +250,7 @@ jobs:
             tests/js/jana-tela-unica-registro.test.tsx \
             tests/js/jana-tela-unica-selo.test.tsx \
             tests/js/jana-tela-unica-sugestoes.test.tsx \
+            tests/js/jana-tela-unica-titulos.test.tsx \
             tests/js/jana-tela-unica-voz.test.tsx \
             tests/js/jana-chat-registros-da-resposta.test.tsx \
             tests/js/jana-desfazer-na-conversa.test.tsx \
