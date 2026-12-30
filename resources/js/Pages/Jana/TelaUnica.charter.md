@@ -56,6 +56,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões estão em aberto, com uma bolinha quando alguma é para hoje (UC-JUNICA-87).
 - No celular, a barra tem um ícone só, que abre Tarefas, Artefatos (quando há), Ajustes e Conversas.
 - No celular, o que abre ao lado cobre a conversa; o fechar é "Voltar à conversa" (o texto digitado fica) e "Tela" na barra volta à última tela vista (UC-JUNICA-40).
+- Toda configuração da Jana se abre por Ajustes: Metas, o que ela lembra, Conectar meu Claude e o Plano. Com o menu por ramo, nenhuma delas é aba do alto, nem Decisões, que é Tarefas (UC-JUNICA-88).
 - Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.
 - Em Ajustes, a seção Plano diz o plano da Jana pelo pacote da empresa e o uso do mês; no Pro, contra a franquia que vem do servidor. Sem o Pro, abre ali o comparativo. Sem teste grátis por enquanto (UC-JUNICA-49).
 - Tarefas tem duas listas, Com você e Com a Jana; o resto fica recolhido.
