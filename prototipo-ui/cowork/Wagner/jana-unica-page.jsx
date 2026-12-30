@@ -118,17 +118,17 @@ h1{font-size:var(--t3);font-weight:600}
 .hs .hi svg{width:17px;height:17px;flex:none}
 /* lista por dia: ícone de prioridade, nome e prévia da última mensagem; à direita a setinha das tarefas e o número.
    Negrito = mensagem não lida. Módulo sem movimento vai para Outros módulos */
-.hn{display:flex;align-items:center;gap:4px;border-radius:8px;padding:0 8px 0 6px}.hn:hover{background:var(--bg-2)}.hn[data-on]{background:var(--accent-soft)}
+.hn{display:flex;align-items:center;gap:4px;border-radius:8px;padding:0 8px 0 0}.hn:hover{background:var(--bg-2)}.hn[data-on]{background:var(--accent-soft)}
 .pi{flex:none;width:16px;height:16px;display:grid;place-items:center}.hs .pi svg{width:15px;height:15px}.pi.u{color:var(--neg)}.pi.h{color:var(--warn)}.hs .hi .pi{flex:none}
-.hs .hn .hi{flex:1 1 auto;width:auto;background:none;flex-direction:column;align-items:stretch;gap:0;padding:5px 4px}
+.hs .hn .hi{flex:1 1 auto;width:auto;background:none;flex-direction:column;align-items:stretch;gap:0;padding-block:5px}
 .hs .hi .nm{display:block;flex:none;font-weight:400}.hs .hi .nm.nl{font-weight:600;color:var(--text)}
 .hs .hi .pv{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:var(--text-dim);font-weight:400}
 .r2{flex:none;display:flex;align-items:center;gap:1px}.r2 b{min-width:12px;text-align:right;font-size:var(--t1);font-weight:500;color:var(--warn)}
 .hs .hi b.nv{color:var(--text-dim)}
 .sx{flex:none;width:20px;height:22px;border:0;background:none;padding:0;display:grid;place-items:center;color:var(--text-dim);border-radius:6px}.sx:hover{color:var(--text)}
 .sx .seta,.om .seta{width:13px;height:13px;transition:transform .2s var(--ease)}.sx[aria-expanded=true] .seta,.om[aria-expanded=true] .seta{transform:rotate(90deg)}
-.hs .hi.fi{padding-left:26px;min-height:28px;gap:6px}.dh .hi{padding-left:30px}
-.hs .hi.om{color:var(--text-dim)}.hs .hi.om span{flex:0 1 auto}.hs .hi.om small{flex:1}.omf .hi{padding-left:30px;color:var(--text-dim)}
+.hs .hi.fi{padding-left:22px;min-height:28px;gap:6px}
+.hs .hi.om{color:var(--text-dim)}.hs .hi.om span{flex:0 1 auto}.hs .hi.om small{flex:1}.omf .hi{padding-left:22px;color:var(--text-dim)}
 .mt{display:flex;align-items:baseline;gap:14px}.mt .hora{margin-left:auto}
 .lk.de{display:block;font-size:var(--t1)}
 .pe.voz{display:block!important;color:var(--accent-tx)}
@@ -565,10 +565,10 @@ const lista=()=>{const e=$('#hs');e.hidden=!hAb;$('#abh').setAttribute('aria-exp
  const l=ASS.filter(a=>!a.nova&&tem(a)&&(!VIS||a.k==='tudo'||a.d?.some(i=>vejo(DEC[i]))));
  /* prioridade por ícone: triângulo vermelho = urgente · relógio amarelo = precisa de você hoje · nada = só para saber */
  const pri=(u,h)=>u?'<span class="pi u" title="Urgente">'+ic('M12 4l9 16H3zM12 10v4M12 17v.1')+'</span>':h?'<span class="pi h" title="Precisa de você hoje">'+ic(REL)+'</span>':'<span class="pi"></span>';
- /* linha de canal: ícone, nome (negrito se há mensagem não vista) e a prévia embaixo; à direita a setinha das tarefas e o número. Sem hora: o dia e a ordem já dizem */
+ /* linha de canal: nome (negrito se há mensagem não vista) e a prévia embaixo; à direita a setinha das tarefas, o número e, na ponta, o ícone de prioridade, como na barra de sessões do Code ([W] 2026-12-30). Sem hora: o dia e a ordem já dizem */
  const ramo=a=>{const f=a.d?abertas().filter(d=>a.d.includes(d.id)):[],ab=RAMO.has(a.k)||!!q,n=f.length,nl=a.nl||AVS.some(x=>x.as===a.k&&!x.l),u=f.some(d=>d.u),h=f.some(d=>d.h);
-  return '<div class="hn"'+(a.k===as?' data-on':'')+'>'+pri(u,h)+'<button class="hi" data-as="'+a.k+'" title="'+esc(a.n)+'"'+(a.k===as?' aria-current="true"':'')+'><span class="nm'+(nl?' nl':'')+'">'+esc(a.n)+'<span class="so-leitor">'+(u?', urgente':h?', precisa de você hoje':'')+(nl?', mensagem não lida':'')+'</span></span><small class="pv">'+esc(a.up||'')+'</small></button>'+(n?'<span class="r2"><button class="sx" data-a="ramo" data-k="'+a.k+'" aria-expanded="'+ab+'" aria-label="'+(ab?'Recolher as tarefas de ':'Ver as tarefas de ')+esc(a.n)+'">'+SETA+'</button><b aria-label="'+pl(n,'tarefa espera','tarefas esperam')+' você">'+n+'</b></span>':'')+'</div>'
-  +(ab?f.map(d=>'<button class="hi fi" data-tr="'+a.k+'|'+d.id+'"'+(as===a.k&&d.id===atual?' aria-current="true"':'')+' title="'+esc(d.t)+'">'+pri(d.u,d.h)+'<span>'+d.t+'</span></button>').join(''):'');};
+  return '<div class="hn"'+(a.k===as?' data-on':'')+'><button class="hi" data-as="'+a.k+'" title="'+esc(a.n)+'"'+(a.k===as?' aria-current="true"':'')+'><span class="nm'+(nl?' nl':'')+'">'+esc(a.n)+'<span class="so-leitor">'+(u?', urgente':h?', precisa de você hoje':'')+(nl?', mensagem não lida':'')+'</span></span><small class="pv">'+esc(a.up||'')+'</small></button>'+(n?'<span class="r2"><button class="sx" data-a="ramo" data-k="'+a.k+'" aria-expanded="'+ab+'" aria-label="'+(ab?'Recolher as tarefas de ':'Ver as tarefas de ')+esc(a.n)+'">'+SETA+'</button><b aria-label="'+pl(n,'tarefa espera','tarefas esperam')+' você">'+n+'</b></span>':'')+pri(u,h)+'</div>'
+  +(ab?f.map(d=>'<button class="hi fi" data-tr="'+a.k+'|'+d.id+'"'+(as===a.k&&d.id===atual?' aria-current="true"':'')+' title="'+esc(d.t)+'"><span>'+d.t+'</span>'+pri(d.u,d.h)+'</button>').join(''):'');};
  /* módulos sem movimento: recolhidos no fim, para a lista mostrar só onde aconteceu algo */
  const outros=x=>{if(!x.length)return '';const ab=RAMO.has('outros')||!!q;return '<button class="hi om" data-a="ramo" data-k="outros" aria-expanded="'+ab+'"><span>Outros módulos</span><small>'+x.length+'</small>'+SETA+'</button>'+(ab?'<div class="omf">'+x.map(it).join('')+'</div>':'');};
  /* uma linha do tempo só: canais e conversas antigas juntos, por dia; dentro do dia, a última mensagem em cima */
