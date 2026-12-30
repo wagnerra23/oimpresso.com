@@ -210,7 +210,8 @@ it('UC-CAPTX-11 · a IA só devolve rascunho para copiar, sem documento no pedid
     app()->instance(LimiteDeIa::class, $limite);
     config(['captacao.robo_editais.provider' => 'anthropic']);
     DB::table('contacts')->insert(['business_id' => $this->b, 'type' => 'customer', 'name' => 'Ozilda Quirino', 'mobile' => '', 'created_by' => $this->u->id, 'created_at' => now(), 'updated_at' => now()]);
-    $p = ($this->projeto)();
+    // título fixo: o uniqid() começa pela hora em hexadecimal e às vezes contém o "529" procurado abaixo
+    $p = ($this->projeto)(['titulo' => 'Projeto Fixture']);
     $antes = $p->fresh()->getAttributes();
     ($this->acao)("projetos/{$p->id}/rascunho", ['parte' => 'justificativa', 'dados' => 'curto'])->assertSessionHasErrors();
     ($this->acao)("projetos/{$p->id}/rascunho", ['parte' => 'justificativa', 'dados' => 'Atendemos mulheres do bairro. Contato: pessoa@exemplo.com. OZILDA QUIRINO tem lúpus, RG 4.555.666, fone 48 9 9111 2233, CPF 529 982 247 25, Rua das Acácias, 120.'])->assertSessionHasNoErrors();
