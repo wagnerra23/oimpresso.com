@@ -3895,7 +3895,7 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "RecursosController + Services/RecursosDaGrafica",
-      "desc": "PUT /comunicacao-visual/api/recursos/{recurso}, US-COMVIS-024 · UC-CVMUD-01)"
+      "desc": "PUT /comunicacao-visual/api/recursos/{recurso}, US-COMVIS-024 e 088 · UC-CVMUD-01, 21..23)"
     },
     {
       "id": "component:ComunicacaoVisual/RedeController + Services/CampanhaEmRede, PlanilhaDaRede",
