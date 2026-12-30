@@ -2351,3 +2351,41 @@ Estende o menu da US-WA-324: mesmas guardas e mesmo envio. O que dizer vem do m�
 5. PARAR vale até VOLTAR.
 6. Mensagens seguidas recebem uma resposta só, e a mesma mensagem nunca é respondida duas vezes.
 7. Cada resposta fica em `whatsapp_robo_registros`; nada de outra empresa é lido (Tier 0, ADR 0093).
+
+### US-WA-336 · Daemon reconecta sozinho e não perde entrega pendente quando reinicia
+
+**Implementado em:** _pendente_
+
+> owner: wagner · priority: p1 · estimate: 8h · status: todo · type: story
+> origem: auditoria de 2026-12-30, sessão `2026-12-30-whatsapp-client-outdated-9-dias` (achados 3, 4 e 7)
+
+1. Canal `whatsapp_whatsmeow` ativo que a sonda marca como desconectado recebe tentativa de reconexão automática. Hoje a
+   sonda só marca; o comando de reconciliação é do driver antigo e não está agendado.
+2. Entrega de webhook pendente sobrevive a reinício do daemon. Hoje a retentativa vive em memória (5 tentativas, base de 30 s).
+3. Histórico local do daemon ligado nos usuários, para o `whatsapp:whatsmeow-importar-historico` ter de onde ler.
+4. Teste: canal desconectado volta sem clique; reinício com entrega pendente não perde mensagem.
+
+### US-WA-337 · Build vencida do daemon aparece na tela e no aviso, com o motivo
+
+**Implementado em:** _pendente_
+
+> owner: wagner · priority: p1 · estimate: 6h · status: todo · type: story
+> origem: auditoria de 2026-12-30, sessão `2026-12-30-whatsapp-client-outdated-9-dias` (achado 5; LC-37, candidato b)
+
+1. Quando o daemon recebe `Client outdated`, o botão Conectar diz que a versão do daemon venceu, em vez de `500 failed to Connect`.
+2. O aviso de canal caído no sino diz o motivo quando ele é conhecido.
+3. Aviso antecipado por idade da build fixada (prazo de revisão do runbook: 60 dias).
+4. O healthcheck do container mede a conexão com o WhatsApp, não só a porta.
+
+### US-WA-338 · Segredo do webhook troca por comando e sai dos logs; backup das sessões fora do servidor
+
+**Implementado em:** _pendente_
+
+> owner: wagner · priority: p2 · estimate: 6h · status: todo · type: story
+> origem: auditoria de 2026-12-30, sessão `2026-12-30-whatsapp-client-outdated-9-dias` (achados 6, 8 e 9)
+
+1. Comando idempotente troca o segredo do webhook: grava o novo, regrava a URL em cada usuário do daemon e aceita o antigo
+   por uma janela curta, para não emudecer o canal (incidente de 2026-09-02).
+2. O segredo deixa de ir na URL; em timeout o daemon grava a URL inteira no log.
+3. Backup de `/srv/backup/whatsmeow` copiado para fora do CT 100 e restauração testada uma vez.
+4. Decisão [W]: canal reserva para a empresa 1, hoje dispensada do fallback.

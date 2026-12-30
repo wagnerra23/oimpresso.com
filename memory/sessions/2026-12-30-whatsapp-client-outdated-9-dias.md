@@ -71,7 +71,9 @@ Não medido: por que este deploy respondeu 403 (os anteriores respondiam 503 e c
 ## Pendências
 
 - Entregar o alerta de canal caído no sino da equipe e repetir enquanto durar (achado 1). É a defesa que falta para a LC-37 sair de "sem gate".
-- Servidor: trocar `:latest` pelo digest do repositório no compose do CT 100.
+- Servidor: feito em 30/12 10:59. O compose do CT 100 usa o digest do repositório (cópia do anterior em `docker-compose.yml.bak-20261230`); os dois canais reconectaram na recriação.
+- Achados 3 a 9 viraram US-WA-336, 337 e 338 no SPEC.
+- Teste `UC-CXU-52` falhou por acaso neste PR (relógio virando o segundo); conserto em PR próprio.
 - [W]: trocar o segredo do webhook; decidir sobre as 8 mensagens que ficaram só no aparelho do Suporte; teste real de envio e recebimento no Suporte depois do pareamento.
 
 ## Aprendizados / pegadinhas
