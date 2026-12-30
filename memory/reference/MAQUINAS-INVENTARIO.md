@@ -196,7 +196,7 @@ lifecycle: ativo
 | `sells-v3-dominio-gate.yml` | pr+push+manual | `memory/requisitos/Sells/SPEC.md` +1 | Sells V3 Domínio — parcelas · fiscal · comissão · colunas (vitest · JUnit → manifesto G-7) |
 | `shipped-log-cron.yml` | cron+manual | `memory/licoes-rejeitadas.md` +6 | Shipped log cron (auto-PR + auto-merge · regenera registro de entrega do cycle · porta de saída ADR 0294) |
 | `shipped-log-gate.yml` | pr+cron+manual | `memory/requisitos/Brief/BRIEFING.md` +6 | Shipped log gate (advisory · freshness do registro de entrega via --check · porta de saída ADR 0294) |
-| `simultaneas-mariadb-pest.yml` | pr+push+manual | — | Gravações simultâneas · Pest (MariaDB 11.8) |
+| `simultaneas-mariadb-pest.yml` | pr+push+manual | `memory/requisitos/Sells/BRIEFING.md` | Gravações simultâneas · Pest (MariaDB 11.8) |
 | `spreadsheet-pest.yml` | pr+push+manual | `memory/requisitos/Spreadsheet/BRIEFING.md` +4 | Spreadsheet · Pest (MySQL) |
 | `status-badge-fidelity-gate.yml` | pr+push+manual | (só sessão/handoff · 2) | StatusBadge Fidelity — pílula de status fiel ao protótipo (rounded-full · token -soft/-fg dark-aware) |
 | `stylelint-gate.yml` | pr+push+manual | `memory/requisitos/Infra/SPEC.md` +5 | Stylelint CSS anti-drift (G5 · ADR 0209) |
