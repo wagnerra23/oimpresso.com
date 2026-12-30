@@ -55,7 +55,7 @@ class DecisaoController extends Controller
                 'id'       => $s->id,
                 'etapa'    => $tarefa->status === McpTask::AWAITING_HUMAN ? 'comecar' : 'entrega',
                 'titulo'   => $tarefa->title,
-                'chegou_em' => ($desde->get($s->triado_para_us) ?? $s->created_at)?->toIso8601String(),
+                'chegou_em' => ($desde->get($s->triado_para_us) ?? $s->getAttribute('created_at'))?->toIso8601String(),
                 'modulo'   => $s->modulo_sugerido,
                 'empresa'  => $s->getAttribute('empresa_nome'),
                 'autor'    => $s->autor_nome,
