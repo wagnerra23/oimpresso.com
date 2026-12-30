@@ -523,6 +523,10 @@
         "arquivo": "Modules/Fiscal/Tests/Feature/ContabilidadeEnvioTest.php",
         "teste": "it UC-FNFE-94 · o e-mail vai ao contador da empresa, registra, e reenviar exige pedido explícito"
     },
+    "POST fiscal/sped/entregue": {
+        "arquivo": "Modules/Fiscal/Tests/Feature/SpedSaldosTest.php",
+        "teste": "it UC-FSPED-36 · só guarda o arquivo do mês aberto, e trocar o já guardado pede confirmação"
+    },
     "POST fiscal/transporte/cte": {
         "arquivo": "Modules/Fiscal/Tests/Feature/TransporteControllerTest.php",
         "teste": "it UC-FTX-15 · CT-e grava rascunho; contato de outra empresa é recusado"
@@ -774,6 +778,14 @@
     "POST oficina-auto/ordens-servico/{order}/items/{item}/casco": {
         "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PequenaPecasTest.php",
         "teste": "it P59 · casco da peça à base de troca fica pendente até voltar"
+    },
+    "POST oficina-auto/ordens-servico/{order}/items/{item}/casco-credito": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/CascoDoFornecedorTest.php",
+        "teste": "it UC-OSH-52 · 3 cascos de 150: voltaram 2, o fornecedor deve 300 e 150 ficam pendentes; o recusado vira custo da OS"
+    },
+    "POST oficina-auto/ordens-servico/{order}/items/{item}/casco-recusado": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/CascoDoFornecedorTest.php",
+        "teste": "it UC-OSH-52 · 3 cascos de 150: voltaram 2, o fornecedor deve 300 e 150 ficam pendentes; o recusado vira custo da OS"
     },
     "POST oficina-auto/ordens-servico/{order}/items/{item}/compra": {
         "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php",
