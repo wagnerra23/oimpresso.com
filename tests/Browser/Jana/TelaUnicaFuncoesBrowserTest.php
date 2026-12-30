@@ -165,7 +165,7 @@ it('UC-JUNICA-90 · Conversas abre a lista por dia, com o estado em cada linha (
     $page->wait(0.2);
 
     expect($page->script('document.querySelector(\'[data-contract="unica-historico"]\')?.getBoundingClientRect().width'))->toEqual(264)
-        ->and($page->script('document.querySelector(\'[data-contract="unica-historico"]\')?.dataset.porCima'))->toBe('false');
+        ->and($page->script('document.querySelector(\'[data-contract="unica-historico"]\')?.dataset.porCima ?? "ao lado"'))->toBe('ao lado');
 
     $page->click('header button[aria-label="Conversas"]');
     $page->wait(0.2);
