@@ -284,8 +284,9 @@ Cenário: Usuário de business não vê metas de outro business
 
 Cenário: Superadmin vê metas da plataforma
   Dado que existe Meta P (business_id=null, platform-wide)
-  Quando o superadmin acessa /copiloto/superadmin/metas
+  Quando o superadmin abre as Metas da Jana
   Então Meta P aparece
+  # A lista de todas as empresas (/ia/superadmin/metas) foi excluída por [W] em 2026-12-30.
 
 Cenário: Usuário comum NÃO vê metas da plataforma
   Dado que existe Meta P (business_id=null)

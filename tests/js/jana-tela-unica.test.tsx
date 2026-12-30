@@ -74,7 +74,7 @@ const base = {
 };
 const dono = {
   ehDono: true, resumo: null, semana: null, relatorio: null, propostas: [], decididas: [], motivosRecusa: [],
-  objetivos: [{ chave: 'caixa', rotulo: 'Caixa', total: 3, rs_em_jogo: 0 }], envioLigado: false,
+  objetivos: [{ chave: 'caixa', rotulo: 'Caixa', total: 3, hoje: 3, rs_em_jogo: 0 }], envioLigado: false,
   emPausa: false, trabalhos: [], rotinas: [], desfazer: [], valoresParaConfirmar: [],
 };
 
@@ -98,10 +98,31 @@ afterEach(() => {
 const montar = (p: object) => render(<TelaUnica {...(base as never)} {...(p as never)} />);
 
 describe('tela única da Jana', () => {
+  it('UC-JUNICA-87: o número conta as tarefas em aberto, e a bolinha aparece quando alguma é para hoje', () => {
+    const fila = (hoje: number | undefined) => ({ ...dono, objetivos: [{ chave: 'caixa', rotulo: 'Caixa', total: 142, hoje, rs_em_jogo: 0 }] });
+    const bolinha = () => document.querySelector('[data-contract="unica-para-hoje"]');
+    montar(fila(4));
+    expect(screen.getByRole('button', { name: 'Tarefas, 142 em aberto, 4 para hoje' }).textContent).toContain('142');
+    expect(bolinha()).toBeTruthy();
+    cleanup();
+    // Nada para hoje: o número fica e a bolinha some. Servidor antigo, sem `hoje`, também não acende.
+    montar(fila(0));
+    expect(screen.getByRole('button', { name: 'Tarefas, 142 em aberto' }).textContent).toContain('142');
+    expect(bolinha()).toBeNull();
+    cleanup();
+    montar(fila(undefined));
+    expect(screen.getByRole('button', { name: 'Tarefas, 142 em aberto' })).toBeTruthy();
+    expect(bolinha()).toBeNull();
+    cleanup();
+    // Quem não é dono não vê número nem bolinha.
+    montar({ ehDono: false });
+    expect(bolinha()).toBeNull();
+  });
+
   it('UC-JUNICA-06: começa só com a conversa; Tarefas diz quantas esperam e Metas abre por Ajustes', () => {
     montar(dono);
     expect(screen.queryByRole('complementary')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Tarefas, 3 para decidir' }).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Tarefas, 3 em aberto, 3 para hoje' }).getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByRole('button', { name: 'Metas' })).toBeNull();
     cleanup();
     montar({ ehDono: false });
@@ -142,7 +163,7 @@ describe('tela única da Jana', () => {
     expect(screen.queryByText('Sem tarefas agora')).toBeNull();
     expect(screen.queryByRole('separator')).toBeNull();
     // Um ícone só, com a contagem: Conversas, Tarefas e Ajustes ficam dentro dele.
-    expect(screen.getByRole('button', { name: 'Abrir, 3 para decidir' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Abrir, 3 em aberto, 3 para hoje' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Conversas' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ajustes' })).toBeNull();
     cleanup();
@@ -372,7 +393,7 @@ describe('tela única da Jana', () => {
       it('abre com o dado que pesou em destaque, sem tirar a conversa, e volta ao painel de antes', async () => {
         const f = responde({ ok: true, status: 200, json: async () => ficha });
         com([cartao(1, { ligadas: [titulo(7)] })]);
-        clicar('Tarefas, 3 para decidir');
+        clicar('Tarefas, 3 em aberto, 3 para hoje');
         const conversa = screen.getByTestId('chat-da-jana');
         tocar(7);
         expect(f).toHaveBeenCalledWith('/ia/unica/ficha/titulo/7', expect.anything());
@@ -574,14 +595,14 @@ describe('tela única da Jana', () => {
       vi.stubGlobal('fetch', f);
       const cliente = { tipo: 'cliente', id: 5, rotulo: 'Cliente: Fictício', valor: null, destaque: null };
       com([cartao(1, { aviso: null, ligadas: [cliente] })]);
-      clicar('Tarefas, 3 para decidir');
+      clicar('Tarefas, 3 em aberto, 3 para hoje');
       fireEvent.click(screen.getByRole('button', { name: /^Cobrar cliente 1/ }));
       clicar('Cliente: Fictício');
       expect(f).toHaveBeenCalledWith('/ia/unica/ficha/cliente/5', expect.anything());
       expect((await screen.findByRole('link', { name: 'Abrir em Clientes' })).getAttribute('href')).toBe('/cliente/5');
       expect(document.querySelector('[data-destaque]')).toBeNull();
       expect(screen.queryByText(/O destaque é o dado/)).toBeNull();
-      clicar('Tarefas, 3 para decidir');
+      clicar('Tarefas, 3 em aberto, 3 para hoje');
       expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
     });
 
@@ -953,13 +974,13 @@ describe('tela única da Jana', () => {
   describe('UC-JUNICA-24: o painel pelo teclado', () => {
     it('abrir leva o foco ao painel; Esc fecha e devolve o foco a quem abriu', () => {
       montar(dono);
-      const botao = screen.getByRole('button', { name: 'Tarefas, 3 para decidir' });
+      const botao = screen.getByRole('button', { name: 'Tarefas, 3 em aberto, 3 para hoje' });
       botao.focus();
       fireEvent.click(botao);
       expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Tarefas' }));
       fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
       expect(screen.queryByRole('complementary')).toBeNull();
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tarefas, 3 para decidir' }));
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tarefas, 3 em aberto, 3 para hoje' }));
     });
 
     it('Conversas: abrir leva o foco à busca; só o botão fecha, e o foco volta a ele', async () => {
@@ -1015,7 +1036,7 @@ describe('tela única da Jana', () => {
 
     it('Alt+Shift+T abre e fecha Tarefas, Alt+Shift+A abre Ajustes, Alt+Shift+C abre as conversas', () => {
       montar(dono);
-      expect(screen.getByRole('button', { name: 'Tarefas, 3 para decidir' }).getAttribute('aria-keyshortcuts')).toBe('Alt+Shift+T');
+      expect(screen.getByRole('button', { name: 'Tarefas, 3 em aberto, 3 para hoje' }).getAttribute('aria-keyshortcuts')).toBe('Alt+Shift+T');
       atalho('KeyT');
       expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
       atalho('KeyT');
@@ -1437,7 +1458,7 @@ describe('UC-JUNICA-54: Artefatos', () => {
     montar({ ...dono, artefatosLigados: true, artefatos });
     const grupo = screen.getByRole('group', { name: 'Abrir ao lado' });
     const nomes = Array.from(grupo.querySelectorAll('button')).map((b) => b.getAttribute('aria-label'));
-    expect(nomes).toEqual(['Tarefas, 3 para decidir', 'Artefatos, 2 novos', 'Ajustes']);
+    expect(nomes).toEqual(['Tarefas, 3 em aberto, 3 para hoje', 'Artefatos, 2 novos', 'Ajustes']);
     cleanup();
     window.localStorage.setItem('oimpresso.jana.lado', 'artefatos');
     montar({ ehDono: false, artefatosLigados: true, artefatos });
