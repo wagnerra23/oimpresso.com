@@ -12,7 +12,7 @@ Mapping mínimo viable (pra demo + linkage com transaction_sell_lines):
   - PRODUTO.UNIDADE → products.unit_id (cada grafia como está; a que falta é criada)
   - PRODUTO.ATIVO='S' → products.not_for_selling=0
   - PRODUTO.CODPRODUTO_TIPO → PRODUTO_TIPO.CLASSIFICACAO → products.tipo_item, já na criação
-    (o nome e o modelo originais vão para tipo_origem_nome e tipo_origem_modelo). Na recarga o
+    (o nome e o modelo do Delphi não são guardados no produto: UC-MIG-01). Na recarga o
     tipo_item não é trocado: alguém pode ter corrigido. Os avisos "a conferir" seguem no
     import-produto-tipos.py, que roda depois.
 
@@ -261,7 +261,7 @@ def main() -> int:
                 tmp_con.commit()
                 with tmp_con.cursor() as pcur:
                     try:
-                        pcur.execute("SELECT tipo_item, tipo_origem_nome, tipo_origem_modelo FROM products LIMIT 0")
+                        pcur.execute("SELECT tipo_item FROM products LIMIT 0")
                         tem_colunas_tipo = True
                     except Exception:
                         print("[AVISO] products sem tipo_item: rode a migration antes; o tipo não será gravado")

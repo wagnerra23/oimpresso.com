@@ -39,10 +39,6 @@ def ler_tipos(fb_con) -> dict[str, tuple[str, str]] | None:
 
 
 def campos_do_tipo(tipos: dict[str, tuple[str, str]], codproduto_tipo) -> dict[str, str | None]:
-    """Colunas de products que dizem o tipo: tipo_item + nome e modelo originais, sem tradução."""
-    nome, modelo = tipos.get(_txt(codproduto_tipo), ("", ""))
-    return {
-        "tipo_item": TIPO_DO_MODELO.get(modelo),
-        "tipo_origem_nome": nome[:60] or None,
-        "tipo_origem_modelo": modelo[:50] or None,
-    }
+    """Coluna de products que diz o tipo. O nome e o modelo do Delphi não vão para o produto (UC-MIG-01)."""
+    _, modelo = tipos.get(_txt(codproduto_tipo), ("", ""))
+    return {"tipo_item": TIPO_DO_MODELO.get(modelo)}
