@@ -76,6 +76,7 @@ type Props = Partial<PartesDoDono> & {
   metas?: Meta[];
   podeGerenciarMetas: boolean;
   podeVerCaixa?: boolean;
+  podeConectarClaude?: boolean;
   modulos?: ModuloNaJana[];
   /** Ajustes › Plano: respostas da Jana na empresa neste mês (UC-JUNICA-49). */
   usoDaIa?: UsoDaIa;
@@ -477,6 +478,7 @@ export default function TelaUnica(daTela: Props) {
       metas={props.metas}
       podeGerenciarMetas={props.podeGerenciarMetas}
       podeVerCaixa={props.podeVerCaixa}
+      podeConectarClaude={props.podeConectarClaude}
       modulos={props.modulos}
       usoDaIa={props.usoDaIa}
       onAbrir={abrir}

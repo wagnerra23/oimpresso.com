@@ -17,7 +17,7 @@ use App\User;
  * prova: nenhuma tela aparece aqui sem estar lá, ou sem passar na permissão da própria rota (`pede`). E nada do
  * que está lá se perde: o endereço que a config não lista entra no mesmo lugar dos irmãos dele, em "Mais".
  *
- * @phpstan-type Tela array{nome: string, href: string, inertia: bool, mais?: true, antes?: list<string>, busca?: list<string>, propria?: string, dentro?: list<array<string, mixed>>}
+ * @phpstan-type Tela array{nome: string, href: string, inertia: bool, mais?: true, fora?: true, antes?: list<string>, busca?: list<string>, propria?: string, dentro?: list<array<string, mixed>>}
  */
 final class MenuPorRamo
 {
@@ -279,6 +279,9 @@ final class MenuPorRamo
         $saida = ['nome' => $def[0]] + ($propria ?? ['href' => $dentro[0]['href'], 'inertia' => $dentro[0]['inertia']]);
         if (! empty($def['mais'])) {
             $saida['mais'] = true;
+        }
+        if (! empty($def['fora'])) {
+            $saida['fora'] = true;
         }
         if (! empty($def['busca'])) {
             $saida['busca'] = $def['busca'];
