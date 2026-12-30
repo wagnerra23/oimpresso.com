@@ -514,17 +514,27 @@ final class OsViraVenda
      */
     private function produtosDaPrimeiraVenda(int $businessId, array $skus): void
     {
-        $tem = fn (bool $agora): int => ($agora ? Product::query()->lockForUpdate() : Product::query())->where('business_id', $businessId)->whereIn('sku', $skus)->count();
         $funcao = fn () => DB::table('comvis_recursos')->where('business_id', $businessId)->where('recurso', 'faturar_os')->where('ligado', true);
-        if ($tem(false) >= 2 || ! $funcao()->exists()) {
+        if ($this->quantosProdutosDaVenda($businessId, $skus, false) >= 2 || ! $funcao()->exists()) {
             return;
         }
         $funcao()->lockForUpdate()->value('id');
-        if ($tem(true) < 2) {
+        if ($this->quantosProdutosDaVenda($businessId, $skus, true) < 2) {
             app(ProdutosDoFaturamento::class)->garantir($businessId);
-        } elseif ($tem(false) < 2) {
+        } elseif ($this->quantosProdutosDaVenda($businessId, $skus, false) < 2) {
             throw new \DomainException('Outra venda acabou de criar os produtos da venda da OS. Crie a venda de novo.');
         }
+    }
+
+    /**
+     * @phpstan-impure outra venda pode criar os produtos entre uma leitura e a outra
+     *
+     * @param  list<string>  $skus
+     * @param  bool  $agora  lê o banco de agora, travando, e não o retrato do começo da gravação
+     */
+    private function quantosProdutosDaVenda(int $businessId, array $skus, bool $agora): int
+    {
+        return ($agora ? Product::query()->lockForUpdate() : Product::query())->where('business_id', $businessId)->whereIn('sku', $skus)->count();
     }
 
     /** @return array{product_id:int, variation_id:int} */
