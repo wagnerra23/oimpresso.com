@@ -6,6 +6,14 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-30 — função desligada não avisa na atenção do dia
+
+### Fixed
+
+- O terceiro atrasado e o terceiro que ameaça a instalação só aparecem na atenção do dia com a função "Serviço de terceiro" ligada. Antes, desligar com um serviço fora deixava o aviso no painel e no sino até a OS ser encerrada, porque a tela de dar baixa respondia 404. O registro fica, e ligar de novo traz o aviso de volta. US-COMVIS-077 e 027 · UC-CVATE-14 e 15.
+- O serviço a mais sem resposta do cliente só aparece com a função "Serviço a mais no local" ligada, além da "Equipe de rua", que já era pedida. US-COMVIS-077 e 065 · UC-CVATE-16.
+- A sugestão de dia e equipe só espera a volta do terceiro com a função "Serviço de terceiro" ligada. US-COMVIS-077 · UC-CVATE-17.
+
 ## [Unreleased] - 2026-12-29 — duas telas ao mesmo tempo
 
 ### Fixed

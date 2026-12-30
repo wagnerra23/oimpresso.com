@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 10 |
 | Telas (.tsx) | 23 |
 | Telas com `casos.md` | 23 |
-| UC declarados | 607 |
-| UC com teste que os cita | 607 |
+| UC declarados | 611 |
+| UC com teste que os cita | 611 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -54,7 +54,6 @@ authority: generated
 | US-COMVIS-024 | `desconhecido` | Funções da gráfica ligadas por empresa — **P1** |
 | US-COMVIS-025 | `desconhecido` | Remarcar, cancelar e "não deu para instalar" — **P0** |
 | US-COMVIS-026 | `desconhecido` | Cancelar a OS com a produção começada — **P0** |
-| US-COMVIS-027 | `desconhecido` | Serviço de terceiro e equipamento alugado na OS — **P1** |
 | US-COMVIS-028 | `desconhecido` | Entrega em partes com etiqueta por volume — **P1** |
 | US-COMVIS-029 | `desconhecido` | Pendências antes de instalar — **P1** |
 | US-COMVIS-031 | `desconhecido` | Avisar o cliente que está pronto — **P1** |
@@ -179,6 +178,10 @@ authority: generated
 | UC-CVATE-11 | Atencao | 🧪 aguarda veredito da lane |
 | UC-CVATE-12 | Atencao | 🧪 aguarda veredito da lane |
 | UC-CVATE-13 | Atencao | 🧪 aguarda veredito da lane |
+| UC-CVATE-14 | Atencao | 🧪 aguarda veredito da lane |
+| UC-CVATE-15 | Atencao | 🧪 aguarda veredito da lane |
+| UC-CVATE-16 | Atencao | 🧪 aguarda veredito da lane |
+| UC-CVATE-17 | Atencao | 🧪 aguarda veredito da lane |
 | UC-CVAUT-01 | Painel | 🧪 aguarda veredito da lane |
 | UC-CVAUT-02 | Painel | 🧪 aguarda veredito da lane |
 | UC-CVAUT-03 | Painel | 🧪 aguarda veredito da lane |

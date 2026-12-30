@@ -56,7 +56,7 @@ it('UC-CVATE-01 desligada não existe; ligada, a manhã traz as instalações, a
 
 it('UC-CVATE-02 a instalação que a produção ameaça aparece com a causa e o que fazer; com folga, não', function () {
     $this->ligar('terceiros');
-    $amanha =['data_agendada' => '2026-10-21 09:00:00', 'data_fim' => '2026-10-21 12:00:00'];
+    $amanha = ['data_agendada' => '2026-10-21 09:00:00', 'data_fim' => '2026-10-21 12:00:00'];
     $this->novaInstalacao($this->novaOs('producao', null, ['numero' => 'T-PROD']), [$this->user->id], $amanha);
     $this->novaInstalacao($this->novaOs('producao', null, ['numero' => 'T-FOLGA']), [$this->user->id], ['data_agendada' => '2026-10-26 09:00:00', 'data_fim' => '2026-10-26 12:00:00']);
     $this->novaInstalacao($pronta = $this->novaOs('instalacao', null, ['numero' => 'T-LASER']), [$this->user->id], ['data_agendada' => '2026-10-22 09:00:00', 'data_fim' => '2026-10-22 12:00:00']);
@@ -83,7 +83,7 @@ it('UC-CVATE-03 licença, treinamento, documento e contrato avisam antes de venc
 
 it('UC-CVATE-04 o terceiro que não devolveu no prazo avisa, com o texto de cobrança pronto', function () {
     $this->ligar('terceiros');
-    $os =$this->novaOs('producao', null, ['numero' => 'T-TER']);
+    $os = $this->novaOs('producao', null, ['numero' => 'T-TER']);
     $forn = $this->por('contacts', ['type' => 'supplier', 'name' => 'Laser T', 'mobile' => '48 91111-1111', 'created_by' => $this->user->id]);
     $this->terceiro->__invoke($os, ['fornecedor_id' => $forn]);
     $this->terceiro->__invoke($os, ['prometido_para' => '2026-10-25', 'descricao' => 'No prazo']);
@@ -181,7 +181,7 @@ it('UC-CVATE-10 a Jana responde o que tem para instalar, o que atrasou e onde es
 
 it('UC-CVATE-11 Tier 0: nada da vizinha aparece, nem na tela, nem na sugestão, nem na conversa', function () {
     $this->ligar('terceiros'); // ligada aqui, para o terceiro da vizinha ter por onde aparecer se o filtro falhasse
-    $delas =$this->novaOs('producao', null, ['numero' => 'V-1'], $this->outra->id);
+    $delas = $this->novaOs('producao', null, ['numero' => 'V-1'], $this->outra->id);
     $this->por('cv_instalacoes', ['business_id' => $this->outra->id, 'os_id' => $delas, 'equipe_user_ids_json' => '[]', 'data_agendada' => '2026-10-20 09:00:00', 'data_fim' => '2026-10-20 12:00:00', 'status' => 'agendada']);
     $this->terceiro->__invoke($delas, ['business_id' => $this->outra->id]);
     $p = ($this->tela)();
