@@ -72,3 +72,10 @@ last_run: "2026-12-30"
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` e `tests/js/caixa-unificada-atendimento-completo.test.tsx` — `UC-CXU-92 · …`.
 - **Regressão que defende:** função nova.
 - **Status: 🧪** — MySQL e vitest locais 2026-12-24.
+
+## UC-CXU-98 · Mensagem de antes da abertura não é resposta
+- **Persona:** supervisor que acompanha prazo e tempo de resposta.
+- **Aceite:** Dado um atendimento aberto · Quando chega atrasada uma mensagem da equipe de antes da abertura · Então ela não conta como primeira resposta nem para o prazo, e a resposta de verdade é a que vale · Registro antigo nessa situação fica fora do tempo de resposta, que nunca é negativo.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-98 · …`.
+- **Regressão que defende:** fila com primeira resposta de "-5 min" e prazo apagado (2026-12-30).
+- **Status: 🧪**
