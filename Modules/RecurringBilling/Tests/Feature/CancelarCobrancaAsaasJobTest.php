@@ -25,7 +25,9 @@ uses(Tests\TestCase::class);
  *   2. Idempotência: charge já cancelled retorna sem chamar API
  *   3. Cross-tenant: businessId != document.business_id, RuntimeException
  *   4. doc_type != boleto_asaas falha
- *   5. Erro 4xx Asaas → RuntimeException pra fila reagendar
+ *   5. Asaas não responde à pergunta (4xx) → RuntimeException pra fila reagendar, sem pedir o cancelamento (US-FIN-116)
+ *   5b. Em aberto no Asaas e o cancelamento recusado → pergunta, pede, e RuntimeException pra fila reagendar
+ *   5c. Já paga no Asaas → não pede o cancelamento
  *
  * Tenant 98; cross-tenant adversário biz=99 (ADR 0358). Credencial em payment_gateway_credentials
  * desde a decisão b1 (2026-11-23): o cancelamento sai pelo driver do PaymentGateway.
@@ -300,35 +302,53 @@ it('4. doc_type != boleto_asaas falha', function () {
     Http::assertNothingSent();
 });
 
-it('5. erro 4xx Asaas dispara retry (RuntimeException relancada)', function () {
+/** Um cancelamento da empresa 98 com o Asaas simulado; devolve o erro que subiu e os pedidos feitos ao Asaas, na ordem. */
+function ccajCancelar(object $t, string $ref, int $transacao, Closure $asaas): array
+{
     ccajCriarCredencialAsaas(98);
-    $charge = ccajCriarCharge(98, 'pay_500_error');
-    $doc = ccajCriarDocumento(98, 2005, TransactionDocument::DOC_BOLETO_ASAAS, $charge->id, '777.0000');
-
-    $this->actingAs(ccajCriarUser(98));
+    $doc = ccajCriarDocumento(98, $transacao, TransactionDocument::DOC_BOLETO_ASAAS, ccajCriarCharge(98, $ref)->id, '777.0000');
+    $t->actingAs(ccajCriarUser(98));
     session(['user.business_id' => 98]);
+    $pedidos = [];
+    Http::fake(function ($request) use ($asaas, &$pedidos) {
+        $pedidos[] = $request->method().' '.basename((string) parse_url($request->url(), PHP_URL_PATH));
 
-    // Asaas devolve 401 (token inválido / expirado) — caso real em prod
-    Http::fake([
-        'sandbox.asaas.com/api/v3/payments/pay_500_error' => Http::response([
-            'errors' => [['code' => 'invalid_token', 'description' => 'API key inválida']],
-        ], 401),
-    ]);
-
-    $job = new CancelarCobrancaAsaasJob(
-        businessId: 98,
-        transactionDocumentId: $doc->id,
-        motivo: 'erro gateway',
-    );
-
-    expect(fn () => $job->handle(app(CobrancaNoGateway::class)))
-        ->toThrow(RuntimeException::class, 'Asaas API retornou erro');
-
-    // E a chamada HTTP foi efetivamente tentada (não foi short-circuit)
-    Http::assertSent(function ($request) {
-        return $request->method() === 'DELETE'
-            && str_ends_with($request->url(), '/payments/pay_500_error');
+        return $asaas($request->method());
     });
+    $erro = null;
+    try {
+        (new CancelarCobrancaAsaasJob(businessId: 98, transactionDocumentId: $doc->id, motivo: 'erro gateway'))->handle(app(CobrancaNoGateway::class));
+    } catch (Throwable $e) {
+        $erro = $e;
+    }
+
+    return [$erro, $pedidos];
+}
+
+it('5. chave recusada pelo Asaas: pergunta, não pede o cancelamento e relança para a fila (US-FIN-116)', function () {
+    [$erro, $pedidos] = ccajCancelar($this, 'pay_chave_recusada', 2005, fn () => Http::response([
+        'errors' => [['code' => 'invalid_token', 'description' => 'API key inválida']],
+    ], 401));
+
+    // Sem saber se o cliente pagou, não cancela; a fila tenta de novo.
+    expect($erro)->toBeInstanceOf(RuntimeException::class)->and($erro->getMessage())->toContain('Asaas API retornou erro')->toContain('401')
+        ->and($pedidos)->toBe(['GET pay_chave_recusada']);
+});
+
+it('5b. em aberto no Asaas e o cancelamento recusado: pede uma vez, confere e relança para a fila (US-FIN-116)', function () {
+    [$erro, $pedidos] = ccajCancelar($this, 'pay_recusa_cancelar', 2007, fn (string $metodo) => $metodo === 'DELETE'
+        ? Http::response(['errors' => [['code' => 'invalid_action', 'description' => 'recusado']]], 400)
+        : Http::response(['id' => 'pay_recusa_cancelar', 'status' => 'PENDING'], 200));
+
+    expect($erro)->toBeInstanceOf(RuntimeException::class)->and($erro->getMessage())->toContain('Asaas API retornou erro')->toContain('400')
+        ->and($pedidos)->toBe(['GET pay_recusa_cancelar', 'DELETE pay_recusa_cancelar', 'GET pay_recusa_cancelar']);
+});
+
+it('5c. já paga no Asaas: não pede o cancelamento (US-FIN-116)', function () {
+    [$erro, $pedidos] = ccajCancelar($this, 'pay_ja_paga', 2008, fn () => Http::response(['id' => 'pay_ja_paga', 'status' => 'RECEIVED', 'value' => 777], 200));
+
+    expect($erro)->toBeInstanceOf(\Modules\PaymentGateway\Exceptions\CobrancaJaPagaException::class)
+        ->and($pedidos)->toBe(['GET pay_ja_paga']);
 });
 
 it('6. b1: credencial só no rb_boleto_credentials (sem payment_gateway_credentials) não cancela e falha visível', function () {
