@@ -91,7 +91,7 @@ export default function TemplatesIndex({ templates, filters }: Props) {
     <div className="space-y-4">
       <PageHeader
         icon="file-text"
-        title="Templates Whatsapp"
+        title="Modelos do WhatsApp"
         description="HSM Meta + locais Z-API/Baileys (LOCAL = sempre disponível)"
         action={
           <div className="flex gap-2">

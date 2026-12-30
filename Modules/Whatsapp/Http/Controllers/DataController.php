@@ -85,39 +85,62 @@ class DataController extends Controller
         $pode_configurar = auth()->user()->can('superadmin') || auth()->user()->can('whatsapp.settings.manage');
         $pode_ver_metricas = auth()->user()->can('superadmin') || auth()->user()->can('whatsapp.metricas.view');
 
+        // Os nomes são os mesmos do menu por ramo (config/menu_novo.php): a pessoa lê o mesmo rótulo nos dois.
+        // O Painel e os modelos aprovados pelo WhatsApp entraram em 2026-12-30: antes só se chegava a eles
+        // por links no cabeçalho de Conversas.
+        $pode_modelos_whatsapp = auth()->user()->can('superadmin') || auth()->user()->can('whatsapp.templates.manage');
+
         $ghosts = [
-            ['key' => 'caixa', 'label' => 'Caixa', 'href' => '/atendimento/caixa-unificada'],
+            ['key' => 'caixa', 'label' => 'Conversas', 'href' => '/atendimento/caixa-unificada'],
         ];
         if ($pode_configurar) {
-            $ghosts[] = ['key' => 'canais',    'label' => 'Canais',    'href' => '/atendimento/canais'];
-            $ghosts[] = ['key' => 'templates', 'label' => 'Templates', 'href' => '/atendimento/canais/jana-templates'];
+            $ghosts[] = ['key' => 'painel',    'label' => 'Painel',          'href' => '/atendimento/painel'];
+            $ghosts[] = ['key' => 'canais',    'label' => 'Canais',          'href' => '/atendimento/canais'];
+            $ghosts[] = ['key' => 'templates', 'label' => 'Modelos da Jana', 'href' => '/atendimento/canais/jana-templates'];
+        }
+        if ($pode_modelos_whatsapp) {
+            $ghosts[] = ['key' => 'modelos_whatsapp', 'label' => 'Modelos do WhatsApp', 'href' => '/whatsapp/templates'];
+        }
+        if ($pode_configurar) {
             $ghosts[] = ['key' => 'macros',    'label' => 'Macros',    'href' => '/atendimento/macros'];
         }
         if ($pode_ver_metricas) {
             $ghosts[] = ['key' => 'metricas', 'label' => 'Métricas', 'href' => '/atendimento/metricas'];
         }
-        $ghosts[] = ['key' => 'csat',     'label' => 'CSAT',     'href' => '/atendimento/csat'];
+        $ghosts[] = ['key' => 'csat',     'label' => 'Satisfação',     'href' => '/atendimento/csat'];
 
         Menu::modify(
             'admin-sidebar-menu',
-            function ($menu) use ($background_color, $segmento_ativo, $pode_configurar, $pode_ver_metricas, $ghosts) {
+            function ($menu) use ($background_color, $segmento_ativo, $pode_configurar, $pode_ver_metricas, $pode_modelos_whatsapp, $ghosts) {
                 $menu->dropdown(
                     'Atendimento',
-                    function ($sub) use ($pode_configurar, $pode_ver_metricas) {
-                        $sub->url(route('atendimento.caixa-unificada.index'), 'Caixa', [
+                    function ($sub) use ($pode_configurar, $pode_ver_metricas, $pode_modelos_whatsapp) {
+                        $sub->url(route('atendimento.caixa-unificada.index'), 'Conversas', [
                             'icon'   => 'fa fas fa-inbox',
                             'active' => request()->segment(2) === 'caixa-unificada',
                         ]);
 
                         if ($pode_configurar) {
+                            $sub->url(route('atendimento.painel.index'), 'Painel', [
+                                'icon'   => 'fa fas fa-tachometer-alt',
+                                'active' => request()->segment(2) === 'painel',
+                            ]);
                             $sub->url(route('atendimento.channels.index'), 'Canais', [
                                 'icon'   => 'fa fas fa-plug',
-                                'active' => request()->segment(2) === 'canais',
+                                'active' => request()->segment(2) === 'canais' && request()->segment(3) !== 'jana-templates',
                             ]);
-                            $sub->url(route('atendimento.canais.jana_templates.show'), 'Templates', [
+                            $sub->url(route('atendimento.canais.jana_templates.show'), 'Modelos da Jana', [
                                 'icon'   => 'fa fas fa-file-alt',
                                 'active' => request()->segment(3) === 'jana-templates',
                             ]);
+                        }
+                        if ($pode_modelos_whatsapp) {
+                            $sub->url(route('whatsapp.templates.index'), 'Modelos do WhatsApp', [
+                                'icon'   => 'fa fas fa-file-signature',
+                                'active' => request()->is('whatsapp/templates*'),
+                            ]);
+                        }
+                        if ($pode_configurar) {
                             $sub->url(route('atendimento.macros.index'), 'Macros', [
                                 'icon'   => 'fa fas fa-bolt',
                                 'active' => request()->segment(2) === 'macros',
@@ -130,7 +153,7 @@ class DataController extends Controller
                                 'active' => request()->segment(2) === 'metricas',
                             ]);
                         }
-                        $sub->url(route('atendimento.csat.index'), 'CSAT', [
+                        $sub->url(route('atendimento.csat.index'), 'Satisfação', [
                             'icon'   => 'fa fas fa-smile',
                             'active' => request()->segment(2) === 'csat',
                         ]);

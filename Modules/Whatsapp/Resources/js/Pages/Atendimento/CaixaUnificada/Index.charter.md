@@ -22,7 +22,7 @@ related_adrs:
   - 0135-omnichannel-inbox-arquitetura
 related_charters: [resources/js/Pages/Atendimento/Inbox/Index.charter.md]
 tier: A
-charter_version: 26
+charter_version: 27
 permissao: whatsapp.access
 states: [default, dark]  # gate L2 — sync com tests/Browser/visreg-states.json (hotspot: 15 fixes visuais jun-jul/2026, 2º maior re-trabalho do mês)
 smoke: "2026-07-10 — render prod OK biz=1 (Chrome MCP, sessão WR2 Sistemas; https://oimpresso.com/atendimento/caixa-unificada: header 'Atendimento · 2 contas ativas · 2 filas · 475 abertas', lista 477 conversas reais, ChannelHealthBanner vivo 'WhatsApp — Jana está fora do ar + Reconectar canal' (US-WA-308), topnav Templates/Filas/Canais/Broadcast/Guia/+Nova conversa; 0 erro console pós-reload com tracking ativo)."
@@ -46,6 +46,7 @@ smoke: "2026-07-10 — render prod OK biz=1 (Chrome MCP, sessão WR2 Sistemas; h
 
 | Data | Status | Decisão |
 |---|---|---|
+| 2026-12-30 | **APLICADO** | **Cabeçalho só com ação desta tela; lugar é aba (UC-CXU-96).** [W], depois da avaliação da navegação: "Aplicar tudo". Saem do cabeçalho os links Painel, Templates (menu) e Canais, que repetiam abas do Atendimento com outro nome. O Painel vira aba. Filas e "Canais e contas" vão para a engrenagem "Configurar"; o Guia vira o "?". **Broadcast:** [W] "acho que não preciso isso, pode dar confusão" — o botão passa a se chamar "Envio em massa" e só aparece na empresa com o disparo ligado (`WHATSAPP_BROADCAST_DISPARO_ENABLED`); servidor, rascunhos e campanhas não mudam. Protótipo `inbox-page.jsx` corrigido no mesmo PR. Revoga, só para o cabeçalho, a linha de 2026-06-10 (Templates como menu Jana + HSM no topo). |
 | 2026-12-24 | **APLICADO** | **Atendimento completo (US-WA-335).** Ao lado da conversa: atendimento em curso, chamado, contrato, acessos e histórico, no lugar dos botões que não faziam nada (Emitir cobrança, Enviar arte). No topo: avisos, presença e Painel. Na resposta: artigo aprovado e agendar. Função que a empresa não ligou não aparece. |
 | 2026-12-10 | **APLICADO** | **Faixa "reconectar" some quando o canal volta, sem recarregar a página (UC-CXU-25).** Queixa [W]: _"depois que conectou não desapareceu a mensagem para reconectar da página fixa, só fechou a mensagem aberta"_. Duas causas: o `connect` "já pareado" mostrava "Canal reconectado!" sem recarregar `unhealthyChannels`, e o `status` só gravava `healthy` em canal que não estava `active`. |
 | 2026-12-10 | **APLICADO** | **A coluna de conversas rola (UC-CXU-26).** Queixa [W]: _"cadê a barra de rolagem nos contatos"_. Medido em produção: 50 conversas = lista de 2878px numa coluna de 899px, cortada pelo grid sem barra. O protótipo (`inbox-page.css` `.om-list`: `flex:1; overflow-y:auto`) rola. |
@@ -97,8 +98,10 @@ Substituirá `/atendimento/inbox` após canary aprovado. Durante coexistência,
 - **Dropdown de status** dentro do header da lista — 4 valores canônicos:
   Abertas / Pendentes / Aguardando / Resolvidas.
 - **Busca inline** com Enter pra aplicar, Esc pra limpar.
-- **Topnav direita** — Filas (QueuesSheet US-WA-301) | Canais (ChannelsDrawer
-  US-WA-304) | Broadcast (placeholder — US-WA-306 no PR-7) | **+ Nova conversa**
+- **Cabeçalho à direita** (2026-12-30, UC-CXU-96) — só ação desta tela: avisos e presença |
+  "Envio em massa" (BroadcastSheet, só com o disparo ligado na empresa) | **?** Guia |
+  **engrenagem "Configurar"** com Filas (QueuesSheet US-WA-301) e "Canais e contas"
+  (ChannelsDrawer US-WA-304) | **+ Nova conversa**
   (US-WA-307, 2026-06-10): dialog com conta ativa + telefone OU Contact CRM
   (ContactPickerModal US-WA-064) + mensagem inicial opcional. POST
   `atendimento.inbox.start_conversation` faz find-or-create (número que já
@@ -390,6 +393,7 @@ Após Wagner aprovar canary 7d:
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 2026-12-30 | Claude Code [C] (avaliação da navegação pedida por [W]) | **Cabeçalho enxuto e Painel como aba (UC-CXU-96).** Cabeçalho: saem Painel, Templates e Canais; entram a engrenagem "Configurar" (Filas, Canais e contas) e o "?" do Guia; "Broadcast" vira "Envio em massa" e some com o disparo desligado. Menu: Painel entra nas abas (`config/menu_novo.php`) e nos atalhos do menu anterior (`DataController`), que passa a usar os mesmos nomes (Conversas, Modelos da Jana, Modelos do WhatsApp, Satisfação). Teste: `tests/js/caixa-unificada-cabecalho-acoes.test.tsx`. |
 | 2026-12-10 | Claude Code [C] (queixas [W] na Caixa, produção biz=1) | **Faixa de reconectar e rolagem da lista (UC-CXU-25, UC-CXU-26).** (1) `ReconnectModal` avisa a faixa e recarrega `unhealthyChannels` assim que a sessão fica ativa, venha do `connect` ("já pareado") ou do poll do `status`; a faixa tira o canal na hora e volta a mostrá-lo se ele cair de novo; o modal fica sempre na mesma posição da árvore. `ChannelsController::status` converge `channel_health` também para canal já `active`. (2) `aside` da lista ganha `h-full`: o wrapper do grid é `block`, então a coluna crescia com o conteúdo. Medido em produção (sonda de computed style, a mesma nos dois estados): sem a classe, lista 2878/2878px; com a classe aplicada no navegador, 803/2878px e barra de 10px. A medição pós-deploy fica para depois do merge. Charter v25. |
 | 2026-12-10 | Claude Code [C] (queixa [W]: "fica carregando e atualiza por completo" ao trocar de contato) | **Troca de conversa não é mais desfeita pelo polling (UC-CXU-24).** Medido em produção (biz=1): a troca já era parcial (`only:[thread,messages,customerContext]`), mas a recarga automática de 5s (1,2–3,6s cada, quase sempre em voo) chegava depois e reaplicava a URL e a thread antigas. Guarda `_components/trocaDeConversa.ts` cancela as recargas assíncronas em voo ao trocar e segura polling/Centrifugo até a troca terminar; a conversa clicada fica destacada na hora. ⚠️ UX Target "switch p95 < 300ms" segue **não atingido**: a troca leva ~1,2–1,3s e o piso é da plataforma (qualquer requisição Inertia autenticada medida em ~1,0–1,1s, inclusive `/home` só com `marca`), não desta tela. |
 | 2026-10-26 | Claude Code [C] (frente CRM/WhatsApp, [W] destravou a fase 2) | **Broadcast fase 2 — "Salvar e disparar" + cancelar** (US-WA-322 motor anti-ban · US-WA-323 botão/endpoints). Non-Goal do disparo em massa riscado com data; seguem Non-Goal o template HSM e o retry por destinatário. Botão ligado só com `WHATSAPP_BROADCAST_DISPARO_ENABLED` (padrão desligado). Novo `UC-CXU-19` no casos. Charter v24. |

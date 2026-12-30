@@ -158,6 +158,7 @@ return [
         ]],
         'atendimento' => ['nome' => 'Atendimento', 'icone' => 'message-circle', 'telas' => [
             ['Conversas', '/atendimento/caixa-unificada', 'antes' => ['Caixa unificada'], 'busca' => ['mensagens', 'whatsapp', 'caixa de entrada']],
+            ['Painel', '/atendimento/painel', 'pede' => ['whatsapp.settings.manage'], 'busca' => ['fila', 'quem espera', 'equipe']],
             ['Canais', '/atendimento/canais', 'pede' => ['whatsapp.settings.manage']],
             ['Modelos', null, 'dentro' => [
                 ['Da Jana', '/atendimento/canais/jana-templates', 'pede' => ['whatsapp.settings.manage']],

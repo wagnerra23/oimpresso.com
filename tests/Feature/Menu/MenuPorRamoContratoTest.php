@@ -193,6 +193,7 @@ it('UC-SHELL-20 · o que o menu de hoje mostra a quem a rota barra não entra no
     $tem = fn (array $permissoes) => isset(ramoEnderecosDoNovo(ramoMontar($this, ramoEntrar($this, $permissoes), $hoje))[$href]);
     expect($tem([$permissao]))->toBeFalse()->and($tem([$permissao, $pede]))->toBeTrue();
 })->with([
+    ['whatsapp.access', '/atendimento/painel', 'whatsapp.settings.manage'],
     ['whatsapp.access', '/atendimento/canais', 'whatsapp.settings.manage'],
     ['whatsapp.access', '/atendimento/macros', 'whatsapp.settings.manage'],
     ['compras.view', '/purchases/create', 'purchase.create'],

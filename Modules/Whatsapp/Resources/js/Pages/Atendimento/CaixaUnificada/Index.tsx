@@ -16,7 +16,7 @@
 //   - Banner amarelo "em homologação" pra canais preview-only
 //   - Sidebar direita 8 sections (Fila/Atribuído/Canal/Tags/OS/Saldo/Histórico/Último/Ações)
 //   - Composer com toggle Resp/Nota inline (⌘⇧N)
-//   - Topnav direita: Filas | Canais | Broadcast | + Nova conversa (placeholders TODO)
+//   - Cabeçalho à direita: avisos e presença | Envio em massa (se ligado) | Guia (?) | Configurar (engrenagem) | + Nova conversa
 //
 // Coexiste com /atendimento/inbox durante canary 7d. Cutover (substituir
 // rota Inbox legacy) em PR seguinte após Wagner aprovar a tela.
@@ -30,7 +30,7 @@ import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, Deferred, Head } from '@inertiajs/react';
 import { Centrifuge } from 'centrifuge';
-import { ChevronDown, Loader2, MessageSquareText, Sparkles } from 'lucide-react';
+import { CircleHelp, Loader2, Settings } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Card } from '@/Components/ui/card';
@@ -414,101 +414,62 @@ export default function CaixaUnificadaIndex({
           </div>
         </div>
 
-        {/* Topnav direita: 5 ações (Templates funcional, 3 placeholders TODO US-WA-XXX) */}
-        <div className="flex items-center gap-1.5 flex-wrap">
+        {/* Cabeçalho = ações DESTA tela (decisão [W] 2026-12-30). Lugar é aba: Painel, Canais e Modelos saíram
+            daqui porque já são abas do Atendimento. O que configura a caixa (Filas, Canais e contas) mora na
+            engrenagem; o Guia virou o "?". */}
+        <div className="flex items-center gap-1.5 flex-wrap" data-testid="caixa-unif-topnav">
           <AvisosEPresenca avisos={avisos} presenca={minhaPresenca} onAbrir={selectThread} />
-          {canManageQueues && (
-            <a href={route('atendimento.painel.index')} className="inline-flex items-center px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors" data-testid="caixa-unif-topnav-painel">
-              Painel
-            </a>
+          {/* US-WA-306/323 — só aparece na empresa com o disparo ligado ([W] 2026-12-30: sem o disparo o botão
+              só montava rascunho que não saía, e confundia). Desligado, nada muda no servidor. */}
+          {broadcastDisparoHabilitado && (
+            <button
+              type="button"
+              onClick={() => setBroadcastOpen(true)}
+              className="inline-flex items-center px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
+              title="Mandar a mesma mensagem para vários clientes"
+              data-testid="caixa-unif-topnav-broadcast"
+            >
+              Envio em massa
+            </button>
           )}
-          {/* Templates — dropdown que agrupa Jana + HSM (rotas existentes) */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
-                title="Templates Jana + HSM Meta"
-                data-testid="caixa-unif-topnav-templates"
-              >
-                Templates
-                <ChevronDown size={12} aria-hidden />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="text-[10.5px] uppercase tracking-wide text-muted-foreground">
-                Bibliotecas de templates
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <a
-                  href="/atendimento/canais/jana-templates"
-                  className="flex items-center gap-2 cursor-pointer"
-                  data-testid="caixa-unif-topnav-templates-jana"
-                >
-                  <Sparkles size={14} className="text-primary" aria-hidden />
-                  <div className="flex flex-col">
-                    <span className="text-[12px] font-medium">Templates Jana</span>
-                    <span className="text-[10.5px] text-muted-foreground">Prompts internos IA</span>
-                  </div>
-                </a>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <a
-                  href="/whatsapp/templates"
-                  className="flex items-center gap-2 cursor-pointer"
-                  data-testid="caixa-unif-topnav-templates-hsm"
-                >
-                  <MessageSquareText size={14} className="text-success" aria-hidden />
-                  <div className="flex flex-col">
-                    <span className="text-[12px] font-medium">Templates HSM</span>
-                    <span className="text-[10.5px] text-muted-foreground">Meta-aprovados (fora 24h)</span>
-                  </div>
-                </a>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {/* US-WA-301 (ADR 0267) — painel Filas (Sheet CRUD, DB whatsapp_queues) */}
-          <button
-            type="button"
-            onClick={() => setFilasOpen(true)}
-            className="inline-flex items-center px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
-            title="Configurar filas de atendimento"
-            data-testid="caixa-unif-topnav-filas"
-          >
-            Filas
-          </button>
-          {/* US-WA-304 — vira drawer in-place (Sheet); página completa fica no link
-              "Gerenciar" dentro do drawer */}
-          <button
-            type="button"
-            onClick={() => setCanaisOpen(true)}
-            className="inline-flex items-center px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
-            title="Canais e contas (drawer)"
-            data-testid="caixa-unif-topnav-canais"
-          >
-            Canais
-          </button>
-          {/* US-WA-306 — fase 1: pre-flight + rascunho (disparo = fase 2 ADR 0268) */}
-          <button
-            type="button"
-            onClick={() => setBroadcastOpen(true)}
-            className="inline-flex items-center px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
-            title="Broadcast cross-canal — audiência + rascunho (disparo na fase 2)"
-            data-testid="caixa-unif-topnav-broadcast"
-          >
-            Broadcast
-          </button>
           {/* Guia (port inbox-cur) — troubleshooters + trilhas de onboarding */}
           <button
             type="button"
             onClick={() => setGuiaOpen(true)}
-            className="inline-flex items-center px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
+            className="inline-flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             title="Guia — diagnóstico guiado de atendimento + trilhas de onboarding"
+            aria-label="Guia do atendimento"
             data-testid="caixa-unif-topnav-guia"
           >
-            Guia
+            <CircleHelp size={15} aria-hidden />
           </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="inline-flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                title="Configurar a caixa"
+                aria-label="Configurar a caixa"
+                data-testid="caixa-unif-topnav-configurar"
+              >
+                <Settings size={15} aria-hidden />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuLabel className="text-[10.5px] uppercase tracking-wide text-muted-foreground">
+                Configurar
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {/* US-WA-301 (ADR 0267) — painel Filas (Sheet CRUD, DB whatsapp_queues) */}
+              <DropdownMenuItem onSelect={() => setFilasOpen(true)} data-testid="caixa-unif-topnav-filas">
+                Filas
+              </DropdownMenuItem>
+              {/* US-WA-304 — drawer in-place; a página completa é a aba Canais */}
+              <DropdownMenuItem onSelect={() => setCanaisOpen(true)} data-testid="caixa-unif-topnav-canais">
+                Canais e contas
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {/* US-WA-307 — abre dialog (find-or-create + thread aberta) */}
           <button
             type="button"

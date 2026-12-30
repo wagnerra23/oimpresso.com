@@ -2,7 +2,7 @@
 id: requisitos-whatsapp-briefing
 module: Whatsapp
 status: producao
-updated_at: "2026-12-21"
+updated_at: "2026-12-30"
 distilled_at: "2026-09-06"
 distilled_by: jana:distill-module-truth
 ---
@@ -27,14 +27,14 @@ Módulo de atendimento multicanal (inbox omnichannel) com WhatsApp como canal pr
 
 ## Gaps
 - Bot de atendimento com menu (opção → fila, pergunta de nome, depois humano): motor pronto atrás de `WHATSAPP_BOT_MENU_ENABLED` (US-WA-324, desligado); menu configurado na aba "Menu do bot" do canal (US-WA-327).
-- Campanha por WhatsApp: motor de disparo real com anti-ban (intervalo aleatório, horário comercial, limite diário com aquecimento) e rechecagem de opt-in pronto atrás de `WHATSAPP_BROADCAST_DISPARO_ENABLED` (US-WA-322, desligado); botão "Salvar e disparar" e cancelar na Caixa Unificada (US-WA-323).
+- Campanha por WhatsApp: motor de disparo real com anti-ban (intervalo aleatório, horário comercial, limite diário com aquecimento) e rechecagem de opt-in pronto atrás de `WHATSAPP_BROADCAST_DISPARO_ENABLED` (US-WA-322, desligado); botão "Salvar e disparar" e cancelar na Caixa Unificada (US-WA-323). Desde 2026-12-30 o botão "Envio em massa" do cabeçalho da Caixa só aparece com essa chave ligada.
 - Régua de relacionamento (aniversário e recompra, só com opt-in de marketing, espaçada anti-ban): motor + cron diário prontos atrás de `WHATSAPP_REGUA_RELACIONAMENTO_ENABLED` (US-WA-326, desligado); texto e liga/desliga por empresa em "Templates + Bot Jana" (US-WA-328).
 - Inbox omnichannel: Instagram e Messenger recebem (`/whatsapp/webhook/social/{canal}`) e respondem dentro de 24 horas quando o canal tem as chaves do Meta (US-WA-335); nenhum canal está configurado. E-mail vira conversa e responde no mesmo assunto quando a empresa liga a função `canal_email` e um serviço como o Mailgun encaminha a caixa (`/whatsapp/webhook/email/{canal}`, UC-CXU-94); nenhum canal está configurado. Mercado Livre não existe (Fase 3 da ADR 0135).
 - Canais `Suporte` e `Jana` (biz=1) estavam sem inbound de julho a setembro/2026. O `Suporte` voltou a receber: 187 conversas entre 21/09 e 20/12 (sessão `2026-12-20-analise-suporte-whatsapp-clientes-delphi`); o canal `Jana` não foi reconferido. Histórico na sessão `2026-09-02-whatsapp-incident-canais-biz1-mudos-whatsmeow` §7.
 - Aviso de venda do núcleo pela API: pronto atrás de `WHATSAPP_AVISO_AUTOMATICO_ENABLED` (US-WA-320); DANFE da NF-e autorizada por WhatsApp atrás de `WHATSAPP_AVISO_DANFE_ENABLED` (US-WA-321). Os dois desligados; ligar é decisão [W]. Anexos automáticos (boleto/NFe/Pix) nas conversas: o envio já tem dono — `NotificadorClienteWhatsapp` (US-WA-319) manda texto (anexos como link) pela API, pelo canal omnichannel da caixa, com LGPD e canal por evento. Os avisos de OS pronta e de instalação, que resolviam número por `whatsapp_business_phones` (0 linhas em produção, medido 2026-10-26) e nunca saíam, passam pelo notificador (US-WA-325); falta quem chame com boleto/Pix (régua do Financeiro). US-WA-038 · US-RB-044 v2.
 
 ## Última mudança
-Última mudança de capacidade: atendimento completo, com painel, prazo, distribuição, contrato, chamado e função ligada por empresa, tudo desligado ao publicar (US-WA-334 e US-WA-335, 2026-12-24). Antes: conversa ligada ao cliente pelo telefone, com o cliente no cabeçalho (US-WA-332, 2026-12-21). Antes: transcrição de áudio por canal, com uso para cobrança (US-WA-330, 2026-12-11). Antes: notificador reutilizável de aviso automático ao cliente por WhatsApp (US-WA-319, 2026-10-26). Antes: `dias_ativos_30d` nunca era calculado (PR #6293, 2026-08-26); depois só higiene cross-cutting (copy "Copiloto" #6344, fonte de design #6459, a11y #6465). Antes: trio charter/casos/teste da CaixaUnificada (#6190, 2026-08-24) e o canal público de feedback (#4413, 2026-07-17), que reusa dedup/relevância/status/dashboard.
+Última mudança de capacidade: navegação do Atendimento reorganizada — o Painel virou aba, o cabeçalho de Conversas ficou só com ações da tela (Guia, Configurar, Nova conversa) e o menu anterior usa os mesmos nomes das abas (UC-CXU-96, 2026-12-30). Antes: atendimento completo, com painel, prazo, distribuição, contrato, chamado e função ligada por empresa, tudo desligado ao publicar (US-WA-334 e US-WA-335, 2026-12-24). Antes: conversa ligada ao cliente pelo telefone, com o cliente no cabeçalho (US-WA-332, 2026-12-21). Antes: transcrição de áudio por canal, com uso para cobrança (US-WA-330, 2026-12-11). Antes: notificador reutilizável de aviso automático ao cliente por WhatsApp (US-WA-319, 2026-10-26). Antes: `dias_ativos_30d` nunca era calculado (PR #6293, 2026-08-26); depois só higiene cross-cutting (copy "Copiloto" #6344, fonte de design #6459, a11y #6465). Antes: trio charter/casos/teste da CaixaUnificada (#6190, 2026-08-24) e o canal público de feedback (#4413, 2026-07-17), que reusa dedup/relevância/status/dashboard.
 
 ## Proveniência (destilado de)
 
