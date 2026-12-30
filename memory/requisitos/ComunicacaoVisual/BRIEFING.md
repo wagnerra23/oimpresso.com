@@ -2,7 +2,7 @@
 id: requisitos-comunicacao-visual-briefing
 module: ComunicacaoVisual
 status: parcial
-updated_at: "2026-12-28"
+updated_at: "2026-12-30"
 ---
 
 # BRIEFING — ComunicacaoVisual
@@ -45,6 +45,7 @@ ERP vertical para gráfica rápida / comunicação visual BR (CNAE 1813-0/01: lo
 - **Gráfica média e grande** (US-COMVIS-039 a 061, 2026-12-24, tudo **desligado** por empresa): `/comunicacao-visual/painel` com a fila de impressão, urgência, compra somando as OS, rota do dia, números do mês e manutenção da máquina; combinado com o cliente, duas aprovações, dado variável, laudo, link de andamento e venda por entrega; lucro por cliente, vendedor e tipo, meta da equipe, empenho com saldo, limite do cliente, produção em outra unidade e pedido pela internet; automação (ritmo aprendido, avisos do dia, juntar material, preço parecido, texto de retorno) e duas leituras com IA paga, com o limite de IA da empresa.
 - **OS canônica:** a etapa (`status_etapa`) avança pela lista e pela ficha da OS (`OrdemController`); qual OS é a canônica (`comvis_os` ou `cv_ordens_producao`, nunca gravada) está aberto.
 - **Aviso de instalação:** opt-out por contato (`null` permite); o charter do módulo promete opt-in por OS.
+- **Desligar função com algo em aberto** (2026-12-30): serviço no terceiro, peça do cliente e entrega em partes só seguram a OS com a função ligada, e o link do serviço a mais responde 404 com a função desligada. O registro fica e volta a valer ao ligar (UC-CVMUD-24..26, UC-CVRUA-35).
 
 **PLANEJADAS (só SPEC/schema, NÃO construídas):**
 - **Entities sem fluxo:** `Substrato`, `InstalacaoCatalogo` e `OrdemProducao` (`cv_ordens_producao`).

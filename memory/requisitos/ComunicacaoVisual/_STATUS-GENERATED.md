@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 10 |
 | Telas (.tsx) | 23 |
 | Telas com `casos.md` | 23 |
-| UC declarados | 607 |
-| UC com teste que os cita | 607 |
+| UC declarados | 611 |
+| UC com teste que os cita | 611 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -426,6 +426,9 @@ authority: generated
 | UC-CVMUD-18 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMUD-19 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMUD-20 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-24 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-25 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-26 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVNUM-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVNUM-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVOS-01 | Index | 🧪 aguarda veredito da lane |
@@ -610,6 +613,7 @@ authority: generated
 | UC-CVRUA-32 | Instalacao | 🧪 aguarda veredito da lane |
 | UC-CVRUA-33 | Agenda | 🧪 aguarda veredito da lane |
 | UC-CVRUA-34 | Instalacao | 🧪 aguarda veredito da lane |
+| UC-CVRUA-35 | ExtraPublico | 🧪 aguarda veredito da lane |
 | UC-CVSAL-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSAL-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSAL-03 | Index | 🧪 aguarda veredito da lane |

@@ -16,7 +16,8 @@ use Modules\ComunicacaoVisual\Entities\Os;
  *   falta da peça = quantidade da OS − Σ entregue + Σ que voltou por avaria ou extravio
  *
  * Não entrega mais do que falta nem devolve mais do que saiu. Com uma entrega registrada, a OS só pode ser
- * concluída quando não falta nada. Não mexe em estoque, preço nem venda. Tier 0 (ADR 0093): filtra `$businessId`.
+ * concluída quando não falta nada, enquanto a função está ligada na empresa (UC-CVMUD-25). Não mexe em estoque,
+ * preço nem venda. Tier 0 (ADR 0093): filtra `$businessId`.
  */
 final class EntregasDaOs
 {
