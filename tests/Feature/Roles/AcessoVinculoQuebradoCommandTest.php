@@ -117,8 +117,11 @@ it('não toca na outra empresa nem aceita pessoa dela', function () {
     expect(avqRodar($this->empresa, ['--devolver' => [$deFora->id.':access_all_locations'], '--aplicar' => true]))->toBe(1)
         ->and(avqRetrato())->toBe($antes);
 
-    avqRodar($this->empresa, ['--aplicar' => true]);
-    expect(DB::table('model_has_permissions')->where('model_type', 'AppUser')->where('model_id', $deFora->id)->count())->toBe(1);
+    // Repetida é a que o comando apaga: a da outra empresa tem de sobrar.
+    $deFora->givePermissionTo('access_all_locations');
+    expect(avqRodar($this->empresa, ['--aplicar' => true]))->toBe(0)
+        ->and(Artisan::output())->toContain('Repetidas que saem: 3.')
+        ->and(DB::table('model_has_permissions')->where('model_type', 'AppUser')->where('model_id', $deFora->id)->count())->toBe(1);
 });
 
 it('recusa permissão da plataforma, pedido mal escrito e empresa que não existe, sem gravar', function () {
