@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Jobs\EnviarLinkAprovacaoWhatsappJob;
+use Modules\OficinaAuto\Services\Recursos\CicloDaOs;
 use Tests\Support\DadosGravados;
 use Tests\Support\OficinaFixture;
 use Tests\Support\WithSeededTenant;
@@ -198,7 +199,10 @@ describe('UC-OSH-44 · M34 · duas pessoas na mesma OS', function () {
         $this->f->ligar('controle', 'pecas', 'venda', 'orcamento');
         [$this->os, $this->itens] = $this->f->osOrcada('em_execucao');
         $l = $this->f->linha($this->os);
-        $this->cancelar = fn (): string => (string) $this->put("/oficina-auto/ordens-servico/{$this->os}", ['vehicle_id' => $l->vehicle_id, 'status' => 'cancelada'])->getSession()->get('status')['success'];
+        // Como a tela faz: manda a versão que a pessoa abriu. Sem ela, um pedido que chega atrasado lê a OS já concluída, e
+        // cancelar OS concluída é permitido com a função de controle: o teste mediria outra coisa.
+        $versao = app(CicloDaOs::class)->versao(ServiceOrder::query()->findOrFail($this->os));
+        $this->cancelar = fn (): string => (string) $this->put("/oficina-auto/ordens-servico/{$this->os}", ['vehicle_id' => $l->vehicle_id, 'status' => 'cancelada', 'versao' => $versao])->getSession()->get('status')['success'];
         $this->concluir = fn (): string => (string) $this->f->acao($this->os, 'concluir_servico')->status();
         $this->itemNovo = fn (): string => (string) $this->postJson("/oficina-auto/ordens-servico/{$this->os}/items", ['tipo' => 'mao_obra', 'descricao' => 'Alinhamento', 'quantidade' => 1, 'valor_unitario' => 90])->status();
     });

@@ -253,9 +253,9 @@ it('UC-PUREDT-15 · o comando lista a compra que ficou com sinal do defeito e n�
 
     expect(Artisan::call('compras:conferir-edicoes', ['--business' => S::BIZ]))->toBe(1);
     $saida = Artisan::output();
-    $daRuim = implode("\n", preg_grep("/\| {$ruim} /", explode("\n", $saida)) ?: []);
+    $daRuim = implode("\n", preg_grep("/^\| \d+ +\| {$ruim} /", explode("\n", $saida)) ?: []);
     expect($daRuim)->toContain('faltariam 110 no estoque')->toContain('câmbio 5,123')->toContain('sem o vínculo')->toContain('data da compra igual')
-        ->and(preg_grep("/\| {$boa} /", explode("\n", $saida)))->toBe([])
+        ->and(preg_grep("/^\| \d+ +\| {$boa} /", explode("\n", $saida)))->toBe([])
         ->and($fotografia())->toBe($antes);
 
     // Antes do período, nada a dizer.
