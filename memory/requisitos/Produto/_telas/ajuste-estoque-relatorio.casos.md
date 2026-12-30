@@ -87,7 +87,8 @@ git grep -n "adjustProductStock\|adjust-product-stock" -- routes/ resources/
 | UC-PFIX-02 | O Fix não altera saldo de variação de outro business | US-PROD-028 | must `[T0]` | `CU-PROD-10` + [ADR 0093](../../../decisions/0093-multi-tenant-isolation-tier-0.md) | `AjusteEstoqueRelatorioContratoTest` | 🧪 (verde esperado) |
 | UC-PFIX-03 | Reconciliar um local não mexe no saldo dos outros | US-PROD-028 | must `[V0]` | DOC-RAIZ §7 INV-6 + `AR-PROD-051/052` | `AjusteEstoqueRelatorioContratoTest` | 🧪 (verde esperado) |
 | UC-PFIX-04 | O Fix grava o saldo recalculado no servidor, com três casas | US-PROD-028 | must `[V0]` | REGRA MESTRE + DOC-RAIZ §10 | `QaEstoqueCasosTest` | 🧪 (verde esperado) |
-| **Σ US-PROD-028** | — | — | — | 4 UC, 0 órfão | 3 arquivos, ambos em lane | 🧪 pendente da lane |
+| UC-PFIX-05 | A conferência lê o local como número e soma só os movimentos dele | US-PROD-028 | must `[T0]` | critério C6 do scorecard de funções + [ADR 0093](../../../decisions/0093-multi-tenant-isolation-tier-0.md) | `QaEstoqueCasosTest` | 🧪 (verde esperado) |
+| **Σ US-PROD-028** | — | — | — | 5 UC, 0 órfão | 3 arquivos, todos em lane | 🧪 pendente da lane |
 
 > 🧪 **e não ✅**: eu não rodo teste (CT 100 · [ADR 0062](../../../decisions/0062-separacao-runtime-hostinger-ct100.md)).
 > O `UC-PFIX-01` tem histórico de execução (era RED antes do fix, recibo no docblock do teste:
@@ -179,6 +180,31 @@ git grep -n "adjustProductStock\|adjust-product-stock" -- routes/ resources/
 
 ---
 
+## UC-PFIX-05 · A conferência lê o local como número e soma só os movimentos dele · `must` `[T0]`
+
+- **Persona:** quem confere o estoque de um local pelo relatório. É a **leitura** da mesma tela do
+  "Fix": `GET /reports/product-stock-details` → `ReportController@productStockDetails` →
+  `ProductUtil::getVariationStockMisMatch` (gate `report.stock_details`).
+- **Aceite:** *Dado* um produto com saldo 20, compra de 12,125 e venda de 2 no local pedido, e
+  movimentos do mesmo produto em outro local da empresa · *Quando* o relatório abre com o número
+  do local, com ou sem texto colado depois dele · *Então* a linha traz comprado 12,125, vendido 2,
+  calculado 10,125 e saldo 20, sem nada do outro local. A mesma conta, chamada fora da tela, dá o
+  mesmo resultado. *E* pedir o local de **outra empresa** abre a tela sem local e sem linha.
+- **Teste:** [`QaEstoqueCasosTest`](../../../../tests/Feature/Estoque/QaEstoqueCasosTest.php)
+  — os três casos `UC-PFIX-05 · …` (pela rota, fora da tela e com o local de outra empresa).
+- **Contrato:** critério **C6** da rubrica do scorecard de funções
+  ([método](../../_Governanca/FUNCAO-SCORECARD-METODO.md): *SQL cru só com bindings, nunca
+  interpolação de variável*), aplicado a `getVariationStockMisMatch` no
+  [cartão do `ProductUtil`](../../../governance/scorecards/funcoes/app-utils-productutil.yaml),
+  + [ADR 0093](../../../decisions/0093-multi-tenant-isolation-tier-0.md) + `CU-PROD-10` `[T0]`.
+- **Regressão que defende:** o local chega da URL como texto. Na tela ele vira número antes de
+  qualquer consulta (o tratamento que o "Fix" já dava ao mesmo parâmetro), e dentro da conta entra
+  nas 11 subconsultas como parâmetro. Se o valor recebido voltar a compor o texto da consulta, o
+  caso do texto colado acusa. Local que não é da empresa não chega a ser calculado.
+- **Status: 🧪** — verde esperado; nasceu vermelho no caso do texto colado (recibo no PR do conserto).
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > ⚠️ Este diretório **não** é varrido pelo `casos-coverage-guard` (que vê só `Pages/**`), então o
@@ -229,7 +255,10 @@ git grep -n "adjustProductStock\|adjust-product-stock" -- routes/ resources/
 - Blade emissora: `resources/views/report/product_stock_details.blade.php` (linha do botão "Fix")
 - Controller: `app/Http/Controllers/ReportController.php` — `adjustProductStock()`.
   Re-localize com `grep -n "function adjustProductStock" app/Http/Controllers/ReportController.php`
+- Leitura da mesma tela (UC-PFIX-05): `productStockDetails()`, no mesmo controller, que chama
+  `ProductUtil::getVariationStockMisMatch`
 - Scorecard de origem: [`app-utils-productutil.yaml`](../../../governance/scorecards/funcoes/app-utils-productutil.yaml)
-  (`fixVariationStockMisMatch` C2 — o parecer que gerou a US)
+  (`fixVariationStockMisMatch` C2 — o parecer que gerou a US; `getVariationStockMisMatch` C6 — o
+  parecer que gerou o UC-PFIX-05)
 - Painel da cadeia: [`_STATUS-GENERATED.md`](../_STATUS-GENERATED.md)
 - Lane: `PHP / Pest (Estoque · MySQL)` (**advisory** — fora do `required-checks-baseline.json`)

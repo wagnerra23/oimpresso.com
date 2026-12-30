@@ -147,6 +147,24 @@
 #   seguem sem bater letra por letra com a fonte, como já estavam (getVariationGroupPrice C3,
 #   getProductDiscount C7c, fixVariationStockMisMatch C2): não foram tocadas.
 #
+# Rejulgamento parcial 2026-12-30 [W+C] (PR #13713): a fonte mudou só em getVariationStockMisMatch
+#   (`git diff --numstat` = 53/49, 2656 → 2660 linhas). O local passou a ser lido como número na entrada
+#   (2351) e a ir como parâmetro nas 11 subconsultas, que saíram de DB::raw com o valor no texto para
+#   selectRaw com binding (2365 a 2408). O texto de cada subconsulta é o de antes com `?` no lugar do
+#   valor, na mesma ordem de colunas (comparação de texto: 11 de 11 iguais), e o laço que calcula o saldo
+#   não mudou. Rejulgados só o C6 (discordo → concordo) e o C8 dela (2/7 → 2/8: o #13713 trouxe o caso
+#   UC-PFIX-05 em QaEstoqueCasosTest, com invocação direta na linha 356 e dois casos pela rota da
+#   conferência). `totals`: 86/29/19/236 → 87/28/19/236.
+#   Nos outros critérios dela e nas duas funções que vêm depois (fixVariationStockMisMatch e
+#   getProductAlert) só `line`/`linhas` desceram, 3 ou 4 linhas; em getProductAlert as três linhas
+#   citadas dentro das notas de 2026-12-30 desceram junto (2519 → 2523, 2524 → 2528, 2532 → 2536). As
+#   outras 34 funções não saíram do lugar. Nada mais foi revisto.
+#   Revisão cega: um segundo juiz, sem ver este cartão nem o PR, julgou o C6 da função na fonte nova e
+#   chegou ao mesmo veredito (12 usos de SQL cru: 11 selectRaw com binding e 1 DB::raw literal). A
+#   ressalva dele que conferi na fonte fica anotada para quem rejulgar o C1, sem rejulgar aqui: as 11
+#   subconsultas não repetem o filtro de business_id; o escopo delas vem da variação, filtrada na
+#   consulta principal (2357), e do local.
+#
 # validation_status: pareceres-ancorados-nao-validados — os vereditos são PARECER ancorado em
 #   evidência+intenção externa, NÃO achados provados. O INSTRUMENTO (juiz) foi calibrado em fixture
 #   sintética não-circular (método §5 rodada 3, κ=1,0), mas isso NÃO re-valida estes vereditos sobre a
@@ -156,7 +174,7 @@ file: app/Utils/ProductUtil.php
 module: Produto
 rubric: memory/requisitos/_Governanca/FUNCAO-SCORECARD-METODO.md
 rubric_version: "1.1"
-source_blob_sha: "dc7cb4473224de5cb34961ecfa81ec43927cbee5"
+source_blob_sha: "2aad5621fb27dbb70b1d52e422614b54eb465582"
 judged_at: "2026-07-21"
 judge: "claude-opus-4-8"
 source: full-sweep-2026-07-21
@@ -181,7 +199,7 @@ ancoras_externas_usadas:
 # leituras de PREÇO/IMPOSTO (VariationGroupPrice/TaxRate) NÃO têm âncora equivalente e tax_rates
 # TEM business_id (revisão central). Sem âncora → discordo/incerto; com âncora → concordo.
 # ─────────────────────────────────────────────────────────────────────────────
-totals: { concordo: 86, discordo: 29, incerto: 19, na: 236 }   # contagem (§0.2 — sem nota agregada); 37 funções × 10 critérios (C8 não tem status) = 370
+totals: { concordo: 87, discordo: 28, incerto: 19, na: 236 }   # contagem (§0.2 — sem nota agregada); 37 funções × 10 critérios (C8 não tem status) = 370
 functions:
   - function: createSingleProductVariation
     line: 41
@@ -662,24 +680,24 @@ functions:
   - function: getVariationStockMisMatch
     line: 2348
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('p.business_id', $business_id)->where('vld.location_id', $location_id)", linhas: "2354-2355" }, ancora: "0093", nota: "query principal escopada por business_id" }
+      C1: { status: concordo, evidencia: { quote: "->where('p.business_id', $business_id)->where('vld.location_id', $location_id)", linhas: "2357-2358" }, ancora: "0093", nota: "query principal escopada por business_id" }
       C2: { status: n/a, motivo: "calcula divergência de saldo (relatório de reconciliação); não muta" }
-      C3: { status: concordo, evidencia: { quote: "return $stock_details", linhas: "2442" }, ancora: "§5 2026-07-15", nota: "Collection com total_stock_calculated anexado; vazia p/ 0-row" }
+      C3: { status: concordo, evidencia: { quote: "return $stock_details", linhas: "2446" }, ancora: "§5 2026-07-15", nota: "Collection com total_stock_calculated anexado; vazia p/ 0-row" }
       C4: { status: n/a, motivo: "read-only" }
-      C5: { status: concordo, evidencia: { quote: "foreach ($stock_details as $index => $row) { $total_sold = $row->total_sold ?: 0;", linhas: "2422-2440" }, ancora: "Eloquent N+1", nota: "loop sobre $stock_details já carregado; só aritmética, ZERO query" }
-      C6: { status: discordo, evidencia: { quote: "WHERE transactions.status='final' AND transactions.type='sell' AND transactions.location_id=$location_id", linhas: "2364" }, ancora: "Laravel security", nota: "$location_id (request, ReportController:4698) interpolado em 11 subconsultas DB::raw sem binding (2364, 2368, 2372, 2376, 2380, 2384, 2388, 2392, 2396, 2400, 2404) · rejulgado em 2026-12-30: o #13382 só acrescentou um literal à de transferência (2372: final OU sub_status de origem baixada); a interpolação segue igual" }
+      C5: { status: concordo, evidencia: { quote: "foreach ($stock_details as $index => $row) { $total_sold = $row->total_sold ?: 0;", linhas: "2426-2444" }, ancora: "Eloquent N+1", nota: "loop sobre $stock_details já carregado; só aritmética, ZERO query" }
+      C6: { status: concordo, evidencia: { quote: "WHERE transactions.status='final' AND transactions.type='sell' AND transactions.location_id=? ... [$location_id])", linhas: "2367-2368" }, ancora: "Laravel security", nota: "desde o #13713 (2026-12-30) o local é lido como número na entrada (2351) e vai como parâmetro nas 11 subconsultas, agora selectRaw com binding (2365 a 2408); antes era interpolado em 11 DB::raw. O DB::raw que resta (2410) é um literal, sem variável" }
       C7a: { status: n/a, motivo: "sem declaração de retorno a comparar" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "Collection vazia, não null" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 2, testes_diretos: 7, nota: "recontado em 2026-12-30: ReportController:4698/4747; 7 arquivos de teste direto, 1 invocação cada: tests/Feature/Domain/Loja — DesempenhoDaColecaoTest (97), PecaDeOutraLojaTest (63), PedidoDoSiteNaLojaTest (56), ReceberConferindoTest (58), TransferenciaEmTransitoTest (71) —, tests/Feature/Estoque/ContagemInventarioContratoTest (234) e tests/Feature/Sells/CancelamentoDaVendaContratoTest (149). Antes 1/0" }
+      C8: { consumidores: 2, testes_diretos: 8, nota: "recontado em 2026-12-30 no #13713: ReportController:4702/4752; 8 arquivos de teste direto, 1 invocação cada: tests/Feature/Domain/Loja — DesempenhoDaColecaoTest (97), PecaDeOutraLojaTest (63), PedidoDoSiteNaLojaTest (56), ReceberConferindoTest (58), TransferenciaEmTransitoTest (71) —, tests/Feature/Estoque/ContagemInventarioContratoTest (234), tests/Feature/Estoque/QaEstoqueCasosTest (356; UC-PFIX-05, que também a exercita pela rota da conferência) e tests/Feature/Sells/CancelamentoDaVendaContratoTest (149). Era 2/7 antes do #13713 e 1/0 antes da recontagem de 2026-12-30" }
   - function: fixVariationStockMisMatch
-    line: 2445
+    line: 2449
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('bl.business_id', $business_id)", linhas: "2455, 2477" }, ancora: "0093", nota: "mutador de estoque EXPLICITAMENTE escopado via join business_locations.business_id (discriminante — não depende de transitivo)" }
-      C2: { status: concordo, evidencia: { quote: "$stock = $this->num_uf($stock); $vld->qty_available = $stock", linhas: "2463-2465" }, ancora: "REGRA MESTRE + EstoqueFixMismatchNumUfTest (US-PROD-028)", nota: "corrigido no PR #4636: input locale passa por num_uf; golden direto prova '1.500'→1500 e a contrap prova o sibling updateProductQuantity" }
+      C1: { status: concordo, evidencia: { quote: "->where('bl.business_id', $business_id)", linhas: "2459, 2481" }, ancora: "0093", nota: "mutador de estoque EXPLICITAMENTE escopado via join business_locations.business_id (discriminante — não depende de transitivo)" }
+      C2: { status: concordo, evidencia: { quote: "$stock = $this->num_uf($stock); $vld->qty_available = $stock", linhas: "2467-2469" }, ancora: "REGRA MESTRE + EstoqueFixMismatchNumUfTest (US-PROD-028)", nota: "corrigido no PR #4636: input locale passa por num_uf; golden direto prova '1.500'→1500 e a contrap prova o sibling updateProductQuantity" }
       C3: { status: n/a, motivo: "void" }
-      C4: { status: incerto, evidencia: { quote: "$vld->save(); ... ->where('variation_location_details.id', '!=', $vld->id)->delete()", linhas: "2465, 2469-2479" }, ancora: "INV3", nota: "2 escritas (update qty_available + delete de VLD duplicados) sem tx interna; caller ReportController não verificado envolvendo — save-ok/delete-fail deixa estado parcial" }
+      C4: { status: incerto, evidencia: { quote: "$vld->save(); ... ->where('variation_location_details.id', '!=', $vld->id)->delete()", linhas: "2469, 2473-2483" }, ancora: "INV3", nota: "2 escritas (update qty_available + delete de VLD duplicados) sem tx interna; caller ReportController não verificado envolvendo — save-ok/delete-fail deixa estado parcial" }
       C5: { status: n/a, motivo: "sem loop" }
       C6: { status: n/a, motivo: "sem SQL cru interpolado" }
       C7a: { status: n/a, motivo: "sem declaração de retorno a comparar" }
@@ -688,15 +706,15 @@ functions:
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 1, testes_diretos: 1, nota: "ReportController:2928; teste direto EstoqueFixMismatchNumUfTest (US-PROD-028)" }
   - function: getProductAlert
-    line: 2487
+    line: 2491
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('p.business_id', $business_id)->where('p.enable_stock', 1)", linhas: "2514-2515" }, ancora: "0093", nota: "escopado por business_id + filtro permitted_locations (2524) · rejulgado em 2026-12-30: o filtro novo dos locais que não vendem (2532; #13610, US-ESTOQUE-020) é um whereNotIn, só restringe, e pede os locais com a empresa explícita — locais((int) $business_id)" }
+      C1: { status: concordo, evidencia: { quote: "->where('p.business_id', $business_id)->where('p.enable_stock', 1)", linhas: "2518-2519" }, ancora: "0093", nota: "escopado por business_id + filtro permitted_locations (2528) · rejulgado em 2026-12-30: o filtro novo dos locais que não vendem (2536; #13610, US-ESTOQUE-020) é um whereNotIn, só restringe, e pede os locais com a empresa explícita — locais((int) $business_id)" }
       C2: { status: n/a, motivo: "lista produtos abaixo do alerta; não muta" }
       C3: { status: n/a, motivo: "retorna query builder (não dado); caller executa" }
       C4: { status: n/a, motivo: "read-only" }
       C5: { status: n/a, motivo: "query builder único" }
-      C6: { status: n/a, motivo: "whereRaw compara 2 COLUNAS (qty_available <= alert_quantity), sem variável interpolada (2519) · rejulgado em 2026-12-30: o whereNotIn novo (2532) recebe a lista como parâmetro, sem Raw" }
-      C7a: { status: discordo, evidencia: { quote: "@return array", linhas: "2485" }, ancora: "§5 2026-07-15", nota: "docblock diz array mas retorna QUERY BUILDER (select->groupBy->orderBy sem ->get); caller precisa executar" }
+      C6: { status: n/a, motivo: "whereRaw compara 2 COLUNAS (qty_available <= alert_quantity), sem variável interpolada (2523) · rejulgado em 2026-12-30: o whereNotIn novo (2536) recebe a lista como parâmetro, sem Raw" }
+      C7a: { status: discordo, evidencia: { quote: "@return array", linhas: "2489" }, ancora: "§5 2026-07-15", nota: "docblock diz array mas retorna QUERY BUILDER (select->groupBy->orderBy sem ->get); caller precisa executar" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
@@ -707,7 +725,7 @@ pendencias:
   # === SQL cru interpolado (superfície de injeção) ===
   # createVariableProductVariations / updateVariableProductVariations: C6 resolvido no #10920 (2026-11-16).
   - "getProductStockDetails: C6 — só a $pl_query_string (fragmento fixo de colunas) é interpolada, em 2 DB::raw (1983, 2011). Corrigido em 2026-12-30: a $location_filter com $location_id só entra num DB::raw comentado — higiene, sem superfície de injeção demonstrada"
-  - "getVariationStockMisMatch: C6 — $location_id (request) interpolado em 11 subconsultas DB::raw (2364 a 2404)"
+  # getVariationStockMisMatch: C6 resolvido no #13713 (2026-12-30) — o local passou a ir como parâmetro nas 11 subconsultas.
   # === Contrato de dado-ausente silencioso (C3) ===
   - "getVariationGroupPrice: C3 — 0-row → empty strings"
   - "calculateInvoiceTotal: C3 — entrada vazia → false silencioso"
