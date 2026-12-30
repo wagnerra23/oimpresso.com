@@ -422,11 +422,12 @@ describe('tela única da Jana', () => {
         expect(await screen.findByText('Título 2231')).toBeTruthy();
       });
 
-      it('muitos títulos: mostra cinco e o resto a pedido', () => {
-        com([cartao(1, { ligadas: [1, 2, 3, 4, 5, 6, 7].map(titulo) })]);
-        expect(screen.getAllByRole('button', { name: /^Título de/ })).toHaveLength(5);
+      // Vários títulos viram um botão só (UC-JUNICA-97, jana-tela-unica-titulos.test.tsx).
+      it('muitos registros: mostra cinco e o resto a pedido', () => {
+        com([cartao(1, { ligadas: [1, 2, 3, 4, 5, 6, 7].map((id) => ({ tipo: 'produto', id, rotulo: `Lona ${id}`, valor: null, destaque: 'estoque' })) })]);
+        expect(screen.getAllByRole('button', { name: /^Lona/ })).toHaveLength(5);
         clicar('Mais 2');
-        expect(screen.getAllByRole('button', { name: /^Título de/ })).toHaveLength(7);
+        expect(screen.getAllByRole('button', { name: /^Lona/ })).toHaveLength(7);
       });
     });
 
