@@ -61,7 +61,7 @@ gh variable set SCREEN_SMOKE_ENABLED --body true --repo wagnerra23/oimpresso.com
 ## 3. Smoke de fumaça (validar end-to-end)
 
 ```bash
-gh workflow run screen-smoke-after-merge.yml -f rota=Sells/Create --repo wagnerra23/oimpresso.com
+gh workflow run screen-smoke-after-merge.yml -f rota=resources/js/Pages/Sells/Create.tsx --repo wagnerra23/oimpresso.com
 gh run watch
 ```
 Esperado: `detect` (should_smoke+infra_ready true) → `smoke` (screenshots + review.md, veredito no step summary) → `persist` abre o PR de review. Validar:
