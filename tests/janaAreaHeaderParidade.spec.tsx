@@ -8,7 +8,7 @@
 // header; produção tablist `left=1654 w=451` INLINE no mesmo `top` do h1.
 //
 // Roda em jsdom via vitest (`npm test`). Inertia é mockado: `usePage` devolve o
-// `shell.menu` que o `DataController` da Jana publica (6 ghosts + primary), `router.reload`
+// `shell.menu` que o `DataController` da Jana publica (5 ghosts + primary), `router.reload`
 // é no-op e `Link` vira `<a>`.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
@@ -19,7 +19,6 @@ const GHOSTS = [
   { key: 'alertas', label: 'Alertas', href: '/ia/alertas' },
   { key: 'acoes', label: 'Ações', href: '/ia/acoes' },
   { key: 'memorias', label: 'Memória', href: '/ia/memoria' },
-  { key: 'plataforma', label: 'Plataforma', href: '/ia/superadmin/metas' },
 ];
 
 vi.mock('@inertiajs/react', () => ({
@@ -78,11 +77,11 @@ describe('UC-JPAIN-19 · barra de abas em faixa própria abaixo do header (parid
     expect(tablist.closest('header')).toBe(header);
   });
 
-  it('UC-JPAIN-19: as 6 abas da âncora estão na barra, na ordem, cada uma com ícone', () => {
+  it('UC-JPAIN-19: as 5 abas da área estão na barra, na ordem, cada uma com ícone', () => {
     const { tablist } = renderHeader();
     const tabs = [...tablist.querySelectorAll<HTMLElement>('[role="tab"]')];
     expect(tabs.map((t) => t.textContent?.trim())).toEqual([
-      'Painel', 'Conversa', 'Alertas', 'Ações', 'Memória', 'Plataforma',
+      'Painel', 'Conversa', 'Alertas', 'Ações', 'Memória',
     ]);
     // Ícone por aba (âncora: `icon: "chart" | "sparkles" | "alert" | "bulb" | "database" | "shield"`).
     expect(tabs.every((t) => t.querySelector('svg') !== null)).toBe(true);
