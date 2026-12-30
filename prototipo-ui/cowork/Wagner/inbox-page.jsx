@@ -672,29 +672,21 @@
           <p>{headerSub}</p>
         </div>
         <div className="os-page-h-r">
-          {/* Templates — biblioteca unificada (Jana IA + HSM Meta) numa só tela.
-                                                     [W]: "os dois em uma única tela, não quero dois menus diferentes". */}
-          <button className="os-btn ghost"
-            onClick={() => setTplDrawerOpen(true)}
-            data-testid="caixa-unif-topnav-templates">
-            Templates
-          </button>
-          {/* TODO US-WA-301: Filas DB + drawer config (hoje hardcoded em QUEUES array) */}
-          <button className="os-btn ghost" onClick={() => setQueuesOpen((v) => !v)}
-            data-testid="caixa-unif-topnav-filas">Filas</button>
-          {/* TODO US-WA-304: Drawer in-place vs link pra /atendimento/canais (decisão do roadmap §5) */}
-          <button className="os-btn ghost" onClick={() => setChSwitcherOpen((v) => !v)}
-            data-testid="caixa-unif-topnav-canais">Canais</button>
-          {/* PUXAR 2026-10-05 (CaixaUnificada/Index.tsx): produção tem Broadcast no topo e
-              junta Troubleshooters + Trilhas num só "Guia" (InboxGuiaDialog). */}
-          <button className="os-btn ghost" onClick={() => setBcastOpen(true)}
-            title="Broadcast cross-canal — audiência + rascunho (disparo na fase 2)"
-            data-testid="caixa-unif-topnav-broadcast">Broadcast</button>
+          {/* [W] 2026-12-30 — cabeçalho = ação DESTA tela; lugar é aba do Atendimento.
+              Saíram daqui: Templates (aba Modelos), Canais (aba Canais) e Painel (aba Painel).
+              "Broadcast" virou "Envio em massa" e só aparece na empresa com o disparo ligado
+              ([W]: "acho que não preciso, pode dar confusão") — aqui fica fora, que é o estado padrão.
+              Guia virou o "?"; "Canais e contas" virou um ícone (gaveta só de leitura);
+              as Filas abrem pela aba Configurar › Filas do Atendimento. */}
           {(window.InboxPathsDialog || window.InboxTroubleDialog) &&
             <button className="os-btn ghost" onClick={() => window.InboxPathsDialog ? setPathsOpen(true) : setTbOpen(true)}
               title="Guia — diagnóstico guiado de atendimento + trilhas de onboarding"
-              data-testid="caixa-unif-topnav-guia">Guia</button>
+              aria-label="Guia do atendimento"
+              data-testid="caixa-unif-topnav-guia">?</button>
             }
+          <button className="os-btn ghost" onClick={() => setChSwitcherOpen((v) => !v)}
+            title="Canais e contas ligados" aria-label="Canais e contas"
+            data-testid="caixa-unif-topnav-canais">⌁</button>
           {/* TODO US-WA-307: + Nova conversa (ContactPickerModal + template inicial) */}
           <button className="os-btn primary"
             data-testid="caixa-unif-topnav-nova">+ Nova conversa</button>

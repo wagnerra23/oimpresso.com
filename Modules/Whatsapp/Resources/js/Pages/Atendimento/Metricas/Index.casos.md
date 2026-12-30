@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do líder de atendimento + critério de aceite verificável (Dado/Quando/Então)
 por_que: custo e volume de um business só podem sair do snapshot daquele business — ler cru ou de outro tenant é o defeito caro.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-30"
 ---
+
+> ⚠️ **2026-12-30 (G-6) — só forma.** O título da tela passou a repetir o rótulo da aba do Atendimento. Nenhum comportamento dos UCs mudou; eles não foram reexecutados por causa desta nota.
 
 > **2026-12-28 (G-6) — mudou quem abre a tela.** Ela passa a exigir `whatsapp.metricas.view` (UC-AMET-04, novo). Os UC-AMET-01 a 03
 > foram relidos e não mudam: o controller é o mesmo, e os três passaram neste dia (run 52299054661, `PHP / Pest (Unit)`, 20 asserções).
