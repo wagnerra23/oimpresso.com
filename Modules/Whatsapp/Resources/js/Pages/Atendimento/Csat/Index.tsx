@@ -105,7 +105,7 @@ export default function CsatIndex({ range, kpis, distribution, recent }: Props) 
     <div className="mx-auto max-w-7xl p-6 space-y-4">
       <PageHeader
         leading={<Star className="h-5 w-5 text-primary" aria-hidden="true" />}
-        title="CSAT — Satisfação pós-atendimento"
+        title="Satisfação"
         subtitle="Pesquisa de 1 a 5 enviada quando o atendente marca a conversa como resolvida. A nota vem da próxima mensagem do cliente."
         // Antes (header antigo `shared/PageHeader`) o seletor ia em `actions`, prop que aquele
         // header não lia — o filtro 7/30/90 dias nunca aparecia. No canon a prop é `actions`.

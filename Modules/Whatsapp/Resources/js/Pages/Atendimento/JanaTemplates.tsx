@@ -68,7 +68,7 @@ export default function JanaTemplates({ config, reguas }: Props) {
     <div className="space-y-6">
       <PageHeader
         leading={<Bot className="h-5 w-5 text-primary" aria-hidden="true" />}
-        title="Templates + Bot Jana"
+        title="Modelos da Jana"
         subtitle="Toggle do bot Jana e nomes dos templates HSM que disparam automaticamente (cobrança, repair). Drivers Whatsapp ficam em Canais."
       />
 

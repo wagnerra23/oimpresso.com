@@ -8,10 +8,10 @@
 
 import { router, Deferred } from '@inertiajs/react';
 import { useState } from 'react';
-import { Plus, RefreshCw, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
+import { Plus, RefreshCw, AlertTriangle, CheckCircle2, FileText, Loader2 } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Badge } from '@/Components/ui/badge';
@@ -90,10 +90,10 @@ export default function TemplatesIndex({ templates, filters }: Props) {
   return (
     <div className="space-y-4">
       <PageHeader
-        icon="file-text"
-        title="Templates Whatsapp"
-        description="HSM Meta + locais Z-API/Baileys (LOCAL = sempre disponível)"
-        action={
+        leading={<FileText className="h-5 w-5 text-primary" aria-hidden="true" />}
+        title="Modelos do WhatsApp"
+        subtitle="HSM Meta + locais Z-API/Baileys (LOCAL = sempre disponível)"
+        actions={
           <div className="flex gap-2">
             <Button onClick={() => setShowCreateForm((s) => !s)} variant="outline" className="gap-1.5">
               {showCreateForm ? (
@@ -248,7 +248,7 @@ export default function TemplatesIndex({ templates, filters }: Props) {
       {!templates || templates.length === 0 ? (
         <Card>
           <EmptyState
-            icon="file-text"
+            leading={<FileText className="h-5 w-5 text-primary" aria-hidden="true" />}
             title="Nenhum template cadastrado"
             description="Cadastre HSM na Meta Business Manager e sincronize aqui, ou crie templates LOCAL Z-API/Baileys direto no botão acima."
             action={

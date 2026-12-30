@@ -100,6 +100,53 @@
 #   por grupo). Nas duas funções só `line`/`linhas` foram deslocados; números antigos dentro de `nota`, não.
 #   As demais funções NÃO foram revistas. `totals` não muda.
 #
+# Rejulgamento parcial 2026-12-30 [W+C]: o cartão estava atrás da fonte desde 2026-12-24, não só pelo
+#   #13662. Entre o blob gravado (dfb0f4ff, do #13253) e o de hoje (dc7cb447) entraram 15 PRs — #13370,
+#   #13375, #13419, #13382, #13441, #13402, #13469, #13474, #13564, #13610, #13549, #13680, #13648,
+#   #13526 e #13662 — com `git diff --numstat` = 167/24 em 46 pontos (2513 → 2656 linhas). O #13662
+#   sozinho não tocou função julgada: mexeu em travarSaldos e criou saldosDoPedido e travarSaldosLidos.
+#   14 funções julgadas mudaram. Em cada uma foram rejulgados os critérios que o diff tocou; nos demais
+#   critérios delas, e nas outras 23 funções, só `line`/`linhas` foram deslocados (números antigos dentro
+#   de `nota`, não — quando a nota ganhou trecho de 2026-12-30, ele traz as linhas de hoje):
+#     createSingleProductVariation, createVariableProductVariations e updateVariableProductVariations
+#       (EAN, #13680): C1 e C8;
+#     updateProductQuantity (#13382, #13469): C1, C2, C4 e C8;
+#     adjustProductStockForInvoice (#13375, #13564): C1, C2, C4 e C8;
+#     createOrUpdatePurchaseLines (#13419, #13441, #13474, #13549): C2, C4, C7d e C8;
+#     updateProductStock (#13419): C2 e C8;
+#     adjustStockOverSelling (#13441, só o @param do docblock): C7a, C7b e C8;
+#     filterProduct (#13402, #13526, #13648, #13680): C1, C5, C6 e C8;
+#     getProductStockDetails (#13382): C6 e C8;
+#     getVariationStockDetails (#13382): C1, C6 e C8;
+#     getVariationStockHistory (#13370, #13375, #13382, #13474): C1, C5 e C8;
+#     getVariationStockMisMatch (#13382): C6 e C8;
+#     getProductAlert (#13610): C1, C6 e C8.
+#   Quatro pareceres mudaram de status: getVariationStockHistory C1 incerto → concordo (a consulta passou
+#   a filtrar business_id); updateProductQuantity C4 n/a → concordo (passou a ter duas escritas; INV-3,
+#   chamadores conferidos); createOrUpdatePurchaseLines C7d n/a → concordo (captura que reporta);
+#   adjustStockOverSelling C7b discordo → n/a. `totals`: 83/30/20/237 → 86/29/19/236.
+#   Dois erros de evidência que vinham de julho foram corrigidos: adjustStockOverSelling C7b citava um
+#   `return $products` que a função nunca teve; getProductStockDetails C6 dizia que $location_id entrava
+#   em DB::raw, mas ele só entra num DB::raw comentado — o parecer segue discordo pela $pl_query_string,
+#   fragmento fixo de colunas, sem superfície de injeção demonstrada. Em getProductStockDetails C7b a
+#   paráfrase virou citação extrativa, sem rejulgar.
+#   Revisão cega: um segundo juiz, sem ver este cartão, julgou os 8 pareceres que mudaram de status ou
+#   de evidência (os 4 acima, o C7a de adjustStockOverSelling, o C6 de getProductStockDetails e o C2 de
+#   updateProductStock e de adjustProductStockForInvoice). Os 8 vereditos bateram; as ressalvas dele
+#   que conferi na fonte entraram nas notas.
+#   C8 recontado nas 14 (git grep sem limite); cada nota diz a unidade que conta.
+#   NÃO julgadas aqui: as funções novas travarSaldos, saldosDoPedido, travarSaldosLidos,
+#   variacoesDoPedido e quantidadeDaLinhaNaUnidadeBase (como as cinco de outubro).
+#   NÃO rejulgados, com a medida de hoje anotada para quem rejulgar: o C4 das três funções de variação
+#   (todas as chamadas abrem transação antes; medida no C8), o C4 de adjustStockOverSelling (10 → 18
+#   chamadores; medida no C8) e o C1 de createOrUpdatePurchaseLines (os controladores ganharam
+#   conferência das referências do pedido).
+#   Dez `linhas` que já vinham desviadas do trecho citado passaram a apontá-lo: 7 nas funções
+#   rejulgadas e 3 nas outras (decreaseProductQuantity C7a, fixVariationStockMisMatch C1 e C4). O
+#   `line` de getProductAlert estava 4 acima da declaração. Três citações de funções não rejulgadas
+#   seguem sem bater letra por letra com a fonte, como já estavam (getVariationGroupPrice C3,
+#   getProductDiscount C7c, fixVariationStockMisMatch C2): não foram tocadas.
+#
 # validation_status: pareceres-ancorados-nao-validados — os vereditos são PARECER ancorado em
 #   evidência+intenção externa, NÃO achados provados. O INSTRUMENTO (juiz) foi calibrado em fixture
 #   sintética não-circular (método §5 rodada 3, κ=1,0), mas isso NÃO re-valida estes vereditos sobre a
@@ -109,7 +156,7 @@ file: app/Utils/ProductUtil.php
 module: Produto
 rubric: memory/requisitos/_Governanca/FUNCAO-SCORECARD-METODO.md
 rubric_version: "1.1"
-source_blob_sha: "dfb0f4ff5a55178234915b9805e480338bcdc186"
+source_blob_sha: "dc7cb4473224de5cb34961ecfa81ec43927cbee5"
 judged_at: "2026-07-21"
 judge: "claude-opus-4-8"
 source: full-sweep-2026-07-21
@@ -134,321 +181,321 @@ ancoras_externas_usadas:
 # leituras de PREÇO/IMPOSTO (VariationGroupPrice/TaxRate) NÃO têm âncora equivalente e tax_rates
 # TEM business_id (revisão central). Sem âncora → discordo/incerto; com âncora → concordo.
 # ─────────────────────────────────────────────────────────────────────────────
-totals: { concordo: 83, discordo: 30, incerto: 20, na: 237 }   # contagem (§0.2 — sem nota agregada); 37 funções × 10 critérios (C8 não tem status) = 370
+totals: { concordo: 86, discordo: 29, incerto: 19, na: 236 }   # contagem (§0.2 — sem nota agregada); 37 funções × 10 critérios (C8 não tem status) = 370
 functions:
   - function: createSingleProductVariation
-    line: 39
+    line: 41
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "Media::uploadMedia($product->business_id, $variation, request(), 'variation_images')", linhas: "66" }, ancora: "0093", nota: "Product::find($product) (42) unscoped mas product_id é id global único; escritas criadas SOB o produto (ownership transitivo)" }
-      C2: { status: concordo, evidencia: { quote: "'default_purchase_price' => $this->num_uf($purchase_price)", linhas: "57-61" }, ancora: "num_uf suite (IncidentValorInfladoNumUfTest / NumUfHeuristicPtBRTest)", nota: "armazena num_uf(input) direto, SEM aritmética própria; parsing coberto; sem golden da função (C8=0)" }
+      C1: { status: concordo, evidencia: { quote: "Media::uploadMedia($product->business_id, $variation, request(), 'variation_images')", linhas: "69" }, ancora: "0093", nota: "Product::find($product) (42) unscoped mas product_id é id global único; escritas criadas SOB o produto (ownership transitivo) · rejulgado em 2026-12-30: a linha nova do EAN (59, #13680) só valida o código em CodigoDeBarras::valido, conta pura sem consulta ao banco — nenhuma leitura ou escrita nova fora do produto. Linha de hoje do Product::find: 44" }
+      C2: { status: concordo, evidencia: { quote: "'default_purchase_price' => $this->num_uf($purchase_price)", linhas: "60-64" }, ancora: "num_uf suite (IncidentValorInfladoNumUfTest / NumUfHeuristicPtBRTest)", nota: "armazena num_uf(input) direto, SEM aritmética própria; parsing coberto; sem golden da função (C8=0)" }
       C3: { status: n/a, motivo: "sempre retorna true; sem caminho de dado-ausente" }
-      C4: { status: incerto, evidencia: { quote: "$product_variation = $product->product_variations()->create($product_variation_data); ... $variation = $product_variation->variations()->create($variation_data)", linhas: "50-64" }, ancora: "0093 (atomicidade)", nota: "≥2 escritas sem tx interna nem docblock declarando; ProductController@store envolve (verificado 704/764,1797/1833) mas ImportProductsController:661 NÃO verificado" }
+      C4: { status: incerto, evidencia: { quote: "$product_variation = $product->product_variations()->create($product_variation_data); ... $variation = $product_variation->variations()->create($variation_data)", linhas: "52-67" }, ancora: "0093 (atomicidade)", nota: "≥2 escritas sem tx interna nem docblock declarando; ProductController@store envolve (verificado 704/764,1797/1833) mas ImportProductsController:661 NÃO verificado" }
       C5: { status: n/a, motivo: "sem loop sobre coleção" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: concordo, evidencia: { quote: "@return bool", linhas: "37" }, ancora: "docblock", nota: "docblock bool bate com return true (68)" }
+      C7a: { status: concordo, evidencia: { quote: "@return bool", linhas: "39" }, ancora: "docblock", nota: "docblock bool bate com return true (68)" }
       C7b: { status: n/a, motivo: "sem retorno polimórfico" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 4, testes_diretos: 0, nota: "ImportProductsController:661, ProductController:723/748/1808; ZERO teste direto" }
+      C8: { consumidores: 9, testes_diretos: 0, nota: "recontado em 2026-12-30 (git grep sem limite): 9 chamadas fora do ProductUtil em 7 arquivos — Associacoes AlimentosDoados:64, Compras PreencherCompraPelaNota:248, ComunicacaoVisual ProdutoSemEstoque:65, Api/App/NovoProdutoController:147, ImportProductsController:698, ProductController:3473/3498/4899, Loja/PecaNova:52; ZERO teste direto. Antes 4/0: o crescimento veio de outros PRs. Medida para quem rejulgar o C4 (aqui NÃO rejulgado): as 9 abrem transação antes de chamar — 7 no próprio método (AlimentosDoados:47, PreencherCompraPelaNota:239, NovoProdutoController:114, ImportProductsController:124, ProductController:3454 para as duas do store e 4888 para o cadastro rápido) e 2 no chamador (ProdutoSemEstoque por CatalogoPronto::aplicar:115 e ProdutosDoFaturamento::garantirUm; PecaNova por CompraPelaNota::gerar:49)" }
   - function: createVariableProductVariations
-    line: 78
+    line: 81
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "VariationTemplate::where('business_id', $business_id)", linhas: "93" }, ancora: "0093", nota: "business_id explícito; VariationValueTemplate escopado por variation_template_id (owned) · desde o #13253 (2026-12-23) o modelo que chega por id também é buscado com business_id + findOrFail (106), e sem empresa informada vale a do produto (83). Antes o id vinha por find cru e o valor novo entrava no modelo de outra empresa" }
-      C2: { status: concordo, evidencia: { quote: "'default_purchase_price' => $this->num_uf($v['default_purchase_price'])", linhas: "166-170" }, ancora: "num_uf suite", nota: "num_uf pass-through nos preços, sem aritmética; sem golden da função" }
+      C1: { status: concordo, evidencia: { quote: "VariationTemplate::where('business_id', $business_id)", linhas: "96" }, ancora: "0093", nota: "business_id explícito; VariationValueTemplate escopado por variation_template_id (owned) · desde o #13253 (2026-12-23) o modelo que chega por id também é buscado com business_id + findOrFail (106), e sem empresa informada vale a do produto (83). Antes o id vinha por find cru e o valor novo entrava no modelo de outra empresa · rejulgado em 2026-12-30: a linha nova do EAN (169, #13680) só valida o código (CodigoDeBarras::valido, sem banco). Linhas de hoje: findOrFail do modelo na 109, empresa do produto na 86" }
+      C2: { status: concordo, evidencia: { quote: "'default_purchase_price' => $this->num_uf($v['default_purchase_price'])", linhas: "170-174" }, ancora: "num_uf suite", nota: "num_uf pass-through nos preços, sem aritmética; sem golden da função" }
       C3: { status: n/a, motivo: "função de escrita; não retorna dado consumido" }
-      C4: { status: incerto, evidencia: { quote: "$variations = $product_variation->variations()->createMany($variation_data)", linhas: "175" }, ancora: "0093 (atomicidade)", nota: "createMany + VariationTemplate::create + VariationValueTemplate::create sem tx interna; ProductController envolve (verificado) mas ModifierSets:149/Import:676 não verificados" }
-      C5: { status: discordo, evidencia: { quote: "$variation_value = VariationValueTemplate::where('variation_template_id', $variation_template->id)->whereRaw(...)->first()", linhas: "144-146" }, ancora: "Eloquent N+1", nota: "query de template/value POR item dentro do foreach de variações; forma set-based (preload) existe" }
-      C6: { status: concordo, evidencia: { quote: "->whereRaw('LOWER(name) = ?', [strtolower($variation_template_name)])", linhas: "94, 145" }, ancora: "Laravel security", nota: "desde o #10920 (2026-11-16) o nome digitado vai como parâmetro nos dois whereRaw (96 e 147); antes era interpolado" }
-      C7a: { status: discordo, evidencia: { quote: "@return bool", linhas: "76" }, ancora: "§5 2026-07-15", nota: "docblock diz bool mas função cai no fim sem return (void/null)" }
+      C4: { status: incerto, evidencia: { quote: "$variations = $product_variation->variations()->createMany($variation_data)", linhas: "179" }, ancora: "0093 (atomicidade)", nota: "createMany + VariationTemplate::create + VariationValueTemplate::create sem tx interna; ProductController envolve (verificado) mas ModifierSets:149/Import:676 não verificados" }
+      C5: { status: discordo, evidencia: { quote: "$variation_value = VariationValueTemplate::where('variation_template_id', $variation_template->id)->whereRaw(...)->first()", linhas: "147-149" }, ancora: "Eloquent N+1", nota: "query de template/value POR item dentro do foreach de variações; forma set-based (preload) existe" }
+      C6: { status: concordo, evidencia: { quote: "->whereRaw('LOWER(name) = ?', [strtolower($variation_template_name)])", linhas: "97, 148" }, ancora: "Laravel security", nota: "desde o #10920 (2026-11-16) o nome digitado vai como parâmetro nos dois whereRaw (96 e 147); antes era interpolado" }
+      C7a: { status: discordo, evidencia: { quote: "@return bool", linhas: "79" }, ancora: "§5 2026-07-15", nota: "docblock diz bool mas função cai no fim sem return (void/null)" }
       C7b: { status: n/a, motivo: "sem retorno polimórfico declarado em caminhos" }
       C7c: { status: n/a, motivo: "o problema observado é mentira do docblock, não contrato nullable" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 4, testes_diretos: 2, nota: "ImportProductsController:676, ProductController:728/1120, Restaurant/ModifierSetsController:149; testes diretos: tests/Feature/Produto/ProdutoVariacaoNomeCaracteresTest.php (50, 67) e ProdutoVinculoDeOutraEmpresaTest.php (354)" }
+      C8: { consumidores: 5, testes_diretos: 2, nota: "recontado em 2026-12-30: 5 chamadas fora do ProductUtil — Restaurante ModifierSetsController:245, ImportProductsController:713, ProductController:3478/4258, Loja/PecaNova:54; testes diretos: 2 arquivos, 3 invocações — tests/Feature/Produto/ProdutoVariacaoNomeCaracteresTest.php (50, 67) e ProdutoVinculoDeOutraEmpresaTest.php (354). Antes 4/2. Medida para quem rejulgar o C4 (aqui NÃO rejulgado): as 5 abrem transação antes de chamar — 4 no próprio método (ModifierSetsController:220, ImportProductsController:124, ProductController:3454 e 4016) e a PecaNova no chamador (CompraPelaNota::gerar:49)" }
   - function: updateVariableProductVariations
-    line: 193
+    line: 197
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('T.business_id', $product->business_id)->where('purchase_lines.product_id', $product->id)", linhas: "303-305" }, ancora: "0093", nota: "checagem de delete filtra business_id; desde o #11473 o grupo vem por ProductVariation::where('product_id', $product_id)->findOrFail($key) (206) e a variação por product_variation_id (224-226). Antes o grupo vinha por find cru: id de outra empresa passava · desde o #13247 (2026-12-22) a variação usa firstOrFail (226): id de fora do grupo aborta com 404 · desde o #13253 (2026-12-23) o valor só é lido/criado no modelo se ele for da empresa do produto (242, 249); em grupo antigo ligado a modelo alheio a variação nova fica sem variation_value_id" }
-      C2: { status: concordo, evidencia: { quote: "'default_sell_price' => $this->num_uf($v['default_sell_price'])", linhas: "213-217, 268-272" }, ancora: "num_uf suite", nota: "num_uf pass-through, sem aritmética; sem golden da função" }
+      C1: { status: concordo, evidencia: { quote: "->where('T.business_id', $product->business_id)->where('purchase_lines.product_id', $product->id)", linhas: "308-309" }, ancora: "0093", nota: "checagem de delete filtra business_id; desde o #11473 o grupo vem por ProductVariation::where('product_id', $product_id)->findOrFail($key) (206) e a variação por product_variation_id (224-226). Antes o grupo vinha por find cru: id de outra empresa passava · desde o #13247 (2026-12-22) a variação usa firstOrFail (226): id de fora do grupo aborta com 404 · desde o #13253 (2026-12-23) o valor só é lido/criado no modelo se ele for da empresa do produto (242, 249); em grupo antigo ligado a modelo alheio a variação nova fica sem variation_value_id · rejulgado em 2026-12-30: a linha nova do EAN (272, #13680) só valida o código (CodigoDeBarras::valido, sem banco). Linhas de hoje: grupo por findOrFail na 208, variação por firstOrFail em 226-228, modelo da empresa em 246 e 253" }
+      C2: { status: concordo, evidencia: { quote: "'default_sell_price' => $this->num_uf($v['default_sell_price'])", linhas: "217-221, 273-277" }, ancora: "num_uf suite", nota: "num_uf pass-through, sem aritmética; sem golden da função" }
       C3: { status: n/a, motivo: "função de escrita; lança Exception no caminho de erro" }
-      C4: { status: incerto, evidencia: { quote: "Variation::where('id', $removed_variation_id)->delete(); ... throw new \\Exception", linhas: "324-329, 332-334" }, ancora: "0093 (atomicidade)", nota: "create+update+delete multi-escrita com throw no meio; ProductController@update envolve (verificado 976/1169) mas ModifierSets:268 não verificado — write parcial se caller não envolver" }
-      C5: { status: discordo, evidencia: { quote: "$count_purchase = PurchaseLine::join(...)->count(); $count_sell = TransactionSellLine::join(...)->count()", linhas: "295-319" }, ancora: "Eloquent N+1", nota: "2 COUNTs POR removed_variation dentro do foreach (293); forma set-based (whereIn) existe" }
-      C6: { status: concordo, evidencia: { quote: "->whereRaw('LOWER(name) = ?', [$v['value']])", linhas: "251" }, ancora: "Laravel security", nota: "desde o #10920 (2026-11-16) o valor digitado vai como parâmetro; antes era interpolado" }
-      C7a: { status: discordo, evidencia: { quote: "@return bool", linhas: "191" }, ancora: "§5 2026-07-15", nota: "docblock diz bool mas retorna void" }
+      C4: { status: incerto, evidencia: { quote: "Variation::where('id', $removed_variation_id)->delete(); ... throw new \\Exception", linhas: "329-334, 337-339" }, ancora: "0093 (atomicidade)", nota: "create+update+delete multi-escrita com throw no meio; ProductController@update envolve (verificado 976/1169) mas ModifierSets:268 não verificado — write parcial se caller não envolver" }
+      C5: { status: discordo, evidencia: { quote: "$count_purchase = PurchaseLine::join(...)->count(); $count_sell = TransactionSellLine::join(...)->count()", linhas: "300-324" }, ancora: "Eloquent N+1", nota: "2 COUNTs POR removed_variation dentro do foreach (293); forma set-based (whereIn) existe" }
+      C6: { status: concordo, evidencia: { quote: "->whereRaw('LOWER(name) = ?', [$v['value']])", linhas: "255" }, ancora: "Laravel security", nota: "desde o #10920 (2026-11-16) o valor digitado vai como parâmetro; antes era interpolado" }
+      C7a: { status: discordo, evidencia: { quote: "@return bool", linhas: "195" }, ancora: "§5 2026-07-15", nota: "docblock diz bool mas retorna void" }
       C7b: { status: n/a, motivo: "sem retorno polimórfico" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 2, testes_diretos: 1, nota: "ProductController:1114, Restaurant/ModifierSetsController:268; teste direto: tests/Feature/Produto/ProdutoVariacaoNomeCaracteresTest.php (1 arquivo, 1 invocação: 77)" }
+      C8: { consumidores: 2, testes_diretos: 1, nota: "recontado em 2026-12-30: ProductController:4252 e Restaurante ModifierSetsController:409; teste direto: tests/Feature/Produto/ProdutoVariacaoNomeCaracteresTest.php (1 arquivo, 1 invocação: 77). Medida para quem rejulgar o C4 (aqui NÃO rejulgado): as 2 chamadas abrem transação no próprio método (ProductController:4016 e ModifierSetsController:353)" }
   - function: updateProductQuantity
-    line: 350
+    line: 355
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "VariationLocationDetails::where('variation_id', $variation->id)->where('product_id', $product_id)->where('product_variation_id', $variation->product_variation_id)->where('location_id', $location_id)", linhas: "367-371" }, ancora: "INV6", nota: "VLD sem business_id É o contrato transitivo TESTADO (UC-INV-06 invoca o sibling e prova isolamento); caller endereça IDs próprios" }
-      C2: { status: concordo, evidencia: { quote: "$qty_difference = $this->num_uf($new_quantity, $number_format) - $this->num_uf($old_quantity, $number_format)", linhas: "353" }, ancora: "num_uf suite + goldens Estoque (Movimentacao/Ajuste/Transferencia)", nota: "delta via num_uf; goldens invocam DIRETO e conferem saldo resultante · desde o #10953 (2026-11-17) o kit (type combo) não mexe no saldo próprio (Util::temSaldoProprio); nenhum teste direto desta função tem kit; o kit é provado na venda pelo SellsKitEstoqueContratoTest (UC-PIDX-50), que não chama esta função" }
+      C1: { status: concordo, evidencia: { quote: "VariationLocationDetails::where('variation_id', $variation->id)->where('product_id', $product_id)->where('product_variation_id', $variation->product_variation_id)->where('location_id', $location_id)", linhas: "372-376" }, ancora: "INV6", nota: "VLD sem business_id É o contrato transitivo TESTADO (UC-INV-06 invoca o sibling e prova isolamento); caller endereça IDs próprios · rejulgado em 2026-12-30: a escrita nova em product_locations (#13469, UC-VLOJ-750) recebe a empresa do próprio produto — chegou((int) $product->business_id, (int) $product->id, (int) $location_id) na 392 — e o serviço PecaVendeOndeChegou só vincula peça e loja da mesma empresa (products × business_locations por business_id)" }
+      C2: { status: concordo, evidencia: { quote: "$variation_location_d->increment('qty_available', $qty_difference);", linhas: "388" }, ancora: "UC-SUPRI-40 (LancamentosSimultaneosTest) + UC-VLOJ-25 + num_uf suite + goldens Estoque (Movimentacao/Ajuste/Transferencia)", nota: "delta via num_uf (358) ou conta direta (360); goldens invocam DIRETO e conferem saldo resultante · desde o #10953 (2026-11-17) o kit (type combo) não mexe no saldo próprio (Util::temSaldoProprio, 366); nenhum teste direto desta função tem kit; o kit é provado na venda pelo SellsKitEstoqueContratoTest (UC-PIDX-50), que não chama esta função · rejulgado em 2026-12-30: desde o #13382 (2026-12-25) a entrada em saldo que já existe soma no banco (increment, 388) em vez de somar o valor lido e gravar, que apagava a venda feita no meio (UC-VLOJ-25); saldo que ainda não existe segue nascendo por save (384-385). Segundo caminho de prova: o LancamentosSimultaneosTest (UC-SUPRI-40) invoca direto (52) depois de 20 baixas feitas por fora da leitura e confere o saldo somado" }
       C3: { status: n/a, motivo: "retorna true sempre" }
-      C4: { status: n/a, motivo: "1 escrita (save); atomicidade do fluxo delegada ao caller (INV3)" }
+      C4: { status: concordo, evidencia: { quote: "$variation_location_d->increment('qty_available', $qty_difference); ... ->chegou((int) $product->business_id, (int) $product->id, (int) $location_id);", linhas: "388-392" }, ancora: "INV3", nota: "rejulgado em 2026-12-30 (antes n/a por ter 1 escrita só): desde o #13469 (UC-VLOJ-750) a entrada pode gravar duas vezes — o saldo (385 ou 388) e, com a regra peca_vende_onde_chegou ligada e a peça ainda sem vínculo na loja, um INSERT em product_locations (PecaVendeOndeChegou::chegou, 392). Sem transação interna; INV-3 põe a transação no chamador. Varredura léxica das 35 chamadas de fora: 31 com transação aberta antes da chamada (no próprio método ou até 5 níveis acima). As outras 4 ficam em serviços cujo docblock declara que rodam na transação de quem chama, e quem os chama foi conferido um a um, pela classe: MovimentoEntreLojas::levar (57) — PedidoDoFranqueado::concluir:112, SeparacaoDaLoja::levarDeVolta:245, ::trocarLoja e ::entregar por abrir():547, ::naVenda por SellPosController@store (transação aberta na 710, confirmada na 1048); MovimentoInterno::desfazerSaida e ::entrar (68, 92) — AlimentosDoados:84 e :239 e os assuntos do painel de suprimentos, que só entram por PainelController::fazer:120; CancelamentoDaVenda::aplicar (131) — DesfazerCobrancaDaOs:33, VendaDaOs:148 e o efeito CancelarVendaCascade, que o ExecuteStageActionService:117 roda na transação da mudança de etapa. É leitura de código, não execução: mostra a transação aberta antes da chamada, não que nenhum caminho escapa. O seeder de dados de teste VisregJornadaProducaoSeeder:124 chama fora de transação e fica fora desta conta" }
       C5: { status: n/a, motivo: "sem loop" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: concordo, evidencia: { quote: "@return bool", linhas: "348" }, ancora: "docblock", nota: "bate com return true (386)" }
+      C7a: { status: concordo, evidencia: { quote: "@return bool", linhas: "353" }, ancora: "docblock", nota: "bate com return true (386)" }
       C7b: { status: n/a, motivo: "sem retorno polimórfico" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 18, testes_diretos: 6, nota: "recontado em 2026-11-17 (#10953): 18 chamadas fora do ProductUtil (StockTransferController×4, ImportProductsController×2, OpeningStockController×2, PurchaseReturnController×2, CancelamentoDaVenda, CombinedPurchaseReturnController, ContagemInventarioService, DevolucaoService, ImportOpeningStockController, SellReturnController, StockAdjustmentController, TransactionUtil) e 6 dentro do próprio ProductUtil; 6 testes diretos (EstoqueAjuste, EstoqueFabricacao, EstoqueFixMismatchNumUf, EstoqueInvarianteEnableStock, EstoqueMovimentacaoCompra, EstoqueTransferencia); antes 16/5, o crescimento veio de outros PRs" }
+      C8: { consumidores: 35, testes_diretos: 7, nota: "recontado em 2026-12-30 (git grep sem limite): 35 chamadas fora do ProductUtil em 22 arquivos (StockTransferController×4, DestinoDaDevolucao×3, EstoqueDaRemessa×2, ImportProductsController×2, MovimentoEntreLojas×2, MovimentoInterno×2, OcorrenciaDevolucaoVenda×2, OpeningStockController×2, PurchaseReturnController×2, TransferenciaDaExpedicao×2, AndamentoDaOrdem, CancelamentoDaVenda, CombinedPurchaseReturnController, ContagemInventarioService, DevolucaoService, EstoqueEmTransito, ImportOpeningStockController, PreencherCompraPelaNota, ReaberturaDaOrdem, RecebimentoDaTransferencia, SaidaParaProducao, StockAdjustmentController) e 6 dentro do próprio ProductUtil (898, 904, 1255, 1332, 1469, 1479); 7 arquivos de teste direto, 11 invocações (EstoqueAjuste, EstoqueFabricacao, EstoqueFixMismatchNumUf, EstoqueInvarianteEnableStock, EstoqueMovimentacaoCompra×4, EstoqueTransferencia×2, LancamentosSimultaneos), todos em tests/Feature/Estoque; + 1 seeder (VisregJornadaProducaoSeeder:124), que não conta. Unidade dos testes: arquivos, como antes. Antes 18/6: o crescimento veio de outros PRs" }
   - function: decreaseProductQuantity
-    line: 399
+    line: 461
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "VariationLocationDetails::where('variation_id', $variation_id)->where('product_id', $product_id)->where('location_id', $location_id)", linhas: "408-410" }, ancora: "INV6", nota: "transitivo por IDs globais; UC-INV-06 invoca ESTA função e prova biz=1 não toca biz=2" }
-      C2: { status: concordo, evidencia: { quote: "$details->decrement('qty_available', $qty_difference)", linhas: "425" }, ancora: "goldens Estoque (InvarianteTransacao/Tenant/Transferencia)", nota: "delta numérico direto; decrement coberto por goldens · desde o #10953 (2026-11-17) o kit (type combo) não mexe no saldo próprio (Util::temSaldoProprio); nenhum teste direto desta função tem kit; o kit é provado na venda pelo SellsKitEstoqueContratoTest (UC-PIDX-50), que não chama esta função" }
+      C1: { status: concordo, evidencia: { quote: "VariationLocationDetails::where('variation_id', $variation_id)->where('product_id', $product_id)->where('location_id', $location_id)", linhas: "470-472" }, ancora: "INV6", nota: "transitivo por IDs globais; UC-INV-06 invoca ESTA função e prova biz=1 não toca biz=2" }
+      C2: { status: concordo, evidencia: { quote: "$details->decrement('qty_available', $qty_difference)", linhas: "487" }, ancora: "goldens Estoque (InvarianteTransacao/Tenant/Transferencia)", nota: "delta numérico direto; decrement coberto por goldens · desde o #10953 (2026-11-17) o kit (type combo) não mexe no saldo próprio (Util::temSaldoProprio); nenhum teste direto desta função tem kit; o kit é provado na venda pelo SellsKitEstoqueContratoTest (UC-PIDX-50), que não chama esta função" }
       C3: { status: n/a, motivo: "retorna true sempre" }
       C4: { status: n/a, motivo: "1 escrita (decrement) OU create+decrement; atomicidade delegada ao caller (INV3 — EstoqueInvarianteTransacaoTest prova rollback)" }
       C5: { status: n/a, motivo: "sem loop" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: concordo, evidencia: { quote: "@return bool", linhas: "398" }, ancora: "docblock", nota: "bate com return true (428)" }
+      C7a: { status: concordo, evidencia: { quote: "@return bool", linhas: "459" }, ancora: "docblock", nota: "bate com return true (428)" }
       C7b: { status: n/a, motivo: "sem retorno polimórfico" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 27, testes_diretos: 5, nota: "recontado em 2026-11-17 (#10953): 27 chamadas fora do ProductUtil (StockTransferController×4, CombinedPurchaseReturnController×3, SellPosController×3, OpeningStockController×2, ProductionController×2, StockAdjustmentController×2, ConsumoMaterialService, ContagemInventarioService, ImportSalesService, InspecaoDoRecebimento, PedidoParaVenda, PurchaseController, PurchaseReturnController, RecurringInvoice, RegistrarVendaRapida, SellController, WoocommerceUtil) e 5 dentro do próprio ProductUtil; 5 testes diretos (EstoqueAjuste, EstoqueInvarianteEnableStock, EstoqueInvarianteTenant, EstoqueInvarianteTransacao, EstoqueTransferencia); antes 22/5, o crescimento veio de outros PRs" }
   - function: decreaseProductQuantityCombo
-    line: 438
+    line: 500
     vereditos:
       C1: { status: n/a, motivo: "sem query direta; delega a decreaseProductQuantity" }
-      C2: { status: concordo, evidencia: { quote: "$this->decreaseProductQuantity($details['product_id'], $details['variation_id'], $location_id, $details['quantity'])", linhas: "443-448" }, ancora: "EstoqueFabricacaoTest", nota: "só repassa quantidades ao mutador coberto; golden invoca direto (51)" }
+      C2: { status: concordo, evidencia: { quote: "$this->decreaseProductQuantity($details['product_id'], $details['variation_id'], $location_id, $details['quantity'])", linhas: "505-510" }, ancora: "EstoqueFabricacaoTest", nota: "só repassa quantidades ao mutador coberto; golden invoca direto (51)" }
       C3: { status: n/a, motivo: "void" }
       C4: { status: n/a, motivo: "não escreve direto (delega); atomicidade INV3 no caller" }
-      C5: { status: discordo, evidencia: { quote: "foreach ($combo_details as $details) { $this->decreaseProductQuantity(", linhas: "442-443" }, ancora: "Eloquent N+1", nota: "decreaseProductQuantity (que consulta VLD) POR item de combo; # itens pequeno mas é query-em-loop por design" }
+      C5: { status: discordo, evidencia: { quote: "foreach ($combo_details as $details) { $this->decreaseProductQuantity(", linhas: "504-505" }, ancora: "Eloquent N+1", nota: "decreaseProductQuantity (que consulta VLD) POR item de combo; # itens pequeno mas é query-em-loop por design" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: concordo, evidencia: { quote: "@return void", linhas: "436" }, ancora: "docblock", nota: "void, sem return" }
+      C7a: { status: concordo, evidencia: { quote: "@return void", linhas: "498" }, ancora: "docblock", nota: "void, sem return" }
       C7b: { status: n/a, motivo: "sem retorno polimórfico" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 4, testes_diretos: 1, nota: "Connector SellController:965, ImportSales:416, SellPosController:652/2945; teste EstoqueFabricacaoTest:51" }
   - function: getDetailsFromVariation
-    line: 461
+    line: 523
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('p.business_id', $business_id)->where('variations.id', $variation_id)", linhas: "474-475" }, ancora: "0093", nota: "query autoritativa escopa por business_id + firstOrFail (544) 404 pra tenant errado; Variation::findOrFail($variation_id) (463, só media) é unscoped mas DESCARTADO no mismatch" }
+      C1: { status: concordo, evidencia: { quote: "->where('p.business_id', $business_id)->where('variations.id', $variation_id)", linhas: "536-537" }, ancora: "0093", nota: "query autoritativa escopa por business_id + firstOrFail (544) 404 pra tenant errado; Variation::findOrFail($variation_id) (463, só media) é unscoped mas DESCARTADO no mismatch" }
       C2: { status: n/a, motivo: "lê colunas de preço mas não computa/muta valor" }
-      C3: { status: concordo, evidencia: { quote: "->firstOrFail()", linhas: "544" }, ancora: "§5 2026-07-15", nota: "0-row lança (observável), não silêncio" }
+      C3: { status: concordo, evidencia: { quote: "->firstOrFail()", linhas: "606" }, ancora: "§5 2026-07-15", nota: "0-row lança (observável), não silêncio" }
       C4: { status: n/a, motivo: "read-only" }
       C5: { status: n/a, motivo: "sem loop com query (combo helpers têm parecer próprio)" }
       C6: { status: n/a, motivo: "DB::raw só com CONCAT/IF de colunas, sem variável interpolada (494, 541)" }
-      C7a: { status: discordo, evidencia: { quote: "@return array", linhas: "459" }, ancora: "§5 2026-07-15", nota: "docblock diz array; retorna objeto de query (firstOrFail + ->media)" }
+      C7a: { status: discordo, evidencia: { quote: "@return array", linhas: "521" }, ancora: "§5 2026-07-15", nota: "docblock diz array; retorna objeto de query (firstOrFail + ->media)" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "firstOrFail não retorna null" }
       C7d: { status: n/a, motivo: "falha observável por exceção" }
       C8: { consumidores: 7, testes_diretos: 0, nota: "Crm/OrderRequestController:306, Repair/JobSheetController:1150, CombinedPurchaseReturn:379, LabelsController:128, SellPosController:1752, StockAdjustment:516, StockTransfer:762; ZERO teste direto" }
   - function: calculateComboQuantity
-    line: 567
+    line: 629
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "Variation::with([...])->findOrFail($value['variation_id'])", linhas: "575-577" }, ancora: "INV6", nota: "variation_id vem do combo config do próprio produto (componentes owned); transitivo" }
-      C2: { status: concordo, evidencia: { quote: "$combo_qty = $combo_qty === null ? $kits : min($combo_qty, $kits)", linhas: "592-593" }, ancora: "D-30 · Index.casos.md UC-PIDX-40", nota: "menor quociente entre os componentes controlados; ProdutoKitsDisponiveisTest confere com a conta do painel, inclusive componente zerado no começo e no meio da lista" }
-      C3: { status: concordo, evidencia: { quote: "return floor($combo_qty ?? 0)", linhas: "597" }, ancora: "D-30", nota: "null = nenhum componente controla estoque → 0, como antes; zero de componente agora é zero, sem ser sobrescrito" }
+      C1: { status: concordo, evidencia: { quote: "Variation::with([...])->findOrFail($value['variation_id'])", linhas: "637-639" }, ancora: "INV6", nota: "variation_id vem do combo config do próprio produto (componentes owned); transitivo" }
+      C2: { status: concordo, evidencia: { quote: "$combo_qty = $combo_qty === null ? $kits : min($combo_qty, $kits)", linhas: "654-655" }, ancora: "D-30 · Index.casos.md UC-PIDX-40", nota: "menor quociente entre os componentes controlados; ProdutoKitsDisponiveisTest confere com a conta do painel, inclusive componente zerado no começo e no meio da lista" }
+      C3: { status: concordo, evidencia: { quote: "return floor($combo_qty ?? 0)", linhas: "659" }, ancora: "D-30", nota: "null = nenhum componente controla estoque → 0, como antes; zero de componente agora é zero, sem ser sobrescrito" }
       C4: { status: n/a, motivo: "read-only" }
-      C5: { status: discordo, evidencia: { quote: "foreach ($combo_variations as $key => $value) { $variation = Variation::with([...])->findOrFail(", linhas: "574-577" }, ancora: "Eloquent N+1", nota: "findOrFail por item; forma set-based (whereIn+keyBy) existe" }
+      C5: { status: discordo, evidencia: { quote: "foreach ($combo_variations as $key => $value) { $variation = Variation::with([...])->findOrFail(", linhas: "636-639" }, ancora: "Eloquent N+1", nota: "findOrFail por item; forma set-based (whereIn+keyBy) existe" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: incerto, evidencia: { quote: "@return int", linhas: "565" }, ancora: "§5 2026-07-15", nota: "floor() retorna float em PHP; imprecisão de tipo menor vs docblock int" }
+      C7a: { status: incerto, evidencia: { quote: "@return int", linhas: "627" }, ancora: "§5 2026-07-15", nota: "floor() retorna float em PHP; imprecisão de tipo menor vs docblock int" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "null só interno; o retorno sai por `?? 0`" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 3, testes_diretos: 1, nota: "SellController:3196, SellPosController:1324, ProductUtil:550; teste direto: tests/Feature/Produto/ProdutoKitsDisponiveisTest.php" }
   - function: calculateComboDetails
-    line: 608
+    line: 670
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "Variation::with([...])->findOrFail($value['variation_id'])", linhas: "613-615" }, ancora: "INV6", nota: "componentes do próprio kit (owned); transitivo" }
-      C2: { status: concordo, evidencia: { quote: "'qty_required' => $this->num_uf($value['quantity']) * $multiplier", linhas: "625" }, ancora: "CalculoValorProdutoTest:310", nota: "golden invoca direto e prova não-inflação de qty_required" }
-      C3: { status: concordo, evidencia: { quote: "return $details", linhas: "630" }, ancora: "§5 2026-07-15", nota: "array vazio p/ entrada vazia, tipado" }
+      C1: { status: concordo, evidencia: { quote: "Variation::with([...])->findOrFail($value['variation_id'])", linhas: "675-677" }, ancora: "INV6", nota: "componentes do próprio kit (owned); transitivo" }
+      C2: { status: concordo, evidencia: { quote: "'qty_required' => $this->num_uf($value['quantity']) * $multiplier", linhas: "687" }, ancora: "CalculoValorProdutoTest:310", nota: "golden invoca direto e prova não-inflação de qty_required" }
+      C3: { status: concordo, evidencia: { quote: "return $details", linhas: "692" }, ancora: "§5 2026-07-15", nota: "array vazio p/ entrada vazia, tipado" }
       C4: { status: n/a, motivo: "read-only" }
-      C5: { status: discordo, evidencia: { quote: "foreach ($combo_variations as $key => $value) { $variation = Variation::with([...])->findOrFail(", linhas: "612-615" }, ancora: "Eloquent N+1", nota: "findOrFail por item de combo" }
+      C5: { status: discordo, evidencia: { quote: "foreach ($combo_variations as $key => $value) { $variation = Variation::with([...])->findOrFail(", linhas: "674-677" }, ancora: "Eloquent N+1", nota: "findOrFail por item de combo" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: discordo, evidencia: { quote: "@return int", linhas: "606" }, ancora: "§5 2026-07-15", nota: "docblock diz int; retorna array $details" }
+      C7a: { status: discordo, evidencia: { quote: "@return int", linhas: "668" }, ancora: "§5 2026-07-15", nota: "docblock diz int; retorna array $details" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 1, testes_diretos: 2, nota: "Connector SellController:1515; teste CalculoValorProdutoTest:310/328 (1 arquivo, 2 invocações)" }
   - function: calculateInvoiceTotal
-    line: 641
+    line: 703
     vereditos:
-      C1: { status: discordo, evidencia: { quote: "$tax_details = TaxRate::find($tax_id)", linhas: "681" }, ancora: "0093", nota: "find unscoped em TaxRate; tax_id vem do request (tax_rate_id). SEM âncora tipo INV6 e tax_rates TEM business_id (revisão central)" }
-      C2: { status: concordo, evidencia: { quote: "$unit_price_inc_tax = $uf_number ? $this->num_uf($product['unit_price_inc_tax']) : ...", linhas: "651" }, ancora: "REGRA MESTRE + CalculoValorSellsTest:137", nota: "há golden direto do totalizador contra inflação (invocação na linha 144) e suítes específicas de num_uf; o helper sozinho não prova ambiguidade" }
-      C3: { status: discordo, evidencia: { quote: "if (empty($products)) { return false; }", linhas: "643-645" }, ancora: "§5 2026-07-15", nota: "entrada vazia → false silencioso; sucesso → array" }
+      C1: { status: discordo, evidencia: { quote: "$tax_details = TaxRate::find($tax_id)", linhas: "743" }, ancora: "0093", nota: "find unscoped em TaxRate; tax_id vem do request (tax_rate_id). SEM âncora tipo INV6 e tax_rates TEM business_id (revisão central)" }
+      C2: { status: concordo, evidencia: { quote: "$unit_price_inc_tax = $uf_number ? $this->num_uf($product['unit_price_inc_tax']) : ...", linhas: "713" }, ancora: "REGRA MESTRE + CalculoValorSellsTest:137", nota: "há golden direto do totalizador contra inflação (invocação na linha 144) e suítes específicas de num_uf; o helper sozinho não prova ambiguidade" }
+      C3: { status: discordo, evidencia: { quote: "if (empty($products)) { return false; }", linhas: "705-707" }, ancora: "§5 2026-07-15", nota: "entrada vazia → false silencioso; sucesso → array" }
       C4: { status: n/a, motivo: "computa array, sem DB writes" }
-      C5: { status: concordo, evidencia: { quote: "$output['total_before_tax'] += $quantity * $unit_price_inc_tax", linhas: "654" }, ancora: "Eloquent N+1", nota: "loop é aritmética pura; a única query (TaxRate::find) está FORA do loop" }
+      C5: { status: concordo, evidencia: { quote: "$output['total_before_tax'] += $quantity * $unit_price_inc_tax", linhas: "716" }, ancora: "Eloquent N+1", nota: "loop é aritmética pura; a única query (TaxRate::find) está FORA do loop" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: concordo, evidencia: { quote: "@return mixed (false, array)", linhas: "639" }, ancora: "docblock", nota: "o docblock declara honestamente os dois tipos reais" }
-      C7b: { status: concordo, evidencia: { quote: "@return mixed (false, array)", linhas: "639" }, ancora: "rubrica v1.1", nota: "polimorfismo é declarado; o sentinela false é julgado separadamente em C3" }
+      C7a: { status: concordo, evidencia: { quote: "@return mixed (false, array)", linhas: "701" }, ancora: "docblock", nota: "o docblock declara honestamente os dois tipos reais" }
+      C7b: { status: concordo, evidencia: { quote: "@return mixed (false, array)", linhas: "701" }, ancora: "rubrica v1.1", nota: "polimorfismo é declarado; o sentinela false é julgado separadamente em C3" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 6, testes_diretos: 1, nota: "Connector SellController:925/1275, Crm OrderRequestController:216, SellPosController:434/1308, TransactionUtil:6094; única invocação direta em teste: CalculoValorSellsTest:144" }
   - function: generateProductSku
-    line: 700
+    line: 762
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "Business::where('id', $business_id)->value('sku_prefix')", linhas: "702-703" }, ancora: "0093", nota: "business_id vem da sessão (user.business_id) — busca o próprio business, padrão correto" }
+      C1: { status: concordo, evidencia: { quote: "Business::where('id', $business_id)->value('sku_prefix')", linhas: "764-765" }, ancora: "0093", nota: "business_id vem da sessão (user.business_id) — busca o próprio business, padrão correto" }
       C2: { status: n/a, motivo: "monta string de SKU (str_pad); sem valor/estoque" }
       C3: { status: n/a, motivo: "sempre retorna string presente" }
       C4: { status: n/a, motivo: "sem writes" }
       C5: { status: n/a, motivo: "sem loop" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: concordo, evidencia: { quote: "return $sku_prefix.str_pad($string, 4, '0', STR_PAD_LEFT)", linhas: "705" }, ancora: "docblock", nota: "docblock '@return ... (string)' bate com o retorno string" }
+      C7a: { status: concordo, evidencia: { quote: "return $sku_prefix.str_pad($string, 4, '0', STR_PAD_LEFT)", linhas: "767" }, ancora: "docblock", nota: "docblock '@return ... (string)' bate com o retorno string" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 4, testes: 0, nota: "ImportProductsController:628, ProductController:711/1803, ModifierSetsController:127; controle limpo do bite-test" }
   - function: getTrendingProducts
-    line: 715
+    line: 777
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('transactions.business_id', $business_id)", linhas: "725" }, ancora: "0093", nota: "escopado por business_id + filtro permitted_locations()" }
+      C1: { status: concordo, evidencia: { quote: "->where('transactions.business_id', $business_id)", linhas: "787" }, ancora: "0093", nota: "escopado por business_id + filtro permitted_locations()" }
       C2: { status: n/a, motivo: "agrega quantidade vendida (relatório); não muta valor/estoque" }
-      C3: { status: concordo, evidencia: { quote: "->get(); return $products", linhas: "781-783" }, ancora: "§5 2026-07-15", nota: "Collection vazia p/ 0-row, tipada" }
+      C3: { status: concordo, evidencia: { quote: "->get(); return $products", linhas: "843-845" }, ancora: "§5 2026-07-15", nota: "Collection vazia p/ 0-row, tipada" }
       C4: { status: n/a, motivo: "read-only" }
       C5: { status: n/a, motivo: "query builder único, sem loop PHP com query" }
       C6: { status: n/a, motivo: "DB::raw só com SUM/COALESCE/date de colunas, sem variável interpolada (758, 773)" }
-      C7a: { status: incerto, evidencia: { quote: "@return Obj", linhas: "713" }, ancora: "§5 2026-07-15", nota: "docblock vago 'Obj'; retorna Collection — frouxo mas não claramente errado" }
+      C7a: { status: incerto, evidencia: { quote: "@return Obj", linhas: "775" }, ancora: "§5 2026-07-15", nota: "docblock vago 'Obj'; retorna Collection — frouxo mas não claramente errado" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 1, testes_diretos: 0, nota: "ReportController:996" }
   - function: getDetailsFromProduct
-    line: 794
+    line: 856
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('products.business_id', $business_id)", linhas: "798" }, ancora: "0093", nota: "escopado por business_id" }
+      C1: { status: concordo, evidencia: { quote: "->where('products.business_id', $business_id)", linhas: "860" }, ancora: "0093", nota: "escopado por business_id" }
       C2: { status: n/a, motivo: "só ids/nomes de produto/variação" }
-      C3: { status: concordo, evidencia: { quote: "->get(); return $products", linhas: "812-814" }, ancora: "§5 2026-07-15", nota: "Collection tipada, vazia p/ 0-row" }
+      C3: { status: concordo, evidencia: { quote: "->get(); return $products", linhas: "874-876" }, ancora: "§5 2026-07-15", nota: "Collection tipada, vazia p/ 0-row" }
       C4: { status: n/a, motivo: "read-only" }
       C5: { status: n/a, motivo: "query builder único" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: incerto, evidencia: { quote: "@return Obj", linhas: "792" }, ancora: "§5 2026-07-15", nota: "docblock vago; retorna Collection" }
+      C7a: { status: incerto, evidencia: { quote: "@return Obj", linhas: "854" }, ancora: "§5 2026-07-15", nota: "docblock vago; retorna Collection" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 2, testes_diretos: 0, nota: "LabelsController:51/87" }
   - function: adjustProductStockForInvoice
-    line: 827
+    line: 889
     vereditos:
-      C1: { status: n/a, motivo: "sem query direta; orquestra os mutadores (updateProductQuantity/decreaseProductQuantity)" }
-      C2: { status: concordo, evidencia: { quote: "$uf_quantity = $uf_data ? $this->num_uf($product['quantity']) : $product['quantity']", linhas: "847, 866" }, ancora: "EstoqueMovimentacaoVendaTest + EstoqueInvarianteRascunhoTest", nota: "repassa quantidades aos mutadores; goldens invocam direto e provam saldo por transição de status" }
+      C1: { status: n/a, motivo: "sem query direta; orquestra os mutadores (updateProductQuantity/decreaseProductQuantity) · rejulgado em 2026-12-30: os dois serviços de reserva chamados desde o #13564 e o #13375 recebem a empresa da própria venda — encerrar($transaction) na 893 e devolver((int) $transaction->business_id, (int) $transaction->id) na 915 — e filtram por ela lá dentro; aqui continua sem consulta própria" }
+      C2: { status: concordo, evidencia: { quote: "$uf_quantity = $this->quantidadeDaLinhaNaUnidadeBase($product, $uf_data);", linhas: "918, 937" }, ancora: "UC-EST-22 + UC-EST-25 (QaEstoqueCasosTest, pela tela) + EstoqueMovimentacaoVendaTest + EstoqueInvarianteRascunhoTest (invocação direta)", nota: "repassa quantidades aos mutadores; goldens invocam direto e provam saldo por transição de status · rejulgado em 2026-12-30: a citação anterior ($uf_quantity = $uf_data ? $this->num_uf(...) : ...) saiu no #13375; a quantidade da linha passa agora por quantidadeDaLinhaNaUnidadeBase (963-970), que multiplica pela unidade base quando a linha vem em sub-unidade — antes o rascunho em caixas, ao ser finalizado, baixava só o número de caixas (UC-EST-22). Segundo caminho de prova, pela rota de edição da venda: o QaEstoqueCasosTest confere linha, lote e saldo da venda em caixas e que a reserva já consumida volta ao saldo uma vez só antes da baixa (915, UC-EST-25). O auxiliar quantidadeDaLinhaNaUnidadeBase é função nova e NÃO tem parecer próprio neste cartão; as peças do combo (904, 929, 947) não passam por ele, e os dois arquivos de teste direto de estoque não têm kit: sem prova localizada para os laços do combo nessas transições" }
       C3: { status: n/a, motivo: "void" }
-      C4: { status: concordo, evidencia: { quote: "$this->decreaseProductQuantity($product['product_id'], $product['variation_id'], $input['location_id'], $uf_quantity)", linhas: "849-854" }, ancora: "INV3", nota: "orquestra N mutadores; atomicidade delegada ao caller (SellPos/Connector/Woo envolvem)" }
-      C5: { status: incerto, evidencia: { quote: "foreach ($input['products'] as $product) { ... $this->decreaseProductQuantity(", linhas: "846-854" }, ancora: "Eloquent N+1", nota: "mutador por produto no loop → query-em-loop, mas saldo por linha é inerente ao design (set-based não-óbvio); incerto se evitável" }
+      C4: { status: concordo, evidencia: { quote: "$this->decreaseProductQuantity($product['product_id'], $product['variation_id'], $input['location_id'], $uf_quantity)", linhas: "920-925" }, ancora: "INV3", nota: "orquestra N mutadores; atomicidade delegada ao caller (SellPos/Connector/Woo envolvem) · rejulgado em 2026-12-30: as 4 chamadas de fora abrem transação no próprio método antes de chamar (Connector SellController:1363, WoocommerceWebhookController:236, WoocommerceUtil:1480, SellPosController:2116). Escritas novas: a devolução da reserva consumida (915) roda na transação de quem chama; o encerramento da reserva da OS (893) abre a sua própria DB::transaction, aninhada na do chamador" }
+      C5: { status: incerto, evidencia: { quote: "foreach ($input['products'] as $product) { ... $this->decreaseProductQuantity(", linhas: "917-925" }, ancora: "Eloquent N+1", nota: "mutador por produto no loop → query-em-loop, mas saldo por linha é inerente ao design (set-based não-óbvio); incerto se evitável" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: concordo, evidencia: { quote: "@return void", linhas: "825" }, ancora: "docblock", nota: "void" }
+      C7a: { status: concordo, evidencia: { quote: "@return void", linhas: "887" }, ancora: "docblock", nota: "void" }
       C7b: { status: n/a, motivo: "sem retorno polimórfico" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 4, testes_diretos: 5, nota: "Connector SellController:1304, Woo Webhook:234, WoocommerceUtil:1361, SellPosController:1512; testes EstoqueMovimentacaoVenda(3)+EstoqueInvarianteRascunho(2)" }
+      C8: { consumidores: 4, testes_diretos: 6, nota: "recontado em 2026-12-30: Connector SellController:1398, WoocommerceWebhookController:256, WoocommerceUtil:1503, SellPosController:2265; 6 invocações diretas em 3 arquivos — EstoqueMovimentacaoVendaTest (53, 74, 94), EstoqueInvarianteRascunhoTest (49, 68) e Modules/Repair/Tests/Feature/ReservaDaOsContratoTest (413, UC-JSP-12). Unidade dos testes: invocações, como antes (eram 5 em 2 arquivos)" }
   - function: updateProductFromPurchase
-    line: 891
+    line: 979
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "Variation::where('id', $variation_data['variation_id'])->with(['product', 'product.product_tax'])", linhas: "893-895" }, ancora: "INV6", nota: "variation_id vem da purchase line (owned chain); chamado só internamente por createOrUpdatePurchaseLines" }
-      C2: { status: concordo, evidencia: { quote: "$variation_details->dpp_inc_tax = $this->calc_percentage($variation_details->default_purchase_price, $tax_rate, $variation_details->default_purchase_price)", linhas: "912" }, ancora: "CalculoValorProdutoTest (property calc_percentage/get_percent, itens 1-3)", nota: "a FÓRMULA markup (911/917/920) tem golden property; a função em si não é invocada direto (C8=0)" }
+      C1: { status: concordo, evidencia: { quote: "Variation::where('id', $variation_data['variation_id'])->with(['product', 'product.product_tax'])", linhas: "981-983" }, ancora: "INV6", nota: "variation_id vem da purchase line (owned chain); chamado só internamente por createOrUpdatePurchaseLines" }
+      C2: { status: concordo, evidencia: { quote: "$variation_details->dpp_inc_tax = $this->calc_percentage($variation_details->default_purchase_price, $tax_rate, $variation_details->default_purchase_price)", linhas: "1000" }, ancora: "CalculoValorProdutoTest (property calc_percentage/get_percent, itens 1-3)", nota: "a FÓRMULA markup (911/917/920) tem golden property; a função em si não é invocada direto (C8=0)" }
       C3: { status: n/a, motivo: "void; só salva se preço mudou" }
       C4: { status: n/a, motivo: "1 escrita (save condicional)" }
       C5: { status: n/a, motivo: "sem loop" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: concordo, evidencia: { quote: "@return void", linhas: "889" }, ancora: "docblock", nota: "void" }
+      C7a: { status: concordo, evidencia: { quote: "@return void", linhas: "977" }, ancora: "docblock", nota: "void" }
       C7b: { status: n/a, motivo: "sem retorno polimórfico" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 0, testes_diretos: 0, nota: "interno-only (createOrUpdatePurchaseLines:1275); menção em CalculoValorProdutoTest:41/88 é COMENTÁRIO, não invocação" }
   - function: addRackDetails
-    line: 970
+    line: 1058
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "$data[] = ['business_id' => $business_id, 'location_id' => $location_id, ...]", linhas: "975-977" }, ancora: "0093", nota: "insert carrega business_id explícito" }
+      C1: { status: concordo, evidencia: { quote: "$data[] = ['business_id' => $business_id, 'location_id' => $location_id, ...]", linhas: "1063-1065" }, ancora: "0093", nota: "insert carrega business_id explícito" }
       C2: { status: n/a, motivo: "endereço de prateleira (rack/row/position); sem valor/estoque" }
       C3: { status: n/a, motivo: "void" }
       C4: { status: n/a, motivo: "insert único em batch (ProductRack::insert), atômico por si" }
       C5: { status: n/a, motivo: "foreach só monta array; insert único FORA do loop (985)" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: concordo, evidencia: { quote: "@return void", linhas: "968" }, ancora: "docblock", nota: "void" }
+      C7a: { status: concordo, evidencia: { quote: "@return void", linhas: "1056" }, ancora: "docblock", nota: "void" }
       C7b: { status: n/a, motivo: "sem retorno polimórfico" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 3, testes_diretos: 0, nota: "ImportProductsController:938, ProductController:754/1154" }
   - function: getRackDetails
-    line: 997
+    line: 1085
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "ProductRack::where('product_racks.business_id', $business_id)->where('product_id', $product_id)", linhas: "999-1000" }, ancora: "0093", nota: "escopado por business_id" }
+      C1: { status: concordo, evidencia: { quote: "ProductRack::where('product_racks.business_id', $business_id)->where('product_id', $product_id)", linhas: "1087-1088" }, ancora: "0093", nota: "escopado por business_id" }
       C2: { status: n/a, motivo: "metadado de prateleira; sem valor/estoque" }
-      C3: { status: concordo, evidencia: { quote: "return $racks", linhas: "1017" }, ancora: "§5 2026-07-15", nota: "array/Collection tipado (mapWithKeys->toArray ou get)" }
+      C3: { status: concordo, evidencia: { quote: "return $racks", linhas: "1105" }, ancora: "§5 2026-07-15", nota: "array/Collection tipado (mapWithKeys->toArray ou get)" }
       C4: { status: n/a, motivo: "read-only" }
       C5: { status: n/a, motivo: "sem loop com query" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: discordo, evidencia: { quote: "@return void", linhas: "995" }, ancora: "§5 2026-07-15", nota: "docblock diz void mas retorna $racks (array/Collection)" }
+      C7a: { status: discordo, evidencia: { quote: "@return void", linhas: "1083" }, ancora: "§5 2026-07-15", nota: "docblock diz void mas retorna $racks (array/Collection)" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 5, testes_diretos: 0, nota: "ProductController:553/830/845/894/1889" }
   - function: updateRackDetails
-    line: 1028
+    line: 1116
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "ProductRack::where('business_id', $business_id)->where('product_id', $product_id)->where('location_id', $location_id)", linhas: "1032-1034" }, ancora: "0093", nota: "update escopado por business_id" }
+      C1: { status: concordo, evidencia: { quote: "ProductRack::where('business_id', $business_id)->where('product_id', $product_id)->where('location_id', $location_id)", linhas: "1120-1122" }, ancora: "0093", nota: "update escopado por business_id" }
       C2: { status: n/a, motivo: "metadado de prateleira" }
       C3: { status: n/a, motivo: "void" }
-      C4: { status: concordo, evidencia: { quote: "ProductRack::where(...)->update([...])", linhas: "1032-1038" }, ancora: "0093 (atomicidade)", nota: "N updates em loop; único caller ProductController@update envolve em DB::beginTransaction (verificado 976/1169)" }
-      C5: { status: discordo, evidencia: { quote: "foreach ($product_racks as $location_id => $details) { ProductRack::where(...)->update(", linhas: "1031-1038" }, ancora: "Eloquent N+1", nota: "update por location no loop; # locations pequeno mas forma set-based (upsert/case) existe" }
+      C4: { status: concordo, evidencia: { quote: "ProductRack::where(...)->update([...])", linhas: "1120-1126" }, ancora: "0093 (atomicidade)", nota: "N updates em loop; único caller ProductController@update envolve em DB::beginTransaction (verificado 976/1169)" }
+      C5: { status: discordo, evidencia: { quote: "foreach ($product_racks as $location_id => $details) { ProductRack::where(...)->update(", linhas: "1119-1126" }, ancora: "Eloquent N+1", nota: "update por location no loop; # locations pequeno mas forma set-based (upsert/case) existe" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: concordo, evidencia: { quote: "@return void", linhas: "1026" }, ancora: "docblock", nota: "void" }
+      C7a: { status: concordo, evidencia: { quote: "@return void", linhas: "1114" }, ancora: "docblock", nota: "void" }
       C7b: { status: n/a, motivo: "sem retorno polimórfico" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 1, testes_diretos: 0, nota: "ProductController:1159" }
   - function: getVariationGroupPrice
-    line: 1051
+    line: 1139
     vereditos:
-      C1: { status: discordo, evidencia: { quote: "VariationGroupPrice::where('variation_id', $variation_id)", linhas: "1053-1054" }, ancora: "0093", nota: "+ Variation::find($variation_id) (1066) + TaxRate::where('id',$tax_id) (1074) — 3 queries de PREÇO/IMPOSTO sem business_id; sem âncora tipo INV6 (INV6 é do saldo, não do preço)" }
-      C2: { status: concordo, evidencia: { quote: "$price_inc_tax = $this->calc_percentage($variation->sell_price_inc_tax, $price_group->price_inc_tax)", linhas: "1068" }, ancora: "golden CalculoValorProdutoTest:271", nota: "computa de valores do DB, sem num_uf; golden direto" }
-      C3: { status: discordo, evidencia: { quote: "return ['price_inc_tax' => '', 'price_exc_tax' => '']", linhas: "1059-1062" }, ancora: "§5 2026-07-15", nota: "0-row → empty strings silenciosas (o consumidor adivinha)" }
+      C1: { status: discordo, evidencia: { quote: "VariationGroupPrice::where('variation_id', $variation_id)", linhas: "1141-1142" }, ancora: "0093", nota: "+ Variation::find($variation_id) (1066) + TaxRate::where('id',$tax_id) (1074) — 3 queries de PREÇO/IMPOSTO sem business_id; sem âncora tipo INV6 (INV6 é do saldo, não do preço)" }
+      C2: { status: concordo, evidencia: { quote: "$price_inc_tax = $this->calc_percentage($variation->sell_price_inc_tax, $price_group->price_inc_tax)", linhas: "1156" }, ancora: "golden CalculoValorProdutoTest:271", nota: "computa de valores do DB, sem num_uf; golden direto" }
+      C3: { status: discordo, evidencia: { quote: "return ['price_inc_tax' => '', 'price_exc_tax' => '']", linhas: "1147-1150" }, ancora: "§5 2026-07-15", nota: "0-row → empty strings silenciosas (o consumidor adivinha)" }
       C4: { status: n/a, motivo: "read-only, sem writes" }
       C5: { status: n/a, motivo: "sem loop" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: discordo, evidencia: { quote: "@return decimal", linhas: "1049" }, ancora: "§5 2026-07-15", nota: "docblock diz decimal; retorno real é array (1078-1081)" }
+      C7a: { status: discordo, evidencia: { quote: "@return decimal", linhas: "1137" }, ancora: "§5 2026-07-15", nota: "docblock diz decimal; retorno real é array (1078-1081)" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 5, testes: 1, nota: "OrderRequestController:323, WoocommerceUtil:341/731, LabelsController:143, SellPosController:1790; teste CalculoValorProdutoTest:271" }
   - function: createOrNewVariation
-    line: 1092
+    line: 1180
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "VariationTemplate::where('business_id', $business_id)->where('name', 'like', $name)", linhas: "1094-1095" }, ancora: "0093", nota: "escopado por business_id; create inclui business_id (1100)" }
+      C1: { status: concordo, evidencia: { quote: "VariationTemplate::where('business_id', $business_id)->where('name', 'like', $name)", linhas: "1182-1183" }, ancora: "0093", nota: "escopado por business_id; create inclui business_id (1100)" }
       C2: { status: n/a, motivo: "cria template de variação (nome); sem valor" }
       C3: { status: n/a, motivo: "sempre retorna obj (firstOrCreate-style)" }
       C4: { status: n/a, motivo: "1 create condicional" }
       C5: { status: n/a, motivo: "sem loop" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: concordo, evidencia: { quote: "@return obj", linhas: "1090" }, ancora: "docblock", nota: "retorna VariationTemplate, bate com 'obj'" }
+      C7a: { status: concordo, evidencia: { quote: "@return obj", linhas: "1178" }, ancora: "docblock", nota: "retorna VariationTemplate, bate com 'obj'" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 1, testes_diretos: 0, nota: "ImportProductsController:532" }
   - function: addSingleProductOpeningStock
-    line: 1119
+    line: 1207
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "'business_id' => $business_id", linhas: "1177" }, ancora: "0093", nota: "Transaction::create com business_id; valida location por BusinessLocation::forDropdown($business_id) (1120,1129); updateProductQuantity transitivo" }
-      C2: { status: concordo, evidencia: { quote: "$purchase_total += ($purchase_price_inc_tax * $qty)", linhas: "1151" }, ancora: "EstoqueOpeningStockTest + num_uf suite", nota: "num_uf(qty) + calc_percentage(item_tax); golden invoca direto (63) e prova saldo" }
+      C1: { status: concordo, evidencia: { quote: "'business_id' => $business_id", linhas: "1265" }, ancora: "0093", nota: "Transaction::create com business_id; valida location por BusinessLocation::forDropdown($business_id) (1120,1129); updateProductQuantity transitivo" }
+      C2: { status: concordo, evidencia: { quote: "$purchase_total += ($purchase_price_inc_tax * $qty)", linhas: "1239" }, ancora: "EstoqueOpeningStockTest + num_uf suite", nota: "num_uf(qty) + calc_percentage(item_tax); golden invoca direto (63) e prova saldo" }
       C3: { status: n/a, motivo: "void" }
-      C4: { status: concordo, evidencia: { quote: "$transaction = Transaction::create([...]); $transaction->purchase_lines()->saveMany($purchase_lines)", linhas: "1172-1186" }, ancora: "R3", nota: "multi-escrita (Transaction+purchase_lines+updateProductQuantity) SEM tx interna, mas DOC-RAIZ §8 R3 verificou que caller ProductController@store envolve (1797/1833) — falso-alarme resolvido" }
-      C5: { status: incerto, evidencia: { quote: "foreach ($input as $key => $value) { ... $this->updateProductQuantity(...); $transaction = Transaction::create(", linhas: "1126-1172" }, ancora: "Eloquent N+1", nota: "updateProductQuantity + Transaction::create por location no loop; bounded por # locations (cada location = transação de estoque distinta)" }
+      C4: { status: concordo, evidencia: { quote: "$transaction = Transaction::create([...]); $transaction->purchase_lines()->saveMany($purchase_lines)", linhas: "1260-1274" }, ancora: "R3", nota: "multi-escrita (Transaction+purchase_lines+updateProductQuantity) SEM tx interna, mas DOC-RAIZ §8 R3 verificou que caller ProductController@store envolve (1797/1833) — falso-alarme resolvido" }
+      C5: { status: incerto, evidencia: { quote: "foreach ($input as $key => $value) { ... $this->updateProductQuantity(...); $transaction = Transaction::create(", linhas: "1214-1260" }, ancora: "Eloquent N+1", nota: "updateProductQuantity + Transaction::create por location no loop; bounded por # locations (cada location = transação de estoque distinta)" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: concordo, evidencia: { quote: "@return void", linhas: "1117" }, ancora: "docblock", nota: "void" }
+      C7a: { status: concordo, evidencia: { quote: "@return void", linhas: "1205" }, ancora: "docblock", nota: "void" }
       C7b: { status: n/a, motivo: "sem retorno polimórfico" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 1, testes_diretos: 1, nota: "ProductController:1824; teste EstoqueOpeningStockTest:63" }
   - function: createOrUpdatePurchaseLines
-    line: 1202
+    line: 1290
     vereditos:
-      C1: { status: incerto, evidencia: { quote: "$this->updatePurchaseOrderLine($purchase_line->purchase_order_line_id, $purchase_line->quantity, $old_qty)", linhas: "1285" }, ancora: "0093", nota: "as 2 leituras diretas por id do payload ficaram escopadas (Unit por business_id da transação em 1216; PurchaseLine por transaction_id em 1228-1229, UC-DEVC-06). Resta purchase_order_line_id/purchase_requisition_line_id do payload descendo a updatePurchaseOrderLine (PurchaseLine::find, sem scope): PurchaseController confere em assertPurchaseOrderRefsBelongTo; PurchaseOrderController::store só confere a de requisição (assertRefsDoPedidoNovo); PurchaseOrderController::update não tem assert. Só leitura de código, sem teste — hipótese, por isso incerto" }
-      C2: { status: concordo, evidencia: { quote: "$purchase_line->purchase_price = ($this->num_uf($data['purchase_price'], $currency_details) * $exchange_rate) / $multiplier", linhas: "1250" }, ancora: "CalculoValorComprasTest + ComprasStatusPermissaoUnidadeTest", nota: "preço via num_uf×câmbio/multiplier; golden caracteriza a fórmula do caminho de compra (não-inflação); quantidade×multiplier e preço÷multiplier da sub-unidade agora conferidos em chamada direta (caminho à mão × gravado)" }
-      C3: { status: concordo, evidencia: { quote: "return $delete_purchase_lines", linhas: "1339" }, ancora: "§5 2026-07-15", nota: "Collection (possivelmente vazia); updated_purchase_line_ids sempre tem [0] → sempre setada" }
-      C4: { status: concordo, evidencia: { quote: "$transaction->purchase_lines()->saveMany($updated_purchase_lines)", linhas: "1336" }, ancora: "INV3", nota: "multi-escrita pesada (updateProductStock, saveMany, delete, updatePurchaseOrderLine) sem tx interna; callers de compra envolvem (Purchase, PurchaseOrder, Manufacturing — INV3/DOC-RAIZ §4)" }
-      C5: { status: discordo, evidencia: { quote: "foreach ($input_data as $data) { ... $unit = Unit::where('business_id', $transaction->business_id)->findOrFail($data['sub_unit_id']);", linhas: "1208-1217" }, ancora: "Eloquent N+1", nota: "Unit + PurchaseLine (agora findOrFail escopado) + updateProductStock/updateProductFromPurchase por linha; o escopo novo não mudou o formato query-por-iteração" }
+      C1: { status: incerto, evidencia: { quote: "$this->updatePurchaseOrderLine($purchase_line->purchase_order_line_id, $purchase_line->quantity, $old_qty)", linhas: "1376" }, ancora: "0093", nota: "as 2 leituras diretas por id do payload ficaram escopadas (Unit por business_id da transação em 1216; PurchaseLine por transaction_id em 1228-1229, UC-DEVC-06). Resta purchase_order_line_id/purchase_requisition_line_id do payload descendo a updatePurchaseOrderLine (PurchaseLine::find, sem scope): PurchaseController confere em assertPurchaseOrderRefsBelongTo; PurchaseOrderController::store só confere a de requisição (assertRefsDoPedidoNovo); PurchaseOrderController::update não tem assert. Só leitura de código, sem teste — hipótese, por isso incerto · 2026-12-30: C1 NÃO rejulgado (o diff da função não tocou este caminho). Linhas de hoje: Unit na 1307, PurchaseLine em 1318-1319. Os controladores mudaram desde este parecer — PurchaseOrderController::update chama assertRefsDoPedido (890), ::store chama assertRefsDoPedidoNovo (550) e há chamadores novos (Loja/FaccaoDaLoja, Loja/GravarCompra) — a hipótese pede releitura" }
+      C2: { status: concordo, evidencia: { quote: "$purchase_line->purchase_price = ($this->num_uf($data['purchase_price'], $currency_details) * $exchange_rate) / $multiplier", linhas: "1339" }, ancora: "CalculoValorComprasTest + ComprasStatusPermissaoUnidadeTest", nota: "preço via num_uf×câmbio/multiplier; golden caracteriza a fórmula do caminho de compra (não-inflação); quantidade×multiplier e preço÷multiplier da sub-unidade agora conferidos em chamada direta (caminho à mão × gravado) · rejulgado em 2026-12-30: desde o #13549 a linha de bonificação não atualiza o custo do cadastro (1358) e o custo que vai para o cadastro vem de custo_do_cadastro quando informado (1363). A bonificação que entra com custo zero sem zerar o custo do cadastro é provada pela rota da nota do fornecedor em tests/Feature/Estoque/CompraPelaNotaTest (UC-EST-53), sem invocação direta" }
+      C3: { status: concordo, evidencia: { quote: "return $delete_purchase_lines", linhas: "1438" }, ancora: "§5 2026-07-15", nota: "Collection (possivelmente vazia); updated_purchase_line_ids sempre tem [0] → sempre setada" }
+      C4: { status: concordo, evidencia: { quote: "$transaction->purchase_lines()->saveMany($updated_purchase_lines)", linhas: "1427" }, ancora: "INV3", nota: "multi-escrita pesada (updateProductStock, saveMany, delete, updatePurchaseOrderLine) sem tx interna; callers de compra envolvem (Purchase, PurchaseOrder, Manufacturing — INV3/DOC-RAIZ §4) · rejulgado em 2026-12-30: as 8 chamadas de fora abrem transação antes — 6 no próprio método (Manufacturing ProductionController:340 e 851, PurchaseController:745 e 1460, PurchaseOrderController:646 e 961) e 2 no chamador (FaccaoDaLoja::entrar, só chamada de dentro da transação de ::retornar:132; GravarCompra::gravar, cujas 5 chamadas ficam dentro de DB::transaction — CompraPelaNota::gerar:49, ConsignadoDoFornecedor::receber:41 e ::acertar:84, FaccaoDaLoja::retornar:132, Ia/FuncoesDeIa::novaCompra:130). Escritas novas: a trilha de compras (1296, 1429) grava em transação própria, aninhada; o custo médio (1434) só roda depois do commit (DB::afterCommit), fora da atomicidade da compra por desenho" }
+      C5: { status: discordo, evidencia: { quote: "foreach ($input_data as $data) { ... $unit = Unit::where('business_id', $transaction->business_id)->findOrFail($data['sub_unit_id']);", linhas: "1298-1307" }, ancora: "Eloquent N+1", nota: "Unit + PurchaseLine (agora findOrFail escopado) + updateProductStock/updateProductFromPurchase por linha; o escopo novo não mudou o formato query-por-iteração" }
       C6: { status: n/a, motivo: "sem SQL cru interpolado" }
-      C7a: { status: discordo, evidencia: { quote: "@return array", linhas: "1200" }, ancora: "§5 2026-07-15", nota: "docblock diz array; retorna Collection ($delete_purchase_lines)" }
+      C7a: { status: discordo, evidencia: { quote: "@return array", linhas: "1288" }, ancora: "§5 2026-07-15", nota: "docblock diz array; retorna Collection ($delete_purchase_lines)" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
-      C7d: { status: n/a, motivo: "sem captura/supressão de falha; findOrFail propaga ModelNotFoundException" }
-      C8: { consumidores: 6, testes_diretos: 3, nota: "Manufacturing ProductionController:297/770, PurchaseController:652/1203, PurchaseOrderController:595/894. 3 casos it() invocam direto, na lane purchase-pest: ComprasStatusPermissaoUnidadeTest (1 caso, 2 chamadas) e LinhaDeCompraPorTransacaoTenantTest (2 casos UC-DEVC-06). Demais citações em teste são comentário" }
+      C7d: { status: concordo, evidencia: { quote: "DB::afterCommit(fn () => rescue(fn () => $medio->sincronizar((int) $transaction->id, true)));", linhas: "1434" }, ancora: "rubrica v1.1 (C7d) + helper rescue() do laravel/framework v13.22.0 (composer.lock)", nota: "rejulgado em 2026-12-30 (antes n/a por não ter captura): desde o #13474 a função captura a falha do recálculo do custo médio (US-PROD-024) para não derrubar a compra já confirmada. Não é catch vazio nem @: o rescue() do Laravel, com o terceiro argumento no padrão ($report = true), entrega a exceção ao report() antes de seguir, e o projeto não sobrescreve o helper (git grep 'function rescue' = 0). O findOrFail segue propagando ModelNotFoundException (1307, 1319)" }
+      C8: { consumidores: 8, testes_diretos: 3, nota: "recontado em 2026-12-30: 8 chamadas fora do ProductUtil — Manufacturing ProductionController:356/864, PurchaseController:762/1473, PurchaseOrderController:663/970, Loja/FaccaoDaLoja:254, Loja/GravarCompra:38. 3 casos it() invocam direto (2 arquivos, 4 chamadas), na lane purchase-pest: ComprasStatusPermissaoUnidadeTest (1 caso UC-PEDC-10: 216, 226) e LinhaDeCompraPorTransacaoTenantTest (2 casos UC-DEVC-06: 200, 215). Demais citações em teste são comentário. Unidade dos testes: casos it(), como antes. Antes 6/3" }
   - function: updatePurchaseOrderLine
-    line: 1342
+    line: 1441
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "$purchase_order_line = PurchaseLine::find($purchase_order_line_id)", linhas: "1346" }, ancora: "INV6", nota: "id vem de purchase_line->purchase_order_line_id (owned chain); interno-only" }
-      C2: { status: incerto, evidencia: { quote: "$purchase_order_line->po_quantity_purchased += ($diff)", linhas: "1347" }, ancora: "§5 2026-07-15", nota: "incremento de quantity (po_quantity_purchased) sem golden direto; += simples com guard !empty($diff)" }
+      C1: { status: concordo, evidencia: { quote: "$purchase_order_line = PurchaseLine::find($purchase_order_line_id)", linhas: "1445" }, ancora: "INV6", nota: "id vem de purchase_line->purchase_order_line_id (owned chain); interno-only" }
+      C2: { status: incerto, evidencia: { quote: "$purchase_order_line->po_quantity_purchased += ($diff)", linhas: "1446" }, ancora: "§5 2026-07-15", nota: "incremento de quantity (po_quantity_purchased) sem golden direto; += simples com guard !empty($diff)" }
       C3: { status: n/a, motivo: "void" }
       C4: { status: n/a, motivo: "1 escrita (save)" }
       C5: { status: n/a, motivo: "sem loop" }
@@ -459,10 +506,10 @@ functions:
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 0, testes_diretos: 0, nota: "interno-only (4 chamadas em createOrUpdatePurchaseLines); fan-in externo nulo; ZERO teste" }
   - function: updateProductStock
-    line: 1363
+    line: 1462
     vereditos:
       C1: { status: n/a, motivo: "delega a updateProductQuantity/decreaseProductQuantity; sem query direta" }
-      C2: { status: concordo, evidencia: { quote: "$new_quantity_f = $this->num_f($new_quantity)", linhas: "1365" }, ancora: "num_uf/num_f suite + mutadores goldens", nota: "num_f e repasse aos mutadores por status; num_f/num_uf provados; mutadores cobertos" }
+      C2: { status: concordo, evidencia: { quote: "$this->updateProductQuantity($transaction->location_id, $product_id, $variation_id, (float) $new_quantity, 0, null, false);", linhas: "1479" }, ancora: "US-ESTOQUE-006 + PortaDoMovimentoTest (UC-EST-31, pela rota /purchases/update-status) + EditarCompraSemPerdaTest (UC-PUREDT-12, pela rota de edição) + goldens dos mutadores", nota: "rejulgado em 2026-12-30: a citação anterior ($new_quantity_f = $this->num_f($new_quantity)) saiu no #13419 — o num_f cortava em 2 casas e o saldo divergia do lote na terceira. Agora a quantidade vai como está, em float, aos mutadores (1469, 1479). Sem teste direto (C8 = 0): a prova é pela rota do único chamador de fora (PurchaseController::updateStatus:2501) — o caso da compra pendente com três casas decimais, marcada como recebida, confere que o saldo recebe a quantidade inteira e que repetir não soma de novo — mais os goldens dos mutadores. O ramo recebida → recebida (1469) é provado pela rota de edição da compra, por createOrUpdatePurchaseLines:1323 (UC-PUREDT-12: a linha e o saldo sobem juntos). Não localizei prova do ramo recebida → não recebida (1470-1477)" }
       C3: { status: n/a, motivo: "void" }
       C4: { status: n/a, motivo: "delega escritas aos mutadores; sem escrita direta (atomicidade INV3 no caller)" }
       C5: { status: n/a, motivo: "sem loop" }
@@ -471,168 +518,168 @@ functions:
       C7b: { status: n/a, motivo: "sem retorno polimórfico" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 1, testes_diretos: 0, nota: "PurchaseController:1903; + 1 chamada interna (createOrUpdatePurchaseLines:1233)" }
+      C8: { consumidores: 1, testes_diretos: 0, nota: "recontado em 2026-12-30: PurchaseController:2501; + 1 chamada interna (createOrUpdatePurchaseLines:1323)" }
   - function: changePurchaseLineUnit
-    line: 1391
+    line: 1490
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "$this->getSubUnits($business_id, $base_unit->id, false, $purchase_line->product_id)", linhas: "1415" }, ancora: "0093", nota: "opera sobre $purchase_line (owned, passado pelo caller); getSubUnits escopa por business_id" }
-      C2: { status: incerto, evidencia: { quote: "$purchase_line->purchase_price = $purchase_line->purchase_price * $multiplier", linhas: "1404-1411" }, ancora: "§5 2026-07-15", nota: "recalcula quantity/pp/purchase_price/inc_tax/item_tax por multiplier (× e ÷) SEM golden direto; muta VALOR de linha de compra; 9 consumidores — candidato a golden" }
+      C1: { status: concordo, evidencia: { quote: "$this->getSubUnits($business_id, $base_unit->id, false, $purchase_line->product_id)", linhas: "1514" }, ancora: "0093", nota: "opera sobre $purchase_line (owned, passado pelo caller); getSubUnits escopa por business_id" }
+      C2: { status: incerto, evidencia: { quote: "$purchase_line->purchase_price = $purchase_line->purchase_price * $multiplier", linhas: "1503-1510" }, ancora: "§5 2026-07-15", nota: "recalcula quantity/pp/purchase_price/inc_tax/item_tax por multiplier (× e ÷) SEM golden direto; muta VALOR de linha de compra; 9 consumidores — candidato a golden" }
       C3: { status: n/a, motivo: "sempre retorna $purchase_line" }
       C4: { status: n/a, motivo: "não persiste (retorna objeto; caller salva)" }
       C5: { status: n/a, motivo: "filter sobre coleção já carregada (sub_units), sem query no loop" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: discordo, evidencia: { quote: "@return array", linhas: "1389" }, ancora: "§5 2026-07-15", nota: "docblock diz array; retorna objeto PurchaseLine" }
+      C7a: { status: discordo, evidencia: { quote: "@return array", linhas: "1488" }, ancora: "§5 2026-07-15", nota: "docblock diz array; retorna objeto PurchaseLine" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 9, testes_diretos: 0, nota: "PurchaseController×3, PurchaseOrderController×3, PurchaseReturnController×2, TransactionUtil:5274; ZERO teste (muta valor, alto fan-in)" }
   - function: changeSellLineUnit
-    line: 1426
+    line: 1525
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "$unit_details = $this->getSubUnits($business_id, $sell_line->unit_id, false, $sell_line->product_id)", linhas: "1428" }, ancora: "0093", nota: "getSubUnits escopado; opera sobre $sell_line owned" }
-      C2: { status: incerto, evidencia: { quote: "$sell_line->sell_price_inc_tax = $sell_line->sell_price_inc_tax * $multiplier", linhas: "1440-1445" }, ancora: "§5 2026-07-15", nota: "recalcula quantity_ordered/item_tax/default_sell_price/sell_price_inc_tax por multiplier SEM golden; muta VALOR de linha de venda — candidato a golden" }
+      C1: { status: concordo, evidencia: { quote: "$unit_details = $this->getSubUnits($business_id, $sell_line->unit_id, false, $sell_line->product_id)", linhas: "1527" }, ancora: "0093", nota: "getSubUnits escopado; opera sobre $sell_line owned" }
+      C2: { status: incerto, evidencia: { quote: "$sell_line->sell_price_inc_tax = $sell_line->sell_price_inc_tax * $multiplier", linhas: "1539-1544" }, ancora: "§5 2026-07-15", nota: "recalcula quantity_ordered/item_tax/default_sell_price/sell_price_inc_tax por multiplier SEM golden; muta VALOR de linha de venda — candidato a golden" }
       C3: { status: n/a, motivo: "sempre retorna $sell_line" }
       C4: { status: n/a, motivo: "não persiste" }
       C5: { status: n/a, motivo: "foreach sobre unit_details já carregado, sem query" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: discordo, evidencia: { quote: "@return array", linhas: "1424" }, ancora: "§5 2026-07-15", nota: "docblock diz array; retorna objeto (sell_line)" }
+      C7a: { status: discordo, evidencia: { quote: "@return array", linhas: "1523" }, ancora: "§5 2026-07-15", nota: "docblock diz array; retorna objeto (sell_line)" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 4, testes_diretos: 0, nota: "Repair/RepairController:1066, SellController:2778, SellPosController:1070, app/SellController:891; ZERO teste (muta valor)" }
   - function: getCurrentStock
-    line: 1459
+    line: 1558
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "VariationLocationDetails::where('variation_id', $variation_id)->where('location_id', $location_id)->value('qty_available')", linhas: "1461-1463" }, ancora: "INV6", nota: "VLD por (variation_id, location_id) — transitivo; caller (RecurringInvoice) passa sell_line/transaction owned" }
+      C1: { status: concordo, evidencia: { quote: "VariationLocationDetails::where('variation_id', $variation_id)->where('location_id', $location_id)->value('qty_available')", linhas: "1560-1562" }, ancora: "INV6", nota: "VLD por (variation_id, location_id) — transitivo; caller (RecurringInvoice) passa sell_line/transaction owned" }
       C2: { status: n/a, motivo: "lê saldo, não muta" }
-      C3: { status: concordo, evidencia: { quote: "if (null == $current_stock) { $current_stock = 0; }", linhas: "1465-1467" }, ancora: "§5 2026-07-15", nota: "contrato de ausência EXPLÍCITO (0-row → 0 tipado) — discriminante vs getVariationGroupPrice C3" }
+      C3: { status: concordo, evidencia: { quote: "if (null == $current_stock) { $current_stock = 0; }", linhas: "1564-1566" }, ancora: "§5 2026-07-15", nota: "contrato de ausência EXPLÍCITO (0-row → 0 tipado) — discriminante vs getVariationGroupPrice C3" }
       C4: { status: n/a, motivo: "read-only" }
       C5: { status: n/a, motivo: "sem loop" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: incerto, evidencia: { quote: "@return float", linhas: "1457" }, ancora: "§5 2026-07-15", nota: "value('qty_available') pode vir string decimal do driver OU 0 (int) do fallback; tipo não garantido float" }
+      C7a: { status: incerto, evidencia: { quote: "@return float", linhas: "1556" }, ancora: "§5 2026-07-15", nota: "value('qty_available') pode vir string decimal do driver OU 0 (int) do fallback; tipo não garantido float" }
       C7b: { status: n/a, motivo: "variação de representação escalar, não caminhos sem contrato" }
       C7c: { status: n/a, motivo: "fallback é 0, não null" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 1, testes_diretos: 0, nota: "RecurringInvoice:120" }
   - function: adjustStockOverSelling
-    line: 1479
+    line: 1578
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('t.location_id', $transaction->location_id)->where('tsl.variation_id', $purchase_line->variation_id)->where('tsl.product_id', $purchase_line->product_id)", linhas: "1500-1502" }, ancora: "INV6", nota: "$transaction owned pelo caller + filtro por location/variation/product (transitivo)" }
-      C2: { status: incerto, evidencia: { quote: "$purchase_line->quantity_sold += $slpl->quantity", linhas: "1508, 1517" }, ancora: "§5 2026-07-15", nota: "remaneja quantidades FIFO (quantity_sold, mapping slpl) via += / -= SEM golden direto; incerto até prova do mapping" }
+      C1: { status: concordo, evidencia: { quote: "->where('t.location_id', $transaction->location_id)->where('tsl.variation_id', $purchase_line->variation_id)->where('tsl.product_id', $purchase_line->product_id)", linhas: "1599-1601" }, ancora: "INV6", nota: "$transaction owned pelo caller + filtro por location/variation/product (transitivo)" }
+      C2: { status: incerto, evidencia: { quote: "$purchase_line->quantity_sold += $slpl->quantity", linhas: "1613, 1622" }, ancora: "§5 2026-07-15", nota: "remaneja quantidades FIFO (quantity_sold, mapping slpl) via += / -= SEM golden direto; incerto até prova do mapping" }
       C3: { status: n/a, motivo: "void (return false early / void)" }
-      C4: { status: concordo, evidencia: { quote: "$slpl->save(); ... $purchase_line->save(); ... TransactionSellLinesPurchaseLines::create([...])", linhas: "1512-1530" }, ancora: "INV3", nota: "multi-escrita sem tx interna; callers de compra/transfer envolvem (Purchase×3, StockTransfer×3, Manufacturing×2, OpeningStock×2 — INV3)" }
-      C5: { status: incerto, evidencia: { quote: "foreach ($transaction->purchase_lines as $purchase_line) { ... TransactionSellLinesPurchaseLines::where('purchase_line_id', 0)->join(...)->get()", linhas: "1485-1505" }, ancora: "Eloquent N+1", nota: "query de mapping por purchase_line; lógica FIFO sequencial (batching não-óbvio)" }
+      C4: { status: concordo, evidencia: { quote: "$slpl->save(); ... $purchase_line->save(); ... TransactionSellLinesPurchaseLines::create([...])", linhas: "1611-1629" }, ancora: "INV3", nota: "multi-escrita sem tx interna; callers de compra/transfer envolvem (Purchase×3, StockTransfer×3, Manufacturing×2, OpeningStock×2 — INV3)" }
+      C5: { status: incerto, evidencia: { quote: "foreach ($transaction->purchase_lines as $purchase_line) { ... TransactionSellLinesPurchaseLines::where('purchase_line_id', 0)->join(...)->get()", linhas: "1584-1604" }, ancora: "Eloquent N+1", nota: "query de mapping por purchase_line; lógica FIFO sequencial (batching não-óbvio)" }
       C6: { status: n/a, motivo: "sem SQL cru interpolado" }
-      C7a: { status: discordo, evidencia: { quote: "@return void ... return false", linhas: "1471,1476" }, ancora: "rubrica v1.1", nota: "docblock void contradiz o retorno false" }
-      C7b: { status: discordo, evidencia: { quote: "return false ... return $products", linhas: "1476,1531" }, ancora: "rubrica v1.1", nota: "false|resultado em caminhos diferentes sem union declarada" }
+      C7a: { status: discordo, evidencia: { quote: "@return void ... return false", linhas: "1576, 1581" }, ancora: "rubrica v1.1 + baseline do analisador estático (return.void)", nota: "docblock void contradiz o retorno false · rejulgado em 2026-12-30: o #13441 só trocou o @param do docblock (1575); o @return e o corpo seguem iguais. O baseline do analisador estático registra a mesma contradição, uma ocorrência só (phpstan-baseline.neon, identificador return.void)" }
+      C7b: { status: n/a, motivo: "rejulgado em 2026-12-30 (antes discordo): a citação anterior ('return false ... return $products') não existe nesta função, nem existia no julgamento de 2026-07-21 (commit a7476307f7) — o único return com valor é o 'return false' da 1581; o outro caminho termina sem valor (1636). Um tipo só, ou nada: não há dois tipos incompatíveis em caminhos diferentes, e nenhuma das 18 chamadas de fora lê o retorno. A contradição com o '@return void' já está no C7a" }
       C7c: { status: n/a, motivo: "sem null" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 10, testes_diretos: 0, nota: "Manufacturing×2, OpeningStock×2, Purchase×3, StockTransfer×3; ZERO teste direto" }
+      C8: { consumidores: 18, testes_diretos: 0, nota: "recontado em 2026-12-30: 18 chamadas fora do ProductUtil em 12 arquivos (PurchaseController×3, StockTransferController×3, Manufacturing ProductionController×2, OpeningStockController×2, AndamentoDaOrdem, DestinoDaDevolucao, FaccaoDaLoja, GravarCompra, MovimentoEntreLojas, PreencherCompraPelaNota, RecebimentoDaTransferencia, TransferenciaDaExpedicao); ZERO teste direto. Antes 10/0. Medida para quem rejulgar o C4 (julgado com os 10 chamadores de julho e aqui NÃO rejulgado): a varredura léxica acha transação aberta antes em 17 das 18, e a que sobra (Loja/MovimentoEntreLojas:59, em ::levar) fica em serviço cujo docblock declara rodar na transação de quem chama; os 5 chamadores de ::levar abrem transação (lista no C4 de updateProductQuantity)" }
   - function: getProductDiscount
-    line: 1546
+    line: 1645
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "Discount::where('business_id', $business_id)", linhas: "1551" }, ancora: "0093", nota: "escopado por business_id (discriminante — NÃO é o padrão do getVariationGroupPrice)" }
+      C1: { status: concordo, evidencia: { quote: "Discount::where('business_id', $business_id)", linhas: "1650" }, ancora: "0093", nota: "escopado por business_id (discriminante — NÃO é o padrão do getVariationGroupPrice)" }
       C2: { status: n/a, motivo: "seleciona row de Discount; não computa/muta valor nem qty" }
-      C3: { status: discordo, evidencia: { quote: "$discount = $query->first(); ... return $discount", linhas: "1590-1597" }, ancora: "§5 2026-07-15", nota: "null silencioso em 0-row; docblock declara obj" }
+      C3: { status: discordo, evidencia: { quote: "$discount = $query->first(); ... return $discount", linhas: "1689-1696" }, ancora: "§5 2026-07-15", nota: "null silencioso em 0-row; docblock declara obj" }
       C4: { status: n/a, motivo: "sem writes" }
       C5: { status: n/a, motivo: "closures são query-builder, não loop com query" }
-      C6: { status: discordo, evidencia: { quote: "whereRaw('(brand_id=\"'.$product->brand_id.'\" AND category_id IS NULL)')", linhas: "1566-1567" }, ancora: "Laravel security", nota: "variável interpolada em SQL cru, sem bindings" }
-      C7a: { status: incerto, evidencia: { quote: "@return obj", linhas: "1544" }, ancora: "rubrica v1.1", nota: "'obj' é vago; não permite afirmar sozinho se null foi omitido por erro ou generalidade" }
+      C6: { status: discordo, evidencia: { quote: "whereRaw('(brand_id=\"'.$product->brand_id.'\" AND category_id IS NULL)')", linhas: "1665-1666" }, ancora: "Laravel security", nota: "variável interpolada em SQL cru, sem bindings" }
+      C7a: { status: incerto, evidencia: { quote: "@return obj", linhas: "1643" }, ancora: "rubrica v1.1", nota: "'obj' é vago; não permite afirmar sozinho se null foi omitido por erro ou generalidade" }
       C7b: { status: n/a, motivo: "um tipo de domínio + ausência, não retorno mixed em caminhos" }
-      C7c: { status: discordo, evidencia: { quote: "return $discounts->first()", linhas: "1597" }, ancora: "rubrica v1.1", nota: "first() pode retornar null; assinatura/docblock não declaram ?Discount/Discount|null" }
+      C7c: { status: discordo, evidencia: { quote: "return $discounts->first()", linhas: "1696" }, ancora: "rubrica v1.1", nota: "first() pode retornar null; assinatura/docblock não declaram ?Discount/Discount|null" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 7, testes: 0, nota: "NewProductResource:65, ProductResource:66, VariationResource:37, OrderRequestController:338, OfficeimpressoController:97, CatalogueService:128, SellPosController:1821; ZERO teste" }
   - function: filterProduct
-    line: 1606
+    line: 1708
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('products.business_id', $business_id)->where('products.type', '!=', 'modifier')", linhas: "1643-1644" }, ancora: "0093", nota: "escopado por business_id" }
+      C1: { status: concordo, evidencia: { quote: "->where('products.business_id', $business_id)->where('products.type', '!=', 'modifier')", linhas: "1745-1746" }, ancora: "0093", nota: "escopado por business_id · rejulgado em 2026-12-30: os ramos novos da busca — EAN (1788 e 1832; #13680) e código do item no fornecedor (1793; #13648, UC-V454) — são OR dentro de um closure — o de cada palavra (1774) na busca por trecho, o da busca exata (1818) —, e o closure soma AND ao filtro da empresa; a subconsulta do código de fábrica recebe a empresa explícita, variacoesComCodigo((int) $business_id, $palavra); o filtro por categoria (1851-1852, UC-V455) e o limite (1855) também só somam AND" }
       C2: { status: n/a, motivo: "filtra/lista produtos; seleciona preço mas não muta" }
-      C3: { status: concordo, evidencia: { quote: "->get();", linhas: "1754-1755" }, ancora: "§5 2026-07-15", nota: "Collection vazia p/ 0-match, tipada" }
+      C3: { status: concordo, evidencia: { quote: "->get();", linhas: "1883-1884" }, ancora: "§5 2026-07-15", nota: "Collection vazia p/ 0-match, tipada" }
       C4: { status: n/a, motivo: "read-only" }
-      C5: { status: n/a, motivo: "query builder único" }
-      C6: { status: n/a, motivo: "DB::raw (1744) só com IF/NULLIF/expressão de coluna (rejulgado 2026-10-02); search_term é quebrado em palavras e cada uma entra via where(...,'like','%'.$palavra.'%') — parâmetro bound, não SQL cru (rejulgado 2026-11-12)" }
-      C7a: { status: incerto, evidencia: { quote: "@return object", linhas: "1604" }, ancora: "§5 2026-07-15", nota: "retorna Collection (que é objeto); docblock frouxo mas não claramente errado" }
+      C5: { status: n/a, motivo: "query builder único · rejulgado em 2026-12-30: o laço das palavras (1773) só acrescenta where à mesma consulta; o código de fábrica entra como subconsulta (orWhereIn com Builder, 1793), não como consulta por palavra" }
+      C6: { status: n/a, motivo: "DB::raw (1744) só com IF/NULLIF/expressão de coluna (rejulgado 2026-10-02); search_term é quebrado em palavras e cada uma entra via where(...,'like','%'.$palavra.'%') — parâmetro bound, não SQL cru (rejulgado 2026-11-12) · rejulgado em 2026-12-30: EAN, código de fábrica, categoria e limite entram por where/orWhere/orWhereIn/limit, com parâmetro; nenhum Raw novo, e o DB::raw de sempre está hoje na 1874" }
+      C7a: { status: incerto, evidencia: { quote: "@return object", linhas: "1706" }, ancora: "§5 2026-07-15", nota: "retorna Collection (que é objeto); docblock frouxo mas não claramente errado" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "Collection vazia, não null" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 3, testes_diretos: 3, nota: "git grep 'filterProduct(' 2026-11-12: ProductController:3275, SellPosController:433 e :3188; testes diretos BuscaProdutoPrecoDeGrupoContratoTest, BuscaProdutoVariasPalavrasTest, SellsCreateV3GravarContratoTest" }
+      C8: { consumidores: 4, testes_diretos: 5, nota: "git grep 'filterProduct(' 2026-12-30: ProductController:4631, SellPosController:433 e :3735, Sells/VendaPreenchida:236; 5 arquivos de teste direto, 1 invocação cada: BuscaProdutoPrecoDeGrupoContratoTest (63), BuscaProdutoVariasPalavrasTest (42), SellsCreateV3GravarContratoTest (534), tests/Feature/Produto/CadastroProdutoEanTest (266, UC-PCAD-44) e Modules/Repair/Tests/Feature/VendaDaOsContratoTest (89). Antes 3/3" }
   - function: getProductStockDetails
-    line: 1758
+    line: 1887
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('p.business_id', $business_id)->whereIn('p.type', ['single', 'variable'])", linhas: "1766-1767" }, ancora: "0093", nota: "query principal escopada por business_id; subqueries raw escopadas transitivamente por vld.location_id" }
+      C1: { status: concordo, evidencia: { quote: "->where('p.business_id', $business_id)->whereIn('p.type', ['single', 'variable'])", linhas: "1895-1896" }, ancora: "0093", nota: "query principal escopada por business_id; subqueries raw escopadas transitivamente por vld.location_id" }
       C2: { status: n/a, motivo: "relatório de estoque/valor agregado; não muta" }
-      C3: { status: concordo, evidencia: { quote: "return $products->get(); ... return $products->paginate(); ... return $products", linhas: "1894-1900" }, ancora: "§5 2026-07-15", nota: "cada ramo retorna tipado; vazio → coleção/paginator vazio" }
+      C3: { status: concordo, evidencia: { quote: "return $products->get(); ... return $products->paginate(); ... return $products", linhas: "2023-2029" }, ancora: "§5 2026-07-15", nota: "cada ramo retorna tipado; vazio → coleção/paginator vazio" }
       C4: { status: n/a, motivo: "read-only" }
       C5: { status: n/a, motivo: "query builder; sem loop PHP com query" }
-      C6: { status: discordo, evidencia: { quote: "$location_filter .= \"AND transactions.location_id=$location_id\"", linhas: "1770, 1778" }, ancora: "Laravel security", nota: "$location_id (filters) e $locations_imploded (permitted_locations, ints) interpolados em DB::raw (1826 e nos selects) sem binding; explorabilidade menor (ints) mas viola C6" }
+      C6: { status: discordo, evidencia: { quote: "(SELECT SUM( COALESCE(pl.quantity - ($pl_query_string), 0) * purchase_price_inc_tax) FROM transactions ... (SELECT COALESCE(SUM(PL.quantity - ($pl_query_string)), 0) FROM transactions", linhas: "1983, 2011" }, ancora: "Laravel security + rótulo cego do [W] na calibração de 2026-07-21 (item 6, getProductDiscount C6)", nota: "rejulgado em 2026-12-30, com a evidência CORRIGIDA: a citação anterior dizia que $location_id e $locations_imploded eram interpolados em DB::raw, mas a $location_filter que os carrega (1899, 1905, 1913, 1965) só é usada num DB::raw comentado (1969-1970) — código morto, e já era assim no julgamento de julho. A interpolação viva é só a $pl_query_string (1983, 2011): fragmento fixo de colunas montado por Util::get_pl_quantity_sum_string com alias literal ('pl', 'PL'), sem dado de request. Pela medida binária da rubrica (há Raw com variável interpolada?) o parecer segue discordo, e o rótulo cego do [W] em caso análogo diz o mesmo: o C6 proíbe interpolar variável em SQL cru mesmo quando a origem parece confiável (memory/reguas/2026-07-21-calibracao-funcao-scorecard-humano/rotulos-W.json). É higiene; superfície de injeção NÃO demonstrada. O #13382 só acrescentou um literal à subconsulta de transferência (1978)" }
       C7a: { status: n/a, motivo: "sem declaração de retorno a comparar" }
-      C7b: { status: discordo, evidencia: { quote: "get() | paginate() | Builder", linhas: "1894-1900" }, ancora: "rubrica v1.1", nota: "Collection|LengthAwarePaginator|Builder em caminhos diferentes sem union declarada" }
+      C7b: { status: discordo, evidencia: { quote: "return $products->get(); ... return $products->paginate(); ... return $products;", linhas: "2024-2028" }, ancora: "rubrica v1.1", nota: "Collection|LengthAwarePaginator|Builder em caminhos diferentes sem union declarada · 2026-12-30: citação trocada pela extrativa (a anterior era paráfrase: get() | paginate() | Builder); parecer NÃO rejulgado" }
       C7c: { status: n/a, motivo: "sem null" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 2, testes_diretos: 0, nota: "Connector CommonResourceController:577, ReportController:364 (linha 511 é comentário)" }
+      C8: { consumidores: 7, testes_diretos: 0, nota: "recontado em 2026-12-30: Connector CommonResourceController:580, ProductController:916/1611/1657/1737, ReportController:638/806 (a 912 é comentário); ZERO teste direto. Antes 2/0" }
   - function: __getComboProductDetails
-    line: 1910
+    line: 2039
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "$combo_variations[$key]['sub_units'] = $this->getSubUnits($business_id, ...['product']->unit_id, true)", linhas: "1917" }, ancora: "INV6", nota: "Variation::find (1905) unscoped mas combo_variations do produto owned; getSubUnits escopa por business_id" }
+      C1: { status: concordo, evidencia: { quote: "$combo_variations[$key]['sub_units'] = $this->getSubUnits($business_id, ...['product']->unit_id, true)", linhas: "2046" }, ancora: "INV6", nota: "Variation::find (1905) unscoped mas combo_variations do produto owned; getSubUnits escopa por business_id" }
       C2: { status: n/a, motivo: "monta detalhes/multiplier de combo; não muta valor persistido" }
-      C3: { status: concordo, evidencia: { quote: "return $combo_variations", linhas: "1929" }, ancora: "§5 2026-07-15", nota: "array enriquecido tipado" }
+      C3: { status: concordo, evidencia: { quote: "return $combo_variations", linhas: "2058" }, ancora: "§5 2026-07-15", nota: "array enriquecido tipado" }
       C4: { status: n/a, motivo: "read-only" }
-      C5: { status: discordo, evidencia: { quote: "foreach ($combo_variations as $key => $value) { $combo_variations[$key]['variation'] = Variation::with(['product'])->find(", linhas: "1912-1917" }, ancora: "Eloquent N+1", nota: "Variation::find + getSubUnits por item de combo" }
+      C5: { status: discordo, evidencia: { quote: "foreach ($combo_variations as $key => $value) { $combo_variations[$key]['variation'] = Variation::with(['product'])->find(", linhas: "2041-2046" }, ancora: "Eloquent N+1", nota: "Variation::find + getSubUnits por item de combo" }
       C6: { status: n/a, motivo: "sem SQL cru" }
-      C7a: { status: concordo, evidencia: { quote: "@return array", linhas: "1908" }, ancora: "docblock", nota: "docblock array bate com retorno array" }
+      C7a: { status: concordo, evidencia: { quote: "@return array", linhas: "2037" }, ancora: "docblock", nota: "docblock array bate com retorno array" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 4, testes_diretos: 0, nota: "Officeimpresso:102, CatalogueService:150, ProductController:1407/1893" }
   - function: getVariationStockDetails
-    line: 1932
+    line: 2061
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('p.business_id', $business_id)->where('variations.id', $variation_id)", linhas: "1942-1943" }, ancora: "0093", nota: "escopado por business_id em ambas as queries (1932 e 1958)" }
+      C1: { status: concordo, evidencia: { quote: "->where('p.business_id', $business_id)->where('variations.id', $variation_id)", linhas: "2071-2072, 2098-2099" }, ancora: "0093", nota: "escopado por business_id em ambas as queries · rejulgado em 2026-12-30: o filtro de status da segunda consulta virou um grupo (final OU transferência em trânsito com a origem já baixada, 2096-2097; #13382, UC-VLOJ-26); o OR fica dentro do closure e o business_id segue somando AND depois dele (2098)" }
       C2: { status: n/a, motivo: "relatório de movimentação; não muta" }
-      C3: { status: incerto, evidencia: { quote: "if ($purchase_details->type == 'variable')", linhas: "1982" }, ancora: "§5 2026-07-15", nota: "0-row → null-deref em $purchase_details->type (sem contrato de ausência explícito); na prática query agregada retorna 1 row p/ variation válida — depende de caller passar id válido" }
+      C3: { status: incerto, evidencia: { quote: "if ($purchase_details->type == 'variable')", linhas: "2112" }, ancora: "§5 2026-07-15", nota: "0-row → null-deref em $purchase_details->type (sem contrato de ausência explícito); na prática query agregada retorna 1 row p/ variation válida — depende de caller passar id válido" }
       C4: { status: n/a, motivo: "read-only" }
       C5: { status: n/a, motivo: "3 queries, sem loop com query" }
-      C6: { status: n/a, motivo: "DB::raw só com IF/SUM de colunas" }
+      C6: { status: n/a, motivo: "DB::raw só com IF/SUM de colunas · rejulgado em 2026-12-30: o filtro novo do trânsito (2096-2097) entra por where, com a constante EstoqueEmTransito::MARCA como parâmetro; os DB::raw de hoje estão em 2074-2078 e 2101-2103" }
       C7a: { status: n/a, motivo: "sem declaração de retorno a comparar" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 1, testes_diretos: 0, nota: "ProductController:2675" }
+      C8: { consumidores: 1, testes_diretos: 0, nota: "recontado em 2026-12-30: ProductController:5998" }
   - function: getVariationStockHistory
-    line: 2006
+    line: 2136
     vereditos:
-      C1: { status: incerto, evidencia: { quote: "->where('transactions.location_id', $location_id)", linhas: "2020" }, ancora: "INV6", nota: "⚠ $business_id RECEBIDO e NUNCA usado no corpo (1998-2040); scoping 100% por location_id request-derived (ProductController:2676). INV6 diz location transitivo-safe, mas sibling getVariationStockDetails ADICIONA p.business_id — mais fraco; impacto incerto sem verificar validação de location no caller. Candidato a US (defesa-em-profundidade + param morto)" }
+      C1: { status: concordo, evidencia: { quote: "->where('transactions.business_id', $business_id)", linhas: "2150" }, ancora: "0093 + UC-EST-26 (QaEstoqueCasosTest)", nota: "rejulgado em 2026-12-30 (antes incerto): o #13370 (2026-12-24) passou a filtrar a consulta pela empresa (2150), antes do local (2151) — o $business_id deixou de ser parâmetro morto e o escopo não depende mais só do location_id que vem do request. O caso UC-EST-26 pede que nada de outra empresa apareça; o QaEstoqueCasosTest prova pela rota Inertia do histórico (variação e local de outra empresa não trazem a nota dela; a contraprova com os da própria traz), caminho em que o controlador repassa os dois ids do request e conta com o filtro da consulta (ProductController:6059-6062)" }
       C2: { status: n/a, motivo: "reconstrói histórico (soma acumulada via roundQuantity); read-only" }
-      C3: { status: concordo, evidencia: { quote: "return array_reverse($stock_history_array)", linhas: "2199" }, ancora: "§5 2026-07-15", nota: "array vazio p/ sem histórico, tipado" }
+      C3: { status: concordo, evidencia: { quote: "return array_reverse($stock_history_array)", linhas: "2341" }, ancora: "§5 2026-07-15", nota: "array vazio p/ sem histórico, tipado" }
       C4: { status: n/a, motivo: "read-only" }
-      C5: { status: concordo, evidencia: { quote: "foreach ($stock_history as $stock_line) { ... $this->roundQuantity($stock)", linhas: "2055" }, ancora: "Eloquent N+1", nota: "loop sobre $stock_history JÁ carregado (query única antes); só array-building + roundQuantity, ZERO query no loop" }
+      C5: { status: concordo, evidencia: { quote: "foreach ($stock_history as $stock_line) { ... $this->roundQuantity($stock)", linhas: "2188, 2205" }, ancora: "Eloquent N+1", nota: "loop sobre $stock_history JÁ carregado (query única antes); só array-building + roundQuantity, ZERO query no loop · rejulgado em 2026-12-30: os ramos novos do laço (em trânsito 2255, produção pendente 2299, devolução de venda cancelada 2325) só leem campos da linha já carregada; a consulta única termina no get() da 2183" }
       C6: { status: n/a, motivo: "sem DB::raw" }
       C7a: { status: n/a, motivo: "sem declaração de retorno a comparar" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 1, testes_diretos: 0, nota: "ProductController:2676" }
+      C8: { consumidores: 3, testes_diretos: 3, nota: "recontado em 2026-12-30: Api/App/ProdutosController:161, ProductController:5999/6061; 3 arquivos de teste direto, 1 invocação cada, em tests/Feature/Estoque: ConsultasDeEstoqueTest (90, UC-CEST-01), DuasPessoasNoMesmoDocumentoTest (375, UC-EST-84) e QaEstoqueCasosTest (276, UC-EST-26). Antes 1/0" }
   - function: getVariationStockMisMatch
-    line: 2206
+    line: 2348
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('p.business_id', $business_id)->where('vld.location_id', $location_id)", linhas: "2212-2213" }, ancora: "0093", nota: "query principal escopada por business_id" }
+      C1: { status: concordo, evidencia: { quote: "->where('p.business_id', $business_id)->where('vld.location_id', $location_id)", linhas: "2354-2355" }, ancora: "0093", nota: "query principal escopada por business_id" }
       C2: { status: n/a, motivo: "calcula divergência de saldo (relatório de reconciliação); não muta" }
-      C3: { status: concordo, evidencia: { quote: "return $stock_details", linhas: "2300" }, ancora: "§5 2026-07-15", nota: "Collection com total_stock_calculated anexado; vazia p/ 0-row" }
+      C3: { status: concordo, evidencia: { quote: "return $stock_details", linhas: "2442" }, ancora: "§5 2026-07-15", nota: "Collection com total_stock_calculated anexado; vazia p/ 0-row" }
       C4: { status: n/a, motivo: "read-only" }
-      C5: { status: concordo, evidencia: { quote: "foreach ($stock_details as $index => $row) { $total_sold = $row->total_sold ?: 0;", linhas: "2280-2298" }, ancora: "Eloquent N+1", nota: "loop sobre $stock_details já carregado; só aritmética, ZERO query" }
-      C6: { status: discordo, evidencia: { quote: "WHERE transactions.status='final' AND transactions.type='sell' AND transactions.location_id=$location_id", linhas: "2216, 2220, 2224" }, ancora: "Laravel security", nota: "$location_id (request, ReportController:2903) interpolado em ~11 subqueries DB::raw sem binding" }
+      C5: { status: concordo, evidencia: { quote: "foreach ($stock_details as $index => $row) { $total_sold = $row->total_sold ?: 0;", linhas: "2422-2440" }, ancora: "Eloquent N+1", nota: "loop sobre $stock_details já carregado; só aritmética, ZERO query" }
+      C6: { status: discordo, evidencia: { quote: "WHERE transactions.status='final' AND transactions.type='sell' AND transactions.location_id=$location_id", linhas: "2364" }, ancora: "Laravel security", nota: "$location_id (request, ReportController:4698) interpolado em 11 subconsultas DB::raw sem binding (2364, 2368, 2372, 2376, 2380, 2384, 2388, 2392, 2396, 2400, 2404) · rejulgado em 2026-12-30: o #13382 só acrescentou um literal à de transferência (2372: final OU sub_status de origem baixada); a interpolação segue igual" }
       C7a: { status: n/a, motivo: "sem declaração de retorno a comparar" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "Collection vazia, não null" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 1, testes_diretos: 0, nota: "ReportController:2903" }
+      C8: { consumidores: 2, testes_diretos: 7, nota: "recontado em 2026-12-30: ReportController:4698/4747; 7 arquivos de teste direto, 1 invocação cada: tests/Feature/Domain/Loja — DesempenhoDaColecaoTest (97), PecaDeOutraLojaTest (63), PedidoDoSiteNaLojaTest (56), ReceberConferindoTest (58), TransferenciaEmTransitoTest (71) —, tests/Feature/Estoque/ContagemInventarioContratoTest (234) e tests/Feature/Sells/CancelamentoDaVendaContratoTest (149). Antes 1/0" }
   - function: fixVariationStockMisMatch
-    line: 2303
+    line: 2445
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('bl.business_id', $business_id)", linhas: "2307, 2325" }, ancora: "0093", nota: "mutador de estoque EXPLICITAMENTE escopado via join business_locations.business_id (discriminante — não depende de transitivo)" }
-      C2: { status: concordo, evidencia: { quote: "$stock = $this->num_uf($stock); $vld->qty_available = $stock", linhas: "2321-2323" }, ancora: "REGRA MESTRE + EstoqueFixMismatchNumUfTest (US-PROD-028)", nota: "corrigido no PR #4636: input locale passa por num_uf; golden direto prova '1.500'→1500 e a contrap prova o sibling updateProductQuantity" }
+      C1: { status: concordo, evidencia: { quote: "->where('bl.business_id', $business_id)", linhas: "2455, 2477" }, ancora: "0093", nota: "mutador de estoque EXPLICITAMENTE escopado via join business_locations.business_id (discriminante — não depende de transitivo)" }
+      C2: { status: concordo, evidencia: { quote: "$stock = $this->num_uf($stock); $vld->qty_available = $stock", linhas: "2463-2465" }, ancora: "REGRA MESTRE + EstoqueFixMismatchNumUfTest (US-PROD-028)", nota: "corrigido no PR #4636: input locale passa por num_uf; golden direto prova '1.500'→1500 e a contrap prova o sibling updateProductQuantity" }
       C3: { status: n/a, motivo: "void" }
-      C4: { status: incerto, evidencia: { quote: "$vld->save(); ... ->where('variation_location_details.id', '!=', $vld->id)->delete()", linhas: "2313, 2317-2327" }, ancora: "INV3", nota: "2 escritas (update qty_available + delete de VLD duplicados) sem tx interna; caller ReportController não verificado envolvendo — save-ok/delete-fail deixa estado parcial" }
+      C4: { status: incerto, evidencia: { quote: "$vld->save(); ... ->where('variation_location_details.id', '!=', $vld->id)->delete()", linhas: "2465, 2469-2479" }, ancora: "INV3", nota: "2 escritas (update qty_available + delete de VLD duplicados) sem tx interna; caller ReportController não verificado envolvendo — save-ok/delete-fail deixa estado parcial" }
       C5: { status: n/a, motivo: "sem loop" }
       C6: { status: n/a, motivo: "sem SQL cru interpolado" }
       C7a: { status: n/a, motivo: "sem declaração de retorno a comparar" }
@@ -641,26 +688,26 @@ functions:
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
       C8: { consumidores: 1, testes_diretos: 1, nota: "ReportController:2928; teste direto EstoqueFixMismatchNumUfTest (US-PROD-028)" }
   - function: getProductAlert
-    line: 2341
+    line: 2487
     vereditos:
-      C1: { status: concordo, evidencia: { quote: "->where('p.business_id', $business_id)->where('p.enable_stock', 1)", linhas: "2368-2369" }, ancora: "0093", nota: "escopado por business_id + filtro permitted_locations" }
+      C1: { status: concordo, evidencia: { quote: "->where('p.business_id', $business_id)->where('p.enable_stock', 1)", linhas: "2514-2515" }, ancora: "0093", nota: "escopado por business_id + filtro permitted_locations (2524) · rejulgado em 2026-12-30: o filtro novo dos locais que não vendem (2532; #13610, US-ESTOQUE-020) é um whereNotIn, só restringe, e pede os locais com a empresa explícita — locais((int) $business_id)" }
       C2: { status: n/a, motivo: "lista produtos abaixo do alerta; não muta" }
       C3: { status: n/a, motivo: "retorna query builder (não dado); caller executa" }
       C4: { status: n/a, motivo: "read-only" }
       C5: { status: n/a, motivo: "query builder único" }
-      C6: { status: n/a, motivo: "whereRaw compara 2 COLUNAS (qty_available <= alert_quantity), sem variável interpolada (2363)" }
-      C7a: { status: discordo, evidencia: { quote: "@return array", linhas: "2339" }, ancora: "§5 2026-07-15", nota: "docblock diz array mas retorna QUERY BUILDER (select->groupBy->orderBy sem ->get); caller precisa executar" }
+      C6: { status: n/a, motivo: "whereRaw compara 2 COLUNAS (qty_available <= alert_quantity), sem variável interpolada (2519) · rejulgado em 2026-12-30: o whereNotIn novo (2532) recebe a lista como parâmetro, sem Raw" }
+      C7a: { status: discordo, evidencia: { quote: "@return array", linhas: "2485" }, ancora: "§5 2026-07-15", nota: "docblock diz array mas retorna QUERY BUILDER (select->groupBy->orderBy sem ->get); caller precisa executar" }
       C7b: { status: n/a, motivo: "um único tipo real" }
       C7c: { status: n/a, motivo: "sem nullabilidade" }
       C7d: { status: n/a, motivo: "sem captura/supressão de falha" }
-      C8: { consumidores: 1, testes_diretos: 0, nota: "HomeController:364" }
+      C8: { consumidores: 4, testes_diretos: 2, nota: "recontado em 2026-12-30: Api/App/InicioController:143, Api/App/RelatoriosController:253, HomeController:471, Dashboard/GradesDoPainelService:384; 2 arquivos de teste direto, 1 invocação cada: tests/Feature/Estoque/LocalQueNaoVendeTest (146, UC-SUPRI-80) e tests/Feature/Sells/AppInicioApiContratoTest (196). Antes 1/0" }
 # Candidatos a US (pareceres 'discordo' — decisão [W], NÃO fix automático; correção segue
 # §5 2026-07-15: varredura contada + âncora + teste vermelho; + REGRA MESTRE se valor/estoque):
 pendencias:
   # === SQL cru interpolado (superfície de injeção) ===
   # createVariableProductVariations / updateVariableProductVariations: C6 resolvido no #10920 (2026-11-16).
-  - "getProductStockDetails: C6 — $location_id/$locations_imploded interpolados em DB::raw (1766/1774/1826)"
-  - "getVariationStockMisMatch: C6 — $location_id (request) interpolado em ~11 subqueries DB::raw (2212+)"
+  - "getProductStockDetails: C6 — só a $pl_query_string (fragmento fixo de colunas) é interpolada, em 2 DB::raw (1983, 2011). Corrigido em 2026-12-30: a $location_filter com $location_id só entra num DB::raw comentado — higiene, sem superfície de injeção demonstrada"
+  - "getVariationStockMisMatch: C6 — $location_id (request) interpolado em 11 subconsultas DB::raw (2364 a 2404)"
   # === Contrato de dado-ausente silencioso (C3) ===
   - "getVariationGroupPrice: C3 — 0-row → empty strings"
   - "calculateInvoiceTotal: C3 — entrada vazia → false silencioso"
@@ -684,6 +731,6 @@ pendencias:
   - "getVariationGroupPrice: C1 — 3 queries de preço/imposto sem business_id (Variation::find/TaxRate::where)"
   - "calculateInvoiceTotal: C1 — TaxRate::find unscoped (tax_id do request)"
   # === Ressalvas NÃO-discordo que merecem olho de [W] (concordo/incerto com caveat) ===
-  - "createOrUpdatePurchaseLines: C1 incerto — purchase_order_line_id/purchase_requisition_line_id do payload chegam a updatePurchaseOrderLine sem escopo; PurchaseOrderController::update sem assert e ::store só confere a de requisição. Hipótese de leitura, sem teste vermelho."
-  - "getVariationStockHistory: C1 incerto — $business_id param MORTO; scoping só por location_id request-derived (mais fraco que siblings). Defesa-em-profundidade (alinha com DOC-RAIZ §8 R4)."
+  - "createOrUpdatePurchaseLines: C1 incerto — purchase_order_line_id/purchase_requisition_line_id do payload chegam a updatePurchaseOrderLine sem escopo; PurchaseOrderController::update sem assert e ::store só confere a de requisição. Hipótese de leitura, sem teste vermelho. (2026-12-30: não rejulgado; os controladores mudaram desde então — ::update chama assertRefsDoPedido —, a hipótese pede releitura.)"
+  # getVariationStockHistory: C1 resolvido no #13370 (2026-12-24) — a consulta passou a filtrar business_id.
   - "changePurchaseLineUnit / changeSellLineUnit: C2 incerto — conversão de sub-unidade muta VALOR de linha (× / ÷ multiplier) sem golden; 9 e 4 consumidores. Candidato a golden de característica (não fix)."
