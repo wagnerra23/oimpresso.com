@@ -64,10 +64,12 @@ const run = (numero, sha, extra = {}) => ({
  *   commits     commits do main depois do deploy deste run (antigo → novo)
  *   listagem    'em-dia' · 'sem-os-novos' (retrato de antes deles) · 'antiga' (de antes do #N)
  *   ruido       runs de OUTRO workflow por commit, na frente do de deploy, com número maior
+ *   porCommit   'em-dia' · 'sem-o-proprio' (os runs do commit ainda não mostram o deploy #N)
+ *   totalCommits  quantos commits o compare DIZ haver depois do deploy (padrão: os que lista)
  */
 const cenario = (over = {}) => ({
   servido: () => OUTRO, novos: [], commits: [], listagem: 'em-dia', api: 'ok', ruido: 0,
-  pedidos: { login: 0, api: [] }, ...over,
+  porCommit: 'em-dia', totalCommits: null, pedidos: { login: 0, api: [] }, ...over,
 });
 let c = cenario();
 
@@ -100,12 +102,13 @@ const servidor = createServer((req, res) => {
     return envia(200, { total_count: vis.length, workflow_runs: pagina(vis) });
   }
   if (u.pathname.startsWith(`${base}/compare/`)) {
-    return envia(200, { status: 'ahead', ahead_by: c.commits.length, total_commits: c.commits.length, commits: c.commits.map((sha) => ({ sha })) });
+    const total = c.totalCommits ?? c.commits.length;
+    return envia(200, { status: 'ahead', ahead_by: total, total_commits: total, commits: c.commits.map((sha) => ({ sha })) });
   }
   if (u.pathname === `${base}/actions/runs`) {
     const sha = q.get('head_sha');
     const ruido = Array.from({ length: c.ruido }, (_, i) => ({ id: `${sha}-${i}`, run_number: 5000 + i, head_sha: sha, path: '.github/workflows/ci.yml', status: 'completed', conclusion: 'success' }));
-    const doCommit = [...ruido, ...deploys.filter((r) => r.head_sha === sha)];
+    const doCommit = [...ruido, ...deploys.filter((r) => r.head_sha === sha && !(c.porCommit === 'sem-o-proprio' && r.run_number === N))];
     return envia(200, { total_count: doCommit.length, workflow_runs: pagina(doCommit) });
   }
   return envia(404, { message: 'Not Found' });
@@ -156,7 +159,7 @@ ok(r.rc === 3, `deploy mais novo concluído com sucesso: sai 3, não 1 (saiu ${r
 ok(c.pedidos.login === 1 && c.pedidos.api.length === 1, 'substituído: decide na 1ª tentativa, com uma chamada à API');
 ok(abre(r.saida, '::warning title=Smoke NÃO MEDIDO') && !r.saida.includes('::error'), 'substituído: aviso no início da linha, nenhum ::error::');
 ok(r.resumo.includes('NÃO MEDIDO') && r.resumo.includes('Isto não é verde') && r.resumo.includes(`#${N + 1}`), 'substituído: o resumo diz NÃO MEDIDO, "Isto não é verde" e qual deploy substituiu');
-ok(r.resumo.includes('Não conferido aqui') && !/à frente/.test(r.resumo), 'substituído: o resumo declara o que não conferiu e não afirma que produção está à frente');
+ok(r.resumo.includes('Não conferido aqui') && r.resumo.includes('nem se ele publicou bundle') && !/à frente|deixou de ser/.test(r.resumo), 'substituído: o resumo declara o que não conferiu (bundle no ar, deploy leve) e não afirma o que a sonda não mede');
 
 // O outro sentido: sem deploy mais novo, bundle antigo continua vermelho. O ruído são runs de
 // outro workflow com número maior e success; o #N-1 é deploy antigo com success. Nenhum conta.
@@ -176,6 +179,12 @@ ok(r.rc === 3, 'run de deploy na 2ª página dos runs do commit: paginação ach
 // Controles: não saber não vira acusação (1) nem substituição (3).
 r = await sonda(cenario({ listagem: 'antiga' }));
 ok(r.rc === 2 && abre(r.saida, '::error title=NÃO MEDIDO'), `listagem sem o próprio deploy: não acusa, sai 2 (saiu ${r.rc})`);
+// A consulta por commit também prova que está em dia: sem o próprio deploy, ou com o compare
+// cortado, a acusação não sai. Nos dois a listagem está em dia e não mostra deploy mais novo.
+r = await sonda(cenario({ porCommit: 'sem-o-proprio' }));
+ok(r.rc === 2 && abre(r.saida, '::error title=NÃO MEDIDO') && r.saida.includes('consulta por commit: não mostrou o próprio deploy') && !r.saida.includes('Bundle antigo'), `consulta por commit sem o próprio deploy: não acusa, sai 2 (saiu ${r.rc})`);
+r = await sonda(cenario({ commits: [C1], totalCommits: 300 }));
+ok(r.rc === 2 && abre(r.saida, '::error title=NÃO MEDIDO') && r.saida.includes('300 commits depois deste deploy') && !r.saida.includes('Bundle antigo'), `compare cortado (diz 300 commits, lista 1): não acusa, sai 2 (saiu ${r.rc})`);
 r = await sonda(cenario({ api: 'fora' }));
 ok(r.rc === 2 && r.resumo.includes('Isto não é verde nem regressão'), `API do GitHub fora: sai 2 (saiu ${r.rc})`);
 r = await sonda(cenario(), []);

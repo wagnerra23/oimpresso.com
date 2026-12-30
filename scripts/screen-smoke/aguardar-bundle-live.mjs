@@ -34,9 +34,10 @@
 // prova que está em dia mostrando o próprio deploy deste run (âncora).
 // Não conferido aqui: que o bundle no ar é o do deploy mais novo. O deploy completo confere o
 // dele ao publicar (scripts/deploy/smoke-bundle.mjs, ESPERADO × SERVIDO), mas o sync leve
-// termina `success` sem publicar bundle. Por isso a saída 3 diz NÃO MEDIDO, e não "produção
-// está à frente": se produção estiver mesmo para trás, quem acusa é o smoke do deploy mais
-// novo, que não tem sucessor e cai na saída 1.
+// termina `success` sem publicar bundle, e a sonda não separa um do outro. Por isso a saída 3
+// diz NÃO MEDIDO, e não "produção está à frente": se produção estiver mesmo para trás, quem
+// acusa é o smoke do deploy mais novo (o job de clientes vivos roda em todo deploy com
+// sucesso, leve ou completo), que não tem sucessor e cai na saída 1.
 //
 // Saídas: 0 = bundle do deploy está no ar · 1 = esgotou as tentativas servindo outro bundle
 // E nenhum deploy mais novo concluiu com sucesso ("bundle antigo") · 2 = não consegui medir
@@ -229,12 +230,12 @@ function substituido({ d, conf, file, servido, quando }) {
   resumo([
     '### ⚠️ Smoke NÃO MEDIDO: deploy substituído por um mais novo',
     '',
-    '**Isto não é verde.** Nenhuma tela foi medida. Também não é acusação de regressão: um deploy mais novo concluiu com sucesso depois deste, e o bundle deste deploy deixou de ser o que produção deve servir.',
+    '**Isto não é verde.** Nenhuma tela foi medida. Também não é acusação de regressão: produção não serve o bundle deste deploy e um deploy mais novo concluiu com sucesso depois deste, então quem mede produção agora é o smoke dele.',
     '',
     `- Deploy deste run: #${conf.numero} (${cod(conf.sha.slice(0, 8))}), bundle ${cod(file)}`,
     `- Produção serve: ${cod(servido)}`,
     `- Deploy mais novo concluído com sucesso: ${d.run.html_url ? `[${rotulo(d.run)}](${d.run.html_url})` : rotulo(d.run)}, visto pela ${d.via} (${quando})`,
-    '- Não conferido aqui: se o bundle no ar é o desse deploy mais novo. Quem confere é o smoke dele.',
+    '- Não conferido aqui: se o bundle no ar é o desse deploy mais novo, nem se ele publicou bundle (o deploy leve conclui com sucesso sem publicar). Quem confere é o smoke dele.',
     '',
   ]);
   return 3;
@@ -372,6 +373,14 @@ async function selftest() {
   ok((await procurarDeployMaisNovo(a.ctx)).estado === 'nao-medido', 'listagem sem o próprio deploy (retrato atrasado): não medido');
   a = api([lista([run(10)])]);
   ok((await procurarDeployMaisNovo(a.ctx)).estado === 'nao-medido', 'consulta por commit fora do ar: não medido');
+  // A consulta por commit também tem âncora e também pode vir cortada: nos dois casos a
+  // listagem está em dia e não mostra deploy mais novo, e mesmo assim "nenhum" não pode sair.
+  a = api([lista([run(10)]), compare([]), porCommit({ c10: [] })]);
+  d = await procurarDeployMaisNovo(a.ctx);
+  ok(d.estado === 'nao-medido' && /consulta por commit: não mostrou o próprio deploy/.test(d.motivo || ''), 'consulta por commit sem o próprio deploy (retrato atrasado): não medido');
+  a = api([lista([run(10)]), [/\/compare\//, () => ({ total_commits: 300, commits: [{ sha: 'c11' }] })], porCommit({ c11: [], c10: [run(10)] })]);
+  d = await procurarDeployMaisNovo(a.ctx);
+  ok(d.estado === 'nao-medido' && /300 commits depois deste deploy/.test(d.motivo || ''), 'compare cortado (300 commits, 1 lido): não medido');
   return falhas ? 1 : 0;
 }
 
