@@ -52,6 +52,8 @@ class CasosPorTelaController extends Controller
                 }
             }),
             'marcas' => Inertia::defer(fn () => $this->marcas()),
+            // O botão "Documentação" só aparece pra quem abre a documentação (nível Interno).
+            'podeVerDocumentacao' => DocumentacaoController::podeVer($user),
             'podeConferir' => self::pode($user, self::PERMISSAO_CONFERIR),
             'podeDecidir' => self::pode($user, self::PERMISSAO_DECIDIR),
         ]);

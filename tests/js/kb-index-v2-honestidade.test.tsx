@@ -53,6 +53,18 @@ const props = {
   },
 };
 
+describe('UC-KBV2-19 — quem só lê não vê botão que a rota recusa', () => {
+  it('Trilhas e Troubleshooter somem com can.paths falso e ficam para quem gerencia', () => {
+    const { unmount } = render(<KbIndexV2 {...(props as never)} />);
+    expect(screen.getByRole('button', { name: 'Trilhas' })).toBeTruthy();
+    unmount();
+    render(<KbIndexV2 {...({ ...props, can: { write: false, favorite: false, paths: false, comment: false, ai_ask: false } } as never)} />);
+    expect(screen.queryByRole('button', { name: 'Trilhas' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Troubleshooter' })).toBeNull();
+    expect(screen.getByRole('button', { name: /Buscar/ })).toBeTruthy();
+  });
+});
+
 let fetchMock: ReturnType<typeof vi.fn>;
 const respostaReverify = (ok: boolean) =>
   (url: string, init?: RequestInit) => {
@@ -91,6 +103,14 @@ describe('UC-KBV2-10 · nenhuma ação afirma sucesso sem gravar', () => {
     expect(screen.queryByTitle('Marcar como possivelmente desatualizado')).toBeNull();
     expect(screen.queryByTitle('Anexar a OS ativa')).toBeNull();
     expect(screen.getByTitle('Confirmar que continua válido')).toBeTruthy();
+  });
+
+  it('nenhum botão "em breve": resumo, histórico, apresentar, imprimir, editar e grafo não aparecem, mesmo com permissão', () => {
+    abrirNo();
+    expect(screen.getByRole('button', { name: /Trilhas/ })).toBeTruthy();
+    for (const nome of [/Resumir IA/, /Histórico/, /Apresentar/, /Imprimir/, /Editar/, /Grafo/]) {
+      expect(screen.queryByRole('button', { name: nome })).toBeNull();
+    }
   });
 
   it('re-verificar faz POST na rota real e só diz sucesso depois do 2xx', async () => {
@@ -157,7 +177,7 @@ describe('UC-KBV2-16 · a lista cobre o acervo inteiro', () => {
   it('o filtro acha documento que ainda não foi desenhado', async () => {
     com(muitos, 250);
     expect(within(lista()).queryByText('Documento número 249')).toBeNull();
-    fireEvent.change(screen.getByLabelText('Buscar SOPs'), { target: { value: 'número 249' } });
+    fireEvent.change(screen.getByLabelText('Buscar artigos'), { target: { value: 'número 249' } });
     await waitFor(() => expect(within(lista()).getByText('Documento número 249')).toBeTruthy());
     expect(cartoes()).toBe(1);
   });

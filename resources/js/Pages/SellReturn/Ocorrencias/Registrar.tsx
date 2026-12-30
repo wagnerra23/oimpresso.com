@@ -51,6 +51,7 @@ import {
   type Resolucao,
   abatimentosEmSequencia,
   dicaDaResolucao,
+  paraOndeVai,
   precoQueSobrou,
   quantidadePadrao,
   sequenciaDosDocumentos,
@@ -637,7 +638,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
   }
   const nomeDestino = (valor: string) => opcoesDestino.find((o) => o.valor === valor)?.rotulo ?? '—';
   // UC-VLOJ-808: o laudo "Avariado" leva para Perdas qualquer que seja o depósito; a conferência diz o que vai acontecer.
-  const vaiPara = (x: (typeof aDevolver)[number]) => (inspecionando && laudos[x.l.sell_line_id]?.condicao === 'avariado' ? PERDA : x.f.destino);
+  const vaiPara = (x: Pick<(typeof aDevolver)[number], 'l' | 'f'>) => (inspecionando && laudos[x.l.sell_line_id]?.condicao === 'avariado' ? PERDA : x.f.destino);
   const unidadesARefazer = aRefazer.reduce((s, x) => s + (x.q || 0), 0);
 
   return (
@@ -818,7 +819,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                                 ))}
                               </SelectContent>
                             </Select>
-                            {rs !== 'nao_entra' && <span className="text-xs text-muted-foreground">{dicaDaResolucao(rs, abatimentoSoFinanceiro)}</span>}
+                            {rs !== 'nao_entra' && <span className="text-xs text-muted-foreground">{dicaDaResolucao(rs, abatimentoSoFinanceiro, vaiPara({ l, f }) === PERDA)}</span>}
                           </Stack>
                         </td>
                         <td className="px-2.5 py-2 text-right">
@@ -985,6 +986,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                     valor: `${fmtQtd(x.p || 0)}% · ${fmtBRL(x.abat?.valor ?? 0)}`,
                   }))}
                   totalDevolucao={fmtBRL(previa.devolucao)}
+                  paraOnde={paraOndeVai(aDevolver.filter((x) => vaiPara(x) === PERDA).length, aDevolver.length)}
                   totalAbatimento={fmtBRL(previa.abatido)}
                   refacao={{ tipo: refacaoTipo, motivo: refacaoMotivo, vendaNova: refacaoTipo === 'cobravel' ? fmtBRL(previa.referenciaRefacao) : null }}
                   notaDaVenda={abatimento.nota ?? nfe?.numero ?? null}

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Cobre UC-PEDIT-40, UC-PEDIT-41 e UC-PEDIT-42 (resources/js/Pages/Produto/Edit.casos.md) e UC-PCAD-42
+// Cobre UC-PEDIT-40, UC-PEDIT-41, UC-PEDIT-42 e UC-PEDIT-46 (resources/js/Pages/Produto/Edit.casos.md) e UC-PCAD-42
 // (resources/js/Pages/Produto/Create.casos.md) — G-2 rastreabilidade caso↔teste.
 
 use App\Product;
@@ -272,6 +272,23 @@ it('UC-PEDIT-42 · envio sem os três campos não apaga nenhum; vazio tira, e o 
     foreach (['segunda_unidade', 'fora_da_loja', 'minimo_quebrado'] as $campo) {
         expect($contaAntes[$campo] - $conta()[$campo])->toBe(1);
     }
+});
+
+it('UC-PEDIT-46 · com a garantia desligada na empresa, a tela antiga não apaga a garantia do produto; vazio tira', function () {
+    $p = pnadaProduto('single', (int) $this->business->id);
+    pnadaEncher($p, (int) $this->business->id, (int) $this->user->id);
+    $garantia = fn () => DB::table('products')->where('id', $p->productId)->value('warranty_id');
+    $antes = $garantia();
+    expect($antes)->not->toBeNull();
+
+    // A tela antiga só desenha o campo com a garantia ligada (edit.blade.php): o envio vai sem ele.
+    $props = $this->withHeaders(pnadaVisita())->get("/products/{$p->productId}/edit")->assertOk()->json('props');
+    $semGarantia = array_diff_key(pnadaEnvio($props), ['warranty_id' => 1]);
+    pnadaSalvou($this->withHeaders(pnadaVisita())->putJson("/products/{$p->productId}", $semGarantia));
+    expect($garantia())->toBe($antes);
+
+    pnadaSalvou($this->withHeaders(pnadaVisita())->putJson("/products/{$p->productId}", ['warranty_id' => ''] + $semGarantia));
+    expect($garantia())->toBeNull();
 });
 
 it('UC-PEDIT-44 · como o kit sai na nota: grava a escolha, vazio volta a seguir a empresa e valor estranho é recusado', function () {

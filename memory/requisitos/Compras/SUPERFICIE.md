@@ -43,6 +43,7 @@ module: Compras
 - [AlcadaDoPedido.php](../../../Modules/Compras/Services/AlcadaDoPedido.php)
 - [AplicarCustoDoRecebimento.php](../../../Modules/Compras/Services/AplicarCustoDoRecebimento.php)
 - [AvisoDeFalhaDaAgenda.php](../../../Modules/Compras/Services/AvisoDeFalhaDaAgenda.php)
+- [CodigosDeFabrica.php](../../../Modules/Compras/Services/CodigosDeFabrica.php)
 - [CompraDentroDaAlcada.php](../../../Modules/Compras/Services/CompraDentroDaAlcada.php)
 - [CompraPelaNota.php](../../../Modules/Compras/Services/CompraPelaNota.php)
 - [ComprasService.php](../../../Modules/Compras/Services/ComprasService.php)
@@ -174,6 +175,7 @@ module: Compras
 
 ## Componentes / apoio de tela
 
+- [FiltrosDaLista.tsx](../../../resources/js/Pages/Compras/_components/FiltrosDaLista.tsx)
 - [AcoesDropdown.tsx](../../../resources/js/Pages/Compras/components/AcoesDropdown.tsx)
 - [Drawer.tsx](../../../resources/js/Pages/Compras/components/Drawer.tsx)
 - [VisibilidadeColunas.tsx](../../../resources/js/Pages/Compras/components/VisibilidadeColunas.tsx)
@@ -334,6 +336,7 @@ module: Compras
 - [composer.json](../../../Modules/Compras/composer.json)
 - [module.json](../../../Modules/Compras/module.json)
 - [SCOPE.md](../../../memory/requisitos/Compras/SCOPE.md)
+- [filtrosNaUrl.ts](../../../resources/js/Pages/Compras/_components/filtrosNaUrl.ts)
 - [terminal.ts](../../../resources/js/Pages/Loja/Autoatendimento/_components/terminal.ts)
 - [painel.ts](../../../resources/js/Pages/Loja/AutoatendimentoPainel/_components/painel.ts)
 - [desempenho-dados.ts](../../../resources/js/Pages/Loja/Colecao/_components/desempenho-dados.ts)

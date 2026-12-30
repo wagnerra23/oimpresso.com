@@ -5,7 +5,7 @@ title: "BRIEFING — Modules/Compras"
 type: briefing
 module: Compras
 status: em-construcao
-updated_at: "2026-12-21"
+updated_at: "2026-12-29"
 version: 0.4
 owner: W
 ---
@@ -26,6 +26,8 @@ owner: W
 | Capacidade | Status | Onde |
 |---|---|---|
 | Cockpit `/compras`: lista + 4 KPIs + filtros query-string | ✅ live no código | `ComprasController::index` + `ComprasService` (Inertia::defer 4 props) · `Index.tsx` |
+| Busca do cockpit por referência, fornecedor, chave ou número da NF-e; o rodapé soma as compras que a busca lista | ✅ até 2026-12-29 o rodapé zerava na busca por fornecedor | `ComprasService::aplicarFiltros` (UC-CMP-17) |
+| Filtros da lista: filial, fornecedor, etapa, pagamento (com vencido), De e Até, com chips; valem na lista inteira e no rodapé | ✅ até 2026-12-29 eram abas que filtravam só a página aberta | `ComprasService::aplicarFiltros` + `FiltrosDaLista.tsx` (UC-CMP-18) |
 | Drawer detalhe 5 tabs (Resumo/Itens/Documentos/Pagamentos/Histórico) + timeline | ✅ | `Drawer.tsx` (608 LOC) |
 | Multi-tenant Tier 0 REAL (Pest cross-tenant biz=1/99 + guard SQL + auth-based `business_id`) | ✅ | `MultiTenantTest.php` + `MultiTenantSqlGuardTest.php` (hotfix R1 `contacts.business_id`) |
 | Throttle 60/1 + FormRequest `ListarComprasRequest` + OTel spans | ✅ (throttle sem Pest do 429) | `Routes/web.php` + `Http/Requests/` + `ComprasService` |
@@ -33,6 +35,7 @@ owner: W
 | Telas React do núcleo: compras (lista, nova, editar, detalhe), pedidos, requisições, devoluções | ✅ Blade `purchase.show` apagada (#10037) | `resources/js/Pages/Purchase*/` |
 | Estoque na entrada (movimenta `variation_location_details` por variação/local) | ✅ **preservado do Blade** + guard `assertPurchaseVariationsOwnership` | `PurchaseController::store` → `ProductUtil` (fluxo `/purchases`) |
 | Grade tam×cor matricial (vestuário) | ✅ **construída ponta-a-ponta** (upgrade sobre Blade linha-a-linha) | `GET /purchases/grade-matrix` → `GradeMatrixInput`/`GradeProductCombobox` em `Purchase/Create.tsx` (US-COM-005) |
+| Lista de `/purchases`: data inicial e final valem cada uma sozinha; com mais de 200 compras, diz quantas existem (sem páginas, à espera de [W]) | ✅ 2026-12-29 | `PurchaseController::indexInertia` (UC-PURIDX-10 e 11) |
 | Contas a pagar automático ao comprar | ✅ herdado (Observer Financeiro cria `fin_titulos` type=pagar) | `TransactionObserver` via `/purchases/store` |
 | FSM 6 estágios PERSISTIDA | ❌ só `const STAGES` visual no `Drawer.tsx` (não é máquina de estado) | — |
 | Importar XML DF-e como compra | 🟡 **substrato pronto no NfeBrasil** (pull SEFAZ NSU + manifestação testados); falta só a **ponte→compra** | `Modules/NfeBrasil/Services/Manifestacao/*` ✅ · bridge `ImportarDfeComoCompraService` ❌ (US-COM-003) |

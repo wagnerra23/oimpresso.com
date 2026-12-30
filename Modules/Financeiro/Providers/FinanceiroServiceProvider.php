@@ -118,6 +118,7 @@ class FinanceiroServiceProvider extends ServiceProvider
     {
         \Modules\Financeiro\Services\Recursos\MesFechado::vigiar(); // US-FIN-100: a trava vem antes de quem grava
         \Modules\Financeiro\Services\Recursos\AlcadaDePagamento::vigiar(); // US-FIN-101
+        \Modules\Financeiro\Services\Recursos\MesDoRecebido::vigiar(); // UC-FUNI-46
         \Modules\Financeiro\Services\Recursos\Trilha::vigiar();
         \Modules\Financeiro\Services\Recursos\SaldoPelaBaixa::vigiar(); // US-FIN-104
         \Modules\Financeiro\Services\RateioService::vigiar(); // US-FIN-100: a divisão acompanha o valor
@@ -231,7 +232,7 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\SimularRegraRecebidoCommand::class,
                 // ADR 0482 D2 — liga por empresa e regulariza (dry-run por padrão).
                 \Modules\Financeiro\Console\Commands\AplicarRegraD2Command::class,
-                // US-FIN-110 / ADR 0482 D9 — ICMS-ST fora da receita, por empresa (dry-run por padrão).
+                // US-FIN-110 / ADR 0482 D9 — ICMS-ST fora da receita: prévia, e desligar/religar numa empresa (dry-run por padrão).
                 \Modules\Financeiro\Console\Commands\AplicarRegraD9Command::class,
                 // UC-FJV-06 — baixa os pagamentos de venda/compra a receber que ficaram sem baixa (simula por padrão).
                 \Modules\Financeiro\Console\Commands\BaixarPagamentosSemBaixaCommand::class,

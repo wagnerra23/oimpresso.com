@@ -70,6 +70,16 @@ it('retorna em_dia quando o título ainda não venceu', function () {
     expect($titulo->agingBucket())->toBe('em_dia');
 });
 
+it('retorna em_dia para o título que vence hoje, a qualquer hora, e vencido no dia seguinte', function () {
+    $titulo = new Titulo(['status' => 'aberto', 'vencimento' => '2026-05-31']);
+    foreach (['2026-05-31 00:00:01', '2026-05-31 10:30:00', '2026-05-31 23:59:59'] as $hora) {
+        Carbon::setTestNow(Carbon::parse($hora));
+        expect([$titulo->isVencido(), $titulo->agingBucket()])->toBe([false, 'em_dia'], $hora);
+    }
+    Carbon::setTestNow(Carbon::parse('2026-06-01 00:00:01'));
+    expect([$titulo->isVencido(), $titulo->agingBucket()])->toBe([true, '<30']);
+});
+
 it('retorna em_dia para título quitado, mesmo vencido no passado (guard de status)', function () {
     expect(tituloVencidoHa(100, 'quitado')->agingBucket())->toBe('em_dia');
 });

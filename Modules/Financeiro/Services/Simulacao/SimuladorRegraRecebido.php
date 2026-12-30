@@ -7,6 +7,7 @@ namespace Modules\Financeiro\Services\Simulacao;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Services\FluxoRealizadoService;
+use Modules\Financeiro\Services\Recursos\MesDoRecebido;
 
 /**
  * Antes → depois do "recebido/pago no período" (preparação aprovada por [W] em 2026-12-10).
@@ -93,8 +94,8 @@ class SimuladorRegraRecebido
             $q->whereBetween('data_baixa', [$inicio, $fim])
               ->whereHas('titulo', fn ($t) => $t->where('tipo', $tipo)->where('status', '!=', 'cancelado'));
         } else {
-            $q->whereHas('titulo', fn ($t) => $t->where('tipo', $tipo)->where('status', '!=', 'cancelado')
-                ->whereBetween('vencimento', [$inicio, $fim]));
+            $q->whereHas('titulo', fn ($t) => $t->where('tipo', $tipo)->where('status', '!=', 'cancelado'));
+            MesDoRecebido::filtrar($q, MesDoRecebido::mudaram($businessId), $inicio, $fim, fn ($t) => $t->whereBetween('vencimento', [$inicio, $fim]));
         }
 
         $agg = $q->selectRaw('COALESCE(SUM(valor_baixa + juros + multa - desconto), 0) as total, COUNT(*) as qtd')->first();

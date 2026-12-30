@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Contracts\Fiscal\NotaDaVenda;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -33,6 +34,18 @@ final class ServicoNaVenda
         $restam = array_filter($mercadorias, fn (array $l): bool => ! isset($servicos[(int) ($l['product_id'] ?? 0)]));
 
         return $restam === [] && ($mercadorias !== [] || $notas['servico']['linhas'] !== []);
+    }
+
+    /** A venda já tem nota emitida (qualquer módulo fiscal): a tela diz isso em vez de oferecer outra. */
+    public function temNota(int $businessId, int $transactionId): bool
+    {
+        foreach (app()->tagged(NotaDaVenda::TAG) as $fonte) {
+            if ($fonte instanceof NotaDaVenda && $fonte->temNotaValida($businessId, $transactionId)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

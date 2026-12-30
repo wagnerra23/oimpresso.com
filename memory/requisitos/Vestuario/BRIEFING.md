@@ -7,7 +7,7 @@ piloto: ROTA LIVRE — LARISSA COMERCIO DE ARTIGOS DO VESTUARIO LTDA - ME
 piloto_inicio: 2024-Q1
 cnae_principal: "4781-4/00"
 last_review: 2026-05-16
-updated_at: "2026-11-12"
+updated_at: "2026-12-28"
 owner: W
 parent_adr: 0121
 related_adrs: [0011-alinhamento-padrao-jana, 0066-format-date-shift-3h-preservado-legacy-clientes, 0093-multi-tenant-isolation-tier-0, 0094-constituicao-v2-7-camadas-8-principios, 0358-doutrina-de-teste-tenant-98-supersede-0101, 0105-cliente-como-sinal-guiar-sem-mandar, 0121-oimpresso-modular-especializado-por-vertical]
@@ -25,6 +25,8 @@ gaps_top: [US-VEST-021 prazo CDC, US-VEST-029 estação, US-VEST-023 liquidaçã
 Vertical **em produção há 2+ anos** via cliente piloto ROTA LIVRE (biz=4, Termas do Gravatal/SC), que concentra **~99% do volume de vendas** do oimpresso novo (Laravel). Customizações da ROTA LIVRE preservadas como first-class (ADR 0066 `format_date` shift +3h).
 
 Em 2026-11 a auditoria do módulo fechou os lotes 0 a 4: a etiqueta imprime o código que o caixa bipa e acha a peça por nome; a remarcação por coleção grava sem corrida e reverte exato, atrás do setting `remarcacao.enabled` (desligado); a curva de compra virou botão na nova compra; e as rotas do módulo exigem o pacote `vestuario_module` da empresa. O pacote da ROTA LIVRE ganhou o `vestuario_module` em 2026-11-11. Ainda em aberto: o prazo CDC da devolução (US-VEST-021), o cutover das etiquetas e a decisão de ligar a remarcação.
+
+Em 2026-12 a loja de roupa ganhou a tela **Regras da loja** (`/loja/regras`): cada função nova nasce desligada e a dona liga só para a empresa dela (`App\Services\Loja\RegrasDaLoja`). Entraram grade na venda, condicional, troca e vale, turno de caixa, fechamento do dia, reserva, promoção, rede de lojas, venda sem internet e consignação com revendedora. O contrato de cada caso (UC-VLOJ) está em [`regras-da-loja.casos.md`](_telas/regras-da-loja.casos.md). Este texto não diz quais empresas ligaram o quê: isso se vê na própria tela.
 
 ## Cliente piloto — ROTA LIVRE biz=4 (PRODUÇÃO)
 

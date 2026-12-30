@@ -1229,10 +1229,10 @@ class SellController extends Controller
             'businessLocations'    => $business_locations,
             'blAttributes'         => $bl_attributes,
             'defaultLocation'      => $default_location,
-            'walkInCustomer'       => $walk_in_customer,
+            'walkInCustomer'       => \App\Services\Loja\ArquivosDaTela::clienteDaTela($walk_in_customer),
             // US-SELL-079 — resgate de pontos de fidelidade (null = escondido).
             'pontosFidelidade'     => \App\Services\Sells\ResgatePontosFidelidade::propsDaTela((int) $business_id),
-            'paymentTypes'         => $payment_types,
+            'paymentTypes'         => app(\App\Services\Sells\FormaDePagamento::class)->nomesParaEscolher($payment_types, (int) $business_id),
             'invoiceSchemes'       => $invoice_schemes,
             'defaultInvoiceScheme' => $default_invoice_schemes,
             // TaxRate::forBusinessDropdown(business_id, true, true) retorna
@@ -1689,10 +1689,10 @@ class SellController extends Controller
                     $dueDate = $r->pay_term_type === 'days'
                         ? \Carbon\Carbon::parse($r->transaction_date)->addDays((int) $r->pay_term_number)
                         : \Carbon\Carbon::parse($r->transaction_date)->addMonths((int) $r->pay_term_number);
-                    $overdue = $dueDate->isPast();
                     // US-SELL-COWORK — days_to_due signed int (negativo = atraso).
                     // diffInDays(false) preserva sinal. now()->startOfDay() pra evitar drift de horas.
                     $daysToDue = (int) round(\Carbon\Carbon::now()->startOfDay()->diffInDays($dueDate->copy()->startOfDay(), false));
+                    $overdue = $daysToDue < 0; // quem vence hoje ainda está no prazo, a qualquer hora
                 }
 
                 // US-SELL-COWORK — sla_kind (fresh/warning/overdue/paid) — espelha vdSlaInfo() do prototype.
@@ -2226,6 +2226,9 @@ class SellController extends Controller
             // Lote 3.3 NfeBrasil — /nfe-brasil/* exige o pacote fiscal_module. Sem ele a seção
             // fiscal do drawer receberia 403 e mostraria o erro em toda venda; o drawer esconde.
             'fiscal_liberado' => $this->fiscalLiberado($business_id),
+            // UC-VSHOW-35: venda só de serviço não oferece NF-e nem NFC-e; a nota dela é a NFS-e.
+            'so_servico' => app(\App\Services\Sells\ServicoNaVenda::class)->soServico((int) $business_id, (int) $sale->id),
+            'nota_emitida' => app(\App\Services\Sells\ServicoNaVenda::class)->temNota((int) $business_id, (int) $sale->id),
         ]);
     }
 
@@ -3682,7 +3685,7 @@ class SellController extends Controller
                     'warranties' => $warranties,
                     'statuses' => $statuses,
                     'salesOrders' => $sales_orders,
-                    'paymentTypes' => $payment_types,
+                    'paymentTypes' => app(\App\Services\Sells\FormaDePagamento::class)->nomesParaEscolher($payment_types, (int) $transaction->business_id),
                     'accounts' => $accounts,
                     'paymentLines' => $payment_lines,
                     'isOrderRequestEnabled' => (bool) $is_order_request_enabled,
@@ -3716,6 +3719,8 @@ class SellController extends Controller
                 // UC-SEDIT-40: volta ao salvar, para avisar quando outra pessoa mudou a venda no meio.
                 'versao' => \App\Support\MesmaVersao::doLancamento((int) $business_id, (int) $id),
                 'headline' => $headline,
+                // UC-V459: a busca mostra o nome que a empresa deu ao campo personalizado.
+                'nomesDosCampos' => \App\Domain\Produto\NomesDosCampos::daBusca(),
                 'form' => Inertia::defer($formPayload),
                 'permissions' => [
                     'editPrice' => (bool) $edit_price,
@@ -3727,8 +3732,7 @@ class SellController extends Controller
                 // pode desabilitar os campos): nota, pagamento, itens_valores, cliente, motivo.
                 'trava' => $trava,
                 // UC-SEDIT-46: por que o número de série não muda nesta venda; null = muda.
-                'serieTravada' => ($trava['nota'] || $trava['acerto']) && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business_id, 'numero_de_serie')
-                    ? $trava['motivo'] : null,
+                'serieTravada' => $trava['nota'] || $trava['acerto'] ? $trava['motivo'] : null,
                 // UC-JUNICA-36: a quantidade que a Jana preencheu na conversa, recalculada agora (null sem rascunho).
                 'rascunhoJana' => app(\App\Services\Jana\ItemDaVendaAoLado::class)->paraTela(auth()->user(), (int) $business_id, (int) $id),
                 'urls' => array_filter([

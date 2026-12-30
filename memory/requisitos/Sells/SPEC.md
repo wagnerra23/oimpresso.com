@@ -958,7 +958,7 @@ Transições laterais: cancelar_venda → cancelled (terminal),  pausar → on_h
 
 **Implementado em:** `app/Http/Controllers/SaleHistoryController.php` · `resources/js/Pages/Sells/_components/SaleTimeline.tsx` · `resources/js/Pages/Sells/_components/SaleSheet.tsx` · verificado@cd84a38 (2026-07-01)
 
-**Testado em:** `tests/Feature/Domain/Fsm/SaleHistoryControllerTest.php` (covers US-SELL-035)
+**Testado em:** `tests/Feature/Domain/Fsm/SaleHistoryControllerTest.php` · `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` (UC-SH-32) (covers US-SELL-035)
 
 > owner: — · priority: p2 · estimate: 8h frontend (sem canary) · status: done · type: story · origin: sessao-2026-05-12-discovery-pipeline
 > blocked_by: US-033 (processo canon) + visibilidade real após implementação
@@ -978,6 +978,7 @@ Transições laterais: cancelar_venda → cancelled (terminal),  pausar → on_h
 - [ ] Drawer mostra timeline vertical com 5+ transições de venda exemplo biz=1
 - [ ] Cada item: user, action label, stage from→to, timestamp, motivo (se payload), badges side-effects
 - [ ] LGPD: timeline só visível pra users com permission `sale.history.view` (default ON pra roles vendas.*, financeiro.*, gerencial)
+- [ ] O recebido pelo Financeiro, que não vira pagamento na venda, aparece no histórico com valor, forma, hora e quem recebeu; desfeito, aparecem os dois (2026-12-29, UC-SH-32 em `resources/js/Pages/Sells/Index.casos.md`)
 
 ---
 
@@ -1851,19 +1852,20 @@ A venda da gráfica acontece na Venda V3 e a OS dela é a ordem do PCP (`pcp_ord
 
 **Implementado em:** `app/Services/Sells/ProntidaoDaVendaParaFaturar.php` · `app/Services/Sells/RecebimentoDaVenda.php` · `app/Http/Controllers/Sells/FaturarReceberController.php` · `routes/web.php` · `resources/js/Pages/Sells/_components/sale-sheet/FaturarReceber.tsx`
 
-**Testado em:** `tests/Feature/Sells/SellsFaturarReceberContratoTest.php` (covers US-SELL-084, lane `PHP / Pest (Sells · MySQL)`)
+**Testado em:** `tests/Feature/Sells/SellsFaturarReceberContratoTest.php` · `tests/Feature/Sells/SellsRecebeNaContaDaParcelaContratoTest.php` (UC-SH-30 e 31) (covers US-SELL-084, lane `PHP / Pest (Sells · MySQL)`)
 
 > owner: wagner · priority: p1 · estimate: 8h · status: done · type: story · origin: nucleo-grafica-v3-2026-12-13
 > blocked_by: —
 
 Na gráfica a venda nasce na Venda V3 e segue pela produção até a entrega. Faltava, na própria venda, ver o que impede a nota e quanto falta receber: a conferência existia só na tela da OS da Comunicação Visual (`ProntidaoDoFaturamento`, US-COMVIS-027). Aqui ela é portada para a venda; saem o interruptor por empresa e a criação da venda pela OS, porque na V3 a venda já existe.
 
-**Aceite:** (UC-SH-10..17 em `resources/js/Pages/Sells/Index.casos.md`)
+**Aceite:** (UC-SH-10..17, 30 e 31 em `resources/js/Pages/Sells/Index.casos.md`)
 
 - A gaveta da venda mostra o bloco "Pronto para faturar" (`GET /sells/{id}/faturar-receber`, só leitura) com uma linha em português por requisito e onde arrumar: venda finalizada; OS do PCP prontas (só quando a venda tem OS; cancelada não conta, regra do `OsDaVenda`); entregue (entrega marcada como Entregue ou etapa `entregue` do processo); dados fiscais do cliente (CPF/CNPJ, endereço, cidade, UF, CEP e IE do contribuinte, os campos que a NF-e lê); natureza fiscal decidida em cada produto; local da venda com série; certificado A1 ativo e no prazo.
 - A linha "Nota fiscal emitida manualmente: emissão automática desligada." aparece sempre, como aviso. Nada no bloco emite nota nem liga emissão.
 - Ao lado, o a receber da venda lido de `fin_titulos` (origem `venda`): a receber, vencido, recebido em parte ou recebido, com total, em aberto, recebido e vencimento (ou data do recebimento). Venda paga no caixa, sem título vivo, aparece recebida.
 - "Receber" chama a baixa que já existe (`POST /financeiro/unificado/{id}/baixar`) com a permissão do Financeiro; o botão só aparece para quem a baixa aceitaria e com conta bancária cadastrada. Nenhum código do Financeiro ou do NfeBrasil muda.
+- Venda em parcelas: o botão recebe uma de cada vez. A gaveta diz qual ("1 de 3") e o campo propõe o valor dela, com multa e juros quando a loja cobra, em qualquer empresa (2026-12-29, UC-SH-30). Valor acima do que falta trava o botão com aviso, porque a baixa gravaria só a parcela (UC-SH-31).
 - Permissão: a mesma de abrir a gaveta (`direct_sell.view`, `view_own_sell_only`, `view_commission_agent_sell`); quem só vê as próprias vendas, ou as em que é comissionado, só lê essas.
 - O bloco segue a flag da venda V3 (`useV3SellsGravar`, desligada por padrão): sem ela a gaveta fica como era.
 - Tier 0: venda de outra empresa = 404; título, certificado e série de outra empresa não contam.

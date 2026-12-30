@@ -14,7 +14,7 @@
 // Espelha kbBuildArticleText/blockRenderer do Cowork
 // ──────────────────────────────────────────────────────────────────
 
-export type KbBlockKind = 'para' | 'h2' | 'list' | 'callout' | 'image';
+export type KbBlockKind = 'para' | 'h2' | 'list' | 'callout' | 'image' | 'code' | 'table';
 
 export type KbCalloutTone = 'info' | 'ok' | 'warn' | 'bad';
 
@@ -46,12 +46,25 @@ export interface KbBlockImage {
   caption?: string;
 }
 
+export interface KbBlockCode {
+  kind: 'code';
+  t: string;
+}
+
+/** A primeira linha é o cabeçalho. */
+export interface KbBlockTable {
+  kind: 'table';
+  rows: string[][];
+}
+
 export type KbBlock =
   | KbBlockPara
   | KbBlockH2
   | KbBlockList
   | KbBlockCallout
-  | KbBlockImage;
+  | KbBlockImage
+  | KbBlockCode
+  | KbBlockTable;
 
 // ──────────────────────────────────────────────────────────────────
 // kb_nodes — núcleo do grafo
@@ -323,6 +336,8 @@ export interface KbIndexProps {
     ai_ask?: boolean;
     graph_view?: boolean;
     favorite?: boolean;
+    /** Trilhas e diagnóstico guiado: só para quem gerencia a base */
+    paths?: boolean;
     comment?: boolean;
   };
   /** Repo GitHub pra montar links */

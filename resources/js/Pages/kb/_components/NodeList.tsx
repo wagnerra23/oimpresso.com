@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Pin } from 'lucide-react';
 import type { KbCategory, KbNode } from '../_lib/types';
-import { findCategory, isNodeOutdated } from '../_lib/helpers';
+import { findCategory, isNodeOutdated, numBR, previa, semMarcas } from '../_lib/helpers';
 import { cn } from '@/Lib/utils';
 
 /**
@@ -87,13 +87,13 @@ export default function NodeList({
       aria-label="Lista de artigos"
     >
       {/* Header */}
-      <header className="px-4 py-2 flex items-center justify-between gap-2 border-b border-border bg-muted/30 shrink-0">
+      <header className="px-4 py-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-border bg-muted/30 shrink-0">
         <div className="flex items-baseline gap-2 min-w-0">
           <b className="text-[13px] font-semibold truncate">
             {categoryHeadingLabel}
           </b>
-          <span className="text-[10.5px] text-muted-foreground">
-            {nodes.length} {nodes.length === 1 ? 'artigo' : 'artigos'}
+          <span className="text-[10.5px] text-muted-foreground whitespace-nowrap">
+            {numBR(nodes.length)} {nodes.length === 1 ? 'artigo' : 'artigos'}
           </span>
         </div>
         <div
@@ -218,11 +218,11 @@ export default function NodeList({
                   )}
                 </div>
                 <h3 className="m-0 text-[13.5px] font-semibold leading-tight text-foreground line-clamp-2">
-                  {n.title}
+                  {semMarcas(n.title)}
                 </h3>
-                {n.excerpt && (
+                {previa(n) && (
                   <p className="m-0 mt-1 text-[12px] leading-snug text-muted-foreground line-clamp-2">
-                    {n.excerpt}
+                    {previa(n)}
                   </p>
                 )}
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10.5px] text-muted-foreground">
@@ -243,10 +243,16 @@ export default function NodeList({
                       <span className="font-mono">{n.read_time_min} min</span>
                     </>
                   )}
-                  <span className="text-border" aria-hidden>
-                    ·
-                  </span>
-                  <span>{n.reads_count} leituras</span>
+                  {n.reads_count > 0 && (
+                    <>
+                      <span className="text-border" aria-hidden>
+                        ·
+                      </span>
+                      <span>
+                        {numBR(n.reads_count)} {n.reads_count === 1 ? 'leitura' : 'leituras'}
+                      </span>
+                    </>
+                  )}
                   {n.os_linked_count > 0 && (
                     <>
                       <span className="text-border" aria-hidden>

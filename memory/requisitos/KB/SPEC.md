@@ -352,6 +352,40 @@ Não adicionar `->with([...])` só por causa do `perf-static-guard` (`paginate_s
 - `MemoriaController@index` renderiza `Jana/Memoria`; o `FontesController@show` redireciona para o drawer da meta no Painel `/ia`
 - Cada leitura e escrita respeita a empresa ativa
 
+### US-KB-015 — Seis categorias e os manuais do Essenciais na `/kb` — ✅
+
+**Implementado em:** `Modules/KB/Console/Commands/KbOrganizarCommand.php` · `Modules/KB/Services/KbOrganizador.php` · `Modules/KB/Services/Manuais/HtmlParaBlocos.php` · `resources/js/Pages/kb/_components/BlockRenderer.tsx`
+**Como** Wagner,
+**quero** os documentos separados por assunto e os manuais no mesmo lugar,
+**para** achar um manual sem passar por uma categoria "Governança" que junta tudo.
+
+**Testado em:** `Modules/KB/Tests/Feature/KbOrganizarTest.php` · `tests/js/kb-blocos-manual.test.tsx`
+
+**Aceite:**
+- [x] Decisões (adr) · Módulos (briefing, spec, runbook) · Telas (charter) · Referência (reference, comparativo) · Diário de trabalho (session) · Manuais.
+- [x] `kb:organizar --business=N` só mostra; grava com `--apply`. Rodar de novo não duplica nem desfaz edição.
+- [x] O texto do manual chega inteiro; se a conversão mudar uma letra, o item não entra.
+- [x] Livro com acesso restrito não entra: quem abre a `/kb` vê a base inteira da empresa.
+- [x] Nada é apagado: `essentials_kb` só é lida e "Governança" fica vazia, fora da lateral.
+- [x] A aba "Artigos do Essenciais" sai do menu por ramo e o endereço dela abre a `/kb`; `?classico=1` abre a lista antiga.
+
+### US-KB-016 — Níveis de acesso: equipe e interno — ✅ (desligado por empresa)
+
+**Implementado em:** `Modules/KB/Services/AcessoDaKb.php` · `Modules/KB/Http/Middleware/LeituraDaKb.php` · `Modules/KB/Console/Commands/KbNiveisCommand.php` · `Modules/KB/Entities/KbNode.php`
+**Como** Wagner,
+**quero** que a equipe leia os manuais sem ver os documentos internos,
+**para** abrir a `/kb` a quem trabalha na empresa.
+
+**Testado em:** `Modules/KB/Tests/Feature/KbNiveisDeAcessoTest.php` · `Modules/KB/Tests/Feature/KbLeituraDaEquipeTest.php`
+
+**Aceite:**
+- [x] `kb_nodes.nivel_acesso` é `equipe` ou `interno`; vazio conta como interno. Artigo da empresa entrou como equipe.
+- [x] Só vale na empresa que liga a função `kb.niveis_de_acesso`. Desligada, cada pessoa vê o mesmo de antes.
+- [x] Interno é quem tem `documentacao.interno.ver` ou gerencia a `/kb`; não depende de ser administrador.
+- [x] A regra é uma só para lista, leitura, IA e atendimento. Sem pessoa (robô, página de ajuda), só nível equipe.
+- [x] `kb:niveis --business=N` mostra o que cada pessoa lê hoje e com os níveis. Liga ou desliga só com `--ligar`/`--desligar` e `--apply`, e não liga empresa sem `kb_module` no pacote.
+- [x] Com a função ligada, `kb.view` ou o nível interno abre a `/kb` só para leitura, e o menu segue a mesma regra.
+
 ---
 **Última atualização:** 2026-12-28 — auditoria do KB, lote 5: estado real de US-KB-002/004/005 depois do #13263, contratos do §4 iguais ao código, `Inertia::defer` como regra não cumprida, errata da US-KB-006 sem `Modules/ADS`, US-KB-009..014 para o código que já existia sem US.
 

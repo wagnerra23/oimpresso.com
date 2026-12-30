@@ -35,8 +35,8 @@ Dar ao comprador (Wagner/Maiara) uma visão densa e rápida de todas as compras 
 ---
 
 ## Goals — Features (faz)
-- Lista até 200 compras mais recentes do tenant (`getListPurchases`), ordenadas por data desc.
-- Filtros server-side via partial reload D-14 (`only: ['rows','filters']`): filial, fornecedor, status da compra, situação de pagamento (inclui `overdue` calculado por pay term), intervalo de datas.
+- Lista até 200 compras mais recentes do tenant (`getListPurchases`), ordenadas por data desc. Passando disso, diz quantas existem e que a busca só olha as mostradas (UC-PURIDX-11).
+- Filtros server-side via partial reload D-14 (`only: ['rows','total','filters']`): filial, fornecedor, status da compra, situação de pagamento (inclui `overdue` calculado por pay term), data inicial e final, cada uma vale sozinha (UC-PURIDX-10).
 - Busca client-side incremental por ref. nº / fornecedor / nome fantasia (não faz round-trip).
 - Pills de status (Recebido/Pendente/Solicitado) e pagamento (Pago/Em aberto/Parcial/Vencido).
 - Colunas de valor: total e a pagar (`payment_due` = final_total − amount_paid), com destaque quando há saldo.
@@ -61,7 +61,7 @@ Dar ao comprador (Wagner/Maiara) uma visão densa e rápida de todas as compras 
 ---
 
 ## Automation hooks (faz)
-- Partial reload D-14: closures `business_locations`/`suppliers`/`order_statuses` são por-business e não executam query no reload de filtro (só `rows`/`filters` re-rodam).
+- Partial reload D-14: closures `business_locations`/`suppliers`/`order_statuses` são por-business e não executam query no reload de filtro (só `rows`/`total`/`filters` re-rodam).
 
 ---
 

@@ -297,6 +297,11 @@ class TransactionUtil extends Util
 
         $pay_term_number = isset($input['pay_term_number']) ? $input['pay_term_number'] : null;
         $pay_term_type = isset($input['pay_term_type']) ? $input['pay_term_type'] : null;
+        // UC-SEDIT-52: o prazo é um par. Se a tela mandou só um dos dois, o outro é o já gravado, não o do cadastro do cliente.
+        if ($recebidas !== null) {
+            $pay_term_number = in_array('pay_term_number', $recebidas, true) ? $pay_term_number : $transaction->pay_term_number;
+            $pay_term_type = in_array('pay_term_type', $recebidas, true) ? $pay_term_type : $transaction->pay_term_type;
+        }
 
         //if pay term empty set contact pay term
         if (empty($pay_term_number) || empty($pay_term_type)) {
@@ -1344,6 +1349,10 @@ class TransactionUtil extends Util
         $tp = TransactionPayment::where('id', $payment_id)
                             ->where('transaction_id', $transaction->id)
                             ->firstOrFail();
+
+        if (! empty($payment['paid_on'])) {
+            $payment['paid_on'] = $this->comOsSegundos((string) $payment['paid_on'], $tp->getRawOriginal('paid_on'));
+        }
 
         $transaction_type = ! empty($transaction->type) ? $transaction->type : null;
 
@@ -6781,7 +6790,8 @@ class TransactionUtil extends Util
             $transaction_data['tax_amount'] = $transaction_data['final_total'] - $transaction_data['total_before_tax'];
         }
 
-        if ($request->has('is_recurring')) {
+        // `is_recurring` = 0 quer dizer que não se repete; só a presença do campo não basta.
+        if ($request->boolean('is_recurring')) {
             $transaction_data['is_recurring'] = 1;
             $transaction_data['recur_interval'] = ! empty($request->input('recur_interval')) ? $request->input('recur_interval') : 1;
             $transaction_data['recur_interval_type'] = $request->input('recur_interval_type');

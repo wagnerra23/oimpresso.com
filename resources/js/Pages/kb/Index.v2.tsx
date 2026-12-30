@@ -29,7 +29,6 @@ import {
   Map as MapIcon,
   Wrench,
   HeartPulse,
-  Network,
   BookOpen,
 } from 'lucide-react';
 
@@ -353,49 +352,33 @@ function KbIndexV2(props: KbIndexProps) {
       setReverifying(false);
     }
   };
-  const summarizeAI = (id: number) => {
-    // TODO[CL]: ONDA 4 — POST /kb/ai/summarize/{slug}
-    toast.info('Resumo IA — em breve (ONDA 4)');
-  };
-  const onPresent = () => {
-    // TODO[CL]: ONDA 5 — KBPresenter slides
-    toast.info('Modo apresentação — em breve (ONDA 5)');
-  };
-  const onPrint = () => {
-    // TODO[CL]: ONDA 5 — KBPrintSOP modal
-    toast.info('Imprimir SOP — em breve (ONDA 5)');
-  };
-  const onHistory = () => {
-    // TODO[CL]: ONDA 3 — GET /kb/nodes/{slug}/versions + restore
-    toast.info('Histórico de versões — em breve (ONDA 3)');
-  };
-  const onEdit = () => {
-    // Composer depende da decisão B9 — só avisa, não muda estado.
-    toast.info('Composer — em breve (ONDA 3)');
-  };
+  // Resumo por IA, histórico, apresentar, imprimir e editar não têm tela ainda: sem handler, o
+  // NodeReader não desenha o botão ([W] 2026-12-29). O Grafo saiu do cabeçalho pelo mesmo motivo.
 
   // ──────────────────────────────────────────────────────────────
   return (
     <div className="flex flex-col gap-3 px-4 py-3 min-h-0 h-[calc(100vh-3.5rem)]">
       <PageHeader
         leading={<BookOpen className="size-5 text-muted-foreground" aria-hidden="true" />}
-        title="Procedimentos Operacionais Padrão"
+        title="Base de Conhecimento"
         subtitle={
           usingMock
-            ? `${numBR(baseNodes.length)} SOPs · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas · MOCK (Agent A pendente)`
-            : `${numBR(Math.max(kpis.total, totalNoServidor))} SOPs · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas`
+            ? `${numBR(baseNodes.length)} artigos · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas · MOCK (Agent A pendente)`
+            : `${numBR(Math.max(kpis.total, totalNoServidor))} artigos · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas`
         }
         actions={
           <div className="flex items-center gap-1.5 flex-wrap">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => setPathsOpen(true)}
-            >
-              <MapIcon size={13} className="mr-1.5" />
-              Trilhas
-            </Button>
+            {can.paths !== false && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => setPathsOpen(true)}
+              >
+                <MapIcon size={13} className="mr-1.5" />
+                Trilhas
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"
@@ -405,27 +388,15 @@ function KbIndexV2(props: KbIndexProps) {
               <HeartPulse size={13} className="mr-1.5" />
               Dashboard
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => setTroubleOpen(true)}
-            >
-              <Wrench size={13} className="mr-1.5" />
-              Troubleshooter
-            </Button>
-            {can.graph_view && (
+            {can.paths !== false && (
               <Button
                 variant="ghost"
                 size="sm"
                 className="h-8 text-xs"
-                onClick={() => {
-                  // TODO[CL]: ONDA 5 — router.visit('/kb/graph')
-                  toast.info('Visualização-grafo — ONDA 5');
-                }}
+                onClick={() => setTroubleOpen(true)}
               >
-                <Network size={13} className="mr-1.5" />
-                Grafo
+                <Wrench size={13} className="mr-1.5" />
+                Troubleshooter
               </Button>
             )}
             <Button
@@ -457,11 +428,11 @@ function KbIndexV2(props: KbIndexProps) {
         />
         <Input
           ref={searchInputRef}
-          placeholder="Filtrar SOPs por título, etiqueta ou autor (/, debounce 350ms)..."
+          placeholder="Filtrar por título, etiqueta ou autor"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          className="h-9 pl-9 text-sm"
-          aria-label="Buscar SOPs"
+          className="h-9 !pl-9 text-sm"
+          aria-label="Buscar artigos"
         />
         {searchInput && (
           <button
@@ -554,11 +525,6 @@ function KbIndexV2(props: KbIndexProps) {
             can.write && !usingMock ? () => activeNode && reverify(activeNode.slug) : undefined
           }
           reverifying={reverifying}
-          onSummarizeAI={() => activeNode && summarizeAI(activeNode.id)}
-          onPresent={onPresent}
-          onPrint={onPrint}
-          onHistory={onHistory}
-          onEdit={onEdit}
           onPickRelated={openNode}
           onPickByRef={pickByRef}
           onPickTag={onPickTag}
@@ -605,7 +571,7 @@ function KbIndexV2(props: KbIndexProps) {
 }
 
 KbIndexV2.layout = (page: React.ReactNode) => (
-  <AppShellV2 title="SOPs" breadcrumbItems={[{ label: 'Conhecimento' }, { label: 'SOPs' }]}>
+  <AppShellV2 title="Base de Conhecimento" breadcrumbItems={[{ label: 'Base de Conhecimento' }, { label: 'Artigos' }]}>
     {page}
   </AppShellV2>
 );

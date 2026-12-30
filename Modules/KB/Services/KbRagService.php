@@ -179,7 +179,7 @@ class KbRagService
         // A chave inclui o perfil de acesso: sem isso a resposta montada com documento
         // restrito para um admin seria servida do cache a um usuário comum.
         $cacheKey = $this->askCacheKey($querySanitized, $businessId, $corpusHash, $opts)
-            . ':acc:' . $this->perfilDeAcesso($user);
+            . ':acc:' . $this->perfilNaEmpresa($user, $businessId);
         $bypassCache = (bool) ($opts['bypass_cache'] ?? false);
 
         if (! $bypassCache && ($cached = Cache::get($cacheKey))) {
@@ -821,12 +821,18 @@ class KbRagService
                 case 'h3':
                 case 'para':
                 case 'callout':
-                    $out[] = (string) ($b['text'] ?? '');
+                case 'code':
+                    $out[] = (string) ($b['t'] ?? $b['text'] ?? ''); // a tela grava `t`; rascunho antigo grava `text`
                     break;
                 case 'list':
                     $items = $b['items'] ?? [];
                     if (is_array($items)) {
                         $out[] = implode(' · ', array_map('strval', $items));
+                    }
+                    break;
+                case 'table':
+                    foreach ((array) ($b['rows'] ?? []) as $linha) {
+                        $out[] = implode(' | ', array_map('strval', (array) $linha));
                     }
                     break;
                 case 'image':
@@ -851,6 +857,12 @@ class KbRagService
         }
 
         return 'kb:ai:ask:' . sha1($query . '|' . $corpusHash) . ":biz:{$businessId}";
+    }
+
+    /** O perfil mais o nível de acesso, que pode mudar com a função ligada e as mesmas permissões. */
+    protected function perfilNaEmpresa(?\App\User $user, int $businessId): string
+    {
+        return $this->perfilDeAcesso($user) . (app(AcessoDaKb::class)->soEquipe($user, $businessId) ? ':equipe' : '');
     }
 
     /**

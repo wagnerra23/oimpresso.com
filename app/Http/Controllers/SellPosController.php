@@ -316,8 +316,8 @@ class SellPosController extends Controller
             'businessLocations'    => $business_locations,
             'blAttributes'         => $bl_attributes,
             'defaultLocation'      => $default_location,
-            'walkInCustomer'       => $walk_in_customer,
-            'paymentTypes'         => $payment_types,
+            'walkInCustomer'       => \App\Services\Loja\ArquivosDaTela::clienteDaTela($walk_in_customer),
+            'paymentTypes'         => app(\App\Services\Sells\FormaDePagamento::class)->nomesParaEscolher($payment_types, (int) $business_id),
             'invoiceSchemes'       => $invoice_schemes,
             'defaultInvoiceScheme' => $default_invoice_schemes,
             'invoiceLayouts'       => $invoice_layouts,
@@ -331,6 +331,8 @@ class SellPosController extends Controller
             'defaultPriceGroupId'  => $default_price_group_id,
             // Regras da loja `tabela_por_loja` e `promocao_no_caixa` (null com as duas desligadas).
             'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
+            // UC-V459: a busca mostra o nome que a empresa deu ao campo personalizado.
+            'nomesDosCampos'       => \App\Domain\Produto\NomesDosCampos::daBusca(),
             // US-SELL-078: a tela pede o ICMS-ST só quando a empresa pode ter.
             'icmsStNaVenda'        => \App\Services\Sells\IcmsStDaVenda::podeTer((int) $business_id),
             'descontosDaLoja'      => app(\App\Services\Loja\DescontosDaLoja::class)->props((int) $business_id),
@@ -547,7 +549,7 @@ class SellPosController extends Controller
                 return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 1, 'msg' => trans('sale.pos_sale_added')]);
             }
 
-            $input = $request->except('_token', 'offline_uuid', 'offline_vendida_em', 'offline_ha_segundos', 'envio_uuid');
+            $input = $request->except('_token', 'offline_uuid', 'offline_vendida_em', 'offline_ha_segundos', 'envio_uuid', 'data_automatica');
 
             // sub_type é TIPO de venda, nunca texto livre: o TransactionUtil grava o que vier.
             // Aceitos: reparo (UC-S03) e bonificação (P-154, UC-SBON-01). Outro valor vira
@@ -757,7 +759,7 @@ class SellPosController extends Controller
                     $input['transaction_date'] = $parsedDate;
                 }
                 // UC-VLOJ-713: a venda guardada sem internet entra na hora em que foi feita, pelo relógio do servidor.
-                $input['transaction_date'] = ($offlineUuid ? VendaOffline::feitaEm($request) : null) ?? $input['transaction_date'];
+                $input['transaction_date'] = ($offlineUuid ? VendaOffline::feitaEm($request) : VendaOffline::horaDaTelaGuardada($request, $offlineBiz)) ?? $input['transaction_date'];
                 if ($is_direct_sale) {
                     $input['is_direct_sale'] = 1;
                 }
@@ -1747,7 +1749,7 @@ class SellPosController extends Controller
         }
 
         // UC-SEDIT-46: daqui para baixo os itens não são gravados. Número mudado é recusado, não ignorado.
-        if (app(\App\Services\Suprimentos\SeriesDaVenda::class)->mudaNoPedido($business_id, $id, (array) $input['products'])) {
+        if (app(\App\Services\Suprimentos\SeriesDaVenda::class)->mudaNoPedido($id, (array) $input['products'])) {
             $output = ['success' => 0, 'msg' => 'Nada foi salvo: o número de série e a observação do item não mudam nesta venda. '.$estado['motivo']];
 
             return $is_direct_sale ? back()->with('status', $output) : $output;
@@ -1986,7 +1988,8 @@ class SellPosController extends Controller
                 if (!empty($request->input('transaction_date'))) {
                     // uf_datetime_input aceita o formato da empresa (o que o Blade manda, via
                     // uf_date) E o ISO cru que a tela React manda — antes o ISO quebrava aqui.
-                    $input['transaction_date'] = $this->productUtil->uf_datetime_input($request->input('transaction_date'));
+                    $input['transaction_date'] = $this->productUtil->comOsSegundos(
+                        $this->productUtil->uf_datetime_input($request->input('transaction_date')), $transaction_before->getRawOriginal('transaction_date'));
                 }
 
                 $input['commission_agent'] = !empty($request->input('commission_agent')) ? $request->input('commission_agent') : null;
@@ -2034,6 +2037,9 @@ class SellPosController extends Controller
                     $request->input('service_custom_field_5') : null;
                     $input['service_custom_field_6'] = !empty($request->input('service_custom_field_6')) ?
                     $request->input('service_custom_field_6') : null;
+                } elseif (isset($input['packing_charge'])) {
+                    // UC-V457: com o tipo de serviço desligado na empresa, o valor já gravado volta em pt-BR ("5,0000").
+                    $input['packing_charge'] = $this->transactionUtil->num_uf($input['packing_charge']);
                 }
 
                 $input['selling_price_group_id'] = $price_group_id;
@@ -2872,6 +2878,7 @@ class SellPosController extends Controller
                     $query->where('p.name', 'like', '%' . $term . '%');
                     $query->orWhere('sku', 'like', '%' . $term . '%');
                     $query->orWhere('sub_sku', 'like', '%' . $term . '%');
+                    $query->orWhere('variations.ean', 'like', '%' . $term . '%');
                 });
             }
 

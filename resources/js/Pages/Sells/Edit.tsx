@@ -150,6 +150,15 @@ export interface SellsEditPageProps {
   serieTravada?: string | null;
   /** UC-JUNICA-36 — a quantidade que a Jana preencheu na conversa (null sem rascunho). */
   rascunhoJana?: RascunhoJanaVenda | null;
+  /** Nomes que a empresa deu aos campos personalizados do produto, para a busca (UC-V459). */
+  nomesDosCampos?: Record<string, string>;
+}
+
+/** Os campos sem o anexo, que não vira texto. */
+function semArquivo<T extends { sell_document: File | null }>(campos: T): Omit<T, 'sell_document'> {
+  const { sell_document: _arquivo, ...resto } = campos;
+  void _arquivo;
+  return resto;
 }
 
 function FormSkeleton() {
@@ -172,7 +181,20 @@ export default function SellsEdit(props: SellsEditPageProps) {
 
   // useForm chamado SEMPRE no top-level (regra hooks React). Inicializado vazio
   // e re-populado via useEffect quando form deferred chegar.
-  const initialTx = props.form?.transaction;
+  // UC-SEDIT-49 — a recusa volta para esta página sem o `form` (ele chega depois). A tela segue com o último lido:
+  // sem isto o formulário desmontava e o que a pessoa digitou era trocado pelo que está gravado.
+  const [formLido, setFormLido] = useState(props.form);
+  if (props.form && props.form !== formLido) setFormLido(props.form);
+  const form = props.form ?? (formLido?.transaction.id === props.saleId ? formLido : undefined);
+  // A versão e o status de quando os campos foram preenchidos. A recusa traz os de agora; mandá-los esconderia que
+  // outra pessoa mudou a venda no meio (UC-SEDIT-40).
+  const lidaCom = useRef<{ versao?: string; status?: string }>({});
+  // UC-SEDIT-51 — sobe quando a pessoa descarta o rascunho: os campos são preenchidos de novo com a venda gravada.
+  const [leitura, setLeitura] = useState(0);
+  // Os campos como foram preenchidos, para só guardar rascunho de venda mexida.
+  const preenchido = useRef('');
+
+  const initialTx = form?.transaction;
   const { data, setData, processing, errors } = useForm({
     transaction_date: initialTx?.transaction_date ?? '',
     contact_id: initialTx?.contact_id ?? 0,
@@ -209,8 +231,8 @@ export default function SellsEdit(props: SellsEditPageProps) {
 
   // Re-popula form quando deferred form chegar (initial render veio sem dados).
   useEffect(() => {
-    if (props.form?.transaction) {
-      const tx = props.form.transaction;
+    if (form?.transaction) {
+      const tx = form.transaction;
       // PR #1657 — converte sellDetails do backend pra EditProductLine[].
       // Fix 2026-06-10 (bug "venda em branco" ROTA LIVRE): ler os aliases FLAT
       // reais do join SQL — antes lia sl.product?.name / sl.quantity /
@@ -219,7 +241,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
       // UC-SEDIT-09 — preço ANTES do desconto (unit_price_before_discount), não o preço já
       // descontado: antes a tela reaplicava o desconto e salvar sem mexer mudava o valor.
       const gravadas: EditProductLine[] =
-        (props.form.sellDetails as BackendSellDetail[] | undefined)?.map(linhaDoBanco) ?? [];
+        (form.sellDetails as BackendSellDetail[] | undefined)?.map(linhaDoBanco) ?? [];
       // UC-JUNICA-36 — com rascunho da Jana em dia, a tela já abre com as quantidades, os preços e o desconto dela.
       const comJana = jana !== null && !jana.vencido && jana.total !== null;
       const productsFromBackend = comJana ? aplicarItens(gravadas, jana, 'para') : gravadas;
@@ -248,13 +270,15 @@ export default function SellsEdit(props: SellsEditPageProps) {
         is_recurring: ((tx as unknown as { is_recurring?: 0 | 1 }).is_recurring ?? 0) as 0 | 1,
         commission_agent: (tx as unknown as { commission_agent?: number | null }).commission_agent ?? null,
         sell_document: null,
-        reparo: props.form.reparo?.valor ?? null,
+        reparo: form.reparo?.valor ?? null,
       };
       setData(inicial);
+      lidaCom.current = { versao: props.versao, status: tx.status };
+      preenchido.current = JSON.stringify(semArquivo(inicial));
       setJanaAplicada(comJana ? assinatura(inicial) : null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.form?.transaction?.id]);
+  }, [form?.transaction?.id, leitura]);
 
   // PR #1657 — handlers paridade Create.tsx pra add/update/remove produtos.
   const handleAddProduct = (p: ProductSearchResult) => {
@@ -306,7 +330,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
 
   const enviar = (porCima: boolean) => {
     if (!permissions.update || processing) return;
-    const reparo = props.form?.reparo;
+    const reparo = form?.reparo;
     if (reparo && data.reparo && !reparoValido(data.reparo)) return;
     // ⚠️ NUNCA setamos current_stage_id — FSM trait GuardsFsmTransitions ADR 0143 bloqueia.
     // PR #1659 — usar router.put direto pra customizar payload (Inertia useForm.put
@@ -325,7 +349,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
       // imposto, embalagem nem despesas), e os números vão em pt-BR pro num_uf.
       calcular_total_no_servidor: 1,
       // UC-SEDIT-25 — o status que a tela leu: sem ele, o servidor não sabe se "rascunho" foi escolhido.
-      status_lido: props.form?.transaction.status,
+      status_lido: lidaCom.current.status,
       discount_amount: numeroParaEnvio(Number(data.discount_amount) || 0),
       shipping_charges: numeroParaEnvio(Number(data.shipping_charges) || 0),
       // UC-JUNICA-36 — o rascunho e o total mostrado, se a venda está como a Jana deixou (descartar ou mexer
@@ -338,7 +362,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
       // UC-VLOJ-598 — quem divide é o servidor; vai só em quantas e a partir de quando.
       refazer_parcelas: refazerCarne ?? undefined,
       // UC-SEDIT-40 — outra pessoa mudou a venda com esta tela aberta: o servidor avisa antes de gravar por cima.
-      ...(props.versao ? { _versao: props.versao } : {}),
+      ...(lidaCom.current.versao ? { _versao: lidaCom.current.versao } : {}),
       ...(porCima ? { _por_cima: 1 } : {}),
       ...(reparo && data.reparo
         ? camposDeReparoEdicao(
@@ -405,7 +429,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
   // updated_at — se backend é mais novo que draft, descarta.
   useEffect(() => {
     if (!draftKey || recoveredRef.current) return;
-    if (!props.form?.transaction) return; // aguarda deferred
+    if (!form?.transaction) return; // aguarda deferred
     recoveredRef.current = true;
     try {
       const raw = localStorage.getItem(draftKey);
@@ -416,7 +440,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
         return;
       }
       // Backend updated_at vs draft.savedAt — backend > draft = venda mudou no servidor.
-      const txAny = props.form.transaction as unknown as { updated_at?: string };
+      const txAny = form.transaction as unknown as { updated_at?: string };
       const backendUpdated = txAny.updated_at ? new Date(txAny.updated_at).getTime() : 0;
       if (backendUpdated > parsed.savedAt) {
         localStorage.removeItem(draftKey);
@@ -437,7 +461,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftKey, props.form?.transaction?.id]);
+  }, [draftKey, form?.transaction?.id]);
 
   // Auto-save debounced 500ms quando data mudar (após mount + form chegar).
   useEffect(() => {
@@ -445,8 +469,12 @@ export default function SellsEdit(props: SellsEditPageProps) {
     const t = setTimeout(() => {
       try {
         // Não serializa File (sell_document) — localStorage só aceita string.
-        const { sell_document: _f, ...serializable } = data;
-        void _f;
+        const serializable = semArquivo(data);
+        // Nada mudou em relação à venda gravada: não há o que recuperar na próxima abertura.
+        if (JSON.stringify(serializable) === preenchido.current) {
+          localStorage.removeItem(draftKey);
+          return;
+        }
         localStorage.setItem(draftKey, JSON.stringify({ data: serializable, savedAt: Date.now() }));
       } catch {
         // localStorage quota / incognito — silencioso (Larissa não precisa saber).
@@ -458,27 +486,33 @@ export default function SellsEdit(props: SellsEditPageProps) {
   // Descartar rascunho manualmente (botão visível no header quando draft restaurado).
   const discardDraft = () => {
     if (!draftKey) return;
-    try {
-      localStorage.removeItem(draftKey);
-    } catch {
-      // ignore
-    }
-    setDraftRestored(false);
-    // Recarrega payload backend (descarta mudanças locais).
-    router.reload({ only: ['form', 'versao'] });
+    // Só depois que a venda gravada chegou: se a internet cair, o que a pessoa digitou continua na tela.
+    router.reload({
+      only: ['form', 'versao'],
+      onSuccess: () => {
+        try {
+          localStorage.removeItem(draftKey);
+        } catch {
+          // ignore
+        }
+        setDraftRestored(false);
+        setRefazerCarne(null);
+        setLeitura((n) => n + 1);
+      },
+    });
   };
 
   // KB-9.75 paridade Create — KPIs derivadas do form deferred (PR #1655).
   // Pre-deferred: KPIs mostram placeholders. Post-deferred: valores reais.
-  const itensCount = props.form?.sellDetails?.length ?? 0;
-  const totalVenda = props.form?.transaction?.final_total ?? 0;
+  const itensCount = form?.sellDetails?.length ?? 0;
+  const totalVenda = form?.transaction?.final_total ?? 0;
   const totalPago = useMemo(() => {
-    if (!props.form?.paymentLines) return 0;
-    return (props.form.paymentLines as Array<{ amount?: number }>).reduce(
+    if (!form?.paymentLines) return 0;
+    return (form.paymentLines as Array<{ amount?: number }>).reduce(
       (acc, p) => acc + (Number(p.amount) || 0),
       0,
     );
-  }, [props.form?.paymentLines]);
+  }, [form?.paymentLines]);
   const totalFalta = Math.max(totalVenda - totalPago, 0);
   const pagamentoStatus: 'paid' | 'falta' | 'zero' =
     totalVenda === 0 ? 'zero' : totalFalta === 0 ? 'paid' : 'falta';
@@ -651,23 +685,27 @@ export default function SellsEdit(props: SellsEditPageProps) {
           </div>
 
           {/* Form deferred — sections com IDs `edit-sec-*` pra scroll de pills */}
-          <Deferred data="form" fallback={<FormSkeleton />}>
+          {/* Fora do <Deferred> depois de lido: ele desmontaria o formulário na recusa (UC-SEDIT-49). */}
+          {form ? (
             <EditFormBody
+              nomesDosCampos={props.nomesDosCampos}
               data={data}
               setData={setData}
               errors={errors}
               processing={processing}
               permissions={permissions}
               urls={urls}
-              form={props.form}
+              form={form}
               onSubmit={handleSubmit}
               onAddProduct={handleAddProduct}
               onUpdateProduct={handleUpdateProduct}
               onRemoveProduct={handleRemoveProduct}
               serieTravada={props.serieTravada ?? null}
-              carne={props.form?.carne && <RefazerCarne carne={props.form.carne} valor={refazerCarne} onChange={setRefazerCarne} />}
+              carne={form?.carne && <RefazerCarne carne={form.carne} valor={refazerCarne} onChange={setRefazerCarne} />}
             />
-          </Deferred>
+          ) : (
+            <Deferred data="form" fallback={<FormSkeleton />}>{null}</Deferred>
+          )}
         </div>
       </div>
     </>
@@ -716,11 +754,12 @@ interface EditFormBodyProps {
   onUpdateProduct: (idx: number, patch: Partial<EditProductLine>) => void;
   onRemoveProduct: (idx: number) => void;
   serieTravada: string | null;
+  nomesDosCampos?: Record<string, string>;
   /** O bloco do carnê, só na venda com parcelas. */
   carne?: ReactNode;
 }
 
-function EditFormBody({ data, setData, errors, processing, permissions, urls, form, onSubmit, onAddProduct, onUpdateProduct, onRemoveProduct, serieTravada, carne }: EditFormBodyProps) {
+function EditFormBody({ data, setData, errors, processing, permissions, urls, form, onSubmit, onAddProduct, onUpdateProduct, onRemoveProduct, serieTravada, nomesDosCampos, carne }: EditFormBodyProps) {
   // Anexo acima de 5 MB: aviso no próprio campo (antes era window.alert).
   const [erroAnexo, setErroAnexo] = useState<string | null>(null);
   if (!form) {
@@ -861,6 +900,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
         <ProductSearchAutocomplete
           locationId={data.location_id || null}
           onSelect={onAddProduct}
+          nomesDosCampos={nomesDosCampos}
           disabled={!permissions.editPrice && !permissions.update}
           placeholder="Buscar produto por nome, SKU ou código de barras…"
         />
@@ -879,7 +919,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                   <th className="text-left px-3 py-2 font-medium">Produto</th>
                   <th className="text-right px-3 py-2 font-medium w-24">Qtd</th>
                   <th className="text-right px-3 py-2 font-medium w-32">Preço unit.</th>
-                  <th className="text-right px-3 py-2 font-medium w-28">Desconto</th>
+                  <th className="text-right px-3 py-2 font-medium w-44">Desconto</th>
                   <th className="text-right px-3 py-2 font-medium w-32">Subtotal</th>
                   <th className="w-10" />
                 </tr>
@@ -900,7 +940,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                           value={p.imei_number ?? ''}
                           onChange={(e) => onUpdateProduct(idx, { imei_number: e.target.value })}
                           placeholder="IMEI / nº série (opcional)"
-                          className="mt-1 min-h-7 py-1 text-xs"
+                          className="mt-1 min-h-[30px]! min-w-48 py-1 text-xs"
                           aria-label={`IMEI ou número de série de ${p.name}`}
                           disabled={!permissions.update || serieTravada !== null}
                           aria-describedby={serieTravada !== null ? `serie-travada-${idx}` : undefined}
@@ -916,7 +956,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                           min="0"
                           value={p.quantity}
                           onChange={(e) => onUpdateProduct(idx, { quantity: parseFloat(e.target.value) || 0 })}
-                          className="text-right tabular-nums h-8"
+                          className="text-right tabular-nums h-8 min-w-16"
                           disabled={!permissions.update || (p.adicionais?.length ?? 0) > 0}
                         />
                         {/* UC-SEDIT-19 — quantidade e preço estão na unidade da linha (caixa, fardo…). */}
@@ -933,7 +973,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                           min="0"
                           value={p.unit_price}
                           onChange={(e) => onUpdateProduct(idx, { unit_price: parseFloat(e.target.value) || 0 })}
-                          className="text-right tabular-nums h-8"
+                          className="text-right tabular-nums h-8 min-w-24"
                           disabled={!permissions.editPrice}
                         />
                       </td>
@@ -946,7 +986,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                             min="0"
                             value={p.discount}
                             onChange={(e) => onUpdateProduct(idx, { discount: parseFloat(e.target.value) || 0 })}
-                            className="text-right tabular-nums h-8 w-20"
+                            className="text-right tabular-nums h-8 w-20 min-w-16"
                             disabled={!permissions.editDiscount}
                             aria-label={`Desconto de ${p.name}`}
                           />

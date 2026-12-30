@@ -90,7 +90,7 @@ final class SimuladorRegrasDre
             }
         }
 
-        // Empresa com a D9 ligada: a DRE oficial já abate o ICMS-ST, então os cenários também abatem.
+        // Empresa com a D9 ligada (o padrão): a DRE oficial já abate o ICMS-ST, então os cenários também abatem.
         if (RegrasDreDaEmpresa::ativa($businessId, 'd9')) {
             foreach ($this->dre->icmsStNaReceita($businessId, [$mes]) as $st) {
                 $hoje[] = $st;

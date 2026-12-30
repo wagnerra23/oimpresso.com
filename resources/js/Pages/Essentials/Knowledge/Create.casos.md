@@ -4,7 +4,7 @@ casos: Essentials · Novo livro, seção ou artigo · /essentials/knowledge-base
 irmaos: Create.charter.md (lei) · Create.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-29"
 ---
 
 # Casos de uso — /essentials/knowledge-base/create · Novo livro, seção ou artigo
@@ -39,6 +39,13 @@ Status: 🧪 sem veredito
 - **Aceite:** Dado um livro `only_with` e eu fora da lista · Quando abro `create?parent=` com a seção dele e envio `POST` com `parent_id` do livro · Então os dois respondem 403 e nada é criado · E um colega da lista cria a seção (controle), com tipo `section`.
 - **Teste:** `Modules/Essentials/Tests/Feature/KnowledgeLivroRestritoPeloLinkTest.php` — `UC-EKBC-03 · …`
 - **Regressão que defende:** decisão [W] 2026-12-22 na B2 da auditoria do Essentials, *"Sim, barrar"*: o livro restrito barra também quem chega pelo link, com a mesma regra da lista (público, criado por mim ou eu na lista de acesso do livro de topo), mais o administrador da empresa.
+
+## UC-EKBC-04 · Livro restrito criado com vários colegas marcados abre para cada um deles `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** dono do manual — libera o livro para várias pessoas de uma vez.
+- **Aceite:** Dado o form de livro com `share_with = only_with` e três colegas marcados · Quando salvo e crio uma seção e um artigo dentro · Então `essentials_kb_users` tem exatamente os três · E cada um dos três abre livro, seção e artigo pelo link (200, com `book.id` do livro) · E um colega da empresa fora da lista recebe 403 nos três.
+- **Teste:** `Modules/Essentials/Tests/Feature/KnowledgeLivroVariosUsuariosTest.php` — `UC-EKBC-04 · …`
+- **Regressão que defende:** relato de 2026-12-29 — livro liberado para a Maiara e o Felipe e só um dos dois passou. O UC-EKBC-02 prova a gravação com um usuário só; este prova que a lista inteira vale, não só o último marcado.
 
 ---
 
