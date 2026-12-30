@@ -14,6 +14,8 @@ use Spatie\Permission\Models\Role;
 /**
  * `acesso:vinculo-quebrado` (US-USER-007): função e permissão gravadas como `AppUser`.
  * Empresa de teste 98 x fictícia 99 (ADR 0358). Roda na lane Acessos.
+ *
+ * @covers-us US-USER-007
  */
 
 uses(DatabaseTransactions::class);
