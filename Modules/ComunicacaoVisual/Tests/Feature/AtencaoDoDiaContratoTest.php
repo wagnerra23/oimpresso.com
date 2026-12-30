@@ -12,13 +12,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Laravel\Ai\Tools\Request as Pedido;
 use Modules\ComunicacaoVisual\Notifications\AtencaoDoDiaNotification;
+use Modules\ComunicacaoVisual\Services\AtencaoDoDia;
+use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 use Modules\ComunicacaoVisual\Tests\Support\CenarioDaGrafica;
 use Modules\Jana\Ai\Tools\Rua\RuaNaConversaTool;
 
 /**
  * O resumo da manhã, a instalação ameaçada, o que vence, o terceiro atrasado, o lembrete da véspera, a sugestão de dia e
  * equipe, a obra com várias equipes, a frota e as perguntas em português. Nada disso usa IA paga nem manda mensagem.
- * Contrato: `Atencao.casos.md` UC-CVATE-01..11. Hoje é terça, 20/10/2026. Tenant 98 contra 99 (ADR 0358).
+ * O terceiro e o serviço a mais só entram com a função deles ligada na empresa: desligada, o aviso some e o registro fica.
+ * Contrato: `Atencao.casos.md` UC-CVATE-01..11 e 13..17. Hoje é terça, 20/10/2026. Tenant 98 contra 99 (ADR 0358).
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDaGrafica::class);
 
@@ -29,6 +32,8 @@ beforeEach(function () {
     $this->tela = fn () => $this->como($this->user, 'GET', 'atencao')->assertOk()->viewData('page')['props'];
     $this->titulos = fn (string $tipo) => array_values(array_map(fn ($a) => $a['titulo'], array_filter(($this->tela)()['avisos'], fn ($a) => $a['tipo'] === $tipo)));
     $this->terceiro = fn (int $os, array $x = []) => $this->por('comvis_terceiros', $x + ['os_id' => $os, 'tipo' => 'servico', 'descricao' => 'Letra caixa', 'custo' => 100, 'enviado_em' => '2026-10-10', 'prometido_para' => '2026-10-18', 'situacao' => 'enviado']);
+    // A chave de uma função, na 98 e na vizinha: a da vizinha nunca pode contar.
+    $this->chave = fn (string $recurso, bool $na98, bool $na99) => array_map(fn (int $biz, bool $ligada) => app(RecursosDaGrafica::class)->definir($biz, $recurso, $ligada, null), [$this->biz->id, $this->outra->id], [$na98, $na99]);
 });
 
 afterEach(fn () => Carbon::setTestNow());
@@ -50,7 +55,8 @@ it('UC-CVATE-01 desligada não existe; ligada, a manhã traz as instalações, a
 });
 
 it('UC-CVATE-02 a instalação que a produção ameaça aparece com a causa e o que fazer; com folga, não', function () {
-    $amanha = ['data_agendada' => '2026-10-21 09:00:00', 'data_fim' => '2026-10-21 12:00:00'];
+    $this->ligar('terceiros');
+    $amanha =['data_agendada' => '2026-10-21 09:00:00', 'data_fim' => '2026-10-21 12:00:00'];
     $this->novaInstalacao($this->novaOs('producao', null, ['numero' => 'T-PROD']), [$this->user->id], $amanha);
     $this->novaInstalacao($this->novaOs('producao', null, ['numero' => 'T-FOLGA']), [$this->user->id], ['data_agendada' => '2026-10-26 09:00:00', 'data_fim' => '2026-10-26 12:00:00']);
     $this->novaInstalacao($pronta = $this->novaOs('instalacao', null, ['numero' => 'T-LASER']), [$this->user->id], ['data_agendada' => '2026-10-22 09:00:00', 'data_fim' => '2026-10-22 12:00:00']);
@@ -76,7 +82,8 @@ it('UC-CVATE-03 licença, treinamento, documento e contrato avisam antes de venc
 });
 
 it('UC-CVATE-04 o terceiro que não devolveu no prazo avisa, com o texto de cobrança pronto', function () {
-    $os = $this->novaOs('producao', null, ['numero' => 'T-TER']);
+    $this->ligar('terceiros');
+    $os =$this->novaOs('producao', null, ['numero' => 'T-TER']);
     $forn = $this->por('contacts', ['type' => 'supplier', 'name' => 'Laser T', 'mobile' => '48 91111-1111', 'created_by' => $this->user->id]);
     $this->terceiro->__invoke($os, ['fornecedor_id' => $forn]);
     $this->terceiro->__invoke($os, ['prometido_para' => '2026-10-25', 'descricao' => 'No prazo']);
@@ -109,6 +116,7 @@ it('UC-CVATE-06 a sugestão de dia e equipe vem com o motivo, foge de choque e r
     $r = $this->api('POST', "os/{$os}/sugerir-agenda")->assertOk()->json('data');
     expect($r)->toHaveCount(3)->and(substr($r[0]['inicio'], 0, 16))->toBe('2026-10-21T10:00')->and(substr($r[0]['fim'], 0, 16))->toBe('2026-10-21T12:00')->and($r[0]['equipe'][0]['id'])->toBe($ze->id)
         ->and($r[0]['motivos'][0])->toStartWith('A equipe já estará em ')->and($r[0]['motivos'])->toContain('Dentro do prazo, 30/10', 'A OS está pronta');
+    $this->ligar('terceiros');
     $this->terceiro->__invoke($os, ['prometido_para' => '2026-10-23']);
     expect(substr($this->api('POST', "os/{$os}/sugerir-agenda")->json('data.0.inicio'), 0, 10))->toBe('2026-10-26');
     $this->ligar('treinamentos', 'pendencias');
@@ -172,7 +180,8 @@ it('UC-CVATE-10 a Jana responde o que tem para instalar, o que atrasou e onde es
 });
 
 it('UC-CVATE-11 Tier 0: nada da vizinha aparece, nem na tela, nem na sugestão, nem na conversa', function () {
-    $delas = $this->novaOs('producao', null, ['numero' => 'V-1'], $this->outra->id);
+    $this->ligar('terceiros'); // ligada aqui, para o terceiro da vizinha ter por onde aparecer se o filtro falhasse
+    $delas =$this->novaOs('producao', null, ['numero' => 'V-1'], $this->outra->id);
     $this->por('cv_instalacoes', ['business_id' => $this->outra->id, 'os_id' => $delas, 'equipe_user_ids_json' => '[]', 'data_agendada' => '2026-10-20 09:00:00', 'data_fim' => '2026-10-20 12:00:00', 'status' => 'agendada']);
     $this->terceiro->__invoke($delas, ['business_id' => $this->outra->id]);
     $p = ($this->tela)();
@@ -186,4 +195,84 @@ it('UC-CVATE-13 a instalação que ficou pela metade diz o que falta, não que n
     $i = $this->novaInstalacao($this->novaOs('instalacao', null, ['numero' => 'T-MEIA']), [$this->user->id], ['data_agendada' => '2026-10-20 07:00:00', 'data_fim' => '2026-10-20 07:30:00']);
     $this->api('POST', "instalacoes/{$i}/nao-deu", ['instalou_parte' => true, 'motivo' => 'letras do lado direito.', 'responsavel' => 'grafica'])->assertOk();
     expect(($this->titulos)('instalacao_atrasada'))->toBe(['A instalação da OS T-MEIA foi feita em parte. Falta: letras do lado direito.']);
+});
+
+it('UC-CVATE-14 o terceiro atrasado só avisa com a função Serviço de terceiro ligada; desligada some, e ligada de novo o mesmo registro volta a avisar', function () {
+    $os = $this->novaOs('producao', null, ['numero' => 'T-FORA']);
+    // Ligada na 98 e desligada na vizinha: o aviso de sempre, na tela e no sino.
+    ($this->chave)('terceiros', true, false);
+    $t = $this->api('POST', "os/{$os}/terceiros", ['tipo' => 'servico', 'descricao' => 'Corte a laser', 'enviado_em' => '2026-10-10', 'prometido_para' => '2026-10-18'])->assertCreated()->json('id');
+    $aviso = ['O terceiro não devolveu "Corte a laser" da OS T-FORA: 2 dias de atraso.'];
+    expect(($this->titulos)('terceiro_atrasado'))->toBe($aviso)->and(app(AtencaoDoDia::class)->frase($this->biz->id))->toBe('Comunicação visual: 1 aviso urgente.');
+    // Desligada na 98, some da tela e do sino, mesmo com a vizinha ligada. A baixa não existe mais, e o registro fica como estava.
+    ($this->chave)('terceiros', false, true);
+    expect(($this->titulos)('terceiro_atrasado'))->toBe([])->and(app(AtencaoDoDia::class)->frase($this->biz->id))->toBeNull();
+    $this->api('POST', "terceiros/{$t}/volta", ['situacao' => 'recebido'])->assertNotFound();
+    expect(DB::table('comvis_terceiros')->where('id', $t)->value('situacao'))->toBe('enviado');
+    // Ligada de novo, o mesmo registro volta a avisar; a baixa pela rota tira o aviso.
+    ($this->chave)('terceiros', true, true);
+    expect(($this->titulos)('terceiro_atrasado'))->toBe($aviso);
+    $this->api('POST', "terceiros/{$t}/volta", ['situacao' => 'recebido'])->assertOk()->assertJsonPath('situacao', 'recebido');
+    expect(($this->titulos)('terceiro_atrasado'))->toBe([]);
+});
+
+it('UC-CVATE-15 a instalação só fica ameaçada pelo terceiro com a função Serviço de terceiro ligada; a ameaça da produção não muda', function () {
+    $dia = fn (string $d) => ['data_agendada' => "{$d} 09:00:00", 'data_fim' => "{$d} 12:00:00"];
+    $this->novaInstalacao($this->novaOs('producao', null, ['numero' => 'T-PROD']), [$this->user->id], $dia('2026-10-21'));
+    $this->novaInstalacao($os = $this->novaOs('instalacao', null, ['numero' => 'T-LASER']), [$this->user->id], $dia('2026-10-22'));
+    ($this->chave)('terceiros', true, false);
+    $t = $this->api('POST', "os/{$os}/terceiros", ['tipo' => 'servico', 'descricao' => 'Corte a laser', 'prometido_para' => '2026-10-23'])->assertCreated()->json('id');
+    $producao = 'A instalação da OS T-PROD é amanhã às 09:00, mas a OS ainda está em produção.';
+    $terceiro = 'A instalação da OS T-LASER é em 22/10 às 09:00, mas "Corte a laser" ainda está no terceiro, prometido para 23/10.';
+    expect(($this->titulos)('instalacao_ameacada'))->toBe([$producao, $terceiro]);
+    // Desligada na 98, o terceiro deixa de ameaçar, mesmo com a vizinha ligada; a produção continua ameaçando.
+    ($this->chave)('terceiros', false, true);
+    expect(($this->titulos)('instalacao_ameacada'))->toBe([$producao])->and(DB::table('comvis_terceiros')->where('id', $t)->value('situacao'))->toBe('enviado');
+    // Ligada de novo, o mesmo registro volta a ameaçar; recebido pela rota, deixa de ameaçar.
+    ($this->chave)('terceiros', true, true);
+    expect(($this->titulos)('instalacao_ameacada'))->toBe([$producao, $terceiro]);
+    $this->api('POST', "terceiros/{$t}/volta", ['situacao' => 'recebido'])->assertOk();
+    expect(($this->titulos)('instalacao_ameacada'))->toBe([$producao]);
+});
+
+it('UC-CVATE-16 o serviço a mais sem resposta só avisa com a função Serviço a mais no local ligada; desligada some, e ligada de novo o mesmo pedido volta a avisar', function () {
+    $inst = $this->novaInstalacao($this->novaOs('instalacao', null, ['numero' => 'T-MAIS']), [$this->user->id]);
+    $avisos = fn () => array_values(array_map(fn ($a) => [$a['titulo'], $a['acao'], $a['link']], array_filter(($this->tela)()['avisos'], fn ($a) => $a['tipo'] === 'extra_esperando')));
+    // Ligada na 98 (com a Equipe de rua, que já estava) e desligada na vizinha: o aviso de sempre.
+    ($this->chave)('extras_no_local', true, false);
+    $e = $this->api('POST', "instalacoes/{$inst}/extras", ['descricao' => 'Trocar disjuntor', 'valor' => 120])->assertCreated()->json('id');
+    $aviso = [['O cliente ainda não respondeu ao serviço a mais "Trocar disjuntor", da OS T-MAIS.', 'Lembre o cliente de abrir o link.', "/comunicacao-visual/instalacoes/{$inst}"]];
+    expect($avisos())->toBe($aviso);
+    // Desligada na 98, some, mesmo com a vizinha ligada. Pedir outro link e cancelar não existem mais, e o pedido fica esperando.
+    ($this->chave)('extras_no_local', false, true);
+    expect($avisos())->toBe([]);
+    $this->api('POST', "extras/{$e}/link")->assertNotFound();
+    $this->api('POST', "extras/{$e}/cancelar")->assertNotFound();
+    expect(DB::table('comvis_extras')->where('id', $e)->value('situacao'))->toBe('esperando');
+    // Ligada de novo, o mesmo pedido volta a avisar; cancelado pela rota, o aviso sai.
+    ($this->chave)('extras_no_local', true, true);
+    expect($avisos())->toBe($aviso);
+    $this->api('POST', "extras/{$e}/cancelar")->assertOk()->assertJsonPath('situacao', 'cancelado');
+    expect($avisos())->toBe([]);
+});
+
+it('UC-CVATE-17 a sugestão de dia só espera o terceiro com a função Serviço de terceiro ligada', function () {
+    $ze = $this->usuarioComPermissoes([], $this->biz);
+    foreach (['2026-10-12', '2026-10-13', '2026-10-14'] as $d) {
+        $this->novaInstalacao($this->novaOs('concluida'), [$ze->id], ['data_agendada' => "{$d} 09:00:00", 'data_fim' => "{$d} 11:00:00", 'status' => 'concluida']);
+    }
+    $os = $this->novaOs('instalacao', null, ['numero' => 'T-SUG']);
+    $primeira = fn () => $this->api('POST', "os/{$os}/sugerir-agenda")->assertOk()->json('data.0');
+    $espera = 'Depois do dia em que o terceiro prometeu devolver, 23/10';
+    ($this->chave)('terceiros', true, false);
+    $t = $this->api('POST', "os/{$os}/terceiros", ['tipo' => 'servico', 'descricao' => 'Corte a laser', 'prometido_para' => '2026-10-23'])->assertCreated()->json('id');
+    expect(substr($primeira()['inicio'], 0, 10))->toBe('2026-10-26')->and($primeira()['motivos'])->toContain($espera);
+    // Desligada na 98, a sugestão volta a começar amanhã e não fala do terceiro, mesmo com a vizinha ligada.
+    ($this->chave)('terceiros', false, true);
+    expect(substr($primeira()['inicio'], 0, 10))->toBe('2026-10-21')->and($primeira()['motivos'])->not->toContain($espera);
+    // Ligada de novo, o mesmo registro volta a segurar o dia; recebido pela rota, solta.
+    ($this->chave)('terceiros', true, true);
+    expect(substr($primeira()['inicio'], 0, 10))->toBe('2026-10-26');
+    $this->api('POST', "terceiros/{$t}/volta", ['situacao' => 'recebido'])->assertOk();
+    expect(substr($primeira()['inicio'], 0, 10))->toBe('2026-10-21');
 });
