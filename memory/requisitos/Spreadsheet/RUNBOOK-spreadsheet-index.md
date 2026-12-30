@@ -37,7 +37,7 @@ A lista é sempre React desde o F5 de 2026-12-17: a Blade `sheet.index` e o part
   "Abrir" e "Criar planilha" / "Criar aqui" levando ao editor (`Spreadsheet/Editor`).
 - **Ficava na Blade até 2026-10-27:** editor (`show`/`create`, Luckysheet — thread 04b), nova pasta,
   mover, compartilhar e excluir. Desde 2026-10-27 as ações moram em
-  `_components/AcoesPlanilha.tsx` (o editor segue na Blade até a thread 04b), pelos endpoints da Blade (UC-PLAN-06 a 10).
+  `_components/AcoesPlanilha.tsx` e o editor é a tela `Spreadsheet/Editor` (thread 04b); as ações usam as mesmas rotas do módulo que a Blade usava (UC-PLAN-06 a 10).
 - **Desde 2026-12-29:** "Renomear" no cabeçalho da pasta (`add-folder` com `folder_id`, UC-PLAN-24) e
   "Sem pasta" como destino do "Mover" (`move_to_folder = 0`, UC-PLAN-25).
 
