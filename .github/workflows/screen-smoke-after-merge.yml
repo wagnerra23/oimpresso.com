@@ -228,17 +228,8 @@ jobs:
           fetch-depth: 2
 
       - name: Health gate — prod respondendo antes do smoke
-        run: |
-          set -uo pipefail
-          OK=""
-          for i in 1 2 3 4 5 6; do
-            CODE="$(curl -4 -sL -o /dev/null -w '%{http_code}' --max-time 20 https://oimpresso.com/login || echo 000)"
-            echo "tentativa $i: HTTP $CODE"
-            if [ "$CODE" = "200" ] || [ "$CODE" = "302" ]; then OK=1; break; fi
-            sleep 10
-          done
-          [ -z "$OK" ] && { echo "::error::prod não respondeu 200/302 em /login."; exit 1; }
-          echo "→ prod alcançável. (curl NÃO é smoke — o render real vem a seguir.)"
+        # Espera manutenção de outro deploy e separa as causas: RUNBOOK-screen-smoke-ativacao.md §4a.
+        run: bash scripts/screen-smoke/sonda-producao.sh
 
       - name: Self-test — sonda de bundle no ar
         run: node scripts/screen-smoke/aguardar-bundle-live.mjs --selftest
@@ -365,22 +356,9 @@ jobs:
           fetch-depth: 2
 
       - name: Health gate — prod respondendo antes do smoke
-        run: |
-          set -uo pipefail
-          OK=""
-          for i in 1 2 3 4 5 6; do
-            CODE="$(curl -4 -sL -o /dev/null -w '%{http_code}' --max-time 20 https://oimpresso.com/login || echo 000)"
-            echo "tentativa $i: HTTP $CODE"
-            if [ "$CODE" = "200" ] || [ "$CODE" = "302" ]; then OK=1; break; fi
-            sleep 10
-          done
-          # `if` e não `[ -z ] && {…}`: como última linha, o `&&` devolve 1 quando OK=1 e
-          # reprovava o passo com produção respondendo 200 (pego no dispatch run 43777006880).
-          if [ -z "$OK" ]; then
-            echo "::error::ALERT smoke-clientes cliente=todos prod não respondeu 200/302 em /login."
-            exit 1
-          fi
-          echo "→ prod alcançável."
+        env:
+          SONDA_ALERTA: 'ALERT smoke-clientes cliente=todos '
+        run: bash scripts/screen-smoke/sonda-producao.sh
 
       - name: Baixar o build deste deploy (manifest)
         if: github.event_name == 'workflow_run'
