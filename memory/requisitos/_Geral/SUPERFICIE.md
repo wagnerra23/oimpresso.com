@@ -100,6 +100,7 @@ module: _Geral
 - [ReclamarOuSugerir.tsx](../../../resources/js/Components/shared/ReclamarOuSugerir.tsx)
 - [RelatarChamado.tsx](../../../resources/js/Components/shared/RelatarChamado.tsx)
 - [ResumoDeErros.tsx](../../../resources/js/Components/shared/ResumoDeErros.tsx)
+- [Sino.tsx](../../../resources/js/Components/shared/Sino.tsx)
 - [StatusBadge.tsx](../../../resources/js/Components/shared/StatusBadge.tsx)
 - [SubNav.tsx](../../../resources/js/Components/shared/SubNav.tsx)
 - [SuperadminTabs.tsx](../../../resources/js/Components/shared/SuperadminTabs.tsx)

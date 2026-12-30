@@ -248,7 +248,7 @@ export default function TemplatesIndex({ templates, filters }: Props) {
       {!templates || templates.length === 0 ? (
         <Card>
           <EmptyState
-            leading={<FileText className="h-5 w-5 text-primary" aria-hidden="true" />}
+            icon="file-text"
             title="Nenhum template cadastrado"
             description="Cadastre HSM na Meta Business Manager e sincronize aqui, ou crie templates LOCAL Z-API/Baileys direto no botão acima."
             action={
