@@ -5,7 +5,7 @@ component: Modules/Whatsapp/Resources/js/Pages/Atendimento/Painel/Index.tsx
 related_prototype: n/a (herda PT-04 Dashboard; segue o Padrão de Tela)
 owner: wagner
 status: draft
-last_validated: "2026-12-24"
+last_validated: "2026-12-30"
 parent_module: Whatsapp
 related_us: [US-WA-335]
 related_adrs: [93, 101, 114, 135]
@@ -22,6 +22,7 @@ permissao: whatsapp.settings.manage
 Mostrar a quem coordena o atendimento quem espera agora, como foi o período e o que está ligado na empresa.
 
 ## Goals — Features (faz)
+- É uma aba do Atendimento (desde 2026-12-30), ao lado de Conversas, para quem tem `whatsapp.settings.manage`. Antes só se chegava por um link no cabeçalho de Conversas; o botão "Voltar às conversas" saiu, porque a aba faz esse papel.
 - Agora: fila a fila (esperando, em atendimento, fora do prazo, mais antigo) e a equipe (presente, ausente, conversas abertas).
 - Período com o anterior ao lado: atendimentos, primeira resposta, prazo e satisfação; tabela por fila, assunto, atendente ou cliente; planilha.
 - Clientes que pedem atenção, amostra para conferir a qualidade, contratos de suporte e o mês de cada cliente.

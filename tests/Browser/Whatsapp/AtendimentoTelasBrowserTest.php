@@ -157,7 +157,7 @@ it('UC-CXU-02 · Atendimento/CaixaUnificada/Index não traz a conversa de outra 
 });
 
 it('UC-CNL-01 · Atendimento/Channels/Index lista o canal da empresa, não o de outra, sem violação axe CRITICAL', function () {
-    $page = wabAbrir('/atendimento/canais', 'Canais de Atendimento', '[data-testid="channel-card-link-'.$this->canal.'"]');
+    $page = wabAbrir('/atendimento/canais', 'Canais', '[data-testid="channel-card-link-'.$this->canal.'"]');
 
     $html = wabHtml($page);
     expect(str_contains($html, WAB_CANAL))->toBeTrue();
@@ -168,7 +168,7 @@ it('UC-CNL-01 · Atendimento/Channels/Index lista o canal da empresa, não o de 
 });
 
 it('UC-CNL-02 · Atendimento/Channels/Index oferece Instagram, Messenger e Email desabilitados no cadastro', function () {
-    $page = wabAbrir('/atendimento/canais', 'Canais de Atendimento', '[data-testid="channel-card-link-'.$this->canal.'"]');
+    $page = wabAbrir('/atendimento/canais', 'Canais', '[data-testid="channel-card-link-'.$this->canal.'"]');
 
     $page->click('Adicionar canal');
     wabEsperar($page, "document.querySelector('[role=\"dialog\"] #type') ? 'PRONTO' : 'SEM DIALOGO'", 'O cadastro de canal');

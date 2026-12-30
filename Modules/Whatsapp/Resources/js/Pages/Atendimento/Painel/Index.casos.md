@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do supervisor + critério de aceite verificável (Dado/Quando/Então)
 por_que: reúne números de clientes e liga funções que mandam mensagem; vazar de empresa ou ligar sem querer é o que não pode acontecer.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-30"
 ---
+
+> ⚠️ **2026-12-30 (G-6) — só forma.** O título da tela passou a repetir o rótulo da aba do Atendimento e o botão "Voltar às conversas" saiu (a aba faz esse papel). Nenhum comportamento dos UCs mudou; eles não foram reexecutados por causa desta nota.
 
 # Casos de Uso & Aceite — Painel do atendimento
 

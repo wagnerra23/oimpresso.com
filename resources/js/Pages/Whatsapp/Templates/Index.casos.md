@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do admin + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista não tem `where business_id` explícito — o isolamento depende do global scope + auth, e isso precisa de prova.
 owner: wagner
-last_run: "2026-09-30"
+last_run: "2026-12-30"
 ---
+
+> ⚠️ **2026-12-30 (G-6) — só forma.** O título da tela passou a repetir o rótulo da aba do Atendimento e o cabeçalho passou do componente antigo para o `PageHeader` canon (ADR 0409). Nenhum comportamento dos UCs mudou; eles não foram reexecutados por causa desta nota.
 
 # Casos de Uso & Aceite — Templates WhatsApp
 

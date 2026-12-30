@@ -5,8 +5,13 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do atendente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela concentra a conversa com o cliente de TODOS os canais — se o isolamento por business ou o ACL canal=fila falhar, um tenant lê a conversa do outro. É o comportamento durável que nenhum refactor pode perder.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-30"
 ---
+
+> ⚠️ **2026-12-30 (G-6) — mudou comportamento.** O cabeçalho da Caixa só tem ação desta tela (UC-CXU-96, novo): Painel, Templates e
+> Canais saíram, o Guia virou "?", "Canais e contas" virou um ícone e o envio em massa só aparece com o disparo ligado. As Filas
+> abrem pela aba Configurar › Filas, endereço `?filas=1` (UC-CXU-97, novo).
+> Teste escrito para o CI; os outros UCs não foram reexecutados.
 
 > ⚠️ **2026-12-28, segundo toque (G-6) — mudou comportamento.** Atribuir conversa, "atribuir a mim" e escolher quem recebe ao passar de
 > nível (UC-CXU-05, 60) exigem `whatsapp.assign`. Teste escrito para o CI; os outros UCs não foram reexecutados.
@@ -729,6 +734,22 @@ last_run: "2026-12-28"
 - **Teste:** `tests/js/caixa-unificada-nova-conversa-url.test.tsx` — os 3 casos `UC-CXU-95 · …`.
 - **Regressão que defende:** até 2026-12-22 o menu mandava `?new=1` e nenhum código lia o parâmetro: o botão principal do módulo só abria a lista (auditoria Whatsapp, lote 4).
 - **Status: 🧪** — vitest local 2026-12-22.
+
+---
+
+## UC-CXU-96 · O cabeçalho da Caixa só tem ação desta tela
+- **Persona:** atendente que olha o topo da tela e precisa saber o que cada controle faz.
+- **Aceite:** Dado a Caixa aberta, mesmo por quem administra o atendimento · Então nenhum controle do cabeçalho leva a outra tela (Painel, Canais e Modelos são abas do Atendimento), não existe botão de Filas e os controles de primeiro nível são, nessa ordem, "?" (Guia), o ícone "Canais e contas" e "+ Nova conversa"; Quando clico no "?" · Então o Guia abre; Quando clico no ícone de canais · Então a gaveta de canais e contas abre; Dado o disparo de campanha desligado na empresa · Então não existe botão de envio em massa; Dado o disparo ligado · Então o botão aparece como "Envio em massa" e abre a gaveta.
+- **Teste:** `tests/js/caixa-unificada-cabecalho-acoes.test.tsx` — os 6 casos `UC-CXU-96 · …`.
+- **Regressão que defende:** até 2026-12-30 o cabeçalho tinha seis links de texto iguais com três comportamentos (trocar de página, abrir menu, abrir gaveta) e repetia abas com outro nome ("Templates" × "Modelos", "Canais" duas vezes); o Painel só era alcançado por ali.
+- **Status: 🧪** — escrito em 2026-12-30; roda no CI do PR (sem `node_modules` na máquina desta sessão).
+
+## UC-CXU-97 · O Atendimento tem três abas, e a aba Filas abre a gaveta de filas
+- **Persona:** quem administra o atendimento e procura onde se configura cada coisa.
+- **Aceite:** Dado o menu por ramo ligado e todas as permissões · Então o Atendimento mostra Conversas, Relatórios (Painel, Métricas, Satisfação) e Configurar (Canais, Filas, Modelos da Jana, Modelos do WhatsApp, Macros); Dado o endereço `/atendimento/caixa-unificada?filas=1` · Quando a Caixa abre · Então a gaveta de Filas já vem aberta; Quando fecho a gaveta · Então o `filas` sai da URL (os outros filtros ficam) e montar a tela de novo não a reabre; Dado o menu anterior · Então "Filas" aparece nos atalhos só para quem tem `whatsapp.settings.manage`.
+- **Teste:** `tests/js/caixa-unificada-cabecalho-acoes.test.tsx` — os 3 casos `UC-CXU-97 · …`; `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-CXU-97 · o Atendimento tem três abas…`; `Modules/Whatsapp/Tests/Feature/MenuGhostsPermissaoContratoTest.php` — `R-WA-MENU-PERM-02` e `05`.
+- **Regressão que defende:** sete abas no mesmo nível misturavam o trabalho do dia (Conversas) com relatório e configuração, e as Filas só existiam atrás de um botão do cabeçalho.
+- **Status: 🧪** — escrito em 2026-12-30; roda no CI do PR.
 
 ---
 

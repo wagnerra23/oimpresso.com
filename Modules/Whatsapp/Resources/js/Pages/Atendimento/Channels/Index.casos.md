@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do gestor + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a porta de entrada do atendimento — sem canal pareado a caixa fica vazia; e é tela de gestão, então mutar canal de outro business é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-30"
 ---
+
+> ⚠️ **2026-12-30 (G-6) — só forma.** O título da tela passou a repetir o rótulo da aba do Atendimento. Nenhum comportamento dos UCs mudou; eles não foram reexecutados por causa desta nota.
 
 <!-- REVALIDAÇÃO 2026-12-22 (G-6): a tela mudou em 15/12 (saída padrão do canal, #12455). Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
 
