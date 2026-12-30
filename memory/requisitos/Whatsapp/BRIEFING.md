@@ -2,7 +2,7 @@
 id: requisitos-whatsapp-briefing
 module: Whatsapp
 status: producao
-updated_at: "2026-12-21"
+updated_at: "2026-12-30"
 distilled_at: "2026-09-06"
 distilled_by: jana:distill-module-truth
 ---
@@ -24,6 +24,8 @@ Módulo de atendimento multicanal (inbox omnichannel) com WhatsApp como canal pr
 - Conversa ligada ao cliente pelo telefone (US-WA-332, 2026-12-21): mensagem nova e abertura da conversa casam DDD + 8 últimos dígitos com o contato da empresa (no WhatsMeow a conversa vem pelo LID e o telefone fica em `phone_e164`), gravam o vínculo e o código do Delphi na memória do cliente, e o cabeçalho mostra o cliente ou "Vincular cliente". As conversas antigas ficam para `whatsapp:auto-link-contacts --pelo-telefone`, rodado à mão com o sim do [W] (estimativa no business 1: 39 de 418).
 
 - Transcrição de áudio por canal de atendimento (US-WA-330, 2026-12-11): o canal liga e desliga em Configuração, nasce desligado e cada áudio transcrito grava uso (empresa, canal, segundos) para cobrança. Substitui a trava por empresa de saúde, que tirou a transcrição da WR2 por ela ter o Fisio para teste.
+
+- Canal caído avisa a equipe (2026-12-30, ligado): canal `active` fora do ar além do limiar (10 min) grava um aviso no sino da equipe da plataforma, um por canal, por pessoa e por dia, e repete a cada dia enquanto durar, com o tempo real de queda (`whatsapp:channel-health-snapshot`). Antes o alerta só ia para `mcp_alertas_eventos`, que ninguém recebe, e disparava uma vez por queda. Desliga com `WHATSMEOW_HEALTH_ALERT_BELL_ENABLED=false`. Motivo em `LICOES_CODE.md` LC-37.
 
 ## Gaps
 - Bot de atendimento com menu (opção → fila, pergunta de nome, depois humano): motor pronto atrás de `WHATSAPP_BOT_MENU_ENABLED` (US-WA-324, desligado); menu configurado na aba "Menu do bot" do canal (US-WA-327).
