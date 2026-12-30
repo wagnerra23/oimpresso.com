@@ -6,9 +6,10 @@
 // Roda no job Frontend / Vite build (.github/workflows/ci.yml).
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import AvisoDeOrigem from '@/Pages/Produto/_components/lista/AvisoDeOrigem';
 import { caminhoInterno, lerOrigem, urlDeVolta } from '@/Pages/Produto/_components/lista/origem-de-busca';
+import { canalValido, enviarProdutoEscolhido, novoCanal, ouvirProdutoEscolhido } from '@/Lib/produto-escolhido';
 
 afterEach(() => cleanup());
 
@@ -27,7 +28,7 @@ describe('UC-PIDX-53 · contrato de ida e volta', () => {
     const guardada = JSON.stringify({ de: '/producao/os/9', rotulo: 'OS 9', para: null });
     expect(lerOrigem('?q=lona', guardada)).toEqual({ de: '/producao/os/9', rotulo: 'OS 9', para: null, canal: null });
 
-    // Aba nova (UC-V413): o canal da aba de origem vem na URL; id estranho vira null.
+    // Aba nova: o canal da aba de origem vem na URL; id estranho vira null.
     expect(lerOrigem('?de=%2Fsells%2Fcreate-v3&canal=abc-123', null)?.canal).toBe('abc-123');
     expect(lerOrigem('?de=%2Fsells%2Fcreate-v3&canal=a%2Fb', null)?.canal).toBeNull();
     expect(lerOrigem('', JSON.stringify({ de: '/a', rotulo: 'A', canal: 'xyz-9' }))?.canal).toBe('xyz-9');
@@ -44,6 +45,20 @@ describe('UC-PIDX-53 · contrato de ida e volta', () => {
     expect(urlDeVolta('/sells/create-v3', 42)).toBe('/sells/create-v3?produto_escolhido=42');
     expect(urlDeVolta('/cv/orcamentos/7/edit?aba=itens#item-3', 42)).toBe('/cv/orcamentos/7/edit?aba=itens&produto_escolhido=42#item-3');
     expect(urlDeVolta('/x?produto_escolhido=1', 42)).toBe('/x?produto_escolhido=42');
+  });
+});
+
+describe('UC-PIDX-53 · o produto volta para a aba de origem', () => {
+  it('o canal só aceita id simples, e o ouvinte filtra pelo canal', async () => {
+    const canal = novoCanal();
+    expect(canalValido(canal)).toBe(canal);
+    for (const ruim of ['', 'a b', 'a/b', '<x>', 'x'.repeat(65), null]) expect(canalValido(ruim as string | null)).toBeNull();
+    const recebidos: number[] = [];
+    const parar = ouvirProdutoEscolhido('meu', (m) => recebidos.push(m.produtoId));
+    enviarProdutoEscolhido({ canal: 'outro', produtoId: 1, sku: null, nome: 'x' });
+    enviarProdutoEscolhido({ canal: 'meu', produtoId: 2, sku: null, nome: 'y' });
+    await waitFor(() => expect(recebidos).toEqual([2]));
+    parar();
   });
 });
 

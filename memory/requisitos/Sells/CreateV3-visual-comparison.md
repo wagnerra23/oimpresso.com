@@ -267,12 +267,12 @@ produção** e **Cliente** com "Detalhes do destinatário" abertos.
 | Página | pílula "1 item": 20 px, mono 10,5 px/600 × texto 11,5 px/400 sem pílula | DÍVIDA A FECHAR |
 | Página | **Parcelar…**: violeta × salmão (escuro `L0.85 h31`, claro `L0.35 h25`) | A DECIDIR — o salmão vem do `color-mix(in oklch, accent, text)` do protótipo |
 | Página | "Detalhes do destinatário": link violeta sem ícone × rosado (`h354`) com ícone | DÍVIDA A FECHAR |
-| Página | busca de produto 580 × 783 px | PROTÓTIPO ATRASADO — a produção tem "Procurar na lista de produtos" (#11434) |
+| Página | busca de produto 580 × 783 px | FECHADO em 2026-12-29 — o "Procurar na lista de produtos" (#11434) saiu, e a busca ocupa a linha toda como no protótipo |
 | Situação | cabeçalho 45 px com borda inferior × 32 px sem borda, com ícone; etapas 12,5 × 12 px; o protótipo usa **Arial** no cabeçalho (`<button>` sem `font: inherit`) | dívida, exceto a Arial (defeito do protótipo) |
 | Lançar | protótipo tem a seção **Garantia**; campos de medida e de valor (C4) | DÍVIDA A FECHAR |
 | Detalhes do item | 2026-12-22: produção tem Geral, Produção, Tributação (só leitura, do cadastro) e Observação; protótipo tem as 7 abas e "Confirmar item". Faltam Fluxo, Preço e Anexos, e dentro das abas: espessura, tipo de preço, comissão por item, acabamento, prioridade, prazos, equipamento, requisição de estoque, observação de produção, arquivo de arte e observação interna | BACKLOG (sem onde gravar); Tributação editável fica fora por decisão [W] 2026-11-19 |
 | Consulta de clientes | a linha da produção é **uma célula** (`colspan 6`) com um botão em grade; o protótipo tem 6 células; produção só lista após 2 letras | DÍVIDA A FECHAR (forma da linha) |
-| Consulta de produtos | o protótipo tem **Novo cadastro**; pesos de coluna diferentes | DÍVIDA A FECHAR |
+| Consulta de produtos | o protótipo tem **Novo cadastro**; pesos de coluna diferentes | DÍVIDA A FECHAR (2026-12-29: EAN, código de fábrica e categoria vêm do cadastro, e o filtro por categoria entrou nos dois lados; UC-V453 a V456) |
 | Colunas do grid | produção: barra de ordem com ‹ › e "Restaurar padrão · Aplicar · Fechar", 900 px; protótipo: lista vertical com Subir/Descer/Tirar por coluna e "Fechar" principal, 860 px | DÍVIDA A FECHAR (estrutura) |
 | Parcelas | campo com fundo `L0.19` × `L0.23`; o protótipo tem "Caixa / conta de destino" e "Tipo de pagamento" | dívida (forma); gravar os campos é BACKLOG |
 | Comissão | 1000 × 880 px; beneficiário em **cartão** × em **tabela**; botões de tipo com "+" e sem ícone × com ícone | DÍVIDA A FECHAR |

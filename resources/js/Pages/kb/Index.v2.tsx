@@ -368,15 +368,17 @@ function KbIndexV2(props: KbIndexProps) {
         }
         actions={
           <div className="flex items-center gap-1.5 flex-wrap">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => setPathsOpen(true)}
-            >
-              <MapIcon size={13} className="mr-1.5" />
-              Trilhas
-            </Button>
+            {can.paths !== false && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => setPathsOpen(true)}
+              >
+                <MapIcon size={13} className="mr-1.5" />
+                Trilhas
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"
@@ -386,15 +388,17 @@ function KbIndexV2(props: KbIndexProps) {
               <HeartPulse size={13} className="mr-1.5" />
               Dashboard
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => setTroubleOpen(true)}
-            >
-              <Wrench size={13} className="mr-1.5" />
-              Troubleshooter
-            </Button>
+            {can.paths !== false && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => setTroubleOpen(true)}
+              >
+                <Wrench size={13} className="mr-1.5" />
+                Troubleshooter
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"

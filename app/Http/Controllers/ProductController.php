@@ -4119,7 +4119,10 @@ class ProductController extends Controller
             if (array_key_exists('preparation_time_in_minutes', $product_details)) {
                 $product->preparation_time_in_minutes = $product_details['preparation_time_in_minutes'];
             }
-            $product->warranty_id = ! empty($request->input('warranty_id')) ? $request->input('warranty_id') : null;
+            // UC-PEDIT-46: com a garantia desligada na empresa, a tela antiga não manda o campo, e a do produto fica.
+            if ($request->has('warranty_id')) {
+                $product->warranty_id = ! empty($request->input('warranty_id')) ? $request->input('warranty_id') : null;
+            }
             // UC-PEDIT-40: ausência preserva. O Blade também não manda o campo quando a empresa não usa a segunda unidade.
             if ($request->has('secondary_unit_id')) {
                 $product->secondary_unit_id = ! empty($request->input('secondary_unit_id')) ? $request->input('secondary_unit_id') : null;
@@ -4622,7 +4625,10 @@ class ProductController extends Controller
                 $search_fields[] = 'sub_sku';
             }
 
-            $result = $this->productUtil->filterProduct($business_id, $search_term, $location_id, $not_for_selling, $price_group_id, $product_types, $search_fields, $check_qty);
+            // Categoria e limite: só a consulta F3 da Venda V3 manda (UC-V455). Sem eles, a busca é a de sempre.
+            $filtros = ['categoria_id' => (int) request()->input('categoria_id', 0), 'limite' => (int) request()->input('limite', 0)];
+
+            $result = $this->productUtil->filterProduct($business_id, $search_term, $location_id, $not_for_selling, $price_group_id, $product_types, $search_fields, $check_qty, 'like', $filtros);
 
             // Promoção de Descontos no preço do caixa (regra da loja `promocao_no_caixa`; desligada, nada muda).
             app(\App\Services\Loja\PromocaoNoCaixa::class)->naBusca(

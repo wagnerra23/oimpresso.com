@@ -2774,7 +2774,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p0 · status: done · type: story
 
-**Implementado em:** `Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php` · `Modules/PaymentGateway/Services/DescontoPontualidade.php` · `Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php` · `Modules/Financeiro/Services/EsperaDoBanco.php` · `Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php` · `Modules/Financeiro/Jobs/ReguaCobrancaJob.php` · `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` · `Modules/RecurringBilling/Listeners/MarcarFaturaPagaDaCobranca.php` · `Modules/PaymentGateway/Services/PagamentoDevolvido.php` · `Modules/Financeiro/Listeners/OnCobrancaPagaDevolvidaRegistraPendencia.php` · `Modules/RecurringBilling/Jobs/ProcessInterWebhookJob.php`
+**Implementado em:** `Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php` · `Modules/PaymentGateway/Services/DescontoPontualidade.php` · `Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php` · `Modules/Financeiro/Services/EsperaDoBanco.php` · `Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php` · `Modules/Financeiro/Jobs/ReguaCobrancaJob.php` · `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` · `Modules/RecurringBilling/Listeners/MarcarFaturaPagaDaCobranca.php` · `Modules/RecurringBilling/Jobs/CancelarCobrancasDaFaturaPagaJob.php` · `Modules/Financeiro/Services/DinheiroDaMensalidadeSemDono.php` · `Modules/PaymentGateway/Services/PagamentoDevolvido.php` · `Modules/Financeiro/Listeners/OnCobrancaPagaDevolvidaRegistraPendencia.php` · `Modules/RecurringBilling/Jobs/ProcessInterWebhookJob.php`
 
 **Testado em:** `Modules/Financeiro/Tests/Feature/DinheiroQueNaoSePerdeContratoTest.php`
 
@@ -2793,10 +2793,14 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 | Cliente com "não cobrar", pausa ou promessa, na régua por dias | recebe o lembrete | não recebe; fica registrado o motivo |
 | Pagamento de 100,00 já baixado que o Asaas ou o Pagar.me devolve (estorno, contestação) | o aviso é ignorado e a conta segue quitada | a baixa fica, e uma pendência pede decisão: saída de 100,00 e conta nova de 100,00, só a saída, ou nada |
 | Pix da mensalidade avisado pelo Inter (ou boleto pelo Asaas) no webhook da mensalidade, com conta desse banco cadastrada | o crédito usa uma coluna que não existe, tudo é desfeito e a fatura segue em aberto | fatura paga e crédito na conta |
+| Mensalidade de 100,00 recebida em dinheiro ou Pix, com boleto em aberto | o boleto segue valendo no banco, sem aviso | o boleto cai: pedido de baixa no próximo arquivo do Inter, ou cancelamento direto nos outros bancos |
+| O cliente paga esse boleto mesmo assim | os 100,00 não aparecem em lugar nenhum | os 100,00 viram pendência em "Pagamentos sem destino" |
+| Mensalidade de 100,00 paga por boleto, e a baixa dela falha por um instante | cobrança paga, conta com 100,00 em aberto, arquivo sem erro | nada fica gravado, o arquivo mostra o erro, o lembrete do dia espera, e importar de novo baixa os 100,00 |
 
 **Aceite:**
 - [x] Vale para o retorno do Bradesco e para o Inter por arquivo; repetir o arquivo não baixa em dobro.
 - [x] No Inter por arquivo, cancelar a fatura pede a baixa no próximo arquivo de envio.
+- [x] A conferência do dinheiro acusa a mensalidade paga no banco que não baixou nem virou pendência.
 - [x] Resolvida a pendência, a conta que continua devendo volta a ser lembrada.
 - [x] Multi-tenant Tier 0: cobrança, conta e pendência só da empresa do arquivo ou da fatura.
 

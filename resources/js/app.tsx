@@ -40,6 +40,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { showFlashToast, type PaginaComFlash } from '@/Lib/flashToast';
 import { motivoDaRecusa } from '@/Lib/recusaDoServidor';
+import { conferirOAcesso, limparCopias, nomeDaCopia, veioDoServidor } from '@/Lib/telaSemInternet';
 
 configureEcho({
     broadcaster: 'reverb',
@@ -347,4 +348,18 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
     }
     // O menu troca de tela sem recarregar: chegar em /financeiro por ele também registra.
     router.on('navigate', registerSw);
+}
+
+// UC-VLOJ-821 — a cópia da tela da venda é da pessoa e da empresa: quem entra, sai ou troca de empresa não abre a de outro.
+if (typeof window !== 'undefined') {
+    router.on('navigate', (event) => {
+        const { auth, business } = event.detail.page.props as { auth?: { user?: { id?: number } | null }; business?: { id?: number } | null };
+        const nome = auth?.user?.id && business?.id ? nomeDaCopia(business.id, auth.user.id) : null;
+        void limparCopias(nome).then(() => (nome ? conferirOAcesso(nome) : undefined));
+    });
+    router.on('success', veioDoServidor);
+    // "Sair" apaga já no clique: se a rede cair antes de a tela de entrada abrir, a cópia não fica.
+    document.addEventListener('click', (e) => {
+        if ((e.target as Element | null)?.closest?.('a[href$="/logout"], [data-sair]')) void limparCopias(null);
+    }, true);
 }

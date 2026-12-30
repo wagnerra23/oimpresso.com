@@ -35,6 +35,7 @@ owner: W
 | Telas React do núcleo: compras (lista, nova, editar, detalhe), pedidos, requisições, devoluções | ✅ Blade `purchase.show` apagada (#10037) | `resources/js/Pages/Purchase*/` |
 | Estoque na entrada (movimenta `variation_location_details` por variação/local) | ✅ **preservado do Blade** + guard `assertPurchaseVariationsOwnership` | `PurchaseController::store` → `ProductUtil` (fluxo `/purchases`) |
 | Grade tam×cor matricial (vestuário) | ✅ **construída ponta-a-ponta** (upgrade sobre Blade linha-a-linha) | `GET /purchases/grade-matrix` → `GradeMatrixInput`/`GradeProductCombobox` em `Purchase/Create.tsx` (US-COM-005) |
+| Lista de `/purchases`: data inicial e final valem cada uma sozinha; com mais de 200 compras, diz quantas existem (sem páginas, à espera de [W]) | ✅ 2026-12-29 | `PurchaseController::indexInertia` (UC-PURIDX-10 e 11) |
 | Contas a pagar automático ao comprar | ✅ herdado (Observer Financeiro cria `fin_titulos` type=pagar) | `TransactionObserver` via `/purchases/store` |
 | FSM 6 estágios PERSISTIDA | ❌ só `const STAGES` visual no `Drawer.tsx` (não é máquina de estado) | — |
 | Importar XML DF-e como compra | 🟡 **substrato pronto no NfeBrasil** (pull SEFAZ NSU + manifestação testados); falta só a **ponte→compra** | `Modules/NfeBrasil/Services/Manifestacao/*` ✅ · bridge `ImportarDfeComoCompraService` ❌ (US-COM-003) |

@@ -87,7 +87,7 @@ class SellAuditController extends Controller
 
             return [
                 'id' => $h->id,
-                'when' => $h->executed_at?->toIso8601String(),
+                'when' => SaleHistoryController::hora($h->executed_at),
                 'from_stage' => $h->fromStage?->name,
                 'to_stage' => $h->toStage?->name ?? '—',
                 'action' => $h->action?->label ?? 'Pipeline iniciado',

@@ -7,6 +7,7 @@ const visit = vi.fn();
 vi.mock('@inertiajs/react', () => ({ router: { visit: (u: string) => visit(u) } }));
 
 import { FinCrossLinkify } from '@/Pages/Financeiro/Unificado/_components/FinCrossLinkify';
+import { FinDeFora } from '@/Pages/Financeiro/Unificado/_components/FinDeFora';
 import { FinPartyHistory } from '@/Pages/Financeiro/Unificado/_components/FinPartyHistory';
 import { comAMarcaGravada, comNomeDaOrigem, comoAPessoaLe, faltaDaParcial, quemE, semMarcaDaOrigem, titulos } from '@/Pages/Financeiro/Unificado/_lib/nomes';
 
@@ -75,5 +76,21 @@ describe('UC-FUNI-42 · Contraparte mostra a pessoa', () => {
   it('o histórico diz o nome da pessoa', () => {
     render(<FinPartyHistory currentRow={{ id: 1, contraparte: quemE({ contraparte: texto, pessoa: 'Ana Teste' }) }} all={[]} />);
     expect(screen.getByText('Ana Teste')).toBeTruthy();
+  });
+});
+
+describe('UC-FUNI-46 · de onde vem o recebido que não está na lista', () => {
+  const conta = { id: 1, nome: 'Padaria Teste · Venda 1001', vencimento: '2031-05-10', valor: 40 };
+
+  it('diz o valor, a conta e o vencimento novo', () => {
+    const { container } = render(<FinDeFora recebido={{ valor: 40, qtd: 1, contas: [conta] }} />);
+    expect(container.textContent?.replace(/\s/g, ' ')).toBe('Recebido: R$ 40,00 vêm de uma conta que agora vence fora deste período: Padaria Teste · Venda 1001 (10/05/2031).');
+  });
+
+  it('com muitas contas, conta o resto; sem nenhuma, não aparece', () => {
+    const { container, rerender } = render(<FinDeFora pago={{ valor: 90, qtd: 5, contas: [conta, { ...conta, id: 2 }, { ...conta, id: 3 }] }} />);
+    expect(container.textContent).toMatch(/^Pago: .*vêm de 5 contas que agora vencem fora.* e mais 2\.$/);
+    rerender(<FinDeFora />);
+    expect(container.textContent).toBe('');
   });
 });

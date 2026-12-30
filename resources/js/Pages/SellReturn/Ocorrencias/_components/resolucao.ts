@@ -23,10 +23,17 @@ export const RESOLUCOES: { valor: Resolucao; rotulo: string; dica: string }[] = 
   { valor: 'abater', rotulo: 'Abater', dica: 'Fica com o cliente · Nota de Crédito' },
 ];
 
-/** O abatimento sem NF-e 55 não gera documento fiscal: a dica muda. */
-export function dicaDaResolucao(r: Resolucao, abatimentoSoFinanceiro: boolean): string {
+/** O abatimento sem NF-e 55 não gera documento fiscal: a dica muda. A peça que vai para Perdas não volta ao estoque (UC-VLOJ-814). */
+export function dicaDaResolucao(r: Resolucao, abatimentoSoFinanceiro: boolean, vaiParaPerdas = false): string {
   if (r === 'abater' && abatimentoSoFinanceiro) return 'Fica com o cliente · abatimento só no financeiro';
+  if (r === 'devolver' && vaiParaPerdas) return 'Vai para Perdas · NF-e de devolução';
   return RESOLUCOES.find((x) => x.valor === r)?.dica ?? '';
+}
+
+/** Para onde vai o que volta, no cartão da NF-e: cada parte pode ir para um lado (UC-VLOJ-814). */
+export function paraOndeVai(emPerdas: number, aDevolver: number): string {
+  if (emPerdas === 0) return 'volta ao estoque';
+  return emPerdas >= aDevolver ? 'vai para Perdas' : 'parte volta ao estoque, parte vai para Perdas';
 }
 
 export const PERCENTUAL_PADRAO = '10';

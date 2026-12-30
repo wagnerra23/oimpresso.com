@@ -29,6 +29,9 @@ use Modules\RecurringBilling\Events\InvoicePaid;
  * Valor em centavos inteiros: principal = min(aberto, pago); o que passa do aberto é juros.
  * Idempotente: `idempotency_key` derivada do id da fatura (uk_baixa_idempotency).
  * Tier 0: fatura, título, conta e cobrança são todos lidos no business_id do evento.
+ *
+ * Falha (US-FIN-103): dentro da transação de quem avisou ela sobe, e o pagamento inteiro volta para ser
+ * lido de novo. Fora de transação só vai para o log.
  */
 final class BaixarTituloDaFaturaRecorrente
 {
@@ -43,6 +46,9 @@ final class BaixarTituloDaFaturaRecorrente
             Log::error('[rb-fatura][financeiro] falha ao baixar o título da fatura paga', [
                 'business_id' => $event->businessId, 'fatura' => $event->invoiceRef, 'erro' => $e->getMessage(),
             ]);
+            if (DB::transactionLevel() > 0) {
+                throw $e;
+            }
         }
     }
 

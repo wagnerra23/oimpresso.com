@@ -5,8 +5,11 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-29"
+last_run: "2026-12-30"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: o desconto já dado e o limite de quem reabre (UC-VALC-05, novo). A tela só muda na V3; a Create.tsx não mudou. -->
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): o rodapé do rascunho (UC-S18, novo) e o nome das formas livres (UC-S16, texto ampliado). Com PIX como nome da primeira vaga livre, o atalho do UC-S09 também a oferece. O envio não muda. -->
 
 <!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário no balcão. Com a chave `crediario`, a venda a prazo é dividida em parcelas e guarda quem retirou
      (UC-VLOJ-130 a 132, 136 e 137). Desligada, a tela e o envio são os de antes. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado. -->
@@ -1033,6 +1036,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## Trilha do tempo
 - 2026-12-29 · [W+C] A linha pede o número de série também no produto que já tem peça registrada, com a regra ligada (UC-SEDIT-50 em `Edit.casos.md`).
+- 2026-12-30 · [W+C] Revalidado (G-6), por leitura do diff: a tela abre sem internet com a regra ligada (UC-VLOJ-821) e a busca escolhe os campos (UC-V459 da Venda V3). Nenhum UC desta tela muda de texto nem foi reexecutado; last_run 2026-12-29 → 2026-12-30.
 - 2026-12-29 · [W+C] Revalidado (G-6): só o nome de uma função do pedido a entregar mudou, porque a Venda V3 já tinha outra com o mesmo nome. Nenhum UC muda; last_run 2026-12-28 → 2026-12-29.
 - 2026-12-25 · [W+C] Revalidado (G-6): junção com a loja de roupa; de novo aqui, só a observação da proposta aceita, que entra preenchida na venda. Testes de tela da lista do CI verdes (1.353). last_run 2026-12-24 → 2026-12-25.
 - 2026-12-01 · [W+C] **UC-SPRE-01..06** (US-SELL-080, lacuna 4 do Fisio): a venda abre com cliente e produto do link, validados no business da sessão; a origem (`fisio_pacote:{id}`) fica em `transactions.origem`. O `Create.tsx` muda por isso. Testes `VendaPreenchidaContratoTest.php`, `VendaPreenchidaRegrasTest.php` e `sells-venda-preenchida.test.ts`.
@@ -1089,6 +1093,16 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-04`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
+## UC-VALC-05 · O desconto do total já dado não cresce sozinho quando a venda muda `[V0]` `[must]`
+- **Persona:** vendedor com limite de 5%, reabrindo o orçamento ou a venda em que já há desconto.
+- **Aceite:** Dado um orçamento de 3 peças com 30% dados pela gerente · Quando ele salva sem mexer, ou com menos peças · Então grava · Quando sobe para 300 peças ou põe um item novo mantendo os 30% · Então é recusado com o limite na mensagem, como um desconto novo.
+- **E** dado o desconto de 300,00 em 300 peças de 20,00 · Quando ele baixa para 16 peças mantendo os 300,00 · Então é recusado (pagaria 20,00 no lugar de 320,00) · Com mais peças, grava.
+- **E** com o desconto dentro do limite, grava com quantas peças quiser; a venda nova deixa salvar o que já estava, em vez de travar no limite.
+- **E** vale no servidor para a venda nova, o Editar venda e a integração, com ou sem a regra da loja. Desconto NOVO pela integração, sem a regra da loja, segue sem conferência (UC-VLOJ-780).
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php`, `tests/Feature/Domain/Loja/LimiteNaTabelaENaIntegracaoTest.php` e `tests/js/sells-v3-valores-gravados.test.tsx` — `UC-VALC-05`.
+- **Regressão que defende:** o servidor só comparava o valor do desconto com o gravado, e o mesmo desconto valia para qualquer quantidade.
+- **Status: 🧪**
+
 ## UC-S13 · A busca e a linha da venda falam como a loja `[should]`
 - **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
 - **Aceite:** Dado uma camiseta, que não controla número de série · Quando a vendedora busca e põe na venda · Então vê "10 Un em estoque", e a linha não pede IMEI. O campo de série aparece só no produto que controla série, ou que já tem peça registrada (UC-SEDIT-50).
@@ -1111,9 +1125,16 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## UC-S16 · A venda fala português mesmo com o usuário em inglês
 - **Fonte:** avaliação das demonstrações, 28/12/2026: "Bank Transfer", "Default" e "Sale added successfully" no meio da venda.
-- **Aceite:** Dado um usuário com o idioma em inglês, como nascia a empresa criada antes de 25/12/2026 · Quando abro a venda nova, pelo menu ou pelo link direto · Então leio "Transferência bancária" e a numeração "Padrão", e o aviso de sucesso vem em português · E o nome gravado não muda · E a empresa nova nasce com "Consumidor final", numeração "Padrão" e recibo em português.
+- **Aceite:** Dado um usuário com o idioma em inglês, como nascia a empresa criada antes de 25/12/2026 · Quando abro a venda nova, pelo menu ou pelo link direto · Então leio "Transferência bancária" e a numeração "Padrão", e o aviso de sucesso vem em português · E o nome gravado não muda · E a empresa nova nasce com "Consumidor final", numeração "Padrão" e recibo em português · E as formas livres 1 e 2 sem nome se chamam PIX e Boleto, como na lista, na venda nova, no PDV e na edição · E o nome que a empresa deu vale mais e não se repete · E "Crediário" não é oferecido como forma de pagar, porque a venda sairia paga; a venda antiga com ela continua com o nome.
 - **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-S16`.
 - **Regressão que defende:** texto em inglês numa tela que só existe em português; recibo novo com "Invoice", "Product" e "Total Due".
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S18 · Rascunho e orçamento não falam em saldo devedor
+- **Fonte:** visita à demonstração de software, 28/12/2026: o rascunho dizia "Venda a prazo — saldo devedor".
+- **Aceite:** Dado uma venda nova com situação Rascunho ou Orçamento e nada pago · Quando olho o rodapé · Então leio "Ainda não é venda: nada a receber por enquanto." · E a venda final sem pagamento segue dizendo o saldo devedor.
+- **Teste:** `tests/js/loja-venda-rascunho-e-pagamento.test.tsx` — `UC-S18`.
+- **Regressão que defende:** cobrar na tela o que ainda não é venda.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-S17 · Aberta como pedido de venda, a tela grava pedido, e não venda `[V0]` `[must]`

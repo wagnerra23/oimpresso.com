@@ -70,6 +70,7 @@ module: _Geral
 - [AvisoPecaReservada.tsx](../../../resources/js/Components/shared/AvisoPecaReservada.tsx)
 - [BulkActionBar.tsx](../../../resources/js/Components/shared/BulkActionBar.tsx)
 - [BuscaPessoas.tsx](../../../resources/js/Components/shared/BuscaPessoas.tsx)
+- [CamposDaBusca.tsx](../../../resources/js/Components/shared/CamposDaBusca.tsx)
 - [Chart.tsx](../../../resources/js/Components/shared/Chart.tsx)
 - [ConfirmarAcao.tsx](../../../resources/js/Components/shared/ConfirmarAcao.tsx)
 - [ConsentBanner.tsx](../../../resources/js/Components/shared/ConsentBanner.tsx)

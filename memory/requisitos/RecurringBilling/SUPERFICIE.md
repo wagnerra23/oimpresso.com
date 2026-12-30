@@ -120,6 +120,7 @@ module: RecurringBilling
 ## Jobs
 
 - [CancelarCobrancaAsaasJob.php](../../../Modules/RecurringBilling/Jobs/CancelarCobrancaAsaasJob.php)
+- [CancelarCobrancasDaFaturaPagaJob.php](../../../Modules/RecurringBilling/Jobs/CancelarCobrancasDaFaturaPagaJob.php)
 - [ProcessAsaasWebhookJob.php](../../../Modules/RecurringBilling/Jobs/ProcessAsaasWebhookJob.php)
 - [ProcessInterWebhookJob.php](../../../Modules/RecurringBilling/Jobs/ProcessInterWebhookJob.php)
 - [RefundCobrancaAsaasJob.php](../../../Modules/RecurringBilling/Jobs/RefundCobrancaAsaasJob.php)
@@ -133,6 +134,7 @@ module: RecurringBilling
 - [FaturaVencimentoMudou.php](../../../Modules/RecurringBilling/Events/FaturaVencimentoMudou.php)
 - [InvoicePaid.php](../../../Modules/RecurringBilling/Events/InvoicePaid.php)
 - [AtualizarMandatoDaAssinatura.php](../../../Modules/RecurringBilling/Listeners/AtualizarMandatoDaAssinatura.php)
+- [CancelarBoletoDeFaturaPaga.php](../../../Modules/RecurringBilling/Listeners/CancelarBoletoDeFaturaPaga.php)
 - [MarcarFaturaPagaDaCobranca.php](../../../Modules/RecurringBilling/Listeners/MarcarFaturaPagaDaCobranca.php)
 - [MarcarFaturaPagaDoTitulo.php](../../../Modules/RecurringBilling/Listeners/MarcarFaturaPagaDoTitulo.php)
 - [SalvarCartaoDaCobrancaPaga.php](../../../Modules/RecurringBilling/Listeners/SalvarCartaoDaCobrancaPaga.php)

@@ -1485,15 +1485,33 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-38 · A lista fala a língua de quem usa
-- **Aceite:** Dado a venda 1001 recebida em parte · Quando abro a Visão unificada · Então leio "Venda 1001", e não o número interno · E a busca por 1001 acha a conta · E a linha diz "Parcial" e quanto falta · E a forma criada pela empresa sai com o nome dela · E o período "Tudo" se chama "Todo o período". · E a venda tem um número só em toda a tela: ao receber, editar, imprimir o recibo ou baixar a planilha leio "Venda 1001"; o número do título fica na ficha, com esse nome, e a edição não perde o link para a venda.
-- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `HistoricoEPlanilhaDoLancamentoContratoTest.php`, `tests/js/financeiro-nomes-da-lista.test.tsx` e `tests/js/financeiro-editar-mantem-a-origem.test.tsx` — `UC-FUNI-38`.
+- **Aceite:** Dado a venda 1001 recebida em parte · Quando abro a Visão unificada · Então leio "Venda 1001", e não o número interno · E a busca por 1001 acha a conta · E a linha diz "Parcial" e quanto falta · E a forma criada pela empresa sai com o nome dela · E o período "Tudo" se chama "Todo o período". · E a venda tem um número só em toda a tela: ao receber, editar, imprimir o recibo ou baixar a planilha leio "Venda 1001"; o número do título fica na ficha, com esse nome, e a edição, na tela ou no aplicativo, não perde o link para a venda nem a descrição da mensalidade.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `HistoricoEPlanilhaDoLancamentoContratoTest.php`, `tests/js/financeiro-nomes-da-lista.test.tsx`, `tests/js/financeiro-editar-mantem-a-origem.test.tsx`, `tests/js/financeiro-salvar-sem-mexer.test.tsx` e `tests/Feature/Sells/AppFinanceiroLancamentoAcoesApiContratoTest.php` — `UC-FUNI-38`.
 - **Regressão que defende:** a mesma venda com três números (1001, "#V-5" e "R000003"); "#V-5" no recibo entregue ao cliente; "Janeiro 2000" no cabeçalho; conta recebida pela metade com cara de não recebida.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-42 · Contraparte mostra a pessoa
 - **Aceite:** Dado uma conta a receber que veio de outro módulo, como a mensalidade · Quando abro a Visão unificada · Então Contraparte traz o nome do cadastro, e não a descrição repetida · E o recibo e o histórico também · E salvar sem mexer não muda o texto gravado.
-- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-nomes-da-lista.test.tsx` — `UC-FUNI-42`.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `tests/js/financeiro-nomes-da-lista.test.tsx` e `tests/js/financeiro-editar-mantem-a-origem.test.tsx` — `UC-FUNI-42`.
 - **Regressão que defende:** "Mensalidade Associação · Ana · RB-7" no lugar de "Ana".
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-47 · Editar uma conta já paga
+- **Aceite:** Dado uma conta paga · Quando abro Editar, escrevo uma observação e salvo · Então a observação fica · E valor, vencimento e conta bancária continuam travados, também por fora da tela · E a forma prevista e o nome continuam os mesmos · E mudar o nome guarda quem aprovou; se o pagamento for desfeito, pagar ao nome novo pede outro sim.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-editar-mantem-a-origem.test.tsx` — `UC-FUNI-47`.
+- **Regressão que defende:** a gaveta mandava o valor travado, e o servidor recusava tudo; mudar o vencimento levava o recebido para outro mês.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-46 · Mudar o vencimento muda o prazo do que falta
+- **Aceite:** Dado uma conta de 100,00 para abril com 40,00 recebidos · Quando passo o vencimento para maio · Então os 40,00 continuam no Recebido de abril e os 60,00 vão para o A receber de maio · E outra parte recebida depois conta em maio · E a conta a pagar faz o mesmo · E salvar a venda ou a compra não muda isso · E abril diz de que conta vêm os 40,00, que saiu da lista dele · E a entrada de uma venda ou compra em parcelas conta onde sempre contou, porque ninguém mudou o prazo.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `tests/Feature/Domain/Loja/CrediarioNoBalcaoTest.php`, `tests/Feature/Domain/Loja/CompraEmParcelasTest.php` e `tests/js/financeiro-nomes-da-lista.test.tsx` — `UC-FUNI-46`.
+- **Regressão que defende:** o Recebido de um mês já conferido mudar porque o cliente pediu mais prazo para o resto.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-45 · A compra em parcelas e o limite de aprovação
+- **Aceite:** Dado a aprovação com limite ligada e uma compra em três parcelas · Quando o total da compra passa do limite · Então cada parcela espera o sim · E salvar a compra com os mesmos valores mantém o sim e não anota ninguém como quem mudou o valor · E mudar o valor pede outro sim, que não pode ser de quem mudou · E a compra de antes do limite não muda ao salvar.
+- **Teste:** `tests/Feature/Domain/Loja/CompraEmParcelasTest.php` — `UC-FUNI-45`.
+- **Regressão que defende:** quem só corrigiu uma observação da compra ficar impedido de aprovar.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-39 · Receber não zera o saldo previsto
@@ -1506,6 +1524,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Aceite:** Dado uma conta a receber de 1.000,00 e uma a pagar de 300,00 · Quando troco o plano das duas de uma vez para uma conta de despesa · Então o lote inteiro é recusado com o motivo, e a DRE não muda · E receber a conta escolhendo um plano de despesa também é recusado, sem registrar o recebimento · E a conta inativa ou de grupo é recusada · E a devolução a pagar, que já nasce em conta de dedução, continua podendo ser paga.
 - **Teste:** `Modules/Financeiro/Tests/Feature/PlanoCombinaComLancamentoContratoTest.php` e `tests/js/financeiro-unificado-usabilidade.test.tsx` — `UC-FUNI-43`.
 - **Regressão que defende:** 1.000,00 a receber movidos para despesa saíam da receita e entravam como gasto: 2.000,00 de diferença no resultado.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-44 · A conta lançada depois pesa no mês a que pertence `[valor]`
+- **Aceite:** Dado a conta de luz de março, de 1.200,00, lançada em abril · Quando escolho a competência 03 no lançamento · Então a DRE de março mostra a despesa e a de abril não · E sem mexer no campo a conta fica no mês de hoje, como antes · E com março fechado o lançamento é recusado, com o motivo, e nada é gravado · E mês inexistente ou ano fora do razoável é recusado.
+- **Teste:** `Modules/Financeiro/Tests/Feature/CompetenciaNoLancamentoContratoTest.php` e `tests/js/financeiro-competencia-no-lancamento.test.tsx` — `UC-FUNI-44`.
+- **Regressão que defende:** despesa de um mês contada no outro, e o mês fechado que a Visão Unificada nunca chegava a conferir.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
