@@ -42,6 +42,7 @@ module: KB
 
 ## Services
 
+- [AcessoDaKb.php](../../../Modules/KB/Services/AcessoDaKb.php)
 - [ArtigosParaOAtendimento.php](../../../Modules/KB/Services/ArtigosParaOAtendimento.php)
 - [MetaSuggestion.php](../../../Modules/KB/Services/Dtos/MetaSuggestion.php)
 - [RagResult.php](../../../Modules/KB/Services/Dtos/RagResult.php)
@@ -114,6 +115,7 @@ module: KB
 - [2026_05_15_100012_create_kb_bridge_state_table.php](../../../Modules/KB/Database/Migrations/2026_05_15_100012_create_kb_bridge_state_table.php)
 - [2026_07_23_100000_add_code_drift_state_to_kb_nodes.php](../../../Modules/KB/Database/Migrations/2026_07_23_100000_add_code_drift_state_to_kb_nodes.php)
 - [2026_07_23_110000_create_kb_health_history_table.php](../../../Modules/KB/Database/Migrations/2026_07_23_110000_create_kb_health_history_table.php)
+- [2026_12_30_100000_add_nivel_acesso_to_kb_nodes.php](../../../Modules/KB/Database/Migrations/2026_12_30_100000_add_nivel_acesso_to_kb_nodes.php)
 
 ## Seeders
 

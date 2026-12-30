@@ -84,6 +84,7 @@ CREATE TABLE kb_nodes (
     category_id     BIGINT UNSIGNED NULL,
     subcategory_id  BIGINT UNSIGNED NULL,
     nivel           VARCHAR(20)  NULL COMMENT 'iniciante|intermediario|avancado (operacional)',
+    nivel_acesso    VARCHAR(20)  NULL COMMENT 'equipe | interno; vazio = interno (US-KB-016). Nao e a dificuldade, que e `nivel`',
     equip           VARCHAR(80)  NULL COMMENT 'Roland VS-540, HP Latex 365, etc',
     tags            JSON         NULL COMMENT 'array de strings',
 

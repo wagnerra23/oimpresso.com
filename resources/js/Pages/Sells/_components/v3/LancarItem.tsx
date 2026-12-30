@@ -69,6 +69,8 @@ export type ProdutoCatalogo = {
   tipo: 'produto' | 'servico';
   ean: string | null;
   fabrica: string | null;
+  /** Todos os códigos de fábrica, um por fornecedor (UC-V454); `fabrica` é o que a linha mostra. */
+  fabricas?: string[];
   categoria: string | null;
 };
 

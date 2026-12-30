@@ -1508,6 +1508,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Regressão que defende:** 1.000,00 a receber movidos para despesa saíam da receita e entravam como gasto: 2.000,00 de diferença no resultado.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-FUNI-44 · A conta lançada depois pesa no mês a que pertence `[valor]`
+- **Aceite:** Dado a conta de luz de março, de 1.200,00, lançada em abril · Quando escolho a competência 03 no lançamento · Então a DRE de março mostra a despesa e a de abril não · E sem mexer no campo a conta fica no mês de hoje, como antes · E com março fechado o lançamento é recusado, com o motivo, e nada é gravado · E mês inexistente ou ano fora do razoável é recusado.
+- **Teste:** `Modules/Financeiro/Tests/Feature/CompetenciaNoLancamentoContratoTest.php` e `tests/js/financeiro-competencia-no-lancamento.test.tsx` — `UC-FUNI-44`.
+- **Regressão que defende:** despesa de um mês contada no outro, e o mês fechado que a Visão Unificada nunca chegava a conferir.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.

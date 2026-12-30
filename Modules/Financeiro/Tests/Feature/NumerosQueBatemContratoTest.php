@@ -171,6 +171,37 @@ it('US-FIN-104 · saldo da conta: o pagamento feito na venda não entra duas vez
     expect(rfSaldo($this))->toBe(100.0);
 });
 
+it('US-FIN-104 · saldo da conta: mensalidade paga no arquivo do banco soma uma vez; a que o aviso por API já creditou não soma de novo', function (?string $gateway, bool $ligada, float $esperado) {
+    if ($ligada) {
+        rfLigar($this, 'saldo_da_conta');
+    }
+    $numero = 'NQB-'.substr(uniqid(), -8);
+    $fatura = (int) DB::table('rb_invoices')->insertGetId(['business_id' => $this->biz, 'contact_id' => $this->contato, 'numero_documento' => $numero, 'valor' => 100, 'status' => 'paid',
+        'vencimento' => '2031-04-10', 'pago_em' => '2031-04-12', 'conta_bancaria_id' => $this->conta, 'created_at' => now(), 'updated_at' => now()]);
+    $titulo = rfTitulo($this, 'receber', 100, ['origem' => 'recurring', 'origem_id' => $fatura]);
+    if ($gateway !== null) { // sem cobrança: é o aviso por API da mensalidade, que credita a conta antes da baixa
+        $cred = (int) \Modules\PaymentGateway\Models\PaymentGatewayCredential::withoutGlobalScopes()->updateOrCreate(
+            ['business_id' => $this->biz, 'gateway_key' => $gateway, 'ambiente' => 'sandbox'], ['ativo' => true, 'nome_display' => 'NQB', 'config_json' => ['conta' => '1']])->id;
+        DB::table('cobrancas')->insert(['business_id' => $this->biz, 'payment_gateway_credential_id' => $cred, 'gateway_external_id' => 'ext-'.uniqid(), 'tipo' => 'boleto', 'status' => 'paga',
+            'valor_centavos' => 10000, 'vencimento' => '2031-04-10', 'contact_id' => $this->contato, 'descricao' => 'NQB', 'origem_type' => 'invoice', 'origem_id' => $fatura,
+            'idempotency_key' => uniqid('nqb-', true), 'created_at' => now(), 'updated_at' => now()]);
+    }
+    // 100,00 da mensalidade e 2,00 de juros: o banco pôs 102,00 na conta.
+    $pago = new \Modules\RecurringBilling\Events\InvoicePaid($this->biz, $numero, 102.0, '2031-04-12');
+    $baixar = fn () => app(\Modules\Financeiro\Listeners\BaixarTituloDaFaturaRecorrente::class)->baixar($pago);
+
+    expect($baixar())->toBe('baixado')
+        ->and($baixar())->toBe('ja_baixado')
+        ->and(rfT($titulo)->status)->toBe('quitado')
+        ->and(rfSaldo($this))->toBe($esperado);
+})->with([
+    'arquivo do Inter, ligada' => ['inter_cnab', true, 102.0],
+    'arquivo de outro banco, ligada' => ['bradesco_cnab', true, 102.0],
+    'arquivo do Inter, desligada' => ['inter_cnab', false, 0.0],
+    'cobrança por API, ligada' => ['inter', true, 0.0],
+    'aviso por API sem cobrança, ligada' => [null, true, 0.0],
+]);
+
 it('US-FIN-104 · UC-SCAIXA-23 · gaveta: com 50 de troco, receber 100 de uma venda de ontem e pagar 30 de despesa em dinheiro deixa 120', function (bool $ligada, float $esperado) {
     if ($ligada) {
         rfLigar($this, 'gaveta_completa');
