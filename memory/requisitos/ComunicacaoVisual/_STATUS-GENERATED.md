@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 10 |
 | Telas (.tsx) | 23 |
 | Telas com `casos.md` | 23 |
-| UC declarados | 621 |
-| UC com teste que os cita | 621 |
+| UC declarados | 622 |
+| UC com teste que os cita | 622 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -569,6 +569,7 @@ authority: generated
 | UC-CVREG-17 | Index | 🧪 aguarda veredito da lane |
 | UC-CVREG-21 | Materiais | 🧪 aguarda veredito da lane |
 | UC-CVREG-22 | Materiais | 🧪 aguarda veredito da lane |
+| UC-CVREG-23 | Index | 🧪 aguarda veredito da lane |
 | UC-CVRES-01 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVRES-02 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVRES-03 | Ordem | 🧪 aguarda veredito da lane |

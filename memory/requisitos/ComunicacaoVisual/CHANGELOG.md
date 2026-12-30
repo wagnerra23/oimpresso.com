@@ -20,6 +20,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 ### Fixed
 
 - O aviso de pronto que falha (canal fora do ar, erro no envio) não devolve mais erro a quem avançou a OS: a etapa já está gravada e a falha fica no log. US-COMVIS-031 · UC-CVMUD-28.
+- Com as regras de preço ligadas, "Salvar orçamento" clicado logo depois de mudar um campo grava. Antes a conferência automática passava na frente da conferência do Salvar e o orçamento não era gravado, sem aviso na tela; apareceu no teste de navegador (tarefa T4) com a função ligada por padrão. US-COMVIS-032 · UC-CVREG-23.
 
 ## [Unreleased] - 2026-12-30 — função desligada não prende a OS
 

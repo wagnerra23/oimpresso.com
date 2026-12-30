@@ -661,7 +661,9 @@ export default function Index({
   }
 
   // US-COMVIS-032: com regras de preço, a prévia local não sabe a conta; o servidor confere sozinho meio segundo depois.
-  const semConferencia = regrasDePreco !== null && !conferido && !erro && !salvando && temItemValido && (alterado || !salvo);
+  // Com uma conferência em curso (a do "Salvar" ou a do botão) a automática espera: passando na frente, ela fazia a
+  // resposta da outra ser descartada, e o "Salvar" clicado logo depois de mudar um campo não gravava (UC-CVREG-23).
+  const semConferencia = regrasDePreco !== null && !conferido && !conferindo && !erro && !salvando && temItemValido && (alterado || !salvo);
   const assinatura = semConferencia ? JSON.stringify(montarPayload()) : '';
   useEffect(() => {
     if (assinatura === '') return;
