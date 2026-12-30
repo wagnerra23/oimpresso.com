@@ -571,6 +571,10 @@ const EST={nova:['Nova',PONTO],esp:['Esperando você',PONTO],trab:['A Jana está
 const est=d=>d.s==='sim'||d.s==='nao'?'conc':d.s==='depois'?'adi':d.eq?'trav':d.k==='cham'?'pronta':d.novo?'nova':'esp';
 /* conferência pedida pela pessoa: ela abre uma tarefa, a Jana pesquisa e traz os dados ([W]: "se ele quiser auditar algo abre uma tarefa e a ia pesquisa") */
 const PED=[];
+/* ordem da lista = chegada ([W] 2026-12-30: "é por ordem de chegada os assuntos tudo igual"): o último que chegou em cima; urgente não sobe, concluída não desce e decidir não muda ninguém de lugar.
+   Hora em minutos do dia, negativa = ontem; o que nasce durante o uso recebe a vez seguinte. Decisão sem hora própria chegou no resumo das 6h */
+let vez=1e6;const CHEGA={11:580,12:486,5:-420,8:-600,9:-601,10:-602},chega=d=>CHEGA[d.id]??360-d.id/100,minutos=h=>{const [a,b]=h.split('h');return a*60+ +(b||0);},naVez=x=>x.o??=++vez;
+TAR.forEach((x,i)=>x.o=420-i);ASS.filter(a=>a.h).forEach((a,i)=>a.o=-700-i);
 const semAc=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
 /* a pesquisa é de verdade, sobre os dados que o protótipo tem: procura as palavras do pedido nas tarefas, nos avisos, no que a Jana notou e no que foi combinado em cada módulo, e traz cada achado com a origem */
 const pesquisa=p=>{const pal=[...new Set(semAc(p).split(/[^a-z0-9%]+/).filter(w=>w.length>3&&!/^(confira|conferir|quero|quais|sobre|deste|desta|esse|essa|para|como|todos|todas|acima|abaixo|mais|menos|veja|audite|auditar)$/.test(w)))],bate=x=>pal.filter(w=>semAc(x).includes(w)).length;
@@ -587,8 +591,8 @@ const fila=()=>abertas().filter(d=>aqui(d.id));
 const txt=h=>new DOMParser().parseFromString(String(h||''),'text/html').body.textContent.trim();
 /* resposta de chamado é um assunto da lista, não um aviso flutuante ([W] 2026-12-30). Lê window.CHAMADOS, a mesma lista do botão Reclamar ou sugerir; abrir o assunto marca como lida nos dois */
 const chamadoDe=a=>window.CHAMADOS?.lista.find(x=>x.id===a.ch);
-const chamados=()=>{const C=window.CHAMADOS;if(!C)return;C.lista.filter(x=>x.autor===C.EU&&(x.status==='closed'?x.resposta&&!x.lida:x.aguardando)).forEach(x=>{const k='ch'+x.id,perg=x.status!=='closed',r=perg?x.conversa?.filter(c=>c.eq).pop()?.t||'A equipe precisa de uma informação sua.':x.resposta;let a=ASS.find(y=>y.k===k);if(a&&a.r===r)return;
- if(!a){ASS.push(a={k,ch:x.id,h:1,dia:'Hoje'});CHAT.push({eu:x.texto,as:k});}a.r=r;a.n=perg?'A equipe tem uma pergunta sobre o chamado '+x.id:'Seu chamado '+x.id+' foi respondido';
+let a0=0;const chamados=()=>{const C=window.CHAMADOS;if(!C)return;C.lista.filter(x=>x.autor===C.EU&&(x.status==='closed'?x.resposta&&!x.lida:x.aguardando)).forEach(x=>{const k='ch'+x.id,perg=x.status!=='closed',r=perg?x.conversa?.filter(c=>c.eq).pop()?.t||'A equipe precisa de uma informação sua.':x.resposta;let a=ASS.find(y=>y.k===k);if(a&&a.r===r)return;
+ if(!a){ASS.push(a={k,ch:x.id,h:1,dia:'Hoje',o:a0?++vez:700});CHAT.push({eu:x.texto,as:k});}a.r=r;a.n=perg?'A equipe tem uma pergunta sobre o chamado '+x.id:'Seu chamado '+x.id+' foi respondido';
  CHAT.filter(c=>c.as===k).forEach(c=>delete c.op);CHAT.push({j:'<p><b>'+(perg?'Pergunta':'Resposta')+' da equipe:</b> '+esc(r)+'</p>',as:k,op:[[perg?'Responder':'Ainda não resolveu','rel|'+x.id]]});});};
 const chamadoLido=a=>{const x=a.ch&&chamadoDe(a);if(x&&x.status==='closed'&&!x.lida)window.CHAMADOS.lista=window.CHAMADOS.lista.map(y=>y.id===x.id?{...y,lida:true}:y);};
 const fala=(...m)=>{CHAT.push(...CHEGOU.splice(0));aviso=false;m.forEach(c=>{c.vis=VIS;c.as=c.as||dono(c.ap??(c.ids?.length===1?c.ids[0]:-1))||as;const B=assunto(c.as);if(B&&!B.h&&!B.av&&B.k!=='tudo'){B.ult=1e6+CHAT.length+m.indexOf(c);B.dia='Hoje';B.nv=1;B.up=curto(c.eu||(c.ids?DEC[c.ids[0]].c:txt(c.j)),19);B.nl=c.as!==as&&!c.eu?1:0;}});CHAT.push(...m);const A=assunto(as),u=m.find(c=>c.eu&&c.as===as);if(A.nova&&u){A.n=u.eu;A.nova=0;}};
@@ -615,14 +619,14 @@ const lista=()=>{const e=$('#hs');e.hidden=!hAb;e.classList.toggle('sob',sobrepo
  const marca=e=>'<span class="es '+e+'" title="'+EST[e][0]+'">'+ic(EST[e][1])+'</span>';
  const linha=x=>'<button class="hi ln e-'+x.e+'" '+x.at+(x.on?' aria-current="true"':'')+' title="'+esc(x.mod+': '+x.tit)+' · '+EST[x.e][0]+'"><span class="mi">'+ic(x.ico)+'</span><span class="nm"><span class="so-leitor">'+esc(x.mod)+': </span>'+esc(x.lg||x.tit)+'<span class="so-leitor">'+(x.u?', urgente':x.h?', precisa de você hoje':'')+', '+EST[x.e][0]+'</span></span>'+(x.e==='conc'||x.e==='adi'?'<span class="pi"></span>':pri(x.u,x.h))+marca(x.e)+'</button>';
  const R=[],LUPA='M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M20 20l-4-4';
- PED.forEach((x,i)=>R.push({dia:'Hoje',o:2e9-i,k:'ped',mod:'Conferência',ico:LUPA,c:curto(x.t,20),tit:x.t,e:x.es,at:'data-ped="'+i+'"'}));
- TAR.forEach((x,i)=>R.push({dia:'Hoje',o:1e9-i,k:'jana',mod:'Tarefa da Jana',ico:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z',c:x.c||curto(x.t,20),lg:x.t,tit:x.t+' · '+x.p,e:x.meu?'esp':x.off||pausa?'adi':'trab',at:'data-sub="tarefa|'+i+'"'}));
+ PED.forEach((x,i)=>R.push({dia:'Hoje',o:naVez(x),k:'ped',mod:'Conferência',ico:LUPA,c:curto(x.t,20),tit:x.t,e:x.es,at:'data-ped="'+i+'"'}));
+ TAR.forEach((x,i)=>R.push({dia:'Hoje',o:naVez(x),k:'jana',mod:'Tarefa da Jana',ico:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z',c:x.c||curto(x.t,20),lg:x.t,tit:x.t+' · '+x.p,e:x.meu?'esp':x.off||pausa?'adi':'trab',at:'data-sub="tarefa|'+i+'"'}));
  l.forEach(a=>{if(a.k==='tudo'||a.av)return;
-  if(a.ch){const x=chamadoDe(a);R.push({dia:a.dia,o:700,k:'cham',cv:1,mod:'Chamados',ico:MI.cham,c:curto(a.n,20),tit:a.n,e:x&&x.status!=='closed'&&x.aguardando?'esp':x&&!x.lida&&x.status==='closed'?'nova':'conc',at:'data-as="'+a.k+'"',on:a.k===as});return;}
-  if(a.h){R.push({dia:a.dia,o:-1e9,k:'conv',mod:'Conversa',ico:BAL,c:curto(a.n,20),tit:a.n,e:'conc',at:'data-as="'+a.k+'"',on:a.k===as});return;}
+  if(a.ch){const x=chamadoDe(a);R.push({dia:a.dia,o:a.o,k:'cham',cv:1,mod:'Chamados',ico:MI.cham,c:curto(a.n,20),tit:a.n,e:x&&x.status!=='closed'&&x.aguardando?'esp':x&&!x.lida&&x.status==='closed'?'nova':'conc',at:'data-as="'+a.k+'"',on:a.k===as});return;}
+  if(a.h){R.push({dia:a.dia,o:naVez(a),k:'conv',mod:'Conversa',ico:BAL,c:curto(a.n,20),tit:a.n,e:'conc',at:'data-as="'+a.k+'"',on:a.k===as});return;}
   const b={dia:a.dia||'Hoje',k:a.k,mod:a.n,ico:MI[a.k]||MI._},o=a.ult??0;
-  DEC.filter(d=>a.d?.includes(d.id)&&vejo(d)).sort((x,y)=>(y.u||0)-(x.u||0)||y.h-x.h||x.id-y.id).forEach((d,i)=>R.push({...b,o:o-i/100,c:d.c||curto(d.t,20),tit:d.t,u:d.u,h:d.h,e:est(d),at:'data-tr="'+a.k+'|'+d.id+'"',on:as===a.k&&d.id===atual}));
-  AVS.filter(x=>x.as===a.k).forEach(x=>R.push({...b,dia:'Hoje',o:o+.5,c:x.c||curto(x.t,20),tit:x.t,e:x.l?'conc':'nova',at:'data-as="'+a.k+'"'}));
+  DEC.filter(d=>a.d?.includes(d.id)&&vejo(d)).forEach(d=>R.push({...b,dia:chega(d)<0?'Ontem':'Hoje',o:chega(d),c:d.c||curto(d.t,20),tit:d.t,u:d.u,h:d.h,e:est(d),at:'data-tr="'+a.k+'|'+d.id+'"',on:as===a.k&&d.id===atual}));
+  AVS.filter(x=>x.as===a.k).forEach(x=>R.push({...b,dia:'Hoje',o:minutos(x.h),c:x.c||curto(x.t,20),tit:x.t,e:x.l?'conc':'nova',at:'data-as="'+a.k+'"'}));
   if(a.nv&&!a.d?.length)R.push({...b,o:o+1,c:a.up||a.n,tit:a.up||a.n,e:a.nl?'nova':'conc',at:'data-as="'+a.k+'"',on:a.k===as});});
  const mods=[...new Map(R.filter(x=>x.k!=='conv').map(x=>[x.k,x])).values()];if(FIL&&!R.some(x=>x.k===FIL))FIL='';
  const FUNIL='M4 5h16l-6 7v6l-4 2v-8z',fa=FIL==='conv'?{mod:'Conversas',ico:BAL}:mods.find(x=>x.k===FIL),rot=[FES&&EST[FES][0],fa&&fa.mod].filter(Boolean).join(' · ')||'Tudo';
@@ -634,7 +638,7 @@ const lista=()=>{const e=$('#hs');e.hidden=!hAb;e.classList.toggle('sob',sobrepo
  const pede=novoAs?'<form id="fa"><input class="cp" id="fa-t" maxlength="80" autocomplete="off" aria-label="O que a Jana deve conferir?" placeholder="O que a Jana deve conferir?"></form>':'';if(!novoAs!==!$('#fa'))$('#hn').innerHTML=pede;
  const V=R.filter(x=>(!FIL||x.k===FIL)&&(!FES||x.e===FES)&&(!q||x.k==='conv'||x.cv||(x.mod+' '+x.tit+' '+x.c).toLowerCase().includes(q))),dias={};
  ['Hoje','Ontem'].forEach(d=>dias[d]=[]);V.forEach(x=>(dias[x.dia]??=[]).push(x));
- const corpo=Object.entries(dias).filter(([d,x])=>x.length).map(([d,x])=>'<p class="gh">'+d+'</p>'+x.sort((a,b)=>(a.e==='conc')-(b.e==='conc')||b.o-a.o).map(linha).join('')).join('');
+ const corpo=Object.entries(dias).filter(([d,x])=>x.length).map(([d,x])=>'<p class="gh">'+d+'</p>'+x.sort((a,b)=>b.o-a.o).map(linha).join('')).join('');
  $('#hl').innerHTML=(corpo||'<p class="gh">Nada encontrado.</p>');
  /* título inteiro na linha; o que não cabe some em degradê na borda, como na barra de sessões do Code ([W] 2026-12-30: "degrade"). Alargar a lista pelo divisor mostra mais texto */
  $$('#hl .ln .nm').forEach(n=>n.classList.toggle('dg',n.scrollWidth>n.clientWidth+1));};
@@ -971,7 +975,7 @@ rota();
 window.addEventListener('oi:jana-canal',e=>trocar(e.detail));
 if(window.__janaCanal){trocar(window.__janaCanal);window.__janaCanal=null;}
 DEC[2].s='depois';DEC[2].dp='Daqui a uma semana';CHAT.push({ids:[2],dp:'Daqui a uma semana',n:++seq,vis:VIS,as:'est'});
-chamados();window.addEventListener('oi:chamados',()=>{chamados();lista();if(assunto(as)?.ch)conversa();});
+chamados();a0=1;window.addEventListener('oi:chamados',()=>{chamados();lista();if(assunto(as)?.ch)conversa();});
 atual=abertas()[0].id;conversa();topo();
 termina(TAR[1],25000);
 ligarVoz().catch(()=>{});
