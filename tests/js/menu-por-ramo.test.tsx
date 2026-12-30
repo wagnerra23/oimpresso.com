@@ -88,7 +88,7 @@ describe('onde a página fica no menu', () => {
     expect(repartir(vendas)).toMatchObject({ aVista: 6 });
     expect(repartir({ ...vendas, telas: vendas.telas.slice(3) }).aVista).toBe(6);
   });
-  it('UC-SHELL-35 · a tela fora da faixa não é aba nem vai em Mais, mas o lugar fica marcado e a busca acha', () => {
+  it('UC-SHELL-38 · a tela fora da faixa não é aba nem vai em Mais, mas o lugar fica marcado e a busca acha', () => {
     const novo = structuredClone(MENU);
     novo.topo.push({ chave: 'jana', nome: 'Jana', icone: 'sparkles', acoes: [], telas: [t('Memória', '/ia/memoria', { fora: true }), t('Conversa', '/ia/unica'), t('Alertas', '/ia/alertas')] });
     const jana = novo.topo[1]!;

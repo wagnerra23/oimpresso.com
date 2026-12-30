@@ -223,6 +223,12 @@ last_run: "2026-12-30"
 
 ---
 
+## UC-SHELL-38 · Configuração não é aba do lugar 🧪
+- **Aceite:** Dado uma tela marcada `fora` em `config/menu_novo.php` · Então ela não é aba nem está em "Mais" · E a busca a acha, o
+  lugar dela fica marcado no lado e o endereço abre como antes · E a faixa some quando sobra uma aba só. Na Jana ficam Conversa,
+  Painel, Alertas e Ações; a mesa da equipe fica na Equipe, só para quem a rota deixa entrar.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-38`.
+
 ## [BACKLOG] — prosa honesta, sem id (viram UC quando ganharem teste)
 
 - O 3º modo `hidden` (`⌘⇧\`) foi portado em 2026-09-11 (#7209; até então este item dizia que
@@ -234,7 +240,7 @@ last_run: "2026-12-30"
 
 ## UC-SHELL-27 · O sino mostra o que a pessoa ainda não leu 🧪
 - **Dado** que as rotinas do sistema gravaram notificações para mim (tabela `notifications` do Laravel),
-- **Então** toda tela mostra o sino no pé da barra lateral com o número das não lidas, e a lista abre da mais nova para a mais antiga, com texto, quando e link; só as minhas, nunca as de um colega ou de outra empresa.
+- **Então** toda tela mostra o sino (posição em UC-SHELL-35) com o número das não lidas, e a lista abre da mais nova para a mais antiga, com texto, quando e link; só as minhas, nunca as de um colega ou de outra empresa.
 - **Teste:** `tests/Feature/Shell/SinoContratoTest.php` e `tests/js/shell-sino.test.tsx` — `UC-SHELL-27`.
 
 ## UC-SHELL-28 · Marcar todas como lidas 🧪
@@ -271,8 +277,16 @@ last_run: "2026-12-30"
 - **Então** a contagem do Atendimento no menu se atualiza com um único pedido, mesmo com várias mensagens seguidas. Na Caixa o layout não repete o pedido que ela já faz.
 - **Teste:** `tests/js/tempo-real.test.tsx` — `UC-SHELL-34`.
 
-## UC-SHELL-35 · Configuração não é aba do lugar 🧪
-- **Aceite:** Dado uma tela marcada `fora` em `config/menu_novo.php` · Então ela não é aba nem está em "Mais" · E a busca a acha, o
-  lugar dela fica marcado no lado e o endereço abre como antes · E a faixa some quando sobra uma aba só. Na Jana ficam Conversa,
-  Painel, Alertas e Ações; a mesa da equipe fica na Equipe, só para quem a rota deixa entrar.
-- **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-35`.
+## UC-SHELL-35 · O sino fica no topo da barra lateral 🧪
+- **Então** o sino é um ícone com o número, ao lado do nome da empresa; na barra recolhida fica logo abaixo dele, e no celular com o menu por ramo vai para a barra fixa do alto, ao lado da busca. Não há mais sino no pé da barra.
+- **Por quê:** no pé ele virava só um ícone no fim da tela em monitor de até 1280px; decisão [W] 2026-12-30 depois de pesquisa (Notion e Attio põem no topo da barra lateral).
+- **Teste:** `tests/js/shell-sino.test.tsx` — `UC-SHELL-35`.
+
+## UC-SHELL-36 · Clicar num aviso marca só ele · `[T0]` 🧪
+- **Quando** eu clico num aviso não lido,
+- **Então** só ele vira lido e o número cai em um; o id de um aviso de outra pessoa não marca nada.
+- **Teste:** `tests/Feature/Shell/SinoContratoTest.php` e `tests/js/shell-sino.test.tsx` — `UC-SHELL-36`.
+
+## UC-SHELL-37 · O número é o que a lista mostra, e abrir não apaga 🧪
+- **Então** o número conta só os avisos que a lista sabe mostrar; a lista vem de 20 em 20, com "Ver mais antigas"; e abrir o sino, o novo ou o das telas antigas, não marca nada como lido. No sino antigo quem marca é "Marcar todas como lidas".
+- **Teste:** `tests/Feature/Shell/SinoContratoTest.php` e `tests/js/shell-sino.test.tsx` — `UC-SHELL-37`.

@@ -210,7 +210,7 @@ it('UC-SHELL-20 · o que o menu de hoje mostra a quem a rota barra não entra no
     ['job_sheet.view_all', '/pos/create?sub_type=repair', 'repair.create'],
 ]);
 
-it('UC-SHELL-35 · na faixa da Jana não há configuração nem decisão, e a busca ainda acha essas telas', function () {
+it('UC-SHELL-38 · na faixa da Jana não há configuração nem decisão, e a busca ainda acha essas telas', function () {
     $pessoa = ramoEntrar($this);
     ramoLigar($this);
     $lugares = collect(ramoShell()['menu_novo']['topo'])->keyBy('chave');
@@ -222,7 +222,7 @@ it('UC-SHELL-35 · na faixa da Jana não há configuração nem decisão, e a bu
         ->and($telas->pluck('href')->all())->not->toContain('/forja/aprovacoes');
 });
 
-it('UC-SHELL-35 · a mesa da equipe fica na Equipe, fora das abas, só para quem a rota deixa entrar', function () {
+it('UC-SHELL-38 · a mesa da equipe fica na Equipe, fora das abas, só para quem a rota deixa entrar', function () {
     $hoje = [['label' => 'Equipe', 'href' => '/forja/trabalho', 'group' => 'plataforma']];
     $mesa = function (array $permissoes) use ($hoje) {
         $menu = ramoMontar($this, ramoEntrar($this, $permissoes), $hoje);
