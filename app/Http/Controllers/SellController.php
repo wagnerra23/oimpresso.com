@@ -1229,7 +1229,7 @@ class SellController extends Controller
             'businessLocations'    => $business_locations,
             'blAttributes'         => $bl_attributes,
             'defaultLocation'      => $default_location,
-            'walkInCustomer'       => $walk_in_customer,
+            'walkInCustomer'       => \App\Services\Loja\ArquivosDaTela::clienteDaTela($walk_in_customer),
             // US-SELL-079 — resgate de pontos de fidelidade (null = escondido).
             'pontosFidelidade'     => \App\Services\Sells\ResgatePontosFidelidade::propsDaTela((int) $business_id),
             'paymentTypes'         => app(\App\Services\Sells\FormaDePagamento::class)->nomesParaEscolher($payment_types, (int) $business_id),
@@ -3719,6 +3719,8 @@ class SellController extends Controller
                 // UC-SEDIT-40: volta ao salvar, para avisar quando outra pessoa mudou a venda no meio.
                 'versao' => \App\Support\MesmaVersao::doLancamento((int) $business_id, (int) $id),
                 'headline' => $headline,
+                // UC-V459: a busca mostra o nome que a empresa deu ao campo personalizado.
+                'nomesDosCampos' => \App\Domain\Produto\NomesDosCampos::daBusca(),
                 'form' => Inertia::defer($formPayload),
                 'permissions' => [
                     'editPrice' => (bool) $edit_price,

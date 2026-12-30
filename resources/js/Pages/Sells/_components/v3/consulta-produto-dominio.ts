@@ -2,6 +2,7 @@
  * Regras da consulta "Consultar produto… F3" (UC-V454 e UC-V455): o que a busca pede ao servidor e
  * qual código de fábrica a linha mostra. Nenhum número muda: preço e estoque são os da busca.
  */
+import { juntarCamposDaBusca } from '@/Lib/campos-da-busca';
 import { parametrosDaBusca } from './tabela-preco-dominio';
 
 /** Quantos produtos a consulta mostra. A busca pede um a mais, para saber se ficou produto de fora. */
@@ -15,10 +16,10 @@ export function buscaPronta(termo: string, categoria: string): boolean {
   return termo.trim().length >= 2 || categoria !== '';
 }
 
-/** Os parâmetros de `/products/list` para o passo 2 e o F3: também acha pelo código de fábrica. */
-export function parametrosDaConsulta(termo: string, locationId: number, tabelaId: number | null, categoria: string): URLSearchParams {
+/** Os parâmetros de `/products/list` para o passo 2 e o F3: os campos que o operador marcou (UC-V459), mais o código de fábrica. */
+export function parametrosDaConsulta(termo: string, locationId: number, tabelaId: number | null, categoria: string, campos: string[]): URLSearchParams {
   const q = parametrosDaBusca(termo.trim(), locationId, tabelaId);
-  for (const campo of ['name', 'sku', 'codigo_fabrica']) q.append('search_fields[]', campo);
+  juntarCamposDaBusca(q, campos).append('search_fields[]', 'codigo_fabrica');
   if (categoria) q.set('categoria_id', categoria);
   q.set('limite', String(LIMITE_DA_CONSULTA + 1));
   return q;
