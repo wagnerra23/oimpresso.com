@@ -44,5 +44,5 @@ interface CobrancaDoApp
      *
      * @throws FalhaCobranca nao_encontrado | nao_cancelavel | sem_configuracao | provedor_indisponivel
      */
-    public function cancelar(int $businessId, int $cobrancaId, string $motivo = 'Cancelada pelo app', ?int $userId = null): void;
+    public function cancelar(int $businessId, int $cobrancaId, string $motivo = 'Cancelada pelo app', ?int $userId = null, string $canal = 'app'): void;
 }

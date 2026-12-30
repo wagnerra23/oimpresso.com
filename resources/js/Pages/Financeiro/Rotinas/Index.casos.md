@@ -10,7 +10,7 @@ last_run: "2026-12-30"
 
 # Casos de Uso & Aceite — Rotinas do Financeiro
 
-> **Âncora:** US-FIN-100, US-FIN-101, US-FIN-112, US-FIN-113, US-FIN-115 e US-FIN-118 do [SPEC do Financeiro](../../../../../memory/requisitos/Financeiro/SPEC.md).
+> **Âncora:** US-FIN-100, US-FIN-101, US-FIN-112, US-FIN-113, US-FIN-114, US-FIN-115 e US-FIN-118 do [SPEC do Financeiro](../../../../../memory/requisitos/Financeiro/SPEC.md).
 >
 > **Status:** ✅ passa (prova no manifesto) · 🧪 em teste/prova parcial · ⬜ não verificado · ❌ quebrou.
 
@@ -150,4 +150,10 @@ last_run: "2026-12-30"
 - **Persona:** Dono da empresa.
 - **Aceite:** Dado a trilha ligada · Quando desfaço um recebimento ou faço uma rotina · Então a trilha guarda o motivo e a rotina feita, e mostra conta, situação e valor em palavras, sem código; o aviso diz o que foi feito; a lista de vencidas marca a que já está separada para protesto; dividir entre centros soma os percentuais na tela.
 - **Teste:** HistoricoEAlcadaContratoTest; tela: `tests/js/financeiro-rotinas.test.tsx`.
+- **Status: 🧪**
+
+## UC-FROT-24 · Uma dívida, uma cobrança `[must]`
+- **Persona:** Eliana [E].
+- **Aceite:** Dado um cartão ainda vivo, ou sem resposta, de uma conta · Quando pede boleto dela em outro banco, do que falta dela ou do grupo que a juntou · Então não sai antes de cancelar o cartão; sem cartão, sai como sempre.
+- **Teste:** UmaDividaUmaCobrancaContratoTest.
 - **Status: 🧪**

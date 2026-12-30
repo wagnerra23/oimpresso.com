@@ -330,6 +330,8 @@ tests/js/connector-*.test.tsx
 # Etiqueta do preparo e relatório com período (UC-SUPRI-162 e 166)
 tests/js/etiqueta-do-preparo.test.tsx
 tests/js/suprimentos-periodo.test.tsx
+tests/js/cobranca-cancelar.test.tsx
+tests/js/cobranca-no-banco.test.tsx
 tests/js/cliente-pagamentos-abrir.test.tsx
 tests/js/custo-escondido.test.tsx
 tests/js/purchase-editar-sem-perda.test.tsx

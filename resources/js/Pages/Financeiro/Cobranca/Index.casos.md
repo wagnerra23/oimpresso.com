@@ -8,6 +8,7 @@ owner: wagner
 last_run: "2026-12-30"
 ---
 
+> ℹ️ **`last_run` segue 2026-12-30 (G-6): nascem UC-COB-26 e 37 (cancelar pelo detalhe e o Pix do Inter).** O detalhe tem um botão de cancelar só, em qualquer banco. Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` segue 2026-12-30 (G-6): nascem UC-COB-32..36 (C6 no detalhe e conta certa).** No `Index.tsx` muda só a permissão de cancelar, que passa para o detalhe. Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` 2026-12-29 → 2026-12-30 (G-6): nascem UC-COB-27..31 (cancelar).** O `Index.tsx` não muda; a regra é do servidor e vale também para o aplicativo. Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` 2026-12-24 → 2026-12-29 (G-6): nasce UC-COB-25.** O `Index.tsx` mudou no #13426 (UC-COB-24). Os demais UCs foram relidos, não reexecutados.
@@ -218,6 +219,10 @@ Pedido [W] 2026-12-24: a troca de arquivos fluida para quem usa ("Construir a te
 - **Aceite:** Dado uma conta com banco ligado e outra sem · Quando abro a "Nova cobrança" · Então só a primeira aparece em "Conta destino" e já vem escolhida. Sem nenhuma conta com banco ligado, não dá para avançar.
 - **Teste:** `Modules/Financeiro/Tests/Feature/ContaParaBoletoContratoTest.php` (MySQL) · `tests/js/cobranca-nova-valor-ptbr.test.tsx`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
+## UC-COB-26 · Cancelar a cobrança pelo computador, e não ficar preso a uma que já não existe `[must]`
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/UmaDividaUmaCobrancaContratoTest` · `Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest` · `tests/js/cobranca-cancelar.test.tsx`)
+Dado uma cobrança em aberto, ou um cartão que ficou sem resposta do banco · Quando quem tem a permissão de cancelar abre o detalhe, escreve o motivo e confirma · Então ela é cancelada no banco e o log guarda quem, por quê e que foi pela tela. É um botão só, em qualquer banco; no C6 vale também o UC-COB-34. Sem a permissão o botão não aparece e o envio responde 403. Se o banco não confirmar, nada muda e a mensagem diz por quê. Cobrança já apagada no painel do Asaas é solta depois de ele confirmar que não existe; com a chave de outra conta, fora do ar, já paga ou com parcela viva, não. Boleto por arquivo não mostra o botão. Cobrança de outra empresa responde 404.
 
 ## UC-COB-27 · Cobrança que o cliente já pagou não é cancelada `[must]`
 - **Origem:** US-FIN-116. O aviso do banco pode chegar depois do pagamento, e até lá a cobrança aparece em aberto aqui.

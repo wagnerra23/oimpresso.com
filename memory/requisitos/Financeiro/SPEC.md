@@ -3154,6 +3154,34 @@ O aviso de pagamento pode chegar depois do pagamento. Antes de cancelar, o siste
 - [x] O pagamento que chega depois da venda cancelada vira pendência e alerta, uma vez só, também no boleto da conta e na cobrança já cancelada.
 - [x] Dar como perda a mensalidade que o cliente já pagou é recusado com esse motivo.
 
+### US-FIN-114 · A mesma dívida tem uma cobrança, e a que segura tem saída no computador — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php` · `Modules/Financeiro/Services/CartaoParceladoDoTitulo.php` · `Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php` · `Modules/PaymentGateway/Services/PaymentGatewayService.php` · `Modules/PaymentGateway/Services/CobrancaDoAppGateway.php` · `Modules/PaymentGateway/Services/Drivers/AsaasDriver.php` · `Modules/Financeiro/Http/Controllers/CobrancaNoBancoController.php` · `resources/js/Pages/Financeiro/Cobranca/_components/AcoesNoBanco.tsx`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/UmaDividaUmaCobrancaContratoTest.php` · `tests/js/cobranca-cancelar.test.tsx`
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor já gravado muda. Uma dívida tem uma cobrança viva.
+
+| Situação | Resultado |
+|---|---|
+| Conta de 90,00 com cartão sem resposta do Asaas, 40,00 recebidos e boleto pedido para os 50,00 | uma cobrança viva; o boleto só sai depois de cancelar o cartão |
+| Conta de 90,00 com cartão vivo, juntada com outra de 10,00, e boleto pedido para o grupo | uma cobrança viva; o boleto do grupo só sai depois de cancelar o cartão |
+| Cartão de 90,00 sem resposta do Asaas e boleto pedido no Inter ou na Cora | uma cobrança viva; quem recebeu o pedido é perguntado antes |
+| Cobrança já apagada no painel do Asaas | cancela, depois de o Asaas confirmar que ela não existe |
+
+**Muda para todas as empresas:** o botão de cancelar da Cobrança no computador, que o C6 já tem (UC-COB-34), vale em qualquer banco, para quem tem a permissão de cancelar no banco, a mesma do aplicativo. O resto só vale para quem pediu cartão em parcelas.
+
+**Fica de fora:** boleto por arquivo não tem o botão, porque nele o cancelamento só vale quando o arquivo chega ao banco.
+
+**Aceite:**
+- [x] O restante de uma conta e o grupo que juntou contas respeitam o cartão que ficou na conta de antes.
+- [x] O cartão sem resposta segura a cobrança de qualquer banco, e só o Asaas dizendo que ele não existe solta.
+- [x] Cancelar pede permissão própria e motivo, e registra quem cancelou e por onde.
+- [x] Chave de outra conta, Asaas fora do ar, já paga ou com parcela viva não soltam, e a mensagem diz por quê.
+- [x] Multi-tenant Tier 0: cobrança de outra empresa responde 404 e o banco não é chamado.
+
 ### US-FIN-110 · ICMS-ST cobrado na venda não é receita na DRE, em todas as empresas — **P1**
 
 > owner: — · priority: p1 · status: done · type: story

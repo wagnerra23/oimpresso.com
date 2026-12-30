@@ -4980,7 +4980,7 @@
       "type": "component",
       "module": "Financeiro",
       "name": "CobrancaNoBancoController",
-      "desc": "UC-COB-32..34 detalhe da Cobrança direto no banco: 2ª via, consultar e cancelar o boleto do C6"
+      "desc": "UC-COB-32..34 detalhe da Cobrança direto no banco: 2ª via e consultar no C6, cancelar em qualquer banco"
     },
     {
       "id": "component:Financeiro/ConciliacaoController",

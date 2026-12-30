@@ -97,7 +97,7 @@ class CobrancaController extends Controller
 
             // Só para quem pode trocar arquivos com o banco: a faixa do dia e o atalho da tela guiada do Inter.
             'podeTrocarArquivos' => (bool) $request->user()?->can('trocar-arquivos-com-o-banco'),
-            // UC-COB-34: só quem pode vê o botão de cancelar no banco; a rota confere de novo.
+            // UC-COB-26 e 34: só quem pode vê o botão de cancelar no banco; a rota confere de novo.
             'podeCancelarNoBanco' => (bool) $request->user()?->can(CobrancaNoBancoController::PERMISSAO_CANCELAR),
 
             // Defer props caras (Inertia::defer DEFAULT — RUNBOOK pattern)

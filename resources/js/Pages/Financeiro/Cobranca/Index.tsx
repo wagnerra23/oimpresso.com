@@ -60,7 +60,7 @@ interface Props {
   pagamentosSemDestino?: PagamentosSemDestinoProps;
   /** Quem pode trocar arquivos com o banco: a faixa do dia e o atalho direto da tela guiada. */
   podeTrocarArquivos?: boolean;
-  /** UC-COB-34: mostra o botão de cancelar no banco. */
+  /** UC-COB-26 e 34: mostra o botão de cancelar no banco. */
   podeCancelarNoBanco?: boolean;
   arquivosInter?: ArquivosInter[];
 }
