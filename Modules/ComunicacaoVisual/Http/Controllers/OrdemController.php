@@ -247,7 +247,8 @@ class OrdemController extends Controller
 
     /**
      * Por que a OS não pode ir para `$etapa` agora; null = pode. Arte e sinal (US-COMVIS-082), material guardado para outra OS (085), parada pelo cliente
-     * (UC-CVDIA-09), impressão em andamento (UC-CVBXA-09), instalação sem comprovante (UC-CVJOR-05), serviço no terceiro (US-COMVIS-027) e entrega em partes (028).
+     * (UC-CVDIA-09), impressão em andamento (UC-CVBXA-09), instalação sem comprovante (UC-CVJOR-05), serviço no terceiro (US-COMVIS-027), peça do
+     * cliente (037) e entrega em partes (028). Trava que é de uma função só vale com a função ligada na empresa: desligada, a OS não fica presa.
      */
     private function oQueSegura(int $biz, Os $ordem, string $etapa): ?string
     {
@@ -283,14 +284,17 @@ class OrdemController extends Controller
                 return $e->getMessage();
             }
         }
+        // As três travas abaixo são de uma função cada (UC-CVMUD-24..26). Com a função desligada a rota que daria baixa
+        // responde 404, então a pendência que ficou no banco não segura mais nada; o registro fica e volta a valer ao ligar.
+        $ligada = fn (string $funcao): bool => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, $funcao);
         if (in_array($etapa, ['entrega', 'instalacao', 'concluida'], true)
-            && ($fora = app(\Modules\ComunicacaoVisual\Services\ServicoDeTerceiro::class)->pendentes($biz, $os)) !== []) {
+            && ($fora = app(\Modules\ComunicacaoVisual\Services\ServicoDeTerceiro::class)->pendentes($biz, $os)) !== [] && $ligada('terceiros')) {
             return 'Ainda está com o terceiro: '.implode(', ', $fora).'. Registre a volta antes de seguir.';
         }
-        if ($etapa === 'concluida' && ($aqui = app(\Modules\ComunicacaoVisual\Services\PecasDoCliente::class)->naGrafica($biz, $os)) !== []) {
+        if ($etapa === 'concluida' && ($aqui = app(\Modules\ComunicacaoVisual\Services\PecasDoCliente::class)->naGrafica($biz, $os)) !== [] && $ligada('pecas_do_cliente')) {
             return 'O cliente deixou aqui: '.implode(', ', $aqui).'. Registre a devolução antes de entregar.';
         }
-        if ($etapa === 'concluida' && ($falta = app(\Modules\ComunicacaoVisual\Services\EntregasDaOs::class)->faltaParaConcluir($biz, $os)) !== []) {
+        if ($etapa === 'concluida' && ($falta = app(\Modules\ComunicacaoVisual\Services\EntregasDaOs::class)->faltaParaConcluir($biz, $os)) !== [] && $ligada('entregas')) {
             return 'Falta entregar '.implode(', ', $falta).'.';
         }
 

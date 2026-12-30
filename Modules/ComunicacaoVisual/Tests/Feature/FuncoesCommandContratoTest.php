@@ -14,7 +14,7 @@ use Tests\Support\WithSeededTenant;
 
 /**
  * Ligar e desligar as funções da gráfica por empresa, pelo comando (UC-CVMUD-16, `Ordem.casos.md`), e as que ficam
- * ligadas em quem tem o pacote e nunca escolheu (UC-CVMUD-20..24).
+ * ligadas em quem tem o pacote e nunca escolheu (UC-CVMUD-20..23 e 27).
  * Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4: o teste nunca usa "todas" para gravar.
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class, WithSeededTenant::class);
@@ -169,7 +169,7 @@ it('UC-CVMUD-23 cada função está numa lista só, só de tela ou das que agem 
 });
 
 // @covers-us US-COMVIS-088
-it('UC-CVMUD-24 a publicação liga as funções que agem sozinhas em quem tem o pacote e nunca escolheu, respeita quem escolheu e se desfaz', function () {
+it('UC-CVMUD-27 a publicação liga as funções que agem sozinhas em quem tem o pacote e nunca escolheu, respeita quem escolheu e se desfaz', function () {
     DB::table('comvis_recursos')->whereIn('business_id', [$this->biz->id, $this->outra->id])->delete();
     $funcoes = app(RecursosDaGrafica::class);
     $sozinhas = array_keys(RecursosDaGrafica::AGEM_SOZINHAS);

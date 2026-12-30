@@ -314,7 +314,7 @@ export default function ChannelsIndex({ channels, availableTypes }: Props) {
     <div className="p-4 space-y-4">
       <PageHeader
         leading={<Plug className="h-5 w-5 text-primary" aria-hidden="true" />}
-        title="Canais de Atendimento"
+        title="Canais"
         subtitle="Cadastre números de WhatsApp; Instagram, e-mail e Mercado Livre chegam em breve. As conversas caem na Caixa unificada."
         actions={<PageHeaderPrimary label="Adicionar canal" onClick={() => {
           setSaidaPadrao(!(channels ?? []).some((c) => c.handles_outbound_default));

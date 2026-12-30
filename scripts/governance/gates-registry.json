@@ -721,7 +721,7 @@
       "promote_by_razao": "0 falhas em >=100 runs (medido 2026-08-05) — eixo de autorização de UI, quality. (prazo anterior: 2026-07-26; decisão [W] 2026-08-05, ADR 0369 §Decisão)"
     },
     "casos-results-publish.yml": {
-      "nome": "Casos results publish — colhe o JUnit das lanes (que já emitem --log-junit) e aterrissa o veredito por-UC em scripts/casos-test-results.json, fonte do G-7 do casos-gate; auto-PR + auto-merge (main protegido = GH013)",
+      "nome": "Casos results publish — colhe o JUnit das lanes (que já emitem --log-junit) e aterrissa o veredito por-UC em scripts/casos-test-results.json, fonte do G-7 do casos-gate; auto-PR + auto-merge (main protegido = GH013); no fim, publica o artifact `pacote-auditoria` com a origem de cada frente, o resumo por arquivo, as verificações do commit e a lista de critérios (US-GOV-064)",
       "classe": "automacao",
       "terminal": "cron",
       "anchor": "ADR 0264 (G-7: Status do UC vem do veredito REAL do teste) · custo medido 2026-07-16: manifesto alimentado À MÃO fazia exec_backed_pct medir CADÊNCIA DE BOOKKEEPING, não qualidade — UC-F04/UC-F05 com Pest verde na lane required financeiro-pest valiam 0, e UC-S02 (vetor da venda inflada ×100k, fix #2279) idem; colheita real dos 7 JUnits: 15 → 25 UCs (10% → 17%)"

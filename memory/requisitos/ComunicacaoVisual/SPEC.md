@@ -1400,9 +1400,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVMUD-09.
+> Contrato: UC-CVMUD-09, 24.
 
-**Aceite:** Custo no custo real da OS, prazo, defeito com reenvio; serviço fora segura a saída.
+**Aceite:** Custo no custo real da OS, prazo, defeito com reenvio; serviço fora segura a saída enquanto a função está ligada. Desligada, a OS segue e o registro fica.
 
 ### US-COMVIS-028 · Entrega em partes com etiqueta por volume — **P1**
 
@@ -1413,9 +1413,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVMUD-10, 14.
+> Contrato: UC-CVMUD-10, 14, 25.
 
-**Aceite:** Saldo por peça, avaria volta a faltar, etiqueta "1 de 3", prateleira e dias de espera da peça pronta.
+**Aceite:** Saldo por peça, avaria volta a faltar, etiqueta "1 de 3", prateleira e dias de espera da peça pronta. Com entrega registrada, a OS só conclui sem nada faltando enquanto a função está ligada. Desligada, a OS segue e o que saiu continua registrado.
 
 ### US-COMVIS-029 · Pendências antes de instalar — **P1**
 
@@ -1540,11 +1540,11 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Implementado em:** `Modules/ComunicacaoVisual/Services/PecasDoCliente.php`
 
-**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php` (lane `verticais-pest.yml`).
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVDIA-05.
+> Contrato: UC-CVDIA-05 e UC-CVMUD-26.
 
-**Aceite:** Estado conferido na entrada, dano registrado, e a OS não conclui sem a devolução.
+**Aceite:** Estado conferido na entrada, dano registrado, e a OS não conclui sem a devolução enquanto a função está ligada. Desligada, a OS segue e a peça continua registrada.
 
 ---
 
@@ -1962,9 +1962,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/EquipeDeRuaContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVRUA-11 e 17.
+> Contrato: UC-CVRUA-11, 17 e 35.
 
-**Aceite:** Sem o sim do cliente nada é cobrado; com ele, entra na venda da OS uma vez só.
+**Aceite:** Sem o sim do cliente nada é cobrado; com ele, entra na venda da OS uma vez só. Com a função desligada, o link responde 404 para abrir e para responder, e o que já foi aceito continua na venda.
 
 ---
 

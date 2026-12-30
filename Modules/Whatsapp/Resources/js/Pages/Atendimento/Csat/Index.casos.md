@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do gestor + critério de aceite verificável (Dado/Quando/Então)
 por_que: é leitura de satisfação de clientes de UM business — o filtro de tenant e o caráter somente-leitura são o que não pode regredir.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-30"
 ---
+
+> ⚠️ **2026-12-30 (G-6) — só forma.** O título da tela passou a repetir o rótulo da aba do Atendimento. Nenhum comportamento dos UCs mudou; eles não foram reexecutados por causa desta nota.
 
 # Casos de Uso & Aceite — Dashboard CSAT
 

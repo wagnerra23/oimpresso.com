@@ -61,7 +61,7 @@ final class PecasDoCliente
         return $this->mudar($businessId, $id, ['devolvida_a' => mb_substr(trim($aQuem), 0, 120), 'devolvida_em' => now()]);
     }
 
-    /** Peças que ainda estão na gráfica: a OS não conclui com elas aqui. @return list<string> */
+    /** Peças que ainda estão na gráfica: com a função ligada, a OS não conclui com elas aqui (UC-CVMUD-26). @return list<string> */
     public function naGrafica(int $businessId, int $osId): array
     {
         return DB::table('comvis_pecas_do_cliente')->where('business_id', $businessId)->where('os_id', $osId)->whereNull('devolvida_em')->orderBy('id')->pluck('descricao')->all();

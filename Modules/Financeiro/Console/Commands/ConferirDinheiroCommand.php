@@ -166,10 +166,6 @@ class ConferirDinheiroCommand extends Command
     /** @return Collection<int, User> */
     public static function equipe(): Collection
     {
-        $acesso = app(SupportAccessService::class);
-
-        // SUPERADMIN: rotina de plataforma sem sessão; a empresa operadora vem do config, nunca do chamador.
-        return User::query()->where('business_id', $acesso->operatorBusinessId())->where('status', 'active')->get()
-            ->filter(fn (User $u) => trim((string) $u->username) !== '' && $acesso->isSuperadmin($u))->values()->toBase();
+        return app(SupportAccessService::class)->equipeDaPlataforma();
     }
 }
