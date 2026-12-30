@@ -9,6 +9,7 @@ import { usePage } from '@inertiajs/react';
 import { Bell } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
+import { Inline } from '@/Components/layout';
 import { Popover, PopoverContent, PopoverTrigger } from '@/Components/ui/popover';
 
 interface PropsCompartilhadas {
@@ -130,12 +131,12 @@ export default function Sino({ compacto = false }: { compacto?: boolean }) {
         </button>
       </PopoverTrigger>
       <PopoverContent side="right" align="end" className="w-96 max-w-[92vw] p-0" data-contract="shell-sino-lista">
-        <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+        <Inline justify="between" gap={2} className="border-b border-border px-3 py-2">
           <strong className="text-sm">Notificações</strong>
           <Button type="button" variant="ghost" size="sm" disabled={n === 0} onClick={lerTudo}>
             Marcar todas como lidas
           </Button>
-        </div>
+        </Inline>
         <div className="max-h-[60vh] overflow-auto" aria-live="polite">
           {falhou && <p role="alert" className="px-3 py-4 text-sm text-destructive">Não foi possível carregar. Tente de novo.</p>}
           {!falhou && itens === null && <p className="px-3 py-4 text-sm text-muted-foreground">Carregando…</p>}
