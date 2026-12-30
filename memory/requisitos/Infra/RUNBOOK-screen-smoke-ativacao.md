@@ -71,6 +71,27 @@ Esperado: `detect` (should_smoke+infra_ready true) → `smoke` (screenshots + re
 
 ---
 
+## 3b. Tela alterada sem rota em `routes.json` (NÃO MEDIDO)
+
+| Telas alteradas no deploy | O que o smoke abre | Job |
+|---|---|---|
+| todas com rota | todas, mais as `nav_critical` | conforme o veredito |
+| parte com rota, parte sem | as que têm rota, mais as `nav_critical` | **vermelho**: o resumo traz o veredito das medidas e a lista das NÃO MEDIDAS |
+| nenhuma com rota | nada | **vermelho**, NÃO MEDIDO |
+
+O vermelho por tela sem rota é proposital (fail-closed do #7648). Até 30/12/2026 uma única tela sem rota impedia abrir também as que tinham. Teste: `node scripts/screen-smoke/smoke-diff-misto.test.mjs`.
+
+**Medição (26 a 30/12/2026, logs do GitHub):** o passo executou 25 vezes. Uma abriu a lista inteira (`routes.json` ou o workflow mudou) e 24 pararam em NÃO MEDIDO. Nessas 24 houve 155 arquivos distintos sem rota: 80 telas e 75 componentes (`_components/`, `_shared/`, `_drawer/` etc.), que não têm URL própria. Em 6 das 24 havia tela com rota que deixou de ser aberta.
+
+**Antes de incluir uma rota, confira duas coisas:**
+
+1. Ela existe em produção: `php artisan route:list --method=GET --json` (só leitura).
+2. A conta do smoke consegue abri-la (depende do pacote e da permissão da empresa de teste dela). Rota existir não basta: no run 52805404333, 16 das 42 rotas da lista deram QUEBRADO porque responderam 403 (15) ou 404 (1) a essa conta. Uma rota assim troca um NÃO MEDIDO honesto por uma acusação falsa de tela quebrada.
+
+O job `smoke` tem teto de 20 minutos. As 42 rotas levaram cerca de 8 min 30 s em 30/12/2026.
+
+---
+
 ## 4. Desligar / ajustar (sem deploy de código)
 
 - **Pausar:** `gh variable set SCREEN_SMOKE_ENABLED --body false` (ou deletar). Volta a dormente; `detect` emite `::warning::`.

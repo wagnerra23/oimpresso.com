@@ -16,10 +16,11 @@
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { selectSmokeRoutes, clientesDa, alertasPorCliente } from './select-routes.mjs';
 import { vereditoDaRota, segundosDeEspera, ehRecusaEsperada, motivoDaVisao } from './veredito.mjs';
 
-const HERE = path.dirname(new URL(import.meta.url).pathname);
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(fs.readFileSync(path.join(HERE, 'routes.json'), 'utf8'));
 
 const BASE = process.env.SMOKE_BASE_URL || cfg.base_url || 'https://oimpresso.com';
@@ -70,6 +71,12 @@ const log = (...a) => console.log('[smoke]', ...a);
 // __MANUAL__ → todas · __NAV__ → só nav_critical · lista de .tsx → nav_critical + as
 // rotas cujo `source` está na lista. Page sem rota declarada é NÃO MEDIDO e falha; abrir
 // só as nav_critical não prova a tela que disparou o workflow.
+// Diff misto (parte com rota, parte sem): as que têm rota SÃO abertas e o job segue vermelho
+// pelas outras. Até 2026-12-30 uma tela sem rota impedia a medição de todas.
+
+function erroNaoMedido(unmatched) {
+  console.error(`[smoke] ::error::NAO MEDIDO: ${unmatched.length} arquivo(s) alterado(s) sem rota exata. O fallback nav_critical não prova essas telas: ${unmatched.join(', ')}`);
+}
 
 async function login(context) {
   if (!USER || !PASS) return false;
@@ -194,7 +201,7 @@ async function run() {
   log(`SCREENS=${SCREENS} → ${routes.length} rota(s):`, routes.map((r) => r.label).join(', '));
   fs.mkdirSync(OUT, { recursive: true });
 
-  if (selection.unmatched.length) {
+  if (selection.unmatched.length && !selection.doDiff) {
     const summaryPath = path.join(OUT, `smoke-${RUN_ID}.md`);
     const lines = [
       `# Smoke visual pós-deploy — run ${RUN_ID}`,
@@ -207,9 +214,10 @@ async function run() {
     ];
     fs.writeFileSync(summaryPath, lines.join('\n'));
     if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n'));
-    console.error(`[smoke] ::error::NAO MEDIDO: ${selection.unmatched.length} arquivo(s) alterado(s) sem rota exata. O fallback nav_critical não prova essas telas: ${selection.unmatched.join(', ')}`);
+    erroNaoMedido(selection.unmatched);
     process.exit(1);
   }
+  if (selection.unmatched.length) log(`diff misto: ${selection.doDiff} rota(s) do diff serão medidas; ${selection.unmatched.length} arquivo(s) sem rota ficam NÃO MEDIDOS e reprovam o job no fim`);
 
   const browser = await chromium.launch();
   const context = await browser.newContext({ locale: 'pt-BR', ignoreHTTPSErrors: false });
@@ -347,7 +355,7 @@ async function run() {
     ``,
     `- **quando:** ${TS}`,
     `- **base:** ${BASE} · **login:** ${loggedIn ? 'ok' : 'não'} · **modelo:** ${MODEL}`,
-    `- **veredito geral:** ${worst === 'LIMITADO' ? '🟡 LIMITADO' : worst}${skipped.length ? ` · ⚠️ ${skipped.length} rota(s) NAO exercida(s) — canario` : ''}`,
+    `- **veredito geral:** ${worst === 'LIMITADO' ? '🟡 LIMITADO' : worst}${skipped.length ? ` · ⚠️ ${skipped.length} rota(s) NAO exercida(s) — canario` : ''}${selection.unmatched.length ? ` · NÃO MEDIDO: ${selection.unmatched.length} arquivo(s) sem rota` : ''}`,
     ...(limitadas.length ? [`- **🟡 LIMITADO (HTTP 429, não medidas — não são telas quebradas):** ${limitadas.length} de ${results.length}: ${limitadas.map((r) => r.label).join(', ')}`] : []),
     ...(semPacotes.length ? [`- **🟡 SEM-PACOTE (não medidas, isto não é verde):** ${semPacotes.length} de ${results.length}: ${semPacotes.map((r) => `${r.label} (${r.sem_pacote.pacotes.join(' + ')})`).join(', ')}`] : []),
     ...(semJuizo.length ? [`- **🟡 juízo visual NÃO MEDIDO:** ${semJuizo.length} de ${results.length} tela(s) · erro=${codigosJuizo}`] : []),
@@ -360,6 +368,12 @@ async function run() {
     ``,
     `_Screenshots 1440+1280 no artifact \`screen-smoke-${RUN_ID}\`. review.md por tela (append round) ao lado do .tsx._`,
     ``,
+    ...(selection.unmatched.length ? [
+      `**NÃO MEDIDO** — alterados neste deploy, sem rota exata em \`scripts/screen-smoke/routes.json\`:`,
+      ``,
+      ...selection.unmatched.map((source) => `- \`${source}\``),
+      ``,
+    ] : []),
   ];
   fs.writeFileSync(summaryPath, lines.join('\n'));
   log(`resumo → ${summaryPath} · geral=${worst}`);
@@ -383,6 +397,9 @@ async function run() {
   if (MODO_CLIENTES) {
     for (const linha of alertasPorCliente(results, RUN_ID)) console.error(linha);
   }
+
+  // Antes de qualquer saída: o que ficou sem rota aparece sempre, haja ou não tela quebrada.
+  if (selection.unmatched.length) erroNaoMedido(selection.unmatched);
 
   // SEM-SESSAO não é tela quebrada: é a medição que não aconteceu. Falha igual (verde vazio é
   // proibido), mas com a mensagem certa para ninguém ir caçar defeito na tela.
@@ -412,6 +429,9 @@ async function run() {
   if (limitadas.length) {
     console.log(`::warning title=Smoke LIMITADO (HTTP 429)::${limitadas.length} de ${results.length} tela(s) não medidas: produção respondeu 429 depois de ${TENTATIVAS_429} tentativa(s). Não é tela quebrada. Telas: ${limitadas.map((r) => r.label).join(', ')}`);
   }
+
+  // Fail-closed do #7648: medir as telas com rota não torna verde o diff que tem tela sem rota.
+  if (selection.unmatched.length) process.exit(1);
 }
 
 run().catch((e) => { console.error('[smoke] fatal:', e); process.exit(1); });
