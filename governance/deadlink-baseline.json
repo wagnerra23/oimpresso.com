@@ -1,7 +1,7 @@
 {
   "_doc": "Baseline RATCHET do deadlink-gate (so-desce). Dívida grandfathered de links mortos por arquivo VIVO. NAO editar a mao: regenerar com `node scripts/governance/deadlink-gate.mjs --write-baseline` (idealmente quando a divida DIMINUI). Historia (handoffs/sessions/sprints/audits/research/reguas) fica fora por ser append-only. NAO entram aqui (resolvem, nao sao mortos): referencia a ADR TOMBADA via governance/adr-tombstones.json (ADR 0316) e referencia a PATH RENOMEADO via governance/ghost-rename-map.json classe A (2026-07-30) — os dois evitam que esquecimento/rename inflem o baseline por divida que o append-only proibe corrigir.",
-  "generated_at": "2026-12-22",
-  "total_vivo": 739,
+  "generated_at": "2026-12-28",
+  "total_vivo": 736,
   "files": {
     "memory/cycles/CYCLE-02-proposta.md": 2,
     "memory/decisions/0023-inertia-v3-upgrade.md": 8,
@@ -127,7 +127,6 @@
     "memory/requisitos/ComunicacaoVisual/ComunicacaoVisual.charter.md": 3,
     "memory/requisitos/ComunicacaoVisual/PLANO-MIGRACAO-6-SAUDAVEIS.md": 5,
     "memory/requisitos/ComunicacaoVisual/ROADMAP.md": 2,
-    "memory/requisitos/Connector/SPEC.md": 1,
     "memory/requisitos/Crm/HANDOFF-cliente-drawer-760-canon.md": 1,
     "memory/requisitos/Crm/RUNBOOK-Cliente-drawer-760px.md": 1,
     "memory/requisitos/Crm/_legado-fullpage/RUNBOOK-create-fullpage.md": 7,
@@ -209,7 +208,6 @@
     "memory/requisitos/RecurringBilling/RUNBOOK-inter-pj.md": 1,
     "memory/requisitos/RecurringBilling/features/gateway-ativacao/requirements.md": 1,
     "memory/requisitos/Repair/CAPTERRA-FICHA.md": 1,
-    "memory/requisitos/Repair/PII-LGPD.md": 1,
     "memory/requisitos/SRS/DEPRECATION-PLAN.md": 13,
     "memory/requisitos/Sells/Index-r2-unified-visual-comparison.md": 1,
     "memory/requisitos/Sells/RUNBOOK-create.md": 1,
@@ -234,7 +232,6 @@
     "memory/requisitos/Whatsapp/runbooks/_archive/daemon-ct100-rebuild.md": 6,
     "memory/requisitos/Whatsapp/runbooks/_archive/migrar-baileys-7x.md": 9,
     "memory/requisitos/Whatsapp/runbooks/_archive/restore-auth-state.md": 4,
-    "memory/requisitos/Woocommerce/CHANGELOG.md": 1,
     "memory/requisitos/_BACKLOG-GENERATED.md": 1,
     "memory/requisitos/_COMPARATIVOS_INDEX.md": 2,
     "memory/requisitos/_DesignSystem/AUTOMATION-ROADMAP.md": 1,
