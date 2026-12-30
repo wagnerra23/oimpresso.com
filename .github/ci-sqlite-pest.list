@@ -366,6 +366,7 @@ Modules/Whatsapp/Tests/Feature/ReparseMediaFromPayloadCommandTest.php
 Modules/Whatsapp/Tests/Feature/SlaScanCommandTest.php
 Modules/Whatsapp/Tests/Feature/SlashConfigTest.php
 Modules/Whatsapp/Tests/Feature/WhatsappMessageObserverTest.php
+Modules/Whatsapp/Tests/Feature/EstadoDoCanalChegaNaCaixaTest.php
 Modules/Whatsapp/Tests/Feature/WhatsmeowCicloE2ETest.php
 Modules/Whatsapp/Tests/Feature/WhatsmeowResubscribeEventsCommandTest.php
 # tasks-create não reusa task_id de row órfã no DB (incidente US-RB-052 · 2026-06-20).
