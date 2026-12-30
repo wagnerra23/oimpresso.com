@@ -234,7 +234,7 @@ last_run: "2026-12-25"
 
 ## UC-SHELL-27 · O sino mostra o que a pessoa ainda não leu 🧪
 - **Dado** que as rotinas do sistema gravaram notificações para mim (tabela `notifications` do Laravel),
-- **Então** toda tela mostra o sino no pé da barra lateral com o número das não lidas, e a lista abre da mais nova para a mais antiga, com texto, quando e link; só as minhas, nunca as de um colega ou de outra empresa.
+- **Então** toda tela mostra o sino (posição em UC-SHELL-35) com o número das não lidas, e a lista abre da mais nova para a mais antiga, com texto, quando e link; só as minhas, nunca as de um colega ou de outra empresa.
 - **Teste:** `tests/Feature/Shell/SinoContratoTest.php` e `tests/js/shell-sino.test.tsx` — `UC-SHELL-27`.
 
 ## UC-SHELL-28 · Marcar todas como lidas 🧪
@@ -255,3 +255,17 @@ last_run: "2026-12-25"
 - **Quando** a lista não carrega,
 - **Então** aparece "Não foi possível carregar. Tente de novo." e o número fica como estava.
 - **Teste:** `tests/js/shell-sino.test.tsx` — `UC-SHELL-31`.
+
+## UC-SHELL-35 · O sino fica no topo da barra lateral 🧪
+- **Então** o sino é um ícone com o número, ao lado do nome da empresa; na barra recolhida fica logo abaixo dele, e no celular com o menu por ramo vai para a barra fixa do alto, ao lado da busca. Não há mais sino no pé da barra.
+- **Por quê:** no pé ele virava só um ícone no fim da tela em monitor de até 1280px; decisão [W] 2026-12-30 depois de pesquisa (Notion e Attio põem no topo da barra lateral).
+- **Teste:** `tests/js/shell-sino.test.tsx` — `UC-SHELL-35`.
+
+## UC-SHELL-36 · Clicar num aviso marca só ele · `[T0]` 🧪
+- **Quando** eu clico num aviso não lido,
+- **Então** só ele vira lido e o número cai em um; o id de um aviso de outra pessoa não marca nada.
+- **Teste:** `tests/Feature/Shell/SinoContratoTest.php` e `tests/js/shell-sino.test.tsx` — `UC-SHELL-36`.
+
+## UC-SHELL-37 · O número é o que a lista mostra, e abrir não apaga 🧪
+- **Então** o número conta só os avisos que a lista sabe mostrar; a lista vem de 20 em 20, com "Ver mais antigas"; e abrir o sino, o novo ou o das telas antigas, não marca nada como lido. No sino antigo quem marca é "Marcar todas como lidas".
+- **Teste:** `tests/Feature/Shell/SinoContratoTest.php` e `tests/js/shell-sino.test.tsx` — `UC-SHELL-37`.

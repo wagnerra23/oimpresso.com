@@ -650,9 +650,7 @@ class HomeController extends Controller
     {
         $notifications = auth()->user()->notifications()->orderBy('created_at', 'desc')->paginate(10);
 
-        if (request()->input('page') == 1) {
-            auth()->user()->unreadNotifications->markAsRead();
-        }
+        // Abrir a lista não marca mais nada como lido (UC-SHELL-37): quem marca é "Marcar todas como lidas".
         $notifications_data = $this->commonUtil->parseNotifications($notifications);
 
         return view('layouts.partials.notification_list', compact('notifications_data'));
