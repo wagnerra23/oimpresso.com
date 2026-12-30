@@ -250,6 +250,23 @@ describe('migração', () => {
     expect(screen.getByRole('button', { name: 'Voltar ao programa antigo' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Marcar a virada' })).toBeNull();
   });
+
+  // UC-VDMIG-09
+  it.each([
+    ['nome composto', { responsavel: 'Maria Clara', responsavel_id: '31' }, 31, 'Maria Clara Souza'],
+    ['primeiro nome repetido', { responsavel: 'Ana', responsavel_id: '33' }, 33, 'Ana Souza'],
+    ['pessoa que saiu da equipe', { responsavel: 'Rui', responsavel_id: '40' }, 40, 'Rui (fora da equipe)'],
+    ['sem responsável', { responsavel: null, responsavel_id: null }, null, 'Ninguém'],
+  ] as const)('salvar a onda não troca nem apaga o responsável: %s', (_caso, dono, id, mostra) => {
+    const equipe = [{ value: '31', label: 'Maria Clara Souza' }, { value: '32', label: 'Ana Lima' }, { value: '33', label: 'Ana Souza' }];
+    const c = retrato.migracao.props.fila[0]!;
+    abrir('migracao', { equipe, fila: [{ ...c, ...dono }] });
+    fireEvent.click(screen.getByRole('button', { name: c.empresa }));
+    expect(screen.getByLabelText('Responsável').textContent).toBe(mostra);
+    fireEvent.change(screen.getByLabelText('Onda'), { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(enviado().data).toEqual({ onda: 7, prioridade: c.prioridade, responsavel_id: id });
+  });
 });
 
 describe('demonstração, contrato assinado e aulas', () => {
