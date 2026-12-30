@@ -44,7 +44,7 @@ const ficha = (id: number) => ({
   caminho: 'Finanças › Contas a receber', titulo: `Título 223${id}`, href: '/financeiro/unificado', rotuloDoLink: 'Abrir em Contas a receber',
   campos: [
     { chave: 'parcela', rotulo: 'Parcela', valor: `${id} de 7` },
-    { chave: 'valor', rotulo: 'Valor', valor: 'R$ 100,00' },
+    { chave: 'valor', rotulo: 'Valor', valor: '100,00' },
     { chave: 'vencimento', rotulo: id === 1 ? 'Venceu em' : 'Vencimento', valor: `0${id}/12/2026` },
   ],
 });
