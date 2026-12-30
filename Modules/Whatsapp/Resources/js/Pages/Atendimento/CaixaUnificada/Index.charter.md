@@ -10,7 +10,7 @@ cutover_at: "2026-05-15"
 supersedes: resources/js/Pages/Atendimento/Inbox/Index.charter.md
 parent_module: Whatsapp
 parent_adr: memory/decisions/0135-omnichannel-inbox-arquitetura.md
-visual_source: prototipo-ui/cowork/Wagner/inbox-page.jsx
+related_prototype: "n/a (âncora retirada por [W] em 2026-12-30; a tela segue casos e testes. prototipo-ui/cowork/Wagner/inbox-page.jsx fica como referência histórica)"
 related_us: [US-WA-012, US-WA-055, US-WA-066, US-WA-095, US-WA-335]
 related_adrs:
   - 0093-multi-tenant-isolation-tier-0
@@ -22,7 +22,7 @@ related_adrs:
   - 0135-omnichannel-inbox-arquitetura
 related_charters: [resources/js/Pages/Atendimento/Inbox/Index.charter.md]
 tier: A
-charter_version: 27
+charter_version: 28
 permissao: whatsapp.access
 states: [default, dark]  # gate L2 — sync com tests/Browser/visreg-states.json (hotspot: 15 fixes visuais jun-jul/2026, 2º maior re-trabalho do mês)
 smoke: "2026-07-10 — render prod OK biz=1 (Chrome MCP, sessão WR2 Sistemas; https://oimpresso.com/atendimento/caixa-unificada: header 'Atendimento · 2 contas ativas · 2 filas · 475 abertas', lista 477 conversas reais, ChannelHealthBanner vivo 'WhatsApp — Jana está fora do ar + Reconectar canal' (US-WA-308), topnav Templates/Filas/Canais/Broadcast/Guia/+Nova conversa; 0 erro console pós-reload com tracking ativo)."
@@ -46,6 +46,7 @@ smoke: "2026-07-10 — render prod OK biz=1 (Chrome MCP, sessão WR2 Sistemas; h
 
 | Data | Status | Decisão |
 |---|---|---|
+| 2026-12-30 | **LEI** | **Esta tela não tem mais âncora de protótipo.** [W]: "acho que o protótipo ou perde a âncora ou tem que ser melhorado primeiro" → "Tirar a âncora". Exceção desta tela à UI-0029 (protótipo soberano na forma): a forma passa a ser regida, como o comportamento, por teste verde > `Index.casos.md` > este charter > SPEC. Motivo medido: o `inbox-page.jsx` já copiava a produção (comentário "PUXAR 2026-10-05") e não tinha nada do atendimento completo de dezembro (presença, chamado, contrato, Painel). O arquivo fica no repositório como referência histórica e **não precisa mais ser editado** quando a tela muda. Os dois contratos de tela (`governance/design/contracts/*caixa-unificada*.contract.json`) seguem valendo como trava da tela; o campo `fonte` deles aponta para o arquivo congelado. Mudança de forma daqui em diante: caso novo em `Index.casos.md` com teste, sem passar pelo protótipo. |
 | 2026-12-30 | **APLICADO** | **Três abas no Atendimento: Conversas, Relatórios e Configurar (UC-CXU-97).** [W] aceitou a recomendação da comparação com sistemas maduros. Relatórios reúne Painel, Métricas e Satisfação; Configurar reúne Canais, Filas, Modelos da Jana, Modelos do WhatsApp e Macros. As Filas continuam sendo a gaveta desta tela, aberta pelo endereço `?filas=1`. A engrenagem do cabeçalho, criada horas antes, saiu: sobrou o ícone "Canais e contas" (gaveta só de leitura). Quem não administra deixa de ver a gaveta de Filas. |
 | 2026-12-30 | **APLICADO** | **Cabeçalho só com ação desta tela; lugar é aba (UC-CXU-96).** [W], depois da avaliação da navegação: "Aplicar tudo". Saem do cabeçalho os links Painel, Templates (menu) e Canais, que repetiam abas do Atendimento com outro nome. O Painel vira aba. Filas e "Canais e contas" vão para a engrenagem "Configurar"; o Guia vira o "?". **Broadcast:** [W] "acho que não preciso isso, pode dar confusão" — o botão passa a se chamar "Envio em massa" e só aparece na empresa com o disparo ligado (`WHATSAPP_BROADCAST_DISPARO_ENABLED`); servidor, rascunhos e campanhas não mudam. Protótipo `inbox-page.jsx` corrigido no mesmo PR. Revoga, só para o cabeçalho, a linha de 2026-06-10 (Templates como menu Jana + HSM no topo). |
 | 2026-12-24 | **APLICADO** | **Atendimento completo (US-WA-335).** Ao lado da conversa: atendimento em curso, chamado, contrato, acessos e histórico, no lugar dos botões que não faziam nada (Emitir cobrança, Enviar arte). No topo: avisos, presença e Painel. Na resposta: artigo aprovado e agendar. Função que a empresa não ligou não aparece. |
