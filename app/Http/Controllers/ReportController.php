@@ -4697,7 +4697,11 @@ class ReportController extends Controller
             $location = BusinessLocation::where('business_id', $business_id)
                                         ->where('id', $location_id)
                                         ->first();
-            // Local que não é da empresa não entra na conta: a tela abre como sem local escolhido.
+            // UC-PFIX-06: a rota atende os mesmos locais que a lista da tela oferece ao usuário.
+            if ($location !== null && ! auth()->user()->can_access_this_location($location->id, $business_id)) {
+                $location = null;
+            }
+            // Local que não é da empresa, ou que o usuário não pode ver, não entra na conta: a tela abre como sem local escolhido.
             if ($location !== null) {
                 $stock_details = $this->productUtil->getVariationStockMisMatch($business_id, $variation_id, $location_id);
             }
@@ -4749,6 +4753,10 @@ class ReportController extends Controller
             // de máquina ("12.125") e o num_uf o lia como milhar: 12,125 virava 12.125.
             $variation_id = (int) request()->input('variation_id');
             $location_id = (int) request()->input('location_id');
+            // UC-PFIX-06: só ajusta local que o usuário pode ver. Recusa antes de calcular ou gravar.
+            if (! auth()->user()->can_access_this_location($location_id, $business_id)) {
+                abort(403, 'Unauthorized action.');
+            }
             $calculado = $this->productUtil->getVariationStockMisMatch($business_id, $variation_id, $location_id)->first();
             if ($calculado !== null) {
                 $this->productUtil->fixVariationStockMisMatch($business_id, $variation_id, $location_id, (float) $calculado->total_stock_calculated);
