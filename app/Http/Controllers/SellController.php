@@ -45,6 +45,9 @@ class SellController extends Controller
 {
     use \App\Http\Controllers\Concerns\OpcoesReparo;
 
+    /** O que o detalhe da venda abre. Compra, ajuste e transferência têm a tela deles, com a permissão deles (UC-EST-94). */
+    private const ABRE_NA_VENDA = ['sell', 'sales_order', 'sell_return'];
+
     /**
      * All Utils instance.
      */
@@ -2995,6 +2998,7 @@ class SellController extends Controller
                             ->pluck('name', 'id');
         $query = Transaction::where('business_id', $business_id)
                     ->where('id', $id)
+                    ->whereIn('type', self::ABRE_NA_VENDA)
                     ->with(['contact', 'delivery_person_user', 'sell_lines' => function ($q) {
                         $q->whereNull('parent_sell_line_id');
                     }, 'sell_lines.product', 'sell_lines.product.unit', 'sell_lines.product.second_unit', 'sell_lines.variations', 'sell_lines.variations.product_variation', 'payment_lines', 'sell_lines.modifiers', 'sell_lines.lot_details', 'tax', 'sell_lines.sub_unit', 'table', 'service_staff', 'sell_lines.service_staff', 'types_of_service', 'sell_lines.warranties', 'media']);

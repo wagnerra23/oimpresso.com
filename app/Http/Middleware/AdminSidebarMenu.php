@@ -740,7 +740,7 @@ class AdminSidebarMenu
                             $sub->url('/loja/colecao', 'Desempenho da coleção',
                                 ['icon' => '', 'active' => request()->segment(1) == 'loja' && request()->segment(2) == 'colecao']);
                         }
-                        if (auth()->user()->can('profit_loss_report.view')) {
+                        if (auth()->user()->can('profit_loss_report.view') && app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve((int) session('user.business_id'))) {
                             $sub->url(
                                 action([\App\Http\Controllers\ReportController::class, 'getProfitLoss']),
                                 __('report.profit_loss'),
@@ -1064,7 +1064,7 @@ class AdminSidebarMenu
                 $gestao['comissao'] ? ['key' => 'comissao', 'label' => 'Comissão', 'href' => '/gestao/comissao'] : null,
                 $gestao['pessoas'] ? ['key' => 'pessoas', 'label' => 'Pessoas', 'href' => '/gestao/pessoas'] : null,
                 $gestao['folha'] && auth()->user()->can('essentials.view_all_payroll') ? ['key' => 'folha', 'label' => 'Resumo para o contador', 'href' => '/gestao/folha'] : null,
-                $gestao['lucro_cliente'] && auth()->user()->can('profit_loss_report.view') ? ['key' => 'lucro', 'label' => 'Lucro por cliente', 'href' => '/gestao/lucro-por-cliente'] : null,
+                $gestao['lucro_cliente'] && auth()->user()->can('profit_loss_report.view') && app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve((int) session('user.business_id')) ? ['key' => 'lucro', 'label' => 'Lucro por cliente', 'href' => '/gestao/lucro-por-cliente'] : null,
                 $gestao['lucro_cliente'] ? ['key' => 'horas', 'label' => 'Horas por cliente', 'href' => '/gestao/horas'] : null,
                 auth()->user()->can('business_settings.access') ? ['key' => 'funcoes', 'label' => 'Funções', 'href' => '/gestao/funcoes'] : null,
             ]));

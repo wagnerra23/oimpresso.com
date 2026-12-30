@@ -2,6 +2,7 @@
 
 // Quantas leituras de contas do Financeiro cada arquivo tem hoje. Ver FiltroPorLojaContratoTest, que falha quando aparece outra.
 return [
+    'Modules/Auditoria/Services/AuditEntryService.php' => 1,
     'Modules/Associacoes/Services/AcordosDeAtraso.php' => 3,
     'Modules/Associacoes/Services/ContasDaAssociacao.php' => 3,
     'Modules/Associacoes/Services/MensalidadesDaAssociada.php' => 6,

@@ -227,6 +227,9 @@ class ProductController extends Controller
                 ->editColumn('image', function ($row) {
                     return '<div style="display: flex;"><img src="'.$row->image_url.'" alt="Product image" class="product-thumbnail-small"></div>';
                 })
+                // Como na lista nova: sem ver preço de compra, ele não vai na resposta (UC-EST-94).
+                ->removeColumn(...(auth()->user()->can('view_purchase_price') ? [] : ['purchase_price', 'min_purchase_price', 'max_purchase_price']))
+                ->blacklist(auth()->user()->can('view_purchase_price') ? ['password'] : ['purchase_price', 'min_purchase_price', 'max_purchase_price'])
                 ->editColumn('type', '@lang("lang_v1." . $type)')
                 ->addColumn('mass_delete', function ($row) {
                     return  '<input type="checkbox" class="row-select" value="'.$row->id.'">';
@@ -918,7 +921,7 @@ class ProductController extends Controller
         // a soma das linhas acima, pela mesma função do rodapé do relatório de estoque.
         $estoqueTotais = null;
         if ($controlaEstoque && $u->can('stock_report.view')) {
-            $verValor = (bool) $u->can('view_product_stock_value');
+            $verValor = (bool) app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veValorDoEstoque($u);
             $estoque = collect(
                 $this->productUtil
                     ->getProductStockDetails($business_id, $this->productUtil->filtrosDoEstoque(['product_id' => $id], 0), 'datatables')
@@ -1614,7 +1617,7 @@ class ProductController extends Controller
         ], fn ($v) => $v !== null && $v !== '');
         $filtros = $this->productUtil->filtrosDoEstoque($entrada, $mfg);
         $verPreco = (bool) auth()->user()->can('access_default_selling_price');
-        $verValor = (bool) auth()->user()->can('view_product_stock_value');
+        $verValor = (bool) app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veValorDoEstoque();
 
         $consulta = $this->productUtil->getProductStockDetails($business_id, $filtros, 'datatables')
             ->orderBy('variations.sub_sku', 'asc')->orderBy('vld.location_id', 'asc')
@@ -1704,7 +1707,7 @@ class ProductController extends Controller
             ? DB::query()->fromSub($this->consultaListaProdutos($business_id, ['abaixo_do_alerta' => true], $is_woocommerce)->toBase(), 'a')->count()
             : (int) ($contagem->abaixo_do_alerta ?? 0);
 
-        $podeVerValor = auth()->user()->can('stock_report.view') && auth()->user()->can('view_product_stock_value');
+        $podeVerValor = auth()->user()->can('stock_report.view') && app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veValorDoEstoque();
         $valor = $podeVerValor ? $this->valorDoEstoquePeloCusto($business_id, $recalcular) : null;
 
         return [

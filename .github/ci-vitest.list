@@ -330,6 +330,7 @@ tests/js/connector-*.test.tsx
 # Etiqueta do preparo e relatório com período (UC-SUPRI-162 e 166)
 tests/js/etiqueta-do-preparo.test.tsx
 tests/js/suprimentos-periodo.test.tsx
+tests/js/cliente-pagamentos-abrir.test.tsx
 tests/js/custo-escondido.test.tsx
 tests/js/purchase-editar-sem-perda.test.tsx
 # Comportamento React — Balcão de peças na venda: similar, carro, casco e venda perdida (UC-SUPRI-100 a 106)

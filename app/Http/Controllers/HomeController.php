@@ -542,8 +542,13 @@ class HomeController extends Controller
             )
                         ->groupBy('transactions.id');
 
+            $ve_total = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veTotal((int) $business_id);
+
             return Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $dues))
-                ->addColumn('due', function ($row) {
+                ->addColumn('due', function ($row) use ($ve_total) {
+                    if (! $ve_total) {
+                        return '—';
+                    }
                     $total_paid = ! empty($row->total_paid) ? $row->total_paid : 0;
                     $due = $row->final_total - $total_paid;
 

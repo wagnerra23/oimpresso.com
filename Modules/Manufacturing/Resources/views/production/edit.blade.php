@@ -146,17 +146,17 @@
 					<p><strong>
 						{{__('manufacturing::lang.total_production_cost')}}:
 					</strong>
-					<span id="total_production_cost" class="display_currency" data-currency_symbol="true">{{$total_production_cost}}</span></p>
+					@if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span id="total_production_cost" class="display_currency" data-currency_symbol="true">{{$total_production_cost}}</span>@else — @endif</p>
 				</div>
 			</div>
 		</div>
 		<div class="row">
 			<div class="col-md-3 col-md-offset-9">
-				{!! Form::hidden('final_total', @num_format($production_purchase->final_total), ['id' => 'final_total']); !!}
+				{!! Form::hidden('final_total', @num_format(\Modules\Manufacturing\Support\OcultaCusto::podeVer() ? $production_purchase->final_total : 0), ['id' => 'final_total']); !!}
 				<strong>
 					{{__('manufacturing::lang.total_cost')}}:
 				</strong>
-				<span id="final_total_text" class="display_currency" data-currency_symbol="true">{{ $production_purchase->final_total }}</span>
+				@if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span id="final_total_text" class="display_currency" data-currency_symbol="true">{{ $production_purchase->final_total }}</span>@else — @endif
 			</div>
 		</div>
 		<div class="row">

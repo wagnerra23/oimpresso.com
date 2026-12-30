@@ -117,7 +117,7 @@
                                         $total_ingredient_price += $price;
                                     @endphp
                                     <td>
-                                         <span class="display_currency" data-currency_symbol="true">{{$price}}</span>
+                                         @if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span class="display_currency" data-currency_symbol="true">{{$price}}</span>@else — @endif
                                     </td>
                                 </tr>
                             @endforeach
@@ -150,7 +150,7 @@
                                                 $total_ingredient_price += $price;
                                             @endphp
                                             <td>
-                                                 <span class="display_currency" data-currency_symbol="true">{{$price}}</span>
+                                                 @if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span class="display_currency" data-currency_symbol="true">{{$price}}</span>@else — @endif
                                             </td>
                                         </tr>
                                     @endforeach
@@ -160,14 +160,14 @@
                         <tfoot>
                             <tr>
                                 <td colspan="4" class="text-right"><strong>@lang('manufacturing::lang.ingredients_cost')</strong></td>
-                                <td><span class="display_currency" data-currency_symbol="true">{{$total_ingredient_price}}</span></td>
+                                <td>@if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span class="display_currency" data-currency_symbol="true">{{$total_ingredient_price}}</span>@else — @endif</td>
                             </tr>
                             <tr>
                                 <td colspan="4" class="text-right"><strong>{{__('manufacturing::lang.production_cost')}}:</strong></td>
-                                <td><span class="display_currency" data-currency_symbol="true">{{$total_production_cost}}</span> </td>
+                                <td>@if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span class="display_currency" data-currency_symbol="true">{{$total_production_cost}}</span>@else — @endif </td>
                             </tr>
                             <tr><td colspan="4" class="text-right"><strong>{{__('manufacturing::lang.total_cost')}}:</strong></td>
-                                <td><span class="display_currency" data-currency_symbol="true">{{$production_purchase->final_total}}</span></td></tr>
+                                <td>@if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span class="display_currency" data-currency_symbol="true">{{$production_purchase->final_total}}</span>@else — @endif</td></tr>
                         </tfoot>
                     </table>
                 </div>
@@ -181,4 +181,4 @@
             <button type="button" class="btn btn-default no-print" data-dismiss="modal">@lang( 'messages.close' )</button>
         </div>
     </div><!-- /.modal-content -->
-</div><!-- /.modal-dialog -->
+</div><!-- /.modal-dialog -->

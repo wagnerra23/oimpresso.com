@@ -6878,6 +6878,7 @@ class TransactionUtil extends Util
     {
         $transaction_data = [];
         $transaction = Transaction::where('business_id', $business_id)
+                                ->whereIn('type', ['expense', 'expense_refund'])
                                 ->findOrFail($id);
 
         if ($request->has('ref_no')) {
