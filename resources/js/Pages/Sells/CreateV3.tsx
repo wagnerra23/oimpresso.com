@@ -90,11 +90,12 @@ import {
   montarPayloadEdicaoVenda,
   montarPayloadVenda,
   producaoDaTela,
-  totalParaGravar,
+  totalDoFechamento,
   type ContaDaParcela,
   type Dimensoes,
   type InstrucoesDoItem,
 } from './_components/v3/gravacao-dominio';
+import { comSinal, type LinhaGravada, type ValoresGravados } from './_components/v3/valores-gravados-dominio';
 import { descontoInicial, linhaParaSomar, temSelectDeComissionado, textoDoPrazo, type ConfigVenda, type PrazoDoCliente } from './_components/v3/config-business-dominio';
 import { type ClienteDaGravacao } from './_components/v3/cliente-gravacao-dominio';
 import {
@@ -160,6 +161,8 @@ type Item = {
   instrucoes?: InstrucoesDoItem | null;
   /* Linha já gravada, no orçamento reaberto (UC-V419): o update altera a mesma linha. */
   sellLineId?: number;
+  /* O que a linha gravada tem e a V3 não mostra: volta no envio como estava (UC-V457). */
+  gravado?: LinhaGravada | null;
 };
 
 /* precoVenda = preço de venda do cadastro na busca: é o piso com `enable_msp` (UC-V390). */
@@ -233,6 +236,8 @@ type Props = {
     /* Transformar em venda exige a alçada de criar venda (a do store). */
     podeConverter: boolean;
     base: Record<string, unknown>;
+    /* Embalagem, despesas, imposto, pontos e arredondamento já gravados (UC-V457). Opcional: servidor antigo não manda. */
+    valores?: ValoresGravados;
     /* Acabou de gravar, e o que vai ao cliente (UC-V448). Opcionais: servidor antigo não manda. */
     recemSalvo?: boolean;
     envio?: EnvioDoOrcamento | null;
@@ -325,6 +330,7 @@ function paraGravar(l: Item) {
     producao: producaoDaTela(l),
     nota: l.nota ?? '',
     sellLineId: l.sellLineId ?? null,
+    gravado: l.gravado ?? null,
   };
 }
 
@@ -402,6 +408,18 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const [avisoPreco, setAvisoPreco] = useState<string | null>(null);
 
   const [itens, setItens] = useState<Item[]>(cena.itens);
+  /* A venda reaberta como veio do banco: sem mudança na tela, o total gravado volta igual (UC-V457). */
+  const [reaberta] = useState(() =>
+    edicao?.valores
+      ? {
+          /* Com o ICMS-ST calculado na tela (US-SELL-078), o gravado sai daqui: ele entra uma vez só. */
+          valores: gravacao?.icmsStNaVenda === true
+            ? { ...edicao.valores, total: submitSafe(edicao.valores.total - edicao.valores.icmsSt), icmsSt: 0 }
+            : edicao.valores,
+          inicial: { itens: cena.itens.map(paraGravar), descTipo: edicao.inicio.descTipo, descVal: edicao.inicio.descVal, frete: edicao.inicio.frete },
+        }
+      : undefined,
+  );
   const [busca, setBusca] = useState('');
   const [lancando, setLancando] = useState<ProdutoCatalogo | null>(null);
   const [destAberto, setDestAberto] = useState(false);
@@ -488,25 +506,16 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const totaisComissao = { bruto: subtotal, liquido: baseTrib, margem: gravacao ? 0 : submitSafe(baseTrib * 0.3) };
   /* Gravando, não há imposto do pedido: o store grava o final_total que recebe, e o
      Create não manda imposto. Os 18% são número de cena do preview. */
+  /* A venda reaberta pode ter o imposto da tela antiga: ele está em `fechado` (UC-V457). */
   const vImposto = gravacao ? 0 : submitSafe(baseTrib * 0.18);
   const vFrete = submitSafe(parseBR(frete));
   const vAcr = submitSafe(parseBR(acr));
-  const totalSemSt = gravacao
-    ? totalParaGravar({ itens: itens.map(paraGravar), descTipo, descVal, frete, config: gravacao.config })
-    : submitSafe(baseTrib + vImposto + vFrete + vAcr);
+  const fechado = gravacao
+    ? totalDoFechamento({ itens: itens.map(paraGravar), descTipo, descVal, frete, config: gravacao.config, reaberta })
+    : null;
+  const totalSemSt = fechado ? fechado.total : submitSafe(baseTrib + vImposto + vFrete + vAcr);
   /* O que o arredondamento da empresa somou ao total (UC-V392) — vira linha no resumo. */
-  const arredondamento = gravacao
-    ? submitSafe(
-        totalSemSt -
-          totalParaGravar({
-            itens: itens.map(paraGravar),
-            descTipo,
-            descVal,
-            frete,
-            config: { ...gravacao.config, arredondamento: 0 },
-          }),
-      )
-    : 0;
+  const arredondamento = fechado?.arredondamento ?? 0;
   /* US-SELL-078: o ST entra por cima do total já arredondado, que é a base que a NF-e usa. */
   const stNaVenda = gravacao?.icmsStNaVenda === true;
   const consultaSt = useMemo(
@@ -528,7 +537,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   /* Gravando, a alçada é o teto do usuário (users.max_sales_discount_percent), como no Create;
      na cena segue o 10% de exemplo. */
   const acimaDoTeto = gravacao
-    ? descontoAcimaDoTeto({ itens: itens.map(paraGravar), descTipo, descVal, descontoMaximo: gravacao.permissoes.descontoMaximo })
+    ? descontoAcimaDoTeto({ itens: itens.map(paraGravar), descTipo, descVal, descontoMaximo: gravacao.permissoes.descontoMaximo, reaberta })
     : null;
   const alcada = gravacao
     ? acimaDoTeto !== null
@@ -774,6 +783,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       orcamento,
       notas: { venda: notaVenda, interna: notaInterna },
       transporte,
+      reaberta,
       parcelas: parcelas.length,
       // UC-V436: com as contas do Financeiro na tela, o plano grava; sem elas, recusa como antes.
       ...(gravacao.contas ? { planoDeParcelas: parcelas, contas: gravacao.contas } : {}),
@@ -1504,9 +1514,12 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                 v={descAplicado ? `− ${fmtBR(descAplicado)}` : fmtBR(0)}
                 tom={descAplicado ? 'destructive' : undefined}
               />
-              <Res l="Imposto" v={fmtBR(vImposto)} />
+              <Res l="Imposto" v={fmtBR(fechado?.imposto || vImposto)} />
               <Res l="Acréscimo" v={vAcr ? `+ ${fmtBR(vAcr)}` : fmtBR(0)} tom={vAcr ? 'warning' : undefined} />
               <Res l="Frete" v={fmtBR(vFrete)} />
+              {fechado?.linhas.map((l, i) => (
+                <Res key={i} l={l.rotulo} v={comSinal(l.valor)} />
+              ))}
               {icmsSt.valor > 0 && <Res l="ICMS-ST" v={`+ ${fmtBR(icmsSt.valor)}`} />}
               {icmsSt.erro && (
                 <p role="alert" className="text-warning-fg">

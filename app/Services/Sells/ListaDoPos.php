@@ -84,7 +84,7 @@ final class ListaDoPos
             ->selectRaw("{$sql} as grupo_contado, COUNT(*) as qtd", $valores)->groupBy('grupo_contado')->orderByDesc('qtd')->get()
             ->filter(fn ($l) => $l->grupo_contado !== null && $l->grupo_contado !== '')->values();
 
-        // Vencida pela mesma conta da linha (Transaction::getPaymentStatus): o prazo soma na data e hora da venda.
+        // Vencida pela mesma conta da linha (Transaction::getPaymentStatus): vence no fim do dia, e hoje ainda não é vencida.
         $vencida = "transactions.payment_status IN ('due','partial') AND transactions.pay_term_number > 0 AND transactions.pay_term_type IS NOT NULL"
             ." AND IF(transactions.pay_term_type = 'days', DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY),"
             .' DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH)) < ?';
@@ -95,7 +95,7 @@ final class ListaDoPos
         return [
             'por_situacao' => $contar(
                 "CASE WHEN {$vencida} THEN IF(transactions.payment_status = 'due', 'overdue', 'partial-overdue') ELSE transactions.payment_status END",
-                [now()->format('Y-m-d H:i:s')]
+                [today()->format('Y-m-d H:i:s')]
             )->map(fn ($l) => ['chave' => (string) $l->grupo_contado, 'qtd' => (int) $l->qtd])->all(),
             'por_forma' => $contar('IF(('.sprintf($metodos, 'COUNT(DISTINCT tp.method)').") > 1, 'varias', (".sprintf($metodos, 'MIN(tp.method)').'))')
                 ->map(fn ($l) => ['chave' => (string) $l->grupo_contado, 'rotulo' => $this->rotuloDaForma((string) $l->grupo_contado, $formas), 'qtd' => (int) $l->qtd])->all(),

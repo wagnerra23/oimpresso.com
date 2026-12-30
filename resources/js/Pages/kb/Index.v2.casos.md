@@ -192,6 +192,13 @@ Status: 🧪 (`tests/js/kb-tela-limpa.test.tsx` — describe UC-KBV2-18.)
 
 **Pronto quando:** (a) os atalhos ocupam uma linha e abrem ao clicar, só com teclas que funcionam; (b) aparecem 8 etiquetas, o resto em "Ver mais", e a que filtra nunca some; (c) título e prévia vêm sem crase, `#` ou `**`, a prévia não repete o título e o corpo aberto não o mostra duas vezes.
 
+## UC-KBV2-19 — Com os níveis ligados, a equipe abre a `/kb` só para ler
+Status: 🧪 (`Modules/KB/Tests/Feature/KbLeituraDaEquipeTest.php` — UC-KBV2-19 · `tests/js/kb-index-v2-honestidade.test.tsx`.)
+
+[W] 2026-12-29: a equipe lê os manuais, o nível interno lê também os documentos, e só quem gerencia edita e apaga.
+
+**Pronto quando:** (a) `kb.view` ou o nível interno abre a tela na empresa que ligou `kb.niveis_de_acesso`, e em nenhuma outra; (b) o documento interno não aparece na lista, na busca nem pelo endereço (404) para a equipe; (c) toda rota que grava, o histórico, as trilhas, as árvores e as ligações respondem 403 a quem só lê; (d) o menu mostra a `/kb` só a quem a rota deixa entrar; (e) "Trilhas" e "Troubleshooter" somem para quem só lê.
+
 ## Rastreabilidade UC → CU (SDD §6)
 
 > Liga cada caso desta tela ao caso de uso do [SDD do módulo](../../../../memory/requisitos/KB/SDD-tela-kb-unificado-v1.0.md) (v1.1, 2026-12-28).
@@ -206,6 +213,7 @@ Status: 🧪 (`tests/js/kb-tela-limpa.test.tsx` — describe UC-KBV2-18.)
 | UC-KBV2-11 | CU-KB-01 | US-KB-001 |
 | UC-KBV2-05 | CU-KB-02 | US-KB-001 |
 | UC-KB-02 | CU-KB-02 | US-KB-001 |
+| UC-KBV2-19 | CU-KB-02 | US-KB-016 |
 | UC-KBV2-14 | CU-KB-03 | US-KB-001 |
 | UC-KBV2-17 | CU-KB-03 | US-KB-015 |
 | UC-KBV2-01 | CU-KB-08 | US-KB-001 |

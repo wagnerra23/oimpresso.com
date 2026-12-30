@@ -53,6 +53,18 @@ const props = {
   },
 };
 
+describe('UC-KBV2-19 — quem só lê não vê botão que a rota recusa', () => {
+  it('Trilhas e Troubleshooter somem com can.paths falso e ficam para quem gerencia', () => {
+    const { unmount } = render(<KbIndexV2 {...(props as never)} />);
+    expect(screen.getByRole('button', { name: 'Trilhas' })).toBeTruthy();
+    unmount();
+    render(<KbIndexV2 {...({ ...props, can: { write: false, favorite: false, paths: false, comment: false, ai_ask: false } } as never)} />);
+    expect(screen.queryByRole('button', { name: 'Trilhas' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Troubleshooter' })).toBeNull();
+    expect(screen.getByRole('button', { name: /Buscar/ })).toBeTruthy();
+  });
+});
+
 let fetchMock: ReturnType<typeof vi.fn>;
 const respostaReverify = (ok: boolean) =>
   (url: string, init?: RequestInit) => {

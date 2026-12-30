@@ -267,6 +267,7 @@ jobs:
             Modules/KB/Tests/Feature/KbHealthSnapshotTest.php \
             Modules/KB/Tests/Feature/KbIndexV2ContractTest.php \
             Modules/KB/Tests/Feature/KbIsolamento98x99Test.php \
+            Modules/KB/Tests/Feature/KbLeituraDaEquipeTest.php \
             Modules/KB/Tests/Feature/KbMigrationsRegisteredTest.php \
             Modules/KB/Tests/Feature/KbNiveisDeAcessoTest.php \
             Modules/KB/Tests/Feature/KbNodeBodyReaderTest.php \

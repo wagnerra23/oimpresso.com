@@ -34,7 +34,8 @@ piloto: "Wagner / governança (biz=1) — dono do acervo; biz=4 (Larissa/vestuá
 - ✅ **Trilhas e troubleshooter com dado real desde o #13263 (2026-12-28).** O `indexV2` envia `paths` e `decision_trees` adiados, só os publicados da empresa (UC-KBV2-15). A checagem de árvore cíclica segue sem existir (US-KB-005).
 - 🟡 **Criar/editar artigo não tem tela.** O CRUD de backend existe; o botão "Novo SOP" é `TODO` e o `Composer.tsx` que a SPEC citava nunca existiu (US-KB-002).
 - ✅ **O grafo que funciona é `/ads/admin/graph`** (US-KB-013): servido pelo `Admin/GraphController` do KB a partir de fontes reais, com a rota na Forja. O `/kb/graph` é que é fachada.
-- 🟡 **Permissão:** quase todas as rotas exigem `can:jana.mcp.memory.manage` (grossa); as `kb.*` só governam os flags da tela e a IA. Trocar é decisão [W] ([SCHEMA-DB-V1](SCHEMA-DB-V1.md) §12).
+- 🟡 **Níveis de acesso prontos e desligados (US-KB-016):** na empresa que ligar `kb.niveis_de_acesso`, `kb.view` lê os artigos de nível equipe e o nível interno lê tudo, sem editar.
+- 🟡 **Permissão:** fora essa leitura, as rotas exigem `can:jana.mcp.memory.manage` (grossa); as `kb.*` só governam os flags da tela e a IA. Trocar é decisão [W] ([SCHEMA-DB-V1](SCHEMA-DB-V1.md) §12).
 - ℹ️ **Retenção declarada, não executada** — sem purge, e não se cria ([SCHEMA-DB-V1](SCHEMA-DB-V1.md) §12-bis).
 
 ---
