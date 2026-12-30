@@ -206,7 +206,10 @@ on:
 
 concurrency:
   group: estoque-pest-${{ github.ref }}
-  cancel-in-progress: true
+  # Só PR cancela o anterior (mesmo padrão do domain-pest e do e2e-gate). No main, no máximo
+  # 1 rodando + 1 pendente, trocado pelo push mais novo. Com `true` para todos, 84 dos 100
+  # pushes de 29 e 30/12/2026 no main saíram `cancelled` e 15 terminaram (execução de ~15 min).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   pest:
