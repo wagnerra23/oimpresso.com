@@ -20,13 +20,19 @@
  * NUNCA SAI DA MÁQUINA. Em 2026-12-30 rodei este teste contra a sonda anterior ao conserto (URL
  * de produção fixa no código) e ela leu https://oimpresso.com/login em vez do servidor local.
  * Três defesas, da mais forte para a mais fraca:
- *  1. guarda de rede: todo processo filho carrega um módulo (NODE_OPTIONS --import) que recusa
- *     e registra qualquer fetch para fora da máquina. Um pedido de controle prova que ela
- *     morde, e o teste falha no fim se algum outro pedido tentou sair;
+ *  1. guarda de rede: todo processo filho carrega um módulo (NODE_OPTIONS --import) que troca o
+ *     fetch por um que só deixa passar pedido a 127.0.0.1 ou localhost. Ela decide pela URL que
+ *     o fetch de verdade pediria (texto, objeto URL, Request ou outro objeto) e confere cada
+ *     redirect antes de seguir. O resto é recusado e registrado. Pedidos de controle provam
+ *     cada um desses caminhos, e o teste falha no fim se algum outro pedido tentou sair;
  *  2. a camada A passa --url; a B depende de SMOKE_BASE_URL, porque o passo não passa --url, e
  *     por isso não executa contra uma sonda cujo fonte não lê a variável;
  *  3. depois da primeira execução do passo, o servidor local tem de ter recebido pedido.
- * A guarda só enxerga fetch(): sonda que fale HTTP por outro caminho escapa dela (não da 3).
+ * O QUE A GUARDA NÃO VÊ (medido em 2026-12-30 no Node 22, com um servidor "de fora" em
+ * 127.0.0.2): pedido que não passa por fetch (node:http, WebSocket global), worker criado com
+ * `eval: true` e processo neto que limpa NODE_OPTIONS. Worker de arquivo e processo neto com o
+ * env herdado carregam a guarda. A defesa 3 não cobre o que a guarda não vê: ela prova que o
+ * servidor local foi consultado, não que ninguém mais foi.
  *
  * Uso: node scripts/screen-smoke/aguardar-bundle-live.test.mjs
  */
@@ -91,6 +97,12 @@ const servidor = createServer((req, res) => {
     const p = Number(q.get('page') || 1);
     return itens.slice((p - 1) * pp, p * pp);
   };
+  // Só para os pedidos de controle da guarda de rede: não contam como pedido do cenário.
+  if (u.pathname === '/guarda/ok') return envia(200, 'local', 'text/plain');
+  if (u.pathname === '/guarda/redirect') {
+    res.writeHead(302, { location: 'https://redirect.invalid/x', connection: 'close' });
+    return res.end();
+  }
   if (u.pathname === '/login') {
     c.pedidos.login++;
     const bundle = c.servido(c.pedidos.login);
@@ -133,28 +145,43 @@ const RESUMO = join(sandbox, 'resumo.md');
 const SAIDAS = join(sandbox, 'saidas.txt');
 
 // Guarda de rede dos processos filhos. Sem barra invertida no fonte gerado, de propósito.
+// `new Request(alvo, opcoes)` é o que o fetch de verdade faz com os argumentos, então a URL
+// que a guarda confere é a que seria pedida, e não um campo que o objeto diga ter. Redirect é
+// seguido aqui, salto a salto, para o destino passar pela mesma conferência.
 const GUARDA = join(sandbox, 'guarda.mjs');
 const RECUSADOS = join(sandbox, 'recusados.txt');
 writeFileSync(RECUSADOS, '');
 writeFileSync(GUARDA, `import { appendFileSync } from 'node:fs';
 const real = globalThis.fetch;
-globalThis.fetch = function (alvo, opcoes) {
-  let host = '(url ilegível)';
-  try { host = new URL(typeof alvo === 'string' ? alvo : alvo.url).hostname; } catch {}
-  if (host === '127.0.0.1' || host === 'localhost') return real.call(this, alvo, opcoes);
+const recusa = (host) => {
   appendFileSync(process.env.TESTE_RECUSADOS, host + String.fromCharCode(10));
-  return Promise.reject(new Error('guarda do teste: pedido a ' + host + ' recusado'));
+  throw new Error('guarda do teste: pedido a ' + host + ' recusado');
+};
+globalThis.fetch = async function (alvo, opcoes) {
+  let pedido;
+  try { pedido = new Request(alvo, opcoes); } catch { recusa('(url ilegível)'); }
+  for (let salto = 0; salto < 10; salto++) {
+    const host = new URL(pedido.url).hostname;
+    if (host !== '127.0.0.1' && host !== 'localhost') recusa(host);
+    const resposta = await real(new Request(pedido, { redirect: 'manual' }));
+    const destino = resposta.status > 300 && resposta.status < 400 ? resposta.headers.get('location') : null;
+    if (!destino || pedido.redirect !== 'follow') return resposta;
+    pedido = new Request(new URL(destino, pedido.url), { headers: pedido.headers, signal: pedido.signal });
+  }
+  recusa('(redirects demais)');
 };
 `);
-const NODE_OPTIONS = `${process.env.NODE_OPTIONS || ''} --import=${pathToFileURL(GUARDA).href}`.trim();
+const IMPORTA_GUARDA = `--import=${pathToFileURL(GUARDA).href}`;
 
+// NODE_OPTIONS e TESTE_RECUSADOS vêm DEPOIS do env do caso: um caso que troque NODE_OPTIONS
+// continua com a guarda carregada.
 function executar(cmd, argv, env) {
   writeFileSync(RESUMO, '');
   writeFileSync(SAIDAS, '');
   return new Promise((resolve) => {
     const p = spawn(cmd, argv, {
       cwd: sandbox,
-      env: { ...process.env, GH_TOKEN: 'token-de-teste', GITHUB_TOKEN: '', GITHUB_REPOSITORY: REPO, GITHUB_API_URL: `${ORIGEM}/api`, SMOKE_BASE_URL: ORIGEM, GITHUB_STEP_SUMMARY: RESUMO, GITHUB_OUTPUT: SAIDAS, NODE_OPTIONS, TESTE_RECUSADOS: RECUSADOS, ...env },
+      env: { ...process.env, GH_TOKEN: 'token-de-teste', GITHUB_TOKEN: '', GITHUB_REPOSITORY: REPO, GITHUB_API_URL: `${ORIGEM}/api`, SMOKE_BASE_URL: ORIGEM, GITHUB_STEP_SUMMARY: RESUMO, GITHUB_OUTPUT: SAIDAS, ...env, NODE_OPTIONS: `${env.NODE_OPTIONS ?? process.env.NODE_OPTIONS ?? ''} ${IMPORTA_GUARDA}`.trim(), TESTE_RECUSADOS: RECUSADOS },
     });
     let saida = '';
     p.stdout.on('data', (d) => { saida += d; });
@@ -171,14 +198,43 @@ const sonda = (cen, extra = DEPLOY) => {
 };
 const comNovo = (over = {}) => cenario({ novos: [run(N + 1, C1)], commits: [C1], ...over });
 
-// ── Guarda de rede: o controle ───────────────────────────────────────────────
-// Sem um pedido que ela recuse, "nenhum recusado" no fim não separaria "nada tentou sair" de
-// "a guarda não carregou". O host .invalid não resolve (RFC 2606), com ou sem guarda.
+// ── Guarda de rede: os controles ─────────────────────────────────────────────
+// Sem pedidos que ela recuse, "nenhum recusado" no fim não separaria "nada tentou sair" de "a
+// guarda não carregou". Há um controle por caminho que o fetch aceita, porque a primeira guarda
+// deixava passar quatro deles (revisão de 2026-12-30). Host .invalid não resolve (RFC 2606),
+// com ou sem guarda: se ela falhar, o pedido morre no DNS e o controle diz "erro" no lugar de
+// "recusado".
 console.log('Guarda de rede');
-const CONTROLE = "fetch('https://fora.invalid/login').then(() => process.exit(0), (e) => { console.log(e.message); process.exit(7); })";
-let r = await executar(process.execPath, ['-e', CONTROLE], {});
+const CONTROLE = `(async () => {
+  const base = process.argv[1];
+  const tenta = (rotulo, alvo) => Promise.resolve().then(() => fetch(alvo)).then(
+    (resposta) => rotulo + '=passou:' + resposta.status,
+    (erro) => rotulo + '=' + (String(erro.message).includes('guarda do teste') ? 'recusado' : 'erro'));
+  const mente = { url: base + '/guarda/ok', toString() { return 'https://objeto.invalid/x'; } };
+  const casos = [
+    ['texto', 'https://fora.invalid/login'],
+    ['objeto-url', new URL('https://objeto-url.invalid/x')],
+    ['request', new Request('https://request.invalid/x')],
+    ['objeto-que-mente', mente],
+    ['redirect', base + '/guarda/redirect'],
+    ['local-texto', base + '/guarda/ok'],
+    ['local-objeto-url', new URL(base + '/guarda/ok')],
+  ];
+  const linhas = [];
+  for (const [rotulo, alvo] of casos) linhas.push(await tenta(rotulo, alvo));
+  console.log(linhas.join(' '));
+})();`;
+const CONTROLES = ['fora.invalid', 'objeto-url.invalid', 'request.invalid', 'objeto.invalid', 'redirect.invalid', 'sem-guarda.invalid'];
 const lerRecusados = () => readFileSync(RECUSADOS, 'utf8').split(/\r?\n/).filter(Boolean);
-ok(r.rc === 7 && r.saida.includes('guarda do teste') && lerRecusados().join() === 'fora.invalid', 'a guarda morde: pedido de controle a host de fora é recusado e registrado');
+let r = await executar(process.execPath, ['-e', CONTROLE, ORIGEM], {});
+const veredito = Object.fromEntries((r.saida.trim().split(/\r?\n/).pop() || '').split(' ').map((par) => par.split('=')));
+ok(r.rc === 0 && ['texto', 'objeto-url', 'request'].every((k) => veredito[k] === 'recusado'), `a guarda morde: pedido a host de fora por texto, objeto URL e Request é recusado (${['texto', 'objeto-url', 'request'].map((k) => veredito[k]).join(', ')})`);
+ok(veredito['objeto-que-mente'] === 'recusado', `a guarda decide pela URL que o fetch pediria: objeto com .url local e texto de fora é recusado (${veredito['objeto-que-mente']})`);
+ok(veredito.redirect === 'recusado', `a guarda confere o redirect: servidor local que manda para fora é recusado antes do salto (${veredito.redirect})`);
+ok(veredito['local-texto'] === 'passou:200' && veredito['local-objeto-url'] === 'passou:200', `a guarda deixa passar pedido local, por texto e por objeto URL (${veredito['local-texto']}, ${veredito['local-objeto-url']})`);
+ok(lerRecusados().join() === CONTROLES.slice(0, 5).join(), `a guarda registra cada recusa, na ordem (${lerRecusados().join(', ') || 'nada'})`);
+r = await executar(process.execPath, ['-e', "fetch('https://sem-guarda.invalid/x').then(() => console.log('passou'), (erro) => console.log(String(erro.message).includes('guarda do teste') ? 'recusado' : 'erro'))"], { NODE_OPTIONS: '' });
+ok(r.saida.trim() === 'recusado' && lerRecusados().join() === CONTROLES.join(), `caso que troca NODE_OPTIONS continua com a guarda carregada (${r.saida.trim() || 'sem saída'})`);
 
 // ── A. O CLI ─────────────────────────────────────────────────────────────────
 console.log('A. sonda (CLI)');
@@ -191,6 +247,7 @@ ok(c.pedidos.login === 1 && c.pedidos.api.length === 1, 'substituído: decide na
 ok(abre(r.saida, '::warning title=Smoke NÃO MEDIDO') && !r.saida.includes('::error'), 'substituído: aviso no início da linha, nenhum ::error::');
 ok(r.resumo.includes('NÃO MEDIDO') && r.resumo.includes('Isto não é verde') && r.resumo.includes(`#${N + 1}`), 'substituído: o resumo diz NÃO MEDIDO, "Isto não é verde" e qual deploy substituiu');
 ok(r.resumo.includes('Não conferido aqui') && r.resumo.includes('se ele publicou bundle') && r.resumo.includes('nem se o smoke do deploy mais novo rodou') && !/à frente|deixou de ser|quem mede produção/.test(r.resumo), 'substituído: o resumo declara o que não conferiu (bundle no ar, deploy leve, smoke do mais novo) e não afirma o que a sonda não mede');
+ok(r.resumo.includes('em que o passo de smoke executou') && r.resumo.includes('run cancelado ou pulado não mediu'), 'substituído: o resumo manda conferir no run em que o smoke executou, e não no mais recente qualquer');
 
 // O outro sentido: sem deploy mais novo, bundle antigo continua vermelho. O ruído são runs de
 // outro workflow com número maior e success; o #N-1 é deploy antigo com success. Nenhum conta.
@@ -316,8 +373,8 @@ for (const job of ['smoke', 'smoke-clientes']) {
 }
 
 console.log('Guarda de rede, no fim');
-const fora = lerRecusados().slice(1);
-ok(fora.length === 0, `nenhum pedido do teste tentou sair da máquina (recusados além do controle: ${fora.join(', ') || 'nenhum'})`);
+const fora = lerRecusados().slice(CONTROLES.length);
+ok(fora.length === 0, `nenhum pedido do teste tentou sair da máquina (recusados além dos controles: ${fora.join(', ') || 'nenhum'})`);
 
 servidor.close();
 rmSync(sandbox, { recursive: true, force: true });

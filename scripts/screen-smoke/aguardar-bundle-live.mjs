@@ -40,7 +40,9 @@
 // seguinte: de 28 a 30/12, 115 dos 184 runs foram cancelados assim, sem job nenhum. Por isso o
 // resumo diz que a medição FICA PARA o smoke do deploy mais novo, e não que ele mede. Se
 // produção estiver mesmo para trás, quem pode acusar é o smoke do último deploy da fila, que
-// não tem sucessor e cai na saída 1.
+// não tem sucessor e cai na saída 1. E o resumo manda conferir no run mais recente EM QUE O
+// PASSO DE SMOKE EXECUTOU: o run mais recente do workflow pode ser um cancelado sem job ou um
+// pulado (disparado por deploy que não concluiu), e nenhum dos dois mediu.
 //
 // Saídas: 0 = bundle do deploy está no ar · 1 = esgotou as tentativas servindo outro bundle
 // E nenhum deploy mais novo concluiu com sucesso ("bundle antigo") · 2 = não consegui medir
@@ -238,7 +240,7 @@ function substituido({ d, conf, file, servido, quando }) {
     `- Deploy deste run: #${conf.numero} (${cod(conf.sha.slice(0, 8))}), bundle ${cod(file)}`,
     `- Produção serve: ${cod(servido)}`,
     `- Deploy mais novo concluído com sucesso: ${d.run.html_url ? `[${rotulo(d.run)}](${d.run.html_url})` : rotulo(d.run)}, visto pela ${d.via} (${quando})`,
-    '- Não conferido aqui: se o bundle no ar é o desse deploy mais novo, se ele publicou bundle (o deploy leve conclui com sucesso sem publicar), nem se o smoke do deploy mais novo rodou (a fila do workflow troca o run pendente pelo seguinte). Confira no run mais recente deste workflow.',
+    '- Não conferido aqui: se o bundle no ar é o desse deploy mais novo, se ele publicou bundle (o deploy leve conclui com sucesso sem publicar), nem se o smoke do deploy mais novo rodou (a fila do workflow troca o run pendente pelo seguinte). Confira no run mais recente deste workflow em que o passo de smoke executou: run cancelado ou pulado não mediu.',
     '',
   ]);
   return 3;
