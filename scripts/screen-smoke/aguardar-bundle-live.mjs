@@ -59,6 +59,10 @@
 // vias. Leitura do meio que falha encerra as leituras do meio e a decisão fica para o fim,
 // como era antes: com a API fora do ar, a espera cresce no máximo o limite de uma chamada
 // (20 s). A que responde soma à espera o tempo da própria chamada.
+// Cada leitura do meio pede a listagem com um per_page diferente. Repetir a MESMA URL contra
+// uma fonte que serve retrato velho é uma amostra lida N vezes: §5 2026-10-01 mediu três
+// leituras seguidas pela mesma URL voltando velhas e iguais, com outras formas da mesma
+// pergunta em dia. Com a forma fixa, um retrato preso deixaria a releitura sem efeito.
 // A regra da saída é a mesma da primeira pergunta: outro bundle no ar E deploy mais novo
 // concluído com sucesso. O que muda é só quando ela é conferida.
 //
@@ -87,6 +91,9 @@ const BRANCH = 'main';
 // com 34 runs (medido 2026-12-30), então a consulta por commit pagina até o total_count.
 const POR_PAGINA = 50;
 const MAX_PAGINAS = 10;
+// Formas da releitura entre as tentativas: cada uma pede a listagem com um per_page diferente
+// (49, 48, ... 30), nunca o 50 da pergunta completa. Ver ENTRE AS TENTATIVAS no cabeçalho.
+const FORMAS_DE_RELEITURA = 20;
 
 /** Acha manifest.json (ou .vite/manifest.json) em qualquer profundidade sob `dir`. */
 export function acharManifest(dir) {
@@ -147,14 +154,14 @@ export function classificarMaisNovos(runs, numero) {
 }
 
 /** Via 1: a listagem do workflow, do mais novo para trás, até passar pelo deploy #numero. */
-async function viaListagem({ getJson, repo, numero }, paginas = MAX_PAGINAS) {
+async function viaListagem({ getJson, repo, numero }, paginas = MAX_PAGINAS, porPagina = POR_PAGINA) {
   const runs = [];
   for (let p = 1; p <= paginas; p++) {
-    const j = await getJson(`/repos/${repo}/actions/workflows/${WORKFLOW_DEPLOY}/runs?per_page=${POR_PAGINA}&page=${p}`);
+    const j = await getJson(`/repos/${repo}/actions/workflows/${WORKFLOW_DEPLOY}/runs?per_page=${porPagina}&page=${p}`);
     if (!j || !Array.isArray(j.workflow_runs)) throw new Error('resposta sem workflow_runs');
     runs.push(...j.workflow_runs);
     if (classificarMaisNovos(runs, numero).sucesso) break;
-    if (j.workflow_runs.length < POR_PAGINA || j.workflow_runs.some((r) => Number(r.run_number) <= numero)) break;
+    if (j.workflow_runs.length < porPagina || j.workflow_runs.some((r) => Number(r.run_number) <= numero)) break;
   }
   // Âncora: leitura que não mostra o próprio deploy #numero está atrasada ou cortada.
   const ancora = runs.some((r) => Number(r.run_number) === numero);
@@ -222,11 +229,14 @@ export async function procurarDeployMaisNovo(ctx) {
  * nem "em andamento" e não exige a âncora: isso segue pedindo as duas vias completas
  * (procurarDeployMaisNovo). Um deploy mais novo concluído com sucesso é achado, não ausência,
  * então vale mesmo com a página cortada.
+ * `vez` (0, 1, 2...) escolhe a forma da URL: a mesma pergunta com outro per_page, para que as
+ * releituras possam discordar entre si e da pergunta completa (§5 2026-10-01).
  * estado: 'substituido' · 'em-andamento' · 'sem-novidade' · 'nao-medido' (a leitura falhou).
  */
-export async function espiarDeployMaisNovo(ctx) {
+export async function espiarDeployMaisNovo(ctx, vez = 0) {
+  const porPagina = POR_PAGINA - 1 - (vez % FORMAS_DE_RELEITURA);
   let runs;
-  try { ({ runs } = await viaListagem(ctx, 1)); } catch (e) { return { estado: 'nao-medido', motivo: `listagem do workflow: ${e.message}` }; }
+  try { ({ runs } = await viaListagem(ctx, 1, porPagina)); } catch (e) { return { estado: 'nao-medido', motivo: `listagem do workflow: ${e.message}` }; }
   const c = classificarMaisNovos(runs, ctx.numero);
   if (c.sucesso) return { estado: 'substituido', run: c.sucesso, via: 'listagem do workflow' };
   return c.andamento.length ? { estado: 'em-andamento', runs: c.andamento } : { estado: 'sem-novidade' };
@@ -334,6 +344,7 @@ async function main() {
   let servido = '';
   let perguntou = false;
   let relendo = true;
+  let releituras = 0;
   let emAndamento = '';
   for (let i = 1; i <= o.tentativas; i++) {
     const u = `${o.url}${o.url.includes('?') ? '&' : '?'}_smoke_live=${Date.now()}`;
@@ -355,7 +366,7 @@ async function main() {
     // assim que um deploy mais novo concluir. Na última não relê: a conferência final,
     // completa, vem logo depois do laço.
     if (outro && conf && (!perguntou || (relendo && i < o.tentativas))) {
-      const d = perguntou ? await espiarDeployMaisNovo(conf) : await procurarDeployMaisNovo(conf);
+      const d = perguntou ? await espiarDeployMaisNovo(conf, releituras++) : await procurarDeployMaisNovo(conf);
       if (d.estado === 'substituido') return substituido({ d, conf, file, servido, quando: `tentativa ${i}` });
       const andando = d.estado === 'em-andamento' ? d.runs.map(rotulo).join(', ') : '';
       if (!perguntou) {
@@ -452,6 +463,15 @@ async function selftest() {
   a = api([lista(Array.from({ length: POR_PAGINA }, (_, i) => run(10 + POR_PAGINA - i, andando)))]);
   d = await espiarDeployMaisNovo(a.ctx);
   ok(d.estado === 'em-andamento' && a.pedidos.length === 1, 'releitura: página cheia sem o próprio deploy = uma chamada, não pagina');
+  // Cada releitura muda a forma da URL, e nenhuma usa a da pergunta completa (§5 2026-10-01).
+  const formas = [];
+  for (const vez of [0, 1, 2, FORMAS_DE_RELEITURA]) {
+    a = api([lista([run(10)])]);
+    await espiarDeployMaisNovo(a.ctx, vez);
+    formas.push(Number((a.pedidos[0].match(/per_page=(\d+)/) || [])[1]));
+  }
+  ok(formas[0] === POR_PAGINA - 1 && new Set(formas.slice(0, 3)).size === 3 && formas[3] === formas[0] && !formas.includes(POR_PAGINA),
+    `releitura: cada vez pede a listagem com outro per_page, nunca o da pergunta completa (${formas.join(', ')})`);
   return falhas ? 1 : 0;
 }
 

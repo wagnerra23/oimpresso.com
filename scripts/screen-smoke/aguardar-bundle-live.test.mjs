@@ -82,13 +82,15 @@ const run = (numero, sha, extra = {}) => ({
  *   commits     commits do main depois do deploy deste run (antigo → novo)
  *   listagem    'em-dia' · 'sem-os-novos' (retrato de antes deles) · 'antiga' (de antes do #N)
  *   api         'ok' · 'fora' (500 em toda chamada), ou função dos pedidos já feitos
+ *   velha       { porPagina, novos }: a listagem pedida com esse per_page devolve sempre esse
+ *               retrato, e as outras formas seguem em dia (§5 2026-10-01)
  *   ruido       runs de OUTRO workflow por commit, na frente do de deploy, com número maior
  *   porCommit   'em-dia' · 'sem-o-proprio' (os runs do commit ainda não mostram o deploy #N)
  *   totalCommits  quantos commits o compare DIZ haver depois do deploy (padrão: os que lista)
  */
 const cenario = (over = {}) => ({
   servido: () => OUTRO, novos: [], commits: [], listagem: 'em-dia', api: 'ok', ruido: 0,
-  porCommit: 'em-dia', totalCommits: null, pedidos: { login: 0, api: [] }, ...over,
+  porCommit: 'em-dia', totalCommits: null, velha: null, pedidos: { login: 0, api: [] }, ...over,
 });
 let c = cenario();
 
@@ -123,7 +125,9 @@ const servidor = createServer((req, res) => {
   const base = `/api/repos/${REPO}`;
   if (u.pathname === `${base}/actions/workflows/deploy.yml/runs`) {
     const teto = c.listagem === 'antiga' ? N - 1 : c.listagem === 'sem-os-novos' ? N : Infinity;
-    const vis = deploys.filter((r) => r.run_number <= teto);
+    const presa = c.velha && Number(q.get('per_page')) === c.velha.porPagina;
+    const lidos = presa ? [...c.velha.novos, run(N, SHA), run(N - 1, 'b'.repeat(40))].sort((a, b) => b.run_number - a.run_number) : deploys;
+    const vis = lidos.filter((r) => r.run_number <= teto);
     return envia(200, { total_count: vis.length, workflow_runs: pagina(vis) });
   }
   if (u.pathname.startsWith(`${base}/compare/`)) {
@@ -316,6 +320,13 @@ ok(r.saida.includes(`#${N + 2} (${C2.slice(0, 8)}) em andamento`), 'o log avisa 
 r = await sonda(cenario(), SEIS);
 ok(r.rc === 1 && c.pedidos.login === 6 && abre(r.saida, '::error title=Bundle antigo em produção'), `sem deploy mais novo, relendo nas 6 tentativas: segue vermelho, bundle antigo (saiu ${r.rc})`);
 ok(pedidosDe(LISTAGEM) === 6 && pedidosDe('/compare/') === 2, `custo da releitura: 6 listagens (1ª pergunta, 4 do meio e a final) e 2 compare (${pedidosDe(LISTAGEM)} e ${pedidosDe('/compare/')})`);
+const formas = c.pedidos.api.filter((x) => x.includes(LISTAGEM)).map((x) => Number(new URLSearchParams(x.split('?')[1]).get('per_page')));
+ok(formas[0] === 50 && formas[5] === 50 && new Set(formas.slice(1, 5)).size === 4 && !formas.slice(1, 5).includes(50), `cada releitura pede a listagem de outra forma, e nenhuma repete a da pergunta completa (per_page: ${formas.join(', ')})`);
+// §5 2026-10-01: a mesma URL pode devolver o mesmo retrato velho em leituras seguidas. Aqui a
+// forma da pergunta completa (per_page=50) ficou presa em "em andamento" e as outras estão em
+// dia. Relendo pela forma presa, a sonda só sairia no fim, pela consulta por commit.
+r = await sonda(cenario({ novos: (p) => [run(N + 1, C1, p.login < 3 ? andando : {})], velha: { porPagina: 50, novos: [run(N + 1, C1, andando)] }, commits: [C1] }), SEIS);
+ok(r.rc === 3 && c.pedidos.login === 3 && r.resumo.includes('listagem do workflow (tentativa 3)'), `forma da pergunta completa presa num retrato velho: a releitura vai por outra forma, vê o deploy concluir e sai 3 na 3ª tentativa (saiu ${r.rc} na ${c.pedidos.login}ª)`);
 r = await sonda(cenario({ novos: [run(N + 1, C1, andando)], commits: [C1] }), SEIS);
 ok(r.rc === 2 && c.pedidos.login === 6 && r.saida.includes('em andamento'), `deploy mais novo em andamento do começo ao fim: a releitura não o dá por concluído, sai 2 (saiu ${r.rc})`);
 ok(r.saida.split('Sigo esperando o bundle deste deploy').length - 1 === 1, `nada mudou entre as releituras: o log diz "sigo esperando" uma vez só (${r.saida.split('Sigo esperando o bundle deste deploy').length - 1})`);
