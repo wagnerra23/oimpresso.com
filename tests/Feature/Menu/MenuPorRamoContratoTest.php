@@ -217,8 +217,7 @@ it('UC-SHELL-35 · na faixa da Jana não há configuração nem decisão, e a bu
     $telas = collect($lugares['jana']['telas']);
     $aba = $telas->reject(fn (array $t) => $t['fora'] ?? false)->pluck('nome')->all();
 
-    // "Plataforma" não entra nesta lista: a tela sai em PR próprio.
-    expect(array_values(array_diff($aba, ['Plataforma'])))->toBe(['Conversa', 'Painel', 'Alertas', 'Ações'])
+    expect(array_values($aba))->toBe(['Conversa', 'Painel', 'Alertas', 'Ações'])
         ->and($telas->where('fora', true)->pluck('nome')->all())->toContain('Memória', 'Metas', 'Jana Pro')
         ->and($telas->pluck('href')->all())->not->toContain('/forja/aprovacoes');
 });
