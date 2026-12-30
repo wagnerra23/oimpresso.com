@@ -1300,6 +1300,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/AuditTrailIntegrityTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/CasosReaisExtremeTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/CatalogoMateriaisContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/ComunicacaoVisualTenantIsolationTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/ComvisHigieneContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/ContratoTelaOrcamentoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/InstalacaoAgendaContratoTest.php \
