@@ -495,7 +495,7 @@ it('UC-CXU-52 · os números contam por atendimento e nunca os da outra empresa'
         ->and($n->por($this->biz->id, 'fila', now()->subDay(), now())[0]['abertos'])->toBe(2);
 });
 
-it('UC-CXU-52 · mensagem de antes da abertura, que chegou atrasada, não conta como resposta nem para o prazo', function () {
+it('UC-CXU-98 · mensagem de antes da abertura, que chegou atrasada, não conta como resposta nem para o prazo', function () {
     ($this->ligar)('prazos');
     ($this->fila)('comercial', ['sla_minutes' => 60]);
     $c = ($this->conversa)();
@@ -513,7 +513,7 @@ it('UC-CXU-52 · mensagem de antes da abertura, que chegou atrasada, não conta 
     expect($a->primeira_resposta_em)->toBe('2027-02-01 09:38:50')->and($a->responder_ate)->toBeNull()->and((int) $a->cumpriu_prazo)->toBe(1);
 });
 
-it('UC-CXU-52 · abertura e resposta usam o relógio da empresa, venha a hora em que fuso vier', function () {
+it('UC-CXU-98 · abertura e resposta usam o relógio da empresa, venha a hora em que fuso vier', function () {
     DB::table('business')->where('id', $this->biz->id)->update(['time_zone' => 'America/Manaus']);
     $c = ($this->conversa)();
     $registro = app()->make(\Modules\Whatsapp\Services\Atendimento\RegistroDeAtendimento::class);
@@ -525,7 +525,7 @@ it('UC-CXU-52 · abertura e resposta usam o relógio da empresa, venha a hora em
         ->and(($this->atendimento)($c)->primeira_resposta_em)->toBe('2027-02-01 09:05:00');
 });
 
-it('UC-CXU-52 · registro antigo com resposta antes da abertura fica fora do tempo de resposta', function () {
+it('UC-CXU-98 · registro antigo com resposta antes da abertura fica fora do tempo de resposta', function () {
     $this->travelTo(now()->startOfSecond());
     $c = ($this->conversa)();
     $abriu = now()->subHours(3);
