@@ -71,6 +71,8 @@ class TelaUnicaController extends ChatController
                 'podeGerenciarMetas' => (bool) $request->user()?->can('jana.metas.manage'),
                 // Só mostra o botão; quem abre o caixa confere de novo.
                 'podeVerCaixa'       => (bool) $request->user()?->can('financeiro.dashboard.view'),
+                // Ajustes › "Conectar meu Claude": a mesma pergunta que a tela dele faz (UC-JUNICA-88).
+                'podeConectarClaude' => ConectarClaudeController::podeVer(),
                 // Botões "abrir ao lado" a partir da resposta (UC-JUNICA-29). Desligada, o servidor nem manda `ligadas`.
                 'telasAoLadoNaConversa' => RegistrosCitados::ligada($businessId),
                 // "Fazer um orçamento" no menu "+" do campo só para quem a Jana monta orçamento (UC-JUNICA-51).
