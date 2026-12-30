@@ -38,6 +38,8 @@ Status: 🧪 (`AcoesContratoTest`)
 **Aceite:** Dado uma aprovação registrada pela rota `jana.acoes.aprovar` · Quando abro `/ia/acoes` ·
 Então a linha daquela chave traz `recibo` com `quem`, `quando` e a `previa` **gravada** (igual a
 `AcaoAprovacao.previa`); uma aprovação de OUTRO business para a mesma chave **não** aparece (Tier 0).
+Quem vê só uma parte da empresa lê a prévia com a dívida que vê, e o texto do recibo só do que ela mesma aprovou
+(US-FIN-102, `FiltroPorLojaTelasDaEmpresaTest`).
 
 ## UC-ACAO-03 — Copy e ordem do contrato estão na tela
 Status: 🧪 (`AcoesContratoTest` — asserção de ARQUIVO sobre o `alvo`)

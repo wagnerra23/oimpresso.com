@@ -279,6 +279,13 @@ it('US-FIN-102 · conserto do filtro por loja · 6', function () {
         }
     }
     $conhecidas = require __DIR__.'/../Support/leituras-de-contas.php';
+    // A leitura de uma tela da empresa inteira só é conhecida enquanto toda rota dela leva a trava.
+    foreach (require __DIR__.'/../Support/leituras-fechadas.php' as $arquivo => [$quantas, $trava, $controller, $semConta]) {
+        $rotas = array_filter(Route::getRoutes()->getRoutes(), fn ($r) => str_starts_with($r->getActionName(), $controller.'@') && ! in_array($r->getName(), $semConta, true));
+        $abertas = array_values(array_map(fn ($r) => $r->uri(), array_filter($rotas, fn ($r) => ! in_array($trava, $r->gatherMiddleware(), true))));
+        expect($rotas)->not->toBeEmpty()->and([$controller, $abertas])->toBe([$controller, []]);
+        $conhecidas[$arquivo] = $quantas;
+    }
     $novas = array_filter($agora, fn (int $n, string $p) => $n > ($conhecidas[$p] ?? 0), ARRAY_FILTER_USE_BOTH);
     $oQueFazer = "Leitura nova de contas do Financeiro:\n".implode("\n", array_map(fn (string $p) => "  {$p}: tem {$novas[$p]}, conhecidas ".($conhecidas[$p] ?? 0), array_keys($novas))).<<<'TXT'
 
@@ -286,7 +293,8 @@ it('US-FIN-102 · conserto do filtro por loja · 6', function () {
         Quem só vê parte das contas pode acabar vendo a mais por ela. Decida:
         1. Alguém vê o resultado (tela, arquivo, aplicativo, resposta da IA): limite a leitura com ContasDaPessoa::limitar($q, $empresa),
            ou com ContasDaLoja::limitar / restricao dentro do Financeiro, e acrescente o teste com PessoaLimitada::TIPOS.
-        2. O número só faz sentido somando a empresa inteira: feche o endereço com o middleware SoComTodasAsContas (no Financeiro, SomaTodasAsLojas).
+        2. O número só faz sentido somando a empresa inteira: feche o endereço com o middleware SoComTodasAsContas (no Financeiro, SomaTodasAsLojas)
+           e escreva o arquivo em Modules/Financeiro/Tests/Support/leituras-fechadas.php.
         3. É conta do sistema, sem ninguém olhando (rotina, cálculo, conferência): não precisa de limite.
         Depois de decidir, e só então, acerte o número do arquivo em Modules/Financeiro/Tests/Support/leituras-de-contas.php.
         TXT;

@@ -2,6 +2,7 @@
 
 namespace Modules\AssetManagement\Http\Controllers;
 
+use App\Services\Acesso\ContasDaPessoa;
 use App\Utils\ModuleUtil;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Route;
@@ -188,7 +189,7 @@ class DataController extends Controller
             ? $module_util->isModuleInstalled('Auditoria')
             : (bool) $module_util->hasThePermissionInSubscription($business_id, 'auditoria_module', 'superadmin_package');
 
-        if (! $modulo_ativo || ! ($is_superadmin || $user->can('auditoria.view'))) {
+        if (! $modulo_ativo || ! ($is_superadmin || ($user->can('auditoria.view') && ContasDaPessoa::veAEmpresaInteira($user)))) {
             return null;
         }
 

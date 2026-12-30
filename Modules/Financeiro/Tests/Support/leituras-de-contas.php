@@ -5,7 +5,6 @@ return [
     'Modules/Associacoes/Services/AcordosDeAtraso.php' => 3,
     'Modules/Associacoes/Services/ContasDaAssociacao.php' => 3,
     'Modules/Associacoes/Services/MensalidadesDaAssociada.php' => 6,
-    'Modules/Auditoria/Services/AuditEntryService.php' => 1, // limitada à pessoa
     'Modules/Captacao/Services/ExecucaoDoProjeto.php' => 3,
     'Modules/Clinica/Services/ConveniosDaClinica.php' => 1,
     'Modules/Clinica/Services/DesfechoDaConsulta.php' => 1,
@@ -153,7 +152,6 @@ return [
     'Modules/Forja/Services/Motor/CartaoDoTitulo.php' => 3,
     'Modules/Forja/Services/Motor/Coletores/FuroDeCaixaColetor.php' => 4,
     'Modules/Forja/Services/Motor/Coletores/TitulosVencidosColetor.php' => 9,
-    'Modules/Forja/Services/Motor/ConferenciaDeCobrancas.php' => 20,
     'Modules/Forja/Services/Motor/EstadoDoCartao.php' => 5,
     'Modules/Forja/Services/Motor/Fontes/AtrasoPrevistoFonte.php' => 7,
     'Modules/Forja/Services/Motor/Fontes/TituloGrandeVencendoFonte.php' => 2,

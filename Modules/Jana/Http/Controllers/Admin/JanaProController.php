@@ -54,7 +54,7 @@ class JanaProController extends Controller
             ], 403);
         }
 
-        $service = new BriefDiarioService($businessId);
+        $service = new BriefDiarioService($businessId, (int) $request->user()?->id);
         $snapshot = $service->snapshot();
 
         return response()->json([

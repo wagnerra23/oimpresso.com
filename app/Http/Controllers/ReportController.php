@@ -450,6 +450,7 @@ class ReportController extends Controller
         if ($permitted_locations != 'all') {
             $contacts->whereIn('t.location_id', $permitted_locations);
         }
+        $contacts->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql('t')); // US-FIN-102
 
         if (! empty($filtros['customer_group_id'] ?? null)) {
             $contacts->where('contacts.customer_group_id', $filtros['customer_group_id']);
@@ -491,6 +492,7 @@ class ReportController extends Controller
                 \App\Transaction::where('transactions.business_id', $business_id)->where('transactions.type', $tipo)
                     ->when($tipo === 'sell', fn ($q) => $q->where('transactions.status', 'final'))
                     ->when($permitidas != 'all', fn ($q) => $q->whereIn('transactions.location_id', $permitidas))
+                    ->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql())
                     ->when(! empty($filtros['location_id'] ?? null), fn ($q) => $q->where('transactions.location_id', $filtros['location_id']))
                     ->when(! empty($filtros['contact_id'] ?? null), fn ($q) => $q->where('transactions.contact_id', $filtros['contact_id']))
                     ->when(! empty($filtros['start_date'] ?? null) && ! empty($filtros['end_date'] ?? null), fn ($q) => $q

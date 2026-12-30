@@ -2708,7 +2708,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 **Implementado em:** `Modules/Financeiro/Services/NomesDaListaUnificada.php` · `Modules/Financeiro/Services/Rotinas/DevolverPix.php` · `Modules/Financeiro/Services/Recursos/ClientesPausados.php` · `Modules/Financeiro/Services/Recursos/ContasDaLoja.php` · `Modules/Financeiro/Services/Recursos/DivisaoDoRecebimento.php` · `Modules/Financeiro/Http/Controllers/Api/CobrancaPorIntegracaoController.php` · `Modules/Financeiro/Http/Middleware/ChaveDaEmpresa.php` · `Modules/Financeiro/Jobs/ExportarContasJob.php` · `Modules/Financeiro/Http/Controllers/ConciliacaoController.php`
 
-**Testado em:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` · `tests/js/financeiro-nomes-da-lista.test.tsx` · `Modules/Financeiro/Tests/Feature/RotinasDeIntegracaoContratoTest.php` · `Modules/Financeiro/Tests/Feature/ListaAvisoECorridaContratoTest.php` · `tests/js/financeiro-portal-do-contador.test.tsx`
+**Testado em:** `Modules/Financeiro/Tests/Feature/FiltroPorLojaTelasDaEmpresaTest.php` · `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` · `tests/js/financeiro-nomes-da-lista.test.tsx` · `Modules/Financeiro/Tests/Feature/RotinasDeIntegracaoContratoTest.php` · `Modules/Financeiro/Tests/Feature/ListaAvisoECorridaContratoTest.php` · `tests/js/financeiro-portal-do-contador.test.tsx`
 
 ⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda sozinho.
 
@@ -2730,6 +2730,8 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Devolução, boleto e arquivo passam por fila depois de gravar; repetir não devolve nem emite de novo.
 - [x] Para todos: o total da Visão Unificada é o da lista filtrada inteira, e a Jana responde o total em aberto a receber e a pagar.
 - [x] A senha do contador só nasce pelo link enviado ao e-mail dele.
+- [x] A conferência das cobranças, a trilha de auditoria e a área do financeiro nas Decisões do dia são de quem vê a empresa inteira. A fatura do mês da frota junta as contas que a pessoa vê. Na integração, o relatório de lucro e as listas de contratos e faturas também são de quem vê a empresa inteira.
+- [x] Nas Ações e no Painel da Jana, no que vence da tela inicial e no relatório Clientes e fornecedores, a dívida é a que a pessoa vê.
 - [x] Multi-tenant Tier 0: chave, arquivo e contador só enxergam a própria empresa.
 
 ### US-FIN-104 · Números que batem com o dinheiro, desligados por empresa — **P1**
