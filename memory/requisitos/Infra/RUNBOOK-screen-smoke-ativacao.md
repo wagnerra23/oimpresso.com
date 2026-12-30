@@ -175,7 +175,7 @@ Medição que motivou (28 a 30/12/2026): este passo executou 81 vezes em 54 runs
 
 ## 4e. SEM-PACOTE e juízo visual NÃO MEDIDO
 
-**A conta do smoke.** Conferido em produção em 2026-12-30, só com leitura: o login do run é o usuário `smoke_bot_99`, com o papel `Admin#225`, na empresa **225 "SMOKE TESTE"**, que é só do smoke e não tem dado de cliente. O "99" do nome não é o número da empresa: em produção não existe empresa 99, e por isso o `smoke:usuario-teste` (§4b) não enxerga essa conta. A licença da 225 tem `arquivos`, `auditoria`, `brief`, `consultaos` e `financeiro`.
+**A conta do smoke.** Conferido em produção em 2026-12-30, só com leitura: o login do run é o usuário `smoke_bot_99`, com o papel `Admin#225`, na empresa **225 "SMOKE TESTE"**, que é só do smoke e não tem dado de cliente. O "99" do nome não é o número da empresa: em produção não existe empresa 99, e por isso o `smoke:usuario-teste` (§4b) não enxerga essa conta. A licença da 225 tem `arquivos`, `auditoria`, `brief`, `consultaos` e `financeiro`. Desde 2026-12-30 tem também `comunicacao_visual_module`, liberado com o sim do [W] no pacote 618 "SMOKE CI", que só a 225 usa. A primeira abertura da calculadora ou de Materiais grava na 225 o catálogo padrão e liga as funções da gráfica: sem isso, Painel e Rede dão 404. Por isso a calculadora vem antes delas em `routes.json`.
 
 **SEM-PACOTE.** A rota existe e a tela está inteira, mas a empresa do smoke não tem o pacote do módulo e a trava recusa. Em `routes.json` a rota declara a recusa que se espera:
 

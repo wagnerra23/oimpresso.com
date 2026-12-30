@@ -47,6 +47,11 @@
     {"label":"nucleo-paciente-recebimentos","path":"/nucleo-paciente/recebimentos","auth":true,"source":"Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Recebimentos/Index.tsx","sem_pacote":{"pacotes":["nucleopaciente_module"],"http":404}},
     {"label":"associacoes-lista","path":"/associacoes/lista","auth":true,"source":"Modules/Associacoes/Resources/js/Pages/Associacoes/Index.tsx","sem_pacote":{"pacotes":["associacoes_module"],"http":403}},
     {"label":"meus-direitos-index","path":"/meus-direitos","auth":true,"source":"resources/js/Pages/Direitos/Index.tsx","sem_pacote":{"pacotes":["direitos_module","linhacuidado_module"],"http":403}},
-    {"label":"captacao-projetos","path":"/captacao/projetos","auth":true,"source":"Modules/Captacao/Resources/js/Pages/Captacao/Projetos.tsx","sem_pacote":{"pacotes":["captacao_module"],"http":403}}
+    {"label":"captacao-projetos","path":"/captacao/projetos","auth":true,"source":"Modules/Captacao/Resources/js/Pages/Captacao/Projetos.tsx","sem_pacote":{"pacotes":["captacao_module"],"http":403}},
+    {"label":"comvis-calculadora","path":"/comunicacao-visual","auth":true,"source":"resources/js/Pages/ComunicacaoVisual/Index.tsx"},
+    {"label":"comvis-materiais","path":"/comunicacao-visual/materiais","auth":true,"source":"resources/js/Pages/ComunicacaoVisual/Materiais.tsx"},
+    {"label":"comvis-ordens","path":"/comunicacao-visual/ordens","auth":true,"source":"resources/js/Pages/ComunicacaoVisual/Ordens.tsx"},
+    {"label":"comvis-painel","path":"/comunicacao-visual/painel","auth":true,"source":"resources/js/Pages/ComunicacaoVisual/Painel.tsx"},
+    {"label":"comvis-rede","path":"/comunicacao-visual/rede","auth":true,"source":"resources/js/Pages/ComunicacaoVisual/Rede.tsx"}
   ]
 }
