@@ -4686,16 +4686,21 @@ class ReportController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         $variation_id = request()->get('variation_id', null);
+        // UC-PFIX-05: o local da URL é lido como número, como no ajuste logo abaixo (UC-PFIX-04).
         $location_id = request()->input('location_id');
+        $location_id = is_scalar($location_id) ? (int) $location_id : 0;
 
         $location = null;
         $stock_details = [];
 
-        if (! empty(request()->input('location_id'))) {
+        if ($location_id > 0) {
             $location = BusinessLocation::where('business_id', $business_id)
                                         ->where('id', $location_id)
                                         ->first();
-            $stock_details = $this->productUtil->getVariationStockMisMatch($business_id, $variation_id, $location_id);
+            // Local que não é da empresa não entra na conta: a tela abre como sem local escolhido.
+            if ($location !== null) {
+                $stock_details = $this->productUtil->getVariationStockMisMatch($business_id, $variation_id, $location_id);
+            }
         }
 
         $business_locations = BusinessLocation::forDropdown($business_id);
