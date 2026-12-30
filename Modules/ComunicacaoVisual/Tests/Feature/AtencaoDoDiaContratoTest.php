@@ -12,13 +12,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Laravel\Ai\Tools\Request as Pedido;
 use Modules\ComunicacaoVisual\Notifications\AtencaoDoDiaNotification;
+use Modules\ComunicacaoVisual\Services\AtencaoDoDia;
+use Modules\ComunicacaoVisual\Services\ExtrasNoLocal;
+use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 use Modules\ComunicacaoVisual\Tests\Support\CenarioDaGrafica;
 use Modules\Jana\Ai\Tools\Rua\RuaNaConversaTool;
 
 /**
  * O resumo da manhã, a instalação ameaçada, o que vence, o terceiro atrasado, o lembrete da véspera, a sugestão de dia e
  * equipe, a obra com várias equipes, a frota e as perguntas em português. Nada disso usa IA paga nem manda mensagem.
- * Contrato: `Atencao.casos.md` UC-CVATE-01..11. Hoje é terça, 20/10/2026. Tenant 98 contra 99 (ADR 0358).
+ * Contrato: `Atencao.casos.md` UC-CVATE-01..11 e, para a função desligada com algo em aberto, UC-CVATE-14..16.
+ * Hoje é terça, 20/10/2026. Tenant 98 contra 99 (ADR 0358).
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDaGrafica::class);
 
@@ -50,6 +54,7 @@ it('UC-CVATE-01 desligada não existe; ligada, a manhã traz as instalações, a
 });
 
 it('UC-CVATE-02 a instalação que a produção ameaça aparece com a causa e o que fazer; com folga, não', function () {
+    $this->ligar('terceiros'); // a causa do terceiro só entra com a função dele ligada (UC-CVATE-15)
     $amanha = ['data_agendada' => '2026-10-21 09:00:00', 'data_fim' => '2026-10-21 12:00:00'];
     $this->novaInstalacao($this->novaOs('producao', null, ['numero' => 'T-PROD']), [$this->user->id], $amanha);
     $this->novaInstalacao($this->novaOs('producao', null, ['numero' => 'T-FOLGA']), [$this->user->id], ['data_agendada' => '2026-10-26 09:00:00', 'data_fim' => '2026-10-26 12:00:00']);
@@ -76,6 +81,7 @@ it('UC-CVATE-03 licença, treinamento, documento e contrato avisam antes de venc
 });
 
 it('UC-CVATE-04 o terceiro que não devolveu no prazo avisa, com o texto de cobrança pronto', function () {
+    $this->ligar('terceiros'); // o aviso só existe com a função dele ligada (UC-CVATE-14)
     $os = $this->novaOs('producao', null, ['numero' => 'T-TER']);
     $forn = $this->por('contacts', ['type' => 'supplier', 'name' => 'Laser T', 'mobile' => '48 91111-1111', 'created_by' => $this->user->id]);
     $this->terceiro->__invoke($os, ['fornecedor_id' => $forn]);
@@ -172,6 +178,8 @@ it('UC-CVATE-10 a Jana responde o que tem para instalar, o que atrasou e onde es
 });
 
 it('UC-CVATE-11 Tier 0: nada da vizinha aparece, nem na tela, nem na sugestão, nem na conversa', function () {
+    // Com a função do terceiro ligada nas duas empresas: desligada, o aviso sumiria pela chave e o teste passaria sem provar o isolamento.
+    array_map(fn ($biz) => app(RecursosDaGrafica::class)->definir($biz, 'terceiros', true, null), [$this->biz->id, $this->outra->id]);
     $delas = $this->novaOs('producao', null, ['numero' => 'V-1'], $this->outra->id);
     $this->por('cv_instalacoes', ['business_id' => $this->outra->id, 'os_id' => $delas, 'equipe_user_ids_json' => '[]', 'data_agendada' => '2026-10-20 09:00:00', 'data_fim' => '2026-10-20 12:00:00', 'status' => 'agendada']);
     $this->terceiro->__invoke($delas, ['business_id' => $this->outra->id]);
@@ -186,4 +194,103 @@ it('UC-CVATE-13 a instalação que ficou pela metade diz o que falta, não que n
     $i = $this->novaInstalacao($this->novaOs('instalacao', null, ['numero' => 'T-MEIA']), [$this->user->id], ['data_agendada' => '2026-10-20 07:00:00', 'data_fim' => '2026-10-20 07:30:00']);
     $this->api('POST', "instalacoes/{$i}/nao-deu", ['instalou_parte' => true, 'motivo' => 'letras do lado direito.', 'responsavel' => 'grafica'])->assertOk();
     expect(($this->titulos)('instalacao_atrasada'))->toBe(['A instalação da OS T-MEIA foi feita em parte. Falta: letras do lado direito.']);
+});
+
+/*
+ * Função desligada com algo em aberto (UC-CVATE-14..16). A gráfica liga, usa e desliga: a tela que resolveria responde 404
+ * (ExigeRecurso), então a manhã e o sino não podem continuar mandando resolver. É aviso, não trava: nada prende a OS, nada
+ * é apagado, e ligar de novo traz o aviso de volta. A chave é de cada empresa: a da vizinha não liga nem desliga a minha.
+ */
+it('UC-CVATE-14 [T0] terceiro atrasado só avisa com a função ligada: desligada, some da manhã e do sino; ligada de novo, volta', function () {
+    $t = $this->terceiro->__invoke($this->novaOs('producao', null, ['numero' => 'T-TER14']));
+    $this->terceiro->__invoke($this->novaOs('producao', null, ['numero' => 'V-TER14'], $this->outra->id), ['business_id' => $this->outra->id]);
+    $chave = fn (int $biz, bool $ligada) => app(RecursosDaGrafica::class)->definir($biz, 'terceiros', $ligada, null);
+    $daVizinha = fn () => array_column(array_filter(app(AtencaoDoDia::class)->montar($this->outra->id)['avisos'], fn ($a) => $a['tipo'] === 'terceiro_atrasado'), 'titulo');
+    $sino = fn () => DB::table('notifications')->where('type', AtencaoDoDiaNotification::class)->where('notifiable_id', $this->user->id)->pluck('data')->map(fn ($d) => json_decode($d, true)['texto'])->all();
+    $aviso = ['O terceiro não devolveu "Letra caixa" da OS T-TER14: 2 dias de atraso.'];
+
+    // Ligada, nada muda: o aviso aparece e conta no resumo. A chave da empresa vizinha não conta.
+    $chave($this->biz->id, true);
+    $chave($this->outra->id, false);
+    expect(($this->titulos)('terceiro_atrasado'))->toBe($aviso)->and(app(AtencaoDoDia::class)->frase($this->biz->id))->toBe('Comunicação visual: 1 aviso urgente.');
+
+    // Desligada na 98 com o serviço ainda fora, e ligada na 99: some da manhã e do sino da 98. O da 99 continua lá, e o registro fica.
+    $chave($this->biz->id, false);
+    $chave($this->outra->id, true);
+    expect(($this->titulos)('terceiro_atrasado'))->toBe([])->and(app(AtencaoDoDia::class)->frase($this->biz->id))->toBeNull()
+        ->and($daVizinha())->toBe(['O terceiro não devolveu "Letra caixa" da OS V-TER14: 2 dias de atraso.'])
+        ->and(DB::table('comvis_terceiros')->where('id', $t)->value('situacao'))->toBe('enviado');
+    $this->artisan('comunicacao-visual:manha', ['--empresa' => $this->biz->id])->assertSuccessful();
+    expect($sino())->toBe([]);
+
+    // Ligada de novo: o mesmo registro volta a avisar, na tela e no sino.
+    $chave($this->biz->id, true);
+    expect(($this->titulos)('terceiro_atrasado'))->toBe($aviso);
+    $this->artisan('comunicacao-visual:manha', ['--empresa' => $this->biz->id])->assertSuccessful();
+    expect($sino())->toBe(['Comunicação visual: 1 aviso urgente.']);
+});
+
+it('UC-CVATE-15 [T0] a causa do terceiro só ameaça a instalação com a função ligada: desligada, sai só ela, e a outra causa continua', function () {
+    $dia = fn (string $d) => ['data_agendada' => "{$d} 09:00:00", 'data_fim' => "{$d} 12:00:00"];
+    $this->novaInstalacao($emProducao = $this->novaOs('producao', null, ['numero' => 'T-AME15']), [$this->user->id], $dia('2026-10-21'));
+    $this->novaInstalacao($pronta = $this->novaOs('instalacao', null, ['numero' => 'T-SO15']), [$this->user->id], $dia('2026-10-22'));
+    $this->novaInstalacao($delas = $this->novaOs('instalacao', null, ['numero' => 'V-AME15'], $this->outra->id), [], $dia('2026-10-22') + ['business_id' => $this->outra->id]);
+    $this->terceiro->__invoke($emProducao, ['prometido_para' => '2026-10-23']);
+    $this->terceiro->__invoke($pronta, ['prometido_para' => '2026-10-23']);
+    $this->terceiro->__invoke($delas, ['prometido_para' => '2026-10-23', 'business_id' => $this->outra->id]);
+    $chave = fn (int $biz, bool $ligada) => app(RecursosDaGrafica::class)->definir($biz, 'terceiros', $ligada, null);
+    $daVizinha = fn () => array_column(array_filter(app(AtencaoDoDia::class)->montar($this->outra->id)['avisos'], fn ($a) => $a['tipo'] === 'instalacao_ameacada'), 'titulo');
+    $soProducao = 'A instalação da OS T-AME15 é amanhã às 09:00, mas a OS ainda está em produção';
+    $comTerceiro = [$soProducao.'; "Letra caixa" ainda está no terceiro, prometido para 23/10.', 'A instalação da OS T-SO15 é em 22/10 às 09:00, mas "Letra caixa" ainda está no terceiro, prometido para 23/10.'];
+
+    // Ligada, nada muda: as duas instalações aparecem com a causa do terceiro. A chave da empresa vizinha não conta.
+    $chave($this->biz->id, true);
+    $chave($this->outra->id, false);
+    expect(($this->titulos)('instalacao_ameacada'))->toBe($comTerceiro)->and(app(AtencaoDoDia::class)->frase($this->biz->id))->toBe('Comunicação visual: 1 aviso urgente, 1 aviso para os próximos dias.');
+
+    // Desligada na 98 e ligada na 99: sai só a causa do terceiro. A OS em produção continua avisando; a que só esperava o terceiro, não.
+    $chave($this->biz->id, false);
+    $chave($this->outra->id, true);
+    expect(($this->titulos)('instalacao_ameacada'))->toBe([$soProducao.'.'])->and(app(AtencaoDoDia::class)->frase($this->biz->id))->toBe('Comunicação visual: 1 aviso urgente.')
+        ->and($daVizinha())->toBe(['A instalação da OS V-AME15 é em 22/10 às 09:00, mas "Letra caixa" ainda está no terceiro, prometido para 23/10.'])
+        ->and(DB::table('comvis_terceiros')->where('business_id', $this->biz->id)->whereIn('os_id', [$emProducao, $pronta])->pluck('situacao')->all())->toBe(['enviado', 'enviado']);
+
+    // Ligada de novo: os mesmos registros voltam a ameaçar.
+    $chave($this->biz->id, true);
+    expect(($this->titulos)('instalacao_ameacada'))->toBe($comTerceiro);
+});
+
+it('UC-CVATE-16 [T0] serviço a mais sem resposta só avisa com a função ligada: desligada, some junto com o link; ligada de novo, volta', function () {
+    $os = $this->novaOs('instalacao', null, ['numero' => 'T-EXT16']);
+    $pedido = fn (int $daOs, int $biz, string $token) => $this->por('comvis_extras', ['business_id' => $biz, 'os_id' => $daOs, 'descricao' => 'Trocar disjuntor', 'valor' => 120, 'token_hash' => hash('sha256', $token), 'expira_em' => '2026-10-22 08:00:00', 'situacao' => 'esperando']);
+    $id = $pedido($os, $this->biz->id, $token = 'cvate16-'.uniqid('', true));
+    $pedido($this->novaOs('producao', null, ['numero' => 'V-EXT16'], $this->outra->id), $this->outra->id, 'cvate16-vizinha-'.uniqid('', true));
+    app(RecursosDaGrafica::class)->definir($this->outra->id, 'equipe_de_rua', true, null);
+    $chave = fn (int $biz, bool $ligada) => app(RecursosDaGrafica::class)->definir($biz, 'extras_no_local', $ligada, null);
+    $tipos = fn () => array_column(($this->tela)()['avisos'], 'tipo');
+    $daVizinha = fn () => array_column(array_filter(app(AtencaoDoDia::class)->montar($this->outra->id)['avisos'], fn ($a) => $a['tipo'] === 'extra_esperando'), 'titulo');
+    $link = fn () => app(ExtrasNoLocal::class)->paraCliente($token); // nulo = a página pública responde 404 (UC-CVRUA-35)
+
+    // Ligada, nada muda: o aviso aparece e manda lembrar do link, que abre. A chave da empresa vizinha não conta.
+    $chave($this->biz->id, true);
+    $chave($this->outra->id, false);
+    $a = array_values(array_filter(($this->tela)()['avisos'], fn ($a) => $a['tipo'] === 'extra_esperando'));
+    expect($a)->toHaveCount(1)->and($a[0]['titulo'])->toBe('O cliente ainda não respondeu ao serviço a mais "Trocar disjuntor", da OS T-EXT16.')->and($a[0]['acao'])->toBe('Lembre o cliente de abrir o link.')
+        ->and($a[0]['link'])->toBe("/comunicacao-visual/ordens/{$os}")->and($tipos())->toBe(['sem_dia', 'extra_esperando'])
+        ->and(app(AtencaoDoDia::class)->frase($this->biz->id))->toBe('Comunicação visual: 2 avisos para os próximos dias.')->and($link())->not->toBeNull();
+
+    // Desligada na 98 com o pedido ainda sem resposta, e ligada na 99: o aviso some junto com o link. O resto da manhã fica, e o pedido também.
+    $chave($this->biz->id, false);
+    $chave($this->outra->id, true);
+    expect($tipos())->toBe(['sem_dia'])->and(app(AtencaoDoDia::class)->frase($this->biz->id))->toBe('Comunicação visual: 1 aviso para os próximos dias.')->and($link())->toBeNull()
+        ->and($daVizinha())->toBe(['O cliente ainda não respondeu ao serviço a mais "Trocar disjuntor", da OS V-EXT16.'])
+        ->and(DB::table('comvis_extras')->where('id', $id)->value('situacao'))->toBe('esperando');
+
+    // Ligada de novo, dentro das 48 horas: o mesmo pedido volta a avisar e o link volta a abrir.
+    $chave($this->biz->id, true);
+    expect($tipos())->toBe(['sem_dia', 'extra_esperando'])->and($link())->not->toBeNull();
+
+    // O aviso sempre pediu também a equipe de rua, e continua pedindo: sem ela não aparece, mesmo com o serviço a mais ligado.
+    $this->desligar('equipe_de_rua');
+    expect($tipos())->toBe(['sem_dia']);
 });

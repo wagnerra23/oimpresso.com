@@ -242,7 +242,7 @@ it('UC-CVFIC-07 [V0] entregue com saldo entra na atenção do dia; o valor só p
 });
 
 it('UC-CVFIC-08 a atenção do dia mostra o chamado que vence amanhã, o serviço a mais sem resposta e o dano sem acerto', function () {
-    $this->ligar('equipe_de_rua', 'manutencao');
+    $this->ligar('equipe_de_rua', 'manutencao', 'extras_no_local'); // o serviço a mais só avisa com a função dele ligada (UC-CVATE-16)
     $chamado = fn (string $prazo, string $o) => $this->por('comvis_chamados', ['contato_id' => $this->cli, 'origem' => 'equipe', 'descricao' => $o, 'prazo_em' => $prazo, 'situacao' => 'aberto']);
     $chamado('2026-10-21 18:00:00', 'Vence amanhã');
     $chamado('2026-10-22 09:00:00', 'Tem folga');
