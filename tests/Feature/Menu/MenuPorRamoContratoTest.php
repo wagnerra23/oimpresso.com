@@ -210,6 +210,20 @@ it('UC-SHELL-20 · o que o menu de hoje mostra a quem a rota barra não entra no
     ['job_sheet.view_all', '/pos/create?sub_type=repair', 'repair.create'],
 ]);
 
+it('UC-CXU-97 · o Atendimento tem três abas: Conversas, Relatórios e Configurar', function () {
+    ramoEntrar($this);
+    ramoLigar($this);
+    $lugares = collect(ramoShell()['menu_novo']['topo'] ?? [])->keyBy('chave');
+    expect($lugares->has('atendimento'))->toBeTrue('o lugar Atendimento não chegou ao menu por ramo');
+
+    $telas = collect($lugares['atendimento']['telas'])->reject(fn (array $t) => $t['nome'] === 'Assistente virtual')->values();
+    expect($telas->pluck('nome')->all())->toBe(['Conversas', 'Relatórios', 'Configurar']);
+
+    $dentro = fn (string $aba) => array_column($telas->firstWhere('nome', $aba)['dentro'] ?? [], 'nome');
+    expect($dentro('Relatórios'))->toBe(['Painel', 'Métricas', 'Satisfação'])
+        ->and($dentro('Configurar'))->toBe(['Canais', 'Filas', 'Modelos da Jana', 'Modelos do WhatsApp', 'Macros']);
+});
+
 it('UC-SHELL-20 · tela que o menu de hoje não publica só entra com a permissão da rota dela', function () {
     $enderecos = fn (array $shell) => array_keys(ramoEnderecosDoNovo($shell['menu_novo']));
     ramoLigar($this);

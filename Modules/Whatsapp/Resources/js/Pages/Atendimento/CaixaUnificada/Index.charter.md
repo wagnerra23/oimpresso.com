@@ -46,6 +46,7 @@ smoke: "2026-07-10 — render prod OK biz=1 (Chrome MCP, sessão WR2 Sistemas; h
 
 | Data | Status | Decisão |
 |---|---|---|
+| 2026-12-30 | **APLICADO** | **Três abas no Atendimento: Conversas, Relatórios e Configurar (UC-CXU-97).** [W] aceitou a recomendação da comparação com sistemas maduros. Relatórios reúne Painel, Métricas e Satisfação; Configurar reúne Canais, Filas, Modelos da Jana, Modelos do WhatsApp e Macros. As Filas continuam sendo a gaveta desta tela, aberta pelo endereço `?filas=1`. A engrenagem do cabeçalho, criada horas antes, saiu: sobrou o ícone "Canais e contas" (gaveta só de leitura). Quem não administra deixa de ver a gaveta de Filas. |
 | 2026-12-30 | **APLICADO** | **Cabeçalho só com ação desta tela; lugar é aba (UC-CXU-96).** [W], depois da avaliação da navegação: "Aplicar tudo". Saem do cabeçalho os links Painel, Templates (menu) e Canais, que repetiam abas do Atendimento com outro nome. O Painel vira aba. Filas e "Canais e contas" vão para a engrenagem "Configurar"; o Guia vira o "?". **Broadcast:** [W] "acho que não preciso isso, pode dar confusão" — o botão passa a se chamar "Envio em massa" e só aparece na empresa com o disparo ligado (`WHATSAPP_BROADCAST_DISPARO_ENABLED`); servidor, rascunhos e campanhas não mudam. Protótipo `inbox-page.jsx` corrigido no mesmo PR. Revoga, só para o cabeçalho, a linha de 2026-06-10 (Templates como menu Jana + HSM no topo). |
 | 2026-12-24 | **APLICADO** | **Atendimento completo (US-WA-335).** Ao lado da conversa: atendimento em curso, chamado, contrato, acessos e histórico, no lugar dos botões que não faziam nada (Emitir cobrança, Enviar arte). No topo: avisos, presença e Painel. Na resposta: artigo aprovado e agendar. Função que a empresa não ligou não aparece. |
 | 2026-12-10 | **APLICADO** | **Faixa "reconectar" some quando o canal volta, sem recarregar a página (UC-CXU-25).** Queixa [W]: _"depois que conectou não desapareceu a mensagem para reconectar da página fixa, só fechou a mensagem aberta"_. Duas causas: o `connect` "já pareado" mostrava "Canal reconectado!" sem recarregar `unhealthyChannels`, e o `status` só gravava `healthy` em canal que não estava `active`. |
@@ -100,8 +101,8 @@ Substituirá `/atendimento/inbox` após canary aprovado. Durante coexistência,
 - **Busca inline** com Enter pra aplicar, Esc pra limpar.
 - **Cabeçalho à direita** (2026-12-30, UC-CXU-96) — só ação desta tela: avisos e presença |
   "Envio em massa" (BroadcastSheet, só com o disparo ligado na empresa) | **?** Guia |
-  **engrenagem "Configurar"** com Filas (QueuesSheet US-WA-301) e "Canais e contas"
-  (ChannelsDrawer US-WA-304) | **+ Nova conversa**
+  ícone **"Canais e contas"** (ChannelsDrawer US-WA-304, só leitura) | **+ Nova conversa**.
+  As **Filas** (QueuesSheet US-WA-301) abrem pela aba Configurar › Filas, endereço `?filas=1` (UC-CXU-97).
   (US-WA-307, 2026-06-10): dialog com conta ativa + telefone OU Contact CRM
   (ContactPickerModal US-WA-064) + mensagem inicial opcional. POST
   `atendimento.inbox.start_conversation` faz find-or-create (número que já
@@ -168,7 +169,7 @@ Substituirá `/atendimento/inbox` após canary aprovado. Durante coexistência,
 ### Filas persistidas + painel (US-WA-301 · ADR 0267, 2026-06-10)
 - Tabela `whatsapp_queues` substitui `config('whatsapp.queues')` — seed lazy
   idempotente do config na 1ª visita por business; fallback config se DB vazio.
-- Topnav "Filas" abre **QueuesSheet** (CRUD in-place): label, hue (dot OKLCH),
+- A aba Configurar › Filas (`?filas=1`) abre **QueuesSheet** (CRUD in-place): label, hue (dot OKLCH),
   SLA em minutos, distribuição (persistida; roteamento é US futura),
   tags-gatilho (chips das tags do business). Fila default protegida de delete.
 - Mutações via `atendimento.filas.*` (permission `whatsapp.settings.manage`);

@@ -18,22 +18,10 @@ vi.mock('@inertiajs/react', () => ({
 vi.mock('centrifuge', () => ({ Centrifuge: vi.fn() }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: (p: { children: React.ReactNode }) => <>{p.children}</> }));
 
-// O menu do Radix só abre com ponteiro de verdade; aqui ele fica sempre aberto e o item é um botão.
-vi.mock('@/Components/ui/dropdown-menu', () => {
-  const Caixa = (p: { children?: React.ReactNode }) => <>{p.children}</>;
-  return {
-    DropdownMenu: Caixa,
-    DropdownMenuTrigger: Caixa,
-    DropdownMenuContent: (p: { children?: React.ReactNode }) => <div data-testid="menu-configurar">{p.children}</div>,
-    DropdownMenuLabel: Caixa,
-    DropdownMenuSeparator: () => null,
-    DropdownMenuItem: ({ onSelect, children, ...resto }: { onSelect?: () => void; children?: React.ReactNode }) => (
-      <button type="button" onClick={() => onSelect?.()} {...resto}>{children}</button>
-    ),
-  };
+const aberta = (nome: string) => ({
+  default: (p: { open: boolean; onOpenChange: (o: boolean) => void }) =>
+    p.open ? <button type="button" data-testid={`aberta-${nome}`} onClick={() => p.onOpenChange(false)}>fechar</button> : null,
 });
-
-const aberta = (nome: string) => ({ default: (p: { open: boolean }) => (p.open ? <div data-testid={`aberta-${nome}`} /> : null) });
 vi.mock('../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/BroadcastSheet', () => aberta('envio'));
 vi.mock('../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/QueuesSheet', () => aberta('filas'));
 vi.mock('../../Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/ChannelsDrawer', () => aberta('canais'));
@@ -70,27 +58,21 @@ describe('UC-CXU-96 · cabeçalho só com ação da tela', () => {
     expect(screen.queryByTestId('caixa-unif-topnav-templates')).toBeNull();
   });
 
-  it('UC-CXU-96 · os controles de primeiro nível são Guia, Configurar e Nova conversa, nessa ordem', () => {
+  it('UC-CXU-96 · os controles de primeiro nível são Guia, Canais e contas e Nova conversa, nessa ordem', () => {
     render(<CaixaUnificadaIndex {...props} />);
     const nivel1 = Array.from(cabecalho().children)
       .filter((el) => el.tagName === 'BUTTON')
       .map((el) => el.getAttribute('data-testid'));
-    expect(nivel1).toEqual(['caixa-unif-topnav-guia', 'caixa-unif-topnav-configurar', 'caixa-unif-topnav-nova']);
+    expect(nivel1).toEqual(['caixa-unif-topnav-guia', 'caixa-unif-topnav-canais', 'caixa-unif-topnav-nova']);
     expect(screen.getByTestId('caixa-unif-topnav-guia').getAttribute('aria-label')).toBe('Guia do atendimento');
-    expect(screen.getByTestId('caixa-unif-topnav-configurar').getAttribute('aria-label')).toBe('Configurar a caixa');
+    expect(screen.getByTestId('caixa-unif-topnav-canais').getAttribute('aria-label')).toBe('Canais e contas');
+    expect(screen.queryByTestId('caixa-unif-topnav-filas')).toBeNull();
   });
 
-  it('UC-CXU-96 · Filas e Canais e contas moram na engrenagem e abrem a gaveta de cada um', () => {
+  it('UC-CXU-96 · o ícone de canais abre a gaveta de canais e contas', () => {
     render(<CaixaUnificadaIndex {...props} />);
-    const menu = screen.getByTestId('menu-configurar');
-    expect(within(menu).getAllByRole('button').map((b) => b.textContent)).toEqual(['Filas', 'Canais e contas']);
-
-    expect(screen.queryByTestId('aberta-filas')).toBeNull();
-    fireEvent.click(within(menu).getByText('Filas'));
-    expect(screen.queryByTestId('aberta-filas')).not.toBeNull();
-
     expect(screen.queryByTestId('aberta-canais')).toBeNull();
-    fireEvent.click(within(menu).getByText('Canais e contas'));
+    fireEvent.click(screen.getByTestId('caixa-unif-topnav-canais'));
     expect(screen.queryByTestId('aberta-canais')).not.toBeNull();
   });
 
@@ -113,5 +95,31 @@ describe('UC-CXU-96 · cabeçalho só com ação da tela', () => {
     expect(botao.textContent?.trim()).toBe('Envio em massa');
     fireEvent.click(botao);
     expect(screen.queryByTestId('aberta-envio')).not.toBeNull();
+  });
+});
+
+describe('UC-CXU-97 · a aba Configurar › Filas abre a gaveta de filas', () => {
+  it('UC-CXU-97 · com ?filas=1 a gaveta já abre', () => {
+    window.history.replaceState(null, '', '/atendimento/caixa-unificada?filas=1');
+    render(<CaixaUnificadaIndex {...props} />);
+    expect(screen.queryByTestId('aberta-filas')).not.toBeNull();
+  });
+
+  it('UC-CXU-97 · sem o parâmetro a gaveta fica fechada', () => {
+    window.history.replaceState(null, '', '/atendimento/caixa-unificada');
+    render(<CaixaUnificadaIndex {...props} />);
+    expect(screen.queryByTestId('aberta-filas')).toBeNull();
+  });
+
+  it('UC-CXU-97 · fechar tira só o filas da URL, e montar de novo não reabre', () => {
+    window.history.replaceState(null, '', '/atendimento/caixa-unificada?filas=1&tab=unread');
+    render(<CaixaUnificadaIndex {...props} />);
+    fireEvent.click(screen.getByTestId('aberta-filas'));
+    expect(screen.queryByTestId('aberta-filas')).toBeNull();
+    expect(window.location.search).toBe('?tab=unread');
+
+    cleanup();
+    render(<CaixaUnificadaIndex {...props} />);
+    expect(screen.queryByTestId('aberta-filas')).toBeNull();
   });
 });

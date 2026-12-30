@@ -16,7 +16,7 @@
 //   - Banner amarelo "em homologação" pra canais preview-only
 //   - Sidebar direita 8 sections (Fila/Atribuído/Canal/Tags/OS/Saldo/Histórico/Último/Ações)
 //   - Composer com toggle Resp/Nota inline (⌘⇧N)
-//   - Cabeçalho à direita: avisos e presença | Envio em massa (se ligado) | Guia (?) | Configurar (engrenagem) | + Nova conversa
+//   - Cabeçalho à direita: avisos e presença | Envio em massa (se ligado) | Guia (?) | Canais e contas (ícone) | + Nova conversa
 //
 // Coexiste com /atendimento/inbox durante canary 7d. Cutover (substituir
 // rota Inbox legacy) em PR seguinte após Wagner aprovar a tela.
@@ -30,19 +30,11 @@ import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, Deferred, Head } from '@inertiajs/react';
 import { Centrifuge } from 'centrifuge';
-import { CircleHelp, Loader2, Settings } from 'lucide-react';
+import { CircleHelp, Loader2, Plug } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Card } from '@/Components/ui/card';
 import EmptyState from '@/Components/shared/EmptyState';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/Components/ui/dropdown-menu';
 
 import BroadcastSheet from './_components/BroadcastSheet';
 import InboxCheatSheet from './_components/InboxCheatSheet';
@@ -58,6 +50,7 @@ import ConversationThreadV4 from './_components/ConversationThreadV4';
 import ContextSidebarV4 from './_components/ContextSidebarV4';
 import { criarGuardaDeTroca } from './_components/trocaDeConversa';
 import { pedidoDeNovaConversaNaUrl, tirarPedidoDeNovaConversaDaUrl } from './_components/novaConversaNaUrl';
+import { pedidoDeFilasNaUrl, tirarPedidoDeFilasDaUrl } from './_components/filasNaUrl';
 import type {
   AccountItem,
   AssigneeItem,
@@ -145,7 +138,15 @@ export default function CaixaUnificadaIndex({
 }: Props) {
   // US-WA-301 — painel Filas (Sheet in-place)
   const noMenu = useAbasNoShell(); // menu por ramo (ADR 0511)
-  const [filasOpen, setFilasOpen] = useState(false);
+  // `?filas=1` (aba Configurar › Filas) já abre a gaveta (UC-CXU-97).
+  const [filasOpen, setFilasOpen] = useState(pedidoDeFilasNaUrl);
+  useEffect(() => {
+    // A aba pode ser clicada com esta tela já aberta: a visita não remonta a página quando preserva o estado.
+    const parar = (router as unknown as { on?: (e: string, f: () => void) => () => void }).on?.('navigate', () => {
+      if (pedidoDeFilasNaUrl()) setFilasOpen(true);
+    });
+    return () => parar?.();
+  }, []);
   // US-WA-304 — drawer Canais e contas (Sheet in-place, charter §5)
   const [canaisOpen, setCanaisOpen] = useState(false);
   // US-WA-307 — dialog + Nova conversa. `?new=1` (botão "Nova conversa" do menu) já abre (UC-CXU-95).
@@ -415,8 +416,7 @@ export default function CaixaUnificadaIndex({
         </div>
 
         {/* Cabeçalho = ações DESTA tela (decisão [W] 2026-12-30). Lugar é aba: Painel, Canais e Modelos saíram
-            daqui porque já são abas do Atendimento. O que configura a caixa (Filas, Canais e contas) mora na
-            engrenagem; o Guia virou o "?". */}
+            daqui porque já são abas do Atendimento. As Filas abrem pela aba Configurar; o Guia virou o "?". */}
         <div className="flex items-center gap-1.5 flex-wrap" data-testid="caixa-unif-topnav">
           <AvisosEPresenca avisos={avisos} presenca={minhaPresenca} onAbrir={selectThread} />
           {/* US-WA-306/323 — só aparece na empresa com o disparo ligado ([W] 2026-12-30: sem o disparo o botão
@@ -443,33 +443,18 @@ export default function CaixaUnificadaIndex({
           >
             <CircleHelp size={15} aria-hidden />
           </button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="inline-flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                title="Configurar a caixa"
-                aria-label="Configurar a caixa"
-                data-testid="caixa-unif-topnav-configurar"
-              >
-                <Settings size={15} aria-hidden />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuLabel className="text-[10.5px] uppercase tracking-wide text-muted-foreground">
-                Configurar
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {/* US-WA-301 (ADR 0267) — painel Filas (Sheet CRUD, DB whatsapp_queues) */}
-              <DropdownMenuItem onSelect={() => setFilasOpen(true)} data-testid="caixa-unif-topnav-filas">
-                Filas
-              </DropdownMenuItem>
-              {/* US-WA-304 — drawer in-place; a página completa é a aba Canais */}
-              <DropdownMenuItem onSelect={() => setCanaisOpen(true)} data-testid="caixa-unif-topnav-canais">
-                Canais e contas
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* US-WA-304 — gaveta só de leitura: quais canais e contas estão ligados. A página completa é a aba
+              Configurar › Canais; as Filas abrem pela aba Configurar › Filas (`?filas=1`). */}
+          <button
+            type="button"
+            onClick={() => setCanaisOpen(true)}
+            className="inline-flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            title="Canais e contas ligados"
+            aria-label="Canais e contas"
+            data-testid="caixa-unif-topnav-canais"
+          >
+            <Plug size={15} aria-hidden />
+          </button>
           {/* US-WA-307 — abre dialog (find-or-create + thread aberta) */}
           <button
             type="button"
@@ -579,7 +564,10 @@ export default function CaixaUnificadaIndex({
         {/* US-WA-301 — painel Filas (Sheet CRUD whatsapp_queues) */}
         <QueuesSheet
           open={filasOpen}
-          onOpenChange={setFilasOpen}
+          onOpenChange={(aberto) => {
+            setFilasOpen(aberto);
+            if (!aberto) tirarPedidoDeFilasDaUrl();
+          }}
           queues={queuesAdmin ?? []}
           availableTags={availableTags ?? []}
           canManage={canManageQueues ?? false}

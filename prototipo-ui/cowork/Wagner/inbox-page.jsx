@@ -370,7 +370,6 @@
     const [queuesOpen, setQueuesOpen] = useState(false);
     const [bcastTpl, setBcastTpl] = useState("ok");
     const [tplSend, setTplSend] = useState(null); // Lote 6 (6.1.d): { t, vals } — HSM sai como template
-    const [cfgOpen, setCfgOpen] = useState(false); // engrenagem do cabeçalho (Filas · Canais e contas)
     const [tplDrawerOpen, setTplDrawerOpen] = useState(false); // drawer Templates unificado (Jana+HSM numa só tela)
     const [tplLib, setTplLib] = useState("all"); // filtro da biblioteca: all | jana | hsm
     const [ctxOpen, setCtxOpen] = useState(() => typeof window !== "undefined" ? window.innerWidth >= 1440 : true); // Contexto recolhível (auto-recolhe em tela pequena)
@@ -677,26 +676,17 @@
               Saíram daqui: Templates (aba Modelos), Canais (aba Canais) e Painel (aba Painel).
               "Broadcast" virou "Envio em massa" e só aparece na empresa com o disparo ligado
               ([W]: "acho que não preciso, pode dar confusão") — aqui fica fora, que é o estado padrão.
-              Guia virou o "?"; Filas e "Canais e contas" moram na engrenagem. */}
+              Guia virou o "?"; "Canais e contas" virou um ícone (gaveta só de leitura);
+              as Filas abrem pela aba Configurar › Filas do Atendimento. */}
           {(window.InboxPathsDialog || window.InboxTroubleDialog) &&
             <button className="os-btn ghost" onClick={() => window.InboxPathsDialog ? setPathsOpen(true) : setTbOpen(true)}
               title="Guia — diagnóstico guiado de atendimento + trilhas de onboarding"
               aria-label="Guia do atendimento"
               data-testid="caixa-unif-topnav-guia">?</button>
             }
-          <span style={{ position: "relative", display: "inline-flex" }}>
-            <button className="os-btn ghost" onClick={() => setCfgOpen((v) => !v)}
-              title="Configurar a caixa" aria-label="Configurar a caixa" aria-haspopup="menu" aria-expanded={cfgOpen}
-              data-testid="caixa-unif-topnav-configurar">⚙</button>
-            {cfgOpen &&
-              <span role="menu" style={{ position: "absolute", top: "100%", right: 0, zIndex: 30, display: "flex", flexDirection: "column", minWidth: 180, padding: 4, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }}>
-                <button role="menuitem" className="os-btn ghost" onClick={() => { setCfgOpen(false); setQueuesOpen(true); }}
-                  data-testid="caixa-unif-topnav-filas">Filas</button>
-                <button role="menuitem" className="os-btn ghost" onClick={() => { setCfgOpen(false); setChSwitcherOpen(true); }}
-                  data-testid="caixa-unif-topnav-canais">Canais e contas</button>
-              </span>
-            }
-          </span>
+          <button className="os-btn ghost" onClick={() => setChSwitcherOpen((v) => !v)}
+            title="Canais e contas ligados" aria-label="Canais e contas"
+            data-testid="caixa-unif-topnav-canais">⌁</button>
           {/* TODO US-WA-307: + Nova conversa (ContactPickerModal + template inicial) */}
           <button className="os-btn primary"
             data-testid="caixa-unif-topnav-nova">+ Nova conversa</button>

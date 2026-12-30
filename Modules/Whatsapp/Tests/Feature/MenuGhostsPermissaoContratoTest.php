@@ -80,10 +80,10 @@ it('R-WA-MENU-PERM-01 — só com whatsapp.access não aparecem Canais, Template
     expect(array_column($menu['ghosts'], 'key'))->toBe(['caixa', 'csat']);
 });
 
-it('R-WA-MENU-PERM-02 — com whatsapp.settings.manage e whatsapp.metricas.view aparecem sete atalhos, na ordem, com o Painel', function () {
+it('R-WA-MENU-PERM-02 — com whatsapp.settings.manage e whatsapp.metricas.view aparecem oito atalhos, na ordem, com o Painel e as Filas', function () {
     $menu = menuAtendimentoPara($this->usuarioComPermissoes(['whatsapp.access', 'whatsapp.settings.manage', 'whatsapp.metricas.view'], $this->biz));
 
-    expect(array_column($menu['ghosts'], 'key'))->toBe(['caixa', 'painel', 'canais', 'templates', 'macros', 'metricas', 'csat']);
+    expect(array_column($menu['ghosts'], 'key'))->toBe(['caixa', 'painel', 'canais', 'filas', 'templates', 'macros', 'metricas', 'csat']);
 });
 
 it('R-WA-MENU-PERM-03 — todo atalho abre para quem o vê, e atalhos e submenu são a mesma lista', function (array $permissoes) {
@@ -98,7 +98,7 @@ it('R-WA-MENU-PERM-03 — todo atalho abre para quem o vê, e atalhos e submenu 
         }
     }
 
-    expect(caminhosDoMenu($menu['ghosts']))->toBe(caminhosDoMenu($menu['children']));
+    expect(array_column($menu['ghosts'], 'href'))->toBe(array_map(fn ($i) => (string) parse_url((string) $i['href'], PHP_URL_PATH).(($q = parse_url((string) $i['href'], PHP_URL_QUERY)) ? '?'.$q : ''), $menu['children']));
 })->with([
     'só acesso' => [['whatsapp.access']],
     'acesso e métricas' => [['whatsapp.access', 'whatsapp.metricas.view']],
@@ -111,7 +111,7 @@ it('R-WA-MENU-PERM-04 — os modelos do WhatsApp só aparecem com whatsapp.templ
     expect(array_column($sem['ghosts'], 'key'))->not->toContain('modelos_whatsapp');
 
     $com = menuAtendimentoPara($this->usuarioComPermissoes(['whatsapp.access', 'whatsapp.settings.manage', 'whatsapp.templates.manage'], $this->biz));
-    expect(array_column($com['ghosts'], 'key'))->toBe(['caixa', 'painel', 'canais', 'templates', 'modelos_whatsapp', 'macros', 'csat'])
+    expect(array_column($com['ghosts'], 'key'))->toBe(['caixa', 'painel', 'canais', 'filas', 'templates', 'modelos_whatsapp', 'macros', 'csat'])
         ->and(caminhosDoMenu($com['ghosts']))->toBe(caminhosDoMenu($com['children']));
 
     $so = menuAtendimentoPara($this->usuarioComPermissoes(['whatsapp.access', 'whatsapp.templates.manage'], $this->biz));
@@ -122,5 +122,5 @@ it('R-WA-MENU-PERM-05 — os atalhos usam os mesmos nomes do menu por ramo', fun
     $menu = menuAtendimentoPara($this->usuarioComPermissoes(['whatsapp.access', 'whatsapp.settings.manage', 'whatsapp.metricas.view', 'whatsapp.templates.manage'], $this->biz));
 
     expect(array_column($menu['ghosts'], 'label'))
-        ->toBe(['Conversas', 'Painel', 'Canais', 'Modelos da Jana', 'Modelos do WhatsApp', 'Macros', 'Métricas', 'Satisfação']);
+        ->toBe(['Conversas', 'Painel', 'Canais', 'Filas', 'Modelos da Jana', 'Modelos do WhatsApp', 'Macros', 'Métricas', 'Satisfação']);
 });

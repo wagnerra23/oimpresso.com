@@ -158,15 +158,20 @@ return [
         ]],
         'atendimento' => ['nome' => 'Atendimento', 'icone' => 'message-circle', 'telas' => [
             ['Conversas', '/atendimento/caixa-unificada', 'antes' => ['Caixa unificada'], 'busca' => ['mensagens', 'whatsapp', 'caixa de entrada']],
-            ['Painel', '/atendimento/painel', 'pede' => ['whatsapp.settings.manage'], 'busca' => ['fila', 'quem espera', 'equipe']],
-            ['Canais', '/atendimento/canais', 'pede' => ['whatsapp.settings.manage']],
-            ['Modelos', null, 'dentro' => [
-                ['Da Jana', '/atendimento/canais/jana-templates', 'pede' => ['whatsapp.settings.manage']],
-                ['Aprovados pelo WhatsApp', '/whatsapp/templates', 'junto' => '/atendimento/caixa-unificada', 'pede' => ['whatsapp.templates.manage']],
+            // Três abas ([W] 2026-12-30): trabalho, análise e configuração não dividem a mesma linha.
+            ['Relatórios', null, 'dentro' => [
+                ['Painel', '/atendimento/painel', 'pede' => ['whatsapp.settings.manage'], 'busca' => ['fila', 'quem espera', 'equipe']],
+                ['Métricas', '/atendimento/metricas'],
+                ['Satisfação', '/atendimento/csat', 'antes' => ['CSAT']],
             ]],
-            ['Macros', '/atendimento/macros', 'pede' => ['whatsapp.settings.manage']],
-            ['Métricas', '/atendimento/metricas'],
-            ['Satisfação', '/atendimento/csat'],
+            ['Configurar', null, 'dentro' => [
+                ['Canais', '/atendimento/canais', 'pede' => ['whatsapp.settings.manage']],
+                // As filas são uma gaveta da tela de Conversas: o endereço abre a tela com ela aberta.
+                ['Filas', '/atendimento/caixa-unificada?filas=1', 'junto' => '/atendimento/caixa-unificada', 'pede' => ['whatsapp.settings.manage']],
+                ['Modelos da Jana', '/atendimento/canais/jana-templates', 'pede' => ['whatsapp.settings.manage'], 'antes' => ['Templates']],
+                ['Modelos do WhatsApp', '/whatsapp/templates', 'junto' => '/atendimento/caixa-unificada', 'pede' => ['whatsapp.templates.manage'], 'antes' => ['Templates HSM']],
+                ['Macros', '/atendimento/macros', 'pede' => ['whatsapp.settings.manage']],
+            ]],
             ['Assistente virtual', '/comunicacao-visual/robo'],
         ], 'acoes' => [
             ['Nova conversa', '/atendimento?new=1'],

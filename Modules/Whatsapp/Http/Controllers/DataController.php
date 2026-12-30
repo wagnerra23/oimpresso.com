@@ -96,6 +96,8 @@ class DataController extends Controller
         if ($pode_configurar) {
             $ghosts[] = ['key' => 'painel',    'label' => 'Painel',          'href' => '/atendimento/painel'];
             $ghosts[] = ['key' => 'canais',    'label' => 'Canais',          'href' => '/atendimento/canais'];
+            // As filas são uma gaveta da tela de Conversas: o endereço abre a tela com ela aberta (UC-CXU-97).
+            $ghosts[] = ['key' => 'filas',     'label' => 'Filas',           'href' => '/atendimento/caixa-unificada?filas=1'];
             $ghosts[] = ['key' => 'templates', 'label' => 'Modelos da Jana', 'href' => '/atendimento/canais/jana-templates'];
         }
         if ($pode_modelos_whatsapp) {
@@ -128,6 +130,10 @@ class DataController extends Controller
                             $sub->url(route('atendimento.channels.index'), 'Canais', [
                                 'icon'   => 'fa fas fa-plug',
                                 'active' => request()->segment(2) === 'canais' && request()->segment(3) !== 'jana-templates',
+                            ]);
+                            $sub->url(route('atendimento.caixa-unificada.index', ['filas' => 1]), 'Filas', [
+                                'icon'   => 'fa fas fa-layer-group',
+                                'active' => false,
                             ]);
                             $sub->url(route('atendimento.canais.jana_templates.show'), 'Modelos da Jana', [
                                 'icon'   => 'fa fas fa-file-alt',
