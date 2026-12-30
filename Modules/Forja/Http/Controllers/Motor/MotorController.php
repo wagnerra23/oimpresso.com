@@ -219,7 +219,7 @@ class MotorController extends Controller
     /**
      * As decididas dos últimos 7 dias, a última em cima. As deixadas para depois têm limite próprio: no
      * mesmo limite das aprovadas e recusadas, um dia de muitas decisões tirava a adiada da vista
-     * (UC-JUNICA-88).
+     * (UC-JUNICA-96).
      *
      * @return \Illuminate\Support\Collection<int, Tarefa>
      */
@@ -1133,7 +1133,7 @@ class MotorController extends Controller
             'status'      => $t->status,
             'motivo'      => $t->motivo,
             'ciclo_data'  => $t->ciclo_data?->toDateString(),
-            // Quando o cartão chegou: a lista de assuntos da Jana é por ordem de chegada (UC-JUNICA-87).
+            // Quando o cartão chegou: a lista de assuntos da Jana é por ordem de chegada (UC-JUNICA-95).
             'chegou_em'   => $t->created_at?->toIso8601String(),
             'decidida_em' => $t->decidida_em?->toIso8601String(),
             'desfazer_ate' => $t->desfazer_ate?->isFuture() === true ? $t->desfazer_ate->toIso8601String() : null,

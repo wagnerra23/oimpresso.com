@@ -7,7 +7,7 @@ owner: wagner
 last_run: "2026-12-30"
 ---
 
-> ℹ️ **`last_run` 2026-12-28 → 2026-12-30 (G-6).** Entram o UC-JUNICA-87 e o UC-JUNICA-88 (dados da lista de assuntos, sem mudar a forma da tela). Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
+> ℹ️ **`last_run` 2026-12-28 → 2026-12-30 (G-6).** Entram o UC-JUNICA-95 e o UC-JUNICA-96 (dados da lista de assuntos, sem mudar a forma da tela). Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
 
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6).** A tela mudou na main com o [#13296](https://github.com/wagnerra23/oimpresso.com/pull/13296): o menu saiu do JSX para `Page.layout`, sem mudar o que a tela mostra. Conferido em 2026-12-23: 321 testes de tela em `tests/` que citam a Jana verdes. Pest não rodou local: o veredito é o das lanes do PR. Nenhum `Status` de UC mudou.
 
@@ -1196,8 +1196,8 @@ ADR 0506. O prazo de um dia é escolha do protótipo, aberta a mudar.
 **Regressão que defende:** o dono e quem responde decidirem a mesma coisa ao mesmo tempo, ou uma decisão parada com
 a equipe sumir da vista do dono.
 
-## UC-JUNICA-87 — A conversa sem nome aparece pela primeira pergunta, e cada cartão diz quando chegou
-Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, o `UC-JUNICA-87 …`; a hora de chegada em `Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php`, o `UC-JUNICA-88 …`)
+## UC-JUNICA-95 — A conversa sem nome aparece pela primeira pergunta, e cada cartão diz quando chegou
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, o `UC-JUNICA-95 …`; a hora de chegada em `Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php`, o `UC-JUNICA-96 …`)
 
 **Aceite:** Na lista, a conversa que ficou com o título "Nova conversa" (ou sem título) aparece com a primeira pergunta
 da pessoa, numa linha de até 90 letras. O título gravado não muda, e o nome que já existia fica como está. Cada conversa
@@ -1207,8 +1207,8 @@ base da lista por ordem de chegada, decisão [W] 2026-12-30 ("é por ordem de ch
 
 **Regressão que defende:** várias linhas iguais de "Nova conversa", em que a pessoa não acha o que perguntou.
 
-## UC-JUNICA-88 — A decisão adiada não some depois de muitas decididas
-Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php`, o `UC-JUNICA-88 …`)
+## UC-JUNICA-96 — A decisão adiada não some depois de muitas decididas
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php`, o `UC-JUNICA-96 …`)
 
 **Aceite:** As decisões deixadas para depois nos últimos 7 dias vêm com limite próprio (50), fora do limite de 20 das
 aprovadas e recusadas. A última decidida continua em cima. Nada de outra empresa entra.
