@@ -152,6 +152,9 @@ on:
       - 'tests/Feature/Support/SuporteLogContratoTest.php'
       - 'tests/Feature/Support/SupportAcessarComoTest.php'
       - 'tests/Feature/VozDoCliente/**'
+      - 'tests/Feature/Shell/SinoContratoTest.php'
+      - 'app/Services/Shell/**'
+      - 'app/Http/Controllers/SinoController.php'
       - 'Modules/VozDoCliente/Http/Controllers/**'
       - 'Modules/VozDoCliente/Http/Requests/**'
       - 'Modules/VozDoCliente/Entities/**'
@@ -311,6 +314,9 @@ jobs:
               - 'tests/Feature/Support/SuporteLogContratoTest.php'
               - 'tests/Feature/Support/SupportAcessarComoTest.php'
               - 'tests/Feature/VozDoCliente/**'
+              - 'tests/Feature/Shell/SinoContratoTest.php'
+              - 'app/Services/Shell/**'
+              - 'app/Http/Controllers/SinoController.php'
               - 'Modules/VozDoCliente/Http/Controllers/**'
               - 'Modules/VozDoCliente/Http/Requests/**'
               - 'Modules/VozDoCliente/Entities/**'
@@ -410,6 +416,7 @@ jobs:
             tests/Feature/VozDoCliente/CaixaContratoTest.php \
             tests/Feature/VozDoCliente/ConversaContratoTest.php \
             tests/Feature/VozDoCliente/ReclamarContratoTest.php \
+            tests/Feature/Shell/SinoContratoTest.php \
             tests/Feature/VozDoCliente/HabilitarComandoTest.php \
             tests/Feature/Configuracoes/ \
             tests/Feature/Restaurante/ \

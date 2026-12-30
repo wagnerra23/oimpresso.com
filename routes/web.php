@@ -2175,6 +2175,9 @@ Route::middleware(['web', 'setData', 'auth', 'SetSessionData', 'language', 'time
 Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone'])->group(function () {
     Route::get('/load-more-notifications', [HomeController::class, 'loadMoreNotifications']);
     Route::get('/get-total-unread', [HomeController::class, 'getTotalUnreadNotifications']);
+    // Sino do layout em React: as mesmas notificações do Laravel que o sino antigo lê.
+    Route::get('/sino', [\App\Http\Controllers\SinoController::class, 'index'])->name('sino.index');
+    Route::post('/sino/lidas', [\App\Http\Controllers\SinoController::class, 'lerTudo'])->name('sino.lidas');
     Route::get('/purchases/print/{id}', [PurchaseController::class, 'printInvoice']);
     Route::get('/purchases/{id}', [PurchaseController::class, 'show'])->middleware('AdminSidebarMenu');
     Route::get('/download-purchase-order/{id}/pdf', [PurchaseOrderController::class, 'downloadPdf'])->name('purchaseOrder.downloadPdf');
