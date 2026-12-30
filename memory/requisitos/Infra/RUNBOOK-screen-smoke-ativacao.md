@@ -162,6 +162,27 @@ A última resposta boa foi em 2026-12-23 às 18:00:22Z e o primeiro 429 veio 14 
 
 Teste: `node scripts/screen-smoke/veredito.test.mjs`.
 
+## 4d. A fila: quais deploys ficam sem smoke
+
+Roda um smoke por vez e o GitHub guarda um só pendente; o run novo toma o lugar do pendente, que termina `cancelled` sem job. Para o smoke dos clientes vivos isso é aceitável: ele mede produção como está na hora, e o do deploy mais novo abre as mesmas telas.
+
+Run disparado por deploy cancelado ou com falha fica fora dessa fila, num grupo próprio, e sai pulado. Então só um deploy bom mais novo troca o pendente. Disparo manual entra na mesma fila de propósito (dois smokes juntos levam 429) e também pode trocar o pendente: antes de disparar, veja se há run `pending`.
+
+Medição de 26/12/2026 16:30Z a 30/12/2026 18:07Z, antes da mudança: 206 conclusões de deploy (169 com sucesso, 37 canceladas) e 206 runs do smoke.
+
+| Smoke dos 169 deploys bons | Quantos |
+|---|---|
+| cancelado sem job | 98 |
+| rodou e mediu as telas dos clientes vivos | 37 |
+| rodou e não mediu (31 pararam antes de abrir tela, 1 levou 429 em todas) | 32 |
+| em aberto na hora da medição | 2 |
+
+- Dos 98 cancelados, 82 foram trocados pelo smoke de outro deploy bom e 16 pelo run de um deploy cancelado. Em 3 dos 16 (runs 7065, 7103 e 7171) nada bom entrou na fila a tempo, e o último deploy bom até ali ficou sem smoke. O deploy bom seguinte concluiu 3 a 7 minutos depois, e a medição seguinte começou 104 a 141 minutos depois.
+- Último deploy bom antes de mais de 60 minutos sem deploy bom: 12 casos, 7 medidos. Dos 5 sem medição, 1 foi a fila (run 7082) e 4 foram o passo "Health gate" do job dos clientes, sem resposta de produção (3) ou com HTTP 403 (1).
+- Smoke visual das telas alteradas: o passo executou 25 vezes e abriu telas em 1. Nas outras 24 parou em "NAO MEDIDO: arquivo(s) alterado(s) sem rota exata", porque a tela não está em `routes.json`. Isso não depende da fila.
+
+**Como casar smoke e deploy.** O run de `workflow_run` não traz na API o id do deploy, e o `head_sha` é o topo do `main` na hora. O log do passo "Baixar o build deste deploy" traz (`run-id:`), mas run cancelado não tem log. A medição ordenou os deploys por hora de conclusão e os smokes por número: 206 a 206, diferença de 1 a 6 segundos em cada par, e os 64 pares com `run-id` no log conferem todos.
+
 ---
 
 ## 5. Pegadinhas
