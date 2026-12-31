@@ -1829,9 +1829,8 @@
   padding:0 20px 20px;
 }
 .sells-cowork .vc-grid > .vc-card:nth-child(3) { grid-column: 1 / -1; }
-@media (max-width: 767px) { /* um quadro por linha, e a tabela das formas inteira na largura */
+@media (max-width: 767px) { /* um quadro por linha */
   .sells-cowork .vc-grid { grid-template-columns:minmax(0,1fr); padding:0 16px 16px; }
-  .sells-cowork .vc-pay-table th, .sells-cowork .vc-pay-table td { padding:9px 8px; }
 }
 .sells-cowork .vc-card {
   background:var(--surface); border:1px solid var(--border-2); border-radius:8px;
@@ -1860,6 +1859,14 @@
 .sells-cowork .vc-pay-table tfoot td {
   font-weight:600; background:var(--bg-2);
   border-top:2px solid var(--border); border-bottom:none;
+}
+@media (max-width: 767px) { /* a tabela das formas cabe inteira: o Total saía cortado. Depois das regras acima, que têm o mesmo peso */
+  .sells-cowork .vc-pay-table { font-size:var(--fs-3); }
+  .sells-cowork .vc-pay-table th, .sells-cowork .vc-pay-table td { padding:9px 5px; }
+  .sells-cowork .vc-pay-table th { font-size:10px; letter-spacing:0; }
+  .sells-cowork .vc-pay-table tr > :first-child { padding-left:14px; }
+  .sells-cowork .vc-pay-table tr > :last-child { padding-right:14px; white-space:nowrap; }
+  .sells-cowork .vc-pay-table .vc-pay-icon { display:none; }
 }
 .sells-cowork .vc-move-amount.pos { color:oklch(0.45 0.14 145); }
 .sells-cowork .vc-move-amount.neg { color:oklch(0.50 0.16 25); }
@@ -2991,8 +2998,6 @@
 .sells-cowork .vendas-aplus .os-kpi.vd-kpi-hero { grid-column: 1 / -1; }
 }
 @media (max-width: 900px) {
-.sells-cowork .vendas-aplus .vd-vista button:nth-child(3), .sells-cowork .vendas-aplus .vd-vista button:nth-child(2) { display: none; }
-/* só Caixa */
 .sells-cowork .vendas-aplus .vd-pay .vd-inst { display: none; }
 .sells-cowork .vendas-aplus .os-kpis { grid-template-columns: 1fr; }
 .sells-cowork .vd-cheat-grid { grid-template-columns: 1fr; }

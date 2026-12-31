@@ -102,7 +102,7 @@ class PreviaMenuSeeder extends VisregEspacoAssociacaoSeeder
         foreach ([['customer', 'Cliente de Balcão', 1], ['customer', 'Ana Fictícia', 0], ['customer', 'Bruna Fictícia', 0], ['customer', 'Carla Fictícia', 0], ['supplier', 'Confecção Fictícia', 0]] as $i => [$tipo, $nome, $padrao]) {
             $pessoas[] = DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => $tipo, 'name' => $nome, 'contact_id' => 'LJ-'.($i + 1), 'mobile' => '', 'created_by' => $biz, 'is_default' => $padrao, 'is_supplier' => $tipo === 'supplier' ? 1 : 0, 'is_customer' => $tipo === 'customer' ? 1 : 0] + $agora);
         }
-        foreach ([[1, 0, 1], [2, 4, 2], [3, 9, 1], [1, 12, 1], [2, 7, 1]] as $i => [$quem, $peca, $qtd]) {
+        foreach ([[1, 0, 1], [2, 4, 70], [3, 9, 1], [1, 12, 1], [2, 7, 1]] as $i => [$quem, $peca, $qtd]) {
             [$prod, $v, $preco] = $pecas[$peca];
             $venda = \App\Transaction::create(['business_id' => $biz, 'location_id' => $biz, 'type' => 'sell', 'status' => 'final', 'payment_status' => $i % 3 === 2 ? 'due' : 'paid', 'contact_id' => $pessoas[$quem], 'invoice_no' => (string) (1001 + $i),
                 'transaction_date' => max(now()->subMinutes(10 * ($i + 1)), now()->startOfDay())->toDateTimeString(), 'total_before_tax' => $preco * $qtd, 'discount_type' => 'fixed', 'discount_amount' => 0, 'tax_amount' => 0, 'final_total' => $preco * $qtd, 'is_direct_sale' => $i % 2, 'exchange_rate' => 1, 'created_by' => 3032]);

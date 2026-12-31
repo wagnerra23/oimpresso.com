@@ -1518,7 +1518,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
           </div>
           <div
             className={
-              'text-2xl font-semibold tabular-nums mt-3 ' +
+              'text-2xl max-sm:text-lg font-semibold tabular-nums mt-3 ' +
               (totalGeral === 0
                 ? 'text-foreground/70'
                 : pagamentoStatus === 'falta'
