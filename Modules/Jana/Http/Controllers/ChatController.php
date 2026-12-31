@@ -257,6 +257,7 @@ class ChatController extends Controller
             // nasceu, não quando falaram nela pela última vez.
             'preview'   => $ultimas[$c->id]['preview'] ?? null,
             'ultima_em' => $ultimas[$c->id]['ultima_em'] ?? null,
+            'iniciada_em' => ($em = $c->getAttribute('iniciada_em')) ? \Illuminate\Support\Carbon::parse($em)->toIso8601String() : null,
         ])->values()->all();
 
         return [

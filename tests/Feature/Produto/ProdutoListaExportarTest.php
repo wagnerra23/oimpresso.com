@@ -136,7 +136,7 @@ it('UC-PIDX-34 · sem alíquota cadastrada, o CSV não tem a coluna Imposto', fu
     expect($csv[1][0])->toBe($marca);
     $unidade = array_search('Unidade', $csv[0], true);
     expect($unidade)->not->toBeFalse();
-    expect($csv[0][$unidade + 1])->toBe('Locais');
+    expect($csv[0][$unidade + 1])->toBe('Lojas');
     expect($csv[0])->not->toContain('Imposto');
     expect(count($csv[1]))->toBe(count($csv[0]));
 });

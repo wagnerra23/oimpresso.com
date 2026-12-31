@@ -9,10 +9,9 @@ smoke: "2026-12-18 — render prod OK em /ia/unica (navegador do app, sessão WR
 parent_module: Jana
 parent_adr: memory/decisions/0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp.md
 related_prototype: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
-related_adrs: [93, 104, 438, 496, 499]
+related_adrs: [93, 104, 438, 496, 499, 516]
 related_charters:
   - resources/js/Pages/Jana/Chat.charter.md
-  - resources/js/Pages/Jana/Index.charter.md
 related_us: [US-COPI-148]
 runbook: memory/requisitos/Jana/RUNBOOK-tela-unica.md
 related_casos:
@@ -24,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 22
+charter_version: 26
 permissao: jana.access
 ---
 
@@ -38,24 +37,25 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 
 - A conversa fica no centro e não some nem recomeça quando algo abre ao lado.
 - A decisão chega como mensagem, uma por vez, com Sim, Editar e Depois.
+- A decisão vem num cartão: título e valor no alto, atraso, a mensagem, os registros em tom de apoio e os botões; o que falta para hoje fica fora dele (UC-JUNICA-101).
 - "Cobra o João" na conversa monta a decisão, que abre logo abaixo da resposta e espera o sim.
 - Começa só com a conversa. Tarefas e Ajustes abrem ao lado, um por vez; Metas, pela conversa e por Ajustes. A divisa arrasta e a medida fica no navegador.
 - Com menos de 680 px de espaço, o painel cobre a conversa, que continua viva por baixo.
-- O histórico abre por um ícone na barra. "Nova conversa" fica dentro dele (o + do cabeçalho) e volta para esta tela (UC-JUNICA-69).
-- No menu lateral, "Conversar com Jana" e o item "Jana" abrem esta tela; a versão em abas fica fora do menu e o "Painel" das abas antigas abre `/ia?classico=1` (UC-JUNICA-71).
+- A lista de assuntos abre por um ícone na barra e fica ao lado da conversa, de 200 a 480 px, até a pessoa fechar; no celular cobre a conversa (UC-JUNICA-93). "Nova conversa" fica dentro dela (o + do cabeçalho) e volta para esta tela (UC-JUNICA-69).
+- No menu lateral, "Conversar com Jana" e o item "Jana" abrem esta tela; a versão em abas fica fora do menu e as abas antigas não têm mais "Painel" (UC-JUNICA-71).
 - A conversa sem nome aparece com a primeira pergunta da pessoa; o título gravado não muda (UC-JUNICA-95).
 - O que a pessoa deixou para depois não some quando há muitas decididas (UC-JUNICA-96).
 - "Buscar conversas" acha pelo título e pelo que foi dito, e mostra o trecho em que a palavra aparece.
 - Em Tarefas, a agenda de hoje do dono (Google ou Outlook conectados) aparece antes das rotinas, com o choque de horário marcado.
 - Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code), também depois de recarregar ou de uma visita inteira, na aba do navegador (UC-JUNICA-67). Com abas, Tarefas, Artefatos e Ajustes ficam só com o ícone; sem abas, com o nome. Tocar na aba à vista leva ao painel; esconder é o botão "Esconder o painel", ao lado das abas enquanto um registro está aberto. Até 1.100 px, com abas, o estado da Jana fica só na bolinha (UC-JUNICA-23).
-- O painel ao lado funciona pelo teclado: o foco vai a ele ao abrir, e Esc fecha e devolve o foco a quem abriu. O mesmo vale para as conversas.
+- O painel ao lado funciona pelo teclado: o foco vai a ele ao abrir, e Esc fecha e devolve o foco a quem abriu. A lista de assuntos também recebe o foco ao abrir; Esc só a fecha na tela estreita, onde ela cobre a conversa.
 - O registro em que a decisão se apoia fica à vista na conversa, sem abrir "Ver detalhes". Vários títulos ficam num botão só, "Ver os N títulos", que abre ao lado a lista com número, vencimento e valor (UC-JUNICA-97).
 - Atalhos com Alt+Shift: T para Tarefas, A para Ajustes, C para as conversas.
 - Ctrl+Enter aprova a decisão à vista, fora de campos e do painel ao lado (UC-JUNICA-42).
 - No campo, o dono escreve "pare" e "volte" para pausar e tirar da pausa; "aprova" escrito não aprova, manda tocar no Sim (UC-JUNICA-50).
 - No campo, um microfone quando o navegador tem ditado: a pausa na fala envia e a resposta é lida em voz alta. O "+" mostra só o que a Jana atende para a pessoa: orçamento (com a ferramenta dele) e lembrete (dono) (UC-JUNICA-51).
-- Acima do campo, quatro perguntas prontas até a pessoa falar; abaixo, o aviso de que a IA pode errar (UC-JUNICA-41).
-- A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões estão em aberto, com uma bolinha quando alguma é para hoje (UC-JUNICA-87).
+- Dentro do campo, uma dica em texto apagado até a pessoa falar: o Tab preenche sem enviar, e sem perguntas prontas acima; abaixo, o aviso de que a IA pode errar (UC-JUNICA-41).
+- A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões estão em aberto, com uma bolinha quando alguma é para hoje (UC-JUNICA-87), e a frase do estado não contradiz esse número (UC-JUNICA-98).
 - No celular, a barra tem um ícone só, que abre Tarefas, Artefatos (quando há), Ajustes e Conversas.
 - No celular, o que abre ao lado cobre a conversa; o fechar é "Voltar à conversa" (o texto digitado fica) e "Tela" na barra volta à última tela vista (UC-JUNICA-40).
 - Toda configuração da Jana se abre por Ajustes: Metas, o que ela lembra, Conectar meu Claude e o Plano. Com o menu por ramo, nenhuma delas é aba do alto, nem Decisões, que é Tarefas (UC-JUNICA-88).
@@ -64,13 +64,13 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Tarefas tem duas listas, Com você e Com a Jana; o resto fica recolhido.
 - O que a pessoa deixou para depois fica num recolhido próprio, e um toque traz de volta para decidir (UC-JUNICA-43).
 - Em Com a Jana, "Peça uma tarefa" entrega o pedido à conversa, por onde a tarefa nasce (UC-JUNICA-44).
-- Nas conversas, o grupo Assuntos com Tudo, os de partida (dos módulos da empresa) e os da pessoa; só o criado por ela se apaga (UC-JUNICA-55).
+- Na lista, os assuntos com conversa e os da pessoa são linhas; só o criado por ela se apaga (UC-JUNICA-55).
 - Num assunto, "lembre que…" guarda só ali; o topo mostra "O que combinamos aqui" com Esquecer, e a IA daquele assunto recebe o combinado (UC-JUNICA-56).
 - Em Ajustes, o dono vê o Registro do que foi aprovado nos últimos 30 dias: quem aprovou, por onde, quando e se foi desfeito; só leitura (UC-JUNICA-58).
-- Em Ajustes, o dono escolhe em Quem responde uma pessoa da empresa para cada área das tarefas (financeiro, fiscal, produção, compras, comercial, pessoas). Pagamentos, preços, margem e metas ficam sempre com ele, e ele continua vendo tudo. Passar uma área para outra pessoa é do Jana Pro: sem ele, as escolhas aparecem travadas em "Você" (UC-JUNICA-84, ADR 0506).
+- Em Ajustes, o dono escolhe em Quem responde uma pessoa da empresa para cada área das tarefas (financeiro, fiscal, produção, compras, comercial, pessoas). Pagamentos, preços, margem e metas ficam sempre com ele. Passar uma área para outra pessoa é do Jana Pro: sem ele, as escolhas aparecem travadas em "Você" (UC-JUNICA-84, ADR 0506).
 - Quem responde por uma área abre a Jana e decide ali, na conversa, uma decisão por vez, só das áreas dela, com o mesmo cartão do dono; não recebe nada da parte do dono (UC-JUNICA-85, ADR 0506).
-- O que está com alguém da equipe sai da conversa do dono e fica em Tarefas › Com a equipe; o dono pode pegar para decidir (grava no servidor: sai da pessoa, do aviso e do decidir dela), e o que fica um dia sem resposta volta para ele dizendo com quem estava (UC-JUNICA-86, ADR 0506).
-- Num assunto de partida, os chips do campo são as perguntas daquele assunto; no criado pela pessoa e em Tudo, os de sempre (UC-JUNICA-57).
+- A Jana é a assistente pessoal de quem a abre: a decisão que está com outra pessoa não aparece nem conta na Jana do dono, e volta para ele, dizendo com quem estava, se ficar um dia sem resposta (UC-JUNICA-86, ADR 0516).
+- Num assunto de partida, a dica do campo é a daquele assunto; Cobrança, Contas e notas e o criado pela pessoa ficam sem dica (UC-JUNICA-57).
 - Num assunto de partida, só as decisões dos tipos dele, com "N decisões esperam você neste assunto" no topo; em Tudo, todas; tipo sem assunto fica só em Tudo (UC-JUNICA-59).
 - Num assunto, o topo mostra a última conversa de um dia anterior (quando, a pergunta e o começo da resposta) com Abrir conversa, que rola até ela; só da pessoa e da empresa da sessão (UC-JUNICA-75).
 - Artefatos, só do dono, lista o resultado de cada tarefa longa feita, com "Novo" até abrir, e abre ao lado (UC-JUNICA-54).
@@ -111,12 +111,16 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 - Só o dono vê Artefatos nesta etapa, e só os da empresa da sessão (Tier 0).
 
 **Assuntos** ("conversas por assunto")
-- No ícone de conversas, acima das anteriores, o grupo **Assuntos**, com **Tudo** primeiro e um **+** para criar
-  (nome curto, até 24 letras).
+- O ícone de conversas abre a **lista de assuntos**: decisões, tarefas, avisos e conversas da pessoa, por ordem de
+  chegada e por dia, cada linha com módulo, título inteiro, importância e estado (UC-JUNICA-89 e 90). Urgente não sobe
+  e concluída não desce. O **+** cria conversa ou assunto (nome curto, até 24 letras) e
+  pede uma conferência à Jana (UC-JUNICA-92). O funil filtra por estado e módulo (UC-JUNICA-91).
+- O chamado que a pessoa abriu entra na lista quando a equipe pergunta ou responde; o dono da plataforma vê também os que
+  esperam a decisão dele; quem responde por uma área vê o que ela mesma decidiu ou adiou na semana (UC-JUNICA-94).
 - Os assuntos de partida vêm dos módulos que a empresa tem (Cobrança, Produção, Vendas, Contas e notas). Cada
   decisão cai no assunto do módulo dela.
-- Dentro de um assunto: só as mensagens e as decisões dele, quantas decisões esperam ali, a última conversa e as
-  perguntas prontas do assunto. "Lembre que…" dito ali vale só ali; dito em Tudo vale para todos.
+- Dentro de um assunto: só as mensagens e as decisões dele, quantas decisões esperam ali, a última conversa e a
+  dica do assunto dentro do campo. "Lembre que…" dito ali vale só ali; dito em Tudo vale para todos.
 - Em Tudo entram as mensagens de hoje dos assuntos; a da pessoa que veio de um assunto leva um selo com o nome dele, e o selo abre o assunto (UC-JUNICA-63).
 - Só o assunto que a pessoa criou tem **Apagar assunto**. Apagar devolve as mensagens para Tudo e apaga a memória
   daquele assunto, depois de confirmar.
@@ -124,7 +128,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 
 ## Non-Goals
 
-- Não apaga o Painel antigo: `/ia?classico=1` segue abrindo. Desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos") `/ia` leva à tela única em toda empresa, sem chave. Nem as telas antigas que levam à tela única desde a etapa 8 (UC-JUNICA-70): Conversa e Metas seguem em `?classico=1`; Alertas, Ações e Memória não levam, porque a tela única não tem parte igual.
+- Não refaz o Painel antigo, que saiu em 2026-12-31: os números estão na Visão geral (`/home`), e `/ia`, com ou sem `?classico=1`, leva à tela única em toda empresa, sem chave (decisão [W]: "retire a chave e ligue para todos", UC-JUNICA-99). Não apaga as telas antigas que levam à tela única desde a etapa 8 (UC-JUNICA-70): Conversa e Metas seguem em `?classico=1`; Alertas, Ações e Memória não levam, porque a tela única não tem parte igual.
 - Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo. No "+" do campo, relatório e regra ficam de fora até existirem. A foto de nota só prepara a conta a pagar ao lado; quem grava é o Salvar do Financeiro (UC-JUNICA-65).
 - Não mostra botão de coisa que ainda não existe.
 

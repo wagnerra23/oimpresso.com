@@ -798,6 +798,7 @@ jobs:
             tests/Feature/Sells/AdiantamentoSomaContratoTest.php \
             tests/Feature/Sells/ResgatePontosContratoTest.php \
             tests/Feature/Sells/CancelamentoDaVendaContratoTest.php \
+            tests/Feature/Sells/CancelarNoFluxoProntoTest.php \
             tests/Feature/Sells/CancelamentoDaVendaCobrancaContratoTest.php \
             tests/Feature/Sells/DescontosContratoTest.php \
             tests/Feature/Sells/SellsPosIndexContratoTest.php \

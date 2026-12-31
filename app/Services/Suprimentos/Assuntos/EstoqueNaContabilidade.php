@@ -89,7 +89,7 @@ final class EstoqueNaContabilidade extends Assunto
 
     public function gravar(Contexto $c, array $d): string
     {
-        $c->filiais === null || $this->recusar('Só quem vê todas as filiais informa o saldo da contabilidade.');
+        $c->filiais === null || $this->recusar('Só quem vê todas as lojas informa o saldo da contabilidade.');
         DB::table('estoque_saldo_contabil')->updateOrInsert(['business_id' => $c->empresa, 'mes' => $d['mes']], ['valor' => $d['valor'], 'explicacao' => null, 'created_by' => $c->usuario->id, 'created_at' => now(), 'updated_at' => now()]);
 
         return 'Saldo informado.';

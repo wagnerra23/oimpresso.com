@@ -199,7 +199,7 @@ export default function SellsCaixaIndex() {
   }, [caixaAberto, cashRegisterId]);
 
   const onImprimirZ = useCallback(() => {
-    // Placeholder Onda 6+2 — por ora reaproveita endpoint register-details legacy.
+    // A folha do caixa aberto, para imprimir (Relatorios/FechamentoCaixa).
     window.open('/cash-register/register-details', '_blank');
   }, []);
 

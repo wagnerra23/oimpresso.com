@@ -23,14 +23,15 @@ import type { BusinessOpt, ConversaResumo, Rotina } from '@/Components/cockpit/s
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { cn } from '@/Lib/utils';
-import { ConvSidePanel, PropostaCard, type MensagemBackend, type Sugestao } from './Chat';
+import { PropostaCard, type MensagemBackend, type Sugestao } from './Chat';
 import { JanaAssistantUiChat } from './_components/AssistantUiChat';
 import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
 import type { UsoDaIa } from './_components/unica/PlanoDaJana';
 import AbasDoLado from './_components/unica/AbasDoLado';
+import ChamadoNaConversa from './_components/unica/ChamadoNaConversa';
 import ChamadosNaConversa from './_components/unica/ChamadosNaConversa';
-import AssuntosNaLista, { TopoDoAssunto, type AssuntoDaJana, type UltimaDoAssunto } from './_components/unica/AssuntosNaLista';
+import { TopoDoAssunto, type AssuntoDaJana, type UltimaDoAssunto } from './_components/unica/AssuntosNaLista';
 import { abrirAba, ativaDe, comoAba, esconder, fecharAba, guardarAbas, lerAbasGuardadas, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, TIPO_TITULOS, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
 import { Artefato, GuardadoNaConversa } from './_components/unica/ArtefatosDaJana';
 import { Carregando, MolduraDoLado } from './_components/unica/MolduraDoLado';
@@ -44,15 +45,21 @@ import GraficoNaConversa from './_components/unica/GraficoNaConversa';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import TitulosAoLado from './_components/unica/TitulosAoLado';
 import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
+import ListaDeAssuntos from './_components/unica/ListaDeAssuntos';
+import { guardarAberta, lerAbertas, linhasDaLista, SEM_FILTRO, type Filtro, type Linha } from './_components/unica/linhasDaLista';
+import { guardarVista, vistas } from './_components/unica/terminadas';
 import DivisaDoLado from './_components/unica/DivisaDoLado';
 import { useDivisa } from './_components/unica/useDivisa';
+import DivisaDaLista from './_components/unica/DivisaDaLista';
+import { useChamados } from './_components/unica/useChamados';
+import { guardarListaAberta, LARGURA_DOS_TRES, listaAbertaDeInicio, useLarguraDaLista } from './_components/unica/useLarguraDaLista';
 import { guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
 import { useRascunhoAoSair } from './_components/unica/rascunhoAoSair';
 import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import type { AcaoDoMais } from './_components/unica/VozEMaisDoCampo';
 import { comandoDoCampo } from './_components/unica/comandosDoCampo';
 import { lerNota, LINHAS_DA_NOTA } from './_components/unica/fotoDeNota';
-import { artefatosNovos, chegou, estadoDaJana, paraODono, soDoAssunto, totalParaDecidir, totalParaHoje, type PartesDoDono } from './_components/unica/partesDoDono';
+import { artefatosNovos, chegou, estadoDaJana, soDoAssunto, totalParaDecidir, totalParaHoje, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
   businessNome: string;
@@ -87,7 +94,7 @@ type Props = Partial<PartesDoDono> & {
   /** "Mandar foto de nota" no "+": só para quem lança conta a pagar (UC-JUNICA-65). */
   fotoDeNota?: boolean;
   /** O assunto da conversa aberta; `null` = Tudo (UC-JUNICA-55). */
-  assunto?: { id: number; nome: string; meu: boolean; combinados?: string[]; perguntas?: string[]; decisoes?: string[] } | null;
+  assunto?: { id: number; nome: string; meu: boolean; combinados?: string[]; dica?: string | null; decisoes?: string[] } | null;
   assuntos?: AssuntoDaJana[];
   /** A última conversa do assunto aberto, de um dia anterior (UC-JUNICA-75); vem depois da primeira pintura. */
   ultimaDoAssunto?: UltimaDoAssunto | null;
@@ -111,6 +118,7 @@ const LARGURA_BARRA_APERTADA = 1100;
 function useCabeAoLado() {
   const ref = useRef<HTMLDivElement>(null);
   const [cabe, setCabe] = useState(true);
+  const [espaco, setEspaco] = useState(0);
   // Até 1.100 px (protótipo `@container jana (max-width:1100px)`), com abas na barra, o estado vira só
   // a bolinha e as abas ganham espaço: a 1.280 com o menu aberto a barra não cabia ([W] 2026-12-18).
   const [aperta, setAperta] = useState(false);
@@ -119,6 +127,7 @@ function useCabeAoLado() {
     const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const medir = (w: number) => {
+      setEspaco(w);
       setCabe(w >= LARGURA_LADO_A_LADO);
       setAperta(w <= LARGURA_BARRA_APERTADA);
     };
@@ -127,7 +136,7 @@ function useCabeAoLado() {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  return { ref, cabe, aperta };
+  return { ref, cabe, aperta, espaco };
 }
 
 export default function TelaUnica(daTela: Props) {
@@ -151,24 +160,7 @@ export default function TelaUnica(daTela: Props) {
     if (comArtefatos && antes.some((id) => !agora.includes(id))) router.reload({ only: ['artefatos'] });
   }, [chaveMudancas, comArtefatos]);
   // As decisões que esta conversa mostra: todas em Tudo, só as do assunto num assunto (UC-JUNICA-59).
-  // O que está com a equipe sai da conversa do dono, até voltar ou ele pegar em Tarefas (UC-JUNICA-86).
-  const [pegadas, setPegadas] = useState<ReadonlySet<number>>(() => new Set());
-  const doDono = ehDono && chegou(props) ? paraODono(props, pegadas) : null;
-  // "Decidir eu mesmo" grava no servidor: a tarefa sai da pessoa da área (lista, aviso e decidir).
-  // Aqui ela já vem para o dono na hora; se o servidor recusar, volta para a equipe.
-  const pegar = (id: number) => {
-    setPegadas((s) => new Set(s).add(id));
-    router.post(`/forja/motor/${id}/pegar`, {}, {
-      preserveScroll: true,
-      preserveState: true,
-      onError: () =>
-        setPegadas((s) => {
-          const sem = new Set(s);
-          sem.delete(id);
-          return sem;
-        }),
-    });
-  };
+  const doDono = ehDono && chegou(props) ? props : null;
   // Canal Chamados (ADR 0507): só o superadmin o tem; as decisões vêm da tela de Chamados, não do motor.
   const noCanalChamados = props.assunto?.nome === 'Chamados' && !props.assunto.meu;
   const [chamadosEsperando, setChamadosEsperando] = useState<number | null>(null);
@@ -193,7 +185,7 @@ export default function TelaUnica(daTela: Props) {
   const [focarPedido, setFocarPedido] = useState(0);
   const pedidosDoMais = useRef(0);
   const voltaFoco = useRef<HTMLElement | null>(null);
-  const [historico, setHistorico] = useState(false);
+  const [historico, setHistorico] = useState(listaAbertaDeInicio);
   // UC-JUNICA-38: o Salvar feito na tela ao lado tem volta; a conversa oferece "Desfazer" (só nesta conversa).
   const [desfazerPor, setDesfazerPor] = useState<Record<number, OfertaDeDesfazer | null>>({});
   const [releitura, setReleitura] = useState(0);
@@ -201,22 +193,26 @@ export default function TelaUnica(daTela: Props) {
   const [guardado, setGuardado] = useState<{ conversa: number; id: number } | null>(null);
   const guardadoAqui = guardado?.conversa === conversa.id ? (props.artefatos?.find((a) => a.id === guardado.id) ?? null) : null;
   const desfazerAqui = desfazerPor[conversa.id] ?? null;
-  const { ref, cabe, aperta } = useCabeAoLado();
+  const { ref, cabe, aperta, espaco } = useCabeAoLado();
+  // A lista fica ao lado da conversa; passa por cima só quando, com o painel, não cabem os três (UC-JUNICA-93).
+  const comPainel = Boolean(lado || ficha);
+  const porCima = !cabe || (comPainel && espaco < LARGURA_DOS_TRES);
+  const larguraDaLista = useLarguraDaLista(espaco, comPainel);
   // A largura do painel sai do que ele mostra (lista, registro ou tela ligada), como no protótipo.
   const corpoRef = useRef<HTMLDivElement>(null);
   const ladoRef = useRef<HTMLDivElement>(null);
-  const divisa = useDivisa(corpoRef, ladoRef, ficha ? 'registro' : 'lista', Boolean(cabe && (lado || ficha)));
+  const divisa = useDivisa(corpoRef, ladoRef, ficha ? 'registro' : 'lista', cabe && comPainel);
   // O número conta as tarefas em aberto; a bolinha aparece quando alguma delas é para hoje ([W] 2026-12-30).
   const esperando = totalParaDecidir(props);
   const paraHoje = totalParaHoje(props);
   const bolinha = <span data-contract="unica-para-hoje" aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />;
-  const estado = estadoDaJana(props);
 
   const lembrarDeOnde = () => {
     if (!lado && !ficha && document.activeElement instanceof HTMLElement) voltaFoco.current = document.activeElement;
   };
   const abrir = (novo: Lado | null) => {
     if (novo) lembrarDeOnde();
+    if (novo && !cabe) setHistorico(false);
     mudarAbas(esconder);
     setLado(novo);
     guardarLado(novo);
@@ -269,15 +265,27 @@ export default function TelaUnica(daTela: Props) {
     estavaAberto.current = aberto;
   }, [aberto]);
 
-  // Histórico de conversas pelo teclado: abrir leva o foco à busca, Esc fecha e devolve o foco a
-  // quem abriu (o botão Conversas ou o menu, no celular).
+  // A lista só fecha no botão ou em Alt+Shift+C ([W] 2026-12-30: "só fecha se clicar no botão de novo"), e fechar
+  // devolve o foco a quem abriu. No estreito ela cobre a conversa: aí Esc e escolher uma linha também fecham.
   const historicoRef = useRef<HTMLDivElement>(null);
   const voltaHistorico = useRef<HTMLElement | null>(null);
   const abrirHistorico = (abre: boolean) => {
     if (abre && document.activeElement instanceof HTMLElement) voltaHistorico.current = document.activeElement;
+    // No estreito só um cobre a conversa: a lista toma o lugar do painel.
+    if (abre && !cabe && aberto) {
+      mudarAbas(esconder);
+      setLado(null);
+    }
+    if (cabe) guardarListaAberta(abre);
     setHistorico(abre);
   };
+  const montada = useRef(false);
   useEffect(() => {
+    // A lista que já nasce aberta não tira o foco de onde a pessoa está.
+    if (!montada.current) {
+      montada.current = true;
+      return;
+    }
     if (!historico) {
       const alvo = voltaHistorico.current;
       voltaHistorico.current = null;
@@ -289,17 +297,19 @@ export default function TelaUnica(daTela: Props) {
     const quadro = requestAnimationFrame(() =>
       (el.querySelector<HTMLElement>('input') ?? el.querySelector<HTMLElement>('[href], button:not([disabled])'))?.focus({ preventScroll: true }),
     );
+    return () => cancelAnimationFrame(quadro);
+  }, [historico]);
+  useEffect(() => {
+    const el = historicoRef.current;
+    if (!el || !historico || cabe) return;
     const tecla = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.stopPropagation();
       setHistorico(false);
     };
     el.addEventListener('keydown', tecla);
-    return () => {
-      cancelAnimationFrame(quadro);
-      el.removeEventListener('keydown', tecla);
-    };
-  }, [historico]);
+    return () => el.removeEventListener('keydown', tecla);
+  }, [historico, cabe]);
 
   // Atalhos (UC-JUNICA-27): Alt+Shift+T abre Tarefas, Alt+Shift+A abre Ajustes, Alt+Shift+C abre
   // as conversas. Com modificador, para não roubar letra de quem digita (WCAG 2.1.4).
@@ -328,6 +338,63 @@ export default function TelaUnica(daTela: Props) {
       preserveState: true,
       only: ['conversa', 'mensagens', 'sugestoesPendentes', 'assunto', 'ultimaDoAssunto'],
     });
+
+  const verTudo = () =>
+    router.get('/ia/unica', {}, {
+      preserveScroll: true,
+      preserveState: true,
+      only: ['conversa', 'mensagens', 'sugestoesPendentes', 'assunto', 'ultimaDoAssunto'],
+    });
+
+  // A lista de assuntos (UC-JUNICA-89). O que já foi aberto fica neste navegador.
+  const [abertas, setAbertas] = useState<ReadonlySet<string>>(lerAbertas);
+  const [jaVistas, setJaVistas] = useState(vistas);
+  const [filtro, setFiltro] = useState<Filtro>(SEM_FILTRO);
+  const [escolhida, setEscolhida] = useState<{ id: number; vez: number } | null>(null);
+  // Os chamados na lista (UC-JUNICA-94). O canal só existe para o dono da plataforma.
+  const canal = props.assuntosLigados ? props.assuntos?.find((a) => !a.meu && a.nome === 'Chamados') : undefined;
+  const chamados = useChamados({ listaAberta: historico, decide: !!canal, mudou: chamadosEsperando });
+  const esperamNoCanal = canal ? chamados.aDecidir.length : 0;
+  const novidadeEspera = !!canal && chamados.novidade;
+  const estado = estadoDaJana(props, esperamNoCanal + (novidadeEspera ? 1 : 0));
+  const [chamadoAberto, setChamadoAberto] = useState<number | null>(null);
+  const chamadoAqui = props.assunto ? undefined : chamados.meus.find((c) => c.id === chamadoAberto);
+  const linhas = linhasDaLista({
+    dono: ehDono && chegou(props) ? props : null,
+    doResponsavel: ehDono || !props.responsavel ? [] : [...props.responsavel.propostas, ...(props.responsavel.decididas ?? [])],
+    chamados: chamados.meus,
+    chamadosADecidir: canal ? chamados.aDecidir : [],
+    assuntos: props.assuntosLigados ? (props.assuntos ?? []) : [],
+    recentes: conversas.recentes,
+    abertas,
+    vistas: jaVistas,
+  });
+  const abrirLinha = ({ chave, alvo }: Linha) => {
+    setChamadoAberto(alvo.tipo === 'chamado' || alvo.tipo === 'canal' ? alvo.id : null);
+    if (alvo.tipo === 'conversa') escolherConversa(alvo.id);
+    else if (alvo.tipo === 'chamado') {
+      chamados.ler(alvo.id);
+      if (props.assunto) verTudo();
+    } else if (alvo.tipo === 'canal') {
+      setAbertas(guardarAberta(chave));
+      if (canal && !noCanalChamados) escolherConversa(String(canal.conversa_id));
+    } else {
+      setAbertas(guardarAberta(chave));
+      if (alvo.tipo === 'decisao') {
+        setEscolhida((e) => ({ id: alvo.id, vez: (e?.vez ?? 0) + 1 }));
+        // O dono vê a decisão no assunto dela (UC-JUNICA-59); quem responde por área, só em Tudo.
+        const destino = ehDono ? alvo.conversa : null;
+        if (destino !== null && destino !== conversa.id) escolherConversa(String(destino));
+        if (destino === null && props.assunto) verTudo();
+      } else {
+        const trabalho = alvo.tipo === 'trabalho' ? alvo.trabalho : null;
+        if (trabalho) setJaVistas(guardarVista(trabalho));
+        if (trabalho?.artefato_id && comArtefatos) abrirArtefato(trabalho.artefato_id, trabalho.titulo);
+        else abrir('tarefas');
+      }
+    }
+    if (!cabe) abrirHistorico(false);
+  };
 
   // Estreito, com duas ou mais abas, elas ocupam a linha do título do painel.
   const abasEstreitas =
@@ -405,8 +472,6 @@ export default function TelaUnica(daTela: Props) {
       focarPedido={focarPedido}
       focoVez={focoVez}
       porCima={!cabe}
-      pegadas={pegadas}
-      onPegar={pegar}
     />
   );
   // Tarefas e Artefatos são só do dono nesta etapa (UC-JUNICA-54).
@@ -538,7 +603,7 @@ export default function TelaUnica(daTela: Props) {
                         <Icone className="h-4 w-4" aria-hidden /> {rotulo}
                       </DropdownMenuItem>
                     ))}
-                    <DropdownMenuItem className="min-h-11" onSelect={() => abrirHistorico(true)}>
+                    <DropdownMenuItem className="min-h-11" onSelect={() => abrirHistorico(!historico)}>
                       <History className="h-4 w-4" aria-hidden /> Conversas
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -598,147 +663,149 @@ export default function TelaUnica(daTela: Props) {
         )}
 
         <div className="relative min-h-0 flex-1">
-          <Inline ref={corpoRef} gap={0} align="stretch" wrap={false} className="h-full min-h-0" data-contract="unica-corpo">
-            <div className="h-full min-w-0 flex-1">
-              {/* O que cobre a conversa a tira do Tab e do leitor de tela: o histórico sempre (ele abre por
-                  cima nos dois tamanhos) e, no estreito, também o painel. */}
-              <Stack gap={0} inert={historico || (!cabe && aberto)} className="h-full min-h-0">
-                {props.fotoDeNota && (
-                  <input
-                    ref={fotoDaNota}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    capture="environment"
-                    className="sr-only"
-                    tabIndex={-1}
-                    aria-label="Foto da nota"
-                    data-jana-foto-nota
-                    onChange={(e) => { void mandarNota(e.target.files?.[0]); e.target.value = ''; }}
-                  />
-                )}
-                {props.assunto && <TopoDoAssunto assunto={props.assunto} esperam={noCanalChamados ? chamadosEsperando : donoAqui ? donoAqui.propostas.length : null} ultima={props.ultimaDoAssunto} />}
-                <JanaAssistantUiChat
-                  conversaId={conversa.id}
-                  semResposta={semResposta}
-                  pedidoDeFora={pedidoDeFora}
-                  mensagensIniciais={mensagens}
-                  compacto
-                  perguntasProntas={props.assunto?.perguntas}
-                  mais={mais}
-                  voz
-                  linhaDoCampo={linhaDaNota}
-                  comandos={
-                    ehDono && chegou(props)
+          <Inline gap={0} align="stretch" wrap={false} className="h-full min-h-0">
+            {historico && (
+              <div
+                ref={historicoRef}
+                id="jana-lista"
+                data-contract="unica-historico"
+                data-por-cima={porCima || undefined}
+                style={porCima ? undefined : { width: larguraDaLista.largura }}
+                className={cn('h-full flex-none bg-card', porCima && 'absolute inset-y-0 left-0 z-20', porCima && (cabe ? 'w-80 shadow-lg' : 'w-full'))}
+              >
+                <ListaDeAssuntos
+                  linhas={linhas}
+                  conversaAtual={conversa.id}
+                  onAbrir={abrirLinha}
+                  comAssuntos={Boolean(props.assuntosLigados)}
+                  filtro={filtro}
+                  onFiltro={setFiltro}
+                  // A conferência é tarefa da Jana, que nasce pela conversa, como "Peça uma tarefa" (UC-JUNICA-44): só o dono pede.
+                  onConferir={
+                    ehDono && !semResposta
                       ? (texto) => {
-                          const c = comandoDoCampo(texto, props.emPausa);
-                          if (!c) return null;
-                          // A mesma rota do botão Pausar de Ajustes (UC-JUNICA-50).
-                          if (c.pausar !== undefined) router.post('/forja/motor/pausa', { pausado: c.pausar }, { preserveScroll: true });
-                          return c.resposta;
+                          if (!cabe) abrirHistorico(false);
+                          pedirNaConversa(`Confira para mim e traga os dados: ${texto}`);
                         }
                       : undefined
                   }
-                  registrosDaResposta={
-                    props.telasAoLadoNaConversa
-                      ? (ligadas) => (
-                          <Stack gap={1} className="px-4 pb-3" data-contract="unica-registros-da-resposta">
-                            <p className="text-xs text-muted-foreground">Abrir ao lado</p>
-                            <TelasLigadas ligadas={ligadas} onAbrir={setFicha} />
-                          </Stack>
-                        )
-                      : undefined
-                  }
-                  aoTerminarResposta={({ artefato }) => {
-                    if (props.assunto) router.reload({ only: ['assunto'] });
-                    // O que ela montou a pedido já está em Artefatos (UC-JUNICA-66): relê a lista e mostra aqui.
-                    if (artefato !== null && comArtefatos) {
-                      setGuardado({ conversa: conversa.id, id: artefato });
-                      router.reload({ only: ['artefatos'] });
-                    }
-                  }}
-                  graficosDaResposta={(graficos) => <GraficoNaConversa graficos={graficos} />}
-                  aoAbrirAssunto={props.assuntosLigados && !props.assunto ? (a) => escolherConversa(String(a.conversa_id)) : undefined}
-                  abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
-                  fimDaConversa={(enviadas, pedidos) => (
-                    <>
-                      {/* Em Tudo, todas as decisões; num assunto, só as dele (UC-JUNICA-59), sem a abertura do dia. */}
-                      {donoAqui && (
-                        <>
-                          <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} />
-                          {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} onAbrirArtefato={comArtefatos ? abrirArtefato : undefined} />}
-                        </>
-                      )}
-                      {noCanalChamados && <ChamadosNaConversa onQuantas={setChamadosEsperando} />}
-                      {!ehDono && !props.assunto && props.responsavel && (
-                        <DecisoesDoResponsavel dados={props.responsavel} enviadas={enviadas} onAbrirFicha={setFicha} />
-                      )}
-                      {guardadoAqui && <GuardadoNaConversa a={guardadoAqui} onAbrir={(a) => setFicha(comoAba(a))} />}
-                      <DesfazerNaConversa
-                        conversaId={conversa.id}
-                        oferta={desfazerAqui}
-                        onDesfeito={() => {
-                          setReleitura((v) => v + 1);
-                          router.reload({ only: ['mensagens'] });
-                        }}
-                      />
-                    </>
-                  )}
-                  belowThread={
-                    sugestoesPendentes.length > 0 ? (
-                      <Stack gap={2} className="max-h-64 overflow-y-auto px-4 pb-3">
-                        {sugestoesPendentes.map((s) => (
-                          <PropostaCard key={s.id} sugestao={s} />
-                        ))}
-                      </Stack>
-                    ) : null
-                  }
                 />
-              </Stack>
-            </div>
-            {cabe && painel && (
-              <>
-                <DivisaDoLado separador={divisa} controla="jana-lado" />
-                <div
-                  ref={ladoRef}
-                  style={divisa.largura ? { width: divisa.largura } : undefined}
-                  className={cn('h-full min-w-0 flex-none overflow-hidden border-l border-border bg-card', !divisa.largura && 'w-[clamp(300px,32%,500px)]')}
-                  data-contract="unica-lado-largura"
-                >
-                  {painel}
-                </div>
-              </>
+              </div>
             )}
+            {historico && !porCima && <DivisaDaLista lista={historicoRef} largura={larguraDaLista.largura} onMudar={larguraDaLista.mudar} />}
+            <Inline ref={corpoRef} gap={0} align="stretch" wrap={false} className="h-full min-h-0 min-w-0 flex-1" data-contract="unica-corpo">
+              <div className="h-full min-w-0 flex-1">
+                {/* O que cobre a conversa inteira a tira do Tab e do leitor de tela: no estreito, a lista e o painel. */}
+                <Stack gap={0} inert={!cabe && (historico || aberto)} className="h-full min-h-0">
+                  {props.fotoDeNota && (
+                    <input
+                      ref={fotoDaNota}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      capture="environment"
+                      className="sr-only"
+                      tabIndex={-1}
+                      aria-label="Foto da nota"
+                      data-jana-foto-nota
+                      onChange={(e) => { void mandarNota(e.target.files?.[0]); e.target.value = ''; }}
+                    />
+                  )}
+                  {props.assunto && <TopoDoAssunto assunto={props.assunto} esperam={noCanalChamados ? chamadosEsperando : donoAqui ? donoAqui.propostas.length : null} ultima={props.ultimaDoAssunto} />}
+                  <JanaAssistantUiChat
+                    conversaId={conversa.id}
+                    semResposta={semResposta}
+                    pedidoDeFora={pedidoDeFora}
+                    mensagensIniciais={mensagens}
+                    compacto
+                    dica={props.assunto ? (props.assunto.dica ?? null) : undefined}
+                    mais={mais}
+                    voz
+                    linhaDoCampo={linhaDaNota}
+                    comandos={
+                      ehDono && chegou(props)
+                        ? (texto) => {
+                            const c = comandoDoCampo(texto, props.emPausa);
+                            if (!c) return null;
+                            // A mesma rota do botão Pausar de Ajustes (UC-JUNICA-50).
+                            if (c.pausar !== undefined) router.post('/forja/motor/pausa', { pausado: c.pausar }, { preserveScroll: true });
+                            return c.resposta;
+                          }
+                        : undefined
+                    }
+                    registrosDaResposta={
+                      props.telasAoLadoNaConversa
+                        ? (ligadas) => (
+                            <Stack gap={1} className="px-4 pb-3" data-contract="unica-registros-da-resposta">
+                              <p className="text-xs text-muted-foreground">Abrir ao lado</p>
+                              <TelasLigadas ligadas={ligadas} onAbrir={setFicha} />
+                            </Stack>
+                          )
+                        : undefined
+                    }
+                    aoTerminarResposta={({ artefato }) => {
+                      if (props.assunto) router.reload({ only: ['assunto'] });
+                      // O que ela montou a pedido já está em Artefatos (UC-JUNICA-66): relê a lista e mostra aqui.
+                      if (artefato !== null && comArtefatos) {
+                        setGuardado({ conversa: conversa.id, id: artefato });
+                        router.reload({ only: ['artefatos'] });
+                      }
+                    }}
+                    graficosDaResposta={(graficos) => <GraficoNaConversa graficos={graficos} />}
+                    aoAbrirAssunto={props.assuntosLigados && !props.assunto ? (a) => escolherConversa(String(a.conversa_id)) : undefined}
+                    abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
+                    fimDaConversa={(enviadas, pedidos) => (
+                      <>
+                        {/* Em Tudo, todas as decisões; num assunto, só as dele (UC-JUNICA-59), sem a abertura do dia. */}
+                        {donoAqui && (
+                          <>
+                            <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} escolhida={escolhida} chamados={canal ? { quantos: esperamNoCanal, novidade: novidadeEspera, abrir: () => escolherConversa(String(canal.conversa_id)) } : undefined} />
+                            {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} onAbrirArtefato={comArtefatos ? abrirArtefato : undefined} />}
+                          </>
+                        )}
+                        {noCanalChamados && <ChamadosNaConversa onQuantas={setChamadosEsperando} escolhido={chamadoAberto} />}
+                        {!ehDono && !props.assunto && props.responsavel && (
+                          <DecisoesDoResponsavel dados={props.responsavel} enviadas={enviadas} onAbrirFicha={setFicha} escolhida={escolhida} />
+                        )}
+                        {chamadoAqui && <ChamadoNaConversa c={chamadoAqui} />}
+                        {guardadoAqui && <GuardadoNaConversa a={guardadoAqui} onAbrir={(a) => setFicha(comoAba(a))} />}
+                        <DesfazerNaConversa
+                          conversaId={conversa.id}
+                          oferta={desfazerAqui}
+                          onDesfeito={() => {
+                            setReleitura((v) => v + 1);
+                            router.reload({ only: ['mensagens'] });
+                          }}
+                        />
+                      </>
+                    )}
+                    belowThread={
+                      sugestoesPendentes.length > 0 ? (
+                        <Stack gap={2} className="max-h-64 overflow-y-auto px-4 pb-3">
+                          {sugestoesPendentes.map((s) => (
+                            <PropostaCard key={s.id} sugestao={s} />
+                          ))}
+                        </Stack>
+                      ) : null
+                    }
+                  />
+                </Stack>
+              </div>
+              {cabe && painel && (
+                <>
+                  <DivisaDoLado separador={divisa} controla="jana-lado" />
+                  <div
+                    ref={ladoRef}
+                    style={divisa.largura ? { width: divisa.largura } : undefined}
+                    className={cn('h-full min-w-0 flex-none overflow-hidden border-l border-border bg-card', !divisa.largura && 'w-[clamp(300px,32%,500px)]')}
+                    data-contract="unica-lado-largura"
+                  >
+                    {painel}
+                  </div>
+                </>
+              )}
+            </Inline>
           </Inline>
           {!cabe && painel && <div className="absolute inset-0 z-10">{painel}</div>}
-          {historico && (
-            <Inline ref={historicoRef} gap={0} align="stretch" data-contract="unica-historico" className="absolute inset-y-0 left-0 z-20 w-[min(300px,86%)] bg-background shadow-lg [&>aside]:w-full">
-              <ConvSidePanel
-                fixadas={conversas.fixadas}
-                recentes={conversas.recentes}
-                activeConvId={String(conversa.id)}
-                onSelectConv={escolherConversa}
-                aberto
-                estreito
-                onToggle={() => abrirHistorico(false)}
-                hrefNova="/ia/conversas/nova?volta=unica"
-                urlBusca="/ia/unica/conversas/busca"
-                topo={
-                  props.assuntosLigados && (
-                  <AssuntosNaLista
-                    assuntos={props.assuntos}
-                    conversaAtual={conversa.id}
-                    emAssunto={Boolean(props.assunto)}
-                    onAbrir={(id) => {
-                      if (id === null) router.get('/ia/unica', {}, { preserveScroll: true, preserveState: true, only: ['conversa', 'mensagens', 'sugestoesPendentes', 'assunto', 'ultimaDoAssunto'] });
-                      else escolherConversa(String(id));
-                      if (!cabe) abrirHistorico(false);
-                    }}
-                  />
-                  )
-                }
-              />
-            </Inline>
-          )}
         </div>
       </Stack>
     </>

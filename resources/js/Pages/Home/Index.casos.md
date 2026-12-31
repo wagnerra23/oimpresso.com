@@ -4,7 +4,7 @@ casos: Dashboard · Visão geral · /home
 irmaos: Index.charter.md (lei) · Index.tsx (tela) · _components/GradesPainel.tsx
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-31"
 ---
 
 > ℹ️ **`last_run` 2026-09-04 → 2026-09-11 (G-6), e o que mudou na tela NÃO foi comportamento.**
@@ -22,7 +22,7 @@ last_run: "2026-12-25"
 
 > **Por que todos nascem 🧪 e não ✅:** os 18 testes existem e rodam na lane `dashboard-pest.yml`, mas o `✅` é **derivado**, não declarado — vem do manifesto [`scripts/casos-test-results.json`](../../../../scripts/casos-test-results.json) que o `casos:results` gera a partir do JUnit do CI (gate G-7). Até a primeira run publicar o veredito por-UC, escrever `✅` aqui seria afirmar sem recibo. O estado honesto é 🧪.
 
-> **Cobertura:** 19 UC ↔ 24 testes. UC-DASH-19 é defendido por **três** (concordância, gate e casca). Dois UC são defendidos por um **par** de testes (positivo + controle negativo), e isso é proposital: UC-DASH-10 e UC-DASH-15 protegem uma allowlist, e allowlist só está provada quando se mostra que ela **deixa passar o certo E barra o errado**. Um teste só de cada lado passaria com a allowlist desligada.
+> **Cobertura:** 29 UC-DASH. UC-DASH-19 é defendido por **três** (concordância, gate e casca). Dois UC são defendidos por um **par** de testes (positivo + controle negativo), e isso é proposital: UC-DASH-10 e UC-DASH-15 protegem uma allowlist, e allowlist só está provada quando se mostra que ela **deixa passar o certo E barra o errado**. Um teste só de cada lado passaria com a allowlist desligada.
 
 ---
 
@@ -84,7 +84,7 @@ Invariante [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-t
 ## UC-DASH-12 — Paridade de critério com o endpoint legado
 Status: 🧪 (1 teste em `GradesDoPainelTest` cita este UC.)
 O Non-Goal dos endpoints AJAX cria uma duplicação deliberada: o React lê pelo `GradesDoPainelService` (query própria, porque os endpoints legados devolvem HTML dentro das células), enquanto `/home/sales-payment-dues` segue de pé. Duas implementações do mesmo critério **divergem em silêncio** — este UC é o que torna a divergência barulhenta.
-**Pronto quando:** a aba `venc-venda` e o endpoint `/home/sales-payment-dues` reportam o **mesmo total** de títulos de venda vencendo, pro mesmo business e período.
+**Pronto quando:** a aba `venc-venda` e o endpoint `/home/sales-payment-dues` reportam os mesmos títulos de venda vencendo, pro mesmo business e período, menos os que não têm nada a receber: esses só o endpoint legado lista (UC-DASH-26).
 
 ## UC-DASH-13 — Non-Goal GUARD: os 4 endpoints AJAX seguem respondendo
 Status: 🧪 (1 teste em `GradesDoPainelTest` cita este UC.)
@@ -151,6 +151,32 @@ Status: 🧪 (`DesempenhoDaPlataformaTest`; medida: `php artisan desempenho:medi
 Status: 🧪 (`DesempenhoDaPlataformaTest`; medida: `php artisan desempenho:medir --vendas=20000 --pessoas=1`.)
 - **Aceite:** Dado um ano com 20 mil vendas, 2 mil compras e 2 mil despesas · Quando abro os dez relatórios principais do ano inteiro · Então cada um responde em até 3 segundos.
 - **Medido em 2026-12-25:** o mais demorado, produtos vendidos, levou 1,3 segundo; os outros, entre 0,2 e 1,1.
+
+## UC-DASH-24 — Os números do Painel da Jana ficam na Visão geral
+Status: 🧪 (`NumerosDaVisaoGeralTest` e `visao-geral-analises.test.tsx`.)
+- **Aceite:** Dado vendas pagas, pagas pela metade, vencidas e de outra empresa · Quando abro a Visão geral · Então vejo o ticket médio no cartão Vendas e os cartões Vencido, Melhores clientes, Formas de pagamento e Pararam de comprar · E ticket, clientes e formas seguem o período e a loja escolhidos, com a mesma soma do cartão Vendas · E o vencido conta só o que falta receber hoje, já sem o que entrou pelo Financeiro.
+- **Diferença do Painel da Jana, de propósito:** lá, ticket, clientes e formas somam desde a primeira venda da empresa, e a venda paga pela metade entra inteira no vencido.
+
+## UC-DASH-25 — Nome de cliente só para quem já podia ver no Painel
+Status: 🧪 (`NumerosDaVisaoGeralTest` e `visao-geral-analises.test.tsx`.)
+- **Aceite:** Dado uma pessoa sem acesso à Jana, ou uma empresa sem a Jana Pro · Quando abro a Visão geral · Então aparece só o Vencido, e os nomes não vão na resposta do servidor · E sem `dashboard.data` não vem número nenhum.
+
+## UC-DASH-26 — Venda sem nada a receber não aparece como vencimento
+Status: 🧪 (`NumerosDaVisaoGeralTest`.)
+- **Aceite:** Dado uma venda marcada como parcial, mas com o total já pago ou pago a mais · Quando abro a Visão geral · Então ela não aparece em Vencimentos de venda nem na conta de Pendências · E a venda que ainda deve continua lá, com o troco descontado do que foi pago · E a grade e o cartão Vencido dizem o mesmo.
+
+## UC-DASH-27 — Trocar a loja ou o período troca todos os números que dependem deles
+Status: 🧪 (`visao-geral-recarga-por-loja.test.tsx`, com o roteador do Inertia de verdade, e `NumerosDaVisaoGeralTest`, do lado do servidor.)
+- **Aceite:** Dado a Visão geral aberta numa loja e no atalho Mês · Quando troco a loja · Então totais, variação, gráficos, pendências, análises e grade passam a ser da loja nova, e o atalho Mês continua · Quando troco o período · Então totais, variação e análises passam a ser do período novo, e a loja escolhida continua · E enquanto a resposta não chega, os painéis que vão mudar dizem que estão carregando.
+- **O que depende de quê:** a loja muda `totals`, `deltas`, `charts`, `analises`, `grade` e `pendencias`; o período muda só `totals`, `deltas` e `analises`. Os gráficos têm janela própria (30 dias e ano fiscal), e a grade e as pendências olham o estado de agora.
+
+## UC-DASH-28 — O seletor de loja diz de qual loja são os números
+Status: 🧪 (`visao-geral-recarga-por-loja.test.tsx`.)
+- **Aceite:** Dado um endereço que já traz a loja · Quando abro a Visão geral, recarrego a página ou troco de aba · Então o seletor mostra aquela loja, e não "Todas as lojas" · E quando escolho "Todas as lojas", a loja sai do endereço e os números passam a ser de todas.
+
+## UC-DASH-29 — As vendas do último dia do ano fiscal entram nos gráficos
+Status: 🧪 (`NumerosDaVisaoGeralTest`.)
+- **Aceite:** Dado vendas feitas a qualquer hora do último dia do ano fiscal · Quando abro a Visão geral nesse dia · Então elas aparecem em Vendas por dia e em Vendas por mês, com a mesma soma do cartão Vendas · E as vendas do ano anterior e do seguinte continuam fora do ano.
 
 ## Primeiros passos — onboarding guiado (US-SUPER-012)
 

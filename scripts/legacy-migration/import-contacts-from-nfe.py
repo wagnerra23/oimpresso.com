@@ -81,6 +81,7 @@ except ImportError:
 
 from lib.firebird_reader import firebird_connect, has_column  # noqa: E402
 from lib import sync_checkpoint as sc  # noqa: E402
+from lib.tamanhos import Cortes  # noqa: E402
 
 try:
     import pymysql
@@ -166,14 +167,13 @@ def map_nfe_to_supplier_contact(
     razao = normalize_str(row.get("NF_RAZAOSOCIAL_EMITENTE"))
     contact_type = derive_contact_type(cnpj)
 
-    # Schema contacts UltimatePOS: varchar tamanhos justos — truncar pra evitar overflow.
-    # cpf_cnpj(20), name/email/landline(191), mobile(191) NOT NULL.
+    # Vai inteiro: quem corta o que passa da coluna é o lib/tamanhos.py, antes de gravar.
     data = {
         "business_id": business_id,
         "type": "supplier",  # fornecedor — pode promover pra both se já existir como customer
         "contact_type": contact_type,
-        "name": normalize_str(razao, 191) or f"Legacy Fornecedor CNPJ {cnpj[:6]}...",
-        "supplier_business_name": normalize_str(razao, 191),
+        "name": normalize_str(razao) or f"Legacy Fornecedor CNPJ {cnpj[:6]}...",
+        "supplier_business_name": normalize_str(razao),
         "cpf_cnpj": cnpj[:20],
         "tax_number": cnpj[:20],
         "country": "BRASIL",
@@ -375,6 +375,7 @@ def main() -> int:
                 cursorclass=pymysql.cursors.DictCursor, autocommit=False,
             )
 
+        cortes = Cortes(con, "contacts")
         try:
             for row_tuple in cur:
                 stats["nfe_distinct_lidos"] += 1
@@ -384,6 +385,7 @@ def main() -> int:
                     stats["skipped_no_cnpj"] += 1
                     continue
                 data, audit = result
+                data = cortes.caber(data, data["legacy_id"])
                 audit_records.append(audit)
 
                 if args.target == "dry-run":
@@ -499,6 +501,8 @@ def main() -> int:
             if con:
                 con.close()
 
+    if cortes.relatar(args.output_dir, "contacts-from-nfe", args.target_business):
+        stats["campos_cortados"] = len(cortes.cortados)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")

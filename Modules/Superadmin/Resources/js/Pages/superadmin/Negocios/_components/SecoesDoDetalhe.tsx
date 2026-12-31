@@ -87,9 +87,9 @@ export function SecaoCadastro({ cadastro }: { cadastro: Cadastro }) {
 
 export function SecaoLocais({ locais }: { locais: Local[] }) {
   return (
-    <Secao titulo={locais.length === 1 ? 'Local' : `Locais (${locais.length})`}>
+    <Secao titulo={locais.length === 1 ? 'Loja' : `Lojas (${locais.length})`}>
       {locais.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Nenhum local cadastrado.</p>
+        <p className="text-xs text-muted-foreground">Nenhuma loja cadastrada.</p>
       ) : (
         <ul className="flex flex-col gap-2.5">
           {locais.map((l) => (

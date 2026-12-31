@@ -5,7 +5,7 @@ irmaos: Caixa.charter.md (lei) · Caixa.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o relato carrega texto livre, autor e tela de origem — vazar de tenant ou abrir a quem não tria expõe pessoa identificada.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-31"
 revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e Pest verdes em banco MySQL de teste; veredito do CI pendente"
 ---
 
@@ -41,7 +41,8 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e
 - **Status: 🧪**
 
 ## UC-VOZ-04 · Ordem da fila
-- **Aceite:** Quando a Entrada abre · Então quem não consegue trabalhar vem primeiro, e depois o mais novo primeiro.
+- **Aceite:** Quando a Entrada abre · Então quem não consegue trabalhar vem primeiro, e depois quem espera há mais tempo. Nas outras abas, o mais novo primeiro.
+- **Histórico:** até 2026-12-31 a Entrada vinha do mais novo ao mais velho, e o antigo podia ficar sem resposta.
 - **Status: 🧪**
 
 ## UC-VOZ-07 · Relato anônimo
@@ -89,7 +90,7 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e
 
 ## UC-VOZ-19 · O topo diz o que está esperando
 - **Aceite:** Dado pendentes de idades diferentes · Quando a tela abre · Então o subtítulo diz há quanto tempo o mais
-  antigo espera, e cada aba mostra o seu número · Sem pendente e com chamado em andamento, diz que tudo já tem alguém cuidando.
+  antigo espera, e cada aba mostra o seu número · Sem pendente e com chamado em andamento, diz que tudo já foi aceito.
 - **Teste:** `UC-VOZ-19` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
 - **Status: 🧪**
 
@@ -113,9 +114,10 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e
 ## UC-VOZ-21 · Aceitar põe o chamado para andar com o mesmo número
 - **Persona:** Wagner (superadmin) ou quem tria os chamados da empresa.
 - **Aceite:** Dado um chamado pendente · Quando aceito com um título · Então nasce a tarefa `CHAM-<número do chamado>`:
-  liberada quando aceita o superadmin, esperando a decisão dele na Jana quando aceita outra pessoa · Dá para dizer se o
-  Claude tenta primeiro ou se vai direto para a equipe · A tarefa leva número, tela e título, nunca o relato, o nome ou
-  a empresa · A tela diz com quem está · Dois cliques não criam duas tarefas · Se a gravação falha, a janela continua
+  liberada quando aceita o superadmin, esperando a decisão dele na Jana quando aceita outra pessoa · Vai para a equipe, a
+  não ser que se marque que o Claude tenta primeiro · A tarefa leva número, tela e título, nunca o relato, o nome ou
+  a empresa · A tela diz com quem está, e só diz
+  "está resolvendo" depois que alguém começou; antes, "Na fila" · Dois cliques não criam duas tarefas · Se a gravação falha, a janela continua
   aberta com o que foi escrito.
 - **Teste:** `UC-VOZ-21` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
 - **Fonte:** ADR 0507 e ADR 0509.
@@ -204,8 +206,8 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e
 - **Status: 🧪**
 
 ## UC-VOZ-36 · Decidir no canal Chamados da Jana
-- **Aceite:** Dado um chamado pronto · Quando o superadmin aprova · Então ele conclui e quem relatou recebe exatamente o texto mostrado no cartão · Pedir ajuste devolve a quem fazia; recusar avisa quem relatou; os dois exigem o motivo · Aprovar não publica nada.
-- **Teste:** `UC-VOZ-36` em `ConversaContratoTest.php` e `tests/js/jana-canal-chamados.test.tsx`.
+- **Aceite:** Dado um chamado pronto · Quando o superadmin aprova · Então ele conclui e quem relatou recebe exatamente o texto mostrado no cartão · Pedir ajuste devolve a quem fazia; recusar avisa quem relatou; os dois exigem o motivo · Aprovar não publica nada · O cartão traz o que era, o que muda, os testes, o risco e o link do PR, que quem resolveu informa pelo `tasks-update` (campo `entrega`).
+- **Teste:** `UC-VOZ-36` em `ConversaContratoTest.php`, `TasksEntregaTest.php` e `tests/js/jana-canal-chamados.test.tsx`.
 - **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
@@ -237,6 +239,30 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e
 - **Aceite:** Dado a empresa que ligou o prazo no Painel do atendimento · Então o chamado da Entrada mostra até quando responder, pela gravidade, e marca o que passou · Sem ligar, ou sem horas para aquela gravidade, nada muda.
 - **Teste:** `UC-VOZ-41` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
 - **Fonte:** US-WA-335 (revisão do atendimento de 2026-12-24).
+- **Status: 🧪**
+
+## UC-VOZ-42 · Avisar só com a correção no ar
+- **Aceite:** Dado um chamado com PR na entrega · Quando ele é aprovado · Então a tarefa termina, o chamado fica em "Aprovado, espera entrar no ar" e quem relatou ainda não é avisado · Quando o merge daquele PR está no código que roda em produção (conferido a cada 10 minutos) · Então o chamado conclui e a pessoa recebe a resposta aprovada, uma vez só · PR desfeito por "Revert", ou servidor que não sabe dizer o que está no ar, não avisa ninguém · A equipe ainda pode concluir à mão · Sem PR, aprovar conclui na hora, como antes.
+- **Teste:** `UC-VOZ-42` em `ConversaContratoTest.php` e `tests/js/jana-canal-chamados.test.tsx`.
+- **Fonte:** [W] 2026-12-31, "pode corrigir o cartão e o aviso antes da hora".
+- **Status: 🧪**
+
+## UC-VOZ-43 · Pergunta e resposta pelo WhatsApp
+- **Aceite:** Dado um chamado aberto pela conversa do WhatsApp, na empresa que ligou o aviso do chamado · Quando a equipe pergunta · Então a pergunta sai naquela conversa e o que o cliente responder entra no chamado, com o que vier nos 10 minutos seguintes · Se a mensagem não sai, nada fica marcado e a tela diz · Só a primeira conversa ligada ao chamado é perguntada.
+- **Teste:** `UC-VOZ-43` em `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
+- **Fonte:** [W] 2026-12-31, "Pode corrigir todas".
+- **Status: 🧪**
+
+## UC-VOZ-44 · Aceitar já entrega a uma pessoa
+- **Aceite:** Quando aceito mandando para a equipe · Então escolho quem faz, e a tarefa nasce com esse dono · Quem tria na empresa cliente não vê os nomes da equipe.
+- **Teste:** `UC-VOZ-44` em `ConversaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
+- **Fonte:** [W] 2026-12-31, "Pode corrigir todas".
+- **Status: 🧪**
+
+## UC-VOZ-45 · Do chamado às Novidades
+- **Aceite:** Dado um chamado resolvido em PR, com a linha das Novidades escrita na entrega · Quando a correção já está no ar e chega a segunda-feira · Então as linhas da semana esperam o sim do dono no canal Chamados da Jana, em "Novo" e "Corrigido" · Ele acerta o texto e publica, ou não publica · Só depois os clientes leem, com as Novidades ligadas para a empresa · Quem pediu acha "Ver nas Novidades" em Meus chamados · Sem a linha (dúvida, elogio, mudança interna), nada vai para lá.
+- **Teste:** `UC-VOZ-45` em `tests/js/jana-canal-chamados.test.tsx`, `tests/js/jana-tela-unica-lista.test.tsx` e `tests/js/shell-reclamar-ou-sugerir.test.tsx`; o servidor em `DesenvolvimentoVersoesTest.php` (UC-DEV-176 a UC-DEV-178).
+- **Fonte:** [W] 2026-12-31, "pode construir a ligação dos chamados com o changelog".
 - **Status: 🧪**
 
 ## Sem teste ainda

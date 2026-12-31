@@ -70,6 +70,7 @@ except ImportError:
     pass
 
 from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.lojas import AJUDA_LOJAS, LojaRecusada, lojas_da_carga, mapa_de_lojas  # noqa: E402
 from lib.usuario import UsuarioForaDaEmpresa, created_by_do_ambiente, usuario_da_empresa  # noqa: E402
 
 try:
@@ -1772,6 +1773,8 @@ def erro_de_flags(args) -> str | None:
                 "(os dois juntos, depois do sim do [W])")
     if (args.gravar_separacao or args.ensaio) and not args.separar_colisao:
         return "--gravar-separacao e --ensaio exigem --separar-colisao"
+    if args.lojas and (args.separar_colisao or args.so_mensalidade):
+        return "--lojas não combina com --separar-colisao nem --so-mensalidade: rode uma empresa por vez com --codempresa"
     if args.gravar_separacao and args.ensaio:
         return "escolha --ensaio (sempre desfaz) ou --gravar-separacao (grava)"
     if args.gravar_separacao and not args.plano_aprovado:
@@ -1918,6 +1921,8 @@ def main() -> int:
     parser.add_argument("--codempresa", type=int, default=None,
                         help="só os títulos desta CODEMPRESA do Delphi (banco com mais de uma empresa); "
                              "com ela a --separar-colisao roda num banco de várias empresas")
+    parser.add_argument("--lojas", type=mapa_de_lojas,
+                        help=AJUDA_LOJAS + ". O título não tem coluna de loja: a empresa fica no começo do legacy_id")
     parser.add_argument("--so-chave", action="store_true",
                         help="Só migra a chave da carga antiga (legacy_id CODIGO -> PK e a idempotency_key "
                              "da baixa) quando o CODIGO é único. Não insere, não atualiza valor, status "
@@ -1966,6 +1971,11 @@ def main() -> int:
     print(f"  Target MySQL: {args.target}")
     if args.start_date or args.end_date:
         print(f"  Filtro EMISSAO: [{args.start_date or '-inf'} .. {args.end_date or '+inf'}]")
+    try:
+        lojas = lojas_da_carga(args, pymysql)
+    except LojaRecusada as e:
+        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+        return 2
 
     stats = {
         "lidos": 0, "inserts_titulos": 0, "updates_titulos": 0,
@@ -2000,6 +2010,11 @@ def main() -> int:
     with firebird_connect(args.alias, password_override=args.firebird_password,
                           path_override=args.path_override) as fb_con:
         cols_existentes = get_existing_cols(fb_con, "FINANCEIRO")
+        if lojas.falta_coluna(cols_existentes, "FINANCEIRO"):
+            return 2
+        # O CODPEDIDO do título é o número da venda ou da compra.
+        lojas.ler_repetidos(fb_con, *(t for t in ("VENDA", "NF_ENTRADA") if lojas and _tem_tabela(fb_con, t)
+                                      and "CODEMPRESA" in get_existing_cols(fb_con, t)))
         cols_ausentes = [c for c in FINANCEIRO_COLS if c not in cols_existentes]
         print(f"[Adapter] FINANCEIRO cols presentes: {len(cols_existentes)} · canônicas pedidas: {len(FINANCEIRO_COLS)} · ausentes: {len(cols_ausentes)}")
         if cols_ausentes:
@@ -2034,15 +2049,16 @@ def main() -> int:
                         return 2
                     print(f"[Usuário da carga] id={args.created_by} (empresa {args.target_business})")
                     cur.execute(
-                        "SELECT id, ref_no FROM transactions WHERE business_id=%s AND ref_no IS NOT NULL",
+                        f"SELECT id, ref_no{', location_id' if lojas else ''} FROM transactions "
+                        "WHERE business_id=%s AND ref_no IS NOT NULL",
                         (args.target_business,),
                     )
                     for r in cur.fetchall():
                         # ref_no Delphi é "CODIGO-1" ou "CODIGO" — guardar ambos formatos
                         ref = str(r["ref_no"])
-                        transaction_lookup[ref] = int(r["id"])
-                        # Strip -N suffix
-                        if "-" in ref:
+                        transaction_lookup[lojas.chave(ref, r.get("location_id"))] = int(r["id"])
+                        # Strip -N suffix. Com --lojas não: "1-1" e "1-2" são vendas de empresas diferentes.
+                        if "-" in ref and not lojas:
                             transaction_lookup[ref.split("-")[0]] = int(r["id"])
                     cur.execute(
                         "SELECT id, legacy_id FROM contacts WHERE business_id=%s AND legacy_id IS NOT NULL",
@@ -2251,7 +2267,7 @@ def main() -> int:
         validas_no_delphi: set[str] = set()
         try:
             batch_count = 0
-            for row_tuple in cur:
+            for row_tuple in lojas.linhas(cur, col_names, "FINANCEIRO"):
                 stats["lidos"] += 1
                 fin = dict(zip(col_names, row_tuple))
                 empresas_delphi.add(str(fin.get("CODEMPRESA") or "").strip())
@@ -2294,7 +2310,9 @@ def main() -> int:
 
                 validas_no_delphi.add(legacy_id_financeiro(fin))
                 data, audit = map_financeiro_to_titulo(
-                    fin, args.target_business, transaction_lookup, contact_lookup, args.created_by,
+                    fin, args.target_business,
+                    lojas.so_desta(transaction_lookup, fin.get("CODPEDIDO"), lojas.loja(fin.get("CODEMPRESA"))),
+                    contact_lookup, args.created_by,
                     boleto_banco,
                 )
 
@@ -2567,6 +2585,7 @@ def main() -> int:
             cur.close()
             if con: con.close()
 
+    lojas.relatar(stats, args.output_dir, "financeiro", args.target_business)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")

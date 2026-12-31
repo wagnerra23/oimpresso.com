@@ -271,8 +271,8 @@ class DataController extends Controller
                         // levava à conversa antiga (`/ia/conversa`) e chamava `/ia` de "Painel".
                         // Protótipo `prototipo-ui/cowork/Wagner/data.jsx` l.18-19: o item "Jana"
                         // abre a tela única, e a versão em abas fica FORA do menu (`FORA_DA_NAV`,
-                        // l.386) — por isso "Conversar" e "Painel" saíram daqui. Elas seguem pelas
-                        // abas das próprias telas antigas (ghosts abaixo) e por `/ia?classico=1`.
+                        // l.386) — por isso "Conversar" e "Painel" saíram daqui. A conversa
+                        // antiga segue pelas abas das telas antigas; o Painel saiu de vez em 2026-12-31.
                         // Sem gate de `jana.chat`: a tela única pede `jana.access` (charter), que
                         // o grupo `/ia` já exige — é o mesmo alcance do "Painel" que ela substitui.
                         $sub->url(
@@ -354,16 +354,6 @@ class DataController extends Controller
                         // Wagner 2026-05-22: hrefs /jana → /ia (vertical-slice IA piloto
                         // sidebar v3 — URL canon casa com label "IA" do topo).
                         'ghosts'   => [
-                            // Wagner 2026-05-25: Dashboard PROMOVIDO pra primeira aba canon
-                            // da Jana — destino pós-login (`/home → /ia/dashboard`). Charter
-                            // [2026-09-08] o "destino pós-login" caducou: `/home` vai pra
-                            // `/dashboard-legacy` (Visão geral). A promoção do Painel a
-                            // PRIMEIRA ABA da Jana, que é o que este bloco decide, segue
-                            // valendo — ela nunca dependeu de ser o alvo do login.
-                            // Pages/Jana/Index.charter.md já cobre empty state. Substitui
-                            // Copiloto (chat) como entry-point default da Jana — chat continua
-                            // acessível em 2ª aba e via FAB. Tentativas anteriores travaram em
-                            // DashboardController@index redirect "sem metas → chat" (removido).
                             // ── Onda 2 da fusão (US-COPI-148, 2026-08-07) ──────────────
                             // Vocabulário das abas passa a ser `Painel | Conversa | Memória`,
                             // que é o do protótipo aprovado. Só o LABEL muda: as `key` são
@@ -372,10 +362,7 @@ class DataController extends Controller
                             // renomeá-las quebraria o match em silêncio (a aba simplesmente
                             // deixaria de acender) sem nenhum ganho visível. As `key` viram
                             // `painel`/`conversa` na onda 3, junto com o rename do arquivo.
-                            // 2026-12-17: `/ia` abre a tela única (#12645), então a aba "Painel" das
-                            // telas antigas levava para fora do modo antigo. `?classico=1` é a porta
-                            // do Painel (IndexController). A `key` fica — é o match do destaque.
-                            ['key' => 'dashboard', 'label' => 'Painel',   'href' => '/ia?classico=1'],
+                            // 2026-12-31: a aba "Painel" saiu com a tela (os números estão na Visão geral).
                             // Decisões do dia (ADR 0496/0499): a tela vive na Forja, a porta é a
                             // Jana. Só o dono da empresa; o spread vazio some para os demais.
                             ...(self::podeVerDecisoes()

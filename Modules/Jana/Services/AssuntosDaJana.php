@@ -49,16 +49,14 @@ class AssuntosDaJana
     public const CHAMADOS = 'Chamados';
 
     /**
-     * As perguntas prontas de cada assunto de partida (UC-JUNICA-57), copiadas do protótipo
-     * (`jana-unica-page.jsx`, campo `q` de `ASS`). Assunto criado pela pessoa não tem: a tela
-     * mostra as de Tudo. Fica de fora o "O Bar do Zé pagou?" do protótipo: é um cliente de exemplo.
+     * A dica dentro do campo em cada assunto de partida (UC-JUNICA-57), copiada do protótipo
+     * (`jana-unica-page.jsx`, campo `dica` de `ASS`). Cobrança e Contas e notas são o Finanças do
+     * protótipo, que fica sem dica a pedido do [W]. Assunto criado pela pessoa também não tem.
      */
-    public const PERGUNTAS = [
-        'Cobrança'       => ['Quem está devendo?'],
-        'Produção'       => ['O que pode atrasar?'],
-        'Vendas'         => ['Faça um relatório das vendas do mês'],
-        'Contas e notas' => ['Como está o caixa da semana?'],
-        self::CHAMADOS   => ['Quais chamados ainda ninguém pegou?'],
+    public const DICAS = [
+        'Produção'       => 'O que pode atrasar?',
+        'Vendas'         => 'Faça um relatório das vendas do mês',
+        self::CHAMADOS   => 'Quais chamados ainda ninguém pegou?',
     ];
 
     /**
@@ -86,7 +84,7 @@ class AssuntosDaJana
     /**
      * Os assuntos da pessoa, os de partida primeiro (na ordem acima) e depois os dela.
      *
-     * @return list<array{id: int, nome: string, conversa_id: int, meu: bool}>
+     * @return list<array{id: int, nome: string, conversa_id: int, meu: bool, decisoes: list<string>, ultima_em: ?string, criado_em: ?string}>
      */
     public function daPessoa(int $businessId, int $userId): array
     {
@@ -96,7 +94,15 @@ class AssuntosDaJana
         $this->criarOsDePartida($businessId, $userId);
         $ordem = array_flip(array_keys(self::DE_PARTIDA));
 
-        return Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->orderBy('id')->get()
+        $assuntos = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->orderBy('id')->get();
+        // A última mensagem de cada assunto põe a linha dele no dia certo da lista (UC-JUNICA-89).
+        $ultimas = DB::table('jana_mensagens as m')->join('jana_conversas as c', 'c.id', '=', 'm.conversa_id')
+            ->where('c.business_id', $businessId)->where('c.user_id', $userId)
+            ->whereIn('m.conversa_id', $assuntos->pluck('conversa_id')->all())->whereIn('m.role', ['user', 'assistant'])
+            ->groupBy('m.conversa_id')->selectRaw('m.conversa_id, MAX(m.created_at) as em')->pluck('em', 'conversa_id');
+        $iso = static fn (mixed $em): ?string => $em ? Carbon::parse($em)->toIso8601String() : null;
+
+        return $assuntos
             // Quem deixou de ser superadmin guarda a conversa, mas o canal some da lista.
             ->reject(fn (Assunto $a): bool => ! $a->criado_pela_pessoa && $a->nome === self::CHAMADOS && ! self::veChamados($userId))
             ->sortBy(static fn (Assunto $a): int => $a->criado_pela_pessoa ? 100 : ($ordem[$a->nome] ?? 99), SORT_REGULAR)
@@ -105,6 +111,9 @@ class AssuntosDaJana
                 'nome'        => (string) $a->nome,
                 'conversa_id' => (int) $a->conversa_id,
                 'meu'         => (bool) $a->criado_pela_pessoa,
+                'decisoes'    => $a->criado_pela_pessoa ? [] : (self::DECISOES[(string) $a->nome] ?? []),
+                'ultima_em'   => $iso($ultimas[$a->conversa_id] ?? null),
+                'criado_em'   => $iso($a->getAttribute('created_at')),
             ])->values()->all();
     }
 
@@ -123,7 +132,7 @@ class AssuntosDaJana
             'nome'       => (string) $a->nome,
             'meu'        => $meu,
             'combinados' => $a->combinados ?? [],
-            'perguntas'  => $meu ? [] : (self::PERGUNTAS[(string) $a->nome] ?? []),
+            'dica'       => $meu ? null : (self::DICAS[(string) $a->nome] ?? null),
             'decisoes'   => $meu ? [] : (self::DECISOES[(string) $a->nome] ?? []),
         ];
     }

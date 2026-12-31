@@ -674,14 +674,6 @@
       "exposure_score": 4
     },
     {
-      "screen": "Jana/Index.tsx",
-      "module": "Jana",
-      "categories": [
-        "dinheiro"
-      ],
-      "exposure_score": 4
-    },
-    {
       "screen": "Jana/Pro.tsx",
       "module": "Jana",
       "categories": [

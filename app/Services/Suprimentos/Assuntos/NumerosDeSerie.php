@@ -39,7 +39,7 @@ final class NumerosDeSerie extends Assunto
     public function campos(Contexto $c): array
     {
         return ['produto' => ['rotulo' => 'Produto', 'tipo' => 'produto'], 'compra' => ['rotulo' => 'Compra', 'tipo' => 'escolha', 'opcoes' => Listas::documentos($c, 'purchase', ['received']), 'livre' => true],
-            'local' => ['rotulo' => 'Filial', 'tipo' => 'local'], 'garantia' => ['rotulo' => 'Garantia do fornecedor até', 'tipo' => 'data', 'livre' => true], 'numeros' => ['rotulo' => 'Números', 'tipo' => 'area', 'ajuda' => 'Um por linha. O leitor de código de barras já separa.']];
+            'local' => ['rotulo' => 'Loja', 'tipo' => 'local'], 'garantia' => ['rotulo' => 'Garantia do fornecedor até', 'tipo' => 'data', 'livre' => true], 'numeros' => ['rotulo' => 'Números', 'tipo' => 'area', 'ajuda' => 'Um por linha. O leitor de código de barras já separa.']];
     }
 
     public function colunas(): array
@@ -105,13 +105,13 @@ final class NumerosDeSerie extends Assunto
         $saldo = (float) DB::table('variation_location_details as v')->join('business_locations as f', 'f.id', '=', 'v.location_id')->where('f.business_id', $empresa)
             ->where('v.variation_id', $variacao)->where('v.location_id', $local)->sum('v.qty_available');
 
-        return $livres <= $saldo ? '' : " Atenção: são {$livres} números livres para ".Listas::br($saldo).' em estoque nesta filial. Confira.';
+        return $livres <= $saldo ? '' : " Atenção: são {$livres} números livres para ".Listas::br($saldo).' em estoque nesta loja. Confira.';
     }
 
     public function agir(Contexto $c, string $id, string $acao, array $d): string
     {
         $s = $this->registro('estoque_series', $c, $id);
-        $c->podeFilial((int) $s->location_id) || $this->recusar('Esta peça é de outra filial.');
+        $c->podeFilial((int) $s->location_id) || $this->recusar('Esta peça é de outra loja.');
         if ($acao === 'voltar') {
             if ($s->sell_line_id === null && $s->job_sheet_id !== null) {
                 $this->recusar('Esta peça está em uma OS e ainda não foi vendida. Tire-a pela OS.');

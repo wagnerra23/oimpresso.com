@@ -11,9 +11,9 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos, perguntasProntas, aoTerminarResposta }: {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos, dica, aoTerminarResposta }: {
     aoTerminarResposta?: (fim: { artefato: number | null }) => void;
-    perguntasProntas?: readonly string[];
+    dica?: string | null;
     pedidoDeFora?: { vez: number; texto: string } | null;
     mais?: { rotulo: string; fazer?: () => void }[];
     voz?: boolean;
@@ -47,7 +47,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
           <button key={a.rotulo} type="button" onClick={a.fazer}>Mais: {a.rotulo}</button>
         ))}
         {voz && <p>com voz</p>}
-        <p data-testid="perguntas-prontas">{(perguntasProntas ?? []).join(' | ') || 'as de Tudo'}</p>
+        <p data-testid="dica-do-campo">{dica === undefined ? 'a de Tudo' : (dica ?? 'sem dica')}</p>
         {(['pare', 'volte', 'aprova', 'quem está devendo?'] as const).map((t) => (
           <button key={t} type="button" onClick={() => setDoCampo(comandos ? comandos(t) : undefined)}>Escrever {t}</button>
         ))}
@@ -156,11 +156,23 @@ describe('tela única da Jana', () => {
     expect(screen.getByRole('link', { name: 'O que a Jana lembra' })).toBeTruthy();
   });
 
+  it('UC-JUNICA-98: a frase do estado não contradiz o número de Tarefas', () => {
+    const frase = () => document.querySelector('[data-contract="unica-estado"]')?.textContent;
+    montar(dono);
+    expect(frase()).toBe('Esperando você');
+    cleanup();
+    montar({ ...dono, objetivos: [{ ...dono.objetivos[0], total: 0, hoje: 0 }] });
+    expect(frase()).toBe('Nada esperando você');
+    cleanup();
+    montar({ ...dono, emPausa: true });
+    expect(frase()).toBe('Em pausa');
+  });
+
   it('UC-JUNICA-08: estreito, a frase do estado sai da barra, mas a pausa continua à vista', () => {
     largura = 375;
     window.innerWidth = 375;
     montar(dono);
-    expect(screen.queryByText('Sem tarefas agora')).toBeNull();
+    expect(document.querySelector('[data-contract="unica-estado"]')).toBeNull();
     expect(screen.queryByRole('separator')).toBeNull();
     // Um ícone só, com a contagem: Conversas, Tarefas e Ajustes ficam dentro dele.
     expect(screen.getByRole('button', { name: 'Abrir, 3 em aberto, 3 para hoje' })).toBeTruthy();
@@ -925,7 +937,8 @@ describe('tela única da Jana', () => {
     expect(barra.querySelector('[aria-label="Nova conversa"]')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
     const historico = document.querySelector('[data-contract="unica-historico"]')!;
-    expect(historico.querySelector('[aria-label="Nova conversa"]')?.getAttribute('href')).toBe('/ia/conversas/nova?volta=unica');
+    fireEvent.keyDown(within(historico as HTMLElement).getByRole('button', { name: 'Novo' }), { key: 'Enter' });
+    expect(screen.getByRole('menuitem', { name: 'Nova conversa' }).getAttribute('href')).toBe('/ia/conversas/nova?volta=unica');
   });
 
   describe('UC-JUNICA-21: procurar conversas', () => {
@@ -983,7 +996,7 @@ describe('tela única da Jana', () => {
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tarefas, 3 em aberto, 3 para hoje' }));
     });
 
-    it('Conversas: abrir leva o foco à busca; Esc fecha e devolve o foco ao botão', async () => {
+    it('Conversas: abrir leva o foco à busca; só o botão fecha, e o foco volta a ele', async () => {
       montar(dono);
       const botao = screen.getByRole('button', { name: 'Conversas' });
       botao.focus();
@@ -991,13 +1004,21 @@ describe('tela única da Jana', () => {
       const busca = screen.getByRole('searchbox', { name: 'Buscar conversas' });
       await waitFor(() => expect(document.activeElement).toBe(busca));
       fireEvent.keyDown(busca, { key: 'Escape' });
+      expect(document.querySelector('[data-contract="unica-historico"]')).toBeTruthy();
+      fireEvent.click(botao);
       expect(document.querySelector('[data-contract="unica-historico"]')).toBeNull();
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Conversas' }));
     });
 
-    it('largo, as conversas abrem por cima e a conversa sai do Tab até fecharem', async () => {
+    it('largo, a conversa segue em uso ao lado da lista; estreito, a lista cobre a conversa e Esc fecha', async () => {
       montar(dono);
       fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+      expect(screen.getByTestId('chat-da-jana').closest('[inert]')).toBeNull();
+      cleanup();
+      largura = 375;
+      window.innerWidth = 375;
+      montar(dono);
+      fireEvent.keyDown(document.body, { code: 'KeyC', altKey: true, shiftKey: true });
       expect(screen.getByTestId('chat-da-jana').closest('[inert]')).not.toBeNull();
       fireEvent.keyDown(await screen.findByRole('searchbox', { name: 'Buscar conversas' }), { key: 'Escape' });
       expect(screen.getByTestId('chat-da-jana').closest('[inert]')).toBeNull();
@@ -1297,28 +1318,31 @@ describe('UC-JUNICA-55: Assuntos', () => {
     mensagem: { status: 'pronto', texto: 'Olá', hash: 'h1', canal: 'WhatsApp', destinatario: { nome: 'Ana', celular: null }, na_lista: true },
   };
 
-  it('UC-JUNICA-55: nas conversas, o grupo Assuntos com Tudo primeiro; escolher um assunto abre a conversa dele', () => {
+  it('UC-JUNICA-55: cada assunto com conversa é uma linha da lista; escolher um abre a conversa dele', () => {
     montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: null });
     fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
-    const lista = screen.getByRole('list', { name: 'Assuntos' });
-    const nomes = Array.from(lista.querySelectorAll('button')).map((b) => b.textContent);
-    expect(nomes).toEqual(['Tudo', 'Cobrança', 'Vendas', 'Instalações']);
-    expect(lista.querySelector('[aria-current="true"]')?.textContent).toBe('Tudo');
-    fireEvent.click(screen.getByRole('button', { name: 'Cobrança' }));
+    // Os de partida sem conversa nenhuma só aparecem para quem procura; o criado pela pessoa, sempre.
+    const nomes = () => Array.from(document.querySelectorAll('[data-linha^="s:"]')).map((b) => b.getAttribute('data-linha'));
+    expect(nomes()).toEqual(['s:3']);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar conversas' }), { target: { value: 'cobranca' } });
+    expect(nomes()).toEqual(['s:1']);
+    fireEvent.click(document.querySelector('[data-linha="s:1"]')!);
     expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '21' }, expect.objectContaining({ only: expect.arrayContaining(['assunto']) }));
   });
 
   it('UC-JUNICA-55: sem Assuntos vindos do servidor, as conversas não mostram Assuntos', () => {
     montar({ ehDono: false, assuntosLigados: false, assuntos, assunto: null });
     fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
-    expect(screen.queryByRole('list', { name: 'Assuntos' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Novo assunto' })).toBeNull();
+    expect(document.querySelector('[data-linha^="s:"]')).toBeNull();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Novo' }), { key: 'Enter' });
+    expect(screen.queryByRole('menuitem', { name: 'Novo assunto' })).toBeNull();
   });
 
   it('UC-JUNICA-55: o + abre o nome do assunto (até 24 letras) e cria pelo servidor', () => {
     montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: null });
     fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Novo assunto' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Novo' }), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Novo assunto' }));
     const campo = screen.getByRole('textbox', { name: 'Nome do assunto' }) as HTMLInputElement;
     expect(campo.maxLength).toBe(24);
     fireEvent.change(campo, { target: { value: '  Brindes  ' } });
@@ -1384,14 +1408,18 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(document.querySelector('[data-contract="jana-ultima-do-assunto"]')).toBeNull();
   });
 
-  it('UC-JUNICA-57: no assunto, o campo recebe as perguntas prontas dele; em Tudo, as de sempre', () => {
-    const perguntas = () => screen.getByTestId('perguntas-prontas').textContent;
-    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: { id: 1, nome: 'Cobrança', meu: false, combinados: [], perguntas: ['Quem está devendo?'] } });
-    expect(perguntas()).toBe('Quem está devendo?');
+  it('UC-JUNICA-57: no assunto, o campo recebe a dica dele, ou nenhuma; em Tudo, a de sempre', () => {
+    const dica = () => screen.getByTestId('dica-do-campo').textContent;
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: { id: 1, nome: 'Vendas', meu: false, combinados: [], dica: 'Faça um relatório das vendas do mês' } });
+    expect(dica()).toBe('Faça um relatório das vendas do mês');
+    cleanup();
+
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: { id: 1, nome: 'Cobrança', meu: false, combinados: [], dica: null } });
+    expect(dica()).toBe('sem dica');
     cleanup();
 
     montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: null });
-    expect(perguntas()).toBe('as de Tudo');
+    expect(dica()).toBe('a de Tudo');
   });
 
   it('UC-JUNICA-59: no assunto, só as decisões dos tipos dele, com a contagem no topo e sem a abertura do dia', () => {
@@ -1665,7 +1693,7 @@ describe('UC-JUNICA-85 · quem responde por uma área decide na própria convers
   });
 });
 
-describe('UC-JUNICA-86 · na conversa do dono, o que está com a equipe espera; o que voltou aparece', () => {
+describe('UC-JUNICA-86 · na conversa do dono, o que voltou da equipe diz por quê', () => {
   afterEach(cleanup);
   const cartao = (id: number, comQuem: { nome: string; voltou: boolean; pegou?: boolean }) => ({
     id, titulo: `Cobrar cliente ${id}`, objetivo: 'caixa', acao: 'cobrar_cliente', cliente: 'Cliente', cliente_id: 5,
@@ -1675,10 +1703,7 @@ describe('UC-JUNICA-86 · na conversa do dono, o que está com a equipe espera; 
     comQuem,
   });
 
-  it('UC-JUNICA-86 · com a Eliana ainda, não vem; voltou do Rafael, vem dizendo por quê', () => {
-    montar({ ...dono, propostas: [cartao(51, { nome: 'Eliana', voltou: false })] });
-    expect(screen.queryByText('Cobrar cliente 51')).toBeNull();
-    cleanup();
+  it('UC-JUNICA-86 · voltou do Rafael, vem dizendo por quê', () => {
     montar({ ...dono, propostas: [cartao(52, { nome: 'Rafael', voltou: true })] });
     expect(within(screen.getByTestId('chat-da-jana')).getByText('Cobrar cliente 52')).toBeTruthy();
     expect(screen.getByText('Estava com Rafael, que não respondeu desde ontem. Voltou para você.')).toBeTruthy();
@@ -1688,27 +1713,5 @@ describe('UC-JUNICA-86 · na conversa do dono, o que está com a equipe espera; 
     montar({ ...dono, propostas: [cartao(53, { nome: 'Eliana', voltou: false, pegou: true })] });
     expect(within(screen.getByTestId('chat-da-jana')).getByText('Cobrar cliente 53')).toBeTruthy();
     expect(screen.getByText('Estava com Eliana. Você pegou para decidir.')).toBeTruthy();
-  });
-
-  it('UC-JUNICA-86 · "Decidir eu mesmo" grava no servidor e traz a tarefa para a conversa na hora', () => {
-    vi.mocked(router.post).mockClear();
-    montar({ ...dono, propostas: [cartao(54, { nome: 'Eliana', voltou: false })] });
-    expect(screen.queryByText('Cobrar cliente 54')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
-    fireEvent.click(within(screen.getByRole('region', { name: 'Com a equipe' })).getByText('Cobrar cliente 54'));
-    fireEvent.click(screen.getByRole('button', { name: 'Decidir eu mesmo' }));
-    expect(router.post).toHaveBeenCalledWith('/forja/motor/54/pegar', {}, expect.objectContaining({ preserveScroll: true }));
-    expect(within(screen.getByTestId('chat-da-jana')).getByText('Cobrar cliente 54')).toBeTruthy();
-  });
-
-  it('UC-JUNICA-86 · se o servidor recusar, a tarefa volta para a equipe', () => {
-    vi.mocked(router.post).mockClear();
-    montar({ ...dono, propostas: [cartao(55, { nome: 'Eliana', voltou: false })] });
-    fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
-    fireEvent.click(within(screen.getByRole('region', { name: 'Com a equipe' })).getByText('Cobrar cliente 55'));
-    fireEvent.click(screen.getByRole('button', { name: 'Decidir eu mesmo' }));
-    const opcoes = vi.mocked(router.post).mock.calls.at(-1)![2] as { onError: () => void };
-    act(() => opcoes.onError());
-    expect(within(screen.getByTestId('chat-da-jana')).queryByText('Cobrar cliente 55')).toBeNull();
   });
 });

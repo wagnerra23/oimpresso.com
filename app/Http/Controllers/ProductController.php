@@ -78,7 +78,7 @@ class ProductController extends Controller
         'tax' => ['tax_rates', 'O imposto escolhido não é desta empresa.'],
     ];
 
-    private const MSG_LOCAL_DE_OUTRA_EMPRESA = 'Um dos locais escolhidos não é desta empresa.';
+    private const MSG_LOCAL_DE_OUTRA_EMPRESA = 'Uma das lojas escolhidas não é desta empresa.';
 
     /** Política de preço do produto (CU-PROD-21), nos nomes de Fluxos e da Fabricação. */
     protected const POLITICAS_DE_PRECO = ['fixo', 'acompanha', 'margem'];
@@ -1785,7 +1785,7 @@ class ProductController extends Controller
         // 2026-10-26). Sem ela a coluna sairia vazia em todas as linhas.
         $cabecalho = array_merge(['Produto', 'SKU', 'Tipo', 'Categoria', 'Subcategoria', 'Marca', 'Unidade'],
             $temAliquota ? ['Imposto'] : [],
-            ['Locais', 'Estoque atual', 'Quantidade de alerta', 'Situação', 'Não para venda']);
+            ['Lojas', 'Estoque atual', 'Quantidade de alerta', 'Situação', 'Não para venda']);
         if ($podeVerCusto) {
             array_push($cabecalho, 'Preço de compra (mín.)', 'Preço de compra (máx.)');
         }
@@ -2910,8 +2910,8 @@ class ProductController extends Controller
                 'product_racks_remover.*' => ['integer'],
             ],
             [
-                'local_padrao_id.integer' => 'O local padrão não é válido.',
-                'product_racks_remover.*' => 'Um dos locais a tirar não é válido.',
+                'local_padrao_id.integer' => 'A loja padrão não é válida.',
+                'product_racks_remover.*' => 'Uma das lojas a tirar não é válida.',
             ],
         );
         $remover = $product_id === null ? collect() : $this->locaisARemover($request);
@@ -2932,9 +2932,9 @@ class ProductController extends Controller
                 ->where('product_id', $product_id)->pluck('location_id')->map(fn ($id) => (int) $id);
             $saldos = $this->saldoPorLocal($business_id, (int) $product_id);
             if ($remover->diff($doProdutoAgora)->isNotEmpty()) {
-                $erros['product_racks_remover'] = 'Só dá para tirar o endereço de um local que o produto já tem.';
+                $erros['product_racks_remover'] = 'Só dá para tirar o endereço de uma loja que o produto já tem.';
             } elseif ($remover->contains(fn ($id) => abs($saldos[$id] ?? 0.0) > 0.00001)) {
-                $erros['product_racks_remover'] = 'Este local tem saldo do produto. O endereço só sai depois de transferir ou ajustar o estoque.';
+                $erros['product_racks_remover'] = 'Esta loja tem saldo do produto. O endereço só sai depois de transferir ou ajustar o estoque.';
             }
         }
         if ($citados->isEmpty()) {
@@ -2955,9 +2955,9 @@ class ProductController extends Controller
                 ->where('business_id', $business_id)->where('product_id', $product_id)
                 ->pluck('location_id')->map(fn ($id) => (int) $id);
             if (! $doNegocio->contains($padrao)) {
-                $erros['local_padrao_id'] = 'O local padrão não pertence a este negócio.';
+                $erros['local_padrao_id'] = 'A loja padrão não pertence a este negócio.';
             } elseif (! $doEnvio->merge($doProduto->diff($remover))->contains($padrao)) {
-                $erros['local_padrao_id'] = 'O local padrão tem de ser um dos locais de armazenagem do produto.';
+                $erros['local_padrao_id'] = 'A loja padrão tem de estar entre os locais de armazenagem do produto.';
             }
         }
         if ($erros !== []) {
@@ -5040,7 +5040,7 @@ class ProductController extends Controller
             $locais = collect($dados['product_locations'] ?? [])->map(fn ($id): int => (int) $id)->unique()
                 ->filter(fn (int $id): bool => $permitidos->contains($id))->values()->all();
             if ($permitidos->count() > 1 && $locais === []) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['product_locations' => 'Escolha ao menos um local do negócio.']);
+                throw \Illuminate\Validation\ValidationException::withMessages(['product_locations' => 'Escolha ao menos uma loja.']);
             }
         }
 

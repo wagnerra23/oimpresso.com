@@ -64,17 +64,6 @@
         "dark"
       ]
     },
-    "jana": {
-      "route": "/ia?classico=1",
-      "anchor": "Jana",
-      "charter": "resources/js/Pages/Jana/Index.charter.md",
-      "source": "Jana",
-      "states": [
-        "default",
-        "dark",
-        "empty"
-      ]
-    },
     "ponto-dashboard": {
       "route": "/ponto",
       "anchor": "Ponto eletrônico",

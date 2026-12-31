@@ -42,7 +42,7 @@ final class ReservasDaOrdem extends Assunto
 
     public function colunas(): array
     {
-        return ['ordem' => ['Ordem', 'texto'], 'produto' => ['Insumo', 'texto'], 'filial' => ['Filial', 'texto'], 'precisa' => ['Precisa', 'qtd'], 'reservado' => ['Reservado', 'qtd'], 'falta' => ['Falta', 'qtd'], 'situacao' => ['Situação', 'selo']];
+        return ['ordem' => ['Ordem', 'texto'], 'produto' => ['Insumo', 'texto'], 'filial' => ['Loja', 'texto'], 'precisa' => ['Precisa', 'qtd'], 'reservado' => ['Reservado', 'qtd'], 'falta' => ['Falta', 'qtd'], 'situacao' => ['Situação', 'selo']];
     }
 
     public function acoes(Contexto $c): array

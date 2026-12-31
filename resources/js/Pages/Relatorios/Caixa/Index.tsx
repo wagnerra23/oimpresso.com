@@ -54,7 +54,7 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: 'user_id' | 'status') => (
-    <CampoFiltro rotulo={rotulo} largura="w-52">
+    <CampoFiltro rotulo={rotulo} largura={filtros[campo] ? 'w-52' : 'w-52 print:hidden'}>
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -100,7 +100,7 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
               <tr>
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Abertura</th>
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Fechamento</th>
-                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Local</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Loja</th>
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Usuário</th>
                 {colunasDeForma.map(f => <th key={f.chave} scope="col" className="px-[10px] py-[7px] text-right font-semibold whitespace-nowrap">{f.rotulo}</th>)}
                 <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Total</th>

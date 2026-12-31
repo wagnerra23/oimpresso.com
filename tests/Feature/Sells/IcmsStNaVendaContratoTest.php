@@ -56,7 +56,7 @@ beforeEach(function () {
     });
     // Emitente em SC e interna do RJ 18% (a tabela por UF é cadastro do contador).
     $this->partialMock(NfeService::class, function ($m) {
-        $m->shouldReceive('resolverEmitente')->andReturn(['uf' => 'SC']);
+        $m->shouldReceive('resolverEmitente')->andReturn(['uf' => 'SC', 'emit' => []]);
         $m->shouldReceive('internaDoDestino')->andReturn(0.18);
     });
 

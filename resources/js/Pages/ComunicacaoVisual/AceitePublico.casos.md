@@ -5,8 +5,8 @@ irmaos: AceitePublico.charter.md (lei) · AceitePublico.tsx (código) · ../../.
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o link é o único ponto em que alguém de fora decide sobre um orçamento; o que ele mostra e o que ele aceita não podem mudar sem querer.
 owner: wagner
-last_run: "2026-12-29"
-last_run_ci: "2026-12-24 — opções na proposta (UC-CVFAC-12); os outros UCs seguem como estavam. ---- 2026-12-11 — a página ganhou os acabamentos por peça e o botão do PDF (UC-CVACEP-07/08); vitest local tests/js/cv-acabamentos-orcamento.test.tsx 7 passed; os casos de servidor rodam na lane verticais-pest deste PR (OrcamentoPdfAcabamentosContratoTest); UC-CVACEP-01..06 não rodados nesta data. ---- 2026-11-10 — manifesto scripts/casos-test-results.json (generated_at 2026-11-10, #10679): UC-CVACEP-01..04 pass, 1 teste cada, OrcamentoAceitePublicoContratoTest na lane verticais-pest (MySQL). ---- REGISTRO ANTERIOR: 0 UC executado na lane — trio nasce neste PR; CT 100 (cópia isolada do branch) no corpo do PR. 2026-10-27: a tela trocou flex/grid solto por Inline/Grid (ratchet ADR 0253), sem mudar o que mostra nem o que aceita"
+last_run: "2026-12-31"
+last_run_ci: "2026-12-31 — CT 100, MySQL, com a recusa sem versão (UC-CVACEP-16): sete arquivos do aceite 93 passed · 1 skipped · 993 assertions; OrcamentoPdfAcabamentos e InstalacaoProtocoloPublico 10 passed · 55 assertions; vitest e navegador não rodados à mão nesta data, ficam com o CI. ---- 2026-12-24 — opções na proposta (UC-CVFAC-12); os outros UCs seguem como estavam. ---- 2026-12-11 — a página ganhou os acabamentos por peça e o botão do PDF (UC-CVACEP-07/08); vitest local tests/js/cv-acabamentos-orcamento.test.tsx 7 passed; os casos de servidor rodam na lane verticais-pest deste PR (OrcamentoPdfAcabamentosContratoTest); UC-CVACEP-01..06 não rodados nesta data. ---- 2026-11-10 — manifesto scripts/casos-test-results.json (generated_at 2026-11-10, #10679): UC-CVACEP-01..04 pass, 1 teste cada, OrcamentoAceitePublicoContratoTest na lane verticais-pest (MySQL). ---- REGISTRO ANTERIOR: 0 UC executado na lane — trio nasce neste PR; CT 100 (cópia isolada do branch) no corpo do PR. 2026-10-27: a tela trocou flex/grid solto por Inline/Grid (ratchet ADR 0253), sem mudar o que mostra nem o que aceita"
 related_us: [US-COMVIS-023, US-COMVIS-087]
 ---
 
@@ -35,6 +35,7 @@ related_us: [US-COMVIS-023, US-COMVIS-087]
 | UC-CVACEP-13 | antes de aceitar, o cliente vê prazo, sinal e parcelas | must `[V0]` | US-COMVIS-023 · uso da tela 2026-12-24 | `OsDaCalculadoraContratoTest` · `tests/js/cv-media-e-grande.test.tsx` |
 | UC-CVACEP-14 | depois do aceite, a página diz o que falta para começar | must | US-COMVIS-023 · uso da tela 2026-12-24 | `OsDaCalculadoraContratoTest` · `tests/js/cv-media-e-grande.test.tsx` |
 | UC-CVACEP-15 | quem vê uma opção não aceita a outra | must `[V0]` | US-COMVIS-087 · auditoria independente 2026-12-29 | `OrcamentoDaFachadaContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx` |
+| UC-CVACEP-16 | resposta que não diz qual orçamento foi visto é recusada | must `[V0]` | US-COMVIS-087 | `OrcamentoAceitePublicoContratoTest` |
 
 ## UC-CVACEP-01 · Link válido abre a página com itens e total · `must`
 
@@ -161,5 +162,12 @@ Status: 🧪
 
 **Dado** uma proposta com opções aberta em duas abas do mesmo link, e a segunda aba troca a opção **Quando** o cliente aceita ou pede ajuste na primeira **Então** a gráfica não recebe nada, a página mostra a opção de agora e pede para responder de novo, mesmo que as duas custem o mesmo. Responder o que está na tela funciona, e o clique duplo gera uma OS só.
 Teste: `OrcamentoDaFachadaContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
+
+Status: 🧪
+
+### UC-CVACEP-16 · Resposta que não diz qual orçamento o cliente viu é recusada · `must` `[V0]`
+
+**Dado** um link aberto **Quando** chega um aceite ou um pedido de ajuste sem a `versao` da página, ou com ela vazia **Então** nenhuma OS nasce, o orçamento não muda, o link não é gasto **E** a página pede para conferir e responder de novo. Com a `versao` de agora, o aceite funciona.
+Teste: `OrcamentoAceitePublicoContratoTest`.
 
 Status: 🧪

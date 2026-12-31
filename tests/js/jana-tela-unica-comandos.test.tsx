@@ -43,7 +43,7 @@ describe('UC-JUNICA-50: o campo responde sem chamar a IA', () => {
     const antes = [msg(1, 'user', 'quanto vendi hoje?'), msg(2, 'assistant', 'Vendeu 12 pedidos.')];
     const comandos = (t: string) => comandoDoCampo(t, false)?.resposta ?? null;
     const { container, rerender } = render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={antes} compacto comandos={comandos} />);
-    fireEvent.change(screen.getByPlaceholderText('Pergunte ou peça algo'), { target: { value: 'aprova' } });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'aprova' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
     await waitFor(() => expect(screen.getByText(RESPOSTAS.aprovar)).toBeTruthy());
     const ordem = () => [...container.querySelectorAll('.whitespace-pre-wrap, .prose')].map((e) => e.textContent?.trim());
@@ -66,7 +66,7 @@ describe('UC-JUNICA-50: o campo responde sem chamar a IA', () => {
     const f = vi.fn().mockResolvedValue({ ok: false, status: 500, body: null, json: async () => ({}) });
     vi.stubGlobal('fetch', f);
     render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto />);
-    fireEvent.change(screen.getByPlaceholderText('Pergunte ou peça algo'), { target: { value: 'aprova' } });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'aprova' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
     await waitFor(() => expect(f).toHaveBeenCalled());
     expect(String(f.mock.calls[0]![1].body)).toContain('aprova');

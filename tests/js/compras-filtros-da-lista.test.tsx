@@ -70,7 +70,7 @@ describe('UC-CMP-18 · filtros da lista de Compras', () => {
   it('UC-CMP-18 cada escolha pede a lista e o rodapé ao servidor, sem página', () => {
     abrir();
     for (const [campo, opcao, url] of [
-      ['Filial', 'Praia', { location_id: '2' }],
+      ['Loja', 'Praia', { location_id: '2' }],
       ['Fornecedor', 'Malhas de teste', { supplier_id: '7' }],
       ['Etapa', 'Aguardando', { stage: 'pending' }],
       ['Pagamento', 'Vencido', { payment_status: 'overdue' }],
@@ -110,7 +110,7 @@ describe('UC-CMP-18 · filtros da lista de Compras', () => {
 
   it('UC-CMP-18 cada filtro ligado vira um chip que o desliga, e "limpar tudo" desliga todos', () => {
     abrir(TODOS);
-    for (const nome of ['Busca: aço', 'Filial: Praia', 'Fornecedor: Malhas de teste', 'Etapa: Pedido', 'Pagamento: Vencido', 'De: 01/03/2026', 'Até: 31/03/2026']) {
+    for (const nome of ['Busca: aço', 'Loja: Praia', 'Fornecedor: Malhas de teste', 'Etapa: Pedido', 'Pagamento: Vencido', 'De: 01/03/2026', 'Até: 31/03/2026']) {
       expect(ligados().getByRole('button', { name: `Remover filtro: ${nome}` })).toBeTruthy();
     }
     fireEvent.click(ligados().getByRole('button', { name: /Fornecedor/ }));
@@ -124,7 +124,7 @@ describe('UC-CMP-18 · filtros da lista de Compras', () => {
   it('UC-CMP-18 sem filtro não há chip, e empresa de uma filial não vê o campo Filial', () => {
     abrir({}, { opcoes: { ...OPCOES, filiais: [OPCOES.filiais[0]] } });
     expect(screen.queryByRole('group', { name: 'Filtros ativos' })).toBeNull();
-    expect(campos().queryByRole('combobox', { name: 'Filial' })).toBeNull();
+    expect(campos().queryByRole('combobox', { name: 'Loja' })).toBeNull();
     expect(campos().getAllByRole('combobox')).toHaveLength(3);
   });
 

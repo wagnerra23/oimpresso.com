@@ -51,7 +51,7 @@ final class SeparacaoEmLote extends Assunto
 
     public function campos(Contexto $c): array
     {
-        return ['local' => ['rotulo' => 'Filial', 'tipo' => 'local'], 'quantas' => ['rotulo' => 'Quantas vendas, no máximo', 'tipo' => 'numero', 'minimo' => 1, 'inicial' => 20, 'ajuda' => 'As mais antigas com envio pedido e ainda não embaladas.']];
+        return ['local' => ['rotulo' => 'Loja', 'tipo' => 'local'], 'quantas' => ['rotulo' => 'Quantas vendas, no máximo', 'tipo' => 'numero', 'minimo' => 1, 'inicial' => 20, 'ajuda' => 'As mais antigas com envio pedido e ainda não embaladas.']];
     }
 
     public function colunas(): array
@@ -89,7 +89,7 @@ final class SeparacaoEmLote extends Assunto
         $linhas = DB::table('transaction_sell_lines as l')->join('products as p', 'p.id', '=', 'l.product_id')->whereIn('l.transaction_id', $vendas)->where('p.enable_stock', 1)->whereRaw('l.quantity > l.quantity_returned')
             ->get(['l.id', 'l.transaction_id', 'l.variation_id', 'l.quantity', 'l.quantity_returned']);
         if ($linhas->isEmpty()) {
-            $this->recusar('Nenhuma venda com envio pedido esperando separação nesta filial.');
+            $this->recusar('Nenhuma venda com envio pedido esperando separação nesta loja.');
         }
         $base = ['business_id' => $c->empresa, 'created_by' => $c->usuario->id, 'created_at' => now(), 'updated_at' => now()];
         $lote = DB::table('estoque_separacoes')->insertGetId(['location_id' => $d['local']] + $base);

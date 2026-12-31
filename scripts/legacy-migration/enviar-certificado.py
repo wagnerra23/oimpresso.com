@@ -10,8 +10,9 @@ Uso (o padrão só confere; --gravar grava):
     python enviar-certificado.py --alias Camargo --target-business 199 --codempresa 5
     python enviar-certificado.py --alias Camargo --target-business 199 --codempresa 5 --gravar
 
-O oimpresso guarda um certificado ativo por empresa. Banco com mais de uma empresa com certificado
-exige --codempresa; o servidor recusa certificado vencido ou de outro CNPJ.
+Banco com mais de uma empresa com certificado exige --codempresa; o servidor recusa certificado vencido ou
+de outro CNPJ. Empresas do Delphi que viram lojas de uma empresa só: o certificado de cada loja vai com
+--loja (business_locations.id), depois de `php artisan nfe:loja-emissora`.
 """
 
 from __future__ import annotations
@@ -65,8 +66,9 @@ def escolher(linhas: list[dict], codempresa: int | None) -> dict:
     return linhas[0]
 
 
-def comando(business: int, gravar: bool) -> list[str]:
-    remoto = f"cd {PASTA} && php artisan nfe:receber-certificado {business}" + (" --gravar" if gravar else "")
+def comando(business: int, gravar: bool, loja: int | None = None) -> list[str]:
+    remoto = (f"cd {PASTA} && php artisan nfe:receber-certificado {business}"
+              + (f" --loja={loja}" if loja is not None else "") + (" --gravar" if gravar else ""))
     return ["ssh", "-4", "-o", "BatchMode=yes", "-o", "ConnectTimeout=900", "-o", "ServerAliveInterval=3",
             "-o", "ServerAliveCountMax=200", "-o", "ConnectionAttempts=5", "-i", CHAVE, "-p", PORTA, SERVIDOR, remoto]
 
@@ -78,6 +80,7 @@ def main() -> int:
     ap.add_argument("--password", help="senha do Firebird; sem ela usa o registro ou FIREBIRD_PASSWORD")
     ap.add_argument("--target-business", type=int, required=True)
     ap.add_argument("--codempresa", type=int, help="EMPRESA.CODIGO dona do certificado")
+    ap.add_argument("--loja", type=int, help="business_locations.id da loja emissora dona do certificado; sem isto é o da empresa")
     ap.add_argument("--gravar", action="store_true", help="grava no cofre; sem isto só confere")
     a = ap.parse_args()
 
@@ -95,9 +98,10 @@ def main() -> int:
         return 1
 
     print(f"Empresa {linha['CODIGO']} do Delphi → empresa {a.target_business} do oimpresso"
+          f"{f', loja {a.loja}' if a.loja is not None else ''}"
           f" ({'GRAVA' if a.gravar else 'só confere'})")
     entrada = json.dumps({"pfx_base64": pfx, "senha": senha}).encode("ascii")
-    return subprocess.run(comando(a.target_business, a.gravar), input=entrada).returncode
+    return subprocess.run(comando(a.target_business, a.gravar, a.loja), input=entrada).returncode
 
 
 if __name__ == "__main__":

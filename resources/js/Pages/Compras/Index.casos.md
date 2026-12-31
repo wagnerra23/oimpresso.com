@@ -5,9 +5,11 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o comportamento é durável — o escopo de quem-vê-o-quê e o contrato de filtro não mudam quando o cockpit ganhar abas novas.
 owner: wagner
-last_run: "2026-12-29"
+last_run: "2026-12-31"
 last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria de Compras (#10580) trocou so o comentario da linha 3 do Index.tsx (fato datado no lugar de Waves 6+); nenhum UC nem teste cita esse comentario, nenhum UC muda. Antes: revalidado em 2026-11-04 sem reexecucao: o #10355 (FORJA-138) trocou so a borda inline #c9d6e8 do chip N / M da paginacao por color-mix(in oklch, var(--accent) 25%, transparent), valor do prototipo (.cmp-pager-cur); nenhum UC nem teste cita essa borda, nenhum UC muda. Antes: revalidado em 2026-10-14 sem reexecucao: o #9321 (tema escuro) trocou so as cores inline #fff/#fbf9f3 da barra e do rodape por var(--cmp-paper)/var(--cmp-bg-2), nenhum UC muda. Antes: revalidado em 2026-10-13 pela lane PHP / Pest (Compras · MySQL) — run 38328490401, 47 passed, 134 assertions, 0 skipped, no commit 0d8350c91 que mudou o endereço do Exportar (UC-CMP-11, 5 assertions). Bump exigido pelo G-6 (a tela mudou). Historico: em 2026-09-05 o run 33941351234 (125 assertions) revalidou as ancoras data-contract; UC-CMP-06/07 reconciliados em 2026-08-11."
 ---
+
+<!-- REVALIDAÇÃO 2026-12-31 (G-6, ADR 0511): a mudança na tela é só o recuo do título e dos blocos, para alinhar com o menu por ramo. Nenhum caso muda. -->
 
 <!-- REVALIDAÇÃO 2026-12-29 (G-6), segunda do dia: nasce o UC-CMP-18. O Index.tsx troca as 4 abas pelos filtros do
      protótipo, resolvidos no servidor. O UC-CMP-06 segue valendo com o filtro Etapa, que emite o status core; os
@@ -403,7 +405,7 @@ last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria d
 ## UC-CMP-18 · Os filtros valem na lista inteira e no rodapé · `must` `[V0]` `[T0]`
 
 - **Persona:** quem compra e quem paga, procurando "o que vence deste fornecedor" ou "o que chegou nesta filial".
-- **Aceite:** Dado compras de duas filiais e dois fornecedores · Quando escolhe Filial, Fornecedor, Etapa, Pagamento, De
+- **Aceite:** Dado compras de duas filiais e dois fornecedores · Quando escolhe Loja, Fornecedor, Etapa, Pagamento, De
   ou Até, sozinhos ou juntos · Então a lista traz só as compras que batem, de todas as páginas, e Total, Pago e A pagar
   são os delas · E De e Até valem cada um sozinho, com o dia inteiro · E cada filtro ligado aparece num chip que o
   desliga, fica na URL e continua ao buscar, ordenar, abrir e fechar uma compra · E a filial escolhida não mostra a loja

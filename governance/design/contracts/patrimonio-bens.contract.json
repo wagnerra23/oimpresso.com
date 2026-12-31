@@ -20,7 +20,7 @@
       "id": "filtros",
       "copy": [
         "Categoria",
-        "Local",
+        "Loja",
         "Tipo de compra"
       ]
     },
@@ -32,7 +32,7 @@
         "Imagem",
         "Bem",
         "Categoria",
-        "Local",
+        "Loja",
         "Qtd",
         "Alocado",
         "Valor",

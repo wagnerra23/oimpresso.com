@@ -63,6 +63,7 @@ last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o est
 | UC-CVMUD-26 | Peça do cliente com a função desligada não prende a OS | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-27 | As funções que agem sozinhas nascem ligadas em quem tem o pacote, e cada empresa desliga · US-COMVIS-089 | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
 | UC-CVMUD-28 | O aviso de pronto que falha não desfaz a etapa · US-COMVIS-031 | must | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-29 | A empresa desliga o aviso da instalação ao cliente · US-COMVIS-090 | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
 | UC-CVMGR-01 | Só quem o cliente autorizou aprova | must | `CombinadoMediaEGrandeContratoTest` | 🧪 |
 | UC-CVMGR-02 | Padrão de cor com prova | should | `CombinadoMediaEGrandeContratoTest` | 🧪 |
 | UC-CVMGR-03 | Multa por atraso do contrato | must `[V0]` | `CombinadoMediaEGrandeContratoTest` | 🧪 |
@@ -419,6 +420,7 @@ Status: 🧪
 - 2026-12-30 · [CC] UC-CVMUD-21..23: as funções só de tela ficam ligadas em quem tem o pacote e nunca escolheu; UC-CVMUD-01 passa a falar da função desligada.
 - 2026-12-30 · [CC] UC-CVMUD-24..26: serviço no terceiro, entrega em partes e peça do cliente só seguram a OS com a função ligada; desligar com algo em aberto não prende mais.
 - 2026-12-30 · [CC] UC-CVMUD-27 e 28, UC-CVFEC-08..10, UC-CVLIB-07: as funções que agem sozinhas também nascem ligadas; a venda da OS cria os produtos na primeira venda e deixa como está a OS entregue antes; desligar a liberação solta a OS que esperava arte ou sinal.
+- 2026-12-31 · [CC] UC-CVMUD-29: o WhatsApp da instalação marcada e da concluída vira função da empresa.
 
 ### UC-CVRUA-18 · Licença, ART e autorização com os dados que o fiscal pede · `must`
 
@@ -1175,5 +1177,12 @@ Status: 🧪
 
 **Dado** o aviso de pronto ligado e o envio falhando (canal fora do ar, erro de quem escuta o evento) **Quando** mando a OS para a entrega **Então** a resposta é de sucesso, a etapa fica gravada com a hora em que ficou pronta, e o aviso foi tentado uma vez. A falha vai para o log.
 Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-29 · A empresa desliga o aviso da instalação ao cliente · `must` `[T0]`
+
+**Dado** a função "Avisar a instalação" desligada **Quando** marco ou concluo uma instalação **Então** ela é gravada e o cliente não recebe WhatsApp. Na publicação, a função nasce ligada em quem tem o pacote e desligada em quem já tinha desligado o aviso de pronto; abrir o módulo não religa.
+Teste: `FuncoesCommandContratoTest` e `InstalacaoAvisoClienteContratoTest`.
 
 Status: 🧪

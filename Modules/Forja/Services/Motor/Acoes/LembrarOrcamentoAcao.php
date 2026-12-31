@@ -38,15 +38,22 @@ final class LembrarOrcamentoAcao extends AcaoAoCliente
 
         $contato = $this->contato($businessId, $orc['cliente_id']);
         $empresa = self::empresa($businessId);
-        $mensagem = self::saudacao((string) ($contato['nome'] ?? ''))
+        $tom = $this->tom($businessId, $orc['cliente_id']);
+        // Sem número de venda, '#123' é o id interno: o cliente nunca viu, então não vai no texto.
+        $qual = str_starts_with($orc['numero'], '#') ? 'o seu orçamento' : 'o orçamento '.$orc['numero'];
+        $mensagem = self::saudacao((string) ($contato['nome'] ?? ''), $tom)
             .($empresa !== '' ? ' Aqui é da '.$empresa.'.' : '')
-            ."\n\nPassando para saber se ficou alguma dúvida sobre o orçamento ".$orc['numero']
+            ."\n\n".($tom === 'formal' ? 'Gostaríamos de saber se ficou alguma dúvida sobre ' : 'Passando para saber se ficou alguma dúvida sobre ').$qual
             .', no valor de '.self::rs($orc['total'])
             .($orc['validade'] !== null ? ', válido até '.self::data($orc['validade']) : '')
             .'.'
-            ."\nSe quiser, ajustamos o que for preciso. É só responder por aqui.";
+            ."\n".match ($tom) {
+                'formal'   => 'Caso seja necessário algum ajuste, estamos à disposição. Basta responder a esta mensagem.',
+                'amigavel' => 'Se quiser mudar alguma coisa, a gente ajusta. É só responder por aqui!',
+                default    => 'Se quiser, ajustamos o que for preciso. É só responder por aqui.',
+            };
 
-        return $this->pronto($contato, $mensagem, $orc, $t);
+        return $this->pronto($contato, $mensagem, $orc + ['tom' => $tom], $t);
     }
 
     /** @return array{origem: string, orcamento_id: int, numero: string, total: float, validade: ?string, cliente_id: ?int}|null */

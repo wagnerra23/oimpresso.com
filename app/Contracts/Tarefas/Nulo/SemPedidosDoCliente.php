@@ -31,6 +31,16 @@ final class SemPedidosDoCliente implements PedidosDoCliente
         return false;
     }
 
+    public function tarefasDe(User $pessoa): array
+    {
+        return [];
+    }
+
+    public function abertas(array $tarefas): array
+    {
+        return [];
+    }
+
     public function daEmpresa(int $businessId, CarbonInterface $de, CarbonInterface $ate): array
     {
         return [];

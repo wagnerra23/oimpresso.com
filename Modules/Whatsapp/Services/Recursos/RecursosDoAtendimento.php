@@ -29,7 +29,7 @@ final class RecursosDoAtendimento
         'so_quem_tem_canal' => 'Conversa só passa para quem tem acesso ao canal dela',
         'fora_do_horario' => 'Fora do expediente, o cliente recebe quando será atendido',
         'encerrar_parada' => 'Conversa sem resposta do cliente é encerrada sozinha, com aviso antes',
-        'aviso_do_chamado' => 'O cliente do WhatsApp é avisado quando o chamado dele termina',
+        'aviso_do_chamado' => 'O cliente do WhatsApp recebe as perguntas da equipe sobre o chamado dele e é avisado quando termina',
         'prazo_do_chamado' => 'Chamado mostra até quando responder, pela gravidade',
         'agendar' => 'Agendar mensagem para sair na hora marcada',
         'prazos' => 'Prazo de resposta por fila, no horário de trabalho, com aviso antes e quando estoura',

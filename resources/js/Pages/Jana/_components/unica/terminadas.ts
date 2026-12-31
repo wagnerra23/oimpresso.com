@@ -30,6 +30,8 @@ export function vistas(): string[] {
   }
 }
 
+export const jaVista = (t: TrabalhoDoGerente, jaVistas: string[]) => jaVistas.includes(marca(t));
+
 export function guardarVista(t: TrabalhoDoGerente): string[] {
   const novas = [...new Set([...vistas(), marca(t)])].slice(-200);
   try {
@@ -42,7 +44,7 @@ export function guardarVista(t: TrabalhoDoGerente): string[] {
 
 export function naoVistas(trabalhos: TrabalhoDoGerente[], jaVistas: string[], agora = Date.now()): TrabalhoDoGerente[] {
   return trabalhos
-    .filter((t) => desfecho(t) && !jaVistas.includes(marca(t)))
+    .filter((t) => desfecho(t) && !jaVista(t, jaVistas))
     .filter((t) => t.atualizado_em && agora - Date.parse(t.atualizado_em) < DIAS * 86_400_000)
     .slice(0, NO_MAXIMO);
 }

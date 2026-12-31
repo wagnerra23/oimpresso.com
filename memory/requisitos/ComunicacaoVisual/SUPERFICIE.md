@@ -300,6 +300,7 @@ module: ComunicacaoVisual
 - [2026_12_29_140100_ligar_opcoes_e_entrega_em_partes.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_29_140100_ligar_opcoes_e_entrega_em_partes.php)
 - [2026_12_30_100000_ligar_as_funcoes_so_de_tela.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_30_100000_ligar_as_funcoes_so_de_tela.php)
 - [2026_12_30_110000_ligar_as_funcoes_que_agem_sozinhas.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_30_110000_ligar_as_funcoes_que_agem_sozinhas.php)
+- [2026_12_31_100000_ligar_o_aviso_da_instalacao.php](../../../Modules/ComunicacaoVisual/Database/Migrations/2026_12_31_100000_ligar_o_aviso_da_instalacao.php)
 
 ## Seeders
 

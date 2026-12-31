@@ -160,6 +160,9 @@ jobs:
       - name: Junit-lanes bite-test (morde junit+artifact e bloco literal, solta comentario e junit sem artifact)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/junit-lanes.mjs --selftest
+      - name: 'Backlog gerado bite-test (situacao depois de "Implementado em" conta · nao invade a US seguinte)'
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/governance/tasks-index-generate.mjs --selftest
       # aguardar-deploy: espera o 1º deploy concluído que contenha um commit, buscando por SHA em
       # TODOS os commits do main posteriores ao merge. Nasceu de um vigia improvisado que olhava so
       # o sha do merge e o topo do main e nao viu o deploy que passou (commit intermediario,
@@ -528,6 +531,9 @@ jobs:
       - name: Copia externa do backup (so copia conferida entra · copia boa nunca sai por uma ruim · chave so le backup)
         if: always()
         run: bash scripts/infra/backup-externo.test.sh
+      - name: Copia das sessoes do WhatsApp (sai cifrada · so sai a que restaura · a chave do CT 100 so guarda)
+        if: always()
+        run: bash scripts/infra/whatsmeow-copia.test.sh
       - name: Block-test-fora-ct100 PORTE .mjs (logica + E2E · roda em Linux · card #2 cross-platform)
         if: always() && steps.setup.outcome == 'success'
         run: node .claude/hooks/block-test-fora-ct100.test.mjs

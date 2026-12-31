@@ -28,7 +28,9 @@ related_adrs: [0264-governanca-executavel-trio-dominio-e2e]
   reais (P/M/G); `single` tem a variação DUMMY interna (idioma UltimatePOS); `modifier` é
   complemento (herança restaurante, vestigial pra nós).
 - **Sinônimos proibidos**: "kit" pra `combo` (combo não existe no enum atual — não inventar);
-  "depósito" pra `business_location` (canônico: "local"/"loja").
+  "depósito", "filial" ou "local" pra `business_location` no texto da tela (canônico: **"Loja"/"Lojas"**, pedido [W]
+  2026-12-31). No código seguem `business_locations`, `location_id`, `local` e `filial`. Não vale para "Locais de
+  armazenagem" (prateleira, fileira, posição), local de obra/instalação, GPS e nome próprio de loja.
 
 ## Enums canônicos (machine-checked por `dominio:check`)
 

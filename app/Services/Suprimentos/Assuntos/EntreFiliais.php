@@ -23,12 +23,12 @@ final class EntreFiliais extends Assunto
 
     public function titulo(): string
     {
-        return 'Entre filiais';
+        return 'Entre lojas';
     }
 
     public function explica(): string
     {
-        return 'O que falta numa filial e sobra em outra: transfira antes de comprar. A que cede fica com o mínimo dela e 30 dias de venda.';
+        return 'O que falta numa loja e sobra em outra: transfira antes de comprar. A que cede fica com o mínimo dela e 30 dias de venda.';
     }
 
     public function permissaoDeMudar(): string
@@ -60,13 +60,13 @@ final class EntreFiliais extends Assunto
     {
         [$de, $para, $variacao] = array_pad(array_map('intval', explode('-', $id)), 3, 0);
         if (! $c->podeFilial($de) || DB::table('business_locations')->where('business_id', $c->empresa)->whereIn('id', [$de, $para])->count() !== 2) {
-            $this->recusar('Só quem cuida da filial que cede transfere.');
+            $this->recusar('Só quem cuida da loja que cede transfere.');
         }
         $sugestao = $this->plano->entreFiliais($c->empresa)->first(fn ($x) => $x->de === $de && $x->para === $para && $x->variation_id === $variacao);
         if ($sugestao === null || $d['quantidade'] > $sugestao->quantidade) {
             $this->recusar('A sobra mudou. Atualize a tela.');
         }
-        $t = $this->movimento->transferir($c->empresa, $de, $para, [['variation_id' => $variacao, 'quantidade' => $d['quantidade']]], 'Reposição entre filiais', (int) $c->usuario->id);
+        $t = $this->movimento->transferir($c->empresa, $de, $para, [['variation_id' => $variacao, 'quantidade' => $d['quantidade']]], 'Reposição entre lojas', (int) $c->usuario->id);
 
         return "Transferência {$t->ref_no} criada, pendente.";
     }

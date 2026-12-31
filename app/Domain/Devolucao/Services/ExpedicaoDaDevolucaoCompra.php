@@ -120,7 +120,7 @@ final class ExpedicaoDaDevolucaoCompra
             ->all();
         foreach ($pedidos as $local) {
             if (! in_array($local, $daEmpresa, true)) {
-                throw new DevolucaoCompraRecusada('O local de saída escolhido não é desta empresa.');
+                throw new DevolucaoCompraRecusada('A loja de saída escolhida não é desta empresa.');
             }
         }
 
@@ -494,12 +494,12 @@ final class ExpedicaoDaDevolucaoCompra
             // Cancelar não apaga `expedida_em`: é ela que diz se a mercadoria chegou a sair.
             $cancelada && $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA && $o->expedida_em === null => 'Devolução cancelada antes de a mercadoria sair: o estoque não mudou.',
             $cancelada => 'Devolução cancelada: a mercadoria que tinha saído voltou ao estoque.',
-            $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA && ! $saiu && $this->notaAutorizada($businessId, (int) $o->id) => 'A NF-e de devolução foi autorizada, mas o estoque não saiu: falta saldo no local de saída. Acerte o estoque desse local e abra esta devolução de novo.',
+            $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA && ! $saiu && $this->notaAutorizada($businessId, (int) $o->id) => 'A NF-e de devolução foi autorizada, mas o estoque não saiu: falta saldo na loja de saída. Acerte o estoque dessa loja e abra esta devolução de novo.',
             $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA && ! $saiu => 'A expedir: o estoque sai quando a NF-e de devolução for autorizada.',
             $modo === DevolucaoOcorrencia::EXPEDICAO_MANUAL => $this->textoDaSaidaManual((array) $o->saida_manual),
             $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA => 'Expedida com a NF-e de devolução: o estoque saiu na autorização.',
             $modo === DevolucaoOcorrencia::EXPEDICAO_CONCLUSAO => 'Compra sem nota: o estoque saiu ao concluir.',
-            default => 'O estoque saiu ao concluir, do local da compra.',
+            default => 'O estoque saiu ao concluir, da loja da compra.',
         };
 
         return [

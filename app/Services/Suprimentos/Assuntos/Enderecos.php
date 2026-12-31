@@ -25,7 +25,7 @@ final class Enderecos extends Assunto
 
     public function explica(): string
     {
-        return 'As prateleiras de cada filial. O que está em endereço bloqueado ou em inspeção não pode ser vendido.';
+        return 'As prateleiras de cada loja. O que está em endereço bloqueado ou em inspeção não pode ser vendido.';
     }
 
     public function botao(): string
@@ -35,7 +35,7 @@ final class Enderecos extends Assunto
 
     public function campos(Contexto $c): array
     {
-        return ['local' => ['rotulo' => 'Filial', 'tipo' => 'local'], 'codigo' => ['rotulo' => 'Código', 'tipo' => 'texto', 'ajuda' => 'Ex.: A-02-3 (rua, prateleira, nível).']] + $this->mudaveis($c);
+        return ['local' => ['rotulo' => 'Loja', 'tipo' => 'local'], 'codigo' => ['rotulo' => 'Código', 'tipo' => 'texto', 'ajuda' => 'Ex.: A-02-3 (rua, prateleira, nível).']] + $this->mudaveis($c);
     }
 
     private function mudaveis(Contexto $c): array
@@ -47,7 +47,7 @@ final class Enderecos extends Assunto
 
     public function colunas(): array
     {
-        return ['codigo' => ['Endereço', 'texto'], 'filial' => ['Filial', 'texto'], 'categoria' => ['Categoria', 'texto'], 'usado' => ['Guardado', 'qtd'], 'capacidade' => ['Quanto cabe', 'texto'], 'situacao' => ['Situação', 'selo']];
+        return ['codigo' => ['Endereço', 'texto'], 'filial' => ['Loja', 'texto'], 'categoria' => ['Categoria', 'texto'], 'usado' => ['Guardado', 'qtd'], 'capacidade' => ['Quanto cabe', 'texto'], 'situacao' => ['Situação', 'selo']];
     }
 
     public function acoes(Contexto $c): array
@@ -68,7 +68,7 @@ final class Enderecos extends Assunto
     public function gravar(Contexto $c, array $d): string
     {
         if (DB::table('estoque_enderecos')->where('business_id', $c->empresa)->where('location_id', $d['local'])->where('codigo', $d['codigo'])->exists()) {
-            $this->recusar('Já existe este endereço na filial.');
+            $this->recusar('Já existe este endereço na loja.');
         }
         DB::table('estoque_enderecos')->insert(['business_id' => $c->empresa, 'location_id' => $d['local'], 'codigo' => mb_substr($d['codigo'], 0, 40), 'situacao' => $d['situacao'], 'category_id' => $d['categoria'],
             'capacidade' => $d['capacidade'] ?? 0, 'created_by' => $c->usuario->id, 'created_at' => now(), 'updated_at' => now()]);
@@ -79,7 +79,7 @@ final class Enderecos extends Assunto
     public function agir(Contexto $c, string $id, string $acao, array $d): string
     {
         $e = $this->registro('estoque_enderecos', $c, $id);
-        $c->podeFilial((int) $e->location_id) || $this->recusar('Este endereço é de outra filial.');
+        $c->podeFilial((int) $e->location_id) || $this->recusar('Este endereço é de outra loja.');
         DB::table('estoque_enderecos')->where('id', $e->id)->update(['situacao' => $d['situacao'], 'category_id' => $d['categoria'], 'capacidade' => $d['capacidade'] ?? 0, 'updated_at' => now()]);
 
         return 'Endereço mudado.';

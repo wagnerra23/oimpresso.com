@@ -250,7 +250,7 @@ export default function JobSheetCreate({ options, walk_in_customer, default_stat
                   <FieldError message={errorFor('service_type')} />
                 </div>
                 <div>
-                  <Label htmlFor="location_id">Local de atendimento</Label>
+                  <Label htmlFor="location_id">Loja de atendimento</Label>
                   <Select value={data.location_id} onValueChange={(v) => setSelect('location_id', v)}>
                     <SelectTrigger id="location_id" className="w-full">
                       <SelectValue placeholder="— Selecione —" />

@@ -6,8 +6,8 @@ tecnica: Caso de uso = o que o cliente final faz + critério de aceite verificá
 por_que: é a única tela do ERP que fala com o cliente final sem login — o que ela expõe e o que ela recusa não pode mudar sem alguém ver.
 owner: wagner
 related_us: [US-CONSULTA-001, US-CONSULTA-004]
-last_run: "2026-12-06"
-last_run_ci: "2026-11-17: ci.yml run 44088901109 (PHP / Pest (Unit)) — ConsultaOsIndexContratoTest 11 passed · 0 skipped · 75 assertions; verticais-pest run 44088901247 — ClienteAcompanhaStatusContratoTest 5 passed · 0 skipped · 34 assertions; modules-pest run 44082879187 (Pest Repair) — UC-COS-14"
+last_run: "2026-12-31"
+last_run_ci: "2026-12-31: CT 100, cópia do ramo — ConsultaOsIndexContratoTest e ScaffoldTest 24 passed em SQLite; ClienteAcompanhaStatusContratoTest 7 passed · 45 assertions e ConsultaOsTenantIsolationTest 4 passed em MySQL; ConsultaOsIndexBrowserTest não rodou nesta data; antes: 2026-11-17: ci.yml run 44088901109 (PHP / Pest (Unit)) — ConsultaOsIndexContratoTest 11 passed · 0 skipped · 75 assertions; verticais-pest run 44088901247 — ClienteAcompanhaStatusContratoTest 5 passed · 0 skipped · 34 assertions; modules-pest run 44082879187 (Pest Repair) — UC-COS-14"
 ---
 
 # Casos de Uso & Aceite — Consulta pública de OS (`/consulta-os`)
@@ -148,6 +148,8 @@ in-memory com tenants fictícios 98 e 99. Os ✅ vêm do manifesto `scripts/caso
   da 99 · E uma OS que só existe na 99 dá 404 pelo link da 98.
 - **Histórico:** até 2026-11-17 este caso travava o contrário (as duas OS voltavam juntas). Decisão
   [W] 2026-11-17: "empresa na URL, celular só com série".
+- **Teste:** contrato em SQLite (`ConsultaOsIndexContratoTest`) + tabelas reais em MySQL
+  (`Modules/ConsultaOs/Tests/Feature/ConsultaOsTenantIsolationTest.php`, lane `Verticais · MySQL`).
 - **Status:** 🧪
 
 ## UC-COS-10 · Celular desligado na config é recusado · `must`
@@ -302,6 +304,8 @@ in-memory com tenants fictícios 98 e 99. Os ✅ vêm do manifesto `scripts/caso
   Então recebe 422 com erro no campo `serie` e o repositório não consulta · E com a série, pelo link
   da empresa certa, acha a OS · E o mesmo celular e série pelo link da outra empresa dá 404 · E um
   contato da 99 ligado por engano a uma OS da 98 não abre essa OS pelo link da 98.
+- **Teste:** contrato em SQLite (`ConsultaOsIndexContratoTest`) + tabelas reais em MySQL
+  (`Modules/ConsultaOs/Tests/Feature/ConsultaOsTenantIsolationTest.php`, lane `Verticais · MySQL`).
 - **Status:** 🧪
 
 ## UC-COS-61 · Sem código de empresa não há busca; código desconhecido dá 404 · `must` `[T0]`

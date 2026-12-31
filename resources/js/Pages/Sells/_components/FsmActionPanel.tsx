@@ -164,6 +164,14 @@ function StartPipelineEmptyState({ saleId, onStarted }: { saleId: number; onStar
   );
 }
 
+const CANCELAR = 'O estoque volta e a conta a receber é cancelada. O cancelamento da nota e da cobrança em aberto é pedido em seguida. Se já entrou dinheiro ou a nota não pode mais ser cancelada, nada muda e o motivo aparece.';
+
+/** O que o cancelamento da venda faz, em português. O do fluxo pronto não avisa o cliente (UC-VCAN-20). */
+const O_QUE_CANCELAR_FAZ: Record<string, string | undefined> = {
+  cancelar: CANCELAR,
+  cancelar_venda: `${CANCELAR} O cliente pode receber um aviso.`,
+};
+
 export default function FsmActionPanel({ saleId, enabled, onTransition, variante = 'lista' }: Props) {
   const [data, setData] = useState<ActionsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -371,6 +379,8 @@ function ConfirmarTransicao({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const oCancelarFaz = O_QUE_CANCELAR_FAZ[action.key];
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-background border rounded-lg shadow-lg max-w-md w-full p-4 space-y-3">
@@ -388,7 +398,8 @@ function ConfirmarTransicao({
               Ação crítica — requer autorização explícita
             </p>
           )}
-          {action.has_side_effect && (
+          {action.has_side_effect && oCancelarFaz && <p className="text-foreground">{oCancelarFaz}</p>}
+          {action.has_side_effect && !oCancelarFaz && (
             <p className="flex items-center gap-1">
               <Zap size={12} />
               Esta ação dispara efeitos colaterais (estoque, NFe, boletos, notificação)

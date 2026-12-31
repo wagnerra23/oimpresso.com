@@ -11,7 +11,7 @@
      'invoice_number' => 'No. da fatura',
      'date' => 'Data',
      'receipt_settings' => 'Configurações de recibo',
-     'receipt_settings_mgs' => 'Todas as configurações relacionadas a recibos para este local',
+     'receipt_settings_mgs' => 'Todas as configurações relacionadas a recibos para esta loja',
      'print_receipt_on_invoice' => 'Fatura de impressão automática após a conclusão',
      'receipt_printer_type' => 'Tipo de impressora de recibo',
      'receipt_settings_updated' => 'Ajuste de recebimento atualizado com sucesso',

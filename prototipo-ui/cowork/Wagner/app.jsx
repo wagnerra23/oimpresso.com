@@ -1083,7 +1083,7 @@ function App() {
       {!isMobile && sbMode === "hidden" &&
       <window.SidebarReopenHandle onOpen={() => escolherModo("expanded")} />
       }
-      {!isMobile && sbMode === "hidden" && <div className="sb-relatar solto"><window.BotaoRelatar compacto /></div>}
+      {!isMobile && sbMode === "hidden" && <div className="sb-relatar solto"><window.BotaoRelatar /></div>}
       <window.RelatarChamado route={route} estado={tweaks.vozEstado} />
       {isMobile &&
       <button

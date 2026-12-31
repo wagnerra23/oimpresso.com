@@ -65,6 +65,7 @@ except ImportError:
 
 from lib.firebird_reader import firebird_connect, query, has_column  # noqa: E402
 from lib import sync_checkpoint as sc  # noqa: E402
+from lib.tamanhos import Cortes  # noqa: E402
 from lib.usuario import UsuarioForaDaEmpresa, created_by_do_ambiente, usuario_da_empresa  # noqa: E402
 
 try:
@@ -175,28 +176,26 @@ def map_venda_to_contact(
     # (incidente HEINIG id=30525: contact criado com name='' por RAZAOSOCIAL vazio)
     nome_final = razao or contato or f"Legacy CNPJ {cnpj[:6]}..."
 
-    # Schema contacts UltimatePOS: varchar tamanhos justos — truncar pra evitar overflow.
-    # cpf_cnpj(20), ie_rg(18), rua(80), numero(10), bairro(40), zip_code(20),
-    # city/state(191), name/email/landline(191), mobile(191) NOT NULL.
+    # Vai inteiro: quem corta o que passa da coluna é o lib/tamanhos.py, antes de gravar.
     data = {
         "business_id": business_id,
         "type": "customer",  # cliente (não fornecedor) — Martinho oficina/locação
         "contact_type": contact_type,
-        "name": normalize_str(nome_final, 191),
-        "supplier_business_name": normalize_str(razao, 191),
+        "name": normalize_str(nome_final),
+        "supplier_business_name": normalize_str(razao),
         "cpf_cnpj": cnpj[:20],
         "tax_number": cnpj[:20],
-        "ie_rg": normalize_str(row.get("RESPONSAVEL_INSCIDENT"), 18),
-        "rua": normalize_str(row.get("RESPONSAVEL_ENDERECO"), 80),
-        "numero": normalize_str(row.get("RESPONSAVEL_NUMERO"), 10),
-        "bairro": normalize_str(row.get("RESPONSAVEL_BAIRRO"), 40),
-        "zip_code": normalize_str(row.get("RESPONSAVEL_CEP"), 20),
-        "city": normalize_str(row.get("RESPONSAVEL_CIDADE"), 191),
-        "state": normalize_str(row.get("RESPONSAVEL_UF"), 191),
+        "ie_rg": normalize_str(row.get("RESPONSAVEL_INSCIDENT")),
+        "rua": normalize_str(row.get("RESPONSAVEL_ENDERECO")),
+        "numero": normalize_str(row.get("RESPONSAVEL_NUMERO")),
+        "bairro": normalize_str(row.get("RESPONSAVEL_BAIRRO")),
+        "zip_code": normalize_str(row.get("RESPONSAVEL_CEP")),
+        "city": normalize_str(row.get("RESPONSAVEL_CIDADE")),
+        "state": normalize_str(row.get("RESPONSAVEL_UF")),
         "country": "BRASIL",
-        "email": normalize_str(row.get("RESPONSAVEL_EMAIL"), 191),
+        "email": normalize_str(row.get("RESPONSAVEL_EMAIL")),
         # mobile é NOT NULL — fallback '' se vazio
-        "mobile": normalize_str(row.get("TELEFONE"), 191) or "",
+        "mobile": normalize_str(row.get("TELEFONE")) or "",
         "contact_status": "active",
         "legacy_id": cnpj[:32],  # CNPJ é chave natural dedup
     }
@@ -420,6 +419,7 @@ def main() -> int:
                     return 2
                 print(f"[Usuário da carga] id={args.created_by} (empresa {args.target_business})")
 
+        cortes = Cortes(con, "contacts")
         try:
             for row_tuple in cur:
                 stats["venda_lidos_distinct"] += 1
@@ -428,7 +428,10 @@ def main() -> int:
                 if result is None:
                     stats["skipped_no_cnpj"] += 1
                     continue
-                data, audit = result
+                inteiro, audit = result
+                data = cortes.caber(inteiro, inteiro["legacy_id"])
+                if data["rua"] != inteiro["rua"]:  # o endereço que não coube fica inteiro no address_line_1, se vazio
+                    data |= cortes.caber({"address_line_1": inteiro["rua"]}, inteiro["legacy_id"])
                 if args.so_novos and con is not None and data["legacy_id"] in ja_existiam:
                     vistos_ja_existiam.add(data["legacy_id"])  # o DISTINCT traz o mesmo documento várias vezes
                     stats["skipped_ja_existe"] = len(vistos_ja_existiam)
@@ -461,7 +464,8 @@ def main() -> int:
                                 k: v for k, v in data_filtered.items()
                                 if k not in ("business_id", "legacy_id", "type", "contact_type")
                             }
-                            set_clause = ", ".join(f"{k}=%s" for k in update_fields)
+                            so_se_vazio = {"address_line_1": "COALESCE(NULLIF(address_line_1, ''), %s)"}
+                            set_clause = ", ".join(f"{k}={so_se_vazio.get(k, '%s')}" for k in update_fields)
                             wcur.execute(
                                 f"UPDATE contacts SET {set_clause}, updated_at=NOW() WHERE id=%s",
                                 (*update_fields.values(), existing["id"]),
@@ -511,6 +515,8 @@ def main() -> int:
             if con:
                 con.close()
 
+    if cortes.relatar(args.output_dir, "contacts-from-venda", args.target_business):
+        stats["campos_cortados"] = len(cortes.cortados)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")

@@ -41,7 +41,7 @@ acontecer antes de acontecer**.
 - **Baixar modelo** baixa `files/import_products_csv_template.xls`.
 - **Modo estoque inicial** (`/import-opening-stock`, `product.opening_stock`): mesma tela, 6 colunas.
   A conferência roda o próprio `store()` — que valida e grava linha a linha no mesmo laço — e desfaz;
-  lista por linha SKU, produto, local, quantidade, custo, saldo do local e total do lançamento como
+  lista por linha SKU, produto, loja, quantidade, custo, saldo da loja e total do lançamento como
   ficaram gravados antes do rollback. `?classico=1` mantém a Blade.
 
 - Com a chave de loja `colecao`: duas colunas opcionais no fim, Coleção e Estação (`UC-VLOJ-162`).

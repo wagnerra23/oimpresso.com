@@ -62,7 +62,7 @@ function PagarIndex({ pagamento }: { pagamento: Pagamento }) {
               <span className="text-xs text-muted-foreground">/ {ciclo(pacote.intervalo_count, pacote.intervalo)}</span>
             </div>
             <ul className="grid list-disc gap-0.5 pl-4 text-xs text-muted-foreground">
-              <li>{limite(pacote.locais, 'local', 'locais')}</li>
+              <li>{limite(pacote.locais, 'loja', 'lojas')}</li>
               <li>{limite(pacote.usuarios, 'usuário', 'usuários')}</li>
               <li>{limite(pacote.produtos, 'produto', 'produtos')}</li>
               <li>{pacote.faturas === 0 ? 'faturas ilimitadas' : plural(pacote.faturas, 'fatura', 'faturas')}</li>

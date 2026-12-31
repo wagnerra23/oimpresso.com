@@ -85,7 +85,7 @@ final class ConsumoMaterialService
         try {
             return DB::transaction(fn () => $this->baixar($businessId, $userId, $etapa, $material, $quantidade, $chave, $momento, $loteId));
         } catch (PurchaseSellMismatch $e) {
-            throw new ApontamentoRecusado(ApontamentoRecusado::ESTOQUE_INSUFICIENTE, 'Não há estoque deste material no local da venda.');
+            throw new ApontamentoRecusado(ApontamentoRecusado::ESTOQUE_INSUFICIENTE, 'Não há estoque deste material na loja da venda.');
         }
     }
 
@@ -115,7 +115,7 @@ final class ConsumoMaterialService
         }
 
         $localId = DB::table('transactions')->where('business_id', $businessId)->where('id', $ordem->transaction_id)->value('location_id')
-            ?? throw new ApontamentoRecusado(ApontamentoRecusado::NAO_ENCONTRADO, 'A venda desta OS não tem local de estoque.');
+            ?? throw new ApontamentoRecusado(ApontamentoRecusado::NAO_ENCONTRADO, 'A venda desta OS não tem loja.');
 
         if ($loteId !== null) {
             $this->conferirLote($businessId, (int) $localId, (int) $material->id, $loteId, $quantidade);
@@ -149,7 +149,7 @@ final class ConsumoMaterialService
             ->where('pl.id', $loteId)->where('pl.variation_id', $variationId)->lockForUpdate()
             ->selectRaw("(pl.quantity - ($usado)) >= CAST(? AS DECIMAL(22,4)) as cabe", [$quantidade])->first();
         if (! $lote) {
-            throw new ApontamentoRecusado(ApontamentoRecusado::LOTE_INVALIDO, 'Este lote não é deste material no local da venda.');
+            throw new ApontamentoRecusado(ApontamentoRecusado::LOTE_INVALIDO, 'Este lote não é deste material na loja da venda.');
         }
         if ((int) $lote->cabe !== 1) {
             throw new ApontamentoRecusado(ApontamentoRecusado::LOTE_INVALIDO, 'Este lote não tem saldo para a quantidade apontada.');

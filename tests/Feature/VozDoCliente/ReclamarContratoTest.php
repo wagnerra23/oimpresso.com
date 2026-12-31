@@ -4,6 +4,8 @@ declare(strict_types=1);
 // @covers-us US-INFRA-002
 // Cobre UC-SHELL-05, UC-SHELL-06, UC-SHELL-07, UC-SHELL-08 (resources/js/Layouts/AppShellV2.casos.md)
 // e UC-VOZ-14, UC-VOZ-17 (resources/js/Pages/VozDoCliente/Caixa.casos.md).
+// @covers-us US-VOZDOCLIENTE-001
+// @covers-us US-VOZDOCLIENTE-002
 // @covers-us US-VOZDOCLIENTE-004
 // @covers-us US-VOZDOCLIENTE-005
 

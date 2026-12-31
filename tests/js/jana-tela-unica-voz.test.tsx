@@ -72,7 +72,7 @@ describe('UC-JUNICA-51: voz no campo', () => {
     act(() => r.onstart?.());
     expect(screen.getByRole('status').textContent).toBe(LINHAS_DA_VOZ.ouvindo);
     act(() => r.falar('como está o caixa'));
-    expect((screen.getByPlaceholderText('Pergunte ou peça algo') as HTMLTextAreaElement).value).toBe('como está o caixa');
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('como está o caixa');
     act(() => r.onend?.());
     await waitFor(() => expect(f).toHaveBeenCalled());
     expect(String(f.mock.calls[0]![1].body)).toContain('como está o caixa');
@@ -84,7 +84,7 @@ describe('UC-JUNICA-51: voz no campo', () => {
     vi.stubGlobal('webkitSpeechRecognition', FalsoReconhecedor);
     const f = stream('Resposta.');
     render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto voz />);
-    fireEvent.change(screen.getByPlaceholderText('Pergunte ou peça algo'), { target: { value: 'oi' } });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'oi' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
     await waitFor(() => expect(f).toHaveBeenCalled());
     await new Promise((ok) => setTimeout(ok, 20));
@@ -130,7 +130,7 @@ describe('UC-JUNICA-51: o "+" do campo', () => {
     fireEvent.click(mais);
     expect(mais.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: /Criar um lembrete/ }));
-    const campo = screen.getByPlaceholderText('Pergunte ou peça algo') as HTMLTextAreaElement;
+    const campo = screen.getByRole('textbox') as HTMLTextAreaElement;
     expect(campo.value).toBe('Me lembre de ');
     expect(document.activeElement).toBe(campo);
     expect(screen.queryByRole('group', { name: 'O que você quer fazer?' })).toBeNull();
@@ -161,7 +161,7 @@ describe('UC-JUNICA-51: o "+" do campo', () => {
     fireEvent.click(screen.getByRole('button', { name: 'O que você quer fazer?' }));
     fireEvent.click(screen.getByRole('button', { name: /Pedir uma tarefa/ }));
     expect(fazer).toHaveBeenCalledTimes(1);
-    expect((screen.getByPlaceholderText('Pergunte ou peça algo') as HTMLTextAreaElement).value).toBe('');
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('');
     expect(screen.queryByRole('group', { name: 'O que você quer fazer?' })).toBeNull();
   });
 });

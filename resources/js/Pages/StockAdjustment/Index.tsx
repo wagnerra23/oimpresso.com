@@ -156,11 +156,11 @@ function StockAdjustmentIndex({ rows, filters, business_locations, permissions }
               <select> nativo: tema, foco e teclado iguais às outras listas (Purchase/Index). */}
           <Select value={filters.location_id ? String(filters.location_id) : '__todas__'}
                   onValueChange={(v) => aplicar({ location_id: v === '__todas__' ? '' : v })}>
-            <SelectTrigger variant="shadcn" size="sm" aria-label="Filtrar por local" className="text-[12.5px]">
-              <SelectValue placeholder="Todas as filiais" />
+            <SelectTrigger variant="shadcn" size="sm" aria-label="Filtrar por loja" className="text-[12.5px]">
+              <SelectValue placeholder="Todas as lojas" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__todas__">Todas as filiais</SelectItem>
+              <SelectItem value="__todas__">Todas as lojas</SelectItem>
               {business_locations.map(l => <SafeSelectItem key={l.id} value={String(l.id ?? '')}>{l.label}</SafeSelectItem>)}
             </SelectContent>
           </Select>
@@ -191,7 +191,7 @@ function StockAdjustmentIndex({ rows, filters, business_locations, permissions }
           <div className="relative ml-auto">
             <Input
               ref={buscaRef}
-              placeholder="Buscar ref / filial / motivo…"
+              placeholder="Buscar ref / loja / motivo…"
               aria-label="Buscar na lista"
               aria-keyshortcuts="/"
               value={busca}
@@ -221,7 +221,7 @@ function StockAdjustmentIndex({ rows, filters, business_locations, permissions }
               <tr className="text-[10px] uppercase tracking-widest text-muted-foreground border-b border-border bg-muted/40">
                 <th scope="col" className="pl-4 pr-2 py-2 text-left font-medium">Data</th>
                 <th scope="col" className="px-2 py-2 text-left font-medium">Ref. Nº</th>
-                <th scope="col" className="px-2 py-2 text-left font-medium">Filial</th>
+                <th scope="col" className="px-2 py-2 text-left font-medium">Loja</th>
                 <th scope="col" className="px-2 py-2 text-left font-medium">Tipo</th>
                 <th scope="col" className="px-2 py-2 text-right font-medium">Valor ajustado</th>
                 <th scope="col" className="px-2 py-2 text-right font-medium">Recuperado</th>

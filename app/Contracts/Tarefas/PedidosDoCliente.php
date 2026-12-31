@@ -43,6 +43,21 @@ interface PedidosDoCliente
     public function pediu(string $tarefa, User $pessoa): bool;
 
     /**
+     * As tarefas dos chamados desta pessoa, também quando o dela foi juntado a outro igual.
+     *
+     * @return list<string>
+     */
+    public function tarefasDe(User $pessoa): array;
+
+    /**
+     * Destas tarefas, as que ainda têm chamado sem resposta final (também o que voltou).
+     *
+     * @param  list<string>  $tarefas
+     * @return list<string>
+     */
+    public function abertas(array $tarefas): array;
+
+    /**
      * Os chamados que a empresa abriu no período, com o que mede o atendimento.
      *
      * @return list<array{id: int, tarefa: ?string, gravidade: int, aberto_em: string, respondido_em: ?string, fechado_em: ?string}>

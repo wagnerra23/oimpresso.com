@@ -38,7 +38,7 @@ orçamento errou o preço.
 - Colunas Garantia e Abatido (devolução onda 5, 2026-12-09): o custo das OS de retrabalho em garantia e o
   abatimento da devolução entram na OS original; lucro = receita − custo − garantia − abatido. A OS de
   retrabalho em garantia não vira linha própria (a cobrável continua).
-- Filtros: local, cliente, etapa e período da venda.
+- Filtros: loja, cliente, etapa e período da venda.
 
 ## Non-Goals
 

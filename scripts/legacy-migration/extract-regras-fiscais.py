@@ -14,7 +14,12 @@ Uso (o default é o que o Sabor Brasil emite hoje):
         --out data/sabor-brasil-regras-fiscais.csv
 
 `--natureza NAT:CRT` diz qual natureza vira regra de qual regime. É escolha fiscal, não técnica: o
-relatório imprime as outras naturezas usadas desde 2024 para quem decide comparar.
+relatório imprime as outras naturezas usadas desde 2024 para quem decide comparar. A mesma natureza pode
+vir duas vezes, uma por regime. CRT 2 (Simples acima do sublimite) e 3 usam CST; 1 e 4 (MEI) usam CSOSN.
+
+Natureza de fora do estado (CFOP 6xxx) sai com `uf_destino` vazio, que a emissão lê como "qualquer UF sem
+regra própria". O Delphi guarda uma alíquota só por natureza, e a interestadual muda com o destino (7% ou
+12%, Resolução do Senado 22/1989): o relatório avisa, e a UF que foge do valor precisa de regra própria.
 """
 
 from __future__ import annotations
@@ -46,6 +51,19 @@ def cst_pis(v) -> str:
     return c if c in CST_PIS_COFINS_SAIDA else ""
 
 
+def usa_cst(crt: int) -> bool:
+    """CRT 2 é Simples que passou do sublimite: recolhe o ICMS pelo regime normal e emite com CST, como o 3."""
+    return crt in (2, 3)
+
+
+def ler_natureza(texto: str) -> tuple[int, int, str]:
+    """'998:3' ou '992:3:bonificacao' → (natureza, CRT, operação)."""
+    nat, crt, operacao = (texto.split(":") + ["", ""])[:3]
+    if not nat.isdecimal() or crt not in ("1", "2", "3", "4"):
+        raise argparse.ArgumentTypeError(f"'{texto}' não é NAT:CRT[:operacao], com CRT de 1 a 4")
+    return int(nat), int(crt), operacao
+
+
 def frac(v) -> str:
     return "" if v in (None, 0) else f"{float(v) / 100:.4f}"
 
@@ -55,10 +73,9 @@ def main() -> int:
     ap.add_argument("--alias", required=True)
     ap.add_argument("--password", default="masterkey")
     ap.add_argument("--uf", default="SP")
-    ap.add_argument("--natureza", action="append", required=True, help="NAT:CRT[:operacao], ex 998:3 ou 992:3:bonificacao")
+    ap.add_argument("--natureza", action="append", required=True, type=ler_natureza, help="NAT:CRT[:operacao], ex 998:3 ou 992:3:bonificacao")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    escolhidas = {int(n.split(":")[0]): (int(n.split(":")[1]), (n.split(":") + [""])[2]) for n in a.natureza}
 
     with firebird_connect(a.alias, password_override=a.password) as con:
         inertes = query(con, "SELECT (SELECT COUNT(*) FROM REGRA_TRIBUTARIA) R, "
@@ -79,17 +96,18 @@ def main() -> int:
             ncms[r["NCM"]].add(r["G"])
 
         linhas, vistos = [], {}
-        for nat, (crt, operacao) in escolhidas.items():
+        for nat, crt, operacao in a.natureza:
             for r in query(con, "SELECT TRIM(CODPRODUTO_GRUPO) G, TRIM(CODNF_CST) CST, TRIM(CODNF_CFOP) CFOP, "
                                 "PREDBC, PICMS, CALCULA_ICMS, CALCULA_ICMS_ST, PMVAST, PIS_PPIS, COFINS_PCOFINS, IPI_PIPI, PIS_ST, COFINS_ST FROM NF_NATUREZA_OPERACAO_PRODGRUPO "
                                 "WHERE CODNF_NATUREZA_OPERACAO = ? AND ATIVO = 'S'", (nat,)):
                 codigo, cfop = r["CST"] or "", r["CFOP"] or ""
-                valido = (codigo in CST_VALIDOS) if crt == 3 else (codigo in CSOSN_VALIDOS)
+                valido = codigo in (CST_VALIDOS if usa_cst(crt) else CSOSN_VALIDOS)
                 if not valido or len(cfop) != 4:
                     print(f"  pulado nat {nat} grupo {r['G']}: código {codigo or '-'} / CFOP {cfop or '-'} fora do regime {crt}")
                     continue
                 for ncm in sorted(n for n, gs in ncms.items() if r["G"] in gs):
-                    chave = (ncm, crt, operacao)
+                    destino = "" if cfop.startswith("6") else a.uf
+                    chave = (ncm, crt, operacao, destino)
                     if chave in vistos:
                         print(f"  CONFLITO NCM {ncm} regime {crt}: grupo {vistos[chave]} e {r['G']} — mantido o 1º")
                         continue
@@ -97,8 +115,8 @@ def main() -> int:
                     st = r["CALCULA_ICMS_ST"] == "S"
                     sem_icms = r["CALCULA_ICMS"] == "N"  # o Delphi não calcula ICMS nesta natureza × grupo
                     linhas.append({
-                        "ncm": ncm, "uf_origem": a.uf, "uf_destino": a.uf, "cfop": cfop,
-                        "csosn": codigo if crt != 3 else "", "cst": codigo if crt == 3 else "",
+                        "ncm": ncm, "uf_origem": a.uf, "uf_destino": destino, "cfop": cfop,
+                        "csosn": "" if usa_cst(crt) else codigo, "cst": codigo if usa_cst(crt) else "",
                         "aliquota_icms": "0" if sem_icms else (frac(r["PICMS"]) or "0"), "aliquota_pis": frac(r["PIS_PPIS"]) or "0",
                         "aliquota_cofins": frac(r["COFINS_PCOFINS"]) or "0", "aliquota_ipi": frac(r["IPI_PIPI"]) or "0", "crt": str(crt), "reducao_base": "" if sem_icms else frac(r["PREDBC"]),
                         "mva": frac(r["PMVAST"]) if st else "", "operacao": operacao,
@@ -106,6 +124,17 @@ def main() -> int:
                     })
                     if (r["PIS_ST"] or r["COFINS_ST"]) and not (linhas[-1]["cst_pis"] and linhas[-1]["cst_cofins"]):
                         print(f"  nat {nat} grupo {r['G']}: CST PIS/COFINS {r['PIS_ST']}/{r['COFINS_ST']} fora da saída — vai vazio (07)")
+
+    fora = [(x["ncm"], x["crt"], x["operacao"]) for x in linhas if not x["uf_destino"]]
+    if fora:
+        aliquotas = sorted({x["aliquota_icms"] for x in linhas if not x["uf_destino"]})
+        print(f"CONFERIR {len(fora)} regra(s) interestadual(is), alíquota(s) {', '.join(aliquotas)}: valem para toda UF "
+              "sem regra própria. Destino com outra alíquota interestadual precisa de regra da UF.")
+        so_fora = sorted(set(fora) - {(x["ncm"], x["crt"], x["operacao"]) for x in linhas if x["uf_destino"]})
+        for ncm, crt, _ in so_fora:
+            print(f"  NCM {ncm} regime {crt}: sem regra de dentro de {a.uf}, a venda no estado sairia com CFOP 6")
+    if any(crt == 4 for _, crt, _ in a.natureza):
+        print("CONFERIR: o nfe:importar-regras-csv ainda recusa crt 4 (aceita 1, 2 e 3)")
 
     with open(a.out, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=COLUNAS, lineterminator="\n")

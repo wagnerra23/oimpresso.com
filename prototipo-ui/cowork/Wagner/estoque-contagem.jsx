@@ -20,7 +20,7 @@ function AbaContagens({ papel, dense, dados, onAbrir, onNova, aviso }) {
   const colunas = [
     { key: "ct", label: "Contagem", width: 150, sortable: true, resizable: true },
     { key: "data", label: "Data", mono: true, width: 100, sortable: true, sortValue: (r) => r.raw.data },
-    { key: "local", label: "Local", width: 130, sortable: true },
+    { key: "local", label: "Loja", width: 130, sortable: true },
     { key: "status", label: "Status", width: 120, sortable: true },
     { key: "itens", label: "Itens", align: "right", width: 74, sortable: true, sortValue: (r) => r.raw.itens.length },
     { key: "contados", label: "Contados", align: "right", width: 100, sortable: true },
@@ -151,7 +151,7 @@ function FormContagem({ papel, lote, onCancelar, onSalvar, aviso }) {
 
   if (!D.can(papel, "criar")) {
     return F.semPermissao("Seu papel não abre contagem",
-      "O papel " + D.papel(papel).l + " é de consulta. Contagem é do gestor ou do conferente do local.", onCancelar);
+      "O papel " + D.papel(papel).l + " é de consulta. Contagem é do gestor ou do conferente da loja.", onCancelar);
   }
 
   const addProduto = (p) => {
@@ -177,13 +177,13 @@ function FormContagem({ papel, lote, onCancelar, onSalvar, aviso }) {
       <section className="est-card">
         <h3>Dados da contagem</h3>
         <div className="est-grid3">
-          {Select && <Select label="Local *" value={local}
+          {Select && <Select label="Loja *" value={local}
             onChange={(e) => { setLocal(e.target.value); setLinhas([]); }}
-            error={tentou && !local ? "Escolha o local da contagem." : ""}
+            error={tentou && !local ? "Escolha a loja da contagem." : ""}
             options={[{ value: "", label: "Selecione..." }, ...permitidos.map((k) => ({ value: k, label: D.LOCAIS[k].l }))]} />}
           {DatePicker && <DatePicker label="Data *" value={data} onChange={setData} />}
           <div className="est-card-acao">
-            {Button && <Button variant="ghost" disabled={!local} onClick={todosDoLocal}>Carregar todo o local</Button>}
+            {Button && <Button variant="ghost" disabled={!local} onClick={todosDoLocal}>Carregar toda a loja</Button>}
             <small>Contagem cíclica é um punhado por vez — carregar tudo é pra fechamento de mês.</small>
           </div>
         </div>
@@ -196,7 +196,7 @@ function FormContagem({ papel, lote, onCancelar, onSalvar, aviso }) {
           <F.BuscaProduto local={local} verPreco={verPreco} aviso={aviso} onAdd={addProduto}
             jaTem={(sku) => linhas.some((l) => l.sku === sku)} />}
         {linhas.length === 0
-          ? <div className="est-vazio">Nenhuma linha. Busque um produto ou carregue todo o local.</div>
+          ? <div className="est-vazio">Nenhuma linha. Busque um produto ou carregue toda a loja.</div>
           : DataGrid && <DataGrid caption="Linhas a conferir" pagination={false} density="compact"
               columns={[{ key: "prod", label: "Produto" }, ...(lote ? [{ key: "lote", label: "Lote", mono: true }] : []), { key: "sis", label: "Sistema", align: "right", mono: true }, { key: "cont", label: "Contado", align: "right", width: "150px" }, { key: "dif", label: "Diferença", align: "right", mono: true }, { key: "rem", label: "Remover", align: "right", width: "90px" }]}
               rows={linhas.map((l, idx) => { const p = D.acharProd(l.sku); const dif = l.contado === "" ? null : Number(l.contado) - l.sistema; return {
@@ -221,7 +221,7 @@ function FormContagem({ papel, lote, onCancelar, onSalvar, aviso }) {
         <div className="est-sp" />
         {Button && <Button variant="primary" onClick={() => {
           setTentou(true);
-          if (!podeSalvar) { aviso("Escolha o local e ao menos uma linha pra contar.", "warn"); return; }
+          if (!podeSalvar) { aviso("Escolha a loja e ao menos uma linha pra contar.", "warn"); return; }
           onSalvar({ local, data: D.iso(data), status: "contando",
             itens: linhas.map((l) => ({ sku: l.sku, lote: l.lote || undefined, sistema: l.sistema, contado: l.contado === "" ? null : Number(l.contado) })) });
         }}>Abrir contagem</Button>}

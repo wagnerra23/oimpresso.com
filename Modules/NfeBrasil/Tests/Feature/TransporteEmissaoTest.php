@@ -220,6 +220,17 @@ it('UC-FTX-27 · o CT-e recusa antes de enviar o que a SEFAZ recusaria, e diz o 
     expect(fn () => $svc->transmitir($this->biz, $difal->id))->toThrow(RuntimeException::class, 'estado de destino')->and($this->sefaz->enviados)->toBe([]);
 });
 
+it('UC-FTX-33 · acima do sublimite o frete sai com o ICMS que a pessoa escolheu, e sem escolha não sai', function () {
+    DB::table('business')->where('id', $this->biz)->update(['regime' => 2]);
+    $svc = app(CteEmissao::class);
+    $sem = txeCte($this->biz, ['cst_icms' => null]);
+    expect(fn () => $svc->transmitir($this->biz, $sem->id))->toThrow(RuntimeException::class, 'situação do ICMS')->and($this->sefaz->enviados)->toBe([]);
+    // 1.000,00 × 12% = 120,00; o IBS e a CBS por fora são do regime normal.
+    $doc = $svc->transmitir($this->biz, txeCte($this->biz)->id);
+    $xml = $this->sefaz->xml();
+    expect($doc->status)->toBe('autorizado')->and($xml)->toContain('<CRT>2</CRT>')->and(txeTag($xml, 'vICMS'))->toBe('120.00')->and($xml)->not->toContain('<ICMSSN>');
+});
+
 it('UC-FTX-28 · o CT-e do frete contratado chega da SEFAZ uma vez só, com o valor, as notas e quem paga', function () {
     DB::table('business')->where('id', $this->biz)->update(['regime' => 3]);
     app(CteEmissao::class)->transmitir($this->biz, txeCte($this->biz)->id);

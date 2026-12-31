@@ -5,7 +5,7 @@ irmaos: Ledger.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o SALDO do cliente ("quem me deve quanto") não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-31"
 ---
 
 # Casos de Uso & Aceite — Extrato financeiro do cliente (Ledger)

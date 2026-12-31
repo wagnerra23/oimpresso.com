@@ -34,8 +34,8 @@ comprar e em que pé está o envio — com os mesmos números e o mesmo escopo q
 
 ## Goals
 
-- Lista dos pedidos (data, nº de referência, local, fornecedor, status, quantidade restante, status do envio, quem
-  adicionou) com os filtros da Blade: local, fornecedor, status e status do envio.
+- Lista dos pedidos (data, nº de referência, loja, fornecedor, status, quantidade restante, status do envio, quem
+  adicionou) com os filtros da Blade: loja, fornecedor, status e status do envio.
 - O mesmo SQL da Blade (`PurchaseOrderController::consultaPedidos`) e a quantidade restante formatada pela mesma
   expressão do `@format_quantity`.
 - KPIs: pedidos em aberto (status diferente de concluído) e quantidade restante somada da lista, sem os concluídos.

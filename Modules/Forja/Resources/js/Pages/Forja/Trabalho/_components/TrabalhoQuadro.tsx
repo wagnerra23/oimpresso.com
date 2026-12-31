@@ -234,8 +234,8 @@ export default function TrabalhoQuadro({
           </>
         ) : (
           <>
-            <b>O que está sendo feito agora.</b> O que ficou para depois ou já terminou
-            aparece na Lista.
+            <b>O que está sendo feito agora.</b> O que ficou para depois
+            aparece na Lista, e o que terminou, em &quot;ver as concluídas&quot;.
             {foraDoBoard > 0 && (
               <>
                 {' '}<b data-testid="quadro-fora">{foraDoBoard}</b> fora daqui.

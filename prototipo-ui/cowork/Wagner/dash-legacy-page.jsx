@@ -147,6 +147,15 @@ const GRADES = {
 // Delta vs período anterior por preset (o Blade não tinha comparativo — entra como refino)
 const DELTAS = { hoje: { net: -3, sell: 4, due: 9, exp: -2 }, semana: { net: 6, sell: 8, due: 5, exp: 3 }, mes: { net: 12, sell: 9, due: -4, exp: 6 } };
 
+// Os números que vieram do Painel da Jana ([W] 2026-12-31). O terceiro campo é a largura da barra; os três últimos cartões só aparecem no plano Pro.
+const ANALISES = [
+  { titulo: "Vencido", meta: "agora", destaque: 12480, sub: "7 vendas", linhas: [["Até 30 dias", 5200, 42], ["31 a 90 dias", 4100, 33], ["91 dias a 1 ano", 3180, 25], ["Mais de 1 ano", 0, 0]] },
+  { titulo: "Melhores clientes", meta: "mesmo período", linhas: [["Cliente A", 42100, 13], ["Cliente B", 31800, 10], ["Cliente C", 24600, 8], ["Cliente D", 19900, 6], ["Cliente E", 15200, 5]] },
+  { titulo: "Formas de pagamento", meta: "mesmo período", porParte: true, linhas: [["PIX", 141000, 45], ["Cartão", 97000, 31], ["Boleto", 50000, 16], ["Dinheiro", 24480, 8]] },
+  { titulo: "Pararam de comprar", meta: "há mais de 90 dias", linhas: [["Cliente F", 38200, null, "124 dias"], ["Cliente G", 21700, null, "98 dias"], ["Cliente H", 15400, null, "210 dias"]] },
+];
+const TICKET = 486;
+
 const PENDENCIAS = [
   { aba: "venc-venda", texto: "1 título de venda vencido", kind: "payment", valor: "overdue" },
   { aba: "venc-compra", texto: "1 título de compra vencido", kind: "payment", valor: "overdue" },
@@ -309,7 +318,7 @@ function DashLegacyPage() {
               </div>
               <div style={{ marginTop: "auto", height: 44 }} aria-hidden="true"><Chart type="area" data={SERIE_30.slice(-12)} height={44} /></div>
             </div>
-            <KpiCard tone="success" label="Vendas" value={brl(v(k.total_sell))} delta={D.sell} deltaLabel="% vs anterior" description="incluindo impostos" />
+            <KpiCard tone="success" label="Vendas" value={brl(v(k.total_sell))} delta={D.sell} deltaLabel="% vs anterior" description={"incluindo impostos · ticket médio " + brl(TICKET)} />
             <KpiCard tone="warning" label="A receber" value={brl(v(k.invoice_due))} description={sinal(D.due) + " vs anterior · líquido de descontos de razão"} />
             <KpiCard tone="info" label="Despesas" value={brl(v(k.total_expense))} description={sinal(D.exp) + " vs anterior · lançadas no período"} />
           </div>
@@ -375,6 +384,36 @@ function DashLegacyPage() {
               <SerieSR titulo="Vendas por mês, ano fiscal" fmt={(x) => "R$ " + Math.round(x) + "k"}
                 dados={SERIE_FY.map((d) => ({ ...d, value: d.value * escala }))} />
             </section>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(224px, 1fr))", gap: 10, marginTop: 10 }}>
+            {ANALISES.map((a) => (
+              <section key={a.titulo} style={PANEL} aria-label={a.titulo}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, marginBottom: 12 }}>
+                  <h2 style={H3}>{a.titulo}</h2><span style={{ ...META, whiteSpace: "nowrap" }}>{a.meta}</span>
+                </div>
+                {a.destaque != null && <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 10 }}>
+                  <span style={{ font: "600 15.5px/1.2 var(--font-mono)", color: "var(--neg)" }}>{brl(a.destaque * escala)}</span>
+                  <span style={{ fontSize: "11.5px", color: "var(--text-dim)" }}>{a.sub}</span>
+                </div>}
+                <ul style={{ display: "flex", flexDirection: "column", gap: 8, margin: 0, padding: 0, listStyle: "none", fontSize: "12.5px" }}>
+                  {a.linhas.map(([nome, valor, parte, sub]) => (
+                    <li key={nome}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                        <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nome}</span>
+                        <span style={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+                          {(sub || a.porParte) && <span style={{ color: "var(--text-dim)", marginRight: 8 }}>{sub || brl(valor * escala)}</span>}
+                          <b style={{ fontWeight: 600 }}>{a.porParte ? parte + "%" : brl(valor * escala)}</b>
+                        </span>
+                      </div>
+                      {parte != null && <div aria-hidden="true" style={{ height: 4, marginTop: 4, borderRadius: 999, background: "var(--border-2)" }}>
+                        <div style={{ height: "100%", width: parte + "%", borderRadius: 999, background: a.destaque != null ? "var(--neg)" : "var(--accent)" }} />
+                      </div>}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
           </div>
 
           <section style={{ ...PANEL, marginTop: 10, padding: 0, overflow: "hidden" }} aria-label="Grades do painel">

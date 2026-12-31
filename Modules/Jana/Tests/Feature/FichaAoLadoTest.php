@@ -90,6 +90,20 @@ it('UC-JUNICA-16: o que vence hoje ainda não está vencido, e a parcela aparece
     ]);
 });
 
+it('UC-JUNICA-16: o link acha o título que vence em outro mês e o cancelado, que a lista do mês esconde', function () {
+    $link = function (array $campos): string {
+        DB::table('fin_titulos')->where('id', 1)->update($campos);
+
+        return falAbrir(1, falUsuario('financeiro.contas_receber.view'))['href'];
+    };
+    $base = '/financeiro/unificado?lente=receber&busca=2231';
+
+    expect($link(['vencimento' => '2027-01-10']))->toBe($base.'&data_inicio=2027-01-10&data_fim=2027-01-10')
+        ->and($link(['vencimento' => '2026-11-30', 'status' => 'quitado']))->toBe($base.'&data_inicio=2026-11-30&data_fim=2026-11-30')
+        ->and($link(['vencimento' => '2026-12-31', 'status' => 'aberto']))->toBe($base)
+        ->and($link(['status' => 'cancelado']))->toBe($base.'&arquivados=1');
+});
+
 it('UC-JUNICA-16 [T0]: outra empresa, sem permissão, apagado ou tipo desconhecido dão a mesma resposta', function () {
     $tudo = falUsuario('financeiro.contas_receber.view', 'financeiro.contas_pagar.view', 'superadmin');
 

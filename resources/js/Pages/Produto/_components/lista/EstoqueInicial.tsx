@@ -104,7 +104,7 @@ export default function EstoqueInicialProduto({ produto, aoFechar, aoSalvar, bus
         <DialogHeader>
           <DialogTitle className={TITULO_JANELA}>Estoque inicial{produto?.nome || dados?.produto.nome ? ` · ${produto?.nome || dados?.produto.nome}` : ''}</DialogTitle>
           <DialogDescription>
-            Uma linha por local do negócio: quantidade, custo unitário sem imposto, validade e lote. O saldo do produto muda ao salvar.
+            Uma linha por loja: quantidade, custo unitário sem imposto, validade e lote. O saldo do produto muda ao salvar.
           </DialogDescription>
         </DialogHeader>
 
@@ -117,16 +117,16 @@ export default function EstoqueInicialProduto({ produto, aoFechar, aoSalvar, bus
         )}
 
         {dados !== null && dados.locais.length === 0 && (
-          <p className="text-sm text-muted-foreground">Este produto não está disponível em nenhum local que você possa acessar.</p>
+          <p className="text-sm text-muted-foreground">Este produto não está disponível em nenhuma loja que você possa acessar.</p>
         )}
 
         {dados !== null && dados.locais.length > 0 && (
           <div className="max-h-[60vh] overflow-auto">
             <table className="w-full border-collapse text-[12.5px]">
-              <caption className="sr-only">Estoque inicial por local</caption>
+              <caption className="sr-only">Estoque inicial por loja</caption>
               <thead>
                 <tr>
-                  <th scope="col" className={TH}>Local</th>
+                  <th scope="col" className={TH}>Loja</th>
                   {variavel && <th scope="col" className={TH}>Variação</th>}
                   <th scope="col" className={`${TH} text-right`}>Quantidade</th>
                   {segunda && <th scope="col" className={`${TH} text-right`}>Qtd em {segunda}</th>}

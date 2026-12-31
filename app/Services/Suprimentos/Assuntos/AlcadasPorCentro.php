@@ -25,7 +25,7 @@ final class AlcadasPorCentro extends Assunto
 
     public function explica(): string
     {
-        return 'Até quanto o comprador e o gerente aprovam em cada centro de custo e filial. Sem linha aqui, vale o limite geral da empresa.';
+        return 'Até quanto o comprador e o gerente aprovam em cada centro de custo e loja. Sem linha aqui, vale o limite geral da empresa.';
     }
 
     public function permissaoDeVer(): string
@@ -46,13 +46,13 @@ final class AlcadasPorCentro extends Assunto
     public function campos(Contexto $c): array
     {
         return ['centro' => ['rotulo' => 'Centro de custo', 'tipo' => 'escolha', 'livre' => true, 'opcoes' => Listas::centros($c->empresa), 'ajuda' => 'Vazio vale para todos.'],
-            'filial' => ['rotulo' => 'Filial', 'tipo' => 'local', 'livre' => true, 'ajuda' => 'Vazio vale para todas.'],
+            'filial' => ['rotulo' => 'Loja', 'tipo' => 'local', 'livre' => true, 'ajuda' => 'Vazio vale para todas.'],
             'comprador_ate' => ['rotulo' => 'Comprador até', 'tipo' => 'dinheiro'], 'gerente_ate' => ['rotulo' => 'Gerente até', 'tipo' => 'dinheiro', 'ajuda' => 'Acima disso, só a diretoria.']];
     }
 
     public function colunas(): array
     {
-        return ['centro' => ['Centro de custo', 'texto'], 'filial' => ['Filial', 'texto'], 'comprador_ate' => ['Comprador até', 'dinheiro'], 'gerente_ate' => ['Gerente até', 'dinheiro']];
+        return ['centro' => ['Centro de custo', 'texto'], 'filial' => ['Loja', 'texto'], 'comprador_ate' => ['Comprador até', 'dinheiro'], 'gerente_ate' => ['Gerente até', 'dinheiro']];
     }
 
     public function acoes(Contexto $c): array
@@ -79,7 +79,7 @@ final class AlcadasPorCentro extends Assunto
         }
         $igual = ['business_id' => $c->empresa, 'centro_custo_id' => $d['centro'], 'location_id' => $d['filial']];
         if (DB::table('compras_alcadas')->where($igual)->exists()) {
-            $this->recusar('Já existe alçada para esse centro e filial. Tire a antiga antes.');
+            $this->recusar('Já existe alçada para esse centro e loja. Tire a antiga antes.');
         }
         DB::table('compras_alcadas')->insert($igual + ['comprador_ate' => $d['comprador_ate'], 'gerente_ate' => $d['gerente_ate'], 'created_by' => $c->usuario->id, 'created_at' => now(), 'updated_at' => now()]);
 

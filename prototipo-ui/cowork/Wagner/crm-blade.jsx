@@ -458,10 +458,10 @@ function TelaLeads({ avisar, densa, setDensa, abrir, perms }) {
           ? <>
               <Grade columns={cols} rows={grade} densa={densa} altura={430} selectable onSelectionChange={setSel} onRowClick={(r) => setVer(r._s)} />
               <Rodape>
-                <span className="pb-help">{sel.length ? sel.length + " lead(s) selecionado(s)" : "Selecione linhas para mudar o local do contato."}</span>
+                <span className="pb-help">{sel.length ? sel.length + " lead(s) selecionado(s)" : "Selecione linhas para mudar a loja do contato."}</span>
                 <div className="sp" />
-                <button className="os-btn sm" disabled={!sel.length} onClick={() => avisar(sel.length + " contato(s) adicionados ao local.", "ok")}>Adicionar ao local</button>
-                <button className="os-btn sm" disabled={!sel.length} onClick={() => avisar(sel.length + " contato(s) removidos do local.", "ok")}>Remover do local</button>
+                <button className="os-btn sm" disabled={!sel.length} onClick={() => avisar(sel.length + " contato(s) adicionados à loja.", "ok")}>Adicionar à loja</button>
+                <button className="os-btn sm" disabled={!sel.length} onClick={() => avisar(sel.length + " contato(s) removidos da loja.", "ok")}>Remover da loja</button>
               </Rodape>
             </>
           : <div className="cb-kanban">

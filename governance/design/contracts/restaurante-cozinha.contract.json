@@ -10,7 +10,7 @@
     { "id": "abas", "copy": [] },
     { "id": "kpis", "copy": ["Na fila", "pedidos com item por preparar", "Itens por preparar", "somando as quantidades", "o mais antigo fica primeiro"] },
     { "id": "barra", "copy": ["A fila da cozinha é o que falta preparar"] },
-    { "id": "pedidos", "copy": ["Pedidos na cozinha", "Feito às", "Cliente", "Mesa", "Local", "Marcar como preparado"] }
+    { "id": "pedidos", "copy": ["Pedidos na cozinha", "Feito às", "Cliente", "Mesa", "Loja", "Marcar como preparado"] }
   ],
   "ordem": ["cabecalho", "kpis", "barra", "pedidos"]
 }

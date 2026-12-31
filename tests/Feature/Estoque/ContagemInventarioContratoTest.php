@@ -128,7 +128,7 @@ it('[T0] outra empresa não conta, não fecha e não vê a contagem', function (
     expect(fn () => $this->svc->registrar($this->biz, $id, $alheio->variations[0]['variation_id'], '1', $this->user))
         ->toThrow(ContagemInventarioException::class, 'não encontrado nesta empresa');
     expect(fn () => $this->svc->abrir($outro, $this->loc, $this->user))
-        ->toThrow(ContagemInventarioException::class, 'Local não encontrado');
+        ->toThrow(ContagemInventarioException::class, 'Loja não encontrada');
 });
 
 // ── Parte 2: aprovar o ajuste (escreve no estoque — regra mestre) ─────────────────────────────

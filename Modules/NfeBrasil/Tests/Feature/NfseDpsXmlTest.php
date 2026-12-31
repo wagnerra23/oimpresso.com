@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Modules\NFSe\Adapters\SnNfseAdapter;
 use Modules\NFSe\DTO\NfseEmissaoPayload;
 use Modules\NFSe\Exceptions\NfseException;
@@ -336,6 +337,13 @@ it('R-NFSE-RTC regime normal com classificação (homologação, 1.02): IBSCBS s
 });
 
 it('R-NFSE-RTC optante do Simples Nacional: o grupo IBSCBS não vai em 2026 (mesma postura da NF-e, ADR 0442)', function () {
+    // O Simples lê nos ajustes da empresa se ela optou por pagar por fora; o banco em memória nasce sem a tabela.
+    if (! Schema::hasTable('business')) {
+        Schema::create('business', function ($t) {
+            $t->id();
+            $t->text('common_settings')->nullable();
+        });
+    }
     $dps = (new SnNfseAdapter())->buildDps(dpsxPayload(dpsxFisio(['regimePrestador' => 'simples'])));
 
     expect($dps['infDPS']['IBSCBS'])->toBeNull()

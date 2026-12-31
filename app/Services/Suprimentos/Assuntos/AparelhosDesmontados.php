@@ -50,7 +50,7 @@ final class AparelhosDesmontados extends Assunto
 
     public function campos(Contexto $c): array
     {
-        return ['produto' => ['rotulo' => 'Aparelho', 'tipo' => 'produto'], 'local' => ['rotulo' => 'Filial', 'tipo' => 'local'], 'numero' => ['rotulo' => 'Número de série do aparelho', 'tipo' => 'texto', 'livre' => true],
+        return ['produto' => ['rotulo' => 'Aparelho', 'tipo' => 'produto'], 'local' => ['rotulo' => 'Loja', 'tipo' => 'local'], 'numero' => ['rotulo' => 'Número de série do aparelho', 'tipo' => 'texto', 'livre' => true],
             'pecas' => ['rotulo' => 'Peças que saíram', 'tipo' => 'itens', 'campos' => ['produto' => ['rotulo' => 'Peça', 'tipo' => 'produto'], 'quantidade' => ['rotulo' => 'Quantidade', 'tipo' => 'numero', 'minimo' => 0.0001, 'inicial' => 1],
                 'divide' => ['rotulo' => 'Dividir o que sobrar do custo', 'tipo' => 'sim'], 'valor' => ['rotulo' => 'Quanto vale (total)', 'tipo' => 'dinheiro', 'livre' => true]],
                 'ajuda' => 'A soma não pode passar do que o aparelho custou. Marque "dividir" na peça que fica com o que sobrar.'],
@@ -61,7 +61,7 @@ final class AparelhosDesmontados extends Assunto
 
     public function colunas(): array
     {
-        return ['quando' => ['Pedido em', 'data'], 'aparelho' => ['Aparelho', 'texto'], 'numero' => ['Número', 'texto'], 'pecas' => ['Peças', 'texto'], 'filial' => ['Filial', 'texto'], 'quem' => ['Quem pediu', 'texto'],
+        return ['quando' => ['Pedido em', 'data'], 'aparelho' => ['Aparelho', 'texto'], 'numero' => ['Número', 'texto'], 'pecas' => ['Peças', 'texto'], 'filial' => ['Loja', 'texto'], 'quem' => ['Quem pediu', 'texto'],
             'custou' => ['Aparelho custou', 'custo'], 'valor' => ['Foi para as peças', 'custo'], 'descarte' => ['Jogado fora', 'custo'], 'situacao' => ['Situação', 'selo']];
     }
 
@@ -111,7 +111,7 @@ final class AparelhosDesmontados extends Assunto
     public function agir(Contexto $c, string $id, string $acao, array $d): string
     {
         $x = $this->registro('assistencia_desmontagens', $c, $id);
-        $c->podeFilial((int) $x->location_id) || $this->recusar('Este aparelho é de outra filial.');
+        $c->podeFilial((int) $x->location_id) || $this->recusar('Este aparelho é de outra loja.');
         $quem = (int) $c->usuario->id;
         if ($acao === 'aprovar') {
             $this->desmontagem->aprovar($c->empresa, (int) $x->id, $quem, (bool) $c->usuario->can('view_purchase_price'));

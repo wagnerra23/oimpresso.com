@@ -390,19 +390,22 @@ it('UC-DEV-123 — cada equipe vê a própria fila, os próprios números e o qu
 it('UC-DEV-124 — a ajuda no chamado é só para a equipe e com a chave ligada', function () {
     $ajuda = fn (User $u) => dvSess($u)->get('/voz-do-cliente')->assertOk()->viewData('page')['props']['ajuda'];
     $dono = dvDono();
-    expect($ajuda($dono))->toBe(['parecidas' => false, 'ia' => false, 'esquecer' => false]);
+    // Os nomes da equipe não dependem de chave: servem para escolher quem faz ao aceitar (UC-VOZ-44).
+    $eu = ['login' => $dono->username, 'nome' => trim($dono->first_name . ' ' . $dono->last_name)];
+    $sem = $ajuda($dono);
+    expect($sem['equipe'])->toContain($eu)->and(Illuminate\Support\Arr::except($sem, 'equipe'))->toBe(['parecidas' => false, 'ia' => false, 'esquecer' => false]);
     dvSess($dono)->postJson('/forja/tarefas/rascunho', ['texto' => 'PEDIDO: a nota não sai'])->assertNotFound();
     Recursos::gravar('tarefa_na_tela', true);
     Recursos::gravar('ia', true);
-    expect($ajuda($dono))->toBe(['parecidas' => true, 'ia' => true, 'esquecer' => false]);
+    expect(Illuminate\Support\Arr::except($ajuda($dono), 'equipe'))->toBe(['parecidas' => true, 'ia' => true, 'esquecer' => false]);
     // O rascunho volta para a pessoa ler; o chamado não muda.
     app()->bind(LimiteDeIa::class, fn () => tap(Mockery::mock(LimiteDeIa::class), fn ($m) => $m->shouldReceive('usar')->andReturnUsing(fn ($e, $f, $chamada) => $chamada())));
     AjudanteDaEquipeAgent::fake(['O desconto agora sai na nota.']);
     $antes = DB::table('voz_sinal_movimentos')->count();
     expect(dvSess($dono)->postJson('/forja/tarefas/rascunho', ['texto' => 'PEDIDO: a nota não sai'])->assertOk()->json('texto'))->toBe('O desconto agora sai na nota.')
         ->and(DB::table('voz_sinal_movimentos')->count())->toBe($antes);
-    // Quem só tria pela empresa cliente não chega nas tarefas da plataforma.
-    expect($ajuda(dvUser(['vozdocliente.triar'], $this->cliente)))->toBe(['parecidas' => false, 'ia' => false, 'esquecer' => false]);
+    // Quem só tria pela empresa cliente não chega nas tarefas da plataforma, nem nos nomes da equipe.
+    expect($ajuda(dvUser(['vozdocliente.triar'], $this->cliente)))->toBe(['parecidas' => false, 'ia' => false, 'esquecer' => false, 'equipe' => []]);
 });
 
 it('UC-DEV-125 — acha a tarefa pelo número, por parte do título e por quem faz', function () {

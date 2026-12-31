@@ -161,7 +161,7 @@ export default function DetalheBemDrawer({
             {detalhe
               ? [detalhe.asset_code, detalhe.categoria, detalhe.modelo, detalhe.local].filter(Boolean).join(' · ')
               : detalhe === null
-                ? 'Este bem não existe nesta empresa ou está fora dos locais que você pode ver.'
+                ? 'Este bem não existe nesta empresa ou está fora das lojas que você pode ver.'
                 : ' '}
           </SheetDescription>
         </SheetHeader>
@@ -192,7 +192,7 @@ export default function DetalheBemDrawer({
                     <Campo rotulo="Série/Modelo" valor={detalhe.modelo} />
                     <Campo rotulo="Número de série" valor={detalhe.serie} mono />
                     <Campo rotulo="Categoria" valor={detalhe.categoria} />
-                    <Campo rotulo="Local" valor={detalhe.local} />
+                    <Campo rotulo="Loja" valor={detalhe.local} />
                     <Campo rotulo="Tipo de compra" valor={detalhe.tipo_compra ? tiposCompra[detalhe.tipo_compra] ?? detalhe.tipo_compra : null} />
                     <Campo rotulo="Data da compra" valor={detalhe.compra_em} mono />
                     <Campo rotulo="É atribuível?" valor={detalhe.alocavel ? 'sim — pode ser alocado' : 'não'} />
@@ -206,7 +206,7 @@ export default function DetalheBemDrawer({
                   {detalhe.descricao ? <Campo rotulo="Descrição" valor={detalhe.descricao} /> : null}
                 </Stack>
               ) : !detalhe.alocavel ? (
-                <p className="text-[12.5px] text-muted-foreground">Bem não atribuível — fica no local, não vai pra mão de colaborador.</p>
+                <p className="text-[12.5px] text-muted-foreground">Bem não atribuível — fica na loja, não vai pra mão de colaborador.</p>
               ) : detalhe.alocacoes.length === 0 ? (
                 <p className="text-[12.5px] text-muted-foreground">Nenhuma alocação registrada.</p>
               ) : (

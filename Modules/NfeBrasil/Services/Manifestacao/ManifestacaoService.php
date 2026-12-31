@@ -15,6 +15,7 @@ use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Services\Concerns\ResolveUfEmitente;
 use Modules\NfeBrasil\Support\AmbienteDoEmitente;
 use Modules\NfeBrasil\Support\CnpjDoEmitente;
+use Modules\NfeBrasil\Support\LojaEmissora;
 use NFePHP\Common\Certificate;
 use NFePHP\NFe\Common\Standardize;
 use NFePHP\NFe\Tools;
@@ -141,7 +142,7 @@ class ManifestacaoService
         ]);
 
         try {
-            $tools = $this->buildTools($businessId);
+            $tools = $this->buildTools($businessId, LojaEmissora::doCnpj($businessId, $dfe->cnpj_destinatario));
             // Conversao na fronteira com a lib. `Tools::sefazManifesta` declara
             // `(string $chave, int $tpEvento, string $xJust = '', int $nSeqEvento = 1)`, e o
             // dominio aqui carrega o tipo do BANCO: `NfeDfeEvento::TIPO_*` sao STRINGS
@@ -237,10 +238,12 @@ class ManifestacaoService
         }
     }
 
-    private function buildTools(int $businessId): Tools
+    /** @param int|null $loja R-NFE-053: a loja que recebeu a nota; null = a empresa */
+    private function buildTools(int $businessId, ?int $loja = null): Tools
     {
-        $certData = $this->certificadoService->carregarParaSefaz($businessId);
-        $configJson = json_encode($this->buildConfig($businessId), JSON_UNESCAPED_UNICODE);
+        $certData = $this->certificadoService->carregarParaSefaz($businessId, $loja);
+        $config = $this->buildConfig($businessId, $loja);
+        $configJson = json_encode($config, JSON_UNESCAPED_UNICODE);
 
         if ($this->toolsFactory) {
             return ($this->toolsFactory)($configJson, $certData);
@@ -253,7 +256,7 @@ class ManifestacaoService
         // int, não '55': este arquivo é strict_types e o NFePHP declara model(?int). Com a
         // string, toda manifestação morria em TypeError antes de chegar à SEFAZ (UC-FDFE-18).
         $tools->model(55);
-        $tools->setEnvironment($this->ambienteAtual($businessId));
+        $tools->setEnvironment($config['tpAmb']);
         return $tools;
     }
 
@@ -265,17 +268,18 @@ class ManifestacaoService
      * pedia `business.state`, coluna que não existe: TODA manifestação morria aqui com
      * `SQLSTATE[42S22]`. Ver o docblock do trait.
      */
-    private function buildConfig(int $businessId): array
+    private function buildConfig(int $businessId, ?int $loja = null): array
     {
+        $daLoja = $loja === null ? [] : LojaEmissora::emitente($businessId, $loja);
         $row = DB::table('business')->select(['name'])->where('id', $businessId)->first();
         // R-NFE-041: titular do certificado → business.cnpj → tax_number_1; vazio recusa.
-        $cnpj = CnpjDoEmitente::obrigatorio($businessId);
-        $razaoSocial = $row->name ?? '';
-        $siglaUf = $this->resolverUfEmitente($businessId);
+        $cnpj = $daLoja['cnpj'] ?? CnpjDoEmitente::obrigatorio($businessId);
+        $razaoSocial = $daLoja['razao_social'] ?? $row->name ?? '';
+        $siglaUf = $daLoja['uf'] ?? $this->resolverUfEmitente($businessId);
 
         return [
             'atualizacao' => date('Y-m-d H:i:s'),
-            'tpAmb'       => $this->ambienteAtual($businessId),
+            'tpAmb'       => $daLoja['ambiente'] ?? $this->ambienteAtual($businessId),
             'razaosocial' => $razaoSocial,
             'cnpj'        => preg_replace('/\D/', '', (string) $cnpj),
             'siglaUF'     => $siglaUf,

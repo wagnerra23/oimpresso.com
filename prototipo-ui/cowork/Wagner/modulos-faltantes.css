@@ -466,9 +466,10 @@
 
 /* Relatar e acompanhar um chamado, de qualquer tela (chamado-relatar.jsx) */
 .rlt-aviso.fj-aviso{ bottom:132px; z-index:39; } .rlt-dlg:focus{ outline:none; } /* acima da caixa de texto da Jana e dos avisos com Desfazer */
-.sb-relatar{ padding:4px 8px; } .sb-relatar .sb-item{ width:100%; }
-.sb-relatar.solto{ position:fixed; left:16px; bottom:16px; z-index:40; padding:0; background:var(--sb-bg); border-radius:8px; } .sb-relatar.solto .sb-item{ width:40px; height:40px; }
-.sb-relatar .compacto{ justify-content:center; padding:0; } .sb-relatar .compacto .badge{ position:absolute; top:-2px; right:-2px; }
+.sb-megafone{ appearance:none; border:0; background:transparent; color:var(--sb-text); width:28px; height:28px; flex:0 0 auto; display:grid; place-items:center; border-radius:6px; position:relative; cursor:pointer; }
+.sb-megafone:hover{ background:var(--sb-hover); color:var(--sb-text-hi); } .sb-megafone:focus-visible{ outline:2px solid var(--accent); }
+.sb-megafone-n{ position:absolute; top:-2px; right:-2px; min-width:14px; padding:0 3px; border-radius:7px; background:var(--sb-text-hi); color:var(--sb-bg); font:600 10px/14px var(--font-sans); text-align:center; }
+.sb-relatar.solto{ position:fixed; left:16px; bottom:16px; z-index:40; padding:0; background:var(--sb-bg); border-radius:8px; } .sb-relatar.solto .sb-megafone{ width:40px; height:40px; }
 .rlt-back{ z-index:140; } .rlt-dlg{ display:flex; flex-direction:column; max-height:min(80vh,720px); } .rlt-dlg .fj-new-body{ overflow-y:auto; } .rlt-dlg .fj-new-foot{ margin-top:auto; }
 .rlt-tipos{ display:flex; flex-wrap:wrap; gap:8px 20px; margin:0; padding:0; border:0; } .rlt-tipos legend{ margin-bottom:6px; padding:0; font-size:12px; color:var(--text-dim); }
 .rlt-meus{ display:flex; flex-direction:column; margin:0; padding:0; list-style:none; } .rlt-meus>li{ display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:16px 0; border-bottom:1px solid var(--border); } .rlt-meus>li:first-child{ padding-top:0; } .rlt-meus>li:last-child{ border-bottom:0; }

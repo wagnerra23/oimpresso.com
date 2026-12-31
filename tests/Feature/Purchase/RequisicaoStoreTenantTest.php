@@ -137,7 +137,7 @@ it('UC-REQC-08 (controle positivo) local e produto da PROPRIA empresa criam a re
 });
 
 it('UC-REQC-08 (contrato T0) local de OUTRA empresa e recusado', function () {
-    reqstoAssert422($this, ($this->enviar)($this->locVitima, $this->prod, $this->var), 'Local inválido');
+    reqstoAssert422($this, ($this->enviar)($this->locVitima, $this->prod, $this->var), 'Loja inválida');
 });
 
 it('UC-REQC-08 (contrato T0) produto de OUTRA empresa e recusado', function () {

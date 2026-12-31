@@ -22,7 +22,7 @@ from test_repetir_a_carga import MySQL  # noqa: E402
 
 BIZ, VIZINHA = 98, 99
 DOC_A, DOC_B, DOC_F = "1" * 14, "2" * 14, "3" * 14
-DO_SCHEMA = ("contacts", "vehicles", "units", "products", "product_variations", "variations", "variation_location_details",
+DO_SCHEMA = ("contacts", "vehicles", "units", "products", "product_variations", "variations", "variation_location_details", "product_locations",
              "transactions", "transaction_sell_lines", "purchase_lines", "users", "business_locations")
 # Tabelas que nasceram depois do mysql-schema.sql (migrations de 12/2026): (coluna, tipo, aceita vazio).
 NOVAS = {
@@ -285,6 +285,50 @@ class SimularCargaCompleta(unittest.TestCase):
                     invoice_scheme_id=1, invoice_layout_id=1)
         self.simular(codigo=5)  # com dois locais, tem de dizer qual
         self.simular("--location-id", "101")
+
+    def test_so_com_o_caminho_do_banco_sem_apelido(self):
+        com_apelido = self.simular("--clientes", "ambos")
+        antes, self.oi.travado = self.tudo(), True
+        try:
+            codigo, texto = rodar("simular-carga-completa.py", self.delphi, self.oi, "--path-override", "servidor:banco.fdb",
+                                  "--target-business", str(BIZ), "--output-dir", self.dir.name, "--clientes", "ambos")
+        finally:
+            self.oi.travado = False
+        self.assertEqual((codigo, self.tudo()), (0, antes), texto)
+        for nome, (hoje, depois, *_) in com_apelido.items():
+            self.assertIn(f"| {nome} | {hoje} | {depois} |", texto)
+
+    def test_duas_empresas_do_delphi_em_duas_lojas(self):
+        self.gravar("business_locations", id=102, business_id=BIZ, name="Loja 2", landmark="", country="BR", state="SC", city="Teste",
+                    zip_code="0", invoice_scheme_id=1, invoice_layout_id=1)
+        for t in ("VENDA", "PRODUTO_ESTOQUE", "NF_ENTRADA"):
+            self.delphi.ver(f"ALTER TABLE {t} ADD COLUMN CODEMPRESA")
+            self.delphi.ver(f"UPDATE {t} SET CODEMPRESA = 1")
+        self.delphi.ver("UPDATE VENDA SET CODEMPRESA = 2 WHERE CODIGO = '3-1'")
+        self.delphi.ver("UPDATE VENDA SET CODEMPRESA = NULL WHERE CODIGO = '2-1'")
+        self.delphi.ver("INSERT INTO PRODUTO_ESTOQUE VALUES (3, 'LONA', 9, 2)")
+        self.simular("--lojas", "101:101", codigo=0)  # empresa que não existe no Delphi: nada entra, tudo é avisado
+        self.assertIn("3 · registro sem loja (CODEMPRESA vazia ou fora do --lojas) em import-vendas.py", self.texto)
+        s = self.simular("--lojas", "1:101,2:102")
+        self.assertEqual((s["Vendas"], s["Produtos com saldo gravado"]), ((0, 2, 2, 0, 0), (0, 2, 2, 0, 0)))
+        self.assertEqual([(r["ref_no"], r["location_id"]) for r in self.csv("vendas-entram.csv")], [("1-1", "101"), ("3-1", "102")])
+        self.assertEqual([(r["location_id"], r["qty_available"]) for r in self.csv("produtos-com-saldo-gravado-entram.csv")],
+                         [("101", "7"), ("102", "9")])
+        self.simular("--lojas", "1:101,2:1", codigo=5)  # a loja 1 é da vizinha
+
+    def test_compra_aberta_sem_produto_para_ou_entra_como_texto(self):
+        self.delphi.ver("UPDATE NF_ENTRADA SET DT_FATURAMENTO = NULL")
+        self.delphi.ver("UPDATE NF_ENTRADA_PRODUTOS SET CODPRODUTO = NULL")
+        self.simular("--clientes", "ambos", codigo=1)
+        self.assertIn("[PAROU] em import-compras.py: o importador parou com o código 6", self.texto)
+        s = self.simular("--clientes", "ambos", "--abertas-sem-produto", "texto")
+        self.assertEqual((s["Compras"], s["Itens de compra"]), ((0, 1, 1, 0, 0), (0, 0, 0, 0, 0)))
+
+    def test_endereco_maior_que_a_coluna_e_avisado_e_a_carga_nao_para(self):
+        self.delphi.ver(f"UPDATE PESSOAS SET ENDERECO = '{'Rua ' + 'x' * 100}' WHERE CODIGO = '20'")
+        self.simular("--clientes", "ambos")
+        self.assertIn("1 · valor maior que a coluna, cortado (o inteiro está no CSV) em import-contacts-from-pessoas.py", self.texto)
+        self.assertNotIn("O banco recusaria", self.texto)
 
 
 class Replicas(unittest.TestCase):

@@ -74,6 +74,22 @@ Servir como **landing page pós-login** do oimpresso — saudação, filtros glo
 
 **Implementado em:** _pendente_ — backlog; ponto de extensão sem nenhum produtor (medido 2026-08-28), rewrite React exige ADR nova
 
+### US-DASH-007 — Os números do Painel da Jana na Visão geral
+
+> status: done · owner: wagner · prioridade: P1
+
+Pedido de [W] em 2026-12-31: "leva os números do Painel para a Visão geral".
+
+**Implementado em:** `app/Services/Dashboard/NumerosDaVisaoGeral.php` · `app/Http/Controllers/HomeController.php` · `resources/js/Pages/Home/_components/AnalisesPainel.tsx`
+
+**Testado em:** `tests/Feature/Home/NumerosDaVisaoGeralTest.php` · `tests/js/visao-geral-recarga-por-loja.test.tsx`
+
+**Aceite:**
+- Ticket médio, Vencido, Melhores clientes, Formas de pagamento e Pararam de comprar aparecem na Visão geral (UC-DASH-24)
+- A soma do período é a mesma do cartão Vendas, e o vencido conta só o que falta receber
+- Clientes, formas e quem parou de comprar exigem `jana.access` e a Jana Pro (UC-DASH-25)
+- Trocar a loja ou o período troca todos os números que dependem dele, sem sobrar número do filtro anterior (UC-DASH-27)
+
 ## Non-Goals (anti-alucinação)
 
 - ❌ NÃO substitui mecanismo `moduleUtil->getModuleData('dashboard_widget')` no Soft
@@ -85,6 +101,10 @@ Servir como **landing page pós-login** do oimpresso — saudação, filtros glo
 
 | Data | Versão | Mudança |
 |---|---|---|
+| 2026-12-31 | 2.1.2 | Os gráficos contam o último dia do ano fiscal inteiro, como o cartão Vendas (UC-DASH-29). |
+| 2026-12-31 | 2.1.1 | Venda sem nada a receber sai de Vencimentos de venda e de Pendências (UC-DASH-26). |
+| 2026-12-31 | 2.1.1 | Trocar a loja ou o período recarrega também a variação, os gráficos e as pendências, e um filtro não apaga o outro (UC-DASH-27). O seletor de loja mostra a loja da URL (UC-DASH-28). |
+| 2026-12-31 | 2.1.0 | Os números do Painel da Jana entram na Visão geral (US-DASH-007). |
 | 2026-08-28 | 2.0.0 | **Blade legado removido** ([W]: "a versão blade vai ter que sumir"). Saem `index.blade.php` (1.436 ln), 8 partials órfãos, `public/js/home.js` + `dist/js/home.js`, `indexLegacy()`, `__chartOptions()`, ramo `?legacy=1` e o banner. Preservados: 4 endpoints AJAX, `/calendar`, customer redirect, os 2 modais de `views/home/`, e Highcharts/`vendor.js` (5 consumidores PHP). |
 | 2026-05-21 | 1.0.0 | Ressuscitar módulo + US-DASH-001 Soft wrapper Inertia entregue (PR #1297). Charts e widgets pluggable preservados via `?legacy=1`. |
 | 2026-04-22 | — | Stub `ausente_branch_atual` criado pelo `module:requirements`. Decisão de ressuscitar/deprecar pendente. |

@@ -128,7 +128,7 @@ function StockTransferCreate({
   // UC-TRCRT-09: o porquê do "Salvar" desativado, escrito (antes o botão só ficava cinza).
   // Só lê os mesmos booleanos que já desativam o botão — nenhuma regra nova.
   const motivosParaSalvar = [
-    ...(origemDestinoIguais ? ['a filial de destino precisa ser diferente da de origem'] : []),
+    ...(origemDestinoIguais ? ['a loja de destino precisa ser diferente da de origem'] : []),
     ...(linhasComErro ? ['corrija as linhas marcadas em vermelho'] : []),
   ];
 
@@ -137,7 +137,7 @@ function StockTransferCreate({
       <PageHeader
         leading={<Truck className="mr-2 inline h-5 w-5 align-middle text-primary" aria-hidden="true" />}
         title="Nova transferência de estoque"
-        subtitle="Leva mercadoria de uma filial para outra. O estoque muda quando a transferência é concluída."
+        subtitle="Leva mercadoria de uma loja para outra. O estoque muda quando a transferência é concluída."
         actions={
           <div className="flex gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => router.visit('/stock-transfers')}>
@@ -201,7 +201,7 @@ function StockTransferCreate({
               <div>
                 <Label htmlFor="tr-origem" className="text-[12px] text-[var(--text-dim)] flex items-center gap-1">
                   <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-border text-foreground text-[10px] font-semibold">DE</span>
-                  Filial origem *
+                  Loja de origem *
                 </Label>
                 <select
                   id="tr-origem"
@@ -210,7 +210,7 @@ function StockTransferCreate({
                   onChange={(e) => trocarOrigem(e.target.value)}
                   required
                 >
-                  <option value="">Selecione filial origem…</option>
+                  <option value="">Selecione a loja de origem…</option>
                   {localOptions.map(([id, name]) => (
                     <option key={id} value={id}>{name}</option>
                   ))}
@@ -220,7 +220,7 @@ function StockTransferCreate({
                 <Label htmlFor="tr-destino" className="text-[12px] text-[var(--text-dim)] flex items-center gap-1">
                   <ArrowRight className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
                   <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-success-soft text-success-fg text-[10px] font-semibold">PARA</span>
-                  Filial destino *
+                  Loja de destino *
                 </Label>
                 <select
                   id="tr-destino"
@@ -229,7 +229,7 @@ function StockTransferCreate({
                   onChange={(e) => form.setData('transfer_location_id', e.target.value)}
                   required
                 >
-                  <option value="">Selecione filial destino…</option>
+                  <option value="">Selecione a loja de destino…</option>
                   {localOptions
                     .filter(([id]) => id !== form.data.location_id)
                     .map(([id, name]) => (

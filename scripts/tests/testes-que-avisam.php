@@ -69,6 +69,6 @@ if ($salvar !== '' && $salvar !== '.') {
 }
 $juntos = $apoio('tests/Feature/Concorrencia/DinheiroEEstoque|tests/Support/(CorridaDeCaixas|CenarioDoDinheiro|TelasJuntas|pedido_em_outro_processo|SuprimentosFixture|OficinaFixture)') ? '.' : $casos(JUNTOS);
 $juntos === '' || $juntos === '.' || $juntos = "/({$juntos})/u";
-$rotas = $texto === null || preg_match('#^(app/Http/Controllers/|Modules/\w+/Http/Controllers/|Modules/\w+/Api/|routes/|Modules/\w+/Routes/|tests/Support/(OutraPessoaAntes|FotoDoBanco|OQueMudou)|tests/Feature/Architecture/(RotaQueGrava|rotas-)|\.github/workflows/testes-que-avisam)#m', $texto) === 1 ? 'sim' : '';
+$rotas = $texto === null || preg_match('#^(app/Http/Controllers/|Modules/\w+/Http/Controllers/|Modules/\w+/Api/|routes/|Modules/\w+/Routes/|tests/Support/(OutraPessoaAntes|AbertasDeProposito|FotoDoBanco|OQueMudou)|tests/Feature/Architecture/(RotaQueGrava|rotas-)|\.github/workflows/testes-que-avisam)#m', $texto) === 1 ? 'sim' : '';
 
 echo "salvar={$salvar}\njuntos={$juntos}\nrotas={$rotas}\nalgo=".($salvar.$juntos.$rotas === '' ? '' : 'sim')."\n";

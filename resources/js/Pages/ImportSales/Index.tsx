@@ -45,7 +45,7 @@ export interface ImportSalesIndexProps {
 
 const PASSOS = [
   'Envie a planilha em Excel (.xlsx) ou CSV, com uma linha por item vendido.',
-  'Na prévia, escolha o local do negócio e por qual coluna agrupar as linhas em vendas.',
+  'Na prévia, escolha a loja e por qual coluna agrupar as linhas em vendas.',
   'Mapeie as colunas com os campos de venda — a prévia já chega pré-mapeada por semelhança de nome.',
   'Confira as linhas antes de enviar: a venda importada nasce finalizada, baixa estoque e cria o cliente que não existir.',
 ];

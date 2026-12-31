@@ -77,7 +77,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
-    <CampoFiltro rotulo={rotulo} largura="w-52">
+    <CampoFiltro rotulo={rotulo} largura={filtros[campo] ? 'w-52' : 'w-52 print:hidden'}>
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v, ...(campo === 'category_id' ? { sub_category_id: '' } : {}) })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -132,12 +132,12 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
   return (
     <>
       <div data-contract="header">
-        <PageHeader title="Relatório de estoque" subtitle="Quanto há de cada produto em cada local e quanto vale" />
+        <PageHeader title="Relatório de estoque" subtitle="Quanto há de cada produto em cada loja e quanto vale" />
       </div>
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
-          {filtro('Local', 'Todos os locais', locais, 'location_id')}
+          {filtro('Loja', 'Todas as lojas', locais, 'location_id')}
           {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
           {subcategorias.length > 0 ? filtro('Subcategoria', 'Todas as subcategorias', subcategorias, 'sub_category_id') : null}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
@@ -153,7 +153,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
             <span id="estoque-busca-dica" className="text-[11px] text-muted-foreground print:hidden">Enter para buscar em todas as páginas</span>
           </CampoFiltro>
           {mostra_fabricacao ? (
-            <CampoFiltro rotulo="Fabricação" largura="w-52">
+            <CampoFiltro rotulo="Fabricação" largura={filtros.only_mfg_products === '1' ? 'w-52' : 'w-52 print:hidden'}>
               <Select value={filtros.only_mfg_products === '1' ? '1' : TODOS} onValueChange={v => navegar({ only_mfg_products: v === TODOS ? '' : v })}>
                 <SelectTrigger aria-label="Fabricação"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -174,14 +174,14 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
 
         <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
-            <caption className="sr-only">Estoque por produto e local, página {paginacao.atual}</caption>
+            <caption className="sr-only">Estoque por produto e loja, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
                 <RelatoriosColunaOrdenavel rotulo="SKU" coluna="sku" ordem={filtros.ordem} direcao={filtros.direcao} onOrdenar={ordenar} />
                 <RelatoriosColunaOrdenavel rotulo="Produto" coluna="produto" ordem={filtros.ordem} direcao={filtros.direcao} onOrdenar={ordenar} />
                 {temVariacao ? <th scope="col" className={`${th} text-left`}>Variação</th> : null}
                 <th scope="col" className={`${th} text-left`}>Categoria</th>
-                <th scope="col" className={`${th} text-left`}>Local</th>
+                <th scope="col" className={`${th} text-left`}>Loja</th>
                 {mostra_preco ? <th scope="col" className={`${th} text-right whitespace-nowrap`}>Preço de venda</th> : null}
                 <th scope="col" className={`${th} text-right`}>Estoque</th>
                 {mostra_valor ? (
@@ -248,7 +248,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
                 </span>
               </Stack>
             ))}
-            <p data-contract="nota-dos-totais" className="basis-full text-[11px] text-muted-foreground">Soma só desta página, pelo saldo de cada local: o que já chegou menos o que saiu.</p>
+            <p data-contract="nota-dos-totais" className="basis-full text-[11px] text-muted-foreground">Soma só desta página, pelo saldo de cada loja: o que já chegou menos o que saiu.</p>
           </Inline>
         </div>
 

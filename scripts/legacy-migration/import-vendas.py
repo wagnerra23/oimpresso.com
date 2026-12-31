@@ -66,6 +66,7 @@ except ImportError:
 
 from lib.firebird_reader import firebird_connect, query  # noqa: E402
 from lib import sync_checkpoint as sc  # noqa: E402
+from lib.lojas import AJUDA_LOJAS, LojaRecusada, lojas_da_carga, mapa_de_lojas  # noqa: E402
 from lib.usuario import UsuarioForaDaEmpresa, created_by_do_ambiente, usuario_da_empresa  # noqa: E402
 
 try:
@@ -339,6 +340,7 @@ def main() -> int:
     parser.add_argument("--path-override", help="caminho do .FDB quando a máquina não tem o alias (ex.: servidor:D:\\...\\BANCO.FDB)")
     parser.add_argument("--codempresa", type=int, default=None,
                         help="só as vendas desta CODEMPRESA do Delphi (banco com mais de uma empresa)")
+    parser.add_argument("--lojas", type=mapa_de_lojas, help=AJUDA_LOJAS)
     parser.add_argument("--target-business", type=int, required=True, help="business_id alvo")
     parser.add_argument(
         "--target",
@@ -390,6 +392,11 @@ def main() -> int:
         print(f"  Filtro DT_EMISSAO    : [{args.start_date or '-inf'} .. {args.end_date or '+inf'}]")
     if args.limit:
         print(f"  Limit rows           : {args.limit}")
+    try:
+        lojas = lojas_da_carga(args, pymysql)
+    except LojaRecusada as e:
+        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+        return 2
 
     stats = {
         "lidos": 0,
@@ -451,6 +458,9 @@ def main() -> int:
         lido_ate = sc.hora_do_delphi(fb_con) if args.delta_since_last_sync else None
         # Adapter: cols presentes nesta versão
         cols_existentes_venda = get_existing_cols(fb_con, "VENDA")
+        if lojas.falta_coluna(cols_existentes_venda, "VENDA"):
+            return 2
+        lojas.ler_repetidos(fb_con, "VENDA")
         cols_ausentes = [c for c in COLS_CANONICAS if c not in cols_existentes_venda]
         print(f"[Adapter] VENDA cols presentes: {len(cols_existentes_venda)} · canônicas pedidas: {len(COLS_CANONICAS)} · ausentes: {len(cols_ausentes)}")
         if cols_ausentes:
@@ -549,7 +559,7 @@ def main() -> int:
             params.append(sc.ler_mudancas_desde(delta_since))
         where_clause = ("WHERE " + " AND ".join(where_parts)) if where_parts else ""
 
-        select_clause = build_adapted_select(cols_existentes_venda, COLS_CANONICAS)
+        select_clause = build_adapted_select(cols_existentes_venda, COLS_CANONICAS) + (", P.CODEMPRESA" if lojas else "")
         first_clause = f"FIRST {args.limit}" if args.limit > 0 else ""
         sql = f"""
             SELECT {first_clause} {select_clause}
@@ -574,19 +584,19 @@ def main() -> int:
 
         try:
             batch_count = 0
-            linhas = cur.fetchall()
+            linhas = list(lojas.linhas(cur.fetchall(), col_names, "VENDA"))
             reabririam: set[str] = set()  # pagas no oimpresso e em aberto no Delphi
             if con:
                 with con.cursor() as rcur:
                     rcur.execute(
-                        "SELECT ref_no FROM transactions WHERE business_id=%s AND type='sell' "
+                        f"SELECT ref_no{', location_id' if lojas else ''} FROM transactions WHERE business_id=%s AND type='sell' "
                         "AND payment_status IN ('paid', 'partial') AND ref_no IS NOT NULL",
                         (args.target_business,),
                     )
-                    recebidas = {str(r["ref_no"]) for r in rcur.fetchall()}
+                    recebidas = {lojas.chave(r["ref_no"], r.get("location_id")) for r in rcur.fetchall()}
                 for row in linhas:
                     v = dict(zip(col_names, row))
-                    ref = str(v["CODIGO"]).strip()
+                    ref = lojas.chave(str(v["CODIGO"]).strip(), lojas.loja(v.get("CODEMPRESA")))
                     if ref in recebidas and derive_payment_status(v) == "due":
                         reabririam.add(ref)
                 if reabririam:
@@ -599,6 +609,9 @@ def main() -> int:
                 data, audit = map_venda_to_transaction(
                     venda, args.target_business, vehicle_lookup, contact_lookup, args.created_by
                 )
+                loja = lojas.loja(venda.get("CODEMPRESA"))
+                if lojas:
+                    data["location_id"] = audit["location_id"] = loja
                 audit_records.append(audit)
                 stats["sem_data"] = stats.get("sem_data", 0) + int(audit["sem_data"])
 
@@ -635,12 +648,13 @@ def main() -> int:
 
                     assert con is not None
                     data_filtered = {k: v for k, v in data.items() if v is not None}
+                    na_loja, da_loja = lojas.filtro(data["ref_no"], loja)
                     with con.cursor() as wcur:
                         wcur.execute(
                             # Só venda: compra (ou outro tipo) com o mesmo número não pode ser
                             # sobrescrita pelos dados desta venda.
-                            "SELECT id FROM transactions WHERE business_id=%s AND ref_no=%s AND type='sell' LIMIT 1",
-                            (args.target_business, data["ref_no"]),
+                            "SELECT id FROM transactions WHERE business_id=%s AND ref_no=%s AND type='sell'" + na_loja + " LIMIT 1",
+                            (args.target_business, data["ref_no"], *da_loja),
                         )
                         existing = wcur.fetchone()
                         if existing:
@@ -649,7 +663,7 @@ def main() -> int:
                                 if k not in ("business_id", "type", "ref_no", "created_by")
                                 and not (k == "transaction_date" and audit["sem_data"])
                                 and not (k == "payment_status" and args.preservar_recebidas
-                                         and data["ref_no"] in reabririam)
+                                         and lojas.chave(data["ref_no"], loja) in reabririam)
                             }
                             set_clause = ", ".join(f"{k}=%s" for k in update_fields)
                             wcur.execute(
@@ -687,7 +701,7 @@ def main() -> int:
                         args.sync_type,
                         rows_processed=stats["inserts"] + stats["updates"],
                         lido_ate=lido_ate,
-                        completa=not args.limit and not stats["skipped_no_contact"],
+                        completa=not args.limit and not stats["skipped_no_contact"] and not lojas.fora,
                     )
                     con.commit()
                 except Exception as e:
@@ -711,6 +725,7 @@ def main() -> int:
             if con:
                 con.close()
 
+    lojas.relatar(stats, args.output_dir, "vendas", args.target_business)
     # Output dry-run SQL
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)

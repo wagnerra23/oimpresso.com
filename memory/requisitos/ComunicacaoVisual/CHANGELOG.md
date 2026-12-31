@@ -6,6 +6,12 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-31 — aviso da instalação com função própria
+
+### Added
+
+- "Avisar a instalação" (US-COMVIS-090): a empresa pode desligar o WhatsApp que sai ao marcar e ao concluir a instalação. Segue ligado em quem já o usava; nasce desligado em quem tinha desligado o aviso de pronto.
+
 ## [Unreleased] - 2026-12-30 — funções da gráfica ligadas em quem tem o pacote
 
 ### Changed

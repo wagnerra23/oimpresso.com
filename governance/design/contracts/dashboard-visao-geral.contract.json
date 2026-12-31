@@ -64,6 +64,20 @@
       ]
     },
     {
+      "id": "analises",
+      "copy": [
+        "Vencido",
+        "Melhores clientes",
+        "Formas de pagamento",
+        "Pararam de comprar"
+      ],
+      "estados": [
+        "default",
+        "vazio",
+        "carregando"
+      ]
+    },
+    {
       "id": "grades",
       "copy": [
         "clique para abrir o detalhe"
@@ -81,6 +95,7 @@
     "contrapartidas",
     "pendencias",
     "graficos",
+    "analises",
     "grades"
   ]
 }

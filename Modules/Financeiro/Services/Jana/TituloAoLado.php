@@ -46,9 +46,27 @@ final class TituloAoLado implements FichaAoLado
             caminho: $receber ? 'Finanças › Contas a receber' : 'Finanças › Contas a pagar',
             titulo: $numero === '' ? 'Título' : "Título {$numero}",
             campos: Ficha::campos($campos),
-            href: '/financeiro/unificado?'.http_build_query(array_filter(['lente' => $t->tipo, 'busca' => $numero])),
+            href: self::endereco($t, $numero),
             rotuloDoLink: $receber ? 'Abrir em Contas a receber' : 'Abrir em Contas a pagar',
         );
+    }
+
+    /**
+     * A lista abre no mês corrente e esconde o cancelado: título que vence em outro mês leva o próprio vencimento
+     * como intervalo, e o cancelado leva "Arquivados" (senão o link abriria uma lista vazia).
+     */
+    private static function endereco(Titulo $t, string $numero): string
+    {
+        $filtros = array_filter(['lente' => $t->tipo, 'busca' => $numero]);
+        if (! $t->vencimento->isSameMonth(now())) {
+            $dia = $t->vencimento->toDateString();
+            $filtros += ['data_inicio' => $dia, 'data_fim' => $dia];
+        }
+        if ($t->status === 'cancelado') {
+            $filtros['arquivados'] = 1;
+        }
+
+        return '/financeiro/unificado?'.http_build_query($filtros);
     }
 
     private static function situacao(string $status): string

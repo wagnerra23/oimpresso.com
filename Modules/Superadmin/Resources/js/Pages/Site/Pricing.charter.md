@@ -28,8 +28,8 @@ Expõe os planos do produto pra prospect decidir. O visitante compara os planos 
 
 ## Goals — Features (faz)
 - Mostra o valor só quando há pacote público em Superadmin › Pacotes; sem pacote, `Sob consulta`. O valor nunca fica no código.
-- Renderiza `PricingTiers` (recebe `packages`) + linha de confiança (suporte humano/LGPD/cancelamento) + `PricingFaq`.
-- CTA final: `Agendar demonstração` e `Tirar uma dúvida` → `/c/contact-us`.
+- Renderiza `PricingTiers` (recebe `packages`) + linha de confiança (atendimento em português/proposta detalhada/implantação acompanhada) + `PricingFaq`.
+- CTA final: `Agendar demonstração` → `/c/contact-us` e `Ver recursos` → `/#recursos`.
 
 ---
 

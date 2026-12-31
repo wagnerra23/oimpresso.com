@@ -140,6 +140,9 @@ final class NotaDeOperacao
 
         $config = NfeBusinessConfig::where('business_id', $businessId)->first();
         $normal = $emitente['crt'] !== null ? $emitente['crt'] === 3 : in_array($config?->regime, ['lucro_presumido', 'lucro_real'], true);
+        // R-NFE-049: acima do sublimite (CRT 2) o ICMS vai com CST; o PIS e a COFINS seguem os do Simples.
+        $crtDaNota = $this->nfe->crtDaNota($business, $emitente['emit']);
+        $usaCst = $normal || $crtDaNota === 2;
         $cfop = $op['cfop'] === null ? null : CatalogoDeOperacoes::cfop($op['cfop'], $op['entrada'], $mesmaUf, $fabricado);
         // As contas da importação e da Zona Franca são da lei, não da natureza cadastrada.
         $natureza = $cfop === null || in_array($chave, ['importacao', 'zona_franca'], true) ? null : NfeOperacaoFiscal::where('business_id', $businessId)->where('ativa', true)->whereNotNull('config_tela')
@@ -150,7 +153,7 @@ final class NotaDeOperacao
             linhas: $linhas, valorNota: $total, frete: 0.0,
             ncmDefault: (string) ($config?->tributacao_default['ncm_default'] ?? $business->ncm_padrao ?? ''),
             motor: $this->motor, businessId: $businessId, ufOrigem: $emitente['uf'], ufDestino: $op['exterior'] ? $emitente['uf'] : $dest['uf'],
-            crtEmitente: $emitente['crt'], operacaoId: $natureza?->id,
+            crtEmitente: $emitente['crt'], operacaoId: $natureza?->id, crtDaNota: $crtDaNota,
         );
         if ($cfop !== null) {
             $itens['dets'] = NfeService::comCfop($itens['dets'], $cfop);
@@ -161,11 +164,11 @@ final class NotaDeOperacao
             unset($det);
         }
         if ($natureza === null) {
-            $itens = $op['imposto'] ? $itens : self::semImposto($itens, $normal, (string) $op['cst'], $op['csosn'], $op['pc']);
+            $itens = $op['imposto'] ? $itens : self::semImposto($itens, $usaCst, (string) $op['cst'], $op['csosn'], $op['pc'] ?? ($normal ? '08' : '49'));
             $itens = $op['ibs'] ? $itens : self::semIbsCbs($itens, $op['classe']);
         }
         if ($chave === 'importacao') {
-            $itens = OperacaoEspecial::importacao($itens, $this->pedidos($pedido), $extra, $normal, $fabricado);
+            $itens = OperacaoEspecial::importacao($itens, $this->pedidos($pedido), $extra, $usaCst, $fabricado);
         } elseif ($chave === 'zona_franca') {
             $dest['isuf'] = (string) preg_replace('/\D/', '', OperacaoEspecial::obrigatorio($extra, 'suframa', 'a inscrição do cliente na SUFRAMA'));
             if (! in_array(strlen($dest['isuf']), [8, 9], true)) {
@@ -191,12 +194,11 @@ final class NotaDeOperacao
      * @param array{dets:list<array<string,mixed>>,total:array<string,float>} $itens
      * @return array{dets:list<array<string,mixed>>,total:array<string,float>}
      */
-    private static function semImposto(array $itens, bool $normal, string $cst, string $csosn = '400', ?string $pc = null): array
+    private static function semImposto(array $itens, bool $usaCst, string $cst, string $csosn, string $pc): array
     {
-        $pc ??= $normal ? '08' : '49'; // sem incidência no regime normal; outras saídas no Simples
         foreach ($itens['dets'] as &$det) {
             $det = [
-                'icms'   => ['cst_csosn' => $normal ? $cst : $csosn, 'orig' => $det['icms']['orig'] ?? 0, 'vbc' => 0.0, 'picms' => 0.0, 'vicms' => 0.0, 'pred_bc' => 0.0, 'st' => null],
+                'icms'   => ['cst_csosn' => $usaCst ? $cst : $csosn, 'orig' => $det['icms']['orig'] ?? 0, 'vbc' => 0.0, 'picms' => 0.0, 'vicms' => 0.0, 'pred_bc' => 0.0, 'st' => null],
                 'pis'    => ['cst' => $pc, 'vbc' => 0.0, 'ppis' => 0.0, 'vpis' => 0.0],
                 'cofins' => ['cst' => $pc, 'vbc' => 0.0, 'pcofins' => 0.0, 'vcofins' => 0.0],
                 'ipi'    => null, 'difal' => null, 'cbenef' => null,
@@ -437,7 +439,7 @@ final class NotaDeOperacao
     {
         $e = $local > 0 ? $this->nfe->resolverEmitente($business, $local, '55')['emit'] : [];
         if ($e === [] || $e['cnpj'] === ($emitente['emit']['cnpj'] ?? preg_replace('/\D/', '', (string) $business->cnpj))) {
-            throw new RuntimeException('Escolha uma filial com CNPJ próprio, cadastrada como local emissor.');
+            throw new RuntimeException('Escolha uma loja com CNPJ próprio, cadastrada para emitir nota.');
         }
 
         return ['cnpj' => $e['cnpj'], 'nome' => mb_substr($e['razao_social'], 0, 60), 'ind_ie_dest' => '1', 'ie' => preg_replace('/\D/', '', $e['ie']), 'logradouro' => $e['logradouro'],

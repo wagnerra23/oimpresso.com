@@ -4,12 +4,14 @@ casos: Saúde do MCP · Scorecard Facts+Checks · /team-mcp/scorecard
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-31"
 ---
 
 # Casos de uso — /team-mcp/scorecard
 
 > **Status:** ✅ passa (provado por teste) · 🧪 em teste (Pest escrito, aguarda run verde) · ⬜ não verificado · ❌ quebrou.
+
+> **Revalidação 2026-12-31 (G-6).** Desde 2026-12-22 a tela mudou só no `layout`: o título virou "Saúde do sistema" e a trilha, "Manutenção › Saúde do sistema" (#12994, #13314). Facts, checks, semáforo, erro e recarga são os mesmos. UC-SC-01 a 05 e 07 a 09 reconferidos contra a tela, o builder e os testes: seguem valendo. No manifesto de 2026-12-31 só UC-SC-02 e 09 têm veredito (pass); os outros seis continuam sem lane, como diz a nota do UC-SC-08.
 
 > **Revalidação 2026-09-02** (`last_run` bumpado por G-6, [PR #6570](https://github.com/wagnerra23/oimpresso.com/pull/6570)).
 > A tela mudou em **1 linha**: o glifo `⚠` do parágrafo de aviso (`mcp_audit_log ausente / Rodar
@@ -51,9 +53,9 @@ O builder só expõe pontos atuais (sem série). A tela NÃO renderiza sparkline
 
 > **Rebaixado de `UC-SC-06` em 2026-10-07 (playbook Forja thread 03).** Mesmo destino do gêmeo `UC-FORJA-06`, rebaixado em 2026-07-27 (#4879) e ratificado no [SDD do hub §6.5](../../../../../../../memory/requisitos/TeamMcp/SDD-tela-hub-team-mcp-v1.0.md): conformidade não é caso de uso, o critério de aceite é "gate X verde", e um teste que reafirmasse isso seria régua paralela (proibicoes.md §5, 2026-07-09). O SDD registrou a incoerência entre os gêmeos no §9.3 e a deixou "pra corrida que tratar o Scorecard" — é esta.
 >
-> **Medido antes de rebaixar:** `eslint` no `Index.tsx` em 2026-10-07 deu **0 violação de cor crua e 0 de `rounded-xl`**, e **1** `ds/*` de outro eixo — `ds/no-db-jargon-in-ui` na linha 168 (o aviso *"mcp_audit_log ausente / mcp_tokens ausente / Rodar migrations"*), já absorvido na catraca (`config/eslint-baseline.json`: `team-mcp/Scorecard/Index.tsx|no-restricted-syntax: 1`). A redação antiga dizia **"= 0 `ds/*`"** e estava falsa por causa dele. Fica como item de backlog abaixo, não como UC.
+> **Medido antes de rebaixar:** `eslint` no `Index.tsx` em 2026-10-07 deu **0 violação de cor crua e 0 de `rounded-xl`**, e **1** `ds/*` de outro eixo — `ds/no-db-jargon-in-ui` na linha 162 (o aviso *"mcp_audit_log ausente / mcp_tokens ausente / Rodar migrations"*), já absorvido na catraca (`config/eslint-baseline.json`: `team-mcp/Scorecard/Index.tsx|no-restricted-syntax: 1`). A redação antiga dizia **"= 0 `ds/*`"** e estava falsa por causa dele. Fica como item de backlog abaixo, não como UC.
 
-- **[BACKLOG] Aviso de schema ausente em linguagem de negócio** — a linha 168 mostra nome de tabela cru (`mcp_audit_log`, `mcp_tokens`) ao superadmin. Trocar pela frase de negócio zera a única entrada desta tela na catraca `ds/*`. Copy é decisão de quem mexer na tela.
+- **[BACKLOG] Aviso de schema ausente em linguagem de negócio** — a linha 162 mostra nome de tabela cru (`mcp_audit_log`, `mcp_tokens`) ao superadmin. Trocar pela frase de negócio zera a única entrada desta tela na catraca `ds/*`. Copy é decisão de quem mexer na tela.
 
 ## UC-SC-07 — Read-only (a tela não muta nada)
 Status: 🧪 (1 teste de `ScorecardContratoTest` cita este UC — toda rota `team-mcp.scorecard.*` é GET-only, lido do registro de rotas. Roda em qualquer driver.)
@@ -65,7 +67,7 @@ Status: 🧪 (2 testes de `ScorecardContratoTest` citam este UC, em duas forças
 `/team-mcp/scorecard` exige login + `jana.mcp.usage.all` (mesma do TeamController). Repo-wide cross-business intencional (ADR 0093) pro superadmin ver saúde global.
 **Pronto quando:** usuário sem `jana.mcp.usage.all` recebe 403.
 
-> ⚠️ **Este arquivo de teste ainda não tem lane** (2026-07-28). `ScorecardContratoTest.php` **não está** em `.github/ci-sqlite-pest.list` nem no `forja-pest.yml` — as duas são allowlists explícitas, e o chip que escreveu estes testes é proibido de editar arquivo global. Enquanto a entrada não for consolidada pelo parent, estes UC são **"verde impossível"**: o teste existe e não roda. Linhas reportadas na devolutiva do chip.
+> ⚠️ **Este arquivo de teste ainda não tem lane** (2026-07-28; reconferido em 2026-12-31, continua fora das duas listas). `ScorecardContratoTest.php` **não está** em `.github/ci-sqlite-pest.list` nem no `forja-pest.yml` — as duas são allowlists explícitas, e o chip que escreveu estes testes é proibido de editar arquivo global. Enquanto a entrada não for consolidada pelo parent, estes UC são **"verde impossível"**: o teste existe e não roda. Linhas reportadas na devolutiva do chip.
 
 ## UC-SC-09 — Sem checks, estado vazio; defer que falha vira erro
 Status: 🧪 (2 testes citam este UC em [`ForjaGapsScorecardEstadosTest.php`](../../../../../Tests/Feature/ForjaGapsScorecardEstadosTest.php) — com `checks = []` a tela mostra "Nenhum check configurado." em vez de "0 de 0 checks falhando"; se o request deferido falhar (evento de erro do Inertia ou 30s sem resposta), sai de "Carregando…" para "Não foi possível carregar os checks." com "Tentar de novo". Perna de **registro** (lê o `.tsx`, qualquer driver): prova que o mecanismo está na tela, não o render — a tela não tem E2E. Achado do scorecard da thread 04 (playbook Forja, thread 08 PR-b).)

@@ -98,13 +98,13 @@ const PREFIXOS: [string, string][] = [['purchase', 'Compra'], ['purchase_return'
   ['purchase_requisition', 'Requisição de compra'], ['purchase_order', 'Ordem de compra'], ['stock_transfer', 'Transferência de estoque'],
   ['stock_adjustment', 'Ajuste de estoque'], ['sell_return', 'Devolução de venda'], ['expense', 'Despesa'], ['contacts', 'Contatos'],
   ['purchase_payment', 'Pagamento de compra'], ['sell_payment', 'Pagamento de venda'], ['expense_payment', 'Pagamento de despesa'],
-  ['business_location', 'Local comercial'], ['username', 'Usuário'], ['subscription', 'Assinatura'], ['draft', 'Rascunho'], ['sales_order', 'Pedido de venda']];
+  ['business_location', 'Loja'], ['username', 'Usuário'], ['subscription', 'Assinatura'], ['draft', 'Rascunho'], ['sales_order', 'Pedido de venda']];
 // Rótulos (`custom_labels`): [grupo, título, quantos, prefixo da chave, chaves de flag por campo].
 const ROTULOS: [string, string, number, string, [string, string][]][] = [
   ['payments', 'Formas de pagamento personalizadas', 7, 'custom_pay_', []],
   ['contact', 'Campos do contato', 10, 'custom_field_', []],
   ['product', 'Campos do produto', 20, 'custom_field_', []],
-  ['location', 'Campos do local comercial', 4, 'custom_field_', []],
+  ['location', 'Campos da loja', 4, 'custom_field_', []],
   ['user', 'Campos do usuário', 4, 'custom_field_', []],
   ['purchase', 'Campos da compra', 4, 'custom_field_', [['required', 'obrigatório']]],
   ['purchase_shipping', 'Campos do frete da compra', 5, 'custom_field_', [['required', 'obrigatório']]],
@@ -115,7 +115,7 @@ const ROTULOS: [string, string, number, string, [string, string][]][] = [
 const TIPO_CAMPO: Lista = { text: 'Texto', date: 'Data', dropdown: 'Lista' };
 // Rótulos: nome de cada campo e nota do grupo, com o texto do protótipo.
 const ROTULO_CAMPO: Record<string, string> = {
-  payments: 'Personalizada', contact: 'Contato · campo', product: 'Produto · campo', location: 'Local · campo',
+  payments: 'Personalizada', contact: 'Contato · campo', product: 'Produto · campo', location: 'Loja · campo',
   user: 'Usuário · campo', purchase: 'Compra · campo', purchase_shipping: 'Frete da compra · campo', sell: 'Venda · campo',
   shipping: 'Frete da venda · campo', types_of_service: 'Serviço · campo',
 };

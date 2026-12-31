@@ -8,6 +8,39 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Certificado por loja (US-NFE-078, parte) — 2026-12-31
+
+- A loja emissora com CNPJ de outra raiz assina, cancela, corrige, inutiliza, busca as notas recebidas e responde ao fornecedor com o
+  certificado dela, no ambiente dela. Sem o certificado, a nota é recusada antes de gastar número (R-NFE-053).
+- Comandos: `nfe:loja-emissora` cadastra a loja; `nfe:receber-certificado --loja` recebe o certificado. Os dois só conferem sem `--gravar`.
+- Repetir `nfe:loja-emissora` muda só o que foi informado, e trocar o ambiente com nota sem resposta da SEFAZ é recusado. O mesmo vale para
+  `rb:configurar-nfse-cobranca`: município, CNAE, NBS e inscrição não informados ficam como estão.
+- Muda para quem já tem filial emissora: cancelar e corrigir a nota da filial passa a falar com o CNPJ e o estado dela (falava com os da
+  matriz), e o XML do fornecedor emitido para a filial passa a ser aceito. Empresa sem loja emissora não muda.
+- Prova: `NfeCertificadoDaLojaTest`.
+
+### Empresa acima do sublimite do Simples (CRT 2) — 2026-12-31
+
+- A empresa com CRT 2 e CST cadastrado emite com o CST, a base e o ICMS do regime normal. Antes a nota de venda não montava, e a
+  devolução ao fornecedor, a nota sem venda e o rascunho saíam com CSOSN (rejeição 591).
+- CRT 1, 3 e 4 não mudam. CRT 2 com só CSOSN cadastrado sai como antes, com o aviso da conferência da Tributação.
+- Natureza de operação: em CRT 2 a tela mostra o CST do ICMS e, no PIS e na COFINS, os códigos do Simples, porque só o ICMS e o ISS saem
+  do DAS. A natureza salva quando a tela mostrava só o CSOSN é recusada na nota, com o motivo, até alguém conferir o CST e salvar; na
+  lista ela aparece com pendência. Com lojas em regimes diferentes, a tela mostra os códigos de cada um.
+- A nota sem venda (remessa, consignação, importação), o ST da venda e a nota da cobrança recorrente usam o mesmo regime da nota, e os
+  avisos da Tributação deixam de pedir CSOSN a quem está em CRT 2.
+- Prova: `NfeSimplesOutroEstadoTest`, `NfeAcimaDoSublimiteTest`, `NaturezaAcimaDoSublimiteTest`, `TransporteEmissaoTest`.
+
+### Do Espírito Santo sai 12%, e a NFS-e do Simples leva IBS e CBS só em março — 2026-12-31
+
+- **ICMS interestadual:** a venda do Espírito Santo para outro estado é 12% para qualquer destino (Lei 7.000/2001 do ES, art. 20, II, "a").
+  A tabela trazia 7% em 20 destinos. `php artisan fiscal:icms-do-es` conta as empresas e as notas que saíram assim; `--gravar` acerta
+  as linhas que vieram da nossa tabela, depois de perguntar; `--desfazer` volta. Nota autorizada não muda (R-NFE-021).
+- **NFS-e do Simples:** a classificação do IBS e da CBS passa a ir na competência 03/2027, e não em 01/2027, em todos os subitens
+  (`nfse.ibscbs_simples_desde`; Ato Conjunto RFB/CGIBS 27/2026, que mudou o art. 1º, § 1º, do nº 4). UC-NFSEM-11.
+- **Quem optou por pagar o IBS e a CBS por fora do DAS:** função `nfse_por_fora`, desligada; com ela a NFS-e leva a classificação desde 01/01/2027.
+- **`fiscal:icms-do-es`:** conta à parte as empresas de fora do ES que compram de lá, porque a mesma linha entra na diferença de ICMS da compra.
+
 ### Imposto antigo aposentado — 2026-12-28
 
 - O imposto do UltimatePOS (`tax_rates`) sai do produto, da venda, da compra, da despesa, das configurações e do menu. Só aparece

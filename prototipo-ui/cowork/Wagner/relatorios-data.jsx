@@ -199,7 +199,7 @@ const totais = (cols, rows) => {
 
 // ─────────── Filtros (exatamente os `Form::label` de cada blade) ───────────
 const F = {
-  local: { label: "Local", opts: ["Todos"].concat(LOCAIS) },
+  local: { label: "Loja", opts: ["Todos"].concat(LOCAIS) },
   cliente: { label: "Cliente", opts: ["Todos"].concat(CLIENTES) },
   fornecedor: { label: "Fornecedor", opts: ["Todos"].concat(FORNECEDORES) },
   contatoTipo: { label: "Tipo", opts: ["Todos", "Cliente", "Fornecedor", "Cliente e fornecedor"] },
@@ -246,7 +246,7 @@ const A = {
 
 // ─────────── Catálogo ───────────
 const REPORTS = [
-  { id: "profit_loss", label: "Lucros e perdas", legado: "Relatório de lucros / perdas", blade: "report/profit_loss.blade.php", grupo: "Financeiro", desc: "Estoque inicial e final, compras, vendas, despesas — e o lucro que sobra, quebrado por produto, categoria, marca, local, fatura, data, cliente e dia da semana.", filtros: ["local"], kind: "resumo",
+  { id: "profit_loss", label: "Lucros e perdas", legado: "Relatório de lucros / perdas", blade: "report/profit_loss.blade.php", grupo: "Financeiro", desc: "Estoque inicial e final, compras, vendas, despesas — e o lucro que sobra, quebrado por produto, categoria, marca, loja, fatura, data, cliente e dia da semana.", filtros: ["local"], kind: "resumo",
     resumo: { esq: { titulo: "Entradas do período", linhas: [["Estoque inicial (por custo)", 184320], ["Estoque inicial (por venda)", 268400], ["Total de compras (s/ imposto e desconto)", 96420], ["Total de ajuste de estoque", 3180], ["Total de despesas", 28740], ["Frete de compra", 2140], ["Despesas adicionais de compra", 860], ["Frete de transferência", 420], ["Total de descontos em vendas", 6180], ["Total de devoluções de venda", 4260]] },
       dir: { titulo: "Saídas do período", linhas: [["Estoque final (por custo)", 171640], ["Estoque final (por venda)", 249180], ["Total de vendas (s/ imposto e desconto)", 214860], ["Frete de venda", 5320], ["Despesas adicionais de venda", 1180], ["Total de estoque recuperado", 1960], ["Total de devoluções de compra", 2340], ["Total de descontos em compras", 1120], ["Arredondamentos de venda", 42]] },
       fecho: [] },
@@ -254,7 +254,7 @@ const REPORTS = [
       { key: "produtos", label: "Por produto", cols: [t("produto", "Produto"), m("lucro", "Lucro bruto", 9800)], acoes: [A.verProduto] },
       { key: "categorias", label: "Por categoria", cols: [t("categoria", "Categoria"), m("lucro", "Lucro bruto", 18400)] },
       { key: "marcas", label: "Por marca", cols: [t("marca", "Marca"), m("lucro", "Lucro bruto", 14200)] },
-      { key: "locais", label: "Por local", cols: [t("local", "Local"), m("lucro", "Lucro bruto", 46000)] },
+      { key: "locais", label: "Por loja", cols: [t("local", "Loja"), m("lucro", "Lucro bruto", 46000)] },
       { key: "fatura", label: "Por fatura", cols: [kk("fatura", "Nº da fatura"), m("lucro", "Lucro bruto", 2400)], acoes: [A.verVenda] },
       { key: "data", label: "Por data", cols: [d("data", "Data"), m("lucro", "Lucro bruto", 4100)] },
       { key: "cliente", label: "Por cliente", cols: [t("cliente", "Cliente"), m("lucro", "Lucro bruto", 8600)], acoes: [A.verContato] },
@@ -299,35 +299,35 @@ const REPORTS = [
 
   { id: "register_report", label: "Caixa (registro)", legado: "Relatório de registro", blade: "report/register_report.blade.php", grupo: "Financeiro", desc: "Abertura e fechamento de caixa por operador, com o total por meio de recebimento.", filtros: ["usuario", "statusCaixa"], kind: "tabela",
     acoes: [A.verCaixa, A.imprimirLinha],
-    cols: [d("abertura", "Abertura"), d("fechamento", "Fechamento"), t("local", "Local"), t("usuario", "Operador"), m("cartao", "Cartão", 3200), m("cheque", "Cheque", 800), m("dinheiro", "Dinheiro", 2400), m("transferencia", "Transferência", 1900), m("adiantamento", "Adiantamento", 600), m("outros", "Outros", 400), m("total", "Total", 9300)], n: 8 },
+    cols: [d("abertura", "Abertura"), d("fechamento", "Fechamento"), t("local", "Loja"), t("usuario", "Operador"), m("cartao", "Cartão", 3200), m("cheque", "Cheque", 800), m("dinheiro", "Dinheiro", 2400), m("transferencia", "Transferência", 1900), m("adiantamento", "Adiantamento", 600), m("outros", "Outros", 400), m("total", "Total", 9300)], n: 8 },
 
   { id: "sales_representative", label: "Agente comercial", legado: "Relatório do Agente Comercial", blade: "report/sales_representative.blade.php", grupo: "Comercial", desc: "A conta do vendedor: vendas atribuídas, comissão apurada, despesas lançadas e pagamentos que entraram com comissão.", filtros: ["agente", "local"], kind: "abas",
     tabs: [
-      { key: "vendas", label: "Vendas", cols: [d("data", "Data"), kk("fatura", "Nº da fatura"), t("cliente", "Cliente"), t("local", "Local"), s("status", "Status de pgto."), m("total", "Total"), m("pago", "Total pago", 2000), m("saldo", "Total restante", 800)], acoes: [A.verVenda] },
-      { key: "comissao", label: "Comissão", cols: [d("data", "Data"), kk("fatura", "Nº da fatura"), t("cliente", "Cliente"), t("local", "Local"), s("status", "Status de pgto."), m("total", "Total"), m("comissao", "Comissão", 180), m("saldo", "Restante", 800)], acoes: [A.verVenda] },
-      { key: "despesas", label: "Despesas", cols: [d("data", "Data"), kk("ref", "Ref."), t("catDespesa", "Categoria"), t("local", "Local"), s("status", "Status de pgto."), m("total", "Total", 1200), t("despesaPara", "Despesa para"), t("nota", "Observação")] },
+      { key: "vendas", label: "Vendas", cols: [d("data", "Data"), kk("fatura", "Nº da fatura"), t("cliente", "Cliente"), t("local", "Loja"), s("status", "Status de pgto."), m("total", "Total"), m("pago", "Total pago", 2000), m("saldo", "Total restante", 800)], acoes: [A.verVenda] },
+      { key: "comissao", label: "Comissão", cols: [d("data", "Data"), kk("fatura", "Nº da fatura"), t("cliente", "Cliente"), t("local", "Loja"), s("status", "Status de pgto."), m("total", "Total"), m("comissao", "Comissão", 180), m("saldo", "Restante", 800)], acoes: [A.verVenda] },
+      { key: "despesas", label: "Despesas", cols: [d("data", "Data"), kk("ref", "Ref."), t("catDespesa", "Categoria"), t("local", "Loja"), s("status", "Status de pgto."), m("total", "Total", 1200), t("despesaPara", "Despesa para"), t("nota", "Observação")] },
       { key: "pagamentos", label: "Pagamentos c/ comissão", cols: [kk("ref", "Ref."), d("data", "Pago em"), m("valor", "Valor", 1400), t("cliente", "Cliente"), t("forma", "Forma de pgto."), kk("venda", "Venda")], acoes: [A.verPgto, A.verVenda] }] },
 
-  { id: "stock_report", label: "Estoque", legado: "relatório de estoque", blade: "report/partials/stock_report_table.blade.php", grupo: "Estoque", desc: "Estoque atual por produto e local, com valor a custo e a venda, lucro potencial e o que já saiu.", filtros: ["local", "categoria", "subcategoria", "marca", "unidade"], kind: "tabela",
+  { id: "stock_report", label: "Estoque", legado: "relatório de estoque", blade: "report/partials/stock_report_table.blade.php", grupo: "Estoque", desc: "Estoque atual por produto e loja, com valor a custo e a venda, lucro potencial e o que já saiu.", filtros: ["local", "categoria", "subcategoria", "marca", "unidade"], kind: "tabela",
     acoes: [A.verProduto, A.imprimirLinha], n: 24,
-    cols: [kk("sku", "SKU"), t("produto", "Produto"), t("variacao", "Variação"), t("categoria", "Categoria"), t("local", "Local"), mu("precoVenda", "Preço de venda unit.", 90), q("estoque", "Estoque atual", 240), m("estoqueCusto", "Valor de estoque (custo)", 4800), m("estoqueVenda", "Valor de estoque (venda)", 7600), m("lucroPot", "Lucro potencial", 2800), q("vendido", "Total vendido", 160), q("transferido", "Transferido", 40), q("ajustado", "Ajustado", 18)].concat(CUSTOM_PROD).concat([MFG_STOCK]) },
+    cols: [kk("sku", "SKU"), t("produto", "Produto"), t("variacao", "Variação"), t("categoria", "Categoria"), t("local", "Loja"), mu("precoVenda", "Preço de venda unit.", 90), q("estoque", "Estoque atual", 240), m("estoqueCusto", "Valor de estoque (custo)", 4800), m("estoqueVenda", "Valor de estoque (venda)", 7600), m("lucroPot", "Lucro potencial", 2800), q("vendido", "Total vendido", 160), q("transferido", "Transferido", 40), q("ajustado", "Ajustado", 18)].concat(CUSTOM_PROD).concat([MFG_STOCK]) },
 
-  { id: "product_stock_details", label: "Detalhes de estoque do produto", legado: "Detalhes de estoque", blade: "report/product_stock_details.blade.php", grupo: "Estoque", desc: "A conta completa de um produto num local: de onde veio cada unidade e por que o saldo é esse.", filtros: ["produto", "local"], kind: "resumo",
-    resumo: { esq: { titulo: "Entradas", linhas: [["Estoque inicial", 420], ["Total comprado", 1860], ["Devoluções de venda", 24], ["Transferido para o local", 180], ["Ajuste de estoque (entrada)", 36]] },
-      dir: { titulo: "Saídas", linhas: [["Total vendido", 1624], ["Devoluções de compra", 18], ["Transferido do local", 96], ["Ajuste de estoque (saída)", 58]] },
+  { id: "product_stock_details", label: "Detalhes de estoque do produto", legado: "Detalhes de estoque", blade: "report/product_stock_details.blade.php", grupo: "Estoque", desc: "A conta completa de um produto numa loja: de onde veio cada unidade e por que o saldo é esse.", filtros: ["produto", "local"], kind: "resumo",
+    resumo: { esq: { titulo: "Entradas", linhas: [["Estoque inicial", 420], ["Total comprado", 1860], ["Devoluções de venda", 24], ["Transferido para a loja", 180], ["Ajuste de estoque (entrada)", 36]] },
+      dir: { titulo: "Saídas", linhas: [["Total vendido", 1624], ["Devoluções de compra", 18], ["Transferido da loja", 96], ["Ajuste de estoque (saída)", 58]] },
       fecho: [["Estoque total (calculado)", 724, "ok"], ["Estoque disponível", 712, "warn"]], unidade: "m²" } },
 
   { id: "lot_report", label: "Lotes", legado: "Relatório em lote", blade: "report/lot_report.blade.php", grupo: "Estoque", desc: "Saldo por número de lote, com validade — a rastreabilidade que a bobina exige.", filtros: ["local", "categoria", "subcategoria", "marca", "unidade"], kind: "tabela",
     acoes: [A.verProduto], n: 18,
     cols: [kk("sku", "SKU"), t("produto", "Produto"), kk("lote", "Nº do lote"), d("validade", "Validade"), q("estoque", "Estoque atual", 180), q("vendido", "Total vendido", 120), q("ajustado", "Total ajustado", 14)] },
 
-  { id: "stock_expiry_report", label: "Vencimento de estoque", legado: "Relatório de vencimento", blade: "report/stock_expiry_report.blade.php", grupo: "Estoque", desc: "O que vence primeiro, por lote e local — pra queimar antes de virar perda.", filtros: ["local", "categoria", "subcategoria", "marca", "unidade", "verEstoque"], kind: "tabela",
+  { id: "stock_expiry_report", label: "Vencimento de estoque", legado: "Relatório de vencimento", blade: "report/stock_expiry_report.blade.php", grupo: "Estoque", desc: "O que vence primeiro, por lote e loja — pra queimar antes de virar perda.", filtros: ["local", "categoria", "subcategoria", "marca", "unidade", "verEstoque"], kind: "tabela",
     acoes: [A.editarValidade, A.verProduto], n: 16,
-    cols: [t("produto", "Produto"), kk("sku", "SKU"), t("local", "Local"), q("restante", "Estoque restante", 90), kk("lote", "Nº do lote"), d("validade", "Validade"), d("fabricacao", "Fabricação")] },
+    cols: [t("produto", "Produto"), kk("sku", "SKU"), t("local", "Loja"), q("restante", "Estoque restante", 90), kk("lote", "Nº do lote"), d("validade", "Validade"), d("fabricacao", "Fabricação")] },
 
   { id: "stock_adjustment_report", label: "Ajustes de estoque", legado: "relatório de ajuste de ações", blade: "report/stock_adjustment_report.blade.php", grupo: "Estoque", desc: "Toda baixa manual de estoque com motivo, tipo (normal ou anormal) e quanto foi recuperado.", filtros: ["local", "tipoAjuste"], kind: "tabela",
     acoes: [A.editarAjuste, A.imprimirLinha], n: 16,
-    cols: [d("data", "Data"), kk("ref", "Ref."), t("local", "Local"), t("tipoAjuste", "Tipo de ajuste"), m("total", "Valor total", 900), m("recuperado", "Valor recuperado", 300), t("motivo", "Motivo do ajuste"), t("usuario", "Criado por")] },
+    cols: [d("data", "Data"), kk("ref", "Ref."), t("local", "Loja"), t("tipoAjuste", "Tipo de ajuste"), m("total", "Valor total", 900), m("recuperado", "Valor recuperado", 300), t("motivo", "Motivo do ajuste"), t("usuario", "Criado por")] },
 
   { id: "product_purchase_report", label: "Compras por produto", legado: "Relatório de compra do produto", blade: "report/product_purchase_report.blade.php", grupo: "Estoque", desc: "Quanto de cada produto entrou, de qual fornecedor e a que preço unitário.", filtros: ["produto", "fornecedor", "local", "marca"], kind: "tabela",
     acoes: [A.verCompra, A.verProduto], n: 20,
@@ -341,7 +341,7 @@ const REPORTS = [
 
   { id: "items_report", label: "Itens", legado: "Relatório de Itens", blade: "report/items_report.blade.php", grupo: "Estoque", desc: "A vida de cada item da compra até a venda numa linha só — a rastreabilidade que a auditoria pede.", filtros: ["fornecedor", "cliente", "local"], periodos: ["Data da compra", "Data da venda"], kind: "tabela",
     acoes: [A.verCompra, A.verVenda, A.verProduto], n: 20,
-    cols: [t("produto", "Produto"), kk("sku", "SKU"), t("descricao", "Descrição"), d("data", "Data da compra"), kk("compra", "Compra"), kk("lote", "Nº do lote"), t("fornecedor", "Fornecedor"), m("precoCompra", "Preço de compra", 70) /* footer_total_pp — o blade soma */, d("dataVenda", "Data da venda"), kk("venda", "Venda"), t("cliente", "Cliente"), t("local", "Local"), q("qtd", "Qtd. vendida", 30), m("precoVenda", "Preço de venda", 120) /* footer_total_sp — o blade soma */, m("subtotal", "Subtotal", 1400)] },
+    cols: [t("produto", "Produto"), kk("sku", "SKU"), t("descricao", "Descrição"), d("data", "Data da compra"), kk("compra", "Compra"), kk("lote", "Nº do lote"), t("fornecedor", "Fornecedor"), m("precoCompra", "Preço de compra", 70) /* footer_total_pp — o blade soma */, d("dataVenda", "Data da venda"), kk("venda", "Venda"), t("cliente", "Cliente"), t("local", "Loja"), q("qtd", "Qtd. vendida", 30), m("precoVenda", "Preço de venda", 120) /* footer_total_sp — o blade soma */, m("subtotal", "Subtotal", 1400)] },
 
   { id: "trending_products", label: "Produtos em tendência", legado: "Produtos de tendência", blade: "report/trending_products.blade.php", grupo: "Estoque", desc: "O ranking do que está saindo mais no período — filtra por categoria, marca, unidade e tipo.", filtros: ["local", "categoria", "subcategoria", "marca", "unidade", "limite", "tipoProduto"], kind: "grafico",
     acoes: [A.verProduto],
@@ -349,7 +349,7 @@ const REPORTS = [
 
   { id: "service_staff_report", label: "Atendentes", legado: "Informe del personal de servicio", blade: "report/service_staff_report.blade.php", grupo: "Comercial", modulo: "Restaurante", desc: "Pedidos por atendente — do módulo Restaurante, ativo só quando a operação usa mesas.", filtros: ["local", "atendente"], kind: "abas",
     tabs: [
-      { key: "pedidos", label: "Pedidos", cols: [d("data", "Data"), kk("fatura", "Nº da fatura"), t("atendente", "Atendente"), t("local", "Local"), m("subtotal", "Subtotal", 800), m("desconto", "Desconto total", 90), m("imposto", "Imposto total", 140), m("total", "Valor total", 950)], acoes: [A.verVenda] },
+      { key: "pedidos", label: "Pedidos", cols: [d("data", "Data"), kk("fatura", "Nº da fatura"), t("atendente", "Atendente"), t("local", "Loja"), m("subtotal", "Subtotal", 800), m("desconto", "Desconto total", 90), m("imposto", "Imposto total", 140), m("total", "Valor total", 950)], acoes: [A.verVenda] },
       { key: "itens", label: "Itens do pedido", cols: [d("data", "Data"), kk("fatura", "Nº da fatura"), t("atendente", "Atendente"), t("produto", "Produto"), q("qtd", "Qtd.", 12), mu("precoUnit", "Preço unit.", 70), m("desconto", "Desconto", 20), m("imposto", "Imposto", 30), mu("precoLiquido", "Preço líquido", 90), m("total", "Total", 420)], acoes: [A.verVenda] }] },
 
   { id: "activity_log", label: "Registro de atividade", legado: "Registro de atividade", blade: "report/activity_log.blade.php", grupo: "Sistema", desc: "Quem mexeu em quê e quando — a trilha que resolve discussão de balcão.", filtros: ["usuario", "tipoReg"], kind: "tabela", n: 28,
@@ -362,7 +362,7 @@ const REPORTS = [
 
   { id: "cv_bobina", label: "Sobra de bobina por lote", legado: null, blade: null, novo: true, grupo: "Gráfica", desc: "Quanto sobrou em cada bobina e se a sobra ainda é aproveitável — o dinheiro que fica no rolo em pé no canto.", filtros: ["local", "categoria", "marca", "verEstoque"], kind: "tabela",
     acoes: [A.verProduto, A.editarAjuste], n: 16,
-    cols: [kk("lote", "Nº do lote"), t("produto", "Material"), t("marca", "Marca"), t("local", "Local"), qu("larguraCm", "Largura (cm)", 100), q("metrosIni", "Metros iniciais", 50), q("metrosRest", "Sobra (m)", 9), p("sobraPct", "Sobra", 14), m("valorSobra", "Valor da sobra", 320), t("aproveita", "Aproveitável")] },
+    cols: [kk("lote", "Nº do lote"), t("produto", "Material"), t("marca", "Marca"), t("local", "Loja"), qu("larguraCm", "Largura (cm)", 100), q("metrosIni", "Metros iniciais", 50), q("metrosRest", "Sobra (m)", 9), p("sobraPct", "Sobra", 14), m("valorSobra", "Valor da sobra", 320), t("aproveita", "Aproveitável")] },
 
   { id: "cv_lucro_os", label: "Lucro por OS", legado: null, blade: null, novo: true, grupo: "Gráfica", desc: "Receita menos material, hora de máquina e instalação, OS por OS — onde o orçamento errou o preço.", filtros: ["local", "cliente", "etapa"], kind: "tabela",
     acoes: [A.verOS, A.verContato, A.imprimirLinha], n: 18,

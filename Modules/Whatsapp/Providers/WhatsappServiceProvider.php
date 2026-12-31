@@ -173,6 +173,7 @@ class WhatsappServiceProvider extends ServiceProvider
                 WhatsmeowHealthProbeCommand::class,      // US-WA-308 — detecta queda sessão whatsmeow (cron 3min, incidente 2026-06-18)
                 WhatsmeowImportarHistoricoCommand::class, // importa o histórico que ficou só no WuzAPI (incidente 2026-12-10)
                 WhatsmeowResubscribeEventsCommand::class, // Fase B — re-assina LoggedOut em canais já provisionados (one-off, mecanismo D)
+                \Modules\Whatsapp\Console\Commands\WhatsmeowSegredoWebhookCommand::class, // US-WA-338 — troca a chave do webhook (manual, só simula por padrão)
                 ChannelHealthSnapshotCommand::class,    // ADR 0288 — snapshot channel_health + alerta canal-down > N min (cron 5min, observabilidade)
                 ChannelResetCommand::class,             // 2026-05-13 — reset 1-comando channel travado
                 CleanupWebhookNoncesCommand::class,     // US-WA-082 — purga nonces >24h (replay protection cleanup)
@@ -316,6 +317,7 @@ class WhatsappServiceProvider extends ServiceProvider
         // US-WA-335: leem a configuração da empresa uma vez por pedido (scoped limpa entre jobs da fila).
         $this->app->scoped(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class);
         $this->app->scoped(\Modules\Whatsapp\Services\Atendimento\HorarioDeTrabalho::class);
+        $this->app->bind(\App\Contracts\Chamados\ConversaDoChamado::class, \Modules\Whatsapp\Services\Atendimento\ChamadoDaConversa::class);
         $this->app->bind(\App\Contracts\Chamados\PrazoDoChamado::class, \Modules\Whatsapp\Services\Recursos\PrazoDoChamadoDaEmpresa::class);
         $this->app->scoped(\Modules\Whatsapp\Services\Atendimento\Filas::class);
         // O assistente de ajuda fica por cima do assistente do ramo, seja qual for o módulo que o registrou.

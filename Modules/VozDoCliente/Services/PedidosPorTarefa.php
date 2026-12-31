@@ -69,6 +69,21 @@ final class PedidosPorTarefa implements PedidosDoCliente
         return $this->daTarefa($tarefa)->where('business_id', $pessoa->business_id)->where('user_id', $pessoa->id)->exists();
     }
 
+    public function tarefasDe(User $pessoa): array
+    {
+        return DB::table('voz_sinais as s')->leftJoin('voz_sinais as o', 'o.id', '=', 's.igual_a')
+            ->where('s.business_id', $pessoa->business_id)->where('s.user_id', $pessoa->id)
+            ->selectRaw('COALESCE(s.triado_para_us, o.triado_para_us) as tarefa')->distinct()->pluck('tarefa')->filter()->values()->all();
+    }
+
+    public function abertas(array $tarefas): array
+    {
+        // Pelo histórico do aceite: o chamado que voltou já não aponta para a tarefa.
+        return DB::table('voz_sinal_movimentos as m')->join('voz_sinais as s', 's.id', '=', 'm.sinal_id')
+            ->where('m.acao', SinalMovimento::ACEITO)->whereIn('m.tarefa', $tarefas)->where('s.status', '!=', Sinal::STATUS_FECHADO)
+            ->distinct()->pluck('m.tarefa')->all();
+    }
+
     public function daEmpresa(int $businessId, CarbonInterface $de, CarbonInterface $ate): array
     {
         $chamados = DB::table('voz_sinais')->where('business_id', $businessId)

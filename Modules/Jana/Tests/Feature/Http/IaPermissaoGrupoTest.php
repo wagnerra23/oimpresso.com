@@ -27,13 +27,13 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  * ── UC-JPERM-02 — a trava foi LIGADA em 2026-09-23 ([W]: "liga a trava do jana.chat")
  * Até ali `jana.chat` estava declarada e aplicada em ZERO rotas; o caso deste arquivo era
  * um LIMITE MEDIDO (302 de validação sem a permissão). Agora `can:jana.chat` está nas rotas
- * de escrita do chat, e o Painel entrega `podeConversar`. A tela da conversa (GET) segue
+ * de escrita do chat. A tela da conversa (GET) segue
  * aberta com `jana.access` — ler o próprio histórico não é conversar.
  *
  * TENANT: 98 (ADR 0358). NUNCA biz=4, NUNCA biz=1.
  */
 const IAPERM_BIZ = 98;
-const IAPERM_TELAS = ['jana.index', 'jana.chat.index', 'jana.pro.index', 'jana.memoria.index'];
+const IAPERM_TELAS = ['jana.unica', 'jana.chat.index', 'jana.pro.index', 'jana.memoria.index'];
 
 function iaPermConcede(User $u, string ...$perms): void
 {
@@ -91,13 +91,15 @@ it('UC-JPERM-01 · sem jana.access, as 4 telas de /ia são 403', function () {
     foreach (IAPERM_TELAS as $nome) {
         expect($this->get(route($nome))->status())->toBe(403, "{$nome} abriu sem jana.access");
     }
+    // O endereço do Painel antigo não vira porta: barra antes de redirecionar.
+    $this->get(route('jana.index', ['classico' => 1]))->assertStatus(403);
 })->group('tier0');
 
 it('UC-JPERM-01 · com jana.access, as 4 telas abrem com 200 (não só "não é 403")', function () {
     iaPermConcede($this->user, 'jana.access');
 
     foreach (IAPERM_TELAS as $nome) {
-        expect($this->get(route($nome, in_array($nome, ['jana.index', 'jana.chat.index'], true) ? ['classico' => 1] : []))->status())->toBe(200, "{$nome} não abriu com jana.access");
+        expect($this->get(route($nome, $nome === 'jana.chat.index' ? ['classico' => 1] : []))->status())->toBe(200, "{$nome} não abriu com jana.access");
     }
 })->group('tier0');
 
@@ -142,19 +144,17 @@ function iaPermConversa(User $u): int
     ]);
 }
 
-it('UC-JPERM-02 · só com jana.access: vê o Painel, NÃO conversa (403) e a tela sabe disso', function () {
+it('UC-JPERM-02 · só com jana.access: abre a tela única, mas NÃO conversa (403)', function () {
     iaPermConcede($this->user, 'jana.access');
     $id = iaPermConversa($this->user);
 
     $this->post(route('jana.conversas.mensagens.store', $id), ['content' => 'oi'])->assertStatus(403);
     $this->post(route('jana.conversas.store'))->assertStatus(403);
-    // Anti-vácuo contra "403 por outro motivo": o Painel da MESMA pessoa abre.
-    $this->get(route('jana.index', ['classico' => 1]))
-        ->assertStatus(200)
-        ->assertInertia(fn ($page) => $page->where('podeConversar', false));
+    // Anti-vácuo contra "403 por outro motivo": a tela da MESMA pessoa abre.
+    $this->get(route('jana.unica'))->assertStatus(200);
 })->group('tier0');
 
-it('UC-JPERM-02 · com jana.chat a trava deixa passar, e a tela recebe podeConversar=true', function () {
+it('UC-JPERM-02 · com jana.chat a trava deixa passar', function () {
     iaPermConcede($this->user, 'jana.access', 'jana.chat');
     $id = iaPermConversa($this->user);
 
@@ -163,5 +163,4 @@ it('UC-JPERM-02 · com jana.chat a trava deixa passar, e a tela recebe podeConve
     $this->post(route('jana.conversas.mensagens.store', $id), [])
         ->assertStatus(302)
         ->assertSessionHasErrors('content');
-    $this->get(route('jana.index', ['classico' => 1]))->assertInertia(fn ($page) => $page->where('podeConversar', true));
 })->group('tier0');

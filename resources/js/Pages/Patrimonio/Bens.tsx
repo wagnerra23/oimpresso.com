@@ -342,7 +342,7 @@ function colunas(permissoes: Props['permissoes'], onExcluir: (bem: Bem) => void)
     },
     {
       id: 'local',
-      header: 'Local',
+      header: 'Loja',
       accessorFn: (b) => b.local,
       cell: ({ row }) => row.original.local ?? <SemValor />,
       meta: { width: 136 },
@@ -492,7 +492,7 @@ function BarraDeFiltros({ filtros, opcoes }: { filtros: FiltrosAtivos; opcoes: P
         onChange={(v) => navegar('category_id', v)}
       />
       <SelectFiltro
-        rotulo="Local"
+        rotulo="Loja"
         valor={filtros.location_id}
         opcoes={opcoes.locais}
         onChange={(v) => navegar('location_id', v)}

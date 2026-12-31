@@ -33,7 +33,7 @@ final class MovimentoInterno
             $pedido[$i['variation_id']] = ($pedido[$i['variation_id']] ?? 0) + $i['quantidade'];
             $saldo = (float) DB::table('variation_location_details')->where('location_id', $local)->where('variation_id', $i['variation_id'])->lockForUpdate()->sum('qty_available');
             if ($saldo + 0.00005 < $pedido[$i['variation_id']]) {
-                throw new DomainException("Só há {$this->br($saldo)} de {$i['nome']} nesta filial.");
+                throw new DomainException("Só há {$this->br($saldo)} de {$i['nome']} nesta loja.");
             }
         }
         $total = $this->total($itens);
@@ -137,7 +137,7 @@ final class MovimentoInterno
     public function transferir(int $empresa, int $de, int $para, array $itens, string $nota, int $usuario): Transaction
     {
         if ($de === $para) {
-            throw new DomainException('A origem e o destino precisam ser filiais diferentes.');
+            throw new DomainException('A origem e o destino precisam ser lojas diferentes.');
         }
         $itens = $this->itens($empresa, $itens);
         $total = $this->total($itens);

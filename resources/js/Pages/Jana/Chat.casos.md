@@ -4,13 +4,16 @@ casos: Jana Conversa · histórico · teclado · acessibilidade · /ia/conversa
 irmaos: Chat.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-chat.md (runbook)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-31"
 ---
 
 # Casos de uso — /ia/conversa (Chat da Jana)
 
 > **2026-12-17 (etapa 8 da tela única, UC-JUNICA-70):** `/ia/conversa` e `/ia/conversas/{id}` levam à tela única; esta tela
 > abre com `?classico=1`, e trocar de conversa nela manda `classico=1` para não sair dela. Os casos abaixo seguem iguais.
+
+> **Revalidação 2026-12-31 (saída do Painel).** Lidos contra o diff: a tela só deixou de ligar a seção "Análises no
+> painel" da gaveta Configurar, que nenhum caso daqui mede. Os testes não foram reexecutados nesta máquina.
 
 > **Status:** ✅ passa (provado por teste) · 🧪 em teste (escrito, aguarda run verde) · ⬜ não verificado · ❌ quebrou.
 
@@ -1024,6 +1027,14 @@ Jana: ela diz que falta a permissão, sem número nem estimativa. O administrado
 inteiro; pessoa de outra empresa é tratada como sem permissão; e o resumo diário do sistema não muda.
 
 ---
+
+## UC-JCHAT-20 — Todas e Arquivadas continuam legíveis com a lista cheia
+Status: 🧪 (`tests/jana-chat-conversas.test.tsx`)
+
+**Aceite:** Com mais conversas do que cabe na altura da tela, a linha dos filtros mantém a altura dela e só a lista rola.
+
+**Regressão que defende:** a linha rola de lado e por isso não tem altura mínima; com a lista cheia ela caía de 36 para 11 px
+e cortava o texto dos dois botões ([W] 2026-12-31, medido em `/ia/unica`). O teste confere a classe que impede o encolhimento; a altura só se mede no navegador.
 
 ## Revalidação de 2026-09-03 (onda 3b) — três linhas ❌ da rodada medida viraram teste
 

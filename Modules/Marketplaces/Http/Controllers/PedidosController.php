@@ -54,14 +54,14 @@ class PedidosController extends Controller
         $dados = $request->validate([
             'location_id' => ['required', 'integer', function ($attr, $valor, $falha) use ($biz) {
                 if (! BusinessLocation::query()->where('business_id', $biz)->whereKey($valor)->exists()) {
-                    $falha('Escolha um local de venda desta empresa.');
+                    $falha('Escolha uma loja de venda desta empresa.');
                 }
             }],
         ]);
 
         $registro->forceFill(['location_id' => (int) $dados['location_id']])->save();
 
-        return back()->with('status', ['success' => 1, 'msg' => 'Local de venda da conta atualizado.']);
+        return back()->with('status', ['success' => 1, 'msg' => 'Loja de venda da conta atualizada.']);
     }
 
     /** @return list<array<string, mixed>> */

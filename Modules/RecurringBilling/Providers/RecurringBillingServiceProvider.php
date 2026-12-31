@@ -105,6 +105,15 @@ class RecurringBillingServiceProvider extends ServiceProvider
         \Modules\RecurringBilling\Models\Subscription::saving(function ($sub) use ($observer) {
             $observer->subscriptionSaving($sub);
         });
+
+        // US-RB-086: o contrato nasceu, voltou a valer ou trocou de cliente → a cobrança do fim do teste que já tinha saído
+        // cai no banco. Só nas empresas que cobram a mensalidade do sistema: o contrato do cliente de um cliente não passa aqui.
+        \Modules\RecurringBilling\Models\Subscription::saved(function ($sub) {
+            if (($sub->wasRecentlyCreated || $sub->wasChanged(['status', 'contact_id'])) && $sub->status !== 'canceled'
+                && in_array((int) $sub->business_id, \Modules\Officeimpresso\Services\SituacaoPagamento::quemCobra(), true)) {
+                \Modules\PaymentGateway\Jobs\CancelarCobrancaDoTesteJob::dispatch((int) $sub->business_id, (int) $sub->contact_id)->afterCommit();
+            }
+        });
     }
 
     /**

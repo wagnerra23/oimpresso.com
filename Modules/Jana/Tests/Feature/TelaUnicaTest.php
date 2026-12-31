@@ -177,7 +177,7 @@ function tuProps(Request $req): array
     return $p->getValue($r);
 }
 
-it('UC-JUNICA-01 · vale para toda empresa, sem chave (decisão [W] 2026-12-17); sem empresa, volta ao Painel', function () {
+it('UC-JUNICA-01 · vale para toda empresa, sem chave (decisão [W] 2026-12-17); sem empresa, a tela não abre', function () {
     expect(TelaUnicaController::ligada(98))->toBeTrue()
         ->and(TelaUnicaController::ligada(99))->toBeTrue()
         ->and(TelaUnicaController::ligada(0))->toBeFalse();
@@ -366,7 +366,7 @@ it('UC-JUNICA-55 · [T0] os assuntos de partida vêm dos módulos da empresa, de
         ->and(AssuntosDaJana::ligada(0))->toBeFalse();
 
     $props = tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca]));
-    expect($props['assunto'])->toBe(['id' => $ass->daPessoa(98, 10)[0]['id'], 'nome' => 'Cobrança', 'meu' => false, 'combinados' => [], 'perguntas' => ['Quem está devendo?'], 'decisoes' => AssuntosDaJana::DECISOES['Cobrança']])
+    expect($props['assunto'])->toBe(['id' => $ass->daPessoa(98, 10)[0]['id'], 'nome' => 'Cobrança', 'meu' => false, 'combinados' => [], 'dica' => null, 'decisoes' => AssuntosDaJana::DECISOES['Cobrança']])
         ->and($props['assuntos'])->toBeInstanceOf(DeferProp::class)
         ->and(array_column(($props['assuntos'])(), 'nome'))->toBe(['Cobrança', 'Vendas', 'Contas e notas']);
 
@@ -410,6 +410,24 @@ it('UC-JUNICA-95 · [T0] a conversa sem nome aparece com a primeira pergunta da 
         ->and($por)->not->toHaveKey('25')
         ->and($por)->not->toHaveKey('26')
         ->and(DB::table('jana_conversas')->where('id', 21)->value('titulo'))->toBe('Nova conversa');
+});
+
+it('UC-JUNICA-89 · [T0] cada assunto diz as decisões que entram nele e a última mensagem da pessoa; a de outra pessoa ou empresa não conta', function () {
+    $ass = app(AssuntosDaJana::class);
+    $ass->criar(98, 10, 'Feira');
+    $de = fn (int $biz, int $user, string $nome) => collect($ass->daPessoa($biz, $user))->firstWhere('nome', $nome);
+    $msg = fn (int $conversa, string $role, string $em) => DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => $role, 'content' => 'x', 'created_at' => $em, 'updated_at' => $em]);
+    $msg($de(98, 10, 'Cobrança')['conversa_id'], 'user', '2026-12-28 09:00:00');
+    $msg($de(98, 10, 'Cobrança')['conversa_id'], 'assistant', '2026-12-29 10:00:00');
+    // Mensagem de sistema não é conversa: não muda o dia da linha.
+    $msg($de(98, 10, 'Cobrança')['conversa_id'], 'system', '2026-12-30 10:00:00');
+    $msg($de(98, 11, 'Vendas')['conversa_id'], 'user', '2026-12-30 10:00:00');
+    $msg($de(99, 10, 'Vendas')['conversa_id'], 'user', '2026-12-30 10:00:00');
+
+    expect($de(98, 10, 'Cobrança')['ultima_em'])->toStartWith('2026-12-29T10:00:00')
+        ->and($de(98, 10, 'Cobrança')['decisoes'])->toContain('cobrar_cliente')
+        ->and($de(98, 10, 'Vendas')['ultima_em'])->toBeNull()
+        ->and($de(98, 10, 'Feira')['decisoes'])->toBe([]);
 });
 
 it('UC-JUNICA-55 · criar dá nome de 1 a 24 letras sem repetir; só o criado se apaga, e as mensagens voltam para Tudo', function () {
@@ -463,20 +481,20 @@ it('UC-JUNICA-63 · [T0] em Tudo entram as mensagens de hoje dos assuntos da pes
         ->and($noAssunto->every(fn ($m) => ! array_key_exists('assunto', $m)))->toBeTrue();
 });
 
-it('UC-JUNICA-57 · cada assunto de partida traz as perguntas prontas dele; o criado pela pessoa, nenhuma', function () {
+it('UC-JUNICA-57 · cada assunto de partida traz a dica dele; Cobrança, Contas e notas e o criado pela pessoa, nenhuma', function () {
     $ass = app(AssuntosDaJana::class);
     $daPessoa = $ass->criar(98, 10, 'Instalações');
     $porNome = collect($ass->daPessoa(98, 10))->keyBy('nome');
 
-    expect($ass->daConversa(98, 10, $porNome['Cobrança']['conversa_id'])['perguntas'])->toBe(['Quem está devendo?'])
-        ->and($ass->daConversa(98, 10, $porNome['Vendas']['conversa_id'])['perguntas'])->toBe(['Faça um relatório das vendas do mês'])
-        ->and($ass->daConversa(98, 10, $porNome['Contas e notas']['conversa_id'])['perguntas'])->toBe(['Como está o caixa da semana?'])
-        ->and($ass->daConversa(98, 10, $daPessoa)['perguntas'])->toBe([])
+    expect($ass->daConversa(98, 10, $porNome['Cobrança']['conversa_id'])['dica'])->toBeNull()
+        ->and($ass->daConversa(98, 10, $porNome['Vendas']['conversa_id'])['dica'])->toBe('Faça um relatório das vendas do mês')
+        ->and($ass->daConversa(98, 10, $porNome['Contas e notas']['conversa_id'])['dica'])->toBeNull()
+        ->and($ass->daConversa(98, 10, $daPessoa)['dica'])->toBeNull()
         // Outra pessoa não abre o assunto desta.
         ->and($ass->daConversa(98, 11, $daPessoa))->toBeNull()
-        // Toda pergunta de partida tem um assunto de partida, e nenhuma cita cliente de exemplo.
-        ->and(array_diff(array_keys(AssuntosDaJana::PERGUNTAS), array_keys(AssuntosDaJana::DE_PARTIDA)))->toBe([])
-        ->and(implode(' ', array_merge(...array_values(AssuntosDaJana::PERGUNTAS))))->not->toContain('Bar do Zé');
+        // Toda dica tem um assunto de partida, e nenhuma cita cliente de exemplo.
+        ->and(array_diff(array_keys(AssuntosDaJana::DICAS), array_keys(AssuntosDaJana::DE_PARTIDA)))->toBe([])
+        ->and(implode(' ', AssuntosDaJana::DICAS))->not->toContain('Bar do Zé');
 });
 
 it('UC-JUNICA-59 · cada assunto de partida leva os tipos de decisão dele; o criado pela pessoa, nenhum; recado a uma pessoa só em Tudo', function () {

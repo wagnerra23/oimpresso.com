@@ -4,13 +4,15 @@ casos: Sessões CC · feed + thread · /team-mcp/cc-sessions
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
-last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente das lanes PHP / Pest (Unit) e PHP / Pest (Forja · MySQL)"
+last_run: "2026-12-31"
+last_run_ci: "UC-CCS-01 a 08 com veredito pass em scripts/casos-test-results.json (gerado em 2026-12-31)"
 ---
 
 # Casos de uso — /team-mcp/cc-sessions
 
 > **Status:** ✅ passa (provado por teste) · 🧪 em teste (Pest escrito, aguarda run verde) · ⬜ não verificado · ❌ quebrou.
+
+> **Revalidação 2026-12-31 (G-6).** Desde 2026-12-22 a tela mudou só no `layout`: o título virou "Sessões do Claude" e a trilha, "Manutenção › Sessões do Claude" (#12994, #13314). Rota, permissão, feed, filtros e drawer são os mesmos. UC-CCS-01 a 08 reconferidos contra a tela, o controller e os testes: seguem valendo. A busca por conteúdo e o "Top tools", que não filtravam por empresa, ganharam o UC-CCS-09.
 
 > Os UC derivam do **contrato** — [`Index.charter.md`](Index.charter.md) (lei) + [`cc-sessions-visual-comparison.md`](../../../../../../../memory/requisitos/TeamMcp/cc-sessions-visual-comparison.md) (aprovado [W] 2026-06-16) + [SDD do hub](../../../../../../../memory/requisitos/TeamMcp/SDD-tela-hub-team-mcp-v1.0.md) (§3, §5.1, CU-TEAM-09/13) + [SPEC-cc-sessions](../../../../../../../memory/requisitos/Jana/SPEC-cc-sessions.md) — **nunca** do `.tsx`. O `CcSessionsController` só confirma o comportamento. Não há Blade nem Delphi para esta tela: ela nasceu Inertia ([SDD §0.2](../../../../../../../memory/requisitos/TeamMcp/SDD-tela-hub-team-mcp-v1.0.md)), logo nenhum caso aqui se justifica por "o legado fazia assim".
 >
@@ -37,7 +39,7 @@ Status: 🧪 (2 testes citam este UC — **(a)** o escopo `acessivelPara` filtra
 Charter §Restrições Tier 0: *"`jana.cc.read.all` libera ver todos, senão só próprias (backend `acessivelPara`)"*; visual-comparison §Matriz: *"RBAC read_all vs próprio — preservado"*.
 **Pronto quando:** sem `read.all`, sessão de outro dev não aparece no feed nem abre no drawer (404).
 
-## UC-CCS-04 — Sessão de outro business nunca aparece, nem para quem tem `read.all` `[T0]`
+## UC-CCS-04 — No feed e no drawer, sessão de outro business não aparece, nem para quem tem `read.all` `[T0]`
 Status: 🧪 (1 teste cita este UC — usuário com `read.team`+`read.all` no tenant de teste (98, [ADR 0358](../../../../../../../memory/decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)); sessão do próprio business abre (controle positivo) e a de outro business dá 404. Só na lane MySQL.)
 `read.all` libera o **time**, nunca outro tenant — [ADR 0093](../../../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md) + charter §Restrições Tier 0 (*"scope de acesso é do backend"*). `mcp_cc_sessions` tem `business_id` próprio ([SDD §5.2](../../../../../../../memory/requisitos/TeamMcp/SDD-tela-hub-team-mcp-v1.0.md)), diferente de `mcp_tasks`.
 **Pronto quando:** a thread de sessão de outro business responde 404 mesmo com `read.all`.
@@ -61,6 +63,11 @@ Charter §Goals: *"Feed cronológico"* + *"Paginator 25/pg"*; visual-comparison 
 Status: 🧪 (1 teste cita este UC em [`ForjaGapsScorecardEstadosTest.php`](../../../../../Tests/Feature/ForjaGapsScorecardEstadosTest.php) — o `applyFilter` do botão manda `from` e `to` vazios junto com os outros. Perna de **registro** (lê o `.tsx`, qualquer driver): prova que o mecanismo está na tela, não o render — a tela não tem E2E. Achado do scorecard da thread 04 (playbook Forja, thread 08 PR-b).)
 O `hasFilters` conta `from`/`to`; sem zerá-los, o filtro de período ficava ativo depois de "Limpar".
 **Pronto quando:** depois de "Limpar" nenhum filtro segue aplicado.
+
+## UC-CCS-09 — A busca por conteúdo e o "Top tools" só leem a empresa do contexto `[T0]`
+Status: 🧪 (2 testes citam este UC, 98 × 99, só na lane MySQL — **(a)** `GET /team-mcp/cc-sessions/search` com `read.team`+`read.all` devolve a sessão da 98 (controle positivo) e não devolve a da 99, a apagada nem a sem empresa; **(b)** o KPI `tools_top` conta só as mensagens da 98. Nos dois, `jana.superadmin` soma as sessões sem empresa, nunca a 99, e sem `read.all` só entra o que é do próprio usuário.)
+Mesma regra do UC-CCS-04 nos dois caminhos que não passam pelo feed nem pelo drawer: `read.all` libera o **time**, nunca outra empresa ([ADR 0093](../../../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)). Sessão apagada também não aparece, como no feed. A tela não chama a busca (só a API existe, charter §Non-Goals); o KPI aparece na tela.
+**Pronto quando:** mensagem de sessão de outra empresa, ou de sessão apagada, não aparece na busca nem entra na contagem, mesmo com `read.all`.
 
 ## Backlog (sem id — vira UC quando ganhar teste que o cite)
 

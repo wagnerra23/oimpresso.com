@@ -1,14 +1,14 @@
 ---
 id: resources-js-pages-configuracoes-locais-index-casos
-casos: Locais comerciais · /business-location
+casos: Lojas · /business-location
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: cada local carrega CNPJ e fatura próprios; local de outro negócio, ou que o usuário não pode acessar, não pode aparecer.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-31"
 ---
 
-# Casos de Uso & Aceite — Locais comerciais
+# Casos de Uso & Aceite — Lojas
 
 > 2026-12-25: o CEP da loja aceita 88700-000 ou 8 números, e o aviso do campo diz isso (UC-VLOJ-737).
 
@@ -57,4 +57,5 @@ last_run: "2026-12-25"
 - [BACKLOG] Quota de locais do pacote esgotada avisa antes de abrir o cadastro.
 
 ## Trilha do tempo
+- 2026-12-31 · [CL] o texto da tela passa de "Local/Filial" para "Loja" (pedido do dono); rota, tabela, props e permissões seguem iguais.
 - 2026-10-07 · [CL] criado com a F3 da thread `sistema/playbook/04`.

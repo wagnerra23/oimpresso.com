@@ -112,6 +112,7 @@ tests/js/nfe-tributacao-template-confirmacao.test.tsx
 tests/js/nfe-tributacao-regra-regime.test.tsx
 # Usabilidade — coletor de uso real, fila e contagens sem dado pessoal (vitest)
 tests/js/usabilidade-coletor.test.ts
+tests/js/usabilidade-medidor.test.ts
 # Comportamento React — Financeiro, casos que estavam sem prova (UC-ADVD-02, UC-DRE-02, UC-EXT-02, UC-EXT-03)
 tests/js/financeiro-casos-de-uso-sem-prova.test.tsx
 tests/js/financeiro-cancelar-com-pagamento.test.tsx
@@ -254,6 +255,7 @@ tests/js/essentials-hoje-no-fuso-do-brasil.test.tsx
 tests/js/essentials-documents-tamanho.test.tsx
 tests/js/essentials-messages-polling-visibilidade.test.tsx
 tests/js/essentials-onda-f-usabilidade.test.tsx
+tests/js/essentials-os-da-tarefa.test.tsx
 # Comportamento React — Ponto, aprovações, redação de CPF/PIS, escalas, celular, sub-abas e onda F
 tests/js/ponto-aprovacoes-forma.test.tsx
 tests/js/ponto-aprovacoes-lote-dialogo.test.tsx
@@ -347,3 +349,7 @@ tests/js/sells-edit-divida-total.test.tsx
 tests/js/sells-edit-serie-travada.test.tsx
 # Comportamento React — Venda V3, campos em que a busca de produto procura (UC-V459)
 tests/js/campos-da-busca.test.tsx
+# Comportamento React — Visão geral, números do Painel da Jana (UC-DASH-24, UC-DASH-25)
+tests/js/visao-geral-analises.test.tsx
+# Comportamento React — Visão geral, trocar loja ou período recarrega tudo que depende deles (UC-DASH-27)
+tests/js/visao-geral-recarga-por-loja.test.tsx

@@ -115,7 +115,7 @@ function RequisicoesIndex({ filtros, permissoes, requisicoes, opcoes, necessidad
   const colunas: ColumnDef<Requisicao, unknown>[] = [
     { id: 'data', header: 'Data', meta: { mono: true }, cell: ({ row: { original: r } }) => r.data ?? '—' },
     { id: 'ref', header: 'Nº de referência', meta: { mono: true }, cell: ({ row: { original: r } }) => <span className="font-medium">{r.ref}</span> },
-    { id: 'local', header: 'Local', cell: ({ row: { original: r } }) => r.local },
+    { id: 'local', header: 'Loja', cell: ({ row: { original: r } }) => r.local },
     { id: 'fornecedor', header: 'Fornecedor', cell: ({ row: { original: r } }) => r.fornecedor ?? '—' },
     { id: 'status', header: 'Status', cell: ({ row: { original: r } }) => <Badge variant={TOM_STATUS[r.status] ?? 'outline'}>{r.status_rotulo}</Badge> },
     { id: 'prazo', header: 'Necessário até', meta: { mono: true }, cell: ({ row: { original: r } }) => r.necessario_ate ?? '—' },
@@ -154,7 +154,7 @@ function RequisicoesIndex({ filtros, permissoes, requisicoes, opcoes, necessidad
         </Deferred>
 
         <p className="text-sm text-muted-foreground">
-          A requisição é o pedido interno de reposição: o sistema sugere os itens cujo estoque caiu ao nível de alerta no local escolhido.
+          A requisição é o pedido interno de reposição: o sistema sugere os itens cujo estoque caiu ao nível de alerta na loja escolhida.
         </p>
 
         <Inline data-contract="requisicoes-filtros" wrap gap={2}>
@@ -165,7 +165,7 @@ function RequisicoesIndex({ filtros, permissoes, requisicoes, opcoes, necessidad
           </div>
           <Deferred data="opcoes" fallback={null}>
             <Inline gap={2} wrap>
-              <FiltroSelect rotulo="Local" valor={filtros.location_id} lista={opcoes?.locais} onChange={(v) => filtrar({ location_id: v })} />
+              <FiltroSelect rotulo="Loja" valor={filtros.location_id} lista={opcoes?.locais} onChange={(v) => filtrar({ location_id: v })} />
               <FiltroSelect rotulo="Status" valor={filtros.status} lista={opcoes?.status} onChange={(v) => filtrar({ status: v })} />
             </Inline>
           </Deferred>
