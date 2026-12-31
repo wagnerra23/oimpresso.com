@@ -138,6 +138,7 @@ module: NfeBrasil
 - [KitNaNota.php](../../../Modules/NfeBrasil/Services/Venda/KitNaNota.php)
 - [KitsDaNotaNfeBrasil.php](../../../Modules/NfeBrasil/Services/Venda/KitsDaNotaNfeBrasil.php)
 - [PedidoDoCliente.php](../../../Modules/NfeBrasil/Services/Venda/PedidoDoCliente.php)
+- [ResumoDaPrevia.php](../../../Modules/NfeBrasil/Services/Venda/ResumoDaPrevia.php)
 
 ## Models / Entities
 

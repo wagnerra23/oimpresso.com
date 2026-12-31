@@ -617,6 +617,14 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-VSHOW-46 · Na gaveta, a nota só sai depois da prévia `[must]` `[fiscal]`
+
+- **Persona:** quem emite a nota pela lista de vendas.
+- **Aceite:** Dado uma venda sem nota · Quando toco em "Emitir NFe" ou "Emitir NFC-e" na gaveta · Então nada é enviado: aparece para quem sai, o total, como foi paga, os vencimentos e os avisos da ficha (UC-VSHOW-41) · Quando toco em "Confirmar e emitir" · Então a nota sai · Quando a prévia é recusada · Então leio o motivo e o botão não emite · E "Cancelar" fecha sem enviar.
+- **Por quê:** antes o primeiro toque já emitia, e nota emitida por engano só se resolve cancelando.
+- **Teste:** `tests/js/sells-tela-da-venda.test.tsx` · `Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php` — `UC-VSHOW-46`.
+- **Status:** 🧪 local, 2026-12-31
+
 ## UC-VSHOW-45 · Quando a nota não sai, a venda diz o que falta e traz o botão que resolve `[must]`
 
 - **Dado** uma venda sem algo que a nota exige (NCM, cidade do cliente, certificado, imposto, cadastro da empresa ou da loja)

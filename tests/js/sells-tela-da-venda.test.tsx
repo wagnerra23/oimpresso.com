@@ -167,6 +167,42 @@ describe('UC-VSHOW-35 · a aba Fiscal da gaveta segue o que a venda tem', () => 
   });
 });
 
+describe('UC-VSHOW-46 · na gaveta, a nota só sai depois da prévia', () => {
+  const resumo = { teste: true, cliente: 'Cliente de Teste', total: 100, troco: 0, pagamentos: [{ nome: 'Pix', valor: 30 }, { nome: 'A prazo', valor: 70 }], duplicatas: [{ vencimento: '2027-01-20', valor: 70 }] };
+  const abrir = (previa: object, status = 200) => {
+    const chamadas: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, o?: RequestInit) => {
+      if (String(url).includes('/previa')) { chamadas.push(`previa ${String(url).split('?')[1]}`); return new Response(JSON.stringify(previa), { status }); }
+      if (o?.method === 'POST') { chamadas.push(`emitir ${o.body}`); return new Response(JSON.stringify({ emissao: { status: 'pendente' } })); }
+      return new Response(JSON.stringify({ data: [], emissoes: [] }));
+    }));
+    render(<FiscalSection saleId={7} total={100} />);
+    return chamadas;
+  };
+
+  it.each([['Emitir NFe', '55', 'NF-e'], ['Emitir NFC-e', '65', 'NFC-e']])('%s: mostra cliente, total e como foi paga; só o segundo toque emite', async (botao, modelo, nome) => {
+    const chamadas = abrir({ xml: '<x/>', avisos: ['Confira se não é repetida.'], resumo });
+    fireEvent.click(await screen.findByRole('button', { name: botao }));
+    const quadro = await screen.findByRole('group', { name: `Conferir a ${nome}` });
+    await waitFor(() => expect(quadro.textContent!.replace(/\s/g, ' ')).toContain('Para Cliente de Teste, total de R$ 100,00'));
+    expect(quadro.textContent!.replace(/\s/g, ' ')).toMatch(/Nota de teste, sem valor fiscal.*PixR\$ 30,00.*A prazoR\$ 70,00.*Vence em 20\/01\/2027R\$ 70,00.*Confira se não é repetida/);
+    expect(chamadas).toEqual([`previa modelo=${modelo}`]);
+    fireEvent.click(within(quadro).getByRole('button', { name: 'Confirmar e emitir' }));
+    await waitFor(() => expect(chamadas).toEqual([`previa modelo=${modelo}`, `emitir {"modelo":"${modelo}"}`]));
+    await waitFor(() => expect(screen.queryByRole('group', { name: `Conferir a ${nome}` })).toBeNull());
+  });
+
+  it('prévia recusada: diz o motivo, não deixa emitir, e Cancelar fecha sem enviar', async () => {
+    const chamadas = abrir({ xml: null, avisos: [], message: 'Falta o NCM do produto.' }, 422);
+    fireEvent.click(await screen.findByRole('button', { name: 'Emitir NFe' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Falta o NCM do produto.');
+    expect((screen.getByRole('button', { name: 'Confirmar e emitir' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(chamadas).toEqual(['previa modelo=55']);
+  });
+});
+
 describe('UC-SH-26 · a apresentação e a mensagem dizem a empresa e a forma pelo nome', () => {
   const VENDA = {
     id: 42, invoice_no: '42', transaction_date: '2026-12-25T08:50:00', final_total: 60, total_paid: 60, tax_amount: 0, discount_amount: 0,

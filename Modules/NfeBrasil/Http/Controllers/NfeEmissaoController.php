@@ -25,6 +25,7 @@ use Modules\NfeBrasil\Services\NfeService;
 use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
 use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
 use Modules\NfeBrasil\Services\Venda\AvisosAntesDeEmitir;
+use Modules\NfeBrasil\Services\Venda\ResumoDaPrevia;
 use Modules\NfeBrasil\Support\OndeResolver;
 use Modules\NfeBrasil\Support\RecusaDaNota;
 
@@ -283,14 +284,15 @@ class NfeEmissaoController extends Controller
         if (! $venda) {
             return response()->json(['error' => 'transaction_not_found'], 404);
         }
-        $avisos = AvisosAntesDeEmitir::de($venda);
+        $modelo = $request->query('modelo') === '65' ? '65' : '55';
+        $avisos = AvisosAntesDeEmitir::de($venda, $modelo);
         try {
-            $xml = $nfe->previaDaTransaction($venda, '55', $request->integer('operacao_id') ?: null);
+            $xml = $nfe->previaDaTransaction($venda, $modelo, $modelo === '55' ? ($request->integer('operacao_id') ?: null) : null);
         } catch (\RuntimeException $e) {
             return response()->json(['xml' => null, 'avisos' => $avisos, 'message' => $e->getMessage()], 422);
         }
 
-        return response()->json(['xml' => $xml, 'avisos' => $avisos]);
+        return response()->json(['xml' => $xml, 'avisos' => $avisos, 'resumo' => ResumoDaPrevia::de($xml, $venda->contact?->name)]);
     }
 
     /**

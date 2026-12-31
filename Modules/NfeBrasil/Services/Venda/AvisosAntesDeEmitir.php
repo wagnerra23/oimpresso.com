@@ -24,8 +24,11 @@ final class AvisosAntesDeEmitir
     /** Quantas vezes acima ou abaixo do preço do cadastro já é fora do comum. */
     public const VEZES = 5;
 
-    /** @return list<string> */
-    public static function de(Transaction $venda): array
+    /**
+     * @param string $modelo 55 (NF-e) ou 65 (NFC-e, que não exige o cadastro do cliente)
+     * @return list<string>
+     */
+    public static function de(Transaction $venda, string $modelo = '55'): array
     {
         $biz = (int) $venda->business_id;
         $avisos = [];
@@ -60,7 +63,7 @@ final class AvisosAntesDeEmitir
             $avisos[] = $simples;
         }
 
-        $cliente = DB::table('contacts')->where('business_id', $biz)->where('id', $venda->contact_id)->first(['city', 'state', 'city_code', 'tax_number', 'cpf_cnpj', 'is_default']);
+        $cliente = $modelo === '65' ? null : DB::table('contacts')->where('business_id', $biz)->where('id', $venda->contact_id)->first(['city', 'state', 'city_code', 'tax_number', 'cpf_cnpj', 'is_default']);
         if ($cliente !== null && ! $cliente->is_default && ! $cliente->tax_number && ! $cliente->cpf_cnpj) {
             $avisos[] = 'O cliente está sem CPF ou CNPJ, e a NF-e não sai sem ele. Complete o cadastro ou use a NFC-e.';
         }

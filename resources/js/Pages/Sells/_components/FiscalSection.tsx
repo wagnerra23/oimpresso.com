@@ -16,7 +16,7 @@ import {
   Send,
 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
-import { Grid, Inline } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { FiscalStatusBadge } from '@/Components/NfeBrasil/FiscalStatusBadge';
 import { useEmissoesPorTransaction, type Emissao } from '@/Hooks/useEmissoesPorTransaction';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
@@ -53,6 +53,23 @@ interface Separacao {
   aviso_pendentes?: { texto: string; acao: Acao } | null;
 }
 
+// UC-VSHOW-46: a mesma prévia da ficha da venda, dita em palavras pelo servidor (`ResumoDaPrevia`). Nada é calculado aqui.
+interface Previa {
+  xml: string | null;
+  avisos: string[];
+  message?: string;
+  resumo?: {
+    teste?: boolean;
+    cliente: string;
+    total: number;
+    troco: number;
+    pagamentos: { nome: string; valor: number }[];
+    duplicatas: { vencimento: string; valor: number }[];
+  } | null;
+}
+const NOME: Record<'55' | '65', string> = { '55': 'NF-e', '65': 'NFC-e' };
+const dia = (iso: string) => iso.split('-').reverse().join('/');
+
 const brl = (v: number) => `R$ ${formatDecimalPtBR(v, 2)}`;
 
 export default function FiscalSection({ saleId, enabled = true, soServico = false, notaEmitida = false, total = 0 }: Props) {
@@ -62,6 +79,9 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
   const [confirmarDuas, setConfirmarDuas] = useState(false);
   const naturezas = useNaturezasLancamento(enabled);
   const [natureza, setNatureza] = useState(NATUREZA_PADRAO);
+  // O primeiro toque só mostra o que vai sair; quem emite é o "Confirmar e emitir".
+  const [conferir, setConferir] = useState<'55' | '65' | null>(null);
+  const [previa, setPrevia] = useState<Previa | null>(null);
 
   // Só pergunta a separação; sem permissão de NFS-e (403) ou venda de uma natureza só, o botão não aparece.
   useEffect(() => {
@@ -87,6 +107,24 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
 
   const hasNfce = emissoes.some((e) => e.modelo === '65' && e.status === 'autorizada');
   const hasNfe = emissoes.some((e) => e.modelo === '55' && e.status === 'autorizada');
+
+  async function abrirPrevia(modelo: '55' | '65') {
+    setConfirmarDuas(false);
+    setActionMsg(null);
+    setPrevia(null);
+    setConferir(modelo);
+    const op = modelo === '55' ? operacaoIdDaEscolha(natureza) : null;
+    try {
+      const res = await fetch(`/nfe-brasil/api/transactions/${saleId}/previa?modelo=${modelo}${op !== null ? `&operacao_id=${op}` : ''}`, {
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin',
+      });
+      const json = await res.json();
+      setPrevia({ xml: json.xml ?? null, avisos: json.avisos ?? [], message: json.message, resumo: json.resumo ?? null });
+    } catch {
+      setPrevia({ xml: null, avisos: [], message: 'Não foi possível montar a prévia. Nada foi enviado.' });
+    }
+  }
 
   async function emitir(modelo: '55' | '65') {
     setEmitting(modelo);
@@ -128,6 +166,7 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
     } catch (e) {
       setActionMsg({ tone: 'error', text: String((e as Error).message || e) });
     } finally {
+      setConferir(null);
       setEmitting(null);
     }
   }
@@ -219,7 +258,7 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
             naturezas={naturezas}
             value={natureza}
             onChange={setNatureza}
-            disabled={emitting !== null}
+            disabled={emitting !== null || conferir !== null}
           />
         </div>
       )}
@@ -232,8 +271,8 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
             <Button
               variant="outline"
               size="sm"
-              onClick={() => emitir('65')}
-              disabled={emitting !== null}
+              onClick={() => void abrirPrevia('65')}
+              disabled={emitting !== null || conferir !== null}
             >
               {emitting === '65' ? (
                 <Loader2 size={13} className="mr-1.5 animate-spin" />
@@ -247,8 +286,8 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
             <Button
               variant="outline"
               size="sm"
-              onClick={() => emitir('55')}
-              disabled={emitting !== null}
+              onClick={() => void abrirPrevia('55')}
+              disabled={emitting !== null || conferir !== null}
             >
               {emitting === '55' ? (
                 <Loader2 size={13} className="mr-1.5 animate-spin" />
@@ -263,13 +302,48 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
               variant="outline"
               size="sm"
               onClick={() => setConfirmarDuas(true)}
-              disabled={emitting !== null || confirmarDuas}
+              disabled={emitting !== null || confirmarDuas || conferir !== null}
               data-acao="emitir-nfe-nfse"
             >
               <Files size={13} className="mr-1.5" />
               Emitir NF-e + NFS-e
             </Button>
           )}
+        </div>
+      )}
+
+      {conferir && (
+        <div className="mt-3 rounded-md border border-border bg-background p-3 text-xs" data-contract="fiscal-previa" role="group" aria-label={`Conferir a ${NOME[conferir]}`}>
+          <p className="font-medium text-foreground mb-2">Confira a {NOME[conferir]} antes de enviar</p>
+          {previa === null && <p className="text-muted-foreground" role="status">Montando a prévia…</p>}
+          {previa?.resumo && (
+            <>
+              <p className="text-foreground">
+                Para {previa.resumo.cliente}, total de <strong className="tabular-nums">{brl(previa.resumo.total)}</strong>
+              </p>
+              {previa.resumo.teste && <p className="mt-1 text-muted-foreground">Nota de teste, sem valor fiscal.</p>}
+              <Stack gap={1} className="mt-2 text-muted-foreground tabular-nums">
+                {previa.resumo.pagamentos.map((p, i) => <LinhaDaPrevia key={i} nome={p.nome} valor={p.valor} />)}
+                {previa.resumo.troco > 0 && <LinhaDaPrevia nome="Troco" valor={previa.resumo.troco} />}
+                {previa.resumo.duplicatas.map((d, i) => <LinhaDaPrevia key={`d${i}`} nome={`Vence em ${dia(d.vencimento)}`} valor={d.valor} />)}
+              </Stack>
+            </>
+          )}
+          {previa?.avisos.map((a) => (
+            <p key={a} className="mt-2 text-warning-fg"><AlertTriangle size={11} className="inline mr-1" />{a}</p>
+          ))}
+          {previa?.message && (
+            <p className="mt-2 text-destructive-fg" role="alert"><AlertTriangle size={11} className="inline mr-1" />{previa.message}</p>
+          )}
+          <Inline gap={2} className="mt-3">
+            <Button size="sm" onClick={() => emitir(conferir)} disabled={emitting !== null || !previa?.xml}>
+              {emitting === conferir && <Loader2 size={13} className="mr-1.5 animate-spin" />}
+              Confirmar e emitir
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setConferir(null)} disabled={emitting !== null}>
+              Cancelar
+            </Button>
+          </Inline>
         </div>
       )}
 
@@ -313,6 +387,15 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
         </p>
       )}
     </section>
+  );
+}
+
+function LinhaDaPrevia({ nome, valor }: { nome: string; valor: number }) {
+  return (
+    <Inline justify="between" gap={3}>
+      <span>{nome}</span>
+      <span>{brl(valor)}</span>
+    </Inline>
   );
 }
 
