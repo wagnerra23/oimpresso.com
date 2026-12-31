@@ -51,7 +51,7 @@ mkdir -p /srv/backup/whatsmeow
 openssl rand -hex 32 > /run/secrets/whatsmeow_admin_token
 chmod 600 /run/secrets/whatsmeow_admin_token
 
-# HMAC secret (assina webhooks daemon → Laravel)
+# HMAC global (só o webhook global usa; a chave de cada canal vem de trocar-segredo-webhook.md)
 openssl rand -hex 32 > /run/secrets/whatsmeow_hmac_secret
 chmod 600 /run/secrets/whatsmeow_hmac_secret
 
@@ -157,7 +157,7 @@ De fora do whitelist (qualquer outro IP): deve dar **403 Forbidden** pelo Traefi
 > versionado **[`infra/scripts/backup-whatsmeow-auth.sh`](../../../../infra/scripts/backup-whatsmeow-auth.sh)**
 > (online backup API do SQLite + `integrity_check` + sanity `whatsmeow_device>0`) via cron
 > **[`infra/cron/baileys-backup`](../../../../infra/cron/baileys-backup)**. Restore:
-> [`restore-auth-state.md`](restore-auth-state.md). O bloco `tar` abaixo fica só como referência
+> [`restore-auth-state.md`](restore-auth-state.md), que também cobre a cópia fora do CT 100. O bloco `tar` abaixo fica só como referência
 > histórica — **não instalar**.
 
 ```bash
@@ -273,6 +273,7 @@ curl -X DELETE \
 | Volume sessões some após reboot | Volume bind path errado | Confere `docker compose config` tem mount `/srv/docker/whatsapp-whatsmeow/sessions:/app/dbdata` |
 | Botão Conectar devolve `500 failed to Connect`; canais `disconnected` sem ninguém ter mexido | `docker logs whatsapp-whatsmeow 2>&1 \| grep -i 'client outdated'` devolve linhas | Build vencida — seção «Atualizar a build». Não adianta reparear nem reiniciar |
 | Rajada de 403/503 no webhook logo após reconectar | `curl -s -o /dev/null -w '%{http_code}' https://oimpresso.com/login` também falha | Deploy do site em curso: esperar. **Não parar o daemon** (a fila de retentativa é em memória) |
+| Webhook com 401 depois de restaurar o banco ou mudar o `.env` do daemon | `WUZAPI_GLOBAL_ENCRYPTION_KEY` diferente da que cifrou as chaves | [`trocar-segredo-webhook.md`](trocar-segredo-webhook.md) §Se algo falhar |
 | `Token` header rejeitado (401) | user_token Laravel desincronizado | Re-provisiona channel: `DELETE` no daemon + recria via UI Conectar |
 
 ## Métricas operacionais (Wagner monitorar)

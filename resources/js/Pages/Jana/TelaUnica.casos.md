@@ -7,6 +7,8 @@ owner: wagner
 last_run: "2026-12-31"
 ---
 
+> ℹ️ **`last_run` → 2026-12-31 (G-6).** O UC-JUNICA-100 passa a contar também as novidades da semana. Os outros UCs não foram reexecutados.
+
 > ℹ️ **`last_run` → 2026-12-31 (G-6).** Entra o UC-JUNICA-100, e o UC-JUNICA-94 ganha o teste da troca de chamado (tela branca no Chrome novo). Os outros UCs não foram reexecutados.
 
 > ℹ️ **`last_run` 2026-12-30 → 2026-12-31 (G-6).** O Painel antigo saiu: entra o UC-JUNICA-99 e chegam os casos das metas (UC-JPAIN-*). Os outros casos não foram reexecutados: a data registra *trio reconciliado com a tela nesta data*.
@@ -1216,7 +1218,7 @@ Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-100 …`)
 
 **Aceite:** Para o dono da plataforma, com a lista de assuntos fechada, a saudação diz "1 chamado espera a sua decisão." (ou
 quantos) com o botão que abre o canal Chamados, e a frase ao lado do nome da Jana diz "Esperando você" · E sem nenhum
-esperando, as duas seguem dizendo "Nada" · E quem não tem o canal nem pergunta ao servidor.
+esperando, as duas seguem dizendo "Nada" · E o rascunho das novidades da semana conta do mesmo jeito, com "Ver as novidades" (UC-VOZ-45) · E quem não tem o canal nem pergunta ao servidor.
 
 **Regressão que defende:** a Jana dizia "Nada precisa de você agora" com um chamado parado à espera da aprovação; ele só
 aparecia para quem abrisse a lista de conversas (ensaio de 2026-12-31).
@@ -1457,6 +1459,20 @@ conversa) seguem com o botão deles. Vale na conversa e em Tarefas. Fonte: pedid
 
 **Regressão que defende:** a cobrança com sete parcelas iguais mostrar quatro botões "Título de R$ …" idênticos e
 "Mais 3", sem dizer qual é qual; ou a lista mostrar título a quem não pode vê-lo.
+
+## UC-JUNICA-101 — A decisão é um cartão: quem, quanto, a mensagem e a resposta
+Status: 🧪 (`tests/js/jana-tela-unica-cartao.test.tsx`)
+
+**Aceite:** A decisão fica dentro de uma caixa só, nesta ordem: o título à esquerda e o valor "em jogo" à direita (no
+estreito, embaixo), os dias de atraso abaixo do título, para quem vai e a mensagem inteira como vai sair, os
+botões com os registros ligados à direita, em tom de apoio, e "Ver detalhes". O cliente que já está no título vira "Ver
+o cliente", sem repetir o nome. O valor em jogo aparece uma vez. "Depois desta, faltam N" é da fila e fica fora
+da caixa. Um dia é "1 dia de atraso"; sem atraso, a linha não existe; recado não mostra valor nem atraso. Uma linha separa a resposta do que se decide. Nome gravado em caixa alta
+aparece legível no título e no destinatário; o texto da mensagem não muda. Vale para o
+dono e para quem responde por uma área. Fonte: pedido do [W] em 2026-12-31 ("melhorar o design dos cards").
+
+**Regressão que defende:** os botões de consulta disputarem com Sim, Editar e Depois, ou o valor se perder no meio da
+linha de apoio.
 
 ## Casos que vieram do Painel (2026-12-31)
 

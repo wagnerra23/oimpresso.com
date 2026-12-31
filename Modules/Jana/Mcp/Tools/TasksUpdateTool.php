@@ -67,6 +67,7 @@ class TasksUpdateTool extends Tool
                 'risco'    => $schema->string()->description('O que pode dar errado; "Baixo" se for o caso'),
                 'link'     => $schema->string()->description('Endereço https do PR'),
                 'resposta' => $schema->string()->description('Texto que quem relatou o chamado vai receber (até 500 letras)'),
+                'novidade' => $schema->string()->description('Uma linha para as Novidades que todos os clientes leem (até 160 letras), só quando muda algo que eles percebem. Dúvida, elogio e mudança interna ficam sem'),
             ])->description('O que foi feito, para o cartão de decisão na Jana (chamados CHAM-*). Preencha ao mandar para review. Só os campos enviados mudam; "—" limpa. Nunca ponha nome, empresa, documento ou valor de cliente. Com PR em `link`, quem relatou só é avisado quando a correção entrar no ar.'),
             'author' => $schema->string()
                 ->description('Quem está fazendo a mudança (para audit log). Default: wagner.'),
@@ -191,7 +192,7 @@ class TasksUpdateTool extends Tool
     }
 
     /** Campos da entrega e o tamanho máximo de cada um. */
-    private const ENTREGA = ['causa' => 1000, 'mudanca' => 1000, 'testes' => 1000, 'risco' => 1000, 'link' => 300, 'resposta' => 500];
+    private const ENTREGA = ['causa' => 1000, 'mudanca' => 1000, 'testes' => 1000, 'risco' => 1000, 'link' => 300, 'resposta' => 500, 'novidade' => 160];
 
     /**
      * Junta a entrega ao que a tarefa já guarda em `custom_fields`; devolve o erro, ou nulo.

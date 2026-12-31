@@ -455,6 +455,7 @@ module: Forja
 - [2026_12_24_180000_create_desenvolvimento_tables.php](../../../Modules/Forja/Database/Migrations/2026_12_24_180000_create_desenvolvimento_tables.php)
 - [2026_12_24_181000_add_texto_antes_to_mcp_task_events.php](../../../Modules/Forja/Database/Migrations/2026_12_24_181000_add_texto_antes_to_mcp_task_events.php)
 - [2026_12_24_182000_ajusta_tabelas_do_desenvolvimento.php](../../../Modules/Forja/Database/Migrations/2026_12_24_182000_ajusta_tabelas_do_desenvolvimento.php)
+- [2026_12_31_190000_create_forja_dev_novidade_tarefas_table.php](../../../Modules/Forja/Database/Migrations/2026_12_31_190000_create_forja_dev_novidade_tarefas_table.php)
 
 ## Seeders
 

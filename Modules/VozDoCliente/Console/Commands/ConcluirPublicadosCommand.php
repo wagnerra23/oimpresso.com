@@ -6,8 +6,8 @@ namespace Modules\VozDoCliente\Console\Commands;
 
 use Illuminate\Console\Command;
 use Modules\Jana\Entities\Mcp\McpTask;
+use Modules\Jana\Services\TaskRegistry\CorrecaoNoAr;
 use Modules\VozDoCliente\Entities\Sinal;
-use Modules\VozDoCliente\Services\CorrecaoNoAr;
 use Modules\VozDoCliente\Services\TriarChamado;
 use Throwable;
 

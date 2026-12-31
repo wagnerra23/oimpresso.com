@@ -305,4 +305,18 @@ describe('UC-SHELL-17 · a conversa', () => {
     expect(await screen.findByText('O chamado 7 voltou para a equipe.')).toBeTruthy();
     expect(envios()[0]!.url).toBe('/voz-do-cliente/7/voltou');
   });
+
+  it('UC-VOZ-45: o chamado que saiu nas Novidades leva até elas; o outro não', async () => {
+    lista = [respondido(7, { nova: false, na_novidade: true }), respondido(6, { nova: false })];
+    const pediu = vi.fn();
+    window.addEventListener('oi:relatar', pediu);
+    const d = abrir();
+    fireEvent.click(d.getByRole('tab', { name: /Meus chamados/ }));
+    const links = await screen.findAllByRole('button', { name: 'Ver nas Novidades' });
+    expect(links).toHaveLength(1);
+    pediu.mockClear();
+    fireEvent.click(links[0]!);
+    expect((pediu.mock.calls[0]![0] as CustomEvent).detail).toBe('novidades');
+    window.removeEventListener('oi:relatar', pediu);
+  });
 });

@@ -1,0 +1,6 @@
+# Cópia cifrada das sessões do WhatsApp (CT 100 -> Hostinger). Vai em /etc/cron.d/whatsmeow-copia-externa (644).
+# 03:30 BRT: depois do backup local (03:00, infra/cron/baileys-backup).
+# Receita: memory/requisitos/Whatsapp/runbooks/restore-auth-state.md §Cópia fora do CT 100
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+30 3 * * * root flock -n /run/whatsmeow-copia.lock /opt/scripts/whatsmeow-copia-externa.sh >> /var/log/whatsmeow-copia.log 2>&1

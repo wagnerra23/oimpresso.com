@@ -12,6 +12,7 @@ import { Label } from '@/Components/ui/label';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Textarea } from '@/Components/ui/textarea';
 import { falar } from '@/Lib/chamados';
+import NovidadeDaSemana, { type Rascunho } from './NovidadeDaSemana';
 
 interface Decisao {
   id: number;
@@ -22,14 +23,14 @@ interface Decisao {
   autor: string | null;
   relato: string;
   quem_fez: string | null;
-  entrega: Partial<Record<'causa' | 'mudanca' | 'testes' | 'risco' | 'link', string>>;
+  entrega: Partial<Record<'causa' | 'mudanca' | 'testes' | 'risco' | 'link' | 'novidade', string>>;
   /** Tem PR: o chamado só conclui, e a pessoa só é avisada, com a correção no ar. */
   espera_publicar?: boolean;
   /** O texto que quem relatou recebe. */
   resposta: string;
 }
 
-const ENTREGA = [['causa', 'O que era'], ['mudanca', 'O que muda'], ['testes', 'Testes'], ['risco', 'Risco']] as const;
+const ENTREGA = [['causa', 'O que era'], ['mudanca', 'O que muda'], ['testes', 'Testes'], ['risco', 'Risco'], ['novidade', 'Nas Novidades, para todos os clientes']] as const;
 const MOTIVOS = ['Não precisa mais', 'Não é assim que deve funcionar', 'Agora não'];
 
 function Cartao({ d, decidir }: { d: Decisao; decidir: (acao: string, texto: string) => Promise<string | null> }) {
@@ -108,16 +109,17 @@ function Cartao({ d, decidir }: { d: Decisao; decidir: (acao: string, texto: str
 
 export default function ChamadosNaConversa({ onQuantas, escolhido = null }: { onQuantas: (n: number) => void; /** O chamado tocado na lista de assuntos: vem primeiro. */ escolhido?: number | null }) {
   const [lista, setLista] = useState<Decisao[] | null>(null);
+  const [novidade, setNovidade] = useState<Rascunho | null>(null);
   const [feitas, setFeitas] = useState<string[]>([]);
   const [erro, setErro] = useState(false);
 
   const ler = useCallback(async () => {
-    const r = await falar<{ decisoes: Decisao[] }>('/voz-do-cliente/decisoes');
+    const r = await falar<{ decisoes: Decisao[]; novidade?: Rascunho | null }>('/voz-do-cliente/decisoes');
     setErro(!r.dados);
-    if (r.dados) setLista(r.dados.decisoes);
+    if (r.dados) { setLista(r.dados.decisoes); setNovidade(r.dados.novidade ?? null); }
   }, []);
   useEffect(() => { void ler(); }, [ler]);
-  useEffect(() => { if (lista) onQuantas(lista.length); }, [lista, onQuantas]);
+  useEffect(() => { if (lista) onQuantas(lista.length + (novidade ? 1 : 0)); }, [lista, novidade, onQuantas]);
 
   const decidir = (d: Decisao) => async (acao: string, texto: string) => {
     const r = await falar(`/voz-do-cliente/${d.id}/decidir`, { acao, texto });
@@ -137,11 +139,12 @@ export default function ChamadosNaConversa({ onQuantas, escolhido = null }: { on
         </Inline>
       ) : lista === null ? (
         <Skeleton className="h-24 w-full" />
-      ) : lista.length === 0 ? (
+      ) : lista.length === 0 ? !novidade && (
         <p className="text-sm text-muted-foreground">Nenhum chamado espera a sua decisão.</p>
       ) : (
         [...lista].sort((a, b) => Number(b.id === escolhido) - Number(a.id === escolhido)).map((d) => <Cartao key={`${d.id}-${d.etapa}`} d={d} decidir={decidir(d)} />)
       )}
+      {!erro && novidade && <NovidadeDaSemana key={novidade.id} n={novidade} feito={(m) => { setFeitas((x) => [...x, m]); setNovidade(null); }} />}
     </Stack>
   );
 }

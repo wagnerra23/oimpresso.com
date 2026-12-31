@@ -40,6 +40,7 @@ ninguém sabe dizer de onde veio. O módulo fecha esse buraco na origem.
 | Chamados em três abas (Entrada, Em andamento, Concluídos); Equipe e Manutenção separadas | entregue (2026-12-22, ADR 0509, UC-VOZ-03, UC-VOZ-40, UC-FORJA-03) |
 | Quem relatou recebe resposta, responde pergunta e diz "Ainda não resolveu", em "Meus chamados" | entregue (2026-12-22, UC-VOZ-26 a 29) |
 | Aprovado com PR, quem relatou só é avisado quando a correção entra no ar (`chamados:concluir-publicados`, a cada 10 min) | entregue (2026-12-31, UC-VOZ-42) |
+| Do chamado às Novidades: a linha escrita na entrega entra no rascunho de segunda-feira, o dono publica no canal Chamados da Jana e quem pediu acha "Ver nas Novidades" | entregue (2026-12-31, UC-VOZ-45); o cliente só vê com Novidades ligada para a empresa dele |
 | O cartão da decisão traz o que era, o que muda, testes, risco e link do PR, informados pelo `tasks-update` | entregue (2026-12-31, UC-VOZ-36) |
 | Fotos e número do pedido no relato; repetidos recebem a mesma resposta | entregue (2026-12-22, UC-VOZ-30 a 32) |
 | O dono decide no canal Chamados da Jana | entregue (2026-12-22, UC-VOZ-36 e 39) |
