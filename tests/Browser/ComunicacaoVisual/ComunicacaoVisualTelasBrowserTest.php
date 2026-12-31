@@ -194,7 +194,7 @@ it('UC-CVACEP-03 · aceitar pela página mostra a confirmação e vira OS com o 
 function cvbOs(): int
 {
     $link = cvbLinkDeAceite();
-    app(AceiteDoOrcamento::class)->decidir($link['token'], 'aceito');
+    app(AceiteDoOrcamento::class)->decidir($link['token'], 'aceito', versao: app(AceiteDoOrcamento::class)->paraCliente($link['token'])['versao']);
 
     return (int) DB::table('comvis_os')->where('business_id', CVB_BIZ)->where('orcamento_id', $link['orcamento'])->value('id');
 }

@@ -71,10 +71,10 @@ it('UC-CVMGR-01 só a pessoa autorizada pelo cliente aprova pelo link, e o nome 
     $token = $aceite->gerar($this->biz->id, $livre->id)['token'];
     expect($aceite->paraCliente($token)['pede_nome'])->toBeTrue();
     foreach ([null, 'Outra Pessoa'] as $quem) {
-        expect(fn () => $aceite->decidir($token, 'aceito', quem: $quem))->toThrow(DomainException::class, 'pessoa autorizada');
+        expect(fn () => $aceite->decidir($token, 'aceito', quem: $quem, versao: $aceite->paraCliente($token)['versao']))->toThrow(DomainException::class, 'pessoa autorizada');
     }
     expect(DB::table('comvis_os')->where('orcamento_id', $livre->id)->exists())->toBeFalse();
-    $this->post("/orcamento-cv/{$token}/aceitar", ['quem' => ' jose  alvarez '])->assertRedirect("/orcamento-cv/{$token}")->assertSessionHasNoErrors();
+    $this->post("/orcamento-cv/{$token}/aceitar", ['quem' => ' jose  alvarez ', 'versao' => $aceite->paraCliente($token)['versao']])->assertRedirect("/orcamento-cv/{$token}")->assertSessionHasNoErrors();
     expect(json_decode((string) DB::table('comvis_orcamento_aceites')->where('orcamento_id', $livre->id)->whereNotNull('decisao')->value('retrato_json'), true)['aprovado_por'])->toBe('jose  alvarez');
 });
 
