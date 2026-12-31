@@ -93,6 +93,16 @@ describe('No celular e no papel', () => {
     expect(noCelular(lista().querySelector('tfoot tr')!)).toEqual(['Total desta página', '5,00 un', '', '2,00 un', '1,00 un']);
   });
 
+  it('UC-RLT-10 · Lotes: com mais de uma unidade, no celular o total põe uma por linha e não alarga a coluna do estoque', () => {
+    render(<Lotes linhas={[]} rodape={[{ unidade: 'Pç', estoque: 39, vendido: 0, ajustado: 0 }, { unidade: 'Un', estoque: 15, vendido: 9, ajustado: 6 }]}
+      podeRastrear={false} paginacao={paginacao} filtros={{ location_id: '', category_id: '', brand_id: '', unit_id: '' }} locais={[]} categorias={[]} marcas={[]} unidades={[]} />);
+    expect(noCelular(lista().querySelector('tfoot tr')!)).toEqual(['Total desta página', '39,00 Pç, 15,00 Un', '', '0,00 Pç, 9,00 Un', '0,00 Pç, 6,00 Un']);
+    const total = screen.getByTestId('lt-rodape-estoque');
+    expect([...total.children].map(e => e.className)).toEqual(['max-sm:block', 'max-sm:block']);
+    // A vírgula é só do computador: some junto com a linha única.
+    expect(texto(total.querySelector('.max-sm\\:hidden') as HTMLElement)).toBe(', ');
+  });
+
   it('UC-RVL-08 · Validade: produto, saldo e validade antes do resto', () => {
     render(<Validade linhas={[{ produto: 'Lona (LN-1)', sku: 'LN-1', local: 'Centro', saldo: 5, unidade: 'un', lote: 'L9', validade: '01/06/2031', fabricacao: '--', dias_para_vencer: 90 }]} rodape={{ por_unidade: [{ unidade: 'un', saldo: 5 }] }} paginacao={paginacao}
       filtros={{ location_id: '', category_id: '', brand_id: '', unit_id: '', exp_date_filter: '' }} locais={[]} categorias={[]} marcas={[]} unidades={[]} faixas={[]} />);

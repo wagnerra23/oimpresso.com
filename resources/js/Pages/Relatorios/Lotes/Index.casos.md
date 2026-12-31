@@ -95,7 +95,7 @@ last_run: "2026-12-31"
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
 ## UC-RLT-10 · No celular, o estoque vem perto do nome · `should`
-- **Aceite:** Dado uma tela de 360 · Então produto, lote e estoque aparecem sem arrastar, e o total da página também · E o SKU vai embaixo do nome.
+- **Aceite:** Dado uma tela de 360 · Então produto, lote e estoque aparecem sem arrastar, e o total da página também, mesmo em mais de uma unidade · E o SKU vai embaixo do nome.
 - **Teste:** `tests/js/relatorios-itens-ajustes-atendentes.test.tsx`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
