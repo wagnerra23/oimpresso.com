@@ -449,7 +449,7 @@ it('UC-MOTOR-267 · ação sugerida vira cartão de proposta normal: não roda s
 
     $t->refresh();
     expect($t->estado)->toBe(Trabalho::FEITO)
-        ->and($t->resultado)->toEndWith('Cartões: 1 aprovado, 1 recusado, 0 parqueados.');
+        ->and($t->resultado)->toEndWith('Cartões: 1 aprovado, 1 recusado, 0 deixados para depois.');
 
     // Sem pedir a ação, nada de cartão: vai direto para feito.
     lonPedir(2, 8, 'levanta os clientes que pararam de comprar há 90 dias');

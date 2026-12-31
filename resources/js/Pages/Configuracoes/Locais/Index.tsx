@@ -4,7 +4,7 @@
 //   stories: thread sistema/playbook/04 (tela 3 de 3)
 //   permissao: business_settings.access (a mesma da Configuração da empresa — o legado não separa)
 //
-// Locais comerciais (filiais) do negócio. Esteve atrás da flag `useV2ConfiguracoesLocais` até o cutover de
+// Lojas da empresa (`business_locations`; na tela, sempre "Loja"). Esteve atrás da flag `useV2ConfiguracoesLocais` até o cutover de
 // 2026-10-27, que apagou a flag e a Blade `business_location/*`.
 // Charter: ./Index.charter.md · Casos: ./Index.casos.md · RUNBOOK: memory/requisitos/Configuracoes/RUNBOOK-locais.md
 // Âncora de design: prototipo-ui/cowork/Wagner/configuracoes-cadastros.jsx → Locais()
@@ -83,7 +83,7 @@ async function gravar(id: number | undefined, d: Dados, formas: string[]): Promi
   });
   const json = await r.json().catch(() => null);
   if (json && typeof json.success === 'boolean') return json;
-  return { success: false, msg: `Não foi possível salvar (HTTP ${r.status}). A assinatura ou a cota de locais do pacote pode ter barrado o cadastro.` };
+  return { success: false, msg: `Não foi possível salvar (HTTP ${r.status}). A assinatura ou a cota de lojas do pacote pode ter barrado o cadastro.` };
 }
 
 /** activateDeactivateLocation() é GET e devolve `{success, msg}` — igual à Blade. */
@@ -138,7 +138,7 @@ function LocaisIndex({ locais: locaisProp, opcoes }: Props) {
     setSalvando(true); setErro(null);
     const r = await gravar(edicao.id, edicao.dados, formas);
     setSalvando(false);
-    if (!r.success) { setErro(r.msg || 'Não foi possível salvar o local.'); return; }
+    if (!r.success) { setErro(r.msg || 'Não foi possível salvar a loja.'); return; }
     setEdicao(null);
     setAviso(r.msg ?? null);
     router.reload({ only: ['locais'] });
@@ -159,10 +159,10 @@ function LocaisIndex({ locais: locaisProp, opcoes }: Props) {
 
   const colunas: ColumnDef<Local, unknown>[] = [
     {
-      id: 'nome', header: 'Local',
+      id: 'nome', header: 'Loja',
       cell: ({ row: { original: l } }) => (
         <Stack gap={0}>
-          <Inline gap={2}><span className="font-medium">{l.nome}</span>{!l.ativo && <Badge variant="outline">inativo</Badge>}</Inline>
+          <Inline gap={2}><span className="font-medium">{l.nome}</span>{!l.ativo && <Badge variant="outline">inativa</Badge>}</Inline>
           <span className="text-xs text-muted-foreground">{l.referencia || '—'}{l.cidade ? ` · ${l.cidade}` : ''}</span>
         </Stack>
       ),
@@ -180,9 +180,9 @@ function LocaisIndex({ locais: locaisProp, opcoes }: Props) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" aria-label={`Ações de ${l.nome}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem disabled={!opcoes} onSelect={() => { setErro(null); setEdicao({ id: l.id, dados: { ...l.dados } }); }}>Editar local</DropdownMenuItem>
+            <DropdownMenuItem disabled={!opcoes} onSelect={() => { setErro(null); setEdicao({ id: l.id, dados: { ...l.dados } }); }}>Editar loja</DropdownMenuItem>
             <DropdownMenuItem className={l.ativo ? 'text-destructive' : undefined} onSelect={() => ativarOuDesativar(l)}>
-              {l.ativo ? 'Desativar local' : 'Ativar local'}
+              {l.ativo ? 'Desativar loja' : 'Ativar loja'}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -191,30 +191,30 @@ function LocaisIndex({ locais: locaisProp, opcoes }: Props) {
   ];
 
   return (
-    <div className="os-page hrm-page cfg-page" data-screen-label="Configurações · Locais comerciais">
-      <ConfiguracoesCabecalho tela="Locais comerciais" rota="/business-location"
-        resumo={locaisProp ? <><strong>{ativos}</strong> {ativos === 1 ? 'local ativo' : 'locais ativos'} de {locais.length}</> : 'filiais do negócio'}
-        acoes={<Button disabled={!opcoes} onClick={novo}><Plus className="size-4" /> Novo local</Button>} />
+    <div className="os-page hrm-page cfg-page" data-screen-label="Configurações · Lojas">
+      <ConfiguracoesCabecalho tela="Lojas" rota="/business-location"
+        resumo={locaisProp ? <><strong>{ativos}</strong> {ativos === 1 ? 'loja ativa' : 'lojas ativas'} de {locais.length}</> : 'lojas da empresa'}
+        acoes={<Button disabled={!opcoes} onClick={novo}><Plus className="size-4" /> Nova loja</Button>} />
 
       <Stack gap={4} className="px-6 pt-4">
         <Inline data-contract="toolbar" wrap gap={2}>
           <div className="relative min-w-64 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input ref={busca} className="cw-input-icon-left" value={q} onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar local, referência, cidade ou CNPJ…" aria-label="Buscar local" />
+              placeholder="Buscar loja, referência, cidade ou CNPJ…" aria-label="Buscar loja" />
           </div>
         </Inline>
         {aviso && <p role="status" className="text-sm text-muted-foreground">{aviso}</p>}
 
-        <Deferred data="locais" fallback={<p className="py-6 text-sm text-muted-foreground">Carregando locais…</p>}>
+        <Deferred data="locais" fallback={<p className="py-6 text-sm text-muted-foreground">Carregando lojas…</p>}>
           {locais.length > 0 ? (
             <div data-contract="locais-table">
-              <DataTable columns={colunas} data={lista} caption="Locais comerciais do negócio" rowKey={(l) => l.id}
-                emptyMessage="Nenhum local com esse termo. Limpe a busca para ver todos." />
+              <DataTable columns={colunas} data={lista} caption="Lojas da empresa" rowKey={(l) => l.id}
+                emptyMessage="Nenhuma loja com esse termo. Limpe a busca para ver todas." />
             </div>
           ) : (
             <div data-contract="vazio">
-              <EmptyState title="Nenhum local que você possa ver" description="Sem acesso a todos os locais, a lista mostra só os liberados para você." />
+              <EmptyState title="Nenhuma loja que você possa ver" description="Sem acesso a todas as lojas, a lista mostra só as liberadas para você." />
             </div>
           )}
         </Deferred>
@@ -224,8 +224,8 @@ function LocaisIndex({ locais: locaisProp, opcoes }: Props) {
         <SheetContent className="w-full overflow-y-auto p-0 sm:max-w-xl">
           <header className="os-drawer-head">
             <div className="os-drawer-head-l">
-              <SheetTitle asChild><h2 className="m-0">{edicao?.id ? `Editar ${valor('name')}` : 'Novo local'}</h2></SheetTitle>
-              <SheetDescription asChild><p>{edicao?.id ? 'Filial do negócio.' : 'Cadastrar cria também a permissão do local nas Funções.'}</p></SheetDescription>
+              <SheetTitle asChild><h2 className="m-0">{edicao?.id ? `Editar ${valor('name')}` : 'Nova loja'}</h2></SheetTitle>
+              <SheetDescription asChild><p>{edicao?.id ? 'Loja da empresa.' : 'Cadastrar cria também a permissão da loja nas Funções.'}</p></SheetDescription>
             </div>
           </header>
           {edicao && opcoes && (

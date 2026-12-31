@@ -9,7 +9,7 @@
       "id": "cabecalho",
       "copy": [
         "Catálogo QR",
-        "O QR que o cliente aponta no balcão e abre o seu catálogo no celular — um por local comercial.",
+        "O QR que o cliente aponta no balcão e abre o seu catálogo no celular — um por loja.",
         "Produtos"
       ]
     },
@@ -17,14 +17,14 @@
       "id": "formulario",
       "copy": [
         "Como o QR vai sair",
-        "Local comercial",
+        "Loja",
         "Selecione…",
         "Cor do QR code",
         "Título",
         "Subtítulo",
         "Mostrar o logo do negócio no QR code",
         "Gerar QR code",
-        "Escolha o local comercial primeiro."
+        "Escolha a loja primeiro."
       ],
       "estados": [
         "normal",
@@ -36,7 +36,7 @@
       "id": "instrucoes",
       "copy": [
         "Instruções",
-        "Escolha o local comercial e a cor do QR code",
+        "Escolha a loja e a cor do QR code",
         "Defina título, subtítulo e se o logo do negócio aparece",
         "Clique em gerar QR code"
       ]
@@ -50,7 +50,7 @@
         "Link copiado",
         "256 × 256 px · PNG",
         "O catálogo é público",
-        "Quem tiver o link vê os produtos e os preços daquele local, sem login."
+        "Quem tiver o link vê os produtos e os preços daquela loja, sem login."
       ],
       "estados": [
         "vazio",
@@ -60,10 +60,10 @@
   ],
   "estados_tela": [
     "dados",
-    "vazio (nenhum local comercial)"
+    "vazio (nenhuma loja)"
   ],
   "proibicoes": [
-    "Gerar QR sem local comercial — o link /catalogue/{business}/{location} precisa dos dois.",
+    "Gerar QR sem loja — o link /catalogue/{business}/{location} precisa dos dois.",
     "Esconder que o catálogo é público (sem login).",
     "Oferecer o logo quando o negócio não tem logo cadastrado.",
     "Renderizar business_id como número solto na UI cliente-facing além do link.",

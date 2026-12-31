@@ -23,8 +23,8 @@ export function CampoLocais({ data, definir, locais }: Props) {
   // Forma do protótipo: etiquetas (.pb-tags/.pb-tag do bundle do Produto). Marcada com ✕, desmarcada
   // apagada com +. Cada etiqueta é uma caixa de marcar para o leitor de tela (role="checkbox").
   return (
-    <fieldset aria-label="Locais do negócio" className="min-w-0">
-      <legend className="cw-label mb-[5px]">Locais do negócio</legend>
+    <fieldset aria-label="Lojas" className="min-w-0">
+      <legend className="cw-label mb-[5px]">Lojas</legend>
       <div className="pb-tags">
         {lista.map(([id, nome]) => {
           const n = Number(id);

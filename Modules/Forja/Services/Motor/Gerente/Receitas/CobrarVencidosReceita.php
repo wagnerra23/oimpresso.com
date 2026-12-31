@@ -177,7 +177,7 @@ final class CobrarVencidosReceita implements ReceitaDeTrabalho
             $fora['ja_falei'] > 0 ? $fora['ja_falei'].' com quem você já falou' : null,
             $fora['os_atrasada'] > 0 ? $fora['os_atrasada'].' com OS atrasada' : null,
             $fora['sem_cadastro'] > 0 ? $fora['sem_cadastro'].' sem cadastro de cliente' : null,
-            $fora['outros'] > 0 ? $fora['outros'].' com cartão parqueado' : null,
+            $fora['outros'] > 0 ? $fora['outros'].' com cartão deixado para depois' : null,
         ]);
         $deFora = $motivos === [] ? '' : ' Ficaram de fora: '.implode(', ', $motivos).'.';
 
@@ -206,7 +206,7 @@ final class CobrarVencidosReceita implements ReceitaDeTrabalho
             return Passos::aFazer($passos, $i, 'faltam '.$conta[Tarefa::PROPOSTA].' de '.count($ids));
         }
 
-        $resultado = sprintf('%d %s, %d %s, %d %s.', $conta[Tarefa::APROVADA], $conta[Tarefa::APROVADA] === 1 ? 'aprovado' : 'aprovados', $conta[Tarefa::RECUSADA], $conta[Tarefa::RECUSADA] === 1 ? 'recusado' : 'recusados', $conta[Tarefa::PARQUEADA], $conta[Tarefa::PARQUEADA] === 1 ? 'parqueado' : 'parqueados');
+        $resultado = sprintf('%d %s, %d %s, %d %s.', $conta[Tarefa::APROVADA], $conta[Tarefa::APROVADA] === 1 ? 'aprovado' : 'aprovados', $conta[Tarefa::RECUSADA], $conta[Tarefa::RECUSADA] === 1 ? 'recusado' : 'recusados', $conta[Tarefa::PARQUEADA], $conta[Tarefa::PARQUEADA] === 1 ? 'deixado para depois' : 'deixados para depois');
         if ($conta[Tarefa::APROVADA] === 0) {
             $passos = Passos::feito($passos, $i, $resultado);
 

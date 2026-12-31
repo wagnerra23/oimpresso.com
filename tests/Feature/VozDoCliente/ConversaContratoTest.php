@@ -463,7 +463,7 @@ test('UC-VOZ-39 o canal Chamados da Jana é só do superadmin, e quem deixa de s
     expect($canal($this->dono))->toHaveCount(1);
     $conversa = $canal($this->dono)[0]['conversa_id'];
     expect($assuntos->daConversa($this->business->id, $this->dono->id, $conversa))
-        ->toMatchArray(['nome' => 'Chamados', 'meu' => false, 'perguntas' => ['Quais chamados ainda ninguém pegou?']]);
+        ->toMatchArray(['nome' => 'Chamados', 'meu' => false, 'dica' => 'Quais chamados ainda ninguém pegou?']);
     $this->get('/ia/unica?canal=chamados')->assertRedirect("/ia/unica?conversa={$conversa}");
 
     $equipe = $this->usuarioComPermissoes(['vozdocliente.triar'], $this->business);

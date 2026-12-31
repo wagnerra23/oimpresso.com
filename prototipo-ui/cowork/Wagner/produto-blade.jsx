@@ -246,14 +246,14 @@ function Filtros({ f, setF }) {
     <Widget contrato="produto-filtros" titulo={<><Ic name="search" size={13} /> Filtros</>} nota={aberto ? null : "recolhidos"}
       acao={<button className="os-btn sm ghost" style={{ marginLeft: "auto" }} aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>{aberto ? "Recolher" : "Expandir"}</button>}>
       {aberto && <>
-        <p className="pb-help" style={{ margin: "0 0 12px" }}>Mesmos filtros do índice de produtos: tipo, categoria, unidade, imposto, marca, local e situação.</p>
+        <p className="pb-help" style={{ margin: "0 0 12px" }}>Mesmos filtros do índice de produtos: tipo, categoria, unidade, imposto, marca, loja e situação.</p>
         <div className="pb-grid c4">
           <Fld label="Tipo de produto"><Sel value={f.type} onChange={set("type")} options={[{ id: "single", name: "Único" }, { id: "variable", name: "Variável" }, { id: "combo", name: "Composição" }]} vazio="Todos" /></Fld>
           <Fld label="Categoria"><Sel value={f.cat} onChange={set("cat")} options={CATEGORIES} vazio="Todas" /></Fld>
           <Fld label="Unidade"><Sel value={f.unit} onChange={set("unit")} options={UNITS.map((u) => u.short)} vazio="Todas" /></Fld>
           <Fld label="Imposto"><Sel value={f.tax} onChange={set("tax")} options={TAXES.map((t) => t.name)} vazio="Todos" /></Fld>
           <Fld label="Marca"><Sel value={f.brand} onChange={set("brand")} options={BRANDS} vazio="Todas" /></Fld>
-          <Fld label="Local do negócio"><Sel value={f.loc} onChange={set("loc")} options={LOCATIONS} vazio="Todos" /></Fld>
+          <Fld label="Loja"><Sel value={f.loc} onChange={set("loc")} options={LOCATIONS} vazio="Todos" /></Fld>
           <Fld label="Situação"><Sel value={f.active} onChange={set("active")} options={[{ id: "active", name: "Ativo" }, { id: "inactive", name: "Inativo" }]} vazio="Todos" /></Fld>
           <div className="pb-fld" style={{ justifyContent: "flex-end" }}>
             <label className="pb-chk"><input type="checkbox" checked={f.nfs} onChange={(e) => setF({ ...f, nfs: e.target.checked })} /><b>Não para venda</b></label>
@@ -266,7 +266,7 @@ function Filtros({ f, setF }) {
 // ─────────── Tabela de produtos (partials/product_list.blade.php) ───────────
 // Colunas configuráveis — o `columnDefs`/`visible` do DataTable virou menu de colunas.
 const PB_COLS = [
-  { id: "imagem", l: "Imagem" }, { id: "locais", l: "Locais" }, { id: "compra", l: "Preço de compra un." },
+  { id: "imagem", l: "Imagem" }, { id: "locais", l: "Lojas" }, { id: "compra", l: "Preço de compra un." },
   { id: "venda", l: "Preço de venda" }, { id: "estoque", l: "Estoque atual" }, { id: "tipo", l: "Tipo" },
   { id: "categoria", l: "Categoria" }, { id: "marca", l: "Marca" }, { id: "imposto", l: "Imposto" },
   { id: "sku", l: "SKU" }, { id: "serie", l: "IMEI / série" }, ...(CAMPOS_PERSONALIZADOS[1] ? [{ id: "cf1", l: CAMPOS_PERSONALIZADOS[1] }] : []), // D7: rótulo do negócio; vazio = oculto
@@ -304,7 +304,7 @@ function ListaProdutos({ rows, sel, setSel, onAcao, densa, cols, selSeq }) {
     { l: "Adicionar ou editar preços por grupo", ic: "cash", on: () => onAcao("precos", p) },
     "-",
     { l: "Comprar este produto", ic: "archive", on: () => onAcao("comprar", p) },
-    { l: "Transferir entre locais", ic: "layers", on: () => onAcao("transferir", p) },
+    { l: "Transferir entre lojas", ic: "layers", on: () => onAcao("transferir", p) },
     { l: "Dados fiscais (NCM/CFOP)", ic: "quote", on: () => onAcao("fiscal", p) },
     "-",
     { l: p.active ? "Desativar" : "Ativar", ic: "cog", on: () => onAcao("toggle", p) },
@@ -317,7 +317,7 @@ function ListaProdutos({ rows, sel, setSel, onAcao, densa, cols, selSeq }) {
     { key: "acao", label: "Ação", width: 96, resizable: false },
     { key: "imagem", label: "Imagem", width: 74, resizable: false, col: "imagem" },
     { key: "prod", label: "Produto", sortable: true, width: 300, sortValue: (r) => r._p.name.toLowerCase() },
-    { key: "locais", label: "Locais", col: "locais", width: 150 },
+    { key: "locais", label: "Lojas", col: "locais", width: 150 },
     { key: "compra", label: "Preço de compra un.", align: "right", sortable: true, col: "compra", width: 150, sortValue: (r) => r._p.variations[0].dpp },
     { key: "venda", label: "Preço de venda", align: "right", sortable: true, col: "venda", width: 150, sortValue: (r) => r._p.variations[0].dsp },
     { key: "estoque", label: "Estoque atual", align: "right", sortable: true, col: "estoque", width: 130, sortValue: (r) => (r._p.stockOn ? r._p.stock : -1) },
@@ -410,7 +410,7 @@ function RelatorioEstoque({ rows }) {
       <table className="pb-tbl">
         <thead>
           <tr>
-            <th>SKU</th><th>Produto</th><th>Variação</th><th>Categoria</th><th>Local</th>
+            <th>SKU</th><th>Produto</th><th>Variação</th><th>Categoria</th><th>Loja</th>
             <th className="r">Preço unitário</th><th className="r">Estoque atual</th><th className="r">Valor pelo custo</th>
             <th className="r">Valor pela venda</th><th className="r">Lucro potencial</th><th className="r">Total vendido</th><th className="r">Total transferido</th><th className="r">Total ajustado</th>
           </tr>
@@ -485,7 +485,7 @@ function DetalheDrawer({ p, onClose, onIr }) {
                   {dt("Marca", p.brand)}{dt("Categoria", p.cat)}{dt("Subcategoria", p.sub)}
                   {dt("Imposto aplicável", p.tax)}{dt("Tipo de imposto na venda", p.taxType === "inclusive" ? "Inclusivo" : "Exclusivo")}{dt("Peso", p.weight)}
                   {dt("Gerenciar estoque", p.stockOn ? "Sim" : "Não")}{dt("Quantidade de alerta", p.alert != null ? fmtQty(p.alert) : "—")}{dt("Expira em", p.expiry ? p.expiry + (p.expiryType === "days" ? " dias" : " meses") : "Não aplicável")}
-                  {dt("Disponível nos locais", p.locs.map((id) => LOCATIONS.find((l) => l.id === id).name).join(", "))}
+                  {dt("Disponível nas lojas", p.locs.map((id) => LOCATIONS.find((l) => l.id === id).name).join(", "))}
                   {dt("Não para venda", p.notForSelling ? "Sim" : "Não")}
                   {dt("Tempo de preparo", p.prep ? p.prep + " min" : "—")}
                 </div>
@@ -540,7 +540,7 @@ function DetalheDrawer({ p, onClose, onIr }) {
                   <div className="pb-kpi"><small>Valor pela venda</small><b>{fmtBRL(p.stock * p.variations[0].dsp)}</b><div className="ln">lucro potencial {fmtBRL(p.stock * (p.variations[0].dsp - p.variations[0].dpp))}</div></div>
                 </div>
                 <table className="pb-tbl" style={{ marginTop: 12 }}>
-                  <thead><tr><th>Local</th><th className="r">Saldo</th><th className="r">Alerta</th><th>Situação</th><th /></tr></thead>
+                  <thead><tr><th>Loja</th><th className="r">Saldo</th><th className="r">Alerta</th><th>Situação</th><th /></tr></thead>
                   <tbody>
                     {LOCATIONS.filter((l) => p.locs.includes(l.id)).map((l, i, arr) => {
                       const saldo = Math.round(p.stock / arr.length);
@@ -557,7 +557,7 @@ function DetalheDrawer({ p, onClose, onIr }) {
                     })}
                   </tbody>
                 </table>
-                <p className="pb-help" style={{ marginTop: 10 }}>Saldo por local; a transferência é lançada no módulo Estoque. O histórico completo fica na tela <b>Histórico de estoque</b>.</p>
+                <p className="pb-help" style={{ marginTop: 10 }}>Saldo por loja; a transferência é lançada no módulo Estoque. O histórico completo fica na tela <b>Histórico de estoque</b>.</p>
                 <button className="os-btn sm" style={{ marginTop: 8 }} onClick={() => onIr("historico", p)}>Abrir histórico de estoque</button>
               </> : <p className="pb-help">Este produto não gerencia estoque (<b>enable_stock = 0</b>) — serviços e composições entram assim.</p>}
             </div>}
@@ -587,7 +587,7 @@ function DetalheDrawer({ p, onClose, onIr }) {
             <div className="os-drawer-section">
               <h3>Detalhes de prateleira</h3>
               <table className="pb-tbl">
-                <thead><tr><th>Local</th><th>Prateleira</th><th>Fileira</th><th>Posição</th></tr></thead>
+                <thead><tr><th>Loja</th><th>Prateleira</th><th>Fileira</th><th>Posição</th></tr></thead>
                 <tbody>
                   {LOCATIONS.filter((l) => p.locs.includes(l.id)).map((l) => {
                     const r = p.racks[l.id] || {};
@@ -610,9 +610,9 @@ function ModalEstoqueInicial({ p, onClose, avisar }) {
   return (
     <Modal titulo={"Estoque inicial · " + p.name} onClose={onClose}
       acoes={<><button className="os-btn ghost" onClick={onClose}>Cancelar</button><button className="os-btn primary" onClick={() => { onClose(); avisar("Estoque inicial lançado — o protótipo não grava no banco.", "ok"); }}>Salvar</button></>}>
-      <p className="pb-help">Uma linha por local do negócio, como no <b>quick_product_opening_stock</b>: quantidade, custo unitário antes do imposto, validade e lote.</p>
+      <p className="pb-help">Uma linha por loja, como no <b>quick_product_opening_stock</b>: quantidade, custo unitário antes do imposto, validade e lote.</p>
       <table className="pb-tbl">
-        <thead><tr><th>Local</th><th className="r">Quantidade</th><th className="r">Custo un. sem imposto</th><th>Validade</th><th>Lote</th><th className="r">Subtotal sem imposto</th></tr></thead>
+        <thead><tr><th>Loja</th><th className="r">Quantidade</th><th className="r">Custo un. sem imposto</th><th>Validade</th><th>Lote</th><th className="r">Subtotal sem imposto</th></tr></thead>
         <tbody>
           {linhas.map((l) => {
             const row = q[l.id] || { qtd: "0", custo: String(p.variations[0].dpp) };
@@ -639,11 +639,11 @@ function ModalLocalizacao({ modo, n, onClose, avisar }) {
   const [loc, setLoc] = useState("");
   const add = modo === "add";
   return (
-    <Modal titulo={add ? "Adicionar ao local" : "Remover do local"} onClose={onClose}
+    <Modal titulo={add ? "Adicionar à loja" : "Remover da loja"} onClose={onClose}
       acoes={<><button className="os-btn ghost" onClick={onClose}>Cancelar</button>
-        <button className="os-btn primary" disabled={!loc} onClick={() => { onClose(); avisar(`${n} produto(s) ${add ? "adicionados ao" : "removidos do"} local.`, "ok"); }}>Atualizar</button></>}>
-      <p className="pb-help">{n} produto(s) selecionado(s). {add ? "O local passa a vender e estocar estes produtos." : "Os produtos deixam de aparecer no local — o estoque já lançado não é apagado."}</p>
-      <Fld label="Local do negócio" req><Sel value={loc} onChange={setLoc} options={LOCATIONS} vazio="Selecione…" /></Fld>
+        <button className="os-btn primary" disabled={!loc} onClick={() => { onClose(); avisar(`${n} produto(s) ${add ? "adicionados à" : "removidos da"} loja.`, "ok"); }}>Atualizar</button></>}>
+      <p className="pb-help">{n} produto(s) selecionado(s). {add ? "A loja passa a vender e estocar estes produtos." : "Os produtos deixam de aparecer na loja — o estoque já lançado não é apagado."}</p>
+      <Fld label="Loja" req><Sel value={loc} onChange={setLoc} options={LOCATIONS} vazio="Selecione…" /></Fld>
     </Modal>
   );
 }
@@ -746,7 +746,7 @@ function MenuColunas({ cols, setCols }) {
 
 // Exporta o que está na tela (o `downloadExcel` do controller) — CSV com ; pra abrir no Excel PT-BR.
 function exportarCsv(lista) {
-  const cab = ["Produto", "SKU", "Tipo", "Categoria", "Subcategoria", "Marca", "Unidade", "Imposto", "Compra", "Venda", "Estoque", "Locais", "Situação"];
+  const cab = ["Produto", "SKU", "Tipo", "Categoria", "Subcategoria", "Marca", "Unidade", "Imposto", "Compra", "Venda", "Estoque", "Lojas", "Situação"];
   const linhas = lista.map((p) => [p.name, p.sku, TYPE_LABEL[p.type], p.cat, p.sub, p.brand, p.unit, p.tax,
     String(p.variations[0].dpp).replace(".", ","), String(p.variations[0].dsp).replace(".", ","),
     p.stockOn ? String(p.stock) : "", p.locs.map((id) => LOCATIONS.find((l) => l.id === id).name).join(" / "), p.active ? "Ativo" : "Inativo"]);
@@ -823,7 +823,7 @@ function TelaLista({ aba, setAba, onIr, avisar }) {
   if (f.unit) chips.push({ k: "unit", l: "Unidade", v: f.unit });
   if (f.tax) chips.push({ k: "tax", l: "Imposto", v: f.tax });
   if (f.brand) chips.push({ k: "brand", l: "Marca", v: f.brand });
-  if (f.loc) chips.push({ k: "loc", l: "Local", v: (LOCATIONS.find((l) => l.id === Number(f.loc)) || {}).name });
+  if (f.loc) chips.push({ k: "loc", l: "Loja", v: (LOCATIONS.find((l) => l.id === Number(f.loc)) || {}).name });
   if (f.active) chips.push({ k: "active", l: "Situação", v: f.active === "active" ? "Ativo" : "Inativo" });
   if (f.nfs) chips.push({ k: "nfs", l: "", v: "Não para venda" });
   if (busca) chips.push({ k: "__busca", l: "Busca", v: busca });
@@ -843,7 +843,7 @@ function TelaLista({ aba, setAba, onIr, avisar }) {
     if (a === "duplicar") return onIr("editar", { ...p, name: p.name + " (cópia)", sku: "" });
     if (a === "barras") { window.__PBEtiquetas = [p]; return onIr("etiquetas", p); }
     if (a === "comprar") { irPara("compras", { produto: p.sku, nome: p.name, acao: "novo-item" }); return avisar("Abrindo Compras com “" + p.name + "” no item novo.", "ok"); }
-    if (a === "transferir") { irPara("compras", { produto: p.sku, nome: p.name, acao: "transferencia" }); return avisar("Transferência entre locais: " + p.name + ".", "ok"); }
+    if (a === "transferir") { irPara("compras", { produto: p.sku, nome: p.name, acao: "transferencia" }); return avisar("Transferência entre lojas: " + p.name + ".", "ok"); }
     if (a === "fiscal") return setVer(p);
     if (a === "toggle") return setConfirmar({
       titulo: p.active ? "Desativar produto" : "Ativar produto",
@@ -920,8 +920,8 @@ function TelaLista({ aba, setAba, onIr, avisar }) {
         <div className="pb-bulk" data-contract="produto-rodape-selecao">
           <b>{sel.length}</b> selecionado(s)
           <button className="os-btn sm" disabled={!sel.length} onClick={() => onIr("massa")}><Ic name="pencil" size={12} /> Edição em massa</button>
-          <button className="os-btn sm" disabled={!sel.length} onClick={() => setLocModal("add")}>Adicionar ao local</button>
-          <button className="os-btn sm" disabled={!sel.length} onClick={() => setLocModal("remove")}>Remover do local</button>
+          <button className="os-btn sm" disabled={!sel.length} onClick={() => setLocModal("add")}>Adicionar à loja</button>
+          <button className="os-btn sm" disabled={!sel.length} onClick={() => setLocModal("remove")}>Remover da loja</button>
           <button className="os-btn sm" onClick={() => { window.__PBEtiquetas = PRODUCTS.filter((p) => sel.includes(p.id)); onIr("etiquetas"); }}><Ic name="print" size={12} /> Etiquetas</button>
           <button className="os-btn sm" onClick={() => setConfirmar({ titulo: "Desativar selecionados", perigo: true, cta: "Desativar " + sel.length, corpo: sel.length + " produto(s) saem da venda e do orçamento novo, mantendo histórico e estoque.", on: () => { avisar(sel.length + " produto(s) desativados.", "warn"); limparSel(); } })}>Desativar selecionados</button>
           <button className="os-btn sm ghost danger" onClick={() => setConfirmar({ titulo: "Excluir selecionados", perigo: true, cta: "Excluir " + sel.length, corpo: "Vai apagar " + sel.length + " cadastro(s), com variações e preços por grupo.", aviso: "Produtos com movimento de estoque serão recusados pelo servidor.", on: () => { avisar("Exclusão enviada — itens com movimento foram recusados.", "danger"); limparSel(); } })}>Excluir selecionados</button>
@@ -1043,7 +1043,7 @@ function TelaDetalhe({ produto, onIr, perms }) {
         {aba === "estoque" && (racks.length === 0
           ? <p className="pb-help" style={{ textAlign: "center", padding: 20 }}>Nenhum saldo nem endereço cadastrado.</p>
           : <table className="pb-tbl" style={{ marginTop: 10 }}>
-              <thead><tr><th>Local</th><th>Prateleira / Fileira / Posição</th><th className="r">Estoque atual</th></tr></thead>
+              <thead><tr><th>Loja</th><th>Prateleira / Fileira / Posição</th><th className="r">Estoque atual</th></tr></thead>
               <tbody>{racks.map(({ l, r }) => <tr key={l.id}><td>{l.name}</td><td className="m">{[r.rack, r.row, r.pos].filter(Boolean).join(" / ") || "—"}</td><td className="r">{p.stockOn ? fmtQty(p.stock) : "—"}</td></tr>)}</tbody>
             </table>)}
       </Widget>
@@ -1123,7 +1123,7 @@ function ProdutoBladePage({ view = "lista", estado = "dados", dense = false, pap
 
   const CROSS = {
     comprar:        { rota: "compras", acao: "novo-item",     msg: (p) => "Compras aberto com “" + p.name + "” no item novo." },
-    transferir:     { rota: "compras", acao: "transferencia", msg: (p) => "Transferência de “" + p.name + "” entre locais." },
+    transferir:     { rota: "compras", acao: "transferencia", msg: (p) => "Transferência de “" + p.name + "” entre lojas." },
     producao:       { rota: "cv",      acao: "nova-op",       msg: (p) => "OP gerada a partir da composição “" + p.name + "”." },
     os:             { rota: "os",      acao: "novo-item",     msg: (p) => "OS aberta com “" + p.name + "” no orçamento." },
     "fiscal-modulo":{ rota: "fiscal",  acao: "produto",       msg: (p) => "Dados fiscais de “" + p.name + "” no módulo Fiscal." },

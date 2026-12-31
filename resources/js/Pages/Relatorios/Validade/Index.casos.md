@@ -61,6 +61,6 @@ last_run: "2026-12-31"
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
 ## UC-RVL-08 · No celular, o saldo e a validade vêm perto do nome · `should`
-- **Aceite:** Dado uma tela de 360 · Então produto, saldo e validade aparecem sem arrastar, e o total da página também · E o local vai embaixo do nome.
+- **Aceite:** Dado uma tela de 360 · Então produto, saldo e validade aparecem sem arrastar, e o total da página também · E o selo do vencimento aparece inteiro, mesmo com o total em mais de uma unidade · E o local vai embaixo do nome.
 - **Teste:** `tests/js/relatorios-itens-ajustes-atendentes.test.tsx`.
 - **Status: ⬜**: vira 🧪 com o run da lane.

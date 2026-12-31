@@ -159,7 +159,10 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
                 <th scope="row" className={th}>Total desta página</th>
                 <td colSpan={2} className="max-sm:hidden" />
                 <td className={num} data-testid="rvl-rodape-saldo">
-                  {rodape.por_unidade.map(r => qtd(r.saldo, r.unidade)).join(', ') || '0'}
+                  {/* No celular, uma unidade por linha: todas na mesma alargavam a coluna e cortavam o selo da validade. */}
+                  {rodape.por_unidade.length === 0 ? '0' : rodape.por_unidade.map((r, i) => (
+                    <span key={r.unidade} className="max-sm:block">{i > 0 ? <span className="max-sm:hidden">, </span> : null}{qtd(r.saldo, r.unidade)}</span>
+                  ))}
                 </td>
                 <td colSpan={3} />
               </tr>

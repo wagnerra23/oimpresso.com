@@ -106,7 +106,7 @@ export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, nat
       {aberto && (
         <div className="pb-widget-b">
           <p className="pb-help" style={{ margin: '0 0 12px' }}>
-            Mesmos filtros do índice de produtos: tipo, categoria, unidade, {opcoes.impostos.length > 0 && 'imposto, '}marca, local e situação.
+            Mesmos filtros do índice de produtos: tipo, categoria, unidade, {opcoes.impostos.length > 0 && 'imposto, '}marca, loja e situação.
           </p>
           <div className="pb-grid c4">
             <Campo container={container} rotulo="Tipo de produto" valor={filtros.type} opcoes={TIPOS_PRODUTO} vazio="Todos" aoMudar={campo('type')} />
@@ -117,7 +117,7 @@ export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, nat
               <Campo container={container} rotulo="Alíquota de imposto" valor={filtros.tax_id} opcoes={opcoes.impostos} vazio="Todos" aoMudar={campo('tax_id')} />
             )}
             <Campo container={container} rotulo="Marca" valor={filtros.brand_id} opcoes={opcoes.marcas} vazio="Todas" aoMudar={campo('brand_id')} />
-            <Campo container={container} rotulo="Local do negócio" valor={filtros.location_id} opcoes={opcoes.locais} vazio="Todos" aoMudar={campo('location_id')} />
+            <Campo container={container} rotulo="Loja" valor={filtros.location_id} opcoes={opcoes.locais} vazio="Todas" aoMudar={campo('location_id')} />
             <Campo container={container} rotulo="Situação" valor={filtros.active_state} opcoes={SITUACOES} vazio="Todos" aoMudar={campo('active_state')} />
             {/* UC-PIDX-44 (CV1): Material vem da Fabricação e Serviço da natureza fiscal; só com as duas pontas. */}
             {usos.length > 1 && (
