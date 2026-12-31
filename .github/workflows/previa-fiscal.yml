@@ -94,7 +94,6 @@ jobs:
           LC_ASSINATURA_DRIVER=teste
           ADMINISTRATOR_USERNAMES=visreg_u2_plataforma
           VIVAFIBRO_EMPRESA_VENDEDORA=1
-          FEATURE_FLAGS_FORCED_ON=useV3SellsGravar
           NFSE_FATURA_RECORRENTE_BIZ=
           EOF
           php artisan key:generate --force

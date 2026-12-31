@@ -74,6 +74,7 @@ class PreviaFiscalSeeder extends Seeder
             'beneficiario_documento' => self::CNPJ, 'beneficiario_razao_social' => 'GRAFICA FICTICIA LTDA', 'created_at' => now(), 'updated_at' => now()]);
         DB::transaction(fn () => app(\Modules\Financeiro\Services\BaixaManual::class)
             ->gravar(\Modules\Financeiro\Models\Titulo::findOrFail($grupo['titulo_id']), $banco, null, 'pix', now()->toDateString(), self::DONO, '', ['desconto' => 15.0]));
+        app(\Modules\Financeiro\Services\BaixaManual::class)->acertarOrigem(self::BIZ, $grupo['titulo_id']); // a tela do Financeiro faz o mesmo
     }
 
     /** @return array{0:int,1:int} */

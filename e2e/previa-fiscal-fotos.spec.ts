@@ -34,11 +34,12 @@ for (const [onde, width, height] of [['pc', 1440, 900], ['cel', 390, 844]] as co
     for (const [nome, situacao, venda, nota, escuro] of CASOS) {
       try {
         estado(situacao);
-        await page.goto(`/_visreg-login/${DONA}?to=/login`);
-        await page.evaluate((e) => localStorage.setItem('oi.theme', e ? 'dark' : 'light'), escuro);
-        await page.goto(`/sells?open=${idDa(venda)}&aba=fiscal`);
+        await page.goto(`/_visreg-login/${DONA}?to=/sells`);
+        // O aviso de cookies sai antes de a gaveta abrir: depois ele fica atrás dela.
         const cookies = page.getByRole('button', { name: 'Só essenciais' });
         if (await cookies.waitFor({ timeout: 2500 }).then(() => true, () => false)) { await cookies.click(); await expect(cookies).toBeHidden(); }
+        await page.evaluate((e) => localStorage.setItem('oi.theme', e ? 'dark' : 'light'), escuro);
+        await page.goto(`/sells?open=${idDa(venda)}&aba=fiscal`);
         const emitir = page.getByRole('button', { name: `Emitir ${nota}`, exact: true });
         await emitir.waitFor({ timeout: 30_000 });
         await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
