@@ -125,14 +125,6 @@ jobs:
           php artisan serve --host=127.0.0.1 --port=8000 > storage/logs/serve.log 2>&1 &
           npx wait-on http://127.0.0.1:8000 --timeout 90000
           npx playwright test e2e/previa-fiscal-fotos.spec.ts
-      - name: Fotos com a venda V3 ligada (é onde aparece a lista "Pronto para faturar")
-        run: |
-          pkill -f "artisan serve" || true; pkill -f "127.0.0.1:8000" || true; sleep 2
-          FEATURE_FLAGS_FORCED_ON=useV3SellsGravar php artisan serve --host=127.0.0.1 --port=8000 --no-reload > storage/logs/serve3.log 2>&1 &
-          npx wait-on http://127.0.0.1:8000 --timeout 90000
-          mv test-results/fiscal /tmp/fiscal-sem-v3
-          FOTO_V3=1 npx playwright test e2e/previa-fiscal-fotos.spec.ts
-          cp /tmp/fiscal-sem-v3/* test-results/fiscal/
       - name: Guardar as fotos no ramo
         if: always()
         run: |

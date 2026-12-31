@@ -30,6 +30,12 @@ class PreviaFiscalSeeder extends Seeder
             $this->empresa();
             $this->vendas();
         }
+        // Duas notas recusadas pela SEFAZ, para o Retransmitir: a da venda F-101 e a da F-105, de cliente sem CPF.
+        foreach (['F-101' => 501, 'F-105' => 502] as $venda => $numero) {
+            $tx = DB::table('transactions')->where('business_id', self::BIZ)->where('invoice_no', $venda)->first();
+            DB::table('nfe_emissoes')->updateOrInsert(['business_id' => self::BIZ, 'modelo' => '55', 'serie' => '1', 'numero' => $numero], ['transaction_id' => $tx->id, 'status' => 'rejeitada', 'cstat' => '778',
+                'motivo' => 'Rejeição: Informado NCM inexistente', 'valor_total' => $tx->final_total, 'emitido_em' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        }
         DB::table('nfe_certificados')->where('business_id', self::BIZ)->update(['ativo' => ! str_ends_with($estado, 'certificado')]);
         DB::table('nfe_business_configs')->updateOrInsert(['business_id' => self::BIZ], ['regime' => 'simples', 'created_at' => now(), 'updated_at' => now(),
             'tributacao_default' => json_encode((str_starts_with($estado, 'sem-ncm') ? [] : ['ncm_default' => '49111090']) + ['cfop' => '5102', 'csosn' => '102'])]);
