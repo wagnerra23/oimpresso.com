@@ -21,7 +21,7 @@ import type { PartesDoDono } from './partesDoDono';
 // Neste tema `rounded-lg` mede 12 px e `rounded-md` 6 px; o raio 8 vai literal. No computador, os 38 px, o raio 8 e os 13,5 px do botão do protótipo (`.btn` de `jana-unica-page.jsx`).
 const TOQUE = 'min-h-11 md:min-h-[38px] rounded-[8px] text-[length:var(--fs-4)]';
 
-// O cartão da decisão (UC-JUNICA-100; protótipo `.card`): uma caixa só, para a pessoa ver onde a decisão começa e acaba.
+// O cartão da decisão (UC-JUNICA-101; protótipo `.card`): uma caixa só, para a pessoa ver onde a decisão começa e acaba.
 export const CARTAO = 'rounded-[12px] border border-border bg-card p-4';
 
 const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';

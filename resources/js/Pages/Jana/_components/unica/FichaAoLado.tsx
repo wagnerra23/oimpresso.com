@@ -52,7 +52,7 @@ export function TelasLigadas({
   ligadas: RegistroLigado[];
   onAbrir: (r: RegistroAberto) => void;
   /** O título do cartão da conversa: os botões viram apoio, sem disputar com Sim, Editar e Depois, e o cliente que
-   *  já está no título não repete o nome (UC-JUNICA-100). */
+   *  já está no título não repete o nome (UC-JUNICA-101). */
   noCartao?: string;
 }) {
   const emApoio = noCartao !== undefined;

@@ -1446,7 +1446,7 @@ conversa) seguem com o botão deles. Vale na conversa e em Tarefas. Fonte: pedid
 **Regressão que defende:** a cobrança com sete parcelas iguais mostrar quatro botões "Título de R$ …" idênticos e
 "Mais 3", sem dizer qual é qual; ou a lista mostrar título a quem não pode vê-lo.
 
-## UC-JUNICA-100 — A decisão é um cartão: quem, quanto, a mensagem e a resposta
+## UC-JUNICA-101 — A decisão é um cartão: quem, quanto, a mensagem e a resposta
 Status: 🧪 (`tests/js/jana-tela-unica-cartao.test.tsx`)
 
 **Aceite:** A decisão fica dentro de uma caixa só, nesta ordem: o título à esquerda e o valor "em jogo" à direita (no

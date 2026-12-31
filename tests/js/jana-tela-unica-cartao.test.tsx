@@ -1,4 +1,4 @@
-/** O cartão da decisão na conversa: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-100). */
+/** O cartão da decisão na conversa: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-101). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 
@@ -13,7 +13,7 @@ import { Decisao } from '@/Pages/Jana/_components/unica/DecisaoNaConversa';
 const cartao = (p: object = {}, atraso: number | null = 187) => ({
   id: 1, titulo: 'Cobrar Cliente Fictício Ltda', objetivo: 'caixa', acao: 'cobrar_cliente', rs_em_jogo: 210, chance: 0.5, aviso: 'resumo',
   status: 'proposta', conta: null, estado: null, codigo: null,
-  mensagem: { status: 'pronto', texto: 'Olá!\n- Título 1: R$ 105,00\n- Título 2: R$ 105,00', hash: 'h', canal: 'WhatsApp', destinatario: { nome: 'Fictício', celular: null }, na_lista: true },
+  mensagem: { status: 'pronto', texto: 'Olá!\n- Título 1: valor em aberto\n- Título 2: valor em aberto', hash: 'h', canal: 'WhatsApp', destinatario: { nome: 'Fictício', celular: null }, na_lista: true },
   ligadas: [{ tipo: 'cliente', id: 5, rotulo: 'Cliente: Fictício', valor: null, destaque: null }],
   detalhe: { quantidade: 2, maior_atraso_dias: atraso, faixa: null, fonte_chance: null, historico: null },
   ...p,
@@ -23,7 +23,7 @@ const montar = (c: object) =>
 const caixa = () => screen.getByTestId('jana-decisao-1');
 const antes = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
-describe('UC-JUNICA-100: o cartão da decisão', () => {
+describe('UC-JUNICA-101: o cartão da decisão', () => {
   afterEach(cleanup);
 
   it('traz título, valor uma vez só, atraso, mensagem inteira, registros e botões, nesta ordem', () => {
@@ -40,7 +40,7 @@ describe('UC-JUNICA-100: o cartão da decisão', () => {
       within(caixa()).getByText('Ver detalhes'),
     ];
     partes.slice(1).forEach((p, i) => expect(antes(partes[i]!, p)).toBe(true));
-    expect(partes[3]!.textContent).toContain('- Título 1: R$ 105,00\n- Título 2: R$ 105,00');
+    expect(partes[3]!.textContent).toContain('- Título 1: valor em aberto\n- Título 2: valor em aberto');
   });
 
   it('o que falta para hoje é da fila, não da decisão: fica fora da caixa', () => {

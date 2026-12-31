@@ -37,7 +37,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 
 - A conversa fica no centro e não some nem recomeça quando algo abre ao lado.
 - A decisão chega como mensagem, uma por vez, com Sim, Editar e Depois.
-- A decisão vem num cartão: título e valor no alto, atraso, a mensagem, os registros em tom de apoio e os botões; o que falta para hoje fica fora dele (UC-JUNICA-100).
+- A decisão vem num cartão: título e valor no alto, atraso, a mensagem, os registros em tom de apoio e os botões; o que falta para hoje fica fora dele (UC-JUNICA-101).
 - "Cobra o João" na conversa monta a decisão, que abre logo abaixo da resposta e espera o sim.
 - Começa só com a conversa. Tarefas e Ajustes abrem ao lado, um por vez; Metas, pela conversa e por Ajustes. A divisa arrasta e a medida fica no navegador.
 - Com menos de 680 px de espaço, o painel cobre a conversa, que continua viva por baixo.
