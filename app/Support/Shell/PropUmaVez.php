@@ -38,7 +38,7 @@ final class PropUmaVez extends OnceProp
         return $this->valor;
     }
 
-    public function getKey(): ?string
+    public function getKey(): string
     {
         return $this->chave ??= $this->nome.'-'.substr(hash('sha256', (string) json_encode($this(), JSON_PARTIAL_OUTPUT_ON_ERROR)), 0, 20);
     }
