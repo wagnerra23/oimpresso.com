@@ -688,7 +688,6 @@ function argVal(flag) { const i = process.argv.indexOf(flag); return i >= 0 ? pr
 const FONTE_TELA_GRANDFATHERED = {
   'governance/design/contracts/essentials-licencas.contract.json': 'legado 2026-08: nasceu apontando pra própria tela; re-ancorar exige a fonte de design da Essentials',
   'governance/design/contracts/essentials-metas.contract.json': 'idem essentials-licencas',
-  'governance/design/contracts/jana-painel.contract.json': 'legado: fonte = Pages/Jana/Index.tsx; a âncora da Jana é decisão [W] (proposal jana)',
   'governance/design/contracts/purchase-create.contract.json': 'legado: fonte = Pages/Purchase/Create.tsx',
 };
 

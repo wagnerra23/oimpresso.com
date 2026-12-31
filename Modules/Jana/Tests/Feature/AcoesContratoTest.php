@@ -100,7 +100,7 @@ function acoesGaranteAssinaturaJana(Business $business, User $user): void
 
 // ── RUNTIME ──────────────────────────────────────────────────────────────────
 
-it('UC-ACAO-00: a aba Ações existe na barra da área, na 4ª posição, e leva a /ia/acoes', function () {
+it('UC-ACAO-00: a aba Ações existe na barra da área, na 3ª posição, e leva a /ia/acoes', function () {
     [$business, $user] = acoesBootstrap();
     acoesGaranteAssinaturaJana($business, $user);
 
@@ -112,7 +112,7 @@ it('UC-ACAO-00: a aba Ações existe na barra da área, na 4ª posição, e leva
     expect($jana)->not->toBeNull();
 
     $keys = array_column($jana['ghosts'] ?? [], 'key');
-    expect(array_slice($keys, 0, 5))->toBe(['dashboard', 'copiloto', 'alertas', 'acoes', 'memorias']);
+    expect(array_slice($keys, 0, 4))->toBe(['copiloto', 'alertas', 'acoes', 'memorias']);
 
     $ghost = collect($jana['ghosts'])->firstWhere('key', 'acoes');
     expect($ghost['label'])->toBe('Ações')->and($ghost['href'])->toBe('/ia/acoes');
@@ -135,7 +135,7 @@ it('UC-ACAO-01: a fila traz as 5 ações do serviço, CTA byte-idêntico e prév
             ->and($a)->toHaveKey('recibo');
     }
     // Recibo é `null` OU tem a forma completa. NÃO se assume fila vazia: outros testes da lane
-    // (PainelContratoTest, sem DatabaseTransactions) aprovam ações no MESMO tenant e o registro
+    // (MetasEAcoesDaJanaTest, sem DatabaseTransactions) aprovam ações no MESMO tenant e o registro
     // persiste — medido no CI em 2026-09-03 (`quem => 'CI Tenant98'`). Asserir "ninguém aprovou"
     // media o estado do banco compartilhado, não o contrato desta tela.
     foreach ($acoes as $a) {

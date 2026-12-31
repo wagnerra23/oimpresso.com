@@ -83,7 +83,7 @@ function crExtOrcar($t, array $payload): array
 function crExtAceitar($t, int $orcId): object
 {
     $token = app(AceiteDoOrcamento::class)->gerar($t->biz->id, $orcId)['token'];
-    $t->post("/orcamento-cv/{$token}/aceitar")->assertRedirect("/orcamento-cv/{$token}");
+    $t->post("/orcamento-cv/{$token}/aceitar", ['versao' => app(AceiteDoOrcamento::class)->paraCliente($token)['versao']])->assertRedirect("/orcamento-cv/{$token}");
 
     return DB::table('comvis_os')->where('business_id', $t->biz->id)->where('orcamento_id', $orcId)->first();
 }
@@ -229,7 +229,7 @@ it('CR-EXT-07 · cliente pede troca de material pelo link, a gráfica refaz e el
     [, $orc] = crExtOrcar($this, crExtPayload([crExtItem($this, 'lona_440', 'Banner luminoso', 3.0, 1.0)]));
     $token = app(AceiteDoOrcamento::class)->gerar($this->biz->id, (int) $orc->id)['token'];
 
-    $this->post("/orcamento-cv/{$token}/ajuste", ['comentario' => 'Trocar para lona backlight'])->assertRedirect("/orcamento-cv/{$token}");
+    $this->post("/orcamento-cv/{$token}/ajuste", ['comentario' => 'Trocar para lona backlight', 'versao' => app(AceiteDoOrcamento::class)->paraCliente($token)['versao']])->assertRedirect("/orcamento-cv/{$token}");
     expect(DB::table('comvis_orcamentos')->where('id', $orc->id)->value('status'))->toBe('rascunho')
         ->and(DB::table('comvis_os')->where('orcamento_id', $orc->id)->exists())->toBeFalse();
 

@@ -30,6 +30,7 @@ module: VozDoCliente
 
 - [AbrirChamado.php](../../../Modules/VozDoCliente/Services/AbrirChamado.php)
 - [ChamadoPeloAtendimento.php](../../../Modules/VozDoCliente/Services/ChamadoPeloAtendimento.php)
+- [CorrecaoNoAr.php](../../../Modules/VozDoCliente/Services/CorrecaoNoAr.php)
 - [FotosDoChamado.php](../../../Modules/VozDoCliente/Services/FotosDoChamado.php)
 - [PedidosPorTarefa.php](../../../Modules/VozDoCliente/Services/PedidosPorTarefa.php)
 - [TriarChamado.php](../../../Modules/VozDoCliente/Services/TriarChamado.php)
@@ -45,6 +46,7 @@ module: VozDoCliente
 
 ## Console / Commands
 
+- [ConcluirPublicadosCommand.php](../../../Modules/VozDoCliente/Console/Commands/ConcluirPublicadosCommand.php)
 - [HabilitarVozDoClienteCommand.php](../../../Modules/VozDoCliente/Console/Commands/HabilitarVozDoClienteCommand.php)
 
 ## Providers

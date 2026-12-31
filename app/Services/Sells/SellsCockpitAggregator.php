@@ -35,7 +35,7 @@ class SellsCockpitAggregator
      *
      * Aqui o recorte é RELATIVO: os N maiores LTV ENTRE os inativos. Funciona em
      * qualquer vertical sem número mágico por tenant, e é exatamente o que o
-     * `JanaDrillDrawer` declara ao usuário em "De onde vem esse número".
+     * Painel da Jana declarava ao usuário (a tela saiu em 2026-12-31).
      */
     private const CHURN_DIAS_INATIVO = 90;
 
@@ -202,7 +202,7 @@ class SellsCockpitAggregator
 
     /**
      * Pré-agregações que o antigo `JanaCockpitV2` computava no frontend a partir de `rows`
-     * (componente removido em 2026-08-10; hoje quem consome é `_components/JanaCockpit`).
+     * (componente removido em 2026-08-10; o Painel saiu em 2026-12-31 e quem consome hoje é o `AcaoHitlService`).
      *
      * Pré-computar server-side elimina dependência do componente ser embutido em uma tela
      * que já tenha os rows filtrados carregados (necessário pra `/ia/dashboard` standalone).

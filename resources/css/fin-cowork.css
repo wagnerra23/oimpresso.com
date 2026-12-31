@@ -200,7 +200,7 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: none;
-  color: var(--neg);
+  color: color-mix(in oklch, var(--neg) 85%, var(--text)); /* --neg puro: 4,37:1 */
   background: color-mix(in oklab, var(--neg) 14%, var(--surface));
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--neg) 30%, transparent);
 }

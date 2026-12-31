@@ -330,6 +330,8 @@ class SinalController extends Controller
             'autor' => $s->autor_nome,
             // Sem usuário não há para quem perguntar nem responder.
             'tem_quem_ouca' => $s->user_id !== null,
+            // Aprovado, com a correção ainda fora do ar: quem relatou não foi avisado.
+            'espera_publicar' => $s->status === Sinal::STATUS_TRIADO && $tarefa?->status === 'done',
             'texto' => $s->texto,
             'onde' => $s->url_vista,
             'tela' => $s->getAttribute('tela'),
@@ -344,6 +346,8 @@ class SinalController extends Controller
             'resposta' => $s->getAttribute('resposta'),
             'vez' => $s->getAttribute('vez'),
             'quem_faz' => $tarefa?->owner,
+            // Dono marcado não é trabalho começado: até sair da fila, a tela diz "Na fila".
+            'comecou' => $tarefa?->status === 'doing',
             'espera_decisao' => in_array($tarefa?->status, ['review', McpTask::AWAITING_HUMAN], true),
             'historico' => $historico,
         ];

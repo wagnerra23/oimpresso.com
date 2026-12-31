@@ -144,7 +144,6 @@ return [
         'jana' => ['nome' => 'Jana', 'icone' => 'sparkles', 'telas' => [
             ['Conversa', '/ia/unica', 'pede' => ['jana.access'], 'ou' => '/ia/conversa', 'busca' => ['conversas anteriores', 'assistente', 'ia']],
             // [W] 2026-12-31: com a lista de assuntos, a Conversa fica sozinha e a faixa some. Estas abrem pela busca e pelo endereço.
-            ['Painel', '/ia?classico=1', 'pede' => ['jana.access'], 'fora' => true],
             ['Alertas', '/ia/alertas', 'pede' => ['jana.access'], 'fora' => true],
             ['Ações', '/ia/acoes', 'pede' => ['jana.access'], 'fora' => true],
             // [W] 2026-12-30: decisão é tarefa, e o resto é configuração. A porta é Tarefas e Ajustes, na Conversa.

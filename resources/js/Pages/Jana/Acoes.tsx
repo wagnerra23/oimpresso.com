@@ -32,7 +32,6 @@ import JanaAcaoModal, { type AcaoHitl } from './_components/JanaAcaoModal'
 import JanaConfigDrawer from './_components/JanaConfigDrawer'
 import { JanaPlanoBadge } from './_components/JanaPlanoBadge'
 import { useJanaPro } from './_components/useJanaPro'
-import { useJanaConfig } from './_components/useJanaConfig'
 
 /** Uma ação da fila — tudo vindo de `AcaoHitlService::fila()`. */
 export interface AcaoFila {
@@ -57,7 +56,6 @@ const fmtValor = (v: unknown): string => (typeof v === 'string' || typeof v === 
 
 export default function Acoes({ acoes, janaContext }: Props) {
   const [configAberto, setConfigAberto] = useState(false)
-  const { config, alternarAnalise } = useJanaConfig()
   const pro = useJanaPro()
 
   const [aba, setAba] = useState<'sugeridas' | 'aprovadas'>('sugeridas')
@@ -82,7 +80,7 @@ export default function Acoes({ acoes, janaContext }: Props) {
           </>
         }
       />
-      <JanaConfigDrawer open={configAberto} onClose={() => setConfigAberto(false)} config={config} onAlternarAnalise={alternarAnalise} />
+      <JanaConfigDrawer open={configAberto} onClose={() => setConfigAberto(false)} />
 
       {/* Primitivos de layout (ADR 0253) — o layout-primitives-guard conta flex/grid solto por arquivo. */}
       <Stack gap={3} className="p-6">

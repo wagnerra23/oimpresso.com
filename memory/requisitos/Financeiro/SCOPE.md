@@ -16,6 +16,7 @@ contains:
   - "TituloAutoService — espelha venda/compra/despesa em fin_titulos (Observers de transactions e transaction_payments); aberto de venda/compra = bruto − baixas do título (US-FIN-073)"
   - "CorrigirTipoLegadoCommand — financeiro:corrigir-tipo-legado --business=N corrige título do Delphi com TIPO=RECEBIDA importado como pagar (metadata.delphi_tipo_raw); só mostra por padrão, --apply grava e marca metadata.tipo_corrigido"
   - "SoltarTituloImportadoCommand — financeiro:soltar-titulo-importado --business=N tira do título importado a ligação com a venda errada (US-FIN-092); simula por padrão, --apply grava e guarda a ligação antiga em metadata.ligacao_desfeita"
+  - "CorrigirLigacaoMensalidadeCommand — financeiro:corrigir-ligacao-mensalidade --business=N faz a mensalidade importada apontar para a própria fatura, ou para nenhuma (US-FIN-058); simula por padrão, --apply grava e guarda a ligação antiga em metadata.ligacao_desfeita"
   - "ResyncFromCoreCommand — financeiro:resync-from-core re-espelha valor_total inflado (num_uf) com --apply; modo --aberto só leitura lista títulos parciais com aberto divergente das baixas (US-FIN-073)"
   - "AssinaturaController — FIN-004 atualizar cobrança recorrente (multi-tenant Tier 0, gateway delegado a AssinaturaCobrancaService)"
   - "CaixaController — F6 Soft wrapper Inertia /financeiro/caixa read-only sobre cash_registers core UltimatePOS (não migra dados; lifecycle abrir/fechar continua na header POS via CashRegisterController core)"

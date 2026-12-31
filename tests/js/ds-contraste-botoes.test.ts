@@ -141,6 +141,34 @@ const headerPrimaryTsx = ler('resources/js/Components/PageHeader/PageHeaderPrima
 const HOVER_BUTTON = 'hover:bg-[color-mix(in_oklch,var(--color-primary)_88%,var(--color-foreground))]';
 const HOVER_HEADER = 'hover:bg-[color-mix(in_oklch,var(--phb-bg)_88%,var(--text,oklch(0.22_0.01_80)))]';
 
+// ── Produto: os pares que o axe reprovou no painel ao lado (UC-PIDX-57), lidos do CSS da tela ──
+const produtoCss = ler('resources/css/cowork-produto-bundle.css');
+/** Cor de texto declarada na regra `seletor`, resolvida com os tokens do tema. */
+function corNoProduto(seletor: string, t: Tema): string {
+  const cor = produtoCss.split('\n').find((l) => l.startsWith(seletor + '{'))?.match(/[ ;]color:(var\(--[\w-]+\)|color-mix\(.*?\)\));/)?.[1] ?? '';
+  const mix = cor.match(/^color-mix\(in oklch, var\(--([\w-]+)\) (\d+)%, var\(--([\w-]+)\)\)$/);
+  if (mix) return colorMixOklch(t.ck(mix[1]), +mix[2] / 100, t.ck(mix[3]));
+  const token = cor.match(/^var\(--([\w-]+)\)$/);
+  if (!token) throw new Error(`cor de ${seletor} não encontrada no CSS do Produto`);
+  return t.ck(token[1]);
+}
+
+describe('Produto · contraste do painel e da lista (UC-PIDX-57)', () => {
+  const pares: Array<[string, string]> = [
+    ['.pb-thumb', 'bg-2'], ['.pb-dt span', 'bg-2'], ['.pb-img', 'bg-2'],
+    ['.pb-seg button.on', 'accent-soft'], ['.pb-pill.single', 'accent-soft'],
+  ];
+  for (const t of TEMAS) {
+    it.each(pares)(`UC-PIDX-57 · tema ${t.nome} · %s sobre --%s ≥ 4,5:1`, (seletor, fundo) => {
+      expect(contraste(corNoProduto(seletor, t), t.ck(fundo), t.ck(fundo))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+  it('controle negativo: os pares antigos reprovam no claro (4,30 e 4,39:1)', () => {
+    expect(contraste(TEMAS[0].ck('text-mute'), TEMAS[0].ck('bg-2'), TEMAS[0].ck('bg-2'))).toBeCloseTo(4.3, 1);
+    expect(contraste(TEMAS[0].ck('accent'), TEMAS[0].ck('accent-soft'), TEMAS[0].ck('accent-soft'))).toBeCloseTo(4.4, 1);
+  });
+});
+
 describe('DS · contraste dos botões e do segmentado (WCAG AA)', () => {
   it('as fórmulas de hover testadas aqui são as que os componentes declaram', () => {
     const linhaDefault = buttonTsx.split('\n').find((l) => /^\s*default:\s*"bg-primary/.test(l)) ?? '';

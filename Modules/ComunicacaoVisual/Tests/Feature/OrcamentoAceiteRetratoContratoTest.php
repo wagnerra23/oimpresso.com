@@ -73,7 +73,7 @@ it('UC-CVACEP-05 · aceitar grava o retrato, o IP e o navegador, e os valores ba
 
     $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
         ->withHeader('User-Agent', 'NavegadorDeTeste/1.0')
-        ->post("/orcamento-cv/{$token}/aceitar")
+        ->post("/orcamento-cv/{$token}/aceitar", ['versao' => $this->svc->paraCliente($token)['versao']])
         ->assertRedirect("/orcamento-cv/{$token}")
         ->assertSessionHas('aceite_feito');
 
@@ -101,7 +101,7 @@ it('UC-CVACEP-05 · aceitar grava o retrato, o IP e o navegador, e os valores ba
 it('UC-CVACEP-05 · o retrato não muda depois, mesmo que a linha do orçamento mude', function () {
     $id = ($this->orcamento)($this->biz->id);
     $token = $this->svc->gerar($this->biz->id, $id)['token'];
-    $this->svc->decidir($token, 'aceito');
+    $this->svc->decidir($token, 'aceito', versao: $this->svc->paraCliente($token)['versao']);
 
     DB::table('comvis_orcamentos')->where('id', $id)->update(['total' => 999.0]);
 
@@ -113,7 +113,7 @@ it('UC-CVACEP-06 · o retrato não leva custo, e pedir ajuste não guarda IP nem
     $token = $this->svc->gerar($this->biz->id, $id)['token'];
 
     $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
-        ->post("/orcamento-cv/{$token}/ajuste", ['comentario' => 'Trocar a lona'])
+        ->post("/orcamento-cv/{$token}/ajuste", ['comentario' => 'Trocar a lona', 'versao' => $this->svc->paraCliente($token)['versao']])
         ->assertRedirect("/orcamento-cv/{$token}");
 
     $linha = ($this->linha)($token);
@@ -148,7 +148,7 @@ it('UC-CVACE-04 · o link novo depois da edição aceita o valor novo', function
     ($this->editar)($id);
 
     $novo = $this->svc->gerar($this->biz->id, $id)['token'];
-    $this->svc->decidir($novo, 'aceito');
+    $this->svc->decidir($novo, 'aceito', versao: $this->svc->paraCliente($novo)['versao']);
 
     expect(round((float) json_decode(($this->linha)($novo)->retrato_json, true)['total'], 2))->toBe(160.0)
         ->and(round((float) DB::table('comvis_os')->where('orcamento_id', $id)->value('valor_total'), 2))->toBe(160.0);

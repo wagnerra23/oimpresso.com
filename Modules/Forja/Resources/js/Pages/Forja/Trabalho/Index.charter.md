@@ -47,13 +47,13 @@ sem-recorte que só o `team-mcp/Tasks` tinha.
 | prop | origem | eager/defer |
 |---|---|---|
 | `titulo` · `subtitle` · `filtros` · `sorts` · `statuses` | controller (constantes e query string) | eager — a UI monta os controles no 1º paint |
-| `tasks` | `TrabalhoService::build()` — teto 500, memoizado por filtros | **defer** |
-| `kpis` | mesma query de `tasks` (por isso a memoização) | **defer** |
+| `tasks` | `TrabalhoService::lista()` — só as abertas por padrão; recorta sobre todas e depois corta em 1000 | **defer** |
+| `kpis` | `TrabalhoService::numeros()`, mesma query de `tasks` (por isso a memoização) | **defer** |
 | `frentes` | `McpProject::pluck('key','id')` — evita N+1 no rótulo do grupo | **defer** |
 
 ## Sem chip de frente
 
-Decisão [W] 2026-08-08: a lista abre com **todas** as `mcp_tasks`. O recorte por projeto se faz
+Decisão [W] 2026-08-08: a lista abre com as `mcp_tasks` de **todas** as frentes (desde 2026-12-31, só as abertas: UC-TRAB-25). O recorte por projeto se faz
 **buscando** (até 2026-12-22 também se agrupava por Frente; saiu no protótipo aprovado, ADR 0509) — não por um chip que esconde o resto.
 O filtro `frente` existe no service para quem chegar por URL, mas a UI não o oferece.
 

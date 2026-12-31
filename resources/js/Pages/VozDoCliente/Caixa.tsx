@@ -134,7 +134,7 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, pode
   };
   const limpar = () => { setBusca(''); ir({ busca: '', modulo: '' }); };
 
-  const sub = nenhum ? 'Nenhum chamado ainda' : mais_antigo ? `O mais antigo chegou ${idade(mais_antigo)}` : 'Tudo que chegou já tem alguém cuidando';
+  const sub = nenhum ? 'Nenhum chamado ainda' : mais_antigo ? `O mais antigo chegou ${idade(mais_antigo)}` : 'Tudo que chegou já foi aceito';
   const modulos = sinais?.modulos ?? [];
   const daAba = contagem[aba.id];
 

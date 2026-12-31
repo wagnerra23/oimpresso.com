@@ -41,7 +41,7 @@ function alertasBootstrap(): array
         test()->markTestSkipped("Sem user em business_id={$business->id}.");
     }
 
-    // Mesma concessão do PainelContratoTest: o grupo /ia exige `jana.access` (e isso é
+    // Mesma concessão do MetasEAcoesDaJanaTest: o grupo /ia exige `jana.access` (e isso é
     // correto — o JanaAccessGateTest prova o 403 sem ela). Damos ao usuário de teste a
     // permissão que o usuário real tem; o gate não é afrouxado.
     try {
@@ -150,7 +150,7 @@ function alertasMetaMemoria(float $alvo, float $realizado, bool $comPeriodo = tr
 
 // ── RUNTIME ──────────────────────────────────────────────────────────────────
 
-it('UC-ALERTA-00: a aba Alertas existe na barra da área, na 3ª posição, e leva a /ia/alertas', function () {
+it('UC-ALERTA-00: a aba Alertas existe na barra da área, na 2ª posição, e leva a /ia/alertas', function () {
     [$business, $user] = alertasBootstrap();
     alertasGaranteAssinaturaJana($business, $user);
 
@@ -163,8 +163,8 @@ it('UC-ALERTA-00: a aba Alertas existe na barra da área, na 3ª posição, e le
     expect($jana)->not->toBeNull('a entry da Jana não está no shell.menu');
 
     $keys = array_column($jana['ghosts'] ?? [], 'key');
-    // Ordem da âncora (`JmTabs`): Painel · Conversa · Alertas · Ações · Memória (Plataforma é PR próprio).
-    expect(array_slice($keys, 0, 5))->toBe(['dashboard', 'copiloto', 'alertas', 'acoes', 'memorias']);
+    // Ordem da âncora (`JmTabs`), sem o Painel, que saiu em 2026-12-31: Conversa · Alertas · Ações · Memória.
+    expect(array_slice($keys, 0, 4))->toBe(['copiloto', 'alertas', 'acoes', 'memorias']);
 
     $ghost = collect($jana['ghosts'])->firstWhere('key', 'alertas');
     expect($ghost['label'])->toBe('Alertas')

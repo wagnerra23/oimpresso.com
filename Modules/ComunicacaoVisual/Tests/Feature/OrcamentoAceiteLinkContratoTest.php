@@ -85,7 +85,7 @@ it('UC-CVACE-02 · aceitar cria a OS com o total gravado e o link não decide du
     $id = ($this->orcamento)($this->biz);
     $token = $this->svc->gerar($this->biz, $id)['token'];
 
-    $r = $this->svc->decidir($token, 'aceito');
+    $r = $this->svc->decidir($token, 'aceito', versao: $this->svc->paraCliente($token)['versao']);
 
     $os = DB::table('comvis_os')->where('business_id', $this->biz)->where('orcamento_id', $id)->first();
     expect($os)->not->toBeNull()
@@ -102,7 +102,7 @@ it('UC-CVACE-02 · pedir ajuste volta o orçamento a rascunho com o comentário;
     $token = $this->svc->gerar($this->biz, $id)['token'];
 
     expect(fn () => $this->svc->decidir($token, 'ajuste', '   '))->toThrow(\DomainException::class, 'precisa mudar');
-    $this->svc->decidir($token, 'ajuste', 'Trocar a lona por blackout');
+    $this->svc->decidir($token, 'ajuste', 'Trocar a lona por blackout', versao: $this->svc->paraCliente($token)['versao']);
 
     expect(DB::table('comvis_orcamentos')->where('id', $id)->value('status'))->toBe('rascunho')
         ->and(DB::table('comvis_orcamento_aceites')->where('orcamento_id', $id)->value('comentario'))->toBe('Trocar a lona por blackout')

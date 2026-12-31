@@ -20,6 +20,7 @@ return [
     'Modules/Financeiro/Console/Commands/BridgeExpenseToTitulosCommand.php' => 5,
     'Modules/Financeiro/Console/Commands/ConferirDinheiroCommand.php' => 2,
     'Modules/Financeiro/Console/Commands/ConferirDreCommand.php' => 2,
+    'Modules/Financeiro/Console/Commands/CorrigirLigacaoMensalidadeCommand.php' => 8,
     'Modules/Financeiro/Console/Commands/CorrigirTipoLegadoCommand.php' => 2,
     'Modules/Financeiro/Console/Commands/DemoLimparCommand.php' => 8,
     'Modules/Financeiro/Console/Commands/FinanceiroHealthCommand.php' => 18,

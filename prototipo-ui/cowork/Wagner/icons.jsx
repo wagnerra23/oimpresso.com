@@ -67,7 +67,7 @@ const I = {
   printer: (p) => <Icon {...p} d={<><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></>}/>,
   upload:  (p) => <Icon {...p} d={<><path d="M12 3v13"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></>}/>,
   // ── adicionais para módulos
-  megaphone:(p)=> <Icon {...p} d={<><path d="M3 11v2a2 2 0 0 0 2 2h2l4 4V5L7 9H5a2 2 0 0 0-2 2Z"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></>}/>,
+  megaphone:(p)=> <Icon {...p} d={<><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></>}/>,
   rocket:  (p) => <Icon {...p} d={<><path d="M5 19c-1 0-2 1-2 2 1 0 2-1 2-2Z"/><path d="M12 4c4 0 8 4 8 8l-3 1-5 5-1 3c-4 0-8-4-8-8l3-1 5-5 1-3Z"/><circle cx="14" cy="10" r="1.6"/></>}/>,
   wa:      (p) => <Icon {...p} d={<><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.3-4.5A9 9 0 1 1 21 12Z"/><path d="M8.5 9c0 4 3 6.5 6.5 6.5l1-2-2-1-1.2.8c-1.5-.6-2.4-1.6-3-3.1l.8-1.2-1-2-2 .8Z"/></>}/>,
   doc:     (p) => <Icon {...p} d={<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/></>}/>,

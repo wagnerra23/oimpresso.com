@@ -32,8 +32,8 @@ const MOTIVOS = [
   { id: 'nao_vamos_fazer', label: 'Não vamos fazer' },
 ];
 const QUEM = [
-  { id: 'claude', label: 'O Claude tenta primeiro' },
   { id: 'equipe', label: 'Vai direto para a equipe' },
+  { id: 'claude', label: 'O Claude tenta primeiro' },
 ];
 
 const SEM_CONEXAO = 'Não foi possível salvar. O que você escreveu continua aqui.';
@@ -61,7 +61,7 @@ function Janela({ c, acao, decideDireto, abertos, ajuda, fechar, desfazer }: {
   const elogio = c.tipo === 'elogio';
   const modulos = [...new Set([...modulosDoMenu(usePage().props), ...(c.modulo ? [c.modulo] : [])])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const [titulo, setTitulo] = useState(tituloSugerido(c));
-  const [quem, setQuem] = useState('claude');
+  const [quem, setQuem] = useState('equipe');
   const [modulo, setModulo] = useState(c.modulo ?? '');
   const [motivo, setMotivo] = useState(elogio ? 'respondido' : c.status === 'pending' ? 'nao_vamos_fazer' : 'resolvido');
   const [texto, setTexto] = useState(elogio && acao === 'fechar' ? 'Obrigado! A equipe toda leu.' : '');

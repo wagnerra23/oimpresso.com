@@ -396,6 +396,17 @@ class Kernel extends ConsoleKernel
                 \Illuminate\Support\Facades\Log::channel('single')->error('Schedule desenvolvimento:cuidar FALHOU — defeito que volta e prazo estourado ficam sem aviso');
             });
 
+        // Chamado aprovado só conclui, e só avisa quem relatou, com a correção no ar (UC-VOZ-42).
+        $schedule->command('chamados:concluir-publicados')
+            ->everyTenMinutes()
+            ->timezone('America/Sao_Paulo')
+            ->name('chamados-concluir-publicados')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error('Schedule chamados:concluir-publicados FALHOU — quem relatou fica sem a resposta do chamado já corrigido');
+            });
+
         // Motor de decisão (ADR 0496) — ciclo de eventos: só as ações de prazo curto
         // (projectmgmt.motor.acoes_eventos: NF-e rejeitada, OS atrasada, título grande
         // vencendo). Não expira nem mede (isso é do ciclo diário). Não envia nada.

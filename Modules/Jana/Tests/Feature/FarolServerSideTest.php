@@ -14,7 +14,7 @@ uses(Tests\TestCase::class);
  * O farol é do SERVIDOR — e a troca tem que ser invisível ao usuário.
  *
  * ── O CONTRATO (do charter, não do código) ──────────────────────────────────
- * `resources/js/Pages/Jana/Index.charter.md`:
+ * charter do Painel (a tela saiu em 2026-12-31; hoje UC-JPAIN-04 em `TelaUnica.casos.md`):
  *   §Goals      "Farol calculado server-side … frontend só consome"
  *   §Anti-hooks "⛔ Cálculo de farol no frontend"
  *
@@ -127,8 +127,8 @@ it("UC-JPAIN-04 — 'cinza' cobre os quatro casos de SEM BASE pra julgar, e não
     expect($svc->farol($m4))->toBe('cinza');
 });
 
-it('UC-JPAIN-04 — o frontend não calcula mais farol: a regra saiu do Index.tsx', function () {
-    $src = (string) file_get_contents(base_path('resources/js/Pages/Jana/Index.tsx'));
+it('UC-JPAIN-04 — o frontend não calcula mais farol: a tela só lê o do servidor', function () {
+    $src = (string) file_get_contents(base_path('resources/js/Pages/Jana/_components/MetaCard.tsx'));
 
     // 2026-08-17: `farolDaMeta` MUDOU DE ARQUIVO. Ele foi pro
     // `_components/metaFormat.ts` quando o `JanaMetaDrawer` nasceu e passou a

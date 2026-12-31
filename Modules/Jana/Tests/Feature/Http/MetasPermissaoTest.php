@@ -42,14 +42,17 @@ function metaPermCria(int $businessId, string $nome): int
     ])->id;
 }
 
-/** Os ids de meta que o Painel entregou — lido do payload, não do HTML. */
+/** Os ids de meta que a tela única entregou ao lado da conversa — lido do payload, não do HTML. */
 function metaPermIdsNoPainel($test): array
 {
     $ids = [];
-    $test->get(route('jana.index', ['classico' => 1]))
+    $test->get(route('jana.unica'))
         ->assertStatus(200)
         ->assertInertia(function ($page) use (&$ids) {
-            $ids = array_map(fn ($m) => (int) $m['id'], $page->toArray()['props']['metas'] ?? []);
+            // Closure comum: arrow fn captura $ids por valor e a lista voltaria vazia.
+            $page->loadDeferredProps('metas', function ($r) use (&$ids) {
+                $ids = array_map(fn ($m) => (int) $m['id'], $r->toArray()['props']['metas'] ?? []);
+            });
         });
 
     return $ids;
@@ -127,9 +130,9 @@ it('UC-JPERM-03 · sem jana.metas.manage, meta é leitura: as 4 escritas do UC d
     $this->post(route('jana.metas.reapurar', $this->minha))->assertStatus(403);
     $this->patch(route('jana.fontes.update', $this->minha), [])->assertStatus(403);
 
-    // A leitura segue: o Painel abre COM a meta e diz à tela que ela não gerencia.
+    // A leitura segue: a tela abre COM a meta e diz à tela que ela não gerencia.
     expect(metaPermIdsNoPainel($this))->toContain($this->minha);
-    $this->get(route('jana.index', ['classico' => 1]))->assertInertia(fn ($page) => $page->where('podeGerenciarMetas', false));
+    $this->get(route('jana.unica'))->assertInertia(fn ($page) => $page->where('podeGerenciarMetas', false));
 })->group('tier0');
 
 it('UC-JPERM-03 · com jana.metas.manage a trava deixa passar, e a tela recebe a flag', function () {
@@ -141,5 +144,5 @@ it('UC-JPERM-03 · com jana.metas.manage a trava deixa passar, e a tela recebe a
     $this->post(route('jana.metas.store'), [])
         ->assertStatus(302)
         ->assertSessionHasErrors('slug');
-    $this->get(route('jana.index', ['classico' => 1]))->assertInertia(fn ($page) => $page->where('podeGerenciarMetas', true));
+    $this->get(route('jana.unica'))->assertInertia(fn ($page) => $page->where('podeGerenciarMetas', true));
 })->group('tier0');

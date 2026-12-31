@@ -289,6 +289,8 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\SoltarTituloImportadoCommand::class,
                 // 2026-11-27 — remove os dados [TESTE] do FinanceiroDemoSeeder (dry-run por padrão).
                 \Modules\Financeiro\Console\Commands\DemoLimparCommand::class,
+                // US-FIN-058 — mensalidade importada deixa de apontar para a fatura de outro cliente (simula por padrão).
+                \Modules\Financeiro\Console\Commands\CorrigirLigacaoMensalidadeCommand::class,
                 // 2026-11-27 — dá/revoga financeiro.* direto a um usuário de teste (dry-run por padrão).
                 \Modules\Financeiro\Console\Commands\DemoAcessoCommand::class,
             ]);
