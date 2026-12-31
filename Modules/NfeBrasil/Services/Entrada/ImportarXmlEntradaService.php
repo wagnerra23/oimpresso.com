@@ -11,6 +11,7 @@ use Modules\NfeBrasil\Models\NfeDfeItem;
 use Modules\NfeBrasil\Models\NfeDfeRecebido;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use Modules\NfeBrasil\Support\CnpjDoEmitente;
+use Modules\NfeBrasil\Support\LojaEmissora;
 
 /**
  * Upload do XML de uma NF-e de compra (ADR `proposals/2026-10-06-entrada-xml-compra.md` D2, fase 2).
@@ -48,7 +49,7 @@ final class ImportarXmlEntradaService
         if ($cnpjEmpresa === null) {
             throw new EntradaXmlRecusadaException('A empresa não tem CNPJ cadastrado — preencha em Fiscal › Configuração.');
         }
-        if (preg_replace('/\D/', '', $nota['cnpj_destinatario']) !== $cnpjEmpresa) {
+        if (! LojaEmissora::ehNosso($businessId, $nota['cnpj_destinatario'])) {
             throw new EntradaXmlRecusadaException('Esta nota foi emitida para outro CNPJ, não para esta empresa.');
         }
         if (strlen($nota['chave_44']) !== 44) {
@@ -85,6 +86,8 @@ final class ImportarXmlEntradaService
                 'nsu'                 => null,
                 'origem'              => NfeDfeRecebido::ORIGEM_UPLOAD,
                 'cnpj_emitente'       => $nota['cnpj_emitente'],
+                // Só quando a nota veio para uma loja emissora, como na busca da SEFAZ; nulo = a empresa.
+                'cnpj_destinatario'   => LojaEmissora::doCnpj($businessId, $nota['cnpj_destinatario']) === null ? null : preg_replace('/\D/', '', $nota['cnpj_destinatario']),
                 'nome_emitente'       => $nota['nome_emitente'],
                 'valor_total'         => $nota['valor_total'],
                 'num_protocolo'       => $nota['num_protocolo'] ?: null,

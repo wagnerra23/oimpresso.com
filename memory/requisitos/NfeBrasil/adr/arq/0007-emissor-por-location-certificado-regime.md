@@ -73,3 +73,5 @@ Critério do [W]: **igual ao Delphi** — o Sabor Brasil já opera assim, e a mi
 3. **Cobrança recorrente (`emitirParaInvoice`): fica fora desta mudança** e segue emitindo pelo business. O Sabor Brasil não usa contratos nem mensalidades (tabelas vazias no Delphi).
 
 Nota de execução: o regime por local já entrou no P-155 ([#10161](https://github.com/wagnerra23/oimpresso.com/pull/10161)), que adianta parte da fase 4. A fase 5 (DF-e/manifestação por CNPJ) é necessária para o manifesto dos dois CNPJs do Sabor Brasil.
+
+Nota de execução (2026-12-31): as fases 3 e 5 estão no código (R-NFE-053). O certificado da loja ficou em tabela própria, `nfe_certificados_lojas`, e não em `nfe_certificados`: cerca de vinte leituras daquela tabela (aviso de vencimento, cobrança, saúde fiscal, painel) querem o certificado da empresa e não olham o CNPJ. O efeito é o do princípio 3: um ativo por loja, conferido pela raiz. Seguem abertas a numeração por CNPJ (princípio 5; por enquanto cada loja usa série própria), a tela (fase 6) e a homologação com dois CNPJs (fase 7).

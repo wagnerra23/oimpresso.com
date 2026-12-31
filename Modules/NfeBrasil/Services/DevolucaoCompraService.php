@@ -16,6 +16,7 @@ use Modules\NfeBrasil\Services\Devolucao\LeituraDaNotaDeOrigem;
 use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use Modules\NfeBrasil\Support\CnpjDoEmitente;
+use Modules\NfeBrasil\Support\LojaEmissora;
 use RuntimeException;
 
 /**
@@ -1025,7 +1026,7 @@ class DevolucaoCompraService
         $cnpjEmpresa = CnpjDoEmitente::resolver($businessId);
         $destino = $dom->getElementsByTagName('dest')->item(0);
         $cnpjDest = $destino instanceof DOMElement ? (string) preg_replace('/\D/', '', $this->texto($destino, 'CNPJ')) : '';
-        if ($cnpjEmpresa !== null && $cnpjDest !== $cnpjEmpresa) {
+        if ($cnpjEmpresa !== null && ! LojaEmissora::ehNosso($businessId, $cnpjDest)) {
             throw new RuntimeException('Esta nota foi emitida para outro CNPJ, não para esta empresa.');
         }
         $prot = $dom->getElementsByTagName('infProt')->item(0);

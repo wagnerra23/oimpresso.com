@@ -8,6 +8,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Certificado por loja (US-NFE-078, parte) — 2026-12-31
+
+- A loja emissora com CNPJ de outra raiz assina, cancela, corrige, inutiliza, busca as notas recebidas e responde ao fornecedor com o
+  certificado dela, no ambiente dela. Sem o certificado, a nota é recusada antes de gastar número (R-NFE-053).
+- Comandos: `nfe:loja-emissora` cadastra a loja; `nfe:receber-certificado --loja` recebe o certificado. Os dois só conferem sem `--gravar`.
+- Muda para quem já tem filial emissora: cancelar e corrigir a nota da filial passa a falar com o CNPJ e o estado dela (falava com os da
+  matriz), e o XML do fornecedor emitido para a filial passa a ser aceito. Empresa sem loja emissora não muda.
+- Prova: `NfeCertificadoDaLojaTest`.
+
 ### Empresa acima do sublimite do Simples (CRT 2) — 2026-12-31
 
 - A empresa com CRT 2 e CST cadastrado emite com o CST, a base e o ICMS do regime normal. Antes a nota de venda não montava, e a

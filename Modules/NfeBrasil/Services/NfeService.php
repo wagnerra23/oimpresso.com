@@ -27,6 +27,7 @@ use Modules\NfeBrasil\Exceptions\VendaNaoFechadaException;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Models\NfeIcmsUf;
+use Modules\NfeBrasil\Models\NfeCertificadoDaLoja;
 use Modules\NfeBrasil\Models\NfeLocalEmissor;
 use Modules\NfeBrasil\Exceptions\NaturezaDoLancamentoInvalidaException;
 use Modules\NfeBrasil\Models\NfeOperacaoFiscal;
@@ -40,6 +41,7 @@ use Modules\NfeBrasil\Services\Venda\ComplementosDaNota;
 use Modules\NfeBrasil\Services\Venda\DadosDaVendaNaNota;
 use Modules\NfeBrasil\Services\Venda\KitNaNota;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
+use Modules\NfeBrasil\Support\LojaEmissora;
 use Modules\NfeBrasil\Support\NotaDeTeste;
 use Modules\RecurringBilling\Models\Invoice;
 use NFePHP\Common\Certificate;
@@ -1563,7 +1565,7 @@ class NfeService
         }
 
         // ── 2. Cert + business ──────────────────────────────────────────────
-        $certData = $this->certificadoService->carregarParaSefaz($businessId);
+        $certData = $this->certificadoService->carregarParaSefaz($businessId, isset($dadosNfe['location_id']) ? (int) $dadosNfe['location_id'] : null);
 
         $business = DB::table('business')->where('id', $businessId)->first();
         if (! $business) {
@@ -1959,7 +1961,7 @@ class NfeService
         }
 
         // ── 5. Carregar cert + business ─────────────────────────────────────
-        $certData = $this->certificadoService->carregarParaSefaz($businessId);
+        $certData = $this->certificadoService->carregarParaSefaz($businessId, self::lojaDaNota($emissao));
 
         $business = DB::table('business')->where('id', $businessId)->first();
         if (! $business) {
@@ -1990,7 +1992,7 @@ class NfeService
 
         try {
             // criarTools já trata $toolsFactory pra testes — reusa código existente
-            $tools = $this->criarTools($business, $certData, NotaDeTeste::emitente($emissao), $modelo);
+            $tools = $this->criarTools($business, $certData, NotaDeTeste::emitente($emissao) + LojaEmissora::daNota($emissao), $modelo);
             $xmlResp = $tools->sefazCancela($chave, $justificativa, $nProtocolo);
         } catch (\Throwable $e) {
             Log::error('NfeService.cancelar: falha SEFAZ', [
@@ -2303,8 +2305,8 @@ class NfeService
         }
         $business->leiaute = self::leiauteDoXml($xmlSigned);
 
-        $certData = $this->certificadoService->carregarParaSefaz($businessId);
-        $tools = $this->criarTools($business, $certData, NotaDeTeste::emitente($emissao), (string) $emissao->modelo);
+        $certData = $this->certificadoService->carregarParaSefaz($businessId, self::lojaDaNota($emissao));
+        $tools = $this->criarTools($business, $certData, NotaDeTeste::emitente($emissao) + LojaEmissora::daNota($emissao), (string) $emissao->modelo);
         if (NotaDeTeste::eh($emissao)) {
             NotaDeTeste::conferir($this->montarConfigSefaz($business, NotaDeTeste::emitente($emissao)), $xmlSigned);
         }
@@ -2409,6 +2411,12 @@ class NfeService
             'cstat_evento'  => $cstat,
             'payload_json'  => $payload + NotaDeTeste::marca($emissao),
         ]);
+    }
+
+    /** R-NFE-053: a loja que emitiu a nota, dona do certificado dos eventos dela. null = a empresa. */
+    private static function lojaDaNota(NfeEmissao $emissao): ?int
+    {
+        return $emissao->getAttribute('location_id') !== null ? (int) $emissao->getAttribute('location_id') : null;
     }
 
     private function criarTools(object $business, array $certData, array $emitOverride, string $modelo = '55'): Tools
@@ -2741,6 +2749,12 @@ class NfeService
             ->where('location_id', $locationId)
             ->first();
         if ($config === null) {
+            // R-NFE-053: numa empresa com certificado por loja, a loja de outro CNPJ sem cadastro sairia no nome da empresa.
+            if (NfeCertificadoDaLoja::withoutGlobalScopes()->where('business_id', $business->id)->where('ativo', true)->exists() // SUPERADMIN: empresa explícita
+                && LojaEmissora::outroTitular((int) $business->id, $locationId)) {
+                throw new RuntimeException("Local {$locationId} tem CNPJ próprio e não está cadastrado como emissor. Cadastre antes de emitir por ele.");
+            }
+
             return $padrao;
         }
 
@@ -2792,7 +2806,7 @@ class NfeService
                 'cod_municipio' => (string) $config->cod_municipio,
                 'municipio'     => (string) ($loc->city ?? ''),
                 'cep'           => (string) $config->cep,
-            ] + ($crt !== null ? ['crt' => $crt] : []),
+            ] + ($crt !== null ? ['crt' => $crt] : []) + ($config->ambiente !== null ? ['ambiente' => (int) $config->ambiente === 1 ? 1 : 2] : []),
             'serie'       => $serie,
             'location_id' => $locationId,
             'crt'         => $crt,
@@ -3808,8 +3822,8 @@ class NfeService
             if ($business === null) {
                 return 'indefinida';
             }
-            $certData = $this->certificadoService->carregarParaSefaz((int) $emissao->business_id);
-            $tools = $this->criarTools($business, $certData, NotaDeTeste::emitente($emissao) + $emitOverride, (string) $emissao->modelo);
+            $certData = $this->certificadoService->carregarParaSefaz((int) $emissao->business_id, self::lojaDaNota($emissao));
+            $tools = $this->criarTools($business, $certData, NotaDeTeste::emitente($emissao) + $emitOverride + LojaEmissora::daNota($emissao), (string) $emissao->modelo);
         } catch (\Throwable $e) {
             Log::warning('nfe.reconciliacao.sem_tools', ['emissao_id' => $emissao->id, 'erro' => $e::class]);
 
