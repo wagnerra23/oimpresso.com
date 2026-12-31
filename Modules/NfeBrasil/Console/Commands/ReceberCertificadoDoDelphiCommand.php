@@ -8,7 +8,9 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Modules\NfeBrasil\Models\NfeCertificado;
+use Modules\NfeBrasil\Models\NfeCertificadoDaLoja;
 use Modules\NfeBrasil\Services\CertificadoService;
+use Modules\NfeBrasil\Support\LojaEmissora;
 
 /**
  * Recebe o certificado A1 que o Delphi guarda em EMPRESA e grava no cofre (`nfe_certificados`).
@@ -24,6 +26,7 @@ class ReceberCertificadoDoDelphiCommand extends Command
 {
     protected $signature = 'nfe:receber-certificado
         {business : business_id que recebe o certificado}
+        {--loja= : business_locations.id da loja emissora dona do certificado (sem isto é o da empresa)}
         {--gravar : grava no cofre (sem isto é só a conferência)}';
 
     protected $description = 'Recebe pela entrada padrão o certificado A1 vindo do Delphi (só confere por padrão)';
@@ -35,6 +38,12 @@ class ReceberCertificadoDoDelphiCommand extends Command
         if ($empresa === null) {
             return $this->recusar("Empresa {$businessId} não existe.");
         }
+        $loja = $this->option('loja') !== null ? (int) $this->option('loja') : null;
+        $daLoja = $loja === null ? null : (LojaEmissora::todas($businessId)[$loja] ?? null);
+        if ($loja !== null && $daLoja === null) {
+            return $this->recusar("A loja {$loja} não está cadastrada como emissora na empresa {$businessId}. Cadastre antes.");
+        }
+        $quem = "Empresa {$businessId}" . ($loja === null ? '' : ", loja {$loja}");
 
         $dados = json_decode($this->lerEntrada(), true);
         $pfx = is_array($dados) ? ($dados['pfx_base64'] ?? null) : null;
@@ -51,35 +60,36 @@ class ReceberCertificadoDoDelphiCommand extends Command
         }
 
         // O A1 vale para a matriz e as filiais: o que identifica o dono é a raiz (8 primeiros).
-        $raizDaEmpresa = $this->raiz((string) $empresa->cnpj) ?? $this->raiz((string) $empresa->tax_number_1);
-        if ($raizDaEmpresa === null) {
-            return $this->recusar('A empresa está sem CNPJ no oimpresso. Preencha antes de receber o certificado.');
+        $raiz = $daLoja !== null ? $this->raiz($daLoja->cnpj) : ($this->raiz((string) $empresa->cnpj) ?? $this->raiz((string) $empresa->tax_number_1));
+        if ($raiz === null) {
+            return $this->recusar(($loja === null ? 'A empresa' : 'A loja') . ' está sem CNPJ no oimpresso. Preencha antes de receber o certificado.');
         }
-        if ($this->raiz($meta['cnpj_titular']) !== $raizDaEmpresa) {
+        if ($this->raiz($meta['cnpj_titular']) !== $raiz) {
             return $this->recusar('O certificado é de outro CNPJ. Nada foi gravado.');
         }
 
         $validade = $meta['valido_ate']->format('Y-m-d');
-        $atual = NfeCertificado::withoutGlobalScopes() // SUPERADMIN: console; o escopo é o where explícito
-            ->where('business_id', $businessId)->where('ativo', true)->whereNull('deleted_at')->latest('id')->first();
+        $atual = $loja !== null ? NfeCertificadoDaLoja::daLoja($businessId, $loja)
+            : NfeCertificado::withoutGlobalScopes() // SUPERADMIN: console; o escopo é o where explícito
+                ->where('business_id', $businessId)->where('ativo', true)->whereNull('deleted_at')->latest('id')->first();
         if ($atual !== null && $atual->valido_ate->format('Y-m-d') >= $validade) {
-            $this->info("Empresa {$businessId}: já tem certificado válido até {$atual->valido_ate->format('d/m/Y')}. Nada a fazer.");
+            $this->info("{$quem}: já tem certificado válido até {$atual->valido_ate->format('d/m/Y')}. Nada a fazer.");
 
             return self::SUCCESS;
         }
 
         $ate = $meta['valido_ate']->format('d/m/Y');
         if (! $this->option('gravar')) {
-            $this->info("Empresa {$businessId}: certificado confere, válido até {$ate}. CONFERÊNCIA: nada gravado.");
+            $this->info("{$quem}: certificado confere, válido até {$ate}. CONFERÊNCIA: nada gravado.");
 
             return self::SUCCESS;
         }
 
-        $cert = DB::transaction(fn () => $service->salvar($businessId, $pfx, $senha));
+        $cert = DB::transaction(fn () => $service->salvar($businessId, $pfx, $senha, locationId: $loja));
         activity('nfe.certificado')
-            ->withProperties(['business_id' => $businessId, 'valido_ate' => $validade, 'origem' => 'delphi'])
+            ->withProperties(['business_id' => $businessId, 'valido_ate' => $validade, 'origem' => 'delphi'] + ($loja === null ? [] : ['location_id' => $loja]))
             ->log('certificado.recebido_do_delphi');
-        $this->info("Empresa {$businessId}: certificado gravado (id {$cert->id}), válido até {$ate}.");
+        $this->info("{$quem}: certificado gravado (id {$cert->id}), válido até {$ate}.");
 
         return self::SUCCESS;
     }

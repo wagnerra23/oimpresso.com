@@ -39,6 +39,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 sys.path.insert(0, str(Path(__file__).parent))
+from lib.lojas import mapa_de_lojas  # noqa: E402
 
 DIVERGENCIAS = ("item_em_nao_venda", "venda_sem_item", "contagem_diverge", "soma_diverge")
 
@@ -135,6 +136,8 @@ def main() -> int:
                         help="aceito para o migrar-tudo passar os mesmos argumentos; a conferência só lê")
     parser.add_argument("--confirm", action="store_true", help="aceito e ignorado (só lê)")
     parser.add_argument("--tolerancia", type=float, default=0.01, help="diferença de soma aceita por item da venda (arredondamento)")
+    parser.add_argument("--lojas", type=mapa_de_lojas, help="o mesmo mapa da carga: venda de número igual em mais de "
+                        "uma empresa do Delphi sai da comparação e é contada, para conferir à mão")
     parser.add_argument("--output-dir", default=str(Path(__file__).parent / "output"))
     parser.add_argument("--mysql-host", default=os.environ.get("MYSQL_HOST", "127.0.0.1"))
     parser.add_argument("--mysql-port", type=int, default=int(os.environ.get("MYSQL_PORT", "3306")))
@@ -146,6 +149,7 @@ def main() -> int:
     import pymysql
     import pymysql.cursors
     from lib.firebird_reader import firebird_connect
+    from lib.lojas import Lojas
 
     biz = args.target_business
     con = pymysql.connect(host=args.mysql_host, port=args.mysql_port, user=args.mysql_user,
@@ -157,6 +161,10 @@ def main() -> int:
     finally:
         con.close()
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb:
+        lojas = Lojas(args.lojas)
+        lojas.ler_repetidos(fb, "VENDA")
+        a_mao = {t for t, numero in vendas.items() if lojas.repetido(numero)}
+        vendas = {t: numero for t, numero in vendas.items() if t not in a_mao}
         itens_delphi = ler_delphi(fb, set(vendas.values()))
 
     achados = conferir(vendas, itens_oi, em_nao_venda, itens_delphi, args.tolerancia)
@@ -166,6 +174,8 @@ def main() -> int:
 
     print(f"\n== Conferência depois da carga · empresa {biz} ==")
     print(f"  Vendas conferidas            : {len(vendas)}")
+    if a_mao:
+        print(f"  Número igual em 2 empresas   : {len(a_mao)} venda(s) fora da comparação: confira à mão")
     print(f"  Item de venda fora de venda  : {conta['item_em_nao_venda']}")
     print(f"  Venda sem item (Delphi tem)  : {conta['venda_sem_item']}")
     print(f"  Quantidade de itens diverge  : {conta['contagem_diverge']}")

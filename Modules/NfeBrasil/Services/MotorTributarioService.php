@@ -550,7 +550,7 @@ class MotorTributarioService
         $crt = isset($destino['crt']) ? (int) $destino['crt'] : null;
         $stRetidaAntes = $crt === null
             ? (string) $regra->csosn === '500'
-            : ($crt === 3 ? (string) $regra->cst === '60' : (string) $regra->csosn === '500');
+            : (Tributacao\CoerenciaFiscalDoItem::usaCst($crt) ? (string) $regra->cst === '60' : (string) $regra->csosn === '500');
         if ($mva > 0 && $interna !== null && ! $stRetidaAntes) {
             $baseSt  = $this->fmt(($valor + $ipi) * (1 + $mva));
             $valorSt = max(0.0, $this->fmt($baseSt * $interna - $icmsProprio));
@@ -569,7 +569,7 @@ class MotorTributarioService
         // (`nfe_icms_uf.cobra_difal_simples`). Empresa fora do Simples, ou sem regime cadastrado,
         // segue a regra de antes.
         $aviso = null;
-        $simples = $crt === null ? $this->ehSimples((int) $regra->business_id) : $crt !== 3;
+        $simples = $crt === null ? $this->ehSimples((int) $regra->business_id) : ! Tributacao\CoerenciaFiscalDoItem::usaCst($crt);
         if ($valorDifal > 0 && $simples
             && ! $this->ufCobraDifalSimples((int) $regra->business_id, (string) $destino['uf_origem'], (string) $destino['uf_destino'])) {
             $valorDifal = 0.0;
@@ -643,8 +643,15 @@ class MotorTributarioService
         $recusa = fn (string $motivo) => new TributacaoNaoConfiguradaException("Natureza {$nome}: {$motivo}");
 
         $crt = isset($destino['crt']) ? (int) $destino['crt'] : null;
-        $simples = $crt === null ? $this->ehSimples($businessId) : $crt !== 3;
-        $regime = $simples ? 'SN' : (((string) ($this->buscarConfig($businessId)?->regime ?? '')) === 'lucro_real' ? 'LR' : 'LP');
+        $simples = $crt === null ? $this->ehSimples($businessId) : ! Tributacao\CoerenciaFiscalDoItem::usaCst($crt);
+        // R-NFE-049: acima do sublimite só o ICMS e o ISS saem do Simples (LC 123/2006, art. 20); o PIS e a COFINS seguem no DAS.
+        $acimaDoSublimite = $crt === 2;
+        $pcSimples = $simples || $acimaDoSublimite;
+        $regime = $pcSimples ? 'SN' : (((string) ($this->buscarConfig($businessId)?->regime ?? '')) === 'lucro_real' ? 'LR' : 'LP');
+        if ($acimaDoSublimite && ! in_array(Tributacao\RegimesQueEmitem::SUBLIMITE, (array) ($t[Tributacao\RegimesQueEmitem::CONFERIDA_PARA] ?? []), true)) {
+            throw $recusa('ninguém conferiu o CST do ICMS desta natureza, e é ele que vale na nota de quem passou do sublimite do Simples. '
+                . 'Abra a natureza em Tributação, confira o CST e salve.');
+        }
 
         // CFOP pelo destino.
         $exterior = strtoupper($ufDestino) === 'EX';
@@ -710,7 +717,7 @@ class MotorTributarioService
         $pc = [];
         foreach (['pis', 'cofins'] as $k) {
             $x = (array) ($t[$k] ?? []);
-            $cst = (string) ($simples ? ($x['cstSN'] ?? '') : ($x['cst'] ?? ''));
+            $cst = (string) ($pcSimples ? ($x['cstSN'] ?? '') : ($x['cst'] ?? ''));
             $tributado = in_array($cst, ['01', '02', '50'], true);
             $aliq = ! $tributado ? 0.0 : match ((string) ($x['origem'] ?? 'regime')) {
                 'fixa'   => (float) ($x['p'] ?? 0) / 100,
@@ -839,8 +846,8 @@ class MotorTributarioService
             return $valor;
         }
         $crt = isset($destino['crt']) ? (int) $destino['crt'] : null;
-        $codigo = (string) ($crt === 3 ? ($cst ?? $csosn) : ($csosn ?? $cst));
-        $simples = $crt === null ? $this->ehSimples($businessId) : $crt !== 3;
+        $codigo = (string) (Tributacao\CoerenciaFiscalDoItem::usaCst($crt) ? ($cst ?? $csosn) : ($csosn ?? $cst));
+        $simples = $crt === null ? $this->ehSimples($businessId) : ! Tributacao\CoerenciaFiscalDoItem::usaCst($crt);
         $temIcms = $simples ? $codigo === '900' : ! in_array($codigo, self::SEM_ICMS_PROPRIO, true);
         $tributado = fn (?string $c) => ($c = $this->cstPisCofins($c)) !== null
             && ! in_array($c, ['04', '05', '06', '07', '08', '09'], true);

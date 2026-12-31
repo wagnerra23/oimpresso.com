@@ -25,10 +25,10 @@ const linhas = [
     natureza: { nome: 'Bonificação e brinde', tipo: 'S', fin: '1', ativo: false, ref: false, cfop: { in: '5910', out: '6910', ext: '' } } },
 ];
 
-function servidor(alertas: unknown[] = []) {
+function servidor(alertas: unknown[] = [], regime = 'LP') {
   const fetchMock = vi.fn(async (url: string) => {
     const corpo = url.endsWith('/conferir') ? { alertas } : {
-      regime: 'LP', naturezas: linhas,
+      regime, regimes: [regime], naturezas: linhas,
       empresa: { nome: 'Empresa Teste', cnpj: null, municipio: 'Tubarão', uf: 'SC', ano: 2026, ibs: 0.001, cbs: 0.009 },
     };
     return { ok: true, status: 200, json: async () => corpo } as Response;
@@ -99,5 +99,14 @@ describe('Naturezas de operação', () => {
     // A Venda padrão não tem os tributos da tela: não inventa etiqueta para ela.
     const venda = within(t.getByText('Venda').closest('tr') as HTMLElement);
     expect(venda.queryByText('ICMS')).toBeNull();
+  });
+
+  it('UC-NFTR-104 · acima do sublimite a lista diz o regime e mostra o CST, não o CSOSN', async () => {
+    servidor([], 'SE');
+    render(<NaturezasSecao />);
+    const remessa = within((await tabela()).getByText('Remessa em garantia').closest('tr') as HTMLElement);
+    expect(remessa.getByText('CST 10')).toBeTruthy();
+    expect(screen.getByText('Simples acima do sublimite')).toBeTruthy();
+    expect(screen.getByText('CRT 2 · ICMS com CST')).toBeTruthy();
   });
 });

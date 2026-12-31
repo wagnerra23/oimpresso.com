@@ -186,6 +186,15 @@ export function derivarLanes(dir = WF_DIR) {
   return out.filter((o) => o.workflow !== 'casos-results-publish.yml');
 }
 
+/**
+ * O que a colheita baixa: um `workflow:artifact` por linha, sem repetir. Uma lane com dois XML no mesmo artifact
+ * (verticais-pest) aparece duas vezes em derivarLanes(), uma por XML, e o segundo download falhava com "file exists":
+ * saía o aviso "lane pulada" com os dados já colhidos (medido no run 52806783454).
+ */
+export function paraBaixar(lanes) {
+  return [...new Set(lanes.map((l) => `${l.workflow}:${l.artifact}`))];
+}
+
 // ---------------------------------------------------------------------------
 // selftest — a régua tem que MORDER (achar a lane) e SOLTAR (não inventar)
 // ---------------------------------------------------------------------------
@@ -221,6 +230,9 @@ function selftest() {
   // 12. CONTROLE NEGATIVO: diretório IRMÃO → `*` não atravessa `/`, e o prefixo não bate
   escrever('dir-irmao.yml', `jobs:\n  t:\n    steps:\n      - run: vendor/bin/pest --log-junit test-results/nested/pest-fundo-junit.xml\n      - name: up\n        uses: actions/upload-artifact@v4\n        with:\n          name: outro\n          path: test-results/*.xml\n`);
 
+  // 13. DOIS XML no mesmo artifact (caso REAL da verticais-pest) → duas lanes, um download só
+  escrever('dois-xml.yml', `jobs:\n  t:\n    steps:\n      - run: |\n          vendor/bin/pest --log-junit test-results/pest-dois-junit.xml\n          vendor/bin/pest --log-junit test-results/pest-dois-junit-painel.xml\n      - name: up\n        uses: actions/upload-artifact@v4\n        with:\n          name: pest-dois-junit\n          path: test-results/pest-dois-junit*.*\n`);
+
   const r = derivarLanes(dir);
   const achou = (wf) => r.some((x) => x.workflow === wf);
   casos.push(['MORDE: lane com junit + artifact', achou('boa-pest.yml')]);
@@ -244,6 +256,11 @@ function selftest() {
   // JUnit num artifact chamado `pest-whatsapp-mysql`. Supor o sufixo `-junit` erraria.
   casos.push(['diretório: artifact é o do bloco, não o suposto', d && d.artifact === 'pest-dir-mysql']);
 
+  casos.push(['dois XML: as duas lanes seguem derivadas', r.filter((x) => x.workflow === 'dois-xml.yml').length === 2]);
+  const baixar = paraBaixar(r);
+  casos.push(['dois XML no mesmo artifact: baixa uma vez só', baixar.filter((x) => x === 'dois-xml.yml:pest-dois-junit').length === 1]);
+  casos.push(['não some com nenhuma outra lane', new Set(r.map((x) => `${x.workflow}:${x.artifact}`)).size === baixar.length]);
+
   rmSync(dir, { recursive: true, force: true });
   let ok = true;
   for (const [nome, passou] of casos) { console.log(`${passou ? '  ok  ' : '  FAIL'} ${nome}`); if (!passou) ok = false; }
@@ -257,5 +274,5 @@ const lanes = derivarLanes();
 if (process.argv.includes('--json')) {
   console.log(JSON.stringify(lanes, null, 2));
 } else {
-  for (const l of lanes) console.log(`${l.workflow}:${l.artifact}`);
+  for (const l of paraBaixar(lanes)) console.log(l);
 }

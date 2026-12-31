@@ -40,6 +40,7 @@ except ImportError:
     pass
 
 from lib.firebird_reader import firebird_connect, query  # noqa: E402
+from lib.tamanhos import Cortes  # noqa: E402
 
 try:
     import pymysql
@@ -198,9 +199,11 @@ def main() -> int:
                 cursorclass=pymysql.cursors.DictCursor, autocommit=False,
             )
 
+        cortes = Cortes(con, "contacts")
         try:
             for i, emp in enumerate(empresas, 1):
                 data, metadata = map_empresa_to_contact(emp, args.target_business)
+                data = cortes.caber(data, f"EMPRESA {emp['CODIGO']}")
                 cpf_cnpj = data.get("cpf_cnpj")
                 print(f"\n[{i}/{len(empresas)}] EMPRESA {emp['CODIGO']} → {data['name'][:60]}")
 
@@ -277,6 +280,7 @@ def main() -> int:
             if con:
                 con.close()
 
+        cortes.relatar(args.output_dir, "empresas", args.target_business)
         # Salva dry-run SQL
         if args.target == "dry-run":
             out = Path(args.output_dir)

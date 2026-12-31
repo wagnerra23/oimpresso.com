@@ -36,6 +36,7 @@ except ImportError:
     pass
 
 from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.tamanhos import Cortes  # noqa: E402
 try:
     import pymysql
     import pymysql.cursors
@@ -77,6 +78,7 @@ def main():
     parser.add_argument("--mysql-database", default=os.environ.get("MYSQL_DATABASE", "oimpresso"))
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
     parser.add_argument("--confirm", action="store_true")
+    parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     args = parser.parse_args()
 
     if args.target == "prod" and not args.confirm:
@@ -121,6 +123,7 @@ def main():
         cursorclass=pymysql.cursors.DictCursor, autocommit=False,
     )
 
+    cortes = Cortes(con, "contacts")
     stats = {"matched": 0, "updated": 0, "no_match": 0, "errors": 0}
     try:
         with con.cursor() as cur:
@@ -145,40 +148,31 @@ def main():
             # Tenta UPDATE com todos os campos importantes
             try:
                 with con.cursor() as wcur:
+                    d = cortes.caber({
+                        # name: cadeia anti-fantasma RAZAOSOCIAL → FANTASIA → CONTATO
+                        "name": norm(p.get("RAZAOSOCIAL")) or norm(p.get("FANTASIA")) or norm(p.get("CONTATO")),
+                        "supplier_business_name": norm(p.get("FANTASIA")),
+                        "fantasia": norm(p.get("FANTASIA")),
+                        "nome_fantasia": norm(p.get("FANTASIA")),
+                        "inscricao_estadual": norm(p.get("INSCIDENT")),
+                        "ie": norm(p.get("INSCIDENT")),
+                        "contato": norm(p.get("CONTATO")),
+                        "rua": norm(p.get("ENDERECO")),
+                        "neighborhood": norm(p.get("BAIRRO")),
+                        "mobile": norm(p.get("FONE1")),
+                        "tel2": norm(p.get("FONE2")),
+                        "landline": norm(p.get("FONE2")),
+                        "email": norm(p.get("EMAIL")),  # SOBRESCREVE com canonical
+                        "state": norm(p.get("UF"), 2),
+                        "obs_comercial": norm(p.get("OBSERVACAO"), 500) if "OBSERVACAO" in p else None,
+                        "officeimpresso_codigo": norm(str(p.get("CODIGO"))),
+                    }, f"PESSOAS {norm(p.get('CODIGO'))}")
+                    # Anti-fantasma: nome vazio nunca sobrescreve o que existe; sem telefone, fica o que havia
+                    troca = {"name": "COALESCE(NULLIF(%s,''), name)", "mobile": "COALESCE(%s, mobile)"}
+                    campos = ", ".join(f"{k}={troca.get(k, '%s')}" for k in d)
                     wcur.execute(
-                        "UPDATE contacts SET "
-                        # Anti-fantasma: NULLIF+COALESCE → nome vazio nunca sobrescreve nome existente
-                        " name=COALESCE(NULLIF(%s,''), name), supplier_business_name=%s, fantasia=%s, nome_fantasia=%s, "
-                        " inscricao_estadual=%s, ie=%s, contato=%s, "
-                        " rua=%s, neighborhood=%s, "
-                        " mobile=COALESCE(%s, mobile), tel2=%s, landline=%s, "
-                        " email=%s, "
-                        " state=%s, "
-                        " obs_comercial=%s, "
-                        " officeimpresso_codigo=%s, "
-                        " contact_status='active', "
-                        " updated_at=NOW() "
-                        "WHERE id=%s",
-                        (
-                            # name: cadeia anti-fantasma RAZAOSOCIAL → FANTASIA → CONTATO
-                            norm(p.get("RAZAOSOCIAL"), 191) or norm(p.get("FANTASIA"), 191) or norm(p.get("CONTATO"), 191),
-                            norm(p.get("FANTASIA"), 191),
-                            norm(p.get("FANTASIA"), 191),
-                            norm(p.get("FANTASIA"), 191),
-                            norm(p.get("INSCIDENT"), 50),
-                            norm(p.get("INSCIDENT"), 50),
-                            norm(p.get("CONTATO"), 191),
-                            norm(p.get("ENDERECO"), 191),
-                            norm(p.get("BAIRRO"), 191),
-                            norm(p.get("FONE1"), 50),
-                            norm(p.get("FONE2"), 50),
-                            norm(p.get("FONE2"), 50),
-                            norm(p.get("EMAIL"), 191),  # SOBRESCREVE com canonical
-                            norm(p.get("UF"), 2),
-                            norm(p.get("OBSERVACAO"), 500) if "OBSERVACAO" in p else None,
-                            norm(str(p.get("CODIGO")), 50),
-                            c['id'],
-                        ),
+                        f"UPDATE contacts SET {campos}, contact_status='active', updated_at=NOW() WHERE id=%s",
+                        (*d.values(), c['id']),
                     )
                     if wcur.rowcount > 0:
                         stats["updated"] += 1
@@ -202,6 +196,7 @@ def main():
     finally:
         con.close()
 
+    cortes.relatar(args.output_dir, "enrich-contacts", args.target_business)
     print("\n== Relatório ==")
     for k, v in stats.items():
         print(f"  {k:15s}: {v}")

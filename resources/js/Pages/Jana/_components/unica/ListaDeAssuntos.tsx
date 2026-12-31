@@ -4,7 +4,7 @@
 // busca e serve de legenda dos estados (UC-JUNICA-91).
 
 import { router } from '@inertiajs/react';
-import { AlertTriangle, Bell, Check, Circle, CircleCheck, CirclePause, CircleX, Clock, Factory, Archive, Filter, MessageSquare, Plus, Receipt, Search, Send, ShoppingBag, Sparkles, Tag, Wallet, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Bell, Check, Circle, CircleCheck, CirclePause, CircleX, Clock, Factory, Archive, Filter, LifeBuoy, MessageSquare, Plus, Receipt, Search, Send, ShoppingBag, Sparkles, Tag, Wallet, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
@@ -36,6 +36,7 @@ const ICONE_DO_MODULO: Record<string, LucideIcon> = {
   'assunto-Vendas': ShoppingBag,
   'assunto-Produção': Factory,
   'assunto-Contas e notas': Receipt,
+  'assunto-Chamados': LifeBuoy,
 };
 
 // Barra de 8 px no vão da borda, sem setas nem trilho, como no protótipo; no toque e fora do Chrome, a fina do navegador.

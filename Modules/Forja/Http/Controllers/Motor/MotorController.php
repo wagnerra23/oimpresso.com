@@ -212,12 +212,16 @@ class MotorController extends Controller
      * mesmo limite das aprovadas e recusadas, um dia de muitas decisões tirava a adiada da vista
      * (UC-JUNICA-96).
      *
+     * Com `$de`, só o que essa pessoa decidiu nas ações dadas (a parte de quem responde por uma área).
+     *
+     * @param  array{user_id: int, acoes: list<string>}|null  $de
      * @return \Illuminate\Support\Collection<int, Tarefa>
      */
-    protected static function decididasDaSemana(int $businessId): \Illuminate\Support\Collection
+    protected static function decididasDaSemana(int $businessId, ?array $de = null): \Illuminate\Support\Collection
     {
         $dosStatus = static fn (array $status, int $limite) => Tarefa::query()
             ->where('business_id', $businessId)
+            ->when($de !== null, fn ($q) => $q->where('decidida_por', $de['user_id'])->whereIn('acao_tipo', $de['acoes']))
             ->where('grupo', Tarefa::GRUPO_TRATADO)
             ->whereIn('status', $status)
             ->where('decidida_em', '>=', now()->subDays(7))
@@ -377,7 +381,7 @@ class MotorController extends Controller
      * O dono e quem não responde por nada recebem `null`; sem o Jana Pro ninguém responde.
      * Empresa da sessão (Tier 0): nenhum cartão de outra empresa entra.
      *
-     * @return array{areas: list<string>, propostas: list<array<string, mixed>>, motivosRecusa: list<array{chave: string, rotulo: string}>, envioLigado: bool, emPausa: bool}|null
+     * @return array{areas: list<string>, propostas: list<array<string, mixed>>, decididas: list<array<string, mixed>>, motivosRecusa: list<array{chave: string, rotulo: string}>, envioLigado: bool, emPausa: bool}|null
      */
     public function dadosDoResponsavel(Request $request): ?array
     {
@@ -414,9 +418,14 @@ class MotorController extends Controller
             ->values()
             ->all();
 
+        // O que ela mesma decidiu ou adiou na semana, para a lista de assuntos (UC-JUNICA-94).
+        $dela = self::decididasDaSemana($businessId, ['user_id' => (int) $user->getAuthIdentifier(), 'acoes' => ResponsaveisDoMotor::acoesDas($areas)]);
+        $estados = $estadoDoCartao->estados($businessId, $dela);
+
         return [
             'areas'          => array_map(static fn (string $a): string => ResponsaveisDoMotor::ROTULOS[$a], $areas),
             'propostas'      => $propostas,
+            'decididas'      => $dela->map(fn (Tarefa $t): array => $this->cartao($t, $this->mensagemRegistrada($t), $estados[(int) $t->id] ?? null))->values()->all(),
             'motivosRecusa'  => self::motivosDeRecusa(),
             'envioLigado'    => $envioLigado,
             'emPausa'        => Politica::emPausa($businessId),

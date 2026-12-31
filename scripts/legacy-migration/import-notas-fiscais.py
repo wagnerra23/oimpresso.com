@@ -65,6 +65,8 @@ except ImportError:
     pass
 
 from lib.firebird_reader import firebird_connect, query  # noqa: E402
+from lib.codempresa import mesma_empresa  # noqa: E402
+from lib.lojas import AJUDA_LOJAS, LojaRecusada, lojas_da_carga, mapa_de_lojas  # noqa: E402
 
 try:
     import pymysql
@@ -73,6 +75,7 @@ except ImportError:
     pymysql = None  # type: ignore
 
 IMPORTER_VERSION = "0.1.0"
+OUTRA_LOJA = "a outra loja já tem nota com este número"
 LEGACY_SOURCE = "wr-comercial-delphi"
 
 # Cols canônicas NOTA_FISCAL (Martinho v1404). Adapter detecta ausentes.
@@ -325,6 +328,15 @@ def map_nota_to_emissao(
     return data, audit
 
 
+def e_de_outra_loja(gravada: dict, loja: int, codempresa) -> bool:
+    """A nota de mesmo modelo, série e número já gravada é da outra loja? Na carga de antes do mapa a loja
+    está vazia, e quem diz a empresa é o metadata."""
+    if gravada["location_id"] is not None:
+        return int(gravada["location_id"]) != loja
+    antes = json.loads(gravada["metadata"] or "{}").get("legacy_codempresa")
+    return antes is not None and not mesma_empresa(antes, codempresa)
+
+
 def ligar_a_venda(cur, business_id: int, data: dict, existente: dict | None) -> tuple[int | None, int | None]:
     """(venda a que esta nota se liga, número da nota que ficou sem ligação).
 
@@ -366,6 +378,7 @@ def main() -> int:
     parser.add_argument("--mysql-password", default=os.environ.get("MYSQL_PASSWORD", ""))
     parser.add_argument("--mysql-database", default=os.environ.get("MYSQL_DATABASE", "oimpresso"))
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
+    parser.add_argument("--lojas", type=mapa_de_lojas, help=AJUDA_LOJAS)
     parser.add_argument("--confirm", action="store_true")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     args = parser.parse_args()
@@ -381,6 +394,12 @@ def main() -> int:
     print(f"  Include rejeitadas: {args.include_rejeitadas}")
     if args.start_date or args.end_date:
         print(f"  Filtro EMISSAO   : [{args.start_date or '-inf'} .. {args.end_date or '+inf'}]")
+
+    try:
+        lojas = lojas_da_carga(args, pymysql)
+    except LojaRecusada as e:
+        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+        return 2
 
     stats = {
         "lidos": 0,
@@ -400,6 +419,9 @@ def main() -> int:
     print("\n[Firebird] Conectando...")
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
         cols_existentes = get_existing_cols(fb_con, "NOTA_FISCAL")
+        if lojas.falta_coluna(cols_existentes, "NOTA_FISCAL"):
+            return 2
+        lojas.ler_repetidos(fb_con, "VENDA")
         cols_pedidas = NOTA_FISCAL_COLS + [c for c in NOTA_FISCAL_COLS_OPT if c in cols_existentes]
         cols_ausentes = [c for c in NOTA_FISCAL_COLS if c not in cols_existentes]
         print(f"[Adapter] NOTA_FISCAL cols presentes: {len(cols_existentes)} · canônicas pedidas: {len(NOTA_FISCAL_COLS)} · ausentes: {len(cols_ausentes)}")
@@ -426,16 +448,22 @@ def main() -> int:
                     cur.execute(
                         # Só venda, pelo número exato (UC-MIG-NFE-01): no Delphi, venda e compra têm
                         # numeração própria, e "100-1" e "100-2" são vendas diferentes.
-                        "SELECT id, ref_no, final_total FROM transactions "
+                        f"SELECT id, ref_no, final_total{', location_id' if lojas else ''} FROM transactions "
                         "WHERE business_id=%s AND ref_no IS NOT NULL AND type='sell'",
                         (args.target_business,),
                     )
                     for r in cur.fetchall():
-                        ref = str(r["ref_no"])
+                        ref = lojas.chave(r["ref_no"], r.get("location_id"))
                         transaction_lookup[ref] = int(r["id"])
                         valor_total_lookup[ref] = float(r["final_total"] or 0)
                     cur.execute("SELECT id FROM transactions WHERE business_id=%s AND type='purchase'", (args.target_business,))
                     compras = {int(r["id"]) for r in cur.fetchall()}
+                    if lojas:
+                        cur.execute("SELECT * FROM nfe_emissoes LIMIT 0")
+                        if "location_id" not in {d[0] for d in cur.description}:
+                            print("[ERRO] --lojas: nfe_emissoes ainda não tem location_id. Rode as migrations antes. "
+                                  "Nada gravado.", file=sys.stderr)
+                            return 2
             finally:
                 tmp_con.close()
             print(f"[Transactions lookup] {len(transaction_lookup)} entries")
@@ -479,7 +507,7 @@ def main() -> int:
 
         try:
             batch_count = 0
-            for row_tuple in cur:
+            for row_tuple in lojas.linhas(cur, col_names, "NOTA_FISCAL"):
                 stats["lidos"] += 1
                 nf = dict(zip(col_names, row_tuple))
 
@@ -494,9 +522,13 @@ def main() -> int:
                 if decision == "skip" and args.include_rejeitadas:
                     pass  # processa mesmo assim
 
+                loja = lojas.loja(nf.get("CODEMPRESA"))
                 data, audit = map_nota_to_emissao(
-                    nf, args.target_business, transaction_lookup, kind, valor_total_lookup
+                    nf, args.target_business, lojas.so_desta(transaction_lookup, nf.get("CODVENDA"), loja), kind,
+                    lojas.so_desta(valor_total_lookup, nf.get("CODVENDA"), loja)
                 )
+                if lojas:
+                    data["location_id"] = audit["location_id"] = loja
 
                 if data["numero"] == 0:
                     stats["skipped_total"] += 1
@@ -520,11 +552,16 @@ def main() -> int:
                 with con.cursor() as wcur:
                     # Idempotência canônica: UK (business_id, modelo, serie, numero)
                     wcur.execute(
-                        "SELECT id, transaction_id FROM nfe_emissoes "
+                        f"SELECT id, transaction_id{', location_id, metadata' if lojas else ''} FROM nfe_emissoes "
                         "WHERE business_id=%s AND modelo=%s AND serie=%s AND numero=%s LIMIT 1",
                         (args.target_business, data["modelo"], data["serie"], data["numero"]),
                     )
                     existing = wcur.fetchone()
+                    if lojas and existing and e_de_outra_loja(existing, loja, nf.get("CODEMPRESA")):
+                        # O banco aceita um (modelo, série, número) por empresa: gravar trocaria a nota da outra loja.
+                        lojas.deixar_fora("NOTA_FISCAL", nf["CODIGO"], f"{OUTRA_LOJA}: modelo {data['modelo']} "
+                                          f"série {data['serie']} número {data['numero']}")
+                        continue
                     # Nota carregada antes da venda, ou presa a uma compra por carga antiga, é ligada agora.
                     # A ligação feita no oimpresso não é trocada.
                     atual = existing["transaction_id"] if existing else None
@@ -545,6 +582,8 @@ def main() -> int:
                             "emitido_em": data["emitido_em"],
                             "metadata": data["metadata"],
                         }
+                        if lojas:
+                            update_fields["location_id"] = loja
                         if religar:
                             update_fields["transaction_id"] = data["transaction_id"]
                         # Promoção de status: autorizada > cancelada > denegada > pendente > rejeitada
@@ -609,6 +648,7 @@ def main() -> int:
             if con:
                 con.close()
 
+    lojas.relatar(stats, args.output_dir, "notas-fiscais", args.target_business)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")

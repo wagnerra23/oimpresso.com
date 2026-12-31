@@ -4,7 +4,7 @@ casos: Dashboard · Visão geral · /home
 irmaos: Index.charter.md (lei) · Index.tsx (tela) · _components/GradesPainel.tsx
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-31"
 ---
 
 > ℹ️ **`last_run` 2026-09-04 → 2026-09-11 (G-6), e o que mudou na tela NÃO foi comportamento.**
@@ -151,6 +151,15 @@ Status: 🧪 (`DesempenhoDaPlataformaTest`; medida: `php artisan desempenho:medi
 Status: 🧪 (`DesempenhoDaPlataformaTest`; medida: `php artisan desempenho:medir --vendas=20000 --pessoas=1`.)
 - **Aceite:** Dado um ano com 20 mil vendas, 2 mil compras e 2 mil despesas · Quando abro os dez relatórios principais do ano inteiro · Então cada um responde em até 3 segundos.
 - **Medido em 2026-12-25:** o mais demorado, produtos vendidos, levou 1,3 segundo; os outros, entre 0,2 e 1,1.
+
+## UC-DASH-24 — Os números do Painel da Jana ficam na Visão geral
+Status: 🧪 (`NumerosDaVisaoGeralTest` e `visao-geral-analises.test.tsx`.)
+- **Aceite:** Dado vendas pagas, pagas pela metade, vencidas e de outra empresa · Quando abro a Visão geral · Então vejo o ticket médio no cartão Vendas e os cartões Vencido, Melhores clientes, Formas de pagamento e Pararam de comprar · E ticket, clientes e formas seguem o período e a loja escolhidos, com a mesma soma do cartão Vendas · E o vencido conta só o que falta receber hoje, já sem o que entrou pelo Financeiro.
+- **Diferença do Painel da Jana, de propósito:** lá, ticket, clientes e formas somam desde a primeira venda da empresa, e a venda paga pela metade entra inteira no vencido.
+
+## UC-DASH-25 — Nome de cliente só para quem já podia ver no Painel
+Status: 🧪 (`NumerosDaVisaoGeralTest` e `visao-geral-analises.test.tsx`.)
+- **Aceite:** Dado uma pessoa sem acesso à Jana, ou uma empresa sem a Jana Pro · Quando abro a Visão geral · Então aparece só o Vencido, e os nomes não vão na resposta do servidor · E sem `dashboard.data` não vem número nenhum.
 
 ## Primeiros passos — onboarding guiado (US-SUPER-012)
 

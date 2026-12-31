@@ -241,7 +241,7 @@ final class NotaDoFornecedor
         if ($cnpjEmpresa === null) {
             throw new DevolucaoCompraRecusada('A empresa não tem CNPJ cadastrado — preencha em Fiscal › Configuração.');
         }
-        if ((preg_replace('/\D/', '', (string) $lida['cnpj_destinatario']) ?? '') !== $cnpjEmpresa) {
+        if (! \Modules\NfeBrasil\Support\LojaEmissora::ehNosso($businessId, (string) $lida['cnpj_destinatario'])) {
             throw new DevolucaoCompraRecusada('Esta nota foi emitida para outro CNPJ, não para esta empresa.');
         }
 

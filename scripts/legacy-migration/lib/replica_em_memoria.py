@@ -22,6 +22,7 @@ PELO_PAI = {
     "variations": ("product_id", "products"),
     "product_variations": ("product_id", "products"),
     "variation_location_details": ("product_id", "products"),
+    "product_locations": ("product_id", "products"),
     "transaction_sell_lines": ("transaction_id", "transactions"),
     "purchase_lines": ("transaction_id", "transactions"),
 }
@@ -199,6 +200,11 @@ class Replica:
         m = re.fullmatch(r"\s*SHOW TABLES LIKE '(\w+)'\s*", sql)
         if m:
             cur.execute("SELECT ? AS nome WHERE ?", (m.group(1), self.leitor.existe(m.group(1))))
+            return
+        m = re.fullmatch(r"SHOW COLUMNS FROM (\w+)", sql)
+        if m:  # o tamanho das colunas (lib/tamanhos.py), pedido ao leitor: a cópia não guarda varchar(n)
+            colunas = [(c["Field"], c["Type"]) for c in self.leitor.colunas(m.group(1))]
+            cur.execute(" UNION ALL ".join(["SELECT ? AS Field, ? AS Type"] * len(colunas)), [v for c in colunas for v in c])
             return
         traduzido, valores = self.traduzir(sql), tuple(valor(p) for p in params)
         for _ in range(12):  # cada volta copia uma tabela que o comando cita pela primeira vez

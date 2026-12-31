@@ -21,6 +21,7 @@
  * Uso:
  *   node scripts/governance/tasks-index-generate.mjs           (dry: imprime resumo)
  *   node scripts/governance/tasks-index-generate.mjs --write   (grava os 2 _*-GENERATED.md)
+ *   node scripts/governance/tasks-index-generate.mjs --selftest (a leitura da situação morde e solta)
  *   node scripts/governance/tasks-index-generate.mjs --check   (CI: exit 1 se gerado ≠ commitado = drift)
  *
  * Refs: ADR 0070 (Jira-style task mgmt; SPEC=canon US, mcp_tasks=estado) · ADR 0256
@@ -35,7 +36,7 @@ const OUT_BACKLOG = 'memory/requisitos/_BACKLOG-GENERATED.md';
 const OUT_CHANGELOG = 'memory/requisitos/_CHANGELOG-GENERATED.md';
 const MODE = process.argv.includes('--write') ? 'write' : process.argv.includes('--check') ? 'check' : 'dry';
 
-const DONE = new Set(['done', 'cancelled', 'canceled']);
+const DONE = new Set(['done', 'cancelled', 'canceled', 'superseded']);
 const CLOSED_OK = 'done';
 
 /** Lê a linha `> key: v · key: v` que segue uma US e devolve o mapa de metadados. */
@@ -48,6 +49,45 @@ function parseMeta(line) {
     if (m) meta[m[1].toLowerCase()] = m[2].trim();
   }
   return meta;
+}
+
+/**
+ * Metadados da US que começa em `inicio`: a primeira linha `> … status: …` do bloco dela, onde quer que esteja (os SPEC
+ * põem `**Implementado em:**` antes). Olhar só a primeira linha não vazia deixava 198 US prontas na lista de abertas,
+ * entre elas a US-SELL-089 (medido em 2026-12-31). Sem `status`, vale o `>` colado no título, como antes.
+ *
+ * @param {string[]} lines
+ * @param {number} inicio
+ */
+function metaDaUs(lines, inicio) {
+  /** @type {Record<string,string>|null} */
+  let colada = null;
+  let primeira = true;
+  for (let j = inicio + 1; j < lines.length && !/^#{1,4}\s/.test(lines[j]); j++) {
+    if (lines[j].trim() === '') continue;
+    if (lines[j].startsWith('>')) {
+      const meta = parseMeta(lines[j]);
+      if (primeira) colada = meta;
+      if (meta.status) return { ...colada, ...meta };
+    }
+    primeira = false;
+  }
+  return colada || {};
+}
+
+if (process.argv.includes('--selftest')) {
+  /** @param {string[]} l */
+  const situacao = (...l) => metaDaUs(['### US-X-1 · t', ...l], 0).status;
+  /** @type {Array<[string, boolean]>} */
+  const casos = [
+    ['colada no título', situacao('> owner: w · status: done') === 'done'],
+    ['depois de "Implementado em" (US-SELL-089)', situacao('', '**Implementado em:** `a.php`', '', '**Testado em:** `b.php`', '', '> owner: w · status: done · type: bug') === 'done'],
+    ['não invade a US seguinte', situacao('texto', '### US-X-2 · u', '> status: done') === undefined],
+    ['citação sem situação não vira metadado', situacao('texto', '> frase do cliente: quero assim') === undefined],
+    ['vale a primeira situação do bloco', situacao('> status: todo', 'x', '> status: done') === 'todo'],
+  ];
+  for (const [nome, ok] of casos) console.log(`${ok ? '  ok  ' : '  FAIL'} ${nome}`);
+  process.exit(casos.every(([, ok]) => ok) ? 0 : 1);
 }
 
 /** @type {Array<{module:string,id:string,title:string,status:string,owner:string,priority:string,sprint:string,done_at:string,commit:string,progress:string}>} */
@@ -65,13 +105,7 @@ for (const mod of readdirSync(join(ROOT, SPEC_DIR)).sort()) {
     const id = h[1];
     const title = (h[2] || '').trim() || '(sem título)';
 
-    // Procura a linha de metadados `> …` nas próximas 4 linhas (pula vazias).
-    let meta = {};
-    for (let j = i + 1; j < Math.min(i + 5, lines.length); j++) {
-      if (lines[j].trim() === '') continue;
-      if (lines[j].startsWith('>')) meta = parseMeta(lines[j]);
-      break; // primeira não-vazia decide
-    }
+    const meta = metaDaUs(lines, i);
 
     tasks.push({
       module: mod,

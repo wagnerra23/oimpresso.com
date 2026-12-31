@@ -19,7 +19,7 @@ import { CamposDoPasso, type Passo } from './EditorCampos';
 import ImportarNota, { type ModoPreenchimento } from './ImportarNota';
 import { lerNotaReferencia, type Importacao } from './importarXml';
 import { DESTINOS, lancamento, type Destino } from './lancamento';
-import { REGIME_NOME, conferir, salvar, type Alerta, type EmpresaResumo, type Natureza, type Regime } from './natureza';
+import { REGIME_NOME, conferir, salvar, usaCsosn, type Alerta, type EmpresaResumo, type Natureza, type Regime } from './natureza';
 
 const PASSOS: { k: Passo; l: string; ico: typeof Tag; cor?: string; sub: (n: Natureza, sn: boolean, novo: boolean) => string }[] = [
   { k: 'nat', l: 'Natureza', ico: Tag, sub: (_n, _sn, novo) => novo
@@ -70,8 +70,8 @@ function Alertas({ lista, irPara }: { lista: (Alerta | { nivel: 'ok'; mensagem: 
   );
 }
 
-export default function NaturezaEditor({ inicial, editavel, regime, empresa, onFechar }: {
-  inicial: Natureza; editavel: boolean; regime: Regime; empresa?: EmpresaResumo | null; onFechar: (salvou: boolean) => void;
+export default function NaturezaEditor({ inicial, editavel, regimes, empresa, onFechar }: {
+  inicial: Natureza; editavel: boolean; regimes: [Regime, ...Regime[]]; empresa?: EmpresaResumo | null; onFechar: (salvou: boolean) => void;
 }) {
   const [n, setN] = useState<Natureza>(inicial);
   const [base, setBase] = useState<string>(() => JSON.stringify(inicial));
@@ -86,7 +86,8 @@ export default function NaturezaEditor({ inicial, editavel, regime, empresa, onF
   // Cada importação parte da natureza de antes da primeira: um 2º XML não herda campos do 1º.
   const [semImportacao, setSemImportacao] = useState<Natureza | null>(null);
   const pedido = useRef(0);
-  const sn = regime === 'SN';
+  const regime = regimes[0];
+  const sn = usaCsosn(regime);
   const ro = !editavel;
   const novo = !n.id;
   const alterada = JSON.stringify(n) !== base;
@@ -291,7 +292,7 @@ export default function NaturezaEditor({ inicial, editavel, regime, empresa, onF
                 </>
               ) : (
                 <>
-                  <CamposDoPasso passo={st.k} n={n} muda={muda} regime={regime} ro={ro} uf={empresa?.uf ?? 'da empresa'} />
+                  <CamposDoPasso passo={st.k} n={n} muda={muda} regimes={regimes} ro={ro} uf={empresa?.uf ?? 'da empresa'} />
                   {st.k === 'nat' && novo && !ro && (
                     <ImportarNota modo={modo} resultado={importacao} erro={erroXml}
                       onBranco={() => { setModo('branco'); ir(1); }} onImportar={() => setModo('importar')}

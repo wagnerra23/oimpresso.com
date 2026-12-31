@@ -3,7 +3,7 @@ page: /home
 component: resources/js/Pages/Home/Index.tsx
 owner: wagner
 status: live
-last_validated: "2026-09-04"
+last_validated: "2026-12-31"
 parent_module: Dashboard
 parent_spec: memory/requisitos/Dashboard/SPEC.md
 related_runbook: memory/requisitos/Dashboard/RUNBOOK-home-index.md
@@ -13,13 +13,19 @@ related_runbook: memory/requisitos/Dashboard/RUNBOOK-home-index.md
 # Proveniência explícita > adivinhação por nome.
 related_visual_comparison: memory/requisitos/Dashboard/Index-visual-comparison.md
 related_adrs: [93, 94, 101, 104]
-related_us: [US-DASH-001, US-DASH-004, US-DASH-005, US-DASH-006, US-SUPER-012]
+related_us: [US-DASH-001, US-DASH-004, US-DASH-005, US-DASH-006, US-DASH-007, US-SUPER-012]
 related_prototype: prototipo-ui/cowork/Wagner/dash-legacy-page.jsx (Cockpit V2 · PT-04 Dashboard)
 tier: A
-charter_version: 6
+charter_version: 7
 ---
 
 # Page Charter — /home
+
+> **Status v7 (2026-12-31):** entram os números que só o Painel da Jana tinha, a pedido de [W] ("leva os números do
+> Painel para a Visão geral"): ticket médio no cartão Vendas e a seção `analises`, com Vencido, Melhores clientes, Formas
+> de pagamento e Pararam de comprar. O faturamento de 30 dias não veio porque já estava aqui, em "Vendas por dia". As
+> metas ficam com a Jana. São listas, não gráficos, e a conta é do núcleo (`NumerosDaVisaoGeral`), então os dois
+> anti-hooks (gráfico novo e widget de outro módulo) seguem valendo.
 
 > **Status v6 (2026-09-04):** entra o painel **Pendências** — o atalho que estava em §Backlog
 > desde a v4 com a nota *"entra se [W] quiser"*. [W] pediu em 2026-09-04. São as **5 abas da
@@ -117,6 +123,9 @@ Responder **"como foi o período"** numa tela só: o usuário escolhe a janela, 
 - **Drawer de detalhe** (`ui/sheet`) ao clicar na linha, com os campos da linha selecionada.
   Nas duas abas de título ele oferece **navegação** pra `/payments/add_payment/{id}` — rota
   GET, tela dedicada: preserva o atalho que o Blade tinha sem mutação inline
+- **Análises** (v7, US-DASH-007): Vencido (hoje) para quem tem `dashboard.data`; Melhores clientes, Formas de pagamento
+  (os dois no período) e Pararam de comprar (há mais de 90 dias) só com `jana.access` e a Jana Pro, as mesmas travas do
+  Painel. Sem a trava o cartão some, e os nomes não vão na resposta. Prop `Inertia::defer` em grupo próprio
 - **Pendências** (v6): painel ao lado das Contrapartidas com as abas que têm algo esperando
   agora — rótulo canônico da aba + total, cada linha um link que troca a aba preservando período
   e loja. Só as **5 da âncora**, só as permitidas, e só as com total > 0 (um zero em "Pendências"
@@ -201,7 +210,7 @@ Responder **"como foi o período"** numa tela só: o usuário escolhe a janela, 
 
 Ordem das âncoras `data-contract`, de cima pra baixo:
 
-`cabecalho` → `kpis` → `contrapartidas` → `pendencias` → `graficos` → `grades`
+`cabecalho` → `kpis` → `contrapartidas` → `pendencias` → `graficos` → `analises` → `grades`
 
 | Seção | Copy que a tela precisa mostrar |
 |---|---|
@@ -210,6 +219,7 @@ Ordem das âncoras `data-contract`, de cima pra baixo:
 | `contrapartidas` | `Contrapartidas` · `Compras` · `A pagar` · `Devolução de venda` · `Devolução de compra` |
 | `pendencias` | `Pendências` |
 | `graficos` | `Vendas por dia` · `Vendas por mês` |
+| `analises` | `Vencido` · `Melhores clientes` · `Formas de pagamento` · `Pararam de comprar` |
 | `grades` | `clique para abrir o detalhe` |
 
 ⚠️ **`clique para abrir o detalhe` não é enfeite.** É a única coisa na tela que anuncia que a

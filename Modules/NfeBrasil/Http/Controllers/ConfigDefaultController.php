@@ -105,7 +105,7 @@ class ConfigDefaultController extends Controller
             ])
             ->log('config_default.upserted');
 
-        $crt = in_array($data['regime'], ['lucro_presumido', 'lucro_real'], true) ? 3 : 1;
+        $crt = \Modules\NfeBrasil\Services\Tributacao\RegimesQueEmitem::crt($businessId, $data['regime']);
         $avisos = \Modules\NfeBrasil\Services\Tributacao\CoerenciaFiscalDoItem::avisos(
             $crt, $data['cfop_default'], $data['cst'] ?? null, $data['csosn'] ?? null, null,
             $tributacao['substituto_tributario'],

@@ -183,6 +183,31 @@ class ImportCompras(unittest.TestCase):
         self.assertEqual(csv.splitlines(), ["nota;item;codigo_produto;descricao;quantidade",
                                             "2-1;3;;Parafuso novo;1", "2-1;4;XPTO;Tinta nova;1"])
 
+    def test_com_a_opcao_texto_a_nota_aberta_entra_pendente_e_o_item_fica_so_texto(self):
+        self.banco([nota("1-1"), nota("2-1", finalizada=False), nota("3-1", finalizada=False)],
+                   [(1, "1-1", "SUMIU", 1, 5, 5, "Item antigo", "UN"),
+                    (2, "2-1", "LONA", 2, 10, 20, "Lona 440g", "M2"),
+                    (3, "2-1", None, 1, 7, 7, "Parafuso novo", "UN"),
+                    (4, "2-1", "XPTO", 1, 7, 7, "Tinta nova", "UN"),
+                    (5, "3-1", None, 1, 7, 7, "Cola", "UN")])
+        codigo, saida = rodar("import-compras.py", self.delphi, self.oi, "--alias", "x", "--target-business", str(BIZ),
+                              "--target", "local", "--output-dir", self.dir.name, "--so-conferir", "--abertas-sem-produto", "texto")
+        self.assertEqual(codigo, 0, saida)
+        self.assertIn("3 item(ns) sem produto em 2 nota(s) ABERTA(s)", saida)
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM transactions"), [(0,)])
+        for _ in range(2):
+            saida = self.rodar("--abertas-sem-produto", "texto")
+            self.assertEqual(self.oi.ver("SELECT ref_no, status FROM transactions ORDER BY ref_no"),
+                             [("1-1", "received"), ("2-1", "pending"), ("3-1", "pending")])
+            self.assertEqual(self.oi.ver("SELECT legacy_codigo, descricao FROM itens_historico_texto ORDER BY legacy_codigo"),
+                             [("1", "Item antigo"), ("3", "Parafuso novo"), ("4", "Tinta nova"), ("5", "Cola")])
+            self.assertEqual(self.oi.ver("SELECT product_id, quantity FROM purchase_lines"), [(10, 2.0)])
+        self.assertIn("só texto (sem produto)  : 4", saida)
+        self.assertIn("delas, em nota aberta : 3 item(ns) em 2 nota(s)", saida)
+        # A lista para resolver depois no Delphi sai do mesmo jeito.
+        csv = next(Path(self.dir.name).glob("pendencias-compras-abertas-biz98-*.csv")).read_text(encoding="utf-8")
+        self.assertEqual(len(csv.splitlines()), 4)
+
     def test_so_conferir_nao_grava_e_diz_ok_quando_nao_ha_pendencia(self):
         self.banco([nota("2-1", finalizada=False)], [(1, "2-1", "LONA", 2, 10, 20, "Lona 440g", "M2")])
         saida = self.rodar("--so-conferir")

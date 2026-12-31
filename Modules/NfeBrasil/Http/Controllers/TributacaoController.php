@@ -345,11 +345,7 @@ class TributacaoController extends Controller
     {
         $config = \Illuminate\Support\Facades\DB::table('nfe_business_configs')->where('business_id', $businessId)
             ->first(['regime', 'tributacao_default']);
-        $crt = match ($config->regime ?? null) {
-            'lucro_presumido', 'lucro_real' => 3,
-            'simples', 'mei' => 1,
-            default => null,
-        };
+        $crt = \Modules\NfeBrasil\Services\Tributacao\RegimesQueEmitem::crt($businessId, $config->regime ?? null);
         $substituto = (bool) (json_decode((string) ($config->tributacao_default ?? ''), true)['substituto_tributario'] ?? false);
         $avisos = \Modules\NfeBrasil\Services\Tributacao\CoerenciaFiscalDoItem::avisos(
             $crt,

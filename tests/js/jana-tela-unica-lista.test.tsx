@@ -1,11 +1,12 @@
-/** A lista de assuntos da tela única: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-89 a 93). */
+/** A lista de assuntos da tela única: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-89 a 94). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
+const casca = vi.hoisted(() => ({ shell: undefined as undefined | { voz_do_cliente: boolean; voz_novidades: number } }));
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
   Link: ({ href, children }: { href: string; children?: React.ReactNode }) => <a href={href}>{children}</a>,
-  usePage: () => ({ url: '/ia/unica', props: { errors: {} } }),
+  usePage: () => ({ url: '/ia/unica', props: { errors: {}, shell: casca.shell } }),
   router: { reload: vi.fn(), get: vi.fn(), post: vi.fn(), delete: vi.fn(), on: vi.fn(() => () => undefined) },
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
@@ -46,6 +47,7 @@ const fontes = (p: object = {}) => ({ dono: null, assuntos: [], recentes: [], ab
 let espaco = 1200;
 beforeEach(() => {
   vi.clearAllMocks();
+  casca.shell = undefined;
   window.localStorage.clear();
   window.sessionStorage.clear();
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -342,5 +344,91 @@ describe('UC-JUNICA-90: a lista na tela', () => {
     expect(caixa()).toBeNull();
     // Fechar no celular não muda o que ficou guardado para a tela larga.
     expect(window.localStorage.getItem('oimpresso.jana.lista.aberta')).toBe('1');
+  });
+
+  describe('UC-JUNICA-94: chamados e quem responde por uma área', () => {
+    const chamado = (id: number, p: object = {}) =>
+      ({
+        id, texto: 'O total saiu errado', tipo: 'problema', tela: null, quando: em(20), respondido_em: em(30), situacao: 'fim', fim: 'Resolvido', bom: true,
+        resposta: 'Já soma o acabamento.', nova: true, pode_voltar: true, conversa: [], fotos: [], ...p,
+      }) as never;
+    const caminhos: Array<[string, unknown]> = [];
+    const servidor = (respostas: Record<string, unknown>) => {
+      caminhos.length = 0;
+      vi.stubGlobal('fetch', vi.fn(async (url: string, o?: RequestInit) => {
+        caminhos.push([url, o?.body ? JSON.parse(String(o.body)) : null]);
+        return { ok: true, status: 200, json: async () => respostas[url] ?? { ok: true } };
+      }));
+    };
+    const estado = (l: Element) => l.querySelector('[data-estado]')?.getAttribute('data-estado');
+
+    const chegar = (chave: string) => vi.waitFor(() => { expect(linha(chave)).toBeTruthy(); return linha(chave); });
+
+    it('UC-JUNICA-94: o chamado entra quando a equipe fala, na hora em que falou, e não antes', () => {
+      const linhas = linhasDaLista(fontes({
+        chamados: [
+          chamado(83),
+          chamado(84, { nova: false, respondido_em: em(28) }),
+          chamado(85, { situacao: 'pergunta', resposta: null, respondido_em: em(29) }),
+          chamado(86, { situacao: 'recebido', resposta: null, nova: false }),
+          chamado(87, { situacao: 'resolvendo', resposta: null, nova: false }),
+        ],
+      }));
+      expect(linhas.map((l) => [l.chave, l.titulo, l.estado])).toEqual([
+        ['ch:83', 'Seu chamado 83 foi respondido', 'nova'],
+        ['ch:85', 'A equipe tem uma pergunta sobre o chamado 85', 'esperando'],
+        ['ch:84', 'Seu chamado 84 foi respondido', 'concluida'],
+      ]);
+      expect(linhas.every((l) => l.modulo.nome === 'Chamados')).toBe(true);
+    });
+
+    it('UC-JUNICA-94: tocar no chamado mostra a resposta na conversa e marca só ele como lido', async () => {
+      casca.shell = { voz_do_cliente: true, voz_novidades: 1 };
+      servidor({ '/voz-do-cliente/meus': { get chamados() { return [chamado(83, { nova: !caminhos.some(([u]) => u === '/voz-do-cliente/meus/lidos') })]; } } });
+      abrirLista({ ehDono: false });
+      fireEvent.click(await chegar('ch:83'));
+      expect(document.querySelector('[data-contract="jana-chamado-na-conversa"]')?.textContent).toContain('Já soma o acabamento.');
+      await vi.waitFor(() => expect(estado(linha('ch:83'))).toBe('concluida'));
+      expect(caminhos).toContainEqual(['/voz-do-cliente/meus/lidos', { id: 83 }]);
+      // Quem não é o dono da plataforma nem pergunta o que espera decisão.
+      expect(caminhos.map(([u]) => u)).not.toContain('/voz-do-cliente/decisoes');
+    });
+
+    it('UC-JUNICA-94: abrir a pergunta da equipe não a dá por lida, e Responder abre a janela', async () => {
+      casca.shell = { voz_do_cliente: true, voz_novidades: 1 };
+      servidor({ '/voz-do-cliente/meus': { chamados: [chamado(85, { situacao: 'pergunta', resposta: null, conversa: [{ equipe: true, texto: 'Em qual pedido?' }] })] } });
+      const abriu = vi.fn();
+      window.addEventListener('oi:relatar', abriu);
+      abrirLista({ ehDono: false });
+      fireEvent.click(await chegar('ch:85'));
+      fireEvent.click(screen.getByRole('button', { name: 'Responder' }));
+      window.removeEventListener('oi:relatar', abriu);
+      expect(abriu).toHaveBeenCalledTimes(1);
+      expect(estado(linha('ch:85'))).toBe('esperando');
+      expect(caminhos.map(([u]) => u)).not.toContain('/voz-do-cliente/meus/lidos');
+    });
+
+    it('UC-JUNICA-94: o dono da plataforma vê o que espera a decisão dele, e tocar abre o canal Chamados', async () => {
+      servidor({ '/voz-do-cliente/decisoes': { decisoes: [
+        { id: 90, etapa: 'entrega', titulo: 'Boleto no extrato', chegou_em: em(30) },
+        { id: 91, etapa: 'comecar', titulo: 'Busca por CNPJ', chegou_em: em(29) },
+      ] } });
+      abrirLista({ ...comoDono, assuntosLigados: true, assuntos: [{ id: 7, nome: 'Chamados', meu: false, conversa_id: 70 }] });
+      expect(estado(await chegar('cd:90:entrega'))).toBe('pronta');
+      expect(estado(linha('cd:91:comecar'))).toBe('nova');
+      fireEvent.click(linha('cd:91:comecar'));
+      expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '70' }, expect.anything());
+      expect(estado(linha('cd:91:comecar'))).toBe('esperando');
+    });
+
+    it('UC-JUNICA-94: quem responde por uma área vê o que ela adiou e aprovou, e tocar mostra na conversa', () => {
+      abrirLista({
+        ehDono: false,
+        responsavel: { areas: ['Financeiro'], propostas: [cartao(1)], decididas: [cartao(2, { status: 'parqueada' }), cartao(3, { status: 'aprovada' })], motivosRecusa: [], envioLigado: true, emPausa: false },
+      });
+      expect(['d:1', 'd:2', 'd:3'].map((c) => estado(linha(c)))).toEqual(['nova', 'adiada', 'concluida']);
+      fireEvent.click(linha('d:2'));
+      expect(document.querySelector('[data-contract="jana-decisao-passada"]')?.textContent).toContain('Você deixou para depois.');
+    });
   });
 });
