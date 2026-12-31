@@ -526,6 +526,7 @@ module: Forja
 - [ResultadoDoTrabalhoLongo.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ResultadoDoTrabalhoLongo.tsx)
 - [RotinasDoDono.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RotinasDoDono.tsx)
 - [TarefasDoGerente.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/TarefasDoGerente.tsx)
+- [TopoDoCartao.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/TopoDoCartao.tsx)
 - [ValoresParaConfirmar.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ValoresParaConfirmar.tsx)
 - [FilaPorResultado.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/FilaPorResultado.tsx)
 - [ForjaRunbook.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/ForjaRunbook.tsx)

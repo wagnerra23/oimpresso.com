@@ -49,6 +49,9 @@ export default function DecisaoDoCartao({
   const m = c.mensagem;
   const proposta = c.status === 'proposta';
   const pronta = proposta && m?.status === 'pronto' && !!m.texto && !!m.hash;
+  // Proposta interna: só para ler. O hash vai junto, senão o servidor recusa ("a mensagem mudou").
+  const rascunho = proposta && m?.status === 'rascunho' && !!m.texto && !!m.hash;
+  const escolhendo = proposta && m?.status === 'escolher_destinatario';
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState(m?.texto ?? '');
   const editada = pronta && texto.trim() !== (m?.texto ?? '').trim();
@@ -66,7 +69,7 @@ export default function DecisaoDoCartao({
         decisao,
         motivo: decisao === 'recusar' ? detalheRecusa : null,
         motivo_tipo: decisao === 'recusar' ? motivoTipo || null : null,
-        preparado_hash: decisao === 'aprovar' && pronta ? m!.hash : null,
+        preparado_hash: decisao === 'aprovar' && (pronta || rascunho) ? m!.hash : null,
         mensagem: decisao === 'aprovar' && editada ? texto : null,
       },
       {
@@ -85,14 +88,9 @@ export default function DecisaoDoCartao({
   const estado = c.estado;
   const precisaNota = motivoTipo === '' || motivoTipo === 'outro';
   const podeRecusar = motivoTipo !== '' && (!precisaNota || detalheRecusa.trim().length >= 3);
-  const vaiSair = pronta && m!.na_lista && envioLigado;
-  const rotuloAprovar = !pronta
-    ? 'Aprovar'
-    : vaiSair
-      ? 'Aprovar e mandar'
-      : m!.na_lista
-        ? 'Aprovar (envio desligado)'
-        : 'Aprovar (não manda mensagem)';
+  // Recado a pessoa (fornecedor, funcionário): vale a chave do tipo da pessoa, não a do cliente.
+  const vaiSair = pronta && !!m!.na_lista && (m!.para ? m!.envio_ligado === true : envioLigado);
+  const rotuloAprovar = rascunho ? 'Aprovar e guardar o rascunho' : vaiSair ? 'Aprovar e mandar' : 'Aprovar';
 
   return (
     <Stack
@@ -102,7 +100,7 @@ export default function DecisaoDoCartao({
       data-situacao="cartao"
       data-tarefa={c.id}
       data-testid={testId}
-      className="rounded-md border border-border px-3 py-2.5"
+      className="rounded-[8px] border border-border px-3 py-2.5"
     >
       <Inline wrap align="start" justify="between" gap={2}>
         <div className="min-w-0">
@@ -129,9 +127,15 @@ export default function DecisaoDoCartao({
             <>
               <p className="text-[11px] text-muted-foreground">
                 {m.status === 'registro' ? 'Texto guardado na tarefa. ' : ''}
-                {m.canal} para <span className="font-medium text-foreground">{m.destinatario?.nome}</span>
-                {m.destinatario?.celular ? ` · ${m.destinatario.celular}` : ''}
-                {m.tom && m.tom !== 'padrao' ? ` · tom ${ROTULO_TOM[m.tom]?.toLowerCase() ?? m.tom}` : ''}
+                {m.destinatario?.nome ? (
+                  <>
+                    {m.canal} para <span className="font-medium text-foreground">{m.destinatario.nome}</span>
+                    {m.destinatario.celular ? `, ${m.destinatario.celular}` : ''}
+                    {m.tom && m.tom !== 'padrao' ? `, tom ${ROTULO_TOM[m.tom]?.toLowerCase() ?? m.tom}` : ''}
+                  </>
+                ) : (
+                  rascunho && `${m.canal ?? 'Rascunho interno'}. Nada sai da empresa. Quem aplica é você.`
+                )}
               </p>
               {pronta && editando ? (
                 <>
@@ -161,7 +165,6 @@ export default function DecisaoDoCartao({
                     </Button>
                   )}
                   {editada && <Badge variant="info">Texto seu</Badge>}
-                  {!m.na_lista && <Badge variant="neutral">Esta ação ainda não manda mensagem</Badge>}
                 </Inline>
               )}
             </>
@@ -169,6 +172,12 @@ export default function DecisaoDoCartao({
             <p className="text-[11.5px] text-muted-foreground">{m.motivo ?? 'A mensagem não ficou pronta.'}</p>
           )}
         </div>
+      )}
+
+      {proposta && estado?.proximo && (
+        <p data-contract="proximo-passo" className="text-[12px] text-muted-foreground">
+          {estado.proximo}
+        </p>
       )}
 
       {erroDaqui && (
@@ -211,11 +220,11 @@ export default function DecisaoDoCartao({
           </div>
         ) : (
           <Inline wrap gap={2}>
-            <Button size="sm" disabled={enviando || (pronta && texto.trim() === '')} onClick={() => decidir('aprovar')}>
+            <Button size="sm" disabled={enviando || escolhendo || (pronta && texto.trim() === '')} onClick={() => decidir('aprovar')}>
               {rotuloAprovar}
             </Button>
             <Button size="sm" variant="outline" disabled={enviando} onClick={() => decidir('parquear')}>
-              Parquear
+              Deixar para depois
             </Button>
             <Button size="sm" variant="ghost" disabled={enviando} onClick={() => setRecusando(true)}>
               Recusar

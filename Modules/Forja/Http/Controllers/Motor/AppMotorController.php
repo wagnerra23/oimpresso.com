@@ -139,7 +139,7 @@ class AppMotorController extends MotorController
             'desfazer_ate' => $t->desfazer_ate?->isFuture() === true ? $t->desfazer_ate->toIso8601String() : null,
             'mensagem' => match ($dados['decisao']) {
                 'aprovar'  => app(ContextoEmpresa::class)->comEmpresa($businessId, fn () => $this->textoDaAprovacao($businessId, $t)),
-                'parquear' => 'Parqueada. Volta a aparecer daqui a uma semana se ainda fizer sentido.',
+                'parquear' => 'Deixada para depois. Volta a aparecer daqui a uma semana se ainda fizer sentido.',
                 default    => MotivoDoNao::textoDaRecusa($t),
             },
         ]);

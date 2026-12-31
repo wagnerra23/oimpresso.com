@@ -25,7 +25,7 @@ charter_version: 2
 ## Mission
 
 Mostrar ao **dono da empresa**, no celular, as propostas do motor que esperam por ele, com a
-mensagem exata de cada cobrança, e deixar aprovar, editar o texto, recusar com motivo ou aprovar
+mensagem exata de cada cobrança, e deixar aprovar, editar o texto, deixar para depois, recusar com motivo ou aprovar
 todas as mensagens de uma vez, e desfazer a aprovação nos primeiros minutos, com botões grandes,
 sem login longo e sem o menu do sistema.
 
@@ -66,7 +66,7 @@ sem login longo e sem o menu do sistema.
 |---|---|---|---|
 | GET | `/forja/motor/celular/entrar/{business}/{user}` | `forja.motor.celular.entrar` | rota assinada do aviso: grava a permissão e redireciona (303) para a tela |
 | GET | `/forja/motor/celular` | `forja.motor.celular` | a tela |
-| POST | `/forja/motor/celular/{tarefa}/decidir` | `forja.motor.celular.decidir` | aprovar (`preparado_hash`, `mensagem` editada opcional) ou recusar (`motivo_tipo` + `motivo`); erro em `errors.decisao` + `errors.tarefa`; tarefa de outra empresa: 404 |
+| POST | `/forja/motor/celular/{tarefa}/decidir` | `forja.motor.celular.decidir` | aprovar (`preparado_hash`, `mensagem` editada opcional), `parquear` ("Depois") ou recusar (`motivo_tipo` + `motivo`); erro em `errors.decisao` + `errors.tarefa`; tarefa de outra empresa: 404 |
 | POST | `/forja/motor/celular/lote` | `forja.motor.celular.lote` | "Aprovar as N mensagens": `itens[{tarefa, preparado_hash, mensagem?}]`, até 50, cada item conferido sozinho; falhas em `errors.lote` |
 | POST | `/forja/motor/celular/{tarefa}/desfazer` | `forja.motor.celular.desfazer` | onda B: desfaz a aprovação ainda na janela (`DecisaoDoDono::desfazer`, origem celular); o cartão volta para decidir; erro em `errors.desfazer` + `errors.tarefa`; tarefa de outra empresa: 404 |
 | POST | `/forja/motor/celular/lote/{lote}/desfazer` | `forja.motor.celular.lote.desfazer` | onda B: desfaz o lote inteiro (`desfazerLote`, origem celular), só se todos ainda estão na janela; erro em `errors.desfazer` |

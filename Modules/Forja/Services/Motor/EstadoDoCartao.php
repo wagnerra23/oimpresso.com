@@ -77,11 +77,11 @@ class EstadoDoCartao
             return ['chave' => 'para_decidir', 'rotulo' => 'Para decidir', 'detalhe' => null, 'proximo' => $proximo, 'valor' => null, 'precisa_de_voce' => true];
         }
         $proximo = match (true) {
-            (string) $t->acao_tipo === AprovarPagamentoAcao::ACAO => 'Aprovar, parquear ou recusar com motivo. '.AprovarPagamentoAcao::FRASE,
+            (string) $t->acao_tipo === AprovarPagamentoAcao::ACAO => 'Aprovar, deixar para depois ou recusar com motivo. '.AprovarPagamentoAcao::FRASE,
             $mensagem === null && self::soAvisa($t) !== null => self::soAvisa($t),
-            $mensagem === null => 'Aprovar, parquear ou recusar com motivo. Esta ação não manda mensagem ao cliente.',
-            ($mensagem['status'] ?? null) === RascunhoDoGerente::NO_CARTAO => 'Aprovar para guardar o rascunho, parquear ou recusar com motivo. Nada sai da empresa: quem aplica é você.',
-            ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Parquear ou recusar com motivo.',
+            $mensagem === null => 'Aprovar, deixar para depois ou recusar com motivo. Esta ação não manda mensagem ao cliente.',
+            ($mensagem['status'] ?? null) === RascunhoDoGerente::NO_CARTAO => 'Aprovar para guardar o rascunho, deixar para depois ou recusar com motivo. Nada sai da empresa: quem aplica é você.',
+            ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Deixe para depois ou recuse com motivo.',
             ! ($mensagem['na_lista'] ?? false) => 'Aprovar ou recusar. Esta ação ainda não manda mensagem ao cliente: o contato é com você.',
             ! $envioLigado => 'Aprovar ou editar o texto. Com o envio desligado, aprovar só registra: nada vai para o cliente.',
             default => 'Aprovar ou editar o texto. Aprovada, '.$sai,
@@ -101,7 +101,7 @@ class EstadoDoCartao
 
         return match (true) {
             ($mensagem['status'] ?? null) === MensagemAPessoaAcao::ESCOLHER => 'Escolher para quem vai a mensagem. Depois, aprovar ou editar o texto.',
-            ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Parquear ou recusar com motivo.',
+            ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Deixe para depois ou recuse com motivo.',
             ! ($mensagem['envio_ligado'] ?? false) => 'Aprovar ou editar o texto. Com o envio a '.$rotulo.' desligado, aprovar só registra: nada sai.',
             default => 'Aprovar ou editar o texto. Aprovada, '.$sai,
         };
@@ -146,7 +146,7 @@ class EstadoDoCartao
         $explicacao = (array) $t->explicacao;
 
         if ($t->status === Tarefa::PARQUEADA) {
-            return $e('parqueada', 'Parqueada', null, 'Volta a aparecer daqui a uma semana se ainda fizer sentido.');
+            return $e('parqueada', 'Deixada para depois', null, 'Volta a aparecer daqui a uma semana se ainda fizer sentido.');
         }
         if ($t->status === Tarefa::RECUSADA) {
             $recusa = (array) ($explicacao['recusa'] ?? []);

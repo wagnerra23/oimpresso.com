@@ -98,7 +98,7 @@ class CobrancaPedidaPeloDono
             $frase = match ($viva->status) {
                 Tarefa::PROPOSTA  => 'A cobrança de %s já está nas suas decisões (tarefa #%d), esperando a sua aprovação. Não criei outra.',
                 Tarefa::APROVADA  => 'A cobrança de %s já foi aprovada por você (tarefa #%d). Não criei outra.',
-                default           => 'A cobrança de %s está parqueada (tarefa #%d). Não criei outra.',
+                default           => 'A cobrança de %s foi deixada para depois (tarefa #%d). Não criei outra.',
             };
 
             return [sprintf($frase, $grupo['cliente'], $viva->id), [['tipo' => 'tarefa', 'id' => (int) $viva->id]]];

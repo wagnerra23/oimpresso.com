@@ -511,7 +511,7 @@ class MotorController extends Controller
 
         return back()->with('status', ['success' => 1, 'msg' => match ($dados['decisao']) {
             'aprovar'  => $this->textoDaAprovacao($businessId, $t),
-            'parquear' => 'Parqueada. Volta a aparecer daqui a uma semana se ainda fizer sentido.',
+            'parquear' => 'Deixada para depois. Volta a aparecer daqui a uma semana se ainda fizer sentido.',
             default    => MotivoDoNao::textoDaRecusa($t), // o que o motivo do não mudou (onda C)
         }]);
     }

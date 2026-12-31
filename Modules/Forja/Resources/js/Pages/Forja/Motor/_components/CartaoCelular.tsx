@@ -9,7 +9,8 @@ import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
 import CodigoNoWhatsapp from './CodigoNoWhatsapp';
 import MotivoDoNao from './MotivoDoNao';
-import { brl, type Cartao, type MotivoRecusa } from './tipos';
+import TopoDoCartao from './TopoDoCartao';
+import type { Cartao, MotivoRecusa } from './tipos';
 
 type Props = {
   c: Cartao;
@@ -29,13 +30,15 @@ export default function CartaoCelular({ c, envioLigado, motivos, texto, onTexto 
   // Onda D: proposta interna (preço, lista de ligação), só para ler; aprovar guarda o rascunho.
   const rascunho = m?.status === 'rascunho' && !!m.texto && !!m.hash;
   const editada = pronta && texto.trim() !== (m?.texto ?? '').trim();
+  // Mais de uma pessoa possível: a escolha é na conversa ou no computador; antes dela, aprovar é recusado.
+  const escolhendo = m?.status === 'escolher_destinatario';
   const [editando, setEditando] = useState(false);
   const [recusando, setRecusando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   // Recado a pessoa: vale a chave do tipo da pessoa, não a do cliente.
   const vaiSair = pronta && !!m!.na_lista && (m!.para ? m!.envio_ligado === true : envioLigado);
 
-  const decidir = (decisao: 'aprovar' | 'recusar', motivoTipo: string | null = null, nota = '') => {
+  const decidir = (decisao: 'aprovar' | 'parquear' | 'recusar', motivoTipo: string | null = null, nota = '') => {
     setEnviando(true);
     router.post(
       `/forja/motor/celular/${c.id}/decidir`,
@@ -54,15 +57,9 @@ export default function CartaoCelular({ c, envioLigado, motivos, texto, onTexto 
     <article
       data-contract="cartao-celular"
       data-testid={`motor-celular-${c.id}`}
-      className="space-y-3 rounded-lg border border-border bg-card p-4 text-base shadow-sm"
+      className="space-y-3 rounded-[12px] border border-border bg-card p-4 text-base"
     >
-      <header className="space-y-1">
-        <h2 className="text-base font-semibold leading-snug">{c.titulo}</h2>
-        <p className="text-sm text-muted-foreground">
-          {brl(c.rs_em_jogo)} em jogo
-          {c.detalhe.maior_atraso_dias != null ? `, ${c.detalhe.maior_atraso_dias} dias de atraso` : ''}
-        </p>
-      </header>
+      <TopoDoCartao c={c} nivel="h2" />
 
       {m && (
         <div data-contract="mensagem-exata" className="space-y-2 rounded-lg bg-muted p-3">
@@ -91,7 +88,11 @@ export default function CartaoCelular({ c, envioLigado, motivos, texto, onTexto 
                 <p className="whitespace-pre-line text-base">{texto}</p>
               )}
               {editada && <p className="text-sm font-medium">Você mudou o texto. É este texto que vai ser aprovado.</p>}
-              {!m.na_lista && <p className="text-sm text-muted-foreground">Esta ação ainda não manda mensagem ao cliente.</p>}
+              {!m.na_lista ? (
+                <p className="text-sm text-muted-foreground">Esta ação ainda não manda mensagem ao cliente.</p>
+              ) : (
+                m.para && !vaiSair && <p className="text-sm text-muted-foreground">O envio a esta pessoa está desligado: nada sai.</p>
+              )}
             </>
           ) : rascunho ? (
             <>
@@ -99,7 +100,7 @@ export default function CartaoCelular({ c, envioLigado, motivos, texto, onTexto 
               <p className="whitespace-pre-line text-base">{m.texto}</p>
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">{m.motivo ?? 'A mensagem não ficou pronta.'}</p>
+            <p className="text-sm text-muted-foreground">{escolhendo ? 'Há mais de uma pessoa com esse nome. Escolha quem recebe na tela do computador.' : (m.motivo ?? 'A mensagem não ficou pronta.')}</p>
           )}
         </div>
       )}
@@ -127,18 +128,21 @@ export default function CartaoCelular({ c, envioLigado, motivos, texto, onTexto 
         <div className="space-y-2">
           <Button
             className="h-14 w-full text-base"
-            disabled={enviando || (pronta && texto.trim() === '')}
+            disabled={enviando || escolhendo || (pronta && texto.trim() === '')}
             onClick={() => decidir('aprovar')}
           >
             {vaiSair ? 'Aprovar e mandar' : rascunho ? 'Aprovar e guardar' : 'Aprovar'}
           </Button>
-          <div className={pronta ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1 gap-2'}>
+          <div className={pronta ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-2'}>
             {pronta && (
               <Button variant="outline" className="h-12 text-base" onClick={() => setEditando((e) => !e)}>
-                {editando ? 'Pronto' : 'Editar texto'}
+                {editando ? 'Pronto' : 'Editar'}
               </Button>
             )}
-            <Button variant="outline" className="h-12 text-base" disabled={enviando} onClick={() => setRecusando(true)}>
+            <Button variant="outline" className="h-12 text-base" disabled={enviando} onClick={() => decidir('parquear')}>
+              Depois
+            </Button>
+            <Button variant="ghost" className="h-12 text-base" disabled={enviando} onClick={() => setRecusando(true)}>
               Recusar
             </Button>
           </div>
