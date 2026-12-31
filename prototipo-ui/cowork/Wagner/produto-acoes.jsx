@@ -111,7 +111,7 @@ function TelaImportar({ titulo, glyph, aceita, modelo, cabecalho, linhas, avisar
                 </div>
               </>
               : <>
-                <Alert tone="success" title={lido.total + " linha(s) sem problema aparente"}>Conferência do navegador: contagem de colunas e obrigatórios. O servidor ainda valida unidade, imposto e local existentes.</Alert>
+                <Alert tone="success" title={lido.total + " linha(s) sem problema aparente"}>Conferência do navegador: contagem de colunas e obrigatórios. O servidor ainda valida unidade, imposto e loja existentes.</Alert>
                 <div style={{ marginTop: 10, overflowX: "auto" }}>
                   <DataTable columns={[{ key: "n", label: "Linha", align: "right", width: 70 }].concat((lido.cabecalho || []).slice(0, 6).map((c, i) => ({ key: "c" + i, label: c || (linhas[i] && linhas[i][0]) || "col " + (i + 1) })))}
                     rows={lido.linhas.map((l, i) => { const cells = { n: i + 2 }; l.slice(0, 6).forEach((c, k) => { cells["c" + k] = c || "—"; }); return { id: i, cells }; })} />
@@ -153,7 +153,7 @@ const COLS_PRODUTO = [
   ["Margem de lucro (%)", OPC, "Em branco, usa a margem padrão do negócio."],
   ["Preço de venda", OPC, "Em branco, é calculado pela margem."],
   ["Estoque inicial", OPC, "Só vale se Gerenciar estoque = 1."],
-  ["Local do estoque inicial", OPC, "Nome do local (Matriz, Filial Centro). Em branco = todos."],
+  ["Loja do estoque inicial", OPC, "Nome da loja (Matriz, Loja Centro). Em branco = todos."],
   ["Data de validade", OPC, "dd/mm/aaaa, no formato de data do negócio."],
   ["Controla IMEI / nº de série", OPC + ", padrão 0", "1 = sim · 0 = não."],
   ["Peso", OPC, "Usado no frete e no romaneio de entrega."],
@@ -167,11 +167,11 @@ const COLS_PRODUTO = [
   ["Campo personalizado 3", OPC, "Campo livre do negócio."],
   ["Campo personalizado 4", OPC, "Campo livre do negócio."],
   ["Não para venda", OPC, "1 = insumo, não aparece no PDV · 0 = vende."],
-  ["Locais do produto", OPC, "Nomes separados por | — em branco entra em todos."],
+  ["Lojas do produto", OPC, "Nomes separados por | — em branco entra em todos."],
 ];
 const COLS_ESTOQUE = [
   ["SKU", REQ, "Precisa existir no catálogo — é a chave da linha."],
-  ["Local do negócio", OPC, "Nome do local. Em branco, entra no local padrão."],
+  ["Loja", OPC, "Nome da loja. Em branco, entra na loja padrão."],
   ["Quantidade", REQ, "Só numeral, sem unidade."],
   ["Custo unitário antes do imposto", REQ, "Base do custo médio e da margem."],
   ["Lote", OPC, "Se o negócio usa controle de lote."],
@@ -185,7 +185,7 @@ function ImportarProdutos({ avisar, estado }) {
 }
 function ImportarEstoque({ avisar, estado }) {
   return <TelaImportar titulo="Importar estoque inicial" glyph={<Ic name="archive" size={13} />} aceita=".xls, .csv"
-    modelo="modelo_estoque_inicial.xls" cabecalho="Uma linha por SKU e local — o lançamento entra como “Estoque inicial” no histórico."
+    modelo="modelo_estoque_inicial.xls" cabecalho="Uma linha por SKU e loja — o lançamento entra como “Estoque inicial” no histórico."
     linhas={COLS_ESTOQUE} avisar={avisar} estado={estado} controller="ImportOpeningStockController" />;
 }
 

@@ -334,7 +334,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
                   <CabecalhoOrdenavel rotulo="Data" chave="data" ordem={ordem} onOrdenar={alternar} className="px-5" />
                   <CabecalhoOrdenavel rotulo="Nº cotação" chave="numero" ordem={ordem} onOrdenar={alternar} className="px-3" />
                   <CabecalhoOrdenavel rotulo="Cliente" chave="cliente" ordem={ordem} onOrdenar={alternar} className="px-3" />
-                  <CabecalhoOrdenavel rotulo="Local" chave="local" ordem={ordem} onOrdenar={alternar} className="px-3" />
+                  <CabecalhoOrdenavel rotulo="Loja" chave="local" ordem={ordem} onOrdenar={alternar} className="px-3" />
                   <CabecalhoOrdenavel rotulo="Itens" chave="itens" ordem={ordem} onOrdenar={alternar} alinhar="right" className="px-3" />
                   <th scope="col" className="text-left px-3 py-2 font-medium">Aberto</th>
                   <th scope="col" className="text-right px-5 py-2 font-medium">Ações</th>

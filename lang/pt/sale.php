@@ -51,7 +51,7 @@
      'staff_note' => 'Nota da equipe',
      'draft_updated' => 'Rascunho atualizado com sucesso',
      'pos_sale_updated' => 'Venda atualizada com sucesso',
-     'location' => 'Localização',
+     'location' => 'Loja',
      'add_payment_row' => 'Adicionar linha de pagamento',
      'finalize_payment' => 'Concluir o pagamento',
      'sale_date' => 'Data de venda',

@@ -12,7 +12,7 @@ lente: [construir]
 
 # 🗺️ PAINEL-SISTEMA — estado do oimpresso
 
-> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-30**. NÃO edite à mão — a próxima geração sobrescreve.
+> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-31**. NÃO edite à mão — a próxima geração sobrescreve.
 > Regenerar: `node scripts/governance/system-map.mjs`. Este é um **índice que aponta pros donos canônicos**, não uma cópia deles.
 > Views humanas (mapa 🗺️ / guia 🧭 em claude.ai) derivam DESTES dados.
 
@@ -29,7 +29,7 @@ lente: [construir]
 | Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-25 |
 | Clinica | [BRIEFING](../requisitos/Clinica/BRIEFING.md) | 2026-12-29 |
 | Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-12-28 |
-| Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-12-30 |
+| Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-12-31 |
 | ComunicacaoVisual | [BRIEFING](../requisitos/ComunicacaoVisual/BRIEFING.md) | 2026-12-30 |
 | Connector | [BRIEFING](../requisitos/Connector/BRIEFING.md) | 2026-12-23 |
 | ConsultaOs | [BRIEFING](../requisitos/ConsultaOs/BRIEFING.md) | 2026-11-18 |
@@ -41,9 +41,9 @@ lente: [construir]
 | Financeiro | [BRIEFING](../requisitos/Financeiro/BRIEFING.md) | 2026-12-24 |
 | Fiscal | [BRIEFING](../requisitos/Fiscal/BRIEFING.md) | 2026-12-29 |
 | Fisio | [BRIEFING](../requisitos/Fisio/BRIEFING.md) | 2026-12-25 |
-| Forja | [BRIEFING](../requisitos/Forja/BRIEFING.md) | 2026-12-23 |
+| Forja | [BRIEFING](../requisitos/Forja/BRIEFING.md) | 2026-12-31 |
 | Governance | [BRIEFING](../requisitos/Governance/BRIEFING.md) | 2026-12-23 |
-| Jana | [BRIEFING](../requisitos/Jana/BRIEFING.md) | 2026-12-23 |
+| Jana | [BRIEFING](../requisitos/Jana/BRIEFING.md) | 2026-12-31 |
 | Juridico | [BRIEFING](../requisitos/Juridico/BRIEFING.md) | 2026-12-25 |
 | KB | [BRIEFING](../requisitos/KB/BRIEFING.md) | 2026-12-30 |
 | LinhaCuidado | [BRIEFING](../requisitos/LinhaCuidado/BRIEFING.md) | 2026-12-08 |
@@ -56,7 +56,7 @@ lente: [construir]
 | Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-25 |
 | Officeimpresso | [BRIEFING](../requisitos/Officeimpresso/BRIEFING.md) | 2026-12-22 |
 | OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-12-29 |
-| PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-12-30 |
+| PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-12-31 |
 | Ponto | [BRIEFING](../requisitos/Ponto/BRIEFING.md) | 2026-12-23 |
 | Producao | [BRIEFING](../requisitos/Producao/BRIEFING.md) | 2026-12-22 |
 | ProductCatalogue | [BRIEFING](../requisitos/ProductCatalogue/BRIEFING.md) | 2026-11-12 |
@@ -69,7 +69,7 @@ lente: [construir]
 | Superadmin | [BRIEFING](../requisitos/Superadmin/BRIEFING.md) | 2026-12-25 |
 | TerapiaOcupacional | [BRIEFING](../requisitos/TerapiaOcupacional/BRIEFING.md) | 2026-12-03 |
 | Vestuario | [BRIEFING](../requisitos/Vestuario/BRIEFING.md) | 2026-12-30 |
-| VozDoCliente | [BRIEFING](../requisitos/VozDoCliente/BRIEFING.md) | 2026-12-23 |
+| VozDoCliente | [BRIEFING](../requisitos/VozDoCliente/BRIEFING.md) | 2026-12-31 |
 | Whatsapp | [BRIEFING](../requisitos/Whatsapp/BRIEFING.md) | 2026-12-30 |
 | Woocommerce | [BRIEFING](../requisitos/Woocommerce/BRIEFING.md) | 2026-12-29 |
 
@@ -449,7 +449,7 @@ lente: [construir]
 
 ## Rastro
 
-- **652** handoffs · **856** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **653** handoffs · **856** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
   - `2026-12-30-whatsapp-client-outdated-9-dias`
   - `2026-12-21-onda1-migracao-delphi-oimpresso`
@@ -459,4 +459,4 @@ lente: [construir]
   - `2026-12-17-triagem-backlog`
 
 ---
-_Gerado por `scripts/governance/system-map.mjs` · 2026-12-30 · deriva das fontes canônicas, não as substitui._
+_Gerado por `scripts/governance/system-map.mjs` · 2026-12-31 · deriva das fontes canônicas, não as substitui._

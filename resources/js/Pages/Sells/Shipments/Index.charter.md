@@ -28,7 +28,7 @@ Fila de entrega: quem leva, em que status e com qual documento. É a tela do ent
 ## Regras
 
 - R1 Status de envio e entregador pertencem à **transação** — editar aqui atualiza a venda, não cria documento novo. A escrita segue em `PUT /sells/update-shipping/{id}`; nenhuma rota nova.
-- R2 Filtros do blade: local, cliente, período, usuário, status de pagamento, status de envio, entregador e, com o módulo `service_staff`, atendente.
+- R2 Filtros do blade: loja, cliente, período, usuário, status de pagamento, status de envio, entregador e, com o módulo `service_staff`, atendente.
 - R6 A gaveta grava só o que a pessoa mudou; anexo entra e sai na hora, sem passar pelo Salvar.
 - R5 O filtro Cliente **busca no servidor** conforme a pessoa digita (`GET /shipments/clientes?q=`, mesma permissão da tela, só id e nome, até 20) — a tela nunca recebe a lista inteira de clientes. Com a lista inteira no Select, o navegador ficava travado (2026-12-18, produção: 12.880 clientes, 19,7 s de thread presa).
 - R3 Romaneio imprime sem preço (`packing_slip`); nota de entrega imprime com assinatura (`delivery_note`).

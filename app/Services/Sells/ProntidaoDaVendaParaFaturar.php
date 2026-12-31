@@ -167,22 +167,22 @@ final class ProntidaoDaVendaParaFaturar
     /** O local da venda, ativo e com série (a própria ou a série padrão da empresa) — mesma regra do `OsViraVenda`. */
     private function localComSerie(int $businessId, ?int $locationId): array
     {
-        $onde = 'Em Configurações › Locais, escolha a série do local; ou marque uma série padrão em Configurações › Séries de numeração.';
+        $onde = 'Em Configurações › Lojas, escolha a série da loja; ou marque uma série padrão em Configurações › Séries de numeração.';
         $local = $locationId === null ? null : DB::table('business_locations')->where('business_id', $businessId)
             ->where('id', $locationId)->first(['name', 'is_active', 'invoice_scheme_id']);
         if ($local === null) {
-            return $this->item('local_serie', false, 'A venda não tem local de venda desta empresa.', $onde, '/business-location');
+            return $this->item('local_serie', false, 'A venda não tem loja desta empresa.', $onde, '/business-location');
         }
         if ((int) $local->is_active !== 1) {
-            return $this->item('local_serie', false, "O local da venda ({$local->name}) está desativado.", 'Em Configurações › Locais, reative o local.', '/business-location');
+            return $this->item('local_serie', false, "A loja da venda ({$local->name}) está desativada.", 'Em Configurações › Lojas, reative a loja.', '/business-location');
         }
         $serieDoLocal = (int) $local->invoice_scheme_id > 0
             && DB::table('invoice_schemes')->where('business_id', $businessId)->where('id', $local->invoice_scheme_id)->exists();
         $temPadrao = DB::table('invoice_schemes')->where('business_id', $businessId)->where('is_default', 1)->exists();
 
         return ($serieDoLocal || $temPadrao)
-            ? $this->item('local_serie', true, "Local da venda ({$local->name}) com série de numeração.")
-            : $this->item('local_serie', false, "O local da venda ({$local->name}) não tem série de numeração.", $onde, '/invoice-schemes');
+            ? $this->item('local_serie', true, "Loja da venda ({$local->name}) com série de numeração.")
+            : $this->item('local_serie', false, "A loja da venda ({$local->name}) não tem série de numeração.", $onde, '/invoice-schemes');
     }
 
     private function certificado(int $businessId): array

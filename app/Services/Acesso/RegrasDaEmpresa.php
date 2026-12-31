@@ -32,6 +32,7 @@ final class RegrasDaEmpresa
         'conferir_leituras' => false,      // valores e cadastros só para quem tem a permissão da tela
         'conferir_loja' => false,          // lançamento de outra loja não abre nem grava pelo número
         'conferir_jana' => false,          // a Jana responde com o que quem pergunta vê nas telas
+        'relatorios_so_as_proprias' => false, // quem só vê as próprias vendas também só vê as próprias nos relatórios de venda
         'conferir_funcao_de_terceiros' => false, // ninguém dá a outro mais do que pode
         'separar_tarefas' => false,        // função que junta tarefas que convém separar é recusada, não só avisada
         'encerrar_outros_ao_trocar_senha' => false,

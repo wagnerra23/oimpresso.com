@@ -34,6 +34,7 @@ O daemon `whatsapp-whatsmeow` (imagem `asternic/wuzapi`) **não** guarda arquivo
 ## Pré-requisitos
 
 - SSH CT 100 via Tailscale (`tailscale ssh root@ct100-mcp`) — 1ª conexão pede re-auth via URL (Wagner aprova manual)
+- Se o CT 100 se perdeu, a cópia de fora: ver «Cópia fora do CT 100»
 - Backup disponível em `/srv/backup/whatsmeow/whatsmeow-auth-YYYYMMDD-HHMM.tar.gz`
 - Wagner ciente do downtime (~1-2min daemon offline durante o swap dos DBs)
 
@@ -106,7 +107,63 @@ tailscale ssh root@ct100-mcp 'docker logs --tail 40 whatsapp-whatsmeow'
 #     GET /session/status por canal deve retornar Connected=true, LoggedIn=true
 ```
 
+```bash
+# (d) o banco restaurado pode trazer uma chave de assinatura antiga: regravar a atual (Hostinger)
+php artisan whatsapp:whatsmeow-segredo-webhook --reconfirmar --aplicar
+```
+
 Só declarar restaurado após (a) `devices>=1` **e** (b) logs limpos **e** (c) canal `Connected/LoggedIn`. Registrar o incident em `memory/sessions/YYYY-MM-DD-whatsapp-incident-<slug>.md` (agent `whatsapp-doctor`).
+
+## Cópia fora do CT 100 (US-WA-338)
+
+Todo dia às 03:30 o CT 100 confere que o backup das 03:00 restaura, cifra e manda para `~/copias-whatsmeow` na Hostinger
+(fora do site), que guarda as 14 últimas. O CT 100 só tem o certificado e a Hostinger só guarda: a **chave privada fica
+com o [W], fora dos dois**. O Vaultwarden mora no CT 100, então não pode ser o único lugar dela.
+
+Se a cópia parar de chegar por 26 horas, `backup:de-fora` (09:05, na Hostinger) avisa a equipe no sino, mesmo com o CT 100 fora do ar.
+
+| Peça | Onde |
+|---|---|
+| Quem leva | `scripts/infra/whatsmeow-copia-externa.sh` e `infra/cron/whatsmeow-copia-externa` |
+| Quem guarda | `scripts/infra/whatsmeow-copia-receber.sh` (chega pelo deploy) |
+| Ensaio e restauração | `scripts/infra/whatsmeow-ensaio-restauracao.sh` |
+| Teste | `bash scripts/infra/whatsmeow-copia.test.sh` |
+
+**Instalar (uma vez, com o sim do [W]: cria uma chave de acesso nova na Hostinger).** Depois do deploy.
+
+```bash
+# 1) Máquina do [W]: par que cifra e abre. O .key pede senha e NUNCA vai para servidor nem para o git.
+openssl req -x509 -newkey rsa:4096 -days 3650 -subj "/CN=copia-whatsmeow" -keyout whatsmeow-copia.key -out whatsmeow-copia.crt
+# 2) CT 100: o certificado (parte pública) e a chave de acesso usada só para isto
+install -D -m 644 whatsmeow-copia.crt /etc/oimpresso/whatsmeow-copia.crt
+ssh-keygen -t ed25519 -N '' -C whatsmeow-copia@ct100 -f /root/.ssh/whatsmeow_copia
+# 3) Hostinger: uma linha no ~/.ssh/authorized_keys
+restrict,command="bash $HOME/domains/oimpresso.com/public_html/scripts/infra/whatsmeow-copia-receber.sh" <conteúdo de whatsmeow_copia.pub>
+# 4) CT 100: a partir de um checkout do main
+install -m 755 scripts/infra/whatsmeow-copia-externa.sh scripts/infra/whatsmeow-ensaio-restauracao.sh /opt/scripts/
+install -m 644 infra/cron/whatsmeow-copia-externa /etc/cron.d/whatsmeow-copia-externa
+# 5) primeira cópia na mão; tem de terminar em "em dia"
+/opt/scripts/whatsmeow-copia-externa.sh
+```
+
+**Restaurar a partir dela** (ensaio, ou CT 100 perdido), na máquina que tem a chave privada:
+
+```bash
+scp -P 65002 u906587222@148.135.133.115:copias-whatsmeow/whatsmeow-auth-AAAAMMDD-HHMM.tar.gz.cms .
+mkdir restaurado
+bash scripts/infra/whatsmeow-ensaio-restauracao.sh whatsmeow-auth-*.cms --chave whatsmeow-copia.key --para restaurado
+```
+
+O resultado são os dois bancos conferidos; seguem os Passos 4 a 7. Não suba um segundo daemon com eles enquanto o
+original estiver no ar: duas conexões com a mesma sessão derrubam o canal. Apague a pasta ao fim do ensaio.
+
+**Ensaios** (acrescentar linha a cada um):
+
+| Data | O que foi conferido | Resultado | Quem |
+|---|---|---|---|
+| 2026-12-31 | Backup local do dia aberto no CT 100, em memória, sem gravar nada | os dois bancos íntegros; 2 aparelhos e 2 canais | [C] |
+| 2026-12-31 | Ciclo inteiro (cifrar, enviar, guardar, abrir, comparar) com bancos de teste | bancos idênticos | [C] |
+| _pendente_ | Cópia real baixada da Hostinger e aberta com a chave do [W] | depende da instalação | |
 
 ## Notas
 

@@ -7,7 +7,7 @@ owner: wagner
 status: draft
 last_validated: "2026-07-11"
 parent_module: Essentials
-related_us: [US-ESS-003]
+related_us: [US-ESS-003, US-ESS-024]
 related_adrs: [114, 101, 93]
 tier: B
 charter_version: 1
@@ -30,6 +30,7 @@ Editar uma tarefa existente: título, atribuídos, prioridade, status, datas, ho
 - Formulário pré-preenchido (`useForm` a partir de `todo`), datas normalizadas para `YYYY-MM-DD`.
 - Atribuição multi-usuário via chips quando `can.assign`.
 - Selects de prioridade/status vindos do backend.
+- Troca ou desliga a Ordem de Serviço da tarefa; quem não vê a OS só é avisado da ligação, que continua ao salvar (US-ESS-024).
 - Submete via `PUT /essentials/todo/{id}`, com toasts e erros de campo inline.
 - Botões Voltar/Cancelar retornam ao `show` da tarefa.
 

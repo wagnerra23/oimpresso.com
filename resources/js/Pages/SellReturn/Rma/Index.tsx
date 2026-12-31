@@ -315,7 +315,7 @@ function GavetaRma({ detalhe, financeiro, onFechar }: { detalhe: DetalheRma | nu
                     <span className="text-xs text-muted-foreground">
                       {detalhe.tem_perdas
                         ? 'Há item que estava em Perdas: a peça nova dele entra pela compra. Use creditado ou recusado.'
-                        : 'A peça trocada volta ao estoque do local de onde saiu.'}
+                        : 'A peça trocada volta ao estoque da loja de onde saiu.'}
                     </span>
                   )}
                   {resultado === 'creditado' && (
@@ -369,7 +369,7 @@ function GavetaRma({ detalhe, financeiro, onFechar }: { detalhe: DetalheRma | nu
                   />
                   <span className="text-xs text-muted-foreground">
                     {detalhe.estado === 'enviado'
-                      ? 'O envio é desfeito: a mercadoria volta ao estoque do local de onde saiu.'
+                      ? 'O envio é desfeito: a mercadoria volta ao estoque da loja de onde saiu.'
                       : 'O RMA ainda não saiu: estoque e valor não mudaram.'}
                   </span>
                 </Stack>

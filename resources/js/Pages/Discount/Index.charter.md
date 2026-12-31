@@ -39,7 +39,7 @@ Regras de desconto que o PDV aplica sozinho enquanto valem.
 
 ## Goals — Features (faz)
 
-- Lista de descontos com nome, período, valor, prioridade, marca, categoria, produtos, local e situação.
+- Lista de descontos com nome, período, valor, prioridade, marca, categoria, produtos, loja e situação.
 - Busca local por nome.
 - Criar e editar pelo drawer lateral (PT-02); desativar selecionados; reativar; excluir com confirmação.
 - Aviso no topo dizendo quem pode ver e quem pode gravar.

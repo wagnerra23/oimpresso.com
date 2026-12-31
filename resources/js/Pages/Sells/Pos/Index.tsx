@@ -224,7 +224,7 @@ export default function SellsPosIndex({ permissions, urls, filtros, colunas, rem
           <section data-contract="filtros" aria-label="Filtros">
             <FiltroPeriodo valor={periodo} hoje={hoje} onChange={(p) => { setPeriodo(p); setPage(1); }} />
             <FiltroSelect rotulo="Status do pagamento" valor={f.payment_status ?? ''} opcoes={SITUACOES_DO_FILTRO} onChange={(v) => filtrar('payment_status', v)} />
-            <FiltroSelect rotulo="Local do negócio" valor={f.location_id ?? ''} opcoes={filtros.locais} onChange={(v) => filtrar('location_id', v)} />
+            <FiltroSelect rotulo="Loja" valor={f.location_id ?? ''} opcoes={filtros.locais} onChange={(v) => filtrar('location_id', v)} />
             <FiltroCliente url={urls.clientes} valor={cliente} onChange={(c) => { setCliente(c); filtrar('customer_id', c ? String(c.id) : ''); }} />
             <FiltroSelect rotulo="Vendedor" valor={f.created_by ?? ''} opcoes={filtros.vendedores} onChange={(v) => filtrar('created_by', v)} />
             {filtros.comissionados.length > 0 && <FiltroSelect rotulo="Comissionado" valor={f.sales_cmsn_agnt ?? ''} opcoes={filtros.comissionados} onChange={(v) => filtrar('sales_cmsn_agnt', v)} />}

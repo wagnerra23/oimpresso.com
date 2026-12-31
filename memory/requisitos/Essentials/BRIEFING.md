@@ -28,7 +28,7 @@ Origem: módulo opcional UltimatePOS v6 — preservado intencionalmente como **s
 
 | Capacidade | Status | Notas |
 |---|---|---|
-| Todo (gestão de tarefas) | ✅ em prod | Status + prioridade + atribuídos + comentários + anexos. Criação passa por `TodoService::criar` desde #9962 ([ADR 0440](../../decisions/0440-jana-propoe-acao-usuario-confirma.md)); a Jana propõe a tarefa na conversa e o usuário confirma antes de gravar (#12561) |
+| Todo (gestão de tarefas) | ✅ em prod | Status + prioridade + atribuídos + comentários + anexos. Criação passa por `TodoService::criar` desde #9962 ([ADR 0440](../../decisions/0440-jana-propoe-acao-usuario-confirma.md)); a Jana propõe a tarefa na conversa e o usuário confirma antes de gravar (#12561). A tarefa pode ser ligada a uma Ordem de Serviço, de qualquer das quatro origens (US-ESS-024) |
 | Licenças | ✅ em prod | Pendente → aprovada/rejeitada, saldo conferido no servidor (`LeaveBalanceService`, no pedido e na aprovação). O Ponto lê a licença aprovada de `essentials_leaves` na apuração. Licença pendente vira cartão da Jana que só avisa, sem o motivo; a decisão continua em `/hrm/leave` (UC-MOTOR-522) |
 | Tipos de licença | ✅ em prod | Limite por tipo, marca "conta como férias (CLT)" (#9829, US-PONTO-018); criar/editar em painel lateral (#10032) |
 | Folha CLT — modelo de verba | 🟡 só backend | Rubrica, vigência, competência e item (US-ESS-015, #10031). A tela de folha segue em Blade e o cálculo está bloqueado até o motor CLT; não há ponte com o Financeiro |
@@ -86,7 +86,7 @@ Módulo estável — **zero feature nova**; a leva desde jun foi **hardening de 
 
 - No menu por ramo, tarefa tem um lugar só: as Tarefas da Jana ([W]). A lista de tarefas, os lembretes, as mensagens e os documentos saíram do RH; a busca acha e o endereço abre (UC-SHELL-38). O menu anterior não mudou.
 - Hoje as Tarefas da Jana só chegam ao dono e a quem responde por uma área; ela não mostra as tarefas deste módulo.
-- O Calendário abre a tarefa clicada e leva à tela de criar, só para quem pode criar (UC-ETDC-05, UC-ETDS-07).
+- O Calendário abre a tarefa clicada e leva à tela de criar, só para quem pode criar (UC-ETDC-09, UC-ETDS-08).
 
 ## Arquitetura
 

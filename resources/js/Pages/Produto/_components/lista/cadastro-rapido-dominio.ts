@@ -47,7 +47,7 @@ export function errosDoForm(f: FormCadastroRapido, locais: Opcao[]): ErrosCadast
   if (f.unidade === '') e.unit_id = 'Escolha a unidade.';
   if (!Number.isFinite(f.compra) || f.compra < 0) e.compra = 'O preço de compra não pode ser negativo.';
   if (!Number.isFinite(f.venda) || f.venda < 0) e.venda = 'O preço de venda não pode ser negativo.';
-  if (locais.length > 1 && f.locais.length === 0) e.product_locations = 'Escolha ao menos um local do negócio.';
+  if (locais.length > 1 && f.locais.length === 0) e.product_locations = 'Escolha ao menos uma loja.';
   return e;
 }
 

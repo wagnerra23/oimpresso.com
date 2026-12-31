@@ -157,9 +157,9 @@ export default function LedgerTab({
           </div>
           {locations.length > 0 && (
             <div className="flex-1 min-w-[160px]">
-              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Local</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Loja</label>
               <Select value={locationId || '__none__'} onValueChange={(v) => setLocationId(v === '__none__' ? '' : v)}>
-                <SelectTrigger className="w-full" aria-label="Local">
+                <SelectTrigger className="w-full" aria-label="Loja">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

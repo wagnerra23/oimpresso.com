@@ -7,6 +7,10 @@ owner: wagner
 last_run: "2026-12-31"
 ---
 
+> ℹ️ **2026-12-31 (UC-JUNICA-41 e 57).** Saem as perguntas prontas acima do campo; a dica fica dentro dele e o Tab preenche (o protótipo vem primeiro na forma). Os dois casos foram reescritos com os testes deles.
+
+> ℹ️ **`last_run` → 2026-12-31 (G-6).** O UC-JUNICA-100 passa a contar também as novidades da semana. Os outros UCs não foram reexecutados.
+
 > ℹ️ **`last_run` → 2026-12-31 (G-6).** Entra o UC-JUNICA-100, e o UC-JUNICA-94 ganha o teste da troca de chamado (tela branca no Chrome novo). Os outros UCs não foram reexecutados.
 
 > ℹ️ **`last_run` 2026-12-30 → 2026-12-31 (G-6).** O Painel antigo saiu: entra o UC-JUNICA-99 e chegam os casos das metas (UC-JPAIN-*). Os outros casos não foram reexecutados: a data registra *trio reconciliado com a tela nesta data*.
@@ -546,18 +550,20 @@ fica ao lado e fecha pelo X.
 **Regressão que defende:** a tela espremida ao lado da conversa num celular, ou voltar à conversa e perder o que foi
 digitado ou a tela que estava aberta.
 
-## UC-JUNICA-41 — Perguntas prontas até a pessoa falar, e o aviso de que a IA erra
+## UC-JUNICA-41 — Uma dica dentro do campo até a pessoa falar, e o aviso de que a IA erra
 Status: 🧪 (`tests/js/jana-tela-unica-chips.test.tsx`, os `UC-JUNICA-41 …`)
 
-**Aceite:** Acima do campo, quatro perguntas prontas, como no protótipo: "Como está o caixa da semana?", "Qual é a
-agenda de hoje?", "Como estão as metas?" e "O que você fez à noite?". Tocar numa manda a pergunta pela conversa, igual a
-escrever. Depois que a pessoa falou nesta conversa, as perguntas somem; com a IA fora, não aparecem. Abaixo do campo,
-"A Jana é uma IA e pode errar. Confira antes de aprovar.", que sai no celular e em tela baixa. O Chat da Jana
-(`/ia/conversa`) continua com os chips dele.
+**Aceite:** Não há perguntas acima do campo. Dentro dele, em texto apagado, fica uma dica por vez: em Tudo e na conversa
+nova, "Como está o caixa da semana?". O Tab preenche o campo com a dica, sem enviar, e o foco fica no campo. O botão
+"Tab" ao lado faz o mesmo; no celular ele diz "Usar". Com o campo já preenchido, sem dica, ou com Shift, Ctrl, Alt ou
+Meta, o Tab segue mudando o foco. Apagar o texto traz a dica de volta. Depois que a pessoa falou nesta conversa, ou com a
+IA fora, não há dica. O campo se chama "Escreva para a Jana" para o leitor de tela, que anuncia também a dica e a tecla. Abaixo do campo, "A Jana é uma IA e pode errar. Confira
+antes de aprovar.", que sai no celular e em tela baixa. O Chat da Jana (`/ia/conversa`) continua com os chips dele.
+Fonte: pedido do [W] em 2026-12-30 ("as dicas pode ficar aqui no tab, como no claude") e protótipo
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`dica` e `usaDica`).
 
-**Regressão que defende:** perguntas prontas disputando espaço com a conversa depois que ela começou, ou o aviso de
-que a IA erra sumir de perto do Sim.
-
+**Regressão que defende:** as perguntas prontas voltarem para cima do campo, o Tab enviar sozinho, apagar o que a pessoa
+escreveu ou prender o foco de quem navega pelo teclado, ou o aviso de que a IA erra sumir de perto do Sim.
 ## UC-JUNICA-42 — Ctrl+Enter aprova a decisão à vista
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-42 …`)
 
@@ -960,19 +966,17 @@ não vê decisões nem contagem. Vale para toda empresa. Fonte: protótipo
 **Regressão que defende:** um assunto mostrar decisão de outro, uma decisão sumir de Tudo, ou um tipo escrito errado
 esconder a decisão do assunto.
 
-## UC-JUNICA-57 — Perguntas prontas do assunto
+## UC-JUNICA-57 — A dica do assunto
 Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-chips.test.tsx`, os `UC-JUNICA-57 …`)
 
-**Aceite:** Num assunto de partida, os chips acima do campo são as perguntas daquele assunto: Cobrança "Quem está
-devendo?", Produção "O que pode atrasar?", Vendas "Faça um relatório das vendas do mês" e Contas e notas "Como está
-o caixa da semana?". Tocar num chip manda a pergunta, como em Tudo. Num assunto criado pela pessoa e em Tudo, os
-chips são os de sempre (UC-JUNICA-41). Os chips somem depois que a pessoa fala, como em Tudo. Vale para
-toda empresa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (campo `q` de `ASS` e
-`A.q||…` nos chips) e charter, seção "Etapa 6". A pergunta "O Bar do Zé pagou?" do protótipo fica de fora: é um
-cliente de exemplo.
+**Aceite:** Num assunto de partida, a dica dentro do campo é a daquele assunto: Produção "O que pode atrasar?", Vendas
+"Faça um relatório das vendas do mês" e Chamados "Quais chamados ainda ninguém pegou?". Cobrança e Contas e notas, que
+são o Finanças do protótipo, ficam sem dica a pedido do [W], e o assunto criado pela pessoa também. Sem dica, o campo
+mostra "Pergunte ou peça algo". Em Tudo vale a dica do UC-JUNICA-41, e o resto da regra também é a de lá. Vale para toda
+empresa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (campo `dica` de `ASS`).
 
-**Regressão que defende:** um assunto mostrar pergunta de outro, ou um chip citar cliente que não existe.
-
+**Regressão que defende:** um assunto mostrar a dica de outro, Finanças voltar a ter dica, ou uma dica citar cliente que
+não existe.
 ## UC-JUNICA-63 — Selo do assunto nas mensagens de Tudo
 Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica-selo.test.tsx`, os `UC-JUNICA-63 …`)
 
@@ -1216,7 +1220,7 @@ Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-100 …`)
 
 **Aceite:** Para o dono da plataforma, com a lista de assuntos fechada, a saudação diz "1 chamado espera a sua decisão." (ou
 quantos) com o botão que abre o canal Chamados, e a frase ao lado do nome da Jana diz "Esperando você" · E sem nenhum
-esperando, as duas seguem dizendo "Nada" · E quem não tem o canal nem pergunta ao servidor.
+esperando, as duas seguem dizendo "Nada" · E o rascunho das novidades da semana conta do mesmo jeito, com "Ver as novidades" (UC-VOZ-45) · E quem não tem o canal nem pergunta ao servidor.
 
 **Regressão que defende:** a Jana dizia "Nada precisa de você agora" com um chamado parado à espera da aprovação; ele só
 aparecia para quem abrisse a lista de conversas (ensaio de 2026-12-31).
@@ -1457,6 +1461,20 @@ conversa) seguem com o botão deles. Vale na conversa e em Tarefas. Fonte: pedid
 
 **Regressão que defende:** a cobrança com sete parcelas iguais mostrar quatro botões "Título de R$ …" idênticos e
 "Mais 3", sem dizer qual é qual; ou a lista mostrar título a quem não pode vê-lo.
+
+## UC-JUNICA-101 — A decisão é um cartão: quem, quanto, a mensagem e a resposta
+Status: 🧪 (`tests/js/jana-tela-unica-cartao.test.tsx`)
+
+**Aceite:** A decisão fica dentro de uma caixa só, nesta ordem: o título à esquerda e o valor "em jogo" à direita (no
+estreito, embaixo), os dias de atraso abaixo do título, para quem vai e a mensagem inteira como vai sair, os
+botões com os registros ligados à direita, em tom de apoio, e "Ver detalhes". O cliente que já está no título vira "Ver
+o cliente", sem repetir o nome. O valor em jogo aparece uma vez. "Depois desta, faltam N" é da fila e fica fora
+da caixa. Um dia é "1 dia de atraso"; sem atraso, a linha não existe; recado não mostra valor nem atraso. Uma linha separa a resposta do que se decide. Nome gravado em caixa alta
+aparece legível no título e no destinatário; o texto da mensagem não muda. Vale para o
+dono e para quem responde por uma área. Fonte: pedido do [W] em 2026-12-31 ("melhorar o design dos cards").
+
+**Regressão que defende:** os botões de consulta disputarem com Sim, Editar e Depois, ou o valor se perder no meio da
+linha de apoio.
 
 ## Casos que vieram do Painel (2026-12-31)
 

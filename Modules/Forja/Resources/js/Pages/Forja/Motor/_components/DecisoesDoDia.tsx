@@ -25,7 +25,7 @@ import {
 
 const STATUS: Record<string, string> = {
   aprovada: 'Aprovada',
-  parqueada: 'Parqueada',
+  parqueada: 'Deixada para depois',
   recusada: 'Recusada',
 };
 

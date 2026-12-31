@@ -315,7 +315,7 @@ function Folhas({ folhas, papel, dense, filtro, setFiltro, busca, onAbrir, acoes
       <div className="rep-toolbar">
         {Select && <div className="rep-filtro"><Select label="Técnico" value={tecnico} onChange={(e) => setTecnico(e.target ? e.target.value : e)}
           options={["todos", ...D.TECNICOS].map((t) => ({ value: t, label: t === "todos" ? "Todos" : t }))} /></div>}
-        {Select && <div className="rep-filtro"><Select label="Local" value={local} onChange={(e) => setLocal(e.target ? e.target.value : e)}
+        {Select && <div className="rep-filtro"><Select label="Loja" value={local} onChange={(e) => setLocal(e.target ? e.target.value : e)}
           options={["todos", ...D.LOCAIS].map((t) => ({ value: t, label: t === "todos" ? "Todos" : t }))} /></div>}
         {/* Puxado do vivo (JobSheet/Index.tsx): filtros Status e Cliente + Limpar. */}
         {Select && <div className="rep-filtro"><Select label="Status" value={statusF} onChange={(e) => setStatusF(e.target ? e.target.value : e)}
@@ -333,7 +333,7 @@ function Folhas({ folhas, papel, dense, filtro, setFiltro, busca, onAbrir, acoes
               selectable onSelectionChange={setSelecao}
               onRowClick={(r) => onAbrir(r.id)} sortKey={ordem.key} sortDir={ordem.dir} onSort={(k) => { onSort(k); setPag(1); }} />
           : EmptyState && <EmptyState variant="no-results" title="Nenhuma folha neste filtro"
-              description="Troque a aba ou limpe técnico e local — a busca do topo também filtra por nº, cliente, série e modelo." />}
+              description="Troque a aba ou limpe técnico e loja — a busca do topo também filtra por nº, cliente, série e modelo." />}
       </div>
       <div className="rep-foot">
         <span>{base.length} folha(s) · {D.pendentes(base).length} pendente(s)</span>
@@ -439,8 +439,8 @@ function Reparos({ folhas, dense, onAbrir }) {
       <div className="rep-toolbar">
         {Input && <div className="rep-filtro"><Input label="Buscar" value={q} placeholder="Nº OS, cliente ou nº de série"
           onChange={(e) => { setQ(e.target ? e.target.value : e); setPag(1); }} /></div>}
-        {Select && <div className="rep-filtro"><Select label="Local" value={local} onChange={(e) => { setLocal(e.target ? e.target.value : e); setPag(1); }}
-          options={["todos", ...D.LOCAIS].map((t) => ({ value: t, label: t === "todos" ? "Todos os locais" : t }))} /></div>}
+        {Select && <div className="rep-filtro"><Select label="Loja" value={local} onChange={(e) => { setLocal(e.target ? e.target.value : e); setPag(1); }}
+          options={["todos", ...D.LOCAIS].map((t) => ({ value: t, label: t === "todos" ? "Todas as lojas" : t }))} /></div>}
         {Select && <div className="rep-filtro"><Select label="Responsável" value={resp} onChange={(e) => { setResp(e.target ? e.target.value : e); setPag(1); }}
           options={["todos", ...D.TECNICOS].map((t) => ({ value: t, label: t === "todos" ? "Todos os responsáveis" : t }))} /></div>}
         <span className="sp" />
@@ -786,7 +786,7 @@ function FolhaDrawer({ f, close, acoes, papel, avisar }) {
         <DrawerSection title="Recebimento">
           <div className="rep-fields">
             <Campo l="Tipo de serviço" v={D.SERVICO[f.servico]} />
-            <Campo l="Local" v={D.LOCAIS[f.local]} />
+            <Campo l="Loja" v={D.LOCAIS[f.local]} />
             <Campo l="Aberta em" v={D.d2(f.criado)} mono />
             <Campo l="Entrega prevista" v={D.d2(f.entrega)} mono />
             <Campo l="Técnico" v={f.tecnico} />
@@ -1072,7 +1072,7 @@ function RepairPage({ view, dense, estado = "dados", papel: papelProp }) {
     <div className={"rep-root mp-page" + (dense ? " rep-dense" : "")} data-screen-label="01 Assistência técnica">
       {MP.Header &&
         <MP.Header modulo="Assistência técnica" papel={D.PAPEIS[papel].label}
-          contexto={["REPAIR", "Matriz + 1 filial", lista.length + " folhas · " + pend.length + " pendentes"]}
+          contexto={["REPAIR", "Matriz + 1 loja", lista.length + " folhas · " + pend.length + " pendentes"]}
           atualizadoAs={hora} glyph={<Ic name="wrench" />}
           onRefresh={() => { setHora(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })); avisar("Reapurado — folhas, status e prazos.", "ok"); }}
           acoes={<>

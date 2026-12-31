@@ -1,8 +1,7 @@
 // Menu por ramo dentro da tela antiga, a que ainda responde Blade (ADR 0511, UC-SHELL-26). As mesmas peças do shell:
 // menu do lado, abas do lugar, barra do celular e busca. Quem monta é `layouts/partials/menu_por_ramo.blade.php`.
 //
-// Tudo vive em shadow root: o Bootstrap da tela antiga não muda o menu, e o estilo do menu não muda a tela. O preço é
-// a variável registrada (`@property`), que o navegador só lê fora dele: por isso ela vai para o <head>.
+// Tudo vive em shadow root: o Bootstrap da tela antiga não muda o menu, e o estilo do menu não muda a tela.
 import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/500.css';
 import '@fontsource/ibm-plex-sans/600.css';
@@ -17,7 +16,8 @@ import BarraDoLugar from '@/Components/cockpit/menu-por-ramo/BarraDoLugar';
 import BuscaDeTelas from '@/Components/cockpit/menu-por-ramo/BuscaDeTelas';
 import MenuLateral from '@/Components/cockpit/menu-por-ramo/MenuLateral';
 import { gradientFor } from '@/Components/cockpit/shared';
-import { MEU_PERFIL, ondeEstou, tituloDaTela, usarMenuAnterior, type MenuNovo } from '@/Components/cockpit/menu-por-ramo/menu';
+import { MEU_PERFIL, ondeEstou, tituloDaTela, type MenuNovo } from '@/Components/cockpit/menu-por-ramo/menu';
+import { estiloIsolado } from '@/Components/cockpit/menu-por-ramo/estilo-isolado';
 import { tituloNaFaixa } from '@/Components/cockpit/menu-por-ramo/titulo-na-faixa';
 import { lembrarTela } from '@/Components/cockpit/menu-por-ramo/recentes';
 
@@ -110,7 +110,7 @@ function Pessoa({ casa, menu }: { casa: Casa; menu: MenuNovo }) {
   );
 }
 
-export function MenuNaTelaAntiga({ menu, casa, barra }: { menu: MenuNovo; casa: Casa; /** Onde a barra do lugar entra: no alto da coluna da tela. */ barra: Element | DocumentFragment }) {
+export function MenuNaTelaAntiga({ menu, casa, numeros, barra }: { menu: MenuNovo; casa: Casa; /** Número ao lado do lugar, como no shell (Jana, Atendimento). */ numeros?: Record<string, number>; /** Onde a barra do lugar entra: no alto da coluna da tela. */ barra: Element | DocumentFragment }) {
   const onde = useMemo(() => ondeEstou(menu, window.location.pathname + window.location.search), [menu]);
   const [celular, setCelular] = useState(() => window.matchMedia(CELULAR).matches);
   const [gaveta, setGaveta] = useState(false);
@@ -150,8 +150,8 @@ export function MenuNaTelaAntiga({ menu, casa, barra }: { menu: MenuNovo; casa: 
             onde={onde}
             modo="expanded"
             umPorVez={celular}
+            numeros={numeros}
             onBuscar={buscar}
-            onAnterior={() => { usarMenuAnterior(true); window.location.reload(); }}
           />
         </nav>
         <Pessoa casa={casa} menu={menu} />
@@ -170,11 +170,11 @@ export function MenuNaTelaAntiga({ menu, casa, barra }: { menu: MenuNovo; casa: 
   );
 }
 
-/** Shadow root com o estilo do menu. No CSS, `:root` é a página: aqui a raiz é o elemento que abriga o menu. */
+/** Shadow root com o estilo do menu. */
 function raizIsolada(abrigo: HTMLElement): ShadowRoot {
   const raiz = abrigo.attachShadow({ mode: 'open' });
   const folha = document.createElement('style');
-  folha.textContent = estilo.replaceAll(':root', ':host');
+  folha.textContent = estiloIsolado(estilo);
   raiz.append(folha);
   return raiz;
 }
@@ -183,15 +183,12 @@ const lado = document.getElementById('menu-por-ramo');
 const alto = document.getElementById('menu-por-ramo-barra');
 const dados = document.getElementById('menu-por-ramo-dados')?.textContent;
 if (lado && alto && dados && document.documentElement.classList.contains('menu-por-ramo')) {
-  const registradas = document.createElement('style');
-  registradas.textContent = (estilo.match(/@property[^{]+\{[^}]*\}/g) ?? []).join('');
-  document.head.append(registradas);
-  const { menu, casa } = JSON.parse(dados) as { menu: MenuNovo; casa: Casa };
+  const { menu, casa, numeros } = JSON.parse(dados) as { menu: MenuNovo; casa: Casa; numeros?: Record<string, number> };
   const onde = ondeEstou(menu, window.location.pathname + window.location.search);
   lembrarTela(onde);
   tituloNaFaixa(tituloDaTela(onde, window.location.pathname));
   const montagem = document.createElement('div');
   montagem.style.height = '100%';
   raizIsolada(lado).append(montagem);
-  createRoot(montagem).render(<MenuNaTelaAntiga menu={menu} casa={casa} barra={raizIsolada(alto)} />);
+  createRoot(montagem).render(<MenuNaTelaAntiga menu={menu} casa={casa} numeros={numeros} barra={raizIsolada(alto)} />);
 }

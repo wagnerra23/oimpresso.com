@@ -6,7 +6,7 @@ por_que: comportamento é durável — o contrato de teste nasce junto com a tel
 fonte: handoff "PROTÓTIPO OFICIAL - FABRICAÇÃO V1" §4.5 + §15.1 — os UC abaixo DERIVAM dele
 related_us: [US-MANU-004, US-MANU-008, US-MANU-009]
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 ---
 
 > ℹ️ **`last_run` 2026-11-25 → 2026-12-14 (G-6): a tela mudou em 2026-11-26 só na forma (#11490).**
@@ -131,7 +131,7 @@ last_run: "2026-12-30"
 
 ## UC-OP-06 · O intervalo de datas aplica ao escolher, sem botão
 - **Persona:** Eliana (produção) — filtra o mês e quer ver a lista mudar, como já acontece com
-  Local e "Só finalizadas".
+  Loja e "Só finalizadas".
 - **Aceite:** Dado a lista de ordens · Quando escolho De **e** Até (datas completas) · Então a
   lista recarrega sozinha por partial reload (`only: productions, summary, kpis, filters`), sem clicar
   em nada. Só uma das duas preenchida **não** aplica; apagar as duas volta a lista inteira;
@@ -216,7 +216,7 @@ last_run: "2026-12-30"
   empresa nunca entra. "Só finalizadas" **não** recorta os indicadores (Pendentes não zera), e uma
   data só não recorta o período (mesma regra da lista). Sem filtro, os números são de todas as
   ordens; o contador da barra de abas é sempre de todas. A descrição dos cartões diz de onde o
-  número vem ("no filtro de local e data" × "ordens cadastradas").
+  número vem ("no filtro de loja e data" × "ordens cadastradas").
 - **Fonte:** decisão [W] 2026-10-06 no SPEC (US-MANU-004, #8848) + protótipo
   `manufacturing-producao.jsx` (`MfgProducaoView`: os 4 números sobre local + período, sem
   "Só finalizadas"). Regra mestre de valor: dois caminhos (conta à mão × soma da lista).

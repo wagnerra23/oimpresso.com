@@ -72,7 +72,7 @@ final class MaterialDeCampo
             ->whereNotIn('id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId))->pluck('name', 'id')->all(); // US-ESTOQUE-020
         $local = $localId ?? (count($locais) === 1 ? (int) array_key_first($locais) : null);
         if ($local === null || ! isset($locais[$local])) {
-            throw new \DomainException('Escolha de qual local o material saiu.');
+            throw new \DomainException('Escolha de qual loja o material saiu.');
         }
 
         try {
@@ -93,7 +93,7 @@ final class MaterialDeCampo
                     'custo' => $custo, 'dados_json' => ['variation_id' => (int) $m->id, 'quantidade' => $q, 'transaction_id' => (int) $saida->id, 'unidade' => $m->short_name, 'local' => count($locais) > 1 ? (string) $locais[$local] : null], 'user_id' => $userId]);
             });
         } catch (PurchaseSellMismatch) {
-            throw new \DomainException('Não há estoque deste material neste local.');
+            throw new \DomainException('Não há estoque deste material nesta loja.');
         }
     }
 

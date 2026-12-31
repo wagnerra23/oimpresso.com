@@ -91,7 +91,7 @@ const colunas: ColumnDef<Despesa>[] = [
   { accessorKey: 'recorrencia', header: 'Detalhes de recorrência', cell: ({ getValue }) => getValue<string>() || 'não recorrente' },
   { accessorKey: 'categoria', header: 'Categoria de despesa' },
   { accessorKey: 'subcategoria', header: 'Subcategoria' },
-  { accessorKey: 'local', header: 'Local' },
+  { accessorKey: 'local', header: 'Loja' },
   { accessorKey: 'status', header: 'Status do pagamento', cell: ({ getValue }) => <Badge variant="outline">{STATUS[getValue<string>()] ?? getValue<string>()}</Badge> },
   { accessorKey: 'imposto', header: 'Imposto' },
   { accessorKey: 'total', header: 'Valor total', meta: { align: 'right', mono: true }, cell: ({ getValue }) => brl(getValue<number>()) },
@@ -178,7 +178,7 @@ function FinanceiroDespesasIndex({ filtros, opcoes, despesas, pode }: Props) {
         <Deferred data="opcoes" fallback={<p role="status" className="text-sm text-muted-foreground">Carregando filtros…</p>}>
           <Inline data-contract="filtros" wrap gap={3}>
             {opcoes && <>
-              <Filtro rotulo="Local" k="location_id" filtros={filtros} opcoes={opcoes.locais} />
+              <Filtro rotulo="Loja" k="location_id" filtros={filtros} opcoes={opcoes.locais} />
               <Filtro rotulo="Despesa para" k="expense_for" filtros={filtros} opcoes={opcoes.usuarios} />
               <Filtro rotulo="Contato" k="contact_id" filtros={filtros} opcoes={opcoes.contatos} />
               <Filtro rotulo="Categoria" k="expense_category_id" filtros={filtros} opcoes={opcoes.categorias} />
@@ -234,7 +234,7 @@ function FinanceiroDespesasIndex({ filtros, opcoes, despesas, pode }: Props) {
                 <Campo rotulo="Imposto">{aberta.imposto}</Campo>
                 <Campo rotulo="Categoria">{aberta.categoria}</Campo>
                 <Campo rotulo="Subcategoria">{aberta.subcategoria}</Campo>
-                <Campo rotulo="Local">{aberta.local}</Campo>
+                <Campo rotulo="Loja">{aberta.local}</Campo>
                 <Campo rotulo="Despesa para">{aberta.para}</Campo>
                 <Campo rotulo="Contato">{aberta.contato}</Campo>
                 <Campo rotulo="Criado por">{aberta.criado_por}</Campo>

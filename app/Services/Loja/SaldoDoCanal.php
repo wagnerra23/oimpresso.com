@@ -69,7 +69,7 @@ final class SaldoDoCanal
         // vender sem ter a peça na hora; sem isso o pedido pago seria recusado na entrada.
         $pos = json_decode((string) DB::table('business')->where('id', $biz)->value('pos_settings'), true);
         if ($todas && empty($pos['allow_overselling'])) {
-            throw new LojaException('Para somar todas as lojas, ligue antes "Permitir vender sem estoque" nas configurações da venda: o pedido entra no local do canal, que pode não ter a peça.');
+            throw new LojaException('Para somar todas as lojas, ligue antes "Permitir vender sem estoque" nas configurações da venda: o pedido entra na loja do canal, que pode não ter a peça.');
         }
         DB::table('loja_canais')->upsert([['business_id' => $biz, 'canal' => $canal, 'guardar' => $guardar, 'todas_as_lojas' => $todas, 'updated_by' => $userId, 'created_at' => now(), 'updated_at' => now()]],
             ['business_id', 'canal'], ['guardar', 'todas_as_lojas', 'updated_by', 'updated_at']);

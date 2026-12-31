@@ -7,7 +7,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ChevronRight } from 'lucide-react';
+import { nomeLegivel } from '@/Lib/nome-legivel';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { EscolhaDaPessoa, CodigoNoWhatsapp, DesfazerNoCartao, JeitoNoCartao, MotivoDoNao, falta, useAgora, brl, pct, useDecisao } from './motor';
@@ -20,6 +21,9 @@ import type { PartesDoDono } from './partesDoDono';
 // Alvo de toque de 44 px no celular; no computador, a altura normal do botão.
 // Neste tema `rounded-lg` mede 12 px e `rounded-md` 6 px; o raio 8 vai literal. No computador, os 38 px, o raio 8 e os 13,5 px do botão do protótipo (`.btn` de `jana-unica-page.jsx`).
 const TOQUE = 'min-h-11 md:min-h-[38px] rounded-[8px] text-[length:var(--fs-4)]';
+
+// O cartão da decisão (UC-JUNICA-101; protótipo `.card`): uma caixa só, para a pessoa ver onde a decisão começa e acaba.
+export const CARTAO = 'rounded-[12px] border border-border bg-card p-4';
 
 const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
 
@@ -278,138 +282,166 @@ export function Decisao({
           ? 'Estou em pausa: fica guardado e sai quando você tirar a pausa.'
           : null;
 
+  const atraso = d.recado ? null : c.detalhe.maior_atraso_dias;
+
   return (
-    <Stack gap={2} asChild>
-      <section data-contract="decisao-na-conversa" data-testid={`jana-decisao-${c.id}`} aria-label={`Decidir: ${c.titulo}`}>
-        <h2 className="text-lg font-semibold leading-[1.3] tracking-[-0.01em]">{tituloSemValor(c.titulo)}</h2>
-        {/* UC-JUNICA-86: a área está com alguém da equipe; o cartão diz por que chegou ao dono. */}
-        {c.comQuem && (
-          <p className="text-[length:var(--fs-3)] text-muted-foreground">
-            {c.comQuem.voltou ? `Estava com ${c.comQuem.nome}, que não respondeu desde ontem. Voltou para você.` : `Estava com ${c.comQuem.nome}. Você pegou para decidir.`}
-          </p>
-        )}
-        {!d.recado && (
-          <p className="text-muted-foreground">
-            {brl(c.rs_em_jogo)} em jogo
-            {c.detalhe.maior_atraso_dias != null && `, ${c.detalhe.maior_atraso_dias} dias de atraso`}
-          </p>
-        )}
-
-        {m && d.escolhendo && <EscolhaDaPessoa tarefa={c.id} motivo={m.motivo ?? null} candidatos={m.candidatos ?? []} />}
-        {m && !d.escolhendo && (
-          <Stack gap={2} data-contract="mensagem-exata" className="rounded-md bg-muted p-3">
-            {d.pronta || d.rascunho ? (
-              <>
-                <p className="text-xs text-muted-foreground">
-                  {d.rascunho ? (
-                    <>{m.canal ?? 'Rascunho interno'}. Nada sai da empresa.</>
-                  ) : (
-                    <>
-                      {m.canal} para{' '}
-                      {outros ? (
-                        <QuemRecebe tarefa={c.id} escolhido={m.escolhido} atual={m.destinatario?.nome} candidatos={m.candidatos ?? []} onTrocando={setTrocando} />
-                      ) : (
-                        <span className="font-medium text-foreground">{m.destinatario?.nome}</span>
-                      )}
-                      {m.destinatario?.celular && `, ${m.destinatario.celular}`}
-                    </>
-                  )}
+    <Stack gap={2}>
+      <Stack gap={3} asChild className={CARTAO}>
+        <section data-contract="decisao-na-conversa" data-testid={`jana-decisao-${c.id}`} aria-label={`Decidir: ${c.titulo}`}>
+          {/* Quem à esquerda, quanto à direita; estreito, o valor desce. */}
+          <Inline wrap gap={4} align="start" justify="between" className="gap-y-1">
+            <Stack gap={0} className="min-w-0 flex-1 basis-56">
+              <h2 className="break-words text-lg font-semibold leading-[1.3] tracking-[-0.01em]">{nomeLegivel(tituloSemValor(c.titulo))}</h2>
+              {atraso != null && (
+                <p className="text-[length:var(--fs-4)] font-medium text-destructive-fg">
+                  {atraso === 1 ? '1 dia de atraso' : `${atraso} dias de atraso`}
                 </p>
-                {modo === 'editar' ? (
-                  <>
-                    <Textarea
-                      autoFocus
-                      value={d.texto}
-                      maxLength={m.limite ?? 1000}
-                      rows={7}
-                      onChange={(e) => d.setTexto(e.target.value)}
-                      aria-label="Texto da mensagem"
-                    />
-                    {!m.livre && (
-                      <p className="text-xs text-muted-foreground">
-                        O valor e o destinatário vêm do sistema e não mudam.
-                        {m.marca_link && ` Mantenha ${m.marca_link}: ele vira o link de pagamento.`} Não coloque outro valor em R$.
-                      </p>
+              )}
+            </Stack>
+            {!d.recado && (
+              <p className="shrink-0 whitespace-nowrap text-lg font-semibold leading-[1.3] tracking-[-0.01em] tabular-nums md:text-right">
+                {brl(c.rs_em_jogo)} <span className="text-[length:var(--fs-3)] font-normal tracking-normal text-muted-foreground md:block">em jogo</span>
+              </p>
+            )}
+          </Inline>
+          {/* UC-JUNICA-86: a área está com alguém da equipe; o cartão diz por que chegou ao dono. */}
+          {c.comQuem && (
+            <p className="text-[length:var(--fs-3)] text-muted-foreground">
+              {c.comQuem.voltou ? `Estava com ${c.comQuem.nome}, que não respondeu desde ontem. Voltou para você.` : `Estava com ${c.comQuem.nome}. Você pegou para decidir.`}
+            </p>
+          )}
+
+          {m && d.escolhendo && <EscolhaDaPessoa tarefa={c.id} motivo={m.motivo ?? null} candidatos={m.candidatos ?? []} />}
+          {m && !d.escolhendo && (
+            <Stack gap={0} data-contract="mensagem-exata" className="overflow-hidden rounded-[8px] border border-border">
+              {d.pronta || d.rascunho ? (
+                <>
+                  {/* Para quem vai, separado do texto que sai: a pessoa confere um e depois o outro. */}
+                  <p className="border-b border-border bg-muted px-3.5 py-2 text-[length:var(--fs-3)] text-muted-foreground">
+                    {d.rascunho ? (
+                      <>{m.canal ?? 'Rascunho interno'}. Nada sai da empresa.</>
+                    ) : (
+                      <>
+                        {m.canal} para{' '}
+                        {outros ? (
+                          <QuemRecebe tarefa={c.id} escolhido={m.escolhido} atual={m.destinatario?.nome} candidatos={m.candidatos ?? []} onTrocando={setTrocando} />
+                        ) : (
+                          <span className="font-medium text-foreground">{nomeLegivel(m.destinatario?.nome ?? '')}</span>
+                        )}
+                        {m.destinatario?.celular && `, ${m.destinatario.celular}`}
+                      </>
                     )}
-                  </>
-                ) : (
-                  <p className="whitespace-pre-line break-words">{d.rascunho ? m.texto : d.texto}</p>
+                  </p>
+                  <Stack gap={2} className="px-3.5 py-3">
+                    {modo === 'editar' ? (
+                      <>
+                        <Textarea
+                          autoFocus
+                          value={d.texto}
+                          maxLength={m.limite ?? 1000}
+                          rows={7}
+                          onChange={(e) => d.setTexto(e.target.value)}
+                          aria-label="Texto da mensagem"
+                        />
+                        {!m.livre && (
+                          <p className="text-xs text-muted-foreground">
+                            O valor e o destinatário vêm do sistema e não mudam.
+                            {m.marca_link && ` Mantenha ${m.marca_link}: ele vira o link de pagamento.`} Não coloque outro valor em R$.
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <p className="whitespace-pre-line break-words text-[length:var(--fs-4)] tabular-nums">{d.rascunho ? m.texto : d.texto}</p>
+                    )}
+                    {d.pronta && !d.editada && <JeitoNoCartao jeito={m.jeito} />}
+                  </Stack>
+                </>
+              ) : (
+                <p className="px-3.5 py-3 text-[length:var(--fs-3)] text-muted-foreground">{m.motivo ?? 'A mensagem não ficou pronta.'}</p>
+              )}
+            </Stack>
+          )}
+
+          {semEnvio && <p className="text-xs text-muted-foreground">{semEnvio}</p>}
+          {d.erro && (
+            <p role="alert" className="text-xs text-destructive">
+              {d.erro}
+            </p>
+          )}
+
+          {/* A resposta, separada por uma linha do que está sendo decidido. */}
+          <Stack gap={3} className="-mx-4 border-t border-border px-4 pt-3">
+            <Inline wrap gap={2} justify="between">
+              {modo === 'nao' ? (
+                <MotivoDoNao
+                  c={c}
+                  motivos={motivos}
+                  enviando={d.enviando}
+                  diasJaFalei={d.diasJaFalei}
+                  onRecusar={(tipo, nota) => d.decidir('recusar', tipo, nota)}
+                  onVoltar={() => setModo('ver')}
+                />
+              ) : modo === 'depois' ? (
+                <Inline wrap gap={2}>
+                  <Button className={TOQUE} disabled={d.enviando} onClick={() => d.decidir('parquear')}>
+                    Daqui a uma semana
+                  </Button>
+                  <Button className={TOQUE} variant="outline" onClick={() => setModo('nao')}>
+                    Não fazer
+                  </Button>
+                  <Button className={TOQUE} variant="ghost" onClick={() => setModo('ver')}>
+                    Voltar
+                  </Button>
+                </Inline>
+              ) : (
+                <Inline wrap gap={2}>
+                  <Button className={`${TOQUE} font-semibold`} disabled={!podeAprovar} onClick={() => d.decidir('aprovar')} aria-keyshortcuts="Control+Enter">
+                    {sim}
+                  </Button>
+                  {d.pronta && (
+                    <Button className={TOQUE} variant="outline" onClick={() => setModo(modo === 'editar' ? 'ver' : 'editar')}>
+                      {modo === 'editar' ? 'Pronto' : 'Editar'}
+                    </Button>
+                  )}
+                  {d.editada && (
+                    <Button className={TOQUE} variant="ghost" onClick={() => d.setTexto(m?.texto ?? '')}>
+                      Voltar ao texto do sistema
+                    </Button>
+                  )}
+                  <Button className={TOQUE} variant="ghost" onClick={() => setModo('depois')}>
+                    Depois
+                  </Button>
+                </Inline>
+              )}
+
+              {/* O registro em que a decisão se apoia fica à vista: abre ao lado, numa aba (UC-JUNICA-26). À direita
+                  dos botões e em tom de apoio: é consulta, não resposta. */}
+              <TelasLigadas ligadas={c.ligadas ?? []} onAbrir={onAbrirFicha} noCartao={c.titulo} />
+            </Inline>
+
+            <details className="group text-xs text-muted-foreground">
+              <Inline asChild gap={1} className="w-fit cursor-pointer list-none hover:text-foreground [&::-webkit-details-marker]:hidden">
+                <summary>
+                  <ChevronRight aria-hidden className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
+                  Ver detalhes
+                </summary>
+              </Inline>
+              <Stack gap={1} className="pl-[18px] pt-1">
+                {!d.recado && <p>Chance de dar certo: {pct(c.chance)}. {c.detalhe.fonte_chance}</p>}
+                {c.conta && <p>{c.conta}</p>}
+                {c.estado?.proximo && <p>Próximo passo: {c.estado.proximo}</p>}
+                {c.tela?.href.startsWith('/') && (
+                  <Link href={c.tela.href} className="font-medium text-primary hover:underline">
+                    {c.tela.rotulo}
+                  </Link>
                 )}
-                {d.pronta && !d.editada && <JeitoNoCartao jeito={m.jeito} />}
-              </>
-            ) : (
-              <p className="text-xs text-muted-foreground">{m.motivo ?? 'A mensagem não ficou pronta.'}</p>
-            )}
+                <CodigoNoWhatsapp codigo={c.codigo} />
+              </Stack>
+            </details>
           </Stack>
-        )}
-
-        {semEnvio && <p className="text-xs text-muted-foreground">{semEnvio}</p>}
-        {d.erro && (
-          <p role="alert" className="text-xs text-destructive">
-            {d.erro}
-          </p>
-        )}
-
-        {modo === 'nao' ? (
-          <MotivoDoNao
-            c={c}
-            motivos={motivos}
-            enviando={d.enviando}
-            diasJaFalei={d.diasJaFalei}
-            onRecusar={(tipo, nota) => d.decidir('recusar', tipo, nota)}
-            onVoltar={() => setModo('ver')}
-          />
-        ) : modo === 'depois' ? (
-          <Inline wrap gap={2}>
-            <Button className={TOQUE} disabled={d.enviando} onClick={() => d.decidir('parquear')}>
-              Daqui a uma semana
-            </Button>
-            <Button className={TOQUE} variant="outline" onClick={() => setModo('nao')}>
-              Não fazer
-            </Button>
-            <Button className={TOQUE} variant="ghost" onClick={() => setModo('ver')}>
-              Voltar
-            </Button>
-          </Inline>
-        ) : (
-          <Inline wrap gap={2}>
-            <Button className={`${TOQUE} font-semibold`} disabled={!podeAprovar} onClick={() => d.decidir('aprovar')} aria-keyshortcuts="Control+Enter">
-              {sim}
-            </Button>
-            {d.pronta && (
-              <Button className={TOQUE} variant="outline" onClick={() => setModo(modo === 'editar' ? 'ver' : 'editar')}>
-                {modo === 'editar' ? 'Pronto' : 'Editar'}
-              </Button>
-            )}
-            {d.editada && (
-              <Button className={TOQUE} variant="ghost" onClick={() => d.setTexto(m?.texto ?? '')}>
-                Voltar ao texto do sistema
-              </Button>
-            )}
-            <Button className={TOQUE} variant="outline" onClick={() => setModo('depois')}>
-              Depois
-            </Button>
-          </Inline>
-        )}
-
-        {/* O registro em que a decisão se apoia fica à vista: abre ao lado, numa aba (UC-JUNICA-26). */}
-        <TelasLigadas ligadas={c.ligadas ?? []} onAbrir={onAbrirFicha} />
-        <details className="text-xs text-muted-foreground">
-          <summary className="cursor-pointer">Ver detalhes</summary>
-          <Stack gap={1} className="pt-1">
-            {!d.recado && <p>Chance de dar certo: {pct(c.chance)}. {c.detalhe.fonte_chance}</p>}
-            {c.conta && <p>{c.conta}</p>}
-            {c.estado?.proximo && <p>Próximo passo: {c.estado.proximo}</p>}
-            {c.tela?.href.startsWith('/') && (
-              <Link href={c.tela.href} className="font-medium text-primary hover:underline">
-                {c.tela.rotulo}
-              </Link>
-            )}
-            <CodigoNoWhatsapp codigo={c.codigo} />
-          </Stack>
-        </details>
-        {resta && <p className="text-xs text-muted-foreground">{resta}</p>}
-      </section>
+        </section>
+      </Stack>
+      {resta && <p className="text-xs text-muted-foreground">{resta}</p>}
     </Stack>
   );
 }
@@ -456,13 +488,14 @@ export default function DecisaoNaConversa({
   /** A decisão tocada na lista de assuntos (UC-JUNICA-89): vem antes da fila, até a próxima mensagem. */
   escolhida?: { id: number; vez: number } | null;
   /** Os do canal Chamados que esperam o dono da plataforma (UC-JUNICA-100). */
-  chamados?: { quantos: number; abrir: () => void };
+  chamados?: { quantos: number; /** O rascunho da semana espera o sim (UC-VOZ-45). */ novidade?: boolean; abrir: () => void };
 }) {
   const hoje = dono.propostas.filter(ehDeHoje);
   const depois = dono.propostas.filter((c) => !ehDeHoje(c));
   // A frase de abertura não muda enquanto a pessoa decide.
   const [inicio] = useState(() => ({ oi: saudacao(), frase: abertura(hoje.length, depois.length), nada: hoje.length + depois.length === 0 }));
   const quantosChamados = chamados?.quantos ?? 0;
+  const noCanal = [quantosChamados > 0 && fraseDosChamados(quantosChamados), chamados?.novidade && 'As novidades da semana esperam o seu sim.'].filter(Boolean).join(' ');
   const [verDepois, setVerDepois] = useState(false);
   const [abertaEm, setAbertaEm] = useState(0);
   // O último sim desta visita: a conversa diz o que a Jana aprendeu até a próxima mensagem.
@@ -484,12 +517,12 @@ export default function DecisaoNaConversa({
       {comAbertura && enviadas === 0 && (
         <Fala>
           <p>
-            {inicio.oi} {inicio.nada && quantosChamados > 0 ? fraseDosChamados(quantosChamados) : inicio.frase}
+            {inicio.oi} {inicio.nada && noCanal ? noCanal : inicio.frase}
           </p>
-          {!inicio.nada && quantosChamados > 0 && <p>{fraseDosChamados(quantosChamados)}</p>}
-          {quantosChamados > 0 && (
+          {!inicio.nada && noCanal && <p>{noCanal}</p>}
+          {noCanal && (
             <Button size="sm" variant="outline" className="self-start" onClick={chamados?.abrir}>
-              {quantosChamados === 1 ? 'Ver o chamado' : 'Ver os chamados'}
+              {quantosChamados === 0 ? 'Ver as novidades' : quantosChamados === 1 ? 'Ver o chamado' : 'Ver os chamados'}
             </Button>
           )}
           {/* -mt-1: 4px da fala até o resumo, como `.resumo{margin-top:4px}` do protótipo (a `Fala` separa por 8px). */}

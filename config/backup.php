@@ -351,6 +351,9 @@ return [
     // Onde quem entrega a cópia para outro servidor anota o último arquivo levado inteiro (scripts/infra/backup-externo-servir.sh).
     'copia_de_fora' => storage_path('app/copia-de-fora.txt'),
 
+    // Onde quem recebe a cópia das sessões do WhatsApp anota a última (scripts/infra/whatsmeow-copia-receber.sh).
+    'whatsmeow_de_fora' => storage_path('app/whatsmeow-copia.txt'),
+
     // O combinado para uma parada: quanto de dado se aceita perder e em quanto tempo o sistema volta.
     // `backup:ensaiar --conexao` mede e avisa quando passa.
     'objetivo' => [

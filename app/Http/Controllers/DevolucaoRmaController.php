@@ -342,7 +342,7 @@ class DevolucaoRmaController extends Controller
             // desfeito pela transação. Aqui ela vira recusa clara, e o detalhe vai para o log.
             report($e);
 
-            return response()->json(['mensagem' => 'O estoque deste produto não fecha com as compras (lote) neste local; nada foi gravado. Fale com o suporte.'], 422);
+            return response()->json(['mensagem' => 'O estoque deste produto não fecha com as compras (lote) nesta loja; nada foi gravado. Fale com o suporte.'], 422);
         }
 
         return response()->json([

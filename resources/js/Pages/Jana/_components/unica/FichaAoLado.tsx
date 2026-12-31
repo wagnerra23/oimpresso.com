@@ -44,7 +44,23 @@ const nomeDoBotao = (r: RegistroAberto) => {
 };
 
 /** Os registros da decisão, cada um abrindo ao lado. Muitos: mostra os primeiros e o resto a pedido. */
-export function TelasLigadas({ ligadas, onAbrir }: { ligadas: RegistroLigado[]; onAbrir: (r: RegistroAberto) => void }) {
+export function TelasLigadas({
+  ligadas,
+  onAbrir,
+  noCartao,
+}: {
+  ligadas: RegistroLigado[];
+  onAbrir: (r: RegistroAberto) => void;
+  /** O título do cartão da conversa: os botões viram apoio, sem disputar com Sim, Editar e Depois, e o cliente que
+   *  já está no título não repete o nome (UC-JUNICA-101). */
+  noCartao?: string;
+}) {
+  const emApoio = noCartao !== undefined;
+  const tom = emApoio ? 'max-w-full px-2 text-[length:var(--fs-3)] font-normal text-muted-foreground' : '';
+  const nome = (r: RegistroAberto) => {
+    const cheio = nomeDoBotao(r);
+    return noCartao && r.tipo === 'cliente' && noCartao.includes(cheio.replace(/^Cliente: /, '')) ? 'Ver o cliente' : cheio;
+  };
   const [todas, setTodas] = useState(false);
   if (ligadas.length === 0) return null;
   const botoes = juntarTitulos(ligadas);
@@ -52,8 +68,8 @@ export function TelasLigadas({ ligadas, onAbrir }: { ligadas: RegistroLigado[]; 
   return (
     <Inline wrap gap={2} role="group" aria-label="Telas ligadas" data-contract="telas-ligadas">
       {visiveis.map((r) => (
-        <Button key={`${r.tipo}-${r.id}`} size="sm" variant="outline" className="min-h-11 md:min-h-8" onClick={() => onAbrir(r)}>
-          <span className="max-w-64 overflow-hidden text-ellipsis whitespace-nowrap">{nomeDoBotao(r)}</span>
+        <Button key={`${r.tipo}-${r.id}`} size="sm" variant={emApoio ? 'ghost' : 'outline'} className={`min-h-11 md:min-h-8 ${tom}`} onClick={() => onAbrir(r)}>
+          <span className="max-w-64 overflow-hidden text-ellipsis whitespace-nowrap">{nome(r)}</span>
         </Button>
       ))}
       {visiveis.length < botoes.length && (

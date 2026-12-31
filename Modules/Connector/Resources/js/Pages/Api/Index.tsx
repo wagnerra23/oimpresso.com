@@ -152,7 +152,7 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
             <Input ref={busca} className="cw-input-icon-left" value={q} onChange={(e) => setQ(e.target.value)}
               placeholder="Buscar client por nome ou id…" aria-label="Buscar client" />
           </div>
-          <span className="text-xs text-muted-foreground"><kbd className="rounded border border-border px-1.5 py-0.5">n</kbd> novo client · <kbd className="rounded border border-border px-1.5 py-0.5">/</kbd> buscar</span>
+          <span className="text-xs text-muted-foreground" data-dica-teclado><kbd className="rounded border border-border px-1.5 py-0.5">n</kbd> novo client · <kbd className="rounded border border-border px-1.5 py-0.5">/</kbd> buscar</span>
           <Button disabled={is_demo} onClick={() => setNovo(true)}>Criar API client</Button>
         </div>
 

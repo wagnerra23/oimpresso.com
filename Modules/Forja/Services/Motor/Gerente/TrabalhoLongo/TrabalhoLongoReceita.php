@@ -83,7 +83,7 @@ final class TrabalhoLongoReceita implements ReceitaDeTrabalho
             'Cartões: %s, %s, %s.',
             Formato::plural($conta[Tarefa::APROVADA], 'aprovado', 'aprovados'),
             Formato::plural($conta[Tarefa::RECUSADA], 'recusado', 'recusados'),
-            Formato::plural($conta[Tarefa::PARQUEADA], 'parqueado', 'parqueados'),
+            Formato::plural($conta[Tarefa::PARQUEADA], 'deixado para depois', 'deixados para depois'),
         );
 
         return Passos::feito($passos, $i, trim($frase.' '.$resultado));

@@ -8,6 +8,7 @@ status: draft
 last_validated: "2026-10-07"
 parent_module: Configuracoes
 related_adrs: [93, 104, 358]
+related_us: [US-MWART-010]
 tier: A
 charter_version: 1
 mwart_pattern_reuse:
@@ -26,7 +27,7 @@ related_runbook: memory/requisitos/Configuracoes/RUNBOOK-locais.md
 
 ## Mission
 
-Manter os locais comerciais (filiais) do negócio — cada um com CNPJ, tabela de preço e fatura próprios.
+Manter as lojas da empresa — cada uma com CNPJ, tabela de preço e fatura próprios. Na tela a unidade se chama "Loja"; no código segue `business_locations`.
 
 ## Goals
 

@@ -11,9 +11,9 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos, perguntasProntas, aoTerminarResposta }: {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos, dica, aoTerminarResposta }: {
     aoTerminarResposta?: (fim: { artefato: number | null }) => void;
-    perguntasProntas?: readonly string[];
+    dica?: string | null;
     pedidoDeFora?: { vez: number; texto: string } | null;
     mais?: { rotulo: string; fazer?: () => void }[];
     voz?: boolean;
@@ -47,7 +47,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
           <button key={a.rotulo} type="button" onClick={a.fazer}>Mais: {a.rotulo}</button>
         ))}
         {voz && <p>com voz</p>}
-        <p data-testid="perguntas-prontas">{(perguntasProntas ?? []).join(' | ') || 'as de Tudo'}</p>
+        <p data-testid="dica-do-campo">{dica === undefined ? 'a de Tudo' : (dica ?? 'sem dica')}</p>
         {(['pare', 'volte', 'aprova', 'quem está devendo?'] as const).map((t) => (
           <button key={t} type="button" onClick={() => setDoCampo(comandos ? comandos(t) : undefined)}>Escrever {t}</button>
         ))}
@@ -1408,14 +1408,18 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(document.querySelector('[data-contract="jana-ultima-do-assunto"]')).toBeNull();
   });
 
-  it('UC-JUNICA-57: no assunto, o campo recebe as perguntas prontas dele; em Tudo, as de sempre', () => {
-    const perguntas = () => screen.getByTestId('perguntas-prontas').textContent;
-    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: { id: 1, nome: 'Cobrança', meu: false, combinados: [], perguntas: ['Quem está devendo?'] } });
-    expect(perguntas()).toBe('Quem está devendo?');
+  it('UC-JUNICA-57: no assunto, o campo recebe a dica dele, ou nenhuma; em Tudo, a de sempre', () => {
+    const dica = () => screen.getByTestId('dica-do-campo').textContent;
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: { id: 1, nome: 'Vendas', meu: false, combinados: [], dica: 'Faça um relatório das vendas do mês' } });
+    expect(dica()).toBe('Faça um relatório das vendas do mês');
+    cleanup();
+
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: { id: 1, nome: 'Cobrança', meu: false, combinados: [], dica: null } });
+    expect(dica()).toBe('sem dica');
     cleanup();
 
     montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: null });
-    expect(perguntas()).toBe('as de Tudo');
+    expect(dica()).toBe('a de Tudo');
   });
 
   it('UC-JUNICA-59: no assunto, só as decisões dos tipos dele, com a contagem no topo e sem a abertura do dia', () => {

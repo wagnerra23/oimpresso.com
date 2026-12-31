@@ -494,7 +494,7 @@ function NegocioForm({ modo, base, onClose, onSalvar }) {
         <div className="sa-form sa-form--drawer">
           <Sel label="Pacote" valor={f.pacote} onChange={set("pacote")}
             opcoes={PACOTES.filter((p) => p.ativo).map((p) => ({ id: p.nome, label: p.nome + (p.privado ? " (privado)" : "") }))}/>
-          {pkg && <Nota>{pkg.usuarios === 0 ? "Usuários ilimitados" : pkg.usuarios + " usuários"} · {pkg.locais === 0 ? "locais ilimitados" : pkg.locais + (pkg.locais === 1 ? " local" : " locais")} · {pkg.preco ? BRL(pkg.preco) + " / mês" : "grátis"}</Nota>}
+          {pkg && <Nota>{pkg.usuarios === 0 ? "Usuários ilimitados" : pkg.usuarios + " usuários"} · {pkg.locais === 0 ? "lojas ilimitadas" : pkg.locais + (pkg.locais === 1 ? " loja" : " lojas")} · {pkg.preco ? BRL(pkg.preco) + " / mês" : "grátis"}</Nota>}
           <div className="sa-form-2">
             <Campo label="Teste" valor={f.trial} onChange={(v) => set("trial")(soDigitos(v).slice(0, 3))} mono unidade="dias" ajuda="0 cobra desde o primeiro dia."/>
             <Campo label="Começa em" valor={f.inicio} onChange={set("inicio")} mono placeholder="dd/mm/aaaa"/>
@@ -547,7 +547,7 @@ function PacoteForm({ modo, base, onClose, onSalvar }) {
         <h3>Limites</h3>
         <div className="sa-form sa-form--drawer">
           <div className="sa-form-2">
-            <Campo label="Locais" valor={f.locais} onChange={(v) => set("locais")(num(v))} mono/>
+            <Campo label="Lojas" valor={f.locais} onChange={(v) => set("locais")(num(v))} mono/>
             <Campo label="Usuários" valor={f.usuarios} onChange={(v) => set("usuarios")(num(v))} mono/>
           </div>
           <div className="sa-form-2">
@@ -1242,7 +1242,7 @@ const pcCiclo = (p) => (p.intervalCount === 1 ? p.intervalo : `${p.intervalCount
 const pcPreco = (p) => (p.preco === 0 ? "Grátis" : BRL(p.preco));
 const pcN = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const pcLimites = (p) => [
-  [p.locais, "local", "locais", "locais ilimitados"], [p.usuarios, "usuário", "usuários", "usuários ilimitados"],
+  [p.locais, "loja", "lojas", "lojas ilimitadas"], [p.usuarios, "usuário", "usuários", "usuários ilimitados"],
   [p.produtos, "produto", "produtos", "produtos ilimitados"], [p.faturas, "fatura", "faturas", "faturas ilimitadas"],
 ].map(([n, um, varios, ilim]) => ({ teto: n > 0, texto: n === 0 ? ilim : pcN(n, um, varios) }));
 const pcAreas = (mods) => AREAS.map((a) => ({ ...a, mods: a.mods.filter((m) => mods.includes(m)) }));

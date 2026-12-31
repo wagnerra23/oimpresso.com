@@ -163,6 +163,7 @@ module: Whatsapp
 - [SlaEnforcer.php](../../../Modules/Whatsapp/Services/Sla/SlaEnforcer.php)
 - [MessagePersister.php](../../../Modules/Whatsapp/Services/Webhook/MessagePersister.php)
 - [ReciboWhatsmeow.php](../../../Modules/Whatsapp/Services/Webhook/ReciboWhatsmeow.php)
+- [SegredoDoWebhook.php](../../../Modules/Whatsapp/Services/Webhook/SegredoDoWebhook.php)
 - [WebhookSignatureChecker.php](../../../Modules/Whatsapp/Services/Webhook/WebhookSignatureChecker.php)
 - [WhatsmeowHistorySync.php](../../../Modules/Whatsapp/Services/Webhook/WhatsmeowHistorySync.php)
 - [WhatsmeowReconciler.php](../../../Modules/Whatsapp/Services/WhatsmeowReconciler.php)
@@ -184,6 +185,7 @@ module: Whatsapp
 - [Message.php](../../../Modules/Whatsapp/Entities/Message.php)
 - [SlaPolicy.php](../../../Modules/Whatsapp/Entities/SlaPolicy.php)
 - [Tag.php](../../../Modules/Whatsapp/Entities/Tag.php)
+- [WebhookSegredo.php](../../../Modules/Whatsapp/Entities/WebhookSegredo.php)
 - [WhatsappBroadcast.php](../../../Modules/Whatsapp/Entities/WhatsappBroadcast.php)
 - [WhatsappBusinessConfig.php](../../../Modules/Whatsapp/Entities/WhatsappBusinessConfig.php)
 - [WhatsappBusinessPhone.php](../../../Modules/Whatsapp/Entities/WhatsappBusinessPhone.php)
@@ -291,6 +293,7 @@ module: Whatsapp
 - [WhatsmeowHealthProbeCommand.php](../../../Modules/Whatsapp/Console/Commands/WhatsmeowHealthProbeCommand.php)
 - [WhatsmeowImportarHistoricoCommand.php](../../../Modules/Whatsapp/Console/Commands/WhatsmeowImportarHistoricoCommand.php)
 - [WhatsmeowResubscribeEventsCommand.php](../../../Modules/Whatsapp/Console/Commands/WhatsmeowResubscribeEventsCommand.php)
+- [WhatsmeowSegredoWebhookCommand.php](../../../Modules/Whatsapp/Console/Commands/WhatsmeowSegredoWebhookCommand.php)
 
 ## Providers
 
@@ -360,6 +363,7 @@ module: Whatsapp
 - [2026_12_24_200000_create_whatsapp_atendimentos_tables.php](../../../Modules/Whatsapp/Database/Migrations/2026_12_24_200000_create_whatsapp_atendimentos_tables.php)
 - [2026_12_24_230000_create_whatsapp_robo_registros_table.php](../../../Modules/Whatsapp/Database/Migrations/2026_12_24_230000_create_whatsapp_robo_registros_table.php)
 - [2026_12_28_000001_add_media_indexes_to_messages.php](../../../Modules/Whatsapp/Database/Migrations/2026_12_28_000001_add_media_indexes_to_messages.php)
+- [2026_12_31_000001_create_whatsapp_webhook_segredos_table.php](../../../Modules/Whatsapp/Database/Migrations/2026_12_31_000001_create_whatsapp_webhook_segredos_table.php)
 
 ## Config
 

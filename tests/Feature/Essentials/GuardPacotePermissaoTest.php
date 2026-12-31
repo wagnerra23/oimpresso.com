@@ -116,7 +116,7 @@ it('UC-ETODO-06 · com a permissão, criar, editar e excluir passam (controle po
     expect(DB::table('essentials_to_dos')->where('id', $tarefa)->exists())->toBeFalse();
 });
 
-it('UC-ETDC-05 · o Calendário leva à tela de criar tarefa, só para quem pode criar', function () {
+it('UC-ETDC-09 · o Calendário leva à tela de criar tarefa, só para quem pode criar', function () {
     // Com o espaço antes: o cabeçalho tem um atalho com `data-href` para o mesmo endereço, e não é ele que se mede.
     $link = ' href="'.url('/essentials/todo/create').'"';
     $this->withoutVite();
@@ -128,7 +128,7 @@ it('UC-ETDC-05 · o Calendário leva à tela de criar tarefa, só para quem pode
     $this->get('/calendar')->assertOk()->assertDontSee($link, false);
 });
 
-it('UC-ETDS-07 · [T0] a tarefa no Calendário abre ela mesma, e a de outra empresa não aparece', function () {
+it('UC-ETDS-08 · [T0] a tarefa no Calendário abre ela mesma, e a de outra empresa não aparece', function () {
     // O calendário só consulta módulo instalado; o banco do CI nasce sem essa marca.
     DB::table('system')->updateOrInsert(['key' => 'essentials_version'], ['value' => '1']);
     $eu = $this->usuarioComPermissoes([], $this->tenant);

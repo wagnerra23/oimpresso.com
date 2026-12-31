@@ -46,7 +46,7 @@ class StoreHolidayRequest extends FormRequest
             'name.required'        => 'O nome do feriado é obrigatório.',
             'start_date.required'  => 'A data inicial é obrigatória.',
             'end_date.required'    => 'A data final é obrigatória.',
-            'location_id.exists'   => 'Local selecionado é inválido.',
+            'location_id.exists'   => 'A loja selecionada é inválida.',
         ];
     }
 }

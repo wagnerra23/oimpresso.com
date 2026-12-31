@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Degrau;
 use Modules\Forja\Entities\Motor\Politica;
+use Modules\Forja\Entities\Motor\RegraCliente;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Jobs\Motor\RetransmitirNfeJob;
 use Modules\Forja\Services\Motor\Acoes\AcaoAoCliente;
@@ -20,6 +21,7 @@ use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\RetransmitirNfeAcao;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
 use Modules\Forja\Services\Motor\DegrausDeConfianca;
+use Modules\Forja\Services\Motor\RegrasDoDono;
 
 uses(Tests\TestCase::class);
 
@@ -132,6 +134,7 @@ function simAtrasoMontar(): void
         $t->unsignedInteger('contact_id')->nullable();
         $t->string('type');
         $t->string('status');
+        $t->string('invoice_no')->nullable();
         $t->decimal('final_total', 14, 2)->default(0);
         $t->dateTime('transaction_date')->nullable();
     });
@@ -305,7 +308,7 @@ it('UC-MOTOR-430 · sem a chave da empresa o aviso de atraso aprovado não sai, 
     $t = simAtrasoTarefa(98, 30, 501);
     $cartao = simAtrasoCartao(98, $t);
     expect($cartao['status'])->toBe('pronto')
-        ->and($cartao['mensagem'])->toContain('OS 501')->toContain('atrasou');
+        ->and($cartao['mensagem'])->toContain('OS 501')->toContain('está atrasado');
 
     $t = simAtrasoAprovar(98, $t, $cartao['hash']);
     $r = simAtrasoRodar(98, $t);
@@ -747,3 +750,65 @@ it('UC-MOTOR-494 · nota autorizada entre o sim e a rodada: nada é retransmitid
         ->and($sefaz->chamadas)->toBe([])
         ->and(DB::table('nfe_emissoes')->where('id', 801)->exists())->toBeTrue();
 });
+
+// ── o texto das três mensagens (UC-MOTOR-548 a 550) ─────────────────────────────
+
+it('UC-MOTOR-548 · as três mensagens seguem o tom do cliente, sem mudar valor, número nem data', function () {
+    $tarefas = [simOrcTarefa(98, 71, 30), simRecompraTarefa(98, 30), simAtrasoTarefa(98, 30, 501)];
+    $textos = fn (): array => array_map(fn (Tarefa $t): string => simAtrasoCartao(98, $t)['mensagem'], $tarefas);
+    // Tudo que tem algarismo na mensagem: valor, número do orçamento ou da OS e datas.
+    $numeros = function (string $texto): array {
+        preg_match_all('/\d[\d.,\/]*/', $texto, $m);
+
+        return $m[0];
+    };
+
+    $padrao = $textos();
+    app(RegrasDoDono::class)->salvar(98, 30, RegraCliente::TOM, 'formal', 7);
+    $formal = $textos();
+    $campos = simAtrasoCartao(98, $tarefas[0])['campos'];
+    app(RegrasDoDono::class)->salvar(98, 30, RegraCliente::TOM, 'amigavel', 7);
+    $amigavel = $textos();
+
+    expect($campos['tom'])->toBe('formal');
+    foreach ([0, 1, 2] as $i) {
+        expect($padrao[$i])->toStartWith('Olá, Ana!')
+            ->and($formal[$i])->toStartWith('Olá, Ana Teste.')
+            ->and($amigavel[$i])->toStartWith('Oi, Ana! Tudo bem?')
+            ->and($numeros($padrao[$i]))->not->toBe([])
+            ->and($numeros($formal[$i]))->toBe($numeros($padrao[$i]))
+            ->and($numeros($amigavel[$i]))->toBe($numeros($padrao[$i]));
+    }
+});
+
+it('UC-MOTOR-548 · o tom escolhido por uma empresa não muda a mensagem de outra', function () {
+    app(RegrasDoDono::class)->salvar(98, 30, RegraCliente::TOM, 'formal', 7);
+
+    expect(simAtrasoCartao(99, simAtrasoTarefa(99, 40, 777))['mensagem'])->toStartWith('Olá, Cliente!');
+});
+
+it('UC-MOTOR-549 · no dia do prazo a mensagem diz que vai atrasar; depois dele, que está atrasado', function (string $prazo, string $frase) {
+    $t = simAtrasoTarefa(98, 30, 501, ['explicacao' => [
+        'cliente_id' => 30, 'os_tipo' => 'pcp_ordem', 'os_id' => 501, 'numero' => 'OS 501', 'prazo' => $prazo,
+    ]]);
+
+    expect(simAtrasoCartao(98, $t)['mensagem'])->toContain('o seu pedido (OS 501) '.$frase."\nA nova previsão de entrega é 16/12/2026.");
+})->with([
+    'vence hoje'      => ['2026-12-14', 'vai atrasar. O prazo é 14/12/2026.'],
+    'passou ontem'    => ['2026-12-13', 'está atrasado. O prazo era 13/12/2026.'],
+    'sem prazo salvo' => ['', 'está atrasado.'],
+]);
+
+it('UC-MOTOR-550 · orçamento sem número de venda não mostra o id interno ao cliente', function (?string $numero, string $trecho) {
+    DB::table('transactions')->insert([
+        'id' => 9071, 'business_id' => 98, 'contact_id' => 30, 'type' => 'sell', 'status' => 'draft', 'invoice_no' => $numero, 'final_total' => 80,
+    ]);
+    $t = simAtrasoTarefa(98, 30, 0, ['acao_tipo' => 'lembrar_orcamento', 'chave' => 'orcamento_venda:9071', 'explicacao' => ['origem' => 'venda', 'orcamento_id' => 9071]]);
+
+    $texto = simAtrasoCartao(98, $t)['mensagem'];
+    expect($texto)->toContain($trecho)
+        ->and($texto)->not->toContain('9071');
+})->with([
+    'sem número' => [null, 'dúvida sobre o seu orçamento, no valor de'],
+    'com número' => ['V-12', 'dúvida sobre o orçamento V-12, no valor de'],
+]);

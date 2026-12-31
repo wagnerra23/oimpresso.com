@@ -71,5 +71,13 @@ last_run: "2026-12-28"
 - **Teste:** `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
+## UC-RVP-09 · Só as próprias vendas, quando a empresa liga a regra · `must` `[T0]`
+- **Aceite:** Dado quem na lista de Vendas só vê as próprias · Com a regra "Só as próprias vendas também nos relatórios" (Segurança › Regras) desligada · Então
+  as cinco abas mostram tudo, como sempre · E ligada · Então mostram só as que a pessoa criou, as de comissão dela conforme a permissão e as da equipe,
+  na nova, na clássica e no CSV, com o aviso na tela · E quem vê todas as vendas, ou é de outra empresa, não muda.
+- **Origem:** achado do avaliador na leitura do segundo pacote dos relatórios (2026-12-28). Nasce desligada: ligar é decisão de cada empresa, com o sim de [W].
+- **Teste:** `tests/Feature/Relatorios/SoAsPropriasNosRelatoriosTest.php` e `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
 ## Backlog
 - [BACKLOG] Ordenar clicando em qualquer coluna, como a Blade.

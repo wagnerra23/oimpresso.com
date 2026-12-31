@@ -137,7 +137,7 @@ test('UC-RME-04 Tier 0 — só as mesas dos locais que o usuário pode ver', fun
 
         $tela = $this->withHeaders($this->inertia)->get('/reports/table-report?'.http_build_query(['tela' => 'nova'] + $this->periodo));
         $tela->assertOk();
-        $blade = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+        $blade = $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
             ->get('/reports/table-report?'.http_build_query(['draw' => 1, 'start' => 0, 'length' => -1, 'columns' => [
                 ['data' => 'table', 'name' => 'res_tables.name', 'searchable' => 'true', 'orderable' => 'true', 'search' => ['value' => '', 'regex' => 'false']],
                 ['data' => 'total_sell', 'name' => 'total_sell', 'searchable' => 'false', 'orderable' => 'true', 'search' => ['value' => '', 'regex' => 'false']],

@@ -5,10 +5,12 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: unidade, categoria e marca são referenciadas por todo produto. Apagar uma em uso deixa produto apontando pro nada; errar o escopo mostra cadastro de outro negócio; errar o desvio Inertia × DataTables entrega JSON cru no lugar da tela.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-31"
 last_run_nota: "2026-12-11 cor das linhas das abas igual ao TabBar do protótipo (base --border e ativa --accent, sem a transparência do SubNav); nenhum UC cita a cor, comportamento não muda. 2026-11-30 Grupo 5: Garantias ganha Excluir (UC-PCADAP-25, servidor recusa em uso) e Grupos de preço ganha Preços (UC-PCADAP-26); UC-PCADAP-16 passa a esperar Excluir em Garantias. Demais UCs relidos contra o diff: não mudam."
 last_run_ci: "_pendente_ — o trio nasce na thread Produto/02. O veredito por UC entra no manifesto quando a lane estoque-pest rodar; até lá o Status é 🧪."
 ---
+
+<!-- REVALIDAÇÃO 2026-12-31 (G-6, ADR 0511): a mudança na tela é só o recuo do título e dos blocos, para alinhar com o menu por ramo. Nenhum caso muda. -->
 
 # Casos de Uso & Aceite — Produto · Cadastros de apoio (`/units`)
 

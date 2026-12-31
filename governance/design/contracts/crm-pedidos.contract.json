@@ -4,8 +4,8 @@
   "fonte": "prototipo-ui/cowork/Wagner/crm-blade-telas.jsx",
   "alvo": ["Modules/Crm/Resources/js/Pages/Crm/Pedidos/Index.tsx"],
   "secoes": [
-    { "id": "crm-filtros", "copy": ["Filtros", "Local do negócio", "Status", "Intervalo de datas"] },
-    { "id": "crm-pedidos", "copy": ["Pedido de ordem", "Data", "Nº do pedido", "Contato", "Local", "Quantidade restante", "Total", "Nada com esses filtros"], "estados": ["lista", "vazio", "sem_permissao"] },
+    { "id": "crm-filtros", "copy": ["Filtros", "Loja", "Status", "Intervalo de datas"] },
+    { "id": "crm-pedidos", "copy": ["Pedido de ordem", "Data", "Nº do pedido", "Contato", "Loja", "Quantidade restante", "Total", "Nada com esses filtros"], "estados": ["lista", "vazio", "sem_permissao"] },
     { "id": "crm-toolbar", "copy": ["Buscar por nº ou contato"] },
     { "id": "crm-rodape", "copy": ["Total dos pedidos filtrados"] }
   ],

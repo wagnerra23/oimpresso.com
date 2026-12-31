@@ -630,11 +630,11 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
   };
 
   const opcoesDestino = [
-    ...locais.map((l) => ({ valor: `loc:${l.id}`, rotulo: l.id === venda.location_id ? `${l.nome} (local da venda)` : l.nome })),
+    ...locais.map((l) => ({ valor: `loc:${l.id}`, rotulo: l.id === venda.location_id ? `${l.nome} (loja da venda)` : l.nome })),
     { valor: PERDA, rotulo: 'Perdas' },
   ];
   if (recebeAqui === null && !locais.some((l) => l.id === venda.location_id)) {
-    opcoesDestino.unshift({ valor: localDaVenda, rotulo: `${venda.local ?? 'Local da venda'} (local da venda)` });
+    opcoesDestino.unshift({ valor: localDaVenda, rotulo: `${venda.local ?? 'Loja da venda'} (loja da venda)` });
   }
   const nomeDestino = (valor: string) => opcoesDestino.find((o) => o.valor === valor)?.rotulo ?? '—';
   // UC-VLOJ-808: o laudo "Avariado" leva para Perdas qualquer que seja o depósito; a conferência diz o que vai acontecer.

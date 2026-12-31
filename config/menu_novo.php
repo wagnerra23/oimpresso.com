@@ -19,11 +19,12 @@
 |   busca  palavras que a pessoa digita e não estão no nome, da mais própria para a menos
 |   abre_filha  o endereço da mãe abre uma das filhas: a segunda linha começa por elas, sem "Todas"
 |   propria  nome da própria tela na segunda linha (sem ele, "Todas")
+|   tambem  outros começos de endereço que são desta aba: a ficha que a tela abre e que mora em outro caminho
 |   abre   onde a tela para depois do redirecionamento, para a barra marcar a aba certa
 |   caminho  o mesmo endereço sem a consulta também a prova (as abas de uma tela só)
-|   prova  endereço de hoje que a prova   junto   endereço publicado que prova o módulo
+|   prova  endereço de hoje que a prova   junto   endereço publicado que prova o módulo (lista: qualquer um deles)
 |   ou     endereço de hoje com o mesmo papel: vale quando o primeiro não existe na empresa e, quando existe,
-|          não ganha outra aba (a busca acha o nome dele aqui)
+|          não ganha outra aba (a busca acha o nome dele aqui). `ou_so`: `junto` e `pede` só dele, se o menu de hoje não o publica
 |   pede   permissão a mais, para tela sem `prova` e para a que o menu de hoje mostra a quem a rota barra.
 |          Lista em E; `a|b` = uma das duas permissões; `funcao:area.chave` = função ligada na empresa;
 |          `chave:nome` = feature flag ligada para a empresa; `contas:todas` = vê todas as contas do Financeiro (US-FIN-102); `administrador` = administrador da empresa
@@ -31,11 +32,12 @@
 */
 
 return [
-    // Chave por empresa (tabela empresa_funcoes). Nasce desligada.
+    // O menu por ramo é o de todas as empresas (ADR 0515). Esta chave (tabela empresa_funcoes) devolve o anterior a uma empresa, e
+    // só a equipe a liga, pelo menu da conta. A chave antiga, `menu_por_ramo`, ficou gravada onde estava e não é mais lida.
     'funcoes' => [
-        'menu_por_ramo' => [
-            'rotulo' => 'Menu por ramo',
-            'ajuda' => 'Menu do lado com uma linha por assunto, abas em cima da tela, busca e barra no celular. O menu anterior continua a um clique.',
+        'menu_anterior' => [
+            'rotulo' => 'Menu anterior',
+            'ajuda' => 'A empresa volta ao menu de antes, em todas as telas e para todas as pessoas. Serve para nós, enquanto um defeito do menu novo é consertado.',
         ],
     ],
 
@@ -44,11 +46,12 @@ return [
         'grupos' => [
             ['chave' => 'cadastro', 'nome' => 'Cadastro', 'icone' => 'book-open', 'cor' => 202, 'lugares' => ['clientes', 'produtos']],
             ['chave' => 'comercial', 'nome' => 'Comercial', 'icone' => 'shopping-cart', 'cor' => 55, 'lugares' => ['crm', 'vendas', 'pdv', 'orcamento']],
+            // Como os outros ramos, logo abaixo do Comercial. Só tem o que sobra dos módulos de saúde (`sobras`).
+            ['chave' => 'saude', 'nome' => 'Saúde', 'icone' => 'heart-pulse', 'cor' => 340, 'lugares' => []],
             ['chave' => 'oficina', 'nome' => 'Oficina', 'icone' => 'wrench', 'cor' => 8, 'lugares' => ['patio', 'os_da_oficina', 'agenda_da_oficina', 'veiculos', 'gestao_da_oficina'], 'ramo' => 1],
             ['chave' => 'loja', 'nome' => 'Loja', 'icone' => 'store', 'cor' => 30, 'lugares' => ['balcao', 'trocas', 'promocoes', 'metas_da_loja', 'loja_online', 'rede_de_lojas'], 'ramo' => 3],
             ['chave' => 'juridico', 'nome' => 'Jurídico', 'icone' => 'scale', 'cor' => 115, 'lugares' => ['casos', 'prazos', 'quesitos', 'gestao_do_escritorio'], 'ramo' => 1],
             ['chave' => 'servico', 'nome' => 'Serviço', 'icone' => 'life-buoy', 'cor' => 8, 'lugares' => ['chamados_do_servico', 'equipe'], 'ramo' => 1],
-            ['chave' => 'saude', 'nome' => 'Saúde', 'icone' => 'heart-pulse', 'cor' => 340, 'lugares' => []],
             ['chave' => 'restaurante', 'nome' => 'Restaurante', 'icone' => 'utensils', 'cor' => 30, 'lugares' => []],
             ['chave' => 'producao', 'nome' => 'Produção', 'icone' => 'factory', 'cor' => 8, 'lugares' => ['ordens_de_servico', 'producao', 'instalacao', 'pontos', 'fabricacao', 'assistencia']],
             ['chave' => 'financas', 'nome' => 'Finanças', 'icone' => 'wallet', 'cor' => 145, 'lugares' => ['caixa', 'financeiro', 'banco', 'cobranca_recorrente']],
@@ -93,15 +96,20 @@ return [
         ],
     ],
 
-    // Item do menu de hoje sem lugar aqui: primeiro trecho do endereço => grupo. Sem linha, vale o grupo do item; sem
-    // grupo, Sistema.
+    // Item do menu de hoje sem lugar aqui: começo do endereço (um ou dois trechos) => [grupo, ícone]. Dentro do grupo, a ordem é a desta
+    // lista. Sem linha, vale o grupo do item, com o ícone dele, no fim; sem grupo, Sistema.
     'sobras' => [
-        'modules' => 'restaurante', 'bookings' => 'restaurante',
-        'pacientes' => 'saude', 'medicina' => 'saude', 'psicologia' => 'saude', 'nutricao' => 'saude',
-        'educacao-fisica' => 'saude', 'servico-social' => 'saude', 'terapia-ocupacional' => 'saude', 'linha-cuidado' => 'saude',
-        'expenses' => 'financas', 'expense-categories' => 'financas', 'account' => 'financas',
-        'backup' => 'plataforma', 'modulos' => 'plataforma', 'officeimpresso' => 'plataforma', 'governance' => 'plataforma',
-        'forja' => 'plataforma', 'superadmin' => 'plataforma', 'cms' => 'plataforma', 'connector' => 'plataforma', 'suporte' => 'plataforma',
+        'clinica' => ['saude', 'stethoscope'], 'pacientes' => ['saude', 'user-round'], 'fisio' => ['saude', 'activity'],
+        'linha-cuidado' => ['saude', 'route'], 'medicina' => ['saude', 'stethoscope'], 'psicologia' => ['saude', 'brain'],
+        'nutricao' => ['saude', 'apple'], 'educacao-fisica' => ['saude', 'dumbbell'], 'servico-social' => ['saude', 'hand-heart'],
+        'terapia-ocupacional' => ['saude', 'hand'], 'nucleo-paciente' => ['saude', 'inbox'], 'diagnostico-fibro' => ['saude', 'clipboard-check'],
+        'associacoes' => ['rede', 'building-2'], 'captacao' => ['rede', 'hand-coins'], 'meus-direitos' => ['rede', 'scale'], 'juridico' => ['rede', 'briefcase'],
+        'juridico/escritorio' => ['juridico', 'scale'],
+        'modules' => ['restaurante', 'utensils'], 'bookings' => ['restaurante', 'calendar-days'],
+        'expenses' => ['financas', 'receipt'], 'expense-categories' => ['financas', 'tags'], 'account' => ['financas', 'landmark'],
+        'superadmin' => ['plataforma', 'shield-alert'], 'governance' => ['plataforma', 'shield-check'], 'forja' => ['plataforma', 'kanban'],
+        'suporte' => ['plataforma', 'life-buoy'], 'connector' => ['plataforma', 'plug'], 'officeimpresso' => ['plataforma', 'monitor'],
+        'cms' => ['plataforma', 'panels-top-left'], 'modulos' => ['plataforma', 'blocks'], 'backup' => ['plataforma', 'database-backup'],
     ],
     'grupo_do_modulo' => ['vender' => 'comercial', 'crm' => 'comercial', 'operar' => 'producao', 'office' => 'comercial', 'fin' => 'financas', 'rh' => 'pessoas', 'ia' => 'gestao'],
 
@@ -184,7 +192,7 @@ return [
             ['Nova conversa', '/atendimento?new=1'],
         ]],
         'clientes' => ['nome' => 'Clientes', 'icone' => 'users', 'telas' => [
-            ['Clientes', '/cliente', 'prova' => '/contacts?type=all', 'pede' => ['customer.view|customer.view_own']],
+            ['Clientes', '/cliente', 'prova' => '/contacts?type=all', 'pede' => ['customer.view|customer.view_own'], 'tambem' => ['/contacts']],
             ['Grupos', '/customer-group', 'junto' => '/contacts?type=all', 'pede' => ['customer.view']],
             ['Mapa', '/contacts/map', 'junto' => '/contacts?type=all', 'pede' => ['customer.view']],
             ['Importar', '/contacts/import', 'junto' => '/contacts?type=all', 'pede' => ['customer.create'], 'mais' => true],
@@ -192,7 +200,7 @@ return [
             ['Novo cliente', '/contacts/create', 'junto' => '/contacts?type=all', 'pede' => ['customer.create'], 'busca' => ['cadastrar cliente']],
         ]],
         'produtos' => ['nome' => 'Produtos', 'icone' => 'package', 'telas' => [
-            ['Produtos', '/products', 'busca' => ['estoque']],
+            ['Produtos', '/products', 'busca' => ['estoque'], 'tambem' => ['/opening-stock', '/vendas/saldo-nas-lojas']],
             ['Preços', '/update-product-price', 'busca' => ['tabela de preço', 'reajuste', 'aumentar preço']],
             ['Etiquetas', '/labels/show'],
             ['Etiquetas de roupa', '/vestuario/etiquetas'],
@@ -213,7 +221,7 @@ return [
         ]],
         'crm' => ['nome' => 'CRM', 'icone' => 'user-plus', 'telas' => [
             ['Painel', '/crm/dashboard'],
-            ['Funil', '/crm/funil'],
+            ['Funil', '/crm/funil', 'tambem' => ['/crm/negocios']],
             ['Leads', '/crm/leads'],
             ['Acompanhamentos', '/crm/follow-ups'],
             ['Propostas', '/crm/proposals'],
@@ -236,7 +244,7 @@ return [
             ['Orçamentos', '/sells/quotations'],
             ['Rascunhos', '/sells/drafts'],
             ['Pedidos', '/sales-order'],
-            ['Devoluções', '/vendas/devolucoes', 'busca' => ['troca', 'trocar produto', 'devolver', 'estorno'], 'dentro' => [
+            ['Devoluções', '/vendas/devolucoes', 'busca' => ['troca', 'trocar produto', 'devolver', 'estorno'], 'tambem' => ['/sell-return'], 'dentro' => [
                 ['Envios ao fabricante', '/vendas/devolucoes/rma', 'junto' => '/vendas/devolucoes', 'pede' => ['access_sell_return']],
                 ['Por causa', '/vendas/devolucoes/por-causa', 'junto' => '/vendas/devolucoes', 'pede' => ['access_sell_return']],
                 ['Motivos e depósitos', '/vendas/devolucoes/configuracao', 'junto' => '/vendas/devolucoes', 'pede' => ['access_sell_return', 'business_settings.access']],
@@ -270,7 +278,7 @@ return [
             ['Autoatendimento', '/loja/autoatendimento/painel', 'mais' => true],
         ]],
         'trocas' => ['nome' => 'Trocas e devoluções', 'icone' => 'refresh-ccw', 'telas' => [
-            ['Devoluções', '/vendas/devolucoes', 'busca' => ['troca', 'trocar produto', 'devolver', 'estorno'], 'dentro' => [
+            ['Devoluções', '/vendas/devolucoes', 'busca' => ['troca', 'trocar produto', 'devolver', 'estorno'], 'tambem' => ['/sell-return'], 'dentro' => [
                 ['Envios ao fabricante', '/vendas/devolucoes/rma', 'junto' => '/vendas/devolucoes', 'pede' => ['access_sell_return']],
                 ['Por causa', '/vendas/devolucoes/por-causa', 'junto' => '/vendas/devolucoes', 'pede' => ['access_sell_return']],
                 ['Motivos e depósitos', '/vendas/devolucoes/configuracao', 'junto' => '/vendas/devolucoes', 'pede' => ['access_sell_return', 'business_settings.access']],
@@ -333,7 +341,9 @@ return [
             ['Gestão', '/oficina-auto/gestao', 'antes' => ['Números da oficina', 'Equipe', 'Peças', 'Frota', 'Serviços prontos', 'Automação']],
         ]],
         'casos' => ['nome' => 'Casos', 'icone' => 'briefcase', 'telas' => [
-            ['Casos', '/juridico/escritorio'],
+            ['Casos', '/juridico/escritorio', 'busca' => ['processo', 'ação judicial', 'cliente do escritório']],
+        ], 'acoes' => [
+            ['Novo caso', '/juridico/escritorio?novo=1', 'caminho' => true, 'busca' => ['abrir caso', 'novo processo']],
         ]],
         'prazos' => ['nome' => 'Prazos', 'icone' => 'alarm-clock', 'telas' => [
             ['Prazos', '/juridico/escritorio/prazos'],
@@ -419,7 +429,7 @@ return [
         ]],
         'caixa' => ['nome' => 'Caixa', 'icone' => 'wallet', 'telas' => [
             ['Caixa do turno', '/financeiro/caixa', 'busca' => ['sangria', 'suprimento', 'fechar o caixa']],
-            ['Caixa do dia', '/vendas/caixa', 'junto' => '/sells', 'pede' => ['direct_sell.view|view_own_sell_only|view_commission_agent_sell']],
+            ['Caixa do dia', '/vendas/caixa', 'junto' => '/sells', 'pede' => ['direct_sell.view|view_own_sell_only|view_commission_agent_sell'], 'tambem' => ['/cash-register']],
             ['Fechamento do dia', '/loja/fechamento'],
         ]],
         'financeiro' => ['nome' => 'Financeiro', 'icone' => 'circle-dollar-sign', 'telas' => [
@@ -446,7 +456,7 @@ return [
         'banco' => ['nome' => 'Banco', 'icone' => 'landmark', 'telas' => [
             ['Extrato', '/financeiro/extrato'],
             ['Conciliação', '/financeiro/conciliacao'],
-            ['Contas bancárias', '/financeiro/contas-bancarias', 'busca' => ['conta', 'conta corrente', 'boleto']],
+            ['Contas bancárias', '/financeiro/contas-bancarias', 'busca' => ['conta', 'conta corrente', 'boleto'], 'tambem' => ['/account']],
         ]],
         'cobranca_recorrente' => ['nome' => 'Cobrança recorrente', 'icone' => 'repeat', 'telas' => [
             ['Assinaturas', '/recurring-billing'],
@@ -460,7 +470,7 @@ return [
         'fiscal' => ['nome' => 'Fiscal', 'icone' => 'file-text', 'telas' => [
             ['Notas fiscais', '/fiscal'],
             ['NF-e e NFC-e', '/fiscal/nfe', 'busca' => ['emitir nota', 'nota fiscal', 'cancelar nota', 'carta de correção', 'cupom']],
-            ['NFS-e', '/fiscal/nfse', 'busca' => ['nota de serviço', 'emitir nota']],
+            ['NFS-e', '/fiscal/nfse', 'busca' => ['nota de serviço', 'emitir nota'], 'tambem' => ['/nfse']],
             ['MDF-e e CT-e', '/fiscal/transporte'],
             ['A transmitir', '/fiscal/rascunhos'],
             ['Notas recebidas', '/fiscal/dfe', 'busca' => ['xml', 'manifestação']],
@@ -473,12 +483,13 @@ return [
             ['Emitir NFS-e', '/nfse/emitir', 'junto' => '/fiscal/nfse', 'pede' => ['nfse.emit'], 'busca' => ['emitir nota']],
         ]],
         'compras' => ['nome' => 'Compras', 'icone' => 'shopping-bag', 'telas' => [
-            ['Compras', '/compras', 'ou' => '/purchases', 'busca' => ['nota de compra', 'entrada de mercadoria']],
+            // Quem tem a permissão antiga de compras e não a do módulo novo só abre a lista antiga, que o menu de hoje esconde dele.
+            ['Compras', '/compras', 'ou' => '/purchases', 'ou_so' => ['junto' => ['/purchases/create', '/purchase-return'], 'pede' => ['purchase.view|view_own_purchase']], 'busca' => ['nota de compra', 'entrada de mercadoria'], 'tambem' => ['/purchases']],
             ['Pedidos', '/purchase-order'],
             ['Requisições', '/purchase-requisition'],
             ['Cotações', '/compras/cotacoes'],
             ['Devoluções', '/purchase-return', 'pede' => ['purchase.view|purchase.create']],
-            ['Fornecedores', '/cliente?type=supplier', 'junto' => '/contacts?type=all', 'pede' => ['supplier.view|supplier.view_own'], 'busca' => ['fornecedor']],
+            ['Fornecedores', '/cliente?type=supplier', 'junto' => '/contacts?type=all', 'pede' => ['supplier.view|supplier.view_own'], 'busca' => ['fornecedor'], 'tambem' => ['/contacts']],
             ['Entrada pelo XML', '/loja/entrada-xml'],
             ['Qualidade no recebimento', '/loja/qualidade'],
             ['Controles', '/suprimentos/compras'],
@@ -578,10 +589,10 @@ return [
                 ['Mais vendidos', '/reports/trending-products'],
                 ['Itens', '/reports/items-report'],
                 ['Compras por produto', '/reports/product-purchase-report'],
-                ['Vendas por produto', '/reports/product-sell-report'],
+                ['Vendas por produto', '/reports/product-sell-report', 'tambem' => ['/reports/product-sell-report-with-purchase', '/reports/product-sell-grouped-report', '/reports/product-sell-grouped-by']],
                 ['Vendedores', '/reports/sales-representative-report', 'busca' => ['vendas por vendedor', 'comissão']],
                 ['Mesas', '/reports/table-report'],
-                ['Atendentes', '/reports/service-staff-report'],
+                ['Atendentes', '/reports/service-staff-report', 'tambem' => ['/reports/service-staff-line-orders']],
             ]],
             ['Estoque', null, 'dentro' => [
                 ['Saldo', '/reports/stock-report', 'busca' => ['posição de estoque', 'estoque']],
@@ -607,9 +618,9 @@ return [
         ]],
         'configuracoes' => ['nome' => 'Configurações', 'icone' => 'settings', 'telas' => [
             ['Empresa', '/business/settings', 'busca' => ['logo', 'logotipo', 'cnpj', 'dados da empresa', 'lote']],
-            ['Locais', '/business-location', 'busca' => ['filial', 'loja', 'endereço']],
+            ['Lojas', '/business-location', 'busca' => ['filial', 'loja', 'endereço']],
             ['Regras da loja', '/loja/regras'],
-            ['Notas e recibos', '/invoice-schemes', 'busca' => ['modelo de recibo', 'cupom', 'numeração']],
+            ['Notas e recibos', '/invoice-schemes', 'tambem' => ['/invoice-layouts'], 'busca' => ['modelo de recibo', 'cupom', 'numeração']],
             ['Avisos', '/notification-templates', 'busca' => ['modelo de mensagem', 'email para o cliente']],
             ['Impressoras', '/printers', 'busca' => ['imprimir']],
             ['Código de barras', '/barcodes', 'mais' => true],
@@ -696,7 +707,7 @@ return [
             ['Dossiês', '/meus-direitos'],
             ['Simulador', '/meus-direitos/simulador'],
             ['Guia de direitos', '/meus-direitos/guia'],
-            ['Casos', '/juridico'],
+            ['Casos', '/juridico', 'busca' => ['processo']],
             ['Autorizações', '/juridico/autorizacoes', 'mais' => true],
             ['Relatório', '/juridico/relatorio', 'mais' => true],
         ]],

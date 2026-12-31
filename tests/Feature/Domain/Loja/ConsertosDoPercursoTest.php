@@ -160,7 +160,7 @@ it('UC-VLOJ-716 · resumo do turno: vendas 780,00, a crédito 0,00, vale-present
     $this->travel(1)->minutes();
 
     foreach (['/cash-register/register-details', '/cash-register/close-register'] as $url) { // o resumo e a tela de fechar o caixa
-        $r = $this->flushHeaders()->get($url)->assertOk();
+        $r = $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get($url)->assertOk();
         $turno = $r->viewData('register_details');
         $d = $r->viewData('details');
         expect([round((float) $turno->total_sale, 2), round((float) $turno->total_sem_venda, 2), round((float) $d['transaction_details']->total_sales, 2)])->toBe([780.0, 50.0, 780.0])
@@ -186,7 +186,7 @@ it('UC-VLOJ-717 · turno sem venda direta e sem vale: o resumo é o de antes, n�
         expect(($this->vender)($q, $total, $pago, ['is_direct_sale' => 0]))->toBeGreaterThan(0);
     }
     $antes = DB::table('transactions')->where('created_by', $this->pessoa->id)->where('type', 'sell')->where('status', 'final')->where('is_direct_sale', 0);
-    $r = $this->flushHeaders()->get('/cash-register/register-details')->assertOk();
+    $r = $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/cash-register/register-details')->assertOk();
     $d = $r->viewData('details');
     $t = $r->viewData('register_details');
     expect((float) $d['transaction_details']->total_sales)->toBe((float) $antes->sum('final_total'))->toBe(300.0)
@@ -201,7 +201,7 @@ it('UC-VLOJ-717 · turno sem venda direta e sem vale: o resumo é o de antes, n�
     CashRegister::create(['business_id' => $this->biz, 'location_id' => $this->loja, 'user_id' => $outra->id, 'status' => 'open']);
     expect(($this->vender)([2 => 1], 100, ['cash' => 100]))->toBeGreaterThan(0);
     CaixaDaLoja::entrar($this, $this->pessoa);
-    expect((float) $this->flushHeaders()->get('/cash-register/register-details')->viewData('details')['transaction_details']->total_sales)->toBe(300.0);
+    expect((float) $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/cash-register/register-details')->viewData('details')['transaction_details']->total_sales)->toBe(300.0);
 });
 
 it('UC-VLOJ-719 · na troca dá para dizer que não serviu ou que a cliente não gostou; o que já estava gravado e o relatório seguem iguais', function () {

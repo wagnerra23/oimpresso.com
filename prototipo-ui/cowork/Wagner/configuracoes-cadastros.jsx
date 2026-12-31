@@ -217,7 +217,7 @@ function Locais({ A, aviso, carregando }) {
   const ordens = [
     { v:"nome", l:"nome", cmp:(a, b) => a.nome.localeCompare(b.nome) },
     { v:"cidade", l:"cidade", cmp:(a, b) => a.cidade.localeCompare(b.cidade) },
-    { v:"ref", l:"ID do local", cmp:(a, b) => a.ref.localeCompare(b.ref) },
+    { v:"ref", l:"ID da loja", cmp:(a, b) => a.ref.localeCompare(b.ref) },
   ];
   // Produção (locaisDoNegocio): a lista só traz os locais de permitted_locations(); sem access_all_locations,
   // só os liberados por permissão direta (location.<id>). Aqui ninguém tem permissão direta simulada.
@@ -229,12 +229,12 @@ function Locais({ A, aviso, carregando }) {
   // Cadastro novo como o create.blade.php: País = Brasil e todas as formas de pagamento ligadas, sem conta.
   const novoLocal = () => setForm({ pais:"Brasil", pagamentos:Object.fromEntries(FORMAS.map((f) => [f, ""])) });
   U().useAtalhos?.({ busca:g.busca, onNovo:A.pode("business_settings.access") ? novoLocal : null });
-  if (!A.pode("business_settings.access")) return <SemPerm frase="Locais comerciais pede `business_settings.access` — a mesma permissão da Configuração da empresa. O legado não separa as duas." />;
+  if (!A.pode("business_settings.access")) return <SemPerm frase="Lojas pede `business_settings.access` — a mesma permissão da Configuração da empresa. O legado não separa as duas." />;
   const podeEditar = true; // no legado, quem vê a lista tem a mesma permissão de criar e editar
   const limite = A.plano.locais;
 
   const cols = [
-    { key:"nome", label:"Nome", width:220 }, { key:"ref", label:"ID do local", width:110 },
+    { key:"nome", label:"Nome", width:220 }, { key:"ref", label:"ID da loja", width:110 },
     { key:"marco", label:"Ponto de referência", width:180 }, { key:"cidade", label:"Cidade", width:130 },
     { key:"cep", label:"CEP", width:100 }, { key:"uf", label:"UF", width:60 },
     { key:"tabela", label:"Tabela de preço", width:130 }, { key:"esquema", label:"Numeração", width:120 },
@@ -259,19 +259,19 @@ function Locais({ A, aviso, carregando }) {
     const faltam = OBRIG_LOCAL.filter(([k]) => !String(f[k] || "").trim()).map(([, l]) => l);
     if (faltam.length) { aviso(`Preencha: ${faltam.join(", ")}.`); return; }
     const dupe = g.itens.some((i) => i.ref && f.ref && i.ref === f.ref && i.id !== f.id);
-    if (dupe) { aviso(`O ID ${f.ref} já está em outro local.`); return; }
-    if (f.id) { g.setItens(g.itens.map((i) => i.id === f.id ? { ...i, ...f } : i)); aviso(`Local ${f.nome} atualizado.`); }
+    if (dupe) { aviso(`O ID ${f.ref} já está em outra loja.`); return; }
+    if (f.id) { g.setItens(g.itens.map((i) => i.id === f.id ? { ...i, ...f } : i)); aviso(`Loja ${f.nome} atualizada.`); }
     else {
       const ref = f.ref || "BL" + String(g.itens.length + 1).padStart(4, "0");
       g.setItens([...g.itens, { ...f, id:Date.now(), ativo:true, ref, pagamentos:f.pagamentos || {} }]);
-      aviso(`Local cadastrado — a permissão location.${g.itens.length + 1} passou a existir nas Funções.`);
+      aviso(`Loja cadastrada — a permissão location.${g.itens.length + 1} passou a existir nas Funções.`);
     }
     setForm(null);
   };
 
   const secoes = [
     { t:"Identificação", campos:[
-      { k:"nome", l:"Nome" }, { k:"ref", l:"ID do local" },
+      { k:"nome", l:"Nome" }, { k:"ref", l:"ID da loja" },
       { k:"razao", l:"Razão social", w:true }, { k:"fantasia", l:"Nome fantasia", w:true },
       { k:"cnpj", l:"CNPJ" }, { k:"ie", l:"Inscrição estadual" }, { k:"im", l:"Inscrição municipal" }] },
     { t:"Endereço", campos:[
@@ -299,21 +299,21 @@ function Locais({ A, aviso, carregando }) {
   return (
     <>
       <Grade g={g} cols={cols} linhas={linhas} carregando={carregando} altura={300}
-        placeholder="Buscar local, cidade, CNPJ ou ID  ·  /" ordens={ordens}
+        placeholder="Buscar loja, cidade, CNPJ ou ID  ·  /" ordens={ordens}
         novo={podeEditar ? novoLocal : null} novoLabel="Adicionar"
-        vazioTitulo={todos ? "Nenhum local cadastrado" : "Nenhum local que você possa ver"}
-        vazioDesc={todos ? "Todo documento sai por um local — cadastre a matriz primeiro." : "Sem acesso a todos os locais, a lista mostra só os liberados para você."}
-        loteAcoes={podeEditar ? (sel) => [{ label:"Exportar seleção", onSelect:() => aviso(`${sel.length} locais exportados.`) }] : null} />
+        vazioTitulo={todos ? "Nenhuma loja cadastrada" : "Nenhuma loja que você possa ver"}
+        vazioDesc={todos ? "Todo documento sai por uma loja — cadastre a matriz primeiro." : "Sem acesso a todas as lojas, a lista mostra só as liberadas para você."}
+        loteAcoes={podeEditar ? (sel) => [{ label:"Exportar seleção", onSelect:() => aviso(`${sel.length} lojas exportadas.`) }] : null} />
 
       <div className="hrm-note-ds">
-        <Nota tone={g.itens.length >= limite ? "warn" : "info"} title={g.itens.length >= limite ? "Cota da assinatura" : "Local não se exclui — se desativa"}>
+        <Nota tone={g.itens.length >= limite ? "warn" : "info"} title={g.itens.length >= limite ? "Cota da assinatura" : "Loja não se exclui — se desativa"}>
           {g.itens.length >= limite
-            ? <>O legado barra o cadastro em <code>ModuleUtil::isQuotaAvailable('locations')</code>: a cota do pacote <b>{A.plano.nome}</b> é de {limite} {limite === 1 ? "local" : "locais"} e você tem {g.itens.length}. Pra abrir outro,{" "}<button className="cfg-link" onClick={() => go("cfg-pacote")}>troque de pacote</button>.</>
-            : <><code>BusinessLocationController::destroy()</code> está vazio no <code>main</code> — não existe excluir local, só ativar e desativar. Cada local guarda CNPJ, IE e IM próprios, e criar um novo cria também a permissão <code>location.&lt;id&gt;</code> que aparece nas Funções. Você usa {g.itens.length} de {limite} {limite === 1 ? "local" : "locais"} da cota do pacote {A.plano.nome}.</>}
+            ? <>O legado barra o cadastro em <code>ModuleUtil::isQuotaAvailable('locations')</code>: a cota do pacote <b>{A.plano.nome}</b> é de {limite} {limite === 1 ? "loja" : "lojas"} e você tem {g.itens.length}. Pra abrir outro,{" "}<button className="cfg-link" onClick={() => go("cfg-pacote")}>troque de pacote</button>.</>
+            : <><code>BusinessLocationController::destroy()</code> está vazio no <code>main</code> — não existe excluir loja, só ativar e desativar. Cada loja guarda CNPJ, IE e IM próprios, e criar uma nova cria também a permissão <code>location.&lt;id&gt;</code> que aparece nas Funções. Você usa {g.itens.length} de {limite} {limite === 1 ? "loja" : "lojas"} da cota do pacote {A.plano.nome}.</>}
         </Nota>
       </div>
 
-      {form && <Painel titulo={form.id ? `Editar ${form.nome}` : "Adicionar local comercial"}
+      {form && <Painel titulo={form.id ? `Editar ${form.nome}` : "Adicionar loja"}
         sub="business_location/create.blade.php" inicial={form} secoes={secoes} extra={destaques} somenteLeitura={!podeEditar}
         onFechar={() => setForm(null)} onSalvar={salvar} />}
 
@@ -325,7 +325,7 @@ function Locais({ A, aviso, carregando }) {
         return (
           <Drawer title={`Formas de pagamento — ${detalhe.nome}`} sub="default_payment_accounts" onClose={() => setDetalhe(null)}
             footer={<button className="os-btn ghost" onClick={() => setDetalhe(null)}>Fechar</button>}>
-            <Sec title="O que o caixa aceita neste local">
+            <Sec title="O que o caixa aceita nesta loja">
               <FormasPagto valores={detalhe.pagamentos} travado onChange={() => {}} />
             </Sec>
           </Drawer>);
@@ -360,7 +360,7 @@ function ReciboDoLocal({ local, onFechar, onSalvar }) {
             opcoes={P0.map((p) => ({ v:p.nome, l:p.nome }))} />}
         </div>
       </Sec>
-      <Sec title="Documento deste local">
+      <Sec title="Documento desta loja">
         <div className="hrm-campos">
           <Escolha label="Layout da fatura" valor={f.layoutVenda} onChange={set("layoutVenda")} opcoes={LAY0.map((l) => ({ v:l.nome, l:l.nome }))} />
           <Escolha label="Esquema de numeração" valor={f.esquema} onChange={set("esquema")} opcoes={E0.map((e) => ({ v:e.nome, l:e.nome }))} />
@@ -368,7 +368,7 @@ function ReciboDoLocal({ local, onFechar, onSalvar }) {
       </Sec>
       {Nota && <div className="hrm-note-ds"><Nota tone="info" title="Em demonstração só navegador">
         O <code>LocationSettingsController::updateSettings</code> força <code>receipt_printer_type = browser</code> quando
-        <code> APP_ENV=demo</code>, e exige também <code>can_access_this_location</code> — gerente de uma filial não mexe na outra.
+        <code> APP_ENV=demo</code>, e exige também <code>can_access_this_location</code> — gerente de uma loja não mexe na outra.
       </Nota></div>}
     </Drawer>
   );
@@ -480,7 +480,7 @@ function Fatura({ A, aviso, carregando }) {
               <section key={l.id} className="hrm-card">
                 <h3>{l.nome} {l.padrao ? <Pad /> : null}</h3>
                 <p className="cfg-p">{l.design}</p>
-                <dl className="hrm-kv"><dt>Usado em</dt><dd>{l.locais && l.locais !== "—" ? l.locais : "Nenhum local usa este layout"}</dd></dl>
+                <dl className="hrm-kv"><dt>Usado em</dt><dd>{l.locais && l.locais !== "—" ? l.locais : "Nenhuma loja usa este layout"}</dd></dl>
                 <div className="cfg-acoes">
                   {acaoBtn(podeEditar ? "Abrir editor" : "Ver layout", () => setEditor(l))}
                   {podeEditar && !l.padrao && acaoBtn("Excluir", () => setExcluir({ tipo:"layout", item:l }), "ghost")}
@@ -790,7 +790,7 @@ function Servicos({ A, aviso, carregando }) {
         vazioTitulo="Nenhum tipo de serviço" vazioDesc="Retirada, entrega e montagem entram aqui — a venda escolhe qual é." />
       <div className="hrm-note-ds">
         <Nota tone="warn" title="Dois achados do TypesOfServiceController">
-          O preço por local vai em <code>location_price_group</code> (JSON): o <code>update()</code> faz
+          O preço por loja vai em <code>location_price_group</code> (JSON): o <code>update()</code> faz
           <code> json_encode</code>, o <code>store()</code> <b>não</b> — tipo criado agora grava o campo torto. E não há
           FormRequest: nome vazio passa pelo servidor. O bloqueio de nome vazio aqui é da tela, não do backend.
         </Nota>
@@ -806,7 +806,7 @@ function Servicos({ A, aviso, carregando }) {
         secoes={[
           { t:"Identificação", campos:[{ k:"nome", l:"Nome" }, { k:"desc", l:"Descrição", t:"texto" }] },
           { t:"Cobrança", campos:[{ k:"tipoTaxa", l:"Tipo da taxa", t:"sel", o:["Fixo", "Percentual"] }, { k:"taxa", l:"Taxa de embalagem" }] },
-          { t:"Preço por local", campos:[
+          { t:"Preço por loja", campos:[
             { k:"pMatriz", l:"Matriz — tabela de preço", t:"sel", o:["Varejo", "Atacado", "Corporativo"] },
             { k:"pOficina", l:"Oficina — tabela de preço", t:"sel", o:["Varejo", "Atacado", "Corporativo"] }] },
         ]} />}
@@ -838,7 +838,7 @@ function Pacote({ A, carregando }) {
             <dt>Pacote</dt><dd>{A.plano.nome}</dd>
             <dt>Vence em</dt><dd className="tabular">28/02/2027</dd>
             <dt>Usuários</dt><dd className="tabular">9 de {A.plano.usuarios}</dd>
-            <dt>Locais</dt><dd className="tabular">3 de {A.plano.locais}</dd>
+            <dt>Lojas</dt><dd className="tabular">3 de {A.plano.locais}</dd>
             <dt>Faturas no mês</dt><dd className="tabular">318 de ilimitado</dd>
           </dl>
         </section>

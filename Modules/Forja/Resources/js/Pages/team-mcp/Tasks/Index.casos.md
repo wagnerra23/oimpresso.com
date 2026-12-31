@@ -4,13 +4,15 @@ casos: Tarefas MCP · Backlog + Quadro + drawer · /team-mcp/tasks
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
-last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente das lanes PHP / Pest (Unit) e PHP / Pest (Forja · MySQL)"
+last_run: "2026-12-31"
+last_run_ci: "UC-TSK-01 a 08 com veredito pass em scripts/casos-test-results.json (gerado em 2026-12-31)"
 ---
 
 # Casos de uso — /team-mcp/tasks
 
 > **Status:** ✅ passa (provado por teste) · 🧪 em teste (Pest escrito, aguarda run verde) · ⬜ não verificado · ❌ quebrou.
+
+> **Revalidação 2026-12-31 (G-6).** Desde 2026-12-22 a tela mudou só no `layout`: o título virou "Equipe — Tarefas" e a trilha, "Equipe › Tarefas", com link para `/forja/trabalho` (#12994, #13314). O controller mudou em #13429: com a regra `so_dono_decide` ligada (nasce desligada), só o dono tira a tarefa de "esperando o dono", e os outros recebem 403. Esse caso é o UC-DEV-03, provado em [`DesenvolvimentoDefeitosTest.php`](../../../../../Tests/Feature/DesenvolvimentoDefeitosTest.php), que inclui o PATCH desta tela. UC-TSK-01 a 08 reconferidos: seguem valendo.
 
 > Os UC derivam do **contrato** — [`Index.charter.md`](Index.charter.md) (lei) + [`tasks-visual-comparison.md`](../../../../../../../memory/requisitos/TeamMcp/tasks-visual-comparison.md) (decisões [W] de 2026-06-16) + [ADR 0070](../../../../../../../memory/decisions/0070-jira-style-task-management-current-md-removed.md) + [SDD do hub](../../../../../../../memory/requisitos/TeamMcp/SDD-tela-hub-team-mcp-v1.0.md) (CU-TEAM-09) — **nunca** do `.tsx`. O `TasksAdminController` só confirma o comportamento. A tela nasceu Inertia: não há Blade nem Delphi para comparar ([SDD §0.2](../../../../../../../memory/requisitos/TeamMcp/SDD-tela-hub-team-mcp-v1.0.md)).
 >
@@ -72,4 +74,4 @@ Decisão [W] **D13** (2026-10-07, playbook Forja thread 14): *"responder 422"*. 
 ## Achado registrado — resolvido em 2026-10-09
 
 - **Transição proibida pelo FSM respondia 404, não 422.** Registrado aqui em 2026-10-07 como decisão [W] pendente; [W] decidiu **422** (D13) e virou o UC-TSK-08 acima. O controller agora devolve 404 só quando a task não existe.
-- ⚠️ **Resíduo declarado:** a tela (`Index.tsx`) ainda mostra *"Falha ao atualizar status."* para qualquer resposta que não seja 403 — ela não lê o `error` do corpo. O `.tsx` estava em `nao_toca` da thread 14; mostrar o motivo na tela fica para outra thread.
+- ⚠️ **Resíduo declarado:** a tela (`Index.tsx`) ainda mostra *"Falha ao atualizar status."* para qualquer resposta que não seja 403 — ela não lê o `error` do corpo. O `.tsx` estava em `nao_toca` da thread 14; mostrar o motivo na tela fica para outra thread. Reconferido em 2026-12-31: continua assim, e o 403 do UC-DEV-03 também perde o motivo (a tela diz *"Sem permissão para mover tasks."* em vez de *"Esta tarefa espera a decisão do dono da plataforma."*).

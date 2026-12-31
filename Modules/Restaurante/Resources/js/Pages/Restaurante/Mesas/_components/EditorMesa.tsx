@@ -50,14 +50,14 @@ export default function EditorMesa({ mesa, locais, onClose }: { mesa: Mesa | nul
           <SheetHeader>
             <SheetTitle>{mesa ? `Editar ${mesa.nome}` : 'Nova mesa'}</SheetTitle>
             <SheetDescription>
-              {mesa ? `Local do negócio: ${mesa.local}. O local não muda depois de criada.` : 'Nome e local são obrigatórios.'}
+              {mesa ? `Loja: ${mesa.local}. A loja não muda depois de criada.` : 'Nome e loja são obrigatórios.'}
             </SheetDescription>
           </SheetHeader>
           <div className="grid gap-4 px-4">
             {!mesa && (
-              <Campo id="mesa-location_id" rotulo="Local do negócio" obrigatorio erro={erros.location_id}>
+              <Campo id="mesa-location_id" rotulo="Loja" obrigatorio erro={erros.location_id}>
                 <Select value={local} onValueChange={setLocal}>
-                  <SelectTrigger id="mesa-location_id" {...invalido('location_id')}><SelectValue placeholder="Escolha o local" /></SelectTrigger>
+                  <SelectTrigger id="mesa-location_id" {...invalido('location_id')}><SelectValue placeholder="Escolha a loja" /></SelectTrigger>
                   <SelectContent>
                     {locais.map((l) => <SelectItem key={l.id} value={String(l.id)}>{l.nome}</SelectItem>)}
                   </SelectContent>

@@ -47,11 +47,39 @@ Status: ⬜ não verificado (aguarda o run do CI)
 - **Teste:** `tests/js/essentials-hoje-no-fuso-do-brasil.test.tsx` — `UC-ETDC-04` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
-## UC-ETDC-05 · O Calendário leva à tela de criar tarefa, só para quem pode criar `[must]`
+## UC-ETDC-05 · Criar a tarefa já ligada a uma OS `[must]`
+Status: 🧪 sem veredito
+- **Persona:** quem coordena o trabalho — a tarefa é de uma Ordem de Serviço.
+- **Aceite:** Dado uma OS da minha empresa · Quando crio a tarefa e escolho a OS · Então `os_tipo` e `os_id` ficam gravados. Sem escolher OS, a tarefa nasce avulsa, com os dois nulos.
+- **Teste:** `Modules/Essentials/Tests/Feature/TarefaLigadaAOsTest.php` — `UC-ETDC-05 · …`
+- **Regressão que defende:** US-ESS-024.
+
+## UC-ETDC-06 · OS de outra empresa ou sem acesso é recusada na rota `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** colaborador — não liga tarefa a OS que não pode ver, nem mandando o id direto.
+- **Aceite:** Quando envio o par de uma OS de outra empresa, sem a permissão dela, sem o pacote dela, inexistente, de origem desconhecida ou só metade do par · Então volta erro de campo e nada é gravado. Sem o módulo de Produção, a tarefa segue avulsa.
+- **Teste:** `Modules/Essentials/Tests/Feature/TarefaLigadaAOsTest.php` — `UC-ETDC-06 · …`
+- **Regressão que defende:** ADR 0093; a recusa vale no servidor, não só na lista da tela.
+
+## UC-ETDC-07 · A lista de OS traz só as em aberto que eu vejo, sem valor `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** colaborador — escolhe entre as OS do trabalho dele.
+- **Aceite:** Quando abro Nova tarefa · Então `ordens` traz as OS em aberto da minha empresa que passo no gate de ver; OS concluída e de outra empresa não vêm, e o valor da OS nunca sai. Quem não vê OS recebe lista vazia.
+- **Teste:** `Modules/Essentials/Tests/Feature/TarefaLigadaAOsTest.php` — `UC-ETDC-07 · …`
+- **Regressão que defende:** mesmo gate por origem da lista geral de Ordens de Serviço (UC-PCOS-04).
+
+## UC-ETDC-08 · Escolher a OS buscando pelo número ou cliente `[should]`
+Status: 🧪 sem veredito
+- **Persona:** quem cria a tarefa e lembra do cliente, não do número.
+- **Aceite:** Quando digito "clinica" · Então aparece a OS da "Clínica" e posso escolhê-la. Empresa sem OS em aberto não vê o campo.
+- **Teste:** `tests/js/essentials-os-da-tarefa.test.tsx` (Vitest do `Frontend / Vite build`) — `UC-ETDC-08 · …`
+- **Regressão que defende:** US-ESS-024.
+
+## UC-ETDC-09 · O Calendário leva à tela de criar tarefa, só para quem pode criar `[must]`
 Status: 🧪 sem veredito
 - **Persona:** quem está no Calendário e quer anotar uma tarefa.
 - **Aceite:** Dado o Calendário aberto · Quando tenho o pacote e `essentials.add_todos` · Então "Adicionar tarefa" é um link para `/essentials/todo/create` · E sem a permissão o botão não aparece.
-- **Teste:** `tests/Feature/Essentials/GuardPacotePermissaoTest.php` — `UC-ETDC-05 · …`
+- **Teste:** `tests/Feature/Essentials/GuardPacotePermissaoTest.php` — `UC-ETDC-09 · …`
 - **Regressão que defende:** o botão abria a rota numa janela da Blade, mas ela responde uma página inteira (Inertia).
 
 ---

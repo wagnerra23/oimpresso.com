@@ -200,7 +200,7 @@ function CartaoPacote({ p, onTrocar }: { p: Pacote; onTrocar?: () => void }) {
           <span className="text-xs text-muted-foreground">{p.gratis ? 'por' : '/'} {ciclo(p.intervalo_count, p.intervalo)}</span>
         </div>
         <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
-          <li>{limite(p.locais, 'local', 'locais', 'locais ilimitados')}</li>
+          <li>{limite(p.locais, 'loja', 'lojas', 'lojas ilimitadas')}</li>
           <li>{limite(p.usuarios, 'usuário', 'usuários', 'usuários ilimitados')}</li>
           <li>{limite(p.produtos, 'produto', 'produtos', 'produtos ilimitados')}</li>
           <li>{limite(p.faturas, 'fatura', 'faturas', 'faturas ilimitadas')}</li>

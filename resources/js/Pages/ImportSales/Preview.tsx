@@ -61,7 +61,7 @@ export default function ImportSalesPreview({
     const repetido = usados.find((v, i) => usados.indexOf(v) !== i);
     if (repetido) f.push(`Um campo não pode ser usado em duas colunas: ${rotuloDe[repetido] ?? repetido}.`);
     if (!data.group_by) f.push('Escolha por qual coluna agrupar as linhas em vendas.');
-    if (!data.location_id) f.push('Escolha o local do negócio.');
+    if (!data.location_id) f.push('Escolha a loja.');
     return f;
   }, [data, rotuloDe]);
 
@@ -97,14 +97,14 @@ export default function ImportSalesPreview({
                   <span>As linhas com o mesmo valor nessa coluna viram uma única venda.</span>
                 </Stack>
                 <Stack gap={1} align="stretch" className="text-xs text-muted-foreground">
-                  <span aria-hidden="true">Local do negócio *</span>
+                  <span aria-hidden="true">Loja *</span>
                   <Select value={data.location_id || undefined} onValueChange={(v) => setData('location_id', v)}>
-                    <SelectTrigger aria-label="Local do negócio"><SelectValue placeholder="Selecione" /></SelectTrigger>
+                    <SelectTrigger aria-label="Loja"><SelectValue placeholder="Selecione" /></SelectTrigger>
                     <SelectContent>
                       {opcoes(businessLocations).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  <span>A baixa de estoque das vendas acontece neste local.</span>
+                  <span>A baixa de estoque das vendas acontece nesta loja.</span>
                 </Stack>
               </FormGrid>
             </FormSection>

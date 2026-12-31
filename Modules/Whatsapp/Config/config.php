@@ -70,9 +70,9 @@ return [
         'daemon_url' => env('WHATSMEOW_DAEMON_URL', 'https://whatsapp-whatsmeow.oimpresso.com'),
         'api_key' => env('WHATSMEOW_API_KEY'),
         'hmac_secret' => env('WHATSMEOW_HMAC_SECRET'),
-        // Segredo compartilhado na URL do webhook (`?wh=`) — autentica o daemon
-        // WuzAPI que não consegue assinar HMAC nem mandar header. Hotfix incidente
-        // 2026-06-16 (recebimento parado pós-#2726). Não-spoofável (TLS-only).
+        // Segredo compartilhado na URL do webhook (`?wh=`), hotfix do incidente
+        // 2026-06-16. Substituído pela chave por canal (US-WA-338,
+        // `whatsapp:whatsmeow-segredo-webhook`); sai do .env quando o comando disser.
         'webhook_url_secret' => env('WHATSMEOW_WEBHOOK_URL_SECRET'),
         'request_timeout' => (int) env('WHATSMEOW_TIMEOUT', 15),
         // Janela (min) de "inbound recente" que o health-probe usa como prova de

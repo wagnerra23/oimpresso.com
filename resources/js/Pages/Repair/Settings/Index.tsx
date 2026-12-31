@@ -112,7 +112,7 @@ const GRUPOS_IMPRESSAO: { titulo: string; chaves: [string, string][] }[] = [
     chaves: [
       ['show_sr_no_in_label', 'IMEI / número de série'],
       ['show_brand_in_label', 'Marca e modelo'],
-      ['show_location_in_label', 'Local'],
+      ['show_location_in_label', 'Loja'],
       ['show_password_in_label', 'Senha do aparelho'],
     ],
   },

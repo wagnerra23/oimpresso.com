@@ -141,7 +141,7 @@ export function colunasDaLista({ visiveis, densa, permissions, contexto, aoEscol
   if (v('locais')) {
     out.push({
       id: 'locais',
-      header: 'Locais',
+      header: 'Lojas',
       enableSorting: false,
       meta: { width: 150 },
       cell: ({ row }) => comDica(row.original.locais.join(', ')),
