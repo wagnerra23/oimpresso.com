@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 // @covers-us US-SUPER-008
+// @covers-us US-WA-338
 
 use App\Backup\CopiaDeFora;
 use App\Notifications\AvisoDaLojaNotification;

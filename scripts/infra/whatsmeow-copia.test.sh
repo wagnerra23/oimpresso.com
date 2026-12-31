@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# @covers-us US-WA-338
 # Teste da cópia das sessões do WhatsApp para fora do CT 100 e do ensaio de restauração. O `ssh` é um dublê
 # que roda o whatsmeow-copia-receber.sh de verdade; cifra, bancos SQLite e pacote são reais. Sem rede.
 # Os grupos não dependem um do outro: rodam ao mesmo tempo e a saída é impressa em ordem.
