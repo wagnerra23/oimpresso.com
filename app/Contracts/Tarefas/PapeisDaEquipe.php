@@ -11,4 +11,7 @@ interface PapeisDaEquipe
 {
     /** A pessoa pode `fazer`, `decidir` ou `publicar`? Verdadeiro para todos com os papéis desligados. */
     public function pode(User $quem, string $papel): bool;
+
+    /** @return array<string, string>  quem pode receber uma tarefa: login => nome */
+    public function quemFaz(): array;
 }

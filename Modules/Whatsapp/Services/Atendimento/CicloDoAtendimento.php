@@ -40,6 +40,7 @@ final class CicloDoAtendimento
     /** O cliente escreveu, em tempo real (histórico reenviado não passa por aqui). */
     public function clienteEscreveu(Message $m, Carbon $quando, bool $anunciar = true): void
     {
+        $this->respostaDoChamado($m);
         $this->tentar('cliente_escreveu', $m, function () use ($m, $quando, $anunciar) {
             $biz = (int) $m->business_id;
             $conversaId = (int) $m->conversation_id;
@@ -69,6 +70,12 @@ final class CicloDoAtendimento
                 app(RotinaDoAtendimento::class)->foraDoHorario($biz, $conversa, $quando);
             }
         });
+    }
+
+    /** Separado do resto: um erro aqui não atrapalha o atendimento, nem o contrário. */
+    private function respostaDoChamado(Message $m): void
+    {
+        $this->tentar('resposta_do_chamado', $m, fn () => app(ChamadoDaConversa::class)->clienteEscreveu($m));
     }
 
     /**

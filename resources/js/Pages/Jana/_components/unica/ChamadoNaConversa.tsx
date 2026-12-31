@@ -10,7 +10,10 @@ import { tituloDoChamado } from './linhasDaLista';
 
 export default function ChamadoNaConversa({ c }: { c: MeuChamado }) {
   const aqui = useRef<HTMLDivElement>(null);
-  useEffect(() => aqui.current?.scrollIntoView?.({ block: 'nearest' }), [c.id]);
+  // Entre chaves: no Chrome novo `scrollIntoView` devolve uma promessa, e o React a chamaria como limpeza (tela branca).
+  useEffect(() => {
+    void aqui.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [c.id]);
   const pergunta = c.situacao === 'pergunta';
   const daEquipe = pergunta ? c.conversa.filter((m) => m.equipe).at(-1)?.texto : c.resposta;
 

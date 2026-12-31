@@ -316,6 +316,7 @@ class WhatsappServiceProvider extends ServiceProvider
         // US-WA-335: leem a configuração da empresa uma vez por pedido (scoped limpa entre jobs da fila).
         $this->app->scoped(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class);
         $this->app->scoped(\Modules\Whatsapp\Services\Atendimento\HorarioDeTrabalho::class);
+        $this->app->bind(\App\Contracts\Chamados\ConversaDoChamado::class, \Modules\Whatsapp\Services\Atendimento\ChamadoDaConversa::class);
         $this->app->bind(\App\Contracts\Chamados\PrazoDoChamado::class, \Modules\Whatsapp\Services\Recursos\PrazoDoChamadoDaEmpresa::class);
         $this->app->scoped(\Modules\Whatsapp\Services\Atendimento\Filas::class);
         // O assistente de ajuda fica por cima do assistente do ramo, seja qual for o módulo que o registrou.

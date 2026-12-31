@@ -4997,6 +4997,13 @@
       "desc": ""
     },
     {
+      "id": "component:Financeiro/CorrigirLigacaoMensalidadeCommand",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "CorrigirLigacaoMensalidadeCommand",
+      "desc": "financeiro:corrigir-ligacao-mensalidade --business=N faz a mensalidade importada apontar para a própria fatura, ou para nenhuma (US-FIN-058); simula por padrão, --apply grava e guarda a ligação antiga em metadata.ligacao_desfeita"
+    },
+    {
       "id": "component:Financeiro/CorrigirTipoLegadoCommand",
       "type": "component",
       "module": "Financeiro",
@@ -5142,6 +5149,13 @@
       "module": "Financeiro",
       "name": "RotinasController",
       "desc": "/financeiro/rotinas: lista, prévia e gravação das rotinas e consultas (US-FIN-100 a 105), cada uma desligada por empresa"
+    },
+    {
+      "id": "component:Financeiro/SoltarTituloImportadoCommand",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "SoltarTituloImportadoCommand",
+      "desc": "financeiro:soltar-titulo-importado --business=N tira do título importado a ligação com a venda errada (US-FIN-092); simula por padrão, --apply grava e guarda a ligação antiga em metadata.ligacao_desfeita"
     },
     {
       "id": "component:Financeiro/TituloAutoService",
@@ -17389,6 +17403,12 @@
     },
     {
       "from": "module:Financeiro",
+      "to": "component:Financeiro/CorrigirLigacaoMensalidadeCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
       "to": "component:Financeiro/CorrigirTipoLegadoCommand",
       "type": "hasComponent",
       "source": "contains"
@@ -17510,6 +17530,12 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/RotinasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/SoltarTituloImportadoCommand",
       "type": "hasComponent",
       "source": "contains"
     },
