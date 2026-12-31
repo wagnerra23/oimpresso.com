@@ -33,6 +33,8 @@ import {
 import MotivoDoNao from './MotivoDoNao';
 import JeitoNoCartao from './JeitoNoCartao';
 import CodigoNoWhatsapp from './CodigoNoWhatsapp';
+import { ChevronRight } from 'lucide-react';
+import { nomeLegivel } from '@/Lib/nome-legivel';
 import TopoDoCartao from './TopoDoCartao';
 import { useDecisao } from './useDecisao';
 
@@ -105,17 +107,17 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
 
       {m && escolhendo && <EscolhaDaPessoa tarefa={c.id} motivo={m.motivo ?? null} candidatos={m.candidatos ?? []} />}
       {m && !escolhendo && (
-        <div data-contract="mensagem-exata" className="rounded-[8px] bg-muted">
+        <div data-contract="mensagem-exata" className="overflow-hidden rounded-[8px] border border-border">
           {pronta || rascunho ? (
             <>
               {/* Para quem vai, separado do texto que sai: a pessoa confere um e depois o outro. */}
-              <p className="border-b border-border px-3.5 py-2 text-xs text-muted-foreground">
+              <p className="border-b border-border bg-muted px-3.5 py-2 text-xs text-muted-foreground">
                 {rascunho ? (
                   <span data-contract="rascunho-interno">{m.canal ?? 'Rascunho interno'}. Nada sai da empresa. Quem aplica é você.</span>
                 ) : (
                   <>
                     {m.canal} para {m.para_rotulo ? `${m.para_rotulo.toLowerCase()} ` : ''}
-                    <span className="font-medium text-foreground">{m.destinatario?.nome}</span>
+                    <span className="font-medium text-foreground">{nomeLegivel(m.destinatario?.nome ?? '')}</span>
                     {m.destinatario?.celular ? `, ${m.destinatario.celular}` : ''}
                     {m.tom && m.tom !== 'padrao' ? `, tom ${ROTULO_TOM[m.tom]?.toLowerCase() ?? m.tom}` : ''}
                   </>
@@ -164,8 +166,8 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
       )}
 
       {c.estado?.proximo && (
-        <p data-contract="proximo-passo" className="text-xs">
-          <span className="font-medium">Próximo passo:</span> {c.estado.proximo}
+        <p data-contract="proximo-passo" className="text-xs text-muted-foreground">
+          Próximo passo: {c.estado.proximo}
         </p>
       )}
 
@@ -196,7 +198,7 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
           />
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <Inline wrap gap={2} className="-mx-4 border-t border-border px-4 pt-3">
           <Button
             size="sm"
             disabled={!podeAprovar}
@@ -209,18 +211,23 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
               {editando ? 'Pronto' : 'Editar o texto'}
             </Button>
           )}
-          <Button size="sm" variant="outline" disabled={enviando} onClick={() => decidir('parquear')}>
+          <Button size="sm" variant="ghost" disabled={enviando} onClick={() => decidir('parquear')}>
             Deixar para depois
           </Button>
-          <Button size="sm" variant="ghost" disabled={enviando} onClick={() => setRecusando(true)}>
+          <Button size="sm" variant="ghost" className="text-muted-foreground sm:ml-auto" disabled={enviando} onClick={() => setRecusando(true)}>
             Recusar
           </Button>
-        </div>
+        </Inline>
       )}
 
-      <details data-contract="detalhes-do-cartao" className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer">Ver detalhes</summary>
-        <Stack gap={1} className="pt-1">
+      <details data-contract="detalhes-do-cartao" className="group text-xs text-muted-foreground">
+        <Inline asChild gap={1} className="w-fit cursor-pointer list-none hover:text-foreground [&::-webkit-details-marker]:hidden">
+          <summary>
+            <ChevronRight aria-hidden className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
+            Ver detalhes
+          </summary>
+        </Inline>
+        <Stack gap={1} className="pl-[18px] pt-1">
           {!recado && (
             <>
               <p>
@@ -234,25 +241,24 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
             {[ROTULO_OBJETIVO[c.objetivo] ?? c.objetivo, aviso, `${c.minutos} min do seu tempo`].filter(Boolean).join(' · ')}
           </p>
           {c.status === 'proposta' && <CodigoNoWhatsapp codigo={c.codigo} />}
+          {c.cliente_id && ACOES_DE_COBRANCA.includes(c.acao) && (
+            <Stack gap={0} data-contract="regras-do-cliente" className="pt-1">
+              <p>Regras para {nomeLegivel(c.cliente ?? 'este cliente')}</p>
+              <Inline wrap gap={3} className="mt-2">
+                <span className="text-muted-foreground">Tom das mensagens:</span>
+                <Segmented
+                  value={m?.tom ?? 'padrao'}
+                  onValueChange={(v) => regraCliente('tom', v)}
+                  options={Object.entries(ROTULO_TOM).map(([value, label]) => ({ value, label }))}
+                />
+                <Button size="sm" variant="outline" onClick={() => regraCliente('nao_cobrar', null)}>
+                  Não cobrar este cliente
+                </Button>
+              </Inline>
+            </Stack>
+          )}
         </Stack>
       </details>
-
-      {c.cliente_id && ACOES_DE_COBRANCA.includes(c.acao) && (
-        <details data-contract="regras-do-cliente" className="text-xs">
-          <summary className="cursor-pointer text-muted-foreground">Regras para {c.cliente ?? 'este cliente'}</summary>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <span className="text-muted-foreground">Tom das mensagens:</span>
-            <Segmented
-              value={m?.tom ?? 'padrao'}
-              onValueChange={(v) => regraCliente('tom', v)}
-              options={Object.entries(ROTULO_TOM).map(([value, label]) => ({ value, label }))}
-            />
-            <Button size="sm" variant="outline" onClick={() => regraCliente('nao_cobrar', null)}>
-              Não cobrar este cliente
-            </Button>
-          </div>
-        </details>
-      )}
     </Stack>
   );
 }

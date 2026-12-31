@@ -51,6 +51,13 @@ describe('UC-MOTOR-551: o cartão mostra o que decide primeiro', () => {
     expect(container.textContent).not.toContain('de atraso');
   });
 
+  it.each(nomes)('%s: nome em caixa alta fica legível; a mensagem não muda', (tela) => {
+    const { container } = telas[tela](cartao({ titulo: 'Cobrar PADARIA FICTÍCIA LTDA', mensagem: { ...MSG, texto: 'Olá, PADARIA FICTÍCIA!', destinatario: { nome: 'PADARIA FICTÍCIA', celular: null } } }));
+    expect(container.textContent).toContain('Cobrar Padaria Fictícia Ltda');
+    expect(container.textContent).toContain('WhatsApp para Padaria Fictícia');
+    expect(container.textContent).toContain('Olá, PADARIA FICTÍCIA!');
+  });
+
   it('Tarefas: chance, tempo e a conta da nota ficam em "Ver detalhes"; o próximo passo fica à vista', () => {
     const { container } = telas.Tarefas(cartao());
     const detalhes = container.querySelector('[data-contract="detalhes-do-cartao"]')!;

@@ -9,6 +9,7 @@ import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
 import CodigoNoWhatsapp from './CodigoNoWhatsapp';
 import MotivoDoNao from './MotivoDoNao';
+import { nomeLegivel } from '@/Lib/nome-legivel';
 import TopoDoCartao from './TopoDoCartao';
 import type { Cartao, MotivoRecusa } from './tipos';
 
@@ -62,11 +63,11 @@ export default function CartaoCelular({ c, envioLigado, motivos, texto, onTexto 
       <TopoDoCartao c={c} nivel="h2" />
 
       {m && (
-        <div data-contract="mensagem-exata" className="space-y-2 rounded-lg bg-muted p-3">
+        <div data-contract="mensagem-exata" className="space-y-2 rounded-[8px] border border-border p-3">
           {pronta ? (
             <>
               <p className="text-sm text-muted-foreground">
-                {m.canal} para <span className="font-medium text-foreground">{m.destinatario?.nome}</span>
+                {m.canal} para <span className="font-medium text-foreground">{nomeLegivel(m.destinatario?.nome ?? '')}</span>
                 {m.destinatario?.celular ? `, ${m.destinatario.celular}` : ''}
               </p>
               {editando ? (

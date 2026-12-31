@@ -736,7 +736,7 @@ A decisão mora num componente só (`_components/DecisaoDoCartao.tsx`): texto ex
 Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
 
 ## UC-MOTOR-551 · O cartão mostra o que decide primeiro
-Em Tarefas, em `/forja/motor` e no celular, o topo do cartão traz o título, o valor em jogo uma vez só e os dias de atraso (1 dia, no singular). Recado não tem dinheiro em jogo nem atraso. Para quem vai fica separado do texto que sai. Em Tarefas e em `/forja/motor`, a chance, o seu tempo, o objetivo e a conta da nota ficam em "Ver detalhes"; o próximo passo continua à vista, acima dos botões.
+Em Tarefas, em `/forja/motor` e no celular, o topo do cartão traz o título, o valor em jogo uma vez só e os dias de atraso (1 dia, no singular). Recado não tem dinheiro em jogo nem atraso. Para quem vai fica separado do texto que sai. Em Tarefas e em `/forja/motor`, a chance, o seu tempo, o objetivo e a conta da nota ficam em "Ver detalhes"; o próximo passo continua à vista, acima dos botões. As regras do cliente (tom, não cobrar) também ficam em "Ver detalhes". Nome gravado em caixa alta aparece legível no título e no destinatário; o texto da mensagem não muda.
 Status: 🧪 (`tests/js/forja-motor-cartoes.test.tsx`)
 
 ## UC-MOTOR-552 · Os botões dizem o que acontece, com as mesmas palavras em toda tela

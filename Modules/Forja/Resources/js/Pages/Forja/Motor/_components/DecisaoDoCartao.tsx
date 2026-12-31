@@ -11,6 +11,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { useId, useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
+import { nomeLegivel } from '@/Lib/nome-legivel';
 import { Button } from '@/Components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Textarea } from '@/Components/ui/textarea';
@@ -37,7 +38,7 @@ export default function DecisaoDoCartao({
   envioLigado,
   motivos,
   onDecidido,
-  sobretitulo = 'Cartão do motor',
+  sobretitulo = 'Sugestão da Jana',
   nota,
   contrato = 'cartao-que-decide',
   testId,
@@ -105,7 +106,7 @@ export default function DecisaoDoCartao({
       <Inline wrap align="start" justify="between" gap={2}>
         <div className="min-w-0">
           <div className="text-[10.5px] uppercase tracking-widest text-muted-foreground font-medium">{sobretitulo}</div>
-          <div className="text-[13px] font-semibold text-foreground leading-snug">{c.titulo}</div>
+          <div className="text-[13px] font-semibold text-foreground leading-snug">{nomeLegivel(c.titulo)}</div>
         </div>
         {estado && (
           <Badge variant={proposta ? 'info' : (VARIANTE_ESTADO[estado.chave] ?? 'neutral')}>{estado.rotulo}</Badge>
@@ -129,7 +130,7 @@ export default function DecisaoDoCartao({
                 {m.status === 'registro' ? 'Texto guardado na tarefa. ' : ''}
                 {m.destinatario?.nome ? (
                   <>
-                    {m.canal} para <span className="font-medium text-foreground">{m.destinatario.nome}</span>
+                    {m.canal} para <span className="font-medium text-foreground">{nomeLegivel(m.destinatario.nome)}</span>
                     {m.destinatario.celular ? `, ${m.destinatario.celular}` : ''}
                     {m.tom && m.tom !== 'padrao' ? `, tom ${ROTULO_TOM[m.tom]?.toLowerCase() ?? m.tom}` : ''}
                   </>
