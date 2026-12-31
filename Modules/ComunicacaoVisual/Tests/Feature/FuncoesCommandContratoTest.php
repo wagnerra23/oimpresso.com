@@ -29,6 +29,8 @@ beforeEach(function () {
     } catch (\Throwable $e) {
         $this->markTestSkipped('Schema UltimatePOS ausente: '.$e->getMessage());
     }
+    // Banco reaproveitado já traz o que as migrações ligaram nestas empresas; cada caso parte do zero e a transação devolve.
+    DB::table('comvis_recursos')->whereIn('business_id', [$this->biz->id, $this->outra->id])->delete();
     $this->comPacote = [$this->biz->id, $this->outra->id];
     $this->partialMock(ModuleUtil::class)->shouldReceive('hasThePermissionInSubscription')->andReturnUsing(fn ($biz) => in_array((int) $biz, $this->comPacote, true));
     $this->ligadas = fn (int $biz) => array_keys(array_filter(app(RecursosDaGrafica::class)->daEmpresa($biz)));
