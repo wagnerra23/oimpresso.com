@@ -29,6 +29,7 @@ import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
 import type { UsoDaIa } from './_components/unica/PlanoDaJana';
 import AbasDoLado from './_components/unica/AbasDoLado';
+import ChamadoNaConversa from './_components/unica/ChamadoNaConversa';
 import ChamadosNaConversa from './_components/unica/ChamadosNaConversa';
 import { TopoDoAssunto, type AssuntoDaJana, type UltimaDoAssunto } from './_components/unica/AssuntosNaLista';
 import { abrirAba, ativaDe, comoAba, esconder, fecharAba, guardarAbas, lerAbasGuardadas, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, TIPO_TITULOS, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
@@ -50,6 +51,7 @@ import { guardarVista, vistas } from './_components/unica/terminadas';
 import DivisaDoLado from './_components/unica/DivisaDoLado';
 import { useDivisa } from './_components/unica/useDivisa';
 import DivisaDaLista from './_components/unica/DivisaDaLista';
+import { useChamados } from './_components/unica/useChamados';
 import { guardarListaAberta, LARGURA_DOS_TRES, listaAbertaDeInicio, useLarguraDaLista } from './_components/unica/useLarguraDaLista';
 import { guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
 import { useRascunhoAoSair } from './_components/unica/rascunhoAoSair';
@@ -367,18 +369,32 @@ export default function TelaUnica(daTela: Props) {
   const [jaVistas, setJaVistas] = useState(vistas);
   const [filtro, setFiltro] = useState<Filtro>(SEM_FILTRO);
   const [escolhida, setEscolhida] = useState<{ id: number; vez: number } | null>(null);
+  // Os chamados na lista (UC-JUNICA-94). O canal só existe para o dono da plataforma.
+  const canal = props.assuntosLigados ? props.assuntos?.find((a) => !a.meu && a.nome === 'Chamados') : undefined;
+  const chamados = useChamados({ listaAberta: historico, decide: !!canal, mudou: chamadosEsperando });
+  const [chamadoAberto, setChamadoAberto] = useState<number | null>(null);
+  const chamadoAqui = props.assunto ? undefined : chamados.meus.find((c) => c.id === chamadoAberto);
   const linhas = linhasDaLista({
     dono: ehDono && chegou(props) ? props : null,
     pegadas,
-    doResponsavel: ehDono ? [] : props.responsavel?.propostas,
+    doResponsavel: ehDono || !props.responsavel ? [] : [...props.responsavel.propostas, ...(props.responsavel.decididas ?? [])],
+    chamados: chamados.meus,
+    chamadosADecidir: canal ? chamados.aDecidir : [],
     assuntos: props.assuntosLigados ? (props.assuntos ?? []) : [],
     recentes: conversas.recentes,
     abertas,
     vistas: jaVistas,
   });
   const abrirLinha = ({ chave, alvo }: Linha) => {
+    setChamadoAberto(alvo.tipo === 'chamado' || alvo.tipo === 'canal' ? alvo.id : null);
     if (alvo.tipo === 'conversa') escolherConversa(alvo.id);
-    else {
+    else if (alvo.tipo === 'chamado') {
+      chamados.ler(alvo.id);
+      if (props.assunto) verTudo();
+    } else if (alvo.tipo === 'canal') {
+      setAbertas(guardarAberta(chave));
+      if (canal && !noCanalChamados) escolherConversa(String(canal.conversa_id));
+    } else {
       setAbertas(guardarAberta(chave));
       if (alvo.tipo === 'decisao') {
         setEscolhida((e) => ({ id: alvo.id, vez: (e?.vez ?? 0) + 1 }));
@@ -764,10 +780,11 @@ export default function TelaUnica(daTela: Props) {
                             {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} onAbrirArtefato={comArtefatos ? abrirArtefato : undefined} />}
                           </>
                         )}
-                        {noCanalChamados && <ChamadosNaConversa onQuantas={setChamadosEsperando} />}
+                        {noCanalChamados && <ChamadosNaConversa onQuantas={setChamadosEsperando} escolhido={chamadoAberto} />}
                         {!ehDono && !props.assunto && props.responsavel && (
                           <DecisoesDoResponsavel dados={props.responsavel} enviadas={enviadas} onAbrirFicha={setFicha} escolhida={escolhida} />
                         )}
+                        {chamadoAqui && <ChamadoNaConversa c={chamadoAqui} />}
                         {guardadoAqui && <GuardadoNaConversa a={guardadoAqui} onAbrir={(a) => setFicha(comoAba(a))} />}
                         <DesfazerNaConversa
                           conversaId={conversa.id}

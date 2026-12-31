@@ -7,6 +7,8 @@ export type ParteDoResponsavel = {
   /** Os nomes das áreas, como o dono vê em Ajustes › Quem responde. */
   areas: string[];
   propostas: Cartao[];
+  /** O que ela mesma decidiu ou adiou na semana (UC-JUNICA-94). */
+  decididas?: Cartao[];
   motivosRecusa: MotivoRecusa[];
   envioLigado: boolean;
   emPausa: boolean;

@@ -24,7 +24,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 24
+charter_version: 25
 permissao: jana.access
 ---
 
@@ -115,6 +115,8 @@ junto (foi o que aconteceu com Prontos → Artefatos).
   chegada e por dia, cada linha com módulo, título inteiro, importância e estado (UC-JUNICA-89 e 90). Urgente não sobe
   e concluída não desce. O **+** cria conversa ou assunto (nome curto, até 24 letras) e
   pede uma conferência à Jana (UC-JUNICA-92). O funil filtra por estado e módulo (UC-JUNICA-91).
+- O chamado que a pessoa abriu entra na lista quando a equipe pergunta ou responde; o dono da plataforma vê também os que
+  esperam a decisão dele; quem responde por uma área vê o que ela mesma decidiu ou adiou na semana (UC-JUNICA-94).
 - Os assuntos de partida vêm dos módulos que a empresa tem (Cobrança, Produção, Vendas, Contas e notas). Cada
   decisão cai no assunto do módulo dela.
 - Dentro de um assunto: só as mensagens e as decisões dele, quantas decisões esperam ali, a última conversa e as

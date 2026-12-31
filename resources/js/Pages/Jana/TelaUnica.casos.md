@@ -7,6 +7,8 @@ owner: wagner
 last_run: "2026-12-30"
 ---
 
+> ℹ️ **2026-12-30 (UC-JUNICA-94).** Chamados e as decisões passadas de quem responde por uma área entram na lista.
+
 > ℹ️ **2026-12-30 (UC-JUNICA-93).** A lista passa para o lado da conversa, com divisa. O UC-JUNICA-24 foi reescrito no que isso mudou: no computador, Esc não fecha mais a lista.
 
 > ℹ️ **2026-12-30 (UC-JUNICA-89 e 90).** O histórico vira a lista de assuntos por dia, com estado em cada linha. UC-JUNICA-21, 55 e 69 reescritos no que a forma nova mudou (o protótipo vem primeiro na forma), com os testes deles.
@@ -1304,6 +1306,21 @@ para os três, ela passa por cima, até 320 px. No celular ela cobre a conversa,
 mostra a conversa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`.hs`, `#sp`).
 
 **Regressão que defende:** a lista fechar a cada escolha, ou apertar a conversa até não dar para ler.
+
+## UC-JUNICA-94 — [T0] Chamados na lista, e a lista de quem responde por uma área
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-94 …`, `ResponsavelPorAreaTest` e `ConversaContratoTest`)
+
+**Aceite:** O chamado que a pessoa abriu entra na lista quando a equipe pergunta ou responde, na hora em que falou:
+"Seu chamado 83 foi respondido" (Nova até abrir, depois Concluída) ou "A equipe tem uma pergunta sobre o chamado 85"
+(Esperando você, até responder). Tocar mostra na conversa o que ela escreveu e o que a equipe disse, e marca só aquele como
+lido; Responder e "Ainda não resolveu" abrem a janela Reclamar ou sugerir. Recebido e em andamento não entram. O dono da
+plataforma vê também os chamados que esperam a decisão dele: o resolvido é "Pronta para conferir", o que pede para começar é
+Nova, e tocar abre o canal Chamados com ele em primeiro. Quem responde por uma área vê, além do que espera, o que ela mesma
+decidiu ou adiou nos últimos 7 dias, só para ler: trazer de volta é do dono. Cada um recebe só o seu, na empresa da sessão.
+Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`chamados()`).
+
+**Regressão que defende:** abrir um chamado apagar o aviso dos outros, e quem responde ver decisão do dono, de outra área
+ou de outra empresa.
 
 ## UC-JUNICA-88 — Configuração da Jana fica em Ajustes, não na faixa do alto
 Status: 🧪 (`tests/js/jana-tela-unica-conectar-claude.test.tsx`, `UC-JUNICA-88 …`; a faixa em `UC-SHELL-38`)
