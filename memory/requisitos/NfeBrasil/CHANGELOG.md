@@ -8,6 +8,20 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Emitir sem pedir ajuda — 2026-12-31
+
+- **Recusa explicada.** O que o sistema recusa antes de enviar e o que a SEFAZ devolve saem em português, com o botão que abre a tela que
+  resolve. Texto e destino moram num arquivo só, `resources/dados/recusas-da-nota.json`. Erro que ninguém previu vira chamado com um toque
+  (UC-VSHOW-45, UC-FNFE-148).
+- **Um lote só.** "Emitir notas em lote" manda NF-e, NFS-e ou as duas, conforme os produtos de cada venda (UC-SIDX-42).
+- **Contador.** A empresa manda a lista de impostos ao contador dela, copia o link, vê a situação e manda de novo; o ajuste pedido vira
+  chamado da nossa equipe (UC-NFTR-106 a 109). A página do contador mostra os campos com nome de gente e a alíquota em porcentagem, e
+  deixa de mostrar a regra que saiu de vigor.
+- **Mercadoria ou serviço.** Escolha por produto, em lote, com a fonte pronta, na Tributação (UC-NFTR-110).
+- **Lojas que emitem.** Cadastro e certificado da loja de CNPJ próprio pela tela (UC-FCFG-39); `nfe:loja-emissora` usa a mesma gravação.
+- Migração `2026_12_31_100000_envio_ao_contador`: duas colunas em `nfe_contador_links`; em `nfe_revisoes_contador`, `product_id`, `regra_id`
+  opcional e `status` texto. Nada gravado muda.
+
 ### Certificado por loja (US-NFE-078, parte) — 2026-12-31
 
 - A loja emissora com CNPJ de outra raiz assina, cancela, corrige, inutiliza, busca as notas recebidas e responde ao fornecedor com o

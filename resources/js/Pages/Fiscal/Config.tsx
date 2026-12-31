@@ -18,6 +18,10 @@ import { type FormEvent, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
 import AliquotaDoSimples from './_components/AliquotaDoSimples';
+import EnvioAoContador from './_components/EnvioAoContador';
+import LojasQueEmitem from './_components/LojasQueEmitem';
+import type { LojasEmissoras } from './_lib/loja-emissora';
+import ServicoDaNfse, { type Servico } from './_components/ServicoDaNfse';
 import DadosDaEmpresa, { type Emitente } from './_components/DadosDaEmpresa';
 import FuncoesDaNota, { type FuncoesFiscais } from './_components/FuncoesDaNota';
 import NotasDeTeste, { type RoteiroFiscal } from './_components/NotasDeTeste';
@@ -118,6 +122,8 @@ interface ConfigProps {
    * default seguro de um gate é negar.
    */
   podeTrocarAmbiente?: boolean;
+  /** Lojas que emitem com CNPJ próprio; só vem na aba do ambiente. */
+  lojasEmissoras?: LojasEmissoras | null;
   /** Contador da empresa (playbook Fiscal thread 15c). Null = não cadastrado. */
   contador?: Contador | null;
   /** Ambiente + prestador da NFS-e (nfse_provider_configs). Null = módulo NFSe ausente. */
@@ -150,6 +156,8 @@ interface NfseConfig {
   existe: boolean;
   ambiente: 'homologacao' | 'producao';
   municipioIbge: string | null;
+  /** "Vitória/ES": o que a pessoa lê no lugar do código. */
+  municipioNome?: string | null;
   prestadorCnpj: string | null;
   prestadorIm: string | null;
   serie: string | null;
@@ -160,6 +168,9 @@ interface NfseConfig {
   /** dd/mm/aaaa em que o contador confirmou; null = provisória, a produção do ME/EPP recusa. */
   aliquotaSimplesConfirmadaEm?: string | null;
   classificacao?: NfseClassificacao;
+  servico?: Servico | null;
+  /** Em pontos: "5" = 5%. */
+  aliquotaIss?: string | null;
 }
 
 /** Cadastro do contador — salvar também cria o papel `Contador#{business}`, se faltar. */
@@ -222,7 +233,7 @@ function formatCnpj(raw: string | null): string {
 }
 
 export default function Config({
-  activeTab, certificado, config, painel, series = [], envioDocumentos, funcoes, emitente, notasDeTeste, podeTrocarAmbiente = false,
+  activeTab, certificado, config, painel, series = [], envioDocumentos, funcoes, emitente, notasDeTeste, podeTrocarAmbiente = false, lojasEmissoras,
   contador = null, nfse = null,
 }: ConfigProps) {
   // Aba ativa dirigida pela rota (?tab=) — barra canônica navega por href (DS Onda 3).
@@ -320,16 +331,19 @@ export default function Config({
   // (destino digitado + motivo 15+); quem recusa é o NfseConfiguracaoController.
   const nfseForm = useForm({
     ambiente: nfse?.ambiente ?? 'homologacao',
-    municipio_codigo_ibge: nfse?.municipioIbge ?? '',
+    municipio_codigo_ibge: nfse?.municipioNome ?? nfse?.municipioIbge ?? '',
     prestador_cnpj: nfse?.prestadorCnpj ?? '',
     prestador_im: nfse?.prestadorIm ?? '',
     serie_default: serieDpsInicial(nfse?.serie),
     cnae: nfse?.cnae ?? '',
     aliquota_simples_nacional: nfse?.aliquotaSimplesNacional ?? '',
     aliquota_simples_confirmada: Boolean(nfse?.aliquotaSimplesConfirmadaEm),
+    servico: nfse?.servico?.codigo ?? '',
+    aliquota_iss: nfse?.aliquotaIss ?? '',
     motivo: '',
     confirmacao: '',
   });
+  const [servicoNfse, setServicoNfse] = useState<Servico | null>(nfse?.servico ?? null);
   const nfseDestino = nfseForm.data.ambiente === 'producao' ? 'PRODUÇÃO' : 'HOMOLOGAÇÃO';
   const nfseTroca = nfseForm.data.ambiente !== (nfse?.ambiente ?? 'homologacao');
   const nfseCerimoniaOk = !nfseTroca || (
@@ -795,6 +809,12 @@ export default function Config({
                 </small>
               </form>
             </dd>
+            {contador && (
+              <>
+                <dt>Aprovação dos impostos</dt>
+                <dd><EnvioAoContador contador={contador} /></dd>
+              </>
+            )}
             <dt>Envio automático ao autorizar</dt>
             <dd>
               {envioDocumentos ? (
@@ -1003,10 +1023,12 @@ export default function Config({
           </form>
         </section>
 
+        {lojasEmissoras && <LojasQueEmitem dados={lojasEmissoras} podeMudar={podeTrocarAmbiente} />}
+
         {/* NFS-e — ambiente e prestador (nfse_provider_configs). O certificado é o
             mesmo A1 da NF-e, enviado acima: não há upload próprio. */}
         {nfse && (
-        <section className="fx-cert-card" style={{ marginBottom: 14 }} data-contract="fiscal-config-nfse">
+        <section id="nfse" className="fx-cert-card" style={{ marginBottom: 14, scrollMarginTop: 80 }} data-contract="fiscal-config-nfse">
           <h3>NFS-e — ambiente e prestador</h3>
           <p className="lead">
             A NFS-e tem ambiente <b>próprio</b>, separado do SEFAZ acima. Usa o mesmo certificado A1.
@@ -1037,10 +1059,18 @@ export default function Config({
                 <small style={{ color: 'var(--warn)' }}>(valor fiscal real)</small>
               </label>
             </RadioGroup>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 12 }}>
+            <ServicoDaNfse
+              servico={servicoNfse}
+              iss={nfseForm.data.aliquota_iss}
+              onServico={(s) => { setServicoNfse(s); nfseForm.setData('servico', s.codigo); }}
+              onIss={(v) => nfseForm.setData('aliquota_iss', v)}
+              erroServico={nfseForm.errors.servico}
+              erroIss={nfseForm.errors.aliquota_iss}
+            />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 12 }}>
               <div>
-                <label htmlFor="nfse-municipio" style={{ display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--fx-text-mute)', marginBottom: 6 }}>Município (código IBGE) *</label>
-                <Input id="nfse-municipio" value={nfseForm.data.municipio_codigo_ibge} onChange={(e) => nfseForm.setData('municipio_codigo_ibge', e.target.value)} inputMode="numeric" maxLength={7} />
+                <label htmlFor="nfse-municipio" style={{ display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--fx-text-mute)', marginBottom: 6 }}>Cidade da empresa *</label>
+                <Input id="nfse-municipio" value={nfseForm.data.municipio_codigo_ibge} onChange={(e) => nfseForm.setData('municipio_codigo_ibge', e.target.value)} placeholder="Ex.: Vitória/ES" maxLength={80} />
                 {nfseErro('municipio_codigo_ibge')}
               </div>
               <div>
@@ -1118,7 +1148,7 @@ export default function Config({
           <p className="lead">
             Códigos do leiaute RTC da NFS-e Nacional para o serviço padrão
             {nfse.classificacao?.lc116 ? <> (LC 116 item <code className="fx-mono">{nfse.classificacao.lc116}</code>)</> : null}.
-            Valem na nota desse serviço. O grupo IBS/CBS só vai na nota do regime normal; Simples e MEI ficam fora em 2026.
+            Valem na nota desse serviço. O grupo do IBS e da CBS vai na nota do regime normal; no Simples, a partir de março de 2027, ou de janeiro para quem paga por fora. MEI não leva.
           </p>
           <form onSubmit={submitRtc} style={{ marginTop: 12 }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 12 }}>

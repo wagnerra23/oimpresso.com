@@ -5,7 +5,7 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-31"
 ---
 
 > **Revalidação `last_run` 2026-12-25: código da cidade na nota (UC-FNFE-141 a 143):** muda só o servidor; a prévia ganha um aviso.
@@ -277,6 +277,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-133 | A gaveta mostra a guia só com a função ligada, e só da própria empresa | `[must]` `[T0]` | função `gnre` · ADR 0093 | `GuiaEPedidoTest` | 🧪 |
 | UC-FNFE-134 | Outro sistema lista, consulta e baixa o XML só das notas da empresa do token | `[must]` `[T0]` | função `api_notas` · ADR 0093 | `OutroSistemaTest` | 🧪 |
 | UC-FNFE-135 | Pedir a nota pela API usa a mesma emissão da tela, e pedir de novo devolve a mesma | `[must]` `[T0]` | função `api_notas` | `OutroSistemaTest` | 🧪 |
+| UC-FNFE-148 | A recusa da SEFAZ vem com o que aconteceu, o que fazer e o botão que resolve | `[must]` `[fiscal]` | [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né." | `RecusaDaNotaTest` · `fiscal-recusa-explicada` | 🧪 |
 
 > **Por que esta tabela nasceu em 2026-09-01 (e o que ela NÃO fez):** os 8 UC desta tela já eram
 > provados por teste desde 2026-07-27 — nenhum deles declarava, porém, **qual CU do SDD §6 atende**.
@@ -1645,6 +1646,15 @@ Status: 🧪 (`CorrecaoDaRecusaTest` — `UC-FNFE-125 · …` · `tests/js/fisca
 - **Contrato:** função `api_notas`
 - **Teste:** `OutroSistemaTest` — `UC-FNFE-135 · …`.
 - **Status:** 🧪
+
+## UC-FNFE-148 · A recusa da SEFAZ vem com o que aconteceu, o que fazer e o botão `[must]` `[fiscal]`
+
+- **Dado** uma nota recusada pela SEFAZ
+- **Quando** abro a nota em qualquer aba do Fiscal ou na venda
+- **Então** leio o que aconteceu e o primeiro passo em português, com o botão que resolve. A lista é uma só para o servidor e para as telas. Todo código dela existe na tabela oficial. Código fora da lista mostra o motivo da SEFAZ e avisa a equipe com um toque
+- **Por quê:** [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né."
+- **Teste:** `RecusaDaNotaTest` · `tests/js/fiscal-recusa-explicada.test.tsx`
+- **Status:** 🧪 local, 2026-12-31
 
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)
 

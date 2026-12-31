@@ -206,6 +206,7 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
             detalhe={detalhe}
             onRetransmitir={acoes.abrirRetransmitir}
             ocupado={acoes.busy}
+            numero={`${nota.num}, série ${nota.serie}`}
           />
         )}
 

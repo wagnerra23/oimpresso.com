@@ -63,6 +63,8 @@ final class NfseEmissaoPayload
         public readonly ?array  $obra = null,
         /** @var array<string,mixed>|null o que quem emitiu marcou, para a nota que substituir esta */
         public readonly ?array  $declarado = null,
+        // Simples acima do sublimite (CRT 2): o ISS sai do DAS e é pago por fora (LC 123/2006, art. 20, § 1º).
+        public readonly bool    $issForaDoSimples = false,
     ) {}
 
     public function substituindo(int $id, string $chave, string $codigo, string $motivo): self

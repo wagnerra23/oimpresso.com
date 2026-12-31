@@ -8,6 +8,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\NFSe\Http\Controllers\NfseController;
 use Modules\NFSe\Models\NfseEmissao;
+use Modules\NFSe\Services\Danfse;
 
 /**
  * Cockpit NFS-e (sub-página 3 do design KB-9.75).
@@ -146,7 +147,7 @@ class NfseCockpitController extends Controller
 
         return [
             'xmlUrl'             => $podeVer && NfseController::temXmlDaNota($e->xml_retorno) ? route('nfse.xml', $e->id) : null,
-            'pdfUrl'             => $podeVer && filled($e->pdf_url) ? route('nfse.pdf', $e->id) : null,
+            'pdfUrl'             => $podeVer && Danfse::disponivel($e) ? route('nfse.pdf', $e->id) : null,
             'id'                 => $e->id,
             'num'                => $e->numero ?? '—',
             'codigoVerificacao'  => $e->provider_codigo_verificacao ?? null,

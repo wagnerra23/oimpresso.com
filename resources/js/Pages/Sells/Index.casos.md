@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-29"
+last_run: "2026-12-31"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: vencer hoje deixa de contar como vencida (UC-SIDX-24, novo). Na gaveta, a venda só de serviço oferece só NFS-e (UC-VSHOW-35, em `Show.casos.md`). Os outros UCs não mudam de texto. -->
@@ -1141,6 +1141,15 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado uma despesa que se repete todo mês · Quando a API muda só a observação · Então ela continua se repetindo · E mandar que não se repete continua valendo.
 - **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-VAPI-04`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-SIDX-42 · No lote, cada venda recebe a nota dela `[must]` `[fiscal]`
+
+- **Dado** vendas marcadas, umas de mercadoria, outras de serviço, outras das duas
+- **Quando** toco em Emitir notas em lote
+- **Então** mercadoria sai na NF-e, serviço na NFS-e, e a mista nas duas, a NF-e primeiro. Se a NF-e é recusada, a NFS-e espera. Produto a decidir não envia nada. Cada linha traz o motivo com o botão que resolve
+- **Por quê:** antes eram dois lotes, e a pessoa tinha que saber qual usar. [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né."
+- **Teste:** `tests/js/sells-emitir-nota-lote.test.tsx`
+- **Status:** 🧪 local, 2026-12-31
 
 ## UC-JUROF-03 · Pagar venda em atraso
 - **Persona:** vendedora

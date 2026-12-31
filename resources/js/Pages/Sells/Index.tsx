@@ -726,7 +726,6 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
   // (bug-fix smoke real 2026-05-26 — PR #1644 entregou componente mas wire-up
   // incompleto deixou 3 botões decorativos sem handler).
   const [openBulk, setOpenBulk] = useState(false);
-  const [bulkKind, setBulkKind] = useState<'nfe' | 'nfse'>('nfe');
 
   // Fetch /sells-list-json sempre que filtros mudam.
   useEffect(() => {
@@ -971,9 +970,8 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
         id: r.id,
         invoice_no: r.invoice_no,
         customer_name: r.customer_name,
-        kind: bulkKind,
       }));
-  }, [rows, selectedIds, bulkKind]);
+  }, [rows, selectedIds]);
 
   // Favorites helpers (persist localStorage).
   const toggleFav = useCallback((id: number) => {
@@ -1740,12 +1738,11 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
               className="vd-bulk-btn primary"
               type="button"
               onClick={() => {
-                setBulkKind('nfe');
                 setOpenBulk(true);
               }}
             >
               <Folder size={11} />
-              Emitir NF-e em lote
+              Emitir notas em lote
             </button>
             <button
               className="vd-bulk-btn"

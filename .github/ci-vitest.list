@@ -349,3 +349,7 @@ tests/js/sells-edit-serie-travada.test.tsx
 tests/js/campos-da-busca.test.tsx
 # Comportamento React — Visão geral, números do Painel da Jana (UC-DASH-24, UC-DASH-25)
 tests/js/visao-geral-analises.test.tsx
+tests/js/fiscal-lojas-que-emitem.test.tsx
+tests/js/fiscal-recusa-explicada.test.tsx
+tests/js/sells-emitir-nota-lote.test.tsx
+tests/js/tributacao-contador-e-natureza.test.tsx

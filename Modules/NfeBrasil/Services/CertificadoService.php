@@ -175,6 +175,27 @@ class CertificadoService
     }
 
     /**
+     * Guarda o certificado que a pessoa enviou pela tela. A senha chega sem corte (TrimStrings::$except). Se a exata não
+     * abrir o .pfx e ela tinha espaço ou quebra nas pontas, o caso comum de senha COLADA do e-mail da certificadora, tenta
+     * a versão sem as pontas.
+     *
+     * @param array{cnpj_titular?: string} $contexto
+     */
+    public function salvarDoUpload(int $businessId, string $pfxBase64, string $senha, array $contexto = [], ?int $locationId = null): NfeCertificado
+    {
+        try {
+            return $this->salvar($businessId, $pfxBase64, $senha, $contexto, $locationId);
+        } catch (InvalidArgumentException $e) {
+            $semPontas = trim($senha);
+            if ($e->getMessage() !== self::MSG_SENHA_ERRADA || $semPontas === $senha || $semPontas === '') {
+                throw $e;
+            }
+
+            return $this->salvar($businessId, $pfxBase64, $semPontas, $contexto, $locationId);
+        }
+    }
+
+    /**
      * Carrega cert + senha em memória pra usar com lib SEFAZ.
      *
      * IMPORTANTE: retorno NUNCA persiste em disco em texto. Caller usa o conteúdo

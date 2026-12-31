@@ -73,7 +73,7 @@ export default function DadosDaEmpresa({ emitente }: { emitente: Emitente }) {
   };
 
   return (
-    <section className="fx-cert-card" style={{ marginBottom: 14 }} data-contract="fiscal-config-emitente">
+    <section id="dados-da-empresa" className="fx-cert-card" style={{ marginBottom: 14, scrollMarginTop: 80 }} data-contract="fiscal-config-emitente">
       <h3>
         <Building2 size={14} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
         Dados da empresa na nota

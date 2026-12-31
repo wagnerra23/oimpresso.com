@@ -70,10 +70,10 @@ describe('UC-FCKP-27 · ações da nota na gaveta da aba Notas fiscais', () => {
   });
 
   it('nota rejeitada: só Retransmitir, que chama a rota de retransmitir', () => {
-    abrir({ status: 539, rejMsg: 'Duplicidade de NF-e' });
+    abrir({ status: 539, situacao: 'rejeitada', transactionId: 9, rejMsg: 'Duplicidade de NF-e' });
     expect(screen.queryByRole('button', { name: 'Carta de correção' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Cancelar nota' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Retransmitir' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Retransmitir' })[0]!); // no quadro e no rodapé
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar retransmissão' }));
 
     expect(post.mock.calls[0][0]).toBe('/fiscal/acoes/nfe/42/retransmitir');

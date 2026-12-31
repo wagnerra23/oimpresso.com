@@ -16,7 +16,9 @@
 import { useState } from 'react';
 import { X, AlertCircle, CheckCircle2, FileText, Send, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import AcaoDaRecusa, { type Acao } from '@/Components/NfeBrasil/AcaoDaRecusa';
 import { validaIss, type ValidationResult } from '@/Lib/validacoesFiscaisBr';
+import { emitirNfse } from './notaDaVenda';
 import { hojeLocal } from './visaoSalva';
 
 function dispatchEmittedNfse(saleId: number, rps: string) {
@@ -119,6 +121,7 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
   const [rps, setRps] = useState<string | null>(null);
   // Onda E: a mensagem real da prefeitura (antes só no toast; o painel dizia sempre "revise LC 116").
   const [detalhe, setDetalhe] = useState<string | null>(null);
+  const [acao, setAcao] = useState<Acao | null>(null);
 
   if (!open || !venda) return null;
 
@@ -132,37 +135,21 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
 
   const handleTransmit = async () => {
     setStatus('transmitting');
-    try {
-      const csrf =
-        document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
-      const res = await fetch(`/nfse/transactions/${venda.id}/emitir`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'X-CSRF-TOKEN': csrf,
-          'X-Requested-With': 'XMLHttpRequest',
-        },
-        body: JSON.stringify({}), // defaults (LC116/ISS) vêm do NfseProviderConfig
-      });
-      const json = await res.json().catch(() => ({}));
-      setDetalhe(json?.message || json?.error || null);
-
-      if (res.ok) {
-        const rpsNum = json?.rps || 'enviado';
-        setRps(rpsNum);
-        setStatus('authorized');
-        toast.success(`NFS-e enviada à Prefeitura · RPS ${rpsNum}`);
-        dispatchEmittedNfse(venda.id, rpsNum);
-        onSuccess?.(rpsNum);
-      } else {
-        setStatus('rejected');
-        toast.error(json?.message || json?.error || 'NFS-e rejeitada pela Prefeitura');
-      }
-    } catch {
+    const r = await emitirNfse(venda.id); // código do serviço e ISS vêm do servidor
+    setDetalhe(r.texto);
+    setAcao(r.acao ?? null);
+    if (r.situacao === 'enviada') {
+      setRps(r.texto);
+      setStatus('authorized');
+      toast.success(r.texto);
+      dispatchEmittedNfse(venda.id, r.texto);
+      onSuccess?.(r.texto);
+    } else if (r.situacao === 'sem_resposta') {
       setStatus('contingency');
-      toast.info('Falha de comunicação com a Prefeitura · tente novamente');
+      toast.info('A prefeitura não respondeu');
+    } else {
+      setStatus('rejected');
+      toast.error(r.texto);
     }
   };
 
@@ -294,7 +281,7 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
                   {/* A resposta aqui é "recebida para processar", não a autorização: quem confirma é a
                       prefeitura, depois (auditoria Fiscal 2026-12-11). Sem frase de contas a receber sem fonte. */}
                   <h3>NFS-e enviada à prefeitura</h3>
-                  <p>RPS: <code>{rps}</code></p>
+                  <p>{rps}.</p>
                   <p className="vd-emit-hint">
                     A prefeitura confirma em seguida. Acompanhe em <a href="/fiscal/nfse">Notas de serviço</a>.
                   </p>
@@ -303,17 +290,19 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
               {status === 'rejected' && (
                 <div className="vd-emit-result vd-emit-bad">
                   <AlertCircle size={32} />
-                  <h3>NFS-e rejeitada</h3>
-                  <p>{detalhe ?? 'A prefeitura recusou a nota. Confira o código do serviço, a alíquota de ISS e o certificado.'}</p>
+                  <h3>A NFS-e não foi enviada</h3>
+                  <p>{detalhe ?? 'Confira o código do serviço, a alíquota de ISS e o certificado.'}</p>
+                  <AcaoDaRecusa acao={acao} className="vd-emit-btn primary" />
                 </div>
               )}
               {status === 'contingency' && (
                 <div className="vd-emit-result vd-emit-warn-r">
                   <AlertCircle size={32} />
-                  <h3>Prefeitura indisponível</h3>
+                  <h3>A resposta não chegou</h3>
                   {/* Antes dizia "modo contingência ativado — RPS armazenado": nada era guardado e a
                       nota não sai sozinha depois (auditoria Fiscal 2026-12-11, A8). */}
-                  <p>A nota não foi enviada. Tente de novo em alguns minutos.</p>
+                  <p>{detalhe}</p>
+                  <AcaoDaRecusa acao={acao} className="vd-emit-btn" />
                 </div>
               )}
             </div>

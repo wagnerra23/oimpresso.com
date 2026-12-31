@@ -31,6 +31,7 @@ module: NFSe
 
 - [CancelamentoFiscalNfse.php](../../../Modules/NFSe/Services/CancelamentoFiscalNfse.php)
 - [DadosDaObra.php](../../../Modules/NFSe/Services/DadosDaObra.php)
+- [Danfse.php](../../../Modules/NFSe/Services/Danfse.php)
 - [NfseDeTeste.php](../../../Modules/NFSe/Services/NfseDeTeste.php)
 - [NfseEmissaoService.php](../../../Modules/NFSe/Services/NfseEmissaoService.php)
 - [NotaDaVendaNfse.php](../../../Modules/NFSe/Services/NotaDaVendaNfse.php)
@@ -94,6 +95,11 @@ module: NFSe
 
 - [config.php](../../../Modules/NFSe/Config/config.php)
 - [retention.php](../../../Modules/NFSe/Config/retention.php)
+
+## Views (Blade)
+
+- [nota.blade.php](../../../Modules/NFSe/Resources/views/danfse/nota.blade.php)
+- [pessoa.blade.php](../../../Modules/NFSe/Resources/views/danfse/pessoa.blade.php)
 
 ## Telas (Inertia/React)
 

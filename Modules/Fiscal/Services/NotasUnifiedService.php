@@ -8,6 +8,7 @@ use Modules\NfeBrasil\Http\Middleware\PermissaoNfe;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NFSe\Http\Controllers\NfseController;
 use Modules\NFSe\Models\NfseEmissao;
+use Modules\NFSe\Services\Danfse;
 
 /**
  * Lista unificada de notas (NF-e/NFC-e + NFS-e) do cockpit Fiscal — DADO REAL.
@@ -77,7 +78,7 @@ class NotasUnifiedService
         return [
             'todas'       => $c->count(),
             'resolver'    => $c->where('statusKind', 'sefaz')
-                ->filter(fn (array $n) => in_array((int) $n['status'], [110, 204, 220, 539, 778], true))
+                ->filter(fn (array $n) => in_array($n['situacao'] ?? '', ['rejeitada', 'denegada', 'erro_envio'], true))
                 ->count(),
             'janela24'    => $c->filter(fn (array $n) => ($n['prazoCancel'] ?? null) !== null)->count(),
             'processando' => $c->filter(fn (array $n) => $n['status'] === 'processando')->count(),
@@ -129,6 +130,8 @@ class NotasUnifiedService
                     'keyOrCode'   => $e->chave_44,
                     'status'      => (int) ($e->cstat ?? 0),
                     'statusKind'  => 'sefaz',
+                    'situacao'    => (string) $e->status,
+                    'transactionId' => $e->transaction_id ? (int) $e->transaction_id : null,
                     'rejMsg'      => $e->motivo,
                     'modelo'      => $modelo,
                     'value'       => (float) $e->valor_total,
@@ -197,7 +200,7 @@ class NotasUnifiedService
             ->map(fn (NfseEmissao $n): array => [
                 'acoes'       => [
                     'xmlUrl'          => $podeVer && NfseController::temXmlDaNota($n->xml_retorno) ? route('nfse.xml', $n->id) : null,
-                    'pdfUrl'          => $podeVer && filled($n->pdf_url) ? route('nfse.pdf', $n->id) : null,
+                    'pdfUrl'          => $podeVer && Danfse::disponivel($n) ? route('nfse.pdf', $n->id) : null,
                     'retransmitirUrl' => null, // NFS-e não tem retransmissão por esta tela
                 ],
                 'id'          => 'nfse-' . $n->id,

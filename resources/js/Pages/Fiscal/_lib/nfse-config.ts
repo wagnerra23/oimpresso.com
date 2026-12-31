@@ -16,7 +16,9 @@ export function serieDpsInicial(serie: string | null | undefined): string {
 
 const ROTULOS: Record<string, string> = {
   ambiente: 'Ambiente',
-  municipio_codigo_ibge: 'Município (código IBGE)',
+  municipio_codigo_ibge: 'Cidade da empresa',
+  servico: 'Serviço que a empresa presta',
+  aliquota_iss: 'ISS do serviço',
   prestador_cnpj: 'CNPJ do prestador',
   prestador_im: 'Inscrição municipal',
   serie_default: 'Série da DPS',

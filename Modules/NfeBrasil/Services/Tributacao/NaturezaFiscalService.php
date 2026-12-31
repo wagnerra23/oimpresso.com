@@ -36,6 +36,20 @@ class NaturezaFiscalService
         return Schema::hasTable('nfe_naturezas_produto');
     }
 
+    /**
+     * O que a pessoa lê quando a venda tem produto por decidir: o nome, e não o número, e o que fazer.
+     *
+     * @param list<int> $productIds
+     */
+    public static function avisoDePendentes(int $businessId, array $productIds): string
+    {
+        $nomes = DB::table('products')->where('business_id', $businessId)->whereIn('id', $productIds)->orderBy('name')->limit(3)->pluck('name')->all();
+        $mais = count($productIds) - count($nomes);
+
+        return 'Falta dizer se ' . (count($productIds) === 1 ? 'este produto é' : 'estes produtos são') . ' mercadoria ou serviço: '
+            . implode(', ', $nomes) . ($mais > 0 ? " e mais {$mais}" : '') . '. É isso que decide se sai NF-e ou NFS-e.';
+    }
+
     /** Marca o produto como caso a decidir. Produto já decidido não volta pra fila. */
     public function marcarPendente(int $businessId, int $productId): NfeNaturezaProduto
     {
@@ -78,6 +92,7 @@ class NaturezaFiscalService
         }
         $this->produtoDaEmpresa($businessId, $productId);
 
+        $antes = NfeNaturezaProduto::withoutGlobalScopes()->where('business_id', $businessId)->where('product_id', $productId)->first()?->only(['natureza', 'codigo_servico', 'fonte']); // SUPERADMIN: escopo no where explícito
         $registro = NfeNaturezaProduto::withoutGlobalScopes() // SUPERADMIN: escopo no where explícito
             ->updateOrCreate(
                 ['business_id' => $businessId, 'product_id' => $productId],
@@ -100,6 +115,7 @@ class NaturezaFiscalService
                 'fonte'          => trim($fonte),
             ])
             ->log('natureza_fiscal.decidida');
+        RevisaoContadorService::registrarNatureza($businessId, $productId, $antes, $registro->only(['natureza', 'codigo_servico', 'fonte']));
 
         return $registro;
     }

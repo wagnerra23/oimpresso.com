@@ -6,10 +6,10 @@ namespace Modules\NfeBrasil\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Transaction;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Log;
 use Modules\Arquivos\Services\ArquivosService;
 use Modules\NfeBrasil\Events\NFCeAutorizada;
@@ -23,7 +23,10 @@ use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\DanfeService;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
+use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
 use Modules\NfeBrasil\Services\Venda\AvisosAntesDeEmitir;
+use Modules\NfeBrasil\Support\OndeResolver;
+use Modules\NfeBrasil\Support\RecusaDaNota;
 
 /**
  * US-NFE-MANUAL · Endpoints pra emissão fiscal manual a partir da UI Sells.
@@ -127,7 +130,7 @@ class NfeEmissaoController extends Controller
             // Onda 5: natureza que não serve para esta emissão — recusa explicada, não falha do servidor.
             return response()->json(['error' => 'natureza_invalida', 'message' => $e->getMessage()], 422);
         } catch (VendaNaoFechadaException $e) {
-            return response()->json(['error' => VendaNaoFechadaException::ERRO, 'message' => $e->getMessage()], 422);
+            return response()->json(['error' => VendaNaoFechadaException::ERRO, 'message' => $e->getMessage(), 'acao' => OndeResolver::venda($tx)], 422);
         } catch (NcmPadraoAusenteException $e) {
             // R-NFE-022: bloqueio de configuração, não falha do servidor. Devolve a saída de 1 clique.
             return response()->json([
@@ -142,10 +145,10 @@ class NfeEmissaoController extends Controller
                 'modelo'         => $modelo,
                 'erro'           => $e->getMessage(),
             ]);
-            return response()->json([
-                'error'   => 'emissao_falhou',
-                'message' => $e->getMessage(),
-            ], 500);
+            // UC-VSHOW-45: a pessoa lê o que falta e recebe o botão que resolve; o texto técnico fica no log e no chamado.
+            $recusa = RecusaDaNota::doSistema($e, $transaction);
+
+            return response()->json($recusa, $recusa['error'] === 'emissao_falhou' ? 500 : 422);
         }
 
         return response()->json([
@@ -335,6 +338,7 @@ class NfeEmissaoController extends Controller
             'mercadoria'  => $parte($sep[SeparacaoNotasDaVenda::MERCADORIA]),
             'servico'     => $parte($sep[SeparacaoNotasDaVenda::SERVICO]),
             'pendentes'   => $sep['pendentes'],
+            'aviso_pendentes' => $sep['pendentes'] === [] ? null : ['texto' => NaturezaFiscalService::avisoDePendentes($businessId, $sep['pendentes']), 'acao' => OndeResolver::naturezaDosProdutos()],
         ]);
     }
 
@@ -344,12 +348,13 @@ class NfeEmissaoController extends Controller
         try {
             $sep = app(SeparacaoNotasDaVenda::class)->separar($businessId, $tx);
         } catch (\RuntimeException $e) {
-            return response()->json(['error' => 'separacao_invalida', 'message' => $e->getMessage()], 422);
+            return response()->json(['error' => 'separacao_invalida', 'message' => $e->getMessage(), 'acao' => OndeResolver::venda($tx)], 422);
         }
         if ($sep['pendentes'] !== []) {
             return response()->json([
                 'error'   => 'natureza_pendente',
-                'message' => 'Produto(s) ' . implode(', ', $sep['pendentes']) . ' com natureza fiscal a decidir: o contador decide antes de faturar.',
+                'message' => NaturezaFiscalService::avisoDePendentes($businessId, $sep['pendentes']),
+                'acao'    => OndeResolver::naturezaDosProdutos(),
             ], 422);
         }
         if ($sep[SeparacaoNotasDaVenda::MERCADORIA]['total'] <= 0) {
@@ -374,6 +379,7 @@ class NfeEmissaoController extends Controller
             'status'       => $emissao->status,
             'cstat'        => $emissao->cstat,
             'motivo'       => $emissao->motivo,
+            'explicacao'   => RecusaDaNota::daSefaz($emissao),
             'valor_total'  => (float) $emissao->valor_total,
             'emitido_em'   => optional($emissao->emitido_em)->toIso8601String(),
             'is_terminal'  => in_array($emissao->status, ['autorizada', 'rejeitada', 'denegada', 'cancelada'], true),

@@ -49,7 +49,7 @@ class TransactionNfseObserver
                 'tomador_cnpj'       => optional($transaction->contact)->tax_number,
                 'tomador_email'      => optional($transaction->contact)->email,
                 'descricao'          => 'Serviço recorrente — fatura #' . ($transaction->invoice_no ?? $transaction->id),
-                'lc116_codigo'       => $config->lc116_codigo_default ?? '1.05',
+                'lc116_codigo'       => $config->lc116_codigo_default,
                 'valor_servicos'     => $valorServicos,
                 'aliquota_iss'       => $aliquota,
                 'valor_iss'          => round($valorServicos * ($aliquota ?? 0), 2),

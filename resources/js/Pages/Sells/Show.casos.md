@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-29"
+last_run: "2026-12-31"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-29 (G-6), por leitura do diff do .tsx: a tela deixou de mandar código de serviço e ISS fixos para a janela da NFS-e, que é o UC-VSHOW-44. Os outros UCs não mudam de texto nem foram reexecutados. -->
@@ -616,6 +616,15 @@ Status: 🧪
 - **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` e `tests/js/sells-historico-relogio.test.tsx` — `UC-VSHOW-38`.
 
 Status: 🧪
+
+## UC-VSHOW-45 · Quando a nota não sai, a venda diz o que falta e traz o botão que resolve `[must]`
+
+- **Dado** uma venda sem algo que a nota exige (NCM, cidade do cliente, certificado, imposto, cadastro da empresa ou da loja)
+- **Quando** peço a nota
+- **Então** leio uma frase sem número de empresa nem palavra de programa, com o nome do produto ou do cliente, e um botão que abre a tela certa. Erro que ninguém previu vira chamado com um toque, e o texto técnico vai no chamado, não na tela
+- **Por quê:** [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né."
+- **Teste:** `Modules/NfeBrasil/Tests/Feature/RecusaDaNotaTest.php`
+- **Status:** 🧪 local, 2026-12-31
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 

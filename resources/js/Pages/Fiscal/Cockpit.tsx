@@ -27,6 +27,7 @@ import FxShell from './_components/FxShell';
 import LoteSaidaModal, { type TipoSaidaLote } from './_components/LoteSaidaModal';
 import { enviarLote } from './_lib/lote-saida';
 import NFSeDrawer, { type NFSeDrawerData } from './_components/NFSeDrawer';
+import { sefazLabel } from './_lib/sefaz-codes';
 import NotaDrawerV2, { type NotaDrawerData } from './_components/NotaDrawerV2';
 import RibbonSpark from './_components/RibbonSpark';
 import SavedViewsChips from './_components/SavedViewsChips';
@@ -84,6 +85,9 @@ interface NotaRow {
   statusKind: StatusKind;
   rejMsg: string | null;
   modelo: number | null;
+  /** Só NF-e e NFC-e: a situação gravada e a venda da nota. */
+  situacao?: string | null;
+  transactionId?: number | null;
   value: number;
   prazoCancel: { label: string; urgency: 'ok' | 'warn' | 'crit' } | null;
   prazoCce: { label: string; urgency: 'ok' | 'warn' | 'crit' } | null;
@@ -152,14 +156,13 @@ type ViewId = 'todas' | 'resolver' | 'janela24' | 'processando' | 'nfse' | 'nfce
 type TipoFilter = 'todos' | Tipo;
 type StatusFilter = 'todos' | 'autorizadas' | 'rejeitadas' | 'processando' | 'cancelaveis';
 
-const REJECTED_NFE_CODES = [110, 204, 220, 539, 691, 778];
 
 function isRejected(n: NotaRow): boolean {
-  if (n.statusKind === 'sefaz') return REJECTED_NFE_CODES.includes(n.status as number);
+  if (n.statusKind === 'sefaz') return ['rejeitada', 'denegada', 'erro_envio'].includes(n.situacao ?? '');
   return n.status === 'rejeitada';
 }
 function isProcessing(n: NotaRow): boolean {
-  return n.statusKind === 'sefaz' ? n.status === 999 : n.status === 'processando';
+  return n.statusKind === 'sefaz' ? ['pendente', 'enviando', 'contingencia'].includes(n.situacao ?? '') : n.status === 'processando';
 }
 function isAuthorized(n: NotaRow): boolean {
   if (n.statusKind === 'sefaz') return n.status === 100;
@@ -174,17 +177,6 @@ const SAVED_VIEWS: Array<{ id: Exclude<ViewId, 'custom'>; label: string; tipo: T
   { id: 'nfse',        label: 'Só serviço (NFS-e)',   tipo: 'NFS-e', status: 'todos' },
   { id: 'nfce',        label: 'Só balcão (NFC-e)',    tipo: 'NFC-e', status: 'todos' },
 ];
-
-const STATUS_LABEL: Record<number, string> = {
-  100: 'Autorizada',
-  110: 'Rejeição',
-  204: 'Duplicidade',
-  220: 'NF-e numérica',
-  539: 'Dest. inválido',
-  691: 'Item rejeitado',
-  778: 'XML inválido',
-  999: 'Processando',
-};
 
 // Adaptadores NotaRow → drawer data (extraem campos do tipo unificado).
 function mapToNotaDrawerData(n: NotaRow): NotaDrawerData {
@@ -205,6 +197,8 @@ function mapToNotaDrawerData(n: NotaRow): NotaDrawerData {
     emittedAtIso: n.emittedAtIso ?? null,
     prazoMinutos: n.prazoMinutos ?? null,
     value: n.value,
+    situacao: n.situacao ?? null,
+    transactionId: n.transactionId ?? null,
     itens: n.itens,
     boleto: n.boleto,
     arquivos: n.arquivos,
@@ -694,7 +688,7 @@ export default function Cockpit({
                             <>
                               <span className={`fx-sefaz ${isAuthorized(n) ? 'ok' : rejected ? 'bad' : 'warn'}`}>
                                 <span className="lbl">
-                                  {STATUS_LABEL[n.status as number] || `Status ${n.status}`}
+                                  {n.status ? sefazLabel(n.status) : 'Aguardando a SEFAZ'}
                                 </span>
                               </span>
                               {n.rejMsg && <div className="fx-rej">↳ {n.rejMsg}</div>}

@@ -20,6 +20,8 @@ import { Grid, Inline } from '@/Components/layout';
 import { FiscalStatusBadge } from '@/Components/NfeBrasil/FiscalStatusBadge';
 import { useEmissoesPorTransaction, type Emissao } from '@/Hooks/useEmissoesPorTransaction';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
+import AcaoDaRecusa, { type Acao } from '@/Components/NfeBrasil/AcaoDaRecusa';
+import { emitirNfe, emitirNfse } from './notaDaVenda';
 import NaturezaLancamentoSelect from './NaturezaLancamentoSelect';
 import { NATUREZA_PADRAO, operacaoIdDaEscolha, useNaturezasLancamento } from './naturezaLancamento';
 
@@ -48,13 +50,10 @@ interface Separacao {
   mercadoria?: ParteNota;
   servico?: ParteNota;
   pendentes?: number[];
+  aviso_pendentes?: { texto: string; acao: Acao } | null;
 }
 
 const brl = (v: number) => `R$ ${formatDecimalPtBR(v, 2)}`;
-
-function csrf(): string {
-  return (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ?? '';
-}
 
 export default function FiscalSection({ saleId, enabled = true, soServico = false, notaEmitida = false, total = 0 }: Props) {
   const { emissoes, loading, error, isPolling, refetch } = useEmissoesPorTransaction(saleId, { enabled });
@@ -83,7 +82,7 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
   const [actionMsg, setActionMsg] = useState<{
     tone: 'success' | 'error';
     text: string;
-    acao?: { label: string; url: string | null };
+    acao?: Acao | null;
   } | null>(null);
 
   const hasNfce = emissoes.some((e) => e.modelo === '65' && e.status === 'autorizada');
@@ -110,11 +109,17 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
         ),
       });
       const json = await res.json();
-      if (!res.ok && json?.acao?.url) {
+      if (!res.ok && json?.acao) {
         setActionMsg({ tone: 'error', text: json.message, acao: json.acao });
         return;
       }
       if (!res.ok) throw new Error(json?.message || json?.error || 'Falha ao emitir');
+      if (json?.emissao?.explicacao) {
+        const { titulo, passo, acao } = json.emissao.explicacao;
+        setActionMsg({ tone: 'error', text: `${titulo}. ${passo}`, acao });
+        refetch();
+        return;
+      }
       setActionMsg({
         tone: 'success',
         text: modelo === '65' ? 'NFC-e emitida — aguarde processamento SEFAZ.' : 'NFe emitida — aguarde processamento SEFAZ.',
@@ -131,43 +136,20 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
   async function emitirDuas() {
     setEmitting('duas');
     setActionMsg(null);
-    const headers = {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-Requested-With': 'XMLHttpRequest',
-      'X-CSRF-TOKEN': csrf(),
-    };
-    try {
-      const nfe = await fetch(`/nfe-brasil/transactions/${saleId}/emitir`, {
-        method: 'POST',
-        headers,
-        credentials: 'same-origin',
-        body: JSON.stringify({ modelo: '55', separada: true }),
-      });
-      const jNfe = await nfe.json();
-      if (!nfe.ok) throw new Error(jNfe?.message || jNfe?.error || 'Falha ao emitir a NF-e');
-      if (jNfe?.emissao?.status && !['autorizada', 'pendente', 'enviando', 'contingencia'].includes(jNfe.emissao.status)) {
-        throw new Error(`NF-e não autorizada (${jNfe.emissao.motivo || jNfe.emissao.status}) — a NFS-e não foi enviada.`);
+    const nfe = await emitirNfe(saleId, { separada: true });
+    if (nfe.situacao === 'recusada' || (nfe.situacao === 'sem_resposta' && !nfe.texto.startsWith('Enviada'))) {
+      setActionMsg({ tone: 'error', text: `${nfe.texto} A NFS-e não foi enviada.`, acao: nfe.acao });
+    } else {
+      const nfse = await emitirNfse(saleId, { separada: true });
+      if (nfse.situacao === 'enviada') {
+        setConfirmarDuas(false);
+        setActionMsg({ tone: 'success', text: `NF-e emitida. ${nfse.texto} para processamento.` });
+      } else {
+        setActionMsg({ tone: 'error', text: `NF-e emitida, mas falta a NFS-e: ${nfse.texto}`, acao: nfse.acao });
       }
-
-      const nfse = await fetch(`/nfse/transactions/${saleId}/emitir`, {
-        method: 'POST',
-        headers,
-        credentials: 'same-origin',
-        body: JSON.stringify({ separada: true }),
-      });
-      const jNfse = await nfse.json();
-      if (!nfse.ok) throw new Error(`NF-e emitida, mas a NFS-e falhou: ${jNfse?.message || jNfse?.error || nfse.status}`);
-
-      setConfirmarDuas(false);
-      setActionMsg({ tone: 'success', text: 'NF-e emitida e NFS-e enviada para processamento.' });
-      refetch();
-    } catch (e) {
-      setActionMsg({ tone: 'error', text: String((e as Error).message || e) });
-      refetch();
-    } finally {
-      setEmitting(null);
     }
+    refetch();
+    setEmitting(null);
   }
 
   async function reenviarEmail(emissaoId: number) {
@@ -216,11 +198,7 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
         >
           {actionMsg.tone === 'success' ? <CheckCircle2 size={11} className="inline mr-1" /> : <AlertTriangle size={11} className="inline mr-1" />}
           {actionMsg.text}
-          {actionMsg.acao?.url && (
-            <a href={actionMsg.acao.url} className="ml-1 font-semibold underline" data-acao="bloqueio-emissao">
-              {actionMsg.acao.label}
-            </a>
-          )}
+          {actionMsg.acao && <> <AcaoDaRecusa acao={actionMsg.acao} /></>}
         </div>
       )}
 
@@ -309,7 +287,8 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
           {(separacao.pendentes?.length ?? 0) > 0 && (
             <p className="mt-2 text-destructive-fg">
               <AlertTriangle size={11} className="inline mr-1" />
-              Há produto com natureza fiscal a decidir: o contador decide antes de emitir.
+              {separacao.aviso_pendentes?.texto ?? 'Falta dizer se um produto é mercadoria ou serviço.'}{' '}
+              <AcaoDaRecusa acao={separacao.aviso_pendentes?.acao} />
             </p>
           )}
           <Inline gap={2} className="mt-3">
@@ -343,7 +322,7 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
 function NotaDeServico({ saleId, total, emitida }: { saleId: number; total: number; emitida: boolean }) {
   const [confirmar, setConfirmar] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; texto: string; acao?: Acao | null } | null>(null);
 
   if (emitida) {
     return (
@@ -357,29 +336,18 @@ function NotaDeServico({ saleId, total, emitida }: { saleId: number; total: numb
   async function emitir() {
     setEnviando(true);
     setMsg(null);
-    try {
-      const res = await fetch(`/nfse/transactions/${saleId}/emitir`, {
-        method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf() },
-        credentials: 'same-origin',
-        body: JSON.stringify({}),
-      });
-      const corpo = await res.json().catch(() => null);
-      setMsg(res.ok
-        ? { ok: true, texto: 'NFS-e enviada para a prefeitura. O resultado aparece em Fiscal, NFS-e.' }
-        : { ok: false, texto: res.status === 403 ? 'Você não tem permissão para emitir NFS-e.' : corpo?.message || 'Não foi possível emitir a NFS-e.' });
-      if (res.ok) setConfirmar(false);
-    } catch {
-      // Sem resposta, a nota pode ter saído: o servidor recusa a segunda, então conferir antes é o conselho certo.
-      setMsg({ ok: false, texto: 'A resposta não chegou. Confira em Fiscal, NFS-e, antes de emitir de novo.' });
-    } finally {
-      setEnviando(false);
-    }
+    const r = await emitirNfse(saleId);
+    setMsg(r.situacao === 'enviada'
+      ? { ok: true, texto: `${r.texto} para a prefeitura. O resultado aparece em Fiscal, NFS-e.` }
+      : { ok: false, texto: r.texto, acao: r.acao });
+    if (r.situacao === 'enviada') setConfirmar(false);
+    setEnviando(false);
   }
 
   return (
     <div className="text-xs" data-contract="fiscal-nota-de-servico">
       {msg && <p role="status" className={'mb-2 ' + (msg.ok ? 'text-success-fg' : 'text-destructive-fg')}>{msg.texto}</p>}
+      {msg?.acao && <p className="mb-2"><AcaoDaRecusa acao={msg.acao} /></p>}
       {!msg?.ok && !confirmar && (
         <>
           <Button variant="outline" size="sm" onClick={() => setConfirmar(true)}>
@@ -466,7 +434,9 @@ function EmissaoRow({
             </div>
           )}
           {em.motivo && em.status !== 'autorizada' && (
-            <div className="text-xs text-destructive-fg mt-1">{em.motivo}</div>
+            <div className="text-xs text-destructive-fg mt-1">
+              {em.explicacao ? `${em.explicacao.titulo}. ${em.explicacao.passo}` : em.motivo} <AcaoDaRecusa acao={em.explicacao?.acao} />
+            </div>
           )}
         </div>
       </div>

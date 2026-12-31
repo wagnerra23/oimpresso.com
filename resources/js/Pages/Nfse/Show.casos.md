@@ -5,8 +5,8 @@ irmaos: Show.charter.md (lei) · Show.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
 related_us: [US-NFSE-006, US-NFSE-010]
-last_run: "2026-12-24"
-last_run_ci: "revalidado em 2026-12-21 (moldura do Fiscal): com o Fiscal liberado a tela entra no FxShell (abas do Fiscal, aba NFS-e ativa), UC-NFSD-08 em NfseIndexTelaTest, verde no CT 100 tenant 98; nenhum aceite muda. Anterior: UC-NFSD-01..04 na lane sqlite do ci.yml; UC-NFSD-05/06 na lane nfse-pest (MySQL) — veredito pendente deste PR"
+last_run: "2026-12-31"
+last_run_ci: "2026-12-31: PDF próprio da nota nacional (UC-NFSD-12). Anterior: revalidado em 2026-12-21 (moldura do Fiscal): com o Fiscal liberado a tela entra no FxShell (abas do Fiscal, aba NFS-e ativa), UC-NFSD-08 em NfseIndexTelaTest, verde no CT 100 tenant 98; nenhum aceite muda. Anterior: UC-NFSD-01..04 na lane sqlite do ci.yml; UC-NFSD-05/06 na lane nfse-pest (MySQL) — veredito pendente deste PR"
 ---
 
 # Casos de Uso & Aceite — Detalhe da NFS-e (`/nfse/{id}`)
@@ -44,6 +44,7 @@ Nunca biz=4.
 | UC-NFSD-09 | Na 1ª requisição depois do login, nota de outra empresa não abre, não baixa e não cancela | must `[T0]` | charter Non-Goals (*"NÃO acessa nota de outro tenant"*) · ADR 0093 | `NfseShowTelaTest` | 🧪 |
 | UC-NFSD-10 | Trocar a nota por outra: a nova cita a antiga e a antiga só é cancelada com a nova autorizada | must `[T0]` | leiaute nacional, grupo `subst` · US-NFSE-006 | `NfseSubstituicaoTest` | 🧪 |
 | UC-NFSD-11 | Nova recusada não derruba a antiga; a troca exige função, permissão e valor que caiba na venda | must `[T0]` | US-NFSE-006 · ADR 0093 | `NfseSubstituicaoTest` | 🧪 |
+| UC-NFSD-12 | A nota nacional tem PDF nosso, no modelo oficial, com o que está no XML | must `[T0]` `[fiscal]` | NT SE/CGNFS-e 008/2026 | `DanfseTest` | 🧪 |
 
 ## UC-NFSD-01 · O id da URL só resolve nota do business da sessão · `must` `[T0]`
 
@@ -142,6 +143,15 @@ Nunca biz=4.
   total da venda ou função desligada · Então nada é enviado.
 - **Teste:** `NfseSubstituicaoTest` — *"UC-NFSD-11 · …"* (lane `nfse-pest`).
 - **Status: 🧪**
+
+## UC-NFSD-12 · A nota nacional tem PDF nosso, no modelo oficial `must` `[T0]` `[fiscal]`
+
+- **Dado** uma NFS-e nacional autorizada, sem PDF devolvido pela Receita
+- **Quando** abro ou mando o PDF
+- **Então** sai uma página com o que está no XML autorizado, na ordem e com as palavras da nota técnica, com o QR Code; a cancelada sai marcada. Sem XML autorizado não há PDF, e a nota de outra empresa não abre
+- **Por quê:** NT SE/CGNFS-e 008/2026: quem imprime o DANFSe é o sistema do emitente
+- **Teste:** `Modules/NFSe/Tests/Feature/DanfseTest.php`
+- **Status:** 🧪 local, 2026-12-31
 
 ## Fora do contrato por enquanto
 

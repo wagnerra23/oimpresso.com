@@ -4,6 +4,7 @@ namespace Modules\NFSe\Http\Controllers;
 
 use App\Scopes\ScopeByBusiness;
 use App\Support\BR\CodigoDaCidade;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -12,6 +13,7 @@ use Illuminate\Validation\Validator;
 use Modules\NFSe\Models\NfseProviderConfig;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeCertificado;
+use Modules\NfeBrasil\Services\Nfse\ListaServicoNacional;
 
 /**
  * POST /nfse/configuracao — ambiente da NFS-e e dados do prestador, por empresa.
@@ -21,12 +23,13 @@ use Modules\NfeBrasil\Models\NfeCertificado;
  *
  * Campos expostos = só os que a emissão LÊ (NfseEmissaoService::montarPayload/emitir):
  * ambiente, municipio_codigo_ibge, prestador_cnpj, prestador_im, serie_default, cnae.
- * `lc116_codigo_default` e `aliquota_iss` ficam fora: são padrão de VALOR do imposto e
- * pedem o regime de cálculo de valor (proibicoes.md §CÁLCULO DE VALOR).
+ * `lc116_codigo_default` e `aliquota_iss` entraram em 2026-12-31 (UC-FCFG-38): sem eles na tela, a
+ * empresa nova não emitia sozinha. Não mudam conta nenhuma: são o código e o percentual que a nota já
+ * lia do banco. Quem não manda os dois campos não os altera.
  * `aliquota_simples_nacional` entrou por decisão [W] 2026-12-21 ("Aprovo a opção (a)"): não muda
  * cálculo nenhum, é o percentual que o ME/EPP declara na DPS (pTotTribSN), vindo do contador.
  *
- * A mesma alíquota nasce PROVISÓRIA: sem a confirmação do contador o ME/EPP não vai para produção
+ * A mesma alíquota nasce PROVISÓRIA: sem a confirmação de quem conferiu o ME/EPP não vai para produção
  * (decisão [W] 2026-12-28, "Fazer a trava"). Mudar o número pede confirmar de novo.
  *
  * Empresa = a da sessão. Nenhum business_id do request é lido (ADR 0093).
@@ -52,6 +55,11 @@ class NfseConfiguracaoController extends Controller
             return back()->withErrors(['nfse_ambiente' => 'Sessão sem empresa.']);
         }
 
+        // "Vitória/ES" vale tanto quanto o código: ninguém sabe o código do IBGE de cor.
+        $cidade = trim((string) $request->input('municipio_codigo_ibge'));
+        if (preg_match('~^(.+?)\s*[/,-]\s*([A-Za-z]{2})$~u', $cidade, $m) === 1) {
+            $request->merge(['municipio_codigo_ibge' => CodigoDaCidade::achar(strtoupper($m[2]), $m[1]) ?? $cidade]);
+        }
         $request->merge([
             'prestador_cnpj' => $request->filled('prestador_cnpj')
                 ? preg_replace('/\D/', '', (string) $request->input('prestador_cnpj'))
@@ -60,7 +68,7 @@ class NfseConfiguracaoController extends Controller
 
         $dados = $request->validate([
             'ambiente'              => 'required|in:homologacao,producao',
-            'municipio_codigo_ibge' => ['required', 'digits:7', fn (string $campo, mixed $v, \Closure $falha) => CodigoDaCidade::existe($v) || $falha('Este código não é de uma cidade. Confira os 7 números.')],
+            'municipio_codigo_ibge' => ['bail', 'required', 'digits:7', fn (string $campo, mixed $v, \Closure $falha) => CodigoDaCidade::existe($v) || $falha('Este código não é de uma cidade. Confira os 7 números.')],
             'prestador_cnpj'        => 'nullable|digits:14',
             'prestador_im'          => 'nullable|string|max:20',
             // Série da DPS é numérica (TSSerieDPS); fora disso a emissão manda '1'.
@@ -69,8 +77,14 @@ class NfseConfiguracaoController extends Controller
             // pTotTribSN da DPS do ME/EPP (TSDec2V2): percentual com até 2 casas, menor que 100.
             'aliquota_simples_nacional' => ['nullable', 'numeric', 'min:0', 'max:99.99', 'decimal:0,2'],
             'aliquota_simples_confirmada' => ['nullable', 'boolean'],
+            // O serviço padrão pelo código nacional de 6 dígitos (item, subitem e desdobro): dele sai o código da LC 116.
+            'servico'               => ['nullable', 'digits:6', fn (string $campo, mixed $v, \Closure $falha) => isset(app(ListaServicoNacional::class)->todos()[$v]) || $falha('Escolha um serviço da lista nacional.')],
+            // Em pontos (5 = 5%), como a prefeitura escreve. Teto da LC 116/2003, art. 8º, II.
+            'aliquota_iss'          => ['nullable', 'numeric', 'min:0', 'max:5', 'decimal:0,2'],
         ], [
-            'municipio_codigo_ibge.digits' => 'O código IBGE do município tem 7 dígitos.',
+            'aliquota_iss.max'      => 'O ISS é de no máximo 5% (LC 116/2003).',
+            'aliquota_iss.decimal'  => 'A alíquota do ISS tem no máximo 2 casas decimais.',
+            'municipio_codigo_ibge.digits' => 'Não achei esta cidade. Escreva a cidade e o estado, como Vitória/ES, ou o código do IBGE com 7 números.',
             'prestador_cnpj.digits'        => 'O CNPJ do prestador tem 14 dígitos.',
             'serie_default.digits_between' => 'A série da DPS é numérica (até 5 dígitos).',
             'aliquota_simples_nacional.max' => 'A alíquota do Simples é um percentual abaixo de 100.',
@@ -118,7 +132,7 @@ class NfseConfiguracaoController extends Controller
         if ($ambienteNovo === 'producao' && ! $confirmada && $this->optanteDoSimples($businessId)) {
             return back()->withInput()->withErrors($aliquotaSn === null
                 ? ['aliquota_simples_nacional' => 'Informe a alíquota efetiva do Simples antes de usar a produção. Nada foi alterado.']
-                : ['aliquota_simples_confirmada' => 'Esta alíquota ainda é provisória. Confirme o valor com o contador e marque a confirmação para usar a produção. Nada foi alterado.']);
+                : ['aliquota_simples_confirmada' => 'Esta alíquota ainda é provisória. Confira o valor no extrato do último DAS e marque a confirmação para usar a produção. Nada foi alterado.']);
         }
         // Mesmo número já confirmado: a data da confirmação fica.
         $jaConfirmada = $confirmada && $config?->aliquota_simples_confirmada_em !== null
@@ -138,6 +152,18 @@ class NfseConfiguracaoController extends Controller
                 ? $config->aliquota_simples_confirmada_em
                 : ($confirmada ? now() : null),
         ]);
+
+        if ($request->has('aliquota_iss')) {
+            $config->aliquota_iss = ($dados['aliquota_iss'] ?? null) === null ? null : number_format((float) $dados['aliquota_iss'] / 100, 4, '.', '');
+        }
+        $trocouServico = false;
+        if (($dados['servico'] ?? null) !== null) {
+            $codigo = ((int) substr($dados['servico'], 0, 2)) . '.' . substr($dados['servico'], 2, 2);
+            $trocouServico = $config->ctrib_nac_default !== null && $config->ctrib_nac_default !== $dados['servico'];
+            // A NBS e a classificação do IBS e da CBS são do serviço, não da empresa: as do serviço antigo não valem para o novo.
+            $config->forceFill(['lc116_codigo_default' => $codigo, 'ctrib_nac_default' => $dados['servico']]
+                + ($trocouServico ? ['nbs_default' => null, 'ibscbs_cst' => null, 'ibscbs_cclasstrib' => null, 'ibscbs_cindop' => null] : []));
+        }
 
         // A emissão usa o certificado do `cert_id` (o mesmo A1 da NF-e). Config criada por
         // esta tela nasceria sem ele e toda emissão falharia em "Nenhum certificado A1".
@@ -174,7 +200,19 @@ class NfseConfiguracaoController extends Controller
 
         return back()->with('success', $trocaAmbiente
             ? 'Ambiente da NFS-e alterado para ' . ($ambienteNovo === 'producao' ? 'PRODUÇÃO' : 'HOMOLOGAÇÃO') . '.'
-            : 'Dados da NFS-e salvos.');
+            : 'Dados da NFS-e salvos.' . ($trocouServico ? ' O serviço mudou: preencha de novo a classificação do IBS e da CBS, que era do anterior.' : ''));
+    }
+
+    /**
+     * GET /nfse/servicos?q=placa — serviços da lista nacional pelo nome ou pelo código, para quem não sabe o número (UC-FCFG-38).
+     * Lista pública, sem dado de empresa; o gate é o da tela que a usa ou o da emissão.
+     */
+    public function servicos(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user && ($user->can('superadmin') || $user->can('fiscal.config.edit') || $user->can('nfse.emit') || $user->can('nfe.tributacao.manage')), 403);
+
+        return response()->json(['servicos' => app(ListaServicoNacional::class)->buscar(mb_substr((string) $request->query('q', ''), 0, 60))]);
     }
 
     /** ME/EPP: o único regime que manda a alíquota do Simples na nota (SnNfseAdapter::totTrib). */

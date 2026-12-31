@@ -205,6 +205,39 @@ class SeparacaoNotasDaVenda
         ];
     }
 
+    /**
+     * A parte serviço em uma NFS-e por código da LC 116: cada nota leva um código só. O total da parte é repartido pelo
+     * bruto de cada código; o último recebe o que sobra, e a soma fecha no centavo por construção.
+     *
+     * @param array{linhas:list<array<string,mixed>>,total:float} $parte a parte SERVICO de {@see self::separar()}
+     * @param string|null $padrao código da empresa, para o serviço sem código próprio
+     * @return list<array{lc116:?string,total:float,linhas:list<array<string,mixed>>}>
+     */
+    public static function porCodigo(array $parte, ?string $padrao): array
+    {
+        $grupos = [];
+        foreach ($parte['linhas'] as $l) {
+            $grupos[self::codigo((string) ($l['codigo_servico'] ?? '') ?: (string) $padrao)][] = $l;
+        }
+        $falta = (int) round($parte['total'] * 100);
+        $soma = (int) array_sum(array_column($parte['linhas'], 'bruto_cent'));
+        $notas = [];
+        foreach ($grupos as $codigo => $linhas) {
+            $total = (int) round($parte['total'] * 100);
+            $fatia = count($notas) === count($grupos) - 1 ? $falta : self::fatiaArredondada($total, (int) array_sum(array_column($linhas, 'bruto_cent')), $soma);
+            $falta -= $fatia;
+            $notas[] = ['lc116' => (string) $codigo === '' ? null : (string) $codigo, 'total' => $fatia / 100.0, 'linhas' => $linhas];
+        }
+
+        return $notas;
+    }
+
+    /** "01.05" e "1.05" são o mesmo item da lista. */
+    public static function codigo(string $lc116): string
+    {
+        return preg_match('/^0?(\d{1,2}\.\d{2})$/', trim($lc116), $m) === 1 ? $m[1] : trim($lc116);
+    }
+
     /** round(valor × peso / soma) a 1 centavo, meio para cima pelo módulo, em inteiros. */
     private static function fatiaArredondada(int $valor, int $peso, int $soma): int
     {
