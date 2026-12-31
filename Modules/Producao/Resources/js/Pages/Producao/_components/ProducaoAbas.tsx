@@ -9,6 +9,7 @@ const ABAS = [
   { key: '/producao/painel', label: 'Painel' },
   { key: '/producao/quadro', label: 'Quadro' },
   { key: '/producao/linha', label: 'Linha do tempo' },
+  { key: '/producao/pessoas', label: 'Pessoas' },
   { key: '/producao/roteiros', label: 'Roteiros' },
   { key: '/producao/postos', label: 'Postos e cadastros' },
 ];

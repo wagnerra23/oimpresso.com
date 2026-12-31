@@ -19,6 +19,7 @@ use Modules\Producao\Http\Controllers\OrdensController;
 use Modules\Producao\Http\Controllers\OsDaVendaController;
 use Modules\Producao\Http\Controllers\PainelController;
 use Modules\Producao\Http\Controllers\PostoOperadoresController;
+use Modules\Producao\Http\Controllers\PessoasController;
 use Modules\Producao\Http\Controllers\PostosController;
 use Modules\Producao\Http\Controllers\PrevistoRealizadoController;
 use Modules\Producao\Http\Controllers\PrazoDaVendaController;
@@ -207,4 +208,16 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::put('roteiros/{id}/padrao', [RoteirosController::class, 'padrao'])->whereNumber('id')->name('roteiros.padrao');
         // Desativar/reativar o roteiro (UC-PCROT-17): inativo não gera OS nem entra no prazo; o vínculo dos produtos fica.
         Route::put('roteiros/{id}/ativo', [RoteirosController::class, 'ativo'])->whereNumber('id')->name('roteiros.ativo');
+    });
+
+// ── Aba Pessoas · a semana de cada um e "Distribuir a semana" (US-PCP-036 · UC-PCPES-01..06) ──
+Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin'])
+    ->prefix('producao/pessoas')
+    ->name('producao.pessoas.')
+    ->group(function () {
+        Route::get('/', [PessoasController::class, 'index'])->name('index');
+        Route::put('{userId}', [PessoasController::class, 'atualizar'])->whereNumber('userId')->name('atualizar');
+        Route::post('distribuicao/previa', [PessoasController::class, 'previa'])->name('distribuicao.previa');
+        Route::post('distribuicao/confirmar', [PessoasController::class, 'confirmar'])->name('distribuicao.confirmar');
+        Route::post('distribuicao/desfazer', [PessoasController::class, 'desfazer'])->name('distribuicao.desfazer');
     });
