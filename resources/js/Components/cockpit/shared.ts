@@ -28,6 +28,8 @@ export interface ConversaResumo {
    * e o card mostraria hora errada. Quem formata e o browser, que sabe o fuso.
    */
   ultima_em?: string | null;
+  /** ISO-8601 de quando a conversa nasceu: o dia dela na lista enquanto não há mensagem. */
+  iniciada_em?: string | null;
 }
 
 export interface Rotina {

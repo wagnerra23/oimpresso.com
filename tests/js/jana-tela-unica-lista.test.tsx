@@ -1,0 +1,216 @@
+/** A lista de assuntos da tela única: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-89 e 90). */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+
+vi.mock('@inertiajs/react', () => ({
+  Head: () => null,
+  Link: ({ href, children }: { href: string; children?: React.ReactNode }) => <a href={href}>{children}</a>,
+  usePage: () => ({ url: '/ia/unica', props: { errors: {} } }),
+  router: { reload: vi.fn(), get: vi.fn(), post: vi.fn(), delete: vi.fn(), on: vi.fn(() => () => undefined) },
+}));
+vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
+  JanaAssistantUiChat: ({ fimDaConversa }: { fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode }) => <div>{fimDaConversa?.(0, { vez: 0, ids: [] })}</div>,
+}));
+
+import { router } from '@inertiajs/react';
+import TelaUnica from '@/Pages/Jana/TelaUnica';
+import { rotuloDoDia, estadoDaDecisao, estadoDoTrabalho, guardarAberta, lerAbertas, linhasDaLista, porDia } from '@/Pages/Jana/_components/unica/linhasDaLista';
+import { guardarVista } from '@/Pages/Jana/_components/unica/terminadas';
+
+const AGORA = new Date(2026, 11, 30, 15, 0).getTime();
+const em = (dia: number, hora = 9) => new Date(2026, 11, dia, hora).toISOString();
+
+const cartao = (id: number, p: object = {}) =>
+  ({
+    id, titulo: `Cobrar cliente ${id}`, objetivo: 'caixa', acao: 'cobrar_cliente', cliente: 'Cliente', cliente_id: 5,
+    rs_em_jogo: 100, chance: 0.5, aviso: 'imediato', status: 'proposta', conta: null, estado: null, codigo: null, tela: null,
+    detalhe: { quantidade: 1, maior_atraso_dias: 3, faixa: null, fonte_chance: null, historico: null }, chegou_em: em(30),
+    mensagem: { status: 'pronto', texto: 'Olá', hash: `h${id}`, canal: 'WhatsApp', destinatario: { nome: 'Ana', celular: null }, na_lista: true },
+    ...p,
+  }) as never;
+const trabalho = (id: number, p: object = {}) =>
+  ({ id, titulo: `Trabalho ${id}`, estado: 'trabalhando', criado_em: em(30), pode_marcar_feito: false, pode_retomar: false, trabalho_longo: null, artefato_id: null, ...p }) as never;
+const conv = (id: string, p: object = {}) =>
+  ({ id, titulo: `Conversa ${id}`, unread: 0, origem: 'COPI', status: 'ativa', ativa: false, preview: null, ultima_em: em(30), tem_pergunta: true, ...p }) as never;
+const dono = (p: object = {}) => ({ propostas: [], decididas: [], trabalhos: [], avisos: [], ...p }) as never;
+const fontes = (p: object = {}) => ({ dono: null, assuntos: [], recentes: [], abertas: new Set<string>(), vistas: [], ...p }) as never;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 1200);
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('UC-JUNICA-89: as linhas da lista', () => {
+  it('UC-JUNICA-89: a ordem é só a de chegada: urgente não sobe, concluída não desce, abrir não muda o lugar', () => {
+    const p = {
+      dono: dono({
+        propostas: [cartao(1, { chegou_em: em(29), aviso: 'imediato' }), cartao(2, { chegou_em: em(30, 8), aviso: 'nenhum' })],
+        decididas: [cartao(3, { chegou_em: em(30, 11), status: 'aprovada' })],
+        trabalhos: [trabalho(4, { criado_em: em(30, 10) })],
+      }),
+      recentes: [conv('9', { ultima_em: em(30, 12) })],
+    };
+    const ordem = ['c:9', 'd:3', 't:4', 'd:2', 'd:1'];
+    expect(linhasDaLista(fontes(p)).map((l) => l.chave)).toEqual(ordem);
+    expect(linhasDaLista(fontes({ ...p, abertas: new Set(['d:1', 'd:2']) })).map((l) => l.chave)).toEqual(ordem);
+  });
+
+  it('UC-JUNICA-89: Hoje, Ontem, o dia da semana e a data; sem hora de chegada vai para o fim', () => {
+    const dias = [em(30), em(29), em(26), em(1), '2025-12-01T09:00:00'].map((d) => rotuloDoDia(Date.parse(d), AGORA));
+    expect(dias.slice(0, 2)).toEqual(['Hoje', 'Ontem']);
+    expect(dias[2]).toMatch(/^Sábado/);
+    expect(dias.slice(3)).toEqual(['01/12', '01/12/2025']);
+    const linhas = linhasDaLista(fontes({ recentes: [conv('1', { ultima_em: null }), conv('2')] }));
+    expect(porDia(linhas, AGORA).map((g) => [g.dia, g.linhas.map((l) => l.chave)])).toEqual([['Hoje', ['c:2']], ['Sem data', ['c:1']]]);
+  });
+
+  it('UC-JUNICA-89: o estado da decisão', () => {
+    const nada = new Set<string>();
+    const e = (p: object, abertas = nada) => estadoDaDecisao(cartao(1, p), abertas);
+    expect(e({})).toBe('nova');
+    expect(e({}, new Set(['d:1']))).toBe('esperando');
+    expect(e({ status: 'parqueada' })).toBe('adiada');
+    expect(e({ status: 'aprovada' })).toBe('concluida');
+    expect(e({ status: 'recusada' })).toBe('concluida');
+    expect(e({ status: 'aprovada', falha_envio: { motivo: 'número errado' } })).toBe('travada');
+    expect(e({ status: 'aprovada', estado: { chave: 'parado', precisa_de_voce: true } })).toBe('travada');
+    // "Fora do horário comercial" sai sozinho: não é trava.
+    expect(e({ status: 'aprovada', estado: { chave: 'parado', precisa_de_voce: false } })).toBe('concluida');
+  });
+
+  it('UC-JUNICA-89: o estado do trabalho; o terminado é "Pronta para conferir" até ser aberto', () => {
+    expect(estadoDoTrabalho(trabalho(1), [])).toBe('trabalhando');
+    expect(estadoDoTrabalho(trabalho(1, { estado: 'parado', pode_retomar: true }), [])).toBe('adiada');
+    expect(estadoDoTrabalho(trabalho(1, { estado: 'parado' }), [])).toBe('travada');
+    expect(estadoDoTrabalho(trabalho(1, { estado: 'precisa_de_voce', pode_marcar_feito: true }), [])).toBe('esperando');
+    const feito = trabalho(1, { estado: 'feito' });
+    expect(estadoDoTrabalho(feito, [])).toBe('pronta');
+    expect(estadoDoTrabalho(feito, guardarVista(feito))).toBe('concluida');
+  });
+
+  it('UC-JUNICA-89: a importância some na concluída e na adiada; o valor não entra no título', () => {
+    const linhas = linhasDaLista(
+      fontes({ dono: dono({ propostas: [cartao(1), cartao(2, { aviso: 'resumo' })], decididas: [cartao(3, { status: 'aprovada' }), cartao(4, { status: 'parqueada' })] }) }),
+    );
+    expect(Object.fromEntries(linhas.map((l) => [l.chave, l.importancia]))).toEqual({ 'd:1': 'urgente', 'd:2': 'hoje', 'd:3': null, 'd:4': null });
+  });
+
+  it('UC-JUNICA-89: o que está com a equipe não aparece para o dono, e a tarefa que só espera cartões não conta duas vezes', () => {
+    const equipe = cartao(1, { comQuem: { nome: 'Ana', voltou: false, pegou: false } });
+    const d = dono({ propostas: [equipe, cartao(2)], trabalhos: [trabalho(5, { estado: 'precisa_de_voce' })] });
+    expect(linhasDaLista(fontes({ dono: d })).map((l) => l.chave)).toEqual(['d:2']);
+    // O que ele pegou para si volta à lista.
+    expect(linhasDaLista(fontes({ dono: d, pegadas: new Set([1]) })).map((l) => l.chave)).toEqual(['d:1', 'd:2']);
+  });
+
+  it('UC-JUNICA-89: conversa sem pergunta fica fora, menos a de hoje; assunto de partida sem conversa só na busca', () => {
+    const linhas = linhasDaLista(
+      fontes({
+        recentes: [conv('1', { tem_pergunta: false }), conv('2', { tem_pergunta: false }), conv('3')],
+        assuntos: [{ id: 7, nome: 'Vendas', conversa_id: 27, meu: false, ultima_em: null }, { id: 8, nome: 'Feira', conversa_id: 28, meu: true, criado_em: em(30) }],
+      }),
+    );
+    expect(linhas.filter((l) => l.chave.startsWith('c:')).map((l) => l.chave)).toEqual(['c:1', 'c:3']);
+    expect(linhas.find((l) => l.chave === 's:7')?.soNaBusca).toBe(true);
+    expect(linhas.find((l) => l.chave === 's:8')?.soNaBusca).toBe(false);
+  });
+
+  it('UC-JUNICA-89: "já abri" fica no navegador, e texto estragado não derruba a lista', () => {
+    guardarAberta('d:1');
+    expect([...guardarAberta('d:2')]).toEqual(['d:1', 'd:2']);
+    window.localStorage.setItem('oimpresso.jana.abertas', '{quebrado');
+    expect(lerAbertas().size).toBe(0);
+  });
+});
+
+describe('UC-JUNICA-90: a lista na tela', () => {
+  const base = {
+    businessNome: 'Empresa', businesses: [], usuarioNome: 'Teste', usuarioNomeCurto: 'T', usuarioEmail: '', usuarioCargo: '', usuarioIniciais: 'T',
+    conversas: { fixadas: [], rotinas: [], recentes: [conv('1'), conv('2', { titulo: 'Fechar o mês' }), conv('3', { titulo: 'Conversa guardada', status: 'arquivada' })] },
+    conversa: { id: 1, titulo: 'Conversa', status: 'ativa' }, mensagens: [], metas: [], podeGerenciarMetas: false,
+  };
+  const comoDono = {
+    ehDono: true, resumo: null, semana: null, relatorio: null, propostas: [cartao(1), cartao(2, { aviso: 'resumo' })], decididas: [], motivosRecusa: [],
+    objetivos: [{ chave: 'caixa', rotulo: 'Caixa', total: 2, rs_em_jogo: 0 }], envioLigado: true, emPausa: false, trabalhos: [], rotinas: [], desfazer: [], valoresParaConfirmar: [],
+    assuntosLigados: true, assuntos: [{ id: 4, nome: 'Cobrança', conversa_id: 24, meu: false, decisoes: ['cobrar_cliente'], ultima_em: null, criado_em: em(30) }], assunto: null,
+  };
+  const abrirLista = (p: object) => {
+    const r = render(<TelaUnica {...(base as never)} {...(p as never)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    return r;
+  };
+  const linha = (chave: string) => document.querySelector(`[data-linha="${chave}"]`) as HTMLElement;
+
+  it('UC-JUNICA-90: a linha tem módulo, título, importância e estado, também para quem ouve a tela', () => {
+    abrirLista(comoDono);
+    expect(linha('d:1').textContent).toBe('Cobrança: Cobrar cliente 1, urgente, Nova');
+    expect(linha('d:1').title).toBe('Cobrança: Cobrar cliente 1 · Nova');
+    expect(linha('d:1').querySelector('[data-importancia="urgente"] svg')).toBeTruthy();
+    expect(linha('d:2').querySelector('[data-importancia="hoje"] svg')).toBeTruthy();
+    expect(linha('d:1').querySelector('[data-estado="nova"] svg')).toBeTruthy();
+    expect(linha('c:1').getAttribute('aria-current')).toBe('true');
+  });
+
+  it('UC-JUNICA-90: tocar numa decisão abre a conversa do assunto dela, e ela deixa de ser nova', () => {
+    abrirLista(comoDono);
+    fireEvent.click(linha('d:2'));
+    expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '24' }, expect.anything());
+    expect(document.querySelector('[data-contract="unica-historico"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    expect(linha('d:2').querySelector('[data-estado="esperando"]')).toBeTruthy();
+    expect(linha('d:1').querySelector('[data-estado="nova"]')).toBeTruthy();
+  });
+
+  it('UC-JUNICA-90: sem assunto, a decisão tocada vem para a frente na conversa de hoje', () => {
+    abrirLista({ ...comoDono, assuntos: [] });
+    expect(screen.getByRole('heading', { name: 'Cobrar cliente 1' })).toBeTruthy();
+    fireEvent.click(linha('d:2'));
+    expect(router.get).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Cobrar cliente 2' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Cobrar cliente 1' })).toBeNull();
+  });
+
+  it('UC-JUNICA-90: quem não é o dono vê só as conversas dele', () => {
+    abrirLista({ ehDono: false });
+    expect(Array.from(document.querySelectorAll('[data-linha]')).map((n) => n.getAttribute('data-linha'))).toEqual(['c:1', 'c:2']);
+  });
+
+  it('UC-JUNICA-90: procurar acha decisão e conversa pelo título, sem acento; nada achado é dito', () => {
+    abrirLista(comoDono);
+    const campo = screen.getByRole('searchbox', { name: 'Buscar conversas' });
+    fireEvent.change(campo, { target: { value: 'mes' } });
+    expect(Array.from(document.querySelectorAll('[data-linha]')).map((n) => n.getAttribute('data-linha'))).toEqual(['c:2']);
+    fireEvent.change(campo, { target: { value: 'cliente 2' } });
+    expect(linha('d:2')).toBeTruthy();
+    fireEvent.change(campo, { target: { value: 'zzz' } });
+    expect(screen.getByText('Nada encontrado.')).toBeTruthy();
+  });
+
+  it('UC-JUNICA-90: as arquivadas ficam à parte, a um toque', () => {
+    abrirLista({ ehDono: false });
+    expect(linha('c:3')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver arquivadas' }));
+    expect(linha('c:3')).toBeTruthy();
+    expect(linha('c:1')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar aos assuntos' }));
+    expect(linha('c:1')).toBeTruthy();
+  });
+
+  it('UC-JUNICA-90: só o título que não cabe termina em degradê', () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.textContent?.includes('Fechar o mês') ? 1300 : 100;
+    });
+    abrirLista({ ehDono: false });
+    expect(linha('c:2').querySelector('[data-titulo]')!.hasAttribute('data-corta')).toBe(true);
+    expect(linha('c:1').querySelector('[data-titulo]')!.hasAttribute('data-corta')).toBe(false);
+  });
+});
