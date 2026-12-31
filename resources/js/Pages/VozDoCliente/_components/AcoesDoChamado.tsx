@@ -61,7 +61,7 @@ function Janela({ c, acao, decideDireto, abertos, ajuda, fechar, desfazer }: {
   const elogio = c.tipo === 'elogio';
   const modulos = [...new Set([...modulosDoMenu(usePage().props), ...(c.modulo ? [c.modulo] : [])])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const [titulo, setTitulo] = useState(tituloSugerido(c));
-  const [quem, setQuem] = useState('claude');
+  const [quem, setQuem] = useState('equipe');
   const [pessoa, setPessoa] = useState('');
   const equipe = ajuda?.equipe ?? [];
   const [modulo, setModulo] = useState(c.modulo ?? '');

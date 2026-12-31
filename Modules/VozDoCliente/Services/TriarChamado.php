@@ -276,6 +276,9 @@ final class TriarChamado
                 $chamado->status = Sinal::STATUS_PENDENTE;
                 $this->gravar($chamado, $quem, SinalMovimento::RECUSADO, $motivo, soltar: true);
             } elseif ($situacao === 'done' && $ligado && $chamado->status === Sinal::STATUS_TRIADO) {
+                if (CorrecaoNoAr::prDe(McpTask::where('task_id', $tarefa)->first()) !== null) {
+                    return; // pronto não é publicado: quem conclui é concluirPublicado(), com a correção no ar
+                }
                 $this->encerrar($chamado, $quem, SinalMovimento::CONCLUIDO, null, self::RESPOSTA_PADRAO, literalParaTodas: true);
             } elseif (! in_array($situacao, McpTask::CLOSED_STATUSES, true) && $chamado->status !== Sinal::STATUS_TRIADO) {
                 $this->devolver($chamado);
@@ -307,6 +310,15 @@ final class TriarChamado
                 return "Chamado {$chamadoId} recusado. Quem relatou recebe o motivo.";
             }
             if ($acao === 'aprovar' && ! $comecar) {
+                if (CorrecaoNoAr::prDe($tarefa) !== null) {
+                    // A tarefa termina agora; o chamado espera, para ninguém ler "ficou pronto" antes da hora.
+                    $campos = is_array($tarefa->custom_fields) ? $tarefa->custom_fields : [];
+                    $campos['aprovacao'] = ['resposta' => $texto ?: self::RESPOSTA_PADRAO, 'por' => $quem->id];
+                    RegrasDaTarefa::comoSistema(fn () => $this->tarefas->update($tarefa->task_id, ['custom_fields' => $campos], $this->autor($quem)));
+                    $this->levarTarefa($chamado, 'done', $quem, $texto);
+
+                    return "Chamado {$chamadoId} aprovado. Quem relatou recebe a resposta quando a correção entrar no ar.";
+                }
                 $this->fechar($chamadoId, 'resolvido', $texto ?: self::RESPOSTA_PADRAO, $quem);
 
                 return "Chamado {$chamadoId} concluído. Quem relatou recebe a resposta.";
@@ -317,6 +329,31 @@ final class TriarChamado
             RegrasDaTarefa::comoSistema(fn () => $this->tarefas->update($tarefa->task_id, ['status' => $comecar ? 'todo' : 'doing'], $this->autor($quem)));
 
             return $comecar ? "Chamado {$chamadoId} liberado para começar." : "Ajuste pedido no chamado {$chamadoId}. Volta aqui quando ficar pronto.";
+        });
+    }
+
+    /**
+     * A correção entrou no ar: conclui o chamado que esperava por ela e envia a resposta aprovada.
+     * Quem chama conferiu o que está no ar.
+     *
+     * @return bool  falso quando o chamado já não esperava (concluído à mão ou tarefa retomada)
+     */
+    public function concluirPublicado(string $tarefa): bool
+    {
+        return DB::transaction(function () use ($tarefa): bool {
+            // SUPERADMIN: rotina da plataforma, fora da sessão; o alvo é só o chamado desta tarefa.
+            $chamado = Sinal::withoutGlobalScope('business_id')->where('triado_para_us', $tarefa)
+                ->where('status', Sinal::STATUS_TRIADO)->lockForUpdate()->first();
+            $feita = McpTask::where('task_id', $tarefa)->where('status', 'done')->first();
+            if (! $chamado || ! $feita) {
+                return false;
+            }
+            $campos = is_array($feita->custom_fields) ? $feita->custom_fields : [];
+            $aprovacao = is_array($campos['aprovacao'] ?? null) ? $campos['aprovacao'] : [];
+            $quem = isset($aprovacao['por']) ? User::find($aprovacao['por']) : null;
+            $this->encerrar($chamado, $quem, SinalMovimento::CONCLUIDO, null, (string) ($aprovacao['resposta'] ?? self::RESPOSTA_PADRAO), literalParaTodas: true);
+
+            return true;
         });
     }
 

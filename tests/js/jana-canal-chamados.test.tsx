@@ -45,6 +45,18 @@ describe('UC-VOZ-36 · decidir na Jana', () => {
     await waitFor(() => expect(quantas).toHaveBeenLastCalledWith(0));
   });
 
+  it('UC-VOZ-42 com PR: mostra o link e diz que a pessoa só recebe quando entrar no ar', async () => {
+    const link = 'https://github.com/wagnerra23/oimpresso.com/pull/90001';
+    lista = [decisao(1, { espera_publicar: true, entrega: { mudanca: 'O total soma o frete', link } }), decisao(2, { entrega: { link: 'javascript:alert(1)' } })];
+    render(<ChamadosNaConversa onQuantas={quantas} />);
+    const c = await cartao();
+    expect(c.getByRole('link', { name: 'Ver a mudança no GitHub' }).getAttribute('href')).toBe(link);
+    expect(c.getByText('Quem relatou recebe, quando entrar no ar')).toBeTruthy();
+    const semPr = await cartao(2);
+    expect(semPr.queryByRole('link', { name: 'Ver a mudança no GitHub' })).toBeNull();
+    expect(semPr.getByText('Quem relatou recebe')).toBeTruthy();
+  });
+
   it('pedir ajuste e recusar exigem o motivo; os motivos prontos preenchem o campo', async () => {
     render(<ChamadosNaConversa onQuantas={quantas} />);
     const c = await cartao();

@@ -255,6 +255,7 @@ describe('UC-VOZ-44 · quem da equipe', () => {
     abrir([chamado(1)], { ajuda: equipe });
     clicar('Aceitar');
     const d = janela('Aceitar o chamado 1');
+    fireEvent.click(d.getByLabelText('O Claude tenta primeiro'));
     expect(d.queryByLabelText('Quem da equipe')).toBeNull();
     fireEvent.click(d.getByLabelText('Vai direto para a equipe'));
     fireEvent.click(d.getByRole('button', { name: 'Aceitar chamado' }));

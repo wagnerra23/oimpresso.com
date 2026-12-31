@@ -360,6 +360,8 @@ class SinalController extends Controller
             // Sem usuário não há para quem perguntar nem responder.
             'tem_quem_ouca' => $s->user_id !== null,
             'pelo_whatsapp' => in_array($s->id, $pelaConversa, true),
+            // Aprovado, com a correção ainda fora do ar: quem relatou não foi avisado.
+            'espera_publicar' => $s->status === Sinal::STATUS_TRIADO && $tarefa?->status === 'done',
             'texto' => $s->texto,
             'onde' => $s->url_vista,
             'tela' => $s->getAttribute('tela'),

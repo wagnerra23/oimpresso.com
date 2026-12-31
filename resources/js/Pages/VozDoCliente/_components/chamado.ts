@@ -24,6 +24,8 @@ export interface Chamado {
   tem_quem_ouca: boolean;
   /** Veio do WhatsApp e a pessoa recebe por lá (UC-VOZ-43). */
   pelo_whatsapp?: boolean;
+  /** Aprovado, com a correção ainda fora do ar. */
+  espera_publicar?: boolean;
   texto: string;
   onde: string | null;
   /** `data-screen-label` da tela, enviado pelo botão "Reclamar ou sugerir" (UC-VOZ-14). */
@@ -68,6 +70,7 @@ export const fimDe = (c: Chamado) =>
   c.historico.find((m) => m.acao === 'fechado' || m.acao === 'concluido')?.motivo ?? 'Resolvido';
 
 export function andamento(c: Chamado): string {
+  if (c.espera_publicar) return 'Aprovado, espera entrar no ar';
   if (c.espera_decisao) return 'Espera a decisão na Jana';
   if (!c.quem_faz) return 'Esperando alguém da equipe pegar';
   const claude = c.quem_faz === 'claude';
